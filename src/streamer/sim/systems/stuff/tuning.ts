@@ -3,10 +3,10 @@ export const STUFF = {
   /** The first one comes on day 3, when the desk is known and the money has begun to be a number. */
   firstDay: 3,
   /** Clock seconds into the stream before one comes, and between one that went or was bought and the next. */
-  firstSec: 50,
-  gapSec: 95,
+  firstSec: 35,
+  gapSec: 80,
   /** So many come a day at most. */
-  perDay: 2,
+  perDay: 3,
   /** It stays this long for nothing, his hands free. In a wave or a playtest its time stands still. */
   trialSec: 40,
   goesSec: 1.4,

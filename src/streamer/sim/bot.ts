@@ -144,7 +144,7 @@ export const PROFILES = {
    * money holds, and every guest event spent coding. (user, 2026-12-14) "if you are incredibly good, you can get yourself
    * on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
-  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', mail: 'answer', code: CODE_STYLES.best, reads: true, autoSpin: true, buys: 0.22, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', mail: 'answer', code: CODE_STYLES.best, reads: true, autoSpin: true, buys: 0.3, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
   /**
    * The expert's stream with no code at all: the biggest channel, and a run that never publishes. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
@@ -176,21 +176,21 @@ export const PROFILES = {
    * opens the hand's terminals. Broke, it plays Deadwatch with the ordinary aim, the hand's: 8 px, 300 ms to react, 250
    * ms between clicks (the hand's play3-season Deadwatch), about 8 kills a minute.
    */
-  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.22, person: PERSON_PLAN },
+  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.3, person: PERSON_PLAN },
   /**
    * The same hands with a microphone and a camera, which are not hands: it talks and shows its face while it types,
    * drives and shoots, at PERSON.talkFree of the time while its hands play and PERSON.talkThought while they think, and
    * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or press
    * = and -, and press T only to answer a guest's line while a game has the keys (person.ts choose()).
    */
-  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.22, person: PERSON_PLAN },
+  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.3, person: PERSON_PLAN },
   /**
    * The person's take-off: personMic's hands, microphone and camera, the pro's Deadwatch hand, four terminals from the
    * first day of coding, and Fast on any day the money in hand carries yesterday's tokens at its price (person.ts
    * personFast). Its home stays Gacha Gamblor: with Deadwatch as home, every prompt took the keys off the match and the
    * run never published.
    */
-  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, fast: true, thrift: CARRY_SEC }, reads: true, autoSpin: true, buys: 0.22, person: { ...PERSON_PLAN, terminals: [[2, 4]] } },
+  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, fast: true, thrift: CARRY_SEC }, reads: true, autoSpin: true, buys: 0.3, person: { ...PERSON_PLAN, terminals: [[2, 4]] } },
   /**
    * Somebody on a first run who is not good at video games, and learns (sim/beginner.ts): what the deadlines are set by.
    * (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if

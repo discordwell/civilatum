@@ -132,8 +132,14 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   )
 }
 
-/** His hat takes room over his head, and more when it takes him along. */
-const hatted = (s: GameState): string | undefined => (!worn(s).includes('hat') ? undefined : s.stuff.acts.hat?.kind === 'lift' ? 'up' : 'on')
+/** What he wears takes room over his head: his hat, more when it takes him along, and a horse, while it is up there. */
+function hatted(s: GameState): string | undefined {
+  const { hat, horse } = s.stuff.acts
+  if (hat?.kind === 'lift') return 'up'
+  const age = s.clock.sec - (horse?.at ?? 0)
+  if (horse?.kind === 'walk' && age > 3 && age < 10) return 'horse'
+  return worn(s).includes('hat') ? 'on' : undefined
+}
 
 /** Over your head, or beside it: what you say, or what helps. */
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {

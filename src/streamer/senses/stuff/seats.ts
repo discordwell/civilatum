@@ -24,6 +24,9 @@ export interface Frame {
   right: [number, number]
 }
 
+/** Drawn larger than it is: what is small has to be read too. */
+export const SCALE: Partial<Record<StuffId, number>> = { violin: 1.28 }
+
 /** Where the lamp is: on his shoulder, but with a gong there on that, which is no good place for a lamp. */
 export const onOf = (id: StuffId, ids: readonly StuffId[]): On => (id === 'lamp' && ids.includes('gong') ? 'desk' : ON[id])
 
@@ -67,9 +70,9 @@ export function seat(id: StuffId, who: string, ids: readonly StuffId[], flip = f
     case 'hat':
       return f.top
     case 'fish':
-      return [204, row]
+      return [212, row]
     case 'violin':
-      return [132, row]
+      return [138, row]
     case 'gong':
       return [314, row]
     case 'fog':

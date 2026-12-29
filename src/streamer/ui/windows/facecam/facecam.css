@@ -55,7 +55,10 @@ svg[data-cut] {
   transition: bottom 900ms var(--sm-ease);
 }
 .sm-face-top[data-hat='up'] {
-  bottom: 112%;
+  bottom: 117%;
+}
+.sm-face-top[data-hat='horse'] {
+  bottom: 109%;
 }
 .sm-facecam .sm-face-top {
   bottom: auto;

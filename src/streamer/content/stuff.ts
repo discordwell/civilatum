@@ -3,8 +3,8 @@
 //
 // {said} and {SAID} in a line are the bird's words, which only the page knows (sim/systems/stuff/bird.ts).
 
-/** In the order they are first offered. */
-export const STUFF_IDS = ['parrot', 'hat', 'violin', 'fish', 'gong', 'sign', 'fog', 'cardboard', 'lamp', 'horse'] as const
+/** In the order they are first offered. The horse comes early: it is what one saves for. */
+export const STUFF_IDS = ['parrot', 'hat', 'violin', 'gong', 'fish', 'horse', 'sign', 'lamp', 'cardboard', 'fog'] as const
 export type StuffId = (typeof STUFF_IDS)[number]
 
 export interface Good {
@@ -20,72 +20,72 @@ export interface Good {
 export const GOODS: Record<StuffId, Good> = {
   parrot: {
     name: 'PARROT',
-    price: 6_500,
+    price: 3_500,
     came: ['BIRD', 'is that a bird', 'THERES A BIRD ON HIM', 'nobody move', 'whose bird is that', 'why is it looking at him like that', 'it lives there now'],
     kept: ['HE KEPT THE BIRD', 'W BIRD', 'the bird is staying', 'he will never finish a sentence again', 'best money he ever spent', 'BIRD BIRD BIRD', 'does the bird take questions'],
     gone: ['the bird called him cheap', 'LMAO CHEAP', 'he lost the bird', 'even the bird left', 'come back bird', 'the bird has standards'],
   },
   hat: {
     name: 'PROPELLER HAT',
-    price: 9_000,
+    price: 5_000,
     came: ['the hat', 'does it spin', 'IT SPINS', 'who let him have a hat', 'he looks 8', 'nice hat grandpa', 'propeller OOOO', 'it goes faster when we type'],
     kept: ['HAT', 'W HAT', 'type faster make it spin', 'the hat stays ON', 'he is one of us now', 'ok who is holding him down'],
     gone: ['the hat flew off', 'he had one good thing', 'bald', 'the hat didnt like the stream', 'bye hat'],
   },
   violin: {
     name: 'VERY SMALL VIOLIN',
-    price: 12_000,
+    price: 6_500,
     came: ['is that a cricket', 'why is he in a suit', 'there is a cricket in a suit', 'whats the cricket for', 'he brought an instrument', 'the smallest violin LMAO'],
     kept: ['HE HIRED THE CRICKET', 'full time cricket', 'does the cricket get paid', 'W CRICKET', 'now lose something', 'play freebird'],
     gone: ['the cricket has other gigs', 'he took the violin with him', 'its so quiet now', 'cricket noises. no wait', 'he left in the middle of a song'],
   },
   fish: {
     name: 'GOLDFISH',
-    price: 15_000,
+    price: 8_000,
     came: ['FISH', 'thats a fish', 'its looking at the game', 'HE IS WATCHING THE STREAM', 'hi fish', 'he looks worried', 'the fish saw that'],
     kept: ['FISH FISH FISH', 'W FISH', 'he has a viewer who never leaves', 'whats his name', 'name him steve', 'the fish is a mod now'],
     gone: ['he took his castle and left', 'the fish forgot why he came', 'he will not remember this', 'rip fish (alive)', 'bye steve'],
   },
   gong: {
     name: 'GONG',
-    price: 18_000,
+    price: 10_000,
     came: ['is that a gong', 'why is it so small', 'dont hit it', 'HIT IT', 'who is the little hammer', 'this is a terrible idea', 'oh no'],
     kept: ['HE BOUGHT A GONG', 'my neighbors are going to love this', 'W GONG', 'ok who has a thousand dollars', 'volume warning', 'donate. donate now'],
     gone: ['finally', 'my ears say thank you', 'the hammer looks sad', 'coward', 'it was just getting good'],
   },
   sign: {
     name: 'NEON SIGN',
-    price: 22_000,
+    price: 12_000,
     came: ['OH he has a SIGN', 'big time streamer', 'neon OOOO', 'wow it says his name', 'it buzzes', 'is it used', 'one letter is flickering'],
     kept: ['W SIGN', 'he can read his own name', 'real streamer now', 'that letter is not going to make it', 'no refunds on that sign'],
     gone: ['they took his name back', 'who is he now', 'lights out', 'the sign got a better offer'],
   },
   fog: {
     name: 'FOG MACHINE',
-    price: 26_000,
+    price: 14_000,
     came: ['what is that box', 'is it smoking', 'FOG MACHINE', 'the drama', 'is this a concert', 'its looking at me', 'who gave him a fog machine'],
     kept: ['HE KEPT THE FOG', 'open the inbox. do it', 'every email is an event now', 'W FOG', 'i cant breathe and im at home'],
     gone: ['the fog has left the building', 'no more drama', 'who opened a window', 'it left without any fog. rude'],
   },
   cardboard: {
     name: 'CARDBOARD YOU',
-    price: 32_000,
+    price: 17_000,
     came: ['theres two of him', 'which one is he', 'the left one', 'why does he look better', 'hes so quiet today', 'finally some acting', 'he hasnt blinked'],
     kept: ['so what did he buy', 'he bought something? i didnt see it', 'he looks well rested', 'did he get a haircut'],
     gone: ['did something change', 'he looks thicker', 'wait there were two??', 'i liked the calm one'],
   },
   lamp: {
     name: 'LAVA LAMP',
-    price: 38_000,
+    price: 20_000,
     came: ['lamp', 'ooooh', 'look at it go', 'i forgot what we were doing', 'move ur head we cant see the lamp', 'the purple one is my favorite', 'LAMP'],
     kept: ['W LAMP', 'keep the lamp on tonight', 'i will stay for the lamp', 'lamp stream when', 'dont turn it off when u sleep'],
     gone: ['what were we watching', 'the LAMP', 'bring it back', 'i was watching that', 'ok i have to go to work i guess'],
   },
   horse: {
     name: 'VERY SMALL HORSE',
-    price: 75_000,
+    price: 60_000,
     came: ['horse', 'HORSE', 'horse.', 'its a horse', 'very small horse'],
-    kept: ['horse', 'HORSE', 'horse horse horse', 'he bought the horse', 'that is the best 75 thousand dollars i have ever seen'],
+    kept: ['horse', 'HORSE', 'horse horse horse', 'he bought the horse', 'the best sixty thousand dollars i have ever seen'],
     gone: ['horse', 'come back horse', 'the horse left. the horse', 'horse...'],
   },
 }

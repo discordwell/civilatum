@@ -14,6 +14,34 @@ import './sounds'
 import { birdSays } from './bird'
 import './stuff.css'
 
+/** The gong, for whoever has the sound off. */
+function Boom({ s }: { s: GameState }) {
+  const a = s.stuff.acts.gong
+  if (a?.kind !== 'hit' || s.clock.sec - a.at < 0.15 || s.clock.sec - a.at > 1.7) return null
+  return (
+    <span key={a.at} className="sm-gong" style={{ '--k': a.power.toFixed(2) } as CSSProperties} aria-hidden="true">
+      <i />
+      <i />
+      <b>GONG</b>
+    </span>
+  )
+}
+
+/** What the cricket plays, for as long as he plays it. */
+function Notes({ s }: { s: GameState }) {
+  const a = s.stuff.acts.violin
+  if (a?.kind !== 'play' || s.clock.sec - a.at < 0.3) return null
+  return (
+    <span key={a.at} className="sm-notes" aria-hidden="true">
+      {['♪', '♫', '♩'].slice(0, a.power < 0.35 ? 1 : 3).map((n, i) => (
+        <i key={n} style={{ '--i': i } as CSSProperties}>
+          {n}
+        </i>
+      ))}
+    </span>
+  )
+}
+
 function Bird() {
   const b = birdSays()
   return (
@@ -49,6 +77,9 @@ function useSaid(): Said | null {
   return said
 }
 
+/** Where on his chest the tag hangs, so that the thing itself is seen: from the side of the stream, in percent of him. */
+const TAG_AT: Partial<Record<StuffId, number>> = { gong: 36, fish: 74, violin: 66, fog: 62, lamp: 40 }
+
 function Tag({ s }: { s: GameState }) {
   const said = useSaid()
   const { trial } = s.stuff
@@ -64,6 +95,7 @@ function Tag({ s }: { s: GameState }) {
       type="button"
       className={`sm-tag${paid ? ' paid' : ''}${short ? ' short' : ''}`}
       data-tag={id}
+      style={{ '--at': `${TAG_AT[id] ?? 50}%` } as CSSProperties}
       data-keeps-keys
       tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}
@@ -95,8 +127,10 @@ function Board({ s }: { s: GameState }) {
   if (!worn(s).includes('cardboard')) return null
   const kind = s.stuff.acts.cardboard?.kind ?? ''
   return (
-    <span className={`sm-cardboard ${kind}`} data-board={kind || 'behind'}>
-      <YouFace cut edge="#b98548" at={0.6} pose={PRINTED} mood="neutral" wears={NOTHING_ON} label="Cardboard" />
+    <span className="sm-cardboard-at">
+      <span className={`sm-cardboard ${kind}`} data-board={kind || 'behind'}>
+        <YouFace cut edge="#b98548" at={0.6} pose={PRINTED} mood="neutral" wears={NOTHING_ON} label="Cardboard" />
+      </span>
     </span>
   )
 }
@@ -128,6 +162,8 @@ export function BehindFace({ s }: { s: GameState }) {
 export function OnFace({ s, tag }: { s: GameState; tag: boolean }) {
   return (
     <>
+      <Boom s={s} />
+      <Notes s={s} />
       <Bird />
       {tag && <Tag s={s} />}
     </>

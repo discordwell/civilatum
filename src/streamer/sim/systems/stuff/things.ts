@@ -6,7 +6,7 @@ import { chance, randRange } from '../../rng'
 import type { GameEvent, GameState } from '../../types'
 import { emit } from '../../util'
 import { bump } from '../audience'
-import { echo, wave } from '../chat'
+import { echo, lineRate, wave } from '../chat'
 import { shownOn } from '../desk'
 import { earn } from '../money'
 import { actOf, does, isDoing, rested } from './acts'
@@ -50,6 +50,7 @@ function crosses(s: GameState): void {
   does(s, 'horse', 'walk')
   // Everybody has one word for it.
   s.chat.echoes = []
+  s.chat.owed = -lineRate(s) * 5 // and for a while they say nothing else
   wave(s, { tokens: ['horse', 'horse', 'HORSE', 'horse.', 'horse', 'horse horse', 'very small horse'], repeat: [1, 1] }, 1.6)
   bump(s, 2.5)
 }
@@ -62,7 +63,7 @@ export const RULES: Record<StuffId, Rule> = {
     hears: birdHears,
   },
   hat: {
-    shows: { after: 4, how: (s) => does(s, 'hat', 'lift', 0.6) },
+    shows: { after: 4, how: (s) => does(s, 'hat', 'lift') },
     tick(s) {
       const up = isDoing(s, 'hat', 'lift')
       const { interest } = s.audience

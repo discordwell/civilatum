@@ -116,7 +116,7 @@
 .sm-tag {
   position: absolute;
   z-index: 3;
-  left: 50%;
+  left: var(--at);
   bottom: 2%;
   display: grid;
   grid-template-columns: auto auto;
@@ -135,6 +135,12 @@
   transform: translateX(-50%) rotate(-3deg);
   transform-origin: 0 0;
   animation: sm-tag 700ms 1100ms cubic-bezier(0.3, 1.8, 0.4, 1) both;
+}
+.sm-you.left .sm-tag {
+  left: calc(100% - var(--at));
+}
+.sm-tag[data-tag='sign'] {
+  bottom: 11%;
 }
 .sm-tag:hover {
   background: #ffedc4;
@@ -236,7 +242,124 @@
     transform: translateX(-43%) rotate(1deg);
   }
 }
+/* GONG, over him, by how much was given. */
+.sm-gong {
+  position: absolute;
+  z-index: 2;
+  left: 46%;
+  bottom: 25%;
+  pointer-events: none;
+}
+.sm-gong b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  color: #ffd23e;
+  -webkit-text-stroke: calc(var(--t32) * 0.34) #43160c;
+  paint-order: stroke fill;
+  font-size: calc(var(--face) * (0.13 + 0.12 * var(--k)));
+  font-weight: 950;
+  font-stretch: 125%;
+  line-height: 0.8;
+  white-space: nowrap;
+  animation: sm-gong 1300ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sm-gong i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--face) * (0.7 + 0.9 * var(--k)));
+  aspect-ratio: 1;
+  border: 5px solid #ffd23e;
+  border-radius: 50%;
+  animation: sm-gong-ring 900ms ease-out both;
+}
+.sm-gong i + i {
+  animation-delay: 160ms;
+}
+@keyframes sm-gong {
+  0% {
+    transform: translate(-50%, 50%) scale(0.2) rotate(-12deg);
+  }
+  16% {
+    transform: translate(-50%, 50%) scale(1.15) rotate(5deg);
+  }
+  28% {
+    transform: translate(-48.5%, 50%) scale(1) rotate(-6deg);
+  }
+  40% {
+    transform: translate(-51.5%, 50%) scale(1) rotate(-3deg);
+  }
+  52% {
+    transform: translate(-49%, 50%) scale(1) rotate(-5deg);
+  }
+  75% {
+    transform: translate(-50%, 50%) scale(1) rotate(-4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 50%) scale(1.1) rotate(-4deg);
+    opacity: 0;
+  }
+}
+@keyframes sm-gong-ring {
+  0% {
+    transform: translate(-50%, 50%) scale(0.1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, 50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* What the cricket plays. */
+.sm-notes {
+  position: absolute;
+  z-index: 1;
+  left: 31%;
+  bottom: 24%;
+  pointer-events: none;
+}
+.sm-you.left .sm-notes {
+  left: 69%;
+}
+.sm-notes i {
+  position: absolute;
+  color: #fff;
+  -webkit-text-stroke: 6px #2b1240;
+  paint-order: stroke fill;
+  font-size: calc(var(--face) * 0.13);
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+  animation: sm-note 1.9s calc(var(--i) * 0.62s) ease-out infinite;
+}
+@keyframes sm-note {
+  0% {
+    transform: translate(0, 0) rotate(-14deg) scale(0.5);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--face) * (-0.16 + 0.1 * var(--i))), calc(var(--face) * -0.34)) rotate(20deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
 /* The one of cardboard. It waits behind him, and takes his place while he says nothing. */
+.sm-cardboard-at {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: inset(-60% 0 0 -60%);
+}
+.sm-you.left .sm-cardboard-at {
+  clip-path: inset(-60% -60% 0 0);
+}
 .sm-cardboard {
   position: absolute;
   inset: 0;
@@ -284,22 +407,22 @@
 /* On its face, over the edge of the stream. */
 @keyframes sm-cardboard-falls {
   0% {
-    transform: perspective(700px) rotateX(0);
+    transform: perspective(1500px) rotateX(0);
     animation-timing-function: ease-in;
   }
   26% {
-    transform: perspective(700px) rotateX(7deg);
+    transform: perspective(1500px) rotateX(7deg);
     animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
   }
   60% {
-    transform: perspective(700px) rotateX(-86deg);
+    transform: perspective(1500px) rotateX(-86deg);
   }
   70% {
-    transform: perspective(700px) rotateX(-74deg);
+    transform: perspective(1500px) rotateX(-74deg);
   }
   80%,
   100% {
-    transform: perspective(700px) rotateX(-90deg);
+    transform: perspective(1500px) rotateX(-90deg);
   }
 }
 

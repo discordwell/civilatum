@@ -36,10 +36,13 @@ export function actNow(s: GameState, id: StuffId): Act | null {
   return { kind: a.kind, power: a.power, age: Math.min(now - b.from, age + 0.2) }
 }
 
+/** As far as there is more of him to be seen from below (the VTubers' shoulders are drawn to 400). */
+const UP = 53
+
 /** How far his hat lifts him, in units: up in a second and a bit, a little about up there, and down at once. */
 function lifted(a: Act | null): number {
-  if (a?.kind === 'lift') return a.power * (38 * ease(0.15, 1.5, a.age) + 5 * Math.sin(a.age * 2.3) * ease(1, 2, a.age))
-  if (a?.kind === 'drop') return 38 * (1 - ease(0, 0.16, a.age)) - 9 * Math.max(0, ring(a.age - 0.16, 2.4, 0.7))
+  if (a?.kind === 'lift') return a.power * (UP * ease(0.15, 1.5, a.age) + 6 * Math.sin(a.age * 2.3) * ease(1, 2, a.age))
+  if (a?.kind === 'drop') return UP * (1 - ease(0, 0.16, a.age)) - 9 * Math.max(0, ring(a.age - 0.16, 2.4, 0.7))
   return 0
 }
 

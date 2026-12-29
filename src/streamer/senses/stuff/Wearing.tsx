@@ -2,7 +2,7 @@
 // what stands before him. React draws a thing once; the face's own frame loop moves it (Dresser).
 import { memo } from 'react'
 import type { Painted } from '../vtuber/kit'
-import { onOf, seat, type On } from './seats'
+import { SCALE, onOf, seat, type On } from './seats'
 import { THINGS } from './things'
 import { horseAt } from './walk'
 import type { Act, Moment, StuffId } from './types'
@@ -34,7 +34,8 @@ export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false
       .map((x) => {
         const { Drawing } = THINGS[x]
         const [fx, fy] = seat(x, who, ids, flip)
-        const at = `translate(${fx} ${fy})${flip && x !== 'sign' ? ' scale(-1 1)' : ''}`
+        const k = SCALE[x] ?? 1
+        const at = `translate(${fx} ${fy}) scale(${flip && x !== 'sign' ? -k : k} ${k})`
         const names = { id: (n: string) => `${id('w')}${x}-${n}`, url: (n: string) => `url(#${id('w')}${x}-${n})` }
         return (
           <g key={x} transform={at} data-who={who} data-flip={flip || undefined}>

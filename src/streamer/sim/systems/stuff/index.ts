@@ -42,11 +42,17 @@ export const owns = (s: GameState, id: StuffId): boolean => s.stuff.owned.some((
 /** All that does its thing: what he owns, and what he tries. */
 const atWork = (s: GameState): StuffId[] => [...s.stuff.owned.map((x) => x.id), ...(s.stuff.trial ? [s.stuff.trial.id] : [])]
 
-/** Next on trial: what he has not had on yet, in its order, and then again what he let go, the longest ago first. */
+/**
+ * Next on trial: what he has never had on, in its order. The second of a day is one he let go and has the money for by now,
+ * the longest gone first.
+ */
 function nextUp(s: GameState): StuffId | null {
-  const { offered } = s.stuff
+  const { offered, today } = s.stuff
   const left = STUFF_IDS.filter((id) => !owns(s, id))
-  return left.reduce<StuffId | null>((a, b) => (a === null || (offered[b] ?? 0) < (offered[a] ?? 0) ? b : a), null)
+  const fresh = left.find((id) => !offered[id])
+  const back = left.filter((id) => offered[id] && GOODS[id].price <= s.money.balance / 2)
+  const again = back.length > 0 ? back.reduce((a, b) => (offered[b]! < offered[a]! ? b : a)) : left.find((id) => offered[id])
+  return (today % 2 === 1 ? (back.length > 0 ? again : fresh) : fresh) ?? again ?? null
 }
 
 function comes(s: GameState, id: StuffId): void {
