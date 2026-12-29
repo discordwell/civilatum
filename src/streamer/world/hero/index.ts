@@ -6,7 +6,7 @@ import { fall } from './fall'
 import { scale } from './frame'
 import { tower } from './hats'
 import { mouse, onFoot } from './mouse'
-import type { HeroFrames } from './props'
+import { eachFrame, type HeroFrames } from './props'
 import { wheel } from './wheel'
 
 export { hatOf, LANDS } from './hats'
@@ -26,10 +26,7 @@ export function hero(sink: Sink, s: State, w: World, shot: Shot, frames?: HeroFr
     // He and it and everything on his head, so much too big.
     const grown = (p: ArrayLike<number>, i = 0) => [0, 1, 2].map((k) => s.ride.at[k] + (p[i + k] - s.ride.at[k]) * HUGE) as unknown as V3
     for (let i = from; i < sink.n; i += FLOATS) sink.data.set(grown(sink.data, i), i)
-    for (const key of ['sign', 'carry', 'mouth'] as const) {
-      const f = frames?.[key]
-      if (f) frames![key] = { ...scale(f, HUGE), o: grown(f.o) }
-    }
+    if (frames) eachFrame(frames, f => ({ ...scale(f, HUGE), o: grown(f.o) }))
     return grown(top)
   } else {
     const lid = s.fall ? fall(sink, s, s.fall, shot, frames) : wheel(sink, s, s.ride, w, shot, frames)

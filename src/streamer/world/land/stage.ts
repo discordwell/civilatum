@@ -29,13 +29,13 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
     riders(sink, w, s, shot, top)
   }
   if (s.ride.kind === 'car' && s.ride.squash) squash(sink, hero * FLOATS, frameOf(s.ride), s.ride.squash)
-  if (s.act?.kind === 'flat' && s.act.what) press(sink, hero * FLOATS, s)
+  if (s.act?.kind === 'sticker') press(sink, hero * FLOATS, s)
   return hero
 }
 
 /**
- * Something has rolled over him (places/heap/ball.ts, which says in `what` for how many ticks): he and his cheese are as
- * flat as a sticker, on their side, on the ground whose way up is `ride.up`. At the end he pops up again.
+ * `sticker`: something has rolled over him (places/heap/ball.ts), and `what` says for how many ticks he and his cheese are as
+ * flat as one, on their side, on the ground whose way up is `ride.up`. At the end he pops up again.
  */
 function press(sink: Sink, from: number, s: State): void {
   const { at, up, yaw } = s.ride as { at: V3; up?: V3; yaw: number }

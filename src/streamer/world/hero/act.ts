@@ -8,6 +8,7 @@ export const acts = {
     'bucket',  // Sitting in the bucket, legs over the rim.
     'ears',    // Just two listening ears at the mouth of the cannon.
     'flat',    // One second of paper, then he peels himself up.
+    'sticker', // He and the cheese together, on the ground, for act.what ticks. land/stage.ts presses them.
     'hang',    // Both paws fixed overhead, feet looking for purchase. In a car over nothing he looks down, then at you, and then lets go.
     'wires',   // Splayed against the wire, vibrating.
     'climb',   // Alternate paws, opposite feet.
@@ -109,8 +110,6 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         hands: pair(0.27, -0.09, 0.87), ears: 0.85, shell: 0.1 * Math.abs(fast) * clamp(1 - t * 2) }
     case 'ears': return { ...free, yaw: eye, ears: 1, cock: 0.15 * wave, up: 0.45 }
     case 'flat': {
-      // He and the cheese together: land/stage.ts presses them.
-      if (a.what) return {}
       const peel = ease((t - 1) / 0.54)
       const pop = Math.sin(Math.PI * ease((t - 1.25) / 0.4))
       // Then he goes on with what he was doing, even if nobody clears the act.
@@ -229,9 +228,10 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
   }
 }
 
-export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
+/** Without a shot he only holds the pose he is given. */
+export function act(s: State, foot: Frame, shot: Shot | undefined, p: Pose) {
   const fx = { flat: 0, tip: 0, breath: 0, full: 0, red: 0, deep: 0, tear: 0, drop: 0, bite: 0, ears: 0, sign: 0, carry: 0, what: '' }
-  if (!s.act && !s.acting) return fx
+  if (!shot || (!s.act && !s.acting)) return fx
   const { now, prev, end, enter, leave } = cues(s)
   const eye = bearing(foot, shot)
   const [x, y, z] = relative(foot, shot.at)
@@ -239,7 +239,7 @@ export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
   function pose(a: Act, tick: number, weight: number) {
     const t = Math.max(0, (tick - a.tick) / 60)
     switch (a.kind) {
-      case 'flat': if (!a.what) fx.flat += weight * (1 - ease((t - 1) / 0.43)); break
+      case 'flat': fx.flat += weight * (1 - ease((t - 1) / 0.43)); break
       case 'breath':
         fx.breath += weight
         fx.full += weight * ease(t / 1.7)

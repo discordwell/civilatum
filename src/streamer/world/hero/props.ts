@@ -18,6 +18,11 @@ export interface HeroFrames {
   mouth?: Frame
 }
 
+/** He has been drawn larger than he is: so are the places he points out. */
+export function eachFrame(frames: HeroFrames, grown: (f: Frame) => Frame) {
+  for (const key of ['sign', 'carry', 'mouth'] as const) if (frames[key]) frames[key] = grown(frames[key])
+}
+
 export function signFrame(m: Sink, body: Frame, p: Pose, k: number) {
   const fist = scale(local(body, p.hands[0], Math.PI / 2, 0, -0.26), k / size)
   box(m, local(fist, [0, 0.28, 0]), [0.043, 0.49, 0.028], oak)

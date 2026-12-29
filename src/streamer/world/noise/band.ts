@@ -29,6 +29,8 @@ export interface Mood {
   /** What a game asks of its band, see Hearing in index.ts. */
   rush: number
   lost: number
+  /** 1 is night. */
+  night: number
 }
 export interface Band {
   /** Sixteenths a second, or null: he cranks it himself. */

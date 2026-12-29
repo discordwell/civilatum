@@ -113,7 +113,8 @@ const birds: Actor<BirdsMe> = {
       const large = 1.25
       quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
     }))
-    rain(s, st)
+    // He has it on his head now, and there it rains on.
+    if (!st.found.includes('storm')) rain(s, st)
     const left = me.hum - HUM.lasts - st.tick
     if (me.hum && left < HUM.warns && st.rail) spark(s, st, Math.max(0, left / HUM.warns), me.side)
   },

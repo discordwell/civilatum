@@ -1,13 +1,13 @@
 // The desert: a church, telephone poles all the way on the right, a filling station the road goes through, and two hairpins up a red
 // cliff from which one sees what is coming.
-import { atIn, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, hex, mul, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, white } from '../../../roll/props/kit'
 import { cactus, cactusSolid, church, rock, rockSolid, skull, tumbleweed } from '../../places/exit/roadside'
 import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSolid, pump, pumpSolid } from '../../places/exit/station'
 import { pole, poleSolid } from '../../places/exit/wires'
 import { board, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop } from '../../types'
-import { at as wayAt, beside, FROM } from './way'
+import { at as wayAt, beside, clear, FROM } from './way'
 
 /** Where Mom pulls the handbrake: the car stands under the canopy. */
 export const STOP = 690
@@ -24,8 +24,8 @@ const BUSH: LooseKind = { id: 'lastExit.bush', shape: 'ball', half: [0.62, 0.62,
 
 /** A telephone pole each so many metres, on the right, from the bridge to the top of the cliff. */
 const APART = 41
-export const POLES: readonly number[] = Array.from({ length: 11 }, (_, i) => FROM.desert + 6 + i * APART).filter((w) => Math.abs(w - STOP) > 13 && w < FROM.climb + 60)
-const POLE_OFF = 11.5, POLE_HIGH = 9.5
+export const POLES: readonly number[] = Array.from({ length: 11 }, (_, i) => FROM.desert + 6 + i * APART).filter((w) => Math.abs(w - STOP) > 13 && w < FROM.climb + 60 && clear(beside(w, 17.5)[0], beside(w, 17.5)[2], 12))
+const POLE_OFF = 17.5, POLE_HIGH = 9.5
 export const poleAt = (way: number): V3 => beside(way, POLE_OFF)
 
 /** A table mountain: it stands far off and is never reached. */
@@ -64,15 +64,17 @@ export const desert: Place = {
     const chapel = turned([c.o[0], site.land(c.o[0], c.o[2]), c.o[2]], wayAt(CHURCH).yaw - Math.PI / 2)
     site.draw((s) => church(s, chapel), { solid: true, seen: 500 })
     // ---- the filling station: the road goes through under its canopy
-    const mid = here(STOP, 0), lane = here(STOP, 0)
+    const mid = here(STOP, 0)
+    // Twice as high as any other: somebody has been here before with a tower on his roof.
+    const lane: Frame = { o: mid.o, x: mul(mid.x, 1.12), y: mul(mid.y, 1.92), z: mul(mid.z, 1.2) }
     site.draw((s) => {
       canopy(s, lane, 1)
       pump(s, at(mid, [-1.6, 0, 7.6]))
       pump(s, at(mid, [2.4, 0, 7.6]))
       oddments(s, at(mid, [5.2, 0, 8.4]))
       kiosk(s, at(mid, [-1, 0, -14.5], -Math.PI / 2), 1)
-      priceBoard(s, at(mid, [-17, 0, 9.5], Math.PI))
-      write(s, at(mid, [-17.27, 7.2, 9.5], -Math.PI / 2), 'GAS\nyes', { high: 1.15, wide: 3.6, tall: 2.7, lines: 2, seed: 3 })
+      priceBoard(s, at(mid, [-21, 0, 15.5], Math.PI))
+      write(s, at(mid, [-21.27, 7.2, 15.5], -Math.PI / 2), 'GAS\nyes', { high: 1.15, wide: 3.6, tall: 2.7, lines: 2, seed: 3 })
       // A flat place of concrete for all that.
       block(s, at(mid, [0, -0.13, 9.5]), [13, 0.16, 6.6], hex(0xd9b8a4), 0.05, STUFF.stone)
       block(s, at(mid, [-1, -0.13, -9]), [10, 0.16, 5.2], hex(0xd9b8a4), 0.05, STUFF.stone)
@@ -82,7 +84,7 @@ export const desert: Place = {
       pumpSolid(s, at(mid, [-1.6, 0, 7.6]))
       pumpSolid(s, at(mid, [2.4, 0, 7.6]))
       kioskSolid(s, at(mid, [-1, 0, -14.5], -Math.PI / 2))
-      priceSolid(s, at(mid, [-17, 0, 9.5], Math.PI))
+      priceSolid(s, at(mid, [-21, 0, 15.5], Math.PI))
       block(s, at(mid, [0, -0.13, 9.5]), [13, 0.16, 6.6], white, 0.05)
       block(s, at(mid, [-1, -0.13, -9]), [10, 0.16, 5.2], white, 0.05)
     }, { solid: 'only' })
@@ -90,10 +92,10 @@ export const desert: Place = {
     // ---- what grows and lies there
     for (let w = FROM.desert + 8; w < FROM.climb + 40; w += 9) for (const side of [-1, 1]) {
       if (Math.abs(w - STOP) < 30 || (side < 0 && Math.abs(w - CHURCH) < 17)) continue
-      const far = 11 + dice() * 24
+      const far = side > 0 ? 14 + dice() * 24 : 11 + dice() * 24
       if (side > 0 && Math.abs(far - POLE_OFF) < 2.5) continue
       const [x, , z] = beside(w + dice() * 7, side * far), what = dice()
-      if (site.road(x, z) < 3 && site.road(x, z) > 0) continue
+      if (!clear(x, z, 9.5)) continue
       if (what < 0.5) site.put(CACTI[Math.floor(dice() * 3)]!, x, z, { yaw: dice() * 6, size: 0.8 + dice() * 0.6 })
       else if (what < 0.86) site.put(ROCKS[Math.floor(dice() * 3)]!, x, z, { yaw: dice() * 6, size: 0.4 + dice() * 1.1 })
       else if (what < 0.93) site.put(SKULL, x, z, { yaw: dice() * 6 })

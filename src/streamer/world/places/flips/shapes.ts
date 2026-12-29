@@ -38,17 +38,19 @@ export interface Way {
   under?: RGB
   /** The last stop is an orange lip. */
   lip?: boolean
+  /** So many stops to a stripe of its edges. */
+  step?: number
 }
 /** A way with its edges, from stop to stop. */
-export function way(s: Sink, st: readonly Stop[], { half, edge = 0.34, down, thick = 0.22, c = C.blue, under = C.dark, lip }: Way): void {
+export function way(s: Sink, st: readonly Stop[], { half, edge = 0.34, down, thick = 0.22, c = C.blue, under = C.dark, lip, step = 1 }: Way): void {
   const low = (p: V3): V3 => (down === undefined ? p : [p[0], down, p[2]])
   for (let i = 0; i < st.length - 1; i++) {
     const [a, b] = [st[i], st[i + 1]]
     const last = lip && i === st.length - 2
     const band = (from: number, to: number, tint: RGB) =>
       patch(s, [at(a, from), at(b, from), at(b, to), at(a, to)], [a.up, b.up, b.up, a.up], tint)
-    band(-half + edge, half - edge, last ? C.orange : i % 8 < 4 ? c : mul(c, 1.09) as RGB)
-    for (const k of [-1, 1]) band(k * half, k * (half - edge), last ? C.orange : i % 2 ? C.red : C.white)
+    band(-half + edge, half - edge, last ? C.orange : i % (8 * step) < 4 * step ? c : mul(c, 1.09) as RGB)
+    for (const k of [-1, 1]) band(k * half, k * (half - edge), last ? C.orange : Math.floor(i / step) % 2 ? C.red : C.white)
     for (const k of [-1, 1]) {
       const [p, q] = [at(a, k * half), at(b, k * half)]
       const n = mul(a.right, k)

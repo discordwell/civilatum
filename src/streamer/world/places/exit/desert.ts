@@ -6,7 +6,7 @@ import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
 import { by, END, gone, HIGH, HOUSE, onRoad, SAND, toBay, YAW } from './ground'
 import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
-import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
+import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
 
 // All of the desert that stands still.
@@ -58,7 +58,11 @@ function* station(site: Site): Generator<void, void, void> {
   site.draw((s) => canopy(s, f), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
   site.draw((s) => {
-    pump(s, PUMP_AT)
+    pump(s, PUMP_AT, 1)
+    // The nozzle hangs right over whoever sits there with his beak open.
+    const hose: V3[] = [[0, 0.95, 0.56], [0.12, 1.5, 0.98], [0.3, 2.05, 1.24], [0.45, 1.86, 1.27]]
+    for (let i = 1; i < hose.length; i++) line(s, PUMP_AT, hose[i - 1]!, hose[i]!, 0.055, ink, 6)
+    nozzle(s, at(PUMP_AT, [0.45, 1.68, 1.27], 0, 0, -1.4))
     oddments(s, at(PUMP_AT, [0.2, 0, 2.6], 2))
     // The island the pump stands on.
     block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05)

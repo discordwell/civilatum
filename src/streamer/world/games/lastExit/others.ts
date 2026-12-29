@@ -106,7 +106,7 @@ export const there: Actor<{ wave: number }> = {
 /** Along the plain, and on which side: it falls over that half of the road, and the other half is free. */
 const STRUCK: readonly (readonly [way: number, side: number])[] = [[FROM.nothing + 44, -1], [FROM.nothing + 96, 1], [FROM.nothing + 150, -1], [FROM.nothing + 198, 1], [FROM.nothing + 243, 1]]
 const OFF = 9.9, HIGH = 9.6, MARK = 1.2, FALLS = 0.62
-interface Struck { tick: number; /** It lies there: until then it stands beside the road and is in nobody's way. */ down: boolean }
+interface Struck { tick: number; /** It lies there: until then it stands beside the road and is in nobody's way. */ down: boolean; /** The bug treeTrampoline. */ springs?: boolean }
 const pitchOf = (me: Struck, tick: number): number => {
   const t = (tick - me.tick) / 60 - MARK
   if (!me.tick || t < 0) return 0
@@ -121,6 +121,7 @@ const poleOf = ([way, side]: readonly [number, number]): Actor<Struck> => {
     begin: () => ({ tick: 0, down: false }),
     step(me, s) {
       const r = trip(s)
+      me.springs = s.bugs.includes('treeTrampoline')
       me.down ||= !!me.tick && s.tick - me.tick > (MARK + FALLS * 0.85) * 60
       if (!r || r.phase !== 'drive' || me.tick) return
       const gap = way - r.way, v = Math.max(8, s.ride.v)
@@ -132,7 +133,7 @@ const poleOf = ([way, side]: readonly [number, number]): Actor<Struck> => {
     body(me): readonly Body[] {
       if (!me.down) return []
       const f = stands(Math.PI / 2 - 0.04)
-      return [{ shape: 'box', f: at(f, [0, HIGH / 2, 0]), half: [0.22, HIGH / 2, 0.22], floor: 'wood' }]
+      return [{ shape: 'box', f: at(f, [0, HIGH / 2, 0]), half: [0.22, HIGH / 2, 0.22], floor: 'wood', bounce: me.springs ? 2.6 : 0 }]
     },
     draw(me, s, st) {
       const t = me.tick ? (st.tick - me.tick) / 60 : -1

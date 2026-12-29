@@ -36,7 +36,7 @@ const painted: typeof small = (m, f, r, c, stuff, ...args) =>
   small(m, f, r, c === pink ? wetGold : c, c === pink ? 1 : stuff, ...args)
 
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
-export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot: Shot,
+export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void) {
   const fx = act(s, sole, shot, p)
   const base = fx.deep ? local(sole, [0, -fx.deep, 0]) : sole

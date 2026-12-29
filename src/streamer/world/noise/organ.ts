@@ -6,7 +6,7 @@ import { BAR, held, inChord, PARTS, type Bar } from './tune'
 
 // The crank organ of Big Cheese. The wheel cranks it, half a bar a turn, so that the thunk is its first beat and its third.
 // Rolled slowly it runs out of wind and sinks; when he is about to go over, it sways with him; dropped, it runs down.
-// Near a place somebody from there joins in, and takes the tune when it is his turn.
+// Near a place somebody from there joins in, and takes the tune when it is his turn. At night only the music box is awake.
 
 /** What goes on for eight bars each: which part, and who is in front. `rest`: nobody plays, and one hears the wheel. */
 const FORM: readonly { part: 'A' | 'B'; lead: 'organ' | 'guest' | 'none'; bells?: boolean; rest?: boolean }[] = [
@@ -27,7 +27,7 @@ const LEADS: Record<Guest, (mx: Mixer, t: number, m: number, len: number, i: num
   rally: (mx, t, m, len, i, _, gain) => void (i || sing(mx, 'trumpet', m - 12, t, { len: len * 0.8, gain: gain * 0.8, pan: 0.25 })),
   coast: (mx, t, m, _, i, __, gain) => void (i || (sing(mx, 'pan', m, t, { gain, pan: 0.2 }), sing(mx, 'pan', m - 12, t + 0.012, { gain: gain * 0.4, pan: 0.3 }))),
   // Once a sixteenth, as long as the note lasts.
-  flips: (mx, t, m, _, i, sec, gain) => void sing(mx, 'surf', m - 24, t, { len: sec * 1.15, fade: 0.01, gain: gain * (i ? 0.62 : 0.95), pan: 0.25, take: i % 3, send: 0.35 }),
+  flips: (mx, t, m, _, i, sec, gain) => void sing(mx, 'surf', m - 24, t, { len: sec * 1.15, fade: 0.01, gain: gain * (i ? 0.46 : 0.74), pan: 0.25, take: i % 3, send: 0.35 }),
   // It comes from far off, a little late and a little flat.
   exit: (mx, t, m, len, i, _, gain) => void (i || sing(mx, 'vibes', m, t + 0.045, { len: len * 1.3, cents: -28, gain, pan: -0.35, thin: true })),
 }
@@ -105,17 +105,17 @@ export function organ(mx: Mixer): Band {
           const into = i - e * 2
           if (front) LEADS[front](mx, t, key, Math.max(0.09, len * 0.92), into, sec, 0.55 + 0.45 * first![1])
           else if (!into) {
-            lead = sing(mx, form.lead === 'guest' ? 'box' : 'pipe', key, t, { len: clamp(len * 0.86, 0.07, 0.9), cents, pan, gain: 0.85, fade: 0.018 })
+            lead = sing(mx, form.lead === 'guest' || m.night > 0.6 ? 'box' : 'pipe', key, t, { len: clamp(len * 0.86, 0.07, 0.9), cents, pan, gain: 0.85, fade: 0.018 })
             if (form.bells && i % 4 === 0) sing(mx, 'bell', key + 12, t, { gain: 0.5, pan: 0.2 })
           }
           if (!into) last = key
         }
       }
       if (quiet && !(m.near.rally && m.near.rally > 0.5)) {
-        if (i === 0) sing(mx, 'drone', bar.root, t, { len: sec * 3.2, cents, gain: 0.9 })
+        if (i === 0) sing(mx, 'drone', bar.root, t, { len: sec * 3.2, cents, gain: 0.9 - 0.4 * m.night })
         if (i === 8) sing(mx, 'drone', fifth(bar.root), t, { len: sec * 3.2, cents, gain: 0.8 })
       }
-      if (quiet && (i === 4 || i === 12)) mx.play(chord('pipe', bar.chord, 0.5), t, { kind: 'band', gain: front ? 0.3 : 0.4, hold: clamp(sec * 1.7, 0.05, 0.4), fade: 0.015, rate: 2 ** (cents / 1200), pan: -0.12 })
+      if (quiet && (i === 4 || i === 12)) mx.play(chord('pipe', bar.chord, 0.5), t, { kind: 'band', gain: (front ? 0.3 : 0.4) * (1 - 0.6 * m.night), hold: clamp(sec * 1.7, 0.05, 0.4), fade: 0.015, rate: 2 ** (cents / 1200), pan: -0.12 })
       // Before the chord changes the bass walks there.
       if (quiet && i === 14 && bars[mod(n + 1, 8)].root !== bar.root) sing(mx, 'drone', inChord(bar.root + 3, bar.chord), t, { len: sec * 1.6, cents, gain: 0.5 })
       for (const [id, w] of guests) if (id !== front) RIFFS[id](mx, t, i, bar, n, sec, w * (guests.length > 2 ? 0.65 : 0.95))

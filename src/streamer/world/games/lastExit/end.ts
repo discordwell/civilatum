@@ -1,16 +1,18 @@
 // The end of the map. The car stops, everybody and everything hops out, they sit down before the TV, and it is a postcard. Then he,
 // alone, at the boot, and the cheese that was for when they got there. The next game begins where this one goes black.
-import { add, atIn, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at, gold, orange, puff, red, tau } from '../../../roll/props/kit'
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { dog, grandma, kid, mom } from '../../cast'
 import { mouse } from '../../hero/mouse'
-import { thing, THINGS, type ThingId } from '../../places/exit/luggage'
+import { good, setDown } from './goods'
 import { say } from '../../ride'
 import { frameOf } from '../../ride/cars'
 import { tent } from '../../things'
-import type { Car, Eye, Shot, State } from '../../types'
+import type { Car, Eye, State } from '../../types'
+import { goOf, setGo } from './drive'
+import { sense } from './odd'
 import type { Trip } from './state'
 import { ROOF, wholeCheese } from './wagon'
 import { at as wayAt, beside, GAP, LONG } from './way'
@@ -23,23 +25,33 @@ export const END = { doors: 0.15, cut: 0.95, out: 0.5, each: 0.14, sits: 3.3, sa
 export function rollOut(r: Trip, s: State): boolean {
   const c = s.ride as Car, left = STOPS - r.way
   const want = Math.sqrt(Math.max(0, left) * 2 * 4.6)
-  c.v = left < 0.15 ? 0 : Math.min(Math.max(c.v, 3.2), Math.max(1, want))
+  setGo(s, left < 0.15 ? 0 : Math.min(Math.max(goOf(s), 3.2), Math.max(1, want)))
   c.side *= 0.9
   const p = beside(r.way + 9, 0)
-  c.yaw = wrap(c.yaw + clamp(wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) - c.yaw), -0.03, 0.03) * Math.min(1, c.v / 6))
-  return left < 0.15
+  c.yaw = wrap(c.yaw + clamp(wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) + (sense(s) < 0 ? Math.PI : 0) - c.yaw), -0.03, 0.03) * clamp(goOf(s) / 6, 0.35, 1))
+  // However it came here: after a while it stands.
+  return left < 0.15 || s.tick - r.since > 60 * 8
 }
 
 /** Where each of them comes to stand or sit, in metres before the car and to the right; which way it looks. */
 const FORE = STOPS
 const PLACES: Record<string, readonly [fore: number, off: number, yaw: number]> = {
-  tv: [9.2, 1.9, tau / 4 + 0.18], tent: [20.5, -8.6, 2.5], lamp: [14.6, 5.4, 0], mattress: [17, -5, 0.25], suitcase: [11, -4.6, 1], snacks: [11.8, 0.4, 0.5], water: [12.3, 4.2, 0.4],
-  toolbox: [7.6, 4.8, 1.8], tape: [12.2, -1.8, 0], dogcrate: [18.6, 7.4, 2.2], gascan: [12.6, -7, 0.4], gascan2: [9.8, -7.6, 2.4], piano: [18.8, 2.2, -tau / 4], clock: [16.4, 7.6, -tau / 4 - 0.4],
-  armchair: [14.4, -3, -tau / 4], cake: [11.6, 0.6, 0],
+  tv: [8.6, 2.6, tau / 4 + 0.5], tent: [21, -5.4, -2.2], lamp: [14.4, 6.6, 0], mattress: [17.4, 6.4, 0.2], suitcase: [13.2, -5.6, 1.9], snacks: [15.6, -5.6, 0.7], water: [11.8, 5, 0.4],
+  toolbox: [10.2, 6.4, 1.8], tape: [11.2, 0.9, 0], dogcrate: [18.4, 1.6, -1.9], gascan: [15.6, -7.4, 0.4], gascan2: [13.2, -8.4, 2.4], piano: [18.6, -1.4, -tau / 4], clock: [17.6, 9, -tau / 4 + 0.4],
+  armchair: [14, -4.2, -tau / 4 + 0.3], cake: [12, 0.2, 0],
 }
 const placeOf = (r: Trip, i: number): string => {
   const list = kept(r), id = list[i]!
   return list.indexOf(id) < i && `${id}2` in PLACES ? `${id}2` : id
+}
+/** How many of the things that were to come along have come along. */
+export function arrived(r: Trip): number {
+  const want = [...r.all]
+  return kept(r).filter((id) => {
+    const i = want.indexOf(id)
+    if (i >= 0) want.splice(i, 1)
+    return i >= 0
+  }).length
 }
 /** What is still there, from the top of the tower down to the bottom of the boot. */
 export const kept = (r: Trip): string[] => [...r.tower.up.map((l) => l.id).reverse(), ...r.boot.packed.map((p) => p.id).reverse()]
@@ -47,15 +59,15 @@ export const kept = (r: Trip): string[] => [...r.tower.up.map((l) => l.id).rever
 const stage = (fore: number, off: number, yaw: number, up = 0): Frame => turned(beside(FORE + fore, off, up), wayAt(LONG).yaw + yaw)
 
 /** The seats before the TV: Mom, the kid, Grandma, the dog, Dad. */
-const ROW = { mom: [13.9, -1.5], kid: [13.5, 0.1], grandma: [14.1, 1.7], dog: [15.3, 3.2], dad: [13.6, 3.3] } as const
+const ROW = { mom: [14.2, -3.2], kid: [13.7, -1.3], grandma: [14.3, 0.7], dog: [14.6, 4.7], dad: [13.8, 2.6] } as const
 
 export function stepEnd(r: Trip, s: State) {
   const t = (s.tick - r.stopped_) / 60, now = (x: number) => Math.round(x * 60) === s.tick - r.stopped_
   const here = s.ride.at
   if (now(END.doors)) say(s, 'doors', 2, here)
-  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...PLACES[placeOf(r, i)]!).o, THINGS[id as ThingId]?.weight ? THINGS[id as ThingId].weight / 5 : 0.5, id) })
+  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...PLACES[placeOf(r, i)]!).o, good(id).weight / 5, id) })
   if (now(END.says)) say(s, 'it', 1, here)
-  if (now(END.card)) say(s, 'postcard', 5, here, kept(r).length)
+  if (now(END.card)) say(s, 'postcard', 5, here, arrived(r))
   if (now(END.pulls)) say(s, 'pulls', 1, here)
   if (now(END.plop)) say(s, 'plop', 4, here)
   if (now(END.paw)) say(s, 'paw', 1, here)
@@ -85,7 +97,7 @@ export function camp(s: Sink, r: Trip, st: State, roof: V3, t: number) {
       }
     }
     const f = at({ ...g, o }, [0, 0, 0], 0, (1 - u) * 3 * Math.sin(i * 3), (1 - u) * 2.4 * Math.cos(i))
-    stamp(s, thing(id as ThingId, id === 'tv' ? (t > END.sits - 0.4 ? 1 : 0) : id === 'lamp' ? 1 : undefined), { ...f, y: mul(f.y, squash) })
+    setDown(s, id, { ...f, y: mul(f.y, squash) }, t > END.sits - 0.4 ? 1 : 0)
     // The fire: a gas can makes it, and nobody asks.
     if (id === 'gascan' && list.indexOf('gascan') === i && u >= 1) fire(s, stage(fore + 1.4, off + 0.6, 0), st.tick)
   })
@@ -98,7 +110,7 @@ function fire(s: Sink, f: Frame, tick: number) {
 }
 
 /** They hop out of the car and sit down in a row. Nobody says that the TV is not plugged in. */
-export function row(s: Sink, r: Trip, st: State, shot: Shot, t: number, talks: (who: string) => number) {
+export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string) => number) {
   const c = frameOf(st.ride as Car), { tick } = st
   const tv = kept(r).includes('tv')
   const FOLK = { mom, kid, grandma, dog } as const
@@ -123,20 +135,20 @@ export function row(s: Sink, r: Trip, st: State, shot: Shot, t: number, talks: (
   const f = u < 0.98 ? turned(o, Math.atan2(from[2] - g.o[2], g.o[0] - from[0])) : { ...g, o }
   const sits: Pose = { ...standing(), yaw: 0, hips: 0, turn: 0.1 * Math.sin(tick / 80), up: 0.42, coil: 0.15, feet: pair(0.55, 0.1, 0.24), toes: [0.9, 0.9], hands: pair(0.45, -0.1, 0.36), ears: tv ? 0.2 : -0.2, curl: 1, wag: 0.2 }
   const walks: Pose = { ...standing(), yaw: 0, hips: 0, feet: [[0.3 * Math.sin(t * 20), 0.12, -0.2], [-0.3 * Math.sin(t * 20), 0.12, 0.2]], ears: -0.4, curl: 0.6, wag: 0.8 }
-  mouse(s, st, f, u < 0.98 ? walks : sits, 1, shot)
+  mouse(s, st, f, u < 0.98 ? walks : sits, 1)
 }
 
 /** He, alone, and the cheese: its radius, where it is, and what he does. */
-export function alone(s: Sink, st: State, shot: Shot, t: number) {
+export function alone(s: Sink, st: State, t: number) {
   const c = frameOf(st.ride as Car), { tick } = st
   if (t < END.boot - 0.05) return
   const pull = clamp((t - END.pulls) / (END.plop - END.pulls)), out = clamp((t - END.plop) / 0.28), rolled = ease(clamp((t - END.rolls) / 0.5))
   // In the boot it was small. Out here it is as big as he is.
   const strain = pull < 1 ? Math.sin(tick * 1.1) * 0.03 * pull : 0
   const size = mix(0.55, 1, ease(out)) * (1 + 0.14 * Math.sin(out * Math.PI))
-  const at0 = atIn(c, [-3.35 - pull * 0.35 + strain, 2.2, -1.1]), at1 = atIn(c, [-6.9, 0, 0.2 + rolled * 0.55])
+  const at0 = atIn(c, [-3.35 - pull * 0.35 + strain, 2.2, -1.1]), at1 = atIn(c, [-6.35 - rolled * 0.55, 0, 0.3])
   const o: V3 = [mix(at0[0], at1[0], out), mix(at0[1], at1[1] + size, out * out) + Math.sin(out * Math.PI) * 1.2, mix(at0[2], at1[2], out)]
-  const wheel = turned(o, Math.atan2(-c.x[2], c.x[0]) - tau / 4, 0, -rolled * 0.55)
+  const wheel = turned(o, Math.atan2(-c.x[2], c.x[0]) - (tau / 4) * (1 - out), 0, rolled * 0.55)
   wholeCheese(s, { o, x: mul(wheel.x, size), y: mul(wheel.y, size), z: mul(wheel.z, size) })
   // Feet on the bumper; on his bottom; up again, a paw on it; round, and at you.
   const yaw = Math.atan2(-c.x[2], c.x[0])
@@ -145,16 +157,16 @@ export function alone(s: Sink, st: State, shot: Shot, t: number) {
   if (t < END.plop) Object.assign(p, { roll: 0.75 * pull + 0.1, up: 0.46, feet: pair(0.62, 0.35, 0.3), hands: pair(0.86, 0.5, 0.34), arms: 1.05, shut: pull * 0.9, mouth: 0.25 * pull, ears: -0.4, wag: 0.9, curl: 0.4 })
   else if (t < END.paw) {
     const up = ease(clamp((t - END.plop - 0.35) / 0.3))
-    f = turned(atIn(c, [-8.6, 0, 1.5 - 0.1 * up]), yaw + 0.3)
+    f = turned(atIn(c, [-8.75, 0, 0.3]), yaw)
     Object.assign(p, { up: 0.3 + 0.24 * up, feet: pair(0.5 - 0.4 * up, 0.12, 0.26), toes: [0.8 * (1 - up), 0.8 * (1 - up)], wide: 1, ears: 1, hands: pair(0.3, 0.2, 0.6) })
   } else {
     const look = t < END.looks ? 0 : t < END.you ? Math.sin(((t - END.looks) / (END.you - END.looks)) * tau) : 0
     const you = ease(clamp((t - END.you) / 0.18)), opens = ease(clamp((t - END.opens) / 0.4))
-    f = turned(atIn(c, [-8.45, 0, 1.55]), yaw + 0.55)
-    Object.assign(p, { turn: look * 1.25 + you * -2.35, nod: 0.05 + 0.12 * you + 0.2 * opens * 0, hands: [[0.5, 0.05, -0.45], [0.82, 0.42, 0.1]], wide: you * (1 - opens) * 0.6, mouth: opens, shut: opens * 0.55, ears: look ? 0.7 : 0.3, cheeks: opens })
-    if (opens > 0) Object.assign(p, { turn: mix(-2.35, -0.15, opens), roll: -0.12 * opens, nod: 0.3 * opens })
+    f = turned(atIn(c, [-8.4 + opens * 0.2, 0, 0.32]), yaw)
+    Object.assign(p, { turn: look * 1.25 + you * -1.35, nod: 0.05 + 0.1 * you, hands: [[0.5, 0.05, -0.45], [0.82, 0.42, 0.1]], wide: you * (1 - opens) * 0.6, mouth: opens, shut: opens * 0.55, ears: look ? 0.7 : 0.3, cheeks: opens })
+    if (opens > 0) Object.assign(p, { turn: mix(-1.35, -0.3, opens), roll: 0.16 * opens, nod: 0.34 * opens, up: 0.54 + 0.12 * opens })
   }
-  mouse(s, st, f, p, -1, shot)
+  mouse(s, st, f, p, -1)
 }
 
 /** From where one sees it. */
@@ -163,11 +175,11 @@ export function endEye(st: State, t: number): Eye | null {
   if (t < END.cut) return null
   if (t < END.boot) {
     const u = (t - END.cut) / (END.card - END.cut)
-    const e = beside(FORE + 3.4 + u * 1.1, -6.6 + u * 0.7, 3.5 - u * 0.4), a = beside(FORE + 16, 1.1, 1.75)
-    return { at: e, aim: a, up: [0, 1, 0], wide: 0.86 }
+    const e = beside(FORE + 5.6 + u * 1, -3.8 + u * 0.8, 2.9 - u * 0.35), a = beside(FORE + 15, 1.9, 1.5)
+    return { at: e, aim: a, up: [0, 1, 0], wide: 0.84 }
   }
   const near = ease(clamp((t - END.looks) / 1.3))
-  return { at: atIn(c, [-13.6 + near * 1.6, 2.6 - near * 0.4, 6.2 - near * 1.3]), aim: atIn(c, [-6.6 - near * 1.2, 1.75 - near * 0.3, 0.6 + near * 0.6]), up: [0, 1, 0], wide: 0.72 - near * 0.12 }
+  return { at: atIn(c, [-11.4 + near * 2.4, 2.5 - near * 0.8, 7.4 - near * 1.4]), aim: atIn(c, [-5.5 - near * 1.3, 1.75 - near * 0.55, -0.4 + near * 0.7]), up: [0, 1, 0], wide: 0.74 - near * 0.16 }
 }
 export const ends = (way: number): boolean => way > GAP.to + 34
 export { add, ROOF }

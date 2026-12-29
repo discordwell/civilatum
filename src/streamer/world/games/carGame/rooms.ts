@@ -41,10 +41,11 @@ const TOWN: readonly (readonly [text: string, shape: Outline])[] = [
 ]
 export const TALL = { u: 109, wide: 16, high: 15, door: [5.6, 8.4] as const, stop: 104.4 }
 
-export const rooms: Record<RoomName, (p: Plan, l: Lane) => void> = {
-  wall(p, l) {
+/** `m` -1 lays the same room the other way round. */
+export const rooms: Record<RoomName, (p: Plan, l: Lane, m: 1 | -1) => void> = {
+  wall(p, l, m) {
     bricks(p, l, 62)
-    trees(p, l, 42, 10.5)
+    trees(p, l, 42, 10.5 * m)
     green(p, l)
     p.way.push(line(l, [[4, l.n ? 0 : -4], [30, 0], [62, 0], [100, 0]]))
   },
@@ -53,37 +54,39 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane) => void> = {
     green(p, l)
     p.way.push(line(l, [[6, 0], [34, 0], [60, 0], [84, 0], [100, 0]]))
   },
-  water(p, l) {
-    const bridge = [[22, -8], [42, 8], [62, -8], [82, 8]] as const
+  water(p, l, m) {
+    const bridge = [[22, -8 * m], [42, 8 * m], [62, -8 * m], [82, 8 * m]] as const
     p.pools.push({ lane: l.n, from: 22, to: 82, bridge })
     green(p, l)
     // The autopilot sees water and drives in.
-    p.way.push(line(l, [[6, 0], [22, 3], [52, 2], [82, 0], [100, 0]]))
+    p.way.push(line(l, [[6, 0], [22, 3 * m], [52, 2 * m], [82, 0], [100, 0]]))
   },
-  town(p, l) {
+  town(p, l, m) {
     const first = p.flats.length
     p.flats.push(across(l, 'town', 16, 0, { wide: 2 * LANE.half - 1, high: 7, text: 'TOWN', letters: 4, foot: 'waits', time: 1 }))
-    TOWN.forEach(([text, shape], i) => p.flats.push(across(l, `house.${i}`, 22 + i * 6, 7.5, {
+    TOWN.forEach(([text, shape], i) => p.flats.push(across(l, `house.${i}`, 22 + i * 6, 7.5 * m, {
       wide: 7, high: 8, text, shape, word: 0.42, letters: 1.7, foot: 'waits', ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
     })))
     p.town = { lane: l.n, first, from: 16, many: TOWN.length }
-    trees(p, l, 34, -11)
+    trees(p, l, 34, -11 * m)
     p.tall = { lane: l.n, flat: p.flats.length }
     p.flats.push(across(l, 'tall', TALL.u, 0, { wide: TALL.wide, high: TALL.high, text: 'TALL HOUSE', letters: 2.4, door: TALL.door, foot: 'waits', way: 1, time: 1.4 }))
     green(p, l, 100, 0)
-    p.way.push(line(l, [[6, 0], [16, -2], [40, -3], [80, -3], [96, 0], [100, 0]]))
+    p.way.push(line(l, [[6, 0], [16, -2 * m], [40, -3 * m], [80, -3 * m], [96, 0], [100, 0]]))
   },
-  holes(p, l) {
-    // Straight on one meets the first, a ramp over the second, and the last. With some care, or with Space, none.
-    for (const [u, w] of [[21, 0], [34, -7.5], [34, 7.5], [47, 0], [60, -6.5], [60, 5.5], [74, 0], [88, -6]] as const) p.holes.push({ at: l.at(u, w), r: 3.5 })
-    for (const [u, w] of [[37.5, 0], [64.5, -7], [78.5, -6]] as const) p.ramps.push({ at: l.at(u, w), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
+  holes(p, l, m) {
+    // Straight on one meets the first, a ramp over the second, and the third. With some care, or with Space, none.
+    // In the first lane his title stands before all of it.
+    const u0 = l.n ? 20 : 36
+    for (const [u, w] of [[2, 0], [13, -7.5], [13, 7.5], [27, 0], [39, -6.5], [39, 5.5], [51, 0], ...(l.n ? [[64, -6]] : [])] as const) p.holes.push({ at: l.at(u0 + u!, w! * m), r: 3.5 })
+    for (const [u, w] of [[17.5, 0], ...(l.n ? [[54.5, -6]] : [])] as const) p.ramps.push({ at: l.at(u0 + u!, w! * m), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
     green(p, l)
     p.way.push(line(l, [[6, 0], [100, 0]]))
   },
-  todo(p, l) {
+  todo(p, l, m) {
     // Fourteen metres from the turn; that is all there is.
     green(p, l, 32, 0)
-    p.flats.push(across(l, 'fun', 44, -4, { wide: 3.4, high: 2.2, text: 'fun goes here', letters: 0.42, word: 0.62, foot: 'goes' }))
+    p.flats.push(across(l, 'fun', 44, -4 * m, { wide: 3.4, high: 2.2, text: 'fun goes here', letters: 0.42, word: 0.62, foot: 'goes' }))
     p.way.push(line(l, [[6, 0], [32, 0]]))
   },
 }

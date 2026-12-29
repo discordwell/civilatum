@@ -62,7 +62,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     yield
     paintRoad(site)
     yield
-    buildGate(site)
+    buildGate(site, race)
     yield
     buildStands(site)
     yield

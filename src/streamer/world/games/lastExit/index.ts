@@ -1,32 +1,35 @@
 // Last Exit: pack a family into a station wagon and drive it away from a storm that eats the world.
-import { atIn, type Sink } from '../../../deadwatch/ending/mesh'
+import { atIn, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
-import { PACKED } from '../../places/exit/luggage'
+import { at as put } from '../../../roll/props/kit'
 import { say } from '../../ride'
-import { frameOf, REST } from '../../ride/cars'
-import type { Car, Game, Input, Look, State } from '../../types'
-import { newBoot } from './boot'
+import { frameOf, HUGE, REST } from '../../ride/cars'
+import type { Car, Game, Input, Look, State, World } from '../../types'
+import { newBoot, turn } from './boot'
 import { drawDropped } from './drop'
-import { scenery } from './scenery'
-import { hands, stepDrive, stepRest } from './drive'
-import { alone, camp, END, ends, rollOut, row, stepEnd, stillIn } from './end'
+import { hands, setGo, stepDrive, stepLoad, stepRest } from './drive'
+import { alone, arrived, camp, END, ends, rollOut, row, stepEnd, stillIn } from './end'
 import { tripEye } from './eye'
-import { calm, dad, furious, rider } from './folk'
-import { exitMap, light } from './map'
-import { inset } from './mirror'
-import { Over } from './Over'
+import { calm, dad, furious, rider, type Mood, type Who } from './folk'
+import { good, roadOf, roundOf } from './goods'
 import { gossip } from './gossip'
+import { drawChase, granAloft, HOME_AT, newChase, stepHome, stepYard, yard } from './home'
+import { exitMap, homeMap, light } from './map'
+import { inset } from './mirror'
+import { cube, grown, has, newOdd, packedFamily, sense, showing, stepOdd, tee, under, wraps } from './odd'
+import { Over } from './Over'
 import { bootful, packing, stepPack } from './pack'
-import { stack } from './stack'
+import { scenery } from './scenery'
+import { stack, stood } from './stack'
 import type { Phase, Trip } from './state'
 import { bonkAt, newStorm } from './storm'
 import { DRIVE } from './street'
-import { mouth, newTalk, stepTalk, speak } from './talk'
-import { newTower, stepTower } from './tower'
-import { wagon } from './wagon'
+import { mouth, newTalk, speak, stepTalk } from './talk'
+import { newTower, stepTower, tall } from './tower'
 import { pulls, stepJump, stepWait, WAIT } from './trip'
+import { wagon } from './wagon'
 import { depth, faceAt, head, reaches, wall } from './wall'
-import { along, at, beside } from './way'
+import { along, at, BACK, beside, LONG } from './way'
 
 const car = (s: State) => s.ride as Car
 const blank = (): Required<Input> => ({ drive: 0, lean: 0, jump: false, squeak: false })
@@ -39,16 +42,33 @@ function enter(r: Trip, s: State, phase: Phase) {
   say(s, `phase.${phase}`, 1, s.ride.at)
 }
 const since = (r: Trip, s: State) => (s.tick - r.since) / 60
+const there = (r: Trip, s: State) => (r.stopped_ ? (s.tick - r.stopped_) / 60 : -1)
+
+/** What it wants to have again: the most that has ever arrived, and that they have been there. */
+interface Kept { best: number; of: number; level: number }
 
 export const lastExit: Game<Trip> = {
-  id: 'lastExit', title: 'Last Exit', map: exitMap, ride: 'family', style: 'trash',
-  begin(s, _w, level) {
-    const c = car(s)
-    return {
-      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick), tower: newTower(), storm: newStorm(DRIVE.x - 103), dropped: [], gone: [], all: [...PACKED],
-      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0, jump: null, landed: 0, stopped_: 0, been: level > 0, talk: newTalk(), told: 0, glance: -999, used: { moved: false, turned: false }, sad: -999,
+  id: 'lastExit', title: 'Last Exit', map: exitMap, ride: 'family', style: 'trash', linger: END.over,
+  begin(s, _w, level, before) {
+    const c = car(s), round = roundOf(level), tower = newTower()
+    tower.up = round.up.map((id) => ({ id, tall: good(id).size[1], weight: good(id).weight }))
+    const r: Trip = {
+      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [],
+      all: round.list.length ? [...round.list] : [...round.up],
+      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0,
+      jump: null, landed: 0, stopped_: 0, chase: null, been: level > 0 || !!(before as Kept | undefined)?.of, odd: newOdd(), again: 0, talk: newTalk(), told: 0, glance: -999, used: { moved: level > 0, turned: level > 0 }, sad: -999,
     }
+    if (round.home) {
+      // They are at the other end, all in the car, and she is up there already.
+      const from = BACK.beside(9, 0)
+      Object.assign(c, { at: from, yaw: wrap(BACK.at(9).yaw) })
+      Object.assign(r, { chase: newChase(), phase: 'drive', way: 9, was: { yaw: c.yaw, v: 0, off: 0, air: 0 } })
+      speak(r, s, 'home')
+    }
+    return r
   },
+  maps: (level) => (roundOf(level).home ? homeMap : exitMap),
+  keep: (r): Kept => ({ best: arrived(r), of: r.all.length, level: r.level }),
   input(r, s, _w, input) {
     r.raw = input
     return r.phase === 'drive' ? hands(r, s, input) : {}
@@ -59,24 +79,26 @@ export const lastExit: Game<Trip> = {
     const c = car(s), t = since(r, s)
     if (r.phase === 'pack') {
       // It comes up the street, a neighbour every nine seconds. While they hold their breath it does too.
-      r.storm.x += (1.45 / 60) * (t > 45 ? 6 : 1)
+      if (!r.boot.hand?.roof || r.tower.up.length) r.storm.x += (1.45 / 60) * (t > 45 ? 6 : 1)
       stepTower(r.tower, { side: 0, fore: 0, air: false })
       // The springs give by what is in it.
       const heavy = r.boot.packed.length + r.tower.up.length
-      c.wheels.forEach((o, i) => { o.press = REST + (heavy * (i > 1 ? 0.02 : 0.008)) })
+      c.wheels.forEach((o, i) => { o.press = REST + heavy * (i > 1 ? 0.02 : 0.008) })
       if (Math.round(t * 60) === 330) speak(r, s, 'before')
       if (Math.round(t * 60) === 60 * 34) speak(r, s, 'late')
       if (r.up?.tick === s.tick && (r.up.id === 'tv' || r.up.id === 'lamp')) speak(r, s, `roof.${r.up.id}`)
-      if (stepPack(r, s, input)) enter(r, s, 'out')
+      // Whoever has nothing to pack drives off after three seconds.
+      if (stepPack(r, s, input) && (r.all.length > 7 || t > 3)) enter(r, s, 'out')
     } else if (r.phase === 'out') {
       r.storm.x += 6 / 60
       out(r, s, t)
-    } else if (r.phase === 'drive') {
+    } else if (r.chase) home(r, s, w)
+    else if (r.phase === 'drive') {
       stepDrive(r, s, w)
       stepJump(r, s, input)
       if (r.landed && ends(r.way)) enter(r, s, 'end')
       else if (pulls(r, s)) {
-        r.brake = c.v
+        r.brake = Math.abs(c.v)
         enter(r, s, 'wait')
       }
     } else if (r.phase === 'wait') {
@@ -89,124 +111,195 @@ export const lastExit: Game<Trip> = {
       } else {
         c.v = c.side = 0
         // Whoever has seen it before may go on.
-        const t0 = (s.tick - r.stopped_) / 60
+        const t0 = there(r, s)
         if (r.been && input.jump && !r.keys.jump && t0 > 1 && t0 < END.boot - 0.2) r.stopped_ -= Math.round((END.boot - t0) * 60)
         stepEnd(r, s)
       }
       if (r.storm.mood !== 'sleeps') Object.assign(r.storm, { mood: 'sleeps', since: s.tick })
     }
+    if (!r.chase) stepOdd(r, s)
     gossip(r, s)
     stepTalk(r, s)
     r.keys = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak }
   },
-  key(r, key, s) {
-    if (r.phase === 'pack' && key.toLowerCase() === 'q' && r.boot.hand) r.boot.hand.turned = !r.boot.hand.turned
-    void s
+  key(r, key) {
+    if (r.phase !== 'pack' || key.toLowerCase() !== 'q') return
+    turn(r.boot)
+    r.used.turned = true
   },
   draw(r, sink, s) {
-    const c = car(s)
-    const stands = r.storm.x - depth(r.storm.deep).wall, end = scenery(sink, r, s)
-    wall(sink, r, stands, c.at, s.tick, end)
-    const mouth = reaches(r) ? head(sink, r, [stands, 0, faceAt(r, c.at)], frameOf(c), s.tick) : null
-    drawDropped(sink, r, mouth, s.tick)
-    if (r.stopped_) camp(sink, r, s, atIn(frameOf(c), [-1, 5.5, 0]), (s.tick - r.stopped_) / 60)
-  },
-  hero(r, sink, s, _w, shot) {
-    const c = car(s), t = since(r, s), packs = r.phase === 'pack'
-    const there = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
-    const door = packs ? 1 : r.phase === 'out' ? 1 - ease(t / 0.18) : there > 0 ? ease((there - 0.3) / 0.25) : 0
-    // Five doors, bang bang bang bang bang.
-    const bang = (i: number) => (r.phase === 'out' ? 1 - ease((t - 0.2 - i * 0.17) / 0.12) : there > 0 ? ease((there - END.doors - i * 0.05) / 0.16) : 0)
-    const { body, seat, roof } = wagon(sink, frameOf(c), c, { door, doors: [bang(0), bang(1), bang(2), bang(3)] }, r.hang)
-    const bend = clamp((c.steer * c.v) / 22, -1, 1) * -1
-    if (there > 0) {
-      const up = r.tower.up.length, all = up + r.boot.packed.length
-      bootful(sink, body, r.boot, s.tick, there < END.boot - 0.05, (i) => stillIn(r, there, all - 1 - i))
-      stack(sink, { ...r.tower, up: r.tower.up.filter((_, i) => stillIn(r, there, up - 1 - i)) }, roof, s.tick)
-      row(sink, r, s, shot, there, (who) => mouth(r.talk, who as 'mom', s.tick))
-      alone(sink, s, shot, there)
-      return
+    if (r.chase) {
+      drawChase(sink, r, s)
+      return drawDropped(sink, r, null, s.tick)
     }
-    bootful(sink, body, r.boot, s.tick)
-    people(r, sink, s, body, seat, bend)
-    stack(sink, r.tower, roof, s.tick, r.up)
-    if (packs) packing(sink, body, frameOf(c), r, s.tick, roof)
+    const c = car(s), stands = r.storm.x - depth(r.storm.deep).wall, end = scenery(sink, r, s)
+    wall(sink, r, stands, c.at, s.tick, end, has(s, 'stormAhead') && r.odd.spits < 3 ? r.odd.wall : undefined)
+    const tail = sense(s) < 0 ? turned(c.at, c.yaw + Math.PI) : frameOf(c)
+    const mouth = reaches(r) ? head(sink, r, [stands, 0, faceAt(r, c.at)], tail, s.tick) : null
+    drawDropped(sink, r, mouth, s.tick)
+    if (r.odd.gran) tee(sink, turned(r.odd.gran, at(r.way).yaw + Math.PI), 0.5 + 0.5 * Math.sin(s.tick * 0.16))
+    if (r.stopped_) camp(sink, r, s, atIn(frameOf(c), [-1, 5.5, 0]), there(r, s))
+  },
+  hero(r, sink, s) {
+    const from = sink.n
+    drawCar(r, sink, s)
+    if (has(s, 'hugeCar') && r.phase === 'drive') grown(sink, from, car(s).at, HUGE)
   },
   bot(r, s): Input {
     if (r.phase === 'pack') return { ...blank(), jump: (s.tick - r.since) % 40 === 20 }
     // Brakes for the hairpins, and takes every third bend too fast.
-    const tight = Math.max(...[0, 8, 16, 26].map((d) => Math.abs(at(r.way + d).bend)))
+    const tight = Math.max(...[0, 8, 16, 26].map((d) => Math.abs(roadOf(r).at(r.way + d).bend)))
     return follow(r, s, tight > 0.02 ? 16 : tight > 0.011 && Math.floor(r.way / 120) % 3 ? 19 : 24)
   },
   goal: (r) => ({ have: Math.min(1500, Math.max(0, Math.round(r.way))), need: 1500, done: r.stopped_ > 0, unit: 'm' }),
-  linger: END.over,
   eye: tripEye,
   look(r, s, _w, wide = 1054): Look {
-    const { grey, drops } = depth(r.storm.deep)
-    return { style: 'trash', front: { x: r.storm.x, way: 1, grey, drops }, weather: light(r.way, r.landed ? (s.tick - r.landed) / 60 : -1), inset: inset(r, s, wide) }
+    if (r.chase) {
+      const there_ = Math.max(0, 3 - r.way / 40)
+      return { style: 'trash', front: { x: r.stopped_ ? -900 : r.chase.x, way: 1, grey: 22, drops: 16 }, weather: light(LONG - r.way, there_ > 0 ? there_ : -1), inset: inset(r, s, wide) }
+    }
+    const { grey, drops } = depth(r.storm.deep), ahead = has(s, 'stormAhead') && r.odd.spits < 3
+    const weather = light(r.way, r.landed ? (s.tick - r.landed) / 60 : -1, roundOf(r.level).night ? (r.tower.up.at(-1)?.id === 'lamp' ? 1 : 0.35) : null)
+    if (has(s, 'rainUp')) weather.rain = -0.75
+    if (has(s, 'fogWall') && r.phase === 'drive') Object.assign(weather, { haze: [tall(r.tower) * 1.2 + 9, tall(r.tower) * 1.55 + 22], low: [0.74, 0.75, 0.78], top: [0.7, 0.72, 0.77] })
+    return { style: 'trash', front: ahead ? { x: r.odd.wall + 26, way: -1, grey: 20, drops: 12 } : { x: r.storm.x, way: 1, grey, drops }, weather, inset: inset(r, s, wide) }
   },
-  showing: () => [],
+  showing: (r, s) => showing(r, s),
   Over,
 }
 
-function people(r: Trip, sink: Sink, s: State, body: Parameters<typeof rider>[1], seat: Parameters<typeof rider>[1], bend: number) {
-  const packs = r.phase === 'pack', { tick } = s, t = since(r, s)
+function drawCar(r: Trip, sink: Sink, s: State) {
+  const c = car(s), t = since(r, s), packs = r.phase === 'pack', t0 = there(r, s), o = r.odd
+  const door = packs ? 1 : r.phase === 'out' ? 1 - ease(t / 0.18) : t0 > 0 && !r.chase ? ease((t0 - 0.3) / 0.25) : 0
+  // Five doors, bang bang bang bang bang.
+  const bang = (i: number) => (r.phase === 'out' ? 1 - ease((t - 0.2 - i * 0.17) / 0.12) : t0 > 0 ? ease((t0 - END.doors - i * 0.05) / 0.16) : 0)
+  const off = o.door ? { i: o.door.i, off: ease((s.tick - o.door.tick) / 26) * (1 - ease((s.tick - o.door.tick - 160) / 20)) } : null
+  const { body, seat, roof } = wagon(sink, frameOf(c), c, { door, doors: [bang(0), bang(1), bang(2), bang(3)], taped: o.taped, off }, r.hang)
+  const bend = clamp((c.steer * c.v) / 22, -1, 1) * -1
+  if (r.chase) return goHome(r, sink, s, body, seat, roof, bend, t0)
+  if (t0 > 0) {
+    const up = r.tower.up.length, all = up + r.boot.packed.length
+    bootful(sink, body, r.boot, s.tick, t0 < END.boot - 0.05, (i) => stillIn(r, t0, all - 1 - i))
+    stack(sink, { ...r.tower, up: r.tower.up.filter((_, i) => stillIn(r, t0, up - 1 - i)) }, roof, s.tick)
+    row(sink, r, s, t0, (who) => mouth(r.talk, who as Who, s.tick))
+    return alone(sink, s, t0)
+  }
+  bootful(sink, body, r.boot, s.tick)
+  if (o.wraps < 6) people(r, sink, s, body, seat, bend)
+  wraps(sink, body, o.wraps, s.tick)
+  // With the bug the tower stands on Mom.
+  const base = has(s, 'familyCubes') ? put(roof, [0, 0.72, 0]) : roof
+  stack(sink, r.tower, base, s.tick, r.up)
+  if (has(s, 'grandmaRoof') && !o.gran) {
+    const top = stood(r.tower, base).at(-1), high = r.tower.up.at(-1)?.tall ?? 0
+    tee(sink, top ? put(top, [0, high, 0], Math.sin(s.tick / 50)) : base)
+  }
+  if (packs) packing(sink, body, frameOf(c), r, s, roof)
+}
+
+/** In the fourth round: she sits on top of it all. In the front garden they are out of the car. */
+function goHome(r: Trip, sink: Sink, s: State, body: Frame, seat: Frame, roof: Frame, bend: number, t0: number) {
+  bootful(sink, body, r.boot, s.tick)
+  stack(sink, r.tower, roof, s.tick)
+  if (t0 > 0) return yard(sink, r, s, t0)
+  people(r, sink, s, body, seat, bend)
+  const top = stood(r.tower, roof).at(-1), high = r.tower.up.at(-1)?.tall ?? 0
+  granAloft(sink, r, s, top ? put(top, [0, high, 0], Math.PI / 2 + 0.1) : roof)
+}
+/** One tick of the way home. */
+function home(r: Trip, s: State, w: World) {
+  if (r.phase === 'drive') {
+    if (stepHome(r, s, w)) enter(r, s, 'end')
+    return
+  }
+  const c = car(s), left = HOME_AT - r.way
+  Object.assign(r, BACK.along(c.at[0], c.at[2], r.way))
+  stepLoad(r, s)
+  if (r.stopped_) {
+    c.v = c.side = 0
+    return stepYard(r, s)
+  }
+  stepHome(r, s, w)
+  c.v = left < 0.2 || s.tick - r.since > 480 ? 0 : Math.min(Math.max(c.v, 3), Math.max(1, Math.sqrt(Math.max(0, left) * 9)))
+  if (!c.v) r.stopped_ = s.tick
+}
+
+function people(r: Trip, sink: Sink, s: State, body: Frame, seat: Frame, bend: number) {
+  const packs = r.phase === 'pack', { tick } = s, t = since(r, s), { storm } = r
   // Before she swings one sees her climb.
-  const { storm } = r, bite = (tick - storm.since) / 60, left = r.tower.up.length + r.boot.packed.length
+  const bite = (tick - storm.since) / 60, left = r.tower.up.length + r.boot.packed.length
   const climbs = storm.mood === 'bites' ? clamp((bite - bonkAt(storm, left) + 0.62) / 0.3) : storm.mood === 'hit' ? 1 - ease((bite - 0.75) / 0.3) : 0
-  if (climbs > 0) furious(sink, body, climbs, storm.mood === 'hit' ? 1 - ease((bite - 0.12) / 0.5) : ease((bite - bonkAt(storm, left) + 0.16) / 0.16) * 1 - 0.35 * Number(bite < bonkAt(storm, left) - 0.16))
+  if (climbs > 0) furious(sink, body, climbs, storm.mood === 'hit' ? 1 - ease((bite - 0.12) / 0.5) : ease((bite - bonkAt(storm, left) + 0.16) / 0.16) - 0.35 * Number(bite < bonkAt(storm, left) - 0.16))
+  const cubes = has(s, 'familyCubes'), trunk = has(s, 'familyInTrunk') && !packs, dogDrives = has(s, 'dogDriving') && !packs
+  const { goes } = roundOf(r.level)
   for (const who of ['mom', 'kid', 'grandma', 'dog'] as const) {
-    if (packs && who === 'mom') continue
-    if (who === 'grandma' && climbs > 0) continue
-    if (who === 'kid' && r.phase === 'wait' && t > WAIT.out && t < WAIT.back) continue
-    const m = calm()
-    m.talk = mouth(r.talk, who, tick)
-    const now = r.talk.now
-    // They look back over their seats at what he is doing.
-    if (packs) m.look = who === 'dog' ? 2.6 : who === 'kid' ? -2.5 : 2.5
-    // Whoever talks turns to the others; the others now and then turn to him.
-    else if (now?.who === who) m.look = Math.sin(now.from) * 0.7
-    else m.look = Math.sin(tick / 70 + who.length * 2) * 0.4
-    if (who === 'mom' && !packs) m.map = 1
-    if (now?.who === 'all') m.wave = m.point = 0.9
-    // Not even a look at Dad.
-    if (tick - r.sad < 260 && tick - r.sad > 100) Object.assign(m, { look: who === 'mom' ? 1.4 : who === 'kid' ? -1.4 : 1.4, talk: 0 })
+    if ((packs && who === 'mom') || (who === 'grandma' && (climbs > 0 || !!r.chase || has(s, 'grandmaRoof'))) || (trunk && who !== 'dog')) continue
+    if (r.phase === 'wait' && (r.stopped ? who === 'kid' && t > 0.9 : who === goes && t > WAIT.out && t < WAIT.back)) continue
+    const m = mood(r, who, packs, tick)
+    if (cubes && who !== 'dog') {
+      rider(sink, body, who, m, r.hang, bend, tick, (f) => cube(sink, f, who, m.talk, tick))
+      continue
+    }
+    if (who === 'dog' && dogDrives) {
+      rider(sink, body, who, { ...m, point: 0.8 + 0.1 * Math.sin(tick * 0.2), wave: 0.8, look: Math.sin(tick / 60) * 0.5, talk: 0.8 }, 0, bend, tick, undefined, [1.15, 1.9, 0.86])
+      continue
+    }
     rider(sink, body, who, m, r.hang, bend, tick)
   }
   if (packs) return
+  if (trunk) packedFamily(sink, body, (who) => mouth(r.talk, who as Who, tick), tick)
+  if (has(s, 'rainUp')) under(sink, body, tick)
   const glance = tick - r.glance, sad = tick - r.sad
   const lost = s.moments.some((m) => (m.kind === 'lost' || m.kind === 'taken') && tick - m.tick < 40)
-  dad(sink, seat, car(s), bend, { back: r.phase === 'out' && t < OUT.goes ? 1 : 0, scared: Math.max(Math.abs(r.hang), Number(lost)), up: glance < 70 ? 1 : 0, shut: sad > 60 && sad < 200 ? 0.5 : 0 }, tick)
+  const seatOf = dogDrives ? put(body, [-0.85, 2.2, 0]) : seat
+  dad(sink, seatOf, s, bend, { back: r.phase === 'out' && t < OUT.goes ? 1 : 0, scared: Math.max(Math.abs(r.hang), Number(lost)), up: glance < 70 ? 1 : 0, shut: sad > 60 && sad < 200 ? 0.5 : 0 })
+}
+
+/** What somebody in the car does with his face and his arms. */
+function mood(r: Trip, who: Who, packs: boolean, tick: number): Mood {
+  const m = calm(), { now } = r.talk
+  m.talk = mouth(r.talk, who, tick)
+  // They look back over their seats at what he is doing.
+  if (packs) m.look = who === 'dog' ? 2.6 : who === 'kid' ? -2.5 : 2.5
+  // Whoever talks turns to the others; the others now and then turn to him.
+  else if (now?.who === who) m.look = Math.sin(now.from) * 0.7
+  else m.look = Math.sin(tick / 70 + who.length * 2) * 0.4
+  if (who === 'mom' && !packs) m.map = 1
+  if (now?.who === 'all') m.wave = m.point = 0.9
+  // Not even a look at Dad.
+  if (tick - r.sad < 260 && tick - r.sad > 100) Object.assign(m, { look: who === 'kid' ? -1.4 : 1.4, talk: 0 })
+  return m
 }
 
 /** He reverses out of the drive and round, and the tower swings. */
 function out(r: Trip, s: State, t: number) {
-  const c = car(s), u = clamp((t - OUT.goes) / (OUT.all - OUT.goes))
-  const go = ease(u), to = beside(OUT.to, 1.6)
-  const turn = ease((u - 0.3) / 0.62)
+  const c = car(s), u = clamp((t - OUT.goes) / (OUT.all - OUT.goes)), back = sense(s) < 0
+  const go = ease(u), to = beside(OUT.to, back ? 0 : 1.6)
+  const round = back ? 0 : ease((u - 0.3) / 0.62)
   const was = c.at
-  c.at = [mix(DRIVE.x, to[0], go), at(Math.max(0, along(c.at[0], c.at[2], 4).way)).y, mix(DRIVE.z, to[2], turn)]
-  c.yaw = wrap(DRIVE.yaw + Math.PI * turn)
-  c.v = (c.at[0] - was[0]) * 60 * -Math.cos(turn * Math.PI)
+  c.at = [mix(DRIVE.x, to[0], go), at(Math.max(0, along(c.at[0], c.at[2], 4).way)).y, mix(DRIVE.z, to[2], back ? go : round)]
+  c.yaw = wrap(DRIVE.yaw + Math.PI * round)
+  c.v = (c.at[0] - was[0]) * 60 * -Math.cos(round * Math.PI)
   c.pitch = 0
   c.roll = 0
-  const spin = (turn - ease((u - 0.3 - 1 / ((OUT.all - OUT.goes) * 60)) / 0.62)) * 60 * Math.PI
+  const spin = back ? 0 : (round - ease((u - 0.3 - 1 / ((OUT.all - OUT.goes) * 60)) / 0.62)) * 60 * Math.PI
   stepTower(r.tower, { side: clamp(-spin * 4.4, -12, 12), fore: 0, air: false })
   if (r.tower.tip) r.tower.lean = clamp(r.tower.lean, -26, 26)
   r.was = { yaw: c.yaw, v: c.v, off: 0, air: 0 }
   r.hangV += (((Math.abs(r.tower.lean) > 13 ? Math.sign(r.tower.lean) : 0) - r.hang) * 120 - r.hangV * 15) / 60
   r.hang += r.hangV / 60
   if (t < OUT.all) return
-  c.v = 7
+  setGo(s, 7)
   r.way = OUT.to
   enter(r, s, 'drive')
 }
 
 /** Drives along the middle at such a speed, as somebody does who looks ahead. */
 export function follow(r: Trip, s: State, speed: number, off = 0): Input {
-  const c = car(s)
+  const c = car(s), k = sense(s), v = c.v * k
   if (r.phase !== 'drive') return blank()
-  const p = beside(r.way + 5 + Math.max(0, c.v) * 0.55, off)
-  const turn = wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) - c.yaw)
-  return { drive: c.v < speed - 0.5 ? 1 : c.v > speed + 1.5 ? -1 : 0, lean: clamp(-turn * 4.2, -1, 1), jump: false, squeak: false }
+  const p = roadOf(r).beside(r.way + 5 + Math.max(0, v) * 0.55, off)
+  const heads = k < 0 ? c.yaw + Math.PI : c.yaw
+  const round = wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) - heads), flip = has(s, 'steerInverted') ? -1 : 1
+  return { drive: v < speed - 0.5 ? 1 : v > speed + 1.5 ? -1 : 0, lean: clamp(-round * 4.2, -1, 1) * flip, jump: false, squeak: false }
 }

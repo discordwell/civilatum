@@ -16,7 +16,7 @@ export interface Juror {
   toUp: number
   toTurn: number
   /** What he is doing instead: writing something down, covering his ears, lying there. */
-  act: 'sit' | 'write' | 'ears' | 'fly'
+  act: 'sit' | 'write' | 'ears' | 'fly' | 'lie'
   /** Bumped into the air: metres up, and how fast. */
   hop: number
   hopV: number

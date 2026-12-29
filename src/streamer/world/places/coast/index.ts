@@ -1,19 +1,20 @@
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
-import type { Place } from '../../types'
+import type { Place, V3 } from '../../types'
 import { boats } from './boats'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
 import { edge } from './edge'
 import { flock, type Bird } from './flock'
-import { GIANT, giant, NECK } from './giant'
+import { giant, NECK, SOMBRERO } from './giant'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
 import { CALM, CHAIR, hill, UP } from './hill'
 import { hotel, LANE } from './hotel'
-import { DOCK, dockY, PALM, WAY, shoreZ } from './plan'
+import { DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
 import { posts, twins } from './row'
+import { stowaways } from './stowaway'
 import { runs, surf } from './surf'
 import { VIEWS } from './views'
 import { homes, wild } from './wild'
@@ -29,7 +30,7 @@ export const coast: Place = {
     decor(site)
     yield
     find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
-    find(site, 'sombrero', 0, 0, { on: GIANT, at: [0, 0, 0], large: 6.4 })
+    find(site, 'sombrero', 0, 0, SOMBRERO)
     // It goes out with every wave and comes in with the next.
     duckling(site, 'coast', -20, shoreZ(-20) + 2, 0.5, { step: (me, s) => {
       if (me.does !== 'waits') return
@@ -65,10 +66,26 @@ export const coast: Place = {
     site.rail(NECK)
     for (const l of VIEWS) site.lens(l)
     const y = (x: number, z: number): number => dockY(z) ?? site.land(x, z)
-    site.way({ id: 'along', points: Array.from({ length: Math.floor(WAY.long / 3) + 1 }, (_, i) => {
-      const { x, z } = WAY.at(i * 3)
-      return [x, Math.abs(x - DOCK.x) < 1 ? y(x, z) : site.land(x, z), z]
+    // Whoever holds W and nothing else keeps to it, from the end of the road to the giant.
+    site.way({ id: 'along', pull: 11, points: Array.from({ length: Math.floor(WAY.long / 2.5) + 1 }, (_, i) => {
+      // In a bend it lies a little to the inside: whoever is only pulled comes round late.
+      const s = i * 2.5
+      const [p, q, r] = [WAY.at(s), WAY.at(Math.max(0, s - 3)), WAY.at(Math.min(WAY.long, s + 3))]
+      const bends = Math.atan2(Math.sin(r.yaw - q.yaw), Math.cos(r.yaw - q.yaw)) / 6
+      const [x, z] = [p.x - Math.sin(p.yaw) * bends * 8, p.z - Math.cos(p.yaw) * bends * 8]
+      return [x, Math.abs(x - DOCK.x) < 1.5 ? y(x, z) : site.land(x, z), z]
     }) })
+    for (const a of stowaways()) site.actor(a)
+    // The autopilot's: beside the row to the foot of the pier, and back over the sand.
+    const back: V3[] = [[16, -240], [17, -229], [9, -219], [2, -210], [0, -196], [0, -181]].map(([x, z]) => [x!, site.land(x!, z!), z!])
+    const there = Array.from({ length: Math.floor((ON.foot - 6) / 3) + 1 }, (_, i): V3 => {
+      const { x, z } = WAY.at(i * 3)
+      return [x, site.land(x, z), z]
+    })
+    site.way({ id: 'tour', speed: 8, points: [[0, site.land(0, -181), -181], [0, site.land(0, -193), -193], ...there, ...back] })
+    site.spot('gate', 0, -181, Math.PI / 2)
+    site.spot('machine', 9, -208, -Math.PI / 2)
+    site.spot('duckling', -20, shoreZ(-20) + 3, 0)
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
     site.spot('pier', 10, -260, Math.PI / 2)

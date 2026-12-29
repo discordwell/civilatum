@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Out } from '../../../../ui/audio/synth'
 import { create } from '../../../roll/engine'
+import { live } from '../../../roll/sound'
 import { RollView } from '../../../roll/view'
 import type { Look, Shot, State } from '../../types'
 import { gateOf, IRIS, type Gate } from './gate'
@@ -12,8 +15,11 @@ const FACE = { x: 0.34, y: 0.42 }
 
 const nobody = create({ course: 'full' })
 
-export default function GateView({ s, shot, look }: { s: State; shot: Shot; look: Look }) {
+interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }
+
+export default function GateView({ s, shot, look, sound, talking = false }: Props) {
   const me = gateOf(s)
+  useEar(s, sound, talking)
   const [x, , z] = s.ride.at
   if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return null
   return <>
@@ -22,6 +28,22 @@ export default function GateView({ s, shot, look }: { s: State; shot: Shot; look
     </div>
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
+}
+
+/** In there it sounds as the climb sounds everywhere, with its own music; out here nothing of it is heard. */
+function useEar(s: State, sound: Props['sound'], talking: boolean): void {
+  const [ear] = useState(() => (sound ? live(sound) : null))
+  const heard = useRef({ tick: 0, talking: false })
+  useEffect(() => () => ear?.close(), [ear])
+  useEffect(() => {
+    if (!ear) return
+    const climb = gateOf(s)?.climb
+    const last = heard.current
+    if (last.talking !== talking) ear.soften((last.talking = talking))
+    if (!climb) ear.hush()
+    else for (let n = Math.min(3, s.tick - last.tick); n > 0; n--) ear.tick(climb)
+    last.tick = s.tick
+  })
 }
 
 function Iris({ me, s, shot, calm }: { me: Gate; s: State; shot: Shot; calm: boolean }) {

@@ -13,9 +13,9 @@ export function beachAt(x: number, z: number): number {
 type Point = readonly [x: number, z: number]
 
 /** From the end of the road: over the boards, along the water, and round to the pier. He rolls here. */
-const BOARDS: readonly Point[] = [[0, -207], [-1.2, -215], [-5.5, -222.5], [-15, -227.5], [-29, -230], [-44, -233.5], [-57, -240], [-66, -250], [-69, -261]]
-const WATER: readonly Point[] = [[-63.5, -270.5], [-52, -270], [-38, -266.5], [-24, -260.5], [-12, -252.5], [-2.5, -245], [5, -242.8], [9.6, -247.5]]
-const PIER: readonly Point[] = [[10, -254], [10, -264], [10, -284], [10, -304], [10, -319]]
+const BOARDS: readonly Point[] = [[0, -205], [-1, -211], [-2.1, -217.2], [-5.2, -222.6], [-10, -226.6], [-15.5, -229], [-29, -231.5], [-44, -234.5], [-57, -240.5], [-66, -250], [-69.5, -259]]
+const WATER: readonly Point[] = [[-66.5, -267.5], [-58, -271.8], [-48, -270], [-39, -265.5], [-30, -258], [-20, -248.6], [-10.5, -240.4], [-3, -237.3], [4, -239], [8.6, -244]]
+const PIER: readonly Point[] = [[10, -250.5], [10, -256], [10, -264], [10, -284], [10, -304], [10, -319]]
 
 export interface Track {
   long: number
@@ -75,16 +75,18 @@ export function track(points: readonly Point[]): Track {
 export const WAY: Track = track([...BOARDS, ...WATER, ...PIER])
 /** How far along it the boards begin and end, the pier begins, its deck and its platform. */
 const along = (x: number, z: number): number => WAY.near(x, z).s
-export const ON = { boards: along(-1.2, -215), sand: along(-69, -261), foot: along(10, -254), deck: along(10, -264), platform: along(10, -309) }
+export const ON = { boards: along(-2, -215), sand: along(-67.3, -252), foot: along(10, -254), deck: along(10, -264), platform: along(10, -309) }
 
 /** The pier: a ramp, a deck with a rail to the east, a platform. */
-export const DOCK = { x: 10, foot: -252, top: -264, deck: -309, end: -321, y: 3.2, half: 2, wide: 5, rail: 1 } as const
+export const DOCK = { x: 10, foot: -249.5, low: 0.6, rails: -262, top: -264, deck: -309, end: -321, y: 3.2, half: 2, wide: 5, rail: 1 } as const
+/** Half its width at this z: at the foot it is a funnel. */
+export const wideAt = (z: number): number => (z < DOCK.deck ? DOCK.wide : z < -261 ? DOCK.half : DOCK.half + 3.3 * Math.sin((Math.min(1, (z + 261) / 9) * Math.PI) / 2))
 /** The planks of it that are not there. */
 export const HOLES: readonly (readonly [from: number, to: number])[] = [[-271, -274], [-284, -289], [-301, -309]]
 /** How high the pier is at this z; null beside it. */
 export function dockY(z: number): number | null {
   if (z > DOCK.foot || z < DOCK.end) return null
-  return z > DOCK.top ? 0.55 + (DOCK.y - 0.55) * ((DOCK.foot - z) / (DOCK.foot - DOCK.top)) : DOCK.y
+  return z > DOCK.top ? DOCK.low + (DOCK.y - DOCK.low) * ((DOCK.foot - z) / (DOCK.foot - DOCK.top)) : DOCK.y
 }
 
 /** The rock the giant stands on, and its foot. */
