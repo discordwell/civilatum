@@ -45,6 +45,9 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
   }
   Object.assign(out, look.weather)
   if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
+  // From high above one looks down through less of it.
+  const over = Math.max(0, at[1] - 60)
+  out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out

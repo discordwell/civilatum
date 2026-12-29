@@ -1,9 +1,12 @@
 // ?game=streamer&only=world-draw: the painter alone, on a piece of country of its own.
 //   &style=trash|grey|1985|card|toy|sunset|storm  &light=(any style)  &finish=0.4  &t=(ticks)  &still=1  &bare=1  &w=346&h=221  &dpr=2
-//   &night=1  &eaten=(x, behind which the world is gone)  &mirror=1  &round=(radians round him)  &back=(metres)  &up=(metres)  &from=x,y,z&to=x,y,z for an eye that stands still
+//   &night=1  &eaten=(x, behind which the world is gone)  &mirror=1  &map=island (a real one, with &from and &to)  &round=(radians round him)  &back=(metres)  &up=(metres)  &from=x,y,z&to=x,y,z for an eye that stands still
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sink } from '../../deadwatch/ending/mesh'
-import type { Eye, Style } from '../types'
+import { buildNow } from '../land/build'
+import { MAPS } from '../maps'
+import { create } from '../ride'
+import type { Eye, State, Style } from '../types'
 import { LIGHTS, painter } from '.'
 import { alive, follow, PLACES, ride, sample } from './sample'
 import './part.css'
@@ -26,12 +29,19 @@ export default function DrawPart() {
   const now = useRef({ set, going, tick: num('t', 0), dirty: true })
   Object.assign(now.current, { set, going, dirty: true })
   const change = (part: Partial<typeof first>) => setAll((s) => ({ ...s, ...part }))
-  const world = useMemo(sample, [])
+  const world = useMemo(() => (query.get('map') ? buildNow(MAPS[query.get('map')!]!) : sample()), [])
 
   useEffect(() => {
     const node = canvas.current!
     const paint = painter(node)
     const live = new Sink()
+    const mine = world.map.id === 'sample'
+    const at = (): State => mine ? ride(world, Math.floor(now.current.tick), now.current.set.speed) : { ...create(world, { ride: 'wheel', seed: 1, bugs: [] }), tick: Math.floor(now.current.tick) }
+    const moves = (s: State): number => mine ? alive(live, world, s) : live.n / 10
+    const from = (s: State): Eye => {
+      const { set } = now.current
+      return set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+    }
     let id = 0, last = 0, ms = 0, gap = 16
     const frame = (time: number) => {
       id = requestAnimationFrame(frame)
@@ -44,11 +54,10 @@ export default function DrawPart() {
       if (node.height !== h) node.height = h
       me.dirty = false
       const { set } = me
-      const s = { ...ride(world, Math.floor(me.tick), set.speed), night: set.night }
+      const s = { ...at(), night: set.night }
       live.clear()
-      const hero = alive(live, world, s)
-      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
-      paint.draw(world, s, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style], finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined,
+      const hero = moves(s)
+      paint.draw(world, s, from(s), live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style], finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined,
         front: set.eaten > -210 ? { x: set.eaten, way: 1 } : null,
         inset: set.mirror ? { eye: follow(s, world, Math.PI - 0.5, 4.5, 1.2), x: node.clientWidth * 0.36, y: 14, w: node.clientWidth * 0.28, h: node.clientWidth * 0.075 } : null })
       ms += (paint.cost.ms - ms) * 0.1
@@ -59,18 +68,33 @@ export default function DrawPart() {
     id = requestAnimationFrame(frame)
     Object.assign(window, { painting: {
       set: change,
+      /** What it takes to get ready for this world on a new canvas: milliseconds in all, and which pieces of it are the longest. */
+      warm() {
+        const other = painter(document.createElement('canvas'))
+        const work = other.warm(world, now.current.set.style)
+        let all = 0, pieces = 0
+        const slow: [piece: number, ms: number][] = []
+        for (let done = false; !done; pieces++) {
+          const begun = performance.now()
+          done = !!work.next().done
+          const took = performance.now() - begun
+          all += took
+          slow.push([pieces, +took.toFixed(1)])
+        }
+        other.dispose()
+        return { all: +all.toFixed(1), pieces, slowest: slow.sort((a, b) => b[1] - a[1]).slice(0, 12) }
+      },
       /** Milliseconds a picture takes, the graphics card's share too: many in a row, and then it has to answer. */
       time(n = 60) {
-        const s = ride(world, Math.floor(now.current.tick), now.current.set.speed)
+        const s = at()
         live.clear()
-        const hero = alive(live, world, s), { set } = now.current
-        const eye = { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+        const hero = moves(s), { set } = now.current
         const gl = node.getContext('webgl2')!, dot = new Uint8Array(4)
         const run = (k: number) => {
-          const from = performance.now()
-          for (let i = 0; i < k; i++) paint.draw(world, { ...s, tick: s.tick + i }, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style] })
+          const begun = performance.now()
+          for (let i = 0; i < k; i++) paint.draw(world, { ...s, tick: s.tick + i }, from(s), live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style] })
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
-          return (performance.now() - from) / k
+          return (performance.now() - begun) / k
         }
         run(5)
         return { ms: +run(n).toFixed(2), ours: +paint.cost.ms.toFixed(2), triangles: paint.cost.triangles, w: node.width, h: node.height }
