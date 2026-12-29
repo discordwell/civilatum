@@ -5,7 +5,7 @@ import { hex } from '../../deadwatch/ending/mesh'
 export const ROWS = 150
 
 // A home computer that nobody ever built: gold and green enough for a prairie, and one red for the cheese.
-const COLOURS = [0x17111f, 0xfdf6e0, 0x2c2f8c, 0x4a7ee0, 0x9ad8f2, 0x1d6a3c, 0x58ac3e, 0xbfdd58, 0xf8da4e, 0xeb8c30, 0x9c4a24, 0x4b2a2d,
+const COLOURS = [0x17111f, 0xfdf6e0, 0x2c2f8c, 0x4a7ee0, 0x9ad8f2, 0x1d6a3c, 0x58ac3e, 0xbfdd58, 0xf8da4e, 0xeb8c30, 0xb0532a, 0x4b2a2d,
   0xd23a36, 0xf19c97, 0x5f5a80, 0x9a94a2].map(hex)
 const float = (n: number) => n.toFixed(4)
 
@@ -19,6 +19,8 @@ uniform sampler2D layer;
 out vec4 color;
 const vec3 PAINT[16]=vec3[16](${COLOURS.map((c) => `vec3(${c.map(float).join()})`).join()});
 float off(vec3 d){ float l=dot(d,vec3(.3,.59,.11)); return dot(d*d,vec3(.3,.42,.28))+l*l*1.1; }
+/** Its hue alone, however dark it is. */
+vec3 hue(vec3 c){ return c/max(length(c),.08); }
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
   vec4 all_=texelFetch(layer,p,0);
@@ -26,6 +28,7 @@ void main(){
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16);
   c=clamp((c-.5)*1.08+.5,0.,1.);
   float best=9., part=0.;
+  vec3 his=hue(c);
   int a=0,b=0;
   for(int i=0;i<16;i++) for(int j=i;j<16;j++){
     vec3 d=PAINT[j]-PAINT[i];
@@ -33,7 +36,9 @@ void main(){
     t=floor(t*4.+.5)*.25;
     float mixed=t*(1.-t)*(1.+all_.a*7.);
     // Two that are far apart make a pattern one sees before one sees the colour.
-    float e=off(c-PAINT[i]-d*t)+mixed*(off(d)*.22+.006);
+    // In the shade a brown mouse is still brown, and not as red as his cheese.
+    vec3 turn=his-hue(PAINT[i]+d*t);
+    float e=off(c-PAINT[i]-d*t)+mixed*(off(d)*.22+.006)+dot(turn,turn)*.09;
     if(e<best){ best=e; part=t; a=i; b=j; }
   }
   int q=(p.x&1)+(p.y&1)*2;
