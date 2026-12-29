@@ -2,7 +2,7 @@
 // Every right call is one more in a row and every wrong one takes him back to nothing; the more in a row, the more he
 // puts between his face and the player (gacha/duel/tell.ts), and at DUEL.closes he closes the shop. It is worth chat and
 // no money: what a called ball pays is dealt as every other's. (user, 2026-12-14) "Gacha Gamblor costs money."
-import { showOn } from '../../../gacha/bigwin'
+import { BIG_WIN_SEC, showOn } from '../../../gacha/bigwin'
 import { sideOf } from '../../../gacha/board'
 import { CLOSING } from '../../../gacha/duel/times'
 import { deal, reads } from '../../../gacha/engine'
@@ -68,12 +68,23 @@ const since = (s: GameState, at: number | null): number => (at === null ? Infini
 /** The shutter is down, or on its way: no ball is sold. */
 export const shut = (s: GameState): boolean => since(s, s.gacha.duel.closedAt) < CLOSING.open
 
+/**
+ * When he last called one; the end of the big win, if that call has brought it. Regression (a tester, 2026-12-29): the show plays for 15 s, and a lesson took the machine
+ * away in the middle of a run of seven, while chat wrote that nothing was falling.
+ */
+export function lastCall(s: GameState): number | null {
+  const { duel: { calledAt }, bigWin } = s.gacha
+  return calledAt !== null && bigWin && bigWin.at >= calledAt && bigWin.at - calledAt < DUEL.waitSec ? Math.min(s.clock.sec, bigWin.at + BIG_WIN_SEC) : calledAt
+}
+
 /** Somebody calls the balls: Claude holds the lever still and watches. */
-export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.waitSec
+export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, lastCall(s)) < DUEL.waitSec
 
 /** He has `least` in a row and goes on, or one looks at what became of it: nobody takes the machine away from him now. */
-export const onARun = (s: GameState, least = 2): boolean =>
-  shut(s) || (s.gacha.duel.run >= least && since(s, s.gacha.duel.calledAt) < DUEL.waitSec) || since(s, s.gacha.duel.endedAt) < DUEL.afterSec
+export const onARun = (s: GameState, least = 2): boolean => {
+  const { run, endedAt } = s.gacha.duel
+  return shut(s) || (run >= least && since(s, lastCall(s)) < DUEL.waitSec) || since(s, endedAt) < DUEL.afterSec
+}
 
 /** From three in a row on chat has eyes for nothing else, and what else the day has going on waits (happening/, chat/stage.ts). */
 export const gripped = (s: GameState): boolean => s.audience.share.gacha > 0 && onARun(s, DUEL.from)

@@ -2,8 +2,10 @@
 // simulation is told of it (senses gameWaits, midLine). Regression (three newcomers, 2026-12-29): they typed "GET WRECKED ZOMBIE"
 // after T and it reloaded the gun.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { QUESTIONS } from '../content/asks'
 import { createGame, dispatch, step } from '../sim/core'
 import { AGENTS } from '../sim/systems/agents'
+import { openAsk } from '../sim/systems/chat'
 import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
@@ -130,6 +132,32 @@ it('what a click on the game has interrupted is said by T and Enter, and the gam
   press('t', 'Enter')
   for (let i = 0; i < 20; i++) step(s)
   expect([said, gameWaits(s), typedText(), press('w')]).toEqual([['his own'], false, '', false])
+})
+
+// Regression (a newcomer, 2026-12-29, twice): she pressed T to answer, the question was just gone, the line opened, and "wwawtw" stood in it while the game waited.
+it('a T for a question opens no line, though it is held down or comes a moment late', () => {
+  const s = atDeadwatch()
+  const asked = (): void => void (openAsk(s, QUESTIONS.deadwatch[0]!), vi.advanceTimersByTime(100))
+  asked()
+  liveKey({ code: 'KeyT', key: 't' }, s)
+  vi.advanceTimersByTime(700)
+  press('t')
+  for (let i = 0; i < 3; i++) liveKey({ code: 'KeyT', key: 't', repeat: true }, s)?.forEach(act)
+  expect([s.chat.ask, gameWaits(s)]).toEqual([null, false])
+  vi.advanceTimersByTime(5000)
+  asked()
+  s.chat.ask!.until = 0
+  step(s)
+  act({ type: 'desk/focus', pane: 'deadwatch' }) // the page hears of it
+  expect(s.chat.ask).toBe(null)
+  press('t')
+  expect(gameWaits(s)).toBe(false)
+  // And a while later it is his mouth again; W held down in the empty line is a walk.
+  vi.advanceTimersByTime(3000)
+  press('t', 'w')
+  expect(gameWaits(s)).toBe(true)
+  liveKey({ code: 'KeyW', key: 'w', repeat: true }, s)?.forEach(act)
+  expect([gameWaits(s), typedText()]).toEqual([false, ''])
 })
 
 // Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.

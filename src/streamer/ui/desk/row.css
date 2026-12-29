@@ -592,6 +592,10 @@
 .sm-place.square .job em.held {
   font-size: var(--t12);
 }
+/* Room for the sum alone. */
+.sm-place.square .job em.held span {
+  display: none;
+}
 /* Two lines of squares in a low row are lower than he is: his seconds are whole. */
 [data-low] .sm-place.square {
   justify-content: flex-end;

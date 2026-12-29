@@ -38,13 +38,23 @@ export function answerWith(s: GameState, option: number): Action | null {
   return s.chat.ask ? { type: 'chat/reply', option } : null
 }
 
-/** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
-export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
+/**
+ * A T that comes this many ms after a question has closed was for that one. Regression (a newcomer, 2026-12-29, twice): it opened the line, the game stood still, and
+ * the keys she drove with were typed into it, "wwawtw".
+ */
+const LATE_MS = 1200
+let closed = { at: -Infinity, answered: false }
+
+/** What T does now, in a game: answers who asks, says a sponsor's line, opens the line, or comes a moment late. */
+export function tDoes(s: GameState): 'answer' | 'ad' | 'line' | 'late' {
   const here = askedNow(s)
   if (here) return here.t === 'now' ? 'answer' : 'line'
-  if (readBy(s.chat.ask) || openLine(s)) return 'answer'
-  return readToSay(s) ? 'ad' : 'line'
+  const late = performance.now() - closed.at < LATE_MS
+  if ((late && s.chat.ask) || readBy(s.chat.ask) || openLine(s)) return 'answer'
+  return readToSay(s) ? 'ad' : late ? 'late' : 'line'
 }
+/** Late for a question that went without an answer, he calls something out; and one that is answered he does not answer twice. */
+export const saysLate = (): Action[] => (closed.answered ? [] : [{ type: 'stream/callout' }])
 
 /**
  * The second T says the ready-made line, unless a letter comes first: "that" begins with one too. His own two taps say how long
@@ -209,6 +219,12 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   if ([...k.key].length !== 1) return []
   if (!k.repeat) typesOn()
   const key = k.key.toLowerCase()
+  // W held down in a line with nothing in it but what one walks with: he is walking. (An A held down is a scream.)
+  if (k.repeat && 'wsd'.includes(key) && handsOnGame(s) !== 'gacha' && /^[wasd]*$/i.test(typedText())) {
+    untap()
+    cutTyped(0)
+    return [shut]
+  }
   const t = key === 't'
   if (tapped) {
     if (t || k.key === ' ') return k.repeat ? [] : sayReady(s)
@@ -227,6 +243,7 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
 }
 
 onEvents((ev) => {
+  if (ev.type === 'chat/askClosed' || ev.type === 'guests/answered') closed = { at: performance.now(), answered: !!ev.reply }
   if (ev.type !== 'clock/end') return
   untap()
   typesOn()
