@@ -26,7 +26,7 @@ export const SUMMARY_TEXT = {
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',
-  // The day the mouse arrived.
+  // The day he got his cheese.
   pivot: 'The car games are deleted, with {n} bugs in them.',
   pivotOne: 'The car games are deleted, with 1 bug in them.',
   pivotNone: 'The car games are deleted.',
@@ -99,6 +99,7 @@ export const PLAYTEST_TEXT = {
   // While he plays, beside B.
   bugs: { one: '1 bug', more: '{n} bugs' },
   nothing: 'Nothing broken there',
+  waits: '{build} is ready', // beside Esc: a new build's title waits until he has stopped
   // The night, for a test the stream ended under.
   night: {
     none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
@@ -309,6 +310,9 @@ export const CLIP_NAMES: Record<string, string> = {
   fall: 'The fall',
   save: 'Saved it',
   thunk: 'The jump',
+  hat: 'A new hat',
+  place: 'Found in the trash',
+  wow: 'Whatever that was',
   goal: 'Goal',
   emptyBaseplate: 'Empty baseplate',
   steer: 'Steered',

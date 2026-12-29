@@ -360,8 +360,21 @@ The button on top of the Heap is lit green while this climb can finish the game.
 so that one P publishes.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
-make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
-idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
+make the partial games because one of the steps is to playtest them"). One game after another is being made again on the
+engine of the open world (`src/streamer/world/`), where the mouse drives from the first one on; `ENGINE` in
+`builds/ladder.ts` says which are. In those:
+
+- **There is no time limit.** A playtest ends at the goal, with Esc, or never; only the autopilot has a cap. The day goes on
+  meanwhile: Claude finishes what he is on and then costs nothing, and chat has seen enough of an early game after two
+  minutes or so, which lowers the income and ends no stream. A round won makes the next one a first look again.
+- **The next round is another one.** The game is told how often its goal has been reached before (`build.reached`).
+- **Midnight takes nothing away.** The playtest files what it had earned, as Esc would, and on the island the next one goes
+  on where he last arrived (`build.stood`), until a goal or a new build. The hats he found are his for the run (`build.hats`).
+- **The island gets its colours by testing.** MOUSE GAME (1) is grey; each feature of the cheese games tested paints one place more,
+  in the order of `ISLAND`, and 1.0 has them all.
+- A new build that is ready while he plays waits for him, and says so beside Esc.
+
+The first five are prototypes. Then he has a new idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
 keep the car games as a prototype just like how the oregon trail-esque version is the first prototype".
 
 | Build | What it is |
@@ -651,8 +664,8 @@ hold, and the bug comes back in a later playtest ("IT'S BACK").
 A playtest tests a feature when you reach the build's goal with nothing of that feature broken on the screen, the feature
 fully built, and no known bug on it. A bug found on it later undoes that. (In the code a tested feature is `stamped`.)
 
-**The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
-them: the cleanest code is deleted code. The mouse's title throws them in the bin ("Deleted the car games. 7 bugs fixed."),
+**The car games are deleted when the cheese arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
+them: the cleanest code is deleted code. That game's title throws them in the bin ("Deleted the car games. 7 bugs fixed."),
 and the night says so. If you are driving one of them at that moment the playtest is over and the title comes at once.
 What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
 tests no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
@@ -788,7 +801,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
-| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
+| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
@@ -866,7 +879,7 @@ under `civilatum/`.
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive (of the open world's, with its numbers cut to a tenth of a millimetre). That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`), kept the moment Publish is pressed. |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
@@ -972,6 +985,9 @@ judging to you, so its exit code says nothing.
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
+
+`builds/likely.check.ts` plays a game of the open world on autopilot, clean and with each bug, and prints its row for `builds/likely.ts`:
+run it when such a game is swapped in and after a large change to it.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on

@@ -1,8 +1,305 @@
-import type { State, World } from '../types'
-import type { Near } from './bodies'
+import { dice, type Frame } from '../../deadwatch/ending/mesh'
+import { clamp } from '../../roll/math'
+import type { Loose, LooseKind, Quat, State, V3, World } from '../types'
+import { shovers, type Near, type Shover } from './bodies'
+import { DT } from './carbody'
+import { G } from './cars'
+import { groundAt, touching } from './ground'
+import { say } from './moments'
+import * as pile from './pile'
+
+// Cones, pins, boxes, barrels, balls. What still stands where it stood is not looked at until something comes near it,
+// and what has come to rest sleeps: so a wall of forty boxes stands for ever and costs nothing.
+
+/** Ticks of lying still after which it sleeps. */
+const SLEEPS = 16
+/** At most so many move at once; then the quietest sleep where they are. */
+const AWAKE = 80
+/** Nobody sees it put itself back from so far away, in metres. */
+const UNSEEN = 55
+
+const shapes = { ball: pile.BALL, box: pile.BOX, post: pile.POST }
+const far = (k: LooseKind) => (k.shape === 'ball' ? k.half[0] : k.shape === 'post' ? Math.hypot(k.half[0], k.half[1]) : Math.hypot(...k.half))
+
+export const quatOf = (f: Frame): Quat => {
+  const { x, y, z } = f
+  const t = x[0] + y[1] + z[2]
+  if (t > 0) {
+    const s = 0.5 / Math.sqrt(t + 1)
+    return [(y[2] - z[1]) * s, (z[0] - x[2]) * s, (x[1] - y[0]) * s, 0.25 / s]
+  }
+  if (x[0] > y[1] && x[0] > z[2]) {
+    const s = 2 * Math.sqrt(Math.max(1e-9, 1 + x[0] - y[1] - z[2]))
+    return [0.25 * s, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]
+  }
+  if (y[1] > z[2]) {
+    const s = 2 * Math.sqrt(Math.max(1e-9, 1 + y[1] - x[0] - z[2]))
+    return [(y[0] + x[1]) / s, 0.25 * s, (z[1] + y[2]) / s, (z[0] - x[2]) / s]
+  }
+  const s = 2 * Math.sqrt(Math.max(1e-9, 1 + z[2] - x[0] - y[1]))
+  return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, 0.25 * s, (x[1] - y[0]) / s]
+}
+export function frameAt(o: V3, [x, y, z, w]: Quat): Frame {
+  return {
+    o,
+    x: [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)],
+    y: [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)],
+    z: [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)],
+  }
+}
+/** Turned on by `w` for `dt` seconds. */
+export function spun([x, y, z, w]: Quat, v: V3, dt: number): Quat {
+  const [a, b, c] = [v[0] * dt / 2, v[1] * dt / 2, v[2] * dt / 2]
+  const q = [x + a * w + b * z - c * y, y + b * w + c * x - a * z, z + c * w + a * y - b * x, w - a * x - b * y - c * z]
+  const l = 1 / Math.hypot(q[0], q[1], q[2], q[3])
+  return [q[0] * l, q[1] * l, q[2] * l, q[3] * l]
+}
+
+/** Every thing there is in the map as it stands now, moved or not. */
+export function eachLoose(w: World, s: State, see: (kind: LooseKind, f: Frame, i: number) => void) {
+  const moved = new Map(s.loose.map((l) => [l.i, l]))
+  w.loose.forEach(({ kind, at, q }, i) => {
+    const l = moved.get(i)
+    see(kind, frameAt(l?.at ?? at, l?.q ?? q), i)
+  })
+}
 
 /**
- * Job `car` writes this file. It comes after the ride has moved: what he runs into flies, and pushes back on him with
- * `knock` of wheel.ts.
+ * What is run into at speed does not topple, it bursts: whoever stands near the hit is thrown up and away from it, each his
+ * own way. Nature would push them along in a heap.
  */
-export function stepLoose(_w: World, _s: State, _near: readonly Near[]): void {}
+const BURST = { from: 6, wide: 5.5, on: 0.42, away: 0.34, up: 0.2, spin: 9 }
+
+function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tick: number) {
+  const m = movers.find((o) => Math.hypot(...o.v) === blow)!
+  const way = m.v.map((v) => v / blow)
+  // The middle of the blow lies low, at its front.
+  const d = [0, 1, 2].map((k) => l.at[k] - m.f.o[k] - way[k] * m.half[0] * 0.6 + (k === 1 ? 0.6 : 0))
+  const far = Math.hypot(d[0], d[1], d[2]) || 1
+  const k = clamp(1 - far / BURST.wide) ** 0.7 * blow
+  if (!k) return
+  const [a, b, c, e] = [1, 2, 3, 4].map((n) => dice(i * 7 + tick + n * 31) * 2 - 1)
+  l.v = [0, 1, 2].map((n) => m.v[n] * BURST.on * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away + (n === 1 ? k * BURST.up * (1.3 + b) : 0)) as unknown as V3
+  l.w = [c * BURST.spin, e * BURST.spin, b * BURST.spin]
+}
+
+/** Reads one into the pile. */
+function put(slot: number, kind: LooseKind, at: V3, q: Quat, v: V3, w: V3, still = false) {
+  const { P, R, V, W, H } = pile
+  const f = frameAt(at, q)
+  for (let k = 0; k < 3; k++) {
+    P[slot * 3 + k] = at[k]
+    V[slot * 3 + k] = still ? 0 : v[k]
+    W[slot * 3 + k] = still ? 0 : w[k]
+    H[slot * 3 + k] = kind.half[k]
+    R[slot * 9 + k] = f.x[k]
+    R[slot * 9 + 3 + k] = f.y[k]
+    R[slot * 9 + 6 + k] = f.z[k]
+  }
+  const [a, b, c] = kind.half
+  const lazy = kind.shape === 'ball' ? 0.4 * a * a : kind.shape === 'post' ? (a * a + b * b) / 3.4 : (a * a + b * b + c * c) / 4.5
+  pile.light[slot] = still ? 0 : 1 / kind.mass
+  pile.spins[slot] = still ? 0 : 1 / (kind.mass * lazy)
+  pile.shape[slot] = shapes[kind.shape]
+  pile.gives[slot] = kind.bounce
+  pile.reach[slot] = far(kind)
+  pile.knock[slot] = 0
+  pile.drives[slot] = 0
+}
+
+function putShover(slot: number, m: Shover) {
+  const { P, R, V, W, H } = pile
+  for (let k = 0; k < 3; k++) {
+    P[slot * 3 + k] = m.f.o[k]
+    V[slot * 3 + k] = m.v[k]
+    W[slot * 3 + k] = k === 1 ? m.turn : 0
+    H[slot * 3 + k] = m.half[k]
+    R[slot * 9 + k] = m.f.x[k]
+    R[slot * 9 + 3 + k] = m.f.y[k]
+    R[slot * 9 + 6 + k] = m.f.z[k]
+  }
+  pile.light[slot] = m.mass ? 1 / m.mass : 0
+  pile.spins[slot] = 0
+  pile.shape[slot] = shapes[m.shape]
+  pile.gives[slot] = 0.1
+  pile.reach[slot] = m.shape === 'ball' ? m.half[0] : Math.hypot(...m.half)
+  pile.knock[slot] = 0
+  pile.drives[slot] = 1
+}
+
+/** After the ride has moved: what it runs into flies, and pushes back a little. */
+export function stepLoose(w: World, s: State, near: readonly Near[]): void {
+  const n = w.loose.length
+  if (!n) return
+  const moved = new Map<number, Loose>()
+  const awake: Loose[] = []
+  for (const l of s.loose) {
+    moved.set(l.i, l)
+    if (l.quiet < SLEEPS) awake.push(l)
+  }
+  const movers = shovers(s, near)
+  const stands = near.filter(({ body }) => !body.v)
+
+  // Who is near enough to be looked at: everything in the box round all that moves.
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
+  const round = (at: V3, r: number) => {
+    for (let k = 0; k < 3; k++) {
+      low[k] = Math.min(low[k], at[k] - r)
+      high[k] = Math.max(high[k], at[k] + r)
+    }
+  }
+  for (const m of movers) round(m.f.o, 1 + Math.hypot(...m.half))
+  for (const l of awake) round(l.at, 1 + far(w.loose[l.i].kind))
+  const rest: number[] = []
+  for (let i = 0; i < n; i++) {
+    const l = moved.get(i)
+    if (l && l.quiet < SLEEPS) continue
+    const at = l?.at ?? w.loose[i].at, r = far(w.loose[i].kind)
+    if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
+  }
+  if (!awake.length && !rest.length) return tidy(w, s)
+
+  // Slots: first what moves by itself, then the movers, then what lies near by.
+  pile.clear()
+  const what: (Loose | null)[] = []
+  const wake = (i: number): Loose => {
+    let l = moved.get(i)
+    if (!l) {
+      const { at, q } = w.loose[i]
+      l = { i, at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 0 }
+      moved.set(i, l)
+      s.loose.push(l)
+    }
+    l.quiet = 0
+    awake.push(l)
+    return l
+  }
+  let slots = 0
+  movers.forEach((m) => {
+    putShover(slots++, m)
+    what.push(null)
+  })
+  const first = slots
+  for (const l of awake) {
+    put(slots++, w.loose[l.i].kind, l.at, l.q, l.v, l.w)
+    what.push(l)
+  }
+  const still = slots
+  for (const i of rest) {
+    const l = moved.get(i), { kind, at, q } = w.loose[i]
+    if (slots > 195) break
+    put(slots++, kind, l?.at ?? at, l?.q ?? q, [0, 0, 0], [0, 0, 0], true)
+    what.push(null)
+  }
+  // Whoever is hit wakes, and with him everybody who stands on him.
+  const lies = new Map<number, number>()
+  for (let k = still; k < slots; k++) lies.set(k, rest[k - still])
+  const { P, V } = pile
+  const blow = Math.max(0, ...movers.map((m) => Math.hypot(...m.v)))
+  const queue: number[] = []
+  for (let k = 0; k < still; k++) queue.push(k)
+  while (queue.length) {
+    const a = queue.pop()!
+    const fresh = lies.has(a) === false && a >= still
+    const speed = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2])
+    for (const [b, i] of lies) {
+      const over = fresh && P[b * 3 + 1] > P[a * 3 + 1] - 0.05
+      if (!over && speed < 0.9) continue
+      if (!pile.meet(a, b, true, over ? 0.05 : 0)) continue
+      if (awake.length >= AWAKE + 60) break
+      const { kind } = w.loose[i]
+      const l = wake(i)
+      if (blow > BURST.from) burst(l, i, movers, blow, s.tick)
+      put(b, kind, l.at, l.q, l.v, l.w)
+      what[b] = l
+      lies.delete(b)
+      queue.push(b)
+    }
+  }
+
+  // What they weigh, and the air: cardboard is mostly air.
+  for (let k = first; k < slots; k++) {
+    if (!what[k]) continue
+    const kind = w.loose[what[k]!.i].kind
+    const [x, y, z] = kind.half
+    const drag = Math.min(1.5, (0.035 * (x * y + y * z + x * z)) / kind.mass)
+    const v = Math.hypot(V[k * 3], V[k * 3 + 1], V[k * 3 + 2])
+    const less = 1 - clamp(drag * v * DT, 0, 0.5)
+    for (let j = 0; j < 3; j++) V[k * 3 + j] *= less
+    V[k * 3 + 1] -= G * DT
+  }
+  for (let a = first; a < slots; a++) {
+    if (!what[a]) continue
+    const l = what[a]!
+    const g = groundAt(w, stands, l.at[0], l.at[1] + 0.3, l.at[2])
+    if (g) pile.lands(a, g, l.at[0], l.at[2])
+    const kind = w.loose[l.i].kind
+    const r = Math.min(...kind.half)
+    for (const t of touching(w, stands, l.at, r)) if (t.n[1] < 0.7) pile.touch(a, -1, t.at[0], t.at[1], t.at[2], t.n[0], t.n[1], t.n[2], t.deep, 0.4)
+    for (let b = 0; b < slots; b++) {
+      // Each pair once, the higher one first.
+      if (b === a || (what[b] && b > a)) continue
+      if (P[b * 3 + 1] > P[a * 3 + 1] && !pile.drives[b]) pile.meet(b, a)
+      else pile.meet(a, b)
+    }
+  }
+  const { W } = pile
+  pile.settle(DT, () => {
+    for (let k = first; k < slots; k++) {
+      const l = what[k]
+      if (!l) continue
+      l.at = [l.at[0] + V[k * 3] * DT, l.at[1] + V[k * 3 + 1] * DT, l.at[2] + V[k * 3 + 2] * DT]
+      l.q = spun(l.q, [W[k * 3], W[k * 3 + 1], W[k * 3 + 2]], DT)
+    }
+  })
+
+  // Back out again, and who has come to rest.
+  let loudest = 0, loud = -1
+  for (let k = first; k < slots; k++) {
+    const l = what[k]
+    if (!l) continue
+    const kind = w.loose[l.i].kind
+    const size = Math.min(...kind.half)
+    let v = Math.hypot(V[k * 3], V[k * 3 + 1], V[k * 3 + 2]), turn = Math.hypot(W[k * 3], W[k * 3 + 1], W[k * 3 + 2])
+    const rolls = kind.shape === 'ball' ? 0.995 : 0.985
+    // Nearly still, it is helped to be quite still.
+    const calm = v < 0.6 && turn * size < 0.6 ? 0.78 : rolls
+    for (let j = 0; j < 3; j++) {
+      V[k * 3 + j] *= calm === rolls ? 1 : calm
+      W[k * 3 + j] = clamp(W[k * 3 + j] * calm, -22, 22)
+    }
+    v *= calm
+    turn *= calm
+    l.v = [V[k * 3], V[k * 3 + 1], V[k * 3 + 2]]
+    l.w = [W[k * 3], W[k * 3 + 1], W[k * 3 + 2]]
+    l.quiet = v < 0.25 && turn * size < 0.25 ? l.quiet + 1 : 0
+    if (l.quiet >= SLEEPS) {
+      l.v = [0, 0, 0]
+      l.w = [0, 0, 0]
+    }
+    const hard = pile.knock[k]
+    if (hard > 1.6 && hard * Math.sqrt(kind.mass) > loudest) {
+      loudest = hard * Math.sqrt(kind.mass)
+      loud = k
+    }
+  }
+  movers.forEach((m, k) => m.pushed?.([V[k * 3] - m.v[0], V[k * 3 + 1] - m.v[1], V[k * 3 + 2] - m.v[2]]))
+  if (loud >= 0) {
+    const l = what[loud]!
+    const kind = w.loose[l.i].kind
+    say(s, 'knock', 1, l.at, Math.min(1, pile.knock[loud] / 18), kind.noise)
+  }
+  tidy(w, s)
+}
+
+/** Puts back what has lain about long enough where nobody looks, and what has fallen off the world. */
+function tidy(w: World, s: State) {
+  if (s.tick % 30 || !s.loose.length) return
+  const me = s.fall?.him.at ?? s.ride.at
+  const near = (at: V3) => Math.hypot(at[0] - me[0], at[2] - me[2]) < UNSEEN
+  s.loose = s.loose.filter((l) => {
+    const { kind, at } = w.loose[l.i]
+    if (l.at[1] < -80) return false
+    return !kind.back || l.quiet < SLEEPS || near(l.at) || near(at) || (l.quiet += 30) < kind.back * 60
+  })
+}

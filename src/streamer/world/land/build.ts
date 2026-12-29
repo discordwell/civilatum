@@ -1,7 +1,7 @@
 import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
-import type { Actor, Air, Block, Copies, HatSpot, Land, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
+import type { Actor, Air, Block, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
   Water, Way, World } from '../types'
 import { deck } from './bridge'
 import { diceOf, rise } from './noise'
@@ -96,6 +96,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const rails: Rail[] = []
   const airs: Air[] = []
   const hats: HatSpot[] = []
+  const lenses: Lens[] = []
   const spots: Record<string, Spot> = {}
   const ways: Record<string, Way> = {}
   const temp = new Sink()
@@ -181,6 +182,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
       air: (a) => { airs.push(a) },
       water: (w) => { waters.push({ box: [p.x - p.rx, p.z - p.rz, p.x + p.rx, p.z + p.rz], ...w }) },
       hat: (h) => { hats.push(h) },
+      lens: (l) => { lenses.push(l) },
       spot(id, x, z, yaw, y) { spots[name(id)] = { at: [x, y ?? (height(x, z) || 0), z], yaw } },
       way(w) { ways[name(w.id)] = { ...w, id: name(w.id) } },
       dice: diceOf(`${map.id} ${p.id}`),
@@ -215,7 +217,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     yield* rest()
     solid = work.next()
   }
-  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks, loose, actors, rails, airs, waters, hats, spots, ways,
+  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks, loose, actors, rails, airs, waters, hats, lenses, spots, ways,
     copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
 }
 

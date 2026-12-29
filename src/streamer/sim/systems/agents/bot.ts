@@ -261,7 +261,7 @@ export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
 
 /**
  * The bot starts its playtest the tick after it asks: the engine runs headless now, its moments go out over time. It
- * stops when the playtest is gone from under it: the mouse arrived, and the car game was deleted mid-drive.
+ * stops when the playtest is gone from under it: the cheese arrived, and the car game was deleted mid-drive.
  */
 export function startedPlaytest(s: GameState, c: Coder): void {
   const pt = s.build.playtest

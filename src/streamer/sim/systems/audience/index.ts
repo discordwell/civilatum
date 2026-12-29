@@ -776,6 +776,15 @@ export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void
 }
 
 /**
+ * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, though not held.
+ * Nothing ends a playtest of these games but the goal and him, and chat stays with whoever goes on winning.
+ */
+export function newRound(s: GameState): void {
+  const n = s.audience.novelty
+  n.look = Math.max(1, n.look)
+}
+
+/**
  * A burst of viewers: `share` of today's viewers arrive over `sec` seconds (a raid, gift subs, the guests' visit), and
  * a quarter of them follow. Viewers then drift back toward what interest holds; the followers stay.
  */

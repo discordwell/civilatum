@@ -5,6 +5,7 @@ import {
   GRAVITY,
   HELD_LINGER,
   configOf,
+  crossLine,
   driveTime,
   end,
   floorGone,
@@ -13,7 +14,6 @@ import {
   moment,
   newTest,
   on,
-  reachGoal,
   hasCar,
   toast,
 } from './core'
@@ -729,7 +729,7 @@ function hitProps(s: DriveState, cfg: CarConfig): void {
       continue
     }
     if (p.kind === 'flag') {
-      if (configOf(s).goal.kind === 'reach') reachGoal(s)
+      if (configOf(s).goal.kind === 'reach') crossLine(s)
       continue
     }
     if (!p.solid) {
