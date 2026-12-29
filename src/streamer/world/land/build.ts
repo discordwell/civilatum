@@ -125,7 +125,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       shape(temp)
       yield* rest(at)
       if (how.solid) for (let from = 0; from < temp.n; from += some) {
-        shell.add({ data: temp.data, n: Math.min(temp.n, from + some) }, how.floor ?? 'stone', undefined, from)
+        shell.add({ data: temp.data, n: Math.min(temp.n, from + some) }, how.floor ?? 'stone', undefined, from, how.airy)
         yield* rest(at)
       }
       if (how.solid !== 'only') for (const _ of stills.add(who, temp, how)) yield* rest(at)
