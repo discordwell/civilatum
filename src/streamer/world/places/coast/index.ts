@@ -6,7 +6,7 @@ import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
 import { edge } from './edge'
 import { flock, type Bird } from './flock'
-import { GIANT, giant, NECK } from './giant'
+import { giant, NECK, SOMBRERO } from './giant'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
 import { CALM, CHAIR, hill, UP } from './hill'
@@ -29,7 +29,7 @@ export const coast: Place = {
     decor(site)
     yield
     find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
-    find(site, 'sombrero', 0, 0, { on: GIANT, at: [0, 0, 0], large: 6.4 })
+    find(site, 'sombrero', 0, 0, SOMBRERO)
     // It goes out with every wave and comes in with the next.
     duckling(site, 'coast', -20, shoreZ(-20) + 2, 0.5, { step: (me, s) => {
       if (me.does !== 'waits') return
