@@ -95,7 +95,8 @@ const wedge = <g stroke="#651e2e" strokeWidth="3.5" strokeLinejoin="round">
   </g>
 </g>
 
-export function Shower({ at }: { at: number }) {
+/** `bare`: without chat's faces, over a picture that is full already. */
+export function Shower({ at, bare = false }: { at: number; bare?: boolean }) {
   const hit = at - launch.slam
   const step = climb(at)
   const t = hit >= 0 ? hit : at - launch.title
@@ -118,7 +119,7 @@ export function Shower({ at }: { at: number }) {
         <path d={i % 6 ? 'M-6 -12L5 -14Q12 -5 6 14L-5 12Q0 -6 -6 -12Z' : star} fill={color}/>
       </g>
     })}
-    {Array.from({ length: hit >= 0 ? 29 : 12 }, (_, i) => {
+    {!bare && Array.from({ length: hit >= 0 ? 29 : 12 }, (_, i) => {
       const age = hit >= 0 ? hit - (i % 10) * .24 - Math.floor(i / 10) * .38 : t - 2.31 - i * .32
       if (age < 0 || age > 2) return null
       const side = i % 2 ? 1 : -1

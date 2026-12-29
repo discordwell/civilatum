@@ -3,6 +3,7 @@ import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
 import { Sky, Shower } from './Sky'
+import type { Lit } from './island/Island'
 import type { Run } from './island/stage'
 import { useStill } from './still'
 import { Summit } from './Summit'
@@ -18,6 +19,8 @@ export interface LaunchShowProps {
   face: ReactNode
   /** Who stands up there: his hats, and who watches. */
   run?: Run & { level?: number }
+  /** Seconds it waits for the island at most (useIsland.ts). */
+  late?: number
 }
 
 /** What is drawn: the second it looks like, and how many the counter says. */
@@ -67,7 +70,8 @@ function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn
   const zoom = 1 - out(progress(hit, 0, .31))
   return <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet" role="img"
     aria-label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
-    {drawn && <><Sky id={id} at={at}/><Shower at={at}/></>}
+    {drawn && <Sky id={id} at={at}/>}
+    {(drawn || hit >= 0) && <Shower at={at} bare={!drawn}/>}
     <g transform={hit < 0 ? undefined : `translate(440 290) scale(${1 + zoom * .12}) translate(-440 -290)`}>
       {drawn && <Summit id={id} at={at} pan={pan}/>}
       {stamp > 0 && <g transform={`translate(${319 - 114 * pan} ${331 - 186 * pan})
@@ -97,18 +101,28 @@ const STILLS = [
 ] as const
 const stillAt = (at: number) => STILLS.find(([from]) => at >= from)![1]
 
-/** 999,999: the light goes out, but for one lamp, and that is on Greg. */
-function Lamp({ at, on }: { at: number; on: { x: number; y: number } | null }) {
-  const dark = at < launch.slam ? out(progress(at, launch.stick, .16)) : 0
+/** 999,999: the light goes out, but for one lamp, and that is on Greg and on the cheese that is left. */
+function Lamp({ at, on }: { at: number; on: Lit | null }) {
+  const id = useId()
+  const dark = at < launch.slam ? out(progress(at, launch.stick, .13)) : 0
   if (!dark || !on) return null
-  return <div className="ln-lamp" style={{ opacity: dark, '--x': `${on.x}px`, '--y': `${on.y}px` } as CSSProperties}/>
+  const { x, y } = on
+  const r = 3.1 * on.metre * pop(progress(at, launch.stick, .26))
+  return <svg className="ln-lamp">
+    <mask id={id}>
+      <rect width="100%" height="100%" fill="#fff"/>
+      <circle cx={x} cy={y} r={r} fill="#000"/>
+    </mask>
+    <rect width="100%" height="100%" fill="#0d0324" opacity={dark * .84} mask={`url(#${id})`}/>
+    <path d={`M${x + r * .55} -20h${r * .22}L${x + r} ${y}H${x - r}Z`} fill="#ffe99a" opacity={dark * .15}/>
+  </svg>
 }
 
 export function LaunchShow(props: LaunchShowProps) {
   const still = useStill()
   const at = still ? stillAt(props.at) : props.at
   const { run = { seed: 1, hats: [] } } = props
-  const island = useIsland(props.at, run.level ?? 0, still)
+  const island = useIsland(props.at, run.level ?? 0, still, props.late)
   const cut = progress(at, launch.cut, launch.line - launch.cut)
   const shock = (start: number, span: number) => at < start ? 0 : 1 - out(progress(at, start, span))
   const jolt = 17 * shock(launch.press, .4) + 11 * shock(launch.title, .3) + 22 * shock(launch.slam, .58)
@@ -118,10 +132,10 @@ export function LaunchShow(props: LaunchShowProps) {
       transform: `${move} scale(${1 + jolt * .004}, ${1 + jolt * .004 - .996 * cut ** 3})`,
       filter: cut > 0 ? `brightness(${1 + cut ** 4 * 2}) saturate(${1 - cut})` : undefined,
     }}>
-      {island && <island.Island g={island.g} at={at} run={run}>
-        {(_shot, greg) => <Lamp at={at} on={greg}/>}
+      {island && <island.Island g={island.g} at={at} run={run} onShown={island.onShown}>
+        {(lit) => <Lamp at={at} on={lit}/>}
       </island.Island>}
-      <Picture drawn={!island} at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
+      <Picture drawn={!island?.shown} at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
       <div className="ln-face">{props.face}</div>
     </div>}
     {at >= launch.cut && <SwitchOff at={at}/>}

@@ -99,7 +99,7 @@ export default function LaunchPart() {
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
       {scene === 'show' && <div className="ln-monitor">
-        {built && <LaunchShow at={reduced ? 11.62 : t} viewers={viewers} playing={playing} face={face} run={run}/>}
+        {built && <LaunchShow at={reduced ? 11.62 : t} viewers={viewers} playing={playing} face={face} run={run} late={Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}

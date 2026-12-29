@@ -29,7 +29,6 @@ interface One {
   at: number
   high: number
   look: number
-  size: number
   /** On a road: where on it, which way, and how far beside its middle. Else from (x, z) in a wide bend. */
   track: Track | null
   from: number
@@ -101,9 +100,9 @@ export function* gather(w: World, top: V3): Generator<void, readonly One[], void
   for (let n = 0, tried = 0; n < MANY && tried < MANY * 12; tried++) {
     if (tried % 400 === 399) yield
     const r = (k: number) => dice(tried * 7.31 + k * 131.7 + 3)
-    const share = Math.sqrt((n + 0.5) / MANY) // more and more of them
+    const share = ((n + 0.5) / MANY) ** (1 / 2.5) // one, a few, and then no end of them
     const at = launch.count + 0.35 + (launch.stick - LAST - launch.count - 0.35) * share
-    const one: One = { at, high: 0, look: Math.floor(r(1) ** 1.4 * LOOKS.length), size: 1, track: null, from: 0, way: r(2) < 0.5 ? -1 : 1, aside: 0, x: 0, z: 0, yaw: r(3) * TAU, bend: (r(4) - 0.5) * 0.5, v: 5 + 8 * r(5), wet: false, dice: r(6) }
+    const one: One = { at, high: 0, look: Math.floor(r(1) ** 1.4 * LOOKS.length), track: null, from: 0, way: r(2) < 0.5 ? -1 : 1, aside: 0, x: 0, z: 0, yaw: r(3) * TAU, bend: (r(4) - 0.5) * 0.5, v: 5 + 8 * r(5), wet: false, dice: r(6) }
     if (r(7) < 0.52) {
       let pick = r(8), i = 0
       while (i < ROADS.length - 1 && pick > ROADS[i]![2]) pick -= ROADS[i++]![2]
@@ -197,13 +196,17 @@ export function crowd(w: World, all: readonly One[], top: V3) {
       }
       const far = Math.hypot(x - eye[0], y - eye[1], z - eye[2])
       const rough: Rough = far < ROUGH ? 0 : far < SPECK ? 1 : 2
-      const k = one.size * (1 + 0.35 * smooth((far - 60) / 160)) // far off they are drawn a little larger, to be seen
+      const k = 1 + 0.35 * smooth((far - 60) / 160) // far off they are drawn a little larger, to be seen
       let high = 0, tall = 1, pose: Poses = 'rides', lean = 0, spins = -go
+      // Which way the cheese stands, and which way he looks on it.
+      let rolls = yaw
       if (since < 0) {
         high = -since * FALLS
         pose = 'up'
         lean = 0.5 * Math.sin(t * 9 + one.dice * 40)
         spins = t * 8
+        // One sees the round side of what falls: it is how one knows it for a cheese.
+        rolls = yaw = Math.atan2(z - eye[2], eye[0] - x) + 1.2 + 0.7 * one.dice
       } else if (since < FLAT) tall = 1 - 0.42 * Math.sin((since / FLAT) * Math.PI)
       else if (since < FLAT + 0.42) {
         const u = (since - FLAT) / 0.42
@@ -211,26 +214,29 @@ export function crowd(w: World, all: readonly One[], top: V3) {
         pose = 'up'
       } else lean = 0.16 * Math.sin(t * 5 + one.dice * 30) * (1 - turns)
       if (t > launch.stick && since > 0) {
-        // Everybody turns to the top of the Heap, and looks up.
+        // Everybody looks up to the top of the Heap, and turns the round side of his cheese to it.
         const to = Math.atan2(z - top[2], top[0] - x)
-        yaw += Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw)) * turns
+        const turnTo = (from: number, goal: number) => from + Math.atan2(Math.sin(goal - from), Math.cos(goal - from)) * turns
+        yaw = turnTo(yaw, to)
+        rolls = turnTo(rolls, to + Math.PI / 2 + (one.dice - 0.5) * 0.9)
         if (turns > 0.5) pose = 'looks'
-        const thrown = t - launch.slam - Math.hypot(x - top[0], z - top[2]) / WAVE
-        if (thrown > 0) {
+        const age = t - launch.slam - Math.hypot(x - top[0], z - top[2]) / WAVE
+        const air = 0.82 + 0.3 * one.dice
+        if (age > 0) {
           pose = 'up'
-          const air = 0.82 + 0.3 * one.dice
-          if (thrown < air) {
-            const u = thrown / air
+          if (age < air) {
+            const u = age / air
             high = 4 * u * (1 - u) * (5 + 6 * one.dice)
-            lean = u * TAU * (one.dice < 0.5 ? 1 : -1) * (one.dice * 10 % 1 < 0.6 ? 1 : 0)
+            spins += u * TAU * one.way
           } else {
-            const beat = (((t - launch.slam - Math.hypot(x - top[0], z - top[2]) / WAVE) / BEAT) % 1 + 1) % 1
+            const beat = (age / BEAT) % 1
             high = 4 * beat * (1 - beat) * (1 + 0.9 * one.dice)
             tall = beat < 0.16 ? 1 - 0.2 * Math.sin((beat / 0.16) * Math.PI) : 1
           }
         }
       }
-      if (since < 0) put(streak, x, y + high + 2.4 * k, z, 0, 0, 0, 1.5 * k, 7 + 5 * one.dice)
+      const drawn = since < 0 ? k * 1.2 : k
+      if (since < 0) put(streak, x, y + high + 2.6 * drawn, z, 0, 0, 0, 0.62 * drawn, (3.4 + 3.4 * one.dice) / 0.62)
       put(shade, x, y + 0.07, z, yaw, 0, 0, k * (since < 0 ? 1.2 * (1 - high / (one.high + 1)) : 1 - 0.05 * Math.min(8, high)))
       const o = y + high
       if (one.wet) {
@@ -240,10 +246,10 @@ export function crowd(w: World, all: readonly One[], top: V3) {
         continue
       }
       // It leans about where it touches the ground: the axle a radius up, and he on top of it.
-      const [sl, cl] = [Math.sin(lean), Math.cos(lean)]
-      const side = (d: number, up: number): [number, number, number] => [x + Math.sin(yaw) * sl * d, o + up, z + Math.cos(yaw) * sl * d]
-      put(wheels[rough]!, ...side(k * tall, cl * k * tall), yaw, lean, spins, k, tall)
-      put(mice[one.look]![pose][rough]!, ...side(2 * k * tall, 2 * cl * k * tall), yaw, lean, 0, k, tall)
+      const [sl, cl] = [Math.sin(lean) * drawn * tall, Math.cos(lean) * drawn * tall]
+      const [ax, az] = [Math.sin(rolls), Math.cos(rolls)]
+      put(wheels[rough]!, x + ax * sl, o + cl, z + az * sl, rolls, lean, spins, drawn, tall)
+      put(mice[one.look]![pose][rough]!, x + 2 * ax * sl, o + 2 * cl, z + 2 * az * sl, yaw, lean, 0, drawn, tall)
     }
     // One new kind of thing a picture, so that none of them is late: each has to be sent to the graphics card first.
     if (warm < every.length) for (const h of every.slice(warm, (warm += 2))) {
