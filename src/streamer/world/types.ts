@@ -247,7 +247,13 @@ export interface Rail {
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
-export interface Air { id: string; at: V3; half: V3; blow(t: number, seed: number): V3 }
+export interface Air {
+  id: string
+  at: V3
+  half: V3
+  /** Metres a second at `t` seconds, at a point in the box: a front that comes is seen in the grass before it is felt. */
+  blow(t: number, seed: number, p: V3): V3
+}
 /** A river or a pond. The sea is the map's own. */
 export interface Water {
   id: string
