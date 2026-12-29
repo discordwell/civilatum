@@ -53,7 +53,7 @@ const planks: Actor<Me> = {
       p.rollV += ((to - p.roll) * (on ? T.stiff : T.back) - p.rollV * (on ? T.damp : T.loose)) / 60
       p.roll += p.rollV / 60
       p.nose += ((on ? clamp(x / LONG, -0.5, 0.5) * 2 * T.nose : 0) - p.nose) * 0.08
-      if (on && r.kind === 'wheel' && Math.abs(p.roll) > 0.03) shove(s, r, Math.sign(p.roll) * Math.sign(Math.cos(r.yaw - Math.atan2(-f.x[2], f.x[0])) || 1), (Math.abs(p.roll) / 0.3) * T.push * much, { keeps: 0.25, slides: 0.35 })
+      if (on && r.kind === 'wheel' && Math.abs(p.roll) > 0.03) shove(s, r, Math.sign(p.roll) * Math.sign(Math.cos(r.yaw - Math.atan2(-f.x[2], f.x[0])) || 1), (Math.abs(p.roll) / 0.3) * T.push * much, { keeps: 0.25, slides: 0.3, tips: 0.85 })
     })
   },
   body: (me) => PLANKS.map((f, i): Body => {

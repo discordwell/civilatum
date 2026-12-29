@@ -57,9 +57,10 @@ const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.4, holds: 4
 export const bends = (r: Wheel): number => (G * TURN.gain * Math.tan(Math.max(-0.7, Math.min(0.7, r.lean)))) / Math.hypot(r.v, TURN.slow)
 /**
  * Something pushes him to the `side` (1: to the right), `k` 1 as hard as he can stand: it leans him over, turns his nose and carries him aside, and with
- * his paws off the keys he goes. Whoever leans against it lies in it, a long way over, and goes straight on for as long as it holds him: `keeps` how straight; `slides`, how much of it carries him aside.
+ * his paws off the keys he goes. Whoever leans against it lies in it, a long way over, and goes straight on for as long as it holds him: `keeps` how straight; `slides`, how much of it carries him aside. `tips`: it only
+ * leans him over, so much of it, and he still goes the way he went: then there is time to save it.
  */
-export function shove(s: State, r: Wheel, side: number, k: number, { keeps = 0.92, slides = 1 } = {}): void {
+export function shove(s: State, r: Wheel, side: number, k: number, { keeps = 0.92, slides = 1, tips = 0 } = {}): void {
   if (r.air || s.fall || s.held || k <= 0) return
   const against = Math.min(1, Math.max(0, -r.shift * side) * 1.25)
   // Whoever is pressing the other way just then is blown over anyway: it does not need to help him.
@@ -67,7 +68,7 @@ export function shove(s: State, r: Wheel, side: number, k: number, { keeps = 0.9
   const hold = Math.min(1, k)
   r.leanV += ((1 - against) * k * side * ((1 - 0.65 * along) * PUSH.lean + (1 - along) * Math.max(0, r.lean * side) * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies * (0.3 + 0.7 * hold) - r.lean)) / 60
   // The wind on his side keeps his nose where it is, however he leans.
-  r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
+  r.yaw += ((against * keeps + (1 - against) * (r.lean * side > 0 ? tips : 0)) * hold * bends(r) - (1 - against) * (1 - tips) * side * k * PUSH.turn) / 60
   const by = (side * k * PUSH.slides * slides * (1 - 0.7 * against)) / 60
   r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
 }
