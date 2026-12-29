@@ -13,10 +13,11 @@ import { buoy } from './water'
 import { mouse } from './mouse'
 
 const rind = openRind(), whole = openRind(true)
+/** Nobody has bitten it, and nobody has drawn the holes: a yellow cylinder. */
 const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
   [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
-  const grey = s.style === 'grey' || (!s.style && s.map === 'grey')
+  const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
   if (s.ride.kind === 'wheel' && s.ride.whole) stamp(m, grey ? blank : whole, hub, radius)
   else if (grey) cheese(m, scale(hub, radius), true)
   else stamp(m, rind, hub, radius)

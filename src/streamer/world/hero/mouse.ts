@@ -36,9 +36,10 @@ const painted: typeof small = (m, f, r, c, stuff, ...args) =>
   small(m, f, r, c === pink ? wetGold : c, c === pink ? 1 : stuff, ...args)
 
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
-export function mouse(out: Sink, s: State, base: Frame, p: Pose, tailSide: number, shot: Shot,
+export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void) {
-  const fx = act(s, base, shot, p)
+  const fx = act(s, sole, shot, p)
+  const base = fx.deep ? local(sole, [0, -fx.deep, 0]) : sole
   if (headgear(s) === 'golden') {
     const f = scale(base, size)
     tail(out, f, local(f, [0, 0.24, 0]), { ...p, lift: 0.1, wag: 0.72, curl: 0.62 }, s.tick, tailSide)
@@ -62,7 +63,7 @@ export function mouse(out: Sink, s: State, base: Frame, p: Pose, tailSide: numbe
   face(m, head, p, s.tick, false, s.input.squeak ? 1 : 0, fx.red ? tint : small, 1, 0, !fx.ears)
   if (fx.tear) drop(m, local(head, [0.53 - 0.15 * fx.drop, -0.16 - 0.41 * fx.drop, 0.466], -0.61), fx.tear * 1.13)
   if (fx.bite) frames.mouth = cave(m, head, fx.bite)
-  let top = gear(m, s, head, lid, helmet, body, p, fx.breath)
+  let top = gear(m, s, head, lid, helmet, body, p, fx.breath, fx.full)
   if (fx.tip && !s.foot && !s.fall && s.ride.kind === 'car' && s.ride.model !== 'wagon') {
     // The driver stretches in the tunnel. His two points of contact with the rim stay put.
     for (const i of [0, 1]) {

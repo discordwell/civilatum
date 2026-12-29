@@ -72,18 +72,19 @@ export function goldenCone(m: Sink, foot: Frame, tick: number) {
   return scale(at(f, [0, 1.72 * golden.tall, 0]), size)
 }
 
-function cardboard(m: Sink, head: Frame, s: State, breath: number) {
+function cardboard(m: Sink, head: Frame, s: State, breath: number, full: number) {
   const { mouth, motor } = s.gear ?? {}
   const rev = clamp(motor ?? Math.abs(s.ride.v) / 13) * (1 - breath)
   const buzz = Math.sin(s.tick * 2.13) * rev
   const open = clamp(mouth ?? (s.input.squeak ? 1 : 0.46 * rev + 0.36 * buzz)) * (1 - breath)
-  const f = scale(at(head, [0, 0.037 * buzz, 0], 0, buzz * 0.027), 1 + 0.21 * breath)
+  const swollen = 1 + 0.24 * full + 0.012 * breath * Math.sin(s.tick / 4)
+  const f = scale(at(head, [0, 0.037 * buzz, 0], 0, buzz * 0.027), swollen)
   stamp(m, carton, f)
   const flap = at(f, [0.746, -0.207, 0], 0, 0, 0.05 + open * 1.49)
   box(m, at(flap, [0, -0.176, 0]), [0.033, 0.179, 0.595], wheat)
   box(m, at(flap, [0.02, -0.35, 0]), [0.019, 0.013, 0.58], oak)
   box(m, at(flap, [0.034, -0.271, 0.23], 0.03, 0.12), [0.009, 0.11, 0.089], white)
-  return at(head, [0, 0.65 * (1 + 0.21 * breath), 0])
+  return at(head, [0, 0.65 * swollen, 0])
 }
 
 /** Push the cone up by its corner. The paw follows the actual rim, even when he turns his head. */
@@ -100,9 +101,10 @@ function nudge(m: Sink, s: State, lid: Frame, body: Frame, p: Pose) {
   return at(f, [0, 2.4, 0])
 }
 
-export function gear(m: Sink, s: State, head: Frame, lid: Frame, helmet: Sink, body: Frame, p: Pose, breath: number) {
+export function gear(m: Sink, s: State, head: Frame, lid: Frame, helmet: Sink, body: Frame, p: Pose,
+  breath: number, full: number) {
   const kind = headgear(s)
-  if (kind === 'box') return cardboard(m, head, s, breath)
+  if (kind === 'box') return cardboard(m, head, s, breath, full)
   if (kind === 'cowboy') {
     stamp(m, cowboy, lid)
     return at(lid, [0, 0.74, 0])

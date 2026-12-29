@@ -29,6 +29,9 @@ export const LANES: readonly Lane[] = [lane(0, true, 264), lane(1, false, 235), 
 /** The lines of the walls between them. */
 export const WALLS = [249.5, 220.5] as const
 
+/** On which side of a lane the next one lies: to the left of the first, to the right of the second. */
+export const turnOf = (n: number): 1 | -1 => (n === 1 ? 1 : -1)
+
 /** Which lane a point is in, by the walls between them. */
 export const laneAt = (z: number): number => (z > WALLS[0] ? 0 : z > WALLS[1] ? 1 : 2)
 export const onPlate = ([x, , z]: V3, less = 0): boolean => Math.abs(x - PLATE.x) < PLATE.rx - less && Math.abs(z - PLATE.z) < PLATE.rz - less

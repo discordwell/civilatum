@@ -1,11 +1,13 @@
-import { add, along, atIn, bend, box, mix3, stamp, tube, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { add, along, atIn, bend, box, mix3, stamp, tube, turned, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
 import { at, block, blue, gold, ink, lathe, line, metal, red, tau, teal, white } from '../../roll/props/kit'
-import type { Car, CarModel, Frame, Shot, Sink, State } from '../types'
+import type { Car, Frame, Shot, Sink, State } from '../types'
+import { cardCar, coveredWagon, familyCar, ox, racer, stuntCar } from '../cast'
+import { CARS } from '../ride/cars'
+import { castPose } from '../ride/stance'
 import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
-import { bull, garage, tyreAt } from './garage'
 import { cues } from './cue'
 
 const books = part(m => {
@@ -27,57 +29,72 @@ const rim = part(m => {
   box(m, at(WORLD, [-0.59, 0, 0]), [0.071, 0.083, 0.069], gold)
 })
 
-const models = new Map<CarModel, Sink>()
-function model(kind: CarModel) {
-  let shape = models.get(kind)
-  if (!shape) {
-    const body = garage[kind]
-    shape = part(m => {
-      body.build(m)
-      const seat = turned(body.seat, 0)
-      stamp(m, books, seat)
-      if (kind === 'wagon') return
-      block(m, at(seat, [-0.49, 0.43, 0], 0, 0, 0.17), [0.107, 0.49, 0.59], red, 0.094)
-      line(m, seat, [0.79, 1.12, 0], [1.24, 0.24, 0], 0.081, ink)
-      box(m, at(seat, [0.49, 0.39, 0.18], 0, 0, -0.32), [0.16, 0.067, 0.12], ink)
-    })
-    models.set(kind, shape)
+/** What he sits at: the pile of books, the back of the seat, the column of the wheel. The rest of the car is cast/'s. */
+const furniture = part(m => {
+  const seat = turned(zero, 0)
+  stamp(m, books, seat)
+  block(m, at(seat, [-0.49, 0.43, 0], 0, 0, 0.17), [0.107, 0.49, 0.59], red, 0.094)
+  line(m, seat, [0.79, 1.12, 0], [1.24, 0.24, 0], 0.081, ink)
+  box(m, at(seat, [0.49, 0.39, 0.18], 0, 0, -0.32), [0.16, 0.067, 0.12], ink)
+})
+const vehicles = { wagon: coveredWagon, card: cardCar, racer, stunt: stuntCar, family: familyCar }
+/** Its parts without the furniture: four wheels, the body, what is on top of it. */
+const PARTS = [1, 2, 3, 4, 5, 6]
+
+/** The car on its springs, and where he sits in it. Wheels that have come off are drawn where they roll. */
+function vehicle(m: Sink, r: Car, bare: Car['bare'], rear: number) {
+  const { f: stands, p: pose } = castPose(r)
+  // The reins are in his paws: he draws them.
+  const p = { ...pose, held: 1 }
+  const draw = vehicles[r.model]
+  const [x, y] = CARS[r.model].wheels[2]
+  // Up on its back wheels, until it is in the air by itself.
+  const f = rear ? at(at(stands, [x, y, 0], 0, 0, rear), [-x, -y, 0]) : stands
+  // Somebody else draws it: only where he sits.
+  if (bare) return { f, seat: draw(m, at(f, [0, bare.y, 0], 0, bare.roll, bare.pitch), { ...p, part: 9 }).seat }
+  let seat = f
+  if (!r.burst && !r.lost.length) for (const n of PARTS) seat = draw(m, f, { ...p, part: n }).seat
+  else for (const n of PARTS) {
+    const off = n < 5 ? r.lost[n - 1] : undefined
+    if (!off) seat = draw(m, f, { ...p, part: n }).seat
+    else {
+      const [x, y, z] = CARS[r.model].wheels[n - 1]
+      draw(m, within(tumbling(off), turned([-x, -y, -z], 0)), { part: n })
+    }
   }
-  return shape
+  return { f, seat }
 }
 
 export interface Driver { foot: Frame; p: Pose; eye: number; reins?: (body: Frame) => void }
 export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
-  const { seat, radius, axle, track } = garage[r.model]
   const t = s.tick / 60
   const wagon = r.model === 'wagon'
   const springs = r.wheels.reduce((a, b) => a + b.press, 0) / 4
-  let pose = s.fall ? tumbling(s.fall.thing) : turned(r.at, r.yaw, r.roll, r.pitch)
-  // Pivot on the rear axle until the physics takes over at liftoff.
   const { now, prev, enter, leave } = cues(s)
-  const lift = (now?.kind === 'wheelie' ? enter : 0) + (prev?.kind === 'wheelie' ? leave : 0)
-  if (lift && !r.air && !s.fall) {
-    const rear = at(pose, [-axle, radius, 0], 0, 0, lift * Math.max(0, 0.4 - r.pitch))
-    pose = at(rear, [axle, -radius, 0])
-  }
-  const axles = r.air || s.fall || lift ? pose : turned(r.at, r.yaw)
-  const f = at(pose, [0, (0.5 - springs) * 0.28 - r.crouch * 0.19, 0])
-  const missing = s.act?.kind === 'nothing'
-  if (!missing) stamp(m, model(r.model), f)
-  if (!missing) for (const [i, wheel] of r.wheels.entries()) {
-    const dir = i % 2 === 0 ? -1 : 1
-    const hub = at(axles, [i < 2 ? axle : -axle, radius + (wheel.press - springs) * 0.28, dir * track],
-      i < 2 ? -r.steer * 0.46 : 0, 0, -wheel.turn)
-    tyreAt(m, dir === 1 ? hub : at(hub, zero, Math.PI), r.model)
-  }
+  const rear = r.air || s.fall || wagon ? 0 : (now?.kind === 'wheelie' ? enter : 0) + (prev?.kind === 'wheelie' ? leave : 0)
+  // `nothing`: there is no car any more, whoever took it.
+  const bare = r.bare ?? (now?.kind === 'nothing' ? { y: 0, pitch: 0, roll: 0, rim: false } : null)
+  const { f, seat } = vehicle(m, r, bare, rear * Math.max(0, 0.4 - r.pitch))
   const pace = clamp(Math.abs(r.v) / 14)
   const bounce = Math.abs(Math.sin(t * 11)) * pace
-  const ox = at(f, [5.61, bounce * 0.13, 0], -0.16 * r.steer, 0, -0.06 * bounce)
-  if (wagon && !missing) stamp(m, bull, ox, 0.89)
-  const perch = at(f, seat)
+  if (wagon && !bare) {
+    // He pulls round a pole of his own; tired, he stands and looks at you.
+    const k = CARS.wagon, rests = r.bug.rests ? 1 : 0
+    const shaft = at(f, [k.wheels[0][0] + 0.6, 0, 0], -r.steer * k.lock)
+    ox(m, at(shaft, [4.2, 0, 0]), { step: r.wheels[0].turn * 0.36, run: clamp(Math.abs(r.v) / 11), refuse: rests, look: rests * -1.2,
+      chew: 0.5 + 0.5 * Math.sin(t * 7), toss: r.push > 0 ? 1 : 0 })
+  }
+  // The books are 0.68 high, and cast/ says where their top is.
+  const perch = at(seat, [0, -0.68, 0])
   const wheel = at(perch, [0.74, 1.17, 0], 0, 0, -tau / 4 - 0.51)
-  const steering = at(wheel, zero, r.steer * 0.52)
-  if (!wagon && !missing) stamp(m, rim, steering)
+  const steering = at(wheel, zero, r.steer * 1.3)
+  if (bare) {
+    if (bare.rim) stamp(m, rim, steering)
+  } else if (wagon) stamp(m, books, perch)
+  else {
+    stamp(m, furniture, perch)
+    stamp(m, rim, steering)
+  }
   const shock = clamp(Math.abs(r.vy) / 13 + Math.abs(springs - 0.5) * 1.38 + (r.air ? 0.42 : 0))
   const pedal = wagon ? 0 : clamp(s.input.drive * 1.5 - pace)
   const foot = at(perch, [0.18 * pedal, 0.684 + 0.34 * shock + bounce * 0.06 + pedal * 0.23, 0])
@@ -104,10 +121,10 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const reins = (body: Frame) => {
     for (const i of [0, 1] as const) {
       const d = 2 * i - 1
-      const a = atIn(body, p.hands[i]), b = atIn(ox, [1.61, 1.74, 0.59 * d + 0.42])
-      const mid = add(mix3(a, b, 0.5), f.y, -0.63 + 0.14 * bounce)
-      tube(m, along(bend(a, mid, b, 6, 1), () => 0.026, f.z), { c: ink, segs: 5, caps: false })
+      const a = atIn(body, p.hands[i]), b = atIn(f, [7.79, 2.79, 0.868 * d])
+      const mid = add(mix3(a, b, 0.5), f.y, -0.53 + 0.14 * bounce)
+      tube(m, along(bend(a, mid, b, 8, 1), () => 0.04, f.z), { c: ink, segs: 4, caps: false })
     }
   }
-  return { foot, p, eye, reins: wagon && !missing ? reins : undefined }
+  return { foot, p, eye, reins: wagon && !bare && !s.fall ? reins : undefined }
 }

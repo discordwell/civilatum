@@ -58,12 +58,16 @@ vec3 painted(vec3 c, vec3 n, float sun){
   vec3 dim=mix(shade*vec3(.85,.66,.7),shade,sky);
   vec3 bright=mix(glow*vec3(.81,.78,.87),glow,l*.68+.32);
   float ramp=smoothstep(-.14,.18,l)*.47+smoothstep(-.24,.81,l)*.53;
-  return c*mix(dim,bright,sun*ramp)+.06*vec3(1.,.46,.14)*max(0.,-n.y);
+  c*=mix(dim,bright,sun*ramp);
+#if !AS_GREY
+  c+=.06*vec3(1.,.46,.14)*max(0.,-n.y);
+#endif
+  return c;
 }
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float f=smoothstep(0.,1.,(far-glowFrom.w)/max(shadeTo.w-glowFrom.w,1.));
-  f=1.-(1.-f)*(1.-f);
+  f=1.-(1.-f)*(1.-f)*(1.-f*.5);
   float sunny=max(dot(way,key),0.);
   sunny*=sunny;
   vec3 deep=mix(low,top,.42)*mix(vec3(1.),glow,.25);
@@ -74,6 +78,16 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   c=mix(c,mix(vec3(grey),c,.6)*.75+.25*air,f*.7);
   return mix(c,air,f*.9);
 }
+/** Metres to the line behind which the world is being eaten: less than nothing is a plan, and much less is gone, square by square. */
+float eatenHere(vec3 p){
+  if(eaten.z<.5) return 99.;
+  vec3 c=floor(p/1.4);
+  float h=fract(sin(dot(mod(c,97.),vec3(12.989,78.233,37.719)))*43758.5453), d=(p.x-eaten.x)*eaten.y;
+#ifdef FRAGMENT
+  if(d+11.+17.*h<0.) discard;
+#endif
+  return d+(blots(p.zx/14.).g-.5)*6.;
+}
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
   if(spot.w>=1.) return 99.;
@@ -81,7 +95,21 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+/** The lawn of a toy race track. */
+float squares(vec2 p){
+  vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
+  return smoothstep(-.03,.03,s.x*s.y);
+}
 #ifdef FRAGMENT
+/** How much of it is left out, in a fine pattern, so that one sees him behind it. */
+float thinned(vec3 p){
+  if(heart.w<.5) return 0.;
+  vec3 a=heart.xyz-eye, q=p-eye;
+  float l=max(length(a),.01), t=dot(q,a)/l;
+  if(t<.2||t>l-1.1) return 0.;
+  float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
+  return k*.84;
+}
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
   vec2 d=abs(fract(p-.5)-.5);
@@ -126,7 +154,7 @@ void main(){
   S=stuff;
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
-  for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
+  for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
   Q=p; M=n;
 #else
   S=floor(tint.a*255.+.5);
@@ -148,9 +176,8 @@ void main(){
     p.y*=1.+.5*hop;
     p.xz*=1.-.22*hop;
   }
-#ifdef LEAFY
-  if(S==LEAVES) p.xz+=sin(time*1.7+o.x+p.y*.7)*.035*p.y*keyWind.w;
-#endif
+  // Trees sway, the higher the more.
+  if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
@@ -211,6 +238,7 @@ ${AIR}
 in vec3 P,N,C,Q,M;
 flat in float S,W;
 flat in vec4 D;
+uniform float airy; // one goes through it: it must not hide him
 uniform mat4 held; // turns what he rides back to where its pattern was drawn
 out vec4 color;
 ${COMMON}
@@ -223,14 +251,26 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-#ifdef FLIP
-  // Drawn from both sides: a flag has a back.
+  // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
-#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
-  float ahead=finished(P,D);
+#ifndef HERO
+  float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  if(gone>0.){
+    ivec2 b=ivec2(gl_FragCoord.xy);
+    int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
+    if(gone>(float(m)+.5)/16.) discard;
+  }
+#endif
+  float ahead=min(finished(P,D),eatenHere(P));
 #if AS_GREY
-  ahead=-99.;
+  // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
+  bool there=pale>.5||K==FLAT;
+#ifndef HERO
+  if(pale<.5) c=vec3(dot(c,GREY3));
+#endif
+  ahead=there?99.:-99.;
+  pale=0.;
 #endif
 #ifdef HERO
   ahead=99.;
@@ -320,6 +360,10 @@ void main(){
   if(ahead>-.0 && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
   if(ahead>-1.3 && ahead<0.) lit*=.8;
 #ifdef HERO
+  // What of him is in the water looks like it, with a white line round him where it begins.
+  float under=eaten.w-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
+  lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
+  lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   color=vec4(lit,1.);
 #else
   lit=mix(lit,vec3(dot(lit,GREY3)),.35*pale);
@@ -329,6 +373,7 @@ void main(){
   lit=K==GLOW?mix(lit,air,.25):air;
   if(raw) ink=.62;
   if(pale>0.) ink*=.7;
+  if(gone>0.) ink=0.;
   color=vec4(lit,.5*ink);
 #endif
 }`

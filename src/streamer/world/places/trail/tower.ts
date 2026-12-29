@@ -5,16 +5,16 @@ import { find } from '../../isle/finds'
 import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
-import type { Actor, Body, Site, State } from '../../types'
+import type { Actor, Body, Lens, Site, State } from '../../types'
 import { at } from './bake'
 import { HILL } from './ground'
 import { OX, ox, type OxPose } from './oxen'
 import { HATS, peg } from './pegs'
 import { roofOf, wagon, WAGON } from './river'
-import { PLANK } from './scenery'
+import { STAGE } from './scenery'
 
 // The wagon that stands in the river, with seven oxen on it, one on the other. Greg is the one at the bottom. They look where he
-// looks, each a fifth of a second after the one below him. Whoever stands still on the plank gets the topmost of them on his
+// looks, each a fifth of a second after the one below him. Whoever stands still on the landing stage gets the topmost of them on his
 // head, and he wants to the daisies.
 
 const SPOT: V3 = [-210, -2.72, 64], YAW = (158 * Math.PI) / 180
@@ -43,7 +43,7 @@ interface TowerMe {
   sag: number
   /** All seven are on the hill: since then the wagon drifts out to sea. */
   free: number
-  /** Ticks he has stood on the end of the plank. */
+  /** Ticks he has stood on the landing stage. */
   stands: number
   /** Who came back, for Greg to look at. */
   friend: number
@@ -160,9 +160,9 @@ const greg: Actor<TowerMe> = {
         // Back home he jumps up there out of the river.
         const from: V3 = [SPOT[0] - 3, -0.6, SPOT[2] + 6]
         const o = [0, 1, 2].map((j) => from[j]! + (g.o[j]! - from[j]!) * u) as unknown as V3
-        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 60)
+        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 48)
       }
-      ox(sink, g, p, e > 60)
+      ox(sink, g, p, e > 48)
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
@@ -245,21 +245,21 @@ function poseOf(me: TowerMe, s: State, k: number, i: number): OxPose {
   // They blink, each when he likes.
   const blink = (t + i * 1.7) % (3.1 + i * 0.37) < 0.13 ? 1 : 0
   return {
-    coat: i, sit: 1, look: me.look[i], nod: me.nod[i]! + moo * 0.4, chew: moo ? moo * 2.6 : alarm ? 0 : 0.5 - 0.5 * Math.cos(t * (3.6 + (i % 3) * 0.5) + i),
+    coat: i, sit: 1, look: me.look[i], nod: me.nod[i]! + moo * 0.4, chew: moo ? moo * 4.4 : alarm ? 0 : 0.5 - 0.5 * Math.cos(t * (3.6 + (i % 3) * 0.5) + i),
     lids: alarm ? 0 : Math.max(blink, LIDS[i]! + chest * 0.4 - moo * 0.2), ears: alarm || moo ? 1 : Math.max(-0.2, Math.sin(t * 0.7 + i * 2)) * 0.3, fat: 1 + chest * 0.09,
     daisy: i === 0, scarf: i === 0,
   }
 }
 
-/** Four pegs who came along, at both ends of the roof. */
+/** Four pegs who came along: three behind the oxen, and one ahead, where he is in nobody's way. */
+const CREW = [[3.75, 1.02], [-3.7, 0.55], [-3.95, -0.6], [-2.85, 1.0]] as const
 function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: number): void {
   if (d > 260) return
   const t = s.tick / 60
   const alarm = s.tick - me.alert
   for (let i = 0; i < 4; i++) {
-    const x = i < 2 ? 3.7 : -3.75
-    const z = i % 2 ? 0.5 : -0.5
-    const y = roofOf(0) - 0.24 - (z * z) * 0.5
+    const [x, z] = CREW[i]!
+    const y = roofOf(0) - 0.2 - (z * z) * 0.52
     const jump = alarm > i * 3 && alarm < 24 + i * 3 ? Math.sin(((alarm - i * 3) / 24) * Math.PI) * 0.7 : Math.max(0, Math.sin(t * 7)) * ((t + i * 2.3) % 9 < 0.45 ? 0.35 : 0)
     const o = at(f, [x, y - low * 0.7 + jump, z]).o
     const yaw = Math.atan2(o[2] - s.ride.at[2], s.ride.at[0] - o[0])
@@ -269,11 +269,9 @@ function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: numbe
 
 // ---- the lift
 
-/** Where each of them stands on the hill afterwards. */
-const stays = (i: number): readonly [number, number, number] => {
-  const a = i * 0.87 + 0.6
-  return [HILL.x + Math.cos(a) * 5.6, HILL.z + Math.sin(a) * 5.6 + 1, -a + 0.5]
-}
+/** Where each of them stands on the hill afterwards: x, z and the way he looks. The path over it stays free. */
+const STAYS = ([[4.4, -4.6, 2.2], [-4.8, -4, 0.7], [5.9, 0.4, 0.2], [-6.2, 0.9, 3.4], [4.7, 5.6, -0.9], [-4.6, 5.9, -2.3], [-9.4, -2.4, 2.6]] as const)
+  .map(([x, z, yaw]) => [HILL.x + x, HILL.z + z, yaw] as const)
 
 function rider(sink: Sink, p: LiftPose, i: number): void {
   if (p.does === 'waits') return
@@ -305,21 +303,32 @@ function bodies(me: LiftMe, i: number): readonly Body[] {
   const there = me.does === 'there'
   if (!there && i !== HERD - 1) return []
   const f = turned(me.at, me.yaw)
-  const hat: Body = { shape: 'ball', f: at(f, there ? [1.2, 0.35, 2.3] : [2.05, 2.5, 0]), half: [0.01, 0.01, 0.01], floor: 'cloth' }
+  const hat: Body = { shape: 'ball', f: at(f, there ? [1.2, 0.35, 2.3] : [2.05, 2.15, 0]), half: [0.01, 0.01, 0.01], floor: 'cloth' }
   return there ? [hat, { shape: 'box', f: at(f, [-0.2, 1.45, 0]), half: [1.7, 1.15, 0.95], floor: 'cloth' }] : [hat]
 }
 
+/** On the plank and on the stage one looks at him from down the river: so one sees the tower, and who gets on, and it does not matter which way he goes. */
+const beside: Lens = {
+  id: 'trail.stage', at: [-212, 3, 71], half: [6.5, 4.5, 8.5], blend: 1.1,
+  eye(s) {
+    const o = s.fall ? s.fall.him.at : s.ride.at
+    const high = s.rider ? 1.7 : 0
+    return { at: [o[0] - 12.5, Math.max(o[1], 1) + 4.6 + high, o[2] + 6.5], aim: [o[0] + 2, Math.max(o[1], 1) + 3 + high, o[2] - 1.6], up: [0, 1, 0], wide: 0.92 }
+  },
+}
+
 export function tower(site: Site): void {
+  site.lens(beside)
   site.spot('daisies', HILL.x, HILL.z - 1, Math.PI / 2)
   site.actor(greg)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [PLANK.to[0] - 3, PLANK.to[2] + 3, YAW], to: 'trail.daisies', near: 11, tall: OX.on, weight: 6, stays: stays(i),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, tall: OX.on, weight: 6, stays: STAYS[i],
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined
       const r = s.ride
       if (!t || t.free || r.kind !== 'wheel' || t.stack[t.stack.length - 1] !== i) return false
-      const near = Math.hypot(r.at[0] - PLANK.to[0], r.at[2] - PLANK.to[2]) < 3 && Math.abs(r.at[1] - PLANK.to[1]) < 1
+      const near = Math.hypot(r.at[0] - STAGE.at[0], r.at[2] - STAGE.at[2]) < 3.6 && Math.abs(r.at[1] - STAGE.at[1]) < 0.9
       t.stands = near && Math.abs(r.v) < 1.4 ? t.stands + 1 : 0
       if (t.stands < 90) return false
       t.stands = 0

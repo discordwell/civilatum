@@ -1,7 +1,7 @@
 // The strokes of the brush: grass, planks, specks in the asphalt. Drawn once at the start, by hand so to speak, as
 // a stack of tiles; the graphics card then blurs them as they get smaller, so that nothing glitters far away.
 import { STUFF } from '../types'
-import type { GL } from './gpu'
+import { breath, type GL } from './gpu'
 
 /** Points on a side of a tile. */
 const SIZE = 512
@@ -77,7 +77,7 @@ function across(c: Ctx, y: number, wave: number, turns: number, wide: number, pa
   }
 }
 
-interface Mark { id: string; draw(c: Ctx, dice: Dice): void }
+interface Mark { id: string; draw(c: Ctx, dice: Dice): void | Generator<void> }
 const TAU = Math.PI * 2
 
 /** In the order of the stack; what a surface is made of picks one (LAYER). */
@@ -223,14 +223,12 @@ const MARKS: readonly Mark[] = [
       across(c, y + 12, 3, 2, 4, LIGHT, dice)
     }
   } },
-  { id: 'blots', draw(c) {
+  { id: 'blots', *draw(c) {
     // Smooth hills and valleys in each colour, for everything that must not look even.
     const rows = c.createImageData(SIZE, SIZE)
-    const layers = [[4, 1], [9, 2], [23, 3]] as const
-    const lattice = layers.map(([n, seed]) => {
-      const roll = rolling(seed * 77)
-      return Array.from({ length: n * n * 4 }, roll)
-    })
+    const layers = [4, 9, 23]
+    // For each a coarse one and one twice as fine.
+    const lattice = layers.map((n, k) => [n, n * 2].map((m) => Array.from({ length: m * m }, rolling(m * 77 + k))))
     const at = (g: number[], n: number, x: number, y: number) => {
       const xi = Math.floor(x), yi = Math.floor(y)
       const u = x - xi, v = y - yi
@@ -238,12 +236,16 @@ const MARKS: readonly Mark[] = [
       const p = (i: number, j: number) => g[((j % n) + n) % n * n + ((i % n) + n) % n]!
       return (p(xi, yi) * (1 - a) + p(xi + 1, yi) * a) * (1 - b) + (p(xi, yi + 1) * (1 - a) + p(xi + 1, yi + 1) * a) * b
     }
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) layers.forEach(([n], k) => {
-      const [u, v] = [(x / SIZE) * n, (y / SIZE) * n]
-      const value = at(lattice[k]!, n, u, v) * 0.68 + at(lattice[(k + 1) % 3]!, n * 2, u * 2, v * 2) * 0.32
-      rows.data[(y * SIZE + x) * 4 + k] = Math.min(255, Math.max(0, (value - 0.5) * 1.35 * 255 + 128))
-      rows.data[(y * SIZE + x) * 4 + 3] = 255
-    })
+    const due = breath()
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) for (let k = 0; k < 3; k++) {
+        const n = layers[k]!, u = (x / SIZE) * n, v = (y / SIZE) * n
+        const value = at(lattice[k]![0]!, n, u, v) * 0.68 + at(lattice[k]![1]!, n * 2, u * 2, v * 2) * 0.32
+        rows.data[(y * SIZE + x) * 4 + k] = Math.min(255, Math.max(0, (value - 0.5) * 1.35 * 255 + 128))
+        rows.data[(y * SIZE + x) * 4 + 3] = 255
+      }
+      if (due()) yield
+    }
     c.putImageData(rows, 0, 0)
   } },
 ]
@@ -254,7 +256,7 @@ export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
 export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {
   [STUFF.grass]: [layerOf('grass'), 5.2, 0.55, 0.6, 0],
   [STUFF.dirt]: [layerOf('dirt'), 6, 0.5, 0.42, 0],
-  [STUFF.sand]: [layerOf('sand'), 7, 0.4, 0.5, 0],
+  [STUFF.sand]: [layerOf('sand'), 7, 0.26, 0.5, 0],
   [STUFF.road]: [layerOf('road'), 5, 0.6, 0.45, 0],
   [STUFF.stone]: [layerOf('stone'), 5, 0.6, 0.5, 0],
   [STUFF.wood]: [layerOf('wood'), 2.6, 0.55, 0.5, 0.85],
@@ -287,7 +289,8 @@ export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
     c.fillStyle = '#000'
     c.fillRect(0, 0, SIZE, SIZE)
     c.globalCompositeOperation = 'lighter'
-    mark.draw(c, rolling(i * 131 + 7))
+    const work = mark.draw(c, rolling(i * 131 + 7))
+    if (work) yield* work
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(t, tex)
     gl.texSubImage3D(t, 0, 0, 0, i, SIZE, SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, c.getImageData(0, 0, SIZE, SIZE).data)

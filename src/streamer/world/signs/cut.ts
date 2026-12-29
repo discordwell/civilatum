@@ -11,6 +11,9 @@ const turn = (a: P2, b: P2, c: P2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[
 /** The same points, going round to the left; or to the right. */
 export const wound = (p: readonly P2[], left = true): P2[] => (area(p) > 0 === left ? [...p] : [...p].reverse())
 
+/** Whether p lies on the inner side of the corner a, b, c of a line that goes round to the left. */
+const inside = (a: P2, b: P2, c: P2, p: P2) => (turn(a, b, c) > 0 ? turn(a, b, p) > 0 && turn(b, c, p) > 0 : turn(a, b, p) > 0 || turn(b, c, p) > 0)
+
 /** Its holes joined to its edge by a cut each, so that one line goes round all of it. */
 function joined(edge: readonly P2[], holes: readonly (readonly P2[])[]): P2[] {
   let line = wound(edge)
@@ -19,7 +22,7 @@ function joined(edge: readonly P2[], holes: readonly (readonly P2[])[]): P2[] {
     let best = Infinity, from = 0, to = 0
     h.forEach((p, i) => line.forEach((q, j) => {
       const d = Math.hypot(p[0] - q[0], p[1] - q[1])
-      if (d >= best) return
+      if (d >= best || !inside(line[(j + line.length - 1) % line.length], q, line[(j + 1) % line.length], p)) return
       const free = [line, h, ...rest].every((ring) => ring.every((a, k) => {
         const b = ring[(k + 1) % ring.length]
         if (a === p || b === p || a === q || b === q) return true
@@ -74,7 +77,9 @@ export interface Slab {
   bevel?: number
 }
 /** Cut out and as thick as it is: its front lies in the frame, x to the right, y up, z to whoever looks at it. */
-export function slab(s: Sink, f: Frame, edge: readonly P2[], { thick, front, back = typeof front === 'function' ? front(0) : front, side = back, stuff = 0, rim = stuff, holes = [], bevel = 0 }: Slab) {
+export function slab(s: Sink, f: Frame, edge: readonly P2[], look: Slab) {
+  const { thick, front, stuff = 0, rim = stuff, holes = [], bevel = 0 } = look
+  const back = look.back ?? (typeof front === 'function' ? front(0) : front), side = look.side ?? back
   const put = ([x, y]: P2, z: number, nx: number, ny: number, nz: number, c: RGB, what: number) => s.corner(
     f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z,
     f.x[0] * nx + f.y[0] * ny + f.z[0] * nz, f.x[1] * nx + f.y[1] * ny + f.z[1] * nz, f.x[2] * nx + f.y[2] * ny + f.z[2] * nz, c, what)

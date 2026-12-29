@@ -8,7 +8,7 @@ export const acts = {
     'bucket',  // Sitting in the bucket, legs over the rim.
     'ears',    // Just two listening ears at the mouth of the cannon.
     'flat',    // One second of paper, then he peels himself up.
-    'hang',    // Both paws fixed overhead, feet looking for purchase.
+    'hang',    // Both paws fixed overhead, feet looking for purchase. In a car over nothing he looks down, then at you, and then lets go.
     'wires',   // Splayed against the wire, vibrating.
     'climb',   // Alternate paws, opposite feet.
   ],
@@ -23,6 +23,8 @@ export const acts = {
     'cheer',   // Both paws off the wheel.
     'cry',     // One tear.
     'yawn',    // Stretches and covers his mouth.
+    'tada',    // Both paws up, over his shoulder to you.
+    'where',   // Left, right, you.
     'sit',     // Beside Grandma. Takes eighteen ticks to get up.
   ],
   'At the wheel': [
@@ -33,6 +35,7 @@ export const acts = {
     'out',     // Hauls himself up to see the other drivers.
     'tip',     // Squeezed in the giant cone.
     'wheelie', // Hangs off the steering wheel.
+    'hole',    // Looks down, looks at you, and goes down on his knees as if there were one. 92 ticks.
   ],
   'With things': [
     'carry',   // Heavy luggage. HeroFrames.carry is the underside.
@@ -46,25 +49,41 @@ export const acts = {
   ],
 } as const
 
-import { add, atIn, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, atIn, mix3, sub, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
-import type { Act, Frame, Shot, State, V3 } from '../types'
+import type { Act, Car, Frame, Shot, State, V3 } from '../types'
 import { cues } from './cue'
 import { bearing, relative, scale, size } from './frame'
 
 export const kinds: string[] = Object.values(acts).flat()
 const steps = (a: number, b: number, z: number): [V3, V3] => [[a, b, -z], [-a, b, z]]
 
-function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: Pose, s: State): Partial<Pose> {
+/** `off`: how far his paws have left what they held, 1 if `hands` stands alone. */
+type Gesture = Partial<Pose> & { off?: number }
+/** One thing after the other over the pose he has: how much of each there is now. */
+function beats(p: Pose, ...list: [number, Partial<Pose>][]) {
+  const q = { ...p }
+  for (const [k, to] of list) toward(q, k, to)
+  return q
+}
+const paws = pair(0.24, 1.04, 1.42)
+const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
+
+function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: Pose, s: State): Gesture {
   const wave = Math.sin(5 * t), fast = Math.sin(17 * t)
   const front = { yaw: eye * 0.58, turn: eye * 0.42, nod: pitch, roll: 0, side: 0, cock: 0, slip: 0, shut: 0 }
   const face = { ...front, hips: eye * 0.58, wide: 0, mouth: 0, dizzy: 0 }
   const free = { ...standing(), yaw: 0, turn: 0, up: 0.61 }
+  const you = { yaw: eye * 0.34, turn: eye * 0.62, nod: pitch, wide: 1, ears: 1 }
+  // Both paws in the air: his chest to us, or one hides behind the other.
+  const up = { yaw: eye * 0.86, turn: eye * 0.13, mouth: 0.9 }
+  // In a fall the game turns his whole body to where he flies.
+  const flies = s.fall ? 0 : 1
   switch (a.kind) {
     case 'fly':
-      return { ...free, yaw: eye * 0.39, roll: -0.54 + 0.09 * wave, nod: 0.56, turn: eye * 0.17, wide: 1, mouth: 0.45,
+      return { ...free, yaw: eye * 0.39 * flies, roll: (-0.54 + 0.09 * wave) * flies, nod: 0.56, turn: eye * 0.17, wide: 1, mouth: 0.45,
         side: 0.17 * wave, hands: pair(-0.43, 0.31 + 0.12 * fast, 1.53), feet: steps(0.5 * fast, -0.24, 0.52),
         toes: [-0.9, -0.55], ears: -1, curl: 0.08, lift: 0.47, wag: 1 }
     case 'sail':
@@ -72,7 +91,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         hands: pair(-0.17, 0.64 + 0.19 * wave, 1.58), feet: [[-0.22, -0.26, -0.42], [0.52, 0.08, 0.49]],
         toes: [-1.2, 0.91], shut: 0.12, mouth: 0.55, ears: 0.48, curl: 0.54, lift: -0.49 }
     case 'dive':
-      return { ...free, up: 0.94, roll: -2.25, fore: 0.12, nod: 1.37, ears: -1,
+      return { ...free, up: 0.94, roll: -2.25 * flies, fore: 0.12, nod: 1.37, ears: -1,
         hands: pair(-0.16, 1.94, 0.34),
         feet: pair(-0.56, 1.64, 0.2), toes: [-0.82, -0.82], curl: 0.12, lift: 1.3, wag: 0.66 }
     case 'belly':
@@ -89,6 +108,8 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         hands: pair(0.27, -0.09, 0.87), ears: 0.85, shell: 0.1 * Math.abs(fast) * clamp(1 - t * 2) }
     case 'ears': return { ...free, yaw: eye, ears: 1, cock: 0.15 * wave, up: 0.45 }
     case 'flat': {
+      // He and the cheese together: land/stage.ts presses them.
+      if (a.what) return {}
       const peel = ease((t - 1) / 0.54)
       const pop = Math.sin(Math.PI * ease((t - 1.25) / 0.4))
       return { ...free, roll: (1 - peel) * 1.57 - pop * 0.31, up: 0.63 + pop * 0.24, fore: -0.42 * (1 - peel),
@@ -97,6 +118,8 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         curl: 0.44, lift: 0.18 }
     }
     case 'hang':
+      if (driving(s)) return { ...beats(p, [ease(t / 0.08) * (1 - ease((t - 0.23) / 0.08)), { nod: -0.85, turn: 0.35, wide: 0.6 }],
+        [ease((t - 0.23) / 0.08), you], [ease((t - 0.63) / 0.07), up]), hands: paws, off: ease((t - 0.63) / 0.07) }
       return { ...free, turn: clamp(eye, -1.4, 1.4), up: 0.84, nod: 0.51, ears: -0.4, wide: 1,
         hands: pair(0.06, 1.73, 0.82), feet: steps(0.39 * fast, -0.27, 0.38), toes: [-1, -1],
         curl: 0.39, lift: -1.26, wag: 1 }
@@ -140,6 +163,10 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { ...front, nod: pitch + 0.43 * k, cock: -0.2 * k, mouth: k, shut: k, ears: -k,
         hands: [[0.1, 0.12 + k, -1.22], [0.93, 0.21 + k * 0.24, 0.26]] }
     }
+    case 'tada': return { ...up, nod: pitch, wide: 0.2, shut: 0.5, hands: paws, up: 0.72 + 0.12 * Math.abs(Math.sin(12 * t)), mouth: 1,
+      ears: 0.6, side: 0, roll: 0 }
+    case 'where': return { ...beats(p, [between(t, 0, 0.4), { turn: 1, nod: 0.05, wide: 0.5, ears: 0.7 }],
+      [between(t, 0.4, 0.83), { turn: -1, nod: 0.05, wide: 0.5, ears: 0.7 }], [ease((t - 0.83) / 0.1), { ...you, ears: 0.7 }]), off: 0 }
     case 'sit':
       return { ...free, up: 0.48 + 0.02 * wave, feet: [[0.25 + 0.16 * wave, -0.34, -0.97],
         [0.25 - 0.16 * wave, -0.34, 0.97]], toes: [-0.41, -0.41], hands: pair(0.36, -0.21, 0.59),
@@ -149,7 +176,9 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const steer = (s.ride.kind === 'car' ? s.ride.steer : 0) * 0.32 + wave * 0.12
       return { ...free, up: 0.52, roll: -0.15 * down, yaw: eye * 0.24 * us, turn: eye * 0.76 * us,
         nod: pitch * us - down * 0.78, wide: down, feet: pair(0.69, 0.14, 0.34), toes: [0.95, 0.95],
-        hands: [[1.16, 0.18 - steer, -0.63], [1.16, 0.18 + steer, 0.63]], curl: 0.51, lift: -0.56 }
+        // His wheel can be the last thing that is left.
+        hands: [[1.16, 0.18 - steer, -0.63], [1.16, 0.18 + steer, 0.63]], off: driving(s) && (s.ride as Car).bare?.rim ? 0 : 1,
+        curl: 0.51, lift: -0.56 }
     }
     case 'feet': {
       const k = Math.sin(t * 25), step = Math.cos(t * 25)
@@ -172,6 +201,8 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'tip': return { fore: -0.19, cheeks: 1, wide: 1, ears: -1, slip: -0.1, mouth: 0.62 }
     case 'wheelie': return { fore: -0.27, roll: 0.46, nod: -0.39, feet: pair(0.83, 0.48, 0.41),
       toes: [1, 1], ears: -1, wide: 1 }
+    case 'hole': return { ...beats(p, [ease(t / 0.1) * (1 - ease((t - 0.15) / 0.07)), { nod: -0.85, turn: 0.35, wide: 0.6 }],
+      [between(t, 0.15, 1.4), you], [between(t, 0.3, 1.38), up]), hands: paws, off: between(t, 0.3, 1.38) }
     case 'carry': return { ...free, up: 0.51 + 0.036 * fast, cheeks: 1, nod: 0.21, shut: 0.47,
       hands: pair(0.09, 1.62, 1.06), feet: pair(0.04, 0.12, 0.43), ears: -0.78 }
     case 'shove': {
@@ -194,7 +225,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
 }
 
 export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
-  const fx = { flat: 0, tip: 0, breath: 0, red: 0, tear: 0, drop: 0, bite: 0, ears: 0, sign: 0, carry: 0, what: '' }
+  const fx = { flat: 0, tip: 0, breath: 0, full: 0, red: 0, deep: 0, tear: 0, drop: 0, bite: 0, ears: 0, sign: 0, carry: 0, what: '' }
   if (!s.act && !s.acting) return fx
   const { now, prev, end, enter, leave } = cues(s)
   const eye = bearing(foot, shot)
@@ -203,8 +234,13 @@ export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
   function pose(a: Act, tick: number, weight: number) {
     const t = Math.max(0, (tick - a.tick) / 60)
     switch (a.kind) {
-      case 'flat': fx.flat += weight * (1 - ease((t - 1) / 0.43)); break
-      case 'breath': fx.breath += weight; fx.red += weight * clamp(t / 4); break
+      case 'flat': if (!a.what) fx.flat += weight * (1 - ease((t - 1) / 0.43)); break
+      case 'breath':
+        fx.breath += weight
+        fx.full += weight * ease(t / 1.7)
+        fx.red += weight * clamp(t / 4)
+        break
+      case 'hole': fx.deep += weight * (1.35 * ease((t - 0.35) / 0.73) * (1 - ease((t - 1.28) / 0.15)) - 0.3 * between(t, 1.3, 1.53)); break
       case 'cry':
         fx.tear += weight * between(t, 0.19, 2.1, 0.3)
         fx.drop += weight * ease((t - 0.36) / 1.54)
@@ -216,14 +252,19 @@ export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
         break
       case 'tip': case 'ears': case 'carry': fx[a.kind] += weight
     }
-    const target = gesture(a, t, foot, eye, pitch, p, s)
+    const { off, ...target } = gesture(a, t, foot, eye, pitch, p, s)
+    const free = target.hands ? off ?? 1 : 0
+    if (free === 1) return target
+    let held = p.hands
     // The wheel stays in the car when he turns to look at you or leans back on two tyres.
-    if (!target.hands && !s.foot && !s.fall && s.ride.kind === 'car' && s.ride.model !== 'wagon') {
+    if (driving(s) && (s.ride as Car).model !== 'wagon') {
       const seat = scale(foot, size)
       const from = bodyOf(seat, p), to = bodyOf(seat, { ...p, ...target })
       const grip = (hand: V3) => relative(to, atIn(from, hand))
-      target.hands = [grip(p.hands[0]), grip(p.hands[1])]
+      held = [grip(p.hands[0]), grip(p.hands[1])]
     }
+    const { hands = held } = target
+    target.hands = [mix3(held[0], hands[0], free), mix3(held[1], hands[1], free)]
     return target
   }
   const to = now && enter ? pose(now, s.tick, enter) : null

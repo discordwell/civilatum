@@ -1,10 +1,11 @@
-import { dice, hex, turned, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { dice, FLOATS, hex, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { cone } from '../../roll/props/road'
 import { STUFF, type LooseKind, type Site, type V3 } from '../types'
 import { slab, type P2 } from './cut'
 import { glyph } from './glyphs'
 import { INK, measure, RED, write } from './hand'
 import { hopping } from './hop'
+import { kicked } from './kick'
 import { letter } from './stand'
 
 // The name of a game stands in its world, in letters taller than he is, and he goes straight through it.
@@ -39,19 +40,30 @@ function coneOf(size: number): LooseKind {
   return k
 }
 
-/** One long piece of yellow paper, stuck on slightly askew. */
-function sticker(text: string, seed: number): LooseKind {
-  const high = 0.95, t = measure(text, high), [w, h] = [t.w + 2.2, high * 2]
-  return {
-    id: `sticker ${text}`, shape: 'box', half: [0.08, h / 2, w / 2], mass: 0.05, bounce: 0.1, noise: 'card', back: 0,
+/** A long piece of yellow paper, stuck on askew, and one half of it: he goes through the middle and it tears, letters and all. `high`: its letters. */
+function sticker(text: string, high: number, seed: number, side: -1 | 1): { kind: LooseKind; w: number } {
+  const t = measure(text, high), [w, h] = [t.w + high * 2.2, high * 1.8]
+  const kind: LooseKind = {
+    id: `sticker ${text} ${high} ${side}`, shape: 'box', half: [0.08, h / 2, w / 4], mass: 0.05, bounce: 0.1, noise: 'card', back: 0,
     draw(s) {
-      const f: Frame = { o: [0.06, 0, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
-      const zig = (x: number, k: number) => Array.from({ length: 8 }, (_, i): P2 => [x + (i % 2 ? 0.16 : -0.16) * k, k * (-h / 2 + (h * i) / 7)])
-      slab(s, { ...f, o: [0, 0, 0] }, [...zig(w / 2 + 0.12, 1), ...zig(-w / 2 - 0.12, -1)], { thick: 0.06, front: RED, stuff: STUFF.paper })
-      slab(s, f, [...zig(w / 2 - 0.08, 1), ...zig(-w / 2 + 0.08, -1)].map(([x, y]): P2 => [x, y * 0.86]), { thick: 0.06, front: hex(0xffdf4a), stuff: STUFF.paper })
-      write(s, f, text, { high, seed, colour: INK, fat: 0.6 })
+      const f: Frame = { o: [0, 0, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, top: Frame = { ...f, o: [0.06, 0, 0] }
+      const from = s.n
+      const zig = (x: number, tall: number) => Array.from({ length: 8 }, (_, i): P2 => [x + (i % 2 ? 0.17 : -0.17) * high, -tall / 2 + (tall * i) / 7])
+      for (const [g, tall, less, front] of [[f, h, -0.1, RED], [top, h * 0.86, 0.1, hex(0xffdf4a)]] as const)
+        slab(s, g, [...zig(0, tall), ...zig(side * (w / 2 - less * high), tall).reverse()], { thick: 0.06, front, stuff: STUFF.paper })
+      const all = new Sink()
+      write(all, top, text, { high, seed, colour: INK, fat: 0.6 })
+      const three = FLOATS * 3
+      for (let i = 0; i < all.n; i += three) {
+        if ((all.data[i + 2] + all.data[i + FLOATS + 2] + all.data[i + 2 * FLOATS + 2]) * side > 0) continue
+        s.room(3)
+        s.data.set(all.data.subarray(i, i + three), s.n)
+        s.n += three
+      }
+      for (let i = from; i < s.n; i += FLOATS) s.data[i + 2] += (side * w) / 4
     },
   }
+  return { kind, w }
 }
 
 /** Evenly along a line of the pen: across, up, and how far it leans over to the right there. */
@@ -87,19 +99,22 @@ export function title(site: Site, words: string | readonly string[], kind: Title
     const chars = [...text]
     if (kind === 'cones') {
       const unit = high / 7.2, size = Math.round(unit * 11.5) / 10
-      const wide = chars.reduce((w, c) => w + glyph(c).wide + 2.4, -2.4)
+      // Cones are thicker than a pen: the letters are wider, and farther apart.
+      const [broad, gap] = [1.22, 2.9]
+      const wide = chars.reduce((w, c) => w + glyph(c).wide * broad + gap, -gap)
       let u = -wide / 2
       chars.forEach((c) => {
         const g = glyph(c)
         // One in the other along the way of the pen, their tips up where it goes down.
-        for (const { points } of g.lines) for (const [px, py, lean] of along(points, (size * 0.86) / unit))
+        for (const { points } of g.lines) for (const [px, py, lean] of along(points.map(([a, b]) => [a * broad, b]), (size * 0.86) / unit))
           put(coneOf(size), c, row, (u + px) * unit, up + (py + 0.62) * unit, 0, Math.PI / 2, [0, -lean])
-        u += g.wide + 2.4
+        u += g.wide * broad + gap
       })
       front = size * 0.6
       return
     }
-    const kinds = chars.map((c, i) => (c === ' ' ? null : letter(c, kind === 'cheese' ? (row < rows.length - 1 ? 'milk' : 'cheese') : kind === 'cases' ? 'case' : kind === 'hop' ? 'jelly' : kind, high, seed + row * 20 + i)))
+    const material = kind === 'cheese' && row < rows.length - 1 ? 'milk' : kind === 'cases' ? 'case' : kind === 'hop' ? 'jelly' : kind
+    const kinds = chars.map((c, i) => (c === ' ' ? null : letter(c, material, high, seed + row * 20 + i)))
     const gap = high * (kind === 'card' ? 0.02 : kind === 'cases' ? 0.05 : kind === 'hop' ? 0.12 : 0.09)
     const wide = kinds.reduce((w, k) => w + (k ? k.half[2] * 2 : high * 0.42) + gap, -gap)
     let u = -wide / 2
@@ -112,11 +127,17 @@ export function title(site: Site, words: string | readonly string[], kind: Title
       u += w + gap
     })
   })
-  if (kind === 'hop') site.actor(hopping(`title.${Math.round(x)}.${Math.round(z)}`, out))
+  const id = `title.${Math.round(x)}.${Math.round(z)}`
+  if (kind === 'hop') site.actor(hopping(id, out))
   if (how.update) {
-    const k = sticker(how.update, seed)
-    const y = rows.length > 1 ? high * (rows.length - 1) : high * 0.36
-    put(k, '', -1, 0, y, front + 0.24, 0, [0, 0.075])
+    // Low, so that one still reads what it is stuck on, and he rolls right through it.
+    const tilt = 0.05
+    for (const side of [-1, 1] as const) {
+      const { kind: half, w } = sticker(how.update, Math.min(0.72, high * 0.17), seed, side)
+      put(half, '', -1, (side * w * Math.cos(tilt)) / 4, high * 0.2 + (side * w * Math.sin(tilt)) / 4, front + 0.16, 0, [tilt, 0])
+    }
   }
+  const lie = out.filter((l) => kind !== 'hop' || l.row < 0)
+  if (lie.length) site.actor(kicked(`${id}.kick`, lie))
   return out
 }

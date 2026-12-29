@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { clamp, dot, FLOATS, mix3, turned, type V3 } from '../../deadwatch/ending/mesh'
+import { add, clamp, dot, FLOATS, mix3, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { ease } from '../../roll/math'
 import { bounds, studio } from '../../roll/props/studio'
 import '../../roll/props/part.css'
 import { camera, example, eye, groups, lens, poses, rides, stillTime, type Ride } from './demo'
 import { kinds } from './act'
+import { CARS } from '../ride/cars'
 import { set } from './set'
 import { sample } from './sample'
-import { garage } from './garage'
 import type { HeroFrames } from './props'
 import { Sheet } from './sheet'
 import './part.css'
@@ -82,7 +82,7 @@ export default function HeroRoom() {
         const solo = state.foot
         const middle = solo ? solo.o[1] + 0.76 : (water ? 0.72 : 1.58) + y / 2
         const center: V3 = vanished
-          ? [garage[r.model].seat[0], garage[r.model].seat[1] + 1.28 + extra * 0.46, garage[r.model].seat[2]]
+          ? add(CARS[r.model].seat, [0, extra * 0.46, 0])
           : [x, middle + extra * 0.46, 0]
         let fit = Math.max((solo ? 2.48 : 5.2) - y + extra, (radius * 2 + (car ? 1.1 : 0.63)) * aspect)
         if (vanished) fit = 2.84 + extra

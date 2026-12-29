@@ -2,6 +2,7 @@ import { box, dice, hex, mix3, shade, tube, turned, type Frame, type RGB, type S
 import { STUFF, type LooseKind } from '../types'
 import { dots } from './bits'
 import { disc, rect, rounded, slab, type P2 } from './cut'
+import { FLIP } from './flip'
 import { CHALK, write } from './hand'
 import { edgeOf, outline, within } from './outline'
 
@@ -30,8 +31,8 @@ const milky = wash(hex(0xffdf9e), hex(0xfff3d2), hex(0xffffff))
 const hot = wash(hex(0xff6a1f), hex(0xff8f22), hex(0xffb62e), hex(0xffe262))
 
 /** Cut out of the logo: `high` metres, `thick` from front to back. */
-function fat(s: Sink, char: string, high: number, thick: number, paint: (u: number) => RGB, side: RGB, back: RGB, soft: number, pits: number) {
-  for (const { edge, holes } of outline(char).shapes) {
+function fat(s: Sink, char: string, high: number, thick: number, paint: (u: number) => RGB, side: RGB, back: RGB, soft: number, pits: number, d?: string) {
+  for (const { edge, holes } of outline(char, d).shapes) {
     const big = (r: readonly P2[]) => r.map(([x, y]): P2 => [x * high, (y - 0.5) * high])
     const dug: { at: P2; r: number }[] = []
     if (pits) for (let i = 0; i < 220 && dug.length < pits; i++) {
@@ -128,11 +129,11 @@ function suitcase(s: Sink, char: string, high: number, wide: number, thick: numb
   tube(s, grip, { c: leather, segs: 6 })
   for (const f of [face(x), rear(-x)]) write(s, f, char, { high: high * 0.62, seed, wobble: 1.1, fat: 0.66, colour: CHALK })
   if (seed % 3 === 0) {
-    slab(s, turnedIn(face(x + 0.008, -y * 0.62, z * 0.36), 0.2), disc(high * 0.09, 12), { thick: 0.01, front: hex(0xff6882), stuff: STUFF.matt })
-    write(s, turnedIn(face(x + 0.01, -y * 0.62, z * 0.36), 0.2), '♥', { high: high * 0.08, colour: CHALK, seed })
+    slab(s, turnedIn(face(x + 0.008, -y * 0.74, z * 0.42), 0.2), disc(high * 0.09, 12), { thick: 0.01, front: hex(0xff6882), stuff: STUFF.matt })
+    write(s, turnedIn(face(x + 0.01, -y * 0.74, z * 0.42), 0.2), '♥', { high: high * 0.08, colour: CHALK, seed })
   } else if (seed % 3 === 1) {
-    slab(s, turnedIn(face(x + 0.008, -y * 0.66, -z * 0.3), -0.14), rect(high * 0.3, high * 0.13), { thick: 0.01, front: brass, stuff: STUFF.matt })
-    write(s, turnedIn(face(x + 0.01, -y * 0.66, -z * 0.3), -0.14), ['MOM', 'DAD', 'KID'][seed % 7 % 3], { high: high * 0.075, seed })
+    slab(s, turnedIn(face(x + 0.008, -y * 0.8, -z * 0.4), -0.14), rect(high * 0.24, high * 0.1), { thick: 0.01, front: brass, stuff: STUFF.matt })
+    write(s, turnedIn(face(x + 0.01, -y * 0.8, -z * 0.4), -0.14), ['MOM', 'DAD', 'KID'][seed % 7 % 3], { high: high * 0.058, seed })
   }
 }
 function turnedIn(f: Frame, a: number): Frame {
@@ -147,18 +148,22 @@ export function letter(char: string, material: Material, high: number, seed = 1)
   const id = `letter ${material} ${char} ${high} ${seed}`
   let k = made.get(id)
   if (k) return k
-  const cut = (thick: number, mass: number, bounce: number, noise: string, draw: (s: Sink) => void): LooseKind =>
-    ({ id, shape: 'box', half: [thick / 2, high / 2, (outline(char).wide * high) / 2], mass, bounce, noise, back: 0, draw })
-  if (material === 'cheese') k = cut(high * 0.27, 0.3, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, cheesy, wax, waxDark, 0.022, 5))
-  else if (material === 'milk') k = cut(high * 0.27, 0.3, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, milky, wax, waxDark, 0.022, 0))
-  else if (material === 'jelly') k = cut(high * 0.34, 0.12, 0.86, 'boing', (s) => fat(s, char, high, high * 0.34, hot, hex(0xe0215c), hex(0x8e1550), 0.034, 0))
+  // By their size: what is big and light the air stops at once (loose.ts), and then he has it on his nose.
+  const mass = 0.11 * high * high
+  const cut = (thick: number, bounce: number, noise: string, draw: (s: Sink) => void, d?: string): LooseKind =>
+    ({ id, shape: 'box', half: [thick / 2, high / 2, (outline(char, d).wide * high) / 2], mass, bounce, noise, back: 0, draw })
+  // Flip Lot has letters of its own; there are two L.
+  const own = material === 'jelly' ? FLIP['FLIP.OT'.indexOf(char.toUpperCase())] ?? (char === 'l' ? FLIP[4] : undefined) : undefined
+  if (material === 'cheese') k = cut(high * 0.27, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, cheesy, wax, waxDark, 0.022, 5))
+  else if (material === 'milk') k = cut(high * 0.27, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, milky, wax, waxDark, 0.022, 0))
+  else if (material === 'jelly') k = cut(high * 0.34, 0.86, 'boing', (s) => fat(s, char, high, high * 0.34, hot, hex(0xe0215c), hex(0x8e1550), 0.034, 0, own), own)
   else if (material === 'dots') {
     const [from, to] = columns(dots(char))
-    k = { id, shape: 'box', half: [high * 0.13, high / 2, ((to - from + 1) * high) / 18], mass: 0.18, bounce: 0.1, noise: 'dots', back: 0, draw: (s) => pixels(s, char, high, high * 0.26) }
+    k = { id, shape: 'box', half: [high * 0.13, high / 2, ((to - from + 1) * high) / 18], mass, bounce: 0.1, noise: 'dots', back: 0, draw: (s) => pixels(s, char, high, high * 0.26) }
   } else if (material === 'case') {
     const wide = high * (0.94 + 0.3 * dice(seed * 3.3)), thick = high * 0.36
-    k = { id, shape: 'box', half: [thick / 2, high / 2, wide / 2], mass: 0.2, bounce: 0.15, noise: 'case', back: 0, draw: (s) => suitcase(s, char, high, wide, thick, seed) }
-  } else k = { id, shape: 'box', half: [high * 0.267, high / 2, high / 2], mass: 0.12, bounce: 0.12, noise: 'card', back: 0, draw: (s) => carton(s, char, high, high * 0.533, seed) }
+    k = { id, shape: 'box', half: [thick / 2, high / 2, wide / 2], mass, bounce: 0.15, noise: 'case', back: 0, draw: (s) => suitcase(s, char, high, wide, thick, seed) }
+  } else k = { id, shape: 'box', half: [high * 0.267, high / 2, high / 2], mass, bounce: 0.12, noise: 'card', back: 0, draw: (s) => carton(s, char, high, high * 0.533, seed) }
   made.set(id, k)
   return k
 }

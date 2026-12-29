@@ -41,10 +41,10 @@ export const rides = {
 }
 export type Ride = keyof typeof rides
 const seats: Record<string, CarModel> = {
-  nothing: 'family', feet: 'card', duck: 'wagon', reins: 'wagon', out: 'racer', tip: 'racer', wheelie: 'stunt',
+  nothing: 'family', hole: 'card', tada: 'card', where: 'card', feet: 'card', duck: 'wagon', reins: 'wagon', out: 'racer', tip: 'racer', wheelie: 'stunt',
 }
 const freeze: Record<string, number> = {
-  breath: 3.4, flat: 0.84, nothing: 0.92, bite: 0.99, reins: 0.68, bow: 0.7, cone: 0.48, Ring: 1.32,
+  breath: 3.4, flat: 0.84, tada: 0.4, where: 0.7, nothing: 0.92, bite: 0.99, reins: 0.68, bow: 0.7, cone: 0.48, Ring: 1.32,
 }
 const height: Record<string, number> = {
   fly: 0.88, sail: 0.88, dive: 0.88, hang: 0.88, wires: 0.88, climb: 0.88, bucket: 0.73, buttons: 0.21, ball: 0.98,
@@ -113,7 +113,7 @@ export function example(pose: string, t: number, lean: number, count: number, ri
   if (kinds.includes(pose)) {
     const cycle = pose === 'breath' ? 360 : 180
     const age = s.tick % cycle
-    const cue = { kind: pose, tick: s.tick - age, what: '10', at: [3, 1.8, 0] as const }
+    const cue = { kind: pose, tick: s.tick - age, at: [3, 1.8, 0] as const, ...(pose === 'sign' && { what: '10' }) }
     if (age >= cycle - 27) s.acting = { seen: null, from: cue, tick: cue.tick + cycle - 27 }
     else s.act = cue
     const vehicle = ride === 'auto' ? seats[pose] ?? (pose === 'sit' ? 'wheel' : 'foot') : ride

@@ -74,6 +74,26 @@ export interface Place {
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
   covers?(s: State): boolean
+  /** What is to be heard here, over the game's own wish. noise/ */
+  hear?(s: State): Sounds | null
+}
+
+/** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
+export interface Sounds {
+  /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
+  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'none'
+  /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
+  hush?: boolean
+  /** Inside something, or under water. */
+  dull?: number
+  /** The last lap, a hurry: the marching band runs out of breath. */
+  rush?: number
+  /** The radio's station is lost: the storm is near. */
+  lost?: number
+  /** What his mouth does, in the game in which it does everything (games/carGame/mouth.ts): the word one hears is the word one sees. */
+  mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
+  /** Others who drive: the two nearest are heard. */
+  motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }
 
 /**
@@ -91,6 +111,8 @@ export interface Road {
   /** How far it leans over at each point, in degrees: its left side up. */
   banks?: readonly number[]
   loop?: boolean
+  /** Where it forks, whoever does not steer goes this way (ride/pull.ts). */
+  main?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
   dish?: number
@@ -98,10 +120,6 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
-  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
-  bank?(x: number, z: number): number
-  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
-  reach?: number
 }
 
 export interface MapDef {
@@ -179,12 +197,16 @@ export interface Site {
 export interface LooseKind {
   id: string
   draw(s: Sink): void
+  /** The same from far away, in a tenth of the triangles. Written by signs/, read by draw/still.ts. */
+  far?(s: Sink): void
   shape: 'ball' | 'post' | 'box'
   /** Half of each side; a ball reads the first. */
   half: V3
   /** The cheese with him on it weighs 1, a car 4. */
   mass: number
   bounce: number
+  /** How much the air slows it, a second for each m/s. Left out, its size and its mass say. ride/loose.ts */
+  drag?: number
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
@@ -221,7 +243,8 @@ export interface Water {
   /** Where to look for it: x and z from, x and z to. Left out: its place's rectangle. */
   box?: readonly [x0: number, z0: number, x1: number, z1: number]
 }
-export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
+/** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
+export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 
 /** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
 export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number }
@@ -236,8 +259,9 @@ export interface Hat {
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot { hat: string; at: V3; on?: string }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye; idle?: number; blend: number }
+/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
+ * seconds. Null: not now. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -373,14 +397,18 @@ export interface Wheel {
   stuck: number
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** He falls out of the sky, steered by the keys (`fromSky` of ride/safe.ts): the tick it began. */
-  sky?: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
   cliff?: { pushed: number; over: number | null }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
+  /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
+  carried?: [number, number] | null
+  /** Space came up in the air: when, and how far he had crouched. Just before he touches the ground it still counts. */
+  late?: { tick: number; crouch: number } | null
+  /** Wherever he comes down now it is soft: shot out of a cannon, thrown by somebody. */
+  soft?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
   ring?: number
 }
@@ -426,8 +454,12 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
+  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
+  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
+  /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
+  pulled?: { aside: number; fast: number } | null
   /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
@@ -451,9 +483,22 @@ export interface Fall {
   from: Spot
   /** They float. */
   wet: boolean
+  /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
+  shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
+  caught?: { from: V3; at: V3; tick: number }
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
-export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
+export interface Loose {
+  i: number
+  at: V3
+  q: Quat
+  v: V3
+  w: V3
+  quiet: number
+  /** Somebody carries it, or it flies by his hand: nothing touches it, and it stays where he puts it. By places/plate. */
+  held?: boolean
+}
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
 
@@ -489,6 +534,8 @@ export interface State {
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
+  slick?: { at: V3; r: number; grip: number; till: number }[]
   /** Everybody who is awake or has been, by their id. */
   cast: Record<string, unknown>
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
@@ -527,6 +574,9 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** What the receipt says that is the slide down from the Heap: a word a line, in the order in which he rolls over them. Written by
+   * builds/; left out, places/heap/receipt.ts makes one up. */
+  receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
 }
@@ -551,7 +601,14 @@ export interface Look {
   front?: { x: number; way: 1 | -1 } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
-export interface Eye { at: V3; aim: V3; up: V3; wide: number }
+export interface Eye {
+  at: V3
+  aim: V3
+  up: V3
+  wide: number
+  /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
+  on?: V3
+}
 export interface Shot extends Eye {
   w: number
   h: number
@@ -585,6 +642,8 @@ export interface Game<R = unknown> {
   /** After the engine's tick. */
   step(r: R, s: State, w: World, input: Input): void
   draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
+  /** Draws him and what he rides, in place of hero/: a game in which the roof is full of oxen. */
+  hero?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
@@ -594,6 +653,8 @@ export interface Game<R = unknown> {
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
   /** Its light and its style now, over the map's. */
   look?(r: R, s: State, w: World): Look | null
+  /** What it wants of the ears now. noise/ */
+  hear?(r: R, s: State, w: World): Sounds | null
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
