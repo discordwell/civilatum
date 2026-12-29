@@ -8,6 +8,7 @@ import { hopping } from '../../signs/hop'
 import type { Actor, Prop, Site, State } from '../../types'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
 import { C, lattice, slab } from './shapes'
+import { AERIAL } from './sky-car'
 
 // What is written here, what hangs here, and what came to lie here.
 
@@ -35,7 +36,7 @@ export function setScenery(site: Site): void {
 function frame(site: Site): void {
   const { x, z, wide, high, foot } = BOARD
   site.draw((s) => {
-    for (const k of [-1, 1]) slab(s, x + 0.2, x + 0.9, F - 1, F + foot + high, z + k * (wide / 2 - 1.2) - 0.35, z + k * (wide / 2 - 1.2) + 0.35, C.blue)
+    for (const k of [-1, 1]) slab(s, x + 0.2, x + 0.9, F - 4, F + foot + high, z + k * (wide / 2 - 1.2) - 0.35, z + k * (wide / 2 - 1.2) + 0.35, C.blue)
     lattice(s, [x + 0.55, z - wide / 2 + 1.2], [x + 0.55, z + wide / 2 - 1.2], F, F + foot, 3, 1)
     slab(s, x - 0.2, x + 0.2, F + foot, F + foot + high, z - wide / 2, z + wide / 2, C.ink)
   }, { solid: true, floor: 'metal', seen: 500 })
@@ -45,7 +46,7 @@ function frame(site: Site): void {
 export interface BoardState { name: string; points: number; lit: number }
 export const bestBoard: Actor<BoardState> = {
   id: 'flips.board', at: [BOARD.x, F + BOARD.foot, BOARD.z], wakes: 400, seen: 330,
-  begin: () => ({ name: 'JUST UP', points: 210, lit: -999 }),
+  begin: () => ({ name: 'DOUBLE FRONTFLIP, BOING BOING, BUCKET', points: 12480, lit: -999 }),
   step() {},
   draw(me, s, state) {
     const f = turned([BOARD.x - 0.24, F + BOARD.foot + BOARD.high / 2, BOARD.z], -Math.PI / 2)
@@ -78,5 +79,6 @@ export function setLater(site: Site): void {
   find(site, 'goggles', LOOP.x, (LOOP.z0 + LOOP.z1) / 2, { abs: true, y: F + LOOP.r * 2 - 1.1 })
   find(site, 'jack', PIPE.x0 + 24, PIPE.z + PIPE_LIP + PIPE.deck / 2, { abs: true, y: F + PIPE_HIGH + 0.05 })
   find(site, 'anvil', 0, 0, { on: 'flips.seesaws', at: [5.1, 0.12, 0] })
-  find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-0.3, 0.25, 0] })
+  // On the car's aerial, so high that nobody gets it who only stands beside it when it lands.
+  find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-1.2, AERIAL, 0] })
 }

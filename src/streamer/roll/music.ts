@@ -22,9 +22,9 @@ export type Heard = (e: { t: number; by: string; midi: number | null }) => void
 
 // ---------- the tune: eight bars in C, up and over, up and over, and he makes it ----------
 
-type Line = readonly (number | null)[]
+export type Line = readonly (number | null)[]
 const _ = null
-/** By eighths. */
+/** By eighths. world/noise plays it too, seven ways. */
 export const TUNE: readonly Line[] = [
   [76, _, 79, 81, _, 72, _, _],
   [74, _, 79, 81, _, 71, _, _],
@@ -38,7 +38,7 @@ export const TUNE: readonly Line[] = [
 /** The fortieth turn does not come to rest: it goes up to the button. */
 export const UP: Line = [79, _, _, 79, 81, _, 83, _]
 /** Under each bar: the root for the bass, and the chord. */
-const CHORDS: readonly { root: number; notes: readonly number[] }[] = [
+export const CHORDS: readonly { root: number; notes: readonly number[] }[] = [
   { root: 48, notes: [64, 67, 72] },
   { root: 43, notes: [62, 67, 71] },
   { root: 48, notes: [64, 67, 72] },

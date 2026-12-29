@@ -1,5 +1,6 @@
 import { add, atIn, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { clamp, ease } from '../../../roll/math'
+import { clamp, ease, wrap } from '../../../roll/math'
+import { line } from '../../../roll/props/kit'
 import { stuntCar } from '../../cast'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
@@ -14,17 +15,22 @@ import { C } from './shapes'
 export const HOP = { every: 330, sinks: 15, high: 60 }
 /** Where it comes down: the east half of the canvas. */
 export const SPOT: readonly [number, number] = [CANVAS.x + 6.6, CANVAS.z]
-/** Who stands on the canvas when it lands goes up this fast. */
-const THROW = { low: 25, most: 45 }
+/** Who stands on the canvas when it lands goes up this fast: at 30 on the box so high that he is just over its roof when both are at the top. */
+const THROW = { low: 25, most: 43.4 }
 const ROOF = 3.3
+/** How far over its roof the tip of its aerial is, with something on it. */
+export const AERIAL = 3.5
 
 export interface SkyCarState {
   /** Ticks since it touched the canvas last. */
   t: number
   /** How often it has come down since he came. */
   times: number
-  /** He stands on its roof: since when. */
+  /** He stands on its roof: since when, and how far he still is above it. */
   on: number
+  over: number
+  /** How far it has turned with him, so that he sees all of the island from up there: once round a hop. */
+  turned: number
 }
 
 /** How high its wheels are over the canvas, `t` ticks after it touched. */
@@ -33,12 +39,15 @@ export function height(t: number): number {
   const u = (t - HOP.sinks) / (HOP.every - HOP.sinks)
   return 4 * HOP.high * u * (1 - u)
 }
-const yawAt = (me: SkyCarState): number => 0.35 * Math.sin(me.times * 2.4)
+const yawAt = (me: SkyCarState): number => 0.35 * Math.sin(me.times * 2.4) + me.turned
+const ROUND = (2 * Math.PI) / HOP.every
 const frame = (me: SkyCarState) => {
   const u = clamp((me.t - HOP.sinks) / (HOP.every - HOP.sinks))
-  // One turn, taken in the upper half of its way. With somebody on the roof it does without.
-  const flip = me.on ? 0 : ease((u - 0.2) / 0.6) * Math.PI * 2 * (me.times % 2 ? 1 : -1)
-  const f = turned([SPOT[0], TOP + height(me.t), SPOT[1]], yawAt(me), 0, flip)
+  // One turn, taken on its way up: at the top it is on its wheels again. With somebody on the roof it does without.
+  // It lists a little from side to side under him.
+  const list = me.on ? 0.07 * Math.sin(me.t * 0.045) : 0
+  const flip = me.on ? 0 : ease((u - 0.04) / 0.36) * Math.PI * 2 * (me.times % 2 ? 1 : -1)
+  const f = turned([SPOT[0], TOP + height(me.t), SPOT[1]], yawAt(me), list, flip)
   // Round its middle, not round its wheels.
   return { ...f, o: add(add(f.o, [0, 1, 0], 1.6), f.y, -1.6) }
 }
@@ -47,12 +56,14 @@ const rises = (me: SkyCarState): number => (height(Math.min(HOP.every, me.t + 0.
 
 export const skyCar: Actor<SkyCarState> = {
   id: 'flips.car', at: [SPOT[0], TOP, SPOT[1]], wakes: 1200, seen: 1200,
-  begin: () => ({ t: 0, times: 0, on: 0 }),
+  begin: () => ({ t: 0, times: 0, on: 0, over: 0, turned: 0 }),
   body(me): readonly Body[] {
     const f = frame(me)
     const v: V3 = [0, rises(me), 0]
-    return [{ shape: 'box', f: { ...f, o: atIn(f, [0, ROOF - 0.25, 0]) }, half: [2.5, 0.25, 1.5], floor: 'metal', v },
-      { shape: 'box', f: { ...f, o: atIn(f, [0, 1.7, 0]) }, half: [2.4, 1, 1.4], floor: 'metal', v }]
+    const roof: Body = { shape: 'box', f: { ...f, o: atIn(f, [0, ROOF - 0.25, 0]) }, half: [2.5, 0.25, 1.5], floor: 'metal', v }
+    // High up it is only there for whoever stands on it: nobody shall be knocked aside who is on his way to its roof.
+    if (height(me.t) > 8) return [me.on ? roof : { ...roof, half: [0.05, 0.05, 0.05] }]
+    return [roof, { shape: 'box', f: { ...f, o: atIn(f, [0, 1.7, 0]) }, half: [2.4, 1, 1.4], floor: 'metal', v }]
   },
   step(me, s) {
     me.t++
@@ -72,6 +83,11 @@ export const skyCar: Actor<SkyCarState> = {
     const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
     const press = me.t < HOP.sinks ? 0.4 + 0.6 * Math.sin((Math.PI * me.t) / HOP.sinks) : 0.12
     stuntCar(sink, f, { far: far > 95 ? 1 : 0, fl: press, fr: press, bl: press, br: press, turn: s.tick * 0.09, honk: 0 })
+    if (far < 200) {
+      const bend = clamp(rises(me) * -0.012, -0.5, 0.5)
+      line(sink, f, [-1.2, ROOF - 0.4, 0], [-1.2 + bend * 0.4, ROOF + AERIAL * 0.5, 0], 0.07, C.ink, 5)
+      line(sink, f, [-1.2 + bend * 0.4, ROOF + AERIAL * 0.5, 0], [-1.2, ROOF + AERIAL - 0.25, 0], 0.05, C.ink, 5)
+    }
     if (Math.hypot(SPOT[0] - shot.at[0], SPOT[1] - shot.at[2]) < 160) shadow(sink, me)
   },
 }
@@ -86,16 +102,20 @@ function ride(me: SkyCarState, s: State): void {
   if (!over || s.fall || s.held || r.kind !== 'wheel') return void (me.on = 0)
   if (me.on) {
     if (r.vy > 3 || r.air > 6) return void (me.on = 0)
-    r.at = [r.at[0], roof[1], r.at[2]]
-    Object.assign(r, { vy: 0, air: 0 })
+    me.over *= 0.82
+    me.turned += ROUND
+    const [c, n] = [Math.cos(ROUND), Math.sin(ROUND)]
+    r.at = [SPOT[0] + dx * c + dz * n, roof[1] + me.over, SPOT[1] - dx * n + dz * c]
+    Object.assign(r, { vy: 0, air: 0, yaw: wrap(r.yaw + ROUND) })
     s.odd = { ...s.odd, sure: false }
     return
   }
-  // From above, or side by side at the top.
+  // From above; or at the top, where both of them hang in the air for a moment.
   const off = r.at[1] - roof[1]
-  if (off > 1.4 || off < -0.9 || f.y[1] < 0.9 || r.vy - rises(me) > 1) return
+  const top = Math.abs(rises(me)) < 9
+  if (off > (top ? 3.4 : 1.5) || off < -0.9 || f.y[1] < 0.9 || (!top && r.vy - rises(me) > 1)) return
   me.on = s.tick
-  r.at = [r.at[0], roof[1], r.at[2]]
+  me.over = off
   Object.assign(r, { vy: 0, air: 0, v: r.v * 0.4, side: 0, help: 30 })
   say(s, 'roof', 5, r.at, 1, skyCar.id)
 }

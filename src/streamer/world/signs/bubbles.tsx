@@ -2,13 +2,13 @@
 // of his voice instead of words.
 import { useRef } from 'react'
 import type { Shot, State, V3 } from '../types'
+import { Balloon, Mumbled, type Mumble } from './balloon'
 import { measure } from './hand'
 import { Ink } from './ink'
 import { faceOf, himOn, lap, TILE, type Box } from './room'
 import './words.css'
 
-/** How somebody sounds, as a line of the pen: quick and pointed, small loops, long waves, short knocks, a single dot. */
-export type Mumble = 'zigzag' | 'loops' | 'waves' | 'knocks' | 'dot'
+export type { Mumble }
 export interface Talk {
   /** Who says it: he has one bubble, and a new line replaces the old one. */
   who: string
@@ -27,38 +27,15 @@ export interface Talk {
 export const reading = (text: string): number => 72 + 3 * text.length
 
 const HIGH = 0.026
-/** One squiggle for a word of `n` letters, `h` high. */
-function squiggle(kind: Mumble, n: number, h: number): { d: string; w: number } {
-  if (kind === 'dot') return { d: `M${h * 0.4} 0h.01`, w: h }
-  const w = h * 0.42 * (n + 1.2)
-  const steps = Math.max(2, Math.round(kind === 'waves' ? n * 0.55 : n * 0.9)), d = w / steps
-  if (kind === 'zigzag') return { d: 'M0 0' + Array.from({ length: steps }, (_, i) => `L${(i * d + d / 2).toFixed(1)} ${(i % 2 ? 0.3 : -0.5) * h}L${((i + 1) * d).toFixed(1)} ${(i % 2 ? -0.1 : 0.34) * h}`).join(''), w }
-  if (kind === 'waves') return { d: 'M0 0' + Array.from({ length: steps }, (_, i) => `q${d / 2} ${(i % 2 ? 0.95 : -0.95) * h} ${d} 0`).join(''), w }
-  if (kind === 'knocks') return { d: Array.from({ length: steps }, (_, i) => `M${(i * d + d * 0.2).toFixed(1)} ${(i % 2 ? -0.3 : -0.45) * h}v${(i % 2 ? 0.6 : 0.9) * h}`).join(''), w }
-  return { d: 'M0 .1' + Array.from({ length: steps }, () => `c${d * 1.3} ${h * 0.5} ${d * 1.15} ${-h * 1.15} ${d * 0.45} ${-h * 0.55}s${d * 0.1} ${h * 0.55} ${d * 0.55} ${h * 0.55}`).join(''), w }
-}
-
-/** The words of a line that he mumbles, broken as if they were words. */
-function Mumbled({ text, kind, h, wide }: { text: string; kind: Mumble; h: number; wide: number }) {
-  const rows: { d: string; x: number; y: number }[] = []
-  let [x, y, most] = [0, h * 0.7, 0]
-  for (const word of text.split(' ')) {
-    const { d, w } = squiggle(kind, word.length, h)
-    if (x && x + w > wide) [x, y] = [0, y + h * 1.7]
-    rows.push({ d, x, y })
-    most = Math.max(most, x + w)
-    x += w + h * 0.7
-  }
-  return <svg className="signs-ink" width={most + h * 0.4} height={y + h * 0.8} viewBox={`${-h * 0.2} ${-h * 0.05} ${most + h * 0.4} ${y + h * 0.8}`} fill="none" stroke="#302035" strokeWidth={h * 0.17} strokeLinecap="round"
-    strokeLinejoin="round" role="img" aria-label="mumbling">{rows.map((r, i) => <path key={i} d={r.d} transform={`translate(${r.x} ${r.y})`} />)}</svg>
-}
-
 interface Held { x: number; y: number; tick: number }
 export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot: Shot; talk: readonly Talk[]; face?: Box | null }) {
   const held = useRef(new Map<string, Held>())
   if (shot.h < TILE) return null
   const high = Math.max(9.5, HIGH * Math.min(shot.h, shot.w * 0.6)), wide = Math.min(shot.w * 0.26, high * 17)
-  const now = talk.filter((t) => s.tick >= t.tick && s.tick < t.tick + (t.lasts ?? reading(t.text))).slice(-4)
+  // Whoever begins a new line has done with the old one.
+  const latest = new Map<string, Talk>()
+  for (const t of talk) if (s.tick >= t.tick && s.tick < t.tick + (t.lasts ?? reading(t.text)) && t.tick >= (latest.get(t.who)?.tick ?? -1)) latest.set(t.who, t)
+  const now = [...latest.values()].slice(-4)
   for (const who of held.current.keys()) if (!now.some((t) => t.who === who)) held.current.delete(who)
   const him = himOn(s, shot)
   // Where each would like to be: over whoever says it. Then they make room for each other.
@@ -98,32 +75,16 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
         const age = s.tick - t.tick, left = t.tick + (t.lasts ?? reading(t.text)) - s.tick
         const pop = age < 7 ? 0.5 + 0.62 * (age / 7) : age < 12 ? 1.12 - 0.12 * ((age - 7) / 5) : left < 6 ? 0.7 + 0.05 * left : 1
         return (
-          <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1 }}>
+          <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1, zIndex: Math.round(at.y) }}>
             <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${mouth.x - at.x}px ${mouth.y - at.y}px` }}>
               <Balloon w={w} h={h} tail={{ x: mouth.x - at.x, y: mouth.y - at.y }} colour={t.colour ?? '#302035'} />
-              {t.mumble ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} /> : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}
+              {t.mumble
+                ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} />
+                : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}
             </div>
           </div>
         )
       })}
     </div>
   )
-}
-
-/** A soft box drawn in one line, and a tail that ends a little before his mouth. */
-function Balloon({ w, h, tail, colour }: { w: number; h: number; tail: { x: number; y: number }; colour: string }) {
-  const [cx, cy] = [w / 2, h / 2]
-  const [dx, dy] = [tail.x - cx, tail.y - cy], far = Math.hypot(dx, dy) || 1
-  const inside = Math.abs(dx) < w / 2 && Math.abs(dy) < h / 2
-  // Corners rounder than a box and squarer than an egg.
-  const at = (a: number): [number, number] => {
-    const [c, s] = [Math.cos(a), Math.sin(a)]
-    return [cx + (Math.sign(c) * Math.abs(c) ** 0.5 * w) / 2, cy + (Math.sign(s) * Math.abs(s) ** 0.5 * h) / 2]
-  }
-  const way = Math.atan2(dy / h, dx / w), n = 40, gap = 0.16
-  const points = Array.from({ length: n + 1 }, (_, i) => at(way + gap + ((2 * Math.PI - 2 * gap) * i) / n))
-  const long = Math.min(far, Math.hypot(w, h) * 0.5 + 60) * 0.94
-  const tip = inside ? null : [cx + (dx / far) * long, cy + (dy / far) * long]
-  const d = 'M' + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + (tip ? `Q${((points[n][0] + tip[0]) / 2 + 4).toFixed(1)} ${((points[n][1] + tip[1]) / 2).toFixed(1)} ${tip[0].toFixed(1)} ${tip[1].toFixed(1)}` : '') + 'Z'
-  return <svg width={w} height={h} aria-hidden><path d={d} fill="#fffaf0" stroke={colour} strokeWidth="3.2" strokeLinejoin="round" /></svg>
 }

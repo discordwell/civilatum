@@ -27,6 +27,8 @@ export const THROWS = {
   tips: 1.4,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
   sends: 0.46, draws: 7,
+  /** With W held as another throws him up, he takes along so much of that. */
+  run: 0.098,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -40,6 +42,8 @@ export interface CanvasState {
   deep: number
   /** What it has in it: how hard it came, its speed along, and how high its middle was. */
   load: { tick: number; hard: number; vx: number; vz: number; high: number; let: number; up?: number; to?: number } | null
+  /** How fast he came down a tick ago, m/s: when it hears of it, his springs have taken some of it. */
+  falls: number
   /** The cheese is up in the air over it: as long as that lasts he keeps his feet. */
   flies: boolean
   /** How much of a fall it gives back. A game or the BOUNCE box writes it. */
@@ -71,10 +75,11 @@ function dent(me: CanvasState, x: number, z: number, hard: number, tick: number)
 
 export const canvas: Actor<CanvasState> = {
   id: 'flips.canvas', at: [X, TOP, Z], wakes: 400,
-  begin: () => ({ x: X, z: Z, since: -999, deep: 0, load: null, flies: false, gives: givesAt(12).canvas }),
+  begin: () => ({ x: X, z: Z, since: -999, deep: 0, load: null, falls: 0, flies: false, gives: givesAt(12).canvas }),
   body: (): readonly Body[] => BODY,
-  hit(me, _i, hard, s, w) {
+  hit(me, _i, felt, s, w) {
     const r = s.ride
+    const hard = Math.max(felt, me.falls)
     if (hard < 2 || s.held || me.load) return
     dent(me, r.at[0], r.at[2], hard, s.tick)
     if (hard < THROWS.from || r.at[1] < TOP - 0.9) return
@@ -90,6 +95,7 @@ export const canvas: Actor<CanvasState> = {
     say(s, 'trampoline', hard > 14 ? 3 : 2, r.at, clamp(hard / 24), canvas.id)
   },
   step(me, s) {
+    me.falls = s.ride.air > 6 && !s.held ? Math.max(0, -s.ride.vy) : 0
     if (me.load) hold(me, s)
     else if (me.flies) {
       const r = s.ride
@@ -128,7 +134,11 @@ function hold(me: CanvasState, s: State): void {
   if (s.input.jump) load.let = -1
   else if (load.let === -1) load.let = t
   const goes = Math.abs(s.input.drive) > 0.1
-  if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
+  if (goes && load.up) {
+    // Thrown up by the weight of another he takes a run along with him: far enough to be over that other one at the top.
+    load.vx += (Math.cos(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vx) * 0.2
+    load.vz += (-Math.sin(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vz) * 0.2
+  } else if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
   else {
     // So that he comes down in its middle again.
     const flies = (2 * (load.up ?? Math.min(THROWS.most, load.hard * me.gives))) / (r.kind === 'car' ? 16 : 14.5)

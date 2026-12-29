@@ -50,7 +50,8 @@ const rimAt = (b: number): V3 => {
   return bear(b, RIM.r, RIM.y + 0.95 * up * up * (3 - 2 * up))
 }
 
-export function down(site: Site): Rail[] {
+/** Sets it all down, and gives back the line of the paper. */
+export function down(site: Site): Rail {
   const bs = Array.from({ length: Math.ceil((RIM.to - RIM.from) / 6) + 1 }, (_, i) => Math.min(RIM.to, RIM.from + i * 6))
   const rim: Rail = { id: 'heap.rim', kind: 'slide', reach: 0, push: 17, keen: 0.35, points: bs.map(rimAt),
     ups: bs.map((b) => [-Math.sin(b * deg) * 0.42, 0.9, -Math.cos(b * deg) * 0.42]) }
@@ -60,7 +61,7 @@ export function down(site: Site): Rail[] {
   site.rail(receipt)
   site.actor(actor(lineOf(rim), lineOf(receipt)))
   for (const l of lenses(lineOf(receipt))) site.lens(l)
-  return [rim, receipt]
+  return receipt
 }
 
 /** From one place to another through the air, in so many seconds. */
@@ -116,7 +117,9 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
     const [x, y, z] = r.at
     if (me.phase === 'rests' || me.phase === 'laid') {
       // Off the edge of the button.
-      if (!s.held && y > 60 && y < TOP[1] - 0.25 && Math.hypot(x - TOP[0], z - TOP[2]) > 1.6) {
+      // (Up here, that is: at the stunt park one is thrown as high as this too.)
+      const off = Math.hypot(x - TOP[0], z - TOP[2])
+      if (!s.held && y > 60 && y < TOP[1] - 0.25 && off > 1.6 && off < 40) {
         if (me.phase === 'laid') Object.assign(me, begin())
         const b = Math.max(RIM.from, bearing(x, z) + (bearing(x, z) < 170 ? 360 : 0))
         leap(me, s, 'fall', rimAt(b), 1.9)

@@ -1,7 +1,7 @@
 import { atIn, clamp, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
-import type { Actor, State, V3 } from '../../types'
+import { STUFF, type Actor, type State, type V3 } from '../../types'
 import { GREEN } from './paper'
 
 // The green thing: a cube, two metres each way, and no face. Its one idea is that somebody is coming. When somebody has
@@ -15,10 +15,9 @@ export interface Green {
   /** Pressed flat (above 0) or stretched, and how fast. */
   squash: number
   squashV: number
-  /** Which way it faints, as a heading, how far it has gone over, and how fast. */
+  /** Which way it faints, as a heading, and how far it has gone over. */
   way: number
   over: number
-  overV: number
   /** The tick it was touched. */
   touched: number | null
   /** The tick of its last hop. */
@@ -28,36 +27,39 @@ export const SIDE = 2
 const G = 22, DT = 1 / 60
 
 export const newGreen = (at: V3, yaw: number): Green =>
-  ({ at: [...at], vy: 0, yaw, squash: 0, squashV: 0, way: yaw, over: 0, overV: 0, touched: null, hop: 0 })
+  ({ at: [...at], vy: 0, yaw, squash: 0, squashV: 0, way: yaw, over: 0, touched: null, hop: 0 })
 
-/** It has been touched: it stands stiff for a moment, and goes over towards `way`. */
+/** It has been touched: up with fright, over, and down it lies. `way` is where to. */
 export function faint(s: State, g: Green, way: number): void {
   g.touched = s.tick
   g.way = way
-  g.squashV = -5
-  g.overV = 0.2
+  g.vy = LEAP.up
+  g.over = 0.01
+  g.squash = -0.2
 }
+const LEAP = { up: 6.6, on: 5.4 }
 
-/** One tick. `ground` is what it stands on, `most` how far it can go over before something holds it. */
-export function stepGreen(g: Green, s: State, ground: number, most = Math.PI / 2): void {
+/** One tick. `ground` is what it stands on. */
+export function stepGreen(g: Green, s: State, ground: number): void {
   const he = s.fall?.him.at ?? s.ride.at
   const [dx, dz] = [he[0] - g.at[0], he[2] - g.at[2]]
   const far = Math.hypot(dx, dz)
-  g.squashV += (-g.squash * 260 - g.squashV * 11) * DT
-  g.squash = clamp(g.squash + g.squashV * DT, -0.35, 0.5)
+  // Once it has fainted there is no more air in it than that.
+  const rest_ = g.over >= Math.PI / 2 ? 0.46 : 0
+  g.squashV += ((rest_ - g.squash) * 260 - g.squashV * 11) * DT
+  g.squash = clamp(g.squash + g.squashV * DT, -0.35, 0.7)
   if (g.touched !== null) {
-    if (g.over < most) {
-      g.overV += (1.2 + Math.sin(g.over) * 9) * DT
-      g.over += g.overV * DT
-      if (g.over >= most) {
-        g.over = most
-        if (g.overV > 0.7) {
-          if (most > 1.5) say(s, 'plop', 3, g.at, clamp(g.overV / 5))
-          g.squashV = 3.4
-        }
-        g.overV = 0
-      }
-    }
+    if (g.over >= Math.PI / 2) return
+    g.vy -= G * DT
+    g.at[0] += Math.cos(g.way) * LEAP.on * DT
+    g.at[1] += g.vy * DT
+    g.at[2] -= Math.sin(g.way) * LEAP.on * DT
+    g.over = Math.min(Math.PI / 2 - 0.02, g.over + (Math.PI / 2 / ((2 * LEAP.up) / G)) * DT)
+    if (g.at[1] > ground) return
+    g.at[1] = ground
+    g.over = Math.PI / 2
+    g.squashV = 9
+    say(s, 'plop', 3, g.at, 1)
     return
   }
   // Up and down, up and down. The nearer he comes the smaller the hops, and at last it only trembles.
@@ -89,18 +91,17 @@ export function frameOf(g: Green, s: State): Frame {
     const shiver = near * 0.05
     return turned([g.at[0] + Math.sin(s.tick * 1.9) * shiver, g.at[1], g.at[2] + Math.cos(s.tick * 2.3) * shiver], g.yaw)
   }
-  // Its edges line up with the way it falls: about the edge on that side.
-  const f = turned(g.at, g.way)
-  const edge = atIn(f, [SIDE / 2, 0, 0])
-  const lean = turned(edge, g.way, 0, -g.over)
-  return { ...lean, o: atIn(lean, [-SIDE / 2, 0, 0]) }
+  // Over in the air about its middle; and then it lies.
+  if (g.over >= Math.PI / 2) return turned(g.at, g.way)
+  const f = turned([g.at[0], g.at[1] + SIDE / 2, g.at[2]], g.way, 0, -g.over)
+  return { ...f, o: atIn(f, [0, -SIDE / 2, 0]) }
 }
 
 /** Drawn with its foot in `f`. */
 export function green(s: Sink, f: Frame, squash = 0, size = 1): void {
   const wide = (1 + squash * 0.45) * size, high = (1 - squash) * size
   const h = SIDE / 2
-  block(s, { ...f, o: atIn(f, [0, h * high, 0]) }, [h * wide, h * high, h * wide], GREEN, 0.09 * size, 0)
+  block(s, { ...f, o: atIn(f, [0, h * high, 0]) }, [h * wide, h * high, h * wide], GREEN, 0.09 * size, STUFF.paper)
 }
 
 export interface Greens { all: Green[] }

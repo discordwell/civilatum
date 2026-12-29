@@ -95,22 +95,29 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+/** Metres before the front of the storm; less than nothing: it has eaten this. */
+float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+/** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
+float dropped(vec3 p, float left){
+  vec3 q=floor(p+.001);
+  float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
+  return -left-eaten.z-h*eaten.w;
+}
+const vec3 SHEET=vec3(.965,.945,.89);
 /** The lawn of a toy race track. */
 float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
   return smoothstep(-.03,.03,s.x*s.y);
 }
 #ifdef FRAGMENT
-/** Whether this corner of the screen is left open, so that one sees him behind it. */
-bool open(vec3 p){
-  if(heart.w<.5) return false;
+/** How much of it is left out, in a fine pattern, so that one sees him behind it. */
+float thinned(vec3 p){
+  if(heart.w<.5) return 0.;
   vec3 a=heart.xyz-eye, q=p-eye;
   float l=max(length(a),.01), t=dot(q,a)/l;
-  if(t<.2||t>l-1.1) return false;
+  if(t<.2||t>l-1.1) return 0.;
   float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
-  ivec2 b=ivec2(gl_FragCoord.xy)>>int(sizes.z<.0012);
-  int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
-  return k*.84>(float(m)+.5)/16.;
+  return k*.84;
 }
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
@@ -178,9 +185,8 @@ void main(){
     p.y*=1.+.5*hop;
     p.xz*=1.-.22*hop;
   }
-#ifdef LEAFY
-  if(S==LEAVES) p.xz+=sin(time*1.7+o.x+p.y*.7)*.035*p.y*keyWind.w;
-#endif
+  // Trees sway, the higher the more.
+  if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
@@ -249,26 +255,45 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  bool storm=K==CLOUD;
+  if(storm) K=MATT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-#ifdef FLIP
-  // Drawn from both sides: a flag has a back.
+  // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
-#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
 #ifndef HERO
-  if((airy>.5||K==LEAVES||K==CLOTH)&&open(P)) discard;
+  float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  if(gone>0.){
+    ivec2 b=ivec2(gl_FragCoord.xy);
+    int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
+    if(gone>(float(m)+.5)/16.) discard;
+  }
 #endif
   float ahead=min(finished(P,D),eatenHere(P));
 #if AS_GREY
-  ahead=-99.;
+  // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
+  bool there=pale>.5||K==FLAT;
+#ifndef HERO
+  if(pale<.5) c=vec3(dot(c,GREY3));
+#endif
+  ahead=there?99.:-99.;
+  pale=0.;
 #endif
 #ifdef HERO
   ahead=99.;
 #endif
+  float left=storm?999.:before(P);
+  if(left<0.){
+#ifndef HERO
+    if(dropped(P-n*.02,left)>0.) discard;
+#endif
+    // A window that is lit stays lit until it goes.
+    if(K!=GLOW) ahead=-99.;
+  }
   float ink=1., gloss=K==GLOSS?1.:0.;
 #ifdef HERO
   vec3 q3=(held*vec4(P,1.)).xyz, m3=mat3(held)*n;
@@ -318,7 +343,7 @@ void main(){
   }
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
-  float sun=sunbeam(P,n);
+  float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
   vec3 lit=painted(c,n,sun);
   vec3 toEye=-way;
@@ -354,15 +379,20 @@ void main(){
   if(ahead>-.0 && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
   if(ahead>-1.3 && ahead<0.) lit*=.8;
 #ifdef HERO
+  // What of him is in the water looks like it, with a white line round him where it begins.
+  float under=eaten.w-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
+  lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
+  lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   color=vec4(lit,1.);
 #else
   lit=mix(lit,vec3(dot(lit,GREY3)),.35*pale);
   lit=mix(lit,mix(low,vec3(.76,.875,.95),.4),.34*pale);
   float reach=W<0.?far:mix(far,W,.8);
-  vec3 air=hazy(lit,reach,way,P.y);
+  vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
   lit=K==GLOW?mix(lit,air,.25):air;
   if(raw) ink=.62;
   if(pale>0.) ink*=.7;
+  if(gone>0.) ink=0.;
   color=vec4(lit,.5*ink);
 #endif
 }`

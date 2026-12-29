@@ -12,5 +12,5 @@ export const flipsAlone: MapDef = {
   },
   paint: island.paint,
   weather: { ...island.weather, ...flips.light },
-  start: { at: [142, 17, -150], yaw: 0 },
+  start: { at: [139.8, 17, -150], yaw: 0 },
 }

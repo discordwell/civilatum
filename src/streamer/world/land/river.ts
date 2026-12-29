@@ -15,8 +15,8 @@ export function river(x: number, z: number): { d: number; u: number; side: numbe
   if (x > -30 || z < -20 || z > 130) return { d: Infinity, u: 0, side: 1 }
   let [d, u, side] = [Infinity, 0, 1]
   for (let i = 1; i < RIVER.length; i++) {
-    const [[ax, az], [bx, bz]] = [RIVER[i - 1], RIVER[i]]
-    const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))
+    const [ax, az, bx, bz] = [RIVER[i - 1][0], RIVER[i - 1][1], RIVER[i][0], RIVER[i][1]]
+    const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)))
     const far = Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z)
     if (far < d) [d, u, side] = [far, i - 1 + t, Math.sign((x - ax) * (az - bz) + (z - az) * (bx - ax)) * -1]
   }

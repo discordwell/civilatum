@@ -5,7 +5,7 @@ import { Distant } from '../../roll/props/kit'
 import { room } from '../ride/careye'
 import type { Block, Copies, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
-import { corners, grid, pack, type GL, type Pass } from './gpu'
+import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
 
 /** Metres a thing is still drawn at for each metre of its size, and from where on its plain version will do. */
@@ -118,8 +118,16 @@ export function copies(gl: GL, list: readonly Copies[]) {
     }
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-    gl.bufferData(gl.ARRAY_BUFFER, pack(mesh.data, mesh.n), gl.STATIC_DRAW)
+    gl.bufferData(gl.ARRAY_BUFFER, (mesh.n / FLOATS) * PACKED, gl.STATIC_DRAW)
     corners(gl)
+    const some = 6000 * FLOATS
+    for (let i = 0; i < mesh.n; i += some) {
+      const n = Math.min(some, mesh.n - i)
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n))
+      yield
+    }
+    gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, list_)
     gl.enableVertexAttribArray(4)
     gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, 0)
@@ -214,13 +222,14 @@ export function loose(gl: GL, w: World) {
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
   const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw }, n: who.length, place: new Uint8Array(who.length).fill(255),
+    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()
   return {
     ...all,
     /** Who has been knocked about since the last picture, and who stands again. */
+    /** What flies between the eye and him makes itself small (ride/careye.ts). */
     follow(s: State, eye: V3) {
       if (!s.loose.length && !moved.size) return
       const now = new Set<number>()

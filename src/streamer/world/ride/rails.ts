@@ -187,7 +187,14 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     wheel.v = on.v
     wheel.vy = 0
     wheel.floor = r.kind === 'wire' ? 'metal' : 'plate'
-  } else ride.v = on.v
+  } else if (ride.kind === 'car') {
+    ride.v = on.v
+    ride.roll *= 0.9
+    for (const each of ride.wheels) {
+      each.press += (0.6 - each.press) * 0.2
+      each.turn += on.v * DT * 1.8
+    }
+  }
 }
 
 /** How sharply it bends to the right there, one over the radius. */
