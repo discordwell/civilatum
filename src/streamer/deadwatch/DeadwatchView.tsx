@@ -335,7 +335,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         yaw: pl.yaw + ahead.yaw,
         pitch: Math.max(-1.45, Math.min(1.45, pl.pitch + ahead.pitch)),
         roll: 0,
-        fovY: fovFor(rect.width, rect.height),
+        fovY: fovFor(rect.width, rect.height, s.ground),
       }
       // The desk is drawn on a board scaled to the page: the facecam's box is in the board's pixels, the picture in the
       // page's.

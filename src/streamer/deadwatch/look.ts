@@ -3,6 +3,7 @@
 // (looks/), chosen by ?look= on any page of the game.
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 import type { Hud } from './hud'
+import type { GroundId } from './map'
 
 export interface Eye {
   x: number
@@ -56,9 +57,11 @@ export type MakeLook = (canvas: { scene: HTMLCanvasElement; hud: HTMLCanvasEleme
 
 /**
  * The picture's angles for its shape: 58 degrees up and down where that shows 76 across, and as much more as shows 76
- * in a window taller than it is wide, so a narrow window sees as much of the hall as a wide one.
+ * in a window taller than it is wide, so a narrow window sees as much of the hall as a wide one. In the office everybody
+ * worth looking at is in front, and a narrow window comes nearer to them: down to 60 across in a third of the stream.
  */
-export function fovFor(w: number, h: number): number {
-  const across = 2 * Math.atan((Math.tan((76 * Math.PI) / 360) * h) / w)
+export function fovFor(w: number, h: number, ground: GroundId = 'depot'): number {
+  const wide = ground === 'depot' ? 76 : 60 + 16 * Math.max(0, Math.min(1, (w / h - 0.6) / 0.4))
+  const across = 2 * Math.atan((Math.tan((wide * Math.PI) / 360) * h) / w)
   return Math.max((58 * Math.PI) / 180, across)
 }
