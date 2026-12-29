@@ -2,7 +2,7 @@
 // was, one line about it, how far the game and the next guest have come, and Go live.
 import type { CSSProperties } from 'react'
 import { tierAt } from '../../builds/ladder'
-import { BUILD_NIGHTS, CLIP_NAMES, DAY_RECEIPT, GUEST_NIGHTS, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { BUILD_NIGHTS, CLIP_NAMES, DAY_RECEIPT, GUEST_NIGHTS, HAPPENING_NIGHTS, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { useChannel } from '../../identity/record'
 import { dayOne } from '../../sim/dayOne'
@@ -58,6 +58,7 @@ export function turnLine(s: GameState): string {
   const tokens = (s.money.today.spent.tokens ?? 0) + s.money.today.creditUsed
   const tierUp = tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000)
   const up = s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05
+  const happened = s.happening.been.find((b) => b.day === s.clock.day)
   const cases: [TurnWhen, boolean][] = [
     ['firstDay', dayOne(s)],
     // verify-screens-w3i-r3: "Claude kept working through it" on a dead day with no job run.
@@ -67,6 +68,7 @@ export function turnLine(s: GameState): string {
     ['scammed', s.inbox.today.scammed > 0],
     ['tierUp', tierUp],
     ['silent', Math.round(a.silenceFans) > 0],
+    ['happening', happened !== undefined],
     ['bigSpend', tokens >= 10_000],
     // Best yet only on a channel at its biggest (inbox peakFans, the most fans at any close, today's included): play3
     // read "Best day yet" on a climb back from the floor.
@@ -79,7 +81,7 @@ export function turnLine(s: GameState): string {
   ]
   const when = cases.find(([, holds]) => holds)![0]
   const guests = s.guests.today.guests
-  const own = when === 'tierUp' ? BUILD_NIGHTS[tierAt(s.audience.inputs.progress * 10_000)] : when === 'guests' && guests.length === 1 ? GUEST_NIGHTS[guests[0]!] : null
+  const own = when === 'tierUp' ? BUILD_NIGHTS[tierAt(s.audience.inputs.progress * 10_000)] : when === 'guests' && guests.length === 1 ? GUEST_NIGHTS[guests[0]!] : when === 'happening' ? HAPPENING_NIGHTS[happened!.kind] : null
   return fill(own ?? TURN_LINES[when], {
     clock: clockLabel(s.clock.sec),
     amount: fmtMoney(s.inbox.today.scammed),

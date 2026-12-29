@@ -248,6 +248,8 @@ function listen(s: GameState, { ask }: Scene, dt: number): void {
   if (ask.talk >= T.talkSec) answer(s, ask.ready, null, false)
 }
 
+/** A wish. */
+const NEEDS = /\b(need|needs|want|looking for|get me|gimme|give me)\b/i
 const isIn = (words: readonly string[], { hears }: Choice): boolean => hears?.split(' ').some((x) => says(words, x.split('+').map(soundKey))) ?? false
 
 /** His own words: one of the choices, or they go round. */
@@ -257,6 +259,12 @@ function hears(s: GameState, ask: OpenAsk, words: readonly string[], raw: readon
   if (known) return answer(s, known.id, null, false)
   if (comesOf(scene, 'own')!.length === 0) return // a computer
   const letters = raw.join('').replace(/[^\p{L}]/gu, '')
+  // He says what he needs before they have asked: then nobody asks. "i need a dentist" got "who is he saying dentist to", and in the end "he didnt say nothing".
+  if (ask.answers && showOf(scene.kind).repeats === 'wish' && NEEDS.test(raw.join(' '))) {
+    scene.queue = scene.queue.filter((x) => !('ask' in x))
+    scene.ask = { ...ask, answers: undefined }
+    return hears(s, scene.ask, words, raw)
+  }
   const loud = comesOf(scene, 'loud') && (s.senses.voice.yell || (letters.length > 2 && letters === letters.toLocaleUpperCase('en')))
   const word = goesRound(raw, ask.answers?.own ? undefined : showOf(scene.kind).repeats)
   if (word) {
