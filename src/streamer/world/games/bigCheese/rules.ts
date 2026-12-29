@@ -170,6 +170,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
 
 /** The beta's goal: a little flag at the end of the ramp, before the tape that is not open yet. */
 export const FLAG: V3 = beside(288.6, 1.75)
+/** It blows out to his right, over nothing: on the other side of its pole is what stands on the paper. */
+export const BLOWS = yawOf(onTrack(ROUTE, 288.6).go) - Math.PI / 2 + 0.3
 const near = (s: State, p: V3): boolean => Math.abs(s.ride.at[1] - p[1]) < 5 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {

@@ -20,11 +20,15 @@ export interface Pup {
   flash?: number
   /** Nobody comes: it sleeps. */
   sleeps?: number
+  /** It is going to sneeze, 0 to 1; and it has, 1 to 0. */
+  ah?: number
+  choo?: number
 }
 /** About 3 m long, its middle in the origin, facing +x. */
-export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0 }: Pup): void {
+export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0, ah = 0, choo = 0 }: Pup): void {
   const bob = Math.sin(t * (5 + 5 * glad)) * (0.05 + 0.09 * glad)
-  const g = at(f, [0, bob, 0], 0, 0, 0.06 * Math.sin(t * 9) * glad - 0.1 * sleeps)
+  const g = at(f, [0, bob, 0], 0, 0, 0.06 * Math.sin(t * 9) * glad * (1 - ah) - 0.1 * sleeps + 0.5 * ah - 0.55 * choo)
+  const shut = Math.max(0.85 * sleeps, Math.min(1, ah * 1.6 - 0.5), choo > 0.1 ? 0.95 : 0)
   const [b, d, l] = [mix3(body, hot, flash), mix3(dark, hot, flash * 0.7), mix3(light, white, flash)]
   // Lumps all round, so that it is a cloud from every side; below it is flat and dark, for that is where the rain is.
   puff(s, at(g, [0, 0.1, 0]), [1.2, 0.84, 0.98], b, 14)
@@ -53,8 +57,8 @@ export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0 
   const head = at(g, [0.42, 0.18, 0], clamp(look.yaw, -0.7, 0.7) * 0.8, 0, clamp(look.pitch, -0.6, 0.5) * 0.7)
   for (const k of sides) {
     const eye = at(head, [0.86, 0.28, 0.37 * k], -0.24 * k)
-    puff(s, eye, [0.16, 0.33 * (1 - 0.85 * sleeps), 0.27], white, 12, 3)
-    if (sleeps < 0.6) {
+    puff(s, eye, [0.16, 0.33 * (1 - 0.88 * shut), 0.27], shut > 0.6 ? ink : white, 12, 3)
+    if (shut < 0.6) {
       puff(s, at(eye, [0.12, 0.02, -0.03 * k]), [0.08, 0.21, 0.17], ink, 10)
       puff(s, at(eye, [0.19, 0.11, 0.03]), [0.03, 0.065, 0.055], white, 6, 3)
     }
@@ -63,7 +67,7 @@ export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0 
     puff(s, at(head, [0.86, -0.1, 0.66 * k], -0.5 * k), [0.06, 0.1, 0.17], blush, 8)
   }
   puff(s, at(head, [1.02, 0.08, 0]), [0.13, 0.09, 0.13], ink, 8, 1)
-  const open = glad * (0.75 + 0.25 * Math.sin(t * 13)) * (1 - sleeps)
+  const open = Math.max(glad * (0.75 + 0.25 * Math.sin(t * 13)) * (1 - sleeps) * (1 - ah), 0.9 * ah, 2.1 * choo)
   puff(s, at(head, [0.9, -0.2, 0]), [0.1, 0.05 + 0.16 * open, 0.3], ink, 12)
-  if (open > 0.2) puff(s, at(head, [0.99, -0.3 - 0.06 * open, 0], 0, 0, -0.25), [0.07, 0.17 * open, 0.17], tongue, 9)
+  if (open > 0.2 && !ah && !choo) puff(s, at(head, [0.99, -0.3 - 0.06 * open, 0], 0, 0, -0.25), [0.07, 0.17 * open, 0.17], tongue, 9)
 }

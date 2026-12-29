@@ -87,7 +87,7 @@ export function climbs(s: State): Input | null {
 /** Whoever has been thrown off and still has not steered: which key would save him now, -1 A and 1 D, 0 neither. Null: he has found them. */
 export function needs(s: State): number | null {
   const me = refereeOf(s)
-  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.falls.some((n) => n > 0) || s.tick - me.steered < 60 * 60) return null
+  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.alone || s.tick - me.steered < 60 * 60) return null
   const off = sees(s)
   return off === null ? null : Math.abs(off) < 0.05 ? 0 : Math.sign(off)
 }

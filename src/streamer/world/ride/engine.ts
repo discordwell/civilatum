@@ -29,6 +29,8 @@ export type { Begin } from './state'
 export function step(w: World, s: State, input: Input = {}): void {
   if (s.act || s.acting) rememberAct(s)
   s.tick++
+  // A puddle dries wherever he is by then: whoever spilled it may be asleep.
+  if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)
   const squeaked = !!input.squeak && !s.input.squeak
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
   if (squeaked) say(s, 'squeak', 1, s.ride.at)

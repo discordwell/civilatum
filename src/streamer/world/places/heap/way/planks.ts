@@ -3,7 +3,7 @@ import { barrel } from '../../../../roll/props'
 import { say } from '../../../ride'
 import { clamp } from '../../../ride/tuning'
 import type { Actor, Body, Frame, Site, V3 } from '../../../types'
-import { ACTS, hard, MOUTH, plankHalf, shove } from './acts'
+import { ACTS, hard, MOUTH, pace, plankHalf, shove } from './acts'
 import { onTrack } from '../ball'
 import { beside, ROUTE, yawOf } from './route'
 
@@ -44,7 +44,7 @@ const planks: Actor<Me> = {
       const [x, y, z] = [f.x, f.y, f.z].map((a) => d[0] * a[0] + d[1] * a[1] + d[2] * a[2]) as [number, number, number]
       const on = !s.fall && !s.held && r.kind === 'wheel' && !r.air && Math.abs(x) < LONG / 2 + 0.2 && Math.abs(z) < HALF + 0.5 && Math.abs(y) < 1.3
       const much = on ? hard(s, K) : 0
-      const to = on ? clamp(T.tips * Math.sign(z) * Math.max(0, Math.abs(z) - T.still) * Math.min(1.3, much + 0.3), -T.most, T.most) : 0
+      const to = on ? clamp(T.tips * Math.sign(z) * Math.max(0, Math.abs(z) - T.still) * Math.min(1.3 * pace(s), much + 0.3), -T.most, T.most) : 0
       if (on && !p.on) say(s, 'creak', 1, r.at, 0.6)
       if (on && Math.sign(p.rollV) !== Math.sign(to) && Math.abs(to - p.roll) > 0.12 && s.tick % 14 === 0) say(s, 'creak', 1, r.at, Math.abs(to))
       p.on = on ? p.on + 1 : 0

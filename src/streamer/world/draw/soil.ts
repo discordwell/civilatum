@@ -3,7 +3,7 @@
 import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
-import { FINER, FLOORS, SOIL } from './paintwork'
+import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
 import { CARDBOARD, COMMON } from './surface'
 import { WIND } from './wind'
 
@@ -98,11 +98,16 @@ void main(){
     c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
     edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
   }
+  // A road that has its colour before the rest of its place (Road.kept).
+  bool early=id>${EARLY - 0.5}, by=other>${EARLY - 0.5};
+  id=mod(id,${EARLY}.);
+  other=mod(other,${EARLY}.);
+  if(id==other) edge=9.;
   bool wild=(id<4.5&&id>.5)||id==15.;
   vec4 D=vec4(0.,0.,0.,1.);
   int whose=int(texelFetch(places,clamp(ivec2(floor(g+.5)),ivec2(0),ivec2(int(lay.z)-1)),0).r*255.+.5);
   if(whose<${MOST_PLACES}) D=spots[whose];
-  float ahead=finished(P,D);
+  float ahead=early?99.:finished(P,D);
 #if AS_GREY
   ahead=-99.;
 #endif
@@ -111,8 +116,12 @@ void main(){
   bool raw=ahead<0.;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0.;
+  // A pen went round it.
+  float wide=max(.075+.05*(mid.r-.5),px*.55);
+  float line=(1.-smoothstep(wide,wide+max(px,.035),edge))*(1.-smoothstep(45.,150.,far));
   if(raw){
     c=plan(P,vec3(0.,1.,0.),dot(c,GREY3)-.6);
+    if(by) c=mix(c,c*vec3(.44,.33,.44),line*.8);
   }else{
 #if AS_CARD
     // The floor of a hobby room; what is a road or a field is a sheet of cardboard on it.
@@ -163,9 +172,6 @@ void main(){
     }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
-    // A pen went round it.
-    float wide=max(.075+.05*(mid.r-.5),px*.55);
-    float line=(1.-smoothstep(wide,wide+max(px,.035),edge))*(1.-smoothstep(45.,150.,far));
     c=mix(c,c*vec3(.44,.33,.44),line*.8);
     // And what is lower lies in the shade of what it cuts through.
     if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));

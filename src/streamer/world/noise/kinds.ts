@@ -28,6 +28,7 @@ const KINDS: Record<string, readonly Part[]> = {
   top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
   // ---- the way up it: its seven acts
   act: [], edge: [['aaah', 0.5, 1.15, 0.02]], gust: [['whoosh', 1.7, 0.55], ['whoosh', 1.2, 0.75, 0.25], ['flap', 0.9, 0.9, 0.05], ['flap', 0.8, 1.1, 0.3]], thump: [['box', 0.8, 0.55], ['boing', 0.18, 0.7, 0.01]],
+  marble: [['tk', 1.2, 0.8], ['pin', 0.5, 1.4, 0.02], ['tk', 0.7, 1.2, 0.12]],
   purr: [['thunder', 0.5, 1.7], ['peep', 0.8, 0.6, 0.12], ['peep', 0.8, 0.75, 0.3]],
   // ---- the desert, and the storm that never left
   flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], backs: [['beep', 0.35, 1.3]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
