@@ -120,6 +120,8 @@ export interface Rally {
   /** What the bugs remember (bugs.ts): the trees have come to the road; the tick one of them threw him; the clouds that lie about; and when each was last seen. */
   trees: boolean
   sprung: number
+  /** The trees that have thrown him. */
+  threw?: number[]
   clouds: { at: V3; tick: number }[]
   saw: Record<string, number>
 }
