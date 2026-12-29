@@ -164,7 +164,7 @@ export const poolActor = (p: Pool, prey: (s: State) => number, bitten: (s: State
       const heading = wrap(s.ride.yaw - l.yaw)
       tu = hu - Math.cos(heading) * 4.2
       tw = hw + Math.sin(heading) * 4.2
-      fast = 7 + 9 * clamp(wet - 0.4)
+      fast = Math.hypot(tu - me.u, tw - me.w) > 13 ? 26 : 8 + 8 * clamp(wet - 0.4)
     } else {
       if (me.u > p.to - 7) me.way = -1
       if (me.u < p.from + 7) me.way = 1
@@ -174,7 +174,7 @@ export const poolActor = (p: Pool, prey: (s: State) => number, bitten: (s: State
     const d = Math.hypot(tu - me.u, tw - me.w)
     const want = Math.atan2(-(tw - me.w), tu - me.u)
     me.yaw = wrap(me.yaw + clamp(wrap(want - me.yaw), -5 * DT, 5 * DT))
-    me.v += (Math.min(fast, hunts ? d * 5 + 2 : fast) - me.v) * 0.12
+    me.v += (Math.min(fast, hunts ? d * 4 + 3 : fast) - me.v) * 0.14
     me.u = clamp(me.u + Math.cos(me.yaw) * me.v * DT, p.from + 1.5, p.to - 1.5)
     me.w = clamp(me.w - Math.sin(me.yaw) * me.v * DT, -LANE.half + 1.5, LANE.half - 1.5)
     const near = hunts && d < 9

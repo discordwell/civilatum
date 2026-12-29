@@ -1,37 +1,34 @@
 import { wrap } from '../../../roll/math'
 import type { Car, Input, State, V3 } from '../../types'
-import { LANE, LANES } from './lanes'
+import { LANE, LANES, turnOf } from './lanes'
 import { planOf } from './plan'
 import type { Rules } from './rules'
 
 // The autopilot: down the line of each lane, round the turn, and into the WATER on purpose.
 
-/** The whole line of a round: the lanes, and a bow from each to the next. */
-const lines = new Map<number, V3[]>()
-function lineOf(round: number): V3[] {
-  let all = lines.get(round)
-  if (all) return all
-  all = planOf(round).way.flatMap((points, i) => {
-    const l = LANES[i]!, next = LANES[i + 1]
-    if (!next) return [...points, l.at(LANE.long - 10, 0)]
-    return [...points, l.at(105, -4), l.at(109, -14.5), l.at(105, -25), next.at(12, 0)]
+/** For each lane the way to its green thing, from where one comes out of the lane before: a point every two metres. */
+const lines = new Map<number, V3[][]>()
+function linesOf(round: number): V3[][] {
+  const old = lines.get(round)
+  if (old) return old
+  const all = planOf(round).way.map((points, i) => {
+    const before = LANES[i - 1], t = turnOf(i - 1)
+    const bow = before ? [before.at(96, 0), before.at(103, 3 * t), before.at(108, 14.5 * t), before.at(104, 25 * t)] : []
+    const rough = [...bow, ...points, LANES[i]!.at(LANE.long - 6, 0)]
+    return rough.slice(1).flatMap((b, k): V3[] => {
+      const a = rough[k]!
+      const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 2))
+      return Array.from({ length: n }, (_, m): V3 => [a[0] + ((b[0] - a[0]) * m) / n, a[1], a[2] + ((b[2] - a[2]) * m) / n])
+    })
   })
-  // A point every two metres.
-  const fine: V3[] = []
-  for (let i = 1; i < all.length; i++) {
-    const [a, b] = [all[i - 1]!, all[i]!]
-    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 2))
-    for (let k = 0; k < n; k++) fine.push([a[0] + ((b[0] - a[0]) * k) / n, a[1], a[2] + ((b[2] - a[2]) * k) / n])
-  }
-  lines.set(round, fine)
-  return fine
+  lines.set(round, all)
+  return all
 }
 
 export function bot(r: Rules, s: State): Input {
   const c = s.ride as Car
   if (r.scene === 'ready') return s.tick > 80 ? { drive: 1 } : {}
-  const line = lineOf(r.round)
-  // The nearest point that lies ahead in the lanes still to be driven.
+  const line = linesOf(r.round)[Math.min(2, r.greens)]!
   let [best, near] = [0, Infinity]
   line.forEach((p, i) => {
     const d = Math.hypot(p[0] - c.at[0], p[2] - c.at[2])

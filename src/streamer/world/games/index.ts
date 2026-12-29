@@ -7,4 +7,5 @@ export const GAMES: Record<string, () => Promise<Game<any>>> = {
   mouseGame: () => import('./mouseGame').then((m) => m.mouseGame),
   bigCheeseBeta: () => import('./bigCheese').then((m) => m.bigCheeseBeta),
   flipLot: () => import('./flipLot').then((m) => m.game),
+  carGame: () => import('./carGame').then((m) => m.game),
 }

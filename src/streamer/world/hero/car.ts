@@ -4,6 +4,7 @@ import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
 import { at, block, blue, gold, ink, lathe, line, metal, red, tau, teal, white } from '../../roll/props/kit'
 import type { Car, CarModel, Frame, Shot, Sink, State } from '../types'
+import { act } from './acts'
 import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
 import { bull, garage, tyreAt } from './garage'
 
@@ -101,5 +102,5 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
       tube(m, along(bend(a, mid, b, 6, 1), () => 0.026, f.z), { c: ink, segs: 5, caps: false })
     } else p.hands[i] = relative(body, atIn(steering, [-0.295, -0.044, 0.508 * d]))
   }
-  return { foot, p, eye }
+  return act(s, { foot, p, eye })
 }

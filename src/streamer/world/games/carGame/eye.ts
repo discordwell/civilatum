@@ -27,7 +27,13 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
       const x = Math.sin(s.tick / 90) * 0.25
       return { ...TITLE, at: add(TITLE.at, [0, x * 0.4, x]) }
     }
-    case 'drive': return t < 84 && r.began === r.since ? between(TITLE, behind, t / 84) : null
+    case 'drive': {
+      const from = r.began === r.since && t < 84 ? between(TITLE, behind, t / 84) : behind
+      // A wall goes off: it looks from a little higher, and wider.
+      const b = s.tick - r.burst
+      const k = b < 70 ? ease(b / 10) * (1 - ease((b - 40) / 30)) : 0
+      return k ? { ...from, at: add(from.at, UP, 0.9 * k), wide: from.wide + 0.13 * k } : from
+    }
     case 'house': {
       const l = LANES[planOf(r.round).tall!.lane]!
       const wide: Eye = { at: l.at(79, -9, 6.4), aim: l.at(104, 0.4, 5.6), up: UP, wide: 0.66 }
