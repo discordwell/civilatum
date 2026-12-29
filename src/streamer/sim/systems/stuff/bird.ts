@@ -69,7 +69,7 @@ export function tickBird(s: GameState): void {
     const old = a.power > 0.5
     emit(s, { type: 'stuff/bird', id, old })
     const vars = { said: `{said${id}}`, SAID: `{SAID${id}}` }
-    echo(s, old ? BIRD_OLD_CHAT : BIRD_CHAT, old ? 3 : 2, { vars, delay: [1.2, 3.4], rest: 60 })
+    echo(s, old ? BIRD_OLD_CHAT : BIRD_CHAT, old ? 3 : 2, { vars, delay: [1.2, 3.4] })
     bump(s, old ? BIRD.oldWorth : BIRD.echoWorth)
     return
   }
@@ -84,10 +84,9 @@ export function tickBird(s: GameState): void {
     return
   }
   if (b.oldAt !== null && now >= b.oldAt) return speaks(s, true)
-  if (b.echoAt !== null && now >= b.echoAt - BIRD.breathSec && !midLine(s)) {
-    if (now - b.spokeAt >= BIRD.gapSec) return speaks(s, false)
-    b.echoAt = null
-  }
+  // What he says while it rests it keeps until then. On trial it hardly rests: that is what one is to see of it.
+  const gap = s.stuff.trial?.id === 'parrot' ? BIRD.trialGapSec : BIRD.gapSec
+  if (b.echoAt !== null && now >= Math.max(b.echoAt - BIRD.breathSec, b.spokeAt + gap) && !midLine(s)) return speaks(s, false)
   // Its head stays over until it has said it.
   if (a && !(a.kind === 'listen' && b.echoAt !== null)) delete s.stuff.acts.parrot
 }

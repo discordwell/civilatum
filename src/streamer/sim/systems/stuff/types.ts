@@ -23,6 +23,7 @@ export interface StuffState {
   trial: Trial | null
   /** It was not kept, and is on its way out. */
   going: { id: StuffId; until: number } | null
+  cameAt: number // clock sec the one on trial came
   offered: Partial<Record<StuffId, number>> // how often each has been on trial
   today: number // how many came today
   next: number // clock sec from which the next may come

@@ -8,7 +8,6 @@ import { BuildView } from '../../builds/BuildView'
 import { drawsGl } from '../../builds/MouseView'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
-import { GOODS } from '../../content/stuff'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { logInForNewRun, useChannel } from '../../identity/record'
 import { AllPlaying, DrawnGame, EndingCard } from '../../launch'
@@ -16,7 +15,7 @@ import type { RunReceipt } from '../../launch'
 import { carried } from '../../sim/systems/build'
 import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
 import { isBroke } from '../../sim/systems/money'
-import { owns } from '../../sim/systems/stuff'
+import { bills, owns } from '../../sim/systems/stuff'
 import type { GameState } from '../../sim/types'
 import { FACE_WIDE } from '../desk/grid'
 import { fmtInt, fmtMoney } from '../format'
@@ -39,7 +38,7 @@ export function runReceipt(s: GameState): RunReceipt {
     biggestWin: s.gacha.most,
     faster: s.chat.faster,
     things: s.stuff.owned.length,
-    nonsense: s.stuff.owned.reduce((a, x) => a + GOODS[x.id].price, 0),
+    nonsense: bills(s).reduce((a, x) => a + x.price, 0),
     tokens: s.money.tokens,
     net: s.money.earned - s.money.spent,
   }

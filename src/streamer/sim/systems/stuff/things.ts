@@ -29,7 +29,7 @@ const C = STUFF_CHAT
 function readSign(s: GameState): void {
   const id = s.nextId++
   emit(s, { type: 'stuff/sign', id })
-  echo(s, C.signOut, 5, { vars: { said: `{said${id}}`, SAID: `{SAID${id}}` }, delay: [1.2, 6], rest: 60 })
+  echo(s, C.signOut, 5, { vars: { said: `{said${id}}`, SAID: `{SAID${id}}` }, delay: [1.2, 6] })
 }
 
 const play = (s: GameState, power: number): void => {
@@ -39,7 +39,8 @@ const play = (s: GameState, power: number): void => {
 
 function hit(s: GameState, power: number): void {
   does(s, 'gong', 'hit', power)
-  echo(s, C.gong, 3 + Math.round(power * 5), { delay: [0.4, 2.6], rest: 20 })
+  wave(s, { tokens: ['GONG', 'GONG', 'GOOONG', 'gong', 'AGAIN'], repeat: [1, 1] }, 0.4 + 0.7 * power)
+  echo(s, C.gong, 1 + Math.round(power * 2), { delay: [0.8, 3.2] })
   if (s.stuff.acts.fish?.kind !== 'hide' && power > 0.4) does(s, 'fish', 'slosh', power)
 }
 
@@ -54,6 +55,9 @@ function crosses(s: GameState): void {
   wave(s, { tokens: ['horse', 'horse', 'HORSE', 'horse.', 'horse', 'horse horse', 'very small horse'], repeat: [1, 1] }, 1.6)
   bump(s, 2.5)
 }
+
+/** Everybody is to see his own face now: a light asks for it, or he makes one. */
+const facesThem = ({ lights, senses }: GameState): boolean => lights.on !== null || senses.expr === 'happy' || senses.expr === 'frustrated'
 
 export const RULES: Record<StuffId, Rule> = {
   parrot: {
@@ -170,18 +174,18 @@ export const RULES: Record<StuffId, Rule> = {
       const { silentSec, talking, expr } = s.senses
       const now = s.clock.sec
       if (a?.kind !== 'up') {
-        if (silentSec >= THINGS.cardboardSec && silentSec < THINGS.cardboardSec + 2 && expr !== 'away' && !s.lights.on && !s.guests.visit) {
+        if (silentSec >= THINGS.cardboardSec && silentSec < THINGS.cardboardSec + 2 && expr !== 'away' && !facesThem(s) && !s.guests.visit) {
           does(s, 'cardboard', 'up')
-          echo(s, C.cardboard, 5, { delay: [2, 16], rest: 90 })
+          echo(s, C.cardboard, 5, { delay: [2, 16] })
         }
         return
       }
       const age = now - a.at
-      if ((age > 1.2 && talking) || age > THINGS.cardboardStands || (s.stuff.trial?.id === 'cardboard' && age > 9)) {
+      if (s.lights.on || (age > 1.2 && (talking || facesThem(s))) || age > THINGS.cardboardStands || (s.stuff.trial?.id === 'cardboard' && age > 9)) {
         does(s, 'cardboard', 'down')
         echo(s, C.cardboardFalls, 5, { delay: [0.5, 4] })
         bump(s, 2)
-      } else if (Math.floor(age / 14) > Math.floor((age - 0.1) / 14)) echo(s, C.cardboard, 3, { delay: [0, 12], rest: 90 })
+      } else if (Math.floor(age / 14) > Math.floor((age - 0.1) / 14)) echo(s, C.cardboard, 3, { delay: [0, 12] })
     },
   },
   lamp: {

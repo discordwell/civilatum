@@ -31,9 +31,11 @@
   display: flex;
   align-items: center;
   gap: 12px 18px;
+  container: rb-foot / inline-size;
+  font-size: var(--t32);
   pointer-events: none;
 }
-@container (max-width: 640px) {
+@container (max-width: 640px) or (max-aspect-ratio: 1/1) {
   .rb-foot {
     flex-wrap: wrap-reverse;
   }
@@ -80,6 +82,22 @@
   letter-spacing: 0.06em;
   color: #0a4f86;
   background: #fff;
+}
+/* Beside your face in half a stream there is room for Play and its key: what is new about it is a sticker on the corner. */
+@container rb-foot (max-width: 11.5em) {
+  .rb-foot .rb-play:not(.spent) {
+    position: relative;
+    margin-top: 10px;
+    font-size: min(var(--t32), 13.4cqw);
+  }
+  .rb-foot .rb-play:not(.spent) em {
+    position: absolute;
+    right: -7px;
+    top: -13px;
+    font-size: max(12px, 0.46em);
+    box-shadow: 0 0 0 2px #0a4f86, 0 4px 8px rgba(0, 20, 50, 0.4);
+    rotate: 4deg;
+  }
 }
 /* Nothing in it for the game now. */
 .rb-play.spent {
@@ -260,8 +278,9 @@
 /* On the picture itself, in letters that read on any sky. */
 .rb-ahead {
   min-width: 0;
-  max-width: 60ch;
+  max-width: min(60ch, 100%);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   padding: 8px 13px 10px;
   border-radius: 10px;
@@ -291,7 +310,7 @@
   --floor: calc(var(--t20) * 1.4 + 44px + var(--face-up, 0px));
 }
 /* In half a stream there is no room beside Report a bug for the word that the next build waits: it stands over it, in a second row. */
-@container (max-width: 640px) {
+@container (max-width: 640px) or (max-aspect-ratio: 1/1) {
   .rb-game:has(.rb-controls .waits) {
     --floor: calc(var(--t20) * 1.4 + 94px + var(--face-up, 0px));
   }
@@ -506,7 +525,7 @@
   font-size: 0.5em;
   color: #fff6df;
 }
-@container (max-width: 640px) {
+@container (max-width: 640px) or (max-aspect-ratio: 1/1) {
   .rb-count {
     font-size: 9cqh;
   }
