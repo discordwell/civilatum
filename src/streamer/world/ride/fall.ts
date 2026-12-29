@@ -43,8 +43,10 @@ const T = {
   /** It comes to him by itself when it is this far away, or this much higher or lower. */
   far: 16,
   apart: 3.5,
+  /** After so long it is no longer funny: he stops rolling downhill, and the cheese comes to him from wherever it is. */
+  late: 3.6,
   /** Nobody waits longer than this. */
-  end: 12,
+  end: 6,
 }
 
 const at3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -114,7 +116,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   else rollAlone(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
-  if (t > T.end && f.on === LATER) f.heave = f.up = s.tick, (f.on = s.tick + Math.round((T.heave + T.hop) / DT))
+  if (t > T.end && f.on === LATER) f.still = f.up = f.heave = s.tick, (f.on = s.tick + Math.round((T.heave + T.hop) / DT))
 }
 
 // ---- he
@@ -150,11 +152,12 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     // It throws him back a little, and the ground turns him as he slides.
     v = at3(v, c.n, into * (1 + (into > 2 ? soft : 0)))
     const flat = at3(v, c.n, -dot(v, c.n))
-    v = at3(v, flat, -0.16)
+    const late = s.tick - f.tick > T.late / DT
+    v = at3(v, flat, late ? -0.5 : -0.16)
     const turn: V3 = [(c.n[1] * flat[2] - c.n[2] * flat[1]) / T.round, (c.n[2] * flat[0] - c.n[0] * flat[2]) / T.round,
       (c.n[0] * flat[1] - c.n[1] * flat[0]) / T.round]
     spin = at3(mul(spin, 0.55), turn, 0.45)
-    if (c.n[1] > 0.6 && Math.hypot(...v) < 2 && s.tick - f.tick > 20) rests(s, f)
+    if (c.n[1] > 0.6 && Math.hypot(...v) < (late ? 6 : 2) && s.tick - f.tick > 20) rests(s, f)
     break
   }
   f.him = { at, q: spun(m.q, spin, DT), v, w: spin }
@@ -313,7 +316,7 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
   if (far < 3.5 && it[1] > him[1] + 1 && f.alone.coin === LATER) return
   if (within(him, it)) return
   // Where it lies on something, or under it, he may stand right there and not have it.
-  const there = far < T.far && Math.abs(it[1] - him[1]) < T.apart && walks(w, near, him, it, T.middle)
+  const there = far < (s.tick - f.tick > T.late / DT ? 4 : T.far) && Math.abs(it[1] - him[1]) < T.apart && walks(w, near, him, it, T.middle)
   if (there && (f.alone.coin === LATER || Math.abs(there[1] - it[1]) < 1)) return
   let to: V3 = him
   for (let k = 0; k < 8 && to === him; k++) {

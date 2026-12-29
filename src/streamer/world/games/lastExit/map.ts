@@ -3,6 +3,7 @@ import { hex } from '../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../land/noise'
 import type { MapDef, Paint, Weather } from '../../types'
 import { desert } from './desert'
+import { back } from './home'
 import { nothing } from './nothing'
 import { DRIVE, street } from './street'
 import { at, FROM, GAP, LONG, near, type Leg } from './way'
@@ -80,10 +81,15 @@ const blend = (a: Air, b: Air, u: number): Air => {
   return { top: v(a.top, b.top), low: v(a.low, b.low), sun: v(a.sun, b.sun), glow: v(a.glow, b.glow), shade: v(a.shade, b.shade), haze: [mix(a.haze[0], b.haze[0], u), mix(a.haze[1], b.haze[1], u)],
     clouds: mix(a.clouds, b.clouds, u), rain: mix(a.rain, b.rain, u) }
 }
-/** The light so far along the road; `there`: seconds since they came down beyond the canyon. */
-export function light(way: number, there = -1): Weather {
+/** At night one sees as far as the lamp on the roof shines, or the headlights. */
+const night = (lamp: number): Weather => ({
+  top: [0.05, 0.05, 0.16], low: [0.09, 0.08, 0.22], sun: [0.4, 0.75, 0.55], glow: [0.52 + 0.16 * lamp, 0.52 + 0.06 * lamp, 0.82], shade: [0.26, 0.26, 0.5], haze: [16 + 12 * lamp, 62 + 74 * lamp], clouds: 0.12, rain: 0,
+})
+/** The light so far along the road; `lamp`: it is night, and how brightly it shines; `there`: seconds since they came down beyond the canyon. */
+export function light(way: number, there = -1, lamp: number | null = null): Weather {
   const evening = blend(LIGHT.street, LIGHT.desert, rise(FROM.bridge - 40, FROM.desert + 90, way))
   const late = blend(evening, LIGHT.nothing, rise(FROM.climb + 250, FROM.nothing + 90, way))
+  if (lamp !== null) return blend(night(lamp), LIGHT.end, there < 0 ? 0 : rise(0, 2.2, there))
   return there < 0 ? late : blend(late, LIGHT.end, rise(0, 2.2, there))
 }
 
@@ -91,3 +97,5 @@ export const exitMap: MapDef = {
   id: 'lastExit', half: 640, cell: 4, sea: null, land, paint, weather: LIGHT.desert, places: [street, desert, nothing],
   start: { at: [DRIVE.x, at(0).y, DRIVE.z], yaw: DRIVE.yaw },
 }
+/** For the way home. */
+export const homeMap: MapDef = { ...exitMap, id: 'lastExit.home', places: [...exitMap.places, back] }

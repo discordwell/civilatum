@@ -6,7 +6,7 @@ import type { Trip } from './state'
 
 /** Where it hangs in a picture `w` wide, in CSS pixels. Below 500 there is none. */
 export function mirrorOf(r: Trip, s: State, w: number): { x: number; y: number; w: number; h: number } | null {
-  if (w < 500 || r.phase === 'pack' || r.phase === 'end') return null
+  if (w < 500 || r.phase === 'pack' || r.stopped_ || (r.phase === 'end' && !r.chase)) return null
   const wide = Math.round(w * 0.28), t = (s.tick - r.since) / 60
   // It comes down once they sit in the car.
   const down = r.phase === 'out' ? Math.min(1, Math.max(0, (t - 1.1) / 0.3)) : 1

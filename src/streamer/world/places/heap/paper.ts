@@ -27,7 +27,6 @@ export interface Thrown {
   pressed: Pressed | null
   now: number
 }
-export const thrownOf = (s: State): Thrown | undefined => s.cast[THROW] as Thrown | undefined
 
 /** Where they come from: over the plate, out of the clouds; and where they hit the rim. */
 const CLOUD: V3 = [-26, 118, 330]
@@ -121,6 +120,12 @@ const actor: Actor<Thrown> = {
 
 export function throws(site: Site): void {
   site.actor(actor)
+  // Whoever comes up from the plate looks up: the whole mountain, and what comes out of the sky at it.
+  site.lens({ id: 'heap.arrive', at: [0, 10, 141], half: [18, 14, 26], blend: 1.3, eye(s) {
+    const { at: [x, y, z], yaw } = s.ride
+    if (s.fall || Math.sin(yaw) < 0.5) return null
+    return { at: [x + 2.8, y + 2.1, z + 16], aim: [x * 0.5 + 3, y + 14.5, z - 40], up: [0, 1, 0], wide: 0.92 }
+  } })
 }
 
 /** Whoever squeaks on the terrace is heard up there: the next one comes sooner, and it is meant for him. */

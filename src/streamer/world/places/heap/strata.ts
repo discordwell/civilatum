@@ -80,8 +80,8 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
 ]
 const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
 
-export function* strata(site: Site): Generator<void, void, void> {
-  const taken: (readonly [number, number, number])[] = []
+/** `taken`: where something else stands already. */
+export function* strata(site: Site, taken: (readonly [number, number, number])[]): Generator<void, void, void> {
   const free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > (q + r) * 0.82)
   let i = 0
   for (const [k, layer] of LAYERS.entries()) {
@@ -99,7 +99,7 @@ export function* strata(site: Site): Generator<void, void, void> {
         // Down the hill, more or less, and its top further than its foot.
         const down = ((b - 90) * Math.PI) / 180 + (site.dice() - 0.5) * 1.1
         const over = lean[0] + site.dice() * (lean[1] - lean[0])
-        site.put(prop, x, z, { y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
+        site.put(prop, x, z, { of: layer.id, y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
           yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] })
       }
       yield
@@ -129,14 +129,14 @@ export function* strata(site: Site): Generator<void, void, void> {
       const key = `${id} ${which}`
       let prop = small.get(key)
       if (!prop) small.set(key, prop = { id: `heap.small.${key}`, draw: dyed(make, args, LAYERS.find((l) => l.id === id)!.tint), seen: 90 })
-      site.put(prop, x, z, { y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
+      site.put(prop, x, z, { of: id, y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
     }
   }
   yield
 }
 
 /** The wide way at a bearing: how far out its middle is, and how high it lies. */
-function roadAt(site: Site, b: number): readonly [number, number] | null {
+export function roadAt(site: Site, b: number): readonly [number, number] | null {
   let best: readonly [number, number] | null = null
   let least = -2
   for (let r = 34; r < 90; r += 1) {

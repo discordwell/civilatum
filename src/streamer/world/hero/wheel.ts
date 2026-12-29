@@ -1,20 +1,28 @@
-import { hex, mix3, stamp, turned, within } from '../../deadwatch/ending/mesh'
-import { lathe } from '../../roll/props/kit'
+import { add, hex, mix3, stamp, sub, within } from '../../deadwatch/ending/mesh'
 import { cheese, openRind, spin } from '../../roll/cheese'
+import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
+import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
 import { bearing, ground, part, scale, size } from './frame'
+import { eachFrame, type HeroFrames } from './props'
+import { flamingo } from '../cast/flamingo'
+import { buoy } from './water'
 import { mouse } from './mouse'
+import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 
-const rind = openRind()
+const rind = openRind(), whole = openRind(true)
 /** Nobody has bitten it, and nobody has drawn the holes: a yellow cylinder. */
-const cylinder = part((m) => lathe(m, turned([0, 0, 0], 0, Math.PI / 2), [[-0.485, 0.965], [-0.45, 1], [0.45, 1], [0.485, 0.965]], hex(0xffcf33), 40))
+const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
+  [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
-  if (s.ride.kind === 'wheel' && s.ride.whole) stamp(m, cylinder, hub, radius)
-  else if (s.map.startsWith('mouseGame')) cheese(m, scale(hub, radius), true)
+  if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
+  const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
+  if (s.ride.kind === 'wheel' && s.ride.whole) stamp(m, grey ? blank : whole, hub, radius)
+  else if (grey) cheese(m, scale(hub, radius), true)
   else stamp(m, rind, hub, radius)
 }
 
@@ -116,7 +124,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   }
   const wet = (w.map.sea !== null && r.at[1] < w.map.sea) ||
     w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2]))
-  if (wet) {
+  if (wet && !r.ring) {
     const paddle = t * 7 + 1.28
     toward(p, 1, { coil: 0.45, roll: -0.43, nod: 0.47, side: 0.12 * Math.sin(paddle),
       feet: pair(0.04, -0.26, 0.91), hands: pair(0, 0, 0.95), ears: -0.5, curl: 0.2, lift: -0.43 })
@@ -148,16 +156,31 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   }
 }
 
-export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot) {
+export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   const road = ground(r.at, r.yaw, r.up)
   const tilt = r.lean
-  const notch = r.air ? 0 : Math.max(0, T.wedge - Math.abs(wrap(r.turn)))
+  const notch = r.air || r.whole ? 0 : Math.max(0, T.wedge - Math.abs(wrap(r.turn)))
   const rim = r.radius * (Math.cos(tilt) * Math.cos(notch) + Math.abs(Math.sin(tilt)) * 0.45)
-  const hub = local(road, [0, rim, 0], 0, tilt)
-  drawWheel(m, s, within(hub, spin(r.turn)), r.radius)
-  const top = clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
-  const foot = local(hub, [0, r.radius * Math.cos(top * 0.68), 0])
+  const has = (bug: string) => s.bugs.includes(bug)
+  const turn = has('cubeWheel') ? tumbled(r) : r.turn
+  const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
+  const from = m.n
+  drawWheel(m, s, within(hub, spin(turn)), r.radius)
+  // Under a giant it has no air left in it.
+  if (has('mouseGiant')) giant(m, from, r.at, 1.16, 0.45)
+  const top = r.whole ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
+  const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
+  const seat = local(hub, [0, up - (has('mouseGiant') ? 1.05 : 0), 0])
+  const foot = has('mouseWalks') ? afoot(s, r, w) : seat
+  if (r.ring) buoy(m, road, r)
   const eye = bearing(foot, shot)
+  if (s.gear?.flamingo) {
+    const turn = eye * 0.33, nod = 0.07 * Math.sin(s.tick / 6), wobble = r.lean * -0.46
+    const f = scale(foot, 0.51)
+    flamingo(m, f, { turn, nod, wobble })
+    const neck = local(local(f, [-0.21, 1.204, 0], 0, wobble, -0.083), [0.457, 0, 0], turn)
+    return scale(local(local(neck, [0.609, 1.362, 0], 0, 0, nod), [0, 0.34, 0]), size / 0.51)
+  }
   const p = standing()
   action(p, s, r, w, eye)
   // When the gap reaches his toes he takes one big step across it.
@@ -170,5 +193,12 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot) {
       p.toes[i] = mix(p.toes[i], -side * 0.56, split)
     }
   }
-  return mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1)
+  if (has('mouseMissing')) return sign(m, s, foot)
+  const begins = m.n
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)
+  if (!has('mouseGiant')) return lid
+  giant(m, begins, foot.o, GIANT)
+  const grown = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })
+  if (frames) eachFrame(frames, grown)
+  return grown(lid)
 }

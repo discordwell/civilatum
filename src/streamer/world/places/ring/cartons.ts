@@ -11,7 +11,8 @@ import { along } from './road'
 // ROAD CLOSED: a wall of forty cartons across the whole road. Whoever is fast goes through it, and it bursts. When nobody looks
 // somebody puts it up again, and gets the letters mixed up.
 
-const AT = 628, WIDE = 8, HIGH = 5, SIZE = 0.75
+export const AT = 628
+const WIDE = 8, HIGH = 5, SIZE = 0.75
 const WORDS = [['ROAD', 'CLOSED'], ['DOOR', 'SCALED'], ['LOAD', 'CODERS']]
 const card = hex(0xd08d52), pale = hex(0xe9b77f), tape = hex(0xf3dca6)
 
@@ -28,7 +29,12 @@ const CARTON: LooseKind = {
 /** From so many metres a second on he goes through. */
 const FAST = 6.6
 /** How often it has been put up again; the tick at which it came down, 0 while it stands; and how fast he was. */
-interface WallMe { times: number; broken: number; how: number }
+interface WallMe { times: number; broken: number; how: number; push: { v: number; aside: number } | null }
+/** Somebody else goes through it: so fast along the ring, so far to the right of its middle. */
+export function breakThrough(s: State, v: number, aside: number): void {
+  const me = s.cast.cartons as WallMe | undefined
+  if (me && !me.broken) me.push = { v, aside }
+}
 
 export function cartons(site: Site): void {
   const mid = along(AT)
@@ -51,12 +57,17 @@ export function cartons(site: Site): void {
   let homes: World['loose'] = []
   const wall: Actor<WallMe> = {
     id: 'cartons', at: [mid.x, y, mid.z], wakes: 230, seen: 230,
-    begin: () => ({ times: 0, broken: 0, how: 0 }),
+    begin: () => ({ times: 0, broken: 0, how: 0, push: null }),
     step(me, s, w) {
       if (first < 0) {
         first = w.loose.findIndex((l) => l.kind === CARTON)
         homes = w.loose.slice(first, first + place.length)
       }
+      if (!me.broken && me.push) {
+        me.how = 0
+        burst(me, s, me.push.v, me.push.aside)
+      }
+      me.push = null
       if (!me.broken) through(me, s)
       else if (s.tick - me.broken < 26 && !s.fall && me.how > FAST) s.ride.v = Math.sign(s.ride.v || 1) * Math.max(Math.abs(s.ride.v), me.how * 0.88)
       let gone = 0
@@ -102,8 +113,11 @@ export function cartons(site: Site): void {
     const [ahead, aside] = [d[0] * f.x[0] + d[2] * f.x[2], d[0] * f.z[0] + d[2] * f.z[2]]
     const v = r.v * Math.cos(r.yaw - mid.yaw)
     if (s.fall || Math.abs(v) < FAST || ahead * v > 0 || Math.abs(ahead) > 1.9 + Math.abs(v) / 40 || Math.abs(aside) > WIDE * SIZE || d[1] > HIGH * SIZE * 2) return
-    me.broken = s.tick
     me.how = Math.abs(r.v)
+    burst(me, s, v, aside)
+  }
+  function burst(me: WallMe, s: State, v: number, aside: number): void {
+    me.broken = s.tick
     const moved = new Map(s.loose.map((l) => [l.i, l]))
     place.forEach(({ row, col }, k) => {
       const [u, up] = [(col - (WIDE - 1) / 2) * SIZE * 2 - aside, row * SIZE * 2 - 0.6]

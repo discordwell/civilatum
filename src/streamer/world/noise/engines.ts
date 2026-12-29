@@ -6,6 +6,7 @@ import { FLOORS } from './floors'
 import { gears, type Gears } from './gears'
 import { knock } from './knocks'
 import type { Held, Mixer } from './mixer'
+import { kept } from './shelf'
 
 // Motors. In a cylinder it goes bang so many times a turn, no two alike, and a pipe behind it rings at its own pitch: what
 // one hears of the turning is the bangs, what one hears of the car is the pipe.
@@ -34,29 +35,26 @@ const MOTORS: Record<'racer' | 'stunt' | 'family', Motor> = {
   },
   // Eight of them, and none in time with the next.
   stunt: {
-    bangs: 236, beat: [1, 0.55, 0.86, 0.4, 0.95, 0.62, 0.5, 0.8], ms: 4.6, dirt: 0.22, idle: 0.15, pipe: [[92, 2.2, 1.6], [240, 2.4, 1.2], [760, 2, 0.6]], shut: 900, open: 4200, gain: 1.15,
+    bangs: 236, beat: [1, 0.55, 0.86, 0.4, 0.95, 0.62, 0.5, 0.8], ms: 4.6, dirt: 0.22, idle: 0.15, pipe: [[92, 2.2, 1.6], [240, 2.4, 1.2], [760, 2, 0.6]], shut: 900, open: 4200, gain: 0.85,
   },
   // Four, one of which only comes when it wants to, and a belt that has something to say about it.
   family: {
     bangs: 118, beat: [1, 0.8, 0.92, 0.2], ms: 5.5, dirt: 0.25, idle: 0.24, pipe: [[118, 2.6, 1.5], [335, 3, 0.9], [890, 2.5, 0.4]], shut: 700, open: 2300, gain: 0.95,
-    loose: (dice, i) => (i % 8 === 5 ? { w: chirp(2100 + 500 * dice()), gain: 0.16 } : i % 4 === 1 ? { w: push(0.7, dice, 0.6), gain: 2.6 * dice() } : null),
+    loose: (dice, i) => (i % 8 === 5 ? { w: chirp(2100 + 500 * dice()), gain: 0.07 } : i % 4 === 1 ? { w: push(0.7, dice, 0.6), gain: 2.6 * dice() } : null),
   },
 }
 function chirp(f: number): Wave {
   let p = 0
   return make(0.05, (t) => ((p += (TAU * f * (1 + 0.25 * (t / 0.05))) / RATE), Math.sin(p) * Math.sin((Math.PI * t) / 0.0502)))
 }
-const loops = new Map<string, Wave>()
 /** So many turns of it, written down at half speed. */
 const WRITTEN = 0.5
-function loopOf(model: keyof typeof MOTORS): Wave {
-  let w = loops.get(model)
-  if (w) return w
+export const loopOf = (model: keyof typeof MOTORS): Wave => kept(`motor.${model}`, () => {
   const k = MOTORS[model]
   const dice = rng(model.length * 17)
   const gap = 1 / (k.bangs * WRITTEN)
   const n = k.beat.length * Math.max(6, Math.round(1.6 / gap / k.beat.length))
-  w = wave(n * gap)
+  const w = wave(n * gap)
   for (let i = 0; i < n; i++) {
     const g = k.beat[i % k.beat.length] * (0.92 + 0.16 * dice())
     // It pushes, and it sucks back.
@@ -65,14 +63,11 @@ function loopOf(model: keyof typeof MOTORS): Wave {
     const extra = k.loose?.(dice, i)
     if (extra) add(w, extra.w, i * gap, extra.gain * 0.05, true)
   }
-  loops.set(model, level(w, -30, 0.9))
-  return w
-}
+  return level(w, -30, 0.9)
+})
 
 /** A tyre that slides sings: it holds, lets go and holds again, some hundred times a second. */
-let singing: Wave | null = null
-function skid(): Wave {
-  if (singing) return singing
+export const skid = (): Wave => kept('tyre.skid', () => {
   const dice = rng(23)
   const w = wave(2)
   let [p, q, f, g] = [0, 0, 1, 1]
@@ -87,8 +82,8 @@ function skid(): Wave {
   // Where it begins again nothing may jump.
   const seam = 2200
   for (let i = 0; i < seam; i++) out[i] = out[i] * (i / seam) + out[out.length - seam + i] * (1 - i / seam)
-  return (singing = level(out.slice(0, out.length - seam), -24, 0.5))
-}
+  return level(out.slice(0, out.length - seam), -24, 0.5)
+})
 
 export interface Engine {
   /** `loud` and `pan` for one that somebody else drives. */
@@ -126,7 +121,8 @@ export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family'): Engine {
         return sum.connect(lp)
       })
       const turns = k.idle + (1 - k.idle) * g.turns
-      voice.rate.setTargetAtTime(turns / WRITTEN, t, 0.025)
+      // It never runs quite evenly.
+      voice.rate.setTargetAtTime((turns / WRITTEN) * (1 + 0.009 * Math.sin(t * 5.3) + 0.007 * Math.sin(t * 13.1)), t, 0.025)
       lp!.frequency.setTargetAtTime(k.shut + (k.open - k.shut) * (gas ? 0.35 + 0.65 * g.turns : 0.25 * g.turns), t, 0.04)
       voice.pan(pan, t)
       voice.gain(1.5 * far * k.gain * (0.42 + 0.4 * g.turns + (gas ? 0.3 : 0)) * (g.shifts ? 0.45 : 1), t, 0.02)
@@ -151,13 +147,12 @@ export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family'): Engine {
 export function tyres(mx: Mixer) {
   let song: Held | null = null
   let spray: Held | null = null
-  let grit: Wave | null = null
   return {
     slide(floor: Floor, slip: number, v: number, t: number, pan = 0) {
       const k = clamp((Math.abs(slip) - 1.6) / 6) ** 0.7
       const hard = FLOORS[floor].hard > 0.5 && floor !== 'ice'
       if (k > 0 && hard) song ??= mx.hold(skid(), t, 'ground')
-      if (k > 0 && !hard) spray ??= mx.hold((grit ??= level(pass(pass(hiss(1.7, rng(9)), 'high', 500), 'low', 5200), -28)), t, 'ground')
+      if (k > 0 && !hard) spray ??= mx.hold(kept('tyre.spray', () => level(pass(pass(hiss(1.7, rng(9)), 'high', 500), 'low', 5200), -28)), t, 'ground')
       if (song) {
         // The wider it goes the deeper it groans.
         song.rate.setTargetAtTime(1.12 - 0.3 * k + 0.12 * clamp(Math.abs(v) / 25), t, 0.05)

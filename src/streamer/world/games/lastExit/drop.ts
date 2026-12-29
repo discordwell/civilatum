@@ -1,6 +1,6 @@
 // What has come off the roof: it bounces down the road behind them, is grey, is gone. What the storm takes flies into its mouth.
-import { add, atIn, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { thing, THINGS, type ThingId } from '../../places/exit/luggage'
+import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { good, setDown } from './goods'
 import type { World } from '../../types'
 import type { Dropped, Trip } from './state'
 
@@ -15,7 +15,7 @@ export function drop(r: Trip, id: string, at: V3, v: V3, tick: number, eaten = 0
 export function stepDropped(r: Trip, w: World, tick: number) {
   for (const d of r.dropped) {
     if (d.eaten) continue
-    const half = Math.min(...THINGS[d.id as ThingId].size) / 2
+    const half = Math.min(...good(d.id).size) / 2
     d.v = [d.v[0] * 0.998, d.v[1] - G * DT, d.v[2] * 0.998]
     d.at = add(d.at, d.v, DT)
     d.turn = add(d.turn, d.spin, DT)
@@ -37,8 +37,7 @@ const flat = (a: number) => Math.round(a / (Math.PI / 2)) * (Math.PI / 2)
 /** `mouth`: where the storm's head is, if it is there. */
 export function drawDropped(s: Sink, r: Trip, mouth: V3 | null, tick: number) {
   for (const d of r.dropped) {
-    const id = d.id as ThingId, on = id === 'lamp' ? 1 : undefined
-    const { size } = THINGS[id]
+    const { size } = good(d.id)
     let k = 1, at = d.at
     if (d.eaten) {
       const u = Math.min(1, (tick - d.eaten) / 34)
@@ -47,6 +46,6 @@ export function drawDropped(s: Sink, r: Trip, mouth: V3 | null, tick: number) {
     }
     const f: Frame = turned(at, d.turn[1], d.turn[0], d.turn[2])
     const o = atIn(f, [0, (-size[1] / 2) * k, 0])
-    stamp(s, thing(id, on), { o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] })
+    setDown(s, d.id, { o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] })
   }
 }

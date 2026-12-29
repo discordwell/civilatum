@@ -19,7 +19,7 @@ export { stuntCar } from './stunt'
 // 1 luggage, 2 roof/hatch, 3..6 doors, 7 bonnet and shell, 8..11 wheels, 12 seat, 13..15 books, 16 steering.
 export { familyCar, type FamilyCarPose } from './familyCar'
 // ox stands between the shafts. sag (m) at sagX, sagZ in body space. roof is the contact frame.
-// barrels, coupled (short drawbar), current (radians), reins (external target replaces shafts), slack.
+// barrels, coupled (short drawbar), current (radians), reins (external target replaces shafts), slack, held (no reins: the driver draws his).
 export type { WagonPose } from './wagon'
 export { coveredWagon } from './wagon'
 // The unoccupied red box car takes only turn, honk and hit.
@@ -52,7 +52,7 @@ export { cone, coneCrowd } from './cone'
 
 // talk opens mouth, point raises right hand, wave raises left, sleep shuts eyes. look yaw, lean right angle,
 // out -1..1 hangs out either side. sit=1 puts hips on the frame origin. Dog always sits. spin turns the propeller.
-// scream, getOut (-1 left to +1 right, from passenger frame), run to step cycles, carry raises hands to load.
+// tee=1 holds both arms straight out. scream, getOut (-1 left to +1 right, from passenger frame), run to step cycles, carry raises hands to load.
 // pointAt aims at a world point, map turns Mom's paper, swing swings Grandma's handbag. Omit to go without.
 export type { FamilyPose } from './doll'
 export { mom } from './mom'
