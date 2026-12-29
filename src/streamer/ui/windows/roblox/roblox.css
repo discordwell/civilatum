@@ -290,6 +290,12 @@
 .sm-roblox.playing {
   --floor: calc(var(--t20) * 1.4 + 44px + var(--face-up, 0px));
 }
+/* In half a stream there is no room beside Report a bug for the word that the next build waits: it stands over it, in a second row. */
+@container (max-width: 640px) {
+  .rb-game:has(.rb-controls .waits) {
+    --floor: calc(var(--t20) * 1.4 + 94px + var(--face-up, 0px));
+  }
+}
 .rb-controls {
   position: absolute;
   left: var(--face-l, 0px);
