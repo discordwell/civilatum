@@ -26,6 +26,7 @@ export const holds = (r: Rules): boolean => r.slow > 0 && r.slow % 4 !== 0
 /** What his keys do. With both paws up, or over nothing, they do nothing. */
 export function steered(r: Rules, s: State, input: Input): Input {
   if (input.lean) r.steers = true
+  if (s.fall && r.sails) return {}
   if (r.scene === 'ready' || r.scene === 'drive') {
     const { at } = carOf(s), { v, yaw, way } = going(s)
     if (!r.steers && (input.drive ?? 0) > 0) return { ...input, ...bot(r, s) }
@@ -51,6 +52,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   if (r.began === null && r.scene === 'drive') r.began = s.tick
   if (r.scene !== 'ready' && r.scene !== 'won') r.time++
 
+  if (!s.fall) r.sails = false
   stone(r, s, c, plan)
   spring(r, s, c)
   plough(r, s, c)
@@ -68,6 +70,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
     case 'flat': paper(r, s, c); break
     case 'dusk': dusk(r, s, c); break
     case 'sorry': sorry(r, s, c); break
+    case 'lands': done(r, s, plan); break
     case 'won': cheer(r, s, c, plan); break
   }
   r.fast = going(s).v
@@ -82,7 +85,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
 function act(r: Rules, s: State): void {
   const t = s.tick - r.since
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
-    : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
+    : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 && !s.fall ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
   s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
 }
@@ -116,13 +119,18 @@ function spring(r: Rules, s: State, c: Car): void {
 const SAILS = { time: 1.25, g: 13 }
 function stone(r: Rules, s: State, c: Car, plan: Plan): void {
   const wall = plan.walls.find((b) => b.heavy)
-  if (!wall || s.fall || r.fast < 7 || !s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')) return
-  const { ahead } = going(s)
-  if (Math.hypot(wall.at[0] - c.at[0], wall.at[2] - c.at[2]) > 5) return
-  throwOut(s, c, [ahead[0] * r.fast, 0, ahead[2] * r.fast], { at: c.at, n: [-ahead[0], 0, -ahead[2]], hard: r.fast + 6, floor: 'stone' })
+  // At full speed the engine has thrown him out already.
+  const flies = s.fall?.kind === 'thrown' && s.fall.tick === s.tick
+  if (!wall || (s.fall && !flies) || Math.hypot(wall.at[0] - c.at[0], wall.at[2] - c.at[2]) > 5) return
+  if (!flies) {
+    if (r.fast < 7 || !s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')) return
+    const { ahead } = going(s)
+    throwOut(s, c, [ahead[0] * r.fast, 0, ahead[2] * r.fast], { at: c.at, n: [-ahead[0], 0, -ahead[2]], hard: r.fast + 6, floor: 'stone' })
+  }
   const fall = s.fall as State['fall'], to = plan.greens[wall.lane]?.at
   if (!fall || !to) return
   const { at } = fall.him, t = SAILS.time
+  r.sails = true
   fall.him.v = [(to[0] - at[0]) / t, (to[1] + 1.6 - at[1]) / t + (SAILS.g * t) / 2, (to[2] - at[2]) / t]
 }
 
@@ -179,6 +187,8 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     const over = Math.abs(aside) > 0.9 ? Math.sign(aside) : -turnOf(i)
     faint(s, g, yaw - over * (Math.PI / 2))
     r.greens++
+    // It is soft.
+    if (s.fall) s.fall.him.v = [s.fall.him.v[0] * 0.3, 3, s.fall.him.v[2] * 0.3]
     r.tada = s.tick
     say(s, 'green', 4, g.at, 1, `${r.greens}`)
     utter(r.mouth, s, 'tada', 1)

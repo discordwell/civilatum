@@ -61,10 +61,10 @@ export function makeWay(w: World, s: State, him: V3, ahead: V3): void {
     if (l.quiet > 0 || l.at[1] < PLATE.top + 1) continue
     const d = [l.at[0] - eye[0], l.at[1] - eye[1], l.at[2] - eye[2]]
     const u = Math.max(-0.15, Math.min(0.85, (d[0]! * to[0]! + d[1]! * to[1]! + d[2]! * to[2]!) / long))
-    const off = [0, 1, 2].map((k) => d[k]! - to[k]! * u), far = Math.hypot(...off)
-    const room = 1.7 + w.loose[l.i]!.kind.half[2] * 1.25
+    const off = [0, 1, 2].map((k) => d[k]! - to[k]! * u + (k === 1 ? 0.35 : 0)), far = Math.hypot(...off)
+    const room = 2.5 + w.loose[l.i]!.kind.half[2] * 1.4
     if (far > room) continue
-    const k = (room - far) * 0.5
+    const k = (room - far) * 0.75
     // Up if it is over the line, down if under it, and always outwards.
     l.at = [0, 1, 2].map((n) => l.at[n]! + (off[n]! / (far || 1)) * k * 0.7) as unknown as V3
     l.v = [0, 1, 2].map((n) => l.v[n]! + (off[n]! / (far || 1)) * k * 7) as unknown as V3
