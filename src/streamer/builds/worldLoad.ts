@@ -18,6 +18,9 @@ const mapOf = (game: Game<any>, level: number): MapDef => game.maps?.(level) ?? 
 export const loaded = (build: BuildId, level = 0): Loaded | null =>
   ready?.build === build && ready.g.w.map.id === mapOf(ready.g.game, level).id ? ready.g : null
 
+/** The same, in whichever round it was played last. */
+export const loadedAny = (build: BuildId): Loaded | null => (ready?.build === build ? ready.g : null)
+
 /** `rest` is waited for after every slice of a few milliseconds, so that the desk goes on meanwhile. */
 export async function load(build: BuildId, level = 0, rest?: () => Promise<void>): Promise<Loaded> {
   const get = GAMES[build]

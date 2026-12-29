@@ -99,7 +99,7 @@ export function* scenery(site: Site): Generator<void, void, void> {
   yield
   // Over the river, and into it.
   low(site)
-  sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x - 3.6, BRIDGE.z + 1.4, { yaw: -Math.PI / 2 - 0.25 })
+  sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x - 5.8, BRIDGE.z + 2.4, { yaw: -Math.PI / 2 - 0.35 })
   plank(site, PLANK.from, PLANK.to, 2.4)
   const stage = turned(STAGE.at, (158 * Math.PI) / 180)
   site.draw((s) => {

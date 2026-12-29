@@ -1,9 +1,10 @@
 // The show, heard: a score of beats at the picture's own seconds (timing.ts), made with the store-free synth. The button goes
-// down, the title lands, a march runs after the counter and climbs a key with every bar; when the counter sticks there is
-// nothing but a heart and one string; and the hit has the whole band, the crowd and the fireworks. The set switches off.
+// down, the title lands, a march runs after the counter and climbs a key with every bar, and through it they come whistling out
+// of the sky; when the counter sticks there is nothing but a heart, one string and Greg, who chews; and the hit has the whole
+// band, the crowd and the fireworks. The set switches off.
 import { bell, leveled, mallet, mtof, noise, rng, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
-import { FIREWORKS, climb, launch } from './timing'
+import { COMES, FIREWORKS, climb, launch } from './timing'
 
 export interface Beat {
   /** Seconds into the show. */
@@ -44,6 +45,19 @@ const boom = (o: Out, t: number, peak: number, d = 1): void => {
   noise(o, { t, a: 0.001, d: 0.22, peak: peak * 0.6, lp: 900 })
 }
 const squeak = (o: Out, t: number, f: number, up = 1.5): void => void tone(o, { t, f, to: f * up, glide: 0.07, a: 0.004, hold: 0.04, d: 0.07, peak: 0.07, send: 0.2 })
+/** Somebody falls past, from up there to down here; and somebody lands on something that gives. */
+const falls = (o: Out, t: number, pan: number, peak: number, high = 1900): void =>
+  void tone(o, { t: t - 0.38, f: high, to: high * 0.3, glide: 0.62, a: 0.1, hold: 0.34, d: 0.18, peak, pan, vib: [17, 40] })
+const boing = (o: Out, t: number, f: number, peak: number, pan = 0): void => void tone(o, { t, f, to: f * 2.4, glide: 0.22, type: 'triangle', a: 0.004, hold: 0.1, d: 0.22, peak, pan, vib: [23, 120] })
+/** Greg: a stalk of daisy; and what an ox says who has sat down on a cheese. */
+const chew = (o: Out, t: number): void => {
+  noise(o, { t, a: 0.01, d: 0.05, peak: 0.13, bp: 620, q: 1.6 })
+  noise(o, { t: t + 0.07, a: 0.004, d: 0.035, peak: 0.08, bp: 1500, q: 2 })
+}
+const moo = (o: Out, t: number, peak: number): void => {
+  tone(o, { t, f: 118, to: 146, glide: 0.18, type: 'sawtooth', a: 0.05, hold: 0.42, d: 0.3, peak, lp: 420, lpTo: 760, q: 2.2, send: 0.2 })
+  tone(o, { t: t + 0.4, f: 146, to: 92, glide: 0.4, type: 'sawtooth', a: 0.05, hold: 0.2, d: 0.3, peak: peak * 0.7, lp: 700, lpTo: 260, q: 2, send: 0.2 })
+}
 /** A whistle up, the bang, and what crackles down after it. */
 function rocket(o: Out, t: number, i: number): void {
   const pan = i % 2 ? 0.5 : -0.5
@@ -162,14 +176,25 @@ export function launchScore(): Beat[] {
   const roll = whenBeat(12)
   for (let n = 0; n < 26; n++) add(roll + ((launch.stick - roll) * n) / 26, (o, t) => snare(o, t, 0.05 + n * 0.0085))
   add(roll, (o, t) => noise(o, { t, a: launch.stick - roll - 0.05, d: 0.05, peak: 0.17, bp: 620, bpTo: 2100, q: 0.7, send: 0.1 }))
+  // They come (island/mice.ts): the first lands beside him, one uses Greg as a trampoline, the others go by.
+  add(COMES.first - 0.4, (o, t) => falls(o, t + 0.4, -0.4, 0.05))
+  add(COMES.first, (o, t) => (boing(o, t, 210, 0.1, -0.4), squeak(o, t + 0.24, 2100)))
+  add(COMES.greg - 0.4, (o, t) => falls(o, t + 0.4, 0.3, 0.05, 2300))
+  add(COMES.greg, (o, t) => boing(o, t, 130, 0.2, 0.3))
+  COMES.past.forEach((at, i) => add(at - 0.4, (o, t) => falls(o, t + 0.4, i % 2 ? -0.6 : 0.6, 0.045, 1500 + (i % 4) * 260)))
+  // One cheese comes down with nobody on it.
+  add(COMES.cheese, (o, t) => [0, 0.17, 0.3, 0.39].forEach((late, i) => mallet(o, { t: t + late, f: 190 + i * 14, peak: 0.2 - i * 0.045, d: 0.1, pan: 0.15 })))
   FIREWORKS.forEach((at, i) => add(at - 0.45, (o, t) => rocket(o, t + 0.45, i)))
 
-  // One short. A heart, a string, and somebody breathes in.
+  // One short. A heart, a string, and Greg.
   add(launch.stick, (o, t) => {
     noise(o, { t, d: 0.05, peak: 0.12, bp: 1400, q: 1 })
     tone(o, { t, f: mtof(91), type: 'triangle', a: 0.05, hold: launch.slam - launch.stick - 0.12, d: 0.06, peak: 0.03, vib: [13, 34] })
     for (const [late, peak] of [[0.12, 0.34], [0.27, 0.22], [0.52, 0.36], [0.67, 0.24]] as const) tone(o, { t: t + late, f: 68, to: 40, glide: 0.08, a: 0.004, d: 0.13, peak })
+    for (const late of [0.06, 0.2, 0.42]) chew(o, t + late)
   })
+  add(launch.slam - 0.36, (o, t) => tone(o, { t, f: 860, to: 210, glide: 0.34, a: 0.02, hold: 0.26, d: 0.06, peak: 0.06, pan: 0.2 }))
+  add(launch.slam + 0.14, (o, t) => moo(o, t, 0.2))
   add(launch.slam - 0.3, (o, t) => noise(o, { t, a: 0.27, d: 0.02, peak: 0.2, bp: 500, bpTo: 6500, q: 0.8 }))
 
   // And home.
@@ -216,6 +241,13 @@ export function launchScore(): Beat[] {
     tone(o, { t, f: 150, to: 620, glide: 0.18, a: 0.004, d: 0.24, peak: 0.24, vib: [19, 90] })
     squeak(o, t + 0.22, 2500)
     squeak(o, t + 0.36, 2900, 1.7)
+  })
+
+  // It comes down on Greg. And the little one has a helmet to take off, too.
+  add(COMES.helmet, (o, t) => (mallet(o, { t, f: 523, peak: 0.24, d: 0.22, pan: 0.3 }), noise(o, { t, d: 0.03, peak: 0.14, bp: 2600, q: 1.2, pan: 0.3 })))
+  add(COMES.tiny, (o, t) => {
+    tone(o, { t, f: 620, to: 2200, glide: 0.04, a: 0.001, d: 0.06, peak: 0.16 })
+    squeak(o, t + 0.24, 4100, 1.4)
   })
 
   // Off: everything that rings falls down the tube, the line snaps to a dot, and the dot goes.

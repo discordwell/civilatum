@@ -13,7 +13,7 @@ import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
 import type { Now, Ox, Run } from './run'
 import { seats, sway } from './tower'
-import { CALL, herdOf, hush, lines, nameOf, once, reads, tell } from './words'
+import { CALL, MORE, herdOf, hush, lines, nameOf, once, reads, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
 
@@ -45,7 +45,7 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   }
   const run: Run = {
     level, round, best, key: { drive: 0, lean: 0, jump: false, squeak: false }, now: 'road', t: 0, done: false,
-    oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 0, fresh: false, buffers: null,
+    oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 0, fresh: false, told: 0, buffers: null,
     off: 0, first: 0, idle: 0, stuck: 0, gait: 0, hop: 0, hopV: 0, late: 0, squeaks: [], heard: 0,
     flower: null, eaten: [], fuel: 100, kicked: [], crash: 0, goods: null, hour: round.hour,
     float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, bridge: null, across: false, rounds: 0, splashes: [], most: 0,
@@ -145,31 +145,31 @@ function walksOn(r: Run, s: State, c: Car): void {
 }
 
 /**
- * At the herd, in ticks since one can read what it is about (words.ts CALL), or since the last one was called: how long a W still
- * is one from before he had read it; how long he stands there with W down and nobody called, with W down and some up there, and
- * with no key at all.
+ * At the herd, in ticks. `reads`: how long a W still is one from before he had read what E does (words.ts CALL); `first`: how long he
+ * stands there with W down and has called nobody; `more`: with W down and some up there, since one can read that W goes (MORE);
+ * `idle`: with no key at all.
  */
-const WAITS = { reads: 75, first: 300, more: 130, idle: 360 }
+const WAITS = { reads: 75, first: 300, more: 100, idle: 360 }
 /**
  * He squeaks, and one more gets on. True: enough, and off they go. As long as somebody waits it takes a W that is meant: one
- * pressed by somebody who knows of E. Any other only means the road, whether he has held it since or pressed it again because
- * nothing moved, and it counts after a while.
+ * pressed by somebody who could read what it does. Any other only means the road, whether he has held it since or pressed it again
+ * because nothing moved, and it counts after a while.
  */
 function calls(r: Run, s: State, key: Required<Input>): boolean {
-  if (r.t === 1) Object.assign(r, { called: 0, fresh: false })
+  if (r.t === 1) Object.assign(r, { called: 0, fresh: false, told: 0 })
   if (!r.tower.length) return false
   const herd = herdOf(r)
   if (r.called || reads(r, s, CALL)) r.called++
+  r.told = reads(r, s, MORE) ? r.told + 1 : 0
   if (key.squeak && herd.length && !r.oxen.some((o) => o.where === 'leaps' && o.t < 26)) {
     r.called = 1
     up(r, s, herd[0]!)
   }
-  const flies = r.oxen.some((o) => o.where === 'leaps')
-  if (key.drive <= 0 && (flies || r.tower.length > 1 || r.called > WAITS.reads)) r.fresh = true
-  if (flies) return false
+  if (key.drive <= 0 && (r.told || (r.tower.length === 1 && r.called > WAITS.reads))) r.fresh = true
+  if (r.oxen.some((o) => o.where === 'leaps')) return false
   if (!herd.length) return key.drive > 0 || (r.called || r.t) > 240
-  if (key.drive > 0 && r.fresh) return true
-  return r.called > (key.drive <= 0 ? WAITS.idle : r.tower.length > 1 ? WAITS.more : WAITS.first)
+  if (key.drive > 0) return r.fresh || (r.tower.length > 1 ? r.told > WAITS.more : r.called > WAITS.first)
+  return r.called > WAITS.idle
 }
 
 const yokeOf = (c: Car) => { const p = yoke(c, 0, 1); return [p.x, 0, p.z] as const }

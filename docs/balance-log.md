@@ -22,6 +22,31 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: the SUN only gets somebody who stops. Rounds four and seven are half as long for a beginner, and as long as before for somebody good. Falls are for whoever does not steer.
 - **Measured** (scripts, W always held, A or D all the way, eight starts each; late by 0.25 s, by 0.4 s): round four 46 to 61 s with 0 to 1 falls (73 to 122 s, 3 to 8), 60 to 90 s with 0 to 2, one of 243 (20 to 300 s, up to 47); round seven 34 to 127 s
   (19 to 169 s, up to 12), 83 to 186 s (six of eight not in 300 s). The autopilot 34, 34, 38, 41, 36, 38, 42 s. From the last green thing to the sign 12 s (14).
+## 2026-12-29: on day 1 Interest moves
+
+- **What** (`AUDIENCE.day1Floor`, new): day 1 still opens at 55, and Interest may now fall to 40; until today it could not fall under the 55 it opened at.
+- **Why**: two newcomers, each without knowing of the other: "stuck at 55 whatever I do", "don't know what it does". Measured (8 seeds): a beginner sat on that floor for 77% of the day.
+- **Expect**: one sees on the first day that chat drifts off and comes back. Day 1's money for a beginner about $73,000 -> $66,000, fans the same; a person who plays well loses about $2,500.
+- **What happened**:
+
+## 2026-12-29: a sponsor's seconds run back, they do not vanish
+
+- **What** (`sim/systems/inbox/index.ts`, deals of the kind `onAir`): a deal that wants its source on the stream for 45 to 150 s used to start from 0 whenever the source was off for a moment. Now the seconds run back
+  while it is off, one for one, and it is lost only when they have run out after its last start.
+- **Why**: a newcomer had 30 of 60 s, looked at the Roblox window because the stream announced it, and stood at 0 without a word. The strip on the stream never said "in a row".
+- **Expect**: a few more of these deals paid ($1,500 to $4,000 each, one every other day), most of all to beginners.
+- **What happened**:
+
+## 2026-12-29: Cone Rally: nobody races alone
+
+- **What** (`world/games/coneRally/`): `field.ts` `PACE`, `LEASH`, `HURRY` for `WAITS` and `FAR`. A duck ahead of him gives up speed from 14 m (the shoe), 24 (tub), 42, 60 or 85 m (number 1) on, 12 m later in each cup; over 30 m down to 0.5, 0.6, 0.7,
+  0.8 of what it could, and to 0.2, 0.3, 0.4, 0.5 where he cannot see it (before: 0.92 to 0.99, and 0.24 less from 70 to 150 m). One behind him does up to 1.2, 1.15, 1.1, 1.05 (1.06 to 1.02), and further back than 26 m up to 1.9 times what it could.
+  Over the last 250 m those ahead do at least 0.45, 0.75, 0.85, 0.99 (all of it), and in the first two cups the leash is 0.35 and 0.7 as long. `tip.ts`: a duck that comes to the tip up to 150 m ahead of him sticks there until he runs into it, 17 s at most (before: two of them, if he was 3.4 s away, 1.1 on the second lap).
+  He sticks for a duck up to 1.9 s behind him on the first and the last lap (1.35). `zebra.ts`: Mother sets out about 4 s before whoever leads is there (62 m); in the second cup before the last lap, and no longer on it.
+- **Why**: a check: a slow beginner drove 130 of 165 s with no duck within 40 m and never stuck in the tip; whoever led was alone on the last lap.
+- **Expect**: the PLOP with everybody on nearly every lap, for whoever plays. A beginner still comes in late, but in company; a good one still wins the first cup, though never by much.
+- **Measured** (scripts that hold W, six starts, before in brackets), first cup, seconds with no duck within 40 m: keys 0.13 s late 3 to 8 (18 to 28), 0.25 s late 0 to 4 (3), 0.4 s late 23 to 76 (130 to 141) of 160.
+  How many stick in the tip on laps 1, 2 and 3: 6, 2, 5 (6, 3, 0), 6, 4, 6 (6, 2, 5), 6, 3, 4 (0, 0, 0). They come in 1st to 4th, 3rd to 5th, 5th or 6th.
 - **What happened**:
 
 ## 2026-12-29: cone rally: a race one is in the middle of, and out of the sea with W alone
