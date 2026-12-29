@@ -624,8 +624,8 @@ export interface WorldTest extends TestState {
   /** Falls the stream has been told of, and the longest in metres. */
   falls: number
   longestFall: number
-  /** The fall he is in: when it began, from how high, and how far down he has been. */
-  falling: { tick: number; top: number; low: number; told: boolean } | null
+  /** The fall he is in: when it began, how far down he has been, and whether the stream knows. */
+  falling: { tick: number; low: number; told: boolean } | null
   /** Places he has come to. */
   been: string[]
   /** Moments let go of, oldest first: a playtest with no end keeps the latest only. */

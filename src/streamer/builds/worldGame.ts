@@ -108,24 +108,27 @@ function tell(s: WorldTest, m: Happened, w: World): void {
   if (weight >= 3) moment(s, { kind: 'wow', t, weight })
 }
 
-/** A fall is told when he is down, with the metres he went; out of a car it is a crash. */
+/** His middle over his feet, as a fall has it (ride/fall.ts). */
+const MIDDLE = 0.6
+
+/** A fall is told when he is down, with the metres from where he stood to where he lies; out of a car it is a crash. */
 function watchFall(s: WorldTest): void {
   const { fall, ride, tick } = s.world
-  if (fall && s.falling?.tick !== fall.tick) s.falling = { tick: fall.tick, top: fall.him.at[1], low: fall.him.at[1], told: false }
-  const f = s.falling
-  if (!f) return
-  if (fall) f.low = Math.min(f.low, fall.him.at[1])
-  if (!f.told && (!fall || tick >= fall.up)) {
-    f.told = true
-    const metres = Math.round((f.top - f.low) * 10) / 10
-    s.falls++
-    if (ride.kind === 'car') moment(s, { kind: 'crash', t: s.t, weight: 4 })
-    else {
-      s.longestFall = Math.max(s.longestFall, Math.round(metres))
-      moment(s, { kind: 'fall', t: s.t, metres, weight: metres < 3 ? 3 : metres < 10 ? 4 : 5 })
-    }
+  if (!fall) {
+    s.falling = null
+    return
   }
-  if (!fall) s.falling = null
+  if (s.falling?.tick !== fall.tick) s.falling = { tick: fall.tick, low: Infinity, told: false }
+  const f = s.falling
+  if (f.told) return
+  f.low = Math.min(f.low, fall.him.at[1] - MIDDLE)
+  if (tick < fall.up) return
+  f.told = true
+  s.falls++
+  if (ride.kind === 'car') return moment(s, { kind: 'crash', t: s.t, weight: 4 })
+  const metres = Math.max(0, Math.round((fall.from.at[1] - f.low) * 10) / 10)
+  s.longestFall = Math.max(s.longestFall, Math.round(metres))
+  moment(s, { kind: 'fall', t: s.t, metres, weight: metres < 1 ? 2 : metres < 5 ? 3 : metres < 12 ? 4 : 5 })
 }
 
 /** The autopilot's hands. */
