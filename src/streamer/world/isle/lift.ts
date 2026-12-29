@@ -62,8 +62,9 @@ export interface LiftMe {
   wrong: number
   lost: number
   squash: number
-  /** The ticks at which he fell lately. */
+  /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
+  down: number
   /** Whatever his own `step` wants to keep. */
   own?: unknown
 }
@@ -152,7 +153,7 @@ export function lift(l: Lift): LiftActor {
           me.lost = far < T.sees ? 1 : 0
           if (me.lost) say(s, 'lift-calls', 1, me.at, 1, l.id)
         }
-        if (!wheel || s.fall || s.held || !free(s) || Math.abs(r.at[1] - me.at[1]) > 5) return
+        if (!wheel || s.fall || s.held || !free(s) || (!l.boards && Math.abs(r.at[1] - me.at[1]) > 5)) return
         if (l.boards ? !l.boards(me, s, w, far) : far > T.near || Math.abs(r.v) > T.slow) return
         me.nth = mates(w, s, l).length
         me.falls = []
@@ -265,6 +266,7 @@ export function lift(l: Lift): LiftActor {
     me.w = [side * 5, 2, 5]
     me.q = [0, 0, 0, 1]
     me.falls = [...me.falls.filter((f) => s.tick - f < T.minute), s.tick]
+    me.down++
     say(s, 'lift-falls', 1, me.at, 1, l.id)
     go(me, s, 'flies')
   }
@@ -293,7 +295,7 @@ export function lift(l: Lift): LiftActor {
     // He has to be awake wherever he is taken. Asleep on his feet he costs nothing.
     wakes: 1e4, seen: 1e4,
     begin: () => ({ does: 'waits', since: 0, at: [l.at[0], -1e3, l.at[1]], yaw: l.at[2], v: [0, 0, 0], w: [0, 0, 0], q: [0, 0, 0, 1], from: [0, 0, 0],
-      nth: 0, wrong: 0, lost: 0, squash: 0, falls: [] }),
+      nth: 0, wrong: 0, lost: 0, squash: 0, falls: [], down: 0 }),
     step(me, s, w) {
       step(me, s, w)
       if (liftsOf(w).at(-1)?.id === l.id) weigh(w, s)
@@ -375,7 +377,7 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees ? 1 : 0,
     point: me.does === 'rides' && me.wrong < 0.5 ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
-    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far,
+    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own,
   }
   part.clear()
   l.draw(part, pose)

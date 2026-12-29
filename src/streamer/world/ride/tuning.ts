@@ -123,6 +123,8 @@ export const LAND = {
   jolt: 1.6,
   /** Nobody goes over so soon after a landing or a bump. */
   help: 20,
+  /** Ticks before he touches down in which letting go of Space still counts. */
+  late: 8,
   /** Harder than this and they part. */
   hard: 16,
   /** With this much air under him he sees it coming and lets go, in metres. */
@@ -155,7 +157,6 @@ export const SEA = {
   push: 0.7,
   over: 2,
 }
-export const SKY = { from: 170, fast: 31, steer: 11 }
 
 /** How a floor holds, brakes and shakes: grip 0 to 1, drag 0 to 1 of his top speed, shake at 8 m/s. */
 export const FLOOR: Record<Floor, { grip: number; drag: number; shake: number }> = {

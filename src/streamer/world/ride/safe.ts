@@ -1,7 +1,8 @@
+import { heightAt } from '../solid'
+import { SKY, fallIn } from '../isle/sky'
 import type { State, World } from '../types'
 import { beginFall } from './fall'
 import { say } from './moments'
-import { fromSky } from './sky'
 import { newWheel } from './state'
 
 // Nothing ever strands him. Who falls off the world or through it comes down out of the sky; who is stuck for four seconds is
@@ -20,11 +21,15 @@ export function keepSafe(w: World, s: State): void {
     if (g && Math.abs(g.y - r.at[1]) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
   }
   const [x, y, z] = r.at
-  if (r.kind === 'wheel' && r.sky !== undefined) return
   // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle.
   const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
-  if (out ? y < -45 : y < lowest(w) - BELOW) return fromSky(w, s, x / 2, z / 2)
-  if ( (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
+  if (out ? y < -45 : y < lowest(w) - BELOW) {
+    if (r.kind === 'wheel' && w.actors.some((a) => a.id === SKY)) return fallIn(s, x / 2, z / 2)
+    return putBack(w, s)
+  }
+  // In the sea with the land over his head: he has slipped through a crack.
+  const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3
+  if (cellar || (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
 }
 
 const depths = new WeakMap<World, number>()
@@ -40,6 +45,9 @@ function lowest(w: World): number {
 
 /** He comes down there, and the cheese after him. */
 export function putBack(w: World, s: State): void {
+  // Twice in a row, and that spot is no good either: back to where everything begins.
+  if (s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.map.start
+  s.lost = s.tick
   const { at, yaw } = s.safe
   say(s, 'lost', 2, at)
   s.fall = null
