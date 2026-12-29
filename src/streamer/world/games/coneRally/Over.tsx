@@ -75,7 +75,7 @@ function Result({ r }: { r: Rally }) {
         <Marker text={`best ${clock(r.best)}`} high="calc(var(--h) * 0.6)" />
       </div>
       <div>
-        <Marker text={`${r.cones} cones`} high="var(--h)" />
+        <Marker text={`${r.cones} ${r.cones === 1 ? 'cone' : 'cones'}`} high="var(--h)" />
         <Marker text={CUPS[r.cup].name.toLowerCase()} high="calc(var(--h) * 0.6)" />
       </div>
     </div>

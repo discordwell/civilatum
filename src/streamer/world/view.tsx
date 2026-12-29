@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
 import { painter as paint } from './draw'
+import { beside } from './land/beside'
 import { lens } from './land/lens'
 import { live } from './land/stage'
 import { ears } from './noise'
@@ -93,7 +94,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         show({ s, shot: over })
         return over
       }
-      const from = eye(world, s, w / h)
+      const from = beside(eye(world, s, w / h), s, look.face, w, h)
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
