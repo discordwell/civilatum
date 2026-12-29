@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Flip Lot's evenings are shorter
+
+- **What** (`world/games/flipLot/state.ts`, `lead.ts`): the first evening lasts 100 seconds and each after it 60 (all were 120). The second duck asks for 13,000 to 28,000 points in the first five rounds (15,000 to 42,000), and for a quarter of it in the second evening (0.7). After the second evening without what the third duck would like to see, the first gives him a push and he turns a 10. Reaching the points is celebrated at once.
+- **Why**: whoever does not understand the drawing on his paddle played evening after evening; round 3 and later went past five minutes, for the autopilot 238 seconds.
+- **Expect**: one to three minutes in every round, for everybody.
+- **What happened** (seeds 1 to 3, rounds 1 to 6, seconds): autopilot 66 to 178 (82 to 238 and more), W alone 106 to 177 (111 to over 300), keys at random 70 to 207 (88 to over 300).
+
 ## 2026-12-29: thirty-eight more letters
 
 - **What** (`content/mail.ts`): 61 letters that come at random are 99. The shares of the kinds (`INBOX.weights`) are as they were, and each new one pays or costs what its kind does.

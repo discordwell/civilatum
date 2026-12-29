@@ -8,7 +8,7 @@ import { drawLetters } from './letters'
 import { drawBelt, drawMark } from './mark'
 import { map, mapOf } from './map'
 import { hushed, LINGER } from './lead'
-import { EVENING, type Evening } from './state'
+import { longOf, type Evening } from './state'
 import { drawSplash, light } from './sun'
 
 // All of the game but what lies over its picture: so it runs in Node too.
@@ -25,7 +25,7 @@ export const rules: Game<Evening> = {
   goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
   linger: LINGER,
   eye,
-  look: (r) => light(r, EVENING.long),
+  look: (r) => light(r, longOf(r.round) / 60),
   hear: (r, s) => ({ band: 'surf', hush: hushed(r, s) }),
   draw(r, sink, s, w, shot) {
     drawLetters(r.letters, sink, r.level, s, shot.at)

@@ -16,7 +16,7 @@ import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
 import { juryEye } from './shoulder'
 import { flying, getOut, heading, pushes } from './out'
-import { EVENING, NAMED, targetOf, type Evening } from './state'
+import { EVENING, longOf, NAMED, targetOf, type Evening } from './state'
 import { byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
@@ -33,7 +33,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const wish = level < 5 ? WISHES[level]! : WISHES[(s.seed + level) % 5]!
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
-    level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
+    level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: longOf(0), total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, waits: 0, told: 0, idle: 0, rests: 0, over: 0, near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, hangs: { x: 0, y: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
