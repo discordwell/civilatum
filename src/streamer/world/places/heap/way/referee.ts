@@ -10,17 +10,20 @@ import { onTrack } from '../ball'
 
 // He who sees that somebody has gone over the edge, has him thrown back, and counts.
 
-type Me = Referee & { off: Off | null }
+/** `up`: when he last faced up the road, or across it. */
+type Me = Referee & { off: Off | null; up: number }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
 /** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
 const ON = 200, LAST = ACTS.at(-1)!.to + 4
+/** Whoever has faced down the road for so many ticks wants to go down; before that he has only spun round. */
+const DOWN = 240
 /** So long before an act begins he sits down again. */
 const BEFORE = 2.4
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4 }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4, up: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
     // Somebody dropped him out of the sky meanwhile: he is not ours any more.
@@ -40,8 +43,12 @@ const referee: Actor<Me> = {
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
     const half = halfAt(k, here.d)
+    const faces = Math.cos(s.ride.yaw - here.yaw) > -0.2
+    // He who rolls down the mountain may leave where he likes.
+    const down = !s.fall && !faces && s.tick - me.up > DOWN
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = s.tick
+      if (faces) me.up = s.tick
       if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
       if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
@@ -53,9 +60,7 @@ const referee: Actor<Me> = {
       return
     }
     // Up the mountain beside the road there is nothing: it turns him round again.
-    if (here.d > ACTS[0]!.from && here.d < LAST && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && Math.cos(s.ride.yaw - here.yaw) > -0.2) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
-    // He who rolls down the mountain may leave where he likes.
-    const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
+    if (here.d > ACTS[0]!.from && here.d < LAST && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
     // Down in the hole he is past it as well.
