@@ -118,8 +118,10 @@ const now = ({ at, put, from, drift }: Stands, on: Sight['on']) => {
   return { x: put.x + (p.x - from.x) * drift, y: put.y + (p.y - from.y) * drift }
 }
 
-/** Its middle and its size, when it should be so many times as big: its side to him stays where it is, and all of it can be
- * read. Beside your face it keeps off that too. */
+/**
+ * Its middle and its size, when it should be so many times as big: its side to him stays where it is, and all of it can
+ * be read. Beside your face it keeps off that too.
+ */
 function grown(mid: { x: number; y: number }, shape: Shape, off: Stands['off'], grow: number, room: Room) {
   const { w, h } = shape
   const at = inside(mid, shape, room)
@@ -140,7 +142,8 @@ function grown(mid: { x: number; y: number }, shape: Shape, off: Stands['off'], 
 }
 
 /** In at once and too big, then as it is, then gone. */
-function pose({ text, ink, px, turn, lasts, off }: Said, mid: { x: number; y: number }, room: Room, age: number, calm: boolean): Shown {
+function pose(said: Said, mid: { x: number; y: number }, room: Room, age: number, calm: boolean): Shown {
+  const { text, ink, px, turn, lasts, off } = said
   const grow = calm ? 1 : age < 0.06 ? mix(0.35, 1.22, age / 0.06) : 1 + 0.22 * (1 - ease((age - 0.06) / 0.09))
   const out = clamp((age - (lasts - 0.13)) / 0.13)
   const jolt = calm ? 0 : 5 * Math.sin(age * 90) * clamp(1 - age / 0.16)
@@ -192,6 +195,22 @@ function placed(
   return { at, drift, from, put, off, k }
 }
 
+/** The number, how deep he falls. */
+interface Deep {
+  /** Of which fall, what it says, and how high its letters are. */
+  fell: number
+  count: number
+  px: number
+  /** The tick something had him, and so many times as big it comes down there. */
+  hit: number
+  slam: number
+  /** On which side of him it goes down with him, and where it stands after that. */
+  side: number
+  stands: Stands | null
+  /** Where it is now. */
+  box: Box | null
+}
+
 /** Says it, picture by picture. */
 export function speaker() {
   let told = -1
@@ -203,9 +222,7 @@ export function speaker() {
   let written: Seen[] = []
   /** The fall after which it said AGAIN. */
   let again = -1
-  /** The number: of which fall, what it says, how high its letters are, when something had him; on which side of him it
-   * goes down with him, and where it stands after that. */
-  let deep = { fell: -1, count: 0, px: 0, hit: 0, slam: 1, side: -1, stands: null as Stands | null, box: null as Box | null }
+  let deep: Deep = { fell: -1, count: 0, px: 0, hit: 0, slam: 1, side: -1, stands: null, box: null }
 
   function say(scene: Scene, says: Pick<Said, 'text' | 'ink' | 'share' | 'lasts' | 'turn'>, at: V3) {
     const { s, room, sees } = scene

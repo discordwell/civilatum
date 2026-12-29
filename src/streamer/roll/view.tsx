@@ -61,7 +61,8 @@ export function RollView({ frame, lit = false, face = null, faceNow = face, pres
       resize()
       const { clientWidth: w, clientHeight: h } = canvas
       const { lit, face, faceNow } = source.current
-      const look: Look = { lit, calm: calm.matches, px: h, face: face ? { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } : undefined }
+      const corner = face ? { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } : undefined
+      const look: Look = { lit, calm: calm.matches, px: h, face: corner }
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) {

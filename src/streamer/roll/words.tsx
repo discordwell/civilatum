@@ -19,8 +19,9 @@ function useShown() {
     setSays((was) => (was?.text === to?.text && was?.px === to?.px ? was : to))
     if (!to || !ref.current) return
     const { x, y, turn, size, opacity } = to
+    const at = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
     ref.current.style.opacity = String(opacity)
-    ref.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${turn.toFixed(1)}deg) scale(${size.toFixed(3)})`
+    ref.current.style.transform = `${at} rotate(${turn.toFixed(1)}deg) scale(${size.toFixed(3)})`
   }
   return { says, ref, show }
 }

@@ -46,8 +46,8 @@ export function crooked(w: number, h: number, turn: number): Shape {
   const a = (turn * Math.PI) / 180
   const [c, s] = [Math.cos(a), Math.sin(a)]
   const [high, wide] = [h * c + (w / 3) * Math.abs(s), (w / 3) * c + h * Math.abs(s)]
-  const parts = [-1, 0, 1].map((i) => ({ x: (i * w * c) / 3 - wide / 2, y: (i * w * s) / 3 - high / 2, w: wide, h: high }))
-  return { w: w * c + h * Math.abs(s), h: h * c + w * Math.abs(s), parts }
+  const part = (i: number) => ({ x: (i * w * c) / 3 - wide / 2, y: (i * w * s) / 3 - high / 2, w: wide, h: high })
+  return { w: w * c + h * Math.abs(s), h: h * c + w * Math.abs(s), parts: [-1, 0, 1].map(part) }
 }
 
 /** How much a word hides of all that with its middle there. */

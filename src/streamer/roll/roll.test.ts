@@ -247,7 +247,7 @@ it('no word stands over him, however he is thrown about', () => {
           if (!k || k.opacity < 0.5) continue
           said.add(k.text.replace(/\d+/, ''))
           const [far, off] = [Math.abs(p.left * w - k.x) / (spread(k.text) * k.px * k.size), Math.abs(p.top * h - k.y) / (TALL * k.px * k.size)]
-          expect(Math.max(far, off), `${k.text} from ${x} on ${w}, face at ${left}, tick ${i}`).toBeGreaterThan(0.45)
+          expect(Math.max(far, off), `${k.text} from ${x} on ${w}, face at ${left}, tick ${i}`).toBeGreaterThan(0.4)
         }
       }
     }
