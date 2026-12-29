@@ -126,15 +126,15 @@ function himself(s: State): V3 {
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
  */
-export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
+export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye, shape: number) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = behind(w, s, shape, calm)
-    return lent(w, s, own, calm, lend ? lend(own) : skyEye(w, s))
+    return lent(w, s, own, calm, lend ? lend(own, shape) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, calm, lend?.(own) ?? loop ?? (lend && null))
+  return lent(w, s, own, calm, lend?.(own, shape) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {

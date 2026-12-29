@@ -289,11 +289,9 @@ export interface HatSpot {
   place?: string
 }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
- * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
- * seconds. Null: not now. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
+ * seconds. Null: not now. `clear`: only while nothing stands between it and him; where something does, his own eye is there at once. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -583,7 +581,8 @@ export interface State {
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
-  safe: Spot
+  /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
+  safe: Spot & { sure?: boolean }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
@@ -707,8 +706,8 @@ export interface Game<R = unknown> {
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */
   linger?: number
-  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
-  eye?(r: R, s: State, w: World, eye: Eye): Eye | null
+  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. `shape`: how much wider than high the picture is. */
+  eye?(r: R, s: State, w: World, eye: Eye, shape?: number): Eye | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */

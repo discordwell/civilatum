@@ -23,7 +23,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking }: 
     <WorldView
       world={w}
       frame={frame}
-      eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own)))}
+      eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own, wide) => game.eye!(s.game, s, w, own, wide)))}
       look={(s, wide) => ({ ...look, ...game.look?.(s.game, s, w, wide) })}
       more={game.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, w, shot))}
       him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}

@@ -244,7 +244,7 @@ for (const job of jobs) {
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
-    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own) => game.eye!(s.game, s, w, own)))
+    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own, shape) => game.eye!(s.game, s, w, own, shape)))
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)

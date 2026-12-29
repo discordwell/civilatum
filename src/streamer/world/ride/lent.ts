@@ -1,4 +1,5 @@
 import type { Eye, Lens, State, V3, World } from '../types'
+import { past, sightOf } from './sight'
 import { DT, clamp } from './tuning'
 
 // The eye a place lends (Site.lens), or a game (Game.eye). From one to the next it goes over softly, and keeps up with him while it does: what is
@@ -6,6 +7,8 @@ import { DT, clamp } from './tuning'
 
 type On = Lens | 'game'
 const GAME = 0.6
+/** A `clear` lens sees him now, and in so many seconds. */
+const SOON = 0.5
 interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart }
 interface Apart { at: V3; aim: V3; up: V3; wide: number }
 const all = new WeakMap<State, Lent>()
@@ -19,10 +22,19 @@ function lens(w: World, s: State, idle: number): { lens: On; eye: Eye } | null {
     if (l.idle && idle < l.idle / DT) continue
     if (Math.abs(p[0] - l.at[0]) > l.half[0] || Math.abs(p[1] - l.at[1]) > l.half[1] || Math.abs(p[2] - l.at[2]) > l.half[2]) continue
     const eye = l.eye(s)
-    if (eye) return { lens: l, eye }
+    if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye }
   }
   return null
 }
+function sees(w: World, s: State, { at }: Eye): boolean {
+  const { yaw, v } = s.ride
+  const see = sightOf(w, s)
+  const him: V3 = s.fall ? s.fall.him.at : [s.ride.at[0], s.ride.at[1] + 2.3, s.ride.at[2]]
+  const by: V3 = s.fall ? s.fall.him.v : [Math.cos(yaw) * v, 0, -Math.sin(yaw) * v]
+  return [0, SOON].every((t) => past(see, add(him, by, t), add(at, by, t)) === 1)
+}
+/** Whether one can go from one eye to the other without going through a wall. */
+const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s), a.at, b.at) === 1
 
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, calm: boolean, game?: Eye | null): Eye {
@@ -37,7 +49,7 @@ export function lent(w: World, s: State, own: Eye, calm: boolean, game?: Eye | n
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {
     const by = (now?.lens ?? was.on)!
-    blend = calm ? 0 : by === 'game' ? GAME : by.blend
+    blend = calm || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? GAME : by.blend
     since = s.tick
     off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide }
   }
