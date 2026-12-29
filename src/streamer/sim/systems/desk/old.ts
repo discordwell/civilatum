@@ -46,6 +46,7 @@ export function fromOldDesk(old: OldDesk): DeskState {
     faceFills: !!face && !face.minimized && face.rect.w * face.rect.h >= F.w * F.h,
     focus: old.focus,
     back: null,
+    lent: null,
   }
   // A game had the keys off the stream, in a window of its own.
   if (deskProblems(d).length > 0) d.focus = d.air.find((p) => p !== 'facecam') ?? (d.panes.find((p) => p === 'term:1') || 'chat')

@@ -11,6 +11,7 @@ import {
   termOf,
 } from '../../../sim/systems/agents'
 import type { Line, PromptLine, Terminal } from '../../../sim/systems/agents/types'
+import { shownOn } from '../../../sim/systems/desk'
 import type { Action, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 
@@ -133,6 +134,15 @@ export function roomBeside(all: Room, face: Room | null, w: number, h: number, o
 }
 
 /**
+ * He came out of a game only for this: it has the keys again. A newcomer said Yes to Claude, went on shooting, and wrote "finish the"
+ * into the prompt while he was eaten (2026-12-29).
+ */
+const keysBack = (s: GameState): Action[] => {
+  const { lent } = s.desk
+  return lent && shownOn(s.desk).includes(lent) ? [{ type: 'desk/focus', pane: lent }] : []
+}
+
+/**
  * What a key does in a focused terminal (look.md 6): letters and the space fill the prompt (typed or mashed), Enter
  * sends, 1 and 2 answer a permission prompt (Y and N would be letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
  */
@@ -143,8 +153,9 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   const mine = k.key === 'Enter' || typesText(k.key)
   if (!mine && !(ask && (k.key === '1' || k.key === '2'))) return null
   if (k.repeat) return []
-  if (k.key === 'Enter') return [{ type: 'agents/send', term }]
-  if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }]
+  // Shouted down with all its letters, a wrong turn needs him no more.
+  if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
+  if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }, ...(t.prompt.at === 0 ? keysBack(s) : [])]
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]
 }
 

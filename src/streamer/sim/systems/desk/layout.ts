@@ -37,6 +37,7 @@ function focusable(d: DeskState): PaneId[] {
 function focus(d: DeskState, pane: PaneId): void {
   if (pane === 'facecam') return
   if (pane === 'inbox' && d.focus !== 'inbox') d.back = d.focus
+  if (pane !== d.focus) d.lent = isGamePane(d.focus) ? d.focus : null
   d.focus = pane
 }
 
@@ -152,7 +153,7 @@ export const dayOneDesk = (): DeskState => ({
   cut: HALF,
   faceFills: true,
   focus: 'chat',
-  back: null,
+  back: null, lent: null,
 })
 
 export function addPane(d: DeskState, pane: PaneId): void {
