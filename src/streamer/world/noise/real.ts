@@ -4,17 +4,32 @@ import { buildNow } from '../land/build'
 import { pilot } from '../land/pilot'
 import { MAPS } from '../maps'
 import { eyeOf, step } from '../ride'
+import { diceOf } from '../ride/dice'
 import { create } from '../ride/state'
+import type { Input } from '../types'
 import { run, type Told } from './scenes'
 
-// The real thing, heard without a picture: the island rolled over by its autopilot, and each game played by its own bot.
+// The real thing, heard without a picture: the island rolled over by its autopilot, and by somebody who hits all the keys at
+// once, because nobody is louder; and each game played by its own bot.
 
 const DT = 1 / 60
 export const REAL = Object.keys(GAMES)
-export function island(o: Out, sec: number, seed = 3): Told {
+/** Everything at once, and something else half a second later. */
+function masher(seed: number): () => Input {
+  const dice = diceOf(seed, 'keys')
+  let [left, keys]: [number, Input] = [0, {}]
+  return () => {
+    if (left-- <= 0) {
+      left = 6 + Math.floor(dice() * 40)
+      keys = { drive: dice() < 0.75 ? 1 : dice() < 0.5 ? 0 : -1, lean: Math.round(dice() * 2 - 1), jump: dice() < 0.55, squeak: dice() < 0.35 }
+    }
+    return keys
+  }
+}
+export function island(o: Out, sec: number, seed = 3, mash = false): Told {
   const w = buildNow(MAPS.island)
   const s = create(w, { ride: 'wheel', seed })
-  const auto = pilot()
+  const auto = mash ? masher(seed) : pilot()
   return run(o, w, s, 0.05, (i) => {
     if (i * DT > sec) return null
     step(w, s, auto(w, s))

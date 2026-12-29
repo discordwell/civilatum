@@ -8,6 +8,7 @@ import { lent } from './lent'
 import { lineOf, middleOf, railOf } from './rails'
 import { past, sightOf, type Sight } from './sight'
 import { DT, FEEL, clamp, wrap } from './tuning'
+import { upright } from './turns'
 
 // The camera behind the cheese, and a good way round to its right: one sees the yellow face of it, his cheek, and where
 // they are going. He rolls in the left half, because the streamer's face lies over the lower right corner.
@@ -115,19 +116,24 @@ function begin(s: State): Cam {
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
 function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
   if (loop) return [0, 1, 2].map((k) => mix(s.ride.at[k]!, loop[k]!, 0.62)) as unknown as V3
-  if (!s.fall) return [s.ride.at[0], s.ride.at[1] + VIEW.heart + tall * 0.44, s.ride.at[2]]
+  if (!s.fall) {
+    // Turned head over heels he stays in the middle.
+    const [x, y, z] = !s.rail && s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
+    return [s.ride.at[0] + x * VIEW.heart, s.ride.at[1] + y * VIEW.heart + tall * 0.44, s.ride.at[2] + z * VIEW.heart]
+  }
   const [a, b] = [heart(s), s.fall.thing.at]
   // With little room it is he who counts.
   const k = apart(a, b) < 14 ? 0.4 * clamp((near - 3) / 5) : 0
   return [mix(a[0], b[0], k), mix(a[1], b[1], k) + 0.7, mix(a[2], b[2], k)]
 }
-/** He himself, where he really is: what the eye has to see. Under a low roof he ducks, and it is not above that. */
+/** He himself, where he really is: what the eye has to see. Under a low roof he ducks, and it is not above that; but sunk to his knees
+ * in a canvas that holds him he is under no roof. */
 function himself(s: State, see: Sight): V3 {
   if (s.fall) return [s.fall.him.at[0], s.fall.him.at[1] + 0.3, s.fall.him.at[2]]
   const { at } = s.ride
-  const up: V3 = s.rail && s.ride.kind === 'wheel' ? s.ride.up : [0, 1, 0]
+  const up: V3 = s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
   const on = (h: number): V3 => [at[0] + up[0] * h, at[1] + up[1] * h, at[2] + up[2] * h]
-  const free = see(on(1), on(VIEW.heart + HEAD + 0.3))
+  const free = s.held ? 1 : see(on(1), on(VIEW.heart + HEAD + 0.3))
   return on(free < 1 ? 1 + free : VIEW.heart + HEAD)
 }
 
@@ -138,12 +144,12 @@ function himself(s: State, see: Sight): V3 {
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = behind(w, s, shape, calm)
-    return lent(w, s, own, calm, lend ? lend(own) : skyEye(w, s))
+    return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, calm, lend?.(own) ?? loop ?? (lend && null))
+  return lent(w, s, own, shape, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {
@@ -258,7 +264,7 @@ function worth(c: Cam, w: World, s: State, see: Sight, i: number): number {
     const { by, eye: along, face } = going(c, w, s, t)
     const eye = plus(from(c, face + aside, far, VIEW.up + up), along)
     most = Math.min(most, past(see, plus(h, by), eye))
-    if (t || most < 0.5) continue
+    if (t || most < 0.5 || s.held) continue
     // All of him, if he stands about; and what he has fallen off.
     const low: V3 = s.fall ? s.fall.thing.at : [h[0], h[1] - 1.7, h[2]]
     if (see(eye, low) < 0.93) most -= s.fall ? 0.2 : 0.08 + 0.3 * clamp(1 - (v - 1) / 3)

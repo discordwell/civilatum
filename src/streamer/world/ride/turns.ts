@@ -72,9 +72,12 @@ export function leaning(yaw: number, lean: number, up: V3 = [0, 1, 0]): Omit<Fra
 /** How far its axle is above its lowest point when it leans: it stands on the edge of its tread. */
 export const hubHeight = (lean: number): number => Math.abs(Math.cos(lean)) + 0.42 * Math.abs(Math.sin(lean))
 
+/** Which way is up for him as one sees him: on a rail, or in somebody's hands, his own. (Pressed flat he is drawn as he stood: land/stage.ts.) */
+export const upright = (s: State, r: Wheel): V3 => (s.rail || (s.held && s.act?.kind !== 'sticker') ? r.up : [0, 1, 0])
+
 /** His wheel as one sees it, its axle in the origin; it has not rolled yet: turn it by `-turn` about z. */
 export function wheelFrame(s: State, r: Wheel): Frame {
-  const up: V3 = s.rail ? r.up : [0, 1, 0]
+  const up = upright(s, r)
   const f = leaning(r.yaw, r.lean, up)
   const h = hubHeight(r.lean) * r.radius
   // It leans about where it touches the ground: the axle goes sideways with it.

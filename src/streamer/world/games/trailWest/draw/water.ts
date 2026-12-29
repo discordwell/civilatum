@@ -1,9 +1,9 @@
-import { add, box, dice, turned, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { at, puff } from '../../../../roll/props/kit'
+import { add, box, dice, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { at, line, puff } from '../../../../roll/props/kit'
 import { DT } from '../../../ride/tuning'
 import { STUFF } from '../../../types'
 import { FLOAT } from '../float'
-import { BANKS, drift, TINT, river, WATER } from '../course'
+import { BANKS, drift, land, TINT, river, WATER } from '../course'
 import type { Splash } from '../run'
 
 // What moves on the river: streaks that go with it, waves, foam, spray. All of it in flat pieces of one colour.
@@ -87,6 +87,24 @@ export function spray(s: Sink, { tick, at: o, big }: Splash, now: number): void 
   if (t < 0.7) {
     const r = 1 + 7 * t * Math.sqrt(big)
     foam(s, o, 0, r, r, tick + Math.floor(now / 6))
+  }
+}
+
+/** What grows on the bed, tall and slow. */
+export function weeds(s: Sink, near: number, now: number): void {
+  for (let i = Math.floor((near - 7) / 2.3); i < (near + 44) / 2.3; i++) {
+    const side = i % 2 ? 1 : -1
+    const p = drift.at(i * 2.3, side * (5.2 + 3.4 * dice(i * 3 + 5)))
+    const foot = land(p.x, p.z)
+    const high = Math.min(1.6 + 3 * dice(i * 7 + 1), WATER - foot - 0.6)
+    if (high < 0.8) continue
+    for (let k = 0; k < 3; k++) {
+      const bend = Math.sin(now / 34 + i + k * 0.5) * 0.5
+      const [x, z] = [p.x + (k - 1) * 0.55, p.z + (k % 2) * 0.5]
+      const tall = high * (1 - 0.25 * k)
+      line(s, WORLD, [x, foot - 0.2, z], [x + bend * 0.4, foot + tall * 0.55, z], 0.2, i % 3 ? TINT.lime : TINT.green, 5)
+      line(s, WORLD, [x + bend * 0.4, foot + tall * 0.55, z], [x + bend, foot + tall, z], 0.12, i % 3 ? TINT.lime : TINT.green, 5)
+    }
   }
 }
 

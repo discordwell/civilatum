@@ -6,7 +6,9 @@ import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
 import { edge } from './edge'
 import { flock, type Bird } from './flock'
-import { giant, NECK, SOMBRERO } from './giant'
+import { drifters, giant, NECK, SOMBRERO } from './giant'
+import { ALONG } from './lying'
+import { secret } from './mice'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
 import { CALM, CHAIR, hill, UP } from './hill'
@@ -59,11 +61,12 @@ export const coast: Place = {
     const one = hill(site)
     edge(site)
     yield
-    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one]))
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters]))
     site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)
     site.rail(NECK)
+    site.rail(ALONG)
     for (const l of VIEWS) site.lens(l)
     const y = (x: number, z: number): number => dockY(z) ?? site.land(x, z)
     // Whoever holds W and nothing else keeps to it, from the end of the road to the giant.
@@ -84,7 +87,7 @@ export const coast: Place = {
     })
     site.way({ id: 'tour', speed: 8, points: [[0, site.land(0, -181), -181], [0, site.land(0, -193), -193], ...there, ...back] })
     site.spot('gate', 0, -181, Math.PI / 2)
-    site.spot('machine', 9, -208, -Math.PI / 2)
+    secret(site)
     site.spot('duckling', -20, shoreZ(-20) + 3, 0)
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)

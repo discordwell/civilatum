@@ -4,7 +4,9 @@ import type { Run } from './run'
 
 // The storyteller: one line at a time, in capitals, with a full stop, at most 32 letters. It is typed, stays a while and goes.
 
+/** These two ask for a key, and stay until somebody has pressed it. */
 export const START = 'PRESS W FOR WEST.'
+export const CALL = 'PRESS E. THEY ARE WAITING.'
 /** Letters a second; ticks a line stays, and how soon another may push it away. */
 export const TYPE = { speed: 40, stays: 132, least: 66 }
 
@@ -20,15 +22,16 @@ export const once = (r: Run, s: State, text: string): void => { if (!r.said.incl
 
 export function lines(r: Run, s: State): void {
   if (!r.line) {
-    // Until he has found the key it stays.
     if (!r.off && s.tick > 60) tell(r, s, START)
     return
   }
+  if (r.line.text === START && r.off) r.line = null
+  if (!r.line) return
   const age = s.tick - r.line.tick - (r.line.text.length / TYPE.speed) * 60
   if (age < 0 && s.tick % 4 === 0) say(s, 'type', 1, s.ride.at)
   if (r.next.length && age > TYPE.least) {
     r.line = { text: r.next.shift()!, tick: s.tick }
-  } else if (age > TYPE.stays && !(r.line.text === START && !r.off)) r.line = null
+  } else if (age > TYPE.stays && r.line.text !== START && !(r.line.text === CALL && r.now === 'sits')) r.line = null
 }
 
 /** What there is to say about an ox who gets on: by who he is, with the number he has up there. */

@@ -16,17 +16,24 @@ import { PORCH, SHED } from './town'
 type Goods = 'bathtub' | 'piano' | 'pianist'
 /** What comes down in each shed, one after the other; the last one again and again. */
 const SELLS: Record<'hats' | 'pianos', readonly Goods[]> = { hats: ['bathtub', 'piano', 'pianist'], pianos: ['piano', 'bathtub', 'pianist'] }
-/** Something he has bought: it falls, it rolls into the street, it lies there. */
-interface Sold { what: Goods; at: V3; v: V3; yaw: number; tip: number; tipV: number; hit: number; since: number; gone: number }
+/** Something he has bought: it falls, it tumbles to its place in the street, it lies there. */
+interface Sold { what: Goods; at: V3; v: V3; yaw: number; tip: number; tipV: number; hit: number; since: number; place: number }
 interface StoreMe { n: { hats: number; pianos: number }; was: { hats: boolean; pianos: boolean }; sold: Sold[]; bell: number; near: boolean; yaw: number; glad: number; wavers: One[] }
 interface Where { hats: Frame; pianos: Frame; porch: Frame }
 
 const FALLS = 0.62, G = 26, LIES = 3600
+/** Metres a second it can go aside as it falls, to come down on him. */
+const AIMS = 9
+/** What is sold stands along both sides of the street, like at a house that is being cleared: along it from the porch, and to its right. The
+ * middle stays free, and so do the bank's door and the ground on which the HOTEL falls. */
+const PLACES = [[14, -4.8], [23.4, 4.5], [18.8, -4.9], [14.4, 4.4], [23.4, -4.8]] as const
+/** Two hops to get there: how fast up, and which part of the way and of its turn over. */
+const HOPS = [{ up: 7.6, part: 0.72 }, { up: 3.4, part: 0.28 }] as const
 
 export function store(site: Site, where: Where, along: number): void {
   const { porch } = where
   const ground = porch.o[1]
-  const way: V3 = [Math.cos(along), 0, -Math.sin(along)]
+  const street = turned(porch.o, along)
   const stand = at(porch, [PORCH.long - 2, PORCH.high, 0])
 
   const actor: Actor<StoreMe> = {
@@ -54,20 +61,36 @@ export function store(site: Site, where: Where, along: number): void {
         if (shed === 'hats' && s.tick - (s.moments.find((m) => m.kind === 'hat' && m.what === 'cowboy')?.tick ?? -1e6) < 400) continue
         if (shed === 'hats' && !s.found.includes('cowboy')) continue
         const what = SELLS[shed][Math.min(me.n[shed]++, 2)]!
-        // It comes down where he will be. Whoever brakes sees it come down before him.
-        const ahead = Math.max(-SHED.long + 0.8, Math.min(SHED.long - 0.8, x + Math.sign(-x) * Math.abs(r.v) * FALLS))
-        const p = at(where[shed], [ahead, 0, z * 0.9]).o
-        me.sold.push({ what, at: [p[0], ground + 0.5 * G * FALLS * FALLS + 1.6, p[2]], v: [0, 0, 0], yaw: along + Math.PI * 0.5 + (s.tick % 7) * 0.1, tip: 0, tipV: 0, hit: 0, since: s.tick, gone: 0 })
-        if (me.sold.length > 5) me.sold.shift()
+        const p = aim(where[shed], r, FALLS)
+        if (me.sold.length >= PLACES.length) me.sold.shift()
+        const place = PLACES.findIndex((_, i) => me.sold.every((b) => b.place !== i))
+        // It looks across the street, a little crooked.
+        const yaw = along + Math.sign(PLACES[place]![1]) * -Math.PI / 2 + ((s.tick % 7) - 3) * 0.07
+        me.sold.push({ what, at: [p[0], ground + 0.5 * G * FALLS * FALLS + 1.6, p[2]], v: [0, 0, 0], yaw, tip: 0, tipV: 0, hit: 0, since: s.tick, place })
         say(s, 'sold', 3, p, 1, what)
         me.glad = s.tick
       }
       for (const b of me.sold) move(b, s)
       me.sold = me.sold.filter((b) => !(s.tick - b.since > LIES && (far > 40 || s.tick - b.since > LIES * 2)))
 
+      /** Where he will be in a moment, if that is still under the roof. */
+      function aim(shed: Frame, { at: [x, y, z], yaw, v, side }: State['ride'], left: number): V3 {
+        const [c, n] = [Math.cos(yaw), Math.sin(yaw)]
+        const [dx, , dz] = into(shed, [x + (c * v + n * side) * left, y, z + (c * side - n * v) * left])
+        const most = SHED.long - 0.8
+        return at(shed, [Math.max(-most, Math.min(most, dx)), 0, dz]).o
+      }
+
       function move(b: Sold, st: State): void {
-        if (b.hit > 2 && b.v[1] === 0 && Math.hypot(b.v[0], b.v[2]) < 0.05) return
+        if (b.hit > 2) return
         b.v = [b.v[0], b.v[1] - G / 60, b.v[2]]
+        if (!b.hit && !st.fall) {
+          const shed = where[Math.abs(into(where.hats, b.at)[2]) < Math.abs(into(where.pianos, b.at)[2]) ? 'hats' : 'pianos']
+          const to = aim(shed, r, Math.max(0, FALLS - (st.tick - b.since) / 60))
+          const [dx, dz] = [to[0] - b.at[0], to[2] - b.at[2]]
+          const k = Math.min(1, AIMS / 60 / (Math.hypot(dx, dz) || 1))
+          b.at = [b.at[0] + dx * k, b.at[1], b.at[2] + dz * k]
+        }
         b.at = [b.at[0] + b.v[0] / 60, b.at[1] + b.v[1] / 60, b.at[2] + b.v[2] / 60]
         b.tip += b.tipV / 60
         const under = !st.fall && Math.hypot(b.at[0] - r.at[0], b.at[2] - r.at[2]) < 1.75 && b.hit === 0
@@ -81,18 +104,18 @@ export function store(site: Site, where: Where, along: number): void {
         b.hit++
         b.at = [b.at[0], floor, b.at[2]]
         // Off him, and on down the street, end over end.
-        if (b.hit === 1) {
-          const side = into(porch, b.at)[2] > 0 ? 1 : -1
-          b.v = [way[0] * 11 - porch.z[0] * side * 2.6, 7.6, way[2] * 11 - porch.z[2] * side * 2.6]
-          b.tipV = -6.5
-        } else if (b.hit === 2) {
-          b.v = [way[0] * 5, 3.4, way[2] * 5]
-          b.tipV = -3
+        const hop = HOPS[b.hit - 1]
+        if (hop) {
+          const [x, z] = PLACES[b.place]!
+          const to = at(street, [x, 0, z]).o
+          const rest = b.hit === 1 ? hop.part : 1
+          const high = b.at[1] - Math.max(ground, site.land(to[0], to[2]) || ground)
+          const takes = (hop.up + Math.sqrt(hop.up * hop.up + 2 * G * Math.max(0, high))) / G
+          b.v = [((to[0] - b.at[0]) * rest) / takes, hop.up, ((to[2] - b.at[2]) * rest) / takes]
+          b.tipV = (-2 * Math.PI * hop.part) / takes
         } else {
           b.v = [0, 0, 0]
-          b.tipV = 0
-          // On its feet, or on its back.
-          b.tip = Math.round(b.tip / (Math.PI / 2)) * (Math.PI / 2)
+          b.tip = b.tipV = 0
         }
       }
     },

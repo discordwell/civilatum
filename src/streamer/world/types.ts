@@ -289,11 +289,9 @@ export interface HatSpot {
   place?: string
 }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
- * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
- * seconds. Null: not now. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
+ * seconds. Null: not now. `shape`: how much wider than high the picture is. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -385,8 +383,8 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. */
-  ray(a: V3, b: V3): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
+  ray(a: V3, b: V3, into?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
@@ -442,7 +440,9 @@ export interface Wheel {
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
-  cliff?: { pushed: number; over: number | null; fast?: number }
+  cliff?: { pushed: number; over: number | null; fast?: number
+    /** Into a boat: how fast along x and z, and which way he will face there. */
+    onto?: { by: readonly [number, number]; yaw: number } }
   /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
@@ -668,6 +668,8 @@ export interface Eye {
   aim: V3
   up: V3
   wide: number
+  /** How much wider than high the picture is: Game.eye gets to know it, for half a window on the desk is narrow. */
+  shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
 }
@@ -711,8 +713,8 @@ export interface Game<R = unknown> {
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */
   linger?: number
-  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
-  eye?(r: R, s: State, w: World, eye: Eye): Eye | null
+  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. `shape`: how much wider than high the picture is. */
+  eye?(r: R, s: State, w: World, eye: Eye, shape?: number): Eye | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */

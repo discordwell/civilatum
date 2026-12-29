@@ -22,8 +22,8 @@
 .rally-result { position: absolute; left: 2.4cqw; bottom: 4cqh; display: grid; gap: calc(var(--h) * 0.4) }
 .rally-result .rally-tape { position: relative }
 .rally-head { display: flex; align-items: center; gap: calc(var(--h) * 1.1); transform: rotate(-1deg); animation: rally-in 0.3s ease-out backwards }
-.rally-result ol { display: flex; flex-wrap: wrap; gap: calc(var(--h) * 0.3); max-width: 74cqw; margin: 0; padding: 0; list-style: none }
-.rally-result li { padding: calc(var(--h) * 0.34) calc(var(--h) * 0.6) 0; background: #fff5d7; animation: rally-in 0.26s ease-out backwards }
+.rally-result ol { display: flex; flex-wrap: wrap; gap: calc(var(--h) * 0.3); max-width: 76cqw; margin: 0; padding: 0; list-style: none }
+.rally-result li { padding: calc(var(--h) * 0.34) calc(var(--h) * 0.5) 0; background: #fff5d7; animation: rally-in 0.26s ease-out backwards }
 .rally-result li:nth-child(odd) { transform: rotate(1.2deg) }
 .rally-result li:nth-child(even) { transform: rotate(-0.9deg) }
 .rally-result li[data-him] { background: #ffc21c }
@@ -31,6 +31,12 @@
 .rally-result li:nth-child(n + 4) { animation-delay: 0.2s }
 .rally-result li:nth-child(n + 6) { animation-delay: 0.3s }
 @keyframes rally-in { from { opacity: 0; translate: -30px 0 } }
+/* So narrow the winner drives up right behind it: smaller, in two rows, and lower. */
+@container (max-aspect-ratio: 5/4) {
+  .rally-over > .rally-result { --h: clamp(10px, 3.05cqh, 22px); bottom: 2.4cqh; gap: calc(var(--h) * 0.3) }
+  .rally-result li { padding: calc(var(--h) * 0.28) calc(var(--h) * 0.42) 0 }
+  .rally-result ol { gap: calc(var(--h) * 0.24) }
+}
 @container (max-width: 420px) {
   .rally-time { display: none }
   .rally-result ol { display: none }

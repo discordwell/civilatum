@@ -34,10 +34,15 @@ export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, l
 // All on 2026-12-28, over 8 seeds and 2 with each bug (coneRally 6), while the games were still being built: those with no bugs in
 // their row had none yet, and are taken to show them as most do.
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
+  // 12 seeds, and 6 with each bug, on 2026-12-29.
   trailWest: {
-    made: 1, goal: [79.6, 82.7, 82.8], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
-    told: { crash: [0.7, 3], wow: [7, 3] },
-    bugs: {},
+    made: 1, goal: [73, 74.6, 75.1], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
+    told: { wow: [3.5, 4] },
+    bugs: {
+      fuelBackwards: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      stopEverySecond: { shows: 1, first: [9.3, 9.3, 9.3], times: 1, made: 0, late: 0 },
+      riverFloor: { shows: 1, first: [24.8, 25, 25], times: 1, made: 1, late: 0 },
+    },
   },
   // 30 seeds, and 8 with each bug, on 2026-12-28.
   carGame: {

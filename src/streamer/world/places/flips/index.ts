@@ -1,6 +1,7 @@
 import { mix, rise } from '../../land/noise'
 import type { Place, RGB, V3 } from '../../types'
 import { rimGuard } from './back'
+import { setBalcony } from './balcony'
 import { setBox } from './box'
 import { setCannon } from './cannon'
 import { setCanvas } from './canvas'
@@ -21,7 +22,7 @@ const under = (x: number, z: number): boolean => Math.abs(x - CANVAS.x) < CANVAS
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
 const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setMarks]
-const SINCE = [setJury, setSkyCar, setLater]
+const SINCE = [setJury, setSkyCar, setLater, setBalcony]
 
 const lot = (later: boolean): Place => ({
   id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,

@@ -51,9 +51,12 @@ itself wherever the floor is `grass` and nothing lies on it. A prop without `sol
   is an example. `want(sink)` is the picture in his bubble. A rule of his own for getting on: `boards(me, s, w, far)`. Something of his own while he waits: `step`. `brought(s, 'grandma')` says whether she is there.
 - **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
 - **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
-- **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. The moment `machine` with `what` the game asks the window to open it.
+- **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. `isle/Arcade.tsx` plays the game itself over the whole picture (`State.inside`: the keys and Esc are that game's); the moment `machine` says which.
 - **The gate:** the ring sets the six folders up. A folder elsewhere: `gate(site, name, x, z, yaw, tint)`.
 - **Out of the sky:** `fallIn(s, x, z)` from `isle/sky.ts`: 180 m above that point, six seconds, steered; he leaves a hole in his shape. For whoever falls out of the world.
+- **Something narrow** he goes through (a gate, a tunnel, a door): `narrow({ x, z, yaw, wide, long, low })` in `isle/eyes.ts`, called in `build`: the eye comes round behind him before it, and stays lower than `low` in there.
+- **A hole in the ground:** `Place.holes`, points of the land's grid (4 m apart) that are not there, with the height at which the ground would be.
+- **Does everybody get there?** `isle/lift.check.ts [who] [seed]`: somebody takes each passenger where he points. `isle/tour.check.ts [minutes] [seed]`: the autopilot's round, and where nothing happens for ten seconds.
 - **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`.
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
 - **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
