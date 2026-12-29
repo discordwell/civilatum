@@ -74,7 +74,7 @@ export function pauseEye(w: World, s: State, own: Eye): Eye | null {
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
     if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6) continue
     const d: V3 = [at[0] - o[0], 0, at[2] - o[2]]
-    const [c, n] = [Math.cos(0.58), Math.sin(0.58)]
+    const [c, n] = [Math.cos(0.54), Math.sin(0.54)]
     // To the left of him, so that he is on the right.
     return { ...own, at: o, aim: [o[0] + d[0] * c + d[2] * n, at[1] + 0.9 + top * 0.5, o[2] + d[2] * c - d[0] * n], up: [0, 1, 0], wide: 0.95, on: at }
   }
