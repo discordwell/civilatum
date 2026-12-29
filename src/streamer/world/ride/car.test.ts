@@ -105,6 +105,37 @@ describe('a car', () => {
       expect(low, `${fast} m/s`).toBeGreaterThan(-0.5)
     }
   })
+  // Both made the picture a plain colour and the points NaN (found by a tester, 2026-12-29).
+  it('jumps while gravity is off', () => {
+    for (const m of cars) {
+      const s = create(lot, { seed: 1, ride: m, at: lot.spots['lot.wall'], bugs: ['gravityQuits'] }), c = s.ride as Car, from = c.at[1]
+      c.bug.free = 200
+      let high = 0
+      for (let i = 0; i < 400; i++) {
+        step(lot, s, { jump: i < 12 })
+        high = Math.max(high, c.at[1] - from)
+        expect(Number.isFinite(c.at[1] + c.v + c.yaw), `${m}, tick ${i}`).toBe(true)
+      }
+      expect(high, m).toBeGreaterThan(1)
+    }
+  })
+  it('comes out of the hole in the floor, though he has left it in there', () => {
+    // From a little after the floor has gone until long after it is back: whenever he flies out, and whenever the car is with him again.
+    for (const at of [404, 430, 470]) for (const sits of [4, 40, 200]) {
+      const s = create(lot, { seed: 1, ride: 'stunt', at: lot.spots.start, bugs: ['fallThrough'] }), c = s.ride as Car
+      let under = 0
+      for (let i = 0; i < 1400; i++) {
+        if (s.tick === at) {
+          throwOut(s, c, [0, 0, 0], { at: c.at, n: [0, 1, 0], hard: 0, floor: 'road' })
+          Object.assign(s.fall!, { him: { ...s.fall!.him, at: [c.at[0], 3, c.at[2]] }, still: s.tick + 1, up: s.tick + sits })
+        }
+        step(lot, s, {})
+        expect(Number.isFinite(c.at[0] + c.at[1] + c.v), `${at}, ${sits}, tick ${i}`).toBe(true)
+        under = c.at[1] < -3 ? under + 1 : 0
+        expect(under, `${at}, ${sits}, tick ${i}`).toBeLessThan(260)
+      }
+    }
+  })
   it('stops with its ox and not behind him', () => {
     const s = create(lot, { seed: 1, ride: 'wagon', at: { at: [12, 0, -58], yaw: Math.PI / 2 } }), c = s.ride as Car
     let far = 0
