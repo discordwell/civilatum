@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: his own game in his hands is good television
+
+- **What** (`AUDIENCE.gamePlayed` 1.5, for ten seconds after a key): a playtest of any game of the open world's engine is worth on stream what the last build is worth, whatever round it is and however often they have seen it, as long as he plays it himself.
+- **Why**: three newcomers saw interest fall while they played well and answered everybody, and read it as "stop playing this". Measured: 100 seconds of a first playtest took interest from 50 to 14 to 35, a second one to 3 to 21; talking all the while, to 22 to 48 and 5 to 47.
+- **Expect**: whoever plays and talks holds chat about where it was; whoever plays in silence drifts to 35. A run as long as before, for playtests are a small part of it.
+- **What happened** (`.shots/play.ts`): talking 46 to 53, answering now and then 39 to 45, silent 35, for all eight games and both times. `person`, seeds 1 to 10: published on day 11.7 (11.6 before).
+
 ## 2026-12-29: nobody leaves during an ending
 
 - **What** (`sim/systems/build/index.ts` `endingOn`, `AUDIENCE.endingTo`): while the ending of a game he has played to its goal runs on the stream, and while its stamps fall, interest does not fall; it heads for 85, in the finale of the last game for 100. Rolling into the paper at the end of the beta's way reaches its goal as well as the flag beside it.
