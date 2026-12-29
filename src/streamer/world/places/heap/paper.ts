@@ -108,12 +108,12 @@ const actor: Actor<Thrown> = {
       if (me.ball.kind === 'gully' && !me.ball.wet) say(s, 'splash', 1, [-330, 0, -58], 0.8)
       me.ball.wet = true
       me.ball = me.pressed ? me.ball : null
-      if (me.pressed && flat(me.pressed, s, w, me.pressed.from, [0, 0, -1], 99, THROW)) me.pressed = me.ball = null
+      if (me.pressed && flat(me.pressed, s, w, me.pressed.from, [0, 0, -1], 99)) me.pressed = me.ball = null
       return
     }
     if (me.pressed) {
-      if (flat(me.pressed, s, w, now.o, now.go, (t - (me.pressed.tick - me.ball.tick) * DT) * now.v, THROW)) me.pressed = null
-    } else me.pressed = meets(s, now.o, now.go, now.v)
+      if (flat(me.pressed, s, w, now.o, now.go, (t - (me.pressed.tick - me.ball.tick) * DT) * now.v)) me.pressed = null
+    } else me.pressed = meets(s, now.o, now.go, now.v, THROW)
   },
   draw(me, sink: Sink, s) {
     const w = worlds.get(s)
