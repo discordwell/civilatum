@@ -13,7 +13,7 @@ import { words } from './words'
 // THE WEST. A piece of the grey plate laid on the grass at the end of the land, a sign on it, and behind it the sea. There is
 // nothing here yet. A queue of pegs with suitcases waits for it, and it moves on, every quarter of a minute, by one.
 
-const HALF = 6, THICK = 0.32
+const HALF = 6, THICK = 0.3
 const grey = hex(0xb6bfca)
 const stud: Prop = {
   id: 'west stud', seen: 130,
@@ -35,7 +35,7 @@ export function nameTag(s: Sink, o: V3, name: string, shot: Shot): void {
 }
 
 export function west(site: Site): void {
-  const y = Math.max(site.land(WEST.x, WEST.z), 1)
+  const y = WEST.y - 0.02
   const f = turned([WEST.x, y, WEST.z], WEST.yaw + Math.PI)
   site.draw((s) => box(s, at(f, [0, THICK / 2 - 0.5, 0]), [HALF, THICK / 2 + 0.5, HALF], grey, STUFF.matt), { solid: true, floor: 'plate', seen: 500 })
   for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
@@ -95,14 +95,15 @@ export function west(site: Site): void {
       })
     },
     draw(me, sink, s, shot) {
-      for (const p of me.all) {
-        drawPeg(sink, p, shot)
-        const d = Math.hypot(p.at[0] - s.ride.at[0], p.at[2] - s.ride.at[2])
-        if (d < 12 && !p.down) nameTag(sink, [p.at[0], p.at[1] + 1.95, p.at[2]], nameOf(s, p.name ?? 0), shot)
-      }
+      for (const p of me.all) drawPeg(sink, p, shot)
+      // The nearest three say who they are, one over the other.
+      const far = (p: One): number => Math.hypot(p.at[0] - s.ride.at[0], p.at[2] - s.ride.at[2])
+      me.all.filter((p) => !p.down && far(p) < 12).sort((p, q) => far(p) - far(q)).slice(0, 3)
+        .forEach((p, i) => nameTag(sink, [p.at[0], p.at[1] + 1.95 + i * 0.5, p.at[2]], nameOf(s, p.name ?? 0), shot))
     },
   }
   site.actor(queue)
-  site.spot('west', at(f, [20, 0, 3]).o[0], at(f, [20, 0, 3]).o[2], WEST.yaw)
+  const from = at(f, [22, 0, 0.5]).o
+  site.spot('west', from[0], from[2], WEST.yaw)
 }
 export const nameOf = (s: State, i: number): string => (s.names?.length ? s.names[i % s.names.length]! : NAMES[i % NAMES.length]!)

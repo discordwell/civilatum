@@ -1,8 +1,9 @@
 import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
-import type { Actor, Air, Block, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
+import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
   Water, Way, World } from '../types'
+import { Blocks } from './blocks'
 import { deck } from './bridge'
 import { diceOf, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
@@ -10,15 +11,10 @@ import { dig, Laid, lay, paintAt } from './roads'
 // A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
 
-/** Still shapes are cut into squares of this size, to be drawn only where one looks. */
-const BLOCK = 40
 /** A place's own land runs into the island's over so many metres at its edge. */
 const EDGE = 14
 /** So high above a river its banks still belong to it: no road fills them up. */
 const BANKS = 2
-/** Metres after which something is not drawn any more, by how big it is. */
-const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
-
 export const inside = (p: Place, x: number, z: number, y?: number): boolean =>
   Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz && (!p.y || y === undefined || (y >= p.y[0] && y <= p.y[1]))
 
@@ -38,13 +34,12 @@ function raw(map: MapDef, x: number, z: number): number {
   return out
 }
 
-interface Pile { place: number; data: Float32Array; n: number; low: number[]; high: number[]; seen: number }
-
-export function* buildWorld(map: MapDef): Generator<void, World, void> {
+export function* buildWorld(map: MapDef): Generator<string, World, void> {
   let began = performance.now()
-  const rest = function* (): Generator<void, void, void> {
+  // It says what it is at: whoever measures it wants to know what holds a frame up.
+  const rest = function* (at: string): Generator<string, void, void> {
     if (performance.now() - began < 6) return
-    yield
+    yield at
     began = performance.now()
   }
   const cell = map.cell ?? 2
@@ -56,7 +51,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   for (let j = 0; j < side; j++) {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * cell - map.half, z)
-    yield* rest()
+    yield* rest('land')
   }
 
   // Land lower than this needs a bridge: by the sea what is wet, by a river its banks as well.
@@ -70,7 +65,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const { lines } = laid
   for (const road of [...(map.roads ?? []), ...map.places.flatMap((p) => p.roads ?? [])]) {
     laid.add(lay(road, laid, (x, z) => heightAt(land, x, z), wet))
-    yield* rest()
+    yield* rest('roads')
   }
 
   // What lies in no place belongs to the one without a size.
@@ -90,20 +85,20 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
       paintAt(land, at, (who >= 0 && map.places[who].paint?.(x, z, land.y[at], steep)) || map.paint(x, z, land.y[at], steep))
     }
-    yield* rest()
+    yield* rest('paint')
   }
   const dry = new Float32Array(side * side).fill(9)
   for (const { box: [x0, z0, x1, z1] = [-map.half, -map.half, map.half, map.half], y, inside } of map.waters ?? []) {
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + map.half) / cell)))
     for (let j = on(z0); j <= on(z1); j++) {
       for (let i = on(x0); i <= on(x1); i++) if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - y
-      yield* rest()
+      yield* rest('water')
     }
   }
-  for (const _ of dig(land, road, lines, dry)) yield* rest()
+  for (const _ of dig(land, road, lines, dry)) yield* rest('dig')
 
   // ---- what the places set down
-  const piles = new Map<string, Pile>()
+  const stills = new Blocks()
   const copies = new Map<Prop, { place: number[]; at: number[]; tint: number[] }>()
   const shell = new Shell()
   const loose: { kind: LooseKind; at: V3; q: Quat }[] = []
@@ -116,43 +111,22 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const ways: Record<string, Way> = {}
   const temp = new Sink()
 
-  const addStill = (place: number, s: Sink, how: Still = {}): void => {
-    if (how.solid) shell.add(s, how.floor ?? 'stone')
-    if (how.solid === 'only') return
-    const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
-    for (let i = 0; i < s.n; i += FLOATS) for (let a = 0; a < 3; a++) {
-      low[a] = Math.min(low[a], s.data[i + a])
-      high[a] = Math.max(high[a], s.data[i + a])
+  // What was set down is taken over after its place has had its turn, a few triangles at a time.
+  const shapes: { who: number; s: Pick<Sink, 'data' | 'n'>; how: Still }[] = []
+  const props: { prop: Prop; f: Frame }[] = []
+  const takeOver = function* (at: string): Generator<string, void, void> {
+    for (const { who, s, how } of shapes.splice(0)) {
+      const some = 1500 * 3 * FLOATS
+      if (how.solid) for (let from = 0; from < s.n; from += some) {
+        shell.add({ data: s.data, n: Math.min(s.n, from + some) }, how.floor ?? 'stone', undefined, from)
+        yield* rest(at)
+      }
+      if (how.solid !== 'only') for (const _ of stills.add(who, s, how)) yield* rest(at)
+      yield* rest(at)
     }
-    const seen = how.seen ?? seenBy(Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2)
-    // Four classes of `seen` are enough: each is a list of its own to draw.
-    const far = [120, 260, 500, 900].find((m) => m >= seen) ?? 900
-    const three = FLOATS * 3
-    const d = s.data
-    let [ix, iz] = [NaN, NaN]
-    let pile: Pile | undefined
-    for (let i = 0; i < s.n; i += three) {
-      const x = Math.floor((d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3 / BLOCK)
-      const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
-      if (!pile || x !== ix || z !== iz) {
-        ;[ix, iz] = [x, z]
-        const key = `${place} ${far} ${x} ${z}`
-        pile = piles.get(key)
-        if (!pile) piles.set(key, pile = { place, data: new Float32Array(three * 64), n: 0, low: [Infinity, Infinity, Infinity],
-          high: [-Infinity, -Infinity, -Infinity], seen: far })
-      }
-      if (pile.n + three > pile.data.length) {
-        const more = new Float32Array(pile.data.length * 2)
-        more.set(pile.data)
-        pile.data = more
-      }
-      pile.data.set(d.subarray(i, i + three), pile.n)
-      pile.n += three
-      for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
-        const v = d[i + c * FLOATS + a]
-        if (v < pile.low[a]) pile.low[a] = v
-        if (v > pile.high[a]) pile.high[a] = v
-      }
+    for (const { prop, f } of props.splice(0)) {
+      shell.add(solidOfProp(prop), prop.floor ?? 'stone', f)
+      yield* rest(at)
     }
   }
 
@@ -177,7 +151,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
       draw(shape, how) {
         temp.clear()
         shape(temp)
-        addStill(who, temp, how)
+        shapes.push({ who, s: { data: temp.data.slice(0, temp.n), n: temp.n }, how: how ?? {} })
       },
       put(prop, x, z, how = {}) {
         const k = how.size ?? 1
@@ -187,7 +161,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
         if (!c) copies.set(prop, c = { place: [], at: [], tint: [] })
         c.place.push(who)
         c.at.push(...sized.o, ...sized.x, ...sized.y, ...sized.z, ...(how.tint ?? [1, 1, 1]))
-        if (prop.solid) shell.add(solidOfProp(prop), prop.floor ?? 'stone', sized)
+        if (prop.solid) props.push({ prop, f: sized })
         return f
       },
       loose(kind, x, z, how = {}) {
@@ -210,42 +184,45 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     }
   }
 
-  for (const [i, line] of lines.entries()) {
+  for (const line of lines) {
     const { id, loop } = line.road
     ways[id] = { id, loop, points: line.at }
     if (!line.over.includes(1)) continue
     temp.clear()
     deck(temp, line)
     const who = map.places.findIndex((p) => p.roads?.includes(line.road))
-    addStill(who < 0 ? between : who, temp, { solid: true, floor: 'wood', seen: 500 })
-    if (i % 4 === 0) yield* rest()
+    shapes.push({ who: who < 0 ? between : who, s: { data: temp.data.slice(0, temp.n), n: temp.n }, how: { solid: true, floor: 'wood', seen: 500 } })
+    yield* takeOver('bridges')
   }
   const { at: [sx, sy, sz], yaw } = map.start
   // Where there is no land it stands on something that is built.
   spots.start = { at: [sx, heightAt(land, sx, sz) || sy, sz], yaw }
   const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
-  if (nature) for (const _ of nature) yield* rest()
+  if (nature) for (const _ of nature) yield* rest('nature')
+  yield* takeOver('nature')
   for (const [i, p] of map.places.entries()) {
     spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
     const work = p.build(siteOf(p, i))
-    if (work) for (const _ of work) yield* rest()
-    yield* rest()
+    if (work) for (const _ of work) yield* rest(p.id)
+    yield* rest(p.id)
+    yield* takeOver(`${p.id}, taken over`)
   }
 
-  const blocks: Block[] = []
-  for (const p of piles.values()) {
-    blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
-    yield* rest()
+  const cut = stills.all()
+  let blocks = cut.next()
+  while (!blocks.done) {
+    yield* rest('blocks')
+    blocks = cut.next()
   }
   const work = solidIn(land, shell)
   let solid = work.next()
   while (!solid.done) {
-    yield* rest()
+    yield* rest('solid')
     solid = work.next()
   }
   // A spot lies on whatever stands there, if one can walk onto it.
   for (const s of Object.values(spots)) s.at = [s.at[0], solid.value.under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]]
-  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks, loose, actors, rails, airs, waters, hats, lenses, spots, ways,
+  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks: blocks.value, loose, actors, rails, airs, waters, hats, lenses, spots, ways,
     copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
 }
 

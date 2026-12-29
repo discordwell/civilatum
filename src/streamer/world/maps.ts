@@ -1,4 +1,5 @@
 import { island } from './land/island'
+import { flipsAlone } from './places/flips/alone'
 import { trailthings } from './places/trail/stall'
 import { carpark } from './ride/carpark'
 import { park } from './ride/park'
@@ -12,4 +13,5 @@ export const MAPS: Record<string, MapDef> = {
   carpark,
   signs,
   trailthings,
+  flips: flipsAlone,
 }

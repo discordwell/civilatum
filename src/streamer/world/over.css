@@ -18,3 +18,11 @@
 .world-page label { display: grid; grid-template-columns: 70px 1fr 34px; gap: 8px; align-items: center }
 .world-page input[type=range] { width: 100%; margin: 0; accent-color: #ffc32b }
 .world-foot { position: absolute; left: 14px; bottom: 12px; padding: 5px 10px; background: rgb(37 29 49 / 0.72); border-radius: 8px; font-variant-numeric: tabular-nums }
+.world-feel { width: 252px }
+.world-page .world-feel label { grid-template-columns: 1fr auto; gap: 1px 8px; margin-bottom: 7px }
+.world-page .world-feel input { grid-column: 1 / -1 }
+.world-feel output { color: #cdbfa8; font-variant-numeric: tabular-nums }
+.world-feel [data-set] output { color: #ffcc49 }
+.world-page button.world-main { color: #2b2033; background: #ffca32 }
+.world-page button:disabled { opacity: 0.45; cursor: default }
+.world-line { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 8px; font: inherit; color: #2b2033; background: #fff1cf; border: 0; border-radius: 6px }
