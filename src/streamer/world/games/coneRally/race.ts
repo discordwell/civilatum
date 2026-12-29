@@ -1,6 +1,8 @@
 import type { Car, Input, State, World } from '../../types'
+import { stepCare } from './care'
+import { clamp, mix } from '../../../roll/math'
 import { along } from './course'
-import { CUPS, LAPS, pinned, trackFor } from './cups'
+import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { FIELD, follow, newDuck } from './field'
 import type { Who } from './ducks'
@@ -19,7 +21,7 @@ const LAST = 6
 export function begin(s: State, w: World, level: number): Rally {
   const t = trackFor(w), [back, off] = GRID[HIS]
   s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0 }
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null }
 }
 
 const GO = 240
@@ -38,7 +40,8 @@ export function step(r: Rally, s: State, w: World): void {
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
   const was = r.gone
-  follow(t, r, s.ride.at)
+  if (!r.hop) follow(t, r, s.fall ? s.fall.him.at : s.ride.at)
+  stepCare(r, s, w)
   // The gates in their order, and then the line.
   if (r.gate < t.gates.length && over(was, r.gone, r.laps * t.long + t.gates[r.gate])) r.gate++
   if (r.gate === t.gates.length && over(was, r.gone, (r.laps + 1) * t.long)) {
@@ -52,8 +55,21 @@ export function step(r: Rally, s: State, w: World): void {
 /** Past that point by now. Whoever cut a corner is still past it. */
 const over = (was: number, now: number, at: number) => now >= at && was < at + 40
 
-export function keys(r: Rally, input: Input): Input {
-  return r.go ? input : { ...input, drive: 0, lean: 0, jump: false }
+/** Whoever just holds W down is slowed for a bend he would not get round, less in each cup. Whoever slides knows what he does. */
+const LIFTS = [1, 0.7, 0.5, 0.3]
+export function keys(r: Rally, s: State, w: World, input: Input): Input {
+  if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
+  const c = s.ride
+  if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || s.bugs.length) return input
+  const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06
+  return much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
+}
+/** The fastest he can go round at each point, along the best line. */
+const his = new WeakMap<object, Plan>()
+function planHis(t: Track): Plan {
+  let p = his.get(t)
+  if (!p) his.set(t, (p = planOf(t, { top: 31, left: 19, right: 19, brake: 17, line: 0.5 }, pinned(t))))
+  return p
 }
 
 // ---- the autopilot

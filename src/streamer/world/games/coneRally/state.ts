@@ -58,4 +58,9 @@ export interface Rally {
   /** The tick at which each was last out of the tip; and the one at which he was shot out of it, 0 once he is down. */
   out: Record<string, number>
   flew: number
+  /** The last good place on the road; how long something has been wrong, by its name; whether he goes the wrong way; and the hop back. */
+  good: number
+  waits: Record<string, number>
+  wrong: boolean
+  hop: { tick: number; from: Spot; to: Spot } | null
 }

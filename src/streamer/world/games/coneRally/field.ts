@@ -6,7 +6,7 @@ import { DT, move } from '../../ride/carbody'
 import { CARS, frameOf, newCar, speedOf } from '../../ride/cars'
 import type { Actor, Body, Car, Input, State, V3, World } from '../../types'
 import { along, gap, pointAt, whereOn, yawAt } from './course'
-import { LAPS, pinned, trackFor, type Track } from './cups'
+import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { drawDuck } from './draw'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
@@ -43,10 +43,13 @@ export function newDuck(w: World, who: Who, s: number, off: number): Duck {
 
 /** How much faster or slower than it could it drives, so that there is always somebody to race: [ahead of him, behind him]. */
 const WAITS: readonly (readonly [number, number])[] = [[0.92, 1.06], [0.94, 1.05], [0.96, 1.04], [0.99, 1.02]]
+/** And whoever is so much further ahead, in metres, waits this much more: nobody is left to race alone. */
+const FAR = [70, 150, 0.24] as const
 function pace(d: Duck, r: Rally, t: Track): number {
-  if (r.gone > LAPS * t.long - 250) return 1
+  const good = CUPS[r.cup].field
+  if (r.gone > LAPS * t.long - 250) return good
   const [slow, quick] = WAITS[r.cup], far = d.gone - r.gone
-  return far > 0 ? mix(1, slow, clamp((far - 12) / 18)) : mix(1, quick, clamp((-far - 12) / 18))
+  return good * (far > 0 ? mix(1, slow, clamp((far - 12) / 18)) - FAR[2] * clamp((far - FAR[0]) / FAR[1]) * (1 - r.cup * 0.25) : mix(1, quick, clamp((-far - 12) / 18)))
 }
 
 /** Who is in its way moves it over, to the side with more room. */
@@ -106,7 +109,7 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
   if (!seen && !(car.air && d.near)) return slide(d, w, t, p, fast, k.pull)
   d.near = true
   const key: Input = steer(t, car, SPECS[d.who], d.s, (at) => lineAt(t, p, at) + d.lane, fast)
-  const felt = move(car, d.flew ? {} : key, road(w, d.flew ? NOBODY : bodies))
+  const felt = d.flew ? move(car, {}, flight(w)) : move(car, key, road(w, bodies))
   kick(car, d.s, t)
   if (d.flew && !car.air && s.tick > d.flew + 20) d.flew = 0
   if (felt.knocks.some((n) => n.who && n.hard > 2)) d.bumped = s.tick
@@ -124,6 +127,8 @@ const road = (w: World, near: readonly Near[]) => ({
   ray: (a: V3, b: V3) => w.solid.ray(a, b),
 })
 const NOBODY: readonly Near[] = []
+/** Shot out of the tip nothing is in its way until it is down. */
+const flight = (w: World) => ({ ...road(w, NOBODY), touch: () => [], ray: () => null })
 
 /** Set down on its line, a hand above the road. */
 function back(d: Duck, w: World, t: Track, p: Plan) {

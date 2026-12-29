@@ -8,12 +8,14 @@ export interface Cup {
   name: string
   /** 1 as the track was drawn, -1 the other way round. */
   way: 1 | -1
+  /** How much of what they could do the ducks do. */
+  field: number
 }
 export const CUPS: readonly Cup[] = [
-  { name: 'CONE CUP', way: 1 },
-  { name: 'CONE CUP (OTHER WAY)', way: -1 },
-  { name: 'CONE CUP (WET)', way: 1 },
-  { name: 'CONE CUP (NO LIGHTS YET)', way: 1 },
+  { name: 'CONE CUP', way: 1, field: 0.87 },
+  { name: 'CONE CUP (OTHER WAY)', way: -1, field: 0.91 },
+  { name: 'CONE CUP (WET)', way: 1, field: 0.95 },
+  { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1 },
 ]
 export const LAPS = 3
 

@@ -53,9 +53,9 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   if (s.bugs.length) afterwards(w, s, c, felt, key)
   tell(w, s, c, felt)
 
-  // Straight into something that does not give: the car stops and he does not.
+  // Straight into something that does not give: the car stops and he does not. Rubber gives.
   const nose = frameOf(c).x
-  const wall = felt.knocks.find((t) => t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
+  const wall = felt.knocks.find((t) => t.floor !== 'rubber' && t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
   if (wall) return throwOut(s, c, before, wall)
   mount(w, s, c)
 }
