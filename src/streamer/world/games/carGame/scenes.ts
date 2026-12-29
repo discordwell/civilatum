@@ -4,6 +4,7 @@ import { say } from '../../ride/moments'
 import type { Car, State } from '../../types'
 import { FLATS, lies, sway, topple, type Flats } from './flats'
 import { FLIGHT, HITS, type Runner } from './flight'
+import { GREENS, standing, type Greens } from './green'
 import { LANE, laneAt, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { quiet, utter } from './mouth'
 import { planOf, type Plan } from './plan'
@@ -71,16 +72,22 @@ export function fallen(r: Rules, s: State, c: Car): void {
 
 // ---- over the edge
 
-const OFF = { hangs: 38, sky: 60, high: 16 }
+const OFF = { hangs: 38, sky: 60, high: 16, near: 1, slow: 3, clings: 40 }
 export function edge(r: Rules, s: State, c: Car): void {
   if (onPlate(c.at, 5) && !c.air && !s.fall && s.tick % 10 === 0) {
     const l = LANES[laneAt(c.at[2])]!
     const [u, w] = l.uw(c.at)
+    const flight = !!planOf(r.round).flight, n = flight ? r.greens : standing(s), missed = LANES[n]!
     // Once the way is open he comes down with his nose towards it.
-    const open = r.greens > l.n && l.n < 2 && u > 70
-    r.spot = { at: l.at(Math.max(6, Math.min(LANE.long - 14, u)), w * 0.6), yaw: open ? l.yaw - turnOf(l.n) * 1.4 : l.yaw }
+    const open = n > l.n && l.n < 2 && u > 70
+    // One he has driven past: he comes down before that one, or he would look for it in the wrong lane for ever.
+    r.spot = !flight && n < l.n ? { at: missed.at(Math.max(6, missed.uw((s.cast[GREENS] as Greens).all[n]!.at)[0] - 24), 0), yaw: missed.yaw }
+      : { at: l.at(Math.max(6, Math.min(LANE.long - 14, u)), w * 0.6), yaw: open ? l.yaw - turnOf(l.n) * 1.4 : l.yaw }
   }
-  if (onPlate(c.at, -0.8) || s.fall) return
+  // Two wheels over nothing and hardly any way on him: he would lie there for seconds and go over after all.
+  r.clings = !s.fall && !c.air && Math.abs(c.v) < OFF.slow && !onPlate(c.at, OFF.near) ? r.clings + 1 : 0
+  if (s.fall || (onPlate(c.at, -0.8) && r.clings < OFF.clings)) return
+  Object.assign(r, { clings: 0, lost: r.lost + 1 })
   enter(r, s, 'off')
   utter(r.mouth, s, 'hang', 0)
   say(s, 'off', 4, c.at)

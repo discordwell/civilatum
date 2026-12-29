@@ -26,11 +26,12 @@ export const holds = (r: Rules): boolean => r.slow > 0 && r.slow % 4 !== 0
 
 /** What his keys do. With both paws up, or over nothing, they do nothing. */
 export function steered(r: Rules, s: State, input: Input): Input {
-  if (input.lean) r.steers = true
+  if (input.lean) Object.assign(r, { steers: true, lost: 0 })
   if (s.fall && r.sails) return {}
   if (r.scene === 'ready' || r.scene === 'drive') {
     const { at } = carOf(s), { v, yaw, way } = going(s)
-    if (!r.steers && (input.drive ?? 0) > 0) return { ...input, ...bot(r, s) }
+    // With W alone he finds the way by himself: in the first round, and in any other once he has driven off twice like that.
+    if ((!r.steers || r.lost >= LOST) && (input.drive ?? 0) > 0) return { ...input, ...bot(r, s) }
     // Until he has been through his title he finds the middle of the lane.
     if (input.drive === 1 && !input.lean && !r.greens && at[0] < -30) {
       const to = Math.atan2(-(LANES[0]!.at(0, 0)[2] - at[2]), 9)
@@ -50,6 +51,7 @@ function careful(s: State, input: Input): Input {
   const far = v * CAREFUL.soon
   return onPlate([x + ahead[0] * far, y, z + ahead[2] * far], CAREFUL.room) ? input : { ...input, drive: CAREFUL.drive }
 }
+const LOST = 2
 const CAREFUL = { from: 8, soon: 0.9, room: 2, drive: -0.7 }
 
 export function step(r: Rules, s: State, w: World, input: Input): void {

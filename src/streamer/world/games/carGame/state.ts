@@ -19,6 +19,9 @@ export interface Rules {
   since: number
   /** The player has steered. Until then, in the first round, he finds the way by himself as long as W is held. */
   steers: boolean
+  /** How often he has driven off the edge since he last steered, and for how many ticks he has clung to it. */
+  lost: number
+  clings: number
   /** How many green things have fainted, and when the last one did. */
   greens: number
   tada: number
@@ -58,7 +61,7 @@ export interface Rules {
 export interface Kept { best: Record<string, number> }
 
 export const begin = (round: number, kept: Kept | undefined): Rules => ({
-  round, began: null, time: 0, scene: 'ready', since: 0, steers: round > 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, sails: false, drops: false, seen: -1, fast: 0, stuck: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
+  round, began: null, time: 0, scene: 'ready', since: 0, steers: round > 0, lost: 0, clings: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, sails: false, drops: false, seen: -1, fast: 0, stuck: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
   hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dark: null, dust: [], best: { ...kept?.best },
 })
 
