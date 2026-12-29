@@ -61,13 +61,15 @@ const referee: Actor<Me> = {
     const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
     if (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (down && (me.on = -1e4))
     me.on = -1e4
-    me.falls[me.act]++
     const act = ACTS[me.act]!
+    // Behind an act he is through it: he goes on from there.
+    const through = k < 0 && here.d > act.to
+    if (!through) me.falls[me.act]++
     const all = catchersOf(me.act)
     const ahead = here.d + (s.fall ? 0 : s.ride.v * 0.5)
     const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
     const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
-    const from = Math.max(2, act.from - BEFORE)
+    const from = through ? act.to + 1 : act.from - BEFORE
     const { go } = onTrack(ROUTE, from + 3)
     me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
     s.held = WAY_ID

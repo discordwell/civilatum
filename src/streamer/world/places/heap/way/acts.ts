@@ -14,10 +14,10 @@ export const ACTS: readonly Act[] = [
   { id: 'gusts', from: 148, to: 181, half: 3.6 },
   { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true },
   { id: 'cloud', from: 229, to: 256, half: 3.5 },
-  { id: 'ramp', from: 271, to: 288, half: 1.1, both: true },
+  { id: 'ramp', from: 271, to: 288, half: 1.35, both: true },
 ]
 /** Half the width of the ramp, so many metres along the way: broad where one comes onto it, and before the ring. */
-export const rampHalf = (d: number): number => Math.min(3.2, Math.max(1.25, 3.2 - (d - 271) * 0.3, Math.min(2, 1.3 + (d - 285) * 0.25)))
+export const rampHalf = (d: number): number => Math.min(3.2, Math.max(1.35, 3.2 - (d - 273) * 0.3, Math.min(2, 1.35 + (d - 285) * 0.25)))
 /** Half the width of the way there, `d` metres along it. */
 export const halfAt = (k: number, d: number): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' ? rampHalf(d) : ACTS[k]!.half)
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
@@ -41,10 +41,10 @@ export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Re
 const TRIES = 1200
 const LOAD = 0.4
 /** How hard an act pushes: in 1.0 a quarter harder than in the beta, and harder the more he carries on his head. From his third fall in it on a third less each time;
- * but whoever only holds W finds that out by himself. */
+ * but whoever only holds W gets that from the first of them alone, so that he falls somewhere else next. */
 export function hard(s: State, i: number): number {
   const me = refereeOf(s)
-  const falls = me && s.tick - me.steered < TRIES ? me.falls[i] ?? 0 : 0
+  const falls = me && (i === 0 || s.tick - me.steered < TRIES) ? me.falls[i] ?? 0 : 0
   return (gateOf(s)?.shut ? 1 : 1.25) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 2)
 }
 
@@ -78,7 +78,7 @@ export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: n
   const off = wrap(yaw - r.yaw)
   if (Math.abs(off) > 1.1) return
   // Between two acts he has a breath: there the road has him as every other road does.
-  const helps = k < 0 ? 2 : Math.min(4, me.falls[k] ?? 0)
+  const helps = k < 0 ? 3.2 : Math.min(4, me.falls[k] ?? 0)
   if (ago < 100) r.yaw += (off * 1.6) / 60
   if (helps) r.yaw += ((off + Math.max(-0.5, Math.min(0.5, (aside / (ACTS[k]?.half ?? 4)) * 0.6))) * 0.9 * helps) / 60
 }
