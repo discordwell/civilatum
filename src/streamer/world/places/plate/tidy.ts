@@ -190,7 +190,7 @@ export const arrow = (c: Care): Actor<Arrow> => ({
         if (t > 4) go('floats')
         return
       case 'marks': {
-        me.at = mix3(me.at, add(heart(s), [0, 1, 0], 1.6), 0.25)
+        me.at = mix3(me.at, corner(s), 0.25)
         s.held = ARROW
         s.ride.v *= 0.8
         if (t < T.mark) return
@@ -243,7 +243,12 @@ function carry(me: Arrow, s: State, t: number, go: (d: Arrow['does']) => void, t
       go('floats')
     }
   }
-  me.at = [r.at[0], r.at[1] + 4.6, r.at[2]]
+  me.at = corner(s)
+}
+/** Where one takes hold of such a frame: at its corner, so that it does not hide him. */
+function corner(s: State): V3 {
+  const { at, yaw } = s.ride
+  return [at[0] + Math.sin(yaw) * 1.5, at[1] + 3.7, at[2] + Math.cos(yaw) * 1.5]
 }
 
 /** He has run into it. */

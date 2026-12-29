@@ -64,3 +64,11 @@ export const yard: Place = {
   the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
 - **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
+
+## From the plate (`places/plate/`), for whoever needs it
+
+- **Cut out of a sheet:** `cutout(sink, frame, outline, { thick, front, edge, holes, bevel })` in `shape.ts`: any outline, with holes; `traced(path, k)` makes outlines of an SVG path. `board`, `sheet`, `word` in `card.ts`.
+- **A sheet that falls over:** `site.actor(flat({ id, at, yaw, wide, high, draw, next, door, back }))`, `flat.ts`; `fell(w, s, id, way)` and `raise(s, id)`.
+- **Toy bricks:** `bricks(site, low, high, colour)` and `slope(site, 'x', mid, wide, from, to, foot, colour)`, `bricks.ts`.
+- **The arrow:** `pointer(sink, tip, shot, { press, ground })`, `hourglass`, `marked` (the dashed frame), `gone` (the dotted one), `pointer.ts`.
+- **Carrying a loose thing:** `place(s, i, at, q, true)` in `letters.ts`; while its `held` is true nothing touches it.

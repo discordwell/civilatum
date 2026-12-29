@@ -129,7 +129,7 @@ export const ten = hat('ten', 1.42, 0.48, s => {
 })
 
 // The piece that is missing: the shark had it. He looks at the hole in his cheese, and puts it on.
-export const wedge = hat('wedge', 0.62, 0.7, s => {
+export const wedge = hat('wedge', 0.6, 0.7, s => {
   const rind = hex(0xff293c), paste = hex(0xffc22e), pit = hex(0xe58a14)
   const f = turned([-0.5, 0, 0], 0)
   const p = (a: number, r: number, y: number): V3 => atIn(f, [Math.cos(a) * r, y, Math.sin(a) * r])
