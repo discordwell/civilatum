@@ -94,7 +94,8 @@ export function move(c: Car, input: Input, road: Road): Felt {
   const k = specOf(c)
   const felt: Felt = { landed: 0, up: c.air, hopped: 0, pushed: 0, slid: false, flopped: false, thrown: 0, wet: 0, against: 0, knocks: [] }
   const drive = clamp(input.drive ?? 0, -1, 1), lean = clamp(input.lean ?? 0, -1, 1)
-  const g = road.g ?? G * (c.feel?.weight ?? 1)
+  // What its legs are made for, and what pulls at it now: nothing, or it pulls up (carbugs.ts gravityQuits).
+  const weight = G * (c.feel?.weight ?? 1), g = road.g ?? weight
   const f = frameOf(c)
   const b: Going = { f, mid: atIn(f, [0, k.heavy, 0]), vel: add(speedOf(c), [0, 1, 0], -g * DT), w: [...c.spin] }
 
@@ -123,7 +124,7 @@ export function move(c: Car, input: Input, road: Road): Felt {
     // Just over an edge still counts.
     if (c.air < 9) {
       felt.hopped = mix(k.hop[0], k.hop[1], clamp((c.crouch - 0.2) / 0.8))
-      b.vel = [b.vel[0], Math.max(0, b.vel[1]) + Math.sqrt(2 * g * felt.hopped), b.vel[2]]
+      b.vel = [b.vel[0], Math.max(0, b.vel[1]) + Math.sqrt(2 * weight * felt.hopped), b.vel[2]]
       c.air = Math.max(c.air, 1)
     }
     c.crouch = 0

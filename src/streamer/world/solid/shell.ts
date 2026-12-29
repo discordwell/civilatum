@@ -10,10 +10,12 @@ export class Shell {
   top = new Uint8Array(1 << 12)
   /** 1: its painted side is the one from which its corners go round to the right. */
   turned = new Uint8Array(1 << 12)
+  /** 1: the eye looks through it. */
+  airy = new Uint8Array(1 << 12)
   n = 0
 
   /** Takes over the triangles a Sink has, from its number `from` on; set down in a frame whose axes carry its size. */
-  add(s: Pick<Sink, 'data' | 'n'>, floor: Floor, f?: Frame, from = 0): void {
+  add(s: Pick<Sink, 'data' | 'n'>, floor: Floor, f?: Frame, from = 0, airy = false): void {
     const more = Math.floor((s.n - from) / (3 * FLOATS))
     this.room(more)
     const no = floorNo(floor)
@@ -47,6 +49,7 @@ export class Shell {
       this.floor[this.n] = no
       this.top[this.n] = (out < 0 ? -gy : gy) / l > 0.05 ? 1 : 0
       this.turned[this.n] = out < 0 ? 1 : 0
+      this.airy[this.n] = airy ? 1 : 0
       this.n++
     }
   }
@@ -60,5 +63,6 @@ export class Shell {
     this.floor = grow(this.floor, new Uint8Array(size))
     this.top = grow(this.top, new Uint8Array(size))
     this.turned = grow(this.turned, new Uint8Array(size))
+    this.airy = grow(this.airy, new Uint8Array(size))
   }
 }

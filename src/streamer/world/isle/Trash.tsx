@@ -28,7 +28,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
             const open = been.includes(id)
-            return <button key={id} type="button" className="trash-item" data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
+            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
               style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
               <Folder />
               <span>{place.file}</span>

@@ -23,10 +23,8 @@ interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; ta
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
   const me = gateOf(s)
   useEar(s, sound, talking)
-  // Which key he has used, whoever comes in with one held down too.
-  useEffect(() => {
-    if (me?.climb && !s.auto && !me.iris) tried(me.climb, s.input)
-  })
+  // Which key he has used, whoever comes in with one held down too: it counts from the iris on, before the first hint shows.
+  useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
   const [x, , z] = s.ride.at
   if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return null
   return <>

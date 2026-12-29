@@ -12,10 +12,10 @@ import { DT, WALL, WHEEL, clamp } from './tuning'
 // What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
 // high one, and him on top of it.
 
-/** Each ball: along the way it faces, up, and its radius. */
-/** As for a cheese of radius 1; he on top of it is always as tall as he is. */
+/** Each ball: along the way it faces, up, and its radius, as for a cheese of radius 1. He on top of it is always as tall as he is: so high over it is
+ * his, and so large; and so when he crouches. */
 const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42], [0, 1.57, 0.42]] as const
-const HEAD = 0.75
+const HEAD = [0.75, 0.42] as const, DUCKED = [0.25, 0.3] as const
 
 export interface Bump {
   /** Level, away from what it touched. */
@@ -31,11 +31,12 @@ export interface Bump {
 }
 
 /** Moves it out of whatever it is in, and says what that was; the deepest thing if there are more. */
-function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
+function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null {
   const [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   const R = r.radius
   const balls = BALLS.map(([d, up, ball]) => [d * R, up * R, ball * R] as const)
-  if (head) balls.push([0, 2 * R + HEAD, 0.42])
+  const [up, size] = r.crouch < 0.5 ? HEAD : DUCKED
+  balls.push([0, 2 * R + up, size])
   let found: Bump | null = null
   // Something that is suddenly there moves it aside, and does not throw it.
   const most = 0.1 + Math.hypot(r.v, r.side) * DT
@@ -78,7 +79,7 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolea
 
 /** What stands in the way: along it, back from it, or right over it. True when something does. `with_`: how what he stands on drives, or drove when he left it. */
 export function against(w: World, s: State, r: Wheel, near: readonly Near[], with_: readonly [number, number] | null | undefined = null): boolean {
-  const hit = outOf(w, s, near, r, r.crouch < 0.5)
+  const hit = outOf(w, s, near, r)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
@@ -107,7 +108,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   // In a corner he stays with the way he has begun to turn.
   const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.8 && into > 1.6) {
-    if (into > WALL.bonk * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure) {
+    if (into > WALL.bonk * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives) {
       beginFall(w, s, 'bonk')
       return true
     }

@@ -61,10 +61,11 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
   const far = r.rub ? Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) : Infinity
   r.won = (r.won ?? 0) + r.v * Math.sign(key.drive) * DT
-  if (key.drive === 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
+  if (key.drive === 0 || key.drive * (r.drove ?? 0) < 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
     r.rub = [r.at[0], r.at[2]]
     r.stuck = r.won = 0
   } else r.stuck++
+  r.drove = key.drive
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */
@@ -88,6 +89,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) {
+    // The log rocks under him and does not turn him: else it throws him facing out to sea.
+    turn *= 1 - 0.8 * r.wet
     turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
     const past = key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2
@@ -110,7 +113,7 @@ function settle(r: Wheel, on: Rest): number {
 
 /** Pushing up something too steep for him he turns along it, to the side where it is lower: radians a second to the right, 0 where he gets up. */
 function round(w: World, near: readonly Near[], r: Wheel, on: Rest): number {
-  if (on.slope < TURN.steep || r.v > 1 || r.wet) return 0
+  if (on.slope < TURN.steep || r.v > 1 || r.wet || r.cliff) return 0
   if (Math.abs(r.nudge) > 0.3) return Math.sign(r.nudge) * TURN.round
   const high = (side: number): number => {
     const a = r.yaw - side * 1.1

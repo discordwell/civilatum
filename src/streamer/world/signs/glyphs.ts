@@ -106,6 +106,9 @@ const DRAWN: Record<string, readonly [wide: number, lines: string]> = {
   '%': [4.8, '4.3,6 .6,-.1|1.1,5.9 0,5.1 .5,3.6 1.7,3.8 1.9,5.2 1.1,5.9|3.9,2.3 2.9,1.5 3.3,.1 4.5,.3 4.8,1.6 3.9,2.3'],
   '&': [4.3, '(4.2,-.1! 1,4 .9,5.3 1.9,6 2.8,5.1 2.2,3.9 .4,2.4 .1,1 1.3,0 2.9,.5 4,2.6'],
   '@': [5.2, '(3.7,3.5 2.6,3.9 1.8,2.8 2.1,1.6 3.2,1.6 3.8,3.7! 3.8,1.6 4.7,1.4 5.2,2.9 4.4,5 2.5,5.7 .6,4.6 0,2.4 .8,.4 2.6,-.5 4.4,0'],
+  ß: [3, '(0,-.1! 0,4.2 .7,5.8 2,5.9 2.5,4.7 1.5,3.4 2.8,2.3 3,1 2,0 1,.4'],
+  '€': [4.4, '(4.5,4.9 3.3,6 1.9,5.7 .8,4.1 .7,1.9 1.8,.2 3.4,0 4.5,1|-.1,3.6 3.1,3.7|-.1,2.2 2.8,2.3'],
+  '…': [2.4, '.1,0 .1,.2|1.2,0 1.2,.2|2.3,0 2.3,.2'],
   // Marks a tired person makes: arrows, a tick, a cross, a heart, a small folder, triangles to press.
   '→': [5, '0,2.8 5,2.9|3.2,4.7 5,2.9 3.1,1.1'],
   '←': [5, '5,2.8 0,2.9|1.8,4.7 0,2.9 1.9,1.1'],
@@ -132,9 +135,33 @@ const stroke = (line: string): Stroke => {
   const points = (sweep ? line.slice(1) : line).split(' ')
   return { points: points.map((p) => p.replace('!', '').split(',').map(Number) as [number, number]), corner: points.map((p) => !sweep || p.endsWith('!')) }
 }
+/** What stands over a letter, or under it: each round 0, from the foot of the mark. */
+export const MARKS: Record<string, readonly [name: string, lines: string]> = {
+  '\u0308': ['dots', '-.9,.2 -.9,.4|.9,.2 .9,.4'], '\u0301': ['acute', '-.5,0 .6,1'], '\u0300': ['grave', '-.6,1 .5,0'], '\u0302': ['roof', '-1,0 0,1 1,0'], '\u030c': ['caron', '-1,1 0,0 1,1'],
+  '\u0303': ['wave', '(-1.2,.1 -.5,.8 .4,.2 1.2,.9'], '\u030a': ['ring', '(0,1.2 -.6,.6 0,0 .6,.6 0,1.2'], '\u0327': ['tail', '0,.2 -.5,-1.2'],
+}
+/** A letter with a mark, taken apart: É is E and a stroke. Null for one that has none, or one that nobody knows. */
+export function taken(c: string): { base: string; mark: string } | null {
+  const [base, mark] = c.normalize('NFD')
+  return mark && MARKS[mark] ? { base, mark } : null
+}
 const GLYPHS = new Map(Object.entries(DRAWN).map(([c, [wide, lines]]): [string, Glyph] => [c, { wide, lines: lines ? lines.split('|').map(stroke) : [],
   tuck: [OPEN[0].includes(c) ? 0.4 : 0, OPEN[1].includes(c) ? 0.4 : 0] }]))
 
-export const glyph = (c: string): Glyph => GLYPHS.get(c) ?? GLYPHS.get(SAME[c] ?? '\0') ?? GLYPHS.get('\0')!
+/** The mark over the letter; a capital makes itself a little smaller for it. */
+function marked(c: string): Glyph | undefined {
+  const t = taken(c), base = t && GLYPHS.get(t.base)
+  if (!t || !base) return undefined
+  const low = /[a-z]/.test(t.base) && !/[bdfhklt]/.test(t.base), k = low || MARKS[t.mark][0] === 'tail' ? 1 : 0.84
+  const foot = MARKS[t.mark][0] === 'tail' ? 0 : low ? 5.2 : 6
+  const lines = base.lines.map((l): Stroke => ({ ...l, points: l.points.map(([x, y]) => [x, y * k] as const) }))
+  // Over the i instead of its dot.
+  if (t.base === 'i') lines.pop()
+  const over = MARKS[t.mark][1].split('|').map(stroke).map((l): Stroke => ({ ...l, points: l.points.map(([x, y]) => [x + base.wide / 2, y + foot] as const) }))
+  const g: Glyph = { ...base, lines: [...lines, ...over] }
+  GLYPHS.set(c, g)
+  return g
+}
+export const glyph = (c: string): Glyph => GLYPHS.get(c) ?? GLYPHS.get(SAME[c] ?? '') ?? marked(c) ?? GLYPHS.get('\0')!
 /** Every character it can write. */
 export const KNOWN = Object.keys(DRAWN).filter((c) => c !== '\0' && c !== ' ')

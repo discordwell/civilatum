@@ -110,11 +110,12 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   float sun=sunbeam(P,N);
-  vec3 lit=painted(C.rgb,N,sun);
+  vec3 lit=painted(C.rgb,N,sun)+lamplight(C.rgb,P,N);
   // The light comes through the tips when one looks towards the sun.
   lit+=C.rgb*glow*max(dot(way,key),0.)*.35*C.a*sun;
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
   lit*=1.-(.26*exp(-1.6*d*d)+.3*exp(-9.*d*d))*foot.w*(1.-smoothstep(.45,1.4,down));
+  lit=beamed(lit,C.rgb,P,vec3(0.,1.,0.));
   color=vec4(hazy(lit,far,way,P.y),.4);
 }`
 

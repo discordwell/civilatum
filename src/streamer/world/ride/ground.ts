@@ -1,5 +1,5 @@
 import type { Contact, Ground, V3, World } from '../types'
-import { bodyTouch, bodyUnder } from './bodies'
+import { bodyRay, bodyTouch, bodyUnder } from './bodies'
 import type { Near } from './bodies'
 
 /** What one stands on: the still world, or a body on top of it, and then whose. */
@@ -16,4 +16,12 @@ export function touching(w: World, near: readonly Near[], at: V3, r: number): re
   if (!near.length) return still
   const bodies = bodyTouch(near, at, r)
   return bodies.length ? [...still, ...bodies].sort((a, b) => b.deep - a.deep) : still
+}
+
+/** The first thing on the way from `a` to `b`: a wall of the still world, or somebody's body; into that one only comes from outside. `into`: the same of the still world. */
+export function crossing(w: World, near: readonly Near[], a: V3, b: V3, into = false): (Contact & { who?: Near }) | null {
+  const still = w.solid.ray(a, b, into)
+  if (!near.length) return still
+  const body = bodyRay(near, a, still?.at ?? b)
+  return body ?? still
 }

@@ -1,14 +1,14 @@
 // Last Exit: pack a family into a station wagon and drive it away from a storm that eats the world.
 import { atIn, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
-import { at as put } from '../../../roll/props/kit'
+import { at as put, puff } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { frameOf, HUGE, REST } from '../../ride/cars'
-import type { Car, Game, Input, Look, Sounds, State, World } from '../../types'
+import { STUFF, type Car, type Game, type Input, type Look, type Sounds, type State, type World } from '../../types'
 import { newBoot, turn } from './boot'
 import { drawDropped } from './drop'
 import { hands, setGo, stepDrive, stepLoad, stepRest } from './drive'
-import { alone, arrived, camp, END, ends, rollOut, row, stepEnd, stillIn } from './end'
+import { alone, arrived, camp, END, ends, posed, rollOut, row, stepEnd, stillIn } from './end'
 import { tripEye } from './eye'
 import { calm, dad, furious, rider, type Mood, type Who } from './folk'
 import { good, roadOf, roundOf } from './goods'
@@ -17,6 +17,7 @@ import { drawChase, granAloft, HOME_AT, newChase, stepHome, stepYard, yard } fro
 import { exitMap, homeMap, light } from './map'
 import { inset } from './mirror'
 import { cube, grown, has, newOdd, packedFamily, sense, showing, stepOdd, tee, under, wraps } from './odd'
+import { ahead } from './others'
 import { Over } from './Over'
 import { bootful, packing, stepPack } from './pack'
 import { scenery } from './scenery'
@@ -42,6 +43,13 @@ function enter(r: Trip, s: State, phase: Phase) {
   say(s, `phase.${phase}`, 1, s.ride.at)
 }
 const since = (r: Trip, s: State) => (s.tick - r.since) / 60
+/** How bright a flash of lightning is just now, 0 to 1: every seven seconds, up at once and slowly out, and it never flickers. */
+const lightning = (tick: number): number => {
+  const u = (tick % 431) / 60
+  return u < 0.07 ? u / 0.07 : u < 0.9 ? (1 - (u - 0.07) / 0.83) ** 2 : 0
+}
+/** So far before the middle of the car are its headlights. */
+const NOSE = 3.9
 const there = (r: Trip, s: State) => (r.stopped_ ? (s.tick - r.stopped_) / 60 : -1)
 
 /** What it wants to have again: the most that has ever arrived, and that they have been there. */
@@ -139,7 +147,8 @@ export const lastExit: Game<Trip> = {
     turn(r.boot)
     r.used.turned = true
   },
-  draw(r, sink, s, _w, shot) {
+  draw(r, sink, st, _w, shot) {
+    const s = posed(r, st)
     if (r.chase) {
       drawChase(sink, r, s)
       return drawDropped(sink, r, null, s.tick)
@@ -152,7 +161,8 @@ export const lastExit: Game<Trip> = {
     if (r.odd.gran) tee(sink, turned(r.odd.gran, at(r.way).yaw + Math.PI), 0.5 + 0.5 * Math.sin(s.tick * 0.16))
     if (r.stopped_) camp(sink, r, s, atIn(frameOf(c), [-1, 5.5, 0]), there(r, s))
   },
-  hero(r, sink, s) {
+  hero(r, sink, st) {
+    const s = posed(r, st)
     const from = sink.n
     drawCar(r, sink, s)
     if (has(s, 'hugeCar') && r.phase === 'drive') grown(sink, from, car(s).at, HUGE)
@@ -171,10 +181,13 @@ export const lastExit: Game<Trip> = {
       return { style: 'trash', front: { x: r.stopped_ ? -900 : r.chase.x, way: 1, grey: 22, drops: 16 }, weather: light(LONG - r.way, there_ > 0 ? there_ : -1), inset: inset(r, s, wide) }
     }
     const { grey, drops } = depth(r.storm.deep), ahead = has(s, 'stormAhead') && r.odd.spits < 3
-    const weather = light(r.way, r.landed ? (s.tick - r.landed) / 60 : -1, roundOf(r.level).night ? (r.tower.up.at(-1)?.id === 'lamp' ? 1 : 0.35) : null)
+    const { night } = roundOf(r.level), lamp = r.tower.up.at(-1)?.id === 'lamp', dark = night && !r.landed
+    const weather = light(r.way, r.landed ? (s.tick - r.landed) / 60 : -1, night ? (lamp ? 1 : 0.35) : null, night && !lamp && r.phase === 'drive' ? lightning(s.tick) : 0)
+    // The headlights: down on the road, and as far as he has to see.
+    const f = frameOf(car(s)), beam = dark && r.phase !== 'pack' ? { at: atIn(f, [NOSE, 1.5, 0]), way: [f.x[0], f.x[2]] as const, reach: 46 } : null
     if (has(s, 'rainUp')) weather.rain = -0.75
     if (has(s, 'fogWall') && r.phase === 'drive') Object.assign(weather, { haze: [tall(r.tower) * 1.2 + 9, tall(r.tower) * 1.55 + 22], low: [0.74, 0.75, 0.78], top: [0.7, 0.72, 0.77] })
-    return { style: 'trash', front: ahead ? { x: r.odd.wall + 26, way: -1, grey: 20, drops: 12 } : { x: r.storm.x, way: 1, grey, drops }, weather, inset: inset(r, s, wide) }
+    return { style: 'trash', front: ahead ? { x: r.odd.wall + 26, way: -1, grey: 20, drops: 12 } : { x: r.storm.x, way: 1, grey, drops }, weather, beam, inset: inset(r, s, wide) }
   },
   hear(r, s): Sounds {
     // The radio. The station goes in the desert, and the nearer the storm; it keeps still for the good TV, for the loo and in the air.
@@ -195,6 +208,7 @@ function drawCar(r: Trip, sink: Sink, s: State) {
   const bang = (i: number) => (r.phase === 'out' ? 1 - ease((t - 0.2 - i * 0.17) / 0.12) : t0 > 0 ? ease((t0 - END.doors - i * 0.05) / 0.16) : 0)
   const off = o.door ? { i: o.door.i, off: ease((s.tick - o.door.tick) / 26) * (1 - ease((s.tick - o.door.tick - 160) / 20)) } : null
   const { body, seat, roof } = wagon(sink, frameOf(c), c, { door, doors: [bang(0), bang(1), bang(2), bang(3)], taped: o.taped, off }, r.hang)
+  if (roundOf(r.level).night && !packs && !r.landed) for (const k of [-1, 1]) puff(sink, put(body, [3.92, 1.35, 1.33 * k]), [0.07, 0.31, 0.31], [1, 0.95, 0.72], 10, STUFF.flat)
   const bend = clamp((c.steer * c.v) / 22, -1, 1) * -1
   if (r.chase) return goHome(r, sink, s, body, seat, roof, bend, t0)
   if (t0 > 0) {
@@ -316,8 +330,9 @@ function out(r: Trip, s: State, t: number) {
   enter(r, s, 'drive')
 }
 
-/** Drives along the middle at such a speed, as somebody does who looks ahead. */
-export function follow(r: Trip, s: State, speed: number, off = 0): Input {
+/** Drives along the middle at such a speed, as somebody does who looks ahead; and round the Hendersons. */
+export function follow(r: Trip, s: State, speed: number): Input {
+  const gap = r.chase ? null : ahead(r, s), off = gap === null ? 0 : -2.1 * clamp((56 - gap) / 26) * clamp((gap + 40) / 30)
   const c = car(s), k = sense(s), v = c.v * k
   if (r.phase !== 'drive') return blank()
   const p = roadOf(r).beside(r.way + 5 + Math.max(0, v) * 0.55, off)

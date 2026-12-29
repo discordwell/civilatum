@@ -18,7 +18,8 @@ const placed = (r: Rules, s: State): Frame => {
   const he = s.fall?.him.at ?? s.ride.at
   // Over the one that lies there, turned to him.
   const yaw = Math.atan2(he[2] - g[2], g[0] - he[0]) || 0
-  const o: V3 = [g[0] + Math.cos(yaw) * 3.4, g[1] + 4.6, g[2] - Math.sin(yaw) * 3.4]
+  // So high that his helmet is below its buttons, on whatever step he stands.
+  const o: V3 = [g[0] + Math.cos(yaw) * 3.4, Math.max(g[1], s.fall ? he[1] - 0.6 : he[1]) + 4.9, g[2] - Math.sin(yaw) * 3.4]
   const f = turned(o, yaw - Math.PI / 2)
   return { o: add(o, f.x, 2.6), x: f.x, y: f.y, z: f.z }
 }

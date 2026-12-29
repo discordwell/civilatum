@@ -441,7 +441,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     fine: [
       'mhm', 'waga', 'aga', 'Classic', 'LO', 'Clueless',
       'hi chat aga', 'just a guy and his face', 'he is looking right at me', 'i feel like im on a call with him',
-      'nice headphones', 'what headset is that', 'sit up straight', 'posture check', 'he has not blinked once',
+      'nice lighting', 'what camera is that', 'sit up straight', 'posture check', 'he has not blinked once',
       'is he looking at chat or at himself', 'he checks his own hair', 'ok who starts', 'so whats new',
       'ask him something', 'how was ur weekend {ch}', 'he looks tired', 'he looks great shut up',
       'whats that on the wall', 'this is what i put on while i cook', 'no game just vibes', 'interview arc',
@@ -1488,8 +1488,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'so many cones',
     ],
     goal: [
-      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'one lap done', 'do another', 'AGAIN',
-      'photo finish with nobody', 'first place out of one', 'first AND last',
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'three laps done', 'do another', 'AGAIN',
+      'photo finish with a bathtub', 'that was a shoe', 'a cone finished too',
     ],
     hyped: [
       'GO GO GO', 'SEND IT', 'EZ', 'LOL', 'OOOO', 'GOTY', 'gate 2 OOOO', 'take the inside line', 'drift it', 'DRIFT',
