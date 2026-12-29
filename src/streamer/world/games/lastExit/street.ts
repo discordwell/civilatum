@@ -169,9 +169,9 @@ export const street: Place = {
     }
     // FREE: a wall of 24, on the right half of the road.
     const wall = turned(beside(CARTONS, 0, 0), wayAt(CARTONS).yaw)
-    for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
-      const p = atIn(wall, [((i * 7 + row * 3) % 5) * 0.03, 0, -1.6 + i * 1.62 + (row % 2) * 0.3])
-      if (row === 3 && (i === 0 || i === 5)) continue
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 5; i++) {
+      const p = atIn(wall, [((i * 7 + row * 3) % 5) * 0.03, 0, 0.9 + i * 1.62 + (row % 2) * 0.3])
+      if (row === 4 && i === 2) continue
       site.loose(CARTON, p[0], p[2], { y: p[1] + 0.02 + CARTON.half[1] * (1 + 2 * row), abs: true, yaw: wayAt(CARTONS).yaw + (site.dice() - 0.5) * 0.08 })
     }
     // A red car that somebody left at the kerb.

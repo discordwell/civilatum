@@ -17,5 +17,5 @@ export function inset(r: Trip, s: State, w: number): Look['inset'] {
   const box = mirrorOf(r, s, w)
   if (!box) return null
   const f = frameOf(s.ride as Car)
-  return { ...box, eye: { at: atIn(f, [2.32, 3.62, 0.16]), aim: atIn(f, [-1.5, 2.72, -0.08]), up: f.y, wide: 0.78 } }
+  return { x: box.x + 2, y: box.y + 2, w: box.w - 4, h: box.h - 4, eye: { at: atIn(f, [5.1, 3.6, 0.05]), aim: atIn(f, [-1, 2.98, 0]), up: f.y, wide: 0.4 } }
 }

@@ -24,7 +24,7 @@ import { mouth, newTalk, stepTalk, speak } from './talk'
 import { newTower, stepTower } from './tower'
 import { wagon } from './wagon'
 import { pulls, stepJump, stepWait, WAIT } from './trip'
-import { depth, faces, head, wall } from './wall'
+import { depth, faceAt, faces, head, wall } from './wall'
 import { along, at, beside, LONG } from './way'
 
 const car = (s: State) => s.ride as Car
@@ -87,7 +87,7 @@ export const lastExit: Game<Trip> = {
   draw(r, sink, s) {
     const c = car(s)
     const { far } = faces(r, s.tick), stands = r.storm.x - depth(r.storm.deep).wall
-    wall(sink, stands, c.at[2] * 0.7, s.tick, far)
+    wall(sink, stands, faceAt(r, c.at), s.tick, far, r.jump ? 15 : 0)
     if (r.phase === 'drive' && r.storm.reach > 0.02) head(sink, [stands, 0, c.at[2]], frameOf(c), r.storm.reach, faces(r, s.tick).near, s.tick)
     const mouth: V3 | null = r.storm.reach > 0.02 ? atIn(frameOf(c), [-5.6, 1.6, 0]) : null
     drawDropped(sink, r, mouth, s.tick)

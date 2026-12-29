@@ -3,7 +3,7 @@
 import { atIn, FLOATS, hex, mix3, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, puff } from '../../../roll/props/kit'
 import { clamp, ease, mix } from '../../../roll/math'
-import { CLOUD, stormFace, type StormPose } from '../../places/exit/storm'
+import { CLOUD, gullet, stormFace, type StormPose } from '../../places/exit/storm'
 import { STUFF } from '../../types'
 import type { Trip } from './state'
 
@@ -25,7 +25,7 @@ const ROWS = [
 const HALF = 300
 
 /** `x`: where it stands; `z`: what it looks at. */
-export function wall(s: Sink, x: number, z: number, tick: number, pose: StormPose, near = 1) {
+export function wall(s: Sink, x: number, z: number, tick: number, pose: StormPose, lift = 0) {
   const t = tick / 60
   for (const [j, row] of ROWS.entries()) {
     const n = Math.ceil((HALF * 2) / row.apart)
@@ -40,9 +40,15 @@ export function wall(s: Sink, x: number, z: number, tick: number, pose: StormPos
     }
   }
   // The face is 72 m wide. Its mouth touches the ground.
-  const k = 2.6 * near, from = s.n
-  const f = turned([x - 26, 1 + Math.sin(t * 1.1) * 1.4, z], 0)
-  stormFace(s, { o: f.o, x: [k * 0.8, 0, 0], y: [0, k, 0], z: [0, 0, k] }, pose, tick)
+  const k = 2.6, from = s.n
+  const o: V3 = [x - 26, 1 + Math.sin(t * 1.1) * 1.4 + lift, z], f: Frame = { o, x: [k * 0.8, 0, 0], y: [0, k, 0], z: [0, 0, k] }
+  stormFace(s, f, pose, tick)
+  // Behind its lips it is dark, and goes on for a while.
+  if (pose.mouth > 0.3) {
+    const g: Frame = { ...f, y: [0, k * (0.25 + pose.mouth * 0.75), 0], z: [0, 0, k * (0.4 + 0.6 * pose.mouth)] }
+    gullet(s, g)
+    puff(s, { ...at(f, [15.6, 0.7 * pose.mouth, 0]) }, [1.6, 0.8, 2.6 * pose.mouth], hex(0xe0607a), 12, 0, 6)
+  }
   asCloud(s, from)
 }
 /** Nothing of the storm is ever eaten by it. */
@@ -73,6 +79,9 @@ export function head(s: Sink, wallAt: V3, tail: Frame, reach: number, pose: Stor
   stormFace(s, { o: h.o, x: [h.x[0] * k, h.x[1] * k, h.x[2] * k], y: [0, k, 0], z: [h.z[0] * k, h.z[1] * k, h.z[2] * k] }, pose, tick)
   asCloud(s, start)
 }
+
+/** Beside what its face stands: it looks at them past the canopy, and else over their shoulders. */
+export const faceAt = (r: Trip, me: V3): number => (r.phase === 'wait' ? me[2] + 27 : me[2] * 0.7)
 
 /** What its face does, from what goes on. The wall's, and the head's. */
 export function faces(r: Trip, tick: number): { far: StormPose; near: StormPose } {

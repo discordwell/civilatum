@@ -312,7 +312,7 @@ void main(){
   }
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
-  float sun=sunbeam(P,n);
+  float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
   vec3 lit=painted(c,n,sun);
   vec3 toEye=-way;

@@ -34,7 +34,7 @@ function packEye(r: Trip, s: State): Eye {
 function waitEye(r: Trip, s: State): Eye {
   const f = frameOf(s.ride as Car), t = (s.tick - r.since) / 60
   const slow = t * 0.16
-  return { at: atIn(f, [13.5 - slow, 3.6 + slow * 0.4, 8.4]), aim: atIn(f, [-6, 5.4, 1.2]), up: [0, 1, 0], wide: 0.98 }
+  return { at: atIn(f, [12.6 - slow, 3.1 + slow * 0.3, 4.4]), aim: atIn(f, [-6, 6.2, 4.4]), up: [0, 1, 0], wide: 0.98 }
 }
 /** The jump from in front: five faces, the luggage hanging in the air, behind them nothing but a mouth. */
 function jumpEye(r: Trip, s: State): Eye {
