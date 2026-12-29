@@ -23,7 +23,7 @@ export const THROWS = {
   /** He alone gets this much of it: he comes to rest in the end. */
   light: 0.82,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
-  sends: 0.62, draws: 7,
+  sends: 0.56, draws: 7,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
