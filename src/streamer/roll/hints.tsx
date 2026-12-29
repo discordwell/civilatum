@@ -67,7 +67,7 @@ export function KeyHints({ s, on = true, className = '' }: { s: State; on?: bool
   const save = on ? saving(s) : null
   return <>
     <Rest s={s} on={on} className={className} />
-    {save && <kbd key={save} className="roll-save" data-cover>{save}</kbd>}
+    {save && <b key={save} className="roll-save" data-cover>{save}</b>}
   </>
 }
 function Rest({ s, on, className }: { s: State; on: boolean; className: string }) {
