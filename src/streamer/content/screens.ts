@@ -114,6 +114,7 @@ export const PLAYTEST_TEXT = {
   bugs: { one: '1 bug', more: '{n} bugs' },
   nothing: 'Nothing broken there',
   waits: '{build} is ready', // beside Esc: a new build's title waits until he has stopped
+  list: 'Give Claude the list', // beside Esc, once he has reported all there is to find
   // The night, for a test the stream ended under.
   night: {
     none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',

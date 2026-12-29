@@ -1137,7 +1137,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'sound-silence',
     feature: 'sound',
-    turn: 'Removing the music. Silence is a kind of music.',
+    turn: 'Removing the music. You can hear the mouse breathe now.',
     follow: ['Edit(SoundService/Band) volume 0', 'Run(Studio playtest) 4 minutes of silence. Not one wrong note.'],
     steer: 'MUSIC. A BAND.',
     steered: 'The band is back. It is louder than before.',

@@ -597,7 +597,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'milestone-bonus', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
     from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Milestone bonus for {build}',
-    body: 'Your game reached {build}. Here is a bonus for the clips. It expires at midnight, like most attention.',
+    body: 'Your game reached {build}. We sold 41 clips of you falling off. This is your half. It is gone at midnight, and so is Kevin from accounting.',
     choices: [
       {
         verb: 'claim', label: 'Claim',
