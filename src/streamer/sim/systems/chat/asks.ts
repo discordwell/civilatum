@@ -200,6 +200,7 @@ export function reply(s: GameState, option: number, id?: number): void {
   const r = ask?.replies[option]
   if (!ask || !r || (id !== undefined && id !== ask.id)) return
   sayAloud(s, r.say)
+  s.chat.toAsker = s.senses.say.airUntil
   over(s, ask, 'answered', worthOf(s, ask), r)
 }
 

@@ -194,8 +194,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
 export const LESSON_GAMES = ['deadwatch', 'gacha'] as const
 
 /**
- * Without a microphone the line offered for a name writes itself, whichever key is pressed, and Enter says all of it: in the
- * lesson, and whenever he asks for a shout-out after it.
+ * Without a microphone the line offered for a name writes itself in the lesson, whichever key is pressed, and Enter says all of it.
  */
 function offerKey(k: KeyPress, s: GameState): Action[] | null {
   if (s.senses.config.mic !== 'off' || k.key === '=' || k.key === '-') return null
@@ -325,7 +324,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   const back = takeBack(k, s)
   if (back || edit) return back ?? []
   // A held letter repeats, as in any box: "NOOOOO".
-  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return (offered(s) && offerKey(k, s)) || sayKey(k.key, s)
+  // The line that stands ready for a name is said by Enter alone; what he types is his own, and theirs (say.ts typesTo).
+  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return k.key === 'Enter' && typedText() === '' && offered(s) ? sayOffered(s) : sayKey(k.key, s)
   return null
 }
 

@@ -172,6 +172,7 @@ export interface ChatState {
   nextDono: number
   hearing: Hearing | null
   answeredAt: number // clock sec chat last answered something he said, and threw a word of his back
+  toAsker?: number // until this second he answers somebody who asked
   quotedAt: number
   news: News[] // today's, for tomorrow
   morning: News[] // yesterday's

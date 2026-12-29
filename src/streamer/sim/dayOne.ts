@@ -4,6 +4,11 @@ import type { GameState } from './types'
 
 export const dayOne = (s: GameState): boolean => s.clock.day === 1
 
+/** Day 1 is still teaching: of the four lessons (systems/intro) some are to come. */
+export const inLessons = (s: GameState): boolean => dayOne(s) && s.intro.learned.length < 4
+/** One of them has the screen, and he does what it says. */
+export const lessonUp = (s: GameState): boolean => inLessons(s) && s.clock.phase === 'live' && s.intro.upAt !== null
+
 /**
  * Seconds until the game on the stream plays again: a lesson about a name holds it still for as long as the name is not
  * said (Infinity), and hands it back counted in. 0 when it plays.

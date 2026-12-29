@@ -10,7 +10,7 @@ import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { clamp } from '../sim/util'
-import { breakOff, calloutsNow, cutTyped, happeningLine, nextCallout, offered, sayKey, sayOffered, sayReadyMade, shoutLine, typedText, typing, writeOffered } from './say'
+import { breakOff, calloutsNow, cutTyped, happeningLine, nextCallout, sayKey, sayReadyMade, shoutLine, typedText, typesTo, typing } from './say'
 import { act, getState, onEvents } from './store'
 
 /** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
@@ -97,15 +97,16 @@ export interface LineNow {
   ready: string | null
   /** T was tapped twice: it is about to be said. */
   picked: boolean
-  /** Whose name is in it. */
+  /** Whose name is in it; and the one that comes before what he types. */
   name: string | null
+  to: string | null
 }
 
 /** The line as it stands over his face, or null while it is shut. */
 export function lineNow(s: GameState): LineNow | null {
   if (s.senses.line.open === null || s.clock.phase !== 'live') return null
   const picked = tapped !== null
-  return { typed: picked ? '' : typedText(), ready: typedText() === '' || picked ? ready(s) : null, picked, name: s.chat.rainbow?.name ?? null }
+  return { typed: picked ? '' : typedText(), ready: typedText() === '' || picked ? ready(s) : null, picked, name: s.chat.rainbow?.name ?? null, to: picked ? null : typesTo(s) }
 }
 
 const shut: Action = { type: 'stream/line', open: false }
@@ -135,22 +136,17 @@ function sayNow(): boolean {
 }
 
 /**
- * Alt+S or the button on the card, with his hands on a game that waits: the name's line stands open over his face, and any key writes it, as in the lesson.
- * It had gone to the Say box, and the dead went on: two of three strangers were eaten over a shout-out (2026-12-29).
+ * Alt+S or the button on the card, with his hands on a game that waits: the line stands open over his face, with one for the name in it. It had gone to the Say box, and the dead went on: two of three strangers were eaten over a shout-out (2026-12-29).
  */
 export function openTheShout(): Action[] {
   word = null
-  shouts = true
   openedAt = performance.now()
   return [{ type: 'stream/line', open: true }]
 }
-let shouts = false
-
 /** T in a game with nobody to answer. */
 export function openTheLine(): Action[] {
   const now = performance.now()
   if (now - saidAt < DEAF_MS) return []
-  shouts = false
   word = null
   openedAt = now
   return [{ type: 'stream/line', open: true }]
@@ -198,15 +194,10 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   }
   if (k.key === 'Enter') {
     if (k.repeat) return []
-    if (shouts && offered(s)) return sayOffered(s)
     return tapped || typedText().trim() === '' ? sayReady(s) : sayKey('Enter', s)
   }
   if (k.key === '=' || k.key === '-' || k.code === 'Backspace') return null
   if ([...k.key].length !== 1) return []
-  if (shouts && offered(s)) {
-    writeOffered()
-    return typing()
-  }
   if (!k.repeat) typesOn()
   const key = k.key.toLowerCase()
   const t = key === 't'

@@ -275,7 +275,9 @@ function tickRainbow(s: GameState, dt: number): void {
   // (user, 2026-12-14) shout-outs are generous: pointing at the name (or selecting it) and talking is enough, with
   // a microphone or with Say lines.
   // What he says while others have just come is theirs.
-  if (r.id === aim(s) && s.senses.talking && !s.happening.on && (r.talk += dt) >= CHAT.shoutTalkSec) shoutOut(s, 'talk')
+  // So is what he says to somebody who has asked: the card of the name slides under the pointer as the answer is picked (two newcomers, 2026-12-29).
+  const free = !s.happening.on && s.clock.sec >= (s.chat.toAsker ?? 0)
+  if (r.id === aim(s) && s.senses.talking && free && (r.talk += dt) >= CHAT.shoutTalkSec) shoutOut(s, 'talk')
   else if (s.clock.sec > r.until) rainbowLeaves(s)
 }
 

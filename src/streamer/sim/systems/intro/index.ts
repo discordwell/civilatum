@@ -35,7 +35,7 @@ export const INTRO = {
   fallSec: 8, // for whoever drops one after the other, at most this much later: ten are down after four
   doneSec: 5, // "That's streaming." stands
   deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
-  restSec: 30, // of the day, once that line has gone
+  restSec: 85, // of the day, once that line has gone. 30 until 2026-12-29: two newcomers had just begun to play, and midnight came with ten balls in the air
 }
 
 /** What day 1 is teaching now; null between lessons, under a game's own light, once all are learned, and on every other day. */

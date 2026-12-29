@@ -178,6 +178,17 @@ it('a shout-out gives the keys back to the game that lent them, and to nobody wh
   expect(said).toEqual(['to quietwaffle', 'to quietwaffle'])
 })
 
+// Regression (five newcomers of three panels, 2026-12-29): the lesson has any key write the line for a name, and at the next name what they mashed or wrote was said
+// to nobody, and the name left.
+it.each([['over his face', 'deadwatch'], ['in the Say box', 'chat']] as const)('whatever he types while a name waits is said to that name, %s', (_, pane) => {
+  const s = atDeadwatch()
+  dispatch(s, { type: 'desk/focus', pane })
+  s.chat.rainbow = { id: s.nextId++, viewer: 'quietWaffle', name: 'quietwaffle', say: 'quiet waffle', text: '', at: s.clock.sec, until: s.clock.sec + 20, talk: 0 }
+  if (pane === 'deadwatch') press('t')
+  press('a', 's', 'd', 'f', 'Enter')
+  expect(said).toEqual(['to quietwaffle'])
+})
+
 // Regression (a stranger, 2026-12-29): with the keys at a crashed Claude she typed I MADE YOU WITH MY OWN HANDS CLAUDE, and it went nowhere.
 it('what is typed at a crashed Claude is said', () => {
   const s = atDeadwatch()
