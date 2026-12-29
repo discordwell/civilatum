@@ -11,6 +11,7 @@ import { emit } from '../../util'
 import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
 import { light } from '../lights'
 import { canAfford, charge, earn, isBroke } from '../money'
+import { handsOnGame, soundKey } from '../senses'
 import { calledRate, callOpen, claudeWaits, judge, newDuel, noteCall, openShop, shut, teach } from './duel'
 import { GACHA } from './tuning'
 
@@ -91,6 +92,16 @@ function drop(s: GameState, count: number, call?: Side): boolean {
   if (call) noteCall(s)
   teach(s)
   return true
+}
+
+/** The two words as the ear has them. */
+const SAID: Partial<Record<string, Side>> = { [soundKey('left')]: -1, [soundKey('right')]: 1 }
+
+/** Left or right, and there it goes. */
+function call(s: GameState, side: Side): void {
+  if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s) || !callOpen(s)) return
+  if (drop(s, 1, side)) s.gacha.handAt = s.clock.sec
+  noteBroke(s)
 }
 
 /** The big win playing in the machine's window now, or null. */
@@ -212,9 +223,7 @@ export const gachaSystem: System = {
         noteBroke(s)
         return true
       case 'gacha/call':
-        if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s) || !callOpen(s)) return true
-        if (drop(s, 1, a.side)) g.handAt = s.clock.sec
-        noteBroke(s)
+        call(s, a.side)
         return true
       case 'gacha/bet':
         if (!betsOpen(s).includes(a.bet)) return true
@@ -235,6 +244,12 @@ export const gachaSystem: System = {
       default:
         return false
     }
+  },
+  // He says it aloud: LEFT, go left, left left left. In a longer sentence it is only a word.
+  onEvent(s, ev) {
+    if (ev.type !== 'stream/words' || ev.typed || ev.words.length > 3 || handsOnGame(s) !== 'gacha') return
+    const said = [...ev.words].reverse().find((w) => w in SAID)
+    if (said) call(s, SAID[said]!)
   },
   // Balls still falling were paid for: they land when the stream ends, and nobody sees them.
   onDayEnd(s) {

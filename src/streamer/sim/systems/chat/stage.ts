@@ -40,6 +40,7 @@ import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { computerOff } from '../happening/off'
 import { gameWaits, handsOnGame } from '../senses'
+import { closedStage } from './calls'
 import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
@@ -198,6 +199,7 @@ export function loudest(s: GameState): Stage | null {
   if (l && l.cue !== 'lesson' && l.cue !== 'finish' && !(l.cue === 'bigWin' && share.gacha > 0)) {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
     const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
+    if (l.cue === 'closed' && share.gacha > 0) return closedStage(s, l.at)
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
     if (l.cue === 'defeat' && share.deadwatch > 0) return show(allHold(s, 'office') ? OFFICE_LOST_CHAT : DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {

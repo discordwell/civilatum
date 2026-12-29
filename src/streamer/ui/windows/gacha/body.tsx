@@ -18,11 +18,12 @@ import { useAlt } from '../../desk/useAlt'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
+import { query } from '../../url'
 import { roomOf } from '../camCover'
 import './toasts'
 
 /** Left or right is being built (job duel, 2026-12-29): until it is whole only `?duel` shows it. */
-const DUEL_ON = new URLSearchParams(location.search).has('duel')
+const DUEL_ON = query().has('duel')
 
 const clock = (): number => getState().clock.sec
 

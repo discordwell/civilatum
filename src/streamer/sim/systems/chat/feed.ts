@@ -43,6 +43,7 @@ import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
 import { comesBack } from '../happening/off'
 import type { Source } from '../desk/types'
+import { HUSHED, duelAside, hushed } from './calls'
 import { badgeOf, chatter, hueOf } from './names'
 import { allHold, buildOf, canSay, sayable } from './needs'
 import { stageOf } from './stage'
@@ -314,7 +315,7 @@ function codeAside(s: GameState): Aside | null {
 function aside(s: GameState, src: Source): Aside | null {
   if (s.audience.inputs.adRead) return { odds: 0.8, lines: AD_CHAT }
   if (src === 'deadwatch') return placeAside(s) ?? excitedAside(s)
-  if (src === 'gacha') return stakeAside(s)
+  if (src === 'gacha') return duelAside(s) ?? stakeAside(s)
   return src === 'terminal' ? codeAside(s) : null
 }
 
@@ -346,25 +347,28 @@ function sceneLines(s: GameState, src: Source): readonly string[] {
   return sentences(also && lines[also] !== lines[mood] ? [...lines[mood], ...lines[also]] : lines[mood])
 }
 
-/** Two or three viewers talk among themselves: one says something, and the answers follow. */
-function smallTalk(s: GameState): string | null {
+/** Of `pool`, an exchange nobody has heard today: somebody says its first line, `after` seconds from now, and the answers follow. */
+export function exchange(s: GameState, pool: readonly (readonly string[])[], after = 0): boolean {
   const d = s.chat.dice
-  if (!chance(d, CHAT.exchanges)) return draw(s, ANYTIME_CHAT)
-  const said = fresh(s, EXCHANGES.map((e) => e[0]!), {}, 'day')
-  if (said === null) return draw(s, ANYTIME_CHAT)
+  const said = fresh(s, pool.map((e) => e[0]!), {}, 'day')
+  if (said === null) return false
   noteSaid(s, said)
   const from = chatter(s)
-  let at = s.clock.sec
-  for (const reply of EXCHANGES.find((e) => e[0] === said)!.slice(1)) {
+  let at = s.clock.sec + after
+  if (after > 0) s.chat.echoes.push({ at, text: fill(s, said), from, paint: 'plain' })
+  for (const reply of pool.find((e) => e[0] === said)!.slice(1)) {
     at += randRange(d, CHAT.replyDelay[0], CHAT.replyDelay[1])
     if (!canSay(s, reply)) continue
     const own = reply.startsWith('<')
     const text = fill(s, own ? reply.slice(1) : reply, { to: from })
     s.chat.echoes.push({ at, text, from: own ? from : null, paint: 'plain' })
   }
-  say(s, fill(s, said), from)
-  return ''
+  if (after <= 0) say(s, fill(s, said), from)
+  return true
 }
+
+/** Two or three viewers talk among themselves, or one says something. */
+const smallTalk = (s: GameState): string | null => (chance(s.chat.dice, CHAT.exchanges) && exchange(s, EXCHANGES) ? '' : draw(s, ANYTIME_CHAT))
 
 /**
  * One ordinary sentence: where he went if chat wonders, the guests if they are here, what he just said, what is on
@@ -444,6 +448,7 @@ export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
 
 /** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
 export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 1): void {
+  if (b.tokens.length === 0) return
   const crowd = clamp(Math.sqrt(s.audience.viewers / CHAT.waveViewersRef), 0.5, 2)
   const n = Math.round(randRange(s.chat.dice, CHAT.waveLines[0], CHAT.waveLines[1]) * crowd * scale)
   const c = s.chat
@@ -573,7 +578,9 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt * (comesBack(s) ? 0 : looksOn ? CHAT.lookOn : 1)
+  const quiet = !stage && hushed(s)
+  if (quiet) c.waves = []
+  c.owed += lineRate(s) * dt * (comesBack(s) ? 0 : looksOn ? CHAT.lookOn : quiet ? HUSHED : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage, looksOn)
 
   if (now >= c.nextWave) {

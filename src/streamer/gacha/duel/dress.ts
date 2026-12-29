@@ -1,6 +1,6 @@
 // What Gamblor has on over his face at the moment, moving: sunglasses on their way down or up, how far he has turned
 // round, how much he sweats, and who he says he is since he was closed. host.ts draws his face and asks for this over it.
-import { wear } from './opus'
+import { shop, wear } from './opus'
 import { coverOf } from './tell'
 import type { Shown } from './tell'
 
@@ -21,6 +21,9 @@ export interface Dress {
 }
 
 export const newDress = (): Dress => ({ shades: 0, turn: 0, sweat: 0, guise: 'himself', wipedAt: -9 })
+
+/** What the machine as a whole is hidden behind. */
+export const wearShop = shop
 
 /** Seconds the glasses take to come down, and he to turn round. */
 const SHADES_SEC = 0.42

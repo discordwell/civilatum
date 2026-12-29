@@ -3,7 +3,7 @@
 // puts between his face and the player (gacha/duel/tell.ts), and at DUEL.closes he closes the shop. It is worth chat and
 // no money: what a called ball pays is dealt as every other's. (user, 2026-12-14) "Gacha Gamblor costs money."
 import { sideOf } from '../../../gacha/board'
-import { CLOSING } from '../../../gacha/duel/closing'
+import { CLOSING } from '../../../gacha/duel/times'
 import { deal, reads } from '../../../gacha/engine'
 import type { GachaDrop, Side } from '../../../gacha/types'
 import type { GameState } from '../../types'
@@ -22,7 +22,7 @@ export const DUEL = {
   arrows: 10,
   /** From this many in a row on, every right call is worth so much interest, and losing it is a groan. */
   from: 3,
-  bump: 0.7,
+  bump: 0.4,
   /** What chat calls out, and how large a moment it is. */
   marks: { 5: 2, 7: 3 } as Partial<Record<number, number>>,
   closedSize: 4,
@@ -30,7 +30,7 @@ export const DUEL = {
    * What the machine reads as in balls a second while somebody calls them, for so long after each: a ball he has called
    * is worth more to chat than the ones that fall by themselves meanwhile.
    */
-  rate: 1.15,
+  rate: 0.75,
   rateSec: 5,
 }
 
@@ -38,6 +38,8 @@ export interface DuelState {
   /** Right calls in a row, now, and the most of them today. */
   run: number
   best: number
+  /** The most in this run of the game: what he has found out about Gamblor's face. */
+  longest: number
   /** Balls called in this run of the game. */
   calls: number
   /** The last call this stream, and when he closed the shop, at clock sec. */
@@ -48,7 +50,7 @@ export interface DuelState {
   closedYesterday: number
 }
 
-export const newDuel = (): DuelState => ({ run: 0, best: 0, calls: 0, calledAt: null, closedAt: null, closed: 0, closedYesterday: 0 })
+export const newDuel = (): DuelState => ({ run: 0, best: 0, longest: 0, calls: 0, calledAt: null, closedAt: null, closed: 0, closedYesterday: 0 })
 
 const since = (s: GameState, at: number | null): number => (at === null ? Infinity : s.clock.sec - at)
 
@@ -88,6 +90,7 @@ export function judge(s: GameState, d: GachaDrop): void {
   const was = g.run
   g.run = right ? was + 1 : 0
   g.best = Math.max(g.best, g.run)
+  g.longest = Math.max(g.longest, g.run)
   const seen = s.audience.share.gacha > 0
   emit(s, {
     type: 'gacha/called',
@@ -120,5 +123,5 @@ function close(s: GameState): void {
 /** A new morning: he is himself again. */
 export function openShop(s: GameState): void {
   const g = s.gacha.duel
-  Object.assign(g, { ...newDuel(), calls: g.calls, closedYesterday: g.closed })
+  Object.assign(g, { ...newDuel(), calls: g.calls, longest: g.longest, closedYesterday: g.closed })
 }

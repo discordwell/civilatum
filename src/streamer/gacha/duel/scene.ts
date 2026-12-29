@@ -83,7 +83,7 @@ export function stepDuel(s: DuelScene, d: DuelNow, o: Around): DuelSound[] {
   return heard
 }
 
-/** A call was taken. */
+/** A ball he has called is on its way. */
 export function takeCall(s: DuelScene, side: Called['side'], now: number): void {
   s.called = { side, at: now, down: null, right: false, middle: false }
   s.waitsFrom = null

@@ -14,10 +14,11 @@ import {
   paintSparks, paintStatic, pegSpots, popLife, px, py, signBox, spit, tileRect,
 } from './draw'
 import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
-import { CLOSING, paintClosing } from './duel/closing'
+import { paintClosing } from './duel/closing'
 import { paintHalves, paintRow } from './duel/glass'
 import { answer, newDuelScene, stepDuel, takeCall } from './duel/scene'
 import type { DuelNow, DuelScene } from './duel/scene'
+import { CLOSING } from './duel/times'
 import { reads } from './engine'
 import { answered, drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
 import type { Host, Watched } from './host'
@@ -410,6 +411,12 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         }
         // A fresh drop plays from its release; one caught mid-fall (the window just opened) plays on from where it is.
         const lastT = t < 0.3 ? Math.min(t, -1e-6) : t
+        // Called, with a key, a press or his voice.
+        if (d.call) {
+          const { side } = d.call
+          takeCall(scene.duel, side, Math.min(now, d.releaseAt))
+          sound((o, at) => sfx.called(o, at, side))
+        }
         scene.live.set(d.id, { drop: d, path: ballPath(d), color: d.pathId % BALL_COLORS.length, lastT, landedAt: null })
       }
       // Forget finished ids the parent has dropped too, so a new run's ids (from 1 again) are never mistaken for them.
@@ -503,11 +510,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const o = p.audio?.ctx.state === 'closed' ? null : p.audio
     if (o?.ctx.state === 'suspended') void (o.ctx as AudioContext).resume?.()
     arrowRefs[side].current?.animate([{ transform: 'translateY(4px) scale(0.94)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' })
-    const scene = sceneRef.current
     if (!p.duel || !p.onCall) return ask(1)
     if (p.duel.open && p.onCall(side) !== false) {
-      takeCall(scene.duel, side, scene.t)
-      if (o) sfx.called(o, o.ctx.currentTime + 0.003, side)
       setRefusal(null)
     } else if (p.duel.open) {
       if (o) sfx.deny(o, o.ctx.currentTime + 0.003)
@@ -615,7 +619,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {head &&
           props.arrows &&
           ([-1, 1] as const).map((side) => (
-            <kbd key={side} ref={arrowRefs[side]} className="gg-arrow" style={{ left: head.x + side * head.r * 1.36, top: head.y + head.r * 0.98, fontSize: Math.max(15, head.r * 0.3) }}>
+            <kbd key={side} ref={arrowRefs[side]} className="gg-arrow" style={{ left: head.x + side * head.r * 1.4, top: head.y + head.r * 0.74, fontSize: Math.max(15, head.r * 0.3) }}>
               {side < 0 ? '←' : '→'}
             </kbd>
           ))}
