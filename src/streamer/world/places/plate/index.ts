@@ -1,18 +1,22 @@
-import { add, turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { mix, rise } from '../../land/noise'
 import type { Place } from '../../types'
+import { boxed, DUCK } from './boxed'
 import { bricks, slope } from './bricks'
 import { flat } from './flat'
 import { greenThing } from './green'
 import { PLATE, slab, TOP } from './ground'
 import { lane, LANE } from './lane'
-import { houseFront, sunDisc, town, wall, wallFlat, water } from './rooms'
+import { houseFront, sunDisc, town, wall, water } from './rooms'
 import { title } from './letters'
 import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
-import { sharkActor } from './shark'
+import { roundTown } from './round'
+import { scenery } from './scenery'
+import { SHARK, sharkActor } from './shark'
 import { arrow } from './tidy'
+import { todo } from './todo'
 
 // CAR GAME (1): the grey plate with its studs. Everything begins here.
 
@@ -31,7 +35,8 @@ export const plate: Place = {
     site.actor(lane)
     water(site, SEA)
     site.actor(sharkActor(SEA, LANE.x))
-    wall(site, WALL.x, WALL.z, NORTH)
+    wall(site, WALL.x, WALL.z, NORTH, { other: (i, j) => (i === 6 && j === 1 ? DUCK : null) })
+    boxed(site, WALL.x + 2, WALL.z)
     yield
     greenThing(site, PAD.x, PAD.z)
 
@@ -48,23 +53,23 @@ export const plate: Place = {
     // Down from the far one again, to the east.
     slope(site, 'x', 202, 4, [-14, TOP], [-30, TOP + 3], TOP)
     yield
-    town(site, 'plate.town', HOUSES_AT)
+    town(site, 'plate.town', HOUSES_AT, { id: 'plate.tall', far: 3 })
     site.actor(arrow({ title: stand, isBox: (w, i) => w.loose[i].kind.id.startsWith('box '), houses: HOUSES_AT.map((_, i) => `plate.town.${i}`), middle: [WALL.x - 6, TOP, 232] }))
-    site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.asin(5 / 14), back: 8,
+    site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.asin(5 / 14), back: 14,
       door: { wide: 3.4, high: 4.6 }, draw: (s) => houseFront(s, 12, 14, 'TALL HOUSE', 0, { wide: 3.4, high: 4.6 }) }))
-    const todo: V3 = [-54, TOP, 200]
-    for (let i = 0; i < 4; i++) {
-      const yaw = (i * Math.PI) / 2
-      wallFlat(site, `plate.todo.${i}`, add(todo, [Math.cos(yaw) * 5, 0, -Math.sin(yaw) * 5]), yaw, 10, 6, i === 1 ? 'WALL (door)' : 'WALL', { firm: i !== 1, falls: -1 })
-    }
+    site.lens(roundTown)
+    todo(site, -54, 200)
+    scenery(site)
     site.draw((s) => sunDisc(s, turned([44, 1.2, 288], NORTH, 0, 0.16), 1), { seen: 900 })
     machine(site, 'carGame', 11, 228, NORTH)
 
     site.spot('gate', 0, 186, -NORTH)
     find(site, 'box', LANE.x, 203, { y: TOP + 0.5, abs: true })
+    find(site, 'party', -33, 202, { y: TOP + 3, abs: true })
+    find(site, 'tiny', -38.5, 226, { y: TOP + 5, abs: true })
+    find(site, 'wedge', 0, 0, { on: SHARK, at: [0, 0, 0] })
     site.spot('view', 0, 266, NORTH)
     site.spot('land', -50, 214.5, 0, TOP)
-    site.spot('duckling', WALL.x, WALL.z, NORTH, TOP)
     site.spot('machine', 11, 228, NORTH, TOP)
     const p = (x: number, z: number, y = TOP): V3 => [x, y, z]
     site.way({ id: 'tour', speed: 7, points: [p(0, 186), p(18, 196), p(24, 206), p(24, 218), p(24, 230), p(19, 244), p(15, 258), p(4, 264), p(-6, 250), p(-8, 236), p(-13, 226.5), p(-22, 226, TOP + 1.5),

@@ -16,7 +16,7 @@ const WAY = { half: 4.6, soon: 0.5 }
 export interface Blast { tick: number; at: V3; yaw: number; v: number; who: number[] }
 
 /** All that still stands in one row with what he has just hit. */
-export function blastOf(w: World, s: State, c: Car, first: number): Blast {
+export function blastOf(w: World, s: State, c: Pick<Car, 'at' | 'yaw' | 'v'>, first: number): Blast {
   const from = w.loose[first]!.at
   const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
   const moved = new Map(s.loose.map((l) => [l.i, l]))

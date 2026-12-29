@@ -127,3 +127,27 @@ export const ten = hat('ten', 1.42, 0.48, s => {
   }
   lathe(s, WORLD, [[0, 0.21], [0.087, 0.206], [0.139, 0.131]], ink, 9)
 })
+
+// The piece that is missing: the shark had it. He looks at the hole in his cheese, and puts it on.
+export const wedge = hat('wedge', 0.62, 0.7, s => {
+  const rind = hex(0xff293c), paste = hex(0xffc22e), pit = hex(0xe58a14)
+  const f = turned([-0.5, 0, 0], 0)
+  const p = (a: number, r: number, y: number): V3 => atIn(f, [Math.cos(a) * r, y, Math.sin(a) * r])
+  const [n, half, long, high] = [6, 0.42, 1.25, 0.6]
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [-half + (2 * half * i) / n, -half + (2 * half * (i + 1)) / n]
+    for (const [y, up] of [[high, 1], [0, -1]] as const) {
+      tri(s, p(0, 0, y), p(a, long - 0.08, y), p(b, long - 0.08, y), [0, up, 0], paste)
+      s.quad(p(a, long - 0.08, y), p(a, long, y), p(b, long, y), p(b, long - 0.08, y), [0, up, 0], rind, 1)
+    }
+    s.quad(p(a, long, 0), p(b, long, 0), p(b, long, high), p(a, long, high), [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)], rind, 1)
+  }
+  for (const k of sides) {
+    const way: V3 = [-Math.sin(half), 0, k * Math.cos(half)]
+    s.quad(p(0, 0, 0), p(k * half, long, 0), p(k * half, long, high), p(0, 0, high), way, paste, 0)
+    for (const [r, y, size] of [[0.45, 0.24, 0.1], [0.78, 0.4, 0.075], [0.98, 0.17, 0.085]]) {
+      const o = p(k * half, r, y)
+      lathe(s, turned([o[0] + way[0] * 0.004, o[1], o[2] + way[2] * 0.004], k * -half, k * tau / 4), [[0, size], [0.006, size * 0.8, pit]], pit, 9, 0, 'top')
+    }
+  }
+})

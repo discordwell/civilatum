@@ -1,6 +1,6 @@
 import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { STUFF, type Actor, type LooseKind, type Site, type State } from '../../types'
-import { board, card, carton, page, rough, sheet, word } from './card'
+import { STUFF, type LooseKind, type Site, type State } from '../../types'
+import { board, card, carton, page, rough, sheet, tape, word } from './card'
 import { flat, type FlatDef } from './flat'
 import { TOP } from './ground'
 import { cutout, round, type P2 } from './shape'
@@ -105,15 +105,27 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
   const outline: P2[] = hole ? [[l, 0], hole[3], hole[2], hole[1], hole[0], [r, 0], ...top] : [[l, 0], [r, 0], ...top]
   board(s, f, outline)
   for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, eaves * (door ? 0.72 : 0.5), 0], back), text, Math.min(1.5, wide / text.length), undefined, wide * 0.9)
+  // What holds it up, on its back: a strut, with tape.
+  for (const x of door ? [-wide * 0.4, wide * 0.4] : [-wide * 0.32, wide * 0.32]) {
+    const strut = turned([-0.18, 0, -x], -Math.PI / 2)
+    cutout(s, strut, [[0, 0], [-high * 0.19, 0], [-0.1, high * 0.55], [0, high * 0.55]], { thick: 0.1, front: rough, edge: rough, stuff: STUFF.card, side: STUFF.card })
+    for (const y of [0.2, 0.42]) tapeOn(s, page(f, [-0.135, high * y, -x], true), 1.5, 0.4, y - 0.3)
+  }
 }
-/** One house after the other along a line: each takes the next one with it. */
-export function town(site: Site, id: string, at: readonly { x: number; z: number; yaw: number }[], more: Partial<FlatDef> = {}): void {
+/** A strip of tape on a page, across its middle. */
+function tapeOn(s: Sink, f: ReturnType<typeof page>, long: number, wide: number, a: number): void {
+  const g = turn(f, a)
+  const p = (u: number, v: number): V3 => atIn(g, [(u * long) / 2, (v * wide) / 2, 0.006])
+  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, tape, STUFF.paper)
+}
+/** One house after the other along a line: each takes the next one with it, and the last one `last`. */
+export function town(site: Site, id: string, at: readonly { x: number; z: number; yaw: number }[], last?: FlatDef['next'], more: Partial<FlatDef> = {}): void {
   at.forEach(({ x, z, yaw }, i) => {
     const next = at[i + 1]
     const text = HOUSES[i % HOUSES.length]
     site.actor(flat({
       id: `${id}.${i}`, at: [x, TOP, z], yaw, wide: 7, high: 8, draw: (s) => houseFront(s, 7, 8, text, i), stop: Math.PI / 2 - 0.045,
-      ...(next && { next: { id: `${id}.${i + 1}`, far: Math.hypot(next.x - x, next.z - z) } }), ...more,
+      ...(next ? { next: { id: `${id}.${i + 1}`, far: Math.hypot(next.x - x, next.z - z) } } : last && { next: last }), ...more,
     }))
   })
 }
@@ -146,4 +158,3 @@ export function wallFlat(site: Site, id: string, at: V3, yaw: number, wide: numb
     for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, high * 0.5, 0], back), text, Math.min(high * 0.4, wide / text.length), undefined, wide * 0.85)
   } }))
 }
-export type Rooms = Actor
