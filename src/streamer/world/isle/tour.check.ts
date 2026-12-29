@@ -21,7 +21,7 @@ for (let i = 0; i < minutes * 3600; i++) {
     spent.push(`${leg} ${((i - since) / 60).toFixed(0)} s`)
     ;[leg, since] = [now, i]
   }
-  for (const m of s.moments) if (m.tick === s.tick) {
+  for (const m of s.moments) if (m.tick === s.tick || (m.tick === s.tick - 1 && /antic|shows/.test(m.kind))) {
     count[m.kind] = (count[m.kind] ?? 0) + 1
     if (m.kind === 'lost') console.log('lost at', s.ride.at.map((v) => v.toFixed(0)).join(' '), 'leg', now, 'k', r.tour!.k)
     if (m.weight >= 2) {

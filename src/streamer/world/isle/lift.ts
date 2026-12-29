@@ -65,6 +65,8 @@ export interface LiftMe {
   /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
   down: number
+  /** It was the autopilot that brought him. */
+  auto?: boolean
   /** Whatever his own `step` wants to keep. */
   own?: unknown
 }
@@ -240,11 +242,17 @@ export function lift(l: Lift): LiftActor {
         if (u < 1) return
         me.squash = 1
         me.wrong = 0
+        me.auto = !!s.auto
         go(me, s, 'there')
         leftBehind(me, s, w)
         return
       }
       case 'there': {
+        // Whom the autopilot has brought wants to go again one day: it rolls for hours.
+        if (me.auto && s.auto && t > 200 && flat(me.at, r.at) > 160 && flat(home(w), r.at) > 90) {
+          Object.assign(me, { at: home(w), falls: [], auto: false })
+          return go(me, s, 'waits')
+        }
         const goal = goalOf(w, l)
         const [x, z, yaw] = l.stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
         const rest: V3 = l.stays || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)
