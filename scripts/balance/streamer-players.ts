@@ -4,10 +4,14 @@
 import { PROFILES } from '../../src/streamer/sim/bot'
 import type { Bot, BotProfile } from '../../src/streamer/sim/bot'
 import { dispatch } from '../../src/streamer/sim/core'
-import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
+import { buildOfTier } from '../../src/streamer/builds'
+import { TOTAL_POINTS, bugsOf, complete } from '../../src/streamer/sim/systems/build'
+import { CLOCK } from '../../src/streamer/sim/systems/clock'
 import { interestWhy } from '../../src/streamer/sim/systems/audience/why'
+import { hasPane } from '../../src/streamer/sim/systems/desk'
 import type { Source } from '../../src/streamer/sim/systems/desk/types'
-import { GACHA, betsOpen } from '../../src/streamer/sim/systems/gacha'
+import { GACHA, betsOpen, callOpen } from '../../src/streamer/sim/systems/gacha'
+import { chance, randRange } from '../../src/streamer/sim/rng'
 import { handsPlaying } from '../../src/streamer/sim/systems/senses'
 import type { Expr } from '../../src/streamer/sim/systems/senses/types'
 import type { GameState } from '../../src/streamer/sim/types'
@@ -55,6 +59,112 @@ const burns = (name: string, { profile, turn }: Player): Player => ({
     turn?.(s, p, bot)
     const { balance } = s.money
     if (s.agents.fast ? balance < 15_000 : balance > 60_000) dispatch(s, { type: 'agents/fast', on: !s.agents.fast })
+  },
+})
+
+/**
+ * The same hands that call Gamblor's balls and drop no others: one look at his face and an arrow, right in `right` of the calls. Nothing
+ * takes him off a run of three or more, and between two calls he does what else there is to do. `big`: the biggest ball the money pays a show of.
+ */
+const duels = (name: string, from: BotProfile, right: number, big: boolean): Player => {
+  let next = 0
+  return {
+    profile: { ...from, name, autoSpin: false },
+    turn: (s, _p, bot) => {
+      const p = bot.person!
+      const now = s.clock.sec
+      if (now < 1) next = 0
+      p.nextSpin = p.nextTen = Infinity
+      const bet = betsOpen(s).filter((b) => s.money.balance >= b * GACHA.showBalls).at(-1)
+      if (big && bet && bet !== s.gacha.bet) dispatch(s, { type: 'gacha/bet', bet })
+      if (p.home !== 'gacha' || s.audience.share.gacha <= 0 || now < next) return
+      const free = p.hands[0]!.task === null
+      if (!free || !callOpen(s) || s.money.balance < s.gacha.bet) return
+      if (s.desk.focus !== 'gacha') {
+        dispatch(s, { type: 'desk/focus', pane: 'gacha' })
+        next = now + p.speed.switchSec + 0.8 // back at the machine, and a look at him
+        return
+      }
+      const { side } = s.gacha.machine.tell
+      dispatch(s, { type: 'gacha/call', side: chance(bot.dice, right) ? side : side === 1 ? -1 : 1 })
+      next = now + randRange(bot.dice, 2.8, 3.6)
+      if (s.gacha.duel.run >= 3) p.hands[0]!.free = Math.max(p.hands[0]!.free, now + 2.6) // he watches this one land
+    },
+  }
+}
+
+/** Nothing but his own games: the window with them fills the stream, one playtest after another, T all the while, and prompts between them. */
+const ownGames = (name: string, from: BotProfile): Player => {
+  let pressed = 0
+  return {
+    profile: { ...from, name, autoSpin: false },
+    turn: (s, _p, bot) => {
+      const p = bot.person!
+      const now = s.clock.sec
+      if (now < 1) pressed = 0
+      if (!hasPane(s.desk, 'roblox')) return
+      p.home = 'roblox'
+      p.nextLook = now + 1
+      const h = p.hands[0]!
+      if (s.build.playtest) {
+        if (from.mic === 'off' && now >= pressed && s.senses.say.airUntil - now < 0.3) {
+          dispatch(s, { type: 'stream/callout' })
+          pressed = now + randRange(bot.dice, p.speed.calloutGapSec[0], p.speed.calloutGapSec[1])
+        }
+      } else if (!h.task && now > 20 && now - bot.coder.lastPlay > 6 && s.build.points > 0)
+        h.task = { kind: 'playtest', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
+    },
+  }
+}
+
+/** The same player who types one prompt a day into each terminal, says "and don't ask again", and lets them go on by themselves after that. */
+const lets = (name: string, { profile, turn }: Player): Player => ({
+  profile: { ...profile, name },
+  turn: (s, p, bot) => {
+    turn?.(s, p, bot)
+    if (s.clock.day >= 3 && s.agents.terminals.every((t) => t.trust)) bot.person!.lastPrompt = s.clock.sec + 1
+  },
+})
+
+/** The same player, who is at the desk for the first `sec` seconds of a day and then goes, with Claude at the lever if he can. */
+const leaves = (name: string, { profile, turn }: Player, sec: number): Player => ({
+  profile: { ...profile, name },
+  turn: (s, p, bot) => {
+    turn?.(s, p, bot)
+    const h = bot.person!.hands[0]!
+    if (s.clock.day >= 4 && s.clock.sec > sec && !h.task) h.free = 1e9
+  },
+})
+
+/** One pair of hands, a microphone and a camera, that tests on a lukewarm stream too: whoever shows code has no other. */
+const calm = (from: BotProfile): BotProfile => ({ ...from, person: { ...from.person!, speeds: (day) => ({ ...from.person!.speeds?.(day), promptMinInterest: 0, playMinInterest: 15 }) } })
+
+/**
+ * The same player who tests as somebody does who has understood it: once every bug there is has been reported he lets go (Esc), has it fixed and starts
+ * again, and he starts one late in the day too, for what a test has found by midnight counts. Without `letsGo` he plays each to its end.
+ */
+const quits = (name: string, { profile, turn }: Player, letsGo = true): Player => ({
+  profile: { ...profile, name },
+  turn: (s, p, bot) => {
+    turn?.(s, p, bot)
+    const c = bot.coder
+    const pt = s.build.playtest
+    const now = s.clock.sec
+    if (letsGo && pt && c.play && pt.bugs.length > 0 && pt.bugs.every((b) => pt.filed.includes(b)) && now - c.play.at > 8) {
+      const { report } = c.play
+      const seconds = Math.round((now - c.play.at) * 10) / 10
+      dispatch(s, { type: 'build/report', report: { ...report, seconds, endReason: 'quit', goalReached: false, goalSec: null, stamped: [], bugs: pt.bugs.map((id) => ({ id, sightings: 1, found: true })) } })
+      c.play = null
+      c.lastPlay = now
+      const h = bot.person?.hands[0]
+      if (h?.task?.drive) h.task = null
+      return
+    }
+    const h = bot.person?.hands[0]
+    const fs = buildOfTier(s.build.tier).features
+    const known = fs.some((f) => bugsOf(s, f, 'known').length > 0)
+    if (h && !h.task && !pt && !known && now > 20 && now < CLOCK.liveSec - 60 && now - c.lastPlay > 8 && fs.some((f) => complete(s, f) && !s.build.features[f].stamped))
+      h.task = { kind: 'playtest', steps: [{ sec: 0.15, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
   },
 })
 
@@ -114,6 +224,19 @@ const READ_SEC = 3
 /** Over this he finishes what his hands are in before he goes back to an idle game: chat takes a minute to leave. */
 const HURRY = 35
 
+/** The same hands and the same work, with one thing on the stream after another. */
+function plans(who: string, from: BotProfile): Record<string, () => Player> {
+  const own = (name: string, player: Player): Player => quits(name, burns(name, player))
+  return {
+    [`${who}Gacha`]: () => own(`${who}Gacha`, plain(from)),
+    [`${who}Mix`]: () => own(`${who}Mix`, reads(`${who}Mix`, from, true)),
+    [`${who}Deadwatch`]: () => own(`${who}Deadwatch`, stays('deadwatch', { ...from, autoSpin: false })),
+    [`${who}Duel`]: () => own(`${who}Duel`, duels(`${who}Duel`, from, 6 / 7, true)),
+    [`${who}Code`]: () => own(`${who}Code`, stays('code', { ...from, autoSpin: false })),
+    [`${who}Games`]: () => own(`${who}Games`, ownGames(`${who}Games`, from)),
+  }
+}
+
 export const PLAYERS: Record<string, () => Player> = {
   // ---- doing what the screen says ----
   /** An ordinary person who reads the line, buys Claude Auto-Spin and drops the ball that says BIG. */
@@ -153,6 +276,42 @@ export const PLAYERS: Record<string, () => Player> = {
     ...{ ...beginner, name: 'quiet', talk: 0, grin: false, answers: 0, shouts: 0, react: 0, autoSpin: false },
     person: { ...beginner.person, speeds: (day) => ({ ...beginner.person.speeds!(day), promptMinInterest: 0, playMinInterest: 0, nearlyGone: 0 }) },
   }),
+
+  // ---- 2026-12-29: what is new ----
+  /** Gamblor's balls called, by somebody who reads him as well as one can, now and then wrong, or half the time. */
+  duelBest: () => duels('duelBest', PROFILES.personBest, 6 / 7, true),
+  duelMic: () => duels('duelMic', PROFILES.personMic, 0.8, true),
+  duelKeys: () => duels('duelKeys', PROFILES.person, 6 / 7, true),
+  duelGuess: () => duels('duelGuess', PROFILES.person, 0.6, false),
+  /** Only his own games on the stream. */
+  gamesKeys: () => ownGames('gamesKeys', calm(PROFILES.person)),
+  gamesBest: () => ownGames('gamesBest', calm(PROFILES.personBest)),
+  /** Only code on the stream, and a word to chat; and on keys. */
+  codeBest: () => stays('code', { ...calm(PROFILES.personBest), name: 'codeBest', autoSpin: false }),
+  codeBurns: () => burns('codeBurns', stays('code', { ...calm(PROFILES.personBest), name: 'codeBurns', autoSpin: false })),
+  codeKeys: () => stays('code', { ...calm(PROFILES.person), name: 'codeKeys', autoSpin: false }),
+  /** One prompt a day for each Claude, and "don't ask again". */
+  letsPerson: () => lets('letsPerson', plain(PROFILES.person)),
+  letsBest: () => lets('letsBest', PLAYERS.mixBurns!()),
+  /** And two minutes a day at the desk. */
+  leavesPerson: () => leaves('leavesPerson', plain(PROFILES.person), 120),
+  /** Whoever lets go of a test once its bugs are reported, and does not wait for tomorrow. */
+  quitsPerson: () => quits('quitsPerson', plain(PROFILES.person)),
+  latePerson: () => quits('latePerson', plain(PROFILES.person), false),
+  lateBeginner: () => quits('lateBeginner', plain(beginner), false),
+  quitsBeginner: () => quits('quitsBeginner', plain(beginner)),
+  quitsBest: () => quits('quitsBest', plain(PROFILES.personBest)),
+  /**
+   * The best plan with each thing on the stream, all else alike: four Claudes from day 2 on (three on keys), typed ahead, Fast from $60,000 down to $15,000, and tests let go of.
+   * m: a microphone and a camera; k: keys.
+   */
+  ...plans('m', { ...calm(PROFILES.personBest), ahead: true }),
+  ...plans('k', { ...calm(PROFILES.person), ahead: true, code: { ...PROFILES.person.code, fast: true } }),
+  /** At the desk for one minute a day, or not at all from day 4 on. */
+  leavesMinute: () => leaves('leavesMinute', plain(PROFILES.person), 60),
+  leavesBest: () => leaves('leavesBest', PLAYERS.quitsBest!(), 120),
+  aheadPerson: () => plain({ ...PROFILES.person, name: 'aheadPerson', ahead: true }),
+  aheadBest: () => ({ ...PLAYERS.mixBurns!(), profile: { ...PLAYERS.mixBurns!().profile, name: 'aheadBest', ahead: true } }),
 
   // ---- getting stuck ----
   /** A beginner who thinks the machine is where the money is: the biggest bet open, always, and never Deadwatch. */
