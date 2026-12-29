@@ -90,6 +90,9 @@ function goodTv(s: Sink, f = WORLD, on = 0) {
     box(s, at(f, [0.98, y + 0.05, 0.69]), [0.014, 0.05, 0.008], ink)
   }
   for (const y of [0.78, 0.68, 0.58, 0.48]) box(s, at(f, [0.98, y, 0.6]), [0.16, 0.018, 0.012], ink)
+  // Behind, a hump of card with holes in it.
+  block(s, at(f, [-0.1, 0.92, -0.68]), [0.85, 0.5, 0.16], hex(0x4a2a24), 0.1)
+  for (const y of [0.72, 0.9, 1.08]) for (const x of [-0.6, -0.1, 0.4]) box(s, at(f, [x, y, -0.845]), [0.17, 0.03, 0.006], ink)
   // Rabbit's ears, one bent.
   puff(s, at(f, [0, 1.68, 0]), [0.17, 0.09, 0.17], ink, 8)
   line(s, f, [0, 1.7, 0], [-0.75, 2.6, 0], 0.025, metal, 4)

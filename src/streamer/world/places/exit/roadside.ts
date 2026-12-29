@@ -66,7 +66,10 @@ export function caravan(s: Sink, f = WORLD) {
   for (let i = 0; i < 6; i++) {
     const [x0, x1] = [-0.4 + i * 0.5, 0.1 + i * 0.5]
     const p = (x: number, u: number): V3 => atIn(f, [x, 2.62 - u * 0.5 - (x + 0.4) * 0.04, 1.15 + u * 2])
-    for (const n of [f.y, [-f.y[0], -f.y[1], -f.y[2]] as V3]) s.quad(p(x0, 0), p(x1, 0), p(x1, 1), p(x0, 1), n, i % 2 ? white : orange, 0)
+    for (const k of sides) {
+      const by = (q: V3): V3 => [q[0] + f.y[0] * k * 0.012, q[1] + f.y[1] * k * 0.012, q[2] + f.y[2] * k * 0.012]
+      s.quad(by(p(x0, 0)), by(p(x1, 0)), by(p(x1, 1)), by(p(x0, 1)), [f.y[0] * k, f.y[1] * k, f.y[2] * k], i % 2 ? white : orange, 0)
+    }
   }
   line(s, f, [-0.4, 0, 3.15], [-0.4, 2.12, 3.15], 0.05, wheat, 5)
   line(s, f, [2.75, 0, 3.1], [2.6, 2, 3.15], 0.05, wheat, 5)
