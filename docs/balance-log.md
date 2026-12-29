@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the beach carries whoever comes
+
+- **What**: pushing 1.4 s against a boat in the water (0.7 s until the ring is there, 0.7 s more) lands him in its middle, facing along it (`ride/water.ts` `climbOut`; it only knew the still land). Who is stuck twice in 15 s comes down at the gate of
+  the place, not at the start of the island (`ride/safe.ts`). On the pier the row falls as soon as somebody rolls by at 2 m/s; the giant falls over in 6.2 s (7), and until its beak is down or it lies there he stops 14 m before it
+  (`places/coast/giant.ts` `STOP`). On the lifeguard's stand he brakes to 2.4 m/s and turns to the slide. The deck chair holds him 0.9 s (0.8).
+- **Why**: of 30 sloppy scripted players on the boats 21 were sent 550 m away and 4 got the bowl. Whoever came to the giant by the pier alone was never picked up. Four of six lost the slide after the sixth chair.
+- **Expect**: W alone gets every prize of this beach.
+- **Measured** (scripts, no person yet): the bowl 28 of 30 within two minutes, nobody sent away; hat and slide 22 of 24; from the gate to the splash 60 s with W, five seeds.
+- **What happened**:
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a

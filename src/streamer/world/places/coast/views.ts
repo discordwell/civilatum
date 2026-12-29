@@ -2,6 +2,8 @@ import { add, mul, sub, unit, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Eye, Lens, State } from '../../types'
 import { GIANT, NECK, crownOf, type Giant } from './giant'
 import { rise } from '../../land/noise'
+import { CLOUDS } from './clouds'
+import { CHUTE, STAND } from './hotel'
 import { DOCK, ROCK } from './plan'
 
 // Where the beach borrows the eye: when somebody knocks on the giant, while it carries him, up there, and on the way down.
@@ -23,7 +25,47 @@ function both(at: V3, a: V3, b: V3, least: number, most: number, right = 0): Eye
 const lens = (id: string, blend: number, eye: (g: Giant, s: State) => Eye | null): Lens =>
   ({ id: `coast.${id}`, ...ALL, blend, eye: (s) => { const g = giantOf(s); return g ? eye(g, s) : null } })
 
+/** Swimming under the pier: through its posts from outside, a hand over the water. */
+const UNDER: Lens = {
+  id: 'coast.under', at: [DOCK.x, -1, (DOCK.rails + DOCK.end) / 2], half: [DOCK.wide + 3, 4.2, (DOCK.rails - DOCK.end) / 2 + 1], blend: 0.8,
+  eye(s) {
+    const him = heart(s)
+    const wide = (him[2] < DOCK.deck ? DOCK.wide : DOCK.half) + (s.fall ? 2.6 : 1.2)
+    if (s.held || (s.ride.kind === 'wheel' && s.ride.wet < 0.3 && !s.fall?.wet) || Math.abs(him[0] - DOCK.x) > wide) return null
+    // More of what lies before him than of what lies behind.
+    const on = Math.sin(s.fall?.from.yaw ?? s.ride.yaw)
+    return { at: [DOCK.x + 13.5, 1.9, him[2] + on * 2.5], aim: [him[0], him[1] - 0.2, him[2] - 0.6 - on * 3], up: [0, 1, 0], wide: 0.84 }
+  },
+}
+
+/** Off the edge of a cloud: behind him there is nothing but cloud. So from beside it, from out in the air. */
+const OFF: Lens = {
+  id: 'coast.off', at: [46, 54, -256], half: [70, 34, 60], blend: 0.4,
+  eye(s) {
+    const p = s.fall ? s.fall.him.at : s.ride.at
+    const v: V3 = s.fall ? s.fall.him.v : [Math.cos(s.ride.yaw) * s.ride.v, s.ride.vy, -Math.sin(s.ride.yaw) * s.ride.v]
+    if (s.held || s.rail || (!s.fall && (!s.ride.air || v[1] > -2))) return null
+    for (const c of CLOUDS) {
+      const [x, z] = [p[0] - c.x, p[2] - c.z]
+      const d = Math.hypot(x, z)
+      if (p[1] > c.y + (s.fall ? 2 : -0.6) || p[1] < c.y - 27 || Math.hypot(x / (c.rx + 9), z / (c.rz + 9)) > 1 || (!s.fall && x * v[0] + z * v[2] < 0)) continue
+      const [ox, oz] = [x / (d || 1), z / (d || 1)]
+      const him = heart(s)
+      return { at: [him[0] + ox * 9 - oz * 9, him[1] + 3.2, him[2] + oz * 9 + ox * 9], aim: [him[0] - ox * 1 + oz * 2, him[1] - 1.6, him[2] - oz * 1 - ox * 2], up: [0, 1, 0], wide: 0.98 }
+    }
+    return null
+  },
+}
+
 export const VIEWS: readonly Lens[] = [
+  UNDER,
+  OFF,
+  // Down the lifeguard's slide, from the side: behind him stands the lifeguard.
+  { id: 'coast.slide', at: [STAND.x, 6, STAND.z - 10], half: [8, 12, 20], blend: 0.6, eye(s) {
+    if (s.rail?.id !== CHUTE.id) return null
+    const him = heart(s)
+    return { at: [him[0] + 11, him[1] + 2.6, him[2] + 5], aim: [him[0], him[1] - 0.9, him[2] - 3.4], up: [0, 1, 0], wide: 0.92 }
+  } },
   // Tock: from low behind him, up along all of it.
   lens('tock', 0.9, (g, s) => {
     if (g.mode !== 'hush' && g.mode !== 'bend' && g.mode !== 'topple') return null
