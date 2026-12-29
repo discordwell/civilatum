@@ -1,6 +1,6 @@
 import { add, cross, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { gold, pink, red, teal, white } from '../../roll/props/kit'
-import { hatAt } from '../ride/hats'
+import { hatAt, take } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
@@ -13,6 +13,7 @@ import { topOf } from './tower'
 //
 //   find(site, 'pancakes', x, z)                           on the land
 //   find(site, 'crown', x, z, { y: 21.4, abs: true })      on something
+//   find(site, 'cone', x, z, { y: 9, given: (s) => (won(s) ? aboveHim(s) : null) })     a prize
 //   find(site, 'bowler', 0, 0, { on: 'greg', at: [1.6, 1.9, 0] })   on an actor's first body, and it goes along
 
 const LARGE = 1.75
@@ -23,8 +24,14 @@ const GLORY = 66
 /** `at` is where it lies now; `took` the tick at which it became his, 0 before. */
 interface FindMe { yaw: number; took: number; at: V3 | null; glad: number }
 
-/** `large`: how many times its own size it lies there; it is right when it lands on his head. */
-export interface FindHow { y?: number; abs?: boolean; yaw?: number; on?: string; at?: V3; large?: number }
+export interface FindHow {
+  y?: number; abs?: boolean; yaw?: number; on?: string; at?: V3
+  /** So many times its own size it lies there; it is right when it lands on his head. */
+  large?: number
+  /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
+  given?(s: State): V3 | null
+  draws?(sink: Sink, s: State, shot: Shot): void
+}
 
 export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
   const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
@@ -35,7 +42,9 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     begin: () => ({ yaw: how.yaw ?? 0, took: 0, at: how.on ? null : at, glad: 0 }),
     step(m, s, w) {
       if (m.took) return
-      m.at = hatAt(w, s, spot) ?? m.at
+      const gift = how.given?.(s)
+      if (gift && !s.fall) take(s, hat, (m.at = gift))
+      if (!how.given) m.at = hatAt(w, s, spot) ?? m.at
       if (s.found.includes(hat)) {
         // It may have been his for days: then nobody saw him take it now.
         const now = lastSaid(s, 'hat', hat)
@@ -43,7 +52,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
         return
       }
       const [r, o] = [s.ride.at, m.at]
-      if (!o) return
+      if (!o || how.given) return
       const far = Math.hypot(r[0] - o[0], r[2] - o[2])
       const want = far < SEES ? Math.atan2(o[2] - r[2], r[0] - o[0]) : m.yaw + 0.006
       const d = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw))
@@ -52,7 +61,8 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     },
     draw(m, sink, s, shot) {
       if (m.took) return s.tick - m.took < GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how.large) : undefined
-      if (m.at) lie(sink, s, m, hat, m.at, shot, how.large)
+      if (how.given) how.draws?.(sink, s, shot)
+      else if (m.at) lie(sink, s, m, hat, m.at, shot, how.large)
     },
   }
   site.actor(me)

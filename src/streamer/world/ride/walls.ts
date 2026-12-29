@@ -73,7 +73,9 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[]): bo
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
-  const into = -(ahead * r.v + right * r.side)
+  // How fast they come together: somebody who drives on before him is no wall.
+  const its = hit.who?.body.v
+  const into = -(ahead * r.v + right * r.side) + (its ? its[0] * hit.n[0] + its[2] * hit.n[1] : 0)
   if (into <= 0) return true
   if (hit.squeezed) {
     r.v *= 0.99

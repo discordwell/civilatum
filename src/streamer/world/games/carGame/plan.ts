@@ -107,21 +107,15 @@ function sky(p: Plan) {
   cloud('cloud.6', -30, 25, 144, 22, -Math.PI / 2)
   cloud('cloud.7', 34, 16, 150, 15, -Math.PI / 2)
 }
-/** A cloud's edge: bows of different sizes on a flat foot. */
+/** A cloud's edge: over the tops of a few bows of different sizes, on a flat foot. */
 function puffs(wide: number): readonly (readonly [number, number])[] {
-  const h = wide * 0.45
-  const bows = [[-0.36, 0.2, 0.15], [-0.17, 0.42, 0.2], [0.08, 0.55, 0.22], [0.27, 0.36, 0.17], [0.39, 0.17, 0.12]] as const
-  const out: [number, number][] = [[-wide / 2, 0], [wide / 2, 0]]
-  for (const [x, y, r] of [...bows].reverse()) for (let i = 0; i <= 5; i++) {
-    const a = -0.35 + (i / 5) * (Math.PI + 0.7)
-    out.push([(x + Math.cos(a) * r) * wide, Math.max(0.02 * h, y * h + Math.sin(a) * r * wide * 0.8)])
+  const bows = [[-0.35, 0.1, 0.13], [-0.16, 0.17, 0.17], [0.07, 0.24, 0.2], [0.26, 0.14, 0.15], [0.39, 0.08, 0.1]] as const
+  const out: [number, number][] = [[-0.46 * wide, 0], [0.47 * wide, 0]]
+  const n = 40
+  for (let i = 0; i <= n; i++) {
+    const x = 0.485 - (0.97 * i) / n
+    const y = Math.max(...bows.map(([a, b, r]) => (Math.abs(x - a) < r ? b + Math.sqrt(r * r - (x - a) ** 2) : 0)))
+    if (y > 0.02) out.push([x * wide, y * wide])
   }
-  // From the right end over the top to the left: whatever would turn back is left out.
-  const line: [number, number][] = [out[0]!, out[1]!]
-  let least = wide / 2
-  for (const q of out.slice(2)) if (q[0] < least - 0.02) {
-    line.push(q)
-    least = q[0]
-  }
-  return line
+  return out
 }

@@ -1,4 +1,4 @@
-import { add, cross, dirIn, hex, mul, Sink, tube, unit, type Ring } from '../../../deadwatch/ending/mesh'
+import { add, cross, dirIn, hex, mix3, mul, Sink, tube, unit, type Ring } from '../../../deadwatch/ending/mesh'
 import { lineOf, onLine, type Line } from '../../ride/rails'
 import type { Frame, Rail, State, V3 } from '../../types'
 import { print, TALL } from './print'
@@ -35,6 +35,15 @@ export function sheet(l: Line, d: number): Frame {
   return { o: at, x: right, y: cross(right, go), z: mul(go, -1) }
 }
 
+/** The same between two points of the paper as it is drawn, which goes straight from one to the next: what is printed lies on that. */
+function printed(l: Line, d: number): Frame {
+  const i = Math.floor(d / STEP) * STEP
+  const [a, b] = [sheet(l, i), sheet(l, Math.min(l.long, i + STEP))]
+  const u = (d - i) / STEP
+  const mid = sheet(l, i + STEP / 2)
+  return { o: mix3(a.o, b.o, u), x: unit(mix3(a.x, b.x, u)), y: mid.y, z: mid.z }
+}
+
 /** What it says when nobody has told it. */
 export function words(s: State): readonly string[] {
   if (s.receipt) return s.receipt
@@ -68,7 +77,7 @@ export function paper(l: Line, text: readonly string[]): { mesh: Sink; upTo(alon
       mesh.quad(edge(a, x0, u0), edge(a, x1, u1), edge(b, x1, u1), edge(b, x0, u0), up, c, 3)
       mesh.quad(edge(a, x0, u0 - 0.07), edge(b, x0, u0 - 0.07), edge(b, x1, u1 - 0.07), edge(a, x1, u1 - 0.07), mul(up, -1), shade, 0)
     }
-    for (const { t, at } of lines) if (at + TALL > a && at + TALL <= b) print(mesh, t, HALF * 1.6, (d) => sheet(l, at + d), ink)
+    for (const { t, at } of lines) if (at + TALL > a && at + TALL <= b) print(mesh, t, HALF * 1.6, (d) => printed(l, at + d), ink)
     bars(mesh, l, a, b)
     ends.push(mesh.n)
   }
@@ -81,7 +90,7 @@ function bars(s: Sink, l: Line, from: number, to: number): void {
   for (let i = 0; d < Math.min(to, l.long - 1.5); i++) {
     const wide = [0.16, 0.34, 0.16, 0.6, 0.24][(i * 7) % 5]!
     if (d >= from) {
-      const [a, b] = [sheet(l, d), sheet(l, d + wide)]
+      const [a, b] = [printed(l, d), printed(l, d + wide)]
       const p = (f: Frame, x: number): V3 => add(add(f.o, f.x, x), f.y, 0.05 + 0.042 * Math.abs(x))
       for (const [x0, x1] of [[-2.2, 0], [0, 2.2]] as const) s.quad(p(a, x0), p(a, x1), p(b, x1), p(b, x0), a.y, ink, 3)
     }

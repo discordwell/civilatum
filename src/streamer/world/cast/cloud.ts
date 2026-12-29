@@ -20,19 +20,3 @@ export function stormCloud(s: Sink, f: Frame, p: Storm = {}) {
     }
   }
 }
-
-export function stormWall(s: Sink, f: Frame, p: Storm = {}) {
-  const { far, flash = 0, chase = 0 } = p
-  for (let i = -4; i <= 4; i++) {
-    const wave = (0.5 + 0.5 * Math.cos(2.57 * i + chase * 4))
-    const bank = at(f, [-3 + wave, 0, i * 3.6])
-    const tint = mix3(hex(0x434375), rain, wave + flash * 0.275)
-    puff(s, at(bank, [0, 3, 0]), [2.724, 5.57, 3.21], tint, far ? 5 : 9)
-    puff(s, at(bank, [-1, 7 + wave, 0]), [3.11, 2.99, 3.341], tint, far ? 5 : 9)
-  }
-  for (let i = -2; i <= 2; i++) {
-    stormCloud(s, at(f, [1.4 - Math.abs(i) * 0.41, 1.641 + i % 2, i * 5.321]), {
-      far, chase, flash: i === 0 ? flash : 0, glare: i * 0.124 + (p.glare ?? 0),
-    })
-  }
-}

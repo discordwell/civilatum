@@ -125,14 +125,18 @@ vec3 heaven(vec3 d, float px){
   ball*=1.-gap*step(-.15,s);
   c=mix(c,mix(vec3(1.,.42,.36),vec3(1.,.93,.55),clamp(.5-s*.5,0.,1.)),ball);
 #else
-  c=mix(c,vec3(1.,.985,.86),ball);
+  c=mix(c,mix(vec3(1.,.985,.86),vec3(.93,.95,1.),night),ball);
+  // At night it is the moon, and has its dents.
+  vec2 on=(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)))/disc;
+  float dent=max(1.-smoothstep(.2,.24,length(on-vec2(.3,.25))),max(1.-smoothstep(.13,.17,length(on+vec2(.35,.1))),1.-smoothstep(.1,.14,length(on-vec2(-.05,-.45)))));
+  c=mix(c,vec3(.72,.78,.95),dent*ball*night);
 #endif
   if(night>0.){
     // Stars, each in its own square of the sky.
-    vec2 q=vec2(round_*9.,p.y*9.), cell=floor(q), f=fract(q)-.5;
-    float h=hash(cell.x*7.3+cell.y*131.7), r=.02+.035*fract(h*17.);
+    vec2 q=vec2(round_,p.y)*11., cell=floor(q), f=fract(q)-.5;
+    float h=hash(cell.x*7.3+cell.y*131.7), r=.035+.06*fract(h*17.);
     f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
-    float star=1.-smoothstep(r,r+px*11.,abs(f.x)+abs(f.y));
+    float star=1.-smoothstep(r,r+px*14.,abs(f.x)+abs(f.y));
     c=mix(c,vec3(1.,.97,.85),star*step(.45,h)*night*(.6+.4*sin(time*2.+h*40.)));
   }
   float part=.2+topClouds.w*.8;

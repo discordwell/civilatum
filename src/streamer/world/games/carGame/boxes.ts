@@ -1,7 +1,7 @@
 import { atIn, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block } from '../../../roll/props/kit'
 import { STUFF, type LooseKind, type Site, type V3 } from '../../types'
-import { DARK, KRAFT, PALE, PAPER, pen, PEN, stroke, tape, type Point } from './paper'
+import { board, DARK, PALE, PAPER, pen, PEN, stroke, tape, type Point } from './paper'
 
 // Cardboard boxes: what the title is made of, the walls, and whatever else is a box with its name on it.
 
@@ -17,7 +17,7 @@ export const sides = (f: Frame, [x, y, z]: V3): Record<'front' | 'back' | 'left'
 /** A closed box: worn edges, the slit of its flaps, a strip of tape over it. */
 export function carton(s: Sink, f: Frame, half: V3, seed = 1): void {
   const [x, y, z] = half
-  block(s, f, half, KRAFT, Math.min(x, y, z) * 0.05, STUFF.card)
+  block(s, f, half, board(seed * 3), Math.min(x, y, z) * 0.05, STUFF.card)
   const n = sides(f, half)
   const w = Math.min(0.5, z * 0.3)
   stroke(s, n.top, [[-z * 0.98, 0], [z * 0.98, 0]], 0.03, DARK, 0.005)
@@ -64,7 +64,7 @@ const bricks = [1, 2, 3, 4].map((seed): LooseKind => ({
     const f = turned([0, 0, 0], 0)
     carton(s, f, BRICK, seed)
     const n = sides(f, BRICK)
-    for (const side of [n.back, n.front]) pen(s, side, 'BRICK', { high: 0.52, wide: 1.36, crowd: true, seed: seed * 3, fat: 0.6 })
+    for (const side of [n.back, n.front]) pen(s, side, 'BRICK', { high: 0.43, wide: 1.4, crowd: true, seed: seed * 3, fat: 0.62 })
   },
 }))
 const WIDE = 10, HIGH = 4

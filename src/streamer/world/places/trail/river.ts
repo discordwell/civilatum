@@ -90,6 +90,8 @@ export function gangway(s: Sink, f: Frame, long: number, wide = 2): void {
   for (let x = 1; x < long; x += 2.2) box(s, at(f, [x, -0.2, 0]), [0.12, 0.06, wide / 2 - 0.1], oak)
   for (const x of [0.3, long - 0.3]) for (const z of [-1, 0, 1]) lathe(s, at(f, [x, 0, z * wide / 3]), [[0, 0.06], [0.025, 0.06]], ink, 5, 0, 'top')
 }
+/** What one stands on: between two boards nobody falls through. */
+export const gangwaySolid = (s: Sink, f: Frame, long: number, wide = 2): void => box(s, at(f, [long / 2, -0.08, 0]), [long / 2 + 0.12, 0.08, wide / 2], white)
 
 // ---- on the prairie
 
@@ -104,11 +106,15 @@ export function daisy(s: Sink, f: Frame = WORLD): void {
   for (let i = 0; i < 5; i++) puff(s, at(head, [0, 0, 0], 0, (i * Math.PI) / 5), [0.05, 0.66, 0.16], white, 6)
   puff(s, at(head, [0.05, 0, 0]), [0.13, 0.21, 0.21], gold, 8)
 }
+/** From far away: a star on a stick. */
 export function plainDaisy(s: Sink, f: Frame = WORLD): void {
   rod(s, at(f, [0, 0, 0]).o, at(f, [0.1, 1.98, 0]).o, 0.07, hex(0x2f9e62), 0, 3)
   const head = at(f, [0.16, 2, 0], 0, 0, 0.55)
-  puff(s, head, [0.06, 0.62, 0.62], white, 7)
-  puff(s, at(head, [0.05, 0, 0]), [0.13, 0.21, 0.21], gold, 5)
+  const P = (i: number, r: number, x: number): V3 => at(head, [x, Math.cos((i * Math.PI) / 8) * r, Math.sin((i * Math.PI) / 8) * r]).o
+  for (const [way, n] of [[1, head.x], [-1, at(head, [0, 0, 0], Math.PI).x]] as const) for (let i = 0; i < 16; i += 2) {
+    s.quad(P(i - 1, 0.24, way * 0.03), P(i, 0.68, way * 0.03), P(i + 1, 0.24, way * 0.03), P(0, 0, way * 0.05), n, white, 0)
+  }
+  puff(s, at(head, [0.05, 0, 0]), [0.13, 0.21, 0.21], gold, 6)
 }
 
 /** A board on a stick or on two. `wide` and `high` are half of it; `foot` its lower edge. */
