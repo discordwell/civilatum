@@ -1,6 +1,7 @@
 // Grass that stands up: small fans of blades round the eye, on whatever is grass. Nobody keeps a list of them: each comes
 // from its place on the map alone, so it is always the same one there.
 import type { V3 } from '../types'
+import { COVER_DEEP } from './cover'
 import type { GL, Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
 import { FINER } from './paintwork'
@@ -18,6 +19,8 @@ uniform mat4 vp;
 uniform vec2 corner;
 uniform highp sampler2D heights;
 uniform sampler2D floors, bed, places;
+uniform highp sampler2D cover;
+uniform vec4 covered; // its middle, half a side, the lowest height it knows
 out vec3 P;
 out vec4 C;
 flat out vec3 N;
@@ -32,7 +35,7 @@ void main(){
   vec2 g=(at+lay.x)/lay.y;
   if(min(g.x,g.y)<0.||max(g.x,g.y)>lay.z-1.) return;
   vec4 f=texelFetch(floors,ivec2(floor(g*${FINER}.+.5)),0);
-  if(mod(floor(f.a*255.+.5),16.)!=1.) return;
+  if(floor(f.a*255.+.5)!=1.) return;
   vec4 b=textureLod(bed,(g+.5)/lay.z,0.);
   N=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
   if(N.y<.82) return;
@@ -40,6 +43,8 @@ void main(){
   float thick=smoothstep(.32,.62,mid.g+.25*(big.b-.5));
   if(r.z>.42+.58*thick) return;
   float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
+  if(texelFetch(places,ivec2(floor(g)),0).g>.5) return;
+  size*=smoothstep(-2.,3.,eatenHere(vec3(at.x,0.,at.y)));
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
   if(whose<${MOST_PLACES}){
     float ahead=finished(vec3(at.x,0.,at.y),spots[whose]);
@@ -55,6 +60,14 @@ void main(){
   tone=squares(at);
 #endif
   vec3 c=f.rgb*mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
+  ivec2 i=ivec2(floor(g)), m=ivec2(int(lay.z)-1);
+  vec2 u=g-vec2(i);
+  float y=mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,min(i+ivec2(1,0),m),0).r,u.x),
+    mix(texelFetch(heights,min(i+ivec2(0,1),m),0).r,texelFetch(heights,min(i+ivec2(1,1),m),0).r,u.x),u.y);
+  // Not through what lies on it.
+  vec2 v=(at-covered.xy)/covered.z*.5+.5, w=vec2(.16,-.1)/covered.z;
+  float lowest=min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w;
+  if(lowest<y+size*1.15) return;
   // A fan of blades, the outer ones lower and bent.
   float k=blade.z-${(BLADES - 1) / 2}., turn=r.x*6.283;
   vec2 side=vec2(cos(turn),sin(turn));
@@ -67,10 +80,6 @@ void main(){
   vec2 from=at-foot.xz;
   float press=(1.-smoothstep(.45,1.5,length(from)/lay.w))*foot.w;
   over+=from/max(length(from),.2)*press*tall*.8*blade.y;
-  ivec2 i=ivec2(floor(g)), m=ivec2(int(lay.z)-1);
-  vec2 u=g-vec2(i);
-  float y=mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,min(i+ivec2(1,0),m),0).r,u.x),
-    mix(texelFetch(heights,min(i+ivec2(0,1),m),0).r,texelFetch(heights,min(i+ivec2(1,1),m),0).r,u.x),u.y);
   P=vec3(at.x+over.x,y-.03+tall*blade.y*(1.-.75*press)-dot(over,N.xz)/N.y,at.y+over.y);
   C=vec4(mix(c*vec3(.93,.95,.9),c*vec3(1.12,1.1,.9)+vec3(.05,.05,.0),blade.y*(.55+.45*r.z)),blade.y);
   gl_Position=vp*vec4(P,1.);
@@ -96,6 +105,12 @@ void main(){
   color=vec4(hazy(lit,far,way,P.y),.4);
 }`
 
+/** They stand round a point some way before the eye. */
+export function middle(eye: V3, ahead: V3): [x: number, z: number] {
+  const l = Math.hypot(ahead[0], ahead[2]) || 1
+  return [eye[0] + (ahead[0] / l) * REACH * 0.8, eye[2] + (ahead[2] / l) * REACH * 0.8]
+}
+
 export function tufts(gl: GL) {
   const vao = gl.createVertexArray()!, vbo = gl.createBuffer()!
   gl.bindVertexArray(vao)
@@ -109,9 +124,8 @@ export function tufts(gl: GL) {
   return {
     /** Round a point ahead of the eye. The pass is in use, with what it asks of the land bound. */
     draw(p: Pass, eye: V3, ahead: V3, cost: Counted) {
-      const l = Math.hypot(ahead[0], ahead[2]) || 1
-      const at = (k: 0 | 2) => Math.floor((eye[k] + (ahead[k] / l) * REACH * 0.8) / APART) - MANY / 2
-      gl.uniform2f(p.at('corner'), at(0), at(2))
+      const [x, z] = middle(eye, ahead)
+      gl.uniform2f(p.at('corner'), Math.floor(x / APART) - MANY / 2, Math.floor(z / APART) - MANY / 2)
       gl.bindVertexArray(vao)
       // They cover the ground and one another, but leave the pen no edge to go round.
       gl.depthMask(false)
