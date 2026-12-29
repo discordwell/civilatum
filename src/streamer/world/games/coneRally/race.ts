@@ -2,7 +2,8 @@ import type { Car, Input, State, World } from '../../types'
 import { along } from './course'
 import { CUPS, LAPS, pinned, trackFor } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
-import { FIELD, follow, newDuck, type WHO } from './field'
+import { FIELD, follow, newDuck } from './field'
+import type { Who } from './ducks'
 import type { Field, Rally } from './state'
 import { CARS } from '../../ride/cars'
 
@@ -10,7 +11,7 @@ import { CARS } from '../../ride/cars'
 
 /** The squares on the grid: metres behind the gate, and to the right of the middle. His is the fifth, number 7's the sixth. */
 export const GRID = [[4, -3], [4, 3], [12, -3], [12, 3], [20, 3], [20, -3], [28, 3]] as const
-const FIRST: readonly (typeof WHO)[number][] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
+const FIRST: readonly Who[] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
 const HIS = 4
 const LAST = 6
 

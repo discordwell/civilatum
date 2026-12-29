@@ -1,4 +1,4 @@
-import { atIn, type Frame } from '../../../deadwatch/ending/mesh'
+import { atIn } from '../../../deadwatch/ending/mesh'
 import { clamp, mix } from '../../../roll/math'
 import { groundAt, touching } from '../../ride/ground'
 import type { Near } from '../../ride/bodies'
@@ -9,6 +9,7 @@ import { along, gap, pointAt, whereOn, yawAt } from './course'
 import { LAPS, pinned, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
+import { calm, drawDuck, type Pose } from './look'
 import type { Duck, Field, Rally } from './state'
 
 // The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
@@ -174,7 +175,21 @@ export const field: Actor<Field> = {
     const d = me.ducks.filter((o) => o.near)[i]
     if (d && hard > 2) d.bumped = s.tick
   },
-  draw() {},
+  draw(me, sink, s, shot) {
+    const his = s.ride as Car
+    for (const d of me.ducks) {
+      if (!shot.see(d.car.at) && Math.hypot(d.car.at[0] - shot.at[0], d.car.at[2] - shot.at[2]) > 12) continue
+      drawDuck(sink, d.who, frameOf(d.car), poseOf(d, s, his))
+    }
+  },
 }
-export const frameFor = (d: Duck): Frame => frameOf(d.car)
-export { WHO }
+
+/** What it does with itself just now. */
+function poseOf(d: Duck, s: State, his: Car): Pose {
+  const c = d.car, f = frameOf(c)
+  void his
+  const yaw = clamp(-c.steer * 0.35, -0.5, 0.5)
+  void f
+  return { ...calm, t: s.tick / 60, rolled: d.gone, v: c.v, steer: c.steer, look: [yaw, 0], hurt: d.bumped ? Math.exp(-(s.tick - d.bumped) / 9) : 0,
+    cones: d.who === 'trolley' ? 4 : 0 }
+}
