@@ -57,7 +57,7 @@ export function land(r: Run, s: State): void {
     r.float.yv -= 1.5
     // He comes from the side, and with all his weight.
     if (o.no > 1) r.float.b += Math.sign(o.u - r.float.u) * FLOAT.lands
-    say(s, 'sits', o.no > 1 ? 3 : 4, o.at, r.tower.length)
+    say(s, 'sits', o.no === 1 ? 4 : r.tower.length > 4 ? 3 : 2, o.at, r.tower.length)
     if (o.no > 1) tell(r, s, comes(r.level, o.no, r.tower.length))
   }
 }

@@ -158,7 +158,7 @@ function asked(r: Run, s: State, c: Car, key: Required<Input>): void {
     c.push = 0
     tell(r, s, r.said.includes('heard') ? 'GREG HEARD THAT TOO.' : 'GREG HEARD YOU THE FIRST TIME.')
     r.said.push('heard')
-    say(s, 'moo', 3, greg(r).at)
+    say(s, 'moo', 2, greg(r).at)
   } else if (s.tick - r.heard > 100) {
     c.push = Math.max(c.push, 1.6)
     say(s, 'hya', 2, greg(r).at)
@@ -180,7 +180,7 @@ function title(r: Run, s: State, c: Car): void {
     l.w = [side * 2.4, 1.6 - (l.i % 2) * 3.2, side * 1.7]
     l.quiet = 0
     toss(r.pegs, 0.4)
-    say(s, 'letter', 3, l.at, r.kicked.length)
+    say(s, 'letter', known ? 1 : r.kicked.length === 1 ? 3 : 2, l.at, r.kicked.length)
   }
 }
 
@@ -211,7 +211,7 @@ function flowers(r: Run, s: State, c: Car): void {
       r.flower = null
       r.fuel = Math.max(r.fuel, Math.min(100, r.fuel + 15))
       c.push = TEAM.runs
-      say(s, 'hya', 3, g)
+      say(s, 'hya', 2, g)
       tell(r, s, 'GREG IS HAPPY.')
     }
     return
@@ -235,22 +235,28 @@ const BOUGHT: Record<Goods, string> = { piano: 'YOU BOUGHT A PIANO.', barrels: '
 function shop(r: Run, s: State, c: Car): void {
   if (r.goods || c.at[0] > SHEDS.x + 1 || c.at[0] < SHEDS.x - 6) {
     // stopEverySecond: and again.
-    if (r.goods && s.bugs.includes('stopEverySecond') && r.now === 'road' && s.tick - r.goods.tick >= 60) Object.assign(r.goods, { tick: s.tick, n: r.goods.n + 1 })
+    if (r.goods && s.bugs.includes('stopEverySecond') && r.now === 'road' && s.tick - r.goods.tick >= 60) Object.assign(r.goods, { tick: s.tick, n: Math.min(12, r.goods.n + 1) })
     if (r.goods && s.tick - r.goods.tick === 26) {
       toss(r.pegs, 1.5)
       c.dent = 1
       c.vy = -4
-      say(s, r.goods.what, 3, c.at)
-      say(s, 'bought', 2, c.at, r.goods.n)
-      if (r.goods.n > 1) r.line = null
-      tell(r, s, BOUGHT[r.goods.what])
+      const { n, what } = r.goods
+      say(s, what, n > 1 ? 1 : 3, c.at, n)
+      if (n > 1) r.line = null
+      const one = what.toUpperCase().replace(/S$/, '')
+      // He has twelve. Then he looks in the back.
+      if (n < 12) tell(r, s, BOUGHT[what])
+      else {
+        r.goods.more++
+        tell(r, s, r.goods.more % 2 ? `THAT WAS THE LAST ${one}.` : `HE HAS FOUND ANOTHER ${one}.`)
+      }
     }
     return
   }
   const i = SHEDS.z.findIndex((z) => Math.abs(c.at[2] - z) < 4)
   if (i < 0) return
   const what = r.round.sheds[i]!
-  r.goods = { what, tick: s.tick, z: 0, v: 0, n: 1 }
+  r.goods = { what, tick: s.tick, z: 0, v: 0, n: 1, more: 0 }
 }
 
 /** The piano goes to the lower side. */

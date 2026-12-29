@@ -64,7 +64,7 @@ export function step(r: Run, s: State, w: World): void {
   // Behind the gate the day stands still.
   if (hour > r.hour && r.now !== 'west') {
     r.hour = hour
-    say(s, 'tock', 3, c.at, hour)
+    say(s, 'tock', 1, c.at, hour)
     if (hour === 12) {
       tell(r, s, 'IT IS DARK. GREG IS ASLEEP.')
       tell(r, s, 'HE IS STILL WALKING.')
