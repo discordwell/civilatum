@@ -35,6 +35,8 @@ export interface BuildViewProps {
    * nothing does. A bug shown only under it is not on screen.
    */
   cover?: Cover | null
+  /** Something large over the foot of the picture, on which he rolls: Publish. */
+  over?: Cover | null
   /** The same as it is at this moment: under a light your face grows, and `cover` stays what it was. Left out, `cover`. */
   coverNow?: Cover | null
   /**

@@ -1,4 +1,4 @@
-import { add, ball, hex, rod, sub, tube, along, turned, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, ball, hex, rod, sub, tube, along, turned, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import { T } from '../../roll/tuning'
 import { puff } from '../../world/cast/paint'
@@ -28,20 +28,20 @@ export type Rough = 0 | 1 | 2
 const on = (a: number, r: number, z: number): V3 => [r * Math.sin(a), -r * Math.cos(a), z]
 
 function cheese(s: Sink, rough: Rough): void {
-  const n = [18, 10, 7][rough], half = 0.485
+  const n = [18, 9, 7][rough]!, half = rough === 2 ? 0.3 : 0.485
   const a = (i: number) => T.wedge + ((TAU - 2 * T.wedge) * i) / n
-  const pits = rough < 2
   for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
     s.room(3)
     for (const p of [on(0, 0, half * side), on(a(i), 1, half * side), on(a(i + 1), 1, half * side)])
-      s.corner(...p, 0, 0, side, pits ? [p[0], p[1], side] : flesh, pits ? STUFF.cheese : STUFF.matt)
+      s.corner(...p, 0, 0, side, rough === 2 ? flesh : [p[0], p[1], side], rough === 2 ? STUFF.matt : STUFF.cheese)
   }
+  if (rough === 2) return // a speck has no rind that one could see
   const rims: [number, number, RGB][] = rough ? [[-half, half, red]] : [[-half, -0.27, red], [-0.27, 0.27, band], [0.27, half, red]]
   for (const [z0, z1, c] of rims) for (let i = 0; i < n; i++) {
     const [u, v] = [on(a(i), 1, 0), on(a(i + 1), 1, 0)]
     s.quad([u[0], u[1], z0], [v[0], v[1], z0], [v[0], v[1], z1], [u[0], u[1], z1], [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, 0], c, STUFF.gloss)
   }
-  if (rough < 2) for (const side of [-1, 1]) {
+  for (const side of [-1, 1]) {
     const p = on(side * T.wedge, 1, 0)
     s.quad([0, 0, half], [p[0], p[1], half], [p[0], p[1], -half], [0, 0, -half], [-Math.cos(side * T.wedge) * side, -Math.sin(side * T.wedge) * side, 0], flesh, 0)
   }
@@ -50,16 +50,19 @@ function cheese(s: Sink, rough: Rough): void {
 /** His soles are at the origin, he looks along x and is as high as he is on the island. */
 function mouse(s: Sink, { fur, lid, brim, kind }: (typeof LOOKS)[number], pose: Poses, rough: Rough): void {
   const up = pose === 'up', looks = pose === 'looks'
-  const n = [9, 6, 4][rough]
-  const rows = [5, 3, 2][rough]
-  puff(s, turned([0, 0.36, 0], 0), [0.31, 0.33, 0.3], fur, n, 0, rows)
   const head = turned([looks ? 0.04 : 0.09, 0.75, 0], 0, 0, up ? 0.3 : looks ? 0.52 : 0)
-  if (rough < 2) puff(s, turned([0.13, 0.33, 0], 0), [0.22, 0.25, 0.23], cream, n, 0, rows)
+  const crown = local(head, [-0.03, 0.15, 0], 0, 0, 0.1)
+  const n = [9, 6, 4][rough]!, rows = [5, 3, 2][rough]!
+  puff(s, turned([0, 0.36, 0], 0), [0.31, 0.33, 0.3], fur, n, 0, rows)
   puff(s, head, [0.4, 0.34, 0.41], fur, n, 0, rows)
   for (const d of [-1, 1]) {
-    const ear = local(head, [-0.16, 0.3, d * 0.44], -d * 0.6)
-    puff(s, ear, [0.09, 0.25, 0.23], rough ? pink : fur, rough ? 4 : 8, 0, rough ? 2 : 4)
-    if (!rough) puff(s, local(ear, [0.06, 0, 0]), [0.07, 0.17, 0.16], pink, 7, 0, 3)
+    // Two round ears: that is how one knows him, however small he is.
+    const ear = local(head, [-0.16, 0.3, d * 0.46], -d * 0.6)
+    if (rough) s.quad(atIn(ear, [0, -0.24, 0]), atIn(ear, [0, 0, 0.24 * d]), atIn(ear, [0, 0.26, 0]), atIn(ear, [0, 0, -0.2 * d]), ear.x, pink, 0)
+    else {
+      puff(s, ear, [0.09, 0.25, 0.23], fur, 8, 0, 4)
+      puff(s, local(ear, [0.06, 0, 0]), [0.07, 0.17, 0.16], pink, 7, 0, 3)
+    }
     if (rough === 2) continue
     // Paws on what he rides, or in the air.
     const shoulder: V3 = [0.05, 0.42, d * 0.24], hand: V3 = up ? [0.1, 1.12, d * 0.72] : looks ? [0.12, 0.14, d * 0.42] : [0.16, 0.4, d * 0.62]
@@ -73,21 +76,23 @@ function mouse(s: Sink, { fur, lid, brim, kind }: (typeof LOOKS)[number], pose: 
     puff(s, turned([0.08, 0.05, d * 0.17], 0), [0.15, 0.07, 0.1], pink, 6, 0, 3)
     puff(s, local(head, [0.33, 0.03, d * 0.22]), [0.05, 0.1, 0.07], ink, 6, 0, 4)
   }
-  if (rough < 2) {
-    puff(s, local(head, [0.33, -0.12, 0]), [0.16, 0.12, 0.2], cream, n, 0, 3)
+  if (rough === 1) puff(s, local(head, [0.33, -0.12, 0]), [0.16, 0.12, 0.2], cream, 4, 0, 2)
+  if (!rough) {
+    puff(s, turned([0.13, 0.33, 0], 0), [0.22, 0.25, 0.23], cream, 8, 0, 4)
+    puff(s, local(head, [0.33, -0.12, 0]), [0.16, 0.12, 0.2], cream, 8, 0, 3)
     puff(s, local(head, [0.47, -0.06, 0]), [0.08, 0.07, 0.1], ink, 5, 0, 3)
+    tube(s, along([[-0.26, 0.26, 0], [-0.55, 0.2, 0.05], [-0.78, 0.34, 0.12], [-0.84, 0.6, 0.18], [-0.68, 0.74, 0.2]], (u) => 0.05 - u * 0.025, [0, 0, 1]), { c: pink, segs: 5 })
   }
-  if (!rough) tube(s, along([[-0.26, 0.26, 0], [-0.55, 0.2, 0.05], [-0.78, 0.34, 0.12], [-0.84, 0.6, 0.18], [-0.68, 0.74, 0.2]], (u) => 0.05 - u * 0.025, [0, 0, 1]), { c: pink, segs: 5 })
-  const crown = local(head, [-0.03, 0.15, 0], 0, 0, 0.1)
-  const m = [12, 7, 5][rough]
-  if (kind === 'helmet') {
-    ball(s, crown, [0.48, 0.41, 0.47], lid, rough ? 0 : 1, m, 0, 0.51)
-    if (!rough) ball(s, local(crown, [0.04, 0, 0]), [0.55, 0.05, 0.52], brim, 1, m)
-    return
-  }
-  // A cone of paper, or a crown with a brim.
-  const rings = kind === 'party' ? [[0.1, 0.33, lid], [0.42, 0.18, brim], [0.8, 0.02, lid]] as const : [[0.12, 0.72, brim], [0.16, 0.36, lid], [0.5, 0.27, lid], [0.52, 0.02, lid]] as const
-  tube(s, rings.map(([y, r, c]) => ({ o: add(crown.o, crown.y, y), x: crown.x, z: crown.z, rx: r, rz: r, c })), { c: lid, segs: m, caps: false })
+  // What he has on: a dome, a cone of paper, or a crown with a brim; for a speck a tent of its colour.
+  const m = [12, 6, 4][rough]!
+  const rings = rough === 2 ? [[0, 0.5, lid], [0.46, 0.04, lid]] as const
+    : kind === 'party' ? [[0.1, 0.33, lid], [0.42, 0.18, brim], [0.8, 0.02, lid]] as const
+      : kind === 'cowboy' ? [[0.12, 0.72, brim], [0.16, 0.36, lid], [0.5, 0.27, lid], [0.52, 0.02, lid]] as const
+        : [[-0.02, 0.56, brim], [0.03, 0.48, lid], [0.27, 0.36, lid], [0.41, 0.05, lid]] as const
+  if (kind === 'helmet' && !rough) {
+    ball(s, crown, [0.48, 0.41, 0.47], lid, 1, m, 0, 0.51)
+    ball(s, local(crown, [0.04, 0, 0]), [0.55, 0.05, 0.52], brim, 1, m)
+  } else tube(s, rings.map(([y, r, c]) => ({ o: add(crown.o, crown.y, y), x: crown.x, z: crown.z, rx: r, rz: r, c })), { c: lid, segs: m, caps: false })
 }
 
 const thing = (id: string, draw: (s: Sink) => void): Prop => ({ id, seen: 900, solid: true, draw, far: draw })
@@ -100,7 +105,7 @@ export const MICE = LOOKS.map((look, i) => {
 })
 /** What the sun would do if it could see them all: a dark patch under each. */
 export const SHADE = thing('launch shade', (s) => {
-  const c = hex(0x2b5b4b), n = 7
+  const c = hex(0x2b5b4b), n = 5
   s.room(n * 3)
   for (let i = 0; i < n; i++) for (const [k, r] of [[0, 0], [i + 1, 1], [i, 1]]) s.corner(Math.cos((k / n) * TAU) * r * 1.25, 0, Math.sin((k / n) * TAU) * r * 0.85, 0, 1, 0, c, STUFF.flat)
 })

@@ -130,6 +130,7 @@ function tested(seed: number): GameState {
   s.build.played = TIERS.map((t) => t.tier)
   // What ten days leave behind.
   s.build.run = { fall: 14.5, bugs: 17 }
+  s.build.hats = ['cowboy', 'propeller', 'crown', 'duck', 'teapot']
   s.chat.faster += 312
   s.gacha.most = Math.max(s.gacha.most, 25_000)
   s.money.tokens += 428_000
