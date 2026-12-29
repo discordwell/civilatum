@@ -4,4 +4,5 @@ import type { Game } from '../types'
 export const GAMES: Record<string, () => Promise<Game<any>>> = {
   bigCheese: () => import('./bigCheese').then((m) => m.bigCheese),
   bigCheeseBeta: () => import('./bigCheese').then((m) => m.bigCheeseBeta),
+  carGame: () => import('./carGame').then((m) => m.game),
 }

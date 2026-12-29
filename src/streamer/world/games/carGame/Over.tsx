@@ -3,7 +3,6 @@ import { heart } from '../../ride/cars'
 import type { Car, V3 } from '../../types'
 import { Said } from './Said'
 import type { Rules } from './rules'
-import './over.css'
 
 // What lies over the picture: the numbers nobody took out, the word beside his head, and the one key there is to know.
 

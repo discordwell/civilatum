@@ -2,10 +2,10 @@ import { wrap } from '../../../roll/math'
 import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
 import type { Car, Input, Moment, Spot, State, V3, World } from '../../types'
-import { blast } from './blast'
+import { blastOf, fly, type Blast } from './blast'
 import { FLATS, lies, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
-import { LANE, laneAt, LANES, onPlate, PLATE } from './lanes'
+import { LANE, laneAt, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { mouth, mumble, quiet, utter, type Mouth } from './mouth'
 import { planOf, type Plan } from './plan'
 import { TALL } from './rooms'
@@ -34,6 +34,8 @@ export interface Rules {
   /** Ticks of the page for which the world goes at a quarter of its speed, and when it last did. */
   slow: number
   burst: number
+  /** The wall that is just going off. */
+  blast: Blast | null
   /** The last tick the rules have seen: they are asked while the world stands still too. */
   seen: number
   /** How fast he went a tick ago. */
@@ -56,7 +58,7 @@ export interface Rules {
 export interface Kept { best: Record<string, number> }
 
 export const begin = (round: number, kept: Kept | undefined): Rules => ({
-  round, began: null, time: 0, scene: 'ready', since: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, seen: -1, fast: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
+  round, began: null, time: 0, scene: 'ready', since: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, seen: -1, fast: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
   hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dust: [], best: { ...kept?.best },
 })
 
@@ -122,7 +124,7 @@ function enter(r: Rules, s: State, scene: Scene): void {
 function act(r: Rules, s: State): void {
   const t = s.tick - r.since
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
-    : r.scene === 'house' && t > 170 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : s.tick - r.tada < 60 ? 'tada' : null
+    : r.scene === 'house' && t > 236 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : s.tick - r.tada < 60 ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
   s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
 }
@@ -140,12 +142,17 @@ function plough(r: Rules, s: State, c: Car): void {
 
 /** How many have been knocked over since the last tick; a whole wall at once, and time holds its breath. */
 function boxes(r: Rules, s: State, w: World, c: Car): void {
+  if (r.blast && !fly(w, s, r.blast)) r.blast = null
   if (s.loose.length <= r.boxes) return
   const first = s.loose[r.boxes]!.i
-  if (Math.abs(c.v) > 5 && !s.fall && blast(w, s, c, first) > 5 && s.tick - r.burst > 60) {
-    r.slow = 40
-    r.burst = s.tick
-    say(s, 'burst', 4, c.at, Math.min(1, Math.abs(c.v) / 18))
+  if (Math.abs(c.v) > 5 && !s.fall && s.tick - r.burst > 50) {
+    const all = blastOf(w, s, c, first)
+    if (all.who.length > 5) {
+      r.blast = all
+      r.slow = 40
+      r.burst = s.tick
+      say(s, 'burst', 4, c.at, Math.min(1, Math.abs(c.v) / 18))
+    }
   }
   const more = s.loose.length - r.boxes
   r.boxes = s.loose.length
@@ -190,8 +197,9 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     const ahead = dx * cy - dz * sy, aside = dx * sy + dz * cy
     const soon = !s.fall && c.v > 2 && ahead > 0 && ahead < 3.2 + c.v * 0.3 && Math.abs(aside) < 3.3
     if (!soon && Math.hypot(dx, dz) > (s.fall ? 2 : 3.7)) return
-    // Out of his way, to the side it stands on, and never into the turn.
-    faint(s, g, c.yaw + (aside > 0.4 || i === plan.greens.length - 1 ? -1 : 1) * (Math.PI / 2))
+    // Out of his way, to the side it stands on; right before him it goes where he does not turn.
+    const over = Math.abs(aside) > 0.9 ? Math.sign(aside) : -turnOf(i)
+    faint(s, g, c.yaw - over * (Math.PI / 2))
     r.greens++
     r.tada = s.tick
     say(s, 'green', 4, g.at, 1, `${r.greens}`)
@@ -268,7 +276,7 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
   }
   r.wet += DT
   // Cloth is hard to drive through, and he helps: it is water.
-  if (c.v > 6) c.v += (6 - c.v) * 0.07
+  if (c.v > 6) c.v += (6 - c.v) * 0.12
   if (r.bitten === s.tick) {
     r.bites = Math.min(3, r.bites + 1)
     c.v = Math.max(c.v, 5) + 9
@@ -279,7 +287,7 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
 
 // ---- HOLE
 
-const HOLE = { falls: 66, over: 96 }
+const HOLE = { goes: 20, falls: 68, over: 92 }
 function holes(r: Rules, s: State, c: Car, plan: Plan): void {
   if (s.fall) return
   const in_ = plan.holes.findIndex(({ at, r: wide }) => Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) < wide * 0.8)
@@ -291,13 +299,14 @@ function holes(r: Rules, s: State, c: Car, plan: Plan): void {
   if (in_ === r.hole || c.at[1] > PLATE.top + 0.35) return
   r.hole = in_
   enter(r, s, 'hole')
-  utter(r.mouth, s, 'hole', 1)
+  utter(r.mouth, s, 'hush', 0)
   say(s, 'hole', 3, c.at)
 }
 /** Nothing is there. He does it all himself. */
 function fallen(r: Rules, s: State, c: Car): void {
   const t = s.tick - r.since
   Object.assign(c, { v: c.v * 0.55, side: c.side * 0.55, drift: 0, push: 0 })
+  if (t === HOLE.goes) utter(r.mouth, s, 'hole', 1)
   if (t === HOLE.falls) utter(r.mouth, s, 'pff', 0.7)
   if (t >= HOLE.over) enter(r, s, 'drive')
 }

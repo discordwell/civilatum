@@ -18,6 +18,7 @@ export const game: Game<Rules> = {
   bot,
   goal: (r) => ({ have: r.greens, need: 3, done: r.scene === 'won', unit: 'green things' }),
   eye: (r, s, _w, behind) => eye(r, s, behind),
+  look: () => ({ style: 'card' }),
   showing: (_r, s) => s.bugs,
   Over,
 }

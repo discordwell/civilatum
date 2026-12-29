@@ -1,6 +1,6 @@
 // ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
 //   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7
-//   &play=bigCheese a game with its rules (games/index.ts), &level=2
+//   &play=bigCheese a game with its rules (games/index.ts), &level=2, &bot=1 its autopilot plays, &slow=4 at a quarter of the speed, to film it
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
 // From a script, much faster than real time: world.run(ticks, 'wd'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
@@ -15,7 +15,7 @@ import { WorldView, type Lever } from './view'
 
 const query = new URLSearchParams(location.search)
 const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
-const TICK = 1000 / 60
+const TICK = (1000 / 60) * Number(query.get('slow') ?? 1)
 const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
 const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'
 const num = (key: string): number | undefined => (query.get(key) ? Number(query.get(key)) : undefined)
@@ -189,7 +189,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
     while (time.current + TICK <= now) {
       time.current += TICK
-      go(keys)
+      go(game && query.get('bot') === '1' ? game.bot(run.current.game, run.current, world) : keys)
     }
     return run.current
   }
