@@ -22,9 +22,22 @@ void main(){
   vec4 base=texture(layer,uv);
   float here=near_(uv);
   vec3 c=base.rgb;
-#if !AS_OLD
+#if AS_OLD
+  // One black pixel round what stands near by.
+  float dark=0.;
+  for(int i=0;i<4;i++){
+    vec2 r=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)/size;
+    float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
+    if(top_<=0.) continue;
+    dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,pen.y/top_)));
+  }
+  c=mix(c,vec3(.09,.07,.12),dark);
+#else
   vec2 px=pen.x/size;
   float mark=0., most=here;
+  // The land has no pen line where it only bends, but one where a rise hides what lies behind it.
+  float land=max(1.-smoothstep(.0,.03,abs(base.a-.4)),1.-smoothstep(0.,.02,abs(base.a-.25)));
+  vec2 least=mix(vec2(.012,.05),vec2(.07,.24),land);
   // Four pairs across at the full width; two more close by, so that far lines stay thin.
   for(int i=0;i<6;i++){
     float a=i<4?float(i)*.785398+.3927:float(i)*1.5708;
@@ -33,7 +46,7 @@ void main(){
     if(top_<=0.) continue;
     float bend=(p+q-2.*here)/top_;
     float slant=min(abs(p-here),abs(q-here))/top_;
-    float m=smoothstep(.012,.05,bend-slant*1.4);
+    float m=smoothstep(least.x,least.y,bend-slant*1.4);
     float metres=pen.y/top_;
     // Near things have the whole width, far ones only what the small ring sees.
     float reach=i<4?1.-smoothstep(16.,60.,metres):1.;

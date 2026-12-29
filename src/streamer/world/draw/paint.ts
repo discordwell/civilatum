@@ -8,6 +8,7 @@ import { ground } from './ground'
 import { INK, STICKER } from './ink'
 import { air, weather } from './light'
 import { marks } from './marks'
+import { OLD_COLOURS, OLD_SCREEN, ROWS } from './old'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { SKY, SKY_VERTEX } from './sky'
 import { blocks, copies, loose, type Counted } from './still'
@@ -40,6 +41,8 @@ function programs(gl: GL, style: Style) {
     sky: pass(gl, SKY_VERTEX, SKY, s),
     ink: pass(gl, FULL, INK, s),
     sticker: pass(gl, FULL, STICKER, s),
+    colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
+    tube: style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
   }
 }
 type Programs = ReturnType<typeof programs>
@@ -92,6 +95,8 @@ function kit(gl: GL) {
     air: air(gl), live: stream(gl), grass: tufts(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
+    // For what is not finished when he is on it.
+    done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
     ...parts, flat,
@@ -243,19 +248,22 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl!.isContextLost()) return null
-    const { width, height } = canvas
-    if (!width || !height) return null
+    if (!canvas.width || !canvas.height) return null
     const begun = performance.now()
     Object.assign(cost, { triangles: 0, calls: 0 })
     const k = ready(w)
     const style = look.style ?? 'trash'
+    const old = style === '1985'
+    // How many pixels of the canvas one of the picture covers.
+    const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1
+    const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const set = k.style(style)
     const view = viewOf(eye, width / height)
-    const shot = shotOf(eye, view, canvas.clientWidth || width, canvas.clientHeight || height)
+    const shot = shotOf(eye, view, canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height)
     const sky = weather(w, eye.at, style)
     const tiles = k.tiles()
     k.map!.ground.finish()
-    k.map!.loose.follow(s)
+    k.map!.loose.follow(s, eye.at)
     k.live.fill(live)
     const corners = live.n / FLOATS
     const dark = shadows(k, sky, view, s.ride.at, live, hero)
@@ -322,12 +330,15 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.him.settle()
     }
 
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
-    gl!.viewport(0, 0, width, height)
+    if (old) k.done.begin(width, height)
+    else {
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, width, height)
+    }
     gl!.disable(gl!.DEPTH_TEST)
     gl!.bindVertexArray(null)
     const { ink, sticker } = set
-    const pen = Math.max(1.15, height * 0.0023)
+    const pen = old ? 0.62 : Math.max(1.15, height * 0.0023)
     ink.use()
     bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
     bindTexture(gl!, 1, k.screen.color)
@@ -353,9 +364,23 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl!.uniform4f(sticker.at('rect'), x, y, bw, bh)
       gl!.uniform2f(sticker.at('room'), k.him.w, k.him.h)
       gl!.uniform2f(sticker.at('size'), width, height)
-      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, 3.3)
+      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
       gl!.drawArrays(gl!.TRIANGLES, 0, 3)
       gl!.disable(gl!.BLEND)
+    }
+    if (set.colours && set.tube) {
+      k.few.begin(width, height)
+      set.colours.use()
+      bindTexture(gl!, 1, k.done.color)
+      gl!.uniform1i(set.colours.at('layer'), 1)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, canvas.width, canvas.height)
+      set.tube.use()
+      bindTexture(gl!, 1, k.few.color)
+      gl!.uniform1i(set.tube.at('layer'), 1)
+      gl!.uniform1f(set.tube.at('pixel'), pixel)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     }
     cost.ms = performance.now() - begun
     return shot

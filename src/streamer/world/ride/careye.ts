@@ -96,6 +96,17 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   return { at, aim, up: lean(at, aim, m.roll), wide }
 }
 
+/** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. Whoever draws loose things asks. */
+export function room(eye: V3, s: State, at: V3, half: V3): number {
+  const a = sub(at, eye)
+  if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 400) return 1
+  const him = s.fall?.him.at ?? s.ride.at
+  const d = sub([him[0], him[1] + 1.4, him[2]], eye)
+  const long = Math.hypot(...d) || 1
+  const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
+  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.8) / 1.1)
+}
+
 /** Never in the ground and never behind a wall. */
 function clear(w: World, on: V3, at: V3): V3 {
   const from: V3 = [on[0], on[1] + 0.8, on[2]]

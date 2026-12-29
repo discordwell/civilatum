@@ -292,7 +292,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   // The loudest, and not one a tick while they clatter: who listens for something else would never hear it.
   if (loud >= 0) {
     const l = what[loud]!, power = Math.min(1, pile.knock[loud] / 18)
-    const last = s.moments.findLast((m) => m.kind === 'knock')
+    const last = s.moments.filter((m) => m.kind === 'knock').at(-1)
     if (!last || s.tick - last.tick > 6 || power > last.power + 0.25) say(s, 'knock', 1, l.at, power, w.loose[l.i].kind.noise)
   }
   tidy(w, s)
