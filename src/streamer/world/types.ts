@@ -635,9 +635,6 @@ export interface State {
   inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
-  /** Ticks that went by while the game held the world still (Game.holds), so that an eye goes over in a pause too. Written by the game,
-   * read by ride/lent.ts. */
-  stood?: number
   /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
   auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */

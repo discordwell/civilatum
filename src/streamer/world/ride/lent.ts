@@ -17,6 +17,10 @@ const INSIDE = 0.56
 interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart }
 interface Apart { at: V3; aim: V3; up: V3; wide: number }
 const all = new WeakMap<State, Lent>()
+/** Ticks that went by while a game held the world still. */
+const stood = new WeakMap<State, number>()
+/** A game says so in each of them (Game.holds): then an eye goes over in a pause too. */
+export const standsStill = (s: State): void => void stood.set(s, (stood.get(s) ?? 0) + 1)
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const add = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -63,7 +67,7 @@ const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s)
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
   if (!w.lenses.length && game === undefined) return own
   const was = all.get(s)
-  const tick = s.tick + (s.stood ?? 0)
+  const tick = s.tick + (stood.get(s) ?? 0)
   const gone = was ? tick - was.tick : Infinity
   const { drive, lean, jump, squeak } = s.input
   const idle = drive || lean || jump || squeak ? 0 : (was?.idle ?? 0) + (gone < 90 ? Math.max(0, gone) : 0)

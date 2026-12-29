@@ -3,7 +3,7 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
-import { say } from '../../ride'
+import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, World } from '../../types'
 import { climbKeys, climbOf, climbShows, gateOf, shut } from '../../places/heap/gate'
@@ -68,7 +68,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.pause) {
     // The world stands still, but he behind the window does not.
     if (s.act) s.act.tick--
-    s.stood = (s.stood ?? 0) + 1
+    standsStill(s)
     return
   }
   arriving(r.seen, s)

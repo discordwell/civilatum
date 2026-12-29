@@ -154,9 +154,9 @@ export function eye(e: End, s: State): Eye {
   const a = Math.PI * 0.5 + (s.tick - e.began) * 0.0016
   // While his hats come back it goes away from him by as much as the tower grows.
   const tall = e.phase === 'back' ? towerHigh(s) : 0
-  const far = (e.phase === 'hangs' || e.phase === 'throws' || e.phase === 'back' ? 15 : 12) + tall * 1.15
-  const o: V3 = [p[0] + Math.cos(a) * far, p[1] + (e.phase === 'hangs' ? 5 : 8) + tall * 0.35, p[2] + Math.sin(a) * far]
-  return { at: o, aim: [p[0] - Math.sin(a) * -2.6, p[1] + 0.6 + tall * 0.55, p[2] + Math.cos(a) * -2.6], up: [0, 1, 0], wide: 1.02 }
+  const far = (e.phase === 'hangs' || e.phase === 'throws' || e.phase === 'back' ? 15 : 12) + tall * 0.6
+  const o: V3 = [p[0] + Math.cos(a) * far, p[1] + (e.phase === 'hangs' ? 5 : 8) + tall * 0.2, p[2] + Math.sin(a) * far]
+  return { at: o, aim: [p[0] - Math.sin(a) * -2.6, p[1] + 0.6 + tall * 0.6, p[2] + Math.cos(a) * -2.6], up: [0, 1, 0], wide: 1.02 }
 }
 
 /** In the shaft it is dark beyond the wall, and warm inside. */
