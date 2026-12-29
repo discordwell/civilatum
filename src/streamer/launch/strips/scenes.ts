@@ -1,5 +1,6 @@
 import { add, cross, hex, Sink, smooth, stamp, sub, turned, unit, within, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { openRind, spin } from '../../roll/cheese'
+import { shell } from '../../roll/head'
 import { publishButton } from '../../roll/props/summit'
 import type { CHANNELS } from '../../content/login'
 import { bathDuck, shoeDuck, trolleyDuck } from '../../world/cast'
@@ -11,8 +12,11 @@ import { DEEP } from '../../world/places/under/plan'
 import { newWheel } from '../../world/ride/state'
 import { write } from '../../world/signs/hand'
 import { heightAt } from '../../world/solid'
-import type { Eye, Look, Shot, Spot, State, World } from '../../world/types'
+import { STUFF, type Eye, type Look, type Shot, type Spot, type State, type World } from '../../world/types'
+import { round as roundAt } from '../island/beats'
+import { greg, gregAt, left } from '../island/greg'
 import { falls, whole } from '../island/mice'
+import { launch } from '../timing'
 
 // What the seven others do in it, for the page after the show: each in another place, each as he is (content/login.ts). Eight
 // pictures of each are taken here by shoot.mjs (?game=streamer&only=launch&scene=strip&feed=gary&frame=3) and shown one after the other.
@@ -34,7 +38,7 @@ export interface Scene {
   eye(i: number, s: State): Eye
   more?(sink: Sink, i: number, s: State, shot: Shot, w: World): void
   /** Draws him, where he is not to be drawn as he always is. */
-  him?(sink: Sink, i: number, s: State): void
+  him?(sink: Sink, i: number, s: State, shot: Shot): void
   look?(s: State): Look | null
 }
 
@@ -182,6 +186,31 @@ export const SCENES: Readonly<Record<Feed, Scene>> = {
         for (const [d, up] of [[-0.03, 0], [0.03, 0], [0, 1.7]] as const) sink.corner(x + d, y + up, z - d, 0.7, 0, 0.7, hex(0xfffdf0), 33)
       }
     },
+  },
+}
+/** Greg for the drawn show (Ox.tsx): he chews, twice, looks at us, has sat down, and has the helmet on. High up, where nothing else is, before
+ * a wall of white; and the same five again before a black one, so that shoot.mjs can cut him out. */
+const POSES = [6.5, 6.9, launch.stick + 0.7, launch.slam + 1.25, launch.slam + 1.25]
+const UP = 60, own = new Sink()
+export const GREG: Scene = {
+  at: { at: TOP, yaw: 0 }, hats: [],
+  eye(i) {
+    const o = gregAt(POSES[i % 5]!), a = roundAt(POSES[i % 5]!)
+    const aim: V3 = [o[0], o[1] + UP + (i % 5 < 3 ? 0.35 : 0.6), o[2]]
+    return { at: [aim[0] + Math.cos(a) * 9, aim[1] + 1.6, aim[2] + Math.sin(a) * 9], aim, up: [0, 1, 0], wide: 0.5 }
+  },
+  him(sink, i, _s, shot) {
+    own.clear()
+    const t = POSES[i % 5]!
+    const crown = greg(own, t, { ...shot, at: add(shot.at, [0, 1, 0], -UP) })
+    if (i % 5 > 2) left(own, t)
+    if (i % 5 === 4 && crown) stamp(own, shell(0), { o: add(crown.o, unit(crown.y), -0.1), x: unit(crown.x), y: unit(crown.y), z: unit(crown.z) })
+    stamp(sink, own, turned([0, UP, 0], 0))
+  },
+  more(sink, i, _s, shot) {
+    const f = lying(shot), o = add(f.o, f.z, -8), c = hex(i < 5 ? 0xffffff : 0x000000)
+    const p = (x: number, y: number): V3 => add(add(o, f.x, x * 30), f.y, y * 30)
+    sink.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, c, STUFF.glow)
   },
 }
 /** So high up that he sees all of it. */
