@@ -46,6 +46,8 @@ export interface HappeningState {
   been: Been[]
   /** What he last misheard, and on which day: the clip is of something he said. */
   quote: { day: number; text: string } | null
+  /** The day he last typed a line worth one. The page has the words (ui/windows/chat/heard.ts); this has only the day. */
+  typed: number
   /** Today's comes in the first free breath after this clock second; null: none today, or it has been. */
   due: number | null
   /** What chat still has to say of the last one, and the clock second from which. */
@@ -55,6 +57,8 @@ export interface HappeningState {
 export type HappeningAction =
   /** He says one of the things there are to say: a click, 1 2 3 in chat, a bot. */
   | { type: 'happening/answer'; id: number; option: number }
+  /** He has typed a line worth a clip tomorrow. */
+  | { type: 'happening/typed' }
 
 export type HappeningEvent =
   | { type: 'happening/on'; kind: HappeningId }

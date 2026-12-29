@@ -52,7 +52,7 @@ export const happeningSystem: System = {
   id: 'happening',
   init(s) {
     const dice = { rng: (s.seed ^ 0x68617070) | 0 } // 'happ'
-    s.happening = { dice, order: inTurn(dice), on: null, been: [], due: null, after: null, quote: null }
+    s.happening = { dice, order: inTurn(dice), on: null, been: [], due: null, after: null, quote: null, typed: 0 }
   },
   onGoLive(s) {
     const h = s.happening
@@ -76,6 +76,10 @@ export const happeningSystem: System = {
     }
   },
   handle(s, a) {
+    if (a.type === 'happening/typed') {
+      s.happening.typed = s.clock.day
+      return true
+    }
     if (a.type !== 'happening/answer') return false
     const ask = askedNow(s)
     const c = ask?.id === a.id ? ask.choices[a.option] : undefined
@@ -145,7 +149,8 @@ function breath(s: GameState): boolean {
 }
 
 /** The clip is of yesterday: there has to be something he said. */
-const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean => kind !== 'clip' || happening.quote?.day === clock.day - 1
+const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean =>
+  kind !== 'clip' || happening.quote?.day === clock.day - 1 || happening.typed === clock.day - 1
 
 // ---------- the show ----------
 

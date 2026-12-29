@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: an ordinary day has something of its own
+
+- **What** (`HAPPENING` in `sim/systems/happening`): once on every day from day 3 on without a guest, half a minute to 50 s long, between 4 PM and 10 PM. It gives 2 points of interest as it comes and 2 for whatever he says to it (the restart, up to 4 times); ten seconds of the restart's circle hold interest
+  and add 4.5. A raid brings its viewers (3 to 40,112) for as long as viewers stay without a reason, about ten seconds, and 2 to 10% of them as fans, 900 at most (a shout-out's raid leaves a quarter of its viewers). No money but what those viewers bring. While it runs nobody asks him anything and no rainbow name comes.
+- **Why**: a tester after day 5: "Tomorrow I would know everything."
+- **Expect**: nothing a player would plan for. A day has one or two questions and at times one shout-out less.
+- **Measured**: MEASURED
+- **What happened**:
+
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round
 
 - **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
