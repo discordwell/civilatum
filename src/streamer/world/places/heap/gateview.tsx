@@ -11,6 +11,8 @@ import './gateview.css'
 
 /** From here on the climb's picture is made ready, so that nobody waits for it in the dark. */
 const READY = 34
+/** In a window narrower than this, in CSS pixels, nobody plays: it is a small picture of the game. */
+const SMALL = 420
 /** His face in the first picture of the climb, in shares of it. */
 const FACE = { x: 0.34, y: 0.42 }
 
@@ -27,7 +29,7 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>
-    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu} className="gate-keys" />}
+    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
 }

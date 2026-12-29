@@ -195,7 +195,7 @@ function looksAt(s: State, shape: number): Eye | null {
     const lean = s.ride.kind === 'wheel' && !s.fall ? s.ride.lean : 0
     const [side, high] = [Math.sin(lean) * 2.5, s.fall ? 0.4 : Math.cos(lean) * 2.5]
     const head: V3 = [p[0] + Math.sin(s.ride.yaw) * side, p[1] + high, p[2] + Math.cos(s.ride.yaw) * side]
-    return { at: [head[0] - c * 4.4, head[1] + 0.3, head[2] - n * 4.4], aim: [head[0] + n * (0.35 + left), head[1] - 0.15, head[2] - c * (0.35 + left)], up: [0, 1, 0], wide: 0.6 + more }
+    return { at: [head[0] - c * 4.4, head[1] + 0.3, head[2] - n * 4.4], aim: [head[0] - n * (0.35 + left), head[1] - 0.15, head[2] + c * (0.35 + left)], up: [0, 1, 0], wide: 0.6 + more }
   }
   if (age >= SLOWS && age < LOOKS) {
     // And the hamster, as he sees him.

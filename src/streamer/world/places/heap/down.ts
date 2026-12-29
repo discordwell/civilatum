@@ -197,6 +197,10 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
     }
   }
 
+  /** Where the paper goes through the folder. */
+  let eye = 0
+  while (eye < receipt.long && onLine(receipt, eye).at[2] < 79) eye++
+
   /** On the paper: he keeps up with the roll, and jumps. */
   function rides(me: Down, s: State, r: Wheel): void {
     const on = s.rail!
@@ -215,6 +219,9 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
     if (h > 0) {
       vy -= G * DT
       h += (vy - go[1] * on.v) * DT
+      // Before the folder he keeps his head down, and flies through its eye and not through the card over it.
+      const lid = 3 + Math.max(0, Math.abs(on.along - eye) - 2) * 0.4
+      if (h > lid) [h, vy] = [lid, Math.min(vy, go[1] * on.v)]
       r.air++
       if (h <= 0) {
         say(s, 'land', 2, r.at, 0.6)
