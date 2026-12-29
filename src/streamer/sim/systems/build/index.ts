@@ -70,6 +70,7 @@ export const buildSystem: System = {
       lastTest: null,
       played: [],
       reached: {},
+      memory: {},
       hats: [],
       stood: null,
       arrival: null,
@@ -429,11 +430,16 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   hat: 1,
   place: 1,
   wow: 1,
+  memory: 1,
 }
 
 function playtestMoment(s: GameState, m: DriveMoment): void {
   const pt = s.build.playtest!
   pt.moments++
+  if (m.kind === 'memory') {
+    s.build.memory[buildOfTier(pt.tier).id] = m.memory
+    return
+  }
   if (m.kind === 'gag' && !pt.showed.includes(m.bug)) pt.showed.push(m.bug)
   if (m.kind === 'filed' && !pt.filed.includes(m.bug)) pt.filed.push(m.bug)
   if (m.kind === 'goal' && pt.kept === null) {
@@ -476,17 +482,23 @@ export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
   return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier), ...carried(s, pt.tier) }
 }
 
+/** Eight of those who typed last: somebody has to stand at the finish line. */
+function inChat(s: GameState): string[] {
+  const names = s.chat.log.flatMap((l) => (l.kind === 'msg' && l.paint !== 'guest' ? [l.from] : []))
+  return [...new Set(names.reverse())].slice(0, 8)
+}
+
 /**
  * What the run brings into its game: which round it is; and on the island his hats, where he goes on, and which places are in
  * colour. MOUSE GAME (1) begins grey, each feature tested paints one place more, and 1.0 has them all.
  */
 export function carried(s: GameState, tier: Tier): Carried {
   const { reached, hats, stood, features } = s.build
-  const level = reached[tier] ?? 0
-  if (tier < PIVOT) return { level }
+  const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s) }
+  if (tier < PIVOT) return every
   const n = tier === TIERS.at(-1)!.tier ? ISLAND.length : MOUSE_FEATURES.filter((f) => features[f].stamped).length
   const finish = Object.fromEntries(ISLAND.map((place, i) => [place, i < n ? 1 : 0]))
-  return { level, hats: [...hats], at: stood, finish: { ...finish, ring: Math.min(1, n / ISLAND.length) } }
+  return { ...every, hats: [...hats], at: stood, finish: { ...finish, ring: Math.min(1, n / ISLAND.length) } }
 }
 
 /** The report Esc would hand in now, from what the playtest's moments have told the sim. */

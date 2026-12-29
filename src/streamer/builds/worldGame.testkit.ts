@@ -1,28 +1,25 @@
-import { hex, turned } from '../../deadwatch/ending/mesh'
-import { cone, greenPad } from '../../roll/props'
-import type { Game, MapDef, V3 } from '../../world/types'
-import { Over } from './Over'
+import type { Game, MapDef, V3 } from '../world/types'
 
-// Stands in for the first real game of the open world, so that the door can be tried before anybody has built one: a grey
-// plate, some cones, a green pad. Three rules: touch every cone; then the pad opens; get on it. It goes when Cone Rally
-// comes, and with it this folder.
+// The smallest game there can be on the open world's engine, for the tests of the door: a grey plate, some cones, a pad. Touch
+// every cone, then the pad opens; get on it. The real games are somebody else's to change.
 
 const SIDE = 60
-export const map: MapDef = {
-  id: 'standin',
+const map: MapDef = {
+  id: 'cones',
   half: SIDE,
   land: () => 0,
   paint: () => ({ floor: 'plate', tint: [0.62, 0.64, 0.68] }),
   sea: null,
   weather: {
-    top: hex(0x6b9eeb), low: hex(0xccdff2), sun: [0.42, 0.8, 0.43], glow: [1, 0.97, 0.9], shade: hex(0x5a6480),
-    haze: [90, 220], clouds: 0.4, rain: 0,
+    top: [0.4, 0.6, 0.9], low: [0.8, 0.9, 1], sun: [0.4, 0.8, 0.4], glow: [1, 1, 1], shade: [0.4, 0.4, 0.5], haze: [90, 220], clouds: 0, rain: 0,
   },
   places: [],
   start: { at: [0, 0, 30], yaw: Math.PI / 2 },
 }
 
-export interface Rules {
+interface Rules {
+  /** Seconds of the quickest round so far. */
+  best: number | null
   cones: { at: V3; hit: boolean }[]
   pad: V3
   sec: number
@@ -32,27 +29,27 @@ export interface Rules {
 const near = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const next = (r: Rules): V3 => r.cones.find((c) => !c.hit)?.at ?? r.pad
 /** How many cones it says he has: with gatesShuffled the counter runs ahead, and the pad never opens. */
-export const count = (r: Rules, bugs: readonly string[]): number => {
+const count = (r: Rules, bugs: readonly string[]): number => {
   const n = r.cones.filter((c) => c.hit).length
   return bugs.includes('gatesShuffled') && n > 0 ? n + r.cones.length : n
 }
 const shuffled = (r: Rules, bugs: readonly string[]): boolean => count(r, bugs) > r.cones.length
 
-export const game: Game<Rules> = {
-  id: 'standin',
-  title: 'Cone Rally',
+export const cones: Game<Rules> = {
+  id: 'cones',
+  title: 'Cones',
   map,
   ride: 'wheel',
   style: 'toy',
   linger: 3,
-  begin(s, _w, level) {
+  begin(s, _w, level, kept) {
     const n = 3 + level
     const turn = (s.seed % 628) / 100
     const cones = Array.from({ length: n }, (_, i) => {
       const a = turn + (i / n) * 2 * Math.PI
       return { at: [Math.cos(a) * 24, 0, Math.sin(a) * 24] as V3, hit: false }
     })
-    return { cones, pad: [0, 0, 0], sec: 0, done: false }
+    return { cones, pad: [0, 0, 0], sec: 0, done: false, best: (kept as number | undefined) ?? null }
   },
   step(r, s) {
     if (r.done) return
@@ -63,12 +60,12 @@ export const game: Game<Rules> = {
       c.hit = true
       s.moments.push({ tick: s.tick, kind: 'cone', weight: 3, at: c.at, power: 1 })
     }
-    if (r.cones.every((c) => c.hit) && !shuffled(r, s.bugs) && near(r.pad, at) < 3) r.done = true
+    if (r.cones.every((c) => c.hit) && !shuffled(r, s.bugs) && near(r.pad, at) < 3) {
+      r.done = true
+      r.best = Math.min(r.best ?? Infinity, r.sec)
+    }
   },
-  draw(r, sink, s) {
-    for (const c of r.cones) cone(sink, turned(c.at, 0, 0, c.hit ? 1.45 : 0), 1.6)
-    if (r.cones.every((c) => c.hit)) greenPad(sink, turned([r.pad[0], 0.05 + 0.1 * Math.sin(s.tick / 12), r.pad[2]], 0))
-  },
+  keep: (r) => r.best ?? undefined,
   bot(r, s) {
     const { at, yaw, v } = s.ride
     const to = next(r)
@@ -82,5 +79,4 @@ export const game: Game<Rules> = {
     ...(s.bugs.includes('timerHours') ? ['timerHours'] : []),
     ...(shuffled(r, s.bugs) ? ['gatesShuffled'] : []),
   ],
-  Over,
 }

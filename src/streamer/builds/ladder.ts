@@ -37,7 +37,7 @@ export const TIERS: readonly TierDef[] = [
  */
 export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   baseplate: 'old',
-  trailWest: 'old',
+  trailWest: 'world',
   carGame: 'old',
   coneRally: 'old',
   flipLot: 'old',
@@ -157,7 +157,7 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     id: 'trailWest',
     tier: 1,
     title: 'Trail West',
-    tagline: 'take the wagon west, three stops',
+    tagline: 'take the wagon west. there is no bridge',
     world: 'highway',
     look: RETRO_LOOK,
     features: ['wagon'],

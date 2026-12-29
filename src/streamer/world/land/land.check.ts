@@ -20,6 +20,10 @@ const run = (): { w: World; all: number; slices: { ms: number; at: string }[] } 
 const [cold, warm] = [run(), run()]
 for (const [name, r] of Object.entries({ cold, warm })) console.log(`${name}: ${r.all.toFixed(0)} ms in ${r.slices.length} slices, the longest: ` +
   r.slices.slice(0, 6).map((q) => `${q.ms.toFixed(1)} ms up to ${q.at}`).join(', '))
+/** What each part of the building takes in all. */
+const parts = new Map<string, number>()
+for (const { at, ms } of cold.slices) parts.set(at, (parts.get(at) ?? 0) + ms)
+console.log([...parts].sort((a, b) => b[1] - a[1]).map(([at, ms]) => `${at} ${ms.toFixed(0)}`).join(', '))
 const { w } = warm
 const still = w.blocks.reduce((n, b) => n + b.data.length / FLOATS / 3, 0)
 console.log(`${w.blocks.length} blocks with ${still} triangles, ${w.copies.length} props in ${w.copies.reduce((n, c) => n + c.n, 0)} copies, ` +

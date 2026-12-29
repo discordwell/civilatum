@@ -5,18 +5,18 @@
 **Ten minutes to a place of your own.** Copy this to `places/<id>/index.ts`, add it to the list in `places/index.ts`, and look at it.
 
 ```ts
-import { box, hex } from '../../../deadwatch/ending/mesh'
-import type { Place, Prop } from '../../types'
+import { box, hex, WORLD } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Place, type Prop } from '../../types'
 
-const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55)) }
+const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55), STUFF.card) }
 export const yard: Place = {
-  id: 'yard', file: 'yard_final', x: 60, z: 122, rx: 24, rz: 20,
+  id: 'yard', file: 'yard_final', x: -126, z: 228, rx: 24, rz: 20,
   land: (x, z, y) => y + 1,                                          // the island's height comes in, yours goes out
   paint: () => ({ floor: 'dirt' }),                                  // null leaves the island's
-  roads: [{ id: 'yard.lane', wide: 5, points: [[76, 157], [66, 138], [58, 124]] }],
+  roads: [{ id: 'yard.lane', wide: 5, points: [[-79, 157], [-104, 190], [-122, 216]] }],
   build(site) {
-    for (let i = 0; i < 5; i++) site.put(crate, 52 + i * 3, 116, { yaw: i })
-    site.spot('view', 60, 134, Math.PI / 2)
+    for (let i = 0; i < 5; i++) site.put(crate, -134 + i * 3, 224, { yaw: i })
+    site.spot('view', -126, 240, Math.PI / 2)
   },
 }
 ```
@@ -32,7 +32,7 @@ export const yard: Place = {
 - **Somebody else in a car:** `rival({ id, way, model, skill, from, draw })`, `ride/rival.ts`: he follows a `Way`, is bumped off it and comes back. `addCar(name, spec)` (`ride/cars.ts`) makes a car of your own, `castPose(car)` (`ride/stance.ts`) stands a vehicle of `cast/` on its wheels.
 - **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
 
-**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:60,30,170,60,5,120`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
+**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
 `world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
 
 **What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn

@@ -42,7 +42,6 @@ uniform bool holes;
 ${COMMON}
 ${CARDBOARD}
 void main(){
-  if(P.y<-40.) discard; // a hole
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
