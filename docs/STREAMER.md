@@ -708,23 +708,24 @@ moves the cartoon and your mood sets its face. With the camera off, the face key
 between them it lives by itself: eyes on what has your keys, a flinch at a hit, a small smile at a kill, all of which chat
 takes for a neutral face. Your video is never drawn.
 
-**What you wear.** From day 3 on, up to three times a day, when nothing else wants you, a thing comes by itself and sits down on you
-with a paper tag: **Free trial**, its price, Alt+B. Within seconds it does what it is for. One press, or a click on the tag, keeps
-it for the run; after 40 seconds with your hands free it goes. The order is the same in every run, and what you let go comes back
-once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
+**What you wear.** From day 3 on, up to three times a day, a thing comes by itself and sits down on you with a paper tag: **Free
+trial**, its price, Alt+B. It waits for a quiet moment, and after 40 seconds without one comes while you play. Within seconds it does
+what it is for. One press, or a click on the tag, keeps it for the run; after 40 seconds with your hands free it goes. The tag hangs
+beside the thing, and says so when the price would leave Claude next to nothing. The order is the same in every run, and what you
+let go comes back once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
 picture, and the receipts name it. Each listens to one thing only:
 
 | Thing | What it does |
 |---|---|
-| Parrot | Says your last two words again, three seconds later, higher. When something goes wrong it says something bold you said a while ago. |
-| Propeller hat | Turns with chat's interest. Over 80 it takes you with it. |
+| Parrot | Says your last two words again, three seconds later, higher; three or four where two say nothing (SURE OF IT). When something goes wrong it says something bold you said a while ago, to the end of the thought. |
+| Propeller hat | Turns with chat's interest. Over 80 it takes you with it, but not under a light, whose word is right over you. |
 | Very small violin | A cricket plays it for whatever goes wrong, longer for what is worse. |
 | Gong | Sounds when somebody gives $1,000 or more, harder for more. Now and then somebody pays to hear it again. |
 | Goldfish | Watches the stream: follows the ball, hides in his castle while the dead are in, jumps for what goes right. |
-| Very small horse | Walks up one side of you and down the other every two minutes. Chat has one word for it. |
+| Very small horse | Walks up one side of you and down the other every two minutes. Chat has one word for it. Whoever has all ten things is offered another horse, for twice the price of the last, and they walk in a row. |
 | Neon sign | Your name, and more of its letters go out each day for four days, until it says something else. Chat calls you that. |
 | Lava lamp | Streams all night, and the people who watched it paid by morning. Leave your hands still and you look at it too. |
-| Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk and it falls over. |
+| Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk, make a face or a light wants one: then it falls over. |
 | Fog machine | Makes an entrance of what you put on the stream: the duller the thing, the greater the entrance. |
 
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.

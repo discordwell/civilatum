@@ -220,7 +220,7 @@ export const STUFF_CHAT = {
   ],
   cardboardFalls: ['wait', 'WAIT', 'HE FELL OVER', 'is he flat', 'THAT WAS CARDBOARD??', 'how long', 'HOW LONG WAS THAT', 'i told him about my divorce', 'i donated to that', 'put the other one back',
     'i thought he fainted', 'WE TALKED TO A BOX', 'i told it my secrets', 'he had better takes though', 'THE BACK OF HIS HEAD SAYS THIS SIDE UP',
-    'i gave it five dollars', 'i knew it. i did not know it', 'the box had more charisma', 'so who was moderating', 'i was in love with that one',
+    'i gave it five dollars', 'i had a feeling. i did not', 'the box had more charisma', 'so who was moderating', 'i was in love with that one',
     'no wonder he was so polite', 'it agreed with everything i said', 'i am embarrassed for all of us', 'nobody say anything to the others',
     'somebody catch him. oh', 'my best conversation this week was with a box', 'bring back the quiet one', 'it was the best he ever played',
   ],

@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: a free trial does not wait for idle hands, and there is more than one horse
+
+- **What** (`sim/systems/stuff`): a trial waited for a moment in which he played nothing; now for at most 40 s of the stream (`STUFF.waitsSec`), and then it comes in the middle of a wave or a playtest too, and its 40 s begin when his hands are free. Whoever has all ten things is offered another horse, for twice what the last one cost
+  ($120,000, $240,000 and so on, `STUFF.moreHorses` 6 at most). On trial the parrot rests 5 s between two times it speaks (`BIRD.trialGapSec`; 9 once it is his), and it says after its rest what he said during it (it forgot that before). The cardboard falls for a light and for a face he makes as well.
+- **Why**: a check: "The rich player hardly meets the horse, which is meant to be what one saves for." Whoever plays well is in a playtest 80% of the time, and met three things in eleven days.
+- **Expect**: everybody meets all ten by about day 8, and whoever is rich has something to do with it until the end.
+- **Measured** (six seeds, with things and with `STUFF.firstDay=99`): published on day, on average: `person` 12.1 / 11.7, `beginner` 15.2 / 14.5, `best` 10.4 / 10.0, `personBest` 9.5 / 10.3. `best` has 9 or 10 of the ten at the end and 0 to 2 horses more, and still $1.1 to 2.1 million in the bank;
+  the horse is bought in 6 of its 6 runs (1 of 6 before), 5 of 6 of `personBest`, 1 of `beginner`, none of `person`.
+- **What happened**:
+
 ## 2026-12-29: his own game in his hands is good television
 
 - **What** (`AUDIENCE.gamePlayed` 1.5, for ten seconds after a key): a playtest of any game of the open world's engine is worth on stream what the last build is worth, whatever round it is and however often they have seen it, as long as he plays it himself.
