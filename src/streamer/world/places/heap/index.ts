@@ -8,6 +8,7 @@ import { beetle } from './beetle'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
+import { machine } from './hamster'
 import { beacon } from './light'
 import { pads } from './pad'
 import { throws } from './paper'
@@ -47,6 +48,7 @@ export const heap: Place = {
     sketch(site)
     screen(site)
     pads(site)
+    machine(site)
     tape(site)
     yield
     yield* strata(site)

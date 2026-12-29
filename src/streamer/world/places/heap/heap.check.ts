@@ -36,9 +36,9 @@ const gate = w.ways['heap.gate']!.points
 if (wants('wide')) roll('the wide way', [...w.ways['heap.wide']!.points.slice(2), ...gate], { at: [-7, 7, 122], yaw: Math.PI / 2 - 0.2 }, 6)
 if (wants('tape')) roll('the tape', [[78, 18, 38], [30, 40, 15]], from('heap.tape'), 8)
 if (wants('pad')) {
-  const button: V3 = [6, 7, -74.9]
+  const button: V3 = [-9.6, 7, -74.3]
   // While the pad is on its way up he stays on the button: that point counts once it is all the way up.
-  roll('the pad', [[6, 32.2, -74.9]], from('heap.pad'), 2.6, ({ ride, cast }) => {
+  roll('the pad', [[-9.6, 32.2, -74.3]], from('heap.pad'), 2.6, ({ ride, cast }) => {
     const { at, yaw, v, vy, air, crouch } = ride as Wheel
     const [x, z] = [button[0] - at[0], button[2] - at[2]]
     if (Math.hypot(x, z) > 1.4 && !air) return v > 2.4 ? { drive: 0 } : {}
@@ -47,6 +47,6 @@ if (wants('pad')) {
     return { drive: Math.abs(v) > 0.4 ? -Math.sign(v) : Math.abs(ahead) > 0.8 ? Math.sign(ahead) : 0, lean: 0,
       jump: !done && Math.abs(vy) < 0.3 && !air && crouch < 0.6 }
   })
-  roll('and over it', [[-7, 32, -60], [-9.4, 32, -52.5], [-8.6, 34, -46], [-7.8, 36, -40], [-19, 38, -31], [-26, 40, -20], ...gate],
+  roll('and over it', [[-8, 32, -60], [-9.4, 32, -52.5], [-8.6, 34, -46], [-7.8, 36, -40], [-19, 38, -31], [-26, 40, -20], ...gate],
     { at: [-4, 32, -69], yaw: -1.9 }, 3)
 }
