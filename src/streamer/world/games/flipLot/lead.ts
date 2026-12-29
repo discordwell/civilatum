@@ -55,6 +55,8 @@ export function lead(r: Evening, s: State): void {
   down()
   // He rolls and slides already: they come to where he will sit.
   if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(me, at, 9.4)
+  // Up to the deck they do not follow him: they watch him go.
+  if (r.shot) return void (me.to = [176, Math.min(at[1] - 1, F + 16), -140.4])
   const way = s.fall ? heading(s.fall) : fast > 3 ? ([v[0] / fast, 0, v[2] / fast] as const) : ([Math.cos(c.yaw), 0, -Math.sin(c.yaw)] as const)
   const right: V3 = [-way[2], 0, way[0]]
   const high = at[1] - F

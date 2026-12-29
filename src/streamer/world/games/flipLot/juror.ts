@@ -6,15 +6,16 @@ import { F } from '../../places/flips/plan'
 import { C } from '../../places/flips/shapes'
 import { write } from '../../signs'
 import type { Shot, State } from '../../types'
-import type { Juror, Jury } from './jury'
+import { leapt, type Juror, type Jury } from './jury'
 import { DRAWN, type Wish } from './wish'
 
 // How the jury looks: the cart, the scissors, the platform, and three ducks with paddles.
 
 /** The platform: x along their row to their right... z is where they look. */
+const floorOf = (me: Jury): number => Math.min(F + leapt(me), me.at[1] - 1.7)
 const platformOf = (me: Jury): Frame => {
-  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
-  return { ...foot, o: add(foot.o, foot.y, me.at[1] - F - 0.9) }
+  const low = floorOf(me) + 0.9, foot = turned([me.at[0], low, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  return { ...foot, o: add(foot.o, foot.y, me.at[1] - low) }
 }
 
 export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
@@ -71,13 +72,14 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
 }
 
 export function paint(me: Jury, s: Sink, state: State, _shot: Shot): void {
-  const cart = turned([me.at[0], F, me.at[2]], me.yaw + Math.PI / 2)
+  const low = floorOf(me)
+  const cart = turned([me.at[0], low, me.at[2]], me.yaw + Math.PI / 2)
   block(s, at(cart, [0, 0.66, 0]), [1.75, 0.32, 1.35], C.yellow, 0.1, 1)
   for (let i = 0; i < 5; i++) box(s, at(cart, [-1.4 + i * 0.7, 0.66, 1.36], 0, 0, 0.5), [0.1, 0.3, 0.02], ink)
   for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) block(s, at(cart, [x, 0.36, z]), [0.44, 0.36, 0.2], ink, 0.14)
-  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  const foot = turned([me.at[0], low + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
   const p = platformOf(me)
-  const all = me.at[1] - F - 1.2
+  const all = me.at[1] - low - 1.2
   const n = Math.max(2, Math.min(9, Math.ceil(all / 3.2))), h = Math.max(0.1, all / n)
   // Each pair of scissors is as wide as the bars are long and it is low.
   const half = Math.min(1.7, Math.sqrt(Math.max(0.35, 4.3 - h * h)) * 0.86), slope = Math.atan2(h, half * 2)

@@ -10,7 +10,7 @@ export type Did =
 
 const POINTS: Partial<Record<Did, number>> = {
   front: 100, back: 100, behind: 50, around: 50, boing: 100, loop: 200, lip: 100, pin: 40, strike: 400, cannon: 300, sea: 200, jury: 500, bucket: 1000,
-  car: 1500, moon: 1000,
+  car: 600, moon: 1000,
 }
 /** For each metre: of height, and of flying without the car. */
 const METRE = 10

@@ -3,6 +3,7 @@ import { bot } from './bot'
 import { begin, keys, step, wake } from './evening'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
+import { drawMark } from './mark'
 import { map, mapOf } from './map'
 import { LINGER } from './lead'
 import { EVENING, type Evening } from './state'
@@ -23,6 +24,9 @@ export const rules: Game<Evening> = {
   linger: LINGER,
   eye,
   look: (r) => light(r, EVENING.long),
-  draw: (r, sink) => drawLetters(r.letters, sink),
+  draw(r, sink, s, w) {
+    drawLetters(r.letters, sink)
+    drawMark(sink, s, w)
+  },
   showing: () => [],
 }

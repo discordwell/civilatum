@@ -1,7 +1,7 @@
 import { add, atIn, cross, dot, mul, unit } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { cannon } from '../../places/flips/cannon'
-import { TOP } from '../../places/flips/canvas'
+import { inCanvas, TOP } from '../../places/flips/canvas'
 import { edge } from '../../places/flips/plan'
 import { CARS, frameOf, speedOf } from '../../ride/cars'
 import { LATER } from '../../ride/fall'
@@ -82,6 +82,24 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
 }
 
 export const pushes = (key: Input): boolean => !!(key.drive || key.lean || key.jump)
+/** Where he comes down if he goes on like this, and how soon in seconds. */
+export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | null {
+  let [x, y, z] = f.him.at, [vx, vy, vz] = f.him.v
+  const step = 1 / 20, sails = (key.drive ?? 0) < 0
+  for (let t = 0; t < 5; t += step) {
+    vy -= 17 * step
+    if (sails && vy < -OUT.sail) vy = -OUT.sail
+    const next: V3 = [x + vx * step, y + vy * step, z + vz * step]
+    if (vy < 0) {
+      const g = w.solid.under(next[0], y, next[2])
+      const floor = inCanvas(next[0], next[2]) && y > TOP ? TOP : g?.y ?? -99
+      if (next[1] < floor + 0.5) return floor < -50 ? null : { at: [next[0], floor, next[2]], in: t }
+    }
+    ;[x, y, z] = next
+  }
+  return null
+}
+
 /** He lies still: until the car comes, he sits there. Whoever wants to go on presses something; W held on for a while will do. */
 export function waits(s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
   const t = s.tick - f.still

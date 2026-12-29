@@ -37,6 +37,9 @@ export interface Jury {
   /** They look up there: 0 to 1. */
   gaze: number
   ducks: [Juror, Juror, Juror]
+  /** Something stands in their way: ticks they have stood before it, and the hop over it. */
+  stuck: number
+  leap: { t: number; from: readonly [number, number]; to: readonly [number, number] } | null
   /** It does not get out of anybody's way (level 4). */
   brave: boolean
 }
@@ -51,6 +54,9 @@ const BLOCKED: readonly (readonly [number, number, number, number])[] = [
   [BOX.x - 2, BOX.z - 1.5, BOX.x + 2, BOX.z + 1.5], [PIPE.x0 - 1, PIPE.z - PIPE_LIP - PIPE.deck, PIPE.x1 + 1, PIPE.z + PIPE_LIP + PIPE.deck],
   [SEESAWS[0].x - 6, SEESAW.z - 1.2, SEESAWS[2].x + 4, SEESAW.z + 1.2],
 ]
+/** Ticks of a hop, and how high their cart is in it. */
+const LEAP = 40
+export const leapt = (me: Jury): number => (me.leap ? 4 * (me.leap.t / LEAP) * (1 - me.leap.t / LEAP) * 5.5 : 0)
 /** Half of its cart. */
 const CART = 1.5
 
@@ -75,16 +81,29 @@ const juror = (mark: number): Juror => ({ mark, up: 0, turn: 0, toUp: 0, toTurn:
 export const jury: Actor<Jury> = {
   id: 'flips.jury', at: [194, F, -152], wakes: 400,
   begin: () => ({ at: [188, F + 3, -139.6], v: [0, 0, 0], yaw: Math.PI, sway: 0, swayV: 0, to: [188, F + 3, -139.6], face: [142, F + 11, -150], want: 'fly', back: null, gaze: 0,
-    ducks: [juror(10), juror(8), juror(0)], brave: false }),
+    ducks: [juror(10), juror(8), juror(0)], stuck: 0, leap: null, brave: false }),
   step(me, s) {
     const [tx, tz] = clear(me.to[0], me.to[2])
-    const ty = clamp(me.to[1], F + 1.6, F + 34)
+    const ty = clamp(me.to[1], F + 1.6, F + 34) + (me.leap ? 3 : 0)
     const go = (d: number, most: number) => clamp(d * 3.4, -most, most)
     const [gx, gz] = [go(tx - me.at[0], FAST.along), go(tz - me.at[2], FAST.along)]
     const l = Math.hypot(gx, gz), k = l > FAST.along ? FAST.along / l : 1
     const was = me.v
     me.v = [was[0] + (gx * k - was[0]) * 0.11, was[1] + (go(ty - me.at[1], FAST.up) - was[1]) * 0.16, was[2] + (gz * k - was[2]) * 0.11]
-    const [x, z] = clear(me.at[0] + me.v[0] / 60, me.at[2] + me.v[2] / 60)
+    let [x, z] = clear(me.at[0] + me.v[0] / 60, me.at[2] + me.v[2] / 60)
+    // The canvas, the ramp, the pins: over it, cart and all.
+    const goes = Math.hypot(x - me.at[0], z - me.at[2]) * 60
+    me.stuck = !me.leap && Math.hypot(tx - x, tz - z) > 7 && goes < 4 ? me.stuck + 1 : 0
+    if (me.stuck > 14) me.leap = { t: 0, from: [x, z], to: [tx, tz] }
+    if (me.leap) {
+      const { from, to } = me.leap, u = ++me.leap.t / LEAP
+      ;[x, z] = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u]
+      if (u >= 1) {
+        me.leap = null
+        me.swayV += 0.012
+        for (const d of me.ducks) d.hopV = Math.max(d.hopV, 3)
+      }
+    }
     me.at = [x, me.at[1] + me.v[1] / 60, z]
     const look = Math.atan2(-(me.face[2] - z), me.face[0] - x)
     me.yaw = wrap(me.yaw + clamp(wrap(look - me.yaw) * 0.12, -0.09, 0.09))

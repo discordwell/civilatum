@@ -1,5 +1,6 @@
-import { wrap } from '../../../roll/math'
-import { aimCannon, cannon, type CannonState } from '../../places/flips/cannon'
+import { atIn } from '../../../deadwatch/ending/mesh'
+import { ease, wrap } from '../../../roll/math'
+import { aimCannon, BARREL, barrelOf, cannon, type CannonState } from '../../places/flips/cannon'
 import { BUCKETS, CANNON, CANVAS, DECK, DOWN, F, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
 import { box, type BoxState } from '../../places/flips/box'
 import { bucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
@@ -42,6 +43,11 @@ export function aim(r: Evening, s: State): void {
 export function byCannon(r: Evening, s: State): void {
   const c = s.ride as Car
   const me = s.cast[cannon.id] as CannonState
+  // Stuck in it to its waist, and it trembles.
+  if (me.load?.who === 'car' && s.tick - me.load.tick > 12) {
+    const f = barrelOf(me), t = s.tick - me.load.tick, u = ease((t - 12) / 12)
+    Object.assign(c, { at: atIn(f, [3 + (BARREL.long - 4.4) * u + (t > 44 ? Math.sin(t * 2.1) * 0.05 : 0), -0.9, 0]), yaw: me.yaw, pitch: BARREL.tilt, roll: 0, v: 0, side: 0, vy: 0 })
+  }
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'bang') && !s.fall) r.shot = s.tick
   if (s.fall || s.rail) return void (r.shot = 0)
   if (r.shot) {
@@ -84,7 +90,8 @@ export function meet(r: Evening, s: State, did: (what: Did) => void): void {
 /** Into the three of them. */
 function jury(r: Evening, s: State, at: V3, did: (what: Did) => void): void {
   const me = juryOf(s)
-  if (!me || r.go!.n.jury) return
+  // Down on the floor it is they who come to him.
+  if (!me || r.go!.n.jury || at[1] < F + 3.8) return
   const row = rowOf(me)
   const d: V3 = [at[0] - me.at[0], at[1] - me.at[1] - 1, at[2] - me.at[2]]
   const along = d[0] * row[0] + d[2] * row[2], deep = d[0] * Math.cos(me.yaw) - d[2] * Math.sin(me.yaw)
