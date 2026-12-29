@@ -20,7 +20,7 @@ export function crowd(gl: GL) {
           // Somebody else's of the same kind are lost for this one picture.
           kinds.set(prop, k = make(prop, Math.ceil(((k?.n ?? 0) + n) * 1.5)))
         }
-        for (let i = 0; i < n; i++) k.all.move(k.n + i, at.subarray(i * 12, i * 12 + 12))
+        k.all.lay(k.n, at, n)
         k.n += n
       }
       for (const a of w.actors) {
@@ -28,7 +28,7 @@ export function crowd(gl: GL) {
         if (me !== undefined) a.copies?.(me).forEach(follows)
       }
       more.forEach(follows)
-      for (const k of kinds.values()) if (k.n) k.all.sent()
+      for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
     },
     draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
