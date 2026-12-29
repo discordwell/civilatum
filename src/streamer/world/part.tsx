@@ -217,12 +217,12 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       </WorldView>
       {face && <div className="world-face" />}
     </div>
-    {!bare && run.current.ride.kind === 'wheel' && <aside data-side="left">
-      <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); e.currentTarget.blur() }}>Feel</button>
-      {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
-    </aside>}
     {!bare && <aside>
-      <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
+      <div className="world-row">
+        {run.current.ride.kind === 'wheel' && <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); setOpen(false); e.currentTarget.blur() }}>Feel</button>}
+        <button aria-expanded={open} onClick={(e) => { setOpen(!open); setFeels(false); e.currentTarget.blur() }}>World</button>
+      </div>
+      {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
       {open && <div className="world-panel">
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>

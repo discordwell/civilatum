@@ -186,8 +186,8 @@ function ribbon(s: Sink, r: Rail, wide: number, c: readonly RGB[], thick = 0.16)
 const FAN: V3 = [WEST - 9, 0, -8]
 function west(site: Site): void {
   site.rail(loop)
+  site.draw((s) => ribbon(s, loop, 1.5, [C.red, C.yellow]), { solid: true, floor: 'plate' })
   site.draw((s) => {
-    ribbon(s, loop, 1.5, [C.red, C.yellow])
     for (const k of [-1, 1]) box(s, turned([LOOP[0] - 3.8, HIGH * 0.8, LOOP[2] + k * 4.6], 0), [0.3, HIGH * 0.8, 0.3], C.steel, STUFF.metal)
   })
   // A fan as high as a house, that blows across the way: on for two seconds, off for two.
@@ -230,7 +230,7 @@ function middle(site: Site): void {
   const down: Rail = { id: 'slide', kind: 'slide', reach: 1.9, points: [[TOWER[0], TOWER[1] + 0.03, 3.6], [TOWER[0], TOWER[1] - 0.5, 7], [TOWER[0] - 1, 4.6, 14],
     [TOWER[0] - 8, 3.4, 20], [TOWER[0] - 17, 2.3, 21], [TOWER[0] - 25, 1.2, 25], [TOWER[0] - 27, 0.5, 32], [TOWER[0] - 27, 0.1, 38]] }
   site.rail(down)
-  site.draw((s) => ribbon(s, fine(down), 1.15, [C.blue]))
+  site.draw((s) => ribbon(s, fine(down), 1.15, [C.blue]), { solid: true, floor: 'plate' })
   const wire: Rail = { id: 'wire', kind: 'wire', reach: 1.7, both: true, keen: 0.8, points: [[TOWER[0], TOWER[1], -4], [TOWER[0], TOWER[1], -30]] }
   site.rail(wire)
   site.draw((s) => {
