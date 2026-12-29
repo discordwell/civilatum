@@ -57,7 +57,7 @@ export const wide: Road = {
   },
 }
 /** Where the paper that missed rolls down: a worn gully to the west. */
-export const gully: Road = { id: 'heap.gully', points: [[-33, 39.7, -5], [-40, 36, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
+export const gully: Road = { id: 'heap.gully', points: [[-33, WAY ? 38.4 : 39.7, -5], [-40, WAY ? 34.6 : 36, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
   paint: { floor: 'paper', tint: [0.86, 0.85, 0.9] } }
 
 /** How far out the slope is at this height. */
@@ -66,11 +66,11 @@ export const slopeAt = (y: number, b: number): number => {
   return edge + ((TERRACE.y - y) * (FOOT.r - edge)) / (TERRACE.y - FOOT.y)
 }
 /** The terrace is broader where the gate's ramp begins. */
-const edgeAt = (b: number): number => TERRACE.r + 3 * rise(232, 246, b) * (1 - rise(300, 314, b))
+const edgeAt = (b: number): number => TERRACE.r + (WAY ? 0 : 3) * rise(232, 246, b) * (1 - rise(300, 314, b))
 
 /** Where the road has slid down the mountain, by bearings; there is nothing left but three planks (way/planks.ts), and the blue mats that hang there (way/mats.ts).
  * And how far out its middle was at both ends. */
-const SLIDES = [{ from: 37.5, to: 57.5, out: [79.7, 72.6] }, { from: 135.5, to: 170, out: [51.2, 43.4] }] as const
+const SLIDES = [{ from: 37.5, to: 57.5, out: [79.7, 72.6] }, { from: 137.2, to: 169.5, out: [50.8, 43.4] }] as const
 /** 1 in the middle of that. */
 export function slid(b: number, r: number): number {
   let most = 0
@@ -117,7 +117,8 @@ export function smooth(p: readonly V3[], step: number): V3[] {
 }
 
 /** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
-export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
+export const RAMP: readonly V3[] = smooth(WAY ? [[-26.6, 40, -19.2], [-28.6, 40.7, -15.8], [-31.2, 41.8, -11.3], [-33.8, 43, -6.9], [-35.2, 43.2, -3], [-33.6, 43.2, 0.3], [-30.4, 44.2, 4.6], [-27.4, 45, 9],
+  [-23, 46.4, 15], [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]] : [[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
   [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
 /** The wide way as the builder lays it (land/roads.ts), and the ramp on the end of it: the whole way up as one line. */
 export const UP: readonly V3[] = [...smooth(WIDE.map((p): V3 => (p.length === 3 ? p : [p[0], 7.1, p[1]])), 2).slice(0, -1), ...RAMP]

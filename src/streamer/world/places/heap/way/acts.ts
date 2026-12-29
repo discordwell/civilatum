@@ -1,20 +1,24 @@
 import { G, TURN } from '../../../ride/tuning'
-import type { State, Wheel } from '../../../types'
+import type { State, V3, Wheel } from '../../../types'
 import { gateOf } from '../gate'
 
 // The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
 
-export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'gutter' | 'cloud' | 'ramp'
+export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'bounce' | 'cloud' | 'ramp'
 export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
 export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 3.7 },
   { id: 'planks', from: 70, to: 104, half: 1.7, both: true },
   { id: 'tyres', from: 109, to: 143, half: 3.7 },
   { id: 'gusts', from: 148, to: 181, half: 3.3 },
-  { id: 'gutter', from: 186.5, to: 220.6, half: 2.5, both: true },
+  { id: 'bounce', from: 187, to: 219, half: 2.9, both: true },
   { id: 'cloud', from: 226, to: 256, half: 3.5 },
-  { id: 'ramp', from: 262, to: 288, half: 0.95, both: true },
+  { id: 'ramp', from: 263, to: 292, half: 1.1, both: true },
 ]
+/** The drawing pin on which the ramp bends: its middle, and how far it reaches. */
+export const PIN: V3 = [-34.4, 43.2, -2.9], PIN_R = 3.3
+/** Half the width of the way there. */
+export const halfAt = (k: number, p: V3): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' && Math.hypot(p[0] - PIN[0], p[2] - PIN[2]) < PIN_R + 0.4 ? 9 : ACTS[k]!.half)
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
 
 export const WAY_ID = 'heap.way'
@@ -45,7 +49,7 @@ export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92)
   if (r.air || s.fall || s.held || k <= 0) return
   const against = Math.min(1, Math.max(0, -r.shift * side) * 1.25)
   const hold = Math.min(1, k)
-  r.leanV += ((1 - against) * k * (side * PUSH.lean + Math.max(0, r.lean * side) * side * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies - r.lean)) / 60
+  r.leanV += ((1 - against) * k * (side * PUSH.lean + Math.max(0, r.lean * side) * side * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies * (0.3 + 0.7 * hold) - r.lean)) / 60
   // The wind on his side keeps his nose where it is, however he leans.
   r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
   const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60

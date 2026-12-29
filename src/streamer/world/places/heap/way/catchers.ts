@@ -74,7 +74,7 @@ const KINDS = {
   } },
 } satisfies Record<string, { gives: number; high: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
 type Kind = keyof typeof KINDS
-const OF: Record<ActId, Kind> = { crooked: 'boxes', planks: 'wagon', tyres: 'tyres', gusts: 'parasol', gutter: 'canvas', cloud: 'beds', ramp: 'paper' }
+const OF: Record<ActId, Kind> = { crooked: 'boxes', planks: 'wagon', tyres: 'tyres', gusts: 'parasol', bounce: 'canvas', cloud: 'beds', ramp: 'paper' }
 
 export interface Catcher { kind: Kind; d: number; /** Where he lands in it. */ top: V3; /** On the mountain's side. */ inner: boolean; f: Frame }
 export const gives = (c: Catcher): number => KINDS[c.kind].gives

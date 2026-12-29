@@ -1,6 +1,6 @@
 import type { Actor, Eye, Site, State } from '../../../types'
 import { heart } from '../../../ride/fall'
-import { ACTS, actAt, type Referee, refereeOf, WAY_ID } from './acts'
+import { ACTS, actAt, halfAt, type Referee, refereeOf, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
@@ -32,8 +32,8 @@ const referee: Actor<Me> = {
     if (!here) return void (me.on = false)
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
-    const half = k < 0 ? 4 : ACTS[k]!.half
-    if (Math.abs(here.aside) < half && Math.abs(high) < 2.5) {
+    const half = halfAt(k, p)
+    if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = true
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
@@ -46,7 +46,9 @@ const referee: Actor<Me> = {
     const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
-    if (!me.on || down || (inward && !both) || Math.abs(here.aside) < half + (both ? 0.4 : OVER) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
+    // Down in the hole he is past it as well.
+    const deep = both && high < -1.1
+    if (!me.on || down || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
     me.on = false
     me.falls[me.act]++
     const act = ACTS[me.act]!

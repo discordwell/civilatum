@@ -7,21 +7,25 @@ import { person, PEOPLE, type Who } from '../../../ride/people'
 import type { Input, State, V3 } from '../../../types'
 import { shut } from '../gate'
 import { onTrack } from '../ball'
-import { ACTS, refereeOf } from './acts'
+import { ACTS, actAt, refereeOf } from './acts'
+import { climbs, sees } from './hands'
 import { beside, locate, ROUTE as t, yawOf } from './route'
 
 const w = buildNow(MAPS.island!)
 const seeds = Number(process.argv[2] ?? 10)
 const only = process.argv[3]
-const [from, to] = only ? [ACTS.find((a) => a.id === only)!.from - 3, ACTS.find((a) => a.id === only)!.to + 2] : [20, ACTS.at(-1)!.to]
+/** There stands the ring, and in the beta what is stretched over it throws him back. */
+const END = 291
+const [from, to] = only ? [ACTS.find((a) => a.id === only)!.from - 3, Math.min(END, ACTS.find((a) => a.id === only)!.to + 2)] : [20, END]
 const most = Number(process.env.MOST ?? (only ? 60 : 240))
 const route = { points: t.at.map((p): [number, number] => [p[0], p[2]]), leaps: [], loop: false }
 
 type Hands = (s: State) => Input
 const hands: Record<string, (seed: number) => Hands> = {
   W: () => () => ({ drive: 1 }),
+  bot: () => (s) => climbs(s) ?? { drive: 1 },
   ...Object.fromEntries((Object.keys(PEOPLE) as Who[]).flatMap((who) => ([false, 'keeps'] as const).map((busy) => [busy ? `busy ${who}` : who, (seed: number): Hands => {
-    const me = person(who, seed, route, busy)
+    const me = person(who, seed, route, busy, (s) => sees(s, who !== 'beginner' || (refereeOf(s)?.falls[actAt(locate(s.ride.at)?.d ?? 0)] ?? 0) > 0))
     let fell = true
     return (s) => {
       // Set down again somewhere else, he looks where he is.
