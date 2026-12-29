@@ -105,8 +105,8 @@ export function buildTrack(site: Site, back: boolean): void {
 
   // Whoever comes too wide out of the first bend is led into the cone.
   const m = TUNNEL.mouth
-  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 14.4))
-  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
+  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 20))
+  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 5 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
   tyreWall(site, 546, 604, (u) => -13 + u)

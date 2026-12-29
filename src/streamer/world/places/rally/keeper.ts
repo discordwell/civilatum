@@ -1,4 +1,4 @@
-import { add, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { cone } from '../../../roll/props/road'
 import { block, box, white } from '../../cast/paint'
 import { duck } from '../../cast'
@@ -79,10 +79,10 @@ export function wordsOf(s: State): string {
   if (m.race.is === 'on' || m.race.is === 'count') return 'LAP 1/1'
   return m.race.is === 'after' ? (m.race.won ? '1. MOUSE' : '1. DUCK') : `LAP ${m.lap}/3`
 }
+/** It stands on the beam, at its right end: hung under it, it would be in the way of the eye behind him. */
 function board(s: Sink, text: string, far: number): void {
-  const at = (y: number, x = 0): Frame => ({ ...GATE, o: add(add(add(GATE.o, GATE.x, x), GATE.y, y), GATE.z, 0) as V3 })
-  const y = BEAM.top - 3.55
-  block(s, at(y), [0.09, 0.62, 3.1], INK, 0.05, STUFF.card)
-  for (const z of [-2.6, 2.6]) box(s, within(at(y + 0.75), turned([0, 0, z], 0)), [0.04, 0.2, 0.04], INK)
-  write(s, sheet(at(y, -0.1), -1), text, { high: 0.78, colour: white, wobble: 0.5, seed: 11, far: far > 110 ? 2 : far > 45 ? 1 : 0 })
+  const at = (x: number): Frame => within(GATE, turned([x, BEAM.top + 0.72, 6.9], 0))
+  block(s, at(0), [0.09, 0.52, 2.45], INK, 0.05, STUFF.card)
+  for (const z of [-1.6, 1.6]) box(s, within(at(0.12), turned([0, -0.2, z], 0)), [0.05, 0.6, 0.07], [0.6, 0.36, 0.22], STUFF.wood)
+  write(s, sheet(at(-0.1), -1), text, { high: 0.64, colour: white, wobble: 0.5, seed: 11, far: far > 110 ? 2 : far > 45 ? 1 : 0 })
 }
