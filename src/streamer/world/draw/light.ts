@@ -1,6 +1,7 @@
 // The light and the air: which there is where the eye stands, and the block of numbers every shader reads.
 import { hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, State, Style, Weather, World } from '../types'
+import { waterAt } from '../ride/water'
 import type { GL } from './gpu'
 
 const toSun = (round: number, high: number): V3 =>
@@ -69,7 +70,7 @@ layout(std140) uniform Air {
   vec4 lay;        // the land: half its side, a cell, points on a side; how broad he is
   vec4 discNight;  // towards the sun one sees; 1 at night
   vec4 heart;      // what has to stay in sight; 1 if anything has
-  vec4 eaten;      // the line behind which the world is gone, which side of it, 1 if there is one
+  vec4 eaten;      // the line behind which the world is gone, which side of it, 1 if there is one; how high the water stands where he is
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
 #define eye eyeTime.xyz
@@ -116,10 +117,11 @@ export function air(gl: GL): Air {
       put(7, [texels[0], texels[1], pixel], w.map.sea ?? NO_SEA)
       put(8, [w.land.half, w.land.cell, w.land.side], ride.kind === 'wheel' ? 1 : 2.4)
       const { disc = sky.sun } = sky
+      const wet = s.fall?.him.at ?? ride.at
       const l = Math.hypot(...disc) || 1
       put(9, [disc[0] / l, disc[1] / l, disc[2] / l], s.night ?? 0)
       put(10, from.on ?? [0, 0, 0], from.on ? 1 : 0)
-      put(11, [look.front?.x ?? 0, look.front?.way ?? 1, look.front ? 1 : 0], 0)
+      put(11, [look.front?.x ?? 0, look.front?.way ?? 1, look.front ? 1 : 0], waterAt(w, wet[0], wet[2]) ?? NO_SEA)
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)

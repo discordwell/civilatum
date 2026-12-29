@@ -1,9 +1,10 @@
 import { switchSound } from '../../../roll/sound'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
+import { setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { heightAt } from '../../solid'
-import type { State, World } from '../../types'
+import type { Input, State, World } from '../../types'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
@@ -12,9 +13,11 @@ export interface Rules {
   seen: Seen
   /** The window called Trash lies over the picture, and the world stands still. */
   pause: Paused | null
+  /** The autopilot's way round, once it has the wheel. */
+  tour: Tour | null
 }
 
-export const begin = (level: number, beta: boolean): Rules => ({ level, beta, seen: nowhere(), pause: null })
+export const begin = (level: number, beta: boolean): Rules => ({ level, beta, seen: nowhere(), pause: null, tour: null })
 
 export function step(r: Rules, s: State): void {
   if (r.pause) {
@@ -50,3 +53,5 @@ function empty(p: Paused, s: State): void {
   p.sure = p.sure === 0 ? 1 : 2
   s.act = p.sure === 1 ? { kind: 'shrug', tick: s.tick } : { kind: 'sign', tick: s.tick, what: 'no' }
 }
+
+export const bot = (r: Rules, s: State, w: World): Input => tour((r.tour ??= setOut(s.seed)), s, w)

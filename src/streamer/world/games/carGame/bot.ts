@@ -11,9 +11,11 @@ const lines = new Map<number, V3[][]>()
 function linesOf(round: number): V3[][] {
   const old = lines.get(round)
   if (old) return old
-  const all = planOf(round).way.map((points, i) => {
+  const plan = planOf(round)
+  const all = plan.way.map((points, i) => {
     const before = LANES[i - 1], t = turnOf(i - 1)
-    const bow = before ? [before.at(96, 0), before.at(103, 3 * t), before.at(108, 14.5 * t), before.at(104, 25 * t)] : []
+    // From the green thing before, wherever in its lane it stands.
+    const bow = before ? [plan.greens[i - 1]!.at, before.at(97, 0), before.at(103, 3 * t), before.at(108, 14.5 * t), before.at(104, 25 * t)] : []
     const rough = [...bow, ...points, LANES[i]!.at(LANE.long - 6, 0)]
     return rough.slice(1).flatMap((b, k): V3[] => {
       const a = rough[k]!

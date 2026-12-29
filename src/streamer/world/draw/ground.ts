@@ -147,7 +147,8 @@ export function ground(gl: GL, w: World) {
     }
     const { sea: level } = w.map
     // In rings, so that the numbers across a triangle stay small near by.
-    if (level !== null) for (const r of [400, 6000]) {
+    if (level !== null && w.map.ends) quad(-half, -half, half, half, level, () => [0, 0])
+    else if (level !== null) for (const r of [400, 6000]) {
       const inner = r === 400 ? 0 : 400
       if (!inner) quad(-r, -r, r, r, level, () => [0, 0])
       else for (const [a, b, c, d] of [[-r, -r, r, -inner], [-r, inner, r, r], [-r, -inner, -inner, inner], [inner, -inner, r, inner]] as const)

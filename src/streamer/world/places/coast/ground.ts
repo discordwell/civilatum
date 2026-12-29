@@ -4,8 +4,8 @@ import { HILL, ROCK, WAY, beachAt, shoreZ } from './plan'
 
 // The shape of the bay: dunes one comes through, a beach that falls to the water, a hill to the west, a rock in the sea.
 
-const SAND: RGB = [0.985, 0.885, 0.645]
-const DUNE: RGB = [1, 0.925, 0.73]
+const SAND: RGB = [1, 0.915, 0.735]
+const DUNE: RGB = [1, 0.94, 0.79]
 const WET: RGB = [0.87, 0.72, 0.52]
 const GRASS: RGB = [0.62, 0.84, 0.5]
 const STONE: RGB = [0.8, 0.72, 0.76]

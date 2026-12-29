@@ -176,9 +176,8 @@ void main(){
     p.y*=1.+.5*hop;
     p.xz*=1.-.22*hop;
   }
-#ifdef LEAFY
-  if(S==LEAVES) p.xz+=sin(time*1.7+o.x+p.y*.7)*.035*p.y*keyWind.w;
-#endif
+  // Trees sway, the higher the more.
+  if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
@@ -252,10 +251,8 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-#ifdef FLIP
-  // Drawn from both sides: a flag has a back.
+  // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
-#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
@@ -363,6 +360,10 @@ void main(){
   if(ahead>-.0 && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
   if(ahead>-1.3 && ahead<0.) lit*=.8;
 #ifdef HERO
+  // What of him is in the water looks like it, with a white line round him where it begins.
+  float under=eaten.w-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
+  lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
+  lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   color=vec4(lit,1.);
 #else
   lit=mix(lit,vec3(dot(lit,GREY3)),.35*pale);

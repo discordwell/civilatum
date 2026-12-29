@@ -117,6 +117,7 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
 const road = (w: World, near: readonly Near[]) => ({
   under: (x: number, from: number, z: number) => groundAt(w, NOBODY, x, from, z),
   touch: (at: V3, r: number) => touching(w, near, at, r),
+  ray: (a: V3, b: V3) => w.solid.ray(a, b),
 })
 const NOBODY: readonly Near[] = []
 
