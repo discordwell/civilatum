@@ -79,6 +79,8 @@ export const AGENTS = {
   ownSeenGapSec: 40,
   /** His card says it for so long; a label of his holds for two hours of the stream; chat is slow for ten seconds. */
   slipSec: 7,
+  /** So long into the run's first job he says what he costs. */
+  priceSec: 9,
   tapeSec: 60,
   slowSec: 10.4,
   /** Nobody looked: what he builds then brings this many times the bugs, and something risky blows up this often (explodeChance). */
