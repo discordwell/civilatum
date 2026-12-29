@@ -1,14 +1,19 @@
-import type { V3, Wheel, World } from '../types'
+import type { State, V3, Wheel, World } from '../types'
+import { struck } from './bodies'
 import type { Near } from './bodies'
+import { roll } from './dice'
+import { beginFall } from './fall'
 import { touching } from './ground'
-import { DT, WHEEL } from './tuning'
+import { say } from './moments'
+import { DT, WALL, WHEEL, clamp } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
 // and him on top of it.
 
 /** Each ball: along the way it faces, up, and its radius. */
+/** As for a cheese of radius 1; he on top of it is always as tall as he is. */
 const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42]] as const
-const HEAD = [0, 2.75, 0.42] as const
+const HEAD = 0.75
 
 export interface Bump {
   /** Level, away from what it touched. */
@@ -19,33 +24,94 @@ export interface Bump {
   end: number
   at: V3
   who?: Near
+  /** Between two of them: there is no way out to a side. */
+  squeezed: boolean
 }
 
 /** Moves it out of whatever it is in, and says what that was; the deepest thing if there are more. */
-export function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
+function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
   const [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  const R = r.radius
+  const balls = BALLS.map(([d, up, ball]) => [d * R, up * R, ball * R] as const)
+  if (head) balls.push([0, 2 * R + HEAD, 0.42])
   let found: Bump | null = null
   // Something that is suddenly there moves it aside, and does not throw it.
   let room = 0.1 + Math.hypot(r.v, r.side) * DT
   for (let pass = 0; pass < 3; pass++) {
     let worst: Bump | null = null
-    for (const [d, up, ball] of head ? [...BALLS, HEAD] : BALLS) {
+    for (const [d, up, ball] of balls) {
       const [x, y, z] = [r.at[0] + fx * d, r.at[1] + up, r.at[2] + fz * d]
       for (const c of touching(w, near, [x, y, z], ball)) {
         // The ground it rolls on, and kerbs, are no wall; nor is anything it stands above or below.
-        if (c.at[1] < r.at[1] + WHEEL.climb + 0.02) continue
+        if (c.at[1] < r.at[1] + WHEEL.climb * clamp(R, 0.4, 1.4) + 0.02) continue
         const [dx, dy, dz] = [x - c.at[0], y - c.at[1], z - c.at[2]]
         const flat = Math.hypot(dx, dz)
         const by = Math.sqrt(Math.max(0, ball * ball - dy * dy)) - flat
         if (by <= (worst?.by ?? 1e-4) || flat < 1e-4) continue
-        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who }
+        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who, squeezed: false }
       }
     }
     if (!worst) break
+    if (found && worst.n[0] * found.n[0] + worst.n[1] * found.n[1] < -0.4) {
+      // As far from the one as from the other.
+      found.squeezed = true
+      const half = Math.min(worst.by, room) / 2
+      r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
+      break
+    }
     const by = Math.min(worst.by, room)
     room -= by
     r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
     if (!found || worst.by > found.by) found = worst
   }
   return found
+}
+
+/** What stands in the way: along it, back from it, or right over it. True when something does. */
+export function against(w: World, s: State, r: Wheel, near: readonly Near[]): boolean {
+  const hit = outOf(w, near, r, r.crouch < 0.5)
+  if (!hit) return false
+  const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+  const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
+  const into = -(ahead * r.v + right * r.side)
+  if (into <= 0) return true
+  if (hit.squeezed) {
+    r.v *= 0.99
+    r.nudge *= 0.5
+    r.side = 0
+    return true
+  }
+  if (hit.who) struck(w, s, hit.who, into)
+  if (s.fall) return true
+  if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
+  const facing = -ahead * Math.sign(r.v || 1)
+  // In the water he leans on it and pushes.
+  if (r.wet > 0.4) {
+    r.v *= facing > 0.5 ? 0.6 : 0.97
+    r.nudge += facing > 0.5 ? 0 : (Math.sign(right || 1) * 2 - r.nudge) * 0.3
+    return facing > 0.4
+  }
+  // In a corner he stays with the way he has begun to turn.
+  const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
+  if (facing > 0.8 && into > 1.6) {
+    if (into > WALL.bonk * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure) {
+      beginFall(w, s, 'bonk')
+      return true
+    }
+    // Head on: back a little, and it shakes him.
+    r.v = -r.v * WALL.back
+    r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
+    r.help = 12
+    r.nudge = turn * 2.5
+    return true
+  }
+  // At an angle: round it goes, and on along the wall.
+  if (hit.end * Math.sign(r.v || 1) >= 0) {
+    const want = turn * Math.min(WALL.along, (Math.asin(clamp(facing)) + 0.1) * 9)
+    r.nudge += (want - r.nudge) * 0.35
+  }
+  r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), into * facing * 0.35)
+  r.side += right * into * 0.2
+  if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8
+  return true
 }

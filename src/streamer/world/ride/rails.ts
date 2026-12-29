@@ -142,7 +142,8 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
       else if (r.kind === 'wire') on.v -= Math.sign(on.v) * Math.min(Math.abs(on.v), 2.4 * DT)
     } else if (key.drive > 0) on.v += 2.5 * DT
   }
-  if (wheel && steer(s, wheel, r, on.v, key, curve(l, on.along, on.back))) {
+  const bend = curve(l, on.along, on.back)
+  if (wheel && steer(s, wheel, r, on.v, key, bend)) {
     off(s, r, go)
     return beginFall(w, s, 'drop')
   }
@@ -159,8 +160,12 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     place(ride, onLine(l, on.along), on)
     return off(s, r, out ? go : mul(go, 1))
   }
-  const near = Math.exp(-DT * 7)
-  on.off = mul(on.off, near)
+  on.off = mul(on.off, Math.exp(-DT * 7))
+  if (r.wide) {
+    // He steers, and a bend carries him outwards.
+    const to = clamp(key.lean - on.v * on.v * bend * 0.05, -1, 1) * r.wide
+    on.aside = (on.aside ?? 0) + (to - (on.aside ?? 0)) * (1 - Math.exp(-DT * 2.4))
+  }
   place(ride, onLine(l, on.along), on)
   if (wheel) {
     wheel.turn += on.v * DT
@@ -182,7 +187,7 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   r.shift += (key.lean - r.shift) * 0.15
   const keen = rail.keen ?? (rail.kind === 'wire' ? 0.6 : 0)
   if (!keen) {
-    const want = clamp((v * v * bend) / G, -0.9, 0.9) + r.shift * 0.18
+    const want = clamp((v * v * bend) / G, -0.9, 0.9) + r.shift * (rail.wide ? 0.34 : 0.18)
     r.leanV += ((want - r.lean) * 40 - 8 * r.leanV) * DT
     r.lean += r.leanV * DT
     r.danger = 0
@@ -215,7 +220,7 @@ function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullab
   const go = on.back ? mul(p.go, -1) : p.go
   const right = cross(go, p.up)
   ride.yaw = Math.atan2(right[0], right[2])
-  ride.at = add(p.at, on.off)
+  ride.at = add(add(p.at, on.off), right, on.aside ?? 0)
   if (ride.kind === 'wheel') ride.up = p.up
   else ride.pitch = Math.atan2(go[1], Math.hypot(go[0], go[2]) * (p.up[1] < 0 ? -1 : 1))
   ride.air = 0

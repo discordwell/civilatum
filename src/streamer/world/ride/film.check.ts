@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START] [RIDE] [BUGS]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
@@ -18,6 +18,8 @@ import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { fromSky } from './sky'
+import { skinAt } from './water'
 
 const [W, H] = (process.env.SIZE ?? '480x270').split('x').map(Number) as [number, number]
 
@@ -36,7 +38,7 @@ class Picture {
       for (let c = 0; c < 3; c++) this.rgb[(j * W + i) * 3 + c] = 255 * (low[c]! + (top[c]! - low[c]!) * u)
     }
   }
-  triangles(d: Float32Array, n: number, flat?: { sun: V3; y: number }): void {
+  triangles(d: Float32Array, n: number, flat?: { sun: V3; y: number }, sieve = false): void {
     const { o, x, y, z, k } = this.f
     const { sun, glow, shade, low, haze } = this.w.map.weather
     const s = unit(sun)
@@ -59,15 +61,16 @@ class Picture {
         return 255 * Math.min(1, base * (1 - pale) + low[c]! * pale)
       }) as unknown as RGB
       const poly = clip(p).map((v) => [W / 2 + (v[0] / v[2]) * k, H / 2 - (v[1] / v[2]) * k, 1 / v[2]] as const)
-      for (let c = 2; c < poly.length; c++) this.fill(poly[0]!, poly[c - 1]!, poly[c]!, tint)
+      for (let c = 2; c < poly.length; c++) this.fill(poly[0]!, poly[c - 1]!, poly[c]!, tint, sieve)
     }
   }
-  private fill(a: readonly number[], b: readonly number[], c: readonly number[], tint: RGB): void {
+  private fill(a: readonly number[], b: readonly number[], c: readonly number[], tint: RGB, sieve: boolean): void {
     const all = (b[0]! - a[0]!) * (c[1]! - a[1]!) - (b[1]! - a[1]!) * (c[0]! - a[0]!)
     if (Math.abs(all) < 1e-4) return
     const [x0, x1] = [Math.max(0, Math.ceil(Math.min(a[0]!, b[0]!, c[0]!) - 0.5)), Math.min(W - 1, Math.floor(Math.max(a[0]!, b[0]!, c[0]!) - 0.5))]
     const [y0, y1] = [Math.max(0, Math.ceil(Math.min(a[1]!, b[1]!, c[1]!) - 0.5)), Math.min(H - 1, Math.floor(Math.max(a[1]!, b[1]!, c[1]!) - 0.5))]
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      if (sieve && (i + j) % 2) continue
       const [px, py] = [i + 0.5 - a[0]!, j + 0.5 - a[1]!]
       const u = (px * (c[1]! - a[1]!) - py * (c[0]! - a[0]!)) / all
       const v = ((b[0]! - a[0]!) * py - (b[1]! - a[1]!) * px) / all
@@ -111,6 +114,17 @@ function landOf({ land }: World): Sink {
     }
   }
   return s
+}
+/** Water, 60 m round him: as a sieve, so that one sees what is under it. */
+function waterOf(w: World, s: State, out: Sink): void {
+  out.clear()
+  const [x0, z0] = [Math.round(s.ride.at[0] / 3) * 3, Math.round(s.ride.at[2] / 3) * 3]
+  const y = (x: number, z: number): number => skinAt(w, s, x, z) ?? NaN
+  for (let i = -20; i < 20; i++) for (let j = -20; j < 20; j++) {
+    const [a, b, c, d] = ([[0, 0], [3, 0], [3, 3], [0, 3]] as const).map(([p, q]): V3 => [x0 + i * 3 + p, y(x0 + i * 3 + p, z0 + j * 3 + q), z0 + j * 3 + q])
+    if (![a, b, c, d].every((v) => Number.isFinite(v![1]))) continue
+    out.quad(a!, b!, c!, d!, [0, 1, 0], (i + j) % 2 ? [0.2, 0.62, 0.9] : [0.26, 0.68, 0.94], 0)
+  }
 }
 /** Every copy of every prop as triangles. */
 function copiesOf(w: World): Sink {
@@ -160,7 +174,7 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
 const jobs = process.argv.slice(2).join(' ').split(' + ')
 const worlds = new Map<string, { w: World; still: Sink[] }>()
 for (const job of jobs) {
-  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel', bugs = ''] = job.split(' ')
+  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
@@ -169,7 +183,8 @@ for (const job of jobs) {
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: bugs.split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  if (spot!.startsWith('sky:')) fromSky(w, s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
   const game = await GAMES[process.env.PLAY ?? '']?.()
   if (game) s.game = game.begin(s, w, Number(process.env.LEVEL ?? 0))
   const from = process.env.EYE?.split(',')
@@ -180,7 +195,7 @@ for (const job of jobs) {
   const fixed: Eye | null = from ? { at: point(0), aim: point(3), up: [0, 1, 0], wide: 0.86 } : null
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
-  const live = new Sink()
+  const [live, water] = [new Sink(), new Sink()]
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
   plan.forEach((k, i) => {
@@ -199,6 +214,8 @@ for (const job of jobs) {
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })
+    waterOf(w, s, water)
+    p.triangles(water.data, water.n, undefined, true)
     shots.push(p.rgb)
     const { ride: r, fall: f } = s
     const said = s.moments.filter((m) => s.tick - m.tick < Number(every)).map((m) => `${m.kind}${m.what ? `:${m.what}` : ''} ${m.power.toFixed(2)}`).join(', ')
