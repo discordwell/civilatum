@@ -1,0 +1,160 @@
+.hat-room {
+  --ink: #2d1d36;
+  --paper: #fff4d3;
+  --yolk: #ffca31;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 44% minmax(0, 1fr);
+  background: var(--ink);
+  color: var(--ink);
+  font: 800 clamp(13px, 1.2vw, 18px)/1.1 'Archivo Variable', system-ui, sans-serif;
+  user-select: none;
+}
+.hat-room header, .hat-room nav, .hat-room footer, .hat-room label, .hat-room aside {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+}
+.hat-room header {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 0.73em 2.2vw;
+  color: var(--paper);
+}
+.hat-room strong, .hat-room h1 {
+  font: italic 950 1.83em/1 'Archivo Variable', system-ui;
+  font-variation-settings: 'wdth' 112;
+  letter-spacing: -0.045em;
+  transform: rotate(-3deg);
+  color: var(--yolk);
+  text-shadow: 0 0.09em #ba3438;
+  text-transform: uppercase;
+  justify-self: start;
+}
+.hat-room h1 {
+  color: var(--ink);
+  text-shadow: 0 0.07em #fffbe4;
+  margin: 0;
+  font-size: clamp(17px, 2.28vw, 43px);
+  text-align: center;
+}
+.hat-room button {
+  background: #533b59;
+  color: var(--paper);
+  font: inherit;
+  height: 2.32em;
+  padding: 0 1em;
+  border: 0;
+  border-radius: 2em;
+  cursor: pointer;
+}
+.hat-room header > button { justify-self: end }
+.hat-room nav { gap: 0.3em }
+.hat-room nav button { min-width: 6.4em }
+.hat-room button:hover, .hat-room button[aria-pressed=true] { background: var(--yolk); color: var(--ink) }
+.hat-room section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  background: #bce6f9;
+}
+.hat-room aside, .hat-room footer { padding: 0.84em 0; gap: 1em }
+.hat-room aside button, .hat-room footer button { background-color: var(--ink) }
+.hat-room aside button[aria-label] { padding: 0; width: 1.45em; height: 1.45em; font-size: 1.6em }
+.hat-room footer { background: #95d2cb }
+.hat-room footer button:first-child { min-width: 5.8em }
+.hat-room kbd { font: inherit; font-size: 0.76em; border: 1px solid; border-radius: 4px; padding: 1px 4px }
+.hat-room input { width: clamp(56px, 8vw, 150px); accent-color: var(--ink); margin: 0; cursor: pointer }
+.hat-room output { min-width: 2ch }
+.hat-room .model { width: 100%; height: 100%; min-width: 0; cursor: grab; touch-action: none }
+.hat-room .model:active { cursor: grabbing }
+.hat-room .sheet {
+  display: grid;
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  padding: 2vmin;
+  background: radial-gradient(#e5c99e 1px, transparent 1.25px) center / 17px 17px, var(--paper);
+  border-left: 4px solid var(--ink);
+}
+.hat-room .sheet button {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
+  height: auto;
+  width: min(9vw, 17vh);
+  aspect-ratio: 1;
+  padding: 0;
+  background: transparent;
+}
+.hat-room .sheet button[aria-pressed=true]::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  background: var(--yolk);
+  clip-path: polygon(50% 0,60% 12%,75% 6%,78% 22%,94% 25%,88% 40%,100% 50%,88% 60%,94% 75%,78% 78%,75% 94%,
+    60% 88%,50% 100%,40% 88%,25% 94%,22% 78%,6% 75%,12% 60%,0 50%,12% 40%,6% 25%,22% 22%,25% 6%,40% 12%);
+}
+.hat-room .sheet canvas {
+  width: 100%;
+  filter: drop-shadow(0 0.17em 0 #63344047);
+  transition: transform 130ms ease-out;
+}
+.hat-room .sheet button:hover canvas { transform: rotate(-6deg) scale(1.12) }
+.hat-room .sheet b {
+  position: absolute;
+  bottom: 8%;
+  right: 6%;
+  background: var(--ink);
+  border-radius: 50%;
+  width: 1.6em;
+  line-height: 1.6;
+  color: white;
+  font-size: 0.85em;
+}
+.hat-room .atlas { position: fixed; left: -2000px; width: 1056px; height: 880px; visibility: hidden }
+.hat-room.small { grid-template: auto minmax(0, 1fr) auto / 100% }
+.hat-room.small .sheet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 7px 0;
+  row-gap: 4px;
+  border: 0;
+  border-top: 4px solid var(--ink);
+}
+.hat-room.small .sheet button {
+  width: 40px;
+  height: 44px;
+  place-content: center;
+  margin: 0 clamp(0px, (100vw - 1200px) / 60, 7px);
+}
+.hat-room.small .sheet canvas { width: 49px }
+.hat-room.small .sheet button[aria-pressed=true]::before { inset: -2px -3px }
+@media (max-width: 1199px) {
+  .hat-room.small .sheet { display: grid; grid-template: auto / repeat(15, min(6.55vw, 56px)) }
+}
+@media (max-width: 629px) {
+  .hat-room.small .sheet { grid-template: auto / repeat(10, 9.9vw) }
+}
+@media (max-width: 405px) {
+  .hat-room.small .sheet { grid-template: auto / repeat(6, 15vw) }
+}
+.hat-room.small .sheet b { display: none }
+@media (max-aspect-ratio: 1/1) {
+  .hat-room { grid-template: auto minmax(0, 1fr) auto / 100% }
+  .hat-room .sheet { border: 0; border-top: 3px solid var(--ink); padding: 1vw }
+  .hat-room .sheet button { width: min(15vw, 9vh) }
+}
+@media (max-width: 850px) {
+  .hat-room header, .hat-room footer, .hat-room aside { padding: 6px; gap: 6px }
+  .hat-room strong { font-size: 1.25em }
+  .hat-room button { padding: 0 0.7em }
+  .hat-room nav button { min-width: auto }
+  .hat-room kbd { display: none }
+}
