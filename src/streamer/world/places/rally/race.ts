@@ -38,19 +38,23 @@ const FIRST = 84, EASIER = 4, SLOWEST = 112
 
 /** The first one is in its place after so many seconds, and then one after the other; but none faster than this, in m/s. */
 const COMES = 2, NEXT = 1.7, TEARS = 70
-/** Whoever has no farther than this comes tearing in under the falling cones: the third one waits for him. */
-const LATE = 300
+/** With so many in their places it begins. Whoever is late by then tears along behind the others until he has caught up, from so far. */
+const ENOUGH = 3, LATE = 40
 /** Metres before him, or behind him, at which they like to drive, the foremost first: so he always has somebody to catch and one beside him, and
  * the others stay behind whoever looks after him (ride/eye.ts) and not in between. */
-const LIKES = [10, 6, 2.5, -15.5, -19] as const
+const LIKES = [10.5, 7, 4.2, -15.5, -19] as const
+/** But nobody stays there: each drifts so far to and fro, at his own time, and now and then one passes another. */
+const DRIFTS = 2.4
+/** Ticks for which they cannot believe it. */
+const STUNNED = 170
 /** Metres before the line from which on each only drives as fast as it can. */
 const SPRINT = 100
-/** The way over the jetty is so much shorter, and it counts. */
-const SHORT = 130
 
 const ahead = (from: number, to: number): number => (((to - from) % LAP) + LAP) % LAP
 /** The short way round, back or forth. */
 const near = (from: number, to: number): number => ahead(from - LAP / 2, to) - LAP / 2
+
+const stands = (d: Racer): boolean => d.stops === 'grid' && d.v < 0.1
 
 export function stepRace(me: Racers, s: State, him: { s: number; side: number } | null): void {
   const r = me.race, t = s.tick - r.since
@@ -67,9 +71,8 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
     say(s, 'quack', 2, GATE.o, 1)
   } else if (r.is === 'gather') {
     if (!on && t > 90 && (!him || Math.abs(him.s - (LAP + at)) > 9 || Math.abs(him.side) > 9)) return void go('none')
-    if (on && me.all.every((d, i) => stands(d) || (ahead(d.gone, LAP + GRID[r.slots[i]][0]) < LATE && d.fly === null))) go('count')
+    if (on && me.all.filter(stands).length >= ENOUGH) go('count')
   } else if (r.is === 'count') {
-    if (t === PUSHED[2] - 20 && !me.all.every(stands)) return void r.since++
     for (const p of PUSHED) if (t === p + FALLS) say(s, 'tonk', 2, GATE.o, 1)
     if (t < PUSHED[2] + FALLS) return
     // Everybody is measured from his own square, so that it is over where the line is.
@@ -81,8 +84,8 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
     say(s, 'race-go', 3, GATE.o, 1)
   } else if (r.is === 'on') {
     if (him) {
-      const by = near(r.was, him.s)
-      if (Math.abs(by) < SHORT) r.gone += by
+      // Over the jetty it is shorter, and through the gap onto the road below too: it counts, and they hurry after him.
+      r.gone += near(r.was, him.s)
       r.was = him.s
     }
     // Once over the line at the start, and once more.
@@ -96,8 +99,6 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
   } else if (t > 420) go('none')
 }
 
-const stands = (d: Racer): boolean => d.stops === 'grid' && d.v < 0.1
-
 /** What the race wants of a duck: how fast it may be, and where it has to stand. Null when it is on its own round. */
 export function orders(me: Racers, i: number, r: Racer, s: State): { want: number; stop: number | null } | null {
   const { race } = me
@@ -106,12 +107,16 @@ export function orders(me: Racers, i: number, r: Racer, s: State): { want: numbe
     const left = race.is === 'gather' ? COMES + NEXT * place - (s.tick - race.since) / 60 : 0
     return { want: clamp(ahead(r.gone, LAP + GRID[slot][0]) / Math.max(0.1, left), 14, TEARS), stop: LAP + GRID[slot][0] }
   }
+  // Over the line they take their feet off it: the picture is his, or the winner's.
+  if (race.is === 'after' && s.tick - race.since < STUNNED) return { want: 4.5, stop: null }
   if (race.is !== 'on') return null
   const offs = me.all.map((d, k) => d.gone - race.from[k] + GRID[race.slots[k]][0] - race.gone - GRID[HIS][0])
   const off = offs[i], rank = offs.filter((o, k) => o > off || (o === off && k < i)).length
   const T = Math.min(SLOWEST, FIRST + EASIER * race.lost)
   // The cone and the jump are quicker than that, so that the rest is a little slower.
   const mean = (LAP / T) * 0.93
+  if (off < -LATE) return { want: TEARS / 2, stop: null }
   if (LAP - race.gone < SPRINT) return { want: mean * (0.925 - 0.01 * rank), stop: null }
-  return { want: clamp(Math.abs(s.ride.v) + (LIKES[rank] - off) * 0.5, mean * 0.62, mean * 1.6), stop: null }
+  const like = LIKES[rank] + DRIFTS * Math.sin(s.tick / 160 + i * 1.9)
+  return { want: clamp(Math.abs(s.ride.v) + (like - off) * 0.5, mean * 0.62, mean * 1.6), stop: null }
 }

@@ -3,8 +3,10 @@ import type { Goods, Rock, Wave } from './run'
 // Every time he reaches the West there is an update. Each brings more oxen, because that is what people liked.
 
 export interface Round {
-  /** What is new: typed at the start, and written over the name of the game. */
+  /** What is new: it sticks on the name of the game (screen.ts). */
   update: string
+  /** What there is in the West, by now. */
+  nothing: string
   /** How many wait at the bank, and get on one by one when he squeaks. */
   herd: number
   /** Oxen that stand in the river and jump on when he comes near: how far along, and how many metres right of the middle. */
@@ -26,22 +28,27 @@ export interface Round {
 }
 
 const FIRST: Round = {
-  update: '', herd: 0, stranded: [[50, -6.6], [72, 6.8], [94, -7.4], [115, 7.6]], waves: 5, rocks: 2, flow: 5, wave: 0.3, crew: 0.7,
-  bridge: false, tired: false, hour: 0, sheds: ['barrels', 'piano'],
+  update: '', nothing: 'THERE IS NOTHING HERE YET.', herd: 0, stranded: [[50, -6.6], [72, 6.8], [94, -7.4], [115, 7.6]],
+  waves: 5, rocks: 2, flow: 5, wave: 0.3, crew: 0.7, bridge: false, tired: false, hour: 0, sheds: ['barrels', 'piano'],
 }
 export function roundOf(level: number, best = 0): Round {
   if (level <= 0) return FIRST
   if (level === 1) return {
-    ...FIRST, update: 'NOW WITH MORE OXEN', herd: 6, stranded: [[64, 7], [100, -7.4]], flow: 5.3, crew: 0.9, bridge: true, sheds: ['anvil', 'piano'],
+    ...FIRST, update: 'NOW WITH MORE OXEN', nothing: 'THERE IS STILL NOTHING HERE.', herd: 6, stranded: [[64, 7], [100, -7.4]],
+    flow: 5.3, crew: 0.9, bridge: true, sheds: ['anvil', 'piano'],
   }
   if (level === 2) return {
-    ...FIRST, update: 'NOW GREG IS TIRED', herd: 4, stranded: [[56, -7], [80, 7], [108, -7.6]], waves: 6, flow: 5.5, wave: 0.33, crew: 0.9,
-    tired: true, sheds: ['barrels', 'anvil'],
+    ...FIRST, update: 'NOW GREG IS TIRED', nothing: 'NOTHING. BUT NOW WITH OXEN.', herd: 4, stranded: [[56, -7], [80, 7], [108, -7.6]],
+    waves: 6, flow: 5.5, wave: 0.33, crew: 0.9, tired: true, sheds: ['barrels', 'anvil'],
   }
   const sheds = [['barrels', 'piano'], ['anvil', 'piano'], ['barrels', 'anvil']] as const
-  const news = ['NOW WITH TOO MANY OXEN', 'NOW WITH NIGHT', 'NOW WITH EVEN MORE OXEN', 'NOW WITH NIGHT AGAIN']
+  const news = [
+    ['NOW WITH TOO MANY OXEN', 'NOTHING. GREG IS SURE OF IT.'], ['NOW WITH NIGHT', 'NOTHING. BUT NOW IN THE DARK.'],
+    ['NOW WITH EVEN MORE OXEN', 'NOTHING. AND IT IS FULL.'], ['NOW WITH NIGHT AGAIN', 'STILL DARK. STILL NOTHING.'],
+  ] as const
+  const [update, nothing] = news[(level - 3) % news.length]!
   return {
-    update: news[(level - 3) % news.length]!, herd: Math.max(9, best + 2) - 1,
+    update, nothing, herd: Math.max(9, best + 2) - 1,
     stranded: level % 2 ? [[60, 7]] : [[60, -7], [102, 7.4]],
     waves: 6 + (level % 3), rocks: 2 + (level % 3),
     flow: 6, wave: 0.36, crew: 0.95, bridge: level % 3 === 0, tired: false, hour: level % 2 ? 0 : 8.4, sheds: sheds[level % 3]!,

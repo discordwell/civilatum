@@ -75,7 +75,7 @@ export const mouseGame: Game<Rules> = {
   },
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
-  goal: (r) => ({ have: r.greens.filter((g) => g.faint).length, need: r.need, done: !!r.won, unit: 'green things' }),
+  goal: (r) => ({ have: r.greens.filter((g) => g.faint).length, need: r.need, done: !!r.won, unit: r.need === 1 ? 'green thing' : 'green things' }),
   eye(r, s, w, own, shape = 16 / 9) {
     const { start } = w.map
     const title = r.car ? behindCar(start, shape) : behindHim(start, shape)
