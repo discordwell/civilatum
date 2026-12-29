@@ -10,13 +10,13 @@ import { STUFF, type Place, type Prop } from '../../types'
 
 const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55), STUFF.card) }
 export const yard: Place = {
-  id: 'yard', file: 'yard_final', x: 60, z: 122, rx: 24, rz: 20,
+  id: 'yard', file: 'yard_final', x: -126, z: 228, rx: 24, rz: 20,
   land: (x, z, y) => y + 1,                                          // the island's height comes in, yours goes out
   paint: () => ({ floor: 'dirt' }),                                  // null leaves the island's
-  roads: [{ id: 'yard.lane', wide: 5, points: [[76, 157], [66, 138], [58, 124]] }],
+  roads: [{ id: 'yard.lane', wide: 5, points: [[-79, 157], [-104, 190], [-122, 216]] }],
   build(site) {
-    for (let i = 0; i < 5; i++) site.put(crate, 52 + i * 3, 116, { yaw: i })
-    site.spot('view', 60, 134, Math.PI / 2)
+    for (let i = 0; i < 5; i++) site.put(crate, -134 + i * 3, 224, { yaw: i })
+    site.spot('view', -126, 240, Math.PI / 2)
   },
 }
 ```
@@ -30,7 +30,7 @@ export const yard: Place = {
   plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
 - **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
 
-**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:60,30,170,60,5,120`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
+**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
 `world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
 
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow (`world.cost()`). `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. The whole island is built in under 1.5 s.
