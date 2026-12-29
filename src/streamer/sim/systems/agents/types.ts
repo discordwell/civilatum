@@ -1,6 +1,7 @@
 // The terminals: in each the player types a prompt, and one Claude builds VIBESLOP from it in three passes. It costs
 // money by the second.
-import type { FeatureId } from '../../../builds'
+import type { BugId, FeatureId } from '../../../builds'
+import type { Beat, TapeOn } from '../../../content/allowed'
 import type { MomentKind, Rung } from '../../../content/coding'
 
 export type { Rung }
@@ -20,6 +21,7 @@ export interface Ask {
   risky: boolean
   state: 'coming' | 'asking' | 'allowed' | 'denied'
   waited: number // real seconds it has been asking
+  third?: boolean // it has the third button: settled as it asks, so that no card changes under a hand
 }
 
 /** One pass of a job and what it rolled as it began. Its points land as it ends. Every time in it is a work second of the job. */
@@ -74,13 +76,39 @@ export interface PromptLine {
   at: number // characters typed: the cursor in text
 }
 
-/** you: what the player sent, as Claude Code shows your own message above its answer. */
-export type LineKind = 'you' | 'tool' | 'think' | 'banner' | 'warn' | 'ask' | 'reply' | 'receipt' | 'error'
+/** you: what the player sent, as Claude Code shows your own message above its answer. own: what he allowed himself. */
+export type LineKind = 'you' | 'tool' | 'think' | 'banner' | 'warn' | 'ask' | 'reply' | 'receipt' | 'error' | 'own'
 
 /** One line the terminal printed. */
 export interface Line {
   text: string
   kind: LineKind
+}
+
+/** "Yes, and don't ask again" (own.ts): this Claude asks nothing until midnight. `next`: seconds of work to what he allows himself next. */
+export interface Trust {
+  at: number // clock sec
+  next: number
+}
+
+/** What he has just allowed himself, as his card says it for AGENTS.slipSec. */
+export interface Slip {
+  text: string
+  at: number // clock sec
+}
+
+/** Something a Claude allowed himself: a row of content/allowed.ts, each once a run. */
+export interface Own {
+  id: string
+  day: number
+  sec: number
+}
+
+/** A line of his scene in chat that is still to come. `who`: the viewer who is a, and who is b. */
+export interface Cue {
+  at: number
+  beat: Beat
+  who: { a: string; b: string }
 }
 
 /** A terminal's number: its pane is `term:<n>` and Alt+4..7 reaches it. */
@@ -100,6 +128,8 @@ export interface Terminal {
   script: { id: string; t: number; beat: number } | null // a moment script playing in it
   event: 'explosion' | 'tierUp' | 'apology' | null // the next suggestion answers this
   scene: Scene | null
+  trust?: Trust | null
+  slip?: Slip | null
 }
 
 export interface AgentsDay {
@@ -130,6 +160,13 @@ export interface AgentsState {
   /** What the terminals have said, by its text as written, and when last: words.ts fresh() says nothing twice by it. */
   said: Record<string, number>
   today: AgentsDay
+  yes: number // to a permission prompt, in the run
+  own: Own[]
+  ownBugs: BugId[] // what came in with work he did unasked
+  title: { text: string | null } | null // his title for today's stream; null in it: the day's own, sorted
+  tape: { on: TapeOn; text: string; until: number } | null // clock sec
+  guys: number // of him in the game
+  acting: Cue[]
 }
 
 export type AgentsAction =
@@ -137,7 +174,7 @@ export type AgentsAction =
   | { type: 'agents/mash'; term: number; keys: number } // mash mode: keys mashed into the prompt line
   | { type: 'agents/back'; term: number; to: number } // Backspace, Option+Backspace: the prompt typed only up to `to`
   | { type: 'agents/send'; term: number } // Enter
-  | { type: 'agents/answer'; term: number; allow: boolean } // Y or N to a permission prompt
+  | { type: 'agents/answer'; term: number; allow: boolean; always?: boolean } // to a permission prompt; always: and don't ask again
   | { type: 'agents/fast'; on: boolean }
   | { type: 'agents/pause'; paused: boolean } // PAUSE IT
   | { type: 'agents/open' } // another terminal, up to four
@@ -146,6 +183,7 @@ export type AgentsEvent =
   | { type: 'agents/receipt'; term: number; feature: FeatureId; points: number; cost: number; text: string }
   | { type: 'agents/moment'; kind: MomentKind; term: number | null; seen: boolean } // chat picks its lines by kind
   | { type: 'agents/notice'; text: string } // a toast or a desktop notification
+  | { type: 'agents/own'; term: number; id: string } // he has allowed himself something
   // why: what the player reads; cost: what a start needed that the balance could not cover (a refusal for money)
   | { type: 'agents/refused'; term: number | null; why: string; cost?: number }
 

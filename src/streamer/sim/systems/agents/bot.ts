@@ -14,7 +14,7 @@ import { CLOCK } from '../clock'
 import { canAfford, incomeRate } from '../money'
 import { burnRate, showingTurn, startCost, ticketFor } from './jobs'
 import { AGENTS } from './tuning'
-import type { Terminal } from './types'
+import type { Ask, Terminal } from './types'
 
 /** How a bot codes. A profile without one never touches the terminals. */
 export interface CodeStyle {
@@ -26,6 +26,8 @@ export interface CodeStyle {
   seeTurn: number // the share of wrong turns it notices and steers
   permSec: number // how long it takes to answer a permission prompt
   permRight: number // how often it answers one right
+  /** It presses "Yes, and don't ask again" where a prompt has it, as everybody does in the end. */
+  trusts?: boolean
   fast: boolean // it wants Fast
   /**
    * How it treats money: Fast only while the balance and credit, past what it keeps (codeActions' `keep`), carry this
@@ -69,6 +71,9 @@ export const makeCoder = (): Coder => ({
   sentAt: {},
   heldFast: false,
 })
+
+/** It answers this prompt with the third button. */
+export const trusts = (style: CodeStyle, ask: Ask): boolean => style.trusts === true && ask.third === true
 
 /** Before a stream: it opens the terminals it keeps. */
 export function setUpCode(s: GameState, style: CodeStyle): Action[] {
@@ -153,11 +158,11 @@ export function codeActions(
     let due = c.asks.find((x) => x.term === t.id && x.job === t.job!.id)
     if (!due) {
       const right = chance(dice, style.permRight)
-      due = { term: t.id, job: t.job!.id, at: now + style.permSec, allow: right === !ask.risky }
+      due = { term: t.id, job: t.job!.id, at: now + style.permSec, allow: right === !ask.risky || trusts(style, ask) }
       c.asks.push(due)
     }
     if (now >= due.at) {
-      out.push({ type: 'agents/answer', term: t.id, allow: due.allow })
+      out.push({ type: 'agents/answer', term: t.id, allow: due.allow, ...(trusts(style, ask) && { always: true }) })
       c.asks = c.asks.filter((x) => x !== due)
     }
   }

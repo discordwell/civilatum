@@ -27,6 +27,7 @@ import {
   tickJobs,
   working,
 } from './jobs'
+import { tickActing, trustOver } from './own'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
 import { fill, heard, justSaid, lettersToSend, print, promptPower, say } from './words'
@@ -84,11 +85,19 @@ export const agentsSystem: System = {
       dice: { rng: (s.seed ^ 0x5bd1e995) | 0 },
       said: {},
       today: freshDay(),
+      yes: 0,
+      own: [],
+      ownBugs: [],
+      title: null,
+      tape: null,
+      guys: 0,
+      acting: [],
     }
   },
   onDayStart(s) {
     const a = s.agents
     a.today = freshDay()
+    trustOver(s)
     if (!dayOne(s) && a.terminals.length === 0) openTerminal(s)
     feedCode(s)
   },
@@ -116,6 +125,7 @@ export const agentsSystem: System = {
   },
   tick(s, dt) {
     tickJobs(s, dt)
+    tickActing(s, dt)
     feedCode(s)
   },
   handle(s, a) {
@@ -201,7 +211,7 @@ function act(s: GameState, a: AgentsAction): void {
     }
     case 'agents/answer': {
       const t = termOf(s, a.term)
-      if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow)
+      if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow, a.always)
       return
     }
     case 'agents/fast': {

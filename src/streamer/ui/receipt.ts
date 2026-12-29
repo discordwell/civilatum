@@ -53,6 +53,7 @@ export function dayReceipt(r: Receipts, day: number): DayReceipt {
     { label: L.credit, amount: r.creditUsed },
     { label: L.autoSpin, amount: -r.spent.autoSpin },
     { label: L.scams, amount: -(r.spent.scams ?? 0) },
+    { label: L.claude, amount: -(r.spent.claude ?? 0) },
   ]
   // The lines add up to the net: what came in and went out is every change to the balance.
   const net = r.closeBalance - r.openBalance

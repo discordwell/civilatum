@@ -7,12 +7,12 @@ import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
 
 /**
  * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
- * whose letter he answered.
+ * whose letter he answered, Claude himself.
  */
-export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask' | 'letter'
+export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask' | 'letter' | 'claude'
 
-/** The badge before a name. */
-export type Badge = 'sub' | 'og' | 'gifter' | 'vip' | 'mod'
+/** The badge before a name. Claude's he has made himself. */
+export type Badge = 'sub' | 'og' | 'gifter' | 'vip' | 'mod' | 'claude'
 
 /** A viewer's message. `hue` is the name's colour, an index into the view's palette of CHAT.hues. */
 export interface ChatMessage {
@@ -179,6 +179,7 @@ export interface ChatState {
   pointed: number | null // the pointer rests on it: point and talk
   closed: { at: number }[] // answered or done in the last minute
   air: { on: string; at: number } // what the stream shows, and since when
+  slow: { from: number; until: number } | null // clock sec: slow mode, Claude's idea
   laughs: number // clock sec until which its faces laugh, whatever it thinks of the stream
   owed: number // lines owed to the feed
   waves: Wave[]

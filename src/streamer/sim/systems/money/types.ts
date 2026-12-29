@@ -3,8 +3,8 @@
 
 /** Where money comes from. subs: subs and bits, a steady trickle with viewers and interest. */
 export type IncomeKind = 'subs' | 'donations' | 'gifts' | 'payouts' | 'sponsors' | 'gacha'
-/** Where it goes. scams: what a scam email's link took (the inbox). */
-export type SpendKind = 'tokens' | 'gacha' | 'autoSpin' | 'scams'
+/** Where it goes. scams: what a scam email's link took (the inbox). claude: what he bought unasked (agents/own.ts). */
+export type SpendKind = 'tokens' | 'gacha' | 'autoSpin' | 'scams' | 'claude'
 
 /** One day's receipts, for the summary. */
 export interface Receipts {

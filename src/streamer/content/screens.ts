@@ -361,6 +361,7 @@ export const DAY_RECEIPT = {
     credit: 'PAID BY CREDIT',
     autoSpin: 'CLAUDE AUTO-SPIN',
     scams: 'SCAMS',
+    claude: 'CLAUDE, UNASKED',
     net: 'NET',
   },
   // The day in figures, under NET. (user, 2026-12-15) "All emails have to be responded to within a day.": the slip counts

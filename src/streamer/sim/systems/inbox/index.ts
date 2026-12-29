@@ -1,6 +1,7 @@
 // The inbox system: mail arrives (the random pool live and at dawn, and triggered mail when something happens), the
 // player opens one and takes a choice, and the choice does what the mail says. Sponsors' strings become deals kept
 // here until they pay or are pulled. The inbox has its own dice, so mail never moves the rest of the game's rolls.
+import { ALLOWED_BY_ID, ALLOWED_LETTER } from '../../../content/allowed'
 import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import type { GuestId, InChat, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
@@ -111,6 +112,7 @@ export const inboxSystem: System = {
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
     deliverAdvance(s)
+    deliverAllowed(s)
     deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
@@ -302,6 +304,33 @@ function deliverAdvance(s: GameState): void {
 }
 
 /**
+ * The morning after "Yes, and don't ask again" (sim/systems/agents/own.ts) Claude writes what he allowed himself, and what each
+ * came to: what one could see of it first.
+ */
+function deliverAllowed(s: GameState): void {
+  const did = s.agents.own.filter((o) => o.day === s.clock.day - 1).map((o) => ALLOWED_BY_ID[o.id]).filter((x) => x !== undefined)
+  if (did.length === 0) return
+  const seen = [...did.filter((x) => x.does), ...did.filter((x) => !x.does)].slice(0, ALLOWED_LETTER.most)
+  const all = MAILS.filter((d) => d.trigger === 'allowed')
+  const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
+  // In the order in which he did it.
+  const m = deliver(s, next.id, -1)
+  if (m) m.did = { ids: did.filter((x) => seen.includes(x)).map((x) => x.id), more: did.length - seen.length }
+}
+
+/** The letter `def` that waits for an answer, and that the player has not in his hand. */
+export const letterFrom = (s: GameState, def: string): Mail | null =>
+  s.inbox.mail.find((m) => m.def === def && pending(m) && m.typed === 0 && m.id !== s.inbox.open) ?? null
+
+/** Somebody has answered it for him. */
+export function putAway(s: GameState, def: string): void {
+  const m = letterFrom(s, def)
+  if (!m) return
+  m.state = 'done'
+  s.inbox.today.answered++
+}
+
+/**
  * The washed streamer's mail, an easter egg for a player who wrecks the channel on purpose. (user, 2026-12-19) "this
  * is more of an easter egg for someone who intentionally fucks the game up". It comes in the morning once the channel
  * grew to INBOX.washed.grownFans or more at some stream's close, has fallen to INBOX.washed.downShare of that peak or
@@ -354,9 +383,9 @@ function varsNow(s: GameState, d: MailDef): MailVars {
 }
 
 /** A mail arrives now (`at` is the clock sec, or -1 overnight); `pay`, the sum it brings where no text of its names one. */
-export function deliver(s: GameState, def: string, at: number, pay?: number): void {
+export function deliver(s: GameState, def: string, at: number, pay?: number): Mail | null {
   const d = MAIL_BY_ID[def]
-  if (!d) return
+  if (!d) return null
   const box = s.inbox
   const m: Mail = {
     id: s.nextId++,
@@ -376,6 +405,7 @@ export function deliver(s: GameState, def: string, at: number, pay?: number): vo
   trim(s)
   const amount = d.amount !== undefined || pay !== undefined ? { amount: m.vars.pay } : {}
   emit(s, { type: 'inbox/arrived', id: m.id, def, kind: d.kind, ...amount })
+  return m
 }
 
 /** Keep the list short: finished mail goes first, oldest first, then read noise. */

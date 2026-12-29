@@ -45,6 +45,7 @@ export type MailPaper =
   | 'cutout' // letters cut out of a paper: hate
   | 'prize' // you won!!
   | 'guest' // a guest's own
+  | 'list' // what Claude has ticked off
 
 /** When a mail is sent. A mail with no trigger is in the random pool: one every 40 to 80 s live, 2 to 4 at dawn. */
 export type MailTrigger =
@@ -57,6 +58,7 @@ export type MailTrigger =
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
   | 'advance' // the morning after a day that ended with too little for the next one (deliverAdvance): in turn
+  | 'allowed' // the morning after Claude need not ask (deliverAllowed): in turn
   | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
@@ -151,6 +153,14 @@ const claimPay = (amount: number): MailChoice => ({
 /** What Streamr sends him the morning after he burned it all: the mail's own {pay}, whatever that is. */
 const advance = (...chat: InChat[]): MailChoice => ({
   verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'pay' }], chat,
+})
+/** The letter of the morning after "Yes, and don't ask again": his list (content/allowed.ts) stands where the body is. */
+const allowed = (id: string, text: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
+  id: `allowed-${id}`, kind: 'notice', paper: 'list', trigger: 'allowed',
+  from: { name: 'Claude', address: 'me@vibeslop.example' },
+  subject: 'Things I allowed myself yesterday',
+  body: '',
+  choices: [archive(), reply(text, ...chat)],
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -700,6 +710,13 @@ export const MAILS: readonly MailDef[] = [
   // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free tokens
   // and a lot of interest." (user, 2026-12-15) Each guest writes their own.
   ...ROSTER.map((g) => inviteOf(g.id)),
+
+  // ---------- what Claude did with "Yes, and don't ask again" ----------
+  allowed('what', 'you did WHAT', ['claude', 'All of it. In that order.']),
+  allowed('back', 'put it back. all of it', ['claude', 'I have put back 5 things.'], ['claude', 'They were 6 before.']),
+  allowed('never', 'ok never again', ['claude', 'Understood. See you at the first question.']),
+  allowed('one', 'ok one of those was good', ['claude', 'Which one.'], ['claude', 'I need to know which one.']),
+  allowed('who', 'WHO TOLD YOU TO DO THAT', ['claude', 'I asked. I said yes.']),
 
   // ---------- notices: noise ----------
   {

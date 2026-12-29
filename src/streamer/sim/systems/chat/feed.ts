@@ -388,12 +388,16 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
+/** Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). */
+const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
 function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
-  const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
+  // While Claude has a scene in chat the others mostly look on.
+  const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s)) * (claudeActs(s) ? CHAT.lookOn : 1)
   if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
     const line = stage ? draw(s, sentences(stage.lines), stage.vars, stage.rest) : sentence(s)
     if (line === '') return
@@ -499,6 +503,12 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
+
+  if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
+    c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)
+    c.waves = []
+    return
+  }
 
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.

@@ -93,6 +93,7 @@ function freshStream(s: GameState, c?: ChatState): ChatState {
     pointed: null,
     closed: [],
     air: { on: '', at: 0 },
+    slow: null,
     laughs: 0,
     owed: 0,
     waves: [],
@@ -395,6 +396,18 @@ function donated(s: GameState, amount: number): void {
   const own = c.pendingDono?.amount === amount ? c.pendingDono : null
   if (own) c.pendingDono = null
   c.donos.push({ amount, from: own?.from ?? null, ...(own?.wrote && { wrote: own.wrote }) })
+}
+
+/** Somebody on the desk gives money of his own accord, with a word. */
+export function donateAs(s: GameState, from: string, amount: number, wrote: string): void {
+  s.chat.donos.push({ amount, from, wrote })
+  earn(s, amount, 'gifts')
+}
+
+/** And subscribes. */
+export function subscribeAs(s: GameState, from: string): void {
+  alertLine(s, 'sub', from, {}, 0, '')
+  emit(s, { type: 'chat/alert', alert: 'sub', from, amount: 0 })
 }
 
 /** The donation told next: what a shout-out drew first, then the biggest. */
