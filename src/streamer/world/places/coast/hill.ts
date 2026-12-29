@@ -14,10 +14,10 @@ import type { Bird } from './flock'
 
 export const CHAIR = { x: -82.5, z: -291, yaw: (28 * Math.PI) / 180 } as const
 const ID = 'coast.hill'
-/** The way up, round by the east with the bay below. */
+/** The way up, round by the west: the row has the other side. */
 export const UP: Road = {
   id: 'coast-up', wide: 3, steep: 14, dish: 0.06, bridge: false, paint: { floor: 'dirt', tint: [0.93, 0.8, 0.55] },
-  points: [[-68, 0.75, -262], [-63.5, 1.7, -269], [-61.8, 3.4, -277], [-64.5, 5.2, -285], [-71, 7, -290], [-77.5, 8.3, -289.5]],
+  points: [[-70.5, 1.0, -256], [-78, 2.2, -262], [-87, 3.9, -267], [-92.5, 5.6, -275.5], [-92.5, 7.2, -284], [-87.5, 8.4, -289.5]],
 }
 
 interface Hill { /** When she came, how often he has been back since, and whether he has gone in between. */ came: number; visits: number; away: boolean; tick: number; calm: number }

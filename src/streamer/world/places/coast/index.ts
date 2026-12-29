@@ -13,7 +13,7 @@ import { CALM, CHAIR, hill, UP } from './hill'
 import { hotel, LANE } from './hotel'
 import { DOCK, dockY, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
-import { posts } from './row'
+import { posts, twins } from './row'
 import { runs, surf } from './surf'
 import { VIEWS } from './views'
 import { homes, wild } from './wild'
@@ -22,10 +22,12 @@ import { homes, wild } from './wild'
 export const coast: Place = {
   id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP],
   light: { top: [0.26, 0.74, 0.96], low: [0.93, 0.95, 0.95], glow: [1.1, 1.04, 0.95], shade: [0.76, 0.64, 0.86], haze: [120, 620], clouds: 0.5, rain: 0 },
-  build(site) {
+  *build(site) {
     boards(site)
     pier(site)
+    yield
     decor(site)
+    yield
     find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
     find(site, 'sombrero', 0, 0, { on: GIANT, at: [0, 0, 0], large: 6.4 })
     // It goes out with every wave and comes in with the next.
@@ -42,12 +44,21 @@ export const coast: Place = {
       const [x, z] = [PALM.x + Math.cos(a) * PALM.r, PALM.z + Math.sin(a) * PALM.r]
       still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2 })
     }
+    const row = posts(site)
+    yield
     const loose = wild(site, homes(site))
+    yield
     site.actor(loose.actor)
     site.actor(surf(site))
-    const [guests, captains, high, one] = [hotel(site), boats(site), clouds(site), hill(site)]
+    const guests = hotel(site)
+    yield
+    const captains = boats(site)
+    const high = clouds(site)
+    yield
+    const one = hill(site)
     edge(site)
-    site.actor(flock(posts(site), still, [holeBirds, loose.birds, guests, captains, high, one]))
+    yield
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one]))
     site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)
