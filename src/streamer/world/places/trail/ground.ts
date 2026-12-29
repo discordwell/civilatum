@@ -17,15 +17,20 @@ export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
 export const roads: readonly Road[] = [
-  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
+  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 6, 95], [-223, 5.4, 91], [-232, 5, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
-  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215.4, 81], [-222, 89], [-236, 97], [-246, 104], [-246, 118]] },
+  // It begins as high and as wide as the head of the plank: two points with a height, for one alone is not kept.
+  { id: 'trail.herd', wide: 5, wides: [2.4, 2.8, 4.4, 5, 5, 5, 5], paint: dirt, steep: 13, bridge: false, points: [[-215.9, 2.5, 82.2], [-222, 3.9, 84.2], [-229.5, 87.8], [-237.5, 90.2], [-244, 96.5], [-246, 105], [-246, 118]] },
   { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-235.8, 3.2, 79], [-236, 3.05, 76.6]] },
   { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-286, 7], [-305, 16.5]] },
 ]
 
-const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])[] = [[-215, 78.5, 2.8, 23], [-236, 78, 3.05, 15], [-236, 40, 3.05, 17]]
+/** Both ends of the footbridge. */
+const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])[] = [[-236, 78, 3.05, 15], [-236, 40, 3.05, 17]]
+/** Where the wagons went in: the shore is the island's own here, no steeper than 24 degrees, and whoever falls off the plank rolls out of the
+ * water on either side of it. The waves and the quay begin behind it. */
+const beach = (x: number, z: number): number => rise(-234, -226, x) * (1 - rise(-207, -200, x)) * (1 - rise(93, 101, z))
 
 /** How far a point is from the main street, which is level. */
 const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
@@ -36,7 +41,7 @@ export function land(x: number, z: number, y: number): number {
   const quay = (1 - rise(wide, wide + 6, street(x, z))) * rise(178, 184, Math.hypot(x, z))
   // And under THE WEST it is level.
   const cape = (1 - rise(9, 17, Math.hypot(x - WEST.x, z - WEST.z))) * rise(-1, 3, y)
-  return mix(mix(prairieAt(x, z, y), 6.3, quay), WEST.y, cape)
+  return mix(mix(mix(prairieAt(x, z, y), 6.3, quay), WEST.y, cape), y, beach(x, z))
 }
 function prairieAt(x: number, z: number, y: number): number {
   if (y < 2.5) return y
@@ -45,7 +50,6 @@ function prairieAt(x: number, z: number, y: number): number {
   // The waves run out at the hill, and at the trough: the train goes round on the level, and the oxen stand on it.
   const calm = rise(HILL.r + 18, HILL.r + 34, Math.hypot((x - HILL.x) * 0.87, z - HILL.z)) * rise(2, 16, Math.hypot(Math.max(0, Math.abs(x + 200) - 14), Math.max(0, Math.abs(z - 112) - 7)))
   let out = Math.max(y + wave * calm, 6.2 * rise(2.5, 5, y) + hill)
-  // Down to the water: where the wagons went in, and at both ends of the footbridge.
   for (const [fx, fz, low, wide] of FORDS) out = mix(Math.min(low, out), out, rise(2.5, wide, Math.hypot(x - fx, z - fz)))
   return mix(y, out, beyond(x, z))
 }
