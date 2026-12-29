@@ -113,12 +113,16 @@ export function usePlaytest<S extends PlayState>(
   // Callbacks and flags change without restarting the playtest.
   const live = useRef({ props, game })
   live.current = { props, game }
-  const run = useRef({ advance: (_now: number): void => {}, reported: false })
+  const run = useRef({ advance: (_now: number): void => {}, handIn: () => {}, reported: false })
 
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(state(), words),
     say: (words, key, late) => wordsReport(state(), words, key, late),
-    quit: () => quit(state()),
+    // Handed in at once: a picture that has stopped moving would never do it.
+    quit: () => {
+      quit(state())
+      run.current.handIn()
+    },
     state,
   }))
 
@@ -164,6 +168,14 @@ export function usePlaytest<S extends PlayState>(
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
 
+    run.current.handIn = () => {
+      const { props: p } = live.current
+      if (p.paused || s.phase !== 'over' || reported) return
+      reported = true
+      const rest = unsent()
+      if (p.onMoments && rest.length > 0) p.onMoments(rest)
+      p.onReport(playtestReport(s))
+    }
     run.current.advance = (now: number) => {
       const { props: p, game: g } = live.current
       // A paused stream: the drive stands where it was, and goes on from that tick (verify-shell-w3e-r2).
@@ -197,16 +209,11 @@ export function usePlaytest<S extends PlayState>(
         played = false
         lastPlayedAt = now
       }
-      if (sending && s.phase === 'over' && !reported) {
-        reported = true
-        const rest = unsent()
-        if (p.onMoments && rest.length > 0) p.onMoments(rest)
-        p.onReport(playtestReport(s))
-      }
+      run.current.handIn()
       if (++frames % 2 === 0) setFrame(frames)
     }
     return () => {
-      run.current.advance = () => {}
+      run.current.advance = run.current.handIn = () => {}
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)

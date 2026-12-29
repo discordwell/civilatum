@@ -8,13 +8,13 @@ import type { Loaded } from './worldGame'
 
 export default function WorldPicture({ g, now, frame, look, press, sound, talking }: {
   g: Loaded
-  /** The state of the last frame: its light and style are told by it. */
+  /** The state of the last frame: the game's own light and style go by it. */
   now: State
   frame: (now: number) => State
   look: Look
   /** Something over the picture was pressed: the key that does the same. Left out, nothing lies over it. */
   press?: (key: string) => void
-  /** Null while nobody is to hear it: on autopilot, off the air, in a pause. */
+  /** Where it is heard; null while nobody is to hear it. */
   sound?: () => Out | null
   talking?: boolean
 }) {
@@ -28,10 +28,10 @@ export default function WorldPicture({ g, now, frame, look, press, sound, talkin
       eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own)))}
       look={{ ...look, ...game.look?.(now.game, now, w) }}
       more={game.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, w, shot))}
+      him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}
       sound={sound}
       talking={talking}
       hear={game.hear && ((s) => game.hear!(s.game, s, w))}
-      him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}
     >
       {press && Over ? (s, shot) => <Over r={s.game} s={s} w={w} shot={shot} press={press} /> : undefined}
     </WorldView>

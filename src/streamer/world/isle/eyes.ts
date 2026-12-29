@@ -47,6 +47,13 @@ function behind(s: State, eye: Eye, { u, low }: { u: number; low: number }): Eye
   return { ...eye, at: [at[0], Math.min(at[1], s.ride.at[1] + low), at[2]], aim: round(eye.aim) }
 }
 
+/** A postcard: the eye goes back and up and opens, and he sits small in the corner of it. */
+function wider(s: State, eye: Eye, u: number): Eye {
+  const him = s.ride.at
+  const [x, z] = [eye.at[0] - him[0], eye.at[2] - him[2]]
+  return { ...eye, at: [him[0] + x * (1 + 0.45 * u), eye.at[1] + 3.2 * u, him[2] + z * (1 + 0.45 * u)], aim: [eye.aim[0] - x * 0.6 * u, eye.aim[1] + 0.8 * u, eye.aim[2] - z * 0.6 * u], wide: eye.wide + 0.2 * u }
+}
+
 /** The same way, but so far from what it looks at. */
 function apart(eye: Eye, far: number): Eye {
   const d = [0, 1, 2].map((k) => eye.at[k] - eye.aim[k])
@@ -56,9 +63,10 @@ function apart(eye: Eye, far: number): Eye {
 }
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
-export function islandEye(w: World, s: State, own: Eye): Eye | null {
+export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   const held = machineEye(w, s) ?? skyEye(w, s)
   if (held) return held
+  if (card > 0) return wider(s, own, card)
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
   if (s.ride.at[1] > 1200) return apart(own, 12.5)
   const t = tight(w, s.ride.at)

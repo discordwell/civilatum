@@ -1,7 +1,7 @@
 import { atIn, box, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { at, line, puff } from '../../../../roll/props/kit'
 import { STUFF } from '../../../types'
-import { BRIDGE, drift, TINT, land, PLATE, SHEDS, WATER } from '../course'
+import { BRIDGE, drift, TINT, land, PLATE, SHEDS, SIGN, WATER } from '../course'
 import { porch as building } from '../../../places/trail/things'
 import type { Run } from '../run'
 import { peg } from './peg'
@@ -26,7 +26,7 @@ export function porch(s: Sink, r: Run, now: number, him: V3): void {
 /** Nobody ever drowns here. Whoever fell in is there already, dry, beside the sign, and waits. */
 export function first(s: Sink, r: Run, now: number, him: V3): void {
   r.pegs.filter((p) => p.where === 'west').forEach((p, i) => {
-    const o: V3 = [PLATE.x - 3.5 + i * 0.4, PLATE.y + (r.now === 'west' ? Math.max(0, Math.sin(now / 6 + i * 2)) * 0.5 : 0), PLATE.z + 4.5 - i * 2.2]
+    const o: V3 = [SIGN.x + 1.5 - i * 1.7, PLATE.y + (r.now === 'west' ? Math.max(0, Math.sin(now / 6 + i * 2)) * 0.5 : 0), SIGN.z + 5 + i * 0.6]
     const f = stand(o, toward(o, him))
     peg(s, f, p.who)
     box(s, at(f, [0, 0.35, 0.85]), [0.38, 0.32, 0.16], TINT.brown)

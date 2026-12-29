@@ -3,7 +3,7 @@ import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
 import type { Car, Input, Moment, Spot, State, V3, World } from '../../types'
 import { blastOf, fly, type Blast } from './blast'
-import { FLATS, lies, sway, topple, type Flats } from './flats'
+import { FLATS, lies, stands, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
 import { LANE, laneAt, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { mouth, mumble, quiet, utter, type Mouth } from './mouth'
@@ -195,7 +195,7 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     const [dx, dz] = [g.at[0] - him[0], g.at[2] - him[2]]
     const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
     const ahead = dx * cy - dz * sy, aside = dx * sy + dz * cy
-    const soon = !s.fall && c.v > 2 && ahead > 0 && ahead < 3.2 + c.v * 0.3 && Math.abs(aside) < 3.3
+    const soon = !s.fall && c.v > 2 && ahead > 0 && ahead < 3.6 + c.v * 0.34 && Math.abs(aside) < 3.3
     if (!soon && Math.hypot(dx, dz) > (s.fall ? 2 : 3.7)) return
     // Out of his way, to the side it stands on; right before him it goes where he does not turn.
     const over = Math.abs(aside) > 0.9 ? Math.sign(aside) : -turnOf(i)
@@ -215,10 +215,16 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
 // ---- the town
 
 function town(r: Rules, s: State, c: Car, plan: Plan): void {
-  const t = plan.town
-  if (!t) return
+  const t = plan.town, flats = s.cast[FLATS] as Flats | undefined
+  if (!t || !flats) return
   const [u, w] = LANES[t.lane]!.uw(c.at)
-  if (Math.abs(w) < LANE.half && u > 1 && u < LANE.long) topple(s, plan.flats, t.first, -1, 0.8)
+  if (Math.abs(w) > LANE.half || u < 1 || u > LANE.long) return
+  topple(s, plan.flats, t.first, -1, 0.8)
+  if (u > t.from - 9) topple(s, plan.flats, t.first + 1, -1, 0.7)
+  // The row falls beside him, a house or two before him, however fast he goes.
+  let front = 0
+  while (front < t.many && !stands(s, t.first + 1 + front)) front++
+  flats.hurry = Math.max(0.45, Math.min(3.4, 1.5 + (u + 11 - (22 + front * 6)) * 0.22))
 }
 
 /** The tall house: a nudge, a creak, and all of it comes down on him. He is in the doorway. */
@@ -279,6 +285,8 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
   if (c.v > 6) c.v += (6 - c.v) * 0.12
   if (r.bitten === s.tick) {
     r.bites = Math.min(3, r.bites + 1)
+    // Whoever draws his car leaves out what is missing (hero/garage.ts).
+    c.bug.bites = r.bites
     c.v = Math.max(c.v, 5) + 9
     c.vy += 2.4
     utter(r.mouth, s, 'nom', 1)
@@ -290,7 +298,7 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
 const HOLE = { goes: 20, falls: 68, over: 92 }
 function holes(r: Rules, s: State, c: Car, plan: Plan): void {
   if (s.fall) return
-  const in_ = plan.holes.findIndex(({ at, r: wide }) => Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) < wide * 0.8)
+  const in_ = plan.holes.findIndex(({ at, r: wide }) => Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) < wide * 0.78)
   if (in_ < 0) {
     const old = plan.holes[r.hole]
     if (old && Math.hypot(old.at[0] - c.at[0], old.at[2] - c.at[2]) > old.r + 2.5) r.hole = -1

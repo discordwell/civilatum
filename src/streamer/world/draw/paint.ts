@@ -129,6 +129,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     standing(k, set, view.vp, view.at, 1, true, dress)
     const { ground } = k.map!
     begin(set.water)
+    gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
     ground.bind(set.water, 4)
     ground.flood(cost)
     begin(set.sky)
@@ -179,7 +180,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform1i(ink.at('layer'), 1)
     gl.uniform1i(ink.at('depth'), 2)
     gl.uniform2f(ink.at('size'), width, height)
-    gl.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
+    gl.uniform3f(ink.at('pen'), pen, NEAR, 0.82)
     gl.uniformMatrix3fv(ink.at('rays'), false, rays(view))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     if (!box) return
@@ -216,7 +217,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const sky = weather(w, eye.at, look, s.night)
     k.tiles()
     k.map!.ground.finish()
-    k.map!.loose.follow(s)
+    k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s)
     k.wind.follow(w, s, eye.at)
     k.live.fill(live)

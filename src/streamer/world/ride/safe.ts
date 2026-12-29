@@ -10,12 +10,12 @@ import { newWheel } from './state'
 
 /** So far below the lowest ground there is nothing any more. */
 const BELOW = 25
-const STUCK = 240
+const STUCK = 270
 
 export function keepSafe(w: World, s: State): void {
   const r = s.ride
   if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
-    const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && !r.stuck
+    const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
       : Math.abs(r.roll) < 0.3
     const g = calm ? w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2]) : null
     if (g && Math.abs(g.y - r.at[1]) < 0.3) s.safe = { at: r.at, yaw: r.yaw }

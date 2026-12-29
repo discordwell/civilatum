@@ -1,4 +1,4 @@
-import { add, box, cross, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, box, cross, mul, turned, unit, within, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { lineOf, onLine } from '../../ride/rails'
 import { STUFF, type Rail, type Site } from '../../types'
@@ -21,22 +21,26 @@ export const footAt = (side: number, over = 0): V3 => {
 
 export function buildRidge(site: Site): void {
   // The plank, from the shoulder of the hill, and a platform on the tip.
-  const top = ridgeAt(LONG - 2.2)
-  const deck = top[1] + 0.12
-  const from: V3 = [226.6, site.land(226.6, 81.5) - 0.05, 81.5]
-  const to: V3 = [top[0] - 1.7, deck, top[2]]
+  const top = ridgeAt(LONG - 1.9)
+  // Level, and flush with the back of the cone where he rolls on.
+  const deck = ridgeAt(LONG - 1.9 - DECK)[1] + 0.02
+  const from: V3 = [220.5, site.land(220.5, 82) - 0.05, 82]
+  const to: V3 = [top[0] - 3.4, deck, top[2]]
   const way = Math.atan2(from[2] - to[2], to[0] - from[0])
   const long = Math.hypot(to[0] - from[0], to[2] - from[2]), rise = Math.atan2(to[1] - from[1], long)
   site.draw((s) => {
-    const n = 12
+    const n = 16
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n
       const p: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u - 0.1, from[2] + (to[2] - from[2]) * u]
-      box(s, turned(p, way, 0, rise), [Math.hypot(long, to[1] - from[1]) / n / 2 - 0.02, 0.1, 1 + (i % 3) * 0.04], PLANK[i % 3], STUFF.wood)
+      box(s, turned(p, way, 0, rise), [Math.hypot(long, to[1] - from[1]) / n / 2 - 0.02, 0.1, 1.2 + (i % 3) * 0.04], PLANK[i % 3], STUFF.wood)
     }
     // It rests on the cone: a platform as wide as a wheel can turn on.
-    box(s, turned([top[0], deck - 0.1, top[2]], GIANT_YAW), [1.9, 0.1, 1.9], PLANK[2], STUFF.wood)
-    for (const x of [-1, 1]) box(s, turned([top[0], deck - 0.32, top[2]], GIANT_YAW), [1.9, 0.12, 0.12 + x * 0], BEAM, STUFF.wood)
+    // Longer to the west, where he comes from: he has to turn on it.
+    box(s, turned([top[0] - 0.9, deck - 0.07, top[2]], GIANT_YAW), [DECK, 0.07, 2.7], PLANK[2], STUFF.wood)
+    // Two short legs on the round of the cone, to both sides.
+    const low = ridgeAt(LONG - 1.9 + DECK - 0.3)
+    for (const z of [-1.7, 1.7]) box(s, turned([low[0] + GIANT.z[0] * z, (low[1] - 0.3 + deck) / 2, low[2] + GIANT.z[2] * z], GIANT_YAW), [0.12, (deck - low[1] + 0.3) / 2, 0.12], BEAM, STUFF.wood)
   }, { solid: true, floor: 'wood', seen: 260 })
   site.draw((s) => {
     for (let i = 1; i < 4; i++) {
@@ -47,6 +51,17 @@ export function buildRidge(site: Site): void {
     }
   }, { solid: true, floor: 'wood', seen: 260 })
 
+  // Where he comes down on the edge of the foot there is a shelf with a board before it, over the road: he has to stop and turn.
+  site.draw((s) => {
+    const f = turned(footAt(0), GIANT_YAW)
+    box(s, within(f, turned([-1.35, -0.04, -1.5], 0)), [2.15, 0.07, 3.6], PLANK[2], STUFF.wood)
+    box(s, within(f, turned([-3.45, 0.62, -1.5], 0)), [0.07, 0.42, 3.6], PLANK[0], STUFF.wood)
+    for (const z of [-4.9, -1.7, 1.7]) {
+      box(s, within(f, turned([-3.4, 0.4, z], 0)), [0.1, 0.62, 0.1], BEAM, STUFF.wood)
+      box(s, within(f, turned([-2, -0.9, z], 0, 0, -0.7)), [1.5, 0.09, 0.09], BEAM, STUFF.wood)
+    }
+  }, { solid: true, floor: 'wood', seen: 260 })
+
   const c = footAt(-9.6)
   find(site, 'crown', c[0], c[2], { y: c[1], abs: true })
 
@@ -54,7 +69,7 @@ export function buildRidge(site: Site): void {
   const e = footAt(-FOOT.half - 0.1, 0.02)
   const at = (d: number, y: number, south = 0): V3 => [e[0] + out[0] * d, y, e[2] + out[2] * d + south]
   const rail: Rail = {
-    id: 'rally.slide', kind: 'slide', reach: 1.3, wide: 0.7,
+    id: 'rally.slide', kind: 'slide', reach: 2.1, wide: 0.7,
     points: [e, at(2.2, e[1] - 0.7), at(7, e[1] - 5.4), at(12.5, e[1] - 11.8), at(17.5, e[1] - 17.6, 0.6), at(21.6, e[1] - 21.6, 3), at(23.6, CARPARK.y + 0.4, 6.5), at(23.8, CARPARK.y + 0.1, 10)],
   }
   site.rail(rail)
@@ -79,6 +94,8 @@ export function buildRidge(site: Site): void {
     legs(s, site, line)
   }, { seen: 500 })
 }
+/** Half the length of the platform. */
+const DECK = 1.7
 const GIANT_YAW = Math.atan2(-GIANT.x[2], GIANT.x[0])
 
 function legs(s: Sink, site: Site, line: ReturnType<typeof lineOf>): void {

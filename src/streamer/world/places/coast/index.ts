@@ -1,27 +1,65 @@
+import { duckling } from '../../isle/duckling'
+import { find } from '../../isle/finds'
 import type { Place } from '../../types'
+import { boats } from './boats'
+import { CLOUDS, clouds } from './clouds'
+import { decor } from './decor'
+import { edge } from './edge'
 import { flock, type Bird } from './flock'
-import { giant, NECK } from './giant'
+import { GIANT, giant, NECK } from './giant'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
-import { DOCK, dockY, PALM, WAY } from './plan'
+import { CALM, CHAIR, hill, UP } from './hill'
+import { hotel, LANE } from './hotel'
+import { DOCK, dockY, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
-import { posts } from './row'
+import { posts, twins } from './row'
+import { runs, surf } from './surf'
 import { VIEWS } from './views'
+import { homes, wild } from './wild'
 
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
-  id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint,
-  light: { top: [0.26, 0.74, 0.96], low: [1, 0.9, 0.86], glow: [1.1, 1.03, 0.9], shade: [0.56, 0.62, 0.92], haze: [120, 620], clouds: 0.5, rain: 0 },
-  build(site) {
+  id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP],
+  light: { top: [0.26, 0.74, 0.96], low: [0.93, 0.95, 0.95], glow: [1.1, 1.04, 0.95], shade: [0.76, 0.64, 0.86], haze: [120, 620], clouds: 0.5, rain: 0 },
+  *build(site) {
     boards(site)
     pier(site)
+    yield
+    decor(site)
+    yield
+    find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
+    find(site, 'sombrero', 0, 0, { on: GIANT, at: [0, 0, 0], large: 6.4 })
+    // It goes out with every wave and comes in with the next.
+    duckling(site, 'coast', -20, shoreZ(-20) + 2, 0.5, { step: (me, s) => {
+      if (me.does !== 'waits') return
+      const up = Math.max(-1.5, runs(s.tick / 60, -20) - 0.9)
+      const [x, z] = [-20 + Math.sin(s.tick * 0.011) * 1.2, shoreZ(-20) + up]
+      me.at = [x, Math.max(0.02, site.land(x, z)) + 0.05, z]
+      me.yaw += 0.012
+    } })
     const still: Bird[] = []
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2
       const [x, z] = [PALM.x + Math.cos(a) * PALM.r, PALM.z + Math.sin(a) * PALM.r]
       still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2 })
     }
-    site.actor(flock(posts(site), still, [holeBirds]))
+    const row = posts(site)
+    yield
+    const loose = wild(site, homes(site))
+    yield
+    site.actor(loose.actor)
+    site.actor(surf(site))
+    const guests = hotel(site)
+    yield
+    const captains = boats(site)
+    const high = clouds(site)
+    yield
+    const one = hill(site)
+    edge(site)
+    yield
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one]))
+    site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)
     site.rail(NECK)
@@ -34,6 +72,11 @@ export const coast: Place = {
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
     site.spot('pier', 10, -260, Math.PI / 2)
+    site.spot('chairs', 19, LANE, 0)
+    site.spot('boats', 33.5, -264.5, Math.atan2(5.6, 7.2))
+    site.spot('land', CLOUDS[0]!.x, CLOUDS[0]!.z, 2.5, CLOUDS[0]!.y + 0.4)
+    site.spot('grandma', CHAIR.x + 1.5, CHAIR.z + 2.6, CHAIR.yaw)
+    site.spot('sun', 17, -277, 2.62, CLOUDS[2]!.y + 0.6)
     site.spot('giant', 9, -311, Math.PI / 2, DOCK.y)
   },
 }

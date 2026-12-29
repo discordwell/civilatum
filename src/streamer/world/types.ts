@@ -30,6 +30,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
+  cloud: 35,
 } as const
 
 /** The light and the air of a place. */
@@ -134,6 +136,8 @@ export interface MapDef {
   paint(x: number, z: number, y: number, steep: number): Paint
   /** The height of the water all round, or null where there is none. */
   sea: number | null
+  /** The sea stops where the map does, and one sees it: straight as the edge of a table. Left out, it goes on to the horizon. */
+  ends?: boolean
   weather: Weather
   places: readonly Place[]
   /** Roads that belong to no place. Later ones join earlier ones, and those of the places come after these. */
@@ -212,6 +216,8 @@ export interface LooseKind {
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
+  /** Metres beyond which it is not drawn. Left out, its size decides. */
+  seen?: number
 }
 
 /** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */
@@ -273,6 +279,8 @@ export interface HatSpot {
   place?: string
 }
 
+/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
+ * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. */
 export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
@@ -306,6 +314,8 @@ export interface Body {
   /** How it moves, and how fast it turns to the left (radians a second): whoever stands on it is carried along. */
   v?: V3
   turn?: number
+  /** What it weighs, if it gives way to a car as a car does (ride/cars.ts `mass`): left out, it is as heavy as he is or does not give at all. */
+  mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
 }
@@ -351,7 +361,14 @@ export interface World {
 }
 
 export interface Ground { y: number; n: V3; floor: Floor }
-export interface Contact { at: V3; n: V3; deep: number; floor: Floor }
+export interface Contact {
+  at: V3
+  n: V3
+  deep: number
+  floor: Floor
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+}
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {
   /** The highest ground at (x, z) that is not above `from`; null over nothing. */
@@ -407,8 +424,11 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not moved. */
+  /** Ticks he has pushed and not come away from `rub`. */
   stuck: number
+  rub?: readonly [x: number, z: number]
+  /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
+  shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
@@ -470,6 +490,8 @@ export interface Car {
   bug: Record<string, number>
   /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
   bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
+  /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
+  squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
   /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
@@ -555,6 +577,8 @@ export interface State {
   held?: string | null
   /** Ticks for which everything but him stands still. */
   frozen?: number
+  /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
+  auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
@@ -593,7 +617,7 @@ export interface Look {
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
-  front?: { x: number; way: 1 | -1 } | null
+  front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
@@ -647,9 +671,11 @@ export interface Game<R = unknown> {
   /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
   /** Its light and its style now, over the map's. */
-  look?(r: R, s: State, w: World): Look | null
+  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
+  /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
+  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
