@@ -1,6 +1,7 @@
 import { add, atIn, box, hex, mul, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, blue, gold, ink, lathe, line, metal, puff, red, sides, tau, white } from '../../../roll/props/kit'
 import { toEye } from '../../isle/bubble'
+import { narrow } from '../../isle/eyes'
 import { topOf } from '../../isle/tower'
 import { say } from '../../ride'
 import { write } from '../../signs'
@@ -24,12 +25,13 @@ export function wash(site: Site): void {
     return turned([p.x, site.land(p.x, p.z), p.z], p.yaw)
   }
   const ends = [ground(FROM, 0), ground(TO, 0)]
+  narrow({ x: mid.x, z: mid.z, yaw: mid.yaw, wide: 8.6, long: TO - FROM + 14, low: 4.4 })
   site.draw((s) => {
     for (const f of ends) for (const k of sides) block(s, at(f, [0, HIGH / 2 - 0.4, k * HALF]), [0.42, HIGH / 2 + 0.4, 0.34], blue, 0.08)
     // Walls of glass to both sides, so that one sees him in there.
     for (const k of sides) {
       const [a, b] = ends.map((f) => atIn(f, [0, 0, k * HALF]))
-      for (const h of [0.55, HIGH - 0.4]) line(s, turned([0, 0, 0], 0), add(a, [0, 1, 0], h), add(b, [0, 1, 0], h), h < 1 ? 0.3 : 0.14, h < 1 ? blue : white, 6)
+      line(s, turned([0, 0, 0], 0), add(a, [0, 1, 0], 0.55), add(b, [0, 1, 0], 0.55), 0.3, blue, 6)
       for (const u of [0.33, 0.66]) {
         const p: V3 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
         line(s, turned([0, 0, 0], 0), p, add(p, [0, 1, 0], HIGH), 0.09, white, 6)

@@ -16,7 +16,8 @@ const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$
 function endLine(r: TestResult): string {
   const { goal } = buildOfTier(r.tier)
   if (goal.kind === 'none' || r.ended === 'stream') return T.empty
-  const progress = fill(T.progress[goal.kind], { have: num(r.progress.have), need: num(r.progress.need) })
+  const { have, need, unit } = r.progress
+  const progress = fill(unit ? T.progress.own : T.progress[goal.kind], { have: num(have), need: num(need), unit: unit ?? '' })
   return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' })
 }
 

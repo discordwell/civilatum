@@ -9,8 +9,8 @@ export type Did =
   | 'sea' | 'jury' | 'bucket' | 'car' | 'moon' | Down
 
 const POINTS: Partial<Record<Did, number>> = {
-  front: 100, back: 100, behind: 50, around: 50, boing: 100, loop: 200, lip: 100, pin: 50, strike: 500, cannon: 300, sea: 200, jury: 500, bucket: 1000,
-  car: 2000, moon: 1000,
+  front: 100, back: 100, behind: 50, around: 50, boing: 100, loop: 200, lip: 100, pin: 40, strike: 400, cannon: 300, sea: 200, jury: 500, bucket: 1000,
+  car: 600, moon: 1000,
 }
 /** For each metre: of height, and of flying without the car. */
 const METRE = 10
@@ -30,7 +30,7 @@ const SAYS: Record<Did, (n: number) => string | null> = {
   lip: () => 'OTHER SIDE',
   nose: () => 'DENTIST', roof: () => 'TABLE', tail: () => 'CHAIR', wheels: () => 'PARKED', side: () => null,
   out: () => 'GOT OUT', without: () => 'WITHOUT THE CAR',
-  pin: (n) => (n === 1 ? '1 PIN' : `${n} PINS`), strike: () => 'STRIKE',
+  pin: (n) => (n === 1 ? '1 PIN' : `${n} PINS`), strike: (n) => Array(Math.min(n, 3)).fill('STRIKE').join(' '),
   cannon: () => 'IN THE OUT', brakes: () => 'BRAKES', sea: () => 'SWIMMING', jury: () => 'MEETING THE JURY', bucket: () => 'BUCKET',
   car: () => 'BACK IN THE CAR', moon: () => 'MOON',
 }
@@ -56,9 +56,10 @@ export const begin = (tick: number): Go => ({ from: tick, words: [], n: {}, sum:
 
 export function did(g: Go, what: Did, tick: number): void {
   const n = (g.n[what] = (g.n[what] ?? 0) + 1)
-  g.sum += POINTS[what] ?? 0
+  // The fourth of a kind and every one after it is worth a fifth: whoever wants more does something else.
+  g.sum += (POINTS[what] ?? 0) * (n > 3 && what !== 'pin' ? 0.2 : 1)
   const text = SAYS[what](n)
-  if (text === null) return
+  if (text === null || (what === 'pin' && g.n.strike)) return
   // He went up and nothing else: until something else happens.
   if (what !== 'up') g.words = g.words.filter((w) => w.did !== 'up')
   else if (g.words.length) return

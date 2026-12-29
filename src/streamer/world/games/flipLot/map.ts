@@ -1,22 +1,20 @@
-import { flips } from '../../places/flips'
+import { flipsThen } from '../../places/flips'
 import { flipsAlone } from '../../places/flips/alone'
 import { pins } from '../../places/flips/plan'
 import { BIGPIN } from '../../places/flips/toys'
-import type { MapDef, Place, Site, Weather } from '../../types'
+import type { MapDef, Place, Weather } from '../../types'
 import { jury } from './jury'
 
-// The map of the game: the island's own stunt park at its own place, and round it nothing but the sea and the evening sun.
-// What lives in the park years later is not there yet, and the jury has a lift that goes where it likes.
+// The map of the game: the island's own stunt park at its own place, as it was then, and round it nothing but the sea and the
+// evening sun.
 
-const LATER = ['flips.lift', 'flips.car', 'flips.duckling']
 /** Thirty pins (level 2): behind the loop, and in the pipe. */
 const MORE = [...pins(224, -185.5), ...pins(190, -118)]
 
 const lot = (level: number): Place => ({
-  ...flips,
-  *build(site: Site) {
-    const mine: Site = { ...site, hat() {}, actor: (a) => { if (!LATER.includes(a.id)) site.actor(a) } }
-    const work = flips.build(mine)
+  ...flipsThen,
+  *build(site) {
+    const work = flipsThen.build(site)
     if (work) yield* work
     site.actor(jury)
     if (level >= 2) for (const [x, z] of MORE) site.loose(BIGPIN, x, z)
