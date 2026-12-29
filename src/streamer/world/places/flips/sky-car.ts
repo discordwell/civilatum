@@ -1,5 +1,5 @@
 import { add, atIn, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { clamp, ease } from '../../../roll/math'
+import { clamp, ease, wrap } from '../../../roll/math'
 import { line } from '../../../roll/props/kit'
 import { stuntCar } from '../../cast'
 import { say } from '../../ride/moments'
@@ -29,6 +29,8 @@ export interface SkyCarState {
   /** He stands on its roof: since when, and how far he still is above it. */
   on: number
   over: number
+  /** How far it has turned with him, so that he sees all of the island from up there: once round a hop. */
+  turned: number
 }
 
 /** How high its wheels are over the canvas, `t` ticks after it touched. */
@@ -37,7 +39,8 @@ export function height(t: number): number {
   const u = (t - HOP.sinks) / (HOP.every - HOP.sinks)
   return 4 * HOP.high * u * (1 - u)
 }
-const yawAt = (me: SkyCarState): number => 0.35 * Math.sin(me.times * 2.4)
+const yawAt = (me: SkyCarState): number => 0.35 * Math.sin(me.times * 2.4) + me.turned
+const ROUND = (2 * Math.PI) / HOP.every
 const frame = (me: SkyCarState) => {
   const u = clamp((me.t - HOP.sinks) / (HOP.every - HOP.sinks))
   // One turn, taken on its way up: at the top it is on its wheels again. With somebody on the roof it does without.
@@ -53,7 +56,7 @@ const rises = (me: SkyCarState): number => (height(Math.min(HOP.every, me.t + 0.
 
 export const skyCar: Actor<SkyCarState> = {
   id: 'flips.car', at: [SPOT[0], TOP, SPOT[1]], wakes: 1200, seen: 1200,
-  begin: () => ({ t: 0, times: 0, on: 0, over: 0 }),
+  begin: () => ({ t: 0, times: 0, on: 0, over: 0, turned: 0 }),
   body(me): readonly Body[] {
     const f = frame(me)
     const v: V3 = [0, rises(me), 0]
@@ -100,8 +103,10 @@ function ride(me: SkyCarState, s: State): void {
   if (me.on) {
     if (r.vy > 3 || r.air > 6) return void (me.on = 0)
     me.over *= 0.82
-    r.at = [r.at[0], roof[1] + me.over, r.at[2]]
-    Object.assign(r, { vy: 0, air: 0 })
+    me.turned += ROUND
+    const [c, n] = [Math.cos(ROUND), Math.sin(ROUND)]
+    r.at = [SPOT[0] + dx * c + dz * n, roof[1] + me.over, SPOT[1] - dx * n + dz * c]
+    Object.assign(r, { vy: 0, air: 0, yaw: wrap(r.yaw + ROUND) })
     s.odd = { ...s.odd, sure: false }
     return
   }
