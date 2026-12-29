@@ -153,7 +153,7 @@ export const titleActor = (stand: Stand): Actor<Title> => ({
           place(s, all[i], atIn(f, rel(d)), toQuat({ x: atIn({ ...f, o: [0, 0, 0] }, rel(g.x)), y: atIn({ ...f, o: [0, 0, 0] }, rel(g.y)), z: atIn({ ...f, o: [0, 0, 0] }, rel(g.z)) }))
         }
       }
-      if (s.tick - me.big === Math.round(DROP * 60)) say(s, 'big', 4, add(stand.at, [0, 1, 0], LETTER.high), 1)
+      if (s.tick - me.big === Math.round(DROP * 60)) say(s, 'slam', 4, add(stand.at, [0, 1, 0], LETTER.high), 1)
       if (t > STILL) me.big = 0
     }
     through(me, s, stand)
@@ -171,7 +171,7 @@ export const titleActor = (stand: Stand): Actor<Title> => ({
         // Down, and it rocks a little on its back.
         const t = (s.tick - o.lands) / 60
         const { q } = flying(o, me.way, 1)
-        if (!t) say(s, 'note', 3, o.to, 1, `${o.note}`)
+        if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
         place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))))
       }

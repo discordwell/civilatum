@@ -7,10 +7,10 @@ import { cutout, type P2 } from './shape'
 
 /** Metres: how thick a sheet is. */
 export const THICK = 0.25
-export const card: RGB = hex(0xcb824d)
+export const card: RGB = hex(0xd49a63)
 /** Where it was torn, and what is on its other side. */
-export const torn: RGB = hex(0xf2d3a2)
-export const rough: RGB = hex(0xb87343)
+export const torn: RGB = hex(0xf6d9ab)
+export const rough: RGB = hex(0xc4874f)
 export const marker: RGB = hex(0x2a2230)
 export const tape: RGB = hex(0xf3dfae)
 const plain = turned([0, 0, 0], 0)

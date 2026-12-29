@@ -97,7 +97,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
-      const hero = live(sink, world, s, lens(from, w, h), more, him)
+      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot: (over = shot) })
       return shot
