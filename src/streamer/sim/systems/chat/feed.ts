@@ -415,6 +415,9 @@ const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at -
 /** Somebody has a scene in chat, and the others look on: Claude, or whoever comes back to what the day had of its own. */
 export const sceneInChat = (s: GameState): boolean => claudeActs(s) || comesBack(s)
 
+/** Their faces meanwhile: nothing that has to be read. ("zzz" came twice between his lines, 2026-12-29.) */
+const LOOKS_ON: readonly string[] = ['LOL', 'OMEGALUL', 'PepeLaugh', 'HUH', 'Sus', 'modCheck', 'Clueless', 'Concerned', 'hesRight']
+
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
@@ -427,6 +430,7 @@ function feedLine(s: GameState, stage: Stage | null, looksOn: boolean): void {
     if (line !== null) return void say(s, line)
   }
   if (!hasRoom(s, CHAT.emoteRows)) return
+  if (looksOn) return void say(s, pick(d, LOOKS_ON))
   const mood = moodOf(s)
   if (!stage && s.clock.sec < s.chat.laughs) return void say(s, pick(d, LAUGHS))
   const own = sayable(s, cries(stage ? stage.lines : scene(s, topic(s))[mood]))

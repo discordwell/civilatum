@@ -41,10 +41,15 @@ const near = (s: State, p: V3, far: number): boolean => Math.hypot(p[0] - s.ride
 const has = (s: State, bug: string): boolean => s.bugs.includes(bug)
 /**
  * What takes the picture away waits until he has seen it: the first fifteen seconds of the last game had been a yellow sheet with holes (a newcomer, 2026-12-29).
- * So far it has come, 0 to 1.
+ * And it does not stay: from inside the cheese another one saw nothing for minutes ("funny 5 s, then annoying"). So far it has come, 0 to 1.
  */
-export const COMES = { after: 9 * 60, takes: 34 }
-export const comes = (s: State, bug: 'controlsFlip' | 'cameraInside'): number => (has(s, bug) ? Math.max(0, Math.min(1, (s.tick - COMES.after) / COMES.takes)) : 0)
+export const COMES = { after: 9 * 60, takes: 34, stays: 10 * 60, gone: 13 * 60 }
+/** Ticks since it last came. */
+const since = (s: State): number => (s.tick < COMES.after ? -1 : (s.tick - COMES.after) % (COMES.stays + COMES.gone))
+export const comes = (s: State, bug: 'controlsFlip' | 'cameraInside'): number => {
+  const t = since(s)
+  return has(s, bug) ? Math.max(0, Math.min(1, t / COMES.takes, (COMES.stays - t) / COMES.takes)) : 0
+}
 
 /** Before the engine's tick: the keys as it shall get them. */
 export function before(o: Odd, s: State, input: Input): Input {
@@ -70,7 +75,7 @@ export function before(o: Odd, s: State, input: Input): Input {
 export function after(o: Odd, s: State, w: World): void {
   if (!s.bugs.length || climbOf(s)) return
   if (s.act?.kind === 'look' && s.tick - o.sign === T.sign) s.act = null
-  if (s.tick === COMES.after && (has(s, 'cameraInside') || has(s, 'controlsFlip'))) say(s, 'gulp', 3, s.ride.at)
+  if (since(s) === 0 && (has(s, 'cameraInside') || has(s, 'controlsFlip'))) say(s, 'gulp', 3, s.ride.at)
   if (s.ride.kind !== 'wheel') return
   if (o.moon) return moon(o, s)
   if (s.held) return

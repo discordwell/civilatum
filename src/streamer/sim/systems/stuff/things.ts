@@ -156,10 +156,8 @@ export const RULES: Record<StuffId, Rule> = {
   fog: {
     shows: { after: 2.6, how: (s) => blows(s, 1) },
     hears(s, ev) {
-      if (ev.type !== 'desk/cut' || s.lights.on || !rested(s, 'fog', THINGS.fogGapSec)) return
-      const on = shownOn(s.desk)
-      const what = on.includes(s.desk.focus) ? s.desk.focus : on[0]
-      if (!what) return
+      if (ev.type !== 'desk/cut' || ev.came === null || s.lights.on || !rested(s, 'fog', THINGS.fogGapSec)) return
+      const what = ev.came
       const power = ENTRANCE[what] ?? 0.4
       if (power < 0.2) {
         does(s, 'fog', 'cough')

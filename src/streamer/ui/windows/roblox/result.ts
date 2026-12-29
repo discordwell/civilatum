@@ -1,9 +1,9 @@
 // What the Roblox window says of the build in words: the one line after a playtest, what Play has left to test, and how far
 // the next build is. Pure, so a script reads the same.
 import { BUGS, FEATURES, PIVOT, TIERS, buildOfTier, onWorld } from '../../../builds'
-import type { FeatureId } from '../../../builds'
+import type { BugId, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
-import { bugsOf, shownTier, stampable, unstamped } from '../../../sim/systems/build'
+import { bugsOf, knowsBugs, shownTier, stampable, unstamped } from '../../../sim/systems/build'
 import type { TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 
@@ -15,6 +15,7 @@ const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$
 /** How a playtest that tested and found nothing ended. */
 function endLine(r: TestResult, s: GameState): string {
   const { goal } = buildOfTier(r.tier)
+  if (r.next !== undefined) return fill(T.ends.next, { build: buildOfTier(r.next).title })
   if (goal.kind === 'none' || r.ended === 'stream') return T.empty
   const { have, need, unit } = r.progress
   // A game of the open world that counts nothing says nothing.
@@ -24,11 +25,25 @@ function endLine(r: TestResult, s: GameState): string {
   return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' }).replace(/, $/, '')
 }
 
+/** Not reported, and nobody had told him before that they are there. */
+const gotAway = (r: TestResult, s: GameState): BugId[] => r.missed.filter((b) => s.build.bugs[b] === 'hidden')
+
+/**
+ * Under the line, which bugs they were: "2 bugs got away" had a stranger ask what a bug looks like (2026-12-29). Null where the line has the name itself. Whoever
+ * has not reported two yet reads the key.
+ */
+export function awayNames(r: TestResult, s: GameState): string | null {
+  const away = gotAway(r, s)
+  if (away.length === 0 || (away.length === 1 && r.stamped.length + r.found.length === 0)) return null
+  const names = away.slice(0, 3).map((b) => BUGS[b].name)
+  return `${names.join('. ')}.${away.length > 3 ? ` ${T.result.more.replace('{n}', String(away.length - 3))}` : ''}${knowsBugs(s) ? '' : ` ${T.result.key}`}`
+}
+
 /** The line after the stamps: "2 working, 1 bug found". */
 export function resultLine(r: TestResult, s: GameState): string {
   const R = T.result
   // One that had been reported before is no news that it showed again.
-  const away = r.missed.filter((b) => s.build.bugs[b] === 'hidden')
+  const away = gotAway(r, s)
   const n = { tested: r.stamped.length, found: r.found.length, away: away.length }
   if (n.tested + n.found === 0) {
     if (n.away === 0) return endLine(r, s)

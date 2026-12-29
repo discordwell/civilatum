@@ -2,7 +2,7 @@
 // on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
 // terminal whole, over your head, as it takes a card in the work row.
 import { useRef } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { ALWAYS } from '../../../content/allowed'
 import { WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn } from '../../../sim/systems/agents'
@@ -11,6 +11,7 @@ import type { GameState } from '../../../sim/types'
 import { Guy, Holds } from './scenes/Guy'
 import { Fit, useBeforePaint } from '../../desk/Fit'
 import { useGrid } from '../../desk/grid'
+import { answered, isEcho } from '../../desk/hand'
 import { act } from '../../store'
 import { settled } from './view'
 
@@ -38,13 +39,15 @@ function useStill() {
 /**
  * Yes and No to a permission prompt, and Claude between them, holding the question up; from day 3 on the button he hopes for
  * stands under him. With the keys here they are on 1, 2 and 3 (Y and N would be letters of the prompt). A question that has only
- * just come up takes no press: that was meant for what stood here before it (view.ts settled).
+ * just come up takes no press: that was meant for what stood here before it (view.ts settled). `cap` is beside them where a low row has no line for it.
  */
-function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
+function Answers({ s, t, keys, cap }: Omit<Asks, 'loud'>) {
   const { third } = t.job!.pass.ask!
   const { box, still } = useStill()
-  const answer = (allow: boolean, always?: true) => () => {
-    if (settled(s, t) && still()) act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
+  const answer = (allow: boolean, always?: true) => (e: MouseEvent) => {
+    if (!settled(s, t) || !still() || isEcho(e)) return
+    answered(e)
+    act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
   }
   return (
     <span className={`sm-yesno${third ? ' third' : ''}`} data-keeps-keys ref={box}>
@@ -55,6 +58,7 @@ function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
       <button className="no" onClick={answer(false)}>
         No{keys && <kbd className="sm-cap">2</kbd>}
       </button>
+      {cap}
       {third && (
         <button className="always" onClick={answer(true, true)}>
           {ALWAYS}
@@ -87,7 +91,7 @@ export function AskCard({ s, t, keys, loud, cap }: Asks) {
         {cap}
       </span>
       <Fit className="tm-big" text={commandOf(t)} most={t32} />
-      <Answers s={s} t={t} keys={keys} />
+      <Answers s={s} t={t} keys={keys} cap={cap} />
     </div>
   )
 }
@@ -119,7 +123,7 @@ export function Whole({ s, t, keys, cap, line, most }: Omit<Asks, 'loud'> & { li
           {cap}
         </div>
         <Fit className="tm-big" text={commandOf(t)} most={most} />
-        <Answers s={s} t={t} keys={keys} />
+        <Answers s={s} t={t} keys={keys} cap={cap} />
       </>
     )
   return (

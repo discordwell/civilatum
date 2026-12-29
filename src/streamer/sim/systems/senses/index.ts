@@ -254,12 +254,12 @@ export const waitsForWords = (s: GameState): boolean =>
   gameWaits(s) && s.clock.sec - (s.senses.line.open ?? s.clock.sec) < DEADWATCH.awaySec
 
 /** He is in the middle of a line typed by hand, or chat is just answering it: midnight and a lesson let him finish. */
-export function midLine(s: GameState): boolean {
+export function midLine(s: GameState, idle: number = SENSES.lineIdleSec): boolean {
   const { open, keyAt, saidAt } = s.senses.line
   const now = s.clock.sec
   // Words left in the Say box while his hands are elsewhere are no line he is at.
   const at = open !== null ? Math.max(open, keyAt) : s.desk.focus === 'chat' ? keyAt : LONG_AGO
-  return now - at <= SENSES.lineIdleSec || now - saidAt <= SENSES.lineHeardSec
+  return now - at <= idle || now - saidAt <= SENSES.lineHeardSec
 }
 
 /**

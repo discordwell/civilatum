@@ -38,6 +38,7 @@ export interface BotProfile {
   swingEverySec: number | null // a frustrated beat this often, then back to happy: the owner's swings
   react: number // the chance it reacts to a moment
   reactSec: number // how long that takes
+  ahead?: boolean // types the next prompt while every Claude is at work
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
   content: 'terminal' | 'gacha' | 'deadwatch' | 'auto' | 'keep'
   answers: number // the chance it answers an ask in chat: a reply key, or (with a microphone) selecting it and talking

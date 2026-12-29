@@ -17,6 +17,7 @@ import type { SenseKind } from '../senses/bridge'
 import { openGear } from '../senses/gearOpen'
 import { act } from '../store'
 import { signedOff } from '../windows/roblox/Launch'
+import { useLift } from './lift'
 import { leaving } from './loud'
 import { SoundButton } from './SoundButton'
 import { ExcitementLine, NEAR_ZERO, WhyLine, useExcitement, useWhy } from './WhyLine'
@@ -41,11 +42,15 @@ export function brokeIn(s: GameState): number | null {
 
 export function Interest({ s }: { s: GameState }) {
   const at = Math.max(0, Math.min(100, s.audience.interest))
+  const lift = useLift(s)
   return (
     <span className={`sm-interest${s.clock.phase === 'live' && s.audience.interest < NEAR_ZERO ? ' cold' : ''}`} data-cell="interest" style={{ '--at': at.toFixed(1) } as CSSProperties}>
       <b>{Math.floor(at)}</b>
       <span>
-        <small>Interest</small>
+        <span className="sm-interest-top">
+          <small>Interest</small>
+          {lift && <em key={lift.key}>{lift.text}</em>}
+        </span>
         <Tape s={s} on="interest" />
         <i className="sm-meter">
           <i />
@@ -86,9 +91,9 @@ export function Money({ s }: { s: GameState }) {
       <Tape s={s} on="money" />
       {broke !== null && broke < BROKE_WARN_SEC ? <small className="bad">Burned in {fmtTimer(broke)}</small> : <small>{fmtRate(m.rate.in - m.rate.out, true)}</small>}
       {m.credit > 0 && (
+        // It was a lightning and "14k": nobody found out what that was (a stranger, 2026-12-29).
         <small className="credit" title="Gifted tokens, spent before money">
-          <Icon name="bolt" size={12} />
-          {fmtCompact(m.credit)}
+          +{fmtCompact(m.credit)} for Claude
         </small>
       )}
     </span>
@@ -202,7 +207,7 @@ export function Clock({ s }: { s: GameState }) {
       data-cell="clock"
       title="The stream ends at 12 AM"
     >
-      <small>{waitsForLine(s) ? 'Waiting for you' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
+      <small>{waitsForLine(s) ? 'Say it. ↵' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
       {clockLabel(s.clock.sec)}
     </span>
   )

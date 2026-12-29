@@ -9,6 +9,7 @@ import { stateProblems } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
 import { waiting } from '../inbox'
+import { trustAgain } from './jobs'
 
 const trusted = (s: GameState): boolean => s.agents.terminals.some((t) => t.trust)
 
@@ -115,6 +116,43 @@ it('what you type takes the place of what he gave himself, and interrupts nothin
   expect(t.job!.power).toBeGreaterThan(his.power)
   expect(s.build.points, 'what he had made stays').toBeGreaterThan(points)
   expect(s.agents.today.slams).toBe(0)
+})
+
+// Regression (the check of 2026-12-29): he said "Thank you. Taking off the seat belt." and stood there with his question for two hours of the stream.
+it('"Same again today" is an answer to the question he has asked while you read his letter', () => {
+  const { s, t } = lastTouch(false)
+  s.clock.day = 5
+  t.trustedOn = 4
+  const ask = { at: t.job!.done, command: 'Delete the baseplate (unused?)', risky: false, state: 'asking' as const, waited: 0, third: true }
+  t.job!.pass.ask = ask
+  run(s, 2)
+  expect(ask.state).toBe('asking')
+  trustAgain(s)
+  const { done } = t.job!
+  run(s, 0.4)
+  expect(t.job!.pass.ask?.state).toBe('allowed')
+  expect(t.job!.done).toBeGreaterThan(done)
+})
+
+// Regression (a stranger, 2026-12-29): "All three agents asleep the whole time. I feel punished for playing my own game."
+it('what you type while he works is next, whoever has permission or not; one more on top throws him off', () => {
+  const { s, t } = lastTouch(false)
+  const typed = (): void => {
+    dispatch(s, { type: 'agents/mash', term: t.id, keys: 400 })
+    dispatch(s, { type: 'agents/send', term: t.id })
+  }
+  const now = t.job!
+  typed()
+  expect(t.job).toBe(now)
+  expect(t.next?.text.length).toBeGreaterThan(10)
+  expect([now.reread, s.agents.today.slams]).toEqual([0, 0])
+  typed()
+  expect(s.agents.today.slams).toBe(1)
+  for (let i = 0; i < 400 && t.job === now; i++) run(s, 1)
+  run(s, 5)
+  expect(t.job).not.toBe(null)
+  expect(t.job).not.toBe(now)
+  expect(t.next).toBe(null)
 })
 
 it('every letter he answers for you is one that can come, and waits for an answer', () => {

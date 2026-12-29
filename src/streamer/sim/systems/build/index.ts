@@ -478,7 +478,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   if (m.kind === 'place' && pt.tier >= PIVOT) s.build.stood = m.at
   const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
-  if (seen && m.kind === 'fall') bump(s, size)
+  if (seen && m.kind === 'fall') bump(s, size, 'fell')
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
 
@@ -614,6 +614,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     stamped: [...(pt.passed ?? []).map((x) => x.feature), ...stamped],
     back,
     ships: stamped.length > 0 && publishable(s),
+    ...(ended === 'quit' && b.arrival?.at === null && { next: b.arrival.tier }),
     day: s.clock.day,
     at: s.clock.sec,
   }

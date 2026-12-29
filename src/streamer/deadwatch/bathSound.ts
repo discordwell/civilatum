@@ -42,6 +42,15 @@ export function createBathSound(from: From): { play(o: Out, t: number, events: r
       if (heard.size > 60) heard.clear()
       for (const e of events)
         switch (e.type) {
+          case 'shot': {
+            const wet = e.hits.filter((h) => h.kind === 'water')
+            if (!wet[0]) break
+            const { pan, near } = from(s, wet[0].at.x, wet[0].at.z)
+            // Plop, and for a load of shot a whole handful of them.
+            splash(o, t + 0.03, pan, 0.16 + 0.4 * near, wet.length > 4)
+            wet.slice(0, 4).forEach((_, i) => tone(o, { t: t + 0.04 + 0.035 * i, f: 260 + 70 * i, to: 640 + 120 * i, glide: 0.05, a: 0.003, d: 0.07, peak: 0.12 + 0.2 * near, pan, send: 0.4 }))
+            break
+          }
           case 'out': {
             const { pan, near } = from(s, e.at.x, e.at.z)
             splash(o, t, pan, 0.25 + 0.4 * near, true)
@@ -55,6 +64,14 @@ export function createBathSound(from: From): { play(o: Out, t: number, events: r
             splash(o, t + 0.04, pan, 0.3 + 0.5 * near, true)
             ;[0.42, 0.55, 0.66, 0.74].forEach((at, i) => tone(o, { t: t + at, f: 170 + 60 * i, to: 330 + 90 * i, glide: 0.07, a: 0.004, d: 0.08, peak: 0.12 + 0.22 * near, pan, send: 0.5 }))
             splash(o, t + 0.95, pan, 0.12 + 0.25 * near)
+            break
+          }
+          case 'duck': {
+            // Rubber, with a hole in it: in, and out again; and it lands.
+            const { pan, near } = from(s, e.at.x, e.at.z), loud = 0.2 + 0.35 * near
+            tone(o, { t: t + 0.03, f: 760, to: 1900, glide: 0.07, a: 0.004, d: 0.09, peak: loud, type: 'square', lp: 3400, pan, send: 0.5 })
+            tone(o, { t: t + 0.15, f: 1750, to: 620, glide: 0.16, a: 0.006, d: 0.2, peak: loud * 0.8, type: 'square', lp: 2600, pan, send: 0.6 })
+            splash(o, t + 0.84, pan, 0.12 + 0.2 * near)
             break
           }
           case 'whistle':

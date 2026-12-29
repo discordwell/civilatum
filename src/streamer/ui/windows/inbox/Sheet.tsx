@@ -46,14 +46,18 @@ function faceIn(el: HTMLElement, cover: Cover): { w: number; h: number } {
 function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
   const d = defOf(m)
   const ref = useRef<HTMLDivElement>(null)
-  const fitted = useRef('')
+  const fitted = useRef({ room: '', off: 0 })
+  // Of a list as many as stand whole at the smallest type: the rest are counted under them.
+  const [off, setOff] = useState(0)
   useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     const face = cover ? faceIn(el, cover) : { w: 0, h: 0 }
-    const key = [m.id, el.clientWidth, el.clientHeight, face.w, face.h].join()
-    if (key === fitted.current) return
-    fitted.current = key
+    const room = [m.id, el.clientWidth, el.clientHeight, face.w, face.h].join()
+    const was = fitted.current
+    if (room === was.room && off === was.off) return
+    fitted.current = { room, off }
+    if (room !== was.room && off > 0) return setOff(0)
     el.style.setProperty('--in-w', `${face.w}px`)
     el.style.setProperty('--in-h', `${face.h}px`)
     const head = el.querySelector('h2')
@@ -61,8 +65,9 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
       el.dataset.step = String(i)
       el.style.removeProperty('--fit')
       if (head && head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
-      if (el.scrollHeight <= el.clientHeight + 1) break
+      if (el.scrollHeight <= el.clientHeight + 1) return
     }
+    if (m.did && off < m.did.ids.length - 1) setOff(off + 1)
   })
   const subject = fill(d.subject, m)
   return (
@@ -75,7 +80,7 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
         .map((p, i) => (
           <p key={i}>{p}</p>
         ))}
-      {m.did && <Did did={m.did} />}
+      {m.did && <Did ids={shortest(m.did.ids, m.did.ids.length - off)} left={m.did.more + off} />}
       {d.quote && (
         <blockquote>
           {INBOX_TEXT.quoteBy} {d.quote}
@@ -85,12 +90,19 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
   )
 }
 
-/** What Claude allowed himself yesterday, each ticked off, and what came of it. */
-function Did({ did }: { did: NonNullable<Mail['did']> }) {
+/** The `n` of them that take the least room, in their order. */
+function shortest(ids: readonly string[], n: number): readonly string[] {
+  const long = (id: string): number => `${ALLOWED_BY_ID[id]?.says}${ALLOWED_BY_ID[id]?.came}`.length
+  const kept = [...ids].sort((a, b) => long(a) - long(b)).slice(0, n)
+  return ids.filter((id) => kept.includes(id))
+}
+
+/** What Claude allowed himself yesterday, each ticked off, and what came of it; `left`: so many are not told. */
+function Did({ ids, left }: { ids: readonly string[]; left: number }) {
   const { one, more } = ALLOWED_LETTER.rest
   return (
     <ul className="did">
-      {did.ids.map((id) => {
+      {ids.map((id) => {
         const x = ALLOWED_BY_ID[id]
         return (
           x && (
@@ -100,7 +112,7 @@ function Did({ did }: { did: NonNullable<Mail['did']> }) {
           )
         )
       })}
-      {did.more > 0 && <li className="rest">{did.more === 1 ? one : more.replace('{n}', String(did.more))}</li>}
+      {left > 0 && <li className="rest">{left === 1 ? one : more.replace('{n}', String(left))}</li>}
     </ul>
   )
 }

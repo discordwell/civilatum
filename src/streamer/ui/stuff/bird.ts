@@ -43,9 +43,14 @@ const SMALL =
 /** Whoever something is done to: without who does it that is half a thought. */
 const WHOM = /^(me|him|her|us|them|you|it)$/i
 
-/** His last two words; where they lean on what is before them, one or two of that as well: SURE OF IT, NOBODY TOUCHES ME. One word is worth saying twice. */
+/**
+ * His last two words; where they lean on what is before them, one or two of that as well: SURE OF IT, NOBODY TOUCHES ME. One word is worth saying twice, but
+ * after another one: "ice cream? no. after" is NO. AFTER.
+ */
 export function lastWords(text: string): string {
-  const w = wordsOf(text.split(/[.!?]+(?=\s|$)/).filter((x) => /[\p{L}\p{N}]/u.test(x)).at(-1) ?? text).map(clean)
+  const said = text.split(/[.!?]+(?=\s|$)/).filter((x) => /[\p{L}\p{N}]/u.test(x)).map((x) => wordsOf(x).map(clean))
+  const w = said.at(-1) ?? wordsOf(text).map(clean)
+  if (w.length === 1 && said.at(-2)?.length === 1) return `${said.at(-2)![0]}. ${w[0]}`.toUpperCase()
   // It is chat he tells it to.
   if (w.length > 2 && /^(chat|bro)$/i.test(w.at(-1)!)) w.pop()
   let from = Math.max(0, w.length - (WHOM.test(w.at(-1) ?? '') ? 3 : 2))

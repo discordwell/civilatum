@@ -15,7 +15,7 @@ import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
-import { trustAgain } from '../agents/own'
+import { trustAgain } from '../agents/jobs'
 import { stalledForMoney } from '../agents/stall'
 import { charge, criticalFans, earn, giftCredit, isBroke } from '../money'
 import { SENSES, handsFull, holdFace, sayAloud, smiling } from '../senses'
@@ -228,6 +228,7 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
   && !(keepsDeadwatchOff(d) && deadwatchIsTheWayBack(s))
+  && s.clock.sec + asksFor(d) <= CLOCK.liveSec
   && !(namesSpend(d) && spentYesterday(s) < 1)
 
 /**
@@ -241,6 +242,9 @@ function spentYesterday(s: GameState): number {
   const y = s.money.yesterday
   return y ? Math.round(y.spent.tokens + y.creditUsed) : 0
 }
+
+/** The seconds its letter gives him for it. One that said 90 came at 11:05 PM, and its clock said 0:28 (a stranger, 2026-12-29). */
+const asksFor = (d: MailDef): number => Math.max(0, ...d.choices.flatMap((c) => c.effects.map((e) => ('withinSec' in e ? e.withinSec : 0))))
 
 /** A deal that keeps Deadwatch off the stream. */
 const keepsDeadwatchOff = (d: MailDef): boolean =>
@@ -660,6 +664,14 @@ function burn(s: GameState, amount: number): void {
 
 /** Mail still wanting a choice: unread or read and not answered. */
 export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
+
+/** The most that one waiting letter would bring him: a claim, or an ad for a sentence. 0 without one. Of a scam nobody says anything. */
+export const moneyWaiting = (s: GameState): number =>
+  Math.max(0, ...waiting(s).flatMap((m) => {
+    const d = MAIL_BY_ID[m.def]!
+    if (d.kind === 'scam') return []
+    return d.choices.flatMap((c) => c.effects.map((e) => (e.do === 'money' ? paid(m, e.amount) : e.do === 'pay' ? m.vars.pay : e.do === 'adRead' || e.do === 'onAir' ? paid(m, e.pays) : 0)))
+  }))
 
 /**
  * How long a waiting mail has: 'tomorrow' when it is due on a later stream day, else the live seconds left today (the

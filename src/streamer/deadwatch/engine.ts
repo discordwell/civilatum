@@ -7,6 +7,7 @@
 // one and a scripted hand can play one with no browser. The view (DeadwatchView.tsx) steps it at DT and draws it; the
 // simulation reads only the report (report.ts). Step for step means in one JavaScript engine: the last digits of
 // Math.sin differ between Node and Chrome, and a long match drifts apart over them.
+import { onWater } from './baths'
 import { CORPSE_SEC, GHOULS, RISE_M, hitGhoul, poseOf, rayToRod } from './bodies'
 import type { Ghoul, GhoulKind, Part } from './bodies'
 import { between, rand } from './dice'
@@ -15,7 +16,7 @@ import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
 import { callStep, fileIt, hitBoard, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
-import { bathStep, newPool, slides, slipStep, startSwim, swimStep } from './swim'
+import { GULPS, bathStep, floatStep, hitDuck, newPool, slides, slipStep, startSwim, swimStep } from './swim'
 import type { Pool } from './swim'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
@@ -210,7 +211,7 @@ export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defea
  * What only the office has (queue.ts): somebody jumps the queue and is seen, or is shot in time; the plant is called; the lunch
  * break is over; one who was shot before his turn falls over when it comes. And the baths (swim.ts): the whistle, and you ran.
  */
-export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted' | 'whistle' | 'slip'
+export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted' | 'whistle' | 'slip' | 'duck'
 
 /** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5; the office's own +1. */
 export interface DeadwatchMoment {
@@ -323,6 +324,8 @@ export const STILL: DeadwatchInput = {
 export type ShotHit =
   | { kind: 'ghoul'; id: number; part: Part; at: Point3 }
   | { kind: 'solid'; solid: Solid | null; at: Point3; normal: Point3 }
+  /** It leaves a splash and no hole. */
+  | { kind: 'water'; at: Point3 }
 
 export type DeadwatchEvent =
   | { type: 'shot'; gun: GunId; from: Point3; hits: ShotHit[] }
@@ -345,6 +348,7 @@ export type DeadwatchEvent =
   | { type: 'whistle' }
   | { type: 'out'; id: number; at: Point3 }
   | { type: 'slip' }
+  | { type: 'duck'; at: Point3 }
   | { type: 'swing'; id: number; kind: GhoulKind; at: Point3 }
   | { type: 'hurt'; id: number; damage: number; part: Part; from: number }
   | { type: 'death' }
@@ -596,6 +600,7 @@ export function traceShot(s: DeadwatchState, o: Point3, d: Point3): ShotHit {
     }
   const at = { x: o.x + d.x * far, y: o.y + d.y * far, z: o.z + d.z * far }
   if (hit) return { kind: 'ghoul', ...hit, at }
+  if (wall?.solid?.kind === 'pool' && wall.ny > 0 && onWater(at.x, at.z)) return { kind: 'water', at }
   return { kind: 'solid', solid: wall?.solid ?? null, at, normal: { x: wall?.nx ?? 0, y: wall?.ny ?? 1, z: wall?.nz ?? 0 } }
 }
 
@@ -816,6 +821,7 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   }
   events.push({ type: 'shot', gun: pl.gun, from: o, hits })
   if (s.queue) hitBoard(s, s.queue, o, lookAlong(pl.yaw, pl.pitch), hits[0] ? Math.hypot(hits[0].at.x - o.x, hits[0].at.y - o.y, hits[0].at.z - o.z) : 60, events)
+  if (s.pool) hitDuck(s, s.pool, o, hits, events)
   // A ghoul met by several pellets is hit once by all of them, in the head if any was.
   const hurt = new Map<number, { damage: number; part: Part; at: Point3 }>()
   for (const h of hits) {
@@ -864,7 +870,7 @@ function landHit(
   const g = s.ghouls.find((x) => x.id === id)!
   const pl = s.player
   const before = g.hp
-  g.hp -= hit.damage
+  g.hp -= hit.damage * (g.act === 'swim' ? GULPS : 1)
   g.hitAt = s.t
   const dx = g.x - pl.x
   const dz = g.z - pl.z
@@ -1183,6 +1189,7 @@ const PICKUP_M = 1.1
 
 function lootStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   if (s.loot.length === 0) return
+  if (s.pool) s.loot.forEach(floatStep)
   const pl = s.player
   const near = (l: Loot): boolean => s.phase !== 'down' && Math.hypot(l.x - pl.x, l.z - pl.z) < PICKUP_M
   if (s.loot.some(near)) {

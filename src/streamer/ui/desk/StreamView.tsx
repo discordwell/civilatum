@@ -17,6 +17,7 @@ import { act, onEvents } from '../store'
 import { BodyBoundary } from '../windows/BodyBoundary'
 import { CallColumn } from '../windows/call/CallColumn'
 import { FaceOut, Mood } from '../windows/facecam/FaceOut'
+import { hidesAim, hidesOne } from '../windows/deadwatch/hides'
 import { OnStream } from '../windows/happening/OnStream'
 import { Launch, switchingOff } from '../windows/roblox/Launch'
 import { bodyFor } from '../windows/registry'
@@ -188,6 +189,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
           className={`sm-you${face.x === 0 ? ' left' : ''}`}
           style={{ left: face.x, top: face.y, width: face.w, height: face.h }}
           data-pane="facecam"
+          data-thin={hidesOne(s) || hidesAim(s) || undefined}
           onPointerDown={(e) => onLift(e, 'facecam')}
           // It takes no keys: a game under it keeps the keyboard.
           onMouseDown={(e) => e.preventDefault()}

@@ -15,8 +15,10 @@ import type { Rally } from './state'
 // Where the race lends an eye of its own: behind the grid before the start, and far back and low as they all fly out of the
 // tip, so that they stand against the sky. Over and back it goes softly, all by itself: the race never gives its eye back.
 
-interface Lent { tick: number; k: number; eye: Eye | null; over: number }
+interface Lent { tick: number; k: number; eye: Eye | null; over: number; at?: V3 }
 const lent = new WeakMap<Rally, Lent>()
+/** Where the race is seen from, this picture. */
+export const seenFrom = (r: Rally): V3 | undefined => lent.get(r)?.at
 
 const flat = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 const right = (yaw: number): V3 => [Math.sin(yaw), 0, Math.cos(yaw)]
@@ -98,7 +100,9 @@ export function eye(r: Rally, s: State, w: World, his: Eye, shape?: number): Eye
   // Somebody close behind him would fill the picture: it looks over his head.
   l.over += (behind(s, his) - l.over) * (1 - Math.exp(-dt * 4))
   const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], Math.min(l.over * 2.7, room(his.at))), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
+  l.at = a.at
   if (!l.eye || l.k <= 0) return a
   const k = ease(l.k), b = l.eye
-  return { at: mix3(a.at, b.at, k), aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }
+  l.at = mix3(a.at, b.at, k)
+  return { at: l.at, aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }
 }

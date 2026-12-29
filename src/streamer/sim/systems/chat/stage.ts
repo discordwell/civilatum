@@ -81,8 +81,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const n = Math.round(t.progress.have)
   const sec = Math.round(t.goalSec ?? t.seconds)
   const bugs = t.found.length
-  const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
-  const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
+  const { any, made, short, quit, onward, fuel, storm, fell, clean, nice } = RESULT_CHAT
+  const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit: t.next === undefined ? quit : onward, fuel, storm }
   // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
   const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }

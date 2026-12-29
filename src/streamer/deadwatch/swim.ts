@@ -4,10 +4,10 @@
 // once, over the edge that is nearest. And nobody runs here, or he slips: you as well. Pure, and stepped by the engine.
 import { GHOULS } from './bodies'
 import type { Ghoul, GhoulKind } from './bodies'
-import { CHAIR, EDGE, LANES, POOL, laneX } from './baths'
+import { BATHS, CHAIR, EDGE, LANES, POOL, RIM, WATER, laneX } from './baths'
 import { between, pick, rand } from './dice'
 import { DT, hardness, lastRound, mostIn, runnerShare, sizeNow, tell, wrap } from './engine'
-import type { DeadwatchEvent, DeadwatchState } from './engine'
+import type { DeadwatchEvent, DeadwatchState, Point3, ShotHit } from './engine'
 import { groundOf } from './places'
 
 export interface Swim {
@@ -32,9 +32,33 @@ export interface Pool {
   /** Seconds you have been running, and when you last slipped. */
   ran: number
   slipAt: number
+  /** When somebody last shot the duck. */
+  duckAt?: number
 }
 
 export const newPool = (): Pool => ({ closing: null, fullAt: null, whistleAt: null, ran: 0, slipAt: -99 })
+
+/** A duck somebody forgot goes round and round. */
+export function duckNow(t: number): Point3 {
+  const u = t * 0.13
+  return { x: BATHS.cols / 2 + 3.6 * Math.sin(u), y: WATER + 0.07 + 0.015 * Math.sin(t * 2.1), z: 8 + 3.8 * Math.cos(u * 1.7) }
+}
+/** So long it is in the air. */
+export const DUCK_SEC = 0.85
+/** It is the first thing everybody shoots at in here, and it is made of rubber: it squeaks, and jumps, and comes down again. */
+export function hitDuck(s: DeadwatchState, p: Pool, from: Point3, hits: readonly ShotHit[], events: DeadwatchEvent[]): void {
+  if (s.t - (p.duckAt ?? -99) < DUCK_SEC) return
+  const at = duckNow(s.t), to = [at.x - from.x, at.y + 0.06 - from.y, at.z - from.z] as const, far = Math.hypot(...to)
+  const met = hits.some((h) => {
+    const way = [h.at.x - from.x, h.at.y - from.y, h.at.z - from.z] as const, long = Math.hypot(...way) || 1
+    const along = (to[0] * way[0] + to[1] * way[1] + to[2] * way[2]) / long
+    return along > 0 && along < long + 0.5 && far * far - along * along < 0.27 ** 2
+  })
+  if (!met) return
+  p.duckAt = s.t
+  tell(s, 'duck')
+  events.push({ type: 'duck', at })
+}
 
 /** NO RUNNING: so long it goes well, and so long one slides. */
 const RUNS_SEC = 0.85
@@ -142,6 +166,9 @@ const nearest = (g: Ghoul): Edge => {
   return ways.reduce((a, b) => (toEdge(g, b).far < toEdge(g, a).far ? b : a))
 }
 
+/** Whoever is shot while he swims swallows half the pool: a hit counts for so many (docs/balance-log.md). */
+export const GULPS = 3
+
 /** Metres a second in the water: breaststroke, and the crawl of the quick ones. */
 const speed = (g: Ghoul): number => (g.kind === 'runner' ? 2.2 : g.kind === 'brute' ? 0.95 : 0.85 * g.pace)
 const OVER_SEC: Record<GhoulKind, number> = { walker: 1.3, runner: 0.8, brute: 1.9 }
@@ -152,10 +179,19 @@ const FLEES = 1.9
 const GRIP = 0.7
 
 /** The way straight to an edge, and metres to it. */
-function toEdge(g: Ghoul, edge: Edge): { dx: number; dz: number; far: number } {
+function toEdge(g: { x: number; z: number }, edge: Edge): { dx: number; dz: number; far: number } {
   if (edge === 'south') return { dx: 0, dz: 1, far: POOL.z1 - g.z }
   if (edge === 'north') return { dx: 0, dz: -1, far: g.z - POOL.z0 }
   return edge === 'west' ? { dx: -1, dz: 0, far: g.x - POOL.x0 } : { dx: 1, dz: 0, far: POOL.x1 - g.x }
+}
+
+/** The big one's gun floats, and drifts to the nearest edge, where one can reach it from the tiles. */
+export function floatStep(l: { x: number; z: number }): void {
+  const { dx, dz, far } = (['south', 'north', 'west', 'east'] as const).map((e) => toEdge(l, e)).reduce((a, b) => (b.far < a.far ? b : a))
+  if (far <= RIM) return
+  const go = Math.min(1.1 * DT, far - RIM)
+  l.x += dx * go
+  l.z += dz * go
 }
 
 /** To his lane, in, up and down, and out: none of it has anything to do with you. True while it goes on. */

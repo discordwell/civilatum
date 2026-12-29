@@ -16,7 +16,7 @@ interface Puff {
 /** Row over row round him, up to his brow; the machine itself stands free of them, at the left. */
 const ROWS: readonly { y: number; at: readonly (readonly [x: number, r: number])[] }[] = [
   { y: -16, at: [[70, 42], [126, 48], [186, 46], [246, 50], [304, 46]] },
-  { y: -76, at: [[-6, 36], [42, 42], [102, 46], [166, 48], [230, 46], [288, 42]] },
+  { y: -76, at: [[2, 35], [48, 42], [102, 46], [166, 48], [230, 46], [288, 42]] },
   { y: -133, at: [[12, 38], [62, 44], [124, 48], [188, 46], [250, 44], [292, 34]] },
   { y: -188, at: [[32, 35], [84, 45], [146, 48], [208, 45], [258, 34]] },
   { y: -236, at: [[70, 32], [120, 40], [174, 39], [222, 31]] },
@@ -28,6 +28,8 @@ const BESIDE: readonly Puff[] = [-206, -148, -92, -44, 360, 416, 474, 530].flatM
   { x: x + 24, y: -62 - 14 * dice(i, 5), r: 40, row: 1 },
 ])
 const PUFFS = [...ROUND_HIM, ...BESIDE]
+/** So many of them, the first, are there when he is cut out over a game. */
+export const STAGE = ROUND_HIM.length
 /** Where it comes out. */
 const NOZZLE = { x: 30, y: -22 }
 /** Seconds into it: the topmost begins to go, and each row under it so much later. */
@@ -128,7 +130,7 @@ export const fog: Thing = {
     )
   },
   Over({ id, url, room }) {
-    const all = [...PUFFS.entries()].slice(0, room ? undefined : ROUND_HIM.length)
+    const all = [...PUFFS.entries()].slice(0, room ? undefined : STAGE)
     return (
       <g data-part="bank" display="none">
         <defs>

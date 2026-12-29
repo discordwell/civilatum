@@ -25,9 +25,13 @@ export const deskSystem: System = {
     if (!isDesk(a)) return false
     if (dayOne(s) && (a.type === 'desk/layout' || a.type === 'desk/cut')) return true // one thing at a time on the first day
     if (s.clock.phase !== 'offline' && s.clock.phase !== 'live') return true
-    const before = shownOn(s.desk).join()
+    const before = [...shownOn(s.desk)] // the action changes the list itself
     applyDeskAction(s.desk, a)
-    if (shownOn(s.desk).join() !== before) emit(s, { type: 'desk/cut' })
+    const now = shownOn(s.desk)
+    if (now.join() !== before.join()) {
+      const fresh = now.filter((p) => !before.includes(p))
+      emit(s, { type: 'desk/cut', came: fresh.find((p) => p === s.desk.focus) ?? fresh[0] ?? null })
+    }
     return true
   },
 }

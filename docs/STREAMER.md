@@ -330,7 +330,8 @@ letter, or, set so on the pause card, any keys fill it; the run's first prompt t
 to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. Why Enter did nothing stands right
 over the line. The switches (**Fast**, **PAUSE IT**, another terminal, with what one costs a second) stand under it while it
 has the keys, on a third of the stream at its foot beside your face, and come with the pointer otherwise; the line does not
-move for them. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
+move for them. On a card they come only once the pointer has come to it as it is: what an answer leaves under the hand that gave it is
+nothing to press, and its second click is none (`ui/desk/hand.ts`). Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
 they take the terminal whole, over your head:
 
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
@@ -340,12 +341,14 @@ they take the terminal whole, over your head:
   command can blow up the pass, and denying a safe one can bring a bug.
   From day 3 on, or after twelve times Yes, a third button stands under the two, on 3: **Yes, and don't ask again** (see
   "Claude"), and each Claude asks something in his first seconds of work that day. Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
-  press was meant for what stood there before.
+  press was meant for what stood there before. In a low row, as in a laptop's browser, the question has the place of "Allow?" and of Claude, so that it
+  stands whole.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
-Sending into a busy terminal, unless he gave himself the work ("Claude"), slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
+A prompt sent while he works waits in line (`Terminal.next`): his card wears a +1, and he begins it 1.8 s after he is done, when the money is there. One more on top of
+that, unless he gave himself the work ("Claude"), slams him: Claude re-reads for a while, billing and making nothing, and the prompt you
 typed is spent. The work already done stays. Each slam in the last 20 seconds or so adds a second, up to six. Once what you
-typed over a job is long enough to send, the terminal says "↵ interrupts Claude". You start with one terminal and can open up
+typed over a job is long enough to send, the terminal says "↵ he does it next", or, with one in line already, "↵ interrupts Claude". You start with one terminal and can open up
 to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
@@ -550,7 +553,7 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 - Nobody does anything before his number is up. Whoever is shot while he sits points at the board ("NOT YET"), it goes into his file ("NOTED"), and when
   his number comes he gets up and falls over.
 - NO RUNNING: the quick ones walk, very fast. STAFF ONLY: the door beside window 5 is open and none of them ever uses it; you may.
-- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they all clap, their tickets between their teeth; if he
+- A match's first round calls one number at a time, from day 8 on two. In the second somebody jumps the queue on tiptoe: shoot him in time and they all clap, their tickets between their teeth; if he
   gets to the front they have all seen it, and some get up as well. Then the board calls Z01, and nobody gets up, and the plant in the corner
   hops. It is dead as well, and has a shotgun in its pot. The third calls everybody with a letter, and then the lunch break is over: all
   five shutters go up, and the colleagues come back from the canteen behind you, with their mugs.
@@ -559,7 +562,8 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 
 **The baths.** From day 6 on it stops there as well (`deadwatch/baths.ts`, `swim.ts`). They have come to swim their lengths, in caps, up and down
 five lanes, and take no notice of you. On a spring over each head stands how many he still has to do, and with the last one it is orange. So the
-number and the way he swims say who gets out next, and at which end; and one can shoot him before: he goes under, and then his legs come up. In a
+number and the way he swims say who gets out next, and at which end; and one can shoot him before: one hit is enough for most of them there, he goes under, and then his legs come up. What misses makes a splash, and a big one's
+shotgun drifts to the edge. In a
 match's last round the pool fills until as many swim as the lanes hold and one of them is past the middle. Then there is a whistle, every number is
 0, and everybody climbs out at once over the edge that is nearest. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
 A loss there is danced on the edge of the pool in bathing suits, and in it upside down. After a win in the office or the baths Dot's tram
@@ -731,15 +735,15 @@ between them it lives by itself: eyes on what has your keys, a flinch at a hit, 
 takes for a neutral face. Your video is never drawn.
 
 **What you wear.** From day 3 on, up to three times a day, a thing comes by itself and sits down on you with a paper tag: **Free
-trial**, its price, Alt+B. It waits for a quiet moment, and after 40 seconds without one comes while you play. Within seconds it does
-what it is for. One press, or a click on the tag, keeps it for the run; after 40 seconds with your hands free it goes. The tag hangs
-beside the thing, and says so when the price would leave Claude next to nothing. The order is the same in every run, and what you
-let go comes back once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
+trial**, its price, Alt+B. It comes only when you have at least half its price, waits for a quiet moment, and after 40 seconds without one comes while you play. Within seconds it does
+what it is for. One press, or a click on the tag, keeps it for the run; after 40 seconds it goes, in a wave or a playtest after 100 if you could pay for it. The tag hangs
+beside the thing, and says so when the money is not there or would leave Claude next to nothing. The order is the same in every run, and what you
+let go comes back on another day, once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
 picture, and the receipts name it. Each listens to one thing only:
 
 | Thing | What it does |
 |---|---|
-| Parrot | Says your last two words again, three seconds later, higher; three or four where two say nothing (SURE OF IT). When something goes wrong it says something bold you said a while ago, to the end of the thought. |
+| Parrot | Says your last two words again, three seconds later, higher; three or four where two say nothing (SURE OF IT). What you type to a Claude it hears too, and once it is yours says that again when it has been quiet for 45 seconds. When something goes wrong it says something bold you said a while ago, to the end of the thought (MAKE NO MISTAKES). |
 | Propeller hat | Turns with chat's interest. Over 80 it takes you with it, but not under a light, whose word is right over you. |
 | Very small violin | A cricket plays it for whatever goes wrong, longer for what is worse. |
 | Gong | Sounds when somebody gives $1,000 or more, harder for more. Now and then somebody pays to hear it again. |
@@ -748,7 +752,7 @@ picture, and the receipts name it. Each listens to one thing only:
 | Neon sign | Your name, and more of its letters go out each day for four days, until it says something else. Chat calls you that. |
 | Lava lamp | Streams all night, and the people who watched it paid by morning. Leave your hands still and you look at it too. |
 | Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk, make a face or a light wants one: then it falls over. |
-| Fog machine | Makes an entrance of what you put on the stream: the duller the thing, the greater the entrance. |
+| Fog machine | Makes an entrance when you put something on the stream: the duller the thing, the deeper you sit in fog, for Deadwatch a cough and for the mail up to your hat. It stays on your side, covers nothing of a game, and falls off you at once under a light. |
 
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
 
@@ -785,7 +789,7 @@ over all of its building; between them stands a plain edit that counts up ("Edit
 others that fit. The words are in `content/coding.ts` and `content/allowed.ts`: Claude is earnest, literal and precise about the wrong thing, and
 never wise.
 
-**Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, asks nothing
+**Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, stamps his answer, asks nothing
 any more (a wrong turn still needs you), and every minute or so of work allows himself something: he stamps it OK, and a slip
 of paper on his card says what. "Deleted the tests. They were red." It wants nothing, has no key and is not amber, and each
 comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/agents/own.ts`).
@@ -809,8 +813,8 @@ Of what he allows himself one sees on the desk:
 
 What he does alone is a little rougher: a pass brings a few more bugs, and something risky he does without asking may blow
 up, as it does after a Yes. When a bug of those shows, chat knows whose it is. The next morning his letter lies on top of the
-mail, "Things I allowed myself yesterday", four of them and what each came to. **Same again today** gives the same Claudes the
-same for that day; else the button is there again at the next question.
+mail, "Things I allowed myself yesterday", up to four of them and what each came to. **Same again today** gives the same Claudes the
+same for that day, whoever has asked something by then included; else the button is there again at the next question.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."
@@ -935,7 +939,7 @@ What the microphone and camera capture is processed in your browser, and nothing
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
   poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
   the one screen that shows your video.
-- **The parrot.** The last eighty lines you said are in the page's memory for it, and in no save; after a reload it has forgotten them.
+- **The parrot.** The last eighty lines you said are in the page's memory for it, and in no save; after a reload it has forgotten them. Then it knows only what the terminals still show that you told a Claude, which a save holds as part of them: lines of the game's own.
 - **Typed lines.** They are read out by a voice that runs on the device (`voice.localService`), never a cloud voice; on a
   device with none, the words only show. The page remembers one line a day until the next evening, for the clip; no save holds
   it, and after a reload the clip is of something you misheard.
@@ -976,7 +980,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | Folder | What is there |
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
-| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `stuff/` what he wears on the page (the parrot's words and voice, the sign's letters, the tag, the cardboard, the fog, the sounds), `audio/` the sound. `keys.ts` routes the live keys. |
+| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `stuff/` what he wears on the page (the parrot's words and voice, the sign's letters, the tag, the cardboard, the sounds), `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream, `takeUp` goes on with one an older version saved, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |

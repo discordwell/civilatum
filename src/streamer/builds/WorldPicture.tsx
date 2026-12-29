@@ -1,9 +1,10 @@
 // The open world's picture and what a game lays over it, loaded with the engine and not before.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { eyeOf } from '../world/ride'
 import type { Look, State } from '../world/types'
 import { WorldView } from '../world/view'
+import { setAim } from './aim'
 import type { Loaded } from './worldGame'
 
 export default function WorldPicture({ g, frame, look, press, sound, talking, drawn }: {
@@ -19,6 +20,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking, dr
 }) {
   const { w, game } = g
   const { Over } = game
+  useEffect(() => () => setAim(null), [])
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   return (
     <WorldView
@@ -26,7 +28,11 @@ export default function WorldPicture({ g, frame, look, press, sound, talking, dr
       frame={frame}
       eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own, shape)))}
       look={(s, wide) => ({ ...look, ...game.look?.(s.game, s, w, wide) })}
-      more={game.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, w, shot))}
+      more={(sink, s, shot) => {
+        const to = press && game.aims?.(s.game, s)
+        if (press) setAim(to ? shot.see(to) : null)
+        game.draw?.(s.game, sink, s, w, shot)
+      }}
       him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}
       sound={sound}
       talking={talking}

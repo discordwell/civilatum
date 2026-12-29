@@ -7,6 +7,7 @@ import { readyShown, titleUp } from '../../sim/systems/build'
 import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
+import { handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { asking } from '../live/loud'
 import { worn } from '../../sim/systems/stuff'
@@ -72,11 +73,18 @@ const wanted = (s: GameState): PaneId[] => {
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself; a new build's title lies over that too. */
 export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam') || titleUp(s) !== null
 
+/** He steers or shoots: the half of the picture beside him is where he looks. Once a match is lost his rage may fill it. */
+const steers = (s: GameState): boolean => {
+  const game = handsOnGame(s)
+  return game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)
+}
+
 /**
  * A light wants a face: it stands large, unless chat is walking out, a guest stands over it, or it would cover something
- * wanted on either side.
+ * wanted on either side, or the road he is on: "covers the right half of the road for 10 s while I steer" (a stranger, 2026-12-29).
  */
-export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0 && !peopleOn(s) && wanted(s).length < 2
+export const faceBig = (s: GameState): boolean =>
+  s.lights.on !== null && s.audience.deadSec === 0 && !peopleOn(s) && wanted(s).length < 2 && !steers(s)
 
 /**
  * The corner your face stands in every day: the right one, but where only the thing on the left can make room for it. A

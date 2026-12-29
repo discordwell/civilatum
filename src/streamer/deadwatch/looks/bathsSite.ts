@@ -1,6 +1,7 @@
 // The baths in Codex's paint: white tiles, green water with lamps in it, and a hall that echoes.
-import { BATHS, CHAIR, EDGE, LANES, POOL, WATER } from '../baths'
+import { BATHS, CHAIR, EDGE, LANES, POOL, RIM, WATER } from '../baths'
 import type { Frame } from '../look'
+import { DUCK_SEC, duckNow } from '../swim'
 import {
   X, Y, Z, alloy, brass, builder, cream, dark, ink, iron, lettered, max, mul, notice, oak, red, rgb, sides, sin, v, type Parts, type RGB,
 } from './kit'
@@ -44,7 +45,7 @@ function station(q: Quads) {
     box(cx + s * (w / 2 - .16), EDGE + .012, cz, .36, .03, d + .04, sea, 2)
     box(cx, EDGE + .012, cz + s * (d / 2 - .16), w + .04, .03, .36, sea, 2)
   }
-  const [x0, x1, z0, z1] = [POOL.x0 + .3, POOL.x1 - .3, POOL.z0 + .3, POOL.z1 - .3]
+  const [x0, x1, z0, z1] = [POOL.x0 + RIM, POOL.x1 - RIM, POOL.z0 + RIM, POOL.z1 - RIM]
   q.quad(v(x0, WATER, z0), v(x1, WATER, z0), v(x1, WATER, z1), v(x0, WATER, z1), Y, sea, 23)
   // Ropes between the lanes, with floats on them.
   for (let i = 1; i < LANES; i++) {
@@ -125,13 +126,14 @@ function moving(b: Parts, f: Frame) {
     b.soft.push(mul(X, 1.1), mul(Z, 1.1), Y, v(g.x, WATER + .015, g.z + fz * .1), foam(k * .3))
     b.soft.push(mul(X, .8), mul(Z, 2.2), Y, v(g.x, WATER + .012, g.z - fz * 1.1), foam(.13))
   }
-  // A duck somebody forgot goes round and round.
-  const t = f.now * .13
-  const at = v(MID + 3.6 * sin(t), WATER + .07 + .015 * sin(f.now * 2.1), 8 + 3.8 * Math.cos(t * 1.7))
+  // The duck. Shot, it is flat for a moment, and then it goes up, twice round itself.
+  const up = Math.min(1, (f.now - (f.s.pool?.duckAt ?? -99)) / DUCK_SEC), hop = up < 1 ? sin(up * Math.PI) : 0, turn = up < 1 ? up * 4 * Math.PI : 0, flat = up < .12 ? .55 : 1 + .25 * hop
+  const { x, y, z } = duckNow(f.now), at = v(x, y + 1.1 * hop, z), [sx, cx] = [sin(turn), Math.cos(turn)]
+  const U = v(cx, 0, -sx), W = v(sx, 0, cx), ahead = (d: number, h: number) => v(at.x + W.x * d, at.y + h * flat, at.z + W.z * d)
   const yellow = rgb(0xf6c93a)
-  b.oval.push(mul(X, .2), mul(Y, .14), mul(Z, .27), at, yellow)
-  b.oval.push(mul(X, .13), mul(Y, .13), mul(Z, .13), v(at.x, at.y + .12, at.z + .08), yellow)
-  b.box.push(mul(X, .07), mul(Y, .025), mul(Z, .07), v(at.x, at.y + .11, at.z + .17), rgb(0xe8702a))
+  b.oval.push(mul(U, .2 * (2 - flat)), mul(Y, .14 * flat), mul(W, .27 * (2 - flat)), at, yellow)
+  b.oval.push(mul(U, .13), mul(Y, .13 * flat), mul(W, .13), ahead(.08, .12), yellow)
+  b.box.push(mul(U, .07), mul(Y, .025), mul(W, .07), ahead(.17, .11), rgb(0xe8702a))
 }
 const foam = (k: number): RGB => [.75 * k, .95 * k, .9 * max(0, k)]
 

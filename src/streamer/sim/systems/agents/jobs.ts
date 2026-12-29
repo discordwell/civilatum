@@ -48,7 +48,7 @@ import { light } from '../lights'
 import { came, handsFull, handsOnGame, roomFor } from '../senses'
 import { goesOn, mayTrust, slip, tickOwn, trust } from './own'
 import { AGENTS } from './tuning'
-import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
+import type { Job, Pass, Queued, Rung, Scene, Terminal, Turn } from './types'
 import {
   askAbout,
   askLine,
@@ -192,6 +192,7 @@ export function leaveGone(s: GameState): void {
       else t.job = null
     }
     if (off(t.feature)) t.feature = t.job?.feature ?? null
+    if (t.next && off(t.next.feature)) t.next = null
     if (!showingTurn(t.job)) promptBack(s, t)
     if (!off(t.prompt.feature)) continue
     if (t.prompt.at > 0) t.prompt.feature = ticketFor(s, t)
@@ -464,6 +465,18 @@ export function answer(s: GameState, t: Terminal, allow: boolean, always = false
   else if (!allow && !ask.risky && chance(s, T.denyBug)) addBug(s, job.feature, 'logic')
 }
 
+/**
+ * "Same again today", to his letter: all who had it yesterday. Whoever has asked his first question while you read that has his answer: he
+ * said "Thank you" and stood there with it for two hours (2026-12-29).
+ */
+export function trustAgain(s: GameState): void {
+  for (const t of s.agents.terminals) {
+    if (t.trust || t.trustedOn !== s.clock.day - 1) continue
+    if (t.job?.pass.ask?.state === 'asking') answer(s, t, true, true)
+    else trust(s, t)
+  }
+}
+
 /** Nobody has to be asked: he does it, and if it is risky it may go wrong. */
 function unasked(s: GameState, t: Terminal, job: Job): void {
   const ask = job.pass.ask!
@@ -606,7 +619,16 @@ function idle(s: GameState, t: Terminal, dt: number): void {
   const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
   if (asks) print(t, say(s, IDLE_QUESTIONS), 'ask')
   freshenPrompt(s, t)
+  if (t.next) return goNext(s, t, t.next)
   goOn(s, t)
+}
+
+/** What he typed ahead is next, once one has seen what this job came to, and when the money is there for it. */
+function goNext(s: GameState, t: Terminal, next: Queued): void {
+  if (t.scene || s.agents.paused || t.idleSec < T.nextSec || !canStart(s)) return
+  t.next = null
+  const feature = needsWork(s, next.feature) ? next.feature : ticketFor(s, t)
+  if (feature) startJob(s, t, { ...next, feature, kickoff: false })
 }
 
 /**

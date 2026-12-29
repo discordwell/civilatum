@@ -7,6 +7,7 @@ import { STUFF, type State, type V3, type World } from '../../types'
 import { along, pointAt } from './course'
 import { pinned, trackFor } from './cups'
 import { lineOf } from './driver'
+import { seenFrom } from './eye'
 import type { Rally } from './state'
 
 // What is broken in Cone Rally beyond the car (ride/carbugs.ts): the gates count as they like, a tree throws whoever touches it
@@ -23,13 +24,17 @@ export function stepBugs(r: Rally, s: State, w: World): void {
     if (!r.trees) r.trees = bring(s, w)
     const moved = new Map(s.loose.map((l) => [l.i, l.at])), [cos, sin] = [Math.cos(c.yaw), Math.sin(c.yaw)]
     for (const [i, l] of w.loose.entries()) {
-      if (l.kind.id !== 'rally.tree') continue
+      if (l.kind.id !== 'rally.tree' || r.threw?.includes(i)) continue
       const at = moved.get(i) ?? l.at, x = at[0] - c.at[0], z = at[2] - c.at[2]
       if (c.vy > 3 || Math.abs(x * cos - z * sin) > TREE.long || Math.abs(x * sin + z * cos) > TREE.wide || Math.abs(at[1] - c.at[1]) > 4) continue
       c.vy = TREE.up
       c.air = 1
       r.sprung = s.tick
       say(s, 'trampoline', 4, c.at, 1, 'tree')
+      // It comes along, and each does it once. It used to stay, he was set down before it again, and one tree threw a stranger into the sea three times (2026-12-29).
+      r.threw = [...(r.threw ?? []), i]
+      const it = s.loose.find((o) => o.i === i), side = x * sin + z * cos > 0 ? 11 : -11
+      if (it) Object.assign(it, { v: [side * sin, 21, side * cos], w: [2.6, 1.4, -3.1], quiet: 0 })
     }
   }
   if (has('cloudsFall')) {
@@ -78,13 +83,17 @@ export function showing(r: Rally, s: State): readonly string[] {
 
 const white = hex(0xffffff), pale = hex(0xe3eefc)
 export function drawClouds(sink: Sink, r: Rally, s: State) {
+  const eye = seenFrom(r)
   for (const [i, q] of r.clouds.entries()) {
+    // He is through it and the eye comes after him: it goes thin before that. From inside, the picture was one flat purple (a stranger, 2026-12-29).
+    const room = eye ? clamp((Math.hypot(q.at[0] - eye[0], q.at[2] - eye[2]) - 3.2) / 2.6) : 1
+    if (!room) continue
     const t = s.tick - q.tick, down = clamp(t / CLOUD.falls), land = t - CLOUD.falls
     const y = q.at[1] + 46 * (1 - down * down)
     const flat = land > 0 ? 1 - 0.45 * Math.exp(-land / 16) * Math.cos(land * 0.28) : 1.1
     for (const [k, [x, h, z, size]] of ([[0, 0.9, 0, 1.75], [1.7, 0.6, 0.3, 1.2], [-1.7, 0.6, -0.2, 1.3], [0.6, 0.55, 1.2, 1.1], [-0.5, 0.5, -1.3, 1.15]] as const).entries()) {
-      const a = i * 1.9, at: V3 = [q.at[0] + x * Math.cos(a) + z * Math.sin(a), y + h * flat, q.at[2] - x * Math.sin(a) + z * Math.cos(a)]
-      puff(sink, turned(at, a), [size * (2 - flat), size * 0.78 * flat, size * (2 - flat)], k % 2 ? pale : white, 14, STUFF.matt)
+      const a = i * 1.9, at: V3 = [q.at[0] + x * Math.cos(a) + z * Math.sin(a), y + h * flat * room, q.at[2] - x * Math.sin(a) + z * Math.cos(a)], wide = size * (2 - flat) * room
+      puff(sink, turned(at, a), [wide, size * 0.78 * flat * room, wide], k % 2 ? pale : white, 14, STUFF.matt)
     }
   }
 }

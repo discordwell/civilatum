@@ -39,7 +39,7 @@ import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
 import { comesBack, computerOff } from '../happening/off'
-import { came, handsFull, roomFor } from '../senses'
+import { came, handsFull, midLine, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
 import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, sceneInChat, startWave, tickFeed } from './feed'
 import { freshCalls, onCalled } from './calls'
@@ -267,7 +267,8 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
 function tickRainbow(s: GameState, dt: number): void {
   const r = s.chat.rainbow
   if (!r) return
-  if (handsFull(s) || s.happening.on || comesBack(s)) {
+  // Whoever has picked the name and is writing to them is waited for: a long line of a stranger's came after they had gone (2026-12-29).
+  if (handsFull(s) || s.happening.on || comesBack(s) || (r.id === s.chat.selected && midLine(s))) {
     r.at += dt
     r.until += dt
   }
@@ -317,7 +318,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   const outcome = drawn === 'copypasta' && !canSay(s, v.pasta) ? 'giftSubs' : drawn
   const o = CHAT.outcomes[outcome]
   const viewers = s.audience.viewers
-  bump(s, CHAT.shoutPoints + o.points)
+  bump(s, CHAT.shoutPoints + o.points, 'name')
   viewerBurst(s, o.viewers, CHAT.burstSec)
   const gift = Math.round((viewers / 1000) * o.giftPer1k)
   say(s, DAY_ONE.paid[r.text] ?? DAY_ONE.years[r.text] ?? pick(c.dice, v.shouted), v.name, 'rainbow')

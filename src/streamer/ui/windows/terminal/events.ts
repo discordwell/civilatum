@@ -14,12 +14,17 @@ import { DONE_SEC } from './view'
 export type Tone = 'good' | 'bad' | 'wait'
 
 /** A moment flashed over a terminal: a big headline, and the line that made it, as the log printed it. */
-export interface Flash {
+/** When something was said: the clock goes through every second of it once a day. */
+interface Said {
+  at: number // clock sec
+  day: number
+}
+
+export interface Flash extends Said {
   id: number
   head: string
   line: string | null
   tone: Tone
-  at: number // clock sec
 }
 
 /** So many letters of what Claude says stand on his card at once. */
@@ -53,31 +58,32 @@ const BIG: Partial<Record<MomentKind, { head: string; tone: Tone; quote?: LineKi
 }
 
 /** A feature that has just been finished, in the terminal that finished it. */
-export interface Finished {
+export interface Finished extends Said {
   feature: FeatureId
-  at: number // clock sec
 }
 
 const flashes = new Map<number, Flash>()
 const finished = new Map<number, Finished>()
-const refusals = new Map<number, { why: string; at: number }>()
+const refusals = new Map<number, Said & { why: string }>()
 let nextId = 1
 
-const fresh = (s: GameState, at: number, sec: number): boolean => s.clock.sec >= at && s.clock.sec - at < sec
+const now = (s: GameState): Said => ({ at: s.clock.sec, day: s.clock.day })
+/** Regression (2026-12-29): only the second was compared, and a merge conflict of day 5 stood on the card again on days 6 and 7, at 9:23. */
+const fresh = (s: GameState, { at, day }: Said, sec: number): boolean => day === s.clock.day && s.clock.sec >= at && s.clock.sec - at < sec
 
 export function flashOf(s: GameState, term: number): Flash | null {
   const f = flashes.get(term)
-  return f && fresh(s, f.at, flashSec(f)) ? f : null
+  return f && fresh(s, f, flashSec(f)) ? f : null
 }
 
 export function finishedIn(s: GameState, term: number): Finished | null {
   const f = finished.get(term)
-  return f && fresh(s, f.at, DONE_SEC) ? f : null
+  return f && fresh(s, f, DONE_SEC) ? f : null
 }
 
 export function refusalOf(s: GameState, term: number): string | null {
   const r = refusals.get(term)
-  return r && fresh(s, r.at, REFUSAL_SEC) ? r.why : null
+  return r && fresh(s, r, REFUSAL_SEC) ? r.why : null
 }
 
 /** The newest line of a kind, for a flash to quote. */
@@ -91,18 +97,18 @@ export function onAgentsEvent(ev: GameEvent, s: GameState): void {
       const t = ev.term === null ? undefined : termOf(s, ev.term)
       if (!big || !t) return
       const line = big.quote ? lastOf(t, big.quote) : null
-      flashes.set(t.id, { id: nextId++, head: big.head, line, tone: big.tone, at: s.clock.sec })
+      flashes.set(t.id, { id: nextId++, head: big.head, line, tone: big.tone, ...now(s) })
       return
     }
     case 'build/landed': {
       // Points land only on a feature that still needs some, so this is the once that finishes it.
       if (!complete(s, ev.feature)) return
       // His who finished it, though he is on the next thing already: another one's card celebrated it (a newcomer, 2026-12-29).
-      if (ev.term !== undefined) finished.set(ev.term, { feature: ev.feature, at: s.clock.sec })
+      if (ev.term !== undefined) finished.set(ev.term, { feature: ev.feature, ...now(s) })
       return
     }
     case 'agents/refused':
-      if (ev.term !== null) refusals.set(ev.term, { why: ev.why, at: s.clock.sec })
+      if (ev.term !== null) refusals.set(ev.term, { why: ev.why, ...now(s) })
       else toast({ title: ev.why, tone: 'wait' })
       return
     case 'agents/notice':
