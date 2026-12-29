@@ -14,11 +14,11 @@ function slope(): Land {
   return { half: 20, side, cell: 2, y, floor: new Uint8Array(side * side).fill(1), tint: new Float32Array(3 * side * side),
     place: new Uint8Array(side * side) }
 }
-const bridge = (): Shell => {
+const bridge = (airy = false): Shell => {
   const s = new Sink()
   box(s, turned([0, 5, 0], 0.4), [6, 0.25, 2], [1, 1, 1])
   const shell = new Shell()
-  shell.add(s, 'wood')
+  shell.add(s, 'wood', undefined, 0, airy)
   return shell
 }
 
@@ -70,6 +70,12 @@ describe('solid', () => {
     expect(c.at[1]).toBeCloseTo(5.25)
     expect(solid.ray([15, 9, 0], [15, -9, 0.1])!.at[1]).toBeCloseTo(3.75, 1)
     expect(solid.ray([-12, 6, -12], [-12, 6, 12])).toBeNull()
+  })
+  it('lets the eye look through what is airy, and nobody else', () => {
+    const airy = solidOf(slope(), bridge(true))
+    expect(airy.ray([0, 10, 0], [0, -10, 0], false, true)!.at[1]).toBeCloseTo(0)
+    expect(airy.ray([0, 10, 0], [0, -10, 0])!.at[1]).toBeCloseTo(5.25)
+    expect(solid.ray([0, 10, 0], [0, -10, 0], false, true)!.at[1]).toBeCloseTo(5.25)
   })
   it('is entered from outside only: who is in the bridge, or under the land, gets out', () => {
     expect(solid.ray([0, 9, 0], [0, 5, 0], true)!.at[1]).toBeCloseTo(5.25)

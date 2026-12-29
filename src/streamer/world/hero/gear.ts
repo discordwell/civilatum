@@ -109,6 +109,7 @@ export function gear(m: Sink, s: State, head: Frame, lid: Frame, helmet: Sink, b
     stamp(m, cowboy, lid)
     return at(lid, [0, 0.74, 0])
   }
+  if (kind === 'bare') return at(lid, [0.04, 0.26, 0])
   stamp(m, helmet, lid)
   if (kind === 'cone') return nudge(m, s, lid, body, p)
   if (kind === 'glasses' || kind === 'goggles') stamp(m, kind === 'glasses' ? glasses : goggles, head)

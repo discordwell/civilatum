@@ -27,7 +27,7 @@ const made = new Map<number, MapDef>()
 /** The map of a round: they differ in what stands on it. */
 export function mapOf(level: number): MapDef {
   let m = made.get(level)
-  if (!m) made.set(level, (m = { ...trailwest, id: level ? `trailwest${level + 1}` : 'trailwest', land: withIslets(roundOf(level)), build: (site) => town(site, roundOf(level), level) }))
+  if (!m) made.set(level, (m = { ...trailwest, id: level ? `trailwest${level + 1}` : 'trailwest', land: withIslets(roundOf(level)), build: (site) => town(site, roundOf(level)) }))
   return m
 }
 const trailwest: MapDef = {

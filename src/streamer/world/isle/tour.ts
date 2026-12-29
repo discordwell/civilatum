@@ -1,6 +1,8 @@
 import { roll } from '../ride'
+import { heightAt } from '../solid'
 import { wrap } from '../ride/tuning'
 import { DEEP, HOLE } from '../places/under/plan'
+import { GATES } from '../places/ring/gates'
 import { along, LONG, whereOn } from '../places/ring/road'
 import type { Input, State, V3, World } from '../types'
 import { play, playful, type Play } from './antics'
@@ -17,6 +19,8 @@ export interface Tour {
   leg: number
   k: number
   since: number
+  /** And under the map, on the way out of there. */
+  deep: number
   /** The tick at which this leg began. */
   began: number
   /** The cue he is at, by its number, and since when; the last one done on this leg. */
@@ -26,15 +30,17 @@ export interface Tour {
   lean: { side: 1 | -1; tick: number; over: boolean } | null
   saved: number
   fell: number
+  /** He was wedged and backs away, since when; how often before that point, and which it was. */
+  back: { tick: number; nth: number; k: number } | null
   /** What he does of his own accord between two places. */
   play: Play
 }
-export const setOut = (round = 0): Tour => ({ round, leg: -1, k: 0, since: 0, began: 0, cue: null, done: [], lean: null, saved: 0, fell: 0, play: playful() })
+export const setOut = (round = 0): Tour => ({ round, leg: -1, k: 0, since: 0, deep: 0, began: 0, cue: null, done: [], lean: null, saved: 0, fell: 0, back: null, play: playful() })
 
 type Do = 'hop' | 'jump' | 'squeak' | 'view' | 'tumble'
 interface Cue { k: number; do: Do }
-/** `long`: how many seconds it takes when all goes well. */
-interface Leg { id: string; points: readonly V3[]; speed: number; cues: readonly Cue[]; long: number }
+/** `long`: how many seconds it takes when all goes well. `in` and `out`: with so many points it goes through a folder, at its beginning and its end. */
+interface Leg { id: string; points: readonly V3[]; speed: number; cues: readonly Cue[]; long: number; in: number; out: number }
 const timed = (l: Omit<Leg, 'long'>): Leg => ({ ...l, long: l.points.reduce((sum, p, i) => sum + (i ? Math.hypot(p[0] - l.points[i - 1][0], p[2] - l.points[i - 1][2]) : 0), 0) / l.speed })
 
 const PLACES = [['plate', 0], ['trail', 190], ['exit', 383], ['coast', 540], ['flips', 696], ['rally', 891]] as const
@@ -53,7 +59,7 @@ function ringLeg(from: number, to: number): Leg {
   const way = to > from ? 1 : -1
   const points: V3[] = []
   const at: number[] = []
-  for (let s = from + way * 6; (to - s) * way > 0; s += way * 5) {
+  for (let s = from; (to - s) * way > 0; s += way * 5) {
     const p = along(s, lane(((s % LONG) + LONG) % LONG).side)
     points.push([p.x, 0, p.z])
     at.push(s)
@@ -63,12 +69,21 @@ function ringLeg(from: number, to: number): Leg {
     // The board with the bell is jumped for from this side only.
     return k > 0 && (way > 0 || what !== 'jump') && (at[0] - s) * way < 0 ? [{ k, do: what }] : []
   })
-  return timed({ id: `ring ${from}`, points, speed: 8, cues })
+  return timed({ id: `ring ${from}`, points, speed: 8, cues, in: 1, out: 0 })
 }
 
 /** Over the FLOOR once, and once more; then along the street down there and off the edge of the yard. */
 const DOWN: readonly V3[] = [[34, 0, 172], [38, 0, 178], [HOLE.x, 0, HOLE.z], [38, 0, 194], [33, 0, 199], [30, 0, 190], [33, 0, 179], [38, 0, 178], [HOLE.x, 0, HOLE.z]]
 const BELOW: readonly V3[] = [[38, DEEP, 194], [38.8, DEEP, 202], [37, DEEP, 208], [38.8, DEEP, 214], [36, DEEP, 222], [31, DEEP, 231], [22, DEEP, 232], [10, DEEP, 231], [2, DEEP, 231]]
+
+/** In front of a place's folder, on the side of the ring road. */
+function before(w: World, id: string): V3 | null {
+  const gate = GATES.find((g) => g[0] === id)
+  if (!gate) return null
+  const [, , x, z] = gate
+  const k = 1 - 6 / Math.hypot(x, z)
+  return [x * k, heightAt(w.land, x * k, z * k), z * k]
+}
 
 const rounds = new WeakMap<World, Map<number, readonly Leg[]>>()
 function legsOf(w: World, round: number): readonly Leg[] {
@@ -86,11 +101,17 @@ function legsOf(w: World, round: number): readonly Leg[] {
       const d = Math.hypot(p[0] - view[0], p[2] - view[2])
       if (d < far) [k, far] = [i, d]
     })
-    return [timed({ id: `${id}.tour`, points: way.points, speed: way.speed ?? 7, cues: k > 0 ? [{ k, do: 'view' }] : [] })]
+    // Straight in through its folder and straight out, unless the way itself goes round it: whoever cuts that corner is caught in what
+    // stands beside it.
+    const door = before(w, id)
+    const inside = (p: V3): boolean => !!door && Math.hypot(p[0], p[2]) > Math.hypot(door[0], door[2]) + 5
+    const [first, last] = [way.points[0], way.points[way.points.length - 1]].map(inside)
+    if (k > 0 && first) k++
+    return [timed({ id: `${id}.tour`, points: [...(first ? [door!] : []), ...way.points, ...(last ? [door!] : [])], in: door ? 3 : 0, out: last ? 2 : 0, speed: way.speed ?? 7, cues: k > 0 ? [{ k, do: 'view' }] : [] })]
   }
   const out: Leg[] = []
   const n = PLACES.length
-  const hole = timed({ id: 'hole', points: DOWN, speed: 6, cues: [] })
+  const hole = timed({ id: 'hole', points: DOWN, speed: 6, cues: [], in: 0, out: 0 })
   if (which === 0) for (let i = 0; i < n; i++) {
     const [id, s] = PLACES[i]
     out.push(...place(id), ringLeg(s, i + 1 < n ? PLACES[i + 1][1] : 1036))
@@ -104,6 +125,9 @@ function legsOf(w: World, round: number): readonly Leg[] {
   return out
 }
 
+const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+/** Ticks he pushes before he sees that he is wedged; and so long he backs away. */
+const WEDGED = 100, BACKS = 55
 /** The leg that begins nearest to where he is, so that he can be put down anywhere. */
 function nearestLeg(legs: readonly Leg[], at: V3): { leg: number; k: number } {
   let best = { leg: 0, k: 0, d: Infinity }
@@ -114,6 +138,8 @@ function nearestLeg(legs: readonly Leg[], at: V3): { leg: number; k: number } {
   return best
 }
 
+const begins = (t: Tour, s: State, leg: number, k = 0): void => void Object.assign(t, { leg, k, since: s.tick, began: s.tick, cue: null, done: [], back: null } satisfies Partial<Tour>)
+
 export function tour(t: Tour, s: State, w: World): Input {
   s.auto = true
   const r = s.ride
@@ -121,7 +147,8 @@ export function tour(t: Tour, s: State, w: World): Input {
   if (t.leg < 0 || t.leg >= legs.length) {
     if (t.leg >= legs.length) t.round++
     const at = nearestLeg(legsOf(w, t.round), r.at)
-    Object.assign(t, { leg: t.leg < 0 ? at.leg : 0, k: t.leg < 0 ? at.k : 0, since: s.tick, began: s.tick, cue: null, done: [], play: { ...t.play, shown: [] } })
+    begins(t, s, t.leg < 0 ? at.leg : 0, t.leg < 0 ? at.k : 0)
+    t.play.shown = []
   }
   // Whoever has him in his hands does not need his; but out of the sky he steers for where he is going.
   if (s.held) {
@@ -136,44 +163,59 @@ export function tour(t: Tour, s: State, w: World): Input {
     return {}
   }
   const leg = legsOf(w, t.round)[t.leg]
-  const under = r.at[1] > 1200
-  const points = under ? BELOW : leg.points
-  if (under && t.k >= BELOW.length) t.k = 0
+  if (r.at[1] > 1200) return below(t, s)
+  t.deep = 0
+  const { points } = leg
   const v = Math.abs(r.v)
   // The next point before him; and the next leg after the last one.
-  while (t.k < points.length && Math.hypot(points[t.k][0] - r.at[0], points[t.k][2] - r.at[2]) < 3.2 + v * 0.22) {
+  // Through a folder, and where he was wedged, he goes right up to it: cutting that corner is what wedges him.
+  if (t.back && t.k > t.back.k) t.back = null
+  const close = (k: number): boolean => t.back !== null || k < leg.in || k >= points.length - leg.out
+  // Whoever has missed it and is past it does not turn back for it.
+  const past = (k: number): boolean => !t.back && !!points[k + 1] && flat(points[k + 1], r.at) < flat(points[k + 1], points[k]) * 0.85
+  while (t.k < points.length && (flat(points[t.k], r.at) < (close(t.k) ? 2 : 3.2 + v * 0.22) || past(t.k))) {
     t.k++
     t.since = s.tick
   }
   if (t.k >= points.length) {
-    if (under) return { drive: 1 }
-    Object.assign(t, { leg: t.leg + 1, k: 0, since: s.tick, began: s.tick, cue: null, done: [] })
+    // He may be past the first of the next ones already.
+    const far = (legs[t.leg + 1]?.points ?? []).slice(0, 5).map((p) => flat(p, r.at))
+    begins(t, s, t.leg + 1, Math.max(0, far.indexOf(Math.min(...far))))
     return { drive: 0.5 }
   }
-  // Three seconds for one point are too long: something is in the way. Back a little; and if that does not help, or the whole
-  // leg takes for ever, he comes down out of the sky where the next one begins. Nobody minds.
+  // He pushes and does not come away: back, to one side and then to the other, and on from the point before, or the one before that,
+  // unless he has come down from there.
+  if (r.kind === 'wheel' && r.stuck > WEDGED && s.tick - (t.back?.tick ?? 0) > BACKS + WEDGED) {
+    const nth = (t.back?.nth ?? 0) + 1
+    t.back = { tick: s.tick, nth, k: Math.max(t.k, t.back?.k ?? 0) }
+    const from = points[t.k - 1 - ((nth - 1) % 2)]
+    if (from && Math.abs(from[1] - r.at[1]) < 1.5 && Math.hypot(from[0] - r.at[0], from[2] - r.at[2]) < 16) t.k -= 1 + ((nth - 1) % 2)
+    t.cue = null
+  }
+  if (t.back && s.tick - t.back.tick < BACKS) return { drive: -1, lean: t.back.nth % 2 ? 0.7 : -0.7, jump: t.back.nth > 1 && s.tick - t.back.tick < 26 }
+  // The whole leg takes for ever, or one point of it: he comes down out of the sky where the next one begins. Nobody minds.
   const waits = s.tick - t.since
-  if (!under && (waits > 560 || s.tick - t.began > leg.long * 105 + 1500)) {
+  if (waits > 560 || s.tick - t.began > leg.long * 105 + 1500) {
     const next = legsOf(w, t.round)[t.leg + 1]?.points[1]
-    Object.assign(t, { leg: t.leg + 1, k: 0, since: s.tick, began: s.tick, cue: null, done: [] })
+    begins(t, s, t.leg + 1)
     if (next) fallIn(s, next[0], next[2])
     return {}
   }
   // He has fallen off something high: on with the nearest of those to come that lies as high as he does.
-  if (!under && waits > 100 && points[t.k][1] && points[t.k][1] - r.at[1] > 1.4) {
+  if (!r.air && points[t.k][1] - r.at[1] > 1.4 && (waits > 100 || t.back)) {
     let [best, near] = [-1, 40]
     for (let k = t.k + 1; k < points.length; k++) {
-      const far = Math.hypot(points[k][0] - r.at[0], points[k][2] - r.at[2])
+      const far = flat(points[k], r.at)
       if (Math.abs(points[k][1] - r.at[1]) < 1.2 && far < near) [best, near] = [k, far]
     }
     if (best > 0) Object.assign(t, { k: best, since: s.tick })
   }
-  if (waits > 200 && waits % 180 < 60) return { drive: -1, lean: waits % 360 < 180 ? 0.6 : -0.6 }
 
-  const cue = act(t, leg, s, under)
+  const cue = act(t, leg, s)
   if (cue) return cue
-  const go = steer(s, points[t.k], leg.id.startsWith('ring') ? lane(whereOn(r.at[0], r.at[2]).s).speed : under ? 5.5 : leg.speed)
-  if (under) return go
+  // On the ring he slows down in good time for the turn into the next folder.
+  const speed = !leg.id.startsWith('ring') ? leg.speed : t.k > points.length - 3 ? 4.5 : lane(whereOn(r.at[0], r.at[2]).s).speed
+  const go = steer(s, points[t.k], speed)
   const near = trouble(t, s, w, go)
   if (near === go) {
     const antic = play(t.play, s, w, go, evenly(s, go) && !(leg.id.startsWith('ring') && lane(whereOn(r.at[0], r.at[2]).s).side))
@@ -183,6 +225,17 @@ export function tour(t: Tour, s: State, w: World): Input {
     }
   }
   return near
+}
+/** Under the map: along the street, and off the edge. Now and then he squeaks, and sees where he is. */
+function below(t: Tour, s: State): Input {
+  const waits = s.tick - t.since
+  while (t.deep < BELOW.length && flat(BELOW[t.deep], s.ride.at) < 3.2 + Math.abs(s.ride.v) * 0.22) {
+    t.deep++
+    t.since = s.tick
+  }
+  if (t.deep >= BELOW.length) return { drive: 1 }
+  if (waits > 200 && waits % 180 < 60) return { drive: -1, lean: waits % 360 < 180 ? 0.6 : -0.6 }
+  return s.tick % 420 < 3 ? { drive: 1, squeak: true } : steer(s, BELOW[t.deep], 5.5)
 }
 /** Nothing else is going on: he rolls upright on something level, and straight on. */
 const evenly = (s: State, go: Input): boolean => {
@@ -199,8 +252,7 @@ export function glide(s: State, to: V3): Input {
 }
 
 /** A cue: a jump that lands on the board, a squeak, a view. */
-function act(t: Tour, leg: Leg, s: State, under: boolean): Input | null {
-  if (under) return s.tick % 420 < 3 ? { drive: 1, squeak: true } : null
+function act(t: Tour, leg: Leg, s: State): Input | null {
   if (!t.cue) {
     const i = leg.cues.findIndex((c, n) => t.k >= c.k && t.k <= c.k + 3 && !t.done.includes(n))
     if (i < 0) return null

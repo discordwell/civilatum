@@ -9,6 +9,7 @@ import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
+import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
@@ -21,11 +22,11 @@ import type { KeyPress } from '../../keys'
 import { begunDrive, lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, useGame } from '../../store'
-import { camCover, clearFoot, grownOver } from '../camCover'
+import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
-import { Publish } from './Publish'
+import { Publish, publishCover } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
 import { Stamps } from './Stamps'
@@ -41,13 +42,13 @@ const BUG_SAY = 'BUG. {bug}'
  * road (its packing panel sat under the window's buttons), drawn as a demo with none of a live run's HUD, so a playtest
  * that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
+function Idle({ s, cover, over }: { s: GameState; cover: Cover | null; over: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = shownTier(s)
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} over={over} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -126,7 +127,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (asks) askPublish()
   }, [asks])
   const d = view.current?.state()
-  const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
+  // It never says so over something broken that has come into the picture since, or was reported.
+  const said = d?.moments.filter((m) => m.kind === 'falseReport' || m.kind === 'filed').at(-1)
+  const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
@@ -149,6 +152,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         talking={s.senses.talking}
         from={from}
         cover={cover}
+        coverNow={faceNow(s, 'roblox')}
+        corner={faceCorner(s, 'roblox')}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
@@ -160,13 +165,12 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
-          <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
-            <kbd className="sm-cap">B</kbd>Report a bug
+          <button {...COVER} className={nothing ? 'no' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
+            <kbd className="sm-cap">B</kbd>
+            {nothing ? PLAYTEST_TEXT.nothing : 'Report a bug'}
           </button>
-          {nothing ? (
-            <span className="rb-hint">{PLAYTEST_TEXT.nothing}</span>
-          ) : pt.filed.length > 0 ? (
-            <b key={pt.filed.length} className="rb-bugs" role="status">
+          {nothing ? null : pt.filed.length > 0 ? (
+            <b key={pt.filed.length} className="rb-bugs" role="status" {...COVER}>
               {bugCount(pt.filed.length)}
             </b>
           ) : (
@@ -279,7 +283,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
         />
       ) : (
         <>
-          <Idle s={s} cover={cover} />
+          <Idle s={s} cover={cover} over={ready ? publishCover(s, pane) : null} />
           <Foot s={s} focused={focused} nudge={nudge} tight={grown} />
         </>
       )}

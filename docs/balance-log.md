@@ -11,6 +11,61 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: a sponsor's seconds run back, they do not vanish
+
+- **What** (`sim/systems/inbox/index.ts`, deals of the kind `onAir`): a deal that wants its source on the stream for 45 to 150 s used to start from 0 whenever the source was off for a moment. Now the seconds run back
+  while it is off, one for one, and it is lost only when they have run out after its last start.
+- **Why**: a newcomer had 30 of 60 s, looked at the Roblox window because the stream announced it, and stood at 0 without a word. The strip on the stream never said "in a row".
+- **Expect**: a few more of these deals paid ($1,500 to $4,000 each, one every other day), most of all to beginners.
+- **What happened**:
+
+## 2026-12-29: Cone Rally: nobody races alone
+
+- **What** (`world/games/coneRally/`): `field.ts` `PACE`, `LEASH`, `HURRY` for `WAITS` and `FAR`. A duck ahead of him gives up speed from 14 m (the shoe), 24 (tub), 42, 60 or 85 m (number 1) on, 12 m later in each cup; over 30 m down to 0.5, 0.6, 0.7,
+  0.8 of what it could, and to 0.2, 0.3, 0.4, 0.5 where he cannot see it (before: 0.92 to 0.99, and 0.24 less from 70 to 150 m). One behind him does up to 1.2, 1.15, 1.1, 1.05 (1.06 to 1.02), and further back than 26 m up to 1.9 times what it could.
+  Over the last 250 m those ahead do at least 0.45, 0.75, 0.85, 0.99 (all of it), and in the first two cups the leash is 0.35 and 0.7 as long. `tip.ts`: a duck that comes to the tip up to 150 m ahead of him sticks there until he runs into it, 17 s at most (before: two of them, if he was 3.4 s away, 1.1 on the second lap).
+  He sticks for a duck up to 1.9 s behind him on the first and the last lap (1.35). `zebra.ts`: Mother sets out about 4 s before whoever leads is there (62 m); in the second cup before the last lap, and no longer on it.
+- **Why**: a check: a slow beginner drove 130 of 165 s with no duck within 40 m and never stuck in the tip; whoever led was alone on the last lap.
+- **Expect**: the PLOP with everybody on nearly every lap, for whoever plays. A beginner still comes in late, but in company; a good one still wins the first cup, though never by much.
+- **Measured** (scripts that hold W, six starts, before in brackets), first cup, seconds with no duck within 40 m: keys 0.13 s late 3 to 8 (18 to 28), 0.25 s late 0 to 4 (3), 0.4 s late 23 to 76 (130 to 141) of 160.
+  How many stick in the tip on laps 1, 2 and 3: 6, 2, 5 (6, 3, 0), 6, 4, 6 (6, 2, 5), 6, 3, 4 (0, 0, 0). They come in 1st to 4th, 3rd to 5th, 5th or 6th.
+- **What happened**:
+
+## 2026-12-29: cone rally: a race one is in the middle of, and out of the sea with W alone
+
+- **What** (`places/rally/race.ts`): on the grid the first duck stands after 2 s, then one every 1.7 s, at up to 70 m/s (21), and with three there the cones begin to fall; who is late tears along behind at 35 m/s. They like to be 10.5, 7 and
+  4.2 m before him and 15.5 and 19 m behind (`LIKES`, new), 2.4 m to and fro; before it was 0.87 to 1.13 of their speed. Over the last 100 m (110) each does 0.925 of its mean speed (1). It is over on the line (up to 9 m after it), and then they
+  roll at 4.5 m/s for 2.8 s. The kicker throws the cheese up at 5.6 m/s at least (3.1 to 5.6). The zebra's eye waits until he has stood 0.75 s. In the sea with W and no A or D his nose comes round to land within 12 m at 0.7 radians a second
+  (`ride/tuning.ts` `SEA.near`, `turns`, `back`), a rocking log turns him 0.8 less, and out of a splash he faces the way he swam. A bump off somebody who drives on before him is by the difference.
+- **Why**: the first cone fell after 25 s, a duck hid him for up to 20 s in one go, and the last 30 s one was alone. 6 of 24 jumps with W alone fell a metre short. 7 of 123 who held W off the cape never landed.
+- **Expect**: whoever keeps to the road with W held passes the last duck a moment before the line. Somebody who brakes a lot loses the first race by a length and wins the second.
+- **Measured** (scripts, six kinds of drivers, five starts each): first cone after 8 to 9 s; a duck before him 6% of the time (13 to 40), 5.3 s at most; the four that hold W win 20 of 20 by 3 to 9 m, the two others 3 of 10, and after one lost race 10 of 10.
+  No fall in 24 jumps. Round the whole island 215 of 216 are out of the sea within 40 s (200).
+- **What happened**:
+
+## 2026-12-29: cars on ice, on a steep slope, against a wall; things burst again
+
+- **What**: on ice the wheels still pull at 0.55 of their strength (`ride/car.ts` `CLAWS`), with the bug `iceRoad` at 0.6 (0.06 for both), and there the tail wags (`ride/carbugs.ts` `ICE`). Up a slope over 41 degrees
+  and slower than 5 m/s the nose falls away to the side at 2.7 radians a second (`ride/carbody.ts` `PIPE`). Against a wall the wheels spin, and it hops where it is every 34 ticks (`ride/car.ts` `BUCKS`). What is hit
+  bursts by the speed of whoever hit it (`ride/loose.ts` `burst`; by that of the fastest anywhere, however far away: with ducks on the road nothing burst).
+- **Why**: with the road of ice the racer did 1 m/s after 2 s. With W held a car hung on a slope for ever. The big flight into the pins felled 1 to 3 of 15.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and the autopilot does the three laps of Cone Rally on it in 190 s (two in 240 before). Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and Cone Rally on it can be driven. Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+## 2026-12-29: how long a playtest of the later games is likely to be
+
+- **What** (`builds/likely.ts`, seconds of a slow one with its ending, which is also how long a first look at a game holds, `lasts`): Last Exit 119 (66), Big Cheese (beta) 79 (67), Big Cheese 1.0 206 (171), Cone Rally 120 (128).
+  Each bug has the second at which it really shows. The island is played by somebody who goes straight up to the goal; its autopilot only shows the place and never gets there.
+- **Why**: Last Exit and 1.0 had never been measured, and the beta's row was from an autopilot that no longer goes to the goal.
+- **Expect**: chat has seen enough of Last Exit a good minute later than before. Nothing else a player would notice.
+- **Measured**: three runs each of best, person and personBest all publish, on day 7 to 13.
+## 2026-12-29: Trail West: the herd waits until one has read of E
+
+- **What** (`src/streamer/world/games/trailWest/game.ts`): the wait at the bank counts from when `PRESS E. THEY ARE WAITING.` is typed out, 3.8 s after the halt (5.2). A W pressed anew leaves the herd 1.25 s after that at the earliest (2.5 s
+  after Greg leapt), the one from the road after 5 s (7), no key at all after 6 s (8), 2.2 s after the last call as before (`WAITS`). The picture stays 14.2 s after the goal (11), four of them with the whole list (`LINGER`).
+- **Why**: whoever let go of W and pressed it again while Greg looked at the water left all of them behind before the line was there.
+- **Expect**: everybody who can read brings somebody along from the second round on.
+- **What happened**:
+
 ## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
 
 - **What**: with W and no A or D before a slope of more than 0.6 metres up for one along he turns along it at 1.7 radians a second (`ride/tuning.ts` `TURN.steep`, `round`, new). A bank that steep at the water counts as a cliff: after
@@ -86,6 +141,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   81 to 92 s. Who reacts 0.3 s late brings 3 to 5 of 12 in 155 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
 - **What happened**:
 
+## 2026-12-29: CAR GAME (1): the SUN keeps its distance, and the clock stops for the sunset
+
+- **What** (`src/streamer/world/games/carGame/`): the middle of the SUN never comes nearer than 17 m to whoever holds W (11; `sun.ts` `SPEED.room`), makes room for him where he comes down out of the sky, and jumps back 25 m where he sees it (it was
+  there at once). The row of houses goes over 16 m before him, however fast he is (`rules.ts` `LEADS`); it was down in under a second. A sheet of cardboard that comes down under the car no longer throws it up, and out of the sky it hops at 4 m/s at most.
+  Over HEAVY he flies 1.25 s and lands on the green thing (short of it). The clock stands still during the sunset, and `(definitely)` in the rounds with the SUN is for under 36 s (43 in round three, later 33, both with the sunset).
+- **Why**: the SUN rolled through the eye. In every later round with a SUN the time asked for `(definitely)` was shorter than the sunset left over.
+- **Expect**: rounds take as long as before. Whoever stops for the SUN sees it coming.
+- **Measured** (`carGame.check.ts 8 bot`, `late`): the autopilot 34, 34, 39, 40, 36, 39 s in the first six rounds; the beginner wins all eight, round four in 92 to 130 s.
+- **What happened**:
+
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
 
 - **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
@@ -138,6 +203,119 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`games/coneRally/rally.check.ts <cup> <seed>`; the beginner holds W and presses A or D all the way, a fifth of a second late): beginner 104 to 124 s in cup 1,
   between first and sixth; 119 to 135 s in the others, mostly last. The autopilot 103 to 119 s, first to fourth. With each of its twelve bugs on it gets round
   (`gatesShuffled` never ends, as it should; on `iceRoad` it needs twice as long).
+## 2026-12-29: Big Cheese, the falls, the bugs and the words in one climb
+
+- **What**: a jump on the thunk within 3 m of a gap also gives him the speed the gap takes, up to 5.2 m/s (`T.run`), when the best jump is not high
+  enough (`leave` in `roll/engine.ts`). The river is not meant: it takes more, and has its wagon.
+- **Why**: "a THUNK is never short" was made while the first gap of the ramps was 3.5 m wide. It is 5.4 m now, and who had stopped before it and set out
+  from 2 or 5 m fell short on the thunk every time.
+- **Expect**: nothing for who comes running. The other changes of the day below hold as they are.
+- **Measured** (`roll.check.ts`, 60 seeds, median and falls): beginner beta 48 s and 1.9, full 79 s and 4.3; average 43 s and 0.7, 64 s and 1.2. The
+  autopilot takes a drop or the well in 38 of 100 climbs of the beta and 52 of the full one. With each bug all get up.
+- **What happened**:
+
+## 2026-12-28: Big Cheese, short of the wagon he falls at once
+
+- **What**: who is too low for the canvas over the river falls as soon as his wheel is against the wagon and it is too late to jump (`stuck` in
+  `roll/engine.ts`), 0.3 s sooner. Before, the wheel sank 1.7 m down between the boards and the wagon first. The wagon is drawn 0.9 m further on
+  (`HEM` in `roll/course.ts`); where a wheel finds hold on it has not changed.
+- **Why**: a check: the cheese stood in the front of the wagon for a third of a second and came up through the canvas, in one climb of ten.
+- **Expect**: nothing but the picture. The same people fall there as often as before.
+- **Measured** (`roll.check.ts`, 120 seeds, median and falls, before and after): beginner beta 49 s and 1.9, full 80 s and 4.3, both the same; average
+  43 s and 0.6, 64 s and 1.1, both the same; a beginner who looks away 65 s and 4.1 (4.0), full 105 s and 7.4 (107 s and 7.8).
+
+## 2026-12-28: Big Cheese, the big jump of the ramps is one
+
+- **What**: the first gap of the ramps, over the well, is 5.4 m (3.5: `roll/course.ts`), and the hill after it, its tilt and its jury
+  of ducks stand 1 to 2 m further on.
+- **Why**: the beta asked nothing of somebody attentive at its one big jump. Any tap of Space from 2.9 m before it got over.
+  Now a full crouch does from there, and a shorter one only on the thunk.
+- **Expect**: a fall down the well onto the canvas in more climbs, the autopilot's too. It costs 8 m.
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): average beta 43 s and 0.7 (0.6), full 66 s and 1.3 (1.1); beginner
+  beta 52 s and 2.2 (1.9), full 80 s and 4.6 (4.3). The autopilot takes the well or a drop in 35 of 100 climbs of the beta
+  (27) and 49 of the full one (40; the plan says every second). With each bug, each pair of them and at both ends of every
+  slider all get up. Nothing changed: 1.6 m more at the second gap, cones on the ramps, steeper tilts there. A season
+  (`streamer-season.ts`): best 6 6 6, expert 7 7 7, keys 8 8 8, person 9.0 days over 8 seeds (8.9), brute 11 12 11, weak 10 10 9.
+
+## 2026-12-29: Big Cheese, a THUNK is never short
+
+- **What**: a jump let go on the thunk at most 3 m before a gap goes as high as the gap takes, however short he crouched, and at the road's gap onto
+  the red rail (`leave` in `roll/engine.ts`; until now only from the third try on). The autopilot takes the thunk there only when it wants the rail
+  (`roll/bot.ts`), so that the road below is still seen.
+- **Why**: THUNK, arms up, stars, and then he fell short. Tried with Space held 0.03 to 0.6 s and let go on the thunk, 18 runs each: at the road's gap
+  18, 18, 14 and 2 fell, at the ramps' two gaps up to 11. Now none, with a giant, a cube and a shrinking cheese too.
+- **Expect**: a beginner who has found the thunk is on the rail at once. Nothing for who jumps off the beat.
+- **Measured** (`roll.check.ts`, 60 seeds, median and falls, full): beginner 79 s and 4.2 (before 79 and 4.2), average 64 s and 1.0 (64 and 1.1), the
+  autopilot 73 s and 2.4 (74 and 2.2), a drop or the well in 37 of its 100 climbs (45).
+
+## 2026-12-28: Streamer Mode, the middle of a run: money for tomorrow, and nobody leaves in ten seconds
+
+- **What**: under 50 interest falls at most 0.7 a second, whatever is on (`AUDIENCE.fallMost`, `fine`): a minute from 40 to 0. It fell
+  with a lag of 12 s, at any height, and only day 2 and the end of a guest's visit had a slower one (`easeSlow`, `easeSec`, gone).
+  Claude Auto-Spin takes a smaller ball when the money pays fewer than 40 of yours (`GACHA.autoLow`; 10 if you raised it
+  yourself, `autoLast`) and yours again from `showBalls` 60; a sponsor's bet he keeps. A prompt being typed is half a talk
+  (`SENSES.typedTalk` 0.5, `typedGapSec` 1; it was silence). A playtest just over holds chat for 30 s, less and less
+  (`AUDIENCE.gameAfterSec`), and a new build's title is worth a first look. Subs `MONEY.subPer1k` 1.7 -> 1.55 and `subPower`
+  0.75 -> 0.65, tips `donoPer50k` 0.575 -> 0.53 and `donoPower` 2.25 -> 1.8: a stream at interest 50 is paid 7% more, one at 90
+  5% less. With a guest on call chat tips half (`guestTips`), code is worth 2.2 (`guestsCode`, 2.6) and a tenth more viewers watch
+  (`guestsLift`, a fifth). A morning with under $15,000 brings a letter from Streamr with the rest, every third day at most
+  (`INBOX.advance`, `advanceDays`). The long prompt is gone (`AGENTS.rambleTurn`, `rambleChars`, `rambleBonus`; what a guest does
+  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`). The top bar wants
+  a bigger ball only where the machine calls yours small; it did at "fine" too. T says all of a sponsor's line at once, and a read
+  that wants a smile waits for it: with an ordinary face T began it and lost its pay.
+- **Why**: days 2 to 9 played by hand (`units/money.md`). Day 3 lost $29,700 at the machine, nearly all of it Auto at $500 a ball
+  while prompts were typed; days 4 and 5 closed at $11,300 and $1,800. Every prompt of 50 letters took 15 to 25 points of
+  interest, and the fix typed after a playtest 20 to 27. A guest's half day brought two to four times the same half day alone.
+  Nobody asked for the long prompt: 20 s for a quarter more work, where a second short one is a whole job. And a pause emptied the
+  room: a letter read beside the machine took interest from 40 to 0 in 12 s.
+- **Expect**: whoever stops to think sees it fall, reads why and mends it. Beginners earn most of the difference. Guests are still
+  the best half day there is, for the work and not for the tips.
+- **Measured**: from 40, on keys, silent (`streamer-still.ts`):
+
+  | On the stream | 5 s | 10 s | 15 s | 20 s | 30 s | 45 s | 0 after |
+  |---|---|---|---|---|---|---|---|
+  | nothing touched: code and his own game | 39 | 36 | 32 | 29 | 22 | 11 | never |
+  | the machine, no ball; with a letter open the same | 36 | 33 | 29 | 26 | 19 | 7 | 55 s |
+  | the machine, a ball every 8 s | 37 | 33 | 30 | 26 | 19 | 10 | 88 s |
+  | four balls and then none | 43 | 40 | 37 | 33 | 26 | 15 | 65 s |
+  | Deadwatch, nobody at it | 40 | 36 | 33 | 29 | 22 | 11 | 59 s |
+  | his own game, driving itself | 36 | 33 | 29 | 26 | 19 | 9 | never |
+
+  The day each publishes and what a day brings, before (3340acfce, the climb and all) and after (`streamer-middle.ts`, seeds 1 to 6):
+
+  | Player | Day before | Now | Ordinary day before | Now | Guest's day before | Now |
+  |---|---|---|---|---|---|---|
+  | best | 5.7 | 6.0 | $198k | $199k | $201k | $164k |
+  | expert | 6.3 | 6.7 | $140k | $160k | $167k | $159k |
+  | personBest | 7.8 | 8.0 | $102k | $119k | $168k | $139k |
+  | keys | 8.3 | 8.0 | $114k | $111k | $115k | $104k |
+  | average | 9.0 | 8.5 | $139k | $116k | $108k | $83k |
+  | person | 8.7 | 8.7 | $93k | $89k | $129k | $105k |
+  | reader, who does what the line says | 8.7 | 8.5 | $105k | $119k | $148k | $133k |
+  | weak | 8.8 | 9.0 | $53k | $55k | $58k | $53k |
+  | beginner who reads the line | 11.2 | 10.5 | $37k | $61k | $71k | $73k |
+  | beginner | 12.0 | 10.8 | $25k | $53k | $50k | $57k |
+  | brute | 11.3 | 11.7 | $113k | $113k | $133k | $104k |
+
+  - A guest's visit against the same three minutes alone, all seeds together: person 2.0 -> 1.6 times, reader 2.8 -> 1.8, beginner
+    who reads 2.4 -> 1.5, beginner 3.4 -> 2.0. A single visit is over 2 when the three minutes alone went badly.
+  - Ordinary days that closed under $15,000: reader 4 of 21 -> 1 of 21, person 1 of 20 -> 1 of 21, beginner 6 of 31 -> none.
+  - The longest stretch under interest 25 of a beginner who does what the line says: 49 s -> 3 s. One line was missing: a Deadwatch
+    match nobody had played yet, on stream while he typed, ran to 0 without a word. The top bar says it now.
+  - One thing only: Auto-Spin and one prompt 11.0 -> 11.2 days, chat alone 10.2 -> 9.3, both after everybody who mixes. Deadwatch
+    alone, with the hands of `personMix`, now publishes as soon as the mix: 8.8 -> 7.5 days against 7.8 -> 7.9 (24 seeds each), and
+    with all their money burned 7.4 against 7.6. It earns $64,000 a day against $102,000. Its streams used to die under a typed
+    prompt; now the hands decide the day and not the money. A faster wear of Deadwatch (`deadwatchWearSec` 160, `deadwatchFloor`
+    0.35) and a fifth less pay moved nothing.
+
+  By hand: ordinary days 3 and 5 on the old numbers brought $48,200 and $40,600 and closed at $15,000 and $1,800, the guest's day 4
+  $60,100 and closed at $11,300. An ordinary day 7 begun with $15,000 and three terminals, no guest, no Auto-Spin: before the slow
+  fall $61,300 in and $24,496 left, at interest 40 to 75. With it, played lazily (hardly a word for the first 75 seconds, one test,
+  six letters): $48,000 in, $48,300 to Claude, $13,115 left; interest 26 at its worst and 58 at its best. A prompt typed while
+  Deadwatch stood on the stream took 59 to 57; on the first numbers one like it took 42 to 19.
+- **Tried and dropped**: the same slow fall at every height: what answers and wins add piled up, and everybody was paid a third more
+  (person $124k, reader $151k, chat alone $122k). `subPower` 0.6 with `donoPower` 1.6 paid a lukewarm stream a fifth more. The letter
+  every broke morning was a wage for burning it all.
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap
@@ -257,7 +435,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured**: `streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each run publishes, with the climb of the
   entry below in it, and in brackets that entry's: best 5 5 5 (6 5 6), expert 6 6 7 (6 7 6), keys 8 8 8 (8 8 8), person 8 8 8
   (9 8 9), brute 10 11 11 (11 12 11), weak 10 10 9 (11 11 11).
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the best change of the batch. T in the middle of a wave, and chat quoting it
+  back, was the joke of every day. By day 5 the questions of Deadwatch came round again.
 
 ## 2026-12-28: Big Cheese, the check of the climb put right
 
@@ -277,7 +456,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   about 4 s, so four of them do not make 120 s out of 67. A run (`streamer-season.ts 3 ... 40`, the day each publishes, seeds 1
   to 3): best 5 5 5, expert 7 7 7, keys 8 8 8, person 8 9 8, brute 12 11 11, weak 11 11 10: within a day of the entry on a
   guest's arrival below.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) one fall a climb, a few metres each time, and none of them annoyed.
 
 ## 2026-12-28: Streamer Mode, the mouse gets its three courses, and climbs take longer
 
@@ -304,7 +483,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   With the bots' old rule (the whole cap must fit into what is left of the stream) a person published a day or two later, 10, 9, 10:
   with 240 s the first two minutes of a stream were the only ones to start in. A player has no such rule: the Roblox window
   says that the stream ends before the cap, and starts the test all the same.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the test course took 30 s, the beta 55 s, the whole Heap about 100 s of a
+  stream, with one fall each. Interest held 60 to 70 through all three.
 
 ## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself
 
@@ -329,7 +509,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
   11 11 11. Before the light on the last feature, which comes after the last thing that takes time.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the titles and stamps are what a day is remembered by. The title itself cost
+  interest, 70 to 55 in four seconds: mended above.
 
 ## 2026-12-28: Streamer Mode, day 1 never works against you, and a face on keys that stays awake
 
@@ -346,7 +527,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best
   5 5 5 -> 5 5 5, expert 6 7 6 -> 6 6 7, keys 8 8 8 -> 9 8 8, person 9 8 8 -> 10 10 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
   11 10 9. Over seeds 1 to 8 the person is out on day 8.6 on the mean, from 8.3, and keys on 8.1, from 8.0. Why, nobody has looked.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) day 1 closed with $62,900 and every lesson learned.
 
 ## 2026-12-28: Streamer Mode, fewer cards in chat, and sentences that stay
 
@@ -361,7 +542,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 6 6
   5 -> 5 6 6, expert 7 6 6 -> 6 6 6, keys 7 8 8 -> 8 8 8, person 9 9 8 -> 9 9 8, brute 11 11 12 -> 11 11 11, weak 11 11 11
   -> 11 11 11.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) all of it could be read.
 
 ## 2026-12-28: Streamer Mode, a chat that can be read
 
@@ -376,7 +557,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   longer draws from the game's dice.
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
   6 6 5, expert 6 6 7 -> 7 6 6, keys 8 8 8 -> 7 8 8, person 8 8 9 -> 9 9 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> the same.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) every line could be read; the ones about a misheard answer were too many
+  (above).
 
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
 
@@ -387,7 +569,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for the pace.
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 9 8 8, brute 11 12 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) true to the end of nine days, but for one crash text seen twice.
 
 ## 2026-12-28: Streamer Mode, chat judges you fairly
 
@@ -408,7 +590,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   from guest to guest, so he gains most; over seeds 1 to 8 he is out on day 10.6 on the mean, from 11.0.
   In one game with the four branches below (`3 ... 40`): best 5 6 5, expert 6 6 6, keys 8 8 8, person 8 9 8, brute 11 11 11, weak
   11 11 11, each within a day of what they were there.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) nothing unfair seen in seven days of Deadwatch, but for "Chat is tired of
+  Deadwatch" beside "Chat misses it": mended.
 
 ## 2026-12-28: Streamer Mode, every letter you answer does something
 
@@ -422,7 +605,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 12 12 11, weak 11 11 11 -> 10 11 11.
   Of 108 letters in 27 days of `person`, notices, bills and spam were 25 in 100 before and are 12.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) eight letters a day are more than a player opens; four to eight were left each
+  night. The money in them saved a broke day 5.
 
 ## 2026-12-28: Streamer Mode, the four branches in one game
 

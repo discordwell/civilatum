@@ -26,9 +26,9 @@ const lid = hex(0x8f6cc0), blush = hex(0xb7588f), gum = hex(0x8a3560)
 
 type Lump = readonly [x: number, y: number, z: number, rx: number, ry: number, rz: number, c: RGB]
 const both = ([x, y, z, rx, ry, rz, c]: Lump): Lump[] => [[x, y, z, rx, ry, rz, c], [x, y, -z, rx, ry, rz, c]]
-/** From the back to the front. No two sides are quite the same. */
+/** From the back to the front. No two sides are quite the same. The first one ends just behind the cave: farther ahead it hung in there. */
 export const LUMPS: readonly Lump[] = [
-  [-14.5, 8, 0, 6, 9, 12, CLOUD.base], ...both([-13.5, 5, 9.6, 5.5, 6, 6, CLOUD.base]), ...both([-5, 6, 15.6, 8, 6.6, 6, CLOUD.base]),
+  [-16.2, 8, 0, 5.4, 9, 12, CLOUD.base], ...both([-13.5, 5, 9.6, 5.5, 6, 6, CLOUD.base]), ...both([-5, 6, 15.6, 8, 6.6, 6, CLOUD.base]),
   [-1, 17.4, 0, 12, 8.4, 13, CLOUD.base], [-3, 20, -1, 8.5, 7, 9.5, CLOUD.light], [-1, 17, 8.4, 6.6, 6.4, 6.4, CLOUD.light], [0, 16, -9, 7, 7, 6.6, CLOUD.light],
   [-3, 24, -3, 5, 4.2, 5, CLOUD.rim], [-2, 23, 4, 4, 3.6, 4, CLOUD.rim], [2, 21, 0.5, 5, 4.6, 5.4, CLOUD.light],
   ...both([1.5, 8.6, 15.8, 8, 7.6, 6.2, CLOUD.light]), [7, 3.4, 15.4, 6.6, 4.2, 5.4, CLOUD.base], [7.6, 3, -15.8, 6.4, 3.8, 5, CLOUD.base],
@@ -36,7 +36,7 @@ export const LUMPS: readonly Lump[] = [
 ]
 /** All of it but its face, for whoever runs into it from behind, and for the eye: it is not hollow for either. Nothing of it reaches into the cave. */
 export function stormSolid(s: Sink, f = WORLD): void {
-  for (const [x, y, z, rx, ry, rz, c] of LUMPS) if (x < 8) puff(s, at(f, [x - (x < -10 ? 1.4 : 0), y, z]), [rx * 0.94, ry * 0.94, rz * 0.94], c, 9)
+  for (const [x, y, z, rx, ry, rz, c] of LUMPS) if (x < 8) puff(s, at(f, [x, y, z]), [rx * 0.94, ry * 0.94, rz * 0.94], c, 9)
 }
 const unitPuff = (n: number, c: RGB, stuff = 0): Sink => {
   const s = new Sink()

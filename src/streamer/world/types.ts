@@ -183,8 +183,9 @@ export interface Put {
   /** Another place than its own: it is a grey plan as long as that one is. */
   of?: PlaceId
 }
-/** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. */
-export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number }
+/** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
+ * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
+export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -318,7 +319,7 @@ export interface Actor<S = unknown> {
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
-  copies?(me: S): readonly { prop: Prop; at: Float32Array; n: number }[]
+  copies?(me: S): readonly Many[]
   /** He squeaked or honked within 25 m. */
   heard?(me: S, s: State, w: World): void
 }
@@ -335,6 +336,8 @@ export interface Body {
   mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
+  /** A rope: whoever runs into it, however fast, is thrown back and stays on. By places/trail/low.ts, read by ride/walls.ts. */
+  gives?: boolean
 }
 
 // ---- the map, built
@@ -394,8 +397,9 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
-  ray(a: V3, b: V3, into?: boolean): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out.
+   * `eye`: not what is airy. */
+  ray(a: V3, b: V3, into?: boolean, eye?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
@@ -447,6 +451,8 @@ export interface Wheel {
   stuck: number
   rub?: readonly [x: number, z: number]
   won?: number
+  /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
+  drove?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
@@ -544,7 +550,9 @@ export interface Fall {
   /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
   alone: { yaw: number; lean: number; turn: number; v: number; coin: number
     /** He could not get to it: it is on its way down to him out of the sky. */
-    comes?: boolean }
+    comes?: boolean
+    /** Where it spins to, so that he can stand on it there. ride/fall.ts */
+    to?: V3 | null }
   /** The way he faced when it happened, and how high he was. */
   from: Spot
   /** They float. */
@@ -555,6 +563,8 @@ export interface Fall {
   came?: boolean
   /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
   eye?: V3
+  /** The way his car takes to him: from, past a point beside him, to; how it stood and shall stand; its hops, and the arc of one over all of it. ride/thrown.ts */
+  trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number }
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
@@ -577,7 +587,7 @@ export interface Moment { tick: number; kind: string; weight: number; at: V3; po
 export interface Act { kind: string; tick: number; what?: string; at?: V3 }
 export interface Gear {
   /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
-  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden'
+  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden' | /** Nothing on it, just once: launch/island. */ 'bare'
   coneTick?: number
   goldPaws?: boolean
   /** CAR GAME (1) sets these from his voice, 0 to 1. */
@@ -602,7 +612,7 @@ export interface State {
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
   /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
-  safe: Spot & { sure?: boolean }
+  safe: Spot & { sure?: boolean; /** Where he stood well after that: the next one, once he is three metres on. ride/safe.ts */ next?: Spot }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
@@ -670,6 +680,8 @@ export interface Look {
   finish?: Readonly<Record<string, number>>
   /** What lies over a corner of the picture, in CSS pixels. */
   face?: { x: number; y: number; w: number; h: number } | null
+  /** Something large lies over its foot, and he rolls on top of it (land/beside.ts). Written by builds/: Publish. */
+  over?: { x: number; y: number; w: number; h: number } | null
   /** No sweeps and no shaking. */
   calm?: boolean
   /** Another light than the map's, now. */
@@ -679,8 +691,15 @@ export interface Look {
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
   front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
   /** Headlights: from where, along which level way, how many metres far. Written by games/lastExit, read by draw/. */
-  beam?: { at: V3; way: readonly [x: number, z: number]; reach: number } | null
+  beam?: Beam | null
+  /** Everybody else's, five at most; where two meet it is no brighter. Written by games/coneRally, read by draw/. */
+  beams?: readonly Beam[]
+  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
+  many?: readonly Many[]
 }
+export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
+/** Copies of one thing, for each 12 numbers of a frame, sized. */
+export interface Many { prop: Prop; at: Float32Array; n: number }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
   at: V3
@@ -738,7 +757,8 @@ export interface Game<R = unknown> {
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
   look?(r: R, s: State, w: World, wide?: number): Look | null
-  /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
+  /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. If `eye` is another one then, `step` calls `standsStill`
+   * (ride/lent.ts), or it never gets there. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void

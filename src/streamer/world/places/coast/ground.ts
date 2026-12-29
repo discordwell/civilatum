@@ -1,7 +1,7 @@
 import { hills, mix, rise } from '../../land/noise'
 import { patch } from '../../land/patch'
 import type { Paint, RGB } from '../../types'
-import { DOCK, HILL, ROCK, WAY, beachAt, shoreZ } from './plan'
+import { DOCK, HILL, PALM, ROCK, WAY, beachAt, shoreZ } from './plan'
 
 // The shape of the bay: dunes one comes through, a beach that falls to the water, a hill to the west, a rock in the sea.
 
@@ -31,6 +31,9 @@ export function land(x: number, z: number, y: number): number {
     const high = 3.6 + hills(x / 13, z / 10, 31) * 1.3 + hills(x / 5.5, z / 5.5, 32) * 0.35
     out = mix(out, Math.max(y, 5.6), back) + crest * gap * high
   }
+  // From the beach one sees the circle round the brush, and there a gentle way goes up to it.
+  const easy = (1 - rise(6, 13, Math.abs(x - PALM.x))) * (1 - rise(-207, -203, z))
+  if (easy > 0 && z > -229) out = mix(out, 1.9 + 0.245 * (z + 229), easy)
   // Small swells in the dry sand.
   const dry = rise(12, 26, z - shoreZ(x))
   if (dry > 0) out += dry * (1 - back) * Math.max(-0.1, hills(x / 11, z / 7, 33) - 0.25) * 0.5 * rise(3, 9, Math.abs(WAY.near(x, z).off))

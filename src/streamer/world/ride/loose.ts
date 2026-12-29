@@ -13,8 +13,8 @@ import * as pile from './pile'
 
 /** Ticks of lying still after which it sleeps. */
 const SLEEPS = 16
-/** At most so many move at once; then the quietest sleep where they are. */
-const AWAKE = 80
+/** While so many move, whoever is touched does not wake. */
+const AWAKE = 140
 /** Nobody sees it put itself back from so far away, in metres. */
 const UNSEEN = 55
 
@@ -188,11 +188,18 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     const at = l?.at ?? w.loose[i].at, r = far[i]
     if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
   }
-  if (!awake.length && !rest.length) return tidy(w, s)
+  // Somebody may have sent off more of them than one pile has room for: then they make several, and those of one do not feel those of another.
+  const room = pile.MOST - movers.length
+  for (let from = 0; from < awake.length || (!from && rest.length); from += room) heap(w, s, movers, stands, awake.slice(from, from + room), rest, moved, awake.length)
+  tidy(w, s)
+}
 
-  // Slots: first what moves by itself, then the movers, then what lies near by.
+/** One pile of them for one tick. `rest`: who lies near by; whoever of them wakes is put into `s.loose`, and lies there no more. `all`: how many move in all piles. */
+function heap(w: World, s: State, movers: readonly Shover[], stands: readonly Near[], mine: readonly Loose[], rest: number[], moved: Map<number, Loose>, all: number) {
+  // Slots: first the movers, then what moves by itself, then what lies near by.
   pile.clear()
   const what: (Loose | null)[] = []
+  let woken = 0
   const wake = (i: number): Loose => {
     let l = moved.get(i)
     if (!l) {
@@ -202,7 +209,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
       s.loose.push(l)
     }
     l.quiet = 0
-    awake.push(l)
+    woken++
     return l
   }
   let slots = 0
@@ -211,14 +218,14 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     what.push(null)
   })
   const first = slots
-  for (const l of awake) {
+  for (const l of mine) {
     put(slots++, w.loose[l.i].kind, l.at, l.q, l.v, l.w)
     what.push(l)
   }
   const still = slots
-  for (const i of rest) {
+  const lying = rest.slice(0, Math.max(0, pile.MOST - slots))
+  for (const i of lying) {
     const l = moved.get(i), { kind, at, q } = w.loose[i]
-    if (slots > 195) break
     put(slots++, kind, l?.at ?? at, l?.q ?? q, [0, 0, 0], [0, 0, 0], true)
     what.push(null)
   }
@@ -241,8 +248,9 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
       if (!sleeps[b] || apart(a, b, 0.05)) continue
       const over = fresh && P[b * 3 + 1] > P[a * 3 + 1] - 0.05
       if ((!over && !moves) || !pile.meet(a, b, true, over ? 0.05 : 0)) continue
-      if (awake.length >= AWAKE + 60) break
-      const i = rest[b - still]
+      if (all + woken >= AWAKE) break
+      const i = lying[b - still]
+      rest.splice(rest.indexOf(i), 1)
       const l = wake(i)
       burst(l, i, movers, s.tick)
       put(b, w.loose[i].kind, l.at, l.q, l.v, l.w)
@@ -324,7 +332,6 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     const last = s.moments.filter((m) => m.kind === 'knock').at(-1)
     if (!last || s.tick - last.tick > 6 || power > last.power + 0.25) say(s, 'knock', 1, l.at, power, w.loose[l.i].kind.noise)
   }
-  tidy(w, s)
 }
 
 /** Puts back what has lain about long enough where nobody looks, and what has fallen off the world. */

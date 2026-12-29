@@ -4,9 +4,9 @@ import { clamp, wrap } from './tuning'
 // Whoever holds no key but W stays on the road he is on: its middle pulls a little. Where it forks the main one wins.
 
 interface Bit { a: V3; b: V3; half: number; main: boolean }
-interface Net { cells: Map<number, Bit[]>; }
+interface Net { cells: Map<number, Bit[]> }
 const CELL = 12
-const key = (x: number, z: number): number => Math.floor(x / CELL + 500) * 1000 + Math.floor(z / CELL + 500)
+const cell = (x: number): number => Math.floor(x / CELL + 500)
 const nets = new WeakMap<World, Net>()
 
 function netOf(w: World): Net {
@@ -20,9 +20,12 @@ function netOf(w: World): Net {
     for (let i = 1; i < p.length; i++) {
       const bit: Bit = { a: p[i - 1]!, b: p[i]!, half: wide / 2, main }
       const reach = wide / 2 + 1
-      const seen = new Set<number>()
-      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) for (const q of [bit.a, bit.b]) seen.add(key(q[0] + x * reach, q[2] + z * reach))
-      for (const k of seen) cells.set(k, [...(cells.get(k) ?? []), bit])
+      const [x0, x1, z0, z1] = [0, 2].flatMap((k) => [cell(Math.min(bit.a[k]!, bit.b[k]!) - reach), cell(Math.max(bit.a[k]!, bit.b[k]!) + reach)]) as [number, number, number, number]
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const had = cells.get(x * 1000 + z)
+        if (had) had.push(bit)
+        else cells.set(x * 1000 + z, [bit])
+      }
     }
   }
   nets.set(w, (net = { cells }))
@@ -32,7 +35,7 @@ function netOf(w: World): Net {
 /** How fast it turns him to the right, in radians a second. */
 export function pull(w: World, r: Wheel): number {
   if (r.v < 2 || !w.land.road) return 0
-  const near = netOf(w).cells.get(key(r.at[0], r.at[2]))
+  const near = netOf(w).cells.get(cell(r.at[0]) * 1000 + cell(r.at[2]))
   if (!near) return 0
   let [best, to] = [Infinity, 0]
   for (const { a, b, half, main } of near) {

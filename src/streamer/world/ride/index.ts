@@ -1,6 +1,7 @@
 export { create, step } from './engine'
 export type { Begin } from './engine'
 export { eyeOf } from './eye'
+export { standsStill } from './lent'
 export { LATER, beginFall, heart } from './fall'
 export { roll } from './dice'
 export { say, SAID } from './moments'

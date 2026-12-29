@@ -1,4 +1,4 @@
-import { wrap } from '../../../roll/math'
+import { clamp, wrap } from '../../../roll/math'
 import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
 import type { Car, State } from '../../types'
@@ -9,7 +9,7 @@ import { quiet, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { TALL } from './rooms'
 import { DT, enter, going, type Rules } from './state'
-import type { Prey } from './sun'
+import { SUN, type Prey, type SunNow } from './sun'
 
 // The moments in which nobody is at the wheel: the tall house, a HOLE, the edge of the plate, the SUN, the night, the end. Each is
 // one function that is asked once a tick while it is his scene.
@@ -120,6 +120,14 @@ export function hunted(s: State): Prey {
     runs: s.input.drive > 0 && (going(s).v > 4 || r.wet > 0), way: going(s).way,
     busy: r.scene === 'house', won: r.scene === 'dusk' || r.scene === 'won', off: r.began === null ? null : s.tick - r.began,
   }
+}
+/** 0 to 1: he does not drive on, and it is about to have him, or just had. */
+export function nears(s: State): number {
+  const me = s.cast[SUN] as SunNow | undefined, r = s.game as Rules
+  if (me?.how === 'leaps') return Number(r.scene === 'flat')
+  if (me?.how !== 'rolls' || hunted(s).runs || (r.scene !== 'drive' && r.scene !== 'hole')) return 0
+  const [x, , z] = s.fall?.him.at ?? s.ride.at
+  return clamp((21 - Math.hypot(me.at[0] - x, me.at[2] - z)) / 7)
 }
 /** It has got him. He is as flat as paper; then he pops up. */
 export function flatten(r: Rules, s: State): void {

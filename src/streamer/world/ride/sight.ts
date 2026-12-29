@@ -4,7 +4,7 @@ import { bodiesNear } from './bodies'
 import { toFrame } from './turns'
 
 // What the eye cannot look through: the still world, and whatever stands about and is as big as he is: a letter of a title, an ox,
-// a house of cardboard. What flies or drives past does not count: it is gone again before the eye could make room for it. But where
+// a house of cardboard. Not what is airy (Still): the painter makes that thin before him. What flies or drives past does not count: it is gone again before the eye could make room for it. But where
 // somebody drives who is as large as a house and says so (Actor.hides), it makes way before he is there.
 
 interface Box { f: Frame; half: V3 }
@@ -86,7 +86,7 @@ export function sightOf(w: World, s: State, loose = true): Sight {
   const boxes = standing(w, s, loose)
   return (a, b) => {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-    const hit = w.solid.ray(a, b)
+    const hit = w.solid.ray(a, b, false, true)
     let u = hit ? Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2]) / (Math.hypot(d[0], d[1], d[2]) || 1) : 1
     for (const box of boxes) u = Math.min(u, into(box, a, d))
     return u

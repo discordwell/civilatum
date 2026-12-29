@@ -39,8 +39,8 @@ export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input
     if (s.tick % 48 === 1) say(s, 'honk', 1, c.at)
   }
   if (has('fallThrough')) {
-    const t = s.tick % FLOOR.every
-    if (t === FLOOR.every - FLOOR.gone && !c.air) {
+    const t = s.tick % FLOOR.every, opens = FLOOR.every - FLOOR.gone
+    if (t === opens && !c.air) {
       Object.assign(b, { hole: 1, x: c.at[0], y: c.at[1], z: c.at[2] })
       say(s, 'gone', 4, c.at)
     }
@@ -48,7 +48,8 @@ export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input
       road.under = () => HOLE
       road.touch = () => []
       road.ray = () => null
-      if (t === 0) {
+      // Somebody may have held it when that was over.
+      if (t < opens) {
         delete b.hole
         c.at = [b.x + c.v * Math.cos(c.yaw) * 0.6, b.y + FLOOR.sky, b.z - c.v * Math.sin(c.yaw) * 0.6]
         Object.assign(c, { vy: -4, spin: [2.2, 0, 1.4], air: 20 })

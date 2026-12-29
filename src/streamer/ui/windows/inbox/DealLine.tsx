@@ -2,10 +2,12 @@
 // the time left.
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
-import { READ_TEXT } from '../../../content/screens'
 import { CLOCK } from '../../../sim/systems/clock'
-import { handsOnGame } from '../../../sim/systems/senses'
-import type { Deal } from '../../../sim/systems/inbox/types'
+import { GACHA } from '../../../sim/systems/gacha'
+import { openLine } from '../../../sim/systems/guests'
+import { readToSay } from '../../../sim/systems/inbox'
+import { handsOnGame, smiling } from '../../../sim/systems/senses'
+import type { AdRead, Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import { fmtMoney, fmtTimer } from '../../format'
@@ -31,24 +33,38 @@ export function dealLeft(s: GameState, d: Deal): number | null {
   return null
 }
 
+const hears = (s: GameState): boolean => s.senses.config.mic !== 'off'
+
 /**
- * Start the ad read. While it is talked, the Say box offers its slogan (say.ts) to a player who talks by keys, so chat
- * takes the keys and comes to the front, over whatever lay on it, unless a game has the hands, where T talks the read.
- * Regression (play3 climb): the read loaded its slogan into a Say box under the open inbox, and nothing visible changed.
+ * A press on the read: he puts on the smile it wants and says its line. What you do yourself is left to you: with a microphone
+ * on the read has begun and waits for you to say it, and with a camera to smile.
  */
-export function startAdRead(): void {
-  act({ type: 'inbox/adRead' })
+function readIt(ad: AdRead): void {
   const s = getState()
-  if (s.inbox.deals.some((d) => d.kind === 'adRead' && d.reading) && !handsOnGame(s) && s.desk.focus !== 'chat')
-    act({ type: 'desk/focus', pane: 'chat' })
+  const { camera } = s.senses.config
+  if (ad.mustLookHappy && !camera) act({ type: 'stream/emote', expr: 'happy' })
+  act({ type: 'inbox/adRead', mail: ad.mail, aloud: !hears(s) && (!ad.mustLookHappy || !camera || smiling(s)) })
+}
+
+/**
+ * The one key that comes next in a read, from where the keys are: the grin that a read must have, then T in a game or Enter in
+ * chat, which say its line; from anywhere else chat's key. None while T answers somebody or says another sponsor's line, and
+ * none that smiles for a camera.
+ */
+function nextKey(s: GameState, ad: AdRead): string | null {
+  const game = handsOnGame(s)
+  if (ad.mustLookHappy && !smiling(s)) return s.senses.config.camera ? null : '='
+  if (readToSay(s) !== ad) return null
+  if (game) return s.chat.ask || openLine(s) ? null : 'T'
+  return s.desk.focus === 'chat' ? '↵' : keyCap('chat')
 }
 
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
 const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'term:1', roblox: 'roblox' }
 
-/** What meets a deal that is short: the source's key, then half of the stream. */
-const meetBy = (source: DealSource): string =>
-  AD_TEXT.shortHalf.replace('{key}', keyCap(PANE_OF[source])).replace('{zone}', altCap('←'))
+/** What meets a deal that is short: the source's own key; and where it is on the stream already, but small, the key that fills the stream. */
+const meetBy = (source: DealSource, share: number): string =>
+  (share > 0 ? AD_TEXT.shortSmall : AD_TEXT.shortOff).replace('{key}', keyCap(PANE_OF[source])).replace('{fill}', altCap('↵'))
 
 /** How far along a deal is, 0..1. */
 export function dealProgress(d: Deal): number {
@@ -57,73 +73,38 @@ export function dealProgress(d: Deal): number {
   return 0
 }
 
-/**
- * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
- * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
- * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too: "or" after the slogan, and
- * "say it or" after the sponsor's name at the foot of chat (verify-desk-w3k-r1: "JUICER Energy ad or type it").
- */
-function TalkKey({ s }: { s: GameState }) {
-  const mic = s.senses.config.mic === 'off' ? '' : READ_TEXT.aloud
-  if (handsOnGame(s))
-    return (
-      <span className="how">
-        {mic}
-        <kbd className="sm-key">T</kbd> while you play
-      </span>
-    )
-  if (s.desk.focus === 'chat')
-    return (
-      <span className="how">
-        {mic}type it, then <kbd className="sm-key">↵</kbd>
-      </span>
-    )
-  return (
-    <span className="how">
-      {mic}
-      <kbd className="sm-key">{keyCap('chat')}</kbd> then type it
-    </span>
-  )
-}
-
-/** During a read that must smile: what the face reads now. Only a face read while you talk counts. */
-function SmileNow({ s }: { s: GameState }) {
-  if (s.senses.expr === 'happy') return <span className="ok">{AD_TEXT.smiling}</span>
-  return <span className="warn">{s.senses.config.camera ? AD_TEXT.smileNow : AD_TEXT.grinNow}</span>
-}
-
 export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
   const def = MAIL_BY_ID[deal.def]!
   const live = s.clock.phase === 'live'
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
-    // Whose read it is, and its clock: the slogan is in the Say box under it.
-    if (deal.reading)
-      return (
-        <span className="sm-deal reading" data-deal="adRead" data-reading>
-          <span className="what">{READ_TEXT.reading.replace('{sponsor}', def.from.name)}</span>
-          {live && <TalkKey s={s} />}
-          {deal.mustLookHappy && <SmileNow s={s} />}
-          {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
-          {bar}
-        </span>
-      )
+    const saying = deal.reading && s.senses.talking
+    const yours = deal.reading && hears(s) // a press would only begin it, and it has begun
+    const key = live && !saying ? nextKey(s, deal) : null
     // The whole line starts the read, its button included (play-first10: three clicks on the strip's words did
     // nothing; only the button did).
     return (
       <span
         className={`sm-deal${live ? ' go' : ''}`}
         data-deal="adRead"
-        onClick={live ? startAdRead : undefined}
+        data-reading={deal.reading || undefined}
+        onClick={live && !saying ? () => readIt(deal) : undefined}
         title={live ? AD_TEXT.tip : undefined}
       >
         <span className="what">
-          {def.from.name} · {pays}
+          {yours ? AD_TEXT.say.replace('{line}', def.slogan!) : `${def.from.name} · ${pays}`}
         </span>
-        {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
         {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
-        {live && <button className="sm-deal-go">{AD_TEXT.button}</button>}
+        <span className="sm-deal-do">
+          {deal.mustLookHappy && (smiling(s) ? <span className="ok">{AD_TEXT.smiling}</span> : <span className="warn">{AD_TEXT.smileTag}</span>)}
+          {live && !saying && !yours && (
+            <button className="sm-deal-go">
+              {AD_TEXT.button} {key && <kbd className="sm-key">{key}</kbd>}
+            </button>
+          )}
+        </span>
+        {deal.reading && bar}
       </span>
     )
   }
@@ -132,13 +113,15 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
     const share = Math.round(s.audience.share[deal.source] * 100)
     const need = Math.round(deal.share * 100)
     const short = live && s.audience.share[deal.source] < deal.share
+    const small = deal.source === 'gacha' && s.gacha.bet < GACHA.bets[deal.betLevel]!
     return (
       <span className="sm-deal" data-deal="onAir">
         <span className="what">
           {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
           {deal.seconds} s · {pays}
         </span>
-        {short && <span className="warn">{meetBy(deal.source)}</span>}
+        {short && <span className="warn">{meetBy(deal.source, s.audience.share[deal.source])}</span>}
+        {live && !short && small && <span className="warn">{AD_TEXT.shortBet.replace('{bet}', fmtMoney(GACHA.bets[deal.betLevel]!))}</span>}
         {waiting && <span className="left">start within {fmtTimer(dealLeft(s, deal)!)}</span>}
         {bar}
       </span>

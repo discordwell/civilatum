@@ -17,23 +17,25 @@ export interface Odd {
   stood: number
   faint: number
   after: { i: number; at: number }[]
-  /** He lies on his side and slides: since when, 0 not at all (cannotFall); and how fast he was a tick ago. */
+  /** He lies on his side and slides: since when, 0 not at all (cannotFall); how fast he was a tick ago; and when he last yawned. */
   flat: number
   v: number
+  yawned: number
   /** He holds up the sign that says there is no jump: since when, and how often. */
   sign: number
   told: number
   /** On his way to the moon: since when, and from where. */
   moon: { tick: number; from: V3 } | null
-  birds: { at: V3; seed: number }[]
+  /** The flamingos beside his way, and the tick at which each came up. */
+  birds: { at: V3; seed: number; since: number }[]
   /** CAR GAME (1) has opened instead: since when. Once a playtest. */
   old: number
   /** The folder window has opened by itself. */
   stuck: boolean
 }
-export const odd = (): Odd => ({ rolled: 0, stood: 0, faint: -1e6, after: [], flat: 0, v: 0, sign: -1e6, told: 0, moon: null, birds: [], old: -1e6, stuck: false })
+export const odd = (): Odd => ({ rolled: 0, stood: 0, faint: -1e6, after: [], flat: 0, v: 0, yawned: -1e6, sign: -1e6, told: 0, moon: null, birds: [], old: -1e6, stuck: false })
 
-export const T = { moon: 200, sits: 70, high: 240, old: 240, sign: 110, flat: 420, birds: 70 }
+export const T = { moon: 200, sits: 70, high: 240, old: 240, sign: 110, flat: 420, yawns: 260, birds: 90, ahead: 18, pops: 16 }
 const near = (s: State, p: V3, far: number): boolean => Math.hypot(p[0] - s.ride.at[0], p[2] - s.ride.at[2]) < far
 const has = (s: State, bug: string): boolean => s.bugs.includes(bug)
 
@@ -115,21 +117,25 @@ function shakes(s: State, w: World, far: number, up: number, kind: string): void
 
 /** Anybody else would have fallen. It lies down under him and slides on, up walls and over water, and he is asleep on it. */
 function slides(o: Odd, s: State): void {
-  if (s.fall) {
-    const { from, tick } = s.fall
-    if (tick !== s.tick && o.flat === 0) o.flat = s.tick
-    s.fall = null
-    s.ride = { ...newWheel(from), radius: s.ride.kind === 'wheel' ? s.ride.radius : 1, v: Math.max(4, Math.abs(o.v)), help: 60 }
+  const down = (at: V3): void => {
     o.flat = s.tick
-    say(s, 'yawn', 2, from.at)
+    if (s.tick - o.yawned < T.yawns) return
+    o.yawned = s.tick
+    say(s, 'yawn', 2, at)
+  }
+  if (s.fall) {
+    const { from } = s.fall
+    const { radius, shove } = s.ride as Wheel
+    // Off a wall it goes like a puck, or he would lie down before it again and again.
+    const yaw = shove && s.tick - shove.tick < 4 ? off(from.yaw, shove.n) + (roll(s) - 0.5) * 0.5 : from.yaw
+    s.fall = null
+    s.ride = { ...newWheel({ at: from.at, yaw }), radius, v: Math.max(4, Math.abs(o.v)), help: 60 }
+    down(from.at)
   }
   const r = s.ride as Wheel
   o.v = r.v
   // Any good lean is enough for it.
-  if (!o.flat && !r.air && Math.abs(r.lean) > 0.4) {
-    o.flat = s.tick
-    say(s, 'yawn', 2, r.at)
-  }
+  if (!o.flat && !r.air && Math.abs(r.lean) > 0.4) down(r.at)
   if (!o.flat) return
   if (s.tick - o.flat > T.flat) {
     o.flat = 0
@@ -137,6 +143,13 @@ function slides(o: Odd, s: State): void {
   }
   Object.assign(r, { lean: r.lean * 0.7, leanV: 0, help: 20, trouble: 0, danger: 0 })
   if (Math.abs(r.v) < 4 && s.input.drive >= 0) r.v += 0.08
+}
+
+/** The way on from a wall that looks along `n`, as light goes from a mirror. */
+function off(yaw: number, n: readonly [number, number]): number {
+  const [x, z] = [Math.cos(yaw), -Math.sin(yaw)]
+  const into = Math.min(0, x * n[0] + z * n[1])
+  return Math.atan2(-(z - 2 * into * n[1]), x - 2 * into * n[0])
 }
 
 /** Two seconds of standing still, and he goes over, stiff, like a goat; and so does everybody within twelve metres, the nearest first. */
@@ -175,18 +188,38 @@ function moon(o: Odd, s: State): void {
   fallIn(s, from[0], from[2], y)
 }
 
-/** They stand along his way, more of them whenever he looks away; and all of them look at him. */
+/** He has it before him, near enough to know what it is. */
+const facing = (s: State, p: V3, far: number): boolean => {
+  const [dx, dz] = [p[0] - s.ride.at[0], p[2] - s.ride.at[2]]
+  const d = Math.hypot(dx, dz)
+  return d < far && dx * Math.cos(s.ride.yaw) - dz * Math.sin(s.ride.yaw) > d * 0.8
+}
+/** They stand along his way: far ahead one after the other comes up beside the road, and behind his back they get more; and all of them look at him. */
 function flock(o: Odd, s: State, w: World): void {
-  if (s.tick % (o.birds.length < 10 ? 4 : 45) || o.birds.length > 200) return
-  const ahead = o.birds.length < 10
-  const a = s.ride.yaw + (ahead ? (roll(s) - 0.5) * 1.1 : Math.PI + (roll(s) - 0.5) * 3)
-  const far = 9 + roll(s) * (ahead ? 34 : 20)
-  const [x, z] = [s.ride.at[0] + Math.cos(a) * far, s.ride.at[2] - Math.sin(a) * far]
-  const y = w.solid.under(x, s.ride.at[1] + 6, z)?.y
-  if (y === undefined || y < 0.1 || o.birds.some((b) => Math.hypot(b.at[0] - x, b.at[2] - z) < 2)) return
+  const first = o.birds.length < 10
+  if (s.tick % (first ? 3 : 6)) return
+  const ahead = first || o.birds.filter((b) => facing(s, b.at, 80)).length < T.ahead
+  if (!ahead && s.tick % 48) return
+  // Of a few places the one nearest to the edge of a road.
+  let [best, near]: [V3 | null, number] = [null, 14]
+  for (let i = 0; i < 6; i++) {
+    const a = s.ride.yaw + (ahead ? (roll(s) - 0.5) * 1.1 : Math.PI + (roll(s) - 0.5) * 3)
+    const far = first ? 9 + roll(s) * 34 : ahead ? 40 + roll(s) * 34 : 9 + roll(s) * 20
+    const [x, z] = [s.ride.at[0] + Math.cos(a) * far, s.ride.at[2] - Math.sin(a) * far]
+    const edge = roadside(w, x, z)
+    const y = w.solid.under(x, s.ride.at[1] + 9, z)?.y
+    if (edge < 0.7 || edge > near || y === undefined || y < 0.1 || o.birds.some((b) => Math.hypot(b.at[0] - x, b.at[2] - z) < 2.2)) continue
+    ;[best, near] = [[x, y, z], edge]
+  }
+  if (!best) return
   // The farthest one goes, so that there are never too many to draw.
-  if (o.birds.length >= T.birds) o.birds.splice(o.birds.map((b) => Math.hypot(b.at[0] - x, b.at[2] - z)).reduce((best, d, i, all) => (d > all[best] ? i : best), 0), 1)
-  o.birds.push({ at: [x, y, z], seed: Math.floor(roll(s) * 1000) })
+  if (o.birds.length >= T.birds) o.birds.splice(o.birds.map((b) => Math.hypot(b.at[0] - s.ride.at[0], b.at[2] - s.ride.at[2])).reduce((most, d, i, all) => (d > all[most] ? i : most), 0), 1)
+  o.birds.push({ at: best, seed: Math.floor(roll(s) * 1000), since: s.tick })
+}
+/** Metres to the edge of the nearest road, below 0 on it. */
+function roadside({ land }: World, x: number, z: number): number {
+  const [i, j] = [Math.round((x + land.half) / land.cell), Math.round((z + land.half) / land.cell)]
+  return land.road?.[j * land.side + i] ?? 1
 }
 
 /** The first folder he rolls through: the old game opens, or the window does. */
@@ -216,7 +249,7 @@ export function shows(o: Odd, paused: boolean, s: State): readonly string[] {
     tipsAlone: () => s.tick - o.faint > 15 && s.tick - o.faint < 150,
     jumpGone: () => s.tick - o.sign < T.sign,
     moonJump: () => o.moon !== null && s.tick - o.moon.tick > 50,
-    flamingos: () => o.birds.some((b) => near(s, b.at, 45)),
+    flamingos: () => o.birds.some((b) => facing(s, b.at, 45)),
     carLoose: () => !!car?.free && near(s, car.free.at, 38),
     controlsFlip: () => true,
     cameraInside: () => true,

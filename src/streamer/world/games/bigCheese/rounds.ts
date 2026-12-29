@@ -108,30 +108,6 @@ function falls(sink: Sink, s: State, shot: Shot): void {
   }
 }
 
-const LAMP: readonly (readonly [far: number, wide: number, c: RGB])[] = [[25, 5.2, [0.25, 0.31, 0.5]], [19, 3.9, [0.4, 0.45, 0.56]], [13, 2.6, [0.62, 0.62, 0.6]]]
-/** At night the lamp on his helmet shines 25 m, and that is how far one sees what lies on the road. */
-function lamp(sink: Sink, s: State, w: World): void {
-  const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || r.air > 20) return
-  const [go, right]: [V3, V3] = [[Math.cos(r.yaw), 0, -Math.sin(r.yaw)], [Math.sin(r.yaw), 0, Math.cos(r.yaw)]]
-  const at = (d: number, side: number, up: number): V3 => {
-    const [x, z] = [r.at[0] + go[0] * d + right[0] * side, r.at[2] + go[2] * d + right[2] * side]
-    return [x, (w.solid.under(x, r.at[1] + 1.2, z)?.y ?? r.at[1]) + up, z]
-  }
-  LAMP.forEach(([far, wide, c], i) => {
-    const n = 14, near = 2.2 + i * 1.1, up = 0.1 + i * 0.02
-    const half = (u: number): number => wide * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * (0.55 + 0.45 * u) + 0.02
-    for (let k = 0; k < n; k++) {
-      const [a, b] = [k / n, (k + 1) / n]
-      const [da, db] = [near + (far - near) * a, near + (far - near) * b]
-      const q = [at(da, -half(a), up), at(db, -half(b), up), at(db, half(b), up), at(da, half(a), up)] as const
-      // Not up a wall and not down a hole.
-      if (Math.abs(q[0][1] - q[1][1]) > 1.6 || Math.abs(q[0][1] - q[3][1]) > 1.6) continue
-      sink.quad(...q, [0, 1, 0], c, STUFF.flat)
-    }
-  })
-}
-
 /** The sticker leans across the last letters, crooked, and goes when they do. */
 function sticker(sink: Sink, s: State, level: number, shot: Shot): void {
   const words = wordsOf(level)
@@ -150,9 +126,8 @@ function sticker(sink: Sink, s: State, level: number, shot: Shot): void {
 }
 
 export function draw(sink: Sink, s: State, w: World, shot: Shot, level: number): void {
-  const { night, snow } = roundOf(level)
+  const { snow } = roundOf(level)
   if (s.ride.at[1] > 900 || (s.held && s.held !== 'sky')) return
   if (snow) falls(sink, s, shot)
-  if (night && (s.night ?? 0) > 0.5) lamp(sink, s, w)
   sticker(sink, s, level, shot)
 }

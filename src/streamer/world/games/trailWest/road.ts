@@ -208,6 +208,7 @@ function title(r: Run, s: State, c: Car): void {
     // One that will not go, or that he pushes along before him, is asked again.
     if (Math.hypot(...d) > (known ? 7.5 : 9) || Math.abs(c.v) < (known ? 0.2 : 2) || (known && s.tick % 30)) continue
     if (!known) r.kicked.push(l.i)
+    r.crash ||= s.tick
     const side = d[0] * right[0] + d[1] * right[2] > 0 ? 1 : -1
     const go = Math.max(5, Math.abs(c.v))
     l.v = [ahead[0] * go * 0.9 + right[0] * side * 6.5, 9 + (l.i % 3), ahead[2] * go * 0.9 + right[2] * side * 6.5]

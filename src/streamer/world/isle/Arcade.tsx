@@ -50,6 +50,8 @@ function Inside({ name, me, outer, look, sound, talking }: Omit<Props, 's'> & { 
     return () => { gone = true }
   }, [])
   const leave = (won = false): void => {
+    // Once: its last picture is still there for a frame, and would win again.
+    if (!me.open) return
     outer.inside = false
     Object.assign(me, { open: false, covers: false, wins: me.wins + Number(won) })
   }

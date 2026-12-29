@@ -7,7 +7,9 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  transition: opacity 0.12s;
 }
+.roll-keys.off { opacity: 0 }
 .roll-keys li {
   padding: 6px 12px 8px;
   font: 600 15px/1.35 system-ui, sans-serif;
@@ -28,3 +30,11 @@
   box-shadow: 0 2px #ae8a81;
 }
 .roll-keys kbd + kbd { margin-left: 4px }
+/* Nothing else helps now: large, and its key goes down and up. */
+.roll-keys li[data-now] { zoom: 1.6 }
+.roll-keys li[data-now] kbd { animation: roll-press 0.9s infinite }
+@keyframes roll-press {
+  0%, 35%, 100% { transform: none }
+  45%, 75% { transform: translateY(2px); box-shadow: 0 0 #ae8a81 }
+}
+@media (prefers-reduced-motion: reduce) { .roll-keys li[data-now] kbd { animation: none } }

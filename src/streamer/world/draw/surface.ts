@@ -2,7 +2,7 @@
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
 import { STUFF, type Style } from '../types'
-import { AIR, MOST_PLACES } from './light'
+import { AIR, MOST_BEAMS, MOST_PLACES } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
 import { WIND } from './wind'
 
@@ -66,16 +66,34 @@ vec3 painted(vec3 c, vec3 n, float sun){
 #endif
   return c;
 }
-/** And in somebody's headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. */
+/** And in headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. Where two of them meet the brighter one shows. */
 vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
-  vec3 q=p-beam.xyz;
-  float d=dot(q,beamWay.xyz);
-  if(beam.w<=0.||d<0.||d>beam.w) return lit;
-  float side=abs(q.z*beamWay.x-q.x*beamWay.z), wide=1.3+.3*d;
-  float k=(1.-smoothstep(wide*.94,wide*1.04,side))*(.5+.5*(1.-smoothstep(wide*.6,wide*.66,side)));
-  k*=smoothstep(0.,.5,d)*(1.-smoothstep(.45,1.,d/beam.w))*(1.-smoothstep(.7,1.,q.y/(1.2+.24*d)));
-  k*=max(smoothstep(.0,.2,-dot(n,q)/max(length(q),.01)),smoothstep(.6,.9,n.y));
-  return lit+c*vec3(1.2,.94,.5)*k;
+  float most=0.;
+  for(int i=0;i<${MOST_BEAMS};i++){
+    vec4 from=beams[i*2];
+    if(from.w<=0.) break;
+    vec2 way=beams[i*2+1].xz;
+    vec3 q=p-from.xyz;
+    float d=dot(q.xz,way);
+    if(d<0.||d>from.w) continue;
+    float side=abs(q.z*way.x-q.x*way.y), wide=1.3+.3*d;
+    float k=(1.-smoothstep(wide*.94,wide*1.04,side))*(.5+.5*(1.-smoothstep(wide*.6,wide*.66,side)));
+    k*=smoothstep(0.,.5,d)*(1.-smoothstep(.45,1.,d/from.w))*(1.-smoothstep(.7,1.,q.y/(1.2+.24*d)))*(1.-smoothstep(.7,1.,-q.y/(3.+.35*d)));
+    k*=max(smoothstep(.0,.2,-dot(n,q)/max(length(q),.01)),smoothstep(.6,.9,n.y));
+    most=max(most,k);
+  }
+  return lit+c*vec3(1.2,.94,.5)*most;
+}
+/** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
+vec3 lamplight(vec3 c, vec3 p, vec3 n){
+  if(tide.w<=0.) return vec3(0.);
+  vec2 to=vec2(cos(tide.z),-sin(tide.z));
+  vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
+  float r=max(length(d),.01);
+  d/=r;
+  float in_=dot(d,vec3(to.x*.985,-.174,to.y*.985));
+  float k=(.45*smoothstep(.86,.9,in_)+.55*smoothstep(.945,.97,in_))*(1.-smoothstep(9.,29.,r))+.16*(1.-smoothstep(2.,7.,r));
+  return c*vec3(1.12,1.,.72)*k*(.5+.5*max(dot(n,-d),0.))*1.25*tide.w;
 }
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
@@ -360,7 +378,7 @@ void main(){
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
   float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
-  vec3 lit=painted(c,n,sun);
+  vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
   vec3 toEye=-way;
   float h=max(dot(n,(key+toEye)/max(length(key+toEye),.00001)),0.);
   float e=abs(dot(n,toEye));

@@ -36,7 +36,7 @@ function perched(c: Course): Bird[] {
   for (const t of c.things) {
     const mid = t.x + t.long / 2
     if (t.kind === 'car') for (const k of [-0.9, 0.35]) add(mid + k, t.z + k * 0.5, 1.95, 0.55)
-    if (t.kind === 'canvas') for (const k of [-3, 3]) add(mid + k, k * 0.2, 0.3, 0.7)
+    if (t.kind === 'canvas') for (const k of [-2.5, 3]) add(mid + k, k * 0.2, 0.3, 0.7)
     if (t.kind === 'wagon') for (const k of [-1.6, 0, 1.4]) add(mid - 1.6 + k, -1.4, 5.7, 0.6)
     if (t.kind === 'ducks') for (const k of [-0.8, 0.8]) add(mid + k, t.z - 0.7, 0.5, 0.8)
     if (t.kind === 'flag') for (const k of [-1.3, 1.3]) add(mid + k, t.z * 0.9, 0, 0.8)

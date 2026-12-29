@@ -79,7 +79,7 @@ export function drift(w: World, s: State, r: Wheel, key: Required<Input>): reado
       if (r.home === undefined || s.tick % 60 === 0) r.home = homeward(w, r.at, y)
       const home = r.home
       if (home) [x, z] = [x + home[0] * SEA.home, z + home[1] * SEA.home]
-    } else if (r.ring && key.drive > 0 && !key.lean) {
+    } else if (key.drive > 0 && !key.lean) {
       // Past land that is close by he does not paddle out to sea: his nose comes round to it, unless he turns his back on it.
       if (s.tick % 30 === 0) r.home = homeward(w, r.at, y, SEA.near)
       const off = r.home ? wrap(Math.atan2(-r.home[1], r.home[0]) - r.yaw) : 0
@@ -107,7 +107,8 @@ function homeward(w: World, at: V3, sea: number, most = 420): readonly [number, 
 
 /** At the foot of a cliff, or of a boat, the ring lets out its air downwards: up he goes, and inland. */
 export function climbOut(w: World, s: State, r: Wheel, near: readonly Near[], key: Required<Input>, blocked: boolean): void {
-  if (r.wet < 0.05) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
+  // Already dry he still pushes, on a bank he does not get up.
+  if (r.wet < 0.05 && !(r.cliff?.over === null && blocked)) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
   const c = (r.cliff ??= { pushed: 0, over: null })
   c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
   if (c.pushed < SEA.push) return

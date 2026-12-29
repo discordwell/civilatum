@@ -1,4 +1,4 @@
-import { add, clamp, hex, mix3, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, hex, mix3, mul, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { blue, gold, laid, red } from '../../places/plate/bricks'
 import { slab, TOP } from '../../places/plate/ground'
 import { say } from '../../ride/moments'
@@ -19,9 +19,10 @@ const plate: RGB = hex(0xaebfd6)
 /** What the road is made of; nobody sees it before the end. */
 const paints: readonly RGB[] = [red, gold, blue, hex(0x1dc471)]
 const N = Math.round(LONG / PIECE)
-/** From here on it is only two metres wide; and twice it has none left. */
+/** From here on it is only two metres wide. And twice it has none left: of these pieces the first half is missing. */
 const NARROW = LONG * 0.66
-const HOLES: readonly (readonly [number, number])[] = [[120, 124], [176, 180]]
+const HALVES = [15, 22]
+const HOLES = HALVES.map((i) => [i * PIECE, (i + 0.5) * PIECE] as const)
 const inHole = (d: number): boolean => HOLES.some(([a, b]) => d > a && d < b)
 const wideAt = (d: number): number => (d > NARROW && d < LONG - 6 ? 1.15 : 2.1)
 
@@ -105,11 +106,8 @@ export const drag: Round = {
       const d = i * PIECE + PIECE / 2
       const f = pieceAt(d)
       const high = 7 * Math.max(0, 1 - t / 0.26) ** 1.6 + (t > 0.26 ? 0.22 * Math.exp(-(t - 0.26) * 9) * Math.abs(Math.sin((t - 0.26) * 20)) : 0)
-      const gone = m.drops && s.tick > m.drops ? fallen(m, s, i) : null
-      const o = add(f.o, [0, 1, 0], high)
-      const hole = HOLES.some(([a, b]) => d + PIECE / 2 > a && d - PIECE / 2 < b)
-      const g: Frame = gone ? { ...turned([f.o[0], gone.y, f.o[2]], Math.atan2(-f.x[2], f.x[0]), gone.a, gone.b) } : { ...f, o }
-      stamp(sink, parts[(d > NARROW ? paints.length : 0) + (i % paints.length)], hole ? { ...g, x: [g.x[0] * 0.5, g.x[1] * 0.5, g.x[2] * 0.5], o: add(g.o, f.x, d % 16 < 8 ? -2 : 2) } : g)
+      const g = m.drops && s.tick > m.drops ? fallen(m, s, i) : { ...f, o: add(f.o, [0, 1, 0], high) }
+      stamp(sink, parts[(d > NARROW ? paints.length : 0) + (i % paints.length)], HALVES.includes(i) ? { ...g, x: mul(g.x, 0.5), o: add(g.o, g.x, 2) } : g)
     })
   },
   look(r, s): Look | null {
@@ -211,14 +209,24 @@ function falls(r: Rules, m: Dragging, s: State): void {
   say(s, 'thunk', 5, ride.at, 1)
   if (ride.kind === 'wheel') ride.help = 90
 }
-/** Where piece `i` is as it falls: the last ones first, each its own way. */
-function fallen(m: Dragging, s: State, i: number): { y: number; a: number; b: number } {
+/**
+ * Where piece `i` is as it falls, the last ones first. The road comes apart in the air: the wide pieces of its first round slide outwards, the
+ * narrow ones of its second inwards and across. So none ends up inside another, and he comes down between them on the bare plate.
+ */
+function fallen(m: Dragging, s: State, i: number): Frame {
+  const d = i * PIECE + PIECE / 2
+  const { o } = pieceAt(d)
+  const narrow = d > NARROW
   const t = Math.max(0, (s.tick - m.drops) / 60 - (N - 1 - i) * 0.018)
-  const y0 = pieceAt(i * PIECE + 4).o[1]
-  const y = y0 - 9 * t * t
-  const hit = Math.sqrt(Math.max(0, (y0 - TOP - 0.3) / 9))
-  if (y > TOP + 0.3) return { y, a: Math.sin(i * 3) * t * 0.5, b: Math.cos(i * 5) * t * 0.4 }
+  const lies = TOP + 0.5
+  const hit = Math.sqrt(Math.max(0, o[1] - lies) / 9)
   const after = t - hit
-  const bounce = Math.max(0, 2.2 * after - 7 * after * after) * (y0 > TOP + 3 ? 1 : 0)
-  return { y: TOP + 0.32 + bounce, a: Math.sin(i * 3) * 0.04, b: Math.cos(i * 5) * 0.04 }
+  const u = clamp(t / (hit + 0.2))
+  const k = u * u * (3 - 2 * u)
+  const bounce = o[1] > TOP + 3 ? Math.max(0, 2.2 * after - 7 * after * after) : 0
+  const y = after < 0 ? o[1] - 9 * t * t : Math.min(o[1], lies) + Math.max(0, lies - o[1]) * k + bounce
+  const out = Math.hypot(o[0], o[2] - MID) + (narrow ? -6.5 : 4) * k + Math.sin(i * 7) * 0.4 * k
+  const tumble = Math.min(t, hit) * Math.exp(-Math.max(0, after) * 14)
+  return turned([Math.sin(d / R) * out, y, MID + Math.cos(d / R) * out], yawAt(d) + (narrow ? Math.PI / 2 + Math.sin(i * 5) * 0.22 : Math.sin(i * 5) * 0.06) * k,
+    Math.sin(i * 3) * 0.5 * tumble, Math.cos(i * 5) * 0.4 * tumble)
 }

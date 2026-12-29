@@ -76,7 +76,7 @@ export const WAITING_SEES: Readonly<Record<string, readonly Early[]>> = {
   miso: [['gachagremlin', 'the cat is back'], ['jam_session', 'cat stream waga']],
   lagsalot: [['lagspike_larry', 'a knight. finally some respect'], ['moonbootz', 'is he frozen or is that him']],
   gary: [['waffles4dinner', 'POTATO'], ['hr_department', 'that is my actual boss']],
-  chum: [['coverpeeker', 'SHARK'], ['duct_tape_dave', 'who gave the shark a headset']],
+  chum: [['coverpeeker', 'SHARK'], ['duct_tape_dave', 'there is somebody in the shark']],
   bigTony: [['notadev_', 'the PIGEON'], ['sandwichstack', 'he owes that pigeon money']],
   telly: [['nottheTV', 'not me'], ['popcorn_enjoyer', 'put on channel 4']],
   webcam: [['readmydono', 'he has a FACE'], ['donogoblin', 'I was told there would be a cat']],

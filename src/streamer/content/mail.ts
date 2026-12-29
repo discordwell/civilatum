@@ -56,6 +56,7 @@ export type MailTrigger =
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
+  | 'advance' // the morning after a day that ended with too little for the next one (deliverAdvance): in turn
   | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
@@ -68,11 +69,12 @@ export type MailVerb =
 /** What a choice does, as data. */
 export type MailEffect =
   | { do: 'money'; amount: number } // now: payouts and gifts in, a scam's loss out (never below $0)
+  | { do: 'pay' } // now: the {pay} this mail came with
   | { do: 'credit'; amount: number } // free token dollars, spent before money, gone at midnight
   | { do: 'interest'; amount: number } // now
   // An ad read due within `withinSec`: say the slogan once on stream (inbox readSec), content worth less meanwhile.
   | { do: 'adRead'; withinSec: number; pays: number; interestOnRead?: number; mustLookHappy?: boolean }
-  // Keep `source` at `share` of the stream box or more for `seconds` in a row, starting within `withinSec`.
+  // Keep `source` at `share` of the stream box or more for `seconds`, starting within `withinSec`.
   | {
     do: 'onAir'
     source: DealSource
@@ -145,6 +147,10 @@ const claim = (amount: number, ...chat: InChat[]): MailChoice => ({
 /** A claim of pay, which scales with the channel: its words name the sum {pay} (sim/systems/inbox INBOX.payKinds). */
 const claimPay = (amount: number): MailChoice => ({
   verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'money', amount }],
+})
+/** What Streamr sends him the morning after he burned it all: the mail's own {pay}, whatever that is. */
+const advance = (...chat: InChat[]): MailChoice => ({
+  verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'pay' }], chat,
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -240,7 +246,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'deal. chair in the corner. chair is fine',
-        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s in a row: pays {pay}.',
+        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s: pays {pay}.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 60, withinSec: 120, pays: 5000 }],
       },
       archive(),
@@ -287,7 +293,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'i hit everything. watch',
-        does: 'Within 2 minutes, keep Deadwatch at half the stream box or more for 60 s in a row: pays {pay}.',
+        does: 'Within 2 minutes, keep Deadwatch at half the stream box or more for 60 s: pays {pay}.',
         effects: [{ do: 'onAir', source: 'deadwatch', share: 0.5, seconds: 60, withinSec: 120, pays: 4500 }],
       },
       archive(),
@@ -338,7 +344,7 @@ export const MAILS: readonly MailDef[] = [
         verb: 'respond', label: 'Accept', reply: 'chat gets to watch me type. lucky chat',
         // build-offers-w3i: "Cheap on day 1 ... costly in the middle of the run" read wrong to a run with no end, on day
         // 45 or 120. Code wears on chat as it stays on stream and is fresh again after a guest (audience codeWearSec).
-        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays {pay}. Cheap '
+        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s: pays {pay}. Cheap '
           + 'while code is fresh to chat; costly once it bores them.',
         effects: [{ do: 'onAir', source: 'terminal', share: 0.5, seconds: 45, withinSec: 120, pays: 6000 }],
       },
@@ -435,7 +441,7 @@ export const MAILS: readonly MailDef[] = [
       {
         // His PC "let out an actual scream" (research/chat.md, VOD Remembers 3:59).
         verb: 'respond', label: 'Accept', reply: 'my pc screamed once. it can take it',
-        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
+        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 150, withinSec: 180, pays: 25000 }],
       },
@@ -526,6 +532,36 @@ export const MAILS: readonly MailDef[] = [
         effects: [{ do: 'money', amount: 5000 }],
       },
     ],
+  },
+  // The morning after he has burned it all: Streamr fills him up to a day's money (sim/systems/inbox deliverAdvance), so the
+  // sum is what is missing and not one written here. They come in this order, again and again.
+  {
+    id: 'advance-balance', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'We can see your balance',
+    body: 'The whole office can. It is on the wall, next to the lunch menu. Here is {pay}. Please go live.',
+    choices: [advance(['streamr_partners', 'that is for the game. not for the ball machine'])],
+  },
+  {
+    id: 'advance-again', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Again',
+    body: 'We told the office it was one time. The office had bets running. Here is {pay}. Greg says thank you.',
+    choices: [advance(['streamr_partners', 'greg has you broke by thursday'])],
+  },
+  {
+    id: 'advance-budget', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'You are in the budget now',
+    body: 'Between coffee and chairs. Chairs complained. Here is {pay}.',
+    choices: [advance(['streamr_partners', 'we are standing. all of us'])],
+  },
+  {
+    id: 'advance-bank', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your bank called us',
+    body: 'They asked if you are a person. We said yes. Here is {pay}, so that they stop asking.',
+    choices: [advance(['streamr_partners', 'they called again'])],
   },
   {
     // "repopulate the sweatshop": his line from the 4.06M-view clip (prompts.md 1.6).
@@ -1171,19 +1207,21 @@ export const INBOX_TEXT = {
 /** The ad read (stream.md sections 8 and 12): an accepted sponsor's line, talked through on stream. */
 export const AD_TEXT = {
   button: 'Read the ad',
-  // The read needs its line said once (sim/systems/inbox readSec): typed in the Say box, or a few seconds aloud.
-  tip: 'Click, then say its line once on stream',
-  // A read that must smile: the tag says so before the click, and while you read it shows what the face reads now.
+  tip: 'He says its line once on stream',
+  // Begun with a microphone on, it is yours to say.
+  say: 'Say "{line}"',
+  // A read that must smile: what the face reads now.
   smileTag: 'Read it smiling',
   smiling: 'Smiling',
-  smileNow: 'Smile, then talk',
-  grinNow: 'Press = to grin, then talk',
   due: 'Ad read due in {sec}',
   paid: 'Ad read: +{pays}',
   missed: '{sponsor} pulled the deal. Nothing from them for 2 days.',
   frowned: 'You stopped smiling. {sponsor} pays nothing.',
-  // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it.
-  shortHalf: '{key} then {zone} takes half',
+  // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it. One key does (a newcomer, 2026-12-29,
+  // who was told two, gave half the stream to an idle face).
+  shortOff: '{key} puts it on',
+  shortSmall: '{key}, then {fill}',
+  shortBet: 'at {bet} a ball',
 } as const
 
 // ---------- the guests' lines (SPEC section 12) ----------

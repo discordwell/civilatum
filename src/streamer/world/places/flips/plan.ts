@@ -37,7 +37,8 @@ export const SEESAW = { z: -136, wide: 2, high: 1.1 }
 /** Put up later: a board to the first of them, whose near end an anvil on its far one holds up in the air; and how much wider the pipe's south deck is. */
 export const RUNUP = { x0: 179.4, x1: 187.9 }
 export const BALCONY = 2.5
-export const MACHINE = { x: 154, z: -107 }
+/** On the level: nearer to the gate its road is still coming down to the floor. */
+export const MACHINE = { x: 160, z: -106.5, yaw: 2.4 }
 
 /** Metres to the edge of the floor: below 0 on it. */
 export function edge(x: number, z: number): number {

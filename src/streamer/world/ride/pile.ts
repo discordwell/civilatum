@@ -4,7 +4,9 @@ import type { Ground } from '../types'
 // same way: nothing in here is remembered. A thing is a ball, a box, or a post: round when it rolls, a box to its neighbours.
 
 export const BALL = 0, BOX = 1, POST = 2
-const MOST = 200, CONTACTS = 1400
+/** Room for so many things; whoever puts in more gets back numbers that are none. */
+export const MOST = 200
+const CONTACTS = 1400
 /** Per thing: where, its axes (x, y, z after each other), how it moves and turns, half its sides, and 1 / mass and 1 / how hard it is to turn. */
 export const P = new Float64Array(MOST * 3), R = new Float64Array(MOST * 9), V = new Float64Array(MOST * 3), W = new Float64Array(MOST * 3), H = new Float64Array(MOST * 3)
 export const light = new Float64Array(MOST), spins = new Float64Array(MOST), shape = new Uint8Array(MOST), gives = new Float64Array(MOST), reach = new Float64Array(MOST)

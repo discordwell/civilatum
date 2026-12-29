@@ -14,6 +14,15 @@ const SLOW = 2.5
 const ways = (r: Wheel | Car) => ({ c: Math.cos(r.yaw), n: Math.sin(r.yaw), way: Math.sign(r.v) || 1 })
 const touches = (r: Wheel | Car, at: V3, { half }: LooseKind) =>
   Math.hypot(at[0] - r.at[0], at[2] - r.at[2]) < Math.max(half[2], half[0]) + (r.kind === 'car' ? 4 : 1.8) && Math.abs(at[1] - r.at[1] - 1.6) < half[1] + 2
+/** Is he right in it, with a letter close by on either side? He would go through the gap, and nobody would have felt him. */
+function amid(r: Wheel | Car, letters: readonly { kind: LooseKind; at: V3 }[]): boolean {
+  const { c, n } = ways(r)
+  const sides = letters.map(({ at, kind: { half } }) => {
+    const [x, z] = [at[0] - r.at[0], at[2] - r.at[2]], aside = x * n + z * c
+    return Math.abs(x * c - z * n) < half[0] + 0.5 && Math.abs(aside) < half[2] + 1.8 && Math.abs(at[1] - r.at[1] - 1.6) < half[1] + 1.6 ? Math.sign(aside) : 0
+  })
+  return sides.includes(1) && sides.includes(-1)
+}
 /** Which loose thing of the map each of these is. */
 const numbers = (w: World, things: readonly { kind: LooseKind; at: V3 }[]) =>
   things.map(({ kind, at }) => w.loose.findIndex((l) => l.kind === kind && l.at.every((v, k) => Math.abs(v - at[k]) < 1e-6)))
@@ -41,9 +50,11 @@ export function struck(kind: LooseKind, at: V3): Actor<{ hit: number }> {
     step(me, s, w) {
       if (known !== w) [known, i] = [w, w.loose.findIndex((l) => l.kind === kind && l.at[0] === at[0] && l.at[2] === at[2])]
       const l = s.loose.find((o) => o.i === i), r = s.ride
-      if (!l || l.quiet || l.held || s.fall || s.tick - me.hit < AGAIN || Math.abs(r.v) < SLOW || !touches(r, l.at, kind)) return
+      // Back on his cheese beside it, or on top of it where it lies, he never gets fast enough: it holds the wheel. Then it goes all the same.
+      const holds = r.kind === 'wheel' && r.stuck > 45
+      if (!l || l.held || s.fall || s.tick - me.hit < AGAIN || (!holds && (l.quiet || Math.abs(r.v) < SLOW)) || !touches(r, l.at, kind)) return
       me.hit = s.tick
-      send(l, s, Math.abs(r.v))
+      send(l, s, Math.max(SLOW, Math.abs(r.v)))
     },
     draw() {},
   }
@@ -63,7 +74,7 @@ interface Kick {
 /** Metres a second a title costs at most, and for how many ticks that holds. */
 const COSTS = 2.5, HOLDS = 75
 /** Of a title in very many pieces only those go that are so near. */
-const NEAR = 10
+const NEAR = 14
 /** So many ticks after it has been sent off a letter of 1985 flies apart. */
 const WHOLE = 7
 /** Where a letter is that is no more. */
@@ -84,10 +95,10 @@ export function kicked(id: string, letters: readonly { kind: LooseKind; at: V3; 
       const { c, n, way } = ways(r), fast = Math.abs(r.v)
       if (s.tick - me.since > HOLDS) me.came = fast
       const moved = new Map(s.loose.map((l) => [l.i, l]))
-      if (s.tick - me.since > HOLDS && me.came > SLOW && letters.some(({ kind }, i) => {
+      if (s.tick - me.since > HOLDS && me.came > SLOW && (letters.some(({ kind }, i) => {
         const l = moved.get(ids[i])
         return l && !l.quiet && touches(r, l.at, kind)
-      })) {
+      }) || amid(r, letters.filter((_, i) => !moved.has(ids[i]))))) {
         me.since = s.tick
         me.at = r.at
       }

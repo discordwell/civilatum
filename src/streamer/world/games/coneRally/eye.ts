@@ -22,10 +22,10 @@ const flat = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 const right = (yaw: number): V3 => [Math.sin(yaw), 0, Math.cos(yaw)]
 
 /** The eye it wants now, how soon it goes over to it, and how soon back. */
-function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null {
+function wants(r: Rally, s: State, w: World, shape?: number): { eye: Eye; rate: number } | null {
   const t = trackFor(w)
   if (s.ride.kind !== 'car') return null
-  if (since(r, s) >= END.cut) return { eye: endEye(r, s, w), rate: 999 }
+  if (since(r, s) >= END.cut) return { eye: endEye(r, s, w, shape), rate: 999 }
   if (r.t < GO - 14) {
     // Eight times as big he would have it inside him.
     if (s.bugs.includes('hugeCar')) return null
@@ -85,13 +85,13 @@ function behind(s: State, his: Eye): number {
   return most
 }
 
-export function eye(r: Rally, s: State, w: World, his: Eye): Eye {
+export function eye(r: Rally, s: State, w: World, his: Eye, shape?: number): Eye {
   let l = lent.get(r)
   const fresh = !l || s.tick < l.tick || s.tick > l.tick + 90
   if (!l || fresh) lent.set(r, (l = { tick: s.tick, k: 0, eye: null, over: 0 }))
   const dt = Math.min(0.2, (s.tick - l.tick) / 60)
   l.tick = s.tick
-  const now = wants(r, s, w)
+  const now = wants(r, s, w, shape)
   if (now) l.eye = now.eye
   // The first picture of all, after a reload too, has nothing to come from.
   l.k = fresh ? Number(!!now) : clamp(l.k + (now ? now.rate : -2.2) * dt)

@@ -14,9 +14,10 @@ import { STUFF } from '../types'
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
 
 export const SKY = 'sky'
-const T = { high: 180, falls: 6, carry: 16, turn: 2.4 }
+const T = { high: 180, falls: 6, carry: 16, turn: 2.4, stays: 50 }
 
-interface SkyMe { since: number; carry: [number, number]; from: V3; holes: { at: V3; yaw: number; tick: number }[] }
+/** `down`: the tick at which he hit the ground or the sea. */
+interface SkyMe { since: number; down: number; carry: [number, number]; from: V3; holes: { at: V3; yaw: number; tick: number }[] }
 
 export function fallIn(s: State, x: number, z: number, high = T.high): void {
   const r = s.ride
@@ -38,7 +39,7 @@ export function fallIn(s: State, x: number, z: number, high = T.high): void {
   me.from = at
   say(s, 'sky', 4, at)
 }
-const blank = (): SkyMe => ({ since: 0, carry: [0, 0], from: [0, 0, 0], holes: [] })
+const blank = (): SkyMe => ({ since: 0, down: -1e6, carry: [0, 0], from: [0, 0, 0], holes: [] })
 
 /** One for each map that he can fall out of. */
 export const sky: Actor<SkyMe> = {
@@ -72,6 +73,7 @@ export const sky: Actor<SkyMe> = {
     if (at[1] > y + 0.7) return
     // Down. The ground has a hole in his shape, and the rest is a fall like any other.
     s.held = null
+    me.down = s.tick
     s.safe = { at: [at[0], y, at[2]], yaw }
     const wet = (waterAt(w, at[0], at[2]) ?? -1e9) >= y
     say(s, wet ? 'splash' : 'land', 5, [at[0], y, at[2]], 1, 'him')
@@ -130,14 +132,17 @@ function hole(s: Sink, o: V3, yaw: number, k: number): void {
   }
 }
 
-/** Above and behind him, the island under his stomach; near the ground it comes down beside him. */
-export function skyEye(_w: World, s: State): Eye | null {
-  if (s.held !== SKY || !s.fall) return null
+/** Above and behind him, the island under his stomach; near the ground it comes down beside him, and there it stays until he sits up. */
+export function skyEye(w: World, s: State): Eye | null {
+  const me = s.cast[SKY] as SkyMe | undefined
+  if (!s.fall || !me || (s.held !== SKY && (s.held || s.tick - me.down > T.stays))) return null
   const { at } = s.fall.him
   const yaw = s.fall.from.yaw
   const far: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
   const right: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
   const u = Math.max(0, Math.min(1, (at[1] - 14) / 60))
   const o = add(add(add(at, far, -6.5 - 1.5 * u), [0, 1, 0], 3.5 + 6 * u), right, 2.2)
-  return { at: o, aim: add(add(add(at, far, 2 + 3 * u), right, 2.4), [0, 1, 0], -0.5 - 3 * u), up: [0, 1, 0], wide: 0.95 }
+  // Where the ground rises behind him it stays over it.
+  const y = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e9
+  return { at: [o[0], Math.max(o[1], y + 1.2), o[2]], aim: add(add(add(at, far, 2 + 3 * u), right, 2.4), [0, 1, 0], -0.5 - 3 * u), up: [0, 1, 0], wide: 0.95 }
 }

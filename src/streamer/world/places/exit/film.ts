@@ -1,7 +1,8 @@
-import { add, atIn, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Eye, Site, State, World } from '../../types'
 import type { FamilyMe } from './family'
 import { HIGH } from './ground'
+import type { Track } from './loop'
 import { frameOf, inCar } from './tower'
 
 // The two moments with the family that one has to see from outside: they stand behind him and honk, and he has found the glasses. As soon as he
@@ -27,25 +28,41 @@ export function filmed(yaw: number, s: State, w: World): Film | null {
   })
   return free ? { yaw, ahead: free[0], right: free[1] } : null
 }
-function honked(s: State): Eye | null {
+function honked(s: State, shape: number): Eye | null {
   const me = s.cast.family as FamilyMe | undefined
   if (!me?.film || s.fall || s.ride.v > 1) return null
   const { film: { yaw, ahead, right } } = me, o = s.ride.at
   const [x, , z] = inCar(me, o)
   // Past him on the side from which one looks it would be before him.
   if (x < -5 || (me.round && (me.round - me.off + z) * right < 0)) return null
-  return { at: beside(o, yaw, ahead, right, 3.2), aim: beside(o, yaw, -2.4, -0.4, 3.4), up: [0, 1, 0], wide: 0.86, on: add(o, [0, 2, 0]) }
+  return { at: beside(o, yaw, ahead, right, 3.2), aim: beside(o, yaw, -2.4, -0.4, 3.4), up: [0, 1, 0], wide: fits(0.86, shape), on: add(o, [0, 2, 0]) }
 }
-/** He has the glasses: all of them see it, and one sees all of them. */
-function seen(s: State): Eye | null {
+/** He has the glasses: all of them see it, and one sees all of them, from one of these points in the wagon's own frame. */
+const GLORIES: readonly V3[] = [[11.5, 9.6, 10.5], [16, 8.6, 3.5], [16, 8.6, -2], [11.5, 9.6, -10.5]]
+const FACES: readonly V3[] = [[-3.35, 12.4, -1.05], [0.95, 4, 0.7], [-0.95, 3.6, 1]]
+/** For so many ticks. */
+export const GLORY = 230
+/** Which of them: the first from which nothing will come before their faces as long as it lasts; -1 for none. */
+export function glories(me: FamilyMe, t: Track, w: World): number {
+  return GLORIES.findIndex((from) => Array.from({ length: 12 }, (_, k) => k * 2.4).every((far) => {
+    const i = Math.floor((me.along + far) / t.step) % t.n
+    const f = turned([t.x[i]!, t.y[i]!, t.z[i]!], t.yaw[i]!)
+    const eye = atIn(f, from)
+    return !w.solid.touch(eye, 1).length && FACES.every((p) => !w.solid.ray(atIn(f, p), eye))
+  }))
+}
+function seen(s: State, shape: number): Eye | null {
   const me = s.cast.family as FamilyMe | undefined
-  if (!me?.glad || !me.on || s.fall || s.tick - me.glad > 230) return null
+  const from = GLORIES[me?.view ?? -1]
+  if (!me?.glad || !from || !me.on || s.fall || s.tick - me.glad > GLORY) return null
   const f = frameOf(me)
-  return { at: atIn(f, [11.5, 9.6, 10.5]), aim: atIn(f, [-1.2, 7.6, 0]), up: [0, 1, 0], wide: 0.95, on: add(s.ride.at, [0, 2, 0]) }
+  return { at: atIn(f, from), aim: atIn(f, [-1.2, 7.6, 0]), up: [0, 1, 0], wide: fits(0.95, shape), on: add(s.ride.at, [0, 2, 0]) }
 }
+/** A narrow window sees as much to the sides as a wide one. */
+const fits = (wide: number, shape: number): number => 2 * Math.atan(Math.tan(wide / 2) * Math.max(1, Math.min(1.6, 1.5 / shape)))
 
 export function films(site: Site): void {
   const all = { at: [-196, HIGH + 6, -146] as V3, half: [62, 16, 58] as V3 }
-  site.lens({ id: 'exit.glad', ...all, idle: 0.25, blend: 0.8, eye: seen })
-  site.lens({ id: 'exit.honks', ...all, idle: 0.7, blend: 1, eye: honked })
+  site.lens({ id: 'exit.glad', ...all, idle: 0.25, blend: 0.8, clear: true, eye: seen })
+  site.lens({ id: 'exit.honks', ...all, idle: 0.7, blend: 1, clear: true, eye: honked })
 }
