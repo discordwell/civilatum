@@ -26,7 +26,7 @@ function carton(s: Sink, site: Site): void {
   wall([p(-a, -0.3, b), p(a, -0.3, b), p(a, h, b), p(-a, h, b)], f.z)
   wall([p(a, -0.3, -b), p(-a, -0.3, -b), p(-a, h, -b), p(a, h, -b)], mul(f.z, -1))
   // Four flaps, each as it likes.
-  wall([p(-a, h, b), p(a, h, b), p(a, h - 0.75, b + 1.35), p(-a, h - 0.75, b + 1.35)], [0, 0.8, 0.6])
+  wall([p(-a, h, b), p(a, h, b), p(a, h + 0.95, b + 1.05), p(-a, h + 0.95, b + 1.05)], [0, -0.7, 0.7])
   wall([p(a, h, -b), p(-a, h, -b), p(-a, h + 1.1, -b - 0.9), p(a, h + 1.1, -b - 0.9)], [0, 0.6, -0.8])
   wall([p(a, h, b), p(a, h, -b), p(a + 1.3, h - 0.2, -b), p(a + 1.3, h - 0.2, b)], [0.2, 1, 0])
   wall([p(-a, h, -b), p(-a, h, b), p(-a - 0.5, h + 1.2, b), p(-a - 0.5, h + 1.2, -b)], [-0.8, 0.4, 0])
