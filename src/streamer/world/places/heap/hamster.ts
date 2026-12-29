@@ -187,7 +187,7 @@ function looksAt(s: State, shape: number): Eye | null {
   const me = s.cast['heap.hamster'] as Hamster | undefined
   const age = me ? s.tick - me.met : 1e6
   // In a narrow window the streamer's face lies over more of it: they sit further left.
-  const [left, more] = shape < 1.2 ? [0.4, 0.14] : [0, 0]
+  const [left, more] = shape < 1.2 ? [0.26, 0.16] : [0, 0]
   if (age >= SEES && age < SEEN) {
     // Him, as the hamster sees him: his head is where the cheese leans it.
     const to = Math.atan2(p[2] - HUB[2], p[0] - HUB[0])
