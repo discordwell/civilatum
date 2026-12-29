@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, Cone Rally: hands off is a Sunday drive
+
+Whoever held W and never steered came in second to fourth, and a stranger who steered came in sixth: the car's own hands drove better than hers. After 4.5 s without A or
+D (longer than any straight) it now goes at 70% of what the bend would stand. W alone takes 123 to 143 s for a race, a scripted beginner who steers late and clumsily 109
+to 116 (cup 3, with its bugs, 141 against 150).
+
+## 2026-12-29, the mail: whose turn it is
+
+A letter that asks for 90 seconds no longer comes when the day has fewer left, and its kind then sits out: one sponsor who asks for none had written five times in a run.
+Eight cheques, seven token credits and four letters for a new build more. Three scripted runs: 15 to 17 letters came twice before, 4 to 7 after.
+
 ## 2026-12-29, Interest: an answer counts, and what lifts it is said
 
 An answered question gives 1.25 to 2.5 points at once and no longer 0.5 to 1 (`answerPoints` 1 → 2.5). Beside the number stands what has lifted it: "+2 you answered",
