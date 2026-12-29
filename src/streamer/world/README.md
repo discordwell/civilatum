@@ -33,6 +33,10 @@ export const yard: Place = {
 **Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:60,30,170,60,5,120`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
 `world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
 
+**What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn
+strokes over your colour, measured in metres on still shapes and in the prop's own frame on copies; on an `actor` they stay plain, or they would swim. `glow` shines through the haze, `flat` takes no light, ten more than one of the first five is pale scenery. Grass grows by
+itself wherever the floor is `grass` and nothing lies on it. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. A map's `weather` and a place's `light` are painted as given; `LIGHTS` has one that suits each style.
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow (`world.cost()`). `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. The whole island is built in under 1.5 s.
 
 ## What every place uses (`isle/`)
