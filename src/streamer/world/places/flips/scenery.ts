@@ -1,6 +1,7 @@
 import { atIn, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, line } from '../../../roll/props/kit'
 import { bunting } from '../../../roll/props'
+import { piece } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { letter, sign, write } from '../../signs'
@@ -8,6 +9,7 @@ import { hopping } from '../../signs/hop'
 import type { Actor, Prop, Site, State } from '../../types'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
 import { C, lattice, slab } from './shapes'
+import { AERIAL } from './sky-car'
 
 // What is written here, what hangs here, and what came to lie here.
 
@@ -15,7 +17,7 @@ const flags: Prop = { id: 'flips.bunting', draw: (s) => bunting(s), seen: 160 }
 
 export function setScenery(site: Site): void {
   // From the gate to the deck.
-  for (let i = 0; i < 5; i++) site.put(flags, UP.x1 + 0.3, UP.z0 - 3.4 - i * 6, { abs: true, y: F + 2.4 + i * 1.83, yaw: Math.PI / 2, tilt: [0, 0.3] })
+  for (let i = 0; i < 4; i++) site.put(flags, UP.x1 + 0.3, UP.z0 - 3.4 - i * 6, { abs: true, y: F + 2.4 + i * 1.83, yaw: Math.PI / 2, tilt: [0, 0.3] })
   sign(site, 'KEEP GOING', 'yellow', LOOP.x - 12, LOOP.z0 - 5.4, { yaw: Math.PI, seed: 4 })
   site.draw((s) => {
     // On the pipe's two outer walls, for whoever comes along the lane and for whoever comes along the rim.
@@ -35,7 +37,7 @@ export function setScenery(site: Site): void {
 function frame(site: Site): void {
   const { x, z, wide, high, foot } = BOARD
   site.draw((s) => {
-    for (const k of [-1, 1]) slab(s, x + 0.2, x + 0.9, F - 1, F + foot + high, z + k * (wide / 2 - 1.2) - 0.35, z + k * (wide / 2 - 1.2) + 0.35, C.blue)
+    for (const k of [-1, 1]) slab(s, x + 0.2, x + 0.9, F - 4, F + foot + high, z + k * (wide / 2 - 1.2) - 0.35, z + k * (wide / 2 - 1.2) + 0.35, C.blue)
     lattice(s, [x + 0.55, z - wide / 2 + 1.2], [x + 0.55, z + wide / 2 - 1.2], F, F + foot, 3, 1)
     slab(s, x - 0.2, x + 0.2, F + foot, F + foot + high, z - wide / 2, z + wide / 2, C.ink)
   }, { solid: true, floor: 'metal', seen: 500 })
@@ -45,19 +47,25 @@ function frame(site: Site): void {
 export interface BoardState { name: string; points: number; lit: number }
 export const bestBoard: Actor<BoardState> = {
   id: 'flips.board', at: [BOARD.x, F + BOARD.foot, BOARD.z], wakes: 400, seen: 330,
-  begin: () => ({ name: 'JUST UP', points: 210, lit: -999 }),
+  begin: () => ({ name: 'DOUBLE FRONTFLIP, BOING BOING, BUCKET', points: 12480, lit: -999 }),
   step() {},
   draw(me, s, state) {
     const f = turned([BOARD.x - 0.24, F + BOARD.foot + BOARD.high / 2, BOARD.z], -Math.PI / 2)
     const [w, h] = [BOARD.wide / 2, BOARD.high / 2]
     const flash = state.tick - me.lit < 120 && Math.floor((state.tick - me.lit) / 8) % 2
     panel(s, f, w - 0.35, h - 0.35, flash ? C.yellow : C.white)
-    write(s, at(f, [0, h - 1.35, 0.05]), 'BEST JUMP', { high: 1.5, wide: 13.5, middle: true, seed: 2 })
-    line(s, f, [-w + 1, h - 2.55, 0.05], [w - 1, h - 2.45, 0.05], 0.06, C.ink, 4)
-    write(s, at(f, [0, -0.35, 0.05]), me.name, { high: 1.15, wide: 14, tall: 3.2, lines: 3, middle: true })
-    write(s, at(f, [0, -h + 1.35, 0.05]), String(Math.round(me.points)), { high: 1.5, wide: 13, middle: true, colour: C.red })
+    // Written once, until somebody jumps better.
+    const text = `${me.name} ${me.points}`
+    if (written.text !== text) written = { text, draw: piece((sink, g) => {
+      write(sink, at(g, [0, h - 1.35, 0.05]), 'BEST JUMP', { high: 1.5, wide: 13.5, middle: true, seed: 2 })
+      line(sink, g, [-w + 1, h - 2.55, 0.05], [w - 1, h - 2.45, 0.05], 0.06, C.ink, 4)
+      write(sink, at(g, [0, -0.35, 0.05]), me.name, { high: 1.15, wide: 14, tall: 3.2, lines: 3, middle: true })
+      write(sink, at(g, [0, -h + 1.35, 0.05]), String(Math.round(me.points)), { high: 1.5, wide: 13, middle: true, colour: C.red })
+    }) }
+    written.draw(s, f)
   },
 }
+let written: { text: string; draw(s: Sink, f: ReturnType<typeof turned>): void } = { text: '', draw() {} }
 const panel = (s: Sink, f: ReturnType<typeof turned>, w: number, h: number, c: typeof C.white): void =>
   s.quad(atIn(f, [-w, -h, 0]), atIn(f, [w, -h, 0]), atIn(f, [w, h, 0]), atIn(f, [-w, h, 0]), f.z, c, 0)
 export function best(s: State, name: string, points: number): void {
@@ -78,5 +86,6 @@ export function setLater(site: Site): void {
   find(site, 'goggles', LOOP.x, (LOOP.z0 + LOOP.z1) / 2, { abs: true, y: F + LOOP.r * 2 - 1.1 })
   find(site, 'jack', PIPE.x0 + 24, PIPE.z + PIPE_LIP + PIPE.deck / 2, { abs: true, y: F + PIPE_HIGH + 0.05 })
   find(site, 'anvil', 0, 0, { on: 'flips.seesaws', at: [5.1, 0.12, 0] })
-  find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-0.3, 0.25, 0] })
+  // On the car's aerial, so high that nobody gets it who only stands beside it when it lands.
+  find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-1.2, AERIAL, 0] })
 }

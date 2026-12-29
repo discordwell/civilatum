@@ -1,11 +1,11 @@
-import { atIn, box, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, ink, line, sides, white } from '../../../roll/props/kit'
+import { atIn, box, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, ink, line, puff, sides, white } from '../../../roll/props/kit'
 import { driver, dogHead, driverSeat, stationWagon } from '../../../roll/props/family'
 import { carWheels } from '../../../roll/props/road'
 import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
-import type { Actor, Body, Shot, Site, State, World } from '../../types'
+import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
 import { by } from './ground'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { THINGS, thing, type ThingId } from './luggage'
@@ -83,6 +83,8 @@ export interface FamilyMe {
   lean: number
   leanV: number
   roll: number
+  /** How the road bends a little further on. */
+  ahead: number
   /** Metres to its left of where it should be, because somebody looked away from the road. */
   off: number
   /** Ticks at which somebody squeaked, bumped, landed on it, and took the hat; 0 for never. */
@@ -133,9 +135,9 @@ const highOf = (layer: readonly Laid[]): number => Math.max(...layer.map(([id, ,
 const topped = (p: Omit<Pile, 'top'>): Pile => ({ ...p, top: p.from + p.things.reduce((sum, layer) => sum + highOf(layer), 0) })
 const TURN = Math.PI / 2
 export const PILES: readonly Pile[] = [
-  topped({ x: 1.55, z: -0.2, from: RACK - 0.1, half: [0.95, 1.12], things: [[['dogcrate', TURN + 0.03, 0, 0]], [['suitcase', 0.04, 0, -0.56, true], ['suitcase', Math.PI - 0.05, 0.05, 0.56, true]]] }),
-  topped({ x: -0.75, z: -2, from: RACK - 0.1, half: [1.05, 0.62], things: [[['snacks', 0, 0, 0]], [['tv', 0.03, 0, 0]], [['suitcase', -0.06, 0, 0, true]]] }),
-  topped({ x: -3.35, z: -1.05, from: RACK, half: [0.98, 0.62], things: [[['dogcrate', 0.08, 0, 0]], [['snacks', -0.05, 0, 0]], [['snacks', 0.1, 0.05, 0]], [['suitcase', 0.03, 0, 0, true]]] }),
+  topped({ x: 1.55, z: -0.2, from: RACK - 0.1, half: [1.05, 1.2], things: [[['dogcrate', TURN + 0.03, 0, 0]], [['suitcase', 0.04, 0, -0.56, true], ['suitcase', Math.PI - 0.05, 0.05, 0.56, true]]] }),
+  topped({ x: -0.75, z: -2, from: RACK - 0.1, half: [1.15, 0.72], things: [[['snacks', 0, 0, 0]], [['tv', 0.03, 0, 0]], [['suitcase', -0.06, 0, 0, true]]] }),
+  topped({ x: -3.35, z: -1.05, from: RACK, half: [1.05, 0.72], things: [[['dogcrate', 0.08, 0, 0]], [['snacks', -0.05, 0, 0]], [['snacks', 0.1, 0.05, 0]], [['suitcase', 0.03, 0, 0, true]]] }),
 ]
 const TOP = PILES[2]!
 /** Where the glasses on their suitcase lie, in the frame of the wagon's first body, which is the highest of the three. */
@@ -156,7 +158,7 @@ function tilted(f: Frame, o: V3, yaw: number, bend: number): Frame {
 
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
-  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, glad: 0, echo: 0, alone: 0 }),
+  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, glad: 0, echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -164,6 +166,7 @@ export const family: Actor<FamilyMe> = {
     // How fast: slow in bends, slower at the pump, which the dog has to look at.
     let want = PACE.road
     for (const m of [0, 3, 6, 9]) want = Math.min(want, Math.max(PACE.bend, Math.sqrt(3.2 / Math.max(0.01, Math.abs(ahead(m))))))
+    me.ahead = ahead(9)
     const atPump = me.along > 3 && me.along < 24
     if (atPump) want = Math.min(want, PACE.pump)
     if (blocked(me, s)) {
@@ -297,6 +300,8 @@ function rider(me: FamilyMe, s: State): void {
     }
     me.on++
     me.away = 0
+    // Up here one falls off an edge, not over on the spot: that it sways is enough.
+    if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
@@ -332,7 +337,15 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   // Whoever is on the tower makes it lean, and they hang out on the other side and scream.
   const scream = Math.min(1, Math.max(0, Math.abs(me.lean) - 0.1) * 9)
   const shout = me.on > 0 ? Math.max(scream, 0.15) : scream
-  const seat = driverSeat(f)
+  // Dad's pile of books is still on the seat. The dog can see over the wheel with it, too.
+  const books = driverSeat(f), seat = at(books, [0, 0.39, 0])
+  stamp(s, made('books', (p) => {
+    for (const [i, c] of [hex(0x2374de), hex(0x1dc471), hex(0xffbd17)].entries()) {
+      const g = at(WORLD, [0, 0.065 + i * 0.13, 0], i * 0.35 - 0.3)
+      box(p, g, [0.42, 0.06, 0.5], c)
+      box(p, at(g, [0.03, 0, 0]), [0.41, 0.042, 0.505], white)
+    }
+  }), books)
   stamp(s, made('driver', driver), seat)
   const pumpAt = me.along > 3 && me.along < 26
   const toHim = Math.atan2(-p[2], p[0])
@@ -349,9 +362,15 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
     spin: t * me.v * 0.3 })
+  signals(s, f, me, st)
   load(s, f, me, st)
   speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)
   speech(s, atIn(k, [0, 1.5, 0.9]), shot, me.kid, st)
+}
+/** He signals at every bend, long before it. */
+function signals(s: Sink, f: Frame, me: FamilyMe, st: State) {
+  const side = Math.abs(me.ahead) > 0.045 && st.tick % 44 < 22 ? -Math.sign(me.ahead) : 0
+  if (side) for (const x of [3.86, -3.86]) puff(s, at(f, [x, 1.36, 1.72 * side]), [0.13, 0.15, 0.15], hex(0xffa21f), 7, STUFF.glow)
 }
 /** What is drawn once and set down in every picture. */
 const parts = new Map<string, Sink>()

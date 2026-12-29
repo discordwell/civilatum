@@ -121,3 +121,21 @@ export function near(x: number, z: number): { way: number; far: number; y: numbe
   }
   return out
 }
+
+/** Whether no stretch of the road comes nearer to this point than so many metres. */
+export const clear = (x: number, z: number, far: number): boolean => near(x, z).every((r) => r.far > far)
+
+/** The road as one goes along it: there, or back. Every number is said in the way one goes. */
+export interface Road { at: typeof at; beside: typeof beside; along: typeof along }
+export const FORTH: Road = { at, beside, along }
+export const BACK: Road = {
+  at(way) {
+    const h = at(LONG - way)
+    return { ...h, yaw: h.yaw + Math.PI, bend: -h.bend }
+  },
+  beside: (way, off, up = 0) => beside(LONG - way, -off, up),
+  along(x, z, guess) {
+    const p = along(x, z, LONG - guess)
+    return { way: LONG - p.way, off: -p.off }
+  },
+}

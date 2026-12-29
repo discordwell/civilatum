@@ -112,11 +112,17 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       const file = w.map.places.find((p) => p.id === m.what)?.file ?? m.what ?? ''
       if (s.been.includes(file)) return
       s.been.push(file)
+      if (t < 1) return // he begins there
       return moment(s, { kind: 'place', t, file, at: s.world.safe, weight: Math.max(2, weight) })
     }
   }
   if (weight < 2) return
   switch (m.kind) {
+    case 'climb': // in the climb on top of the island he falls by its own rules: `power` has the metres (places/heap/gate.ts)
+      if (m.what !== 'fall') return
+      s.falls++
+      s.longestFall = Math.max(s.longestFall, Math.round(m.power))
+      return moment(s, { kind: 'fall', t, metres: Math.round(m.power * 10) / 10, weight })
     case 'thunk':
       return moment(s, { kind: 'thunk', t, weight: 3 })
     case 'bump':

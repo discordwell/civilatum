@@ -21,6 +21,8 @@ export interface FamilyPose extends View, Gaze {
   point?: number
   sit?: number
   wave?: number
+  /** Arms straight out to the sides, as she comes out of the box. */
+  tee?: number
 }
 export const skin = hex(0xffb483)
 const shoe = hex(0xb61c44)
@@ -94,6 +96,7 @@ export function doll(s: Sink, f: Frame, p: FamilyPose, dress: RGB, hair: RGB, ch
     const swing = (k > 0 ? 1.717 * gesture + 0.172 : 2.261 * gesture + 0.314) - k * stride * 0.824
     const arm = p.knit != null ? at(shoulder, [0, 0, 0], -k * 0.086, 0, 1.379 + stitch)
       : direct ? at(shoulder, [0, 0, 0], bearing.yaw, 0, halfPi + bearing.pitch)
+      : p.tee ? at(shoulder, [0, 0, 0], 0, -k * halfPi * p.tee, 0)
       : at(shoulder, [0, 0, 0], (k < 0 ? 1.146 : p.reach ?? -0.217) * (1 - carry),
         k * (-0.135 + 0.418 * carry),
         swing * (1 - carry) + Math.PI * carry)

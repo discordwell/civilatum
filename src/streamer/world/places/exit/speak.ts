@@ -48,7 +48,7 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const far = Math.hypot(his[0] - shot.at[0], his[1] - shot.at[1], his[2] - shot.at[2])
   if (far > 75) return
   // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
-  const near = Math.max(0.42, Math.min(1, 5 / far))
+  const near = Math.min(1, 3.4 / far)
   const mouth = mix3(shot.at, his, near)
   const t = st.tick - l.tick, left = lasts(l.text) - t
   const pop = Math.min(1, t / 7, left / 6)

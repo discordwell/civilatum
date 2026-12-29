@@ -1,6 +1,7 @@
 import { mtof, type Out } from '../../../ui/audio/synth'
 import { mod, type Band } from './band'
-import { BAR, PARTS } from './tune'
+import type { Moment } from '../types'
+import { BAR, NOTES, PARTS } from './tune'
 
 // Trail West: a computer of 1985, with a loudspeaker as big as a coin that is either in or out. It can do one thing at a time,
 // so everything it has to say takes turns: the tune, the chord under it, note after note, very fast, and whatever happens,
@@ -17,12 +18,30 @@ export const BLIPS = {
   bad: [55, 55, 55, 55, 52, 52, 52, 52, 49, 49, 49, 49, 49, 49, 49, 49],
   splash: [90, 41, 78, 47, 83, 38, 70, 44, 62, 36, 55, 33],
   squeak: [89, 91, 93, 95],
-  type: [81, 0],
+  type: [93, 0],
+  ring: [72, 72, 84, 72, 72, 84, 72, 72, 72, 72],
   win: [60, 60, 60, 60, 64, 64, 64, 64, 67, 67, 67, 67, 72, 72, 72, 72, 72, 72, 67, 67, 67, 67, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72],
   /** Greg jumps: one tone that falls from 220 to 110 in 0.7 s. */
   moo: Array.from({ length: 42 }, (_, i) => 57 - (12 * i) / 41),
 } satisfies Record<string, readonly number[]>
 export type Blip = keyof typeof BLIPS
+
+/** What each moment is to such a computer. */
+const OLD: Record<string, Blip> = {
+  hop: 'jump', jump: 'jump', land: 'land', bump: 'knock', knock: 'knock', splash: 'splash', wave: 'splash', plop: 'land', squeak: 'squeak', honk: 'squeak', hya: 'squeak', sees: 'squeak', tired: 'bad', halt: 'bad', fall: 'bad', lost: 'bad', over: 'bad', jerk: 'knock', nom: 'knock',
+  hat: 'coin', coin: 'coin', place: 'coin', piano: 'coin', barrels: 'coin', letter: 'step', sits: 'moo', sigh: 'moo', goal: 'win', win: 'win', west: 'win', under: 'splash',
+}
+/** Which blip, how many half tones higher, and how often. */
+export function blipOf({ kind, what, weight, power }: Moment): { id: Blip; shift: number; often: number } | null {
+  const one = (id: Blip, shift = 0, often = 1) => ({ id, shift, often })
+  // Each ox of the tower a tone above the one below him, each letter he kicks a note of the tune, each letter of a line a tick.
+  if (kind === 'sits') return one('moo', [0, 2, 4, 5, 7, 9, 11, 12][Math.max(0, Math.round(power) - 1) % 8])
+  if (kind === 'letter') return one('ring', NOTES[Math.max(0, Math.round(power) - 1) % NOTES.length] - 72)
+  if (kind === 'types') return one('type', 0, Math.min(24, (what ?? '').length))
+  if (kind === 'thunk') return weight > 1 ? one('jump') : null
+  const id = kind in BLIPS ? (kind as Blip) : what && what in BLIPS ? (what as Blip) : OLD[kind]
+  return id ? one(id) : null
+}
 
 export function beeper({ ctx, dest }: Out) {
   const osc = ctx.createOscillator()
@@ -51,13 +70,13 @@ export function beeper({ ctx, dest }: Out) {
   }
   return {
     /** One thing happens, and everything else waits. */
-    blip(id: Blip, t: number, shift = 0) {
-      const list = BLIPS[id]
+    blip(id: Blip, t: number, shift = 0, often = 1) {
+      const list = often > 1 ? Array.from({ length: often }, () => BLIPS[id]).flat() : BLIPS[id]
       if (t < busy && list.length < 6) return
       const from = Math.max(t, ctx.currentTime)
       gain.gain.cancelScheduledValues(from)
       osc.frequency.cancelScheduledValues(from)
-      for (const [i, m] of list.entries()) if (m) at(m + shift, from + i / 60, 1 / 60)
+      for (const [i, m] of list.entries()) if (m) at(m + shift, from + i / 60, id === 'type' ? 0.004 : 1 / 60, id === 'type' ? 0.3 : 1)
       busy = from + list.length / 60
     },
     note(m: number, t: number, sec: number, k = 1) {

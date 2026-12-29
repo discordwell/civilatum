@@ -33,7 +33,7 @@ function lined(word: string): { d: string; wide: number } {
   return { d: out.join(''), wide: x }
 }
 
-const Written = memo(function Written({ word }: { word: string }) {
+export const Written = memo(function Written({ word }: { word: string }) {
   const { d, wide } = lined(word)
   return <svg viewBox={`-1.6 -2.2 ${wide + 3.2} 11.4`} style={{ width: `${(wide + 3.2) / 11.4}em` }} aria-hidden>
     <path d={d} className="cg-paper" />
