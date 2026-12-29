@@ -154,8 +154,10 @@ function getUp(s: DeadwatchState, q: Queue, id: number, events: DeadwatchEvent[]
 function choose(s: DeadwatchState, q: Queue, n: number): number[] {
   const out: number[] = []
   const last = q.calls.length <= 1
+  // The first of a round are in the middle of the picture, whichever way one stands at the window.
+  const plain = s.t - s.roundAt < 6
   for (let i = 0; i < n; i++) {
-    const free = q.waiting.filter((g) => !out.includes(g.id))
+    const free = q.waiting.filter((g) => !out.includes(g.id) && (!plain || (Math.abs(g.x - 11.5) < 4.6 && g.z > 3)))
     const big = s.brutes > 0 && last ? free.find((g) => g.kind === 'brute') : undefined
     if (big) s.brutes--
     out.push((big ?? pick(s, free.filter((g) => g.kind !== 'brute'))).id)

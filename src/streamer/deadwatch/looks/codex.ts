@@ -624,7 +624,7 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
     const to = v(gaze.at.x - head.x, gaze.at.y - head.y, gaze.at.z - head.z)
     const off = Math.atan2(to.x * side.x + to.z * side.z, to.x * fwd.x + to.z * fwd.z)
     const turn = gaze.u * max(-NECK, min(NECK, off))
-    const nod = gaze.u * Math.atan2(to.y, Math.hypot(to.x, to.z))
+    const nod = gaze.u * max(-.72, Math.atan2(to.y, Math.hypot(to.x, to.z)))
     const flat = add(mul(fwd, cos(turn)), side, sin(turn))
     const want = add(mul(flat, cos(nod)), Y, sin(nod))
     hz = unit(add(mul(hz, 1 - gaze.u), want, gaze.u))
@@ -688,7 +688,7 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
   const lift = max(raise, hides)
   const flat = unit(add(mul(fwd, .72), Y, .7))
   const n = unit(add(mul(flat, 1 - lift), fwd, lift))
-  const top = cross(n, side)
+  const top = cross(side, n)
   const at = add(add(mul(middle, 1 - lift), held, lift), add(mul(top, .035 + .07 * lift), n, .045))
   b.box.push(mul(side, .3), mul(top, .2), mul(n, .006), add(at, n, -.005), paper, 0)
   ;[c, ...digits].forEach((ch, i) => b.card.push(mul(side, -.086), mul(top, .165), n, add(at, side, .088 * (1 - i)), paper, glyph(ch)))
@@ -823,6 +823,8 @@ interface Impact {
   normal: V | null
 }
 
+const FONT = '900 72px "Archivo Variable"'
+
 export const makeCodex: MakeLook = ({ scene, hud }) => {
   const gl = scene.getContext('webgl2', { antialias: true, alpha: false })
   const ctx = hud.getContext('2d')
@@ -830,7 +832,14 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
   const b = parts(gl)
   function open(site: Site) {
     const prog = program(gl!, vert, frag(site))
-    const free = textures(gl!, site)
+    let free = textures(gl!, site)
+    // Words painted before their letters have come are painted again.
+    if (!document.fonts.check(FONT)) void document.fonts.load(FONT).then(() => {
+      if (gone) return
+      free()
+      free = textures(gl!, site)
+    }, () => {})
+    let gone = false
     const [q, dust] = [new Quads(), new Quads()]
     site.station(q)
     site.air(dust)
@@ -853,6 +862,7 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
     return {
       site, prog, place, motes, spill,
       dispose() {
+        gone = true
         place.dispose()
         motes.dispose()
         free()

@@ -4,7 +4,7 @@
 import { createBot } from '../../../deadwatch/bot'
 import type { BotKind } from '../../../deadwatch/bot'
 import { DT, STILL, createDeadwatch, step } from '../../../deadwatch/engine'
-import type { DeadwatchInput, DeadwatchState } from '../../../deadwatch/engine'
+import type { DeadwatchInput, DeadwatchState, Opener } from '../../../deadwatch/engine'
 import { makeReport, reportNow } from '../../../deadwatch/report'
 import type { DeadwatchReport } from '../../../deadwatch/report'
 import type { Action } from '../../types'
@@ -23,9 +23,9 @@ export interface DeadwatchHands {
   acc: number
 }
 
-export function deadwatchHands(kind: DeadwatchPlayer, seed: number): DeadwatchHands {
+export function deadwatchHands(kind: DeadwatchPlayer, seed: number, opens?: Opener): DeadwatchHands {
   const player = isHand(kind) ? createHand(kind, seed) : createBot(kind, seed)
-  return { match: createDeadwatch({ seed }), player, prev: null, nextReportAt: 1, acc: 0 }
+  return { match: createDeadwatch({ seed, opens }), player, prev: null, nextReportAt: 1, acc: 0 }
 }
 
 /**
