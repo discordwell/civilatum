@@ -45,7 +45,7 @@ export const exit: Place = {
 function spots(site: Site) {
   site.spot('exit', ...by(-2, 1.5), YAW)
   site.spot('gate', ...by(0, 0), YAW)
-  site.spot('view', -168, -149, YAW, HIGH + 7)
+  site.spot('view', ...by(54, 12), YAW, HIGH + 7)
   site.spot('end', ...by(118, 0.5), YAW)
   site.spot('mouth', -243.2, -169.1, 0.9 + Math.PI)
   site.spot('garden', -214, -119.5, 0.9 + Math.PI)

@@ -153,18 +153,24 @@ function within(me: SleeperMe, s: State, _w: World, [x]: V3) {
 
 function breath(s: Sink, st: State) {
   const { full, flow, t } = breathAt(st.tick * DT)
-  if (Math.abs(flow) > 0.05) for (let i = 0; i < 26; i++) {
+  if (Math.abs(flow) > 0.05) for (let i = 0; i < 34; i++) {
     const [a, b, c] = [dice(i * 3 + 1), dice(i * 3 + 2), dice(i * 3 + 3)]
     const speed = flow < 0 ? 0.55 : 1.15
     const u = (((t * speed + a) % 1) + 1) % 1
     // In: from the road into the mouth. Out: the other way, and wider.
     const x = flow < 0 ? 44 - 28 * u : 18 + 34 * u
     const wide = 1.5 + (x - 16) * 0.3
-    const [y, z] = [0.4 + b * Math.min(6, 2 + (x - 16) * 0.16), (c * 2 - 1) * wide]
-    const long = (flow < 0 ? 1.6 : 3) * Math.abs(flow) * Math.sin(u * Math.PI)
+    // Most of it is dust that runs over the ground; a few streaks are in the air.
+    const y = i % 5 ? 0.05 + 0.02 * (i % 4) : 0.5 + b * Math.min(5, 1.5 + (x - 16) * 0.14)
+    const z = (c * 2 - 1) * wide
+    const long = (flow < 0 ? 1.7 : 3.2) * Math.abs(flow) * Math.sin(u * Math.PI)
     if (long < 0.2) continue
-    const [p, q] = [atIn(f0, [x - long, y, z * (1 - long * 0.012)]), atIn(f0, [x + long, y, z * (1 + long * 0.012)])]
-    line(s, WORLD0, p, q, 0.045 + 0.03 * Math.abs(flow), i % 3 ? white : wheat, 3)
+    // Pointed at both ends, and flat.
+    const w = (i % 5 ? 0.13 : 0.05) * Math.abs(flow)
+    const bow = Math.sin(i + x * 0.12) * 0.3
+    const p = (d: number, q: number): V3 => atIn(f0, [x + d * long, y, z * (1 + d * long * 0.012) + bow * (1 - d * d) + q])
+    s.room(6)
+    for (const q of [p(-1, 0), p(0, w), p(1, 0), p(-1, 0), p(1, 0), p(0, -w)]) s.corner(...q, 0, 1, 0, i % 3 ? [1, 0.93, 0.8] : wheat, STUFF.flat)
   }
   // It rains out of it, all round, and nowhere else.
   for (let i = 0; i < 34; i++) {

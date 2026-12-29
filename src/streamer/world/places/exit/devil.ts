@@ -1,6 +1,6 @@
 import { add, hex, stamp, tube, turned, WORLD, type Ring, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { deckChair } from '../../../roll/props/family'
-import { at, line, puff, tau, wheat } from '../../../roll/props/kit'
+import { at, puff, tau, wheat } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import { CARTON } from '../../ride/things'
 import type { Actor, Site, State } from '../../types'
@@ -93,20 +93,15 @@ function drawDevil(s: Sink, st: State) {
     return { o: middle(t, y), x: [Math.cos(t * -5 - i * 0.35), 0, Math.sin(t * -5 - i * 0.35)], z: [-Math.sin(t * -5 - i * 0.35), 0, Math.cos(t * -5 - i * 0.35)], rx: r, rz: r,
       c: [SAND[0] * k, (SAND[1] + 0.1) * k, (SAND[2] + 0.14) * k] }
   })
-  tube(s, rings, { c: SAND, segs: 14, caps: false, wave: (a, i) => 0.09 * Math.sin(3 * a + i * 0.9) })
+  tube(s, rings, { c: SAND, segs: 14, caps: false, wave: (a, i) => 0.11 * Math.sin(3 * a + i * 0.9) })
   puff(s, turned(middle(t, TOP), 0), [wide(TOP) * 0.92, 0.25, wide(TOP) * 0.92], [0.78, 0.5, 0.36], 12, 0, 4)
-  // Threads that wind up round it.
-  for (let j = 0; j < 3; j++) {
-    let was: V3 | null = null
-    for (let i = 0; i <= 13; i++) {
-      const y = ((i / 13) * TOP * 0.9 + 0.2)
-      const a = -t * 6 + i * 0.9 + (j * tau) / 3
-      const m = middle(t, y)
-      const r = wide(y) * 1.13
-      const p: V3 = [m[0] + Math.cos(a) * r, m[1], m[2] - Math.sin(a) * r]
-      if (was && i % 5) line(s, WORLD, was, p, 0.05, wheat, 3)
-      was = p
-    }
+  // Pebbles and leaves that go round with it.
+  for (let i = 0; i < 16; i++) {
+    const y = ((i / 16 + t * 0.09) % 1) * TOP * 0.95
+    const m = middle(t, y)
+    const a = -t * (7 - y * 0.22) + i * 2.4
+    const r = wide(y) * 1.16 + 0.15
+    puff(s, turned([m[0] + Math.cos(a) * r, m[1], m[2] - Math.sin(a) * r], a + i, t * 5 + i), [0.24, 0.07, 0.15], i % 3 ? wheat : hex(0xb5643c), 6, 0, 3)
   }
   // At its foot it kicks up dust.
   const f = foot(t)
