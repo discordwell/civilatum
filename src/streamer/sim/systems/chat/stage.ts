@@ -8,6 +8,7 @@ import {
   CRASH_SAYS,
   DAY_ONE,
   DEADWATCH_LOST_CHAT,
+  OFFICE_LOST_CHAT,
   DEADWATCH_WON_CHAT,
   FALL_CHAT,
   FIRST_BUG_CHAT,
@@ -35,7 +36,7 @@ import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { handsOnGame } from '../senses'
-import { buildOf } from './needs'
+import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
 
@@ -169,7 +170,7 @@ export function stageOf(s: GameState): Stage | null {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
     const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
-    if (l.cue === 'defeat' && share.deadwatch > 0) return show(DEADWATCH_LOST_CHAT)
+    if (l.cue === 'defeat' && share.deadwatch > 0) return show(allHold(s, 'office') ? OFFICE_LOST_CHAT : DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {
       const on = onAir(s.desk).panes
       const t = s.agents.terminals.find((x) => x.scene && (on[`term:${x.id}`] ?? 0) > 0)

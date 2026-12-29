@@ -7,7 +7,7 @@ import { GHOULS, SAT_FROM } from './bodies'
 import type { Ghoul, GhoulKind } from './bodies'
 import { between, pick, rand } from './dice'
 import type { Rolls } from './dice'
-import { bruteCount, hardness, mostIn, runnerShare, sizeNow } from './engine'
+import { bruteCount, hardness, mostIn, runnerShare, sizeNow, tell } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 import { CORNER, FRONT_DOOR, SEATS } from './office'
 import { groundOf } from './places'
@@ -198,6 +198,7 @@ function getUp(s: DeadwatchState, q: Queue, id: number, events: DeadwatchEvent[]
   Object.assign(g, { act: g.plant ? 'stand' : 'rise', actAt: s.t, actEnd: s.t + (g.plant ? PLANT_SEC : RISE_SEC[g.kind] * (how.quick ?? 1)) } satisfies Partial<Ghoul>)
   Object.assign(g.ticket!, { up: s.t, sly: how.sly ?? false })
   s.ghouls.push(g)
+  if (g.plant) tell(s, 'plant')
   events.push({ type: 'spawn', id: g.id, kind: g.kind, opening: -1 })
   return g
 }
@@ -280,6 +281,7 @@ function slyStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
     s.nextSpawnAt = s.t + 2.2
     if (crowd > 2) q.calls.unshift({ kind: 'numbers', n: crowd - 2 })
     q.calls.unshift({ kind: 'numbers', n: Math.min(2, crowd) })
+    tell(s, 'caught')
     events.push({ type: 'sly', what: 'caught' })
     return count(s, q)
   }
@@ -291,6 +293,7 @@ function slyStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
   show(s, q, 'HEY!', events)
   const near = q.waiting.filter((x) => x.kind !== 'brute' && x.act === 'sit').sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))
   for (const x of near.slice(0, crowd)) getUp(s, q, x.id, events, { quick: 0.6 }).pace *= 1.2
+  tell(s, 'sly')
   events.push({ type: 'sly', what: 'seen' })
   count(s, q)
 }
@@ -316,6 +319,7 @@ function lunch(s: DeadwatchState, q: Queue, n: number, events: DeadwatchEvent[])
   }
   q.coming = choose(s, q, n - back)
   show(s, q, 'LUNCH', events)
+  tell(s, 'lunch')
   events.push({ type: 'lunch' })
 }
 

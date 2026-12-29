@@ -28,7 +28,7 @@ const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(
 
 const GAMES: Partial<Record<PaneId, readonly string[]>> = {
   gacha: ['epic', 'rare', 'common', 'near miss', 'broke', 'legendary', 'jackpot'],
-  deadwatch: ['multikill', 'headshot', 'death'],
+  deadwatch: ['multikill', 'headshot', 'death', 'sly', 'caught', 'plant', 'lunch', 'noted'],
   roblox: [
     'tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate',
     'fall', 'save', 'thunk', 'hat', 'place', 'wow',

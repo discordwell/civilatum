@@ -13,5 +13,8 @@ const DAYS: readonly Opener[] = [
   { ground: 'office', round: 4, gun: 'shotgun' },
 ]
 
+/** The first day the tram stops at the office. */
+export const OFFICE_DAY = DAYS.findIndex((d) => d.ground === 'office') + 1
+
 /** From day 10 on, one place and the other in turn. */
 export const opensOn = (day: number): Opener => DAYS[day - 1] ?? DAYS[day % 2 ? 8 : 7]!

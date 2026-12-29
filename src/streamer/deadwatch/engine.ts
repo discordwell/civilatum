@@ -201,9 +201,14 @@ export interface Totals {
   deaths: number
 }
 
-export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defeat'
+export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defeat' | OfficeMoment
+/**
+ * What only the office has (queue.ts): somebody jumps the queue and is seen, or is shot in time; the plant is called; the lunch
+ * break is over; one who was shot before his turn falls over when it comes.
+ */
+export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted'
 
-/** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5. */
+/** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5; the office's own +1. */
 export interface DeadwatchMoment {
   at: number
   kind: MomentKind
@@ -455,6 +460,9 @@ export function createDeadwatch(opts: { seed: number; streak?: number; opens?: O
     buckets: [emptyBucket(0)],
   }
 }
+
+/** Something of the office's own that viewers talk about. */
+export const tell = (s: DeadwatchState, kind: OfficeMoment): void => void s.moments.push({ at: s.t, kind, valence: 1, size: 1 })
 
 /** The match is won or lost, now: the streak grows or ends, and the ending begins. */
 export function endMatch(s: DeadwatchState, won: boolean): void {
@@ -1035,7 +1043,10 @@ function ghoulStep(s: DeadwatchState, g: Ghoul, eye: Point3, hurry: number, even
     return
   }
   // What was noted while he waited counts now that it is his turn.
-  if (g.hp <= 0 && s.t - g.actAt > FILED_SEC) return fell(s, g, poseOf(g, s.t).head, events, currentBucket(s))
+  if (g.hp <= 0 && s.t - g.actAt > FILED_SEC) {
+    tell(s, 'noted')
+    return fell(s, g, poseOf(g, s.t).head, events, currentBucket(s))
+  }
   const dx = pl.x - g.x
   const dz = pl.z - g.z
   const dist = Math.hypot(dx, dz)
