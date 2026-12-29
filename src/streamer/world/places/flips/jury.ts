@@ -1,6 +1,7 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { jury, type Jury, type Juror } from '../../games/flipLot/jury'
+import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { edge, F, GATE } from './plan'
@@ -25,8 +26,8 @@ export interface IslandJury extends Jury {
   times: number
 }
 
-/** Between the canvas and the seesaws, to the right of whoever comes off the ramp. */
-const HOME: V3 = [188, F + 5, -140.4]
+/** Beyond the canvas, ahead and to the right of whoever comes off the ramp: never between him and the eye behind him. */
+const HOME: V3 = [211, F + 5, -142.4]
 /** Ticks a paddle is up, and from one duck to the next. */
 const UP = 96, NEXT = 9
 /** What each of them does while nobody comes, one thing after each landing of the car: a number for a cloud, for the sunset, for one another. */
@@ -45,6 +46,10 @@ export const islandJury: Actor<IslandJury> = {
     { shape: 'box', f: turned([me.at[0], me.at[1], me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway), half: [4.1, 0.3, 1.6], floor: 'wood', v: me.v },
     { shape: 'box', f: turned([me.at[0], F + 0.6, me.at[2]], me.yaw + Math.PI / 2), half: [1.75, 0.6, 1.4], floor: 'metal', v: me.v }],
   hit(me, _i, hard, s) {
+    // It stands on castors: whoever pushes gets by.
+    const [x, z] = [me.at[0] - s.ride.at[0], me.at[2] - s.ride.at[2]]
+    const l = Math.hypot(x, z) || 1
+    me.v = [me.v[0] + (x / l) * (1.5 + hard * 0.8), me.v[1], me.v[2] + (z / l) * (1.5 + hard * 0.8)]
     if (hard < 1.5 || s.tick - me.bumped < 100) return
     me.bumped = s.tick
     for (const d of me.ducks) d.hopV = 3 + hard * 0.3
@@ -77,9 +82,10 @@ function lead(me: IslandJury, s: State): void {
   const looks = s.tick - me.seen < 260
   const sky = car && height(car.t)
   if (looks) {
-    // Beside him, as high as he is, to look him in the face.
+    // Beside him, as high as he is, to look him in the face; when he rolls on, out of his way.
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-    me.to = [him[0] + c * 11 + n * 8, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * 11 + c * 8]
+    const [far, aside] = me.air ? [11, 8] : [9, 12]
+    me.to = [him[0] + c * far + n * aside, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * far + c * aside]
     me.face = him
   } else {
     me.to = HOME
@@ -125,7 +131,8 @@ function watch(me: IslandJury, s: State, him: V3, near: boolean): void {
     me.ten = s.tick
     show(me, s.tick, [10, 10, 10])
     say(s, 'tens', 5, me.at, 1, 'flips.lift')
-  } else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)), 1, 9), 0])
+  } else if (s.moments.some((m) => m.kind === 'roof' && s.tick - m.tick < 4)) show(me, s.tick, [10, 9, 1])
+  else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)), 1, 9), 0])
 }
 
 // ---- the ten
@@ -155,4 +162,5 @@ export const ten: Actor<TenState> = {
 export function setJury(site: Site): void {
   site.actor(islandJury)
   site.actor(ten)
+  find(site, 'ten', 0, 0, { on: ten.id, at: [0, 0, 0] })
 }

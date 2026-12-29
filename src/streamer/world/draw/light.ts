@@ -40,6 +40,9 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
     const u = smooth(1 - far / BLEND)
     if (!u) continue
+    // The sun one sees goes over with the light, where one of the two has a sun of its own to look at.
+    const seen = out.disc ?? out.sun
+    if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
     for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]

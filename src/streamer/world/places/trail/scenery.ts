@@ -129,11 +129,8 @@ export function* scenery(site: Site): Generator<void, void, void> {
   }, { solid: true, floor: 'wood' })
   find(site, 'wagon', -286, 38, { y: 3.66, abs: true })
 
-  // Every nine seconds a gust from the west: a front 12 m/s fast. Five boxes, one after the other.
-  for (let i = 0; i < 6; i++) site.air({
-    id: `gust ${i}`, at: [-318 + i * 32, 12, 112], half: [16, 14, 70],
-    blow: (t, seed) => gustAt(t, seed, -318 + i * 32),
-  })
+  // Every nine seconds a gust from the west: a front 12 m/s fast.
+  site.air({ id: 'gust', at: [-238, 12, 112], half: [96, 14, 70], blow: (t, seed, p) => gustAt(t, seed, p[0]) })
 }
 
 /** The wind at x: it comes from the west, and one sees it come. */

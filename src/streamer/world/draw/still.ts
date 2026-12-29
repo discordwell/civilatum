@@ -2,7 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
-import { room } from '../ride/careye'
+import { room, ROOM } from '../ride/careye'
 import type { Block, Copies, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
@@ -222,24 +222,34 @@ export function loose(gl: GL, w: World) {
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
   const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far }, n: who.length, place: new Uint8Array(who.length).fill(255),
+    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far, seen: w.loose[who[0]!]!.kind.seen }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()
   return {
     ...all,
-    /** Who has been knocked about since the last picture, and who stands again. */
-    /** What flies between the eye and him makes itself small (ride/careye.ts). */
+    /**
+     * Who has been knocked about since the last picture, and who stands again. What is between the eye and him makes itself
+     * small (ride/careye.ts), whether it flies there or has always stood there.
+     */
     follow(s: State, eye: V3) {
-      if (!s.loose.length && !moved.size) return
-      const now = new Set<number>()
-      for (const { i, at, q } of s.loose) {
+      const lies = new Set<number>(), now = new Set<number>()
+      const put = (i: number, at: V3, q: Quat, k: number) => {
         now.add(i)
-        all.move(slot[i]!, small(standing(at, q), room(eye, s, at, w.loose[i]!.kind.half)))
+        all.move(slot[i]!, small(standing(at, q), k))
       }
+      for (const { i, at, q } of s.loose) {
+        lies.add(i)
+        put(i, at, q, room(eye, s, at, w.loose[i]!.kind.half))
+      }
+      w.loose.forEach(({ kind, at, q }, i) => {
+        if (Math.abs(at[0] - eye[0]) > ROOM || Math.abs(at[2] - eye[2]) > ROOM || lies.has(i)) return
+        const k = room(eye, s, at, kind.half)
+        if (k < 1) put(i, at, q, k)
+      })
       for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
+      if (now.size || moved.size) all.sent()
       moved = now
-      all.sent()
     },
   }
 }

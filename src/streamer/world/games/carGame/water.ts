@@ -246,3 +246,11 @@ export function overBridge(p: Pool, u: number, w: number, less = 0): boolean {
   }
   return false
 }
+/** Where something that floats lies: on the cloth if there is one, or else on the plate. */
+export function floats(pools: readonly Pool[], at: V3, tick: number): number {
+  for (const p of pools) {
+    const l = LANES[p.lane]!, [u, w] = l.uw(at)
+    if (u > p.from && u < p.to && Math.abs(w) < LANE.half) return PLATE.top + wave(u, w, tick / 60, p, null)
+  }
+  return PLATE.top
+}

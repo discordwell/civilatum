@@ -128,7 +128,7 @@ const actor: Actor<TrainMe> = {
       if (!i) {
         const still = me.v < 1
         return ox(sink, f, { coat: 4, step: me.d * 2.6, stride: clamp(me.v / SPEED), look: still ? Math.sin(t * 1.2) * 0.2 : Math.sin(t * 0.5) * 0.25, nod: still ? 0.25 : -0.05, lids: 0.45,
-          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 48)
+          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 36)
       }
       const plain = e > 95
       wagon(sink, f, me.sag[i - 1]! * 0.8, plain, me.d / 1.2)

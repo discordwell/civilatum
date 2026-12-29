@@ -93,7 +93,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
     return true
   }
   if (hit.who) struck(w, s, hit.who, into)
-  if (s.fall) return true
+  if (s.fall || s.rail || s.held) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
   // In the water he leans on it and pushes.

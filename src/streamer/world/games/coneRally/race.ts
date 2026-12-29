@@ -13,7 +13,6 @@ import { WHO, type Who } from './ducks'
 import { END, since, stepEnd } from './end'
 import { FIELD, follow, newDuck } from './field'
 import { byJetty, holeOf } from './jetty'
-import { slip } from './quirks'
 import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
 import type { Field, Rally } from './state'
@@ -40,11 +39,13 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
   s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
+  // Nobody mops up the puddles.
+  s.slick = puddles(t, cup).map(([x, z, r]) => ({ at: [x, w.solid.under(x, 40, z)?.y ?? 0, z], r, grip: 0.35, till: 1e9 }))
   const records = recordsOf(kept)
   return {
     level, cup, t: 0, go: 0, time: 0, place: 5, done: 0, order: [], paused: false,
     s: t.long + back, off, gone: back, laps: 0, gate: 0, roof: false, plank: -999,
-    cork: null, out: {}, flew: 0, goes: null, slips: false, foam: [],
+    cork: null, out: {}, flew: 0,
     good: t.long + back, waits: {}, wrong: false, hop: null, back: '',
     w: false, pressed: 0, flying: false, raw: {}, knows: [level > 0, level > 0],
     spares: 0, moved: 0, cones: 0, coned: 0, seven: { gone: 0, id: '', done: 0 },
@@ -66,7 +67,6 @@ export function step(r: Rally, s: State, w: World): void {
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
     if (!r.flew) draw(s.ride, r.s, r.off, t)
-    slip(r, s, s.ride, puddles(t, r.cup))
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
   for (; r.moved < s.loose.length; r.moved++) {
