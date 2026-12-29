@@ -75,6 +75,11 @@ export class Controls {
     return true
   }
 
+  /** A key went down in a line he types over the match: no press of the shooter's, but whoever still holds W when that is said walks. */
+  typed(code: string): void {
+    if (HELD.has(code) && code !== 'Space') this.held.add(code)
+  }
+
   private down(...codes: string[]): 0 | 1 {
     return codes.some((c) => this.held.has(c)) ? 1 : 0
   }
@@ -93,9 +98,17 @@ export class Controls {
     this.talk = true
   }
 
-  /** The keys or the mouse went elsewhere: nothing stays held down. */
+  /** The keys went elsewhere: nothing stays held down. */
   letGo(): void {
     this.held.clear()
+    this.freeMouse()
+  }
+
+  /**
+   * The mouse alone went, while he types over the match. A key that was down stays so until it comes up: no second press tells of
+   * it, and whoever shouted on the run stood still among the dead with W down (2026-12-29).
+   */
+  freeMouse(): void {
     this.button = false
     this.pulls = []
     this.pending = { yaw: 0, pitch: 0 }

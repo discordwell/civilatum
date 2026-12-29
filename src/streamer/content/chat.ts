@@ -317,7 +317,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   ),
   // What only the tram depot has.
   ...needing(
-    'depot',
+    'depot', 'the tram has a schedule u know',
     'that one came through the wall', 'the wall has a hole in it', 'they climb in there watch', 'left window', 'right behind the tram',
     'the tram never comes', 'is this a train station', 'tram depot', 'why do they want the tram so bad', 'maybe they just wanna go home',
     'same tram', 'try the other window', 'let one in', 'let them in it would be funny', 'they dont even get to the door', 'he shot the tram',
@@ -3839,7 +3839,7 @@ export interface Heard {
   readonly id: string
   readonly hears: readonly string[]
   readonly says: readonly string[]
-  /** Only with this on the stream. */
+  /** Only with a wave of them on the stream. */
   readonly on?: 'deadwatch'
 }
 
@@ -4237,8 +4237,8 @@ export const DAY_ONE: {
   ],
 }
 
-/** The game under his hands stands still while he types to them, and everybody sees it: the dead with their hands folded, or the car. */
-export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'car' | 'mouse', readonly string[]>> = {
+/** The game under his hands stands still while he types to them, and everybody sees it: the dead with their hands folded, an empty hall, or the car. */
+export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'nobody' | 'car' | 'mouse', readonly string[]>> = {
   deadwatch: [
     'why did they stop', 'THEY STOPPED', 'they are WAITING for him', 'so polite', 'nobody eat him yet', 'hes typing. hands down',
     'is that one holding his own hand', 'they want to know too', 'the one in front looks so interested', 'their mom raised them right',
@@ -4246,6 +4246,14 @@ export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'car' | 'mouse', readonly
     'this is a meeting now', 'one of them is nodding', 'he has the room', 'they do this at my job', 'imagine getting eaten mid word',
     'even the dead listen to him', 'my cat does that with her head', 'please continue', 'go on', 'go on they are waiting', 'HUH', 'modCheck', 'PaceMan', 'Concerned', 'Cinema',
     'they folded their HANDS', 'shhh', 'let the man finish', 'is it a question. they love questions',
+  ],
+  // Before a wave and between two.
+  nobody: [
+    'HES TYPING', 'hes typing', 'who is he talking to', 'us. hes talking to us', 'its EMPTY in there', 'nobody is even there',
+    'good time for it', 'now he has time for us', 'he waited until they were gone', 'they can hear the keyboard', 'type quieter',
+    'the next ones are waiting outside', 'theyre queueing at the door', 'take ur time {ch}', 'no rush', 'is he writing a book',
+    'my mom types like that', 'one finger', 'what is he cooking', 'this better be good', 'the tram has a schedule u know', 'spit it out',
+    'HUH', 'modCheck', 'PaceMan', 'Concerned',
   ],
   car: [
     'why did it stop', 'TEXTING AND DRIVING', 'texting and driving', 'officer this one', 'pull over first', 'two hands on the wheel',
