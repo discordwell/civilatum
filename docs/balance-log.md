@@ -38,6 +38,18 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
 - **What happened**:
 
+## 2026-12-29: trail_west_OLD: out of the river, onto the train
+
+- **What**: `places/trail/`: the shore beside the plank is at most 25 degrees steep (60), and a street of 16 leads onto the plank. The train comes at 11 m/s (3) for whoever stands on the platform and stops under it for 9 s, one wagon after
+  the other (`train.ts` `CALLED`); the platform ends 1.1 m before the middle of the roof (2.6), and the canvas throws him back to its middle and takes half of his speed along it, an eighth with W down. The footbridge knocks off whoever does not
+  crouch (`low.ts`). The tiny wagon hangs 0.35 m higher, over the current: any jump off the log gets it, swimming by does not. What the sheds sell comes down where he goes, at up to 9 m/s aside (`store.ts` `AIMS`). Whoever lies
+  between the oxen and the trough for 0.6 s is tossed over them (`herd.ts` `T.low`). `ride/`: a jump off the water is as high as `leave` says (it was cut off after a tick), and whoever is lost twice in 15 s comes down at the gate of the place
+  he is in, not at the start of the island (`safe.ts`).
+- **Why**: a check: 15 of 20 who missed the plank were lifted out of the river, three of them put down 280 m away; the bathtub missed every time; nobody could tell when to drop onto the train; the hard hat came by itself.
+- **Expect**: who falls in mostly rolls out within 10 s. The train is there within 15 s, and who drops onto it stays on.
+- **Measured** (scripted riders, no person yet): 208 of 208 from the whole bank are up on the trail within 20 s; 15 of 16 sales in the HATS hit him, 12 of 12 in the PIANOS; 14 of 14 who let go on the roof still ride after 20 s; from roof to roof
+  16 of 16; average riders go round the tour in 60 to 84 s, 8 of 8, four of them with a fall at the backs, and the piano comes down on each; the autopilot 12 of 12.
+- **What happened**:
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
