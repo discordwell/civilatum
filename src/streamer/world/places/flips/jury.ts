@@ -138,7 +138,11 @@ function aside(me: IslandJury, him: V3, bumped: boolean): V3 {
     const [x, z] = clear(p[0], p[2])
     return Math.abs(seen([x, 0, z]).off) > 5 || Math.abs(is.off) > 5 ? p : at(is.back, -side * (room(is.back) + 2), low)
   }
-  if (is.back > -4 && is.back < EYE.back + 12 && is.off * to.off < 0) return at(-13, Math.sign(is.off) * 5)
+  if (is.back > -4 && is.back < EYE.back + 12 && is.off * to.off < 0) {
+    // With the rim before him there is no way round: they wait on their side.
+    const p = at(-13, Math.sign(is.off) * 5), [x, z] = clear(p[0], p[2])
+    return seen([x, 0, z]).back < -6 ? p : me.at
+  }
   return between(to) ? at(to.back, (Math.sign(is.off) || 1) * (room(to.back) + 2)) : me.to
 }
 
