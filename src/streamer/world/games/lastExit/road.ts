@@ -1,0 +1,89 @@
+// The road itself, laid as shapes: asphalt on a bed, a kerb in the street, the hump of the bridge, the lip of the canyon.
+import { cross, hex, mul, sub, unit, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, turned } from '../../../deadwatch/ending/mesh'
+import { block, line, red, white } from '../../../roll/props/kit'
+import { STUFF, type RGB } from '../../types'
+import { at, beside, FROM, GAP, LONG } from './way'
+
+/** Half its width. Beyond it comes sand, 3 m of it, that is as good as flat. */
+export const HALF = 5
+const STEP = 3
+const fresh = hex(0x5b5a72), old = hex(0x6d6578), worst = hex(0x564b62), edge = hex(0xb9a68f), kerb = hex(0xd9d3cf), yellow = hex(0xffc83c), paler = hex(0xf2e6d2)
+
+/** A strip of the road between two metres of it, from `a` to `b` beside its middle, so much above its top. */
+export function strip(s: Sink, from: number, to: number, a: number, b: number, up: number, c: RGB, stuff: number = STUFF.road, upB = up) {
+  const p = [beside(from, a, up), beside(to, a, up), beside(to, b, upB), beside(from, b, upB)] as const
+  const n = unit(cross(sub(p[3], p[0]), sub(p[1], p[0])))
+  s.quad(p[0], p[1], p[2], p[3], n[1] < 0 ? mul(n, -1) : n, c, stuff)
+}
+
+const paint = (way: number): RGB => (way < FROM.desert ? fresh : way < FROM.nothing ? old : way < GAP.to ? worst : fresh)
+
+/** The asphalt from one metre to another, solid. In small steps where it bends up. */
+export function asphalt(s: Sink, from: number, to: number) {
+  for (let w = from; w < to - 0.01;) {
+    const next = Math.min(to, w + (w > 1380 && w < GAP.from ? 1.5 : w > 350 && w < 388 ? 2 : STEP))
+    const c = paint(w)
+    strip(s, w, next, -HALF, HALF, 0, c)
+    // Its shoulders, down into the sand.
+    strip(s, w, next, -HALF - 2.6, -HALF, -0.42, edge, STUFF.sand, -0.05)
+    strip(s, w, next, HALF, HALF + 2.6, -0.05, edge, STUFF.sand, -0.42)
+    w = next
+  }
+}
+
+/** What is painted on it. Nobody bumps into that. */
+export function lines(s: Sink) {
+  for (let w = 8; w < LONG - 24; w += 9) {
+    if (w > GAP.from - 14 && w < GAP.to + 2) continue
+    for (let k = 0; k < 2; k++) strip(s, w + k * 2.4, w + k * 2.4 + 2.4, -0.16, 0.16, 0.025, yellow, 0)
+  }
+  for (let w = FROM.desert; w < LONG - 20; w += 4) {
+    if (w > GAP.from - 5 && w < GAP.to) continue
+    const worn = Math.sin(w * 0.37) + Math.sin(w * 0.11) > 0.9
+    if (worn) continue
+    for (const k of [-1, 1]) strip(s, w, w + 4, k * 4.55 - 0.1, k * 4.55 + 0.1, 0.02, paler, 0)
+  }
+  // Tar, where it was mended.
+  for (let i = 0; i < 34; i++) {
+    const w = FROM.desert + 20 + i * 29.7
+    if (w > GAP.from - 20) break
+    const off = Math.sin(i * 12.3) * 3.2
+    strip(s, w, w + 1.6 + (i % 3), off - 0.7, off + 0.7, 0.015, hex(0x4a4058), 0)
+  }
+}
+
+/** The kerbs of the street, with a gap for each drive. */
+export function kerbs(s: Sink, drives: readonly (readonly [way: number, side: number])[]) {
+  for (let w = 0; w < FROM.bridge - 2; w += STEP) for (const k of [-1, 1]) {
+    if (drives.some(([d, side]) => side === k && Math.abs(d - w - 1.5) < 5)) continue
+    const f = turned(beside(w + STEP / 2, k * (HALF + 0.28), 0), at(w + STEP / 2).yaw)
+    block(s, f, [STEP / 2 + 0.04, 0.12, 0.26], kerb, 0.05)
+  }
+}
+
+/** The bridge: two low walls, white and red posts. */
+export function bridge(s: Sink) {
+  for (let w = FROM.bridge - 1; w < FROM.desert; w += 4) for (const k of [-1, 1]) {
+    const [a, b] = [beside(w, k * 5.6, -0.2), beside(w + 4, k * 5.6, -0.2)]
+    const g = turned([0, 1, 2].map((i) => (a[i] + b[i]) / 2) as unknown as V3, at(w + 2).yaw, 0, Math.asin((b[1] - a[1]) / 4.2))
+    block(s, { ...g, o: [g.o[0], g.o[1] + 0.35, g.o[2]] }, [2.1, 0.55, 0.3], hex(0xe8a779), 0.08, STUFF.stone)
+    box(s, { ...g, o: [g.o[0], g.o[1] - 1.4, g.o[2]] }, [2.1, 1.4, 0.24], hex(0xc07f63), STUFF.stone)
+    if ((w | 0) % 8 === 2) block(s, turned([a[0], a[1] + 1, a[2]], at(w).yaw), [0.42, 1.2, 0.42], hex(0xf6c79a), 0.1, STUFF.stone)
+  }
+}
+
+/** The lip of the canyon: nobody has finished the bridge. */
+export function lip(s: Sink) {
+  for (let w = GAP.from - 14; w < GAP.from; w += 1.5) for (const k of [-1, 1]) {
+    const [a, b] = [beside(w, k * HALF, 0), beside(w + 1.5, k * HALF, 0)]
+    const n = turned(a, at(w).yaw).z
+    const low = (p: V3): V3 => [p[0], 10, p[2]]
+    s.quad(low(a), low(b), b, a, mul(n, k), (w / 1.5 | 0) % 2 ? red : white, 0)
+  }
+  const [a, b] = [beside(GAP.from, -HALF, 0), beside(GAP.from, HALF, 0)]
+  s.quad([a[0], 9, a[2]], [b[0], 9, b[2]], b, a, turned(a, at(GAP.from).yaw).x, hex(0x4a4058), 0)
+  // Iron that was to hold the rest of it.
+  const f = turned(beside(GAP.from, 0, -0.5), at(GAP.from - 2).yaw, 0, 0.32)
+  for (let i = 0; i < 7; i++) line(s, f, [-0.4, 0, -4.4 + i * 1.46], [0.9 + Math.sin(i * 5) * 0.5, Math.sin(i * 3) * 0.35, -4.4 + i * 1.46], 0.07, hex(0xb0563c), 5)
+}

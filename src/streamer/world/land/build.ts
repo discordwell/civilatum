@@ -40,20 +40,21 @@ function raw(map: MapDef, x: number, z: number): number {
 interface Pile { place: number; data: Float32Array; n: number; low: number[]; high: number[]; seen: number }
 
 export function* buildWorld(map: MapDef): Generator<void, World, void> {
+  const cell = map.cell ?? CELL
   let began = performance.now()
   const rest = function* (): Generator<void, void, void> {
     if (performance.now() - began < 8) return
     yield
     began = performance.now()
   }
-  const side = Math.round((map.half * 2) / CELL) + 1
+  const side = Math.round((map.half * 2) / cell) + 1
   const road = new Float32Array(side * side)
-  const land: Land = { half: map.half, side, cell: CELL, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
+  const land: Land = { half: map.half, side, cell, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
     tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road }
 
   for (let j = 0; j < side; j++) {
-    const z = j * CELL - map.half
-    for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * CELL - map.half, z)
+    const z = j * cell - map.half
+    for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * cell - map.half, z)
     yield* rest()
   }
 
@@ -73,14 +74,14 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   // What lies in no place belongs to the one without a size.
   const between = map.places.findIndex((p) => !p.rx)
   for (let j = 0; j < side; j++) {
-    const z = j * CELL - map.half
+    const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
-      const [x, at] = [i * CELL - map.half, j * side + i]
+      const [x, at] = [i * cell - map.half, j * side + i]
       const who = map.places.findIndex((p) => !p.y && inside(p, x, z))
       land.place[at] = who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
-      const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * CELL)
+      const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
       paintAt(land, at, (who >= 0 && map.places[who].paint?.(x, z, land.y[at], steep)) || map.paint(x, z, land.y[at], steep))
     }
     yield* rest()
