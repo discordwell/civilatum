@@ -40,7 +40,7 @@ export function step(w: World, s: State, input: Input = {}): void {
   }
   stepHats(w, s)
   stepPlace(w, s)
-  if (!s.held) keepSafe(w, s)
+  keepSafe(w, s)
 }
 
 function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {

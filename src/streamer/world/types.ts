@@ -515,6 +515,8 @@ export interface Fall {
   wet: boolean
   /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
+  lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }

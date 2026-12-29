@@ -9,14 +9,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
+import { eachLoose } from './loose'
 import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, Prop, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
@@ -151,6 +152,22 @@ function copiesOf(list: readonly { prop: Prop; at: Float32Array; n: number }[], 
   return out
 }
 
+/** What was knocked about or stands there to be, 90 m round him. */
+const kinds = new Map<LooseKind, Sink>()
+function looseOf(w: World, s: State, out: Sink): void {
+  out.clear()
+  eachLoose(w, s, (kind, f) => {
+    if (Math.hypot(f.o[0] - s.ride.at[0], f.o[2] - s.ride.at[2]) > 90) return
+    let own = kinds.get(kind)
+    if (!own) {
+      kinds.set(kind, (own = new Sink()))
+      kind.draw(own)
+      own.data = own.data.slice(0, own.n)
+    }
+    stamp(out, own, f, 1)
+  })
+}
+
 function png(width: number, height: number, rgb: Uint8Array): Buffer {
   const raw = Buffer.alloc(height * (width * 3 + 1))
   for (let j = 0; j < height; j++) raw.set(rgb.subarray(j * width * 3, (j + 1) * width * 3), j * (width * 3 + 1) + 1)
@@ -215,7 +232,7 @@ for (const job of jobs) {
   const fixed: Eye | null = from ? { at: point(0), aim: point(3), up: [0, 1, 0], wide: 0.86 } : null
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
-  const [live, water] = [new Sink(), new Sink()]
+  const [live, water, loose] = [new Sink(), new Sink(), new Sink()]
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
   const walk = w.ways[process.env.WAY ?? ''] ?? way
@@ -234,6 +251,8 @@ for (const job of jobs) {
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
     p.triangles(flown.data, flown.n)
+    looseOf(w, s, loose)
+    p.triangles(loose.data, loose.n)
     const shot = lens(eye, W, H)
     moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)

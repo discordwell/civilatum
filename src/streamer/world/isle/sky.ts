@@ -8,13 +8,17 @@ import type { Actor, Eye, RGB, State, V3, World } from '../types'
 import { STUFF } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
-// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 70 m to any side.
-// He lands flat, and leaves a hole in his own shape.
+// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 90 m to any side, but
+// never over the edge again. He lands flat, and leaves a hole in his own shape.
 //
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
 
 export const SKY = 'sky'
-const T = { high: 180, falls: 6, carry: 16, turn: 2.4 }
+const T = {
+  high: 180, falls: 6, carry: 16, turn: 2.4,
+  /** The wind holds him so far inside the edge of the map: beyond it there is nothing to come down on. */
+  rim: 14,
+}
 
 interface SkyMe { since: number; carry: [number, number]; from: V3; holes: { at: V3; yaw: number; tick: number }[] }
 
@@ -53,7 +57,9 @@ export const sky: Actor<SkyMe> = {
     const yaw = f.from.yaw
     // Where the keys carry him, as he looks from behind himself.
     const want: [number, number] = [Math.cos(yaw) * drive + Math.sin(yaw) * lean, -Math.sin(yaw) * drive + Math.cos(yaw) * lean]
-    me.carry = [me.carry[0] + (want[0] * T.carry - me.carry[0]) * 0.05, me.carry[1] + (want[1] * T.carry - me.carry[1]) * 0.05]
+    const most = w.map.half - T.rim
+    const inside = (v: number, x: number): number => Math.max((-most - x) / 0.8, Math.min((most - x) / 0.8, v))
+    me.carry = [inside(me.carry[0] + (want[0] * T.carry - me.carry[0]) * 0.05, f.him.at[0]), inside(me.carry[1] + (want[1] * T.carry - me.carry[1]) * 0.05, f.him.at[2])]
     const fast = (me.from[1] - 6) / T.falls
     const v: V3 = [me.carry[0], -Math.min(fast * 1.08, 8 + t * 60), me.carry[1]]
     const at = add(f.him.at, v, 1 / 60)

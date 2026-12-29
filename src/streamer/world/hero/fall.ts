@@ -57,7 +57,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   const sit = ease((since(f.still) - 11) / 7)
   const onFeet = ease((since(f.up) + 4) / 9)
   const heave = ease((since(f.heave) + 5) / 10)
-  const hop = ease((since(f.on) + 26) / 12)
+  const hop = ease((since(f.on) + 18) / 9)
   const yaw = s.ride.yaw
   const road = turned(him.o, yaw)
   const eye = bearing(road, shot)
@@ -104,7 +104,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
       [-0.63 - kick * 0.47, 0.12 + Math.max(0, -high) * 0.32, 0.32]],
     toes: [kick * 0.64, -kick * 0.64], curl: 0.25, lift: 0.32, wag: 0.87,
   })
-  const hoist = ease(since(f.heave) / 14)
+  // The first tug comes to nothing (ride/heave.ts).
+  const hoist = ease((since(f.heave) - 8) / 14)
   if (wheel) toward(p, heave, {
     roll: -0.56 + hoist * 0.86, nod: 0.46 - hoist * 0.28, fore: 0, up: 0.56 + hoist * 0.14,
     hands: pair(0.67 + hoist * 0.56, -0.1 + hoist * 1.27, 0.54), arms: 1.24, ears: -0.37,
