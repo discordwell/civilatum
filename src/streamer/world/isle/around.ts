@@ -11,6 +11,8 @@ import type { State, V3, World } from '../types'
 const FAR = 18, SIDE = 2 * FAR + 1, LOOKS = 700
 /** What he rolls up from one square to the next, and down; what a drop costs, and water, and something close by, in metres. */
 const UP = 0.6, DOWN = 2.6, DROPS = 6, WADES = 5, CLOSE = 1.6
+/** So deep under the water he swims. */
+const SWIMS = 0.5
 /** Half of what he takes up, and with room to spare. */
 const HIS = 0.95, ROOM = 1.7
 
@@ -44,12 +46,16 @@ export function around(w: World, s: State, to: V3): V3[] {
       const old = all.get(key(x, z))
       if (old?.done) continue
       const [px, pz] = [at[0] + x, at[2] + z]
-      const y = groundAt(w, near, px, here.y + 0.9, pz)?.y
-      if (y === undefined || y - here.y > UP || here.y - y > DOWN) continue
+      const ground = groundAt(w, near, px, here.y + 0.9, pz)?.y
+      if (ground === undefined) continue
+      // Over deep water he swims, and gets out where the bank is low.
+      const water = waterAt(w, px, pz) ?? -1e9
+      const [y, wades] = [Math.max(ground, water - SWIMS), water > ground + SWIMS]
+      if (y - here.y > UP || here.y - y > DOWN) continue
       const mid: V3 = [px, y + 1.15, pz]
       const wall = (r: number): boolean => full(mid, r) || touching(w, near, mid, r).some((c) => c.n[1] < 0.6)
       if (wall(HIS)) continue
-      const cost = here.cost + Math.hypot(i, j) + (here.y - y > 0.8 ? DROPS : 0) + ((waterAt(w, px, pz) ?? -1e9) > y + 0.5 ? WADES : 0) + (wall(ROOM) ? CLOSE : 0)
+      const cost = here.cost + Math.hypot(i, j) + (here.y - y > 0.8 ? DROPS : 0) + (wades ? WADES : 0) + (wall(ROOM) ? CLOSE : 0)
       if (old && old.cost <= cost) continue
       const next: Square = { i: x, j: z, y, cost, left: left(x, z), from: here, done: false }
       all.set(key(x, z), next)

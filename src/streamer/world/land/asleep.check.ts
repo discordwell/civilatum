@@ -17,8 +17,7 @@ for (const [name, map] of Object.entries(MAPS)) {
   const w = buildNow(map)
   let [grew, met] = [0, 0]
   for (const a of w.actors) {
-    // Drawn only while it is awake: there it cannot happen.
-    if ((a.seen ?? a.wakes ?? 120) <= (a.wakes ?? 120)) continue
+    // All of them: even one that is seen no farther than it is awake is drawn 60 m farther off (stage.ts).
     met++
     const s = create(w, { seed: 3, ride: 'wheel' })
     const drawn = (tick: number): Sink => {
