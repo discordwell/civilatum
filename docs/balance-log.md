@@ -26,7 +26,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: a beginner arrives on the first try with a card worth showing, and somebody good has twelve of twelve to chase.
 - **Expect**: nobody fails. What one loses is one's own fault, and funny.
 - **Measured** (`games/lastExit/lastExit.check.ts 0 all`; no person yet): Space and W alone lose 3 of 6 on the roof; who slows down for the hairpins 2; the best packing and 17 m/s there 1; careful everywhere none. Those drive
-  81 to 92 s. Who reacts 0.3 s late brings 5 of 12 in 152 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
+  81 to 92 s. Who reacts 0.3 s late brings 3 to 5 of 12 in 155 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
 - **What happened**:
 
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers

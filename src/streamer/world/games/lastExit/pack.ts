@@ -54,7 +54,12 @@ export function stepPack(r: Trip, s: State, input: Input): boolean {
     turn(b)
     r.used.turned = true
   }
-  if (input.jump && !keys.jump) put(r, s)
+  if (input.jump && !keys.jump && !r.taps) r.taps = 1
+  if (r.taps && s.tick - r.tapped > 6) {
+    r.taps--
+    r.tapped = s.tick
+    put(r, s)
+  }
   const t = (s.tick - r.since) / 60
   if (t > CLOCK && b.hand && (s.tick - r.since) % 7 === 0) {
     b.hand.roof = true
