@@ -1,4 +1,4 @@
-import { atIn, hex, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, hex, Sink, stamp, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { deckChair } from '../../../roll/props/family'
 import { at, blue, ink, line, orange, puff, red, sides, wheat, white } from '../../../roll/props/kit'
 import { doll } from '../../cast/doll'
@@ -74,38 +74,50 @@ const hendersons: Actor<HendersonsMe> = {
   body: (me) => seats(SPOTS[me.side]).map((f) => ({ shape: 'box' as const, f: at(f, [0, 0.8, 0]), half: [0.9, 0.9, 0.8] as V3, floor: 'cloth' as const })),
   draw(me, s, st, shot) {
     const f = SPOTS[me.side]
-    const t = st.tick / 60
+    const far = Math.hypot(shot.at[0] - f.o[0], shot.at[2] - f.o[2]) > 48
+    if (!far) sitting(s, f, st.tick, st.tick - me.waved)
+    else {
+      if (!still.n) sitting(still, WORLD, 0, 1e6)
+      stamp(s, still, f)
+    }
     const [him, her] = seats(f)
-    table(s, f)
-    const waves = st.tick - me.waved < 110 ? 0.8 + 0.2 * Math.sin((st.tick - me.waved) * 0.35) : 0
-    ;[him, her].forEach((g, i) => {
-      deckChair(s, g, i)
-      const seat = at(g, [0.3, 0.95, 0], 0, 0, 0.16)
-      const pours = !i && !waves
-      const { head } = doll(s, seat, { sit: 1, sleep: 0, look: i ? 0.35 * Math.max(0, Math.sin(t * 0.4)) : -0.35, point: pours ? 0.55 + 0.05 * Math.sin(t * 1.3) : waves, wave: waves, talk: me.line && i ? 0 : 0 }, i ? hex(0xf2a33c) : hex(0x3f7fc1), i ? hex(0xe9e4f5) : hex(0x5a4334))
-      if (i) {
-        puff(s, at(head, [0, 0.42, 0]), [0.72, 0.08, 0.72], wheat, 12, 0, 4)
-        puff(s, at(head, [0, 0.52, 0]), [0.4, 0.24, 0.4], wheat, 10, 0, 4)
-        puff(s, at(head, [0, 0.48, 0]), [0.42, 0.07, 0.42], red, 10, 0, 3)
-      } else {
-        // A cap, and a moustache he is proud of.
-        puff(s, at(head, [0, 0.36, 0]), [0.6, 0.3, 0.62], white, 10, 0, 4)
-        puff(s, at(head, [0.5, 0.3, 0]), [0.34, 0.05, 0.42], blue, 8)
-        for (const k of sides) puff(s, at(head, [0.55, -0.2, 0.12 * k], 0, k * 0.4), [0.06, 0.06, 0.16], hex(0x5a4334), 6)
-      }
-      const cup = atIn(g, [0.95, 1.5, i ? -0.5 : 0.52])
-      if (i && !waves) puff(s, { ...WORLD, o: cup }, [0.1, 0.1, 0.1], white, 7)
-      if (!pours) return
-      // The pot in his hand, over the cup that is never full.
-      const pot = at(f, [0.16, 1.95, -0.32], 0.9, 0, -0.5 - 0.1 * Math.sin(t * 1.3))
-      puff(s, pot, [0.24, 0.2, 0.24], blue, 9, 1)
-      line(s, pot, [0.16, 0, 0], [0.42, 0.14, 0], 0.045, blue, 5)
-      const from = atIn(pot, [0.42, 0.14, 0])
-      line(s, WORLD, from, atIn(f, [-0.3, 1.12, -0.16]), 0.022, orange, 4)
-    })
     speech(s, atIn(her, [0.3, 3, 0]), shot, me.line, st)
     speech(s, atIn(him, [0.3, 3, 0]), shot, me.second, st, ink, -1)
   },
+}
+/** The two of them from far away. */
+const still = new Sink()
+/** `waved`: the ticks since somebody squeaked at them. */
+function sitting(s: Sink, f: Frame, tick: number, waved: number) {
+  const t = tick / 60
+  const [him, her] = seats(f)
+  table(s, f)
+  const waves = waved < 110 ? 0.8 + 0.2 * Math.sin(waved * 0.35) : 0
+  ;[him, her].forEach((g, i) => {
+    deckChair(s, g, i)
+    const seat = at(g, [0.3, 0.95, 0], 0, 0, 0.16)
+    const pours = !i && !waves
+    const { head } = doll(s, seat, { sit: 1, sleep: 0, look: i ? 0.35 * Math.max(0, Math.sin(t * 0.4)) : -0.35, point: pours ? 0.55 + 0.05 * Math.sin(t * 1.3) : waves, wave: waves }, i ? hex(0xf2a33c) : hex(0x3f7fc1), i ? hex(0xe9e4f5) : hex(0x5a4334))
+    if (i) {
+      puff(s, at(head, [0, 0.42, 0]), [0.72, 0.08, 0.72], wheat, 12, 0, 4)
+      puff(s, at(head, [0, 0.52, 0]), [0.4, 0.24, 0.4], wheat, 10, 0, 4)
+      puff(s, at(head, [0, 0.48, 0]), [0.42, 0.07, 0.42], red, 10, 0, 3)
+    } else {
+      // A cap, and a moustache he is proud of.
+      puff(s, at(head, [0, 0.36, 0]), [0.6, 0.3, 0.62], white, 10, 0, 4)
+      puff(s, at(head, [0.5, 0.3, 0]), [0.34, 0.05, 0.42], blue, 8)
+      for (const k of sides) puff(s, at(head, [0.55, -0.2, 0.12 * k], 0, k * 0.4), [0.06, 0.06, 0.16], hex(0x5a4334), 6)
+    }
+    const cup = atIn(g, [0.95, 1.5, i ? -0.5 : 0.52])
+    if (i && !waves) puff(s, { ...WORLD, o: cup }, [0.1, 0.1, 0.1], white, 7)
+    if (!pours) return
+    // The pot in his hand, over the cup that is never full.
+    const pot = at(f, [0.16, 1.95, -0.32], 0.9, 0, -0.5 - 0.1 * Math.sin(t * 1.3))
+    puff(s, pot, [0.24, 0.2, 0.24], blue, 9, 1)
+    line(s, pot, [0.16, 0, 0], [0.42, 0.14, 0], 0.045, blue, 5)
+    const from = atIn(pot, [0.42, 0.14, 0])
+    line(s, WORLD, from, atIn(f, [-0.3, 1.12, -0.16]), 0.022, orange, 4)
+  })
 }
 
 export function folk(site: Site): void {

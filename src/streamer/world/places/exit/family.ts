@@ -1,6 +1,7 @@
-import { atIn, box, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line, sides, white } from '../../../roll/props/kit'
 import { driver, dogHead, driverSeat, stationWagon } from '../../../roll/props/family'
+import { carWheels } from '../../../roll/props/road'
 import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
@@ -314,16 +315,16 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   const t = st.tick / 60
   const p = inCar(me, st.ride.at)
   const near = Math.hypot(p[0], p[2])
-  stationWagon(s, f)
+  wagon(s, f, me)
   // Whoever is on the tower makes it lean, and they hang out on the other side and scream.
   const scream = Math.min(1, Math.max(0, Math.abs(me.lean) - 0.1) * 9)
   const shout = me.on > 0 ? Math.max(scream, 0.15) : scream
   const seat = driverSeat(f)
-  driver(s, seat)
+  stamp(s, made('driver', driver), seat)
   const pumpAt = me.along > 3 && me.along < 26
   const toHim = Math.atan2(-p[2], p[0])
   const look = st.tick - me.heard < 80 && me.heard ? Math.max(-1.7, Math.min(1.7, toHim)) : pumpAt ? -1.35 : -0.1 + 0.2 * Math.sin(t * 0.9)
-  dogHead(s, at(seat, [0.1, 1.4 + 0.03 * Math.sin(t * 6), 0], look, 0.05 * Math.sin(t * 2.2)))
+  stamp(s, made('dog', dogHead), at(seat, [0.1, 1.4 + 0.03 * Math.sin(t * 6), 0], look, 0.05 * Math.sin(t * 2.2)))
   const out = -Math.sign(me.lean || 1) * scream
   const m = at(f, [0.95, 1.83, 0.62])
   // Mom behind her map. Now and then she turns it round.
@@ -339,8 +340,43 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)
   speech(s, atIn(k, [0, 1.5, 0.9]), shot, me.kid, st)
 }
-function map(s: Sink, f: Frame, flip: number) {
-  const g = at(f, [0, 0, 0], 0, flip)
+/** What is drawn once and set down in every picture. */
+const parts = new Map<string, Sink>()
+function made(name: string, draw: (s: Sink) => void): Sink {
+  let p = parts.get(name)
+  if (!p) {
+    parts.set(name, (p = new Sink()))
+    draw(p)
+  }
+  return p
+}
+const AXLE = [2.64, 0.67, 1.655] as const
+/** The wagon with its wheels going round: the prop has them first, all four, so its body is what comes after. */
+function wagon(s: Sink, f: Frame, me: FamilyMe) {
+  const wheels = made('wheels', (p) => carWheels(p, WORLD, AXLE[0], AXLE[2]))
+  const body = made('wagon', (p) => {
+    const all = new Sink()
+    stationWagon(all)
+    p.room((all.n - wheels.n) / 10)
+    p.data.set(all.data.subarray(wheels.n, all.n))
+    p.n = all.n - wheels.n
+  })
+  stamp(s, body, f)
+  const one = wheels.n / 4
+  for (let i = 0; i < 4; i++) {
+    const o: V3 = [AXLE[0] * (i < 2 ? -1 : 1), AXLE[1], AXLE[2] * (i % 2 ? 1 : -1)]
+    const part = made(`wheel ${i}`, (p) => {
+      p.room(one / 10)
+      p.data.set(wheels.data.subarray(i * one, (i + 1) * one))
+      p.n = one
+    })
+    // The front ones steer into the bend.
+    const g = at(f, o, i < 2 ? 0 : Math.max(-0.5, Math.min(0.5, (me.turn * 4.5) / Math.max(2, me.v))), 0, -me.along / AXLE[1])
+    stamp(s, part, { ...g, o: atIn(g, [-o[0], -o[1], -o[2]]) })
+  }
+}
+const map = (s: Sink, f: Frame, flip: number): void => stamp(s, made('map', (p) => sheet(p, WORLD)), at(f, [0, 0, 0], 0, flip))
+function sheet(s: Sink, g: Frame) {
   for (const k of sides) {
     const h = at(g, [0.04 * -1, 0, 0.36 * k], k * 0.22)
     box(s, h, [0.012, 0.42, 0.37], white)

@@ -1,4 +1,4 @@
-import { add, atIn, hex, mul, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line, orange, puff, sides, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { lift, type LiftPose } from '../../isle/lift'
@@ -39,6 +39,18 @@ export function pigeon(s: Sink, f: Frame, step = 0, flap = 0, scared = 0, shut =
     puff(s, at(b, [-0.04, 0.06, 0.2 * k], 0, -k * (0.15 + flap * 1.35), 0), [0.26, 0.05 + 0.03 * flap, 0.13 + 0.26 * flap], pale, 7)
     line(s, f, [0.02, 0.16, 0.08 * k], [0.04, 0.02, 0.08 * k], 0.022, orange, 4)
   }
+}
+
+/** The same, out of a few poses that are drawn once. */
+const poses = new Map<number, Sink>()
+function quick(s: Sink, f: Frame, step: number, flap: number): void {
+  const [a, b] = [Math.round((((step / 6.2832) % 1) + 1) * 10) % 10, Math.round(flap * 5)]
+  let p = poses.get(a * 10 + b)
+  if (!p) {
+    poses.set(a * 10 + b, (p = new Sink()))
+    pigeon(p, WORLD, (a / 10) * 6.2832, b / 5)
+  }
+  stamp(s, p, f)
 }
 
 interface Bird { along: number; step: number; up: number; v: V3; at: V3 }
@@ -93,7 +105,7 @@ const birds: Actor<BirdsMe> = {
       const yaw = b.up ? Math.atan2(-b.v[2], b.v[0]) : Math.atan2(-p.go[2], p.go[0]) + (b.step ? 0 : 0.6 * Math.sin(st.tick * 0.013 + b.along))
       const f = turned(add(b.at, [0, 1, 0], lift + 0.05), yaw)
       const large = 1.25
-      pigeon(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
+      quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
     }))
     rain(s, st)
   },

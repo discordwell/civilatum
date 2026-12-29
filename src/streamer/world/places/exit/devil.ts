@@ -96,11 +96,11 @@ function drawDevil(s: Sink, st: State) {
   tube(s, rings, { c: SAND, segs: 14, caps: false, wave: (a, i) => 0.09 * Math.sin(3 * a + i * 0.9) })
   puff(s, turned(middle(t, TOP), 0), [wide(TOP) * 0.92, 0.25, wide(TOP) * 0.92], [0.78, 0.5, 0.36], 12, 0, 4)
   // Threads that wind up round it.
-  for (let j = 0; j < 4; j++) {
+  for (let j = 0; j < 3; j++) {
     let was: V3 | null = null
-    for (let i = 0; i <= 16; i++) {
-      const y = ((i / 16) * TOP * 0.9 + 0.2)
-      const a = -t * 6 + i * 0.75 + (j * tau) / 4
+    for (let i = 0; i <= 13; i++) {
+      const y = ((i / 13) * TOP * 0.9 + 0.2)
+      const a = -t * 6 + i * 0.9 + (j * tau) / 3
       const m = middle(t, y)
       const r = wide(y) * 1.13
       const p: V3 = [m[0] + Math.cos(a) * r, m[1], m[2] - Math.sin(a) * r]

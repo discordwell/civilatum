@@ -47,6 +47,7 @@ export function* desert(site: Site): Generator<void, void, void> {
   end(site)
   yield
   grown(site)
+  soft(site)
 }
 
 function station(site: Site) {
@@ -215,6 +216,33 @@ function end(site: Site) {
       if (i !== 2) box(s, at(f, [0, 0.012, 0.2]), [half * 0.55, 0.012, 0.17], gold)
     }, { solid: true, floor: 'road', seen: 260 })
   }
+}
+
+/** Deep soft sand, raked in rings by somebody with a lot of time: whoever is shot over here comes down in it. */
+export const SOFT = { x: -213, z: -153, r: 7 }
+function soft(site: Site) {
+  const { x, z, r } = SOFT
+  const y = site.land(x, z) + 0.06
+  const ring = (s: Sink, r0: number, r1: number, h0: number, h1: number, c: typeof gold) => {
+    const n = 26
+    for (let i = 0; i < n; i++) {
+      const p = (k: number, q: number, h: number): V3 => {
+        const w = q + (q === r ? 0.35 * Math.sin(k * 2.1) : 0)
+        return [x + Math.cos((k / n) * 6.2832) * w, y + h, z + Math.sin((k / n) * 6.2832) * w]
+      }
+      s.quad(p(i, r0, h0), p(i + 1, r0, h0), p(i + 1, r1, h1), p(i, r1, h1), [0, 1, 0], c, STUFF.sand)
+    }
+  }
+  site.draw((s) => {
+    for (let i = 0; i < 7; i++) ring(s, i, i + 1, 0.12 - i * 0.02, 0.1 - i * 0.02, i % 2 ? [1, 0.8, 0.56] : [0.98, 0.72, 0.47])
+  }, { solid: true, floor: 'cloud', seen: 260 })
+  // The rake.
+  site.draw((s) => {
+    const f = turned([x + 5.2, y + 0.1, z - 5.4], 0.7)
+    line(s, f, [0, 0, 0], [0.5, 2.5, 0.2], 0.05, wheat, 6)
+    box(s, at(f, [0.02, 0.1, 0]), [0.05, 0.05, 0.5], red)
+    for (let i = -3; i <= 3; i++) box(s, at(f, [0.02, -0.02, i * 0.15]), [0.02, 0.1, 0.02], red)
+  })
 }
 
 const cacti = [0, 1, 2].map((i): Prop => ({ id: `cactus-${i}`, floor: 'cloth', draw: (s) => cactus(s, WORLD, i), solid: (s) => cactusSolid(s, WORLD, i),

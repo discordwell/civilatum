@@ -87,10 +87,17 @@ export function stormFace(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0
     puff(s, at(b, [0.55 * bubble, 0.5 * bubble, 0.4 * bubble]), [bubble * 0.16, bubble * 0.2, bubble * 0.16], [1, 1, 1], 7, STUFF.flat)
     puff(s, at(b, [0.75 * bubble, 0.16 * bubble, 0.5 * bubble]), [bubble * 0.07, bubble * 0.08, bubble * 0.07], [1, 1, 1], 6, STUFF.flat)
   }
-  sides.forEach((k, i) => eye(s, at(f, [14.4, 13.4, k * 5.2], k * -0.2), open[i]!, look, k))
+  sides.forEach((k, i) => {
+    const g = at(f, [14.4, 13.4, k * 5.2], k * -0.2)
+    if (open[i]! > 0.02) return eye(s, g, open[i]!, look, k)
+    // Shut it is always the same.
+    if (!SHUT[i]!.n) eye(SHUT[i]!, WORLD, 0, look, k)
+    stamp(s, SHUT[i]!, g)
+  })
   // At rest its brows hang down outside, as a sleeper's do.
   for (const k of sides) put(s, at(f, [14.4, 17.5 + brow * 1.3, k * 5.2], k * -0.2, brow < 0 ? k * (0.2 + brow * 0.6) : k * 0.2), [0, 0, 0], [1.4, 0.8, 3], CLOUD.base)
 }
+const SHUT = [new Sink(), new Sink()]
 const BUBBLE = unitPuff(16, hex(0xcfeaff), STUFF.gloss)
 
 function eye(s: Sink, f: Frame, open: number, look: StormPose['look'], k: number): void {
