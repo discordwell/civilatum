@@ -164,6 +164,7 @@ function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
   if (openLine(s)) return 'guest'
   if (s.chat.ask) return null // the T stands beside the question
   if (tDoes(s) === 'ad') return 'ad'
+  if (s.lights.on) return null // its sign has a key
   if (s.chat.rainbow) return 'name'
   return quiet ? 'talk' : null
 }
@@ -194,7 +195,7 @@ export function faceNow(s: GameState): FaceNow {
       ? { text: saying.caption, shout: saying.shout, kind: 'typed' }
       : called !== null
         ? { text: called, kind: 'callout' }
-        : deadAir && hint !== 'talk'
+        : deadAir && (hint === null || hint === 'faces')
           ? { text: '...', kind: 'dots' }
           : null
   return {
