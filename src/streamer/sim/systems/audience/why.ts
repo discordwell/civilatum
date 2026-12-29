@@ -141,7 +141,7 @@ function toPlay(s: GameState): boolean {
 
 const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'deadwatch', roblox: 'roblox', terminal: 'term:1' }
 
-function mainSource(s: GameState): Source {
+export function mainSource(s: GameState): Source {
   const sh = s.audience.share
   return (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
 }
@@ -165,9 +165,9 @@ function handsFor(s: GameState, src: Source): Hands {
 /**
  * Why interest is falling, held at a floor or stuck low now, live; null when it is not, or when it falls slowly and nothing
  * in reach would lift it (interest easing back down after a bump toward a target that is still good). `up`: a line is up
- * now, so falling stays a reason until interest rises (WHY_RISING).
+ * now, so falling stays a reason until interest rises (WHY_RISING). `newOn`: what is on has only just come on, so nobody is sent to something better yet.
  */
-export function interestWhy(s: GameState, up = false): Why | null {
+export function interestWhy(s: GameState, up = false, newOn = false): Why | null {
   if (s.clock.phase !== 'live' || s.clock.paused) return null
   // A stream's first seconds hold the needle where it opened whatever is on air: nothing falls yet (verify-day1-w3h-r1:
   // five reasons came and went while interest never moved).
@@ -242,7 +242,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // A game that shares the stream already is no news to anybody: what it shares it with is (half).
   const shares = best !== null && best !== 'terminal' && sh[best] > 0
   // And nobody is sent away from his own game while he plays it: "Chat misses Deadwatch, after the test" read as "stop playing this".
-  const sends = handsOnGame(s) !== 'roblox' && small >= SHORT && best !== main && !shares && e.content > 0 && there > CHAT.demandEdge * played
+  const sends = !newOn && handsOnGame(s) !== 'roblox' && small >= SHORT && best !== main && !shares && e.content > 0 && there > CHAT.demandEdge * played
   if (best && sends) options.push(['better', best, played / there])
   // Two share it: the duller one, against the other filling the stream.
   const full = (x: Source): number => (x === 'gacha' ? Math.max(sourceValue(s, x), worth(s, x)) : sourceValue(s, x))
