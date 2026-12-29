@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: MOUSE GAME (1): round two is over within a minute
+
+- **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,
+  and stay so for 340 ticks (260). They only hop to where all of them fits.
+- **Why**: a tester doubted its length. Measured (scripts, six seeds): the autopilot 122 to over 240 s with 5 to 19 falls; a careful player 126 to over 240 s; whoever simply charges was never done in 240 s.
+- **Expect**: the autopilot 43 s with no fall, a careful player 36 to 55 s, whoever charges 52 to 67 s with 3 or 4 falls.
+- **What happened**:
+
 ## 2026-12-29: What he has found broken comes first
 
 - **What**: a bug found in a playtest is the next thing a free Claude is asked for (`sim/systems/agents/jobs.ts`
