@@ -2,7 +2,6 @@ import { add, atIn, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { cone } from '../../../roll/props/road'
 import { duck } from '../../cast'
-import { frameOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Input, Sink, State, V3, World } from '../../types'
 import { BEAM, BEAM_HIGH, throwCone } from './cones'
@@ -61,7 +60,7 @@ export function stepStart(r: Rally, s: State, w: World, raw: Input): void {
     r.flying = true
     c.v = 10
     c.push = Math.max(c.push, 0.8)
-    say(s, 'launch', 3, c.at)
+    say(s, 'launch', 3, c.at, 1, 'whoosh')
   }
 }
 
@@ -106,4 +105,3 @@ export function hatOn(sink: Sink, head: Frame, size = HAT, askew = 0.09) {
   const g = { o: atIn(head, [-0.06, -0.12, 0]), x: atIn({ ...head, o: [0, 0, 0] }, f.x), y: atIn({ ...head, o: [0, 0, 0] }, f.y), z: atIn({ ...head, o: [0, 0, 0] }, f.z) }
   cone(sink, g, size)
 }
-export { frameOf }
