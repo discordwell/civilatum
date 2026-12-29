@@ -31,6 +31,7 @@ export const GUESTS_TUNING = {
    * too late today for a visit" in the first seconds of the stream the guest was about to write in.
    */
   inviteFits: 90 + 60,
+  nearlyFull: 95, // a meter that would reach this in time counts as a guest today (writesToday): it fills by what he does
   /** So long before midnight the last goodbye is said. */
   outSec: 5,
 

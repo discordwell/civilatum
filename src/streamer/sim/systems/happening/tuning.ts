@@ -2,8 +2,8 @@
 export const HAPPENING = {
   fromDay: 3,
   /**
-   * It comes in the first free breath after a second drawn from here: 4 PM and later. A guest's mail is sent until 120
-   * (GUESTS_TUNING.inviteFits), so by then it is known whether the day has a guest.
+   * It comes in the first free breath after a second drawn from here: 4 PM and later. While it still looks as if a guest writes
+   * today (guests writesToday, until 7 PM) it waits for that, and a day that has had it gets no guest.
    */
   due: [125, 185] as const,
   /** From here on a wave, a playtest, a name in chat or a build whose title is still to come is no reason to wait any longer: nothing in it takes the keys. */

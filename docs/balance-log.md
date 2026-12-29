@@ -29,6 +29,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   who drop a ball a second meet the second lesson 4 s later; the days of the others are as they were.
 - **What happened**:
 
+## 2026-12-29: an ordinary day has something of its own
+
+- **What** (`HAPPENING` in `sim/systems/happening`): once on every day from day 3 on without a guest, half a minute to 50 s long, between 4 PM and 10 PM. It gives 2 points of interest as it comes and 2 for whatever he says to it (the restart, up to 4 times); ten seconds of the restart's circle hold interest
+  and add 4.5. A raid brings its viewers (3 to 40,112) for as long as viewers stay without a reason, about ten seconds, and 2 to 10% of them as fans, 900 at most (a shout-out's raid leaves a quarter of its viewers). No money but what those viewers bring. While it runs nobody asks him anything and no rainbow name comes.
+- **Why**: a tester after day 5: "Tomorrow I would know everything."
+- **Expect**: nothing a player would plan for. A day has one or two questions and at times one shout-out less.
+- **Measured** (8 seeds, scripted players, without and with it): published on the mean on day 12.4 and 12.4 (`person`), 12.3 and 12.4 (`personMic`), 15.0 and 14.1 (`beginner`), 12.6 and 12.5 (`average`), 12.5 and 11.9 (`keys`), 11.1 and 10.8 (`expert`); income a day
+  $68k and $71k, $166k and $165k, $38k and $36k, $122k and $125k, $84k and $83k, $128k and $122k. The mean interest moves by a point at most. All of it is within what two sets of seeds differ by.
 ## 2026-12-29: nobody leaves during an ending
 
 - **What** (`sim/systems/build/index.ts` `endingOn`, `AUDIENCE.endingTo`): while the ending of a game he has played to its goal runs on the stream, and while its stamps fall, interest does not fall; it heads for 85, in the finale of the last game for 100. Rolling into the paper at the end of the beta's way reaches its goal as well as the flag beside it.

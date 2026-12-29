@@ -9,6 +9,7 @@
 // - {ch} and its like are the channel's. {said} is a word of his own, which only the page knows. {last} is who spoke before,
 //   {r1} and {c1} are the first of them and of his own viewers who has a part to play: he keeps his name.
 import type { CHANNELS } from '../login'
+import type { StuffId } from '../stuff'
 
 /** The channels of the first screen, whose viewers can come over. */
 export type Raider = keyof typeof CHANNELS
@@ -35,6 +36,10 @@ export type Item =
   /** What the stream shows of it changes. */
   | { readonly look: string }
   | { readonly seen: Partial<Record<Sees, readonly Item[]>> & { readonly else: readonly Item[] } }
+  /** If he has bought that thing; and else. */
+  | { readonly owns: StuffId; readonly then: readonly Item[]; readonly else?: readonly Item[] }
+  /** It has turned out to be another story, for what chat says of it later. */
+  | { readonly became: string }
   /** From here he can answer: for so many seconds, which run down before his eyes, or until the script has come to where it closes. */
   | { readonly ask: 'opens'; readonly sec?: number; readonly asked?: Asked }
   | { readonly ask: 'closes' }
@@ -61,7 +66,7 @@ export interface Asked {
   readonly ready: string
   /** What T does, beside it: 'say hello'. */
   readonly does: string
-  /** The question is on the stream already: over his head stands only the T. */
+  /** One sees on the stream what this is about: over his head stands only the T. */
   readonly seen?: true
   /** A face answers it too: a grin or a rage, by key or before the camera. */
   readonly faces?: { readonly grin: string; readonly rage: string }

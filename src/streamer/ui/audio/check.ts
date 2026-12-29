@@ -22,6 +22,7 @@ import { bedOf } from './cues'
 import type { Cue } from './cues'
 import { buildGraph, playOn, ROOM_LEVEL, startRoom } from './engine'
 import type { Graph } from './engine'
+import { HAPPENING_SOUNDS } from './happenings'
 import { CUE_IDS, CUES } from './sounds'
 import { weighed } from './weighed'
 
@@ -166,14 +167,15 @@ export async function runAudioCheck(): Promise<AudioReport> {
   const t0 = performance.now()
   const rows: Row[] = []
   const cues = CUE_IDS.flatMap((id): Cue[] =>
-    id === 'title' ? TIERS.slice(1).map((t) => ({ id, n: t.tier })) : [{ id, n: id === 'countdown' ? 14 : 3, v: 1 }],
+    id === 'title' ? TIERS.slice(1).map((t) => ({ id, n: t.tier })) : id === 'happening' ? HAPPENING_SOUNDS.map((_, n) => ({ id, n })) : [{ id, n: id === 'countdown' ? 14 : 3, v: 1 }],
   )
   for (const c of cues) {
     const st = await render(4.5, (g) => playOn(g, c, 0.05))
     // ONESHOT is a show of its own, as loud as the others.
     const show = c.id === 'oneshot'
     const problems = !show ? soloProblems(st) : st.clipped ? ['clips'] : []
-    rows.push({ name: c.id === 'title' ? `Title: ${TIERS[c.n!]!.title}` : CUES[c.id].label, group: show ? 'stack' : 'cue', ...st, problems })
+    const name = c.id === 'title' ? `Title: ${TIERS[c.n!]!.title}` : c.id === 'happening' ? `Today: ${HAPPENING_SOUNDS[c.n!]}` : CUES[c.id].label
+    rows.push({ name, group: show ? 'stack' : 'cue', ...st, problems })
   }
   for (const smp of GAME_SAMPLES) {
     const st = await render(smp.sec + 0.6, (g) => smp.play(gameOut(g), 0.05))

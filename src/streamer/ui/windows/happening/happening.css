@@ -1,10 +1,9 @@
 /* What an ordinary day has of its own: its card in chat's tray, and what of it is on the stream. */
 .sm-hap {
-  display: block;
+  grid-template-columns: minmax(0, 1fr);
   animation: sm-hap-in 260ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 .sm-hap.from {
-  display: grid;
   grid-template-columns: calc(var(--t14) * 6) minmax(0, 1fr);
   gap: 6px 12px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--from, #fff) 20%, transparent), transparent 80%);

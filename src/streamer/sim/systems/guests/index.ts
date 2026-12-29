@@ -15,6 +15,7 @@ import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import { stalledForMoney } from '../agents/stall'
+import { hadToday } from '../happening/off'
 import { handsFull, sayAloud } from '../senses'
 import { soundKey } from '../senses/sound'
 import type { Via } from '../senses/types'
@@ -24,6 +25,16 @@ import type { GuestReply, GuestsDay, GuestsState, OpenLine } from './types'
 export { GUESTS_TUNING }
 
 const T = GUESTS_TUNING
+
+/** The last clock second at which a guest writes. */
+const lastInvite = (): number => CLOCK.liveSec - T.inviteFits
+
+/** At this pace the meter is full while a guest can still write today: the day is theirs, and nothing else of its kind comes. */
+export function writesToday(s: GameState): boolean {
+  const g = s.guests
+  const left = lastInvite() - s.clock.sec
+  return left >= 0 && (g.invite === 'due' || (g.invite === 'none' && g.meter + meterRate(s) * left >= T.nearlyFull))
+}
 
 const freshDay = (meter: number): GuestsDay => ({
   meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, missed: 0,
@@ -136,10 +147,7 @@ export const guestsSystem: System = {
       fillMeter(s, meterRate(s) * dt)
       if (g.meter >= 100) g.invite = 'due'
     }
-    // A day that has had something of its own (happening/) has no guest as well: they write in the morning.
-    const { on, been } = s.happening
-    const had = on !== null || been.at(-1)?.day === s.clock.day
-    if (g.invite === 'due' && !had && now <= CLOCK.liveSec - T.inviteFits) invite(s)
+    if (g.invite === 'due' && now <= lastInvite() && !hadToday(s)) invite(s)
     if (g.visit) visitTick(s, dt)
   },
   handle(s, a) {
