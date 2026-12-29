@@ -101,12 +101,13 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   const y = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -1e9
   const low_: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]
   // A house between them: it looks over the roof.
-  m.over = to(m.over, w.solid.ray(low_, add(c.at, [0, 3.4, 0])) ? 1 : 0, 3.2)
+  const far = 13 + high * 0.5, side = add(add(add(c.at, ahead, -3.5), right, far), [0, 1, 0], 4.6 + high * 0.2)
+  m.over = to(m.over, w.solid.ray(m.aside > 0.3 ? side : low_, add(c.at, [0, 3.4, 0])) ? 1 : 0, m.aside > 0.3 ? 7 : 3.2)
   const from = add(add(low_, ahead, m.over * m.back * 0.3), [0, 1, 0], m.over * 9)
   const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 1.3 + high * 0.54 - m.high * 2 - m.over * 5)
   if (m.aside > 0.004) {
-    const u = m.aside * m.aside * (3 - 2 * m.aside), far = 13 + high * 0.5
-    const over = add(add(add(c.at, ahead, -3.5), right, far), [0, 1, 0], 4.6 + high * 0.2), at_ = add(add(c.at, ahead, -2.6), [0, 1, 0], 2.7 + high * 0.3)
+    const u = m.aside * m.aside * (3 - 2 * m.aside)
+    const over = add(add(side, right, -far * 0.35 * m.over), [0, 1, 0], 9 * m.over), at_ = add(add(c.at, ahead, -2.6), [0, 1, 0], 2.7 + high * 0.3)
     const e = mix3(from, over, u)
     return { at: e, aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
   }
