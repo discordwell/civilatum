@@ -101,6 +101,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     }
   }
   for (const _ of dig(land, road, lines, dry)) yield* rest()
+  for (const [x, z] of map.places.flatMap((p) => p.holes ?? [])) land.y[Math.round((z + map.half) / cell) * side + Math.round((x + map.half) / cell)] = NaN
 
   // ---- what the places set down
   const piles = new Map<string, Pile>()

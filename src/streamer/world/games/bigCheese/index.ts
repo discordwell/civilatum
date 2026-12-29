@@ -1,6 +1,7 @@
 import { island } from '../../land/island'
 import { arriving } from '../../isle/arrive'
 import { islandEye } from '../../isle/eyes'
+import { underLook } from '../../places/under'
 import type { Game, Input, State } from '../../types'
 import { Over } from './Over'
 import { begin, type Rules } from './rules'
@@ -13,7 +14,8 @@ const game: Omit<Game<Rules>, 'id' | 'title' | 'goal'> = {
   step(r, s) {
     arriving(r.seen, s)
   },
-  eye: (_r, s, w) => islandEye(w, s),
+  eye: (_r, s, w, eye) => islandEye(w, s, eye),
+  look: (_r, s) => underLook(s),
   bot: (): Input => ({ drive: 1 }),
   showing: () => [],
   Over,

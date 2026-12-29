@@ -3,6 +3,7 @@ import { clamp, ease, mix, TAU } from '../../roll/math'
 import { at, blue, gold, ink, lathe, line, orange, puff, red, sides, teal, tri, violet,
   white } from '../../roll/props/kit'
 import { cone } from '../../roll/props/road'
+import { hats } from '../hats'
 import { lastSaid } from '../ride/moments'
 import type { Frame, Hat, Sink, State, V3 } from '../types'
 import { part, scale, size, zero } from './frame'
@@ -43,6 +44,7 @@ export function registerHats(hats: readonly Hat[]) {
   for (const hat of hats) collection.set(hat.id, hat)
 }
 registerHats(samples)
+registerHats(hats)
 /** A hat by its name; one that nobody has drawn yet is one of the samples, always the same. */
 export const hatOf = (id: string): Hat => collection.get(id) ?? samples[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % samples.length]
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */

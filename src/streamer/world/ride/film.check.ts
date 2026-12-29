@@ -17,7 +17,7 @@ import { follow, steer } from '../isle/steer'
 import { MAPS } from '../maps'
 import { along, whereOn } from '../places/ring/road'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, LooseKind, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, RGB, State, V3, Weather, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eachLoose } from './loose'
@@ -32,11 +32,13 @@ class Picture {
   rgb = new Uint8Array(W * H * 3)
   z = new Float32Array(W * H).fill(Infinity)
   private f: { o: V3; x: V3; y: V3; z: V3; k: number }
-  constructor(eye: Eye, readonly w: World) {
+  private light: Weather
+  constructor(eye: Eye, w: World, now?: Partial<Weather>) {
+    this.light = { ...w.map.weather, ...now }
     const z = unit(sub(eye.aim, eye.at))
     const x = unit(cross(z, eye.up))
     this.f = { o: eye.at, x, y: cross(x, z), z, k: H / 2 / Math.tan(eye.wide / 2) }
-    const { low, top } = w.map.weather
+    const { low, top } = this.light
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const u = Math.min(1, Math.max(0, 1 - (j / H) * 2))
       for (let c = 0; c < 3; c++) this.rgb[(j * W + i) * 3 + c] = 255 * (low[c]! + (top[c]! - low[c]!) * u)
@@ -44,7 +46,7 @@ class Picture {
   }
   triangles(d: Float32Array, n: number, flat?: { sun: V3; y: number }, sieve = false): void {
     const { o, x, y, z, k } = this.f
-    const { sun, glow, shade, low, haze } = this.w.map.weather
+    const { sun, glow, shade, low, haze } = this.light
     const s = unit(sun)
     const p: V3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
     for (let i = 0; i < n; i += FLOATS * 3) {
@@ -61,7 +63,7 @@ class Picture {
       const tint = [0, 1, 2].map((c) => {
         // The cheese's paint is a code for the shader (roll/shaders.ts).
         const own = d[i + 9]! === 2 && d[i + 8]! > 0.9 && d[i + 6]! < 0.3 ? [1, 0.76, 0.2][c]! : d[i + 6 + c]!
-        const base = flat ? 0.38 : own * (shade[c]! + (glow[c]! - shade[c]!) * light)
+        const base = flat ? 0.38 * Math.min(1, low[1]! * 3) : d[i + 9]! === 33 || d[i + 9]! === 3 ? own : own * (shade[c]! + (glow[c]! - shade[c]!) * light)
         return 255 * Math.min(1, base * (1 - pale) + low[c]! * pale)
       }) as unknown as RGB
       const poly = clip(p).map((v) => [W / 2 + (v[0] / v[2]) * k, H / 2 - (v[1] / v[2]) * k, 1 / v[2]] as const)
@@ -221,7 +223,7 @@ for (const job of jobs) {
     const own = eyeOf(w, s, W / H)
     const eye = fixed ?? game?.eye?.(s.game, s, w, own) ?? own
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
-    const p = new Picture(eye, w)
+    const p = new Picture(eye, w, game?.look?.(s.game, s, w)?.weather)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const shot = lens(eye, W, H)
