@@ -6,7 +6,7 @@ import { GHOULS } from './bodies'
 import type { Ghoul, GhoulKind } from './bodies'
 import { EDGE, LANES, POOL, laneX } from './baths'
 import { between, pick, rand } from './dice'
-import { DT, bruteCount, hardness, lastRound, mostIn, runnerShare, sizeNow, tell } from './engine'
+import { DT, hardness, lastRound, mostIn, runnerShare, sizeNow, tell } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 import { groundOf } from './places'
 

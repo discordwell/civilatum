@@ -2,7 +2,7 @@
 import { BATHS, CHAIR, EDGE, LANES, POOL, WATER } from '../baths'
 import type { Frame } from '../look'
 import {
-  X, Y, Z, alloy, brass, builder, cream, dark, ink, iron, lettered, max, mul, notice, oak, red, rgb, sides, sin, tar, v, type Parts, type RGB,
+  X, Y, Z, alloy, brass, builder, cream, dark, ink, iron, lettered, max, mul, notice, oak, red, rgb, sides, sin, v, type Parts, type RGB,
 } from './kit'
 import type { Quads } from './gl'
 import type { Site } from './site'
@@ -113,7 +113,6 @@ function station(q: Quads) {
   shower.slab(0, 2.3, .16, .05, .05, .34, alloy)
   shower.disc(0, 2.24, .28, .2, .05, alloy)
   shower.slab(0, 1.5, .03, .04, 1.6, .04, brass)
-  void X; void Z; void tar
 }
 
 function moving(b: Parts, f: Frame) {

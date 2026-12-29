@@ -534,7 +534,12 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 - Between two rounds the front doors open and the next ones take the free seats.
 - A loss there is theirs: they dance before window 3, a ticket lies in your glove, and the board says that your number is up.
 
-What each of them does with himself, where forty heads turn and what their hands do, is worked out in `deadwatch/manner.ts` and only drawn by the look.
+**The baths.** From day 6 on it stops there as well (`deadwatch/baths.ts`, `swim.ts`). They have come to swim their lengths, in caps, up and down
+five lanes, and take no notice of you. On a spring over each head stands how many he still has to do, and with the last one it is orange. So the
+number and the way he swims say who gets out next, and at which end; and one can shoot him before. In a match's last round there is a whistle, and
+everybody gets out at once. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+
+In the office, what each of them does with himself, where forty heads turn and what their hands do, is worked out in `deadwatch/manner.ts` and only drawn by the look.
 
 A click takes the mouse, and Esc gives it back. Until you do, the match takes it again whenever your keys come back to it:
 
@@ -570,7 +575,7 @@ shoot, and it reads the match's every second. A death in the trip is the match's
 match. The line over your face (T) is a trip like any other, only that the match stands still for it. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
 drop balls at the rate it read, never worth less than the trip paid.
 
-The depot is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one; the office only in the first.
+The depot is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one; the other places only in the first.
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
 meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT, a name that day 1 waits for
@@ -900,7 +905,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `deadwatch/` | Deadwatch: the places as data (`depot.ts`, `office.ts`, `places.ts`, and what reads them, `map.ts`), which of them is played on which day (`days.ts`), the office's queue (`queue.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`; a place gives the painter its `Site`), the ways of not playing (`bot.ts`), and the view. |
+| `deadwatch/` | Deadwatch: the places as data (`depot.ts`, `office.ts`, `baths.ts`, `places.ts`, and what reads them, `map.ts`), which of them is played on which day (`days.ts`), the rules of the office (`queue.ts`) and of the baths (`swim.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`; a place gives the painter its `Site`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face), `vtuber/` (the VTubers), `stuff/` (what they wear: a file a thing, drawn about its own foot and moved by what `types.ts` calls a moment; `seats.ts` says where on whom, `Wearing.tsx` puts it into either drawing). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
