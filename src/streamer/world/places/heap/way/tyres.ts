@@ -2,7 +2,7 @@ import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/m
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import type { Actor, Site, State, V3 } from '../../../types'
-import { ACTS, hard } from './acts'
+import { ACTS, hard, pace } from './acts'
 import { pitStop } from './pit'
 import { onTrack } from '../ball'
 import { beside, locate, ROUTE, yawOf } from './route'
@@ -31,11 +31,11 @@ const tyres: Actor<Me> = {
     if (here && here.d > 72 && !near && here.d < T.top && s.tick >= me.next) {
       me.all.push({ n: me.n, d: T.top, aside: LANES[me.n % LANES.length]!, off: 0, v: 0, age: 0, hit: 0 })
       me.n++
-      me.next = s.tick + T.every * 60
+      me.next = s.tick + (T.every * 60) / pace(s)
     }
     for (const t of me.all) {
       t.age++
-      t.d -= (T.v * Math.min(1, t.age / 40)) / 60
+      t.d -= (T.v * (0.4 + 0.6 * pace(s)) * Math.min(1, t.age / 40)) / 60
       // Down there it leaves the road, and one hears it for a while.
       if (t.d < T.foot || t.hit) t.off += t.hit ? t.v / 60 : (t.off + 2) / 60
       if (t.age % Math.round(T.hop * 60) === 0 && t.off < 5) say(s, 'thump', 1, spot(t), 0.6)
@@ -60,7 +60,7 @@ const tyres: Actor<Me> = {
   },
   draw(me, sink, s) {
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
-    pitStop(sink, PIT, me.stops > 0.3 ? 0.7 : Math.max(0, Math.min(1, 1 - (me.next - s.tick) / (T.every * 60))), me.stops > 0.3 ? me.stops : 0, him, s.tick / 60)
+    pitStop(sink, PIT, me.stops > 0.3 ? 0.7 : Math.max(0, Math.min(1, 1 - (me.next - s.tick) / (T.every * 60) * pace(s))), me.stops > 0.3 ? me.stops : 0, him, s.tick / 60)
     for (const t of me.all) {
       const { yaw } = locate(beside(t.d))!
       if (!made.n) tyre(made)

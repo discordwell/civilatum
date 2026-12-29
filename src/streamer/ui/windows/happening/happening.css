@@ -217,6 +217,7 @@
   top: calc(var(--sh) * 0.02);
   translate: -50% 0;
   width: calc(var(--sw) * 0.36);
+  max-width: var(--most, none); /* what there is beside Gamblor (Restart.tsx) */
   overflow: hidden;
   border-radius: 10px;
   color: #12202b;
@@ -308,7 +309,7 @@
 }
 .sm-restart.n4 p {
   padding-block: 34px 42px;
-  font-size: calc(var(--sw) * 0.07);
+  font-size: min(calc(var(--sw) * 0.07), calc(var(--most, 100vw) * 0.145));
   font-weight: 850;
   text-align: center;
 }

@@ -111,6 +111,42 @@ describe('the Heap', () => {
     expect(far(s.tick + 60 * 60 * 10)).toBeLessThan(far(s.tick + 60) + 5)
   })
 
+  // Regression (2026-12-29): the storm's puddles were only taken away while it rained. Whoever had ridden on left them behind, and past their time each grew by a metre a second, until a
+  // grey sheet lay over the whole mountain.
+  it('dries behind him: nothing of the rain is left ten seconds after he has gone on', () => {
+    const from = ACTS.find((a) => a.id === 'cloud')!.from + 2
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: beside(from), yaw: locate(beside(from))!.yaw } })
+    s.ride.v = 6
+    run(s, { drive: 1 }, () => false, 1.5)
+    expect(s.slick!.length).toBeGreaterThan(3)
+    s.fall = s.held = null
+    s.ride.at = [0, 4, 172]
+    run(s, {}, () => false, 10)
+    expect(s.slick).toEqual([])
+  })
+
+  // Regression (2026-12-29): beside the road the ground is level for two metres and looks as firm as the road. Whoever had caught himself out there was thrown off it all the same.
+  it('lets whoever has caught himself beside the road roll back onto it', () => {
+    const { from, half } = ACTS.find((a) => a.id === 'gusts')!
+    const { yaw } = locate(beside(from + 4))!
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: beside(from + 1), yaw } })
+    run(s, {}, () => false, 0.1)
+    Object.assign(s.ride, { at: beside(from + 4, half + 1.4, 0.1), yaw, v: 5 })
+    expect(run(s, { drive: 1, lean: -1 }, (q) => locate(q.ride.at)!.aside < half, 3)).toBeLessThan(1.5)
+    expect(refereeOf(s)!.falls.every((n) => n === 0)).toBe(true)
+  })
+
+  // Regression (2026-12-29): beside the first board he could get down there without having been on a plank. Nothing had him then, and he crept about under them.
+  it('throws whoever is down in the hole under the planks or the canvases out of it, however he got there', () => {
+    for (const act of ACTS.filter((a) => a.hole)) {
+      const p = beside(act.from + 9, 4)
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: [p[0], heightAt(w.land, p[0], p[2]) + 0.1, p[2]], yaw: locate(p)!.yaw } })
+      expect(run(s, { drive: 1 }, (q) => !!refereeOf(q)?.off, 2), act.id).toBeLessThan(0.5)
+      run(s, { drive: 1 }, (q) => !refereeOf(q)!.off, 5)
+      expect(Math.abs(locate(s.ride.at)!.d - act.from), act.id).toBeLessThan(4)
+    }
+  })
+
   // The land and the roads are other people's: the last of the planks once lay in the earth, and nobody noticed that nothing tipped there.
   it('has nothing but air under its planks and canvases', () => {
     const under = (d: number): number => { const p = beside(d); return heightAt(w.land, p[0], p[2]) - p[1] }

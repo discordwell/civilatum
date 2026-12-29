@@ -6,13 +6,13 @@ import { gateOf } from '../gate'
 // The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
 
 export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'bounce' | 'cloud' | 'ramp'
-export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
+export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean; /** The road is gone, and under it is a hole. */ hole?: boolean }
 export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 3.7 },
-  { id: 'planks', from: 70, to: 104, half: 1.9, both: true },
+  { id: 'planks', from: 70, to: 104, half: 1.9, both: true, hole: true },
   { id: 'tyres', from: 109, to: 143, half: 3.7 },
   { id: 'gusts', from: 148, to: 181, half: 3.6 },
-  { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true },
+  { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true, hole: true },
   { id: 'cloud', from: 229, to: 256, half: 3.5 },
   { id: 'ramp', from: 271, to: 288, half: 1.35, both: true },
 ]
@@ -30,8 +30,9 @@ export interface Referee {
   /** The act he is in or was in last, and the tick at which he came into it. */
   act: number
   since: number
-  /** How often each has thrown him off since he last got through it. */
+  /** How often each has thrown him off since he last got through it, and how often one has since he last steered. */
   falls: number[]
+  alone?: number
   /** The last tick at which he was on the way. */
   on: number
   off: unknown
@@ -42,13 +43,16 @@ export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Re
 
 /** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
 const TRIES = 1200
-const FORCE = { beta: 1.2, full: 1.5 }, LOAD = 0.4
-/** How hard an act pushes: in 1.0 a quarter harder than in the beta, and harder the more he carries on his head. From his second fall in it on a third less each time;
- * but whoever only holds W gets that from the first of them alone, so that he falls somewhere else next. */
+export const steersNot = (s: State, me: Referee): boolean => s.tick - me.steered >= TRIES
+const FORCE = 1.2, LOAD = 0.4
+/** In 1.0 everything pushes a quarter harder than in the beta, and comes so much sooner after what came before. */
+export const pace = (s: State): number => (gateOf(s)?.shut ? 1 : 1.25)
+/** How hard an act pushes: harder the more he carries on his head. From his second fall in it on a third less each time,
+ * for whoever steers. */
 export function hard(s: State, i: number): number {
   const me = refereeOf(s)
-  const falls = me && (i === 0 || s.tick - me.steered < TRIES) ? me.falls[i] ?? 0 : 0
-  return (gateOf(s)?.shut ? FORCE.beta : FORCE.full) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 1)
+  const falls = me && !steersNot(s, me) ? me.falls[i] ?? 0 : 0
+  return FORCE * pace(s) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 1)
 }
 
 /** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */

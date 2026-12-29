@@ -50,6 +50,8 @@ export const wide: Road = {
   // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
   pull: (x, z) => (outAt(x, z) < 88 ? 0.06 : 1),
   gone: (x, z) => slid(bearing(x, z), outAt(x, z)) > 0.5,
+  // Where one may roll is there to be seen before the mountain has its colours: a newcomer was thrown off "the middle of a slope" (2026-12-29).
+  kept: true,
   paint(x, z) {
     // It begins on the plate's spoke, a little beside it, and there it is that road.
     if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
@@ -78,6 +80,9 @@ export function slid(b: number, r: number, farther = 0): number {
   }
   return most
 }
+
+/** Where the ground is lower for it, walls and all. */
+export const hollow = (x: number, z: number): boolean => slid(bearing(x, z), outAt(x, z), CUT) > 0.06
 
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {

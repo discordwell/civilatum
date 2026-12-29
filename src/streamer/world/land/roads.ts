@@ -238,7 +238,8 @@ export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: 
         paintAt(land, at, { floor: 'stone' })
         continue
       }
-      const how = lines[owner[at]].road.paint ?? ROAD
+      const { paint: how = ROAD, kept } = lines[owner[at]].road
+      if (kept) (land.kept ??= new Uint8Array(all))[at] = 1
       paintAt(land, at, typeof how === 'function' ? how(x, z) : how)
     }
     if (j % 12 === 0) yield

@@ -85,10 +85,10 @@ function draw(m: GachaMachine): { slot: Slot; nearMiss: boolean } {
 
 const chance = (m: GachaMachine, p: number): boolean => roll(m) / 4294967296 < p
 
-/** He gets to know the next ball: which side it goes to, and what he does with his face. `plain`: he cannot lie yet, or `teeth` has to. */
-export function deal(m: GachaMachine, as?: 'plain' | 'lies'): Tell {
+/** He gets to know the next ball: which side it goes to, and what he does with his face. `plain`: he cannot lie yet; `lies`: he has to; and with any of these his face is right. */
+export function deal(m: GachaMachine, as?: 'plain' | 'lies' | 'honest'): Tell {
   const side: Side = chance(m, 0.5) ? 1 : -1
-  const teeth = as ? as === 'lies' : chance(m, TELL.teeth)
+  const teeth = as === 'lies' || (as !== 'plain' && chance(m, TELL.teeth))
   const right = as !== undefined || chance(m, TELL.right)
   return { side, teeth, looks: (teeth === right ? -side : side) as Side }
 }

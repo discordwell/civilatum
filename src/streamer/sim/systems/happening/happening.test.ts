@@ -10,7 +10,7 @@ import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
 import { goesRound } from '../chat'
 import { isSentence } from '../chat/words'
-import { begin } from './index'
+import { askedNow, begin, isAside } from './index'
 
 // `keys` leaves every letter alone: until 2026-12-29 a guest's lay there till the evening, and the day had neither him nor anything of its own.
 it.each(['beginner', 'keys'] as const)('from day 3 on an ordinary day has one, a day with a guest none, and none comes twice (%s)', (who) => {
@@ -90,6 +90,30 @@ it('from three in a row against Gamblor on it waits, chat is with him, and it go
   expect([call(true), call(true), call(false)]).toEqual([0, 0, 0])
   for (let t = 0; t < 4; t += TICK_SEC) step(s, TICK_SEC)
   expect(call(true)).toBeGreaterThan(1)
+})
+
+// The window stood over Gamblor's eyes for the whole of a run, its seconds stopped at 0:08, and T took only its buttons away (2026-12-29).
+it('his computer asks nothing in the middle of a run, and has as many seconds left after it', () => {
+  const s = morning()
+  dispatch(s, { type: 'desk/show', pane: 'gacha' })
+  begin(s, 'restart')
+  const call = (right: boolean): void => {
+    const { side } = s.gacha.machine.tell
+    dispatch(s, { type: 'gacha/call', side: right ? side : side > 0 ? -1 : 1 })
+    while (s.gacha.machine.balls.length > 0) step(s, TICK_SEC)
+  }
+  for (let i = 0; i < 2; i++) call(true)
+  expect([isAside(s), askedNow(s)?.id]).toEqual([false, s.happening.on!.ask!.id])
+  call(true)
+  const left = (): number => s.happening.on!.ask!.until! - s.happening.on!.t
+  const had = left()
+  for (const right of [true, true, false]) {
+    expect([isAside(s), askedNow(s)]).toEqual([true, null])
+    call(right)
+  }
+  while (isAside(s)) step(s, TICK_SEC)
+  expect(askedNow(s)).not.toBeNull()
+  expect(had - left()).toBeLessThan(0.5)
 })
 
 // He typed "welcome everybody" as the alert came, and read "HE DOES NOT SPEAK" (2026-12-29).

@@ -1,4 +1,5 @@
 import type { Site } from '../../../types'
+import { coloured } from './coloured'
 import { brick } from './crooked'
 import { canvases } from './bounce'
 import { catching } from './catchers'
@@ -13,7 +14,8 @@ export { lying } from './catchers'
 export { aloft } from './high'
 /** The seven acts of the way up. */
 export function acts(site: Site): void {
-  for (const act of [brick, planking, rolling, blowing, canvases, raining, breezy]) act(site)
-  catching(site)
-  referee(site)
+  const mine = coloured(site)
+  for (const act of [brick, planking, rolling, blowing, canvases, raining, breezy]) act(mine)
+  catching(mine)
+  referee(mine)
 }

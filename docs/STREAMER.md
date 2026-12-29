@@ -440,11 +440,13 @@ Nobody has to do anything on the island:
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
-- **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate, three planks on barrels, tyres that a duck throws over his
-  shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you and rains on the road, and a plank
-  without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level. W alone does not get up. Whoever goes over an edge falls into
-  something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown you off twice pushes less, for whoever steers; hats and Grandma make it
-  push harder, and 1.0 pushes a quarter harder than the beta. The other ways up, the pad, the tape and the cannon, are as they were.
+- **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
+  a duck throws over his shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you, rains the
+  road to ice and sneezes, and a plank without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level, and whoever has caught
+  himself beside the road rolls back onto it. Whoever goes over an edge falls into something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown
+  you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
+  push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
+  plan. The other ways up, the pad, the tape and the cannon, are as they were.
   A tag over the way says how far it is to the start of it, and then to the goal (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
@@ -496,7 +498,7 @@ sponsor's bet he keeps. With hardly any money he stops.
 
 **Left or right.** Gamblor knows which side the next ball goes to and is bad at hiding it. While he waits his eyes go there; with
 his teeth out he is lying, one ball in three, and it is the other side. Either is true six times in seven, and when his own
-face was wrong he gapes before he laughs. His first three faces of a run are plain and right, the fourth lies. So hands that only
+face was wrong he gapes before he laughs. His first three faces of a run are plain, the fourth lies, and until the tenth call his face is always right. So hands that only
 press are right in half of the calls, and whoever reads him well in 85 of 100. The side is dealt before the call
 (`gacha/engine.ts` `deal`, `reads`) and what the ball pays as every other's: a call is worth chat and no money. The Jackpot in the
 middle is right whatever was called. The half he called lights up, and how many were right in a row stands in the glass in neon; a
@@ -508,7 +510,7 @@ paper bag over his head, for the rest of the day, in a big win and on his card i
 `chat/calls.ts`): it shouts both sides before each ball, has theories, and somebody notices what he does, once a day, right after it
 has cost a ball, until the player plainly knows. At eight in a row chat holds its breath. With a microphone LEFT or RIGHT said aloud
 calls too. A call just before the last ball is down is kept till it is. Nothing but a wrong call ends a run: it waits through ten balls dropped at once, a light, a question, a reload. A lesson
-of day 1 and whatever else the day has in store wait for its end, and three seconds more. While somebody calls, Claude holds the lever still, till five seconds after the last ball. The two arrows
+of day 1 and whatever else the day has in store wait for its end, and three seconds more; from three in a row on nothing of that is on the stream, and chat is not bored. While somebody calls, Claude holds the lever still, till five seconds after the last ball. The two arrows
 stand beside his brows for the first ten calls, then with Alt held.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
@@ -771,7 +773,7 @@ With your face in the left corner all of it stands the other way round, so that 
 **An ordinary day has something of its own.** Once on every day from day 3 on that has no guest, between 4 PM and 10 PM, in the first free
 breath (after 50 s without one in a playtest too, in a wave only from 9:40 PM on), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none;
 a guest you leave waiting for 20 s with your hands free writes again the next morning). It has
-chat to itself for half a minute or so, stands still while something bigger has it, is worth a few points and no money, and chat comes back to it an hour
+chat to itself for half a minute or so, stands still and is off the stream while something bigger has it, is worth a few points and no money, and chat comes back to it an hour
 later and the next morning. There is one thing to say to it, from the first second on: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
 own, typed or spoken, and they make something of the oddest of them, of a short line, or of what you wish for. Saying nothing is an answer too.
 
@@ -779,7 +781,7 @@ own, typed or spoken, and they make something of the oddest of them, of a short 
   as they do there, with that channel's face before their names. Sir Lagsalot's are knights, half a minute behind, until Mother calls them to dinner; Telly's are static;
   BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and one of them, Boss, asks you whether you have seen him; one_more_prompt's prompt
   you to smile (`=`); Chum's are people, with a regular amount of teeth; Big Tony's know a guy. Some stay: more if you spoke to them, and if they like what is on.
-- **"Your computer will restart to install updates."** It counts down over the game. LATER works three times, each time for less long. Then it is Later: ten seconds of a circle,
+- **"Your computer will restart to install updates."** It counts down over the game, but beside Gamblor's face. LATER works three times, each time for less long. Then it is Later: ten seconds of a circle,
   the games stand still, and chat has never liked anything so much.
 - **The door.** The camera of the doorbell comes up over your head. What you shout decides who it was: a courier, a parcel for Nobody, or Mrs. Olsen, who hears you through the wall, four
   seconds before chat does. If you let it ring, a card. She has a word to say about the gong, and somebody lost a parrot.
