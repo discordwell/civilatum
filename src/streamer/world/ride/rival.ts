@@ -1,6 +1,6 @@
 import type { Actor, Car, CarModel, Shot, Sink, State, V3, Way } from '../types'
 import { bodiesNear, carBody } from './bodies'
-import { roadOf } from './car'
+import { gripAt, roadOf } from './car'
 import { move } from './carbody'
 import { CARS, newCar, speedOf } from './cars'
 import { drives, newDriver, onWay, type Driver } from './drivers'
@@ -21,7 +21,7 @@ export function rival(o: { id: string; at: V3; way: Way; model: CarModel; skill:
       me.hurt++
       // Just hit he has other things on his mind than the road.
       const keys = me.hurt < 25 ? {} : drives(o.way, me.me, car, s.tick, [him, ...near.map((n) => n.body.f.o)])
-      move(car, keys, roadOf(w, s, near))
+      move(car, keys, { ...roadOf(w, s, near), grip: gripAt(s, car.at) })
       if (car.at[1] < -30) Object.assign(car, newCar(o.model, onWay(o.way, me.me.far)))
     },
     draw: (me, sink, s, shot) => o.draw(sink, me, s, shot),
