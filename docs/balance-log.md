@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: how long a playtest of the later games is likely to be
+
+- **What** (`builds/likely.ts`, seconds of a slow one with its ending, which is also how long a first look at a game holds, `lasts`): Last Exit 119 (66), Big Cheese (beta) 79 (67), Big Cheese 1.0 206 (171), Cone Rally 120 (128).
+  Each bug has the second at which it really shows. The island is played by somebody who goes straight up to the goal; its autopilot only shows the place and never gets there.
+- **Why**: Last Exit and 1.0 had never been measured, and the beta's row was from an autopilot that no longer goes to the goal.
+- **Expect**: chat has seen enough of Last Exit a good minute later than before. Nothing else a player would notice.
+- **Measured**: three runs each of best, person and personBest all publish, on day 7 to 13.
+- **What happened**:
+
 ## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
 
 - **What**: with W and no A or D before a slope of more than 0.6 metres up for one along he turns along it at 1.7 radians a second (`ride/tuning.ts` `TURN.steep`, `round`, new). A bank that steep at the water counts as a cliff: after

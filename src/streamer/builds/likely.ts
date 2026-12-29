@@ -166,6 +166,12 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
       carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 1, made: 1, late: 166 },
     },
   },
+  // 4 seeds, on 2026-12-29.
+  bigCheese: {
+    made: 1, goal: [155.1, 196.5, 202.6], linger: 3, need: 1, metres: [2.9, 2.9, 21.7],
+    told: { fall: [1, 3], thunk: [1, 3], wow: [3.2, 4] },
+    bugs: {},
+  },
 }
 
 const rowOf = (tier: Tier): Likely => {
