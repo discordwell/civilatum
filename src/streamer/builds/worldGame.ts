@@ -19,6 +19,8 @@ export interface Loaded {
 
 /** Nobody who plays is ever out of time. The autopilot gives up here, should it be stuck. */
 const GIVES_UP_SEC = 300
+/** Seconds between two things that have no name for the stream. */
+const WOW_SEC = 8
 /** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
 const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
@@ -36,6 +38,7 @@ export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, '
   falling: null,
   been: [],
   forgot: 0,
+  wowAt: -WOW_SEC,
   memory: JSON.stringify(input.memory) ?? '',
 })
 
@@ -99,6 +102,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
   const { weight } = m
   switch (m.kind) {
     case 'fall': // once he is down, by watchFall
+    case 'thrown':
       return
     case 'save':
       return moment(s, { kind: 'save', t, weight: 2 })
@@ -122,7 +126,10 @@ function tell(s: WorldTest, m: Happened, w: World): void {
     case 'nearMiss':
       return moment(s, { kind: 'nearMiss', t, weight })
   }
-  if (weight >= 3) moment(s, { kind: 'wow', t, weight })
+  // There is something every few steps, and viewers do not gasp at all of it.
+  if (weight < 3 || (weight < 5 && t - s.wowAt < WOW_SEC)) return
+  s.wowAt = t
+  moment(s, { kind: 'wow', t, weight })
 }
 
 /** His middle over his feet, as a fall has it (ride/fall.ts). */
