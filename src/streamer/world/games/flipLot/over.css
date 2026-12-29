@@ -1,6 +1,6 @@
 /* Flip Lot: what lies over the picture. Sizes go with the picture: 1em is a thirtieth of its height, and never too small to read. */
 .flip-over, .flip-press { position: absolute; inset: 0; container-type: size; pointer-events: none; font: 900 17px/1 'Archivo Variable', system-ui, sans-serif; font-stretch: 118% }
-.flip-press { padding: 0; background: none; border: 0; cursor: pointer; pointer-events: auto }
+.flip-press { cursor: pointer; pointer-events: auto }
 .flip-press span { position: absolute; font-size: max(13px, 4.2cqh); transform: translate(-50%, -50%); white-space: nowrap; color: #fff5d7; -webkit-text-stroke: 0.26em #3a1a4e; paint-order: stroke }
 
 .flip-name { position: absolute; left: 50%; top: max(24px, 8.6cqh); width: 58cqw; transform: translateX(-50%); text-align: center; font-size: max(13px, 5.1cqh); color: #ff7a1e;

@@ -1,8 +1,8 @@
 import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
-import { standIn } from '../ride/standin'
+import { hero as draw } from '../hero'
+import { riders } from '../isle/lift'
 import { toFrame } from '../ride/turns'
 import type { LooseKind, Shot, State, V3, World } from '../types'
-import { rider } from './stroll'
 
 /** Farther than this a loose thing is not drawn. */
 const LOOSE = 130
@@ -44,7 +44,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   }
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
-  if (s.ride.kind === 'car') standIn(sink, s)
-  else rider(sink, s)
+  // Whoever sits on top of his hats belongs to him, paper edge and all.
+  riders(sink, w, s, shot, draw(sink, s, w, shot))
   return hero
 }

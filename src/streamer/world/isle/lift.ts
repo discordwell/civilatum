@@ -8,7 +8,7 @@ import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
 
-// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 2.5 m and slower than
+// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 3 m and slower than
 // 10 m/s and he is on top of all the hats, and points: with his whole body along the road, turning in time before a crossing.
 // The wrong way he sits backwards. There he gets off without waiting for you to stop, and stays for good.
 //
@@ -37,7 +37,7 @@ export interface Lift {
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
-  /** Another way of getting on. True: now. Left out: whoever passes nearer than 2.5 m and slower than 10 m/s has him on top. */
+  /** Another way of getting on. True: now. Left out: whoever passes nearer than 3 m and slower than 10 m/s has him on top. */
   boards?(me: LiftMe, s: State, w: World, far: number): boolean
   /** Something of his own, each tick, wherever he is. While he waits he may walk about: write `me.at` and `me.yaw`. */
   step?(me: LiftMe, s: State, w: World): void
@@ -78,7 +78,7 @@ function stampIn(s: Sink, one: Sink, f: Frame, size: number, squash: number): vo
 }
 
 const T = {
-  near: 2.5, slow: 10, sees: 30,
+  near: 3, slow: 10, sees: 30,
   hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats. */
   sits: 0.75, back: 0.5,
@@ -152,7 +152,7 @@ export function lift(l: Lift): LiftActor {
           me.lost = far < T.sees ? 1 : 0
           if (me.lost) say(s, 'lift-calls', 1, me.at, 1, l.id)
         }
-        if (!wheel || s.fall || s.held || !free(s) || Math.abs(r.at[1] - me.at[1]) > 5) return
+        if (!wheel || s.fall || s.held || !free(s) || (!l.boards && Math.abs(r.at[1] - me.at[1]) > 5)) return
         if (l.boards ? !l.boards(me, s, w, far) : far > T.near || Math.abs(r.v) > T.slow) return
         me.nth = mates(w, s, l).length
         me.falls = []
@@ -278,13 +278,11 @@ export function lift(l: Lift): LiftActor {
     const p = onTheWay(w, r.at, goal)
     const want = Math.atan2(r.at[2] - p[2], p[0] - r.at[0])
     const against = Math.abs(r.v) > 2 && Math.cos(want - (r.v < 0 ? r.yaw + Math.PI : r.yaw)) < -0.25
-    me.lost = against ? me.lost + 6 : Math.max(0, me.lost - 12)
-    const was = me.wrong > 0.5
-    if (me.lost > 100 && !was) say(s, 'lift-wrong', 2, me.at, 1, l.id)
-    if (me.lost === 0 && was) say(s, 'lift-right', 2, me.at, 1, l.id)
+    const was = me.wrong > 0
+    me.lost = against ? Math.min(130, me.lost + 6) : Math.max(0, me.lost - 12)
     const wrong = me.lost > 100 || (was && me.lost > 0)
-    me.lost = Math.min(me.lost, 130)
-    me.wrong += ((wrong ? 1 : 0) - me.wrong) * 0.35
+    if (wrong !== was) say(s, wrong ? 'lift-wrong' : 'lift-right', 2, me.at, 1, l.id)
+    me.wrong = wrong ? Math.min(1, me.wrong + 0.34) : 0
     // The wrong way he sits backwards and watches the road go; else he turns to it a little ahead of time.
     const to = wrong ? r.yaw + Math.PI : want
     me.yaw = turn(me.yaw + Math.max(-0.42, Math.min(0.42, turn(to - me.yaw) * 0.5)))
@@ -304,7 +302,7 @@ export function lift(l: Lift): LiftActor {
       if (me.does === 'waits' && flat(me.at, s.ride.at) < 25) say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)
     },
-    draw(me, sink, s, shot) { show(l, me, sink, s, shot) },
+    draw(me, sink, s, shot) { if (me.does !== 'rides') show(l, me, me.at, sink, s, shot) },
   }
 
   function fly(me: LiftMe, w: World): void {
@@ -337,30 +335,41 @@ function walk(me: LiftMe, w: World, to: V3, speed: number): void {
   me.v = [dx * k / DT, 0, dz * k / DT]
 }
 
-function show(l: Lift, me: LiftMe, sink: Sink, s: State, shot: Shot): void {
-  const far = Math.hypot(me.at[0] - shot.at[0], me.at[1] - shot.at[1], me.at[2] - shot.at[2])
-  if (far > 260 || me.at[1] < -900) return
+/** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture. */
+export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): void {
+  if (!s.rider || s.fall) return
+  const rules = topOf(s).o
+  const by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]]
+  for (const { lift: l, id } of liftsOf(w)) {
+    const me = meOf(s, id)
+    if (me?.does === 'rides') show(l, me, add(me.at, by), sink, s, shot)
+  }
+}
+
+function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): void {
+  const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
+  if (far > 260 || at[1] < -900) return
   const r = s.ride
   const top = me.does === 'rides' ? topOf(s) : null
-  const near = flat(r.at, me.at)
+  const near = flat(r.at, at)
   const t = (s.tick - me.since) * DT
   const spin = me.does === 'flies'
   const base = turned([0, 0, 0], me.yaw)
   // On top he goes with the tower: its way up is his.
-  let f: Frame = { ...base, o: me.at }
+  let f: Frame = { ...base, o: at }
   if (top) {
     const y = top.y
     const d = base.x[0] * y[0] + base.x[1] * y[1] + base.x[2] * y[2]
     const x = add(base.x, y, -d)
     const n = Math.hypot(...x) || 1
     const ahead = mul(x, 1 / n)
-    f = { o: me.at, x: ahead, y, z: [ahead[1] * y[2] - ahead[2] * y[1], ahead[2] * y[0] - ahead[0] * y[2], ahead[0] * y[1] - ahead[1] * y[0]] }
+    f = { o: at, x: ahead, y, z: [ahead[1] * y[2] - ahead[2] * y[1], ahead[2] * y[0] - ahead[0] * y[2], ahead[0] * y[1] - ahead[1] * y[0]] }
   } else if (spin) {
-    const q = toFrame(me.q, me.at)
+    const q = toFrame(me.q, at)
     const c = (v: V3): V3 => add(add(mul(q.x, v[0]), q.y, v[1]), q.z, v[2])
     // Round his middle, not round his feet.
     const y = c(base.y)
-    f = { o: add(add(me.at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
+    f = { o: add(add(at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
   const pose: LiftPose = {
     does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees ? 1 : 0,
@@ -374,5 +383,5 @@ function show(l: Lift, me: LiftMe, sink: Sink, s: State, shot: Shot): void {
   if (!l.want || far > 75) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? Math.min(1, Math.max(0, (75 - far) / 12)) : me.does === 'rides' ? Math.max(0, Math.min(1, t * 5, (2.2 - t) * 4)) : 0
-  if (popped > 0.02) bubble(sink, add(me.at, [0, 1, 0], l.bubble ?? l.tall + 0.5), shot, l.want, popped, s.tick * DT)
+  if (popped > 0.02) bubble(sink, add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5), shot, l.want, popped, s.tick * DT)
 }

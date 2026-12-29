@@ -1,6 +1,5 @@
 import type { FC } from 'react'
 import type { RGB, State, World } from '../types'
-import './arrive.css'
 
 // Where one has come to: the file card of the place, the first time one is there. A game keeps `seen` (plain JSON) in its
 // own state, calls `arriving` each tick, and puts <Arrive /> into its Over.

@@ -8,9 +8,12 @@ import { ground } from './ground'
 import { INK, STICKER } from './ink'
 import { air, weather } from './light'
 import { marks } from './marks'
+import { OLD_COLOURS, OLD_SCREEN, ROWS } from './old'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
+import { SKY, SKY_VERTEX } from './sky'
 import { blocks, copies, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 
 /** The sharp shadow: metres to each side of him, and points across. The wide one, and how far the eye goes before it is drawn again. */
@@ -33,8 +36,13 @@ function programs(gl: GL, style: Style) {
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
+    // A hobby room, a plan and a home computer have no grass.
+    grass: ['grey', 'card', '1985'].includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    sky: pass(gl, SKY_VERTEX, SKY, s),
     ink: pass(gl, FULL, INK, s),
     sticker: pass(gl, FULL, STICKER, s),
+    colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
+    tube: style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
   }
 }
 type Programs = ReturnType<typeof programs>
@@ -84,9 +92,11 @@ function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl),
+    air: air(gl), live: stream(gl), grass: tufts(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
+    // For what is not finished when he is on it.
+    done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
     ...parts, flat,
@@ -113,7 +123,7 @@ function kit(gl: GL) {
       this.map?.dispose()
       gl.deleteTexture(tiles)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p.dispose()
+      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
     },
   }
 }
@@ -238,15 +248,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl!.isContextLost()) return null
-    const { width, height } = canvas
-    if (!width || !height) return null
+    if (!canvas.width || !canvas.height) return null
     const begun = performance.now()
     Object.assign(cost, { triangles: 0, calls: 0 })
     const k = ready(w)
     const style = look.style ?? 'trash'
+    const old = style === '1985'
+    // How many pixels of the canvas one of the picture covers.
+    const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1
+    const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const set = k.style(style)
     const view = viewOf(eye, width / height)
-    const shot = shotOf(eye, view, canvas.clientWidth || width, canvas.clientHeight || height)
+    const shot = shotOf(eye, view, canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height)
     const sky = weather(w, eye.at, style)
     const tiles = k.tiles()
     k.map!.ground.finish()
@@ -282,6 +295,22 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     dress(set.water)
     k.map!.ground.bind(set.water, 4)
     k.map!.ground.flood(cost)
+    const { right, up, ahead } = view
+    const rays = [...mul(right, view.wide), ...mul(up, view.high), ...ahead]
+    set.sky.use()
+    gl!.uniformMatrix3fv(set.sky.at('rays'), false, rays)
+    dress(set.sky)
+    gl!.depthFunc(gl!.LEQUAL)
+    gl!.bindVertexArray(null)
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    gl!.depthFunc(gl!.LESS)
+    if (set.grass) {
+      set.grass.use()
+      gl!.uniformMatrix4fv(set.grass.at('vp'), false, view.vp)
+      dress(set.grass)
+      k.map!.ground.bind(set.grass, 4)
+      k.grass.draw(set.grass, eye.at, view.ahead, cost)
+    }
     k.screen.settle()
 
     const box = corners > hero ? boxOf(live, hero * FLOATS, view, width, height) : null
@@ -301,12 +330,15 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.him.settle()
     }
 
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
-    gl!.viewport(0, 0, width, height)
+    if (old) k.done.begin(width, height)
+    else {
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, width, height)
+    }
     gl!.disable(gl!.DEPTH_TEST)
     gl!.bindVertexArray(null)
     const { ink, sticker } = set
-    const pen = Math.max(1.15, height * 0.0023)
+    const pen = old ? 0.75 : Math.max(1.15, height * 0.0023)
     ink.use()
     bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
     bindTexture(gl!, 1, k.screen.color)
@@ -316,8 +348,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl!.uniform1i(ink.at('depth'), 2)
     gl!.uniform2f(ink.at('size'), width, height)
     gl!.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
-    const { right, up, ahead } = view
-    gl!.uniformMatrix3fv(ink.at('rays'), false, [...mul(right, view.wide), ...mul(up, view.high), ...ahead])
+    gl!.uniformMatrix3fv(ink.at('rays'), false, rays)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     if (box) {
       const [x, y, bw, bh] = box
@@ -333,9 +364,23 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl!.uniform4f(sticker.at('rect'), x, y, bw, bh)
       gl!.uniform2f(sticker.at('room'), k.him.w, k.him.h)
       gl!.uniform2f(sticker.at('size'), width, height)
-      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, 3.3)
+      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 2.9 : 3.3)
       gl!.drawArrays(gl!.TRIANGLES, 0, 3)
       gl!.disable(gl!.BLEND)
+    }
+    if (set.colours && set.tube) {
+      k.few.begin(width, height)
+      set.colours.use()
+      bindTexture(gl!, 1, k.done.color)
+      gl!.uniform1i(set.colours.at('layer'), 1)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, canvas.width, canvas.height)
+      set.tube.use()
+      bindTexture(gl!, 1, k.few.color)
+      gl!.uniform1i(set.tube.at('layer'), 1)
+      gl!.uniform1f(set.tube.at('pixel'), pixel)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     }
     cost.ms = performance.now() - begun
     return shot

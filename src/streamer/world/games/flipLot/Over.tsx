@@ -49,9 +49,9 @@ const Name: FC<{ words: readonly string[]; times: number; points: number; said: 
 export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, shot, press }) => {
   if (r.phase === 'title') {
     const at = shot.see([TITLE.x, TITLE.y - 3.2, TITLE.z])
-    return <button className="flip-press" onClick={() => press('Enter')}>
+    return <div className="flip-press" onPointerDown={() => press('Enter')}>
       {at && r.age > 40 && <span style={{ left: at.x, top: at.y, opacity: r.age % 70 < 46 ? 1 : 0.25 }}>press anything</span>}
-    </button>
+    </div>
   }
   const g = r.go && go.counts(r.go) ? r.go : null
   const last = r.last && s.tick - r.last.tick < 200 ? r.last : null
@@ -75,6 +75,6 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
     </div>}
     {play && g && <Name words={g.words.map((w) => w.text)} times={go.times(g)} points={go.points(g)} said={g.said} age={s.tick - g.said} done={false} />}
     {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points} said={last.tick} age={s.tick - last.tick} done
-      marks={[0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) : last.got ? -1 : 0) : null))} />}
+      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) : last.got ? -1 : 0) : null))} />}
   </div>
 }

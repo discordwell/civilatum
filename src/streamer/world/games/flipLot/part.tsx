@@ -3,8 +3,7 @@
 // From a script: flip.run(ticks, 'wd') plays on and draws, flip.go(ticks, keys) plays on without a picture, flip.state(), flip.game(), flip.again(level), flip.eye(eye | null).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from '../../land/build'
-import { create, step } from '../../ride'
-import { carCam, carEye } from '../../ride/careye'
+import { create, eyeOf, step } from '../../ride'
 import type { Eye, Input, State, World } from '../../types'
 import { WorldView, type Lever } from '../../view'
 import { game, type Evening } from '.'
@@ -46,7 +45,6 @@ function Play({ world }: { world: World }) {
   }, [world])
   const run = useRef<State>(null as unknown as State)
   if (!run.current) run.current = begin(num('level') ?? 0)
-  const cam = useRef(carCam())
   const from = useRef<Eye | null>(null)
   const held = useRef(new Set<string>())
   const time = useRef(0)
@@ -63,7 +61,7 @@ function Play({ world }: { world: World }) {
   }, [world])
   const eye = (wd: World, s: State): Eye => {
     if (from.current) return from.current
-    const e = carEye(wd, s, cam.current, { face })
+    const e = eyeOf(wd, s)
     return game.eye?.(s.game as Evening, s, wd, e) ?? e
   }
 
@@ -87,7 +85,6 @@ function Play({ world }: { world: World }) {
       key(k: string) { game.key?.(run.current.game as Evening, k, run.current, world) },
       again(level = 0) {
         run.current = begin(level)
-        cam.current = carCam()
         lever.current?.draw()
       },
       eye(e: Eye | null) {

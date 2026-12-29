@@ -1,8 +1,9 @@
 import { dice } from '../../../deadwatch/ending/mesh'
 import type { Car, Input, State, V3, World } from '../../types'
-import { TAU } from '../../../roll/math'
+import { TAU, wrap } from '../../../roll/math'
 import { givesAt, canvas, type CanvasState } from '../../places/flips/canvas'
-import { DOWN, F, PINS, RAMP } from '../../places/flips/plan'
+import { turnRide } from '../../places/flips/back'
+import { DOWN, edge, F, LOT, PINS, RAMP } from '../../places/flips/plan'
 import { BIGPIN, standPins } from '../../places/flips/toys'
 import { frameOf, heart, speedOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
@@ -74,6 +75,8 @@ export interface Evening {
   letters: Letter[]
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
+  /** The car hops round: ticks left, and how far in each. */
+  turn: { left: number; by: number } | null
   /** Where the car stood when everybody began to bounce. */
   floor: number
 }
@@ -92,7 +95,7 @@ export function begin(s: State, w: World, level: number, kept: unknown): Evening
   const best = kept && typeof kept === 'object' && 'points' in kept ? (kept as Evening['best']) : null
   return {
     level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best, show: null,
-    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, floor: F,
+    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, turn: null, floor: F,
   }
 }
 
@@ -155,6 +158,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     }
   }
   if (!s.fall && !s.held) arrows(c)
+  round(r, s, c)
   watch(r, s, w, key)
   if (r.phase === 'play') {
     if (r.left > 0) r.left--
@@ -166,6 +170,33 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   const looks = r.phase === 'verdict' || r.phase === 'back' ? r.t > 10 && !(r.phase === 'back' && r.t > BACK - 20) : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
   r.was = { him: s.fall ? s.fall.him.at : null, v: speedOf(c), jump: !!key.jump, ground: r.was.ground, tick: s.tick }
+}
+
+/** With W the canvas sends one on, fast enough for the pins. */
+function onward(c: Car): void {
+  const fast = Math.hypot(c.v, c.side)
+  if (fast < 2 || fast > ON) return
+  c.v *= ON / fast
+  c.side *= ON / fast
+}
+const ON = 12.4
+
+/** He is in his seat again. With the rim before its nose the car hops round once, to where one can go. */
+function round(r: Evening, s: State, c: Car): void {
+  const n = r.turn
+  if (n && !s.fall && n.left > 0) {
+    n.left--
+    turnRide(c, n.by)
+    if (!n.left) r.turn = null
+    return
+  }
+  if (!s.moments.some((m) => m.tick === s.tick && m.kind === 'fetched')) return
+  const [dx, dz] = [LOT.x - 6 - c.at[0], LOT.z - 6 - c.at[2]]
+  const by = wrap(Math.atan2(-dz, dx) - c.yaw)
+  c.v *= 0.4
+  if (Math.abs(by) < 1.1 || edge(c.at[0], c.at[2]) < -34) return
+  Object.assign(c, { v: 0, side: 0, vy: 4.6, air: 1 })
+  r.turn = { left: 30, by: by / 30 }
 }
 
 /** The white arrows on the big ramp mean it: whoever comes up it leaves it fast enough for the canvas, W or no W. */
@@ -192,6 +223,7 @@ function watch(r: Evening, s: State, w: World, key: Input): void {
   if (g) {
     const did = (what: Did) => go.did(g, what, s.tick)
     for (const m of s.moments) if (m.tick === s.tick) {
+      if (m.kind === 'boing' && m.what === canvas.id && key.drive && key.drive > 0) onward(c)
       if (m.kind === 'trampoline' && m.what === canvas.id) {
         const down = downSide(frameOf(c), [0, 1, 0])
         if (down !== 'wheels' && down !== 'side') did(down)

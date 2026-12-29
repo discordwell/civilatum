@@ -1,7 +1,6 @@
-// The last passes: the sky behind everything, a pen line round everything, rain before everything; and on top of it he,
-// cut out with a paper edge like a sticker.
+// The last passes: a pen line round everything, rain before everything, and on top of it he, cut out with a paper edge
+// like a sticker.
 import { AIR } from './light'
-import { SKY } from './sky'
 
 /**
  * Where a face is flat, one over its distance is a straight line across the picture, at whatever slant one sees it. So the
@@ -15,15 +14,25 @@ uniform highp sampler2D depth;
 uniform vec2 size;
 uniform vec4 pen;     // how thick, the near plane, how much bends count, how black
 uniform mat3 rays;    // to the right edge, to the upper edge, ahead
+uniform sampler2DArray marks;
 out vec4 color;
-${SKY}
+float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 float near_(vec2 q){ return 1.-texture(depth,q).r; }
 void main(){
   vec4 base=texture(layer,uv);
   float here=near_(uv);
-  vec3 dir=normalize(rays*vec3(uv*2.-1.,1.));
-  vec3 c=here<=0.?heaven(dir,sizes.z):base.rgb;
-#if !AS_OLD
+  vec3 c=base.rgb;
+#if AS_OLD
+  // One black pixel round what stands near by.
+  float dark=0.;
+  for(int i=0;i<4;i++){
+    vec2 r=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)/size;
+    float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
+    if(top_<=0.) continue;
+    dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,pen.y/top_)));
+  }
+  c=mix(c,vec3(.09,.07,.12),dark);
+#else
   vec2 px=pen.x/size;
   float mark=0., most=here;
   // Four pairs across at the full width; two more close by, so that far lines stay thin.
@@ -43,8 +52,8 @@ void main(){
   }
   if(mark>0.){
     float metres=pen.y/max(most,1e-6);
-    float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*(here<=0.?1.:min(base.a*2.,1.));
-    vec3 at=eye+dir*metres;
+    float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*min(base.a*2.,1.);
+    vec3 at=eye+rays*vec3(uv*2.-1.,1.)*metres;
     float hand=.72+.56*texture(marks,vec3((at.xz+at.y)/3.1,14.)).b;
     vec3 black=mix(c*vec3(.3,.2,.3)+vec3(.055,.025,.06),mix(top,shade,.5)*.6,smoothstep(18.,150.,metres));
     c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.w);
