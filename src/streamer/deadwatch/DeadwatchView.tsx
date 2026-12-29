@@ -61,11 +61,10 @@ export interface DeadwatchViewProps {
   paused?: boolean
   /** Stops the clock as `paused` does, for a moment the player is not to blame for: the HUD asks for no click. */
   held?: boolean
-  /**
-   * He types over his face: the clock stands still as for `held`, but for a match's ending, which has nobody to wait. The dead listen
-   * (look.ts waits), every key goes on to the desk, and the mouse is free until he is done.
-   */
+  /** He types over his face: every key goes on to the desk, and the mouse is free until he is done. */
   types?: boolean
+  /** The match waits for that, and for his hands after it: the clock stands still as for `held`, and the dead listen (look.ts waits). */
+  waits?: boolean
   /** A scripted player in place of the person at the mouse. */
   bot?: Scripted | null
   /** Where its sounds go: the desk's games bus (ui/audio gameOut), false for none; its own audio when left out. */
@@ -328,7 +327,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
-      const hands = { focused: focused(), held: !!p.held || !!p.types, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
+      const hands = { focused: focused(), held: !!p.held || !!p.waits, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now), waits: waits.u > 0 ? waits : null },
@@ -344,9 +343,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const speed = p.speed ?? 1
-      waits.u = Math.max(0, Math.min(1, waits.u + (p.types ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
+      waits.u = Math.max(0, Math.min(1, waits.u + (p.waits ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
       waits.sec += dt
-      if (!p.paused && !p.held && (!p.types || runRef.current.match.ending)) acc += dt * speed
+      if (!p.paused && !p.held && !p.waits) acc += dt * speed
       const cap = Math.ceil(8 * speed)
       const until = p.until ?? Infinity
       let n = 0
@@ -387,8 +386,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         soundRef.current.unlock()
         if (e.button !== 0 || types) return
         // While the match stands still a click takes the mouse and saves up no shot.
-        const { held, paused } = propsRef.current
-        if (!held && (locked() || (loose.current && !paused))) controls.current.buttonDown()
+        const { held, waits, paused } = propsRef.current
+        if (!held && !waits && (locked() || (loose.current && !paused))) controls.current.buttonDown()
         if (!locked() && !paused) takeMouse()
       }}
       onPointerUp={(e) => {
@@ -400,11 +399,12 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         soundRef.current.unlock()
         if (e.code === 'Escape') {
           if (!locked() && performance.now() - unlockedAt.current > ESC_MS) return
+          runRef.current.mouse = false // not only when the browser says so: the match may be off the stream by then
           giveMouse()
         } else if (e.code === 'KeyT') {
           controls.current.calledOut()
           return
-        } else if (!(propsRef.current.held && e.code === 'Space')) {
+        } else if (!((propsRef.current.held || propsRef.current.waits) && e.code === 'Space')) {
           // No shot is saved up while the match stands still.
           const speed = controls.current.speed
           if (!controls.current.keyDown(e.code, e.repeat)) return
