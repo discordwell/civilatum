@@ -1,6 +1,7 @@
 // A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
 // left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+import type { CSSProperties } from 'react'
 import { CRASHES } from '../../../content/coding'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
@@ -104,7 +105,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
     <div className={cls} data-state={state} {...press}>
       <Work s={s} t={t} />
       <div className="job">
-        {flash ? <b className={`flash ${flash.tone}`}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b>{name}</b>}
+        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': name.length } as CSSProperties}>{name}</b>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
