@@ -113,7 +113,8 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         session={session}
         paused={s.clock.phase !== 'live' || s.clock.paused}
         held={held > 0}
-        types={gameWaits(s) || (focused && s.senses.line.open !== null)}
+        types={focused && s.senses.line.open !== null}
+        waits={gameWaits(s)}
         // A new build's title is over it: the next wave waits, with the hands still on it.
         until={titleUp(s) ? session.match.t : undefined}
         focus={focused}
