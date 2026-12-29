@@ -46,7 +46,7 @@ function frame(site: Site): void {
 export interface BoardState { name: string; points: number; lit: number }
 export const bestBoard: Actor<BoardState> = {
   id: 'flips.board', at: [BOARD.x, F + BOARD.foot, BOARD.z], wakes: 400, seen: 330,
-  begin: () => ({ name: 'JUST UP', points: 210, lit: -999 }),
+  begin: () => ({ name: 'DOUBLE FRONTFLIP, BOING BOING, BUCKET', points: 12480, lit: -999 }),
   step() {},
   draw(me, s, state) {
     const f = turned([BOARD.x - 0.24, F + BOARD.foot + BOARD.high / 2, BOARD.z], -Math.PI / 2)
