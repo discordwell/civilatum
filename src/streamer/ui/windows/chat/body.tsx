@@ -130,6 +130,37 @@ const FADE_SEC = 3
 /** How long the answer picked stays lit on it. */
 const PICKED_MS = 700
 
+/** For so long after the card has moved a press still goes to where it was. */
+const MOVED_MS = 400
+/**
+ * Rows come and go under the card and shift it, and a hand already on its way would press the reply beside the one he read (a newcomer,
+ * 2026-12-29). For a moment after such a move a press goes to what stood there before it.
+ */
+function useSteady() {
+  const list = useRef<HTMLOListElement>(null)
+  const was = useRef({ top: NaN, by: 0, at: -Infinity })
+  useLayoutEffect(() => {
+    const { top } = list.current!.getBoundingClientRect()
+    const w = was.current
+    if (Math.abs(top - w.top) > 4) {
+      const now = performance.now()
+      w.by = (now - w.at < MOVED_MS ? w.by : 0) + top - w.top
+      w.at = now
+    }
+    w.top = top
+  })
+  const meant = (y: number, i: number): number => {
+    const { by, at } = was.current
+    if (performance.now() - at > MOVED_MS) return i
+    const k = [...list.current!.children].findIndex((el) => {
+      const r = el.getBoundingClientRect()
+      return y + by >= r.top && y + by < r.bottom
+    })
+    return k < 0 ? i : k
+  }
+  return { list, meant }
+}
+
 /** An ask's card. `keys`: chat has the keys, so 1, 2 and 3 answer; `inPlay`: a game has them, and T gives the misheard one. */
 export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: {
   ask: Ask
@@ -142,6 +173,7 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
   /** The run's seed: with the ask's id (its line's) it calls the channel as its line in the feed does. */
   seed?: number
 }) {
+  const { list, meant } = useSteady()
   const want = ask.wants ? WANTS[ask.wants] : null
   const capOf = (i: number): string | null => (keys ? String(i + 1) : inPlay && ask.replies[i]!.how === 'misheard' ? 'T' : null)
   const left = ask.until - now
@@ -163,7 +195,7 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
         </div>
         {want && <div className="sm-ask-want">Wants {want}</div>}
         {/* A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, ChatColumn). */}
-        <ol className="sm-ask-replies" data-keeps-keys>
+        <ol className="sm-ask-replies" data-keeps-keys ref={list}>
           {ask.replies.map(({ say }, i) => (
             // The press answers, not the release (verify-day1-w3h). The click after it only stays off the card.
             <li
@@ -173,7 +205,7 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
                 if (e.button !== 0) return
                 e.preventDefault()
                 e.stopPropagation()
-                act({ type: 'chat/reply', id: ask.id, option: i })
+                act({ type: 'chat/reply', id: ask.id, option: meant(e.clientY, i) })
               }}
               onClick={(e) => e.stopPropagation()}
             >
