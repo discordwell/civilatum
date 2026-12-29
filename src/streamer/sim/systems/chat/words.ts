@@ -91,6 +91,9 @@ export const isCry = once((text) => words(text).every((w) => w in EMOTES || NOIS
 /** Two different words or more that are not a cry: at most CHAT.sentencesPerSec of these are said in any second. */
 export const isSentence = (text: string): boolean => !isCry(text) && new Set(words(text)).size > 1
 
+/** Four words and more are somebody's own: whoever hears them again the next day knows that nobody is there. */
+const isLong = once((text) => words(text).length > 3)
+
 /** 'PLAY IT' and 'play it' are one line, and so is '@{ch} play it'. */
 const keyOf = once((text) =>
   hash(text.toLowerCase().replace(/@?\{ch\}/g, '').replace(/[^a-z0-9{}$]+/g, ' ').trim(), 17).toString(36),
@@ -108,7 +111,7 @@ function rested(s: GameState, text: string, rest: Rest): boolean {
   const last = s.chat.said[keyOf(text)]
   if (last === undefined) return true
   if (ONCE_A_RUN.has(text)) return false
-  return rest === 'day' ? !saidToday(s, text) : runSec(s) - last >= rest
+  return rest === 'day' ? !saidToday(s, text) : runSec(s) - last >= (rest === CHAT.restSec && isLong(text) ? CHAT.longRestSec : rest)
 }
 
 /** Somebody has said this today. */

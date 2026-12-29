@@ -32,7 +32,7 @@ const KINDS: Record<string, readonly Part[]> = {
   sneeze: [['bang', 1.1, 0.8], ['whoosh', 1.4, 0.7], ['cough', 1.2, 0.5], ['thunder', 0.7, 1, 0.2]], 'storm-looks': [['sigh', 1, 0.5]], 'storm-scratches': [['crack', 0.7], ['thunder', 0.5, 1.4, 0.05]],
   // ---- the stunt lot
   loaded: [['door', 1, 0.8], ['balloon', 0.4, 1.3, 0.15]], letterBoing: [['boing', 0.38, 1.2]], gotOut: [['hup', 0.9]], backIn: [['door', 1], ['save', 0.8, 1, 0.1]], title: [], trick: [['save', 0.8]], sun: [['hiss', 0.5, 0.6]], beat: [], lookUp: [['curious', 0.8]],
-  enough: [['tadaa', 0.8, 1.12], ['cheer', 0.7, 1.05, 0.2]], won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
+  ending: [], enough: [['tadaa', 0.8, 1.12], ['cheer', 0.7, 1.05, 0.2]], won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
   // ---- the race, and the family

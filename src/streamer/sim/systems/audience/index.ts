@@ -4,7 +4,7 @@
 import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { titleUp } from '../build'
+import { endingOn, titleUp } from '../build'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
@@ -146,7 +146,9 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles, from the floor it stands on before it moves.
     const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
-    const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
+    // His game is out, or he has beaten the last one of them: chat has never been like this.
+    const best = s.build.launch || (endingOn(s) && s.build.playtest!.beat) ? 100 : endingOn(s) ? T.endingTo : 0
+    const target = Math.max(best, interestTarget(a.ent))
     a.interest += speed(s, target) * dt
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floor, 100)

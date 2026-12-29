@@ -37,6 +37,8 @@ export const CHAT = {
   talkPerSec: 1.8,
   /** A line rests a minute and a half before anybody types it again; the ones about Deadwatch's return, sooner. */
   restSec: 93, // and it is on its way for up to three
+  /** One of four words and more rests for two days: three newcomers wrote down the same sentences two days in a row (2026-12-29). */
+  longRestSec: 720,
   /** Once everything about what is on has been said today, this share of what would come round again is small talk. */
   againShare: 0.5,
   excitedRestSec: 45,
@@ -95,6 +97,8 @@ export const CHAT = {
   fall: { small: 3, big: 6, often: 3 },
   /** The mouse on top has chat to itself until the playtest's result, at most this long. */
   goalSec: 6,
+  /** A beat of the last game's ending is news for so long at most. */
+  beatSec: 14,
   /** One of his first two bugs has chat this long, or until he reports it. */
   bugSec: 14,
 

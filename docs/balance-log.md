@@ -12,6 +12,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
 ## 2026-12-29: Deadwatch goes somewhere else, and later days begin further on
+## 2026-12-29: nobody leaves during an ending
+
+- **What** (`sim/systems/build/index.ts` `endingOn`, `AUDIENCE.endingTo`): while the ending of a game he has played to its goal runs on the stream, and while its stamps fall, interest does not fall; it heads for 85, in the finale of the last game for 100. Rolling into the paper at the end of the beta's way reaches its goal as well as the flag beside it.
+- **Why**: he has nothing to press or to say in it, so interest fell from 63 to 31 during the finale and 13,000 viewers left.
+- **Expect**: the best moments are the fullest. A little more money late in a run.
+- **What happened** (last game, real page): interest 75 to 92 and viewers 47,000 to 57,000 from the button to Publish.
+
+## 2026-12-29: on the island everything he gets to counts
 
 - **What** (`src/streamer/deadwatch/days.ts`): a match began with round 1 and a pistol in the depot on every day. Now: days 1 to 3 the depot (round 1, 1, 2), 4 and 5 the citizens' office (2), 6 the baths (2), 7 the depot (3, with the shotgun), 8 the office, 9 the baths, 10 the depot (4, shotgun), and so on in turn.
   A match is three rounds as before, and a win still puts the next one two further on. A day that begins otherwise than the one before begins a match of its own. The scripted players follow the days too. A wave is as many as in the depot everywhere. In the office (`queue.ts`) numbers come every 3 s less 0.25 a round, no quicker than
