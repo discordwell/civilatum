@@ -188,6 +188,11 @@ const YANK = 150
 /** Seconds from the third ten until the picture is over. */
 export const LINGER = (GONE + YANK + 150) / 60
 
+/** When nobody plays: he sits in the cannon, the third looks at his 0, and the car does not come down. */
+export const hushed = (r: Evening, s: State): boolean => s.held === 'flips.cannon'
+  || (r.phase === 'verdict' && r.t > VERDICT.second + 6 && r.t < (r.seen ? VERDICT.turns + 14 : VERDICT.ends))
+  || (r.phase === 'won' && r.t > GONE - 20 && r.t < GONE + YANK)
+
 /** As in an alley: the pins round him sink into the floor, so that there is room for this. They stand again next evening. */
 function clearPins(r: Evening, s: State, w: World, at: V3): void {
   w.loose.forEach(({ kind, at: home, q }, i) => {

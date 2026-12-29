@@ -6,7 +6,7 @@ import { eye } from './eyes'
 import { drawLetters } from './letters'
 import { drawMark } from './mark'
 import { map, mapOf } from './map'
-import { LINGER } from './lead'
+import { hushed, LINGER } from './lead'
 import { EVENING, type Evening } from './state'
 import { light } from './sun'
 
@@ -24,7 +24,7 @@ export const rules: Game<Evening> = {
   goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
   linger: LINGER,
   eye,
-  look: (r) => light(r, EVENING.long),
+  look: (r, s) => ({ ...light(r, EVENING.long), band: 'surf', hush: hushed(r, s) }),
   draw(r, sink, s, w) {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
