@@ -1,4 +1,4 @@
-import { cross, dot, mul, unit } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, unit } from '../../deadwatch/ending/mesh'
 import type { Frame, Quat, State, V3, Wheel } from '../types'
 
 // Which way things are turned. A quaternion [x, y, z, w] turns a thing's own axes (x ahead, y up, z to its right) into the map's.
@@ -83,4 +83,4 @@ export function wheelFrame(s: State, r: Wheel): Frame {
   return { ...f, o: [r.at[0] + up[0] * h + z[0] * side, r.at[1] + up[1] * h + z[1] * side, r.at[2] + up[2] * h + z[2] * side] }
 }
 export const along = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
-export { cross, dot, mul, unit }
+export { add, cross, dot, mul, unit }

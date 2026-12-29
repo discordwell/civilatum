@@ -1,7 +1,7 @@
 import type { V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { touching } from './ground'
-import { WHEEL } from './tuning'
+import { DT, WHEEL } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
 // and him on top of it.
@@ -15,6 +15,8 @@ export interface Bump {
   n: readonly [number, number]
   /** How far it has been moved. */
   by: number
+  /** Which end of it: 1 the front, -1 the back, 0 its middle or he himself. */
+  end: number
   at: V3
   who?: Near
 }
@@ -23,6 +25,8 @@ export interface Bump {
 export function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
   const [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   let found: Bump | null = null
+  // Something that is suddenly there moves it aside, and does not throw it.
+  let room = 0.1 + Math.hypot(r.v, r.side) * DT
   for (let pass = 0; pass < 3; pass++) {
     let worst: Bump | null = null
     for (const [d, up, ball] of head ? [...BALLS, HEAD] : BALLS) {
@@ -34,11 +38,13 @@ export function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean):
         const flat = Math.hypot(dx, dz)
         const by = Math.sqrt(Math.max(0, ball * ball - dy * dy)) - flat
         if (by <= (worst?.by ?? 1e-4) || flat < 1e-4) continue
-        worst = { n: [dx / flat, dz / flat], by, at: c.at, who: c.who }
+        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who }
       }
     }
     if (!worst) break
-    r.at = [r.at[0] + worst.n[0] * worst.by, r.at[1], r.at[2] + worst.n[1] * worst.by]
+    const by = Math.min(worst.by, room)
+    room -= by
+    r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
     if (!found || worst.by > found.by) found = worst
   }
   return found
