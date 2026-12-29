@@ -6,6 +6,8 @@ import { DT, clamp } from './tuning'
 
 type On = Lens | 'game'
 const GAME = 0.6
+/** Farther than this, in metres, it does not go over softly. */
+const CUT = 45
 interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart }
 interface Apart { at: V3; aim: V3; up: V3; wide: number }
 const all = new WeakMap<State, Lent>()
@@ -37,7 +39,9 @@ export function lent(w: World, s: State, own: Eye, calm: boolean, game?: Eye | n
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {
     const by = (now?.lens ?? was.on)!
-    blend = calm ? 0 : by === 'game' ? GAME : by.blend
+    // Somebody has set him down somewhere else, in the sky or in a room: a cut.
+    const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
+    blend = calm || far > CUT ? 0 : by === 'game' ? GAME : by.blend
     since = s.tick
     off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide }
   }

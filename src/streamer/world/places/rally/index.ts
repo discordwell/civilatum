@@ -78,7 +78,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.spot('start', ...flat(trackAt(...GRID[HIS])))
     site.spot('view', ...VIEW)
     ways(site)
-    site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
+    site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? []), !race))
     if (race) return
     site.actor(racers)
     site.actor(keeper)

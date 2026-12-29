@@ -4,7 +4,7 @@ import { begin, keep, keys, press, step } from './evening'
 import { showing } from './bugs'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
-import { drawMark } from './mark'
+import { drawBelt, drawMark } from './mark'
 import { map, mapOf } from './map'
 import { hushed, LINGER } from './lead'
 import { EVENING, type Evening } from './state'
@@ -29,6 +29,7 @@ export const rules: Game<Evening> = {
   draw(r, sink, s, w) {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
+    drawBelt(sink, r, s)
   },
   showing,
 }

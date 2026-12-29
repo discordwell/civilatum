@@ -384,14 +384,18 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | CAR GAME (1) | Drive to the green thing, three times. Everything is cardboard with its name on it, he believes what it says, and he makes every sound with his mouth. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
-| Last Exit | Pack the car, then outrun the storm. |
+| Last Exit | Pack the family into the car, what does not fit goes on the roof, and drive the tower 1,500 m away from a storm that eats the world. Everybody talks. |
 | MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
 | Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
 Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
-car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
-the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
+car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card.
+
+In Last Exit the same keys pack first: Space shoves the thing into the boot, or over the roof when there is no room, A, D, W and S
+move it (W past the top row puts it on the roof on purpose), E or Q turns it. On the road the tower leans out of every bend, and
+the family hang out of the windows on the side to steer to and scream it. The storm never ends a round: it takes a few things, and
+Grandma has a handbag. P is the pause. Rounds: evening, with a piano at night, with a cake, and home again after the storm.
 
 Big Cheese opens on its title, in letters as tall as a house, until you press anything; then you roll through it, and the whole island
 lies there. Nobody has to do anything on it:

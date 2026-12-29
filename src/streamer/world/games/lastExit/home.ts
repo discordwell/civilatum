@@ -232,7 +232,7 @@ export const back: Place = {
     const k = lawn(9.5, 5.6, 0.5)
     site.draw((s) => {
       kennel(s, k)
-      write(s, at(k, [1.2, 2.05, 0], tau / 4), 'storm (1)', { high: 0.24, wide: 1.6, lines: 1, seed: 3 })
+      write(s, at(k, [1.2, 1.88, 0], tau / 4), 'storm (1)', { high: 0.24, wide: 1.32, lines: 1, seed: 3 })
       puff(s, at(k, [2.2, 0.3, 0.9]), [0.3, 0.1, 0.3], hex(0x8fd0f2), 8)
       block(s, at(k, [2.2, 0.05, 0.9]), [0.45, 0.05, 0.45], hex(0xef273a), 0.03)
     }, { solid: true, seen: 200 })
