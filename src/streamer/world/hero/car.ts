@@ -6,6 +6,7 @@ import { at, block, blue, gold, ink, lathe, line, metal, red, tau, teal, white }
 import type { Car, CarModel, Frame, Shot, Sink, State } from '../types'
 import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
 import { bull, garage, tyreAt } from './garage'
+import { cues } from './cue'
 
 const books = part(m => {
   for (const [i, cover] of [red, teal, blue, gold].entries()) {
@@ -45,17 +46,25 @@ function model(kind: CarModel) {
   return shape
 }
 
-export interface Driver { foot: Frame; p: Pose; eye: number }
+export interface Driver { foot: Frame; p: Pose; eye: number; reins?: (body: Frame) => void }
 export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const { seat, radius, axle, track } = garage[r.model]
   const t = s.tick / 60
   const wagon = r.model === 'wagon'
   const springs = r.wheels.reduce((a, b) => a + b.press, 0) / 4
-  const pose = s.fall ? tumbling(s.fall.thing) : turned(r.at, r.yaw, r.roll, r.pitch)
-  const axles = r.air || s.fall ? pose : turned(r.at, r.yaw)
+  let pose = s.fall ? tumbling(s.fall.thing) : turned(r.at, r.yaw, r.roll, r.pitch)
+  // Pivot on the rear axle until the physics takes over at liftoff.
+  const { now, prev, enter, leave } = cues(s)
+  const lift = (now?.kind === 'wheelie' ? enter : 0) + (prev?.kind === 'wheelie' ? leave : 0)
+  if (lift && !r.air && !s.fall) {
+    const rear = at(pose, [-axle, radius, 0], 0, 0, lift * Math.max(0, 0.4 - r.pitch))
+    pose = at(rear, [axle, -radius, 0])
+  }
+  const axles = r.air || s.fall || lift ? pose : turned(r.at, r.yaw)
   const f = at(pose, [0, (0.5 - springs) * 0.28 - r.crouch * 0.19, 0])
-  stamp(m, model(r.model), f)
-  for (const [i, wheel] of r.wheels.entries()) {
+  const missing = s.act?.kind === 'nothing'
+  if (!missing) stamp(m, model(r.model), f)
+  if (!missing) for (const [i, wheel] of r.wheels.entries()) {
     const dir = i % 2 === 0 ? -1 : 1
     const hub = at(axles, [i < 2 ? axle : -axle, radius + (wheel.press - springs) * 0.28, dir * track],
       i < 2 ? -r.steer * 0.46 : 0, 0, -wheel.turn)
@@ -64,11 +73,11 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const pace = clamp(Math.abs(r.v) / 14)
   const bounce = Math.abs(Math.sin(t * 11)) * pace
   const ox = at(f, [5.61, bounce * 0.13, 0], -0.16 * r.steer, 0, -0.06 * bounce)
-  if (wagon) stamp(m, bull, ox, 0.89)
+  if (wagon && !missing) stamp(m, bull, ox, 0.89)
   const perch = at(f, seat)
   const wheel = at(perch, [0.74, 1.17, 0], 0, 0, -tau / 4 - 0.51)
   const steering = at(wheel, zero, r.steer * 0.52)
-  if (!wagon) stamp(m, rim, steering)
+  if (!wagon && !missing) stamp(m, rim, steering)
   const shock = clamp(Math.abs(r.vy) / 13 + Math.abs(springs - 0.5) * 1.38 + (r.air ? 0.42 : 0))
   const pedal = wagon ? 0 : clamp(s.input.drive * 1.5 - pace)
   const foot = at(perch, [0.18 * pedal, 0.684 + 0.34 * shock + bounce * 0.06 + pedal * 0.23, 0])
@@ -90,10 +99,15 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
     if (wagon) {
       if (s.fall) continue
       p.hands[i] = [0.78, 0.01 + d * 0.13 * Math.sin(t * 9), d * 0.54]
+    } else p.hands[i] = relative(body, atIn(steering, [-0.295, -0.044, 0.508 * d]))
+  }
+  const reins = (body: Frame) => {
+    for (const i of [0, 1] as const) {
+      const d = 2 * i - 1
       const a = atIn(body, p.hands[i]), b = atIn(ox, [1.61, 1.74, 0.59 * d + 0.42])
       const mid = add(mix3(a, b, 0.5), f.y, -0.63 + 0.14 * bounce)
       tube(m, along(bend(a, mid, b, 6, 1), () => 0.026, f.z), { c: ink, segs: 5, caps: false })
-    } else p.hands[i] = relative(body, atIn(steering, [-0.295, -0.044, 0.508 * d]))
+    }
   }
-  return { foot, p, eye }
+  return { foot, p, eye, reins: wagon && !missing ? reins : undefined }
 }

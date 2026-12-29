@@ -68,7 +68,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       const { frame, eye, look, more } = now.current
       const s = frame(time)
       const from = eye(world, s, w / h)
-      const hero = live(sink, world, s, lens(from, w, h), more)
+      const hero = live(sink, world, s, lens(from, w, h), more, look.style)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot })
       return shot

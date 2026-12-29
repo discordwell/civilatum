@@ -1,3 +1,4 @@
+import { rememberAct } from '../hero/cue'
 import type { Input, State, World } from '../types'
 import { bodiesNear } from './bodies'
 import { stepCar } from './car'
@@ -25,6 +26,7 @@ export { create } from './state'
 export type { Begin } from './state'
 
 export function step(w: World, s: State, input: Input = {}): void {
+  if (s.act || s.acting) rememberAct(s)
   s.tick++
   const squeaked = !!input.squeak && !s.input.squeak
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })

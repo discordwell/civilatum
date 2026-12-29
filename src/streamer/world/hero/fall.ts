@@ -8,6 +8,7 @@ import { T } from '../../roll/tuning'
 import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
 import type { Driver } from './car'
 import { bearing, relative, scale, size, tumbling } from './frame'
+import type { HeroFrames } from './props'
 import { mouse } from './mouse'
 import { drawWheel } from './wheel'
 
@@ -28,13 +29,13 @@ function stars(m: Sink, lid: Frame, shot: Shot, t: number, amount: number) {
 
 // Slide each paw onto the tread in the turning cheese's own frame. Stop at the
 // cut edge if the bite is in the way, and let go if he is out of reach.
-function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: number) {
+function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: number, whole = false) {
   const body = bodyOf(scale(foot, size), p)
   for (const i of [0, 1] as const) {
     const hand = atIn(body, p.hands[i])
     const [x, y, z] = relative(cheese, hand)
     const a = Math.atan2(x, -y)
-    const edge = (Math.sign(a) || 1) * Math.max(T.wedge, Math.abs(a))
+    const edge = whole ? a : (Math.sign(a) || 1) * Math.max(T.wedge, Math.abs(a))
     const gripZ = clamp(z, -0.48 * radius, 0.48 * radius)
     const rim = atIn(cheese, [Math.sin(edge) * radius, -Math.cos(edge) * radius, gripZ])
     const near = ease((0.82 - len(sub(hand, rim))) / 0.41)
@@ -44,12 +45,12 @@ function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: numbe
 
 /** The two centres and their angular motion belong to ride. His head, shoulders and
  * feet do the acting in between. Keep the last part relative to up/on even on a long drop. */
-export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
+export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames, driver?: Driver) {
   const thing = tumbling(f.thing)
   const him = tumbling(f.him)
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
-  // The engine says when he lies still, gets up, has the cheese in his arms and is on it: far off as long as nobody knows.
+  // Each tick stays in the far future until the engine knows when it happens.
   const since = (tick: number) => s.tick - tick
   const u = clamp(since(f.up) / Math.max(1, f.on - f.up))
   const t = s.tick / 60
@@ -107,7 +108,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.
   let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - hop)), 0])
-  if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) grip(p, foot, thing, s.ride.radius, heave * (1 - hop))
+  if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) {
+    grip(p, foot, thing, s.ride.radius, heave * (1 - hop), s.ride.whole)
+  }
   // His seat belt reels him in, with an extra bounce to clear the side of the car.
   if (driver) {
     const catchUp = ease((u - 0.08) / 0.9)
@@ -125,7 +128,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
       tube(m, along(bend(from, mid, to, 7, 1), () => 0.052, road.x, 0.42), { c: red, segs: 5, caps: false })
     }
   }
-  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1)
+  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames)
   stars(m, lid, shot, t, sit * (1 - onFeet))
   return lid
 }

@@ -1,10 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { clamp, dot, FLOATS, turned, type V3 } from '../../deadwatch/ending/mesh'
+import { clamp, dot, FLOATS, mix3, turned, type V3 } from '../../deadwatch/ending/mesh'
+import { ease } from '../../roll/math'
 import { bounds, studio } from '../../roll/props/studio'
 import '../../roll/props/part.css'
-import { example, eye, poses, shot, world } from './demo'
+import { camera, example, eye, groups, lens, poses, rides, stillTime, type Ride } from './demo'
+import { kinds } from './act'
 import { set } from './set'
-import { hero } from './index'
+import { sample } from './sample'
+import { garage } from './garage'
+import type { HeroFrames } from './props'
 import { Sheet } from './sheet'
 import './part.css'
 
@@ -13,16 +17,18 @@ const query = new URLSearchParams(location.search)
 export default function HeroRoom() {
   const [size, sheet] = useState([300, 120, 50].find(k => k === Number(query.get('sheet'))) ?? 0)
   const [pose, select] = useState(poses.find(v => v === query.get('pose')) ?? 'Trot')
+  const [ride, mount] = useState<Ride>('auto')
+  const [group, filter] = useState('All')
   const [lean, bank] = useState(0)
   const [hats, wear] = useState(clamp(Math.round(Number(query.get('hats')) || 0), 0, 30))
   const [playing, play] = useState(!query.has('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [spin, turn] = useState(playing)
-  const [time, seek] = useState(0)
+  const [spin, turn] = useState(playing && !kinds.includes(pose) && !groups.Mirror.includes(pose))
+  const [time, seek] = useState(playing ? 0 : stillTime(pose))
   const [device, refresh] = useState(0)
   const [count, triangles] = useState(0)
   const stand = useRef<HTMLCanvasElement>(null)
   const chase = useRef<HTMLCanvasElement>(null)
-  const angle = useRef({ yaw: 0.36, pitch: 0.19 })
+  const angle = useRef({ ...lens(pose) })
   const views = useRef<ReturnType<typeof studio>[]>([])
 
   useLayoutEffect(() => {
@@ -56,43 +62,63 @@ export default function HeroRoom() {
         start = (start + dt) % 12
         seek(start)
       }
-      const state = example(pose, start, lean, hats)
+      const state = example(pose, start, lean, hats, ride)
       views.current.forEach((v, i) => {
         const m = v.model
         m.clear()
         const { x, y, radius, car, water, from } = set(m, state, i === 0)
         const skip = m.n / FLOATS
-        hero(m, state, world, shot)
-        const { yaw, pitch } = i ? eye : angle.current
+        const mirror = groups.Mirror.includes(pose)
+        const viewer = i && !mirror ? eye : lens(pose)
+        const frames: HeroFrames = {}
+        sample(m, state, camera(viewer.yaw, viewer.pitch), pose, frames)
+        const { yaw, pitch } = i ? viewer : angle.current
         const air = state.ride.air ? 1.16 : 0
-        const extra = 6.7 * Math.log(1 + hats * 0.052) + air
+        const extra = (water ? 0 : 6.7 * Math.log(1 + hats * 0.052)) + air
         const canvas = i ? chase.current! : stand.current!
         const aspect = canvas.clientHeight / Math.max(1, canvas.clientWidth)
-        const center: V3 = [x, (water ? 0.72 : 1.58) + extra * 0.46 + y / 2, 0]
-        let fit = Math.max(5.2 - y + extra, (radius * 2 + (car ? 1.1 : 0.63)) * aspect)
+        const r = state.ride
+        const vanished = r.kind === 'car' && state.act?.kind === 'nothing'
+        const solo = state.foot
+        const middle = solo ? solo.o[1] + 0.76 : (water ? 0.72 : 1.58) + y / 2
+        const center: V3 = vanished
+          ? [garage[r.model].seat[0], garage[r.model].seat[1] + 1.28 + extra * 0.46, garage[r.model].seat[2]]
+          : [x, middle + extra * 0.46, 0]
+        let fit = Math.max((solo ? 2.48 : 5.2) - y + extra, (radius * 2 + (car ? 1.1 : 0.63)) * aspect)
+        if (vanished) fit = 2.84 + extra
         // Leave the lens still during the stride. Widen it only if he would leave
         // the picture (a tower over on its side, a flying driver or a very high eye).
         const view = turned(center, yaw, -pitch)
         const room = (d: V3) => {
-          const [lo, hi] = bounds(m, d, from)
+          const [lo, hi] = bounds(m, d, vanished ? skip * FLOATS : from)
           const c = dot(d, center)
           return 2.12 * Math.max(hi - c, c - lo)
         }
         fit = Math.max(fit, room(view.x) * aspect, room(view.y))
-        v.draw(yaw, pitch, 0, true, [], {
-          center, height: i ? Math.max(9.65, fit) : fit, floor: i ? y : y - 0.24, start: skip,
-        })
+        let height = i ? Math.max(9.65, fit) : fit
+        let aim = center
+        // The last shot in Last Exit. Leave the left view on him as the right one goes black.
+        if (i && frames.mouth && state.act?.kind === 'bite') {
+          const age = (state.tick - state.act.tick) / 60
+          const push = ease((age - 0.69) / 1.34)
+          aim = mix3(center, frames.mouth.o, ease(push * 1.88))
+          height *= (0.28 * Math.min(1, aspect) / height) ** push
+        }
+        v.draw(yaw, pitch, 0, true, [], { center: aim, height, floor: i ? y : y - 0.24, start: skip })
         if (i) triangles((m.n / FLOATS - skip) / 3)
       })
     }
     id = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(id)
-  }, [device, size, spin, playing, playing ? null : time, pose, hats, lean])
+  }, [device, size, spin, playing, playing ? null : time, pose, hats, lean, ride])
 
   const pick = (name: string) => {
     sheet(0)
     select(name)
-    seek(0)
+    angle.current = { ...lens(name) }
+    if (!kinds.includes(name) || size) mount('auto')
+    if (groups.Mirror.includes(name) || kinds.includes(name)) turn(false)
+    seek(playing ? 0 : stillTime(name))
     const url = new URL(location.href)
     url.searchParams.delete('sheet')
     url.searchParams.set('pose', name)
@@ -105,10 +131,19 @@ export default function HeroRoom() {
       {!size && <nav>
         <button aria-label="Previous pose" onClick={() => step(-1)}>‹</button>
         <select value={pose} onChange={e => pick(e.target.value)} aria-label="Pose">
-          {poses.map(p => <option key={p}>{p}</option>)}
+          {Object.entries(groups).map(([name, options]) => <optgroup key={name} label={name}>
+            {options.map(p => <option key={p}>{p}</option>)}
+          </optgroup>)}
         </select>
         <button aria-label="Next pose" onClick={() => step(1)}>›</button>
+        {kinds.includes(pose) && <select value={ride} aria-label="Ride" onChange={e => mount(e.target.value as Ride)}>
+          {Object.entries(rides).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+        </select>}
       </nav>}
+      {!!size && <select aria-label="Pose group" value={group} onChange={e => filter(e.target.value)}>
+        <option value="All">All poses</option>
+        {Object.keys(groups).map(key => <option key={key}>{key}</option>)}
+      </select>}
       <div>
         <button aria-pressed={!size} onClick={() => sheet(0)}>Stand</button>
         <button aria-pressed={!!size} onClick={() => sheet(size || 120)}>Pose sheet</button>
@@ -116,7 +151,7 @@ export default function HeroRoom() {
           <button key={k} aria-pressed={size === k} onClick={() => sheet(k)}>{k} px</button>)}
       </div>
     </header>
-    {size > 0 && <Sheet size={size} hats={hats} lean={lean} pick={pick}/>}
+    {size > 0 && <Sheet key={group} group={group} size={size} hats={hats} lean={lean} pick={pick}/>}
     <section hidden={!!size}>
       <figure>
         <canvas ref={stand} aria-label="Turntable" onPointerDown={e => {
@@ -129,7 +164,10 @@ export default function HeroRoom() {
         }}/>
         <figcaption><button aria-pressed={spin} onClick={() => turn(!spin)}>Turn</button></figcaption>
       </figure>
-      <figure><canvas ref={chase} aria-label="Chase camera"/><figcaption>Chase camera</figcaption></figure>
+      <figure>
+        <canvas ref={chase} aria-label="Chase camera"/>
+        <figcaption>{groups.Mirror.includes(pose) ? 'Mirror' : 'Chase camera'}</figcaption>
+      </figure>
     </section>
     <footer>
       {!size && <>
