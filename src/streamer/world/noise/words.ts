@@ -43,6 +43,11 @@ export const WORDS = {
   /** What the rules of CAR GAME (1) have him say besides (games/carGame/mouth.ts), each as long as it stands beside his head. */
   back: ['b i:150 _:20', { pitch: [[0, 520], [1, 515]], tight: 0.8 }, -26],
   meep: ['m i:115 _:60 m i:150 _:20', { pitch: [[0, 600], [1, 590]], tight: 0.9 }, -22],
+  eek: ['i:90 i:280 k', { pitch: [[0, 700], [0.3, 980], [1, 860]], tight: 0.9, shake: [17, 70] }, -23],
+  /** He scrapes along on his belly. */
+  krr: ['k R:430', { pitch: [[0, 190], [1, 170]], rough: 0.7, tight: 1, flutter: 34 }, -25],
+  /** The horn is stuck, and this is as long as one breath of it. */
+  beeeep: ['b i:5450', { pitch: [[0, 560], [0.6, 556], [1, 530]], tight: 0.8, shake: [5, 12] }, -25],
   brm: ['b B:120 m:60', { pitch: [[0, 210], [0.5, 260], [1, 215]] }, -27],
   bump: ['b U:40 m:60 p', { pitch: [[0, 340], [1, 260]] }, -26],
   fwap: ['f:70 w:30 A:80 p', { pitch: [[0, 420], [1, 330]] }, -25],
