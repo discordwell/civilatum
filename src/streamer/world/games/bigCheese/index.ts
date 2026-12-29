@@ -15,7 +15,7 @@ const game: Omit<Game<Rules>, 'id' | 'title' | 'goal'> = {
     opening.step(r.opening, s, input)
     arriving(r.seen, s)
   },
-  eye: (r, s, w, own) => islandEye(w, s) ?? opening.eye(r.opening, s, own),
+  eye: (r, s, w, own) => islandEye(w, s, own) ?? opening.eye(r.opening, s, own),
   key: (r, name, s) => opening.key(r.opening, name, s),
   draw: (r, sink) => opening.draw(r.opening, sink),
   bot: (): Input => ({ drive: 1 }),
