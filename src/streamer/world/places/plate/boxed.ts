@@ -27,7 +27,7 @@ export const goesOff = (x: number, z: number): Actor<{ blast: Blast | null; tick
     me.blast = blast
     me.tick = s.tick
     if (r.kind === 'wheel') r.help = Math.max(r.help, 40)
-    say(s, 'wall', 4, r.at, Math.min(1, blast.who.length / 40), `${blast.who.length}`)
+    say(s, 'burst', 4, r.at, Math.min(1, blast.who.length / 40), `${blast.who.length}`)
   },
   draw() {},
 })

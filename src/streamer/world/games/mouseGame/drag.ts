@@ -166,7 +166,7 @@ function lays(r: Rules, m: Dragging, s: State): void {
   if (next < N && reach > next * PIECE && s.tick - (m.laid[next - 1] ?? -99) > 9) {
     m.laid.push(s.tick)
     a.tk = s.tick
-    say(s, 'tack', 2, along(next * PIECE + 4), 0.8, `${next}`)
+    say(s, 'knock', 2, along(next * PIECE + 4), 0.8, 'brick')
   }
   const last = Math.max(0, m.laid.length - 1)
   const t = (s.tick - (m.laid[last] ?? 0)) / 60

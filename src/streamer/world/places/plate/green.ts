@@ -129,7 +129,7 @@ export function greenThing(site: Site, x: number, z: number): void {
       const away = Math.atan2(-dz, -dx)
       if (o.fled >= 2 || far < 3) {
         Object.assign(o, { faint: s.tick, way: -away, hides: false })
-        say(s, 'faint', 4, me.at, 1, 'green')
+        say(s, 'plop', 4, me.at, 1, 'green')
         return
       }
       o.fled++

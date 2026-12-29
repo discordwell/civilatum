@@ -2,7 +2,6 @@ import { add, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { TOP } from '../../places/plate/ground'
 import { place } from '../../places/plate/letters'
 import { newCar } from '../../ride/cars'
-import { say } from '../../ride/moments'
 import type { Eye, Game, Input, State } from '../../types'
 import { drawArrow, newArrow } from './arrow'
 import { bot } from './bot'
@@ -52,7 +51,6 @@ export const mouseGame: Game<Rules> = {
       if (!wakes(input)) return
       r.began = s.tick
       if (r.car) r.car = deleting.begin(s.tick)
-      say(s, 'go', 1, s.ride.at)
     }
     if (input.jump) r.used.jump = true
     if (input.lean) r.used.steer = true

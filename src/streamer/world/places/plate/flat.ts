@@ -109,7 +109,7 @@ export function flat(d: FlatDef): Actor<Flat> {
           me.a = stop * me.way
           // Once more up a little, and down.
           if (Math.abs(me.v) > 0.5) {
-            say(s, 'fwap', Math.abs(me.v) > 1.2 ? 2 : 1, d.at, Math.min(1, Math.abs(me.v) / 2.4), d.noise ?? 'card')
+            say(s, 'knock', Math.abs(me.v) > 1.2 ? 2 : 1, d.at, Math.min(1, Math.abs(me.v) / 1.6), d.noise ?? 'card')
             me.v *= -0.16
           } else Object.assign(me, { is: 2, v: 0, since: s.tick })
         }

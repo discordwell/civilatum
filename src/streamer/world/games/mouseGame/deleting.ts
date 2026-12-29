@@ -73,7 +73,7 @@ export function step(r: Rules, s: State, input: Input): void {
     rolling(d, c)
     limits(d, c)
     if (t > 3.4) shovel(s, c)
-    c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim') }
+    c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim'), motor: left(d, 'shell') }
     if (d.cut === CUTS.length) {
       // He looks at his paws. He looks at you.
       const since = t - CUTS[CUTS.length - 1].at
@@ -88,7 +88,7 @@ export function step(r: Rules, s: State, input: Input): void {
   if (d.scene === 'falls') {
     if (s.ride.air) return
     Object.assign(d, { scene: 'rolls', since: s.tick })
-    say(s, 'wow', 3, s.ride.at, 1)
+    say(s, 'phew', 3, s.ride.at, 1)
     return
   }
   const since = (s.tick - d.since) / 60
@@ -170,7 +170,7 @@ function words(r: Rules, d: Deleting, s: State, t: number): void {
   if (t < PUTS[k]) return
   place(s, 10 + k, o, toQuat(turned([0, 0, 0], (k % 2 ? 1 : -1) * 0.05)))
   a.tk = s.tick
-  say(s, 'tack', 2, o, 1)
+  say(s, 'knock', 2, o, 0.7, 'brick')
   d.words++
   sendTo(a, s, 0.16)
 }
@@ -191,7 +191,6 @@ function cuts(r: Rules, d: Deleting, s: State, c: Car, t: number): void {
   if (after) sendTo(a, s, Math.max(0.08, (after.at - after.mark - t) * 0.9))
   else sendTo(a, s, 0.7)
   if (next.what === 'shell') {
-    say(s, 'motor off', 3, c.at, 1)
     s.act = { kind: 'feet', tick: s.tick }
   }
   if (next.what === 'seat') s.act = { kind: 'nothing', tick: s.tick }

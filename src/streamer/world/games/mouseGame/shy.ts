@@ -49,7 +49,7 @@ export function stepShy(g: Shy, s: State, near: number): boolean {
   if (u > 1 && far < 2.1 && Math.abs(g.at[1] - he[1]) < 2.4) {
     g.faint = s.tick
     g.way = Math.atan2(-dz, dx)
-    say(s, 'faint', 4, g.at, 1, 'green')
+    say(s, 'plop', 4, g.at, 1, 'green')
     return true
   }
   if (u > 1 && far < near && g.ways.length) hop(g, s, g.ways.shift()!)

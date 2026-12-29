@@ -204,7 +204,7 @@ export const arrow = (c: Care): Actor<Arrow> => ({
   heard(me, s) {
     if (['marks', 'lifts', 'moves', 'sets', 'glass', 'carries', 'stops'].includes(me.does) || near(me.at, s.ride.at) > 25) return
     Object.assign(me, { does: 'glass', since: s.tick, was: me.at, job: null })
-    say(s, 'glass', 2, me.at, 1)
+    say(s, 'tock', 2, me.at, 1)
   },
   draw(me, sink, s, shot) {
     const t = (s.tick - me.since) / 60

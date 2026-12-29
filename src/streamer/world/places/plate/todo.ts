@@ -36,7 +36,7 @@ export function todo(site: Site, x: number, z: number): void {
       const inside = Math.abs(at[0] - x) < SIDE - 0.6 && Math.abs(at[2] - z) < SIDE - 0.6 && at[1] < TOP + 3 && (s.cast['plate.todo.0'] as Flat | undefined)?.is === 2
       if (inside && !me.been) {
         Object.assign(me, { been: true, since: s.tick })
-        say(s, 'tada', 5, at, 1)
+        say(s, 'tadaa', 5, at, 1)
         clap(s)
       }
       if (Math.hypot(at[0] - x, at[2] - z) > 40) me.been = false

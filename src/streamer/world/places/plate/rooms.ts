@@ -81,7 +81,7 @@ function wade(me: { in: number }, c: Cloth, s: State): void {
     if (me.in > 6 && !s.act) s.act = { kind: 'breath', tick: s.tick }
   } else if (was && s.act?.kind === 'breath') {
     s.act = null
-    say(s, 'puff', 2, r.at, Math.min(1, was / 300))
+    say(s, 'haah', 2, r.at, Math.min(1, was / 300))
   }
 }
 function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
