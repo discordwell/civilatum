@@ -134,11 +134,19 @@ export function newCar(model: CarModel, { at, yaw }: Spot): Car {
     kind: 'car', model, at, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, spin: [0, 0, 0],
     wheels: [0, 1, 2, 3].map(() => ({ press: REST, turn: 0 })), steer: 0, floor: 'road', air: 0, crouch: 0,
     drift: 0, push: 0, over: 0, held: [0, 0], trick: [0, 0], breath: 1, dent: 0, burst: 0, lost: [], bug: {},
+    ...(model === 'wagon' ? { ox: { turn: 0, high: 0, nod: 0 } } : null),
   }
 }
 
 /** The body as it stands, foot at the origin: flips, slope and wobble are all in it. */
 export const frameOf = (c: Car): Frame => turned(c.at, c.yaw, c.roll, c.pitch)
+/** The ground under its four wheels, as its body sees it: what its springs do is not in there. */
+export function soleIn(c: Car): Frame {
+  const k = CARS[c.model]
+  const [fl, fr, bl, br] = c.wheels.map((w) => w.press)
+  const [front, , side] = k.wheels[1]
+  return turned([0, ((fl + fr + bl + br) / 4 - REST) * k.travel, 0], 0, (-(fr + br - fl - bl) / (4 * side)) * k.travel, (-(bl + br - fl - fr) / (4 * front)) * k.travel)
+}
 /**
  * Wheel `i` in its place on the ground: x ahead, y up, steered, sprung and turned. The body's own frame has all its wobble,
  * the slope and the crouching in it, so this is all there is to add. `at`: where the middle of it is on the car one draws.

@@ -139,7 +139,13 @@ export function dusk(r: Rules, s: State, c: Car): void {
   s.night = Math.min(1, (s.tick - r.dark) / 50)
   if (s.tick - r.dark === LIGHTS) win(r, s)
 }
-export const done = (r: Rules, s: State, plan: Plan): void => (plan.sun ? enter(r, s, 'dusk') : win(r, s))
+/** The last green thing has fainted. If he has just come down on it out of the air, he first gets back into his car. */
+export function done(r: Rules, s: State, plan: Plan): void {
+  if (s.fall) {
+    if (r.scene !== 'lands') enter(r, s, 'lands')
+  } else if (plan.sun) enter(r, s, 'dusk')
+  else win(r, s)
+}
 
 // ---- the green car
 

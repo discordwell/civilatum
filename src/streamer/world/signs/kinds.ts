@@ -198,7 +198,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
   },
   banner(a) {
     const t = measure(a.text, { high: a.high })
-    const w = Math.max(a.wide, t.w + a.high * 2.4), h = a.high * 2
+    const w = Math.max(a.wide, t.w + a.high * 2.4), h = Math.max(a.high * 2, t.h + a.high * 0.9)
     const sag = w * 0.05, y = a.post + h / 2 + sag
     const hang = (z: number) => y - sag * (1 - ((2 * z) / w) ** 2)
     const poles = (s: Sink) => { for (const u of [-1, 1]) line(s, [0, 0, u * (w / 2 + 0.5)], [0, y + h * 0.85, u * (w / 2 + 0.5)], 0.13, u > 0 ? red : CHALK, 7) }
@@ -229,7 +229,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
   },
   tape(a) {
     const t = measure(a.text, { high: a.high })
-    const [w, h] = [t.w + a.high * 1.8, a.high * 1.75]
+    const [w, h] = [t.w + a.high * 1.8, Math.max(a.high * 1.75, t.h + a.high * 0.6)]
     return { w, h, top: h / 2, mass: 0.02, noise: 'card', draw(s, far) {
       const f = tip(face(0, 0.03), (dice(a.seed + 4) - 0.5) * 0.05)
       const zig = (x: number, k: number) => Array.from({ length: 6 }, (_, i): P2 => [x + (i % 2 ? 0.05 : -0.05) * h + (dice(a.seed + i + x) - 0.5) * 0.06 * h, k * (-h / 2 + (h * i) / 5)])

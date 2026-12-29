@@ -190,7 +190,8 @@ const evenly = (s: State, go: Input): boolean => {
   return r.kind === 'wheel' && !r.air && !s.rail && !r.lip && r.up[1] > 0.965 && Math.abs(r.lean) < 0.35 && Math.abs(go.lean ?? 0) < 0.5
 }
 
-function glide(s: State, to: V3): Input {
+/** The keys that carry him out of the sky to a point. */
+export function glide(s: State, to: V3): Input {
   const [dx, dz] = [(to[0] - s.ride.at[0]) / 5, (to[2] - s.ride.at[2]) / 5]
   const yaw = s.fall!.from.yaw
   const cut = (v: number): number => Math.max(-1, Math.min(1, v))

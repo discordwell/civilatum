@@ -1,15 +1,40 @@
-import { add, atIn, box, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, Sink, stamp, turned, within, type Frame } from '../../../deadwatch/ending/mesh'
 import { at, block, ink, line, metal, red, sides, white } from '../../../roll/props/kit'
+import { hatOf } from '../../hero/hats'
+import { find } from '../../isle/finds'
 import { topOf } from '../../isle/tower'
 import { say } from '../../ride'
 import { write } from '../../signs'
-import type { Actor, V3 } from '../../types'
+import type { Actor, Site, V3 } from '../../types'
 
 // MAX 5 m: a bar on two chains over the way in. At first he rolls through under it and thinks nothing of it. With seven hats
 // the topmost one knocks against it, tonk, and it swings. Crouching helps for a while; one day he goes round it.
 
 const HIGH = 5, HALF = 5.5, HUNG = 1.5
 interface BarMe { swing: number; v: number; knocked: number }
+
+/** The even tinier hat has stood on the bar since the first minute, six centimetres high. Only a tower that knocks against it gets it. */
+export function onTheBar(site: Site, f: Frame): void {
+  const spot = (swing: number): V3 => atIn(f, [Math.sin(swing) * -HUNG, HIGH + HUNG + 0.3 - HUNG * Math.cos(swing) + 0.25, 2.6])
+  const o = spot(0)
+  find(site, 'tinier', o[0], o[2], {
+    y: o[1], abs: true, large: 1,
+    given(s) {
+      const me = s.cast.bar as BarMe | undefined
+      return me?.knocked && s.tick - me.knocked < 3 ? spot(me.swing) : null
+    },
+    draws(sink, s, shot) {
+      const at = spot((s.cast.bar as BarMe | undefined)?.swing ?? 0)
+      if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < 70) stamp(sink, (part ??= made()), turned(at, 1.2))
+    },
+  })
+}
+let part: Sink | null = null
+function made(): Sink {
+  const s = new Sink()
+  hatOf('tinier').draw(s)
+  return s
+}
 
 export const bar = (f: Frame): Actor<BarMe> => ({
   id: 'bar', at: f.o, wakes: 140, seen: 260,

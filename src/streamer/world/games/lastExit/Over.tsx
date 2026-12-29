@@ -5,10 +5,11 @@ import { arrived, END } from './end'
 import type { Trip } from './state'
 import { YARD } from './home'
 import { mirrorOf } from './mirror'
+import { at as at_, LONG } from './way'
 
 const NAMES = { mom: 'Mom', kid: 'Kid', grandma: 'Grandma', dog: 'Dog', all: 'Everybody', radio: 'Radio' } as const
 
-export function Over({ r, s, shot }: { r: Trip; s: State; w: World; shot: Shot; press(key: string): void }) {
+export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot: Shot; press(key: string): void }) {
   const box = mirrorOf(r, s, shot.w), { now } = r.talk, small = shot.w < 500, packs = r.phase === 'pack'
   const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
   if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
@@ -19,7 +20,8 @@ export function Over({ r, s, shot }: { r: Trip; s: State; w: World; shot: Shot; 
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
     {now && !small && s.tick < now.to && !(t > (r.chase ? YARD.card : END.card)) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
       <b>{NAMES[now.who]}</b> {now.text}</p>}
-    {packs && !small && <Keys r={r} s={s} />}
+    {packs && !small && !r.paused && <Keys r={r} s={s} />}
+    {r.paused && <Glovebox r={r} go={() => press('p')} />}
     {r.chase ? t > YARD.card && <div className="exit-card"><h2>HOME</h2><p>storm (1)</p></div> : t > END.card && t < END.boot && <Postcard r={r} />}
   </div>
 }
@@ -30,6 +32,23 @@ function Postcard({ r }: { r: Trip }) {
   return <div className="exit-card">
     <h2>{r.level % 4 === 1 ? 'NO ROOMS YET' : 'GREETINGS FROM HERE'}</h2>
     {cake ? <p>{Array.from({ length: 7 - n + 1 }, (_, i) => 7 - i).map((k) => (k > n ? <s key={k}>{k}</s> : <span key={k}>{k}</span>))} TIERS</p> : <p>{n} of {r.all.length}</p>}
+  </div>
+}
+
+/** The road from the first metre to the last, as a line on paper. */
+const LINE = Array.from({ length: 105 }, (_, i) => at_((i / 104) * LONG)).map((p, i) => `${i ? 'L' : 'M'}${(p.x * 0.3).toFixed(1)} ${(p.z * 0.3).toFixed(1)}`).join('')
+/** The pause is the glove compartment: a map that somebody folded wrong. One crease works. */
+function Glovebox({ r, go }: { r: Trip; go(): void }) {
+  const here = at_(r.chase ? LONG - r.way : r.way)
+  return <div className="exit-glove" role="dialog" aria-label="Pause">
+    <div className="exit-map">
+      <svg viewBox="-170 -34 352 78" aria-hidden="true">
+        <path className="exit-line" d={LINE} />
+        <circle cx={here.x * 0.3} cy={here.z * 0.3} r="5.5" />
+        <text x="-166" y="-24">page 2 of 2</text>
+      </svg>
+      <button onClick={go} autoFocus>Resume</button>
+    </div>
   </div>
 }
 

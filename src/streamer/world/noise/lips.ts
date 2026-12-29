@@ -43,7 +43,7 @@ const horn = (): Wave => kept('lips.horn', () => level(say('b i:1250', { pitch: 
 /** What a game's rules say his mouth does (games/carGame/mouth.ts): then the ear says exactly the word that stands beside his head. */
 export type Spoken = NonNullable<Sounds['mouth']>
 /** Their words, where mine have another name. */
-const OTHER: Record<string, Word> = { air: 'gasp', erk: 'eerk', horn: 'meep', tada: 'tadaa', whistle: 'neeow' }
+const OTHER: Record<string, Word> = { air: 'gasp', erk: 'eerk', horn: 'meep', beep: 'beeeep', tada: 'tadaa', whistle: 'neeow' }
 
 /** Nothing has happened for a while, so the motor is the tune, every note anew: "brrm, brrm brrm". */
 function sings(steady: number): [hz: number, loud: number] | null {

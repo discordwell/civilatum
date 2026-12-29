@@ -6,6 +6,7 @@ import type { Car, Input, State } from '../../types'
 import { LOO, STOP } from './desert'
 import type { Trip } from './state'
 import { goOf, setGo } from './drive'
+import { roundOf } from './goods'
 import { has, sense } from './odd'
 import { at, beside, GAP } from './way'
 
@@ -37,6 +38,8 @@ export function stepWait(r: Trip, s: State, input: Input): boolean {
   if (now(0.02)) say(s, 'handbrake', 2, c.at)
   if (now(WAIT.stands)) say(s, 'quiet', 1, c.at)
   if (now(WAIT.in)) say(s, 'loo.shut', 1, kidAt(WAIT.in))
+  // One hears it on the tin.
+  if (roundOf(r.level).goes === 'storm' && t > WAIT.in && t < WAIT.flush - 0.4 && s.tick % 9 === 0) say(s, 'drip', 1, kidAt(WAIT.in))
   if (now(WAIT.flush)) say(s, 'flush', 2, kidAt(WAIT.in))
   if (now(WAIT.comes)) say(s, 'loo.open', 1, kidAt(WAIT.in))
   if (now(WAIT.slam)) say(s, 'door', 2, c.at)
