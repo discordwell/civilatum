@@ -520,7 +520,14 @@ export interface Look {
   front?: { x: number; way: 1 | -1 } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
-export interface Eye { at: V3; aim: V3; up: V3; wide: number }
+export interface Eye {
+  at: V3
+  aim: V3
+  up: V3
+  wide: number
+  /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
+  on?: V3
+}
 export interface Shot extends Eye {
   w: number
   h: number

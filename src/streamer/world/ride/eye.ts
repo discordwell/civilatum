@@ -195,5 +195,5 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(near / c.back)
   const aim: V3 = [c.at[0] + right[0] * past + f[0] * on, c.at[1] + 0.35 - c.drop * 1.5 - c.sky * 2.4 + Math.sin(t * 83 + 1) * shake * 0.1, c.at[2] + right[2] * past + f[2] * on]
   const roll = calm ? 0 : c.roll
-  return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide }
+  return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]] }
 }
