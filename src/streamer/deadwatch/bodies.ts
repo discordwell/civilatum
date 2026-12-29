@@ -139,6 +139,11 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
   const seat = seated(g, u)
+  if (g.ticket?.sly && g.act === 'walk') {
+    // On the tips of his toes, knees bent, as if that made him smaller.
+    drop = 0.13 + 0.05 * Math.sin(stride * 2)
+    lean += 0.3
+  }
   if (seat > 0) {
     // Off the bench the head goes forward first, then the knees do the rest.
     drop = lerp(drop, 0.92 - SEAT_H / size, seat)

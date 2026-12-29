@@ -111,7 +111,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
     const spread = s * width
     const hip = point(hips, spread * .102, .012, 0)
     const k = s * swing
-    const lift = max(0, -cos(step) * s) * (run ? .25 : s > 0 ? .116 : .062) * (1 - fall)
+    const lift = max(0, -cos(step) * s) * (run ? .25 : hides ? .3 : s > 0 ? .116 : .062) * (1 - fall)
     const ankle = leg(p.feet, .13 * spread + .13 * s * fall, .105 + lift * (1 - seat),
       mix(k * (run ? .36 : .24) + fall * .77, .43 + .05 * s * sin(style), seat))
     const knee = leg(hips, .119 * spread + s * fall * .11, mix((-.434 + lift * .72) * (1 - fall) - .094 * fall, .012, seat),

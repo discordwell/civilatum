@@ -203,17 +203,18 @@ function getUp(s: DeadwatchState, q: Queue, id: number, events: DeadwatchEvent[]
   return g
 }
 
-/** `n` of those who wait: the big one in his turn, and nobody the first calls bring from where one cannot see him. */
+/** `n` of those who wait, or as many as there are: the big one in his turn, and the first of a round from where one sees him get up. */
 function choose(s: DeadwatchState, q: Queue, n: number): number[] {
   const out: number[] = []
   const last = q.calls.length <= 1
-  // The first of a round are in the middle of the picture, whichever way one stands at the window.
-  const plain = s.t - s.roundAt < 6
   for (let i = 0; i < n; i++) {
-    const free = q.waiting.filter((g) => g.act === 'sit' && !out.includes(g.id) && (!plain || (Math.abs(g.x - 11.5) < 4.6 && g.z > 3)))
+    const free = q.waiting.filter((g) => g.act === 'sit' && !out.includes(g.id))
     const big = s.brutes > 0 && last ? free.find((g) => g.kind === 'brute') : undefined
+    const others = free.filter((g) => g.kind !== 'brute')
+    const middle = s.t - s.roundAt < 6 ? others.filter((g) => Math.abs(g.x - 11.5) < 4.6 && g.z > 3) : []
+    if (!big && others.length === 0) break
     if (big) s.brutes--
-    out.push((big ?? pick(s, free.filter((g) => g.kind !== 'brute'))).id)
+    out.push((big ?? pick(s, middle.length ? middle : others)).id)
   }
   return out
 }
@@ -261,7 +262,12 @@ export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]):
   } else if (call.kind === 'sly') {
     // From an outer seat, along the wall.
     const quiet = q.waiting.filter((g) => g.kind === 'walker' && g.hp > 0 && g.act === 'sit')
-    const at = quiet.sort((a, b) => Math.abs(b.x - 11.5) - Math.abs(a.x - 11.5))[Math.floor(between(s, 0, Math.min(8, quiet.length)))] ?? q.waiting[0]!
+    const at = quiet.sort((a, b) => Math.abs(b.x - 11.5) - Math.abs(a.x - 11.5))[Math.floor(between(s, 0, Math.min(8, quiet.length)))]
+    if (!at) {
+      // Nobody left who would dare: they come when they are called.
+      q.calls.unshift({ kind: 'numbers', n: Math.min(2, call.n) })
+      return count(s, q)
+    }
     const g = getUp(s, q, at.id, events, { sly: true })
     g.pace = 1.15
     q.sly = { id: g.id, crowd: call.n - 1 }

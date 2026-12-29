@@ -152,12 +152,15 @@ export function layOut(def: {
 export const cellOf = (m: Ground, x: number, z: number): number =>
   Math.max(0, Math.min(m.rows - 1, Math.floor(z))) * m.cols + Math.max(0, Math.min(m.cols - 1, Math.floor(x)))
 
-/** The square a body stands in; with a foot in one that a box fills in part, the free one beside it that is nearest. */
+/**
+ * The square one gets to a body by: the one it stands in, or, where that is a doorway the dead do not use or filled in part by a
+ * box, the nearest beside it.
+ */
 export function squareOf(m: Ground, x: number, z: number): number {
   const at = cellOf(m, x, z)
-  if (m.open[at]) return at
+  if (m.walkable[at]) return at
   const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({ x: x + 0.6 * dx!, z: z + 0.6 * dz! }))
-  const free = beside.map((p) => cellOf(m, p.x, p.z)).filter((c) => m.open[c])
+  const free = beside.map((p) => cellOf(m, p.x, p.z)).filter((c) => m.walkable[c])
   const off = (c: number): number => Math.hypot((c % m.cols) + 0.5 - x, Math.floor(c / m.cols) + 0.5 - z)
   return free.sort((a, b) => off(a) - off(b))[0] ?? at
 }
