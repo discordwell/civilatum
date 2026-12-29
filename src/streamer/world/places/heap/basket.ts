@@ -11,8 +11,8 @@ import { CLIMB } from './shape'
 /** The basket's foot, in heights of the climb. */
 const BASE = -7.22
 const RIM = BASE + 6.4
-/** Metres at which the small triangles go, and how large the others are, in square metres. */
-const NEAR = 75, LARGE = 0.47
+/** Metres at which the small triangles go, and how large the others are, in square metres. The smallest nobody sees from outside. */
+const NEAR = 75, LARGE = 0.47, TINY = 0.03
 
 /** A run of corners, as it is in the climb's own list. */
 interface Run { data: Float32Array; from: number; to: number }
@@ -27,7 +27,8 @@ function area(d: Float32Array, i: number): number {
 function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
   s.room((to - from) / FLOATS)
   for (let i = from; i < to; i += three) {
-    if (area(data, i) >= LARGE !== large) continue
+    const size = area(data, i)
+    if (size < TINY || size >= LARGE !== large) continue
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!

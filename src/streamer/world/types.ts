@@ -1,4 +1,5 @@
 import type { ComponentType, FC } from 'react'
+import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -77,7 +78,7 @@ export interface Place {
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
    * By places/heap, whose top is the climb of roll/. */
-  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
+  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
   covers?(s: State): boolean
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
