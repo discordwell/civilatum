@@ -10,7 +10,7 @@ import { SEATS } from './wagon'
 
 export type Who = 'mom' | 'kid' | 'grandma' | 'dog'
 /** What the game says about somebody: how loud he is, which way he looks (to the left above 0), whether he sleeps. */
-export interface Mood { talk: number; look: number; sleep: number; wave: number; point: number }
+export interface Mood { talk: number; look: number; sleep: number; wave: number; point: number; /** Mom's paper; Grandma's handbag, 0 to 1. */ map?: number; swing?: number }
 export const calm = (): Mood => ({ talk: 0, look: 0, sleep: 0, wave: 0, point: 0 })
 
 const FOLK = { mom, kid, grandma, dog }
@@ -39,7 +39,7 @@ export function rider(s: Sink, body: Frame, who: Who, m: Mood, hang: number, ben
   FOLK[who](s, f, {
     sit: 1, out, lean: bend * 0.4 * (1 - u) + shake, look: m.look * (1 - u) + out * -0.35,
     talk: Math.max(m.talk, u * (0.65 + 0.35 * Math.sin(tick * 0.7 + a[2] * 3))), sleep: m.sleep * (1 - u),
-    wave: Math.max(m.wave, u * (0.86 + shake)), point: Math.max(m.point, u * (0.8 - shake)),
+    wave: Math.max(m.wave, u * (0.86 + shake)), point: Math.max(m.point, u * (0.8 - shake)), scream: u > 0.5 ? 1 : 0, ...(who === 'mom' && m.map && u < 0.3 ? { map: m.map } : null), ...(m.swing === undefined ? null : { swing: m.swing }),
   } as never)
 }
 

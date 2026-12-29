@@ -1,5 +1,5 @@
 // Last Exit: pack a family into a station wagon and drive it away from a storm that eats the world.
-import { atIn, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import type { Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { PACKED } from '../../places/exit/luggage'
 import { say } from '../../ride'
@@ -24,7 +24,7 @@ import { mouth, newTalk, stepTalk, speak } from './talk'
 import { newTower, stepTower } from './tower'
 import { wagon } from './wagon'
 import { pulls, stepJump, stepWait, WAIT } from './trip'
-import { depth, faceAt, faces, head, wall } from './wall'
+import { depth, faceAt, head, reaches, wall } from './wall'
 import { along, at, beside, LONG } from './way'
 
 const car = (s: State) => s.ride as Car
@@ -86,17 +86,15 @@ export const lastExit: Game<Trip> = {
   },
   draw(r, sink, s) {
     const c = car(s)
-    const { far } = faces(r, s.tick), stands = r.storm.x - depth(r.storm.deep).wall
-    wall(sink, stands, faceAt(r, c.at), s.tick, far, r.jump ? 15 : 0)
-    if (r.phase === 'drive' && r.storm.reach > 0.02) head(sink, [stands, 0, c.at[2]], frameOf(c), r.storm.reach, faces(r, s.tick).near, s.tick)
-    const mouth: V3 | null = r.storm.reach > 0.02 ? atIn(frameOf(c), [-5.6, 1.6, 0]) : null
+    const stands = r.storm.x - depth(r.storm.deep).wall, end = scenery(sink, r, s)
+    wall(sink, r, stands, c.at, s.tick, end)
+    const mouth = reaches(r) ? head(sink, r, [stands, 0, faceAt(r, c.at)], frameOf(c), s.tick) : null
     drawDropped(sink, r, mouth, s.tick)
-    scenery(sink, r, s)
   },
   hero(r, sink, s) {
     const c = car(s), t = since(r, s), packs = r.phase === 'pack'
     const door = packs ? 1 : r.phase === 'out' ? 1 - ease(t / 0.18) : 0
-    const { body, seat, roof } = wagon(sink, frameOf(c), c, door, r.hang)
+    const { body, seat, roof } = wagon(sink, frameOf(c), c, { door }, r.hang)
     const bend = clamp((c.steer * c.v) / 22, -1, 1) * -1
     bootful(sink, body, r.boot, s.tick)
     people(r, sink, s, body, seat, bend)
@@ -133,9 +131,9 @@ function people(r: Trip, sink: Sink, s: State, body: Parameters<typeof rider>[1]
     // Whoever talks turns to the others; the others now and then turn to him.
     else if (now?.who === who) m.look = Math.sin(now.from) * 0.7
     else m.look = Math.sin(tick / 70 + who.length * 2) * 0.4
-    if (who === 'mom' && !packs) m.point = 0.35
+    if (who === 'mom' && !packs) m.map = 1
     if (now?.who === 'all') m.wave = m.point = 0.9
-    if (who === 'grandma' && hits < 60) Object.assign(m, { wave: hits < 9 ? 1 : 1 - hits / 60, look: 2.4, talk: 1 })
+    if (who === 'grandma' && hits < 60) Object.assign(m, { swing: hits < 8 ? hits / 8 : 1 - (hits - 8) / 52, look: 2.4, talk: 1 })
     // Not even a look at Dad.
     if (tick - r.sad < 260 && tick - r.sad > 100) Object.assign(m, { look: who === 'mom' ? 1.4 : who === 'kid' ? -1.4 : 1.4, talk: 0 })
     rider(sink, body, who, m, r.hang, bend, tick)
