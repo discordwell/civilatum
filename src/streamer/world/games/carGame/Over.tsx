@@ -1,7 +1,7 @@
 import type { Car, Shot, State, V3, World } from '../../types'
 import { add, sub } from '../../../deadwatch/ending/mesh'
 import { heart, HUGE } from '../../ride/cars'
-import { mirrorAt, mirrored } from './eye'
+import { mirrorAt, mirrored } from './light'
 import { Said, Written } from './Said'
 import type { Rules } from './state'
 

@@ -14,7 +14,7 @@ import { waterAt } from './water'
 // The car stops and he does not. He flies, bounces, slides, sits. The car comes bounding after him like a dog, scoops him up,
 // and on they go from where he came to lie: whoever flies far has got somewhere.
 
-const HIM = {
+export const HIM = {
   r: 0.6, g: 17,
   /** How well A and D steer him, m/s². */
   steer: 10,
