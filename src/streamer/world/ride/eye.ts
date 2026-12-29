@@ -179,7 +179,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.faced = face
   const half = w.map.half
   c.out = ease(c.out, Math.max(Math.abs(r.at[0]), Math.abs(r.at[2])) > half && r.at[1] < (w.map.sea ?? 0) ? 1 : 0, 6)
-  if (s.tick % 6 < dt * 60 && c.out < 0.05) look(c, s, see)
+  if (s.tick % 6 < dt * 60 && c.out < 0.05) look(c, w, s, see)
   const view = VIEWS[c.view]!
   c.aside = ease(c.aside, loop ? 1.3 : view.aside, loop ? 5 : 3)
   // Into the bend. Rolling backwards it waits where it is.
@@ -205,7 +205,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   const need = c.out > 0.05 ? 0 : lifted(c, w, s, see)
   c.lift = ease(c.lift, need, need > c.lift ? 14 : 4)
   // Nearer in good time, and back again at leisure.
-  const room = c.out > 0.1 ? 99 : soon(c, s, see)
+  const room = c.out > 0.1 ? 99 : soon(c, w, s, see)
   const near = Math.min(c.free, c.back)
   c.free = room < near ? Math.max(room, near - VIEW.pulls * dt) : ease(near, Math.min(room, c.back), 2.5)
   c.over = ease(c.over, VIEWS[c.view]!.up < 0 || past(see, himself(s, see), stands(c, 1)) < 1 ? 0 : 1, 9)
@@ -230,25 +230,33 @@ function deep(w: World, r: Wheel): number {
   return most
 }
 
-/** Where he will be in `t` seconds if he goes on like this: how far from here, and how he faces. */
-function going(c: Cam, s: State, t: number): { by: V3; face: number } {
-  if (s.fall) return { by: s.tick < s.fall.still ? [s.fall.him.v[0] * t, 0, s.fall.him.v[2] * t] : [0, 0, 0], face: facing(s) }
-  const v = s.rail ? 0 : s.ride.v
-  const f = ahead(facing(s) + (c.spin * t) / 2)
-  return { by: [f[0] * v * t, 0, f[2] * v * t], face: facing(s) + (v ? c.spin * t : 0) }
+/** Where he will be in `t` seconds if he goes on like this: how far from here, up and down too, and how he faces. The eye comes after him, down only half as far. */
+function going(c: Cam, w: World, s: State, t: number): { by: V3; eye: V3; face: number } {
+  const face = facing(s)
+  const falls = (vy: number, y: number): number => Math.max(vy * t - 7 * t * t, (w.solid.under(s.ride.at[0], y + 0.5, s.ride.at[2])?.y ?? y - 9) - y)
+  const to = (x: number, y: number, z: number, turn = 0): { by: V3; eye: V3; face: number } => ({ by: [x, y, z], eye: [x, y / 2, z], face: face + turn })
+  if (s.fall) {
+    if (s.tick >= s.fall.still) return to(0, 0, 0)
+    const { v } = s.fall.him
+    return to(v[0] * t, t ? falls(v[1], s.ride.at[1]) : 0, v[2] * t)
+  }
+  if (s.rail || !t) return to(0, 0, 0)
+  const f = ahead(face + (c.spin * t) / 2)
+  const r = s.ride
+  return to(f[0] * r.v * t, r.air ? falls(r.vy, r.at[1]) : 0, f[2] * r.v * t, r.v ? c.spin * t : 0)
 }
 const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const from = (c: Cam, yaw: number, back: number, up: number): V3 => [c.at[0] - Math.cos(yaw) * back, c.at[1] + up, c.at[2] + Math.sin(yaw) * back]
 
 /** How good one of its views is, now and in a moment: 1 for all of him from as far as it likes. */
-function worth(c: Cam, s: State, see: Sight, i: number): number {
+function worth(c: Cam, w: World, s: State, see: Sight, i: number): number {
   const { aside, up, back, cost } = VIEWS[i]!
   const far = (c.back / VIEWS[c.view]!.back) * back
   const [h, v] = [himself(s, see), Math.abs(s.ride.v)]
   let most = 1
   for (const t of s.fall ? [0, VIEW.soon / 2] : v > 1.5 && !s.rail ? [0, VIEW.soon] : [0]) {
-    const { by, face } = going(c, s, t)
-    const eye = plus(from(c, face + aside, far, VIEW.up + up), by)
+    const { by, eye: along, face } = going(c, w, s, t)
+    const eye = plus(from(c, face + aside, far, VIEW.up + up), along)
     most = Math.min(most, past(see, plus(h, by), eye))
     if (t || most < 0.5) continue
     // All of him, if he stands about; and what he has fallen off.
@@ -259,10 +267,10 @@ function worth(c: Cam, s: State, see: Sight, i: number): number {
 }
 
 /** Which way it can see him: it stays where it is as long as it can. */
-function look(c: Cam, s: State, see: Sight): void {
+function look(c: Cam, w: World, s: State, see: Sight): void {
   if (s.tick - c.since < 20 && c.hid < VIEW.waits) return
-  const now = worth(c, s, see, c.view) + VIEWS[c.view]!.cost
-  if (now > 0.92 && (c.view === 0 || worth(c, s, see, 0) < 0.95)) return
+  const now = worth(c, w, s, see, c.view) + VIEWS[c.view]!.cost
+  if (now > 0.92 && (c.view === 0 || worth(c, w, s, see, 0) < 0.95)) return
   // With a roof or a wall between here and there it does not go through it: it cuts. It would rather not.
   const here = stands(c)
   const cuts = ({ aside, up, back }: (typeof VIEWS)[number]): boolean =>
@@ -270,7 +278,7 @@ function look(c: Cam, s: State, see: Sight): void {
   let [best, most, at] = [c.view, now - VIEWS[c.view]!.cost + 0.1, false]
   VIEWS.forEach((view, i) => {
     if (i === c.view) return
-    const k = worth(c, s, see, i)
+    const k = worth(c, w, s, see, i)
     if (k <= most) return
     const through = cuts(view)
     if (k - (through ? 0.15 : 0) > most) [best, most, at] = [i, k - (through ? 0.15 : 0), through]
@@ -288,12 +296,12 @@ function cut(c: Cam, s: State, see: Sight, i: number): void {
 }
 
 /** How far back it may be now, so that coming nearer steadily is enough for all that will come in between. */
-function soon(c: Cam, s: State, see: Sight): number {
+function soon(c: Cam, w: World, s: State, see: Sight): number {
   let most = 99
   const h = himself(s, see)
   for (const t of [0, VIEW.soon / 2, VIEW.soon]) {
-    const { by } = going(c, s, t)
-    const eye = plus(from(c, c.yaw + c.turning * t * 0.7, c.back, c.up + c.lift), by)
+    const { by, eye: along } = going(c, w, s, t)
+    const eye = plus(from(c, c.yaw + c.turning * t * 0.7, c.back, c.up + c.lift), along)
     const u = past(see, plus(h, by), eye)
     if (u < 1) most = Math.min(most, Math.max(VIEW.nearest, u * c.back - VIEW.room) + VIEW.pulls * t)
     if (s.rail || (!s.fall && Math.abs(s.ride.v) < 1)) break

@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the cheese in the open: falls, the log, the fan
+
+- **What**: a fall ends after 6 s at the latest (`ride/fall.ts` `end` 12 -> 5.3 and `late` 3.6, new); a plain one 2.2 -> 2.35 s, because he heaves the cheese up now
+  (`heave` 0.26 -> 0.36, `hop` 0.2 -> 0.27). On the log in deep water whoever pedals and does nothing else is thrown after 4 to 5 s (`SEA.rolls` 2.8, `rocks` 21, `calms` 0.7, all new).
+  The fan of the park blows 18 m/s and not 9.
+- **Why**: a cheese that had rolled away kept him waiting for 12 s; the pond and the fan did nothing one could feel.
+- **Expect**: nobody waits for his cheese. Who holds W across a pond falls in and gets his ring; letting go for a moment, or steering against it, keeps him dry.
+- **Measured**: beginner 2.4 falls a minute on the park's course, average 1.5, as before. The pond with W alone: in it 12 times of 12; letting go or steering: 0 of 12. Past the fan he leans 0.28 at most (0.13).
+
 ## 2026-12-28: games with no end, on the open world's engine
 
 - **What**: a playtest of a game on the new engine has no cap (`ENGINE` in `builds/ladder.ts`; none is swapped in yet). A round won makes the next
