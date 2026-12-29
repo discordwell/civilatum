@@ -48,7 +48,7 @@ export function cover(site: Site, enter: (s: State) => void): void {
             r.help = 20
           }
         }
-        if (!s.fall && over && r.at[1] < y - 4.4 && r.at[1] > y - 40) enter(s)
+        if (!s.fall && over && r.at[1] < y - 3.6 && r.at[1] > y - 40) enter(s)
         // When he is long gone somebody has laid it out again.
         if (s.tick - m.fold > 60 * 14 && Math.hypot(dx, dz) > 45) Object.assign(m, { fold: 0, times: 0, sag: 0 })
       }
@@ -102,9 +102,10 @@ function tongue(site: Site, y: number): void {
   site.draw((s) => {
     // Its edge below is dark: one looks down into nothing.
     for (const [x, z, a] of [[-1.93, 0, 0], [1.93, 0, Math.PI], [0, -1.93, -Math.PI / 2], [0, 1.93, Math.PI / 2]] as const) {
-      const g = at(f, [x, -2.6, z], a)
-      s.quad(atIn(g, [0, -2.6, -2]), atIn(g, [0, -2.6, 2]), atIn(g, [0, 2.6, 2]), atIn(g, [0, 2.6, -2]), g.x, hex(0x07070c), STUFF.flat)
+      const g = at(f, [x, -1.7, z], a)
+      s.quad(atIn(g, [0, -1.7, -2]), atIn(g, [0, -1.7, 2]), atIn(g, [0, 1.7, 2]), atIn(g, [0, 1.7, -2]), g.x, hex(0x07070c), STUFF.flat)
     }
-    s.quad(atIn(f, [-2, -5.2, 2]), atIn(f, [2, -5.2, 2]), atIn(f, [2, -5.2, -2]), atIn(f, [-2, -5.2, -2]), f.y, hex(0x020204), STUFF.flat)
+    // It ends a hand above the sea, which would show down there.
+    s.quad(atIn(f, [-2, -3.4, 2]), atIn(f, [2, -3.4, 2]), atIn(f, [2, -3.4, -2]), atIn(f, [-2, -3.4, -2]), f.y, hex(0x020204), STUFF.flat)
   }, { seen: 120 })
 }
