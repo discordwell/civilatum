@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, night: what else the newcomers ran into
+
+- **What**: a match of Deadwatch stands still for up to 20 s while he reads a letter or writes to a Claude (`deadWait()`), as it did while he typed a line. T, Alt+S and the button shout a name out at once; until now that cost
+  a keys player a line to type. A sponsor's line typed without its dots and capitals is the whole line. Small talk between two viewers rests six days (`CHAT.longRestSec`), it had rested one. A new build's title stays 9 s (`BUILD.titleSec`, it was 5).
+- **Why**: three lives gone over one letter, twice; three newcomers of three could not say what T was for; "soup is ready" read three times; one typed the ad and the bar stood a hair short of full.
+- **Expect**: a few more names shouted out and a few more ads paid by whoever plays with keys alone, some $500 a day. Nothing for a microphone.
+- **Not changed**: a newcomer sat 18 minutes between the beta and 1.0, most of it without money, after balls that Claude dropped for her. Scripted players need 7 to 11 minutes, and there no Claude waits for money (`person`, `beginner`, `average`, `keys`,
+  `expert`, 6 seeds each).
+- **What happened**:
+
 ## 2026-12-29, what three newcomers said of the first evening and of sponsors
 
 - **What**: while day 1 still teaches, viewers never go under the number it opened with, and interest does not fall while a lesson is up. After the lessons day 1 has 85 s left (`INTRO.restSec`, it was 30).
