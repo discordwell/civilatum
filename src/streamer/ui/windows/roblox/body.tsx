@@ -62,6 +62,8 @@ function Idle({ s, cover, spot }: { s: GameState; cover: Cover | null; spot: Ret
  */
 export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focused && !s.clock.paused
 
+/** In his first so many games Escape stands there by itself: a stranger who was stuck never saw it (2026-12-29). */
+const NEW = 2
 /** A report with nothing broken to report says so this long, in seconds. */
 const NOTHING_SEC = 1.8
 
@@ -186,8 +188,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
           ) : (
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
-          {/* There with the pointer, or while Alt is held; and by itself when something waits for it. */}
-          <button className={waits ? 'waits' : done ? '' : 'stop'} onClick={() => view.current?.quit()}>
+          {/* There with the pointer, or while Alt is held; and by itself in his first games, and when something waits for it. */}
+          <button className={waits ? 'waits' : done || s.build.played.length <= NEW ? '' : 'stop'} onClick={() => view.current?.quit()}>
             <kbd className="sm-cap">{done && !waits ? '↵' : 'Esc'}</kbd>
             {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
@@ -251,8 +253,9 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
   return k.key === 'Enter' ? 'play' : null
 }
 
-/** Play and what is beside it, or Report a bug and Stop, need this much beside your face; with less they stand over it. */
+/** Report a bug and Stop need this much beside your face, and Play, which gets smaller there, this much; with less they stand over it. */
 const LEAST_BESIDE = 230
+const IDLE_BESIDE = 160
 /** Play alone, while your face has grown over the rest for a light. */
 const PLAY_BESIDE = 100
 
@@ -280,7 +283,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   if (over && asked) askedOver.current = over.at
   const ready = publishable(s) && !pt && (!over || askedOver.current === over.at)
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : on ? LEAST_BESIDE : IDLE_BESIDE)}>
       {on ? (
         <Play
           key={on.seed}

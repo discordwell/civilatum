@@ -1,6 +1,6 @@
 // The lights behind the game: green, be thrilled; red, be furious. A game's big moment turns them on (light), the face is
 // judged while they last, and chat says what it thinks of it.
-import { lightLines } from '../../../content/lights'
+import { HELD, lightLines } from '../../../content/lights'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump } from '../audience'
@@ -27,6 +27,9 @@ const OPPOSITE: Record<Feeling, Expr> = { happy: 'frustrated', angry: 'happy' }
 const wordsFor = (l: Light, face: Light['face']): number =>
   l.cue !== 'lesson' ? 3 : l.rightSec > 0 ? 0 : face === 'right' ? 5 : 3
 
+/** How much of the face he has to hold he has held, 0 to 1. Then it is nailed, and he may let go. */
+export const heldFace = (l: Light): number => Math.min(1, l.rightSec / (LIGHTS.nailed * (LIGHTS.sec - LIGHTS.firstSec)))
+
 /** Turn the lights on for a big moment. A newer one takes over from the one that is on. */
 export function light(s: GameState, feeling: Feeling, cue: Cue): void {
   if (s.clock.phase !== 'live') return
@@ -42,7 +45,7 @@ export function off(s: GameState): void {
   const l = s.lights.on
   if (!l) return
   s.lights.on = null
-  const nailed = l.judgedSec > 0 && l.rightSec / l.judgedSec >= LIGHTS.nailed
+  const nailed = heldFace(l) >= 1 || (l.judgedSec > 0 && l.rightSec / l.judgedSec >= LIGHTS.nailed)
   if (nailed && l.cue !== 'lesson') s.lights.today.nailed++
   emit(s, { type: 'lights/off', feeling: l.feeling, cue: l.cue, nailed })
 }
@@ -62,11 +65,13 @@ function judge(s: GameState, l: Light, dt: number): void {
       echo(s, lightLines(l, face), wordsFor(l, face))
     }
   }
-  if (l.cue === 'lesson' && face === 'right') l.rightSec += dt
-  if (early || l.cue === 'lesson') return
-  l.judgedSec += dt
+  const nailed = heldFace(l) >= 1
   if (face === 'right') l.rightSec += dt
-  bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : -LIGHTS.nonePerSec))
+  if (l.cue === 'lesson') return
+  if (!nailed && heldFace(l) >= 1) echo(s, HELD[l.feeling], 3)
+  if (early) return
+  l.judgedSec += dt
+  bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : nailed ? 0 : -LIGHTS.nonePerSec))
   // Nobody home after a few seconds: chat says so, once.
   if (face === 'none' && l.rightSec === 0 && l.judgedSec >= 3 && l.judgedSec - dt < 3) echo(s, lightLines(l, 'none'), 3)
 }

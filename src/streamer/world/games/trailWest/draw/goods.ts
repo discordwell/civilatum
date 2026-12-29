@@ -40,12 +40,26 @@ export function anvil(): Sink {
   return s
 }
 
+/** The pile that has toppled: all of it hops off to both sides and rolls away. */
+function spilt(s: Sink, f: Frame, r: Run, now: number): void {
+  const u = (now - r.spilt!.tick) / 60
+  if (u < 0 || u > 1.7) return
+  const thing = r.goods!.what === 'piano' ? piano() : r.goods!.what === 'anvil' ? anvil() : barrel()
+  const n = r.goods!.what === 'barrels' ? Math.min(24, r.spilt!.n * 4) : r.spilt!.n
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1, high = 2.2 + Math.floor(i / 4) * 1.5, away = 2.6 + u * (5 + (i * 7) % 5)
+    const y = high + 4.5 * u - 13 * u * u, floor = -0.6 + 1.2 * Math.abs(Math.sin(u * 7 + i)) * Math.exp(-u * 1.6)
+    stamp(s, thing, at(f, [-3 + ((i * 13) % 7) * 0.9 - u * 6, Math.max(floor, y), side * away], i * 0.8, u * 7 * side, u * 5 + i))
+  }
+}
+
 export function goods(s: Sink, f: Frame, r: Run, now: number): void {
   const g = r.goods
   if (!g) return
+  if (r.spilt) spilt(s, f, r, now)
   const t = now - g.tick
   // It falls, it lands, it gives a little.
-  const high = t < 26 ? 7 * (1 - (t / 26) ** 2) : 0
+  const high = t >= 0 && t < 26 ? 7 * (1 - (t / 26) ** 2) : 0
   const flat = t >= 26 ? 0.35 * Math.exp(-(t - 26) / 7) * Math.cos((t - 26) / 3) : 0
   if (g.what !== 'barrels') {
     box(s, at(f, [BOARD.x + 0.1, BOARD.y - 0.12, 0]), [1.3, 0.1, 2.3], TINT.yellow)

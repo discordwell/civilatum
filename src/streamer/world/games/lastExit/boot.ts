@@ -5,7 +5,7 @@ import { good } from './goods'
 export const WIDE = 6, HIGH = 4
 export interface Packed { id: string; x: number; y: number; turned: boolean; /** The tick it went in. */ tick: number }
 /** What he holds up. `x`, `y`: its lower left cell; `roof`: he holds it over the roof. */
-export interface Hand { id: string; x: number; y: number; turned: boolean; roof: boolean; /** The tick it came to hand; the tick the boot last shook its head. */ tick: number; no: number }
+export interface Hand { id: string; x: number; y: number; turned: boolean; roof: boolean; /** The tick it came to hand; the tick the boot last shook its head, and how often so far. */ tick: number; no: number; nos: number }
 export interface Boot {
   /** What is still to be packed, the next one first; and what is in. */
   left: string[]
@@ -43,7 +43,7 @@ function next(b: Boot, tick: number): void {
     return
   }
   const at = room(b, id)
-  b.hand = { id, x: at?.x ?? 2, y: at?.y ?? HIGH, turned: false, roof: !at, tick, no: -99 }
+  b.hand = { id, x: at?.x ?? 2, y: at?.y ?? HIGH, turned: false, roof: !at, tick, no: -99, nos: 0 }
 }
 
 export function newBoot(tick: number, list: readonly string[], packed: readonly (readonly [string, number, number, boolean])[] = []): Boot {
@@ -78,17 +78,20 @@ export function turn(b: Boot): void {
   h.turned = !h.turned
   shift(b, 0, 0)
 }
+/** So often the boot shakes its head; then the thing goes on the roof. A stranger pressed Space three times and thought it was broken (2026-12-29). */
+const NOS = 3
 /** Space. 'in', 'roof', or 'no': the boot shakes its head. */
 export function shove(b: Boot, tick: number): 'in' | 'roof' | 'no' | null {
   const h = b.hand
   if (!h) return null
-  if (h.roof) {
-    next(b, tick)
-    return 'roof'
-  }
-  if (!fits(b, h.id, h.x, h.y, h.turned)) {
+  const fit = h.roof || fits(b, h.id, h.x, h.y, h.turned)
+  if (!fit && ++h.nos < NOS) {
     h.no = tick
     return 'no'
+  }
+  if (h.roof || !fit) {
+    next(b, tick)
+    return 'roof'
   }
   b.packed.push({ id: h.id, x: h.x, y: falls(b, h.id, h.x, h.y, h.turned), turned: h.turned, tick })
   next(b, tick)

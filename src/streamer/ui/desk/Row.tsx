@@ -77,6 +77,8 @@ function Tile({ s, pane, onLift, square }: TileProps) {
       {!square && pane !== 'inbox' && (
         <span className="in">
           <b>{paneTitle(pane, s).title}</b>
+          {/* His first other game: the mouse may be in Deadwatch's hands, so its key is there without Alt. */}
+          {dayOne(s) && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
           <Note s={s} pane={pane} />
           {pane === 'roblox' && <Ahead s={s} />}
         </span>

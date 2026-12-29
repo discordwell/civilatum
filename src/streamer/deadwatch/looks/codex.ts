@@ -836,10 +836,10 @@ function overlay(c: CanvasRenderingContext2D, f: Frame, board: Box | null) {
   rect(left, top, 54 * u, 68 * u, amber)
   text('ROUND', 38 * u, 24 * u, 12, black, 'center', 46 * u)
   text(H.round, 38 * u, 55 * u, 41, black, 'center', 48 * u, 950)
-  for (let i = H.next === null ? 0 : 1; i < 3; i++) {
-    const y = (H.next === null ? 25 + 20 * i : 9 + 24 * i) * u
+  for (let i = H.left === null ? 1 : 0; i < 3; i++) {
+    const y = (H.left !== null ? 25 + 20 * i : 9 + 24 * i) * u
     text(['LEFT', 'SCORE', 'KILLS'][i], 74 * u, y, 12, i ? '#bad1cf' : amber, 'left', 43 * u)
-    text([H.left, H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
+    text([H.left ?? '', H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
   }
   // Under it, small: the lives left in this round, and the matches won in a row.
   rect(left, 82 * u, 168 * u, 20 * u, black)

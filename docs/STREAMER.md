@@ -80,7 +80,8 @@ balls and a quarter of a minute, once they are down; after 40 seconds for somebo
 you type or a light is on. The first half second a lesson takes no key. For the faces, yours fills the stream and chat
 says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
 box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
-the faces from where a match begins. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
+the faces from where a match begins. No wave comes while a lesson is due, however long he types before it: the next is counted in
+on the scoreboard after it, from three. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
 down, nobody comes from behind, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
 mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match you have just been
 handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and the day has 30 seconds
@@ -845,7 +846,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there: the Say box's line
 opens over your face (`ui/line.ts`), what you type goes there and not into the game, and Enter says it. Whatever comes in
-between, what you have typed is still there. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
+between, a click on the game too, what you have typed is still there, and the row under chat shows it with the key that goes on
+with it. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
 stop where they are, fold their hands and look at you, mouth open, in a playtest the mouse looks round, and chat has things to say
 about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
 wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. A sentence may begin

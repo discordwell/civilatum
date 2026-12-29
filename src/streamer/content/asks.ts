@@ -805,7 +805,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['hamlet? I know that one. he dies', 'THE MOUSE DIES??', 'i know that one. he dies'],
     },
     {
-      text: 'is the mouse happy', keys: 'happy yes mouse no', on: HIM,
+      text: 'is the mouse happy', keys: 'happy yes mouse no', on: MICE,
       honest: ['look at him. he has no idea', 'goals'],
       bluff: ["he's a professional", 'so no'],
       misheard: ["is my spouse happy? I'd have to meet them", 'MOUSE', 'id have to meet them'],

@@ -34,19 +34,17 @@ export const unopened = (s: GameState): boolean => s.build.arrival === null && s
 const inWave = (s: GameState): boolean =>
   handsOnGame(s) === 'deadwatch' && s.audience.share.deadwatch > 0 && s.deadwatch.last !== null && s.deadwatch.last.phase !== 'over'
 
-/**
- * Nothing on the stream minds five seconds of something else: no playtest and no stamps falling, no light, no show, no wave,
- * no wrong turn to steer, nobody typing, and chat not walking out.
- */
-export function breather(s: GameState): boolean {
+/** Nothing on the stream minds five seconds of something else: he plays nothing just now, and it is calm. */
+export const breather = (s: GameState): boolean => s.build.playtest === null && !inWave(s) && calm(s)
+
+/** No stamps falling, no light, no show, no wrong turn to steer, nobody typing, and chat not walking out. He may be playing. */
+export function calm(s: GameState): boolean {
   const { agents, lights, clock } = s
   return (
-    s.build.playtest === null &&
     ceremony(s) === null &&
     s.happening.on === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
-    !inWave(s) &&
     s.audience.deadSec === 0 &&
     !agents.terminals.some((t) => t.scene !== null || showingTurn(t.job)) &&
     clock.sec - agents.lastKeyAt > BUILD.typedSec &&

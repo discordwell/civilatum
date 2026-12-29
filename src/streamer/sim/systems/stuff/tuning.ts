@@ -5,11 +5,15 @@ export const STUFF = {
   /** Clock seconds into the stream before one comes, and between one that went or was bought and the next. */
   firstSec: 35,
   gapSec: 80,
+  /** It comes in a quiet moment. After this long without one it comes in the middle of a wave or a playtest. */
+  waitsSec: 40,
   /** So many come a day at most. */
   perDay: 3,
   /** It stays this long for nothing, his hands free. In a wave or a playtest its time stands still. */
   trialSec: 40,
   goesSec: 1.4,
+  /** So many horses more, at most, for whoever has everything. */
+  moreHorses: 6,
   /** Nothing new comes this near to midnight. */
   lastSec: 40,
   /** Points of interest for keeping one, once: chat loves a man who buys nonsense. */
@@ -40,6 +44,7 @@ export const BIRD = {
   oldSec: 0.9,
   /** Between two times it speaks; the one after something went wrong comes at most this often. */
   gapSec: 9,
+  trialGapSec: 5,
   oldGapSec: 40,
   /** Points of interest: chat laughs. */
   echoWorth: 0.4,

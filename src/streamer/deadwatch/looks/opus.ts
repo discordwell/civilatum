@@ -1029,7 +1029,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   words(ctx, hud.score.toLocaleString('en-US'), x, b.y + pad * 1.5 + 11 * u, PALE)
   type(ctx, 12 * u, 600)
   words(ctx, `${hud.kills} ${hud.kills === 1 ? 'kill' : 'kills'}`, x, b.y + pad * 1.5 + 33 * u, DIM)
-  if (hud.next === null) words(ctx, `${hud.left} left`, x, b.y + pad * 1.5 + 52 * u, AMBER)
+  if (hud.left !== null) words(ctx, `${hud.left} left`, x, b.y + pad * 1.5 + 52 * u, AMBER)
 
   // Under them, small: the lives left in this round as lamps, and the matches won in a row.
   const ly = b.y + 95 * u

@@ -361,16 +361,28 @@
 .sm-place .tm-work + div {
   margin-top: 8px;
 }
-/* One line of what he does, where the row has room for it under a large Claude. */
+/* What he does, whole: its joke is at its end, and four of six newcomers of 2026-12-29 read three dots there. Two lines where the row has room for them under a
+   large Claude. */
 .sm-place .now {
+  --lines: 2;
   flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
   color: var(--sm-text-2);
   font-size: var(--t14);
   line-height: 1.35;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-height: round(down, clamp(0px, var(--row) - 197px, 1.35em), 1.35em);
+  text-wrap: pretty;
+  max-height: round(down, clamp(0px, var(--row) - 178px, calc(var(--lines) * 1.35em)), 1.35em);
+}
+/* While he works nothing can be sent to him: his next line makes way for that. */
+.sm-place[data-state='work']:not(.focus) .now {
+  --lines: 3;
+  max-height: round(down, clamp(0px, var(--row) - 150px, 4.05em), 1.35em);
+}
+.sm-place[data-state='work']:not(.focus) .tm-type {
+  display: none;
 }
 .sm-place .tm-type {
   flex: none;

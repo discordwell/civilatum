@@ -150,6 +150,8 @@ export interface Run {
   crash: number
   /** What he bought: since when, how far it has slid to the right, how many of it there are, and how often he has sold the last one. */
   goods: { what: Goods; tick: number; z: number; v: number; n: number; more: number } | null
+  /** The pile has toppled: when, and how many of them roll there. */
+  spilt?: { tick: number; n: number }
   /** Hours of the day, 0 to 12; then it is night. */
   hour: number
   float: Float
