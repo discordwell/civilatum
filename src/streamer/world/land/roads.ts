@@ -11,7 +11,7 @@ const BANK = 22
 const DRY = 0.7
 
 /** A road as it lies: points 2 m apart. `over` is 1 where it is a bridge. */
-export interface Line { road: Road; at: V3[]; over: Uint8Array; half: number }
+export interface Line { road: Road; at: V3[]; over: Uint8Array; half: number; bank: Float64Array | null }
 
 /** A soft curve through the points, each `STEP` metres one more; the third number is the height asked for, or NaN. */
 function curve(points: Road['points'], loop: boolean): number[][] {
@@ -70,8 +70,12 @@ export function lay(road: Road, earlier: readonly Line[], ground: (x: number, z:
     const [x, z, asked] = flat[i]
     const g = ground(x, z)
     want[i] = asked === asked ? asked : g
-    if (asked === asked) free[i] = 0
-    else if (g < wet(x, z) + DRY && road.bridge !== false) {
+    // With a height of its own it keeps it, whatever it crosses.
+    if (asked === asked) {
+      free[i] = 0
+      continue
+    }
+    if (g < wet(x, z) + DRY && road.bridge !== false) {
       over[i] = 1
       want[i] = wet(x, z) + 2.2
     }
@@ -107,7 +111,7 @@ export function lay(road: Road, earlier: readonly Line[], ground: (x: number, z:
     if (road.loop) y[0] = y[last] = (y[0] + y[last]) / 2
     if (calm) break
   }
-  return { road, half, over, at: flat.map(([x, z], i): V3 => [x, y[i], z]) }
+  return { road, half, over, at: flat.map(([x, z], i): V3 => [x, y[i], z]), bank: road.bank ? Float64Array.from(flat, ([x, z]) => road.bank!(x, z)) : null }
 }
 
 /** Digs the roads into the land, all at once so that they flow into each other, and paints them. */
@@ -119,7 +123,8 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[]): Ge
   const owner = new Int16Array(all).fill(-1)
   const [dist, lift] = [new Float32Array(all).fill(Infinity), new Float32Array(all)]
   for (const [who, line] of lines.entries()) {
-    const reach = line.half + BANK
+    const wide = line.road.reach ?? BANK
+    const reach = line.half + wide
     const seen: number[] = []
     for (let k = 1; k < line.at.length; k++) {
       if (line.over[k] || line.over[k - 1]) continue
@@ -137,7 +142,8 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[]): Ge
         if (d >= dist[at] || d > reach) continue
         if (dist[at] === Infinity) seen.push(at)
         dist[at] = d
-        lift[at] = mix(a[1], b[1], u)
+        const lean = line.bank ? clamp((z * dx - x * dz) / Math.sqrt(long), -line.half - 1, line.half + 1) : 0
+        lift[at] = mix(a[1], b[1], u) + (line.bank ? lean * mix(line.bank[k - 1], line.bank[k], u) : 0)
       }
     }
     const dish = line.road.dish ?? 0.12
@@ -145,7 +151,7 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[]): Ge
       const out = dist[at] - line.half
       const y = lift[at] - (out < 0 ? dish * (1 - (dist[at] / line.half) ** 2) : 0)
       // A bank as wide as it must be to be no steeper than one can look at.
-      const k = 1 - rise(0.6, clamp(Math.abs(y - land.y[at]) * 2.4, 5, BANK), out)
+      const k = 1 - rise(0.6, clamp(Math.abs(y - land.y[at]) * 2.4, Math.min(5, wide), wide), out)
       if (k > 0) {
         const w = k ** 5
         most[at] = Math.max(most[at], k)
