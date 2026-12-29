@@ -13,7 +13,7 @@ const GATE: readonly [number, number] = [172.6, 97.9]
 /** [s, height]. Between them it goes straight, and every corner is rounded. */
 const HIGH: readonly (readonly [number, number])[] = [
   // At the zebra (10) it is as high as the way that comes in there.
-  [0, 6.3], [10, 6.65], [24, 6.5], [40, 6.7], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [395, 6.2], [436, 4.9],
+  [0, 6.6], [4, 7.05], [16, 7.05], [34, 6.7], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [395, 6.2], [436, 4.9],
   [460, 3.2], [494, 3.6], [525, 4.6], [557, 5.4], [605, 6.2], [648, 6], [690, 6.1],
 ]
 /** The giant cone: its mouth and its tip along the road. */
@@ -61,20 +61,29 @@ const straightTo = (s: number): number => {
   return HIGH[i][1] + ((HIGH[j][1] - HIGH[i][1]) * (s - HIGH[i][0])) / ((j ? HIGH[j][0] : LAP) - HIGH[i][0])
 }
 /** The height of the road, as if nothing were missing and no kicker stood on it. */
-export function highAt(s: number): number {
+export const highAt = table((s) => {
   let sum = 0
   for (let d = -7; d <= 7; d += 2) sum += straightTo(wrap(s + d))
   return sum / 8
+})
+/** The same, looked up: everybody on the road asks several times a tick. */
+function table(of: (s: number) => number): (s: number) => number {
+  const n = Math.round(LAP * 2)
+  let all: Float64Array | null = null
+  return (at) => {
+    all ??= Float64Array.from({ length: n + 1 }, (_, i) => of((i / n) * LAP))
+    const f = (wrap(at) / LAP) * n, i = Math.min(n - 1, Math.floor(f))
+    return all[i] + (all[i + 1] - all[i]) * (f - i)
+  }
 }
 
 /** Metres up for a metre to the right: the road leans into the two long bends, and into the first. */
-export function bankAt(at: number): number {
-  const s = wrap(at)
+export const bankAt = table((s) => {
   let sum = 0
   // It grows over the 12 m before a bend and goes over as many after it.
   for (let i = -6; i <= 6; i++) sum += pieceAt(wrap(s + i * 2)).bank
   return sum / 13
-}
+})
 
 /** How wide the road is there, but for the giant cone (giant.ts floorAt) and the far side of the gap. */
 export function wideAt(at: number): number {

@@ -14,8 +14,10 @@ export interface Bulge { along: number; big: number }
 export interface Tip { out: number; bulges: Bulge[] }
 export const TIP = 'rally.tip'
 
+const END = trackAt(TUNNEL.tip).at
 /** How far a point of the track is into the cone, and how big somebody there makes it. */
 export function bulgeAt(at: V3, wide: number): Bulge | null {
+  if (Math.hypot(at[0] - END[0], at[2] - END[2]) > LONG) return null
   const { s, side } = trackNear(at[0], at[2], at[1])
   const along = s - TUNNEL.mouth
   if (along < SOFT - 4 || along > LONG + 2.5 || Math.abs(side) > 6 || at[1] > trackAt(s).at[1] + 6) return null

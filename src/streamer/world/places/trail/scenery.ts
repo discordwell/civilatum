@@ -6,15 +6,15 @@ import type { Prop, Site, V3 } from '../../types'
 import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
-import { barrel, daisy, footbridge, footbridgeSolid, gangway, haystack, plainDaisy } from './river'
+import { barrel, daisy, footbridge, footbridgeSolid, gangway, gangwaySolid, haystack, plainDaisy } from './river'
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
 
 /** A clump of tall grass, 1.1 m high. The painter bows what is made of `leaves`. */
 const grass: Prop = {
-  id: 'prairie grass', seen: 210,
-  draw(s) { blades(s, 9, 0.075) },
-  far(s) { blades(s, 4, 0.16) },
+  id: 'prairie grass', seen: 180,
+  draw(s) { blades(s, 7, 0.085) },
+  far(s) { blades(s, 3, 0.17) },
 }
 const straw = [0xffd467, 0xf2b545, 0xffe08a, 0xe7a23a].map(hex)
 function blades(s: Sink, n: number, wide: number): void {
@@ -67,22 +67,23 @@ export const PLANK = { from: [-215.5, 2.95, 80.6] as V3, to: [-211.9, 1.36, 69] 
 export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
 export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
-export function scenery(site: Site): void {
+export function* scenery(site: Site): Generator<void, void, void> {
   let n = 0
   // In drifts along the crests of the waves, thinner between them.
-  for (let i = 0; i < 9000 && n < 1400; i++) {
+  for (let i = 0; i < 24000 && n < 1400; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
     const crest = Math.sin((0.8 * x + z) / 9) * 0.5 + 0.5
     if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || site.land(x, z) < 2.8 || site.road(x, z) < 1.4) continue
     if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 4 || Math.hypot(x + 178, z - 91) < 24 || (x > -214 && x < -190 && z > 105 && z < 118)) continue
     site.put(grass, x, z, { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 })
-    n++
+    if (++n % 40 === 0) yield
   }
   for (let i = 0; i < 260; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
     if (prairie(x, z) && site.land(x, z) > 2.8 && site.road(x, z) > 0.8) site.put(bud, x, z, { yaw: site.dice() * 6 })
   }
 
+  yield
   // The hill of daisies, and the way up left free.
   const there: [number, number][] = []
   for (let i = 0; i < 400 && there.length < 30; i++) {
@@ -94,6 +95,7 @@ export function scenery(site: Site): void {
   }
   sign(site, 'do not eat', 'card', HILL.x + 3.4, HILL.z - 13.5, { yaw: Math.PI / 2 - 0.2, bite: true })
 
+  yield
   // Over the river, and into it.
   const over = turned([BRIDGE.x, BRIDGE.y, BRIDGE.z], Math.PI / 2)
   site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
@@ -103,14 +105,16 @@ export function scenery(site: Site): void {
   const stage = turned(STAGE.at, (158 * Math.PI) / 180)
   site.draw((s) => {
     for (let i = 0; i < 7; i++) box(s, at(stage, [-STAGE.long + (i + 0.5) * (STAGE.long * 2 / 7), -0.1, 0]), [STAGE.long / 7 - 0.02, 0.1, STAGE.wide], tinted(hex(0xe58437), i % 2 ? 0.9 : 1.05), STUFF.wood)
-  }, { solid: true, floor: 'wood' })
+  })
+  site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -207.6, 80.2, { yaw: -2.1 })
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -221.6, 80.4, { yaw: -1.2 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
     site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
 
+  yield
   site.draw((s) => haystack(s, turned([HAY.x, site.land(HAY.x, HAY.z), HAY.z], 0.4)), { solid: true, floor: 'cloth' })
   site.spot('land', HAY.x, HAY.z, 2.2, site.land(HAY.x, HAY.z) + 3)
 
@@ -123,7 +127,7 @@ export function scenery(site: Site): void {
     box(s, at(tub, [0, 2.9, 0]), [0.09, 1.1, 0.09], oak, STUFF.wood)
     box(s, at(tub, [0, 4.02, 0]), [0.55, 0.05, 0.55], hex(0xe58437), STUFF.wood)
   }, { solid: true, floor: 'wood' })
-  find(site, 'tinyWagon', -286, 38, { y: 3.66, abs: true })
+  find(site, 'wagon', -286, 38, { y: 3.66, abs: true })
 
   // Every nine seconds a gust from the west: a front 12 m/s fast. Five boxes, one after the other.
   for (let i = 0; i < 6; i++) site.air({
@@ -141,5 +145,7 @@ export function gustAt(t: number, seed: number, x: number): V3 {
 function plank(site: Site, a: V3, b: V3, wide: number): void {
   const flat = Math.hypot(b[0] - a[0], b[2] - a[2])
   const f = turned(a, Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
-  site.draw((s) => gangway(s, f, Math.hypot(flat, b[1] - a[1]), wide), { solid: true, floor: 'wood' })
+  const long = Math.hypot(flat, b[1] - a[1])
+  site.draw((s) => gangway(s, f, long, wide))
+  site.draw((s) => gangwaySolid(s, f, long, wide), { solid: 'only', floor: 'wood' })
 }

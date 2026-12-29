@@ -3,13 +3,13 @@
 // W A S D, Space and E as in the game. From a script: signs.run(ticks, 'wd'), signs.goto('exit'), signs.look(eye), signs.state().
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildNow } from '../land/build'
+import { Arrive, arriving, nowhere } from '../isle/arrive'
 import { create, step } from '../ride'
 import { eyeOf } from '../ride/eye'
-import type { Eye, Input, Shot, State, World } from '../types'
+import type { Eye, Input, Shot, Spot, State, World } from '../types'
 import { WorldView, type Lever } from '../view'
-import { Arrived } from './arrive'
-import type { BoardKind } from './boards'
 import { Bubbles, reading, type Talk } from './bubbles'
+import type { BoardKind } from './kinds'
 import { READERS, street, TITLES, type Typed } from './yard'
 import { Shouts } from './words'
 import './part.css'
@@ -17,8 +17,10 @@ import './part.css'
 const query = new URLSearchParams(location.search)
 const num = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
 const BOARDS: readonly BoardKind[] = ['card', 'wood', 'arrow', 'green', 'yellow', 'red', 'label', 'banner', 'tape', 'note', 'file', 'paper', 'roll']
-const NAMES: Record<Typed['kind'], string> = { cheese: 'Cheese', card: 'Cardboard', dots: '1985', cones: 'Cones', hop: 'Too bouncy', cases: 'Suitcases', wood: 'Planks', arrow: 'Arrow', green: 'Green sign', yellow: 'Warning',
-  red: 'Round sign', label: 'Label', banner: 'Banner', tape: 'Tape', note: 'Note', file: 'File', paper: 'Paper', roll: 'Receipt' }
+const NAMES: Record<Typed['kind'], string> = {
+  cheese: 'Cheese', card: 'Cardboard', dots: '1985', cones: 'Cones', hop: 'Too bouncy', cases: 'Suitcases', wood: 'Planks', arrow: 'Arrow', green: 'Green sign',
+  yellow: 'Warning', red: 'Round sign', label: 'Label', banner: 'Banner', tape: 'Tape', note: 'Note', file: 'File', paper: 'Paper', roll: 'Receipt',
+}
 
 /** `card` is a kind of title and a kind of board: the page calls the title's boxes. */
 interface Choice { kind: Typed['kind']; title: boolean }
@@ -26,15 +28,17 @@ const TICK = 1000 / 60
 
 /** What Mom, the kid, Grandma and the dog read out, over and over: who, after how many ticks, what. */
 const LINES: readonly (readonly [who: number, wait: number, text: string, mumble?: Talk['mumble']])[] = [
-  [0, 0, 'The quick brown mouse...'], [1, 40, 'I can read that too!'], [2, 62, 'Which one is the lazy one?'], [3, 90, 'wuff wuff', 'knocks'],
-  [1, 180, 'The flamingo!'], [0, 200, 'Let me finish.'], [2, 230, 'and what does it say at the bottom dear', 'waves'], [1, 290, 'Those are just lines!'], [0, 372, 'That is what I was getting at.'], [3, 430, 'wuff', 'knocks'],
+  [0, 0, 'The quick brown mouse...'], [1, 40, 'I can read that too!'], [2, 62, 'Which one is the lazy one?'], [3, 90, 'wuff wuff', 'knocks'], [1, 180, 'The flamingo!'],
+  [0, 200, 'Let me finish.'], [2, 230, 'and what does it say at the bottom dear', 'waves'], [1, 290, 'Those are just lines!'], [0, 372, 'That is what I was getting at.'],
+  [3, 430, 'wuff', 'knocks'],
 ]
 const COLOURS = ['#c23a28', '#2769ad', '#7a3fa0', '#8a5a1c'], MOUTHS = [1.9, 1.5, 1.8, 1]
 function chatter(s: State): Talk[] {
   if (Math.hypot(s.ride.at[0], s.ride.at[2] - READERS[1][2]) > 32) return []
   const t = s.tick % 600
-  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({ who: `reader ${who}`, at: [READERS[who][0], MOUTHS[who], READERS[who][2]], text, mumble,
-    tick: s.tick - t + wait, colour: COLOURS[who] }))
+  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({
+    who: `reader ${who}`, at: [READERS[who][0], MOUTHS[who], READERS[who][2]], text, mumble, tick: s.tick - t + wait, colour: COLOURS[who],
+  }))
 }
 
 export default function SignsPart() {
@@ -73,9 +77,14 @@ function Street({ world }: { world: World }) {
   if (of.current !== world) {
     // Typed anew, he stands before it again; if he has rolled on he stays where he is.
     if (!run.current || of.current === null) run.current = begin(query.get('at'))
-    else if (run.current.ride.at[2] > 175) run.current = begin()
+    else if (run.current.ride.at[2] > world.spots.plate.at[2]) run.current = begin()
     else run.current = create(world, { ride: 'wheel', seed: 1, at: { at: run.current.ride.at, yaw: run.current.ride.yaw } })
     of.current = world
+  }
+  const seen = useRef(nowhere())
+  const tick = (input: Input) => {
+    step(world, run.current, input)
+    arriving(seen.current, run.current)
   }
   const keys = useRef(new Set<string>()), time = useRef(0), lever = useRef<Lever | null>(null), watch = useRef<Eye | null>(null)
   const [still, setStill] = useState(query.get('still') === '1')
@@ -99,10 +108,14 @@ function Street({ world }: { world: World }) {
         setStill(true)
         watch.current = null
         const on = (c: string) => Number(held.includes(c))
-        for (let i = 0; i < ticks; i++) step(world, run.current, { drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
+        for (let i = 0; i < ticks; i++) tick({ drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
         draw()
       },
-      goto(at: string) { run.current = begin(at); watch.current = null; draw() },
+      goto(at: string | Spot) {
+        run.current = typeof at === 'string' ? begin(at) : create(world, { ride: 'wheel', seed: 1, at })
+        watch.current = null
+        draw()
+      },
       look(eye: Eye | null) { setStill(true); watch.current = eye; draw() },
       play() { setStill(false) },
       state: () => run.current, cost: () => lever.current?.cost(), world,
@@ -114,7 +127,7 @@ function Street({ world }: { world: World }) {
     const input: Input = { drive: on('W', 'Up') - on('S', 'Down'), lean: on('D', 'Right') - on('A', 'Left'), jump: keys.current.has('Space'), squeak: keys.current.has('KeyE') }
     if (still) return run.current
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
-    for (; time.current + TICK <= now; time.current += TICK) step(world, run.current, input)
+    for (; time.current + TICK <= now; time.current += TICK) tick(input)
     return run.current
   }
   const eye = (w: World, s: State): Eye => watch.current ?? eyeOf(w, s)
@@ -124,7 +137,7 @@ function Street({ world }: { world: World }) {
       {(s, shot: Shot) => <>
         <Shouts s={s} shot={shot} face={null} />
         <Bubbles s={s} shot={shot} face={null} talk={chatter(s)} />
-        <Arrived s={s} w={world} shot={shot} />
+        <Arrive seen={seen.current} s={s} w={world} />
       </>}
     </WorldView>
   </div>

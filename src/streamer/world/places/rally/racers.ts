@@ -116,14 +116,15 @@ export const racers: Actor<Racers> = {
       const f = frameOf(r), here = placeOf(r)
       const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
       if (far > 300) continue
-      const squeeze = r.fly === null ? clamp((here - TUNNEL.tip + 14) / 10) * (here < KICKER.from ? 1 : 1 - clamp((here - KICKER.from) / 5) * 1.5) : -0.5 * Math.exp(-r.fly * 6)
+      // Long and thin in the tip; out of it he is short and wide for a moment.
+      const squeeze = r.fly === null ? clamp((here - TUNNEL.tip + 14) / 10) * (here < KICKER.from ? 1 : here > GAP.from ? 0 : 1 - clamp((here - KICKER.from) / 5) * 1.5) : -0.5 * Math.exp(-r.fly * 6)
       const t = s.tick / 60 + i * 1.7
       // The shoe limps.
       const limp = r.who === 'shoe' && r.fly === null && r.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
       drawRacer(sink, r.who, limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
-        t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
-        steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), look: r.stops === 'sign' ? Math.sin(r.waits / 14) * 1.1 : 0,
-        win: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 0.5 + 0.3 * Math.sin(t * 9) : 0, lose: 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
+        t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, cones: r.who === 'trolley' ? 6 : 0,
+        steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), stop: r.stops === 'sign' ? 1 : 0,
+        wave: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 1 : 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
       })
     }
   },
@@ -160,16 +161,20 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   if (r.stops === 'grid' && !told?.stop) r.stops = ''
   if (r.stops === 'zebra' && !blocked) r.stops = ''
   if (blocked) block(ZEBRA - 3.4, 'zebra')
-  for (const [k, p] of places.entries()) if (k !== i) {
-    const o = me.all[k], d = ahead(here, p)
-    if (d > 0 && d < 26 && o.fly === null && !inCone && Math.abs(o.side - r.side) < 2.2 && o.v < r.v + 1) {
-      const room = d - size[0] - SIZES[o.who][0] - 0.8
-      if (room < stop) {
-        stop = Math.max(0, room)
-        if (o.stops && room < 3) r.stops = o.stops
-      }
-    }
+  // Nobody drives into the one before him; in the tip of the cone they come one behind the other, whoever they are.
+  let most = Infinity
+  const behind = (d: number, side: number, v: number, wide: number, long: number) => {
+    if (d <= 0 || d > 26 || Math.abs(side - r.side) > size[1] + wide + (inCone ? 0.6 : 0.2)) return Infinity
+    const room = d - size[0] - long - 0.7
+    most = Math.min(most, room > 0 ? v + Math.sqrt(7 * room) : v * 0.8)
+    return room
   }
+  for (const [k, p] of places.entries()) if (k !== i && me.all[k].fly === null) {
+    const o = me.all[k], [long, wide] = SIZES[o.who]
+    const tail = o.who === 'cabinet' ? 3.9 : 0
+    if (behind(ahead(here, p) - tail, o.side, o.v, wide, long) < 3 && o.stops) r.stops = o.stops
+  }
+  if (inCone && him && s.ride.kind === 'wheel') behind(ahead(here, him.s), him.side, s.ride.v, 0.5, 1)
   if (r.who === 'cabinet' && !told) {
     const d = ahead(here, STOP)
     if (d > -0.5 && d < 20 && r.waits < SIGN) block(STOP + size[0], 'sign')
@@ -177,10 +182,10 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     if (Math.abs(d) > 30) r.waits = 0
   }
   const brake = r.v > 25 ? 26 : 9
-  want = Math.min(want, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
+  want = Math.min(want, most, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
   if (r.stops === 'sign') r.waits++
   r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? 9 : 4.5) * DT)
-  if (r.v < 0.05 && stop < 0.4) r.v = 0
+  if (r.v < 0.05 && (stop < 0.4 || most < 0.4)) r.v = 0
 
   // Where on the road: its own side, round whoever stands there, and in the cone the middle.
   let side = told?.stop && ahead(here, told.stop) < 40 && ahead(here, told.stop) > -3 ? GRID[me.race.slots[i]][1] : size[3]

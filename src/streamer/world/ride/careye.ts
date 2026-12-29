@@ -9,7 +9,8 @@ import { heart, HUGE, speedOf } from './cars'
 
 /** Metres back and up, for each car; how high above its foot it looks, and how far round to his right it stands, in radians. */
 const FAR: Record<CarModel, readonly [back: number, up: number, over: number, side: number]> = {
-  wagon: [14, 5.6, 3.4, 0.72], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
+  // He sits on the right of its box, and the canvas is rolled up on that side.
+  wagon: [15, 7, 3.4, 1.02], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
 }
 /** He stands left of the middle by about so much. */
 const LEFT = 0.15
@@ -94,6 +95,17 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   // A narrow window has to see as much to the sides as a wide one.
   const wide = 2 * Math.atan(Math.tan(m.wide / 2) * clamp(1.5 / shape, 1, 1.6))
   return { at, aim, up: lean(at, aim, m.roll), wide }
+}
+
+/** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. Whoever draws loose things asks. */
+export function room(eye: V3, s: State, at: V3, half: V3): number {
+  const a = sub(at, eye)
+  if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 400) return 1
+  const him = s.fall?.him.at ?? s.ride.at
+  const d = sub([him[0], him[1] + 1.4, him[2]], eye)
+  const long = Math.hypot(...d) || 1
+  const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
+  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.8) / 1.1)
 }
 
 /** Never in the ground and never behind a wall. */
