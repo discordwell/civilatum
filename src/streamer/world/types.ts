@@ -130,6 +130,8 @@ export interface Road {
   pull?(x: number, z: number): number
   /** Where it has slid away: its way goes on, but it is not dug into the land there. Written by places/heap. */
   gone?(x: number, z: number): boolean
+  /** It has its colour while everything round it is still a grey plan: the road is what one has to read. Written by places/heap. */
+  kept?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
   dish?: number
@@ -374,6 +376,8 @@ export interface Land {
   road?: Float32Array
   /** Where a later road joins earlier ones: metres to the edge of those, below 0 on them, 24 where nothing joins. Between two floors of roads the edge runs where it is 0. By land/roads.ts. */
   seam?: Float32Array
+  /** 1 where a road lies that has its colour before the rest (Road.kept). By land/roads.ts. */
+  kept?: Uint8Array
 }
 
 export interface World {

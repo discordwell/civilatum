@@ -39,7 +39,7 @@ const cloud: Actor<Me> = {
     // It rains on him.
     if (s.tick % T.every === 0 && Math.abs(here.aside) < 3.4) {
       const at = add(r.at, by, 0.12)
-      s.slick = [...(s.slick ?? []).filter((p) => s.tick < p.till), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
+      s.slick = [...(s.slick ?? []), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
     }
     // On ice a lean is a slide: it shows at once, and there he goes.
     lively(s, r, 3)

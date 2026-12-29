@@ -4,7 +4,7 @@ import { hex, type RGB } from '../../deadwatch/ending/mesh'
 import { groundAt } from '../land/where'
 import { FLOORS } from '../solid/floors'
 import { breath } from './gpu'
-import { STUFF, type Floor, type Paint, type World } from '../types'
+import { STUFF, type Floor, type World } from '../types'
 
 export { FLOORS }
 
@@ -17,12 +17,15 @@ export const SOIL: Readonly<Record<Floor, readonly [stuff: number, tint: RGB]>> 
   wet: [STUFF.sand, hex(0xd9b877)], cloud: [STUFF.matt, hex(0xffffff)],
 }
 
+/** Added to the number of a floor that has its colour while the place round it is still a plan (Road.kept). */
+export const EARLY = 32
+
 /** Points of this for one step of the land. */
 export const FINER = 4
 
 export interface Paintwork {
   wide: number
-  /** Four numbers a point: its colour, and its floor. */
+  /** Four numbers a point: its colour, and its floor, with EARLY on it or not. */
   floors: Uint8Array
   /** Two: how much of the point's square is its own floor, of 254 (255 where no other is anywhere near), and which floor has the rest. */
   share: Uint8Array
@@ -36,8 +39,9 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
   const out = new Uint8Array(wide * wide * 4)
   const step = cell / FINER
   const byte = (v: number) => Math.min(255, Math.max(0, v * 255 + 0.5))
+  const floorOf = (k: number): number => land.floor[k]! + (land.kept?.[k] ? EARLY : 0)
   /** As whoever built the land asked: the place first, then the island. `u` and `v` count in points of this. */
-  const ask = (u: number, v: number): Paint => {
+  const ask = (u: number, v: number): { floor: number; tint?: RGB } => {
     const [x, z] = [u * step - half, v * step - half]
     const [a, b] = [Math.min(side - 1.001, u / FINER), Math.min(side - 1.001, v / FINER)]
     const [i, j] = [Math.floor(a), Math.floor(b)], k = j * side + i
@@ -54,43 +58,44 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
         const later = seam ? between(seam) >= 0 : false
         const same = seam ? around.filter((r) => road[r]! < 0 && seam[r]! >= 0 === later) : []
         const at = lowest(road, same.length ? same : around)
-        return { floor: FLOORS[land.floor[at]!]!, tint: [land.tint[at * 3]!, land.tint[at * 3 + 1]!, land.tint[at * 3 + 2]!] }
+        return { floor: floorOf(at), tint: [land.tint[at * 3]!, land.tint[at * 3 + 1]!, land.tint[at * 3 + 2]!] }
       }
     }
     const steep = Math.hypot(land.y[k + 1]! - land.y[k]!, land.y[k + side]! - land.y[k]!) / cell
-    return groundAt(map, x, z, y, steep)
+    const { floor, tint } = groundAt(map, x, z, y, steep)
+    return { floor: FLOORS.indexOf(floor), tint }
   }
-  const floorAt = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
+  const floorAt = (i: number, j: number) => floorOf(Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i)))
   const corner = [0, 0, 0, 0]
   for (let j = 0; j < side; j++) {
     for (let i = 0; i < side; i++) {
       const [a, b] = [Math.min(i + 1, side - 1), Math.min(j + 1, side - 1)]
       corner[0] = j * side + i, corner[1] = j * side + a, corner[2] = b * side + i, corner[3] = b * side + a
-      const mine = land.floor[corner[0]]!
+      const mine = floorOf(corner[0])
       // An edge may bulge into the next square without touching a corner of it.
       let even = true
       for (let q = -1; q < 3 && even; q++) for (let p = -1; p < 3; p++) if (floorAt(i + p, j + q) !== mine) even = false
       for (let v = 0; v < (j < side - 1 ? FINER : 1); v++) for (let u = 0; u < (i < side - 1 ? FINER : 1); u++) {
         const o = ((j * FINER + v) * wide + i * FINER + u) * 4
         let floor = mine
-        let own: Paint['tint']
+        let own: RGB | undefined
         if (!even && (u || v)) {
           const p = ask(i * FINER + u, j * FINER + v)
-          floor = FLOORS.indexOf(p.floor)
+          floor = p.floor
           own = p.tint
         }
         // Its colour is that of the corners which are the same floor, so that no green runs into the road.
         const share = [(1 - u / FINER) * (1 - v / FINER), (u / FINER) * (1 - v / FINER), (1 - u / FINER) * (v / FINER), (u * v) / FINER / FINER]
         let sum = 0, r = 0, g = 0, b2 = 0
         if (!own) corner.forEach((k, n) => {
-          if (land.floor[k] !== floor) return
+          if (floorOf(k) !== floor) return
           const s = share[n]! + 1e-4
           sum += s
           r += land.tint[k * 3]! * s
           g += land.tint[k * 3 + 1]! * s
           b2 += land.tint[k * 3 + 2]! * s
         })
-        if (!own && !sum) own = SOIL[FLOORS[floor]!][1]
+        if (!own && !sum) own = SOIL[FLOORS[floor % EARLY]!][1]
         out[o] = byte(own ? own[0] : r / sum)
         out[o + 1] = byte(own ? own[1] : g / sum)
         out[o + 2] = byte(own ? own[2] : b2 / sum)
@@ -117,7 +122,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       let [lo, hi] = [0, 1]
       for (let n = 0; n < 3; n++) {
         const mid = (lo + hi) / 2
-        if (FLOORS.indexOf(ask(i + di * mid, j + dj * mid).floor) === a) lo = mid
+        if (ask(i + di * mid, j + dj * mid).floor === a) lo = mid
         else hi = mid
       }
       const at = (lo + hi) / 2

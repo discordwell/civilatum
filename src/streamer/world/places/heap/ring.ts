@@ -1,5 +1,4 @@
 import { add, cross, hex, mix3, mul, stamp, Sink, turned, unit } from '../../../deadwatch/ending/mesh'
-import { kept } from '../../draw/kept'
 import { hatOf } from '../../hero/hats'
 import { write } from '../../signs'
 import type { Frame, State, V3 } from '../../types'
@@ -123,5 +122,5 @@ export function notYet(s: Sink, me: Gate, st: State): void {
     s.quad(at(a, k), at(b, k), at(b, m), at(a, m), face, (i + j) % 7 ? hex(0xfaf7ee) : hex(0xf0ecdf), 0)
     s.quad(at(a, k), at(a, m), at(b, m), at(b, k), ringFrame.x, hex(0xdedbe8), 0)
   }
-  kept(s, () => write(s, { o: on(0.1, 0.2, x + bulge * 0.9 - 0.04), x: mul(ringFrame.z, 1), y: ringFrame.y, z: face }, 'not yet', { high: 1.7, wide: 5.4, seed: 11, fat: 0.66 }))
+  write(s, { o: on(0.1, 0.2, x + bulge * 0.9 - 0.04), x: mul(ringFrame.z, 1), y: ringFrame.y, z: face }, 'not yet', { high: 1.7, wide: 5.4, seed: 11, fat: 0.66 })
 }

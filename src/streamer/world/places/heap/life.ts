@@ -2,12 +2,15 @@ import { add, atIn, ball, box, cross, hex, mul, Sink, stamp, sub, turned, unit, 
 import { wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { flamingo } from '../../cast'
+import { kept } from '../../draw/kept'
 import { say } from '../../ride'
 import { write } from '../../signs'
 import type { Actor, Frame, Site, State, V3 } from '../../types'
 import { bear, bearing } from './shape'
 import { roadAt } from './strata'
+import { onTrack } from './ball'
 import { gustOf } from './way/gusts'
+import { beside, ROUTE, yawOf } from './way/route'
 
 // One thing in each layer that has noticed him: a carton that looks out, a wheel that keeps his company for a while, a sign that
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
@@ -49,7 +52,6 @@ const spokes = part((s) => wagonWheel(s))
 /** Sets them down, and says where: x, z, and how much room each takes. */
 export function life(site: Site): [number, number, number][] {
   const box_ = at(site, 27, -8.4, -0.3)
-  const wheelAt = 60
   const sign = at(site, 82, -5.6)
   const birds = Array.from({ length: 24 }, (_, i) => {
     const b = 101 + (i % 8) * 2.9 + (site.dice() - 0.5) * 1.6
@@ -57,9 +59,10 @@ export function life(site: Site): [number, number, number][] {
     return { p: at(site, b, row === 2 ? 6.4 + site.dice() * 1.6 : -6 - row * 3.3 - site.dice() * 1.4), yaw: site.dice() * 6.28, size: 0.95 + site.dice() * 0.35 }
   })
   const dog = at(site, 206, -6)
-  const lane = (far: number): { o: V3; b: number } => {
-    const b = wheelAt + (far / 70) * (180 / Math.PI)
-    return { o: at(site, b, 2.5), b }
+  // It is waiting where the way up begins, and comes along as far as the first act.
+  const lane = (far: number): { o: V3; yaw: number } => {
+    const [x, , z] = beside(6 + far, -2.7)
+    return { o: [x, site.land(x, z), z], yaw: yawOf(onTrack(ROUTE, 6 + far).go) }
   }
 
   const actor: Actor<Life> = {
@@ -72,11 +75,11 @@ export function life(site: Site): [number, number, number][] {
       me.lid += ((d < 24 && d > 7.5 ? 1 : 0) - me.lid) * (d <= 7.5 ? 0.3 : 0.1)
       // The wheel falls in with him, as if they knew each other.
       const w = me.wheel
-      const here = lane(w.far).o
+      const { o: here, yaw } = lane(w.far)
       if (!w.fell) {
         const with_ = near(s, here, 6.5) && s.ride.v > 2
         if (with_ && !w.far) say(s, 'wheel', 1, here)
-        const ahead = (p[0] - here[0]) * Math.cos(along(lane(w.far).b)) - (p[2] - here[2]) * Math.sin(along(lane(w.far).b))
+        const ahead = (p[0] - here[0]) * Math.cos(yaw) - (p[2] - here[2]) * Math.sin(yaw)
         w.v += ((with_ ? s.ride.v + ahead * 0.8 : 0) - w.v) * 0.08
         w.far += (Math.max(0, w.v) / 60)
         if (w.far > 26 || (w.far > 3 && w.v < 0.4)) w.fell = s.tick
@@ -108,11 +111,11 @@ export function life(site: Site): [number, number, number][] {
       const p = s.fall ? s.fall.him.at : s.ride.at
       peek(sink, turned(box_, along(27) - Math.PI / 2 + 0.35, -0.12, 0.1), me.lid, p)
       // The wheel: upright as long as it rolls, then over on its side like a coin.
-      const { o, b } = lane(me.wheel.far)
+      const { o, yaw } = lane(me.wheel.far)
       const t = me.wheel.fell ? (s.tick - me.wheel.fell) / 60 : 0
       const over = me.wheel.fell ? Math.min(1.5, t * 2.2) : 0.05 * Math.sin(me.wheel.far * 2)
       const spin = turned([0, 0, 0], 0, 0, -me.wheel.far / 1.25)
-      const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], along(b), over), spin)
+      const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], yaw, over), spin)
       stamp(sink, spokes(), { ...f, o: add(f.o, f.y, -1.2 * 1.04) }, 1.04)
       points(sink, sign, along(82), p, s.tick)
       // Everything that moves is drawn three times, for the picture and the shadows: the six nearest are whole, the others plain.
@@ -128,11 +131,11 @@ export function life(site: Site): [number, number, number][] {
         if (away === Infinity) continue
         const idle = Math.sin(s.tick * 0.012 + i * 2.1) * 0.7
         const to = Math.max(-2.2, Math.min(2.2, wrap(toward(bird.p, p) - bird.yaw)))
-        // Before a gust they lean into it, the farthest first; then it shakes them.
+        // Before a gust they lean into it, the farthest first; then it shakes them. Pink from the beginning: whoever wants to get past watches them.
         const ahead = (bird.p[0] - p[0]) * go[0] + (bird.p[2] - p[2]) * go[2]
         const gust = gustOf(s, 0.45 * (1 - Math.max(0, Math.min(1, ahead / 22))))
         const g = leant(turned(bird.p, bird.yaw), go, -gust.side * (gust.lean * 0.62 - gust.blows * (0.12 + 0.07 * Math.sin(s.tick * 0.9 + i * 2))))
-        flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: away > whole ? 1 : 0 })
+        kept(sink, () => flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: away > whole ? 1 : 0 }))
       }
       const q = me.dog
       const hop = Math.abs(Math.sin(q.hop * Math.PI)) * 0.3 * Math.min(1, Math.hypot(q.x, q.z) + 0.2)

@@ -34,7 +34,6 @@ const HOLDS: Partial<Record<Floor, readonly [grip: number, fast: number]>> = {
 
 /** One tick of driving. `near` are the bodies of everybody awake; the still world is `w.solid`. */
 export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: readonly Near[]): void {
-  if (s.slick?.length) s.slick = s.slick.filter((p) => s.tick < p.till)
   const k = CARS[c.model]
   const before = speedOf(c)
   const [grip, fast] = HOLDS[c.floor] ?? [1, 1]

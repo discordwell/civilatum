@@ -8,11 +8,11 @@ import type { Actor, Frame, Prop, Site, State, V3, Wheel, World } from '../../ty
 import { bear } from './shape'
 
 // The tape measure: its case stands on the terrace like a yellow house, its band hangs in a bow down to the foot, and its hook has
-// caught behind a brick. Whoever rolls onto the end of it is wound in with it: 67 metres in four seconds.
+// caught behind a brick. Whoever rolls onto the end of it is wound in with it: 78 metres in four seconds.
 
 const SIDE = 63
 const HIGH = 43.6
-const BOW: readonly V3[] = [[96, 0], [92.8, 0], [90.2, 9.2], [87.6, 12.9], [84, 16.6], [78, 21.6], [70, 27.6], [60, 33.8], [49, 38.8], [39, 42.6], [33.6, HIGH]].map(([r, y]) => bear(SIDE, r!, y!))
+const BOW: readonly V3[] = [[96, 0], [93.6, 0], [91.6, 9.4], [90.2, 14.6], [87.8, 21], [83.6, 27.4], [77, 33], [67, 38], [55, 42], [43.5, 44.2], [33.6, HIGH]].map(([r, y]) => bear(SIDE, r!, y!))
 export const TAPE = 'heap.tape'
 const HALF = 1.2, V = 18, DT = 1 / 60, G = 14.5
 /** Ticks: it ticks three times before the brick lets go; he hangs in the wires; it stays in; it comes out again. */
@@ -201,7 +201,7 @@ function house(s: Sink): void {
     block(s, { ...f, o: atIn(f, [0, 0, 2.3 * z]) }, [3.5, 3.5, 0.22], black, 0.6)
     block(s, { ...f, o: atIn(f, [0.15, 0.2, 2.5 * z]) }, [2.5, 2.5, 0.14], yellow, 0.5, 1)
     const face: Frame = z > 0 ? f : { ...f, x: mul(f.x, -1), z: mul(f.z, -1) }
-    write(s, { ...face, o: atIn(f, [0.15, 0.2, 2.68 * z]) }, '67 m', { high: 1.35, fat: 0.75, seed: 3 })
+    write(s, { ...face, o: atIn(f, [0.15, 0.2, 2.68 * z]) }, '78 m', { high: 1.35, fat: 0.75, seed: 3 })
   }
   // A jacket of rubber over its back and its corners.
   block(s, { ...f, o: atIn(f, [2.9, 0, 0]) }, [1.5, 4.36, 2.42], black, 0.7)
