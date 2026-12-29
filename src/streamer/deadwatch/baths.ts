@@ -34,7 +34,7 @@ export const BATHS = layOut({
   plan: PLAN,
   tall: {
     '#': { kind: 'wall', h: CEILING },
-    w: { kind: 'pool', h: EDGE },
+    w: { kind: 'pool', h: WATER },
     L: { kind: 'chair', h: 1.9, inset: { n: 0.1, s: 0.1, e: 0.2 } },
     b: { kind: 'bench', h: 0.48, inset: { e: 0.4 } },
   },

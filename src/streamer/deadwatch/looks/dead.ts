@@ -1,6 +1,6 @@
 // One of the dead, whoever he is: conductors and passengers in the depot, everybody else in the office. He is drawn round the
 // pose a shot meets (bodies.ts), so what one sees is what one hits.
-import { drowns, poseOf, type Ghoul } from '../bodies'
+import { GHOULS, drowns, poseOf, type Ghoul } from '../bodies'
 import type { Waits } from '../look'
 import type { Manner } from '../manner'
 import {
@@ -43,7 +43,8 @@ const NECK = 1.5
 export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: number, waits: Waits | null, manner: Manner | null) {
   const p = poseOf(g, t, alpha)
   const { hips, neck, head, yaw, u } = p
-  const size = p.headR / .135
+  // In the water he is drawn larger than he is: it is all one sees of him.
+  const size = (g.act === 'swim' ? 1.33 : 1) * GHOULS[g.kind].tall / 1.78
   const run = g.kind === 'runner'
   const big = g.kind === 'brute'
   const killed = g.diedAt !== null
