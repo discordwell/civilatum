@@ -1,6 +1,6 @@
 import { add, atIn, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Eye, Frame, State } from '../../types'
-import { follow, sendTo, tk } from './arrow'
+import { follow, OFF, sendTo, tk } from './arrow'
 import type { Rules } from './rules'
 import { onButton, osWindow, popped, type Asked } from './window'
 
@@ -24,6 +24,8 @@ export function step(r: Rules, s: State): void {
   if (!r.won) return
   const t = (s.tick - r.won) / 60
   const a = r.arrow
+  // He has what he wanted: he stops by himself.
+  if (t < 1.5 && !s.fall && !s.ride.air) s.ride.v *= 0.93
   if (Math.abs(t - T.opens) < 1 / 120) {
     if (!a.shown) a.tip = add(place(r, s).o, [12, 14, -8])
     sendTo(a, s, 0.6)
@@ -33,7 +35,11 @@ export function step(r: Rules, s: State): void {
   if (t < T.stays) follow(a, s, onButton(f, 1))
   else {
     if (Math.abs(t - T.stays) < 1 / 120) sendTo(a, s, T.over * 0.6)
-    follow(a, s, onButton(f, 0))
+    if (t < T.stays + T.over + 0.6) follow(a, s, onButton(f, 0))
+    else {
+      if (Math.abs(t - T.stays - T.over - 0.6) < 1 / 120) sendTo(a, s, 0.8)
+      follow(a, s, OFF(f.o))
+    }
     if (Math.abs(t - T.stays - T.over) < 1 / 120) tk(a, s, 'save')
   }
 }

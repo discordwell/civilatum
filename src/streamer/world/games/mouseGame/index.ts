@@ -8,9 +8,10 @@ import { drawArrow, newArrow } from './arrow'
 import { bot } from './bot'
 import * as course from './course'
 import * as deleting from './deleting'
-import { mapOf } from './map'
+import { mapOf, ROUNDS } from './map'
 import { Over } from './Over'
 import { CAR, kindOf, paceOf } from './plan'
+import type { Round } from './round'
 import type { Rules } from './rules'
 import * as saving from './saving'
 import { drawShy } from './shy'
@@ -23,9 +24,13 @@ function begin(s: State, level: number): Rules {
   const first = kind === 'delete'
   if (first) s.ride = newCar('family', { at: [CAR.x, TOP, CAR.z], yaw: CAR.yaw })
   if (first) for (let i = 10; i < 15; i++) place(s, i, [CAR.x, -300, i], [0, 0, 0, 1], true)
-  return { level, kind, pace: paceOf(level), began: 0, arrow: newArrow([0, TOP + 30, 200]), traces: [], greens: first ? course.greensOf() : [], need: 1,
+  const r: Rules = { level, kind, pace: paceOf(level), began: 0, arrow: newArrow([0, TOP + 30, 200]), traces: [], greens: first ? course.greensOf() : [], need: 1,
     car: first ? deleting.begin(0) : null, shark: { since: 0, up: 0, mouth: 0, done: false }, missed: 0, helped: 0, more: null, won: 0, used: { jump: false, steer: false } }
+  if (kind !== 'delete') ROUNDS[kind].begin(r)
+  return r
 }
+/** What this round is about; the first is told in deleting.ts and course.ts. */
+const roundOf = (r: Rules): Round | null => (r.kind === 'delete' ? null : ROUNDS[r.kind])
 
 const wakes = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
@@ -39,9 +44,9 @@ export const mouseGame: Game<Rules> = {
   input(r, s, _w, input) {
     if (!r.began) return wakes(input) ? input : {}
     if (r.car && r.car.scene !== 'over') return deleting.driven(r.car, s, input)
-    return course.keys(s, input)
+    return r.kind === 'delete' ? course.keys(s, input) : input
   },
-  step(r, s, _w, input) {
+  step(r, s, w, input) {
     if (!r.began) {
       if (!wakes(input)) return
       r.began = s.tick
@@ -51,12 +56,14 @@ export const mouseGame: Game<Rules> = {
     if (input.jump) r.used.jump = true
     if (input.lean) r.used.steer = true
     if (r.car && r.car.scene !== 'over') deleting.step(r, s, input)
-    else course.step(r, s)
+    else if (r.kind === 'delete') course.step(r, s)
+    else roundOf(r)!.step(r, s, w, input)
     saving.step(r, s)
   },
   draw(r, sink, s, _w, shot) {
     for (const g of r.greens) drawShy(sink, g, s)
     course.drawShark(r, sink, s)
+    roundOf(r)?.draw?.(r, sink, s, shot)
     if (r.car) deleting.draw(r, sink, s, shot)
     saving.draw(r, sink, s)
     drawArrow(sink, r, s, shot)
@@ -70,8 +77,9 @@ export const mouseGame: Game<Rules> = {
       const k = t * t * (3 - 2 * t)
       return { at: mix(FIRST.at, own.at, k), aim: mix(FIRST.aim, own.aim, k), up: own.up, wide: FIRST.wide + (own.wide - FIRST.wide) * k }
     }
-    return saving.eye(r, s, own) ?? deleting.eye(r, s)
+    return saving.eye(r, s, own) ?? deleting.eye(r, s) ?? roundOf(r)?.eye?.(r, s, own) ?? null
   },
+  look: (r, s) => roundOf(r)?.look?.(r, s) ?? null,
   showing: (_r, s) => s.bugs,
   Over,
 }

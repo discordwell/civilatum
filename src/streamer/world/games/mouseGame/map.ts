@@ -4,7 +4,11 @@ import { slab, TOP } from '../../places/plate/ground'
 import type { MapDef, Place, Site } from '../../types'
 import { letter, title } from '../carGame/boxes'
 import { plankActor } from './course'
+import { drag } from './drag'
+import { paste } from './paste'
 import { BLUE, CAR, EDGE, GAP, kindOf, MID, RAMP, STEPS, TITLE, type Kind } from './plan'
+import type { Round } from './round'
+import { select } from './select'
 
 // The grey building plan it is played on. Nothing is round it.
 
@@ -28,17 +32,17 @@ function course(site: Site): void {
   site.spot('gap', 0, MID, 0, TOP)
 }
 
-const LAY: Record<Kind, (site: Site) => void> = { delete: course, paste: course, select: course, drag: course }
+export const ROUNDS: Record<Exclude<Kind, 'delete'>, Round> = { paste, select, drag }
 const maps = new Map<Kind, MapDef>()
 export function mapOf(level: number): MapDef {
   const kind = kindOf(level)
   let m = maps.get(kind)
   if (m) return m
-  const place: Place = { id: 'plate', file: 'MOUSE GAME (1)', x: 0, z: MID, rx: 200, rz: 60, build: (site) => LAY[kind](site) }
+  const place: Place = { id: 'plate', file: 'MOUSE GAME (1)', x: 0, z: MID, rx: 200, rz: 60, build: (site) => (kind === 'delete' ? course(site) : ROUNDS[kind].lay(site)) }
   m = {
     id: `mouseGame.${kind}`, half: 300, cell: 4, sea: null, land: () => NaN, paint: () => ({ floor: 'plate' }), places: [place],
     weather: { top: hex(0xe3e7ec), low: hex(0xf3f5f7), sun: [-0.42, 0.8, 0.42], glow: [1.04, 1.03, 1.02], shade: [0.82, 0.84, 0.9], haze: [60, 320], clouds: 0, rain: 0 },
-    start: kind === 'delete' ? { at: [CAR.x, TOP, CAR.z], yaw: CAR.yaw } : { at: [-20, TOP, MID], yaw: 0 },
+    start: kind === 'delete' ? { at: [CAR.x, TOP, CAR.z], yaw: CAR.yaw } : ROUNDS[kind].start,
   }
   maps.set(kind, m)
   return m

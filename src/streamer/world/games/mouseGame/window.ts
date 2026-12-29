@@ -38,9 +38,9 @@ export function osWindow(s: Sink, f: Frame, { text, buttons }: Asked, open: numb
   buttons.forEach((name, i) => {
     const [x, y] = button(i)
     const down = i === hot ? press * 0.05 : 0
-    slab(x, y, 1.0, 0.42, 0.02, i === hot ? blue : line, i === hot ? TINTED : FLAT)
-    slab(x, y - down, 0.93, 0.36, 0.03, i === hot ? hex(0xd5e5fb) : grey, i === hot ? TINTED : FLAT)
-    write(s, { ...g, o: atIn(g, [x, y - down, 0.04]) }, name, { high: 0.42, colour: line, wobble: 0.1, wide: 1.6, fat: 0.6 })
+    slab(x, y, 1.27, 0.42, 0.02, i === hot ? blue : line, i === hot ? TINTED : FLAT)
+    slab(x, y - down, 1.2, 0.36, 0.03, i === hot ? hex(0xd5e5fb) : grey, i === hot ? TINTED : FLAT)
+    write(s, { ...g, o: atIn(g, [x, y - down, 0.04]) }, name, { high: 0.42, colour: line, wobble: 0.1, wide: 2.2, lines: 1, fat: 0.6 })
   })
 }
 /** Where the point of the arrow has to be to be on button `i`. */
