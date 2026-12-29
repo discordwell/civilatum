@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { atIn } from '../../deadwatch/ending/mesh'
+import { atIn, box, hex, turned } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import type { Car, CarModel, MapDef, Spot, World } from '../types'
 import { carpark } from './carpark'
-import { CARS } from './cars'
+import { CARS, frameOf } from './cars'
 import { create, step } from './engine'
+import { eyeOf } from './eye'
 import { oxAt } from './ox'
 
 // Whoever holds W gets on, whatever he sits in: both of these were found by somebody who could not.
@@ -43,6 +44,36 @@ describe('a car', () => {
     }
     expect(fell && !s.fall).toBe(true)
     expect(c.at[1] - lot.solid.under(c.at[0], c.at[1] + 2, c.at[2])!.y).toBeLessThan(0.6)
+  })
+  it('comes down again from a slope that is too steep, and never gets over the rim', () => {
+    for (const m of cars) {
+      let up = false
+      expect(drives(lot, m, { at: [60, 0, -20], yaw: 0 }, (c) => {
+        up ||= c.at[1] > 6
+        return up && c.at[1] < 0.5 && Math.abs(c.at[0]) < 128
+      }, 18), m).toBeLessThan(18)
+    }
+  })
+  it('has him bowl over the pins, however fast the ducks are who drive elsewhere', () => {
+    const s = create(lot, { seed: 1, ride: 'racer', at: { at: [0, 0, 84], yaw: Math.PI / 2 } })
+    for (let i = 0; i < 900 && !(s.fall && s.tick > s.fall.up); i++) step(lot, s, { drive: 1 })
+    const down = s.loose.filter((l) => lot.loose[l.i].kind.id === 'pin' && 1 - 2 * (l.q[0] ** 2 + l.q[2] ** 2) < 0.75)
+    expect(down.length).toBeGreaterThan(9)
+  })
+  it('is seen when he backs into a wall and drives on, and D is always the right of the picture', () => {
+    const w = buildNow({ ...carpark, id: 'corner', half: 60, sea: null, land: () => 0, paint: () => ({ floor: 'road' }), start: { at: [0, 0, 0], yaw: 0 },
+      places: [{ id: 'corner', file: '', x: 0, z: 0, rx: 60, rz: 60, build: (site) => site.draw((s) => box(s, turned([-16, 8, 0], 0), [5, 8, 30], hex(0xff8a1f)), { solid: true }) }] } as MapDef)
+    for (const m of cars) for (const yaw of [0, 0.5, -0.8]) {
+      const s = create(w, { seed: 1, ride: m, at: { at: [0, 0, 0], yaw } }), c = s.ride as Car
+      let hidden = 0
+      for (let i = 0; i < 480; i++) {
+        step(w, s, i < 60 ? { drive: 1 } : i < 300 ? { drive: -1, lean: i > 200 ? 1 : 0 } : { drive: 1 })
+        const { at, aim } = eyeOf(w, s)
+        hidden = w.solid.ray(at, atIn(frameOf(c), CARS[m].seat)) ? hidden + 1 : 0
+        expect(hidden, `${m}, ${yaw}, tick ${i}`).toBeLessThan(10)
+        expect(Math.cos(Math.atan2(at[2] - aim[2], aim[0] - at[0]) - c.yaw), `${m}, ${yaw}, tick ${i}`).toBeGreaterThan(-0.35)
+      }
+    }
   })
   it('stops with its ox and not behind him', () => {
     const s = create(lot, { seed: 1, ride: 'wagon', at: { at: [12, 0, -58], yaw: Math.PI / 2 } }), c = s.ride as Car

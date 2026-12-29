@@ -484,6 +484,8 @@ export interface Car {
   /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
   drift: number
   push: number
+  /** Its wheels spin and it does not get on, 0 to 1: on ice, or against something that does not give. */
+  slip?: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
   /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was down when it left the ground steers on, and does not flip it. */
