@@ -48,6 +48,11 @@ export function wagonSolid(s: Sink, f: Frame): void {
 
 // ---- over the river
 
+/** How far a post beside its end stands from it: so much before it, and so much farther out. The rope between the two leads one onto it. */
+export const ARMS = { back: 4, out: 2.2 } as const
+/** The rope that holds him: so far beside the edge of the planks, and so high over its ends. */
+export const ROPE = { aside: 0.12, high: 1.5 } as const
+
 /** Planks on two ropes, along x, `long` metres, its ends in the origin and at x = long; its middle hangs `sag` lower. 2 m wide. */
 export function footbridge(s: Sink, f: Frame, long: number, sag = 0.6, wide = 1): void {
   const y = (x: number): number => -sag * 4 * (x / long) * (1 - x / long)
@@ -62,15 +67,23 @@ export function footbridge(s: Sink, f: Frame, long: number, sag = 0.6, wide = 1)
   for (const side of sides) {
     const run = (up: number, slack: number): V3[] => Array.from({ length: points + 1 }, (_, i) => {
       const x = (i / points) * long
-      return at(f, [x, y(x) * slack + up, side * (wide + 0.12)]).o
+      return at(f, [x, y(x) * slack + up, side * (wide + ROPE.aside)]).o
     })
-    tube(s, along(run(1.5, 1.25), () => 0.07, f.y), { c: rope, segs: 5 })
+    tube(s, along(run(ROPE.high, 1.25), () => 0.07, f.y), { c: rope, segs: 5 })
     tube(s, along(run(-0.12, 1), () => 0.08, f.y), { c: rope, segs: 5 })
     for (let i = 1; i < points; i++) {
       const x = (i / points) * long
-      line(s, f, [x, y(x) - 0.1, side * (wide + 0.12)], [x, y(x) * 1.25 + 1.5, side * (wide + 0.12)], 0.035, rope, 4)
+      line(s, f, [x, y(x) - 0.1, side * (wide + ROPE.aside)], [x, y(x) * 1.25 + ROPE.high, side * (wide + ROPE.aside)], 0.035, rope, 4)
     }
-    for (const x of [0, long]) lathe(s, at(f, [x + (x ? 0.2 : -0.2), -1.6, side * (wide + 0.2)]), [[0, 0.24], [3.5, 0.2], [3.75, 0.05]], oak, 7)
+    for (const x of [0, long]) {
+      const way = x ? 1 : -1
+      const near = [x + way * 0.2, side * (wide + 0.2)] as const, out = [x + way * ARMS.back, side * (wide + ARMS.out)] as const
+      for (const [px, pz] of [near, out]) lathe(s, at(f, [px, -1.6, pz]), [[0, 0.24], [3.5, 0.2], [3.75, 0.05]], oak, 7)
+      for (const [up, slack] of [[ROPE.high + 0.25, 0.3], [0.95, 0.18]] as const) {
+        const hangs = [0, 0.25, 0.5, 0.75, 1].map((u) => at(f, [near[0] + (out[0] - near[0]) * u, up - slack * 4 * u * (1 - u), near[1] + (out[1] - near[1]) * u]).o)
+        tube(s, along(hangs, () => 0.06, f.y), { c: rope, segs: 5 })
+      }
+    }
   }
 }
 export function footbridgeSolid(s: Sink, f: Frame, long: number, sag = 0.6, wide = 1): void {

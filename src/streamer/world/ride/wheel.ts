@@ -110,7 +110,7 @@ function settle(r: Wheel, on: Rest): number {
 
 /** Pushing up something too steep for him he turns along it, to the side where it is lower: radians a second to the right, 0 where he gets up. */
 function round(w: World, near: readonly Near[], r: Wheel, on: Rest): number {
-  if (on.slope < TURN.steep || r.v > 1 || r.wet) return 0
+  if (on.slope < TURN.steep || r.v > 1 || r.wet || r.cliff) return 0
   if (Math.abs(r.nudge) > 0.3) return Math.sign(r.nudge) * TURN.round
   const high = (side: number): number => {
     const a = r.yaw - side * 1.1

@@ -78,7 +78,7 @@ export function solidOf(land: Land, shell: Shell): Solid {
 }
 
 function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): Solid {
-  const { tri: t, floor, top, turned, n } = shell
+  const { tri: t, floor, top, turned, airy, n } = shell
   const cell = (x: number): number => Math.min(side - 1, Math.max(0, Math.floor((x + half) / CELL)))
   // A triangle lies in several squares: the last question that looked at it.
   const seen = new Uint32Array(n)
@@ -142,7 +142,7 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
     return out.length > 1 ? out.sort((a, b) => b.deep - a.deep) : out
   }
 
-  function ray(a: V3, b: V3, into = false): Contact | null {
+  function ray(a: V3, b: V3, into = false, eye = false): Contact | null {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     let best = 1
     let found = -1
@@ -160,6 +160,7 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
           const k = list[q]!
           if (seen[k] === mark) continue
           seen[k] = mark
+          if (eye && airy[k]) continue
           const w = crosses(k, a, d, into)
           if (w >= 0 && w < best) [best, found] = [w, k]
         }

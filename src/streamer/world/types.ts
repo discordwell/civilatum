@@ -183,8 +183,9 @@ export interface Put {
   /** Another place than its own: it is a grey plan as long as that one is. */
   of?: PlaceId
 }
-/** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. */
-export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number }
+/** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
+ * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
+export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -335,6 +336,8 @@ export interface Body {
   mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
+  /** A rope: whoever runs into it, however fast, is thrown back and stays on. By places/trail/low.ts, read by ride/walls.ts. */
+  gives?: boolean
 }
 
 // ---- the map, built
@@ -394,8 +397,9 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
-  ray(a: V3, b: V3, into?: boolean): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out.
+   * `eye`: not what is airy. */
+  ray(a: V3, b: V3, into?: boolean, eye?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
