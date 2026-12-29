@@ -32,7 +32,10 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
   const held = useRef(new Map<string, Held>())
   if (shot.h < TILE) return null
   const high = Math.max(9.5, HIGH * Math.min(shot.h, shot.w * 0.6)), wide = Math.min(shot.w * 0.26, high * 17)
-  const now = talk.filter((t) => s.tick >= t.tick && s.tick < t.tick + (t.lasts ?? reading(t.text))).slice(-4)
+  // Whoever begins a new line has done with the old one.
+  const latest = new Map<string, Talk>()
+  for (const t of talk) if (s.tick >= t.tick && s.tick < t.tick + (t.lasts ?? reading(t.text)) && t.tick >= (latest.get(t.who)?.tick ?? -1)) latest.set(t.who, t)
+  const now = [...latest.values()].slice(-4)
   for (const who of held.current.keys()) if (!now.some((t) => t.who === who)) held.current.delete(who)
   const him = himOn(s, shot)
   // Where each would like to be: over whoever says it. Then they make room for each other.
@@ -72,7 +75,7 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
         const age = s.tick - t.tick, left = t.tick + (t.lasts ?? reading(t.text)) - s.tick
         const pop = age < 7 ? 0.5 + 0.62 * (age / 7) : age < 12 ? 1.12 - 0.12 * ((age - 7) / 5) : left < 6 ? 0.7 + 0.05 * left : 1
         return (
-          <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1 }}>
+          <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1, zIndex: Math.round(at.y) }}>
             <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${mouth.x - at.x}px ${mouth.y - at.y}px` }}>
               <Balloon w={w} h={h} tail={{ x: mouth.x - at.x, y: mouth.y - at.y }} colour={t.colour ?? '#302035'} />
               {t.mumble
