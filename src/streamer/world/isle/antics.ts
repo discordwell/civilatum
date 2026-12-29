@@ -57,7 +57,7 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
       return null
     }
     // He stands by now: is there a place from which one sees both?
-    if (age === GAZE.stands - 20) p.gaze.eye = stand(s, w, p.gaze.at)
+    if (age === GAZE.stands - 20) p.gaze.eye = stand(w, r.at, p.gaze.at)
     if (age === GAZE.stands) s.act = { kind: 'point', tick: now, at: p.gaze.at }
     if (age === GAZE.sad) {
       s.act = { kind: 'shrug', tick: now }
@@ -103,10 +103,9 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   }
 }
 
-const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
+export const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
 /** From one side of the two, from the other, or from higher up: the first place from which one sees both. Null: from nowhere. */
-function stand(s: State, w: World, b: V3): V3 | null {
-  const a = s.ride.at
+export function stand(w: World, a: V3, b: V3): V3 | null {
   const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
   const far = Math.hypot(dx, dz) || 1
   const mid = between(a, b)

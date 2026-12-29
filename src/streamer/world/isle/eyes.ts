@@ -1,6 +1,8 @@
 import { wrap } from '../ride/tuning'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
+import { between, stand } from './antics'
+import { justThere } from './lift'
 import { machineEye } from './machine'
 import { skyEye } from './sky'
 
@@ -87,20 +89,37 @@ export function pauseEye(w: World, s: State, own: Eye): Eye | null {
   // From in front of him, or from where there is room.
   for (const round of [0.5, -0.5, 1.4, -1.4, 2.4]) {
     const a = yaw + round
-    const far = 7.5 + top * 0.6
+    const far = 8.5 + top * 0.65
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
     if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6) continue
     const d: V3 = [at[0] - o[0], 0, at[2] - o[2]]
-    const [c, n] = [Math.cos(0.54), Math.sin(0.54)]
+    const [c, n] = [Math.cos(0.51), Math.sin(0.51)]
     // To the left of him, so that he is on the right.
     return { ...own, at: o, aim: [o[0] + d[0] * c + d[2] * n, at[1] + 0.9 + top * 0.5, o[2] + d[2] * c - d[0] * n], up: [0, 1, 0], wide: 0.95, on: at }
   }
   return null
 }
 
+/** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */
+export const HALT = 150
+const halts = new WeakMap<State, { since: number; at: V3 | null }>()
+/** From one side, he who has brought her and she who is there; null when nothing of it is new, or it cannot be seen. */
+function thereEye(w: World, s: State, own: Eye): Eye | null {
+  const there = s.fall ? null : justThere(w, s, HALT)
+  if (!there) return null
+  const { at, yaw, v } = s.ride
+  let here = halts.get(s)
+  if (here?.since !== there.since) {
+    // He rolls on a little before he stands.
+    const on = (v * Math.abs(v)) / 9.2
+    halts.set(s, (here = { since: there.since, at: stand(w, [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], there.at) }))
+  }
+  return here.at && { ...own, at: here.at, aim: between(at, there.at), up: [0, 1, 0], wide: 0.9, on: at }
+}
+
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
 export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
-  const held = machineEye(w, s) ?? skyEye(w, s)
+  const held = machineEye(w, s) ?? skyEye(w, s) ?? thereEye(w, s, own)
   if (held) return held
   if (card > 0) return wider(s, own, card)
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
