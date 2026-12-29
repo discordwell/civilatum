@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: cars get out of the water, and off a trampoline
+
+- **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
+  wall in the water, or 2.5 s on one spot, and it backs off and leaps as high as it takes; after three leaps from one spot it is put back where it last stood well. A trampoline throws a car at
+  1.1 times 7.5 m/s and more for its own springs, at most 21 (`TRAMPOLINE`; 1.1 times 7 for every car): the stunt car goes up 7 m (1.8), the racer 3 m. On a slope he who was thrown out bounces up at 5.5 m/s at most and is
+  braked 1.7 times as hard (`ride/thrown.ts` `hill`), and the car comes for him in at most 1.1 s (1.3).
+- **Why**: with W held four of five cars never got out of the car park's pond. The car with the springs hardly left the trampoline. After the big crash one waited nearly 6 s.
+- **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
+- **What happened**:
+
 ## 2026-12-28: games with no end, on the open world's engine
 
 - **What**: a playtest of a game on the new engine has no cap (`ENGINE` in `builds/ladder.ts`; none is swapped in yet). A round won makes the next
