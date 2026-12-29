@@ -86,7 +86,7 @@ function road(site: Site) {
   const g = beside(12.7, 0.6)
   site.draw((s) => {
     gantry(s, g)
-    write(s, at(g, [GANTRY.out - 0.02, GANTRY.y + 0.1, -0.5], -Math.PI / 2), 'LAST EXIT', { high: 1.75, wide: 9, colour: white, fat: 0.62, middle: true, seed: 1 })
+    write(s, at(g, [GANTRY.out - 0.02, GANTRY.y + 0.1, -0.5], -Math.PI / 2), 'LAST EXIT', { high: 1.5, wide: 8.6, lines: 1, colour: white, fat: 0.66, middle: true, seed: 1, stuff: STUFF.flat })
     // Its arrow points down, a little to the left, at nothing in particular.
     const a = at(g, [GANTRY.out - 0.02, GANTRY.y - 0.35, 4.5], -Math.PI / 2, 0, -0.5)
     box(s, at(a, [0, 0.4, 0]), [0.14, 0.62, 0.01], white)
@@ -207,7 +207,7 @@ function end(site: Site) {
 }
 
 const cacti = [0, 1, 2].map((i): Prop => ({ id: `cactus-${i}`, floor: 'cloth', draw: (s) => cactus(s, WORLD, i), solid: (s) => cactusSolid(s, WORLD, i),
-  far: (s) => cactusSolid(s, WORLD, i) }))
+  far: (s) => cactus(s, WORLD, i, true) }))
 const rocks = [0, 1, 2].map((i): Prop => ({ id: `mesa-${i}`, floor: 'stone', draw: (s) => rock(s, WORLD, i), solid: (s) => rockSolid(s), far: (s) => rockSolid(s) }))
 export const WEED: LooseKind = { id: 'tumbleweed', shape: 'ball', half: [0.62, 0.62, 0.62], mass: 0.02, bounce: 0.5, noise: 'bush', back: 30, draw: (s) => tumbleweed(s) }
 

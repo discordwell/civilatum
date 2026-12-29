@@ -21,7 +21,7 @@ export function gantry(s: Sink, f = WORLD) {
   for (const u of [8.4, 11.1]) for (const x of sides) line(s, f, [0.3 * x, u, -legs], [0.3 * x, u, legs], 0.09, steel, 6)
   for (let i = 0; i < 12; i++) line(s, f, [0.3, i % 2 ? 8.4 : 11.1, -legs + i * 1.1], [0.3, i % 2 ? 11.1 : 8.4, -legs + (i + 1) * 1.1], 0.045, steel, 4)
   block(s, at(f, [-0.22, y, 0]), [0.1, high, wide], white, 0.08)
-  block(s, at(f, [-0.26, y, 0]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06)
+  block(s, at(f, [-0.26, y, 0]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06, STUFF.flat)
   for (const z of [-3.4, 0, 3.4]) {
     line(s, f, [-0.3, 7.9, z], [-1.3, 7.7, z], 0.05, ink, 5)
     puff(s, at(f, [-1.35, 7.74, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
@@ -141,8 +141,12 @@ function spire(s: Sink, f: typeof WORLD, r: number, high: number, tint: RGB) {
 
 // ---- the desert
 
-export function cactus(s: Sink, f = WORLD, model = 0) {
+export function cactus(s: Sink, f = WORLD, model = 0, far = false) {
   const arm = (a: V3, b: V3, c: V3, r: number) => {
+    if (far) {
+      line(s, f, a, b, r, cactusGreen, 4)
+      return line(s, f, b, c, r, cactusGreen, 4)
+    }
     line(s, f, a, b, r, cactusGreen, 8)
     puff(s, at(f, b), [r, r, r], cactusGreen, 8)
     line(s, f, b, c, r, cactusGreen, 8)
@@ -150,10 +154,10 @@ export function cactus(s: Sink, f = WORLD, model = 0) {
   }
   const high = [4.4, 3.1, 1.5][model]!
   const r = [0.5, 0.42, 0.62][model]!
-  lathe(s, f, [[-0.3, r * 0.9], [0, r * 0.95], [high * 0.5, r * 1.05], [high * 0.9, r * 0.95], [high, r * 0.5]], cactusGreen, 10, 0, 'top')
-  puff(s, at(f, [0, high * 0.96, 0]), [r * 0.94, r * 0.7, r * 0.94], cactusGreen, 10)
+  lathe(s, f, [[-0.3, r * 0.9], [0, r * 0.95], [high * 0.5, r * 1.05], [high * 0.9, r * 0.95], [high + r * 0.5, r * 0.5]], cactusGreen, far ? 5 : 10, 0, 'top')
+  if (!far) puff(s, at(f, [0, high * 0.96, 0]), [r * 0.94, r * 0.7, r * 0.94], cactusGreen, 10)
   // Ribs: a lighter stripe, so that it is no green post.
-  for (let i = 0; i < 5; i++) {
+  if (!far) for (let i = 0; i < 5; i++) {
     const g = at(f, [0, 0, 0], (tau * i) / 5 + 0.3)
     box(s, at(g, [r * 1.01, high * 0.48, 0]), [0.03, high * 0.42, 0.05], hex(0x62bd84))
   }
@@ -162,6 +166,7 @@ export function cactus(s: Sink, f = WORLD, model = 0) {
     arm([0, 2.3, 0], [0.1, 2.4, -1], [0.1, 3.5, -1.05], 0.26)
   }
   if (model === 1) arm([0, 1.3, 0], [0, 1.35, -0.95], [0, 2.2, -1], 0.24)
+  if (far) return
   for (const [x, z] of model === 2 ? [[0.2, 0.1], [-0.2, 0.25], [0, -0.25]] : [[0.1, 0]]) {
     puff(s, at(f, [x!, high + r * 0.6, z!]), [0.17, 0.13, 0.17], pink, 7)
     puff(s, at(f, [x!, high + r * 0.6 + 0.1, z!]), [0.08, 0.06, 0.08], gold, 6)

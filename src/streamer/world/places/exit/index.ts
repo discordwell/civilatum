@@ -1,5 +1,6 @@
 import type { Place } from '../../types'
 import { desert } from './desert'
+import { theFamily } from './family'
 import { by, land, paint, roads, YAW } from './ground'
 import { home } from './home'
 
@@ -12,6 +13,8 @@ export const exit: Place = {
   *build(site) {
     yield* desert(site)
     yield* home(site)
+    theFamily(site)
+    yield
     site.spot('exit', ...by(-2, 1.5), YAW)
     site.spot('gate', ...by(0, 0), YAW)
     site.spot('view', -168, -149, YAW, 19)

@@ -361,6 +361,8 @@ export interface Wheel {
   stuck: number
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
+  /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. */
+  carried?: [number, number] | null
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
   ring?: number
 }

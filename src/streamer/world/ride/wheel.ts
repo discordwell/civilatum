@@ -1,4 +1,4 @@
-import type { Input, State, Wheel, World } from '../types'
+import type { Input, State, V3, Wheel, World } from '../types'
 import { windAt } from './air'
 import { struck } from './bodies'
 import type { Near } from './bodies'
@@ -45,7 +45,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   against(w, s, r, near)
   if (s.fall) return
   if (r.air) fly(w, s, r, near, before[1])
-  else follow(w, s, r, near, here ? here.slope : 0)
+  else follow(w, s, r, near, here)
   if (s.fall) return
   mount(w, s, r)
   unstick(s, r, key, before)
@@ -205,6 +205,11 @@ function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   }
 }
 
+/** How a body that moves carries a point of it, round its middle too: metres a second along x and z. */
+function carries({ body: { v = [0, 0, 0], turn = 0, f: { o } } }: Near, at: V3): [number, number] {
+  return [v[0] + turn * (at[2] - o[2]), v[2] - turn * (at[0] - o[0])]
+}
+
 function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
   const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
@@ -213,6 +218,7 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
   r.wait = null
+  if (on) r.carried = on.who ? carries(on.who, r.at) : null
   say(s, 'jump', 1, r.at, crouch)
   if (thunk) say(s, 'thunk', 4, r.at, 1)
 }
@@ -245,6 +251,7 @@ function plunge(w: World, s: State, r: Wheel): void {
   const hard = -r.vy
   say(s, 'splash', hard > 9 ? 3 : 1, r.at, clamp(hard / 14))
   r.air = 0
+  r.carried = null
   r.wet = 0.6
   r.v *= 0.6
   if (hard > 13 || Math.abs(r.lean) > edgeOf(s, r)) beginFall(w, s, 'splash')
@@ -258,6 +265,13 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   r.vy = r.v * n
   const long = r.air > 12
   r.air = 0
+  if (r.carried && !on.who) {
+    // Off a wagon that drives he goes on the way it went.
+    const [x, z] = r.carried, [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+    r.v += x * fx + z * fz
+    r.side += z * fx - x * fz
+  }
+  r.carried = null
   if (on.who) struck(w, s, on.who, hard)
   if (hard > LAND.hard) return beginFall(w, s, 'squash')
   if (hard > 2) say(s, 'land', hard > 9 ? 2 : 1, r.at, clamp(hard / 12))
@@ -279,6 +293,7 @@ function travel(w: World, s: State, r: Wheel, on: Rest | null): void {
   const flow = r.wet > 0.3 ? flowAt(w, r.at[0], r.at[2]) : ([0, 0] as const)
   r.at = [r.at[0] + c * along + n * r.side * DT + flow[0] * DT * r.wet, r.at[1],
     r.at[2] - n * along + c * r.side * DT + flow[1] * DT * r.wet]
+  if (r.air && r.carried) r.at = [r.at[0] + r.carried[0] * DT, r.at[1], r.at[2] + r.carried[1] * DT]
   const was = Math.floor(r.turn / (2 * Math.PI))
   r.turn += (r.v / r.radius) * DT
   if (Math.floor(r.turn / (2 * Math.PI)) === was || r.air) return
@@ -314,7 +329,7 @@ function against(w: World, s: State, r: Wheel, near: readonly Near[]): void {
   if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8
 }
 
-function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: number): void {
+function follow(w: World, s: State, r: Wheel, near: readonly Near[], here: Rest | null): void {
   const y = r.at[1]
   const on = rest(w, near, r.at[0], y, r.at[2], r.yaw)
   if (swim(w, s, r, on ? on.y : -Infinity)) return
@@ -322,7 +337,8 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: numb
   if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * DT - G * DT * DT - WHEEL.stick)) {
     // Nothing under it any more: it goes on the way it was going.
     r.air = 1
-    r.v /= Math.sqrt(1 + slope * slope)
+    r.carried = here?.who ? carries(here.who, r.at) : null
+    r.v /= Math.sqrt(1 + (here?.slope ?? 0) ** 2)
     r.vy = clamp(r.vy, -12, 9)
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
     return
@@ -330,9 +346,11 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: numb
   const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * 1.6) * DT)
   r.at = [r.at[0], y + by, r.at[2]]
   r.vy = by / DT
-  if (on.who?.body.v) {
-    const v = on.who.body.v
-    r.at = [r.at[0] + v[0] * DT, r.at[1], r.at[2] + v[2] * DT]
+  if (on.who) {
+    // It carries him along, and round with it when it turns.
+    const [x, z] = carries(on.who, r.at)
+    r.at = [r.at[0] + x * DT, r.at[1], r.at[2] + z * DT]
+    r.yaw = wrap(r.yaw + (on.who.body.turn ?? 0) * DT)
   }
 }
 
