@@ -34,6 +34,12 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
     const from = pointAt(t, t.tip - 17), to = pointAt(t, t.tip + 2)
     return { eye: { at: [from[0], from[1] + 2.7, from[2]], aim: [to[0], to[1] + 1.7, to[2]], up: [0, 1, 0], wide: 0.72 }, rate: 6 }
   }
+  // hugeCar: no room for an eye inside the cone, nor close behind him.
+  if (s.bugs.includes('hugeCar')) {
+    if (!r.roof && !s.held && !r.flew) return null
+    const him = heart(s.ride), go = flat(yawAt(t, r.s))
+    return { eye: { at: add(add(him, go, -46), [0, 1, 0], 27), aim: add(add(him, go, 8), [0, 1, 0], 7), up: [0, 1, 0], wide: 0.86 }, rate: 3 }
+  }
   // cameraStuck: it stays where it was left (ride/careye.ts), whatever happens.
   if (s.bugs.includes('cameraStuck')) return null
   if (r.flew) {
