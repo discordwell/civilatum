@@ -426,14 +426,14 @@ export function answer(s: GameState, t: Terminal, allow: boolean, always = false
   else if (!allow && !ask.risky && chance(s, T.denyBug)) addBug(s, job.feature, 'logic')
 }
 
-/** Nobody has to be asked: he does it, and if it is risky it goes wrong as often as with a yes. */
+/** Nobody has to be asked: he does it, and if it is risky it may go wrong. */
 function unasked(s: GameState, t: Terminal, job: Job): void {
   const ask = job.pass.ask!
   ask.state = 'allowed'
   if (!ask.risky) return
   ask.command = askAbout(s, job.feature, true).command
   slip(s, t, fill(NOT_ASKED, { command: ask.command }))
-  if (chance(s, T.explodeChance)) explode(s, t, job)
+  if (chance(s, T.ownExplodes)) explode(s, t, job)
 }
 
 function explode(s: GameState, t: Terminal, job: Job): void {

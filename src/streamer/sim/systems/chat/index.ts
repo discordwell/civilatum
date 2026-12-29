@@ -631,8 +631,8 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
   }
 }
 
-/** Nothing bigger has chat than what the day has of its own. */
-export const chatIsFree = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** Nothing bigger has chat than what the day has of its own, and Claude has no scene in it (agents/own.ts). */
+export const chatIsFree = (s: GameState): boolean => computerOff(s) || (loudest(s) === null && s.agents.acting.length === 0)
 /** And nobody still talks about the last thing. */
 export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
 
