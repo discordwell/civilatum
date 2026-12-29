@@ -1,12 +1,13 @@
 // ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
-//   &map=island  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7
+//   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
 // From a script, much faster than real time: world.run(ticks, 'wd'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
-import { create, eyeOf, step } from './land/stroll'
+import { eyeOf } from './land/stroll'
+import { create, step } from './ride'
 import { MAPS } from './maps'
 import type { Eye, Input, Look, Shot, Spot, State, Style, World } from './types'
 import { WorldView, type Lever } from './view'
@@ -14,6 +15,8 @@ import { WorldView, type Lever } from './view'
 const query = new URLSearchParams(location.search)
 const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
 const TICK = 1000 / 60
+const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
+const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'
 const num = (key: string): number | undefined => (query.get(key) ? Number(query.get(key)) : undefined)
 const pairs = (text: string | null): Record<string, number> =>
   Object.fromEntries((text ?? '').split(',').filter(Boolean).map((p) => [p.split(':')[0], Number(p.split(':')[1] ?? 1)]))
@@ -65,7 +68,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
   const spotOf = (name: string | null): Spot => (name && world.spots[name]) || world.spots.start
   const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
   const run = useRef<State>(null as unknown as State)
-  if (!run.current) run.current = create(world, { seed: num('seed') ?? 1, bugs, at: spotOf(query.get('at')) })
+  if (!run.current) run.current = create(world, { ride, seed: num('seed') ?? 1, bugs, at: spotOf(query.get('at')) })
   const seen = useRef<Seen>('behind')
   const fly = useRef<Fly>({ at: [0, 40, 300], yaw: Math.PI / 2, pitch: -0.2 })
   const held = useRef(new Set<string>())
@@ -90,7 +93,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
 
   const goto = useCallback((name: string | Spot) => {
     const at = typeof name === 'string' ? spotOf(name) : name
-    run.current = create(world, { seed: run.current.seed, bugs: run.current.bugs, at })
+    run.current = create(world, { ride, seed: run.current.seed, bugs: run.current.bugs, at })
     seen.current = 'behind'
     setNamed(false)
   }, [world])

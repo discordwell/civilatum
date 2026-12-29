@@ -1,9 +1,9 @@
-import { FLOATS, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
-import { floorNo } from '../solid/floors'
-import type { Actor, Air, Block, Copies, HatSpot, Land, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, RGB, Site, Spot, Still, V3,
+import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { heightAt, Shell, solidIn } from '../solid'
+import { toQuat } from '../ride/turns'
+import type { Actor, Air, Block, Copies, HatSpot, Land, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
   Water, Way, World } from '../types'
 import { deck } from './bridge'
-import { heightOn, solidOf, type Tris } from './ground'
 import { diceOf, rise } from './noise'
 import { dig, lay, paintAt, type Line } from './roads'
 
@@ -47,8 +47,9 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     began = performance.now()
   }
   const side = Math.round((map.half * 2) / CELL) + 1
+  const road = new Float32Array(side * side)
   const land: Land = { half: map.half, side, cell: CELL, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
-    tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road: new Float32Array(side * side) }
+    tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road }
 
   for (let j = 0; j < side; j++) {
     const z = j * CELL - map.half
@@ -65,16 +66,18 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   }
   const lines: Line[] = []
   for (const road of [...(map.roads ?? []), ...map.places.flatMap((p) => p.roads ?? [])]) {
-    lines.push(lay(road, lines, (x, z) => heightOn(land, x, z), wet))
+    lines.push(lay(road, lines, (x, z) => heightAt(land, x, z), wet))
     yield* rest()
   }
 
+  // What lies in no place belongs to the one without a size.
+  const between = map.places.findIndex((p) => !p.rx)
   for (let j = 0; j < side; j++) {
     const z = j * CELL - map.half
     for (let i = 0; i < side; i++) {
       const [x, at] = [i * CELL - map.half, j * side + i]
       const who = map.places.findIndex((p) => !p.y && inside(p, x, z))
-      land.place[at] = who < 0 ? 255 : who
+      land.place[at] = who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * CELL)
@@ -82,12 +85,12 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     }
     yield* rest()
   }
-  for (const _ of dig(land, lines)) yield* rest()
+  for (const _ of dig(land, road, lines)) yield* rest()
 
   // ---- what the places set down
   const piles = new Map<string, Pile>()
   const copies = new Map<Prop, { place: number[]; at: number[]; tint: number[] }>()
-  const tris: Tris = { at: new Float32Array(1 << 16), floor: new Uint8Array(1 << 13), n: 0 }
+  const shell = new Shell()
   const loose: { kind: LooseKind; at: V3; q: Quat }[] = []
   const actors: Actor[] = []
   const rails: Rail[] = []
@@ -97,25 +100,8 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const ways: Record<string, Way> = {}
   const temp = new Sink()
 
-  const addSolid = (s: Sink, floor: number, f?: Frame, k = 1): void => {
-    const more = s.n / FLOATS / 3
-    if ((tris.n + more) * 9 > tris.at.length) {
-      const [at, fl] = [new Float32Array(Math.max(tris.at.length * 2, (tris.n + more) * 9)), new Uint8Array(Math.max(tris.floor.length * 2, tris.n + more))]
-      at.set(tris.at)
-      fl.set(tris.floor)
-      Object.assign(tris, { at, floor: fl })
-    }
-    let o = tris.n * 9
-    for (let i = 0; i < s.n; i += FLOATS) {
-      const [x, y, z] = [s.data[i] * k, s.data[i + 1] * k, s.data[i + 2] * k]
-      for (let a = 0; a < 3; a++) tris.at[o++] = f ? f.o[a] + f.x[a] * x + f.y[a] * y + f.z[a] * z : [x, y, z][a]
-    }
-    tris.floor.fill(floor, tris.n, tris.n + more)
-    tris.n += more
-  }
-
   const addStill = (place: number, s: Sink, how: Still = {}): void => {
-    if (how.solid) addSolid(s, floorNo(how.floor ?? 'stone'))
+    if (how.solid) shell.add(s, how.floor ?? 'stone')
     if (how.solid === 'only') return
     const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
     for (let i = 0; i < s.n; i += FLOATS) for (let a = 0; a < 3; a++) {
@@ -160,12 +146,12 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   }
 
   const siteOf = (p: Place, who: number): Site => {
-    const height = (x: number, z: number): number => heightOn(land, x, z)
+    const height = (x: number, z: number): number => heightAt(land, x, z)
     const name = (id: string): string => (id === p.id || !id ? p.id : id.startsWith(`${p.id}.`) ? id : `${p.id}.${id}`)
     const stand = (x: number, z: number, how: Put): V3 => [x, how.abs ? how.y ?? 0 : (height(x, z) || 0) + (how.y ?? 0), z]
     return {
       land: height,
-      road: (x, z) => heightOn({ ...land, y: land.road }, x, z),
+      road: (x, z) => heightAt({ ...land, y: road }, x, z),
       draw(shape, how) {
         temp.clear()
         shape(temp)
@@ -174,17 +160,18 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
       put(prop, x, z, how = {}) {
         const k = how.size ?? 1
         const f = turned(stand(x, z, how), how.yaw ?? 0, how.tilt?.[0], how.tilt?.[1])
+        const sized: Frame = { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
         let c = copies.get(prop)
         if (!c) copies.set(prop, c = { place: [], at: [], tint: [] })
         c.place.push(who)
-        c.at.push(...f.o, ...f.x.map((v) => v * k), ...f.y.map((v) => v * k), ...f.z.map((v) => v * k), ...(how.tint ?? [1, 1, 1] as RGB))
-        if (prop.solid) addSolid(solidOfProp(prop), floorNo(prop.floor ?? 'stone'), f, k)
+        c.at.push(...sized.o, ...sized.x, ...sized.y, ...sized.z, ...(how.tint ?? [1, 1, 1]))
+        if (prop.solid) shell.add(solidOfProp(prop), prop.floor ?? 'stone', sized)
         return f
       },
       loose(kind, x, z, how = {}) {
         const at = stand(x, z, how)
         loose.push({ kind, at: how.abs ? at : [at[0], at[1] + kind.half[kind.shape === 'ball' ? 0 : 1], at[2]],
-          q: quat(turned([0, 0, 0], how.yaw ?? 0, how.tilt?.[0], how.tilt?.[1])) })
+          q: toQuat(turned([0, 0, 0], how.yaw ?? 0, how.tilt?.[0], how.tilt?.[1])) })
       },
       actor(a) {
         if (actors.some((b) => b.id === a.id)) throw new Error(`Two actors are called ${a.id}`)
@@ -207,13 +194,13 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     temp.clear()
     deck(temp, line)
     const who = map.places.findIndex((p) => p.roads?.includes(line.road))
-    addStill(who < 0 ? map.places.length - 1 : who, temp, { solid: true, floor: 'wood', seen: 500 })
+    addStill(who < 0 ? between : who, temp, { solid: true, floor: 'wood', seen: 500 })
     if (i % 4 === 0) yield* rest()
   }
   const { at: [sx, , sz], yaw } = map.start
-  spots.start = { at: [sx, heightOn(land, sx, sz) || 0, sz], yaw }
+  spots.start = { at: [sx, heightAt(land, sx, sz) || 0, sz], yaw }
   for (const [i, p] of map.places.entries()) {
-    spots[p.id] = { at: [p.x, heightOn(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
+    spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
     const work = p.build(siteOf(p, i))
     if (work) for (const _ of work) yield* rest()
     yield* rest()
@@ -222,8 +209,13 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const blocks: Block[] = []
   for (const p of piles.values()) blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
   yield* rest()
-  const solid = yield* solidOf(land, tris, rest)
-  return { map, land, solid, blocks, loose, actors, rails, airs, waters, hats, spots, ways,
+  const work = solidIn(land, shell)
+  let solid = work.next()
+  while (!solid.done) {
+    yield* rest()
+    solid = work.next()
+  }
+  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks, loose, actors, rails, airs, waters, hats, spots, ways,
     copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
 }
 
@@ -234,23 +226,4 @@ export function buildNow(map: MapDef): World {
     const step = work.next()
     if (step.done) return step.value
   }
-}
-
-/** The turn of a frame as a quaternion. */
-export function quat({ x, y, z }: Frame): Quat {
-  const t = x[0] + y[1] + z[2]
-  if (t > 0) {
-    const s = Math.sqrt(t + 1) * 2
-    return [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]
-  }
-  if (x[0] > y[1] && x[0] > z[2]) {
-    const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2
-    return [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]
-  }
-  if (y[1] > z[2]) {
-    const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2
-    return [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]
-  }
-  const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2
-  return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]
 }
