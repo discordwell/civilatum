@@ -33,6 +33,8 @@ export function knock(s: State, r: Wheel, side: number, keep = 1): void {
 }
 
 export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly Near[]): void {
+  r.yaw = wrap(r.yaw - r.nudge * DT)
+  r.nudge *= 0.88
   r.shift += (key.lean - r.shift) * (1 - Math.exp(-DT / (LEAN.shift * feel(s).weight)))
   if (r.help > 0) r.help--
   const here = r.air ? null : rest(w, near, r.at[0], r.at[1], r.at[2], r.yaw)
@@ -253,7 +255,8 @@ function plunge(w: World, s: State, r: Wheel): void {
 function land(w: World, s: State, r: Wheel, on: Rest): void {
   const [c, n] = [1 / Math.sqrt(1 + on.slope ** 2), on.slope / Math.sqrt(1 + on.slope ** 2)]
   const hard = r.v * n - r.vy * c
-  r.at = [r.at[0], on.y, r.at[2]]
+  // Caught by an edge it is lifted over it, not put there.
+  r.at = [r.at[0], Math.min(on.y, r.at[1] + 0.1), r.at[2]]
   r.v = r.v * c + r.vy * n
   r.vy = r.v * n
   const long = r.air > 12
@@ -298,17 +301,22 @@ function against(w: World, s: State, r: Wheel, near: readonly Near[]): void {
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
   // Pushed on against it, he turns along it.
-  const turn = Math.sign(right || 1) * Math.sign(r.v || 1)
+  // In a corner he stays with the way he has begun to turn.
+  const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.8 && into > 1.6) {
     if (into > WALL.bonk * Math.sqrt(feel(s).weight)) return beginFall(w, s, 'bonk')
     // Head on: back a little, and it shakes him.
     r.v = -r.v * WALL.back
     r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
     r.help = 12
+    r.nudge = turn * 2.5
     return
   }
   // At an angle: round it goes, and on along the wall.
-  r.yaw = wrap(r.yaw - turn * Math.min((facing > 0.8 ? 0.4 : 1) * WALL.along * DT, Math.asin(clamp(facing)) + 0.02))
+  if (hit.end * Math.sign(r.v || 1) >= 0) {
+    const want = turn * Math.min(WALL.along, (Math.asin(clamp(facing)) + 0.1) * 9)
+    r.nudge += (want - r.nudge) * 0.35
+  }
   r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), into * facing * 0.35)
   r.side += right * into * 0.2
   if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8
@@ -327,9 +335,10 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: numb
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
     return
   }
-  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * 1.6) * DT)
+  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1) * DT)
   r.at = [r.at[0], y + by, r.at[2]]
-  r.vy = by / DT
+  // How fast it goes up along the ground; being lifted over an edge is no running start for a jump.
+  r.vy = Math.min(by / DT, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5)
   if (on.who?.body.v) {
     const v = on.who.body.v
     r.at = [r.at[0] + v[0] * DT, r.at[1], r.at[2] + v[2] * DT]

@@ -185,7 +185,7 @@ function west(site: Site): void {
   site.rail(loop)
   site.draw((s) => {
     ribbon(s, loop, 1.5, [C.red, C.yellow])
-    for (const k of [-1, 1]) box(s, turned([LOOP[0] + k * 4.2, HIGH, LOOP[2]], 0), [0.3, HIGH + 0.6, 0.3], C.steel, STUFF.metal)
+    for (const k of [-1, 1]) box(s, turned([LOOP[0] - 3.8, HIGH * 0.8, LOOP[2] + k * 4.6], 0), [0.3, HIGH * 0.8, 0.3], C.steel, STUFF.metal)
   })
   // A fan as high as a house, that blows across the way: on for two seconds, off for two.
   site.draw((s) => {

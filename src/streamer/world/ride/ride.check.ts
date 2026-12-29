@@ -179,3 +179,49 @@ if (wants('people')) {
     console.log('   ', Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${n}`).join('   '))
   }
 }
+
+if (wants('jolts')) {
+  // Somebody who presses anything, anywhere: nothing may stick, shake, sink in or jump.
+  const w = buildNow(park)
+  const found: Record<string, { n: number; where: string }> = {}
+  const note = (what: string, s: State, more = ''): void => {
+    const e = (found[what] ??= { n: 0, where: '' })
+    if (!e.n++ || e.n === 40) e.where += ` [${s.ride.at.map(f1)} v ${f1(s.ride.v)} seed ${s.seed} tick ${s.tick}${more}]`
+  }
+  const spots = Object.values(w.spots)
+  for (let seed = 1; seed <= Number(count) * 2; seed++) {
+    let n = seed * 7919
+    const dice = (): number => (n = (Math.imul(n, 1103515245) + 12345) >>> 0) / 4294967296
+    const s = create(w, { seed, ride: 'wheel', at: spots[seed % spots.length]! })
+    let key: Input = {}
+    let [until, flips, last, flipsYaw, lastYaw] = [0, 0, 0, 0, 0]
+    let mark: { at: V3; tick: number } = { at: s.ride.at, tick: 0 }
+    for (let i = 0; i < 60 * 60; i++) {
+      if (i >= until) {
+        key = { drive: dice() < 0.8 ? 1 : dice() < 0.6 ? -1 : 0, lean: dice() < 0.55 ? 0 : dice() < 0.5 ? 1 : -1, jump: dice() < 0.12 }
+        until = i + 8 + dice() * 50
+      }
+      const [at, yaw, falls, rail] = [s.ride.at, s.ride.yaw, !!s.fall, !!s.rail]
+      step(w, s, key)
+      const r = s.ride as Wheel
+      if (![...r.at, r.v, r.vy, r.yaw, r.lean, r.leanV].every(Number.isFinite)) { note('no number', s); break }
+      if (falls || s.fall || rail || s.rail) { [flips, flipsYaw] = [0, 0]; mark = { at: r.at, tick: i }; continue }
+      const [dy, dyaw] = [r.at[1] - at[1], Math.atan2(Math.sin(r.yaw - yaw), Math.cos(r.yaw - yaw))]
+      const far = Math.hypot(r.at[0] - at[0], dy, r.at[2] - at[2])
+      if (far > Math.hypot(r.v, r.vy, r.side) / 60 + 0.16) note('it jumps', s, ` by ${f2(far)}`)
+      if (Math.abs(dyaw) > 0.14) note('it is thrown round', s, ` by ${f2(dyaw)}`)
+      flips = dy * last < 0 && Math.abs(dy) > 0.012 ? flips + 1 : Math.max(0, flips - 0.12)
+      flipsYaw = dyaw * lastYaw < 0 && Math.abs(dyaw) > 0.012 ? flipsYaw + 1 : Math.max(0, flipsYaw - 0.12)
+      ;[last, lastYaw] = [dy, dyaw]
+      if (flips > 5) { note('shakes up and down', s); flips = 0 }
+      if (flipsYaw > 5) { note('shakes to and fro', s); flipsYaw = 0 }
+      const g = w.solid.under(r.at[0], r.at[1] + 0.9, r.at[2])
+      if (!r.air && g && g.y > r.at[1] + 0.12 && !r.wet) note('sinks in', s, ` ${f2(g.y - r.at[1])}`)
+      if (Math.hypot(r.at[0] - mark.at[0], r.at[1] - mark.at[1], r.at[2] - mark.at[2]) > 0.8 || !key.drive) mark = { at: r.at, tick: i }
+      else if (i - mark.tick > 150) { note('is stuck', s); mark.tick = i }
+    }
+  }
+  console.log(`\n-- jolts, in ${Number(count) * 2} minutes of somebody who presses anything`)
+  for (const [k, e] of Object.entries(found)) row(k, `${e.n}`, e.where)
+  if (!Object.keys(found).length) console.log('none')
+}

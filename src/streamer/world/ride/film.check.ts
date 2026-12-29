@@ -181,7 +181,7 @@ for (const job of jobs) {
     shots.push(p.rgb)
     const { ride: r, fall: f } = s
     const said = s.moments.filter((m) => s.tick - m.tick < Number(every)).map((m) => `${m.kind}${m.what ? `:${m.what}` : ''} ${m.power.toFixed(2)}`).join(', ')
-    console.log(`${String(shots.length).padStart(3)} ${String(i + 1).padStart(4)} ${k.padEnd(3)} at ${r.at.map((v) => v.toFixed(2)).join(' ')} yaw ${r.yaw.toFixed(2)} v ${r.v.toFixed(1)} side ${r.side.toFixed(1)} vy ${r.vy.toFixed(1)}${
+    if (said || f || shots.length % 5 === 0) console.log(`${String(shots.length).padStart(3)} ${String(i + 1).padStart(4)} ${k.padEnd(3)} at ${r.at.map((v) => v.toFixed(2)).join(' ')} yaw ${r.yaw.toFixed(2)} v ${r.v.toFixed(1)} side ${r.side.toFixed(1)} vy ${r.vy.toFixed(1)}${
       r.kind === 'wheel' ? ` lean ${r.lean.toFixed(2)} air ${r.air} lip ${r.lip}` : ''} ${f ? `${f.kind} ${s.tick - f.tick}` : ''} ${s.rail?.id ?? ''} ${said}`)
   })
   const [cols, rows] = [Number(columns), Math.ceil(shots.length / Number(columns))]

@@ -3,7 +3,7 @@ import type { Near } from './bodies'
 import { beginFall } from './fall'
 import { say } from './moments'
 import { DRIVE, DT, G, clamp } from './tuning'
-import { cross, dot, mul, unit } from './turns'
+import { add, cross, dot, mul, unit } from './turns'
 
 // A line one is led along: he gets on at its beginning, and it lets him go at its end, with the speed he has.
 
@@ -86,7 +86,14 @@ export function onLine(l: Line, d: number): { at: V3; go: V3; up: V3 } {
   return { at, go, up }
 }
 
-const railOf = (w: World, id: string): Rail | undefined => w.rails.find((r) => r.id === id)
+/** The middle of a line: what one looks at while he goes round a loop. */
+export function middleOf(l: Line): V3 {
+  const sum = [0, 0, 0]
+  for (let i = 0; i < l.n * 3; i++) sum[i % 3]! += l.at[i]!
+  return [sum[0]! / l.n, sum[1]! / l.n, sum[2]! / l.n]
+}
+
+export const railOf = (w: World, id: string): Rail | undefined => w.rails.find((r) => r.id === id)
 
 /** Is he at the beginning of one, and going its way? Cars ask too. */
 export function mount(w: World, s: State, ride: { at: V3; yaw: number; v: number; vy: number }): boolean {
@@ -103,7 +110,7 @@ export function mount(w: World, s: State, ride: { at: V3; yaw: number; v: number
       const toward = flat > 0.2 ? (v[0] * go[0] + v[2] * go[2]) / flat : Math.abs(ride.v)
       if (toward < (r.speed ?? 0.6)) continue
       if (s.moments.some((m) => m.kind === 'off' && m.what === r.id && s.tick - m.tick < T.again / DT)) continue
-      s.rail = { id: r.id, along: back ? l.long : 0, v: Math.max(toward, 1), back, since: s.tick }
+      s.rail = { id: r.id, along: back ? l.long : 0, v: Math.max(toward, 1), back, since: s.tick, off: [dx, dy, dz] }
       say(s, 'rail', r.kind === 'wire' ? 1 : 3, ride.at, 1, r.id)
       return true
     }
@@ -149,10 +156,12 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     // Backwards off a line he has just begun is off it too.
     const out = (on.along <= 0) === on.back
     on.along = clamp(on.along, 0, l.long)
-    place(ride, onLine(l, on.along), on.back)
+    place(ride, onLine(l, on.along), on)
     return off(s, r, out ? go : mul(go, 1))
   }
-  place(ride, onLine(l, on.along), on.back)
+  const near = Math.exp(-DT * 7)
+  on.off = mul(on.off, near)
+  place(ride, onLine(l, on.along), on)
   if (wheel) {
     wheel.turn += on.v * DT
     wheel.v = on.v
@@ -202,14 +211,13 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
 }
 
 /** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. */
-function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, back: boolean): void {
-  const go = back ? mul(p.go, -1) : p.go
-  const over = p.up[1] < 0 ? -1 : 1
-  const flat = Math.hypot(go[0], go[2])
-  if (flat > 0.02) ride.yaw = Math.atan2(-go[2] * over, go[0] * over)
-  ride.at = p.at
+function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullable<State['rail']>): void {
+  const go = on.back ? mul(p.go, -1) : p.go
+  const right = cross(go, p.up)
+  ride.yaw = Math.atan2(right[0], right[2])
+  ride.at = add(p.at, on.off)
   if (ride.kind === 'wheel') ride.up = p.up
-  else ride.pitch = Math.atan2(go[1], flat * over)
+  else ride.pitch = Math.atan2(go[1], Math.hypot(go[0], go[2]) * (p.up[1] < 0 ? -1 : 1))
   ride.air = 0
 }
 
