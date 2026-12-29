@@ -19,6 +19,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   braked 1.7 times as hard (`ride/thrown.ts` `hill`), and the car comes for him in at most 1.1 s (1.3).
 - **Why**: with W held four of five cars never got out of the car park's pond. The car with the springs hardly left the trampoline. After the big crash one waited nearly 6 s.
 - **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
+## 2026-12-29: Last Exit on the open world's engine, first numbers
+
+- **What**: twelve things for 20 free cells, 45 s to pack, 1,540 m of road. The tower leans a degree for each metre of its middle and m/s2 of bend, and lets go of its top thing at 45 (`games/lastExit/tower.ts`). The storm
+  comes at 13 m/s and more the farther it is behind, and likes to be 66, 56 and 42 m behind in the three acts, 20 less (never under 30) from the fifth round on (`storm.ts` `STORM`, `goods.ts` `nearer`). It takes three things, two, then none.
+- **Why**: a beginner arrives on the first try with a card worth showing, and somebody good has twelve of twelve to chase.
+- **Expect**: nobody fails. What one loses is one's own fault, and funny.
+- **Measured** (`games/lastExit/lastExit.check.ts 0 all`; no person yet): Space and W alone lose 3 of 6 on the roof; who slows down for the hairpins 2; the best packing and 17 m/s there 1; careful everywhere none. Those drive
+  81 to 92 s. Who reacts 0.3 s late brings 5 of 12 in 152 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
+- **What happened**:
+
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
 
 - **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
