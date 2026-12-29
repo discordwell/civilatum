@@ -457,6 +457,8 @@ export interface Game<R = unknown> {
   id: string
   title: string
   map: MapDef
+  /** Another map for another round. Left out, `map` for all of them. */
+  maps?(level: number): MapDef
   ride: 'wheel' | CarModel
   style: Style
   /** `level`: how often its goal has been reached before. What it returns is the state's `game`. */
