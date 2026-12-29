@@ -27,7 +27,7 @@ function* edges(t: Track): Generator<readonly [s: number, side: 1 | -1]> {
   }
 }
 
-export function setCones(site: Site, t: Track, update?: string): void {
+export function setCones(site: Site, t: Track, word: string): void {
   // On the beam of the gate, for the start; the duck pushes them off.
   for (const off of BEAM) {
     const at = pointAt(t, 0, off)
@@ -38,11 +38,12 @@ export function setCones(site: Site, t: Track, update?: string): void {
     const [x, , z] = pointAt(t, s, side * (along(t, t.half, s) - 0.2))
     site.loose(RACE_CONE, x, z, { yaw: site.dice() * 6 })
   }
-  // The name of the game, out of what there was.
-  const at = pointAt(t, TITLE)
-  title(site, ['CONE', 'RALLY'], 'cones', { x: at[0], z: at[2], yaw: yawAt(t, TITLE) + Math.PI, high: 3.4, update })
+  // There were no signs either. Nobody who races can read.
+  const at = pointAt(t, WALL)
+  const [{ kind }] = title(site, word, 'cones', { x: at[0], z: at[2], yaw: yawAt(t, WALL) + (t.way > 0 ? Math.PI : 0), high: 5.2 })
+  kind.seen = 240
 }
-const TITLE = 25
+const WALL = 27
 export const BEAM = [2.9, 0, -3] as const
 /** How high the beam of the gate is over the road. */
 export const BEAM_HIGH = 8.3

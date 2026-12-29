@@ -190,6 +190,8 @@ export interface LooseKind {
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
+  /** Metres beyond which it is not drawn. Left out, its size decides. */
+  seen?: number
 }
 
 /** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */

@@ -20,7 +20,7 @@ const rest = (cup: number): Place => ({
     site.actor(field)
     site.actor(family(t))
     site.actor(crowd(seatsOf(site), t))
-    setCones(site, t)
+    setCones(site, t, CUPS[cup].wall)
   },
 })
 

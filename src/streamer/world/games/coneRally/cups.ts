@@ -10,12 +10,15 @@ export interface Cup {
   way: 1 | -1
   /** How much of what they could do the ducks do. */
   field: number
+  /** What stands across the road behind the gate, in cones; and the sticker on the gate: a round is an update. */
+  wall: string
+  update?: string
 }
 export const CUPS: readonly Cup[] = [
-  { name: 'CONE CUP', way: 1, field: 0.87 },
-  { name: 'CONE CUP (OTHER WAY)', way: -1, field: 0.91 },
-  { name: 'CONE CUP (WET)', way: 1, field: 0.95 },
-  { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1 },
+  { name: 'CONE CUP', way: 1, field: 0.87, wall: 'STOP' },
+  { name: 'CONE CUP (OTHER WAY)', way: -1, field: 0.91, wall: 'STOP', update: 'UPDATE 2: THE OTHER WAY' },
+  { name: 'CONE CUP (WET)', way: 1, field: 0.95, wall: 'SLOW', update: 'UPDATE 3: NOW WITH RAIN' },
+  { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1, wall: 'SORRY', update: 'UPDATE 4: NO LIGHTS YET' },
 ]
 export const LAPS = 3
 
