@@ -111,7 +111,9 @@ export function wade(r: Run, s: State, key: Required<Input>): boolean {
   crew(r.pegs, key.lean)
   f.v += (6 + key.drive * 2.5 - f.v) * 0.03
   f.d += f.v * DT
-  f.u = clamp(f.u + key.lean * 2.6 * DT, -7, 7)
+  f.u = clamp(f.u + key.lean * 2.6 * DT, -2.6, 2.6)
+  // Round what the stranded ones stand on.
+  for (const o of r.oxen) if (o.where === 'waits' && o.d && Math.abs(o.d - f.d) < 11) f.u += (-Math.sign(o.u) * Math.max(0, 6.4 - Math.abs(o.u - f.u))) * 0.05
   Object.assign(f, { a: f.a * 0.9, b: 0, round: null, y: 0 })
   const p = drift.at(f.d, f.u)
   f.off = [f.off[0] * 0.982, f.off[1] * 0.982]

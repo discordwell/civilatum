@@ -1,5 +1,6 @@
-import type { Weather } from '../../types'
+import type { State, Weather } from '../../types'
 import { TINT } from './course'
+import { under } from './eye'
 import type { Run } from './run'
 
 // A day on the trail is twelve hours of nine seconds. The sun does not move: it jumps, and every shadow and every colour with it.
@@ -26,4 +27,8 @@ export function lightAt(hour: number): Partial<Weather> {
   made.set(hour, w)
   return w
 }
-export const light = (r: Run): Partial<Weather> => lightAt(r.hour)
+/** riverFloor, with the eye down there as well: blue, and one does not see far. */
+const DEEP: Partial<Weather> = {
+  top: TINT.sky, low: TINT.blue, glow: [0.86, 0.98, 1.05], shade: [0.42, 0.55, 0.9], sun: [0.3, 0.9, 0.3], haze: [14, 62], clouds: 0,
+}
+export const light = (r: Run, s: State): Partial<Weather> => (under(s) ? DEEP : lightAt(r.hour))

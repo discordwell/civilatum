@@ -11,9 +11,9 @@ const [black, white, blue, sky, ice, dark, green, lime, yellow, orange, brown, u
 export const TINT = { black, white, blue, sky, ice, dark, green, lime, yellow, orange, brown, umber, red, rose, purple, grey } as const
 
 export const HALF = 330
-/** The height of the river, and of its bed. */
+/** The height of the river, and of its bed: so deep that a wagon on it is under water, hats and all. */
 export const WATER = 0.35
-export const BED = -2.4
+export const BED = -8
 /** An island for one ox. */
 export const ISLET = 0.55
 /** Half its width, from bank to bank. */
@@ -45,7 +45,9 @@ export function land(x: number, z: number): number {
   if (off > 54) return y
   // The beach lies on the outside of the bend and rises slowly.
   const beach = 1 - rise(16, 34, Math.hypot(x + 84, z - 46))
-  const bank = mix(BED, 0.75, rise(mix(9.5, 5, beach), mix(BANKS + 1, 19, beach), off))
+  // It goes down steeply, but not where a wagon drives in, or out.
+  const ford = 1 - rise(14, 36, Math.hypot(x - 58, z - 8.7))
+  const bank = mix(BED, 0.75, rise(mix(mix(8.5, 2, ford), 3, beach), mix(BANKS + 1, 19, beach), off))
   return mix(bank, y, rise(BANKS + 3, mix(38, 52, beach), off))
 }
 
