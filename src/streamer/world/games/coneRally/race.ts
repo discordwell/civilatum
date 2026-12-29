@@ -9,6 +9,8 @@ import { FIELD, follow, newDuck } from './field'
 import { WHO, type Who } from './ducks'
 import { GRID } from '../../places/rally/marks'
 import type { Field, Rally } from './state'
+import { slip } from './quirks'
+import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
 import { kick, stepTip } from './tip'
 import { crossing } from './zebra'
@@ -22,7 +24,7 @@ const SQUARES: readonly (Who | 'him' | 'seven')[] = ['one', 'tub', 'shoe', 'trol
 export function begin(s: State, w: World, level: number): Rally {
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, seventh: 6, best: 0, paused: false, raw: {} }
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, seven: { gone: 0, id: '', done: 0 }, best: 0, paused: false, foam: [], goes: null, slips: false, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -32,9 +34,11 @@ export function step(r: Rally, s: State, w: World): void {
   if (!r.go) return
   if (!r.done) r.time++
   else if (since(r, s) >= END.cut) return stepEnd(r, s, w)
+  stepSeven(r, s, w)
   stepTip(r, s, w)
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
+    slip(r, s, s.ride, [])
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
   const was = r.gone
@@ -49,7 +53,7 @@ export function step(r: Rally, s: State, w: World): void {
   }
   for (const d of ducks) if (!d.done && d.gone >= LAPS * t.long) d.done = s.tick
   if (r.done) stepEnd(r, s, w)
-  r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length
+  r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length + Number(r.cup > 0 && (r.seven.done > 0 ? !r.done || r.seven.done < r.done : r.seven.gone > r.gone))
 }
 /** Past that point by now. Whoever cut a corner is still past it. */
 const over = (was: number, now: number, at: number) => now >= at && was < at + 40

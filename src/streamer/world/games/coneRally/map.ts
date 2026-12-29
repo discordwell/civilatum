@@ -6,6 +6,10 @@ import { CUPS, trackOf } from './cups'
 import { family } from './zebra'
 import { GRID } from '../../places/rally/marks'
 import { rallyPlace } from '../../places/rally'
+import { trackAt } from '../../places/rally/line'
+import { sign } from '../../signs'
+import { STOP_AT } from './quirks'
+import { setSeven } from './seven'
 import { seatsOf } from '../../places/rally/crowd'
 import { crowd } from './crowd'
 import { pointAt, yawAt } from './course'
@@ -21,6 +25,10 @@ const rest = (cup: number): Place => ({
     site.actor(family(t))
     site.actor(crowd(seatsOf(site), t))
     setCones(site, t, CUPS[cup].wall)
+    setSeven(site, t)
+    // From before the road went under.
+    const [x, , z] = trackAt(STOP_AT + 1.4, 6.6).at
+    sign(site, 'STOP', 'red', x, z, { yaw: trackAt(STOP_AT).yaw + Math.PI })
   },
 })
 

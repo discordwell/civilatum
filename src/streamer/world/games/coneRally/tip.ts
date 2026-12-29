@@ -19,7 +19,7 @@ const TIP = {
   /** Ticks he is stuck at most, and at least; and how long a duck waits for company. */
   most: 54, packs: 100, least: 26, waits: 62, ever: 130,
   /** Out again: ticks from one to the next, m/s, and how much more for each that was in it. */
-  apart: 5, fast: 24, more: 1.3, top: 30,
+  apart: 5, fast: 23, more: 0.8, top: 27,
   /** What he has over them, so that he flies past them and they past the picture. */
   his: 1.5,
 }

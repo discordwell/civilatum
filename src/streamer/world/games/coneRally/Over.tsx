@@ -55,8 +55,7 @@ const Written = ({ text }: { text: string }) => <foreignObject x="0" y="-7" widt
 function Result({ r, s }: { r: Rally; s: { tick: number } }) {
   const place = r.order.indexOf('him') + 1
   // Whoever is a duck is a duck. Number 7 is in it too.
-  const names: string[] = r.order.map((who) => (who === 'him' ? 'MOUSE' : 'DUCK'))
-  names.splice(r.seventh, 0, 'CONE')
+  const names = r.order.map((who) => (who === 'him' ? 'MOUSE' : who === 'seven' ? 'CONE' : 'DUCK'))
   void s
   return <div className="rally-result">
     <div className="rally-tape rally-head">

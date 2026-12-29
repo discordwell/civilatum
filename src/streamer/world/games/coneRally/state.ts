@@ -1,4 +1,4 @@
-import type { Car, Input, Spot } from '../../types'
+import type { Car, Input, Spot, V3 } from '../../types'
 import type { Who } from './ducks'
 
 /** A duck and what it sits in. */
@@ -21,16 +21,24 @@ export interface Duck {
   /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
   held: boolean
   flew: number
-  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left; cones in its trolley. */
+  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left; and the cones in its trolley, by their numbers in the world. */
   lands: number
   squeeze: number
   look: number
-  bag: number
+  bag: number[]
+  /** How hard it waves; the lap from which on it has not obeyed the sign yet, and ticks it has stood there; and how good a day it has. */
+  waves: number
+  told: number
+  waits: number
+  mood: number
   /** The tick at which a cone began to fall on its head, 0 without one; ticks it still sits there and sees stars. */
   hat: number
   dazed: number
 }
 export interface Field { ducks: Duck[] }
+
+/** Whoever is in the result. */
+export type Racer = Who | 'him' | 'seven'
 
 /** What sticks in the tip of the giant cone, in the order it came in. */
 export interface Cork {
@@ -80,10 +88,15 @@ export interface Rally {
   /** His keys as he pressed them. */
   raw: Input
   /** Who came in as what, once he is in. */
-  order: (Who | 'him')[]
-  /** Cones he has knocked over himself; how many are in before the one with the 7; the best time in this cup, in ticks. */
+  order: Racer[]
+  /** Cones he has knocked over himself; the best time in this cup, in ticks. */
   cones: number
-  seventh: number
   best: number
   paused: boolean
+  /** Foam on the road; how he moved a tick ago, [x, z]; and whether his tyres have lost it. */
+  foam: { at: V3; until: number }[]
+  goes: [number, number] | null
+  slips: boolean
+  /** Number 7: how far round it is, which of its places it stands at, and the tick it was in. */
+  seven: { gone: number; id: string; done: number }
 }

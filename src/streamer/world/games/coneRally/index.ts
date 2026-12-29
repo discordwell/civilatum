@@ -5,6 +5,7 @@ import { Over } from './Over'
 import { eye } from './eye'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
+import { drawFoam } from './quirks'
 import { drawStart } from './start'
 import type { Rally } from './state'
 
@@ -15,6 +16,7 @@ export const coneRally: Game<Rally> = {
   linger: 9,
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
+    drawFoam(sink, r, s)
     drawEnd(sink, r, s, w)
   },
   showing: () => [],

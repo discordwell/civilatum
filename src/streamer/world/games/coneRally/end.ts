@@ -5,12 +5,13 @@ import { INK, write } from '../../signs'
 import { newCar } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Eye, Sink, State, V3, World } from '../../types'
-import { pointAt, yawAt } from './course'
+import { throwCone } from './cones'
+import { pointAt, whereOn, yawAt } from './course'
 import { trackFor, type Track } from './cups'
 import { headOf } from './draw'
-import type { Who } from './ducks'
 import { fieldOf } from './field'
-import type { Rally } from './state'
+import { away, drawSeven } from './seven'
+import type { Racer, Rally } from './state'
 
 // The end, nine seconds. The podium stands under the gate: three cones whose tips were cut off. The duck on the beam lets the
 // golden cone down over the winner's head, and it is too big. Everybody else gets one too, an ordinary one, with his place on it.
@@ -24,13 +25,14 @@ export const END = {
 export const since = (r: Rally, s: State): number => (r.done ? s.tick - r.done : -1)
 
 /** Everybody by place: whoever is in, and then who is further round. */
-export function order(r: Rally, s: State): (Who | 'him')[] {
-  const all = [{ who: 'him' as Who | 'him', done: r.done, gone: r.gone }, ...fieldOf(s).ducks.map((d) => ({ who: d.who as Who | 'him', done: d.done, gone: d.gone }))]
+export function order(r: Rally, s: State): Racer[] {
+  const all: { who: Racer; done: number; gone: number }[] = [{ who: 'him', done: r.done, gone: r.gone }, { who: 'seven', done: r.seven.done, gone: r.cup ? r.seven.gone : -1e6 },
+    ...fieldOf(s).ducks.map((d) => ({ who: d.who, done: d.done, gone: d.gone }))]
   return all.sort((a, b) => (a.done || Infinity) - (b.done || Infinity) || b.gone - a.gone).map((o) => o.who)
 }
 
 /** Where each place stands: metres along the track, to the right of its middle, and above the road. */
-const STAND = [[0.3, 0, 2.5], [0.3, -5.9, 1.75], [0.3, 5.9, 1.15], [-7.6, -7.6, 0], [-7.6, 7.6, 0], [-10.8, -11.4, 0]] as const
+const STAND = [[0.3, 0, 2.5], [0.3, -5.9, 1.75], [0.3, 5.9, 1.15], [-7.6, -7.6, 0], [-7.6, 7.6, 0], [-10.8, -11.4, 0], [-11.4, 10.6, 0]] as const
 const R = 2.55
 
 function stand(t: Track, place: number): Frame {
@@ -54,9 +56,12 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     s.held = 'rally.end'
     r.hop = null
     r.cork = null
+    away(s, w)
+    sweep(s, w, t)
   }
   const ducks = fieldOf(s).ducks, wins = r.order[0] === 'him'
   r.order.forEach((who, i) => {
+    if (who === 'seven') return
     const f = stand(t, i), yaw = Math.atan2(-f.x[2], f.x[0])
     const car = who === 'him' ? s.ride : ducks.find((d) => d.who === who)!.car
     if (car.kind !== 'car') return
@@ -74,8 +79,21 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     if (go && go < 1) for (const wheel of car.wheels) wheel.turn += 0.12
   })
   if (e === END.sits) say(s, 'gold', 4, stand(t, 0).o, 1, wins ? 'him' : r.order[0])
-  for (let i = 1; i < 6; i++) if (e === END.others + i * END.each) say(s, 'tonk', 1, stand(t, i).o, i / 5)
+  for (let i = 1; i < 7; i++) if (e === END.others + i * END.each) say(s, 'knock', 2, stand(t, i).o, 0.4 + i / 12, 'cone')
   if (wins && e === END.walks + 60) say(s, 'walksOff', 5, stand(t, 0).o)
+}
+
+/** What lies where the podium comes to stand goes out of the picture. */
+function sweep(s: State, w: World, t: Track) {
+  const moved = new Map(s.loose.map((l) => [l.i, l.at]))
+  w.loose.forEach(({ at, kind }, i) => {
+    const on = whereOn(t, moved.get(i) ?? at, 0, 30)
+    if (on.far > 12 || Math.abs(on.off) > 9 || kind.mass > 0.3) return
+    const s0 = on.s > t.long / 2 ? on.s - t.long : on.s
+    if (s0 < -21 || s0 > 6) return
+    throwCone(s, i, [at[0], -60, at[2]], [0, 0, 0], [0, 0, 0])
+    s.loose.find((l) => l.i === i)!.quiet = 99
+  })
 }
 
 /** Before the podium, a little to its right, and then nearer. */
@@ -109,9 +127,9 @@ export function drawEnd(sink: Sink, r: Rally, s: State, w: World) {
   }
   // The rod, the line, and what hangs on it.
   const f = stand(t, 0), wins = r.order[0] === 'him'
-  const head = wins ? null : headOf(ducks.find((d) => d.who === r.order[0])!)
-  const k = wins ? 2.75 : 2.05
-  const rest: V3 = wins ? (s.ride.kind === 'car' ? atIn(turned(s.ride.at, s.ride.yaw, s.ride.roll, s.ride.pitch), [-0.35, 1.55, 0]) : f.o) : add(head!.o, [0, -0.95, 0])
+  const first = ducks.find((d) => d.who === r.order[0]), head = first ? headOf(first) : null
+  const k = wins ? 2.75 : head ? 2.05 : 1.75
+  const rest: V3 = wins ? (s.ride.kind === 'car' ? atIn(turned(s.ride.at, s.ride.yaw, s.ride.roll, s.ride.pitch), [-0.35, 1.55, 0]) : f.o) : head ? add(head.o, [0, -0.95, 0]) : f.o
   const u = ease((e - END.gold) / (END.sits - END.gold)), on = e >= END.sits
   const tip = add(add(f.o, f.x, 1.2), [0, 8.4, 0])
   const y = mix(tip[1] - 1.38 * k - 0.3, rest[1], u)
@@ -127,7 +145,10 @@ export function drawEnd(sink: Sink, r: Rally, s: State, w: World) {
   const beam = pointAt(t, 0, 0)
   rod(sink, [beam[0], tip[1] - 0.6, beam[2]], tip)
   // The others get theirs one after the other, with their place on it.
-  for (let i = 1; i < 6; i++) {
+  const seventh = r.order.indexOf('seven')
+  drawSeven(sink, stand(t, seventh), 1.6)
+  for (let i = 1; i < 7; i++) {
+    if (i === seventh) continue
     const v = clamp((e - END.others - i * END.each + 22) / 22)
     if (!v) continue
     const who = r.order[i]
