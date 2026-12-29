@@ -19,8 +19,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   In the first round W alone finds the way, until A or D is pressed.
 - **Why**: a beginner reaches the goal on the first try. What goes wrong is a joke and never costs more than it is worth.
 - **Expect**: a round is won in under a minute, and one goes again for `(definitely)`.
-- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 37 to 71, 45 and 100 to 130 s, the later ones 33 to 124 s. The autopilot
-  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 9 s later.
+- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 31 to 67, 45 and 88 to 108 s, five to thirteen in 33 to 125 s. The autopilot
+  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 17 s later (`fallThrough`).
 - **What happened**:
 
 ## 2026-12-28: games with no end, on the open world's engine
