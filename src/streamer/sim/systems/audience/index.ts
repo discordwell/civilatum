@@ -776,12 +776,12 @@ export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void
 }
 
 /**
- * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, though not held.
+ * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, held for part of it.
  * Nothing ends a playtest of these games but the goal and him, and chat stays with whoever goes on winning.
  */
 export function newRound(s: GameState): void {
   const n = s.audience.novelty
-  n.look = Math.max(1, n.look)
+  n.look = Math.max(n.look, 1 + (T.roundLookLaps * lasts(s.audience.tier as Tier)) / T.gameLookWearSec)
 }
 
 /**

@@ -365,8 +365,8 @@ engine of the open world (`src/streamer/world/`), where the mouse drives from th
 `builds/ladder.ts` says which are. In those:
 
 - **There is no time limit.** A playtest ends at the goal, with Esc, or never; only the autopilot has a cap. The day goes on
-  meanwhile: Claude finishes what he is on and then costs nothing, and chat has seen enough of an early game after two
-  minutes or so, which lowers the income and ends no stream. A round won makes the next one a first look again.
+  meanwhile: Claude finishes what he is on and then costs nothing. Chat has seen enough of one long round of an early game after
+  two minutes or so, which lowers the income and ends no stream; a round won makes the next one a first look again.
 - **The next round is another one.** The game is told how often its goal has been reached before (`build.reached`).
 - **Midnight takes nothing away.** The playtest files what it had earned, as Esc would, and on the island the next one goes
   on where he last arrived (`build.stood`), until a goal or a new build. The hats he found are his for the run (`build.hats`).

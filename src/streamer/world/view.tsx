@@ -110,7 +110,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   }, [world, lever])
   return <div className="world-view" ref={box}>
     {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={typeof look === 'function' ? look(shown.s) : look} />)}
     </Suspense>}
     {shown && children?.(shown.s, shown.shot)}
   </div>
