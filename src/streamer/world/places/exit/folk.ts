@@ -49,21 +49,22 @@ function knock(me: LooMe, s: Parameters<NonNullable<Actor['hit']>>[3]) {
 
 // ---- lovely spot
 
-interface HendersonsMe { side: 1 | -1; away: number; waved: number; line: Line | null; second: Line | null }
+/** `away`: for how many ticks whoever has met them has been gone; 0 as long as nobody has. */
+interface HendersonsMe { side: 1 | -1; met: boolean; away: number; waved: number; line: Line | null; second: Line | null }
 const SPOTS: Record<'1' | '-1', Frame> = { '1': beside(125.6, 6.3, -0.15), '-1': beside(124.2, -7.4, 0.2) }
 const seats = (f: Frame): [Frame, Frame] => [at(f, [0, 0, -1.25], 0.16), at(f, [0, 0, 1.25], -0.16)]
 const hendersons: Actor<HendersonsMe> = {
   id: 'hendersons', at: beside(125, 2).o, wakes: 90, seen: 190,
-  begin: () => ({ side: 1, away: 0, waved: -1e6, line: null, second: null }),
+  begin: () => ({ side: 1, met: false, away: 0, waved: -1e6, line: null, second: null }),
   step(me, s) {
     const [along] = onRoad(s.ride.at[0], s.ride.at[2])
     const far = Math.hypot(s.ride.at[0] - this.at[0], s.ride.at[2] - this.at[2])
-    if (far > 55 || along < 40) me.away++
-    else {
-      // Whoever comes back finds them on the other side of the road.
-      if (me.away > 900) me.side = me.side === 1 ? -1 : 1
-      if (me.away > 0 && far < 26) me.line = tell('grandma', me.line, s, SPOTS[me.side].o, 'Lovely spot.')
-      if (far < 26) me.away = 0
+    // Whoever comes back finds them on the other side of the road. They go there while he is too far away to see it.
+    if (far > 55 || along < 40) {
+      if (me.met && ++me.away === 900) me.side = me.side === 1 ? -1 : 1
+    } else if (far < 26 && (!me.met || me.away)) {
+      me.line = tell('grandma', me.line, s, SPOTS[me.side].o, 'Lovely spot.')
+      Object.assign(me, { met: true, away: 0 })
     }
   },
   heard(me, s) { me.waved = s.tick },

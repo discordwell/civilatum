@@ -14,8 +14,8 @@ interface Props { s: State; look: Look; sound?: () => Out | null; talking?: bool
 interface Loaded { game: Game; w: World; s: State }
 
 const TICK = 1000 / 60
-/** Milliseconds a frame may give to the building of the map. */
-const SLICE = 7
+/** After so many milliseconds a frame does not begin another slice of the map: each may take twelve (land/build.ts). */
+const SLICE = 3
 
 export default function Arcade({ s, look, sound, talking }: Props) {
   const at = played(s)

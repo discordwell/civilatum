@@ -155,7 +155,7 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
   }
   site.actor(actor)
   const second = CLOUDS[1]!
-  return (_s, out) => { out.push({ at: [second.x - 2, second.y + top(second, -2 / second.rx, 1 / second.rz), second.z + 1], yaw: 2.2, size: 0.95 }) }
+  return (_s, out) => { out.push({ at: [second.x - 2, second.y + top(second, -2 / second.rx, 1 / second.rz), second.z + 1], yaw: 2.2, size: 0.95, id: 'cloud' }) }
 
   function turn(me: Sky, s: State): void {
     say(s, 'switch', 5, [SWITCH.x, y + 2, SWITCH.z], 1, me.off ? 'on' : 'off')

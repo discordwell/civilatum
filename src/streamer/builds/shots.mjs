@@ -22,7 +22,7 @@ const SHOTS = [
   { file: 'last-exit', tier: 'lastExit', seed: 7, tick: 2940, from: [0.1, 0.18] }, // the storm looks over the filling station
   { file: 'mouse-game-1', tier: 'mouseGame', seed: 7, tick: 960 }, // Delete "mouse"?
   { file: 'big-cheese-beta', tier: 'bigCheeseBeta', seed: 3, tick: 1160 },
-  { file: 'big-cheese-1-0', tier: 'bigCheese', seed: 3, tick: 300 },
+  // big-cheese-1-0 was taken by hand: ?game=streamer&only=world&play=bigCheese&seed=3&hats=cone,goggles,dad,cube,cake,fish,pancakes, W held up the Heap to tick 3040.
 ]
 /** What is no picture: the words over it. What CAR GAME (1) says with his mouth is one. */
 const BARE = `.world-view > :not(canvas, .cg), .world-view > canvas ~ canvas, .cg > :not(.cg-said) { display: none !important }

@@ -9,11 +9,11 @@ import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
 import { groundAt, placeAt } from './where'
 
-// A World out of a MapDef, in slices: the generator yields after every 5 ms of work, so that the desk keeps moving. The same
+// A World out of a MapDef, in slices: the generator yields after every 4 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
 
 /** Milliseconds of work after which it lets go. What cannot be cut comes on top: a shape, or a part of a place up to its `yield`. */
-const SLICE = 5
+const SLICE = 4
 
 /** A place's own land runs into the island's over so many metres at its edge. */
 const EDGE = 14
@@ -46,8 +46,9 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const cell = map.cell ?? 2
   const side = Math.round((map.half * 2) / cell) + 1
   const road = new Float32Array(side * side)
+  const seam = new Float32Array(side * side).fill(24)
   const land: Land = { half: map.half, side, cell, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
-    tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road }
+    tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road, seam }
 
   for (let j = 0; j < side; j++) {
     const z = j * cell - map.half
@@ -93,7 +94,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       yield* rest('water')
     }
   }
-  for (const _ of dig(land, road, lines, dry)) yield* rest('dig')
+  for (const _ of dig(land, road, seam, lines, dry)) yield* rest('dig')
   for (const [x, z, y] of map.places.flatMap((p) => p.holes ?? [])) for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) {
     const k = Math.round((z + map.half) / cell + j) * side + Math.round((x + map.half) / cell + i)
     const far = Math.max(Math.abs(i), Math.abs(j)) * cell

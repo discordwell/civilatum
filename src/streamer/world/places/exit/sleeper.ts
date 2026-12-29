@@ -4,10 +4,10 @@ import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
-import { by, HIGH } from './ground'
+import { by, HIGH, SPIT } from './ground'
 import { thing } from './luggage'
 import { church } from './roadside'
-import { bolt, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, tongue, type StormPose } from './storm'
+import { bolt, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, stormSolid, tongue, type StormPose } from './storm'
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
 // one in and blows one out. Inside it is warm.
@@ -20,9 +20,9 @@ const local = (p: V3): V3 => {
   const [x, y, z] = [p[0] - STORM.at[0], p[1] - STORM.at[1], p[2] - STORM.at[2]]
   return [x * f0.x[0] + z * f0.x[2], y, x * f0.z[0] + z * f0.z[2]]
 }
-/** Where it spits one: the sand between the second pole and the third, over the road. */
-const SPIT = by(96, 18.5)
 const T = { stays: 8, tickle: 1.5, eye: 2.2, again: 7 }
+/** One is in it from here on, metres before its middle, until one is out here again. */
+const IN = 14.5, OUT = 20
 const DT = 1 / 60
 
 export interface SleeperMe {
@@ -107,7 +107,7 @@ const toHim = (s: State): [number, number] => {
 /** What one runs into. Its mouth is open: its cheeks end beside it, and its muzzle hangs over it. */
 const ball = (x: number, y: number, z: number, r: number): Body => ({ shape: 'ball', f: at(f0, [x, y, z]), half: [r, r, r], floor: 'cloud' })
 const BODIES: readonly Body[] = [ball(10.6, 5.1, 9.8, 5.3), ball(10.6, 5.1, -9.8, 5.3), ball(1.5, 7, 16, 7), ball(1.5, 7, -16, 7), ball(7, 3, 15.6, 5), ball(7.4, 3, -16, 5),
-  ball(-6, 6, 15.6, 7), ball(-6, 6, -15.6, 7)]
+  ball(-6, 6, 15.6, 7), ball(-6, 6, -15.6, 7), ball(-14.5, 5, 9.6, 6.2), ball(-14.5, 5, -9.6, 6.2), ball(-15.4, 6, 3.4, 6.6), ball(-15.4, 6, -3.4, 6.6)]
 
 /** Before its mouth it takes one along. */
 function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {
@@ -119,7 +119,7 @@ function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {
   r.at = add(r.at, to, DT)
   // It turns him to where he is going; he can still turn round.
   if (flow < 0) r.yaw += Math.sin(STORM.yaw + Math.PI - r.yaw) * 0.02
-  if (!me.into && x < 14.5) {
+  if (!me.into && x < IN) {
     me.into = s.tick
     say(s, 'swallowed', 4, r.at, 1)
   }
@@ -127,7 +127,8 @@ function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {
 
 function within(me: SleeperMe, s: State, _w: World, [x]: V3) {
   const r = s.ride
-  const inIt = x < 16.5 && x > -12
+  // Its breath moves one to and fro at its lips: that is neither in nor out.
+  const inIt = x < OUT && x > -12
   if (!inIt && !me.tickle) {
     me.into = 0
     return
@@ -233,6 +234,7 @@ function mows(s: Sink, st: State) {
 export function theStorm(site: Site): void {
   site.draw((s) => gullet(s, f0), { solid: true, floor: 'cloud', seen: 120 })
   site.draw((s) => tongue(s, f0), { solid: true, floor: 'cloth', seen: 120 })
+  site.draw((s) => stormSolid(s, f0), { solid: 'only', floor: 'cloud' })
   site.draw((s) => {
     // The strip of lawn, mown in two colours.
     const { x0, x1, z, wide } = LAWN
@@ -249,10 +251,10 @@ export function theStorm(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 120 })
   site.actor(sleeper)
   // In there the eye goes in behind him, through its mouth, and stays under its roof.
-  site.lens({ id: 'exit.inside', at: atIn(f0, [2, 4, 0]), half: [17, 7, 17], blend: 0.5, eye(s) {
+  site.lens({ id: 'exit.inside', at: atIn(f0, [2, 4, 0]), half: [21, 7, 21], blend: 0.7, eye(s) {
     const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
     const [x, y, z] = local(him)
-    if (x > 15.5 || x < -12 || Math.abs(z) > 10 || y > 9) return null
+    if (!(s.cast.storm as SleeperMe | undefined)?.into || x > OUT || x < -12 || Math.abs(z) > 10 || y > 9) return null
     const back = Math.min(x + 8.4, 19)
     const [wide, high] = roomAt(back)
     const most = Math.max(0.8, wide - 2.6)

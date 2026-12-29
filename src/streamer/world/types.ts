@@ -50,6 +50,8 @@ export interface Weather {
   rain: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
+  /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
+  flat?: number
 }
 
 export interface Place {
@@ -285,6 +287,9 @@ export interface HatSpot {
   on?: string
   /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
   given?: boolean
+  /** It lies on top of something he has to climb: only standing up there does he get it, not from below and not in flight. Written by
+   * isle/finds.ts, read by ride/hats.ts. */
+  climb?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -307,6 +312,9 @@ export interface Actor<S = unknown> {
   draw(me: S, sink: Sink, s: State, shot: Shot): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
+  /** What the eye cannot look through and never drives into, although it moves: a wagon with a tower on it. Nobody bumps into these. Written by
+   * places/exit, read by ride/sight.ts. */
+  hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
@@ -350,6 +358,8 @@ export interface Land {
   place: Uint8Array
   /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
   road?: Float32Array
+  /** Where a later road joins earlier ones: metres to the edge of those, below 0 on them, 24 where nothing joins. Between two floors of roads the edge runs where it is 0. By land/roads.ts. */
+  seam?: Float32Array
 }
 
 export interface World {
@@ -433,9 +443,10 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not come away from `rub`. */
+  /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  won?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
@@ -485,6 +496,8 @@ export interface Car {
   /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
   drift: number
   push: number
+  /** Its wheels spin and it does not get on, 0 to 1: on ice, or against something that does not give. */
+  slip?: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
   /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was down when it left the ground steers on, and does not flip it. */
@@ -540,6 +553,8 @@ export interface Fall {
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
   /** He could not get to it, and it came to him. */
   came?: boolean
+  /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
+  eye?: V3
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */

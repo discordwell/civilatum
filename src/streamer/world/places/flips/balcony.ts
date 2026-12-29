@@ -1,13 +1,15 @@
-import type { V3 } from '../../../deadwatch/ending/mesh'
-import { turned } from '../../../deadwatch/ending/mesh'
+import { atIn, turned } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
+import { at, block } from '../../../roll/props/kit'
+import { piece } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
-import type { Actor, Body, Site, State } from '../../types'
+import type { Actor, Body, Frame, Site, State } from '../../types'
 import { BALCONY, F, PIPE, PIPE_HIGH, PIPE_LIP, RUNUP, SEESAW, SEESAWS } from './plan'
-import { arrows, C, slab, stops, way } from './shapes'
+import { arrows, C, slab, stops } from './shapes'
+import { seesaws, type SeesawState } from './toys'
 
-// What was put up here when nobody drove a car any more, for somebody on a cheese: a ramp to the first seesaw, whose end is up in the
+// What was put up here when nobody drove a car any more, for somebody on a cheese: a board up to the first seesaw, whose end is in the
 // air because an anvil lies on the other one; railings on the half pipe, and on its south side a balcony for the jack in the box.
 
 const TOP = F + PIPE_HIGH + 0.03
@@ -15,19 +17,29 @@ const WALL = PIPE_LIP + PIPE.deck
 /** Where the box stands, across the pipe: in the middle of all there is to land on. */
 const JACK = PIPE.z + PIPE_LIP + (PIPE.deck + BALCONY) / 2
 
-function runUp(site: Site): void {
-  const { x0, x1, high } = RUNUP
-  const n = 12
-  const points: V3[] = Array.from({ length: n + 1 }, (_, i) => {
-    const u = i / n
-    return [x0 + (x1 - x0) * u, F + high * u * u * (3 - 2 * u), SEESAW.z]
-  })
-  const st = stops(points, points.map((): V3 => [0, 1, 0]))
-  site.draw((s) => way(s, st, { half: SEESAW.wide / 2 + 0.15, down: F - 0.2, edge: 0.2 }), { solid: true, floor: 'wood' })
-  site.draw((s) => arrows(s, st, [4, 8], 0.6, 0.8))
-  // Whoever just holds W stays on the planks.
-  site.way({ id: 'planks', pull: 3.2, points: [[x0 - 4, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 9, F + SEESAW.high, SEESAW.z]] })
+/** A board that leans on the near end of the first seesaw: up when that is up, and flat on the floor when it is down. */
+interface Board { up: number }
+const LONG = RUNUP.x1 - RUNUP.x0
+const leans = (me: Board): Frame => turned([RUNUP.x0 + (Math.cos(me.up) * LONG) / 2, F + 0.02 + (Math.sin(me.up) * LONG) / 2, SEESAW.z], 0, 0, me.up)
+const runUp: Actor<Board> = {
+  id: 'flips.board-up', at: [RUNUP.x0 + LONG / 2, F, SEESAW.z], wakes: 90, seen: 220,
+  begin: () => ({ up: 0 }),
+  body: (me): readonly Body[] => {
+    const f = leans(me)
+    return [{ shape: 'box', f: { ...f, o: atIn(f, [0, -0.1, 0]) }, half: [LONG / 2, 0.12, SEESAW.wide / 2 + 0.1], floor: 'wood' }]
+  },
+  step(me, s) {
+    const tip = (s.cast[seesaws.id] as SeesawState | undefined)?.tip[0] ?? 0
+    me.up = Math.asin(clamp((SEESAW.high + Math.sin(tip) * (SEESAWS[0].long / 2)) / LONG))
+  },
+  draw(me, s) { board(s, leans(me)) },
 }
+const board = piece((s, f) => {
+  const [n, half] = [8, SEESAW.wide / 2 + 0.1]
+  for (let k = 0; k < n; k++) block(s, at(f, [-LONG / 2 + (k + 0.5) * (LONG / n), -0.1, 0]), [LONG / n / 2 - 0.03, 0.12, half], k % 2 ? C.pale : C.blue, 0.04)
+  for (const z of [-1, 1]) block(s, at(f, [0, -0.08, z * (half - 0.06)]), [LONG / 2, 0.13, 0.08], C.white, 0.04)
+  arrows(s, stops([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => atIn(f, [-LONG / 2 + (k * LONG) / 8, 0.03, 0])), Array.from({ length: 9 }, () => f.y)), [3, 6], 0.6, 0.7)
+})
 
 function railings(site: Site): void {
   const { x0, x1, z } = PIPE
@@ -76,7 +88,9 @@ const jack: Actor<Jack> = {
 }
 
 export function setBalcony(site: Site): void {
-  runUp(site)
+  site.actor(runUp)
+  // Whoever just holds W stays on the planks.
+  site.way({ id: 'planks', pull: 4.4, points: [[RUNUP.x0 - 12, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 14, F + SEESAW.high, SEESAW.z]] })
   railings(site)
   site.actor(jack)
   find(site, 'jack', 0, 0, { on: jack.id, at: [0, 0, 0] })

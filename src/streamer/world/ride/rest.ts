@@ -59,17 +59,24 @@ export function rest(w: World, near: readonly Near[], x: number, y: number, z: n
   // To both sides: a slope across, or an edge.
   const from = Math.max(y, best ? (best as Rest).y : y) + 0.45
   const beside = (d: number): number => groundAt(w, near, x - fz * d, from, z + fx * d)?.y ?? -Infinity
-  const [left, right] = [beside(-half), beside(half)]
-  const high = Math.max(left, right)
+  const [left, under, right] = [beside(-half), beside(0), beside(half)]
+  const [low, high] = [Math.min(left, right), Math.max(left, right)]
+  // One plane from side to side, however steep, is no edge.
+  const plane = under - low < 1.2 && Math.abs(high - 2 * under + low) < 0.2
   // Its middle is over the edge already, but half of its tread is not.
   if (high > y - 0.3 && high <= y + climb && (!best || (best as Rest).y < high - 0.3)) {
-    const side = left > right ? -half : half
-    const g = groundAt(w, near, x - fz * side, from, z + fx * side)!
-    best = { y: high, slope: 0, cross: 0, floor: g.floor, lip: 0, hollow: 0, who: g.who }
+    if (best && plane) (best as Rest).y = high - 0.3
+    else {
+      const side = left > right ? -half : half
+      const g = groundAt(w, near, x - fz * side, from, z + fx * side)!
+      best = { y: high, slope: 0, cross: 0, floor: g.floor, lip: 0, hollow: 0, who: g.who }
+    }
   }
   if (!best) return null
   const b: Rest = best
-  const [noLeft, noRight] = [left < b.y - 0.45, right < b.y - 0.45]
+  // On a steep slope its lowest point hangs in the air: what is under it there is as far below that as the slope says.
+  const foot = b.y - R * (Math.sqrt(1 + b.slope ** 2) - 1)
+  const [noLeft, noRight] = plane ? [false, false] : [left < foot - 0.45, right < foot - 0.45]
   if (noLeft !== noRight) b.lip = noLeft ? -1 : 1
   else if (!noLeft) b.cross = clamp((right - left) / (2 * half), -STEEP, STEEP)
   if (front > -9 && back > -9) b.hollow = front - back
