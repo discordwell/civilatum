@@ -5,11 +5,12 @@
 // playing (deadwatch/bot.ts). The lever for Deadwatch's numbers: it ends with the hands' line of DEADWATCH_PERF
 // (sim/bot.ts) at the present FULL_MARKS_KPM (deadwatch/report.ts): move the constant, run this, put the line in.
 // seeds: a count (1..N) or a list (1,4,9); 8 when left out. day: that day's place, round and gun (deadwatch/days.ts); place:round
-// for any other, such as office:1.
+// or place:round:gun for any other, such as office:1 or depot:4:shotgun.
 //   npx tsx scripts/balance/deadwatch-aim.ts [seeds] [players] [day]
 //   npx tsx scripts/balance/deadwatch-aim.ts 40 careless,ordinary,pro 8
 import { BOT_KINDS } from '../../src/streamer/deadwatch/bot'
 import { opensOn } from '../../src/streamer/deadwatch/days'
+import type { Opener } from '../../src/streamer/deadwatch/engine'
 import type { GroundId } from '../../src/streamer/deadwatch/map'
 import { FULL_MARKS_KPM } from '../../src/streamer/deadwatch/report'
 import { HAND_KINDS } from '../../src/streamer/sim/systems/deadwatch/hand'
@@ -21,8 +22,8 @@ const seedArg = process.argv[2] ?? '8'
 const seeds = seedArg.includes(',') ? seedArg.split(',').map(Number) : Array.from({ length: Number(seedArg) }, (_, i) => i + 1)
 const players = (process.argv[3]?.split(',') ?? [...HAND_KINDS, ...BOT_KINDS]) as DeadwatchPlayer[]
 
-const [ground, round] = (process.argv[4] ?? '1').split(':')
-const opens = round ? { ...opensOn(1), ground: ground as GroundId, round: Number(round) } : opensOn(Number(ground))
+const [ground, round, gun] = (process.argv[4] ?? '1').split(':')
+const opens: Opener = round ? { ground: ground as GroundId, round: Number(round), gun: gun === 'shotgun' ? gun : 'pistol' } : opensOn(Number(ground))
 
 const perfOf: Partial<Record<DeadwatchPlayer, number>> = {}
 console.log(`${opens.ground} from round ${opens.round}, ${opens.gun}: ${DAY_SEC}-s day, seeds ${seeds.join(',')}, FULL_MARKS_KPM ${FULL_MARKS_KPM}`)

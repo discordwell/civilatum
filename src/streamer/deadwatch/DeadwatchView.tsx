@@ -19,7 +19,7 @@ import { createHudMemory, hear, hudOf } from './hud'
 import type { Box, HudMemory } from './hud'
 import { fovFor } from './look'
 import type { Eye, Look } from './look'
-import { LOOKS, lookFromUrl } from './looks'
+import { DEFAULT_LOOK, LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
 import { createSound } from './sound'
 import type { Out } from '../../ui/audio/synth'
@@ -159,7 +159,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const session = props.session ?? own.current!
   const runRef = useRef(session)
   runRef.current = session
-  const lookId = props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)
+  // Both looks paint the depot, and the one players get paints the rest.
+  const lookId = session.match.opens.ground === 'depot' ? (props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)) : DEFAULT_LOOK
   if (props.mouseSpeed !== undefined) controls.current.speed = props.mouseSpeed
 
   const locked = (): boolean => wrapRef.current !== null && document.pointerLockElement === wrapRef.current

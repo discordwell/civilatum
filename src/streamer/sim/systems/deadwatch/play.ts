@@ -3,7 +3,8 @@
 // person's play would send.
 import { createBot } from '../../../deadwatch/bot'
 import type { BotKind } from '../../../deadwatch/bot'
-import { DT, STILL, createDeadwatch, step } from '../../../deadwatch/engine'
+import { opensOn } from '../../../deadwatch/days'
+import { DT, STILL, createDeadwatch, newDay, step } from '../../../deadwatch/engine'
 import type { DeadwatchInput, DeadwatchState, Opener } from '../../../deadwatch/engine'
 import { makeReport, reportNow } from '../../../deadwatch/report'
 import type { DeadwatchReport } from '../../../deadwatch/report'
@@ -21,11 +22,13 @@ export interface DeadwatchHands {
   nextReportAt: number
   /** Real seconds not yet stepped. */
   acc: number
+  /** The run's day the match was last played on. */
+  day: number | null
 }
 
 export function deadwatchHands(kind: DeadwatchPlayer, seed: number, opens?: Opener): DeadwatchHands {
   const player = isHand(kind) ? createHand(kind, seed) : createBot(kind, seed)
-  return { match: createDeadwatch({ seed, opens }), player, prev: null, nextReportAt: 1, acc: 0 }
+  return { match: createDeadwatch({ seed, opens }), player, prev: null, nextReportAt: 1, acc: 0, day: null }
 }
 
 /**
@@ -34,10 +37,17 @@ export function deadwatchHands(kind: DeadwatchPlayer, seed: number, opens?: Open
  */
 export type HandsAt = 'play' | 'still' | 'away'
 
-/** Play `dt` real seconds of the match at the engine's own step, and return the reports that fell due, as actions. */
-export function playDeadwatch(h: DeadwatchHands, dt: number, at: HandsAt = 'play'): Action[] {
+/**
+ * Play `dt` real seconds of the match at the engine's own step, and return the reports that fell due, as actions. On another
+ * `day` of a run it goes on as the window has it: where that day's matches are, from the round they begin with.
+ */
+export function playDeadwatch(h: DeadwatchHands, dt: number, at: HandsAt = 'play', day: number | null = null): Action[] {
   const out: Action[] = []
   const m = h.match
+  if (day !== h.day && day !== null) {
+    h.day = day
+    newDay(m, opensOn(day))
+  }
   for (h.acc += dt; h.acc >= DT - 1e-9; h.acc -= DT) {
     step(m, at === 'play' ? h.player.input(m) : STILL)
     const focused = at !== 'away'

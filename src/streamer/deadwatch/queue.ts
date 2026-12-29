@@ -219,9 +219,11 @@ function choose(s: DeadwatchState, q: Queue, n: number): number[] {
 }
 
 /** How fast the numbers follow one another, in seconds. */
-const callGap = (hard: number): number => Math.max(1.5, 3.2 - 0.25 * hard)
+const callGap = (hard: number): number => Math.max(1.3, 3 - 0.25 * hard)
+/** Seconds between the first two. */
+const CALM_SEC = 2.8
 /** With nobody up it does not wait: the room is quiet for this long and it rings again. */
-const LULL_SEC = 1.1
+const LULL_SEC = 0.7
 
 /** Seconds after which somebody has seen him who jumps the queue, however far he got; and how near the windows he is seen at once. */
 const SEEN_SEC = 9
@@ -244,7 +246,9 @@ export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]):
   const quiet = s.ghouls.length === 0 && s.t >= Math.max(q.board.at + FLIP_SEC, s.killTimes.at(-1) ?? 0) + LULL_SEC
   if (!quiet && (s.t < s.nextSpawnAt || s.ghouls.length + (call.kind === 'numbers' ? call.n : 2) > mostIn(hardness(s)))) return
   q.calls.shift()
-  s.nextSpawnAt = s.t + callGap(hardness(s)) * between(s, 0.8, 1.2)
+  // A match's first two numbers come one at a time, however hard the round: whoever sees the board for the first time has to look for somebody.
+  const calm = s.round === s.opens.round && s.roundTotals.kills < 2
+  s.nextSpawnAt = s.t + Math.max(calm ? CALM_SEC : 0, callGap(hardness(s))) * between(s, 0.8, 1.2)
   if (call.kind === 'numbers') {
     q.coming = choose(s, q, call.n)
     show(s, q, q.coming.map((id) => q.waiting.find((g) => g.id === id)!.ticket!.no).join(' '), events, true)
