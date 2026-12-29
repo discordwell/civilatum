@@ -6,7 +6,7 @@ import { knock, THING_IDS, type Thing } from './knocks'
 import { MOOD_IDS, squeak, word, WORD_IDS, type Mood, type Word } from './words'
 
 // What happens once and belongs to one place, and the list of everything that has a name. Whoever wants something to be heard
-// says a moment with this name (index.ts).
+// says a moment with this name (moments.ts).
 
 const sweep = (sec: number, f: (t: number) => number, a: (t: number) => number, tones: readonly number[] = [1]): Wave => {
   let p = 0
@@ -79,6 +79,29 @@ const SPECIALS = {
   /** Off the thunk: the spring in it, and the tune's own chord on top. */
   leap: () => { const out = sweep(0.42, (t) => 165 * 2 ** (2 * Math.min(1, t / 0.26)), (t) => Math.min(1, t * 300) * Math.exp(-t * 7), [1, 0.4, 0.2]); const all = add(wave(1), out, 0, 0.8); for (const [i, f] of [784, 1046.5, 1318.5, 1568].entries()) add(all, sweep(0.5, () => f, (t) => Math.min(1, t * 900) * Math.exp(-t * 8), [1, 0, 0, 0.2]), 0.04 + i * 0.045, 0.45); return all },
   hop: () => sweep(0.2, (t) => 215 * 2 ** (1.35 * Math.min(1, t / 0.13)), (t) => Math.min(1, t * 300) * Math.exp(-t * 14), [1, 0.3, 0.1]),
+  /** Wood that has to carry somebody: slow, and it thinks about it. */
+  creak: (d) => {
+    const src = wave(0.75)
+    for (let at = 0; at < 0.72; ) { add(src, push(0.5 + 0.5 * d(), d, 0.4), at, 0.5 + 0.7 * d()); at += (0.03 - 0.021 * hump(at / 0.72)) * (0.7 + 0.6 * d()) }
+    return shape(ring(src, [[430, 0.02, 0.8], [1020, 0.015, 0.6], [1830, 0.01, 0.4]]), (t) => hump(t / 0.75) ** 0.5)
+  },
+  /** One swallow, not so big. */
+  gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),
+  /** A lighthouse that would rather be a ship. */
+  shiphorn: (d) => shape(drive(add(sweep(2.1, () => 87.3, () => 1, [1, 0.8, 0.7, 0.5, 0.4, 0.3, 0.2]), sweep(2.1, () => 130.6, () => 1, [0.8, 0.6, 0.5, 0.3, 0.2]), 0, 0.7), 0.8), (t) => env(0.09, 1.5, 0.5)(t) * (1 + 0.04 * d())),
+  /** A drive with a disk in it thinks. */
+  disk: (d) => {
+    const out = wave(0.9)
+    for (const at of [0, 0.13, 0.26, 0.42, 0.47, 0.52, 0.57, 0.72]) add(out, shape(add(sweep(0.09, () => 92, () => 1, [1, 0.6, 0.8, 0.3, 0.5]), hiss(0.09, d), 0, 0.2), (t) => Math.min(1, t * 300) * (t > 0.045 ? 0 : 1)), at)
+    return pass(out, 'band', 700, 0.6)
+  },
+  /** A coin goes into a machine, and it is pleased. */
+  insert: (d) => {
+    const out = wave(1.1)
+    for (const at of [0, 0.07, 0.11]) add(out, ring(push(0.3, d), [[3100, 0.06, 0.5], [5200, 0.04, 0.3]], 0.08), at, 0.5)
+    for (const [i, m] of [72, 76, 79, 84].entries()) add(out, make(0.075, (t) => Math.sign(Math.sin(TAU * 440 * 2 ** ((m - 69) / 12) * t)) * 0.3), 0.3 + i * 0.075)
+    return add(out, shape(make(0.3, (t) => Math.sign(Math.sin(TAU * 1046.5 * t)) * 0.3), (t) => 1 - t / 0.3), 0.6)
+  },
   /** A plank that has been cut until it is a note, at C5. */
   bar: (d) => ring(push(1.1, d, 0.1), [[523.25, 0.42, 0.8], [2093, 0.12, 0.25], [4960, 0.04, 0.12], [262, 0.05, 0.2]], 0.45),
   wedding: () => { const out = wave(2.2); for (const [i, f] of [523.25, 659.25, 783.99, 1046.5, 1318.5].entries()) add(out, ring(push(0.6, rng(i + 1)), [[f, 1.4, 0.6], [f * 2.76, 0.5, 0.2], [f * 5.4, 0.2, 0.1]], 1.6), i * 0.09); return out },
@@ -86,7 +109,7 @@ const SPECIALS = {
 export type Special = keyof typeof SPECIALS
 export const SPECIAL_IDS = Object.keys(SPECIALS) as Special[]
 const LOUD: Partial<Record<Special, number>> = {
-  tonk: -23, bang: -18, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -27, leap: -23, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29,
+  tonk: -23, bang: -18, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -27, leap: -23, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
 }
 const made = new Map<string, Wave>()
 function special(id: Special, take: number, power: number): Wave {
@@ -96,6 +119,9 @@ function special(id: Special, take: number, power: number): Wave {
   if (!w) made.set(key, (w = ends(trimmed(level(SPECIALS[id](rng(SPECIAL_IDS.indexOf(id) * 71 + n + 3), k), (LOUD[id] ?? -28) - (id === 'boing' ? 7 * (1 - k) : 0), 0.5)), 0.0004, 0.01)))
   return w
 }
+
+/** So big that one hears them from far off. */
+export const FAR: Record<string, number> = { tonk: 1, thunder: 0.8, bang: 0.6, snore: 0.45, swallow: 0.6, yoohoo: 0.4, ooh: 0.5, cheer: 0.5, aah: 0.8, boing: 0.25, gull: 0.4, clack: 0.8, beep: 0.2, shiphorn: 0.7, peep: 0.3 }
 
 export type SoundId = Thing | Special | Creature | Word | Mood
 /** Everything that has a name, and what kind of thing it is. Of two with one name the first counts. */
@@ -110,7 +136,10 @@ const groups = new Map<string, (typeof SOUND_IDS)[number]['group']>()
 for (const { id, group } of SOUND_IDS) if (!groups.has(id)) groups.set(id, group)
 /** What sounds under this name, or null. */
 export function sound(name: string, take = 0, power = 1): Wave | null {
-  switch (groups.get(name)) {
+  // 'word.plop' is his plop where 'plop' is the hat's.
+  const [, group, id] = /^(\w+)\.(\w+)$/.exec(name) ?? []
+  if (group) name = id
+  switch (group ?? groups.get(name)) {
     case 'special': return special(name as Special, take, power)
     case 'creature': return creature(name as Creature, take, power)
     case 'thing': return knock(name as Thing, power, take)
@@ -119,4 +148,4 @@ export function sound(name: string, take = 0, power = 1): Wave | null {
     default: return null
   }
 }
-export const isSound = (name: string): name is SoundId => groups.has(name)
+export const isSound = (name: string): name is SoundId => groups.has(name.replace(/^\w+\./, ''))

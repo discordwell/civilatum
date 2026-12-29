@@ -7,7 +7,8 @@ import { thunkOn } from './floors'
 import { knock, thingOf } from './knocks'
 import type { Kind } from './mixer'
 import { squeak } from './words'
-import { isSound, sound } from './sounds'
+import { kindOf } from './kinds'
+import { FAR, isSound, sound } from './sounds'
 import { NOTES } from './tune'
 
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
@@ -39,8 +40,6 @@ export interface Memory {
 }
 export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 } })
 
-/** So big that one hears them from far off. */
-const FAR: Record<string, number> = { tonk: 1, thunder: 0.8, bang: 0.6, snore: 0.45, swallow: 0.6, yoohoo: 0.4, ooh: 0.5, cheer: 0.5, aah: 0.8, boing: 0.25, gull: 0.4, clack: 0.8, beep: 0.2 }
 /** What a car says when he presses the horn, by notes: how it is tuned tells what it is worth. */
 const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> = { racer: [77, 81], stunt: [60, 64, 67], family: [65, 68] }
 
@@ -111,7 +110,7 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       return [{ ...hit, rate: mtof(NOTES[mem.row.n % NOTES.length] - 12) / 432 }]
     }
     case 'note': {
-      const [id, note] = (what ?? '').split(':')
+      const [id, note] = what?.includes(':') ? what.split(':') : ['bar', what]
       const w = sound(id, take)
       return w ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(Number(note)) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
     }
@@ -128,7 +127,6 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'hya': return [him(sound('hup', take)!), { w: creature('moo', take), kind: 'mouth', gain: 0.5, rate: 1.1, after: 0.25 }]
     case 'tired': return [{ w: creature('sigh', take), kind: 'mouth' }]
     case 'honk': case 'fetched': return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
-    case 'floats': case 'space': case 'sky': return named('whoosh', take, 1, 1, { rate: 0.7 })
     // ---- people
     case 'say': {
       const at = (what ?? '').indexOf(':')
@@ -136,8 +134,9 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       if (at < 0 || !(who in SPEAKERS)) return []
       return [{ w: talk(who as SpeakerId, (what ?? '').slice(at + 1).trim()), kind: 'mouth', weight: 2.5, far: 0.15 }]
     }
-    case 'squeakback': return [0, 0.03, 0.07, 0.1].map((after, i) => ({ w: creature('peep', i), kind: 'mouth', gain: 0.9, after, far: 0.8, rate: 0.7 + 0.1 * i }))
   }
+  const own = kindOf(m, mem, take)
+  if (own) return own
   const id = m.kind === 'sound' ? what ?? '' : isSound(m.kind) ? m.kind : what && isSound(what) ? what : ''
   if (!id || !isSound(id)) return []
   const speaks = ['yoohoo', 'moo', 'quack', 'ooh', 'cheer', 'aah'].includes(id)

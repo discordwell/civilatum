@@ -38,7 +38,7 @@ export const JOBS: readonly Job[] = [
   { name: 'A match of Deadwatch won', group: 'desk', sec: 17, draw: (g) => { for (const n of win()) n.play(leveled(games(g), DEADWATCH_LEVEL), 0.05 + n.at) } },
   ...TOUR.map((c): Job => ({ name: c.title, group: 'tour', sec: c.sec + REST, draw: (g) => scene(games(g), c.ride, (t, s) => (t < c.sec ? c.script(t, s) : null), c.look).voices })),
   ...FLOOR_IDS.map((f): Job => ({ name: f, group: 'thunk', sec: 1, draw: (g) => void mixer(games(g)).play(thunkOn(f, 0), 0.05, { kind: 'ground' }) })),
-  ...SOUND_IDS.map(({ id, group }): Job => ({ name: id, group, sec: sound(id)!.length / RATE + 0.5, draw: (g) => void mixer(games(g)).play(sound(id)!, 0.05) })),
+  ...SOUND_IDS.map(({ id, group }): Job => ({ name: id, group, sec: sound(`${group}.${id}`)!.length / RATE + 0.5, draw: (g) => void mixer(games(g)).play(sound(`${group}.${id}`)!, 0.05) })),
 ]
 
 export async function render(job: Job): Promise<{ buf: AudioBuffer; row: Row }> {

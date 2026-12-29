@@ -1,6 +1,6 @@
 import type { Out } from '../../../ui/audio/synth'
 import { clamp, cross, dot, len, sub, unit } from '../../deadwatch/ending/mesh'
-import type { Car, Eye, Look, State, Style, V3, Wheel, World } from '../types'
+import type { Car, Eye, Look, Sounds, State, Style, V3, Wheel, World } from '../types'
 import { GUESTS, type Band, type Guest, type Mood } from './band'
 import { beeper, beeps, BLIPS, type Beeper, type Blip } from './beeps'
 import { creature } from './cast'
@@ -8,7 +8,7 @@ import { hiss, level, pass, push, RATE, type Wave } from './dsp'
 import { engine, hooves, tyres, type Engine } from './engines'
 import { thunkOn } from './floors'
 import { honk } from './horn'
-import { lips, type Lips, type Spoken } from './lips'
+import { lips, type Lips } from './lips'
 import { march } from './march'
 import { mixer, type Held, type Mixer } from './mixer'
 import { heardOf, memory, type Memory } from './moments'
@@ -23,25 +23,13 @@ import type { Word } from './words'
 // The ear: once a frame it looks at the state of the world and says what that sounds like. It keeps nothing the rules would
 // have to know, so a run sounds the same whoever looks on, and one can stop listening and begin again at any time.
 
-export type BandId = 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'none'
-/** What a game or a view adds to the state, all of it optional. */
-export interface Hearing extends Look {
+export type BandId = NonNullable<Sounds['band']>
+/** What a view adds to what the state says and what the game wishes. */
+export interface Hearing extends Look, Sounds {
   /** Where one looks from: it says what is left and right. */
   eye?: Eye | null
   /** The streamer talks: the music makes room, and the rest of it a little. */
   talking?: boolean
-  /** Who plays. Left out, the style of the game says it. */
-  band?: BandId
-  /** 0 to 1. The last lap, a hurry; the station is lost, the storm is near; inside something, under water. */
-  rush?: number
-  lost?: number
-  dull?: number
-  /** Silence is better here: the music leaves within three seconds. */
-  hush?: boolean
-  /** What his mouth does, in a game in which it does everything. */
-  mouth?: Spoken | null
-  /** Others who drive near by: the three nearest are heard. */
-  motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
   /** When this frame is heard, on the audio clock: for whoever renders a run into a file. */
   clock?: number
 }

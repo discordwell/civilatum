@@ -1,5 +1,6 @@
 import { mtof } from '../../../ui/audio/synth'
 import { clamp } from '../../deadwatch/ending/mesh'
+import type { Sounds } from '../types'
 import { level, RATE, wave, type Wave } from './dsp'
 import { mod } from './band'
 import { gears, type Gears } from './gears'
@@ -44,7 +45,7 @@ let short: Wave[] | null = null
 const bob = (i: number): Wave => (short ??= [0, 1, 2].map((n) => level(say('b O:46 b:26', { pitch: [[0, 330 + 45 * n], [1, 290 + 30 * n]], size: 1.38, tight: 0.5, seed: n + 3 }), -24, 0.45)))[i % 3]
 
 /** What a game's rules say his mouth does (games/carGame/mouth.ts): then the ear says exactly the word that stands beside his head. */
-export interface Spoken { kind: string; tick: number; till: number; loud: number; many: number; gear?: number }
+export type Spoken = NonNullable<Sounds['mouth']>
 /** Their words, where mine have another name. */
 const OTHER: Record<string, Word> = { air: 'gasp', erk: 'eerk', horn: 'meep', tada: 'tadaa', whistle: 'neeow' }
 

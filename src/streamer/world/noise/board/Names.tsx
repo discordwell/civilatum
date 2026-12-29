@@ -22,7 +22,7 @@ export function Names({ say }: { say(kind: string, power?: number, what?: string
           <h3>{TITLES[group]}{group === 'thing' && <small>the further right you click, the harder</small>}</h3>
           <div className="wn-chips wn-small">
             {SOUND_IDS.filter((s) => s.group === group).map(({ id }) => (
-              <button key={id} className={group === 'thing' ? 'wn-hard' : ''} onClick={group === 'thing' ? hit(id) : () => say('sound', 1, id)}>{id}</button>
+              <button key={id} className={group === 'thing' ? 'wn-hard' : ''} onClick={group === 'thing' ? hit(id) : () => say('sound', 1, `${group}.${id}`)}>{id}</button>
             ))}
           </div>
         </div>
