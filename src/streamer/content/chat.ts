@@ -3798,6 +3798,12 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'the garage is clean': 'if it goes left i clean the garage',
 }
 
+/** It is midnight and he is not getting off (sim/systems/clock overtime). */
+export const OVERTIME_CHAT: readonly string[] = [
+  'its tomorrow', 'nobody tell him what time it is', 'the clock said 12 AM three times now', 'he said one more run', 'finish it', 'my mom can hear the band', 'legally this is a new day',
+  'i have been asleep since 11', 'dont look at the clock', 'one of us has school', 'the clock gave up', 'he cant hear midnight',
+]
+
 /**
  * Small talk between two viewers, each once in six days: what one says, and the answers that follow. {to} is the one who began
  * it; an answer that starts with < is the same one again.

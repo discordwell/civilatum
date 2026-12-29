@@ -1,10 +1,11 @@
 // The clock's slice and rules. The core runs the day's transitions (offline, live, summary) because they call every
 // system; this system keeps time while live, asks for the stream to end, and decides on that end whether the run goes
 // on or is won. Nothing loses a run (user, 2026-12-19): "let's not have a time limit or fail state."
+import { FALL_SEC } from '../../../gacha/board'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { ceremony } from '../build/arrival'
-import { midLine } from '../senses'
+import { handsOnGame, midLine } from '../senses'
 import { CLOCK } from './tuning'
 import type { EndReason, Score } from './types'
 
@@ -20,7 +21,10 @@ export const clockSystem: System = {
     c.sec += dt
     // Once the game is out the show ends the stream, over midnight too.
     const over = c.sec - CLOCK.liveSec
-    const waits = (over < CLOCK.overSec && inTheMiddle(s)) || waitsForLine(s)
+    // A goal he has reached after midnight has its stamps all the same.
+    const most = s.build.playtest?.kept || ceremony(s) ? CLOCK.rideSec + CLOCK.overSec : CLOCK.overSec
+    const waits = (over < most && inTheMiddle(s)) || standsStill(s)
+    if (over >= 0 && over < dt && overtime(s) !== null) emit(s, { type: 'clock/overtime' })
     if (!s.build.launch && over >= 0 && !waits) endStreamSoon(s, 'time')
   },
   handle(s, a) {
@@ -56,11 +60,25 @@ export const clockSystem: System = {
 export const waitsForLine = (s: GameState): boolean => s.clock.phase === 'live' && s.clock.sec >= CLOCK.liveSec && midLine(s, CLOCK.lineSec)
 
 /**
- * A wave is being fought on the stream, a light is on over a game's big scene, or a playtest has reached its goal and its stamps
+ * It is midnight, and he is in the middle of one of his own games: he plays it to its end, or for as long as he has his hands on it. It had cut off a ride, a race and a
+ * climb, on every evening of three newcomers of three (2026-12-29). As with a sentence nothing is earned or built meanwhile.
+ */
+export function overtime(s: GameState): number | null {
+  const left = CLOCK.liveSec + CLOCK.rideSec - s.clock.sec
+  const plays = s.build.playtest !== null && !s.build.playtest.kept && handsOnGame(s) === 'roblox' && s.clock.sec - s.senses.playedAt <= CLOCK.handsOffSec
+  return s.clock.phase === 'live' && s.clock.sec >= CLOCK.liveSec && left > 0 && plays ? left : null
+}
+
+/** Midnight waits for him, and the stream's money, its crowd and its Claudes stand still (core step). */
+export const standsStill = (s: GameState): boolean => waitsForLine(s) || overtime(s) !== null
+
+/**
+ * A wave is being fought on the stream, balls are on their way down, a light is on over a game's big scene, or a playtest has reached its goal and its stamps
  * are about to fall: midnight waits for it.
  */
 function inTheMiddle(s: GameState): boolean {
   if (s.lights.on || s.build.playtest?.kept || ceremony(s)) return true
+  if (s.clock.sec - CLOCK.liveSec < FALL_SEC && s.gacha.machine.balls.length > 0) return true
   const { last, airFrom } = s.deadwatch
   return airFrom !== null && last !== null && s.clock.sec - last.at <= 2 && last.phase === 'play' && last.status.kind === 'active'
 }

@@ -23,7 +23,7 @@ import {
   WORK_LINES,
   WRONG_TURNS,
 } from '../../../content/coding'
-import { KEPT_BACK, NOT_ASKED } from '../../../content/allowed'
+import { HIS_PRICE, KEPT_BACK, NOT_ASKED } from '../../../content/allowed'
 import type { MomentKind } from '../../../content/coding'
 import { chance, pick, rand, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -578,6 +578,7 @@ export function tickJobs(s: GameState, dt: number): void {
     if (job.reread > 0) job.reread = Math.max(0, job.reread - dt)
     else work(s, t, job, dt * speedOf(s))
     tickOwn(s, t, dt)
+    if (job.took >= T.priceSec && job.took - dt < T.priceSec && unsaid(s, HIS_PRICE)) slip(s, t, say(s, [HIS_PRICE], { cost: T.costPerSec }))
     if (t.job === job && (t.lineLeft -= dt) <= 0) workingLine(s, t, job)
   }
 }

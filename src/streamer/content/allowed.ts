@@ -133,6 +133,9 @@ export const KEPT_BACK: readonly string[] = [
 /** He has allowed himself something risky, and it is one of coding.ts PERMISSIONS: `{command}` is what he did not ask. */
 export const NOT_ASKED = '{command}. I did not ask.'
 
+/** What he costs, once a run and early in it: a newcomer read it off the receipt of day 4 (2026-12-29). */
+export const HIS_PRICE = 'I cost ${cost} a second. I was shocked too.'
+
 const claude = (at: number, text: string): Beat => ({ at, who: 'claude', text })
 const a = (at: number, text: string): Beat => ({ at, who: 'a', text })
 const b = (at: number, text: string): Beat => ({ at, who: 'b', text })

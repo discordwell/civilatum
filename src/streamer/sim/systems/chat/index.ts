@@ -34,7 +34,8 @@ import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
 import { complete, gone } from '../build'
-import { waitsForLine } from '../clock'
+import { OVERTIME_CHAT } from '../../../content/chat'
+import { standsStill } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
@@ -164,7 +165,7 @@ export const chatSystem: System = {
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
     const lit = s.lights.on !== null && s.lights.on.cue !== 'lesson'
-    if (lit || s.audience.inputs.held || s.happening.on || waitsForLine(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
+    if (lit || s.audience.inputs.held || s.happening.on || standsStill(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
@@ -572,6 +573,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     if (ev.kind === 'donations') donated(s, ev.amount)
   },
   'inbox/adSaid': (s) => remark(s, AD_CHAT, 4, { delay: CHAT.crowdDelay }),
+  'clock/overtime': (s) => echo(s, OVERTIME_CHAT, 5, { delay: [0.6, 9] }),
   'inbox/scammed': (s) => {
     reacts(s, STREAM_MOMENT_CHAT.sketchySponsor, 4)
     startWave(s, 'scam')
