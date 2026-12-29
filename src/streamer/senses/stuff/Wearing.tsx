@@ -4,6 +4,7 @@ import { memo } from 'react'
 import type { Painted } from '../vtuber/kit'
 import { ON, seat, type On } from './seats'
 import { THINGS } from './things'
+import { horseAt } from './walk'
 import type { Act, Moment, StuffId } from './types'
 
 /** What the things he wears move by now. */
@@ -13,8 +14,11 @@ export interface Worn {
   talking: number
   look: [number, number]
   words: string
+  /** He himself, in a VTuber's units: how far his hat lifts him, and where a blow has thrown him. */
+  lift: number
+  jolt: number
 }
-export const AT_REST: Worn = { acts: {}, interest: 0.5, talking: 0, look: [0, 0], words: '' }
+export const AT_REST: Worn = { acts: {}, interest: 0.5, talking: 0, look: [0, 0], words: '', lift: 0, jolt: 0 }
 
 /** From the cartoon face's units to a VTuber's (XqcFace CUT, Vtuber CUT). */
 export const CARTOON = 'translate(24 -22) scale(.5647) translate(-30 30)'
@@ -31,11 +35,15 @@ export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false
       .map((x) => {
         const { Drawing } = THINGS[x]
         const [fx, fy] = seat(x, who, signed, flip)
+        const at = `translate(${fx} ${fy})${flip && x !== 'sign' ? ' scale(-1 1)' : ''}`
         const names = { id: (n: string) => `${id('w')}${x}-${n}`, url: (n: string) => `url(#${id('w')}${x}-${n})` }
         return (
-          <g key={x} transform={`translate(${fx} ${fy})${flip && x !== 'sign' ? ' scale(-1 1)' : ''}`}>
-            <g data-thing={x}>
-              <Drawing {...names} />
+          <g key={x} transform={at} data-who={who} data-flip={flip || undefined}>
+            {/* The horse is moved by this one: it comes by, and has no seat. */}
+            <g>
+              <g data-thing={x}>
+                <Drawing {...names} />
+              </g>
             </g>
           </g>
         )
@@ -64,15 +72,26 @@ export function dresser(root: Element): (w: Worn, t: number, live: number) => vo
       parts.set(name, [...(parts.get(name) ?? []), p])
     }
     parts.set('whole', [el])
-    return { thing: THINGS[el.getAttribute('data-thing') as StuffId], parts, shown: new Map<string, string>() }
+    parts.set('way', [el.parentElement!])
+    const seated = el.closest('[data-who]')!
+    const who = seated.getAttribute('data-who')!
+    const flip = seated.hasAttribute('data-flip') ? -1 : 1
+    return { flip, thing: THINGS[el.getAttribute('data-thing') as StuffId], who, parts, shown: new Map<string, string>() }
   })
   let turns = 0
   let was = 0
   return (w, t, live) => {
     turns += Math.min(0.1, Math.max(0, t - was)) * turnsPerSec(w.interest) * live
     was = t
-    for (const { thing, parts, shown } of things) {
-      const m: Moment = { t, live, act: w.acts[thing.id] ?? null, interest: w.interest, turns, talking: w.talking, look: w.look, words: w.words }
+    for (const { thing, parts, shown, who, flip } of things) {
+      let act = w.acts[thing.id] ?? null
+      if (thing.id === 'horse') {
+        const at = act?.kind === 'walk' ? horseAt(who, act.age) : null
+        write({ way: at ? { transform: at.transform, visibility: 'visible' } : { visibility: 'hidden' } }, parts, shown)
+        if (!at) continue
+        act = { ...act!, kind: at.kind, age: at.age }
+      }
+      const m: Moment = { t, live, act, interest: w.interest, turns, talking: w.talking, look: [w.look[0] * flip, w.look[1]], words: w.words }
       write(thing.paint(m), parts, shown)
     }
   }

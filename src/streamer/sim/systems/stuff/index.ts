@@ -9,11 +9,14 @@ import { echo } from '../chat'
 import { CLOCK } from '../clock/tuning'
 import { handsFull } from '../senses'
 import { canAfford, charge } from '../money'
-import { birdHears, freshBird, tickBird } from './bird'
-import { STUFF } from './tuning'
+import { does } from './acts'
+import { freshBird } from './bird'
+import { RULES } from './things'
+import { ACT_SEC, STUFF } from './tuning'
 import type { StuffId, StuffState } from './types'
 
 export { STUFF }
+export { coveredFor } from './things'
 
 const fresh = (old?: StuffState): StuffState => ({
   owned: old?.owned ?? [],
@@ -23,6 +26,9 @@ const fresh = (old?: StuffState): StuffState => ({
   today: 0,
   next: STUFF.firstSec,
   acts: {},
+  rest: {},
+  shown: false,
+  again: null,
   bird: freshBird(),
 })
 
@@ -33,25 +39,23 @@ export function worn(s: GameState): StuffId[] {
 }
 
 export const owns = (s: GameState, id: StuffId): boolean => s.stuff.owned.some((x) => x.id === id)
-const onHim = (s: GameState, id: StuffId): boolean => owns(s, id) || s.stuff.trial?.id === id
+/** All that does its thing: what he owns, and what he tries. */
+const atWork = (s: GameState): StuffId[] => [...s.stuff.owned.map((x) => x.id), ...(s.stuff.trial ? [s.stuff.trial.id] : [])]
 
 /** Next on trial: what he has not had on yet, in its order, and then again what he let go, the longest ago first. */
 function nextUp(s: GameState): StuffId | null {
   const { offered } = s.stuff
-  const left = STUFF_IDS.filter((id) => !owns(s, id) && MADE.has(id))
+  const left = STUFF_IDS.filter((id) => !owns(s, id))
   return left.reduce<StuffId | null>((a, b) => (a === null || (offered[b] ?? 0) < (offered[a] ?? 0) ? b : a), null)
 }
-/** What is finished so far. */
-const MADE: ReadonlySet<StuffId> = new Set<StuffId>(['parrot'])
 
 function comes(s: GameState, id: StuffId): void {
   const st = s.stuff
   st.trial = { id, sec: 0 }
   st.offered[id] = (st.offered[id] ?? 0) + 1
   st.today++
-  st.acts[id] = { kind: 'came', at: s.clock.sec, power: 0 }
-  // It shows at once what it is for: by day 3 he has said something the bird can say.
-  if (id === 'parrot') st.bird = { ...freshBird(), echoAt: s.clock.sec + 3.2 }
+  st.shown = false
+  does(s, id, 'came')
   echo(s, GOODS[id].came, 5, { delay: [0.8, 4] })
   emit(s, { type: 'stuff/came', id })
 }
@@ -61,7 +65,7 @@ function goes(s: GameState, id: StuffId): void {
   st.trial = null
   st.going = { id, until: s.clock.sec + STUFF.goesSec }
   st.next = s.clock.sec + STUFF.gapSec
-  st.acts[id] = { kind: 'left', at: s.clock.sec, power: 0 }
+  does(s, id, 'left')
   echo(s, GOODS[id].gone, 4, { delay: [0.6, 3] })
   emit(s, { type: 'stuff/went', id })
 }
@@ -76,8 +80,8 @@ function buy(s: GameState): void {
   st.owned.push({ id, day: s.clock.day })
   st.trial = null
   st.next = s.clock.sec + STUFF.gapSec
-  if (!st.acts[id]) st.acts[id] = { kind: 'smug', at: s.clock.sec, power: 1 }
-  bump(s, 3)
+  if (id === 'parrot' && !st.acts.parrot) does(s, id, 'smug')
+  bump(s, STUFF.keptWorth)
   echo(s, kept, 6, { delay: [0.3, 3] })
   emit(s, { type: 'stuff/bought', id, price })
 }
@@ -89,6 +93,7 @@ export const stuffSystem: System = {
   },
   onGoLive(s) {
     s.stuff = fresh(s.stuff)
+    for (const id of atWork(s)) RULES[id].morning?.(s)
   },
   tick(s, dt) {
     const st = s.stuff
@@ -97,7 +102,16 @@ export const stuffSystem: System = {
       delete st.acts[st.going.id]
       st.going = null
     }
+    for (const id of STUFF_IDS) {
+      const a = st.acts[id]
+      if (a && now - a.at >= (ACT_SEC[`${id} ${a.kind}`] ?? (a.kind === 'came' ? 0.9 : Infinity))) delete st.acts[id]
+    }
     if (st.trial) {
+      const { shows } = RULES[st.trial.id]
+      if (!st.shown && shows && st.trial.sec >= shows.after) {
+        st.shown = true
+        shows.how(s)
+      }
       if (!handsFull(s) && !s.lights.on) st.trial.sec += dt
       if (st.trial.sec >= STUFF.trialSec) goes(s, st.trial.id)
     } else if (
@@ -113,7 +127,7 @@ export const stuffSystem: System = {
       const id = nextUp(s)
       if (id) comes(s, id)
     }
-    if (onHim(s, 'parrot')) tickBird(s)
+    for (const id of atWork(s)) if (st.trial?.id !== id || st.shown) RULES[id].tick?.(s)
   },
   handle(s, a) {
     if (a.type !== 'stuff/buy') return false
@@ -121,7 +135,7 @@ export const stuffSystem: System = {
     return true
   },
   onEvent(s, ev) {
-    if (s.clock.phase === 'live' && onHim(s, 'parrot')) birdHears(s, ev)
+    if (s.clock.phase === 'live') for (const id of atWork(s)) RULES[id].hears?.(s, ev)
   },
   onDayEnd(s) {
     s.stuff.trial = null

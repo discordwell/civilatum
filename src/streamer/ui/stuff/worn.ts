@@ -1,11 +1,15 @@
-// What is on him now, as the drawing of his face takes it (senses/stuff/Wearing.tsx).
+// What is on him now, as the drawing of his face takes it (senses/stuff/Wearing.tsx), and what it does to him.
 import { GOODS } from '../../content/stuff'
+import { ballAt, ballPath, Y_FLOOR } from '../../gacha/board'
+import { ease, ring } from '../../senses/stuff/motion'
 import type { Act, StuffId } from '../../senses/stuff/types'
 import type { Worn } from '../../senses/stuff/Wearing'
 import { worn } from '../../sim/systems/stuff'
 import { shownOn } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
+import { faceSide } from '../desk/stream'
 import { getState } from '../store'
+import { signNow } from './sign'
 
 /** What he bought for himself on a day, as the till prints it. */
 export const boughtOn = (s: GameState, day: number): string =>
@@ -21,27 +25,57 @@ export function wears(s: GameState): readonly StuffId[] {
 
 /** The stream's clock ticks ten times a second; an act goes on in between, and stands still when the stream does. */
 const begun = new Map<StuffId, { key: string; from: number }>()
-function act(s: GameState, id: StuffId, now: number): Act | null {
+export function actNow(s: GameState, id: StuffId): Act | null {
   const a = s.stuff.acts[id]
   if (!a) return null
-  const key = `${a.kind} ${a.at}`
+  const now = performance.now() / 1000
+  const key = `${s.clock.day} ${a.kind} ${a.at}`
   let b = begun.get(id)
   const age = s.clock.sec - a.at
   if (b?.key !== key) begun.set(id, (b = { key, from: now - Math.max(0, age) }))
   return { kind: a.kind, power: a.power, age: Math.min(now - b.from, age + 0.2) }
 }
 
+/** How far his hat lifts him, in units: up in a second and a bit, a little about up there, and down at once. */
+function lifted(a: Act | null): number {
+  if (a?.kind === 'lift') return a.power * (38 * ease(0.15, 1.5, a.age) + 5 * Math.sin(a.age * 2.3) * ease(1, 2, a.age))
+  if (a?.kind === 'drop') return 38 * (1 - ease(0, 0.16, a.age)) - 9 * Math.max(0, ring(a.age - 0.16, 2.4, 0.7))
+  return 0
+}
+
+/** What moves on the stream now, as his eyes would go to it: -1 to 1, right and up. */
+function looks(s: GameState): [number, number] {
+  const side = faceSide(s) === 'left' ? -1 : 1
+  const now = performance.now() / 1000
+  // Everything on him looks at the lamp when it glows.
+  if (s.stuff.acts.lamp?.kind === 'glow') return [side, 0.5]
+  const shown = shownOn(s.desk)
+  if (shown.length === 0 || shown.includes('facecam')) return [Math.sin(now * 0.5) * 0.3, 0.1]
+  if (shown.includes('gacha')) {
+    const t = s.clock.sec
+    const ball = s.gacha.machine.balls.find((b) => b.releaseAt <= t && b.landsAt > t)
+    if (ball) {
+      const p = ballAt(ballPath(ball), t - ball.releaseAt)
+      return [side * (-0.55 + p.x * 0.1 * side), 0.9 - (p.y / Y_FLOOR) * 1.7]
+    }
+  }
+  const drives = shown.includes('roblox')
+  const wide = drives ? 0.5 : 0.22
+  return [side * (-0.5 + Math.sin(now * (drives ? 1.3 : 0.7)) * wide), 0.25 + Math.sin(now * 0.53) * 0.25]
+}
+
 export function wornNow(): Worn {
   const s = getState()
-  const now = performance.now() / 1000
   const acts: Worn['acts'] = {}
-  for (const id of worn(s)) acts[id] = act(s, id, now)
-  const on = shownOn(s.desk).length > 0
+  for (const id of worn(s)) acts[id] = actNow(s, id)
+  const gong = acts.gong?.kind === 'hit' ? acts.gong : null
   return {
     acts,
     interest: s.audience.interest / 100,
     talking: s.senses.talking ? 1 : 0,
-    look: [on ? -0.7 + Math.sin(now * 0.8) * 0.25 : 0, on ? 0.3 + Math.sin(now * 0.53) * 0.2 : 0],
-    words: '',
+    look: looks(s),
+    words: acts.sign || s.stuff.owned.length > 0 || s.stuff.trial ? signNow(s) : '',
+    lift: lifted(acts.hat ?? null),
+    jolt: gong ? ring(gong.age - 0.22, 11, 0.5 + gong.power) * 13 * gong.power : 0,
   }
 }

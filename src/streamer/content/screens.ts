@@ -362,6 +362,7 @@ export const DAY_RECEIPT = {
     autoSpin: 'CLAUDE AUTO-SPIN',
     scams: 'SCAMS',
     stuff: 'FOR HIMSELF',
+    lamp: 'LAMP, OVERNIGHT',
     net: 'NET',
   },
   // The day in figures, under NET. (user, 2026-12-15) "All emails have to be responded to within a day.": the slip counts

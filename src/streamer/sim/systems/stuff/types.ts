@@ -27,6 +27,9 @@ export interface StuffState {
   today: number // how many came today
   next: number // clock sec from which the next may come
   acts: Partial<Record<StuffId, StuffAct>>
+  rest: Partial<Record<StuffId, number>> // clock sec before which one does not do its thing again
+  shown: boolean // the one on trial has shown what it is for
+  again: number | null // clock sec somebody pays to hear the gong again
   bird: BirdState
 }
 
@@ -42,6 +45,8 @@ export interface BirdState {
 export type StuffAction = { type: 'stuff/buy' }
 
 export type StuffEvent =
+  | { type: 'stuff/does'; id: StuffId; kind: string; power: number } // for its sound
+  | { type: 'stuff/sign'; id: number } // chat reads his sign: the letters that are left, under this number, as the bird's words
   | { type: 'stuff/came'; id: StuffId }
   | { type: 'stuff/bought'; id: StuffId; price: number }
   | { type: 'stuff/short'; id: StuffId; price: number } // he pressed, and the money is not there

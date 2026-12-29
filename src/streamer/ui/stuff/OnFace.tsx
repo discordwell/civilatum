@@ -1,12 +1,16 @@
 // What stands round his face because of what he wears: the parrot's words, and the price on a thing that is only on trial.
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { GOODS } from '../../content/stuff'
-import { STUFF } from '../../sim/systems/stuff'
+import { STUFF, worn } from '../../sim/systems/stuff'
 import type { StuffId } from '../../content/stuff'
 import type { GameState } from '../../sim/types'
+import type { PoseInput } from '../../senses/avatar/types'
 import { altCap } from '../KeyCap'
 import { fmtMoney } from '../format'
 import { act, onEvents } from '../store'
+import { YouFace } from '../senses/YouFace'
+import './sounds'
 import { birdSays } from './bird'
 import './stuff.css'
 
@@ -72,6 +76,50 @@ function Tag({ s }: { s: GameState }) {
       <kbd className="sm-cap">{altCap('B')}</kbd>
       {paid && <em>SOLD</em>}
     </button>
+  )
+}
+
+/** What he looked like on the day of the photograph. */
+const PRINTED: PoseInput = {
+  eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0, lookY: 0 },
+  brows: { raiseScreenLeft: 0.25, raiseScreenRight: 0.25, furrow: 0 },
+  head: { yaw: 0, pitch: 0, roll: 0 },
+  mouth: { open: 0, smile: 0.5, frown: 0 },
+}
+const NOTHING_ON: readonly StuffId[] = []
+
+/** The one of cardboard: behind him, and in his place while he says nothing. */
+function Board({ s }: { s: GameState }) {
+  if (!worn(s).includes('cardboard')) return null
+  const kind = s.stuff.acts.cardboard?.kind ?? ''
+  return (
+    <span className={`sm-board ${kind}`} data-board={kind || 'behind'}>
+      <YouFace cut edge="#b98548" at={0.6} pose={PRINTED} mood="neutral" wears={NOTHING_ON} label="Cardboard" />
+    </span>
+  )
+}
+
+/** Fog, along the foot of the stream from where he sits; he stands before it. */
+const PUFFS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+function Fog({ s }: { s: GameState }) {
+  const a = s.stuff.acts.fog
+  if (a?.kind !== 'blow' && a?.kind !== 'cough') return null
+  return (
+    <span key={a.at} className={`sm-fog ${a.kind}`} style={{ '--k': a.power.toFixed(2) } as CSSProperties} aria-hidden="true">
+      {PUFFS.map((i) => (
+        <i key={i} style={{ '--i': i } as CSSProperties} />
+      ))}
+    </span>
+  )
+}
+
+/** What stands behind his face. */
+export function BehindFace({ s }: { s: GameState }) {
+  return (
+    <>
+      <Fog s={s} />
+      <Board s={s} />
+    </>
   )
 }
 

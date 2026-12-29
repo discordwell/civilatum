@@ -53,10 +53,7 @@ export function tickBird(s: GameState): void {
   const now = s.clock.sec
   const a = s.stuff.acts.parrot
   const age = a ? now - a.at : 0
-  if (a?.kind === 'came') {
-    if (age >= 1.5) delete s.stuff.acts.parrot
-    return
-  }
+  if (a?.kind === 'came') return
   if (a?.kind === 'breath') {
     if (age < BIRD.breathSec) return
     s.stuff.acts.parrot = { ...a, kind: 'squawk', at: now }

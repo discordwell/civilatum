@@ -141,9 +141,11 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
       const x = counterLean(motion.at.roll + motion.at.slump * 4, 120) + goneAside(motion.at, 200, p.left)
-      next.who.transform = `translate(${x.toFixed(1)} 0) ${next.who.transform}`
+      const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
+      // He ends sooner than a VTuber does, and may not be seen from below.
+      next.who.transform = `translate(${(x + w.jolt * 0.56).toFixed(1)} ${(-w.lift * 0.24).toFixed(1)}) ${next.who.transform}`
       apply(next)
-      if (on !== '') dress(p.worn?.() ?? AT_REST, t, reduce?.matches ? 0 : 1)
+      if (on !== '') dress(w, t, reduce?.matches ? 0 : 1)
     }
     raf = requestAnimationFrame(frame)
     return () => {

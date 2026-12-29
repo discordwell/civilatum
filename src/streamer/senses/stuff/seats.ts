@@ -44,6 +44,8 @@ export const frameOf = (who: string): Frame => FRAMES[who] ?? FRAMES.you!
  * corner everything stands the other way round (`flip`), seen in a mirror, for whoever looks at him looks at him then too.
  */
 export function seat(id: StuffId, who: string, signed: boolean, flip = false): [number, number] {
+  // It walks from wherever the stream is (walk.ts).
+  if (id === 'horse') return flip ? [400, 0] : [0, 0]
   if (flip) {
     const [x, y] = seat(id, who, signed)
     const f = frameOf(who)
@@ -60,8 +62,6 @@ export function seat(id: StuffId, who: string, signed: boolean, flip = false): [
       return f.right
     case 'hat':
       return f.top
-    case 'horse':
-      return [200, 0]
     case 'fish':
       return [204, row]
     case 'violin':

@@ -17,7 +17,7 @@ import type { FaceNow } from './you'
 import { lineNow, tDoes } from '../../line'
 import type { LineNow } from '../../line'
 import { useSayLine } from '../../say'
-import { OnFace } from '../../stuff/OnFace'
+import { BehindFace, OnFace } from '../../stuff/OnFace'
 import './facecam.css'
 
 /** The keys that help, at the foot of the bubble's place. T is an empty bubble that waits for his words. */
@@ -176,6 +176,7 @@ export function FaceOut({ s }: { s: GameState }) {
   const now = faceNow(s)
   return (
     <>
+      <BehindFace s={s} />
       <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
       <OnFace s={s} tag={!s.lights.on} />

@@ -2,7 +2,7 @@
 // else on the stream it is cut out (FaceOut.tsx).
 import { YouFace } from '../../senses/YouFace'
 import { useGame } from '../../store'
-import { OnFace } from '../../stuff/OnFace'
+import { BehindFace, OnFace } from '../../stuff/OnFace'
 import { FaceTop, Mood } from './FaceOut'
 import { faceNow } from './you'
 import './facecam.css'

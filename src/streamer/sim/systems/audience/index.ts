@@ -15,6 +15,7 @@ import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../deadwat
 import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
+import { coveredFor } from '../stuff'
 import { lasts } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
@@ -729,7 +730,7 @@ export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * 
  */
 function leaveInSilence(s: GameState, dt: number): void {
   const a = s.audience
-  const over = dayOne(s) || s.audience.inputs.held ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
+  const over = dayOne(s) || s.audience.inputs.held || coveredFor(s) ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
   if (over <= 0) {
     a.silenceLoss = 0
     return

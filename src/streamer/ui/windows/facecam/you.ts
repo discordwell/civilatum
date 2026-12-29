@@ -17,6 +17,7 @@ import { cameraPose } from '../../senses/bridge'
 import { speaking, typedVoice } from '../../senses/typed'
 import { getState } from '../../store'
 import { matchNow } from '../deadwatch/now'
+import { coveredFor } from '../../../sim/systems/stuff'
 import { birdSays } from '../../stuff/bird'
 
 export const LABEL: Record<Expr, string> = {
@@ -67,6 +68,11 @@ function alone(): PoseInput {
     if (p) return p
   }
   const shown = shownOn(s.desk)
+  // Nobody can stop looking at it.
+  if (s.stuff.acts.lamp?.kind === 'glow') {
+    const side = faceSide(s) === 'left' ? -1 : 1
+    return { eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0.95 * side, lookY: -0.2 }, head: { yaw: 24 * side, pitch: 3, roll: 5 * side }, mouth: { open: 0.16, smile: 0.2 }, brows: { raiseScreenLeft: 0.5, raiseScreenRight: 0.5 } }
+  }
   if (shown.includes('facecam')) return {}
   const away = faceSide(s) === 'left' ? 1 : -1 // where the stream is from your corner of it
   const { focus } = s.desk
@@ -208,7 +214,7 @@ export function faceNow(s: GameState): FaceNow {
   // While day 1's lessons talk, nobody is asked why he does not. And nobody in the chair is not silent there.
   const taught = !dayOne(s) || allLearned(s)
   const quiet = live && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
-  const deadAir = quiet && taught
+  const deadAir = quiet && taught && !coveredFor(s)
   // A keyboard player's face falls asleep once the hands do; gone quiet while playing, T talks. A light's sign has its key.
   const sleepy = live && taught && !v.config.camera && v.expr === 'bored' && !s.lights.on
   const hint = sleepy ? 'faces' : live ? tHint(s, quiet) : null
@@ -227,7 +233,8 @@ export function faceNow(s: GameState): FaceNow {
           : null
   return {
     mood: v.expr === 'away' ? 'neutral' : v.expr,
-    pose: v.expr === 'away' ? AWAY : v.config.camera ? cameraPose : live && v.expr === 'neutral' ? alone : undefined,
+    // While the one of cardboard has his chair he is somewhere else.
+    pose: v.expr === 'away' || coveredFor(s) ? AWAY : v.config.camera ? cameraPose : live && v.expr === 'neutral' ? alone : undefined,
     voice: { talk: saying ? said.talk : aloud, yell },
     label: `This is you: ${LABEL[v.expr]}`,
     bubble,

@@ -46,6 +46,7 @@ export function dayReceipt(r: Receipts, day: number, bought = ''): DayReceipt {
     { label: L.sponsors, amount: r.income.sponsors },
     { label: L.payouts, amount: r.income.payouts },
     { label: L.gacha, amount: r.income.gacha - r.spent.gacha },
+    { label: L.lamp, amount: r.income.lamp ?? 0 },
     // TOKENS is the whole token bill and PAID BY CREDIT the part a guest's or a mail's credit paid, so every line the
     // slip prints adds up to NET. Regression (verify-money-w3g-r1, -r2): TOKENS was the money part alone and the credit
     // a bare figure in the same column, which read as income NET left out ($10,200 of credit, lines -$12,058, NET
