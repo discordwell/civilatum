@@ -50,17 +50,17 @@ const lot = (later: boolean): Place => ({
     const top = F + DECK.high
     site.spot('flips', 143, -111, 0.67, F)
     site.spot('gate', 143, -111, 0.67, F)
-    site.spot('deck', 142, -150, 0, top)
-    site.spot('top', 139, -186, -Math.PI / 2, top)
+    site.spot('deck', 139.8, -150, 0, top)
+    site.spot('top', 138, -186, -Math.PI / 2, top)
     site.spot('land', CANVAS.x, CANVAS.z, 0, F + CANVAS.high)
     site.spot('canvas', 176, CANVAS.z, 0, F)
     site.spot('loop', 170, LOOP.z0, 0, F)
     site.spot('pipe', PIPE.x0 - 6, PIPE.z, 0, F)
     site.spot('cannon', 223, -185.4, -2.24, F)
     site.spot('view', 160, -118, 0.62, F)
-    site.way({ id: 'line', points: [[140, top, -150], [144, top, -150], [156, F, -150], [RAMP.x1, F + RAMP.high, -150], [195, F + 1.2, -150], [214, F, -150], [230, F, -150]] })
-    site.way({ id: 'loop', points: [[139, top, -152], [139, top, -186], [144, top, LOOP.z0], [156, F, LOOP.z0], [186, F, LOOP.z0], [206, F, LOOP.z1], [226, F, -184]] })
-    site.way({ id: 'back', points: [[236, F, -142], [226, F, -140.5], [150, F, -140.5], [146, F, -122], [141, F, -114], [141, F, -118], [141, top, -146], [140, top, -150]] })
+    site.way({ id: 'line', points: [[138, top, -150], [142, top, -150], [158, F, -150], [RAMP.x1, F + RAMP.high, -150], [195, F + 1.2, -150], [214, F, -150], [230, F, -150]] })
+    site.way({ id: 'loop', points: [[138, top, -152], [138, top, -186], [142, top, LOOP.z0], [158, F, LOOP.z0], [186, F, LOOP.z0], [206, F, LOOP.z1], [226, F, -184]] })
+    site.way({ id: 'back', points: [[236, F, -142], [226, F, -140.5], [150, F, -140.5], [146, F, -122], [139.6, F, -113], [138.2, F, -117], [138.2, top, -146], [138, top, -150]] })
   },
 })
 

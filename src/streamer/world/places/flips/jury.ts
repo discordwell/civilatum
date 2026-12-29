@@ -1,6 +1,7 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { jury, type Jury, type Juror } from '../../games/flipLot/jury'
+import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { edge, F, GATE } from './plan'
@@ -125,7 +126,8 @@ function watch(me: IslandJury, s: State, him: V3, near: boolean): void {
     me.ten = s.tick
     show(me, s.tick, [10, 10, 10])
     say(s, 'tens', 5, me.at, 1, 'flips.lift')
-  } else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)), 1, 9), 0])
+  } else if (s.moments.some((m) => m.kind === 'roof' && s.tick - m.tick < 4)) show(me, s.tick, [10, 9, 1])
+  else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)), 1, 9), 0])
 }
 
 // ---- the ten
@@ -155,4 +157,5 @@ export const ten: Actor<TenState> = {
 export function setJury(site: Site): void {
   site.actor(islandJury)
   site.actor(ten)
+  find(site, 'ten', 0, 0, { on: ten.id, at: [0, 0, 0] })
 }

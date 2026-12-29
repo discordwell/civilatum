@@ -1,5 +1,6 @@
 import { add, atIn, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
+import { line } from '../../../roll/props/kit'
 import { stuntCar } from '../../cast'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
@@ -17,6 +18,8 @@ export const SPOT: readonly [number, number] = [CANVAS.x + 6.6, CANVAS.z]
 /** Who stands on the canvas when it lands goes up this fast. */
 const THROW = { low: 25, most: 45 }
 const ROOF = 3.3
+/** How far over its roof the tip of its aerial is, with something on it. */
+export const AERIAL = 3.5
 
 export interface SkyCarState {
   /** Ticks since it touched the canvas last. */
@@ -72,6 +75,11 @@ export const skyCar: Actor<SkyCarState> = {
     const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
     const press = me.t < HOP.sinks ? 0.4 + 0.6 * Math.sin((Math.PI * me.t) / HOP.sinks) : 0.12
     stuntCar(sink, f, { far: far > 95 ? 1 : 0, fl: press, fr: press, bl: press, br: press, turn: s.tick * 0.09, honk: 0 })
+    if (far < 200) {
+      const bend = clamp(rises(me) * -0.012, -0.5, 0.5)
+      line(sink, f, [-1.2, ROOF - 0.4, 0], [-1.2 + bend * 0.4, ROOF + AERIAL * 0.5, 0], 0.07, C.ink, 5)
+      line(sink, f, [-1.2 + bend * 0.4, ROOF + AERIAL * 0.5, 0], [-1.2, ROOF + AERIAL - 0.25, 0], 0.05, C.ink, 5)
+    }
     if (Math.hypot(SPOT[0] - shot.at[0], SPOT[1] - shot.at[2]) < 160) shadow(sink, me)
   },
 }

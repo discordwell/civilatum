@@ -34,7 +34,7 @@ function watch(name: string, at: [number, number, number] | string, yaw: number,
     top = Math.max(top, s.ride.at[1] - F)
     if (air > 8 && s.ride.air === 0) (out.push(`down at ${where(s)} from ${n(top)}`), (top = -99))
     air = s.ride.air
-    for (const m of s.moments) if (m.tick === s.tick && (m.weight > 1 || m.kind === 'boing') && m.kind !== 'place' && out.length < 60) out.push(`${(t / 60).toFixed(1)}s ${m.kind}${m.what ? `:${m.what}` : ''} ${m.power.toFixed(2)}`)
+    for (const m of s.moments) if (m.tick === s.tick && (m.weight > 1 || m.kind === 'boing') && m.kind !== 'place' && out.length < 60) out.push(`${(t / 60).toFixed(1)}s ${m.kind}${m.what ? `:${m.what}` : ''} ${m.power.toFixed(2)}${m.kind === 'thrown' || m.kind === 'fall' ? ` at ${n(m.at[0])},${n(m.at[1] - F)},${n(m.at[2])}` : ''}`)
   }
   console.log(`\n${name}\n  ${out.join('; ')}\n  ends ${where(s)} v ${n(s.ride.v)} hats ${s.hats.join(' ')}  slowest tick ${ms.toFixed(1)} ms`)
 }
@@ -49,12 +49,12 @@ watch('line, cheese', 'flips.deck', 0, 'wheel', 14, () => W)
 watch('canvas, cheese, held to the right', [195, 9, -150], 0, 'wheel', 12, () => ({ lean: 1 }))
 watch('canvas, cheese', [195, 9, -150], 0, 'wheel', 20, () => ({}))
 watch('floor, cheese from 6 m', [170, 0, -161], 0, 'wheel', 6, () => ({}), (s) => { Object.assign(s.ride, { at: [170, F + 6, -161], v: 6, vy: 0, air: 14 }) })
-watch('loop, cheese from the deck', [139, 9, LOOP.z0], 0, 'wheel', 12, () => W)
+watch('loop, cheese from the deck', [138, 9, LOOP.z0], 0, 'wheel', 12, () => W)
 watch('loop, cheese, too slow', 'flips.loop', 0, 'wheel', 12, () => W)
 watch('pipe, cheese', [PIPE.x0 + 20, 0, PIPE.z], -N, 'wheel', 30, () => W)
 watch('seesaws, cheese, fast', [SEESAWS[1].x - 10.5, 0, SEESAW.z], 0, 'wheel', 12, () => W)
 watch('seesaws, cheese, slowly', [SEESAWS[1].x - 9, 0, SEESAW.z], 0, 'wheel', 12, (s) => ({ drive: s.ride.v < 2.5 ? 1 : 0 }))
 watch('seesaw, the anvil', [SEESAWS[0].x + 12, 0, SEESAW.z], Math.PI, 'wheel', 8, () => W)
 watch('box, cheese, four bumps', [BOX.x, 0, BOX.z + 8], N, 'wheel', 24, (s) => ({ drive: s.ride.at[2] > BOX.z + 6 || s.input.drive > 0 && s.ride.v > 0 ? 1 : s.ride.v < -1 ? -1 : 1 }))
-watch('the secret', [CANVAS.x - 1, 1.2, CANVAS.z], 0, 'wheel', 40, (s) => ({ drive: Math.sign(Math.round((201.6 - s.ride.at[0] - s.ride.v * 0.6) * 2)) }), (s) => { (s.cast['flips.box'] as { dial: number }).dial = 30; (s.cast['flips.canvas'] as CanvasState).gives = 1.41; say(s, 'x', 0, [0, 0, 0]) })
+watch('the secret', [CANVAS.x - 6, 1.2, CANVAS.z], 0, 'wheel', 40, (s) => ({ drive: s.ride.air < 30 ? 0 : Math.sign(Math.round((201.6 - s.ride.at[0] - s.ride.v * 0.6) * 2)) }), (s) => { (s.cast['flips.box'] as { dial: number }).dial = 30; (s.cast['flips.canvas'] as CanvasState).gives = 1.41; say(s, 'x', 0, [0, 0, 0]) })
 watch('pins, cheese', [PINS.x - 20, 0, PINS.z], 0, 'wheel', 20, (_, t) => ({ drive: t < 300 ? 1 : -1 }))
