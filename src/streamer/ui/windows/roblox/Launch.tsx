@@ -1,10 +1,12 @@
 // He has published: for fifteen seconds the whole stream is the show (src/streamer/launch), with your face in it as it is, its
 // music, and the room in its light. It runs on the stream's clock, so a pause holds all of it still, and a stream a reload
 // brought back goes on from its second.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { LaunchShow, launch } from '../../../launch'
 import { launchScore } from '../../../launch/sound'
+import { TIERS } from '../../../builds'
+import { carried } from '../../../sim/systems/build'
 import type { Launch as Out } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { duckBed, gameOut } from '../../audio/engine'
@@ -32,7 +34,11 @@ function useScore(at: number): void {
 export function Launch({ s, out }: { s: GameState; out: Out }) {
   const at = Math.min(launch.end, useSince(s, out.at))
   useScore(at)
-  return <LaunchShow at={at} viewers={out.viewers} playing={out.playing} face={<FaceOut s={s} />} />
+  const run = useMemo(() => {
+    const { hats = [], names, level } = carried(s, TIERS.at(-1)!.tier)
+    return { seed: s.seed, hats, names, level }
+  }, [])
+  return <LaunchShow at={at} viewers={out.viewers} playing={out.playing} face={<FaceOut s={s} />} run={run} />
 }
 
 /** The room: in the title's colours, dark while the counter sticks, all gold at the hit, and out with the set. */

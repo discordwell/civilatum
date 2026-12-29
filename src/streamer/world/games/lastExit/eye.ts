@@ -25,7 +25,7 @@ const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
 /** Into the open boot from behind; and farther back for each thing that goes on the roof. */
 function packEye(r: Trip, s: State): Eye {
-  const c = s.ride as Car, f = frameOf(c), high = tall(r.tower), t = (s.tick - r.since) / 60
+  const c = s.ride as Car, f = frameOf(c), high = tall(r.tower)
   let m = cams.get(r)
   if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, hand: 1 })
   const dt = (s.tick - m.tick) / 60
@@ -34,8 +34,7 @@ function packEye(r: Trip, s: State): Eye {
   const want = high + (r.boot.hand?.roof ? 2 : 0) + (r.phase === 'out' ? 3 : 0)
   m.back += (want - m.back) * (1 - Math.exp(-dt * 2.2))
   const u = m.back
-  void t
-  return { at: atIn(f, [-12.6 - u * 1.05, 4 + u * 0.4, 2.7 + u * 0.28]), aim: atIn(f, [-3.4, 2.2 + u * 0.5, 2.3 + u * 0.2]), up: [0, 1, 0], wide: WIDE }
+  return { at: atIn(f, [-11.4 - u * 1.15, 3.8 + u * 0.42, 2.7 + u * 0.28]), aim: atIn(f, [-3.4, 2.1 + u * 0.5, 1.5 + u * 0.24]), up: [0, 1, 0], wide: WIDE }
 }
 
 /** Standing at the filling station one sees from in front who is waiting behind them, and on the left the loo. */

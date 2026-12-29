@@ -168,6 +168,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     },
     copies(me): { prop: Prop; at: Float32Array; n: number }[] {
       n = 0
+      for (const t of things) t.n = 0
       joint = me.mice ? NECK : JOINT
       // At night they never look away.
       const g = me.night ? 1 : gaze(me)

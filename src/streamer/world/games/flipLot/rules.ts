@@ -28,7 +28,7 @@ export const rules: Game<Evening> = {
   look: (r) => light(r, EVENING.long),
   hear: (r, s) => ({ band: 'surf', hush: hushed(r, s) }),
   draw(r, sink, s, w, shot) {
-    drawLetters(r.letters, sink, r.level)
+    drawLetters(r.letters, sink, r.level, s, shot.at)
     drawMark(sink, s, w)
     drawBelt(sink, r, s)
     drawInside(sink, w, s, shot)

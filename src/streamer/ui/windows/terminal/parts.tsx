@@ -112,9 +112,14 @@ export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: 
   )
 }
 
+/** So many wrong keys in a row: he does not know that it takes these letters. */
+const LOST = 6
+
 /** One line for the hands: why a key did nothing, or what Enter does here besides send. */
 export function handsSay(s: GameState, t: Terminal, typist: Typist): string | null {
   if (typist.late) return 'Too late: the wrong turn landed'
+  // The first prompt took any key; whoever goes on like that hits nothing but red (three newcomers, 2026-12-29).
+  if ((markOn(typist.mark, t.prompt)?.n ?? 0) >= LOST) return `Type the letters you see. Or ${altCap('T')}: then any key will do.`
   const refused = refusalOf(s, t.id)
   if (refused) return refused
   if (t.prompt.kind === 'steer') return '↵ before it lands'

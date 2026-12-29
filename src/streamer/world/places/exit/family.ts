@@ -191,9 +191,9 @@ function chatter(me: FamilyMe, s: State, w: World) {
     if (me.alone > 1200) say(s, 'toots', 2, me.at)
     me.alone = 0
   }
-  if (me.due) return answers(me, s)
   if (me.held === 24) return begins(me, s, LOOK)
-  if (near >= 24 || me.held || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
+  if (me.due) return answers(me, s)
+  if (near >= 24 || me.held || me.film || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
   begins(me, s, s.hats.includes('dad') && me.talk % 2 === 0 ? DAD : TALKS[me.talk % TALKS.length]!)
   me.talk++
 }

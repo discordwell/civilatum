@@ -4,6 +4,7 @@ import { rise } from '../../land/noise'
 import { say } from '../../ride'
 import { towerHigh } from '../../ride/hats'
 import { clamp, DT, wrap } from '../../ride/tuning'
+import { leaning, unit } from '../../ride/turns'
 import type { Actor, Eye, Frame, RGB, Site, State, V3 } from '../../types'
 import { padOf } from './pad'
 import { CASE, FLAP, ROOM } from './screen'
@@ -224,12 +225,11 @@ function looksAt(s: State, shape: number): Eye | null {
   // In a narrow window the streamer's face lies over more of it: they sit further left.
   const [left, more] = shape < 1.2 ? [0.26, 0.16] : [0, 0]
   if (age >= SEES && age < SEEN) {
-    // Him, as the hamster sees him: his head is where the cheese leans it.
+    // Him, as the hamster sees him: his head is where the cheese leans it, and the slope of the bedding under it.
     const to = Math.atan2(p[2] - HUB[2], p[0] - HUB[0])
     const [c, n] = [Math.cos(to), Math.sin(to)]
-    const lean = s.ride.kind === 'wheel' && !s.fall ? s.ride.lean : 0
-    const [side, high] = [Math.sin(lean) * 2.5, s.fall ? 0.4 : Math.cos(lean) * 2.5]
-    const head: V3 = [p[0] + Math.sin(s.ride.yaw) * side, p[1] + high, p[2] + Math.cos(s.ride.yaw) * side]
+    const { y } = s.ride.kind === 'wheel' && !s.fall ? leaning(s.ride.yaw, s.ride.lean, unit(s.ride.up)) : { y: [0, 0.16, 0] }
+    const head: V3 = [p[0] + y[0] * 2.5, p[1] + y[1] * 2.5, p[2] + y[2] * 2.5]
     // With his hats on, as many as there is room for.
     const tall = Math.min(2.4, towerHigh(s))
     const far = 4.4 + tall

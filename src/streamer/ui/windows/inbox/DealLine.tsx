@@ -62,9 +62,9 @@ function nextKey(s: GameState, ad: AdRead): string | null {
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
 const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'term:1', roblox: 'roblox' }
 
-/** What meets a deal that is short: the source's key, then half of the stream. */
-const meetBy = (source: DealSource): string =>
-  AD_TEXT.shortHalf.replace('{key}', keyCap(PANE_OF[source])).replace('{zone}', altCap('←'))
+/** What meets a deal that is short: the source's own key; and where it is on the stream already, but small, the key that fills the stream. */
+const meetBy = (source: DealSource, share: number): string =>
+  (share > 0 ? AD_TEXT.shortSmall : AD_TEXT.shortOff).replace('{key}', keyCap(PANE_OF[source])).replace('{fill}', altCap('↵'))
 
 /** How far along a deal is, 0..1. */
 export function dealProgress(d: Deal): number {
@@ -120,7 +120,7 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
           {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
           {deal.seconds} s · {pays}
         </span>
-        {short && <span className="warn">{meetBy(deal.source)}</span>}
+        {short && <span className="warn">{meetBy(deal.source, s.audience.share[deal.source])}</span>}
         {live && !short && small && <span className="warn">{AD_TEXT.shortBet.replace('{bet}', fmtMoney(GACHA.bets[deal.betLevel]!))}</span>}
         {waiting && <span className="left">start within {fmtTimer(dealLeft(s, deal)!)}</span>}
         {bar}

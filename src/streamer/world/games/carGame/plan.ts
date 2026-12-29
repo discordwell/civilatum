@@ -43,6 +43,8 @@ const ROUNDS: readonly Round[] = [
   { news: ['new', 'new'], rooms: ['holes', 'water', 'town'], sun: true, good: 36 },
   { news: ['FINAL'], rooms: ['wall', 'water', 'town'], flight: true, good: 36 },
 ]
+/** Where in the last lane the tall house stands if the green thing drives through it. */
+export const FLIGHT_DOOR = 93
 const MORE: readonly RoomName[] = ['wall', 'walls', 'water', 'holes', 'town']
 
 const dice = (seed: number) => {
@@ -81,8 +83,8 @@ export function planOf(n: number): Plan {
   LANES.forEach((lane, i) => rooms[round.rooms[i]!](plan, lane, n > 3 && n % 2 === 0 ? -1 : 1))
   if (plan.flight) {
     plan.greens = []
-    // It drives through the door: this time the house stays where it is.
-    plan.flats.forEach((f) => { if (f.door) f.foot = 'holds' })
+    // It drives through the door: this time the house stays up, and so far from the edge that there is room for the bend behind it.
+    plan.flats.forEach((f) => { if (f.door) Object.assign(f, { foot: 'holds', at: LANES[2]!.at(FLIGHT_DOOR, 0) }) })
     plan.tall = null
   }
   sky(plan)

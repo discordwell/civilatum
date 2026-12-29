@@ -5,7 +5,7 @@
   clip-path: polygon(1.2% 0, 100% 0, 98.6% 17%, 99.7% 34%, 98.2% 52%, 99.5% 70%, 98.4% 86%, 99.4% 100%, 0.6% 100%, 1.7% 84%, 0.2% 66%, 1.5% 49%, 0.4% 31%, 1.6% 15%) }
 .rally-lap { left: 2.2cqw; top: 3cqh; transform: rotate(-1.6deg) }
 .rally-time { left: 2.6cqw; top: calc(3cqh + var(--h) * 2.15); display: flex; align-items: center; gap: calc(var(--h) * 0.7); background: #fff5d7; transform: rotate(0.7deg) }
-.rally-place { position: absolute; right: 2.4cqw; top: 3cqh; display: flex; align-items: flex-start; filter: drop-shadow(0 3px 0 rgb(16 30 74 / 0.35)); animation: rally-pop 0.32s cubic-bezier(0.2, 1.9, 0.5, 1) }
+.rally-place { position: absolute; right: 2.4cqw; top: 3cqh; display: flex; align-items: flex-start; filter: drop-shadow(0 3px 0 rgb(16 30 74 / 0.35)); transform-origin: 100% 0; animation: rally-pop 0.32s cubic-bezier(0.2, 1.9, 0.5, 1) }
 @keyframes rally-pop { from { transform: scale(1.45) rotate(-5deg) } }
 .rally-back { position: absolute; left: 50%; top: 26%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
   clip-path: polygon(1% 0, 100% 2%, 98.6% 30%, 99.8% 62%, 98.8% 100%, 0 98%, 1.2% 66%, 0.2% 32%) }
@@ -33,7 +33,7 @@
 @keyframes rally-in { from { opacity: 0; translate: -30px 0 } }
 /* So narrow the winner drives up right behind it: smaller, in two rows, and lower. */
 @container (max-aspect-ratio: 5/4) {
-  .rally-over > .rally-result { --h: clamp(10px, min(3.05cqh, (97cqw - var(--face-l, 0px) - var(--face-r, 0px)) / 17), 22px); bottom: max(2.4cqh, var(--floor, 0px)); gap: calc(var(--h) * 0.3) }
+  .rally-over > .rally-result { --h: clamp(10px, min(3.05cqh, (97cqw - var(--face-l, 0px) - var(--face-r, 0px)) / 20.5), 22px); bottom: max(2.4cqh, var(--floor, 0px)); gap: calc(var(--h) * 0.3) }
   .rally-result li { padding: calc(var(--h) * 0.28) calc(var(--h) * 0.42) 0 }
   .rally-result ol { gap: calc(var(--h) * 0.24) }
 }

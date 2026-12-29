@@ -35,8 +35,9 @@ function trees(p: Plan, l: Lane, u: number, w: number) {
 const HOUSE: Outline = [[-3.5, 0], [3.5, 0], [3.5, 5.4], [2.4, 6.3], [2.4, 7.9], [1.5, 7.9], [1.5, 7], [0, 8.2], [-3.5, 5.4]]
 const FLAT_ROOF: Outline = [[-3.5, 0], [3.5, 0], [3.5, 8], [-3.5, 8]]
 const STEPS: Outline = [[-3.5, 0], [3.5, 0], [3.5, 5.6], [2.4, 5.6], [2.4, 6.8], [1.2, 6.8], [1.2, 8.1], [-1.2, 8.1], [-1.2, 6.8], [-2.4, 6.8], [-2.4, 5.6], [-3.5, 5.6]]
+/** The one with two lines has them high up: the house before it comes to lie on its foot. */
 const TOWN: readonly (readonly [text: string, shape: Outline])[] = [
-  ['HOUSE', HOUSE], ['HOUSE', STEPS], ['SHOP', FLAT_ROOF], ['HOUSE', HOUSE], ['OTHER SHOP', FLAT_ROOF], ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
+  ['HOUSE', HOUSE], ['HOUSE', STEPS], ['SHOP', FLAT_ROOF], ['HOUSE', HOUSE], ['OTHER\nSHOP', FLAT_ROOF], ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
   ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
 ]
 export const TALL = { u: 109, wide: 16, high: 15, door: [5.6, 8.4] as const, stop: 104.4 }
@@ -65,7 +66,7 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane, m: 1 | -1) => void> = {
     const first = p.flats.length
     p.flats.push(across(l, 'town', 16, 0, { wide: 2 * LANE.half - 1, high: 7, text: 'TOWN', letters: 4, foot: 'waits', time: 1 }))
     TOWN.forEach(([text, shape], i) => p.flats.push(across(l, `house.${i}`, 22 + i * 6, 7.5 * m, {
-      wide: 7, high: 8, text, shape, word: 0.42, letters: 1.7, foot: 'waits', row: true, ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
+      wide: 7, high: 8, text, shape, word: text.includes('\n') ? 0.64 : 0.42, letters: 1.7, foot: 'waits', row: true, ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
     })))
     p.town = { lane: l.n, first, from: 16, many: TOWN.length }
     trees(p, l, 34, -11 * m)

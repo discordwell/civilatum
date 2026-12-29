@@ -25,6 +25,9 @@ export const AUDIENCE = {
   openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
+  /** And it cannot fall under this: a beginner is safe, and sees that it moves. (Two newcomers, 2026-12-29, at a floor of 55: "stuck
+   * at 55 whatever I do", "don't know what it does".) */
+  day1Floor: 40,
   carry: 0.4,
   openMin: 30,
   openMax: 70,

@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } f
 import type { Out } from '../../ui/audio/synth'
 import { DT, setStampable } from './core'
 import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
+import type { Look } from '../world/types'
 import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
 
 // What the Roblox window's game does whichever game is up: it runs the playtest at 60 ticks a second from the
@@ -35,6 +36,8 @@ export interface BuildViewProps {
    * nothing does. A bug shown only under it is not on screen.
    */
   cover?: Cover | null
+  /** Where in the picture of the open world he belongs (world/types.ts Look.spot). */
+  spot?: Look['spot']
   /** The same as it is at this moment: under a light your face grows, and `cover` stays what it was. Left out, `cover`. */
   coverNow?: Cover | null
   /**

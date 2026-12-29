@@ -155,16 +155,25 @@ export function copies(gl: GL, list: readonly Copies[]) {
       finish()
       return texture
     },
+    /** From number `first` on so many copies of the only kind lie elsewhere now, for each 12 numbers. */
+    lay(first: number, at: Float32Array, n: number) {
+      finish()
+      for (let i = 0; i < n; i++) {
+        const f = (first + i) * 16
+        for (let k = 0; k < 12; k++) frames[f + k] = at[i * 12 + k]!
+        encircle(kinds[0]!, first + i)
+      }
+    },
     /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
     move(i: number, at: ArrayLike<number>) {
       finish()
       for (let k = 0; k < 12; k++) frames[i * 16 + k] = at[k]!
       encircle(kinds.find((k) => i < k.from + k.n)!, i)
     },
-    sent() {
+    sent(upto = all) {
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, rows, gl.RGBA, gl.FLOAT, frames)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, Math.max(1, Math.ceil(upto / ROW)), gl.RGBA, gl.FLOAT, frames)
     },
     /**
      * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which

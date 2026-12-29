@@ -25,7 +25,11 @@ export const roads: readonly Road[] = [
   { id: 'trail.herd', wide: 5, wides: [2.4, 3.8, 5, 5, 5, 5, 5, 5], paint: dirt, steep: 14, bridge: false,
     points: [[-216.7, 2.7, 84.7], [-218.1, 4.1, 89.2], [-220.6, 94.4], [-227.5, 91], [-237.5, 90.2], [-244, 96.5], [-246, 105], [-246, 118]] },
   { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-235.8, 3.2, 79], [-236, 3.05, 76.6]] },
-  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-286, 7], [-305, 16.5]] },
+  // One even bend, 32 m round, down to the bridge: he comes along here at ten metres a second, and W alone has to hold him on it.
+  { id: 'trail.cape', wide: 5, wides: [3.4, 3.6, 4.6, 5, 5, 5, 5, 4.4, 3.6], paint: dirt,
+    points: [[-236, 3.05, 42.4], [-236, 3.2, 40], [-237.6, 30.1], [-242.1, 21.2], [-249.2, 14.1], [-258.1, 9.6], [-268, 8], [-286, 7], [-305, 16.5]] },
+  // Where the wagons came out of the river again: whoever fell in drifts along here, and W leads him up to THE WEST.
+  { id: 'trail.ford', wide: 6, wides: [6, 6, 5, 4.4, 4, 4], paint: dirt, bridge: false, points: [[-247, 41], [-255, 34.4], [-263, 28], [-271, 20.5], [-279, 13.5], [-288, 7.6]] },
 ]
 
 /** Both ends of the footbridge. */
@@ -33,6 +37,16 @@ const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])
 /** Where the wagons went in: the shore is the island's own here, no steeper than 24 degrees, and whoever falls off the plank rolls out of the
  * water on either side of it. The waves and the quay begin behind it. */
 const beach = (x: number, z: number): number => rise(-234, -226, x) * (1 - rise(-207, -200, x)) * (1 - rise(93, 101, z))
+
+/** And the shore over there, below the road to THE WEST, up to the footbridge: 25 degrees all the way up from the water, or
+ * whoever swims at it with W held rolls along it and out to sea. */
+const FAR: readonly (readonly [x: number, z: number])[] = [[-284, 27.6], [-276, 28.2], [-262, 29.6], [-254, 32.8], [-246, 38], [-240, 42.6]]
+const farBeach = (x: number, z: number): number => {
+  const i = Math.max(1, FAR.findIndex((p) => p[0] >= x))
+  const [a, b] = [FAR[i - 1]!, FAR[i]!]
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
+  return ((a[1] + ((x - a[0]) / dx) * dz - z) * dx) / Math.hypot(dx, dz) * 0.46
+}
 
 /** How far a point is from the main street, which is level. */
 const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
@@ -43,7 +57,9 @@ export function land(x: number, z: number, y: number): number {
   const quay = (1 - rise(wide, wide + 6, street(x, z))) * rise(178, 184, Math.hypot(x, z))
   // And under THE WEST it is level.
   const cape = (1 - rise(9, 17, Math.hypot(x - WEST.x, z - WEST.z))) * rise(-1, 3, y)
-  return mix(mix(mix(prairieAt(x, z, y), 6.3, quay), WEST.y, cape), y, beach(x, z))
+  const out = mix(mix(mix(prairieAt(x, z, y), 6.3, quay), WEST.y, cape), y, beach(x, z))
+  const far = farBeach(x, z)
+  return far > -1 ? mix(out, Math.min(out, far), rise(-284, -272, x) * (1 - rise(-243, -239.5, x))) : out
 }
 function prairieAt(x: number, z: number, y: number): number {
   if (y < 2.5) return y

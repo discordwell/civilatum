@@ -140,15 +140,17 @@ export function stepRow(r: Row, p: readonly Post[], second: readonly Twin[], s: 
       r.waits ||= s.tick
       if (!r.sneeze && Math.hypot(p[OX]!.at[0] - x, p[OX]!.at[2] - z) < 3) sneeze(r, s, p)
     }
-    const next = r.runs[n + 1]
+    let next = r.runs[n + 1]
     for (let k = before + 1; k <= Math.floor(run.at); k++) {
       if (next && k >= next.from) {
-        // It meets those that lie already.
-        run.live = next.live
-        run.at = next.at
-        run.began = next.began
         r.runs.splice(n + 1, 1)
-        break
+        if (next.began.length) {
+          // It meets those that lie already.
+          Object.assign(run, { live: next.live, at: next.at, began: next.began })
+          break
+        }
+        // He has only just touched the one before its front: that one falls with it.
+        next = r.runs[n + 1]
       }
       run.began.push(s.tick)
       if (run.began.length > FRESH) run.began.shift()

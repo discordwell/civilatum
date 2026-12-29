@@ -121,6 +121,8 @@ export interface Run {
   /** Ticks since the last one was called, or since one can read that he should call (0: not yet); and whether W has been up since he knows. */
   called: number
   fresh: boolean
+  /** For how many ticks one has been able to read that W goes. */
+  told: number
   /** One of the pegs hangs in mid air for so many ticks more: his line is bad. */
   buffers: { who: number; left: number } | null
   /** How far the team has gone round, in metres of their steps; how high they are in a hop, and how fast. */

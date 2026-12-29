@@ -75,7 +75,8 @@ export function stepStorm(m: Storm, p: Prey): Did {
       // It has pushed somebody farther than it goes by itself: back to the station.
       else if (m.x > most + 1) m.x -= 26 * DT
       if (m.x < tail || m.x > most + 1) return null
-      const bites = p.left > 0 && (m.hits < 3 || p.idle < 40)
+      // From the third time on she only has to reach for it; and it needs a while before it dares again.
+      const bites = p.left > 0 && (m.hits < 3 || (p.idle < 40 && t > 20))
       go(bites ? 'bites' : 'pushes')
       m.took = 0
       return bites ? 'bites' : 'pushes'

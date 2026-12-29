@@ -44,7 +44,7 @@ import { heard } from './heard'
 import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
 import { goodMorning, remember } from './morning'
-import { chatter, chatterWho, monthsOf } from './names'
+import { badgeOf, chatter, chatterWho, monthsOf } from './names'
 import { buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
 import { stageOf } from './stage'
@@ -367,7 +367,11 @@ function subAlerts(s: GameState): void {
   const kind = pickWeighted(d, SUB_KINDS, SUB_WEIGHTS)
   const again = kind === 'resub' || kind === 'primeRenew'
   const first = kind === 'sub' || kind === 'prime'
-  const name = chatterWho(s, (b) => (again ? b === 'sub' || b === 'og' : !first || b === null))
+  const wears = (b: ReturnType<typeof badgeOf>): boolean => (again ? b === 'sub' || b === 'og' : !first || b === null)
+  let name = chatterWho(s, wears)
+  // Nobody renews twice in a day.
+  for (let i = 0; i < 12 && saidToday(s, `sub of ${name}`); i++) name = chatterWho(s, wears)
+  noteSaid(s, `sub of ${name}`)
   const months = monthsOf(s, name)
   const count = kind === 'giftBomb' ? pick(d, [2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(d, 3, 30) : 1
   // Read aloud as a donation's message is: each once a day, and a resub may come without a word.

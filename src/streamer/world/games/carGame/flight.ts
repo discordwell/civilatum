@@ -7,7 +7,7 @@ import { sides } from './boxes'
 import { faint, frameOf, green, newGreen, stepGreen, type Green } from './green'
 import { laneAt, LANES, PLATE, turnOf } from './lanes'
 import { board, DARK, pen, PEN, stroke, tape } from './paper'
-import type { Plan } from './plan'
+import { FLIGHT_DOOR, type Plan } from './plan'
 import { floats, overBridge } from './water'
 import { nearest, pointAt, round, routeOf, type Route } from './route'
 
@@ -44,11 +44,11 @@ export interface Runner {
 const laid = (plan: Plan): Route => {
   const [a, b, c] = LANES as [typeof LANES[number], typeof LANES[number], typeof LANES[number]]
   const pool = plan.pools[0]
-  const first = [a.at(46, 0), a.at(98, 0), a.at(106, 5 * turnOf(0)), a.at(109, 14.5 * turnOf(0))]
-  const second = [b.at(4, 0), ...(pool ? pool.bridge.map(([u, w]) => b.at(u, w)) : [b.at(50, 0)]), b.at(98, 0), b.at(106, 5 * turnOf(1)), b.at(109, 14.5 * turnOf(1)), c.at(8, -2)]
+  const first = [a.at(46, 0), a.at(96, 0), a.at(103, 5 * turnOf(0)), a.at(106, 14.5 * turnOf(0))]
+  const second = [b.at(4, 0), ...(pool ? pool.bridge.map(([u, w]) => b.at(u, w)) : [b.at(50, 0)]), b.at(96, 0), b.at(103, 5 * turnOf(1)), b.at(106, 14.5 * turnOf(1)), c.at(8, -2)]
   // The houses stand on one side; it takes the other.
   const m = plan.town && plan.flats[plan.town.first + 1]!.at[2] < c.at(0, 0)[2] ? 3.4 : -3.4
-  const third = [c.at(16, m), c.at(86, m), c.at(102, 0), c.at(110, 0), c.at(114, 6), c.at(115, 16), c.at(113, 26)]
+  const third = [c.at(16, m), c.at(FLIGHT_DOOR - 14, m), c.at(FLIGHT_DOOR - 3, 0), c.at(FLIGHT_DOOR + 4, 0), c.at(104, 6), c.at(106, 16), c.at(105, 26)]
   return routeOf([...first, ...second, ...third, b.at(4, 0)], first.length)
 }
 const ways = new WeakMap<Plan, Route>()
@@ -86,11 +86,12 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
     }
     const ahead = lead(plan, me, s.fall?.him.at ?? car.at)
     const since = s.tick - me.hit
-    const want = since < FLEES.ticks && ahead < FLEES.lead ? SPEED.leap - (since / FLEES.ticks) * 8 : ahead > 46 ? SPEED.far : ahead < 10 ? SPEED.near + me.hits * SPEED.more : SPEED.first + me.hits * SPEED.more
-    // Over the bridge it goes carefully: it cannot swim either. There he has time to come closer.
+    const flees = since < FLEES.ticks && ahead < FLEES.lead
+    const want = flees ? SPEED.leap - (since / FLEES.ticks) * 8 : ahead > 46 ? SPEED.far : ahead < 10 ? SPEED.near + me.hits * SPEED.more : SPEED.first + me.hits * SPEED.more
+    // Over the bridge it goes carefully: it cannot swim either. There he has time to come closer. Just rammed it has no time for that.
     const bridge = plan.pools.some((q) => overBridge(q, ...LANES[q.lane]!.uw(f.o)) && LANES[q.lane]!.n === laneAt(f.o[2]))
     const tired = 1 - clamp((s.tick - Math.max(me.hit, me.since)) / 60 / TIRES.over - TIRES.from / TIRES.over)
-    me.v += ((bridge ? Math.min(want, 6.2) : want) * tired - me.v) * 0.07
+    me.v += ((bridge && !flees ? Math.min(want, 6.2) : want) * tired - me.v) * 0.07
     const before = pointAt(r, me.along, 4).yaw
     me.along = round(r, me.along + me.v * DT)
     const bend = wrap(pointAt(r, me.along, 4).yaw - before) / DT
