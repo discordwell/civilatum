@@ -61,11 +61,11 @@ export const LEAN = {
   /** How strongly he rights it below that. */
   right: [13, 13, 15, 21] as ByV,
   /** A key's pull, as a part of the most he can right: above 1 a held key goes over in the end, below it never does. */
-  pull: [0.8, 1.22, 1.3, 0.96] as ByV,
+  pull: [0.8, 1.2, 1.2, 1.06] as ByV,
   damp: 6,
   /** Past the edge: how fast it goes, and how much more the other key does there. */
   tip: 5.2,
-  slow: 0.26,
+  slow: 0.22,
   fast: 0.75,
   rescue: 2.6,
   /** Letting go saves him up to so many times the edge. */
