@@ -76,9 +76,20 @@ const farTrunk = (s: Sink): void => {
   face(s, [-0.19, 0, 0.06], [-0.19, 0, -0.06], [-0.19, 1, -0.06], [-0.19, 1, 0.06], ink)
 }
 const farCrook = (s: Sink): void => tube(s, FAR_CROOK, { c: PINK, stuff: GLOSS, segs: 5 })
+/** From far away the eyes are all one sees of the face: a little larger than they are. */
+const farEyes = (s: Sink): void => {
+  for (const z of sides) {
+    const f = eyeFrame(z)
+    disc(s, { ...f, o: atIn(f, [0, 0, 0.03]) }, 0.17, 5, white, STUFF.flat)
+    disc(s, { ...f, o: atIn(f, [0.02, -0.01, 0.05]) }, 0.085, 3, ink, STUFF.flat)
+  }
+}
 
 export const TRUNKS: Prop = { id: 'coast-trunk', draw: trunk, far: farTrunk, seen: 620 }
-export const HEADS: Prop = { id: 'coast-head', draw: (s) => crook(s), far: farCrook, seen: 620 }
+export const HEADS: Prop = { id: 'coast-head', draw: (s) => crook(s), far: (s) => {
+  farCrook(s)
+  farEyes(s)
+}, seen: 620 }
 /** At night. */
 export const REDS: Prop = { id: 'coast-red', draw: (s) => crook(s, 'night'), far: (s) => {
   farCrook(s)

@@ -26,7 +26,7 @@ function carton(s: Sink, site: Site): void {
   wall([p(-a, -0.3, b), p(a, -0.3, b), p(a, h, b), p(-a, h, b)], f.z)
   wall([p(a, -0.3, -b), p(-a, -0.3, -b), p(-a, h, -b), p(a, h, -b)], mul(f.z, -1))
   // Four flaps, each as it likes.
-  wall([p(-a, h, b), p(a, h, b), p(a, h - 0.75, b + 1.35), p(-a, h - 0.75, b + 1.35)], [0, 0.8, 0.6])
+  wall([p(-a, h, b), p(a, h, b), p(a, h + 0.95, b + 1.05), p(-a, h + 0.95, b + 1.05)], [0, -0.7, 0.7])
   wall([p(a, h, -b), p(-a, h, -b), p(-a, h + 1.1, -b - 0.9), p(a, h + 1.1, -b - 0.9)], [0, 0.6, -0.8])
   wall([p(a, h, b), p(a, h, -b), p(a + 1.3, h - 0.2, -b), p(a + 1.3, h - 0.2, b)], [0.2, 1, 0])
   wall([p(-a, h, -b), p(-a, h, b), p(-a - 0.5, h + 1.2, b), p(-a - 0.5, h + 1.2, -b)], [-0.8, 0.4, 0])
@@ -50,7 +50,7 @@ export function decor(site: Site): void {
     const y = site.land(-9.6, -200.5)
     box(s, turned([-9.6, y + 1.2, -200.5], 0.72), [2.7, 1.5, 1.8], CARD)
   }, { solid: 'only', floor: 'card' })
-  sign(site, 'beach is done. added flamingos. claude', 'card', 6.4, -199.5, { yaw: -Math.PI / 2 - 0.35, wide: 4, post: 1.2 })
+  sign(site, 'beach is done. added flamingos. claude', 'card', 5, -217, { yaw: -Math.PI / 2 - 0.2, wide: 4, post: 1.9 })
   sign(site, 'fixed the holes. claude', 'card', DOCK.x - DOCK.half + 0.1, HOLES[0]![0] + 2.4, { yaw: -Math.PI / 2 - 0.2, y: DOCK.y, abs: true, wide: 2.4, high: 0.3, post: 0.9 })
   // LIGHTHOUSE, on tape round its leg, where one reads it from the pier.
   const [r, y] = [LEGS + 0.06, ROCK.y + 5.0]
