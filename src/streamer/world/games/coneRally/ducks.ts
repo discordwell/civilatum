@@ -1,4 +1,4 @@
-import { CARS, type CarSpec } from '../../ride/cars'
+import { addCar, CARS, type CarSpec } from '../../ride/cars'
 import type { CarModel, V3 } from '../../types'
 
 // The five who take it seriously, as numbers: how big what they sit in is, how it drives, and what is wrong with it.
@@ -43,6 +43,5 @@ const specOf = (who: Who): CarSpec => {
   }
 }
 export const SPECS = Object.fromEntries(WHO.map((w) => [w, specOf(w)])) as Record<Who, CarSpec>
-// Until a car can bring numbers of its own, theirs lie beside the five of job `car`.
-Object.assign(CARS, Object.fromEntries(WHO.map((w) => [`duck.${w}`, SPECS[w]])))
-export const modelOf = (who: Who) => `duck.${who}` as CarModel
+const MODELS = Object.fromEntries(WHO.map((w) => [w, addCar(`duck.${w}`, SPECS[w])])) as Record<Who, CarModel>
+export const modelOf = (who: Who): CarModel => MODELS[who]

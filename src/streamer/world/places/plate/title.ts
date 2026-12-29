@@ -17,9 +17,10 @@ const wash = (of: readonly RGB[], u: number): RGB => {
 
 export const LETTER = { wide: 4, high: 4.4, thick: 1.2 } as const
 type Glyph = keyof typeof LOGO
-/** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. */
+/** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. With its
+ * bevel (0.13 m more) a hole has to stay inside the bevel of the edge, or the front tears. */
 const HOLES: Partial<Record<Glyph, readonly (readonly [number, number, number])[]>> = {
-  C: [[0.17, 0.3, 0.27], [0.33, 0.87, 0.2]], H: [[0.2, 0.24, 0.3], [0.79, 0.68, 0.24]], E: [[0.24, 0.8, 0.26], [0.2, 0.17, 0.2]],
+  C: [[0.21, 0.33, 0.27], [0.31, 0.795, 0.2]], H: [[0.2, 0.24, 0.3], [0.79, 0.68, 0.24]], E: [[0.24, 0.8, 0.26], [0.2, 0.17, 0.2]],
   S: [[0.75, 0.32, 0.26]], B: [[0.16, 0.12, 0.22]], G: [[0.16, 0.42, 0.24]],
 }
 
