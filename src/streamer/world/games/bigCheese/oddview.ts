@@ -2,8 +2,7 @@ import { add, hex, stamp, turned, type Sink } from '../../../deadwatch/ending/me
 import { again, sorry } from '../../../roll/glitches'
 import { at, puff } from '../../../roll/props/kit'
 import { cardCar, flamingo } from '../../cast'
-import { hero } from '../../hero'
-import { riders } from '../../isle/lift'
+import { himself } from '../../land/stage'
 import { topOf } from '../../isle/tower'
 import { STUFF, type Eye, type Look, type Shot, type State, type V3, type World } from '../../types'
 import { T, type Odd } from './odd'
@@ -46,11 +45,11 @@ function moon(s: Sink, st: State, o: Odd): void {
 /** He and his cheese, where a bug lays them on their side: asleep, and still under way. */
 export function him(o: Odd, sink: Sink, s: State, w: World, shot: Shot): void {
   const r = s.ride
-  if (!o.flat || r.kind !== 'wheel' || s.fall) return riders(sink, w, s, shot, hero(sink, s, w, shot))
+  if (!o.flat || r.kind !== 'wheel' || s.fall) return himself(sink, w, s, shot)
   const t = s.tick - o.flat
   const u = Math.min(1, t / 14, (T.flat - t) / 14)
   const lies = { ...s, ride: { ...r, lean: 1.32 * u, danger: 0, v: 0 }, act: u > 0.7 ? { kind: 'sit', tick: o.flat } : s.act }
-  riders(sink, w, s, shot, hero(sink, lies, w, shot))
+  himself(sink, w, lies, shot)
 }
 
 /** What they do to the eye. */
