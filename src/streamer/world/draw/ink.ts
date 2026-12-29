@@ -78,7 +78,8 @@ void main(){
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
 #endif
   float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
-  color=vec4(c+grain,1.);
+  // How much of him is here is written over this, for the sixteen colours (old.ts).
+  color=vec4(c+grain,0.);
 }`
 
 /** He, over the finished picture. What stands less than \`through\` metres before him does not hide him; behind more he is a shape on tracing paper. */
