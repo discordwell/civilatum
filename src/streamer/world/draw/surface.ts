@@ -78,16 +78,6 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   c=mix(c,mix(vec3(grey),c,.6)*.75+.25*air,f*.7);
   return mix(c,air,f*.9);
 }
-/** Metres to the line behind which the world is being eaten: less than nothing is a plan, and much less is gone, square by square. */
-float eatenHere(vec3 p){
-  if(eaten.z<.5) return 99.;
-  vec3 c=floor(p/1.4);
-  float h=fract(sin(dot(mod(c,97.),vec3(12.989,78.233,37.719)))*43758.5453), d=(p.x-eaten.x)*eaten.y;
-#ifdef FRAGMENT
-  if(d+11.+17.*h<0.) discard;
-#endif
-  return d+(blots(p.zx/14.).g-.5)*6.;
-}
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
   if(spot.w>=1.) return 99.;
@@ -273,7 +263,7 @@ void main(){
     if(gone>(float(m)+.5)/16.) discard;
   }
 #endif
-  float ahead=min(finished(P,D),eatenHere(P));
+  float ahead=finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -380,7 +370,7 @@ void main(){
   if(ahead>-1.3 && ahead<0.) lit*=.8;
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
-  float under=eaten.w-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
+  float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
   lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
   lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   color=vec4(lit,1.);
