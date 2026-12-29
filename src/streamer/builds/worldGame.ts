@@ -1,0 +1,180 @@
+import type { Game, Input, Moment as Happened, State, World } from '../world/types'
+import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
+import { isObj, shorter } from './json'
+import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
+
+// A game on the open world's engine as a playtest: the thin layer between any Game (src/streamer/world/types.ts) and the
+// stream. It starts the build's game with the bugs that are on, tells the stream what happens in it, counts the bugs one
+// sees, and ends the playtest. The game knows nothing of any of it. The engine comes with worldLoad.ts, by import(), so
+// nothing here may name it but as a type.
+
+/** A game ready to be played: its map built, and the engine that runs it. */
+export interface Loaded {
+  game: Game
+  w: World
+  create(w: World, o: { seed: number; bugs: readonly string[]; ride: Game['ride']; at?: State['safe']; found?: readonly string[] }): State
+  step(w: World, s: State, input: Input): void
+}
+
+/** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
+const KEPT = 120
+/** The autopilot looks at a title this long, and presses something. */
+const TITLE_SEC = 3
+
+/** All of a playtest but the game's own state. */
+export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, 'world'> => ({
+  ...newTest(cfg.id, input.seed, input.bugs, input.known ?? []),
+  progress: { have: 0, need: 0 },
+  falls: 0,
+  longestFall: 0,
+  falling: null,
+  been: [],
+  forgot: 0,
+})
+
+export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, { game, w, create }: Loaded): WorldTest {
+  const test = blank(cfg, input)
+  const world = create(w, { seed: input.seed, bugs: test.bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
+  world.game = game.begin(world, w, input.level ?? 0)
+  return { ...test, world }
+}
+
+/** Over before it was loaded: Esc, or a game that would not come. */
+export const neverPlayed = (cfg: BuildConfig, input: PlaytestInput): WorldTest => {
+  const s = { ...blank(cfg, input), world: null as unknown as State }
+  end(s, 'quit')
+  return s
+}
+
+/**
+ * One tick. `capped`: the autopilot's playtest ends after the build's seconds; a person's ends at the goal, with Esc, or
+ * never. What shows is counted before the goal is: a bug on screen at the goal keeps its stamp away.
+ */
+export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: Input, capped: boolean): void {
+  if (s.phase === 'over') return
+  s.tick++
+  s.t += DT
+  const { world } = s
+  const last = world.moments.at(-1)
+  // A title or a pause stops the playtest's clock and nothing else: what is broken in them can be reported.
+  if (game.holds?.(world.game, world)) s.driveStart += DT
+  else step(w, world, input)
+  game.step(world.game, world, w, input)
+  for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
+  watchFall(s)
+  for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
+  const { done, ...progress } = game.goal(world.game, world)
+  s.progress = progress
+  if (done && !s.goalReached) {
+    reachGoal(s)
+    // The goal is the end of it. A few seconds there, to enjoy it and to report what is still on screen.
+    s.closing = { tick: s.tick + Math.round((game.linger ?? GOAL_LINGER) / DT), why: 'goal', bug: null }
+  }
+  if (s.moments.length > 2 * KEPT) s.forgot += s.moments.splice(0, s.moments.length - KEPT).length
+  if (s.closing) {
+    if (s.tick >= s.closing.tick) end(s, s.closing.why)
+  } else if (capped && driveTime(s) >= configOf(s).seconds) end(s, 'time')
+}
+
+/** Tell the stream what the game says happened. What is only to be heard (weight 1) is the game's own. */
+function tell(s: WorldTest, m: Happened, w: World): void {
+  const { t } = s
+  const { weight } = m
+  switch (m.kind) {
+    case 'fall': // once he is down, by watchFall
+      return
+    case 'save':
+      return moment(s, { kind: 'save', t, weight: 2 })
+    case 'hat':
+      return moment(s, { kind: 'hat', t, hat: m.what ?? '', weight: Math.max(3, weight) })
+    case 'place': {
+      const file = w.map.places.find((p) => p.id === m.what)?.file ?? m.what ?? ''
+      if (s.been.includes(file)) return
+      s.been.push(file)
+      return moment(s, { kind: 'place', t, file, at: s.world.safe, weight: Math.max(2, weight) })
+    }
+  }
+  if (weight < 2) return
+  switch (m.kind) {
+    case 'thunk':
+      return moment(s, { kind: 'thunk', t, weight: 3 })
+    case 'bump':
+      return s.world.ride.kind === 'car' ? moment(s, { kind: 'crash', t, weight }) : undefined
+    case 'trick':
+      return moment(s, { kind: 'trick', t, name: m.what ?? 'flip', points: Math.round(m.power), weight })
+    case 'nearMiss':
+      return moment(s, { kind: 'nearMiss', t, weight })
+  }
+  if (weight >= 3) moment(s, { kind: 'wow', t, weight })
+}
+
+/** His middle over his feet, as a fall has it (ride/fall.ts). */
+const MIDDLE = 0.6
+
+/** A fall is told when he is down, with the metres from where he stood to where he lies; out of a car it is a crash. */
+function watchFall(s: WorldTest): void {
+  const { fall, ride, tick } = s.world
+  if (!fall) {
+    s.falling = null
+    return
+  }
+  if (s.falling?.tick !== fall.tick) s.falling = { tick: fall.tick, low: Infinity, told: false }
+  const f = s.falling
+  if (f.told) return
+  f.low = Math.min(f.low, fall.him.at[1] - MIDDLE)
+  if (tick < fall.up) return
+  f.told = true
+  s.falls++
+  if (ride.kind === 'car') return moment(s, { kind: 'crash', t: s.t, weight: 4 })
+  const metres = Math.max(0, Math.round((fall.from.at[1] - f.low) * 10) / 10)
+  s.longestFall = Math.max(s.longestFall, Math.round(metres))
+  moment(s, { kind: 'fall', t: s.t, metres, weight: metres < 1 ? 2 : metres < 5 ? 3 : metres < 12 ? 4 : 5 })
+}
+
+/** The autopilot's hands. */
+export function botWorld(s: WorldTest, { game, w }: Loaded): Input {
+  const { world } = s
+  if (game.holds?.(world.game, world)) {
+    if (s.tick % Math.round(TITLE_SEC / DT) === 0) game.key?.(world.game, 'Enter', world, w)
+    return {}
+  }
+  return game.bot(world.game, world, w)
+}
+
+/** Held keys: the same in every game. */
+export function worldKeys(held: ReadonlySet<string>): Input {
+  const down = (...keys: string[]): number => Number(keys.some((k) => held.has(k)))
+  return {
+    drive: down('w', 'ArrowUp') - down('s', 'ArrowDown'),
+    lean: down('d', 'ArrowRight') - down('a', 'ArrowLeft'),
+    jump: held.has(' '),
+    squeak: held.has('e'),
+  }
+}
+
+/** Did this tick's input do something in the game as it stands (played.ts has the old car's)? */
+export const worldPlays = (s: WorldTest, i: Input, { game }: Loaded): boolean =>
+  s.phase === 'drive' && !s.closing && !s.world.fall && !game.holds?.(s.world.game, s.world) && (i.drive !== 0 || i.lean !== 0 || i.jump === true)
+
+// ---------- saved and back ----------
+
+/** As it is saved: a tenth of a millimetre is as good as thirteen digits, and a third of their room. */
+export const packed = (s: WorldTest): WorldTest => shorter(s, 1e4) as WorldTest
+
+/** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */
+export function isWorldTest(d: unknown, cfg: BuildConfig, input: PlaytestInput): d is WorldTest {
+  if (!isObj(d) || d.seed !== input.seed || d.build !== cfg.id || d.phase === 'over' || !isObj(d.world)) return false
+  return Object.keys(blank(cfg, input)).every((k) => k in d)
+}
+
+/** Plays a second of it: a game or an engine that has changed since may not know it any more. */
+export function goesOn(d: WorldTest, g: Loaded): boolean {
+  try {
+    const t = structuredClone(d)
+    if (t.world.map !== g.w.map.id) return false
+    for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepWorldTest(t, g, {}, false)
+    return t.world.ride.at.every(Number.isFinite)
+  } catch {
+    return false
+  }
+}

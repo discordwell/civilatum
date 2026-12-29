@@ -1,0 +1,295 @@
+import type { Fall, State, Tumbler, V3, Wheel, World } from '../types'
+import type { Near } from './bodies'
+import { stepThrown } from './car'
+import { roll } from './dice'
+import { groundAt, touching } from './ground'
+import { say } from './moments'
+import { newWheel } from './state'
+import { DT, clamp, wrap } from './tuning'
+import { about, along, between, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
+import { flowAt, waterAt } from './water'
+
+// Falling is the show. He and the cheese part: it rolls on alone, leans over in a bend of its own, falls and spins down like
+// a coin; he flies, bounces, lies there, sits up, runs after it, heaves it up and hops on. A plain fall takes two seconds.
+//
+// `him.at` is his middle, 0.6 m above his feet; `thing.at` is the middle of the cheese. `thing.q` has its rolling in it.
+
+/** A tick nobody knows yet. */
+export const LATER = 1e9
+
+const T = {
+  g: 24,
+  /** The middle of him above his feet, and how thick he is when he tumbles. */
+  middle: 0.6,
+  round: 0.42,
+  /** Seconds he lies there before he sits up, and sits there before he runs. */
+  lies: 0.2,
+  sits: 0.42,
+  /** He runs so fast, or faster, so that he is never longer than `most` seconds on the way. */
+  run: 6.5,
+  swim: 4,
+  most: 1.1,
+  heave: 0.3,
+  hop: 0.24,
+  /** The coin: seconds it spins, and how it leans when that begins. */
+  coin: 0.85,
+  begins: 1.12,
+  /** It comes to him by itself when it is this far away, or this much higher or lower. */
+  far: 16,
+  apart: 3.5,
+  /** Nobody waits longer than this. */
+  end: 12,
+}
+
+const at3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+const turnOf = (yaw: number, lean: number, turn: number): Tumbler['q'] =>
+  times(toQuat(leaning(yaw, lean)), about([0, 0, 1], -turn))
+
+export function beginFall(w: World, s: State, kind: Fall['kind']): void {
+  const r = s.ride
+  if (s.fall || r.kind !== 'wheel') return
+  const f = wheelFrame(s, r)
+  const ahead = along(r.yaw)
+  const right: V3 = [Math.sin(r.yaw), 0, Math.cos(r.yaw)]
+  const side = Math.sign(r.lean) || (roll(s) < 0.5 ? -1 : 1)
+  const v = r.v
+  const go = (f1: number, up: number, r1: number): V3 =>
+    [ahead[0] * f1 + right[0] * r1, up, ahead[2] * f1 + right[2] * r1]
+  const seat = at3(f.o, f.y, 1 + T.middle)
+  let him: Tumbler
+  let mine = { v: v * 0.8, lean: r.lean, vy: Math.max(r.vy, 0) }
+  if (kind === 'bonk') {
+    // The cheese stops, he does not; what stopped it stops him too, a moment later.
+    him = tumbler(seat, r.yaw, go(v * 0.75, 4.2, side * 0.6), mul(right, -9 * Math.sign(v || 1)))
+    mine = { v: -v * 0.4, lean: side * 0.12, vy: 1.5 }
+  } else if (kind === 'drop') {
+    him = tumbler(seat, r.yaw, go(v * 0.7, 1.5, side * 0.5), mul(right, -2.5))
+    mine = { v, lean: r.lean, vy: r.vy }
+  } else if (kind === 'squash') {
+    him = tumbler(seat, r.yaw, go(v * 0.4, 5.5, side * 1.2), mul(right, -11))
+    mine = { v: v * 0.6, lean: r.lean, vy: 4 }
+  } else {
+    // Over to the side it leans, and on the way he was going.
+    him = tumbler(seat, r.yaw, go(v * 0.62, 3.4 + Math.abs(v) * 0.12, side * (1.6 + Math.abs(r.leanV) * 1.1)),
+      at3(mul(right, -5 - Math.abs(v) * 0.6), ahead, side * 4))
+  }
+  const fall: Fall = {
+    kind, tick: s.tick, him,
+    thing: { at: f.o, q: turnOf(r.yaw, r.lean, r.turn), v: [ahead[0] * mine.v, mine.vy, ahead[2] * mine.v], w: [0, 0, 0] },
+    still: LATER, up: LATER, heave: LATER, on: LATER,
+    alone: { yaw: r.yaw, lean: mine.lean || side * 0.05, turn: r.turn, v: mine.v, coin: LATER },
+    from: { at: r.at, yaw: r.yaw }, wet: false,
+  }
+  s.fall = fall
+  Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0 })
+  say(s, 'fall', kind === 'tip' ? 2 : 3, f.o, clamp(Math.abs(v) / 10), kind)
+}
+
+const tumbler = (at: V3, yaw: number, v: V3, w: V3): Tumbler => ({ at, q: toQuat(leaning(yaw, 0)), v, w })
+
+export function stepFall(w: World, s: State, near: readonly Near[]): void {
+  const f = s.fall!
+  const r = s.ride
+  if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
+  const t = (s.tick - f.tick) * DT
+  // Off a cliff he hangs there first, and looks at you.
+  const hangs = f.kind === 'drop' && t < 0.3
+  if (s.tick < f.up) {
+    if (!hangs) tumble(w, s, near, f)
+  } else run(w, s, near, f)
+  rollAlone(w, s, near, r, f)
+  r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
+  if (s.tick >= f.on) return backOn(w, s, near, r, f)
+  if (t > T.end && f.on === LATER) f.heave = f.up = s.tick, (f.on = s.tick + 30)
+}
+
+// ---- he
+
+function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
+  const m = f.him
+  if (f.still !== LATER) {
+    // He lies as he fell, and then sits up, his face to the cheese.
+    if (s.tick < f.still + T.lies / DT) return
+    const to = f.thing.at
+    f.him = { ...m, q: between(m.q, toQuat(leaning(Math.atan2(m.at[2] - to[2], to[0] - m.at[0]), 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }
+    return
+  }
+  let v: V3 = [m.v[0], m.v[1] - T.g * DT, m.v[2]]
+  let at = at3(m.at, v, DT)
+  let spin = m.w
+  const water = waterAt(w, at[0], at[2])
+  const ground = groundAt(w, near, at[0], m.at[1] + 0.2, at[2])
+  if (water !== null && at[1] < water && (!ground || ground.y < water - 0.7)) {
+    if (!f.wet) say(s, 'splash', 2, [at[0], water, at[2]], clamp(-v[1] / 14))
+    f.wet = true
+    const flow = flowAt(w, at[0], at[2])
+    v = [v[0] * 0.94 + flow[0] * 0.06, v[1] * 0.86 + (water - 0.1 - at[1]) * 60 * DT, v[2] * 0.94 + flow[1] * 0.06]
+    spin = mul(spin, 0.9)
+    if (Math.abs(v[1]) < 0.8 && Math.abs(at[1] - water) < 0.4) rests(s, f)
+  }
+  for (const c of touching(w, near, at, T.round)) {
+    const into = -dot(v, c.n)
+    at = at3(at, c.n, c.deep)
+    if (into <= 0) continue
+    const soft = f.kind === 'squash' || f.kind === 'drop' ? 0.45 : 0.36
+    if (into > 2.5) say(s, 'land', into > 12 ? 3 : 1, at, clamp(into / 16), 'him')
+    // It throws him back a little, and the ground turns him as he slides.
+    v = at3(v, c.n, into * (1 + (into > 2 ? soft : 0)))
+    const flat = at3(v, c.n, -dot(v, c.n))
+    v = at3(v, flat, -0.16)
+    const turn: V3 = [(c.n[1] * flat[2] - c.n[2] * flat[1]) / T.round, (c.n[2] * flat[0] - c.n[0] * flat[2]) / T.round,
+      (c.n[0] * flat[1] - c.n[1] * flat[0]) / T.round]
+    spin = at3(mul(spin, 0.55), turn, 0.45)
+    if (c.n[1] > 0.6 && Math.hypot(...v) < 1.6 && s.tick - f.tick > 20) rests(s, f)
+    break
+  }
+  f.him = { at, q: spun(m.q, spin, DT), v, w: spin }
+}
+
+function rests(s: State, f: Fall): void {
+  f.still = s.tick
+  f.up = s.tick + Math.round((T.lies + T.sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.4)) / DT)
+}
+
+/** On his feet, to where it lies, or to where it is going to. */
+function run(w: World, s: State, near: readonly Near[], f: Fall): void {
+  const m = f.him
+  const to = f.thing.at
+  const [dx, dz] = [to[0] - m.at[0], to[2] - m.at[2]]
+  const far = Math.hypot(dx, dz)
+  if (f.heave !== LATER) {
+    f.him = { ...m, v: [0, 0, 0], w: [0, 0, 0] }
+    return
+  }
+  const lies = f.alone.coin !== LATER && s.tick > f.alone.coin + (T.coin * 0.55) / DT
+  if (far < 1.35) {
+    f.him = { ...m, v: [0, 0, 0], q: toQuat(leaning(Math.atan2(-dz, dx), 0)), w: [0, 0, 0] }
+    if (!lies) return
+    f.heave = Math.max(s.tick, f.alone.coin + Math.round((T.coin * 0.8) / DT))
+    f.on = f.heave + Math.round((T.heave + T.hop) / DT)
+    return
+  }
+  const speed = Math.max(f.wet ? T.swim : T.run, far / 0.7)
+  const v: V3 = [(dx / far) * speed, 0, (dz / far) * speed]
+  const at = at3(m.at, v, DT)
+  const water = waterAt(w, at[0], at[2])
+  const ground = groundAt(w, near, at[0], m.at[1] + 0.9, at[2])
+  const floor = Math.max(ground?.y ?? m.at[1] - T.middle, water === null ? -Infinity : water - 0.7)
+  const y = m.at[1] + clamp(floor + T.middle - m.at[1], -9 * DT, 9 * DT)
+  f.him = { at: [at[0], y, at[2]], q: toQuat(leaning(Math.atan2(-dz, dx), 0)), v, w: [0, 0, 0] }
+}
+
+// ---- it
+
+function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
+  const a = f.alone
+  const it = f.thing
+  if (a.coin === LATER) {
+    const vy = it.v[1] - T.g * DT
+    const ahead = along(a.yaw)
+    const low = hubHeight(a.lean)
+    let at: V3 = [it.at[0] + ahead[0] * a.v * DT, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT]
+    const water = waterAt(w, at[0], at[2])
+    const ground = groundAt(w, near, at[0], it.at[1] - low * 0.5 + 0.1, at[2])
+    const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
+    let down = false
+    let up = vy
+    if (at[1] - low <= floor) {
+      down = true
+      at = [at[0], floor + low, at[2]]
+      up = vy < -4 ? -vy * 0.32 : 0
+      if (vy < -3) say(s, 'land', 1, at, clamp(-vy / 14), 'cheese')
+    }
+    // Something in its way throws it back.
+    const wall = touching(w, near, at, 0.6).find((c) => Math.abs(c.n[1]) < 0.5)
+    if (wall) {
+      at = [at[0] + wall.n[0] * wall.deep, at[1], at[2] + wall.n[2] * wall.deep]
+      if ((ahead[0] * wall.n[0] + ahead[2] * wall.n[2]) * a.v < 0) a.v *= -0.4
+    }
+    a.turn += a.v * DT
+    if (down) {
+      const slope = ground ? -(ground.n[0] * ahead[0] + ground.n[2] * ahead[2]) / ground.n[1] : 0
+      const hill = slope * a.v < 0 && Math.abs(slope) > 0.07 && s.tick - f.tick < 3 / DT
+      a.v -= slope * 9 * DT + Math.sign(a.v) * Math.min(Math.abs(a.v), 2.2 * DT)
+      // It leans over in a bend of its own, later when it runs downhill.
+      const way = Math.sign(a.lean) || 1
+      a.lean += way * (0.5 + 3.4 * Math.abs(a.lean)) * DT * (hill ? 0.25 : 1.25)
+      a.yaw = wrap(a.yaw - ((Math.tan(clamp(a.lean, -0.9, 0.9)) * 9) / Math.max(2.5, Math.abs(a.v))) * Math.sign(a.v || 1) * DT)
+      if (Math.abs(a.lean) > T.begins) {
+        a.coin = s.tick
+        say(s, 'coin', 1, at, clamp(Math.abs(a.v) / 6 + 0.4))
+      }
+    }
+    f.thing = { at, q: turnOf(a.yaw, a.lean, a.turn), v: [ahead[0] * a.v, up, ahead[2] * a.v], w: [0, 0, 0] }
+    comes(w, s, near, r, f)
+    return
+  }
+  coin(w, s, near, f)
+}
+
+/** It has fallen: the edge it stands on runs round and round, faster the flatter it lies. */
+function coin(w: World, s: State, near: readonly Near[], f: Fall): void {
+  const a = f.alone
+  const u = clamp(((s.tick - a.coin) * DT) / T.coin)
+  const way = Math.sign(a.lean)
+  const flat = (Math.PI / 2 - T.begins) * Math.max(0, 1 - u) ** 0.7
+  const round = 7 + 26 * u * u
+  a.lean = way * (Math.PI / 2 - flat)
+  if (u < 1) {
+    a.yaw = wrap(a.yaw - way * round * DT)
+    a.turn -= round * Math.cos(flat) * DT * 0.93
+  }
+  a.v *= 0.9
+  const it = f.thing
+  const ahead = along(f.from.yaw)
+  const [x, z] = [it.at[0] + ahead[0] * a.v * DT, it.at[2] + ahead[2] * a.v * DT]
+  const ground = groundAt(w, near, x, it.at[1] + 0.3, z)
+  const water = waterAt(w, x, z)
+  const afloat = water !== null && (!ground || water - 0.2 > ground.y)
+  const floor = afloat ? water - 0.35 + 0.05 * Math.sin(s.tick * 0.09) : (ground?.y ?? it.at[1] - 1)
+  const h = hubHeight(a.lean)
+  const y = it.at[1] + clamp(floor + h - it.at[1], -14 * DT, 14 * DT)
+  // Flat on the ground, however that lies.
+  const q = turnOf(a.yaw, a.lean, a.turn)
+  const lie = ground && !afloat ? times(tipped(unit([ground.n[0] * u, 1 - u + ground.n[1] * u, ground.n[2] * u])), q) : q
+  f.thing = { at: [x, y, z], q: lie, v: [0, 0, 0], w: [0, 0, 0] }
+}
+
+/** Where he cannot get to it, it comes to him: out of the sky, beside him. */
+function comes(w: World, s: State, near: readonly Near[], _r: Wheel, f: Fall): void {
+  if (s.tick < f.up) return
+  const [him, it] = [f.him.at, f.thing.at]
+  const far = Math.hypot(it[0] - him[0], it[2] - him[2])
+  if (far < T.far && Math.abs(it[1] - him[1]) < T.apart) return
+  const a = f.from.yaw
+  const spot: V3 = [him[0] + Math.cos(a) * 2, him[1] + 9, him[2] - Math.sin(a) * 2]
+  const open = groundAt(w, near, spot[0], him[1] + 1.5, spot[2])
+  const at: V3 = open && Math.abs(open.y - him[1]) < 1.5 ? spot : [him[0], him[1] + 9, him[2]]
+  f.thing = { ...f.thing, at, v: [0, -6, 0] }
+  f.alone = { ...f.alone, v: 0, lean: 0.5 * (Math.sign(f.alone.lean) || 1) }
+}
+
+function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
+  const c = f.thing.at
+  const ground = groundAt(w, near, c[0], c[1] + 0.5, c[2])
+  const water = waterAt(w, c[0], c[2])
+  const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
+  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: open(w, near, [c[0], y, c[2]], f.from.yaw) }),
+    { help: 70, turn: 1.2, radius: r.radius, wet: f.wet ? 1 : 0 })
+  s.fall = null
+  say(s, 'up', 1, r.at)
+}
+
+/** The way he was going; or beside it, where there is room. */
+function open(w: World, near: readonly Near[], at: V3, yaw: number): number {
+  for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {
+    const d = along(yaw + a)
+    if (!w.solid.ray([at[0], at[1] + 1, at[2]], [at[0] + d[0] * 5, at[1] + 1.8, at[2] + d[2] * 5]) || a === Math.PI) return wrap(yaw + a)
+  }
+  void near
+  return yaw
+}
+
+/** For a camera: where he is, whatever has become of him. */
+export const heart = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.kind === 'wheel'
+  ? toFrame([0, 0, 0, 1], wheelFrame(s, s.ride).o).o : s.ride.at)

@@ -6,8 +6,9 @@
 // to the stream at the second it left, and the same play from there plays out the same. A live stream is written
 // every SAVE_EVERY_MS and when the page is hidden or closed, so a crash loses a few seconds at most. A playtest's drive
 // runs in the Roblox window, outside the state: the window lends it here, and the save carries it beside the state.
-import { startPlaytest, stepAlone } from '../builds'
+import { buildOfTier, isWorld, isWorldTest, onWorld, packed, startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
+import { isObj } from '../builds/json'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { OLD_LADDER, countBack, letGo, toNewLadder } from '../sim/oldSaves'
@@ -67,7 +68,6 @@ export function clearSave(): void {
   }
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const kindOf = (x: unknown): string => (x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x)
 
 /**
@@ -152,7 +152,7 @@ export function saveGame(s: GameState, now = Date.now()): boolean {
   }
   const pt = s.build.playtest
   const drive = pt ? lentDrive?.() : null
-  if (pt && drive?.seed === pt.seed) file.drive = drive
+  if (pt && drive?.seed === pt.seed) file.drive = isWorld(drive) ? packed(drive) : drive
   return writeRaw(SAVE_KEY, file)
 }
 
@@ -184,14 +184,17 @@ function runs(st: GameState): boolean {
 
 /**
  * Is a saved drive this playtest's, and can it go on? It must be the playtest's build and seed, not over, have the
- * fields this build's engine has, and drive 60 ticks without breaking. Otherwise the playtest starts over.
+ * fields this build's engine has, and drive 60 ticks without breaking. Otherwise the playtest starts over. The open world's
+ * engine is not there yet as a save is read: the Roblox window tries those ticks once it is (builds/WorldGameView.tsx).
  */
 function drivable(d: unknown, pt: Playtest | null): d is PlayState {
-  if (!pt || !isObj(d) || d.seed !== pt.seed || d.phase === 'over') return false
+  if (!pt) return false
+  if (onWorld(pt.tier)) return isWorldTest(d, buildOfTier(pt.tier), pt)
+  if (!isObj(d) || d.seed !== pt.seed || d.phase === 'over') return false
   try {
     const fresh = startPlaytest(pt)
     if (d.build !== fresh.build || Object.keys(d).sort().join() !== Object.keys(fresh).sort().join()) return false
-    const t = structuredClone(d) as unknown as PlayState
+    const t = structuredClone(d) as unknown as typeof fresh
     for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepAlone(t, false)
     return !hasNaN(t)
   } catch {
