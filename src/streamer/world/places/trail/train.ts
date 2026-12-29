@@ -252,8 +252,10 @@ export function train(site: Site): void {
   const long = Math.hypot(z1 - z0, high - top)
   site.draw((s) => gangway(s, f, long, 3))
   site.draw((s) => gangwaySolid(s, f, long, 3), { solid: 'only', floor: 'wood' })
-  // On the side on which he does not get on, and before the end: nothing stands before the roof one looks at.
-  board(site, 'wait here', 'wood', HILL.x + 1.9, z1 - 6, { yaw: Math.PI / 2 + 0.5, y: high + 0.1, abs: true, under: 'he is coming' })
+  // On a pole at its left edge, some way before the end: nothing stands before the roof one looks at.
+  const [px, pz] = [HILL.x + 1.68, z1 - 6.5]
+  site.draw((s) => line(s, WORLD, [px, high - 0.7, pz], [px, high + 3.2, pz], 0.09, oak, 6))
+  board(site, 'wait here', 'wood', px - 0.06, pz - 0.14, { yaw: Math.PI / 2 + 0.35, y: high + 2.75, abs: true, post: 0, under: 'he is coming' })
   site.draw((s) => {
     for (const z of [HILL.z + 12, HILL.z + TRACK.rz - 3.2]) for (const x of [-1.2, 1.2]) {
       const y = top + ((high - top) * (z - z0)) / (z1 - z0)
