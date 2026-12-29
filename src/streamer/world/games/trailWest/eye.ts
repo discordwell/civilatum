@@ -28,8 +28,8 @@ function wanted(r: Run, c: Car, tick: number): View {
   if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
   if ((r.now === 'looks' || r.now === 'sits') && r.tower.length < 2) return BANK
   // Those who took the bridge are looked at until he is past them.
-  const left = r.bridge?.done && tick < r.bridge.done + 190 ? r.bridge.n : 0
-  if (r.now !== 'road' && r.now !== 'beach') return river(Math.max(r.tower.length, left), r.float.round && r.float.round.t < 34 ? 1 : 0)
+  if (r.bridge?.done && r.now === 'floats' && tick < r.bridge.done + 105) return { ...river(r.bridge.n, 0), up: 7.8 }
+  if (r.now !== 'road' && r.now !== 'beach') return river(r.tower.length, r.float.round && r.float.round.t < 34 ? 1 : 0)
   const [x] = c.at
   if (x < SHEDS.x + 34 && x > SHEDS.x - 19) return SHED
   return r.off ? TRAIL : FIRST

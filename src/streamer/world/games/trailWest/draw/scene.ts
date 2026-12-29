@@ -50,9 +50,8 @@ const chew = (now: number, no: number): number => ((now + no * 71) % 400 < 290 ?
 
 /** He on his box. The painter lets him through whatever stands before him, so only he is in here. */
 export const hero = (r: Run, s: Sink, st: State, shot: Shot): void => {
-  // Under water nobody sees him.
-  const t = r.float.round?.t ?? 0
-  if (t < ROUND.falls - 6 || t > ROUND.under + 12) mouse(s, frameOf(st.ride as Car), st, r, shot)
+  // Under water, and on the way there and back, nobody sees him.
+  if (Math.cos((st.ride as Car).roll) > 0.3) mouse(s, frameOf(st.ride as Car), st, r, shot)
 }
 
 export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
