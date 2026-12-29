@@ -49,7 +49,7 @@ export interface AdRead extends DealBase {
   reading: boolean
   progress: number // 0..1
   interestOnRead: number // a sketchy sponsor costs interest when the read starts
-  mustLookHappy: boolean // the face must read happy whenever the read is talked
+  mustLookHappy: boolean // it moves only smiling, and a smile that goes out while it is talked costs the pay
 }
 
 /** Keep `source` at `share` of the frame or more for `seconds` in a row, starting by `startBy`. */
@@ -113,7 +113,7 @@ export type InboxAction =
   | { type: 'inbox/type'; keys: number } // write some of the open mail's reply
   | { type: 'inbox/back'; to: number } // Backspace, Option+Backspace: the open mail's reply typed only up to `to`
   | { type: 'inbox/choose'; id: number; choice: number } // take a choice; a reply must be typed out first
-  | { type: 'inbox/adRead' } // start reading the ad that is due soonest
+  | { type: 'inbox/adRead'; mail?: number; aloud?: boolean } // begin the ad of `mail`, else what he can say; aloud: he says it
 
 export type InboxEvent =
   | { type: 'inbox/arrived'; id: number; def: string; kind: MailKind; amount?: number }
@@ -122,6 +122,7 @@ export type InboxEvent =
   | { type: 'inbox/lapsed'; id: number; def: string }
   | { type: 'inbox/scammed'; id: number; def: string; amount: number }
   | { type: 'inbox/adStart'; def: string; sketchy: boolean } // chat spams SCAM for a sketchy one
+  | { type: 'inbox/adSaid'; def: string } // he says its line
   | { type: 'inbox/dealDone'; def: string; pays: number; paid: boolean } // paid false: talked without a smile
   | { type: 'inbox/dealMissed'; def: string }
 

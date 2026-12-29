@@ -106,23 +106,33 @@ it.each(['gacha', 'deadwatch', 'roblox', 'term:1', 'chat', 'inbox'] as const)('t
   }
 })
 
-// Regression (money.md, 2026-12-28): only a click started a sponsor's read, so on keys alone every paid read was missed.
-it.each(['gacha', 'chat'] as const)("a sponsor's read is begun and said on keys alone from %s", (pane) => {
+// Regressions (money.md, 2026-12-28): only a click started a sponsor's read, so on keys alone every paid read was missed; and T,
+// which also talks, began one that must be read smiling with an ordinary face, and in the same moment its pay was lost.
+it.each(['gacha', 'chat'] as const)("a sponsor's read is said on keys alone from %s, and one that wants a smile waits for it", (pane) => {
   const s = createGame(3)
   dispatch(s, { type: 'clock/skipTutorial' })
   dispatch(s, { type: 'clock/goLive' })
   dispatch(s, { type: 'desk/focus', pane })
   dispatch(s, { type: 'gacha/spin', count: 1 })
-  const def = MAILS.find((m) => m.slogan && m.choices.some((c) => c.effects.some((e) => e.do === 'adRead' && !e.mustLookHappy)))!
-  s.inbox.deals = [{ mail: 0, def: def.id, kind: 'adRead', pays: 100, due: 90, reading: false, progress: 0, interestOnRead: 0, mustLookHappy: false }]
-  const keys = pane === 'chat' ? [...def.slogan!, 'Enter'] : ['t', 't', 't']
-  for (const key of keys) {
-    const k = { code: key === 't' ? 'KeyT' : key, key }
-    for (const a of (pane === 'chat' ? sayKey(key, s) : shellKey(k, s)) ?? []) dispatch(s, a)
-    if (pane === 'gacha') for (let i = 0; i < 30; i++) step(s)
+  const say = pane === 'chat' ? { code: 'Enter', key: 'Enter' } : { code: 'KeyT', key: 't' }
+  const press = (k: { code: string; key: string }): void => {
+    for (const a of shellKey(k, s) ?? sayKey(k.key, s) ?? []) dispatch(s, a)
+    for (let i = 0; i < 60; i++) step(s)
   }
-  for (let i = 0; i < 60; i++) step(s)
-  expect(s.money.today.income.sponsors).toBe(100)
+  const paid = (): number => s.money.today.income.sponsors
+  const deals = MAILS.filter((m) => m.slogan).map((m) => ({
+    mail: 0, def: m.id, kind: 'adRead' as const, pays: 100, due: 300, reading: false, progress: 0, interestOnRead: 0,
+    mustLookHappy: m.choices.some((c) => c.effects.some((e) => e.do === 'adRead' && e.mustLookHappy)),
+  }))
+  s.inbox.deals = [deals.find((d) => !d.mustLookHappy)!]
+  press(say)
+  expect(paid()).toBe(100)
+  s.inbox.deals = [deals.find((d) => d.mustLookHappy)!]
+  press(say)
+  expect(s.inbox.deals).toHaveLength(1)
+  dispatch(s, { type: 'stream/emote', expr: 'happy' })
+  press(say)
+  expect(paid()).toBe(200)
 })
 
 // Shift runs in Deadwatch (deadwatch/controls.ts) and is part of the desk's chords (Shift+Tab, Alt+Shift+1). Regression

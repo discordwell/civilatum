@@ -126,6 +126,12 @@ svg[data-cut] {
 .sm-qa-q .sm-cap {
   flex: none;
 }
+/* Nobody asked: a sponsor's line. */
+.sm-qa-q.ad {
+  color: var(--sm-ink);
+  background: var(--sm-hype-2);
+  font-weight: 850;
+}
 /* Theirs pops in where the question was. */
 .sm-qa-q.back {
   animation: sm-qa-back 260ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
@@ -169,7 +175,7 @@ svg[data-cut] {
 }
 /* Beside your face: over the ammunition of a match there and the pockets of the machine, and under the switches of a
    terminal you type into. */
-.sm-qa.side {
+:is(.sm-qa.side, .sm-face-beside) {
   position: absolute;
   bottom: calc(var(--face) * -0.5);
   right: 96%;
@@ -177,13 +183,23 @@ svg[data-cut] {
   width: 135%;
   max-width: none;
 }
-.sm-stream:has(.sm-part.focus .sm-term.over) .sm-qa.side {
+.sm-face-beside {
+  display: grid;
+  gap: 6px;
+}
+.sm-face-beside .sm-face-says {
+  border-radius: 14px 14px 4px;
+}
+.sm-stream:has(.sm-part.focus .sm-term.over) :is(.sm-qa.side, .sm-face-beside) {
   bottom: calc(var(--face) * -0.89);
 }
-.sm-you.left .sm-qa.side {
+.sm-you.left :is(.sm-qa.side, .sm-face-beside) {
   right: auto;
   left: 96%;
   justify-items: start;
+}
+.sm-you.left .sm-face-beside .sm-face-says {
+  border-radius: 14px 14px 14px 4px;
 }
 .sm-qa.side .sm-qa-a::after {
   top: 40%;

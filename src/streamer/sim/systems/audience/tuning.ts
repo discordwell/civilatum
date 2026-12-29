@@ -3,6 +3,15 @@ export const AUDIENCE = {
   // ---- interest (stream.md 5): target = 100 (1 - e^(-S / sScale)); interest moves toward it with a 12 s lag ----
   interestTau: 12,
   sScale: 1.1,
+  /**
+   * From the heights it comes down with that lag too. Under `fine` it falls at most `fallMost` points a second, whatever is on: a
+   * minute from fine to 0, long enough to see it, read the top bar and do something about it. Regression (measured 2026-12-28
+   * on the live game): a slot machine left for ten seconds, or one ball every eight, took interest from 40 to 10, and
+   * somebody who put the machine on and thought was worse off than somebody who did nothing. (The same limit at every height
+   * paid everybody a third more: what an answer or a win adds piled up.)
+   */
+  fine: 50,
+  fallMost: 0.7,
   /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
   zeroBelow: 1,
   /** Day 2, the first with a desk to fill, cannot kill the stream: interest never falls under this (economy.md). */
@@ -12,14 +21,6 @@ export const AUDIENCE = {
    * long, so a new player's empty frame costs nothing before they have read what it says.
    */
   firstDeskGraceSec: 40,
-  /**
-   * After the grace, that day's chat drifts off before it leaves: interest falls with a lag this many times the usual at
-   * first, easing back to the usual over easeSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
-   * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
-   * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
-   */
-  easeSlow: 4,
-  easeSec: 45,
   /** Every stream opens with this long in which interest cannot fall under where it opened. */
   openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
@@ -56,8 +57,8 @@ export const AUDIENCE = {
   // earned two to four times what the same three minutes earned alone.
   guestsCode: 2.2,
   guestsLift: 0.1, // and a tenth more viewers watch
-  // The call over, all of that goes down to nothing over this long, and interest after it as slowly as on day 2 (easeSlow).
-  // Regression (a tester, 2026-12-28): it went at once, and interest fell five points a second behind it.
+  // The call over, all of that goes down to nothing over this long. Regression (a tester, 2026-12-28): it went at once, and
+  // interest fell five points a second behind it.
   guestsGlideSec: 20,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,

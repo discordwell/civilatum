@@ -223,8 +223,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (s.senses.expr === 'bored' || (fast && s.senses.expr === 'neutral'))
     options.push([s.senses.expr === 'bored' ? 'bored' : 'blank', main, faceFactor(s) / faceTop])
   if (s.chat.ask && !a.inputs.answered) options.push(['asks', main, chatFactor(s) / T.chatAnswered])
-  // Hands that drive a playtest cannot reach the bet, and a ball that is big for the channel is not called small.
-  const outgrown = main === 'gacha' && ['small', 'fair'].includes(stakeSize(s)) && handsOnGame(s) !== 'roblox'
+  // Hands that drive a playtest cannot reach the bet, and nobody wants a bigger ball than the one the machine calls fine.
+  const outgrown = main === 'gacha' && stakeSize(s) === 'small' && handsOnGame(s) !== 'roblox'
   const raise = outgrown ? nextStake(s) : null
   const small = raise === null ? 1 : stakeValue(s) / stakeValue(s, raise)
   if (small < SHORT) options.push(['stake', 'gacha', small])

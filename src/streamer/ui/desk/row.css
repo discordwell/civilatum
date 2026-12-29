@@ -508,6 +508,15 @@
 .sm-place.square .job em.held {
   font-size: var(--t12);
 }
+/* A crash where there is no room for its words. */
+.sm-place.crashed {
+  color: #ffe7e4;
+  background: #8c1024;
+  box-shadow: inset 0 0 0 2px #db1738;
+}
+.sm-place.square.crashed .job em {
+  font-size: var(--t20);
+}
 
 /* What asks. The loud one is solid amber, the rest wait as outlines. */
 .sm-place.ask {

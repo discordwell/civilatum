@@ -270,6 +270,12 @@ export function sayAloud(s: GameState, text: string): void {
   v.say.airUntil = Math.max(v.say.airUntil, s.clock.sec + sec)
 }
 
+/** He grins now, by the key pressed this moment too. */
+export function smiling(s: GameState): boolean {
+  const { hold, expr } = s.senses
+  return (s.clock.sec < hold.until ? hold.expr : expr) === 'happy'
+}
+
 /** A camera reads the face; without one it is the keys player's, which lives by itself. */
 const onCamera = (v: SensesState): boolean => v.config.camera && v.camera !== null
 

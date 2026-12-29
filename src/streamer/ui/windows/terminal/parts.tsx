@@ -69,6 +69,7 @@ export function Passes({ t }: { t: Terminal }) {
 
 /** The seconds left to work, or what holds it. */
 export function Left({ s, t }: { s: GameState; t: Terminal }) {
+  if (t.scene?.kind === 'crash') return <em aria-label="Crashed">:(</em>
   const state = termState(s, t)
   if (!t.job) return justDone(t) ? <em className="ok">✓</em> : null
   if (state === 'paused') return <em className="held">Paused</em>
@@ -160,7 +161,7 @@ export function Tools({ s }: { s: GameState }) {
         >
           <Key k="C" />
           <Icon name="plus" size={12} />
-          {fmtMoney(burnRate(s))} a second
+          Terminal <i>−{fmtMoney(burnRate(s))}/s</i>
         </button>
       )}
     </span>

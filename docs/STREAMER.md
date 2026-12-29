@@ -152,16 +152,16 @@ Each new build is also a first look. Chat has not seen it played, so its first p
 however early the build is, about as much as fresh code. The first look holds through the build's first lap and a
 half of playtesting on stream, then wears off over about a minute, and an early build's next playtests are worth
 little. Its title is a first look too. A playtest just over goes on holding chat for half a minute, so there is time to
-type the
-fix. A late build is worth more than its first look, so
+type the fix. A late build is worth more than its first look, so
 late builds stay the best thing you can show. The bugs a playtest shows are moments chat reacts to.
 
 A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
 
 ### Chat's interest
 
-Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
-entertainment is what the stream shows times how you engage, five factors multiplied together:
+Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. Under 50 it falls
+slowly whatever is on: a minute from there to 0 (`AUDIENCE.fallMost`), time to stop and think, read a letter, or see why and
+do something about it. The entertainment is what the stream shows times how you engage, five factors multiplied together:
 
 - **Content.** Each source's share of the stream times what it is worth now. Gacha Gamblor is worth what a ball costs,
   for the channel that watches it: $20 is a show to two thousand fans and pocket change to a hundred thousand, and a
@@ -179,13 +179,11 @@ entertainment is what the stream shows times how you engage, five factors multip
   prompt aloud is one track, not two.
 
 While interest falls, sits on day 1's floor, or is stuck under 25, one line in the top bar says what holds it back
-most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
-a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
+most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, a build that drives itself while there is
-something in it
-to play ("Flip Lot plays itself"), nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls that are small for the channel ("Chat wants a bigger ball": the next
+something in it to play ("Flip Lot plays itself"), nobody talking (while you type with no
+microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls the machine itself calls small ("Chat wants a bigger ball": the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
 of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
@@ -224,9 +222,8 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for Claude before money does. It is gone at midnight.
 - **The morning after.** Whoever wakes up with less than $15,000 finds a letter from Streamr with the rest
-(`INBOX.advance`:
-  "We can see your balance"), once in three days at most (`advanceDays`). It does not come after a dead stream, nor to a
-  channel under the critical audience: there Deadwatch is the way back.
+  (`INBOX.advance`: "We can see your balance"), once in three days at most (`advanceDays`). It does not come after a dead
+  stream, nor to a channel under the critical audience: there Deadwatch is the way back.
 
 Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
 so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). One terminal at work costs
@@ -274,8 +271,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   game a still picture, the mail a closed envelope. Your own game's says how far the next build is, and once it is all built
   what is left to test; a new build has a place of its own, with its title on it, until you open it. With more things the
   games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a
-  letter; a terminal that asks or crashes beside it is a whole card. A tall window has room for more lines of places. On
-  day 1 the
+  letter; a terminal that asks or crashes beside it is a whole card, and a crash
+  with only a square is a red ":(". A tall window has room for more lines of places. On day 1 the
   line that teaches has it, and after the lessons the stream, or the games while none is on it.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
@@ -573,13 +570,11 @@ than the stream: the sum it names is its written sum times the stream's viewers 
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
 stream of 12,000 viewers is paid an eleventh of the written sum, one of 50,000 about three quarters, and one of
 370,000 fifteen times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
-read: T starts it while a game has your keys, and so does the line said in the Say box, which offers it, or a click
-anywhere on
-the deal's line; you say the sponsor's line on stream once, smiling if the
-deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or
-T in a game). Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line
-takes to show, never more than 5 s. Others want a game kept on the stream for a stretch, or kept off it until
-midnight. The deal has a line at the foot of chat, with the game's share of the stream, and while that is short, the
+read: the sponsor's line said on stream once. One press says all of it, under the sign "#ad": T while a game has your keys,
+once nobody asks you anything, Enter in the empty Say box, or a click on the deal, which names the key. Typed into the
+Say box as shown, the line is the read too, and with a microphone on, a click begins it and you say it. One deal wants it
+read smiling: the read waits for the smile (=, or your own), T is ordinary talk till then, and only a smile that goes out in
+the middle of it costs the pay. Others want a game kept on the stream for a stretch, or kept off it until midnight. The deal has a line at the foot of chat, with the game's share of the stream, and while that is short, the
 keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by

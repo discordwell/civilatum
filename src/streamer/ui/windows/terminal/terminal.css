@@ -575,6 +575,11 @@
   background: rgba(214, 236, 240, 0.08);
   white-space: nowrap;
 }
+.tm-tools button i {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.75;
+}
 .tm-tools button:hover {
   color: #fff;
   background: rgba(214, 236, 240, 0.18);

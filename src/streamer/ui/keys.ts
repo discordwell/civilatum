@@ -11,7 +11,7 @@ import { termOf } from '../sim/systems/agents'
 import { TOTAL_POINTS } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
 import { openLine } from '../sim/systems/guests'
-import { INBOX, nextRead, replyOf } from '../sim/systems/inbox'
+import { INBOX, readToSay, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
 import { lessonOf } from '../sim/systems/intro'
 import { handsOnGame } from '../sim/systems/senses'
@@ -133,7 +133,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     // the mouth there, a line a press. Anywhere else T is a letter for the pane.
     // A sponsor's line that waits is what he says there, once nobody asks him anything.
     if (k.code === 'KeyT' && game)
-      return [...(nextRead(s) && !s.chat.ask && !openLine(s) ? [{ type: 'inbox/adRead' } as const] : []), { type: 'stream/callout' }]
+      return [readToSay(s) && !s.chat.ask && !openLine(s) ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
     return null
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]

@@ -78,6 +78,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   return (
     <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
+      {e.ad && !s.lights.on && <span className="sm-qa-q ad">#ad</span>}
       <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
         {e.says.slice(0, e.upto)}
         <i>{e.says.slice(e.upto)}</i>
@@ -86,13 +87,18 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   )
 }
 
-/** Over your head: what you say, or what helps. */
+/** Over your head, or beside it: what you say, or what helps. */
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
+  const says = (
+    <>
+      <FaceBubble now={now} />
+      <FaceHint hint={now.hint} />
+    </>
+  )
   return (
     <span className="sm-face-top" data-expr={s.senses.expr}>
       <Answering s={s} now={now} />
-      <FaceBubble now={now} />
-      <FaceHint hint={now.hint} />
+      {toTheSide(s) ? <span className="sm-face-beside">{says}</span> : says}
     </span>
   )
 }

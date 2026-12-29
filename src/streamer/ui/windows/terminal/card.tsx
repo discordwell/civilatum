@@ -52,7 +52,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const name = jobName(s, t)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
+  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
@@ -63,7 +63,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       <div className={cls} title={name} {...press}>
         <div className="job">
           {size === 'small' && <b>{name}</b>}
-          <Left s={s} t={t} />
+          {size === 'square' && state === 'idle' && !scene ? <em>›</em> : <Left s={s} t={t} />}
         </div>
         <Num pane={pane} small />
       </div>

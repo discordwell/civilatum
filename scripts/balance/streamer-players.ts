@@ -48,6 +48,16 @@ const stays = (home: 'deadwatch' | 'code', profile: BotProfile): Player => ({
   },
 })
 
+/** The same player with its money spent: money buys time, and the plans above leave a third of a run's income lying there. */
+const burns = (name: string, { profile, turn }: Player): Player => ({
+  profile: { ...profile, name },
+  turn: (s, p, bot) => {
+    turn?.(s, p, bot)
+    const { balance } = s.money
+    if (s.agents.fast ? balance < 15_000 : balance > 60_000) dispatch(s, { type: 'agents/fast', on: !s.agents.fast })
+  },
+})
+
 const HOME: Partial<Record<Source, 'gacha' | 'deadwatch' | 'code'>> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'code' }
 
 /**
@@ -89,7 +99,7 @@ const reads = (name: string, profile: BotProfile, big: boolean): Player => {
         if (focus.startsWith('term:')) {
           dispatch(s, { type: 'desk/air', pane: focus, zone: 'fill' })
           go = 'code'
-        } else if (focus !== why.source) p.hands[0]!.task = null
+        } else if (focus !== why.source && s.audience.interest < HURRY) p.hands[0]!.task = null
       }
       if (go) {
         p.home = go
@@ -101,6 +111,8 @@ const reads = (name: string, profile: BotProfile, big: boolean): Player => {
 }
 /** From a line on the screen to doing it: the line waits 1.5 s before it shows (ui/live/WhyLine.tsx), and is read. */
 const READ_SEC = 3
+/** Over this he finishes what his hands are in before he goes back to an idle game: chat takes a minute to leave. */
+const HURRY = 35
 
 export const PLAYERS: Record<string, () => Player> = {
   // ---- doing what the screen says ----
@@ -132,6 +144,9 @@ export const PLAYERS: Record<string, () => Player> = {
 
   /** The same three with one pair of hands. */
   personDeadwatch: () => stays('deadwatch', { ...PROFILES.personBest, name: 'personDeadwatch', deadwatch: 'ordinary', autoSpin: false }),
+  /** The mix and Deadwatch alone, each burning what it has: Fast from $60,000 in hand down to $15,000. */
+  mixBurns: () => burns('mixBurns', PLAYERS.personMix!()),
+  deadwatchBurns: () => burns('deadwatchBurns', PLAYERS.personDeadwatch!()),
   personPrompts: () => stays('code', { ...PROFILES.personBest, name: 'personPrompts', autoSpin: false }),
   /** A beginner's hands that prompt and say nothing, however few are watching. */
   quiet: () => stays('code', {

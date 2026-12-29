@@ -203,12 +203,6 @@ export const WHY_TEXT = {
   },
 } as const
 
-/** An ad read at the foot of chat while it is talked: whose, then how to talk it and its clock. */
-export const READ_TEXT = {
-  reading: '{sponsor} ad:',
-  aloud: 'say it or ',
-} as const
-
 /**
  * Mail's own words beside the sim's (content/mail.ts is the mail's). A guest's invite asks before one Backspace says Not
  * now (play3: one Backspace lost the visit), and the toast says who was turned down. A sponsor's timed deal the day

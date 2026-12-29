@@ -245,7 +245,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
-  if (said.words === T.stake && !['small', 'fair'].includes(stakeSize(s))) return true
+  if (said.words === T.stake && stakeSize(s) !== 'small') return true
   if ((said.words === T.missed || said.words === T.nearZero) && breaksDeal(s, 'deadwatch')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking

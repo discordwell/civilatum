@@ -146,7 +146,7 @@ export const audienceSystem: System = {
     const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
     const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
-    a.interest += (target - a.interest) * Math.min(1, dt / lagOf(s, target))
+    a.interest += speed(s, target) * dt
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floor, 100)
 
@@ -250,20 +250,15 @@ export const reading = (s: GameState): boolean => firstDesk(s) && s.clock.sec < 
 /** The first seconds of a stream, in which chat takes its seat and none of it leaves. */
 export const opening = (s: GameState): boolean => reading(s) || s.clock.sec < T.openHoldSec
 
-/**
- * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that a fall starts slow and
- * eases to the usual lag over AUDIENCE.easeSec as day 2's reading grace ends, and after a guest's goodbye (tuning.ts says
- * why).
- */
-function lagOf(s: GameState, target: number): number {
-  if (target >= s.audience.interest) return T.interestTau
-  const from = Math.max(firstDesk(s) ? T.firstDeskGraceSec : -Infinity, s.guests.bye?.at ?? -Infinity)
-  const eased = Math.min(1, Math.max(0, s.clock.sec - from) / T.easeSec)
-  return T.interestTau * (T.easeSlow - (T.easeSlow - 1) * eased)
+/** How fast interest moves toward `target`, points a second: with its lag, and under AUDIENCE.fine no faster down than fallMost. */
+function speed(s: GameState, target: number): number {
+  const { interest } = s.audience
+  const over = Math.max(0, interest - T.fine)
+  return Math.max((target - interest) / T.interestTau, -over / T.interestTau - T.fallMost)
 }
 
 /**
- * Where interest is heading, points a second, now: toward the entertainment's target at its lag; nowhere on a floor it
+ * Where interest is heading, points a second, now: toward the entertainment's target at its speed; nowhere on a floor it
  * cannot fall under. The reading grace only holds it up, so there it reads how fast interest starts to fall the
  * moment the grace ends, and a dull stream shows before it costs (verify-desk-w3e-r1: the bar read "55 +0.0/s"
  * whatever was on air, and then interest fell 33 points in 9 s). The top bar's arrow.
@@ -271,8 +266,7 @@ function lagOf(s: GameState, target: number): number {
 export function interestRate(s: GameState): number {
   if (s.clock.phase !== 'live') return 0
   const a = s.audience
-  const target = interestTarget(a.ent)
-  const r = (target - a.interest) / lagOf(s, target)
+  const r = speed(s, interestTarget(a.ent))
   if (a.interest > floorOf(s) + 1e-6 || r >= 0) return r
   return reading(s) ? r : 0
 }

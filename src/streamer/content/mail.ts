@@ -1207,13 +1207,12 @@ export const INBOX_TEXT = {
 /** The ad read (stream.md sections 8 and 12): an accepted sponsor's line, talked through on stream. */
 export const AD_TEXT = {
   button: 'Read the ad',
-  // The read needs its line said once (sim/systems/inbox readSec): typed in the Say box, or a few seconds aloud.
-  tip: 'Click, then say its line once on stream',
-  // A read that must smile: the tag says so before the click, and while you read it shows what the face reads now.
+  tip: 'He says its line once on stream',
+  // Begun with a microphone on, it is yours to say.
+  say: 'Say "{line}"',
+  // A read that must smile: what the face reads now.
   smileTag: 'Read it smiling',
   smiling: 'Smiling',
-  smileNow: 'Smile, then talk',
-  grinNow: 'Press = to grin, then talk',
   due: 'Ad read due in {sec}',
   paid: 'Ad read: +{pays}',
   missed: '{sponsor} pulled the deal. Nothing from them for 2 days.',
