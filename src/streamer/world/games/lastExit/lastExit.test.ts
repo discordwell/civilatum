@@ -3,9 +3,10 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Car, Input, State } from '../../types'
 import { lastExit as game } from './index'
+import { hendersons } from './others'
 import type { Trip } from './state'
 import { newStorm, stepStorm } from './storm'
-import { at } from './way'
+import { at, LONG } from './way'
 
 // The wagon is the engine's (ride/), and this game takes it out of its hands five times: the drive, the handbrake, the storm, the
 // canyon, the end. A change in either can leave it standing somewhere for good, and nobody would see it before a player does.
@@ -26,7 +27,11 @@ const drive = (level: number, hands: 'bot' | 'nobody', minutes: number, waits = 
     for (const m of s.moments) if (m.tick === s.tick) {
       if (m.kind === 'talk' || m.kind === 'handbrake') said.push(m.what ?? m.kind)
       // It covers the words: whoever speaks last has to have been read.
-      if (m.kind === 'postcard') expect(r.talk.now ?? r.talk.on, 'somebody still talks when the postcard comes').toBeNull()
+      if (m.kind !== 'postcard') continue
+      expect(r.talk.now ?? r.talk.on, 'somebody still talks when the postcard comes').toBeNull()
+      // The neighbours had driven right through the last shot, in 12 of 28 plays (2026-12-29).
+      const they = s.cast[hendersons.id] as { way: number; run: number } | undefined
+      if (level !== 3 && they && they.run < 3) expect(LONG - they.way, 'metres from the neighbours to the end of the road').toBeGreaterThan(80)
     }
     // A reload in the middle of it changes nothing.
     if (i % 1500 === 0) s = JSON.parse(JSON.stringify(s)) as State

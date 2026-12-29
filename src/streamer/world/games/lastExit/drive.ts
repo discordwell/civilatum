@@ -115,7 +115,7 @@ export function where(r: Trip, s: State) {
 /** How far its nose and its wheels stick out from its middle, how fast a rail turns it, radians a second, and how many seconds before it is there. */
 const LED = { nose: 3.95, wide: 1.6, turns: 4, soon: 0.1 }
 /** Along a rail: it takes the nose round, so that whoever holds W and steers too late slides along it and goes on. */
-function led(r: Trip, s: State) {
+export function led(r: Trip, s: State) {
   const c = s.ride as Car, k = sense(s), room = roomAt(r.chase ? LONG - r.way : r.way)
   if (!room || c.air > 6 || s.input.drive * k <= 0) return
   const side = Math.sign(r.off) || 1, out = wrap(roadOf(r).at(r.way + 2).yaw - (k < 0 ? c.yaw + Math.PI : c.yaw)) * side
