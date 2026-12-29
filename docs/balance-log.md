@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: What he has found broken comes first
+
+- **What**: a bug found in a playtest is the next thing a free Claude is asked for (`sim/systems/agents/jobs.ts`
+  `ticketFor`). Before, Claude finished the feature it was on first, and a bug on another one waited for minutes.
+- **Why**: a newcomer read "1 bug to fix first" and found nowhere to fix it: the prompt was about something else.
+- **Expect**: no change of pace. The scripted `person`, seeds 1 to 6: day 12.3 before, 12.7 after, which six seeds cannot tell apart.
+- **What happened**:
+
 ## 2026-12-29: CAR GAME (1): the SUN lets one lift one's foot, and nobody has to fall in every bend
 
 - **What** (`src/streamer/world/games/carGame/`): the SUN comes for somebody who has neither held W nor driven faster than 3 m/s for 40 ticks (at once, below 4 m/s, with W held too), `sun.ts` `HUNT`. Whoever steers and would be over the edge in
