@@ -447,6 +447,8 @@ export interface Wheel {
   stuck: number
   rub?: readonly [x: number, z: number]
   won?: number
+  /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
+  drove?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
