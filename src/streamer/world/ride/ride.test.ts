@@ -10,23 +10,27 @@ import { person } from './people'
 
 const w = buildNow(park)
 const route = { points: COURSE, leaps: LEAPS, loop: true }
-const begin = (seed: number): State => create(w, { seed, ride: 'wheel', at: w.spots['park.kerbs']! })
 
 describe('the ride', () => {
-  it('goes on the same after it was saved, also in the middle of a fall, in the air and in the water', () => {
-    let [one, other] = [begin(3), begin(3)]
-    const [a, b] = [person('beginner', 3, route), person('beginner', 3, route)]
+  it('goes on the same after it was saved: in a fall, in the air, on a rail, in the water', () => {
     const seen = new Set<string>()
-    for (let i = 0; i < 60 * 150; i++) {
-      step(w, one, a(one))
-      if (i % 7 === 0) other = JSON.parse(JSON.stringify(other)) as State
-      step(w, other, b(other))
-      if (one.fall) seen.add('fall')
-      if ((one.ride as Wheel).air) seen.add('air')
-      if (one.rail) seen.add('rail')
-      if (i % 500 === 0) expect(other).toEqual(JSON.parse(JSON.stringify(one)))
+    for (const [spot, ticks] of [['park.kerbs', 6000], ['park.loop', 400], ['park.pond', 900]] as const) {
+      const start = (): State => create(w, { seed: 3, ride: 'wheel', at: w.spots[spot]! })
+      let [one, other] = [start(), start()]
+      const [a, b] = [person('beginner', 3, route), person('beginner', 3, route)]
+      for (let i = 0; i < ticks; i++) {
+        step(w, one, spot === 'park.kerbs' ? a(one) : { drive: 1, lean: i > 150 && spot === 'park.pond' ? 1 : 0 })
+        if (i % 7 === 0) other = JSON.parse(JSON.stringify(other)) as State
+        step(w, other, spot === 'park.kerbs' ? b(other) : { drive: 1, lean: i > 150 && spot === 'park.pond' ? 1 : 0 })
+        const r = one.ride as Wheel
+        if (one.fall) seen.add('fall')
+        if (r.air) seen.add('air')
+        if (one.rail) seen.add('rail')
+        if (r.wet) seen.add('water')
+        if (i % 200 === 0) expect(JSON.parse(JSON.stringify(other))).toEqual(JSON.parse(JSON.stringify(one)))
+      }
     }
-    expect(seen.size).toBe(3)
+    expect([...seen].sort()).toEqual(['air', 'fall', 'rail', 'water'])
   })
   it('never lets anybody fall who has let go of the keys, wherever he stands in the park', () => {
     for (const [name, at] of Object.entries(w.spots)) for (let seed = 1; seed <= 3; seed++) {
