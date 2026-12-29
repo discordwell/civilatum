@@ -439,6 +439,8 @@ export interface Wheel {
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
+  /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
+  log?: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
   cliff?: { pushed: number; over: number | null }
   /** Hands off in the water: the way to the nearest beach, east and south. */

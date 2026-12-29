@@ -42,7 +42,9 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
   const y = level === w.map.sea ? level + sea(s.tick * DT, r.at[0], r.at[2], level - bed).y : level
   const draft = (r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
+  const dry = r.wet < 0.25
   r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2
+  if (dry && r.wet >= 0.25 && Math.abs(r.v) > 1.2) say(s, 'splash', 1, r.at, clamp(Math.abs(r.v) / 9))
   if (r.wet < 0.01) r.wet = 0
   if (r.ring) {
     if (level - bed < SEA.off * r.radius) {

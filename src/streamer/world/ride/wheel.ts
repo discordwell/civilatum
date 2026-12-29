@@ -140,6 +140,9 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
 function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number): boolean {
   const f = feel(s)
   const edge = edgeOf(s, r)
+  // A log one runs on without ever steadying it rolls faster and faster.
+  const pedals = key.drive !== 0 && r.wet > 0.7 && !r.ring
+  if (pedals || r.log) r.log = clamp((r.log ?? 0) + (pedals ? DT / SEA.rolls : -DT / SEA.calms)) || undefined
   const out = Math.sign(r.lean) || 1
   const far = Math.abs(r.lean)
   const alone = Math.abs(key.lean) < 0.1
@@ -161,6 +164,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     // Standing he pedals to stay on, and one sees it.
     const t = s.tick * DT + (s.seed % 89)
     push += (byV(LEAN.unrest, r.v) + r.wet * 1.4) * f.wobble * (Math.sin(t * 2.6) * 0.6 + Math.sin(t * 4.3 + 1) * 0.4)
+    if (r.log) push += SEA.rocks * r.log * r.log * f.wobble * Math.sin(t * 2.3)
     push += shake * clamp(Math.abs(r.v) / 8, 0, 1.4) * f.wobble * (roll(s) * 2 - 1) * 3
     push += r.lip * 0.7
     r.leanV += (push - (LEAN.damp / f.weight / (1 + 0.3 * heavy(s))) * r.leanV) * DT
