@@ -118,13 +118,15 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const flown = c.air > 12 || !!c.bug.top
   const nose = wrap(c.yaw + boot)
   const goes = fast > 4 ? wrap(Math.atan2(-v[2], v[0]) + (m.stern ? Math.PI : 0)) : flown && !first ? m.yaw : nose
+  // Its tail wags on ice, and the picture does not.
+  const slips = clamp(c.slip ?? 0)
   // Spun round in the air he comes down backwards: it waits to see which way it will be.
-  const want = flown ? goes : wrap(nose + wrap(goes - nose) * 0.6 * clamp((ahead_ - 1) / 4))
+  const want = flown ? goes : wrap(nose + wrap(goes - nose) * mix(0.6, 0.92, slips) * clamp((ahead_ - 1) / 4))
   if (first) m.yaw = want
   // It swings round and never whips.
   else if (!loop) for (let left = dt; left > 1e-6; left -= 0.05) {
     const t = Math.min(0.05, left)
-    m.turning += (clamp(wrap(want - m.yaw) * (flown ? 2 : 5.5), -3.2, 3.2) - m.turning) * (1 - Math.exp(-t * 18))
+    m.turning += (clamp(wrap(want - m.yaw) * (flown ? 2 : mix(5.5, 1.6, slips)), -3.2, 3.2) - m.turning) * (1 - Math.exp(-t * 18))
     m.yaw = wrap(m.yaw + m.turning * t)
   }
   m.behind = to(m.behind, ahead_ < -1.5 && !flown && !s.fall ? 1 : 0, 2.2)
