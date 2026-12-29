@@ -162,6 +162,8 @@ export const CHAT = {
   answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
   demandPoints: 2.5,
   excusePoints: 0.5, // something said to a demand
+  /** A line he typed answers a question that has been there for so long: till then he was writing about something else. */
+  ownAfterSec: 2.5,
   /** Select or point at an ask and talk this long into the microphone: answered. */
   answerTalkSec: 1.5,
   /** An answer lifts chat for this long. */

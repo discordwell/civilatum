@@ -29,7 +29,7 @@ export const voiceAction = (r: VoiceReading): SensesAction => ({
 })
 
 /** A caption as the words the sim matches names and exclamations in. Null for an empty interim caption. */
-export function heardAction(text: string, final: boolean): SensesAction | null {
+export function heardAction(text: string, final: boolean): Extract<SensesAction, { type: 'stream/heard' }> | null {
   const words = oneDeadwatch(text).split(/\s+/).filter((w) => w.length > 0)
   return words.length === 0 ? null : { type: 'stream/heard', words, final }
 }
