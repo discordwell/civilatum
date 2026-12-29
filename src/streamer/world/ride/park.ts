@@ -263,10 +263,10 @@ const smooth = (a: number, b: number, x: number): number => {
 }
 function land(x: number, z: number): number {
   const far = Math.hypot(x, z)
-  let y = far > 104 ? -7 * smooth(104, 122, far) : 0
+  let y = far > 138 ? -7 * smooth(138, 154, far) : 0
   // Two hills behind the course: 14 degrees on the left one, 28 on the right one.
   for (const [hx, steep, high] of [[-34, 14, 8], [26, 28, 11]] as const) {
-    const d = Math.hypot((x - hx) * 0.8, z + 82) - 3
+    const d = Math.hypot((x - hx) * 0.8, z + 108) - 3
     y = Math.max(y, high * smooth(0, 1, 1 - (d * tan(steep)) / (high * 1.5)))
   }
   const pond = Math.hypot(x - POND.x, z - POND.z)
@@ -274,14 +274,14 @@ function land(x: number, z: number): number {
   return y
 }
 function paint(x: number, z: number): Paint {
-  if (Math.hypot(x, z) > 106) return { floor: 'sand', tint: C.sand }
+  if (Math.hypot(x, z) > 141) return { floor: 'sand', tint: C.sand }
   if (Math.max(Math.abs(x) / 74, Math.abs(z) / 58) <= 1 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1)
     return { floor: 'plate', tint: Math.abs(x) < 26 && Math.abs(z) < 38 ? C.plate : C.dark }
   return { floor: 'grass', tint: Math.sin(x / 9) * Math.cos(z / 11) > 0.2 ? C.fresh : C.grass }
 }
 
 const place: Place = {
-  id: 'plate', file: 'park', x: 0, z: 0, rx: 128, rz: 128,
+  id: 'park', file: 'park', x: 0, z: 0, rx: 160, rz: 160,
   *build(site) {
     for (const part of [north, east, south, west, middle]) {
       part(site)
@@ -297,7 +297,7 @@ const [E, N, W, S] = [0, Math.PI / 2, Math.PI, -Math.PI / 2]
 const SPOTS: readonly (readonly [string, number, number, number, number?])[] = [
   ['kerbs', -62, NORTH, E], ['stairs', -31, NORTH, E], ['cobbles', 7, NORTH, E], ['slope', 32, NORTH, E], ['gaps', EAST, -46, S], ['beams', 60, SOUTH, W],
   ['narrow', 24, SOUTH, W, BEAM], ['ice', -11, SOUTH, W], ['pond', -34, SOUTH, W], ['loop', LOOP[0] - 1.7, 38, N], ['fan', WEST, 6, N], ['pipe', WEST + 28, -11, N],
-  ['ramp', 0, 0, E], ['tower', TOWER[0], 0, S, TOWER[1]], ['wire', TOWER[0], 0, N, TOWER[1]], ['hill', -34, -84, S], ['steep', 26, -84, S],
+  ['ramp', 0, 0, E], ['tower', TOWER[0], 0, S, TOWER[1]], ['wire', TOWER[0], 0, N, TOWER[1]], ['hill', -34, -108, S], ['steep', 26, -108, S],
 ]
 
 /** The way round, for people who follow it. */
@@ -308,7 +308,7 @@ export const COURSE: readonly (readonly [number, number])[] = [
 export const LEAPS: readonly Leap[] = GAPS.map((_, i) => ({ from: [EAST, DECKS[i]![1]], to: [EAST, DECKS[i + 1]![0]], need: (['tap', 'held', 'thunk'] as const)[i]! }))
 
 export const park: MapDef = {
-  id: 'park', half: 128, sea: -2.4, land, paint, places: [place],
+  id: 'park', half: 160, sea: -2.4, land, paint, places: [place],
   weather: { top: hex(0x4db4f0), low: hex(0xdcf1fb), sun: [-0.45, 0.74, 0.5], glow: [1.08, 1.02, 0.92], shade: [0.62, 0.64, 0.86], haze: [80, 420], clouds: 0.35, rain: 0 },
   start: { at: [-6, 0, 18], yaw: 0.5 },
 }

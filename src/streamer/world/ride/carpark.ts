@@ -11,7 +11,7 @@ const LOT = { x: 128, z: 104 }
 /** The banked bend: round this point, from this radius to that, on the west side; and the hill, and the pond. */
 const BANK = { x: -76, z: 12, from: 24, to: 46, high: 9 }
 const HILL = { x: -58, z: -76, r: 34, high: 8.5 }
-const POND = { x: 96, z: 78, r: 17 }
+const POND = { x: 110, z: 86, r: 15 }
 const ICE = { x: 40, z: 66, r: 13 }
 const TOP = 0
 
@@ -170,7 +170,7 @@ function build(site: Site) {
   site.spot('pins', 38, -30, Math.PI / 2)
   site.spot('eight', 0, 44, Math.PI / 2)
   site.spot('trampoline', -14, 90, Math.PI / 2)
-  site.spot('pond', 60, 90, 0.25)
+  site.spot('pond', 72, 94, 0.2)
   site.way({ id: 'lap', loop: true, points: LAP.map(([x, z]): V3 => [x, clamp(land(x, z), -1, 20), z]) })
 }
 

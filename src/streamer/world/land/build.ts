@@ -200,7 +200,8 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     if (i % 4 === 0) yield* rest()
   }
   const { at: [sx, sy, sz], yaw } = map.start
-  spots.start = { at: [sx, Math.max(sy, heightAt(land, sx, sz) || 0), sz], yaw }
+  // On what is built there, where that is higher than the land.
+  spots.start = { at: [sx, Math.max(sy, heightAt(land, sx, sz) || sy), sz], yaw }
   for (const [i, p] of map.places.entries()) {
     spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
     const work = p.build(siteOf(p, i))

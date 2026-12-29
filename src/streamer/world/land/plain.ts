@@ -1,6 +1,6 @@
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { program, type Program } from '../../deadwatch/looks/gl'
-import type { Copies, Eye, Look, Painter, RGB, Shot, State, World } from '../types'
+import type { Copies, Eye, Look, Painter, Prop, RGB, Shot, State, World } from '../types'
 import { boxSeen, lens, sunEye } from './lens'
 import { air, copied, ground, sky, still, surface, water, wet } from './plainshaders'
 
@@ -71,6 +71,15 @@ export function plain(canvas: HTMLCanvasElement): Painter & { cost(): { triangle
   /** Everything that moves. */
   const live = points(new Float32Array(FLOATS), gl.STREAM_DRAW)
 
+  type Mesh = ReturnType<typeof make>
+  function make(draw: (s: Sink) => void) {
+    const s = new Sink()
+    draw(s)
+    let r = 0
+    for (let i = 0; i < s.n; i += FLOATS) r = Math.max(r, Math.hypot(s.data[i], s.data[i + 1], s.data[i + 2]))
+    return { r, ...many(s.data.slice(0, s.n)) }
+  }
+
   /** A world on the graphics card. */
   function load(w: World) {
     const { side, half, cell, y, floor, tint, road } = w.land
@@ -121,18 +130,21 @@ export function plain(canvas: HTMLCanvasElement): Painter & { cost(): { triangle
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     return { w, maps, chunks, ground: { vao, list }, water: { vao: pool, n: wets.length / 3 }, blocks: w.blocks.map((b) => ({ b, mesh: points(b.data) })),
-      copies: w.copies.map((c) => {
-        const make = (draw: (s: Sink) => void) => {
-          const s = new Sink()
-          draw(s)
-          let r = 0
-          for (let i = 0; i < s.n; i += FLOATS) r = Math.max(r, Math.hypot(s.data[i], s.data[i + 1], s.data[i + 2]))
-          return { r, ...many(s.data.slice(0, s.n)) }
-        }
-        return { c, near: make(c.prop.draw), far: c.prop.far ? make(c.prop.far) : null }
-      }) }
+      copies: w.copies.map((c) => ({ c, near: make(c.prop.draw), far: c.prop.far ? make(c.prop.far) : null })) }
   }
   let on: ReturnType<typeof load> | null = null
+  /** Copies that move (Actor.copies), this picture's. */
+  let moving: { c: Copies; near: Mesh; far: Mesh | null }[] = []
+  const meshes = new Map<Prop, { near: Mesh; far: Mesh | null }>()
+  function move(w: World, s: State): void {
+    moving = []
+    for (const a of w.actors) for (const { prop, at, n } of (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []) {
+      if (!meshes.has(prop)) meshes.set(prop, { near: make(prop.draw), far: prop.far ? make(prop.far) : null })
+      const all = new Float32Array(n * STRIDE).fill(1)
+      for (let i = 0; i < n; i++) all.set(at.subarray(i * 12, i * 12 + 12), i * STRIDE)
+      moving.push({ c: { prop, place: new Uint8Array(0), at: all, n }, ...meshes.get(prop)! })
+    }
+  }
   let spent = { triangles: 0, ms: 0 }
   const picked = new Float32Array(STRIDE * 20000)
 
@@ -186,7 +198,7 @@ export function plain(canvas: HTMLCanvasElement): Painter & { cost(): { triangle
     if (!shadow) gl.uniform1f(P.still.at('hero'), 1)
     put(live, heroFrom)
     use(shadow ? P.copiedShade : P.copied)
-    for (const { c, near, far } of copies) {
+    for (const { c, near, far } of [...copies, ...moving]) {
       const seen = c.prop.seen ?? Math.min(900, 60 + near.r * 70)
       const swap = far ? Math.min(seen, 20 + near.r * 14) : seen
       for (const [mesh, from, to] of [[near, -1e9, swap], [far, swap, seen]] as const) {
@@ -207,6 +219,7 @@ export function plain(canvas: HTMLCanvasElement): Painter & { cost(): { triangle
       if (gl.isContextLost()) return null
       if (on?.w !== w) on = load(w)
       const began = performance.now()
+      move(w, s)
       spent = { triangles: 0, ms: 0 }
       const { width, height } = canvas
       const shot = lens(eye, canvas.clientWidth || width, canvas.clientHeight || height)
