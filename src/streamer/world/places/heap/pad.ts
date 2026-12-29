@@ -1,8 +1,10 @@
-import { box, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { box, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { cone } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import type { Actor, Eye, Site, State, V3 } from '../../types'
-import { ARROW, CASE, picture } from './screen'
+import { ARROW, ASK, CASE, picture, type Trash } from './screen'
+import { bear } from './shape'
 
 // The mouse pad before the screen, and he is the mouse. Whoever stops where the arrow lies on the arrow, and jumps, has clicked:
 // the pad goes up with him, and the picture scrolls.
@@ -26,6 +28,9 @@ export interface Pad {
   /** The hamster has stopped: until this tick the screen is dark. */
   dark: number
   now: number
+  /** What the window asks; and the tick at which the cone on the case was deleted: 4 s later it is back. */
+  trash: Trash
+  cone: number
 }
 export const PAD = 'heap.pad'
 export const padOf = (s: State): Pad | undefined => s.cast[PAD] as Pad | undefined
@@ -40,20 +45,25 @@ export function padAt(me: Pad, tick: number): { y: number; v: number } {
 
 const pad: Actor<Pad> = {
   id: PAD, at: MIDDLE, wakes: 110, seen: 300,
-  begin: () => ({ up: 0, from: 0, since: -1000, clicked: -1000, quick: -1e6, dark: 0, now: 0 }),
+  begin: () => ({ up: 0, from: 0, since: -1000, clicked: -1000, quick: -1e6, dark: 0, now: 0, trash: { does: 'open', since: 0, items: 3412 }, cone: -1e6 }),
   step(me, s) {
     me.now = s.tick
     const [x, , z] = s.ride.at
     const { y, v } = padAt(me, s.tick)
     const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
     const here = Math.abs(dx) < HALF[0] && Math.abs(dz) < HALF[2]
-    const down = here && s.moments.some((m) => m.kind === 'land' && m.tick === s.tick)
+    // A click is a jump that comes down; whoever has the bug that he cannot jump squeaks.
+    const by = s.bugs.includes('jumpGone') ? 'squeak' : 'land'
+    const down = here && s.moments.some((m) => m.kind === by && m.tick === s.tick)
+    if (s.night && s.night > 0.6) me.dark = s.tick + 2
     if (down && s.tick - me.clicked > 10) {
       me.clicked = s.tick
       const on = Math.abs(dx - UP.x) < UP.r + 0.55 && Math.abs(dz - UP.z) < UP.r + 0.55
       say(s, 'click', on ? 3 : 1, s.ride.at, on ? 1 : 0.4)
-      if (on && !v && me.up < CLICKS) Object.assign(me, { up: me.up + 1, from: y, since: s.tick })
+      const [u, h] = [-dx * SCALE.u, dz * SCALE.v]
+      if (!clicks(me, s, u, h) && on && !v && me.up < CLICKS) Object.assign(me, { up: me.up + 1, from: y, since: s.tick })
     }
+    goesOn(me, s)
     // Nobody on it, and nobody up there: down it comes.
     if (!here && me.up && !v && Math.hypot(x, z + 70) > 40) Object.assign(me, { up: 0, from: y, since: s.tick })
   },
@@ -79,8 +89,49 @@ const pad: Actor<Pad> = {
     const [x, , z] = s.ride.at
     const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
     const here = Math.abs(dx) < HALF[0] + 3 && Math.abs(dz) < HALF[2] + 2 && s.ride.at[1] < CASE.y1 + 5
-    picture(sink, s, y / (STEP * CLICKS), here ? { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) } : null, s.tick < me.dark)
+    picture(sink, s, y / (STEP * CLICKS), here ? { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) } : null, s.tick < me.dark, me.trash)
+    falling(sink, me, s)
   },
+}
+
+/** What lies there on the glass: the buttons of the window. True if it was one of them. */
+function clicks(me: Pad, s: State, u: number, v: number): boolean {
+  const t = me.trash
+  const at = (k: { u: number; v: number }, a: number, b: number): boolean => Math.abs(u - k.u) < a && Math.abs(v - k.v) < b
+  const to = (does: Trash['does']): true => (Object.assign(t, { does, since: s.tick }), true)
+  if (t.does === 'asks') return at(ASK.yes, 3.2, 1.8) ? to('empties') : at(ASK.no, 3.2, 1.8) ? to('open') : true
+  if (t.does !== 'open') return true
+  if (at(ASK.empty, 5.6, 1.4)) return to('asks')
+  return v > 7.4 && at(ASK.shut, 1.6, 2) ? to('shut') : false
+}
+/** The bar fills, and one thing is gone: the cone on the monitor. Four seconds later it comes out of the sky again. */
+function goesOn(me: Pad, s: State): void {
+  const t = me.trash, age = s.tick - t.since
+  if (t.does === 'shut' && age > 60) Object.assign(t, { does: 'open', since: s.tick })
+  if (t.does === 'empties' && age === 80) {
+    t.items--
+    me.cone = s.tick
+    say(s, 'pop', 2, CONE)
+  }
+  if (t.does === 'empties' && age > 170) Object.assign(t, { does: 'open', since: s.tick })
+  if (s.tick - me.cone === BACK - 70) say(s, 'tonk', 2, HITS, 0.5)
+  if (s.tick - me.cone === BACK) {
+    t.items++
+    say(s, 'plop', 1, CONE)
+  }
+}
+const CONE: V3 = [-14.8, CASE.y1, -67.9], HITS = bear(196, 22.4, 47), BACK = 310
+let part: Sink | null = null
+function falling(sink: Sink, me: Pad, s: State): void {
+  const age = s.tick - me.cone
+  if (age >= 0 && age < BACK - 130) return
+  if (!part) cone((part = new Sink()))
+  // Out of the clouds, onto the rim, and from there to where it stood.
+  const [a, b] = [age - (BACK - 130), age - (BACK - 70)]
+  const arc = (p: V3, q: V3, u: number, high: number): V3 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u + high * u * (1 - u), p[2] + (q[2] - p[2]) * u]
+  const o = age < 0 || age >= BACK ? CONE : b < 0 ? arc([-60, 150, 60], HITS, a / 60, 30) : arc(HITS, CONE, b / 70, 34)
+  const wild = age < 0 || age >= BACK ? 0 : 1
+  stamp(sink, part, turned(o, 0.4 + wild * age * 0.1, wild * age * 0.17), 1.7)
 }
 
 export function pads(site: Site): void {
@@ -91,6 +142,6 @@ export function pads(site: Site): void {
     const [x, y] = s.ride.at
     if (!me || y < 6) return null
     const at = padAt(me, s.tick).y
-    return { at: [x * 0.35, 18.5 + at, -112.5], aim: [x * 0.2, 14.5 + at * 0.93, -72], up: [0, 1, 0], wide: 0.82 }
+    return { at: [x * 0.35, 18.5 + at, -112.5], aim: [x * 0.2, 14.5 + at * 0.93, -72], up: [0, 1, 0], wide: 0.96 }
   } })
 }

@@ -41,7 +41,7 @@ const LANE = 1.7
 const ASIDE = 2.9
 const DT = 1 / 60
 /** He gets his hat for it only if he has pushed so many metres. */
-export const EARNED = 90
+const EARNED = 90
 
 const road = (w: World): Track => trackOf(w.ways['heap.wide']!)
 /** Where his ball lies when it has got there, for whoever throws at it. */

@@ -19,7 +19,7 @@ export const ROOM = 25
 /** A flap in its east side, on that floor. */
 const FLAP = { z0: -63.6, z1: -59.4, y: 28.6 }
 /** The pencil from its top to the wide way. */
-export const PENCIL: readonly [V3, V3] = [[-9.4, 31.97, -54.2], [-8.3, 36.3, -43]]
+const PENCIL: readonly [V3, V3] = [[-9.4, 31.97, -54.2], [-8.3, 36.3, -43]]
 
 const grey = hex(0xe2d6c2), shade = hex(0xb9aa97), dark = hex(0x231f3d), ink = hex(0x302035), white = hex(0xfffaf0), sky = hex(0x3f8fe0), pane = hex(0xf2ede0),
   bar = hex(0x2a52b8), knob = hex(0xc9c2d6), red = hex(0xf0453c), green = hex(0x24b45a), yellow = hex(0xffc928)
@@ -81,11 +81,13 @@ function frame(s: Sink): void {
   box(s, { ...GLASS, o: on(12.6, -12, 1.05) }, [0.7, 0.34, 0.12], green, 1)
 }
 
-/** All that stands still on the glass: the desk, the window, its frame and its buttons. */
+/** The desk behind the window: a plate with studs, his wallpaper. */
 function still(s: Sink): void {
   patch(s, 0, 0, W, H, 0, sky)
-  // The desk behind the window is a grey plate with studs.
   for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) patch(s, -12.4 + i * 3.1, -9.2 + j * 3.1, 0.62, 0.5, 0.01, hex(0x57a2ea))
+}
+/** The window, its frame and its buttons. */
+function pane_(s: Sink): void {
   patch(s, 0.25, -0.75, 13.2, 9.1, 0.02, dark)
   patch(s, 0, -0.5, 13.2, 9.1, 0.03, pane)
   patch(s, 0, 7.45, 13.2, 1.15, 0.04, bar)
@@ -126,9 +128,40 @@ function icon(i: number): Sink {
   return (icons[i] = out)
 }
 
-/** What moves on it: the things as they scroll, and the pointer. `up`: how far it is scrolled, 0 to 1. */
-export function picture(sink: Sink, s: State, up: number, pad: { u: number; v: number } | null, asleep: boolean): void {
+/** What it asks: whether to empty it; a bar that fills; and what is left then. */
+export const ASK = { yes: { u: 3.6, v: -1.9 }, no: { u: -3.6, v: -1.9 }, empty: { u: -6.4, v: -8.55 }, shut: { u: 11.9, v: 7.45 } }
+export interface Trash { does: 'open' | 'asks' | 'empties' | 'shut'; since: number; items: number }
+const drawn = new Map<string, Sink>()
+const once = (id: string, make: (s: Sink) => void): Sink => {
+  let part = drawn.get(id)
+  if (!part) make((part = new Sink())), drawn.set(id, part)
+  return part
+}
+const lay = (sink: Sink, part: Sink): void => stamp(sink, part, turned([0, 0, 0], 0))
+
+function asks(sink: Sink, trash: Trash, age: number): void {
+  lay(sink, once('box', (s) => {
+    patch(s, -0.95, 0.35, 8.6, 4.1, 0.62, ink)
+    patch(s, -1.2, 0.6, 8.6, 4.1, 0.66, white)
+    patch(s, -1.2, 4, 8.6, 0.7, 0.7, bar)
+  }))
+  if (trash.does === 'empties') {
+    lay(sink, once('bar', (s) => patch(s, -1.2, -1, 7, 0.9, 0.72, knob)))
+    const u = Math.min(1, age / 80)
+    patch(sink, -1.2 - 6.8 * (1 - u), -1, 6.8 * u, 0.7, 0.75, green)
+  } else for (const [k, t] of [['no', 'Cancel'], ['yes', 'Empty']] as const) lay(sink, once(k, (s) => {
+    patch(s, ASK[k].u, ASK[k].v, 2.7, 0.95, 0.72, knob)
+    text(s, ASK[k].u, ASK[k].v, 0.76, t, 1.1)
+  }))
+  const line = trash.does === 'empties' ? `${trash.items.toLocaleString('en-US')} items` : `Empty Trash? ${trash.items.toLocaleString('en-US')} items`
+  lay(sink, once(line, (s) => write(s, { ...GLASS, o: on(-1.2, 1.5, 0.74) }, line, { high: 1.25, wide: 15.5, lines: 1, colour: ink, wobble: 0.4, fat: 0.62, stuff: FLAT })))
+}
+
+/** What moves on it: the things as they scroll, what it asks, and the pointer. `up`: how far it is scrolled, 0 to 1. */
+export function picture(sink: Sink, s: State, up: number, pad: { u: number; v: number } | null, asleep: boolean, trash: Trash): void {
   if (asleep) return patch(sink, 0, 0, W, H, 0.4, dark)
+  if (trash.does === 'shut') return pointer(sink, s, pad)
+  lay(sink, once('window', pane_))
   const shift = up * ROWS * 2 - 0.2
   for (let i = 0; i < THINGS.length; i++) {
     const [c, r] = [i % COLUMNS, Math.floor(i / COLUMNS)]
@@ -143,6 +176,7 @@ export function picture(sink: Sink, s: State, up: number, pad: { u: number; v: n
     patch(sink, u, v - 1.45, 1.2 * size, 0.13 * size, 0.06, knob)
   }
   patch(sink, ARROW.u, 3.1 - up * 6.2, 1.1, 1, 0.06, knob)
+  if (trash.does !== 'open') asks(sink, trash, s.tick - trash.since)
   pointer(sink, s, pad)
 }
 
@@ -162,16 +196,16 @@ function pointer(sink: Sink, s: State, pad: { u: number; v: number } | null): vo
     triangle(sink, [at(-g, 0.6 * g + 0.1, w), at(-g, -3.5 - g * 1.6, w), at(2.6 + g * 1.7, -2.5 - g * 0.3, w)], tint)
     sink.quad(at(0.42 - g, -2.5, w), at(1.0 - g * 0.8, -4 - g, w), at(1.75 + g, -3.7 - g, w), at(1.25 + g, -2.3, w), GLASS.z, tint, FLAT)
   }
-  shape(0.26, 0.5, ink)
-  shape(0, 0.55, white)
+  shape(0.26, 0.9, ink)
+  shape(0, 0.95, white)
   // A small yellow helmet.
   for (let i = 0; i < 8; i++) {
     const [a, b] = [(i / 8) * Math.PI, ((i + 1) / 8) * Math.PI]
-    const p = (q: number, k: number): V3 => at(0.35 + Math.cos(q) * k, 0.02 + Math.sin(q) * k * 0.85, k > 0.95 ? 0.6 : 0.65)
-    triangle(sink, [at(0.35, 0.02, 0.6), p(a, 1.05), p(b, 1.05)], ink)
-    triangle(sink, [at(0.35, 0.02, 0.65), p(a, 0.84), p(b, 0.84)], yellow)
+    const p = (q: number, k: number): V3 => at(0.35 + Math.cos(q) * k, 0.02 + Math.sin(q) * k * 0.85, k > 0.95 ? 1 : 1.05)
+    triangle(sink, [at(0.35, 0.02, 1), p(a, 1.05), p(b, 1.05)], ink)
+    triangle(sink, [at(0.35, 0.02, 1.05), p(a, 0.84), p(b, 0.84)], yellow)
   }
-  sink.quad(at(-0.7, -0.12, 0.66), at(1.55, -0.12, 0.66), at(1.55, 0.1, 0.66), at(-0.7, 0.1, 0.66), GLASS.z, yellow, FLAT)
+  sink.quad(at(-0.7, -0.12, 1.06), at(1.55, -0.12, 1.06), at(1.55, 0.1, 1.06), at(-0.7, 0.1, 1.06), GLASS.z, yellow, FLAT)
 }
 
 export function screen(site: Site): void {

@@ -11,8 +11,8 @@ import { roadAt } from './strata'
 // One thing in each layer that has noticed him: a carton that looks out, a wheel that keeps his company for a while, a sign that
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
 
-export const LIFE = 'heap.life'
-export interface Life {
+const LIFE = 'heap.life'
+interface Life {
   /** The carton: how far its lid is up. */
   lid: number
   /** The wheel: metres it has rolled beside him, and since when it lies there; it stands again once he is gone. */

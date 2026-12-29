@@ -53,25 +53,11 @@ export function onTrack(t: Track, d: number, right = 0): { at: V3; go: V3 } {
   const go = unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]])
   return { at: [p[0] + (q[0] - p[0]) * u - go[2] * right, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u + go[0] * right], go }
 }
-/** How far along it a point is, and how far to the right of it; looked for from `near` on, or all along. */
-export function beside(t: Track, [x, , z]: V3): { d: number; right: number } {
-  let best = { d: 0, right: Infinity }
-  for (let i = 1; i < t.at.length; i++) {
-    const [p, q] = [t.at[i - 1]!, t.at[i]!]
-    const [dx, dz] = [q[0] - p[0], q[2] - p[2]]
-    const l = dx * dx + dz * dz || 1
-    const u = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[2]) * dz) / l))
-    const [ex, ez] = [x - p[0] - dx * u, z - p[2] - dz * u]
-    const off = Math.hypot(ex, ez)
-    if (off < Math.abs(best.right)) best = { d: t.far[i - 1]! + (t.far[i]! - t.far[i - 1]!) * u, right: Math.sign(dx * ez - dz * ex) * off }
-  }
-  return best
-}
 
 // ---- flat
 
 /** Whoever has rolled over him, how, and since when: plain JSON, kept by the ball that did it. */
-export interface Pressed { tick: number; from: V3; go: V3; yaw: number; on: number }
+export interface Pressed { tick: number; from: V3; go: V3; yaw: number }
 
 /** Does a ball at `o` that comes at `v` metres a second along `go` run into him? */
 export function meets(s: State, o: V3, go: V3, v: number): Pressed | null {
@@ -79,7 +65,7 @@ export function meets(s: State, o: V3, go: V3, v: number): Pressed | null {
   const { at } = s.ride
   const [dx, dy, dz] = [at[0] - o[0], at[1] + 1.2 - o[1], at[2] - o[2]]
   if (Math.abs(dy) > 2.6 || Math.hypot(dx, dz) > BALL + 0.76 || dx * go[0] + dz * go[2] < -1.6) return null
-  return { tick: s.tick, from: at, go, yaw: s.ride.yaw, on: Math.hypot(dx, dz) }
+  return { tick: s.tick, from: at, go, yaw: s.ride.yaw }
 }
 
 /**
@@ -110,7 +96,6 @@ export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number,
     r.at = [p.from[0], g?.y ?? p.from[1], p.from[2]]
     r.up = g?.n ?? [0, 1, 0]
     r.air = 0
-    p.on = 0
   }
   if (age < FLAT) return false
   s.held = null

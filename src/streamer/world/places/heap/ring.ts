@@ -12,7 +12,7 @@ const CORE = 0.32, N = 44
 
 const mid = RING.at[1] + RING.hole - 0.2
 /** Its middle; x the way one goes through, z to the right, y up. */
-export const ringFrame: Frame = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
+const ringFrame: Frame = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
 
 const on = (a: number, r: number, x: number): V3 => {
   const f = ringFrame

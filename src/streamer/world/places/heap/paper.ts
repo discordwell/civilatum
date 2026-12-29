@@ -27,7 +27,6 @@ export interface Thrown {
   pressed: Pressed | null
   now: number
 }
-export const thrownOf = (s: State): Thrown | undefined => s.cast[THROW] as Thrown | undefined
 
 /** Where they come from: over the plate, out of the clouds; and where they hit the rim. */
 const CLOUD: V3 = [-26, 118, 330]
