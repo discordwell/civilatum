@@ -78,7 +78,6 @@ function rig({ ctx, dest }: Out): Rig {
 const mapOf = (s: State): string => `${s.map}/${s.seed}`
 
 export function ears() {
-  cook()
   let r: Rig | null = null
   let told = -1
   let run = ''
@@ -330,6 +329,7 @@ export function ears() {
   function play(it: Rig, id: BandId, s: State, m: Mood, t: number, dt: number, look: Hearing) {
     const { mx } = it
     if (it.band.id !== id) {
+      cook(id)
       it.band.it?.hush(t)
       const made: Record<BandId, () => Band | null> = {
         organ: () => organ(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => (look.dull ?? 0) > 0.3) : null), thunk: () => null, mouth: () => null, none: () => null,

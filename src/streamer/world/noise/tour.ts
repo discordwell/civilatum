@@ -37,8 +37,8 @@ const CREATURES = [
 
 export const TOUR: readonly Chapter[] = [
   {
-    id: 'floors', title: 'What he rolls on', ask: 'Can you tell with closed eyes what is under the wheel?', sec: FLOOR_IDS.length * 1.5, ride: 'wheel', look: { band: 'none' },
-    script: (t) => ({ v: 8, lean: 0, floor: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.5))], tells: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.5))] }),
+    id: 'floors', title: 'What he rolls on', ask: 'Can you tell with closed eyes what is under the wheel?', sec: FLOOR_IDS.length * 1.35, ride: 'wheel', look: { band: 'none' },
+    script: (t) => ({ v: 8, lean: 0, floor: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.35))], tells: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.35))] }),
   },
   {
     id: 'over', title: 'Nearly over, and over', ask: 'Do you want to press a key before he falls? Is the save worth it?', sec: 19, ride: 'wheel', look: { band: 'organ' },
@@ -83,7 +83,7 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'rally', title: 'Cone Rally', ask: 'A marching band that runs along beside the race.', sec: 31, ride: 'racer', look: { style: 'toy' },
+    id: 'rally', title: 'Cone Rally', ask: 'A marching band that runs along beside the race.', sec: 28.5, ride: 'racer', look: { style: 'toy' },
     script(t) {
       const v = t < 1.5 ? 0 : t < 23 ? Math.min(28, (t - 1.5) * 4.4) : t < 24 ? 14 : 0
       const cones = t > 10 && t < 12.6 && turnOf(t - 10, 0.2).begins
@@ -104,7 +104,7 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'exit', title: 'Last Exit', ask: 'The radio loses the station in every bend, and nobody in this car is ever quiet.', sec: 33, ride: 'family', look: { style: 'storm' },
+    id: 'exit', title: 'Last Exit', ask: 'The radio loses the station in every bend, and nobody in this car is ever quiet.', sec: 31, ride: 'family', look: { style: 'storm' },
     script(t, s) {
       const say: Act['say'] = at(t, 0.1) ? [['door', 0.8]] : at(t, 7) ? [['say', 1, 'mom: Left, dear.']] : at(t, 9.2) ? [['say', 1, 'kid: Are we there yet?']] : at(t, 17) ? [['say', 1, 'grandma: That was a nice lamp.']] : at(t, 21.5) ? [['squeak']] : at(t, 22.4) ? [['say', 1, 'kid: AGAIN']] : at(t, 26) ? [['swallow', 1, undefined, 3]] : at(t, 28.4) ? [['snore', 1, undefined, 3]] : []
       if (s.ride.kind === 'car') s.ride.load = { n: 9, high: 3, lean: 0.4, leanV: 0, danger: t > 11 && t < 16 ? 0.95 * Math.sin(((t - 11) / 5) * Math.PI) : 0 }
@@ -132,14 +132,14 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'once', title: 'Heard once, and remembered', ask: 'The little ones: the arrow, the button, the basket, the hats.', sec: SPECIAL_IDS.length * 0.85 + 1, ride: 'wheel', look: { band: 'none' },
+    id: 'once', title: 'Heard once, and remembered', ask: 'The little ones: the arrow, the button, the basket, the hats.', sec: SPECIAL_IDS.length * 0.72 + 1, ride: 'wheel', look: { band: 'none' },
     script(t, s) {
-      const { i, begins } = turnOf(t, 0.85)
+      const { i, begins } = turnOf(t, 0.72)
       if (i >= SPECIAL_IDS.length) return { v: 0, lean: 0, floor: 'grass', tells: '' }
       if (SPECIAL_IDS[i] === 'plop') {
         // Three hats, one on the other.
-        const u = t - i * 0.85
-        if ([0, 0.25, 0.5].some((x) => at(u, x + 0.01))) return { v: 0, lean: 0, floor: 'grass', say: [['hat', 1, (s.hats = [...s.hats, 'cone']).at(-1), 1]], tells: 'three hats' }
+        const u = t - i * 0.72
+        if ([0, 0.2, 0.4].some((x) => at(u, x + 0.01))) return { v: 0, lean: 0, floor: 'grass', say: [['hat', 1, (s.hats = [...s.hats, 'cone']).at(-1), 1]], tells: 'three hats' }
         return { v: 0, lean: 0, floor: 'grass', tells: 'three hats' }
       }
       return { v: 0, lean: 0, floor: 'grass', say: begins ? [['sound', 1, SPECIAL_IDS[i], 3]] : [], tells: SPECIAL_IDS[i] }
