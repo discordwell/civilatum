@@ -34,7 +34,7 @@ export function gossip(r: Trip, s: State) {
         break
       }
       case 'bites': case 'handbag': case 'sneeze': case 'jump': case 'landed': case 'over': case 'heave': case 'hears': case 'bonk': speak(r, s, kind as Cause); break
-      case 'nudge': speak(r, s, 'nudge'); break
+      case 'nudge': case 'shoved': speak(r, s, kind); break
       case 'quiet': {
         // The last word may be finished.
         const { now } = talk
