@@ -23,6 +23,8 @@ const PLANKS: readonly Frame[] = [0, 1, 2].map((i) => {
   const z = unit(cross(x, [0, 1, 0]))
   return { o: mul(add(a, b), 0.5), x, y: cross(z, x), z }
 })
+/** Where one ends and the next begins, in metres along the way. */
+export const ends = (): number[] => [0, 1, 2, 3].map((i) => FROM + i * (LONG + 0.3) - 0.15)
 /** It turns over the barrel: `roll` its right side down, `nose` its far end down. */
 function lies(f: Frame, { roll, nose }: Tip): Frame {
   const [c, s, cn, sn] = [Math.cos(roll), Math.sin(roll), Math.cos(nose), Math.sin(nose)]
