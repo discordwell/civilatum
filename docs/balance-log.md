@@ -50,7 +50,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing until a game is swapped in, but for the few seconds after midnight.
 - **Measured** (a person who talks and does nothing else all of day 5; interest every 30 s): Cone Rally as one endless round 55 63 61 47 33 21 13 12 11 10 10 11
   and $14k, won round after round 55 63 61 47 46 54 39 27 55 49 34 23 and $21k; Big Cheese (beta) $26k and $27k, 1.0 $37k. Silent and not even at the
-  keys 2 to 5 and $3k, and the stream still lasts to midnight.
+  keys 2 to 5 and $3k, and the stream still lasts to midnight. The new games take the autopilot 41 to 127 s, twice to three times the old ones. With the
+  words of the ladder turned to 'world' for a try, seeds 1 to 6, the day a run publishes: person 10 8 8 9 9 9 before, 10 10 10 10 10 9 with the first
+  four car games, 10 10 10 11 11 11 with the three cheeses, 11 11 11 11 11 14 with seven; beginner 11 12 12 12 12 12, then 11 12 12 12 12 14, 14 14 15 15 16 16
+  and 12 13 13 14 15 19. Big Cheese 1.0 has no measured row yet. So the build wants to go a tenth or two faster once they are in.
 ## 2026-12-29: Cone Rally on the open world's engine, first numbers
 
 - **What**: three laps against five ducks. How much of what they could do the ducks do: 0.87, 0.91, 0.95 and 1 in the four cups (`games/coneRally/cups.ts` `field`);

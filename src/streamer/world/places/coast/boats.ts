@@ -119,7 +119,7 @@ export function boats(site: Site): (s: State, out: Bird[]) => void {
   const [px, pz] = [FIRST.x - Math.cos(YAW) * 4.3, FIRST.z + Math.sin(YAW) * 4.3]
   const low = site.land(px, pz)
   site.draw((s) => block(s, turned([px, low + 0.2, pz], YAW, 0, 0.13), [1.65, 0.05, 0.85], hex(0xd9b08b), 0.02, STUFF.wood), { solid: true, floor: 'wood', seen: 260 })
-  find(site, 'fish', RAFT.x, RAFT.z, { on: 'coast.raft', at: [0.9, 0.2, 0] })
+  find(site, 'fish', RAFT.x, RAFT.z, { on: 'coast.raft', at: [0.2, 1.05, 0] })
   return (s, out) => {
     const me = s.cast[ID] as Boats | undefined
     if (!me) return
@@ -136,6 +136,8 @@ const RAFTS: Prop = { id: 'coast-raft', seen: 420, draw(s) {
   const f = turned([0, 0, 0], 0)
   for (let k = 0; k < 6; k++) block(s, { ...f, o: [-2.2 + k * 0.88, 0.32, (k % 2) * 0.1] }, [0.4, 0.11, 2.3], k % 2 ? WOOD : hex(0xd9b08b), 0.03, STUFF.wood)
   for (const z of [-1.5, 1.5]) tube(s, [-2.5, -2.3, 0, 2.3, 2.5].map((x) => ({ o: [x, -0.08, z] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: Math.abs(x) > 2.4 ? 0.3 : 0.42, rz: Math.abs(x) > 2.4 ? 0.3 : 0.42 })), { c: hex(0x35d3cb), stuff: STUFF.gloss, segs: 9 })
+  // What the bowl stands on.
+  line(s, f, [0.2, 0.42, 0], [0.2, 1.3, 0], 0.5, WOOD, 9)
   line(s, f, [-2.2, 0.3, -1.9], [-2.2, 3.4, -1.9], 0.07, WOOD, 6)
   s.quad([-2.2, 3.3, -1.9], [-1.0, 3.05, -1.9], [-1.1, 2.65, -1.85], [-2.2, 2.6, -1.9], [0, 0, 1], white, STUFF.cloth)
   s.quad([-2.2, 2.6, -1.92], [-1.1, 2.65, -1.87], [-1.0, 3.05, -1.92], [-2.2, 3.3, -1.92], [0, 0, -1], white, STUFF.cloth)

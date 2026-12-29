@@ -39,12 +39,12 @@ export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   baseplate: 'old',
   trailWest: 'world',
   carGame: 'world',
-  coneRally: 'old',
-  flipLot: 'old',
+  coneRally: 'world',
+  flipLot: 'world',
   lastExit: 'world',
-  mouseGame: 'old',
-  bigCheeseBeta: 'old',
-  bigCheese: 'old',
+  mouseGame: 'world',
+  bigCheeseBeta: 'world',
+  bigCheese: 'world',
 }
 export const onWorld = (tier: Tier): boolean => ENGINE[TIERS[tier]!.build] === 'world'
 

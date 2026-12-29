@@ -51,8 +51,7 @@ it('a donation that says nothing is not answered as if it did', () => {
 // Regression (2026-12-28): 'PIGEON??' is one word, so it was taken for noise, and a wave of FASTER left no room for it.
 it('a word of his is thrown back at him, however loud chat is', () => {
   const s = fixtureState('midRun')
-  // While something big has the stage nobody answers him: the fixture may stand in the middle of it.
-  for (let t = 0; t < 60 && typeof stageOf(s)?.loud === 'number'; t += TICK_SEC) step(s, TICK_SEC)
+  while (stageOf(s)) step(s, TICK_SEC) // a crash or a big win would have chat to itself
   for (let round = 0; round < 8; round++) {
     s.chat.log = []
     dispatch(s, { type: 'stream/heard', words: ['my', 'pigeon', 'is', 'a', 'genius'], final: true })

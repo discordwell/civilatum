@@ -4,6 +4,7 @@ import { bathDuck } from '../../cast'
 import { brought } from '../../isle/lift'
 import { mix, rise } from '../../land/noise'
 import { sea } from '../../ride/sea'
+import { throwHim } from '../../ride'
 import { say } from '../../ride/moments'
 import { board } from '../../signs'
 import { STUFF, type Actor, type Lens, type Road, type Site, type State } from '../../types'
@@ -56,6 +57,16 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
         say(s, 'calm', 1, r.at, 0, 'out')
       }
       if (me.came && s.tick % 480 === 200) say(s, 'snore', 1, sit.o)
+    },
+    // Whoever runs into her is put at the foot of the hill, asleep as she is.
+    body: (me) => (me.came ? [{ shape: 'box', f: { ...sit, o: atIn(sit, [0, 0.9, 0]) }, half: [0.9, 0.9, 0.75], floor: 'cloth' }] : []),
+    hit(_me, _i, hard, s) {
+      if (hard < 1.2 || s.fall || s.held) return
+      const [dx, dz] = [s.ride.at[0] - CHAIR.x, s.ride.at[2] - CHAIR.z]
+      const l = Math.hypot(dx, dz) || 1
+      throwHim(s, [(dx / l) * 7, 7.5, (dz / l) * 7], true)
+      say(s, 'snore', 2, sit.o)
+      say(s, 'boing', 2, sit.o, 0.5)
     },
     draw(me, sink, s, shot) {
       // Far out, from the left to the right, somebody took a wrong turn at the rally.

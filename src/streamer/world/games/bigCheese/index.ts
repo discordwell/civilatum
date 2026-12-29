@@ -13,6 +13,7 @@ import { inShaft } from './end'
 import * as oddly from './oddview'
 import { Over } from './Over'
 import * as opening from '../../places/plate/opening'
+import * as painting from './paint'
 import * as rounds from './rounds'
 import { begin, bot, FLAG, input, keep, key, showing, step, type Rules } from './rules'
 
@@ -28,15 +29,19 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   input, keep, step, key,
   holds: (r) => r.pause !== null,
   eye(r, s, w, own) {
-    const now = oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
+    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
     // The title first, and from there over to whatever eye it is then.
     return (r.end ? last.eye(r.end, s) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own) : null) ?? now
   },
-  look: (r, s) => (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r),
+  look(r, s) {
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
+    return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
+  },
   draw(r, sink, s, w, shot) {
     oddly.draw(r.odd, sink, s, shot)
     if (r.open) opening.draw(r.open, sink)
     if (r.end) last.draw(r.end, sink, s, w, shot)
+    painting.draw(r.paint, sink, s, w, shot)
     rounds.draw(sink, s, w, shot, r.level)
     if (!beta || Math.hypot(FLAG.x - shot.at[0], FLAG.z - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0

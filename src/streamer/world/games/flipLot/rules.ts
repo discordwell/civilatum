@@ -24,7 +24,8 @@ export const rules: Game<Evening> = {
   goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
   linger: LINGER,
   eye,
-  look: (r, s) => ({ ...light(r, EVENING.long), band: 'surf', hush: hushed(r, s) }),
+  look: (r) => light(r, EVENING.long),
+  hear: (r, s) => ({ band: 'surf', hush: hushed(r, s) }),
   draw(r, sink, s, w) {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
