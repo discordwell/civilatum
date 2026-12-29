@@ -182,16 +182,18 @@ export const worldPlays = (s: WorldTest, i: Input, { game }: Loaded): boolean =>
 
 // ---------- saved and back ----------
 
-/** The stream has long heard of the others when a playtest is saved: they go out within a second. */
-const SAVED = 30
+/** The stream and the ears have long heard of the older ones when a playtest is saved. */
+const SAVED = 20
 
 /**
- * As it is saved, every two seconds: a tenth of a millimetre is as good as thirteen digits, and a third of their room. The
- * island with 250 things in the air at once and everybody awake is 53 kB, a minute's play on it 12 (2026-12-28).
+ * As it is saved, every two seconds: a millimetre is as good as thirteen digits, and a quarter of their room. Big Cheese is 30 kB
+ * after some minutes, half of it the climb in its basket, and 63 with all 262 loose things knocked about and everybody awake at
+ * once (2026-12-28).
  */
 export function packed(s: WorldTest): WorldTest {
   const old = Math.max(0, s.moments.length - SAVED)
-  return shorter({ ...s, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e4) as WorldTest
+  const world = { ...s.world, moments: s.world.moments.slice(-SAVED) }
+  return shorter({ ...s, world, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e3) as WorldTest
 }
 
 /** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */
