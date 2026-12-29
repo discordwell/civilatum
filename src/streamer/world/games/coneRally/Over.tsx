@@ -3,10 +3,9 @@ import { CUPS, LAPS } from './cups'
 import { END, since } from './end'
 import { Marker } from './marker'
 import type { Rally } from './state'
-import './over.css'
 
 // What lies over the race, all of it in marker pen on strips of tape: the lap, the clock, the next gate, his place. In a small
-// tile only the lap and the place.
+// tile only the lap and the place. Its style is over.css, which view.tsx loads: Node cannot.
 
 const two = (n: number) => String(Math.floor(n)).padStart(2, '0')
 export const clock = (ticks: number): string => `${Math.floor(ticks / 3600)}:${two((ticks / 60) % 60)}.${Math.floor((ticks / 6) % 10)}`
@@ -56,7 +55,7 @@ const Written = ({ text }: { text: string }) => <foreignObject x="0" y="-7" widt
 function Result({ r, s }: { r: Rally; s: { tick: number } }) {
   const place = r.order.indexOf('him') + 1
   // Whoever is a duck is a duck. Number 7 is in it too.
-  const names = r.order.map((who) => (who === 'him' ? 'MOUSE' : 'DUCK'))
+  const names: string[] = r.order.map((who) => (who === 'him' ? 'MOUSE' : 'DUCK'))
   names.splice(r.seventh, 0, 'CONE')
   void s
   return <div className="rally-result">

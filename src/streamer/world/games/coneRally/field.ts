@@ -33,9 +33,9 @@ export function planFor(t: Track, who: Who, lap: number): Plan {
 }
 
 /** The box round what a duck drives, as others bump into it. */
-export function bodyOf(car: Car, half: V3, low: number): Body {
+export function bodyOf(car: Car, half: V3, low: number, mass: number): Body {
   const f = frameOf(car)
-  return { shape: 'box', f: { ...f, o: atIn(f, [0, low + half[1], 0]) }, half, floor: 'rubber', v: speedOf(car), turn: car.spin[1], bounce: 0.2 }
+  return { shape: 'box', f: { ...f, o: atIn(f, [0, low + half[1], 0]) }, half, floor: 'rubber', v: speedOf(car), turn: car.spin[1], bounce: 0.2, mass }
 }
 const HIS: V3 = [2.3, 0.75, 1.3]
 
@@ -65,7 +65,7 @@ function swerve(d: Duck, w: World, r: Rally, all: readonly Duck[], him: Car): nu
     const far = gap(t, d.s, s)
     const close = d.car.v - v
     if (far < -3.5 || far > 6 + Math.max(0, close) * 1.4) return
-    const free = KINDS[d.who].half[2] + wide + 0.5, side = d.off - off
+    const free = KINDS[d.who].half[2] + wide + 0.8, side = d.off - off
     if (Math.abs(side) > free) return
     if (far > 3 && close < 0.3) return
     // To the side it is on already, unless there is no room there.
@@ -205,16 +205,16 @@ export const field: Actor<Field> = {
   step(me, s, w) {
     const r = s.game as Rally
     if (!r || (r.done && since(r, s) >= END.cut)) return
-    const his: Near = { actor: field as Actor, i: -1, body: bodyOf(s.ride as Car, HIS, 0.35) }
-    const all: Near[] = me.ducks.map((d, i) => ({ actor: field as Actor, i, body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low) }))
+    const his: Near = { actor: field as Actor, i: -1, body: bodyOf(s.ride as Car, HIS, 0.35, CARS.racer.mass) }
+    const all: Near[] = me.ducks.map((d, i) => ({ actor: field as Actor, i, body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low, KINDS[d.who].mass) }))
     me.ducks.forEach((d, i) => {
       const others = all.filter((o) => o.i !== i && solids(me).includes(me.ducks[o.i]))
       if (!s.fall) others.push(his)
       stepDuck(d, w, s, r, me, others)
-      all[i] = { ...all[i], body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low) }
+      all[i] = { ...all[i], body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low, KINDS[d.who].mass) }
     })
   },
-  body: (me) => solids(me).map((d) => bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low)),
+  body: (me) => solids(me).map((d) => bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low, KINDS[d.who].mass)),
   hit(me, i, hard, s) {
     const d = solids(me)[i]
     if (d && hard > 2) d.bumped = s.tick

@@ -266,6 +266,8 @@ export interface Body {
   /** How it moves, and how fast it turns to the left (radians a second): whoever stands on it is carried along. */
   v?: V3
   turn?: number
+  /** What it weighs, if it gives way to a car as a car does (ride/cars.ts `mass`): left out, it is as heavy as he is or does not give at all. */
+  mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
 }

@@ -6,6 +6,7 @@ import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
 import './isle/isle.css'
+import './games/coneRally/over.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {

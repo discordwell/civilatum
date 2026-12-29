@@ -4,6 +4,7 @@ import { heart } from '../../ride/cars'
 import type { Eye, State, V3, World } from '../../types'
 import { pointAt, yawAt } from './course'
 import { trackFor } from './cups'
+import { fieldOf } from './field'
 import { END, endEye, since } from './end'
 import { GO } from './start'
 import type { Rally } from './state'
@@ -11,7 +12,7 @@ import type { Rally } from './state'
 // Where the race lends an eye of its own: behind the grid before the start, and far back and low as they all fly out of the
 // tip, so that they stand against the sky. Over and back it goes softly.
 
-interface Lent { tick: number; k: number; eye: Eye | null }
+interface Lent { tick: number; k: number; eye: Eye | null; over: number }
 const lent = new WeakMap<Rally, Lent>()
 
 const flat = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
@@ -41,15 +42,30 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
   return null
 }
 
+/** How much somebody stands between the eye and him, 0 to 1. */
+function behind(s: State, his: Eye): number {
+  if (s.ride.kind !== 'car') return 0
+  const [ax, , az] = his.at, dx = s.ride.at[0] - ax, dz = s.ride.at[2] - az, long = Math.hypot(dx, dz) || 1
+  let most = 0
+  for (const d of fieldOf(s).ducks) {
+    const x = d.car.at[0] - ax, z = d.car.at[2] - az, on = (x * dx + z * dz) / long, off = Math.abs(x * dz - z * dx) / long
+    if (on > -2.5 && on < long - 1.5) most = Math.max(most, clamp((3.6 - off) / 1.4))
+  }
+  return most
+}
+
 export function eye(r: Rally, s: State, w: World, his: Eye): Eye | null {
   let l = lent.get(r)
-  if (!l || s.tick < l.tick) lent.set(r, (l = { tick: s.tick, k: 0, eye: null }))
+  if (!l || s.tick < l.tick) lent.set(r, (l = { tick: s.tick, k: 0, eye: null, over: 0 }))
   const dt = Math.min(0.2, (s.tick - l.tick) / 60)
   l.tick = s.tick
   const now = wants(r, s, w)
   if (now) l.eye = now.eye
   l.k = clamp(l.k + (now ? now.rate : -2.2) * dt)
-  if (!l.eye || l.k <= 0) return null
-  const k = ease(l.k), a = his, b = l.eye
+  // Somebody close behind him would fill the picture: it looks over his head.
+  l.over += (behind(s, his) - l.over) * (1 - Math.exp(-dt * 4))
+  const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], l.over * 2.7), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
+  if (!l.eye || l.k <= 0) return l.over < 0.01 ? null : a
+  const k = ease(l.k), b = l.eye
   return { at: mix3(a.at, b.at, k), aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }
 }
