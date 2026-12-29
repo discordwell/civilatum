@@ -21,7 +21,10 @@ import type { Room } from './view'
 /** What it builds, by name. */
 export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
-  return f ? FEATURES[f].name : `claude ${t.id}`
+  if (!f) return `claude ${t.id}`
+  // Two of them on one thing: "Car" and "Car (2)", as a copy of a file is called. A stranger had two cards that both said Car (2026-12-29).
+  const before = s.agents.terminals.filter((o) => o.id < t.id && featureOf(s, o) === f).length
+  return `${FEATURES[f].name}${before ? ` (${before + 1})` : ''}`
 }
 /** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
 export const headName = (s: GameState, t: Terminal): string => (t.job || justDone(t) || !featureOf(s, t) ? '' : 'Next: ') + jobName(s, t)
