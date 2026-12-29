@@ -50,7 +50,7 @@ export function stepOdd(r: Trip, s: State) {
   const o = r.odd, c = s.ride as Car, drives = r.phase === 'drive', here = s.moments.filter((m) => m.tick === s.tick)
   // With the ball of tape a small knock will do.
   const least = has(s, 'tapeBall') ? 0.1 : 0.34
-  const hard = here.find((m) => (m.kind === 'bump' && m.power > least) || (m.kind === 'land' && m.power > least + 0.5 && !r.landed))
+  const hard = here.find((m) => (m.kind === 'bump' && m.power > least) || (m.kind === 'land' && m.power > least * 2.5 && !r.landed))
   if (hard && drives && !o.door) {
     o.door = { i: 1 + ((s.tick * 7) % 4), tick: s.tick }
     say(s, 'door.off', 2, c.at)
