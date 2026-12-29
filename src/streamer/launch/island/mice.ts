@@ -3,13 +3,15 @@ import { openRind, spin } from '../../roll/cheese'
 import { pair, standing, type Pose } from '../../roll/pose'
 import { hatOf } from '../../world/hero/hats'
 import { mouse } from '../../world/hero/mouse'
-import { nameTag } from '../../world/places/trail/west'
+import { squash } from '../../world/land/stage'
 import type { Shot, State } from '../../world/types'
 import { COMES } from '../timing'
-import { at, facing, over, place, round, shaken, sized, TOP } from './beats'
+import { at, facing, over, place, pop, round, shaken, sized, TOP } from './beats'
+import { called } from './names'
 
-// The few who come close, each the whole mouse that he is, with a hat of his own: the first of all lands beside him, one uses
-// Greg as a trampoline, and the others fall past the eye.
+// The few who come close, each the whole mouse that he is, with a hat of his own: the first of all lands beside him and rolls off
+// backwards, one uses Greg as a trampoline, three come down on top of one another until the first one is back, still backwards, and
+// bowls them over; and the others fall past the eye.
 
 const cheese = openRind()
 /** hero/ draws him for this size of his soles. */
@@ -46,8 +48,7 @@ function rider(sink: Sink, s: State, o: V3, yaw: number, lean: number, roll: num
 
 /** Past the eye they fall, each at his second (timing.ts): metres to the right and towards the eye, and his hat. */
 const PAST: readonly [x: number, z: number, hat: string][] = [
-  [6.6, -2.2, 'duck'], [-4.2, -3, 'viking'], [2.2, -6, 'party'], [7.6, -3, 'crown'], [-6.4, -1, 'bowler'],
-  [1.9, -4.6, 'sombrero'], [-3.1, 2.4, 'propeller'], [7, -5, 'teapot'], [-5, 1.2, 'wedge'],
+  [6.6, -2.2, 'duck'], [-4.2, -3, 'viking'], [-3.4, -4, 'party'], [7.6, -3, 'crown'], [7, -5, 'teapot'], [-5, 1.2, 'wedge'],
 ]
 const PACE = 25
 
@@ -66,7 +67,7 @@ export function mice(sink: Sink, s: State, t: number, greg: V3, shot: Shot): voi
     const a = round(COMES.greg)
     const o: V3 = jump < 0 ? [greg[0], greg[1] - jump * PACE, greg[2]] : place(a, 4.05 + 7 * jump, 0.3 + 2 * jump, greg[1] - place(a, 0, 0, 0)[1] + 11.5 * jump - 15 * jump * jump)
     rider(sink, s, o, -a + jump * 5, jump * 3, t * 6, falls(t), 'cuckoo', jump > 0 ? 1 - 0.4 * shaken(jump, 22, 9) : 1)
-    if (s.names?.[1]) nameTag(sink, [o[0], o[1] + 4.6, o[2]], s.names[1], shot)
+    if (s.names?.[1]) called(sink, [o[0], o[1] + 4.6, o[2]], s.names[1], shot)
   }
 }
 /** The first of all: he lands beside him, is delighted, waves, and rolls off backwards. */
@@ -82,8 +83,48 @@ function first(sink: Sink, s: State, t: number, shot: Shot): void {
   const o = place(round(t), x0 - back, 0.5, -5.2 * drop * drop * 0.35 + 0.5 * Math.abs(shaken(since, 11, 5)) * over(since, 0.1, 0.05))
   const wave = Math.sin(t * 16)
   const p: Pose = u > 0.12 ? falls(t) : { ...stands(t), hands: [[0.3, 0.1, -0.5], [0.25, 1.15, 0.62 + 0.24 * wave]], mouth: 0.8, wide: 0.5, turn: 0.5 }
-  if (s.names?.[0] && u < 0.7) nameTag(sink, place(round(t), x0 - back + 0.45, 0.5, o[1] - TOP[1] + 3.9), s.names[0], shot)
+  // Beside him, for over him are the title and the tower of hats.
+  if (s.names?.[0]) called(sink, [o[0], TOP[1] + 0.45 + 0.65 * Math.max(1, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]) / 11), o[2]], s.names[0], shot, 1.15)
   rider(sink, s, o, facingHim, 0.1 * Math.sin(t * 7) * (1 - u), 2.4 - back, { ...p, up: p.up + 0.02 }, 'tiny', 1 - 0.36 * shaken(since, 24, 8))
 }
 /** Half to him, half to us. */
 const facingHim = facing(round(COMES.first + 0.5), 34)
+
+/** Where they come down on each other, how high one of them is with his hat, how much is left of him with one on his head and with two, and
+ * how each flies off: to the right, up, and turning. */
+const PILE = { x: 2.05, z: 1.05 }, ONE = 3.55, FLAT = [1, 0.46, 0.31]
+const PINS: readonly { hat: string; by: number; up: number; turn: number }[] = [
+  { hat: 'bowler', by: 8, up: 9, turn: -9 }, { hat: 'sombrero', by: 5.5, up: 13, turn: 7 }, { hat: 'propeller', by: 1.6, up: 15.5, turn: -6 },
+]
+export function pile(sink: Sink, s: State, t: number): void {
+  const { pile: comes, strike } = COMES
+  const since = t - strike
+  if (t < comes[0] - 0.5 || since > 1.1) return
+  let under = 0
+  PINS.forEach(({ hat, by, up, turn }, i) => {
+    const down = t - comes[i]!
+    if (down < -0.5) return
+    // Pressed flat by everybody who is on top of him by now, and wobbling with each new one.
+    const weight = (n: number): number => (comes[n] !== undefined && t > comes[n]! ? pop(over(t, comes[n]!, 0.22)) : 0)
+    let tall = 1 - 0.3 * Math.max(0, shaken(down, 24, 8))
+    for (let n = i + 1; n < comes.length; n++) tall += (FLAT[n - i]! - FLAT[n - i - 1]!) * weight(n)
+    const start = sink.n
+    if (since < 0) {
+      const o = place(round(t), PILE.x + 0.12 * Math.sin(t * 7 + i) * i, PILE.z, down < 0 ? -down * PACE + under : under)
+      const p = down < 0 ? falls(t + i) : { ...stands(t), mouth: 0.7, wide: tall < 0.7 ? 1 : 0.4, hands: pair(0.1, 0.9, 0.95) }
+      rider(sink, s, o, facing(round(t), [30, -26, 8][i]!), 0.05 * Math.sin(t * 9 + i * 2), 0.4 * i, p, hat)
+      squash(sink, start, at(o, 0), [tall ** -0.32, tall, tall ** -0.32])
+      if (down >= 0) under += ONE * tall
+      return
+    }
+    // All three spring up to their full height, and are off.
+    const o = place(round(strike), PILE.x + by * since, PILE.z - 4 * since, [0, 1.6, 3.2][i]! + up * since - 14 * since * since)
+    rider(sink, s, o, facing(round(t), 20) + turn * since, turn * since * 0.6, t * 9, falls(t + i), hat)
+  })
+  // Past him, and still backwards.
+  if (since > -0.75) {
+    const x = PILE.x - 1.3 + 11.5 * since
+    const edge = Math.max(0, Math.abs(x) - 3.1)
+    rider(sink, s, place(round(t), x, 1.75, -0.16 * edge * edge), facing(round(t), -90), 0.12 * Math.sin(t * 11), 11.5 * since, falls(t), 'tiny')
+  }
+}
