@@ -1,0 +1,83 @@
+.cast-room {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: #281c32;
+  color: #fff4d9;
+  font: 730 clamp(12px, 1.1vw, 16px)/1.25 system-ui, sans-serif;
+}
+.cast-room section { position: relative; min-height: 0 }
+.cast-room canvas { width: 100%; height: 100%; cursor: grab; touch-action: none }
+.cast-room canvas:active { cursor: grabbing }
+.cast-room header, .cast-room nav, .cast-room footer, .cast-room div, .cast-room label span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55em;
+}
+.cast-room header, .cast-room footer { padding: 0.85em 2vw; flex-wrap: wrap }
+.cast-room strong {
+  font: italic 1000 1.8em/1 system-ui;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+  color: #ffcd3c;
+  text-shadow: 0 0.095em #b9362b;
+  transform: rotate(-3deg);
+}
+.cast-room button, .cast-room select {
+  border: none;
+  border-radius: 0.6em;
+  background: #47334e;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  height: 2.45em;
+  padding: 0 0.95em;
+}
+.cast-room nav button { border-radius: 50%; font-size: 1.6em; height: 1.53em; width: 1.53em; padding: 0 }
+.cast-room select { color: #281c32; background: #fff4d9; width: min(16em, 64vw) }
+.cast-room button:hover, .cast-room button[aria-pressed=true] { background: #ffcb30; color: #281c32 }
+.cast-room aside {
+  display: grid;
+  color: #342439;
+  position: absolute;
+  left: 2vw;
+  top: 1.4em;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.cast-room aside b { font-size: 1.42em; letter-spacing: -0.04em; font-weight: 950 }
+.cast-room aside span { opacity: 0.74 }
+.cast-room footer { gap: 1em 1.6em; justify-content: center }
+.cast-room label { flex: 1 0 7em; max-width: 12em; font-size: 0.92em }
+.cast-room output { color: #ffda98; font-variant-numeric: tabular-nums }
+.cast-room input { display: block; width: 100%; margin: 0.38em 0 0; accent-color: #ffbd25; cursor: pointer }
+@media (max-width: 800px) {
+  .cast-room header { justify-content: center }
+  .cast-room strong { display: none }
+  .cast-room footer { gap: 0.7em 1em }
+  .cast-room aside { font-size: 0.84em; top: 0.7em }
+}
+
+.cast-room .cast-strip {
+  height: clamp(64px, 6vw, 100px);
+  border-top: 3px solid #281c32;
+  overflow-x: auto;
+}
+.cast-room .cast-strip canvas { min-width: 1050px }
+.cast-room .cast-sheet { overflow-y: auto }
+.cast-room .cast-sheet canvas { min-height: clamp(580px, calc(1900px - 130vw), 1360px) }
+.cast-room section button {
+  position: absolute;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  border-bottom: 4px solid transparent;
+}
+.cast-room section button:is([aria-current=true], :hover, :focus-visible) {
+  background: #ffffda35;
+  border-color: #ffc433;
+}
+.cast-room .cast-sheet canvas, .cast-room .cast-strip canvas { cursor: default; touch-action: auto }
+
