@@ -1,7 +1,8 @@
 import { atIn, box, FLOATS, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
-import type { Floor, Prop, RGB, Site, V3 } from '../../types'
+import type { Floor, Prop, Put, RGB, Site, V3 } from '../../types'
+import { WAY } from './down'
 import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
@@ -25,6 +26,7 @@ const board: Make = (s, f = turned([0, 0, 0], 0)) => {
   box(s, { ...f, o: atIn(f, [0, 0.28, 0]) }, [2.55, 0.01, 0.25], hex(0xef273a))
 }
 
+// An umbrella is in it down to its rim: nobody gets under one, where no eye finds him.
 const LARGE: Record<Layer['id'], readonly Large[]> = {
   plate: [
     { make: P.carton, n: 14, size: 4.2, r: 5.4, sunk: 0.45, lean: [0.1, 0.5], floor: 'card', front: 'z' },
@@ -42,7 +44,7 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
     { make: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
   ],
   coast: [
-    { make: P.umbrella, plain: parasol, n: 8, size: 2, r: 5, sunk: 0.42, lean: [0.2, 0.6], floor: 'cloth' },
+    { make: P.umbrella, plain: parasol, n: 8, size: 2, r: 5, sunk: 0.62, lean: [0.2, 0.6], floor: 'cloth' },
     { make: P.surfboard, plain: board, n: 9, size: 2.4, r: 3.4, sunk: 0.2, lean: [1, 1.35], floor: 'wood' },
     ...[0, 1].map((c): Large => ({ make: P.deckChair, args: [c], n: 5, size: 2.2, r: 2.6, sunk: 0.35, lean: [0.1, 0.5], floor: 'cloth' })),
   ],
@@ -109,11 +111,12 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
         if (kept(b, y) || site.road(x, z) < r * 0.75 + 0.6 || !free(x, z, r)) continue
         taken.push([x, z, r])
         put++
-        // Down the hill, more or less, and its top further than its foot.
+        // Down the hill, more or less, and its top further than its foot. Where the receipt comes down there is nothing.
         const down = ((b - 90) * Math.PI) / 180 + (site.dice() - 0.5) * 1.1
         const over = lean[0] + site.dice() * (lean[1] - lean[0])
-        site.put(prop, x, z, { of: layer.id, y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
-          yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] })
+        const how: Put = { of: layer.id, y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
+          yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] }
+        if (!WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < r * 0.7 + 3 && p[1] < site.land(x, z) + tall * (1 - sunk) + 1)) site.put(prop, x, z, how)
       }
       yield
     }

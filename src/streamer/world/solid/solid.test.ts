@@ -71,4 +71,12 @@ describe('solid', () => {
     expect(solid.ray([15, 9, 0], [15, -9, 0.1])!.at[1]).toBeCloseTo(3.75, 1)
     expect(solid.ray([-12, 6, -12], [-12, 6, 12])).toBeNull()
   })
+  it('is entered from outside only: who is in the bridge, or under the land, gets out', () => {
+    expect(solid.ray([0, 9, 0], [0, 5, 0], true)!.at[1]).toBeCloseTo(5.25)
+    expect(solid.ray([0, 5, 0], [0, 9, 0], true)).toBeNull()
+    expect(solid.ray([0, 5, 0], [0, 1, 0], true)).toBeNull()
+    expect(solid.ray([0, 1, 0], [0, 5, 0], true)!.at[1]).toBeCloseTo(4.75)
+    expect(solid.ray([0, 2, 0], [0, -2, 0], true)!.at[1]).toBeCloseTo(0)
+    expect(solid.ray([0, -2, 0], [0, 2, 0], true)).toBeNull()
+  })
 })

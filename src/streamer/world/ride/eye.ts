@@ -144,12 +144,12 @@ function himself(s: State, see: Sight): V3 {
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = behind(w, s, shape, calm)
-    return lent(w, s, own, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
+    return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
+  return lent(w, s, own, shape, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {
