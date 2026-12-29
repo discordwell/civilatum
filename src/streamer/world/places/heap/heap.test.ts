@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
+import { heightAt } from '../../solid'
 import type { Input, State } from '../../types'
 import { climbOf, TOP } from './gate'
 
@@ -32,5 +33,16 @@ describe('the Heap', () => {
     const seconds = run(s, { drive: 1 }, (q) => q.ride.at[2] > 203, 60)
     expect(seconds).toBeLessThan(40)
     expect(s.moments.filter((m) => m.kind === 'beep').length).toBe(1)
+  })
+  // Beside the screen and beside the folder something stands so close to the slope that one pushes him into the other.
+  it('lets nobody through its ground, wherever he pushes against it', () => {
+    for (const [seed, x, z, tx, tz] of [[2, 8, -88, 17, -76], [7, 8, -88, 22, -76], [8, 8, -88, 23, -76], [17, 8, -88, 23, -75], [67, -46, 79.7, 0, 0], [69, -30.7, 86.7, 0, 0]] as const) {
+      const s = create(w, { seed, ride: 'wheel', at: { at: [x, heightAt(w.land, x, z) + 0.3, z], yaw: Math.atan2(z - tz, tx - x) } })
+      while (s.tick < 900) {
+        step(w, s, { drive: 1 })
+        const [hx, hy, hz] = s.fall ? s.fall.him.at : [s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]]
+        expect(hy - heightAt(w.land, hx, hz), `from ${x}, ${z}, seed ${seed}, tick ${s.tick}`).toBeGreaterThan(-0.05)
+      }
+    }
   })
 })

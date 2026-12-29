@@ -47,6 +47,17 @@ describe('solid', () => {
     const below = solid.touch([0, 4.3, 0], 0.6)
     expect(below[0]!.n[1]).toBeCloseTo(-1)
   })
+  it('has a wall that leans as far away as it is at the height of whoever asks', () => {
+    // 3 up for 1 along, from (0, 0) to (4, 12), one triangle: he is a metre above it, and so a third of one beside it.
+    const shell = new Shell()
+    const s = new Sink()
+    s.room(3)
+    for (const [x, y, z] of [[0, 0, -9], [0, 0, 9], [4, 12, 0]] as const) s.corner(x, y, z, 0, 1, 0, [1, 1, 1], 0)
+    shell.add(s, 'wood')
+    const { wall } = solidOf(slope(), shell).touch([2, 7, 0], 0.6).find((c) => c.wall)!
+    expect(wall!.far).toBeCloseTo(1 / 3)
+    expect(wall!.n[0]).toBeCloseTo(-1)
+  })
   it('cuts the ground along a wheel, without a seam', () => {
     const pieces = [...solid.cut([-7, 0, 3], 1, 0, 1, 9)].sort((a, b) => a.d0 - b.d0)
     expect(pieces[0]!.d0).toBeCloseTo(-1)

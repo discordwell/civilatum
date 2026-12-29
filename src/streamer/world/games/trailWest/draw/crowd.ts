@@ -63,13 +63,16 @@ export function bridge(s: Sink, r: Run, now: number): void {
   }
 }
 
-/** Four on ropes before the wagon, each of them pulling a little elsewhere. */
+/** Where each of the four pulls, before the wagon and to its left: there one sees all of them past it. */
+const HAUL = [[6.3, -3.2], [8, -1.5], [9.8, -3], [11.6, -1.1]] as const
+/** Four on ropes, each of them pulling a little elsewhere. */
 export function haul(s: Sink, r: Run, wagon: Frame, now: number, v: number): void {
   const hop = Math.min(1, Math.abs(v) / 5)
   r.pegs.filter((p) => p.where === 'roof').forEach((p, i) => {
-    const out = (i - 1.5) * 1.6 + 0.5 * Math.sin(now / 37 + i * 2.2)
-    const o = atIn(wagon, [7.4 + (i % 2) * 1.5, 0, out])
-    const f = at({ ...wagon, o: [o[0], land(o[0], o[2]) + Math.abs(Math.sin(now / 5 + i * 1.3)) * 0.55 * hop, o[2]] }, [0, 0, 0], -out * 0.16, 0, -0.35 * hop)
+    const [x, z] = HAUL[i]!
+    const out = z + 0.4 * Math.sin(now / 37 + i * 2.2)
+    const o = atIn(wagon, [x, 0, out])
+    const f = at({ ...wagon, o: [o[0], land(o[0], o[2]) + Math.abs(Math.sin(now / 5 + i * 1.3)) * 0.55 * hop, o[2]] }, [0, 0, 0], 0.35 * Math.sin(now / 37 + i * 2.2 + 1), 0, -0.4 * hop)
     peg(s, f, p.who, { blink: (now + i * 37) % 160 < 6 })
     line(s, GROUND, atIn(f, [-0.2, 0.7, 0]), atIn(wagon, [4.2, 1.6, (i - 1.5) * 0.7]), 0.05, TINT.black, 4)
   })

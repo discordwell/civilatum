@@ -1,9 +1,13 @@
-import { add, atIn, box, hex, turned, within, type Frame } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, mul, turned, within, type Frame } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
+import { standing } from '../../../roll/pose'
 import { ink, lathe, orange, tyreBlack } from '../../../roll/props/kit'
+import { racer } from '../../cast'
+import { tail } from '../../hero'
 import { INK, write } from '../../signs'
 import { newCar } from '../../ride/cars'
 import { say } from '../../ride/moments'
+import { castPose } from '../../ride/stance'
 import type { Eye, Sink, State, V3, World } from '../../types'
 import { BEAM_HIGH, throwCone } from './cones'
 import { pointAt, whereOn, yawAt } from './course'
@@ -101,11 +105,11 @@ function sweep(s: State, w: World, t: Track) {
   })
 }
 
-/** Before the podium, a little to its right, and then nearer. */
+/** Before the podium, a little to its right, and then nearer. It looks a little low, for the result stands at the bottom. */
 export function endEye(r: Rally, s: State, w: World): Eye {
   const t = trackFor(w), e = since(r, s) - END.cut, u = ease(e / 200)
   const from = pointAt(t, -26 + u * 3.5, 4.5 - u * 2.5), to = pointAt(t, 0, 1.7)
-  return { at: [from[0], from[1] + 3.4, from[2]], aim: [to[0], to[1] + 3.6, to[2]], up: [0, 1, 0], wide: 0.82 }
+  return { at: [from[0], from[1] + 3.4, from[2]], aim: [to[0], to[1] + 3, to[2]], up: [0, 1, 0], wide: 0.82 }
 }
 
 const gold = hex(0xffc21c), pale = hex(0xffe37a), deep = hex(0xd98a08), cream = hex(0xfff5d7)
@@ -122,6 +126,24 @@ function plinth(s: Sink, f: Frame, high: number, text: string) {
   const face = within(f, turned([r(high * 0.64) + 0.04, high * 0.63, 0], Math.PI / 2, 0, 0))
   write(s, face, text, { high: high * 0.36, colour: INK, middle: true, fat: 0.8 })
 }
+
+/** The golden cone is over him: his car, and no more of him than hangs out of it at the side. True when that is what one sees. */
+export function drawUnder(sink: Sink, r: Rally, s: State): boolean {
+  const e = since(r, s), car = s.ride
+  // Its wide foot is past the steering wheel a moment before it sits.
+  if (r.order[0] !== 'him' || e < END.sits - 9 || car.kind !== 'car') return false
+  const { f, p } = castPose(car)
+  for (const part of [1, 2, 3, 4, 5, 6]) racer(sink, f, { ...p, part })
+  // It hangs, whips when the cone lands, and stands up straight when he feels that there is no floor any more.
+  const u = clamp((e - END.sits) / 14), falls = clamp((e - END.walks - 34) / 10) * clamp((END.walks + 96 - e) / 24)
+  const start = Math.exp(-Math.max(0, e - END.sits) / 26)
+  const root = turned(atIn(turned(car.at, car.yaw, car.roll, car.pitch), [0.1, 1.66, TAIL.side * 1.2]), car.yaw + TAIL.side * TAIL.out)
+  const foot: Frame = { o: root.o, x: mul(root.x, TAIL.big), y: mul(root.y, TAIL.big), z: mul(root.z, TAIL.big) }
+  tail(sink, foot, foot, { ...standing(), yaw: 0, lift: 0.62 * u + 0.9 * falls, curl: 0.72 * (1 - falls), wag: 0.7 + 1.6 * start + 1.4 * falls }, s.tick, -TAIL.side, TAIL.big)
+  return true
+}
+/** On which side of the cone it comes out, to his right above 0; how far round towards the picture, and how big it is. */
+const TAIL = { side: 1, out: 1.35, big: 1.6 } as const
 
 /** `his`: only what is over him, for he is painted before everything that stands in front of him. */
 export function drawEnd(sink: Sink, r: Rally, s: State, w: World, his = false) {

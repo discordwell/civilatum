@@ -17,7 +17,7 @@ const LEAD = { from: [10.4, 1.1], to: [4.4, -2.35] } as const
 /** Out over the street from its north side and from its south side. */
 export const NORTH = STREET.yaw + Math.PI / 2, SOUTH = STREET.yaw - Math.PI / 2
 export const SPOTS = {
-  gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102], machine: [-204, 91.5],
+  gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102], machine: [-201, 90.6],
 } as const
 
 export function* town(site: Site): Generator<void, void, void> {
@@ -28,8 +28,8 @@ export function* town(site: Site): Generator<void, void, void> {
   }
   const along = STREET.yaw, back = STREET.yaw + Math.PI
   const g = on(SPOTS.gate, back)
-  // On the river's side its wall reaches as far as the bank.
-  still((s) => gate(s, g, [9, 4]), (s) => gateSolid(s, g, [9, 4]))
+  // On the river's side its wall reaches as far as the bank; on the other one gets out behind the saloon.
+  still((s) => gate(s, g, [9, 2]), (s) => gateSolid(s, g, [9, 2]))
   yield
   const [h, p, porchF] = [on(SPOTS.hats, back), on(SPOTS.pianos, back), on(SPOTS.porch, back)]
   still((s) => shed(s, h, 'HATS'), (s) => shedSolid(s, h))

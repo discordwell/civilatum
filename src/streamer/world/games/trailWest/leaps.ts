@@ -58,6 +58,10 @@ export function land(r: Run, s: State): void {
     // He comes from the side, and with all his weight.
     if (o.no > 1) r.float.b += Math.sign(o.u - r.float.u) * FLOAT.lands
     say(s, 'sits', o.no === 1 ? 4 : r.tower.length > 4 ? 3 : 2, o.at, r.tower.length, 'land')
-    if (o.no > 1) tell(r, s, comes(r.level, o.no, r.tower.length))
+    if (o.no > 1) {
+      // They come faster than he types: only the last one is still news.
+      r.next = r.next.filter((text) => !text.includes('OX'))
+      tell(r, s, comes(r.level, o.no, r.tower.length))
+    }
   }
 }

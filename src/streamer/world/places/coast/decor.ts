@@ -1,14 +1,13 @@
-import { box, hex, mul, tube, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, hex, mul, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, face, ink } from '../../../roll/props/kit'
 import { hash } from '../../land/noise'
 import { sign, write } from '../../signs'
 import { STUFF, type Site } from '../../types'
-import { LEGS } from './giantbody'
-import { DOCK, HOLES, ROCK } from './plan'
+import { DOCK, HOLES } from './plan'
 
 // What somebody has left lying about on the beach, and written on.
 
-const CARD = hex(0xd79a5f), INSIDE = hex(0xa86f42), TAPE = hex(0xf6e3ab), FOAM = hex(0xfdf3df)
+const CARD = hex(0xd79a5f), INSIDE = hex(0xa86f42), FOAM = hex(0xfdf3df)
 
 /** The box it all came in, open, as big as a car. Foam has run out of it. */
 function carton(s: Sink, site: Site): void {
@@ -52,14 +51,4 @@ export function decor(site: Site): void {
   }, { solid: 'only', floor: 'card' })
   sign(site, 'beach is done. added flamingos. claude', 'card', 5, -217, { yaw: -Math.PI / 2 - 0.2, wide: 4, post: 1.9 })
   sign(site, 'fixed the holes. claude', 'card', DOCK.x - DOCK.half + 0.1, HOLES[0]![0] + 2.4, { yaw: -Math.PI / 2 - 0.2, y: DOCK.y, abs: true, wide: 2.4, high: 0.3, post: 0.9 })
-  // LIGHTHOUSE, on tape round its leg, where one reads it from the pier.
-  const [r, y] = [LEGS + 0.06, ROCK.y + 5.0]
-  site.draw((s) => {
-    const c: V3 = [ROCK.x, y, ROCK.z + 1]
-    tube(s, [-0.42, 0.42].map((h) => ({ o: [c[0], c[1] + h, c[2]] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })), { c: TAPE, stuff: STUFF.paper, segs: 14, caps: false })
-    // A strip of it stands off, so that the word fits.
-    const g = { o: [c[0], c[1], c[2] + r + 0.05] as V3, x: [1, 0, 0] as V3, y: [0, 1, 0] as V3, z: [0, 0, 1] as V3 }
-    block(s, g, [2.25, 0.44, 0.03], TAPE, 0.01, STUFF.paper)
-    write(s, { ...g, o: [g.o[0], g.o[1], g.o[2] + 0.05] }, 'LIGHTHOUSE', { high: 0.52, colour: ink, middle: true })
-  }, { seen: 500 })
 }

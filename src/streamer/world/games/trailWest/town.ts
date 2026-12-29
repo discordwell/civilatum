@@ -32,7 +32,8 @@ export function dotted(s: Sink, f: Frame, text: string, dot: number, c: RGB): vo
 export function plate(s: Sink, f: Frame, lines: readonly string[], dot: number, o: { foot: number; c?: RGB; ink?: RGB; legs?: boolean }): void {
   const wide = (Math.max(...lines.map(long)) + 5) * dot, high = (lines.length * 9 + 3) * dot
   const mid = o.foot + high / 2
-  block(s, at(f, [0, mid, 0]), [0.12, high / 2, wide / 2], o.c ?? TINT.white, 0.02)
+  // No light on it: one can read it in the evening as well.
+  block(s, at(f, [0, mid, 0]), [0.12, high / 2, wide / 2], o.c ?? TINT.white, 0.02, STUFF.flat)
   for (const way of [0, Math.PI]) lines.forEach((text, i) => dotted(s, at(at(f, [0, mid, 0], way), [0.13, (((lines.length - 1) / 2 - i) * 9) * dot, 0]), text, dot, o.ink ?? TINT.black))
   if (o.legs !== false) for (const side of [-1, 1]) box(s, at(f, [-0.02, mid / 2, side * (wide / 2 - 0.5)]), [0.14, mid / 2 + 0.6, 0.16], TINT.brown)
 }
@@ -84,7 +85,8 @@ export function* town(site: Site, round: Round, level: number): Generator<void, 
   const g = turned([GATE.x, land(GATE.x, GATE.z), GATE.z], 0)
   site.draw((s) => {
     gate(s, g)
-    plate(s, at(g, [0, 0, 0]), ['FORT', 'SUNDOWN'], 0.21, { foot: 5.7, c: TINT.yellow, legs: false })
+    // It is what one has driven towards: over the beam, wider than the gate, and nobody's head is before it.
+    plate(s, at(g, [0.3, 0, 0]), ['FORT', 'SUNDOWN'], 0.29, { foot: 9.5, c: TINT.yellow, legs: false })
   }, { seen: 900 })
   site.draw((s) => gateSolid(s, g), { solid: 'only', floor: 'wood' })
   site.draw((s) => plate(s, turned([SIGN.x, PLATE.y, SIGN.z], -0.95), ['THE WEST'], 0.26, { foot: 3.6 }), { seen: 500 })

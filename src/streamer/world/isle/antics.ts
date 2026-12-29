@@ -11,7 +11,7 @@ const TRICKS: readonly Trick[] = ['hops', 'weaves', 'wakes', 'high', 'ring']
 /** How long each takes, in ticks. */
 const LONG: Record<Trick, number> = { hops: 150, weaves: 200, ring: 170, wakes: 100, high: 80 }
 /** Ticks without anything to look at after which he does something; ticks between two hats he looks at. */
-const QUIET = 330, HATS = 45 * 60
+const QUIET = 300, HATS = 45 * 60
 /** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. */
 const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 330 } as const
 
@@ -76,9 +76,11 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
     }
   }
   if (!p.trick) {
-    if (now - p.seen < QUIET || !calm || r.v < 3) return null
+    // On a bridge or beside an ox he does nothing bold; but he can always wake somebody up.
+    const room = calm && r.v >= 3
+    if (now - p.seen < (room ? QUIET : QUIET + 120)) return null
     // Each in turn, but the ring only where there is room for it.
-    let what = TRICKS[p.nth++ % TRICKS.length]
+    let what: Trick = room ? TRICKS[p.nth++ % TRICKS.length] : 'wakes'
     if (what === 'ring' && w.solid.touch(r.at, 7).some((c) => c.n[1] < 0.6)) what = 'hops'
     p.trick = { what, tick: now, side: roll(s) < 0.5 ? -1 : 1 }
     p.seen = now
