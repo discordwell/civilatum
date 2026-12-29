@@ -3,10 +3,13 @@ import { flock, type Bird } from './flock'
 import { giant, NECK } from './giant'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
+import { hotel, LANE } from './hotel'
 import { DOCK, dockY, PALM, WAY } from './plan'
 import { boards, pier } from './pier'
 import { posts } from './row'
+import { surf } from './surf'
 import { VIEWS } from './views'
+import { homes, wild } from './wild'
 
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
@@ -21,7 +24,11 @@ export const coast: Place = {
       const [x, z] = [PALM.x + Math.cos(a) * PALM.r, PALM.z + Math.sin(a) * PALM.r]
       still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2 })
     }
-    site.actor(flock(posts(site), still, [holeBirds]))
+    const loose = wild(site, homes(site))
+    site.actor(loose.actor)
+    site.actor(surf(site))
+    const guests = hotel(site)
+    site.actor(flock(posts(site), still, [holeBirds, loose.birds, guests]))
     site.actor(holes)
     site.actor(giant)
     site.rail(NECK)
@@ -34,6 +41,7 @@ export const coast: Place = {
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
     site.spot('pier', 10, -260, Math.PI / 2)
+    site.spot('chairs', 19, LANE, 0)
     site.spot('giant', 9, -311, Math.PI / 2, DOCK.y)
   },
 }
