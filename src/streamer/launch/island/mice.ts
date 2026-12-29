@@ -6,7 +6,7 @@ import { mouse } from '../../world/hero/mouse'
 import { nameTag } from '../../world/places/trail/west'
 import type { Shot, State } from '../../world/types'
 import { COMES } from '../timing'
-import { at, facing, over, place, round, shaken, sized } from './beats'
+import { at, facing, over, place, round, shaken, sized, TOP } from './beats'
 
 // The few who come close, each the whole mouse that he is, with a hat of his own: the first of all lands beside him, one uses
 // Greg as a trampoline, and the others fall past the eye.
@@ -82,7 +82,7 @@ function first(sink: Sink, s: State, t: number, shot: Shot): void {
   const o = place(round(t), x0 - back, 0.5, -5.2 * drop * drop * 0.35 + 0.5 * Math.abs(shaken(since, 11, 5)) * over(since, 0.1, 0.05))
   const wave = Math.sin(t * 16)
   const p: Pose = u > 0.12 ? falls(t) : { ...stands(t), hands: [[0.3, 0.1, -0.5], [0.25, 1.15, 0.62 + 0.24 * wave]], mouth: 0.8, wide: 0.5, turn: 0.5 }
-  if (s.names?.[0] && u < 0.7) nameTag(sink, [o[0], o[1] + 3.9, o[2]], s.names[0], shot)
+  if (s.names?.[0] && u < 0.7) nameTag(sink, place(round(t), x0 - back + 0.45, 0.5, o[1] - TOP[1] + 3.9), s.names[0], shot)
   rider(sink, s, o, facingHim, 0.1 * Math.sin(t * 7) * (1 - u), 2.4 - back, { ...p, up: p.up + 0.02 }, 'tiny', 1 - 0.36 * shaken(since, 24, 8))
 }
 /** Half to him, half to us. */

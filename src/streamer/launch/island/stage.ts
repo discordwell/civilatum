@@ -43,7 +43,7 @@ function him(t: number, tower: number): { high: number; tall: number; air: numbe
 
 export function stage({ w, create, step }: Loaded, run: Run) {
   const s: State = create(w, { seed: run.seed, bugs: [], ride: 'wheel', at: { at: TOP, yaw: FACES }, found: run.hats })
-  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null, names: run.names && [...run.names] })
+  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null, names: run.names?.filter((name) => name.length < 10) }) // a longer one would lie behind the title
   const tower = towerHigh(s)
   const worn = s.hats, comes = gather(w, TOP)
   let all: ReturnType<typeof crowd> | null = null
