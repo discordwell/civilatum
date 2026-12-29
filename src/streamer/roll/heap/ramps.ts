@@ -3,6 +3,7 @@ import { courseOf, floor, gapAt } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
 import { duckBody, duckHead, paddle } from '../props/ramps'
+import { write } from '../strokes'
 import { at, pennant } from '../toys'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { model, toy } from './fit'
@@ -64,6 +65,11 @@ export const ramps: Part = {
     flag: { draw(m, f, t, _l, s) {
       const age = s.goal && courseOf(s).goal === t.x ? (s.tick - s.goalTick!) / 60 : 0
       pennant(m, f, true, s.tick / 9, 1 - Math.exp(-age * 7) * Math.cos(age * 13))
+      if (courseOf(s).goal === t.x) return
+      // In the whole game it is only passed. A stranger took it for a checkpoint, and fell to below it (2026-12-29).
+      const board = at(f, [0.1, 1.02, 0.12], 0, 0, -0.07)
+      box(m, board, [1.16, 0.44, 0.035], hex(0xe3b36b), 3)
+      write(m, at(board, [0, 0.03, 0.045]), ['NOT A', 'CHECKPOINT'], 0.036, hex(0x3a2a33), 0.62)
     } },
   },
 }
