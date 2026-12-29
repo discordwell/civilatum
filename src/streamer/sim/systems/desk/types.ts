@@ -32,7 +32,8 @@ export type DeskAction =
   | { type: 'desk/cut'; pane: PaneId; by: 1 | -1 } // Alt+Up, Alt+Down, the seam dragged: a wider or narrower part for it
   | { type: 'desk/layout'; slot: LayoutSlot } // Alt+Shift+1..4 and the top bar
 
-export type DeskEvent = { type: 'desk/cut' } // what is on air changed: the frame flashes white with a shutter click
+/** What is on air changed: the frame flashes white with a shutter click. `came`: what was not on it before, the one with the keys of two; null: something only left. */
+export type DeskEvent = { type: 'desk/cut'; came: PaneId | null }
 
 /** What the stream shows, from onAir(desk). */
 export interface OnAir {

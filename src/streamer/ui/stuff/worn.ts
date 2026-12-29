@@ -77,15 +77,15 @@ function looks(s: GameState): [number, number] {
   return [side * (-0.5 + Math.sin(now * (drives ? 1.3 : 0.7)) * wide), 0.25 + Math.sin(now * 0.53) * 0.25]
 }
 
-/** So long into it his face is free of the fog (senses/stuff/fog.tsx). */
-const FOG_FALLS_SEC = 2.75
+/** So long into it the fog has begun to fall off his mouth (senses/stuff/fog.tsx). */
+const FOG_FALLS_SEC = 2.7
 
 export function wornNow(): Worn {
   const s = getState()
   const acts: Worn['acts'] = {}
   for (const id of worn(s)) acts[id] = actNow(s, id)
   // A light wants to see his face: the fog falls off it at once.
-  if (s.lights.on && acts.fog?.kind === 'blow') acts.fog = { ...acts.fog, age: Math.max(acts.fog.age, FOG_FALLS_SEC) }
+  if (s.lights.on && acts.fog?.kind === 'blow') acts.fog = { ...acts.fog, age: Math.max(acts.fog.age, FOG_FALLS_SEC + s.clock.sec - s.lights.on.at) }
   const gong = acts.gong?.kind === 'hit' ? acts.gong : null
   return {
     acts,
