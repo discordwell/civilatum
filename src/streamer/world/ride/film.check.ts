@@ -7,7 +7,8 @@ import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
-import { rider } from '../land/stroll'
+import { lens } from '../land/lens'
+import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
 import { create, step } from './engine'
@@ -173,8 +174,7 @@ for (const job of jobs) {
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
-    live.clear()
-    rider(live, s)
+    moves(live, w, s, lens(eye, W, H))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })
