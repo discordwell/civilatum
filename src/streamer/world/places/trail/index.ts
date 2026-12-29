@@ -14,7 +14,7 @@ const deg = Math.PI / 180
 function points(site: Site): void {
   site.spot('trail', -150, 76, -151 * deg)
   site.spot('gate', -161, 82, -151 * deg)
-  site.spot('view', -238, 76, 17 * deg)
+  site.spot('view', -228, 80, 26 * deg)
   site.spot('river', -200, 80, 140 * deg)
   site.spot('hill', -246, 122, 90 * deg)
   site.spot('log', LOG.from[0] + 1.5, LOG.from[2] + 1.4, 138 * deg)
