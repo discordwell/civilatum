@@ -33,7 +33,12 @@ export interface Deleting {
   sag: { roll: number; pitch: number; up: number }
   /** Yes is 0, No is 1. */
   hot: number
+  /** He has seen it: the arrow is in a hurry. ("Still funny once more. Not a third time", and no way to skip it: a stranger, 2026-12-29.) */
+  quick?: boolean
 }
+/** So many times faster it goes then. */
+const HURRY = 2.3
+const paceOf = (d: Deleting): number => (d.quick ? HURRY : 1)
 
 /** Seconds from the first key: the piece goes, and for so long before that it is marked. */
 const CUTS: readonly { at: number; mark: number; what: Piece }[] = [
@@ -51,7 +56,7 @@ const PUTS = [1.6, 1.74, 1.88, 2.02, 2.16] as const
 const FALLS = 14.1, ASKS = 1.35, WAITS = 2.6
 export const QUESTION: Asked = { text: 'Delete "mouse"?', buttons: ['Yes', 'No'] }
 
-export const begin = (t0: number): Deleting => ({ t0, words: 0, cut: 0, scene: 'drive', since: t0, boot: { x: -2.3, y: 1.55, turn: 0 }, sag: { roll: 0, pitch: 0, up: 0 }, hot: 0 })
+export const begin = (t0: number, quick = false): Deleting => ({ ...(quick && { quick }), t0, words: 0, cut: 0, scene: 'drive', since: t0, boot: { x: -2.3, y: 1.55, turn: 0 }, sag: { roll: 0, pitch: 0, up: 0 }, hot: 0 })
 
 const gone = (d: Deleting, p: Piece): boolean => CUTS.findIndex((c) => c.what === p) < d.cut
 export const left = (d: Deleting, p: Piece): boolean => !gone(d, p)
@@ -65,7 +70,7 @@ export function driven(d: Deleting, s: State, input: Input): Input {
 
 export function step(r: Rules, s: State, input: Input): void {
   const d = r.car!
-  const t = (s.tick - d.t0) / 60
+  const t = ((s.tick - d.t0) / 60) * paceOf(d)
   const a = r.arrow
   if (d.scene === 'drive') {
     const c = s.ride as Car
@@ -119,7 +124,7 @@ export function step(r: Rules, s: State, input: Input): void {
       return
     }
     if (!d.hot) {
-      if (since < ASKS + WAITS && !(input.squeak && since > 1)) return void follow(a, s, onButton(f, 0))
+      if (since < ASKS + WAITS / paceOf(d) && !(input.squeak && since > 1)) return void follow(a, s, onButton(f, 0))
       d.hot = 1
       sendTo(a, s, 0.55)
     }
@@ -191,7 +196,7 @@ function cuts(r: Rules, d: Deleting, s: State, c: Car, t: number): void {
   leaves(r, s, f.o, c.yaw, half)
   d.cut++
   const after = CUTS[d.cut]
-  if (after) sendTo(a, s, Math.max(0.08, (after.at - after.mark - t) * 0.9))
+  if (after) sendTo(a, s, Math.max(0.08, ((after.at - after.mark - t) * 0.9) / paceOf(d)))
   else sendTo(a, s, 0.7)
   if (next.what === 'shell') {
     s.act = { kind: 'feet', tick: s.tick }

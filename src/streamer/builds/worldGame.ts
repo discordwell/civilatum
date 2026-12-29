@@ -28,8 +28,11 @@ const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
 const MEMORY_TICKS = 60
 const MEMORY_MOST = 1024
-/** Whoever is in it cannot go on: the menu without a way out, and the man who sells barrels until the wagon stands. */
-const HOLDS: readonly BugId[] = ['pauseSoftlock', 'stopEverySecond']
+/**
+ * Whoever is in it cannot go on, or sees nothing: the menu without a way out, the man who sells barrels until the wagon stands, the camera in the cheese, the picture
+ * upside down, the wall of fog.
+ */
+const HOLDS: readonly BugId[] = ['pauseSoftlock', 'stopEverySecond', 'cameraInside', 'controlsFlip', 'fogWall']
 /** The autopilot looks at a title this long, and presses something. */
 const TITLE_SEC = 3
 
