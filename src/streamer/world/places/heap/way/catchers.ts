@@ -28,7 +28,7 @@ function bowl(s: Sink, squash: number): void {
     s.room(9)
     for (const [p, q, r] of [[foot, half(a), half(b)], [half(a), rim(a), rim(b)], [half(a), rim(b), half(b)]] as const) for (const v of [p, q, r]) {
       const l = Math.hypot(v[0], v[2]) || 1
-      s.corner(v[0], v[1], v[2], (-v[0] / l) * 0.6 * up, 0.8 * up, (-v[2] / l) * 0.6 * up, c, 0)
+      s.corner(v[0], v[1] + up * 0.03, v[2], (-v[0] / l) * 0.6 * up, 0.8 * up, (-v[2] / l) * 0.6 * up, c, 0)
     }
   }
 }
@@ -44,7 +44,7 @@ function canvas(s: Sink, squash: number): void {
       const [y0, y1] = [1.45 - squash * 1.15, 1.48 - squash * 0.62]
       s.room(9)
       for (const v of [[0, y0, 0], ring(a, R * 0.5, y1), ring(b, R * 0.5, y1), ring(a, R * 0.5, y1), ring(a, R, 1.5), ring(b, R, 1.5), ring(a, R * 0.5, y1), ring(b, R, 1.5), ring(b, R * 0.5, y1)] as V3[])
-        s.corner(v[0], v[1], v[2], 0, up, 0, blue, 0)
+        s.corner(v[0], v[1] + up * 0.03, v[2], 0, up, 0, blue, 0)
     }
   }
 }

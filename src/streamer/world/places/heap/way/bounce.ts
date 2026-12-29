@@ -112,7 +112,8 @@ function pad(s: Sink, f: Frame, dip: number, x0: number, z0: number, i: number):
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
     const mid = a > 1 && a < 4 && b > 1 && b < 4
     s.quad(at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b), f.y, mid ? deep : blue, 0)
-    s.quad(at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1), [-f.y[0], -f.y[1], -f.y[2]], deep, 0)
+    const low = (p: V3): V3 => add(p, f.y, -0.06)
+    s.quad(low(at(a, b)), low(at(a + 1, b)), low(at(a + 1, b + 1)), low(at(a, b + 1)), [-f.y[0], -f.y[1], -f.y[2]], deep, 0)
   }
   for (const k of [-1, 1]) {
     box(s, { ...f, o: atIn(f, [0, 0, k * (W + 0.12)]) }, [R + 0.3, 0.14, 0.2], i % 2 ? white : red)
