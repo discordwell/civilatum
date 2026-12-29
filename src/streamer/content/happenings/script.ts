@@ -61,7 +61,7 @@ export interface Asked {
   readonly ready: string
   /** What T does, beside it: 'say hello'. */
   readonly does: string
-  /** The question is on the stream already: over his head stands only the T. */
+  /** One sees on the stream what this is about: over his head stands only the T. */
   readonly seen?: true
   /** A face answers it too: a grin or a rage, by key or before the camera. */
   readonly faces?: { readonly grin: string; readonly rage: string }

@@ -20,6 +20,7 @@ export const door: Show = {
     text: 'somebody is at the door',
     t: 'line',
     does: 'shout back',
+    seen: true,
     ready: 'nobody',
     choices: [
       { id: 'pizza', say: 'LEAVE IT AT THE DOOR', hears: 'leave outside pizza food hungry eat drop' },

@@ -9,9 +9,8 @@ import { Typed } from '../chat/Line'
 /** What they said stays this long after it has been said, in seconds of the scene. */
 const STAYS = 4.5
 
-export function saysNow({ says, t }: Scene): { who: string; text: string } | null {
-  return says && t - says.at < STAYS ? says : null
-}
+/** And for as long as an answer is waited for, what was asked last. */
+export const saysNow = ({ says, t, ask }: Scene): { who: string; text: string } | null => (says && (ask || t - says.at < STAYS) ? says : null)
 
 export function Tile({ s, className, says, children }: { s: GameState; className: string; says?: { who?: string; text: string } | null; children: ReactNode }) {
   const g = useGrid()
