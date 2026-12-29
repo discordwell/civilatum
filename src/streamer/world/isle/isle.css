@@ -4,9 +4,9 @@
 .isle-card svg { width: 1.7em; height: 1.4em; flex: none }
 .isle-card i { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 6px 0 0 6px }
 
-/* The pause: a window called Trash. It leaves the lower right corner to the streamer's face. */
-.trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
-.trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: hidden;
+/* The pause: a window called Trash. It leaves the lower right corner to the streamer's face, and beside it so much room that he and his sign fit in (eyes.ts). */
+.trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, min(12.5px, 2.2cqh), 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
+.trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
@@ -31,11 +31,12 @@
 .trash-hats { display: flex; gap: 0.1em }
 .trash-hat { display: block; width: 2.3em; height: 2.3em }
 .trash-hat img { width: 100%; height: 100%; display: block }
-.trash-hat:not([data-found]) img { filter: brightness(0); opacity: 0.3 }
+/* Missing: the hat itself in pale grey, with its line round it, so that it is a hat on grass, on sand and on the sea. */
+.trash-hat:not([data-found]) img { filter: grayscale(1) contrast(0.32) brightness(1.5) }
 .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
 .trash-lone { position: absolute; transform: translate(-50%, -50%) }
 .trash-win .trash-bin { transform: translate(-50%, 10%) }
-.trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(-50%, -70%); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
+.trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(calc(-50% + var(--aside, 0px)), -70%); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
 .trash-him svg { width: 100%; height: 100%; display: block; overflow: visible }
 @keyframes trash-him { to { translate: 0 -0.35em } }
 @media (prefers-reduced-motion: reduce) { .trash-him { animation: none } }
@@ -48,8 +49,14 @@
 .trash-win footer button:hover { background: #fff; translate: 0 -1px }
 .trash-win footer button:active { translate: 0 2px; box-shadow: none }
 .trash-win footer .trash-go { background: #ffc93a }
-/* Half a window on the desk: the longest name just fits. */
-@container trash (max-width: 640px) { .trash-item > span { font-size: 0.77em } }
+.trash-item b { font-weight: inherit; white-space: nowrap }
+/* Two thirds of the stream or half of it: long names in two lines, so that they are large enough to read. */
+@container trash (max-width: 760px) {
+  .trash-win .trash-item > span { width: min-content; white-space: normal; font-size: 0.95em; line-height: 1.05; text-align: center }
+  .trash-item b { display: inline-block }
+}
+/* Half of it: all three buttons in one row. */
+@container trash (max-width: 640px) { .trash-win footer { gap: 0.4em; padding: 0.6em 0.5em } .trash-win footer button { padding: 0.45em 0.6em } }
 /* So small that the names would lie on each other: only the one under the pointer has its name, and all the room is the island's. */
 @container trash (max-height: 330px) {
   .trash-win { left: calc(2cqw + var(--i) * 1.5cqw); top: calc(3cqh + var(--i) * 1.6cqh); height: 93cqh; border-width: 2px; border-radius: 8px }
@@ -75,8 +82,9 @@
 /* A deleted game on the glass of its machine: over all of the island's picture. */
 .arcade { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
 .arcade[data-on='true'] { visibility: visible; background: #120c1e; animation: arcade-on 0.35s ease-out; }
-.arcade > .world-view { position: absolute; inset: 0; }
-/* Down where the window has its buttons, which it covers: every game leaves that free. */
+/* Down on the left is the Esc key, where the window has its buttons, which this covers: every game leaves the floor free. */
+.arcade { --under: max(var(--floor, 0px), 58px); }
+.arcade > .world-view { position: absolute; inset: 0; --floor: var(--under); }
 .arcade-esc { position: absolute; bottom: 26px; left: calc(var(--face-l, 0px) + 24px); margin: 0; }
 .arcade-esc kbd { padding: 3px 8px; border: 2px solid #2a1c33; border-radius: 6px; background: #fff5d7; color: #2a1c33; font: 700 12px/1 'Archivo Variable', system-ui, sans-serif; }
 @keyframes arcade-on { from { clip-path: inset(49% 0 49% 0); filter: brightness(3); } 60% { clip-path: inset(0); filter: brightness(1.6); } }

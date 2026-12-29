@@ -43,9 +43,9 @@ const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])
   [150, 246, 26, 18], [176, 236, 18, 9], [-122, 228, 24, 14], [118, -236, 19, 14], [-118, -238, 19, 13], [246, -30, 24, 17], [-250, -26, 22, 12], [-228, -44, 14, 6],
 ]
 
-/** Trees somebody's eye would stand in, where one stops to look: middle and radius. The dice fall for them all the same, or all the others
+/** Trees somebody's eye would stand in, where one stops to look, cuts across from BUS to the ring, or comes from the rally's folder: middle and radius. The dice fall for them all the same, or all the others
  * would stand somewhere else. */
-const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4]]
+const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4], [-14.7, 156.3, 2], [126.6, 85.1, 2]]
 
 export function* grow(site: Site): Generator<void, void, void> {
   strokes(site)

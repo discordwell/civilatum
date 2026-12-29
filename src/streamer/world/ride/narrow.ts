@@ -46,8 +46,9 @@ export const inside = (w: World, at: V3): Narrow | null => allOf(w).find((n) => 
 export function through(n: Narrow, at: V3): V3 | null {
   const [ahead, aside] = within(n, at)
   const out = Math.abs(ahead) - n.long / 2
-  if (out > 3) return null
-  const most = n.wide / 2 - 1.2 + Math.max(0, out - 0.6) * 1.5
+  if (out > 6) return null
+  // Farther out it may go to a side, but not so soon that the side of the gate fills the picture.
+  const most = n.wide / 2 - 1.2 + Math.max(0, out - 0.6) * (0.5 + out * 0.2)
   const by = clamp(aside, -most, most) - aside
   return [at[0] + Math.sin(n.yaw) * by, at[1], at[2] + Math.cos(n.yaw) * by]
 }
