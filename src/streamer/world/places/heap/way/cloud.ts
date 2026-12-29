@@ -11,9 +11,9 @@ import { beside, locate } from './route'
 
 const K = ACTS.findIndex((a) => a.id === 'cloud')
 const HOME = beside(ACTS[K]!.from + 9, -4.6, 1.6)
-const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.1, slides: 7, carries: 0.13, wet: 1.5, every: 7 }
+const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.1, slides: 7, carries: 0.13, wet: 1.7, every: 12 }
 /** Its sneeze, in seconds: from when he comes into the act; how long it swells; how long until it does so again. What it does to him: aside, and over. */
-const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 5, tips: 2.6 }
+const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 4.5, tips: 2.6 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
 /** How far it has swollen, 0 to 1, and how long ago it sneezed. */
 function cold(s: State): { ah: number; since: number } {
@@ -48,7 +48,8 @@ const cloud: Actor<Me> = {
     me.yaw += wrap(face - me.yaw) * 0.1
     if (comes && since < 0.5 / 60) {
       me.flash = s.tick
-      say(s, 'sneeze', 3, me.at, 0.6, 'cloud')
+      say(s, 'sneeze', 2, me.at, 0.6)
+      say(s, 'act', 2, me.at, 1, 'sneeze')
     }
     if (!comes || !here || here.d < ACTS[K]!.from || r.kind !== 'wheel' || r.air || s.fall) return
     // It rains on him.
@@ -100,12 +101,11 @@ function spray(s: Sink, { at, yaw }: Me, him: V3, t: number): void {
   }
 }
 const drop = hex(0xcfeaff), wet = hex(0x4f629c), shine = hex(0xa9c4f2)
-/** A puddle that lies as the road lies. */
+let land: Site['land'] = () => 0
+/** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {
-  const here = locate(at)
-  const go = here?.go ?? [1, 0, 0]
-  const y = (x: number, z: number, up: number): V3 => [at[0] + x, at[1] + up + ((x * go[0] + z * go[2]) * go[1]) / (go[0] ** 2 + go[2] ** 2 || 1), at[2] + z]
-  for (const [k, c, up] of [[1, wet, 0.05], [0.62, shine, 0.07]] as const) for (let i = 0; i < 9; i++) {
+  const y = (x: number, z: number, up: number): V3 => [at[0] + x, land(at[0] + x, at[2] + z) + up, at[2] + z]
+  for (const [k, c, up] of [[1, wet, 0.06], [0.62, shine, 0.09]] as const) for (let i = 0; i < 9; i++) {
     const p = (j: number): V3 => {
       const a = (j % 9) * 0.698 + at[0], q = r * k * u * (0.86 + 0.22 * Math.sin((j % 9) * 2.3 + at[2]))
       return y(Math.cos(a) * q, Math.sin(a) * q * 0.86 + (k < 1 ? -0.2 : 0), up)
@@ -114,4 +114,7 @@ function puddle(s: Sink, at: V3, r: number, u: number): void {
     for (const v of [y(0, k < 1 ? -0.2 : 0, up), p(i + 1), p(i)]) s.corner(v[0], v[1], v[2], 0, 1, 0, c, 1)
   }
 }
-export const raining = (site: Site): void => site.actor(cloud)
+export function raining(site: Site): void {
+  land = site.land
+  site.actor(cloud)
+}

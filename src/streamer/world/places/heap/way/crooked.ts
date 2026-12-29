@@ -16,7 +16,7 @@ export const tilt = (d: number): number => {
 }
 /** Marbles that somebody has lost up there: they roll across it and off its edge, and say which way it leans. Whom one hits it takes a little way along. */
 const MARBLES = [[49, 0, 0.62, 0x2374de], [54.5, 0.9, 0.5, 0xef273a], [51.5, 1.7, 0.56, 0x1dc471], [57, 2.3, 0.48, 0xffbd17]] as const
-const ROUND = 3, KICK = 2.6, LEANS = 0.85
+const ROUND = 3, KICK = 3.6, LEANS = 1.1
 interface Me { t: number; /** The tick at which each hit him last. */ hit?: number[] }
 /** Where marble `i` is, and since when it has been on its way. */
 function marble(i: number, tick: number, hit: number): { at: V3; t: number } {
