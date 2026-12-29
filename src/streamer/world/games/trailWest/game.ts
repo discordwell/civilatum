@@ -8,9 +8,9 @@ import type { Car, Input, State, World } from '../../types'
 import { crew, newPeg, toss } from './crew'
 import { newFloat } from './float'
 import { down, land, newOx, up } from './leaps'
-import { drift, EDGE, WATER } from './map'
+import { drift, WATER } from './map'
 import { DEEP, river, sagOf } from './river'
-import { onPlate, road, TEAM, yoke } from './road'
+import { onPlate, road, yoke } from './road'
 import type { Now, Ox, Rock, Run, Wave } from './run'
 import { SEAT, seats, sway } from './tower'
 import { lines, once, tell } from './words'
@@ -34,7 +34,7 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const rocks: Rock[] = [[58, 3.5], [102, -3]].map(([d, u]) => ({ d: d!, u: u!, hit: 0 }))
   return {
     level, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0,
-    flower: null, eaten: [], fuel: 100, goods: null, hour: 0, float: newFloat(0, 0, waves, rocks), rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], done: false,
+    flower: null, eaten: [], fuel: 100, goods: null, hour: 0, float: newFloat(0, 0, waves, rocks), rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
   }
 }
 
@@ -112,8 +112,6 @@ function beach(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   if (r.tower.length && r.t % 16 === 4) {
     const all = seats(r, frameOf(c), sagOf(r))
     const i = r.tower.pop()!
-    const last = r.oxen.filter((o) => o.goal === 'yoke' && o.where !== 'rides').length
-    void last
     down(r, s, i, all[r.tower.length]!.o, 'yoke', c.at)
     if (i === 0) tell(r, s, r.most > 1 ? 'EVERYBODY WILL WALK NOW.' : 'GREG WILL WALK NOW.')
   }
@@ -142,6 +140,15 @@ function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   road(r, s, w, key)
   if (r.t === 110) tell(r, s, 'YOU HAVE REACHED THE WEST.')
   if (r.t === 300) tell(r, s, 'THERE IS NOTHING HERE YET.')
+  if (r.t !== 450) return
+  const ashore = r.pegs.filter((p) => p.where === 'roof').length
+  const fish = r.pegs.reduce((n, p) => n + p.fish, 0)
+  r.list = [
+    `OXEN ..... ${r.team.length}${r.best > r.team.length ? `  BEST ${r.best}` : ''}`,
+    `VIEWERS .. ${ashore} OF 4`,
+    ...(r.goods ? [r.goods.what === 'piano' ? `PIANO .... ${r.rounds ? 'WET' : 'DRY'}` : `BARRELS .. ${r.rounds ? '3' : '4'}`] : []),
+    `FISH ..... ${fish}`,
+  ].map((text, i) => ({ text, tick: s.tick + i * 24 }))
 }
 
 /** Where the next ox will sit. */
@@ -161,5 +168,3 @@ export function afloat(r: Run, s: State): void {
   toss(r.pegs, 0.8)
   go(r, 'floats')
 }
-void EDGE
-void TEAM

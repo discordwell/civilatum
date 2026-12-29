@@ -1,4 +1,4 @@
-import { along, atIn, box, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { along, atIn, box, mul, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { at, block, line, puff, sides } from '../../../../roll/props/kit'
 import { EGA } from '../map'
 
@@ -124,7 +124,10 @@ export function ox(s: Sink, f: Frame, p: OxPose, press = 0): void {
   head(s, at(trunk, [1.62, 1.02 * (1 - press * 0.5), 0], p.turn, p.tilt, p.nod), p)
 }
 
-function head(s: Sink, h: Frame, p: OxPose): void {
+/** His head is too big for him, and that is where his face is. */
+const HEAD = 1.22
+function head(s: Sink, neck: Frame, p: OxPose): void {
+  const h: Frame = { o: neck.o, x: mul(neck.x, HEAD), y: mul(neck.y, HEAD), z: mul(neck.z, HEAD) }
   const { hide, nose } = COATS[p.coat]!
   stamp(s, skull(p.coat), h)
   block(s, at(h, [0.9 + 0.03 * p.chew, -0.52 - 0.07 * p.chew, 0.1 * p.chew]), [0.36, 0.13, 0.42], nose, 0.08)

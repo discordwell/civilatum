@@ -135,5 +135,7 @@ export interface Run {
   next: string[]
   /** Lines that have been said and are not said again. */
   said: string[]
+  /** The list at the end, and when each line of it comes. */
+  list: { text: string; tick: number }[]
   done: boolean
 }

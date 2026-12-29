@@ -44,6 +44,14 @@ function looks(p: OxPose, f: Frame, eye: V3, u: number): void {
 /** Up and down, now and then a rest. */
 const chew = (now: number, no: number): number => ((now + no * 71) % 400 < 290 ? 0.5 + 0.5 * Math.sin((now + no * 31) / 8) : 0)
 
+/** He, and what he rides. */
+export function hero(r: Run, s: Sink, st: State, shot: Shot): void {
+  const c = st.ride as Car
+  const f = frameOf(c)
+  wagon(s, f, c, sagOf(r), SEAT[0])
+  mouse(s, f, st, r, shot)
+}
+
 export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
   const c = st.ride as Car
   const f = frameOf(c)
@@ -51,11 +59,9 @@ export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
   const round = r.now === 'floats' ? r.float.round : null
   const lean = r.now === 'floats' && !round ? r.float.a : 0
   const places = seats(r, f, sagOf(r))
-  wagon(s, f, c, sagOf(r), SEAT[0])
   goods(s, f, r, st.tick)
   tower(r, s, st, places, eye, lean)
   for (const o of r.oxen) if (o.where !== 'rides') loose(r, s, st, o, places.at(-1)!.o, eye)
-  mouse(s, f, st, r, eye)
   people(r, s, st, f, eye, lean)
   daisies(s, r, st.tick, shot)
   river(r, s, st, c, f, round?.t ?? null)

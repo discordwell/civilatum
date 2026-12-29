@@ -1,4 +1,4 @@
-import { box, type Frame, type RGB, type Sink } from '../../../../deadwatch/ending/mesh'
+import { box, mul, type Frame, type RGB, type Sink } from '../../../../deadwatch/ending/mesh'
 import { at, lathe, line, puff, sides } from '../../../../roll/props/kit'
 import { EGA } from '../map'
 
@@ -6,7 +6,12 @@ import { EGA } from '../map'
 
 export const COLOURS: readonly RGB[] = [EGA.rose, EGA.yellow, EGA.lime, EGA.pink, EGA.ice, EGA.white, EGA.sky, EGA.grey]
 
-export function peg(s: Sink, f: Frame, who: number, o: { fear?: number; blink?: boolean; squash?: number } = {}): void {
+/** He is a size larger than on the island: at 240 by 150 he has to be eight dots high. */
+const SIZE = 1.28
+const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+
+export function peg(s: Sink, foot: Frame, who: number, o: { fear?: number; blink?: boolean; squash?: number } = {}): void {
+  const f = sized(foot, SIZE)
   const c = COLOURS[who % COLOURS.length]!
   const k = 1 - (o.squash ?? 0)
   lathe(s, f, [[0, 0.34], [0.14 * k, 0.36], [0.6 * k, 0.24], [0.74 * k, 0.2]], c, 9)

@@ -8,7 +8,7 @@ import { TALL } from './tower'
 // The eye of Trail West: behind the wagon, high, and round to its left, so that he and his hat stand beside the canvas and
 // not behind it. On the river it goes back and up for every ox, and looks at the middle of the tower. It never tilts.
 
-const ROUND = 0.64
+const ROUND = 0.72
 interface Cam { tick: number; yaw: number; at: [number, number, number]; high: number; far: number }
 const cams = new WeakMap<object, Cam>()
 
@@ -19,8 +19,8 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
   const want = {
     yaw: c.yaw,
     at: [c.at[0], wet ? WATER : c.at[1], c.at[2]] as [number, number, number],
-    high: wet ? 2.6 + 0.5 * TALL * n : 3,
-    far: wet ? 17 + 1.5 * n : 17,
+    high: wet ? 2.7 + 0.42 * TALL * n : 3.2,
+    far: wet ? 13.2 + 1.45 * n : 14.5,
   }
   if (r.now === 'floats') {
     // The wagon goes round and round: the eye does not.
@@ -43,7 +43,7 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
   const a = m.yaw - ROUND
   const back: V3 = [-Math.cos(a), 0, Math.sin(a)]
   const aim: V3 = [m.at[0], m.at[1] + m.high, m.at[2]]
-  const up = 5.2 + m.high * 0.75
+  const up = 4.2 + m.high * 0.75
   const o: V3 = [aim[0] + back[0] * m.far, m.at[1] + up, aim[2] + back[2] * m.far]
   const g = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99
   const eye: V3 = [o[0], Math.max(o[1], g + 2.5), o[2]]

@@ -44,7 +44,7 @@ export function yoke(c: Car, i: number, n: number): { x: number; z: number; yaw:
 const greg = (r: Run): Ox => r.oxen[0]!
 
 /** The keys as the engine gets them: with what Greg wants in them. */
-export function pulled(r: Run, s: State, key: Input): Input {
+export function pulled(r: Run, s: State, _w: World, key: Input): Input {
   const c = s.ride as Car
   // This ox gets tired in his own way.
   c.breath = 1

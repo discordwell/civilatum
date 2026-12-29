@@ -15,7 +15,7 @@ const arch = (u: number): readonly [y: number, z: number] => {
   return [2.62 + 2.42 * Math.cos(a) ** 0.8, 2.2 * Math.sin(a)]
 }
 /** Where he sits: on so many books that he sees over an ox. */
-export const BENCH: V3 = [3.75, 4.75, 0]
+export const BENCH: V3 = [3.75, 4.75, -0.55]
 
 const box0 = new Sink()
 function crate(): Sink {
@@ -34,8 +34,8 @@ function crate(): Sink {
   const books: [RGB, number, number][] = [[EGA.red, 0.08, 0.1], [EGA.sky, -0.12, -0.05], [EGA.green, 0.05, 0.14], [EGA.rose, -0.03, -0.12], [EGA.purple, 0.1, 0.02]]
   books.forEach(([c, turn, off], i) => {
     const y = 3 + i * 0.36
-    block(s, at(f, [3.7, y, off], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
-    box(s, at(f, [3.7, y, off], turn * 2), [0.56, 0.1, 0.81], EGA.white)
+    block(s, at(f, [3.7, y, off - 0.55], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
+    box(s, at(f, [3.7, y, off - 0.55], turn * 2), [0.56, 0.1, 0.81], EGA.white)
   })
   return s
 }
