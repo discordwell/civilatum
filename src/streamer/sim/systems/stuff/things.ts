@@ -218,4 +218,5 @@ function glows(s: GameState): void {
 }
 
 /** The one of cardboard has his place, and nobody has noticed: he can say nothing for as long as it stands. */
-export const coveredFor = (s: GameState): boolean => isDoing(s, 'cardboard', 'up')
+export const coveredFor = (s: GameState): boolean =>
+  isDoing(s, 'cardboard', 'up') && (s.stuff.trial?.id === 'cardboard' || s.stuff.owned.some((x) => x.id === 'cardboard'))

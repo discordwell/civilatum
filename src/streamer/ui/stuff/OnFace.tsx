@@ -82,7 +82,7 @@ function useSaid(): Said | null {
 }
 
 /** Where on his chest the tag hangs, so that the thing itself is seen: from the side of the stream, in percent of him. */
-const TAG_AT: Partial<Record<StuffId, number>> = { gong: 36, fish: 74, violin: 66, fog: 62, lamp: 40 }
+const TAG_AT: Partial<Record<StuffId, number>> = { gong: 36, fish: 36, violin: 66, fog: 62, lamp: 40 }
 
 function Tag({ s }: { s: GameState }) {
   const said = useSaid()
@@ -93,13 +93,15 @@ function Tag({ s }: { s: GameState }) {
   const { price } = GOODS[id]
   const paid = said?.what === 'paid'
   const short = said?.what === 'short'
+  // Between a gong and everything else there is little room for a fish and his price.
+  const beside = id === 'fish' && worn(s).includes('gong')
   return (
     <button
       key={id}
       type="button"
-      className={`sm-tag${paid ? ' paid' : ''}${short ? ' short' : ''}`}
+      className={`sm-tag${paid ? ' paid' : ''}${short ? ' short' : ''}${beside ? ' small' : ''}`}
       data-tag={id}
-      style={{ '--at': `${TAG_AT[id] ?? 50}%` } as CSSProperties}
+      style={{ '--at': `${beside ? 20 : (TAG_AT[id] ?? 50)}%` } as CSSProperties}
       data-keeps-keys
       tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}

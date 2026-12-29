@@ -70,7 +70,7 @@ export function seat(id: StuffId, who: string, ids: readonly StuffId[], flip = f
     case 'hat':
       return f.top
     case 'fish':
-      return [212, row]
+      return [ids.includes('gong') ? 212 : 296, row]
     case 'violin':
       return [138, row]
     case 'gong':
