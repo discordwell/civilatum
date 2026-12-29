@@ -1,8 +1,8 @@
-import { useState, type FC } from 'react'
+import { useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { Look, State, World } from '../types'
 import { useEars } from '../../roll/sound'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
-import { PRESS, type Paused } from './trashkeys'
+import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
 // one the hats of that place, grey while they are missing. There are no numbers and no list. The window has a scroll bar although
@@ -12,13 +12,62 @@ import { PRESS, type Paused } from './trashkeys'
 const FOLDERS = ['plate', 'trail', 'exit', 'coast', 'flips', 'rally'] as const
 const at = (v: number): string => `${(((v + SHOWN) / (2 * SHOWN)) * 100).toFixed(2)}%`
 
+/** The streamer's question from chat stands over the face: so high, in CSS pixels. */
+const SAYS = 64
+/** Of all that neither the window nor the streamer's face covers, the part in which he can be largest: he is about as wide as three quarters of his height. */
+function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
+  // Where many of them lie on each other he keeps the room beside the first.
+  const win = back.querySelector<HTMLElement>('.trash-win')
+  const [w, h] = [back.clientWidth, back.clientHeight]
+  if (!win || !w || !h) return undefined
+  const [left, right, foot] = [win.offsetLeft, win.offsetLeft + win.offsetWidth, win.offsetTop + win.offsetHeight]
+  const floor = parseFloat(getComputedStyle(back).getPropertyValue('--floor')) || 0
+  let [best, most]: [Room | undefined, number] = [undefined, 0]
+  const take = (x0: number, y0: number, x1: number, y1: number): void => {
+    if (face && face.x < x1 && face.x + face.w > x0 && face.y < y1 && face.y + face.h > y0) {
+      take(x0, y0, x1, Math.min(face.y - SAYS, y1 - 1))
+      if (face.x > x0) take(x0, y0, face.x, y1)
+      if (face.x + face.w < x1) take(face.x + face.w, y0, x1, y1)
+      return
+    }
+    const size = Math.min((x1 - x0) / 0.8, y1 - y0)
+    if (size > most) [best, most] = [{ x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h }, size]
+  }
+  take(right, 0, w, h)
+  take(0, 0, left, h)
+  take(0, foot, w, h - floor)
+  return best
+}
+
+/** His face stands beside a name and not on it. */
+function aside(back: HTMLElement): void {
+  const me = back.querySelector<HTMLElement>('.trash-isle > .trash-him')
+  if (!me) return
+  const isle = me.parentElement!.getBoundingClientRect()
+  const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
+  const size = me.offsetWidth
+  let to = x
+  for (const name of me.parentElement!.querySelectorAll('.trash-item > span')) {
+    const { left, right, top, bottom } = name.getBoundingClientRect()
+    if (left === right || y - size > bottom || y + size * 0.3 < top || to + size / 2 < left || to - size / 2 > right) continue
+    to = to < (left + right) / 2 ? left - size / 2 : right + size / 2
+  }
+  me.style.setProperty('--aside', `${Math.round(to - x)}px`)
+}
+
 export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World; look: Look; press(key: string): void }> = ({ p, been, s, w, look, press }) => {
   const ears = useEars()
   const [picked, pick] = useState<string | null>(null)
+  const back = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!back.current) return
+    p.room = freeRoom(back.current, look.face)
+    aside(back.current)
+  })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
   const many = Math.max(1, p.windows)
-  return <div className="trash-back">
+  return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
       <Bar close={() => press(PRESS.resume)} />
@@ -31,7 +80,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
               style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
               <Folder />
-              <span>{place.file}</span>
+              <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} />
             </button>
           })}
@@ -52,6 +101,12 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
       </footer>
     </section>
   </div>
+}
+
+/** A long name comes in two lines where it is narrow: before the brackets, or before what somebody wrote in capitals. */
+function halves(file: string): ReactNode {
+  const two = /^(.*[a-z]) (\(.*|[A-Z]{2}.*)$/.exec(file)
+  return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
 const Bar: FC<{ close?(): void }> = ({ close }) => <header><b>Trash</b>

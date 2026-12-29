@@ -1,14 +1,16 @@
 // What owns chat: while his game comes out, a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten
-// seconds after a win or a fall, from a playtest's goal until ten seconds after its end, while a lesson of day 1 waits
+// seconds after a win or a fall, from a playtest's goal until ten seconds after its end, over his first two bugs until he reports them, while a lesson of day 1 waits
 // for a name, and while a game stands still because he types over it, nobody talks about anything else.
 // The other systems own the moments; this reads off them which one is on.
 import {
+  BUG_CHAT,
   CRASH_CHAT,
   CRASH_SAYS,
   DAY_ONE,
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
   FALL_CHAT,
+  FIRST_BUG_CHAT,
   GUEST_CHAT,
   GUEST_EVENT_CHAT,
   JACKPOT_CHAT,
@@ -21,7 +23,7 @@ import {
   WIN_CHAT,
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
-import { PIVOT, buildOfTier } from '../../../builds'
+import { PIVOT, buildOfTier, onWorld } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
@@ -73,7 +75,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const bugs = t.found.length
   const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
   const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
-  const how = t.goalReached ? made : (ends[t.ended] ?? short)
+  // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
+  const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)
@@ -152,7 +155,7 @@ export function stageOf(s: GameState): Stage | null {
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
+  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
   if (game && game !== 'gacha' && share[game] > 0) {
     const lines = WAITS_CHAT[game === 'deadwatch' ? 'deadwatch' : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
@@ -190,6 +193,11 @@ export function stageOf(s: GameState): Stage | null {
     const vars = { n: Math.round(h.metres), count: s.chat.falls }
     const first = vars.n === 69 ? RESULT_CHAT.nice : FALL_CHAT.first
     return { key: `fall:${h.at}`, lines: fall(h.metres, s.chat.falls), first, vars, loud: null }
+  }
+  if (h.what === 'bug') {
+    if (!h.bug || s.build.playtest?.filed.includes(h.bug) !== false) return null
+    const lines = BUG_CHAT[h.bug]
+    return { key: `bug:${h.at}`, lines: [...FIRST_BUG_CHAT, ...lines], first: [lines[0]!, ...FIRST_BUG_CHAT.slice(0, 2)], vars: {}, loud: null }
   }
   if (h.what === 'goal') {
     const { goal } = PLAYTEST_CHAT[buildOf(s)]

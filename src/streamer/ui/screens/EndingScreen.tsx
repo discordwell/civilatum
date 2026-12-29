@@ -5,11 +5,12 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { BUILDS, PIVOT, TIERS } from '../../builds'
 import type { Cover } from '../../builds'
 import { BuildView } from '../../builds/BuildView'
+import { drawsGl } from '../../builds/MouseView'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { logInForNewRun, useChannel } from '../../identity/record'
-import { AllPlaying, EndingCard } from '../../launch'
+import { AllPlaying, DrawnGame, EndingCard } from '../../launch'
 import type { RunReceipt } from '../../launch'
 import { carried } from '../../sim/systems/build'
 import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
@@ -142,6 +143,7 @@ function Finished({ s, seed }: { s: GameState; seed: number }) {
   const id = useId()
   const { picture, room } = useRoom()
   const [run, setRun] = useState(0)
+  const [gl] = useState(drawsGl)
   const input = useMemo(() => {
     const { tier } = TIERS[FINISHED]!
     return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: run === 0 ? OPENS.at : null }
@@ -149,7 +151,9 @@ function Finished({ s, seed }: { s: GameState; seed: number }) {
   return (
     <>
       <div className="sm-finished" ref={picture}>
-        <BuildView key={run} input={input} underWay={run === 0 ? OPENS.after : 0} bot demo keys={false} cover={room?.face} spot={room?.spot} onReport={() => setRun((r) => r + 1)} />
+        {gl
+          ? <BuildView key={run} input={input} underWay={run === 0 ? OPENS.after : 0} bot demo keys={false} cover={room?.face} spot={room?.spot} onReport={() => setRun((r) => r + 1)} />
+          : room && <DrawnGame spot={room.spot} />}
       </div>
       <svg className="sm-finished-title" viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
         <Logo id={id} at={9} beta={false} narrow={false} />

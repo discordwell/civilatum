@@ -1,4 +1,4 @@
-import { along, atIn, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, hex, mix3, mul, Sink, stamp, tube, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, ink, line, pink, puff, sides, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
 
@@ -104,12 +104,32 @@ export function stormFace(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0
 const SHUT = [new Sink(), new Sink()]
 const BUBBLE = unitPuff(16, hex(0xcfeaff), STUFF.gloss)
 
+/** The white of its eye: half of its depth, height and width. */
+const WHITE: V3 = [2.1, 2.5, 3.1]
+/** A round spot that lies on the white wherever it looks, `size` times as far from its middle. In radians: how far round to its right and up, and half its size both ways. */
+function spot(s: Sink, f: Frame, size: number, round: number, up: number, wide: number, high: number, c: RGB, stuff: number): void {
+  const [n, rings] = [16, 3]
+  const p = (i: number, j: number): [V3, V3] => {
+    const [t, r] = [(i / n) * Math.PI * 2, j / rings]
+    const [a, b] = [round + Math.cos(t) * wide * r, up + Math.sin(t) * high * r]
+    const d: V3 = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]
+    const [x, y, z] = [d[0] / WHITE[0], d[1] / WHITE[1], d[2] / WHITE[2]]
+    return [atIn(f, [d[0] * WHITE[0] * size, d[1] * WHITE[1] * size, d[2] * WHITE[2] * size]), unit(add(add(mul(f.x, x), f.y, y), f.z, z))]
+  }
+  s.room(n * rings * 6)
+  for (let i = 0; i < n; i++) for (let j = 0; j < rings; j++)
+    for (const [u, v] of j ? [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const : [[0, 0], [1, 1], [0, 1]] as const) {
+      const [o, m] = p(i + u, j + v)
+      s.corner(...o, ...m, c, stuff)
+    }
+}
+
 function eye(s: Sink, f: Frame, open: number, look: StormPose['look'], k: number): void {
   if (open > 0.02) {
-    puff(s, f, [2.1, 2.5, 3.1], white, 14, 0, 7)
-    const seen = at(f, [0, 0, 0], -look[0] * 0.42, 0, look[1] * 0.4)
-    puff(s, at(seen, [1.65, 0, -k * 0.4]), [0.62, 1.35, 1.3], ink, 12, 1, 5)
-    puff(s, at(seen, [2.2, 0.55, -k * 0.4 - 0.45]), [0.2, 0.38, 0.38], [1, 1, 1], 7, STUFF.flat)
+    puff(s, f, WHITE, white, 14, 0, 7)
+    const [round, up] = [look[0] * 0.42 - k * 0.13, look[1] * 0.4]
+    spot(s, f, 1.03, round, up, 0.42, 0.55, ink, 1)
+    spot(s, f, 1.05, round - 0.15, up + 0.22, 0.13, 0.16, [1, 1, 1], STUFF.flat)
   }
   // The lid is a shell a little bigger than the eye that rolls up.
   const g = at(f, [0, 0, 0], 0, 0, open * 1.95)

@@ -25,11 +25,11 @@ function Typing() {
   return (
     <div className="sm-typing" role="group" aria-label="Prompts">
       <span>Prompts</span>
-      <button className="sm-btn" aria-pressed={mode === 'type'} onClick={() => setTypingMode('type')}>
-        Type every letter
-      </button>
       <button className="sm-btn" aria-pressed={mode === 'mash'} onClick={() => setTypingMode('mash')}>
         Mash any keys
+      </button>
+      <button className="sm-btn" aria-pressed={mode === 'type'} onClick={() => setTypingMode('type')}>
+        Type every letter
       </button>
     </div>
   )

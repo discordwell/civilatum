@@ -4,7 +4,7 @@ import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
 import { islandEye } from '../isle/eyes'
 import { find } from '../isle/finds'
 import { heightAt } from '../solid'
-import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
+import type { Actor, Fall, MapDef, Site, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { narrow } from './narrow'
@@ -187,6 +187,24 @@ describe('the ride', () => {
       expect(s.moments.filter((m) => m.kind === 'fall' || m.kind === 'lost'), `${name}, yaw ${yaw}`).toEqual([])
     }
   })
+  // He divided by no metres at all, was nowhere, and came down out of the sky at Last Exit (2026-12-29).
+  it('waits for the cheese when it comes down right over his head, and gets on', () => {
+    const field = buildNow(small({ land: () => 0 }))
+    const s = create(field, { seed: 1, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+    beginFall(field, s, 'bonk')
+    let over = 0
+    for (let i = 0; i < 900 && s.fall; i++) {
+      const f: Fall = s.fall
+      // So it is where there is no room beside him: straight down, and it is still in the air when he is on his feet.
+      if (s.tick === f.up - 1) Object.assign(f, { came: true, thing: { ...f.thing, at: [f.him.at[0], 9, f.him.at[2]], v: [0, 0, 0] }, alone: { ...f.alone, v: 0, coin: 1e9 } })
+      if (s.tick >= f.up && f.thing.at[1] > 3) over++
+      step(field, s, {})
+      expect([...s.ride.at, ...(s.fall ? s.fall.him.at : [])].every(Number.isFinite), `tick ${i}`).toBe(true)
+    }
+    expect(over).toBeGreaterThan(3)
+    expect(s.fall).toBeNull()
+    expect(s.lost).toBeUndefined()
+  })
   it('sees him all the way through a gate of the island, however he steers in it', () => {
     const gate = (site: Site): void => {
       narrow({ x: 0, z: 0, yaw: 0, wide: 8, long: 2 })
@@ -299,6 +317,19 @@ describe('the ride', () => {
     s.place = 'under'
     for (let i = 0; i < 20; i++) step(field, s, {})
     expect(s.place).toBe('under')
+  })
+  it('is heard by whoever drives about where he is now, and not where he set out', () => {
+    // One has a body, the other only says where he is. Both set out from the middle, 20 m/s to the east.
+    const drives = (id: string, how: Partial<Actor<{ x: number; heard: number }>>): Actor<{ x: number; heard: number }> =>
+      ({ id, at: [0, 0, 0], begin: () => ({ x: 0, heard: 0 }), step: (me) => { me.x = Math.min(100, me.x + 1 / 3) }, draw: () => {}, heard: (me) => { me.heard++ }, ...how })
+    const [van, dog] = [drives('van', { body: (me) => [{ shape: 'box', f: turned([me.x, 1, 0], 0), half: [2, 1, 1], floor: 'metal' }] }), drives('dog', { where: (me) => [me.x, 0, 0] })]
+    const field = buildNow(small({ half: 160, land: () => 0, build: (site) => { site.actor(van); site.actor(dog) } }))
+    for (const [x, heard] of [[90, 1], [0, 0]] as const) {
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw: Math.PI / 2 } })
+      for (let i = 0; i < 330; i++) step(field, s, {})
+      step(field, s, { squeak: true })
+      expect(['van', 'dog'].map((id) => (s.cast[id] as { heard: number }).heard), `he is at ${x}, they at 100`).toEqual([heard, heard])
+    }
   })
   it('gets whoever pushes against a boat into it, from every side', () => {
     const boat: Actor<{ tick: number }> = {

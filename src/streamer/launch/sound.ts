@@ -182,6 +182,17 @@ export function launchScore(): Beat[] {
   add(COMES.greg - 0.4, (o, t) => falls(o, t + 0.4, 0.3, 0.05, 2300))
   add(COMES.greg, (o, t) => boing(o, t, 130, 0.2, 0.3))
   COMES.past.forEach((at, i) => add(at - 0.4, (o, t) => falls(o, t + 0.4, i % 2 ? -0.6 : 0.6, 0.045, 1500 + (i % 4) * 260)))
+  // Three on top of one another, each flatter than the last; and all of them like pins.
+  COMES.pile.forEach((at, i) => {
+    add(at - 0.4, (o, t) => falls(o, t + 0.4, 0.2, 0.05, 1700 + i * 330))
+    add(at, (o, t) => (boing(o, t, 190 - i * 38, 0.12 + i * 0.03, 0.2), i && squeak(o, t + 0.06, 1500 + i * 300, 0.6)))
+  })
+  add(COMES.strike - 0.34, (o, t) => noise(o, { t, a: 0.3, d: 0.05, peak: 0.13, bp: 240, bpTo: 520, q: 1.2, pan: -0.2 }))
+  add(COMES.strike, (o, t) => {
+    noise(o, { t, a: 0.001, d: 0.09, peak: 0.34, bp: 1500, q: 0.7, send: 0.2 })
+    for (const [i, late] of [0, 0.03, 0.05, 0.1, 0.17, 0.27].entries()) mallet(o, { t: t + late, f: 430 + ((i * 5) % 7) * 90, peak: 0.24 - i * 0.03, d: 0.08, pan: 0.1 + i * 0.1 })
+    for (const i of [0, 1, 2]) squeak(o, t + 0.08 + i * 0.09, 1700 + i * 420, 1.9)
+  })
   // One cheese comes down with nobody on it.
   add(COMES.cheese, (o, t) => [0, 0.17, 0.3, 0.39].forEach((late, i) => mallet(o, { t: t + late, f: 190 + i * 14, peak: 0.2 - i * 0.045, d: 0.1, pan: 0.15 })))
   FIREWORKS.forEach((at, i) => add(at - 0.45, (o, t) => rocket(o, t + 0.45, i)))

@@ -202,6 +202,9 @@ export function polishOf(s: GameState, f: FeatureId): number {
   return x.done > 0 ? x.polishSum / x.done : 0
 }
 
+/** He has reported two in this run: nobody has to tell him any more what a bug is, and which key it is. */
+export const knowsBugs = (s: GameState): boolean => s.build.run.bugs + (s.build.playtest?.filed.length ?? 0) >= 2
+
 export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
   BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
 
@@ -231,6 +234,7 @@ export function landPoints(
   points: number,
   polish: number,
   risk = 0,
+  term?: number, // the terminal that made them
 ): { feature: FeatureId; points: number }[] {
   const b = s.build
   const out: { feature: FeatureId; points: number }[] = []
@@ -246,7 +250,7 @@ export function landPoints(
     x.polishSum += take * clamp(polish, 0, 1)
     if (points > 0) x.riskEst += (risk * take) / points
     out.push({ feature: target, points: take })
-    emit(s, { type: 'build/landed', feature: target, points: take })
+    emit(s, { type: 'build/landed', feature: target, points: take, ...(term !== undefined && { term }) })
     left -= take
     at = target
   }

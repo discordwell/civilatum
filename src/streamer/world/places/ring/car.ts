@@ -89,10 +89,8 @@ export function car(site: Site): void {
       honk(m, s, where(m).f.o)
       m.blink = 160
     },
-    heard(m, s) {
-      const { o } = where(m).f
-      if (Math.hypot(o[0] - s.ride.at[0], o[2] - s.ride.at[2]) < 40) honk(m, s, o)
-    },
+    hears: 40,
+    heard(m, s) { honk(m, s, where(m).f.o) },
     draw(m, sink, s, shot) {
       const { f } = where(m)
       const far = Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2])

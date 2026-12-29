@@ -241,7 +241,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // Balls too small for the channel are mended on the machine, by one key, before anybody is sent to another window.
   // A game that shares the stream already is no news to anybody: what it shares it with is (half).
   const shares = best !== null && best !== 'terminal' && sh[best] > 0
-  const sends = small >= SHORT && best !== main && !shares && e.content > 0 && there > CHAT.demandEdge * played
+  // And nobody is sent away from his own game while he plays it: "Chat misses Deadwatch, after the test" read as "stop playing this".
+  const sends = handsOnGame(s) !== 'roblox' && small >= SHORT && best !== main && !shares && e.content > 0 && there > CHAT.demandEdge * played
   if (best && sends) options.push(['better', best, played / there])
   // Two share it: the duller one, against the other filling the stream.
   const full = (x: Source): number => (x === 'gacha' ? Math.max(sourceValue(s, x), worth(s, x)) : sourceValue(s, x))

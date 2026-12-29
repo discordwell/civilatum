@@ -2,6 +2,7 @@ import { wrap } from '../../../roll/math'
 import type { Car, Input, State, V3 } from '../../types'
 import { LANE, laneAt, LANES, turnOf } from './lanes'
 import { FLIGHT, lead, placeOf, wayOf, type Runner } from './flight'
+import { standing } from './green'
 import { planOf, type Plan } from './plan'
 import { nearest, pointAt } from './route'
 import { going, type Rules } from './state'
@@ -35,7 +36,7 @@ export function bot(r: Rules, s: State): Input {
   if (r.scene === 'ready') return s.tick > 80 ? { drive: 1 } : {}
   const plan = planOf(r.round)
   if (plan.flight) return after(s, plan)
-  const line = linesOf(r.round)[Math.min(2, r.greens)]!
+  const n = standing(s), line = linesOf(r.round)[n]!
   let [best, near] = [0, Infinity]
   line.forEach((p, i) => {
     const d = Math.hypot(p[0] - c.at[0], p[2] - c.at[2])
@@ -44,7 +45,7 @@ export function bot(r: Rules, s: State): Input {
   const { v, yaw, way } = going(s)
   const reach = 3 + Math.abs(v) * 0.28
   // Past the green thing he turns round for it.
-  const green = plan.greens[Math.min(2, r.greens)]!.at, lane = LANES[Math.min(2, r.greens)]!
+  const green = plan.greens[n]!.at, lane = LANES[n]!
   const missed = laneAt(c.at[2]) === lane.n && lane.uw(c.at)[0] > lane.uw(green)[0] + 5
   const to = missed ? green : line[Math.min(line.length - 1, best + Math.max(2, Math.round(reach / 1.6)))]!
   const off = wrap(Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) - yaw)

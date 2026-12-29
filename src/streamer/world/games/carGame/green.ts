@@ -106,6 +106,12 @@ export function green(s: Sink, f: Frame, squash = 0, size = 1): void {
 
 export interface Greens { all: Green[] }
 export const GREENS = 'greens'
+/** The first that still stands, in the order of the lanes: one can drive past the second and have the third. With none left the last. */
+export function standing(s: State): number {
+  const all = (s.cast[GREENS] as Greens | undefined)?.all ?? []
+  const i = all.findIndex((g) => g.touched === null)
+  return i < 0 ? Math.max(0, all.length - 1) : i
+}
 /** All green things of a round. The rules say when one is touched and what it falls on. */
 export const greensActor = (spots: readonly { at: V3; yaw: number }[], middle: V3): Actor<Greens> => ({
   id: GREENS, at: middle, wakes: 400, seen: 400,

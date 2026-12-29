@@ -26,6 +26,7 @@ export {
   playtestReport,
   quit,
   reportBug,
+  mayLeave,
   reportable,
   startPlaytest,
   stepAlone,

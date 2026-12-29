@@ -25,7 +25,7 @@ export const SUMMARY_TEXT = {
   // The last point is in: what is left to do.
   built: 'All of it is built. Test the last {left}, then Publish.',
   builtOne: 'All of it is built. Test the last feature, then Publish.',
-  builtAll: 'All of it is built and tested. Publish it on your next stream.',
+  builtAll: 'All of it is built, and it works. Publish it on your next stream.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',
@@ -54,14 +54,14 @@ export const PUBLISH_TEXT = {
 // ---------- a playtest (ui/windows/roblox): its stamps, the one line after it, and what is left ----------
 
 export const PLAYTEST_TEXT = {
-  tested: 'Tested',
+  tested: 'Works',
   bug: 'Bug',
   back: "It's back", // a fix that did not hold, reported again
   ships: 'Ship it', // over them all, when nothing is left to test in the whole game
-  // The line, after the last stamp: '2 tested, 1 bug found, 1 got away'.
+  // The line, after the last stamp: '2 working, 1 bug found, 1 got away'.
   result: {
-    tested: '{n} tested',
-    all: 'All of {build} is tested',
+    tested: '{n} working',
+    all: 'All of {build} works',
     found: '{n} bugs found',
     foundOne: '1 bug found',
     away: '{n} got away',
@@ -96,7 +96,7 @@ export const PLAYTEST_TEXT = {
   left: 'Left to test: {features}',
   leftMore: '{features} and {n} more',
   // Play tests nothing now, and why.
-  allTested: 'Everything here is tested',
+  allTested: 'Everything here works',
   fixOne: '1 bug to fix first',
   fixMore: '{n} bugs to fix first',
   building: '{feature} is {pct}% built',

@@ -11,7 +11,7 @@ import { CHEESE, LOOKS, MICE, SHADE, STREAK, type Poses, type Rough } from './fo
 
 const TAU = Math.PI * 2
 /** How many, how fast they fall, and how long the squash after it lasts. */
-const MANY = 2300, FALLS = 82, FLAT = 0.16
+const MANY = 2100, FALLS = 82, FLAT = 0.16
 /** Out of the picture, from the top of the Heap: nobody has to come from higher. */
 const HIGHEST = 130
 /** They are all down so long before the counter sticks. */

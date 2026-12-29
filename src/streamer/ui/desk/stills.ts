@@ -2,6 +2,7 @@
 // build's is a moment of its game without its readouts, taken by builds/shots.mjs; one with none yet is a plain tile with
 // its name. stills/big has each at 1600x900, for the night's clip.
 import { TIERS } from '../../builds'
+import type { Tier } from '../../builds'
 import { shownTier } from '../../sim/systems/build'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -11,7 +12,8 @@ const FOUND = import.meta.glob<string>('./stills/**/*.jpg', { eager: true, query
 /** 'CAR GAME (1)' is car-game-1.jpg. */
 const fileOf = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export function stillOf(pane: PaneId, s: GameState, size?: 'big'): string | undefined {
-  const name = pane === 'roblox' ? fileOf(TIERS[shownTier(s)]!.title) : pane
+/** `tier`: the build it was, where that is not the one of now. */
+export function stillOf(pane: PaneId, s: GameState, size?: 'big', tier: Tier = shownTier(s)): string | undefined {
+  const name = pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane
   return (size && FOUND[`./stills/${size}/${name}.jpg`]) ?? FOUND[`./stills/${name}.jpg`]
 }

@@ -467,6 +467,27 @@ function nextMatch(s: DeadwatchState): void {
 /** A new stream, the same match: yesterday's stray shots and stillness are nobody's business today. */
 export function newDay(s: DeadwatchState): void {
   Object.assign(s.player, { stillSec: 0, owedSec: 0, astray: 0 })
+  // In the middle of a wave the day would begin as the last one broke off: with somebody's teeth in him before the first key.
+  if (s.phase !== 'play' && s.phase !== 'down') return
+  restartRound(s)
+  s.phaseAt = s.t + BREAK_SEC - INTRO_SEC
+}
+
+/** So long elsewhere, and the dead make room for him when he comes back; so seldom; and the least health he has then. */
+export const AWAY = { sec: 2.5, gap: 15, hp: 60 }
+/**
+ * His hands were elsewhere and are back on the gun: whoever stands over him is thrown off, and he has a moment to look round. Two
+ * newcomers of two came back to a zombie in the face and next to no health, five times (2026-12-29).
+ */
+export function takeUp(s: DeadwatchState): void {
+  if (s.phase !== 'play') return
+  const p = s.player
+  p.hp = Math.max(p.hp, AWAY.hp)
+  p.invulnUntil = Math.max(p.invulnUntil, s.t + GRACE_SEC)
+  for (const g of s.ghouls) {
+    const [dx, dz] = [g.x - p.x, g.z - p.z], d = Math.hypot(dx, dz) || 1
+    if (g.act !== 'climb' && d < BLAST_M) throwBack(s, g, dx / d, dz / d, 13, 1.3)
+  }
 }
 
 // ---- Aiming ----

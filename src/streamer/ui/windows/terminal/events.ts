@@ -82,9 +82,8 @@ export function onAgentsEvent(ev: GameEvent, s: GameState): void {
     case 'build/landed': {
       // Points land only on a feature that still needs some, so this is the once that finishes it.
       if (!complete(s, ev.feature)) return
-      const on = s.agents.terminals.filter((t) => (t.job?.feature ?? t.feature) === ev.feature)
-      const t = on[0] ?? s.agents.terminals.find((x) => x.job)
-      if (t) finished.set(t.id, { feature: ev.feature, at: s.clock.sec })
+      // His who finished it, though he is on the next thing already: another one's card celebrated it (a newcomer, 2026-12-29).
+      if (ev.term !== undefined) finished.set(ev.term, { feature: ev.feature, at: s.clock.sec })
       return
     }
     case 'agents/refused':

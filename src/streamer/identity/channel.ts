@@ -76,7 +76,9 @@ export function localNicks(name: string): string[] {
   // Held and called big: the name, or for a name too long for "big" its shortest shortening.
   const base = (len(name) + 4 <= NICK_MAX ? name : ([...out].sort((a, b) => len(a) - len(b))[0] ?? cut(name, 3))).trim()
   const last = lower(graphemes(base).at(-1) ?? '')
-  out.push(base + last + last, `big ${base}`)
+  // A digit cannot be held: "sadkid9999" is another name and not this one said long.
+  if (/\p{L}/u.test(last)) out.push(base + last + last)
+  out.push(`big ${base}`)
   const seen = new Set([lower(name)])
   const kept: string[] = []
   const keep = (n: string): void => {

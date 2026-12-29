@@ -3,9 +3,11 @@ import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
 import { Breaks } from '../world/breaks'
+import { Ox } from './Ox'
 import { Sky, Shower } from './Sky'
 import type { Lit } from './island/Island'
 import type { Run } from './island/stage'
+import { SHEET } from './sheet'
 import { useStill } from './still'
 import { Summit } from './Summit'
 import { climb, launch, playingNow } from './timing'
@@ -60,7 +62,7 @@ function Counter({ id, at, count }: Drawn & { id: string }) {
 }
 
 const Sheet = ({ children, label }: { children: ReactNode; label?: string }) =>
-  <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet"
+  <svg className="ln-picture" viewBox={`0 0 ${SHEET.w} ${SHEET.h}`} preserveAspectRatio="xMinYMid meet"
     {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>{children}</svg>
 
 /** Everything grows for a moment when the last one comes. */
@@ -69,15 +71,20 @@ const jumps = (at: number) => {
   return hit < 0 ? undefined : `translate(440 290) scale(${1 + (1 - out(progress(hit, 0, .31))) * .12}) translate(-440 -290)`
 }
 
+/** Where the title falls, and how large it is there: across the drawn one, whose mouse looks over it; and on the island beside him, for
+ * nobody shall stand behind it with all of his hats. */
+const FALLS = { drawn: { x: 319, y: 331, size: .91 }, beside: { x: 258, y: 322, size: .78 } } as const
 /** The title falls onto it and goes to its corner. On a sheet of its own: from then on it stands still, and nobody paints it anew. */
-const Title = memo(function Title({ at }: { at: number }) {
+const Title = memo(function Title({ at, falls }: { at: number; falls: keyof typeof FALLS }) {
   const id = useId()
   const stamp = progress(at, .61, launch.title - .61)
   const pan = out(progress(at, 1.93, .62))
-  const size = (.91 - pan * .38) * (1 + .72 * (1 - stamp ** 2))
+  const from = FALLS[falls]
+  const to = (a: number, b: number) => a + (b - a) * pan
+  const size = to(from.size, .53) * (1 + .72 * (1 - stamp ** 2))
   return <Sheet>
     <g transform={jumps(at)}>
-      {stamp > 0 && <g transform={`translate(${319 - 114 * pan} ${331 - 186 * pan})
+      {stamp > 0 && <g transform={`translate(${to(from.x, 205)} ${to(from.y, 145)})
         rotate(${-7 + pan * 2}) scale(${size}) translate(-300 -150)`} opacity={out(stamp)}>
         <Logo id={id} at={Math.max(.23, at - launch.badge + .47)} beta={false} narrow={false}/>
       </g>}
@@ -100,8 +107,9 @@ function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn
       <Shower at={at}/>
       <g transform={jumps(at)}><Summit id={id} at={at} pan={out(progress(at, 1.93, .62))}/></g>
     </Sheet>}
-    <Title at={titleAt(at)}/>
+    <Title at={titleAt(at)} falls={drawn ? 'drawn' : 'beside'}/>
     {dark > 0 && <div className="ln-dark" style={{ opacity: dark * .87 }}/>}
+    {drawn && <Sheet><g transform={jumps(at)}><Ox id={id} at={at}/></g></Sheet>}
     <Sheet label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
       {at > 2.13 && <Counter id={id} at={at} count={count}/>}
     </Sheet>
@@ -121,7 +129,7 @@ function SwitchOff({ at }: { at: number }) {
 
 /** For who wants less motion: from each of these seconds on, the show stands as it looks at the other, and only the counter counts. */
 const STILLS = [
-  [launch.line, launch.end], [launch.slam, 11.62], [launch.stick, launch.stick + .2], [launch.count, launch.count + .1], [0, 1.54],
+  [launch.line, launch.end], [launch.slam, 11.9], [launch.stick, launch.stick + .2], [launch.count, launch.count + .1], [0, 1.54],
 ] as const
 const stillAt = (at: number) => STILLS.find(([from]) => at >= from)![1]
 
@@ -131,7 +139,7 @@ function Lamp({ at, on }: { at: number; on: Lit | null }) {
   const dark = at < launch.slam ? out(progress(at, launch.stick, .13)) : 0
   if (!dark || !on) return null
   const { x, y } = on
-  const r = 3.1 * on.metre * pop(progress(at, launch.stick, .26))
+  const r = 2.8 * on.metre * pop(progress(at, launch.stick, .26))
   return <svg className="ln-lamp">
     <mask id={id}>
       <rect width="100%" height="100%" fill="#fff"/>

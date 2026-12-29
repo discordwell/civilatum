@@ -219,3 +219,15 @@
   color: #655e55;
   font-size: max(12px, 4.25cqw);
 }
+/* Where nothing can draw the game: its sky, and he on his spot (EndingScreen.tsx measures it). */
+.ln-drawn-game, .ln-drawn-game > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ln-drawn-game > svg:last-child {
+  position: absolute;
+  transform: translateX(-50%);
+  overflow: visible;
+}

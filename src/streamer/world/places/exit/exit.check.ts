@@ -131,7 +131,7 @@ function storm(): void {
   const log: string[] = []
   for (let i = 0; i < 840; i++) {
     step(w, s, {})
-    const now = w.lenses.find((l) => l.id === 'exit.inside')!.eye(s, 1.78) ? 'inside' : 'outside'
+    const now = w.lenses.find((l) => l.id === 'exit.inside')!.eye(s, 1.78, eyeOf(w, s)) ? 'inside' : 'outside'
     if (!log.at(-1)?.startsWith(now)) log.push(`${now} from ${(i / 60).toFixed(1)} s`)
   }
   console.log('before its mouth, hands off:', log.join(', '))

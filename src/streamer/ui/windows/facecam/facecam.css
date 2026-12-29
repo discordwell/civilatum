@@ -392,6 +392,23 @@ svg[data-cut] {
 .sm-facecam .sm-line {
   justify-self: center;
 }
+/* A light's sign hangs over your face while it is large: the line is on your chest. */
+.sm-stream:has(.sm-mood.over:not(.worn)) .sm-line {
+  position: absolute;
+  bottom: calc(var(--sh) * -0.69);
+  right: 0;
+}
+.sm-stream:has(.sm-mood.over:not(.worn)) .sm-you.left .sm-line {
+  right: auto;
+  left: 0;
+}
+.sm-stream:has(.sm-mood.over:not(.worn)) .sm-line::after {
+  top: auto;
+  right: calc(var(--face) * 0.5);
+  bottom: calc(100% + 3px);
+  border-width: 0 3px 16px 17px;
+  border-color: transparent transparent var(--sm-wait);
+}
 /* The game waits for his words. */
 .sm-part .sm-part-body {
   transition: filter 260ms var(--sm-ease);
