@@ -1,8 +1,9 @@
-import { at, box, gold, halfPi, ink, lathe, orange, piece, pink, puff, red, sides, teal, white, yellow,
+import { aim, type Gaze } from './pose'
+import { at, box, clamp, gold, halfPi, ink, lathe, orange, piece, pink, puff, red, sides, teal, white, yellow,
   type Frame, type Sink, type View } from './paint'
 
-export interface Bird extends View {
-  look?: number
+export interface Bird extends View, Gaze {
+  wave?: number
   nod?: number
   flap?: number
   quack?: number
@@ -36,8 +37,12 @@ const helmet = piece((s, f) => {
 })
 
 export function duck(s: Sink, f: Frame, p: Bird = {}) {
-  const { far, look = 0, nod = 0, quack = 0, flap = 0, bank = 0, sleep = 0, style = 0 } = p
-  const head = at(f, [0.31, 1.211, 0], look, bank, nod)
+  const { far, wave = 0, nod = 0, quack = 0, flap = 0, bank = 0, sleep = 0, style = 0 } = p
+  const root = at(f, [0.31, 1.211, 0])
+  const { yaw, pitch } = aim(root, p)
+  const head = at(root, [0, 0, 0], yaw, bank, nod + clamp(pitch, -0.84, 0.84))
+  const height = [0.64, 0.982, 0.865 - 0.165 * sleep, 0.64, 0.64, 0.817][style] ?? 0.64
+  const frames = { head, crown: at(head, [0, height, 0]), bill: at(head, [1.13, -0.09, 0]) }
   if (far) {
     puff(s, at(f, [-0.13, 0.48, 0]), [1.09, 0.55, 0.73], yellow, 7, 1, 3)
     puff(s, head, [0.69, 0.69, 0.69], yellow, 8, 1, 4)
@@ -48,11 +53,11 @@ export function duck(s: Sink, f: Frame, p: Bird = {}) {
       box(s, at(head, [0.554, 0.132, 0]), [0.082, 0.124, 0.526], ink)
     if (style === 2 || style === 5)
       puff(s, at(head, [-0.12, 0.51, 0]), [0.72, 0.36, 0.714], style === 2 ? red : teal, 6, 0, 3)
-    return
+    return frames
   }
   belly(s, f)
   for (const k of sides) {
-    const wing = at(f, [-0.08, 0.642, k * 0.56], 0, -k * (0.023 + flap * 2.121), 0.273)
+    const wing = at(f, [-0.08, 0.642, k * 0.56], 0, -k * (0.023 + (k > 0 ? Math.max(flap, wave * 1.28) : flap) * 2.121), 0.273)
     puff(s, at(wing, [0, -0.31, 0.062 * k]), [0.37, 0.493, 0.177], gold, 10, 1)
   }
   face(s, head)
@@ -82,4 +87,5 @@ export function duck(s: Sink, f: Frame, p: Bird = {}) {
       [0.18, 0.71, -0.075, 0.21], [-0.04, 0.92, 0.053, 0.121]])
       puff(s, at(head, [x, y, z]), [r, r, r], white, 8, 1)
   }
+  return frames
 }
