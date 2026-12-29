@@ -2452,7 +2452,8 @@ export const BURSTS: readonly Burst[] = [
   { id: 'raid', tokens: ['BAND', 'waga'], repeat: [1, 1], cues: ['raid'] },
   { id: 'ignored', tokens: ['NAHH', 'SAJ'], repeat: [1, 1], cues: ['rainbowIgnored'] },
   { id: 'scam', tokens: ['SCAM'], repeat: [1, 2], cues: ['scam'] },
-  { id: 'sixSeven', tokens: ['67'], repeat: [1, 1], cues: ['streamStart', 'hypeTrain'] }, // a number meme (x1,396)
+  // A number meme (x1,396). Not as a stream starts: "67" five times was the first thing anybody said, every morning (two strangers, 2026-12-29).
+  { id: 'sixSeven', tokens: ['67'], repeat: [1, 1], cues: ['hypeTrain'] },
   { id: 'o7', tokens: ['o7'], repeat: [1, 3], cues: ['guestsLeave'] },
   { id: 'paceMan', tokens: ['PaceMan', 'waga'], repeat: [1, 2], cues: ['streamStart'] },
 ]
