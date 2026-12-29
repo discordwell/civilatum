@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react'
 import { keyedChars } from '../../ui/typing/model'
 import { MAIL_BY_ID } from '../content/mail'
-import { termOf } from '../sim/systems/agents'
+import { AGENTS, termOf } from '../sim/systems/agents'
 import { TIERS } from '../builds'
 import { TOTAL_POINTS, titleUp } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
@@ -260,6 +260,17 @@ function titleKey(k: KeyPress, s: GameState): Action[] | null {
   return k.repeat ? [] : playTitle()
 }
 
+/**
+ * Whoever has the keys at a crashed Claude shouts at him, and the words come out of his mouth: a stranger's whole sentence had gone nowhere (2026-12-29). Not at
+ * once, for he may still be typing what he was at.
+ */
+const CRASH_SEEN_SEC = 1.2
+function atTheCrash(k: KeyPress, s: GameState): Action[] | null {
+  const scene = s.desk.focus.startsWith('term:') ? termOf(s, Number(s.desk.focus.slice(5)))?.scene : null
+  if (scene?.kind !== 'crash' || AGENTS.sceneSec - scene.left < CRASH_SEEN_SEC || k.repeat || [...k.key].length !== 1) return null
+  return [{ type: 'desk/focus', pane: 'chat' }, ...(sayKey(k.key, s) ?? [])]
+}
+
 // ---------- letters for the focused pane ----------
 
 /** A body's key handler: true when it used the key. */
@@ -308,6 +319,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (pub) return pub
   const edit = editsText(k, s)
   if (!edit && (k.alt || k.ctrl || k.meta)) return null
+  const shout = atTheCrash(k, s)
+  if (shout) return shout
   if (paneHandlers.get(s.desk.focus)?.(k)) return []
   const back = takeBack(k, s)
   if (back || edit) return back ?? []
