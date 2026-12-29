@@ -196,8 +196,8 @@ export function screen(site: Site): void {
   find(site, 'cuckoo', 14.2, -52.4, { y: CASE.y1, abs: true })
 }
 
-/** A yellow pencil two metres thick, flat on top: along x, its point forward. */
-export function pencil(s: Sink, f: Frame, half: number): void {
+/** A yellow pencil, along x, its point forward: two metres wide and half as high, or with `thick` a real one. */
+export function pencil(s: Sink, f: Frame, half: number, thick = 1): void {
   const side = (x0: number, x1: number, r0: number, r1: number, c: readonly RGB[]): void => {
     const p = (x: number, a: number, r: number): V3 => add(add(add(f.o, f.x, x), f.y, Math.max(-1, Math.min(1, Math.sin(a) / Math.sin(Math.PI / 3))) * 0.5 * (r > 0.9 ? 1 : r)), f.z, Math.cos(a) * r * 1.16)
     for (let i = 0; i < 6; i++) {

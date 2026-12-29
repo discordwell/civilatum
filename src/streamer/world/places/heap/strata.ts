@@ -69,8 +69,10 @@ function dyed(make: Make, args: readonly number[], tint: RGB): (s: Sink) => void
 const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])[] = [
   // the folder; what runs down past it
   [342, 14, 0, 24], [14, 40, 20, 41],
-  // the tape's end; the shelf; the ruler
-  [56, 70, 0, 23], [100, 121, 23, 29], [96, 104, 33, 41],
+  // the tape's end and its bed; the shelf; the ruler and its bed
+  [56, 70, 0, 23], [52, 84, 37.5, 42], [100, 121, 23, 29], [91, 109, 27, 42], [109, 130, 37.5, 42],
+  // where he comes down behind the till roll, and the way to the gate
+  [340, 40, 37, 42], [228, 262, 37.5, 42],
   // the screen
   [160, 200, 0, 34],
   // the gully, and the bottle with its fall

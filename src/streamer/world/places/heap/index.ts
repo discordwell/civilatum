@@ -5,6 +5,7 @@ import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
 import { beetle } from './beetle'
+import { bottle } from './bottle'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
@@ -13,10 +14,11 @@ import { beacon } from './light'
 import { pads } from './pad'
 import { throws } from './paper'
 import { ramp } from './ramp'
+import { ruler } from './ruler'
 import { screen } from './screen'
 import { strata } from './strata'
-import { sketch } from './sketch'
 import { tape } from './tape'
+import { trestles } from './trestles'
 
 const deg = Math.PI / 180
 
@@ -45,16 +47,17 @@ export const heap: Place = {
     site.spot('pad', 0, -90, -90 * deg)
     site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
     folder(site)
-    sketch(site)
+    bottle(site)
     screen(site)
     pads(site)
     machine(site)
     tape(site)
+    ruler(site)
     yield
     yield* strata(site)
     yield* basket(site)
     ramp(site)
-    down(site)
+    trestles(site, down(site))
     beetle(site)
     throws(site)
     beacon(site)
