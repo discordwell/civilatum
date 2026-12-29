@@ -60,6 +60,13 @@ svg[data-cut] {
 .sm-face-top[data-hat='horse'] {
   bottom: 114%;
 }
+.sm-face-top[data-hat='both'] {
+  bottom: 131%;
+}
+/* It has nothing to add. */
+.sm-face-top:is([data-hat='horse'], [data-hat='both'], [data-hat='under']) .dots {
+  display: none;
+}
 .sm-facecam .sm-face-top {
   bottom: auto;
   top: 6%;

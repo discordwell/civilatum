@@ -10,7 +10,6 @@
 // them there, which costs PERSON.switchSec. The microphone and the camera are not hands: they run beside the task
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
-import { GOODS } from '../content/stuff'
 import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
@@ -30,6 +29,7 @@ import { INBOX, replyOf, timeLeft, waiting } from './systems/inbox'
 import type { Mail } from './systems/inbox/types'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
 import { handsOnGame, handsPlaying } from './systems/senses'
+import { priceOf } from './systems/stuff'
 import type { Expr } from './systems/senses/types'
 import { isGamePane } from './systems/desk'
 import type { PaneId } from './systems/desk/types'
@@ -384,7 +384,7 @@ function carriesFast(s: GameState): boolean {
 /** Somebody who laughs keeps it: once it has shown what it does, for at most this share of what there is. */
 export const keepStuff = (s: GameState, share: number): Action[] => {
   const t = s.stuff.trial
-  return t && t.sec > 9 && GOODS[t.id].price <= s.money.balance * share ? [{ type: 'stuff/buy' }] : []
+  return t && t.sec > 9 && priceOf(s, t.id) <= s.money.balance * share ? [{ type: 'stuff/buy' }] : []
 }
 
 /** Claude Auto-Spin, once its price leaves a third of a minute of income in hand. */

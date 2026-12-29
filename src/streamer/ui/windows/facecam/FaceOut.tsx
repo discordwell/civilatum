@@ -10,7 +10,7 @@ import { askedNow } from '../../../sim/systems/happening'
 import { handsOnGame } from '../../../sim/systems/senses'
 import { worn } from '../../../sim/systems/stuff'
 import type { GameState } from '../../../sim/types'
-import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
+import { faceBig, faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
@@ -155,10 +155,13 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
 /** What he wears takes room over his head: his hat, more when it takes him along, and a horse, while it is up there. */
 function hatted(s: GameState): string | undefined {
   const { hat, horse } = s.stuff.acts
-  if (hat?.kind === 'lift') return 'up'
+  const on = worn(s)
   const age = s.clock.sec - (horse?.at ?? 0)
-  if (horse?.kind === 'walk' && age > 3 && age < 10) return 'horse'
-  return worn(s).includes('hat') ? 'on' : undefined
+  const ridden = horse?.kind === 'walk' && age > 3 && age < 10 + on.filter((x) => x === 'horse').length
+  const up = hat?.kind === 'lift'
+  // Right under a light's word nothing goes higher.
+  if (faceBig(s)) return ridden ? 'under' : on.includes('hat') ? 'on' : undefined
+  return ridden ? (up ? 'both' : 'horse') : up ? 'up' : on.includes('hat') ? 'on' : undefined
 }
 
 /** Over your head, or beside it: what you say, or what helps. */

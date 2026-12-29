@@ -31,32 +31,67 @@ const wordsOf = (text: string): string[] =>
 /** Nobody on a stream says that word, and it least of all. */
 const clean = (w: string): string => (NEVER_QUOTED.test(w) ? 'bleep' : w)
 
-/** His last two words. One word is worth saying twice. */
-export function lastTwo(text: string): string {
-  const w = wordsOf(text).slice(-2).map(clean)
-  return (w.length === 1 ? [w[0]!, w[0]!] : w).join(' ').toUpperCase()
+/** Words that say nothing by themselves, and lean on what stands before them. */
+const SMALL =
+  /^(i|im|i'm|is|are|am|was|the|a|an|to|of|and|or|but|my|your|his|her|for|this|that|it|its|it's|will|gonna|with|in|on|at|if|be|we|he|she|you|they|me|him|them|us|about|from|as|by|up|out|do)$/i
+
+/** His last two words; where they begin with a small one, one or two before them as well: SURE OF IT. One word is worth saying twice. */
+export function lastWords(text: string): string {
+  const w = wordsOf(text).map(clean)
+  // It is chat he tells it to.
+  if (w.length > 2 && /^(chat|guys|bro)$/i.test(w.at(-1)!)) w.pop()
+  let from = Math.max(0, w.length - 2)
+  while (from > 0 && w.length - from < 4 && SMALL.test(w[from]!)) from--
+  return (w.length === 1 ? [w[0]!, w[0]!] : w.slice(from)).join(' ').toUpperCase()
 }
 
-/** What a man says before it goes wrong. */
+/** What a man says before it goes wrong, and what he should never have said at all. */
 const BOLD =
-  /^(easy|ez|never|always|trust|promise|last|best|win|winning|won|money|rich|jackpot|relax|safe|fixed|fix|works|perfect|sure|control|lucky|free|good|great|cant|can't|wont|won't|dont|don't|nobody|guaranteed|finally|professional|skill|clean|got|watch|quit|stop|done|fine|again|today|mom|love)$/i
+  /^(best|win|wins|winning|won|money|rich|relax|fixed|fix|works|sure|control|lucky|free|good|great|cant|can't|wont|won't|dont|don't|finally|skill|clean|got|watch|quit|stop|done|fine|again|today|mom|love|worked|ready|beat|finished|calm)$/i
+const BOLDEST =
+  /^(easy|ez|never|always|trust|promise|nobody|guaranteed|guarantee|jackpot|safe|perfect|professional|impossible|unbeatable|definitely|literally|nothing)$/i
+const worthOf = (w: string): number => (BOLDEST.test(w) ? 3 : BOLD.test(w) ? 1.5 : 0)
 
-/** Nobody stops talking after one of these. */
-const GOES_ON = /^(i|im|i'm|is|are|was|the|a|an|to|of|and|or|but|my|your|for|so|this|that|it|its|it's|will|gonna|with|in|on|at|if|be|we|he|you|just|really|very)$/i
+/** Another thought begins with one of these; with `so` only before somebody (so i said, but not: so good). */
+const TURNS = /^(and|but|because|cause|cuz|if|when|then|or|until|while|chat|guys|bro)$/i
+const WHO = /^(i|im|i'm|i'll|ill|we|we're|you|he|she|it|its|it's|they|this|that|there|theres|there's|nobody|everybody|chat|my)$/i
+/** A thought can be picked up at one of these as well as at its beginning. */
+const STARTS = (w: string): boolean => WHO.test(w) || /^(the|no|not|how|what|watch|trust)$/i.test(w) || worthOf(w) > 0
 /** So many words of it at most. */
-const MOST = 7
-/** Nor begins with one of these. */
-const CAME_BEFORE = /^(and|to|in|of|or|is|are|am|that|than|then|more|a|the)$/i
+const MOST = 8
 
-/** The best few words in a row of a line, and how much they are worth: bold ones, to the end of a thought. */
+/** A line in its thoughts: where he set them apart, and before a word that turns to another. */
+function thoughts(text: string): string[][] {
+  const out: string[][] = []
+  for (const part of text.split(/[.!?,;:]+(?=\s|$)|\n|\s[-–—]\s/)) {
+    let now: string[] = []
+    const w = wordsOf(part)
+    for (const [i, x] of w.entries()) {
+      if (now.length > 0 && (TURNS.test(x) || (/^so$/i.test(x) && WHO.test(w[i + 1] ?? '')))) {
+        out.push(now)
+        now = []
+      }
+      now.push(x)
+    }
+    if (now.length > 0) out.push(now)
+  }
+  return out
+}
+
+/** The best few words in a row of a line, always to the end of a thought, and how bold they are. */
 function boldest(text: string): { words: string[]; score: number } {
-  const w = wordsOf(text)
-  let best = { words: w.slice(-MOST), score: -Infinity }
-  for (let from = 0; from < w.length; from++)
-    for (let to = from + 1; to <= Math.min(w.length, from + MOST); to++) {
-      const some = w.slice(from, to)
-      const score = some.filter((x) => BOLD.test(x)).length * 2 + (to === w.length ? 1 : GOES_ON.test(some.at(-1)!) ? -3 : 0) - (from > 0 && CAME_BEFORE.test(some[0]!) ? 1 : 0) + some.length * 0.08
-      if (score > best.score) best = { words: some, score }
+  const all = thoughts(text)
+  let best = { words: wordsOf(text).slice(-MOST), score: -Infinity }
+  for (let end = 0; end < all.length; end++)
+    for (let first = end; first >= 0; first--) {
+      const w = all.slice(first, end + 1).flat()
+      const own = all[first]!.length
+      for (let from = Math.max(0, w.length - MOST); from < own; from++) {
+        const some = w.slice(from)
+        const start = from === 0 && !TURNS.test(some[0]!) ? 0.6 : STARTS(some[0]!) ? (/^the$/i.test(some[0]!) ? 0.2 : 0.5) : -1.5
+        const score = Math.min(7, some.reduce((a, x) => a + worthOf(x), 0)) + start + Math.min(some.length, 5) * 0.12 - (first < end ? 0.4 : 0)
+        if (score > best.score) best = { words: some, score }
+      }
     }
   return best
 }
@@ -76,12 +111,12 @@ function oldWords(s: GameState): string | null {
   best.line.used = true
   return best.words.map(clean).join(' ').toUpperCase()
 }
-if (typeof window !== 'undefined') Object.assign(window, { stuffBird: { lastTwo, boldest } }) // for scripts
+if (typeof window !== 'undefined') Object.assign(window, { stuffBird: { lastWords, boldest } }) // for scripts
 
 /** Nothing of his is remembered here: a line he has ready for the game he is in. */
 const readyWords = (s: GameState): string => {
   const pool = CALLOUT_LINES[handsOnGame(s) ?? 'deadwatch']
-  return lastTwo(pool[s.nextId % pool.length]!)
+  return lastWords(pool[s.nextId % pool.length]!)
 }
 
 export interface BirdSays {
@@ -102,7 +137,7 @@ onEvents((ev, s) => {
   if (ev.type === 'clock/end') says = null
   if (ev.type !== 'stuff/bird') return
   const last = lines.at(-1)
-  const text = (ev.old ? oldWords(s) : null) ?? (last ? lastTwo(last.text) : readyWords(s))
+  const text = (ev.old ? oldWords(s) : null) ?? (last ? lastWords(last.text) : readyWords(s))
   says = { text, old: ev.old, id: ev.id, from: performance.now() }
   rememberWord(ev.id, text.toLowerCase())
   birdSpeaks(text, ev.old)
