@@ -39,6 +39,7 @@ export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input
     if (b.hole) {
       road.under = () => HOLE
       road.touch = () => []
+      road.ray = () => null
       if (t === 0) {
         delete b.hole
         c.at = [b.x + c.v * Math.cos(c.yaw) * 0.6, b.y + FLOOR.sky, b.z - c.v * Math.sin(c.yaw) * 0.6]

@@ -5,16 +5,17 @@ import type { Actor, Air, Block, Copies, HatSpot, Land, Lens, LooseKind, MapDef,
   Water, Way, World } from '../types'
 import { deck } from './bridge'
 import { diceOf, rise } from './noise'
-import { dig, lay, paintAt, type Line } from './roads'
+import { dig, Laid, lay, paintAt } from './roads'
 
-// A World out of a MapDef, in slices: the generator yields after every 8 ms of work, so that the desk keeps moving. The same
+// A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
 
-const CELL = 2
 /** Still shapes are cut into squares of this size, to be drawn only where one looks. */
 const BLOCK = 40
 /** A place's own land runs into the island's over so many metres at its edge. */
 const EDGE = 14
+/** So high above a river its banks still belong to it: no road fills them up. */
+const BANKS = 2
 /** Metres after which something is not drawn any more, by how big it is. */
 const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
 
@@ -42,50 +43,64 @@ interface Pile { place: number; data: Float32Array; n: number; low: number[]; hi
 export function* buildWorld(map: MapDef): Generator<void, World, void> {
   let began = performance.now()
   const rest = function* (): Generator<void, void, void> {
-    if (performance.now() - began < 8) return
+    if (performance.now() - began < 6) return
     yield
     began = performance.now()
   }
-  const side = Math.round((map.half * 2) / CELL) + 1
+  const cell = map.cell ?? 2
+  const side = Math.round((map.half * 2) / cell) + 1
   const road = new Float32Array(side * side)
-  const land: Land = { half: map.half, side, cell: CELL, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
+  const land: Land = { half: map.half, side, cell, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
     tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road }
 
   for (let j = 0; j < side; j++) {
-    const z = j * CELL - map.half
-    for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * CELL - map.half, z)
+    const z = j * cell - map.half
+    for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * cell - map.half, z)
     yield* rest()
   }
 
-  // A river is water too: what lies under it needs a bridge.
+  // Land lower than this needs a bridge: by the sea what is wet, by a river its banks as well.
   const waters: Water[] = [...(map.waters ?? [])]
   const wet = (x: number, z: number): number => {
-    let y = map.sea ?? -Infinity
-    for (const w of map.waters ?? []) if (w.y > y && w.inside(x, z)) y = w.y
+    let y = (map.sea ?? -Infinity) + 0.7
+    for (const w of map.waters ?? []) if (w.y + BANKS > y && w.inside(x, z)) y = w.y + BANKS
     return y
   }
-  const lines: Line[] = []
+  const laid = new Laid()
+  const { lines } = laid
   for (const road of [...(map.roads ?? []), ...map.places.flatMap((p) => p.roads ?? [])]) {
-    lines.push(lay(road, lines, (x, z) => heightAt(land, x, z), wet))
+    laid.add(lay(road, laid, (x, z) => heightAt(land, x, z), wet))
     yield* rest()
   }
 
   // What lies in no place belongs to the one without a size.
   const between = map.places.findIndex((p) => !p.rx)
+  const placeAt = (x: number, z: number): number => {
+    const id = map.whose?.(x, z)
+    return map.places.findIndex((p) => (id ? p.id === id : !p.y && p.rx > 0 && inside(p, x, z)))
+  }
   for (let j = 0; j < side; j++) {
-    const z = j * CELL - map.half
+    const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
-      const [x, at] = [i * CELL - map.half, j * side + i]
-      const who = map.places.findIndex((p) => !p.y && inside(p, x, z))
+      const [x, at] = [i * cell - map.half, j * side + i]
+      const who = placeAt(x, z)
       land.place[at] = who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
-      const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * CELL)
+      const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
       paintAt(land, at, (who >= 0 && map.places[who].paint?.(x, z, land.y[at], steep)) || map.paint(x, z, land.y[at], steep))
     }
     yield* rest()
   }
-  for (const _ of dig(land, road, lines)) yield* rest()
+  const dry = new Float32Array(side * side).fill(9)
+  for (const { box: [x0, z0, x1, z1] = [-map.half, -map.half, map.half, map.half], y, inside } of map.waters ?? []) {
+    const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + map.half) / cell)))
+    for (let j = on(z0); j <= on(z1); j++) {
+      for (let i = on(x0); i <= on(x1); i++) if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - y
+      yield* rest()
+    }
+  }
+  for (const _ of dig(land, road, lines, dry)) yield* rest()
 
   // ---- what the places set down
   const piles = new Map<string, Pile>()
@@ -113,13 +128,19 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     // Four classes of `seen` are enough: each is a list of its own to draw.
     const far = [120, 260, 500, 900].find((m) => m >= seen) ?? 900
     const three = FLOATS * 3
+    const d = s.data
+    let [ix, iz] = [NaN, NaN]
+    let pile: Pile | undefined
     for (let i = 0; i < s.n; i += three) {
-      const d = s.data
-      const [x, z] = [(d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3, (d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3]
-      const key = `${place} ${far} ${Math.floor(x / BLOCK)} ${Math.floor(z / BLOCK)}`
-      let pile = piles.get(key)
-      if (!pile) piles.set(key, pile = { place, data: new Float32Array(three * 64), n: 0, low: [Infinity, Infinity, Infinity],
-        high: [-Infinity, -Infinity, -Infinity], seen: far })
+      const x = Math.floor((d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3 / BLOCK)
+      const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
+      if (!pile || x !== ix || z !== iz) {
+        ;[ix, iz] = [x, z]
+        const key = `${place} ${far} ${x} ${z}`
+        pile = piles.get(key)
+        if (!pile) piles.set(key, pile = { place, data: new Float32Array(three * 64), n: 0, low: [Infinity, Infinity, Infinity],
+          high: [-Infinity, -Infinity, -Infinity], seen: far })
+      }
       if (pile.n + three > pile.data.length) {
         const more = new Float32Array(pile.data.length * 2)
         more.set(pile.data)
@@ -146,7 +167,7 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     return s
   }
 
-  const siteOf = (p: Place, who: number): Site => {
+  const siteOf = (p: Pick<Place, 'id' | 'x' | 'z' | 'rx' | 'rz'>, who: number): Site => {
     const height = (x: number, z: number): number => heightAt(land, x, z)
     const name = (id: string): string => (id === p.id || !id ? p.id : id.startsWith(`${p.id}.`) ? id : `${p.id}.${id}`)
     const stand = (x: number, z: number, how: Put): V3 => [x, how.abs ? how.y ?? 0 : (height(x, z) || 0) + (how.y ?? 0), z]
@@ -199,8 +220,11 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     addStill(who < 0 ? between : who, temp, { solid: true, floor: 'wood', seen: 500 })
     if (i % 4 === 0) yield* rest()
   }
-  const { at: [sx, , sz], yaw } = map.start
-  spots.start = { at: [sx, heightAt(land, sx, sz) || 0, sz], yaw }
+  const { at: [sx, sy, sz], yaw } = map.start
+  // Where there is no land it stands on something that is built.
+  spots.start = { at: [sx, heightAt(land, sx, sz) || sy, sz], yaw }
+  const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
+  if (nature) for (const _ of nature) yield* rest()
   for (const [i, p] of map.places.entries()) {
     spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
     const work = p.build(siteOf(p, i))
@@ -209,14 +233,18 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   }
 
   const blocks: Block[] = []
-  for (const p of piles.values()) blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
-  yield* rest()
+  for (const p of piles.values()) {
+    blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
+    yield* rest()
+  }
   const work = solidIn(land, shell)
   let solid = work.next()
   while (!solid.done) {
     yield* rest()
     solid = work.next()
   }
+  // A spot lies on whatever stands there, if one can walk onto it.
+  for (const s of Object.values(spots)) s.at = [s.at[0], solid.value.under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]]
   return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks, loose, actors, rails, airs, waters, hats, lenses, spots, ways,
     copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
 }

@@ -1,15 +1,27 @@
-import { rise } from '../../land/noise'
-import type { Place, Road } from '../../types'
+import type { Place, Road, Spot } from '../../types'
+import { land, paint } from './land'
+import { buildTrack } from './track'
+import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
 
-const track: Road = {
-  id: 'track', wide: 11, loop: true, steep: 7, paint: { floor: 'road', tint: [0.4, 0.42, 0.52] },
-  points: [[186, 66], [226, 58], [262, 72], [274, 104], [252, 126], [262, 154], [236, 170], [206, 158], [204, 130], [178, 118], [164, 92]],
-}
+const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
+const bank = (x: number, z: number) => bankAt(trackNear(x, z).s)
+/** The road in three pieces, each as wide as it is. Between them lie the giant cone and the gap (track.ts). */
+const roads: readonly Road[] = [
+  { id: 'rally.after', wide: 13, paint: blue, steep: 14, bank, points: stretch(GAP.to + 24, 400) },
+  { id: 'rally.under', wide: 11, paint: blue, reach: 5, points: stretch(400, 535) },
+  { id: 'rally.home', wide: 14, paint: blue, bank, points: stretch(535, TUNNEL.mouth - 1) },
+]
 
-/** cone rally: the race track in its hollow. The ducks still race. */
+const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
+
+/** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rally: Place = {
-  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 78, rz: 76,
-  land: (x, z, y) => (y < 0 ? y : y - 3 * (1 - rise(0.55, 1, Math.hypot((x - 215) / 66, (z - 110) / 64)))),
-  roads: [track],
-  build() {},
+  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 108, land, paint, roads,
+  build(site) {
+    buildTrack(site)
+    site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
+    site.spot('start', ...flat(trackAt(-16, 3)))
+    site.spot('view', 212, 107, 0.1)
+    site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+  },
 }

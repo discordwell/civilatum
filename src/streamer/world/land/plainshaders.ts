@@ -91,7 +91,9 @@ vec4 paint(vec2 p){
   float near=1.-smoothstep(40.,130.,length(P-eye));
   float spot=noise(p*(what==1u?1.7:.9))*noise(p*.31+9.);
   t*=1.-.13*near*step(.42,spot);
-  if(what==0u){ vec2 s=abs(fract(p*.5)-.5); float d=length(s); t*=1.+near*(.09*step(d,.3)-.16*step(abs(d-.31),.03)); }
+  if(what==0u&&t.b>.7){ vec2 s=abs(fract(p*.5)-.5); float d=length(s); t*=1.+near*(.09*step(d,.3)-.16*step(abs(d-.31),.03)); }
+  // Rock lies in layers.
+  if(what==6u) t*=1.-.15*step(.5,fract(P.y*.36+noise(p*.13)*1.4))-.1*step(.8,fract(P.y*1.1+noise(p*.2)*2.));
   // The edge of a road: a pale line on it, a dark one outside.
   t=mix(t,vec3(1.,.97,.88),.5*near*smoothstep(-.5,-.42,r)*(1.-smoothstep(-.28,-.2,r)));
   t*=1.-.22*smoothstep(-.12,0.,r)*(1.-smoothstep(.1,.5,r));
@@ -100,6 +102,7 @@ vec4 paint(vec2 p){
 void main(){
   vec3 n=N/max(length(N),.00001);
   vec3 c=S<0.?paint(P.xz).rgb:C;
+  if(S==31.&&n.y>.5){ float d=length(abs(fract(P.xz*.5)-.5)); c*=1.+(1.-smoothstep(40.,130.,length(P-eye)))*(.07*step(d,.3)-.15*step(abs(d-.31),.03)); }
   if(S==2.) c=mix(vec3(1.,.82,.19),vec3(1.,.6,.06),smoothstep(.24,.93,length(C.xy))*.7);
   float l=dot(n,key);
   float s=min(sunbeam(max(l,0.)),smoothstep(-.02,.2,l));

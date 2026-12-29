@@ -20,7 +20,7 @@ const CELL = 2
 
 interface Grid { side: number; half: number; from: Int32Array; list: Int32Array }
 
-/** Sorts the triangles into squares. It yields every 10,000 of them, a few ms. */
+/** Sorts the triangles into squares. It yields every 2,000 of them, a ms or two. */
 function* sorted(half: number, shell: Shell): Generator<void, Grid, void> {
   const side = Math.ceil((2 * half) / CELL)
   const from = new Int32Array(side * side + 1)
@@ -28,7 +28,7 @@ function* sorted(half: number, shell: Shell): Generator<void, Grid, void> {
   const { tri: t, n } = shell
   const visit = function* (put: (at: number, k: number) => void): Generator<void, void, void> {
     for (let k = 0; k < n; k++) {
-      if (k % 10000 === 9999) yield
+      if (k % 2000 === 1999) yield
       const o = k * 9
       const [ax, az, bx, bz, cx, cz] = [t[o]!, t[o + 2]!, t[o + 3]!, t[o + 5]!, t[o + 6]!, t[o + 8]!]
       const [i0, i1] = [cell(Math.min(ax, bx, cx)), cell(Math.max(ax, bx, cx))]

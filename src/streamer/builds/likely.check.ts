@@ -22,7 +22,7 @@ const build = (process.argv[2] ?? 'coneRally') as BuildId
 const [seeds = 40, perBug = 12, level = 0] = process.argv.slice(3).map(Number)
 const cfg = BUILDS[build]
 const began = performance.now()
-const g = await load(build)
+const g = await load(build, level)
 const builtIn = performance.now() - began
 
 function played(input: PlaytestInput): PlaytestReport {
@@ -79,7 +79,7 @@ console.log(`${cfg.title}, level ${level}: map built in ${Math.round(builtIn)} m
 console.log(`  ${build}: {\n    made: ${row.made}, goal: [${row.goal.join(', ')}], linger: ${row.linger}, need: ${row.need},${row.unit ? ` unit: '${row.unit}',` : ''} metres: [${row.metres.join(', ')}],`)
 console.log(`    told: { ${Object.entries(row.told).map(([k, v]) => `${k}: [${v!.join(', ')}]`).join(', ')} },\n    bugs: {`)
 for (const [bug, b] of Object.entries(row.bugs))
-  console.log(`      ${bug}: { shows: ${b!.shows}, first: [${b!.first.join(', ')}], times: ${b!.times}, made: ${b!.made}, late: ${b!.late} },`)
+  console.log(b!.shows === 0 ? `      ${bug}: NEVER,` : `      ${bug}: { shows: ${b!.shows}, first: [${b!.first.join(', ')}], times: ${b!.times}, made: ${b!.made}, late: ${b!.late} },`)
 console.log('    },\n  },')
 
 ENGINE[build] = 'world' // so that botPlaytest draws it
