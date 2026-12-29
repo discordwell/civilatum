@@ -1,4 +1,5 @@
 import { add, atIn, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { clamp, wrap } from '../../roll/math'
 import type { Car, CarModel, Spot, V3 } from '../types'
 
 // The five cars as numbers. Everything that makes one feel like another animal is a line in here.
@@ -83,7 +84,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     hull: [[1.7, 1, -0.7, 0.62], [1.7, 1, 0.7, 0.62], [-1.7, 1, -0.7, 0.62], [-1.7, 1, 0.7, 0.62], [-0.4, 2.1, 0, 0.6]],
     heavy: 0.75, lazy: [1.3, 1.6, 1.7], mass: 4,
     top: 30, pull: 8.05, brake: 24, back: 9, bend: [6.5, 22], hands: 10, grip: 9, hold: 34, lock: 0.5, slide: 0.55, tight: 17,
-    swing: 1.75, calm: 0.3, travel: 0.55, lean: 0.0085, bow: 0.0065, bounce: 0.12, spring: 0.35,
+    swing: 1.45, calm: 0.24, travel: 0.6, lean: 0.0085, bow: 0.0065, bounce: 0.12, spring: 0.35,
     hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 15,
   },
   // Four springs with a seat on them.
@@ -98,8 +99,8 @@ export const CARS: Record<CarModel, CarSpec> = {
   // Everything they own is on its roof. It arrives in a bend some time after you do.
   family: {
     wheels: four(2.6, -2.6, 1.5, 0.67),
-    hull: [[3.1, 1.2, -0.8, 0.8], [3.1, 1.2, 0.8, 0.8], [-3.1, 1.2, -0.8, 0.8], [-3.1, 1.2, 0.8, 0.8], [0, 1.2, -0.8, 0.8], [0, 1.2, 0.8, 0.8], [0.6, 2.9, 0, 0.9],
-      [-1.8, 2.9, 0, 0.9]],
+    hull: [[3.2, 1.3, -0.85, 0.75], [3.2, 1.3, 0.85, 0.75], [-3.2, 1.3, -0.85, 0.75], [-3.2, 1.3, 0.85, 0.75], [0, 1.3, -0.85, 0.75],
+      [0, 1.3, 0.85, 0.75], [0.6, 2.9, 0, 0.9], [-1.8, 2.9, 0, 0.9]],
     heavy: 1.25, lazy: [1.75, 2.4, 2.6], mass: 7,
     top: 24, pull: 5.6, brake: 14, back: 6, bend: [9, 27], hands: 5, grip: 4.2, hold: 22, lock: 0.5, slide: 0.65, tight: 21,
     swing: 1.05, calm: 0.14, travel: 0.75, lean: 0.021, bow: 0.013, bounce: 0.15, spring: 0.25,
@@ -111,7 +112,7 @@ export function newCar(model: CarModel, { at, yaw }: Spot): Car {
   return {
     kind: 'car', model, at, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, spin: [0, 0, 0],
     wheels: [0, 1, 2, 3].map(() => ({ press: REST, turn: 0 })), steer: 0, floor: 'road', air: 0, crouch: 0,
-    drift: 0, push: 0, over: 0, kept: [0, 0], breath: 1, dent: 0, burst: 0, lost: [], bug: {},
+    drift: 0, push: 0, over: 0, kept: [0, 0], trick: [0, 0], breath: 1, dent: 0, burst: 0, lost: [], bug: {},
   }
 }
 
@@ -122,4 +123,13 @@ export const heart = (c: Car): V3 => atIn(frameOf(c), [0, CARS[c.model].heavy, 0
 export const speedOf = (c: Car): V3 => {
   const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)]
   return add(add([0, c.vy, 0], f, c.v), [-f[2], 0, f[0]], c.side)
+}
+
+/** The three angles of an attitude. There are two ways to say each: the one nearer to what they were, or, on its wheels, the plain one. */
+export function angles(f: Frame, was: { yaw: number; pitch: number; roll: number } | null) {
+  const plain = { yaw: Math.atan2(f.z[0], f.z[2]), pitch: Math.atan2(f.x[1], f.y[1]), roll: Math.asin(clamp(-f.z[1], -1, 1)) }
+  if (!was) return plain
+  const other = { yaw: wrap(plain.yaw + Math.PI), pitch: wrap(plain.pitch + Math.PI), roll: wrap(Math.PI - plain.roll) }
+  const off = (a: typeof plain) => Math.abs(wrap(a.yaw - was.yaw)) + Math.abs(wrap(a.pitch - was.pitch)) + Math.abs(wrap(a.roll - was.roll))
+  return off(other) < off(plain) ? other : plain
 }

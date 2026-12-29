@@ -296,6 +296,8 @@ export interface Car {
   over: number
   /** The keys that were down when it left the ground: they steer on, and do not flip it. */
   kept: [drive: number, lean: number]
+  /** How far it has flipped and spun since it left the ground, in radians: back over and to the left count up. */
+  trick: [flip: number, twirl: number]
   /** The ox's: at 0 he stands still and looks at you. */
   breath: number
   /** How bent it is from the last knock, 0 to 1, and it springs back. Cardboard bends most. */

@@ -1,0 +1,281 @@
+import { add, atIn, cross, dirIn, dot, len, mul, sub, unit, type Frame } from '../../deadwatch/ending/mesh'
+import { clamp, mix, TAU } from '../../roll/math'
+import type { Car, Contact, Floor, Ground, Input, V3 } from '../types'
+import { flop, fly } from './carair'
+import { angles, CARS, frameOf, G, REST, speedOf, type CarSpec } from './cars'
+
+// A car on four springs. The springs carry it, lean it and throw it about, as real ones do. What it does along the
+// ground does not come out of them but straight from the keys: so it may wobble as it likes and still goes where one steers.
+
+export const DT = 1 / 60
+export const DRIFT = {
+  /** It has to go this fast, m/s. */
+  from: 8,
+  /** Seconds of sliding before there is a push, and how the push grows with more of them. */
+  least: 0.45, push: 0.3, more: 0.5, most: 1.7,
+  /** What a push gives: m/s², and how much over its top. */
+  kick: 10, over: 1.2,
+}
+
+/** What it drives on: the ground under a point, and what a ball sinks into. */
+export interface Road {
+  under(x: number, from: number, z: number): (Ground & { v?: V3; bounce?: number }) | null
+  touch(at: V3, r: number): readonly (Contact & { v?: V3 })[]
+  /** Its tyres hold this much of what they should. */
+  grip?: number
+  g?: number
+}
+export interface Knock { at: V3; n: V3; hard: number; floor: Floor }
+/** What it felt in a tick. */
+export interface Felt {
+  /** Came down at so many m/s, 0 if it did not; and how long it had been up, in ticks. */
+  landed: number
+  up: number
+  /** How high it hops. */
+  hopped: number
+  /** Seconds of push it has just got out of a slide. */
+  pushed: number
+  slid: boolean
+  flopped: boolean
+  knocks: Knock[]
+}
+/** Its body while a tick lasts: how it stands, where its middle is, how it moves, and how it turns, about its own axes. */
+export interface Going { f: Frame; mid: V3; vel: V3; w: [number, number, number] }
+
+/** Turned by `w`, in its own axes, for one tick. */
+function turnedBy(f: Frame, w: V3): Frame {
+  const o = mul(dirIn(f, w), DT)
+  const a = len(o)
+  if (a < 1e-9) return f
+  const k = mul(o, 1 / a), s = Math.sin(a), c = Math.cos(a)
+  const go = (v: V3) => add(add(mul(v, c), cross(k, v), s), k, dot(k, v) * (1 - c))
+  const y = unit(go(f.y)), x = go(f.x)
+  const x1 = unit(add(x, y, -dot(x, y)))
+  return { o: f.o, x: x1, y, z: cross(x1, y) }
+}
+
+/** The metres it turns within at this speed. */
+export const bendAt = (k: CarSpec, v: number) => k.bend[0] + (k.bend[1] - k.bend[0]) * (v / 20) ** 2
+
+export function move(c: Car, input: Input, road: Road): Felt {
+  const k = CARS[c.model]
+  const felt: Felt = { landed: 0, up: c.air, hopped: 0, pushed: 0, slid: false, flopped: false, knocks: [] }
+  const drive = clamp(input.drive ?? 0, -1, 1), lean = clamp(input.lean ?? 0, -1, 1)
+  const g = road.g ?? G
+  const f = frameOf(c)
+  const b: Going = { f, mid: atIn(f, [0, k.heavy, 0]), vel: add(speedOf(c), [0, 1, 0], -g * DT), w: [...c.spin] }
+
+  c.steer += (lean - c.steer) * (1 - Math.exp(-DT * k.hands * (Math.abs(lean) < Math.abs(c.steer) ? 1.4 : 1)))
+  if (input.jump) c.crouch = Math.min(1, c.crouch + DT / 0.4)
+
+  const stand = springs(b, c, k, road, felt)
+  if (stand) {
+    ground(b, c, k, stand, drive, lean, road.grip ?? 1, felt)
+    b.mid = add(b.mid, stand.n, Math.max(0, stand.sunk))
+    c.air = 0
+    c.over = 0
+    c.kept = [Math.sign(drive), Math.sign(lean)]
+    if (!felt.landed) c.trick = [0, 0]
+  } else {
+    c.air++
+    c.drift = 0
+    fly(b, c, k, road, drive, lean, g)
+    c.trick = [c.trick[0] + b.w[2] * DT, c.trick[1] + b.w[1] * DT]
+    // One can push a little in the air.
+    const away: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)]
+    b.vel = add(add(b.vel, away, drive * 2 * DT), [-away[2], 0, away[0]], lean * 4 * DT)
+  }
+  if (!input.jump && c.crouch) {
+    // Just over an edge still counts.
+    if (c.air < 9) {
+      felt.hopped = mix(k.hop[0], k.hop[1], clamp((c.crouch - 0.2) / 0.8))
+      b.vel = [b.vel[0], Math.max(0, b.vel[1]) + Math.sqrt(2 * g * felt.hopped), b.vel[2]]
+      c.air = Math.max(c.air, 1)
+    }
+    c.crouch = 0
+  }
+  c.push = Math.max(0, c.push - DT)
+
+  b.f = turnedBy(b.f, b.w)
+  b.mid = add(b.mid, b.vel, DT)
+  const lying = strike(b, c, k, road, !!stand, felt)
+  if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, k, g, drive, lean, felt)
+  c.dent *= 0.965
+
+  Object.assign(c, angles(b.f, stand ? null : c))
+  c.at = add(b.mid, b.f.y, -k.heavy)
+  c.spin = b.w
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw)
+  c.v = b.vel[0] * cy - b.vel[2] * sy
+  c.side = b.vel[0] * sy + b.vel[2] * cy
+  c.vy = b.vel[1]
+  c.wheels.forEach((wheel, i) => {
+    wheel.turn = (wheel.turn + ((stand ? c.v : c.v + drive * 6) / k.wheels[i][1]) * DT) % TAU
+  })
+  return felt
+}
+
+/** What it stands on: which way is up there, how it moves, how many wheels, and how far it has sunk past its springs. */
+interface Stand { n: V3; v: V3; on: number; sunk: number }
+
+function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | null {
+  const swing = TAU * k.swing, rest = REST * k.travel
+  const [lx, , lz] = k.lazy.map((r) => r * r)
+  const { f, w } = b
+  let n: V3 = [0, 0, 0], v: V3 = [0, 0, 0], sunk = 0, hit = 0, throws = 0
+  const on: { at: V3; arm: V3; n: V3; v: V3; deep: number; stiff: number }[] = []
+  // On its side or its roof its wheels are of no use, nor while a hop still carries it up.
+  if (f.y[1] > 0.3) k.wheels.forEach((at, i) => {
+    const arm = dirIn(f, [at[0], -rest - k.heavy, at[2]])
+    const foot = add(b.mid, arm)
+    const here = road.under(foot[0], foot[1] + k.travel + at[1], foot[2])
+    const deep = here ? (here.y - foot[1]) * here.n[1] : -1
+    if (here && deep > 0 && !(c.air && dot(b.vel, here.n) > 0.8)) {
+      on.push({ at, arm, n: here.n, v: here.v ?? v, deep, stiff: 1 / (1 + at[2] ** 2 / lx + at[0] ** 2 / lz) })
+      n = add(n, here.n)
+      if (here.v) v = here.v
+      if (here.bounce) throws = Math.max(throws, here.bounce)
+      c.floor = here.floor
+      c.wheels[i].press = clamp(deep / k.travel)
+    } else c.wheels[i].press *= 0.75
+  })
+  if (!on.length) return null
+  // How fast a corner comes down. All four are asked before one is pushed: else it would lean to the one asked last.
+  const falls = (t: (typeof on)[0]) => -dot(sub(add(b.vel, cross(dirIn(f, w), t.arm)), t.v), t.n)
+  const push = (js: number[]) => on.forEach((t, i) => {
+    b.vel = add(b.vel, t.n, js[i])
+    w[0] -= (t.at[2] * js[i]) / lx
+    w[2] += (t.at[0] * js[i]) / lz
+  })
+  const first = on.map(falls)
+  hit = Math.max(...first)
+  // Crouching pulls it down on its springs.
+  push(on.map((t, i) => clamp((G + swing * swing * (t.deep - rest * (1 + c.crouch * 0.9)) + 2 * k.calm * swing * first[i]) / 4, 0, 60) * DT))
+  // Past its springs it hits hard.
+  if (on.some((t) => t.deep > k.travel)) for (let round = 0; round < 4; round++)
+    push(on.map((t, i) => (t.deep > k.travel ? 0.5 * Math.max(0, falls(t) + (first[i] > 2 ? first[i] * k.bounce : 0)) * t.stiff : 0)))
+  for (const t of on) sunk = Math.max(sunk, t.deep - k.travel)
+  n = unit(n)
+  if (c.air > 6) {
+    felt.landed = Math.max(0.01, hit)
+    c.dent = Math.max(c.dent, clamp(hit / 30))
+    if (throws) b.vel = add(b.vel, n, Math.max(0, hit * throws * 1.9))
+  }
+  return { n, v, on: on.length, sunk }
+}
+
+/** On its wheels: the keys push it, turn it and slide it along the ground. */
+function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive: number, lean: number, grip: number, felt: Felt) {
+  const { f, w } = b
+  const vel = sub(b.vel, under)
+  const ahead = unit(add(f.x, n, -dot(f.x, n)))
+  const right = cross(ahead, n)
+  const v0 = dot(vel, ahead), up = dot(vel, n)
+  let v = v0, s = dot(vel, right), turn: number
+  const holds = Math.min(1, on / 3) * grip
+  const top = k.top * (c.push > 0 ? DRIFT.over : 1)
+
+  if (felt.landed && Math.abs(lean) > 0.3 && v > DRIFT.from && f.y[1] > 0.5 && !c.drift) {
+    c.drift = Math.sign(lean) * DT
+    felt.slid = true
+  }
+  const d = Math.sign(c.drift)
+  if (d && (c.steer * d < 0.3 || v < DRIFT.from * 0.5)) {
+    const t = Math.abs(c.drift)
+    if (t > DRIFT.least && v > 0) felt.pushed = c.push = Math.min(DRIFT.most, DRIFT.push + (t - DRIFT.least) * DRIFT.more)
+    c.drift = 0
+  }
+
+  let a = c.push > 0 && v < top ? DRIFT.kick : 0
+  if (drive > 0) a += drive * (v < -0.5 ? k.brake : k.pull * Math.max(-1, 1 - (v / top) ** 2))
+  else if (drive < 0) a += drive * (v > 0.5 ? k.brake : k.pull * 0.8 * Math.max(0, 1 + v / k.back))
+  else a -= Math.sign(v) * Math.min(Math.abs(v) / DT, 0.8 + 0.16 * Math.abs(v))
+  if (v > top) a -= (v - top) * 0.7
+
+  if (c.drift) {
+    // The way it goes bends in at a rate of its own, and its nose is held further in than that.
+    c.drift += d * DT
+    const u = Math.hypot(v, s) + a * (a > 0 ? 0.55 : 0.8) * holds * DT
+    turn = (d * u) / (k.tight * (0.4 + (0.6 * u) / 20) * (drive > 0 ? 1 : 0.82) * (grip < 1 ? 2 : 1))
+    const off = Math.atan2(s, v)
+    v = u * Math.cos(off + turn * DT)
+    s = u * Math.sin(off + turn * DT)
+    w[1] += (-turn - 7 * (d * k.slide * clamp(Math.abs(c.drift) / 0.25) + off) - w[1]) * 0.35
+  } else {
+    // Pressed against something its wheels still turn its nose.
+    turn = (c.steer * (Math.abs(v) > 2.5 * Math.abs(drive) ? v : 2.5 * drive)) / bendAt(k, v)
+    w[1] += (-turn - w[1]) * (1 - Math.exp(-DT * 14 * (0.3 + 0.7 * holds)))
+    v += a * holds * DT
+    const whole = Math.hypot(v, s)
+    const most = k.hold * holds * DT
+    s += clamp(-s * (1 - Math.exp(-DT * k.grip * holds)), -most, most)
+    // What the tyres take from the slide goes into the way it points: a bend costs next to nothing.
+    if (Math.abs(v) > Math.abs(s)) v += Math.sign(v) * (Math.sqrt(Math.max(0, whole * whole - s * s)) - Math.abs(v)) * 0.8 * holds
+    if (!drive && !c.push && grip === 1 && Math.hypot(v, s) < 0.7 && n[1] > 0.86) v = s = 0
+  }
+
+  // Out of the bend it leans, and rears and bows: as far as it can without tipping over.
+  const swing = (TAU * k.swing) ** 2
+  const [lx, , lz] = k.lazy.map((r) => r * r)
+  const [front, , left] = k.wheels[0]
+  const most = (0.72 * G * -left) / lx, far = (0.7 * G * front) / lz
+  w[0] += clamp(-turn * v0 * k.lean * ((swing * left * left) / lx), -most, most) * DT
+  w[2] += clamp((a + (c.push > 0 ? 5 : 0)) * k.bow * ((swing * front * front) / lz), -far, far) * DT
+  // A hand nobody sees holds it when it would go over on its wheels.
+  const tilt = Math.asin(clamp(-dot(f.z, n), -1, 1)), nod = Math.asin(clamp(dot(f.x, n), -1, 1))
+  if (Math.abs(tilt) > 0.3) w[0] -= (Math.sign(tilt) * (Math.abs(tilt) - 0.3) * 90 + w[0] * 3) * DT
+  if (Math.abs(nod) > 0.4) w[2] -= (Math.sign(nod) * (Math.abs(nod) - 0.4) * 70 + w[2] * 3) * DT
+  // What it weighs keeps it on the road over a crest.
+  const stuck = c.crouch || felt.landed ? 0 : 5 * clamp(Math.abs(v) / 12) * (on / 4)
+  b.vel = add(add(add(add(under, ahead, v), right, s), n, up), [0, 1, 0], -stuck * DT)
+}
+
+/** Its body against everything. True when it lies on it. */
+function strike(b: Going, c: Car, k: CarSpec, road: Road, wheels: boolean, felt: Felt): boolean {
+  const { f, w } = b
+  const lazy = k.lazy.map((r) => r * r)
+  // On its wheels a wall turns it aside and does not tip it.
+  const tame = wheels ? [0.3, 0.7, 0.3] : [1, 1, 1]
+  const twists = (arm: V3, d: V3) => {
+    const by = cross(arm, d)
+    return [dot(by, f.x), dot(by, f.y), dot(by, f.z)]
+  }
+  const light = (by: number[]) => 1 / by.reduce((sum, m, i) => sum + (m * m) / lazy[i], 1)
+  const push = (d: V3, j: number, by: number[]) => {
+    b.vel = add(b.vel, d, j)
+    for (const i of [0, 1, 2]) w[i] += (by[i] / lazy[i]) * j * tame[i]
+  }
+  const hits = k.hull.flatMap(([x, y, z, r]) => road.touch(add(b.mid, dirIn(f, [x, y - k.heavy, z])), r).map((t) => {
+    const arm = sub(t.at, b.mid), by = twists(arm, t.n)
+    return { ...t, arm, by, light: light(by), back: 0, sum: 0 }
+  }))
+  if (!hits.length) return false
+  const slides = (t: (typeof hits)[0]) => sub(add(b.vel, cross(dirIn(f, w), t.arm)), t.v ?? [0, 0, 0])
+  let out: V3 = [0, 0, 0], lying = false
+  for (const t of hits) {
+    const hard = -dot(slides(t), t.n)
+    if (hard > 1.5) t.back = hard * (t.n[1] > 0.6 ? k.bounce : k.spring)
+    if (t.n[1] > 0.5) lying = true
+    // Out of all of them at once: two that say the same thing count once.
+    const more = t.deep - 0.01 - dot(out, t.n)
+    if (more > 0) out = add(out, t.n, more)
+    if (hard > 1) felt.knocks.push({ at: t.at, n: t.n, hard, floor: t.floor })
+    c.dent = Math.max(c.dent, clamp((hard - 2) / 14))
+  }
+  b.mid = add(b.mid, out, 0.8)
+  // All are asked before one is pushed, a few times over: a wall hit square throws it straight back.
+  for (let round = 0; round < 5; round++) {
+    const js = hits.map((t) => 0.6 * Math.max(-t.sum, (t.back - dot(slides(t), t.n)) * t.light))
+    hits.forEach((t, i) => {
+      t.sum += js[i]
+      push(t.n, js[i], t.by)
+    })
+  }
+  for (const t of hits) {
+    const v = slides(t), along = add(v, t.n, -dot(v, t.n)), slip = len(along)
+    if (slip < 0.05 || !t.sum) continue
+    const d = mul(along, -1 / slip), rub = twists(t.arm, d)
+    push(d, Math.min(t.sum * 0.3, slip * light(rub)), rub)
+  }
+  return lying
+}
