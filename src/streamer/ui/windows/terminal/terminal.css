@@ -335,8 +335,8 @@
   flex: none;
   display: flex;
   align-items: center;
-  margin: 12px 8px 14px 12px;
-  padding: 0.7em 0.9em 0.75em;
+  margin: 20px 8px 10px 12px;
+  padding: 0.75em 0.9em 0.7em;
   color: var(--sm-ink);
   background: linear-gradient(#fffdf4, #ece7d6);
   border-radius: 3px;
@@ -357,11 +357,11 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-/* As his stamp left it, and what it cost. */
+/* As his stamp left it, and what it cost: on the upper edge, clear of its words and of the line you type under it. */
 .tm-slip i {
   position: absolute;
   right: 6px;
-  bottom: -14px;
+  top: calc(var(--t14) * -1.25);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -398,13 +398,20 @@
 }
 .sm-place.focus .tm-slip {
   bottom: calc(var(--t14) * 4.4);
-  height: calc(var(--t14) * 4);
+  height: auto;
+  min-height: calc(var(--t14) * 4);
+  padding-block: 0.65em 0.5em;
 }
 .sm-place .tm-slip-text {
   max-height: 100%;
 }
-.sm-place:not(.focus) .tm-slip i {
-  bottom: -4px;
+.sm-place.focus .tm-slip-text {
+  max-height: calc(var(--t14) * 3.6);
+}
+@container place (max-width: 118px) and (min-height: 101px) {
+  .sm-place.focus .tm-slip-text {
+    max-height: calc(var(--t14) * 4.7);
+  }
 }
 @keyframes tm-slip {
   0% { transform: translateY(60%) rotate(3deg) scale(0.7); opacity: 0; }

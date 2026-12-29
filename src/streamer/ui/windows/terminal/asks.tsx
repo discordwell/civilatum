@@ -2,7 +2,7 @@
 // on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
 // terminal whole, over your head, as it takes a card in the work row.
 import { useRef } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { ALWAYS } from '../../../content/allowed'
 import { WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn } from '../../../sim/systems/agents'
@@ -11,6 +11,7 @@ import type { GameState } from '../../../sim/types'
 import { Guy, Holds } from './scenes/Guy'
 import { Fit, useBeforePaint } from '../../desk/Fit'
 import { useGrid } from '../../desk/grid'
+import { answered, isEcho } from '../../desk/hand'
 import { act } from '../../store'
 import { settled } from './view'
 
@@ -43,8 +44,10 @@ function useStill() {
 function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   const { third } = t.job!.pass.ask!
   const { box, still } = useStill()
-  const answer = (allow: boolean, always?: true) => () => {
-    if (settled(s, t) && still()) act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
+  const answer = (allow: boolean, always?: true) => (e: MouseEvent) => {
+    if (!settled(s, t) || !still() || isEcho(e)) return
+    answered(e)
+    act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
   }
   return (
     <span className={`sm-yesno${third ? ' third' : ''}`} data-keeps-keys ref={box}>
@@ -115,7 +118,7 @@ export function Whole({ s, t, keys, cap, line, most }: Omit<Asks, 'loud'> & { li
     return (
       <>
         <div className="head" data-grip>
-          Allow?
+          <span>Allow?</span>
           {cap}
         </div>
         <Fit className="tm-big" text={commandOf(t)} most={most} />

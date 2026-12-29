@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { hudBoxes } from '../../deadwatch/hud'
 import type { Box } from '../../deadwatch/hud'
 import { dispatch } from '../../sim/core'
@@ -10,6 +10,7 @@ import { fixtureState } from '../../sim/fixtures'
 import { CUTS } from '../../sim/systems/desk'
 import { light } from '../../sim/systems/lights'
 import { gridFor } from './grid'
+import { answered, isEcho } from './hand'
 import { faceBig, faceSide, headBox, roomIn, slots } from './stream'
 
 // Regression (deskcheck1): `.two`, the rule for Yes and No, also hit `.sm-stack.two`, and with three terminals the games
@@ -83,4 +84,20 @@ it('whatever shares the stream, your face lies over neither the health nor the g
         for (const b of [health, gun]) expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= slot.w + 1 && b.y + b.h <= slot.h + 1, `${where}: out of the picture`).toBe(true)
       }
   expect(left).toBeGreaterThan(0)
+})
+
+// Regression (the check of 2026-12-29): the switches come where Yes was, and a double click on it opened a fourth terminal, four times out of four.
+it('a double or a triple click on an answer is one click, and a click beside it or later another', () => {
+  let now = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const at = (clientX: number) => ({ clientX, clientY: 700 })
+  answered(at(100))
+  now += 400
+  expect(isEcho(at(102))).toBe(true)
+  now += 400
+  expect(isEcho(at(102))).toBe(true)
+  expect(isEcho(at(300)), 'the next card').toBe(false)
+  now += 700
+  expect(isEcho(at(102))).toBe(false)
+  vi.restoreAllMocks()
 })

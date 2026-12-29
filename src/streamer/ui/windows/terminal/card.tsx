@@ -1,6 +1,7 @@
 // A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
 // left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { CRASHES } from '../../../content/coding'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
@@ -8,7 +9,9 @@ import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
+import { useBeforePaint } from '../../desk/Fit'
 import { useGrid } from '../../desk/grid'
+import { RESTS_MS } from '../../desk/hand'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Whole } from './asks'
@@ -48,6 +51,32 @@ const partOf = (f: Flash, sec: number): string | null => {
 
 const KEEP = 30
 
+/** A scene, what he has made, what he asks, or him at work. */
+const whichCard = (s: GameState, t: Terminal): string => {
+  const state = termState(s, t)
+  return t.scene?.kind ?? (finishedIn(s, t.id) ? 'made' : state === 'ask' || state === 'steer' ? state : 'work')
+}
+
+/**
+ * The pointer has come to the card as it is now: onto it, or out of a rest on it. Only then has it the switches. Where the card has changed
+ * under the hand, they stood in the place of the answer it had just clicked, and over what he said to it (2026-12-29).
+ */
+function usePointer(which: string) {
+  const [came, setCame] = useState(false)
+  const moved = useRef(-Infinity)
+  useBeforePaint(() => setCame(false), [which])
+  return {
+    came,
+    on: {
+      onPointerMove: () => {
+        if (performance.now() - moved.current > RESTS_MS) setCame(true)
+        moved.current = performance.now()
+      },
+      onPointerLeave: () => void (moved.current = -Infinity),
+    },
+  }
+}
+
 interface Props {
   s: GameState
   pane: TermId
@@ -59,8 +88,9 @@ interface Props {
 
 export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const typist = useTypist(pane)
-  const { t32 } = useGrid()
+  const { t14, t32 } = useGrid()
   const t = termOf(s, Number(pane.slice(5)))
+  const pointer = usePointer(t ? whichCard(s, t) : '')
   if (!t) return null
   const state = termState(s, t)
   const focused = s.desk.focus === pane
@@ -68,11 +98,12 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const name = jobName(s, t)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
+  const cls = `sm-place term${pointer.came ? ' came' : ''}${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
     onPointerDown: (e: React.PointerEvent) => onLift(e, pane),
+    ...pointer.on,
   }
   if (size !== 'card')
     return (
@@ -127,7 +158,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         {(flash && partOf(flash, s.clock.sec)) ?? partNow(nowOf(t), s.clock.sec)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      {slip && <Slip slip={slip} most={1.2 * t32} />}
+      {slip && <Slip slip={slip} most={focused ? 1.25 * t14 : 1.2 * t32} />}
       <Tools s={s} />
       {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />

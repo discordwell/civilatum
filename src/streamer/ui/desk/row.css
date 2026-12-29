@@ -418,7 +418,7 @@
 .sm-place.done.focus .tm-type {
   color: #93a7ac;
 }
-/* The switches come with the pointer while it moves (Desk.tsx), in the place of what Claude is at. */
+/* The switches come with the pointer while it moves (Desk.tsx, terminal/card.tsx usePointer), in the place of what Claude is at. */
 .sm-place .tm-tools {
   position: absolute;
   right: calc(var(--t14) * 1.1);
@@ -435,8 +435,22 @@
   bottom: calc(var(--t14) * 4.7);
   padding: 7px 0;
 }
-.sm-desk[data-pointer] .sm-place:hover .tm-tools {
+.sm-desk[data-pointer] .sm-place.came:hover .tm-tools {
   display: flex;
+}
+/* No half letters over or under them: his words go, and in a narrow card, where the switches are two lines, so does the name. */
+.sm-desk[data-pointer] .sm-place.came:hover .now {
+  visibility: hidden;
+}
+@container (max-width: 270px) {
+  .sm-desk[data-pointer] .sm-place.came:hover .job:has(~ .tm-tools > :nth-child(3)) {
+    visibility: hidden;
+  }
+}
+/* While he works there is no line to type under his words. */
+.sm-place[data-state='work']:not(.focus) .tm-tools {
+  bottom: calc(var(--pad) - 4px);
+  padding: 0;
 }
 /* Alt is held: the card in hand is its number and what can be done to it. On the stream it stays as it is. */
 .sm-desk.alt .sm-place.focus:not(.tm-whole)::before {
@@ -700,24 +714,43 @@
 .sm-place.ask .sm-yesno .always,
 .tm-card .sm-yesno .always {
   height: calc(var(--t14) * 2.35);
-  font-size: min(calc(var(--t14) * 1.08), 6.3cqi);
+  font-size: clamp(var(--t12), 6.3cqi, calc(var(--t14) * 1.08));
   gap: 0.55em;
 }
-/* In a low row the words of the question need his place. */
-[data-low] .sm-row-work .sm-yesno.third .tmx-holds {
+/* In a low row the words of the question have the place of "Allow?" and his: they stand over three answers that say as much. The key that reaches the card
+   is beside Yes and No. (Half of the 89 questions were cut through their second line in the window a laptop's browser leaves, 2026-12-29.) */
+[data-low] .sm-row-work .ask:has(.third) > * {
+  --answer: calc(var(--t14) * 2.1);
+  --always: calc(var(--t14) * 1.9);
+}
+[data-low] .sm-row-work .third .tmx-holds,
+[data-low] .sm-row-work .ask:has(.third) .head span {
   display: none;
 }
-[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) {
-  --answer: calc(var(--t14) * 2.1);
+[data-low] .sm-row-work .third:has(.tmx-holds) {
   grid-template-columns: 1fr 1fr;
+  gap: 5px;
 }
-[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) > :is(.yes, .no) {
+[data-low] .sm-row-work .third:has(.tmx-holds) > :is(.yes, .no) {
   height: var(--answer);
-  margin-bottom: 5px;
+  margin-bottom: 0;
   font-size: calc(var(--t14) * 1.1);
 }
-[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) .always {
-  height: calc(var(--t14) * 1.9);
+[data-low] .sm-row-work .third:has(.tmx-holds) > .always {
+  height: var(--always);
+}
+[data-low] .sm-row-work .ask:has(.third) .big {
+  margin: auto 0 4px;
+}
+[data-low] .sm-row-work .ask:has(.third) .head {
+  position: absolute;
+  right: calc(var(--t14) * 1.1);
+  bottom: calc(var(--pad) + var(--always) + 5px);
+  height: var(--answer);
+  min-height: 0;
+}
+[data-low] .sm-row-work .ask:has(.head .sm-cap) .third {
+  grid-template-columns: 1fr 1fr calc(var(--t14) * 2.3);
 }
 /* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .sm-yesno {
@@ -795,6 +828,48 @@
     font-size: var(--t12);
   }
 }
+@container place (max-width: 195px) {
+  .sm-place.ask .sm-yesno .always {
+    font-stretch: 84%;
+    gap: 0.3em;
+  }
+}
+/* The two leave him no place, or with the keys on them they do not. */
+@container place (max-width: 110px) {
+  .sm-place .sm-yesno:not(.third):has(.tmx-holds) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sm-place .sm-yesno .tmx-holds {
+    display: none;
+  }
+}
+@container place (max-width: 165px) {
+  .sm-place.focus .sm-yesno:has(.tmx-holds) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sm-place.focus .sm-yesno .tmx-holds {
+    display: none;
+  }
+}
+@container place (max-width: 150px) {
+  .sm-place.ask .sm-yesno .always {
+    font-stretch: 70%;
+  }
+  .sm-place.focus .sm-yesno .always {
+    font-stretch: 62%;
+  }
+}
+@container place (max-width: 118px) {
+  [data-low] .sm-row-work .ask:has(.third) > * {
+    --always: calc(var(--t14) * 2.3);
+  }
+  .sm-place.ask .sm-yesno .always {
+    height: calc(var(--t14) * 2.3);
+    white-space: normal;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+}
 .sm-yesno .yes {
   background: rgba(214, 236, 240, 0.16);
 }
@@ -830,7 +905,7 @@
   .sm-place .job {
     margin-bottom: -2px;
   }
-  .sm-place:not(.focus) .tm-tools {
+  .sm-place:not(.focus, [data-state='work']) .tm-tools {
     bottom: calc(var(--t14) * 2.73);
     padding-bottom: 3px;
   }
@@ -849,8 +924,26 @@
 }
 /* Over your head under a light, in the smallest windows: the words first, then his hat. */
 @container place (max-height: 100px) {
+  [data-low] .sm-row-work .ask:has(.third) > * {
+    --answer: calc(var(--t14) * 1.75);
+    --always: calc(var(--t14) * 1.7);
+  }
+  .sm-place.ask .head:not(.turn) {
+    height: calc(var(--t14) * 1.1);
+    min-height: 0;
+  }
+  .sm-place.ask .head:not(.turn) .sm-cap {
+    height: calc(var(--t14) * 1.4);
+    font-size: var(--t12);
+  }
   .sm-place.ask .turn {
     flex-basis: 42px;
+  }
+}
+@container place (max-width: 118px) and (max-height: 100px) {
+  .sm-place.ask .sm-yesno .always {
+    font-size: 11px;
+    white-space: nowrap;
   }
 }
 
