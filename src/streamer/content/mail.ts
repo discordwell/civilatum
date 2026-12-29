@@ -606,6 +606,58 @@ export const MAILS: readonly MailDef[] = [
       },
     ],
   },
+  {
+    id: 'milestone-shirt', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: '{build}: we made a shirt',
+    body: 'We printed 300 shirts with your face on them. The face is on the back. People buy them for that. Here is your half, until midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-chart', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your chart went up',
+    body: 'We have a chart of you in the hallway. It went up because of {build}. The plant had to move. Claim this before midnight, please.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-lawyer', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'About {build}, nothing bad',
+    body: 'This is only money. We know what our letters look like. Legal asks you to open the next one as well. Claim it before midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-kevin', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: '{build} bonus. Kevin is back',
+    body: 'He says he is sorry about last time. He has written this cheque himself, in pencil. Claim it before midnight, it rubs off.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
   // The morning after he has burned it all: Streamr fills him up to a day's money (sim/systems/inbox deliverAdvance), so the
   // sum is what is missing and not one written here. They come in this order, again and again.
   {

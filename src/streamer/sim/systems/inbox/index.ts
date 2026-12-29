@@ -228,7 +228,6 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
   && !(keepsDeadwatchOff(d) && deadwatchIsTheWayBack(s))
-  && s.clock.sec + asksFor(d) <= CLOCK.liveSec
   && !(namesSpend(d) && spentYesterday(s) < 1)
 
 /**
@@ -261,19 +260,20 @@ const deadwatchIsTheWayBack = (s: GameState): boolean =>
 /**
  * A mail from the pool: a kind by its share, then the one of that kind sent least this run. A mail that came today, or
  * still waits in the list, does not come again, and a kind with nothing else to send sits out; only when every kind
- * has run dry may one come twice.
+ * has run dry may one come twice. Whose turn it is comes first, and then whether the day still has the time it asks for: late in the day
+ * one sponsor who asks for none wrote five times in a run.
  */
 function deliverRandom(s: GameState, at: number): void {
   const listed = new Set(s.inbox.mail.filter((m) => m.day === s.clock.day || pending(m)).map((m) => m.def))
   const all = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
   const unlisted = all.filter((d) => !listed.has(d.id))
-  const pool = unlisted.length > 0 ? unlisted : all
+  const sent = (d: MailDef): number => s.inbox.sent[d.id] ?? 0
+  const some = unlisted.length > 0 ? unlisted : all
+  const pool = some.filter((d) => sent(d) === Math.min(...some.filter((x) => x.kind === d.kind).map(sent)) && s.clock.sec + asksFor(d) <= CLOCK.liveSec)
   const kinds = [...new Set(pool.map((d) => d.kind))]
   if (kinds.length === 0) return
   const kind = pickWeighted(dice(s), kinds, kinds.map((k) => INBOX.weights[k]!))
-  const ofKind = pool.filter((d) => d.kind === kind)
-  const least = Math.min(...ofKind.map((d) => s.inbox.sent[d.id] ?? 0))
-  const fresh = ofKind.filter((d) => (s.inbox.sent[d.id] ?? 0) === least)
+  const fresh = pool.filter((d) => d.kind === kind)
   deliver(s, fresh[randInt(dice(s), 0, fresh.length - 1)]!.id, at)
 }
 
@@ -286,7 +286,8 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
   const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft'
   if (oneOff && box.once.includes(trigger)) return
   const forGuest = (d: MailDef): boolean => !d.after || (guest !== undefined && d.after.includes(guest))
-  const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d) && forGuest(d))
+  // The first of those sent least: a new build's cheque had the same words five times in a run.
+  const [def] = MAILS.filter((d) => d.trigger === trigger && eligible(s, d) && forGuest(d)).sort((a, b) => (box.sent[a.id] ?? 0) - (box.sent[b.id] ?? 0))
   if (!def) return
   if (oneOff) box.once.push(trigger)
   deliver(s, def.id, at)
