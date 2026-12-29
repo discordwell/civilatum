@@ -48,7 +48,7 @@ export const coast: Place = {
     }
     const row = posts(site)
     yield
-    const loose = wild(site, homes(site))
+    const loose = wild(site, yield* homes(site))
     yield
     site.actor(loose.actor)
     site.actor(surf(site))

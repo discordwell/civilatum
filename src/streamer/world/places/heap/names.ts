@@ -13,10 +13,11 @@ const FILES: Partial<Record<PlaceId, string>> = {
 const tape = hex(0xf3e6b8), worn = hex(0xe9d89f)
 const HALF = 1.15, WIDE = 4.5
 
-export function names(site: Site): void {
-  let b = 16
+export function* names(site: Site): Generator<void, void, void> {
+  let from = 16
   for (const layer of LAYERS.slice(1)) {
-    while (b < 230 && (roadAt(site, b)?.[1] ?? 0) < layer.y) b += 0.5
+    while (from < 230 && (roadAt(site, from)?.[1] ?? 0) < layer.y) from += 0.5
+    const b = from
     const [r] = roadAt(site, b)!
     const mid = bear(b, r, 0)
     const a = (b * Math.PI) / 180 + (site.dice() - 0.5) * 0.12
@@ -38,5 +39,6 @@ export function names(site: Site): void {
     const up = add(at(0, 0.6, 0), mul(at(0, -0.6, 0), -1))
     const l = Math.hypot(...up)
     site.draw((s) => write(s, { o: at(0, 0, 0.11), x: right, y: mul(up, 1 / l), z: [0, 1, 0] }, FILES[layer.id]!, { high: 1.2, wide: 8.2, lines: 1, seed: Math.round(b), fat: 0.66, long: 1.7 }), { seen: 110 })
+    yield
   }
 }

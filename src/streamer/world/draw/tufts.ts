@@ -1,6 +1,7 @@
 // Grass that stands up: small fans of blades round the eye, on whatever is grass. Nobody keeps a list of them: each comes
 // from its place on the map alone, so it is always the same one there.
-import type { V3 } from '../types'
+import { floorNo } from '../solid/floors'
+import type { Land, V3 } from '../types'
 import { COVER_DEEP } from './cover'
 import type { GL, Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
@@ -117,6 +118,14 @@ void main(){
 export function middle(eye: V3, ahead: V3): [x: number, z: number] {
   const l = Math.hypot(ahead[0], ahead[2]) || 1
   return [eye[0] + (ahead[0] / l) * REACH * 0.8, eye[2] + (ahead[2] / l) * REACH * 0.8]
+}
+
+const GRASS = floorNo('grass')
+/** Whether any of them can stand there: on the mountain, the plate and the beach there is no grass far and wide. */
+export function grows({ half, side, cell, floor }: Land, x: number, z: number): boolean {
+  const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+  for (let j = on(z - REACH); j <= on(z + REACH); j += 2) for (let i = on(x - REACH); i <= on(x + REACH); i += 2) if (floor[j * side + i] === GRASS) return true
+  return false
 }
 
 export function tufts(gl: GL) {
