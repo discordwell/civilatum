@@ -86,9 +86,9 @@ export function Money({ s }: { s: GameState }) {
       <Tape s={s} on="money" />
       {broke !== null && broke < BROKE_WARN_SEC ? <small className="bad">Burned in {fmtTimer(broke)}</small> : <small>{fmtRate(m.rate.in - m.rate.out, true)}</small>}
       {m.credit > 0 && (
+        // It was a lightning and "14k": nobody found out what that was (a stranger, 2026-12-29).
         <small className="credit" title="Gifted tokens, spent before money">
-          <Icon name="bolt" size={12} />
-          {fmtCompact(m.credit)}
+          +{fmtCompact(m.credit)} for Claude
         </small>
       )}
     </span>
