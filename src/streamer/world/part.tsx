@@ -6,8 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
-import { eyeOf } from './land/stroll'
-import { create, step } from './ride'
+import { create, eyeOf, step } from './ride'
 import { MAPS } from './maps'
 import type { Eye, Input, Look, Shot, Spot, State, Style, World } from './types'
 import { WorldView, type Lever } from './view'
@@ -173,7 +172,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
     return run.current
   }
   const eye = (wd: World, s: State, wide: number): Eye =>
-    seen.current === 'behind' ? eyeOf(wd, s) : seen.current === 'map' ? mapEye(wd, wide)
+    seen.current === 'behind' ? eyeOf(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
       : seen.current === 'fly' ? { at: fly.current.at, aim: ahead(fly.current), up: [0, 1, 0], wide: 0.95 } : seen.current
 
   return <>
