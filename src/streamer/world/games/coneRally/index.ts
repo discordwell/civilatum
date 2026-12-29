@@ -1,5 +1,6 @@
 import type { Game } from '../../types'
 import { LAPS } from './cups'
+import { drawEnd } from './end'
 import { eye } from './eye'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
@@ -13,6 +14,7 @@ export const coneRally: Game<Rally> = {
   linger: 9,
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
+    drawEnd(sink, r, s, w)
   },
   showing: () => [],
 }

@@ -11,6 +11,7 @@ import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { spare, throwCone } from './cones'
 import { drawDuck, headOf } from './draw'
 import { lineAt, planOf, steer, type Plan } from './driver'
+import { END, since } from './end'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
 import type { Duck, Field, Rally } from './state'
 import { kick } from './tip'
@@ -203,7 +204,7 @@ export const field: Actor<Field> = {
   begin: () => ({ ducks: [] }),
   step(me, s, w) {
     const r = s.game as Rally
-    if (!r) return
+    if (!r || (r.done && since(r, s) >= END.cut)) return
     const his: Near = { actor: field as Actor, i: -1, body: bodyOf(s.ride as Car, HIS, 0.35) }
     const all: Near[] = me.ducks.map((d, i) => ({ actor: field as Actor, i, body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low) }))
     me.ducks.forEach((d, i) => {

@@ -4,6 +4,7 @@ import { clamp, mix } from '../../../roll/math'
 import { along, gap } from './course'
 import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
+import { END, since, stepEnd } from './end'
 import { FIELD, follow, newDuck } from './field'
 import type { Who } from './ducks'
 import type { Field, Rally } from './state'
@@ -23,7 +24,7 @@ const LAST = 6
 export function begin(s: State, w: World, level: number): Rally {
   const t = trackFor(w), [back, off] = GRID[HIS]
   s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, raw: {} }
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -32,6 +33,7 @@ export function step(r: Rally, s: State, w: World): void {
   if (r.t <= GO + 60) stepStart(r, s, w, r.raw)
   if (!r.go) return
   if (!r.done) r.time++
+  else if (since(r, s) >= END.cut) return stepEnd(r, s, w)
   stepTip(r, s, w)
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
@@ -48,6 +50,7 @@ export function step(r: Rally, s: State, w: World): void {
     if (r.laps === LAPS && !r.done) r.done = s.tick
   }
   for (const d of ducks) if (!d.done && d.gone >= LAPS * t.long) d.done = s.tick
+  if (r.done) stepEnd(r, s, w)
   r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length
 }
 /** Past that point by now. Whoever cut a corner is still past it. */
@@ -58,6 +61,8 @@ const LIFTS = [1, 0.7, 0.5, 0.3]
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
   r.raw = input
   if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
+  // Over the line he lets it roll.
+  if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }
   const c = s.ride
   if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || s.bugs.length) return input
   const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06

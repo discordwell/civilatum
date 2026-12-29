@@ -4,6 +4,7 @@ import { heart } from '../../ride/cars'
 import type { Eye, State, V3, World } from '../../types'
 import { pointAt, yawAt } from './course'
 import { trackFor } from './cups'
+import { END, endEye, since } from './end'
 import { GO } from './start'
 import type { Rally } from './state'
 
@@ -20,6 +21,7 @@ const right = (yaw: number): V3 => [Math.sin(yaw), 0, Math.cos(yaw)]
 function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null {
   const t = trackFor(w)
   if (s.ride.kind !== 'car') return null
+  if (since(r, s) >= END.cut) return { eye: endEye(r, s, w), rate: 999 }
   if (r.t < GO - 14) {
     // Behind the grid, a little to his right: the backs of all of them, the gate, and the name of the game in it.
     const u = ease(r.t / (GO - 14))

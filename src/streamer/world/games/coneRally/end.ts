@@ -1,0 +1,163 @@
+import { add, atIn, box, hex, turned, within, type Frame } from '../../../deadwatch/ending/mesh'
+import { clamp, ease, mix } from '../../../roll/math'
+import { ink, lathe, orange, tyreBlack } from '../../../roll/props/kit'
+import { INK, write } from '../../signs'
+import { newCar } from '../../ride/cars'
+import { say } from '../../ride/moments'
+import type { Eye, Sink, State, V3, World } from '../../types'
+import { pointAt, yawAt } from './course'
+import { trackFor, type Track } from './cups'
+import { headOf } from './draw'
+import type { Who } from './ducks'
+import { fieldOf } from './field'
+import type { Rally } from './state'
+
+// The end, nine seconds. The podium stands under the gate: three cones whose tips were cut off. The duck on the beam lets the
+// golden cone down over the winner's head, and it is too big. Everybody else gets one too, an ordinary one, with his place on it.
+
+export const END = {
+  /** Ticks after the line: he rolls out, a cone comes down before the picture, and behind it everything is set up. */
+  wipe: 48, cut: 64, shown: 84,
+  /** The golden cone is let down, sits, and off he goes with it; the others get theirs one after the other. */
+  gold: 110, sits: 215, others: 250, each: 14, walks: 330, strip: 300,
+}
+export const since = (r: Rally, s: State): number => (r.done ? s.tick - r.done : -1)
+
+/** Everybody by place: whoever is in, and then who is further round. */
+export function order(r: Rally, s: State): (Who | 'him')[] {
+  const all = [{ who: 'him' as Who | 'him', done: r.done, gone: r.gone }, ...fieldOf(s).ducks.map((d) => ({ who: d.who as Who | 'him', done: d.done, gone: d.gone }))]
+  return all.sort((a, b) => (a.done || Infinity) - (b.done || Infinity) || b.gone - a.gone).map((o) => o.who)
+}
+
+/** Where each place stands: metres along the track, to the right of its middle, and above the road. */
+const STAND = [[0.3, 0, 2.5], [0.3, -5.9, 1.75], [0.3, 5.9, 1.15], [-7.6, -7.6, 0], [-7.6, 7.6, 0], [-10.8, -11.4, 0]] as const
+const R = 2.55
+
+function stand(t: Track, place: number): Frame {
+  const [s, off, high] = STAND[place], at = pointAt(t, s, off)
+  // Those in front turn in a little, so that all look into the picture.
+  return turned([at[0], pointAt(t, s)[1] + high, at[2]], yawAt(t, 0) + Math.PI + (off / 40) * (place > 2 ? 1.6 : 1))
+}
+
+export function stepEnd(r: Rally, s: State, w: World): void {
+  const e = since(r, s), t = trackFor(w)
+  if (e < 0) return
+  if (e === 0) {
+    r.order = order(r, s)
+    say(s, 'finish', r.order[0] === 'him' ? 5 : 4, s.ride.at, r.order.indexOf('him') + 1)
+  }
+  if (e < END.cut) return
+  if (e === END.cut) {
+    r.order = order(r, s)
+    s.fall = null
+    s.held = 'rally.end'
+    r.hop = null
+    r.cork = null
+  }
+  const ducks = fieldOf(s).ducks, wins = r.order[0] === 'him'
+  r.order.forEach((who, i) => {
+    const f = stand(t, i), yaw = Math.atan2(-f.x[2], f.x[0])
+    const car = who === 'him' ? s.ride : ducks.find((d) => d.who === who)!.car
+    if (car.kind !== 'car') return
+    if (e === END.cut) {
+      Object.assign(car, newCar(car.model, { at: f.o, yaw }))
+      if (who !== 'him') Object.assign(ducks.find((d) => d.who === who)!, { held: true, near: true, hat: 0, dazed: 0, flew: 0 })
+    }
+    // He sees nothing in there, and drives off the edge.
+    const go = who === 'him' && wins ? clamp((e - END.walks) / 70) : 0
+    const over = ease((go - 0.52) / 0.48)
+    const far = go * 5.6
+    car.at = add([f.o[0], f.o[1] - STAND[0][2] * over * over, f.o[2]], f.x, far)
+    car.pitch = -0.62 * Math.sin(over * Math.PI) * (over < 1 ? 1 : 0)
+    // The front, then the back: it nods as it comes down.
+    if (go && go < 1) for (const wheel of car.wheels) wheel.turn += 0.12
+  })
+  if (e === END.sits) say(s, 'gold', 4, stand(t, 0).o, 1, wins ? 'him' : r.order[0])
+  for (let i = 1; i < 6; i++) if (e === END.others + i * END.each) say(s, 'tonk', 1, stand(t, i).o, i / 5)
+  if (wins && e === END.walks + 60) say(s, 'walksOff', 5, stand(t, 0).o)
+}
+
+/** Before the podium, a little to its right, and then nearer. */
+export function endEye(r: Rally, s: State, w: World): Eye {
+  const t = trackFor(w), e = since(r, s) - END.cut, u = ease(e / 200)
+  const from = pointAt(t, -26 + u * 3.5, 4.5 - u * 2.5), to = pointAt(t, 0, 1.7)
+  return { at: [from[0], from[1] + 3.4, from[2]], aim: [to[0], to[1] + 3.6, to[2]], up: [0, 1, 0], wide: 0.82 }
+}
+
+const gold = hex(0xffc21c), pale = hex(0xffe37a), deep = hex(0xd98a08), cream = hex(0xfff5d7)
+/** A cone of gold, as the trophy is. Its foot is at the origin. */
+export function goldCone(s: Sink, f: Frame, k: number) {
+  box(s, within(f, turned([0, 0.075 * k, 0], 0)), [0.53 * k, 0.075 * k, 0.53 * k], deep, 1)
+  lathe(s, f, [[0.15 * k, 0.45 * k], [0.55 * k, 0.34 * k, pale], [0.76 * k, 0.28 * k], [0.97 * k, 0.22 * k, pale], [1.14 * k, 0.17 * k], [1.38 * k, 0.11 * k, deep]], gold, 18, 1, 'top')
+}
+function plinth(s: Sink, f: Frame, high: number, text: string) {
+  box(s, within(f, turned([0, 0.14, 0], 0)), [R + 0.5, 0.14, R + 0.5], tyreBlack)
+  const r = (y: number) => R + 0.35 - (y / 2.5) * 0.5
+  lathe(s, f, [[0.28, r(0.28)], [high * 0.42, r(high * 0.42), cream], [high * 0.86, r(high * 0.86)], [high, r(high)]], orange, 30, 1, 'top')
+  const face = within(f, turned([r(high * 0.64) + 0.04, high * 0.63, 0], Math.PI / 2, 0, 0))
+  write(s, face, text, { high: high * 0.36, colour: INK, middle: true, fat: 0.8 })
+}
+
+export function drawEnd(sink: Sink, r: Rally, s: State, w: World) {
+  const e = since(r, s)
+  if (e < END.cut) return
+  const t = trackFor(w), ducks = fieldOf(s).ducks
+  for (const i of [0, 1, 2]) {
+    const f = stand(t, i)
+    plinth(sink, { ...f, o: [f.o[0], f.o[1] - STAND[i][2], f.o[2]] }, STAND[i][2], String(i + 1))
+  }
+  // The rod, the line, and what hangs on it.
+  const f = stand(t, 0), wins = r.order[0] === 'him'
+  const head = wins ? null : headOf(ducks.find((d) => d.who === r.order[0])!)
+  const k = wins ? 2.75 : 2.05
+  const rest: V3 = wins ? (s.ride.kind === 'car' ? atIn(turned(s.ride.at, s.ride.yaw, s.ride.roll, s.ride.pitch), [-0.35, 1.55, 0]) : f.o) : add(head!.o, [0, -0.95, 0])
+  const u = ease((e - END.gold) / (END.sits - END.gold)), on = e >= END.sits
+  const tip = add(add(f.o, f.x, 1.2), [0, 8.4, 0])
+  const y = mix(tip[1] - 1.38 * k - 0.3, rest[1], u)
+  const swing = Math.sin(e * 0.09) * 0.16 * (1 - u)
+  const at: V3 = on ? rest : [mix(tip[0], rest[0], ease(u * 1.4)), y, mix(tip[2], rest[2], ease(u * 1.4))]
+  const drop = on ? 0.09 * Math.exp(-(e - END.sits) / 9) * Math.cos((e - END.sits) * 0.6) : 0
+  const g = on && wins && s.ride.kind === 'car' ? turned(at, s.ride.yaw, 0.04, s.ride.pitch) : turned(at, Math.atan2(-f.x[2], f.x[0]), swing, swing * 0.6)
+  goldCone(sink, { ...g, y: [g.y[0] * (1 - drop), g.y[1] * (1 - drop), g.y[2] * (1 - drop)] }, k)
+  if (!on) {
+    const top = atIn(g, [0, 1.38 * k, 0])
+    thread(sink, tip, top)
+  }
+  const beam = pointAt(t, 0, 0)
+  rod(sink, [beam[0], tip[1] - 0.6, beam[2]], tip)
+  // The others get theirs one after the other, with their place on it.
+  for (let i = 1; i < 6; i++) {
+    const v = clamp((e - END.others - i * END.each + 22) / 22)
+    if (!v) continue
+    const who = r.order[i]
+    const h = who === 'him' ? hisHead(s) : headOf(ducks.find((d) => d.who === who)!)
+    const c: Frame = turned(add(h.o, [0, -0.34 + 7 * (1 - v * v), 0]), Math.atan2(-h.x[2], h.x[0]), 0.06 * (i % 2 ? 1 : -1), 0.05)
+    plainCone(sink, c, who === 'him' ? 1.2 : 1.5, `${i + 1}`)
+  }
+}
+const hisHead = (s: State): Frame => {
+  const c = s.ride
+  if (c.kind !== 'car') return turned(c.at, c.yaw)
+  const f = turned(c.at, c.yaw, c.roll, c.pitch)
+  return { ...f, o: atIn(f, [-0.2, 3.3, 0]) }
+}
+function plainCone(s: Sink, f: Frame, k: number, text: string) {
+  box(s, within(f, turned([0, 0.075 * k, 0], 0)), [0.53 * k, 0.075 * k, 0.53 * k], tyreBlack)
+  lathe(s, f, [[0.15 * k, 0.45 * k], [0.3 * k, 0.41 * k, cream], [0.86 * k, 0.25 * k], [1.38 * k, 0.11 * k, ink]], orange, 14, 1, 'top')
+  // On the pale band, which leans back.
+  const g = within(f, turned([0.345 * k, 0.58 * k, 0], Math.PI / 2, -0.27, 0))
+  write(s, g, text, { high: 0.36 * k, colour: INK, middle: true, fat: 0.85 })
+}
+function thread(s: Sink, a: V3, b: V3) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  box(s, { o: add(a, d as unknown as V3, 0.5), x: [0.02, 0, 0], y: [d[0] / 2, d[1] / 2, d[2] / 2], z: [0, 0, 0.02] }, [1, 1, 1], cream)
+}
+function rod(s: Sink, a: V3, b: V3) {
+  const n = 6
+  for (let i = 0; i < n; i++) {
+    const p = (u: number): V3 => [mix(a[0], b[0], u), mix(a[1], b[1], u) + Math.sin(u * Math.PI) * 0.55, mix(a[2], b[2], u)]
+    const [q, z] = [p(i / n), p((i + 1) / n)], d: V3 = [z[0] - q[0], z[1] - q[1], z[2] - q[2]], wide = 0.075 - i * 0.008
+    const side = Math.hypot(d[0], d[2]) || 1
+    box(s, { o: add(q, d, 0.5), x: [d[0] / 2, d[1] / 2, d[2] / 2], y: [0, wide, 0], z: [(-d[2] / side) * wide, 0, (d[0] / side) * wide] }, [1, 1, 1], hex(0x934031))
+  }
+}

@@ -74,4 +74,6 @@ export interface Rally {
   spares: number
   /** His keys as he pressed them. */
   raw: Input
+  /** Who came in as what, once he is in. */
+  order: (Who | 'him')[]
 }
