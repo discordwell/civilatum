@@ -5,7 +5,7 @@
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, pausedGame, stakeSize } from '../../sim/systems/audience'
-import { interestWhy } from '../../sim/systems/audience/why'
+import { interestWhy, mainSource } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
@@ -189,6 +189,9 @@ function dullName(s: GameState, src: Source): string {
   return a.novelty.code < 0.6 ? W.oldCode : W.code
 }
 
+/** What he has put on may stay this long before the line would rather have something else: it sent somebody to the machine and five seconds later back again. */
+const STAYS_SEC = 30
+
 /** A line holds at least this long, and a new reason (or none) must last this long before it replaces it. */
 export const WHY_HOLD_SEC = 4
 export const WHY_SETTLE_SEC = 1.5
@@ -198,7 +201,15 @@ interface Held {
   key: string
   since: number
   next: { key: string; since: number } | null
+  /** The thing with most of the stream, and since when; nothing as the page opens. */
+  on?: { main: Source; since: number }
+  /** In which playtest it has spoken of his face or his silence, and until when it may. */
+  told?: { test: number; until: number }
 }
+
+/** Both hands steer, and T stands beside his face anyway: in one playtest it is said once, for so long. It stood over a whole climb, and she stopped seeing it. */
+const ONCE_SEC = 7
+const OF_HIM: ReadonlySet<string> = new Set(['quiet', 'blank', 'bored'])
 
 const keyOf = (w: WhySaid | null): string => (w ? `${w.words}|${w.keys.join()}|${w.fix}` : '')
 
@@ -279,11 +290,16 @@ function mailPays(s: GameState): WhySaid | null {
 export function stepWhy(prev: Held | null, s: GameState): Held {
   const dropped = !!prev?.said && belied(s, prev.said)
   const was = dropped ? null : prev
-  const w = interestWhy(s, !!was?.said)
+  const main = mainSource(s), { sec } = s.clock
+  const on = !prev?.on || sec < prev.on.since ? { main, since: -Infinity } : prev.on.main === main ? prev.on : { main, since: sec }
+  const w = interestWhy(s, !!was?.said, sec - on.since < STAYS_SEC)
   const words = mailPays(s) ?? (w ? whySaid(s, w) : null)
-  const said = words && callsAway(s, words) ? null : words
-  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: s.clock.sec, next: null }
-  return holdWhy(was, said, s.clock.sec)
+  const test = handsOnGame(s) === 'roblox' ? s.build.playtest!.seed : null
+  const nags = test !== null && words !== null && OF_HIM.has(words.why?.kind ?? '')
+  const told = nags && prev?.told?.test !== test ? { test, until: sec + ONCE_SEC } : prev?.told
+  const said = (words && callsAway(s, words)) || (nags && sec > told!.until) ? null : words
+  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: sec, next: null, on, told }
+  return { ...holdWhy(was, said, sec), on, told }
 }
 
 /** The line to show now, held: null while there is nothing to say. */

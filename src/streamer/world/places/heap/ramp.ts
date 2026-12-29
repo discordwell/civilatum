@@ -3,12 +3,13 @@ import type { Site } from '../../types'
 import { gate, TOP } from './gate'
 import { loose, roll } from './ring'
 import { RAMP } from './shape'
+import { WAY } from './way/on'
 
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex)
 
 /** The ramp to the gate, the ring of tape on it, and the solid top of the button. */
 export function ramp(site: Site): void {
-  site.way({ id: 'gate', points: RAMP, pull: 4 })
+  site.way({ id: 'gate', points: RAMP, ...(WAY ? null : { pull: 4 }) })
   site.spot('gate', -30.2, 1.2, (-80 * Math.PI) / 180, 43.4)
   site.actor(gate)
   site.draw((s) => {

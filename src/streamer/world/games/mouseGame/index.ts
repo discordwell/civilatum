@@ -16,7 +16,7 @@ import { CAR, kindOf, paceOf, TITLE } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
 import * as saving from './saving'
-import { drawShy } from './shy'
+import { drawLeft, drawShy } from './shy'
 
 // MOUSE GAME (1): "new idea. delete everything." The family's car goes piece by piece while he still sits in it, and what is left is a
 // cylinder. After that each round is one more thing that a pointer can do.
@@ -41,6 +41,9 @@ const wakes = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
 /** Ticks from the first picture to the eye behind the car: so long one watches the title change. */
 const STAYS = 130
+
+const goalOf = (r: Rules): { have: number; need: number; unit: string } =>
+  roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }
 
 export const mouseGame: Game<Rules> = {
   id: 'mouseGame', title: 'MOUSE GAME (1)', map: mapOf(0), maps: mapOf, ride: 'wheel', style: 'grey', linger: saving.LINGER,
@@ -69,7 +72,11 @@ export const mouseGame: Game<Rules> = {
   },
   draw(r, sink, s, _w, shot) {
     inGrey(!roundOf(r)?.look?.(r, s))
-    for (const g of r.greens) drawShy(sink, g, s)
+    const { have, need } = goalOf(r)
+    for (const g of r.greens) {
+      drawShy(sink, g, s)
+      if (need > 1 && !r.won) drawLeft(sink, g, s, need - have)
+    }
     course.drawShark(r, sink, s)
     roundOf(r)?.draw?.(r, sink, s, shot)
     oddly.draw(r.odd, sink, s, shot)
@@ -80,7 +87,7 @@ export const mouseGame: Game<Rules> = {
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
   aims: (r, s) => r.greens.find((g) => !g.faint && Math.hypot(g.at[0] - s.ride.at[0], g.at[2] - s.ride.at[2]) < 40)?.at ?? null,
-  goal: (r) => ({ ...roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }, done: !!r.won }),
+  goal: (r) => ({ ...goalOf(r), done: !!r.won }),
   eye(r, s, w, own, shape = 16 / 9) {
     const { start } = w.map
     const title = r.car ? behindCar(start, shape) : behindHim(start, shape)

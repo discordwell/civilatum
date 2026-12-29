@@ -8,6 +8,7 @@ import {
   FEATURE_CALL,
   FEATURE_PROMPTS,
   FINISH_REPLIES,
+  FREE_PROMPTS,
   FIX_PROMPTS,
   MERGE_AGAIN,
   MERGE_CONFLICTS,
@@ -114,7 +115,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): P
     const row = choose(s, rows)
     if (row) return line(row.text, 'event', row.rung, feature)
   }
-  if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
+  if (!feature) return line(FREE_PROMPTS[(s.clock.day * 5 + t.id * 3 + t.lines.length) % FREE_PROMPTS.length]!, 'more', 'calm', null)
   const rung: Rung = t.event === 'apology' ? 'apology' : register(s, feature)
   const known = bugsOf(s, feature, 'known')
   const vars = featureVars(feature)

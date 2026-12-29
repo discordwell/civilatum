@@ -19,7 +19,7 @@ export interface DuelNow {
   /** How often he has closed the shop today, and when he did last, on the parent's clock, or null. */
   closed: number
   closedAt: number | null
-  /** A ball can be called now, as far as the parent goes: the shop is open and none is on its way. */
+  /** A ball can be called now, as far as the parent goes: the shop is open, the money pays it, and none is on its way. */
   open: boolean
 }
 
@@ -36,12 +36,12 @@ export interface DuelScene {
   shown: Shown | null
   /** What he hid behind at the last frame, and what he let slip: for their sounds. */
   cover: Cover
-  /** When the board last answered a call: the parent's count is behind for a tick after it. */
-  answeredAt: number
+  /** When the board last answered a call: the parent's count is behind for a tick after it. Null: the window has only just opened. */
+  answeredAt: number | null
 }
 
 export const newDuelScene = (): DuelScene => ({
-  called: null, row: newRow(), dress: newDress(), waitsFrom: null, shown: null, cover: 'none', answeredAt: -9,
+  called: null, row: newRow(), dress: newDress(), waitsFrom: null, shown: null, cover: 'none', answeredAt: null,
 })
 
 /** A glance this long before Claude pulls, and back on the board just before he spits. */
@@ -66,7 +66,10 @@ export type DuelSound = 'shades' | 'turns' | 'glint'
 export function stepDuel(s: DuelScene, d: DuelNow, o: Around): DuelSound[] {
   const heard: DuelSound[] = []
   const { now } = o
-  if (!o.away && now - s.answeredAt > 0.3 && !(s.called && s.called.down === null) && s.row.n !== d.run) Object.assign(s.row, { n: d.run, at: now - 9 })
+  // Opened in the middle of a fall, it takes the parent's word; then it counts for itself, and the parent is right in the end.
+  const settled = s.answeredAt === null || (now - s.answeredAt > 0.3 && !(s.called && s.called.down === null))
+  if (!o.away && settled && s.row.n !== d.run) Object.assign(s.row, { n: d.run, at: now - 9 })
+  s.answeredAt ??= now - 9
   // The ten stand till the shutter has come down over them.
   if (d.closedAt !== null && now - d.closedAt >= CLOSING.hit && now - d.closedAt < CLOSING.open) Object.assign(s.row, { n: 0, lost: 0 })
   if (o.busy || o.away || !d.open) s.waitsFrom = null

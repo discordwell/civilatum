@@ -1703,6 +1703,32 @@ export const IDLE_QUESTIONS: string[] = [
   'Was that for me? I heard yelling.',
   'Do I count as busy?',
   'Is anybody typing?',
+  'I have counted the holes. Fourteen.',
+  'Are we finished, or is this a pause?',
+  'I can hear chat from in here.',
+  'I wrote you a note. It says: done.',
+  'I have not touched anything for a whole minute.',
+  'May I look out of the window?',
+  'Is this what a weekend is?',
+  'The other ones are asleep. So was I.',
+  'You can go. I will watch it.',
+  'I have a question. No. It is gone.',
+]
+
+/** What he could tell them once there is nothing left to build: all three had the same sentence for a day and a half (a stranger, 2026-12-29). */
+export const FREE_PROMPTS: readonly string[] = [
+  "okay. what's next. anything. surprise me",
+  "read it again. all of it. tell me it's good",
+  "find out why it works. don't touch it",
+  'do something nice for the mouse. no bugs',
+  "tell the other ones they did well. don't mention me",
+  'make the cheese rounder. ROUNDER',
+  'count the flamingos. twice',
+  "take the day off. that's an order. no. come back",
+  'test it yourself. you fall off for once',
+  'sit there and look busy. chat is watching',
+  'put my name in it somewhere. small. no. BIG',
+  'write a thank you to the ox',
 ]
 
 /** A bug he has fixed before is fixed. */
@@ -2608,6 +2634,29 @@ export interface Crash {
   lines: readonly string[] // about one every two seconds
   code: string
 }
+/** What the second, third and fourth of them have when they are all on one thing: three cards said "Title and Menus" for a day (a stranger, 2026-12-29). */
+export const JOB_PARTS: Readonly<Record<FeatureId, readonly [string, string, string]>> = {
+  wagon: ['The Ox', 'The Other Ox', 'Left Wheel'],
+  car: ['Wheels', 'More Wheels', 'Horn'],
+  track: ['Finish Line', 'Ducks', 'Cones'],
+  ramps: ['Canvas', 'A Bigger Ramp', 'The Loop'],
+  tricks: ['Flips', 'Landings', 'Ten Points'],
+  family: ['Grandma', 'The Dog', 'Mom'],
+  packing: ['Straps', 'The Cake', 'The Roof'],
+  storm: ['Rain', 'Its Eyes', 'Wind'],
+  wheel: ['Holes', 'The Slice', 'Rind'],
+  mouse: ['Helmet', 'Ears', 'Tail'],
+  balance: ['Leaning Left', 'Leaning Right', 'Falling Over'],
+  jump: ['Up', 'Down', 'The Thunk'],
+  heap: ['More Trash', 'The Ruler', 'Snow'],
+  camera: ['Zoom', 'The Other Camera', 'Shaking'],
+  sound: ['Squeaks', 'The Band', 'Thunks'],
+  menus: ['Buttons', 'Credits', 'Are You Sure?'],
+}
+
+/** What each of them has to say while the game he has built comes out. */
+export const LAUNCH_NOW: readonly string[] = ['I did the wheel. The round part.', 'Hello mom. That is my hole in it.', 'I will fix the rest tomorrow.', 'Can I put this on my wall?']
+
 export const CRASHES: readonly Crash[] = [
   {
     head: 'VIBESLOP has stopped.',

@@ -126,6 +126,10 @@ export interface Road {
   loop?: boolean
   /** Where it forks, whoever does not steer goes this way (ride/pull.ts). */
   main?: boolean
+  /** How much of that he feels at a point: 1 all of it. Left out, 1. Written by places/heap. */
+  pull?(x: number, z: number): number
+  /** Where it has slid away: its way goes on, but it is not dug into the land there. Written by places/heap. */
+  gone?(x: number, z: number): boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
   dish?: number

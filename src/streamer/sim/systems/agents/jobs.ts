@@ -616,7 +616,9 @@ function burned(s: GameState, spent: number, dt: number): void {
 function idle(s: GameState, t: Terminal, dt: number): void {
   const was = t.idleSec
   t.idleSec += dt
-  const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
+  // And after a while something else: "Are you at the slot machine again?" had stood there from one evening to the next afternoon.
+  const round = (sec: number): number => (sec < T.idleAskSec ? 0 : 1 + Math.floor((sec - T.idleAskSec) / T.idleAgainSec))
+  const asks = round(t.idleSec) > round(was) && t.lines.length > 0
   if (asks) print(t, say(s, IDLE_QUESTIONS), 'ask')
   freshenPrompt(s, t)
   if (t.next) return goNext(s, t, t.next)

@@ -142,6 +142,7 @@ onEvents((ev, s) => {
   // What a microphone heard; typed words come by birdHeard, and are heard too.
   if (ev.type === 'stream/words' && ev.final && s.senses.config.mic !== 'off') birdHeard(ev.raw.join(' '))
   if (ev.type === 'agents/sent') birdHeard(ev.said)
+  if (ev.type === 'gacha/called' && !ev.right) birdHeard(ev.side < 0 ? 'left' : 'right')
   if (ev.type === 'clock/end') says = null
   if (ev.type !== 'stuff/bird') return
   const last = lines().at(-1)

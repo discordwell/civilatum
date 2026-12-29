@@ -1,0 +1,53 @@
+import { G, TURN } from '../../../ride/tuning'
+import type { State, Wheel } from '../../../types'
+import { gateOf } from '../gate'
+
+// The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
+
+export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'gutter' | 'cloud' | 'ramp'
+export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
+export const ACTS: readonly Act[] = [
+  { id: 'crooked', from: 39, to: 63, half: 4 },
+  { id: 'planks', from: 70, to: 104, half: 1.7, both: true },
+  { id: 'tyres', from: 109, to: 143, half: 4 },
+  { id: 'gusts', from: 148, to: 181, half: 3.3 },
+  { id: 'gutter', from: 186, to: 221, half: 4 },
+  { id: 'cloud', from: 226, to: 257, half: 4 },
+  { id: 'ramp', from: 262, to: 310, half: 2, both: true },
+]
+export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
+
+export const WAY_ID = 'heap.way'
+export interface Referee {
+  /** The act he is in or was in last, and the tick at which he came into it. */
+  act: number
+  since: number
+  /** How often each has thrown him off since he last got through it. */
+  falls: number[]
+  on: boolean
+  off: unknown
+}
+export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
+
+/** How hard an act pushes: from his third fall in it on a third less each time, and in 1.0 a quarter harder than in the beta. */
+export const hard = (s: State, i: number): number =>
+  (gateOf(s)?.shut ? 1 : 1.25) * (2 / 3) ** Math.max(0, (refereeOf(s)?.falls[i] ?? 0) - 2)
+
+/** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
+const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.42, holds: 42 }
+/** How fast a wheel turns for its lean (ride/wheel.ts), radians a second to the right. */
+export const bends = (r: Wheel): number => (G * TURN.gain * Math.tan(Math.max(-0.7, Math.min(0.7, r.lean)))) / Math.hypot(r.v, TURN.slow)
+/**
+ * Something pushes him to the `side` (1: to the right), `k` 1 as hard as he can stand: it leans him over, turns his nose and carries him aside, and with
+ * his paws off the keys he goes. Whoever leans against it lies in it, a long way over, and goes straight on for as long as it holds him: `keeps` how straight.
+ */
+export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92): void {
+  if (r.air || s.fall || s.held || k <= 0) return
+  const against = Math.min(1, Math.max(0, -r.shift * side) * 1.25)
+  const hold = Math.min(1, k)
+  r.leanV += ((1 - against) * k * (side * PUSH.lean + Math.max(0, r.lean * side) * side * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies - r.lean)) / 60
+  // The wind on his side keeps his nose where it is, however he leans.
+  r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
+  const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60
+  r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
+}

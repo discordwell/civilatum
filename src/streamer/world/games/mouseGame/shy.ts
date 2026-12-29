@@ -3,6 +3,7 @@ import { block } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import type { State } from '../../types'
 import { coloured } from './colour'
+import { write } from '../../signs'
 
 // The green things of MOUSE GAME (1). They are afraid of him: each hops off as he comes, from one place to the next, and faints when
 // there is no way left.
@@ -59,7 +60,7 @@ export function stepShy(g: Shy, s: State, near: number): boolean {
   return false
 }
 
-const green = hex(0x1dc471)
+const green = hex(0x1dc471), white = hex(0xffffff)
 /** In colour, where nothing else has any. */
 export function drawShy(k: Sink, g: Shy, s: State): void {
   if (s.tick < g.born) return
@@ -85,4 +86,12 @@ export function drawShy(k: Sink, g: Shy, s: State): void {
   const from = k.n
   block(k, { ...f, o: atIn(f, [0, h, 0]) }, [w, h, w], green, 0.1)
   coloured(k, from)
+}
+
+/** How many he still has to catch stands before it and turns with him: "you need several, but nothing counts them" (a stranger, 2026-12-29). */
+export function drawLeft(k: Sink, g: Shy, s: State, left: number): void {
+  if (g.faint || s.tick < g.born) return
+  const [x, z] = [s.ride.at[0] - g.at[0], s.ride.at[2] - g.at[2]], large = 1 + 1.3 * clamp((Math.hypot(x, z) - 34) / 60)
+  const f = turned([g.at[0], g.at[1] + (SIDE / 2) * large, g.at[2]], Math.atan2(x, z))
+  write(k, { ...f, o: atIn(f, [0, 0, SIDE * 0.74 * large]) }, String(left), { high: 1.15 * large, colour: white, fat: 0.8, seed: 3 })
 }

@@ -36,6 +36,8 @@ export interface EndingCardProps {
   receipt: RunReceipt
   face?: ReactNode
   onNewRun?: () => void
+  /** He plays it in there: Enter is not for this button then. */
+  busy?: boolean
 }
 
 // The clerk left a print.
@@ -87,7 +89,7 @@ function Receipt({ r }: { r: RunReceipt }) {
   </aside>
 }
 
-export function EndingCard({ game, name, ending, receipt, face, onNewRun }: EndingCardProps) {
+export function EndingCard({ game, name, ending, receipt, face, onNewRun, busy }: EndingCardProps) {
   return <div className="sm-screen ln-ending" {...useUnit(88)}>
     <div className="ln-capture">
       <div className="ln-live-game">{game}</div>
@@ -103,7 +105,7 @@ export function EndingCard({ game, name, ending, receipt, face, onNewRun }: Endi
       <h1>{ending.title}</h1>
       <p>{ending.text}</p>
     </div>
-    <button onClick={onNewRun} aria-disabled={!onNewRun}>New run <kbd>Enter</kbd></button>
+    <button onClick={onNewRun} aria-disabled={!onNewRun}>New run {!busy && <kbd>Enter</kbd>}</button>
     <Receipt r={receipt}/>
   </div>
 }

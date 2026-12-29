@@ -1,6 +1,7 @@
 import { clamp, hills, mix, rise } from '../../land/noise'
 import { river } from '../../land/river'
 import type { RGB, Road, V3 } from '../../types'
+import { WAY } from './way/on'
 
 // The mountain's shape, and where its roads lie. Bearings are degrees seen from above, 0 south, 90 east, 180 north, 270 west,
 // as in the climb on its top (roll/model.ts spotAt): from the foot to the button everything winds the same way, to the left.
@@ -41,10 +42,13 @@ const wideAt = (b: number): number => {
 /** What it is made of changes with the layer it goes through. */
 const FLOORS = {
   plate: { floor: 'plate', tint: [0.7, 0.76, 0.84] }, trail: { floor: 'wood', tint: [0.9, 0.64, 0.36] }, rally: { floor: 'road', tint: [0.4, 0.4, 0.5] },
-  coast: { floor: 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
+  coast: { floor: WAY ? 'wet' : 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
 } as const
 export const wide: Road = {
-  id: 'heap.wide', points: WIDE, wide: 8, steep: 9, main: true,
+  id: 'heap.wide', points: WIDE, wide: 8, ...(WAY && { wides: [8, 8, 8, 8, 7.4, 7, 6.6, 6.6, 7, 7, 7, 7, 7] }), steep: 9, main: true,
+  // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
+  pull: (x, z) => (WAY && outAt(x, z) < 88 ? 0.06 : 1),
+  gone: (x, z) => WAY && slid(bearing(x, z), 0) > 0.5,
   paint(x, z) {
     // It begins on the plate's spoke, a little beside it, and there it is that road.
     if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
@@ -64,6 +68,12 @@ export const slopeAt = (y: number, b: number): number => {
 /** The terrace is broader where the gate's ramp begins. */
 const edgeAt = (b: number): number => TERRACE.r + 3 * rise(232, 246, b) * (1 - rise(300, 314, b))
 
+/** Where the road has slid down the mountain: there is nothing left but three planks (way/planks.ts). 1 in the middle of that, `off` metres out from where it was. */
+export const SLID = { from: 37.5, to: 57.5 }
+export const slid = (b: number, off: number): number => rise(SLID.from - 1.5, SLID.from + 1, b) * (1 - rise(SLID.to - 1, SLID.to + 1.5, b)) * (1 - rise(7, 11, Math.abs(off)))
+/** How far out its middle was there. */
+export const roadOut = (b: number): number => mix(80.2, 72.4, (b - 36) / 22)
+
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {
   const r = outAt(x, z)
@@ -72,6 +82,7 @@ export function land(x: number, z: number, y: number): number {
   const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
+  if (WAY) own -= 4.4 * slid(b, r - roadOut(b))
   // The court before the screen, and the hollow in which it stands: under its case the land is flat, and close up to its sides again, so that
   // nobody rolls in between.
   own = mix(own, 7.2, (1 - rise(15.5, 18.5, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))
@@ -101,6 +112,8 @@ export function smooth(p: readonly V3[], step: number): V3[] {
 /** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
 export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
   [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
+/** The wide way as the builder lays it (land/roads.ts), and the ramp on the end of it: the whole way up as one line. */
+export const UP: readonly V3[] = [...smooth(WIDE.map((p): V3 => (p.length === 3 ? p : [p[0], 7.1, p[1]])), 2).slice(0, -1), ...RAMP]
 /** Where the ring stands on it, and which way one goes through. */
 const here = RAMP.findIndex((p) => p[2] > 8)
 export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
