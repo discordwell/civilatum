@@ -157,7 +157,7 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
       const up = t < 1.3 ? Math.sin((t / 1.3) * Math.PI) * 3.4 : 0
       out.push({ at: [at[0], at[1] + 0.46 + up, at[2] - 0.02], yaw: NORTH, size: 0.8, tip: -0.16 - (t < 1.3 ? (t / 1.3) * Math.PI * 2 : 0) })
     })
-    out.push({ at: [STAND.x + 1.1, site.land(STAND.x, STAND.z) + STAND.high, STAND.z + 1.1], yaw: -NORTH, size: 0.86 })
+    out.push({ at: [STAND.x + 1.1, site.land(STAND.x, STAND.z) + STAND.high, STAND.z + 1.1], yaw: -NORTH, size: 0.86, id: 'guard', cry: 'whistle' })
   }
 
   function squeeze(me: Hotel, s: State, r: State['ride']): void {

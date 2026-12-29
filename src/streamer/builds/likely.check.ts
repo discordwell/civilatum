@@ -1,6 +1,7 @@
 // Measures what a playtest of a game on the open world's engine is likely to be, for the bots that play whole seasons
 // (likely.ts): the autopilot plays the real game, once a seed with nothing broken and once a seed with each bug alone, and
-// reports a bug a second after it shows. Prints the row for LIKELY, and what is drawn from the row that is there now beside
+// reports a bug a second after it shows. On the island it only shows the place and reaches no goal (isle/tour.ts): there
+// somebody plays who wants to get up the mountain, by the way that everybody can roll. Prints the row for LIKELY, and what is drawn from the row that is there now beside
 // what was played, so that one sees whether it still holds.
 //
 //   npx tsx src/streamer/builds/likely.check.ts coneRally [seeds=40] [seeds a bug=12] [level=0]
@@ -8,7 +9,8 @@ import { registerHooks } from 'node:module'
 import { BUGS, PLAYABLE_BUGS } from './bugs'
 import { BUILDS, ENGINE } from './ladder'
 import type { Likely, Three } from './likely'
-import type { BugId, BuildId, PlaytestInput, PlaytestReport } from './types'
+import type { Input, V3 } from '../world/types'
+import type { BugId, BuildId, PlaytestInput, PlaytestReport, WorldTest } from './types'
 
 // A game brings its styles along, and Node knows nothing of those.
 registerHooks({
@@ -17,6 +19,9 @@ registerHooks({
 const { botPlaytest, botWantsReport, playtestReport, reportBug } = await import('./playtest')
 const { botWorld, createWorldTest, stepWorldTest } = await import('./worldGame')
 const { load } = await import('./worldLoad')
+const { steer } = await import('../world/isle/steer')
+const { climbKeys, climbOf } = await import('../world/places/heap/gate')
+const { FLAG } = await import('../world/games/bigCheese/rules')
 
 const build = (process.argv[2] ?? 'coneRally') as BuildId
 const [seeds = 40, perBug = 12, level = 0] = process.argv.slice(3).map(Number)
@@ -25,11 +30,33 @@ const began = performance.now()
 const g = await load(build, level)
 const builtIn = performance.now() - began
 
+type Hands = (s: WorldTest) => Input
+/**
+ * From the title to the flag of the beta, or into the climb and to the button on top of it. He looks at the title for three
+ * seconds first, and hops three times on the way, as everybody does who has found the key.
+ */
+function climber(): Hands {
+  const way = (id: string): readonly V3[] => g.w.ways[id]!.points
+  const flag: V3 = [FLAG.x, way('heap.wide').at(-1)![1], FLAG.z]
+  const points = [...[...way('to-plate')].reverse(), ...way('heap.wide').slice(2), ...(build === 'bigCheeseBeta' ? [flag] : way('heap.gate'))]
+  let k = 0
+  return ({ world: s }) => {
+    if (climbOf(s)) return climbKeys(s)
+    if (s.tick < 180) return {}
+    const [x, y, z] = s.ride.at
+    const far = (p: V3): number => Math.hypot(p[0] - x, (p[1] - y) * 2, p[2] - z)
+    // Down over an edge: on from the nearest point.
+    if (points[k]![1] - y > 6) k = points.reduce((best, p, i) => (far(p) < far(points[best]!) ? i : best), 0)
+    while (k < points.length - 1 && far(points[k]!) < 5) k++
+    return { ...steer(s, points[k]!), jump: s.tick < 1200 && s.tick % 360 < 8 }
+  }
+}
 function played(input: PlaytestInput): PlaytestReport {
   const s = createWorldTest(cfg, input, g)
+  const hands: Hands = build.startsWith('bigCheese') ? climber() : (x) => botWorld(x, g)
   while (s.phase !== 'over') {
     if (botWantsReport(s)) reportBug(s)
-    stepWorldTest(s, g, botWorld(s, g), true)
+    stepWorldTest(s, g, hands(s), true)
   }
   return playtestReport(s)
 }

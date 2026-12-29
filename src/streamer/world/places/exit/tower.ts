@@ -1,0 +1,79 @@
+import { atIn, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, ink, line } from '../../../roll/props/kit'
+import type { State } from '../../types'
+import { THINGS, thing, type ThingId } from './luggage'
+
+// What the family's wagon has on its roof, and how it leans. In the wagon's frame: x ahead, z to the right; heights over the road.
+
+/** What of the wagon it is about: how far the tower leans to its right, and the tick at which he landed on the mattress. */
+export interface Leans { lean: number; landed: number }
+
+export const frameOf = (me: { at: V3; yaw: number; pitch: number; roll: number }): Frame => turned(me.at, me.yaw, me.roll, me.pitch)
+/** Where a point is in it. */
+export function inCar(me: { at: V3; yaw: number }, p: V3): V3 {
+  const [x, y, z] = [p[0] - me.at[0], p[1] - me.at[1], p[2] - me.at[2]]
+  const [cy, sy] = [Math.cos(me.yaw), Math.sin(me.yaw)]
+  return [x * cy - z * sy, y, x * sy + z * cy]
+}
+
+/** The mattress lies on the rack; the rest are three steps up and round, each a jump of 1.1 m. */
+const RACK = 6.28
+export const MATTRESS = { x: -1.55, z: -0.15, top: RACK + 1.02 }
+/** A thing in a pile: `flat` lies on its back. */
+type Laid = readonly [id: ThingId, yaw: number, dx: number, dz: number, flat?: true]
+export interface Pile {
+  x: number
+  z: number
+  from: number
+  /** Layer on layer from the bottom; in one layer they stand side by side. */
+  things: readonly (readonly Laid[])[]
+  /** Half of the board its top makes, and how high that is. */
+  half: readonly [number, number]
+  top: number
+}
+/** So thick is a suitcase that lies. */
+const FLAT = 0.73
+const highOf = (layer: readonly Laid[]): number => Math.max(...layer.map(([id, , , , flat]) => (flat ? FLAT : THINGS[id].size[1])))
+const topped = (p: Omit<Pile, 'top'>): Pile => ({ ...p, top: p.from + p.things.reduce((sum, layer) => sum + highOf(layer), 0) })
+const TURN = Math.PI / 2
+export const PILES: readonly Pile[] = [
+  topped({ x: 1.55, z: -0.2, from: RACK - 0.1, half: [1.05, 1.2], things: [[['dogcrate', TURN + 0.03, 0, 0]], [['suitcase', 0.04, 0, -0.56, true], ['suitcase', Math.PI - 0.05, 0.05, 0.56, true]]] }),
+  topped({ x: -0.75, z: -2, from: RACK - 0.1, half: [1.15, 0.72], things: [[['water', 0, 0, 0]], [['tv', 0.03, 0, 0]], [['suitcase', -0.06, 0, 0, true]]] }),
+  topped({ x: -3.35, z: -1.05, from: RACK, half: [1.05, 0.72], things: [[['dogcrate', 0.08, 0, 0]], [['snacks', -0.05, 0, 0]], [['water', 0.1, 0.05, 0]], [['suitcase', 0.03, 0, 0, true]]] }),
+]
+export const TOP = PILES[2]!
+/** Where the glasses on their suitcase lie, in the frame of the wagon's first body, which is the highest of the three. */
+export const GLASSES: V3 = [0, (TOP.top - TOP.from) / 2, 0]
+
+/** A thing on the roof leans with the tower: round the rack, and the higher the more. */
+export function leant(f: Frame, me: Leans, x: number, y: number, z: number, yaw = 0): Frame {
+  const high = Math.max(0, y - RACK)
+  const bend = me.lean * (0.35 + high * 0.13)
+  return tilted(f, [x, y, z + Math.sin(bend) * high * 0.75], yaw, bend)
+}
+/** Turned about the car's long axis by `bend`, its top to the right. */
+export function tilted(f: Frame, o: V3, yaw: number, bend: number): Frame {
+  const g = at(f, o, 0, bend)
+  return yaw ? at(g, [0, 0, 0], yaw) : g
+}
+
+export function load(s: Sink, f: Frame, me: Leans, st: State): void {
+  const squash = Math.max(0, 1 - (st.tick - me.landed) / 26) * (me.landed ? 1 : 0)
+  stampThing(s, 'mattress', tilted(f, [MATTRESS.x, RACK - 0.04, MATTRESS.z], 0, me.lean * 0.35), 0.9 * squash * Math.abs(Math.cos((st.tick - me.landed) * 0.28)))
+  for (const p of PILES) {
+    let y = p.from
+    for (const layer of p.things) {
+      for (const [id, yaw, dx, dz, flat] of layer) {
+        const g = leant(f, me, p.x + dx, y, p.z + dz, yaw)
+        stampThing(s, id, flat ? at(g, [0, FLAT / 2, 0.56], 0, -Math.PI / 2) : g)
+      }
+      y += highOf(layer)
+    }
+  }
+  // Straps over all of it, drawn tight by nobody.
+  for (const [x, z, y] of [[1.75, -1.1, 8.4], [-3.4, -1.9, 10.2]] as const) {
+    const top = leant(f, me, x, y, z).o
+    line(s, turned([0, 0, 0], 0), atIn(f, [x, 5.9, -1.95]), top, 0.035, ink, 4)
+  }
+}
+const stampThing = (s: Sink, id: ThingId, f: Frame, on?: number): void => stamp(s, thing(id, on), f)

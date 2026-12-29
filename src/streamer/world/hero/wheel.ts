@@ -172,7 +172,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
   const seat = local(hub, [0, up - (has('mouseGiant') ? 1.05 : 0), 0])
   const foot = has('mouseWalks') ? afoot(s, r, w) : seat
-  if (r.ring) buoy(m, road, r)
+  if (r.ring) buoy(m, road, r, s.tick)
   const eye = bearing(foot, shot)
   if (s.gear?.flamingo) return bird(m, foot, { turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46 })
   const p = standing()

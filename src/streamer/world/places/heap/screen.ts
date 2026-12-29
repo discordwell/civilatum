@@ -177,6 +177,8 @@ export function afar(sink: Sink, trash: Trash, up: number, asleep: boolean): voi
   lay(sink, once(`afar ${up}`, (s) => {
     pane_(s)
     things(s, up, true)
+    // One thing lies on the other by a centimetre, and from so far away that is nothing: here it is six.
+    for (let i = 2; i < s.n; i += FLOATS) s.data[i] = GLASS.o[2] + (s.data[i]! - GLASS.o[2]) * 6
   }))
 }
 

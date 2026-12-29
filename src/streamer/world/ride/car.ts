@@ -38,7 +38,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const k = CARS[c.model]
   const before = speedOf(c)
   const [grip, fast] = HOLDS[c.floor] ?? [1, 1]
-  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1), hauls: !!c.bug.drips }
+  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1), hauls: !!c.bug.drips, claws: c.floor === 'ice' ? CLAWS : 0 }
 
   let input: Input = c.pulled?.aside ? { ...key, lean: Math.max(-1, Math.min(1, key.lean + c.pulled.aside)) } : key
   if (c.model === 'wagon') input = breathes(s, c, input)
@@ -48,6 +48,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const felt = move(c, input, road)
   walks(c, road)
   if (s.bugs.length) afterwards(w, s, c, felt, key)
+  spins(s, c, felt, input.drive ?? 0, road.claws ?? 0)
   tell(w, s, c, felt)
   swims(w, s, c, felt, input.drive ?? 0, near)
 
@@ -56,6 +57,32 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const wall = felt.knocks.find((t) => t.floor !== 'rubber' && t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
   if (wall) return throwOut(s, c, before, wall)
   mount(w, s, c)
+}
+
+/** Of its pull, on ice. */
+const CLAWS = 0.55
+/** Against a wall with his foot down: after so many ticks it bucks, once in so many, so hard, m/s. */
+const BUCKS = { after: 18, every: 34, back: 2.3, up: 1.3, rolls: 1.8 }
+
+/** Where it does not get on its wheels spin; and at something that does not give it bucks like a dog at a door. */
+function spins(s: State, c: Car, felt: Felt, drive: number, claws: number) {
+  if (c.model === 'wagon') return
+  const b = c.bug, k = CARS[c.model]
+  const pushes = drive !== 0 && felt.against * Math.sign(drive) > 0.75 && Math.abs(c.v) < 3
+  // It has let go of the wall for a moment, with its own buck.
+  b.pushes = pushes ? (b.pushes ?? 0) + 1 : drive && Math.abs(c.v) < 3 ? Math.max(0, (b.pushes ?? 0) - 0.5) : 0
+  const against = b.pushes > BUCKS.after
+  const ice = claws && !c.air ? Math.abs(drive) * Math.max(0, 1 - (c.v * Math.sign(drive)) / (k.top * 0.8)) : 0
+  c.slip = (c.slip ?? 0) + ((against ? 1 : ice) - (c.slip ?? 0)) * 0.12
+  if (against && !c.air && s.tick % BUCKS.every === 0) {
+    const side = s.tick % (BUCKS.every * 2) ? 1 : -1
+    c.v -= Math.sign(drive) * BUCKS.back
+    // The more it bounces the less: else it hops up onto it.
+    c.vy += BUCKS.up * Math.max(0, 1 - k.bounce * 2.4)
+    c.spin = [c.spin[0] + side * BUCKS.rolls, c.spin[1], c.spin[2] + Math.sign(drive) * 0.5]
+    c.dent = Math.max(c.dent, 0.55)
+  }
+  if (!b.pushes) delete b.pushes
 }
 
 /** How much of their grip the tyres have left at this spot: somebody may have spilled something. */
