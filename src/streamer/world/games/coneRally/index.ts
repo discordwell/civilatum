@@ -5,7 +5,7 @@ import { frameOf, HUGE } from '../../ride/cars'
 import type { Game } from '../../types'
 import { drawClouds, showing } from './bugs'
 import { CUPS, LAPS } from './cups'
-import { drawEnd } from './end'
+import { drawEnd, drawUnder } from './end'
 import { Over } from './Over'
 import { eye } from './eye'
 import { hear } from './hear'
@@ -31,6 +31,7 @@ export const coneRally: Game<Rally> = {
     drawEnd(sink, r, s, w)
   },
   hero(r, sink, s, w, shot) {
+    if (drawUnder(sink, r, s)) return drawEnd(sink, r, s, w, true)
     const top = hero(sink, s, w, shot)
     if (r.coned > 0 && s.ride.kind === 'car' && !s.fall) {
       // It has come down over his helmet; he drives on with it.

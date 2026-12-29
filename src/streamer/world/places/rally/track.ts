@@ -85,8 +85,10 @@ export function buildTrack(site: Site, back: boolean): void {
   site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
 
   const seen = 500
-  site.draw((s) => strip(s, TUNNEL.mouth - 8, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018 : 5.7),
+  site.draw((s) => strip(s, TUNNEL.mouth - 8, TUNNEL.tip, 2, (at) => (at < TUNNEL.mouth ? 7 : floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018),
     (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
+  // Wide again only outside: one would see it through the rubber.
+  site.draw((s) => strip(s, TUNNEL.tip, GAP.from, 2, () => 5.7, () => 0.03, () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]
   const up = (at: number) => kickerAt(back ? turnedRound(at) : at)
   site.draw((s) => strip(s, k0, k1, 0.5, () => KICKER.half + 0.3, (at) => 0.03 + up(at), (i) => PLANK[(i * 2) % 3], STUFF.wood, 0.5), { solid: true, floor: 'wood', seen })

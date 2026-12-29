@@ -43,6 +43,8 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], l
 })
 
 const STRIPES = [[27, 33]] as const
+/** How low the edges of the road lie in it, as part of its radius. */
+const ROAD = -0.4
 function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number, loaded: boolean): void {
   // After the plop it swings, wide and narrow, for a second.
   const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
@@ -66,10 +68,11 @@ function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: n
     const a = (i / around) * Math.PI * 2
     return add(mul(GIANT.y, Math.cos(a)), GIANT.z, Math.sin(a))
   })
-  // Under the platform it keeps still, or the boards would come through.
+  // Where it lies against the road it keeps still, or the road's edge would come through; and under the platform, for the same reason.
   const at = (u: number, d: V3, more: number): V3 => {
     const up = d[0] * GIANT.y[0] + d[1] * GIANT.y[1] + d[2] * GIANT.y[2]
-    return add(add(GIANT.o, GIANT.x, stretch(u)), d, radiusAt(u) + swells(u) * (loaded ? 1 - rise(0.45, 0.93, up) : 1) + more)
+    const gives = rise(ROAD, ROAD + 0.55, up) * (loaded ? 1 - rise(0.45, 0.93, up) : 1)
+    return add(add(GIANT.o, GIANT.x, u + (stretch(u) - u) * gives), d, radiusAt(u) + swells(u) * gives + more)
   }
   for (const [more, way] of [[RUBBER, 1], [0, -1]] as const) for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]], mid = (a + b) / 2
