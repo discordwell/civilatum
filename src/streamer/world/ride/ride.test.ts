@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../land/build'
+import { turned } from '../../deadwatch/ending/mesh'
 import { find } from '../isle/finds'
-import type { MapDef, Site, State, V3, Wheel } from '../types'
+import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { beginFall } from './fall'
@@ -128,5 +129,24 @@ describe('the ride', () => {
       ticks++
     }
     expect(ticks / 60).toBeLessThan(15)
+  })
+  it('gets whoever pushes against a boat into it, from every side', () => {
+    const boat: Actor<{ tick: number }> = {
+      id: 'boat', at: [0, 0, 0], begin: () => ({ tick: 0 }), draw: () => {},
+      step: (me, s) => { me.tick = s.tick },
+      body: (me) => [{ shape: 'box', f: turned([0, 0.3 + Math.sin(me.tick / 40) * 0.35, 0], 0.4), half: [2.75, 0.16, 1.02], floor: 'wood' }],
+    }
+    const pond = buildNow(small({ land: () => -5, sea: 0, build: (site) => site.actor(boat) }))
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + 0.1
+      const s = create(pond, { seed: k + 1, ride: 'wheel', at: { at: [Math.cos(a) * 7, 0, -Math.sin(a) * 7], yaw: a + Math.PI } })
+      let ticks = 0
+      while (((s.ride as Wheel).air || s.ride.at[1] < 0.05 || s.ride.floor !== 'wood') && ticks < 1200) {
+        step(pond, s, { drive: 1 })
+        ticks++
+      }
+      expect(ticks / 60, `from ${Math.round((a * 180) / Math.PI)} degrees`).toBeLessThan(10)
+      expect(s.moments.some((m) => m.kind === 'lost')).toBe(false)
+    }
   })
 })
