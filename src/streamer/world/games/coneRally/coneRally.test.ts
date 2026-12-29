@@ -2,7 +2,7 @@
 // the wall of tyres, where backing off began the wait for help anew, and the wall of the giant cone, with his nose in it.
 import { describe, expect, it } from 'vitest'
 import { atIn } from '../../../deadwatch/ending/mesh'
-import { beside } from '../../land/beside'
+import { besides } from '../../land/beside'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, eyeOf, step } from '../../ride'
@@ -50,7 +50,7 @@ describe('the first cup', () => {
       Object.assign(r, { laps: 3, done: s.tick + 1 })
       tick(w, s, {}, END.strip)
       expect(r.order.indexOf('him') + 1).toBe(place)
-      const shape = wide / high, shot = lens(beside(eyeOf(w, s, shape, false, (his) => game.eye!(r, s, w, his, shape)!), s, face, wide, high), wide, high)
+      const shape = wide / high, shot = lens(besides()(eyeOf(w, s, shape, false, (his) => game.eye!(r, s, w, his, shape)!), s, { face }, wide, high), wide, high)
       const f = frameOf(s.ride as Car), him = shot.see(atIn(f, [0, 1.5, 0]))!
       for (const p of [[2.6, 0.5, 1], [2.6, 0.5, -1], [-2.4, 0.5, 1], [-2.4, 0.5, -1], [0, 3.2, 0]] as const) {
         const { x, y } = shot.see(atIn(f, p))!

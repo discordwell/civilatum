@@ -53,21 +53,22 @@ export function newDuck(w: World, who: Who, s: number, off: number): Duck {
 
 /**
  * How much of what it could it drives, so that nobody races alone, in each cup: `slow` when it is ahead of him, `quick` when it is behind. Whoever is
- * further ahead than its leash gives up more and more of it, down to `least`, and to `unseen` where he cannot tell; `end`: and so much on the last stretch.
+ * further ahead than its leash gives up more and more of it, down to `least`, and to `unseen` where he cannot tell; `end`: at least so much on the last stretch, on a leash so much `short`er.
  */
-const PACE: readonly { slow: number; quick: number; least: number; unseen: number; loose: number; end: number }[] = [
-  { slow: 0.92, quick: 1.2, least: 0.5, unseen: 0.2, loose: 0, end: 0.45 }, { slow: 0.94, quick: 1.15, least: 0.6, unseen: 0.3, loose: 12, end: 0.75 },
-  { slow: 0.96, quick: 1.1, least: 0.7, unseen: 0.4, loose: 24, end: 0.85 }, { slow: 0.99, quick: 1.05, least: 0.8, unseen: 0.5, loose: 36, end: 0.99 },
+const PACE: readonly { slow: number; quick: number; least: number; unseen: number; loose: number; end: number; short: number }[] = [
+  { slow: 0.92, quick: 1.2, least: 0.5, unseen: 0.2, loose: 0, end: 0.45, short: 0.35 }, { slow: 0.94, quick: 1.15, least: 0.6, unseen: 0.3, loose: 12, end: 0.75, short: 0.7 },
+  { slow: 0.96, quick: 1.1, least: 0.7, unseen: 0.4, loose: 24, end: 0.85, short: 1 }, { slow: 0.99, quick: 1.05, least: 0.8, unseen: 0.5, loose: 36, end: 0.99, short: 1 },
 ]
 /** The shoe and the tub stay with a beginner, and number 1 he sees far in front. */
 const LEASH: Record<Who, number> = { shoe: 14, tub: 24, trolley: 42, cabinet: 60, one: 85 }
 /** Metres over which it lets go; and what those do whom he cannot see behind him: so many times what they could, for each metre too much. */
-const EASES = 45, HURRY = { from: 22, each: 0.02, most: 1.9 } as const
+const EASES = 30, HURRY = { from: 22, each: 0.02, most: 1.9 } as const
 function pace(d: Duck, r: Rally, t: Track): number {
   const good = CUPS[r.cup].field, k = PACE[r.cup], far = d.gone - r.gone
   if (far > 0) {
-    const waits = mix(1, d.near ? k.least : k.unseen, clamp((far - LEASH[d.who] - k.loose) / EASES))
-    return good * (d.gone > LAPS * t.long - 250 ? Math.max(waits, k.end) : Math.min(waits, mix(1, k.slow, clamp((far - 12) / 18))))
+    const ends = d.gone > LAPS * t.long - 250, leash = (ends ? k.short : 1) * LEASH[d.who] + k.loose
+    const waits = mix(1, d.near ? k.least : k.unseen, clamp((far - leash) / EASES))
+    return good * (ends ? Math.max(waits, k.end) : Math.min(waits, mix(1, k.slow, clamp((far - 12) / 18))))
   }
   if (!d.near) return clamp(1 + (-far - HURRY.from) * HURRY.each, good, HURRY.most)
   return good * (r.gone > LAPS * t.long - 250 ? 1 : mix(1, k.quick, clamp((-far - 12) / 18)))
