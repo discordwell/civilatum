@@ -1,15 +1,18 @@
-import type { State, Wheel, World } from '../types'
-import { DT, clamp } from './tuning'
+import type { Input, State, V3, Wheel, World } from '../types'
+import { say } from './moments'
+import { sea } from './sea'
+import { DT, G, SEA, WHEEL, clamp } from './tuning'
 
-// The cheese swims: as deep as its middle, and as easily turned as a log.
+// The cheese swims: as deep as its middle, and as easily turned as a log. Whoever falls in gets a swimming ring, and with
+// that he cannot fall; it flies off where one can stand again, and shoots him up where there is a cliff.
 
-/** How far its lowest point is below the water when it swims. */
-export const DRAFT = 1.05
-
-/** The height of the water at this point, or null where there is none. Rivers and ponds go before the sea. */
+/** Where there is water at this point: its level, without its waves; or null. Rivers and ponds go before the sea, which ends with the map. */
 export function waterAt(w: World, x: number, z: number): number | null {
-  for (const p of w.waters) if (p.inside(x, z)) return p.y
-  return w.map.sea
+  for (const p of w.waters) {
+    if (p.box && (x < p.box[0] || z < p.box[1] || x > p.box[2] || z > p.box[3])) continue
+    if (p.inside(x, z)) return p.y
+  }
+  return Math.max(Math.abs(x), Math.abs(z)) < w.map.half - 1 ? w.map.sea : null
 }
 
 /** The current here, in metres a second. */
@@ -18,14 +21,82 @@ export function flowAt(w: World, x: number, z: number): readonly [number, number
   return [0, 0]
 }
 
-/** Lifts it as water does. True while it swims: its feet are off the ground. */
-export function swim(w: World, _s: State, r: Wheel, ground: number): boolean {
-  const y = waterAt(w, r.at[0], r.at[2])
-  const deep = y === null ? 0 : y - r.at[1]
-  r.wet += (clamp(deep / DRAFT) - r.wet) * 0.2
+/** Deeper than this and it swims. */
+export const DRAFT_AT = SEA.draft
+
+const bedAt = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 0.5, z)?.y ?? y - 20
+
+/** The water one swims on at this moment, waves and all. */
+export function skinAt(w: World, s: State, x: number, z: number): number | null {
+  const y = waterAt(w, x, z)
+  return y === null || y !== w.map.sea ? y : y + sea(s.tick * DT, x, z, y - bedAt(w, x, y, z)).y
+}
+
+/** Lifts it as water does. True while it swims: it is off the ground. */
+export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
+  const level = waterAt(w, r.at[0], r.at[2])
+  if (level === null) {
+    r.wet = Math.max(0, r.wet - 0.1)
+    return !!(r.ring = undefined)
+  }
+  const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
+  const y = level === w.map.sea ? level + sea(s.tick * DT, r.at[0], r.at[2], level - bed).y : level
+  const draft = (r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
+  r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2
   if (r.wet < 0.01) r.wet = 0
-  if (y === null || y - DRAFT <= ground || deep < DRAFT * 0.6) return false
-  r.vy += ((deep - DRAFT) * 38 - r.vy * 5) * DT
+  if (r.ring) {
+    if (level - bed < SEA.off * r.radius) {
+      r.ring = undefined
+      say(s, 'ringOff', 2, r.at)
+    } else if (r.ring < 1) r.ring = Math.min(1, r.ring + DT / SEA.blow)
+  }
+  if (y - draft <= ground || y - r.at[1] < draft * 0.5) return false
+  r.vy += ((y - draft - r.at[1]) * 38 - r.vy * 6) * DT
   r.at = [r.at[0], Math.max(ground, r.at[1] + r.vy * DT), r.at[2]]
   return true
+}
+
+/** What the water does to him as he swims: a current, the waves, and with his hands off the way to the nearest beach. */
+export function drift(w: World, s: State, r: Wheel, key: Required<Input>): readonly [number, number] {
+  let [x, z] = flowAt(w, r.at[0], r.at[2])
+  const y = waterAt(w, r.at[0], r.at[2])
+  if (y === w.map.sea && y !== null && !x && !z) {
+    const { dx, dz } = sea(s.tick * DT, r.at[0], r.at[2], y - bedAt(w, r.at[0], y, r.at[2]))
+    ;[x, z] = [-dx * 6, -dz * 6]
+    if (!key.drive && !key.lean) {
+      if (r.home === undefined || s.tick % 60 === 0) r.home = homeward(w, r.at, y)
+      const home = r.home
+      if (home) [x, z] = [x + home[0] * SEA.home, z + home[1] * SEA.home]
+    }
+  }
+  return [x, z]
+}
+
+/** The way to the nearest ground one can stand on. */
+function homeward(w: World, at: V3, sea: number): readonly [number, number] | null {
+  for (let far = 6; far < 420; far *= 1.35) for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * 2 * Math.PI
+    const [c, n] = [Math.cos(a), Math.sin(a)]
+    const y = w.solid.under(at[0] + c * far, sea + 1, at[2] + n * far)?.y
+    if (y !== undefined && y > sea - 0.3) return [c, n]
+  }
+  return null
+}
+
+/** At the foot of a cliff the ring lets out its air downwards: up he goes, and inland. */
+export function climbOut(w: World, s: State, r: Wheel, key: Required<Input>, blocked: boolean): void {
+  if (!r.ring) return void (r.cliff = undefined)
+  const c = (r.cliff ??= { pushed: 0, over: null })
+  c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
+  if (c.pushed < SEA.push) return
+  const [x, z] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  let top = -Infinity
+  for (const d of [1.2, 2, 3, 4.5]) top = Math.max(top, w.solid.under(r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)?.y ?? -Infinity)
+  if (top < r.at[1] + WHEEL.climb) return void (c.pushed = 0)
+  c.over = top + 0.3
+  r.vy = Math.sqrt(2 * G * (top + SEA.over - r.at[1]))
+  r.air = 14
+  r.ring = undefined
+  r.wet = 0
+  say(s, 'ringUp', 4, r.at, clamp((top - r.at[1]) / 12))
 }
