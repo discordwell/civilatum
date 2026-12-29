@@ -3,7 +3,8 @@ import { block } from '../../../roll/props/kit'
 import { STUFF, type Actor, type Prop, type Site } from '../../types'
 import { tyreWall } from './tyres'
 import { byLower, CUT, inPond, LOWER, POND } from './land'
-import { floorAt, giantFoot, giantInside, giantOutside } from './giant'
+import { floorAt, giantFoot, giantInside, giantOutside, LONG } from './giant'
+import { SOFT } from './tip'
 import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL, UNDER } from './line'
 
 // The parts of the road that are no land: the floor of the giant cone, the wooden kicker, the gap, and the far side of it.
@@ -76,8 +77,12 @@ const kicker = (back: boolean): Actor<null> => ({
 export function buildTrack(site: Site, back: boolean): void {
   site.actor(kicker(back))
   site.water({ id: 'rally.pond', y: POND.y, inside: (x, z) => inPond(x, z) < 1.02, box: [POND.x - POND.rx - 2, POND.z - POND.rz - 2, POND.x + POND.rx + 2, POND.z + POND.rz + 2] })
-  site.draw(giantOutside, { solid: true, floor: 'rubber', seen: 900 })
-  site.draw(giantInside, { solid: true, floor: 'rubber', seen: 900 })
+  site.draw((s) => giantOutside(s, SOFT), { seen: 900 })
+  site.draw((s) => giantInside(s, SOFT), { seen: 900 })
+  site.draw((s) => {
+    giantOutside(s, LONG)
+    giantInside(s, LONG)
+  }, { solid: 'only', floor: 'rubber' })
   site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
 
   const seen = 500
