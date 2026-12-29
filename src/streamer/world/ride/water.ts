@@ -57,7 +57,8 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   if (dry && r.wet >= 0.25 && Math.abs(r.v) > 1.2) say(s, 'splash', 1, r.at, clamp(Math.abs(r.v) / 9))
   if (r.wet < 0.01) r.wet = 0
   if (r.ring) {
-    if (level - bed < SEA.off * r.radius) {
+    // Not while he pushes against something: in half a metre of water it went on and off, and never lifted him.
+    if (level - bed < SEA.off * r.radius && !r.cliff?.pushed) {
       r.ring = undefined
       say(s, 'ringOff', 2, r.at)
     } else if (r.ring < 1) r.ring = Math.min(1, r.ring + DT / SEA.blow)
@@ -102,7 +103,7 @@ export function climbOut(w: World, s: State, r: Wheel, near: readonly Near[], ke
   c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
   if (c.pushed < SEA.push) return
   if (!r.ring) {
-    c.pushed = 0
+    c.pushed = DT
     r.ring = 0.01
     say(s, 'ring', 3, r.at)
     return
