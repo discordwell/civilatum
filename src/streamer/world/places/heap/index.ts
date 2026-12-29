@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import type { Place, Site } from '../../types'
 import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
+import { river } from '../../land/river'
 import { basket } from './basket'
 import { covers } from './gate'
 import { pads } from './pad'
@@ -14,10 +15,10 @@ const deg = Math.PI / 180
 
 /** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
 export const heap: Place = {
-  id: 'heap', file: 'Trash', x: 0, z: 0, rx: 88, rz: 88, land,
+  id: 'heap', file: 'Trash', x: 0, z: 0, rx: 112, rz: 112, land,
   paint(x, z, y, steep) {
     const r = outAt(x, z)
-    if (r > 86 || (y < 6 && steep < 0.5)) return null
+    if (r > 90 || river(x, z).d < 14) return null
     if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.93, 0.91, 0.88] }
     // It lies thicker the higher one gets.
     const snow = hills(x / 7, z / 7, 43) * 0.6 + hills(x / 3, z / 3, 44) * 0.4

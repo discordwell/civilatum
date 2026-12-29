@@ -1,4 +1,5 @@
 import { clamp, hills, mix, rise } from '../../land/noise'
+import { river } from '../../land/river'
 import type { RGB, Road, V3 } from '../../types'
 
 // The mountain's shape, and where its roads lie. Bearings are degrees seen from above, 0 south, 90 east, 180 north, 270 west,
@@ -55,16 +56,10 @@ export const wide: Road = {
 export const gully: Road = { id: 'heap.gully', points: [[-33, 39.7, -5], [-40, 36, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
   paint: { floor: 'paper', tint: [0.86, 0.85, 0.9] } }
 
-/** Metres from the first stretch of the island's river: there the land stays as the island has it. */
-const river = (x: number, z: number): number => {
-  const [ax, az, bx, bz] = [-77, 21, -92, 30]
-  const u = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))
-  return Math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z)
-}
-
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {
   const r = outAt(x, z)
+  if (r > FOOT.r + 9) return y
   if (r < SHAFT) return NaN
   const b = bearing(x, z)
   // The terrace is broader where the gate's ramp begins.
@@ -75,8 +70,8 @@ export function land(x: number, z: number, y: number): number {
   own = mix(own, 7.2, (1 - rise(17.5, 21, Math.abs(x))) * (1 - rise(-51.5, -49, z)) * +(z < 0))
   // The shelf beside the wide way, with something soft on it.
   own = mix(25.4, own, rise(6.5, 11, Math.hypot(x - 62, z + 22.6)))
-  own = mix(y, own, rise(7, 12, river(x, z)))
-  return mix(own, y, rise(FOOT.r - 6, FOOT.r + 3, r))
+  own = mix(y, own, rise(12, 18, river(x, z).d))
+  return mix(own, y, rise(FOOT.r - 3, FOOT.r + 8, r))
 }
 
 /** A soft line through points, about `step` metres apart. */
