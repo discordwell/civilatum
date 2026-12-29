@@ -32,8 +32,8 @@ function wholeDollars(amounts: readonly number[], total: number): number[] {
   return out
 }
 
-/** `bought`: what he bought for himself that day, by name. */
-export function dayReceipt(r: Receipts, day: number, bought = ''): DayReceipt {
+/** `bought`: what he bought for himself that day, each a line of its own. */
+export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLine[] = []): DayReceipt {
   const L = DAY_RECEIPT.lines
   const all: ReceiptLine[] = [
     { label: L.subs, amount: r.income.subs },
@@ -55,7 +55,9 @@ export function dayReceipt(r: Receipts, day: number, bought = ''): DayReceipt {
     { label: L.credit, amount: r.creditUsed },
     { label: L.autoSpin, amount: -r.spent.autoSpin },
     { label: L.scams, amount: -(r.spent.scams ?? 0) },
-    { label: bought || L.stuff, amount: -(r.spent.stuff ?? 0) },
+    ...bought,
+    // A price of another version, in a run from before it.
+    { label: L.stuff, amount: -(r.spent.stuff ?? 0) - bought.reduce((a, x) => a + x.amount, 0) },
   ]
   // The lines add up to the net: what came in and went out is every change to the balance.
   const net = r.closeBalance - r.openBalance

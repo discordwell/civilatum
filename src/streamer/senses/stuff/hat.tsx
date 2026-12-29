@@ -12,7 +12,7 @@ export const hat: Thing = {
     const limp = 1 - ease(0.09, 0.2, interest)
     const flick = live * Math.sin(t * 27)
     const lift = fast * (9 + 0.9 * flick)
-    const corner = n(-2 - lift * 1.4)
+    const corner = n(-2.5 - lift * 1.4)
     const cuff = 'M-58 ' + corner + 'Q-61 ' + n(-8 - lift) + ' -54 ' + n(-15 - lift)
       + 'Q0 ' + n(-30 + lift) + ' 54 ' + n(-15 - lift) + 'Q61 ' + n(-8 - lift) + ' 58 ' + corner
       + 'Q0 ' + n(-4 + lift * 1.4) + ' -58 ' + corner + 'Z'

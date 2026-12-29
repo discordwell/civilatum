@@ -51,8 +51,8 @@ export function birdSpeaks(text: string, loud: boolean): void {
 /** RAWK. */
 export function rawk(o: Out, t: number, k = 1): number {
   for (const [f, bp] of [[930, 2100], [945, 3300]] as const)
-    tone(o, { t, f, to: f * 0.62, glide: 0.16, type: 'sawtooth', a: 0.006, hold: 0.07, d: 0.1, peak: 0.075 * k, bp, q: 2.4 })
-  noise(o, { t, a: 0.004, d: 0.17, peak: 0.07 * k, bp: 2600, bpTo: 1500, q: 1.6 })
+    tone(o, { t, f, to: f * 0.62, glide: 0.16, type: 'sawtooth', a: 0.006, hold: 0.07, d: 0.1, peak: 0.3 * k, bp, q: 2.4 })
+  noise(o, { t, a: 0.004, d: 0.17, peak: 0.26 * k, bp: 2600, bpTo: 1500, q: 1.6 })
   return 0.3
 }
 
@@ -68,14 +68,14 @@ export function syllables(o: Out, t: number, text: string, k = 1): number {
       const v = VOWELS[/[aeiouy]/.exec(p)?.[0] ?? 'e']!
       const len = i === parts.length - 1 ? 0.17 : 0.1
       if (/^[^aeiouy]*[sfxzc]|^[tkp]/.test(p)) {
-        noise(o, { t: at, d: /^[tkp]/.test(p) ? 0.025 : 0.07, peak: 0.06 * k, hp: 3800 })
+        noise(o, { t: at, d: /^[tkp]/.test(p) ? 0.025 : 0.07, peak: 0.12 * k, hp: 3800 })
         at += /^[tkp]/.test(p) ? 0.03 : 0.06
       }
       const f = 470 - i * 25
       for (const [n, bp] of v.entries())
-        tone(o, { t: at, f: f * (n ? 1.006 : 1), to: f * (i === parts.length - 1 ? 0.8 : 1.12), glide: len, type: 'sawtooth', a: 0.008, hold: len * 0.7, d: 0.05, peak: 0.12 * k, bp, q: 5 })
-      noise(o, { t: at, a: 0.01, d: len, peak: 0.018 * k, bp: v[1], q: 3 })
-      if (/[szx]$/.test(p)) noise(o, { t: at + len, d: 0.09, peak: 0.05 * k, hp: 4200 })
+        tone(o, { t: at, f: f * (n ? 1.006 : 1), to: f * (i === parts.length - 1 ? 0.8 : 1.12), glide: len, type: 'sawtooth', a: 0.008, hold: len * 0.7, d: 0.05, peak: 0.3 * k, bp, q: 5 })
+      noise(o, { t: at, a: 0.01, d: len, peak: 0.05 * k, bp: v[1], q: 3 })
+      if (/[szx]$/.test(p)) noise(o, { t: at + len, d: 0.09, peak: 0.1 * k, hp: 4200 })
       at += len + 0.035
     })
     at += 0.06

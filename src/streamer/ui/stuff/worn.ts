@@ -12,8 +12,8 @@ import { getState } from '../store'
 import { signNow } from './sign'
 
 /** What he bought for himself on a day, as the till prints it. */
-export const boughtOn = (s: GameState, day: number): string =>
-  s.stuff.owned.filter((x) => x.day === day).map((x) => GOODS[x.id].name).join(', ')
+export const boughtOn = (s: GameState, day: number): { label: string; amount: number }[] =>
+  s.stuff.owned.filter((x) => x.day === day).map((x) => ({ label: GOODS[x.id].name, amount: -GOODS[x.id].price }))
 
 /** What he wears, one list for as long as it stays the same, so that nothing is drawn again. */
 let last: readonly StuffId[] = []

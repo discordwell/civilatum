@@ -519,12 +519,21 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sm-fog {
-    display: none;
-  }
   .sm-bird,
+  .sm-tag,
+  .sm-tag em,
+  .sm-gong b {
+    animation: none;
+  }
+  .sm-gong b {
+    transform: translate(-50%, 50%);
+  }
   .sm-tag {
-    animation-duration: 1ms;
-    animation-delay: 0ms;
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  .sm-fog,
+  .sm-notes,
+  .sm-gong i {
+    display: none;
   }
 }

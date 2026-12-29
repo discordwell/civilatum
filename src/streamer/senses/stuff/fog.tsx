@@ -19,11 +19,11 @@ export const fog: Thing = {
     const shock = blow * ring(a - 2.89, 4, 0.6) + cough * ring(a - 0.67, 5, 0.4)
     const hot = Math.max(hop, strain, puff * 0.75, clear * 0.5)
     const think = 1.75 * t * live
-    const tilt = -11 * strain - 5 * hop + shake * 2 - Math.abs(shock) * 6
+    const tilt = -10 * strain - 4 * hop + shake * 2 - Math.abs(shock) * 6
     const tall = 1 - 0.18 * clear + 0.21 * puff - 0.17 * strain - 0.3 * spent - 0.15 * shock
     return {
-      case: { transform: move(0, -6 * hop) + turn(tilt, -18, -1) + size(1 + puff * 0.09, tall) },
-      nozzle: { transform: move(12, -13) + turn(-27 + 22 * shake + 24 * spent + 8 * strain + clear * 9) },
+      case: { transform: move(0, -5 * hop) + turn(tilt, -20, 0) + size(1 + puff * 0.075, tall) },
+      nozzle: { transform: move(10, -13) + turn(-27 + 22 * shake + 24 * spent + 8 * strain + clear * 9) },
       lens: { fill: blend('#a21038', '#ff3323', hot) },
       glow: { opacity: n(hot * 0.4) },
       light: {
@@ -46,7 +46,7 @@ export const fog: Thing = {
             <stop offset="1" stopColor="#ff0018" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <path d="M-18-6v4h6v-4M5-6v4h6v-4" fill="none" />
+        <path d="M-18-6v3.8h6v-3.8M5-6v3.8h6v-3.8" fill="none" />
         <path d="M-15-19V-28H2V-19" fill="none" />
         <g data-part="nozzle">
           <path d="M0-4L13-6V6L0 4Z" fill="#a49db6" />

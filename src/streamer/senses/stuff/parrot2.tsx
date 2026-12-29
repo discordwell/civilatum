@@ -31,11 +31,11 @@ export const parrot: Thing = {
     const lag = kind === 'came' ? ring(a - 1.14, 3, 0.45) : 0
     const glance = jerk(time + 0.42, 2.2, 5)
     const yaw = clamp(still * live * glance + hear - 0.48 * smug + say * Math.sin(a * 7) * 0.36, -1, 1)
-    const bank = hear * (20 + 18 * jerk(time, 1.36, 7))
+    const bank = hear * (17 + 12 * jerk(time, 1.36, 7))
     const tilt = 7 * yaw + bank - 13 * inhale - 8 * smug + 7 * shout * Math.cos(8 * a) - 6 * inFlight
     const rock = still * Math.sin(time * 1.9) * 1.2
     const puff = inhale + 0.36 * smug + 0.3 * hear
-    const up = rock + 6 * puff + 4 * boom + 6 * shout + 2 * snicker - 13 * crouch - 3 * hear
+    const up = rock + 6 * puff + 3 * boom + 5 * shout + 2 * snicker - 13 * crouch - 3 * hear
     const perk = 0.7 * hear + 0.7 * inhale + 0.56 * boom + 0.17 * shout + 0.24 * lag
     const open = clamp(shout * 1.23 + hear * talking * 0.18 + inhale * 0.35 + inFlight * 0.2, 0, 1)
     const gap = open * 19
@@ -46,12 +46,15 @@ export const parrot: Thing = {
     }
     const pin = 1 - 0.46 * boom - 0.56 * inhale + 0.17 * hear
     return {
-      whole: { transform: move(-31 * away, -76 * away - 6 * wing) + size(1 - away) },
+      whole: {
+        transform: move(-31 * away, -76 * away - 6 * wing) + size(1 - away),
+        opacity: n(1 - ease(0.82, 0.96, away)),
+      },
       body: { transform: move(0, -8) + size(1 + 0.15 * puff + 0.1 * crouch, 1 + up / 83) },
       wings: { transform: move(0, -51 - up * 0.36) + size(1, 1 - 1.9 * wing - 0.36 * shout - 0.2 * crouch) },
       feet: { transform: move(0, -8 * inFlight) },
       head: { transform: move(5 * yaw, -82 - up) + turn(tilt) },
-      crest: { transform: move(-6, -22) + turn(-26 + 40 * perk) + size(1, 0.69 + 0.39 * perk) },
+      crest: { transform: move(-5, -21) + turn(-22 + 33 * perk) + size(0.9, 0.66 + 0.29 * perk) },
       mask: { transform: move(4 * yaw, 2 * hear - 3 * inhale) },
       iris: {
         transform: move(3.5 * yaw + still * look[0] * 2, -3 * hear - 1.6 * still * look[1]) + size(pin),

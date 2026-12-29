@@ -6,7 +6,7 @@ import { gameOut } from '../audio/engine'
 import { onEvents } from '../store'
 import { rawk } from './birdVoice'
 
-type Play = (o: Out, t: number, k: number) => void
+export type Play = (o: Out, t: number, k: number) => void
 
 const flaps = (o: Out, t: number, n: number, peak: number): void => {
   for (let i = 0; i < n; i++) noise(o, { t: t + i * 0.085, a: 0.012, d: 0.05, peak: peak * (0.6 + 0.4 * (i / n)), bp: 620 + (i % 2) * 160, q: 1.1 })
@@ -29,18 +29,18 @@ function bow(o: Out, t: number, m: number, len: number, peak: number): void {
 /** The saddest tune there is, as much of it as there is time for. */
 const LAMENT: readonly [number, number][] = [[88, 0.62], [86, 0.3], [84, 0.62], [83, 0.3], [84, 0.42], [81, 0.9], [84, 0.42], [83, 0.42], [81, 0.42], [80, 0.62], [83, 0.42], [81, 1.1]]
 
-const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
+export const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
   'parrot came': (o, t) => {
-    flaps(o, t, 13, 0.11)
+    flaps(o, t, 13, 0.3)
     rawk(o, t + 1.16, 0.45)
   },
   'parrot left': (o, t) => {
     // Cheap. Cheap.
     for (const at of [0, 0.24]) tone(o, { t: t + at, f: 1900, to: 2700, glide: 0.09, a: 0.004, hold: 0.03, d: 0.06, peak: 0.1 })
-    flaps(o, t + 0.45, 11, 0.1)
+    flaps(o, t + 0.45, 11, 0.28)
   },
   'hat came': (o, t) => {
-    for (let i = 0; i < 9; i++) noise(o, { t: t + i * 0.07, d: 0.03, peak: 0.07, bp: 1400 + i * 60, q: 4 })
+    for (let i = 0; i < 9; i++) noise(o, { t: t + i * 0.07, d: 0.03, peak: 0.34, bp: 1400 + i * 60, q: 4 })
   },
   'hat lift': (o, t) => {
     tone(o, { t, f: 58, to: 175, glide: 1.3, type: 'sawtooth', a: 0.12, hold: 1.5, d: 0.9, peak: 0.055, lp: 900 })
@@ -58,7 +58,7 @@ const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
     for (const [m, len] of LAMENT) {
       if (at + len * 0.5 > until) break
       const last = k < 0.35 ? 1.1 : len
-      bow(o, at, m, last, 0.05)
+      bow(o, at, m, last, 0.095)
       at += last
       if (k < 0.35) break
     }
@@ -69,7 +69,7 @@ const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
     for (const [i, f] of [900, 1250, 760].entries()) tone(o, { t: t + 1.05 + i * 0.07, f, to: f * 1.5, glide: 0.05, a: 0.003, d: 0.06, peak: 0.04 })
   },
   'fish hide': (o, t) => {
-    for (let i = 0; i < 5; i++) tone(o, { t: t + i * 0.05, f: 500 + i * 130, to: 800 + i * 160, glide: 0.04, a: 0.003, d: 0.05, peak: 0.045 })
+    for (let i = 0; i < 5; i++) tone(o, { t: t + i * 0.05, f: 500 + i * 130, to: 800 + i * 160, glide: 0.04, a: 0.003, d: 0.05, peak: 0.1 })
   },
   // The smallest gong there is. It does not know that.
   'gong hit': (o, t, k) => {
@@ -87,7 +87,7 @@ const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
     tone(o, { t: t + 0.55, f: 2100, to: 320, glide: 0.12, a: 0.002, d: 0.14, peak: 0.06 })
   },
   'fog cough': (o, t) => {
-    for (const at of [0, 0.22]) noise(o, { t: t + at, a: 0.01, d: 0.1, peak: 0.1, bp: 900, bpTo: 420, q: 1.1 })
+    for (const at of [0, 0.22]) noise(o, { t: t + at, a: 0.01, d: 0.1, peak: 0.26, bp: 900, bpTo: 420, q: 1.1 })
     noise(o, { t: t + 0.5, a: 0.06, d: 0.3, peak: 0.03, hp: 3400 })
   },
   // Ladies and gentlemen.
@@ -98,13 +98,13 @@ const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
     mallet(o, { t: t + 0.1, f: mtof(29), peak: 0.16 * k, d: 1.1 })
   },
   'cardboard up': (o, t) => {
-    noise(o, { t, a: 0.1, d: 0.16, peak: 0.05, bp: 520, bpTo: 900, q: 1 })
-    tone(o, { t: t + 0.24, f: 210, to: 120, glide: 0.05, a: 0.002, d: 0.08, peak: 0.08 })
+    noise(o, { t, a: 0.1, d: 0.16, peak: 0.12, bp: 520, bpTo: 900, q: 1 })
+    tone(o, { t: t + 0.24, f: 210, to: 120, glide: 0.05, a: 0.002, d: 0.08, peak: 0.16 })
   },
   'cardboard down': (o, t) => {
     noise(o, { t: t + 0.3, a: 0.32, d: 0.06, peak: 0.05, bp: 420, bpTo: 1300, q: 0.8 })
-    noise(o, { t: t + 0.74, d: 0.09, peak: 0.24, bp: 1000, q: 0.6 })
-    tone(o, { t: t + 0.74, f: 170, to: 70, glide: 0.06, a: 0.001, d: 0.14, peak: 0.16 })
+    noise(o, { t: t + 0.74, d: 0.12, peak: 0.6, bp: 1000, q: 0.6 })
+    tone(o, { t: t + 0.74, f: 170, to: 70, glide: 0.06, a: 0.001, d: 0.16, peak: 0.3 })
   },
   'lamp glow': (o, t) => {
     for (const [i, m] of [57, 64, 69, 76].entries()) tone(o, { t: t + i * 0.5, f: mtof(m), a: 0.6, hold: 0.7, d: 1.4, peak: 0.028, send: 0.5 })
@@ -115,15 +115,15 @@ const SOUNDS: Partial<Record<`${StuffId} ${string}`, Play>> = {
     for (let i = 0; i < 44; i++) {
       const at = i * 0.155 * 2 + (i % 2) * 0.12
       if (at > 13 || (at > 5.4 && at < 8)) continue
-      tone(o, { t: t + at, f: i % 2 ? 1180 : 960, to: 700, glide: 0.02, a: 0.001, d: 0.035, peak: 0.055 })
-      noise(o, { t: t + at, d: 0.02, peak: 0.035, bp: 2100, q: 3 })
+      tone(o, { t: t + at, f: i % 2 ? 1180 : 960, to: 700, glide: 0.02, a: 0.001, d: 0.05, peak: 0.16 })
+      noise(o, { t: t + at, d: 0.03, peak: 0.12, bp: 2100, q: 3 })
     }
     noise(o, { t: t + 6.4, a: 0.05, d: 0.3, peak: 0.05, bp: 700, q: 1.4 })
   },
 }
 
 /** A till, and a stamp. */
-function sold(o: Out, t: number): void {
+export function sold(o: Out, t: number): void {
   noise(o, { t, d: 0.03, peak: 0.12, bp: 2400, q: 1.4 })
   bell(o, { t: t + 0.05, f: 2093, ratio: 3.5, index: 1, d: 0.7, peak: 0.08, send: 0.25 })
   bell(o, { t: t + 0.12, f: 2637, ratio: 3.5, index: 1, d: 0.8, peak: 0.08, send: 0.25 })

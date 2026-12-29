@@ -4,6 +4,7 @@ import { GOODS, STUFF_IDS } from '../../../content/stuff'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump } from '../audience'
+import { readyShown } from '../build'
 import { breather } from '../build/arrival'
 import { echo } from '../chat'
 import { CLOCK } from '../clock/tuning'
@@ -127,6 +128,7 @@ export const stuffSystem: System = {
       st.today < STUFF.perDay &&
       !st.going &&
       !s.guests.visit &&
+      !readyShown(s) &&
       s.senses.expr !== 'away' &&
       breather(s)
     ) {

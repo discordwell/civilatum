@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { fillChannel } from '../../../identity/channel'
 import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
+import { calledNow } from '../../stuff/sign'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
 import { Stamp } from '../inbox/signs'
@@ -84,7 +85,8 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
  * known by its word as written, so the channel's own ({chemote}W, {chemote}L) is one whatever the name.
  */
 export function Words({ text, at }: { text: string; at?: LineKey }) {
-  const channel = useChannel()
+  useChannel()
+  const channel = calledNow()
   const parts = text.split(/(\s+)/)
   const alone = parts.every((p) => !p.trim() || (isEmoteWord(p) && !isShouted(p)))
   const out: ReactNode[] = []
