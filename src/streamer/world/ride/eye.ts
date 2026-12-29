@@ -5,7 +5,7 @@ import { carEye } from './careye'
 import { heart } from './fall'
 import { deep, facing, going, plus } from './going'
 import { towerHigh } from './hats'
-import { lent } from './lent'
+import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { past, sightOf, type Sight } from './sight'
@@ -382,8 +382,6 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
 }
 
 function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
-  // A narrow window has to see as much to the sides as a wide one.
-  const fit = (angle: number): number => 2 * Math.atan(Math.tan(angle / 2) * clamp(1.5 / shape, 1, 1.6))
   let at = plus(stands(c), c.push)
   if (c.out > 0.01) at = outside(at, s.ride.at, w.map.half, c.out)
   const t = s.tick * DT
@@ -393,7 +391,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const far = Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) || 1
   const f: V3 = [(c.at[0] - at[0]) / far, 0, (c.at[2] - at[2]) / far]
   const right: V3 = [-f[2], 0, f[0]]
-  const wide = fit(c.wide + 0.3 * clamp((6 - far) / 4))
+  const wide = fit(c.wide + 0.3 * clamp((6 - far) / 4), shape)
   const half = Math.hypot(far, at[1] - c.at[1]) * Math.tan(wide / 2) * shape
   const aside = c.left * half * clamp((shape - 0.8) / 0.7)
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(far / c.back)
