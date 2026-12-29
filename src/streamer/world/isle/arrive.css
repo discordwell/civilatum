@@ -1,0 +1,5 @@
+.isle-card { position: absolute; left: 50%; top: 7%; display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 12px; background: #fffaf0;
+  color: #302035; border: 3px solid #302035; border-radius: 10px; box-shadow: 0 5px 0 rgb(48 32 53 / 0.35); white-space: nowrap; pointer-events: none;
+  font: 800 clamp(15px, 2.5cqw, 27px)/1.1 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif; transform: translate(-50%, var(--off)) rotate(-1.2deg) }
+.isle-card svg { width: 1.7em; height: 1.4em; flex: none }
+.isle-card i { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 6px 0 0 6px }
