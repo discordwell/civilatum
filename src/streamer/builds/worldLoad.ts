@@ -7,7 +7,7 @@ import type { Loaded } from './worldGame'
 
 /** Each build's game. ENGINE in ladder.ts says which of them are played. */
 const GAMES: Partial<Record<BuildId, () => Promise<{ game: Game<any> }>>> = {
-  coneRally: () => import('./standin/game'),
+  coneRally: () => import('../world/games/coneRally').then((m) => ({ game: m.coneRally })),
 }
 
 const engine = () => import('./worldEngine')
@@ -16,7 +16,7 @@ const engine = () => import('./worldEngine')
 let built: { id: string; world: Promise<World> } | null = null
 let ready: { build: BuildId; g: Loaded } | null = null
 
-const mapOf = (game: Game, level: number): MapDef => game.maps?.(level) ?? game.map
+const mapOf = (game: Game<any>, level: number): MapDef => game.maps?.(level) ?? game.map
 
 /** The game, if this round of it is there already: then nothing has to wait for it, not even a picture. */
 export const loaded = (build: BuildId, level = 0): Loaded | null =>

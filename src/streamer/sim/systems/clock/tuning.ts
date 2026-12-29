@@ -1,7 +1,7 @@
 export const CLOCK = {
   /** A stream: 12:00 PM to 12:00 AM at 2 in-game minutes a real second. Milestones give no extra time (SPEC 3). */
   liveSec: 360,
-  /** Midnight waits this long at most for a wave being fought or a big win being shown. */
+  /** Midnight waits this long at most for a wave being fought, a big win being shown or a playtest's stamps. */
   overSec: 10,
   startMin: 12 * 60,
   minPerSec: 2,
