@@ -39,9 +39,9 @@ function useStill() {
 /**
  * Yes and No to a permission prompt, and Claude between them, holding the question up; from day 3 on the button he hopes for
  * stands under him. With the keys here they are on 1, 2 and 3 (Y and N would be letters of the prompt). A question that has only
- * just come up takes no press: that was meant for what stood here before it (view.ts settled).
+ * just come up takes no press: that was meant for what stood here before it (view.ts settled). `cap` is beside them where a low row has no line for it.
  */
-function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
+function Answers({ s, t, keys, cap }: Omit<Asks, 'loud'>) {
   const { third } = t.job!.pass.ask!
   const { box, still } = useStill()
   const answer = (allow: boolean, always?: true) => (e: MouseEvent) => {
@@ -58,6 +58,7 @@ function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
       <button className="no" onClick={answer(false)}>
         No{keys && <kbd className="sm-cap">2</kbd>}
       </button>
+      {cap}
       {third && (
         <button className="always" onClick={answer(true, true)}>
           {ALWAYS}
@@ -90,7 +91,7 @@ export function AskCard({ s, t, keys, loud, cap }: Asks) {
         {cap}
       </span>
       <Fit className="tm-big" text={commandOf(t)} most={t32} />
-      <Answers s={s} t={t} keys={keys} />
+      <Answers s={s} t={t} keys={keys} cap={cap} />
     </div>
   )
 }
@@ -118,11 +119,11 @@ export function Whole({ s, t, keys, cap, line, most }: Omit<Asks, 'loud'> & { li
     return (
       <>
         <div className="head" data-grip>
-          <span>Allow?</span>
+          Allow?
           {cap}
         </div>
         <Fit className="tm-big" text={commandOf(t)} most={most} />
-        <Answers s={s} t={t} keys={keys} />
+        <Answers s={s} t={t} keys={keys} cap={cap} />
       </>
     )
   return (

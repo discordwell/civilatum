@@ -564,6 +564,14 @@
 .sm-place.square .job em.held {
   font-size: var(--t12);
 }
+/* Two lines of squares in a low row are lower than he is: his seconds are whole. */
+[data-low] .sm-place.square {
+  justify-content: flex-end;
+  padding-bottom: 5px;
+}
+[data-low] .sm-place.square .mini + .job {
+  margin-top: 2px;
+}
 /* A crash where there is no room for its words. */
 .sm-place.crashed {
   color: #ffe7e4;
@@ -719,22 +727,29 @@
 }
 /* In a low row the words of the question have the place of "Allow?" and his: they stand over three answers that say as much. The key that reaches the card
    is beside Yes and No. (Half of the 89 questions were cut through their second line in the window a laptop's browser leaves, 2026-12-29.) */
-[data-low] .sm-row-work .ask:has(.third) > * {
+[data-low] .sm-row-work .third {
   --answer: calc(var(--t14) * 2.1);
   --always: calc(var(--t14) * 1.9);
 }
 [data-low] .sm-row-work .third .tmx-holds,
-[data-low] .sm-row-work .ask:has(.third) .head span {
+[data-low] .sm-row-work .ask:has(.third) .head {
   display: none;
 }
 [data-low] .sm-row-work .third:has(.tmx-holds) {
   grid-template-columns: 1fr 1fr;
   gap: 5px;
 }
+[data-low] .sm-row-work .third:has(> .sm-cap) {
+  grid-template-columns: 1fr 1fr auto;
+}
 [data-low] .sm-row-work .third:has(.tmx-holds) > :is(.yes, .no) {
   height: var(--answer);
   margin-bottom: 0;
   font-size: calc(var(--t14) * 1.1);
+}
+[data-low] .sm-row-work .third > .sm-cap {
+  display: inline-grid;
+  height: calc(var(--answer) - 3px);
 }
 [data-low] .sm-row-work .third:has(.tmx-holds) > .always {
   height: var(--always);
@@ -742,15 +757,8 @@
 [data-low] .sm-row-work .ask:has(.third) .big {
   margin: auto 0 4px;
 }
-[data-low] .sm-row-work .ask:has(.third) .head {
-  position: absolute;
-  right: calc(var(--t14) * 1.1);
-  bottom: calc(var(--pad) + var(--always) + 5px);
-  height: var(--answer);
-  min-height: 0;
-}
-[data-low] .sm-row-work .ask:has(.head .sm-cap) .third {
-  grid-template-columns: 1fr 1fr calc(var(--t14) * 2.3);
+.sm-yesno > .sm-cap {
+  display: none;
 }
 /* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .sm-yesno {
@@ -860,7 +868,7 @@
   }
 }
 @container place (max-width: 118px) {
-  [data-low] .sm-row-work .ask:has(.third) > * {
+  [data-low] .sm-row-work .third {
     --always: calc(var(--t14) * 2.3);
   }
   .sm-place.ask .sm-yesno .always {
@@ -922,9 +930,14 @@
     grid-area: auto;
   }
 }
-/* Over your head under a light, in the smallest windows: the words first, then his hat. */
+/* Over your head under a light, and in the smallest windows: the words first, then his hat. */
+@container place (max-height: 110px) {
+  .sm-place.ask .turn {
+    flex-basis: 48px;
+  }
+}
 @container place (max-height: 100px) {
-  [data-low] .sm-row-work .ask:has(.third) > * {
+  [data-low] .sm-row-work .third {
     --answer: calc(var(--t14) * 1.75);
     --always: calc(var(--t14) * 1.7);
   }
@@ -938,6 +951,11 @@
   }
   .sm-place.ask .turn {
     flex-basis: 42px;
+  }
+}
+@container place (max-width: 165px) and (max-height: 110px) {
+  .sm-place.ask .turn {
+    flex-basis: 28px;
   }
 }
 @container place (max-width: 118px) and (max-height: 100px) {
