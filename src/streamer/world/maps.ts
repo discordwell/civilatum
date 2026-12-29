@@ -13,6 +13,5 @@ export const MAPS: Record<string, MapDef> = {
   carpark,
   signs,
   trailthings,
+  flips: flipsAlone,
 }
-/** Every map by its name: `?game=streamer&only=world&map=<name>`. */
-export const MAPS: Record<string, MapDef> = { island, park, carpark, signs, flips: flipsAlone }
