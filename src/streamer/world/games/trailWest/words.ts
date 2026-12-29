@@ -27,10 +27,16 @@ export function lines(r: Run, s: State): void {
   } else if (age > TYPE.stays) r.line = null
 }
 
-export const COMES = [
-  '', '', 'OX NUMBER 2 KNOWS GREG.', 'OX NUMBER 3 KNOWS NUMBER 2.', 'OX NUMBER 4 KNOWS NOBODY.', 'OX NUMBER 5 SAW A QUEUE.', 'OX NUMBER 6 IS A COW.',
-  'OX NUMBER 7 IS ASLEEP.', 'OX NUMBER 8 HAS A TICKET.',
+/** What there is to say about an ox who gets on: by who he is, with the number he has up there. */
+const COMES: readonly (readonly string[])[] = [
+  ['', '', 'KNOWS GREG.', 'KNOWS NUMBER @.', 'KNOWS NOBODY.', 'SAW A QUEUE.', 'IS A COW.', 'IS ASLEEP.', 'HAS A TICKET.'],
+  ['', '', 'IS BACK.', 'BROUGHT A FRIEND.', 'IS THE FRIEND.', 'MISSED THE BUS.', 'IS STILL A COW.', 'IS STILL ASLEEP.', 'HAS A SEASON TICKET.'],
+  ['', '', 'LIKES IT HERE.', 'HAS NOTHING ON TODAY.', 'IS ALSO CALLED GREG.', 'BROUGHT SANDWICHES.', 'DENIES BEING A COW.', 'IS DREAMING OF THIS.', 'IS THE INSPECTOR.'],
 ]
+export const comes = (level: number, who: number, n: number): string => {
+  const line = COMES[level % COMES.length]![who]
+  return line ? `OX NUMBER ${n} ${line.replace('@', `${n - 1}`)}` : `THAT IS ${n} OXEN.`
+}
 /** Each time round Greg notices a little more. */
 export const ROUNDS = ['', 'GREG DID NOT NOTICE.', 'GREG NOTICED SOMETHING.', 'GREG ASKS IF THAT WAS NEEDED.', 'GREG HAS STOPPED COUNTING.']
 /** The eight who ride along when nobody else is there. */

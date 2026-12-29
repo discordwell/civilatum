@@ -5,8 +5,8 @@ import { say } from '../../ride/moments'
 import { DT } from '../../ride/tuning'
 import type { Car, Input, State, V3, World } from '../../types'
 import { toss } from './crew'
-import { DAISIES, EDGE, east, land, lane, SHEDS, west } from './map'
-import type { Ox, Run } from './run'
+import { DAISIES, EDGE, east, land, lane, SHEDS, west } from './course'
+import type { Goods, Ox, Run } from './run'
 import { tell } from './words'
 
 // On dry land: Greg and whoever has joined him pull. They have wishes of their own, and never take the wheel away.
@@ -65,7 +65,9 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
     else {
       // With no key to say otherwise he follows the trail. He has gone here before.
       const own = f && f.t > 60 ? wish(r, c) : key.lean ? 0 : follows(r, c)
-      out.lean = clamp((out.lean ?? 0) + own, -1, 1)
+      // And far from it he has had enough of the grass, whoever steers.
+      const far = clamp((Math.abs(trail(r, c).near(c.at[0], c.at[2]).u) - 15) / 9)
+      out.lean = clamp(((out.lean ?? 0) + own) * (1 - far) + follows(r, c) * 1.33 * far, -1, 1)
     }
   }
   if (r.now === 'west') out = { drive: c.v > 0.4 ? -0.35 : 0, lean: 0 }
@@ -83,7 +85,7 @@ export function follows(r: Run, c: Car, side?: 1 | -1): number {
   const [x, , z] = c.at
   const t = trail(r, c, side)
   const { d, u } = t.near(x, z)
-  if (Math.abs(u) > 16 || Math.abs(c.v) < 0.5) return 0
+  if (Math.abs(u) > 90 || Math.abs(c.v) < 0.5) return 0
   const to = t.at(Math.min(t.long, d + 9))
   const off = wrap(Math.atan2(-(to.z - z), to.x - x) - c.yaw)
   return -clamp(off * 2.2, -1, 1) * 0.75
@@ -118,6 +120,7 @@ export function road(r: Run, s: State, w: World, key: Required<Input>): void {
     o.at = [p.x, (y === y ? y : c.at[1]) + r.hop + beat, p.z]
     o.yaw = p.yaw
   }
+  if (r.oxen[0]!.where === 'rides') r.oxen[0]!.at = c.at
   if (c.air > 6) r.pegs.forEach((p) => { if (p.where === 'roof' && !p.h) p.v = Math.max(p.v, 1.6 + c.vy * 0.2) })
   for (const m of s.moments) if (m.tick === s.tick && (m.kind === 'land' || m.kind === 'bump')) toss(r.pegs, 0.35 + m.power)
   if (r.off === TEAM.thinks + 1) {
@@ -197,6 +200,7 @@ function flowers(r: Run, s: State, c: Car): void {
   }
 }
 
+const BOUGHT: Record<Goods, string> = { piano: 'YOU BOUGHT A PIANO.', barrels: 'YOU BOUGHT FOUR BARRELS.', anvil: 'YOU BOUGHT AN ANVIL.' }
 /** Under a shed something falls into the wagon. */
 function shop(r: Run, s: State, c: Car): void {
   if (r.goods || c.at[0] > SHEDS.x + 1 || c.at[0] < SHEDS.x - 6) {
@@ -205,13 +209,13 @@ function shop(r: Run, s: State, c: Car): void {
       c.dent = 1
       c.vy = -4
       say(s, r.goods.what, 3, c.at)
-      tell(r, s, r.goods.what === 'piano' ? 'YOU BOUGHT A PIANO.' : 'YOU BOUGHT FOUR BARRELS.')
+      tell(r, s, BOUGHT[r.goods.what])
     }
     return
   }
   const i = SHEDS.z.findIndex((z) => Math.abs(c.at[2] - z) < 4)
   if (i < 0) return
-  const what = i ? 'piano' : 'barrels'
+  const what = r.round.sheds[i]!
   r.goods = { what, tick: s.tick, z: 0, v: 0 }
 }
 

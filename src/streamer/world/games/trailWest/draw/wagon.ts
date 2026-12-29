@@ -2,7 +2,7 @@ import { atIn, box, cross, lerp, Sink, stamp, sub, unit, type Frame, type RGB, t
 import { at, block, lathe, line, sides } from '../../../../roll/props/kit'
 import { REST } from '../../../ride/cars'
 import type { Car } from '../../../types'
-import { EGA } from '../map'
+import { EGA } from '../course'
 
 // The covered wagon of 1985: white canvas over a brown box, and in front of it a bench with a pile of books. Its canvas
 // hangs over at both ends.

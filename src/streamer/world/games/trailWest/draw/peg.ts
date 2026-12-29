@@ -1,6 +1,6 @@
 import { box, mul, type Frame, type RGB, type Sink } from '../../../../deadwatch/ending/mesh'
 import { at, lathe, line, puff, sides } from '../../../../roll/props/kit'
-import { EGA } from '../map'
+import { EGA } from '../course'
 
 // A viewer: a wooden peg with a hat, one colour, two dots for eyes. No arms. He faces +x.
 

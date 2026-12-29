@@ -3,9 +3,11 @@ import { at, block, lathe, line } from '../../../roll/props/kit'
 import { gate, gateSolid, porch, porchSolid, shed, shedSolid, sized } from '../../places/trail/things'
 import { title } from '../../signs'
 import { STUFF, type Prop, type Site } from '../../types'
-import { barrel, piano } from './draw/goods'
+import { anvil, barrel, piano } from './draw/goods'
 import { letters, long } from './letters'
-import { drift, EGA, GATE, land, PLATE, river, SHEDS } from './map'
+import { drift, EGA, GATE, land, PLATE, river, SHEDS } from './course'
+import type { Round } from './rounds'
+import type { Goods } from './run'
 
 // What stands along the trail. The sheds, the porch and the gate are the island's own (places/trail/), one size larger; what is
 // written on them is in the letters of this machine.
@@ -51,18 +53,27 @@ const mesa = (s: Sink, f: Frame, wide: number, high: number): void => {
   lathe(s, f, [[-4, wide * 1.35, EGA.brown], [high * 0.32, wide * 1.02, EGA.red], [high * 0.62, wide * 0.94, EGA.rose], [high * 0.7, wide * 0.93, EGA.red], [high, wide * 0.86]], EGA.red, 9)
 }
 
-export function* town(site: Site): Generator<void, void, void> {
+const SELLS: Record<Goods, { text: string; dot: number; roof: RGB; draw(): Sink }> = {
+  piano: { text: 'PIANO', dot: 0.25, roof: EGA.red, draw: piano },
+  barrels: { text: 'BARRELS', dot: 0.2, roof: EGA.sky, draw: barrel },
+  anvil: { text: 'ANVIL', dot: 0.25, roof: EGA.green, draw: anvil },
+}
+
+export function* town(site: Site, round: Round, level: number): Generator<void, void, void> {
   title(site, 'TRAIL WEST', 'dots', { x: 254, z: 0, yaw: -0.24, high: 5.2 })
+  // Rounds are updates, and an update is announced.
+  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 8.4, c: EGA.pink }), { seen: 500 })
   yield
   // Two sheds, and between them the porch.
   for (const [i, z] of SHEDS.z.entries()) {
     const f = sized(turned([SHEDS.x, land(SHEDS.x, z), z], 0), 1.3)
+    const sells = SELLS[round.sheds[i]!]
     site.draw((s) => {
-      shed(s, f, ' ', i ? EGA.red : EGA.sky)
+      shed(s, f, ' ', sells.roof)
       const board = turned([f.o[0], f.o[1], f.o[2]], 0)
-      for (const way of [0, Math.PI]) plate(s, at(board, [way ? -5.85 : 5.85, 0, 0]), [i ? 'PIANO' : 'BARRELS'], i ? 0.25 : 0.2, { foot: i ? 7 : 7.3, c: EGA.yellow, legs: false })
+      for (const way of [-1, 1]) plate(s, at(board, [way * 5.85, 0, 0]), [sells.text], sells.dot, { foot: 7.1, c: EGA.yellow, legs: false })
       // What one gets stands on the roof, twice as big as it is.
-      stamp(s, i ? piano() : barrel(), at(board, [0, 10.2, 0], i ? Math.PI : 0), 2)
+      stamp(s, sells.draw(), at(board, [0, 10.2, 0], Math.PI), 2)
     }, { seen: 500 })
     site.draw((s) => shedSolid(s, f), { solid: 'only', floor: 'wood' })
   }

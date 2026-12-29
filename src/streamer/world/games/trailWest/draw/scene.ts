@@ -7,10 +7,11 @@ import { aboard, pegFrame } from '../crew'
 import { ROUND } from '../float'
 import { HOUR, LOOKS, WEST } from '../game'
 import { flight } from '../leaps'
-import { drift, EGA, WATER } from '../map'
+import { drift, EGA, WATER } from '../course'
 import { sagOf } from '../river'
 import type { Ox, Run } from '../run'
 import { SEAT, seats } from '../tower'
+import { bridge, first, haul, lamp, porch } from './crowd'
 import { daisies, daisyOf } from './daisy'
 import { goods } from './goods'
 import { mouse } from './mouse'
@@ -66,6 +67,9 @@ export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
   for (const o of r.oxen) if (o.where !== 'rides') loose(r, s, st, o, places.at(-1)!.o, eye)
   people(r, s, st, f, eye, lean)
   daisies(s, r, st.tick, shot)
+  porch(s, r, st.tick, c.at)
+  first(s, r, st.tick, c.at)
+  bridge(s, r, st.tick)
   river(r, s, st, c, f, round?.t ?? null)
 }
 
@@ -116,10 +120,10 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
     const goal = o.goal === 'top' ? roof : o.at
     const face = o.goal === 'dry' ? o.turn : o.turn + wrap(c.yaw + (o.goal === 'top' ? faces(o) : 0) - o.turn) * ease(u)
     p.out = Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.5
-    p.sit = o.goal === 'top' ? ease((u - 0.7) / 0.3) : o.goal === 'yoke' ? 1 - ease(u / 0.4) : 0
+    p.sit = o.goal === 'top' ? ease((u - 0.7) / 0.3) : o.goal === 'yoke' ? 1 - ease(u / 0.4) : o.goal === 'bridge' ? 1 : 0
     p.eyes = o.no === 1 ? 1 : 2
     p.ears = 1
-    return ox(s, stand(flight(o, goal), face, 0.5 * Math.cos(u * Math.PI)), p)
+    return ox(s, stand(flight(o, goal), face, (o.goal === 'bridge' ? 0.15 : 0.5) * Math.cos(u * Math.PI)), p)
   }
   if (o.where === 'pulls') {
     p.gait = r.gait * 1.15 + o.no * 1.3
@@ -133,6 +137,7 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
     if (o.no === 1 || o.no < 4) reins(s, f, c, r)
     return
   }
+  if (o.where === 'bridge') p.sit = 1
   // Whoever waits looks at the wagon as soon as he sees it; whoever was left behind looks after it.
   const f = stand(o.at, o.yaw)
   const far = Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2])
@@ -186,6 +191,8 @@ function reins(s: Sink, f: Frame, c: Car, r: Run): void {
 
 function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): void {
   const now = st.tick
+  // Greg is tired. They pull.
+  if (r.round.tired && r.now === 'road' && !r.most) return haul(s, r, f, now, (st.ride as Car).v)
   const round = r.now === 'floats' ? r.float.round : null
   // The sun has jumped: they look up. Greg flies over them: they duck.
   const up = clamp(1 - ((now % HOUR) - 40) / 20) * (now > HOUR && now < 13 * HOUR ? 1 : 0)
@@ -199,6 +206,7 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
     const h = at(g, [0, 0, 0], away * Math.abs(p.z) + (clamp(turn, -3, 3) - away) * seen, 0, 0.5 * up)
     const airs = p.h > 0.15 ? 1 : 0
     peg(s, h, p.who, { fear: Math.max(round ? seen : 0, airs, Math.abs(lean) > 0.55 ? 1 : 0), blink: (now + p.who * 37) % 190 < 6, squash: duck })
+    if (r.hour >= 12) lamp(s, h)
     // The rope he hangs on.
     if (Math.abs(p.z) > 0.7 && !round) line(s, GROUND, atIn(g, [0, 0.75, 0]), atIn(f, [(i - 1.5) * 1.8 - 1.2, 5, 0]), 0.05, EGA.black, 4)
     for (let k = 0; k < p.fish; k++) fish(s, at(h, [0, 1.5 + k * 0.26, 0], 0.7 + k), 0.75, 0.5 * Math.sin(now / 4 + k))

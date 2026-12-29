@@ -3,7 +3,7 @@ import { at, lathe, puff } from '../../../../roll/props/kit'
 import { DT } from '../../../ride/tuning'
 import { STUFF } from '../../../types'
 import { FLOAT } from '../float'
-import { BANKS, drift, EGA, river, WATER } from '../map'
+import { BANKS, drift, EGA, river, WATER } from '../course'
 import type { Splash } from '../run'
 
 // What moves on the river: streaks that go with it, waves, foam, spray. All of it in flat pieces of one colour.

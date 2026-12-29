@@ -1,5 +1,5 @@
 import type { Weather } from '../../types'
-import { EGA } from './map'
+import { EGA } from './course'
 import type { Run } from './run'
 
 // A day on the trail is twelve hours of nine seconds. The sun does not move: it jumps, and every shadow and every colour with it.

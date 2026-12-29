@@ -1,6 +1,6 @@
 import { box, Sink, stamp, WORLD, type Frame, type RGB } from '../../../../deadwatch/ending/mesh'
 import { at, block, lathe, line, sides } from '../../../../roll/props/kit'
-import { EGA } from '../map'
+import { EGA } from '../course'
 import type { Run } from '../run'
 
 // What one buys on the way: a piano for the board behind the canvas, or four barrels for the sides.
@@ -29,6 +29,17 @@ export function barrel(): Sink {
   return barrels
 }
 
+const anvils = new Sink()
+export function anvil(): Sink {
+  if (anvils.n) return anvils
+  const s = anvils
+  block(s, at(WORLD, [0, 0.2, 0]), [0.75, 0.2, 0.95], EGA.dark, 0.06)
+  block(s, at(WORLD, [0, 0.62, 0]), [0.42, 0.3, 0.5], EGA.dark, 0.06)
+  block(s, at(WORLD, [0, 1.15, 0]), [0.6, 0.28, 1.05], EGA.grey, 0.06)
+  lathe(s, at(WORLD, [0, 1.2, 1], 0, Math.PI / 2), [[0, 0.27], [0.95, 0.05]], EGA.grey, 7)
+  return s
+}
+
 export function goods(s: Sink, f: Frame, r: Run, now: number): void {
   const g = r.goods
   if (!g) return
@@ -36,9 +47,10 @@ export function goods(s: Sink, f: Frame, r: Run, now: number): void {
   // It falls, it lands, it gives a little.
   const high = t < 26 ? 7 * (1 - (t / 26) ** 2) : 0
   const flat = t >= 26 ? 0.35 * Math.exp(-(t - 26) / 7) * Math.cos((t - 26) / 3) : 0
-  if (g.what === 'piano') {
+  if (g.what !== 'barrels') {
     box(s, at(f, [BOARD.x + 0.1, BOARD.y - 0.12, 0]), [1.3, 0.1, 2.3], EGA.yellow)
-    return stamp(s, piano(), at(f, [BOARD.x, BOARD.y + high, g.z], 0, g.v * 0.08), [1, 1 - flat, 1])
+    const [thing, tilt] = g.what === 'piano' ? [piano(), g.v * 0.08] : [anvil(), 0]
+    return stamp(s, thing, at(f, [BOARD.x, BOARD.y + high, g.z], 0, tilt), [1, 1 - flat, 1])
   }
   for (const [i, [x, side]] of ([[-3.1, -1], [0.6, -1], [-3.1, 1], [0.6, 1]] as const).entries()) {
     const h = Math.max(0, high - i * 0.4)

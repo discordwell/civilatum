@@ -1,6 +1,6 @@
 import { along, atIn, box, mul, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { at, block, line, puff, sides } from '../../../../roll/props/kit'
-import { EGA } from '../map'
+import { EGA } from '../course'
 
 // An ox for 240 by 150 points: every part of him that counts is a quarter of a metre or more. His back is flat enough to
 // sit on. His feet, or sitting his belly, are at the origin; he faces +x.

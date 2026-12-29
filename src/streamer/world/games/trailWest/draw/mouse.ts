@@ -6,7 +6,7 @@ import { mouse as him } from '../../../hero/mouse'
 import type { Car, Shot, State } from '../../../types'
 import { ROUND } from '../float'
 import { WEST } from '../game'
-import { EGA } from '../map'
+import { EGA } from '../course'
 import type { Run } from '../run'
 import { BENCH } from './wagon'
 

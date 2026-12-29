@@ -1,7 +1,7 @@
 import { box, Sink, stamp, turned, WORLD } from '../../../../deadwatch/ending/mesh'
 import { at, line, puff } from '../../../../roll/props/kit'
 import type { Shot } from '../../../types'
-import { DAISIES, EGA, land } from '../map'
+import { DAISIES, EGA, land } from '../course'
 import type { Run } from '../run'
 import { TEAM } from '../road'
 

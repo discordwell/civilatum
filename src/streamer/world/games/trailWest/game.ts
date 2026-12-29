@@ -8,36 +8,50 @@ import type { Car, Input, State, World } from '../../types'
 import { crew, newPeg, toss } from './crew'
 import { newFloat } from './float'
 import { down, land, newOx, up } from './leaps'
-import { drift, WATER } from './map'
+import { drift, land as height, WATER } from './course'
 import { DEEP, river, sagOf } from './river'
 import { knowsTheWay, onPlate, road, yoke } from './road'
-import type { Now, Ox, Rock, Run, Wave } from './run'
+import { hazards, roundOf } from './rounds'
+import type { Now, Ox, Run } from './run'
 import { SEAT, seats, sway } from './tower'
-import { lines, once, tell } from './words'
+import { lines, nameOf, once, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
 
 /** Hours last seven and a half seconds; after twelve it is night. Who does not dawdle rides over the last crests into the sunset. */
 export const HOUR = 450
 /** On the grey plate: he rolls out, the line, nothing, the other line, everybody looks at you, the list. */
-export const WEST = { reached: 130, nothing: 320, look: 345, list: 500 }
+export const WEST = { reached: 130, first: 235, nothing: 365, look: 390, list: 540 }
 /** At the bank: he looks at the water, at you, at the water, at you. Then he leaps. */
 export const LOOKS = { you: 44, water: 78, sure: 98, leaps: 126 }
 
 export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const best = (kept as { best?: number } | undefined)?.best ?? 0
+  const round = roundOf(level, best)
   const oxen: Ox[] = [newOx(1, 'pulls', s.ride.at, s.ride.yaw)]
-  // They stand in the river on islands of a metre, and none of them remembers how he got there.
-  for (const [i, [d, u]] of ([[50, -6.6], [72, 6.8], [94, -7.4], [115, 7.6]] as const).entries()) {
+  // They wait where the trail goes into the water, on both sides of it, and look at him.
+  for (let i = 0; i < round.herd; i++) {
+    const p = drift.at(3 - Math.floor(i / 2) * 3.4, (i % 2 ? 1 : -1) * (7.5 + (i % 4 > 1 ? 1.2 : 0)))
+    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, height(p.x, p.z), p.z], p.yaw + (i % 2 ? 1 : -1) * (1.5 + 0.2 * (i % 3))))
+  }
+  // Others stand in the river on islands of a metre, and none of them remembers how he got there.
+  for (const [i, [d, u]] of round.stranded.entries()) {
     const p = drift.at(d, u)
-    oxen.push(newOx(i + 2, 'waits', [p.x, WATER + 0.1, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
+    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, WATER + 0.1, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
   }
-  const waves: Wave[] = ([[42, 1], [64, -1], [86, 1], [107, 1], [126, -1]] as const).map(([d, side]) => ({ d: d + roll(s) * 4, side, u: null, hit: false }))
-  const rocks: Rock[] = [[58, 3.5], [102, -3]].map(([d, u]) => ({ d: d!, u: u!, hit: 0 }))
-  return {
-    level, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, first: 0,
-    flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: 0, float: newFloat(0, 0, waves, rocks), rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
+  const run: Run = {
+    level, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
+    gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, first: 0, flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
+    float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
   }
+  if (round.tired) {
+    // Greg is up there already.
+    run.team = []
+    run.tower = [0]
+    oxen[0]!.where = 'rides'
+    run.room = 1
+  }
+  return run
 }
 
 const go = (r: Run, now: Now): void => { Object.assign(r, { now, t: 0 }) }
@@ -45,8 +59,9 @@ const go = (r: Run, now: Now): void => { Object.assign(r, { now, t: 0 }) }
 export function step(r: Run, s: State, w: World, key: Required<Input>): void {
   r.t++
   const c = s.ride as Car
-  const hour = Math.min(12, Math.floor(s.tick / HOUR))
-  if (hour !== r.hour) {
+  const hour = Math.min(12, Math.floor(r.round.hour + s.tick / HOUR))
+  // Behind the gate the day stands still.
+  if (hour > r.hour && r.now !== 'west') {
     r.hour = hour
     say(s, 'tock', 3, c.at, hour)
     if (hour === 12) {
@@ -63,10 +78,11 @@ export function step(r: Run, s: State, w: World, key: Required<Input>): void {
   else if (r.now === 'looks') atBank(r, s)
   else if (r.now === 'sits') {
     sway(r, c.roll, 0)
-    if (r.tower.length && (key.drive > 0 || r.t > 240)) {
+    if (calls(r, s, key)) {
       go(r, 'floats')
-      r.float.d = drift.near(c.at[0], c.at[2]).d
-      r.float.v = 1
+      const { d } = drift.near(c.at[0], c.at[2])
+      const p = drift.at(d)
+      Object.assign(r.float, { d, v: 1, off: [c.at[0] - p.x, c.at[2] - p.z] })
     }
   } else if (r.now === 'floats') {
     if (river(r, s, key)) {
@@ -79,15 +95,18 @@ export function step(r: Run, s: State, w: World, key: Required<Input>): void {
 
 function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   road(r, s, w, key)
+  if (r.tower.length) sway(r, c.roll + c.v * c.steer * 0.012, 0)
   knowsTheWay(r, s, key)
   if (r.off > 1) r.first++
+  if (s.tick === 50 && r.level) tell(r, s, `UPDATE ${r.level + 1}. ${r.round.update}.`)
   if (s.tick > 60 && !r.off) once(r, s, 'PRESS W FOR WEST.')
   r.fuel = Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
   const greg = r.oxen[0]!
-  if (r.most === 0) {
+  if (!r.most) {
     if (c.at[0] < 108) once(r, s, 'THERE IS NO BRIDGE.')
-    // His feet are wet.
-    if (greg.at[0] < 80 && heightAt(w.land, greg.at[0], greg.at[2]) < WATER - 0.1) {
+    // His feet are wet, or the wheels.
+    const [x, , z] = r.round.tired ? yokeOf(c) : greg.at
+    if (x < 80 && heightAt(w.land, x, z) < WATER - 0.1) {
       go(r, 'looks')
       s.held = 'trailWest'
       c.v = 0
@@ -100,10 +119,32 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
   }
 }
 
+/** He squeaks, and one more gets on. True: enough, and off they go: he says W, or nobody has said anything for a while. */
+function calls(r: Run, s: State, key: Required<Input>): boolean {
+  if (!r.tower.length) return false
+  const waits = r.oxen.map((o, i) => ({ o, i })).filter(({ o }) => o.where === 'waits' && !o.d)
+  if (waits.length) once(r, s, 'PRESS E. THEY ARE WAITING.')
+  r.called++
+  if (key.squeak && r.called > 26 && waits.length) {
+    r.called = 0
+    up(r, s, waits[0]!.i)
+  }
+  if (r.oxen.some((o) => o.where === 'leaps')) return false
+  return key.drive > 0 || r.t > 240 && (!waits.length || r.called > 480)
+}
+
+const yokeOf = (c: Car) => { const p = yoke(c, 0, 1); return [p.x, 0, p.z] as const }
+
 function atBank(r: Run, s: State): void {
   const c = s.ride as Car
   c.v *= 0.8
   c.steer *= 0.9
+  if (r.round.tired) {
+    // He sits already.
+    r.most = 1
+    tell(r, s, 'GREG IS READY.')
+    return go(r, 'sits')
+  }
   if (r.t === LOOKS.sure - 6) tell(r, s, 'GREG DOES NOT SWIM.')
   if (r.t < LOOKS.leaps) return
   r.team = []
@@ -121,10 +162,12 @@ function beach(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
     down(r, s, i, all[r.tower.length]!.o, 'yoke', c.at)
     if (i === 0) tell(r, s, r.most > 1 ? 'EVERYBODY WILL WALK NOW.' : 'GREG WILL WALK NOW.')
   }
+  // Whoever took the bridge stands there already, dry.
+  for (const [i, o] of r.oxen.entries()) if (o.where === 'bridge' && !r.tower.length) down(r, s, i, o.at, 'yoke', c.at)
   sway(r, c.roll, 0)
   road(r, s, w, key)
   heads(r, w, c)
-  if (!r.tower.length && r.oxen.every((o) => o.where !== 'leaps')) {
+  if (!r.tower.length && r.t > 40 && r.oxen.every((o) => o.where !== 'leaps' && o.where !== 'bridge')) {
     // Greg goes in front.
     r.team.sort((a, b) => a - b)
     go(r, 'road')
@@ -145,6 +188,8 @@ function heads(r: Run, w: World, c: Car): void {
 function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   road(r, s, w, key)
   if (r.t === WEST.reached) tell(r, s, 'YOU HAVE REACHED THE WEST.')
+  const early = r.pegs.find((p) => p.where === 'west')
+  if (early && r.t === WEST.first) tell(r, s, `${nameOf(s, early.who)} GOT HERE FIRST.`)
   if (r.t === WEST.nothing) tell(r, s, 'THERE IS NOTHING HERE YET.')
   if (r.t !== WEST.list) return
   const ashore = r.pegs.filter((p) => p.where === 'roof').length

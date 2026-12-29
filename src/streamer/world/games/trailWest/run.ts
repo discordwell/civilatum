@@ -1,12 +1,13 @@
 import type { V3 } from '../../types'
+import type { Round } from './rounds'
 
 // What Trail West remembers while one plays: plain JSON. All times are ticks, 60 a second.
 
 export interface Ox {
   /** He is the so-manieth to get on; 1 is Greg. */
   no: number
-  /** `pulls`: in front of the wagon. `waits`: at the bank or in the river. `leaps`: on his way. `rides`: in the tower. `dry`: left behind, and looks after you. */
-  where: 'pulls' | 'waits' | 'leaps' | 'rides' | 'dry'
+  /** `pulls`: in front of the wagon. `waits`: at the bank or in the river. `leaps`: on his way. `rides`: in the tower. `dry`: left behind, and looks after you. `bridge`: he has taken the bridge. */
+  where: 'pulls' | 'waits' | 'leaps' | 'rides' | 'dry' | 'bridge'
   at: V3
   yaw: number
   /** Ticks he has been doing that; where he leapt from, facing which way, and for how long he flies. */
@@ -15,7 +16,7 @@ export interface Ox {
   turn: number
   long: number
   /** What he leaps for: the top of the tower, the ground, his place before the wagon. */
-  goal: 'top' | 'dry' | 'yoke'
+  goal: 'top' | 'dry' | 'yoke' | 'bridge'
   /** In the tower: how far he leans against the one below him, how far he is squashed, and how fast both go. */
   bend: number
   bendV: number
@@ -60,6 +61,8 @@ export interface Rock { d: number; u: number; hit: number }
 export interface Float {
   d: number
   u: number
+  /** Where it came into the water beside that, in metres: it makes up for it by and by. */
+  off: [x: number, z: number]
   /** Along, and thrown sideways. */
   v: number
   w: number
@@ -93,11 +96,13 @@ export type Now =
   /** On the grey plate. */
   | 'west'
 
-export type Goods = 'piano' | 'barrels'
+export type Goods = 'piano' | 'barrels' | 'anvil'
 export interface Splash { tick: number; at: V3; big: number }
 
 export interface Run {
   level: number
+  /** What is new this time (rounds.ts). */
+  round: Round
   now: Now
   /** Ticks since that began. */
   t: number
@@ -108,6 +113,12 @@ export interface Run {
   pegs: Peg[]
   /** How far they have moved up for whoever sits on the roof: 0 to 1. */
   room: number
+  /** The footbridge: how high its planks hang over the water, once he is near enough to be measured; for how many oxen; and the tick at which he was through. */
+  bridge: { high: number; n: number; done: number } | null
+  /** Ticks since the last one was called. */
+  called: number
+  /** One of the pegs hangs in mid air for so many ticks more: his line is bad. */
+  buffers: { who: number; left: number } | null
   /** How far the team has gone round, in metres of their steps; how high they are in a hop, and how fast. */
   gait: number
   hop: number

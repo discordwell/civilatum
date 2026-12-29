@@ -4,7 +4,7 @@ import { draw, hero } from './draw/scene'
 import { eyeOf } from './eye'
 import { begin, step } from './game'
 import { light } from './hours'
-import { trailwest } from './map'
+import { mapOf } from './map'
 import { Over } from './Over'
 import { pulled } from './road'
 import type { Run } from './run'
@@ -13,10 +13,12 @@ import type { Run } from './run'
 export const game: Game<Run> = {
   id: 'trailWest',
   title: 'Trail West',
-  map: trailwest,
+  map: mapOf(0),
+  maps: mapOf,
   ride: 'wagon',
   style: '1985',
   begin,
+  keep: (r) => ({ best: r.best }),
   step: (r: Run, s: State, w: World, key: Input) => step(r, s, w, { drive: key.drive ?? 0, lean: key.lean ?? 0, jump: !!key.jump, squeak: !!key.squeak }),
   input: pulled,
   draw: (r, sink, s, _w, shot) => draw(r, sink, s, shot),

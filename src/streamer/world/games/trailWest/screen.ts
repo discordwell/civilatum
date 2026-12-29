@@ -3,6 +3,7 @@ import { frameOf } from '../../ride/cars'
 import type { Car, Shot, State, V3 } from '../../types'
 import { aboard, pegFrame } from './crew'
 import { letters, long } from './letters'
+import { loading } from './loading'
 import type { Run } from './run'
 import { nameOf, TYPE } from './words'
 
@@ -23,6 +24,7 @@ export function screen(r: Run, s: State, shot: Shot, dot: Dot): void {
   const box = (x0: number, y0: number, x1: number, y1: number, c: number): void => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) dot(x, y, c) }
   const write = (text: string, x: number, y: number, c: number): void => letters(text, x, y, (a, b) => dot(a, b, c))
 
+  loading(r, s, shot, WIDE, HIGH, dot)
   // The numbers.
   box(0, 0, WIDE, 11, BLACK)
   const west = Math.max(0, Math.min(572, 286 - s.ride.at[0]))
