@@ -74,13 +74,18 @@ export interface Place {
 
 /**
  * A road, a track, a path: a line of points and a width. The builder rounds the line, finds its height, digs it into the land
- * and names a Way after it. Where it crosses water it becomes a bridge. A road that begins on an earlier one joins it there.
+ * and names a Way after it. Where it crosses water it becomes a bridge. Where it meets an earlier one it joins it, but passes 3 m
+ * or more over or under it if its own heights say so: over it, it is a bridge.
  */
 export interface Road {
   id: string
   /** [x, z] where it takes the land's height, [x, y, z] where it has its own. */
   points: readonly (readonly [number, number] | V3)[]
   wide: number
+  /** Its width at each point, where it changes. */
+  wides?: readonly number[]
+  /** How far it leans over at each point, in degrees: its left side up. */
+  banks?: readonly number[]
   loop?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
@@ -107,6 +112,10 @@ export interface MapDef {
   roads?: readonly Road[]
   /** Rivers and ponds that belong to no place. */
   waters?: readonly Water[]
+  /** The id of the place that has the ground at a point, where the rectangles alone do not say it. */
+  whose?(x: number, z: number): string | null
+  /** What grows on the land and belongs to no place: it counts as the one without a size. */
+  build?(site: Site): void | Generator<void, void, void>
   start: Spot
 }
 
