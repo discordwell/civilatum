@@ -109,6 +109,8 @@ export const JUMP = {
 }
 
 export const LAND = {
+  /** Just short of a deck its edge still catches him, so far below it. */
+  lip: 0.6,
   /** What it does to the lean it lands with, and what a landing at 10 m/s adds to it. */
   calm: 0.75,
   jolt: 1.6,

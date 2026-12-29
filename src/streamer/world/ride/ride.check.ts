@@ -175,6 +175,7 @@ if (wants('people')) {
       laps += p.laps
     }
     const minutes = Number(count) * 3
+    console.log('')
     row(`${who}${busy ? `, busy, ${busy}` : ''}`, `${f2(falls / minutes)} falls a minute`, `${f1(wobbles / minutes)} wobbles, ${f1(saves / minutes)} saves, ${f2(lost / minutes)} lost, ${f1(laps / Number(count))} laps; ${JSON.stringify(kinds)}, ${(ms / (minutes * 3600)).toFixed(3)} ms a tick`)
     console.log('   ', Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${n}`).join('   '))
   }
