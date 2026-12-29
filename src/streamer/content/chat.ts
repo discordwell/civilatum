@@ -92,7 +92,7 @@ export type StreamMoment =
   | 'officeLunch'
   | 'officeFiled'
   | 'bathsWhistle'
-  | 'bathsSlip'
+  | 'bathsSlip' | 'bathsDuck'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -1337,6 +1337,14 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'nobody even complained', 'they get out so fast when its time', 'swim time is over', 'they still had laps left',
     ],
     cold: ['the whistle', 'everybody out', 'pools closed', 'who blew that', 'ok here they come'],
+  },
+  bathsDuck: {
+    warm: [
+      'HE SHOT THE DUCK', 'IT SQUEAKED', 'the duck had nothing to do with it', 'LEAVE THE DUCK ALONE', 'the duck has a family', 'thats somebodys duck',
+      'DUCK DOWN', 'duck 1 him 0', 'zombies everywhere and he aims at the duck', 'do it again', 'it did a flip', 'the duck was winning', 'not the lifeguard',
+      'one tap one squeak', 'he waited all day for that', 'best aim all stream and its the duck',
+    ],
+    cold: ['the duck', 'it squeaked', 'poor duck', 'again', 'he shot a toy', 'ok that was good'],
   },
   bathsSlip: {
     warm: [

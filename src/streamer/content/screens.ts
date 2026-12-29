@@ -342,6 +342,7 @@ export const CLIP_NAMES: Record<string, string> = {
   noted: 'Died on schedule',
   whistle: 'Everybody out',
   slip: 'No running',
+  duck: 'The duck',
   victory: 'Match won',
   defeat: 'Match lost',
   oneshot: 'ONESHOT',
