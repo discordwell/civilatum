@@ -8,7 +8,8 @@ import { useEffect, useRef } from 'react'
 import { keyedChars } from '../../ui/typing/model'
 import { MAIL_BY_ID } from '../content/mail'
 import { termOf } from '../sim/systems/agents'
-import { TOTAL_POINTS } from '../sim/systems/build'
+import { TIERS } from '../builds'
+import { TOTAL_POINTS, titleUp } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
 import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
@@ -233,6 +234,25 @@ export function publishKey(k: KeyPress, s: GameState): Action[] | null {
   return []
 }
 
+// ---------- a new build's title ----------
+
+/** So long a title has been up before a key is for it: until then it is for what was there. */
+const TITLE_HEARS_SEC = 0.8
+
+/** The new build, on the whole stream and played, from its title. */
+export const playTitle = (): Action[] => [{ type: 'desk/show', pane: 'roblox' }, { type: 'build/playtest' }]
+
+/**
+ * While a title has the stream Enter plays the game, and at the first of them, which says PRESS ANY KEY, any key does. Null
+ * when it is not for the title: words he is writing and the letter he is reading keep their keys.
+ */
+function titleKey(k: KeyPress, s: GameState): Action[] | null {
+  const up = titleUp(s)
+  if (!up || k.alt || k.ctrl || k.meta || s.clock.sec - up.at < TITLE_HEARS_SEC || typingIn(s) || s.desk.focus === 'inbox') return null
+  if (k.key !== 'Enter' && TIERS[up.tier]!.build !== 'trailWest') return null
+  return k.repeat ? [] : playTitle()
+}
+
 // ---------- letters for the focused pane ----------
 
 /** A body's key handler: true when it used the key. */
@@ -277,7 +297,7 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (lesson) return lesson
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell
-  const pub = publishKey(k, s)
+  const pub = publishKey(k, s) ?? titleKey(k, s)
   if (pub) return pub
   const edit = editsText(k, s)
   if (!edit && (k.alt || k.ctrl || k.meta)) return null
