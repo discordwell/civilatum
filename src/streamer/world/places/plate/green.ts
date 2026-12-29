@@ -59,7 +59,7 @@ export function greenThing(site: Site, x: number, z: number): void {
   const y = TOP + PAD_TOP
   const edge = 1.35
   const actor = lift({
-    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.green', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
+    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
     draw: (s, p) => cube(s, turned([0, 0, 0], 0), p.does === 'rides' ? clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4) : 0),
     boards: (me) => own(me).trust > TRUST.waits * 60,
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },
@@ -70,7 +70,18 @@ export function greenThing(site: Site, x: number, z: number): void {
     },
   })
   const drawn = actor.draw.bind(actor)
+  let top: V3 | null = null
+  const stepped = actor.step.bind(actor)
+  actor.step = (me, s, w) => {
+    top ??= w.spots['heap.top']?.at ?? null
+    stepped(me, s, w)
+  }
   actor.draw = (me, sink, s, shot) => {
+    // Brought to the gate it goes on by itself, and sits up there beside the button for good.
+    if (me.does === 'there' && top && s.tick - me.since > 70) {
+      const f = turned([top[0] - 2.1, top[1] + 0.12, top[2] - 2], 0.25)
+      return cube(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40))
+    }
     if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
