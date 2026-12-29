@@ -38,8 +38,8 @@ void main(){
   if(N.y<.82) return;
   vec3 big=textureLod(marks,vec3(at/71.,14.),0.).rgb, mid=textureLod(marks,vec3(at/17.,14.),0.).rgb;
   float thick=smoothstep(.32,.62,mid.g+.25*(big.b-.5));
-  if(r.z>.3+.7*thick) return;
-  float d=length(at-eye.xz), size=(.17+.3*thick*r.w+.1*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
+  if(r.z>.42+.58*thick) return;
+  float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
   if(whose<${MOST_PLACES}){
     float ahead=finished(vec3(at.x,0.,at.y),spots[whose]);
@@ -52,7 +52,7 @@ void main(){
   if(size<.02) return;
   float tone=smoothstep(.47,.535,big.r+.16*(mid.r-.5));
 #if AS_TOY
-  tone=smoothstep(-.06,.06,sin((at.x+at.y*.35)*.55));
+  tone=squares(at);
 #endif
   vec3 c=f.rgb*mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
   // A fan of blades, the outer ones lower and bent.

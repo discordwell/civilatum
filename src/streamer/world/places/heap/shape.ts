@@ -56,14 +56,21 @@ export const wide: Road = {
 export const gully: Road = { id: 'heap.gully', points: [[-33, 39.7, -5], [-40, 36, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
   paint: { floor: 'paper', tint: [0.86, 0.85, 0.9] } }
 
+/** How far out the slope is at this height. */
+export const slopeAt = (y: number, b: number): number => {
+  const edge = edgeAt(b)
+  return edge + ((TERRACE.y - y) * (FOOT.r - edge)) / (TERRACE.y - FOOT.y)
+}
+/** The terrace is broader where the gate's ramp begins. */
+const edgeAt = (b: number): number => TERRACE.r + 3 * rise(232, 246, b) * (1 - rise(300, 314, b))
+
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {
   const r = outAt(x, z)
   if (r > FOOT.r + 9) return y
   if (r < SHAFT) return NaN
   const b = bearing(x, z)
-  // The terrace is broader where the gate's ramp begins.
-  const edge = TERRACE.r + 3 * rise(232, 246, b) * (1 - rise(300, 314, b))
+  const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
   // The court before the screen, and the hollow in which it stands: under its case the land is flat.

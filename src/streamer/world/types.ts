@@ -223,10 +223,12 @@ export interface Water {
 }
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
 
+/** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
+export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number }
 export interface Hat {
   id: string
-  /** In its own frame: the origin sits on the head, y up, facing +x. */
-  draw(s: Sink): void
+  /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
+  draw(s: Sink, t?: number, move?: number | HatMove): void
   /** How much higher the next one sits, and what it weighs (1 is a cone). */
   tall: number
   weight: number
@@ -234,8 +236,9 @@ export interface Hat {
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot { hat: string; at: V3; on?: string }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye; idle?: number; blend: number }
+/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
+ * seconds. Null: not now. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -506,6 +509,9 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** What the receipt says that is the slide down from the Heap: a word a line, in the order in which he rolls over them. Written by
+   * builds/; left out, places/heap/receipt.ts makes one up. */
+  receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
 }
