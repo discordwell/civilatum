@@ -1,13 +1,15 @@
 // Maple Drive, in the evening: their own house with the wagon before it, the neighbours whom the storm takes while they pack, eight
 // houses down the road, somebody who gives away his boxes, and Mr. Hobbs.
-import { atIn, box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { atIn, box, hex, mul, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, green, ink, lathe, line, oak, pink, puff, red, sides, tau, white } from '../../../roll/props/kit'
 import { boxCar } from '../../../roll/props'
 import { garage, house, houseSolid, PAINTWORK } from '../../places/exit/house'
-import { dustbin, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
+import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
 import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
+import { board, CHALK, INK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
+import { lumps } from './odd'
 import { hendersons } from './others'
 import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
@@ -116,8 +118,8 @@ function lawn(site: Site, way: number, side: number, off: number, paint: number,
   site.put(homes[paint]!, x, z, { yaw })
   const g = beside(way + 11 * side, side * (off + 2.5))
   site.put(garages[paint]!, g[0], g[2], { yaw })
-  for (const [k, d] of [[-6.5, 9.5], [16.5, 10.5]] as const) {
-    const t = beside(way + k * side, side * (d + site.dice()))
+  for (const [k, d] of [[-7.5, 14.5], [17.5, 14]] as const) {
+    const t = beside(way + k * side, side * (d + site.dice() * 2 - (side < 0 ? 4 : 0)))
     site.put(TREES[(i + (k > 0 ? 1 : 0)) % 3]!, t[0], t[2], { yaw: site.dice() * 6, size: 0.85 + site.dice() * 0.35 })
   }
   for (let k = 0; k < 4; k++) {
@@ -159,7 +161,7 @@ export const street: Place = {
     NEIGHBOURS.forEach(({ x, z }, i) => site.put(homes[(i + 1) % 5]!, x, z, { yaw: z > HOME.z ? Math.PI / 2 : -Math.PI / 2 }))
     for (const [x, z, k] of [[-8, 15, 0], [-6, -17, 1], [-21, 17, 2], [-40, 12, 1], [-44, -15, 0], [-66, 11, 2], [-70, -10, 1], [-86, 13, 0], [-90, -9, 2], [-30, 41, 1], [-52, 40, 0]] as const)
       site.put(TREES[k]!, start.x + x, start.z + z, { yaw: x, size: 0.9 + ((x * 7) % 5) * 0.06 })
-    const box_ = [start.x - 1.4, start.z - 3.4] as const
+    const box_ = [start.x + 1, start.z - 6.4] as const
     site.loose(LETTERBOXES[0]!, box_[0], box_[1], { yaw: 0 })
     site.loose(DUSTBIN, start.x - 2, start.z + 4.2)
     yield
@@ -175,14 +177,25 @@ export const street: Place = {
       if (row === 4 && i === 2) continue
       site.loose(CARTON, p[0], p[2], { y: p[1] + 0.02 + CARTON.half[1] * (1 + 2 * row), abs: true, yaw: wayAt(CARTONS).yaw + (site.dice() - 0.5) * 0.08 })
     }
+    const free = beside(CARTONS - 9, 7.4)
+    site.put(board('FREE', 'card', { post: 1.1 }), free[0], free[2], { yaw: wayAt(CARTONS).yaw + Math.PI + 0.3 })
     // A red car that somebody left at the kerb.
     for (const [w, side] of [[66, 1], [118, -1], [222, 1]] as const) {
       const p = beside(w, side * 7.1)
       site.draw((s) => boxCar(s, turned([p[0], p[1], p[2]], wayAt(w).yaw + (side < 0 ? Math.PI : 0))), { solid: true, seen: 260 })
     }
     const g = beside(GANTRY_AT, 0)
-    site.draw((s) => gantry(s, turned(g, wayAt(GANTRY_AT).yaw)), { seen: 500 })
-    site.draw((s) => gantrySolid(s, turned(g, wayAt(GANTRY_AT).yaw)), { solid: 'only' })
+    // The title: one drives under it, tower and all.
+    const big = turned(g, wayAt(GANTRY_AT).yaw), k = 1.62, up: Frame = { o: big.o, x: mul(big.x, k), y: mul(big.y, k), z: mul(big.z, k) }
+    site.draw((s) => {
+      gantry(s, up)
+      const face = at(big, [(GANTRY.out - 0.03) * k, GANTRY.y * k, 0], -Math.PI / 2)
+      // On its back, for whoever comes home.
+      write(s, at(big, [0.4 * k, GANTRY.y * k + 0.2, 0], Math.PI / 2), 'HOME', { high: 3.4, wide: 15, lines: 1, colour: INK, seed: 6 })
+      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 2.75, wide: 16.4, lines: 1, colour: CHALK, seed: 4, fat: 0.62 })
+    }, { seen: 600 })
+    site.draw((s) => gantrySolid(s, up), { solid: 'only' })
     site.actor(hendersons)
+    site.actor(lumps)
   },
 }

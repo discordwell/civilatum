@@ -47,7 +47,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   if (!s.odd?.noJump) jump(s, r, key, floats ? AFLOAT : here)
   const before = r.at
   travel(w, s, r, key, floats ? AFLOAT : here)
-  const blocked = against(w, s, r, near)
+  const blocked = against(w, s, r, near, here?.who ? carries(here.who, r.at) : r.air ? r.carried : null)
   if (s.fall) return
   if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 50)
   if (r.air) fly(w, s, r, near, before[1])

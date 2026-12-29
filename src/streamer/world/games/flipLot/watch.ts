@@ -10,6 +10,7 @@ import { toFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
 import type { Car, Input, State, World } from '../../types'
 import { downSide } from './boing'
+import { has, landing } from './bugs'
 import * as go from './go'
 import type { Did, Go } from './go'
 import { arms, backIn, flying, outward, waits } from './out'
@@ -37,7 +38,10 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
   if (g) {
     const did = (what: Did) => go.did(g, what, s.tick)
     for (const m of s.moments) if (m.tick === s.tick) {
-      if (m.kind === 'boing' && m.what === canvas.id && key.drive && key.drive > 0) onward(c)
+      if (m.kind === 'boing' && m.what === canvas.id) {
+        if ((key.drive ?? 0) > 0) onward(c)
+        c.vy = landing(s, c, c.vy / 1.1, c.vy, r.flips + r.halves > 0)
+      }
       if (m.kind === 'trampoline' && m.what === canvas.id) {
         const down = downSide(frameOf(c), [0, 1, 0])
         if (down !== 'wheels' && down !== 'side') did(down)
@@ -139,6 +143,9 @@ function over(r: Evening, s: State, g: Go): void {
   if (!go.counts(g)) return
   const points = go.points(g)
   r.total += points
+  // For running over a pin nobody lifts a paddle.
+  if (!s.fall && points < 250) return
+  if (has(s, 'everythingKickflip')) for (const x of g.words) x.text = 'KICKFLIP'
   const got = !r.seen && granted(r.wish, g, r.round)
   r.last = { name: go.name(g), points, times: go.times(g), tick: s.tick, got }
   if (!r.best || points > r.best.points) {

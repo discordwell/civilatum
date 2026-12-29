@@ -184,7 +184,7 @@ function car(c: CanvasRenderingContext2D, model: CarModel, way: number, tick: nu
   c.stroke()
   if (model === 'wagon') { c.beginPath(); c.ellipse(-20, -b.wheel - b.high * 0.7, 76, 52, 0, Math.PI, 0); c.fill(); c.stroke() }
   if (model === 'family') for (const [i, col] of ['#c55a2b', '#ffd35a', '#7a4fb0'].entries()) { c.fillStyle = col; c.fillRect(-86 + i * 6, -b.wheel - b.high - 22 * i, 58 - i * 10, 22); c.strokeRect(-86 + i * 6, -b.wheel - b.high - 22 * i, 58 - i * 10, 22) }
-  if (model === 'card') { c.fillStyle = INK; c.font = '900 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('CAR', 34, -b.wheel - 14 + bob) }
+  if (model === 'card') { c.fillStyle = INK; c.font = '900 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('CAR', 0, -b.wheel - 20 + bob) }
   for (const x of [-b.long * 0.32, b.long * 0.32]) {
     c.save()
     c.translate(x, -b.wheel)

@@ -1,6 +1,6 @@
 import { add, cross, dirIn, hex, mix3, mul, Sink, tube, unit, type Ring } from '../../../deadwatch/ending/mesh'
-import { lineOf, onLine, type Line } from '../../ride/rails'
-import type { Frame, Rail, State, V3 } from '../../types'
+import { onLine, type Line } from '../../ride/rails'
+import type { Frame, State, V3 } from '../../types'
 import { print, TALL } from './print'
 
 // The receipt of the whole game: a till roll as high as a house, and the 209 metres of paper it leaves on the mountain.
@@ -117,5 +117,3 @@ export function till(s: Sink, f: Frame, r: number, turn: number): void {
   tube(s, [ring(-HALF - 0.12, TUBE), ring(HALF + 0.12, TUBE)], { c: tubeBrown, segs: 14, caps: false })
   tube(s, [ring(-HALF - 0.1, TUBE * 0.74), ring(HALF + 0.1, TUBE * 0.74)], { c: ink, segs: 14 })
 }
-
-export const lineFor = (r: Rail): Line => lineOf(r)

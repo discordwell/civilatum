@@ -1,6 +1,5 @@
 import type { Shot, State } from '../../types'
 import { asks, shown, type Opening } from './opening'
-import './opening.css'
 
 /** What lies over the picture while it begins: a small "press anything", then the key he has not found yet. */
 export function OpeningOver({ o, s, shot, press }: { o: Opening; s: State; shot: Shot; press?(key: string): void }) {

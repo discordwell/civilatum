@@ -78,21 +78,21 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       o.look = dampen(o.look, asks ? clamp(Math.abs(left) > 2.6 ? Math.sign(o.look || left) * 1.5 : left, -1.5, 1.5) : 0, 0.14)
       o.nod = dampen(o.nod, asks ? 0.35 : 0, 0.14)
     })
-    // The one with the pancakes holds them out of the reach of anybody who stands beside him.
+    // The one with the pancakes holds them higher when somebody stands beside him.
     const last = X - (N - 1) * GAP
     me.high = dampen(me.high, r[1] < y + 1.6 && Math.hypot(r[0] - last, r[2] - Z) < 9 ? 1 : 0, 0.1)
   },
   body(me) {
-    const out: Body[] = []
-    for (let i = N - 1; i >= 0; i--) {
+    // First where the pancakes are, a little to the side nobody can stand on: one has to come over the backs. Then two for each back.
+    const out: Body[] = [{ shape: 'ball', f: at(frameOf(me, me.t, N - 1), [1.55, 3.2 + me.high * 0.45, -0.32]), half: [0.01, 0.01, 0.01], floor: 'cloth' }]
+    for (let i = 0; i < N; i++) {
       const f = frameOf(me, me.t, i)
-      // The first is the last one's, because of his pancakes.
-      for (const x of [-0.75, 0.5]) out.push({ shape: 'ball', f: at(f, [x, OX.back - ROUND + (i === N - 1 && x < 0 ? 0 : 0), 0]), half: [ROUND, ROUND, ROUND], floor: 'cloth' })
+      for (const x of [-0.75, 0.5]) out.push({ shape: 'ball', f: at(f, [x, OX.back - ROUND, 0]), half: [ROUND, ROUND, ROUND], floor: 'cloth' })
     }
     return out
   },
   hit(me, i, hard, s) {
-    const k = N - 1 - (i >> 1)
+    const k = (i - 1) >> 1
     const o = me.oxen[k]
     if (!o || s.ride.at[1] > y + 1.7) return
     o.ahead = Math.min(1, o.ahead + 0.55)
@@ -112,7 +112,7 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       const coat = (i * 3 + 1) % 7
       if (i === N - 1) {
         // Only his eyes move.
-        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.5, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 48)
+        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.4, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 36)
       }
       // They drink one after the other: a wave goes along the trough.
       const turn = (((t * 0.55 - i * 0.16) % 1) + 1) % 1
@@ -120,7 +120,7 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       const eats = me.out === i && u > 0.24 && u < 0.76
       const graze = alarm || s.tick < o.asks ? 0 : eats ? 1 : walks ? 0 : down
       ox(sink, f, { coat, look: o.look, nod: o.nod, graze, chew: graze > 0.5 ? 0.5 - 0.5 * Math.cos(t * 11 + i) : 0.5 - 0.5 * Math.cos(t * 4 + i * 1.3), lids: alarm ? 0 : s.tick < o.asks ? 0.12 : 0.4,
-        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 }, e > 48)
+        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 }, e > 36)
     })
   },
 })
@@ -133,7 +133,7 @@ export function herd(site: Site): void {
   const f = turned([X + 9, y + 0.05, Z], Math.PI, 0, 0.332)
   site.draw((s) => gangway(s, f, 8.1, 2.4))
   site.draw((s) => gangwaySolid(s, f, 8.1, 2.4), { solid: 'only', floor: 'wood' })
-  find(site, 'pancakes', 0, 0, { on: 'trail.herd', at: [2.2, OX.back - ROUND + 0.05, 0] })
+  find(site, 'pancakes', 0, 0, { on: 'trail.herd', at: [0, 0, 0] })
 
   // One of Mother's five swims up and down under all their noses.
   const deep = y + 0.6
