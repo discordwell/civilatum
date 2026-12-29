@@ -9,7 +9,7 @@ import { faint, GREENS, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
 import { hear } from './hear'
 import { LANE, LANES, PLATE, turnOf } from './lanes'
-import { mumble, utter } from './mouth'
+import { lips, mumble, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { cheer, done, dusk, edge, fallen, holes, house, over, paper, praise, sorry } from './scenes'
 import { carOf, DT, enter, going, type Rules } from './state'
@@ -77,6 +77,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   hear(r, s, plan)
   const runs = r.scene === 'ready' || (r.scene === 'drive' && !s.fall && !r.wet && !c.air)
   mumble(r.mouth, s, c.v / 18, s.input.drive, runs && !c.lost.length)
+  s.gear = lips(r.mouth, s)
   if (r.dust.length && s.tick - r.dust[0]!.tick > 90) r.dust.shift()
   act(r, s)
 }
