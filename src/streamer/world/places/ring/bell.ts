@@ -17,6 +17,8 @@ export function bell(site: Site): void {
   const on = along(1012, 3.6)
   const f = turned([x, site.land(on.x, on.z), z], yaw + Math.PI / 2)
   const pad = at(f, [4.4, 0.02, 0])
+  // It stands there for good: the eye has to know of it, and goes round it.
+  site.draw((s) => box(s, { ...f, o: atIn(f, [0, TALL / 2, 0]) }, [0.55, TALL / 2, 0.55], metal), { solid: 'only', floor: 'metal' })
   const me: Actor<BellMe> = {
     id: 'bell', at: f.o, wakes: 130, seen: 260,
     begin: () => ({ on: false, y: 0, v: 0, press: 0, rung: 0, best: 0 }),
@@ -47,7 +49,6 @@ export function bell(site: Site): void {
     },
     body: () => [
       { shape: 'box', f: { ...pad, o: atIn(pad, [0, 0.1, 0]) }, half: [1.7, 0.14, 1.7], floor: 'wood' },
-      { shape: 'post', f: { ...f, o: atIn(f, [0, TALL / 2, 0]) }, half: [0.55, TALL / 2, 0.55] as V3, floor: 'metal' },
     ] as Body[],
     hit(m, i, hard, s) {
       if (i !== 0 || hard < 2.2 || (s.ride.kind === 'wheel' && s.ride.at[1] < f.o[1] + 0.1)) return

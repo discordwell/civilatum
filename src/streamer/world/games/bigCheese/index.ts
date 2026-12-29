@@ -1,5 +1,5 @@
 import { gazeEye } from '../../isle/antics'
-import { islandEye } from '../../isle/eyes'
+import { islandEye, pauseEye } from '../../isle/eyes'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
 import { underLook } from '../../places/under'
@@ -31,7 +31,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   eye(r, s, w, own) {
     const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
     // The title first, and from there over to whatever eye it is then.
-    return (r.end ? last.eye(r.end, s) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own) : null) ?? now
+    return (r.end ? last.eye(r.end, s) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own) : null) ?? (r.pause ? pauseEye(w, s, own) : null) ?? now
   },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
