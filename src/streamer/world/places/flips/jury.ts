@@ -91,8 +91,14 @@ function lead(me: IslandJury, s: State): void {
   if (looks) {
     // In the air beside him, as high as he is, to look him in the face. On the ground so far before him that all three are in the picture.
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-    const [far, aside] = me.air ? [12, 8] : [18, 3]
-    me.to = [him[0] + c * far + n * aside, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * far + c * aside]
+    const beside = (far: number, aside: number): V3 => [him[0] + c * far + n * aside, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * far + c * aside]
+    // With the rim or something else right before him they would stand in his way: then on that side of him where there is room.
+    const room = (p: V3): number => {
+      const [x, z] = clear(p[0], p[2])
+      return Math.hypot(x - him[0], z - him[2])
+    }
+    const [first, ...others] = me.air ? [beside(12, 8)] : [beside(18, 3), beside(8, 13), beside(8, -13)]
+    me.to = !others.length || room(first) > 14 ? first : others.sort((a, b) => room(b) - room(a))[0]
     me.face = him
   } else {
     me.to = HOME

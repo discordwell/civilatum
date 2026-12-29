@@ -14,14 +14,15 @@ export { BIGPIN, pinsDown, standPins } from './pins'
 
 // ---- the seesaws
 
-/** Each of them: how far it is tipped, its east end down, in radians; how fast it goes; and when it last clapped down. */
-export interface SeesawState { tip: number[]; w: number[]; clap: number[] }
+/** Each of them: how far it is tipped, its east end down, in radians; how fast it goes; and when it last clapped down. `threw`: the tick at which he took
+ * the anvil off the first of them. */
+export interface SeesawState { tip: number[]; w: number[]; clap: number[]; threw: number }
 const most = (i: number): number => Math.asin(SEESAW.high / (SEESAWS[i].long / 2))
 const plank = (i: number, tip: number): Frame => turned([SEESAWS[i].x, F + SEESAW.high, SEESAW.z], 0, 0, -tip)
 
 export const seesaws: Actor<SeesawState> = {
   id: 'flips.seesaws', at: [SEESAWS[1].x, F, SEESAW.z], wakes: 90, seen: 220,
-  begin: () => ({ tip: SEESAWS.map((_, i) => -most(i)), w: SEESAWS.map(() => 0), clap: SEESAWS.map(() => -999) }),
+  begin: () => ({ tip: SEESAWS.map((_, i) => -most(i)), w: SEESAWS.map(() => 0), clap: SEESAWS.map(() => -999), threw: -999 }),
   body: (me): readonly Body[] => SEESAWS.map(({ long }, i) => {
     const f = plank(i, me.tip[i])
     return { shape: 'box', f: { ...f, o: atIn(f, [0, -0.1, 0]) }, half: [long / 2, 0.12, SEESAW.wide / 2], floor: 'wood' }
@@ -57,8 +58,13 @@ export const seesaws: Actor<SeesawState> = {
     if (s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'hat' && m.what === 'anvil')) {
       me.w[0] = -3
       if (!s.fall) Object.assign(r, { vy: 8.4, air: 14 })
+      me.threw = s.tick
       say(s, 'boing', 4, r.at, 0.6, seesaws.id)
     }
+    // Its end comes up faster than he goes: he goes with it, or it would knock him over.
+    const dx = r.at[0] - SEESAWS[0].x
+    if (s.tick - me.threw < 16 && !s.fall && Math.abs(dx) < SEESAWS[0].long / 2 + 1 && Math.abs(r.at[2] - SEESAW.z) < 2)
+      r.at = [r.at[0], Math.max(r.at[1], F + SEESAW.high - Math.sin(me.tip[0]) * dx + 0.06), r.at[2]]
   },
   draw(me, s, state) {
     SEESAWS.forEach(({ long }, i) => {
