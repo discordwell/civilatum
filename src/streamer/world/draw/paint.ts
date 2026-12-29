@@ -9,8 +9,10 @@ import { INK, STICKER } from './ink'
 import { air, weather } from './light'
 import { marks } from './marks'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
+import { SKY, SKY_VERTEX } from './sky'
 import { blocks, copies, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 
 /** The sharp shadow: metres to each side of him, and points across. The wide one, and how far the eye goes before it is drawn again. */
@@ -33,6 +35,9 @@ function programs(gl: GL, style: Style) {
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
+    // A hobby room, a plan and a home computer have no grass.
+    grass: ['grey', 'card', '1985'].includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    sky: pass(gl, SKY_VERTEX, SKY, s),
     ink: pass(gl, FULL, INK, s),
     sticker: pass(gl, FULL, STICKER, s),
   }
@@ -84,7 +89,7 @@ function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl),
+    air: air(gl), live: stream(gl), grass: tufts(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
   }
@@ -113,7 +118,7 @@ function kit(gl: GL) {
       this.map?.dispose()
       gl.deleteTexture(tiles)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p.dispose()
+      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
     },
   }
 }
@@ -282,6 +287,22 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     dress(set.water)
     k.map!.ground.bind(set.water, 4)
     k.map!.ground.flood(cost)
+    const { right, up, ahead } = view
+    const rays = [...mul(right, view.wide), ...mul(up, view.high), ...ahead]
+    set.sky.use()
+    gl!.uniformMatrix3fv(set.sky.at('rays'), false, rays)
+    dress(set.sky)
+    gl!.depthFunc(gl!.LEQUAL)
+    gl!.bindVertexArray(null)
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    gl!.depthFunc(gl!.LESS)
+    if (set.grass) {
+      set.grass.use()
+      gl!.uniformMatrix4fv(set.grass.at('vp'), false, view.vp)
+      dress(set.grass)
+      k.map!.ground.bind(set.grass, 4)
+      k.grass.draw(set.grass, eye.at, view.ahead, cost)
+    }
     k.screen.settle()
 
     const box = corners > hero ? boxOf(live, hero * FLOATS, view, width, height) : null
@@ -316,8 +337,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl!.uniform1i(ink.at('depth'), 2)
     gl!.uniform2f(ink.at('size'), width, height)
     gl!.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
-    const { right, up, ahead } = view
-    gl!.uniformMatrix3fv(ink.at('rays'), false, [...mul(right, view.wide), ...mul(up, view.high), ...ahead])
+    gl!.uniformMatrix3fv(ink.at('rays'), false, rays)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     if (box) {
       const [x, y, bw, bh] = box

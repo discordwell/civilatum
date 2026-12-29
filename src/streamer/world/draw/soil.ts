@@ -1,21 +1,10 @@
 // The land: a grid drawn many times over, fine near by and coarse far off, and its paint. What lies on it (grass, road,
 // sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
-import { hex, type RGB } from '../../deadwatch/ending/mesh'
-import { STUFF, type Floor } from '../types'
+import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
+import { FINER, FLOORS, SOIL } from './paintwork'
 import { CARDBOARD, COMMON } from './surface'
-
-/** Floors by their number in Land.floor, in the order of the type. */
-export const FLOORS: readonly Floor[] = ['plate', 'grass', 'dirt', 'sand', 'mud', 'road', 'stone', 'wood', 'metal', 'card', 'paper', 'cloth',
-  'rubber', 'ice', 'glass']
-/** What each is drawn with, and its colour when nobody gives it one. */
-export const SOIL: Readonly<Record<Floor, readonly [stuff: number, tint: RGB]>> = {
-  plate: [STUFF.studs, hex(0xaeb9c6)], grass: [STUFF.grass, hex(0x86cf4b)], dirt: [STUFF.dirt, hex(0xd9a066)], sand: [STUFF.sand, hex(0xf7dc9a)],
-  mud: [STUFF.dirt, hex(0x8a5a44)], road: [STUFF.road, hex(0x6f7391)], stone: [STUFF.stone, hex(0xb9b4bd)], wood: [STUFF.wood, hex(0xe0954f)],
-  metal: [STUFF.metal, hex(0x9ab0c9)], card: [STUFF.card, hex(0xd0a271)], paper: [STUFF.paper, hex(0xf7f1e3)], cloth: [STUFF.cloth, hex(0xe8697a)],
-  rubber: [STUFF.road, hex(0x3f4260)], ice: [STUFF.glass, hex(0xc5ecfa)], glass: [STUFF.glass, hex(0xbfe6ee)],
-}
 
 export const LAND_VERTEX = `
 ${AIR}
@@ -44,8 +33,9 @@ export const LAND_FRAGMENT = `
 ${AIR}
 in vec3 P;
 uniform sampler2D bed;    // the slope towards x and z, the height, how hollow it is
-uniform sampler2D floors; // which floor, whether another is near, whose place
-uniform sampler2D tints;
+uniform sampler2D floors; // colour, and floor with 16 times its neighbour, FINER times as fine as the land
+uniform sampler2D shares; // how much of a point is its own floor
+uniform sampler2D places;
 const float STUFFS[${FLOORS.length}]=float[${FLOORS.length}](${FLOORS.map((f) => `${SOIL[f][0]}.`).join()});
 out vec4 color;
 ${COMMON}
@@ -60,35 +50,52 @@ void main(){
   vec3 big=blots(P.xz/71.), mid=blots(P.xz/17.);
   float px=sizes.z*far/max(abs(way.y)*.6+.4,.2); // about how wide a pixel is here
   // Nothing grows along a ruler.
-  vec2 bent=g+(mid.gb-.5)*.36;
-  ivec2 m=ivec2(int(lay.z)-1), o=clamp(ivec2(floor(bent+.5)),ivec2(0),m);
+  vec2 bent=g*${FINER}.+(vec2(mid.r,big.b)-.5)*1.1;
+  ivec2 m=ivec2((int(lay.z)-1)*${FINER}), o=clamp(ivec2(floor(bent+.5)),ivec2(0),m);
   vec4 f=texelFetch(floors,o,0);
-  float id=floor(f.r*255.+.5), other=id, edge=9.;
-  vec3 c=texture(tints,(g+.5)/lay.z).rgb;
-  if(f.g>.5){
+  float id=mod(floor(f.a*255.+.5),16.), other=id, edge=9.;
+  bool verge=texelFetch(shares,o,0).r<.999;
+  vec3 c;
+  if(!verge){
+    // The colour runs on softly from point to point.
+    ivec2 i=clamp(ivec2(floor(bent)),ivec2(0),m-1);
+    vec2 u=clamp(bent-vec2(i),0.,1.);
+    c=mix(mix(texelFetch(floors,i,0).rgb,texelFetch(floors,i+ivec2(1,0),0).rgb,u.x),
+      mix(texelFetch(floors,i+ivec2(0,1),0).rgb,texelFetch(floors,i+ivec2(1,1),0).rgb,u.x),u.y);
+  }else{
+    // Each neighbour has a say, the nearer the more. The floor with the most wins; where two have the same runs the edge.
     vec2 u=bent-vec2(o);
     vec2 w[3]=vec2[3](.5*(.5-u)*(.5-u),.75-u*u,.5*(.5+u)*(.5+u));
-    float a1=-1.,a2=-1.,w1=0.,w2=0.;
-    vec3 c1=vec3(0.),c2=vec3(0.);
+    vec4 sum[3]=vec4[3](vec4(0.),vec4(0.),vec4(0.));
+    vec3 who=vec3(-1.), say=vec3(0.);
     for(int j=0;j<3;j++) for(int i=0;i<3;i++){
-      ivec2 q=clamp(o+ivec2(i-1,j-1),ivec2(0),m);
-      float k=floor(texelFetch(floors,q,0).r*255.+.5), v=w[i].x*w[j].y;
-      vec3 t=texelFetch(tints,q,0).rgb;
-      if(k==a1||a1<0.){a1=k;w1+=v;c1+=t*v;}
-      else if(k==a2||a2<0.){a2=k;w2+=v;c2+=t*v;}
+      ivec2 at=clamp(o+ivec2(i-1,j-1),ivec2(0),m);
+      vec4 q=texelFetch(floors,at,0);
+      float both=floor(q.a*255.+.5), k=mod(both,16.), v=w[i].x*w[j].y, own=min(texelFetch(shares,at,0).r*1.004,1.);
+      int n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
+      who[n]=k;
+      say[n]+=v*own;
+      sum[n]+=vec4(q.rgb,1.)*(v+1e-4);
+      if(own<1.){
+        k=floor(both/16.);
+        n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
+        who[n]=k;
+        say[n]+=v*(1.-own);
+      }
     }
     // Grass hangs over the edge of whatever it borders on.
-    float blades=a1==1.||a2==1.?(blots(P.xz/2.3).b-.5)*.34:0.;
-    float gap=w1-w2+(a1==1.?blades:-blades);
-    bool one=gap>0.;
-    id=one?a1:a2;
-    other=one?a2:a1;
-    c=one?c1/max(w1,.001):c2/max(w2,.001);
-    edge=a2<0.?9.:abs(gap)*lay.y/1.5;
+    float blades=(blots(P.xz/3.7).b-.5)*.42;
+    say+=vec3(equal(who,vec3(1.)))*blades;
+    int one=say.x>=say.y&&say.x>=say.z?0:say.y>=say.z?1:2;
+    int two=one==0?(say.y>=say.z?1:2):one==1?(say.x>=say.z?0:2):(say.x>=say.y?0:1);
+    id=who[one];
+    other=who[two]<0.?id:who[two];
+    c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
+    edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
   }
   bool wild=id<4.5&&id>.5;
   vec4 D=vec4(0.,0.,0.,1.);
-  int whose=int(f.b*255.+.5);
+  int whose=int(texelFetch(places,clamp(ivec2(floor(g+.5)),ivec2(0),ivec2(int(lay.z)-1)),0).r*255.+.5);
   if(whose<${MOST_PLACES}) D=spots[whose];
   float ahead=finished(P,D);
 #if AS_GREY
