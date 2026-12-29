@@ -24,7 +24,7 @@ export function LoudTable() {
     })
   }
   useEffect(() => {
-    void import('../check').then((c) => Object.assign(window, { noiseCheck: c.noiseCheck, noiseJobs: c.JOBS }))
+    void import('../check').then((c) => Object.assign(window, { noiseCheck: c.noiseCheck, noiseJobs: c.JOBS, noiseWeight: c.weight }))
     return () => void Reflect.deleteProperty(window, 'noiseCheck')
   }, [])
   const wrong = useMemo(() => rows.filter((r) => r.problems.length), [rows])

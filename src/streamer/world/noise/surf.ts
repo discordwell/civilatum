@@ -30,14 +30,14 @@ export function surf(mx: Mixer): Band {
       if (key !== null) last = minor(key) - 24
       if (m.air > 0.15) {
         // One note, for as long as he flies.
-        strum(last, (i % 2 ? 0.5 : 0.85) + 0.12 * clamp(m.high / 10), 1.2, 200 * clamp(m.high / 14))
+        strum(last, (i % 2 ? 0.34 : 0.55) + 0.12 * clamp(m.high / 10), 1.2, 200 * clamp(m.high / 14))
         return
       }
-      if (solo ? i >= 12 : key !== null) strum(solo ? root + 24 + [0, 3, 5, 6][i - 12] : last, i - e * 2 ? 0.6 : 1, 1.1)
-      else if (solo && i % 4 === 0) strum(root + 24, 0.7, 3)
-      if (i % 2 === 0) sing(mx, 'low', root + (i === 6 || i === 14 ? 7 : i === 10 ? 12 : 0), t, { len: sec * 1.7, gain: i % 8 ? 0.62 : 0.85, pan: 0.1 })
-      if (i === 0 || i === 8 || i === 10) beat(mx, 'kick', t, 0.95)
-      if (i === 4 || i === 6 || i === 12) beat(mx, 'snare', t, i === 6 ? 0.5 : 0.8, { pan: 0.08 })
+      if (solo ? i >= 12 : key !== null) strum(solo ? root + 24 + [0, 3, 5, 6][i - 12] : last, i - e * 2 ? 0.34 : 0.6, 1.1)
+      else if (solo && i % 4 === 0) strum(root + 24, 0.42, 3)
+      if (i % 2 === 0) sing(mx, 'low', root + (i === 6 || i === 14 ? 7 : i === 10 ? 12 : 0), t, { len: sec * 1.7, gain: i % 8 ? 0.36 : 0.5, pan: 0.1 })
+      if (i === 0 || i === 8 || i === 10) beat(mx, 'kick', t, 0.6)
+      if (i === 4 || i === 6 || i === 12) beat(mx, 'snare', t, i === 6 ? 0.3 : 0.5, { pan: 0.08 })
       if (n % 8 === 7 && i >= 12) beat(mx, 'snare', t, 0.45 + 0.1 * (i - 12), { pan: 0.25 - 0.12 * (i - 12) })
       if (i % 2 === 0) beat(mx, 'hat', t, i % 4 ? 0.6 : 1, { pan: 0.3 })
       if (i === 0 && n % 8 === 0) beat(mx, 'cymbal', t, 0.7, { pan: 0.25 })

@@ -3,6 +3,7 @@ import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
 import { add, ends, hiss, hump, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
+import { kept } from './shelf'
 
 // What each floor says to a wheel. A strip of it, so many metres long, is what the wheel feels as it runs along; it is
 // played as fast as he rolls, so that planks tick faster and the studs hum higher all by themselves. What the floor and
@@ -288,11 +289,9 @@ function lumps(k: Strip, each: number): (metre: number) => number {
 
 /** All of them against the thunk and the band. */
 const UNDER = 3.5
-const strips = new Map<Floor, { w: Wave; gain: number }>()
-/** The strip of a floor and how loud to play it, worked out when it is first rolled on. */
-export function stripOf(floor: Floor): { w: Wave; gain: number } {
-  let done = strips.get(floor)
-  if (done) return done
+/** The strip of a floor, as loud as it is to be at 8 m/s. */
+export const stripOf = (floor: Floor): Wave => kept(`strip.${floor}`, () => lay(floor))
+function lay(floor: Floor): Wave {
   const f = FLOORS[floor]
   const w = wave(f.long / PACE)
   const dice = rng(FLOOR_IDS.indexOf(floor) * 977 + 3)
@@ -320,9 +319,9 @@ export function stripOf(floor: Floor): { w: Wave; gain: number } {
   // Pushes all go one way; a loudspeaker cannot stay there.
   const mean = w.reduce((a, b) => a + b, 0) / w.length
   for (let i = 0; i < w.length; i++) w[i] -= mean
-  done = { w, gain: 10 ** ((f.loud + UNDER - loudness(heard(f, w, 1.2))) / 20) }
-  strips.set(floor, done)
-  return done
+  const gain = 10 ** ((f.loud + UNDER - loudness(heard(f, w, 1.2))) / 20)
+  for (let i = 0; i < w.length; i++) w[i] *= gain
+  return w
 }
 /** The strip as it comes out of its body at 8 m/s: what rolling.ts builds out of the browser's filters. */
 function heard(f: FloorSound, w: Wave, sec: number): Wave {
@@ -334,11 +333,14 @@ function heard(f: FloorSound, w: Wave, sec: number): Wave {
 /** Up to which pitch one hears the strip itself at this speed. */
 export const opened = (f: FloorSound, v: number): number => f.open[0] + (f.open[1] - f.open[0]) * clamp(v / 12, 0, 1.4)
 
+/** So many takes of it. */
+export const THUNKS = 5
 /**
  * A wheel of cheese as heavy as he is comes down on its cut edge: the weight, the rind, the other edge a blink later, and
  * what the floor says to it. Once a turn, so it is the beat of everything.
  */
-export function thunkOn(floor: Floor, n: number): Wave {
+export const thunkOn = (floor: Floor, n: number): Wave => kept(`thunk.${floor}.${((n % THUNKS) + THUNKS) % THUNKS}`, () => thunk(floor, ((n % THUNKS) + THUNKS) % THUNKS))
+function thunk(floor: Floor, n: number): Wave {
   const f = FLOORS[floor]
   const dice = rng(n * 131 + FLOOR_IDS.indexOf(floor) * 17 + 1)
   const out = wave(f.hard > 0.9 ? 0.7 : 0.42)

@@ -6,6 +6,7 @@ import { mod } from './band'
 import { gears, type Gears } from './gears'
 import type { Held, Mixer, Voice } from './mixer'
 import { say } from './mouth'
+import { kept } from './shelf'
 import { word, WORDS, type Word } from './words'
 import { BAR, held, PARTS } from './tune'
 
@@ -19,9 +20,7 @@ const IDLE = 196
 const BREATH = 5.2
 
 /** "Brrrr", round and round: a whole number of flutters in it, and of swings of his throat. */
-let motor: Wave | null = null
-function brr(): Wave {
-  if (motor) return motor
+export const brr = (): Wave => kept('lips.brr', () => {
   const [sec, seam] = [1, 0.05]
   const w = say('B:1250', { pitch: [[0, IDLE], [1, IDLE]], size: 1.38, tight: 0.55, breath: 0.08, flutter: 24, seed: 4 })
   const out = wave(sec)
@@ -31,18 +30,15 @@ function brr(): Wave {
     const u = Math.min(1, i / (seam * RATE))
     out[i] = w[from + i] * Math.sqrt(u) + (u < 1 ? w[from + n + i] * Math.sqrt(1 - u) : 0)
   }
-  return (motor = level(out, -24, 0.5))
-}
+  return level(out, -24, 0.5)
+})
 /** One "doo" of the tune, sung through the nose. */
-const doos = new Map<number, Wave>()
-function doo(i: number): Wave {
-  let w = doos.get(i % 3)
-  if (!w) doos.set(i % 3, (w = level(say(['d u:300', 'd u:240 m:60', 'd a:300'][i % 3], { pitch: [[0, 380], [0.2, 392], [1, 388]], size: 1.38, tight: 0.45, breath: 0.07, shake: [5.8, 30], seed: i + 1 }), -28, 0.4)))
-  return w
-}
+export const doo = (i: number): Wave => kept(`lips.doo.${i % 3}`, () =>
+  level(say(['d u:300', 'd u:240 m:60', 'd a:300'][i % 3], { pitch: [[0, 380], [0.2, 392], [1, 388]], size: 1.38, tight: 0.45, breath: 0.07, shake: [5.8, 30], seed: (i % 3) + 1 }), -28, 0.4))
 /** "Bob." Forty boxes are as many of them as he can get out. */
-let short: Wave[] | null = null
-const bob = (i: number): Wave => (short ??= [0, 1, 2].map((n) => level(say('b O:46 b:26', { pitch: [[0, 330 + 45 * n], [1, 290 + 30 * n]], size: 1.38, tight: 0.5, seed: n + 3 }), -24, 0.45)))[i % 3]
+export const bob = (i: number): Wave => kept(`lips.bob.${i % 3}`, () =>
+  level(say('b O:46 b:26', { pitch: [[0, 330 + 45 * (i % 3)], [1, 290 + 30 * (i % 3)]], size: 1.38, tight: 0.5, seed: (i % 3) + 3 }), -24, 0.45))
+const horn = (): Wave => kept('lips.horn', () => level(say('b i:1250', { pitch: [[0, 560], [1, 552]], size: 1.38, tight: 0.8 }), -24, 0.4))
 
 /** What a game's rules say his mouth does (games/carGame/mouth.ts): then the ear says exactly the word that stands beside his head. */
 export type Spoken = NonNullable<Sounds['mouth']>
@@ -225,5 +221,3 @@ export function lips(mx: Mixer): Lips {
     mouth(horn(), t, 4)
   }
 }
-let horned: Wave | null = null
-const horn = (): Wave => (horned ??= level(say('b i:1250', { pitch: [[0, 560], [1, 552]], size: 1.38, tight: 0.8 }), -24, 0.4))

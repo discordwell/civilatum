@@ -8,6 +8,7 @@ import { buildGraph, type Graph } from '../../ui/audio/engine'
 import { FLOOR_IDS, thunkOn } from './floors'
 import { mixer } from './mixer'
 import { scene } from './scenes'
+import { weight } from './shelf'
 import { SOUND_IDS, sound } from './sounds'
 import { TOUR } from './tour'
 
@@ -33,12 +34,12 @@ export interface Job { name: string; group: Group; sec: number; draw(g: Graph): 
 const games = (g: Graph) => ({ ctx: g.ctx, dest: g.games })
 
 export const JOBS: readonly Job[] = [
+  ...TOUR.map((c): Job => ({ name: c.title, group: 'tour', sec: c.sec + REST, draw: (g) => scene(games(g), c.ride, (t, s) => (t < c.sec ? c.script(t, s) : null), c.look).voices })),
+  ...FLOOR_IDS.map((f): Job => ({ name: f, group: 'thunk', sec: 1, draw: (g) => void mixer(games(g)).play(thunkOn(f, 0), 0.05, { kind: 'ground' }) })),
+  ...SOUND_IDS.map(({ id, group }): Job => ({ name: id, group, get sec() { return sound(`${group}.${id}`)!.length / RATE + 0.5 }, draw: (g) => void mixer(games(g)).play(sound(`${group}.${id}`)!, 0.05) })),
   { name: "Gacha's jackpot", group: 'desk', sec: 3.6, draw: (g) => gacha.landing(games(g), 0.05, 'jackpot', 0) },
   { name: 'The climb of Big Cheese', group: 'desk', sec: 72, draw: (g) => void climb(games(g), 0.05, { seed: 9 }) },
   { name: 'A match of Deadwatch won', group: 'desk', sec: 17, draw: (g) => { for (const n of win()) n.play(leveled(games(g), DEADWATCH_LEVEL), 0.05 + n.at) } },
-  ...TOUR.map((c): Job => ({ name: c.title, group: 'tour', sec: c.sec + REST, draw: (g) => scene(games(g), c.ride, (t, s) => (t < c.sec ? c.script(t, s) : null), c.look).voices })),
-  ...FLOOR_IDS.map((f): Job => ({ name: f, group: 'thunk', sec: 1, draw: (g) => void mixer(games(g)).play(thunkOn(f, 0), 0.05, { kind: 'ground' }) })),
-  ...SOUND_IDS.map(({ id, group }): Job => ({ name: id, group, sec: sound(`${group}.${id}`)!.length / RATE + 0.5, draw: (g) => void mixer(games(g)).play(sound(`${group}.${id}`)!, 0.05) })),
 ]
 
 export async function render(job: Job): Promise<{ buf: AudioBuffer; row: Row }> {
@@ -75,3 +76,5 @@ export async function noiseCheck(each?: (row: Row, done: number, buf: AudioBuffe
   }
   return rows
 }
+/** How much of it is there already, and what it weighs. */
+export { weight }
