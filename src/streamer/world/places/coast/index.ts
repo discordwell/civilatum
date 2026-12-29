@@ -1,6 +1,6 @@
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
-import type { Place } from '../../types'
+import type { Place, V3 } from '../../types'
 import { boats } from './boats'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
@@ -11,9 +11,10 @@ import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
 import { CALM, CHAIR, hill, UP } from './hill'
 import { hotel, LANE } from './hotel'
-import { DOCK, dockY, PALM, WAY, shoreZ } from './plan'
+import { DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
 import { posts, twins } from './row'
+import { stowaways } from './stowaway'
 import { runs, surf } from './surf'
 import { VIEWS } from './views'
 import { homes, wild } from './wild'
@@ -74,6 +75,17 @@ export const coast: Place = {
       const [x, z] = [p.x - Math.sin(p.yaw) * bends * 8, p.z - Math.cos(p.yaw) * bends * 8]
       return [x, Math.abs(x - DOCK.x) < 1.5 ? y(x, z) : site.land(x, z), z]
     }) })
+    for (const a of stowaways()) site.actor(a)
+    // The autopilot's: beside the row to the foot of the pier, and back over the sand.
+    const back: V3[] = [[16, -240], [17, -229], [9, -219], [2, -210], [0, -196], [0, -181]].map(([x, z]) => [x!, site.land(x!, z!), z!])
+    const there = Array.from({ length: Math.floor((ON.foot - 6) / 3) + 1 }, (_, i): V3 => {
+      const { x, z } = WAY.at(i * 3)
+      return [x, site.land(x, z), z]
+    })
+    site.way({ id: 'tour', speed: 8, points: [[0, site.land(0, -181), -181], [0, site.land(0, -193), -193], ...there, ...back] })
+    site.spot('gate', 0, -181, Math.PI / 2)
+    site.spot('machine', 9, -208, -Math.PI / 2)
+    site.spot('duckling', -20, shoreZ(-20) + 3, 0)
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
     site.spot('pier', 10, -260, Math.PI / 2)
