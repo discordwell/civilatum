@@ -3,14 +3,14 @@
 // W A S D, Space and E as in the game. From a script: signs.run(ticks, 'wd'), signs.goto('exit'), signs.look(eye), signs.state().
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildNow } from '../land/build'
-import { eyeOf } from '../land/stroll'
 import { create, step } from '../ride'
+import { eyeOf } from '../ride/eye'
 import type { Eye, Input, Shot, State, World } from '../types'
 import { WorldView, type Lever } from '../view'
 import { Arrived } from './arrive'
 import type { BoardKind } from './boards'
 import { Bubbles, reading, type Talk } from './bubbles'
-import { PEGS, street, TITLES, type Typed } from './yard'
+import { READERS, street, TITLES, type Typed } from './yard'
 import { Shouts } from './words'
 import './part.css'
 
@@ -24,17 +24,16 @@ const NAMES: Record<Typed['kind'], string> = { cheese: 'Cheese', card: 'Cardboar
 interface Choice { kind: Typed['kind']; title: boolean }
 const TICK = 1000 / 60
 
-/** What the pegs read out, over and over. */
+/** What Mom, the kid, Grandma and the dog read out, over and over: who, after how many ticks, what. */
 const LINES: readonly (readonly [who: number, wait: number, text: string, mumble?: Talk['mumble']])[] = [
-  [0, 0, 'The quick brown mouse...'], [1, 46, 'I can read that too!'], [2, 60, 'Which one is the lazy one?'], [3, 80, 'hm', 'dot'],
-  [1, 190, 'It is about a flamingo.'], [0, 205, 'Let me finish.'], [2, 236, 'and the last line is only lines', 'waves'], [1, 330, 'That is the far away one!'], [0, 372, 'I was getting there.'], [3, 420, 'hm', 'dot'],
+  [0, 0, 'The quick brown mouse...'], [1, 40, 'I can read that too!'], [2, 62, 'Which one is the lazy one?'], [3, 90, 'wuff wuff', 'knocks'],
+  [1, 180, 'The flamingo!'], [0, 200, 'Let me finish.'], [2, 230, 'and what does it say at the bottom dear', 'waves'], [1, 290, 'Those are just lines!'], [0, 372, 'That is what I was getting at.'], [3, 430, 'wuff', 'knocks'],
 ]
-const COLOURS = ['#c23a28', '#2769ad', '#a87400', '#2f7a41']
+const COLOURS = ['#c23a28', '#2769ad', '#7a3fa0', '#8a5a1c'], MOUTHS = [1.9, 1.5, 1.8, 1]
 function chatter(s: State): Talk[] {
-  const near = Math.hypot(s.ride.at[0] - PEGS[1][0], s.ride.at[2] - PEGS[1][2])
-  if (near > 34) return []
+  if (Math.hypot(s.ride.at[0], s.ride.at[2] - READERS[1][2]) > 32) return []
   const t = s.tick % 600
-  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({ who: `peg ${who}`, at: [PEGS[who][0], [1.5, 1.1, 1.35, 1.7][who], PEGS[who][2]], text, mumble,
+  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({ who: `reader ${who}`, at: [READERS[who][0], MOUTHS[who], READERS[who][2]], text, mumble,
     tick: s.tick - t + wait, colour: COLOURS[who] }))
 }
 

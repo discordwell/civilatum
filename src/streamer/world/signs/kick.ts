@@ -24,7 +24,7 @@ function send(l: Loose, s: State, came: number, more = 0): number {
   const [a, b, e] = [1, 2, 3].map((k) => dice(l.i * 11 + s.tick + k * 17) * 2 - 1)
   const side = Math.abs(aside) > 0.5 ? Math.sign(aside) : a > 0 ? 1 : -1
   const near = Math.max(0.25, 1 - Math.max(0, Math.abs(aside) - 3) / 14)
-  const [on, out, up] = [came * (1.05 * near + 0.22 + a * 0.08), side * (5.5 + came * 0.2 * near + b), 5 + near * (3.4 + came * 0.24) + e * 0.6 + more]
+  const [on, out, up] = [came * (1.05 * near + 0.22 + a * 0.08), side * (7.2 + came * 0.26 * near + b), 5 + near * (3.4 + came * 0.24) + e * 0.6 + more]
   l.v = [c * way * on + n * out, up, -n * way * on + c * out]
   l.w = [a * 3 + c * side * 2.6, b * 2.6, e * 3 - n * side * 2.6]
   l.quiet = 0

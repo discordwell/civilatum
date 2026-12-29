@@ -7,17 +7,18 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
 import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { eachLoose } from './loose'
 import { fromSky } from './sky'
 import { skinAt } from './water'
 
@@ -145,6 +146,20 @@ function copiesOf(w: World): Sink {
   return out
 }
 
+/** What can be knocked about, where it is now: the painter draws it as copies, so `moves` leaves it out. */
+const parts = new Map<LooseKind, Sink>()
+function loosely(w: World, s: State, out: Sink): void {
+  eachLoose(w, s, (kind, f) => {
+    if (Math.hypot(f.o[0] - s.ride.at[0], f.o[2] - s.ride.at[2]) > 130) return
+    let part = parts.get(kind)
+    if (!part) {
+      parts.set(kind, part = new Sink())
+      kind.draw(part)
+    }
+    stamp(out, part, f)
+  })
+}
+
 function png(width: number, height: number, rgb: Uint8Array): Buffer {
   const raw = Buffer.alloc(height * (width * 3 + 1))
   for (let j = 0; j < height; j++) raw.set(rgb.subarray(j * width * 3, (j + 1) * width * 3), j * (width * 3 + 1) + 1)
@@ -211,6 +226,7 @@ for (const job of jobs) {
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const shot = lens(eye, W, H)
     moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    loosely(w, s, live)
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

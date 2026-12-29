@@ -128,11 +128,11 @@ function suitcase(s: Sink, char: string, high: number, wide: number, thick: numb
   tube(s, grip, { c: leather, segs: 6 })
   for (const f of [face(x), rear(-x)]) write(s, f, char, { high: high * 0.62, seed, wobble: 1.1, fat: 0.66, colour: CHALK })
   if (seed % 3 === 0) {
-    slab(s, turnedIn(face(x + 0.008, -y * 0.62, z * 0.36), 0.2), disc(high * 0.09, 12), { thick: 0.01, front: hex(0xff6882), stuff: STUFF.matt })
-    write(s, turnedIn(face(x + 0.01, -y * 0.62, z * 0.36), 0.2), '♥', { high: high * 0.08, colour: CHALK, seed })
+    slab(s, turnedIn(face(x + 0.008, -y * 0.74, z * 0.42), 0.2), disc(high * 0.09, 12), { thick: 0.01, front: hex(0xff6882), stuff: STUFF.matt })
+    write(s, turnedIn(face(x + 0.01, -y * 0.74, z * 0.42), 0.2), '♥', { high: high * 0.08, colour: CHALK, seed })
   } else if (seed % 3 === 1) {
-    slab(s, turnedIn(face(x + 0.008, -y * 0.66, -z * 0.3), -0.14), rect(high * 0.3, high * 0.13), { thick: 0.01, front: brass, stuff: STUFF.matt })
-    write(s, turnedIn(face(x + 0.01, -y * 0.66, -z * 0.3), -0.14), ['MOM', 'DAD', 'KID'][seed % 7 % 3], { high: high * 0.075, seed })
+    slab(s, turnedIn(face(x + 0.008, -y * 0.8, -z * 0.4), -0.14), rect(high * 0.24, high * 0.1), { thick: 0.01, front: brass, stuff: STUFF.matt })
+    write(s, turnedIn(face(x + 0.01, -y * 0.8, -z * 0.4), -0.14), ['MOM', 'DAD', 'KID'][seed % 7 % 3], { high: high * 0.058, seed })
   }
 }
 function turnedIn(f: Frame, a: number): Frame {

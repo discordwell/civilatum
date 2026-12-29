@@ -1,8 +1,9 @@
-import { add, ball, box, hex, tube, turned, type Frame, type RGB } from '../../deadwatch/ending/mesh'
+import { add, box, hex, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { dog, grandma, kid, mom } from '../cast'
 import type { Actor, MapDef, Place, Site, V3 } from '../types'
 import { board, sign, type BoardKind, type BoardLook } from './boards'
 import { KNOWN } from './glyphs'
-import { INK, write } from './hand'
+import { write } from './hand'
 import { TEXTS } from './texts'
 import { title, type TitleKind } from './title'
 
@@ -29,34 +30,31 @@ const START = SOUTH - LONG, NORTH = START - LONG * STOPS.length
 
 /** On both sides of the street, in three rows each, turned a little towards whoever comes along. */
 function* beside(site: Site, rows: readonly (readonly [string, BoardKind, BoardLook?])[], z: number) {
-  const next = [8, 8]
+  const next = [[8, 9.5, 11], [8, 9.5, 11]]
   for (const [i, [text, kind, look]] of rows.entries()) {
     const b = board(text, kind, look)
     const side = i % 2, k = side ? 1 : -1, back = Math.floor(i / 2) % 3
-    const x = next[side] + b.w / 2 + back * 1.5
-    next[side] = back === 2 ? 8 : next[side] + (kind === 'banner' ? 1 : 0)
-    sign(site, text, kind, k * x, z - 6 - back * 9 - (i > 11 ? 4 : 0), { ...look, yaw: south + k * -0.22, y: kind === 'label' ? 3.6 : kind === 'tape' || kind === 'note' ? 1.9 : kind === 'paper' ? 1.2 : 0 })
+    const x = next[side][back] + b.w / 2
+    next[side][back] += b.w + 1.4
+    sign(site, text, kind, k * x, z - 5 - back * 9, { ...look, yaw: south + k * -0.22, y: kind === 'label' ? 3.6 : kind === 'tape' || kind === 'note' ? 1.9 : kind === 'paper' ? 1.2 : 0 })
     yield
   }
 }
 
-const COLOURS: readonly RGB[] = [hex(0xe0523f), hex(0x3f8fd8), hex(0xf0b32c), hex(0x4aa35a)]
-/** Four wooden pegs who read the wall aloud. What they say is the page's. */
-export const PEGS: readonly V3[] = [[-7.4, 0, NORTH - 27], [-5.2, 0, NORTH - 28.6], [5.6, 0, NORTH - 28.4], [8, 0, NORTH - 27]]
-const pegs: Actor<{ hop: number }> = {
-  id: 'pegs', at: [0, 0, NORTH - 28], wakes: 90,
-  begin: () => ({ hop: 0 }),
-  step(me, s) { me.hop = s.tick },
-  heard(me, s) { me.hop = s.tick },
-  body: () => PEGS.map((o) => ({ shape: 'post', f: turned(add(o, [0, 0.8, 0]), 0), half: [0.4, 0.8, 0.4], floor: 'wood' as const, bounce: 0.4 })),
+/** Mom, the kid, Grandma and the dog read the wall aloud, all at once. What they say is the page's (part.tsx). */
+export const READERS: readonly V3[] = [[-7.6, 0, NORTH - 26.6], [-5.4, 0, NORTH - 28.4], [5.4, 0, NORTH - 28.4], [7.8, 0, NORTH - 26.8]]
+const DRAW = [mom, kid, grandma, dog]
+const readers: Actor<{ since: number }> = {
+  id: 'readers', at: [0, 0, NORTH - 28], wakes: 90,
+  begin: () => ({ since: 0 }),
+  step(me, s) { me.since = s.tick },
+  body: () => READERS.map((o) => ({ shape: 'post', f: turned(add(o, [0, 0.9, 0]), 0), half: [0.5, 0.9, 0.5], floor: 'cloth' as const, bounce: 0.4 })),
   draw(me, sink, s) {
-    PEGS.forEach((o, i) => {
-      const t = (me.hop / 60 + i * 0.37) % 1.5, up = t < 0.35 ? 1.4 * t * (0.35 - t) * 5 : 0
-      const yaw = Math.atan2(-(s.ride.at[2] - o[2]), s.ride.at[0] - o[0])
-      const f = turned(add(o, [0, up, 0]), yaw), c = COLOURS[i], high = [1.7, 1.25, 1.55, 1.9][i]
-      const ring = (y: number, r: number, paint?: RGB) => ({ o: add(f.o, f.y, y * high), x: f.x, z: f.z, rx: r, rz: r, c: paint })
-      tube(sink, [ring(0, 0.4), ring(0.5, 0.33), ring(0.6, 0.2), ring(0.62, 0.3), ring(0.8, 0.36), ring(0.95, 0.26), ring(1, 0.05)], { c, segs: 14 })
-      for (const k of [-1, 1]) ball(sink, { ...f, o: add(add(f.o, f.y, high * 0.82), add([f.x[0] * 0.33, f.x[1] * 0.33, f.x[2] * 0.33], f.z, k * 0.13)) }, [0.045, 0.07, 0.05], INK, 0, 6)
+    READERS.forEach((o, i) => {
+      // Half turned to the wall, half to whoever comes.
+      const to = Math.atan2(-(s.ride.at[2] - o[2]), s.ride.at[0] - o[0]), yaw = i < 2 ? 0.5 : Math.PI - 0.5
+      const t = me.since / 60 + i * 1.7, look = Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw))
+      DRAW[i](sink, turned(o, yaw), { talk: Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.3)), look: Math.max(-1.1, Math.min(1.1, look * (Math.sin(t * 0.8) > -0.3 ? 1 : 0))), point: i === 1 ? Math.max(0, Math.sin(t * 0.9)) : 0 })
     })
   },
 }
@@ -75,6 +73,7 @@ export function street({ text, kind, board: small }: Typed): MapDef {
       }),
       ...STOPS.map(([id, file, words, kind, update], i) => place(id, file, i + 1, function* (site) {
         const z = START - LONG * i
+        site.spot(id, 0, z + 20, north)
         title(site, words, kind, { x: 0, z, yaw: south, update, seed: i + 3 })
         yield
         yield* beside(site, TEXTS[id], z - 6)
@@ -90,7 +89,7 @@ export function street({ text, kind, board: small }: Typed): MapDef {
           rows.forEach((row, i) => write(s, south(0, 12.4 - i * 2, NORTH - 32), row, { high: 1, seed: i + 1 }))
           for (const far of [0, 1, 2] as const) write(s, south(0, 4.4 - far * 1.4, NORTH - 32), 'The quick brown mouse jumps over the lazy flamingo!', { high: 0.62, seed: 5 + far, far })
         }, { solid: true, floor: 'paper' })
-        site.actor(pegs)
+        site.actor(readers)
         site.spot('hand', 0, NORTH - 12, north)
       }),
     ],
