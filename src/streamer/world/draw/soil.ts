@@ -34,10 +34,11 @@ ${AIR}
 in vec3 P;
 uniform sampler2D bed;    // the slope towards x and z, the height, how hollow it is
 uniform sampler2D floors; // colour, and floor with 16 times its neighbour, FINER times as fine as the land
-uniform sampler2D shares; // how much of a point is its own floor
+uniform sampler2D shares; // how much of a point is its own floor, and which has the rest
 uniform sampler2D places;
 const float STUFFS[${FLOORS.length}]=float[${FLOORS.length}](${FLOORS.map((f) => `${SOIL[f][0]}.`).join()});
 out vec4 color;
+uniform bool holes;
 ${COMMON}
 ${CARDBOARD}
 void main(){
@@ -45,6 +46,7 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   vec2 g=(P.xz+lay.x)/lay.y;
+  if(holes&&texelFetch(places,ivec2(floor(g)),0).g>.5) discard;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 n=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
   vec3 big=blots(P.xz/71.), mid=blots(P.xz/17.);
@@ -53,7 +55,7 @@ void main(){
   vec2 bent=g*${FINER}.+(vec2(mid.r,big.b)-.5)*1.1;
   ivec2 m=ivec2((int(lay.z)-1)*${FINER}), o=clamp(ivec2(floor(bent+.5)),ivec2(0),m);
   vec4 f=texelFetch(floors,o,0);
-  float id=mod(floor(f.a*255.+.5),16.), other=id, edge=9.;
+  float id=floor(f.a*255.+.5), other=id, edge=9.;
   bool verge=texelFetch(shares,o,0).r<.999;
   vec3 c;
   if(!verge){
@@ -71,13 +73,14 @@ void main(){
     for(int j=0;j<3;j++) for(int i=0;i<3;i++){
       ivec2 at=clamp(o+ivec2(i-1,j-1),ivec2(0),m);
       vec4 q=texelFetch(floors,at,0);
-      float both=floor(q.a*255.+.5), k=mod(both,16.), v=w[i].x*w[j].y, own=min(texelFetch(shares,at,0).r*1.004,1.);
+      vec2 part=texelFetch(shares,at,0).rg;
+      float k=floor(q.a*255.+.5), v=w[i].x*w[j].y, own=min(part.r*1.004,1.);
       int n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
       who[n]=k;
       say[n]+=v*own;
       sum[n]+=vec4(q.rgb,1.)*(v+1e-4);
       if(own<1.){
-        k=floor(both/16.);
+        k=floor(part.g*255.+.5);
         n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
         who[n]=k;
         say[n]+=v*(1.-own);
@@ -93,11 +96,11 @@ void main(){
     c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
     edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
   }
-  bool wild=id<4.5&&id>.5;
+  bool wild=(id<4.5&&id>.5)||id==15.;
   vec4 D=vec4(0.,0.,0.,1.);
   int whose=int(texelFetch(places,clamp(ivec2(floor(g+.5)),ivec2(0),ivec2(int(lay.z)-1)),0).r*255.+.5);
   if(whose<${MOST_PLACES}) D=spots[whose];
-  float ahead=finished(P,D);
+  float ahead=min(finished(P,D),eatenHere(P));
 #if AS_GREY
   ahead=-99.;
 #endif
@@ -150,6 +153,7 @@ void main(){
       }
     }
     if(id==13.||id==14.) gloss=1.;
+    if(id==15.) gloss=.85;
     // A pen went round it.
     float wide=max(.075+.05*(mid.r-.5),px*.55);
     float line=(1.-smoothstep(wide,wide+max(px,.035),edge))*(1.-smoothstep(45.,150.,far));
