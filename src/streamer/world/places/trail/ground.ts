@@ -21,10 +21,12 @@ export const roads: readonly Road[] = [
   { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
-  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 2.75, 78], [-222, 88], [-236, 97], [-246, 104], [-246, 118]] },
-  { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-236, 3.05, 76.5]] },
-  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.6], [-238, 33], [-256, 14], [-288, 8], [-309, 19]] },
+  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 2.8, 77.6], [-215.8, 2.95, 80.5], [-222, 89], [-236, 97], [-246, 104], [-246, 118]] },
+  { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-235.8, 3.2, 79], [-236, 3.05, 76.6]] },
+  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-288, 8], [-309, 19]] },
 ]
+
+const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])[] = [[-215, 78.5, 2.8, 23], [-236, 78, 3.05, 15], [-236, 40, 3.05, 17]]
 
 /** How far a point is from the main street, which is level. */
 const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
@@ -35,7 +37,10 @@ export function land(x: number, z: number, y: number): number {
   const hill = HILL.high * (1 - rise(3, HILL.r + 3, Math.hypot(x - HILL.x, z - HILL.z)))
   // The waves run out at the hill, and at the trough: the train goes round on the level, and the oxen stand on it.
   const calm = rise(HILL.r + 18, HILL.r + 34, Math.hypot((x - HILL.x) * 0.87, z - HILL.z)) * rise(2, 16, Math.hypot(Math.max(0, Math.abs(x + 200) - 14), Math.max(0, Math.abs(z - 112) - 7)))
-  return mix(y, Math.max(y + wave * calm, 6.2 * rise(2.5, 5, y) + hill), beyond(x, z))
+  let out = Math.max(y + wave * calm, 6.2 * rise(2.5, 5, y) + hill)
+  // Down to the water: where the wagons went in, and at both ends of the footbridge.
+  for (const [fx, fz, low, wide] of FORDS) out = mix(Math.min(low, out), out, rise(2.5, wide, Math.hypot(x - fx, z - fz)))
+  return mix(y, out, beyond(x, z))
 }
 
 /** Is a point the prairie's? Gold up to its wandering edge, on this side of the river. */
