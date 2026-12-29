@@ -189,7 +189,8 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry
       }
       // Two edges flow into one where roads meet.
       const was = edge[at]
-      if (out < was) owner[at] = who
+      // Where a later road joins it, an earlier one keeps its own floor.
+      if (out < was && was >= 0) owner[at] = who
       const h = Math.abs(level[at] - lift[at]) < 1.5 && was < Infinity ? Math.max(0, 5 - Math.abs(was - out)) / 5 : 0
       edge[at] = Math.min(was, out) - h * h * 1.25
       if (out < was) level[at] = lift[at]
@@ -197,13 +198,21 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry
     }
     yield
   }
+  for (let at = 0; at < all; at++) if (sum[at] > 0) land.y[at] = mix(land.y[at], high[at] / sum[at], most[at])
+  yield
   for (let j = 0; j < side; j++) {
     for (let i = 0; i < side; i++) {
       const at = j * side + i
       road[at] = Math.min(24, edge[at])
-      if (sum[at] > 0) land.y[at] = mix(land.y[at], high[at] / sum[at], most[at])
       if (edge[at] >= 0) continue
       const [x, z] = [i * cell - half, j * cell - half]
+      const y = land.y[at]
+      // Where one road breaks off over another there is a wall between them, and nobody drives on that.
+      if (Math.max(Math.abs(land.y[at + 1] - y), Math.abs(land.y[at - 1] - y), Math.abs(land.y[at + side] - y), Math.abs(land.y[at - side] - y)) > cell * 0.9) {
+        road[at] = 0.6
+        paintAt(land, at, { floor: 'stone' })
+        continue
+      }
       const how = lines[owner[at]].road.paint ?? ROAD
       paintAt(land, at, typeof how === 'function' ? how(x, z) : how)
     }

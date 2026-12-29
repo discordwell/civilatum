@@ -4,6 +4,7 @@ import { MAPS } from '../maps'
 import { create, step } from '../ride'
 import type { World } from '../types'
 import { buildWorld } from './build'
+import { follow } from './pilot'
 
 const id = process.argv[2] ?? 'island'
 const run = (): { w: World; all: number; longest: number; slices: number } => {
@@ -27,7 +28,6 @@ console.log(`${w.blocks.length} blocks with ${still} triangles, ${w.copies.lengt
   `${w.actors.length} actors, ${w.loose.length} loose, ${Object.keys(w.spots).length} spots`)
 if (cold.w.land.y.some((v, i) => v !== w.land.y[i] && v === v)) console.log('NOT THE SAME TWICE')
 
-/** Steers to a point 7 m on along the way; what the job `ride` calls a careful person. */
 for (const way of Object.values(w.ways)) {
   const p = way.points
   let [long, steep] = [0, 0]
@@ -36,22 +36,18 @@ for (const way of Object.values(w.ways)) {
     long += d
     steep = Math.max(steep, Math.abs(p[i][1] - p[i - 1][1]) / (d || 1))
   }
-  const line = `${way.id.padEnd(12)} ${long.toFixed(0).padStart(5)} m, at most ${((Math.atan(steep) * 180) / Math.PI).toFixed(1)} degrees`
   const s = create(w, { seed: 1, ride: 'wheel', at: { at: p[0], yaw: Math.atan2(p[0][2] - p[2][2], p[2][0] - p[0][0]) } })
-  let [k, t, falls, stuck] = [0, 0, 0, 0]
+  let [k, t, falls, waits] = [0, 0, 0, 0]
   let fell = false
-  while (k < p.length - 1 && t < 60 * 240 && stuck < 60 * 12) {
-    const { at, yaw } = s.ride
-    let on = k
-    while (on < p.length - 1 && Math.hypot(p[on][0] - at[0], p[on][2] - at[2]) < 6) on++
-    stuck = on === k ? stuck + 1 : 0
-    k = on
-    const turn = Math.atan2(at[2] - p[k][2], p[k][0] - at[0]) - yaw
-    const off = Math.atan2(Math.sin(turn), Math.cos(turn))
-    step(w, s, { drive: 1, lean: off > 0.1 ? -1 : off < -0.1 ? 1 : 0 })
+  while (k < p.length - 1 && t < 60 * 240 && waits < 60 * 12) {
+    const go = follow(s, { ...way, loop: false }, k)
+    waits = go.k === k ? waits + 1 : 0
+    k = go.k
+    step(w, s, go.input)
     if (s.fall && !fell) falls++
     fell = !!s.fall
     t++
   }
-  console.log(`${line}  ${k >= p.length - 1 ? `rolled in ${(t / 60).toFixed(0)} s` : `STUCK at ${s.ride.at.map((v) => v.toFixed(0))}`}, ${falls} falls`)
+  console.log(`${way.id.padEnd(14)} ${long.toFixed(0).padStart(5)} m, at most ${((Math.atan(steep) * 180) / Math.PI).toFixed(1).padStart(4)} degrees  ` +
+    `${k >= p.length - 1 ? `rolled in ${(t / 60).toFixed(0)} s` : `STUCK at ${s.ride.at.map((v) => v.toFixed(0))}`}, ${falls} falls`)
 }

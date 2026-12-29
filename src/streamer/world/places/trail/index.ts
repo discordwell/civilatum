@@ -9,7 +9,7 @@ const HILL = { x: -246, z: 120, r: 15, high: 6 }
 
 const roads: readonly Road[] = [
   { id: 'trail.west', wide: 5, paint: dirt, points: [[-188, 97], [-214, 95], [-232, 87], [-262, 88], [-281, 102]] },
-  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 77], [-222, 88], [-236, 97], [-246, 103], [-246, 118]] },
+  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, bridge: false, points: [[-216, 81], [-222, 88], [-236, 97], [-246, 103], [-246, 118]] },
   { id: 'trail.north', wide: 3, paint: dirt, points: [[-232, 87], [-236, 74], [-236, 44], [-237, 34], [-256, 14], [-288, 8], [-312, 20]] },
 ]
 
