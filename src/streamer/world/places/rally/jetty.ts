@@ -6,7 +6,7 @@ import { POND } from './land'
 // on the island each falls once the wheel has left it.
 
 const FROM: V3 = [288.6, 5.95, 158.4]
-const TO: V3 = [261.2, 4.45, 112.6]
+const TO: V3 = [256.4, 4.5, 114.6]
 export const JETTY = { from: FROM, to: TO, long: Math.hypot(TO[0] - FROM[0], TO[2] - FROM[2]), yaw: Math.atan2(FROM[2] - TO[2], TO[0] - FROM[0]), step: 1.24 } as const
 export const PLANKS = Math.floor(JETTY.long / JETTY.step)
 /** The middle of the top of plank `i`, from the road by the sea. */

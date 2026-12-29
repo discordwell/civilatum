@@ -14,7 +14,7 @@ const HOLDS = 46, FALLS = 30, HOME = 60 * 9
 const middle = Math.floor(PLANKS / 2)
 const gone = (i: number): boolean => i >= middle - 1 && i < middle + 2
 
-interface Planks { /** The tick at which each was stepped on, 0 for not. */ trod: number[]; last: number; /** He is in the water: then they are not there for him, or he would knock his head on them. */ under: boolean }
+interface Planks { /** The tick at which each was stepped on, 0 for not. */ trod: number[]; last: number; /** He is in the water: then they are not there for him, or he would knock his head on them. */ under: boolean; near: boolean }
 const frames: readonly Frame[] = Array.from({ length: PLANKS }, (_, i) => turned(plankAt(i), JETTY.yaw, 0, Math.atan((JETTY.to[1] - JETTY.from[1]) / JETTY.long)))
 const G = 14
 
@@ -26,8 +26,8 @@ function low(i: number, since: number): number {
 }
 
 export const planks: Actor<Planks> = {
-  id: 'rally.planks', at: plankAt(middle), wakes: 70, seen: 190,
-  begin: () => ({ trod: Array(PLANKS).fill(0), last: 0, under: false }),
+  id: 'rally.planks', at: plankAt(middle), wakes: 230, seen: 230,
+  begin: () => ({ trod: Array(PLANKS).fill(0), last: 0, under: false, near: false }),
   step(me, s) {
     const r = s.ride
     const [dx, dz] = [r.at[0] - JETTY.from[0], r.at[2] - JETTY.from[2]]
@@ -36,6 +36,7 @@ export const planks: Actor<Planks> = {
     const on = Math.abs(off) < 1.6 && i >= 0 && i < PLANKS
     if (on) me.last = s.tick
     me.under = r.at[1] < 4
+    me.near = Math.abs(off) < 12 && along > -12 && along < JETTY.long + 12
     if (on && !r.air && !gone(i) && !me.trod[i] && Math.abs(r.at[1] - plankAt(i)[1]) < 0.4) me.trod[i] = s.tick
     // Everybody home, one after the other, from the shore.
     if (s.tick - me.last > HOME && s.tick % 7 === 0) {
@@ -43,7 +44,7 @@ export const planks: Actor<Planks> = {
       if (k >= 0) me.trod[k] = 0
     }
   },
-  body: (me): Body[] => me.under ? [] : frames.flatMap((f, i): Body[] => (gone(i) || (me.trod[i] && me.last - me.trod[i] > HOLDS + 3) ? []
+  body: (me): Body[] => me.under || !me.near ? [] : frames.flatMap((f, i): Body[] => (gone(i) || (me.trod[i] && me.last - me.trod[i] > HOLDS + 3) ? []
     : [{ shape: 'box', f: { ...f, o: [f.o[0], f.o[1] - 0.09, f.o[2]] }, half: [JETTY.step / 2 + 0.01, 0.09, 1], floor: 'wood' }])),
   draw(me, sink, s) {
     for (const [i, f] of frames.entries()) {
