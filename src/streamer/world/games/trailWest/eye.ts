@@ -12,7 +12,7 @@ import { TALL } from './tower'
 interface View { round: number; far: number; up: number; aim: number; ahead: number }
 const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 /** Before he has said W, one sees the name of the game; through a shed it follows him straight and low. */
-const FIRST: View = { round: 0.62, far: 20, up: 11, aim: 7.4, ahead: 9 }
+const FIRST: View = { round: 0.6, far: 21, up: 13.5, aim: 7, ahead: 9 }
 const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
 /** At the bank, where Greg thinks about it and then flies over everybody's heads. */
 const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
