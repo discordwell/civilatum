@@ -602,6 +602,8 @@ export interface State {
   gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
+  /** He plays in an arcade machine: the keys are that game's, and so is Esc. isle/Arcade.tsx */
+  inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
   /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
