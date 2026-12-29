@@ -456,6 +456,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
+  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
+  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
   /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
@@ -489,7 +491,16 @@ export interface Fall {
   caught?: { from: V3; at: V3; tick: number }
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
-export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
+export interface Loose {
+  i: number
+  at: V3
+  q: Quat
+  v: V3
+  w: V3
+  quiet: number
+  /** Somebody carries it, or it flies by his hand: nothing touches it, and it stays where he puts it. By places/plate. */
+  held?: boolean
+}
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
 

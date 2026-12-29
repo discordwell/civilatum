@@ -1,7 +1,8 @@
 import { atIn, cross, mul, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { measure } from '../../signs/hand'
 import { say } from '../../ride/moments'
 import type { Actor, Body, State, V3 } from '../../types'
-import { behind, front, hasty, pen, rect, sheet, tape, PAPER, type Outline } from './paper'
+import { behind, board, front, hasty, pen, rect, sheet, tape, PAPER, type Outline } from './paper'
 
 // Flats: upright sheets of cardboard, hinged at their foot, as on a stage. One that is let go of topples, slaps down, and lies
 // there to be driven over. One that stands before the next takes it with it.
@@ -130,10 +131,8 @@ export function boards(f: Flat): readonly (readonly [x: number, y: number, w: nu
 function bodies(f: Flat, now: Now): Body[] {
   const [over, fast, , free] = now
   const lying = Math.abs(over) > DOWN - 0.05
-  if (f.hangs || (!lying && (free || f.foot !== 'holds'))) {
-    // Nothing one could bump into; but what flies past it feels it come.
-    return []
-  }
+  // What falls or gives way is nothing one could bump into.
+  if (f.hangs || (!lying && (free || f.foot !== 'holds'))) return []
   const g = frameOf(f, now)
   return boards(f).map(([x, y, w, h]): Body => ({
     shape: 'box', f: { ...g, o: atIn(g, [0, y, -x]) }, half: [THICK / 2, h / 2, w / 2], floor: 'card',
@@ -152,9 +151,10 @@ function drawn(f: Flat, i: number): Sink {
   made.set(name, (part = new Sink()))
   const g = turned([0, 0, 0], 0)
   const shape = f.shape ?? outlineOf(f, i)
-  sheet(part, g, shape, THICK)
+  sheet(part, g, shape, THICK, board(i))
   const room = f.door ? f.high - f.door[1] - 1 : f.high * 0.8
-  const high = f.letters ?? Math.min(f.high * 0.42, room)
+  // He began too big, but not by much.
+  const high = f.letters ?? Math.min(f.high * 0.42, room, (f.wide * 0.98) / (measure(f.text, 1).w))
   const y = f.high * (f.word ?? 0.52)
   pen(part, front(g, 0, f.door ? (f.high + f.door[1]) / 2 : y, THICK), f.text, { high, wide: f.wide * 0.86, lines: 1, crowd: true, seed: i + 3 })
   // What holds it, on its back: a strut on tape.
