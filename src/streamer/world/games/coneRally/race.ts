@@ -1,3 +1,4 @@
+import { say } from '../../ride/moments'
 import type { Car, Input, State, World } from '../../types'
 import { stepBugs } from './bugs'
 import { stepCare } from './care'
@@ -39,7 +40,7 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
   s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
+  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, coned: 0, knows: [level > 0, level > 0], seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -60,7 +61,13 @@ export function step(r: Rally, s: State, w: World): void {
   }
   for (; r.moved < s.loose.length; r.moved++) {
     const { at } = s.loose[r.moved]
-    if (!r.done && Math.hypot(at[0] - s.ride.at[0], at[1] - s.ride.at[1], at[2] - s.ride.at[2]) < 5) r.cones++
+    if (r.done || Math.hypot(at[0] - s.ride.at[0], at[1] - s.ride.at[1], at[2] - s.ride.at[2]) > 5) continue
+    r.cones++
+    // One he hits hard comes down on his head, now and then.
+    if (r.time > 400 && s.ride.v > 20 && !s.held && !r.flew && r.coned <= 0 && s.tick + r.coned > CONED) {
+      r.coned = s.tick
+      say(s, 'coned', 3, s.ride.at)
+    }
   }
   const was = r.gone
   if (!r.hop) whereabouts(r, s, t)
@@ -90,6 +97,9 @@ function whereabouts(r: Rally, s: State, t: Track) {
   r.gone += gap(t, r.s, to)
   Object.assign(r, { s: to, off: 0 })
 }
+/** Ticks from one to the next. */
+const CONED = 720
+
 /** Past that point by now. Whoever cut a corner is still past it. */
 const over = (was: number, now: number, at: number) => now >= at && was < at + 40
 
@@ -97,6 +107,7 @@ const over = (was: number, now: number, at: number) => now >= at && was < at + 4
 const LIFTS = [1, 0.7, 0.5, 0.3]
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
   r.raw = input
+  r.knows = [r.knows[0] || (input.drive ?? 0) > 0, r.knows[1] || !!input.lean]
   if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
   // Over the line he lets it roll.
   if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }

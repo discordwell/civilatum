@@ -29,11 +29,18 @@ export const Over: NonNullable<Game<Rally>['Over']> = ({ r, s, press }) => {
         <Marker text={NTH[r.place]} high="calc(var(--big) * 0.36)" fat={1.3} colour="#fff5d7" edge="#101e4a" />
       </div>
     </>}
+    {!r.done && <Keys r={r} />}
     {r.wrong && <div className="rally-back"><Marker text="BACK" high="calc(var(--big) * 1.1)" fat={1.4} /></div>}
     {e >= END.wipe && e < END.shown + 16 && <Wipe at={(e - END.wipe) / (END.cut - END.wipe)} away={(e - END.cut) / (END.shown + 16 - END.cut)} />}
     {e >= END.strip && <Result r={r} />}
     {r.paused && <button className="rally-pause" onClick={() => press('p')} aria-label="Go on"><Cone text="PAUSE" /></button>}
   </div>
+}
+
+/** The keys, for whoever has sat there for a while and not pressed one. */
+function Keys({ r }: { r: Rally }) {
+  const keys = !r.knows[0] ? (r.t > 300 ? ['W'] : []) : !r.knows[1] && r.gone > 30 ? ['A', 'D'] : []
+  return keys.length ? <div className="rally-keys">{keys.map((k) => <kbd key={k}><Marker text={k} high="calc(var(--h) * 1.5)" fat={1.3} /></kbd>)}</div> : null
 }
 
 /** So much of its own height it is over the picture, in percent. */

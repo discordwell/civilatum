@@ -4,6 +4,7 @@ import { DT } from '../../ride/carbody'
 import { angles, G } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Car, State, V3, World } from '../../types'
+import { spare, throwCone } from './cones'
 import { gap, pointAt, yawAt } from './course'
 import { trackFor, type Track } from './cups'
 import { KINDS, type Who } from './ducks'
@@ -19,9 +20,9 @@ const TIP = {
   /** Ticks he is stuck at most, and at least; and how long a duck waits for company. */
   most: 54, packs: 100, least: 26, waits: 62, ever: 130,
   /** Out again: ticks from one to the next, m/s, and how much more for each that was in it. */
-  apart: 5, fast: 23, more: 0.8, top: 27,
+  apart: 5, fast: 22.5, more: 0.6, top: 25.5,
   /** What he has over them, so that he flies past them and they past the picture. */
-  his: 1.5,
+  his: 1.2,
 }
 
 /** Where each is pressed to: round the axis from the floor, and metres before the end. He has the floor. */
@@ -125,7 +126,7 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     if (one.out) continue
     const o = all.find((q) => q.who === one.who)!
     if (c.pops && s.tick >= c.pops + i * TIP.apart) {
-      shoot(r, c, one, o, s, t, n)
+      shoot(r, c, one, o, s, w, t, n)
       continue
     }
     const u = clamp((s.tick - one.tick) / one.takes), near = u * (2 - u)
@@ -157,7 +158,7 @@ function turnedTo(f: Frame): Frame {
 }
 
 /** Out of the tip: high enough for the other side of the gap, each in the direction in which it was pressed. */
-function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: Track, n: number) {
+function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, w: World, t: Track, n: number) {
   one.out = s.tick
   r.out[one.who] = s.tick
   const his = one.who === HIM
@@ -178,7 +179,16 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: 
   else {
     s.held = null
     r.flew = s.tick
+    s.act = { kind: 'look', tick: s.tick }
+    if (r.coned > 0) lift(r, s, w)
   }
+}
+
+/** The cone on his head stays behind in the air. */
+function lift(r: Rally, s: State, w: World) {
+  const [x, y, z] = s.ride.at, c = s.ride as Car
+  throwCone(s, spare(w, r.spares++), [x, y + 4, z], [c.v * Math.cos(c.yaw) * 0.55, 7, -c.v * Math.sin(c.yaw) * 0.55], [3, 5, 4])
+  r.coned = -s.tick
 }
 
 /** The other way round one flies into the tip: from the lip on he is drawn to its middle. */

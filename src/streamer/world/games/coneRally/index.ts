@@ -1,3 +1,5 @@
+import { add } from '../../../deadwatch/ending/mesh'
+import { cone } from '../../../roll/props/road'
 import { hero } from '../../hero'
 import { squash } from '../../land/stage'
 import { frameOf, HUGE } from '../../ride/cars'
@@ -30,7 +32,12 @@ export const coneRally: Game<Rally> = {
   },
   hero(r, sink, s, w, shot) {
     const from = sink.n
-    hero(sink, s, w, shot)
+    const top = hero(sink, s, w, shot)
+    if (r.coned > 0 && s.ride.kind === 'car' && !s.fall) {
+      // It has come down over his helmet; he drives on with it.
+      const u = Math.min(1, (s.tick - r.coned) / 16), f = frameOf(s.ride)
+      cone(sink, { ...f, o: add(top, f.y, 3 * (1 - u * u) - 0.36 + 0.03 * Math.sin(s.tick * 0.7)) }, 0.92)
+    }
     if (s.ride.kind === 'car' && s.bugs.includes('hugeCar')) squash(sink, from, frameOf(s.ride), [HUGE, HUGE, HUGE])
     drawEnd(sink, r, s, w, true)
   },

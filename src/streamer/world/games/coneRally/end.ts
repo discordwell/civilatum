@@ -49,6 +49,7 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     r.order = order(r, s)
     r.best = r.records.best[r.cup] = r.best ? Math.min(r.best, r.time) : r.time
     if (r.order[0] === 'him') r.records.gold[r.cup] = true
+    s.act = { kind: r.order.indexOf('him') < 3 ? 'cheer' : 'shrug', tick: s.tick }
     say(s, 'finish', r.order[0] === 'him' ? 5 : 4, s.ride.at, r.order.indexOf('him') + 1)
   }
   if (e < END.cut) return
@@ -56,8 +57,10 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     r.order = order(r, s)
     s.fall = null
     s.held = 'rally.end'
+    s.act = null
     r.hop = null
     r.cork = null
+    r.coned = 0
     away(s, w)
     sweep(s, w, t)
   }

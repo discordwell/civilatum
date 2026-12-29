@@ -52,8 +52,4 @@ export function throwCone(s: State, i: number, at: V3, v: V3, w: V3, q: Quat = [
   else s.loose[k] = l
 }
 /** The next spare that is still out of sight, by its number in the world; the oldest one again when all are out. */
-export function spare(w: World, s: State, used: number): number {
-  const first = w.loose.findIndex((l) => l.kind.id === RACE_CONE.id && l.at[1] === AWAY)
-  void s
-  return first + (used % SPARES)
-}
+export const spare = (w: World, used: number): number => w.loose.findIndex((l) => l.kind.id === RACE_CONE.id && l.at[1] === AWAY) + (used % SPARES)

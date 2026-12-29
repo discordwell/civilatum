@@ -96,6 +96,10 @@ export interface Rally {
   cones: number
   /** So many things had been moved a tick ago. */
   moved: number
+  /** The tick at which a cone landed on his own head, below 0 once he has lost it again. */
+  coned: number
+  /** He has pressed W, and A or D: then nobody has to show him. */
+  knows: [w: boolean, ad: boolean]
   best: number
   paused: boolean
   /** He is in the giant cone: no rain, and the band sounds as from a bucket. */
