@@ -312,7 +312,7 @@ const beside: Lens = {
   eye(s) {
     const o = s.fall ? s.fall.him.at : s.ride.at
     const high = s.rider ? 1.7 : 0
-    return { at: [o[0] - 12.5, Math.max(o[1], 1) + 4.6 + high, o[2] + 6.5], aim: [o[0] + 3, Math.max(o[1], 1) + 3 + high, o[2] + 0.2], up: [0, 1, 0], wide: 0.92 }
+    return { at: [o[0] - 13.3, Math.max(o[1], 1) + 4.8 + high, o[2] + 7], aim: [o[0] + 3.4, Math.max(o[1], 1) + 3 + high, o[2] + 0.9], up: [0, 1, 0], wide: 0.92 }
   },
 }
 

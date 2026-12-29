@@ -108,7 +108,7 @@ export function* scenery(site: Site): Generator<void, void, void> {
   site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
   // On its far side, where one reads it and it is never before the eye.
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -212.2, 80.6, { yaw: -2.6 })
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -210.4, 81.8, { yaw: -2.5 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
