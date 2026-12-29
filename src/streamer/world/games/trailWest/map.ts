@@ -37,7 +37,7 @@ const trailwest: MapDef = {
   land,
   paint: (x, z) => {
     if (x < EDGE) return { floor: 'plate', tint: TINT.grey }
-    const off = Math.abs(river.near(x, z).u)
+    const off = Math.abs(river.near(x, z, BANKS + 3).u)
     return off < BANKS + 2.6 || Math.hypot(x + 88, z - 44) < 17 ? SAND : GRASS
   },
   sea: null,
@@ -50,7 +50,7 @@ const trailwest: MapDef = {
     { id: 'west', points: over(west, 16, west.long - 38, land), wide: 7, paint: TRAIL, dish: 0 },
   ],
   waters: [{
-    id: 'river', y: WATER, box: [-120, -165, 110, 165], inside: (x, z) => Math.abs(river.near(x, z).u) < BANKS + 1.4,
+    id: 'river', y: WATER, box: [-120, -165, 110, 165], inside: (x, z) => Math.abs(river.near(x, z, BANKS + 2).u) < BANKS + 1.4,
     flow: (x, z) => {
       const { yaw } = river.at(river.near(x, z).d)
       return [Math.cos(yaw) * 5, -Math.sin(yaw) * 5]

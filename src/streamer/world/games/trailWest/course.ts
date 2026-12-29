@@ -39,8 +39,8 @@ export function land(x: number, z: number): number {
   y += 5.6 * Math.exp(-(((x - 101) / 19) ** 2)) * Math.exp(-(((z - 10) / 70) ** 2))
   for (const at of [-150, -182, -214]) if (Math.abs(x - at) < 13) y += 3 * Math.cos(((x - at) / 26) * Math.PI) ** 2 * Math.exp(-(((z + 2) / 46) ** 2))
   y = mix(y, PLATE.y, rise(-228, -248, x))
-  const off = Math.abs(river.near(x, z).u)
-  if (off > 62) return y
+  const off = Math.abs(river.near(x, z, 54).u)
+  if (off > 54) return y
   // The beach lies on the outside of the bend and rises slowly.
   const beach = 1 - rise(16, 34, Math.hypot(x + 84, z - 46))
   const bank = mix(BED, 0.75, rise(mix(9.5, 5, beach), mix(BANKS + 1, 19, beach), off))
