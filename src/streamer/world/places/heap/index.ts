@@ -9,6 +9,7 @@ import { covers } from './gate'
 import { pads } from './pad'
 import { ramp } from './ramp'
 import { screen } from './screen'
+import { strata } from './strata'
 import { sketch } from './sketch'
 import { tape } from './tape'
 
@@ -43,6 +44,7 @@ export const heap: Place = {
     pads(site)
     tape(site)
     yield
+    yield* strata(site)
     yield* basket(site)
     ramp(site)
     down(site)
