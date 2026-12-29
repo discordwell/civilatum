@@ -122,7 +122,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     // ---- the cars
     case 'crash': return [{ w: knock('sign', 1, take), kind: 'knock', weight: 3 }, { w: knock('door', 1, take), kind: 'knock', weight: 3 }, { w: knock('glass', 1, take), kind: 'knock', gain: 0.8, after: 0.04 }]
     case 'flip': return [...named('whoosh', take, 1, 1.2), ...(m.weight > 3 ? [him(sound('whee', take)!, 0.7)] : [])]
-    case 'trampoline': return named('boing', take, p, 1, { weight: 3 })
+    // The stunt lot's canvas says so itself.
+    case 'trampoline': return s.moments.some((k) => k.kind === 'boing' && Math.abs(k.tick - m.tick) < 8) ? [] : named('boing', take, p, 1, { weight: 3 })
     case 'push': return named('whoosh', take, 1, 1.2, { rate: 1.3 })
     case 'roof': case 'flop': return [{ w: knock(m.kind === 'roof' ? 'sign' : 'door', 0.6, take), kind: 'knock' }, ...(m.kind === 'roof' ? [him(sound('uhoh', take)!, 0.8, 0.2)] : [])]
     case 'wheels': return [...named('spring', take, 1), ...[0.05, 0.16, 0.3, 0.41].map((after) => ({ w: knock('tyre', 1, take + after * 100), kind: 'knock' as const, after, gain: 0.7 }))]
