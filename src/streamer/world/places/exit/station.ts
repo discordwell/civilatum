@@ -108,7 +108,7 @@ export const kioskSolid = (s: Sink, f = WORLD): void => {
 }
 
 /** 3 m along x, 4 along z, 4 high; its door is at +x and opens by `open` radians. */
-export function loo(s: Sink, f = WORLD, open = 0) {
+export function loo(s: Sink, f = WORLD, open: number | null = 0) {
   for (const [o, r] of [[[-1.44, 1.85, 0], [0.06, 1.85, 2]], [[0, 1.85, 1.94], [1.5, 1.85, 0.06]], [[0, 1.85, -1.94], [1.5, 1.85, 0.06]],
     [[1.44, 1.85, 1.5], [0.06, 1.85, 0.5]], [[1.44, 1.85, -1.5], [0.06, 1.85, 0.5]], [[1.44, 3.45, 0], [0.06, 0.25, 1]]] as const) box(s, at(f, [...o]), r, tin)
   // Ribs of tin, and a roof with a pipe.
@@ -123,6 +123,10 @@ export function loo(s: Sink, f = WORLD, open = 0) {
   block(s, at(f, [-1.2, 1.5, 0]), [0.18, 0.3, 0.42], white, 0.08, 1)
   line(s, f, [-1.05, 1.5, 0.36], [-1.05, 0.9, 0.36], 0.015, gold, 4)
   puff(s, at(f, [0, 3.4, 0]), [0.14, 0.17, 0.14], LAMP, 8, STUFF.glow)
+  if (open !== null) looDoor(s, f, open)
+}
+/** Its door alone. */
+export function looDoor(s: Sink, f: typeof WORLD, open: number) {
   const door = at(f, [1.46, 1.62, -1], -open)
   box(s, at(door, [0, 0, 1]), [0.06, 1.58, 0.98], orange)
   for (const y of [-0.9, 0.9]) box(s, at(door, [0.07, y, 1]), [0.02, 0.09, 0.9], wheat)
@@ -131,7 +135,11 @@ export function loo(s: Sink, f = WORLD, open = 0) {
   puff(s, at(door, [0.06, 1.18, 1]), [0.03, 0.2, 0.2], ink, 10, 0, 4)
   puff(s, at(door, [0.075, 1.24, 1.09]), [0.025, 0.17, 0.17], orange, 10, 0, 4)
 }
-export const looSolid = (s: Sink, f = WORLD): void => box(s, at(f, [0, 2, 0]), [1.52, 2, 2.02], tin)
+/** What one bumps into; its door is somebody's own (folk.ts). */
+export const looWalls = (s: Sink, f = WORLD): void => {
+  for (const [o, r] of [[[-1.44, 2, 0], [0.1, 2, 2.02]], [[0, 2, 1.94], [1.52, 2, 0.1]], [[0, 2, -1.94], [1.52, 2, 0.1]], [[1.44, 2, 1.5], [0.1, 2, 0.52]], [[1.44, 2, -1.5], [0.1, 2, 0.52]],
+    [[1.44, 3.5, 0], [0.1, 0.4, 1]], [[0.1, 3.9, 0], [1.8, 0.1, 2.2]]] as const) box(s, at(f, [...o]), r, tin)
+}
 
 /** What one reads from the road: a board of 4 x 3 m on a post, its foot at the origin, the writing on +x and on -x. */
 export const PRICE = { y: 7.2, high: 1.5, wide: 2.1, out: 0.24 }

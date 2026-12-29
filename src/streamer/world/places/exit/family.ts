@@ -13,7 +13,7 @@ import { THINGS, thing, type ThingId } from './luggage'
 
 /** Where the wagon goes: along the main road past the canopy, left, past the storm and the house, and back. */
 const [a, b, c, d, e, g, h] = [by(33, 4.1), by(40, 2.7), by(49, 2.5), by(58, 2.5), by(72, 2.4), by(86, 2.2), by(97, 1.6)]
-const LINE: readonly (readonly [number, number])[] = [a, b, c, d, e, g, h, [-223.5, -169.5], [-226.6, -161], [-228.4, -149], [-229, -137], [-226.5, -126], [-219.5, -118],
+export const LINE: readonly (readonly [number, number])[] = [a, b, c, d, e, g, h, [-223.5, -169.5], [-226.6, -161], [-228.4, -149], [-229, -137], [-226.5, -126], [-219.5, -118],
   [-209, -114.4], [-197, -113.6], [-186, -117.4], [-177, -121.6], [-169, -124.6], [-162.8, -126.8], [-160.4, -131.2]]
 const PACE = { road: 7, bend: 4.4, pump: 3, gains: 2.6, brakes: 6 }
 const DT = 1 / 60

@@ -1,13 +1,12 @@
 import { add, atIn, box, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { deckChair } from '../../../roll/props/family'
-import { at, block, face, gold, green, ink, line, metal, oak, orange, pink, puff, red, sides, tri, wheat, white } from '../../../roll/props/kit'
+import { at, block, face, gold, green, ink, line, metal, oak, orange, puff, red, sides, tri, wheat, white } from '../../../roll/props/kit'
 import { hash, hills } from '../../land/noise'
 import { write } from '../../signs'
 import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
 import { by, END, gone, HIGH, HOUSE, onRoad, SAND, toBay, YAW } from './ground'
-import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, table, tumbleweed } from './roadside'
-import { canopy, canopySolid, kiosk, kioskSolid, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
+import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
+import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
 
 // All of the desert that stands still.
@@ -19,6 +18,7 @@ export const beside = (along: number, right: number, more = 0, y = HIGH): Frame 
 }
 export const CANOPY_AT = { along: 49, right: 13.4 }
 export const canopyFrame = beside(CANOPY_AT.along, CANOPY_AT.right)
+export const MAST: V3 = [7.6, 7, -4.4]
 export const PUMP_AT = beside(47.5, 11.6, -Math.PI / 2)
 export const LOO_AT: Frame = turned([-176, HIGH, -169], Math.PI)
 
@@ -73,6 +73,18 @@ function station(site: Site) {
     }
   }, { seen: 500 })
   site.draw((s) => priceSolid(s, p), { solid: 'only', floor: 'metal' })
+  site.draw((s) => {
+    loo(s, LOO_AT, null)
+    write(s, at(LOO_AT, [1.52, 2.35, 1.5], Math.PI / 2), 'out of\norder\n(works)', { high: 0.21, colour: ink, fat: 0.62, middle: true, seed: 6 })
+  }, { seen: 260 })
+  site.draw((s) => looWalls(s, LOO_AT), { solid: 'only', floor: 'metal' })
+  // A mast at the far corner of the roof: what hangs on it shows how the storm breathes.
+  site.draw((s) => {
+    const m = at(f, MAST)
+    block(s, at(m, [0, 0.12, 0]), [0.4, 0.12, 0.4], ink, 0.04)
+    line(s, m, [0, 0, 0], [0, 1.5, 0], 0.06, white, 7)
+    for (const y of [0.45, 0.95]) line(s, m, [0, y, 0], [0, y + 0.22, 0], 0.066, red, 7)
+  })
   // A sheet of something for the ice, by the kiosk's wall, and a bench nobody sits on.
   site.draw((s) => {
     const g = at(k, [4.1, 0, -4.2])
@@ -161,7 +173,6 @@ function billboard(site: Site) {
     line(s, WORLD, atIn(f, [0.5 * long, -0.2, 2]), add(atIn(f, [0.75 * long, -0.2, -2]), [0, -4.6, 0]), 0.09, oak, 5)
   }, { seen: 260 })
   site.draw((s) => box(s, at(f, [long / 2, -0.12, 0]), [long / 2, 0.12, wide / 2], wheat), { solid: 'only', floor: 'wood' })
-  // From its upper end one drops onto the roof; a lip of tin closes the last gap.
 }
 
 function end(site: Site) {
@@ -187,7 +198,7 @@ function end(site: Site) {
     write(s, at(g, [-0.205, 2.5, 0], -Math.PI / 2, 0, -0.03), 'MORE ROAD SOON', { high: 0.78, wide: 4.1, lines: 2, colour: ink, fat: 0.6, middle: true, seed: 8 })
   }, { solid: true, floor: 'wood' })
   // The Hendersons' caravan; they themselves are in people.ts.
-  const c = beside(127.4, 10.6, 0.25)
+  const c = beside(127.2, 9.6, Math.PI + 0.12)
   site.draw((s) => caravan(s, c))
   site.draw((s) => caravanSolid(s, c), { solid: 'only', floor: 'metal' })
   // What fell down lies in the inlet and leads up again: whoever has been swimming rolls out here.
@@ -216,6 +227,8 @@ export const free = (site: Site, x: number, z: number, room = 3): boolean => {
   const [a, r] = onRoad(x, z)
   if (site.road(x, z) < room || gone(x, z) > -5 || toBay(x, z) < 4 || !(site.land(x, z) > HIGH - 1.2)) return false
   if (a > 14 && a < 64 && r > 3 && r < 34) return false
+  // Under the wires, and where the storm spits one out.
+  if ((a >= 64 && r > 3 && r < 15) || Math.hypot(a - 96, r - 18.5) < 11) return false
   const [hx, hz] = [x - HOUSE.at[0], z - HOUSE.at[2]]
   if (Math.hypot(hx, hz) < 22) return false
   // The storm and what it breathes on; the soft place.
@@ -267,4 +280,3 @@ function grown(site: Site) {
     }
   }, { seen: 120 })
 }
-export { deckChair, pink, table }
