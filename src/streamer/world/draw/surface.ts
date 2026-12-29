@@ -268,7 +268,8 @@ void main(){
   }
 #if AS_CARD
 #ifndef HERO
-  if(!raw && K!=GLOW) { c=cardboard(c,q,0.); gloss=0.; }
+  // The floor is plastic, the sea a cloth; paper and what is written with the pen are what they are.
+  if(!raw && K!=GLOW && K!=FLAT && K!=STUDS && K!=CLOTH && K!=PAPER) { c=cardboard(c,q,0.); gloss=0.; }
 #endif
 #endif
 #if AS_TOY
