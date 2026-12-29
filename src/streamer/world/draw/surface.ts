@@ -241,7 +241,13 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   float ahead=finished(P,D);
 #if AS_GREY
-  ahead=-99.;
+  // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
+  bool there=pale>.5||K==FLAT;
+#ifndef HERO
+  if(pale<.5) c=vec3(dot(c,GREY3));
+#endif
+  ahead=there?99.:-99.;
+  pale=0.;
 #endif
 #ifdef HERO
   ahead=99.;
