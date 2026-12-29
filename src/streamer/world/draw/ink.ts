@@ -1,0 +1,113 @@
+// The last passes: the sky behind everything, a pen line round everything, rain before everything; and on top of it he,
+// cut out with a paper edge like a sticker.
+import { AIR } from './light'
+import { SKY } from './sky'
+
+/**
+ * Where a face is flat, one over its distance is a straight line across the picture, at whatever slant one sees it. So the
+ * pen goes where that line jumps or bends, and never over a meadow that is only far away.
+ */
+export const INK = `
+${AIR}
+in vec2 uv;
+uniform sampler2D layer;
+uniform highp sampler2D depth;
+uniform vec2 size;
+uniform vec4 pen;     // how thick, the near plane, how much bends count, how black
+uniform mat3 rays;    // to the right edge, to the upper edge, ahead
+out vec4 color;
+${SKY}
+float near_(vec2 q){ return 1.-texture(depth,q).r; }
+void main(){
+  vec4 base=texture(layer,uv);
+  float here=near_(uv);
+  vec3 dir=normalize(rays*vec3(uv*2.-1.,1.));
+  vec3 c=here<=0.?heaven(dir,sizes.z):base.rgb;
+#if !AS_OLD
+  vec2 px=pen.x/size;
+  float mark=0., most=here;
+  // Four pairs across at the full width; two more close by, so that far lines stay thin.
+  for(int i=0;i<6;i++){
+    float a=i<4?float(i)*.785398+.3927:float(i)*1.5708;
+    vec2 r=vec2(cos(a),sin(a))*px*(i<4?1.:.5);
+    float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
+    if(top_<=0.) continue;
+    float bend=(p+q-2.*here)/top_;
+    float slant=min(abs(p-here),abs(q-here))/top_;
+    float m=smoothstep(.012,.05,bend-slant*1.4);
+    float metres=pen.y/top_;
+    // Near things have the whole width, far ones only what the small ring sees.
+    float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
+    mark+=m*reach*(i<4?.62:.8);
+    most=max(most,top_);
+  }
+  if(mark>0.){
+    float metres=pen.y/max(most,1e-6);
+    float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*(here<=0.?1.:min(base.a*2.,1.));
+    vec3 at=eye+dir*metres;
+    float hand=.72+.56*texture(marks,vec3((at.xz+at.y)/3.1,14.)).b;
+    vec3 black=mix(c*vec3(.3,.2,.3)+vec3(.055,.025,.06),mix(top,shade,.5)*.6,smoothstep(18.,150.,metres));
+    c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.w);
+  }
+#endif
+#if AS_STORM
+  // Rain, in three depths.
+  vec2 s=vec2(uv.x*size.x/size.y,uv.y);
+  float wet=0.;
+  for(int i=0;i<3;i++){
+    float f=float(i), k=9.+f*8.;
+    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*(3.4+f*.8)*keyWind.w+f*.37);
+    float col=floor(q.x);
+    q.y+=hash(col+f*57.);
+    float h=hash(col*1.7+floor(q.y)*3.1+f*11.);
+    vec2 e=fract(q)-.5;
+    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,lowRain.w)*(.3-.07*f);
+  }
+  c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
+#endif
+  float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
+  color=vec4(c+grain,1.);
+}`
+
+/** He, over the finished picture. What stands less than \`through\` metres before him does not hide him; behind more he is a shape on tracing paper. */
+export const STICKER = `
+in vec2 uv;
+uniform sampler2D him;
+uniform highp sampler2D hisDepth, depth;
+uniform vec4 rect;      // where his picture lies in the whole one, in pixels
+uniform vec2 room;      // how big the picture is that he was drawn in
+uniform vec2 size;
+uniform vec4 pen;       // how thick, the near plane, how far one sees him through things, how wide the paper is
+out vec4 color;
+float near_(vec2 q){ return 1.-texture(hisDepth,q).r; }
+void main(){
+  vec2 p=uv*rect.zw/room;
+  vec4 me=texture(him,p);
+  float here=near_(p), most=here, outline=0., paper=0., lines=0.;
+  vec2 px=pen.x/room;
+  for(int i=0;i<12;i++){
+    float a=float(i)*.5235988;
+    vec2 r=vec2(cos(a),sin(a))*px;
+    outline=max(outline,texture(him,p+r*1.65).a);
+    vec2 far=p+r*pen.w;
+    paper=max(paper,texture(him,far).a);
+    most=max(most,near_(far));
+    float q=near_(p+r);
+    most=max(most,q);
+    if(here>0.) lines=max(lines,smoothstep(.13,.36,(q-here)*pen.y/max(here*q,1e-9)));
+  }
+  if(paper<=0.&&outline<=0.) discard;
+  vec3 c=vec3(1.,.978,.87);
+  float a=smoothstep(0.,.55,paper);
+  c=mix(c,vec3(.16,.08,.13),smoothstep(0.,.6,outline));
+  a=max(a,smoothstep(0.,.6,outline));
+  c=c*(1.-me.a)+me.rgb*mix(vec3(1.),vec3(.34,.16,.2),lines*.86);
+  a=max(a,me.a);
+  float world=1.-texture(depth,(rect.xy+uv*rect.zw)/size).r;
+  float his=pen.y/max(most,1e-6), its=pen.y/max(world,1e-6);
+  float hidden=smoothstep(pen.z,pen.z+.35,his-its);
+  // Behind something he is a drawing on tracing paper: his edge whole, the rest thin.
+  float inside=smoothstep(.2,.8,me.a);
+  a*=1.-hidden*mix(.18,.6,inside);
+  color=vec4(c*a,a);
+}`

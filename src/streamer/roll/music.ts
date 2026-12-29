@@ -25,7 +25,7 @@ export type Heard = (e: { t: number; by: string; midi: number | null }) => void
 type Line = readonly (number | null)[]
 const _ = null
 /** By eighths. */
-const TUNE: readonly Line[] = [
+export const TUNE: readonly Line[] = [
   [76, _, 79, 81, _, 72, _, _],
   [74, _, 79, 81, _, 71, _, _],
   [76, _, 79, 81, _, 84, _, _],
@@ -36,7 +36,7 @@ const TUNE: readonly Line[] = [
   [72, _, 76, _, 72, _, _, _],
 ]
 /** The fortieth turn does not come to rest: it goes up to the button. */
-const UP: Line = [79, _, _, 79, 81, _, 83, _]
+export const UP: Line = [79, _, _, 79, 81, _, 83, _]
 /** Under each bar: the root for the bass, and the chord. */
 const CHORDS: readonly { root: number; notes: readonly number[] }[] = [
   { root: 48, notes: [64, 67, 72] },

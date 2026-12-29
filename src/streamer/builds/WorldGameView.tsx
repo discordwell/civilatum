@@ -35,19 +35,22 @@ const rest = () => new Promise<void>((go) => setTimeout(go))
 
 export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGameView(props, ref) {
   const { id } = props.cfg
-  const [g, setG] = useState(() => loaded(id))
+  const { level = 0 } = props.input
+  const which = `${id} ${level}`
+  const [got, setGot] = useState(() => ({ which, g: loaded(id, level) }))
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let here = true
-    load(id, rest).then((x) => here && setG(x), (e) => {
+    load(id, level, rest).then((g) => here && setGot({ which, g }), (e) => {
       console.error(e)
       if (here) setFailed(true)
     })
     return () => {
       here = false
     }
-  }, [id])
-  return g ? <Play ref={ref} g={g} {...props} /> : <Wait ref={ref} failed={failed} {...props} />
+  }, [which])
+  const g = got.which === which ? got.g : null // another round may be on another map
+  return g ? <Play key={g.w.map.id} ref={ref} g={g} {...props} /> : <Wait ref={ref} failed={failed} {...props} />
 })
 
 function Play_({ g, cfg, ...props }: Props & { g: Loaded }, ref: React.ForwardedRef<BuildViewHandle>) {

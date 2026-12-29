@@ -1,0 +1,180 @@
+import { atIn, type Frame } from '../../../deadwatch/ending/mesh'
+import { clamp, mix } from '../../../roll/math'
+import { groundAt, touching } from '../../ride/ground'
+import type { Near } from '../../ride/bodies'
+import { DT, move } from '../../ride/carbody'
+import { CARS, frameOf, newCar, speedOf } from '../../ride/cars'
+import type { Actor, Body, Car, Input, State, V3, World } from '../../types'
+import { along, gap, pointAt, whereOn, yawAt } from './course'
+import { LAPS, pinned, trackFor, type Track } from './cups'
+import { lineAt, planOf, steer, type Plan } from './driver'
+import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
+import type { Duck, Field, Rally } from './state'
+
+// The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
+// away it slides along its line and nobody can tell.
+
+const NEAR = 62
+
+const plans = new WeakMap<Track, Map<string, Plan>>()
+export function planFor(t: Track, who: Who, lap: number): Plan {
+  let mine = plans.get(t)
+  if (!mine) plans.set(t, (mine = new Map()))
+  const k = KINDS[who], top = k.top[clamp(lap, 0, LAPS - 1)], key = `${who} ${top}`
+  let p = mine.get(key)
+  if (!p) mine.set(key, (p = planOf(t, { ...k, top }, pinned(t))))
+  return p
+}
+
+/** The box round what a duck drives, as others bump into it. */
+export function bodyOf(car: Car, half: V3, low: number): Body {
+  const f = frameOf(car)
+  return { shape: 'box', f: { ...f, o: atIn(f, [0, low + half[1], 0]) }, half, floor: 'metal', v: speedOf(car), turn: car.spin[1], bounce: 0.2 }
+}
+const HIS: V3 = [2.3, 0.75, 1.3]
+
+export function newDuck(w: World, who: Who, s: number, off: number): Duck {
+  const t = trackFor(w), at = pointAt(t, s, off)
+  const y = w.solid.under(at[0], at[1] + 3, at[2])?.y ?? at[1]
+  return { who, car: newCar(modelOf(who), { at: [at[0], y, at[2]], yaw: yawAt(t, s) }), s: (s + t.long) % t.long, off, gone: s, lane: 0, near: true, stuck: 0, bumped: 0, done: 0 }
+}
+
+/** How much faster or slower than it could it drives, so that there is always somebody to race: [ahead of him, behind him]. */
+const WAITS: readonly (readonly [number, number])[] = [[0.92, 1.06], [0.94, 1.05], [0.96, 1.04], [0.99, 1.02]]
+function pace(d: Duck, r: Rally, t: Track): number {
+  if (r.gone > LAPS * t.long - 250) return 1
+  const [slow, quick] = WAITS[r.cup], far = d.gone - r.gone
+  return far > 0 ? mix(1, slow, clamp((far - 12) / 18)) : mix(1, quick, clamp((-far - 12) / 18))
+}
+
+/** Who is in its way moves it over, to the side with more room. */
+function swerve(d: Duck, w: World, r: Rally, all: readonly Duck[], him: Car): number {
+  const t = trackFor(w), room = Math.max(0.5, along(t, t.half, d.s) - KINDS[d.who].half[2] - 0.6)
+  const mine = lineAt(t, planFor(t, d.who, lapOf(d.gone, t)), d.s) + d.lane
+  let push = 0
+  const see = (s: number, off: number, v: number, wide: number) => {
+    const far = gap(t, d.s, s)
+    const close = d.car.v - v
+    if (far < -3.5 || far > 6 + Math.max(0, close) * 1.4) return
+    const free = KINDS[d.who].half[2] + wide + 0.5, side = d.off - off
+    if (Math.abs(side) > free) return
+    if (far > 3 && close < 0.3) return
+    // To the side it is on already, unless there is no room there.
+    const way = Math.abs(off + Math.sign(side || 1) * free) < room ? Math.sign(side || 1) : -Math.sign(off || 1)
+    push += way * (free - Math.abs(side) + 0.4)
+  }
+  for (const o of all) if (o !== d) see(o.s, o.off, o.car.v, KINDS[o.who].half[2])
+  see(r.s, r.off, him.v, 1.3)
+  const want = push ? d.lane + clamp(push, -3, 3) : d.lane * 0.985
+  return clamp(want + mine - d.lane, -room, room) - (mine - d.lane)
+}
+
+export const lapOf = (gone: number, t: Track) => Math.max(0, Math.floor(gone / t.long))
+
+/** Adds the way somebody has come since the last tick. */
+export function follow(t: Track, me: { s: number; off: number; gone: number }, at: V3): number {
+  let on = whereOn(t, at, me.s)
+  if (on.far > 15) {
+    // Somewhere beside the track: where he may be, but not half a lap away.
+    const all = whereOn(t, at)
+    if (Math.abs(gap(t, me.s, all.s)) < 130) on = all
+  }
+  const more = gap(t, me.s, on.s)
+  me.gone += more
+  me.s = on.s
+  me.off = on.off
+  return more
+}
+
+function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: readonly Near[]) {
+  const t = trackFor(w), k = KINDS[d.who], car = d.car
+  const lap = lapOf(d.gone, t)
+  const p = planFor(t, d.who, lap)
+  const him = s.ride as Car
+  if (!r.go) {
+    d.near = true
+    // Engines on, and nobody moves.
+    move(car, {}, road(w, bodies))
+    return
+  }
+  d.lane += clamp(swerve(d, w, r, f.ducks, him) - d.lane, -4 * DT, 4 * DT)
+  const fast = along(t, p.fast, d.s) * pace(d, r, t)
+  const seen = Math.hypot(car.at[0] - him.at[0], car.at[2] - him.at[2]) < NEAR + (d.near ? 6 : 0)
+  if (!seen && !(car.air && d.near)) return slide(d, w, t, p, fast, k.pull)
+  d.near = true
+  const key: Input = steer(t, car, SPECS[d.who], d.s, (at) => lineAt(t, p, at) + d.lane, d.s > t.foot && d.s < t.lip ? Math.max(fast, 23) : fast)
+  const felt = move(car, key, road(w, bodies))
+  if (d.s > t.foot && d.s < t.lip && !car.air && car.v < 22) car.v += 30 * DT
+  if (felt.knocks.some((n) => n.who && n.hard > 2)) d.bumped = s.tick
+  const more = follow(t, d, car.at)
+  // Off the road, on its side or against something: it is back on it before one has looked twice.
+  d.stuck = more < 0.02 && !car.air ? d.stuck + 1 : Math.max(0, d.stuck - 2)
+  const low = car.at[1] < pointAt(t, d.s)[1] - 3 && !(d.s > t.lip - 2 && d.s < t.land)
+  if (d.stuck > 75 || Math.abs(d.off) > 13 || low) back(d, w, t, p)
+}
+
+/** The world for its wheels: the ground, and everybody else. */
+const road = (w: World, near: readonly Near[]) => ({
+  under: (x: number, from: number, z: number) => groundAt(w, NOBODY, x, from, z),
+  touch: (at: V3, r: number) => touching(w, near, at, r),
+})
+const NOBODY: readonly Near[] = []
+
+/** Set down on its line, a hand above the road. */
+function back(d: Duck, w: World, t: Track, p: Plan) {
+  const s = d.s > t.lip - 4 && d.s < t.land + 6 ? t.land + 8 : d.s
+  const at = pointAt(t, s, lineAt(t, p, s)), y = w.solid.under(at[0], at[1] + 4, at[2])?.y ?? at[1]
+  Object.assign(d.car, newCar(d.car.model, { at: [at[0], y + 0.8, at[2]], yaw: yawAt(t, s) }), { v: 9 })
+  d.gone += gap(t, d.s, s)
+  Object.assign(d, { s, off: lineAt(t, p, s), lane: 0, stuck: 0 })
+}
+
+/** Far away: along its line, at the height of the road, and through the air where that is missing. */
+function slide(d: Duck, w: World, t: Track, p: Plan, fast: number, pull: number) {
+  const { car } = d
+  car.v += clamp(fast - car.v, -18 * DT, pull * DT * Math.max(0.1, 1 - (car.v / 31) ** 2))
+  const more = car.v * DT
+  d.gone += more
+  d.s = (d.s + more) % t.long
+  d.off += (lineAt(t, p, d.s) + d.lane - d.off) * 0.06
+  const at = pointAt(t, d.s, d.off)
+  let y = at[1]
+  if (d.s > t.foot && d.s < t.land + 14) {
+    const from = pointAt(t, t.foot)[1], to = pointAt(t, t.land + 14)[1]
+    const u = (d.s - t.foot) / (t.land + 14 - t.foot)
+    y = mix(from, to, u) + 6.5 * 4 * u * (1 - u) * 0.8
+  }
+  car.at = [at[0], y, at[2]]
+  Object.assign(car, { yaw: yawAt(t, d.s), pitch: 0, roll: 0, side: 0, vy: 0, spin: [0, 0, 0], air: 0, steer: 0 })
+  car.wheels.forEach((o, i) => { o.turn = (o.turn + more / CARS[car.model].wheels[i][1]) % (Math.PI * 2) })
+  d.near = false
+  void w
+}
+
+export const FIELD = 'race.ducks'
+export const fieldOf = (s: State): Field => s.cast[FIELD] as Field
+
+export const field: Actor<Field> = {
+  id: FIELD, at: [215, 0, 110], wakes: 1e4, seen: 1e4,
+  begin: () => ({ ducks: [] }),
+  step(me, s, w) {
+    const r = s.game as Rally
+    if (!r) return
+    const his: Near = { actor: field as Actor, i: -1, body: bodyOf(s.ride as Car, HIS, 0.35) }
+    const all: Near[] = me.ducks.map((d, i) => ({ actor: field as Actor, i, body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low) }))
+    me.ducks.forEach((d, i) => {
+      const others = all.filter((o) => o.i !== i && me.ducks[o.i].near)
+      if (!s.fall) others.push(his)
+      stepDuck(d, w, s, r, me, others)
+      all[i] = { ...all[i], body: bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low) }
+    })
+  },
+  body: (me) => me.ducks.filter((d) => d.near).map((d) => bodyOf(d.car, KINDS[d.who].half, KINDS[d.who].low)),
+  hit(me, i, hard, s) {
+    const d = me.ducks.filter((o) => o.near)[i]
+    if (d && hard > 2) d.bumped = s.tick
+  },
+  draw() {},
+}
+export const frameFor = (d: Duck): Frame => frameOf(d.car)
+export { WHO }

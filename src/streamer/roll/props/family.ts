@@ -100,13 +100,10 @@ export function dog(s: Sink, f = WORLD, look = 0) {
   dogHead(s, at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look))
 }
 
-// Seat 0.9 above f.o. Knees hang over the roof edge. To throw, both hands go from a low scoop to over her head.
-export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
-  const skin = hex(0xffb483), silver = hex(0xcfd5f1)
-  const g = at(f, [0, 0.9, 0], 0.25)
-  const body = at(g, [0, 0.25, 0], 0, 0.16 - 0.47 * toss - 0.18 * lift)
-  lathe(s, body, [[-0.23, 0.56, pink], [-0.12, 0.62], [0.72, 0.453], [0.91, 0.265]], violet)
-  const head = at(body, [0, 1.55, 0.03], 0, -0.08, 0.094)
+export const skin = hex(0xffb483)
+const silver = hex(0xcfd5f1)
+/** She looks along +z. */
+export function grandmaHead(s: Sink, head: Frame) {
   puff(s, at(head, [0, 0.16, -0.13]), [0.774, 0.719, 0.692], silver, 12)
   puff(s, at(head, [0, 0.886, -0.32]), [0.388, 0.37, 0.39], silver, 10)
   lathe(s, at(head, [0, 0.745, -0.32]), [[0, 0.39], [0.105, 0.39]], pink, 10)
@@ -120,6 +117,20 @@ export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
       [[-0.05, 0.277], [0.056, 0.277], [0.056, 0.213], [-0.05, 0.213]], ink, 14, 0, 'loop')
     puff(s, eye, [0.076, 0.112, 0.072], ink)
     puff(s, at(eye, [side * 0.092, -0.238, -0.084]), [0.154, 0.093, 0.058], pink)
+  }
+  puff(s, at(head, [0, -0.107, 0.659]), [0.145, 0.124, 0.138], skin)
+  puff(s, at(head, [0, -0.331, 0.561]), [0.181, 0.114, 0.064], ink)
+  puff(s, at(head, [0, -0.291, 0.59]), [0.15, 0.055, 0.047], white)
+}
+
+// Seat 0.9 above f.o. Knees hang over the roof edge. To throw, both hands go from a low scoop to over her head.
+export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
+  const g = at(f, [0, 0.9, 0], 0.25)
+  const body = at(g, [0, 0.25, 0], 0, 0.16 - 0.47 * toss - 0.18 * lift)
+  lathe(s, body, [[-0.23, 0.56, pink], [-0.12, 0.62], [0.72, 0.453], [0.91, 0.265]], violet)
+  const head = at(body, [0, 1.55, 0.03], 0, -0.08, 0.094)
+  grandmaHead(s, head)
+  for (const side of sides) {
     const arm = at(body, [side * 0.36, 0.655, 0], 0, 0.37 + 0.81 * Math.sin(toss * Math.PI),
       -side * ((side < 0 ? 2.34 - 1.87 * wave : 2.48) * (1 - toss) + 0.31 * toss))
     puff(s, at(arm, [0, 0.252, 0]), [0.205, 0.41, 0.198], violet)
@@ -132,9 +143,6 @@ export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
     for (const y of [-0.28, -0.47]) lathe(s, knee, [[y, 0.13], [y + 0.1, 0.13]], pink, 8, 0, 'none')
     puff(s, at(knee, [0, -0.85, 0.1]), [0.198, 0.159, 0.346], red, 8, 1)
   }
-  puff(s, at(head, [0, -0.107, 0.659]), [0.145, 0.124, 0.138], skin)
-  puff(s, at(head, [0, -0.331, 0.561]), [0.181, 0.114, 0.064], ink)
-  puff(s, at(head, [0, -0.291, 0.59]), [0.15, 0.055, 0.047], white)
   for (let j = -3; j <= 3; j++)
     puff(s, at(body, [j * 0.117, 0.635 + j * j * 0.022, 0.468 - j * j * 0.029]), [0.085, 0.085, 0.085], white, 6)
 }
@@ -142,6 +150,11 @@ export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
 // The bonnet and cushions meet at 1.85. Open on the camera side. The raised roof clears a standing rider.
 export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   carWheels(s, f, 2.64, 1.655)
+  estateBody(s, f, rolling)
+  cabin(s, f, rolling)
+}
+
+export function estateBody(s: Sink, f = WORLD, rolling = 0) {
   block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, 1)
   if (!rolling) block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
   for (const k of sides) {
@@ -153,6 +166,9 @@ export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   }
   box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
   for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
+}
+
+function cabin(s: Sink, f: Frame, rolling: number) {
   // The rolling version needs the full width between the seat backs and the open side.
   const extra = rolling ? 0.8 : 0
   const wall = at(f, [0, 0, -extra])

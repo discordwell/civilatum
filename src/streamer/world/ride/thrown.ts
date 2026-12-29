@@ -14,20 +14,20 @@ import { say } from './moments'
 // and on they go from where he came to lie: whoever flies far has got somewhere.
 
 const HIM = {
-  r: 0.6, g: 13,
+  r: 0.6, g: 17,
   /** How well A and D steer him, m/s². */
   steer: 10,
   /** Out of the seat he goes up by this and so much of the crash, m/s. */
   up: 4.5, more: 0.3,
-  bounce: 0.52, slides: 9,
+  bounce: 0.42, slides: 17,
   /** Ticks he sits there, and the longest he flies. */
-  sits: 50, most: 60 * 9,
+  sits: 26, most: 60 * 6,
 }
 
 export function throwOut(s: State, c: Car, before: V3, wall: Knock) {
   const f = frameOf(c)
   const at = atIn(f, CARS[c.model].seat)
-  const v: V3 = [before[0] * 0.92, HIM.up + wall.hard * HIM.more, before[2] * 0.92]
+  const v: V3 = [before[0] * 0.85, HIM.up + wall.hard * HIM.more, before[2] * 0.85]
   const fast = Math.hypot(v[0], v[2]) || 1
   const over = mul(cross([0, 1, 0], [v[0] / fast, 0, v[2] / fast]), 9)
   s.fall = {
@@ -43,8 +43,8 @@ export function throwOut(s: State, c: Car, before: V3, wall: Knock) {
 export function stepThrown(w: World, s: State, c: Car, _key: Required<Input>, near: readonly Near[]): void {
   const fall = s.fall!, { him } = fall
   if (s.tick < fall.up) {
-    // Nobody is at the wheel.
-    move(c, {}, roadOf(w, s, near))
+    // Nobody is at the wheel, and it comes to a stop.
+    move(c, { drive: Math.abs(c.v) > 1 ? -Math.sign(c.v) * 0.4 : 0 }, roadOf(w, s, near))
     fly(w, s, near)
     // It stays where it is in the end, and he sits there and sees it.
     fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: c.spin }
@@ -93,7 +93,7 @@ function fly(w: World, s: State, near: readonly Near[]) {
 }
 
 /** Every hop of the car takes so long, in seconds, and goes so high. */
-const BOUND = { time: 0.34, high: 1.1, speed: 26 }
+const BOUND = { time: 0.3, high: 1.1, speed: 34 }
 
 function fetch(w: World, s: State, c: Car) {
   const fall = s.fall!, { him } = fall
@@ -101,27 +101,29 @@ function fetch(w: World, s: State, c: Car) {
   if (fall.on === LATER) {
     // Once: from where, how it goes there, how long that takes, and whether it has to jump over something.
     const to = him.at, d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
-    const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 6)
-    let top = Math.max(c.at[1], to[1])
-    for (let i = 1; i < 16; i++) {
-      const g = w.solid.under(mix(c.at[0], to[0], i / 16), top + 60, mix(c.at[2], to[2], i / 16))
-      if (g) top = Math.max(top, g.y)
+    const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 4)
+    // The arc that clears whatever stands on the way; 0 where nothing does, and then it bounds along the ground.
+    let arc = 0
+    const n = Math.max(4, Math.ceil(d / 0.6))
+    for (let i = 1; i < n; i++) {
+      const u = i / n, line = mix(c.at[1], to[1] - HIM.r, u)
+      const g = w.solid.under(mix(c.at[0], to[0], u), line + 40, mix(c.at[2], to[2], u))
+      if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
-    const wall = top > Math.max(c.at[1], to[1]) + 1.2 || !!w.solid.ray(add(c.at, [0, 1.2, 0]), add(to, [0, 0.8, 0]))
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], yaw: c.yaw, hops: wall ? 1 : hops, top: wall ? top + 3 : 0,
+    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
       to: d > 3 ? Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) : c.yaw })
-    fall.on = s.tick + Math.round((wall ? Math.max(0.9, d / BOUND.speed) : hops * BOUND.time) * 60)
+    fall.on = s.tick + Math.round((arc ? clamp(d / BOUND.speed, 0.8, 1.3) : hops * BOUND.time) * 60)
   }
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
   const u = ease(t) * 0.5 + t * 0.5
   const x = mix(b.x, him.at[0], u), z = mix(b.z, him.at[2], u)
-  const floor = w.solid.under(x, Math.max(b.y, him.at[1]) + 2 + b.top, z)?.y ?? him.at[1]
+  const low = mix(b.y, him.at[1] - HIM.r, u)
   const hop = (t * b.hops) % 1
   const arc = 4 * hop * (1 - hop)
-  const y = b.top ? mix(b.y, him.at[1] - HIM.r, u) + (b.top - Math.min(b.y, him.at[1])) * arc : floor + BOUND.high * arc
+  const y = b.arc ? low + 4 * u * (1 - u) * b.arc : (w.solid.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
   const was = c.at
-  c.at = [x, Math.max(y, floor), z]
+  c.at = [x, y, z]
   c.yaw = wrap(b.yaw + wrap(b.to - b.yaw) * ease(t * 3))
   c.pitch = (0.5 - hop) * 0.6 * (t < 1 ? 1 : 0)
   c.roll = 0
@@ -134,8 +136,8 @@ function fetch(w: World, s: State, c: Car) {
   him.q = quatOf(turned(him.at, c.yaw))
   fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: [0, 0, 0] }
   if (s.tick < fall.on) return
-  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0, kept: [0, 0] })
-  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'top']) delete b[k]
+  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0, held: [0, 0] })
+  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'arc']) delete b[k]
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }

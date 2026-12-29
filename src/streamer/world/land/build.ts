@@ -220,7 +220,9 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     addStill(who < 0 ? between : who, temp, { solid: true, floor: 'wood', seen: 500 })
     if (i % 4 === 0) yield* rest()
   }
-  spots.start = { ...map.start }
+  const { at: [sx, sy, sz], yaw } = map.start
+  // Where there is no land it stands on something that is built.
+  spots.start = { at: [sx, heightAt(land, sx, sz) || sy, sz], yaw }
   const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
   if (nature) for (const _ of nature) yield* rest()
   for (const [i, p] of map.places.entries()) {

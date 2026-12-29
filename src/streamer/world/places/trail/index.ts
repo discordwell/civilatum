@@ -1,34 +1,38 @@
-import { hills, mix, rise } from '../../land/noise'
-import { beyond, patch } from '../../land/patch'
-import type { Paint, Place, RGB, Road } from '../../types'
+import type { Place, Site, V3 } from '../../types'
+import { land, paint, RECT, roads } from './ground'
+import { herd } from './herd'
+import { BRIDGE, PLANK, scenery } from './scenery'
+import { town } from './street'
+import { tower } from './tower'
+import { train } from './train'
+import { west } from './west'
 
-const dirt: Paint = { floor: 'dirt' }
-const gold: RGB = [0.98, 0.78, 0.35]
-/** The hill with the daisies on it. */
-const HILL = { x: -246, z: 120, r: 15, high: 6 }
+const deg = Math.PI / 180
 
-const roads: readonly Road[] = [
-  { id: 'trail.west', wide: 5, paint: dirt, points: [[-188, 97], [-214, 95], [-232, 87], [-262, 88], [-281, 102]] },
-  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, bridge: false, points: [[-216, 81], [-222, 88], [-236, 97], [-246, 103], [-246, 118]] },
-  { id: 'trail.north', wide: 3, paint: dirt, points: [[-232, 87], [-236, 74], [-236, 44], [-237, 34], [-256, 14], [-288, 8], [-312, 20]] },
-]
+/** The points the rest of the island knows: where one comes in, the postcard, and a round past the best of it. */
+function points(site: Site): void {
+  site.spot('trail', -150, 76, -151 * deg)
+  site.spot('gate', -161, 82, -151 * deg)
+  site.spot('view', -238, 76, 17 * deg)
+  site.spot('river', -200, 80, 140 * deg)
+  site.spot('hill', -246, 122, 90 * deg)
+  site.spot('log', -168, 74.5, 116 * deg)
+  site.spot('backs', -182, 112, Math.PI)
+  site.spot('plank', PLANK.from[0] - 2, PLANK.from[2] + 6, 78 * deg)
+  site.spot('bridge', BRIDGE.x, BRIDGE.z + 6, 90 * deg)
+  const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]
+  site.way({ id: 'tour', speed: 7, points: [on(-161, 82), on(-166, 82), on(-170, 81), on(-175.6, 84.2), on(-180, 92.6), on(-181, 103), on(-180, 110), on(-184, 112.2), on(-192, 112, 2.6), on(-201, 112, 2.6), on(-210.5, 112, 2.6),
+    on(-215, 111), on(-219, 102), on(-219, 88), on(-216.6, 80.5), [-215, 2.75, 77.4], [-212, 1.6, 69.2], [-215, 2.75, 77.4], on(-214, 84), on(-206, 97.4), on(-196, 98.4), on(-186, 95.8), on(-176, 90.3), on(-172, 83), on(-168, 80), on(-161, 82)] })
+}
 
-/** How near a point is to the main street, which is level. */
-const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 18), (x + 176) * 0.485 + (z - 90) * 0.875)
-
-/** trail_west_OLD: gold prairie in long waves, the river, a wooden town, and in the west the cape where the West is. */
+/** trail_west_OLD: gold prairie in long waves, a river, a wooden town, and oxen who do not swim. Over the footbridge lies the West. */
 export const trail: Place = {
-  id: 'trail', file: 'trail_west_OLD', x: -236, z: 96, rx: 100, rz: 88, roads,
-  land(x, z, y) {
-    if (y < 2.5) return y
-    const wave = 1.6 * Math.sin((0.8 * x + z) / 9) * rise(10, 22, street(x, z)) * rise(2.5, 4.6, y) * rise(60, 82, z)
-    const hill = HILL.high * (1 - rise(3, HILL.r + 3, Math.hypot(x - HILL.x, z - HILL.z)))
-    return mix(y, Math.max(y + wave, 6.2 + hill), beyond(x, z))
-  },
-  paint: (x, z, y, steep) => (patch(trail, x, z) > 0 && y > 2.2 && steep < 0.9 && z + x * 0.1 + hills(x / 14, z / 14, 51) * 5 > 26 ? { floor: 'grass', tint: gold } : null),
-  build(site) {
-    site.spot('view', -238, 76, (17 * Math.PI) / 180)
-    site.spot('west', -300, 12, Math.PI * 0.94)
-    site.spot('hill', HILL.x, HILL.z + 2, Math.PI / 2)
+  id: 'trail', file: 'trail_west_OLD', ...RECT, roads, land, paint,
+  light: { top: [0.16, 0.62, 0.86], low: [1, 0.93, 0.74], sun: [-0.62, 0.55, 0.35], shade: [0.62, 0.55, 0.78], haze: [80, 420] },
+  *build(site: Site) {
+    for (const part of [scenery, town, tower, herd, train, west, points]) {
+      part(site)
+      yield
+    }
   },
 }
