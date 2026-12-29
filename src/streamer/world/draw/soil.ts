@@ -100,7 +100,7 @@ void main(){
   vec4 D=vec4(0.,0.,0.,1.);
   int whose=int(texelFetch(places,clamp(ivec2(floor(g+.5)),ivec2(0),ivec2(int(lay.z)-1)),0).r*255.+.5);
   if(whose<${MOST_PLACES}) D=spots[whose];
-  float ahead=min(finished(P,D),eatenHere(P));
+  float ahead=finished(P,D);
 #if AS_GREY
   ahead=-99.;
 #endif

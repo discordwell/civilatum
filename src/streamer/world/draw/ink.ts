@@ -49,6 +49,8 @@ void main(){
     float bend=(p+q-2.*here)/top_;
     float slant=min(abs(p-here),abs(q-here))/top_;
     float m=smoothstep(least.x,least.y,bend-slant*1.4);
+    // A joint so narrow that only some of its pixels are seen would be a row of dots.
+    m*=1.-smoothstep(.002,.008,min(p,q)/top_-here/top_);
     float metres=pen.y/top_;
     // Near things have the whole width, far ones only what the small ring sees.
     float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
