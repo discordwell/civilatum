@@ -3,11 +3,11 @@
 import type { CSSProperties } from 'react'
 import { FEATURES } from '../../../builds'
 import { AGENTS, burnRate, jobLeft, promptPower } from '../../../sim/systems/agents'
-import type { Terminal } from '../../../sim/systems/agents/types'
+import type { Slip as SlipOf, Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Fit } from '../../desk/Fit'
 import { Icon } from '../../icons'
-import { fmtMoney } from '../../format'
+import { MINUS, fmtMoney } from '../../format'
 import { altCap } from '../../KeyCap'
 import { act, getState } from '../../store'
 import { refusalOf } from './events'
@@ -71,11 +71,14 @@ export function Passes({ t }: { t: Terminal }) {
 }
 
 /** The sheet he has just stamped, held out for you to read (content/allowed.ts). It wants nothing: no key, no colour of what asks. */
-export function Slip({ text, most }: { text: string; most: number }) {
+export function Slip({ slip: { text, sum }, most }: { slip: SlipOf; most: number }) {
   return (
     <div className="tm-slip" role="status" key={text}>
       <Fit className="tm-slip-text" text={text} most={most} />
-      <i aria-hidden>OK</i>
+      <i>
+        {sum !== undefined && <b className={sum < 0 ? 'out' : ''}>{`${sum < 0 ? MINUS : '+'}${fmtMoney(Math.abs(sum))}`}</b>}
+        <span aria-hidden>OK</span>
+      </i>
     </div>
   )
 }

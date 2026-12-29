@@ -335,7 +335,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  margin: 12px 4px 10px;
+  margin: 12px 8px 14px 12px;
   padding: 0.7em 0.9em 0.75em;
   color: var(--sm-ink);
   background: linear-gradient(#fffdf4, #ece7d6);
@@ -357,19 +357,34 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-/* As his stamp left it. */
+/* As his stamp left it, and what it cost. */
 .tm-slip i {
   position: absolute;
   right: 6px;
   bottom: -9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #1f8f60;
+  font: 900 var(--t14) / 1 var(--sm-font);
+}
+.tm-slip i span {
   padding: 0.1em 0.35em;
   border: 2.5px solid currentColor;
   border-radius: 6px;
-  color: #1f8f60;
   background: rgba(255, 253, 244, 0.86);
-  font: 900 var(--t14) / 1 var(--sm-font);
   font-stretch: 125%;
   transform: rotate(-11deg);
+}
+.tm-slip i b {
+  padding: 0.28em 0.5em 0.3em;
+  border-radius: 5px;
+  color: #fff;
+  background: #1f8f60;
+  font-size: 1.12em;
+}
+.tm-slip i b.out {
+  background: #b0441d;
 }
 /* On his card it lies over the name and, while nobody types there, over the line. */
 .sm-place .tm-slip {

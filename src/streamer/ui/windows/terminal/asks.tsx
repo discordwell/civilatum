@@ -1,6 +1,7 @@
 // What wants the player: a permission prompt, and a wrong turn while it can be shouted down. In the log of a terminal
 // on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
 // terminal whole, over your head, as it takes a card in the work row.
+import { useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { ALWAYS } from '../../../content/allowed'
 import { WRONG_TURNS } from '../../../content/coding'
@@ -8,7 +9,7 @@ import { AGENTS, showingTurn } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Guy, Holds } from './scenes/Guy'
-import { Fit } from '../../desk/Fit'
+import { Fit, useBeforePaint } from '../../desk/Fit'
 import { useGrid } from '../../desk/grid'
 import { act } from '../../store'
 import { settled } from './view'
@@ -20,6 +21,20 @@ const secondsOf = (t: Terminal): number => Math.ceil(showingTurn(t.job)!.left)
 /** The seconds left to shout it down, as a share. */
 const leftOf = (t: Terminal): number => showingTurn(t.job)!.left / AGENTS.steerSec
 
+/** The row makes room for a new card, and the answers are somewhere else: for this long a press there was meant for something else. */
+const MOVED_MS = 400
+function useStill() {
+  const box = useRef<HTMLSpanElement>(null)
+  const was = useRef({ x: NaN, y: NaN, at: -Infinity })
+  useBeforePaint(() => {
+    const { left: x, top: y } = box.current!.getBoundingClientRect()
+    const w = was.current
+    if (Math.abs(x - w.x) > 4 || Math.abs(y - w.y) > 4) w.at = performance.now()
+    Object.assign(w, { x, y })
+  })
+  return { box, still: () => performance.now() - was.current.at > MOVED_MS }
+}
+
 /**
  * Yes and No to a permission prompt, and Claude between them, holding the question up; from day 3 on the button he hopes for
  * stands under him. With the keys here they are on 1, 2 and 3 (Y and N would be letters of the prompt). A question that has only
@@ -27,11 +42,12 @@ const leftOf = (t: Terminal): number => showingTurn(t.job)!.left / AGENTS.steerS
  */
 function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   const { third } = t.job!.pass.ask!
+  const { box, still } = useStill()
   const answer = (allow: boolean, always?: true) => () => {
-    if (settled(s, t)) act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
+    if (settled(s, t) && still()) act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
   }
   return (
-    <span className={`sm-yesno${third ? ' third' : ''}`} data-keeps-keys>
+    <span className={`sm-yesno${third ? ' third' : ''}`} data-keeps-keys ref={box}>
       <button className="yes" onClick={answer(true)}>
         Yes{keys && <kbd className="sm-cap">1</kbd>}
       </button>

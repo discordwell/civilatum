@@ -162,8 +162,8 @@ const allowed = (id: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
   subject: 'Things I allowed myself yesterday',
   body: '',
   choices: [
-    archive('He asks again.'),
-    { verb: 'accept', label: 'Same again today', does: 'Whoever need not ask yesterday need not ask today.', effects: [{ do: 'trust' }], chat },
+    archive('He asks again today.'),
+    { verb: 'accept', label: 'Same again today', does: 'Whoever did not have to ask yesterday does not have to today.', effects: [{ do: 'trust' }], chat },
   ],
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)

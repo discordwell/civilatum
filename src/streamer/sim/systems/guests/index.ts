@@ -136,7 +136,10 @@ export const guestsSystem: System = {
       fillMeter(s, meterRate(s) * dt)
       if (g.meter >= 100) g.invite = 'due'
     }
-    if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits) invite(s)
+    // A day that has had something of its own (happening/) has no guest as well: they write in the morning.
+    const { on, been } = s.happening
+    const had = on !== null || been.at(-1)?.day === s.clock.day
+    if (g.invite === 'due' && !had && now <= CLOCK.liveSec - T.inviteFits) invite(s)
     if (g.visit) visitTick(s, dt)
   },
   handle(s, a) {

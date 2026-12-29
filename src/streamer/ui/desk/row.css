@@ -688,8 +688,24 @@
 .sm-place.ask .sm-yesno .always,
 .tm-card .sm-yesno .always {
   height: calc(var(--t14) * 2.35);
-  font-size: calc(var(--t14) * 1.08);
+  font-size: min(calc(var(--t14) * 1.08), 7.4cqi);
   gap: 8px;
+}
+/* In a low row the words of the question need his place. */
+[data-low] .sm-row-work .sm-yesno.third .tmx-holds {
+  display: none;
+}
+[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) {
+  --answer: calc(var(--t14) * 2.1);
+  grid-template-columns: 1fr 1fr;
+}
+[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) > :is(.yes, .no) {
+  height: var(--answer);
+  margin-bottom: 5px;
+  font-size: calc(var(--t14) * 1.1);
+}
+[data-low] .sm-row-work .sm-yesno.third:has(.tmx-holds) .always {
+  height: calc(var(--t14) * 1.9);
 }
 /* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .sm-yesno {

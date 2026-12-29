@@ -234,9 +234,9 @@ function Log(p: {
           <i className="tm-log-cam" ref={refs.cam} aria-hidden />
           {/* The card says what it asks, and the slip what he has allowed himself. */}
           {t.lines.map((l, i) =>
-            (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1) || (l.kind === 'own' && l.text === slip) ? null : <LogLine key={i} l={l} />,
+            (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1) || (l.kind === 'own' && l.text === slip?.text) ? null : <LogLine key={i} l={l} />,
           )}
-          {slip && <Slip text={slip} most={1.3 * grid().t32} />}
+          {slip && <Slip slip={slip} most={1.3 * grid().t32} />}
           {flash && (
             <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
               <b>{flash.head}</b>

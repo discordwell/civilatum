@@ -75,8 +75,9 @@ export const AGENTS = {
   slipSec: 7,
   tapeSec: 60,
   slowSec: 10.4,
-  /** Nobody looked: what he builds then brings this many times the bugs. */
-  ownBugs: 1.3,
+  /** Nobody looked: what he builds then brings this many times the bugs, and something risky blows up this often (explodeChance). */
+  ownBugs: 1.15,
+  ownExplodes: 0.35,
 
   // ---- the big moments (types.ts Scene) ----
   /** As long as the light behind the game stays on (lights LIGHTS.sec). A crashed terminal does no work and costs nothing. */

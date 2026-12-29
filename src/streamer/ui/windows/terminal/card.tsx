@@ -113,7 +113,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         {flash?.line ?? nowOf(t)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      {slip && <Slip text={slip} most={1.2 * t32} />}
+      {slip && <Slip slip={slip} most={1.2 * t32} />}
       <Tools s={s} />
       {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />
