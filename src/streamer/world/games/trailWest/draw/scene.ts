@@ -140,7 +140,7 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
     else p.turn = 0.2 * Math.sin(now / 60 + o.no)
     if (r.now === 'west') looks(p, f, eye, ease((r.t - WEST.look - o.no * 5) / 14))
     ox(s, f, p)
-    if (o.no === 1 || o.no < 4) reins(s, f, c, r)
+    if (o.no < 4) reins(s, f, c)
     return
   }
   if (o.where === 'bridge') p.sit = 1
@@ -195,10 +195,9 @@ const flowerAt = (r: Run): V3 => {
   return [x, 4.5, z]
 }
 
-function reins(s: Sink, f: Frame, c: Car, r: Run): void {
+function reins(s: Sink, f: Frame, c: Car): void {
   const hand = atIn(frameOf(c), [4.3, 5.1, 0])
   for (const side of [-1, 1]) line(s, GROUND, atIn(f, [2, 2.5, side * 0.5]), [hand[0], hand[1], hand[2] + side * 0.2], 0.045, TINT.black, 4)
-  void r
 }
 
 function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): void {

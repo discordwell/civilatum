@@ -1,4 +1,3 @@
-import { atIn } from '../../../deadwatch/ending/mesh'
 import { heightAt } from '../../solid'
 import { frameOf } from '../../ride/cars'
 import { roll } from '../../ride/dice'
@@ -13,7 +12,7 @@ import { DEEP, river, sagOf, wade } from './river'
 import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
 import type { Now, Ox, Run } from './run'
-import { SEAT, seats, sway } from './tower'
+import { seats, sway } from './tower'
 import { lines, nameOf, once, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
@@ -40,9 +39,12 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
     oxen.push(newOx(oxen.length + 1, 'waits', [p.x, ISLET, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
   }
   const run: Run = {
-    level, key: { drive: 0, lean: 0, jump: false, squeak: false }, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
-    gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, squeaks: [], heard: 0, first: 0, flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
-    float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, across: false, rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
+    level, round, best, key: { drive: 0, lean: 0, jump: false, squeak: false }, now: 'road', t: 0, done: false,
+    oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 99, buffers: null,
+    off: 0, first: 0, idle: 0, stuck: 0, gait: 0, hop: 0, hopV: 0, late: 0, squeaks: [], heard: 0,
+    flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
+    float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, bridge: null, across: false, rounds: 0, splashes: [], most: 0,
+    line: null, next: [], said: [], list: [],
   }
   if (round.tired) {
     // Greg is up there already.
@@ -91,7 +93,7 @@ export function step(r: Run, s: State, w: World): void {
       s.held = null
     }
   } else if (r.now === 'beach') beach(r, s, w, c, key)
-  else west(r, s, w, c, key)
+  else west(r, s, w, key)
 }
 
 function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
@@ -200,7 +202,7 @@ function heads(r: Run, w: World, c: Car): void {
   }
 }
 
-function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
+function west(r: Run, s: State, w: World, key: Required<Input>): void {
   road(r, s, w, key)
   if (r.t === WEST.reached) tell(r, s, 'YOU HAVE REACHED THE WEST.')
   const early = r.pegs.find((p) => p.where === 'west')
@@ -217,9 +219,6 @@ function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   ].map((text, i) => ({ text, tick: s.tick + i * 24 }))
 }
 
-/** Where the next ox will sit. */
-export const top = (r: Run, c: Car) => seats(r, frameOf(c), sagOf(r)).at(-1)!
-export const roofOf = (c: Car) => atIn(frameOf(c), SEAT)
 
 /** For the checks: Greg sits, with so many of the herd on him, and they float. */
 export function afloat(r: Run, s: State, friends = 0): void {

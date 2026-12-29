@@ -1,6 +1,5 @@
 import { clamp, wrap } from '../../../roll/math'
 import { heightAt } from '../../solid'
-import { frameOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import { DT } from '../../ride/tuning'
 import type { Car, Input, State, V3, World } from '../../types'
@@ -284,6 +283,3 @@ export function knowsTheWay(r: Run, s: State, key: Required<Input>): void {
 }
 
 export const onPlate = (c: Car): boolean => c.at[0] < EDGE - 4
-/** Where he sits. */
-export const wagonOf = (s: State) => frameOf(s.ride as Car)
-export { dir }
