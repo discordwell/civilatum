@@ -77,7 +77,7 @@ export function haul(s: Sink, r: Run, wagon: Frame, now: number, v: number): voi
 
 /** What he carries when it is dark. */
 export function lamp(s: Sink, f: Frame): void {
-  puff(s, at(f, [0.1, 0.95, 0.62]), [0.24, 0.3, 0.24], TINT.yellow, 7, STUFF.glow)
+  puff(s, at(f, [0.1, 0.95, 0.72]), [0.34, 0.42, 0.34], TINT.yellow, 8, STUFF.glow)
   line(s, f, [0, 0.6, 0.3], [0.1, 0.75, 0.62], 0.05, TINT.black, 4)
 }
 
