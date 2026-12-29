@@ -10,7 +10,7 @@ import { locate, ROUTE, yawOf } from './route'
 // Gusts come across the sand. A second before each all the birds lean into it, one row after the other: whoever does as they do is through.
 
 const K = ACTS.findIndex((a) => a.id === 'gusts')
-export const T = { first: 0.35, warns: 0.85, blows: 0.8, calm: 0.7, brakes: 3 }
+export const T = { first: 0.35, warns: 0.85, blows: 1.1, calm: 0.7, brakes: 3 }
 const EACH = T.warns + T.blows + T.calm
 /** Which way each blows: 1 off the mountain, out over the edge; -1 back in. */
 const WAYS = [1, 1, -1, 1, -1, 1]
