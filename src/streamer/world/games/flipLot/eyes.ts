@@ -3,7 +3,8 @@ import { clamp, ease, mix } from '../../../roll/math'
 import { DECK, DOWN, F } from '../../places/flips/plan'
 import { heart } from '../../ride/cars'
 import type { Car, Eye, State, V3, World } from '../../types'
-import type { Evening } from './evening'
+import { GONE } from './lead'
+import type { Evening } from './state'
 import { juryOf } from './jury'
 import { TITLE } from './letters'
 
@@ -21,14 +22,14 @@ export function juryEye(w: World, s: State): Eye | null {
   // Until they are there one looks where they will be.
   const flat = unit([me.to[0] - him[0], 0, me.to[2] - him[2]])
   const right: V3 = [-flat[2], 0, flat[0]]
-  const back = s.fall ? 5.6 : 8.4
-  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], flat, -back), right, s.fall ? 2.7 : 3.6)
+  const back = s.fall ? 5.4 : 7.6
+  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], flat, -back), right, s.fall ? 3.2 : 5.8)
   // With the rim at his back there is less room: from higher up then.
   const wall = w.solid.ray(add(him, [0, 1, 0]), at)
   if (wall) at = add(add(him, sub(wall.at, him), 0.7), [0, 2, 0])
   const g = w.solid.under(at[0], at[1] + 3, at[2])
   if (g && at[1] < g.y + 0.9) at = [at[0], g.y + 0.9, at[2]]
-  const aim = add(add([me.to[0], F + 1.6, me.to[2]], right, 0.5), flat, -1)
+  const aim = add(add([me.to[0], F + 1.6, me.to[2]], right, s.fall ? -0.9 : -2), flat, -1)
   return { at, aim, up: [0, 1, 0], wide: 0.95 }
 }
 
@@ -73,6 +74,6 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
 function wonEye(r: Evening, s: State, from: Eye): Eye {
   const c = s.ride as Car
   const high = c.at[1] - F
-  const u = ease(clamp((high - 6) / 14)) * (1 - ease(clamp((r.t - 330) / 40)))
+  const u = ease(clamp((high - 5) / 12)) * (1 - ease(clamp((r.t - GONE - 40) / 36)))
   return { ...from, aim: mix3(from.aim, [mix(from.aim[0], c.at[0], 0.8), Math.min(c.at[1], F + 44), mix(from.aim[2], c.at[2], 0.8)], u) }
 }

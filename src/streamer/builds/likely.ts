@@ -28,19 +28,15 @@ export interface Likely {
   bugs: Partial<Record<BugId, { shows: number; first: Three; times: number; made: number; late: number }>>
 }
 
-/** The game has not got it. */
+/** A bug this game has not got. */
 export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
 
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
-  // Over 40 seeds and 12 with each bug, round 1; the later rounds take as long.
-  trailWest: {
-    made: 1, goal: [80.3, 82.3, 83.3], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
-    told: { crash: [0.6, 3], wow: [3.9, 4] },
-    bugs: {
-      fuelBackwards: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      stopEverySecond: { shows: 1, first: [10.9, 12.8, 12.8], times: 1, made: 0, late: 0 },
-      riverFloor: { shows: 1, first: [27.8, 31.3, 31.3], times: 1, made: 1, late: 0 },
-    },
+  // 6 seeds on 2026-12-28, while it had no bugs yet.
+  coneRally: {
+    made: 1, goal: [117, 118.2, 119], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
+    told: { crash: [1.6, 3], wow: [5.4, 4] },
+    bugs: {},
   },
 }
 

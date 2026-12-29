@@ -5,8 +5,8 @@ import { createGame, dispatch, step } from '../sim/core'
 import { buildTo, playtestInput } from '../sim/systems/build'
 import type { GameState } from '../sim/types'
 import { buildNow } from '../world'
-import { create, step as tick } from '../world/ride'
-import { BUILDS, ENGINE } from './ladder'
+import { create, say, step as tick } from '../world/ride'
+import { BUILDS, ENGINE, buildOfTier } from './ladder'
 import { botPlaytest, botWantsReport, playtestReport, reportBug, wordsReport } from './playtest'
 import type { PlaytestInput, WorldTest } from './types'
 import { botWorld, createWorldTest, goesOn, isWorldTest, packed, stepWorldTest, type Loaded } from './worldGame'
@@ -103,4 +103,28 @@ it('a season gets a likely playtest of it, the same for the same seed, that the 
   dispatch(s, { type: 'build/report', report })
   step(s)
   expect([s.build.playtest, s.build.lastTest!.ended]).toEqual([null, 'goal'])
+})
+
+it('midnight takes nothing of the island away: his hats, and where he last arrived, which a goal gives up', () => {
+  const s = testing()
+  buildTo(s, 10_000)
+  dispatch(s, { type: 'build/playtest' })
+  const { tier } = s.build.playtest!
+  const drive = createWorldTest(buildOfTier(tier), playtestInput(s, s.build.playtest!), g)
+  let there = drive.world.safe
+  const finds: Loaded = { ...g, step: (w, x, i) => {
+    g.step(w, x, i)
+    if (x.tick === 50) say(x, 'hat', 3, x.ride.at, 1, 'fish')
+    if (x.tick === 90) say(x, 'place', 3, (there = x.safe).at, 1, 'coast')
+  } }
+  for (let i = 0; i < 120; i++) stepWorldTest(drive, finds, { drive: 1 }, false)
+  for (const moment of drive.moments) dispatch(s, { type: 'build/moment', moment })
+  dispatch(s, { type: 'clock/endStream' })
+  dispatch(s, { type: 'clock/nextDay' })
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'build/playtest' })
+  const input = playtestInput(s, s.build.playtest!)
+  expect([input.hats, input.at]).toEqual([['fish'], there])
+  dispatch(s, { type: 'build/report', report: playtestReport(playOn(createWorldTest(buildOfTier(tier), { ...input, at: null }, g))) })
+  expect([s.build.hats, s.build.stood]).toEqual([['fish'], null])
 })

@@ -41,19 +41,24 @@ const Written = memo(function Written({ word }: { word: string }) {
   </svg>
 })
 
+/** The motor is always there, so it stays small; what happens is large. */
+const LOUD: Partial<Record<Mouth['kind'], number>> = { motor: 0.6, brm: 0.75, air: 0.7, hum: 0.8, back: 0.75, fanfare: 0.85 }
+
 export function Said({ m, tick, x, y, far, shot }: { m: Mouth; tick: number; x: number; y: number; far: number; shot: Shot }) {
   if (!m.word) return null
   const age = tick - m.tick
-  // As loud as he says it, never so small that one has to look for it.
-  const size = shot.h * (0.062 + 0.075 * m.loud) * Math.min(1.25, Math.max(0.8, 12 / far))
+  // As loud as he says it, and never wider than the room beside him.
+  const wide = lined(m.word).wide / 11.4
+  const size = Math.min((shot.w * 0.4) / wide, shot.h * (0.075 + 0.075 * m.loud) * (LOUD[m.kind] ?? 1) * Math.min(1.2, Math.max(0.85, 12 / far)))
   const pop = age < 5 ? 0.7 + age * 0.08 : 1
   const shake = m.kind === 'motor' ? Math.sin(tick * 1.9) * 1.4 * m.loud : 0
-  const lines = lined(m.word).wide * size / 11.4
-  // To the right of his head, or over it when it would run out of the picture.
-  const left = Math.min(shot.w - lines - 14, Math.max(6, x + size * 0.5))
+  // To the right of his head; to its left where there is no room.
+  const long = wide * size
+  const right = x + size * 0.55 + long < shot.w - 10
+  const left = right ? Math.max(6, x + size * 0.55) : Math.max(6, x - size * 0.75 - long)
   const top = Math.min(shot.h * 0.8, Math.max(size * 0.9, y - size * 0.35))
   return <div className="cg-said" data-kind={m.kind}
-    style={{ fontSize: size, transform: `translate(${left}px, ${top + shake}px) rotate(${-5 + (m.tick % 7)}deg) scale(${pop})` }}>
+    style={{ fontSize: size, transform: `translate(${left}px, ${top + shake}px) rotate(${(right ? -5 : 1) + (m.tick % 7) * 0.7}deg) scale(${pop})` }}>
     <Written word={m.word} />
   </div>
 }

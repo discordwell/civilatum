@@ -19,7 +19,7 @@ const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
 const river = (n: number, close: number): View =>
   ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 1.9 + 0.4 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
-const nothing = (rows: number): View => ({ round: 1.5, far: 20 + 2.4 * rows, up: 7.2, aim: 5.2 + 0.2 * rows, ahead: 1.5 + 1.9 * rows })
+const nothing = (rows: number): View => ({ round: 1.5, far: 20 + 2.4 * rows, up: 7.2, aim: 6.4 + 0.3 * rows, ahead: 3.4 + 1.9 * rows })
 
 interface Cam extends View { tick: number; yaw: number; at: [number, number, number] }
 const cams = new WeakMap<object, Cam>()
@@ -28,8 +28,8 @@ function wanted(r: Run, c: Car, tick: number): View {
   if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
   if ((r.now === 'looks' || r.now === 'sits') && r.tower.length < 2) return BANK
   // Those who took the bridge are looked at until he is past them.
-  const left = r.bridge?.done && tick < r.bridge.done + 190 ? r.bridge.n : 0
-  if (r.now !== 'road' && r.now !== 'beach') return river(Math.max(r.tower.length, left), r.float.round && r.float.round.t < 34 ? 1 : 0)
+  if (r.bridge?.done && r.now === 'floats' && tick < r.bridge.done + 105) return { ...river(r.bridge.n, 0), up: 7.8 }
+  if (r.now !== 'road' && r.now !== 'beach') return river(r.tower.length, r.float.round && r.float.round.t < 34 ? 1 : 0)
   const [x] = c.at
   if (x < SHEDS.x + 34 && x > SHEDS.x - 19) return SHED
   return r.off ? TRAIL : FIRST

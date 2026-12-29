@@ -1,7 +1,7 @@
 import { clamp, ease } from '../../../roll/math'
 import { mix3 } from '../../../deadwatch/ending/mesh'
 import type { Look, V3 } from '../../types'
-import type { Evening } from './evening'
+import type { Evening } from './state'
 
 // The sun is the clock: at first 14 degrees up, at the end on the sea. After an evening that was not enough it goes boing.
 

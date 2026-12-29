@@ -1,37 +1,55 @@
 import type { Car, Input, State, World } from '../../types'
-import { along } from './course'
-import { CUPS, LAPS, pinned, trackFor } from './cups'
+import { stepCare } from './care'
+import { clamp, mix } from '../../../roll/math'
+import { along, gap } from './course'
+import { CUPS, LAPS, pinned, SHORT, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
-import { FIELD, follow, newDuck, type WHO } from './field'
+import { END, since, stepEnd } from './end'
+import { FIELD, follow, newDuck } from './field'
+import { WHO, type Who } from './ducks'
+import { GRID } from '../../places/rally/marks'
 import type { Field, Rally } from './state'
+import { byJetty, holeOf } from './jetty'
+import { JETTY } from '../../places/rally/jetty'
+import { slip } from './quirks'
+import { stepSeven } from './seven'
+import { GO, stepStart } from './start'
+import { kick, stepTip } from './tip'
+import { crossing } from './zebra'
 import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
 
-/** The squares on the grid: metres behind the gate, and to the right of the middle. His is the fifth, number 7's the sixth. */
-export const GRID = [[4, -3], [4, 3], [12, -3], [12, 3], [20, 3], [20, -3], [28, 3]] as const
-const FIRST: readonly (typeof WHO)[number][] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
-const HIS = 4
-const LAST = 6
+/** Who stands where on the grid, from the front: the fifth square is his, the sixth number 7's. */
+const SQUARES: readonly (Who | 'him' | 'seven')[] = ['one', 'tub', 'shoe', 'trolley', 'him', 'seven', 'cabinet']
 
 export function begin(s: State, w: World, level: number): Rally {
-  const t = trackFor(w), [back, off] = GRID[HIS]
-  s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0 }
+  const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
+  s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: 0, paused: false, foam: [], goes: null, slips: false, plank: -999, raw: {} }
 }
-
-const GO = 240
 
 export function step(r: Rally, s: State, w: World): void {
   const t = trackFor(w), ducks = (s.cast[FIELD] as Field).ducks
   r.t++
-  if (!r.go) {
-    if (r.t >= GO) r.go = s.tick
-    return
-  }
+  if (r.t <= GO + 60) stepStart(r, s, w, r.raw)
+  if (!r.go) return
   if (!r.done) r.time++
+  else if (since(r, s) >= END.cut) return stepEnd(r, s, w)
+  stepSeven(r, s, w)
+  stepTip(r, s, w)
+  if (s.ride.kind === 'car') {
+    kick(s.ride, r.s, t)
+    slip(r, s, s.ride, [])
+    if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
+  }
+  for (; r.moved < s.loose.length; r.moved++) {
+    const { at } = s.loose[r.moved]
+    if (!r.done && Math.hypot(at[0] - s.ride.at[0], at[1] - s.ride.at[1], at[2] - s.ride.at[2]) < 5) r.cones++
+  }
   const was = r.gone
-  follow(t, r, s.ride.at)
+  if (!r.hop) whereabouts(r, s, t)
+  stepCare(r, s, w)
   // The gates in their order, and then the line.
   if (r.gate < t.gates.length && over(was, r.gone, r.laps * t.long + t.gates[r.gate])) r.gate++
   if (r.gate === t.gates.length && over(was, r.gone, (r.laps + 1) * t.long)) {
@@ -40,13 +58,40 @@ export function step(r: Rally, s: State, w: World): void {
     if (r.laps === LAPS && !r.done) r.done = s.tick
   }
   for (const d of ducks) if (!d.done && d.gone >= LAPS * t.long) d.done = s.tick
-  r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length
+  if (r.done) stepEnd(r, s, w)
+  r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length + Number(r.cup > 0 && (r.seven.done > 0 ? !r.done || r.seven.done < r.done : r.seven.gone > r.gone))
+}
+/** Where he is on the track. Over the jetty it goes on as if it were the road. */
+function whereabouts(r: Rally, s: State, t: Track) {
+  const at = s.fall ? s.fall.him.at : s.ride.at, on = byJetty(at)
+  if (on !== null && at[1] > 3.2) r.plank = s.tick
+  if (on === null || t.less || t.way < 0 || s.tick > r.plank + 300) return void follow(t, r, at)
+  const to = SHORT.from + 14 + ((SHORT.to - SHORT.from - 28) * Math.max(0, on)) / (JETTY.long + 3)
+  if (Math.abs(gap(t, r.s, to)) > 60) return void follow(t, r, at)
+  r.gone += gap(t, r.s, to)
+  Object.assign(r, { s: to, off: 0 })
 }
 /** Past that point by now. Whoever cut a corner is still past it. */
 const over = (was: number, now: number, at: number) => now >= at && was < at + 40
 
-export function keys(r: Rally, input: Input): Input {
-  return r.go ? input : { ...input, drive: 0, lean: 0, jump: false }
+/** Whoever just holds W down is slowed for a bend he would not get round, less in each cup. Whoever slides knows what he does. */
+const LIFTS = [1, 0.7, 0.5, 0.3]
+export function keys(r: Rally, s: State, w: World, input: Input): Input {
+  r.raw = input
+  if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
+  // Over the line he lets it roll.
+  if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }
+  const c = s.ride
+  if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || s.bugs.length) return input
+  const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06
+  return much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
+}
+/** The fastest he can go round at each point, along the best line. */
+const his = new WeakMap<object, Plan>()
+function planHis(t: Track): Plan {
+  let p = his.get(t)
+  if (!p) his.set(t, (p = planOf(t, { top: 31, left: 19, right: 19, brake: 17, line: 0.5 }, pinned(t))))
+  return p
 }
 
 // ---- the autopilot
@@ -56,5 +101,16 @@ export function bot(r: Rally, s: State, w: World): Input {
   const t = trackFor(w), car = s.ride as Car, k = CARS[car.model]
   if (!mine.has(t)) mine.set(t, planOf(t, { top: 30, left: 15, right: 15, brake: 14, line: 0.9 }, pinned(t)))
   const p = mine.get(t)!
-  return steer(t, car, k, r.s, (at) => lineAt(t, p, at), along(t, p.fast, r.s))
+  // What he holds as he flies is no somersault. He leaves with the third cone, nearly.
+  if (car.air) return { drive: 1 }
+  if (!r.go) return { drive: r.t >= GO - 10 ? 1 : 0 }
+  // He waits for Mother, to the right of number 1.
+  const left = gap(t, r.s, t.zebra), waits = left > 4 && left < 70 && crossing(s, t)
+  const fast = Math.min(along(t, p.fast, r.s), waits ? Math.sqrt(20 * Math.max(0, left - 6)) : 99)
+  const keys = steer(t, car, k, r.s, (at) => lineAt(t, p, at), fast)
+  // Over the hole in the jetty he hops.
+  const on = byJetty(car.at), hole = on === null ? null : holeOf(s)
+  if (hole && on! > hole.at - 2 - car.v * 0.3 && on! < hole.at - 1.6) return { ...keys, jump: true }
+  // Up the kicker with his foot down.
+  return r.s > t.tip - 14 && r.s < t.lip + 2 ? { ...keys, drive: 1 } : keys
 }

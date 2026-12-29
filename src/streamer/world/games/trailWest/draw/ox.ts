@@ -95,9 +95,6 @@ const leg = (s: Sink, f: Frame, a: V3, b: V3, c: RGB, hoof: RGB): void => {
   line(s, f, knee, b, 0.29, hoof, 7)
 }
 
-/** Where his back is above his feet. */
-export const backOf = (p: Pick<OxPose, 'sit'>): number => BACK + 1.2 * (1 - p.sit)
-
 export function ox(s: Sink, f: Frame, p: OxPose, press = 0): void {
   const { hide, belly } = COATS[p.coat]!
   const up = 1.2 * (1 - p.sit)

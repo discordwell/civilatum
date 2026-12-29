@@ -226,11 +226,9 @@ const MARKS: readonly Mark[] = [
   { id: 'blots', *draw(c) {
     // Smooth hills and valleys in each colour, for everything that must not look even.
     const rows = c.createImageData(SIZE, SIZE)
-    const layers = [[4, 1], [9, 2], [23, 3]] as const
-    const lattice = layers.map(([n, seed]) => {
-      const roll = rolling(seed * 77)
-      return Array.from({ length: n * n * 4 }, roll)
-    })
+    const layers = [4, 9, 23]
+    // For each a coarse one and one twice as fine.
+    const lattice = layers.map((n, k) => [n, n * 2].map((m) => Array.from({ length: m * m }, rolling(m * 77 + k))))
     const at = (g: number[], n: number, x: number, y: number) => {
       const xi = Math.floor(x), yi = Math.floor(y)
       const u = x - xi, v = y - yi
@@ -241,8 +239,8 @@ const MARKS: readonly Mark[] = [
     const due = breath()
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) for (let k = 0; k < 3; k++) {
-        const n = layers[k]![0], u = (x / SIZE) * n, v = (y / SIZE) * n
-        const value = at(lattice[k]!, n, u, v) * 0.68 + at(lattice[(k + 1) % 3]!, n * 2, u * 2, v * 2) * 0.32
+        const n = layers[k]!, u = (x / SIZE) * n, v = (y / SIZE) * n
+        const value = at(lattice[k]![0]!, n, u, v) * 0.68 + at(lattice[k]![1]!, n * 2, u * 2, v * 2) * 0.32
         rows.data[(y * SIZE + x) * 4 + k] = Math.min(255, Math.max(0, (value - 0.5) * 1.35 * 255 + 128))
         rows.data[(y * SIZE + x) * 4 + 3] = 255
       }

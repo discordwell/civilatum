@@ -19,6 +19,8 @@ export interface Loaded {
 
 /** Nobody who plays is ever out of time. The autopilot gives up here, should it be stuck. */
 const GIVES_UP_SEC = 300
+/** Seconds between two things that have no name for the stream. */
+const WOW_SEC = 8
 /** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
 const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
@@ -36,6 +38,7 @@ export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, '
   falling: null,
   been: [],
   forgot: 0,
+  wowAt: -WOW_SEC,
   memory: JSON.stringify(input.memory) ?? '',
 })
 
@@ -99,6 +102,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
   const { weight } = m
   switch (m.kind) {
     case 'fall': // once he is down, by watchFall
+    case 'thrown':
       return
     case 'save':
       return moment(s, { kind: 'save', t, weight: 2 })
@@ -122,7 +126,10 @@ function tell(s: WorldTest, m: Happened, w: World): void {
     case 'nearMiss':
       return moment(s, { kind: 'nearMiss', t, weight })
   }
-  if (weight >= 3) moment(s, { kind: 'wow', t, weight })
+  // There is something every few steps, and viewers do not gasp at all of it.
+  if (weight < 3 || (weight < 5 && t - s.wowAt < WOW_SEC)) return
+  s.wowAt = t
+  moment(s, { kind: 'wow', t, weight })
 }
 
 /** His middle over his feet, as a fall has it (ride/fall.ts). */
@@ -175,16 +182,18 @@ export const worldPlays = (s: WorldTest, i: Input, { game }: Loaded): boolean =>
 
 // ---------- saved and back ----------
 
-/** The stream has long heard of the others when a playtest is saved: they go out within a second. */
-const SAVED = 30
+/** The stream and the ears have long heard of the older ones when a playtest is saved. */
+const SAVED = 20
 
 /**
- * As it is saved, every two seconds: a tenth of a millimetre is as good as thirteen digits, and a third of their room. The
- * island with 250 things in the air at once and everybody awake is 53 kB, a minute's play on it 12 (2026-12-28).
+ * As it is saved, every two seconds: a millimetre is as good as thirteen digits, and a quarter of their room. Big Cheese is 30 kB
+ * after some minutes, half of it the climb in its basket, and 63 with all 262 loose things knocked about and everybody awake at
+ * once (2026-12-28).
  */
 export function packed(s: WorldTest): WorldTest {
   const old = Math.max(0, s.moments.length - SAVED)
-  return shorter({ ...s, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e4) as WorldTest
+  const world = { ...s.world, moments: s.world.moments.slice(-SAVED) }
+  return shorter({ ...s, world, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e3) as WorldTest
 }
 
 /** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */

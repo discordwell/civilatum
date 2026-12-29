@@ -1,6 +1,7 @@
 // The last passes: a pen line round everything, rain before everything, and on top of it he, cut out with a paper edge
 // like a sticker.
 import { AIR } from './light'
+import { BLOTS } from './marks'
 
 /**
  * Where a face is flat, one over its distance is a straight line across the picture, at whatever slant one sees it. So the
@@ -12,7 +13,7 @@ in vec2 uv;
 uniform sampler2D layer;
 uniform highp sampler2D depth;
 uniform vec2 size;
-uniform vec4 pen;     // how thick, the near plane, how much bends count, how black
+uniform vec3 pen;     // how thick, the near plane, how black
 uniform mat3 rays;    // to the right edge, to the upper edge, ahead
 uniform sampler2DArray marks;
 out vec4 color;
@@ -60,25 +61,27 @@ void main(){
     float metres=pen.y/max(most,1e-6);
     float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*min(base.a*2.,1.);
     vec3 at=eye+rays*vec3(uv*2.-1.,1.)*metres;
-    float hand=.72+.56*texture(marks,vec3((at.xz+at.y)/3.1,14.)).b;
+    float hand=.72+.56*texture(marks,vec3((at.xz+at.y)/3.1,${BLOTS}.)).b;
     vec3 black=mix(c*vec3(.3,.2,.3)+vec3(.055,.025,.06),mix(top,shade,.5)*.6,smoothstep(18.,150.,metres));
-    c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.w);
+    c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.z);
   }
 #endif
-#if AS_STORM
-  // Rain, in three depths.
+#if !AS_OLD
+  // Rain, in three depths. Less than nothing: it falls upwards.
+  if(lowRain.w!=0.){
   vec2 s=vec2(uv.x*size.x/size.y,uv.y);
   float wet=0.;
   for(int i=0;i<3;i++){
     float f=float(i), k=9.+f*8.;
-    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*(3.4+f*.8)*keyWind.w+f*.37);
+    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*sign(lowRain.w)*(3.4+f*.8)*keyWind.w+f*.37);
     float col=floor(q.x);
     q.y+=hash(col+f*57.);
     float h=hash(col*1.7+floor(q.y)*3.1+f*11.);
     vec2 e=fract(q)-.5;
-    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,lowRain.w)*(.3-.07*f);
+    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,abs(lowRain.w))*(.3-.07*f);
   }
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
+  }
 #endif
   float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
   // How much of him is here is written over this, for the sixteen colours (old.ts).
