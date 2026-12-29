@@ -351,7 +351,7 @@ export interface Wheel {
   shift: number
   /** How far it is in the water: 1 is afloat. */
   wet: number
-  /** Which side of it has nothing under it, on a narrow way: -1 the left one, 1 the right one. */
+  /** Which side of it has nothing under it, on a narrow way: from -1, the left one, to 1, the right one; 0 none. */
   lip: number
   /** Space is let go and waits for the thunk: seconds left, and how far he had crouched. */
   wait: { left: number; crouch: number } | null
@@ -462,6 +462,8 @@ export interface State {
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
   safe: Spot
+  /** The tick at which he was last put back there. */
+  lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
   /** Everybody who is awake or has been, by their id. */

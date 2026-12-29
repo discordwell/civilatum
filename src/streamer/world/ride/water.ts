@@ -85,10 +85,16 @@ function homeward(w: World, at: V3, sea: number): readonly [number, number] | nu
 
 /** At the foot of a cliff the ring lets out its air downwards: up he goes, and inland. */
 export function climbOut(w: World, s: State, r: Wheel, key: Required<Input>, blocked: boolean): void {
-  if (!r.ring) return void (r.cliff = undefined)
+  if (r.wet < 0.4) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
   const c = (r.cliff ??= { pushed: 0, over: null })
   c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
   if (c.pushed < SEA.push) return
+  if (!r.ring) {
+    c.pushed = 0
+    r.ring = 0.01
+    say(s, 'ring', 3, r.at)
+    return
+  }
   const [x, z] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   let top = -Infinity
   for (const d of [1.2, 2, 3, 4.5]) top = Math.max(top, w.solid.under(r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)?.y ?? -Infinity)
