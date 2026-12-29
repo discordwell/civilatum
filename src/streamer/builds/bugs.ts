@@ -13,18 +13,18 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'cosmetic',
     fun: 0.4,
-    words: ['fuel', 'gas', 'tank', 'petrol', 'infinite'],
-    shows: 'the fuel gauge fills up as you drive, on past 100%',
+    words: ['fuel', 'gas', 'tank', 'petrol', 'infinite', 'fat', 'round', 'balloon', 'inflating'],
+    shows: 'the fuel number climbs as you drive, on past 100, and Greg the ox gets rounder with it, up to a ball on four short legs',
   },
   stopEverySecond: {
     id: 'stopEverySecond',
-    name: 'The same stop every second',
+    name: 'He sells you the same thing every second',
     feature: 'wagon',
     kind: 'logic',
     severity: 'blocker',
     fun: 0.6,
-    words: ['card', 'popup', 'pop up', 'stop', 'again', 'keeps opening'],
-    shows: 'after you answer a stop card it opens again every second, so the car never leaves the stop',
+    words: ['piano', 'barrel', 'shop', 'buying', 'sells', 'stop', 'again', 'every second'],
+    shows: 'the shop comes along beside the wagon and drops another piano on it every second; from the fourth the wheels do not turn',
   },
   riverFloor: {
     id: 'riverFloor',
@@ -34,7 +34,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['river', 'water', 'underwater', 'submarine', 'bed', 'swim'],
-    shows: 'the river is not solid; the wagon drives along the bottom, under water',
+    shows: 'the wagon drives along the bottom of the river, with bubbles and a fish, and the ox walks on the water above it',
   },
 
   // ---- car (tier 2, CAR GAME (1)): blatant, because early bugs are the content

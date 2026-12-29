@@ -3,7 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
-import { bindTexture, grid, type GL, type Pass } from './gpu'
+import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
 import { paintwork } from './paintwork'
 import type { Counted } from './still'
 
@@ -77,6 +77,7 @@ export function ground(gl: GL, w: World) {
   let wet = 0
 
   function* load(): Generator<void> {
+    const due = breath()
     const at = (i: number, j: number) => high[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
     heights = grid(gl, 'r32f', side, side, high)
     const slope = new Float32Array(side * side * 4)
@@ -90,7 +91,7 @@ export function ground(gl: GL, w: World) {
         const r = 4
         slope[o + 3] = (at(i - r, j) + at(i + r, j) + at(i, j - r) + at(i, j + r) + at(i - 3, j - 3) + at(i + 3, j - 3) + at(i - 3, j + 3) + at(i + 3, j + 3)) / 8 - y
       }
-      if (j % 48 === 47) yield
+      if (due()) yield
     }
     bed = grid(gl, 'rgba16f', side, side, slope, true)
     yield
@@ -128,6 +129,7 @@ export function ground(gl: GL, w: World) {
 
   /** The sea to the horizon, and each river cell by cell: x, y, z and which way it flows. */
   function* pour(): Generator<void, number, void> {
+    const due = breath()
     const out: number[] = []
     const quad = (x0: number, z0: number, x1: number, z1: number, y: number, flow: (x: number, z: number) => readonly [number, number]) => {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
@@ -141,11 +143,12 @@ export function ground(gl: GL, w: World) {
         if (!open[k] && Math.min(high[k]!, high[k + 1]!, high[k + side]!, high[k + side + 1]!) > y) continue
         quad(x, z, x + cell, z + cell, y, flow ?? (() => [0, 0]))
       }
-      yield
+      if (due()) yield
     }
     const { sea: level } = w.map
     // In rings, so that the numbers across a triangle stay small near by.
-    if (level !== null) for (const r of [400, 6000]) {
+    if (level !== null && w.map.ends) quad(-half, -half, half, half, level, () => [0, 0])
+    else if (level !== null) for (const r of [400, 6000]) {
       const inner = r === 400 ? 0 : 400
       if (!inner) quad(-r, -r, r, r, level, () => [0, 0])
       else for (const [a, b, c, d] of [[-r, -r, r, -inner], [-r, inner, r, r], [-r, -inner, -inner, inner], [inner, -inner, r, inner]] as const)

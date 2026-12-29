@@ -30,6 +30,25 @@ export function blots(x: number, z: number, seed = 0): number {
   return hills(u * 0.8 - v * 0.6, u * 0.6 + v * 0.8, seed) * 0.75 + hills(u * 1.9 + v * 1.1, v * 1.9 - u * 1.1, seed + 52) * 0.3
 }
 
+/** Numbers given at some of the 360 degrees, soft in between, looked up quickly: every row begins with its angle. */
+export function around(rows: readonly (readonly number[])[]): (angle: number, k: number) => number {
+  const wide = rows[0].length - 1
+  const table = new Float32Array(722 * wide)
+  for (let i = 0; i < 722; i++) {
+    const a = (i / 2) % 360
+    let n = rows.length - 1
+    while (n > 0 && rows[n][0] > a) n--
+    const [p, q] = [rows[n], rows[(n + 1) % rows.length]]
+    const u = rise(0, 1, (a - p[0]) / ((q[0] - p[0] + 360) % 360 || 360))
+    for (let k = 0; k < wide; k++) table[i * wide + k] = mix(p[k + 1], q[k + 1], u)
+  }
+  return (angle, k) => {
+    const x = (angle - 360 * Math.floor(angle / 360)) * 2
+    const i = Math.floor(x)
+    return mix(table[i * wide + k], table[(i + 1) * wide + k], x - i)
+  }
+}
+
 /** Dice with a memory, seeded by a word. */
 export function diceOf(word: string): () => number {
   let a = 2166136261

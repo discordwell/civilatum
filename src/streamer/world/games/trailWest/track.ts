@@ -6,8 +6,8 @@ export interface Track {
   long: number
   /** The point `d` metres along, `u` metres to its right, and the way it goes there. */
   at(d: number, u?: number): { x: number; z: number; yaw: number }
-  /** How far along the nearest point of it is, and how many metres to its right one stands. */
-  near(x: number, z: number): { d: number; u: number }
+  /** How far along the nearest point of it is, and how many metres to its right one stands; `u` is Infinity when it is farther than `within`. */
+  near(x: number, z: number, within?: number): { d: number; u: number }
 }
 
 /** A soft curve through the points. */
@@ -28,6 +28,13 @@ export function track(points: readonly (readonly [number, number])[], step = 2):
   const far = [0]
   for (let i = 1; i < p.length; i++) far.push(far[i - 1]! + Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]))
   const long = far[far.length - 1]!
+  // Ten pieces of it at a time have a box round them: most of a map is nowhere near.
+  const boxes: [from: number, to: number, x0: number, z0: number, x1: number, z1: number][] = []
+  for (let i = 1; i < p.length; i += 10) {
+    const some = p.slice(i - 1, i + 10)
+    const [xs, zs] = [some.map((q) => q[0]), some.map((q) => q[1])]
+    boxes.push([i, Math.min(p.length - 1, i + 9), Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)])
+  }
   const way = (i: number): [number, number] => {
     const [a, b] = [p[Math.max(0, i - 1)]!, p[Math.min(p.length - 1, i + 1)]!]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
@@ -48,19 +55,23 @@ export function track(points: readonly (readonly [number, number])[], step = 2):
       const [tx, tz] = [t0[0] + (t1[0] - t0[0]) * s, t0[1] + (t1[1] - t0[1]) * s]
       return { x: p[low]![0] + (p[high]![0] - p[low]![0]) * k - tz * u, z: p[low]![1] + (p[high]![1] - p[low]![1]) * k + tx * u, yaw: Math.atan2(-tz, tx) }
     },
-    near(x, z) {
-      let [best, d, u] = [Infinity, 0, 0]
-      for (let i = 1; i < p.length; i++) {
-        const [a, b] = [p[i - 1]!, p[i]!]
-        const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
-        const l = dx * dx + dz * dz
-        const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l))
-        const [ox, oz] = [x - a[0] - dx * k, z - a[1] - dz * k]
-        const off = ox * ox + oz * oz
-        if (off >= best) continue
-        best = off
-        d = far[i - 1]! + Math.sqrt(l) * k
-        u = Math.sign(dx * oz - dz * ox) * Math.sqrt(off)
+    near(x, z, within = Infinity) {
+      let [best, d, u] = [within * within, 0, Infinity]
+      for (const [from, to, x0, z0, x1, z1] of boxes) {
+        const [bx, bz] = [Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)]
+        if (bx * bx + bz * bz >= best) continue
+        for (let i = from; i <= to; i++) {
+          const [a, b] = [p[i - 1]!, p[i]!]
+          const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
+          const l = dx * dx + dz * dz
+          const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l))
+          const [ox, oz] = [x - a[0] - dx * k, z - a[1] - dz * k]
+          const off = ox * ox + oz * oz
+          if (off >= best) continue
+          best = off
+          d = far[i - 1]! + Math.sqrt(l) * k
+          u = Math.sign(dx * oz - dz * ox) * Math.sqrt(off)
+        }
       }
       return { d, u }
     },
