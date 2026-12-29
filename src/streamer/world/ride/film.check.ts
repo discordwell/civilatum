@@ -1,9 +1,10 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
-//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
+//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop, ~coast.along:300 he keeps to that way    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
-//   TO=x,z/x,z/...  a line to follow: KEYS say to:600 (or ring:600, along the ring road the way he looks; to_ and ring_ with Space held)    V=8  how fast
+//   TO=x,z/x,z/...  a line to follow: KEYS say to:600; or ring:600, along the ring road the way he looks; to_ and ring_ with Space held    V=8  how fast    SIDE=2  how far to its right
+//   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -13,16 +14,17 @@ import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
 import { live as moves } from '../land/stage'
-import { follow, steer } from '../isle/steer'
 import { MAPS } from '../maps'
-import { along, whereOn } from '../places/ring/road'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, LooseKind, RGB, State, V3, Weather, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, Prop, RGB, State, V3, Weather, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
-import { eachLoose } from './loose'
 import { eyeOf } from './eye'
-import { fromSky } from './sky'
+import * as ride_ from './index'
+import { fallIn } from '../isle/sky'
+import { follow, steer } from '../isle/steer'
+import { along, whereOn } from '../places/ring/road'
+import { eachLoose } from './loose'
 import { skinAt } from './water'
 
 const [W, H] = (process.env.SIZE ?? '480x270').split('x').map(Number) as [number, number]
@@ -132,14 +134,14 @@ function waterOf(w: World, s: State, out: Sink): void {
     out.quad(a!, b!, c!, d!, [0, 1, 0], (i + j) % 2 ? [0.2, 0.62, 0.9] : [0.26, 0.68, 0.94], 0)
   }
 }
-/** Every copy of every prop as triangles. */
-function copiesOf(w: World): Sink {
+/** Every copy of every prop as triangles: `wide` numbers for each. */
+function copiesOf(list: readonly { prop: Prop; at: Float32Array; n: number }[], wide = 15): Sink {
   const [out, one] = [new Sink(), new Sink()]
-  for (const c of w.copies) {
+  for (const c of list) {
     one.clear()
     c.prop.draw(one)
     for (let i = 0; i < c.n; i++) {
-      const a = c.at.subarray(i * 15, i * 15 + 15)
+      const a = c.at.subarray(i * wide, i * wide + wide)
       out.room(one.n / FLOATS)
       for (let q = 0; q < one.n; q += FLOATS) {
         const e = one.data
@@ -174,6 +176,19 @@ function png(width: number, height: number, rgb: Uint8Array): Buffer {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(raw)), part('IEND', Buffer.alloc(0))])
 }
 
+/** ~<way>: he holds W and keeps to that line. */
+function follows(w: World, s: State, id: string): Input {
+  const p = w.ways[id]!.points
+  const [{ at, yaw }, lean] = [s.ride, s.ride.kind === 'wheel' ? s.ride.lean : 0]
+  let [k, best] = [0, Infinity]
+  p.forEach((q, i) => {
+    const d = Math.hypot(q[0] - at[0], q[2] - at[2]) + Math.abs(q[1] - at[1]) * 2
+    if (d < best) [k, best] = [i, d]
+  })
+  const q = p[Math.min(p.length - 1, k + 2)]!
+  const off = Math.atan2(at[2] - q[2], q[0] - at[0]) - yaw
+  return { drive: 1, lean: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(off), Math.cos(off)) * 2.4 - lean * 1.1)) }
+}
 const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(k.includes('s')), lean: Number(k.includes('d')) - Number(k.includes('a')),
   jump: k.includes('_'), squeak: k.includes('e') })
 
@@ -185,13 +200,14 @@ for (const job of jobs) {
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
-    worlds.set(map!, (it = { w, still: [landOf(w), copiesOf(w)] }))
+    worlds.set(map!, (it = { w, still: [landOf(w), copiesOf(w.copies)] }))
   }
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
   const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
-  if (spot!.startsWith('sky:')) fromSky(w, s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
+  if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
+  if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
   if (game) s.game = game.begin(s, w, Number(process.env.LEVEL ?? 0))
   const from = process.env.EYE?.split(',')
@@ -216,16 +232,18 @@ for (const job of jobs) {
     return steer(s, [p.x, 0, p.z], v)
   }
   plan.forEach((k, i) => {
-    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k.startsWith('to') || k.startsWith('ring') ? { ...guided(k.replace('_', '')), jump: k.endsWith('_') } : keysOf(k)
+    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1))
+      : k.startsWith('to') || k.startsWith('ring') ? { ...guided(k.replace(/[_e]$/, '')), jump: k.endsWith('_'), squeak: k.endsWith('e') } : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
-    const own = eyeOf(w, s, W / H)
-    const eye = fixed ?? game?.eye?.(s.game, s, w, own) ?? own
+    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own) => game.eye!(s.game, s, w, own)))
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w, game?.look?.(s.game, s, w)?.weather)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
+    const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
+    p.triangles(flown.data, flown.n)
     const shot = lens(eye, W, H)
     moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
     // The painter draws what is loose by itself.

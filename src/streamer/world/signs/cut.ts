@@ -11,6 +11,9 @@ const turn = (a: P2, b: P2, c: P2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[
 /** The same points, going round to the left; or to the right. */
 export const wound = (p: readonly P2[], left = true): P2[] => (area(p) > 0 === left ? [...p] : [...p].reverse())
 
+/** Whether p lies on the inner side of the corner a, b, c of a line that goes round to the left. */
+const inside = (a: P2, b: P2, c: P2, p: P2) => (turn(a, b, c) > 0 ? turn(a, b, p) > 0 && turn(b, c, p) > 0 : turn(a, b, p) > 0 || turn(b, c, p) > 0)
+
 /** Its holes joined to its edge by a cut each, so that one line goes round all of it. */
 function joined(edge: readonly P2[], holes: readonly (readonly P2[])[]): P2[] {
   let line = wound(edge)
@@ -19,7 +22,7 @@ function joined(edge: readonly P2[], holes: readonly (readonly P2[])[]): P2[] {
     let best = Infinity, from = 0, to = 0
     h.forEach((p, i) => line.forEach((q, j) => {
       const d = Math.hypot(p[0] - q[0], p[1] - q[1])
-      if (d >= best) return
+      if (d >= best || !inside(line[(j + line.length - 1) % line.length], q, line[(j + 1) % line.length], p)) return
       const free = [line, h, ...rest].every((ring) => ring.every((a, k) => {
         const b = ring[(k + 1) % ring.length]
         if (a === p || b === p || a === q || b === q) return true

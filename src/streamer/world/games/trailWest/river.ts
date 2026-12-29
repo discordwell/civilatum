@@ -1,0 +1,131 @@
+import { add } from '../../../deadwatch/ending/mesh'
+import { clamp } from '../../../roll/math'
+import { frameOf } from '../../ride/cars'
+import { say } from '../../ride/moments'
+import { DT } from '../../ride/tuning'
+import type { Car, Input, State, V3 } from '../../types'
+import { aboard, crew, toss } from './crew'
+import { FLOAT, floats, ROUND, type Felt } from './float'
+import { down, up } from './leaps'
+import { BANKS, drift, land, WATER } from './map'
+import type { Run } from './run'
+import { slide } from './road'
+import { seats, sway } from './tower'
+import { ROUNDS, tell } from './words'
+
+/** How deep it lies in the water, and how high over its wheels it turns when it goes round. */
+export const DEEP = 1.25
+const HUB = 1.95
+/** How far the canvas hangs under them. */
+export const sagOf = (r: Run): number => (r.tower.length ? Math.min(0.75, 0.32 + 0.05 * r.tower.length) : 0)
+
+const splash = (r: Run, s: State, at: V3, big: number): void => {
+  r.splashes.push({ tick: s.tick, at, big })
+  if (r.splashes.length > 8) r.splashes.shift()
+}
+const flowOf = (level: number): number => FLOAT.flow + Math.min(1, level * 0.35)
+const waveOf = (level: number): number => FLOAT.wave + Math.min(0.08, level * 0.03)
+
+/** One tick afloat. True: it has run up the beach. */
+export function river(r: Run, s: State, key: Required<Input>): boolean {
+  const c = s.ride as Car
+  const f = r.float
+  const lean = f.round ? 0 : key.lean
+  const pull = crew(r.pegs, lean) + cargo(r, f.a)
+  const turns = floats(f, { ...key, lean }, Math.max(1, r.tower.length), pull, FLOAT.crew[Math.min(1, r.level)]!, flowOf(r.level), waveOf(r.level), (e) => felt(r, s, c, e))
+  sway(r, f.a, turns)
+  // Whoever stands near enough gets on.
+  if (!f.round) r.oxen.forEach((o, i) => {
+    if (o.where === 'waits' && o.d && Math.abs(o.d - f.d - 1) < 5 && Math.abs(o.u - f.u) < 8.5) up(r, s, i)
+  })
+  for (const p of r.pegs) if (p.where === 'swims') {
+    p.d += 7.4 * DT
+    p.u *= 0.995
+    if (p.d > drift.long - 4) p.where = 'west'
+  }
+  return settle(r, s, c)
+}
+
+/** What he bought does something here, and only here. */
+function cargo(r: Run, a: number): number {
+  if (!r.goods) return 0
+  if (r.goods.what === 'barrels') return -0.4 * Math.sin(a) - 0.12 * r.float.b
+  slide(r, a)
+  return r.goods.z * 0.16
+}
+
+/** Puts the wagon where the river has it. */
+function settle(r: Run, s: State, c: Car): boolean {
+  const f = r.float
+  const p = drift.at(f.d, f.u)
+  const slip = FLOAT.side * Math.sin(f.a) + f.w
+  const want = p.yaw - clamp(slip * 0.06, -0.3, 0.3)
+  c.yaw += Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)) * (f.round ? 0.02 : 0.06)
+  const sunk = f.round ? 0.75 * Math.sin(clamp((f.round.t - ROUND.hang) / (ROUND.up - ROUND.hang)) * Math.PI) : 0
+  const afloat = WATER - DEEP + f.y + 0.05 * Math.sin(s.tick / 23)
+  const ground = land(p.x, p.z)
+  const ahead = land(...on(p.x, p.z, c.yaw, 2.9)), behind = land(...on(p.x, p.z, c.yaw, -2.9))
+  const dry = clamp((ground - (WATER - DEEP)) / 0.5)
+  const y = Math.max(afloat, ground) + f.h - sunk
+  const nose = Math.atan2(Math.max(ahead, WATER - DEEP) - Math.max(behind, WATER - DEEP), 5.8)
+  c.pitch += (nose + (0.03 * Math.sin(s.tick / 31) + f.yv * 0.015) * (1 - dry) - c.pitch) * 0.15
+  c.roll = f.a
+  c.v = f.v
+  c.side = slip
+  c.vy = 0
+  c.air = 0
+  const mid: V3 = [p.x, y + HUB, p.z]
+  c.at = mid
+  c.at = add(mid, frameOf(c).y, -HUB)
+  const turning = f.round && f.round.t > ROUND.hang ? 1.4 : 0.35
+  c.wheels.forEach((k, i) => { k.turn += (dry ? (c.v / 1.2) * dry : turning * (i % 2 ? 1 : -0.8)) * DT })
+  // Up the beach it stands on its wheels again.
+  if (f.d > 90 && dry > 0) f.b -= (f.a * 14 + f.b * 5) * dry * DT
+  return f.d > 90 && ground > WATER - 0.2 && !f.round
+}
+const on = (x: number, z: number, yaw: number, far: number): [number, number] => [x + Math.cos(yaw) * far, z - Math.sin(yaw) * far]
+
+function felt(r: Run, s: State, c: Car, e: Felt): void {
+  const f = r.float
+  const beside = (k: number): V3 => {
+    const q = drift.at(f.d, f.u + e.side * k)
+    return [q.x, WATER, q.z]
+  }
+  const at = beside(2.4)
+  say(s, e.kind, e.kind === 'over' ? 5 : e.kind === 'under' ? 3 : 2, at, e.side)
+  switch (e.kind) {
+    case 'wave':
+      toss(r.pegs, 0.35)
+      return splash(r, s, at, 0.6)
+    case 'rock':
+    case 'bank':
+      toss(r.pegs, 0.6)
+      return splash(r, s, at, 0.8)
+    case 'over':
+      r.rounds++
+      return halve(r, s, c, e.side)
+    case 'splash': {
+      for (const [k, big] of [[2.4, 2], [3.2, 1.6], [6, 1.6]] as const) splash(r, s, beside(k), big)
+      const wet = aboard(r.pegs)
+      if (wet.length > 1) Object.assign(wet[r.rounds % wet.length]!, { where: 'swims', d: f.d + 6, u: f.u + e.side * 3.5 })
+      return
+    }
+    case 'up': {
+      splash(r, s, at, 2.2)
+      const wet = aboard(r.pegs)
+      for (const p of wet) p.wet = 200
+      if (wet.length) wet[r.rounds % wet.length]!.fish++
+      tell(r, s, ROUNDS[Math.min(r.rounds, ROUNDS.length - 1)]!)
+    }
+  }
+}
+
+/** It is going over. The upper half gets off in time, to the bank it leans to. */
+function halve(r: Run, s: State, c: Car, side: number): void {
+  const all = seats(r, frameOf(c), sagOf(r))
+  const stay = Math.max(1, Math.ceil((r.tower.length + 1) / 2))
+  r.tower.splice(stay).forEach((i, k) => {
+    const p = drift.at(r.float.d + 1 + k * 3.4, side * (BANKS + 4.5 + (k % 2) * 1.5))
+    down(r, s, i, all[stay + k]!.o, 'dry', [p.x, land(p.x, p.z), p.z])
+  })
+}

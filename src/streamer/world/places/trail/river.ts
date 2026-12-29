@@ -125,13 +125,13 @@ export function board(s: Sink, f: Frame, text: string, o: { wide: number; high: 
     box(s, at(f, [0.02 * (i % 2), foot + (i + 0.5) * (o.high * 2 / n), cut], 0, ((i * 5) % 3 - 1) * 0.012), [0.07, o.high / n - 0.012, o.wide + (i % 2) * 0.05 - cut], tinted(c, i % 2 ? 0.94 : 1), STUFF.wood)
   }
   const small = o.second ? 0.26 * o.high : 0
-  words(s, faceOf(f, [0.11, mid + small, 0]), text, { high: o.letters, colour: o.ink ?? ink, wide: o.wide * 1.8, lines: o.lines })
-  if (o.second) words(s, faceOf(f, [0.11, mid - o.high * 0.52, 0]), o.second, { high: o.letters * 0.55, colour: o.ink ?? ink, wide: o.wide * 1.8 })
+  words(s, faceOf(f, [0.11, mid + small, 0]), text, { high: o.letters, colour: o.ink ?? ink, wide: o.wide * 1.8, lines: o.lines ?? 1 })
+  if (o.second) words(s, faceOf(f, [0.11, mid - o.high * 0.52, 0]), o.second, { high: o.letters * 0.55, colour: o.ink ?? ink, wide: o.wide * 1.7, lines: 1 })
 }
 
 /** The end of the trail: a sign on the grey plate. */
 export const theWest = (s: Sink, f: Frame = WORLD): void =>
-  board(s, f, 'THE WEST', { wide: 3.1, high: 1.35, foot: 1.7, letters: 1, c: canvas, second: 'nothing here yet' })
+  board(s, f, 'THE WEST', { wide: 3.1, high: 1.35, foot: 1.7, letters: 1.15, c: canvas, second: 'nothing here yet' })
 
 export const TROUGH = { long: 20, wide: 0.9, high: 1.05 } as const
 /** Along z, its middle in the origin. The water is a hand below its edge. */
