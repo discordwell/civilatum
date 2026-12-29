@@ -5,7 +5,7 @@
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
@@ -219,7 +219,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       : seen.current === 'fly' ? { at: fly.current.at, aim: ahead(fly.current), up: [0, 1, 0], wide: 0.95 } : seen.current
 
   return <>
-    <div className="world-stage" style={{ width: w, height: h }}>
+    <div className="world-stage" style={{ width: w, height: h, '--face-r': `${face?.w ?? 0}px` } as CSSProperties}>
       <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}
         look={(s, wide) => ({ ...look, ...(seen.current === 'map' ? { weather: { ...world.map.weather, haze: [1e5, 2e5], clouds: 0 } } : game?.look?.(s.game, s, world, wide)), face })}
         sound={query.get('mute') === '1' ? undefined : loud.out} hear={game?.hear && ((s) => game.hear!(s.game, s, world))}
