@@ -1,0 +1,221 @@
+import { add, clamp, hex, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { laid } from '../../places/plate/bricks'
+import { slab, TOP } from '../../places/plate/ground'
+import { say } from '../../ride/moments'
+import { putBack } from '../../ride/safe'
+import { wrap } from '../../ride/tuning'
+import type { Eye, Look, State } from '../../types'
+import { sendTo, tk } from './arrow'
+import { MID } from './plan'
+import type { Round } from './round'
+import type { Rules } from './rules'
+import { shy, stepShy } from './shy'
+import { titled } from './titled'
+
+// Round four, Drag: there is no road at all. As he rolls the arrow sets down one piece after another before him, always just in time.
+// It winds up round the middle of the plate. On the top is the green thing, and when he has it the arrow lets go of everything.
+
+const R = 26, LONG = 212, HIGH = 14, PIECE = 8
+const pale: RGB = hex(0xc9cfd8), piece: RGB = hex(0xd9dee6)
+const N = Math.round(LONG / PIECE)
+/** From here on it is only two metres wide; and twice it has none left. */
+const NARROW = LONG * 0.66
+const HOLES: readonly (readonly [number, number])[] = [[120, 124], [176, 180]]
+const inHole = (d: number): boolean => HOLES.some(([a, b]) => d > a && d < b)
+const wideAt = (d: number): number => (d > NARROW && d < LONG - 6 ? 1.15 : 2.1)
+
+/** The road: `d` metres from its beginning, `side` metres to the right of its middle. */
+export function along(d: number, side = 0): V3 {
+  const a = d / R
+  const q = R + side
+  return [Math.sin(a) * q, TOP + HIGH * clamp(d / LONG), MID + Math.cos(a) * q]
+}
+const yawAt = (d: number): number => wrap(d / R)
+/** Where he is along it: near the last place, for it goes round more than once. */
+function whereOn(at: V3, last: number): number {
+  const a = Math.atan2(at[0], at[2] - MID) * R
+  const round = 2 * Math.PI * R
+  return clamp(a + Math.round((last - a) / round) * round, -8, LONG)
+}
+
+interface Dragging {
+  /** How far he has come, and how many pieces lie; the tick at which each was let go. */
+  d: number
+  laid: number[]
+  /** The tick at which everything was let go, and he came down. */
+  drops: number
+  down: number
+  low: number
+  tap: number
+}
+const mine = (r: Rules): Dragging => r.more as Dragging
+
+export const drag: Round = {
+  news: 'now with drag',
+  start: { at: [-28, TOP, MID + R], yaw: 0 },
+  lay(site) {
+    slab(site, { x0: -56, x1: 56, z0: MID - 44, z1: MID + 44 }, TOP - 0.02, pale)
+    titled(site, [-13, TOP, MID + R + 1.5], 0, drag.news)
+    // One stands on it before one sees it.
+    site.draw((s) => {
+      for (let d = 0; d < LONG; d += 1) {
+        if (inHole(d + 0.5)) continue
+        const [w, v] = [wideAt(d), wideAt(d + 1)]
+        const tail = d + 1 >= LONG ? 1 : 0
+        s.quad(along(d, -w), along(d, w), along(d + 1 + tail * 5, v), along(d + 1 + tail * 5, -v), [0, 1, 0], piece, 0)
+      }
+    }, { solid: 'only', floor: 'plate' })
+  },
+  begin(r) {
+    r.need = 1
+    r.greens = [shy(add(along(LONG - 1), [0, 0.05, 0]), [])]
+    r.more = { d: 0, laid: [], drops: 0, down: 0, low: 0, tap: 0 } satisfies Dragging
+  },
+  step(r, s, w) {
+    const m = mine(r)
+    const ride = s.ride
+    if (m.drops) return falls(r, m, s)
+    const on = Math.abs(Math.hypot(ride.at[0], ride.at[2] - MID) - R) < 3.2
+    if (on && !s.fall && ride.at[0] > -2 || m.d > 2 && on && !s.fall) m.d = whereOn(ride.at, m.d)
+    // Without a key to the side he goes where the road goes.
+    const up = along(m.d)
+    if (!s.fall && Math.abs(s.input.lean) < 0.1 && ride.v > 1 && m.d > 0 && Math.abs(ride.at[1] - up[1]) < 3) {
+      const to = along(Math.min(LONG, m.d + 7))
+      ride.yaw += clamp(wrap(Math.atan2(ride.at[2] - to[2], to[0] - ride.at[0]) - ride.yaw) * 0.12, -0.03, 0.03)
+    }
+    s.safe = { at: along(clamp(back(m.d), 0, LONG)), yaw: yawAt(back(m.d)) }
+    // Fallen off: down there is a floor, but no way up.
+    if (m.d > 14 && !s.fall && !ride.air && ride.at[1] < up[1] - 2.5) putBack(w, s)
+    lays(r, m, s)
+    if (r.greens.some((g) => stepShy(g, s, 0)) && !r.won) {
+      m.drops = s.tick + 55
+      r.won = 0
+    }
+  },
+  draw(r, sink, s) {
+    const m = mine(r)
+    if (!part) {
+      laid(part = new Sink(), [-PIECE / 2 + 0.05, -0.5, -2], [PIECE / 2 - 0.05, 0, 2], piece, 2)
+      laid(slim = new Sink(), [-PIECE / 2 + 0.05, -0.5, -1], [PIECE / 2 - 0.05, 0, 1], piece, 2)
+    }
+    m.laid.forEach((tick, i) => {
+      const t = (s.tick - tick) / 60
+      const d = i * PIECE + PIECE / 2
+      const f = pieceAt(d)
+      const high = 7 * Math.max(0, 1 - t / 0.26) ** 1.6 + (t > 0.26 ? 0.22 * Math.exp(-(t - 0.26) * 9) * Math.abs(Math.sin((t - 0.26) * 20)) : 0)
+      const gone = m.drops && s.tick > m.drops ? fallen(m, s, i) : null
+      const o = add(f.o, [0, 1, 0], high)
+      const hole = HOLES.some(([a, b]) => d + PIECE / 2 > a && d - PIECE / 2 < b)
+      const g: Frame = gone ? { ...turned([f.o[0], gone.y, f.o[2]], Math.atan2(-f.x[2], f.x[0]), gone.a, gone.b) } : { ...f, o }
+      stamp(sink, d > NARROW ? slim! : part!, hole ? { ...g, x: [g.x[0] * 0.5, g.x[1] * 0.5, g.x[2] * 0.5], o: add(g.o, f.x, d % 16 < 8 ? -2 : 2) } : g)
+    })
+  },
+  look(r, s): Look | null {
+    const m = mine(r)
+    if (!m.down) return null
+    // From where he came down colour runs over the plate.
+    return { style: 'trash', finish: { plate: clamp((s.tick - m.down) / 170) } }
+  },
+  /** From the middle of it all one sees everything come down. */
+  eye(r, s, own): Eye | null {
+    const m = mine(r)
+    if (!m.drops) return null
+    const u = clamp((s.tick - m.drops + 55) / 45)
+    const k = u * u * (3 - 2 * u)
+    const { at } = s.ride
+    const from: V3 = [at[0] * 0.42, TOP + 5.5 + (at[1] - TOP) * 0.55, MID + (at[2] - MID) * 0.42]
+    const aim: V3 = [at[0] * 1.06, at[1] + 1.4, MID + (at[2] - MID) * 1.06]
+    const mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+    return { at: mix(own.at, from), aim: mix(own.aim, aim), up: [0, 1, 0], wide: 0.9 }
+  },
+  bot(r, s) {
+    const m = mine(r)
+    const next = HOLES.find(([a]) => m.d > a - 5 && m.d < a)
+    return { to: along(Math.min(LONG, m.d + 7)), jump: !!next && m.d < next[0] - 0.6 }
+  },
+}
+let part: Sink | null = null, slim: Sink | null = null
+/** Never set down in a hole, nor right before one. */
+const back = (d: number): number => {
+  const h = HOLES.find(([a, b]) => d > a - 9 && d < b + 1)
+  return h ? h[0] - 9 : d
+}
+function pieceAt(d: number): Frame {
+  const [a, b] = [along(d - PIECE / 2), along(d + PIECE / 2)]
+  const o: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+  // The middle of a bend lies further out than the line between its ends.
+  const mid = along(d)
+  return turned([mid[0] * 0.7 + o[0] * 0.3, mid[1] + 0.01, mid[2] * 0.7 + o[2] * 0.3], yawAt(d), 0, Math.atan2(b[1] - a[1], PIECE))
+}
+
+/** One piece after another, a second ahead of him; and when he dawdles the arrow taps on the last one. */
+function lays(r: Rules, m: Dragging, s: State): void {
+  const a = r.arrow
+  if (!r.began || s.ride.at[0] < -12 && !m.laid.length) return
+  if (!a.shown) {
+    a.tip = [18, TOP + 22, MID - 8]
+    sendTo(a, s, 0.4)
+  }
+  const reach = m.d + 9 + Math.max(0, s.ride.v) * 1.25
+  const next = m.laid.length
+  if (next < N && reach > next * PIECE && s.tick - (m.laid[next - 1] ?? -99) > 9) {
+    m.laid.push(s.tick)
+    a.tk = s.tick
+    say(s, 'tack', 2, along(next * PIECE + 4), 0.8, `${next}`)
+  }
+  const last = Math.max(0, m.laid.length - 1)
+  const t = (s.tick - (m.laid[last] ?? 0)) / 60
+  const at = along(last * PIECE + 4)
+  const high = t < 0.26 ? 7 * (1 - t / 0.26) + 0.9 : 0.9
+  const slow = t > 1.3 && m.laid.length < N
+  const beat = slow ? Math.abs(Math.sin(t * 5.2)) * 1.1 : 0
+  if (slow && s.tick - m.tap > 36) {
+    m.tap = s.tick
+    a.tk = s.tick
+    say(s, 'tk', 1, at, 0.6, 'come')
+  }
+  const to: V3 = [at[0], at[1] + high + beat, at[2]]
+  a.tip = [a.tip[0] + (to[0] - a.tip[0]) * 0.4, a.tip[1] + (to[1] - a.tip[1]) * 0.4, a.tip[2] + (to[2] - a.tip[2]) * 0.4]
+}
+
+/** All of it comes down, and he with it; and there is colour. */
+function falls(r: Rules, m: Dragging, s: State): void {
+  const ride = s.ride
+  const t = (s.tick - m.drops) / 60
+  if (t < 0) {
+    s.held = 'mouseGame'
+    ride.v = 0
+    if (s.tick === m.drops - 20) {
+      tk(r.arrow, s, 'all')
+      s.act = { kind: 'look', tick: s.tick }
+      m.low = ride.at[1]
+    }
+    return
+  }
+  if (m.down) return
+  const y = m.low - 9 * t * t
+  if (y > TOP) {
+    ride.at = [ride.at[0], y, ride.at[2]]
+    for (const g of r.greens) g.at = [g.at[0], Math.max(TOP, y), g.at[2]]
+    return
+  }
+  ride.at = [ride.at[0], TOP, ride.at[2]]
+  m.down = s.tick
+  r.won = s.tick
+  s.held = null
+  s.act = null
+  s.safe = { at: ride.at, yaw: ride.yaw }
+  say(s, 'thunk', 5, ride.at, 1)
+  if (ride.kind === 'wheel') ride.help = 90
+}
+/** Where piece `i` is as it falls: the last ones first, each its own way. */
+function fallen(m: Dragging, s: State, i: number): { y: number; a: number; b: number } {
+  const t = Math.max(0, (s.tick - m.drops) / 60 - (N - 1 - i) * 0.018)
+  const y0 = pieceAt(i * PIECE + 4).o[1]
+  const y = y0 - 9 * t * t
+  const hit = Math.sqrt(Math.max(0, (y0 - TOP - 0.3) / 9))
+  if (y > TOP + 0.3) return { y, a: Math.sin(i * 3) * t * 0.5, b: Math.cos(i * 5) * t * 0.4 }
+  const after = t - hit
+  const bounce = Math.max(0, 2.2 * after - 7 * after * after) * (y0 > TOP + 3 ? 1 : 0)
+  return { y: TOP + 0.32 + bounce, a: Math.sin(i * 3) * 0.04, b: Math.cos(i * 5) * 0.04 }
+}

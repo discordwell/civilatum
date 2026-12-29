@@ -54,6 +54,7 @@ void main(){
 }`
 
 export interface Target {
+  frame: WebGLFramebuffer | null
   color: WebGLTexture | null
   depth: WebGLTexture | null
   w: number
@@ -64,10 +65,11 @@ export interface Target {
   dispose(): void
 }
 
-/** A picture with its depth, both to be read afterwards. With `samples` its edges are smooth. */
-export function target(gl: GL, what: 'picture' | 'colour' | 'shadow'): Target {
+/** A picture with its depth, both to be read afterwards. With `samples` its edges are smooth. A shadow is a depth one compares with. */
+export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'depth'): Target {
   const plain = gl.createFramebuffer()
-  const color = what === 'shadow' ? null : gl.createTexture()
+  const blind = what === 'shadow' || what === 'depth'
+  const color = blind ? null : gl.createTexture()
   const depth = what === 'colour' ? null : gl.createTexture()
   let many: { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null = null
   let had = 0
@@ -79,7 +81,7 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow'): Target {
     many = null
   }
   const me: Target = {
-    color, depth, w: 0, h: 0,
+    frame: plain, color, depth, w: 0, h: 0,
     begin(w, h, samples = 0) {
       const t = gl.TEXTURE_2D
       const fresh = me.w !== w || me.h !== h
@@ -104,7 +106,7 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow'): Target {
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
           }
         }
-        if (what === 'shadow') {
+        if (blind) {
           gl.drawBuffers([gl.NONE])
           gl.readBuffer(gl.NONE)
         }
@@ -150,12 +152,12 @@ export const bindTexture = (gl: GL, slot: number, tex: WebGLTexture | null, kind
 }
 
 /** Numbers as a picture, one texel for each point of a grid. */
-export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rgba8' | 'rgba32f', w: number, h: number, data: Float32Array | Uint8Array, soft = false): WebGLTexture {
+export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8' | 'rgba32f', w: number, h: number, data: Float32Array | Uint8Array, soft = false): WebGLTexture {
   const tex = gl.createTexture()!
   const t = gl.TEXTURE_2D
   const [inner, outer, type] = {
     r32f: [gl.R32F, gl.RED, gl.FLOAT], rgba16f: [gl.RGBA16F, gl.RGBA, gl.FLOAT],
-    r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT],
+    r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT],
   }[format]
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(t, tex)

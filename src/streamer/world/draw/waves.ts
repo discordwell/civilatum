@@ -22,18 +22,20 @@ uniform sampler2D bed;
 out vec4 color;
 ${COMMON}
 float hash(vec2 p){ return fract(sin(dot(mod(p,289.),vec2(12.9898,78.233)))*43758.5453); }
-/** Little bows that come up, travel a bit and go. */
-float bows(vec2 p, float size, float px){
-  vec2 q=p/vec2(size,size*.42);
-  vec2 cell=floor(q), f=fract(q)-.5;
-  float h=hash(cell), t=fract(time*.11+h*7.);
-  f.x+=(hash(cell+7.)-.5)*.3;
-  f.y+=(hash(cell+3.)-.5)*.4;
-  float life=smoothstep(0.,.25,t)*(1.-smoothstep(.6,1.,t))*step(.42,h);
-  float half_=.13+.17*hash(cell+11.);
-  float bow=abs(f.y-(f.x*f.x)*1.7+.05)*size*.42;
-  float wide=size*.017*(1.-smoothstep(half_*.3,half_,abs(f.x)));
-  return life*(1.-smoothstep(wide,wide+px,bow))*(1.-step(half_,abs(f.x)))*(1.-smoothstep(size*.01,size*.04,px));
+/** Little bows that come up, travel a bit along the way and go. Each stays in its own square of the map. */
+float bows(vec2 p, float size, float px, vec2 way, float fast){
+  // No rows: each lies a little further along than the one before.
+  p.x+=hash(vec2(floor(p.y/size),size))*size*7.;
+  vec2 cell=floor(p/size), f=fract(p/size)-.5;
+  float h=hash(cell);
+  if(h<.38+size*.0045) return 0.;
+  float t=fract(time*(.11+.05*fast)+h*7.), life=smoothstep(0.,.25,t)*(1.-smoothstep(.6,1.,t));
+  f=vec2(dot(f,way),dot(f,vec2(-way.y,way.x)));
+  f-=vec2((hash(cell+7.)-.5)*.2+(t-.5)*.22*(1.+fast),(hash(cell+3.)-.5)*.5);
+  float half_=.1+.13*hash(cell+11.);
+  if(abs(f.x)>half_) return 0.;
+  float bow=abs(f.y-f.x*f.x*.9+.02)*size, wide=size*.014*(1.-smoothstep(half_*.3,half_,abs(f.x)));
+  return life*(1.-smoothstep(wide,wide+px,bow))*(1.-smoothstep(size*.01,size*.04,px));
 }
 void main(){
   vec3 way=P-eye;
@@ -74,14 +76,17 @@ void main(){
   float line=smoothstep(.0,.04,come)*(1.-smoothstep(.1,.16+w*.4,come))*(1.-smoothstep(.5,1.75,deep))*(1.-smoothstep(.25,.8,w));
   line*=smoothstep(.36,.5,blots(P.xz/6.+time*.01).b);
   float white=max(hem,line*.85);
-  vec2 along_=length(F)>.02?mat2(F.x,-F.y,F.y,F.x)*P.xz/max(length(F),.02)-vec2(time*length(F),0.):vec2(P.x*.94+P.z*.34,P.z*.94-P.x*.34);
-  float strokes=max(bows(along_,5.,px),max(bows(along_+31.,19.,px)*.8,bows(along_+77.,80.,px)*.5));
+  float fast=length(F);
+  vec2 along_=fast>.02?F/fast:vec2(.94,.34);
+  float strokes=max(bows(P.xz,5.,px,along_,fast),max(bows(P.xz+31.,19.,px,along_,0.)*.8,bows(P.xz+77.,80.,px,along_,0.)*.5));
   white=max(white,strokes*.8*smoothstep(.3,1.2,deep));
   c=mix(c,mix(vec3(1.,.99,.95),low,.12)*mix(shade,glow,sun*.8+.2),white);
   // The sun lies on it in a broken band.
   vec3 up=normalize(vec3((blots(P.xz/9.+time*.02).rg-.5)*.13+(blots(P.zx/33.-time*.01).gb-.5)*.1,1.).xzy);
   float glint=smoothstep(.972,.992,dot(reflect(way,up),key));
   c=mix(c,glow*vec3(1.05,1.,.86),glint*.75*sun);
+  float rest=eatenHere(P);
+  if(rest<0.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6);
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.75);
   c=mix(c,low,smoothstep(700.,5000.,far)*.55);
