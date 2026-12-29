@@ -116,9 +116,10 @@ function plough(r: Rules, s: State, c: Car): void {
 /** Cardboard against cardboard: after a second of pushing the wall gives in and falls, and he is thrown back, a little round. */
 function spring(r: Rules, s: State, c: Car, plan: Plan): void {
   const { v, way } = going(s)
-  const pushes = r.scene === 'drive' && s.input.drive > 0 && !s.fall && Math.abs(v) < 0.8 && r.began !== null && s.tick - r.began > 60
-  // Bounced off it, he is back at once, and the wall has not forgotten.
-  r.stuck = pushes ? r.stuck + 1 : Math.max(0, r.stuck - 0.5)
+  const pushes = r.scene === 'drive' && s.input.drive > 0 && !s.fall && r.began !== null && s.tick - r.began > 60
+  // It throws him back a little, and he comes again: the second time does it, unless he has been somewhere else in between.
+  const bonk = pushes && s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')
+  r.stuck = bonk ? r.stuck + 26 : pushes && Math.abs(v) < 0.8 ? r.stuck + 1 : Math.max(0, r.stuck - 0.2)
   if (r.stuck < 50) return
   r.stuck = 0
   c.v = -way * 9

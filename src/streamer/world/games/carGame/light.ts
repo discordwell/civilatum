@@ -15,7 +15,7 @@ const AFTER: readonly string[] = ['rolls', 'leaps']
 /** It is only hung up while something comes after him that one does not see anyhow, and where there is room for it. */
 export const mirrored = (r: Rules, s: State, wide: number): boolean => {
   const me = s.cast[SUN] as SunNow | undefined
-  return wide >= 420 && !!me && !me.hunts && AFTER.includes(me.how) && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
+  return wide >= 420 && !!me && !me.hunts && !r.drops && AFTER.includes(me.how) && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
 }
 
 /** The sky hangs its own clouds in this game, and the sun is a lamp somebody turns on him when he has won. */
