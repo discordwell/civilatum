@@ -294,10 +294,14 @@
   position: absolute;
   left: var(--face-l, 0px);
   bottom: var(--face-up, 0px);
+  max-width: calc(100% - var(--face-l, 0px) - var(--face-r, 0px));
+  box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap-reverse;
   align-items: center;
   gap: 8px;
   padding: 14px 22px 22px;
+  white-space: nowrap;
 }
 .rb-controls button {
   display: inline-flex;
@@ -322,8 +326,23 @@
 .sm-desk.alt .rb-controls .stop {
   opacity: 1;
 }
-/* Under a light your face grows, and the face chat wants stands over it, where the keys of the climb are: they go down to B. */
-.rb-game.grown .bv .bv-keys {
+/* Nothing to report: the key itself says so, and shakes its head. */
+.rb-controls .no {
+  animation: rb-no 340ms;
+}
+@keyframes rb-no {
+  20%, 60% {
+    transform: translateX(-5px);
+  }
+  40%, 80% {
+    transform: translateX(5px);
+  }
+}
+/* The keys of the climb go down to B where something else stands in their corner: under a light your face grows, and the face
+   chat wants stands over it; and where he rolls over your face the height is there, and the way ahead under it. While he
+   stands and all of the Heap is in the picture they are in the sky. */
+.rb-game.grown .bv .bv-keys,
+.rb-game .bv:has(.roll-view.over:not(.far)) .bv-keys {
   top: auto;
   right: auto;
   bottom: calc(76px + var(--face-up, 0px));
@@ -411,7 +430,12 @@
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
+}
+/* It stands where the height of the mouse stood (BuildView.css), and that is on the right where he is under it on the left. */
+.rb-game:has(.roll-view.over) .rb-count {
+  left: auto;
+  right: 2.5%;
 }
 .rb-count b {
   display: inline-block;

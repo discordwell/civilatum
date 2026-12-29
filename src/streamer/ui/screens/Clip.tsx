@@ -2,11 +2,13 @@
 // match won or lost, a crash, ONESHOT. Anything else is a slow move over the still picture of the game it came from. With
 // no clip there is your face, which did nothing all day.
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { CRASHES } from '../../content/coding'
+import { GUESTS } from '../../content/mail'
 import { makeEnding } from '../../deadwatch/ending/picture'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { BigWinShow } from '../../gacha/BigWinShow'
+import { Vtuber } from '../../senses/vtuber/Vtuber'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { useGrid } from '../desk/grid'
@@ -108,6 +110,15 @@ export function ClipPicture({ s }: { s: GameState }) {
       </div>
     )
   }
+  const guest = s.guests.today.guests[0]
+  if (clip?.kind === 'guests' && guest)
+    return (
+      <div className="sm-clip guest" style={{ '--ring': GUESTS[guest].color } as CSSProperties}>
+        <i />
+        <Vtuber who={guest} cut label={guest} mood="happy" />
+        <b>{guest}</b>
+      </div>
+    )
   if (!clip) return <YouFace className="sm-clip" mood="bored" label="You, all day" />
   const pic = stillOf(gameOf(s, clip.kind), s, 'big')
   return <div className="sm-clip">{pic && <img src={pic} alt="" />}</div>

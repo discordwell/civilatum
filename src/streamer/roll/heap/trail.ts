@@ -1,5 +1,5 @@
 import { dice, hex } from '../../deadwatch/ending/mesh'
-import { courseOf, gapAt } from '../course'
+import { courseOf, gapAt, HEM } from '../course'
 import { clamp } from '../math'
 import { stand } from '../model'
 import { lathe } from '../props/kit'
@@ -27,8 +27,9 @@ export const trail: Part = {
   things: {
     canvas: { draw(m, _f, t, l, s) {
       const c = courseOf(s)
-      const cloth = (sag: number) => fit(c, t.x + t.long / 2, model(q => coveredWagon(q, undefined, sag, 1)),
-        (x, y, z) => [x * t.long / 8.78, y - 5.05 + t.tops![0][1], z])
+      const long = t.long - HEM
+      const cloth = (sag: number) => fit(c, t.x + HEM + long / 2, model(q => coveredWagon(q, undefined, sag, 1)),
+        (x, y, z) => [x * long / 8.78, y - 5.05 + t.tops![0][1], z])
       const age = (s.tick - l.hit) / 60
       const k = clamp(age * 3)
       const dip = Math.sin(k * Math.PI * 2) * (1 - k) * 0.76

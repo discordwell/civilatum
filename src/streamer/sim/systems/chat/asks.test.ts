@@ -62,7 +62,7 @@ it('nothing runs out while a wave has both hands, and what waited comes one at a
 
   const came = fight(s, 'over', 14)
   expect(s.chat.rainbow?.name).not.toBe(name)
-  expect(showingTurn(turned!.job)).toBeNull()
+  expect(showingTurn(turned!.job)?.id).not.toBe('packing-inventory') // the next one may be up by now
   expect([...came.keys()]).toContain(`turn ${other!.id}`)
   const at = [...came.values()]
   for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(2.9)
