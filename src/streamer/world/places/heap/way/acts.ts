@@ -28,7 +28,8 @@ export interface Referee {
   since: number
   /** How often each has thrown him off since he last got through it. */
   falls: number[]
-  on: boolean
+  /** The last tick at which he was on the way. */
+  on: number
   off: unknown
   /** The tick at which he last steered. */
   steered: number

@@ -12,12 +12,14 @@ import { onTrack } from '../ball'
 type Me = Referee & { off: Off | null }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
+/** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
+const ON = 100, LAST = ACTS.at(-1)!.to + 4
 /** So long before an act begins he sits down again. */
 const BEFORE = 2.4
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: false, off: null, steered: -1e4 }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
     if (me.off) {
@@ -28,15 +30,15 @@ const referee: Actor<Me> = {
       return
     }
     if (s.input.lean) me.steered = s.tick
-    if (s.held || s.rail) return void (me.on = false)
+    if (s.held || s.rail) return
     const p = s.fall ? s.fall.him.at : s.ride.at
     const here = locate(p)
-    if (!here) return void (me.on = false)
+    if (!here) return
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
     const half = halfAt(k, here.d)
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
-      me.on = true
+      me.on = s.tick
       if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
@@ -55,8 +57,8 @@ const referee: Actor<Me> = {
     const deep = both && high < -1.1
     // Still high in the air he may yet come down on something.
     const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
-    if (!me.on || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
-    me.on = false
+    if (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (down && (me.on = -1e4))
+    me.on = -1e4
     me.falls[me.act]++
     const act = ACTS[me.act]!
     const all = catchersOf(me.act)

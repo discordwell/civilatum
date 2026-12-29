@@ -42,6 +42,17 @@ export function sees(s: State, knows = true): number | null {
   return wrap(r.yaw - road) - Math.atan2(here.aside - to.aside, ACTS[actAt(here.d)]?.id === 'ramp' ? 3.2 : 5.5)
 }
 
+/** One act in so many he does not see it coming: the autopilot is not a machine. */
+const NAPS = 0.13
+/** The autopilot's keys as long as it is on the wide way and wants to go up. */
+export function goesUp(s: State): Input | null {
+  const { ride: r } = s
+  const here = r.kind === 'wheel' && !s.fall && !s.held ? locate(r.at, 8) : null
+  if (!here || here.d < 34 || here.d > 252 || Math.abs(here.aside) > 7 || Math.cos(r.yaw - here.yaw) < 0) return null
+  const me = refereeOf(s)
+  const x = Math.sin((s.seed * 13 + (me?.since ?? 0)) * 12.9898) * 43758.5453
+  return me && me.act === actAt(here.d) && x - Math.floor(x) < NAPS ? { drive: 1 } : { ...climbs(s), ...(here.d > 240 && r.v > 5.5 ? { drive: 0 } : null) }
+}
 /** The keys of somebody who can do it. Null: he is not on the way up. */
 export function climbs(s: State): Input | null {
   const r = s.ride

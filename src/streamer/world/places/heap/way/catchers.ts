@@ -91,7 +91,7 @@ const all: readonly (readonly Catcher[])[] = ACTS.map(({ id, from, to, both }) =
   const { high, out, down, size } = KINDS[kind]
   const row = (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
     const d = from + 3 + ((i + 0.5) / n) * (to - from)
-    const top = side > 0 ? beside(d, out, -down) : beside(d, -5.5, -1.2)
+    const top = side > 0 ? beside(d, out, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
     return { kind, d, top, inner: side < 0, f: turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3) }
   }))
   return id === 'gusts' ? [...row.filter(({ top }) => beds.every((b) => Math.hypot(b.top[0] - top[0], b.top[2] - top[2]) > 6.5)), ...beds] : row

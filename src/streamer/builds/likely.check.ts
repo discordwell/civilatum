@@ -37,7 +37,7 @@ type Hands = (s: WorldTest) => Input
  */
 function climber(): Hands {
   const way = (id: string): readonly V3[] => g.w.ways[id]!.points
-  const flag: V3 = [FLAG.x, way('heap.wide').at(-1)![1], FLAG.z]
+  const flag: V3 = FLAG
   const points = [...[...way('to-plate')].reverse(), ...way('heap.wide').slice(2), ...(build === 'bigCheeseBeta' ? [flag] : way('heap.gate'))]
   let k = 0
   return ({ world: s }) => {
