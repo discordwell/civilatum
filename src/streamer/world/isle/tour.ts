@@ -207,7 +207,7 @@ export function tour(t: Tour, s: State, w: World): Input {
   const enters = t.k < leg.in
   if ((enters || t.k === leg.out) && t.door !== t.k) {
     const to = enters ? leg.in : Math.min(points.length - 1, leg.out + 1)
-    Object.assign(t, { k: to, door: to, since: s.tick, aside: { way: metres(points.slice(enters ? Math.min(t.k, 1) : leg.out - 1, to + 1)), tick: s.tick } })
+    Object.assign(t, { k: to, door: to, since: s.tick, aside: { way: metres(points.slice(enters ? 0 : leg.out - 1, to + 1)), tick: s.tick } })
   }
   // He pushes and does not come away: back, to one side and then to the other, and round what is there; what he cannot get to he leaves.
   // Something has rolled over him and he lies there as flat as a sticker: that is not being stuck.
@@ -252,11 +252,12 @@ export function tour(t: Tour, s: State, w: World): Input {
     const far = t.aside.way.map((p) => flat(p, r.at))
     const here = Math.min(...far)
     t.aside.way.splice(0, far.indexOf(here))
-    // He turned too wide and has lost it: he looks again.
-    const { way } = here > 3 && here < 99 && s.tick - t.aside.tick > 45 ? (t.aside = looks(w, s, points[t.k])) : t.aside
+    // He turned too wide and has lost it: he looks again. But through a folder he comes back to where the way is: beside it is the river.
+    const lost = here > 3 && here < 99 && (t.back || t.door !== t.k) && s.tick - t.aside.tick > 45
+    const { way } = lost ? (t.aside = looks(w, s, points[t.k])) : t.aside
     // Nearer than he turns he would go round and round its end.
     const to = way.find((p) => flat(p, r.at) > 2.6)
-    if (to) return steer(s, to, 4)
+    if (to) return steer(s, to, 4, true)
     t.aside = null
   }
   // On the ring he slows down in good time for the turn into the next folder.
