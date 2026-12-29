@@ -31,7 +31,7 @@ function land(x: number, z: number): number {
   y -= 4 * ease((POND.r - p) / 7)
   // A rim of grass all round, and nobody drives off the map.
   const out = Math.max(Math.abs(x) - LOT.x, Math.abs(z) - LOT.z)
-  return y + 16 * ease(out / 34)
+  return y + 26 * ease(out / 36)
 }
 
 const asphalt: RGB = [0.45, 0.49, 0.6], worn: RGB = [0.5, 0.54, 0.65], green: RGB = [0.52, 0.8, 0.42]

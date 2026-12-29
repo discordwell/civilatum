@@ -125,7 +125,8 @@ function tell(w: World, s: State, c: Car, felt: Felt) {
   let hard = 0
   for (const t of felt.knocks) {
     if (t.who) struck(w, s, t.who, Math.max(0, t.hard))
-    if (t.n[1] < 0.75 && t.hard > hard) hard = t.hard
+    // The ground counts when it is not the wheels that come down on it.
+    if ((t.n[1] < 0.75 || c.air > 0) && t.hard > hard) hard = t.hard
   }
   // One bump, not one a tick while it scrapes along.
   if (hard > 2 && s.tick - (c.bug.bumped ?? -99) > 9) {

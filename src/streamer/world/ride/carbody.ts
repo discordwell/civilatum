@@ -195,6 +195,8 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
   const v0 = dot(vel, ahead), up = dot(vel, n)
   let v = v0, s = dot(vel, right), turn: number
   const holds = Math.min(1, on / 3) * grip
+  // Steeper than 38 degrees its wheels only spin.
+  const pulls = holds * clamp((n[1] - 0.62) / 0.16)
   const top = k.top * (road.fast ?? 1) * (c.push > 0 ? DRIFT.over : 1)
 
   if (felt.landed && Math.abs(lean) > 0.3 && v > DRIFT.from && f.y[1] > 0.5 && !c.drift) {
@@ -221,7 +223,7 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
   if (c.drift) {
     // The way it goes bends in at a rate of its own, and its nose is held further in than that.
     c.drift += d * DT
-    const u = Math.hypot(v, s) + a * (a > 0 ? 0.55 : 0.8) * holds * DT
+    const u = Math.hypot(v, s) + a * (a > 0 ? 0.55 * pulls : 0.8 * holds) * DT
     turn = (d * u) / (k.tight * (0.4 + (0.6 * u) / 20) * (drive > 0 ? 1 : 0.82) * (grip < 0.5 ? 2 : 1))
     const off = Math.atan2(s, v)
     v = u * Math.cos(off + turn * DT)
@@ -231,7 +233,7 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
     // Pressed against something its wheels still turn its nose.
     turn = (c.steer * (Math.abs(v) > 2.5 * Math.abs(drive) ? v : 2.5 * drive)) / bendAt(k, v)
     w[1] += (-turn - w[1]) * (1 - Math.exp(-DT * 14 * (0.3 + 0.7 * holds)))
-    v += a * holds * DT
+    v += a * (a > 0 ? pulls : holds) * DT
     const whole = Math.hypot(v, s)
     const most = k.hold * holds * DT
     s += clamp(-s * (1 - Math.exp(-DT * k.grip * holds)), -most, most)
