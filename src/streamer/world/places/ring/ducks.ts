@@ -1,0 +1,90 @@
+import { turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { drawRacer, WHO } from '../rally/racerdraw'
+import { SIZES } from '../rally/racers'
+import { say } from '../../ride'
+import { heightAt } from '../../solid'
+import type { Actor, Body, Site, State, World } from '../../types'
+import { AT as WALL, breakThrough } from './cartons'
+import { along, LONG, whereOn } from './road'
+
+// The five racing ducks have found the ring road: twelve metres a second, and both lanes are theirs. They look straight ahead,
+// go through whatever is closed, and through him. They come with the update `now with ducks`; until then nobody sees them.
+
+interface Duck { s: number; side: number; v: number; y: number; hit: number; spin: number; turn: number }
+export interface DucksMe { out: boolean; all: Duck[] }
+const ID = 'ring.ducks'
+/** A lap in a minute and a half. They start half way round, and not all at once. */
+const FAST = 12, FROM = 520, APART = 17, HIT = 55
+
+const frame = (d: Duck): Frame => {
+  const p = along(d.s, d.side)
+  return turned([p.x, d.y, p.z], p.yaw + (d.hit ? d.spin * (d.hit / HIT) ** 2 : 0))
+}
+const gap = (a: number, b: number): number => ((b - a + LONG * 1.5) % LONG) - LONG / 2
+
+export function ducks(site: Site): void {
+  site.actor({
+    id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
+    begin: () => ({ out: false, all: WHO.map((_, i) => ({ s: FROM - i * APART, side: i % 2 ? 2 : -2, v: FAST, y: 6, hit: 0, spin: 0, turn: 0 })) }),
+    step(me, s, w) {
+      if (!me.out) return
+      const him = whereOn(s.ride.at[0], s.ride.at[2])
+      me.all.forEach((d, i) => drive(d, i, me, s, w, him))
+    },
+    body: (me) => (me.out ? me.all : []).map((d, i): Body => {
+      const f = frame(d)
+      const [x, z, high] = SIZES[WHO[i]]
+      return { shape: 'box', f: { ...f, o: [f.o[0], f.o[1] + high / 2 + 0.15, f.o[2]] }, half: [x, high / 2, z], floor: 'metal', v: [f.x[0] * d.v, 0, f.x[2] * d.v], bounce: 0.3 }
+    }),
+    hit(me, i, hard, s) {
+      const d = me.all[i]
+      if (hard < 2 || d.hit) return
+      Object.assign(d, { hit: HIT, spin: 6.283 * (i % 2 ? 1 : -1), v: d.v * 0.4 })
+      say(s, 'quack', 2, frame(d).o, Math.min(1, hard / 10), WHO[i])
+    },
+    draw(me, sink, s, shot) {
+      if (!me.out) return
+      me.all.forEach((d, i) => {
+        const f = frame(d)
+        const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
+        if (far > 320) return
+        const t = s.tick / 60 + i * 1.7
+        const limp = WHO[i] === 'shoe' && d.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
+        drawRacer(sink, WHO[i], limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
+          t, turn: d.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6, steer: Math.max(-1, Math.min(1, (along(d.s + 6).yaw - along(d.s).yaw) * 2)),
+        })
+      })
+    },
+  } satisfies Actor<DucksMe>)
+}
+
+function drive(d: Duck, i: number, me: DucksMe, s: State, w: World, him: { s: number; side: number }): void {
+  if (d.hit) d.hit--
+  // They pass each other all the time, and use all of the road for it.
+  let want = FAST * (1 + 0.1 * Math.sin(s.tick / 400 + i * 1.9))
+  let lane = 2.3 * Math.sin(s.tick / 210 + i * 2.4)
+  me.all.forEach((o, j) => {
+    const g = gap(d.s, o.s)
+    if (j === i || g < 0 || g > 9) return
+    if (Math.abs(o.side - d.side) < 2.4) want = Math.min(want, o.v * 0.94)
+    lane = o.side > 0 ? -2.4 : 2.4
+  })
+  // One quack for whoever is in the way. Nobody brakes.
+  const ahead = gap(d.s, him.s)
+  if (ahead > 0 && ahead < 22 && Math.abs(him.side) < 5 && (s.tick + i * 9) % 48 === 0) say(s, 'quack', 1, frame(d).o, 0.6, WHO[i])
+  if (Math.abs(gap(d.s, WALL)) < 4) breakThrough(s, FAST, d.side)
+  d.v += Math.max(-0.2, Math.min(0.09, (d.hit ? 2 : want) - d.v))
+  d.side += Math.max(-0.035, Math.min(0.035, lane - d.side)) * Math.min(1, d.v / 6)
+  d.s = (d.s + d.v / 60 + LONG) % LONG
+  d.turn += d.v / 60 / 0.4
+  const p = along(d.s, d.side)
+  const y = w.solid.under(p.x, d.y + 1.4, p.z)?.y ?? heightAt(w.land, p.x, p.z)
+  d.y += Math.max(-0.2, Math.min(0.2, y - d.y))
+}
+
+/** They are there from now on. */
+export function letOut(s: State): void {
+  const me = s.cast[ID] as DucksMe | undefined
+  if (me) me.out = true
+}
+export const ducksOut = (s: State): boolean => !!(s.cast[ID] as DucksMe | undefined)?.out

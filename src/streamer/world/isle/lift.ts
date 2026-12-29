@@ -103,6 +103,16 @@ const onTop = (me?: LiftMe): boolean => !!me && ['hops', 'rides', 'flies', 'sits
 /** Has he been brought where he wanted to be? Ask before you draw him there. */
 export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 'there'
 
+/** Those who were brought there in an earlier playtest are there from the beginning. */
+export function bringAll(w: World, s: State, ids: readonly string[]): void {
+  for (const { id, lift: l } of liftsOf(w)) {
+    const [me, goal] = [meOf(s, id), goalOf(w, l)]
+    if (!me || !goal || !ids.includes(id)) continue
+    const [x, z] = l.stays ?? [goal[0], goal[2]]
+    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
+  }
+}
+
 const partyOf = (l: Lift): string => l.party ?? l.id
 const goalOf = (w: World, l: Lift): V3 | null => (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
 const mates = (w: World, s: State, l: Lift): { a: LiftActor; me: LiftMe }[] => liftsOf(w)
