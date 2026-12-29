@@ -59,7 +59,7 @@ vec3 heaven(vec3 d, float px){
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
   return mix(c,top*.93,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
-  // A wall in somebody's room, and clouds of cardboard on strings.
+  // A blue sheet hung up in somebody's room, and clouds of cardboard on strings.
   vec3 c=mix(low,top,smoothstep(-.1,.7,up))*(.985+.03*texture(marks,vec3(p*1.3,${BLOTS}.)).g);
   vec4 k=ring(p+vec2(sin(time*.5)*.002,0.),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
   vec4 fall=ring(p+vec2(-.012,.016),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
@@ -71,9 +71,7 @@ vec3 heaven(vec3 d, float px){
   kraft=mix(kraft,vec3(.98,.97,.94),pen*step(k.x,-.012)*.92);
   c=mix(c,kraft,1.-smoothstep(-px,px,k.x));
   c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(k.x)))*.85);
-  float disc=length(vec2(turn,p.y-key.y/max(length(key.xz),.05)*.55));
-  c=mix(c,vec3(1.,.77,.2)*(.9+.1*pen),1.-smoothstep(.07-px,.07+px,disc));
-  c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(disc-.07)))*.85);
+  // The sun is a thing of the game's: a disc on a string.
   return c;
 #elif AS_STORM
   vec3 fire=mix(low,vec3(1.,.72,.42),facing*facing*.7);

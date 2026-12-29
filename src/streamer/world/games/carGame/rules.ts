@@ -1,7 +1,8 @@
 import { wrap } from '../../../roll/math'
 import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
-import type { Car, Input, Moment, Spot, State, V3 } from '../../types'
+import type { Car, Input, Moment, Spot, State, V3, World } from '../../types'
+import { blast } from './blast'
 import { FLATS, lies, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
 import { LANE, laneAt, LANES, onPlate, PLATE } from './lanes'
@@ -37,8 +38,9 @@ export interface Rules {
   seen: number
   /** How fast he went a tick ago. */
   fast: number
-  /** Seconds he has been in the water. The shark writes the tick of its last bite. */
+  /** Seconds he has been in the water, and out of it again. The shark writes the tick of its last bite. */
   wet: number
+  dry: number
   bitten: number
   bites: number
   /** The hole he is in, or was in last. */
@@ -54,7 +56,7 @@ export interface Rules {
 export interface Kept { best: Record<string, number> }
 
 export const begin = (round: number, kept: Kept | undefined): Rules => ({
-  round, began: null, time: 0, scene: 'ready', since: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, seen: -1, fast: 0, wet: 0, bitten: -999, bites: 0,
+  round, began: null, time: 0, scene: 'ready', since: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, seen: -1, fast: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
   hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dust: [], best: { ...kept?.best },
 })
 
@@ -67,6 +69,12 @@ export const holds = (r: Rules): boolean => r.slow > 0 && r.slow % 4 !== 0
 /** What his keys do. With both paws up, or over nothing, they do nothing. */
 export function steered(r: Rules, s: State, input: Input): Input {
   if (r.scene === 'ready' || r.scene === 'drive') {
+    // Until he has been through his title he finds the middle of the lane by himself.
+    const c = carOf(s)
+    if (input.drive === 1 && !input.lean && !r.greens && c.at[0] < -30) {
+      const to = Math.atan2(-(LANES[0]!.at(0, 0)[2] - c.at[2]), 9)
+      return { ...input, lean: Math.max(-0.7, Math.min(0.7, -wrap(to - c.yaw) * 2)) }
+    }
     if (s.tick - r.tada > 26) return input
     // Nobody is at the wheel. It is only half a second.
     return { drive: carOf(s).v > 9 ? -0.6 : 0, lean: (input.lean ?? 0) * 0.35 }
@@ -74,7 +82,7 @@ export function steered(r: Rules, s: State, input: Input): Input {
   return {}
 }
 
-export function step(r: Rules, s: State, input: Input): void {
+export function step(r: Rules, s: State, w: World, input: Input): void {
   if (r.slow > 0) r.slow--
   if (s.tick === r.seen) return
   r.seen = s.tick
@@ -85,7 +93,7 @@ export function step(r: Rules, s: State, input: Input): void {
   if (r.scene !== 'ready' && r.scene !== 'won') r.time++
 
   plough(r, s, c)
-  boxes(r, s, c)
+  boxes(r, s, w, c)
   water(r, s, c, plan)
   brush(s, c, plan)
   greens(r, s, c, plan)
@@ -130,16 +138,18 @@ function plough(r: Rules, s: State, c: Car): void {
   c.v = Math.max(c.v, r.fast + (r.fast < 9 ? 0.07 : -0.05))
 }
 
-/** How many have been knocked over since the last tick; many at once, and time holds its breath. */
-function boxes(r: Rules, s: State, c: Car): void {
+/** How many have been knocked over since the last tick; a whole wall at once, and time holds its breath. */
+function boxes(r: Rules, s: State, w: World, c: Car): void {
+  if (s.loose.length <= r.boxes) return
+  const first = s.loose[r.boxes]!.i
+  if (Math.abs(c.v) > 5 && !s.fall && blast(w, s, c, first) > 5 && s.tick - r.burst > 60) {
+    r.slow = 40
+    r.burst = s.tick
+    say(s, 'burst', 4, c.at, Math.min(1, Math.abs(c.v) / 18))
+  }
   const more = s.loose.length - r.boxes
-  if (more <= 0) return
   r.boxes = s.loose.length
   utter(r.mouth, s, 'box', Math.min(1, 0.55 + more / 20), more)
-  if (more > 3 && Math.abs(c.v) > 7 && s.tick - r.burst > 90) {
-    r.slow = 32
-    r.burst = s.tick
-  }
 }
 
 /** Trees and small signs go over at a touch. */
@@ -241,6 +251,9 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
   const [u, w] = p ? LANES[p.lane]!.uw(c.at) : [0, 0]
   const inside = !!p && r.scene === 'drive' && !s.fall && !overBridge(p, u, w, -0.4) && (r.wet > 0 || c.at[1] < PLATE.top + 0.25)
   if (!inside) {
+    // Over the bridge and in again he does not breathe: it is not worth it.
+    r.dry += DT
+    if (!r.wet || (r.dry < 0.75 && p && r.scene === 'drive')) return
     if (r.wet > 0.4) {
       utter(r.mouth, s, 'haah', 1)
       say(s, 'breath', 2, c.at)
@@ -248,6 +261,7 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
     r.wet = 0
     return
   }
+  r.dry = 0
   if (!r.wet) {
     utter(r.mouth, s, 'hhp', 0.9)
     say(s, 'dive', 3, c.at)

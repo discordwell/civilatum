@@ -12,7 +12,7 @@ export const game: Game<Rules> = {
   begin: (_s, _w, level, kept) => begin(level, kept as Kept | undefined),
   keep: (r): Kept => ({ best: r.best }),
   input: (r, s, _w, input) => steered(r, s, input),
-  step: (r, s, _w, input) => step(r, s, input),
+  step,
   holds,
   draw: (r, sink, s) => draw(r, sink, s),
   bot,
