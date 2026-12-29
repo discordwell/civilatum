@@ -2,12 +2,11 @@
 // about its own foot, (0, 0), up is minus, in the units of a VTuber's drawing (vtuber/kit.ts), and moves by the attributes its
 // `paint` gives for this moment. seats.ts says where on whom. Pure: no DOM, no clock.
 import type { ReactNode } from 'react'
+import type { StuffId } from '../../content/stuff'
 import type { Painted } from '../vtuber/kit'
 import type { Names } from '../vtuber/parts'
 
-/** In the order they are first offered. */
-export const STUFF_IDS = ['parrot', 'hat', 'violin', 'fish', 'gong', 'sign', 'fog', 'cardboard', 'lamp', 'horse'] as const
-export type StuffId = (typeof STUFF_IDS)[number]
+export type { StuffId }
 
 /** What a thing is doing: which of its acts, how many seconds it has been at it, and how much there is to it, 0 to 1. */
 export interface Act {

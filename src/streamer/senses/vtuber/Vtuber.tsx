@@ -118,13 +118,13 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [paint, cut, previewAt, on])
+  }, [paint, cut, previewAt, on, left])
   const id = (name: string): string => `${uid}-${name}`
   const url = (name: string): string => `url(#${id(name)})`
   const drawing = (
     <>
       <Drawing id={id} url={url} />
-      {on !== '' && <Wearing who={who} ids={wears} id={id} url={url} />}
+      {on !== '' && <Wearing who={who} ids={wears} id={id} flip={left} />}
     </>
   )
   return (

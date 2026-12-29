@@ -22,6 +22,7 @@ import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { sample, sayTyped, speaking } from './senses/typed'
 import { act, onEvents } from './store'
+import { birdHeard } from './stuff/bird'
 
 /** The longest line the box takes: about ten seconds of talking. */
 const MOST_CHARS = 140
@@ -175,6 +176,7 @@ let callout: { text: string; day: number; until: number } | null = null
 export function noteCallout(s: GameState, game: HandsGame, until: number): void {
   callout = { text: nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))), day: s.clock.day, until }
   calls++
+  birdHeard(callout.text)
   exchange = null
   if (s.senses.config.mic === 'off') sample(callout.text)
   changed()
@@ -212,6 +214,7 @@ function answers(s: GameState, reply: string, misheard: boolean, asker: Exchange
   const says = fillChannel(reply, channel())
   callout = null
   exchange = { asker, ad, says, misheard, day: s.clock.day, at: s.clock.sec, done: null }
+  birdHeard(says)
   sample(says)
   changed()
 }

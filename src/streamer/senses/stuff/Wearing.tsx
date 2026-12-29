@@ -21,19 +21,19 @@ export const CARTOON = 'translate(24 -22) scale(.5647) translate(-30 30)'
 
 const LAYERS: readonly On[] = ['body', 'head', 'desk']
 
-type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; url: (name: string) => string; units?: string }
+type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; units?: string; flip?: boolean }
 
-export const Wearing = memo(function Wearing({ who, ids, id, url, units }: Props) {
+export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false }: Props) {
   const signed = ids.includes('sign')
   const group = (on: On) =>
     ids
       .filter((x) => ON[x] === on)
       .map((x) => {
         const { Drawing } = THINGS[x]
-        const [fx, fy] = seat(x, who, signed)
+        const [fx, fy] = seat(x, who, signed, flip)
         const names = { id: (n: string) => `${id('w')}${x}-${n}`, url: (n: string) => `url(#${id('w')}${x}-${n})` }
         return (
-          <g key={x} transform={`translate(${fx} ${fy})`}>
+          <g key={x} transform={`translate(${fx} ${fy})${flip && x !== 'sign' ? ' scale(-1 1)' : ''}`}>
             <g data-thing={x}>
               <Drawing {...names} />
             </g>
@@ -46,7 +46,7 @@ export const Wearing = memo(function Wearing({ who, ids, id, url, units }: Props
       <g data-part={on === 'desk' ? undefined : on}>{units ? <g transform={units}>{group(on)}</g> : group(on)}</g>
     </g>
   ))
-}, (a, b) => a.who === b.who && a.units === b.units && a.ids.join() === b.ids.join())
+}, (a, b) => a.who === b.who && a.units === b.units && a.flip === b.flip && a.ids.join() === b.ids.join())
 
 /** The parts of a drawing that are not of a thing worn on it. */
 export const ownParts = (root: Element): Element[] =>

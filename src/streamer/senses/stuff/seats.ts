@@ -39,8 +39,18 @@ const FRAMES: Record<string, Frame> = {
 }
 export const frameOf = (who: string): Frame => FRAMES[who] ?? FRAMES.you!
 
-/** Where a thing's foot is on him. */
-export function seat(id: StuffId, who: string, signed: boolean): [number, number] {
+/**
+ * Where a thing's foot is on him. The bird sits on the side of the stream, where its words have room: with his face in the left
+ * corner everything stands the other way round (`flip`), seen in a mirror, for whoever looks at him looks at him then too.
+ */
+export function seat(id: StuffId, who: string, signed: boolean, flip = false): [number, number] {
+  if (flip) {
+    const [x, y] = seat(id, who, signed)
+    const f = frameOf(who)
+    if (id === 'parrot') return f.right
+    if (id === 'lamp') return f.left
+    return [400 - x, y]
+  }
   const f = frameOf(who)
   const row = signed ? DESK - SIGN_TALL : DESK
   switch (id) {

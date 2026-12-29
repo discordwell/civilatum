@@ -150,7 +150,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [first, cut, on])
+  }, [first, cut, on, left])
 
   const a = (p: PartId) => ({ 'data-part': p, ...jsx(first[p]) })
   const u = (name: string) => `url(#${id}-${name})`
@@ -384,7 +384,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           />
         </g>
       </g>
-      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} url={u} units={CARTOON} />}
+      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} units={CARTOON} flip={left} />}
       </g>
     </svg>
   )

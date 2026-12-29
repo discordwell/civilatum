@@ -8,6 +8,8 @@ import { captionOf, createReader } from '../../senses/tts/reader'
 import type { Reader } from '../../senses/tts/reader'
 import { isMuted } from '../audio/engine'
 import { act, getState, onEvents } from '../store'
+import { birdHeard } from '../stuff/bird'
+import { birdTalks, hushBird } from '../stuff/birdVoice'
 import { heardAction } from './map'
 import { fakeChoice } from './fakes'
 import { you } from './you'
@@ -42,6 +44,8 @@ const theReader = (): Reader =>
 /** Say a line on stream, after any still being said. */
 export function sayTyped(line: string): void {
   const r = theReader()
+  hushBird()
+  birdHeard(line)
   if (!forGame) r.stop()
   forGame = true
   r.say(line, you().voice)
@@ -50,6 +54,7 @@ export function sayTyped(line: string): void {
 /** Let the chosen voice, or `who`, be heard saying `line`; the game hears none of it. */
 export function sample(line: string, who = you().voice): void {
   const r = theReader()
+  hushBird()
   r.stop()
   forGame = false
   r.sayNow(line, who)
@@ -59,8 +64,8 @@ export const hush = (): void => reader?.stop()
 
 /** Recognized words come this long after they were said. */
 const LATE_MS = 1300
-/** A microphone hears a line that is not for the game, or just did, from the speakers. */
-export const overheard = (): boolean => (!forGame && speaking() !== null) || performance.now() - sampledAt < LATE_MS
+/** A microphone hears a line that is not for the game, or the parrot, or just did, from the speakers. */
+export const overheard = (): boolean => birdTalks() || (!forGame && speaking() !== null) || performance.now() - sampledAt < LATE_MS
 
 /** What is being said now, for the face and the captions: null while nothing is. */
 export function speaking(): { caption: string; line: string; upto: number; shout: boolean } | null {

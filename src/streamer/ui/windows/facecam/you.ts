@@ -17,6 +17,7 @@ import { cameraPose } from '../../senses/bridge'
 import { speaking, typedVoice } from '../../senses/typed'
 import { getState } from '../../store'
 import { matchNow } from '../deadwatch/now'
+import { birdSays } from '../../stuff/bird'
 
 export const LABEL: Record<Expr, string> = {
   happy: 'Happy',
@@ -60,6 +61,11 @@ function alone(): PoseInput {
   feel(now)
   const e = exchangeNow(s)
   if (e) return answering(e, s.clock.sec)
+  const b = birdSays()
+  if (b) {
+    const p = besideBird((performance.now() - b.from) / 1000, b.old, faceSide(s) === 'left' ? 1 : -1)
+    if (p) return p
+  }
   const shown = shownOn(s.desk)
   if (shown.includes('facecam')) return {}
   const away = faceSide(s) === 'left' ? 1 : -1 // where the stream is from your corner of it
@@ -90,6 +96,27 @@ function alone(): PoseInput {
   }
   if (now - felt.kill < SMILE_SEC) return { ...pose, brows: { raiseScreenLeft: 0.45, raiseScreenRight: 0.45 }, mouth: { smile: 0.8 } }
   return pose
+}
+
+/** It shouts into his ear: he starts, then turns to it, on the side of the stream; of what it has kept he cannot believe it. */
+function besideBird(at: number, old: boolean, side: 1 | -1): PoseInput | null {
+  if (at > (old ? 2.9 : 1.7)) return null
+  if (at < 0.3) {
+    const k = 1 - at / 0.3
+    return {
+      eyes: { openScreenLeft: 0.05, openScreenRight: 0.05 },
+      head: { yaw: -22 * side * (1 - k * 0.4), roll: -13 * side, pitch: -4 },
+      brows: { raiseScreenLeft: 0, raiseScreenRight: 0, furrow: 0.6 },
+      mouth: { open: 0.1, frown: 0.7, smile: 0 },
+    }
+  }
+  const out = old && at > 2 // and then at you
+  return {
+    eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: out ? 0 : 0.95 * side, lookY: out ? 0 : -0.45 },
+    brows: old ? { raiseScreenLeft: 0.8, raiseScreenRight: 0.8 } : { raiseScreenLeft: side < 0 ? 0.7 : 0.15, raiseScreenRight: side < 0 ? 0.15 : 0.7 },
+    head: { yaw: out ? 0 : 20 * side, roll: out ? 0 : 4 * side, pitch: out ? 0 : 4 },
+    mouth: old ? { open: out ? 0.05 : 0.45, pucker: 0.3, frown: out ? 0.6 : 0 } : { open: 0, frown: 0.25, smile: 0 },
+  }
 }
 
 /**
