@@ -71,9 +71,13 @@ export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number): voi
   }
   for (let i = 1; i < xs.length; i++) for (let j = 0; j < N; j++) {
     const [a, b, d, e] = [p(xs[i - 1]!, j), p(xs[i]!, j), p(xs[i]!, j + 1), p(xs[i - 1]!, j + 1)]
-    const n = unit(cross(sub(e, a), sub(b, a)))
-    s.quad(a, b, d, e, n, EGA.white, 0)
-    s.quad(e, d, b, a, [-n[0], -n[1], -n[2]], EGA.grey, 0)
+    s.quad(a, b, d, e, unit(cross(sub(e, a), sub(b, a))), j === 0 || j === N - 1 ? EGA.grey : EGA.white, 0)
+  }
+  // Its two ends are dark holes with a white hem.
+  for (const [x, way] of [[LONG[0] + 0.35, -1], [LONG[1] - 0.35, 1]] as const) {
+    const n: V3 = [f.x[0] * way, f.x[1] * way, f.x[2] * way]
+    const low = atIn(f, [x, 2.62, 0])
+    for (let j = 0; j < N; j++) s.quad(low, p(x, j), p(x, j + 1), low, n, EGA.black, 3)
   }
   for (const x of HOOPS) for (let j = 0; j < N; j++) {
     const [a, b] = [p(x, j), p(x, j + 1)]

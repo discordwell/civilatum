@@ -8,13 +8,14 @@ import type { Float, Rock, Wave } from './run'
 
 export const FLOAT = {
   /** How strongly it comes back up, and how much of that each ox after the first takes away. */
-  upright: 1.6, less: 0.35,
+  upright: 1.6, less: 0.4,
   calm: 0.35,
   /** What everybody's weight on one side does, by round. */
   crew: [0.7, 0.9],
   /** Sideways, for the sine of its lean; the river; and how much W and S add. m/s */
   side: 6.4, flow: 5, own: 1.4,
-  wave: 0.3, knock: 0.45,
+  /** A wave, and how much more it does to each ox above the first; a stone or the bank; an ox that lands. */
+  wave: 0.3, higher: 0.09, knock: 0.45, lands: 0.13,
   /** A crest: how fast it comes across, and how long before the wagon is there it sets out. */
   crest: 5.4, early: 2.6,
   /** Leaning this far, it goes round. */
@@ -52,7 +53,7 @@ export function floats(f: Float, key: Required<Input>, n: number, pull: number, 
   f.yv += (-26 * f.y - 3.4 * f.yv) * DT
   f.y += f.yv * DT
   f.calm = Math.max(0, f.calm - 1)
-  waves(f, flow, wave, feel)
+  waves(f, flow, wave * (1 + FLOAT.higher * (n - 1)), feel)
 
   if (f.round) {
     const { way } = f.round

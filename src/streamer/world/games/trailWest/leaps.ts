@@ -3,6 +3,7 @@ import { clamp } from '../../../roll/math'
 import { say } from '../../ride/moments'
 import type { State, V3 } from '../../types'
 import { toss } from './crew'
+import { FLOAT } from './float'
 import type { Ox, Run } from './run'
 import { squash } from './tower'
 import { COMES, tell } from './words'
@@ -54,7 +55,8 @@ export function land(r: Run, s: State): void {
     squash(r, 5)
     toss(r.pegs, 0.8)
     r.float.yv -= 1.5
-    if (o.no > 1) r.float.b += Math.sign(o.u - r.float.u) * 0.06
+    // He comes from the side, and with all his weight.
+    if (o.no > 1) r.float.b += Math.sign(o.u - r.float.u) * FLOAT.lands
     say(s, 'sits', o.no > 1 ? 3 : 4, o.at, r.tower.length)
     if (o.no > 1) tell(r, s, COMES[o.no] ?? `THAT IS ${r.tower.length} OXEN.`)
   }
