@@ -68,6 +68,10 @@
 .sm-bird-at {
   display: contents;
 }
+.sm-facecam .sm-face-top[data-hat] {
+  top: 1%;
+  bottom: auto;
+}
 .sm-facecam .sm-bird-at {
   position: absolute;
   z-index: 2;
@@ -426,19 +430,17 @@
   }
 }
 
-/* Fog. */
+/* Fog, rolling out over the foot of the stream from where he sits. It is gone before anybody needs what is under it. */
 .sm-fog {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: calc(var(--sw) * 0.72);
-  height: 62%;
+  width: calc(var(--sw) * 0.8);
+  height: 58%;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask: linear-gradient(#0000, #000 45%), linear-gradient(90deg, #0000, #000 30%);
-  -webkit-mask-composite: source-in;
-  mask: linear-gradient(#0000, #000 45%), linear-gradient(90deg, #0000, #000 30%);
-  mask-composite: intersect;
+  -webkit-mask: linear-gradient(90deg, #0000, #000 25%);
+  mask: linear-gradient(90deg, #0000, #000 25%);
 }
 .sm-you.left .sm-fog {
   right: auto;
@@ -446,46 +448,75 @@
   transform: scaleX(-1);
 }
 .sm-fog i {
-  --s: calc(1 + 0.35 * sin(var(--i) * 2.4));
   position: absolute;
-  right: 4%;
-  bottom: calc(-12% + 5% * cos(var(--i) * 1.7));
-  width: calc(var(--face) * 0.86 * var(--s));
-  height: calc(var(--face) * 0.52 * var(--s));
+  right: 6%;
+  bottom: calc(var(--face) * (-0.17 + 0.09 * sin(var(--i) * 2.1)));
+  width: calc(var(--face) * (1 + 0.25 * sin(var(--i) * 1.3)));
+  height: calc(var(--face) * (0.6 + 0.16 * cos(var(--i) * 1.9)));
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(244, 248, 255, 0.95), rgba(222, 232, 250, 0.6) 45%, rgba(214, 226, 248, 0) 100%);
-  animation: sm-fog calc(3s + var(--i) * 0.09s) calc(var(--i) * 0.1s) cubic-bezier(0.15, 0.7, 0.3, 1) both;
+  background: radial-gradient(closest-side, rgba(250, 252, 255, 1), rgba(232, 239, 253, 0.78) 55%, rgba(214, 226, 248, 0) 100%);
+  animation: sm-fog calc(3s + 0.05s * var(--i)) calc(var(--i) * 0.05s) cubic-bezier(0.12, 0.72, 0.3, 1) both;
+}
+/* And round his chest. */
+.sm-fog.front {
+  z-index: 1;
+  width: 100%;
+  -webkit-mask: none;
+  mask: none;
+}
+.sm-fog.front i {
+  right: calc(var(--i) * 9% - 14%);
+  bottom: calc(var(--face) * -0.24);
+  height: calc(var(--face) * 0.42);
+}
+/* It clears its throat. */
+.sm-fog.cough i {
+  width: calc(var(--face) * 0.26);
+  height: calc(var(--face) * 0.18);
+  bottom: 2%;
+  right: calc(var(--face) * 0.72);
+  animation: sm-fog-cough 1.1s calc(var(--i) * 0.22s) ease-out both;
 }
 .sm-fog.cough i:nth-child(n + 3) {
   display: none;
-}
-.sm-fog.cough i {
-  width: calc(var(--face) * 0.3);
-  height: calc(var(--face) * 0.2);
-  animation-duration: 1.2s;
 }
 /* With all of the stream yours it rolls in front of you. */
 .sm-facecam .sm-fog {
   width: 100%;
   height: 40%;
+  -webkit-mask: none;
+  mask: none;
 }
 .sm-facecam .sm-fog i {
-  right: calc(var(--i) * 5%);
+  right: calc(var(--i) * 6% - 4%);
 }
 @keyframes sm-fog {
   0% {
     opacity: 0;
-    transform: scale(0.2);
+    transform: scale(0.25);
   }
-  16% {
-    opacity: calc(0.35 + 0.6 * var(--k));
+  12% {
+    opacity: calc(0.45 + 0.5 * var(--k));
   }
-  60% {
-    opacity: calc(0.25 + 0.5 * var(--k));
+  55% {
+    opacity: calc(0.4 + 0.45 * var(--k));
   }
   100% {
     opacity: 0;
-    transform: translateX(calc(var(--sw) * -0.062 * var(--i) * (0.4 + 0.6 * var(--k)))) translateY(-6%) scale(1.25);
+    transform: translateX(calc(var(--sw) * -0.056 * var(--i) * (0.35 + 0.65 * var(--k)))) scale(1.5, 1.25);
+  }
+}
+@keyframes sm-fog-cough {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60%, -90%) scale(1.3);
   }
 }
 @media (prefers-reduced-motion: reduce) {

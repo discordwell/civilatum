@@ -136,13 +136,13 @@ function Board({ s }: { s: GameState }) {
 }
 
 /** Fog, along the foot of the stream from where he sits; he stands before it. */
-const PUFFS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-function Fog({ s }: { s: GameState }) {
+const PUFFS = Array.from({ length: 14 }, (_, i) => i)
+function Fog({ s, front }: { s: GameState; front?: boolean }) {
   const a = s.stuff.acts.fog
-  if (a?.kind !== 'blow' && a?.kind !== 'cough') return null
+  if (a?.kind !== 'blow' && (front || a?.kind !== 'cough')) return null
   return (
-    <span key={a.at} className={`sm-fog ${a.kind}`} style={{ '--k': a.power.toFixed(2) } as CSSProperties} aria-hidden="true">
-      {PUFFS.map((i) => (
+    <span key={a.at} className={`sm-fog ${a.kind}${front ? ' front' : ''}`} style={{ '--k': a.power.toFixed(2) } as CSSProperties} aria-hidden="true">
+      {(front ? PUFFS.slice(0, 5) : PUFFS).map((i) => (
         <i key={i} style={{ '--i': i } as CSSProperties} />
       ))}
     </span>
@@ -162,6 +162,7 @@ export function BehindFace({ s }: { s: GameState }) {
 export function OnFace({ s, tag }: { s: GameState; tag: boolean }) {
   return (
     <>
+      <Fog s={s} front />
       <Boom s={s} />
       <Notes s={s} />
       <Bird />

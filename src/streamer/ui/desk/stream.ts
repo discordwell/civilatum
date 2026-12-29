@@ -10,7 +10,7 @@ import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
 import { asking } from '../live/loud'
 import { worn } from '../../sim/systems/stuff'
-import { FACE_BIG, FACE_HEAD, FACE_LADEN, FACE_WIDE, grid } from './grid'
+import { FACE_BIG, FACE_HATTED, FACE_HEAD, FACE_LADEN, FACE_WIDE, grid } from './grid'
 import type { Grid } from './grid'
 
 export interface Box {
@@ -114,11 +114,19 @@ export function faceBox(s: GameState, g: Grid = grid()): Box {
 }
 
 /** What your face covers: the head's part of the sticker, the rest of it is air beside the shoulders. */
-export const headBox = (g: Grid, side: 'left' | 'right' = 'right', big = false, laden = false): Box =>
-  corner(side, Math.round(tallOf(big, g) * (laden ? FACE_LADEN : FACE_HEAD)), tallOf(big, g), g)
+export const headBox = (g: Grid, side: 'left' | 'right' = 'right', big = false, on: Load = NOTHING): Box =>
+  corner(side, Math.round(tallOf(big, g) * (on.side ? FACE_LADEN : FACE_HEAD)), Math.round(tallOf(big, g) * (on.top ? FACE_HATTED : 1)), g)
 
-/** The bird, the fog machine and the sign stand where the air was. */
-const laden = (s: GameState): boolean => worn(s).some((id) => id === 'parrot' || id === 'fog' || id === 'sign')
+/** What he wears that takes room: the bird, the fog machine and the sign stand where the air was, and a hat stands out over him. */
+interface Load {
+  side: boolean
+  top: boolean
+}
+const NOTHING: Load = { side: false, top: false }
+function load(s: GameState): Load {
+  const on = worn(s)
+  return { side: on.some((id) => id === 'parrot' || id === 'fog' || id === 'sign'), top: on.includes('hat') }
+}
 
 /** How a thing on the stream makes room for your face: its body stands beside it, or plays and writes round `cover`. */
 export interface Room {
@@ -141,11 +149,11 @@ const freed = (s: GameState, { pane }: Slot): boolean => !faceCut(s) || (s.sense
 
 /** What your face covers of a slot as it stands now, grown under a light or not. */
 export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
-  freed(s, slot) ? null : over(slot, headBox(g, faceSide(s), faceBig(s), laden(s)))
+  freed(s, slot) ? null : over(slot, headBox(g, faceSide(s), faceBig(s), load(s)))
 
 /** What your face covers of a slot every day, whether you are in the chair or not. */
 export const faceHome = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
-  !faceCut(s) || peopleOn(s) ? null : over(slot, headBox(g, homeSide(s), false, laden(s)))
+  !faceCut(s) || peopleOn(s) ? null : over(slot, headBox(g, homeSide(s), false, load(s)))
 
 /**
  * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
@@ -157,7 +165,7 @@ export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   if (freed(s, slot) || peopleOn(s)) return NO_ROOM
   const big = faceBig(s) && slot.pane !== 'roblox' && wanted(s).includes(slot.pane)
   const side = big ? faceSide(s) : homeSide(s)
-  const head = over(slot, headBox(g, side, big, laden(s)))
+  const head = over(slot, headBox(g, side, big, load(s)))
   if (!head) return NO_ROOM
   const { w } = head
   const cover = big ? { ...head, y: 0, h: g.sh } : head
