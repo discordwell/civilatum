@@ -56,7 +56,7 @@ export const hendersons: Actor<Holiday> = {
     // Whoever has got past them has got past them: at the end of the road they had driven right before the eye, over the canyon and through the car.
     const rests = me.sense > 0 && (me.way > LOOKS.way || (!home && me.run === 2 && gap < -8))
     const goes = me.shoved && s.tick < me.shoved.till ? me.shoved.v : rests ? 0 : SPEEDS[Math.min(2, me.run)]! * me.sense
-    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? goes : 0) - me.v) * (goes > me.v || (rests && !me.shoved) ? 0.12 : 0.03)
+    if (gap < 80 || me.sense < 0 || rests) me.v += ((gap < 170 && r.phase !== 'wait' ? goes : 0) - me.v) * (goes > me.v || (rests && !me.shoved) ? 0.12 : 0.03)
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
