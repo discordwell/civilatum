@@ -167,6 +167,8 @@ export const SEA = {
   /** At a cliff he pushes so long, and flies so far above it. */
   push: 0.7,
   over: 2,
+  /** What swims and is no longer than this, half of it, is a boat: he lands in the middle of it. */
+  deck: 4,
 }
 
 /** How a floor holds, brakes and shakes: grip 0 to 1, drag 0 to 1 of his top speed, shake at 8 m/s. */

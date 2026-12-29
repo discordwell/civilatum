@@ -10,7 +10,6 @@ import { MID } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
 import { shy, stepShy } from './shy'
-import { titled } from './titled'
 
 // Round four, Drag: there is no road at all. As he rolls the arrow sets down one piece after another before him, always just in time.
 // It winds up round the middle of the plate. On the top is the green thing, and when he has it the arrow lets go of everything.
@@ -53,12 +52,11 @@ interface Dragging {
 const mine = (r: Rules): Dragging => r.more as Dragging
 
 export const drag: Round = {
-  news: 'now with drag',
+  news: 'drag',
   start: { at: [-28, TOP, MID + R], yaw: 0 },
   field: [along(LONG - 1)[0], along(LONG - 1)[2], 62],
   lay(site) {
-    slab(site, { x0: -56, x1: 56, z0: MID - 44, z1: MID + 44 }, TOP - 0.02, plate)
-    titled(site, [-13, TOP, MID + R + 1.5], 0, drag.news)
+    slab(site, { x0: -56, x1: 56, z0: MID - 44, z1: MID + 47 }, TOP - 0.02, plate)
     // One stands on it before one sees it.
     site.draw((s) => {
       for (let d = 0; d < LONG; d += 1) {
@@ -86,9 +84,9 @@ export const drag: Round = {
       const to = along(Math.min(LONG, m.d + 7))
       ride.yaw += clamp(wrap(Math.atan2(ride.at[2] - to[2], to[0] - ride.at[0]) - ride.yaw) * 0.12, -0.03, 0.03)
     }
-    s.safe = { at: along(clamp(back(m.d), 0, LONG)), yaw: yawAt(back(m.d)) }
-    // Fallen off: down there is a floor, but no way up.
-    if (m.d > 14 && !s.fall && !ride.air && ride.at[1] < up[1] - 2.5) putBack(w, s)
+    s.safe = { at: along(clamp(back(m.d), 0, LONG)), yaw: yawAt(back(m.d)), sure: true }
+    // Fallen off: down there is a floor, but no way up. Beside it at its very beginning he only has to turn round.
+    if (m.d > 9 && !s.fall && !ride.air && ride.at[1] < up[1] - 0.5) putBack(w, s)
     lays(r, m, s)
     if (r.greens.some((g) => stepShy(g, s, 0)) && !r.won) {
       m.drops = s.tick + 55

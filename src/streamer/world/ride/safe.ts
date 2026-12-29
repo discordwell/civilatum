@@ -1,3 +1,4 @@
+import { inside } from '../land/where'
 import { heightAt } from '../solid'
 import { SKY, fallIn } from '../isle/sky'
 import type { State, World } from '../types'
@@ -48,8 +49,9 @@ function lowest(w: World): number {
 
 /** He comes down there, and the cheese after him. */
 export function putBack(w: World, s: State): void {
-  // Twice in a row, and that spot is no good either: back to where everything begins.
-  if (s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.map.start
+  // Twice in a row, and that spot is no good either: to the gate of the place he is in; and where there is none, to where everything begins.
+  // Unless a game answers for it.
+  if (!s.safe.sure && s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.spots[`${s.place}.gate`] ?? w.map.start
   s.lost = s.tick
   const { at, yaw } = s.safe
   say(s, 'lost', 2, at)
@@ -70,12 +72,10 @@ export function putBack(w: World, s: State): void {
 /** The place whose land he is on; its name is said when he comes into it. */
 export function stepPlace(w: World, s: State): void {
   if (s.tick % 6) return
-  const [x, , z] = s.ride.at
-  const into = (p: World['map']['places'][number], more: number): boolean =>
-    Math.abs(x - p.x) < p.rx + more && Math.abs(z - p.z) < p.rz + more
+  const [x, y, z] = s.ride.at
   const was = w.map.places.find((p) => p.id === s.place)
-  if (was && into(was, 4)) return
-  const now = w.map.places.find((p) => into(p, 0))
+  if (was && inside(was, x, z, y, 4)) return
+  const now = w.map.places.find((p) => p.rx > 0 && inside(p, x, z, y))
   if ((now?.id ?? null) === s.place) return
   s.place = now?.id ?? null
   if (now) say(s, 'place', 3, s.ride.at, 1, now.id)

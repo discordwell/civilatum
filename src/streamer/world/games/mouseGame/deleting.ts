@@ -1,6 +1,7 @@
 import { add, atIn, clamp, mix3, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { TOP } from '../../places/plate/ground'
 import { place } from '../../places/plate/letters'
+import { framed } from '../../places/plate/framed'
 import { marked } from '../../places/plate/pointer'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
@@ -36,18 +37,18 @@ export interface Deleting {
 
 /** Seconds from the first key: the piece goes, and for so long before that it is marked. */
 const CUTS: readonly { at: number; mark: number; what: Piece }[] = [
-  { at: 3.95, mark: 0.45, what: 'luggage' }, { at: 5, mark: 0.4, what: 'roof' },
-  { at: 6, mark: 0.35, what: 'door1' }, { at: 6.2, mark: 0.13, what: 'door3' }, { at: 6.5, mark: 0.2, what: 'door0' }, { at: 6.7, mark: 0.13, what: 'door2' },
+  { at: 4.35, mark: 0.45, what: 'luggage' }, { at: 5.4, mark: 0.4, what: 'roof' },
+  { at: 6.4, mark: 0.35, what: 'door1' }, { at: 6.6, mark: 0.13, what: 'door3' }, { at: 6.9, mark: 0.2, what: 'door0' }, { at: 7.1, mark: 0.13, what: 'door2' },
   // The body with the motor in it. Four wheels, a seat and he go on.
-  { at: 7.75, mark: 0.5, what: 'shell' }, { at: 8.9, mark: 0.35, what: 'wheel0' },
-  { at: 9.9, mark: 0.3, what: 'wheel1' }, { at: 10.08, mark: 0.1, what: 'wheel3' }, { at: 10.26, mark: 0.1, what: 'wheel2' },
-  { at: 11.1, mark: 0.35, what: 'seat' }, { at: 11.55, mark: 0.12, what: 'book0' }, { at: 11.78, mark: 0.1, what: 'book1' }, { at: 12.01, mark: 0.1, what: 'book2' },
-  { at: 12.75, mark: 0.4, what: 'rim' },
+  { at: 8.15, mark: 0.5, what: 'shell' }, { at: 9.3, mark: 0.35, what: 'wheel0' },
+  { at: 10.3, mark: 0.3, what: 'wheel1' }, { at: 10.48, mark: 0.1, what: 'wheel3' }, { at: 10.66, mark: 0.1, what: 'wheel2' },
+  { at: 11.5, mark: 0.35, what: 'seat' }, { at: 11.95, mark: 0.12, what: 'book0' }, { at: 12.18, mark: 0.1, what: 'book1' }, { at: 12.41, mark: 0.1, what: 'book2' },
+  { at: 13.15, mark: 0.4, what: 'rim' },
 ]
 /** The letters: C A R are taken away, from the back; and M O U S E are put there. */
-const TAKES = [{ at: 1.15, i: 2 }, { at: 1.4, i: 1 }, { at: 1.65, i: 0 }] as const
-const PUTS = [1.95, 2.13, 2.31, 2.49, 2.67] as const
-const FALLS = 13.7, ASKS = 1.35, WAITS = 2.6
+const TAKES = [{ at: 0.95, i: 2 }, { at: 1.15, i: 1 }, { at: 1.35, i: 0 }] as const
+const PUTS = [1.6, 1.74, 1.88, 2.02, 2.16] as const
+const FALLS = 14.1, ASKS = 1.35, WAITS = 2.6
 export const QUESTION: Asked = { text: 'Delete "mouse"?', buttons: ['Yes', 'No'] }
 
 export const begin = (t0: number): Deleting => ({ t0, words: 0, cut: 0, scene: 'drive', since: t0, boot: { x: -2.3, y: 1.55, turn: 0 }, sag: { roll: 0, pitch: 0, up: 0 }, hot: 0 })
@@ -151,7 +152,7 @@ function words(r: Rules, d: Deleting, s: State, t: number): void {
     const target = add(where(i), [-1, 0.8, 0.6])
     if (!a.shown) {
       a.tip = add(s.ride.at, [-14, 20, 10])
-      if (t > 0.6) sendTo(a, s, at - 0.6)
+      if (t > 0.4) sendTo(a, s, at - 0.4)
       return
     }
     follow(a, s, target)
@@ -287,11 +288,11 @@ export function draw(r: Rules, sink: Sink, s: State, _shot: Shot): void {
   }
 }
 /** The eye over his shoulder while the window asks. */
-export function eye(r: Rules, s: State, own: Eye): Eye | null {
+export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const d = r.car
   if (d?.scene === 'drive') {
     // The less there is of the car the nearer one looks: in the end there is only he.
-    const u = clamp((s.tick - d.t0) / 60 - 7.8, 0, 4.6) / 4.6
+    const u = clamp((s.tick - d.t0) / 60 - 8.2, 0, 4.6) / 4.6
     const k = 0.4 * u * u * (3 - 2 * u)
     const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.4 + d.sag.up, s.ride.at[2] + 0.6]
     return { ...own, at: mix3(own.at, him, k), aim: mix3(own.aim, him, k * 1.1) }
@@ -300,6 +301,6 @@ export function eye(r: Rules, s: State, own: Eye): Eye | null {
   const f = turned(s.ride.at, s.ride.yaw)
   const u = clamp((s.tick - d.since) / 40)
   const k = u * u * (3 - 2 * u)
-  return { at: atIn(f, [-9.8 + k * 0.8, 4.4, 3.4]), aim: atIn(f, [6, 2.9, 2.5]), up: [0, 1, 0], wide: 0.86 }
+  return framed({ at: atIn(f, [-9.8 + k * 0.8, 4.4, 3.4]), aim: atIn(f, [6, 2.9, 2.5]), up: [0, 1, 0], wide: 0.86 }, shape)
 }
 export const START = CAR

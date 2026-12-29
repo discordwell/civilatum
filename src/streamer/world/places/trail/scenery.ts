@@ -1,12 +1,13 @@
 import { box, hex, turned, WORLD, type Sink } from '../../../deadwatch/ending/mesh'
-import { oak, puff, sides, white } from '../../../roll/props/kit'
+import { line, oak, puff, sides, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { sign } from '../../signs'
 import type { Prop, Site, V3 } from '../../types'
 import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
-import { barrel, daisy, footbridge, footbridgeSolid, gangway, gangwaySolid, haystack, plainDaisy } from './river'
+import { BRIDGE, low } from './low'
+import { barrel, daisy, gangway, gangwaySolid, haystack, plainDaisy } from './river'
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
 
@@ -60,11 +61,11 @@ const rock: Prop = {
   },
 }
 export const HAY = { x: -200, z: 142 } as const
-/** The footbridge: its south end, and how it runs, north. Its underside is 1.9 m over the water in the middle. */
-export const BRIDGE = { x: -236, z: 75.4, y: 3.05, long: 31.6, sag: 0.6 } as const
 /** The plank from the bank to the wagon, and the landing stage at its end, on which one can turn round. */
-export const PLANK = { from: [-215.5, 2.95, 80.6] as V3, to: [-211.9, 1.36, 69] as V3 } as const
+export const PLANK = { from: [-215.9, 2.72, 82.2] as V3, to: [-211.9, 1.36, 69] as V3 } as const
 export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
+/** Where the tiny wagon stands, in the middle of the current; and how far aside its barrel. */
+const MOUTH = { x: -286, y: 4, z: 37.7 } as const, ARM = 3.9
 export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
 export function* scenery(site: Site): Generator<void, void, void> {
@@ -97,9 +98,7 @@ export function* scenery(site: Site): Generator<void, void, void> {
 
   yield
   // Over the river, and into it.
-  const over = turned([BRIDGE.x, BRIDGE.y, BRIDGE.z], Math.PI / 2)
-  site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
-  site.draw((s) => footbridgeSolid(s, over, BRIDGE.long, BRIDGE.sag), { solid: 'only', floor: 'wood' })
+  low(site)
   sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x - 3.6, BRIDGE.z + 1.4, { yaw: -Math.PI / 2 - 0.25 })
   plank(site, PLANK.from, PLANK.to, 2.4)
   const stage = turned(STAGE.at, (158 * Math.PI) / 180)
@@ -108,7 +107,8 @@ export function* scenery(site: Site): Generator<void, void, void> {
   })
   site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -221.6, 80.4, { yaw: -1.2 })
+  // On its far side, where one reads it and it is never before the eye.
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -210.4, 81.8, { yaw: -2.5 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
@@ -118,16 +118,18 @@ export function* scenery(site: Site): Generator<void, void, void> {
   site.draw((s) => haystack(s, turned([HAY.x, site.land(HAY.x, HAY.z), HAY.z], 0.4)), { solid: true, floor: 'cloth' })
   site.spot('land', HAY.x, HAY.z, 2.2, site.land(HAY.x, HAY.z) + 3)
 
-  // The barrel in the river's mouth, with the smallest wagon of all on it.
-  const tub = turned([-286, -0.55, 38], 0.5)
+  // A barrel in the river's mouth, and on it a pole with an arm out over the water. On its end stands the smallest wagon of all: afloat he
+  // does not reach it, not even with the ring round him. It takes a jump.
+  const tub = turned([MOUTH.x, -0.55, MOUTH.z + ARM], Math.PI / 2)
+  site.draw((s) => barrel(s, tub), { solid: true, floor: 'wood' })
   site.draw((s) => {
-    barrel(s, tub)
-    for (const x of sides) box(s, at(tub, [x * 0.9, 0.95, 0]), [0.06, 0.4, 0.4], oak)
-    // On a pole, out of the reach of anybody who only swims by: it takes a jump.
-    box(s, at(tub, [0, 2.9, 0]), [0.09, 1.1, 0.09], oak, STUFF.wood)
-    box(s, at(tub, [0, 4.02, 0]), [0.55, 0.05, 0.55], hex(0xe58437), STUFF.wood)
-  }, { solid: true, floor: 'wood' })
-  find(site, 'wagon', -286, 38, { y: 3.66, abs: true })
+    const y = MOUTH.y + 0.55
+    box(s, at(tub, [0, y / 2 + 0.4, 0]), [0.1, y / 2 - 0.4, 0.1], oak, STUFF.wood)
+    box(s, at(tub, [ARM / 2, y - 0.12, 0]), [ARM / 2 + 0.3, 0.09, 0.09], oak, STUFF.wood)
+    line(s, tub, [0, y - 1.3, 0], [1.25, y - 0.15, 0], 0.07, oak)
+    box(s, at(tub, [ARM, y - 0.02, 0]), [0.62, 0.05, 0.62], hex(0xe58437), STUFF.wood)
+  }, { seen: 300 })
+  find(site, 'wagon', MOUTH.x, MOUTH.z, { y: MOUTH.y, abs: true })
 
   // Every nine seconds a gust from the west: a front 12 m/s fast.
   site.air({ id: 'gust', at: [-238, 12, 112], half: [96, 14, 70], blow: (t, seed, p) => gustAt(t, seed, p[0]) })

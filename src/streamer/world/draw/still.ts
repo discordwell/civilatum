@@ -9,7 +9,9 @@ import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
 
 /** Metres a thing is still drawn at for each metre of its size, and from where on its plain version will do. */
-const SEEN = 95, PLAIN = 13
+export const SEEN = 95, PLAIN = 13
+/** In a shadow far away, and under the grass, so much less far. */
+export const SHADE = 0.6
 
 export interface Counted { triangles: number; calls: number }
 
@@ -32,11 +34,12 @@ export function blocks(gl: GL, list: readonly Block[]) {
         yield
       }
     },
-    draw(p: Pass, see: Planes, eye: V3, cost: Counted) {
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted) {
       let place = NaN
+      const k = near < 1 ? SHADE : 1
       list.forEach((b, i) => {
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
-        if (dx * dx + dz * dz > b.seen * b.seen || !seesBox(see, b.low, b.high)) return
+        if (dx * dx + dz * dz > (b.seen * k) ** 2 || !seesBox(see, b.low, b.high)) return
         const { vao, n } = made[i] ?? make(i)
         if (b.place !== place) gl.uniform1f(p.at('place'), whose((place = b.place)))
         gl.bindVertexArray(vao)
@@ -164,8 +167,8 @@ export function copies(gl: GL, list: readonly Copies[]) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, rows, gl.RGBA, gl.FLOAT, frames)
     },
     /**
-     * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain, which does for a
-     * shadow far away.
+     * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which
+     * does for a shadow far away.
      */
     draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
       if (!all) return
@@ -173,7 +176,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
       runs.length = airy.length = 0
       let n = 0
       for (const k of kinds) {
-        const seen = k.seen || k.r * SEEN
+        const seen = (k.seen || k.r * SEEN) * (near < 1 ? SHADE : 1)
         for (const plain of [false, true]) {
           const first = n
           for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
@@ -181,7 +184,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
             const size = k.r ? r / k.r : 1
-            if (far > (k.seen ? k.seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
+            if (far > (k.seen ? seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
             chosen[n++] = i
           }
           if (n > first) {

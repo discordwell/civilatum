@@ -3,7 +3,7 @@ import { cone } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import type { Actor, Eye, Site, State, V3 } from '../../types'
-import { ARROW, ASK, CASE, picture, type Trash } from './screen'
+import { afar, ARROW, ASK, CASE, GLASS, picture, type Trash } from './screen'
 import { bear } from './shape'
 
 // The mouse pad before the screen, and he is the mouse. Whoever stops where the arrow lies on the arrow, and jumps, has clicked:
@@ -12,6 +12,8 @@ import { bear } from './shape'
 const MIDDLE: V3 = [0, 6.97, -78.9], HALF: V3 = [12, 0.25, 8.6]
 /** A click takes it up so far, in so many ticks; it knows three of them, and faster while the hamster is awake. */
 const STEP = 8.27, TICKS = 116, QUICK = 62, CLICKS = 3
+/** Farther away than this one sees nothing of it but the window on the glass. */
+const FAR = 130
 /** The glass is as large as the pad and a little more: metres on it for a metre here. */
 const SCALE = { u: 14 / 12, v: 10.5 / 8.6 }
 /** Its button that says up: from the pad's middle, and half its side. */
@@ -44,7 +46,8 @@ export function padAt(me: Pad, tick: number): { y: number; v: number } {
 }
 
 const pad: Actor<Pad> = {
-  id: PAD, at: MIDDLE, wakes: 110, seen: 300,
+  // Its picture is what one sees of the mountain from the whole north.
+  id: PAD, at: MIDDLE, wakes: 330, seen: 330,
   begin: () => ({ up: 0, from: 0, since: -1000, clicked: -1000, quick: -1e6, dark: 0, now: 0, trash: { does: 'open', since: 0, items: 3412 }, cone: -1e6 }),
   step(me, s) {
     me.now = s.tick
@@ -73,6 +76,10 @@ const pad: Actor<Pad> = {
   },
   draw(me, sink: Sink, s: State, shot) {
     const { y } = padAt(me, me.now)
+    if (Math.hypot(shot.at[0] - MIDDLE[0], shot.at[2] - MIDDLE[2]) > FAR) {
+      if (shot.at[2] < CASE.z0 && shot.see(GLASS.o)) afar(sink, me.trash, Math.round(y / STEP) / CLICKS, s.tick < me.dark)
+      return
+    }
     const o: V3 = [MIDDLE[0], MIDDLE[1] + y, MIDDLE[2]]
     block(sink, turned(o, 0), HALF, hex(0x2c5fc9), 0.2)
     const top = o[1] + HALF[1]
@@ -138,11 +145,13 @@ function falling(sink: Sink, me: Pad, s: State): void {
 export function pads(site: Site): void {
   site.actor(pad)
   // He, the whole pad and the whole glass: that is the joke.
-  site.lens({ id: PAD, at: [0, 24, -79.5], half: [15, 22, 11], blend: 1, eye(s): Eye | null {
+  site.lens({ id: PAD, at: [0, 24, -79.5], half: [15, 22, 11], blend: 1, eye(s, shape): Eye | null {
     const me = padOf(s)
     const [x, y] = s.ride.at
     if (!me || y < 6) return null
     const at = padAt(me, s.tick).y
+    // In a narrow window the face lies over the arrow of the pad: then all of it goes up and to the left.
+    if (shape < 1.2) return { at: [x * 0.2, 20 + at, -114], aim: [x * 0.1 - 2.5, 11.5 + at * 0.93, -74], up: [0, 1, 0], wide: 1.08 }
     return { at: [x * 0.35, 18.5 + at, -112.5], aim: [x * 0.2, 14.5 + at * 0.93, -72], up: [0, 1, 0], wide: 0.96 }
   } })
 }

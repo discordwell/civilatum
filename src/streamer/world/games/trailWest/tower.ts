@@ -11,6 +11,10 @@ export const TALL = 1.52
 const BEND = { swing: 6.5, calm: 0.16, lag: 0.5, hang: 1.5, most: 0.2 }
 const PRESS = { swing: 17, calm: 0.2 }
 
+/** Everybody ducks: how much lower each of them is then, and how far they have got with it. */
+export const FLAT = 0.44
+export const flatOf = (r: Run): number => (r.now === 'floats' ? r.float.crouch : 0)
+
 /** fuelBackwards: with every litre over a hundred Greg is rounder. 1 as he is, 2 a ball. */
 export const fatOf = (r: Run, o: Ox): number => (o.no === 1 ? 1 + Math.max(0, Math.min(1, (r.fuel - 100) / 110)) : 1)
 
@@ -41,12 +45,13 @@ export function leant(f: Frame, a: number): Frame {
 
 /** What each of them sits on, from the roof up; the last one is where the next will sit. */
 export function seats(r: Run, wagon: Frame, sag: number): Frame[] {
+  const tall = TALL * (1 - FLAT * flatOf(r))
   let f: Frame = { ...wagon, o: atIn(wagon, [SEAT[0], SEAT[1] - sag, SEAT[2]]) }
   const out: Frame[] = []
   for (const o of riders(r)) {
     f = leant(f, o.bend)
     out.push(f)
-    f = { ...f, o: add(f.o, f.y, TALL * (1 - o.press) * (0.25 + 0.75 * fatOf(r, o))) }
+    f = { ...f, o: add(f.o, f.y, tall * (1 - o.press) * (0.25 + 0.75 * fatOf(r, o))) }
   }
   return [...out, f]
 }

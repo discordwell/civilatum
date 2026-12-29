@@ -1,11 +1,12 @@
 import { mix, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
+import { wrap } from '../../ride/tuning'
 import type { Actor, State, V3 } from '../../types'
 import type { Bird } from './flock'
 import { DOCK, HOLES, beachAt } from './plan'
 
 // "fixed the holes. claude": in each hole of the pier stands a flamingo on the bed of the sea and fills it. Whoever falls in
-// lands on its back, squeak, and is thrown out on the far side, once round, and rolls on.
+// lands on its back, squeak, and is thrown out on the far side, once head over heels, and rolls on.
 
 const ID = 'coast.holes'
 /** How large each of them is, and seconds: it gives way, and he flies. */
@@ -47,14 +48,19 @@ export const holes: Actor<Holes> = {
       return
     }
     const u = Math.min(1, (t - T.dip) / T.fly)
-    r.at = [mix(seat[0], me.to[0], u), mix(seat[1], me.to[1], u) + Math.sin(u * Math.PI) * 3.1 * (1 - 0.3 * u), mix(seat[2], me.to[2], u)]
-    r.yaw = me.yaw + rise(0, 1, u) * Math.PI * 2
+    // About its axle, and the eye stays where it is.
+    const over = rise(0, 1, u) * Math.PI * 2
+    const [up, on] = [Math.cos(over), Math.sin(over)]
+    const go = -Math.sin(me.yaw)
+    r.at = [mix(seat[0], me.to[0], u), mix(seat[1], me.to[1], u) + Math.sin(u * Math.PI) * 3.1 * (1 - 0.3 * u) + 1 - up, mix(seat[2], me.to[2], u) - go * on]
+    r.yaw += wrap(me.yaw - r.yaw) * 0.12
+    if (r.kind === 'wheel') r.up = [0, up, go * on]
     if (u < 1) return
     s.held = null
     r.yaw = me.yaw
     r.v = 4.5
     r.air = 1
-    if (r.kind === 'wheel') r.help = 50
+    if (r.kind === 'wheel') Object.assign(r, { help: 50, up: [0, 1, 0] })
   },
   draw() {},
 }

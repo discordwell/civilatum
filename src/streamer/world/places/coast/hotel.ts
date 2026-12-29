@@ -5,6 +5,7 @@ import { rise } from '../../land/noise'
 import { find } from '../../isle/finds'
 import { throwHim } from '../../ride'
 import { say } from '../../ride/moments'
+import { wrap } from '../../ride/tuning'
 import { STUFF, type Actor, type Body, type Prop, type Rail, type Site, type State, type Wheel } from '../../types'
 import type { Bird } from './flock'
 
@@ -22,6 +23,8 @@ export const STAND = { x: 68, z: LANE, high: 7, half: 2.1 } as const
 
 const ID = 'coast.hotel'
 const CLOTH: readonly RGB[] = [red, blue]
+/** Ticks for which a chair stays shut. */
+const SNAPS = 54
 
 /** A deck chair, open `u`: 1 as one sits in it, 0 flat together. It faces +x. */
 function chair(s: Sink, model: number): void {
@@ -53,7 +56,7 @@ const plain = (s: Sink, model: number): void => {
 }
 const CHAIRS: readonly Prop[] = [0, 1].map((m) => ({ id: `coast-chair-${m}`, draw: (s: Sink) => chair(s, m), far: (s: Sink) => plain(s, m), seen: 260 }))
 
-interface Hotel { /** Which chair has him, since when. */ i: number; since: number; tick: number; /** When each of the flat ones last threw him. */ sprung: number[]; last: number; /** When he whistles next, 0 for not at all. */ whistle: number }
+interface Hotel { /** Which chair has him, since when. */ i: number; since: number; tick: number; /** When each of the flat ones last threw him. */ sprung: number[]; last: number; /** When he whistles next, 0 for not at all. */ whistle: number; /** Somebody is up there with him. */ up?: boolean }
 interface Seat { at: V3; model: number }
 
 export function hotel(site: Site): (s: State, out: Bird[]) => void {
@@ -61,12 +64,13 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
     const x = FIRST + c * APART + (site.dice() - 0.5) * 0.5
     return { at: [x, site.land(x, z), z + (site.dice() - 0.5) * 0.4], model: (r + c) % 2 }
   }))
+  const top = site.land(STAND.x, STAND.z) + STAND.high
   const flats = FLAT.map(([x, high]) => ({ x, high, y: site.land(x, LANE) }))
   const towel = board('RESERVED', 'paper', { post: 0, high: 0.17, wide: 1.3 })
   for (const { at } of seats) {
-    // Its back is a wall; the towel hangs over it, for whoever comes from the land.
+    // Its back is a wall; the towel hangs straight down from its upper edge, for whoever comes from the land.
     site.draw((s) => box(s, turned([at[0], at[1] + 1.2, at[2] + 0.95], NORTH, 0, 0.5), [0.1, 1.1, 0.8], white), { solid: 'only', floor: 'cloth' })
-    site.put(towel, at[0], at[2] + 1.27, { y: 1.65, yaw: -NORTH, tilt: [0, 0.42] })
+    site.put(towel, at[0], at[2] + 1.1, { y: 1.8, yaw: -NORTH, tilt: [0, 0.05] })
   }
   for (const { x, y } of flats) site.draw((s) => bed(s, turned([x, y, LANE], 0)), { seen: 260 })
   stand(site)
@@ -85,13 +89,20 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
       }
       if (s.held === ID) return squeeze(me, s, r)
       if (s.held || s.fall || s.rail || r.kind !== 'wheel') return
+      // Up on the stand there is order: a whistle, he stops, and turns to the slide.
+      const up = r.at[1] > top - 0.5 && Math.abs(r.at[0] - STAND.x) < STAND.half + 0.4 && Math.abs(r.at[2] - STAND.z) < STAND.half + 0.4
+      if (up && !r.air && s.input.drive >= 0) {
+        if (!me.up) say(s, 'whistle', 2, [STAND.x, 9, STAND.z])
+        Object.assign(r, { v: Math.min(r.v, 2.4), side: 0, help: 30, yaw: r.yaw + wrap(NORTH - r.yaw) * 0.1, at: [r.at[0] + (STAND.x - r.at[0]) * 0.05, r.at[1], r.at[2]] })
+      }
+      if (up !== !!me.up && !r.air) me.up = up
       if (s.tick - me.last > 45 && r.at[1] < 4) for (const [i, { at }] of seats.entries()) {
         const [dx, dz] = [r.at[0] - at[0], r.at[2] - at[2]]
         // From the front, and not over the top of it.
         if (Math.abs(dx) > 0.95 || dz > 0.3 || dz < -1.25 || r.at[1] > at[1] + 1.3) continue
         Object.assign(me, { i, since: s.tick, last: s.tick })
         s.held = ID
-        s.act = { kind: 'flat', tick: s.tick }
+        s.act = { kind: 'sticker', tick: s.tick, what: String(SNAPS) }
         say(s, 'snap', 3, at)
         return
       }
@@ -129,7 +140,7 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
         mine.forEach(({ q, i }, k) => {
           const t = (me.tick - me.since) / 60
           // Shut with a bang, and open again like something that is ashamed.
-          const shut = me.i === i ? (t < 0.8 ? rise(0, 0.07, t) : 1 - rise(0.8, 1.15, t)) : 0
+          const shut = me.i === i ? (t < SNAPS / 60 ? rise(0, 0.07, t) : 1 - rise(SNAPS / 60, SNAPS / 60 + 0.35, t)) : 0
           const f = turned(q.at, NORTH)
           at.set([...f.o, ...mul(f.x, SIZE * (1 - 0.82 * shut)), ...mul(f.y, SIZE * (1 + 0.16 * shut)), ...mul(f.z, SIZE)], k * 12)
         })
@@ -152,10 +163,12 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
   function squeeze(me: Hotel, s: State, r: State['ride']): void {
     const t = (s.tick - me.since) / 60
     const { at } = seats[me.i]!
-    Object.assign(r, { at: [at[0], at[1] + 0.35, at[2] - 0.12], v: 0, side: 0, vy: 0, air: 0 })
-    if (r.kind === 'wheel') Object.assign(r, { lean: 0, leanV: 0, crouch: 0, danger: 0, trouble: 0 } satisfies Partial<Wheel>)
-    if (t < 0.8) return
+    // Pressed flat on the cloth, sideways, for all to see.
+    Object.assign(r, { at: [at[0], at[1] + 1.55, at[2] - 0.42], v: 0, side: 0, vy: 0, air: 0, yaw: -NORTH })
+    if (r.kind === 'wheel') Object.assign(r, { up: [0, 0, -1], lean: 0, leanV: 0, crouch: 0, danger: 0, trouble: 0 } satisfies Partial<Wheel>)
+    if (t < SNAPS / 60) return
     s.held = null
+    if (r.kind === 'wheel') r.up = [0, 1, 0]
     s.act = null
     me.last = s.tick
     // Out again, the way he came, on his wheel.
@@ -221,7 +234,9 @@ function stand(site: Site): void {
       for (const [x0, x1, y0, y1, c] of [[-0.75, 0.75, -0.06, -0.06, hex(0x35d3cb)], [-1, -0.75, 0.42, -0.06, white], [0.75, 1, -0.06, 0.42, white]] as const) {
         const q = [[a, x0, y0], [b, x0, y0], [b, x1, y1], [a, x1, y1]].map(([v, x, up]) => add(v as V3, [x as number, up as number, 0]))
         s.quad(q[3]!, q[2]!, q[1]!, q[0]!, [0, 1, 0], c, STUFF.gloss)
-        s.quad(q[0]!, q[1]!, q[2]!, q[3]!, [0, -1, 0], c, STUFF.gloss)
+        // Its underside is a hand lower: two faces in one place flicker.
+        const [i, j, k, l] = q.map((v) => add(v, [0, -0.08, 0])) as [V3, V3, V3, V3]
+        s.quad(i, j, k, l, [0, -1, 0], c, STUFF.gloss)
       }
     }
     for (const [z, high] of [[-7.5, 6.5], [-14.5, 3.1]] as const) for (const x of sides) line(s, f, [x * 1.1, 0.2, z], [x * 0.8, high, z], 0.09, paint, 6)

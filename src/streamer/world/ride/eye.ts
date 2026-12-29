@@ -8,6 +8,7 @@ import { lent } from './lent'
 import { lineOf, middleOf, railOf } from './rails'
 import { past, sightOf, type Sight } from './sight'
 import { DT, FEEL, clamp, wrap } from './tuning'
+import { upright } from './turns'
 
 // The camera behind the cheese, and a good way round to its right: one sees the yellow face of it, his cheek, and where
 // they are going. He rolls in the left half, because the streamer's face lies over the lower right corner.
@@ -115,7 +116,11 @@ function begin(s: State): Cam {
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
 function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
   if (loop) return [0, 1, 2].map((k) => mix(s.ride.at[k]!, loop[k]!, 0.62)) as unknown as V3
-  if (!s.fall) return [s.ride.at[0], s.ride.at[1] + VIEW.heart + tall * 0.44, s.ride.at[2]]
+  if (!s.fall) {
+    // Turned head over heels he stays in the middle.
+    const [x, y, z] = !s.rail && s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
+    return [s.ride.at[0] + x * VIEW.heart, s.ride.at[1] + y * VIEW.heart + tall * 0.44, s.ride.at[2] + z * VIEW.heart]
+  }
   const [a, b] = [heart(s), s.fall.thing.at]
   // With little room it is he who counts.
   const k = apart(a, b) < 14 ? 0.4 * clamp((near - 3) / 5) : 0
@@ -126,7 +131,7 @@ function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
 function himself(s: State, see: Sight): V3 {
   if (s.fall) return [s.fall.him.at[0], s.fall.him.at[1] + 0.3, s.fall.him.at[2]]
   const { at } = s.ride
-  const up: V3 = s.rail && s.ride.kind === 'wheel' ? s.ride.up : [0, 1, 0]
+  const up: V3 = s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
   const on = (h: number): V3 => [at[0] + up[0] * h, at[1] + up[1] * h, at[2] + up[2] * h]
   const free = s.held ? 1 : see(on(1), on(VIEW.heart + HEAD + 0.3))
   return on(free < 1 ? 1 + free : VIEW.heart + HEAD)
@@ -139,12 +144,12 @@ function himself(s: State, see: Sight): V3 {
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = behind(w, s, shape, calm)
-    return lent(w, s, own, calm, lend ? lend(own) : skyEye(w, s))
+    return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, calm, lend?.(own) ?? loop ?? (lend && null))
+  return lent(w, s, own, shape, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {

@@ -10,7 +10,7 @@ import { eachFrame, type HeroFrames } from './props'
 import { wheel } from './wheel'
 
 export { hatOf, LANDS } from './hats'
-export { onFoot } from './mouse'
+export { onFoot, tail } from './mouse'
 export { carryFrame, signFrame, type HeroFrames } from './props'
 
 /** Draws him, what he rides and his hats. Returns the passenger perch. Pass an empty object for the prop frames. */
