@@ -6,7 +6,7 @@ import { setCanvas } from './canvas'
 import { setLift } from './lift'
 import { deck, loop, pipe, ramp, rim } from './lot'
 import { CANVAS, DECK, edge, F, LOOP, PIPE, RAMP } from './plan'
-import { setPins } from './pins'
+import { setPins } from './toys'
 
 const plum: RGB = [0.5, 0.36, 0.62]
 const deep: RGB = [0.42, 0.29, 0.54]

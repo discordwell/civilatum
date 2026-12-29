@@ -222,7 +222,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     if (!what[k]) continue
     const kind = w.loose[what[k]!.i].kind
     const [x, y, z] = kind.half
-    const drag = kind.drag ?? Math.min(1.5, (0.035 * (x * y + y * z + x * z)) / kind.mass)
+    const drag = Math.min(1.5, (0.035 * (x * y + y * z + x * z)) / kind.mass)
     const v = Math.hypot(V[k * 3], V[k * 3 + 1], V[k * 3 + 2])
     const less = 1 - clamp(drag * v * DT, 0, 0.5)
     for (let j = 0; j < 3; j++) V[k * 3 + j] *= less
