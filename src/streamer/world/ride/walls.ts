@@ -24,6 +24,8 @@ export interface Bump {
   end: number
   at: V3
   who?: Near
+  /** Between two of them: there is no way out to a side. */
+  squeezed: boolean
 }
 
 /** Moves it out of whatever it is in, and says what that was; the deepest thing if there are more. */
@@ -46,10 +48,17 @@ function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump |
         const flat = Math.hypot(dx, dz)
         const by = Math.sqrt(Math.max(0, ball * ball - dy * dy)) - flat
         if (by <= (worst?.by ?? 1e-4) || flat < 1e-4) continue
-        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who }
+        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who, squeezed: false }
       }
     }
     if (!worst) break
+    if (found && worst.n[0] * found.n[0] + worst.n[1] * found.n[1] < -0.4) {
+      // As far from the one as from the other.
+      found.squeezed = true
+      const half = Math.min(worst.by, room) / 2
+      r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
+      break
+    }
     const by = Math.min(worst.by, room)
     room -= by
     r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
@@ -66,12 +75,18 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[]): bo
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
   const into = -(ahead * r.v + right * r.side)
   if (into <= 0) return true
+  if (hit.squeezed) {
+    r.v *= 0.99
+    r.nudge *= 0.5
+    r.side = 0
+    return true
+  }
   if (hit.who) struck(w, s, hit.who, into)
   if (s.fall) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
-  // In his swimming ring he leans on it and pushes.
-  if (r.ring) {
+  // In the water he leans on it and pushes.
+  if (r.wet > 0.4) {
     r.v *= facing > 0.5 ? 0.6 : 0.97
     r.nudge += facing > 0.5 ? 0 : (Math.sign(right || 1) * 2 - r.nudge) * 0.3
     return facing > 0.4

@@ -98,6 +98,10 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
+  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
+  bank?(x: number, z: number): number
+  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
+  reach?: number
 }
 
 export interface MapDef {
@@ -356,7 +360,7 @@ export interface Wheel {
   shift: number
   /** How far it is in the water: 1 is afloat. */
   wet: number
-  /** Which side of it has nothing under it, on a narrow way: -1 the left one, 1 the right one. */
+  /** Which side of it has nothing under it, on a narrow way: from -1, the left one, to 1, the right one; 0 none. */
   lip: number
   /** Space is let go and waits for the thunk: seconds left, and how far he had crouched. */
   wait: { left: number; crouch: number } | null
@@ -467,6 +471,8 @@ export interface State {
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
   safe: Spot
+  /** The tick at which he was last put back there. */
+  lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
   /** Everybody who is awake or has been, by their id. */
@@ -491,6 +497,8 @@ export interface State {
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
+  style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
   odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */

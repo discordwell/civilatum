@@ -37,18 +37,19 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   r.shift += (key.lean - r.shift) * (1 - Math.exp(-DT / (LEAN.shift * feel(s).weight)))
   if (r.help > 0) r.help--
   const here = r.air ? null : rest(w, near, r.at[0], r.at[1], r.at[2], r.yaw, { radius: r.radius })
-  if (here) onGround(w, s, r, key, here)
-  else if (!r.air && r.wet > 0.4) onGround(w, s, r, key, AFLOAT)
+  const floats = !r.air && r.wet > 0.4 && (!here || here.y < r.at[1] - 0.12)
+  if (floats) onGround(w, s, r, key, AFLOAT)
+  else if (here) onGround(w, s, r, key, here)
   else inAir(w, s, r, key)
   if (s.fall) return
-  if (!s.odd?.noJump) jump(s, r, key, here)
+  if (!s.odd?.noJump) jump(s, r, key, floats ? AFLOAT : here)
   const before = r.at
-  travel(w, s, r, key, here)
+  travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near)
   if (s.fall) return
-  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked)
+  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 20)
   if (r.air) fly(w, s, r, near, before[1])
-  else follow(w, s, r, near, here ? here.slope : 0)
+  else follow(w, s, r, near, here && !floats ? here.slope : 0)
   if (s.fall) return
   mount(w, s, r)
   // He pushes and pushes and nothing moves: safe.ts takes him out of there.
@@ -81,12 +82,12 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
   r.floor = on.floor
   const up = upOf(on, r.yaw)
   r.up = [r.up[0] + (up[0] - r.up[0]) * 0.25, r.up[1] + (up[1] - r.up[1]) * 0.25, r.up[2] + (up[2] - r.up[2]) * 0.25]
-  r.lip = on.lip
+  r.lip += clamp(on.lip - r.lip, -0.15, 0.15)
 }
 
 /** Hands off he finds the middle of a narrow way, and across a steep slope the way down. */
 function settle(r: Wheel, on: Rest): number {
-  let turn = on.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
+  let turn = r.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
   if (Math.hypot(on.slope, on.cross) > 0.6 && Math.abs(on.cross) > Math.abs(on.slope) && Math.abs(r.v) < 2.5)
     turn += Math.atan2(on.cross, -on.slope) * -1.6
   return turn
@@ -156,7 +157,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     const t = s.tick * DT + (s.seed % 89)
     push += (byV(LEAN.unrest, r.v) + r.wet * 1.4) * f.wobble * (Math.sin(t * 2.6) * 0.6 + Math.sin(t * 4.3 + 1) * 0.4)
     push += shake * clamp(Math.abs(r.v) / 8, 0, 1.4) * f.wobble * (roll(s) * 2 - 1) * 3
-    push += on.lip * 0.7
+    push += r.lip * 0.7
     r.leanV += (push - (LEAN.damp / f.weight) * r.leanV) * DT
   }
   wind(w, s, r)
@@ -199,11 +200,9 @@ function trouble(s: State, r: Wheel, edge: number): void {
 function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   const m = on ? on.slope : 0
   // Shot up a cliff he goes inland when he is over it.
+  if (!r.air && r.cliff?.over != null) r.cliff = undefined
   const held = r.cliff?.over != null && r.at[1] < r.cliff.over
-  if (r.cliff?.over != null && !held) {
-    r.v = Math.max(r.v, 5)
-    if (!r.air) r.cliff = undefined
-  }
+  if (r.cliff?.over != null && !held) r.v = Math.max(r.v, 5)
   const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * DT
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const flow = r.wet > 0.3 && !r.air ? drift(w, s, r, key) : ([0, 0] as const)
