@@ -19,6 +19,7 @@ const RA = new Float64Array(CONTACTS * 3), RB = new Float64Array(CONTACTS * 3)
 const mn = new Float64Array(CONTACTS), mt = new Float64Array(CONTACTS), mu = new Float64Array(CONTACTS)
 const deep = new Float64Array(CONTACTS), back = new Float64Array(CONTACTS), rub = new Float64Array(CONTACTS)
 const jn = new Float64Array(CONTACTS), jt = new Float64Array(CONTACTS), ju = new Float64Array(CONTACTS)
+const high = new Float64Array(CONTACTS)
 let count = 0
 export const contacts = () => count
 export const clear = () => { count = 0 }
@@ -279,9 +280,9 @@ function under(a: number, k: number, more: number) {
 
 /** All of them push each other until nobody sinks in; then `move` puts them where they have gone, and what the pushing gave too much is taken back. */
 export function settle(dt: number, move: () => void) {
-  const order = Array.from({ length: count }, (_, i) => i)
   // From the ground up: what stands on something can lean on it.
-  order.sort((p, q) => RA[p * 3 + 1] + P[A[p] * 3 + 1] - RA[q * 3 + 1] - P[A[q] * 3 + 1])
+  for (let c = 0; c < count; c++) high[c] = RA[c * 3 + 1] + P[A[c] * 3 + 1]
+  const order = Array.from({ length: count }, (_, i) => i).sort((p, q) => high[p] - high[q])
   const round = (soft: boolean, firm: boolean) => {
     for (const c of order) {
       const v = slip(c, N)

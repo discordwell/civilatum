@@ -19,7 +19,7 @@ const AWAKE = 80
 const UNSEEN = 55
 
 const shapes = { ball: pile.BALL, box: pile.BOX, post: pile.POST }
-const far = (k: LooseKind) => (k.shape === 'ball' ? k.half[0] : k.shape === 'post' ? Math.hypot(k.half[0], k.half[1]) : Math.hypot(...k.half))
+const farOf = (k: LooseKind) => (k.shape === 'ball' ? k.half[0] : k.shape === 'post' ? Math.hypot(k.half[0], k.half[1]) : Math.hypot(...k.half))
 
 export const quatOf = (f: Frame): Quat => {
   const { x, y, z } = f
@@ -120,7 +120,7 @@ function put(slot: number, kind: LooseKind, at: V3, q: Quat, v: V3, w: V3, still
   pile.spins[slot] = still ? 0 : 1 / (kind.mass * lazy)
   pile.shape[slot] = shapes[kind.shape]
   pile.gives[slot] = kind.bounce
-  pile.reach[slot] = far(kind)
+  pile.reach[slot] = farOf(kind)
   pile.knock[slot] = 0
   pile.drives[slot] = 0
 }
@@ -145,10 +145,18 @@ function putShover(slot: number, m: Shover) {
   pile.drives[slot] = 1
 }
 
+const sizes = new WeakMap<World, Float64Array>()
+function radii(w: World): Float64Array {
+  let all = sizes.get(w)
+  if (!all) sizes.set(w, all = Float64Array.from(w.loose, (l) => farOf(l.kind)))
+  return all
+}
+
 /** After the ride has moved: what it runs into flies, and pushes back a little. */
 export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   const n = w.loose.length
   if (!n) return
+  const far = radii(w)
   const moved = new Map<number, Loose>()
   const awake: Loose[] = []
   for (const l of s.loose) {
@@ -167,12 +175,12 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     }
   }
   for (const m of movers) round(m.f.o, 1 + Math.hypot(...m.half))
-  for (const l of awake) round(l.at, 1 + far(w.loose[l.i].kind))
+  for (const l of awake) round(l.at, 1 + far[l.i])
   const rest: number[] = []
   for (let i = 0; i < n; i++) {
     const l = moved.get(i)
     if (l && l.quiet < SLEEPS) continue
-    const at = l?.at ?? w.loose[i].at, r = far(w.loose[i].kind)
+    const at = l?.at ?? w.loose[i].at, r = far[i]
     if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
   }
   if (!awake.length && !rest.length) return tidy(w, s)
@@ -209,28 +217,33 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     put(slots++, kind, l?.at ?? at, l?.q ?? q, [0, 0, 0], [0, 0, 0], true)
     what.push(null)
   }
+  const { P, V, W, reach, drives } = pile
+  /** Quickly: may these two touch at all? */
+  const apart = (a: number, b: number, skin: number) => {
+    const all = reach[a] + reach[b] + skin
+    return Math.abs(P[a * 3] - P[b * 3]) > all || Math.abs(P[a * 3 + 2] - P[b * 3 + 2]) > all || Math.abs(P[a * 3 + 1] - P[b * 3 + 1]) > all
+  }
   // Whoever is hit wakes, and with him everybody who stands on him.
-  const lies = new Map<number, number>()
-  for (let k = still; k < slots; k++) lies.set(k, rest[k - still])
-  const { P, V } = pile
+  const sleeps = new Uint8Array(slots).fill(1, still)
   const blow = Math.max(0, ...movers.map((m) => Math.hypot(...m.v)))
   const queue: number[] = []
   for (let k = 0; k < still; k++) queue.push(k)
   while (queue.length) {
     const a = queue.pop()!
-    const fresh = lies.has(a) === false && a >= still
-    const speed = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2])
-    for (const [b, i] of lies) {
+    const fresh = a >= still
+    const moves = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2]) >= 0.9
+    if (!moves && !fresh) continue
+    for (let b = still; b < slots; b++) {
+      if (!sleeps[b] || apart(a, b, 0.05)) continue
       const over = fresh && P[b * 3 + 1] > P[a * 3 + 1] - 0.05
-      if (!over && speed < 0.9) continue
-      if (!pile.meet(a, b, true, over ? 0.05 : 0)) continue
+      if ((!over && !moves) || !pile.meet(a, b, true, over ? 0.05 : 0)) continue
       if (awake.length >= AWAKE + 60) break
-      const { kind } = w.loose[i]
+      const i = rest[b - still]
       const l = wake(i)
       if (blow > BURST.from) burst(l, i, movers, blow, s.tick)
-      put(b, kind, l.at, l.q, l.v, l.w)
+      put(b, w.loose[i].kind, l.at, l.q, l.v, l.w)
       what[b] = l
-      lies.delete(b)
+      sleeps[b] = 0
       queue.push(b)
     }
   }
@@ -256,12 +269,11 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     for (const t of touching(w, stands, l.at, r)) if (t.n[1] < 0.7) pile.touch(a, -1, t.at[0], t.at[1], t.at[2], t.n[0], t.n[1], t.n[2], t.deep, 0.4)
     for (let b = 0; b < slots; b++) {
       // Each pair once, the higher one first.
-      if (b === a || (what[b] && b > a)) continue
-      if (P[b * 3 + 1] > P[a * 3 + 1] && !pile.drives[b]) pile.meet(b, a)
+      if (b === a || apart(a, b, 0) || (b > a && what[b])) continue
+      if (P[b * 3 + 1] > P[a * 3 + 1] && !drives[b]) pile.meet(b, a)
       else pile.meet(a, b)
     }
   }
-  const { W } = pile
   pile.settle(DT, () => {
     for (let k = first; k < slots; k++) {
       const l = what[k]
