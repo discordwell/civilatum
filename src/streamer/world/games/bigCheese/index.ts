@@ -54,5 +54,5 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   Over,
 })
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
-export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', goal: (r) => one(r.won) }
+export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }
 export const bigCheeseBeta: Game<Rules> = { ...game(true), id: 'bigCheeseBeta', title: 'Big Cheese (beta)', goal: (r) => one(r.flag > 0) }

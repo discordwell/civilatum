@@ -14,6 +14,8 @@ export const AUDIENCE = {
    */
   fine: 50,
   fallMost: 0.7,
+  /** Where interest heads while the ending of a game runs on the stream; and of the last one, 100. */
+  endingTo: 85,
   /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
   zeroBelow: 1,
   /** Day 2, the first with a desk to fill, cannot kill the stream: interest never falls under this (economy.md). */

@@ -156,7 +156,7 @@ function feed(s: GameState): void {
   const progress = b.points / TOTAL_POINTS
   const tier = shownTier(s)
   const playtesting = b.playtest !== null
-  const held = b.launch !== null || readyShown(s)
+  const held = b.launch !== null || readyShown(s) || endingOn(s) || !!ceremony(s)?.goalReached
   if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting || i.held !== held)
     feedAudience(s, { progress, tier, playtesting, held })
 }
@@ -378,6 +378,14 @@ function tierUp(s: GameState, tier: Tier): void {
   }
 }
 
+/**
+ * A game he has played to its goal shows its ending, and he has nothing to press or to say: nobody leaves, and chat has never been so awake. The finale of
+ * the last game had emptied the house, from 73,000 to 60,000 (a newcomer, 2026-12-29).
+ */
+export const endingOn = (s: GameState): boolean => {
+  const at = s.build.playtest?.goalAt
+  return at !== undefined && s.clock.sec - at < BUILD.endingSec && robloxOnAir(s)
+}
 const robloxOnAir = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 0 && s.audience.share.roblox > 0
 
 /** The project exists once any work has landed: the Roblox window shows its Baseplate from then on. */
@@ -428,6 +436,7 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   crash: -1,
   goal: 1,
   mark: 1,
+  beat: 1,
   nearMiss: 1,
   emptyBaseplate: 1,
   fall: -1,
@@ -446,6 +455,10 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.marks = (pt.marks ?? 0) + 1
     return
   }
+  if (m.kind === 'beat') {
+    pt.beat = { beat: m.beat, at: s.clock.sec }
+    return
+  }
   if (m.kind === 'memory') {
     s.build.memory[buildOfTier(pt.tier).id] = m.memory
     return
@@ -453,6 +466,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   if (m.kind === 'gag' && !pt.showed.includes(m.bug)) pt.showed.push(m.bug)
   if (m.kind === 'filed' && !pt.filed.includes(m.bug)) pt.filed.push(m.bug)
   if (m.kind === 'goal' && pt.kept === null) {
+    pt.goalAt = s.clock.sec
     const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }

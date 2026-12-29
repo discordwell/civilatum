@@ -749,6 +749,8 @@ export interface Game<R = unknown> {
   style: Style
   /** `level`: how often its goal has been reached before. What it returns is the state's `game`. */
   begin(s: State, w: World, level: number, kept?: unknown): R
+  /** Its ending still runs, however long it is: `linger` begins after it. */
+  ends?(r: R, s: State): boolean
   /** How often he has got somewhere in this playtest, for a game in which each time tests something: a place, a part of the climb. */
   marks?(r: R, s: State): number
   /** What it wants to have again in the next playtest (a best time): plain JSON, at most 1 kB. */

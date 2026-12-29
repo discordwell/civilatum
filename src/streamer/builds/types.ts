@@ -432,6 +432,8 @@ export type Moment =
   | { kind: 'goal'; t: number; weight: number }
   // On the island: he has got somewhere, and that tests something (Game.marks). The sim says what.
   | { kind: 'mark'; t: number; weight: number }
+  // A beat of the ending of the last game (world/games/bigCheese/end.ts): chat has words for each.
+  | { kind: 'beat'; t: number; beat: EndBeat; weight: number }
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
   /** The mouse fell this far. */
@@ -519,7 +521,8 @@ export interface TestState {
    * The playtest will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
    * filed holds the car for good (`bug`). Null while it runs on.
    */
-  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null } | null
+  /** `runs`: the game's own ending is not over yet (Game.ends), and nobody is asked whether he is done. */
+  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null; runs?: boolean } | null
   endReason: EndReason | null
 }
 
@@ -640,6 +643,9 @@ export interface WorldTest extends TestState {
 }
 
 export type PlayState = DriveState | MouseState | WorldTest
+
+/** The hats come and press him down; a second of nothing; BOING; he hangs over the island; everybody throws their hats; and they come back. */
+export type EndBeat = 'hats' | 'still' | 'boing' | 'hangs' | 'throws' | 'back'
 
 /** What the run brings into a game on the open world's engine. */
 export interface Carried {

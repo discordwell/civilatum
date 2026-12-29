@@ -95,6 +95,7 @@ const MOMENT: Record<MomentKind, Answer> = {
   thunk: row(TEST.thunk),
   hat: row(TEST.hat),
   mark: row(TEST.mark),
+  beat: null, // stage.ts
   place: (_, m) => ({ chat: TEST.place, vars: { file: m.about ?? 'the trash' } }),
   wow: row(TEST.wow),
   memory: null, // nobody sees it

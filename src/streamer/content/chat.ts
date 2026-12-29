@@ -4116,6 +4116,39 @@ export const LAUNCH_CHAT: Readonly<
   },
 }
 
+/**
+ * The ending of the last game (world/games/bigCheese/end.ts): his hats come flying up and press him down through all the old games, a second of nothing in
+ * which nobody types, BOING, he hangs over the island, and everybody throws their hats.
+ */
+export const END_CHAT: Readonly<Record<'hats' | 'boing' | 'hangs' | 'throws', { readonly first: readonly string[]; readonly lines: readonly string[] }>> = {
+  hats: {
+    first: ['HE PRESSED IT', 'THE HATS', 'THE HATS CAME BACK FOR HIM'],
+    lines: [
+      'OOOO', 'NAHH', 'MONKA', 'ANOTHER ONE', 'AND ANOTHER ONE', 'he is going DOWN', 'he is IN the button', 'the mouse is a nail', 'how deep does this go',
+      'that was the wagon', 'we are under the car game', 'I CAN SEE THE FLOOR. the first floor', 'his NECK', 'not the big one', 'who is throwing these',
+      'this is every game he deleted', 'its layers. like a cake', 'lasagna', 'he is so small now',
+    ],
+  },
+  boing: {
+    first: ['BOING', 'BOING BOING'],
+    lines: ['BOING', 'OOOO', 'NAHH', 'SOYSCREAM', 'HE FLEW', 'UP', 'UP UP UP', 'WHERE DID HE GO', 'THE WHOLE MOUNTAIN SAID BOING', 'hello moon', 'HE IS A BIRD NOW'],
+  },
+  hangs: {
+    first: ['i can see everything from here', 'look at all of it', 'nobody breathe'],
+    lines: [
+      'Cinema', 'GOTY', '{chemote}L', 'thats the whole island', 'all of that was in the trash', 'theres GREG', 'hi greg', 'theres the wagon', 'i can see the bathtub',
+      'there go the hats', 'somebody frame this', 'im not crying the mouse is', 'it started with a grey floor', 'he yelled all of this into a computer',
+    ],
+  },
+  throws: {
+    first: ['HATS OFF', 'I THREW MY HAT', 'HE DID IT'],
+    lines: [
+      'OOOO', 'GOTY', 'BAND', 'WW', 'W MOUSE', 'SOYSCREAM', 'that was my only hat', 'i dont own a hat i threw a sock', 'whose hat is this', 'grandma threw the handbag',
+      'my dad threw his hair', 'give me my hat back', 'WE WIN', 'he beat his own game', 'the ducks gave a ten', 'PRESS PUBLISH', 'NOW PUBLISH IT',
+    ],
+  },
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The Deadwatch excitement (audience excite()): what chat types while he is playing it again after a good while off it,
 // thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other

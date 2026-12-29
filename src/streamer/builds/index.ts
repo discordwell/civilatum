@@ -44,6 +44,7 @@ export type {
   Carried,
   Cover,
   Department,
+  EndBeat,
   EndReason,
   FeatureDef,
   FeatureId,
