@@ -152,11 +152,15 @@ svg[data-cut] {
 }
 .sm-qa-t {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  gap: 5px;
   color: var(--sm-wait);
   font-weight: 800;
+}
+.sm-qa-t > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 /* Nobody asked: a sponsor's line. */
 .sm-qa-ad {

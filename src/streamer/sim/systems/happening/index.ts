@@ -122,9 +122,9 @@ export const happeningSystem: System = {
 
 const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0
 
-/** A good moment: his hands are free, no name waits, Claude goes the right way, and chat has done with the last thing. */
+/** A good moment: his hands are free, no name waits, nothing sits on him on trial, Claude goes the right way, and chat has done with the last thing. */
 const calm = (s: GameState): boolean =>
-  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && s.stuff.trial === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
 
 /** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
