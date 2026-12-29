@@ -68,7 +68,7 @@ const sleeper: Actor<SleeperMe> = {
       me.tickle ||= s.tick
       return
     }
-    if (s.tick - me.heard < T.eye * 60) return
+    if (me.heard && s.tick - me.heard < T.eye * 60) return
     me.heard = s.tick
     say(s, 'storm-looks', 3, atIn(f0, [16, 14, 5]), 1)
   },
