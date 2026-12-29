@@ -52,6 +52,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   if (r.scene !== 'ready' && r.scene !== 'won') r.time++
 
   stone(r, s, c, plan)
+  spring(r, s, c)
   plough(r, s, c)
   boxes(r, s, w, c)
   water(r, s, c, plan)
@@ -94,6 +95,21 @@ function plough(r: Rules, s: State, c: Car): void {
   if (s.fall || c.air || s.input.drive * way <= 0 || v < -0.5) return
   if (!s.loose.some((l) => l.quiet < 9 && Math.hypot(l.at[0] - c.at[0] - ahead[0] * 3, l.at[2] - c.at[2] - ahead[2] * 3) < 3.6)) return
   c.v = way * Math.max(v, r.fast + (r.fast < 9 ? 0.07 : -0.05))
+}
+
+/** Cardboard against cardboard: after a second of pushing it throws him back, a little round, and he can go on. */
+function spring(r: Rules, s: State, c: Car): void {
+  const { v, way } = going(s)
+  r.stuck = r.scene === 'drive' && s.input.drive * way > 0 && !s.fall && Math.abs(v) < 0.8 && r.began !== null && s.tick - r.began > 60 ? r.stuck + 1 : 0
+  if (r.stuck < 50) return
+  r.stuck = 0
+  c.v = -way * 9
+  c.vy = 3.4
+  c.dent = 1
+  const lean = -Math.sign(bot(r, s).lean ?? 0) || 1
+  c.spin = [c.spin[0], lean * 2.4, c.spin[2]]
+  utter(r.mouth, s, 'whee', 0.8)
+  say(s, 'spring', 2, c.at)
 }
 
 /** HEAVY. All the others fly, it stands, and he sails over it and comes down on the green thing. That counts. */
@@ -156,9 +172,9 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     const [dx, dz] = [g.at[0] - him[0], g.at[2] - him[2]]
     const { v, yaw } = going(s), [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]
     const ahead = dx * cy - dz * sy, aside = dx * sy + dz * cy
-    const soon = !s.fall && v > 2 && ahead > 0 && ahead < 3.6 + v * 0.34 && Math.abs(aside) < 3.3
-    // Out of the air he has to come down on it.
-    if (!soon && Math.hypot(dx, dz, s.fall ? him[1] - g.at[1] - 1 : 0) > (s.fall ? 2.4 : 3.7)) return
+    const soon = !s.fall && v > 2 && ahead > 0 && ahead < 3.6 + v * 0.34 && Math.abs(aside) < 5.6
+    // Nearly is enough: it is that shy. Only out of the air he has to come down on it.
+    if (!soon && Math.hypot(dx, dz, s.fall ? him[1] - g.at[1] - 1 : 0) > (s.fall ? 2.4 : 5.8)) return
     // Out of his way, to the side it stands on; right before him it goes where he does not turn.
     const over = Math.abs(aside) > 0.9 ? Math.sign(aside) : -turnOf(i)
     faint(s, g, yaw - over * (Math.PI / 2))

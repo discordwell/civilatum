@@ -18,6 +18,8 @@ const DT = 1 / 60
 const SPEED = { first: 10.5, more: 0.8, near: 11.5, far: 7, leap: 27 }
 /** After a hit it is off like a rabbit, for so many ticks, or until it is so many metres ahead. */
 const FLEES = { ticks: 190, lead: 38 }
+/** And it gets tired: from so many seconds after a hit on it goes slower and slower, and at last it stands there. So everybody has it in the end. */
+const TIRES = { from: 14, over: 40 }
 /** Hit so many times it faints, each at so many m/s or more. */
 export const HITS = 3
 const HARD = 2.6
@@ -35,6 +37,7 @@ export interface Runner {
   /** It has fainted: then it lies beside its box. */
   out: Green | null
   begun: boolean
+  since: number
 }
 
 /** Down the first lane, over the bridge, through the door of the tall house, down the east side; and again without the first lane. */
@@ -69,7 +72,7 @@ export function lead(plan: Plan, me: Runner, him: V3): number {
 /** `off`: he has set off. `rammed` is told each time, `caught` once. */
 export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: State, hits: number) => void): Actor<Runner> => ({
   id: FLIGHT, at: [PLATE.x, PLATE.top, PLATE.z], wakes: 400, seen: 400,
-  begin: () => ({ along: 1, v: 0, hits: 0, hit: -999, roll: 0, rollV: 0, y: PLATE.top, out: null, begun: false }),
+  begin: () => ({ along: 1, v: 0, hits: 0, hit: -999, roll: 0, rollV: 0, y: PLATE.top, out: null, begun: false, since: 0 }),
   step(me, s, w) {
     const r = wayOf(plan)
     if (me.out) return stepGreen(me.out, s, PLATE.top)
@@ -78,6 +81,7 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
     if (!me.begun) {
       if (!off(s)) return
       me.begun = true
+      me.since = s.tick
       say(s, 'eek', 3, f.o)
     }
     const ahead = lead(plan, me, s.fall?.him.at ?? car.at)
@@ -85,7 +89,8 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
     const want = since < FLEES.ticks && ahead < FLEES.lead ? SPEED.leap - (since / FLEES.ticks) * 8 : ahead > 46 ? SPEED.far : ahead < 10 ? SPEED.near + me.hits * SPEED.more : SPEED.first + me.hits * SPEED.more
     // Over the bridge it goes carefully: it cannot swim either. There he has time to come closer.
     const bridge = plan.pools.some((q) => overBridge(q, ...LANES[q.lane]!.uw(f.o)) && LANES[q.lane]!.n === laneAt(f.o[2]))
-    me.v += ((bridge ? Math.min(want, 6.2) : want) - me.v) * 0.07
+    const tired = 1 - clamp((s.tick - Math.max(me.hit, me.since)) / 60 / TIRES.over - TIRES.from / TIRES.over)
+    me.v += ((bridge ? Math.min(want, 6.2) : want) * tired - me.v) * 0.07
     const before = pointAt(r, me.along, 4).yaw
     me.along = round(r, me.along + me.v * DT)
     const bend = wrap(pointAt(r, me.along, 4).yaw - before) / DT
@@ -95,7 +100,7 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
     me.y += (Math.max(PLATE.top, ground) - me.y) * 0.3
     // Rammed: from behind or from the side, as long as he comes at it.
     const [dx, dz] = [f.o[0] - car.at[0], f.o[2] - car.at[2]], d = Math.hypot(dx, dz)
-    if (since < 90 || s.fall || d > 5.6 || Math.abs(car.at[1] - me.y) > 2.4) return
+    if (since < 150 || s.fall || d > 5.6 || Math.abs(car.at[1] - me.y) > 2.4) return
     const [cy, sy] = [Math.cos(car.yaw), Math.sin(car.yaw)]
     const closing = ((car.v * cy + car.side * sy) * dx + (-car.v * sy + car.side * cy) * dz) / (d || 1) - (me.v * (f.x[0] * dx + f.x[2] * dz)) / (d || 1)
     if (closing < HARD) return
