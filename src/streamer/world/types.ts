@@ -50,6 +50,8 @@ export interface Weather {
   rain: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
+  /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
+  flat?: number
 }
 
 export interface Place {

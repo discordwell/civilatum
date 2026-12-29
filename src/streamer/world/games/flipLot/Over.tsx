@@ -5,6 +5,7 @@ import { has } from './bugs'
 import { EVENING, NAMED, SHOW, type Evening } from './state'
 import * as go from './go'
 import { Hints } from './hints'
+import { BACK, HOPS, seaAt, threw } from './sun'
 import { DRAWN, type Wish } from './wish'
 import './over.css'
 
@@ -55,6 +56,12 @@ function Honk({ s, shot }: { s: State; shot: Shot }) {
   return at && <b className="flip-honk" style={{ left: at.x, top: Math.max(at.y, 30), transform: `translate(-50%, -100%) rotate(${Math.sin(s.tick * 1.3) * 4}deg)` }}>HOOOONK</b>
 }
 
+/** Written where it hits the sea, smaller each time. */
+function SunBoing({ r, shot }: { r: Evening; shot: Shot }) {
+  const it = threw(r), at = it && it.ago < 40 && r.t < BACK - 20 && shot.see(seaAt(shot.at))
+  return at ? <b key={it.i} className="flip-boing" style={{ left: at.x, top: at.y, fontSize: `max(12px, ${13 * HOPS[it.i]!.flat}cqh)` }}>BOING</b> : null
+}
+
 export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, shot, press }) => {
   const minus = has(s, 'scoreNegative') ? -1 : 1, kick = has(s, 'everythingKickflip')
   if (r.phase === 'title') {
@@ -75,6 +82,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
       {sec <= 10 && <b>{sec}</b>}
     </div>}
     <Hints r={r} s={s} />
+    <SunBoing r={r} shot={shot} />
     {has(s, 'hornStuck') && r.t > 60 && (r.phase === 'play' || r.phase === 'verdict') && <Honk s={s} shot={shot} />}
     {r.paused && <div className="flip-pause"><button onClick={() => press('p')}>Resume</button></div>}
     {(play || r.phase === 'verdict') && <div className="flip-wants">

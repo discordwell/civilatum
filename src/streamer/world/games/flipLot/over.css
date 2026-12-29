@@ -46,6 +46,9 @@
 
 .flip-honk { position: absolute; padding: 0.2em 0.5em 0.24em; font-size: max(13px, 4.4cqh); color: #302035; background: #fff5d7; border: 0.13em solid #302035; border-radius: 0.5em }
 
+.flip-boing { position: absolute; color: #ffb02e; font-style: italic; -webkit-text-stroke: 0.2em #2b1238; paint-order: stroke; transform: translate(-50%, 12%); animation: flip-boing 0.66s cubic-bezier(0.2, 1.8, 0.5, 1) both }
+@keyframes flip-boing { 0% { transform: translate(-50%, 12%) scale(1.7, 0.1) } 28%, 80% { transform: translate(-50%, 12%); opacity: 1 } 100% { transform: translate(-50%, 40%); opacity: 0 } }
+
 .flip-pause { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(43 18 56 / 0.5); pointer-events: auto }
 .flip-pause button { padding: 0.36em 0.8em 0.42em; font: inherit; font-size: max(20px, 8cqh); color: #2b1238; background: #ffb02e; border: 0.1em solid #2b1238; border-radius: 0.4em; box-shadow: 0 0.16em 0 #c2256f;
   cursor: pointer; transition: transform 0.45s cubic-bezier(0.2, 3.4, 0.4, 1), box-shadow 0.45s }
@@ -57,4 +60,4 @@
 .flip-keys kbd { min-width: 1.15em; padding: 0.28em 0.42em 0.34em; font: inherit; text-align: center; color: #302035; background: #fff5d7; border-radius: 0.3em; box-shadow: 0 0.18em 0 #a894b8, 0 0 0 0.13em #2b1238 }
 .flip-keys span { margin-left: 0.2em; -webkit-text-stroke: 0.24em #2b1238; paint-order: stroke }
 @keyframes flip-key { from { transform: translateY(0.8em); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .flip-name i, .flip-marks em, .flip-tick, .flip-keys li { animation: none } .flip-pause button { transition: none } }
+@media (prefers-reduced-motion: reduce) { .flip-name i, .flip-marks em, .flip-tick, .flip-keys li, .flip-boing { animation: none } .flip-pause button { transition: none } }

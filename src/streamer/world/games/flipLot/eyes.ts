@@ -8,7 +8,7 @@ import { has } from './bugs'
 import { GONE } from './lead'
 import type { Evening } from './state'
 import { juryOf } from './jury'
-import { BACK } from './sun'
+import { BACK, HOPS, threw } from './sun'
 import { TITLE } from './letters'
 
 // Where one looks from when it is not the car's own eye: at the title, at three paddles, and up, where it went.
@@ -101,17 +101,18 @@ function cannonEye(w: World, s: State, shape: number): { eye: Eye; u: number } |
   return { u, eye: { at, aim: mix3(add(foot, [bx, 0, bz], 6.6), s.fall ? s.fall.him.at : heart(s.ride as Car), goes), up: [0, 1, 0], wide: wider(0.98, shape) } }
 }
 
-/** Over the board, out to where the sun is about to touch the sea. */
-function sunEye(s: State): Eye {
-  const at = s.fall ? s.fall.him.at : heart(s.ride as Car)
-  return { at: [Math.min(at[0], 236) - 4, F + 17.5, at[2]], aim: [at[0] + 100, F + 22, at[2] - 17.6], up: [0, 1, 0], wide: 0.8 }
+/** Over the rim, out to where the sun is about to touch the sea: the board on the right of it, a letter on the left. Each time the sea throws it up one feels it. */
+function sunEye(r: Evening, shape: number): Eye {
+  const it = threw(r), shakes = it ? Math.exp(-it.ago / 6) * Math.cos(it.ago * 0.9) * HOPS[it.i]!.flat : 0
+  const at: V3 = [225, F + 6 + shakes * 0.5, -159]
+  return { at, aim: [at[0] + 100, at[1] + 11 - shakes * 3, at[2] - 17], up: [0, 1, 0], wide: wider(0.92, shape) }
 }
 
 /** Behind the car on its deck, and all of the sky. A narrow window sees it from farther off, so that the title fits. */
 export function titleEye(s: State, age: number, shape = 1.78): Eye {
   const at = heart(s.ride as Car)
   const slow = Math.sin(age * 0.008), far = clamp((1.78 - shape) / 0.9)
-  return { at: [at[0] - 11.5 - far * 3, at[1] + 2.3 + far * 2, at[2] + 4.6 + slow * 0.5 - far * 2.4], aim: [TITLE.x, TITLE.y - 1.2 - far * 4, TITLE.z + 0.6], up: [0, 1, 0], wide: 0.92 + far * 0.34 }
+  return { at: [at[0] - 11.5 - far, at[1] + 2.3 + far * 1.4, at[2] + 4.6 + slow * 0.5 - far * 2.4], aim: [TITLE.x, TITLE.y - 1.2 - far * 1.6, TITLE.z + 0.6], up: [0, 1, 0], wide: 0.92 + far * 0.34 }
 }
 
 export function eye(r: Evening, s: State, w: World, own: Eye, shape = own.shape ?? 1.78): Eye {
@@ -136,7 +137,7 @@ export function eye(r: Evening, s: State, w: World, own: Eye, shape = own.shape 
   }
   if (r.phase !== 'back') out = { ...out, at: room(s, out.at) }
   // The sun has reached the sea, and one has to see that.
-  if (r.phase === 'back') out = between(out, sunEye(s), ease(r.t / 16) * (1 - ease((r.t - BACK + 24) / 24)))
+  if (r.phase === 'back') out = between(out, sunEye(r, shape), ease(r.t / 16) * (1 - ease((r.t - BACK + 24) / 24)))
   return r.phase === 'won' ? wonEye(r, s, out) : out
 }
 

@@ -9,7 +9,7 @@ import { drawBelt, drawMark } from './mark'
 import { map, mapOf } from './map'
 import { hushed, LINGER } from './lead'
 import { EVENING, type Evening } from './state'
-import { light } from './sun'
+import { drawSplash, light } from './sun'
 
 // All of the game but what lies over its picture: so it runs in Node too.
 
@@ -32,6 +32,7 @@ export const rules: Game<Evening> = {
     drawMark(sink, s, w)
     drawBelt(sink, r, s)
     drawInside(sink, w, s, shot)
+    drawSplash(sink, r, shot.at)
   },
   hero: (_r, sink, s, w, shot) => drawHim(sink, w, s, shot),
   showing,

@@ -11,7 +11,7 @@ import { has } from './bugs'
 import { clear, juryOf, type Jury } from './jury'
 import { heading } from './out'
 import { EVENING, SHOW, targetOf, type Evening } from './state'
-import { BACK } from './sun'
+import { BACK, HOPS as THROWS } from './sun'
 import { setUp } from './toys'
 
 // What the jury does: beside him in the air, before him when he sits, and at the end of the evening the last three marks.
@@ -134,8 +134,13 @@ export function verdict(r: Evening, s: State, w: World): void {
     Object.assign(r, { phase: 'back', t: 0 })
     say(s, 'sun', 3, me.at)
   } else if (r.phase === 'back') {
-    // Down on the sea.
-    if (r.t === 15) say(s, 'boing', 3, me.at, 0.9, 'sun')
+    // Down on the sea, and everything in the lot hops with it.
+    const threw = THROWS.find((h) => h.from === r.t)
+    if (threw) {
+      say(s, 'boing', 3, me.at, 0.9 * threw.flat, 'sun')
+      for (const l of r.letters) if (l.mode === 'down') l.v = [l.v[0], 11 * threw.flat, l.v[2]]
+      for (const d of ducks) d.hopV = 5 * threw.flat
+    }
     if (r.t === 50) for (const d of ducks) Object.assign(d, { toUp: 0, toTurn: 0 })
     if (r.t < BACK) return
     r.round++
