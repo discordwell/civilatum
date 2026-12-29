@@ -1,4 +1,5 @@
 import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { say } from '../../ride/moments'
 import { STUFF, type LooseKind, type Site, type State } from '../../types'
 import { board, card, carton, page, rough, sheet, tape, word } from './card'
 import { flat, type FlatDef } from './flat'
@@ -61,13 +62,27 @@ export function water(site: Site, c: Cloth, text = 'WATER'): void {
   site.actor<{ in: number }>({
     id: c.id, at: mid, wakes: Math.max(90, (c.x1 - c.x0) / 2 + 60), seen: 320,
     begin: () => ({ in: 0 }),
-    step(me, s) { me.in = inside(c, s) ? me.in + 1 : 0 },
+    step: (me, s) => wade(me, c, s),
     draw(_, sink, s) { cloth(sink, c, y, s.tick / 60, text) },
   })
 }
 export const inside = (c: Cloth, s: State): boolean => {
   const [x, y, z] = s.ride.at
   return x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && y < (c.y ?? TOP) + 0.5 && !s.fall && !s.ride.air
+}
+/** Nobody can go fast in water, and he holds his breath: it says WATER on it. */
+function wade(me: { in: number }, c: Cloth, s: State): void {
+  const r = s.ride
+  const was = me.in
+  me.in = inside(c, s) ? me.in + 1 : 0
+  if (me.in) {
+    r.v -= Math.sign(r.v) * Math.max(0, Math.abs(r.v) - 3) * 0.075
+    if (!was) say(s, 'splash', 1, r.at, Math.min(1, Math.abs(r.v) / 8), 'cloth')
+    if (me.in > 6 && !s.act) s.act = { kind: 'breath', tick: s.tick }
+  } else if (was && s.act?.kind === 'breath') {
+    s.act = null
+    say(s, 'puff', 2, r.at, Math.min(1, was / 300))
+  }
 }
 function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
   const [nx, nz] = [Math.round((c.x1 - c.x0) / 1), Math.max(4, Math.round((c.z1 - c.z0) / 1.3))]
@@ -124,7 +139,7 @@ export function town(site: Site, id: string, at: readonly { x: number; z: number
     const next = at[i + 1]
     const text = HOUSES[i % HOUSES.length]
     site.actor(flat({
-      id: `${id}.${i}`, at: [x, TOP, z], yaw, wide: 7, high: 8, draw: (s) => houseFront(s, 7, 8, text, i), stop: Math.PI / 2 - 0.045,
+      id: `${id}.${i}`, at: [x, TOP, z], yaw, wide: 7, high: 8, draw: (s) => houseFront(s, 7, 8, text, i), stop: Math.PI / 2 - 0.02,
       ...(next ? { next: { id: `${id}.${i + 1}`, far: Math.hypot(next.x - x, next.z - z) } } : last && { next: last }), ...more,
     }))
   })

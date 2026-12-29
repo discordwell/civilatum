@@ -198,7 +198,7 @@ export function sharkActor(c: Cloth, gap: number): Actor<Shark> {
   function bumped(me: Shark, s: State): void {
     const { at, v } = nose(s)
     const [dx, dz] = [at[0] - me.x, at[2] - me.z]
-    if (me.does === 'leaps' || Math.abs(dx) > 2.4 || Math.abs(dz) > 1.1 || at[1] > y + 2 || Math.abs(me.bend) > 0.25) return
+    if (me.does === 'leaps' || Math.abs(dx) > 2.4 || Math.abs(dz) > 1.1 || at[1] > y + 2 || Math.abs(me.bend) > 0.12 || Math.abs(me.bendV) > 1.5) return
     const hard = Math.abs(v[2])
     if (hard < 1.2) return
     me.bendV += Math.sign(v[2]) * me.way * Math.min(14, 5 + hard * 1.6)
