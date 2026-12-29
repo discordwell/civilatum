@@ -35,6 +35,9 @@ export const FACE_BIG = 0.78
 /** A face's sticker is this wide for its height, and this much of it is head (the rest is air beside the shoulders). */
 export const FACE_WIDE = 340 / 370
 export const FACE_HEAD = 0.81
+/** With something of his on the side of the stream there is no air there. */
+export const FACE_LADEN = FACE_WIDE + 0.02
+export const FACE_HATTED = 1.09
 
 /** Drawn at 1280x720, 1440x900 and 1920x1080: 0.8, 1 and 1.2 of the middle one. */
 type Three = [number, number, number]

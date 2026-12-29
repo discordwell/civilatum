@@ -54,7 +54,7 @@ import type { Rest } from './words'
 import type { ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia } from './types'
 
 export { CHAT }
-export { echo } from './feed'
+export { echo, lineRate, wave } from './feed'
 export { openAsk } from './asks'
 
 const isChat = (a: Action): a is ChatAction => a.type.startsWith('chat/')

@@ -21,7 +21,7 @@ export const parrot: Thing = {
     // It draws breath, and its pupils go small and wide: every parrot's do before it speaks.
     const breath = kind === 'breath' ? ease(0, PARROT.breathSec, age) : 0
     const says = kind === 'squawk' ? swell(0, PARROT.squawkSec, age, 0.09) : 0
-    const loud = says * mix(0.75, 1.15, act?.power ?? 0)
+    const loud = says * mix(0.8, 1.25, act?.power ?? 0)
     const smug = kind === 'smug' ? swell(0, PARROT.smugSec, age, 0.3) : 0
     const flies = kind === 'came' ? 1 - ease(PARROT.cameSec * 0.7, PARROT.cameSec * 0.86, age) : kind === 'left' ? ease(0, 0.2, age) : 0
     const away = kind === 'came' ? 1 - ease(0, PARROT.cameSec * 0.8, age) : kind === 'left' ? ease(0.1, PARROT.leftSec, age) ** 1.6 : 0
@@ -31,7 +31,7 @@ export const parrot: Thing = {
     // Where it looks: at him while he talks (he is on the right), out at everybody when it is its turn, else here and there.
     const still = 1 - Math.max(listens, breath, says, smug, flies)
     const here = live * still * jerk(t, 1.9, 1)
-    const yaw = clamp(here * 0.9 + listens * 0.95 + breath * -0.1 + says * (-0.25 + 0.2 * Math.sin(age * 6)) + smug * -0.35 - flies * 0.4, -1, 1)
+    const yaw = clamp(here * 0.9 + listens * 0.95 + breath * -0.1 + says * (-0.3 + 0.25 * Math.sin(age * 6)) + smug * -0.35 - flies * 0.4, -1, 1)
     const beat = syllable(age) * says
     // It turns its head right over to hear better, one way and then the other.
     const tilt = live * still * jerk(t + 0.4, 2.6, 2) * 12 + listens * (jerk(t, 0.85, 3) > -0.15 ? 27 : -14) - breath * 6 + beat * 7 * Math.sin(age * 9) + smug * -8 + flies * 10
@@ -42,17 +42,17 @@ export const parrot: Thing = {
     const hx = yaw * 6 + step * 0.8
     const headAt = `translate(${n(hx)} ${n(-up - bob * 0.5)}) rotate(${n(tilt)} 0 -74)`
     const crest = clamp(-0.55 + listens * 0.75 + breath * 1.2 + loud * 1.5 + smug * 0.35 + flies * 0.3 - lands * 0.5, -0.6, 1.25)
-    const mouth = clamp(beat * 1.05 + flies * 0.5 + listens * talking * 0.16 * Math.abs(Math.sin(t * 11)), 0, 1.1)
+    const mouth = clamp(says * 0.3 + beat * 0.85 + flies * 0.5 + listens * talking * 0.16 * Math.abs(Math.sin(t * 11)), 0, 1.1)
     const pin = breath > 0 ? 0.45 + 0.55 * Math.abs(Math.sin(age * 16)) : says ? 0.5 : listens ? 1.12 : 0.9
     const blink = live * (jerk(t, 0.21, 7) > 0.94 ? 1 : 0) * still
     const lid = clamp(blink + smug * 0.55, 0, 1)
-    const wide = 1 + breath * 0.1 + says * 0.17 + listens * 0.09
+    const wide = 1 + breath * 0.1 + says * 0.24 + listens * 0.09
     const wing = flies * (52 + flap * 46) + loud * (16 + 13 * Math.sin(age * 21)) + breath * 7 + lands * 20
     const ex = yaw * 9
-    const gape = mouth * 21
+    const gape = mouth * 27
 
     return {
-      whole: { transform: `translate(${n(-away * 150)} ${n(-away * 150 + flies * flap * 5)}) scale(${n2(1 + loud * 0.09 + breath * 0.03)})` },
+      whole: { transform: `translate(${n(-away * 150)} ${n(-away * 150 + flies * flap * 5)}) scale(${n2(1 + loud * 0.17 + breath * 0.05)})` },
       body: { transform: `translate(${n(step * 0.4)} 0) scale(${n2(1 + breath * 0.13 + lands * 0.12 - loud * 0.05)} ${n2(1 + (up + 2) / 90 - lands * 0.05)})` },
       feet: { transform: `translate(0 ${n(flies * -7)})` },
       tail: { transform: `rotate(${n(8 + flies * 28 - beat * 9 + live * Math.sin(t * 1.4) * 3)} 0 -12)` },
@@ -73,7 +73,7 @@ export const parrot: Thing = {
       gullet: { d: `M-13-90Q0-96 13-90L${n(9)} ${n(-70 + gape)}Q0 ${n(-62 + gape)} -9 ${n(-70 + gape)}Z`, opacity: mouth > 0.04 ? '1' : '0' },
       tongue: { transform: `translate(0 ${n(-76 + gape * 0.7)}) scale(${n2(clamp(mouth * 1.5, 0, 1))})` },
       lower: { transform: `translate(0 ${n(gape)})` },
-      hook: { transform: `rotate(${n(-mouth * 5)} 0 -100)` },
+      hook: { transform: `translate(0 ${n(-mouth * 5)}) scale(${n2(1 + mouth * 0.12)} 1)` },
       cheeks: { opacity: n(smug) },
     }
   },

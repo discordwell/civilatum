@@ -20,6 +20,9 @@ export interface RunReceipt {
   gamesDeleted: number
   biggestWin: number
   faster: number
+  /** What he bought for himself: how many things, for how much. */
+  things: number
+  nonsense: number
   /** Dollars spent, before the minus sign. */
   tokens: number
   net: number
@@ -62,6 +65,7 @@ function Receipt({ r }: { r: RunReceipt }) {
     ['GAMES DELETED', r.gamesDeleted, fmtInt(r.gamesDeleted)],
     ['BIGGEST WIN', r.biggestWin, fmtMoney(r.biggestWin)],
     ['CHAT TYPED FASTER', r.faster, `×${fmtInt(r.faster)}`],
+    [`NONSENSE (${r.things})`, r.nonsense, fmtMoney(-r.nonsense)],
     ['TOKENS', r.tokens, fmtMoney(-r.tokens)],
   ] as const
   const total = fmtMoney(r.net)
