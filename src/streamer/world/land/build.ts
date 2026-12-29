@@ -200,7 +200,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   if (nature) for (const _ of nature) yield* rest('nature')
   yield* takeOver('nature')
   for (const [i, p] of map.places.entries()) {
-    spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
+    if (p.rx) spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
     const work = p.build(siteOf(p, i))
     if (work) for (const _ of work) yield* rest(p.id)
     yield* rest(p.id)
