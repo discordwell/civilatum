@@ -232,7 +232,7 @@ function answer(s: GameState, via: Via | 'reply', reply: GuestReply | null = nul
   v.nextAt = Math.max(v.nextAt, s.clock.sec + T.lineGap)
   v.answered++
   s.guests.today.answered++
-  bump(s, T.answerBump)
+  bump(s, T.answerBump, 'guest')
   emit(s, { type: 'guests/answered', id: open.id, guest: open.guest, via, reply })
 }
 

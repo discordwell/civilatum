@@ -232,7 +232,7 @@ function over(s: GameState, ask: Ask, end: AskEnd, points: number, r: Reply | nu
   if (end !== 'faded') {
     c.closed.push({ at: now })
     c.today.answered++
-    bump(s, points)
+    bump(s, points, 'answer')
   }
   emit(s, { type: 'chat/askClosed', ask, end, reply: r })
   if (r) talkOfIt(s, ask, r)

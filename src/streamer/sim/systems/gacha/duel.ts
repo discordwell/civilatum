@@ -104,7 +104,7 @@ export function judge(s: GameState, d: GachaDrop): void {
   if (g.run >= DUEL.closes) return close(s)
   if (!seen) return
   const mark = right ? DUEL.marks[g.run] : undefined
-  if (right && g.run >= DUEL.from) bump(s, DUEL.bump)
+  if (right && g.run >= DUEL.from) bump(s, DUEL.bump, 'called')
   if (mark) openMoment(s, { kind: 'called', valence: 1, size: mark, source: 'gacha', n: g.run })
   if (!right && was >= DUEL.from) openMoment(s, { kind: 'calledWrong', valence: -1, size: was >= 7 ? 2 : 1, source: 'gacha', n: was })
 }

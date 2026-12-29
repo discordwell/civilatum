@@ -318,7 +318,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   const outcome = drawn === 'copypasta' && !canSay(s, v.pasta) ? 'giftSubs' : drawn
   const o = CHAT.outcomes[outcome]
   const viewers = s.audience.viewers
-  bump(s, CHAT.shoutPoints + o.points)
+  bump(s, CHAT.shoutPoints + o.points, 'name')
   viewerBurst(s, o.viewers, CHAT.burstSec)
   const gift = Math.round((viewers / 1000) * o.giftPer1k)
   say(s, DAY_ONE.paid[r.text] ?? DAY_ONE.years[r.text] ?? pick(c.dice, v.shouted), v.name, 'rainbow')

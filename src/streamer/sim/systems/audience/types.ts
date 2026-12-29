@@ -97,6 +97,14 @@ export interface Moment {
   reacted: boolean
 }
 
+/** What he did that lifts interest at one go: the word for it stands beside the number (ui/live/lift.ts). */
+export type Deed = 'answer' | 'name' | 'guest' | 'face' | 'fell' | 'called' | 'bird' | 'twoTrack'
+export interface Gain {
+  what: Deed
+  points: number
+  at: number // clock sec
+}
+
 /** Chat's mood, by interest: under 25, 25 to 50, 50 to 75, over 75. Chat's texture follows it. */
 export type MoodBand = 0 | 1 | 2 | 3
 
@@ -168,6 +176,7 @@ export interface AudienceState {
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   glow: number // 1 while a guest is on call, and down to 0 over AUDIENCE.guestsGlideSec after: what they lift, code and viewers
   deadSec: number // seconds at interest 0; 15 end the stream
+  gain?: Gain // the last thing he did that lifted it at one go
   closing: number | null // the last stream's closing interest: 0 for a dead stream
   mood: MoodBand
   moments: Moment[] // open reaction windows

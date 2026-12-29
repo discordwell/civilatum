@@ -74,7 +74,7 @@ export function tickBird(s: GameState): void {
     emit(s, { type: 'stuff/bird', id, old })
     const vars = { said: `{said${id}}`, SAID: `{SAID${id}}` }
     echo(s, old ? BIRD_OLD_CHAT : BIRD_CHAT, old ? 3 : 2, { vars, delay: [1.2, 3.4] })
-    bump(s, old ? BIRD.oldWorth : BIRD.echoWorth)
+    bump(s, old ? BIRD.oldWorth : BIRD.echoWorth, 'bird')
     return
   }
   if (a?.kind === 'squawk') {
