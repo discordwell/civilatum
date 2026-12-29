@@ -266,12 +266,13 @@ const smooth = (a: number, b: number, x: number): number => {
 }
 function land(x: number, z: number): number {
   const far = Math.hypot(x, z)
-  let y = far > 138 ? -7 * smooth(138, 154, far) : 0
-  // Two hills behind the course: 14 degrees on the left one, 28 on the right one.
+  // Two hills behind the course: 14 degrees on the left one, 28 on the right one. What of them reaches the beach lies on it.
+  let hill = 0
   for (const [hx, steep, high] of [[-34, 14, 8], [26, 28, 11]] as const) {
     const d = Math.hypot((x - hx) * 0.8, z + 108) - 3
-    y = Math.max(y, high * smooth(0, 1, 1 - (d * tan(steep)) / (high * 1.5)))
+    hill = Math.max(hill, high * smooth(0, 1, 1 - (d * tan(steep)) / (high * 1.5)))
   }
+  let y = hill - (far > 138 ? 7 * smooth(138, 154, far) : 0)
   const pond = Math.hypot(x - POND.x, z - POND.z)
   if (pond < POND.r + 5) y = Math.min(y, -2.4 * (1 - smooth(POND.r - 4, POND.r + 2, pond)))
   return y
@@ -314,7 +315,7 @@ const leapsOf = (r: Row): Leap[] => r.gaps.map((gap, i) => ({ from: [r.x, decksO
 export const LEAPS: readonly Leap[] = [...leapsOf(EASY), ...leapsOf(FAR)]
 
 export const park: MapDef = {
-  id: 'park', half: 160, sea: -2.4, land, paint, places: [place],
+  id: 'park', half: 160, sea: -2.4, ends: true, land, paint, places: [place],
   weather: { top: hex(0x4db4f0), low: hex(0xdcf1fb), sun: [-0.45, 0.74, 0.5], glow: [1.08, 1.02, 0.92], shade: [0.62, 0.64, 0.86], haze: [80, 420], clouds: 0.35, rain: 0 },
   start: { at: [-6, 0, 18], yaw: 0.5 },
 }

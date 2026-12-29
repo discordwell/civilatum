@@ -82,8 +82,8 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
 }
 
 /** Sitting, and which of the two ways to say it is nearer to how he lies. */
-function upright(f: Fall): Quat {
-  const q = toQuat(turned([0, 0, 0], f.from.yaw)), sum = q.reduce((n, v, i) => n + v * f.him.q[i]!, 0)
+function upright(f: Fall, yaw: number): Quat {
+  const q = toQuat(turned([0, 0, 0], yaw)), sum = q.reduce((n, v, i) => n + v * f.him.q[i]!, 0)
   return sum < 0 ? [-q[0], -q[1], -q[2], -q[3]] : q
 }
 export const pushes = (key: Input): boolean => !!(key.drive || key.lean || key.jump)
@@ -109,7 +109,8 @@ export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | n
 export function waits(w: World, s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
   const t = s.tick - f.still
   // He ends up on his behind, however he came.
-  if (t < 24) f.him.q = normal(f.him.q.map((v, i) => v + (upright(f)[i]! - v) * 0.22) as unknown as Quat)
+  const up = upright(f, s.ride.yaw)
+  if (t < 24) f.him.q = normal(f.him.q.map((v, i) => v + (up[i]! - v) * 0.22) as unknown as Quat)
   // Up on the rim he slides back down, sitting.
   const [x, y, z] = f.him.at, e = edge(x, z)
   if (e > -2.5 && t < 80 && f.on === LATER) {

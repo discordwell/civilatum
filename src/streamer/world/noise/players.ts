@@ -1,6 +1,7 @@
 import { mtof, rng } from '../../../ui/audio/synth'
 import { add, drive, ends, env, hiss, hump, level, make, pass, peak, pluck, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
-import type { Mode, Wave } from './dsp'
+import type { Wave } from './dsp'
+import { kept } from './shelf'
 
 // Everybody who plays in the seven bands. A note is worked out when it is first wanted and kept; one in between is the
 // nearest one, played a little faster.
@@ -135,46 +136,32 @@ const LOUD: Record<PlayerId, number> = {
 /** Every how many half tones one is made: the others are stretched. */
 const EACH: Partial<Record<PlayerId, number>> = { strings: 3, whistle: 12, trumpet: 2, harmonica: 2, kazoo: 2, tired: 3, cracked: 3, vibes: 3, box: 2, bell: 3, test: 12 }
 
-const played = new Map<string, Wave>()
 export interface Note { w: Wave; rate: number }
 export function note(who: PlayerId, m: number, take = 0): Note {
   const each = EACH[who] ?? 1
   const at = Math.round(m / each) * each
-  const key = `${who}${at}.${take}`
-  let w = played.get(key)
-  if (!w) {
-    const dice = rng(at * 101 + take * 13 + PLAYER_IDS.indexOf(who))
-    w = (NOTE[who] as Player)(mtof(at), dice, at)
-    if (who === 'whistle') scaleTo(w, 0.05)
-    else w = ends(trimmed(level(w, LOUD[who], 0.5)), 0.0005, 0.01)
-    played.set(key, w)
-  }
+  const w = kept(`note.${who}.${at}.${take}`, () => {
+    const raw = (NOTE[who] as Player)(mtof(at), rng(at * 101 + take * 13 + PLAYER_IDS.indexOf(who)), at)
+    // This one goes round and round: its ends stay as they are.
+    if (who === 'whistle') return scaled(raw, 0.05 / peak(raw))
+    return ends(trimmed(level(raw, LOUD[who], 0.5)), 0.0005, 0.01)
+  })
   return { w, rate: 2 ** ((m - at) / 12) }
-}
-function scaleTo(w: Wave, top: number) {
-  const k = top / peak(w)
-  for (let i = 0; i < w.length; i++) w[i] *= k
 }
 function scaled(w: Wave, k: number): Wave {
   return w.map((v) => v * k)
 }
 
 /** Several notes as one voice: a chord on the organ, or whoever stands in a row and plays it. */
-const chords = new Map<string, Wave>()
-export function chord(who: PlayerId, notes: readonly number[], sec: number, strum = 0): Wave {
-  const key = `${who}${notes.join()}${sec}`
-  let w = chords.get(key)
-  if (!w) {
-    w = wave(sec + strum * notes.length)
-    for (const [i, m] of notes.entries()) {
-      const n = note(who, m)
-      const stretched = n.rate === 1 ? n.w : make(n.w.length / RATE / n.rate, (_, j) => n.w[Math.min(n.w.length - 1, Math.round(j * n.rate))])
-      add(w, stretched, i * strum, 0.62)
-    }
-    chords.set(key, (w = ends(w, 0.002, 0.05)))
-  }
-  return w
+export function chord(who: PlayerId, notes: readonly number[], sec: number): Wave {
+  return kept(`chord.${who}.${notes.join()}.${sec}`, () => {
+    const w = wave(sec)
+    for (const m of notes) add(w, stretched(note(who, m)), 0, 0.62)
+    return ends(w, 0.002, 0.05)
+  })
 }
+/** A note as it sounds at its rate: for whoever mixes it into something. */
+export const stretched = ({ w, rate }: Note): Wave => (rate === 1 ? w : make(w.length / RATE / rate, (_, j) => w[Math.min(w.length - 1, Math.round(j * rate))]))
 
 // ---- drums
 
@@ -216,15 +203,10 @@ const SKINS = {
 export type Skin = keyof typeof SKINS
 export const SKIN_IDS = Object.keys(SKINS) as Skin[]
 const SKIN_LOUD: Partial<Record<Skin, number>> = { hat: -46, tick: -46, tss: -46, tock: -42, brush: -42, cymbal: -36, gasp: -38, pant: -42, roll: -38, boom: -38, clap: -37 }
-const beaten = new Map<string, Wave>()
 export function skin(id: Skin, take = 0): Wave {
   const n = ((take % 4) + 4) % 4
-  let w = beaten.get(id + n)
-  if (!w) beaten.set(id + n, (w = ends(trimmed(level(SKINS[id](rng(SKIN_IDS.indexOf(id) * 7 + n)), SKIN_LOUD[id] ?? -35, 0.5)), 0.0004, 0.008)))
-  return w
+  return kept(`skin.${id}.${n}`, () => ends(trimmed(level(SKINS[id](rng(SKIN_IDS.indexOf(id) * 7 + n)), SKIN_LOUD[id] ?? -35, 0.5)), 0.0004, 0.008))
 }
-export type { Mode }
-
 const thinned = new Map<Wave, Wave>()
 /** Out of a small loudspeaker behind a grille, on the medium wave. */
 export function thin(w: Wave): Wave {

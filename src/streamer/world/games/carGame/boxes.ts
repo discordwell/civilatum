@@ -117,7 +117,7 @@ export function heavy(s: Sink, f: Frame): void {
   carton(s, f, BRICK, 5)
   const n = sides(f, BRICK)
   for (const side of [n.back, n.front]) {
-    pen(s, at(side, [0, 0.1, 0]), 'HEAVY', { high: 0.6, wide: 1.4, crowd: true, seed: 8, fat: 0.95 })
+    pen(s, at(side, [0, 0.12, 0]), 'HEAVY', { high: 0.4, wide: 1.46, seed: 8, fat: 0.85 })
     stroke(s, side, [[-0.6, -0.36], [0.62, -0.32]], 0.05, PEN)
     stroke(s, side, [[-0.5, -0.45], [0.56, -0.43]], 0.04, PEN)
   }

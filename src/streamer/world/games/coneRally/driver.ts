@@ -16,11 +16,14 @@ export interface Skill { top: number; left: number; right: number; brake: number
 
 /** The best line of each course, once found; everybody drives a mixture of it and the middle. */
 const lines = new WeakMap<Course, Float64Array>()
-
-export function planOf(c: Course, k: Skill, pinned: (s: number) => number): Plan {
+export function lineOf(c: Course, pinned: (s: number) => number): Float64Array {
   let best = lines.get(c)
   if (!best) lines.set(c, best = raceLine(c, 2.4, pinned))
-  const off = best.map((v) => v * k.line)
+  return best
+}
+
+export function planOf(c: Course, k: Skill, pinned: (s: number) => number): Plan {
+  const off = lineOf(c, pinned).map((v) => v * k.line)
   const turn = bends(c, off)
   const fast = turn.map((b) => Math.min(k.top, Math.sqrt((b > 0 ? k.left : k.right) / Math.max(1e-4, Math.abs(b)))))
   // Before a bend one has to be slow already. Twice round, since it closes.

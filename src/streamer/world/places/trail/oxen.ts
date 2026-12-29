@@ -136,7 +136,10 @@ function plainHead(s: Sink, c: Coat): void {
   puff(s, at(WORLD, [0.91, -0.36, 0]), [0.57, 0.5, 0.84], c.nose, 6)
   for (const side of sides) {
     tube(s, along([[0, 0.55, 0.5 * side], [0.1, 0.68, 1.4 * side], [0.6, 1.46, 1.7 * side]], (u) => 0.27 - u * 0.2, [1, 0, 0]), { c: white, segs: 4 })
-    box(s, at(WORLD, [0.76, 0.14, side * 0.5], -0.6 * side), [0.11, 0.2, 0.15], ink)
+    const eye = at(WORLD, [0.72, 0.17, side * 0.5], -0.6 * side)
+    box(s, eye, [0.13, 0.2, 0.19], white)
+    box(s, at(eye, [0.03, 0.12, 0]), [0.13, 0.1, 0.2], c.hide)
+    box(s, at(eye, [0.04, -0.05, 0]), [0.12, 0.1, 0.09], ink)
   }
 }
 const plainLeg = (s: Sink, c: Coat): void => {
@@ -158,7 +161,7 @@ export function headOf(f: Frame, p: OxPose): Frame {
   return at(neck, [mix(0.86, 0.98, sit), mix(0.2, 0.22, sit), 0], (p.look ?? 0) * 0.45, p.tilt ?? 0, nod * 0.4)
 }
 
-/** An ox. `plain`: from more than 45 m away, a tenth of the triangles. */
+/** An ox. `plain`: from more than 36 m away, a fifth of the triangles. */
 export function ox(s: Sink, f: Frame = WORLD, p: OxPose = {}, plain = false): void {
   const n = (p.coat ?? 0) % COATS.length
   const c = COATS[n]!

@@ -9,10 +9,11 @@ const half = 0.485
 
 // A revolved profile, cut through to the axle. On the two cut faces tint carries the local coordinates
 // of the cheese so the pits can turn with it. The lip rolls over the cut like sealing wax.
-function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: number }, tread = false) {
+function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: number }, tread = false, whole = false) {
+  const gap = whole ? 0 : wedge
   const slices = tread ? 40 : 54
   const wax = new Sink()
-  const arc = (i: number) => wedge + (TAU - 2 * wedge) * i / slices
+  const arc = (i: number) => gap + (TAU - 2 * gap) * i / slices
   const pt = (a: number, r: number, z: number): V3 => [r * Math.sin(a), -r * Math.cos(a), z]
   for (const side of [-1, 1]) {
     const rings = [
@@ -31,7 +32,7 @@ function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: n
         // A band of exposed cheese between two wax shoulders. Repeat a strip of the same
         // pitted face, mirrored at the joins so a hole never breaks across a seam.
         if (tread && j === 7) {
-          const u = (a - wedge) * 4 / (TAU - 2 * wedge)
+          const u = (a - gap) * 4 / (TAU - 2 * gap)
           const uv: V3 = [1.55 * (Math.abs(1 - u % 2) - 0.5), side * z + 0.05, side]
           wax.corner(x, y, z * side, nx, ny, Math.sin(tilt) * side, uv, STUFF.cheese)
           continue
@@ -40,6 +41,7 @@ function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: n
         wax.corner(x, y, z * side, nx, ny, Math.sin(tilt) * side, c, j === 0 ? face : STUFF.gloss)
       }
     }
+    if (whole) continue
     const a = side * wedge
     const n: V3 = [-Math.cos(a) * side, -Math.sin(a) * side, 0]
     for (const [lo, hi] of [[0, 0.92], [0.92, 1]]) {
@@ -50,7 +52,7 @@ function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: n
 }
 const paint = { rind: red, lip: hex(0xff6640), flesh: hex(0xffad1c), face: STUFF.cheese }
 const wheel = cut(paint)
-export const openRind = () => cut(paint, true)
+export const openRind = (whole = false) => cut(paint, true, whole)
 /** Of the test course: a yellow cylinder, somebody has cut the wedge out, and nobody has drawn the holes yet. */
 const yellow = hex(0xffcf33)
 const cylinder = cut({ rind: yellow, lip: yellow, flesh: hex(0xf0b41e), face: STUFF.matt })

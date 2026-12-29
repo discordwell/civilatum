@@ -12,8 +12,8 @@ import { townEye } from './townEye'
 
 // Where the town stands: one street, and everything in it looks at it.
 
-/** How the fence before the porch stands to the street. */
-const LEADS = Math.atan2(3.5, -4.9)
+/** The fence before the porch, ahead of it and to its right: thirty degrees to the street, or he would fly off it. */
+const LEAD = { from: [10.4, 1.1], to: [4.4, -2.35] } as const
 /** Out over the street from its north side and from its south side. */
 export const NORTH = STREET.yaw + Math.PI / 2, SOUTH = STREET.yaw - Math.PI / 2
 export const SPOTS = {
@@ -28,7 +28,8 @@ export function* town(site: Site): Generator<void, void, void> {
   }
   const along = STREET.yaw, back = STREET.yaw + Math.PI
   const g = on(SPOTS.gate, back)
-  still((s) => gate(s, g), (s) => gateSolid(s, g))
+  // On the river's side its wall reaches as far as the bank.
+  still((s) => gate(s, g, [9, 4]), (s) => gateSolid(s, g, [9, 4]))
   yield
   const [h, p, porchF] = [on(SPOTS.hats, back), on(SPOTS.pianos, back), on(SPOTS.porch, back)]
   still((s) => shed(s, h, 'HATS'), (s) => shedSolid(s, h))
@@ -37,14 +38,16 @@ export function* town(site: Site): Generator<void, void, void> {
   yield
   still((s) => porch(s, porchF), (s) => porchSolid(s, porchF))
   // Whoever comes in without looking is led round the porch, into the shed with the hats.
+  const [from, to, n] = [LEAD.from, LEAD.to, 7]
+  const fence = (k: number): Frame => at(porchF, [from[0] + (to[0] - from[0]) * k, 0, from[1] + (to[1] - from[1]) * k], Math.atan2(from[1] - to[1], to[0] - from[0]))
+  const long = Math.hypot(from[0] - to[0], from[1] - to[1])
   still((s) => {
-    for (let i = 0; i < 5; i++) {
-      const k = (i + 0.5) / 5
-      const f = at(porchF, [PORCH.long + 4.9 * (1 - k), 0, 1.9 - 3.5 * k], LEADS)
-      box(s, at(f, [0, 0.75, 0], 0, 0, ((i * 3) % 4 - 1.5) * 0.02), [0.57, 0.6, 0.09], i % 2 ? red : wheat, STUFF.wood)
-      box(s, at(f, [0.5, 0.6, -0.1]), [0.09, 1, 0.09], canvas)
+    for (let i = 0; i < n; i++) {
+      const f = fence((i + 0.5) / n)
+      box(s, at(f, [0, 0.75, 0], 0, 0, ((i * 3) % 4 - 1.5) * 0.02), [long / n / 2 - 0.03, 0.55, 0.09], i % 2 ? red : wheat, STUFF.matt)
+      box(s, at(f, [long / n / 2, 0.6, 0]), [0.09, 1, 0.12], canvas)
     }
-  }, (s) => box(s, at(porchF, [PORCH.long + 2.45, 0.9, 0.15], LEADS), [3.05, 1.2, 0.14], canvas))
+  }, (s) => box(s, at(fence(0.5), [0, 0.9, 0]), [long / 2, 1.2, 0.14], canvas))
   const [u, a, b] = [on(SPOTS.undertaker, SOUTH), on(SPOTS.saloon, SOUTH), on(SPOTS.bank, NORTH)]
   still((s) => undertaker(s, u), (s) => { wallSolid(s, u, HIGH.undertaker); walkSolid(s, u) })
   yield

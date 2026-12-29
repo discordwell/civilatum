@@ -10,6 +10,7 @@ import { keeper } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
 import { HIS } from './race'
 import { closeJetty } from './planks'
+import { throughCone, underJump, VIEW } from './eyes'
 import { protest } from './protest'
 import { seven } from './seven'
 import { buildRidge } from './ridge'
@@ -62,7 +63,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     yield
     paintRoad(site)
     yield
-    buildGate(site)
+    buildGate(site, race)
     yield
     buildStands(site)
     yield
@@ -75,7 +76,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.spot('rally', 146, 77, -0.38)
     site.spot('gate', 146, 77, -0.38)
     site.spot('start', ...flat(trackAt(...GRID[HIS])))
-    site.spot('view', 221.4, 122.9, 0.6)
+    site.spot('view', ...VIEW)
     ways(site)
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
     if (race) return
@@ -86,6 +87,8 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     buildTray(site)
     yield
     buildRidge(site)
+    site.lens(throughCone)
+    site.lens(underJump)
     yield
     closeJetty(site)
     yield

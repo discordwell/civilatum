@@ -1,0 +1,83 @@
+import type { Frame, State, V3, World } from '../types'
+import { bodiesNear } from './bodies'
+import { toFrame } from './turns'
+
+// What the eye cannot look through: the still world, and whatever stands about and is as big as he is: a letter of a title, an ox,
+// a house of cardboard. What flies or drives past does not count: it is gone again before the eye could make room for it.
+
+interface Box { f: Frame; half: V3 }
+/** Smaller than this, half of its second longest side, nothing hides him. */
+const BIG = 1
+/** Farther from him than this it cannot be in between. */
+const NEAR = 26
+/** Ticks for which a loose thing has lain still. */
+const RESTS = 12
+
+/** From one point to another: how much of the way is free, 0 to 1. */
+export type Sight = (a: V3, b: V3) => number
+
+const big = ([a, b, c]: V3): boolean => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) >= BIG
+const bigLoose = new WeakMap<World, readonly number[]>()
+
+function standing(w: World, s: State): Box[] {
+  const [x, , z] = s.ride.at
+  const near = (o: V3): boolean => Math.hypot(o[0] - x, o[2] - z) < NEAR
+  const out: Box[] = []
+  for (const { body: { f, half, shape, v } } of bodiesNear(w, s)) {
+    const h: V3 = shape === 'box' ? half : shape === 'post' ? [half[0], half[1], half[0]] : [half[0] * 0.8, half[0] * 0.8, half[0] * 0.8]
+    if (big(h) && near(f.o) && !(v && Math.hypot(...v) > 0.5)) out.push({ f, half: h })
+  }
+  let list = bigLoose.get(w)
+  if (!list) bigLoose.set(w, (list = w.loose.flatMap(({ kind }, i) => (big(kind.half) ? [i] : []))))
+  for (const i of list) {
+    const l = s.loose.find((k) => k.i === i)
+    if (l && l.quiet < RESTS) continue
+    const { kind, at, q } = w.loose[i]!
+    const o = l?.at ?? at
+    if (near(o)) out.push({ f: toFrame(l?.q ?? q, o), half: kind.half })
+  }
+  return out
+}
+
+/** Where a line goes into a box, 0 to 1; 1 if it does not, or begins inside. */
+function into({ f, half }: Box, a: V3, d: V3): number {
+  let [from, to] = [0, 1]
+  const o: V3 = [a[0] - f.o[0], a[1] - f.o[1], a[2] - f.o[2]]
+  for (const [k, n] of [f.x, f.y, f.z].entries()) {
+    const p = o[0] * n[0] + o[1] * n[1] + o[2] * n[2]
+    const v = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]
+    const h = half[k]!
+    if (Math.abs(v) < 1e-9) {
+      if (Math.abs(p) > h) return 1
+      continue
+    }
+    const [u0, u1] = [(-h - p) / v, (h - p) / v]
+    from = Math.max(from, Math.min(u0, u1))
+    to = Math.min(to, Math.max(u0, u1))
+    if (from >= to) return 1
+  }
+  return from > 0 ? from : 1
+}
+
+/** For one picture: it looks once at what stands about, and answers as often as one asks. */
+export function sightOf(w: World, s: State): Sight {
+  const boxes = standing(w, s)
+  return (a, b) => {
+    const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    const hit = w.solid.ray(a, b)
+    let u = hit ? Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2]) / (Math.hypot(d[0], d[1], d[2]) || 1) : 1
+    for (const box of boxes) u = Math.min(u, into(box, a, d))
+    return u
+  }
+}
+
+/** The same, but a post or a wire between him and the eye is no wall: one sees past it on both sides. */
+export function past(see: Sight, a: V3, b: V3): number {
+  const u = see(a, b)
+  if (u >= 1) return 1
+  const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
+  const [x, z] = [((a[2] - b[2]) / l) * 1.2, ((b[0] - a[0]) / l) * 1.2]
+  let hid = 0
+  for (const [k, h] of [[-1, 0.9], [1, 0.9], [-1, -0.9], [1, -0.9]] as const) if (see(a, [b[0] + x * k, b[1] + h, b[2] + z * k]) < 1) hid++
+  return hid < 2 ? 1 : u
+}

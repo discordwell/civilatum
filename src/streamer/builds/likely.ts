@@ -39,17 +39,18 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     told: { crash: [0.7, 3], wow: [7, 3] },
     bugs: {},
   },
+  // 30 seeds, and 8 with each bug, on 2026-12-28.
   carGame: {
-    made: 1, goal: [35.7, 35.7, 35.7], linger: 7, need: 3, unit: 'green things', metres: [0, 0, 0],
+    made: 1, goal: [35.6, 35.7, 35.8], linger: 7, need: 3, unit: 'green things', metres: [0, 0, 0],
     told: { wow: [8.4, 4] },
     bugs: {
-      fallThrough: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 13 },
-      wheelsOff: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 9 },
-      hornStuck: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      steerInverted: { shows: 1, first: [0, 0, 0], times: 1, made: 0, late: 0 },
-      cameraStuck: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      reverseOnly: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 12 },
-      hugeCar: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      fallThrough: { shows: 1, first: [7.7, 7.7, 7.7], times: 6, made: 1, late: 7 },
+      wheelsOff: { shows: 1, first: [2.2, 2.2, 2.2], times: 3, made: 1, late: 9 },
+      hornStuck: { shows: 1, first: [1.4, 1.4, 1.4], times: 1, made: 1, late: 0 },
+      steerInverted: { shows: 1, first: [9.2, 9.3, 9.3], times: 2, made: 1, late: 0 },
+      cameraStuck: { shows: 1, first: [4.3, 4.3, 4.3], times: 1, made: 1, late: 0 },
+      reverseOnly: { shows: 1, first: [1.7, 1.7, 1.7], times: 1, made: 1, late: 9 },
+      hugeCar: { shows: 1, first: [1.4, 1.4, 1.4], times: 1, made: 1, late: 0 },
     },
   },
   coneRally: {

@@ -46,9 +46,8 @@ export interface WagonPose extends CarPose {
   coupled?: number
   reins?: V3
   slack?: number
-  /** The shafts go where the ox goes: to the left, and up, in radians. */
-  swing?: number
-  nod?: number
+  /** Whoever holds the reins draws them. */
+  held?: number
 }
 
 export function coveredWagon(s: Sink, f: Frame, p: WagonPose = {}) {
@@ -56,7 +55,6 @@ export function coveredWagon(s: Sink, f: Frame, p: WagonPose = {}) {
   const car = chassis(s, f, { ...p, turn: (p.turn ?? 0) + current }, spec)
   const { body, trim, show } = car
   const goal = p.reins && localPoint(body, p.reins)
-  const pole = at(at(body, [3.075, 1.373, 0], p.swing ?? 0, 0, p.nod ?? 0), [-3.075, -1.373, 0])
   if (show(5)) {
     if (far) box(s, at(body, [0, 1.841, 0]), [3.866, 0.663, 1.821], honey)
     else boards(s, body)
@@ -70,11 +68,11 @@ export function coveredWagon(s: Sink, f: Frame, p: WagonPose = {}) {
       lathe(s, at(body, [6.783, 1.274, 0]), [[-0.196, 0.198], [0.222, 0.198]], gold, 7)
     } else {
       if (!goal) {
-        if (far) for (const k of sides) line(s, pole, [3.6, 1.373, k], [7.565, 1.881, k], 0.131, oak, 3)
-        else shafts(s, pole)
+        if (far) for (const k of sides) line(s, body, [3.6, 1.373, k], [7.565, 1.881, k], 0.131, oak, 3)
+        else shafts(s, body)
       }
-      if (!far) for (const k of sides) {
-        const [x, y, z] = goal ?? localPoint(body, atIn(pole, [7.79, 2.79, 0]))
+      if (!far && !p.held) for (const k of sides) {
+        const [x, y, z] = goal ?? [7.79, 2.79, 0]
         const slack = p.slack ?? (x < 1 ? -0.32 : 0.41)
         const reins = bend([2.911, 3.305, 0.661 + k * 0.272],
           [(x + 2.91) / 2, (y + 3.305) / 2 - slack + honk * 0.651, (z + 0.6) / 2 + k * 0.697],

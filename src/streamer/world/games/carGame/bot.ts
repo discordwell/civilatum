@@ -1,6 +1,6 @@
 import { wrap } from '../../../roll/math'
 import type { Car, Input, State, V3 } from '../../types'
-import { LANE, LANES, turnOf } from './lanes'
+import { LANE, laneAt, LANES, turnOf } from './lanes'
 import { FLIGHT, lead, placeOf, wayOf, type Runner } from './flight'
 import { planOf, type Plan } from './plan'
 import { nearest, pointAt } from './route'
@@ -43,7 +43,10 @@ export function bot(r: Rules, s: State): Input {
   })
   const { v, yaw, way } = going(s)
   const reach = 3 + Math.abs(v) * 0.28
-  const to = line[Math.min(line.length - 1, best + Math.max(2, Math.round(reach / 1.6)))]!
+  // Past the green thing he turns round for it.
+  const green = plan.greens[Math.min(2, r.greens)]!.at, lane = LANES[Math.min(2, r.greens)]!
+  const missed = laneAt(c.at[2]) === lane.n && lane.uw(c.at)[0] > lane.uw(green)[0] + 5
+  const to = missed ? green : line[Math.min(line.length - 1, best + Math.max(2, Math.round(reach / 1.6)))]!
   const off = wrap(Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) - yaw)
   // What is broken it has got used to.
   const lean = way * (s.bugs.includes('steerInverted') ? -1 : 1) * Math.max(-1, Math.min(1, -off * 2.6))

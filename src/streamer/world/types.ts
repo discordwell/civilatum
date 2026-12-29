@@ -94,6 +94,8 @@ export interface Sounds {
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
+  /** The rules stand still, and it is no pause: a title. The band plays on. */
+  standing?: boolean
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -281,6 +283,8 @@ export interface HatSpot {
   hat: string
   at: V3
   on?: string
+  /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
+  given?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -437,8 +441,8 @@ export interface Wheel {
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
-  cliff?: { pushed: number; over: number | null }
+  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
+  cliff?: { pushed: number; over: number | null; fast?: number }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
@@ -496,8 +500,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
-  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
-  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
+  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. Without `motor` it makes no sound any more. */
+  bare?: { y: number; pitch: number; roll: number; rim: boolean; motor: boolean } | null
   /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
   squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
@@ -522,13 +526,19 @@ export interface Fall {
   still: number
   heave: number
   /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
-  alone: { yaw: number; lean: number; turn: number; v: number; coin: number }
+  alone: { yaw: number; lean: number; turn: number; v: number; coin: number
+    /** He could not get to it: it is on its way down to him out of the sky. */
+    comes?: boolean }
   /** The way he faced when it happened, and how high he was. */
   from: Spot
   /** They float. */
   wet: boolean
   /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** He could not get to it, and it came to him. */
+  came?: boolean
+  /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
+  lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }
@@ -545,6 +555,19 @@ export interface Loose {
 }
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
+
+export interface Act { kind: string; tick: number; what?: string; at?: V3 }
+export interface Gear {
+  /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
+  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden'
+  coneTick?: number
+  goldPaws?: boolean
+  /** CAR GAME (1) sets these from his voice, 0 to 1. */
+  mouth?: number
+  motor?: number
+  /** Coast arcade machine. */
+  flamingo?: boolean
+}
 
 export interface State {
   map: string
@@ -579,8 +602,14 @@ export interface State {
   rider: string | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
-  /** What he is acting since `tick`, set by a place or a game: the kinds stand in hero/act.ts. `what` is the text on his sign, `at` what he points at. */
-  act?: { kind: string; tick: number; what?: string; at?: V3 } | null
+  /** A place or game sets the kind from hero/act.ts and the tick when it began.
+   * `what` is the text on his sign, `at` what he points at. */
+  act?: Act | null
+  /** The engine keeps the last gesture during the return, nine ticks or eighteen to get up from sitting. */
+  acting?: { seen: Act | null; from: Act | null; tick: number }
+  /** A place or game can stage him alone here (soles, facing +x), or dress him independently of his ride. */
+  foot?: Frame | null
+  gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
   /** Ticks for which everything but him stands still. */
@@ -606,6 +635,8 @@ export interface State {
   receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
+  /** How far each place is finished by now, 0 a grey plan, 1 all of it. Written by builds/; what grows since the last tick is painted while one looks (games/bigCheese/paint.ts). */
+  finish?: Readonly<Record<string, number>>
 }
 
 // ---- the picture

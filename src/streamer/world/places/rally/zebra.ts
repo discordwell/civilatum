@@ -1,14 +1,15 @@
 import { hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { block, box, ink, lathe, metal } from '../../cast/paint'
+import { block, box, ink, lathe, metal, white } from '../../cast/paint'
 import { duckling as chick, mother } from '../../cast'
-import { find } from '../../isle/finds'
+import { find, rays } from '../../isle/finds'
 import { brought, type LiftMe } from '../../isle/lift'
 import { clamp } from '../../land/noise'
 import { say } from '../../ride/moments'
-import { STUFF, type Actor, type Site, type State, type V3 } from '../../types'
-import { LAP, trackAt } from './line'
+import { knock } from '../../ride/wheel'
+import { STUFF, type Actor, type Lens, type Shot, type Site, type State, type V3 } from '../../types'
+import { LAP, trackAt, trackNear } from './line'
 import { ZEBRA } from './marks'
-import { frameOf, placeOf, racersOf } from './racers'
+import { frameOf, placeOf, racersOf, type Racer } from './racers'
 
 // The zebra is the only place where the race stops. Mother stands beside it and counts. Whoever stands on it himself holds all
 // five up, and beside it hangs a traffic light that has been red for as long as anybody remembers.
@@ -98,9 +99,32 @@ function headTo(o: V3, yaw: number, to: V3, does: boolean): number {
 const HAT = 'light'
 const RED = hex(0xef273a), DIM = hex(0x4a3a40), GREEN = hex(0x24ef63)
 /** Ticks it is green before it comes off its hook. */
-const LASTS = 46
-interface Light { green: number; gone: boolean }
+const LASTS = 80
+/** Ticks between two honks, and how long one sees one. */
+const HONKS = 50, LOUD = 22
+interface Light { green: number; gone: boolean; honk: { tick: number; by: number } | null }
 export const LIGHT_ID = 'rally.light'
+const waitingOf = (s: State): Racer[] => racersOf(s)?.all.filter((r) => r.stops === 'zebra' && r.v < 0.1) ?? []
+
+/** From the side of the ring road one sees all of it: him, the queue one behind the other, and the light. */
+export const atZebra: Lens = {
+  id: 'rally.zebra', at: at(0), half: [13, 6, 13], blend: 1.2,
+  eye(s) {
+    const m = racersOf(s), p = s.ride.at
+    if (!m || m.held < 60 || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
+    const { side } = trackNear(p[0], p[2], p[1])
+    const from = trackAt(ZEBRA + 7, side * 0.25 - 13).at, to = trackAt(ZEBRA - 5.3, side * 0.25 - 4.4).at
+    return { at: [from[0], from[1] + 5.4, from[2]], aim: [to[0], to[1] + 3.3, to[2]], up: [0, 1, 0], wide: 0.92, on: [p[0], p[1] + 1.9, p[2]] }
+  },
+}
+
+/** Whoever honks at him makes him jump: he trots on a little, and has to come back if he wants to go on standing there. */
+function startled(s: State, by: Racer, many: number): void {
+  if (s.ride.kind !== 'wheel' || s.fall) return
+  const r = s.ride, from = frameOf(by).x
+  r.v = clamp(r.v + 1 + 0.22 * many, -3, 3.4)
+  knock(s, r, 0.34 * (from[0] * Math.sin(r.yaw) + from[2] * Math.cos(r.yaw)))
+}
 function light(site: Site): Actor<Light> {
   const foot = trackAt(ZEBRA - 5.2, -10.4)
   const y = site.land(foot.at[0], foot.at[2])
@@ -111,49 +135,73 @@ function light(site: Site): Actor<Light> {
     box(s, within(f, turned([1.6, 7.1, 0], 0)), [1.75, 0.09, 0.09], metal)
   }, { solid: true, floor: 'metal', seen: 260 })
   const hook = within(f, turned([3.1, 6.55, 0], 0)).o
-  find(site, HAT, hook[0], hook[2], { y: hook[1], abs: true, given: lightFalls })
+  find(site, HAT, hook[0], hook[2], { y: hook[1], abs: true, large: LAMP, given: (s) => (lightFalls(s) ? add1(hook, -0.75 * LAMP) : null) })
+  site.lens(atZebra)
   return {
     id: LIGHT_ID, at: hook, wakes: 160, seen: 200,
-    begin: () => ({ green: 0, gone: false }),
+    begin: () => ({ green: 0, gone: false, honk: null }),
     step(me, s) {
-      if (s.found.includes(HAT)) {
-        me.gone = true
-        return
-      }
+      me.gone = s.found.includes(HAT)
       const m = racersOf(s)
       if (!m) return
-      if (me.green) {
+      if (me.green && !me.gone) {
         me.green++
         return
       }
-      const waiting = m.all.filter((r) => r.stops === 'zebra' && r.v < 0.1)
+      const waiting = waitingOf(s)
       // They honk, one after the other.
-      if (waiting.length && m.held && s.tick % 50 === 0) {
-        const r = waiting[(s.tick / 50) % waiting.length]
+      if (waiting.length && m.held && s.tick % HONKS === 0) {
+        const r = waiting[(s.tick / HONKS) % waiting.length]
+        me.honk = { tick: s.tick, by: m.all.indexOf(r) }
         say(s, 'honk', 2, frameOf(r).o, 0.7, r.who)
+        startled(s, r, waiting.length)
       }
+      if (me.gone) return
       if (waiting.length === 5 && m.held > 60) {
         me.green = 1
         say(s, 'beep', 3, hook, 1)
       }
     },
     draw(me, sink, s, shot) {
-      const swing = Math.sin(s.tick / 34) * 0.05
+      // Green: it cannot believe it itself.
+      const swing = Math.sin(s.tick / 34) * 0.05 + (me.green ? Math.sin(me.green * 0.9) * 0.16 * Math.min(1, me.green / LASTS) : 0)
       box(sink, turned([hook[0], hook[1] + 0.35, hook[2]], f.x[1]), [0.03, 0.25, 0.03], ink)
       if (!me.gone) lamp(sink, turned([hook[0], hook[1], hook[2]], foot.yaw + Math.PI / 2, swing), me.green > 0, Math.hypot(hook[0] - shot.at[0], hook[2] - shot.at[2]) > 60)
+      if (me.green && me.green < LASTS) rays(sink, add1(hook, -1.35 * LAMP), shot, me.green / LASTS, s.tick / 60, 3)
+      const by = me.honk && s.tick - me.honk.tick < LOUD ? racersOf(s)?.all[me.honk.by] : null
+      if (by) loud(sink, by, (s.tick - me.honk!.tick) / LOUD, shot)
     },
   }
 }
+/** So many times as large as the hat it will be. */
+const LAMP = 1.4
+/** It looks two ways: at whoever comes from the ring road, and at whoever stands on the zebra. */
 function lamp(s: Sink, f: Frame, green: boolean, far: boolean): void {
-  block(s, within(f, turned([0, -0.75, 0], 0)), [0.32, 0.95, 0.4], ink, 0.08)
-  for (const [i, c] of [green ? DIM : RED, DIM, green ? GREEN : DIM].entries()) {
-    const g = within(f, turned([0.33, -0.15 - i * 0.6, 0], 0, 0, -Math.PI / 2))
-    lathe(s, g, [[0, 0.24], [0.06, 0.2]], c, far ? 6 : 12, c === DIM ? STUFF.gloss : STUFF.glow, 'top')
-    if (!far) box(s, within(f, turned([0.42, 0.12 - i * 0.6, 0], 0)), [0.14, 0.03, 0.26], ink)
+  const k = LAMP
+  block(s, within(f, turned([0, -0.75 * k, 0], 0)), [0.4 * k, 0.95 * k, 0.4 * k], ink, 0.08)
+  for (const way of [0, -Math.PI / 2]) for (const [i, c] of [green ? DIM : RED, DIM, green ? GREEN : DIM].entries()) {
+    const side = within(f, turned([0, 0, 0], way))
+    const g = within(side, turned([0.41 * k, (-0.15 - i * 0.6) * k, 0], 0, 0, -Math.PI / 2))
+    lathe(s, g, [[0, 0.25 * k], [0.06, 0.21 * k]], c, far ? 6 : 12, c === DIM ? STUFF.gloss : STUFF.glow, 'top')
+    if (!far) box(s, within(side, turned([0.5 * k, (0.12 - i * 0.6) * k, 0], 0)), [0.14 * k, 0.03, 0.26 * k], ink)
+  }
+}
+/** A honk: three arcs of it come out of whoever honks, towards the zebra. */
+function loud(s: Sink, r: Racer, u: number, shot: Shot): void {
+  const f = frameOf(r), far = Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2])
+  if (far > 60) return
+  for (let i = 0; i < 3; i++) {
+    const d = 2.2 + i * 0.75 + u * 1.6, thick = 0.2 * (1 - u * u) * (1 - i * 0.12)
+    const p = (a: number, more: number): V3 => within(f, turned([Math.cos(a) * (d + more), 1.7 + Math.sin(a) * (d + more) * 0.62, 0], 0)).o
+    const q = (a: number, more: number): V3 => within(f, turned([Math.cos(a) * (d + more), 1.7, Math.sin(a) * (d + more) * 0.8], 0)).o
+    for (const line of [p, q]) for (let k = -4; k < 4; k++) {
+      const [a, b] = [k * 0.13, (k + 1) * 0.13]
+      s.quad(line(a, -thick), line(b, -thick), line(b, thick), line(a, thick), f.y, white, STUFF.flat)
+    }
   }
 }
 /** Green for the first time: off it comes. */
-export const lightFalls = (s: State): V3 | null => {
+const lightFalls = (s: State): boolean => {
   const me = s.cast[LIGHT_ID] as Light | undefined
-  return me && me.green > LASTS && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 8, s.ride.at[2]] : null
+  return !!me && me.green > LASTS && !s.ride.air
 }

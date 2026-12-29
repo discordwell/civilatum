@@ -9,6 +9,7 @@ export function drop(r: Trip, id: string, at: V3, v: V3, tick: number, eaten = 0
   const k = id.length + r.dropped.length
   r.dropped.push({ id, at, v, turn: [0, 0, 0], spin: [Math.sin(k * 3) * 5, Math.cos(k) * 3, Math.cos(k * 2) * 6], tick, eaten })
   r.gone.push(id)
+  if (id === 'lamp') r.lamp = at[0]
   if (r.dropped.length > 14) r.dropped.shift()
 }
 

@@ -7,6 +7,8 @@ export interface Round {
   news: string
   start: Spot
   lay(site: Site): void
+  /** Its middle, x and z, and half its size: colour runs from there. Left out, all of the plate. */
+  field?: readonly [x: number, z: number, half: number]
   begin(r: Rules): void
   step(r: Rules, s: State, w: World, input: Input): void
   draw?(r: Rules, sink: Sink, s: State, shot: Shot): void

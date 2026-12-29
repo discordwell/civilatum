@@ -1522,16 +1522,19 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     firstLook: [
       'W stunts', 'ok this is a game now', // builds.md section 4.4's chat lines
       'OOOO RAMPS', 'sunset Cinema', 'JUMP THE BUS', 'NAHH this looks good', 'theres a BUS', 'who made that ramp',
-      'thats too steep', 'thats not steep enough', 'it keeps SCORE',
+      'thats too steep', 'thats not steep enough', 'it keeps SCORE', 'why is it BOUNCING', 'theres a CANNON',
+      'three ducks on a lift LOL', 'who are the ducks',
     ],
     goal: [
       'COMBO KING', 'GOTY', 'WW', 'EZ Clap', 'score OOOO', 'he is cracked', 'tony who', 'car olympics',
-      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud',
+      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud', 'THE THIRD DUCK GAVE A TEN',
+      'he never gives a ten', 'where did the car go', 'its not coming down is it',
     ],
     hyped: [
       'COMBO', 'OOOO', 'AURA', 'NAHH', 'SOYSCREAM', 'FLIP IT', 'BARREL ROLL', 'SEND IT', 'jump the bus', 'mega ramp',
       'TWO FLIPS', 'DO TWO', 'DO THREE', 'BACKFLIP', 'higher', 'HIGHER', 'HE CLEARED THE BUS', 'STICK IT',
-      'LAND IT LAND IT', 'WHEELS DOWN',
+      'LAND IT LAND IT', 'WHEELS DOWN', 'BOING', 'BOING BOING', 'GET OUT', 'HE GOT OUT', 'WHERE IS THE CAR', 'ARMS OUT',
+      'STRIKE', 'INTO THE CANNON',
     ],
     fine: [
       'mhm', 'nice', 'LO', 'Cinema', 'do a flip', 'land it', 'hit the mega ramp', 'land on the wheels buddy',
@@ -1540,7 +1543,10 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'whos in the bus', 'i hope nobody is in the bus', 'the sun has been setting for an hour', 'spin AND flip',
       'let go then press', 'let go of w', 'he held it too long', 'my back hurts watching this',
       'insurance is on line two', 'cars dont do that', 'this one does', 'name that trick', 'the car guys are proud',
-      'aim for the bus', 'do NOT aim for the bus', 'wheels are for landing',
+      'aim for the bus', 'do NOT aim for the bus', 'wheels are for landing', 'get out of the car',
+      'at the top. get out at the top', 'he goes further without the car', 'who turned the bounce up',
+      'somebody fix the bounce', 'do NOT fix the bounce', 'the third duck hates him', 'what does the third duck want',
+      'zero. again', 'first duck is my dad', 'the pins got back up', 'thats a LONG seatbelt',
     ],
     bored: [
       'FASTER', 'Wokege', 'zzz', 'mid', 'another flip', 'ok we get it', 'same ramp again', 'use the other ramp',
@@ -1549,7 +1555,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'learn a second trick', 'spin the other way', 'flip flop', 'i flipped once. never told anyone',
       'the ramp is tired', 'score isnt moving', 'the bus left', 'my pancake flips better', 'the bus driver is asleep',
       'ok flip the camera at least', 'i can do that with a toy car', 'throw the car off the map',
-      'whats behind the sun',
+      'whats behind the sun', 'the ducks are asleep', 'even the first duck is bored',
     ],
     leaving: ['o7', 'Aware', 'flips cant save it', 'im out', 'getting off the bus'],
   },

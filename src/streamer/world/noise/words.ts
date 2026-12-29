@@ -2,6 +2,7 @@ import { rng } from '../../../ui/audio/synth'
 import { add, drive, ends, hump, level, make, RATE, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { say, type Throat } from './mouth'
+import { kept } from './shelf'
 
 // The mouse himself: what he says when he has to make the noise of something, and how he squeaks.
 
@@ -42,6 +43,11 @@ export const WORDS = {
   /** What the rules of CAR GAME (1) have him say besides (games/carGame/mouth.ts), each as long as it stands beside his head. */
   back: ['b i:150 _:20', { pitch: [[0, 520], [1, 515]], tight: 0.8 }, -26],
   meep: ['m i:115 _:60 m i:150 _:20', { pitch: [[0, 600], [1, 590]], tight: 0.9 }, -22],
+  eek: ['i:90 i:280 k', { pitch: [[0, 700], [0.3, 980], [1, 860]], tight: 0.9, shake: [17, 70] }, -23],
+  /** He scrapes along on his belly. */
+  krr: ['k R:430', { pitch: [[0, 190], [1, 170]], rough: 0.7, tight: 1, flutter: 34 }, -25],
+  /** The horn is stuck, and this is as long as one breath of it. */
+  beeeep: ['b i:5450', { pitch: [[0, 560], [0.6, 556], [1, 530]], tight: 0.8, shake: [5, 12] }, -25],
   brm: ['b B:120 m:60', { pitch: [[0, 210], [0.5, 260], [1, 215]] }, -27],
   bump: ['b U:40 m:60 p', { pitch: [[0, 340], [1, 260]] }, -26],
   fwap: ['f:70 w:30 A:80 p', { pitch: [[0, 420], [1, 330]] }, -25],
@@ -66,19 +72,15 @@ export const WORD_IDS = Object.keys(WORDS) as Word[]
 
 /** How many ways he has of saying each. */
 export const WAYS = 3
-const spoken = new Map<string, Wave>()
 export function word(id: Word, way = 0): Wave {
   const n = ((way % WAYS) + WAYS) % WAYS
-  let w = spoken.get(id + n)
-  if (!w) {
+  return kept(`word.${id}.${n}`, () => {
     const [words, throat, loud] = WORDS[id] as Said
     const k = [1, 1.07, 0.94][n]
     const pitch = throat.pitch.map(([u, hz]) => [u, hz * k] as const)
-    w = say(words, { ...HIM, ...throat, pitch, rate: [1, 1.08, 0.95][n], seed: n + 1 })
-    if (id === 'gasp') w = ends(w.reverse(), 0.01, 0.004)
-    spoken.set(id + n, (w = trimmed(level(w, loud, 0.5))))
-  }
-  return w
+    const w = say(words, { ...HIM, ...throat, pitch, rate: [1, 1.08, 0.95][n], seed: n + 1 })
+    return trimmed(level(id === 'gasp' ? ends(w.reverse(), 0.01, 0.004) : w, loud, 0.5))
+  })
 }
 
 // ---- and when he only squeaks
@@ -100,15 +102,15 @@ export const MOODS = {
 export type Mood = keyof typeof MOODS
 export const MOOD_IDS = Object.keys(MOODS) as Mood[]
 
-const squeaked = new Map<string, Wave>()
 /** A small throat, almost a whistle, with some air and some rasp in it. */
 export function squeak(mood: Mood, way = 0): Wave {
   const n = ((way % 4) + 4) % 4
-  let out = squeaked.get(mood + n)
-  if (out) return out
+  return kept(`squeak.${mood}.${n}`, () => cheep(mood, n))
+}
+function cheep(mood: Mood, n: number): Wave {
   const dice = rng(MOOD_IDS.indexOf(mood) * 61 + n)
   const list = MOODS[mood] as readonly Cheep[]
-  out = wave(list.reduce((s, c) => s + c[0] + (c[3] ?? 0), 0.05))
+  const out = wave(list.reduce((s, c) => s + c[0] + (c[3] ?? 0), 0.05))
   let at = 0.001
   const k = 0.93 + 0.14 * dice()
   for (const [sec, hz, gain = 1, wait = 0] of list) {
@@ -126,7 +128,5 @@ export function squeak(mood: Mood, way = 0): Wave {
     add(out, drive(w, 1.1), at, gain)
     at += sec
   }
-  out = trimmed(level(out, mood === 'sleepy' ? -33 : -29, 0.4))
-  squeaked.set(mood + n, out)
-  return out
+  return trimmed(level(out, mood === 'sleepy' ? -33 : -29, 0.4))
 }

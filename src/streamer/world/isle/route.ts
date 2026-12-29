@@ -7,6 +7,8 @@ import type { V3, World } from '../types'
 const MEET = 4.5
 /** Farther than this from any road one goes straight there. */
 const LOST = 60
+/** Metres from the island's middle within which a road counts three times. */
+const INNER = 155
 
 interface Net { x: Float32Array; y: Float32Array; z: Float32Array; n: number; from: Int32Array; to: Int32Array; cost: Float32Array; cells: Map<number, number[]> }
 const CELL = 12
@@ -16,19 +18,28 @@ const nets = new WeakMap<World, Net>()
 export function netOf(w: World): Net {
   const old = nets.get(w)
   if (old) return old
-  const roads = [...(w.map.roads ?? []), ...w.map.places.flatMap((p) => p.roads ?? [])].map((r) => w.ways[r.id]).filter(Boolean)
+  // In a yard or a street nobody has laid a road; there one goes as the autopilot does, a little unwillingly.
+  const tours = w.map.places.map((p) => `${p.id}.tour`)
+  const roads = [...(w.map.roads ?? []), ...w.map.places.flatMap((p) => p.roads ?? [])].map((r) => r.id).concat(tours).map((id) => w.ways[id]).filter(Boolean)
   const at: V3[] = []
   const links: [number, number, number][] = []
   const cells = new Map<number, number[]>()
+  // Nobody wants to go through the middle, where the mountain is: the ring road is the way round.
   const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+  const cost = (a: V3, b: V3): number => {
+    const [x, r] = [(a[0] + b[0]) / 2, Math.hypot(a[0] + b[0], a[2] + b[2]) / 2]
+    // From the plate to the beach it is as far to the left as to the right: then by the singing road.
+    return far(a, b) * (r < INNER ? 3 : r < 180 && x > 0 ? 1.03 : 1)
+  }
   for (const road of roads) {
     const first = at.length
+    const k = tours.includes(road.id) ? 1.5 : 1
     for (const p of road.points) {
       const i = at.length
       for (let cx = -1; cx <= 1; cx++) for (let cz = -1; cz <= 1; cz++)
         for (const j of cells.get(key(p[0] + cx * CELL, p[2] + cz * CELL)) ?? [])
-          if (j < first && far(at[j], p) < MEET) links.push([i, j, far(at[j], p)])
-      if (i > first) links.push([i, i - 1, far(at[i - 1], p)])
+          if (j < first && far(at[j], p) < MEET) links.push([i, j, cost(at[j], p)])
+      if (i > first) links.push([i, i - 1, cost(at[i - 1], p) * k])
       at.push(p)
     }
     for (let i = first; i < at.length; i++) {
@@ -38,6 +49,24 @@ export function netOf(w: World): Net {
       else cells.set(k, [i])
     }
   }
+  // Some lie by themselves, a beach away from the next: over the sand to where that is nearest.
+  const group = at.map((_, i) => i)
+  const head = (i: number): number => {
+    while (group[i] !== i) i = group[i] = group[group[i]]
+    return i
+  }
+  for (const [i, j] of links) group[head(i)] = head(j)
+  for (;;) {
+    const home = head(0)
+    let best = { i: -1, j: -1, d: Infinity }
+    for (let i = 0; i < at.length; i++) if (head(i) !== home) for (let j = 0; j < at.length; j++) if (head(j) === home) {
+      const d = Math.abs(at[i][0] - at[j][0]) + Math.abs(at[i][2] - at[j][2])
+      if (d < best.d) best = { i, j, d }
+    }
+    if (best.i < 0) break
+    links.push([best.i, best.j, cost(at[best.i], at[best.j]) * 1.5])
+    group[head(best.i)] = home
+  }
   const n = at.length
   const from = new Int32Array(n + 1)
   for (const [a, b] of links) {
@@ -46,14 +75,14 @@ export function netOf(w: World): Net {
   }
   for (let i = 0; i < n; i++) from[i + 1] += from[i]
   const next = from.slice()
-  const [to, cost] = [new Int32Array(links.length * 2), new Float32Array(links.length * 2)]
+  const [to, costs] = [new Int32Array(links.length * 2), new Float32Array(links.length * 2)]
   for (const [a, b, c] of links) {
     to[next[a]] = b
-    cost[next[a]++] = c
+    costs[next[a]++] = c
     to[next[b]] = a
-    cost[next[b]++] = c
+    costs[next[b]++] = c
   }
-  const net: Net = { n, from, to, cost, cells, x: Float32Array.from(at, (p) => p[0]), y: Float32Array.from(at, (p) => p[1]), z: Float32Array.from(at, (p) => p[2]) }
+  const net: Net = { n, from, to, cost: costs, cells, x: Float32Array.from(at, (p) => p[0]), y: Float32Array.from(at, (p) => p[1]), z: Float32Array.from(at, (p) => p[2]) }
   nets.set(w, net)
   return net
 }
