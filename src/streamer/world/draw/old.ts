@@ -5,7 +5,7 @@ import { hex } from '../../deadwatch/ending/mesh'
 export const ROWS = 150
 
 // A home computer that nobody ever built: gold and green enough for a prairie, and one red for the cheese.
-const COLOURS = [0x17111f, 0xfdf6e0, 0x2c2f8c, 0x4a7ee0, 0x9ad8f2, 0x1d6a3c, 0x58ac3e, 0xbfdd58, 0xf8da4e, 0xeb8c30, 0xb0532a, 0x4b2a2d,
+export const COLOURS = [0x17111f, 0xfdf6e0, 0x2c2f8c, 0x4a7ee0, 0x9ad8f2, 0x1d6a3c, 0x58ac3e, 0xbfdd58, 0xf8da4e, 0xeb8c30, 0xb0532a, 0x4b2a2d,
   0xd23a36, 0xf19c97, 0x5f5a80, 0x9a94a2].map(hex)
 const float = (n: number) => n.toFixed(4)
 
