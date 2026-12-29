@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: there is something to buy: ten things to wear
+
+- **What**: new (`content/stuff.ts` `GOODS`, `sim/systems/stuff/tuning.ts`). From day 3 on up to three free trials a day. Prices: parrot $3,500, propeller hat 5,000, violin 6,500, gong 10,000, goldfish 8,000, horse 60,000, sign 12,000, lamp 20,000, cardboard 17,000, fog 14,000: $156,000 for all.
+  What comes back: 3 points of Interest for keeping one, once; 0.4 when the parrot says his words (every 9 s at most) and 2 when it says old ones (every 40 s at most), 2.5 for the horse (every two minutes), up to 1 for the fog, 2 for the cardboard's fall. The lamp earns $0.03 a fan each night ($1,300 to
+  $2,500), and one donation in six that sounds the gong brings $1,000 more. Under the cardboard no fan leaves and chat asks nothing for up to 75 s.
+- **Why**: after Auto-Spin there was nothing to buy, and from day 5 on money was a number.
+- **Expect**: nobody has to buy anything. Money that lay about at the end of a run is on him instead. The first drafts of the prices (parrot 6,500 to horse 75,000) were too high: the scripted person has $1,000 to $50,000 at midnight on days 3 to 9 and bought nothing until day 11.
+- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): MEASURED
+- **What happened**:
+
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round
 
 - **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
