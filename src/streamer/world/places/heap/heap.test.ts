@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { unit } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
-import { create, step } from '../../ride'
+import { create, eyeOf, step } from '../../ride'
 import { heightAt } from '../../solid'
-import type { Input, State } from '../../types'
+import type { Input, State, V3 } from '../../types'
 import { climbOf, TOP } from './gate'
 
 // Two ways over the mountain on which everybody else counts: the game (its goal is the button), the autopilot, and whoever has
@@ -26,6 +27,29 @@ describe('the Heap', () => {
     run(s, {}, (q) => q.hats.length > 1, 5)
     expect(s.hats.slice(0, 2)).toEqual(['fish', 'duck'])
     expect(s.held ?? null).toBeNull()
+  })
+
+  it('leads up whoever stands before the folder and holds W: he rolls back off it and turns to the road', () => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['heap.foot']! })
+    expect(run(s, { drive: 1 }, (q) => climbOf(q) !== null, 90)).toBeLessThan(80)
+  })
+
+  it('lets whoever has fallen in to the hamster out through the flap with W alone, and never loses him from the picture', () => {
+    for (const [seed, x, z, yaw] of [[3, 7, -50, Math.PI / 2], [2, 13, -61.5, -1.4], [5, 3, -50, 1.3]] as const) {
+      const s = create(w, { seed, ride: 'wheel', at: { at: [x, 32.3, z], yaw } })
+      run(s, { drive: 1 }, (q) => q.ride.at[1] < 28, 5)
+      const met = s.tick
+      run(s, { drive: 1 }, (q) => {
+        const { at, aim } = eyeOf(w, q)
+        const him: V3 = q.fall ? q.fall.him.at : [q.ride.at[0], q.ride.at[1] + 2, q.ride.at[2]]
+        const [a, b] = [aim, him].map((p) => unit([p[0] - at[0], p[1] - at[1], p[2] - at[2]])) as [V3, V3]
+        // For the first three seconds the two of them look at each other.
+        if (q.tick - met > 190) expect(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], `from ${x}, ${z}, tick ${q.tick - met}`).toBeGreaterThan(0.85)
+        return q.ride.at[0] > 17
+      }, 12)
+      expect(s.ride.at[0]).toBeGreaterThan(17)
+      expect(s.lost).toBeUndefined()
+    }
   })
 
   it('throws him off its top, round the rim and home on the paper', () => {

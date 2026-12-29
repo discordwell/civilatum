@@ -118,7 +118,7 @@ export interface Run {
   room: number
   /** The footbridge: how high its planks hang over the water, once he is near enough to be measured; for how many oxen; and the tick at which he was through. */
   bridge: { high: number; n: number; done: number } | null
-  /** Ticks since the last one was called; and whether W has been let go since Greg sat down. */
+  /** Ticks since the last one was called, or since one can read that he should call (0: not yet); and whether W has been up since he knows. */
   called: number
   fresh: boolean
   /** One of the pegs hangs in mid air for so many ticks more: his line is bad. */
@@ -143,8 +143,9 @@ export interface Run {
   flower: { i: number; t: number; eats: number } | null
   eaten: number[]
   fuel: number
-  /** Which loose things have flown out of his way. */
+  /** Which loose things have flown out of his way, and the tick of the first (0: none yet). */
   kicked: number[]
+  crash: number
   /** What he bought: since when, how far it has slid to the right, how many of it there are, and how often he has sold the last one. */
   goods: { what: Goods; tick: number; z: number; v: number; n: number; more: number } | null
   /** Hours of the day, 0 to 12; then it is night. */
@@ -158,7 +159,7 @@ export interface Run {
   /** The most that ever rode at once, this time and ever. */
   most: number
   best: number
-  /** The line at the bottom, and when it was begun; and what is to be said after it. */
+  /** The line there is now, and when it was begun; and what is to be said after it. */
   line: { text: string; tick: number } | null
   next: string[]
   /** Lines that have been said and are not said again. */
