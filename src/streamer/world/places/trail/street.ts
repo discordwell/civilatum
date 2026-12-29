@@ -17,7 +17,7 @@ const LEADS = Math.atan2(3.5, -4.9)
 /** Out over the street from its north side and from its south side. */
 export const NORTH = STREET.yaw + Math.PI / 2, SOUTH = STREET.yaw - Math.PI / 2
 export const SPOTS = {
-  gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102],
+  gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102], machine: [-204, 91.5],
 } as const
 
 export function town(site: Site): void {
@@ -53,8 +53,8 @@ export function town(site: Site): void {
   townEye(site, SPOTS.porch)
   // It falls on him, twenty-five metres from the ring.
   find(site, 'cowboy', SPOTS.hats[0], SPOTS.hats[1], { y: 3.1 })
-  // In front of the saloon, its rails coming from the street.
-  const m = SPOTS.saloon
-  machine(site, 'trailWest', m[0] - 9, m[1] + 4.6, SOUTH)
-  site.spot('machine', m[0] - 9 + Math.cos(SOUTH) * 8, m[1] + 4.6 - Math.sin(SOUTH) * 8, NORTH)
+  // Outside the gate, on the right, the river behind it.
+  const [x, z] = SPOTS.machine
+  machine(site, 'trailWest', x, z, -Math.PI / 2)
+  site.spot('machine', x, z + 8, Math.PI / 2)
 }
