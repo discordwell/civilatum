@@ -29,7 +29,8 @@ export const VIEWS: readonly Lens[] = [
     if (g.mode !== 'hush' && g.mode !== 'bend' && g.mode !== 'topple') return null
     const him = heart(s)
     if (him[2] > DOCK.foot + 8 || Math.abs(him[0] - DOCK.x) > 9) return null
-    return both([him[0] + 3.4, him[1] + 1.2, him[2] + 10.5], him, add(crownOf(g), [0, 1.5, 0]), 0.86, 1.15, 0.14)
+    // In a hole of the pier he goes down for a moment; the eye does not.
+    return both([him[0] + 3.4, Math.max(him[1], DOCK.y + 2.2) + 1.2, him[2] + 10.5], him, add(crownOf(g), [0, 1.5, 0]), 0.86, 1.15, 0.14)
   }),
   // In its beak, and tossed: one sees its face and him.
   lens('lift', 0.8, (g, s) => {

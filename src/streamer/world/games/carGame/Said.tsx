@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useRef } from 'react'
 import { glyph } from '../../signs/glyphs'
 import type { Shot } from '../../types'
 import { spell, type Mouth } from './mouth'
@@ -45,6 +45,7 @@ export const Written = memo(function Written({ word }: { word: string }) {
 const LOUD: Partial<Record<Mouth['kind'], number>> = { motor: 0.6, brm: 0.75, air: 0.7, hum: 0.8, back: 0.75, fanfare: 0.85 }
 
 export function Said({ m, tick, x, y, far, shot }: { m: Mouth; tick: number; x: number; y: number; far: number; shot: Shot }) {
+  const side = useRef({ tick: -1, right: true })
   if (!m.word) return null
   const age = tick - m.tick
   // As loud as he says it, and never wider than the room beside him.
@@ -52,11 +53,14 @@ export function Said({ m, tick, x, y, far, shot }: { m: Mouth; tick: number; x: 
   const size = Math.min((shot.w * 0.4) / wide, shot.h * (0.075 + 0.075 * m.loud) * (LOUD[m.kind] ?? 1) * Math.min(1.2, Math.max(0.85, 12 / far)))
   const pop = age < 5 ? 0.7 + age * 0.08 : 1
   const shake = m.kind === 'motor' ? Math.sin(tick * 1.9) * 1.4 * m.loud : 0
-  // To the right of his head; to its left where there is no room, or where the streamer's face is. A word that grows does not
-  // change sides on the way.
+  // To the right of his head; to its left where there is no room, or where the streamer's face is. It stays on the side where
+  // it began, so there has to be room for all it will grow to.
   const long = wide * size
-  const most = Math.max(long, Math.min(shot.w * 0.4, (lined(spell(m, 200)).wide / 11.4) * size))
-  const right = x + size * 0.55 + most < (y > shot.h * 0.47 ? shot.w * 0.78 : shot.w - 10)
+  if (side.current.tick !== m.tick) {
+    const most = Math.max(long, Math.min(shot.w * 0.4, (lined(m.kind === 'box' ? 'bobobobobob' : spell(m, 200)).wide / 11.4) * size))
+    side.current = { tick: m.tick, right: x + size * 0.55 + most < (y > shot.h * 0.42 ? shot.w * 0.78 : shot.w - 10) }
+  }
+  const { right } = side.current
   const left = right ? Math.max(6, x + size * 0.55) : Math.max(6, x - size * 0.75 - long)
   const top = Math.min(shot.h * 0.8, Math.max(size * 0.9, y - size * 0.35))
   return <div className="cg-said" data-kind={m.kind}

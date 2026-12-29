@@ -10,6 +10,13 @@ import type { Shot, State, Style, V3, World } from '../types'
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 type Draws = (sink: Sink, s: State, shot: Shot) => void
+/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, paper edge and all. */
+export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Style): void {
+  const frames: HeroFrames = {}
+  const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
+  if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })
+  riders(sink, w, s, shot, top)
+}
 /** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style): number {
   sink.clear()
@@ -23,13 +30,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   landing(sink, s, w)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
-  // Whoever sits on top of his hats belongs to him, paper edge and all.
-  else {
-    const frames: HeroFrames = {}
-    const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
-    if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })
-    riders(sink, w, s, shot, top)
-  }
+  else himself(sink, w, s, shot, style)
   if (s.ride.kind === 'car' && s.ride.squash) squash(sink, hero * FLOATS, frameOf(s.ride), s.ride.squash)
   if (s.act?.kind === 'sticker') press(sink, hero * FLOATS, s)
   return hero

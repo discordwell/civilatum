@@ -55,22 +55,23 @@ function plan(t: Float32Array | Float64Array, k: number, p: V3, face: readonly [
   const y = [t[k + 1]!, t[k + 4]!, t[k + 7]!]
   const mine = along(p[0], p[2])
   const q = Math.min(Math.max(...s), Math.max(Math.min(...s), mine))
+  // The lowest and the highest point of the line that goes up it beside him.
   let [low, high] = [Infinity, -Infinity]
-  // Where the line goes through him, at the height nearest to his: a wall that leans is further away at its foot.
-  let [near, gap] = [0, Infinity]
+  let [foot, top] = [[0, 0], [0, 0]]
+  const meets = (h: number, x: number, z: number): void => {
+    if (h < low) [low, foot] = [h, [x, z]]
+    if (h > high) [high, top] = [h, [x, z]]
+  }
   for (let i = 0; i < 3; i++) {
     const j = (i + 1) % 3
     const [a, b] = [s[i]!, s[j]!]
     if ((a < q && b < q) || (a > q && b > q)) continue
-    const u = a === b ? (Math.abs(y[i]! - p[1]) < Math.abs(y[j]! - p[1]) ? 0 : 1) : (q - a) / (b - a)
-    const h = y[i]! + (y[j]! - y[i]!) * u
-    low = Math.min(low, h, a === b ? Math.min(y[i]!, y[j]!) : h)
-    high = Math.max(high, h, a === b ? Math.max(y[i]!, y[j]!) : h)
-    const [x, z] = [t[k + i * 3]! + (t[k + j * 3]! - t[k + i * 3]!) * u, t[k + i * 3 + 2]! + (t[k + j * 3 + 2]! - t[k + i * 3 + 2]!) * u]
-    if (Math.abs(h - p[1]) >= gap) continue
-    gap = Math.abs(h - p[1])
-    near = (p[0] - x) * nx + (p[2] - z) * nz
+    for (const u of a === b ? [0, 1] : [(q - a) / (b - a)])
+      meets(y[i]! + (y[j]! - y[i]!) * u, t[k + i * 3]! + (t[k + j * 3]! - t[k + i * 3]!) * u, t[k + i * 3 + 2]! + (t[k + j * 3 + 2]! - t[k + i * 3 + 2]!) * u)
   }
+  // How far it is at his own height: a wall that leans is further away at its foot than at its top.
+  const u = high - low < 1e-6 ? 0 : (Math.min(high, Math.max(low, p[1])) - low) / (high - low)
+  const near = (p[0] - foot[0]! - (top[0]! - foot[0]!) * u) * nx + (p[2] - foot[1]! - (top[1]! - foot[1]!) * u) * nz
   const beside = mine - q
   const far = Math.hypot(near, beside)
   if (far < 1e-5) return { n: [nx, nz], far: 0, low, high }

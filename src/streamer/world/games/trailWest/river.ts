@@ -11,7 +11,7 @@ import { BANKS, BRIDGE, drift, land, WATER } from './course'
 import type { Run } from './run'
 import { slide, yoke } from './road'
 import { seats, sway } from './tower'
-import { nameOf, ROUNDS, tell } from './words'
+import { nameOf, once, ROUNDS, tell } from './words'
 
 /** How deep it lies in the water, and how high over its wheels it turns when it goes round. */
 export const DEEP = 1.25
@@ -34,7 +34,9 @@ export function river(r: Run, s: State, key: Required<Input>): boolean {
   const lean = f.round ? 0 : key.lean
   const pull = crew(r.pegs, lean, r.buffers?.who) + cargo(r, f.a)
   if (r.buffers && --r.buffers.left <= 0) r.buffers = null
-  const turns = floats(f, { ...key, lean }, Math.max(1, r.tower.length), pull, r.round.crew, r.round.flow - (r.goods?.what === 'anvil' ? 0.7 : 0), r.round.wave, (e) => felt(r, s, c, e))
+  // Nobody gets up in the middle of it.
+  const jump = key.jump || (!!r.bridge?.done && r.tower.length > 0 && f.d < BRIDGE.d + BRIDGE.to)
+  const turns = floats(f, { ...key, lean, jump }, Math.max(1, r.tower.length), pull, r.round.crew, r.round.flow - (r.goods?.what === 'anvil' ? 0.7 : 0), r.round.wave, (e) => felt(r, s, c, e))
   sway(r, f.a, turns)
   // Whoever stands near enough gets on.
   if (!f.round) r.oxen.forEach((o, i) => {
@@ -50,17 +52,28 @@ export function river(r: Run, s: State, key: Required<Input>): boolean {
   return settle(r, s, c)
 }
 
+/** How far he and the pegs duck by themselves, 0 to 1: they know a bridge when they see one. */
+export const ducks = (r: Run): number => {
+  if (r.now !== 'floats') return 0
+  const near = r.bridge ? clamp((9 - Math.abs(r.float.d - BRIDGE.d)) / 2.5) : 0
+  return Math.max(r.float.crouch, near)
+}
+
 /** The footbridge: sitting oxen never fit under it, flat ones always do. */
 function under(r: Run, s: State, d: number): void {
-  if (d < BRIDGE.d - 34 || r.bridge?.done) return
+  if (d < BRIDGE.d - 34) return
+  if (r.bridge?.done) {
+    if (r.tower.length && !r.float.round && d > BRIDGE.d + 4.6) once(r, s, 'GREG FITS.')
+    return
+  }
   // It is hung for as many as he has.
   if (!r.bridge) {
     r.bridge = { high: BRIDGE.over + BRIDGE.each * r.tower.length, n: r.tower.length, done: 0 }
     tell(r, s, 'HOLD SPACE OR LOSE GREG.')
   }
-  if (d < BRIDGE.d - 1.2) return
+  if (d < BRIDGE.d - BRIDGE.from) return
   r.bridge.done = s.tick
-  if (r.float.crouch > 0.5 || r.float.round) return void tell(r, s, 'GREG FITS.')
+  if (r.float.crouch > 0.5 || r.float.round) return
   const all = seats(r, frameOf(s.ride as Car), sagOf(r))
   r.tower.splice(0).forEach((i, k, was) => {
     const p = drift.at(BRIDGE.d, (k - (was.length - 1) / 2) * 1.9)
@@ -98,7 +111,9 @@ export function wade(r: Run, s: State, key: Required<Input>): boolean {
   crew(r.pegs, key.lean)
   f.v += (6 + key.drive * 2.5 - f.v) * 0.03
   f.d += f.v * DT
-  f.u = clamp(f.u + key.lean * 2.6 * DT, -7, 7)
+  f.u = clamp(f.u + key.lean * 2.6 * DT, -2.6, 2.6)
+  // Round what the stranded ones stand on.
+  for (const o of r.oxen) if (o.where === 'waits' && o.d && Math.abs(o.d - f.d) < 11) f.u += (-Math.sign(o.u) * Math.max(0, 6.4 - Math.abs(o.u - f.u))) * 0.05
   Object.assign(f, { a: f.a * 0.9, b: 0, round: null, y: 0 })
   const p = drift.at(f.d, f.u)
   f.off = [f.off[0] * 0.982, f.off[1] * 0.982]
