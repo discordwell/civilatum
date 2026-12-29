@@ -116,7 +116,8 @@ export function room(eye: V3, s: State, at: V3, half: V3): number {
   const long = Math.hypot(...d) || 1
   const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
   const aside = (Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.5) / 0.9
-  return Math.min(ease(aside), ease(near / Math.hypot(...half) / 1.2 - 0.9))
+  // What is as high as a house may be near.
+  return Math.min(ease(aside), ease(near / Math.min(2, Math.hypot(...half)) / 1.2 - 0.9))
 }
 
 /** As high as it takes to see him past the hill behind him. */
