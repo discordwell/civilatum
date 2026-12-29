@@ -214,7 +214,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     // The cabinet has its letter tray behind it.
     const [tail, half] = r.who === 'cabinet' ? [5.4, 1.25] : [size[0], size[1]]
     if ((races || (!blocked && !told && Math.abs(s.ride.v) > 3)) && d > -tail && d < 14) {
-      side = clears(s, r, here, him.side, [size[0], -tail], half + 0.9, inCone ? floorAt(here) - half : 5.6, inCone) ?? r.side
+      side = clears(s, r, here, him.side, [size[0], -tail], half + 0.9, inCone ? floorAt(here) - half : 5.6, inCone)
     } else if (races && d < 0 && d > -7 - tail && Math.abs(him.side - r.side) < half + 1.4) side = him.side + (r.side > him.side ? 1 : -1) * (half + 1.8)
     else if (d > -3 && d < 24 && !blocked && Math.abs(him.side - side) < size[1] + 2) side = him.side + (him.side > side ? -1 : 1) * (size[1] + 2.1)
     const near = Math.hypot(d, him.side - r.side)
@@ -246,15 +246,15 @@ function lineOfSight(s: State, here: number, round: number): number | null {
   return u > 0 && u < 1 ? (ex * dz - ez * dx) / det : null
 }
 /** Nobody drives between him and whoever looks after him: the side of the road next to its own on which it is clear of him and of both lines
- * of sight, all the way from its front to its `ends`. Null: there is none here. */
-function clears(s: State, r: Racer, here: number, his: number, ends: readonly [number, number], wide: number, room: number, inCone: boolean): number | null {
+ * of sight, from its front to its rear (`ends`); or as far over as the road goes. */
+function clears(s: State, r: Racer, here: number, his: number, ends: readonly [number, number], wide: number, room: number, inCone: boolean): number {
   const [front, rear] = ends.map((x) => (inCone ? [EYE.inCone, 0] : [EYE.round, -EYE.round]).map((round) => lineOfSight(s, here + x, round) ?? his))
   const right = Math.max(his, rear[0]) + wide, left = Math.min(his, rear[1]) - wide
   const all = [left, right].filter((x) => Math.abs(x) < room + 0.4)
   if (inCone && Math.abs(left) < room + 0.4) return left
   // Far enough behind him there is room between the two.
   if (!inCone && front[0] - front[1] > wide * 2) all.push((front[0] + front[1]) / 2)
-  return all.length ? all.reduce((a, b) => (Math.abs(b - r.side) < Math.abs(a - r.side) ? b : a)) : null
+  return all.length ? all.reduce((a, b) => (Math.abs(b - r.side) < Math.abs(a - r.side) ? b : a)) : r.side > his ? room : -room
 }
 
 /** The wind of one that goes past close shoves the cheese; one that hits it tips it over. */

@@ -51,7 +51,8 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   const c = carOf(s)
   if (r.scene === 'ready' && pressed(input)) enter(r, s, 'drive')
   if (r.began === null && r.scene === 'drive') r.began = s.tick
-  if (r.scene !== 'ready' && r.scene !== 'won') r.time++
+  // Nobody races against a sunset.
+  if (r.scene !== 'ready' && r.scene !== 'won' && r.scene !== 'dusk') r.time++
 
   if (!s.fall) r.sails = false
   if (r.drops) lands(r, s, c)

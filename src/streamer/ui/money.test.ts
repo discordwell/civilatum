@@ -6,8 +6,6 @@ import { deliver } from '../sim/systems/inbox'
 import { TICK_SEC } from '../sim/types'
 import { dayReceipt } from './receipt'
 import { sayKey, sayLine } from './say'
-import { loadState } from './store'
-import { startAdRead } from './windows/inbox/DealLine'
 
 it("the night's receipt has a line for every kind of money the sim's ledger keeps, and they add up to its NET", () => {
   const r = createGame(1).money.today
@@ -32,9 +30,7 @@ it("every sponsor's ad read is paid by typing its slogan once, as the page tells
     dispatch(s, { type: 'inbox/open', id: m.id })
     dispatch(s, { type: 'inbox/type', keys: 30 })
     dispatch(s, { type: 'inbox/choose', id: m.id, choice: def.choices.findIndex((c) => c.verb === 'respond') })
-    loadState(s)
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
-    startAdRead()
     dispatch(s, { type: 'stream/emote', expr: 'happy' }) // some reads must be smiled through
     for (const key of [...sayLine(s)!.text, 'Enter']) for (const a of sayKey(key, s) ?? []) dispatch(s, a)
     for (let t = 0; t < 8 / TICK_SEC; t++) step(s, TICK_SEC)

@@ -1,21 +1,22 @@
 // What a game lays over its picture, in the Roblox window as it stands on the stream, checked in headless Chrome: nothing of it stays
 // behind the window's own buttons along the foot (floor=72, Report a bug and Stop: BuildView.css), under your face in the bottom right
-// corner, or past the window's edge. What rides on somebody (a word beside his head, a horn) goes where he goes.
+// corner (the left one where two things share the stream), or past the window's edge. What rides on somebody (a word beside his head, a horn) goes where he goes.
 // Each game is looked at three ways: nobody touches a key, somebody only holds W, and the autopilot plays it to its last picture.
 // Samples every 100 ms. Exits 1 on a failure.
 //
 //   npx vite --port 5446 &
-//   node src/streamer/builds/layout.check.mjs http://localhost:5446/ [1054x593] [case-filter]
+//   node src/streamer/builds/layout.check.mjs http://localhost:5446/ [1054x593] [case-filter] [left]
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5446/'
 const [W, H] = (process.argv[3] ?? '1054x593').split('x').map(Number)
 const only = process.argv[4] ?? ''
+const left = process.argv[5] === 'left'
 const FLOOR = 72
 /** So high the buttons really are; the rest of it is air. */
 const BUTTONS = 64
 /** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts roomIn). */
-const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H) }
+const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H), left }
 const RIDES = '.flip-honk, .cg-said, .plate-any'
 
 const GAMES = ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit', 'mouseGame', 'bigCheeseBeta', 'bigCheese']
@@ -46,7 +47,7 @@ function look({ FACE, BUTTONS, RIDES }) {
     if (y > win.height || y + b.height < 0) continue // on its way in or out
     const what = `<${e.tagName.toLowerCase()} ${e.closest('[class]').getAttribute('class')}> "${e.textContent.trim().slice(0, 24)}"`
     if (y + b.height > win.height - BUTTONS) problems.push(`behind the buttons: ${what}`)
-    else if (x + b.width > win.width - FACE.w && y + b.height > win.height - FACE.h) problems.push(`under your face: ${what}`)
+    else if ((FACE.left ? x < FACE.w : x + b.width > win.width - FACE.w) && y + b.height > win.height - FACE.h) problems.push(`under your face: ${what}`)
     if (x < -1 || x + b.width > win.width + 1) problems.push(`past the edge: ${what}`)
   }
   return { problems, t: s.t, over: false }
@@ -55,7 +56,8 @@ function look({ FACE, BUTTONS, RIDES }) {
 async function runCase(c) {
   const page = await browser.newPage({ viewport: { width: Math.max(1100, W + 400), height: Math.max(700, H + 200) } })
   page.on('pageerror', (e) => errors.push(`${c.name}: ${e}`))
-  await page.goto(`${base}?game=streamer&only=builds&seed=7&w=${W}&h=${H}&floor=${FLOOR}&${c.q}`)
+  await page.goto(`${base}?game=streamer&only=builds&seed=7&w=${W}&h=${H}&floor=${FLOOR}&cover=${left ? 0 : W - FACE.w},${H - FACE.h},${FACE.w},${FACE.h}&${c.q}`)
+  await page.addStyleTag({ content: `.bp-window { --face-${left ? 'l' : 'r'}: ${FACE.w}px }` })
   await page.waitForFunction(() => window.__builds?.state(), null, { timeout: 60_000 })
   if (c.hold) await page.keyboard.down(c.hold)
   const seen = new Map()
@@ -80,5 +82,5 @@ const cases = CASES.filter((c) => c.name.includes(only))
 for (let i = 0; i < cases.length; i += 4) await Promise.all(cases.slice(i, i + 4).map(runCase))
 await browser.close()
 for (const e of errors) console.log(`page error: ${e}`)
-console.log(`${W}x${H}: ${cases.length - failures.length}/${cases.length} cases clean`)
+console.log(`${W}x${H}${left ? ', your face on the left' : ''}: ${cases.length - failures.length}/${cases.length} cases clean`)
 process.exit(failures.length > 0 || errors.length > 0 ? 1 : 0)

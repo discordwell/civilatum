@@ -13,6 +13,13 @@ export const SENSES = {
   // (notes/build-polish-w3d.md): the score through a room, once the meter has heard it for a few seconds, reads blips
   // of 0.4-0.5 s, never more and never two within half a second; Gacha Gamblor's sounds spurts of up to 1.1 s; an
   // ordinary sentence holds 1.0-1.3 s after it starts, and the meter breaks some at a comma for 0.1-0.3 s.
+  /**
+   * A second of typing a prompt is this much of a second of talk: chat reads along. Until 2026-12-28 it was silence, so the
+   * one thing the game is about cost most of all: by hand a prompt of 50 letters took 15 to 25 points of interest.
+   */
+  typedTalk: 0.5,
+  /** Typing goes on for this long after a key: the pause of somebody who looks for the next one. */
+  typedGapSec: 1,
   /** The microphone's talk counts once its stretch has held this much talk. */
   talkHoldSec: 1,
   /** A stretch of the microphone's talk goes on across a gap this long, and ends after a longer one. */

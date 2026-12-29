@@ -1,5 +1,5 @@
 import { atIn, ball, box, dice, hex, rod, Sink, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
-import { along, water, wet } from './arcs'
+import { along, dips, water, wet } from './arcs'
 import { catcher } from './catch'
 import { courseOf, ground } from './course'
 import { grownTo, taller } from './glitches'
@@ -84,10 +84,7 @@ function stars(m: Sink, o: V3, s: State) {
 /** He goes in, and it goes up all round him; and again when the ox has him. */
 function splash(m: Sink, s: State, f: Fall) {
   const level = water(courseOf(s), f.from)
-  let into = f.hang
-  while (into < f.hit && along(f.mouse, into).up + 0.5 > level) into += 1 / 60
-  let out = f.hit
-  while (out < f.leaves && along(f.mouse, out).up < level) out += 1 / 60
+  const { into, out } = dips(courseOf(s), f)
   for (const [t, big] of [[into, 1], [out, 0.7]] as const) {
     const age = f.time - t
     if (age < 0 || age > 0.75) continue
@@ -130,7 +127,7 @@ export function accents(m: Sink, s: State) {
   const f = s.fall
   if (f) {
     if (f.kind === 'up' || f.by === 'void') return
-    const river = wet(c, f)
+    const river = wet(f)
     if (river) splash(m, s, f)
     // Behind him, so that one sees who it was.
     const p = along(f.mouse, f.hit)

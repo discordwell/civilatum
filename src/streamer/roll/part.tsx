@@ -8,7 +8,7 @@ import { WORKING } from './bugs'
 import { STARTS } from './course'
 import { create, startAt, step } from './engine'
 import { FeelPanel, read, written } from './feel'
-import { KeyHints, PLAYS } from './hints'
+import { hintsFor, KeyHints, PLAYS, tried } from './hints'
 import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { live, switchSound } from './sound'
 import { titled } from './title'
@@ -49,6 +49,7 @@ export default function RollPart() {
   const [open, setOpen] = useState(() => (Object.keys(PANELS) as Panel[]).find((p) => p === query.get('open')) ?? null)
   const [top, setTop] = useState(false)
   const [menu, setMenu] = useState('')
+  const [, setHints] = useState('')
   const [ear] = useState(() => live())
   const keys = useRef(new Set<string>())
   const time = useRef(0)
@@ -118,11 +119,14 @@ export default function RollPart() {
     while (time.current + TICK <= now) {
       time.current += TICK
       if (auto && s.menu && s.menu.age >= IDLE) wake(s)
-      step(s, auto ? bot(s) : { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') })
+      const hands = { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') }
+      if (!auto) tried(s, hands)
+      step(s, auto ? bot(s) : hands)
       if (loud) ear.tick(s)
     }
     if (!loud) ear.hush()
     setMenu(s.menu?.kind ?? (titled(s) ? 'title' : ''))
+    setHints(hintsFor(s).map((h) => h.say).join() + !s.fall)
     if (s.goal && !top && s.tick - s.goalTick! > 90) setTop(true)
     if (auto && s.goal && s.tick - s.goalTick! > 480) climb({ seed: setup.seed + 1 })
     return s
@@ -135,7 +139,7 @@ export default function RollPart() {
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}
       {' '}and {s.falls.length === 1 ? '1 fall' : `${s.falls.length} falls`}. <kbd>R</kbd> again
     </p>}
-    <aside>
+    <aside data-cover>
       <div className="roll-row">
         {(Object.keys(PANELS) as Panel[]).map((p) => (
           <button key={p} className="roll-gear" aria-expanded={open === p} onClick={(e) => { setOpen(open === p ? null : p); e.currentTarget.blur() }}>
