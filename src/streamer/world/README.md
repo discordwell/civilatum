@@ -28,7 +28,7 @@ export const yard: Place = {
   becomes a bridge over water. `wides` and `banks` change it from point to point. A height of its own holds only up to the next point that has one: give the end that has to meet something two of them.
 - **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
 - **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself. With `clear: true` it is lent only while nothing stands
-  between it and him: say so wherever something of yours is as tall as he is.
+  between it and him: say so wherever something of yours is as tall as he is. Draw it up for a wide window: in a narrow one it opens up and turns to him by itself, unless your `eye` takes the `shape` as well.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
   plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.

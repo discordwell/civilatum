@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: cone rally: a race one is in the middle of, and out of the sea with W alone
+
+- **What** (`places/rally/race.ts`): on the grid the first duck stands after 2 s, then one every 1.7 s, at up to 70 m/s (21), and with three there the cones begin to fall; who is late tears along behind at 35 m/s. They like to be 10.5, 7 and
+  4.2 m before him and 15.5 and 19 m behind (`LIKES`, new), 2.4 m to and fro; before it was 0.87 to 1.13 of their speed. Over the last 100 m (110) each does 0.925 of its mean speed (1). It is over on the line (up to 9 m after it), and then they
+  roll at 4.5 m/s for 2.8 s. The kicker throws the cheese up at 5.6 m/s at least (3.1 to 5.6). The zebra's eye waits until he has stood 0.75 s. In the sea with W and no A or D his nose comes round to land within 12 m at 0.7 radians a second
+  (`ride/tuning.ts` `SEA.near`, `turns`, `back`), a rocking log turns him 0.8 less, and out of a splash he faces the way he swam. A bump off somebody who drives on before him is by the difference.
+- **Why**: the first cone fell after 25 s, a duck hid him for up to 20 s in one go, and the last 30 s one was alone. 6 of 24 jumps with W alone fell a metre short. 7 of 123 who held W off the cape never landed.
+- **Expect**: whoever keeps to the road with W held passes the last duck a moment before the line. Somebody who brakes a lot loses the first race by a length and wins the second.
+- **Measured** (scripts, six kinds of drivers, five starts each): first cone after 8 to 9 s; a duck before him 6% of the time (13 to 40), 5.3 s at most; the four that hold W win 20 of 20 by 3 to 9 m, the two others 3 of 10, and after one lost race 10 of 10.
+  No fall in 24 jumps. Round the whole island 215 of 216 are out of the sea within 40 s (200).
+- **What happened**:
+
 ## 2026-12-29: cars on ice, on a steep slope, against a wall; things burst again
 
 - **What**: on ice the wheels still pull at 0.55 of their strength (`ride/car.ts` `CLAWS`), with the bug `iceRoad` at 0.6 (0.06 for both), and there the tail wags (`ride/carbugs.ts` `ICE`). Up a slope over 41 degrees
