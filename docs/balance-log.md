@@ -17,7 +17,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   (`INTRO.fallSec` 4 -> 8, counted from the end of whatever else kept it waiting; `INTRO.afterSec` 1). `SENSES.lineIdleSec` 6 -> 60, and `CLOCK.overLineSec` (30) is gone: midnight waits as long as he is at his sentence, and nothing is earned, spent or lost meanwhile.
 - **Why**: a tester stood before an empty hall with one left, and was hit from behind. Two times ten balls were still at the top when the lesson took the machine away. Six seconds of looking for a word at 11:59 PM ended the day in the middle of his sentence.
 - **Expect**: a first fight one sees coming. Day 1 a few seconds longer for whoever never stops dropping balls. No money in it for anybody.
-- **Measured** (a stranger's hands: he stands, turns to whom he sees, looks about after 2.5 s of nobody; 40 seeds, first wave): the longest while with nobody in sight 2.9 s on average, 5.0 at most, before; 0.6 and 0.6 after. Blows from somebody he did not see: 248 before, none after. Scripted players
+- **Measured** (a stranger's hands: he stands, turns to whom he sees, looks about after 2.5 s of nobody; 40 seeds, first wave): the longest while with nobody in sight 4.4 s on average, 5.0 at most, before; 0.6 and 0.6 after. Blows from somebody he did not see: 337 before, none after. Scripted players
   who drop a ball a second meet the second lesson 4 s later; the days of the others are as they were.
 - **What happened**:
 

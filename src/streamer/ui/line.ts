@@ -110,9 +110,10 @@ function sayReady(s: GameState): Action[] {
   cutTyped(0)
   saidAt = performance.now()
   const r = s.chat.rainbow
-  if (r) return [...sayReadyMade(ready(s), r.name), shut]
+  // Shut first: his hands never left the game for it, and it waits for them only after a line he has typed (senses backAt).
+  if (r) return [shut, ...sayReadyMade(ready(s), r.name)]
   // A call-out is about what the hands do (senses canCallOut). While they rest it is a line like any he types.
-  return canCallOut(s) ? [{ type: 'stream/callout' }, shut] : [...sayReadyMade(ready(s)), shut]
+  return canCallOut(s) ? [{ type: 'stream/callout' }, shut] : [shut, ...sayReadyMade(ready(s))]
 }
 
 /** The same when its time has come: false when the line has been shut meanwhile. */
