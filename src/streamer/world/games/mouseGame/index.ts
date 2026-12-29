@@ -82,7 +82,7 @@ export const mouseGame: Game<Rules> = {
     const mine = deleting.eye(r, s, own) ?? roundOf(r)?.eye?.(r, s, own) ?? null
     return saving.eye(r, s, mine ?? own) ?? mine
   },
-  look: (r, s) => roundOf(r)?.look?.(r, s) ?? null,
+  look: (r, s) => roundOf(r)?.look?.(r, s) ?? { style: 'grey' },
   showing: (_r, s) => s.bugs,
   Over,
 }
