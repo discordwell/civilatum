@@ -54,6 +54,8 @@ export interface CarSpec {
   twirl: number
   /** Into a wall at so many m/s, and he flies out. */
   crash: number
+  /** Where his middle is when he sits in it. */
+  seat: V3
 }
 
 const four = (front: number, back: number, side: number, y: number): readonly V3[] =>
@@ -67,7 +69,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.9, lazy: [2.1, 2.6, 2.7], mass: 6,
     top: 12, pull: 5, brake: 9, back: 2.5, bend: [8.5, 16], hands: 3, grip: 6, hold: 16, lock: 0.75, slide: 0.35, tight: 15,
     swing: 1.15, calm: 0.16, travel: 0.7, lean: 0.022, bow: 0.012, bounce: 0.1, spring: 0.3,
-    hop: [0.35, 0.9], flip: 2.6, twirl: 1.6, crash: 99,
+    hop: [0.35, 0.9], flip: 2.6, twirl: 1.6, crash: 99, seat: [3.2, 3.4, 0],
   },
   // Light as cardboard: it is off the ground more than on it, and nothing hurts it.
   card: {
@@ -76,7 +78,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 0.9, lazy: [1.15, 1.35, 1.5], mass: 0.8,
     top: 18, pull: 11, brake: 17, back: 7, bend: [4.5, 21], hands: 11, grip: 4.5, hold: 24, lock: 0.6, slide: 0.7, tight: 14,
     swing: 2.1, calm: 0.13, travel: 0.5, lean: 0.011, bow: 0.008, bounce: 0.35, spring: 0.95,
-    hop: [0.8, 2.2], flip: 5, twirl: 3.4, crash: 16,
+    hop: [0.8, 2.2], flip: 5, twirl: 3.4, crash: 16, seat: [-0.3, 2, 0],
   },
   // Goes where it looks, and slides when it is told to.
   racer: {
@@ -85,7 +87,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 0.75, lazy: [1.3, 1.6, 1.7], mass: 4,
     top: 30, pull: 8.05, brake: 24, back: 9, bend: [6.5, 22], hands: 10, grip: 9, hold: 34, lock: 0.5, slide: 0.55, tight: 17,
     swing: 1.45, calm: 0.24, travel: 0.6, lean: 0.0085, bow: 0.0065, bounce: 0.12, spring: 0.35,
-    hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 15,
+    hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 15, seat: [-0.4, 1.8, 0],
   },
   // Four springs with a seat on them.
   stunt: {
@@ -94,7 +96,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.4, lazy: [1.4, 1.5, 1.6], mass: 3.5,
     top: 28, pull: 9.5, brake: 20, back: 9, bend: [6, 24], hands: 9, grip: 7, hold: 28, lock: 0.55, slide: 0.6, tight: 17,
     swing: 1.5, calm: 0.1, travel: 1, lean: 0.013, bow: 0.012, bounce: 0.55, spring: 0.55,
-    hop: [1.1, 3.2], flip: 7.4, twirl: 4.6, crash: 14,
+    hop: [1.1, 3.2], flip: 7.4, twirl: 4.6, crash: 14, seat: [-0.4, 2.7, 0],
   },
   // Everything they own is on its roof. It arrives in a bend some time after you do.
   family: {
@@ -104,9 +106,20 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.25, lazy: [1.75, 2.4, 2.6], mass: 7,
     top: 24, pull: 5.6, brake: 14, back: 6, bend: [9, 27], hands: 5, grip: 4.2, hold: 22, lock: 0.5, slide: 0.65, tight: 21,
     swing: 1.05, calm: 0.14, travel: 0.75, lean: 0.021, bow: 0.013, bounce: 0.15, spring: 0.25,
-    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 17,
+    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 17, seat: [0.5, 2.2, 0],
   },
 }
+
+/** What the sliders of the car park move, each 1 as it is meant. */
+export interface CarFeel { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
+export const CARFEEL: CarFeel = { speed: 1, pull: 1, bend: 1, grip: 1, slide: 1, soft: 1, wobble: 1, bounce: 1, hop: 1, flip: 1, weight: 1 }
+
+const numbers = (k: CarSpec, f: CarFeel): CarSpec => ({
+  ...k, top: k.top * f.speed, pull: k.pull * f.pull, bend: [k.bend[0] * f.bend, k.bend[1] * f.bend], grip: k.grip * f.grip, hold: k.hold * f.grip,
+  slide: k.slide * f.slide, swing: k.swing / f.soft, calm: k.calm / f.wobble, lean: k.lean * f.wobble, bow: k.bow * f.wobble, bounce: k.bounce * f.bounce,
+  hop: [k.hop[0] * f.hop, k.hop[1] * f.hop], flip: k.flip * f.flip, twirl: k.twirl * f.flip,
+})
+export const specOf = (c: Car): CarSpec => (c.feel ? numbers(CARS[c.model], c.feel) : CARS[c.model])
 
 export function newCar(model: CarModel, { at, yaw }: Spot): Car {
   return {

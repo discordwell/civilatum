@@ -1,7 +1,7 @@
 import { add, dot, unit } from '../../deadwatch/ending/mesh'
 import { clamp, TAU } from '../../roll/math'
 import type { Car, V3 } from '../types'
-import { DT, type Felt, type Going, type Road } from './car'
+import { DT, type Felt, type Going, type Road } from './carbody'
 import type { CarSpec } from './cars'
 
 /**

@@ -66,7 +66,7 @@ const pushes = (c: number, d: Float64Array, j: number, heavyB = 1) => {
 }
 
 /** `a` is pushed out along n, away from `b` (-1: something that does not give), at the point (x, y, z). */
-export function touch(a: number, b: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, d: number, rubs = 0.5, bounce = -1) {
+export function touch(a: number, b: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, d: number, rubs = 0.6, bounce = -1) {
   if (count >= CONTACTS) return
   const c = count++, k = c * 3, i = a * 3, j = b * 3
   A[c] = a
@@ -112,7 +112,7 @@ export function lands(a: number, g: Ground, x: number, z: number) {
   const above = (px: number, py: number, pz: number) => (px - x) * nx + (py - g.y) * ny + (pz - z) * nz
   const mid = above(P[i], P[i + 1], P[i + 2])
   if (mid > reach[a]) return
-  const ice = g.floor === 'ice' ? 0.05 : 0.6
+  const ice = g.floor === 'ice' ? 0.05 : 0.7
   if (shape[a] === BALL) {
     const d = H[i] - mid
     if (d > 0) touch(a, -1, P[i] - nx * H[i], P[i + 1] - ny * H[i], P[i + 2] - nz * H[i], nx, ny, nz, d, ice)

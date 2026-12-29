@@ -312,6 +312,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
+  /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
+  feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
 
 /** He and what he rides have parted. `ride` writes it, `hero` draws it. */

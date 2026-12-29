@@ -1,16 +1,18 @@
-import { cross, dot, turned, unit, type Frame } from '../../deadwatch/ending/mesh'
+import { dice, type Frame } from '../../deadwatch/ending/mesh'
 import { clamp } from '../../roll/math'
 import type { Loose, LooseKind, Quat, State, V3, World } from '../types'
-import { shovers, type Shover } from './bodies'
-import { DT } from './car'
+import { shovers, type Near, type Shover } from './bodies'
+import { DT } from './carbody'
 import { G } from './cars'
+import { groundAt, touching } from './ground'
+import { say } from './moments'
 import * as pile from './pile'
 
 // Cones, pins, boxes, barrels, balls. What still stands where it stood is not looked at until something comes near it,
 // and what has come to rest sleeps: so a wall of forty boxes stands for ever and costs nothing.
 
 /** Ticks of lying still after which it sleeps. */
-const SLEEPS = 24
+const SLEEPS = 16
 /** At most so many move at once; then the quietest sleep where they are. */
 const AWAKE = 80
 /** Nobody sees it put itself back from so far away, in metres. */
@@ -62,6 +64,25 @@ export function eachLoose(w: World, s: State, see: (kind: LooseKind, f: Frame, i
   })
 }
 
+/**
+ * What is run into at speed does not topple, it bursts: whoever stands near the hit is thrown up and away from it, each his
+ * own way. Nature would push them along in a heap.
+ */
+const BURST = { from: 6, wide: 5.5, on: 0.42, away: 0.34, up: 0.2, spin: 9 }
+
+function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tick: number) {
+  const m = movers.find((o) => Math.hypot(...o.v) === blow)!
+  const way = m.v.map((v) => v / blow)
+  // The middle of the blow lies low, at its front.
+  const d = [0, 1, 2].map((k) => l.at[k] - m.f.o[k] - way[k] * m.half[0] * 0.6 + (k === 1 ? 0.6 : 0))
+  const far = Math.hypot(d[0], d[1], d[2]) || 1
+  const k = clamp(1 - far / BURST.wide) ** 0.7 * blow
+  if (!k) return
+  const [a, b, c, e] = [1, 2, 3, 4].map((n) => dice(i * 7 + tick + n * 31) * 2 - 1)
+  l.v = [0, 1, 2].map((n) => m.v[n] * BURST.on * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away + (n === 1 ? k * BURST.up * (1.3 + b) : 0)) as unknown as V3
+  l.w = [c * BURST.spin, e * BURST.spin, b * BURST.spin]
+}
+
 /** Reads one into the pile. */
 function put(slot: number, kind: LooseKind, at: V3, q: Quat, v: V3, w: V3, still = false) {
   const { P, R, V, W, H } = pile
@@ -91,7 +112,7 @@ function putShover(slot: number, m: Shover) {
   for (let k = 0; k < 3; k++) {
     P[slot * 3 + k] = m.f.o[k]
     V[slot * 3 + k] = m.v[k]
-    W[slot * 3 + k] = 0
+    W[slot * 3 + k] = k === 1 ? m.turn : 0
     H[slot * 3 + k] = m.half[k]
     R[slot * 9 + k] = m.f.x[k]
     R[slot * 9 + 3 + k] = m.f.y[k]
@@ -99,14 +120,15 @@ function putShover(slot: number, m: Shover) {
   }
   pile.light[slot] = m.mass ? 1 / m.mass : 0
   pile.spins[slot] = 0
-  pile.shape[slot] = m.ball ? pile.BALL : pile.BOX
+  pile.shape[slot] = shapes[m.shape]
   pile.gives[slot] = 0.1
-  pile.reach[slot] = m.ball ? m.half[0] : Math.hypot(...m.half)
+  pile.reach[slot] = m.shape === 'ball' ? m.half[0] : Math.hypot(...m.half)
   pile.knock[slot] = 0
   pile.drives[slot] = 1
 }
 
-export function stepLoose(w: World, s: State) {
+/** After the ride has moved: what it runs into flies, and pushes back a little. */
+export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   const n = w.loose.length
   if (!n) return
   const moved = new Map<number, Loose>()
@@ -115,7 +137,8 @@ export function stepLoose(w: World, s: State) {
     moved.set(l.i, l)
     if (l.quiet < SLEEPS) awake.push(l)
   }
-  const movers = shovers(w, s)
+  const movers = shovers(s, near)
+  const stands = near.filter(({ body }) => !body.v)
 
   // Who is near enough to be looked at: everything in the box round all that moves.
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -134,7 +157,7 @@ export function stepLoose(w: World, s: State) {
     const at = l?.at ?? w.loose[i].at, r = far(w.loose[i].kind)
     if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
   }
-  if (!awake.length && !rest.length) return tidy(w, s, moved)
+  if (!awake.length && !rest.length) return tidy(w, s)
 
   // Slots: first what moves by itself, then the movers, then what lies near by.
   pile.clear()
@@ -172,6 +195,7 @@ export function stepLoose(w: World, s: State) {
   const lies = new Map<number, number>()
   for (let k = still; k < slots; k++) lies.set(k, rest[k - still])
   const { P, V } = pile
+  const blow = Math.max(0, ...movers.map((m) => Math.hypot(...m.v)))
   const queue: number[] = []
   for (let k = 0; k < still; k++) queue.push(k)
   while (queue.length) {
@@ -180,12 +204,13 @@ export function stepLoose(w: World, s: State) {
     const speed = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2])
     for (const [b, i] of lies) {
       const over = fresh && P[b * 3 + 1] > P[a * 3 + 1] - 0.05
-      if (!over && speed < 0.4) continue
+      if (!over && speed < 0.9) continue
       if (!pile.meet(a, b, true, over ? 0.05 : 0)) continue
       if (awake.length >= AWAKE + 60) break
-      const { kind, at, q } = w.loose[i]
+      const { kind } = w.loose[i]
       const l = wake(i)
-      put(b, kind, l.at ?? at, l.q ?? q, l.v, l.w)
+      if (blow > BURST.from) burst(l, i, movers, blow, s.tick)
+      put(b, kind, l.at, l.q, l.v, l.w)
       what[b] = l
       lies.delete(b)
       queue.push(b)
@@ -206,11 +231,11 @@ export function stepLoose(w: World, s: State) {
   for (let a = first; a < slots; a++) {
     if (!what[a]) continue
     const l = what[a]!
-    const g = w.solid.under(l.at[0], l.at[1] + 0.3, l.at[2])
+    const g = groundAt(w, stands, l.at[0], l.at[1] + 0.3, l.at[2])
     if (g) pile.lands(a, g, l.at[0], l.at[2])
     const kind = w.loose[l.i].kind
     const r = Math.min(...kind.half)
-    for (const t of w.solid.touch(l.at, r)) if (t.n[1] < 0.7) pile.touch(a, -1, t.at[0], t.at[1], t.at[2], t.n[0], t.n[1], t.n[2], t.deep, 0.4)
+    for (const t of touching(w, stands, l.at, r)) if (t.n[1] < 0.7) pile.touch(a, -1, t.at[0], t.at[1], t.at[2], t.n[0], t.n[1], t.n[2], t.deep, 0.4)
     for (let b = 0; b < slots; b++) {
       // Each pair once, the higher one first.
       if (b === a || (what[b] && b > a)) continue
@@ -218,7 +243,7 @@ export function stepLoose(w: World, s: State) {
       else pile.meet(a, b)
     }
   }
-  const { R, W } = pile
+  const { W } = pile
   pile.settle(DT, () => {
     for (let k = first; k < slots; k++) {
       const l = what[k]
@@ -227,7 +252,6 @@ export function stepLoose(w: World, s: State) {
       l.q = spun(l.q, [W[k * 3], W[k * 3 + 1], W[k * 3 + 2]], DT)
     }
   })
-  void R
 
   // Back out again, and who has come to rest.
   let loudest = 0, loud = -1
@@ -239,7 +263,7 @@ export function stepLoose(w: World, s: State) {
     let v = Math.hypot(V[k * 3], V[k * 3 + 1], V[k * 3 + 2]), turn = Math.hypot(W[k * 3], W[k * 3 + 1], W[k * 3 + 2])
     const rolls = kind.shape === 'ball' ? 0.995 : 0.985
     // Nearly still, it is helped to be quite still.
-    const calm = v < 0.35 && turn * size < 0.35 ? 0.82 : rolls
+    const calm = v < 0.6 && turn * size < 0.6 ? 0.78 : rolls
     for (let j = 0; j < 3; j++) {
       V[k * 3 + j] *= calm === rolls ? 1 : calm
       W[k * 3 + j] = clamp(W[k * 3 + j] * calm, -22, 22)
@@ -248,7 +272,7 @@ export function stepLoose(w: World, s: State) {
     turn *= calm
     l.v = [V[k * 3], V[k * 3 + 1], V[k * 3 + 2]]
     l.w = [W[k * 3], W[k * 3 + 1], W[k * 3 + 2]]
-    l.quiet = v < 0.16 && turn * size < 0.16 ? l.quiet + 1 : 0
+    l.quiet = v < 0.25 && turn * size < 0.25 ? l.quiet + 1 : 0
     if (l.quiet >= SLEEPS) {
       l.v = [0, 0, 0]
       l.w = [0, 0, 0]
@@ -263,13 +287,13 @@ export function stepLoose(w: World, s: State) {
   if (loud >= 0) {
     const l = what[loud]!
     const kind = w.loose[l.i].kind
-    say(s, { kind: 'knock', weight: 1, at: l.at, power: pile.knock[loud], what: kind.noise })
+    say(s, 'knock', 1, l.at, Math.min(1, pile.knock[loud] / 18), kind.noise)
   }
-  tidy(w, s, moved)
+  tidy(w, s)
 }
 
 /** Puts back what has lain about long enough where nobody looks, and what has fallen off the world. */
-function tidy(w: World, s: State, moved: Map<number, Loose>) {
+function tidy(w: World, s: State) {
   if (s.tick % 30 || !s.loose.length) return
   const me = s.fall?.him.at ?? s.ride.at
   const near = (at: V3) => Math.hypot(at[0] - me[0], at[2] - me[2]) < UNSEEN
@@ -278,5 +302,4 @@ function tidy(w: World, s: State, moved: Map<number, Loose>) {
     if (l.at[1] < -80) return false
     return !kind.back || l.quiet < SLEEPS || near(l.at) || near(at) || (l.quiet += 30) < kind.back * 60
   })
-  void moved
 }
