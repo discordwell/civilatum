@@ -13,7 +13,7 @@ import { topOf } from './tower'
 //
 //   find(site, 'pancakes', x, z)                           on the land
 //   find(site, 'crown', x, z, { y: 21.4, abs: true })      on something
-//   find(site, 'golden', x, z, { y: 9, given: (s) => (won(s) ? aboveHim(s) : null) })     a prize
+//   find(site, 'cone', x, z, { y: 9, given: (s) => (won(s) ? aboveHim(s) : null) })     a prize
 //   find(site, 'bowler', 0, 0, { on: 'greg', at: [1.6, 1.9, 0] })   on an actor's first body, and it goes along
 
 const LARGE = 1.75

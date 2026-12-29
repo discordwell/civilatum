@@ -76,7 +76,7 @@ const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP 
 export const racers: Actor<Racers> = {
   id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330,
   begin: () => ({
-    lap: FIRST, pace: 230, held: 0, race: noRace(),
+    lap: FIRST, pace: LAP + 230, held: 0, race: noRace(),
     all: WHO.map((who, i): Racer => ({ who, gone: LAP + 230 - (i * LAP) / 5, side: SIZES[who][3], v: EASY, y: 0, vy: 0, fly: null, air: 1, turn: 0, hit: 0, spin: 0, waits: 0, stops: '', seen: false })),
   }),
   step(me, s, w) {
@@ -128,6 +128,8 @@ export const racers: Actor<Racers> = {
   },
 }
 
+/** Ticks he waits there. */
+const SIGN = 330
 /** The sign that says STOP is from before the road went under. He obeys it. */
 export const STOP = UNDER.from + 2
 
@@ -169,8 +171,8 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   }
   if (r.who === 'cabinet' && !told) {
     const d = ahead(here, STOP)
-    if (d > -0.5 && d < 20 && r.waits < 240) block(STOP + size[0], 'sign')
-    if (r.stops === 'sign' && r.waits >= 240) r.stops = ''
+    if (d > -0.5 && d < 20 && r.waits < SIGN) block(STOP + size[0], 'sign')
+    if (r.stops === 'sign' && r.waits >= SIGN) r.stops = ''
     if (Math.abs(d) > 30) r.waits = 0
   }
   const brake = r.v > 25 ? 26 : 9
@@ -181,6 +183,8 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
 
   // Where on the road: its own side, round whoever stands there, and in the cone the middle.
   let side = told?.stop && ahead(here, told.stop) < 40 && ahead(here, told.stop) > -3 ? GRID[me.race.slots[i]][1] : size[3]
+  // It draws up at the ledge.
+  if (r.who === 'cabinet' && !told && ahead(here, STOP) < 30 && ahead(here, STOP) > -8) side = -4.1
   if (here > TUNNEL.mouth - 12 && here < GAP.to + 4) side *= 1 - clamp((here - TUNNEL.mouth + 12) / 40) * 0.95
   if (him) {
     const d = ahead(here, him.s)
@@ -189,7 +193,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) pass(r, w, s, him.side - r.side, size[1])
     else if (near > 9) r.seen = false
   }
-  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -4 * DT, 4 * DT)
+  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -4 * DT, 4 * DT) * Math.min(1, r.v / 2)
   r.gone += r.v * DT
   r.turn += (r.v * DT) / 0.7
   if (placeOf(r) >= GAP.from && here < GAP.from) {

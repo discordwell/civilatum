@@ -11,6 +11,7 @@ import { frameOf, racers, racersOf } from './racers'
 import { buildStands } from './stands'
 import { tip } from './tip'
 import { buildTrack } from './track'
+import { buildTray } from './tray'
 import { buildTrees } from './trees'
 import { motherStands } from './zebra'
 import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
@@ -53,7 +54,8 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(racers)
     site.actor(keeper)
     motherStands(site)
-    find(site, 'golden', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
+    buildTray(site)
+    find(site, 'cone', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
     site.actor(crowd(seatsOf(site)))
     buildCones(site)
   },
