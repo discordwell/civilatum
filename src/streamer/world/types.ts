@@ -664,6 +664,8 @@ export interface Eye {
   aim: V3
   up: V3
   wide: number
+  /** How much wider than high the picture is: Game.eye gets to know it, for half a window on the desk is narrow. */
+  shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
 }

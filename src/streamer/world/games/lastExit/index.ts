@@ -53,7 +53,7 @@ export const lastExit: Game<Trip> = {
     const c = car(s), round = roundOf(level), tower = newTower()
     tower.up = round.up.map((id) => ({ id, tall: good(id).size[1], weight: good(id).weight }))
     const r: Trip = {
-      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [], lamp: 1e4, paused: false, key: 0,
+      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [], lamp: 1e4, paused: false, taps: 0, tapped: 0, key: 0,
       all: round.list.length ? [...round.list] : [...round.up],
       hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0,
       jump: null, landed: 0, stopped_: 0, chase: null, been: level > 0 || !!(before as Kept | undefined)?.of, odd: newOdd(), again: 0, talk: newTalk(), told: 0, glance: -999, used: { moved: level > 0, turned: level > 0 }, sad: -999,
@@ -128,19 +128,24 @@ export const lastExit: Game<Trip> = {
   },
   key(r, key) {
     if (key.toLowerCase() === 'p') r.paused = !r.paused && !r.stopped_
-    else if (r.paused && (key === 'Enter' || key === ' ')) r.paused = false
-    if (r.paused) return
-    if (r.phase !== 'pack' || key.toLowerCase() !== 'q') return
+    else if (r.paused && (key === 'Enter' || key === ' ')) {
+      r.paused = false
+      r.keys = { ...r.keys, jump: true }
+      return
+    }
+    if (r.paused || r.phase !== 'pack') return
+    if (key === ' ') r.taps = Math.min(r.taps + 1, 6)
+    if (key.toLowerCase() !== 'q') return
     turn(r.boot)
     r.used.turned = true
   },
-  draw(r, sink, s) {
+  draw(r, sink, s, _w, shot) {
     if (r.chase) {
       drawChase(sink, r, s)
       return drawDropped(sink, r, null, s.tick)
     }
     const c = car(s), stands = r.storm.x - depth(r.storm.deep).wall, end = scenery(sink, r, s)
-    wall(sink, r, stands, c.at, s.tick, end, has(s, 'stormAhead') && r.odd.spits < 3 ? r.odd.wall : undefined)
+    wall(sink, r, stands, c.at, s.tick, end, has(s, 'stormAhead') && r.odd.spits < 3 ? r.odd.wall : undefined, shot.w < shot.h * 1.3)
     const tail = sense(s) < 0 ? turned(c.at, c.yaw + Math.PI) : frameOf(c)
     const mouth = reaches(r) ? head(sink, r, [stands, 0, faceAt(r, c.at)], tail, s.tick) : null
     drawDropped(sink, r, mouth, s.tick)

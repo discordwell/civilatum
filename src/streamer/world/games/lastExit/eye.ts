@@ -2,7 +2,7 @@
 import { add, atIn, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, mix, wrap } from '../../../roll/math'
 import type { Car, Eye, State, V3, World } from '../../types'
-import { endEye } from './end'
+import { END, endEye } from './end'
 import { goOf } from './drive'
 import { has, sense } from './odd'
 import type { Trip } from './state'
@@ -52,12 +52,27 @@ function jumpEye(r: Trip, s: State): Eye {
   return { at: add(add(add(c.at, f, far - t * 1.2), side, 5.2), [0, 1, 0], 0.4 + high * 0.16), aim: add(add(c.at, side, -1.6), [0, 1, 0], 3.1 + high * 0.42), up: [0, 1, 0], wide: 0.92 }
 }
 
-export function tripEye(r: Trip, s: State, w: World): Eye {
-  if (r.phase === 'pack') return packEye(r, s)
-  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return waitEye(r, s)
+/** In a narrow window what it is about comes to the middle, by `turns`, and so many times farther away. */
+function fit(e: Eye, shape: number, on: V3, turns: number, far: number): Eye {
+  const k = clamp((1.65 - shape) / 0.75)
+  if (!k) return e
+  const d = sub(e.aim, e.at), to = sub(on, e.at), h = Math.hypot(d[0], d[2]), was = Math.atan2(d[2], d[0])
+  const a = was + wrap(Math.atan2(to[2], to[0]) - was) * turns * k
+  const from = add(on, mul(to, -1 - (far - 1) * k))
+  return { ...e, at: from, aim: add(from, [Math.cos(a) * h, d[1], Math.sin(a) * h]) }
+}
+
+export function tripEye(r: Trip, s: State, w: World, own?: Eye): Eye {
+  const shape = own?.shape ?? 1.78, f = frameOf(s.ride as Car)
+  if (r.phase === 'pack') return fit(packEye(r, s), shape, atIn(f, [-3.6, 2.4, -0.8]), 0.9, 1.1)
+  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return fit(waitEye(r, s), shape, atIn(f, [1, 3.4, 0]), 0.3, 1.45)
   const t0 = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1, end = t0 < 0 ? null : r.chase ? yardEye(t0) : endEye(s, t0)
-  if (end) return end
-  if (r.jump && s.tick - r.jump.tick > 5) return jumpEye(r, s)
+  if (end) return r.chase ? fit(end, shape, end.aim, 0, 1.5) : t0 < END.boot ? fit(end, shape, end.aim, 0, 1.5) : fit(end, shape, atIn(f, [-7, 1.3, 0.2]), 0.8, 1.35)
+  if (r.jump && s.tick - r.jump.tick > 5) return fit(jumpEye(r, s), shape, add(s.ride.at, [0, 4, 0]), 0.6, 1.3)
+  return fit(roadEye(r, s, w), shape, add(s.ride.at, [0, 3 + tall(r.tower) * 0.4, 0]), 0.62, 1.12)
+}
+
+function roadEye(r: Trip, s: State, w: World): Eye {
   const c = s.ride as Car
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
