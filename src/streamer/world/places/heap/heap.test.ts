@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { island } from '../../land/island'
 import { buildNow } from '../../land/build'
+import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import type { Input, State } from '../../types'
 import { climbOf, TOP } from './gate'
@@ -8,7 +8,7 @@ import { climbOf, TOP } from './gate'
 // Two ways over the mountain on which everybody else counts: the game (its goal is the button), the autopilot, and whoever has
 // only one finger.
 
-const w = buildNow(island)
+const w = buildNow(MAPS.island!)
 const run = (s: State, input: Input, until: (s: State) => boolean, seconds: number): number => {
   const from = s.tick
   while (!until(s) && s.tick - from < seconds * 60) step(w, s, input)
