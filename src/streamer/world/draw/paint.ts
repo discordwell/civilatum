@@ -263,7 +263,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const sky = weather(w, eye.at, style)
     const tiles = k.tiles()
     k.map!.ground.finish()
-    k.map!.loose.follow(s)
+    k.map!.loose.follow(s, eye.at)
     k.live.fill(live)
     const corners = live.n / FLOATS
     const dark = shadows(k, sky, view, s.ride.at, live, hero)

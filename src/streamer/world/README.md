@@ -28,6 +28,8 @@ export const yard: Place = {
   becomes a bridge over water. `wides` and `banks` change it from point to point.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
   plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
+- **Things to knock over:** `site.loose(CONE, x, z)` with `CONE CARTON PIN BARREL TYRE BALL` of `ride/things.ts`; they stack, and a wall of them stands for ever and bursts. `loosen(w, s, i, { at, v, w })` (`ride/loose.ts`) sets one anywhere, `home(s, i)` puts it back.
+- **Somebody else in a car:** `rival({ id, way, model, skill, from, draw })`, `ride/rival.ts`: he follows a `Way`, is bumped off it and comes back. `addCar(name, spec)` (`ride/cars.ts`) makes a car of your own, `castPose(car)` (`ride/stance.ts`) stands a vehicle of `cast/` on its wheels.
 - **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
 
 **Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:60,30,170,60,5,120`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
