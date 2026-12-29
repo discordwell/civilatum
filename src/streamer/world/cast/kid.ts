@@ -2,7 +2,8 @@ import { at, blue, gold, hex, lathe, line, puff, red, sides, tau, white, type Fr
 import { doll, type FamilyPose } from './doll'
 
 export function kid(s: Sink, f: Frame, p: FamilyPose & { spin?: number } = {}) {
-  const { head, chest } = doll(s, f, p, red, hex(0x70332b), true)
+  const pose = doll(s, f, p, red, hex(0x70332b), true)
+  const { head, chest } = pose
   const hat = at(head, [0, 0.492, 0], 0, 0.123, 0.083)
   puff(s, hat, [0.628, 0.362, 0.654], blue, p.far ? 6 : 10)
   if (!p.far) {
@@ -12,4 +13,5 @@ export function kid(s: Sink, f: Frame, p: FamilyPose & { spin?: number } = {}) {
     for (const k of sides) puff(s, at(axle, [k * 0.259, 0, 0], 0, 0.336 * k), [0.297, 0.052, 0.123], gold, 7)
     lathe(s, chest, [[0.126, 0.434], [0.246, 0.418]], white, 12, 0, 'none')
   }
+  return { ...pose, crown: at(hat, [0, 0.517, 0]) }
 }

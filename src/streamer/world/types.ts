@@ -185,6 +185,8 @@ export interface LooseKind {
   /** The cheese with him on it weighs 1, a car 4. */
   mass: number
   bounce: number
+  /** How much the air slows it, a second for each m/s. Left out, its size and its mass say. ride/loose.ts */
+  drag?: number
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
@@ -433,6 +435,8 @@ export interface Car {
   bug: Record<string, number>
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
+  /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
+  pulled?: { aside: number; fast: number } | null
   /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
@@ -485,6 +489,8 @@ export interface State {
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
+  slick?: { at: V3; r: number; grip: number; till: number }[]
   /** Everybody who is awake or has been, by their id. */
   cast: Record<string, unknown>
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
