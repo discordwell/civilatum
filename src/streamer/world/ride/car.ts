@@ -6,10 +6,12 @@ import { afterwards, oddly } from './carbugs'
 import { CARS, frameOf, speedOf } from './cars'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
+import { mount } from './rails'
 import { throwOut } from './thrown'
 import { waterAt } from './water'
 
 export { newCar } from './cars'
+export { stepThrown } from './thrown'
 
 /** What a car says in `s.moments`, and what its `power` tells: 0 to 1 where nothing else is said. */
 export const CAR_SAYS = {
@@ -54,7 +56,8 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   // Straight into something that does not give: the car stops and he does not.
   const nose = frameOf(c).x
   const wall = felt.knocks.find((t) => t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
-  if (wall) throwOut(w, s, c, before, wall)
+  if (wall) return throwOut(s, c, before, wall)
+  mount(w, s, c)
 }
 
 /** The world as a car asks for it, with the water to float on. */
