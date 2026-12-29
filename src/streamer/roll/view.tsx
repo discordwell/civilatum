@@ -15,7 +15,7 @@ const BLINK = 9
  * The picture, in a box of any size, and what lies over it: the words, the title, the pause. Whoever holds the run
  * steps it in `frame` and hands the state back; `lit` is the button at the top: this climb can finish the game.
  */
-export function RollView({ frame, lit = false, face = null, press, old }: {
+export function RollView({ frame, lit = false, face = null, press, old, rests }: {
   frame: (now: number) => State
   lit?: boolean
   /** What lies over a corner of it, in CSS pixels of the box. */
@@ -24,12 +24,14 @@ export function RollView({ frame, lit = false, face = null, press, old }: {
   press?: (key: string) => void
   /** CAR GAME (1), for oldBuildOpens. */
   old?: ReactNode
+  /** Nobody looks: after its first picture it draws no more until this is false. */
+  rests?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const words = useRef<Overlay>(null)
   const title = useRef<Overlay>(null)
-  const source = useRef({ frame, lit, face })
-  source.current = { frame, lit, face }
+  const source = useRef({ frame, lit, face, rests })
+  source.current = { frame, lit, face, rests }
   const [s, setState] = useState<State | null>(null)
   const [, setShown] = useState('')
   useEffect(() => {
@@ -52,7 +54,12 @@ export function RollView({ frame, lit = false, face = null, press, old }: {
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let id = 0
     let over: { w: number; h: number; face: Look['face'] } | null = null
+    let ready = false
     const paint = (now: number) => {
+      if (ready && source.current.rests) {
+        id = requestAnimationFrame(paint)
+        return
+      }
       // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
       resize()
       const { clientWidth: w, clientHeight: h } = canvas
@@ -64,6 +71,7 @@ export function RollView({ frame, lit = false, face = null, press, old }: {
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) {
+        ready = true
         const room = { w, h, face: face ?? null }
         words.current?.draw(s, shot, room)
         title.current?.draw(s, shot, room)

@@ -1,3 +1,4 @@
+import { heightAt } from '../solid'
 import type { State, World } from '../types'
 import { beginFall } from './fall'
 import { say } from './moments'
@@ -24,7 +25,9 @@ export function keepSafe(w: World, s: State): void {
   // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle.
   const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
   if (out ? y < -45 : y < lowest(w) - BELOW) return fromSky(w, s, x / 2, z / 2)
-  if ( (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
+  // In the sea with the land over his head: he has slipped through a crack.
+  const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3
+  if (cellar || (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
 }
 
 const depths = new WeakMap<World, number>()

@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { ComponentType, FC } from 'react'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -70,6 +70,10 @@ export interface Place {
   light?: Partial<Weather>
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
+  /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
+   * By places/heap, whose top is the climb of roll/. */
+  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
+  covers?(s: State): boolean
 }
 
 /**
@@ -94,6 +98,10 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
+  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
+  bank?(x: number, z: number): number
+  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
+  reach?: number
 }
 
 export interface MapDef {
@@ -488,6 +496,8 @@ export interface State {
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
+  style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
   odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
