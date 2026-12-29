@@ -100,14 +100,14 @@ const lately = (s: GameState, kind: Does['do'] | null, sec: number): boolean =>
 
 /** Of the kinds one sees, the one that has come least, and of those the one that came longest ago. */
 function seenNext(s: GameState): Allowed | null {
-  const rows = ALLOWED.filter((x) => x.does && x.id !== HELLO && !usedUp(s, x.id) && can(s, x.does))
+  // More of him come one after the other.
+  const guy = ALLOWED.find((x) => x.does?.do === 'guy' && !usedUp(s, x.id))
+  const rows = ALLOWED.filter((x) => x.does && x.id !== HELLO && !usedUp(s, x.id) && (x.does.do !== 'guy' || x === guy) && can(s, x.does))
   if (rows.length === 0) return null
   const came = s.agents.own.map((o) => doesOf(o.id)?.do)
   const rank = (d: Does): number => came.filter((k) => k === d.do).length * 1000 + came.lastIndexOf(d.do)
   const least = Math.min(...rows.map((x) => rank(x.does!)))
-  const those = rows.filter((x) => rank(x.does!) === least)
-  // More of him come one after the other.
-  return those[0]!.does!.do === 'guy' ? those[0]! : pick(s.agents.dice, those)
+  return pick(s.agents.dice, rows.filter((x) => rank(x.does!) === least))
 }
 
 /** Something about his work: about what he is on, half the time, while there is something. */

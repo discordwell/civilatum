@@ -1,6 +1,7 @@
 // The postage stamp of everybody who writes: a small drawing on their colour, known at a glance on a closed envelope, on
 // their letter and on the letters behind it. No real logo: a real company has a thing in its place. A sender with no
 // drawing yet has their initial.
+import { Fragment } from 'react'
 import type { ReactElement } from 'react'
 import { SITE_BRAND } from '../../../content/login'
 import { ROSTER } from '../../../content/mail'
@@ -488,7 +489,7 @@ export function Stamp({ d, live = false }: { d: Sender; live?: boolean }) {
         <path d={EDGE} fill="#fdfbf3" />
         <g transform="translate(5 5) scale(.95)">
           <rect width="40" height="40" fill={groundOf(d)} />
-          {!guest && (sign ? sign.art : t(initialOf(d), 20, 30, 28, '#fff'))}
+          {!guest && (sign ? sign.art.map((part, i) => <Fragment key={i}>{part}</Fragment>) : t(initialOf(d), 20, 30, 28, '#fff'))}
         </g>
       </svg>
       {guest && <Vtuber who={guest.id} cut label={guest.id} mood="happy" at={live ? undefined : 0.5} />}
