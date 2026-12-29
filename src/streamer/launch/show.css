@@ -56,3 +56,12 @@
   width: 1cqw;
   height: 1cqw;
 }
+.ln-glass > .world-view {
+  position: absolute;
+  inset: 0;
+}
+.ln-lamp {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 15cqw 17cqw at var(--x) var(--y), #0d032400 62%, #0d0324d9 100%);
+}

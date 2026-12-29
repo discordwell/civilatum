@@ -1,11 +1,13 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
 import { Sky, Shower } from './Sky'
+import type { Run } from './island/stage'
 import { useStill } from './still'
 import { Summit } from './Summit'
 import { climb, launch, playingNow } from './timing'
+import { useIsland } from './useIsland'
 import './show.css'
 
 export interface LaunchShowProps {
@@ -14,6 +16,8 @@ export interface LaunchShowProps {
   viewers: number
   playing: number
   face: ReactNode
+  /** Who stands up there: his hats, and who watches. */
+  run?: Run & { level?: number }
 }
 
 /** What is drawn: the second it looks like, and how many the counter says. */
@@ -51,21 +55,21 @@ function Counter({ id, at, count }: Drawn & { id: string }) {
   </g>
 }
 
-function Picture({ at, count, playing }: Drawn & { playing: number }) {
+/** The title, which falls on it, and the counter. `drawn`: the whole picture is, and not only these. */
+function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn: boolean }) {
   const id = useId()
   const hit = at - launch.slam
   const stamp = progress(at, .61, launch.title - .61)
   const pan = out(progress(at, 1.93, .62))
   const size = (.91 - pan * .38) * (1 + .72 * (1 - stamp ** 2))
-  const dark = hit >= 0 ? 0 : out(progress(at, launch.stick, .2))
+  const dark = hit >= 0 || !drawn ? 0 : out(progress(at, launch.stick, .2))
   const flash = hit < 0 ? 0 : 1 - out(progress(hit, .03, .31))
   const zoom = 1 - out(progress(hit, 0, .31))
   return <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet" role="img"
     aria-label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
-    <Sky id={id} at={at}/>
-    <Shower at={at}/>
+    {drawn && <><Sky id={id} at={at}/><Shower at={at}/></>}
     <g transform={hit < 0 ? undefined : `translate(440 290) scale(${1 + zoom * .12}) translate(-440 -290)`}>
-      <Summit id={id} at={at} pan={pan}/>
+      {drawn && <Summit id={id} at={at} pan={pan}/>}
       {stamp > 0 && <g transform={`translate(${319 - 114 * pan} ${331 - 186 * pan})
         rotate(${-7 + pan * 2}) scale(${size}) translate(-300 -150)`} opacity={out(stamp)}>
         <Logo id={id} at={Math.max(.23, at - launch.badge + .47)} beta={false} narrow={false}/>
@@ -93,8 +97,18 @@ const STILLS = [
 ] as const
 const stillAt = (at: number) => STILLS.find(([from]) => at >= from)![1]
 
+/** 999,999: the light goes out, but for one lamp, and that is on Greg. */
+function Lamp({ at, on }: { at: number; on: { x: number; y: number } | null }) {
+  const dark = at < launch.slam ? out(progress(at, launch.stick, .16)) : 0
+  if (!dark || !on) return null
+  return <div className="ln-lamp" style={{ opacity: dark, '--x': `${on.x}px`, '--y': `${on.y}px` } as CSSProperties}/>
+}
+
 export function LaunchShow(props: LaunchShowProps) {
-  const at = useStill() ? stillAt(props.at) : props.at
+  const still = useStill()
+  const at = still ? stillAt(props.at) : props.at
+  const { run = { seed: 1, hats: [] } } = props
+  const island = useIsland(props.at, run.level ?? 0, still)
   const cut = progress(at, launch.cut, launch.line - launch.cut)
   const shock = (start: number, span: number) => at < start ? 0 : 1 - out(progress(at, start, span))
   const jolt = 17 * shock(launch.press, .4) + 11 * shock(launch.title, .3) + 22 * shock(launch.slam, .58)
@@ -104,7 +118,10 @@ export function LaunchShow(props: LaunchShowProps) {
       transform: `${move} scale(${1 + jolt * .004}, ${1 + jolt * .004 - .996 * cut ** 3})`,
       filter: cut > 0 ? `brightness(${1 + cut ** 4 * 2}) saturate(${1 - cut})` : undefined,
     }}>
-      <Picture at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
+      {island && <island.Island g={island.g} at={at} run={run}>
+        {(_shot, greg) => <Lamp at={at} on={greg}/>}
+      </island.Island>}
+      <Picture drawn={!island} at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
       <div className="ln-face">{props.face}</div>
     </div>}
     {at >= launch.cut && <SwitchOff at={at}/>}

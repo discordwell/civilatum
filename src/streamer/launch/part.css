@@ -62,3 +62,9 @@
   gap: .23em;
   align-items: center;
 }
+/* Alone in the window it takes the window's shape. */
+.ln-part[data-solo='true'] .ln-monitor {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}

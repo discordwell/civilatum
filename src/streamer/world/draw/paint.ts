@@ -232,7 +232,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
-    k.map!.crowds.follow(w, s)
+    k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.live.fill(live, hero)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
