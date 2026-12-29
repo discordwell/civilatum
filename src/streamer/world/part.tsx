@@ -1,6 +1,7 @@
 // ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
 //   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7  &bot=1 the autopilot
-//   &play=bigCheese a game with its rules (games/index.ts), &level=2, &slow=4 at a quarter of the speed, to film it
+//   &play=bigCheese a game with its rules (games/index.ts), &level=2
+//   &mute=1 without sound
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
@@ -8,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
+import { ownOut } from './noise/own'
 import { create, eyeOf, step } from './ride'
 import { CarPanel } from './ride/carfeel'
 import { FeelPanel, readFeel } from './ride/feel'
@@ -18,7 +20,7 @@ import { WorldView, type Lever } from './view'
 
 const query = new URLSearchParams(location.search)
 const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
-const TICK = (1000 / 60) * Number(query.get('slow') ?? 1)
+const TICK = 1000 / 60
 const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
 const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'
 const num = (key: string): number | undefined => (query.get(key) ? Number(query.get(key)) : undefined)
@@ -105,12 +107,15 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const time = useRef(0)
   const lever = useRef<Lever | null>(null)
   const auto = useRef(pilot())
+  // Sound opens with the first key; &mute=1 is without. On this page one hears the autopilot too.
+  const [loud] = useState(ownOut)
+  useEffect(() => () => loud.close(), [loud])
   const hands = (): Input => (game ? game.bot(run.current.game, run.current, world) : auto.current(world, run.current))
   const [bot, setBot] = useState(query.get('bot') === '1')
   const [still, setStill] = useState(query.get('still') === '1')
   const [open, setOpen] = useState(false)
   const [named, setNamed] = useState(false)
-  const [look, setLook] = useState<Look>({ style: STYLES.find((s) => s === query.get('style')) ?? game?.style ?? 'trash', finish: pairs(query.get('finish')) })
+  const [look, setLook] = useState<Look>({ style: (STYLES.find((s) => s === query.get('style'))) ?? 'trash', finish: pairs(query.get('finish')) })
   const bare = query.get('bare') === '1'
   const [w, h] = [num('w'), num('h')]
   const face = w && h && !bare ? { x: w * 0.7875, y: h * 0.533, w: w * 0.2125, h: h * 0.467 } : null
@@ -215,7 +220,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
 
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
-      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, face }} changes={game?.look && ((s) => game.look!(s.game, s, world))} still={still} lever={lever}
+      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
+        sound={query.get('mute') === '1' ? undefined : loud.out} hear={game?.hear && ((s) => game.hear!(s.game, s, world))}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
         him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>
         {(s, shot) => <>

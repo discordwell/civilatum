@@ -14,7 +14,7 @@ export function shoutFor(m: Moment, s: State): Shout | null {
   if (kind === 'thunk') return weight > 1 ? ['THUNK', 0.115] : null
   if (kind === 'boing' || kind === 'bounce') return power > 0.35 && weight > 1 ? ['BOING', 0.1 + 0.08 * power] : null
   if (kind === 'squeak') return s.ride.kind === 'car' ? ['HONK', 0.115] : null
-  if (kind === 'whack') return ['WHACK', 0.08 + 0.05 * power]
+  if (kind === 'knock') return power > 0.55 && (m.what === 'wood' || m.what === 'metal') ? ['WHACK', 0.08 + 0.05 * power] : null
   if (kind === 'bump') return weight > 1 ? ['BONK', 0.08 + 0.05 * power] : null
   if (kind === 'splash') return power > 0.3 ? ['SPLASH', 0.15] : null
   if (kind === 'land') return power > 0.8 ? ['THUD', 0.13] : null

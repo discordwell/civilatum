@@ -26,15 +26,15 @@ function rings(d: string): P2[][] {
     else if (op === 'V') n.forEach((v) => to(x, v))
     else if (op === 'Q') for (let i = 0; i < n.length; i += 4) {
       const [a, b] = [x, y], [c, e, u, v] = n.slice(i, i + 4)
-      const steps = Math.hypot(u - a, v - b) > 24 ? 4 : 2
+      const steps = Math.hypot(u - a, v - b) > 24 ? 5 : 3
       for (let k = 1; k <= steps; k++) {
         const t = k / steps, s = 1 - t
         to(s * s * a + 2 * s * t * c + t * t * u, s * s * b + 2 * s * t * e + t * t * v)
       }
     } else if (op === 'C') for (let i = 0; i < n.length; i += 6) {
       const [a, b] = [x, y], [c, e, g, h, u, v] = n.slice(i, i + 6)
-      for (let k = 1; k <= 6; k++) {
-        const t = k / 6, s = 1 - t
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8, s = 1 - t
         to(s ** 3 * a + 3 * s * s * t * c + 3 * s * t * t * g + t ** 3 * u, s ** 3 * b + 3 * s * s * t * e + 3 * s * t * t * h + t ** 3 * v)
       }
     }
@@ -63,13 +63,15 @@ export function edgeOf([x, y]: P2, { edge, holes }: Shape): number {
 }
 
 const made = new Map<string, Outline>()
-/** One nobody has cut yet is a question mark. Small letters are capitals here. */
+/** One nobody has cut yet is a question mark. Small letters are capitals here. `d`: another drawing of it, of any size. */
 export function outline(char: string, d?: string): Outline {
   const key = d ?? char
   let o = made.get(key)
   if (!o) {
     const l = LETTERS[char.toUpperCase()] ?? LETTERS['?']
-    const all = rings(d ?? l.d).map((r) => r.map(([x, y]): P2 => [(x - l.from) / 131, (131 - y) / 131]))
+    const raw = rings(d ?? l.d), ys = raw.flat().map((p) => p[1])
+    const [top, high] = d ? [Math.min(...ys), Math.max(...ys) - Math.min(...ys)] : [0, 131]
+    const all = raw.map((r) => r.map(([x, y]): P2 => [x / high, 1 - (y - top) / high]))
     const edges = all.filter((r) => !all.some((q) => q !== r && within(r[0], q)))
     const left = Math.min(...edges.flat().map((p) => p[0])), right = Math.max(...edges.flat().map((p) => p[0])), mid = (left + right) / 2
     const shift = (r: P2[]) => r.map(([x, y]): P2 => [x - mid, y])
