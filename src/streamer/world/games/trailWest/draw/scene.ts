@@ -5,7 +5,7 @@ import { frameOf } from '../../../ride/cars'
 import type { Car, Shot, State } from '../../../types'
 import { aboard, pegFrame } from '../crew'
 import { ROUND } from '../float'
-import { LOOKS } from '../game'
+import { HOUR, LOOKS, WEST } from '../game'
 import { flight } from '../leaps'
 import { drift, EGA, WATER } from '../map'
 import { sagOf } from '../river'
@@ -128,7 +128,7 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
     const f = stand(o.at, o.yaw)
     if (o.no === 1) wishes(r, st, p, f, eye)
     else p.turn = 0.2 * Math.sin(now / 60 + o.no)
-    if (r.now === 'west' && r.t > 330 + o.no * 5) looks(p, f, eye, ease((r.t - 330 - o.no * 5) / 14))
+    if (r.now === 'west') looks(p, f, eye, ease((r.t - WEST.look - o.no * 5) / 14))
     ox(s, f, p)
     if (o.no === 1 || o.no < 4) reins(s, f, c, r)
     return
@@ -188,17 +188,17 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
   const now = st.tick
   const round = r.now === 'floats' ? r.float.round : null
   // The sun has jumped: they look up. Greg flies over them: they duck.
-  const up = clamp(1 - ((now % 540) - 40) / 20) * (now > 540 ? 1 : 0)
+  const up = clamp(1 - ((now % HOUR) - 40) / 20) * (now > HOUR && now < 13 * HOUR ? 1 : 0)
   const greg = r.oxen[0]!
   const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : r.now === 'floats' ? r.float.crouch * 0.5 : 0
   aboard(r.pegs).forEach((p, i) => {
     const g = pegFrame(f, p, i, lean, r.room)
     const [turn] = to(g, eye)
-    const seen = round && round.t < ROUND.falls ? ease((round.t - 4) / 6) : 0
+    const seen = round && round.t < ROUND.falls ? ease((round.t - 4) / 6) : r.now === 'west' ? ease((r.t - WEST.look - 30 - p.who * 3) / 10) : 0
     const away = p.z > 0 ? -0.5 : 0.5
     const h = at(g, [0, 0, 0], away * Math.abs(p.z) + (clamp(turn, -3, 3) - away) * seen, 0, 0.5 * up)
     const airs = p.h > 0.15 ? 1 : 0
-    peg(s, h, p.who, { fear: Math.max(seen, airs, Math.abs(lean) > 0.55 ? 1 : 0), blink: (now + p.who * 37) % 190 < 6, squash: duck })
+    peg(s, h, p.who, { fear: Math.max(round ? seen : 0, airs, Math.abs(lean) > 0.55 ? 1 : 0), blink: (now + p.who * 37) % 190 < 6, squash: duck })
     // The rope he hangs on.
     if (Math.abs(p.z) > 0.7 && !round) line(s, GROUND, atIn(g, [0, 0.75, 0]), atIn(f, [(i - 1.5) * 1.8 - 1.2, 5, 0]), 0.05, EGA.black, 4)
     for (let k = 0; k < p.fish; k++) fish(s, at(h, [0, 1.5 + k * 0.26, 0], 0.7 + k), 0.75, 0.5 * Math.sin(now / 4 + k))

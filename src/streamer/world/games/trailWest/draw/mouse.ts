@@ -5,6 +5,7 @@ import { at, lathe } from '../../../../roll/props/kit'
 import { mouse as him } from '../../../hero/mouse'
 import type { Car, Shot, State } from '../../../types'
 import { ROUND } from '../float'
+import { WEST } from '../game'
 import { EGA } from '../map'
 import type { Run } from '../run'
 import { BENCH } from './wagon'
@@ -29,8 +30,9 @@ export function mouse(s: Sink, f: Frame, st: State, r: Run, shot: Shot): void {
     const u = ease((round.t - 2) / 7)
     Object.assign(p, { turn: clamp(turn, -2.6, 2.6) * u, nod: nod * u, wide: u, mouth: 0.4 * u, ears: 1 })
   }
-  // At the very beginning, and at the end of it all, he looks at you as well.
-  if (r.now === 'west' && r.t > 340) Object.assign(p, { turn: clamp(turn, -2.6, 2.6) * ease((r.t - 340) / 14), nod: nod * ease((r.t - 340) / 14) })
+  // At the end of it all he looks at you as well.
+  const end = r.now === 'west' ? ease((r.t - WEST.look - 60) / 14) : 0
+  if (end) Object.assign(p, { turn: clamp(turn, -2.6, 2.6) * end, nod: nod * end })
   // His hat is a size too big for him, and yellow, or nobody would find him between all those oxen.
   const lid = at(him(s, st, seat, p, -1), [0, -0.42, 0])
   lathe(s, lid, [[0, 0.95], [0.1, 0.92]], EGA.yellow, 12)

@@ -17,8 +17,10 @@ import { lines, once, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
 
-/** Hours last nine seconds; after twelve it is night. */
-export const HOUR = 540
+/** Hours last seven and a half seconds; after twelve it is night. Who does not dawdle rides over the last crests into the sunset. */
+export const HOUR = 450
+/** On the grey plate: he rolls out, the line, nothing, the other line, everybody looks at you, the list. */
+export const WEST = { reached: 130, nothing: 320, look: 345, list: 500 }
 /** At the bank: he looks at the water, at you, at the water, at you. Then he leaps. */
 export const LOOKS = { you: 44, water: 78, sure: 98, leaps: 126 }
 
@@ -142,9 +144,9 @@ function heads(r: Run, w: World, c: Car): void {
 
 function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   road(r, s, w, key)
-  if (r.t === 110) tell(r, s, 'YOU HAVE REACHED THE WEST.')
-  if (r.t === 300) tell(r, s, 'THERE IS NOTHING HERE YET.')
-  if (r.t !== 450) return
+  if (r.t === WEST.reached) tell(r, s, 'YOU HAVE REACHED THE WEST.')
+  if (r.t === WEST.nothing) tell(r, s, 'THERE IS NOTHING HERE YET.')
+  if (r.t !== WEST.list) return
   const ashore = r.pegs.filter((p) => p.where === 'roof').length
   const fish = r.pegs.reduce((n, p) => n + p.fish, 0)
   r.list = [

@@ -73,6 +73,7 @@ function names(r: Run, s: State, shot: Shot, dot: Dot): void {
 function list(r: Run, s: State, box: (x0: number, y0: number, x1: number, y1: number, c: number) => void, write: (text: string, x: number, y: number, c: number) => void): void {
   const n = r.list.filter((l) => l.tick <= s.tick).length
   if (!n) return
-  box(4, 20, 4 + 6 * 23 + 6, 26 + n * 11, BLACK)
-  r.list.slice(0, n).forEach((l, i) => write(l.text, 9, 25 + i * 11, i ? WHITE : YELLOW))
+  const wide = Math.max(...r.list.map((l) => long(l.text))) + 10
+  box(WIDE - 6 - wide, 17, WIDE - 6, 22 + n * 11, BLACK)
+  r.list.slice(0, n).forEach((l, i) => write(l.text, WIDE - 1 - wide, 22 + i * 11, i ? WHITE : YELLOW))
 }

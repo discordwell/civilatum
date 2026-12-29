@@ -16,8 +16,8 @@ const FIRST: View = { round: 0.3, far: 20, up: 12.8, aim: 6.2, ahead: 5 }
 const SHED: View = { round: 0.14, far: 14.5, up: 5.6, aim: 4.4, ahead: 4 }
 const river = (n: number, close: number): View =>
   ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 2.7 + 0.42 * TALL * n, ahead: 0 })
-/** On the grey plate it goes far back: he is very small there, and there is nothing. */
-const NOTHING: View = { round: 0.5, far: 21, up: 8, aim: 3.4, ahead: 2 }
+/** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
+const NOTHING: View = { round: 1.5, far: 25, up: 7.5, aim: 5.4, ahead: 5.5 }
 
 interface Cam extends View { tick: number; yaw: number; at: [number, number, number] }
 const cams = new WeakMap<object, Cam>()
@@ -45,7 +45,7 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
     const near = (k: number) => 1 - Math.exp(-gone * DT * k)
     m.yaw += wrap(c.yaw - m.yaw) * near(1.8)
     m.at = [mix(m.at[0], goal[0], near(9)), mix(m.at[1], goal[1], near(5)), mix(m.at[2], goal[2], near(9))]
-    const soon = want === SHED ? 2.4 : want.far < m.far && r.float.round ? 7 : 1.5
+    const soon = want === SHED ? 2.4 : want === NOTHING ? 0.9 : want.far < m.far && r.float.round ? 7 : 1.5
     for (const k of ['round', 'far', 'up', 'aim', 'ahead'] as const) m[k] = mix(m[k], want[k], near(soon))
     m.tick = s.tick
   }
@@ -55,7 +55,7 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
   const o: V3 = [m.at[0] + back[0] * m.far, m.at[1] + m.up, m.at[2] + back[2] * m.far]
   const g = w.solid.under(o[0], o[1] + 1, o[2])?.y ?? -99
   // He stands in the left half: the streamer's face lies over the lower right.
-  const off = m.far * 0.17 * clamp((m.round + 0.4) / 0.9)
+  const off = m.far * 0.17 * clamp((m.round + 0.4) / 0.9) * clamp((1.9 - m.round) / 0.6)
   return {
     at: [o[0], Math.max(o[1], g + 2), o[2]], aim: [m.at[0] + go[0] + back[2] * off, m.at[1] + m.aim, m.at[2] + go[2] - back[0] * off],
     up: [0, 1, 0], wide: 0.86,
