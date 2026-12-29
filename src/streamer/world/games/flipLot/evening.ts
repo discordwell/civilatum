@@ -1,7 +1,7 @@
 import { wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
-import { CANVAS, DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
+import { CANVAS, DOWN, edge, F, LIP, LOT, RAMP } from '../../places/flips/plan'
 import { bestBoard, type BoardState } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
 import { diceOf } from '../../ride/dice'
@@ -197,8 +197,8 @@ function round(r: Evening, s: State, w: World, c: Car): void {
 /** Four seconds of pushing and not getting away: he comes down out of the sky, onto the canvas. */
 function unhook(r: Evening, s: State, c: Car, key: Input): void {
   const h = r.hangs, [x, y, z] = c.at
-  // And whoever has come down beyond the rim does not have to push first.
-  const out = !s.fall && !s.held && edge(x, z) > 9 && y < F + 5
+  // And whoever has come down beyond the rim does not have to push first. Right behind it, only once he is lower than its lip.
+  const e = edge(x, z), out = !s.fall && !s.held && e > LIP + 1 && y < F + (e > 9 ? 5 : 3)
   // Straight up and down on the canvas he gets somewhere too.
   if (!out && (Math.hypot(x - h.x, y - h.y, z - h.z) > 3 || s.fall || s.held || s.rail)) return void Object.assign(h, { x, y, z, t: 0 })
   if (key.drive || key.lean) h.t++

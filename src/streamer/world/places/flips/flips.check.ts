@@ -6,6 +6,7 @@ import type { Input, State } from '../../types'
 import type { CanvasState } from './canvas'
 import { flipsThen } from './index'
 import { BOX, CANVAS, F, LOOP, PINS, PIPE, SEESAW, SEESAWS } from './plan'
+import { SPOT } from './sky-car'
 
 const began = performance.now()
 const later = buildNow(MAPS.flips)
@@ -60,6 +61,8 @@ watch('pipe, cheese, pumped', [PIPE.x0 + 20, 0, PIPE.z], -N, 'wheel', 40, (s) =>
 })
 watch('seesaws, cheese, fast', [SEESAWS[1].x - 10.5, 0, SEESAW.z], 0, 'wheel', 12, () => W)
 watch('seesaws, cheese, slowly', [SEESAWS[1].x - 9, 0, SEESAW.z], 0, 'wheel', 12, (s) => ({ drive: s.ride.v < 2.5 ? 1 : 0 }))
+watch('ramp, seesaws, the anvil, W from the gate\'s side', [166, 0, SEESAW.z], 0, 'wheel', 14, () => W)
+watch('under the car', [SPOT[0], 1.2, SPOT[1]], 0.6, 'wheel', 12, () => ({}))
 watch('seesaw, the anvil', [SEESAWS[0].x + 12, 0, SEESAW.z], Math.PI, 'wheel', 8, () => W)
 watch('box, cheese, four bumps', [BOX.x, 0, BOX.z + 8], N, 'wheel', 24, (s) => ({ drive: s.ride.at[2] > BOX.z + 6 || s.input.drive > 0 && s.ride.v > 0 ? 1 : s.ride.v < -1 ? -1 : 1 }))
 watch('the secret', [CANVAS.x - 6, 1.2, CANVAS.z], 0, 'wheel', 40, (s) => ({ drive: s.tick < 325 ? 0 : s.ride.at[0] < 199.5 && s.tick < 500 ? 1 : 0 }), (s) => { (s.cast['flips.box'] as { dial: number }).dial = 30; (s.cast['flips.canvas'] as CanvasState).gives = 1.41; say(s, 'x', 0, [0, 0, 0]) })
