@@ -110,7 +110,7 @@ const SPECIALS = {
 export type Special = keyof typeof SPECIALS
 export const SPECIAL_IDS = Object.keys(SPECIALS) as Special[]
 const LOUD: Partial<Record<Special, number>> = {
-  tonk: -23, bang: -18, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -27, leap: -23, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
+  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -27, leap: -23, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
 }
 function special(id: Special, take: number, power: number): Wave {
   const [n, k] = [id === 'tk' ? 0 : ((take % 3) + 3) % 3, id === 'boing' ? Math.round(Math.min(1, power) * 3) / 3 : 1]
