@@ -45,7 +45,8 @@ void main(){
   vec2 uv=((P.xz+lay.x)/lay.y+.5)/lay.z;
   vec2 off=abs(uv-.5);
   float floor_=texture(bed,uv).b;
-  float deep=max(off.x,off.y)>.5?30.:P.y-floor_;
+  // Where the land ends the sea is deep, and gets there without a step.
+  float deep=mix(P.y-floor_,30.,smoothstep(.46,.5,max(off.x,off.y)));
   float ripple=blots(P.xz/11.+time*.012).g+blots(P.zx/7.-time*.017).b-1.;
   vec3 c;
 #if AS_GREY

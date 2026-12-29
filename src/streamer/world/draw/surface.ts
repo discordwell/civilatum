@@ -101,16 +101,14 @@ float squares(vec2 p){
   return smoothstep(-.03,.03,s.x*s.y);
 }
 #ifdef FRAGMENT
-/** Whether this corner of the screen is left open, so that one sees him behind it. */
-bool open(vec3 p){
-  if(heart.w<.5) return false;
+/** How much of it is left out, in a fine pattern, so that one sees him behind it. */
+float thinned(vec3 p){
+  if(heart.w<.5) return 0.;
   vec3 a=heart.xyz-eye, q=p-eye;
   float l=max(length(a),.01), t=dot(q,a)/l;
-  if(t<.2||t>l-1.1) return false;
+  if(t<.2||t>l-1.1) return 0.;
   float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
-  ivec2 b=ivec2(gl_FragCoord.xy)>>int(sizes.z<.0012);
-  int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
-  return k*.84>(float(m)+.5)/16.;
+  return k*.84;
 }
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
@@ -260,7 +258,12 @@ void main(){
 #endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
 #ifndef HERO
-  if((airy>.5||K==LEAVES||K==CLOTH)&&open(P)) discard;
+  float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  if(gone>0.){
+    ivec2 b=ivec2(gl_FragCoord.xy);
+    int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
+    if(gone>(float(m)+.5)/16.) discard;
+  }
 #endif
   float ahead=min(finished(P,D),eatenHere(P));
 #if AS_GREY
@@ -369,6 +372,7 @@ void main(){
   lit=K==GLOW?mix(lit,air,.25):air;
   if(raw) ink=.62;
   if(pale>0.) ink*=.7;
+  if(gone>0.) ink=0.;
   color=vec4(lit,.5*ink);
 #endif
 }`
