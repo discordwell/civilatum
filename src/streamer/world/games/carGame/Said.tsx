@@ -57,7 +57,7 @@ export function Said({ m, tick, x, y, far, shot }: { m: Mouth; tick: number; x: 
   // it began, so there has to be room for all it will grow to.
   const long = wide * size
   if (side.current.tick !== m.tick) {
-    const most = Math.max(long, Math.min(shot.w * 0.4, (lined(m.kind === 'box' ? 'bobobobob' : spell(m, 200)).wide / 11.4) * size))
+    const most = Math.max(long, Math.min(shot.w * 0.4, (lined(m.kind === 'box' ? 'bobobobobob' : spell(m, 200)).wide / 11.4) * size))
     side.current = { tick: m.tick, right: x + size * 0.55 + most < (y > shot.h * 0.42 ? shot.w * 0.78 : shot.w - 10) }
   }
   const { right } = side.current
