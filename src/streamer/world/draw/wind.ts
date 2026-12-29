@@ -62,6 +62,15 @@ export function wind(gl: WebGL2RenderingContext) {
       gl.uniform1i(p.at('wind'), 10)
       gl.uniform3f(p.at('windAt'), ...at)
     },
+    /**
+     * For a pass in which nothing bends, a shadow's: the sampler has to have a texture of its kind all the same. Left alone it read whatever slot 0 held, in the first
+     * picture a shadow map, and WebGL dropped every tree out of the shadows, which are then kept until the eye has gone ten metres (2026-12-29).
+     */
+    calm(p: Pass) {
+      if (!p.at('wind')) return
+      bindTexture(gl, 10, tex)
+      gl.uniform1i(p.at('wind'), 10)
+    },
     dispose() { gl.deleteTexture(tex) },
   }
 }

@@ -6,7 +6,7 @@ import type { Car, Input, State, V3, World } from '../../types'
 import { toss } from './crew'
 import { DAISIES, EDGE, east, GATE, land, lane, PLATE, SHEDS, SIGN, west } from './course'
 import type { Goods, Ox, Run } from './run'
-import { tell } from './words'
+import { hush, tell } from './words'
 
 // On dry land: Greg and whoever has joined him pull. They have wishes of their own, and never take the wheel away.
 
@@ -266,11 +266,23 @@ function flowers(r: Run, s: State, c: Car): void {
 }
 
 const BOUGHT: Record<Goods, string> = { piano: 'YOU BOUGHT A PIANO.', barrels: 'YOU BOUGHT FOUR BARRELS.', anvil: 'YOU BOUGHT AN ANVIL.' }
+/** So often he finds another last one before the pile topples, and ticks until he sells again. */
+const HOLD = { more: 2, free: 11 * 60 }
 /** Under a shed something falls into the wagon. */
 function shop(r: Run, s: State, c: Car): void {
   if (r.goods || c.at[0] > SHEDS.x + 1 || c.at[0] < SHEDS.x - 6) {
-    // stopEverySecond: and again.
-    if (r.goods && s.bugs.includes('stopEverySecond') && r.now === 'road' && s.tick - r.goods.tick >= 60) Object.assign(r.goods, { tick: s.tick, n: Math.min(12, r.goods.n + 1) })
+    // stopEverySecond: and again. Reported, he shuts his shop; and nobody has to know that: a stranger stood there for 22 seconds and W did nothing (2026-12-29).
+    const sells = s.bugs.includes('stopEverySecond')
+    if (r.goods && r.goods.n > 1 && (!sells || (r.goods.more >= HOLD.more && s.tick - r.goods.tick >= 60))) {
+      r.spilt = { tick: s.tick, n: r.goods.n - 1 }
+      Object.assign(r.goods, { tick: s.tick - 60 + HOLD.free, n: 1, more: 0 })
+      toss(r.pegs, 1.2)
+      c.vy = 5
+      say(s, 'burst', 4, c.at)
+      hush(r)
+      tell(r, s, sells ? 'IT ALL FALLS OFF. YOU KEEP ONE.' : 'THE MAN SHUTS HIS SHOP.')
+    }
+    if (r.goods && sells && r.now === 'road' && s.tick - r.goods.tick >= 60) Object.assign(r.goods, { tick: s.tick, n: Math.min(12, r.goods.n + 1) })
     if (r.goods && s.tick - r.goods.tick === 26) {
       toss(r.pegs, 1.5)
       c.dent = 1

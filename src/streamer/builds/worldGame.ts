@@ -28,8 +28,8 @@ const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
 const MEMORY_TICKS = 60
 const MEMORY_MOST = 1024
-/** The menu without a way out. */
-const FREES: BugId = 'pauseSoftlock'
+/** Whoever is in it cannot go on: the menu without a way out, and the man who sells barrels until the wagon stands. */
+const HOLDS: readonly BugId[] = ['pauseSoftlock', 'stopEverySecond']
 /** The autopilot looks at a title this long, and presses something. */
 const TITLE_SEC = 3
 
@@ -76,8 +76,8 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   s.t += DT
   const { world } = s
   const last = world.moments.at(-1)
-  // Reporting it is the way out, and only this one's: every other bug stays until Claude has mended it.
-  if (s.found.includes(FREES) && world.bugs.includes(FREES)) world.bugs = world.bugs.filter((b) => b !== FREES)
+  // Reporting it is the way out, and only these ones': every other bug stays until Claude has mended it.
+  if (world.bugs.some((b) => HOLDS.includes(b as BugId) && s.found.includes(b as BugId))) world.bugs = world.bugs.filter((b) => !HOLDS.includes(b as BugId) || !s.found.includes(b as BugId))
   // A title or a pause stops the playtest's clock and nothing else: what is broken in them can be reported.
   if (game.holds?.(world.game, world)) s.driveStart += DT
   else step(w, world, game.input?.(world.game, world, w, input) ?? input)

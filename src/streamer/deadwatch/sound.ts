@@ -3,6 +3,7 @@
 // panned and dimmed by where they are, so one behind you is heard before it is seen.
 import { bell, leveled, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
+import { placeOf } from './ending/ending'
 import { createScore } from './ending/score'
 import { createBathSound } from './bathSound'
 import { createOfficeSound } from './officeSound'
@@ -90,7 +91,7 @@ export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL)
     play(events, s) {
       const o = outNow()
       if (!o) return
-      if (s.ending) return score.play(o, s.ending, s.opens.ground === 'office')
+      if (s.ending) return score.play(o, s.ending, placeOf(s.opens.ground))
       const t = o.ctx.currentTime + 0.005
       if (s.t >= nextGroan || nextGroan - s.t > 5) {
         nextGroan = s.t + Math.max(0.35, 2.4 - 0.18 * s.ghouls.length) * (0.6 + 0.8 * dice())

@@ -223,7 +223,7 @@ function Log(p: {
   const { s, t, state, focused, asks } = p
   const flash = flashOf(s, t.id)
   const held = heldText(state)
-  const slip = asks ? null : slipOf(s, t)
+  const slip = state === 'ask' || state === 'steer' ? null : slipOf(s, t)
   const refs = useUnderCam(p.cover)
   return (
     <div className="tm-log-box">

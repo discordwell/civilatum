@@ -2,7 +2,7 @@
 // something (content/allowed.ts). His card says what; some of it one sees on the desk. Everything is picked on the
 // terminals' own dice.
 import { PIVOT } from '../../../builds'
-import { ALLOWED, ALLOWED_BY_ID, GUY_CHAT, HELLO, PROMOTED, TRUSTED_REPLIES } from '../../../content/allowed'
+import { ALLOWED, ALLOWED_BY_ID, GUY_CHAT, HELLO, KEPT_GOING, KEPT_GOING_CHAT, PROMOTED, TRUSTED_REPLIES } from '../../../content/allowed'
 import type { Allowed, Beat, Does } from '../../../content/allowed'
 import { chance, pick, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -11,13 +11,13 @@ import { donateAs, subscribeAs } from '../chat'
 import { echo, notice, say as chatSays, wave } from '../chat/feed'
 import { chatter } from '../chat/names'
 import { stageOf } from '../chat/stage'
-import { rowOf } from '../desk'
+import { onAir, rowOf } from '../desk'
 import { letterFrom, putAway } from '../inbox'
 import { canAfford, charge, earn } from '../money'
-import { handsFull } from '../senses'
+import { handsFull, handsOnGame } from '../senses'
 import { AGENTS } from './tuning'
 import type { Terminal } from './types'
-import { print, say } from './words'
+import { print, say, unsaid } from './words'
 
 const T = AGENTS
 
@@ -138,7 +138,23 @@ export function slip(s: GameState, t: Terminal, text: string, sum = 0): void {
   print(t, text, 'own')
 }
 
+/** He begins the next thing by himself (jobs.ts goOn), and says so, about what your hands are at if he can: each line once a run. */
+export function goesOn(s: GameState, t: Terminal): void {
+  const left = (lines: readonly string[]): readonly string[] => lines.filter((x) => unsaid(s, x))
+  const game = handsOnGame(s)
+  const [first] = KEPT_GOING.any
+  const any = left(KEPT_GOING.any)
+  const about = game && any[0] !== first ? left(KEPT_GOING[game]) : []
+  const from = about.length > 0 && (any.length === 0 || chance(s.agents.dice, 0.5)) ? about : any[0] === first ? [first!] : any
+  if (from.length > 0) slip(s, t, say(s, from))
+  // What he allows himself comes after that has been read.
+  t.trust!.next = Math.max(t.trust!.next, T.ownGapSec)
+  if ((onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0) echo(s, KEPT_GOING_CHAT, 1, { delay: [2, 6], rest: Infinity })
+}
+
+/** A scene in chat: what a crowd was shouting stops (chat/feed.ts claudeActs has the rest). */
 function act(s: GameState, beats: readonly Beat[], who = { a: chatter(s), b: chatter(s) }): void {
+  s.chat.waves = []
   for (const beat of beats) s.agents.acting.push({ at: s.clock.sec + beat.at, beat, who })
 }
 
@@ -207,12 +223,12 @@ export function metInGame(s: GameState): void {
   if (s.agents.guys > 0 && s.audience.share.roblox > 0) echo(s, GUY_CHAT[s.agents.guys > 1 ? 'more' : 'one'], 2, { delay: [2.5, 7], rest: 'day' })
 }
 
-/** His scene in chat goes on. A light has chat to itself: they wait until it is out. */
+/** His scene in chat goes on. A light and a big moment have chat to themselves: they wait until it is over. */
 export function tickActing(s: GameState, dt: number): void {
   const a = s.agents
   if (a.tape && s.clock.sec >= a.tape.until) a.tape = null
   if (a.acting.length === 0) return
-  if (s.lights.on) for (const c of a.acting) c.at += dt
+  if (s.lights.on || stageOf(s)) for (const c of a.acting) c.at += dt
   const due = a.acting.filter((c) => c.at <= s.clock.sec)
   a.acting = a.acting.filter((c) => c.at > s.clock.sec)
   for (const { beat, who } of due) {

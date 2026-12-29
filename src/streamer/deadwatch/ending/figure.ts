@@ -556,6 +556,11 @@ function lens(s: Sink, g: Frame): void {
 const ROT = [hex(0x9fb98a), hex(0x8fae9c), hex(0xb3b58a), hex(0x93a9b5), hex(0xa5b37f)] as const
 const RAGS = [hex(0x5b6b78), hex(0x7a4a3f), hex(0x4c5a4a), hex(0x6a5a7a), hex(0x7b6a48)] as const
 
+/** Bathing suits with hoops, and rubber caps. */
+const SUITS = [hex(0x2f5f8a), hex(0xc8452f), hex(0x2c6b52), hex(0x7d3f6a), hex(0xd08a2f)] as const
+const CAPS = [hex(0xe0b04a), hex(0xf0e8d0), hex(0xd8768a), hex(0x5fc3c0), hex(0xc8452f)] as const
+const HOOP = hex(0xf3ead0)
+
 export interface DeadGear {
   /** Which one: his colours, his hair, what is torn. */
   who: number
@@ -569,6 +574,8 @@ export interface DeadGear {
   lost?: boolean
   /** Fewer corners, for one at the back. */
   rough?: boolean
+  /** He has come for a swim: a suit with hoops, a cap, goggles, and no boots. */
+  bather?: boolean
 }
 
 export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
@@ -579,6 +586,7 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
   const c = ROT[g.who % 5]!
   const rag = RAGS[g.who % 5]!
   const dark = shade(rag, 0.62)
+  const suit = SUITS[g.who % 5]!
   const segs = g.rough ? 10 : 14
 
   // Trousers, one leg torn at the knee, and what is left of the boots.
@@ -586,6 +594,12 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
     const pts = bend(l.from, l.bend, l.to, 9, 0.3)
     const torn = side * (g.who % 2 ? 1 : -1) > 0
     tube(s, along(pts, (u) => lerp(0.07, 0.03, u) * k, j.root.x), { c: shade(c, 0.85), stuff: SKIN, segs })
+    if (g.bather) {
+      const short = along(pts, (u) => lerp(0.092, 0.07, u) * k, j.root.x).slice(0, 5)
+      tube(s, short.map((r, i) => ({ ...r, c: i % 2 ? HOOP : suit })), { c: suit, segs, caps: false })
+      bareFoot(s, f, k, shade(c, 0.9))
+      continue
+    }
     const legging = along(pts, (u) => lerp(0.088, 0.062, u) * k, j.root.x).slice(0, torn ? 6 : 9)
     tube(s, legging, { c: shade(dark, 0.8), segs, caps: false,
       wave: (a, i) => (i === legging.length - 1 ? 0.16 * Math.cos(a * 5) : 0) })
@@ -598,9 +612,10 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
     (u - 0.86) / 0.14) : 1), lerp(0.1, 0.108, Math.sin(u * 2.6)) * (u > 0.86 ? lerp(1, 0.45, (u - 0.86) / 0.14) : 1)]
   const rings = line.map((q): Ring => ({ o: q.o, x: q.x, z: mul(q.z, -1), rx: radius(q.u)[0] * k,
     rz: radius(q.u)[1] * k }))
-  tube(s, rings, { c: g.who % 2 ? hex(0xcfc7ad) : hex(0xb7a98c), segs: 16 })
+  if (g.bather) tube(s, rings.map((r, i) => ({ ...r, rx: r.rx * 1.05, rz: r.rz * 1.07, c: i > 7 ? c : i % 2 ? HOOP : suit })), { c, segs: 16 })
+  else tube(s, rings, { c: g.who % 2 ? hex(0xcfc7ad) : hex(0xb7a98c), segs: 16 })
   // Ribs, where the shirt has gone.
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3 && !g.bather; i++) {
     const q = line[4 + i]!
     const [rx, rz] = radius(q.u)
     for (const side of [-1, 1]) {
@@ -609,7 +624,7 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
       tube(s, along(pts, () => 0.009 * k, j.ribs.y), { c: hex(0xe9e2c8), segs: 6 })
     }
   }
-  for (const side of [-1, 1]) {
+  for (const side of g.bather ? [] : [-1, 1]) {
     // Each half of the coat: from the back round the side, open in front, its hem swinging after him.
     const rows = 7
     const cols = 6
@@ -639,15 +654,15 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
   for (const [l, side] of [[j.armA, -1], [j.armB, 1]] as const) {
     const lost = side < 0 && g.lost
     const pts = bend(l.from, l.bend, l.to, 10, 0.25)
-    ball(s, { ...j.ribs, o: l.from }, [0.066 * k, 0.066 * k, 0.066 * k], rag, cloth, 10)
-    const cut = along(pts, (u) => lerp(0.064, 0.056, u) * k, j.ribs.z).slice(0, lost ? 5 : g.who % 3 === 0 ? 9 : 6)
-    tube(s, cut, { c: rag, segs, caps: false,
-      wave: (a, i) => (i === cut.length - 1 ? 0.2 * Math.cos(a * 5 + g.who) : 0) })
+    ball(s, { ...j.ribs, o: l.from }, [0.066 * k, 0.066 * k, 0.066 * k], g.bather ? suit : rag, cloth, 10)
+    const cut = along(pts, (u) => lerp(0.064, 0.056, u) * k, j.ribs.z).slice(0, lost ? 5 : g.bather ? 4 : g.who % 3 === 0 ? 9 : 6)
+    tube(s, g.bather ? cut.map((r, i) => ({ ...r, c: i % 2 ? HOOP : suit })) : cut, { c: rag, segs, caps: false,
+      wave: (a, i) => (i === cut.length - 1 && !g.bather ? 0.2 * Math.cos(a * 5 + g.who) : 0) })
     if (lost) {
       ball(s, { ...j.ribs, o: pts[4]! }, [0.035 * k, 0.035 * k, 0.035 * k], hex(0xe9e2c8), cloth, 8)
       continue
     }
-    tube(s, along(pts, (u) => lerp(0.04, 0.026, u) * k, j.ribs.z).slice(3), { c, stuff: SKIN, segs: 10 })
+    tube(s, along(pts, (u) => lerp(0.04, 0.026, u) * k, j.ribs.z).slice(g.bather ? 2 : 3), { c, stuff: SKIN, segs: 10 })
     const [bb, tw, fist, point] = side < 0 ? [p.aw, p.at, p.af, p.ap] : [p.bw, p.bt, p.bf, p.bp]
     hand(s, handFrame(l, side, j.ribs, bb, side * tw), 1.3 * k, side < 0 ? 1 : -1,
       (side < 0 ? g.gripA : g.gripB) ?? { fist, point, spread: 0.7 },
@@ -663,8 +678,54 @@ export function drawDead(s: Sink, p: Pose, late: Pose, g: DeadGear): Bones {
   return j
 }
 
+/** Bare, and long in the toes. */
+function bareFoot(s: Sink, f: Frame, k: number, c: RGB): void {
+  ball(s, within(f, turned([0, 0.04 * k, 0.035 * k], 0)), [0.05 * k, 0.042 * k, 0.12 * k], c, SKIN, 12)
+  for (let i = 0; i < 4; i++) ball(s, within(f, turned([(i - 1.5) * 0.026 * k, 0.026 * k, (0.15 - 0.008 * i) * k], 0)), [0.015 * k, 0.017 * k, 0.034 * k], c, SKIN, 7)
+}
+
+/** A leg that sticks up out of the water from the hip, leaning so far to the side, its toes pointed. */
+export function bathingLeg(s: Sink, hip: V3, side: -1 | 1, lean: number, who: number): void {
+  const k = DEAD.size
+  const c = shade(ROT[who % 5]!, 1.05)
+  const to = (d: number, forward = 0): V3 => add(hip, [side * 0.08 + Math.sin(lean) * d, Math.cos(lean) * d, forward], k)
+  const pts = [to(0), to(0.18, 0.01), to(0.34, 0.02), to(0.5, 0.012), to(0.66), to(0.8, 0.01), to(0.9, 0.03)]
+  const thick = [0.09, 0.075, 0.052, 0.056, 0.036, 0.04, 0.012]
+  tube(s, along(pts, (u) => thick[Math.round(u * 6)]! * k), { c, stuff: SKIN, segs: 12 })
+  tube(s, along(pts.slice(0, 2), () => 0.094 * k), { c: SUITS[who % 5]!, segs: 12, caps: false })
+}
+
+/** What the lit windows of her tram show of whoever rides home in it: head and shoulders, flat against the pane. */
+export function rider(s: Sink, o: V3, who: number, tilt: number, bather: boolean): void {
+  const f = turned(o, 0, 0, tilt)
+  const P = (x: number, y: number, z: number): Frame => within(f, turned([x, y, z], 0))
+  const c = ROT[who % 5]!
+  const suit = (bather ? SUITS : RAGS)[who % 5]!
+  ball(s, P(0, -0.34, 0), [0.27, 0.15, 0.05], suit, cloth, 14)
+  if (bather) box(s, P(0, -0.31, 0.045), [0.24, 0.022, 0.01], HOOP, cloth)
+  ball(s, P(0, -0.02, 0.01), [0.155, 0.19, 0.06], c, SKIN, 16)
+  ball(s, P(0, -0.115, 0.065), [0.075, 0.035, 0.012], BLACK, cloth, 10)
+  for (let i = -1; i <= 1; i++) box(s, P(i * 0.04, -0.1, 0.078), [0.013, 0.016, 0.004], HOOP, gloss)
+  for (const x of [-1, 1]) {
+    ball(s, P(x * 0.062, 0.025, 0.06), bather ? [0.058, 0.05, 0.02] : [0.042, 0.042, 0.016], BLACK, gloss, 10)
+    ball(s, P(x * 0.062, 0.025, 0.08), bather ? [0.04, 0.034, 0.008] : [0.016, 0.016, 0.006], bather ? hex(0xa8ffe6) : hex(0xffd23f), glow, 8)
+  }
+  const cap = CAPS[who % 5]!
+  if (bather) {
+    ball(s, P(0, 0.05, 0.012), [0.168, 0.165, 0.066], cap, gloss, 16, 0, 0.5)
+    return
+  }
+  // Still with the number that was never called.
+  const card = P(0.07, -0.33, 0.07)
+  box(s, card, [0.135, 0.088, 0.008], [hex(0xf4ecd2), hex(0x9ec9e8), hex(0xf3d063), hex(0xa9d99b), hex(0xf09a8c)][who % 5]!, cloth)
+  for (const x of [-0.075, 0, 0.075]) box(s, within(card, turned([x, 0, 0.01], 0)), [0.022, 0.046, 0.003], BLACK, cloth)
+  // Hats, as people wear them to an office.
+  if (who % 3 === 0) box(s, P(0, 0.115, 0.03), [0.23, 0.016, 0.03], cap, cloth)
+  ball(s, P(0, who % 3 ? 0.075 : 0.12, 0.015), who % 3 === 1 ? [0.17, 0.12, 0.066] : [0.145, 0.13, 0.06], cap, cloth, 14, 0, 0.5)
+}
+
 /** A head with less in it than there was: deep eyes with a light in them, no nose, and a jaw that hangs and laughs. */
-export function deadHead(s: Sink, h: Frame, k: number, c: RGB, g: Pick<DeadGear, 'jaw' | 'who' | 'cap'>): void {
+export function deadHead(s: Sink, h: Frame, k: number, c: RGB, g: Pick<DeadGear, 'jaw' | 'who' | 'cap' | 'bather'>): void {
   const P = (x: number, y: number, z: number): V3 => atIn(h, [x * k, y * k, z * k])
   const F = (x: number, y: number, z: number, yaw = 0, pitch = 0, roll = 0): Frame => within(h,
     turned([x * k, y * k, z * k], yaw, pitch, roll))
@@ -677,8 +738,8 @@ export function deadHead(s: Sink, h: Frame, k: number, c: RGB, g: Pick<DeadGear,
   for (const x of [-1, 1]) {
     ball(s, F(x * 0.082, -0.012, 0.098, x * 0.5), R(0.038, 0.022, 0.03), shade(c, 1.12), SKIN, 10)
     ball(s, F(x * 0.056, 0.03, 0.112), R(0.041, 0.04, 0.032), deep, cloth, 14)
-    ball(s, F(x * 0.055, 0.027, 0.128), R(0.021, 0.021, 0.018), hex(0xffd23f), glow, 10)
-    ball(s, F(x * 0.053, 0.026, 0.1435), R(0.0075, 0.0085, 0.005), hex(0x3a0d05), cloth, 6)
+    ball(s, F(x * 0.055, 0.027, 0.133), R(0.022, 0.022, 0.02), hex(0xffd23f), glow, 14)
+    ball(s, F(x * 0.053, 0.026, 0.1515), R(0.0075, 0.0085, 0.005), hex(0x3a0d05), cloth, 6)
     // Laughing pushes the brows up in the middle.
     tube(s, along([P(x * 0.018, 0.066 + 0.012 * g.jaw, 0.143), P(x * 0.055, 0.078 + 0.01 * g.jaw, 0.136),
       P(x * 0.1, 0.055, 0.1)], (u) => lerp(0.014, 0.008, u) * k, h.y), { c: shade(c, 0.8), stuff: SKIN, segs: 7 })
@@ -708,6 +769,26 @@ export function deadHead(s: Sink, h: Frame, k: number, c: RGB, g: Pick<DeadGear,
   ball(s, F(0, -0.075 - 0.028 * g.jaw, 0.055), R(0.072, 0.03 + 0.05 * g.jaw, 0.06), hex(0x2a0a10), cloth, 12)
   tube(s, along([J(0, -0.062, 0.04), J(0.004, -0.05, 0.09), J(0.012, -0.056, 0.128 + 0.02 * g.jaw)], () => 0.02 * k,
     h.x, 0.45), { c: hex(0x8f4a63), stuff: gloss, segs: 8 })
+  if (g.bather) {
+    for (const x of [-1, 1]) {
+      const rim = Array.from({ length: 13 }, (_, i): V3 => P(x * 0.056 + Math.cos((i / 12) * 2 * Math.PI) * 0.043, 0.03 + Math.sin((i / 12) * 2 * Math.PI) * 0.038, 0.142))
+      tube(s, along(rim, () => 0.0095 * k, h.z), { c: BLACK, stuff: gloss, segs: 7, caps: false })
+      tube(s, along([P(x * 0.098, 0.03, 0.135), P(x * 0.146, 0.034, 0.05), P(x * 0.15, 0.036, -0.05)], () => 0.01 * k, h.y), { c: BLACK, stuff: leather, segs: 6 })
+    }
+    rod(s, P(-0.016, 0.034, 0.15), P(0.016, 0.034, 0.15), 0.007 * k, BLACK, gloss, 6)
+    if (g.cap) return
+    // Pulled down over the ears, as the rules want it; one has flowers on his.
+    const rubber = CAPS[g.who % 5]!
+    ball(s, F(0, 0.05, -0.014), R(0.15, 0.152, 0.163), rubber, gloss, 20, 0, 0.5)
+    tube(s, along(Array.from({ length: 17 }, (_, i): V3 => P(Math.cos((i / 16) * 2 * Math.PI) * 0.15, 0.052, Math.sin((i / 16) * 2 * Math.PI) * 0.163 - 0.014)), () => 0.009 * k, h.y),
+      { c: shade(rubber, 0.8), stuff: gloss, segs: 6, caps: false })
+    if (g.who === 2) for (let i = 0; i < 9; i++) {
+      const [a, up] = [i * 2.4, 0.35 + 0.6 * dice(i + 4)]
+      const d: V3 = unit([Math.cos(a) * (1 - up * 0.6), up, Math.sin(a) * (1 - up * 0.6)])
+      ball(s, F(d[0] * 0.152, 0.05 + d[1] * 0.155, -0.014 + d[2] * 0.165), R(0.03, 0.022, 0.03), i % 2 ? HOOP : hex(0xffce3a), gloss, 8)
+    }
+    return
+  }
   if (g.cap) return
   // Hair, where it held.
   for (let i = 0; i < 9; i++) {

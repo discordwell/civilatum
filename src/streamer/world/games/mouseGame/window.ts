@@ -12,11 +12,12 @@ export interface Asked { text: string; buttons: readonly [string, string] }
 /** The middle of button `i` in the window's own frame: across to the right as one reads, up from its middle. */
 export const button = (i: number): readonly [number, number] => [i ? 2.3 : -2.1, -1.35]
 
-/** `f`: its middle, x to the right as one reads, y up, z towards whoever reads. `open` from 0 to 1; `hot` is the button under the arrow. */
-export function osWindow(s: Sink, f: Frame, { text, buttons }: Asked, open: number, hot: number, press = 0): void {
-  const k = open < 1 ? 1 - (1 - open) ** 3 : 1
+type Slab = (x: number, y: number, w: number, h: number, z: number, c: RGB, stuff?: number, tinted?: boolean) => void
+/** The empty window, with its bar and its three buttons that do nothing. `big`: how much larger than eight metres. */
+function pane(s: Sink, f: Frame, open: number, big = 1): { g: Frame; slab: Slab; whole: boolean } {
+  const k = big * (open < 1 ? 1 - (1 - open) ** 3 : 1)
   const g: Frame = { ...f, x: mul(f.x, k), y: mul(f.y, k) }
-  const slab = (x: number, y: number, w: number, h: number, z: number, c: RGB, stuff = FLAT, tinted = false): void => {
+  const slab: Slab = (x, y, w, h, z, c, stuff = FLAT, tinted = false) => {
     const from = s.n
     const p = (u: number, v: number): V3 => atIn(g, [x + u * w, y + v * h, z])
     s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, c, stuff)
@@ -34,7 +35,27 @@ export function osWindow(s: Sink, f: Frame, { text, buttons }: Asked, open: numb
       s.quad(p(-0.15, -0.1), p(-0.1, -0.15), p(0.15, 0.1), p(0.1, 0.15), f.z, line, FLAT)
     }
   }
-  if (k < 0.6) return
+  return { g, slab, whole: k >= 0.6 * big }
+}
+
+/** Something is on its way from one folder to another: what, how often so far, and how far it is, 0 to 1. */
+export function movingWindow(s: Sink, f: Frame, text: string, count: string, u: number, open: number, big: number): void {
+  const { g, slab, whole } = pane(s, f, open, big)
+  if (!whole) return
+  const says = (y: number, what: string, high: number): void =>
+    void write(s, { ...g, o: atIn(g, [0, y, 0.02]) }, what, { high, colour: line, wobble: 0.1, wide: 7, lines: 1, fat: 0.6 })
+  says(0.75, text, 0.8)
+  slab(0, -0.32, 3.2, 0.36, 0.02, line)
+  slab(0, -0.32, 3.12, 0.28, 0.03, paper)
+  // Its bar goes in lumps, as they do.
+  for (let i = 0; i < Math.round(clamp(u) * 12); i++) slab(-3.12 + 0.26 + i * 0.52, -0.32, 0.2, 0.2, 0.04, blue, FLAT, true)
+  says(-1.4, count, 0.72)
+}
+
+/** `f`: its middle, x to the right as one reads, y up, z towards whoever reads. `open` from 0 to 1; `hot` is the button under the arrow. */
+export function osWindow(s: Sink, f: Frame, { text, buttons }: Asked, open: number, hot: number, press = 0): void {
+  const { g, slab, whole } = pane(s, f, open)
+  if (!whole) return
   write(s, { ...g, o: atIn(g, [-0.1, 0.42, 0.02]) }, text, { high: 0.66, colour: line, wobble: 0.12, wide: 7, lines: 2, fat: 0.6 })
   buttons.forEach((name, i) => {
     const [x, y] = button(i)

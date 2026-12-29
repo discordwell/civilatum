@@ -1,4 +1,4 @@
-// One line of chat as Twitch draws it: a badge, a coloured name, the message with its emote words as faces. Lines never
+// One line of chat as Twitch draws it: a coloured name, the message with its emote words as faces. Lines never
 // change once posted, so each is drawn once and memoized by identity: at 20 lines a second React touches only the new.
 import { memo } from 'react'
 import type { ReactNode } from 'react'
@@ -6,7 +6,7 @@ import { fillChannel } from '../../../identity/channel'
 import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import { calledNow } from '../../stuff/sign'
-import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
+import type { ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
 import { MOM, Stamp } from '../inbox/signs'
 import { letterOf } from '../inbox/mailText'
@@ -35,56 +35,11 @@ export const HUES = [
   '#6ff7c1',
 ]
 
-/** The badge before a name: small original glyphs, not Twitch's. */
-function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
-  switch (badge) {
-    case 'sub':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="subscriber">
-          <rect x="0.5" y="0.5" width="11" height="11" rx="3" fill={hue} opacity="0.9" />
-          <path d="M6 2.6 7.1 5h2.4L7.6 6.6l.7 2.6L6 7.8 3.7 9.2l.7-2.6L2.5 5h2.4Z" fill="#0b1a1e" opacity="0.8" />
-        </svg>
-      )
-    case 'og':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="long-time subscriber">
-          <rect x="0.5" y="0.5" width="11" height="11" rx="3" fill="#ffd15c" />
-          <path d="M6 2.6 7.1 5h2.4L7.6 6.6l.7 2.6L6 7.8 3.7 9.2l.7-2.6L2.5 5h2.4Z" fill="#5a3a00" />
-        </svg>
-      )
-    case 'gifter':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="gifter">
-          <rect x="1" y="4.5" width="10" height="7" rx="1.5" fill="#ff7ad9" />
-          <rect x="0.5" y="3" width="11" height="2.6" rx="1" fill="#ffb3ea" />
-          <path d="M6 3v8.5" stroke="#5a0b40" strokeWidth="1.3" />
-        </svg>
-      )
-    case 'vip':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="VIP">
-          <path d="M6 1 11 5.2 6 11 1 5.2Z" fill="#ff5fb0" />
-          <path d="M3.4 5.2h5.2" stroke="#fff" strokeWidth="0.9" opacity="0.7" />
-        </svg>
-      )
-    case 'claude':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="Claude" shapeRendering="crispEdges">
-          <path d="M1 3h10v6H1Z" fill="#d77d5c" />
-          <path d="M0 5h1v2H0ZM11 5h1v2h-1ZM2 9h1v2H2ZM4 9h1v2H4ZM7 9h1v2H7ZM9 9h1v2H9Z" fill="#a9553b" />
-          <path d="M3 4h1v2H3ZM8 4h1v2H8Z" fill="#1d1210" />
-          <path d="M1 2h10v1H1ZM3 0h6v2H3Z" fill="#fff" />
-        </svg>
-      )
-    case 'mod':
-      return (
-        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="moderator">
-          <rect x="0.5" y="0.5" width="11" height="11" rx="3" fill="#2fbf71" />
-          <path d="m3 9 5-5M7 3h2v2M3.6 7.2l1.2 1.2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" />
-        </svg>
-      )
-  }
-}
+/**
+ * The badge Claude has made himself: it says what it is. Nobody else wears one, names in colour say who is who and a badge a line
+ * is a wall of badges.
+ */
+const OwnBadge = () => <i className="sm-chat-own-badge">BADGE</i>
 
 /**
  * The message's words, with each emote word as its face: large in a line of nothing else, small in a sentence. A word
@@ -186,7 +141,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
     <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined} data-look={line.look}>
       {line.re && <span className="sm-chat-re">{fillChannel(fillHeard(line.re), channel)}</span>}
       {letter && <Stamp d={letter} />}
-      {line.look ? <FromBadge of={line.look} /> : line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
+      {line.look ? <FromBadge of={line.look} /> : line.badge === 'claude' && <OwnBadge />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}
       <b className="u" style={line.paint === 'rainbow' || line.look ? undefined : { color: line.badge === 'claude' ? '#f09a74' : hue }}>
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}

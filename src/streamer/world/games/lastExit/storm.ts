@@ -15,6 +15,9 @@ export const STORM = {
   /** Whoever has nothing left, or keeps his hands off, it pushes along with its nose, m/s. Whoever drives faster leaves it behind: so far
    * away it lets go. */
   pushes: 8, lets: 9,
+  /** So many seconds it pushes; then it shoves them away, so fast, and sits there out of breath for so many. While it pushes one sees the car from the side, and
+   * a stranger steered for ten seconds on a road he could not see (2026-12-29). */
+  shoves: 2.2, flings: 27, tired: 3,
 }
 /** Half the length of the car. */
 const TAIL = 3.9
@@ -33,6 +36,8 @@ export interface Storm {
   reach: number
   /** 1: a long stretch of grey lies behind the front, and the wall stands far off. 0: all of it is close by. */
   deep: number
+  /** The tick until which it is out of breath. */
+  tired?: number
 }
 export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0, deep: 0 })
 
@@ -45,7 +50,7 @@ const meal = (m: Storm, left: number): number => {
 export const bonkAt = (m: Storm, left: number) => (meal(m, left) + 1) * STORM.takes + 0.35
 
 /** What happened to it in this tick. */
-export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
+export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | 'shoves' | null
 /** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
 export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks in which nobody has driven it. */ idle: number; /** In the later rounds: so many metres less between them. */ nearer: number }
 
@@ -67,6 +72,7 @@ export function stepStorm(m: Storm, p: Prey): Did {
   m.reach += ((m.mood === 'bites' || m.mood === 'pushes' || (m.mood === 'hit' && t < 0.42) ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.24 : 0.09)
   switch (m.mood) {
     case 'comes': {
+      if (p.tick < (m.tired ?? 0)) return null
       const act = p.way < FROM.desert ? 0 : p.way < FROM.nothing ? 1 : 2
       const far = p.x - m.x - Math.max(30, STORM.behind[act]! - p.nearer)
       // Whoever stands there and waits is fetched.
@@ -103,6 +109,11 @@ export function stepStorm(m: Storm, p: Prey): Did {
     case 'pushes':
       m.x += Math.min((tail + 1.5 - m.x) * 0.2, STORM.pushes * 1.25 * DT)
       if (tail - m.x > STORM.lets) go('comes')
+      else if (t > STORM.shoves) {
+        m.tired = p.tick + STORM.tired * 60
+        go('comes')
+        return 'shoves'
+      }
       return null
     default:
       return null

@@ -10,6 +10,7 @@ export interface MailVars {
   viewers: number
   spentYesterday: number
   silentYesterday: number // the longest silence of the last stream that ended, in seconds
+  silentBefore: number // the one The Counter wrote about before that
   inboxSec: number
   pay: number // the sum the mail pays this channel ({pay}): its written amount on the curve of the viewers (payAt)
 }
@@ -106,6 +107,7 @@ export interface InboxState {
   advancedOn: number // the day Streamr last filled him up (INBOX.advance), 0 for never
   deadRun: number // streams in a row that chat left (clock/end by 'dead'), since the last washed mail
   lastSilentSec: number // the longest silence of the last stream that ended: the counter's letter names it
+  counted?: number // the longest one he has written about: he writes again when it is beaten
   answered: { at: number; from: string; text: string }[] // who will say something in chat over an answer, and when
 }
 

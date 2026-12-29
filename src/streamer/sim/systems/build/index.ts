@@ -32,7 +32,7 @@ import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
-export { ceremony, lineAt, shownTier, stampTimes, titleUp, unopened } from './arrival'
+export { ceremony, lineAt, onlyWon, shownTier, stampTimes, titleUp, unopened } from './arrival'
 
 /** Every build point there is: the last tier's threshold. */
 export const TOTAL_POINTS = TIERS[TIERS.length - 1]!.points

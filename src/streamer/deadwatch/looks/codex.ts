@@ -1,6 +1,7 @@
 // The painter players get: the light, the dead, the guns and the HUD, in whichever place the match is (depotSite.ts,
 // officeSite.ts).
 import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
+import type { Box } from '../hud'
 import type { Frame, MakeLook } from '../look'
 import { mannerOf } from '../manner'
 import { bathsSite } from './bathsSite'
@@ -752,7 +753,7 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
         b.draw()
         transparent()
       }
-      overlay(ctx, f)
+      overlay(ctx, f, readsAt(f, site))
     },
     dispose() {
       here?.dispose()
@@ -766,7 +767,18 @@ const amber = '#ffb84d'
 const mint = '#7ff1d3'
 const danger = '#ff6046'
 const black = '#08151bf0'
-function overlay(c: CanvasRenderingContext2D, f: Frame) {
+/** Where in the picture that is which one plays by, or null when it is not in it. */
+function readsAt(f: Frame, { reads }: Site): Box | null {
+  if (!reads) return null
+  const { at, w, h } = reads
+  const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => toPicture(f.eye, v(at.x + x * w / 2, at.y + y * h / 2, at.z), f.w, f.h))
+  if (corners.some((p) => !p)) return null
+  const [xs, ys] = [corners.map((p) => p!.x), corners.map((p) => p!.y)]
+  const box = { x: min(...xs), y: min(...ys), w: max(...xs) - min(...xs), h: max(...ys) - min(...ys) }
+  return box.x < f.w && box.x + box.w > 0 && box.y < f.h && box.y + box.h > 0 ? box : null
+}
+
+function overlay(c: CanvasRenderingContext2D, f: Frame, board: Box | null) {
   const { w, h, hud: H } = f
   const u = hudUnit(w, h)
   const boxes = hudBoxes(w, h, H.cover)
@@ -824,10 +836,10 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
   rect(left, top, 54 * u, 68 * u, amber)
   text('ROUND', 38 * u, 24 * u, 12, black, 'center', 46 * u)
   text(H.round, 38 * u, 55 * u, 41, black, 'center', 48 * u, 950)
-  for (let i = H.next === null ? 0 : 1; i < 3; i++) {
-    const y = (H.next === null ? 25 + 20 * i : 9 + 24 * i) * u
+  for (let i = H.left === null ? 1 : 0; i < 3; i++) {
+    const y = (H.left !== null ? 25 + 20 * i : 9 + 24 * i) * u
     text(['LEFT', 'SCORE', 'KILLS'][i], 74 * u, y, 12, i ? '#bad1cf' : amber, 'left', 43 * u)
-    text([H.left, H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
+    text([H.left ?? '', H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
   }
   // Under it, small: the lives left in this round, and the matches won in a row.
   rect(left, 82 * u, 168 * u, 20 * u, black)
@@ -940,8 +952,10 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
   const pops = H.pops.flatMap((p) => {
     const loc = toPicture(f.eye, p.at, w, h)
     if (!loc) return []
-    const y = max(16, loc.y - u * (24 + p.age * 67))
     const width = (p.big ? 144 : 54) * u
+    // Up from where they were earned, but not over the board.
+    const under = board && loc.y > board.y + board.h && abs(loc.x - board.x - board.w / 2) < (board.w + width) / 2 ? board.y + board.h + 13 * u : 16
+    const y = max(under, loc.y - u * (24 + p.age * 67))
     const x = safe(max(width / 2, min(w - width / 2, loc.x)), y, width, 22)
     return [{ p, box: { x: x - width / 2, y: y - 11 * u, w: width, h: 22 * u } }]
   })
@@ -952,18 +966,21 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     text(p.text, b.x + b.w / 2, b.y + b.h / 2, p.big ? 16 : 14, p.big ? amber : paper, 'center', b.w - 12 * u)
   })
   c.globalAlpha = 1
-  function strip(t: string, y: number, width: number, size: number, tint: string) {
+  function strip(t: string, y: number, width: number, size: number, tint: string, at = cx) {
     const ht = max(17, (size + 9) * u)
-    const x = safe(cx, y, width, ht)
+    const x = safe(at, y, width, ht)
     ticket(x - width / 2, y - ht / 2, width, ht)
     text(t, x, y, size, tint, 'center', width - 14 * u)
   }
   if (H.banner) {
     const a = H.banner
     c.globalAlpha = sat((1.6 - a.age) * 4)
-    const y = max(99 * u, cy * .43)
-    strip(a.text, y, 208 * u, 23, a.tone === 'bad' ? danger : a.tone === 'good' ? mint : amber)
-    if (a.sub) strip(a.sub, y + 29 * u, 183 * u, 14, paper)
+    // Where there is a board to read it stands over it, at the top of the picture, or else under it.
+    const over = board && board.y > 64 * u
+    const y = !board ? max(99 * u, cy * .43) : over ? 21 * u : max(21 * u, board.y + board.h + 21 * u)
+    const x = board && over ? max(cx, 287 * u) : cx
+    strip(a.text, y, 208 * u, 23, a.tone === 'bad' ? danger : a.tone === 'good' ? mint : amber, x)
+    if (a.sub) strip(a.sub, y + 29 * u, 183 * u, 14, paper, x)
     c.globalAlpha = 1
   }
   if (H.down !== null) {

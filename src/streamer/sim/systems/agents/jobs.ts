@@ -23,7 +23,7 @@ import {
   WORK_LINES,
   WRONG_TURNS,
 } from '../../../content/coding'
-import { NOT_ASKED } from '../../../content/allowed'
+import { KEPT_BACK, NOT_ASKED } from '../../../content/allowed'
 import type { MomentKind } from '../../../content/coding'
 import { chance, pick, rand, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -46,7 +46,7 @@ import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
 import { came, handsFull, handsOnGame, roomFor } from '../senses'
-import { mayTrust, slip, tickOwn, trust } from './own'
+import { goesOn, mayTrust, slip, tickOwn, trust } from './own'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
@@ -57,6 +57,7 @@ import {
   finished,
   fresh,
   heard,
+  justSaid,
   mergeLine,
   money,
   plainEdit,
@@ -255,11 +256,14 @@ export interface JobOrder {
   power: number
   rung: Rung // the player's prompt was written at this rung: Claude answers it in kind
   kickoff: boolean // the run's first prompt: the workspace is made
+  own?: boolean // nobody typed it
 }
 
+/** The balance and credit cover the first seconds of a job. */
+export const canStart = (s: GameState): boolean => canAfford(s, startCost(s), 'tokens')
+
 /** Whether a terminal's next start is one the balance and credit can pay. */
-const startPaid = (s: GameState, t: Terminal): boolean =>
-  ticketFor(s, t) !== null && canAfford(s, startCost(s), 'tokens')
+const startPaid = (s: GameState, t: Terminal): boolean => ticketFor(s, t) !== null && canStart(s)
 
 /**
  * Code at work, which is what chat watches when a terminal is on stream: a job is, unless it is on hold for money,
@@ -302,14 +306,14 @@ function cannotStart(s: GameState, need: number): { line: string; short: string 
 
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first seconds. */
 export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
-  const need = startCost(s)
-  if (!canAfford(s, need, 'tokens')) {
+  if (!canStart(s)) {
+    const need = startCost(s)
     const why = cannotStart(s, need)
     print(t, why.line, 'error')
     emit(s, { type: 'agents/refused', term: t.id, why: why.short, cost: need })
     return false
   }
-  const { pass, sec } = rollPass(s, o, 0, T.jobSec)
+  const { pass, sec } = rollPass(s, t, o, 0, T.jobSec)
   t.job = {
     id: s.nextId++,
     feature: o.feature,
@@ -324,21 +328,53 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     took: 0,
     steered: 0,
     messy: false,
+    ...(o.own && { own: true }),
   }
   t.feature = o.feature
   t.idleSec = 0
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
-  print(t, say(s, o.kickoff ? EVENT_REPLIES.kickoff : RUNG_REPLIES[o.rung], featureVars(o.feature)), 'reply')
+  if (o.own) goesOn(s, t)
+  else print(t, say(s, o.kickoff ? EVENT_REPLIES.kickoff : RUNG_REPLIES[o.rung], featureVars(o.feature)), 'reply')
   return true
 }
 
 /**
+ * With his job done, a Claude who need not ask begins the next by himself while your hands are elsewhere: whoever played two games
+ * for two minutes came back to three sleeping ones (sheet `allow`, 2026-12-29). He only does it with the money for all of it in
+ * hand, over what the others have still to do, so that nobody comes back to a job on hold.
+ */
+function goOn(s: GameState, t: Terminal): void {
+  const a = s.agents
+  if (!t.trust || t.scene || a.paused) return
+  const here = s.desk.focus === `term:${t.id}`
+  const since = here ? Math.max(t.trust.at, a.lastKeyAt) : t.trust.at
+  if (Math.min(t.idleSec, s.clock.sec - since) < (here ? T.goOnHereSec : T.goOnSec)) return
+  // One after the other, so that each can be read.
+  if (a.terminals.some((o) => o.job?.own && o.job.took < T.goOnSec)) return
+  const feature = nextUp(s, t)
+  if (!feature) return
+  const left = a.terminals.reduce((sec, o) => sec + (o.job ? jobLeft(s, o.job) : 0), T.jobSec / speedOf(s))
+  if (canAfford(s, left * burnRate(s), 'tokens')) startJob(s, t, { feature, power: T.goOnPower, rung: 'calm', kickoff: false, own: true })
+  else if (!justSaid(s, KEPT_BACK, T.keptBackSec)) print(t, say(s, KEPT_BACK), 'reply')
+}
+
+/** You have typed something after all: what he has made by himself lands as far as it is, and he is free. */
+export function breakOff(s: GameState, t: Terminal): void {
+  const job = t.job!
+  job.pass.to = Math.max(job.pass.fixSec, job.done)
+  landPass(s, t, job)
+  t.job = null
+}
+
+/**
  * What a pass rolls as it begins, `from` work seconds into a job of `sec`: fixes first, a wrong turn, a permission
- * prompt. With the whole game built there is nothing to build after the fixes, so the job ends with them, and has no
+ * prompt. From the day a prompt has the third button each Claude asks something early in his first pass of the day: on one day the
+ * button first stood there at 5:15 PM (2026-12-29). With the whole game built there is nothing to build after the fixes, so the job ends with them, and has no
  * wrong turn and no prompt (its wrong turns brought bugs back while the player was stamping the last features).
  */
 function rollPass(
   s: GameState,
+  t: Terminal,
   o: { feature: FeatureId },
   from: number,
   sec: number,
@@ -352,9 +388,11 @@ function rollPass(
   if (fixOnly) return { pass, sec }
   if (chance(s, T.turnChance))
     pass.turn = { id: '', at: Math.min(pass.fixSec + T.turnAt, to - 0.5), state: 'coming', left: 0 }
-  if (pass.fixSec < to - 4 && chance(s, T.askChance)) {
+  const asked = t.askedOn === s.clock.day
+  const first = !asked && !t.trust && mayTrust(s)
+  if (pass.fixSec < to - 4 && chance(s, first ? 1 : asked && mayTrust(s) ? T.askAgainChance : T.askChance)) {
     const risky = chance(s, T.riskyShare)
-    pass.ask = { at: randRange(s, pass.fixSec + 2, to - 2), command: '', risky, state: 'coming', waited: 0 }
+    pass.ask = { at: randRange(s, pass.fixSec + 2, Math.min(to - 2, first ? pass.fixSec + T.firstAskSec : Infinity)), command: '', risky, state: 'coming', waited: 0 }
   }
   return { pass, sec }
 }
@@ -567,6 +605,7 @@ function idle(s: GameState, t: Terminal, dt: number): void {
   const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
   if (asks) print(t, say(s, IDLE_QUESTIONS), 'ask')
   freshenPrompt(s, t)
+  goOn(s, t)
 }
 
 /**
@@ -618,6 +657,7 @@ function work(s: GameState, t: Terminal, job: Job, sec: number): void {
     pass.ask.state = 'asking'
     pass.ask.since = s.clock.sec
     pass.ask.third = mayTrust(s)
+    t.askedOn = s.clock.day
     pass.ask.command = askAbout(s, job.feature, pass.ask.risky).command
     print(t, askLine(pass.ask.command), 'ask')
     if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
@@ -631,7 +671,7 @@ function work(s: GameState, t: Terminal, job: Job, sec: number): void {
   if (job.done < pass.to) return
   const landed = landPass(s, t, job)
   if (job.done < job.sec) {
-    const next = rollPass(s, job, pass.to, job.sec)
+    const next = rollPass(s, t, job, pass.to, job.sec)
     // With the last point in and nothing left to fix, there is no next pass.
     if (next.sec > pass.to) {
       print(t, landed, 'banner')
@@ -719,6 +759,7 @@ function finishJob(s: GameState, t: Terminal, job: Job): void {
   t.job = null
   t.idleSec = 0
   if (t.prompt.at === 0 && t.prompt.kind !== 'event') resuggest(s, t)
+  if (job.own) return
   s.agents.clean = job.messy ? 0 : s.agents.clean + 1
   if (s.agents.clean >= T.oneshotAfter && play(s, t, 'oneshot')) s.agents.clean = 0
 }

@@ -76,6 +76,11 @@ export function chased(r: Trip, s: State) {
     c.push = 1
   }
   if (did === 'pushes') say(s, 'nudge', 2, c.at)
+  if (did === 'shoves') {
+    say(s, 'shoved', 3, c.at)
+    setGo(s, Math.max(goOf(s), STORM.flings))
+    c.push = 1
+  }
   if (storm.mood === 'pushes') setGo(s, Math.max(goOf(s), STORM.pushes))
   // It has them by the tail, and there is no getting away.
   if (storm.mood === 'bites') setGo(s, Math.min(goOf(s), Math.max(7, goOf(s) - 0.5)))

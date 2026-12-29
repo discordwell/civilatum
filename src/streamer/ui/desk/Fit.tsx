@@ -6,6 +6,20 @@ import { useGrid } from './grid'
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 export const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
+/**
+ * In no more than three lines, or this many letters a line: in a narrow card a question stood as five lines of one or two words,
+ * "(38" alone on one of them (2026-12-29).
+ */
+const LETTERS = 16
+const linesFor = (text: string): number => Math.max(3, Math.ceil(text.length / LETTERS))
+const linesOf = (el: HTMLElement): number => {
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  return range.getClientRects().length // one text: a box a line
+}
+/** What stands in brackets begins with more than one word. */
+const glued = (text: string): string => text.replace(/\((\S+) /g, '($1\u00a0')
+
 /** `most` is the largest type it takes; the smallest is the desk's for reading. Its card has a height, or a greatest one. */
 export function Fit({ text, most, className = 'big' }: { text: string; most: number; className?: string }) {
   const { t14 } = useGrid()
@@ -18,17 +32,18 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     // Its own width too: in a log it changes as the words beside your face do.
     const key = (): string => [text, most, room.clientWidth, room.clientHeight, el.clientWidth].join()
     if (key() === fitted.current) return
-    const card = el.closest<HTMLElement>('.tm-card, .tm-slip') // in a log it stands as high as its words, out of the top if need be
+    // In a log it stands as high as its words, out of the top if need be, and with its margins clear of the shade up there.
+    const card = el.closest<HTMLElement>('.tm-card, .tm-slip')
     for (let px = most; px >= t14; px--) {
       el.style.fontSize = `${px}px`
-      const inRoom = !card || card.offsetHeight <= room.clientHeight
-      if (inRoom && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
+      const inRoom = !card || card.offsetHeight + 26 <= room.clientHeight
+      if (inRoom && linesOf(el) <= linesFor(text) && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
     }
     fitted.current = key()
   })
   return (
     <b ref={ref} className={className}>
-      {text}
+      {glued(text)}
     </b>
   )
 }

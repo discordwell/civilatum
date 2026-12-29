@@ -67,6 +67,56 @@ it('asks nothing more till midnight, tells each thing once a run and all of them
   expect(stateProblems(s)).toEqual([])
 })
 
+/** Day 4 at the desk with one Claude, his job half a second from its end. */
+function lastTouch(trusts: boolean): { s: GameState; t: GameState['agents']['terminals'][number] } {
+  const s = createGame(9)
+  dispatch(s, { type: 'clock/skipTutorial' })
+  buildTo(s, TIERS[PIVOT]!.points)
+  s.agents.everSent = true
+  s.clock.day = 4
+  dispatch(s, { type: 'clock/goLive' })
+  s.money.balance = 1e6
+  const t = s.agents.terminals[0]!
+  dispatch(s, { type: 'agents/mash', term: t.id, keys: 400 })
+  dispatch(s, { type: 'agents/send', term: t.id })
+  if (trusts) t.trust = { at: s.clock.sec, next: 1e3 }
+  Object.assign(t.job!.pass, { ask: null, turn: null })
+  t.job!.sec = t.job!.pass.to
+  t.job!.done = t.job!.sec - 0.5
+  dispatch(s, { type: 'desk/focus', pane: 'deadwatch' })
+  return { s, t }
+}
+const run = (s: GameState, sec: number): void => {
+  for (let i = 0; i < sec * 10; i++) step(s)
+}
+
+// The check of 2026-12-29: three Claudes slept through two hours of the stream while he drove, two of them with permission.
+it('with his job done he goes on by himself while your hands are in a game, and one without permission lies down', () => {
+  const [free, other] = [lastTouch(true), lastTouch(false)]
+  for (const { s } of [free, other]) run(s, 6)
+  expect(free.t.job?.own).toBe(true)
+  expect(other.t.job).toBe(null)
+  // Not with money you have no more: nobody comes back to a job on hold.
+  const poor = lastTouch(true)
+  poor.s.money.balance = 5_000
+  run(poor.s, 6)
+  expect(poor.t.job).toBe(null)
+})
+
+it('what you type takes the place of what he gave himself, and interrupts nothing', () => {
+  const { s, t } = lastTouch(true)
+  run(s, 20)
+  const [his, points] = [t.job!, s.build.points]
+  dispatch(s, { type: 'agents/mash', term: t.id, keys: 400 })
+  dispatch(s, { type: 'agents/send', term: t.id })
+  expect(t.job).not.toBe(his)
+  expect(t.job).toMatchObject({ done: 0, reread: 0 })
+  expect(t.job!.own).toBeUndefined()
+  expect(t.job!.power).toBeGreaterThan(his.power)
+  expect(s.build.points, 'what he had made stays').toBeGreaterThan(points)
+  expect(s.agents.today.slams).toBe(0)
+})
+
 it('every letter he answers for you is one that can come, and waits for an answer', () => {
   const mails = ALLOWED.flatMap(({ does }) => (does?.do === 'letter' && does.mail ? [does.mail] : []))
   expect(mails.filter((id) => !MAIL_BY_ID[id]?.choices.some((c) => c.verb === 'respond'))).toEqual([])

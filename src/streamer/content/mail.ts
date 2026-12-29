@@ -56,7 +56,7 @@ export type MailTrigger =
   | 'burn70' // the first minute of the run in which tokens cost $70 or more
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
-  | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
+  | 'longSilence' // the morning after a day with a longer silence than The Counter has written about; one after the other
   | 'advance' // the morning after a day that ended with too little for the next one (deliverAdvance): in turn
   | 'allowed' // the morning after Claude need not ask (deliverAllowed): in turn
   | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
@@ -135,7 +135,7 @@ export interface MailDef {
  * the inbox scales it on a curve to the stream the mail came to (inbox payAt; play-w3f: fixed sums carried weak
  * streamers and meant nothing to strong ones).
  */
-export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec', 'pay'] as const
+export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'silentBefore', 'inboxSec', 'pay'] as const
 export type MailVar = (typeof MAIL_VARS)[number]
 
 const archive = (does = ''): MailChoice => ({ verb: 'archive', label: 'Archive', does, effects: [] })
@@ -1230,6 +1230,34 @@ export const MAILS: readonly MailDef[] = [
     body: 'I counted. Yesterday you said nothing for {silentYesterday} seconds. I said nothing too, in solidarity. '
       + 'Please talk.',
     choices: [archive()],
+  },
+  {
+    id: 'fan-silence-2', kind: 'fan', paper: 'page', trigger: 'longSilence',
+    from: { name: 'The Counter', address: 'counter@mail.example' },
+    subject: '{silentYesterday} seconds. New record.',
+    body: 'The old one was {silentBefore}. I had to buy a second notebook.',
+    choices: [archive(), reply('what do you write in it', ['the_counter', 'numbers'], ['bookstore_ana', 'it is his fourth notebook'])],
+  },
+  {
+    id: 'fan-silence-3', kind: 'fan', paper: 'page', trigger: 'longSilence',
+    from: { name: 'The Counter', address: 'counter@mail.example' },
+    subject: '{silentYesterday} seconds',
+    body: 'I had lunch in it. A whole lunch. It was soup. You did not miss anything and neither did I.',
+    choices: [archive(), reply('what kind of soup', ['the_counter', 'cold'], ['the_counter', 'that was 4 words. a good day'])],
+  },
+  {
+    id: 'fan-silence-4', kind: 'fan', paper: 'page', trigger: 'longSilence',
+    from: { name: 'The Counter', address: 'counter@mail.example' },
+    subject: 'record. {silentYesterday} seconds',
+    body: 'My mother called in the middle of it. I said not now, mom, he might say something.',
+    choices: [archive(), reply('hi mom', ['the_counters_mom', 'hello dear. he never calls'], ['the_counter', 'MOM GET OFF THE STREAM'])],
+  },
+  {
+    id: 'fan-silence-5', kind: 'fan', paper: 'page', trigger: 'longSilence',
+    from: { name: 'The Counter', address: 'counter@mail.example' },
+    subject: '{silentYesterday}',
+    body: 'A man on the bus asked what I do. I said I count. He asked what. We both listened for a while. He gets it now.',
+    choices: [archive(), reply('say hi to him', ['the_counter', '4 words. he wrote them down'], ['bus_guy_9', 'hi. 11 seconds so far today'])],
   },
   {
     id: 'fan-is-it-out', kind: 'fan', paper: 'page', minDay: 4,

@@ -7,7 +7,7 @@ import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
-import { goesOn, letUp } from './line'
+import { backToTheGame, goesOn, letUp } from './line'
 import { typedText } from './say'
 import { act, getState, loadState, onEvents } from './store'
 import { shoutOut } from './windows/chat/shout'
@@ -118,6 +118,17 @@ it('what is begun in the line is still there when the keys went elsewhere in bet
   press('t', 'o', 'm')
   expect(typedText()).toBe('hi mom')
   press('Escape')
+})
+
+// Regression (a tester, 2026-12-29): Enter said them, and the line stood open again, with the game still waiting for him.
+it('what a click on the game has interrupted is said by T and Enter, and the game has its keys again', () => {
+  const s = atDeadwatch()
+  press('t', ...'wait for')
+  backToTheGame(s).forEach(act)
+  expect([gameWaits(s), typedText(), press('w')]).toEqual([false, 'wait for', false])
+  press('t', 'Enter')
+  for (let i = 0; i < 20; i++) step(s)
+  expect([said, gameWaits(s), typedText(), press('w')]).toEqual([['his own'], false, '', false])
 })
 
 // Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.

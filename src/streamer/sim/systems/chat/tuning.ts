@@ -130,7 +130,7 @@ export const CHAT = {
   firstDelay: [0.2, 0.8] as const,
   secondDelay: [0.9, 1.7] as const,
   nameDelay: [0.3, 1.5] as const,
-  /** The part of its lines that chat still types while Claude has a scene there. */
+  /** The part of its lines that chat still types while Claude has a scene there, all of them faces. */
   lookOn: 0.3,
   blameDelay: [2.5, 4] as const, // and whose bug that is, once one has seen what it is
   morningDelay: [0.2, 2.2] as const,
