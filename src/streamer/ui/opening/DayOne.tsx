@@ -24,10 +24,11 @@ export function DayOne({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const alt = useAlt(live && !s.clock.paused)
   const lesson = lessonOf(s)
-  // While there is nothing to say, the game has the line's room. Off the stream, once everything is said, it waits there.
+  // While there is nothing to say, the game has the line's room. Once everything is said the other game waits there, as on every other day: two of three
+  // strangers wanted it and found no way (2026-12-29).
   const over = live && lessonsOver(s)
   const playing = shownOn(s.desk).some(isGamePane)
-  const fills = live && playing && !teaching(s)
+  const fills = live && playing && !over && !teaching(s)
   useLayoutEffect(() => {
     fillDesk(fills)
     return () => fillDesk(false)
@@ -40,7 +41,7 @@ export function DayOne({ s }: { s: GameState }) {
         s={s}
         bar={<Bar s={s} />}
         alt={alt}
-        under={!live ? <span /> : over && !playing ? undefined : <Lesson s={s} />}
+        under={!live ? <span /> : over ? undefined : <Lesson s={s} />}
         over={!live && <SetUp onReady={goLive} />}
       />
     </div>
