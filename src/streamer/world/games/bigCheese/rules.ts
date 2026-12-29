@@ -3,8 +3,11 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
 import { setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
+import { say } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, World } from '../../types'
+import { gateOf, shut } from '../../places/heap/gate'
+import { begins, ending, type End } from './end'
 import { after, before, odd, type Odd } from './odd'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
@@ -16,11 +19,18 @@ export interface Rules {
   pause: Paused | null
   /** The autopilot's way round, once it has the wheel. */
   tour: Tour | null
+  /** The button is down: the ending (1.0). The tick at which he touched the little flag (the beta), 0 before. */
+  end: End | null
+  won: boolean
+  flag: number
   /** What its bugs remember. */
   odd: Odd
 }
 
-export const begin = (level: number, beta: boolean): Rules => ({ level, beta, seen: nowhere(), pause: null, tour: null, odd: odd() })
+export function begin(s: State, level: number, beta: boolean): Rules {
+  if (beta) shut(s)
+  return { level, beta, seen: nowhere(), pause: null, tour: null, end: null, won: false, flag: 0, odd: odd() }
+}
 
 export const input = (r: Rules, s: State, _w: World, i: Input): Input => before(r.odd, s, i)
 
@@ -38,8 +48,24 @@ export function step(r: Rules, s: State, w: World): void {
     return
   }
   arriving(r.seen, s)
+  if (r.end) {
+    r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
+    if (r.end.phase === 'done') r.end = null
+    return
+  }
+  // On the top of everything, by the climb and not out of the sky.
+  if (!r.beta && !r.won && gateOf(s)?.top === s.tick) r.end = begins(s)
+  if (r.beta && !r.flag && !s.fall && near(s, FLAG)) {
+    r.flag = s.tick
+    s.act = { kind: 'cheer', tick: s.tick }
+    say(s, 'won', 5, s.ride.at)
+  }
   after(r.odd, s, w)
 }
+
+/** The beta's goal: a little flag at the end of the wide way, beside the till roll. */
+export const FLAG = { x: 0, z: 31 } as const
+const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
