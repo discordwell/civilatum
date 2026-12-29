@@ -9,7 +9,7 @@ import { newWheel } from '../../world/ride/state'
 import type { Eye, Look, Shot, State, Weather, World } from '../../world/types'
 import { climb, launch } from '../timing'
 import { FACES, near, out, over, right, round, shaken, TAU, TOP } from './beats'
-import { cork, drivers, rings, rockets, sunburst } from './burst'
+import { confetti, cork, drivers, rings, rockets, sunburst, wedges } from './burst'
 import { crowd, gather } from './crowd'
 import { backOf, greg, gregAt } from './greg'
 import { mice } from './mice'
@@ -96,6 +96,8 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       publishButton(sink, turned([TOP[0], TOP[1] - 0.51, TOP[2]], Math.atan2(Math.cos(a), Math.sin(a))), 1, smooth(over(now, 0.1, launch.press - 0.1)))
       rings(sink, now)
       sunburst(sink, now)
+      wedges(sink, now)
+      confetti(sink, now, shot)
       rockets(sink, now, shot)
       if (now < launch.stick) mice(sink, s, now, backOf(now))
     },
@@ -124,12 +126,14 @@ function eyeAt(t: number, shape: number, tower: number): Eye {
   // From the foot of the cheese to the top of the tower it has so much of the picture, and the foot lies so far below its middle.
   const has = wide ? 0.58 : 0.44, foot = wide ? 0.125 : 0.1
   const worn = tower * (1 - out(over(t, launch.toss + 0.15, 0.9)))
-  const far0 = Math.max(wide ? 9.6 : 14.4, (3.9 + worn) / has / per)
+  const far0 = Math.max(wide ? 10.4 : 14.4, (3.9 + worn) / has / per)
   const close = 1 - out(over(t, 1.85, 0.8))
   const stuck = out(over(t, launch.stick, 0.3)) * (1 - over(t, launch.slam, 0.05))
   const hit = t < launch.slam ? 0 : Math.exp(-(t - launch.slam) * 5)
   const end = smooth(over(t, launch.toss - 0.3, 1.1))
-  const far = far0 * (1 - 0.26 * close - 0.08 * stuck + 0.16 * hit) * (1 - 0.34 * end) * (1 + 0.05 * climb(t))
+  // To look at Greg he need not see all of the tower.
+  const greg = Math.min(far0, wide ? 10.8 : 14.4)
+  const far = (far0 + (greg * 0.92 - far0) * stuck) * (1 - 0.26 * close + 0.16 * hit) * (1 - 0.34 * end) * (1 + 0.05 * climb(t))
   const tilt = 0.29 - 0.22 * close - 0.04 * end
   const high = per * far // so many metres of the picture stand over each other where he is
   const x = (wide ? 0.02 + 0.13 * close + 0.05 * end : -0.08) * high * Math.min(shape, 1.8)

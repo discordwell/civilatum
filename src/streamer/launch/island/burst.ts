@@ -79,11 +79,54 @@ export function rings(sink: Sink, t: number): void {
     if (since < 0 || since > 1.5) continue
     const n = 72
     sink.room(n * 12)
-    for (const [r0, wide, tint, y] of [[3 + 210 * since, 7 + 26 * since, c, -1.4], [2 + 196 * since, 2 + 6 * since, pale, -1.5]] as const) {
+    for (const [r0, wide, tint, y] of [[3 + 210 * since, 3 + 15 * since, c, -1.4], [2 + 200 * since, 1 + 4 * since, pale, -1.5]] as const) {
       const w = wide * (1 - since / 1.5)
       const p = (i: number, r: number): V3 => [TOP[0] + Math.cos((i / n) * TAU) * r, TOP[1] + y - 34 * out(clamp(since * 1.2)), TOP[2] + Math.sin((i / n) * TAU) * r]
       for (let i = 0; i < n; i++) sink.quad(p(i, r0), p(i + 1, r0), p(i + 1, r0 + w), p(i, r0 + w), [0, 1, 0], tint, STUFF.glow)
     }
+  }
+}
+
+const PAPER: readonly RGB[] = [hex(0xff3954), hex(0xfffbe1), hex(0x3cf5ff), hex(0xffdb1f), hex(0xff67d7), hex(0x66ffc0)]
+/** Paper comes down before the eye, from the last one on: it bursts out of the middle, and then it falls. */
+export function confetti(sink: Sink, t: number, shot: Shot): void {
+  const since = t - launch.slam
+  if (since < 0) return
+  const ahead = unit(sub(shot.aim, shot.at)), x = unit(cross(ahead, shot.up)), y = cross(x, ahead)
+  const n = 120, high = Math.tan(shot.wide / 2), wide = (high * shot.w) / shot.h
+  const fly = out(clamp(since / 0.7))
+  sink.room(n * 6)
+  for (let i = 0; i < n; i++) {
+    const r = (k: number) => dice(i * 13.7 + k * 57.1)
+    const far = 4.5 + 11 * r(1)
+    const down = 1.15 - (((since * (0.24 + 0.4 * r(2)) + r(3) * 2.3) % 2.3) + 2.3) % 2.3 + 0.1 * Math.sin(t * 3 + i)
+    const u = (2.2 * r(4) - 1.1 + 0.05 * Math.sin(t * 4 + i * 2)) * fly, v = (down - 0.1) * fly + 0.1
+    const o = add(add(add(shot.at, ahead, far), x, u * wide * far), y, v * high * far)
+    const f = at(o, t * (2 + 5 * r(5)) + i, t * (3 + 5 * r(6)), i)
+    const k = 0.1 + 0.07 * r(7)
+    const p = (a: number, b: number): V3 => add(add(o, f.x, a * k), f.z, b * k * 0.7)
+    sink.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.y, PAPER[i % PAPER.length]!, STUFF.flat)
+  }
+}
+
+const rind = hex(0xff293c), flesh = hex(0xffc63c), cut = hex(0xffad1c)
+/** Pieces of cheese are thrown up from the button with him. */
+export function wedges(sink: Sink, t: number): void {
+  const since = t - launch.slam
+  if (since < 0 || since > 2.6) return
+  for (let i = 0; i < 12; i++) {
+    const age = since - 0.13 * i
+    if (age < 0 || age > 1.7) continue
+    const b = i * 2.4, v = 3 + 4 * dice(i * 3)
+    const o: V3 = [TOP[0] + Math.cos(b) * v * age, TOP[1] + (11 + 5 * dice(i)) * age - 8.5 * age * age, TOP[2] + Math.sin(b) * v * age]
+    const f = at(o, age * 5 + i, age * 4, age * 6), k = 0.75
+    const p = (x: number, y: number, z: number): V3 => add(add(add(o, f.x, x * k), f.y, y * k), f.z, z * k)
+    for (const y of [-0.25, 0.25]) {
+      sink.room(3)
+      for (const q of [p(-0.7, y, 0), p(0.6, y, -0.45), p(0.6, y, 0.45)]) sink.corner(...q, f.y[0] * y * 4, f.y[1] * y * 4, f.y[2] * y * 4, flesh, 0)
+    }
+    for (const z of [-0.45, 0.45]) sink.quad(p(-0.7, -0.25, 0), p(0.6, -0.25, z), p(0.6, 0.25, z), p(-0.7, 0.25, 0), z < 0 ? [-f.z[0], -f.z[1], -f.z[2]] : f.z, cut, 0)
+    sink.quad(p(0.6, -0.25, -0.45), p(0.6, -0.25, 0.45), p(0.6, 0.25, 0.45), p(0.6, 0.25, -0.45), f.x, rind, STUFF.gloss)
   }
 }
 

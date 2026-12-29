@@ -19,7 +19,7 @@ const LAST = 0.12
 /** Seconds between two hops: a beat of the hymn (sound.ts). */
 const BEAT = 0.4
 /** So far away one is a little of everything, and a speck. */
-const ROUGH = 46, SPECK = 118
+const ROUGH = 40, SPECK = 92
 /** How far each second of the throw goes out over the island. */
 const WAVE = 420
 

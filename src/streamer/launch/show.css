@@ -15,6 +15,15 @@
 }
 .ln-picture {
   overflow: visible;
+  will-change: transform;
+}
+.ln-dark, .ln-flash {
+  position: absolute;
+  inset: 0;
+  background: #0d0324;
+}
+.ln-flash {
+  background: #fffaba;
 }
 .ln-picture .sm-emote * {
   animation: none;

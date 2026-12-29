@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
@@ -58,31 +58,54 @@ function Counter({ id, at, count }: Drawn & { id: string }) {
   </g>
 }
 
-/** The title, which falls on it, and the counter. `drawn`: the whole picture is, and not only these. */
-function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn: boolean }) {
-  const id = useId()
+const Sheet = ({ children, label }: { children: ReactNode; label?: string }) =>
+  <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet"
+    {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>{children}</svg>
+
+/** Everything grows for a moment when the last one comes. */
+const jumps = (at: number) => {
   const hit = at - launch.slam
+  return hit < 0 ? undefined : `translate(440 290) scale(${1 + (1 - out(progress(hit, 0, .31))) * .12}) translate(-440 -290)`
+}
+
+/** The title falls onto it and goes to its corner. On a sheet of its own: from then on it stands still, and nobody paints it anew. */
+const Title = memo(function Title({ at }: { at: number }) {
+  const id = useId()
   const stamp = progress(at, .61, launch.title - .61)
   const pan = out(progress(at, 1.93, .62))
   const size = (.91 - pan * .38) * (1 + .72 * (1 - stamp ** 2))
-  const dark = hit >= 0 || !drawn ? 0 : out(progress(at, launch.stick, .2))
-  const flash = hit < 0 ? 0 : 1 - out(progress(hit, .03, .31))
-  const zoom = 1 - out(progress(hit, 0, .31))
-  return <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet" role="img"
-    aria-label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
-    {drawn && <Sky id={id} at={at}/>}
-    {(drawn || hit >= 0) && <Shower at={at} bare={!drawn}/>}
-    <g transform={hit < 0 ? undefined : `translate(440 290) scale(${1 + zoom * .12}) translate(-440 -290)`}>
-      {drawn && <Summit id={id} at={at} pan={pan}/>}
+  return <Sheet>
+    <g transform={jumps(at)}>
       {stamp > 0 && <g transform={`translate(${319 - 114 * pan} ${331 - 186 * pan})
         rotate(${-7 + pan * 2}) scale(${size}) translate(-300 -150)`} opacity={out(stamp)}>
         <Logo id={id} at={Math.max(.23, at - launch.badge + .47)} beta={false} narrow={false}/>
       </g>}
     </g>
-    {dark > 0 && <rect x="-1000" y="-1000" width="4000" height="2600" fill="#0d0324" opacity={dark * .87}/>}
-    {at > 2.13 && <Counter id={id} at={at} count={count}/>}
-    {flash > 0 && <rect x="-1000" y="-1000" width="4000" height="2600" fill="#fffaba" opacity={flash * .91}/>}
-  </svg>
+  </Sheet>
+})
+/** From here on nothing about the title moves, but at the hit. */
+const RESTS = 4
+const titleAt = (at: number) => at < launch.slam ? Math.min(at, RESTS) : Math.min(at, launch.slam + .4)
+
+/** `drawn`: the whole picture is, and not only what lies over the island. */
+function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn: boolean }) {
+  const id = useId()
+  const hit = at - launch.slam
+  const dark = hit >= 0 || !drawn ? 0 : out(progress(at, launch.stick, .2))
+  const flash = hit < 0 ? 0 : 1 - out(progress(hit, .03, .31))
+  return <>
+    {drawn && <Sheet>
+      <Sky id={id} at={at}/>
+      <Shower at={at}/>
+      <g transform={jumps(at)}><Summit id={id} at={at} pan={out(progress(at, 1.93, .62))}/></g>
+    </Sheet>}
+    <Title at={titleAt(at)}/>
+    {dark > 0 && <div className="ln-dark" style={{ opacity: dark * .87 }}/>}
+    <Sheet label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
+      {at > 2.13 && <Counter id={id} at={at} count={count}/>}
+    </Sheet>
+    {flash > 0 && <div className="ln-flash" style={{ opacity: flash * .91 }}/>}
+  </>
 }
 
 function SwitchOff({ at }: { at: number }) {
