@@ -318,8 +318,8 @@ The prompt line holds a suggested prompt in xQc's voice, which stays while its f
 letter, or, set so on the pause card, any keys fill it; the run's first prompt takes any key either way. It goes from white
 to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. The switches (**Fast**, **PAUSE
 IT**, another
-terminal, with what one costs a second) stand under the line while it has the keys, and come with a pointer that moves
-otherwise. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
+terminal, with what one costs a second) stand under the line while it has the keys, on a third of the stream at its foot
+beside your face, and come with a pointer that moves otherwise. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
 they take the
 terminal whole, over your head:
 

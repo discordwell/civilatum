@@ -102,7 +102,9 @@ const DESKS = [
   ['midRun', 'an answer beside the code', "layout(1, 'chat'); answered('claudeus_maximuswatcher_2019')"],
   ['midRun', 'an answer beside Gacha at the right', "pair('roblox', 'gacha'); answered()"],
   ['midRun', 'an answer over a narrow terminal', "layout(2, 'term:1'); answered()"],
+  ['midRun', 'an answer over a narrow terminal beside Gacha', "pair('gacha', 'term:1'); act({ type: 'desk/cut', pane: 'term:1', by: -1 }); act({ type: 'desk/focus', pane: 'term:1' }); answered()"],
   ['midRun', 'an answer from your whole face', "act({ type: 'desk/layout', slot: 3 }); answered()"],
+  ['midRun', 'an answer under a light from half the stream', "pair('gacha', 'facecam'); light('angry'); answered()"],
   ['midRun', 'an answer under a light', "show('deadwatch'); light('angry'); answered()"],
   ['midRun', 'an answer to the side of a fight', "s.lights.on = null; layout(2, 'term:1'); act({ type: 'desk/show', pane: 'deadwatch' }); answered()"],
   ['midRun', 'chat leaves in the middle of an answer', "show('gacha'); answered(); leave()"],
@@ -235,7 +237,7 @@ function look(least) {
   // An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .tm-tools button, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')

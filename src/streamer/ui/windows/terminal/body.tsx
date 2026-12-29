@@ -295,7 +295,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const beside = cover ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
   // Over your face the switches stand beside it, and the log keeps its lines when the keys come.
   const side = over && !under && {
-    paddingBottom: face.h,
+    '--tall': `${face.h}px`,
     '--from': `${face.x > 8 ? 0 : face.w}px`,
     '--side': `${wide - face.w}px`,
   }

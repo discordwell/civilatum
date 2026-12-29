@@ -75,11 +75,15 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   if (asked && !s.lights.on) return <span className={at}><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
   if (!e) return null
   const who = s.lights.on ? null : e.asker
+  // With a guest or a light's word over your head a sponsor's sign goes into the bubble.
+  const low = onCall(s) || s.lights.on !== null
+  const sign = e.ad && <span className="sm-qa-ad">#ad</span>
   return (
-    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
+    <span className={`${at}${low ? ' low' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
-      {e.ad && !s.lights.on && <span className="sm-qa-q ad">#ad</span>}
+      {!low && sign}
       <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
+        {low && sign}
         {e.says.slice(0, e.upto)}
         <i>{e.says.slice(e.upto)}</i>
       </span>

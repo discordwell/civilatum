@@ -543,12 +543,13 @@
 .tm-hands .warn {
   color: var(--sm-wait);
 }
-/* The terminal ends over your face: they stand beside it. */
+/* The terminal ends over your face: they stand beside it at the stream's foot, under what you say (facecam.css .side). */
 .sm-term.over .tm-hands {
   position: absolute;
   left: var(--from);
-  top: calc(100% + var(--t14) * 1.1);
+  bottom: calc(var(--t14) * 0.9 - var(--tall));
   width: calc(var(--side) - var(--t14) * 1.7);
+  container-type: inline-size;
   gap: 10px;
   margin: 0;
 }
@@ -556,6 +557,9 @@
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: flex-start;
+}
+.sm-term.over {
+  padding-bottom: var(--tall);
 }
 .tm-tools {
   display: inline-flex;
@@ -580,6 +584,30 @@
   font-weight: 600;
   opacity: 0.75;
 }
+/* What another one costs stands under its name there: in one row your hair lay over the end of the price. */
+.sm-term.over .tm-tools button:has(i) {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 4px;
+  height: auto;
+  padding: 5px 8px;
+}
+.sm-term.over .tm-tools button i {
+  grid-area: 2 / 2;
+  justify-self: start;
+}
+/* In a small window your hair begins sooner. */
+@container (max-width: 84px) {
+  .tm-tools svg {
+    display: none;
+  }
+  .sm-term.over .tm-tools button {
+    padding-inline: 4px;
+  }
+  .sm-term.over .tm-tools button i {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
 .tm-tools button:hover {
   color: #fff;
   background: rgba(214, 236, 240, 0.18);
@@ -603,6 +631,9 @@
   color: var(--sm-ink);
   background: var(--sm-porcelain);
   box-shadow: 0 2px 0 #a9b6b7;
+}
+.sm-desk.alt .sm-term.over .tm-tools svg {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .tmx-made::before,
