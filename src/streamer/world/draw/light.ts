@@ -29,7 +29,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 
 /** The weather where the eye is: the map's, and near a place with a light of its own more and more that one. */
-export function weather(w: World, at: V3, style: Style): Weather {
+export function weather(w: World, at: V3, style: Style, now?: Partial<Weather>): Weather {
   const out: Mutable = { ...(style === 'trash' ? w.map.weather : LIGHTS[style]) }
   for (const { light, x, z, rx, rz } of w.map.places) {
     if (!light) continue
@@ -40,6 +40,8 @@ export function weather(w: World, at: V3, style: Style): Weather {
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
+  // Somebody has another light than the map's (Look.weather): under the map, in a storm that comes.
+  Object.assign(out, now)
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out

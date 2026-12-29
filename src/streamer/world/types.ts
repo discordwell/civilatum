@@ -68,8 +68,8 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
-  /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m round it. */
-  holes?: readonly (readonly [x: number, z: number])[]
+  /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
+  holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.

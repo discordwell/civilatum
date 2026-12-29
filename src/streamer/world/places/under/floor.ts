@@ -101,7 +101,7 @@ function tongue(site: Site, y: number): void {
   for (const [x, z, w, d] of [[-4, 0, 2, 6], [4, 0, 2, 6], [0, -4, 2, 2], [0, 4, 2, 2]] as const) slab(site, { x0: HOLE.x + x - w, x1: HOLE.x + x + w, z0: HOLE.z + z - d, z1: HOLE.z + z + d }, y - 0.06)
   site.draw((s) => {
     // Its edge below is dark: one looks down into nothing.
-    for (const [x, z, a] of [[-2, 0, 0], [2, 0, Math.PI], [0, -2, -Math.PI / 2], [0, 2, Math.PI / 2]] as const) {
+    for (const [x, z, a] of [[-1.93, 0, 0], [1.93, 0, Math.PI], [0, -1.93, -Math.PI / 2], [0, 1.93, Math.PI / 2]] as const) {
       const g = at(f, [x, -2.6, z], a)
       s.quad(atIn(g, [0, -2.6, -2]), atIn(g, [0, -2.6, 2]), atIn(g, [0, 2.6, 2]), atIn(g, [0, 2.6, -2]), g.x, hex(0x07070c), STUFF.flat)
     }

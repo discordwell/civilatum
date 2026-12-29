@@ -6,6 +6,7 @@ import { fallIn } from '../../isle/sky'
 import { say } from '../../ride'
 import { lastSaid } from '../../ride/moments'
 import type { Actor, Look, Place, State, V3 } from '../../types'
+import { TOP } from '../plate/ground'
 import { cover } from './floor'
 import { Dark } from './Over'
 import { BOXES, DEEP, HOLE, LAST, LOST } from './plan'
@@ -119,13 +120,13 @@ function wheels(sink: Sink, me: UnderMe, s: State): void {
 }
 
 /** Black, and so much air that all beyond the boxes is black too. */
-const night = { top: [0.006, 0.012, 0.01], low: [0.004, 0.01, 0.008], glow: [1.02, 1.02, 1.02], shade: [0.42, 0.5, 0.56], haze: [60, 140], clouds: 0, rain: 0,
-  sun: [0.3, 0.9, 0.3], disc: [0, -1, 0] } as const
+const night = { top: [0.006, 0.012, 0.01], low: [0.004, 0.01, 0.008], glow: [1.02, 1.02, 1.02], shade: [0.42, 0.5, 0.56], haze: [60, 140], clouds: -0.25, rain: 0,
+  sun: [0.3, 0.9, 0.3] } as const
 export const underLook = (s: State): Look | null => (isUnder(s) ? { weather: night } : null)
 
 export const under: Place = {
   id: ID, file: 'New Folder', x: 0, z: 235, rx: 74, rz: 64, y: [DEEP - 100, DEEP + 100],
-  holes: [[HOLE.x, HOLE.z]],
+  holes: [[HOLE.x, HOLE.z, TOP - 0.18]],
   build(site) {
     cover(site, enter)
     for (const b of BOXES) if (b !== LAST) site.draw((s) => box(s, turned(b.at, 0), b.half, hex(0)), { solid: 'only', floor: 'plate' })

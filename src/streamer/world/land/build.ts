@@ -5,7 +5,7 @@ import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place,
   Water, Way, World } from '../types'
 import { Blocks } from './blocks'
 import { deck } from './bridge'
-import { diceOf, rise } from './noise'
+import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
 
 // A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
@@ -96,7 +96,11 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     }
   }
   for (const _ of dig(land, road, lines, dry)) yield* rest('dig')
-  for (const [x, z] of map.places.flatMap((p) => p.holes ?? [])) land.y[Math.round((z + map.half) / cell) * side + Math.round((x + map.half) / cell)] = NaN
+  for (const [x, z, y] of map.places.flatMap((p) => p.holes ?? [])) for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) {
+    const k = Math.round((z + map.half) / cell + j) * side + Math.round((x + map.half) / cell + i)
+    const far = Math.max(Math.abs(i), Math.abs(j)) * cell
+    land.y[k] = far ? Math.min(land.y[k], mix(y, land.y[k], rise(7, 14, far))) : NaN
+  }
 
   // ---- what the places set down
   const stills = new Blocks()
