@@ -26,6 +26,8 @@ export interface Trip {
   dropped: Dropped[]
   /** What is gone for good, in the order it went. */
   gone: string[]
+  /** Where the lamp came down, to the east: once the storm is there it has it. */
+  lamp: number
   /** Everything that was to be packed. */
   all: string[]
   /** How far they hang out of the windows, to the right above 0, and how fast. */
@@ -68,5 +70,8 @@ export interface Trip {
   glance: number
   /** Keys he has found in the packing. */
   used: { moved: boolean; turned: boolean }
+  paused: boolean
+  /** The last key the piano struck. */
+  key: number
   sad: number
 }

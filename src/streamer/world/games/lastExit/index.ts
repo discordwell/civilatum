@@ -53,7 +53,7 @@ export const lastExit: Game<Trip> = {
     const c = car(s), round = roundOf(level), tower = newTower()
     tower.up = round.up.map((id) => ({ id, tall: good(id).size[1], weight: good(id).weight }))
     const r: Trip = {
-      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [],
+      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [], lamp: 1e4, paused: false, key: 0,
       all: round.list.length ? [...round.list] : [...round.up],
       hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0,
       jump: null, landed: 0, stopped_: 0, chase: null, been: level > 0 || !!(before as Kept | undefined)?.of, odd: newOdd(), again: 0, talk: newTalk(), told: 0, glance: -999, used: { moved: level > 0, turned: level > 0 }, sad: -999,
@@ -73,7 +73,9 @@ export const lastExit: Game<Trip> = {
     r.raw = input
     return r.phase === 'drive' ? hands(r, s, input) : {}
   },
+  holds: (r) => r.paused,
   step(r, s, w, given) {
+    if (r.paused) return
     const input = r.raw ?? given
     r.raw = null
     const c = car(s), t = since(r, s)
@@ -123,6 +125,9 @@ export const lastExit: Game<Trip> = {
     r.keys = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak }
   },
   key(r, key) {
+    if (key.toLowerCase() === 'p') r.paused = !r.paused && !r.stopped_
+    else if (r.paused && (key === 'Enter' || key === ' ')) r.paused = false
+    if (r.paused) return
     if (r.phase !== 'pack' || key.toLowerCase() !== 'q') return
     turn(r.boot)
     r.used.turned = true
@@ -170,7 +175,7 @@ export const lastExit: Game<Trip> = {
     const breath = r.phase === 'pack' && !!r.boot.hand?.roof && !r.tower.up.length
     const tv = s.moments.some((m) => m.what === 'tv' && (m.kind === 'lost' || m.kind === 'taken') && s.tick - m.tick < 240)
     const hush = breath || tv || !!r.jump || (r.phase === 'wait' && !r.stopped && t < WAIT.goes) || s.tick - r.sad < 240
-    return { band: 'radio', hush: hush || (r.stopped_ > 0 && there(r, s) > END.boot), lost: r.chase || r.phase === 'end' ? 0 : clamp(Math.max(near, r.way > 420 && r.way < 1420 ? 0.35 + 0.35 * Math.sin(r.way / 37) : 0)) }
+    return { band: 'radio', hush: hush || r.paused || (r.stopped_ > 0 && there(r, s) > END.boot), lost: r.chase || r.phase === 'end' ? 0 : clamp(Math.max(near, r.way > 420 && r.way < 1420 ? 0.35 + 0.35 * Math.sin(r.way / 37) : 0)) }
   },
   showing: (r, s) => showing(r, s),
   Over,

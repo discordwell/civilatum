@@ -1,11 +1,12 @@
 // The storm as one sees it: a wall of cloud from one edge of the map to the other, 90 m high, with a face in it; and the head it
 // stretches out to the tail of the car. Both are the cast's; here they get what they do and what they look at.
-import { FLOATS, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { puff } from '../../../roll/props/kit'
 import { stormWall, type Storm as Pose } from '../../cast'
 import { CLOUD } from '../../places/exit/storm'
 import { STUFF } from '../../types'
+import { setDown } from './goods'
 import type { Trip } from './state'
 
 /** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
@@ -37,6 +38,13 @@ export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V
     const o: V3 = [x - 30 + a * a * 170, 24 - a * 6 + w * 2, z + k * (128 + a * 62)]
     puff(s, turned(o, i), [30 - a * 6, 34 - a * 10, 27], i % 2 ? CLOUD.base : CLOUD.deep, 11, 0, 7)
     puff(s, turned([o[0] - 14, 52 - a * 22, o[2] + k * 8], i), [27, 24, 25], CLOUD.deep, 10, 0, 6)
+  }
+  // The lamp stays lit in there.
+  if (r.gone.includes('lamp') && r.phase === 'drive' && r.storm.x > r.lamp) {
+    const k = 3, f = turned([x + 4, 30 + Math.sin(t * 0.7) * 4, z + 46 + Math.cos(t * 0.5) * 5], t * 0.4, Math.sin(t) * 0.4, Math.cos(t * 0.8) * 0.5)
+    const lit = s.n
+    setDown(s, 'lamp', { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+    for (let i = lit + 9; i < s.n; i += FLOATS) s.data[i] = STUFF.flat
   }
   asCloud(s, from)
 }

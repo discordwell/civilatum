@@ -14,6 +14,7 @@ import { roadOf } from './goods'
 import { along, FROM } from './way'
 
 const DT = 1 / 60
+const CHORD = [-15, -12, -8, -5, 0, 4, 7, 12, 16]
 /** How fast it goes along the road, whichever way round it stands; and the same set. */
 export const goOf = (s: State) => (s.ride as Car).v * sense(s)
 export const setGo = (s: State, v: number) => { (s.ride as Car).v = v * sense(s) }
@@ -31,6 +32,12 @@ export function stepLoad(r: Trip, s: State) {
     if (m.kind === 'bump') jolt(tower, 4 + m.power * 9 * (Math.sign(tower.lean) || 1))
   }
   const told = stepTower(tower, { side, fore, air: c.air > 8 })
+  // The piano plays the chord of the lean: low on the left, high on the right.
+  if (tower.up.some((l) => l.id === 'piano')) {
+    const key = Math.round(tower.lean / 5)
+    if (key !== r.key && Math.abs(tower.leanV) > 4) for (const [i, up] of [0, 4, 7].entries()) if (i < 1 + Math.abs(key) / 2) say(s, 'note', 1, c.at, 0.5, `bar:${60 + CHORD[Math.max(0, Math.min(8, key + 4))]! + up}`)
+    r.key = key
+  }
   if (told === 'slips') say(s, 'slips', 2, c.at, 1, tower.tip > 0 ? 'right' : 'left')
   if (told === 'saved') say(s, 'save', 2, c.at)
   if (told === 'falls') {

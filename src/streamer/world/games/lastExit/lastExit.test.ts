@@ -12,7 +12,10 @@ const drive = (level: number, hands: 'bot' | 'nobody', minutes: number): Trip =>
   const w = buildNow(game.maps!(level))
   let s = create(w, { ride: game.ride, seed: 5 + level })
   s.game = game.begin(s, w, level)
-  for (let i = 0; i < 3600 * minutes && !game.goal(s.game as Trip, s).done; i++) {
+  // To the goal, and through its ending.
+  let after = 0
+  for (let i = 0; i < 3600 * minutes && after < game.linger! * 60 + 60; i++) {
+    if (game.goal(s.game as Trip, s).done) after++
     const key: Input = hands === 'bot' ? game.bot(s.game as Trip, s, w) : {}
     step(w, s, game.input!(s.game as Trip, s, w, key))
     game.step(s.game as Trip, s, w, key)
