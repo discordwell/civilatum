@@ -6,7 +6,7 @@ import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
-import { filmed, films, type Film } from './film'
+import { filmed, films, glories, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
@@ -61,8 +61,9 @@ export interface FamilyMe {
   talk: number
   due: number
   answer: string
-  /** The tick at which he found the glasses. */
+  /** The tick at which he found the glasses, and from where one looks at that (film.ts). */
   glad: number
+  view: number
   /** The tick at which the kid squeaks back; and for how long nobody has been near. */
   echo: number
   alone: number
@@ -82,7 +83,7 @@ const FOUND: (typeof TALKS)[number] = ['kid', 'Hi, Dad.', 'Eyes on the road, dea
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
   begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, offV: 0, held: 0, round: 0, backs: 0, film: null, up: 0,
-    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, echo: 0, alone: 0 }),
+    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -126,10 +127,11 @@ export const family: Actor<FamilyMe> = {
     me.lean += me.leanV * DT
     me.roll += (pull * 0.018 + me.lean * 0.12 - me.roll) * 0.12
     rider(me, s)
-    chatter(me, s)
+    chatter(me, s, w)
   },
-  // On top of it one sees out over it.
-  hides: (me) => (me.on ? [] : [{ shape: 'box', f: at(frameOf(me), [0, 5.2, 0]), half: [4.1, 5.2, 2], floor: 'metal', v: speedOf(me) }]),
+  // On top of it he sees out over it, but not through what is piled up there; and that goes along with him.
+  hides: (me) => (me.on ? [bodies(me)[0]!, ...bodies(me).slice(2, 4)].map((b) => ({ ...b, v: undefined }))
+    : [{ shape: 'box', f: at(frameOf(me), [0, 5.2, 0]), half: [4.1, 5.2, 2], floor: 'metal', v: speedOf(me) }]),
   draw(me, s, st, shot) { drawFamily(s, me, st, shot) },
   body: (me) => bodies(me),
   hit(me, i, hard, s) {
@@ -160,7 +162,7 @@ export const family: Actor<FamilyMe> = {
   },
 }
 
-function chatter(me: FamilyMe, s: State) {
+function chatter(me: FamilyMe, s: State, w: World) {
   if (me.echo && s.tick >= me.echo) {
     me.echo = 0
     me.kid = tell('kid', null, s, me.at, 'Eek!', true)
@@ -174,6 +176,7 @@ function chatter(me: FamilyMe, s: State) {
     }
     if (!me.glad && s.found.includes('dad')) {
       me.glad = s.tick
+      me.view = glories(me, trackOf(w), w)
       say(s, 'toots', 3, me.at)
       begins(me, s, FOUND)
     }

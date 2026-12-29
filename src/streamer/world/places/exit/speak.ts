@@ -39,8 +39,9 @@ function free(at: Lies, taken: readonly Lies[], first: readonly Lies[], shot: Sh
   for (const x0 of xs) for (const y0 of ys) {
     const x = Math.max(at.w + 8, Math.min(shot.w - at.w - 8, x0)), y = Math.max(at.h + 8, Math.min(shot.h - at.h - 8, y0))
     const to = { ...at, x, y }
-    // An answer lies below what it answers, where there is room.
-    const cost = Math.hypot(x - at.x, y - at.y) + (first.some((o) => y < o.y) ? 2 * at.h : 0) + all.filter((o) => over(to, o)).length * 1e4
+    // One reads the answer after what it answers: below it, or to its right.
+    const early = first.some((o) => y < o.y - o.h || (y < o.y + o.h && x < o.x))
+    const cost = Math.hypot(x - at.x, y - at.y) + (early ? 3 * at.w : 0) + all.filter((o) => over(to, o)).length * 1e4
     if (cost < least) [best, least] = [to, cost]
   }
   return best
