@@ -64,7 +64,8 @@ function Keys({ r, s, shot }: { r: Trip; s: State; shot: Shot }) {
   const { hand, packed } = r.boot, { moved, turned, drove, steered } = r.used, done = packed.length + r.tower.up.length, packs = r.phase === 'pack'
   const c = s.ride as Car
   const keys = !packs ? (r.phase !== 'drive' || r.stopped || s.tick - r.since < 20 ? '' : drove ? (steered ? '' : 'AD') : 'W')
-    : !hand ? '' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
+    // It does not fit: these are the keys for that.
+    : !hand ? '' : s.tick - hand.no < 100 ? 'ADWS' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
   const p = keys && shot.see(packs ? besideHand(r, frameOf(c)) : atIn(frameOf(c), [-3.8, 1.2, 3.1]))
   if (!p) return null
   // Inside the picture, and beside the streamer's face; in half a window, where it takes most of the foot, above it and what one is asked there. Four of

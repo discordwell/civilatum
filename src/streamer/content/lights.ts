@@ -17,6 +17,12 @@ const ANY: Record<Feeling, Lines> = {
   },
 }
 
+/** He has held it long enough. */
+export const HELD: Readonly<Record<Feeling, readonly string[]>> = {
+  happy: ['ok you can stop now', 'his cheeks hurt', 'is it stuck like that', 'frame that face', 'he forgot how to stop'],
+  angry: ['ok breathe now', 'somebody give him water', 'the vein has a name now', 'do you feel better', 'and now apologize to the desk'],
+}
+
 const WON: Partial<Lines> = {
   wrong: ['bro WON and hes furious', 'he won?? hello??', 'sir you won'],
   none: ['bro won and blinked', 'hello?? you WON'],

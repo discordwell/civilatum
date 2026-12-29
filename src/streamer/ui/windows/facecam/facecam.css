@@ -502,9 +502,23 @@ svg[data-cut] {
 .sm-mood.happy {
   --ink: #0b7a49;
 }
-.sm-mood.right {
+.sm-mood:is(.right, .nailed) {
   color: #fff;
   background: var(--ink);
+}
+.sm-mood.nailed {
+  animation: sm-nailed 420ms var(--sm-ease);
+}
+@keyframes sm-nailed {
+  40% {
+    scale: 1.22;
+    rotate: -3deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-mood.nailed {
+    animation: none;
+  }
 }
 .sm-mood .sm-ring {
   width: var(--t32);
