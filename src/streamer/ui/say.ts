@@ -16,6 +16,7 @@ import { canSay } from '../sim/systems/chat/needs'
 import { shownOn } from '../sim/systems/desk'
 import type { PaneId } from '../sim/systems/desk/types'
 import { keyedReply, openLine } from '../sim/systems/guests'
+import { askedNow, readyOf } from '../sim/systems/happening'
 import { readToSay } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
@@ -72,6 +73,12 @@ function sloganUp(s: GameState): SayLine | null {
   return slogan ? { text: slogan.slice(0, SENSES.sayMaxChars) } : null
 }
 
+/** What stands ready to be said to what the day has of its own: any other words answer it too. */
+export function happeningLine(s: GameState): SayLine | null {
+  const ask = askedNow(s)
+  return ask ? { text: ask.choices[readyOf(ask)]!.say, to: `happening:${ask.id}` } : null
+}
+
 let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
 let lapsed: { name: string; day: number; sec: number } | null = null // a shout-out line whose name left before Enter
 
@@ -109,7 +116,7 @@ export const lastSaid = (s: GameState): string | null =>
  * on purpose: an ad read is paid only if it is talked through before it is due, while a bug stays on screen to report
  * once the read is done.
  */
-export const sayLine = (s: GameState): SayLine | null => shoutUp(s) ?? guestReply(s) ?? sloganUp(s) ?? bugLine
+export const sayLine = (s: GameState): SayLine | null => shoutUp(s) ?? guestReply(s) ?? happeningLine(s) ?? sloganUp(s) ?? bugLine
 
 /** What the player has typed and not said. */
 export const typedText = (): string => typed
@@ -242,6 +249,7 @@ onEvents((ev, s) => {
     const { from, hue, text } = ev.ask
     answers(s, ev.reply.say, ev.reply.how === 'misheard', { from, hue, asked: text, back: ev.reply.back })
   }
+  if (ev.type === 'happening/answered' && ev.say) answers(s, ev.say, false)
   if (ev.type === 'guests/answered' && ev.reply) answers(s, ev.reply.say, ev.reply.quote !== null)
   if (ev.type === 'clock/end') cutTyped(0)
   // The name was greeted, some other way perhaps, or has left: the offer is for nobody.
@@ -286,7 +294,8 @@ export function sayKey(key: string, s: GameState): Action[] | null {
   if (key === 'Enter') {
     const text = typed.trim()
     const offer = sayLine(s)
-    // With nothing typed Enter reads the sponsor's line that stands there, as T does in a game.
+    // With nothing typed Enter says the line that stands there, as T does in a game: to those who have come, or a sponsor's.
+    if (text === '' && offer?.to?.startsWith('happening:')) return sayReadyMade(offer.text, offer.to)
     if (text === '') return offer && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead', aloud: true }] : []
     sent = { text, day: s.clock.day, sec: s.clock.sec }
     typed = ''

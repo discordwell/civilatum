@@ -43,6 +43,7 @@ function breather(s: GameState): boolean {
   return (
     s.build.playtest === null &&
     ceremony(s) === null &&
+    s.happening.on === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
     !inWave(s) &&

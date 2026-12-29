@@ -34,6 +34,12 @@ function odd(raw: string): boolean {
   return ![key, stem, `${stem}e`].some((k) => PLAIN.has(k) || ANSWERED.has(k))
 }
 
+/** The word of his that they would throw back: the longest of the odd ones, or the longest that may be said again at all. */
+export function oddWord(raw: readonly string[]): string | null {
+  const words = raw.some(odd) ? raw.filter(odd) : raw.filter((w) => letters(w).length >= 3 && letters(w).length <= 16 && !NEVER_QUOTED.test(letters(w)))
+  return words.length === 0 ? null : letters(words.reduce((a, b) => (b.length > a.length ? b : a)))
+}
+
 const QUESTION = /^(?:who|what|whats|why|how|when|where|which|should|can|could|do|does|did|is|are|am|will|would|have|has)$/
 const asks = (raw: readonly string[]): boolean => raw.at(-1)!.endsWith('?') || QUESTION.test(letters(raw[0]!))
 

@@ -50,6 +50,8 @@ export interface Stage {
   loud: number | null
   /** How long each of its sentences rests, when not as long as any other. */
   rest?: Rest
+  /** Another system types all of it, line by line: the feed adds nothing. */
+  written?: boolean
 }
 
 /** A sum chat can shout while it still rolls: $12,000 and not $12,413. */
@@ -182,6 +184,7 @@ export function stageOf(s: GameState): Stage | null {
     // Its game is off the stream: all chat has is his face.
     return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
+  if (s.happening.on) return { key: `happening:${s.happening.on.id}`, lines: [], first: [], vars: {}, loud: null, written: true }
   const h = s.chat.hold
   if (!h || now >= h.until) {
     const won = s.gacha.bigWin

@@ -166,7 +166,7 @@ export interface AudienceState {
   closing: number | null // the last stream's closing interest: 0 for a dead stream
   mood: MoodBand
   moments: Moment[] // open reaction windows
-  bursts: { perSec: number; until: number }[] // viewers arriving at once: a raid, gift subs (viewerBurst)
+  bursts: { perSec: number; until: number; follow?: number }[] // viewers arriving at once: a raid, gift subs (viewerBurst)
   fanBonus: number // fans grow by this share at the day's end (fanBonusTonight)
   silenceLoss: number // fans who have left during the silence under way; 0 while there is none
   inputs: AudienceInputs

@@ -16,6 +16,7 @@ import { guestsSystem } from './systems/guests'
 import { buildSystem } from './systems/build'
 import { agentsSystem } from './systems/agents'
 import { introSystem } from './systems/intro'
+import { happeningSystem } from './systems/happening'
 import { lightsSystem } from './systems/lights'
 import type { EndReason } from './systems/clock/types'
 
@@ -42,6 +43,7 @@ export const SYSTEMS: System[] = [
   inboxSystem,
   moneySystem,
   guestsSystem,
+  happeningSystem, // after the guests, whose days it leaves alone, and after chat, into which it writes
   lightsSystem, // after the senses and the games, whose moments turn them on
   introSystem, // last: it watches what the others did
 ]

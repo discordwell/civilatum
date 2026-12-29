@@ -1,0 +1,195 @@
+/* What an ordinary day has of its own: its card in chat's tray, and what of it is on the stream. */
+.sm-hap {
+  display: block;
+  animation: sm-hap-in 260ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.sm-hap.from {
+  display: grid;
+  grid-template-columns: calc(var(--t14) * 6) minmax(0, 1fr);
+  gap: 6px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--from, #fff) 20%, transparent), transparent 80%);
+}
+@keyframes sm-hap-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.sm-hap[data-happening='lagsalot'] { --from: #ff6a4d; }
+.sm-hap[data-happening='telly'] { --from: #ffa13d; }
+.sm-hap[data-happening='slots'] { --from: #9a6cff; }
+.sm-hap[data-happening='gary'] { --from: #d99a4a; }
+.sm-hap[data-happening='code'] { --from: #35d6a0; }
+.sm-hap[data-happening='chum'] { --from: #3fa9ff; }
+.sm-hap[data-happening='bigTony'] { --from: #7f8ff0; }
+.sm-hap .sm-ask-text {
+  font-size: calc(var(--t14) * 1.12);
+  -webkit-line-clamp: 3;
+}
+.sm-hap em {
+  font-style: normal;
+  font-weight: 500;
+}
+.sm-hap-face {
+  align-self: end;
+  height: calc(var(--t14) * 6.4);
+  margin: 0 -4px -11px -8px;
+}
+.sm-hap-face .sm-chat-from {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+/* ---------- they walk in ---------- */
+.sm-parade {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--sh) * 0.19);
+  font-size: calc(var(--sh) * 0.17);
+  pointer-events: none;
+}
+.sm-parade i,
+.sm-parade b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+}
+.sm-parade svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 -2px #fff) drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45));
+}
+.sm-parade i {
+  left: -1.4em;
+  animation: sm-cross var(--across) var(--late) linear both;
+}
+.sm-parade.paused :is(i, b, .legs) {
+  animation-play-state: paused;
+}
+@keyframes sm-cross {
+  to { transform: translateX(calc(var(--sw) + 2.6em)); }
+}
+.sm-parade b {
+  transform-origin: 50% 100%;
+}
+.sm-parade .sm-snow {
+  position: static;
+  display: block;
+  width: 100% !important;
+  height: 100%;
+}
+/* Knights gallop, and lag: they stand, and are suddenly further on. */
+.sm-parade[data-from='lagsalot'] i {
+  animation-timing-function: linear(0, 0.16 13%, 0.16 26%, 0.33 27%, 0.5 45%, 0.5 57%, 0.72 58%, 1);
+}
+.sm-parade[data-from='lagsalot'] i:nth-child(3n) {
+  animation-timing-function: linear(0, 0.3 22%, 0.24 23%, 0.24 40%, 0.62 41%, 0.7 55%, 0.7 74%, 0.9 75%, 1);
+}
+.sm-parade[data-from='lagsalot'] b {
+  animation: sm-gallop 0.34s infinite alternate ease-in-out;
+}
+@keyframes sm-gallop {
+  from { transform: rotate(5deg); }
+  to { transform: translateY(-0.16em) rotate(-7deg); }
+}
+.sm-parade[data-from='telly'] b {
+  animation: sm-waddle 0.5s infinite alternate ease-in-out;
+}
+@keyframes sm-waddle {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+/* One long step, and listen. */
+.sm-parade[data-from='slots'] i {
+  animation-timing-function: linear(0, 0 3%, 0.1 7%, 0.1 14%, 0.22 19%, 0.22 27%, 0.34 32%, 0.34 40%, 0.47 45%, 0.47 53%, 0.6 58%, 0.6 66%, 0.73 71%, 0.73 79%, 0.87 84%, 0.87 92%, 1);
+}
+.sm-parade[data-from='slots'] b {
+  animation: sm-tiptoe 1.1s infinite ease-in-out;
+}
+@keyframes sm-tiptoe {
+  0%, 60% { transform: none; }
+  30% { transform: translateY(-0.08em) rotate(7deg); }
+}
+.sm-parade[data-from='gary'] b {
+  animation: sm-waddle 0.42s infinite alternate ease-in-out;
+}
+/* The lamp goes only while nobody looks. */
+.sm-parade[data-from='gary'] i:last-child {
+  animation-timing-function: linear(0, 0.2 12%, 0.2 34%, 0.44 44%, 0.44 62%, 1);
+}
+.sm-parade[data-from='gary'] i:last-child b {
+  animation: none;
+}
+/* Boss looks round. */
+.sm-parade[data-from='gary'] i:nth-child(3) b {
+  animation: sm-waddle 0.42s infinite alternate ease-in-out, sm-looks 8s var(--late) linear both;
+}
+@keyframes sm-looks {
+  0%, 29%, 39%, 57%, 67%, 100% { scale: 1 1; }
+  30%, 38%, 58%, 66% { scale: -1 1; }
+}
+/* In step, all of them; and one step back. */
+.sm-parade[data-from='code'] i {
+  --late: 0s;
+  left: calc(-1.4em - var(--i) * 1.25em);
+  animation: sm-step 5.4s linear both;
+}
+@keyframes sm-step {
+  from { transform: none; animation-timing-function: steps(9, end); }
+  44% { transform: translateX(calc((var(--sw) + 9em) * 0.5)); animation-timing-function: steps(2, end); }
+  54% { transform: translateX(calc((var(--sw) + 9em) * 0.4)); animation-timing-function: steps(11, end); }
+  to { transform: translateX(calc(var(--sw) + 9em)); }
+}
+.sm-parade[data-from='code'] b {
+  animation: sm-hop 0.264s infinite ease-out;
+}
+@keyframes sm-hop {
+  40% { transform: translateY(-0.09em); }
+}
+.sm-parade[data-from='chum'] b {
+  animation: sm-swim 1.6s calc(var(--i) * -0.5s) infinite alternate ease-in-out;
+}
+@keyframes sm-swim {
+  from { transform: translateY(0.34em) rotate(-4deg); }
+  to { transform: translateY(0.06em) rotate(3deg); }
+}
+.sm-parade[data-from='chum'] i:nth-child(4) b {
+  animation: sm-waddle 0.6s infinite alternate ease-in-out;
+}
+/* A pigeon's head stays and the pigeon follows. */
+.sm-parade[data-from='bigTony']:not(.up) b {
+  animation: sm-strut 0.44s infinite ease-in-out;
+}
+@keyframes sm-strut {
+  0%, 100% { transform: skewX(0deg); }
+  45% { transform: translateX(0.07em) skewX(-9deg); }
+}
+.sm-parade.up {
+  inset: 0;
+  height: auto;
+}
+.sm-parade.up i {
+  left: var(--at);
+  bottom: -1.2em;
+  animation: sm-up 1.5s var(--late) cubic-bezier(0.3, 0.1, 0.7, 0.5) both;
+}
+@keyframes sm-up {
+  to { transform: translate(calc(var(--turn) * 1.6em), calc(var(--sh) * -1.45)) rotate(calc(var(--turn) * 24deg)); }
+}
+.sm-parade.up b {
+  animation: sm-flap 0.13s infinite alternate linear;
+}
+@keyframes sm-flap {
+  from { transform: scaleY(1.06); }
+  to { transform: scaleY(0.86) rotate(-6deg); }
+}
+.sm-parade.up .legs {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-parade {
+    display: none;
+  }
+}

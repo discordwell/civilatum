@@ -17,6 +17,7 @@ import { act, onEvents } from '../store'
 import { BodyBoundary } from '../windows/BodyBoundary'
 import { CallColumn } from '../windows/call/CallColumn'
 import { FaceOut, Mood } from '../windows/facecam/FaceOut'
+import { OnStream } from '../windows/happening/OnStream'
 import { Launch, switchingOff } from '../windows/roblox/Launch'
 import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
@@ -174,6 +175,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         {shownOn(s.desk).length === 0 && <Standby s={s} />}
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
         {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} alone={!faceCut(s)} />}
+        <OnStream s={s} />
         <NewBuild s={s} width={g.sw - peopleWide(s, g)} />
         {left !== null && <Last s={s} left={left} parts={parts} face={face} wide={g.sw} />}
       </div>

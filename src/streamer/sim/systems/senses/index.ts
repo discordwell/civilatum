@@ -206,11 +206,12 @@ export const sensesSystem: System = {
         // is the game's, so it is the keys player's one way to answer there. A reply is about the line, not the game, so
         // it needs no play.
         const line = openLine(s)
-        const ask = line ? null : s.chat.ask
-        if (!game || (!line && !ask && !canCallOut(s))) break
+        const here = s.happening.on?.ask
+        const ask = line || here ? null : s.chat.ask
+        if (!game || (!line && !here && !ask && !canCallOut(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
-        const to = line ? `guest:${line.id}` : ask ? `ask:${ask.id}` : undefined
+        const to = line ? `guest:${line.id}` : here ? `happening:${here.id}` : ask ? `ask:${ask.id}` : undefined
         emit(s, { type: 'stream/calledOut', game, until, ...(to && { to }) })
         break
       }
