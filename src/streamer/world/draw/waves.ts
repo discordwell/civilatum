@@ -90,8 +90,9 @@ void main(){
   // The last twenty metres of a sea that ends are not made yet.
   float rim=ends-max(abs(P.x),abs(P.z))-ripple*2.5;
   if(ends>0.&&rim<20.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),max(gridline(P.xz/4.,.01)*.7,1.-smoothstep(.0,.45,20.-rim)));
-  float rest=eatenHere(P);
-  if(rest<0.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6);
+  float left=before(P);
+  if(left<0.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6);
+  if(left<0.&&dropped(vec3(P.x,0.,P.z),left)>0.) { color=vec4(SHEET,0.); return; }
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.75);
   c=mix(c,low,smoothstep(700.,5000.,far)*.55);
