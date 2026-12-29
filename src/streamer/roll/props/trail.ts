@@ -30,11 +30,11 @@ export function wagonWheel(s: Sink, f = WORLD) {
 }
 
 // Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
-export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, wheels = 1) {
+export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched = 0) {
   block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13)
   for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak)
   for (const side of sides) {
-    if (wheels) for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
+    if (!hitched) for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
     for (const i of [0, 1, 2])
       box(s, at(f, [0, 1.62 + i * 0.46, side * 1.84]), [4.35, 0.208, 0.061], i === 1 ? honey : wheat)
     for (const x of [-4.14, -2.05, 0, 2.05, 4.14]) {
@@ -42,6 +42,7 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, wheels = 
       for (const y of [1.58, 2.58]) box(s, at(f, [x, y, side * 2.03]), [0.063, 0.064, 0.02], gold)
     }
   }
+  if (hitched) f = { ...at(f, [-1.21, 0, 0]), x: mul(f.x, 0.71) }
   // The covered ends have a dark opening with the blind rolled up.
   const cloth = hex(0xffebb7)
   const point = (u: number, a: number) => {

@@ -114,7 +114,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
     const from = was?.from ?? { at: r.at, yaw: r.yaw }
     const u = Math.min(1, t / 0.42)
     const start = add(from.at, [0, 1, 0], 2.6)
-    const stand = at3([STAND, LEDGE + 0.6, 0])
+    const stand = at3([STAND, LEDGE + 0.72, -0.86])
     let him: V3 = [start[0] + (stand[0] - start[0]) * u, start[1] + (stand[1] - start[1]) * u + 0.8 * 4 * u * (1 - u), start[2] + (stand[2] - start[2]) * u]
     let thing = at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
     let facing = yaw + Math.PI
@@ -150,8 +150,8 @@ export function machineEye(w: World, s: State): Eye | null {
   const f = a.machine.base
   const t = (s.tick - me.since) / 60
   const zoom = me.does === 'in' ? smooth((t - T.in + 0.15) / (T.zoom + 0.1)) : me.does === 'plays' ? 1 : 0
-  const [from, to]: [V3, V3] = [[7.4, 5.4, 3.1], [1.05, 3.92, 0]]
-  const [aim, glass]: [V3, V3] = [[0.6, 3.1, -0.5], [0.2, 3.92, 0]]
+  const [from, to]: [V3, V3] = [[7.2, 5.2, 3.3], [1.0, 3.92, 0.3]]
+  const [aim, glass]: [V3, V3] = [[0.6, 3.2, -0.2], [0.2, 3.92, 0.3]]
   const mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * zoom, a[1] + (b[1] - a[1]) * zoom, a[2] + (b[2] - a[2]) * zoom]
   return { at: atIn(f, mix(from, to)), aim: atIn(f, mix(aim, glass)), up: [0, 1, 0], wide: 0.86 }
 }

@@ -27,7 +27,7 @@ export const WHEEL = {
   half: 0.42,
   /** The highest kerb it rolls up, and how fast it is lifted when one comes from the side. */
   climb: 0.38,
-  lift: 7,
+  lift: 3,
   /** It is let down this much in a tick before it counts as in the air. */
   stick: 0.02,
 }
@@ -109,6 +109,8 @@ export const JUMP = {
 }
 
 export const LAND = {
+  /** Just short of a deck its edge still catches him, so far below it. */
+  lip: 0.6,
   /** What it does to the lean it lands with, and what a landing at 10 m/s adds to it. */
   calm: 0.75,
   jolt: 1.6,

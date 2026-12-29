@@ -8,7 +8,7 @@ import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
 
-// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 2.5 m and slower than
+// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 3 m and slower than
 // 10 m/s and he is on top of all the hats, and points: with his whole body along the road, turning in time before a crossing.
 // The wrong way he sits backwards. There he gets off without waiting for you to stop, and stays for good.
 //
@@ -37,7 +37,7 @@ export interface Lift {
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
-  /** Another way of getting on. True: now. Left out: whoever passes nearer than 2.5 m and slower than 10 m/s has him on top. */
+  /** Another way of getting on. True: now. Left out: whoever passes nearer than 3 m and slower than 10 m/s has him on top. */
   boards?(me: LiftMe, s: State, w: World, far: number): boolean
   /** Something of his own, each tick, wherever he is. While he waits he may walk about: write `me.at` and `me.yaw`. */
   step?(me: LiftMe, s: State, w: World): void
@@ -78,7 +78,7 @@ function stampIn(s: Sink, one: Sink, f: Frame, size: number, squash: number): vo
 }
 
 const T = {
-  near: 2.5, slow: 10, sees: 30,
+  near: 3, slow: 10, sees: 30,
   hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats. */
   sits: 0.75, back: 0.5,
@@ -278,13 +278,11 @@ export function lift(l: Lift): LiftActor {
     const p = onTheWay(w, r.at, goal)
     const want = Math.atan2(r.at[2] - p[2], p[0] - r.at[0])
     const against = Math.abs(r.v) > 2 && Math.cos(want - (r.v < 0 ? r.yaw + Math.PI : r.yaw)) < -0.25
-    me.lost = against ? me.lost + 6 : Math.max(0, me.lost - 12)
-    const was = me.wrong > 0.5
-    if (me.lost > 100 && !was) say(s, 'lift-wrong', 2, me.at, 1, l.id)
-    if (me.lost === 0 && was) say(s, 'lift-right', 2, me.at, 1, l.id)
+    const was = me.wrong > 0
+    me.lost = against ? Math.min(130, me.lost + 6) : Math.max(0, me.lost - 12)
     const wrong = me.lost > 100 || (was && me.lost > 0)
-    me.lost = Math.min(me.lost, 130)
-    me.wrong += ((wrong ? 1 : 0) - me.wrong) * 0.35
+    if (wrong !== was) say(s, wrong ? 'lift-wrong' : 'lift-right', 2, me.at, 1, l.id)
+    me.wrong = wrong ? Math.min(1, me.wrong + 0.34) : 0
     // The wrong way he sits backwards and watches the road go; else he turns to it a little ahead of time.
     const to = wrong ? r.yaw + Math.PI : want
     me.yaw = turn(me.yaw + Math.max(-0.42, Math.min(0.42, turn(to - me.yaw) * 0.5)))

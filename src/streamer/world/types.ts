@@ -359,6 +359,8 @@ export interface Wheel {
   trouble: number
   /** Ticks he has pushed and not moved. */
   stuck: number
+  /** A wall turns it along itself: radians a second to the right, soon gone. */
+  nudge: number
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
@@ -445,8 +447,8 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
-  /** `since` is the tick he got on. */
-  rail: { id: string; along: number; v: number; back: boolean; since: number } | null
+  /** `since` is the tick he got on, `off` how far beside the line he still is. */
+  rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3 } | null
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
