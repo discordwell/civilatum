@@ -43,8 +43,10 @@ export function* basket(site: Site): Generator<void, void, void> {
   // Pieces that lie together go together: ten parts of the way round, on four floors.
   const groups = new Map<string, { runs: Run[]; at: V3[] }>()
   const add = (key: string, run: Run, at: V3): void => {
-    const g = groups.get(key) ?? { runs: [], at: [] }
-    groups.set(key, { runs: [...g.runs, run], at: [...g.at, at] })
+    let g = groups.get(key)
+    if (!g) groups.set(key, g = { runs: [], at: [] })
+    g.runs.push(run)
+    g.at.push(at)
   }
   for (const { far: [from, to], center: [x, y, z] } of made.pieces)
     add(`${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`, { data: made.mesh.data, from: from * FLOATS, to: to * FLOATS }, [x, y, z])
