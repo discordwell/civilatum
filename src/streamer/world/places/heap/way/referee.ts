@@ -53,7 +53,7 @@ const referee: Actor<Me> = {
     const down = !s.fall && !faces && s.tick - me.up > DOWN
     const tips = s.fall || s.ride.lean * Math.sign(here.aside * Math.cos(s.ride.yaw - here.yaw) || 1) > OVER.tips
     const edge = half + (tips ? OVER.tipping : OVER.upright)
-    if (here.aside > -half && here.aside < (ACTS[k]?.both || tips ? half : edge) && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
+    if (here.aside > -half && here.aside < (ACTS[k]?.both ? half : edge) && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = s.tick
       if (faces) me.up = s.tick
       if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
