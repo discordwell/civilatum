@@ -104,9 +104,10 @@ function Tag({ s }: { s: GameState }) {
   const left = trial ? Math.max(0, 1 - trial.sec / STUFF.trialSec) : 0
   const paid = said?.what === 'paid'
   const price = paid ? said.price : priceOf(s, id)
-  const short = said?.what === 'short'
   const { balance, rate } = s.money
   const leaves = balance - price
+  const refused = said?.what === 'short'
+  const short = !paid && leaves < 0
   const costly = !paid && leaves >= 0 && leaves < rate.out * LEAVES_SEC
   const { className, style } = hangs(id, see === 'webcam' ? 'you' : vtuber, worn(s), faceSide(s) === 'left')
   return (
@@ -114,7 +115,7 @@ function Tag({ s }: { s: GameState }) {
       <button
         key={id}
         type="button"
-        className={`sm-tag${className}${paid ? ' paid' : ''}${short ? ' short' : ''}`}
+        className={`sm-tag${className}${paid ? ' paid' : ''}${refused ? ' short' : ''}`}
         data-tag={id}
         style={style}
         data-keeps-keys
@@ -143,8 +144,8 @@ const PRINTED: PoseInput = {
 }
 const NOTHING_ON: readonly StuffId[] = []
 
-/** The one of cardboard: behind him, and in his place while he says nothing. */
-function Board({ s }: { s: GameState }) {
+/** What stands behind his face: the one of cardboard, and in his place while he says nothing. */
+export function BehindFace({ s }: { s: GameState }) {
   if (!worn(s).includes('cardboard')) return null
   const kind = s.stuff.acts.cardboard?.kind ?? ''
   return (
@@ -156,34 +157,9 @@ function Board({ s }: { s: GameState }) {
   )
 }
 
-/** Fog, along the foot of the stream from where he sits; he stands before it. */
-const PUFFS = Array.from({ length: 14 }, (_, i) => i)
-function Fog({ s, front }: { s: GameState; front?: boolean }) {
-  const a = s.stuff.acts.fog
-  if (a?.kind !== 'blow' && (front || a?.kind !== 'cough')) return null
-  return (
-    <span key={a.at} className={`sm-fog ${a.kind}${front ? ' front' : ''}`} style={{ '--k': a.power.toFixed(2) } as CSSProperties} aria-hidden="true">
-      {(front ? PUFFS.slice(0, 5) : PUFFS).map((i) => (
-        <i key={i} style={{ '--i': i } as CSSProperties} />
-      ))}
-    </span>
-  )
-}
-
-/** What stands behind his face. */
-export function BehindFace({ s }: { s: GameState }) {
-  return (
-    <>
-      <Fog s={s} />
-      <Board s={s} />
-    </>
-  )
-}
-
 export function OnFace({ s, tag }: { s: GameState; tag: boolean }) {
   return (
     <>
-      <Fog s={s} front />
       <Boom s={s} />
       <Notes s={s} />
       <Bird />

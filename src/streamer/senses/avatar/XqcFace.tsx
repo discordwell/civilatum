@@ -8,7 +8,7 @@ import { useEffect, useId, useMemo, useRef } from 'react'
 import { AT_REST, CARTOON, Wearing, dresser, ownParts, type Worn } from '../stuff/Wearing'
 import type { StuffId } from '../stuff/types'
 import { PARTS, paint, type Paint, type PartId } from './paint'
-import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
+import { goneAside, restingMotion, rigTarget, slide, stepRig, type RigMotion } from './rig'
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from './types'
 
 export type XqcFaceProps = {
@@ -143,12 +143,12 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       const p = props.current
       const frozen = finite(p.at)
       const t = frozen ?? (now - start) / 1000
-      const target = rigTarget(readPose(p.pose), p.mood, p.voice ?? {}, t)
+      const target = rigTarget(readPose(p.pose), p.mood, p.voice ?? {}, t, p.left)
       if (frozen !== undefined || !motion) motion = restingMotion(target)
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
-      const x = counterLean(motion.at.roll + motion.at.slump * 4, 120) + goneAside(motion.at, 200, p.left)
+      const x = slide(motion.at.roll + motion.at.slump * 4, 120, { cut, left: p.left ?? false, laden: on !== '' }) + goneAside(motion.at, 200, p.left)
       const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
       // He ends sooner than a VTuber does, and may not be seen from below.
       next.who.transform = `translate(${(x + w.jolt * 0.56).toFixed(1)} ${(-w.lift * 0.24).toFixed(1)}) ${next.who.transform}`
@@ -394,7 +394,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           />
         </g>
       </g>
-      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} units={CARTOON} flip={left} />}
+      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} units={CARTOON} flip={left} room={!cut} />}
       </g>
     </svg>
   )

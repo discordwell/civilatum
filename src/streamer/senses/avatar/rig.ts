@@ -4,7 +4,7 @@
 // head; a scowl with the mouth open is a full-face rage). Each channel then moves on its own spring, so 30 readings a
 // second draw smoothly at 60 frames and the flying brows bounce. Pure: no DOM, no clock.
 import { chatter, idleFrame } from './idle'
-import { FACE_MOODS, POSE_RANGES, type FaceMood, type FaceVoice, type PoseField, type PoseInput } from './types'
+import { FACE_MOODS, POSE_RANGES, type FaceMood, type FacePose, type FaceVoice, type PoseField, type PoseInput } from './types'
 
 export type Rig = {
   /** 1 sitting in the chair, 0 gone. */
@@ -54,13 +54,26 @@ function field(v: number | undefined, f: PoseField, idle: number): number {
   return clamp(v, r.min, r.max)
 }
 
-/** What the face should show at `t` seconds: the input where it says something, the mood's idle elsewhere. */
-export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, voice: FaceVoice, time: number): Rig {
+/** What he does by himself, the other way round: with the stream on his other side a bored head hangs off it all the same. */
+const mirrored = ({ head, eyes, brows, mouth, ...p }: FacePose, slump: number): FacePose => ({
+  ...p,
+  // Sunk in the chair he is drawn leaning four degrees to the right.
+  head: { ...head, yaw: -head.yaw, roll: -head.roll - 8 * slump },
+  eyes: { ...eyes, openScreenLeft: eyes.openScreenRight, openScreenRight: eyes.openScreenLeft, lookX: -eyes.lookX },
+  brows: { ...brows, raiseScreenLeft: brows.raiseScreenRight, raiseScreenRight: brows.raiseScreenLeft },
+  mouth: { ...mouth, shiftX: -mouth.shiftX },
+})
+
+/**
+ * What the face should show at `t` seconds: the input where it says something, the mood's idle elsewhere, `left` as he stands in
+ * the stream's left corner.
+ */
+export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, voice: FaceVoice, time: number, left = false): Rig {
   // The props are the boundary: a caller in plain JS can pass anything, and the facecam must still draw a face.
   const mood = FACE_MOODS.includes(asked) ? asked : 'neutral'
   const t = Number.isFinite(time) ? time : 0
   const idle = idleFrame(mood, t)
-  const p = idle.pose
+  const p = left ? mirrored(idle.pose, idle.slump) : idle.pose
   const i = input ?? {}
   let open = field(i.mouth?.open, 'mouth.open', p.mouth.open)
   let browL = field(i.brows?.raiseScreenLeft, 'brows.raiseScreenLeft', p.brows.raiseScreenLeft)
@@ -109,11 +122,25 @@ export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, 
   }
 }
 
+/** Where he is drawn: in a corner of the stream, cut out, or in a room of his own; and whether he wears anything. */
+export interface Stand {
+  cut: boolean
+  left: boolean
+  laden: boolean
+}
+
 /**
- * How far a body slides against a tilt of `degrees`, so that a head `tall` over its pivot stays inside the cut-out, or
- * a room as narrow as half the stream: a bored one leaned an ear out of the stream's edge.
+ * How far a body slides against a tilt of `degrees`, so that a head `tall` over its pivot stays inside the cut-out, or a room as
+ * narrow as half the stream: a bored one leaned an ear out of the stream's edge. What stands on him slides along and what stands
+ * before him does not, and neither may be cut: so with anything on he slides no further than a bird has air. In a corner that
+ * is as far as he slides toward the stream in any case, off what stands beside him there.
  */
-export const counterLean = (degrees: number, tall: number): number => -0.6 * tall * Math.sin((degrees * Math.PI) / 180)
+export function slide(degrees: number, tall: number, { cut, left, laden }: Stand): number {
+  const x = -0.6 * tall * Math.sin((degrees * Math.PI) / 180)
+  const air = 0.05 * tall
+  const [toLeft, toRight] = [laden || (cut && !left) ? air : Infinity, laden || (cut && left) ? air : Infinity]
+  return clamp(x, -toLeft, toRight)
+}
 
 /** How far out of his place he is: with nobody in the chair `wide` units off, over the edge of the stream that he stands at. */
 export const goneAside = (r: Rig, wide: number, left = false): number => (left ? -wide : wide) * (1 - Math.min(1.2, Math.max(-0.2, r.present)))

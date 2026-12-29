@@ -188,6 +188,7 @@ export type AgentsAction =
 export type AgentsEvent =
   | { type: 'agents/receipt'; term: number; feature: FeatureId; points: number; cost: number; text: string }
   | { type: 'agents/moment'; kind: MomentKind; term: number | null; seen: boolean } // chat picks its lines by kind
+  | { type: 'agents/sent'; said: string } // he has told a Claude something: the line as far as he typed it
   | { type: 'agents/notice'; text: string } // a toast or a desktop notification
   | { type: 'agents/own'; term: number; id: string } // he has allowed himself something
   // why: what the player reads; cost: what a start needed that the balance could not cover (a refusal for money)
