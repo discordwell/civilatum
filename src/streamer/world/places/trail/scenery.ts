@@ -67,7 +67,7 @@ export const PLANK = { from: [-215.5, 2.95, 80.6] as V3, to: [-211.9, 1.36, 69] 
 export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
 export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
-export function scenery(site: Site): void {
+export function* scenery(site: Site): Generator<void, void, void> {
   let n = 0
   // In drifts along the crests of the waves, thinner between them.
   for (let i = 0; i < 24000 && n < 1400; i++) {
@@ -76,13 +76,14 @@ export function scenery(site: Site): void {
     if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || site.land(x, z) < 2.8 || site.road(x, z) < 1.4) continue
     if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 4 || Math.hypot(x + 178, z - 91) < 24 || (x > -214 && x < -190 && z > 105 && z < 118)) continue
     site.put(grass, x, z, { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 })
-    n++
+    if (++n % 40 === 0) yield
   }
   for (let i = 0; i < 260; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
     if (prairie(x, z) && site.land(x, z) > 2.8 && site.road(x, z) > 0.8) site.put(bud, x, z, { yaw: site.dice() * 6 })
   }
 
+  yield
   // The hill of daisies, and the way up left free.
   const there: [number, number][] = []
   for (let i = 0; i < 400 && there.length < 30; i++) {
@@ -94,6 +95,7 @@ export function scenery(site: Site): void {
   }
   sign(site, 'do not eat', 'card', HILL.x + 3.4, HILL.z - 13.5, { yaw: Math.PI / 2 - 0.2, bite: true })
 
+  yield
   // Over the river, and into it.
   const over = turned([BRIDGE.x, BRIDGE.y, BRIDGE.z], Math.PI / 2)
   site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
@@ -106,12 +108,13 @@ export function scenery(site: Site): void {
   })
   site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -207.6, 80.2, { yaw: -2.1 })
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -221.6, 80.4, { yaw: -1.2 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
     site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
 
+  yield
   site.draw((s) => haystack(s, turned([HAY.x, site.land(HAY.x, HAY.z), HAY.z], 0.4)), { solid: true, floor: 'cloth' })
   site.spot('land', HAY.x, HAY.z, 2.2, site.land(HAY.x, HAY.z) + 3)
 
