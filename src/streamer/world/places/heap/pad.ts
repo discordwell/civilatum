@@ -13,7 +13,7 @@ const MIDDLE: V3 = [0, 6.97, -78.9], HALF: V3 = [12, 0.25, 8.6]
 /** A click takes it up so far, in so many ticks; it knows three of them, and faster while the hamster is awake. */
 const STEP = 8.27, TICKS = 116, QUICK = 62, CLICKS = 3
 /** Farther away than this one sees nothing of it but the window on the glass. */
-const FAR = 130
+const FAR = 95
 /** The glass is as large as the pad and a little more: metres on it for a metre here. */
 const SCALE = { u: 14 / 12, v: 10.5 / 8.6 }
 /** Its button that says up: from the pad's middle, and half its side. */
