@@ -33,6 +33,34 @@ export function boards(site: Site): void {
   }
 }
 
+/**
+ * The same as one stands on it and knocks one's head on it: from hole to hole one piece, as thick as a plank. The planks themselves have gaps, and
+ * whoever went along the water under the ramp got his helmet between two of them.
+ */
+function shell(s: Sink): void {
+  const slab = (zs: readonly number[], x: number, half: (z: number) => number): void => {
+    const at = (k: number, side: number, low: number): V3 => [x + side * half(zs[k]!), dockY(zs[k]!)! - low, zs[k]!]
+    const face = (n: V3, ...p: [V3, V3, V3, V3]): void => s.quad(...p, n, WOOD, STUFF.wood)
+    const thick = 0.18, end = zs.length - 1
+    for (let k = 0; k < end; k++) {
+      face([0, 1, 0], at(k, -1, 0), at(k, 1, 0), at(k + 1, 1, 0), at(k + 1, -1, 0))
+      face([0, -1, 0], at(k + 1, -1, thick), at(k + 1, 1, thick), at(k, 1, thick), at(k, -1, thick))
+      face([1, 0, 0], at(k, 1, thick), at(k + 1, 1, thick), at(k + 1, 1, 0), at(k, 1, 0))
+      face([-1, 0, 0], at(k + 1, -1, thick), at(k, -1, thick), at(k, -1, 0), at(k + 1, -1, 0))
+    }
+    face([0, 0, 1], at(0, -1, thick), at(0, 1, thick), at(0, 1, 0), at(0, -1, 0))
+    face([0, 0, -1], at(end, 1, thick), at(end, -1, thick), at(end, -1, 0), at(end, 1, 0))
+  }
+  // The foot of it is a funnel, and at the end of the ramp there is a bend but no seam.
+  const [first, second, third] = HOLES as readonly [readonly [number, number], readonly [number, number], readonly [number, number]]
+  const foot = Array.from({ length: 9 }, (_, i) => DOCK.foot + ((-261 - DOCK.foot) * i) / 8)
+  slab([...foot, DOCK.top, first[0]], DOCK.x, wideAt)
+  slab([first[1], second[0]], DOCK.x, wideAt)
+  slab([second[1], third[0]], DOCK.x, wideAt)
+  slab([third[1], DOCK.end], DOCK.x, () => DOCK.wide)
+  slab([third[0] + 0.5, third[1] - 0.5], DOCK.x - DOCK.half + 0.45, () => 0.45)
+}
+
 const inHole = (z: number): boolean => HOLES.some(([from, to]) => z < from && z > to)
 
 /** All of the pier that is wood. It stands in the axes of the map. */
@@ -54,7 +82,8 @@ export function pier(site: Site): void {
     // Over the last hole one plank is left, along its left edge.
     const [from, to] = HOLES[2]!
     block(s, turned([DOCK.x - DOCK.half + 0.45, DOCK.y - 0.08, (from + to) / 2], Math.PI / 2), [(from - to) / 2 + 0.5, 0.08, 0.45], PALE, 0.035, STUFF.wood)
-  }, { solid: true, floor: 'wood', seen: 600 })
+  }, { seen: 600 })
+  site.draw(shell, { solid: 'only', floor: 'wood' })
   // The rail, to the east: flat on top, because somebody has set flamingos on it.
   site.draw((s) => {
     const top = (z: number): V3 => [DOCK.x + DOCK.half + 0.12, dockY(z)! + DOCK.rail - 0.05, z]

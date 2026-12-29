@@ -110,7 +110,7 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
     const me = s.cast[ID] as Hill | undefined
     if (!me?.came) {
       // With its back to the view.
-      out.push({ at: sit.o, yaw: CHAIR.yaw + Math.PI, size: 0.95 })
+      out.push({ at: sit.o, yaw: CHAIR.yaw + Math.PI, size: 0.95, id: 'hill' })
       return
     }
     const t = (s.tick - me.came) / 60
@@ -121,7 +121,7 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
     const many = Math.min(8, me.visits ? 2 ** (me.visits - 1) : 0)
     for (let k = 0; k < many; k++) {
       const p = atIn(sit, [-1.75 - (k >> 2) * 1.1 - (k % 2) * 0.15, 0, ((k % 4) - (Math.min(4, many) - 1) / 2) * 0.95])
-      out.push({ at: [p[0], site.land(p[0], p[2]), p[2]], yaw: CHAIR.yaw, size: many === 1 ? 1 : 0.58 + (k % 3) * 0.05, stiff: true })
+      out.push({ at: [p[0], site.land(p[0], p[2]), p[2]], yaw: CHAIR.yaw, size: many === 1 ? 1 : 0.58 + (k % 3) * 0.05, stiff: true, id: `hill-${k}` })
     }
   }
 }
