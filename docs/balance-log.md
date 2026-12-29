@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Last Exit: a rail leads the car along, and its end lasts as long as it is said
+
+- **What** (`src/streamer/world/games/lastExit/`): what stands beside the bridge and the hairpins is smooth and turns the nose along the road, at up to 4 radians a second (`drive.ts` `LED`); before and behind it opens like a funnel. The road between
+  is 1 m wider. The Hendersons, run into from behind, are shoved along at 12 m/s or more for 1.3 s (they stood in the way at 2). Whoever is behind the rail is lifted over it after 2 s. The end waits for the last word: 18.2 s (16.5).
+- **Why**: a tester hung on the rails for 17 s. Measured (script, 864 runs into the wall with W held): 671 got less than 28 m in 5 s, now none.
+- **Expect**: weak drivers through the hairpins in about 20 s (25 to 34), all of it in 84 to 101 s (87 to 121), and "Everybody push." twice at most. They lose as much as before. Whoever stays on the road notices nothing.
+- **What happened**:
+
 ## 2026-12-29: MOUSE GAME (1): round two is over within a minute
 
 - **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,
