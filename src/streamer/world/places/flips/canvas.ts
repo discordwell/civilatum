@@ -27,6 +27,8 @@ export const THROWS = {
   tips: 1.4,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
   sends: 0.46, draws: 7,
+  /** With W held as another throws him up, he takes along so much of that. */
+  run: 0.098,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -132,7 +134,11 @@ function hold(me: CanvasState, s: State): void {
   if (s.input.jump) load.let = -1
   else if (load.let === -1) load.let = t
   const goes = Math.abs(s.input.drive) > 0.1
-  if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
+  if (goes && load.up) {
+    // Thrown up by the weight of another he takes a run along with him: far enough to be over that other one at the top.
+    load.vx += (Math.cos(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vx) * 0.2
+    load.vz += (-Math.sin(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vz) * 0.2
+  } else if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
   else {
     // So that he comes down in its middle again.
     const flies = (2 * (load.up ?? Math.min(THROWS.most, load.hard * me.gives))) / (r.kind === 'car' ? 16 : 14.5)

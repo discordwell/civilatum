@@ -6,7 +6,7 @@ import { setCannon } from './cannon'
 import { setCanvas } from './canvas'
 import { setJury } from './jury'
 import { deck, loop, pipe, ramp, rim } from './lot'
-import { CANVAS, DECK, edge, F, LIP, LOOP, MACHINE, PIPE, RAMP } from './plan'
+import { BOX, CANVAS, DECK, edge, F, LIP, LOOP, MACHINE, PIPE, RAMP } from './plan'
 import { setMarks } from './marks'
 import { setPins } from './pins'
 import { bestBoard, setLater, setScenery } from './scenery'
@@ -51,7 +51,7 @@ const lot = (later: boolean): Place => ({
     site.spot('flips', 143, -111, 0.67, F)
     site.spot('gate', 143, -111, 0.67, F)
     site.spot('deck', 139.8, -150, 0, top)
-    site.spot('top', 138, -186, -Math.PI / 2, top)
+    site.spot('top', 138.5, LOOP.z0, 0, top)
     site.spot('land', CANVAS.x, CANVAS.z, 0, F + CANVAS.high)
     site.spot('canvas', 176, CANVAS.z, 0, F)
     site.spot('loop', 170, LOOP.z0, 0, F)
@@ -59,6 +59,7 @@ const lot = (later: boolean): Place => ({
     site.spot('cannon', 223, -185.4, -2.24, F)
     // Its postcard: from above the gate, the lot with the sun behind it.
     site.spot('view', 152, -118, 0.62, F)
+    site.spot('duckling', BOX.x, BOX.z + 4, Math.PI / 2, F)
     site.spot('machine', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5, F)
     // In at the gate, along the pipe, past the canvas, the pins, the cannon and the loop, and back: 45 s.
     site.way({ id: 'tour', speed: 6, points: ([[143, -111], [152, -121], [163, -134], [176, -139.2], [196, -139.2], [212, -140.5], [218.5, -148], [219, -160], [207, -165], [198, -170], [193, -181], [180, -183], [174, -172], [174, -150],
