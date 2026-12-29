@@ -4,7 +4,7 @@ import { aside } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
 import { overhead, wished } from './glitcheye'
-import { spotAt } from './model'
+import { point, spotAt } from './model'
 import { missed, passes } from './tumble'
 import type { Course, Fall, Look, Shot, Spot, State } from './types'
 
@@ -34,6 +34,13 @@ export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: num
   const u = vp[0] * x + vp[4] * y + vp[8] * z + vp[12]
   const v = vp[1] * x + vp[5] * y + vp[9] * z + vp[13]
   return { left: 0.5 + u / 2, top: 0.5 - v / 2 }
+}
+
+/** What is at this height at x of the way is in the picture, and not round the bend behind the Heap. */
+export function inPicture(shot: Shot, c: Course, x: number, y: number) {
+  const p = point(c, x, y)
+  const { left, top } = onPicture(shot, p)
+  return left > 0 && left < 1 && top > 0 && top < 1 && (c.id === 'test' || p[0] * shot.eye[0] + p[2] * shot.eye[2] > 0)
 }
 
 /** The picture it is for: without motion, how wide for its height, and a small one, which never opens far. */

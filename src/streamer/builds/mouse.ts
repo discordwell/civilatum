@@ -3,7 +3,7 @@ import { BUGS as TOY } from '../roll/bugs'
 import { COURSES, floor } from '../roll/course'
 import { create, step } from '../roll/engine'
 import { free, IDLE, locked, openTitle, wake } from '../roll/menu'
-import type { Bug, Input, Moment } from '../roll/types'
+import type { Bug, Input, Moment, Shot } from '../roll/types'
 import { MOUSE_SWITCH } from './bugs'
 import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTest, reachGoal } from './core'
 import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
@@ -32,9 +32,10 @@ export function createClimb(cfg: MouseConfig, seed: number, bugs: readonly BugId
 }
 
 /**
- * One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away.
+ * One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away. `shot`
+ * is the last picture, for what may or may not be in it.
  */
-export function stepClimb(s: MouseState, input: MouseInput): void {
+export function stepClimb(s: MouseState, input: MouseInput, shot?: Shot): void {
   if (s.phase === 'over') return
   s.tick++
   s.t += DT
@@ -43,7 +44,7 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
   if (s.roll.menu && !locked(s.roll)) s.driveStart += DT
   if (s.found.includes('pauseSoftlock')) free(s.roll)
   step(s.roll, input)
-  for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll)) glimpse(s, b)
+  for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll, shot)) glimpse(s, b)
   for (; s.told < s.roll.moments.length; s.told++) tell(s, s.roll.moments[s.told]!)
   if (s.roll.goal && !s.goalReached) {
     reachGoal(s)

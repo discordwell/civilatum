@@ -339,8 +339,8 @@ midnight opens the next stream. A Deadwatch match stands still behind it.
 
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug: a red chip beside the button counts them, and nothing covers the game. On the cheese
-the height and the keys you have not used yet stand over the picture, and the clock for the test's last 15 seconds. What
+within a few seconds of seeing a bug: a red chip beside the button counts them, the button itself says when there is
+nothing broken, and nothing covers the game. On the cheese the height and the keys you have not used yet stand over the picture, and the clock for the test's last 15 seconds. What
 happens is written where it happens, in the logo's letters, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
 how deep he falls counts beside him while he does. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
