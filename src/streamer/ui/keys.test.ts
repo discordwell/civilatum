@@ -171,3 +171,26 @@ it('every key of the desk does while Deadwatch runs on Shift what it does withou
   press('ShiftLeft', false, true)
   expect(press('Digit1', true, true)).toEqual(layout)
 })
+
+// Regression (two of three newcomers, 2026-12-29): Trail West's title says PRESS ANY KEY, and they went to the machine behind it.
+it('plays a new build from its title: with any key at the one that says so, with Enter at every other', () => {
+  const press = (key: string, code = key): KeyPress => ({ key, code })
+  const titled = (tier: number, focus: PaneId): GameState => {
+    const s = createGame(5)
+    addPane(s, 'roblox')
+    buildTo(s, tier)
+    s.build.playtest = null
+    s.build.arrival = { tier, from: tier - 1, at: s.clock.sec - 2, closed: 0 } as GameState['build']['arrival']
+    s.desk.focus = focus
+    return s
+  }
+  const plays = (k: KeyPress, s: GameState): boolean => (liveKey(k, s) ?? []).some((a) => a.type === 'build/playtest')
+  for (const focus of ['gacha', 'term:1', 'roblox'] as const) {
+    expect(plays(press('x', 'KeyX'), titled(1, focus)), focus).toBe(true)
+    expect(plays(press('x', 'KeyX'), titled(2, focus)), focus).toBe(false)
+    expect(plays(press('Enter'), titled(2, focus)), focus).toBe(true)
+  }
+  const s = titled(1, 'gacha')
+  s.build.arrival!.at = s.clock.sec - 0.2
+  expect(plays(press('x', 'KeyX'), s), 'a key that was meant for the machine').toBe(false)
+})

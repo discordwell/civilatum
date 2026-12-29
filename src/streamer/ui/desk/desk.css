@@ -235,6 +235,24 @@
   left: 0;
   top: 0;
   bottom: 0;
+  cursor: pointer;
+}
+/* Where a playtest has its B. */
+.sm-title-play {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 15px 8px 9px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: var(--t14);
+  line-height: 1;
+  color: #fff;
+  background: rgba(10, 18, 22, 0.86);
+  animation: sm-title-light 120ms ease-out;
 }
 
 /* Your face, its foot on the stream's. */

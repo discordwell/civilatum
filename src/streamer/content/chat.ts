@@ -127,6 +127,9 @@ export type PlaytestMoment =
   | 'nearMiss'
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
+  | 'hat' // he found one, and it goes on top of the others
+  | 'place' // he came to one of the deleted games on the island; {file} is its name in the trash
+  | 'wow' // something worth a clip that has no name
 
 /** What sets off a burst: a wave of chatters posting the same token within seconds. */
 export type BurstCue =
@@ -319,6 +322,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'add a jump ramp. thats the whole dono', 'I own a pizza shop. this is from the shop. make the car deliver pizza.',
     'are we there yet', 'honk', 'fix the road. i pay taxes',
   ),
+  ...needing('car', 'the car is being so patient', 'typing at 80 miles an hour'),
   ...needing(
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
@@ -328,7 +332,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
-    'the mouse does not need u {ch}', 'ok it rolls. and', 'show the mouse', 'cheese first',
+    'the mouse does not need u {ch}', 'ok it rolls. and', 'show the cheese', 'cheese first',
     'ask them about the mouse', 'the mouse needs a name. i vote Dennis', 'has the mouse eaten today',
     'is there a level where i am the cheese', 'the mouse looks like my brother in law. he also falls off things',
     'can my cheese shop be in the game. its called the cheese shop', 'i got sick watching the hill. good game',
@@ -438,7 +442,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     fine: [
       'mhm', 'waga', 'aga', 'Classic', 'LO', 'Clueless',
       'hi chat aga', 'just a guy and his face', 'he is looking right at me', 'i feel like im on a call with him',
-      'nice headphones', 'what headset is that', 'sit up straight', 'posture check', 'he has not blinked once',
+      'nice lighting', 'what camera is that', 'sit up straight', 'posture check', 'he has not blinked once',
       'is he looking at chat or at himself', 'he checks his own hair', 'ok who starts', 'so whats new',
       'ask him something', 'how was ur weekend {ch}', 'he looks tired', 'he looks great shut up',
       'whats that on the wall', 'this is what i put on while i cook', 'no game just vibes', 'interview arc',
@@ -919,10 +923,11 @@ export const FEATURE_CHAT: Readonly<Record<FeatureId, Readonly<Record<'work' | '
 /** "new idea. delete everything.": the car games go, with the {n} bugs that were open in them. */
 export const PIVOT_CHAT: readonly string[] = [
   'o7', 'NAHH', 'Aware', 'OMEGALUL', 'HUH', 'HE DELETED THE CAR GAME', 'HE DELETED ALL OF IT', 'o7 car', 'o7 wagon',
-  'WHERE IS THE CAR', 'the car was FINE', 'the car was not fine', 'WHY A MOUSE', 'is that a mouse', 'on a CHEESE',
+  'WHERE IS THE CAR', 'the car was FINE', 'the car was not fine', 'WHY A CHEESE', 'is that a cheese', 'on a CHEESE',
+  'they took his car LOL', 'four wheels was too many',
   '{n} bugs fixed LOL', 'thats one way to fix {n} bugs', 'did he keep a copy', 'he did not keep a copy',
   'all that money for a car', 'he does this every time', 'new game who dis', 'grandma was in that car',
-  'ok the mouse is cute tho', 'i liked the bus', 'nobody tell the car guys', 'from the top then',
+  'ok the cheese is cute tho', 'i liked the bus', 'nobody tell the car guys', 'from the top then',
 ]
 
 /** While Fast is on, beside the code: what it costs. */
@@ -1060,12 +1065,20 @@ export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>>
     'HUH', '???', 'MONKA', 'WHAT HAPPENED', 'what did he see', 'what is he looking at', 'SHOW US',
     'something broke didnt it', 'the room is red', 'why is everything red', 'which screen is he looking at',
     'his eyes went left', 'he saw something', 'its the code isnt it', 'put it on stream coward', 'did we get hacked',
-    'who died', 'nobody died its just red',
+    'who died', 'nobody died its just red', 'is it a bill', 'its a bill', 'he read an email', 'did we do something',
+    'we didnt do anything', 'i didnt do anything', 'thats how i look at my code', 'somebody check on his chair',
+    'his mom came in', 'thats the thumbnail face', 'breathe', 'blame the cat', 'he doesnt have a cat', 'get him a cat',
+    'is this about the ball', 'turn the monitor around', 'he is mad at a rectangle', 'whatever it was i also hate it',
+    'he checked the price of something', 'the light is red and so is he', 'WHO DID THIS', 'it was me sorry',
   ],
   happy: [
     'HUH', '???', 'OOOO', 'WHAT HAPPENED', 'what is he looking at', 'SHOW US', 'did he win something',
     'why is it green', 'is it his birthday', 'which screen is it', 'put it on stream', 'he saw something good',
-    'its the code isnt it', 'tell us', 'share with the class', 'good news??',
+    'its the code isnt it', 'tell us', 'share with the class', 'good news??', 'he never smiled at us like that',
+    'im jealous of a window', 'is it food', 'its food isnt it', 'somebody sent him a dog', 'show us the dog',
+    'there is no dog', 'then why is he SMILING', 'turn the monitor around', 'his cheeks must hurt', 'tax refund',
+    'he found the good snacks', 'we are watching a man watch something', 'mods is he ok', 'he gets paid for this face',
+    'did the food get here', 'he smiled at his own code', 'nobody smiles at code', 'W whatever it is', 'happy for him i guess',
   ],
 }
 
@@ -1400,35 +1413,35 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   trailWest: {
     firstLook: [
       'OOOO THE WAGON', 'Cinema', 'oregon trail at home', 'its from 1985', 'THE PIXELS LOL', 'my school had this',
-      'my DAD had this', 'it has cows', 'theyre oxen', 'what is an ox', 'is this running on a calculator',
-      'the sky is one color', '16 colors all bad', 'he paid for this to look old',
+      'my DAD had this', 'it has a cow', 'thats an ox', 'what is an ox', 'is this running on a calculator',
+      'he paid for this to look old', 'the ox looked at me', 'is that a mouse', 'who are the guys on the roof',
     ],
     goal: [
-      'MADE IT', 'EZ', 'Cinema', 'W oxen', 'nobody died of anything', 'third stop OOOO', 'the oxen did it all',
-      'WE LIVE HERE NOW', 'fort sundown baby', 'nobody got dysentery', 'ok put it on a floppy',
+      'MADE IT', 'EZ', 'Cinema', 'W oxen', 'nobody died of anything', 'the oxen did it all', 'WE LIVE HERE NOW',
+      'fort sundown baby', 'nobody got dysentery', 'ok put it on a floppy', 'theres NOTHING HERE LOL',
+      'we did all that for a sign', 'greg deserves better', 'the west is a floor',
     ],
     hyped: [
-      'OOOO', 'NAHH', 'Cinema', 'GO WEST', 'FASTER OXEN', 'TAKE THE SHALLOWS', 'DETOUR', 'the river MONKA', 'YEEHAW',
-      'SWIM', 'PUSH IT', 'dont stop now', 'run them over', 'the oxen are locked in', 'GO GO GO GRANDPA',
-      'cross it CROSS IT',
+      'OOOO', 'NAHH', 'Cinema', 'GO WEST', 'FASTER GREG', 'the river MONKA', 'YEEHAW', 'dont stop now',
+      'the oxen are locked in', 'GO GO GO GRANDPA', 'MORE OXEN', 'STACK THEM', 'LEAN', 'HANG ON',
+      'NOT THE OXEN', 'HOLD ON GREG', 'HOW MANY OXEN', 'he is chewing. he is CHEWING',
     ],
     fine: [
-      'mhm', 'LO', 'Concerned', 'Cinema', 'take the detour', 'snacks are low', 'why does a wagon have fuel',
-      'the oxen drink gas', '@{ch} take the detour', 'pick 2', 'pick 1', 'read the card', 'he never reads the card',
-      'biggest ball of twine??', 'stop for the twine', 'do not stop for the twine', 'grandma wants the twine',
-      'who is in the wagon', 'is that a tree or a person', 'its a cactus', 'it goes boop when it turns',
-      'pixels the size of my thumb', 'name the oxen', 'left ox is called greg', 'greg is slacking', 'how far is west',
-      'more west', 'keep left', 'keep it on the brown part', 'that was a rock',
-      'the wagon has better suspension than my car', 'my history teacher is crying',
-      'type your name and press return', 'insert disk 2', 'who has disk 2', 'turn at the green thing',
+      'mhm', 'LO', 'Concerned', 'Cinema', 'why does a wagon have fuel', 'the oxen drink gas', 'who is in the wagon',
+      'theres eyes in the wagon', 'is that a tree or a person', 'its a cactus', 'pixels the size of my thumb',
+      'the ox is called greg', 'greg is slacking', 'greg is fine', 'greg is chewing', 'is greg a cow',
+      'greg has seen things', '@{ch} let greg eat', 'how far is west', 'more west', 'keep it on the brown part',
+      'that was a rock', 'the sun moves once an hour', 'why are we on the roof', 'which one on the roof am i',
+      'im the one with the hat', 'we all have hats', 'the mouse is driving', 'the wagon has better suspension than my car',
+      'my history teacher is crying', 'type your name and press return', 'insert disk 2', 'who has disk 2',
     ],
     bored: [
       'FASTER', 'Wokege', 'zzz', 'its just a road', 'are we there yet', 'long road', 'its brown',
-      'brown road green side', 'i could walk faster', 'the oxen fell asleep', 'somebody get dysentery already',
-      'where are the bears', 'add bears', 'nothing has happened since 1985', 'two oxen one road',
+      'brown road green side', 'i could walk faster', 'the ox fell asleep', 'somebody get dysentery already',
+      'where are the bears', 'add bears', 'nothing has happened since 1985', 'one ox one road',
       'wake me at the river', 'we did this one in school', 'even my teacher skipped this', 'greg is bored',
       'how many more miles', 'all of them', 'turn around', 'the wagon needs a radio', 'sing something', 'honk',
-      'wagons dont honk', 'whip out the second map', 'skip to the part with the car', 'its a screensaver for cowboys',
+      'wagons dont honk', 'play the piano', 'skip to the part with the car', 'its a screensaver for cowboys',
       'i got lapped by a cloud', 'ok i have now also moved west', 'is there a fast ox', 'press turbo',
       'my patience has died of cholera',
     ],
@@ -1484,8 +1497,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'so many cones',
     ],
     goal: [
-      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'one lap done', 'do another', 'AGAIN',
-      'photo finish with nobody', 'first place out of one', 'first AND last',
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'three laps done', 'do another', 'AGAIN',
+      'photo finish with a bathtub', 'that was a shoe', 'a cone finished too',
     ],
     hyped: [
       'GO GO GO', 'SEND IT', 'EZ', 'LOL', 'OOOO', 'GOTY', 'gate 2 OOOO', 'take the inside line', 'drift it', 'DRIFT',
@@ -1518,16 +1531,19 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     firstLook: [
       'W stunts', 'ok this is a game now', // builds.md section 4.4's chat lines
       'OOOO RAMPS', 'sunset Cinema', 'JUMP THE BUS', 'NAHH this looks good', 'theres a BUS', 'who made that ramp',
-      'thats too steep', 'thats not steep enough', 'it keeps SCORE',
+      'thats too steep', 'thats not steep enough', 'it keeps SCORE', 'why is it BOUNCING', 'theres a CANNON',
+      'three ducks on a lift LOL', 'who are the ducks',
     ],
     goal: [
       'COMBO KING', 'GOTY', 'WW', 'EZ Clap', 'score OOOO', 'he is cracked', 'tony who', 'car olympics',
-      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud',
+      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud', 'THE THIRD DUCK GAVE A TEN',
+      'he never gives a ten', 'where did the car go', 'its not coming down is it',
     ],
     hyped: [
       'COMBO', 'OOOO', 'AURA', 'NAHH', 'SOYSCREAM', 'FLIP IT', 'BARREL ROLL', 'SEND IT', 'jump the bus', 'mega ramp',
       'TWO FLIPS', 'DO TWO', 'DO THREE', 'BACKFLIP', 'higher', 'HIGHER', 'HE CLEARED THE BUS', 'STICK IT',
-      'LAND IT LAND IT', 'WHEELS DOWN',
+      'LAND IT LAND IT', 'WHEELS DOWN', 'BOING', 'BOING BOING', 'GET OUT', 'HE GOT OUT', 'WHERE IS THE CAR', 'ARMS OUT',
+      'STRIKE', 'INTO THE CANNON',
     ],
     fine: [
       'mhm', 'nice', 'LO', 'Cinema', 'do a flip', 'land it', 'hit the mega ramp', 'land on the wheels buddy',
@@ -1536,7 +1552,10 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'whos in the bus', 'i hope nobody is in the bus', 'the sun has been setting for an hour', 'spin AND flip',
       'let go then press', 'let go of w', 'he held it too long', 'my back hurts watching this',
       'insurance is on line two', 'cars dont do that', 'this one does', 'name that trick', 'the car guys are proud',
-      'aim for the bus', 'do NOT aim for the bus', 'wheels are for landing',
+      'aim for the bus', 'do NOT aim for the bus', 'wheels are for landing', 'get out of the car',
+      'at the top. get out at the top', 'he goes further without the car', 'who turned the bounce up',
+      'somebody fix the bounce', 'do NOT fix the bounce', 'the third duck hates him', 'what does the third duck want',
+      'zero. again', 'first duck is my dad', 'the pins got back up', 'thats a LONG seatbelt',
     ],
     bored: [
       'FASTER', 'Wokege', 'zzz', 'mid', 'another flip', 'ok we get it', 'same ramp again', 'use the other ramp',
@@ -1545,7 +1564,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'learn a second trick', 'spin the other way', 'flip flop', 'i flipped once. never told anyone',
       'the ramp is tired', 'score isnt moving', 'the bus left', 'my pancake flips better', 'the bus driver is asleep',
       'ok flip the camera at least', 'i can do that with a toy car', 'throw the car off the map',
-      'whats behind the sun',
+      'whats behind the sun', 'the ducks are asleep', 'even the first duck is bored',
     ],
     leaving: ['o7', 'Aware', 'flips cant save it', 'im out', 'getting off the bus'],
   },
@@ -1592,9 +1611,9 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
 
   mouseGame: {
     firstLook: [
-      'its a mouse', 'WHAT IS THAT', 'he deleted the car game LOL', 'WHERE IS THE CAR', 'why is it on a cheese',
-      'OOOO new game', 'GOTY', 'its on a CHEESE', 'he deleted EVERYTHING', 'a mouse on a wheel of cheese',
-      'who came up with this', 'he did. at 4am probably', 'the mouse has a helmet', 'ok im in', 'o7 the car games',
+      'its a cheese', 'WHAT IS THAT', 'he deleted the car game LOL', 'WHERE IS THE CAR', 'why is he on a cheese',
+      'OOOO new game', 'GOTY', 'hes on a CHEESE', 'he deleted EVERYTHING', 'so its one wheel now', 'one big cheese wheel',
+      'who came up with this', 'he did. at 4am probably', 'good thing he has a helmet', 'ok im in', 'o7 the car games',
       'this is the one', 'its perfect', 'explain the cheese', 'MOUSE GAME (1)',
     ],
     goal: [
@@ -1680,6 +1699,29 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'cheese of steel',
     ],
     cold: ['OOOO', 'nice jump', 'ok that was high', 'ok i looked up'],
+  },
+  hat: {
+    warm: [
+      'HAT', 'NEW HAT', 'ANOTHER ONE', 'thats a lot of hat', 'how is it staying on', 'one more', 'put it ON', 'its on',
+      'he looks like a wedding cake', 'nobody sneeze', 'hats are free??', 'DRIP', 'he has more hats than me',
+      'my dad has that one', 'who left a hat there',
+    ],
+    cold: ['a hat. ok', 'hat', 'put it back', 'thats somebodys hat', 'it wont help'],
+  },
+  place: {
+    warm: [
+      '{file}', '{FILE}', '{file} OOOO', 'WAIT I KNOW THIS', 'he KEPT it', 'he deleted that', 'I WAS HERE FOR THIS ONE',
+      'its still RUNNING', 'he never emptied the trash', 'i cried when he deleted this', 'welcome back',
+      'who has been feeding them', 'it looks better in the trash',
+    ],
+    cold: ['{file}', 'oh. that one', 'he deleted that for a reason', 'should have emptied the trash', 'again?'],
+  },
+  wow: {
+    warm: [
+      'OOOO', 'WHAT', 'NAHH', 'did u see that', 'CLIP IT', 'CLIP THAT', 'LMAO', 'DO IT AGAIN', 'what was THAT', 'HUH',
+      'he meant to do that', 'nobody will believe me', 'rewind that',
+    ],
+    cold: ['huh', 'ok that was something', 'fine. clip it', 'LOL', '??'],
   },
   reportedAloud: {
     warm: [
@@ -2402,7 +2444,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     name: 'bubblewalrus',
     say: 'bubble walrus',
     arrive: ['started my first job today', 'first paycheck goes to u'],
-    shouted: ['BEST PAYCHECK EVER', 'mom hes TALKING TO ME'],
+    shouted: ['i just told the whole break room', 'mom hes TALKING TO ME'],
     ignored: ['back to work i guess'],
     pasta:
       'I got my first paycheck today. I bought shoes for work. I have work because of the shoes. I do not understand money.',
@@ -3229,13 +3271,17 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'steve deserves the channel': 'that ones steve',
   'steve won': 'that ones steve',
   'bye steve': 'that ones steve',
-  'greg is slacking': 'left ox is called greg',
-  'greg is bored': 'left ox is called greg',
-  'swim greg swim': 'left ox is called greg',
-  'bye greg': 'left ox is called greg',
-  'i miss greg': 'left ox is called greg',
-  'greg pulled that wagon': 'left ox is called greg',
-  'do it for greg': 'left ox is called greg',
+  'greg is slacking': 'the ox is called greg',
+  'greg is bored': 'the ox is called greg',
+  'greg is fine': 'the ox is called greg',
+  'greg is chewing': 'the ox is called greg',
+  'is greg a cow': 'the ox is called greg',
+  'greg has seen things': 'the ox is called greg',
+  'swim greg swim': 'the ox is called greg',
+  'bye greg': 'the ox is called greg',
+  'i miss greg': 'the ox is called greg',
+  'greg pulled that wagon': 'the ox is called greg',
+  'do it for greg': 'the ox is called greg',
   'who gave him a 3': '10 10 10 3',
   'then we live here now': 'what if he never presses it',
   'roof counts': 'on his roof',
@@ -3368,10 +3414,22 @@ export interface Heard {
   readonly id: string
   readonly hears: readonly string[]
   readonly says: readonly string[]
+  /** Only with this on the stream. */
+  readonly on?: 'deadwatch'
 }
 
 /** The first that fits is the one they answer. */
 export const HEARD: readonly Heard[] = [
+  { id: 'theDead', on: 'deadwatch', hears: [
+    'zombie', 'zombies', 'wait', 'excuse me', 'go away', 'get back', 'stay back', 'back off', 'leave me alone', 'eat me', 'bite me', 'brains', 'brain',
+    'get wrecked', 'come here', 'not today', 'stop it', 'die', 'you are dead', 'youre dead', 'hungry', 'touch me', 'what do you want', 'please',
+  ],
+    says: [
+      'is he talking to THEM', 'hes negotiating', 'HE IS NEGOTIATING', 'they dont speak english', 'dont talk to them', 'did it work', 'it did not work',
+      'the front one is thinking about it', 'that one looked hurt', 'they have families', 'they HAD families', 'ask them what they want',
+      'he said it to their face', 'say please', 'be nice they are just hungry', 'hes bullying the dead', 'my grandpa looks like that one',
+      'they will remember that', 'one of them unsubscribed', 'he has never met a zombie before',
+    ] },
   { id: 'rude', hears: [
     'fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bitch', 'asshole', 'ass', 'damn', 'dick', 'penis', 'cock',
     'pussy', 'boobs', 'sex', 'sexy', 'horny', 'porn', 'cum', 'tits',
@@ -3639,6 +3697,16 @@ const NEVER = [
 ]
 export const NEVER_QUOTED = new RegExp(`^(?:${NEVER.join('|')})`, 'i')
 
+/** And with three letters, one that is not here. */
+export const PLAIN_SHORT: readonly string[] =
+  `the and for are but not you all any can had her was one our out day get has him his how man men new now old see two way who boy did its
+  let put say she too use dad mom mum got yet far few lot off own ago set sit sat ran run why try ask big bad bit cut end eat ate fun god guy
+  hey hit hot job kid law lay led lie low mad may met nah nor odd omg lol lmk bro yes yea yep nop wow ugh huh hmm umm uhh erm ooh aah ahh ohh
+  hah heh sir mrs miz dis dat wat wut wtf idk idc tbh imo smh btw pls plz thx tho til gon ima ive aint cuz cos via per etc duh meh bye bot aim
+  gun die win won war top buy pay add act age air art car cap dev due fan fit fix fly gas gay lit log mic map mod nerd net pop pro raw red rip row sad
+  sec six ten sky son sum sun tap tax tip top vip war web wet yall yup aww eww ran saw sew tie tir tom una don won isn hes shes theyre lets im
+  ass sex tit cum fag gag poo pee`.split(/\s+/)
+
 /** Ordinary talk: a word of four letters or more that is not here is an odd one. */
 export const PLAIN_WORDS: readonly string[] =
   `about above absolutely actual actually after again against agree ahead aint alive almost alone along already alright
@@ -3690,8 +3758,8 @@ export const PLAIN_WORDS: readonly string[] =
 export const DAY_ONE: {
   readonly unheard: readonly string[]
   readonly sayIt: readonly string[]
-  readonly paid: readonly string[]
-  readonly years: readonly string[]
+  readonly paid: Readonly<Record<string, string>>
+  readonly years: Readonly<Record<string, string>>
   readonly deadwatch: readonly string[]
   readonly resubs: readonly string[]
 } = {
@@ -3712,9 +3780,17 @@ export const DAY_ONE: {
     'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
     'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
   ],
-  /** The one who paid, and the one who has been there for years: why it matters to them. */
-  paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
-  years: ['5 years. never missed one', '61 months. say my name once', '5 years. i have a kid now'],
+  /** The one who paid, and the one who has been there for years: why it matters to them, and what they say once he has said it. */
+  paid: {
+    'saved all summer for this': 'WORTH THE WHOLE SUMMER',
+    'my birthday money. say it': 'ok now its my birthday',
+    'say my name once pls': 'he can keep the money',
+  },
+  years: {
+    '5 years. never missed one': 'FIVE YEARS. FINALLY',
+    '61 months. say my name once': 'see u in 61 months',
+    '5 years. i have a kid now': 'MY KID HEARD THAT',
+  },
   /** Deadwatch, the day nobody knows of anything else. */
   deadwatch: [
     'he was a pro at this btw', 'a pro at what', 'clicking on zombies', 'they paid him for this??',
@@ -3733,6 +3809,30 @@ export const DAY_ONE: {
     'GAMBA', 'play Deadwatch more', 'my whole family watches', '{months} months. no shoutout. ever. its fine',
     'hi from the back of the bus', 'i was gonna cancel but u did the face', 'this is cheaper than therapy',
     'hello its me again',
+  ],
+}
+
+/** The game under his hands stands still while he types to them, and everybody sees it: the dead with their hands folded, or the car. */
+export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'car' | 'mouse', readonly string[]>> = {
+  deadwatch: [
+    'why did they stop', 'THEY STOPPED', 'they are WAITING for him', 'so polite', 'nobody eat him yet', 'hes typing. hands down',
+    'is that one holding his own hand', 'they want to know too', 'the one in front looks so interested', 'their mom raised them right',
+    'did he put the zombies on hold', 'better manners than chat', 'the tall one is reading along', 'type slower they cant read',
+    'this is a meeting now', 'one of them is nodding', 'he has the room', 'they do this at my job', 'imagine getting eaten mid word',
+    'even the dead listen to him', 'my cat does that with her head', 'please continue', 'go on', 'go on they are waiting', 'HUH', 'modCheck', 'PaceMan', 'Concerned', 'Cinema',
+    'they folded their HANDS', 'shhh', 'let the man finish', 'is it a question. they love questions',
+  ],
+  car: [
+    'why did it stop', 'TEXTING AND DRIVING', 'texting and driving', 'officer this one', 'pull over first', 'two hands on the wheel',
+    'is it lagging', 'no hes typing', 'HES TYPING', 'this better be good', 'can he not wait', 'somebody take the wheel',
+    'use the horn like a normal person', 'eyes on the road', 'thats a ticket', 'my dad drives like this', 'who is he texting', 'HUH', 'modCheck', 'PaceMan', 'MONKA', 'Concerned',
+    'us. hes texting us', 'the car is being so patient', 'he stopped the whole game for this', 'go on', 'typing at 80 miles an hour',
+  ],
+  mouse: [
+    'why did it stop', 'HES TYPING', 'the mouse is waiting', 'the mouse wants to know too', 'is it lagging', 'no hes typing',
+    'he stopped the whole game for this', 'this better be good', 'the cheese is not even wobbling', 'how is it standing', 'dont breathe',
+    'put the phone down {ch}', 'who is he texting', 'us. hes texting us', 'physics can wait', 'go on', 'the mouse is so patient', 'HUH', 'modCheck', 'PaceMan', 'MONKA', 'Concerned',
+    'mid roll. he typed mid roll', 'my arms got tired and im only watching',
   ],
 }
 
@@ -3783,8 +3883,8 @@ export const MORNING_CHAT: Readonly<Record<NewsKind, readonly string[]>> = {
     'today the hat comes home', 'the zombies are still dancing i bet', 'how is dot',
   ],
   mouse: [
-    'is the mouse here', 'MOUSE DAY', 'show the mouse', 'he deleted the car games and i didnt sleep', 'o7 the cars',
-    'i told my wife about the mouse', 'she wants to see the mouse', 'is the cheese still there', 'day 1 of mouse',
+    'is the cheese here', 'CHEESE DAY', 'show the cheese', 'he deleted the car games and i didnt sleep', 'o7 the cars',
+    'i told my wife about the cheese', 'she wants to see the cheese', 'is the cheese still there', 'day 1 of cheese',
     'cheese first',
   ],
   build: [
@@ -3833,7 +3933,7 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'do it for greg', 'P. its P. press P', 'its gold. it wants to be pressed', 'its right there {ch}', 'the gold one',
   'his finger is on it', 'he is looking at it', 'dont read it just press it', 'my hands are sweating', 'nobody breathe',
   'i can hear the servers warming up', 'i told my mom its today', 'it has been tested by a professional. you',
-  'one letter. thats all we need', 'greg is already at the bottom of the heap waiting', 'close ur eyes chat its happening',
+  'one letter. thats all we need', 'greg comes when he is done chewing', 'close ur eyes chat its happening',
   'u made this. now give it', 'my thumb is already on download', 'let the mouse go', 'he put the helmet on for this',
   'its one key. u press keys all day', 'my son asked if its out. i said any second', 'who is holding the cake',
   'he is saying goodbye to it', 'they grow up so fast', 'this is the longest button press in history', 'i aged a year',
@@ -3862,26 +3962,29 @@ export const LAUNCH_CHAT: Readonly<
     lines: [
       'OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'who else is in', 'I SEE THE MOUSE',
       'my mouse fell off', 'im stuck on the wagon', 'day one player btw', 'WE PLAYING TONIGHT', 'my whole class is in',
-      'the school computers are in', 'greg got to the ramps already', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
-      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working',
+      'the school computers are in', 'i landed in the sea', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
+      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working', 'somebody landed on me', 'WE ARE ALL FALLING',
+      'which mouse am i', 'has anybody seen greg',
     ],
   },
+  // Everybody is in but the ox of the first game, and all of the island looks at him (launch/island/greg.ts).
   stuck: {
-    first: ['ONE MORE', 'WHO LEFT', 'SOMEBODY'],
-    lines: ['MONKA', 'NAHH', 'ONE MORE PERSON', 'mom get on the computer', 'GREG GET IN', 'who closed it', 'i know a guy hold on'],
+    first: ['GREG', 'GREG GET IN', 'ONE MORE'],
+    lines: ['MONKA', 'NAHH', 'GREG PLEASE', 'GREG WE ARE WAITING', 'its GREG', 'who is missing', 'GREG GET ON IT'],
   },
   stands: {
-    first: ['{n} PEOPLE', 'THATS {n}', 'IT WAS MY MOM'],
+    first: ['GREG IS IN', 'THATS {n}', 'IT WAS GREG'],
     lines: [
-      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} ON ONE CHEESE',
-      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING',
+      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} PEOPLE AND GREG', 'THANK YOU GREG',
+      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING', 'greg waited for this since the wagon',
     ],
   },
   hat: {
-    first: ['HE TOOK IT OFF', 'THERE ARE TWO OF THEM', 'THE HELMET'],
+    first: ['THE HELMET', 'THERE ARE TWO OF THEM', 'HOW MANY ARE IN THERE'],
     lines: [
       'OOOO', 'NAHH', 'HUH', 'GOTY', 'Cinema', 'SOYSCREAM', '{chemote}L', 'THE LITTLE ONE HAS A HELMET TOO', 'who was driving this whole time',
       'there was a guy IN there', 'he has EARS', 'TWO MICE', '{n} people and nobody knew', 'im crying at a mouse', 'he waved at ME',
+      'greg looks good in that', 'it goes all the way down',
     ],
   },
   dark: {

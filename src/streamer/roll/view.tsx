@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/standard.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useThrows } from '../world/breaks'
 import { overFace } from './aside'
 import { painter } from './paint'
 import { Pause } from './pause'
@@ -17,7 +18,7 @@ const BLINK = 9
  * The picture, in a box of any size, and what lies over it: the words, the title, the pause. Whoever holds the run
  * steps it in `frame` and hands the state back; `lit` is the button at the top: this climb can finish the game.
  */
-export function RollView({ frame, onShot, lit = false, face = null, faceNow = face, press, old }: {
+export function RollView({ frame, onShot, lit = false, face = null, faceNow = face, press, old, rests }: {
   frame: (now: number) => State
   /** What the eye saw, after each picture. */
   onShot?: (shot: Shot) => void
@@ -30,16 +31,19 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
   press?: (key: string) => void
   /** CAR GAME (1), for oldBuildOpens. */
   old?: ReactNode
+  /** Nobody looks: after its first picture it draws no more until this is false. */
+  rests?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const words = useRef<Overlay>(null)
   const title = useRef<Overlay>(null)
-  const source = useRef({ frame, onShot, lit, face, faceNow })
-  source.current = { frame, onShot, lit, face, faceNow }
+  const source = useRef({ frame, onShot, lit, face, faceNow, rests })
+  source.current = { frame, onShot, lit, face, faceNow, rests }
   const [s, setState] = useState<State | null>(null)
   const [, setShown] = useState('')
   const [over, setOver] = useState(false)
   const [far, setFar] = useState(false)
+  const throws = useThrows()
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -59,7 +63,12 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
     canvas.addEventListener('webglcontextrestored', restored)
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let id = 0
-    const paint = (now: number) => {
+    let ready = false
+    const paint = throws((now: number) => {
+      if (ready && source.current.rests) {
+        id = requestAnimationFrame(paint)
+        return
+      }
       // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
       resize()
       const { clientWidth: w, clientHeight: h } = canvas
@@ -69,6 +78,7 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) {
+        ready = true
         source.current.onShot?.(shot)
         setFar(shot.far > 0.5)
         const head = faceNow ?? face
@@ -87,7 +97,7 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
             : `${titled(s)}`,
       )
       id = requestAnimationFrame(paint)
-    }
+    })
     id = requestAnimationFrame(paint)
     return () => {
       cancelAnimationFrame(id)

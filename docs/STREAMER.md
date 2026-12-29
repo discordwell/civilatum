@@ -89,7 +89,7 @@ It's going to be kind of fun. It's going to be kind of chill."
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
 with it, though never within five seconds of a hit in Deadwatch (`AUDIENCE.hitHoldSec`). That is a dead stream. Day 1
-cannot die: its interest never falls under where it opened. Day 2 holds its opening value while a new player reads the
+cannot die: its interest never falls under 40. Day 2 holds its opening value while a new player reads the
 desk, and after that it falls slowly at first; every other stream holds it for ten seconds (`AUDIENCE.openHoldSec`). A
 later day opens near the middle, pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
@@ -109,12 +109,16 @@ that was running. Your microphone and camera stay off until you turn them on aga
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
-does after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it
-with the mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from
-your viewers, sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has
+does after it, and the stream stays live for fifteen seconds more, which nothing skips. The show is the island he made,
+from the top of the Heap (`launch/island/`): the mouse, with all the hats he found, comes down on the button, the title
+slams over it, and while a counter, "playing now", climbs from your viewers, thousands of mice on cheeses fall out of the
+sky and roll off. It sticks one short, and everybody looks at Greg, the ox of the first game, who lies on a cloud and
+chews; he lets himself down onto the last cheese, the counter slams home, all of them are thrown into the air, the hats go
+off like a cork, and somebody smaller sits under the helmet. Then the set switches off. Where there is no WebGL 2, with less
+motion, or if the island is not loaded, the same beats are drawn (`Summit.tsx`, `Sky.tsx`). Chat has
 nothing else to talk about, and the light wants THRILLED; on keys your face follows the counter by itself and gapes at
 the hit, which is no grin, and nobody's reads bored. Then Streamr.tv, where every channel of the first screen plays your
-game and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
+game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
 title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
 fall, the bugs found, how often chat typed FASTER, the best score so far). Both fill a window of any shape
 (`launch/unit.ts`). Enter there starts a new run. A reload in the show comes back paused at its second, and after it to
@@ -355,7 +359,8 @@ letters, clear of him and of all else that is written there, and gone in half a 
 how deep he falls counts beside him while he does. A fall that costs him a whole game says AGAIN as he sits. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
-(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
+(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
+has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
 
 **It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
 its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
@@ -370,29 +375,61 @@ The button on top of the Heap is lit green while this climb can finish the game.
 so that one P publishes.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
-make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
-idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
+make the partial games because one of the steps is to playtest them"). One game after another is being made again on the
+engine of the open world (`src/streamer/world/`), where the mouse drives from the first one on; `ENGINE` in
+`builds/ladder.ts` says which are. In those:
+
+- **There is no time limit.** A playtest ends at the goal, with Esc, or never; only the autopilot has a cap. The day goes on
+  meanwhile: Claude finishes what he is on and then costs nothing. Chat has seen enough of one long round of an early game after
+  two minutes or so, which lowers the income and ends no stream; a round won makes the next one a first look again.
+- **The next round is another one.** The game is told how often its goal has been reached before (`build.reached`).
+- **Midnight takes nothing away.** The playtest files what it had earned, as Esc would, and on the island the next one goes
+  on where he last arrived (`build.stood`), until a goal or a new build. The hats he found are his for the run (`build.hats`).
+- **The island gets its colours by testing.** MOUSE GAME (1) is grey; each feature of the cheese games tested paints one place more,
+  in the order of `ISLAND`, and 1.0 has them all.
+- A new build that is ready while he plays waits for him, and says so beside Esc.
+
+The first five are prototypes. Then he has a new idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
 keep the car games as a prototype just like how the oregon trail-esque version is the first prototype".
 
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
-| Trail West | Take the wagon west, three stops. It looks like 1985. |
-| CAR GAME (1) | Drive to the green thing. |
-| Cone Rally | One lap through the gates in order. |
+| Trail West | Take the wagon west and as many oxen as will stay on it down a river. It looks like 1985. |
+| CAR GAME (1) | Drive to the green thing, three times. Everything is cardboard with its name on it, he believes what it says, and he makes every sound with his mouth. |
+| Cone Rally | Three laps against five ducks who take it seriously. Whatever was not made in time is a cone. |
 | Flip Lot | Land flips for points. |
-| Last Exit | Pack the car, then outrun the storm. |
+| Last Exit | Pack the family into the car, what does not fit goes on the roof, and drive the tower 1,500 m away from a storm that eats the world. Everybody talks. |
 | MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
 | Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
 Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
-car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
-the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
+car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card.
 
-Big Cheese 1.0 opens on its title, the whole Heap, until you press anything. P is its pause: Resume, From the bottom, Sound,
-by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk, and keep clear of your face,
-a grown one too, and of what viewers ask over it; Esc still ends the test.
+In Last Exit the same keys pack first: Space shoves the thing into the boot, or over the roof when there is no room, A, D, W and S
+move it (W past the top row puts it on the roof on purpose), E or Q turns it. On the road the tower leans out of every bend, and
+the family hang out of the windows on the side to steer to and scream it. The storm never ends a round: it takes a few things, and
+Grandma has a handbag. P is the pause. Rounds: evening, with a piano at night, with a cake, and home again after the storm.
+
+Big Cheese opens on its title, in letters as tall as a house, until you press anything; then you roll through it, and the whole island
+lies there. Nobody has to do anything on it:
+
+- **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
+  the Heap goes down 2.5 m for every hat, and throws you back out.
+- **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
+  on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
+  himself and stays for good. Three falls in a minute and he walks home.
+- **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
+  once.
+- **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
+  goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
+- **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
+  of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
+- **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
+
+While you code the autopilot rolls round the island. It shows the hats it passes and takes none. A feature tested drops it out of the
+sky over the place that gets its colour, and the arrow comes with a bucket.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
 jumps, much further as the missing wedge comes round: on that thunk over any gap, however short he crouched, and at the
@@ -667,8 +704,8 @@ hold, and the bug comes back in a later playtest ("IT'S BACK").
 A playtest tests a feature when you reach the build's goal with nothing of that feature broken on the screen, the feature
 fully built, and no known bug on it. A bug found on it later undoes that. (In the code a tested feature is `stamped`.)
 
-**The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
-them: the cleanest code is deleted code. The mouse's title throws them in the bin ("Deleted the car games. 7 bugs fixed."),
+**The car games are deleted when the cheese arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
+them: the cleanest code is deleted code. That game's title throws them in the bin ("Deleted the car games. 7 bugs fixed."),
 and the night says so. If you are driving one of them at that moment the playtest is over and the title comes at once.
 What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
 tests no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
@@ -700,7 +737,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
-| P | In a playtest of Big Cheese 1.0: its pause. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
+| P | In a playtest of either Big Cheese: its pause, the window called Trash. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
@@ -804,8 +841,8 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
-| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
-| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words (`said.ts`, and `foresee.ts` for where he will be meanwhile), the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
+| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream, `takeUp` goes on with one an older version saved, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
+| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
@@ -882,7 +919,7 @@ under `civilatum/`.
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive (of the open world's, with its numbers cut to a millimetre). That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`), kept the moment Publish is pressed. |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
@@ -974,8 +1011,8 @@ visit brings against the same stretch without them, what Claude Auto-Spin loses,
 `docs/BALANCE.md`, section "Streamer Mode", says how money and interest work, and has the runs' results.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
-their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
-exit 1 only when the page reports an error. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
+their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs`
+exits 1 only when the page reports an error, `builds/shots.mjs` never. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
 judging to you, so its exit code says nothing.
 
 | Script | What it checks |
@@ -989,9 +1026,18 @@ judging to you, so its exit code says nothing.
 | `ui/windows/deadwatch/mouse.check.mjs` | Whoever aims with the mouse in Deadwatch has it again after day 1's lesson about the face and whenever the match is back on the stream. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
-| `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
+| `builds/layout.check.mjs` | On the builds' part page: no word or key of a game stands behind the window's own buttons, under your face or past the edge, with no key pressed, with W alone, and to the game's end. |
+| `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |
+| `builds/shots.mjs` | Takes the still pictures of your games for the work row and the night's clip (`ui/desk/stills/`) again. Run it when a game looks different. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
+| `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, more of it with all keys at once, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
+
+A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,
+`?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
+`npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
+row for `builds/likely.ts` (again after a large change). On the island it plays somebody who goes straight up to the goal, because the autopilot there
+only shows the place. A bug the game does not show there is one nobody will find.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on

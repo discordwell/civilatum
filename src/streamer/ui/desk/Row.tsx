@@ -39,8 +39,10 @@ interface TileProps {
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch')
     return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
-  if (pane === 'roblox') return unopened(s) ? <em>NEW</em> : publishable(s) ? <small className="good">Ship it</small> : null
-  return null
+  if (pane !== 'roblox') return null
+  if (unopened(s)) return <em>NEW</em>
+  if (s.build.playtest) return <small>Paused</small> // it waits where he left it (ui/save.ts begunDrive)
+  return publishable(s) ? <small className="good">Ship it</small> : null
 }
 
 /** Under your game's name: how far the next build is, or what is left to test. */

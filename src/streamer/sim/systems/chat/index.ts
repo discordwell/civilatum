@@ -44,7 +44,7 @@ import { heard } from './heard'
 import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
 import { goodMorning, remember } from './morning'
-import { chatter, chatterWho, monthsOf } from './names'
+import { badgeOf, chatter, chatterWho, monthsOf } from './names'
 import { buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
 import { stageOf } from './stage'
@@ -241,13 +241,13 @@ function newRainbow(s: GameState, arrive?: readonly string[]): void {
  * them. They wait longer than the rest.
  */
 export function keyViewer(s: GameState, why: { paid: number } | { months: number }): void {
-  newRainbow(s, 'paid' in why ? DAY_ONE.paid : DAY_ONE.years)
+  newRainbow(s, Object.keys('paid' in why ? DAY_ONE.paid : DAY_ONE.years))
   const c = s.chat
   const r = c.rainbow!
   r.until = s.clock.sec + CHAT.rainbowSec * 2
   c.selected = r.id // whatever he says next is meant for them
   if ('paid' in why) {
-    c.pendingDono = { amount: why.paid, from: r.name }
+    c.pendingDono = { amount: why.paid, from: r.name, wrote: r.text }
     earn(s, why.paid, 'donations')
   } else {
     alertLine(s, 'resub', r.name, { months: why.months }, 0, '')
@@ -310,7 +310,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   bump(s, CHAT.shoutPoints + o.points)
   viewerBurst(s, o.viewers, CHAT.burstSec)
   const gift = Math.round((viewers / 1000) * o.giftPer1k)
-  say(s, pick(c.dice, v.shouted), v.name, 'rainbow')
+  say(s, DAY_ONE.paid[r.text] ?? DAY_ONE.years[r.text] ?? pick(c.dice, v.shouted), v.name, 'rainbow')
   switch (outcome) {
     case 'giftSubs': {
       const count = Math.max(5, Math.min(100, Math.round(viewers / 2000)))
@@ -367,7 +367,11 @@ function subAlerts(s: GameState): void {
   const kind = pickWeighted(d, SUB_KINDS, SUB_WEIGHTS)
   const again = kind === 'resub' || kind === 'primeRenew'
   const first = kind === 'sub' || kind === 'prime'
-  const name = chatterWho(s, (b) => (again ? b === 'sub' || b === 'og' : !first || b === null))
+  const wears = (b: ReturnType<typeof badgeOf>): boolean => (again ? b === 'sub' || b === 'og' : !first || b === null)
+  let name = chatterWho(s, wears)
+  // Nobody renews twice in a day.
+  for (let i = 0; i < 12 && saidToday(s, `sub of ${name}`); i++) name = chatterWho(s, wears)
+  noteSaid(s, `sub of ${name}`)
   const months = monthsOf(s, name)
   const count = kind === 'giftBomb' ? pick(d, [2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(d, 3, 30) : 1
   // Read aloud as a donation's message is: each once a day, and a resub may come without a word.
@@ -390,7 +394,7 @@ function donated(s: GameState, amount: number): void {
   const c = s.chat
   const own = c.pendingDono?.amount === amount ? c.pendingDono : null
   if (own) c.pendingDono = null
-  c.donos.push({ amount, from: own?.from ?? null })
+  c.donos.push({ amount, from: own?.from ?? null, ...(own?.wrote && { wrote: own.wrote }) })
 }
 
 /** The donation told next: what a shout-out drew first, then the biggest. */
@@ -442,10 +446,11 @@ function donations(s: GameState): void {
   c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))
   const { amount } = it
   const from = it.from ?? chatter(s)
-  const wrote = message(s, amount)
+  // What he wrote with it stands under his name in the tray too, and in the lesson beside it: one gift, one text.
+  const wrote = it.wrote === undefined ? message(s, amount) : { tts: it.wrote, chat: [] }
   if (wrote) noteSaid(s, wrote.tts)
   alertLine(s, 'donation', from, { amount }, amount, wrote ? fill(s, wrote.tts, { amount }) : '')
-  if (wrote) echo(s, wrote.chat, 1, { vars: { amount } })
+  if (wrote && wrote.chat.length > 0) echo(s, wrote.chat, 1, { vars: { amount } })
   const words = wrote !== null && chance(d, CHAT.onTheWords)
   echo(s, words ? MONEY_CHAT.tts : MONEY_CHAT[amount < 100 ? 'donation' : 'bigDonation'], 1, { vars: { amount } })
   emit(s, { type: 'chat/alert', alert: 'donation', from, amount })

@@ -15,7 +15,8 @@ import {
 } from './core'
 import { createDrive, step as stepDrive } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
-import { BUILDS, buildOfTier, isMouse } from './ladder'
+import { BUILDS, buildOfTier, isMouse, onWorld } from './ladder'
+import { likelyTest } from './likely'
 import { botClimb, climbProgress, createClimb, endClimb, longestFall, stepClimb } from './mouse'
 import { PACK_SECONDS } from './packing'
 import { NO_INPUT } from './types'
@@ -30,12 +31,14 @@ import type {
   PlaytestReport,
   TestState,
   Tier,
+  WorldTest,
 } from './types'
 
 // A playtest as a thing the player does: the current tier's build, with exactly the unfixed bugs switched on, played
 // until its goal, its cap or Esc. A bug counts as found only when the player reports it within 3 seconds of it being on
-// screen, by a key, a click, a typed prompt or speech. This is the one door to both games: the car prototypes' engine
-// (engine.ts) and the mouse's (mouse.ts).
+// screen, by a key, a click, a typed prompt or speech. This is the one door to every game: the car prototypes' engine
+// (engine.ts), the climb (mouse.ts), and the open world's (worldGame.ts), which is loaded when it is wanted, so that a
+// playtest of it is begun and stepped where it was loaded (WorldGameView.tsx) and only read here.
 
 /** The bugs that can show in this tier's build: those of features it has. The rest stay hidden whatever you do. */
 export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
@@ -45,13 +48,14 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
 
 export { bugsOnScreen, reportable }
 
-/** The most seconds a playtest of this tier takes: its packing and its cap. */
+/** The most seconds the autopilot's playtest of this tier takes: its packing and its cap. */
 export function longestTest(tier: Tier): number {
   const cfg = buildOfTier(tier)
   return (cfg.features.includes('packing') ? PACK_SECONDS : 0) + cfg.seconds
 }
 
 export const isClimb = (s: PlayState): s is MouseState => 'roll' in s
+export const isWorld = (s: PlayState): s is WorldTest => 'world' in s
 
 export function startDrive(cfg: CarConfig, input: PlaytestInput): DriveState {
   return ready(createDrive(cfg.id, input.seed, input.bugs, input.known), input)
@@ -61,7 +65,8 @@ export function startClimb(cfg: MouseConfig, input: PlaytestInput): MouseState {
   return ready(createClimb(cfg, input.seed, input.bugs, input.known), input)
 }
 
-export function startPlaytest(input: PlaytestInput): PlayState {
+/** A playtest of a build that runs on its old engine. */
+export function startPlaytest(input: PlaytestInput): DriveState | MouseState {
   const cfg = buildOfTier(input.tier)
   return isMouse(cfg) ? startClimb(cfg, input) : startDrive(cfg, input)
 }
@@ -72,7 +77,7 @@ function ready<S extends TestState>(s: S, input: PlaytestInput): S {
 }
 
 /** One tick with nobody at the window: the bot plays, or no key is down. */
-export function stepAlone(s: PlayState, bot: boolean): void {
+export function stepAlone(s: DriveState | MouseState, bot: boolean): void {
   if (isClimb(s)) stepClimb(s, bot ? botClimb(s) : {})
   else stepDrive(s, bot ? botInput(s) : NO_INPUT)
 }
@@ -155,23 +160,25 @@ export function wordsReport(
 
 const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 
+type How = Pick<PlaytestReport, 'distance' | 'progress' | 'score' | 'falls' | 'longestFall'>
+
+function howItWent(s: PlayState): How {
+  if (isWorld(s)) return { distance: 0, progress: s.progress, score: 0, falls: s.falls, longestFall: s.longestFall }
+  if (isClimb(s)) {
+    const progress = climbProgress(s)
+    return { distance: progress.have, progress, score: 0, falls: s.roll.falls.length, longestFall: longestFall(s) }
+  }
+  return {
+    distance: configOf(s).world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
+    progress: goalProgress(s),
+    score: s.score,
+    falls: s.stats.falls,
+    longestFall: 0,
+  }
+}
+
 /** What the playtest hands the simulation. Call it once it is over (or at any time, for a live readout). */
 export function playtestReport(s: PlayState): PlaytestReport {
-  const how = isClimb(s)
-    ? {
-        distance: climbProgress(s).have,
-        progress: climbProgress(s),
-        score: 0,
-        falls: s.roll.falls.length,
-        longestFall: longestFall(s),
-      }
-    : {
-        distance: configOf(s).world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
-        progress: goalProgress(s),
-        score: s.score,
-        falls: s.stats.falls,
-        longestFall: 0,
-      }
   return {
     tier: BUILDS[s.build].tier,
     build: s.build,
@@ -182,7 +189,7 @@ export function playtestReport(s: PlayState): PlaytestReport {
     goalReached: s.goalReached,
     goalSec: s.goalAt === null ? null : Math.round(s.goalAt * 10) / 10,
     stamped: goalStamps(s),
-    ...how,
+    ...howItWent(s),
     bugs: s.bugs.map((id) => ({ id, sightings: s.seen[id]?.episodes ?? 0, found: s.found.includes(id) })),
     moments: s.moments.slice(),
   }
@@ -190,9 +197,11 @@ export function playtestReport(s: PlayState): PlaytestReport {
 
 /**
  * A whole playtest with the bot at the keys, reporting what it notices: for a simulation that plays with no person and
- * no screen. Up to 14,400 ticks for the longest build, tens of milliseconds.
+ * no screen. Up to 14,400 ticks for the longest build, tens of milliseconds; and where an island would have to be built
+ * first, what one is likely to be.
  */
 export function botPlaytest(input: PlaytestInput): PlaytestReport {
+  if (onWorld(input.tier)) return playtestReport(likelyTest(input))
   const s = startPlaytest(input)
   // Its cap ends it, and a goal reached in the last second lingers a little longer.
   for (let i = 0; i < (longestTest(input.tier) + 60) / DT && s.phase !== 'over'; i++) {

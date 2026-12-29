@@ -1,0 +1,6 @@
+.signs-over { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+.signs-over > div { position: absolute; left: 0; top: 0; will-change: transform }
+.signs-ink { display: block; overflow: visible }
+.signs-bubble { position: relative; width: 100%; height: 100%; display: grid; place-items: center }
+.signs-bubble > svg:first-child { position: absolute; inset: 0; overflow: visible }
+.signs-bubble > .signs-ink { position: relative }

@@ -15,7 +15,7 @@ import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../deadwat
 import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
-import { buildOfTier } from '../../../builds'
+import { lasts } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
 
@@ -167,13 +167,13 @@ export const audienceSystem: System = {
     a.deadSec = dead ? a.deadSec + dt : 0
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
-    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
+    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly; none leaves while Publish stands (held).
     const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow)
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
     else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
-    else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    else if (!a.inputs.held) a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
     a.fans += comeback(s) * dt
     for (const b of a.bursts) {
       a.viewers += b.perSec * dt
@@ -233,13 +233,13 @@ function seeFrame(s: GameState): void {
 }
 
 /**
- * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. No stream falls under that in
+ * Day 1 is the tutorial: chat's interest rises and falls, and never far. No stream falls under where it opened in
  * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
  * reach 0 at all. While Publish stands on the stream (held), the floor is wherever interest is.
  */
 export function floorOf(s: GameState): number {
   if (s.audience.inputs.held) return s.audience.interest
-  if (dayOne(s)) return T.day1Interest
+  if (dayOne(s)) return T.day1Floor
   if (opening(s)) return s.audience.today.openInterest
   return firstDesk(s) ? T.firstDeskFloor : 0
 }
@@ -279,7 +279,7 @@ function wear(s: GameState, dt: number): void {
   if (a.inputs.tier !== a.tier) {
     a.tier = a.inputs.tier
     n.game = 1
-    n.look = 1 + (T.gameLookLaps * buildOfTier(a.tier as Tier).seconds) / T.gameLookWearSec
+    n.look = 1 + (T.gameLookLaps * lasts(a.tier as Tier)) / T.gameLookWearSec
   }
   if (a.guestsWere && !a.inputs.guests) n.code = Math.min(1, n.code + T.guestsLeaveCode)
   a.guestsWere = a.inputs.guests
@@ -466,8 +466,11 @@ export function wantedOnAir(s: GameState, src: Source): number {
   return src === 'terminal' ? codeValue(s, true) : worthOnAir(s, src)
 }
 
+/** He types over his face, the game under it as good as left for a moment. */
+const typesOver = (s: GameState): boolean => s.senses.line.open !== null
+
 /**
- * The keys are on a short trip of the hands: in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
+ * The keys are on a short trip of the hands: in the line over his face, in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
  * terminal with a prompt key in the last AUDIENCE.tripKeySec (a prompt or a steer typed, with a person's pauses), or as
  * long since the hands left Deadwatch (the prompt read before the first key; Gacha Gamblor's machine running down
  * covers its first seconds). Keys that sit in a terminal typing nothing are not on one: there the agents work, not the
@@ -475,7 +478,7 @@ export function wantedOnAir(s: GameState, src: Source): number {
  */
 export function onTrip(s: GameState): boolean {
   const f = s.desk.focus
-  if (f === 'chat' || f === 'inbox') return true
+  if (f === 'chat' || f === 'inbox' || typesOver(s)) return true
   const since = Math.max(s.agents.lastKeyAt, s.deadwatch.awayFrom ?? -Infinity)
   return f.startsWith('term:') && s.clock.sec - since <= T.tripKeySec
 }
@@ -601,7 +604,7 @@ function backLent(s: GameState): boolean {
   const k = s.audience.kept
   // Where the keys are now, not where keepRate last saw them: the line redraws the moment they land, before the next
   // tick (fix-back-w3p-r1, on the page: "Gacha Gamblor sits idle" from the return to the first ball).
-  if (s.desk.focus !== 'gacha' || k.offAt === null) return false
+  if (s.desk.focus !== 'gacha' || typesOver(s) || k.offAt === null) return false
   const now = s.clock.sec
   const hand = s.gacha.handAt
   if (hand === null || hand < k.offAt) return now - k.offAt < REACT_SEC - 1e-9
@@ -652,7 +655,7 @@ function keepRate(s: GameState, dt: number): void {
   const k = s.audience.kept
   const now = s.clock.sec
   const rate = s.audience.inputs.gacha.rate
-  const off = s.desk.focus !== 'gacha'
+  const off = s.desk.focus !== 'gacha' || typesOver(s)
   if (off) {
     k.leftAt ??= now
     k.offAt = now
@@ -785,6 +788,15 @@ function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'spe
 /** Set what this system reads from another (see AudienceInputs for who sets what). */
 export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void {
   Object.assign(s.audience.inputs, patch)
+}
+
+/**
+ * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, held for part of it.
+ * Nothing ends a playtest of these games but the goal and him, and chat stays with whoever goes on winning.
+ */
+export function newRound(s: GameState): void {
+  const n = s.audience.novelty
+  n.look = Math.max(n.look, 1 + (T.roundLookLaps * lasts(s.audience.tier as Tier)) / T.gameLookWearSec)
 }
 
 /**

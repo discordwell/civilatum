@@ -7,6 +7,8 @@ import { TitleCard } from '../../builds/titles'
 import type { TitleBuild } from '../../builds/titles'
 import { BUILD, titleUp } from '../../sim/systems/build'
 import type { GameState } from '../../sim/types'
+import { playTitle } from '../keys'
+import { act } from '../store'
 
 /** The two lights each title throws on the room. */
 const LIGHTS: Record<TitleBuild, [string, string]> = {
@@ -45,9 +47,17 @@ export function useSince(s: GameState, from: number): number {
 
 function Title({ s, build, at, width }: { s: GameState; build: TitleBuild; at: number; width: number }) {
   const { closed } = s.build.arrival!
+  const since = useSince(s, at)
   return (
-    <div className="sm-title" style={{ width }} data-title={build}>
-      <TitleCard build={build} at={useSince(s, at)} bugs={closed} />
+    <div className="sm-title" style={{ width }} data-title={build} onClick={() => playTitle().forEach(act)}>
+      <TitleCard build={build} at={since} bugs={closed} />
+      {/* The first of them says PRESS ANY KEY itself. */}
+      {build !== 'trailWest' && since > 1 && since < BUILD.titleSec - 0.4 && (
+        <button className="sm-title-play">
+          <kbd className="sm-cap">↵</kbd>
+          Play
+        </button>
+      )}
     </div>
   )
 }

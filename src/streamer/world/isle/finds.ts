@@ -1,0 +1,197 @@
+import { add, cross, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
+import { gold, pink, red, teal, white } from '../../roll/props/kit'
+import { hatAt, take } from '../ride/hats'
+import { lastSaid } from '../ride/moments'
+import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
+import { STUFF } from '../types'
+import { hatOf, LANDS } from '../hero/hats'
+import { topOf } from './tower'
+
+// A hat in the world. It lies there larger than on his head, with a white edge like a sticker's, turns its face to whoever
+// comes, and hops when he is near. He rolls through it: up it flies, spinning, and down onto the others, and for a second he
+// is the king of the world.
+//
+//   find(site, 'pancakes', x, z)                           on the land
+//   find(site, 'crown', x, z, { y: 21.4, abs: true })      on something
+//   find(site, 'cone', x, z, { y: 9, given: (s) => (won(s) ? aboveHim(s) : null) })     a prize
+//   find(site, 'bowler', 0, 0, { on: 'greg', at: [1.6, 1.9, 0] })   on an actor's first body, and it goes along
+
+const LARGE = 1.75
+/** It sees him from here, and cannot wait from here. */
+const SEES = 40, HOPES = 13
+const GLORY = 66
+
+/** `at` is where it lies now; `took` the tick at which it became his, 0 before. */
+interface FindMe { yaw: number; took: number; at: V3 | null; glad: number }
+
+export interface FindHow {
+  y?: number; abs?: boolean; yaw?: number; on?: string; at?: V3
+  /** So many times its own size it lies there; it is right when it lands on his head. */
+  large?: number
+  /** Only whoever stands up there with it gets it (HatSpot.climb). */
+  climb?: boolean
+  /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
+  given?(s: State): V3 | null
+  draws?(sink: Sink, s: State, shot: Shot): void
+}
+
+export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
+  const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
+  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given, climb: how.climb }
+  site.hat(spot)
+  const me: Actor<FindMe> = {
+    id: `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: how.on ? 1e4 : 130, seen: how.on ? 1e4 : 200,
+    begin: () => ({ yaw: how.yaw ?? 0, took: 0, at: how.on ? null : at, glad: 0 }),
+    step(m, s, w) {
+      if (m.took) return
+      const gift = how.given?.(s)
+      if (gift && !s.fall && !s.auto) take(s, hat, (m.at = gift))
+      m.at = hatAt(w, s, spot) ?? m.at
+      if (s.found.includes(hat)) {
+        // It may have been his for days: then nobody saw him take it now.
+        const now = lastSaid(s, 'hat', hat)
+        m.took = now ? now.tick : -1e6
+        return
+      }
+      const [r, o] = [s.ride.at, m.at]
+      if (!o || how.given) return
+      const far = Math.hypot(r[0] - o[0], r[2] - o[2])
+      const want = far < SEES ? Math.atan2(o[2] - r[2], r[0] - o[0]) : m.yaw + 0.006
+      const d = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw))
+      m.yaw += d * 0.14
+      m.glad += ((far < HOPES ? 1 : 0) - m.glad) * 0.08
+    },
+    draw(m, sink, s, shot) {
+      if (m.took) return s.tick - m.took < GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how.large) : undefined
+      if (how.given) how.draws?.(sink, s, shot)
+      else if (m.at) lie(sink, s, m, hat, m.at, shot, how.large)
+    },
+  }
+  site.actor(me)
+}
+
+const parts = new Map<string, Sink>()
+function partOf(hat: string): Sink {
+  let p = parts.get(hat)
+  if (!p) {
+    parts.set(hat, p = new Sink())
+    hatOf(hat).draw(p)
+  }
+  return p
+}
+
+function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, large = LARGE): void {
+  const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
+  if (far > 190 * Math.max(1, large / 2.5)) return
+  const t = st.tick / 60 + o[0]
+  // It breathes; every three seconds it hops; when he is near it cannot stand still at all.
+  const beat = (t % 3) / 0.5
+  const calm = beat < 1 ? Math.sin(beat * Math.PI) * 0.28 : 0
+  const eager = Math.abs(Math.sin(t * 6.4)) * 0.62
+  const up = calm * (1 - m.glad) + eager * m.glad
+  const flat = 1 + 0.05 * Math.sin(t * 2.6) - 0.16 * m.glad * Math.max(0, 1 - Math.abs(Math.sin(t * 6.4)) * 3)
+  // From far away it is drawn larger, so that one sees there is something.
+  const k = large * Math.max(1, Math.min(large > 3 ? 1 : 1.7, far / 45))
+  const f = turned(add(o, [0, 1, 0], 0.12 + up), m.yaw, 0, 0.1 * Math.sin(t * 1.7) + 0.16 * m.glad * Math.sin(t * 6.4))
+  sticker(s, partOf(hat), { ...f, y: mul(f.y, flat) }, k, shot, far)
+}
+
+/** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. */
+export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = white): void {
+  put(s, part, f, k)
+  if (far > 120) return
+  const back = unit(sub(f.o, shot.at))
+  const x = unit(cross(back, shot.up))
+  const y = cross(x, back)
+  const wide = 0.0062 * far * Math.max(0.6, Math.min(1, 40 / far))
+  const deep = k * 1.1
+  const n = far < 45 ? 8 : 5
+  // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
+  const grow = (far + deep) / far
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.2832
+    const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
+    const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
+    put(s, part, { ...f, o }, k * grow, edge)
+  }
+}
+const TEN = 10
+function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB): void {
+  const from = s.n
+  s.room(p.n / TEN)
+  const { o, x, y, z } = f
+  const [d, q] = [p.data, s.data]
+  let j = from
+  for (let i = 0; i < p.n; i += TEN) {
+    const [a, b, c, u, v, w] = [d[i] * k, d[i + 1] * k, d[i + 2] * k, d[i + 3], d[i + 4], d[i + 5]]
+    q[j++] = o[0] + x[0] * a + y[0] * b + z[0] * c
+    q[j++] = o[1] + x[1] * a + y[1] * b + z[1] * c
+    q[j++] = o[2] + x[2] * a + y[2] * b + z[2] * c
+    q[j++] = x[0] * u + y[0] * v + z[0] * w
+    q[j++] = x[1] * u + y[1] * v + z[1] * w
+    q[j++] = x[2] * u + y[2] * v + z[2] * w
+    q[j++] = all ? all[0] : d[i + 6]
+    q[j++] = all ? all[1] : d[i + 7]
+    q[j++] = all ? all[2] : d[i + 8]
+    q[j++] = all ? STUFF.flat : d[i + 9]
+  }
+  s.n = j
+}
+
+/** The second that belongs to him: it flies up and comes down on top, rays stand behind him, paper rains. */
+function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, large = LARGE): void {
+  const t = st.tick - m.took
+  const from = m.at!
+  const top = topOf(st)
+  if (t < LANDS) {
+    const u = t / LANDS
+    const to = add(top.o, top.y, -hatOf(hat).tall)
+    const o: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 2.4 * 4 * u * (1 - u), from[2] + (to[2] - from[2]) * u]
+    const f = within({ ...top, o }, turned([0, 0, 0], u * u * 14, 0, Math.sin(u * 9) * 0.4 * (1 - u)))
+    const k = large + (1 - large) * u
+    sticker(s, partOf(hat), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]))
+  }
+  const u = Math.max(0, (t - LANDS + 4) / (GLORY - LANDS))
+  cheer(s, st, shot, u, m.took)
+}
+
+/** He is the king of the world: rays behind him, paper over him. `u` goes from 0 to 1. */
+export function cheer(s: Sink, st: State, shot: Shot, u: number, seed: number, large = 4.6, n = 26): void {
+  if (u <= 0 || u >= 1) return
+  const top = topOf(st)
+  rays(s, add(top.o, [0, 1, 0], -0.9), shot, u, st.tick / 60, large)
+  confetti(s, add(top.o, [0, 1, 0], 0.1), u, seed, n)
+}
+
+const sunny = hex(0xffe27a), pale = hex(0xfff6cf)
+/** A wheel of light behind somebody, which opens, turns and folds up again. */
+export function rays(s: Sink, o: V3, shot: Shot, u: number, now: number, large = 4.6): void {
+  const back = unit(sub(o, shot.at))
+  const x = unit(cross(back, shot.up))
+  const y = cross(x, back)
+  const mid = add(o, back, 2.6)
+  const open = Math.min(1, u * 5) * Math.min(1, (1 - u) * 2.6)
+  const n = 14
+  s.room(n * 3)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.2832 + now * 0.9
+    const half = (Math.PI / n) * 0.52 * open
+    const r = large * (0.7 + 0.3 * open) * (i % 2 ? 0.8 : 1)
+    const p = (b: number, l: number): V3 => add(add(mid, x, Math.cos(b) * l), y, Math.sin(b) * l)
+    for (const q of [p(a, 0.2), p(a + half, r), p(a - half, r)]) s.corner(q[0], q[1], q[2], -back[0], -back[1], -back[2], i % 2 ? pale : sunny, STUFF.glow)
+  }
+}
+const paints = [red, gold, teal, pink, white]
+export function confetti(s: Sink, o: V3, u: number, seed: number, n = 26): void {
+  const t = u * 1.1
+  for (let i = 0; i < n; i++) {
+    const r = (k: number): number => { const v = Math.sin(i * 91.7 + k * 47.3 + seed * 1.37) * 43758.5; return v - Math.floor(v) }
+    const a = r(1) * 6.2832
+    const v = 2.2 + r(2) * 3.4
+    const p: V3 = [o[0] + Math.cos(a) * v * t, o[1] + (3.4 + r(3) * 3.6) * t - 6.4 * t * t, o[2] + Math.sin(a) * v * t]
+    const f = turned(p, a + t * 9 * r(4), t * 13 * r(5), t * 8)
+    const k = 0.13 * Math.min(1, (1 - u) * 4)
+    const c = (x: number, z: number): V3 => add(add(p, f.x, x * k), f.z, z * k * 0.6)
+    s.quad(c(-1, -1), c(1, -1), c(1, 1), c(-1, 1), f.y, paints[i % paints.length], STUFF.flat)
+  }
+}

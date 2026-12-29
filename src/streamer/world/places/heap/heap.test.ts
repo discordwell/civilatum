@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { FLOATS, Sink, unit } from '../../../deadwatch/ending/mesh'
+import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
+import { MAPS } from '../../maps'
+import { create, eyeOf, step } from '../../ride'
+import { heightAt } from '../../solid'
+import type { Input, State, V3 } from '../../types'
+import { climbOf, TOP } from './gate'
+import type { Sheets } from './sheets'
+
+// Two ways over the mountain on which everybody else counts: the game (its goal is the button), the autopilot, and whoever has
+// only one finger.
+
+const w = buildNow(MAPS.island!)
+const run = (s: State, input: Input, until: (s: State) => boolean, seconds: number): number => {
+  const from = s.tick
+  while (!until(s) && s.tick - from < seconds * 60) step(w, s, input)
+  return (s.tick - from) / 60
+}
+
+describe('the Heap', () => {
+  it('is climbed by whoever holds W and nothing else; his hats wait at the gate, and S brings him out to them', () => {
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: [0, 4, 172], yaw: Math.PI / 2 }, found: ['fish', 'duck'] })
+    expect(run(s, { drive: 1 }, (q) => climbOf(q) !== null, 90)).toBeLessThan(80)
+    expect(s.hats).toEqual([])
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s)
+    run(s, { drive: -1 }, (q) => climbOf(q) === null, 20)
+    run(s, {}, (q) => q.hats.length > 1, 5)
+    expect(s.hats.slice(0, 2)).toEqual(['fish', 'duck'])
+    expect(s.held ?? null).toBeNull()
+  })
+
+  it('lets whoever has fallen in to the hamster out through the flap with W alone, and never loses him from the picture', () => {
+    for (const [seed, x, z, yaw] of [[3, 7, -50, Math.PI / 2], [2, 13, -61.5, -1.4], [5, 3, -50, 1.3]] as const) {
+      const s = create(w, { seed, ride: 'wheel', at: { at: [x, 32.3, z], yaw } })
+      run(s, { drive: 1 }, (q) => q.ride.at[1] < 28, 5)
+      const met = s.tick
+      run(s, { drive: 1 }, (q) => {
+        const { at, aim } = eyeOf(w, q)
+        const him: V3 = q.fall ? q.fall.him.at : [q.ride.at[0], q.ride.at[1] + 2, q.ride.at[2]]
+        const [a, b] = [aim, him].map((p) => unit([p[0] - at[0], p[1] - at[1], p[2] - at[2]])) as [V3, V3]
+        // For the first three seconds the two of them look at each other.
+        if (q.tick - met > 190) expect(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], `from ${x}, ${z}, tick ${q.tick - met}`).toBeGreaterThan(0.85)
+        return q.ride.at[0] > 17
+      }, 12)
+      expect(s.ride.at[0]).toBeGreaterThan(17)
+      expect(s.lost).toBeUndefined()
+    }
+  })
+
+  it('throws him off its top, round the rim and home on the paper', () => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: TOP, yaw: Math.PI } })
+    const seconds = run(s, { drive: 1 }, (q) => q.ride.at[2] > 203, 60)
+    expect(seconds).toBeLessThan(40)
+    expect(s.moments.filter((m) => m.kind === 'beep').length).toBe(1)
+  })
+  // Beside the screen and beside the folder something stands so close to the slope that one pushes him into the other.
+  it('lets nobody through its ground, wherever he pushes against it', () => {
+    for (const [seed, x, z, tx, tz] of [[2, 8, -88, 17, -76], [7, 8, -88, 22, -76], [8, 8, -88, 23, -76], [17, 8, -88, 23, -75], [67, -46, 79.7, 0, 0], [69, -30.7, 86.7, 0, 0]] as const) {
+      const s = create(w, { seed, ride: 'wheel', at: { at: [x, heightAt(w.land, x, z) + 0.3, z], yaw: Math.atan2(z - tz, tx - x) } })
+      while (s.tick < 900) {
+        step(w, s, { drive: 1 })
+        const [hx, hy, hz] = s.fall ? s.fall.him.at : [s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]]
+        expect(hy - heightAt(w.land, hx, hz), `from ${x}, ${z}, seed ${seed}, tick ${s.tick}`).toBeGreaterThan(-0.05)
+      }
+    }
+  })
+
+  // Regression (2026-12-29): the paper is drawn from farther off than it is awake. One lay open for ever behind whoever rode on, and after a minute its ball grew over the whole sky.
+  // For everything else that is drawn asleep: land/asleep.check.ts.
+  it('crumples its paper up again behind whoever has ridden away', () => {
+    const paper = w.actors.find((a) => a.id === 'heap.sheets')!
+    const s = create(w, { seed: 3, ride: 'wheel' })
+    s.ride.at = [0, 40, 0]
+    step(w, s, {})
+    const me = s.cast[paper.id] as Sheets
+    me.open = me.open.map(() => s.tick)
+    const far = (tick: number): number => {
+      const sink = new Sink()
+      paper.draw(me, sink, { ...s, tick }, lens({ at: [60, 60, 0], aim: [0, 40, 0], up: [0, 1, 0], wide: 0.9 }, 1054, 593))
+      let most = 0
+      for (let i = 0; i < sink.n; i += FLOATS) most = Math.max(most, Math.hypot(sink.data[i]!, sink.data[i + 2]!))
+      return most
+    }
+    expect(far(s.tick + 60 * 60 * 10)).toBeLessThan(far(s.tick + 60) + 5)
+  })
+})

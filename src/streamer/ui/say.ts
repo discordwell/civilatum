@@ -4,8 +4,8 @@
 // line keeps the air alive for its characters / 8 seconds (stream.md section 8) and the game hears each word. The box
 // offers a line where there is one worth saying: a shout-out's greeting, the reply to a guest's open line, the slogan
 // of the ad read being talked, the bug on screen in a playtest. Typed as offered, it is addressed where it belongs.
-// While a game has the keys the box is out of reach, and T calls out instead: the sim says when (senses handsOnGame);
-// the line it says is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
+// While a game has the keys the same line opens over his face (line.ts), with a call-out ready in it: the sim says when it goes
+// on the air (senses handsOnGame), and it is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
 // here too, by the same voice: who asked what, his words as they come, and what they say to that (exchangeNow).
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
@@ -13,13 +13,15 @@ import { MAIL_BY_ID } from '../content/mail'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
+import { shownOn } from '../sim/systems/desk'
+import type { PaneId } from '../sim/systems/desk/types'
 import { keyedReply, openLine } from '../sim/systems/guests'
 import { readToSay } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { sample, sayTyped, speaking } from './senses/typed'
-import { onEvents } from './store'
+import { act, onEvents } from './store'
 
 /** The longest line the box takes: about ten seconds of talking. */
 const MOST_CHARS = 140
@@ -27,6 +29,7 @@ const MOST_CHARS = 140
 export interface SayLine {
   text: string
   to?: string // the rainbow name a shout-out is addressed to: the sim matches it as a name typed
+  from?: PaneId // the game that lent its keys for a shout-out, and has them back as soon as it is said
 }
 
 let typed = '' // what the player has typed and not said yet
@@ -122,16 +125,26 @@ export function shoutLine(name: string): string {
   return SHOUTOUT_SAY[shouts++ % SHOUTOUT_SAY.length]!.replaceAll('{name}', name)
 }
 
-/** Chat's shout-out has the box offer its line: any words with the name in them greet it. */
-export function prefillSay(text: string, to: string): void {
-  prefilled = { text: text.slice(0, SENSES.sayMaxChars), to }
+/** Chat's shout-out has the box offer its line. A second press on it is from chat, and the keys are still that game's. */
+export function prefillSay(text: string, to: string, from = prefilled?.to === to ? prefilled.from : undefined): void {
+  prefilled = { text: text.slice(0, SENSES.sayMaxChars), to, from }
   changed()
 }
+
+/** The game's keys again, if it is still on the stream (user of 2026-12-29: X X for the machine became "xx" in the Say box). */
+const keysBack = (s: GameState, from: PaneId | undefined): Action[] =>
+  from && s.desk.focus === 'chat' && shownOn(s.desk).includes(from) ? [{ type: 'desk/focus', pane: from }] : []
 
 /** Day 1's lesson puts a line in the box, in place of whatever was begun there. */
 export function offerName(text: string, to: string): void {
   typed = ''
   prefillSay(text, to)
+}
+
+/** A shout-out's line stands in the box, and nothing else has been begun there: it writes itself. */
+export function offered(s: GameState): SayLine | null {
+  const line = shoutUp(s)
+  return line?.text.toLowerCase().startsWith(typed.toLowerCase()) ? line : null
 }
 
 /** The offered line writes itself: its next letter, whichever key was pressed. */
@@ -153,12 +166,15 @@ export function sayOffered(s: GameState): Action[] {
 // ---------- call-outs ----------
 
 let calls = 0
+/** The next of these to be called out. */
+export const nextCallout = (pool: readonly string[]): string => pool[calls % pool.length]!
+
 let callout: { text: string; day: number; until: number } | null = null
 
 /** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
 export function noteCallout(s: GameState, game: HandsGame, until: number): void {
-  const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
-  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  callout = { text: nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))), day: s.clock.day, until }
+  calls++
   exchange = null
   if (s.senses.config.mic === 'off') sample(callout.text)
   changed()
@@ -228,10 +244,13 @@ onEvents((ev, s) => {
   }
   if (ev.type === 'guests/answered' && ev.reply) answers(s, ev.reply.say, ev.reply.quote !== null)
   if (ev.type === 'clock/end') cutTyped(0)
-  if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
-    lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
+  // The name was greeted, some other way perhaps, or has left: the offer is for nobody.
+  if ((ev.type === 'chat/shoutout' || ev.type === 'chat/rainbowLeft') && prefilled?.to === ev.name) {
+    if (ev.type === 'chat/rainbowLeft') lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
+    const back = typed === '' ? keysBack(s, prefilled.from) : []
     prefilled = null
     changed()
+    if (back.length > 0) queueMicrotask(() => back.forEach(act))
   }
 })
 
@@ -275,13 +294,24 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     sayTyped(text)
     const to = offer && same(text, offer.text) ? offer.to : undefined
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
+    const back = keysBack(s, prefilled?.from)
     const reads: Action[] = offer && same(text, offer.text) && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead' }] : []
-    return [...reads, { type: 'stream/say', keys: text.length }, enter]
+    return [...reads, { type: 'stream/say', keys: text.length }, enter, ...back]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {
     typed += key
     changed()
   }
-  return []
+  return typing()
+}
+
+/** Tells the game that a key went into the line, and whether there are words in it now. */
+export const typing = (): Action[] => [{ type: 'stream/typing', words: typed !== '' }]
+
+/** Say a line that stood ready, as if he had typed it: to the viewer of that name, or to everybody. */
+export function sayReadyMade(text: string, to?: string): Action[] {
+  if (to === undefined) calls++
+  sayTyped(text)
+  return [{ type: 'stream/say', keys: text.length }, to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }]
 }

@@ -29,7 +29,7 @@ const GAMES: Partial<Record<PaneId, readonly string[]>> = {
   deadwatch: ['multikill', 'headshot', 'death'],
   roblox: [
     'tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate',
-    'fall', 'save', 'thunk',
+    'fall', 'save', 'thunk', 'hat', 'place', 'wow',
   ],
 }
 

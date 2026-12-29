@@ -3,6 +3,8 @@
 // on or is won. Nothing loses a run (user, 2026-12-19): "let's not have a time limit or fail state."
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
+import { ceremony } from '../build/arrival'
+import { midLine } from '../senses'
 import { CLOCK } from './tuning'
 import type { EndReason, Score } from './types'
 
@@ -17,7 +19,9 @@ export const clockSystem: System = {
     const c = s.clock
     c.sec += dt
     // Once the game is out the show ends the stream, over midnight too.
-    if (!s.build.launch && c.sec >= CLOCK.liveSec && (c.sec >= CLOCK.liveSec + CLOCK.overSec || !inTheMiddle(s))) endStreamSoon(s, 'time')
+    const over = c.sec - CLOCK.liveSec
+    const waits = (over < CLOCK.overSec && inTheMiddle(s)) || (over < CLOCK.overLineSec && midLine(s))
+    if (!s.build.launch && over >= 0 && !waits) endStreamSoon(s, 'time')
   },
   handle(s, a) {
     if (a.type !== 'clock/pause') return false
@@ -44,9 +48,12 @@ export const clockSystem: System = {
   },
 }
 
-/** A wave is being fought on the stream, or a light is on over a game's big scene: midnight waits for it. */
+/**
+ * A wave is being fought on the stream, a light is on over a game's big scene, or a playtest has reached its goal and its stamps
+ * are about to fall: midnight waits for it.
+ */
 function inTheMiddle(s: GameState): boolean {
-  if (s.lights.on) return true
+  if (s.lights.on || s.build.playtest?.kept || ceremony(s)) return true
   const { last, airFrom } = s.deadwatch
   return airFrom !== null && last !== null && s.clock.sec - last.at <= 2 && last.phase === 'play' && last.status.kind === 'active'
 }

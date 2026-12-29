@@ -1,35 +1,43 @@
 // Streaming 101: the four things a streamer does, one at a time, live, on day 1. Each is learned by doing it, and chat
-// answers at once. No lesson works against the game it interrupts: it holds it or takes it away whole, and hands it back
-// with the keys, counted in. The words are the screen's (ui/opening/Lesson.tsx).
+// answers at once. He plays first, and again before each of the others: they come between two waves of the dead, or at the
+// machine after so many balls, and never while he types. No lesson works against the game it interrupts: it holds it or takes
+// it away whole, and hands it back with the keys, counted in. The words are the screen's (ui/opening/Lesson.tsx).
 import { dayOne } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { CHAT, keyViewer } from '../chat'
 import { CLOCK, jumpTo } from '../clock'
+import { endingNow } from '../deadwatch'
 import { fillFace, giveKeys, isGamePane, shownOn } from '../desk'
 import { light, off } from '../lights'
+import { midLine } from '../senses'
 import type { Lesson } from './types'
 
 export const LESSONS: readonly Lesson[] = ['game', 'face', 'superchat', 'subscriber']
 
 export const INTRO = {
-  balls: 3, // the third ball at Gacha Gamblor, or the first kill in Deadwatch, is "play a game"
-  playSec: 30, // or this long with one on the stream
+  // Until 2026-12-29 the first kill called the second lesson, and three strangers were interrupted four times in the first
+  // minute of their first fight. Now it takes a wave of the dead, or
+  balls: 8, // this many at Gacha Gamblor, in no less than
+  ballsSec: 15, // this long (ten of them are one press), or
+  drySec: 40, // this long without a kill or a ball, or
+  playSec: 60, // this long with one or the other now and then.
   tellSec: 11, // to read what the face lesson is about
   holdSec: 1.5, // of the right face under each light
   readSec: 2, // of a name lesson's line, before talk in general counts as the name
   paid: 500,
   months: 61,
   countInSec: 2, // before a game a lesson hands back plays again
-  // From a lesson learned to the next one: a beat for chat, and once a game is handed back, time to play it. After the last
-  // it is how long "That's streaming." stands.
-  beatSec: { game: 3, face: 13, superchat: 9, subscriber: 5 } satisfies Record<Lesson, number>,
+  beatSec: 3.2, // from the end of a wave to the lesson: its scoreboard, and what chat makes of it
+  fallSec: 4, // at most this much later for a ball on its way
+  doneSec: 5, // "That's streaming." stands
+  deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
   restSec: 30, // of the day, once that line has gone
 }
 
 /** What day 1 is teaching now; null between lessons, under a game's own light, once all are learned, and on every other day. */
 export function lessonOf(s: GameState): Lesson | null {
-  if (!dayOne(s) || s.clock.phase !== 'live' || s.clock.sec < s.intro.nextAt) return null
+  if (!dayOne(s) || s.clock.phase !== 'live' || s.intro.upAt === null) return null
   if (s.lights.on && s.lights.on.cue !== 'lesson') return null
   return LESSONS[s.intro.learned.length] ?? null
 }
@@ -37,19 +45,43 @@ export function lessonOf(s: GameState): Lesson | null {
 export const allLearned = (s: GameState): boolean => s.intro.learned.length >= LESSONS.length
 
 /** Everything is learned and said: the rest of day 1 is a stream like any other. */
-export const lessonsOver = (s: GameState): boolean => allLearned(s) && s.clock.sec >= s.intro.nextAt
+export const lessonsOver = (s: GameState): boolean => allLearned(s) && s.clock.sec >= (s.intro.nextAt ?? 0)
+
+/** A lesson has only just come up, over whatever his hands were at in the game. */
+export function lessonDeaf(s: GameState): boolean {
+  const lesson = lessonOf(s)
+  return lesson !== null && lesson !== 'game' && s.clock.sec - s.intro.upAt! < INTRO.deafSec
+}
+
+const noPlay = (): GameState['intro']['play'] => ({ sec: 0, dry: 0, waves: 0, balls: 0 })
+
+/** He has had his play before the next lesson. */
+function played(s: GameState, dt: number): boolean {
+  const p = s.intro.play
+  if (shownOn(s.desk).some(isGamePane)) {
+    p.sec += dt
+    p.dry += dt
+  }
+  return p.waves > 0 || (p.balls >= INTRO.balls && p.sec >= INTRO.ballsSec) || p.dry >= INTRO.drySec || p.sec >= INTRO.playSec
+}
+
+/** Nothing else has him now: no light, no match's end, no line of his, and for a while no ball that is still falling. */
+const free = (s: GameState): boolean =>
+  !s.lights.on && endingNow(s) === null && !midLine(s) && (s.gacha.machine.balls.length === 0 || s.clock.sec > s.intro.nextAt! + INTRO.fallSec)
 
 function learn(s: GameState, lesson: Lesson): void {
   const i = s.intro
   i.learned.push(lesson)
+  i.upAt = null
+  i.play = noPlay()
   emit(s, { type: 'intro/learned', lesson })
   if (allLearned(s)) {
     emit(s, { type: 'intro/done' })
-    jumpTo(s, CLOCK.liveSec - INTRO.restSec - INTRO.beatSec[lesson])
+    jumpTo(s, CLOCK.liveSec - INTRO.restSec - INTRO.doneSec)
     // The next name comes once that line has gone, and not with the jump.
-    s.chat.nextRainbow = Math.max(s.chat.nextRainbow, s.clock.sec + 2 * INTRO.beatSec[lesson])
-  }
-  i.nextAt = s.clock.sec + INTRO.beatSec[lesson]
+    s.chat.nextRainbow = Math.max(s.chat.nextRainbow, s.clock.sec + 2 * INTRO.doneSec)
+    i.nextAt = s.clock.sec + INTRO.doneSec
+  } else i.nextAt = lesson === 'game' ? s.clock.sec + INTRO.beatSec : null
   if (lesson !== 'game') handBack(s)
 }
 
@@ -114,7 +146,7 @@ export const introSystem: System = {
   id: 'intro',
   init(s) {
     s.intro = {
-      ...{ learned: [], nextAt: 0, playedSec: 0, balls: 0, face: { step: 'told', sec: 0 } },
+      ...{ learned: [], nextAt: 0, upAt: null, play: noPlay(), face: { step: 'told', sec: 0 } },
       ...{ holds: false, playsAt: 0, paid: INTRO.paid, months: INTRO.months },
     }
   },
@@ -123,10 +155,14 @@ export const introSystem: System = {
   },
   tick(s, dt) {
     const i = s.intro
+    if (!dayOne(s) || allLearned(s)) return
+    if (i.upAt === null) {
+      if (i.nextAt === null && played(s, dt)) i.nextAt = s.clock.sec + INTRO.beatSec
+      if (i.nextAt !== null && s.clock.sec >= i.nextAt && free(s)) i.upAt = s.clock.sec
+    }
     switch (lessonOf(s)) {
       case 'game':
-        if (shownOn(s.desk).some(isGamePane)) i.playedSec += dt
-        if (s.deadwatch.today.kills > 0 || i.balls >= INTRO.balls || i.playedSec >= INTRO.playSec) learn(s, 'game')
+        if (played(s, dt)) learn(s, 'game')
         return
       case 'face':
         faceLesson(s, dt)
@@ -146,6 +182,9 @@ export const introSystem: System = {
   onEvent(s, ev) {
     const lesson = lessonOf(s)
     if (ev.type === 'chat/shoutout' && (lesson === 'superchat' || lesson === 'subscriber')) learn(s, lesson)
-    if (ev.type === 'money/in' && ev.kind === 'gacha' && lesson === 'game') s.intro.balls++
+    const { play } = s.intro
+    if (ev.type === 'money/in' && ev.kind === 'gacha') Object.assign(play, { balls: play.balls + 1, dry: 0 })
+    if (ev.type === 'deadwatch/killed') play.dry = 0
+    if (ev.type === 'deadwatch/cleared') play.waves++
   },
 }

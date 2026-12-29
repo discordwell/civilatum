@@ -80,6 +80,10 @@ const MOMENT: Record<MomentKind, Answer> = {
   },
   save: row(TEST.save),
   thunk: row(TEST.thunk),
+  hat: row(TEST.hat),
+  place: (_, m) => ({ chat: TEST.place, vars: { file: m.about ?? 'the trash' } }),
+  wow: row(TEST.wow),
+  memory: null, // nobody sees it
   itsBack: row(TEST.itsBack, 'itsBack'),
   fire: row(TEST.cleanFire),
   slop: row(TEST.cleanSlop),

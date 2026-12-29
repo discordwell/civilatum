@@ -201,18 +201,20 @@ const needsWork = (s: GameState, f: FeatureId): boolean =>
   (featureOpen(s, f) && !complete(s, f)) || bugsOf(s, f, 'known').length > 0
 
 /**
- * What the terminal's next job works on: what it was on while that needs work, else known bugs (its department's first:
- * they stand between a feature and its stamp), else open work of its department, then anywhere; features other
- * terminals are on, or whose prompts are about, come last.
+ * What the terminal's next job works on: a bug he has found (its own feature's first, then its department's: they stand
+ * between a feature and its stamp), else what it was on while that needs work, else open work of its department, then
+ * anywhere; features other terminals are on, or whose prompts are about, come last.
  */
 export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
-  if (t.feature && needsWork(s, t.feature)) return t.feature
   const taken = s.agents.terminals.flatMap((o) => (o === t ? [] : (o.job?.feature ?? o.prompt.feature ?? [])))
+  const own = t.feature !== null && needsWork(s, t.feature) ? t.feature : null
   const dept = t.feature ? FEATURES[t.feature].department : null
   const buggy = FEATURE_IDS.filter((f) => bugsOf(s, f, 'known').length > 0)
+  if (own && buggy.includes(own)) return own
   const free = (list: FeatureId[]) => list.filter((f) => !taken.includes(f))
   const ofDept = (list: FeatureId[]) => list.filter((f) => FEATURES[f].department === dept)
-  return free(ofDept(buggy))[0] ?? free(buggy)[0] ?? nextFeature(s, dept, taken) ?? buggy[0] ?? null
+  // What he has found broken comes before what is not finished: he has just seen it, and so has chat.
+  return free(ofDept(buggy))[0] ?? free(buggy)[0] ?? own ?? nextFeature(s, dept, taken) ?? buggy[0] ?? null
 }
 
 /** What Enter starts: what the prompt on the screen is about, while that needs work, else the ticket. */

@@ -1,0 +1,61 @@
+.hero-room section { display: grid; grid-template-columns: 1fr 1fr; gap: 3px }
+.hero-room figure { position: relative; min-width: 0; min-height: 0; margin: 0 }
+.hero-room canvas { display: block; image-rendering: auto }
+.hero-room figure + figure canvas { cursor: default }
+.hero-room figcaption { position: absolute; top: 1em; left: 1em; color: #34253f }
+.hero-room select { width: 13em }
+.hero-room label:first-of-type input { width: 20vw }
+.hero-room label:first-of-type output { width: 4.6em }
+.hero-room label:nth-of-type(2) output { width: 3em }
+.hero-room figcaption button { color: #fff1cf }
+
+.hero-room [hidden] { display: none }
+.hero-room .hero-sheet {
+  display: flex;
+  justify-content: safe center;
+  flex-wrap: wrap;
+  align-content: start;
+  overflow: auto;
+  background: #bde1e6;
+  gap: 1.4em 1em;
+  padding: 1.8em 1em;
+}
+.hero-room .hero-sheet button {
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  min-width: 5.4em;
+  font-size: 14px;
+  background: transparent;
+  color: #352435;
+  height: auto;
+  padding: 0;
+}
+.hero-sheet button canvas { cursor: pointer; width: 90px; height: calc(328px * var(--height)); border-radius: 7px }
+.hero-sheet button:hover canvas { outline: 3px solid #ffae19 }
+.hero-room .printer { position: fixed; top: 0; left: -4000px; visibility: hidden; height: 328px }
+
+@media (max-width: 700px) {
+  .hero-room nav select { width: 9em }
+  .hero-room footer span { display: none }
+  .hero-room label:first-of-type input { width: 75px }
+  .hero-room figcaption { top: 0.4em; left: 0.4em }
+}
+@media (max-aspect-ratio: 4/5) {
+  .hero-room section { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr }
+}
+.hero-room .hero-group {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.8em 0.42em;
+  width: 100%;
+}
+.hero-room .hero-group h2 {
+  font-size: 1.05em;
+  margin: 0;
+  color: #34253f;
+  text-align: center;
+  width: 100%;
+}

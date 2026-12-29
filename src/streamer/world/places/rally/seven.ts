@@ -1,0 +1,107 @@
+import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { cone } from '../../../roll/props/road'
+import { INK, write } from '../../signs'
+import { box } from '../../cast/paint'
+import { roll } from '../../ride/dice'
+import { say } from '../../ride/moments'
+import type { Actor, State, V3, World } from '../../types'
+import { STUFF } from '../../types'
+import { LAP, highAt, trackAt, trackNear } from './line'
+import { GRID } from './marks'
+
+// Number 7 is a cone. DO NOT MOVE, it says on it. Nobody has ever seen it move. Once it has stood behind him it stands behind
+// him wherever he stops, on the beach, in the river town, on the Heap.
+
+export interface Seven {
+  at: V3
+  yaw: number
+  /** Knocked over: the tick, 0 for upright; and which way it lies. */
+  down: number
+  /** It has stood behind him: from now on it comes along. */
+  comes: boolean
+  /** Ticks he has stood still, and ticks nobody has seen it. */
+  still: number
+  hidden: number
+}
+export const SEVEN = 'rally.seven'
+
+/** Somewhere the eye behind him cannot see: the eye stands 12 m back and looks where he goes. */
+export function unseen(s: State, w: World, p: V3): boolean {
+  const { at, yaw } = s.ride
+  const [fx, fz] = [Math.cos(yaw), -Math.sin(yaw)]
+  const eye: V3 = [at[0] - fx * 11.5, at[1] + 4, at[2] - fz * 11.5]
+  const [dx, dz] = [p[0] - eye[0], p[2] - eye[2]]
+  const far = Math.hypot(dx, dz)
+  if (far > 170) return true
+  if ((dx * fx + dz * fz) / (far || 1) < Math.cos(1.13)) return true
+  return far > 14 && !!w.solid.ray(eye, [p[0], p[1] + 1, p[2]])
+}
+
+/** Ground it can stand on there, or null. */
+function stands(w: World, x: number, from: number, z: number): V3 | null {
+  const g = w.solid.under(x, from, z)
+  return !g || g.n[1] < 0.8 || g.y < (w.map.sea ?? -99) + 0.4 ? null : [x, g.y, z]
+}
+
+const first = trackAt(...GRID[6])
+export const seven: Actor<Seven> = {
+  id: SEVEN, at: first.at, wakes: 1e4, seen: 1e4,
+  begin: () => ({ at: [first.at[0], highAt(GRID[6][0]), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
+  step(me, s, w) {
+    const r = s.ride, crash = !!s.fall || !!s.held || !!s.rail
+    me.still = Math.abs(r.v) < 0.35 && !r.air && !crash ? me.still + 1 : 0
+    me.hidden = unseen(s, w, me.at) && !crash ? me.hidden + 1 : 0
+    if (me.hidden < 20) return
+    const far = Math.hypot(me.at[0] - r.at[0], me.at[2] - r.at[2])
+    const here = s.place === 'rally'
+    const [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+    const go = (p: V3 | null) => {
+      if (!p || !unseen(s, w, p)) return
+      Object.assign(me, { at: p, yaw: Math.atan2(p[2] - r.at[2], r.at[0] - p[0]), down: 0, hidden: 0 })
+    }
+    // He stands and waits: it is behind him. Behind the eye too, or one would see it come.
+    if (me.still > (me.comes ? 110 : 240) && (here || me.comes)) {
+      if (far < 17 && !me.down) return void (me.comes = true)
+      const p = stands(w, r.at[0] - fx * 14.5 + fz * 1.5, r.at[1] + 3, r.at[2] - fz * 14.5 - fx * 1.5)
+      if (!p) return
+      go(p)
+      if (!me.comes) say(s, 'seven', 1, p, 1)
+      me.comes = true
+      return
+    }
+    // In its own place it stands round the next bend.
+    if (here && !me.still && (far > 45 || me.down) && me.hidden > 60) {
+      const on = trackNear(r.at[0], r.at[2], r.at[1])
+      const way = Math.cos(r.yaw - trackAt(on.s).yaw) < 0 ? -1 : 1
+      const t = trackAt(on.s + way * (55 + roll(s) * 45) + LAP, (roll(s) < 0.5 ? -1 : 1) * (4.2 + roll(s) * 2.4))
+      go(stands(w, t.at[0], highAt(trackNear(t.at[0], t.at[2], t.at[1]).s) + 1.5, t.at[2]))
+    }
+  },
+  body: (me) => (me.down ? [] : [{ shape: 'post', f: turned([me.at[0], me.at[1] + 1.25, me.at[2]], me.yaw), half: [0.8, 1.25, 0.8], floor: 'rubber', bounce: 0.3 }]),
+  hit(me, _i, hard, s) {
+    if (hard < 1.2 || me.down) return
+    me.down = s.tick
+    say(s, 'cone', 2, me.at, 0.8)
+  },
+  draw(me, sink, s, shot) {
+    const far = Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2])
+    if (far > 200) return
+    if (!part.n) paint(part)
+    const t = me.down ? Math.min(1, (s.tick - me.down) / 16) : 0
+    const f = turned([me.at[0], me.at[1] + 0.8 * t, me.at[2]], me.yaw, 0, 1.45 * t * t)
+    stamp(sink, part, f)
+  },
+}
+const part = new Sink()
+/** Twice as large as the others: whoever turns round has to see at once who stands there. */
+const K = 1.95
+function paint(s: Sink): void {
+  cone(s, turned([0, 0, 0], 0), K)
+  write(s, slant(0.7 * K, 0.315 * K), '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
+  // The strip of tape round its foot.
+  const g = slant(0.3 * K, 0.435 * K)
+  box(s, { ...g, o: g.o }, [0.95, 0.17, 0.012], [0.96, 0.89, 0.67], STUFF.paper)
+  write(s, { ...g, o: [g.o[0] + 0.02, g.o[1] + 0.005, g.o[2]] }, 'DO NOT MOVE', { high: 0.19, seed: 3, colour: INK, fat: 0.66 })
+}
+/** On the side it shows to him, as steep as the cone is. */
+const slant = (y: number, r: number) => ({ o: [r, y, 0] as V3, x: [0, 0, -1] as V3, y: [-0.26, 0.965, 0] as V3, z: [0.965, 0.26, 0] as V3 })

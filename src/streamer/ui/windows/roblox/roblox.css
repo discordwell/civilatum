@@ -290,6 +290,12 @@
 .sm-roblox.playing {
   --floor: calc(var(--t20) * 1.4 + 44px + var(--face-up, 0px));
 }
+/* In half a stream there is no room beside Report a bug for the word that the next build waits: it stands over it, in a second row. */
+@container (max-width: 640px) {
+  .rb-game:has(.rb-controls .waits) {
+    --floor: calc(var(--t20) * 1.4 + 94px + var(--face-up, 0px));
+  }
+}
 .rb-controls {
   position: absolute;
   left: var(--face-l, 0px);
@@ -326,6 +332,18 @@
 .sm-desk.alt .rb-controls .stop {
   opacity: 1;
 }
+.rb-controls .waits {
+  color: #2b1020;
+  background: #ffd529;
+}
+/* He plays in an arcade machine: what is in there has no bugs to report, but whose keys they are is said there too. */
+.rb-game:has(.arcade[data-on='true']) .rb-controls {
+  z-index: 4;
+  pointer-events: none;
+}
+.rb-game:has(.arcade[data-on='true']) .rb-controls > :not(.rb-hint) {
+  visibility: hidden;
+}
 /* Nothing to report: the key itself says so, and shakes its head. */
 .rb-controls .no {
   animation: rb-no 340ms;
@@ -349,8 +367,8 @@
   left: calc(22px + var(--face-l, 0px));
   align-items: flex-start;
 }
-/* The pause of Big Cheese has no way out (pauseSoftlock): this is it, and it says so. */
-.rb-game:has(.roll-pause.stuck) .rb-controls button:first-child {
+/* The pause of Big Cheese has no way out (pauseSoftlock), each Resume opens one more: this is it, and it says so. */
+.rb-game:has(.roll-pause.stuck, .trash-ghost) .rb-controls button:first-child {
   color: #2b1020;
   background: #ffd529;
   transform-origin: 20% 100%;

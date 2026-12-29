@@ -6,11 +6,12 @@ import { useEffect, useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { MAX_HP, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
+import { MAX_HP, backToStart, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
 import { lessonsOver } from '../../../sim/systems/intro'
+import { gameWaits } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
 import { runShift } from '../../keys'
@@ -41,8 +42,9 @@ function sessionFor(s: GameState): DeadwatchSession {
 }
 
 /**
- * Day 1's lessons and the match under them: nobody goes down while they talk, and each hands it back with full health. The
- * one about your face took the match off the stream, so it hands back the round from its start; a name only held it still.
+ * Day 1's lessons and the match under them: nobody goes down before the last of them, and each hands it back with full health.
+ * They come between two waves. Whoever took too long over one is given it again from its start, after the lesson about your face,
+ * which took the match off the stream; a name only holds it still.
  */
 function teach(s: GameState): void {
   const { match } = kept!.session
@@ -53,7 +55,7 @@ function teach(s: GameState): void {
   if (n === kept!.learned) return
   kept!.learned = n
   if (n < 2 || match.phase === 'intro' || match.ending) return
-  if (n === 2) restartRound(match)
+  if (n === 2) (match.phase === 'over' ? backToStart : restartRound)(match)
   match.player.hp = MAX_HP
 }
 
@@ -111,6 +113,7 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         session={session}
         paused={s.clock.phase !== 'live' || s.clock.paused}
         held={held > 0}
+        types={gameWaits(s)}
         // A new build's title is over it: the next wave waits, with the hands still on it.
         until={titleUp(s) ? session.match.t : undefined}
         focus={focused}

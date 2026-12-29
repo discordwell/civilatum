@@ -69,7 +69,7 @@ await S(() => {
 })
 await run(0.4)
 const tag = await page.locator('.sm-deal.meter').textContent().catch(() => '')
-check(/Potoooooooo drops by when this fills/.test(tag ?? ''), `the meter's line names the next guest ("${tag}")`)
+check(/Potoooooooo calls in when this is full/.test(tag ?? ''), `the meter's line names the next guest ("${tag}")`)
 await shot('01-meter-on-the-frame')
 
 // ---------- the first guest's email ----------

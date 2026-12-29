@@ -1,0 +1,58 @@
+import { gazeEye } from '../../isle/antics'
+import { islandEye, pauseEye } from '../../isle/eyes'
+import { postcard } from '../../isle/tour'
+import { island } from '../../land/island'
+import { underLook } from '../../places/under'
+import { pennant } from '../../../roll/toys'
+import { turned } from '../../../deadwatch/ending/mesh'
+import { cheer } from '../../isle/finds'
+import { heightAt } from '../../solid'
+import type { Game } from '../../types'
+import * as last from './endview'
+import { inShaft } from './end'
+import * as oddly from './oddview'
+import { Over } from './Over'
+import * as opening from '../../places/plate/opening'
+import * as painting from './paint'
+import * as rounds from './rounds'
+import { begin, bot, esc, FLAG, input, keep, key, showing, step, type Rules } from './rules'
+
+// Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
+
+const lit = (r: Rules): ReturnType<NonNullable<Game['look']>> => {
+  const weather = rounds.lightOf(r.level)
+  return weather && { weather }
+}
+const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
+  map: island, maps: (level) => (beta ? island : rounds.mapOf(level)), ride: 'wheel', style: 'trash',
+  begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
+  input, keep, step, key, esc,
+  holds: (r) => r.pause !== null,
+  eye(r, s, w, own, shape = 16 / 9) {
+    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
+    // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
+    return (r.end ? last.eye(r.end, s) : null) ?? (r.pause ? pauseEye(w, s, own) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
+  },
+  look(r, s) {
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
+    return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
+  },
+  draw(r, sink, s, w, shot) {
+    oddly.draw(r.odd, sink, s, shot)
+    if (r.open) opening.draw(r.open, sink)
+    if (r.end) last.draw(r.end, sink, s, w, shot)
+    painting.draw(r.paint, sink, s, w, shot)
+    rounds.draw(sink, s, w, shot, r.level)
+    if (!beta || Math.hypot(FLAG.x - shot.at[0], FLAG.z - shot.at[2]) > 330) return
+    const t = r.flag ? (s.tick - r.flag) / 60 : 0
+    pennant(sink, turned([FLAG.x, heightAt(w.land, FLAG.x, FLAG.z), FLAG.z], 0.6), true, s.tick / 20, Math.min(1, t * 2.4))
+    if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)
+  },
+  hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
+  bot,
+  showing,
+  Over,
+})
+const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
+export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', goal: (r) => one(r.won) }
+export const bigCheeseBeta: Game<Rules> = { ...game(true), id: 'bigCheeseBeta', title: 'Big Cheese (beta)', goal: (r) => one(r.flag > 0) }

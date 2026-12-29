@@ -1,7 +1,8 @@
+import type { PlaceId } from '../world/types'
 import type { BuildConfig, BuildId, CarBuild, CarConfig, CarTuning, FeatureDef, FeatureId, Look, MouseBuild, MouseConfig, Tier } from './types'
 
-// The ladder: nine tiers, nine builds, two games. The first five playable builds are car prototypes, each a configuration
-// of the driving engine; then he has a new idea, deletes them all, and the last three are the mouse on its cheese.
+// The ladder: nine tiers, nine builds. In the first five playable ones the mouse drives a car; then he has a new idea,
+// deletes them all, and in the last three he stands on a cheese.
 // (user, 2026-12-27) "let's make the final game like that; we can keep the car games as a prototype just like how the
 // oregon trail-esque version is the first prototype"
 
@@ -29,6 +30,26 @@ export const TIERS: readonly TierDef[] = [
   // like 3/8 days that's too much, but 3/15 feels absolutely fine" (user, 2026-12-20).
   { tier: 8, build: 'bigCheese', points: 10000, title: 'Big Cheese 1.0' },
 ]
+
+/**
+ * What each build runs on: 'world', the game of its name on the open world's engine (world/games/index.ts), or 'old', what it
+ * has been until that game is there: the driving engine or the climb. To swap a game, change its word.
+ */
+export const ENGINE: Record<BuildId, 'old' | 'world'> = {
+  baseplate: 'old',
+  trailWest: 'world',
+  carGame: 'world',
+  coneRally: 'world',
+  flipLot: 'world',
+  lastExit: 'world',
+  mouseGame: 'world',
+  bigCheeseBeta: 'world',
+  bigCheese: 'world',
+}
+export const onWorld = (tier: Tier): boolean => ENGINE[TIERS[tier]!.build] === 'world'
+
+/** The order in which the island gets its colours, one place more with every feature tested. */
+export const ISLAND: readonly PlaceId[] = ['plate', 'trail', 'rally', 'coast', 'flips', 'exit', 'heap']
 
 /** The tier a project with this many build points has reached. */
 export function tierAt(points: number): Tier {
@@ -60,7 +81,7 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
 
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[]
 
-/** The tier of the first mouse build. When it arrives the car prototypes are deleted, with their bugs and their stamps. */
+/** The tier of the first cheese. When it arrives the car prototypes are deleted, with their bugs and their stamps. */
 export const PIVOT: Tier = 6
 
 /** What the car prototypes were made of, deleted at the pivot, and what the published game is made of. */
@@ -136,7 +157,7 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     id: 'trailWest',
     tier: 1,
     title: 'Trail West',
-    tagline: 'take the wagon west, three stops',
+    tagline: 'take the wagon west. there is no bridge',
     world: 'highway',
     look: RETRO_LOOK,
     features: ['wagon'],
@@ -160,7 +181,7 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     id: 'coneRally',
     tier: 3,
     title: 'Cone Rally',
-    tagline: 'one lap through the gates in order',
+    tagline: 'three laps against five ducks',
     world: 'lot',
     look: {
       skyTop: [0.24, 0.5, 0.95],

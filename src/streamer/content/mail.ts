@@ -74,7 +74,7 @@ export type MailEffect =
   | { do: 'interest'; amount: number } // now
   // An ad read due within `withinSec`: say the slogan once on stream (inbox readSec), content worth less meanwhile.
   | { do: 'adRead'; withinSec: number; pays: number; interestOnRead?: number; mustLookHappy?: boolean }
-  // Keep `source` at `share` of the stream box or more for `seconds` in a row, starting within `withinSec`.
+  // Keep `source` at `share` of the stream box or more for `seconds`, starting within `withinSec`.
   | {
     do: 'onAir'
     source: DealSource
@@ -246,7 +246,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'deal. chair in the corner. chair is fine',
-        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s in a row: pays {pay}.',
+        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s: pays {pay}.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 60, withinSec: 120, pays: 5000 }],
       },
       archive(),
@@ -293,7 +293,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'i hit everything. watch',
-        does: 'Within 2 minutes, keep Deadwatch at half the stream box or more for 60 s in a row: pays {pay}.',
+        does: 'Within 2 minutes, keep Deadwatch at half the stream box or more for 60 s: pays {pay}.',
         effects: [{ do: 'onAir', source: 'deadwatch', share: 0.5, seconds: 60, withinSec: 120, pays: 4500 }],
       },
       archive(),
@@ -344,7 +344,7 @@ export const MAILS: readonly MailDef[] = [
         verb: 'respond', label: 'Accept', reply: 'chat gets to watch me type. lucky chat',
         // build-offers-w3i: "Cheap on day 1 ... costly in the middle of the run" read wrong to a run with no end, on day
         // 45 or 120. Code wears on chat as it stays on stream and is fresh again after a guest (audience codeWearSec).
-        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays {pay}. Cheap '
+        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s: pays {pay}. Cheap '
           + 'while code is fresh to chat; costly once it bores them.',
         effects: [{ do: 'onAir', source: 'terminal', share: 0.5, seconds: 45, withinSec: 120, pays: 6000 }],
       },
@@ -441,7 +441,7 @@ export const MAILS: readonly MailDef[] = [
       {
         // His PC "let out an actual scream" (research/chat.md, VOD Remembers 3:59).
         verb: 'respond', label: 'Accept', reply: 'my pc screamed once. it can take it',
-        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
+        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 150, withinSec: 180, pays: 25000 }],
       },
@@ -1217,8 +1217,10 @@ export const AD_TEXT = {
   paid: 'Ad read: +{pays}',
   missed: '{sponsor} pulled the deal. Nothing from them for 2 days.',
   frowned: 'You stopped smiling. {sponsor} pays nothing.',
-  // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it.
-  shortHalf: '{key} then {zone} takes half',
+  // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it. One key does (a newcomer, 2026-12-29,
+  // who was told two, gave half the stream to an idle face).
+  shortOff: '{key} puts it on',
+  shortSmall: '{key}, then {fill}',
   shortBet: 'at {bet} a ball',
 } as const
 
@@ -1287,7 +1289,7 @@ const BORIS = 'bcherny'
  *   opinion about any real person, company or product. (user, 2026-12-15) "A guest may say a line the research shows
  *   that person said on the call, and otherwise only neutral talk about the player's game and prompts."
  * - Each part holds two events of 180 s without a repeat: a greeting, at most nine lines and a goodbye apiece.
- * - A guest may come on any build: a wagon, a car, or the mouse. What the player and chat say holds on all of them, so it
+ * - A guest may come on any build: a wagon, a car, or a cheese. What the player and chat say holds on all of them, so it
  *   is wheels and jumps, never cars.
  */
 export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
@@ -1808,7 +1810,7 @@ export const VISIT_TEXT = {
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.
   meter: 'Guest',
-  meterLine: '{name} drops by when this fills',
+  meterLine: '{name} calls in when this is full',
   meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.

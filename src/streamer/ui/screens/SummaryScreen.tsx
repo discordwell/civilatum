@@ -173,7 +173,7 @@ function Grow({ name, was, now, guest }: { name: string; was: number; now: numbe
   )
 }
 
-/** The day the mouse arrived: what went with the car games. */
+/** The day he got his cheese: what went with the car games. */
 function pivotLine(s: GameState): string | null {
   const { deleted } = s.build.today
   const T = SUMMARY_TEXT

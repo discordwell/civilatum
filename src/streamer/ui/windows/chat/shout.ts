@@ -1,8 +1,9 @@
-// The shout-out by keys: aim at the rainbow name, have the Say box offer a line to it, and give chat the keys, so that
-// any words with the name in them, typed and sent with Enter, greet it (stream.md section 7). Alt+S (ui/keys.ts) and
+// The shout-out by keys: aim at the rainbow name, have the Say box offer a line to it, which any key writes, and give chat
+// the keys until it is said (stream.md section 7). Alt+S (ui/keys.ts) and
 // chat's button both start it, from any window: chat is where the name is, not where the hands are. Too late, it says so
 // (play-first10: Alt+S after the name left did nothing at all, or seemed to work).
 import { CHAT } from '../../../sim/systems/chat'
+import { isGamePane } from '../../../sim/systems/desk'
 import type { Action, GameState } from '../../../sim/types'
 import { altCap } from '../../KeyCap'
 import { prefillSay, shoutLine } from '../../say'
@@ -37,6 +38,8 @@ export function shoutOut(s: GameState): Action[] | null {
     toast({ ...noShoutOut(s), tone: 'bad' })
     return []
   }
-  prefillSay(shoutLine(r.name), r.name)
+  const { focus } = s.desk
+  if (isGamePane(focus)) prefillSay(shoutLine(r.name), r.name, focus)
+  else prefillSay(shoutLine(r.name), r.name)
   return [{ type: 'chat/select', id: r.id }, ...(s.desk.focus === 'chat' ? [] : [{ type: 'desk/focus', pane: 'chat' } as const])]
 }

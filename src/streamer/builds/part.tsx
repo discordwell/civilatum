@@ -6,14 +6,16 @@ import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
 import { keyDriver } from './keyDriver'
 import { BUILDS, FEATURES, TIERS } from './ladder'
-import { bugsOnScreen, isClimb, playtestReport } from './playtest'
-import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlaytestReport, Tier } from './types'
+import { bugsOnScreen, isClimb, isWorld, playtestReport } from './playtest'
+import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlayState, PlaytestReport, Tier } from './types'
 import './part.css'
 
 interface PageParams {
   tier: Tier
   bugs: BugId[]
   seed: number
+  /** How often its goal has been reached before, for a game of the open world: the round it is. */
+  level: number
   bot: boolean
   /** A fixed size for the Roblox window in CSS pixels, as a desk pane would give it (480x320 early, 840x535 late). */
   size: { w: number; h: number } | null
@@ -24,7 +26,7 @@ interface PageParams {
 }
 
 /**
- * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&level=2&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
  * every bug on; the tier may be a build id.
  */
 export function readParams(search: string): PageParams {
@@ -36,13 +38,14 @@ export function readParams(search: string): PageParams {
   const raw = q.get('bugs') ?? ''
   const bugs = raw === 'all' ? [...BUG_IDS] : raw.split(',').filter((b): b is BugId => b in BUGS)
   const seed = Number(q.get('seed') ?? 7)
+  const level = Math.max(0, Number(q.get('level')) || 0)
   const w = Number(q.get('w'))
   const h = Number(q.get('h'))
   const size = w > 0 && h > 0 ? { w, h } : null
   const [cx, cy, cw, ch] = (q.get('cover') ?? '').split(',').map(Number)
   const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : null
   const floor = Math.max(0, Number(q.get('floor')) || 0)
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover, floor }
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, level, bot: q.get('bot') === '1', size, cover, floor }
 }
 
 function writeParams(p: PageParams): void {
@@ -54,6 +57,9 @@ function writeParams(p: PageParams): void {
   else q.delete('bot')
   history.replaceState(null, '', `?${q}`)
 }
+
+/** A car prototype on its old engine: what the scripts below know how to drive. */
+const drive = (s: PlayState | null | undefined): DriveState | null => (s && !isClimb(s) && !isWorld(s) ? s : null)
 
 /** The keys the keyboard driver drives with: the arrows. */
 const DRIVE_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
@@ -86,7 +92,7 @@ export default function BuildsPart() {
   const view = useRef<BuildViewHandle>(null)
   const plan = useRef<{ stop: () => void; take: () => { at: number; key: string; down: boolean }[] } | null>(null)
   const cfg = BUILDS[TIERS[params.tier]!.build]
-  const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs }), [params])
+  const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs, level: params.level }), [params])
 
   const change = (next: Partial<PageParams>) => {
     const p = { ...params, ...next }
@@ -100,12 +106,18 @@ export default function BuildsPart() {
     const w = window as unknown as Record<string, unknown>
     w.__builds = {
       state: () => view.current?.state(),
-      report: () => view.current && playtestReport(view.current.state()),
-      reportBug: (words?: string) => view.current?.report(words),
-      onScreen: () => view.current && bugsOnScreen(view.current.state()),
-      botWants: () => {
+      report: () => {
         const s = view.current?.state()
-        return s && !isClimb(s) && botInput(s)
+        return s && playtestReport(s)
+      },
+      reportBug: (words?: string) => view.current?.report(words),
+      onScreen: () => {
+        const s = view.current?.state()
+        return s && bugsOnScreen(s)
+      },
+      botWants: () => {
+        const s = drive(view.current?.state())
+        return s && botInput(s)
       },
       // For a script that plays by real key presses: a person on the keyboard (keyDriver.ts) decides once a game tick
       // here, and each key they press or let go is queued with when; the script takes the queue and presses those keys
@@ -118,8 +130,8 @@ export default function BuildsPart() {
         let held = { up: false, down: false, left: false, right: false }
         let tick = -1
         const id = setInterval(() => {
-          const s = view.current?.state()
-          if (!s || isClimb(s) || s.phase === 'over' || s.tick === tick) return
+          const s = drive(view.current?.state())
+          if (!s || s.phase === 'over' || s.tick === tick) return
           tick = s.tick
           if (of !== s) {
             of = s
@@ -199,12 +211,8 @@ export default function BuildsPart() {
           )}
         </div>
         <p className="bp-keys">
-          <kbd>WASD</kbd> drive; in the air, press <kbd>W</kbd> <kbd>S</kbd> to flip and <kbd>A</kbd> <kbd>D</kbd> to
-          spin ·{' '}
-          <kbd>H</kbd> horn · <kbd>B</kbd> or click: report a bug ·{' '}
-          <kbd>1</kbd> <kbd>2</kbd> answer a card · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again.
-          Packing: arrows, <kbd>Space</kbd> pack, <kbd>Q</kbd> turn, <kbd>Tab</kbd> skip, <kbd>Enter</kbd> drive.
-          On the cheese: <kbd>W</kbd> <kbd>S</kbd> trot, <kbd>A</kbd> <kbd>D</kbd> lean, <kbd>Space</kbd> held and let go jumps.
+          <kbd>WASD</kbd> go and steer · <kbd>Space</kbd> held and let go: jump · <kbd>E</kbd> honk, squeak ·{' '}
+          <kbd>P</kbd> pause · <kbd>B</kbd> or click: report a bug · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again
         </p>
       </section>
 

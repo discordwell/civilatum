@@ -31,6 +31,7 @@ function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState 
     config,
     voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
     say: { chars: 0, airUntil: 0 },
+    line: { open: null, keyAt: LONG_AGO, saidAt: LONG_AGO, backAt: 0 },
     playedAt: LONG_AGO,
     fullAt: LONG_AGO,
     cameAt: LONG_AGO,
@@ -84,12 +85,16 @@ export const sensesSystem: System = {
   tick(s, dt) {
     const v = s.senses
     const now = s.clock.sec
+    if (v.line.open !== null && !handsOnGame(s)) v.line.open = null
+    // What he did in a playtest was a moment ago for as long as it waits for his words.
+    if (waitsForWords(s)) v.playedAt += dt
     if (handsFull(s)) v.fullAt = now
     const mic = micSpeaking(s)
     v.talking = mic || now < v.say.airUntil
     hearTalk(s, mic, dt)
     const wasSilent = v.silentSec
-    v.silentSec = v.chatHears ? 0 : v.silentSec + dt
+    // Nobody asks whether he is there while they watch him type.
+    v.silentSec = v.chatHears ? 0 : now - v.line.keyAt <= SENSES.typedGapSec ? v.silentSec : v.silentSec + dt
     if (wasSilent < SENSES.deadAirSec && v.silentSec >= SENSES.deadAirSec) emit(s, { type: 'stream/deadAir' })
     v.today.liveSec += dt
     v.today.talkSec += v.talkCredit
@@ -177,10 +182,21 @@ export const sensesSystem: System = {
         const chars = v.say.chars
         if (chars === 0) break
         v.say.chars = 0
+        if (v.line.keyAt > LONG_AGO) {
+          const waited = gameWaits(s)
+          v.line = { open: null, keyAt: LONG_AGO, saidAt: now, backAt: waited ? now + SENSES.handsBackSec : 0 }
+        }
         v.say.airUntil = Math.min(now + SENSES.airQueueMaxSec, Math.max(now, v.say.airUntil) + chars / SENSES.airCharsPerSec)
         emit(s, a.to === undefined ? { type: 'stream/said', chars } : { type: 'stream/said', chars, to: a.to })
         break
       }
+      case 'stream/line':
+        v.line.open = a.open && handsOnGame(s) ? now : null
+        if (!a.open) v.line.keyAt = LONG_AGO
+        break
+      case 'stream/typing':
+        v.line.keyAt = a.words ? now : LONG_AGO
+        break
       case 'stream/played':
         v.playedAt = now
         break
@@ -191,7 +207,7 @@ export const sensesSystem: System = {
         // it needs no play.
         const line = openLine(s)
         const ask = line ? null : s.chat.ask
-        if (!game || (!line && !ask && !handsPlaying(s))) break
+        if (!game || (!line && !ask && !canCallOut(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
         const to = line ? `guest:${line.id}` : ask ? `ask:${ask.id}` : undefined
@@ -221,6 +237,27 @@ export function handsOnGame(s: GameState): HandsGame | null {
 }
 
 /**
+ * The game under his hands stands still: he types into the line over his face, or has just said what stood there. The machine
+ * needs no waiting.
+ */
+export function gameWaits(s: GameState): boolean {
+  const { open, backAt } = s.senses.line
+  const game = handsOnGame(s)
+  return (game === 'deadwatch' || game === 'roblox') && (open !== null || s.clock.sec < backAt)
+}
+
+/** And chat takes it for a paused game, for no longer than any trip of the hands. */
+export const waitsForWords = (s: GameState): boolean =>
+  gameWaits(s) && s.clock.sec - (s.senses.line.open ?? s.clock.sec) < DEADWATCH.awaySec
+
+/** He is in the middle of a line typed by hand, or chat is just answering it: midnight and a lesson let him finish. */
+export function midLine(s: GameState): boolean {
+  const { open, keyAt, saidAt } = s.senses.line
+  const now = s.clock.sec
+  return now - Math.max(open ?? LONG_AGO, keyAt) <= SENSES.lineIdleSec || now - saidAt <= SENSES.lineHeardSec
+}
+
+/**
  * Are the hands playing the game that has the keys? A call-out is a line about what they are doing there, so with
  * nothing happening in the game it says nothing (verify-keysplay-w3e-r1: T mashed on a playtest's pack screen, never
  * packing or driving, held chat better than driving and calling out). Deadwatch: its report reads active play, neither
@@ -236,6 +273,13 @@ export function handsPlaying(s: GameState): boolean {
   if (game === 'deadwatch') return deadwatchStatus(s).kind === 'active' || deadwatchReturning(s)
   if (game === 'gacha') return handPlaying(s) || autoPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
+}
+
+/** T has a call-out for him: his hands play, or have only just begun to by pressing it (a match nobody has touched yet). */
+export function canCallOut(s: GameState): boolean {
+  if (handsPlaying(s)) return true
+  const st = deadwatchStatus(s)
+  return handsOnGame(s) === 'deadwatch' && st.kind === 'idle' && st.why === 'no-input'
 }
 
 /**

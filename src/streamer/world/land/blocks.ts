@@ -1,0 +1,72 @@
+import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import type { Block, Still, V3 } from '../types'
+
+/** Still shapes are cut into squares of this size, to be drawn only where one looks. */
+const BLOCK = 40
+/** Four classes of how far away one still sees a thing are enough: each is a list of its own to draw. Whoever asks for up to so many
+ * metres is seen so far. At 420 the haze has all but swallowed what was to be seen at 500, and the other shore stays out of it. */
+const FAR: readonly (readonly [asked: number, seen: number])[] = [[120, 120], [260, 260], [500, 420], [Infinity, 900]]
+/** Metres after which something is not drawn any more, by how big it is. */
+const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
+const THREE = FLOATS * 3
+
+interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number }
+
+/** What stands there once, triangle by triangle sorted into the squares it is in. */
+export class Blocks {
+  private readonly piles = new Map<string, Pile>()
+
+  private at(key: string, place: number, seen: number): Pile {
+    let pile = this.piles.get(key)
+    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen })
+    return pile
+  }
+
+  /** Takes a shape over; it yields every so often, for a big one takes a while. */
+  *add(place: number, { data: d, n }: Pick<Sink, 'data' | 'n'>, how: Still): Generator<void, void, void> {
+    const far = how.seen ?? seenBy(this.size(d, n))
+    const seen = FAR.find(([asked]) => asked >= far)![1]
+    let [ix, iz] = [NaN, NaN]
+    let pile: Pile | undefined
+    for (let i = 0; i < n; i += THREE) {
+      if (i && i % (THREE * 1500) === 0) yield
+      const x = Math.floor((d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3 / BLOCK)
+      const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
+      if (!pile || x !== ix || z !== iz) {
+        ;[ix, iz] = [x, z]
+        pile = this.at(`${place} ${seen} ${x} ${z}`, place, seen)
+      }
+      if (pile.n + THREE > pile.data.length) {
+        const more = new Float32Array(pile.data.length * 2)
+        more.set(pile.data)
+        pile.data = more
+      }
+      for (let k = 0; k < THREE; k++) pile.data[pile.n + k] = d[i + k]
+      pile.n += THREE
+      for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
+        const v = d[i + c * FLOATS + a]
+        if (v < pile.low[a]) pile.low[a] = v
+        if (v > pile.high[a]) pile.high[a] = v
+      }
+    }
+  }
+
+  *all(): Generator<void, Block[], void> {
+    const out: Block[] = []
+    for (const { place, low, high, data, n, seen } of this.piles.values()) {
+      out.push({ place, low, high, data: data.slice(0, n), seen })
+      yield
+    }
+    return out
+  }
+
+  /** Half of its longest line through space. */
+  private size(d: Float32Array, n: number): number {
+    const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
+    for (let i = 0; i < n; i += FLOATS) for (let a = 0; a < 3; a++) {
+      low[a] = Math.min(low[a], d[i + a])
+      high[a] = Math.max(high[a], d[i + a])
+    }
+    return n ? Math.hypot(...([0, 1, 2] as const).map((a) => high[a] - low[a]) as unknown as V3) / 2 : 0
+  }
+}

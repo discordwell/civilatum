@@ -1,0 +1,62 @@
+import { mtof } from '../../../ui/audio/synth'
+import { clamp } from '../../deadwatch/ending/mesh'
+import type { Moment } from '../types'
+import type { Heard, Memory } from './moments'
+import { FAR, isSound, sound } from './sounds'
+import { NOTES } from './tune'
+
+// What the places and the games say, by the word they use for it, and what one hears then: names out of sounds.ts, how loud,
+// how much faster, how many seconds later. A word that is itself a name needs no line here.
+
+type Part = readonly [id: string, gain?: number, rate?: number, after?: number]
+const KINDS: Record<string, readonly Part[]> = {
+  // ---- the ring, and what stands on it
+  plank: [['plank', 0.5]], board: [['plank', 0.9, 0.8]], tune: [['save'], ['cheer', 0.5, 1, 0.2]], wash: [['water', 0.8], ['hiss', 0.5, 0.8, 0.1]], brush: [['flap', 0.6, 1.3]],
+  topple: [['box'], ['box', 0.8, 0.9, 0.12], ['box', 0.9, 1.1, 0.27], ['sack', 0.8, 0.8, 0.4]], burst: [['box', 1.2], ['box', 1, 0.85, 0.05], ['box', 0.9, 1.15, 0.11], ['crump', 1, 1, 0.08], ['box', 0.7, 0.95, 0.22], ['box', 0.5, 1.2, 0.36]],
+  pins: [['pin'], ['pin', 0.9, 1.06, 0.05], ['pin', 0.9, 0.93, 0.11], ['pin', 0.8, 1.1, 0.19], ['pin', 0.7, 0.97, 0.3], ['pin', 0.6, 1.03, 0.46]], strike: [['cheer', 1, 1, 0.1], ['wedding', 0.7, 1, 0.15]], totter: [['creak', 0.5, 1.4]],
+  ding: [['tonk', 0.9, 2.6], ['bell', 0.9, 0.8, 0.02]], can: [['can', 0.7]], party: [['cork'], ['cheer', 1, 1, 0.1], ['wedding', 0.8, 1, 0.25]], machine: [['insert', 1.2]],
+  'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
+  // ---- the ride
+  ring: [['balloon', 0.6, 1.5], ['plop', 1, 0.7, 0.5]], ringOff: [['cork'], ['hiss', 0.7, 1, 0.1]], ringUp: [['boing', 0.7, 1.3]], shot: [['bang', 1.1]], caught: [['sack', 1.1, 0.8], ['boing', 0.6, 1.2, 0.04]], pump: [['hop', 0.7, 0.6]],
+  gone: [['cork', 0.8], ['whoosh', 1, 1.2, 0.05]], sky: [['whoosh', 1.3, 0.7]], space: [['whoosh', 1.4, 0.55], ['whee', 0.7, 1, 0.1]], floats: [['whoosh', 0.8, 0.6]], spins: [['whoosh', 1, 1.2]],
+  // ---- prairie and river
+  free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
+  bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
+  // ---- the beach
+  plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
+  // ---- the Heap
+  top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
+  // ---- the desert, and the storm that never left
+  flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], backs: [['beep', 0.35, 1.3]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
+  whirl: [['whoosh', 1.4, 0.7], ['whoosh', 1.4, 0.9, 0.7], ['whoosh', 1.4, 1.15, 1.4]], whirled: [['whee', 0.8], ['whoosh', 1.2]], swallowed: [['swallow']], tickle: [['sigh', 1, 0.6], ['sigh', 1, 0.85, 0.6]],
+  sneeze: [['bang', 1.1, 0.8], ['whoosh', 1.4, 0.7], ['cough', 1.2, 0.5], ['thunder', 0.7, 1, 0.2]], 'storm-looks': [['sigh', 1, 0.5]], 'storm-scratches': [['crack', 0.7], ['thunder', 0.5, 1.4, 0.05]],
+  // ---- the stunt lot
+  loaded: [['door', 1, 0.8], ['balloon', 0.4, 1.3, 0.15]], letterBoing: [['boing', 0.38, 1.2]], gotOut: [['hup', 0.9]], backIn: [['door', 1], ['save', 0.8, 1, 0.1]], title: [], trick: [['save', 0.8]], sun: [['hiss', 0.5, 0.6]], beat: [], lookUp: [['curious', 0.8]],
+  won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
+  // ---- the plate, and the pointer over it
+  big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
+  // ---- the race, and the family
+  'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
+  light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
+  wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
+}
+
+/** What a place's or a game's own word sounds like; null where nobody has said. */
+export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
+  const p = clamp(m.power || 1)
+  if (m.kind === 'letter') {
+    // Each letter of a title is a note, and all of them together the first line of the tune.
+    const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
+    return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
+  }
+  // Somebody stands by the road and wants to come along.
+  if (m.kind === 'lift-calls') return m.what?.includes('grandma') ? [{ w: sound('yoohoo', take)!, kind: 'mouth', far: 0.4, weight: 2 }] : m.what?.includes('duckling') ? [{ w: sound('peep', take)!, kind: 'mouth', far: 0.3 }] : []
+  if (m.kind === 'flew') return m.power > 12 ? [{ w: sound('cheer', take)!, kind: 'mouth', gain: 0.7, far: 0.5 }] : []
+  if (m.kind === 'sits') return [{ w: sound('sack', take)!, kind: 'knock' }, { w: sound('moo', take)!, kind: 'mouth', gain: 0.7, rate: 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][Math.max(0, Math.round(m.power) - 1) % 8] / 12), after: 0.1 }]
+  const list = KINDS[m.kind]
+  if (!list) return null
+  return list.flatMap(([id, gain = 1, rate = 1, after = 0]) => {
+    const w = isSound(id) ? sound(id, take, p) : null
+    return w ? [{ w, kind: 'knock' as const, gain: gain * (0.6 + 0.4 * p), rate, after, far: FAR[id], weight: 0.6 + 0.4 * m.weight }] : []
+  })
+}

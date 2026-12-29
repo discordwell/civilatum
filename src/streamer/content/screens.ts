@@ -29,7 +29,7 @@ export const SUMMARY_TEXT = {
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',
-  // The day the mouse arrived.
+  // The day he got his cheese.
   pivot: 'The car games are deleted, with {n} bugs in them.',
   pivotOne: 'The car games are deleted, with 1 bug in them.',
   pivotNone: 'The car games are deleted.',
@@ -88,6 +88,7 @@ export const PLAYTEST_TEXT = {
     stops: '{have} of {need} stops',
     distance: '{have} of {need} m',
     climb: '{have} of {need} m up',
+    own: '{have} of {need} {unit}', // a game of the open world says itself what it counts
   },
   empty: 'Nothing to play yet. Build something.', // the Baseplate
   // Under Play: how far it is.
@@ -102,6 +103,7 @@ export const PLAYTEST_TEXT = {
   // While he plays, beside B.
   bugs: { one: '1 bug', more: '{n} bugs' },
   nothing: 'Nothing broken there',
+  waits: '{build} is ready', // beside Esc: a new build's title waits until he has stopped
   // The night, for a test the stream ended under.
   night: {
     none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
@@ -190,8 +192,8 @@ export const WHY_TEXT = {
     raise: 'raises the bet',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
-    // verify-day1-w3h-r3: a drive with no input named T, and T says nothing while the hands do not play.
-    playFirst: 'play, and T will talk',
+    enter: 'says it',
+    type: 'type something',
     say: 'to talk',
     speak: 'say something',
     grin: 'grins',
@@ -327,6 +329,9 @@ export const CLIP_NAMES: Record<string, string> = {
   fall: 'The fall',
   save: 'Saved it',
   thunk: 'The jump',
+  hat: 'A new hat',
+  place: 'Found in the trash',
+  wow: 'Whatever that was',
   goal: 'Goal',
   emptyBaseplate: 'Empty baseplate',
   steer: 'Steered',

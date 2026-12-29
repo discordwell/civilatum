@@ -60,10 +60,10 @@ function target(gl: WebGL2RenderingContext, shadow = false) {
   }
 }
 
-function bounds(m: Sink, axis: V3) {
+export function bounds(m: Sink, axis: V3, from = 0) {
   let lo = Infinity, hi = -Infinity
   const d = m.data
-  for (let i = 0; i < m.n; i += FLOATS) {
+  for (let i = from; i < m.n; i += FLOATS) {
     const v = d[i] * axis[0] + d[i + 1] * axis[1] + d[i + 2] * axis[2]
     lo = Math.min(lo, v)
     hi = Math.max(hi, v)
@@ -79,7 +79,7 @@ function tiles(s: Sink, size: number, floor: number) {
   }
 }
 
-export function studio(canvas: HTMLCanvasElement) {
+export function studio(canvas: HTMLCanvasElement, _clear = false) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false })!
   const shade = target(gl, true), screen = target(gl)
   const p = program(gl, vertex, surface), shadow = program(gl, vertex, 'void main(){}')
@@ -100,7 +100,8 @@ export function studio(canvas: HTMLCanvasElement) {
   mouse(rider, turned([0, 2, 0], 0), create())
   return {
     model,
-    draw(yaw: number, pitch: number, pixels: number, group: boolean, signs: { center: V3, node: HTMLElement }[]) {
+    draw(yaw: number, pitch: number, pixels: number, group: boolean, signs: { center: V3, node: HTMLElement }[],
+      frame?: { center: V3; height: number; floor?: number; start?: number }) {
       if (gl.isContextLost()) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
@@ -112,7 +113,7 @@ export function studio(canvas: HTMLCanvasElement) {
       const view = turned(base.o, yaw, -pitch)
       const [left, right] = bounds(model, view.x)
       const [bottom, top] = bounds(model, view.y)
-      const ground = Math.min(0, bounds(model, base.y)[0])
+      const ground = frame?.floor ?? Math.min(0, bounds(model, base.y)[0])
       const span = right - left, high = top - bottom
       const gap = Math.max(0.55, Math.min(span, high) * 0.21)
       const foot = left - gap - 1.1
@@ -121,9 +122,9 @@ export function studio(canvas: HTMLCanvasElement) {
       const hi = group || small ? top : Math.max(ground + 4, top)
       const x0 = group ? left : foot - 1.8
       const fit = (group ? 1.09 : 1.22) * Math.max(hi - lo, (right - x0) * h / w)
-      const size = pixels ? high * h / pixels : fit
+      const size = frame?.height ?? (pixels ? high * h / pixels : fit)
       const crop = pixels && size * w / h < right - x0 + gap
-      view.o = atIn(view, [(right + (crop ? left : x0)) / 2, (hi + lo) / 2, 0])
+      view.o = frame?.center ?? atIn(view, [(right + (crop ? left : x0)) / 2, (hi + lo) / 2, 0])
       for (const { center, node } of signs) {
         const pos = sub(center, view.o), k = h / size
         const x = w / 2 + k * dot(pos, view.x), y = h / 2 - k * dot(pos, view.y) + canvas.offsetTop
@@ -132,15 +133,15 @@ export function studio(canvas: HTMLCanvasElement) {
         node.hidden = view.z[2] <= 0
       }
       // At thumbnail scale the near plane can otherwise cut right through the floor.
-      const reach = size / Math.sin(pitch)
+      const reach = (size + (frame ? Math.abs(view.o[1] - ground) : 0)) / Math.sin(pitch)
       const depth = Math.max(64, span * 2, reach * 1.64)
       const light = turned(view.o, yaw - 0.82, -1)
       const sunSize = Math.max(11, span * 1.55, high * 1.8)
       const sun = ortho(light, sunSize, sunSize, Math.max(55, sunSize * 2))
-      const aim = atIn(base, [group ? -120 : foot, ground, 0])
+      const aim = frame ? base.o : atIn(base, [group ? -120 : foot, ground, 0])
       scene.clear()
       tiles(scene, Math.max(1, Math.max(fit, size * w / h, reach) / 15), ground)
-      const floor = scene.n / FLOATS
+      const floor = scene.n / FLOATS + (frame?.start ?? 0)
       scene.room(model.n / FLOATS + rider.n / FLOATS)
       scene.data.set(model.data.subarray(0, model.n), scene.n)
       scene.n += model.n

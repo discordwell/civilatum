@@ -1,0 +1,11 @@
+.signs-page { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #302035; font: 700 14px/1.3 'Archivo Variable', system-ui, sans-serif; color: #302035 }
+.signs-stage { width: 100%; height: 100%; min-height: 0; container-type: size }
+.signs-desk { box-sizing: border-box; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 16px; padding: 14px 18px 16px; background: #d79a5f; border-top: 3px solid #302035 }
+.signs-desk textarea { grid-row: span 2; box-sizing: border-box; width: 100%; height: 100%; min-height: 58px; padding: 8px 10px; resize: none; font: 800 18px/1.25 'Archivo Variable', system-ui, sans-serif; color: #302035;
+  background: #fffaf0; border: 2.5px solid #302035; border-radius: 3px }
+.signs-desk div { display: flex; flex-wrap: wrap; gap: 6px }
+.signs-desk button { padding: 4px 10px; font: inherit; color: #302035; background: #fff1cf; border: 2px solid #302035; border-radius: 4px; cursor: pointer }
+.signs-desk button:hover { background: #fffaf0 }
+.signs-desk button[aria-pressed=true] { background: #302035; color: #ffdf4a }
+.signs-desk :focus-visible { outline: 3px solid #2374de; outline-offset: 2px }
+@media (max-width: 720px) { .signs-desk { grid-template-columns: minmax(0, 1fr) } .signs-desk textarea { grid-row: auto } }

@@ -1,0 +1,115 @@
+import { add, cross, dot, hex, mix3, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { disc, toEye } from '../../isle/bubble'
+import { say } from '../../ride/moments'
+import type { SpeakerId } from '../../noise/cast'
+import { INK, measure, write } from '../../signs'
+import { STUFF, type Frame, type RGB, type Shot, type State, type V3 } from '../../types'
+
+// What somebody here says, on a sheet of paper over his head: it turns to the eye and is always large enough to read.
+
+const paper = hex(0xfffaf0), edge = hex(0x302035)
+/** The line somebody is saying. */
+export interface Line { text: string; tick: number }
+/** Ticks one needs to read it. */
+export const lasts = (text: string): number => 66 + 3 * text.length
+export const says = (l: Line | null | undefined, s: State): boolean => !!l && s.tick >= l.tick && s.tick < l.tick + lasts(l.text)
+/** Says it, if he has nothing to say yet; his voice (noise/) hears of it as the moment `say`. */
+export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: string, now = false): Line {
+  if (!now && was && s.tick < was.tick + lasts(was.text) + 40) return was
+  say(s, 'say', 1, at, 1, `${who}: ${text}`)
+  return { text, tick: s.tick }
+}
+
+/** Something in the picture, in CSS pixels: its middle and half its size. */
+interface Lies { x: number; y: number; w: number; h: number }
+/** Where the sheets lie that are being read: how far each has moved out of the way, and when it was last drawn. */
+const sheets = new Map<Line, Lies & { by: [number, number]; seen: number }>()
+const GAP = 6
+const over = (a: Lies, b: Lies): boolean => Math.abs(a.x - b.x) < a.w + b.w + GAP - 1 && Math.abs(a.y - b.y) < a.h + b.h + GAP - 1
+
+/** The nearest place in the picture where it lies neither on him nor under the streamer's face nor on what somebody else has begun to say. */
+function free(at: Lies, was: readonly [number, number], taken: readonly Lies[], first: readonly Lies[], shot: Shot): Lies {
+  const all = [...taken, ...first]
+  const [xs, ys] = [[at.x, was[0]], [at.y, was[1]]]
+  for (const o of all) for (const k of [-1, 1]) {
+    xs.push(o.x + k * (o.w + at.w + GAP))
+    ys.push(o.y + k * (o.h + at.h + GAP))
+  }
+  let [best, least] = [at, Infinity]
+  for (const x0 of xs) for (const y0 of ys) {
+    const x = inside(x0, at.w, shot.w), y = inside(y0, at.h, shot.h)
+    const to = { ...at, x, y }
+    // One reads the answer after what it answers: below it, or to its right.
+    const early = first.some((o) => y < o.y - o.h || (y < o.y + o.h && x < o.x))
+    // It would rather stay where it is than leap about.
+    const cost = Math.hypot(x - at.x, y - at.y) + 0.7 * Math.hypot(x - was[0], y - was[1]) + (early ? 3 * at.w : 0) + all.filter((o) => over(to, o)).length * 1e4
+    if (cost < least) [best, least] = [to, cost]
+  }
+  return best
+}
+
+/** Where it lies, `deep` metres before the eye and level in the picture, so that all of it can be read. Whoever spoke first keeps his place. */
+function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number, high: number): Frame | null {
+  const p = shot.see(o)
+  if (!p) return null
+  /** Pixels for a metre, a metre away. */
+  const px = shot.h / (2 * Math.tan(shot.wide / 2))
+  const at: Lies = { x: p.x, y: p.y, w: (wide * px) / deep, h: (high * px) / deep }
+  for (const [k, v] of sheets) if (Math.abs(s.tick - v.seen) > 3) sheets.delete(k)
+  const was = sheets.get(l)
+  const taken: Lies[] = [{ x: shot.w * 0.885, y: shot.h * 0.76, w: shot.w * 0.115, h: shot.h * 0.24 }]
+  const him = shot.see(add(s.fall ? s.fall.him.at : s.ride.at, [0, s.fall ? 0.5 : 2, 0]))
+  // Room round him: from his hat to the ground.
+  if (him) taken.push({ x: him.x, y: him.y, w: (1.5 * px) / him.far, h: (2.4 * px) / him.far })
+  // Whoever has just come takes what is left.
+  const first = [...sheets].filter(([k]) => k !== l && (!was || k.tick < l.tick)).map(([, v]) => v)
+  const to = free(at, was ? [p.x + was.by[0], p.y + was.by[1]] : [p.x, p.y], taken, first, shot)
+  const goes = (k: 0 | 1, by: number): number => (was ? was.by[k] + (by - was.by[k]) * 0.2 : by)
+  const x = inside(p.x + goes(0, to.x - p.x), at.w, shot.w), y = inside(p.y + goes(1, to.y - p.y), at.h, shot.h)
+  sheets.set(l, { ...at, x, y, by: [x - p.x, y - p.y], seen: s.tick })
+  const z = unit(sub(shot.at, shot.aim)), right = unit(cross(shot.up, z)), up = cross(z, right)
+  return { o: add(add(add(shot.at, z, -deep), right, ((x - shot.w / 2) / px) * deep), up, ((shot.h / 2 - y) / px) * deep), x: right, y: up, z }
+}
+const inside = (v: number, half: number, all: number): number => Math.max(half + 8, Math.min(all - half - 8, v))
+
+export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
+  if (!l || !says(l, st)) return
+  const far = Math.hypot(his[0] - shot.at[0], his[1] - shot.at[1], his[2] - shot.at[2])
+  if (far > 75) return
+  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
+  const near = Math.min(1, 3.4 / far)
+  const mouth = mix3(shot.at, his, near)
+  const t = st.tick - l.tick, left = lasts(l.text) - t
+  const pop = Math.min(1, t / 7, left / 6)
+  // As high as so much of the picture, however far away he is.
+  const k = far * near * Math.tan(shot.wide / 2) * 2 * 0.036 * pop * (1.12 - 0.12 * Math.min(1, t / 12))
+  const hand = { high: k, wide: k * 13, lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
+  const { w, h } = measure(l.text, hand)
+  const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
+  const g = toEye(add(mouth, [0, 1, 0], b + r + k * 1.5), shot)
+  const f = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2)
+  if (!f) return
+  const { o } = f
+  // His mouth, on the paper's own plane. Where the paper lies over it there is no tail.
+  const seen = sub(add(mouth, [0, 1, 0], k * 0.25), shot.at)
+  const tip = sub(add(shot.at, seen, (far * near) / Math.max(0.1, -dot(seen, f.z))), o)
+  const [tx, ty] = [dot(tip, f.x), dot(tip, f.y)]
+  const tail = Math.abs(tx) > a + r || Math.abs(ty) > b + r
+  const sheet = (grow: number, c: RGB, deep: number) => {
+    const [x, y, q] = [a, b, r + grow]
+    const p = (u: number, v: number): V3 => add(add(add(o, f.x, u), f.y, v), f.z, deep)
+    s.quad(p(-x - q, -y), p(x + q, -y), p(x + q, y), p(-x - q, y), f.z, c, STUFF.flat)
+    s.quad(p(-x, -y - q), p(x, -y - q), p(x, y + q), p(-x, y + q), f.z, c, STUFF.flat)
+    for (const u of [-1, 1]) for (const v of [-1, 1]) disc(s, { ...f, o: p(u * x, v * y) }, q, c, 0, 12)
+    if (!tail) return
+    // Its tail points at him, from below, from above or from its side.
+    const beside = Math.abs(ty) < b + r, wide = k * 0.42 + grow, way = beside ? Math.sign(tx) : Math.sign(ty)
+    const root = beside ? Math.max(-b, Math.min(b, ty)) * 0.8 : Math.max(-a, Math.min(a, tx)) * 0.8
+    s.room(3)
+    for (const c3 of beside ? [p(way * (a + r * 0.6), root - wide), p(way * (a + r * 0.6), root + wide), p(tx + way * grow * 1.4, ty)]
+      : [p(root - wide, way * (b + r * 0.6)), p(root + wide, way * (b + r * 0.6)), p(tx, ty + way * grow * 1.4)]) s.corner(...c3, ...f.z, c, STUFF.flat)
+  }
+  sheet(k * 0.13, edge, -k * 0.06)
+  sheet(0, paper, 0)
+  write(s, { ...f, o: add(o, f.z, k * 0.05) }, l.text, hand)
+}

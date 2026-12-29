@@ -61,6 +61,11 @@ export interface DeadwatchViewProps {
   paused?: boolean
   /** Stops the clock as `paused` does, for a moment the player is not to blame for: the HUD asks for no click. */
   held?: boolean
+  /**
+   * He types over his face: the clock stands still as for `held`, the dead listen (look.ts waits), every key but his goes on to
+   * the desk, and the mouse is free until he is done.
+   */
+  types?: boolean
   /** A scripted player in place of the person at the mouse. */
   bot?: Scripted | null
   /** Where its sounds go: the desk's games bus (ui/audio gameOut), false for none; its own audio when left out. */
@@ -93,6 +98,8 @@ export interface DeadwatchViewProps {
 
 /** Device pixels drawn at most: enough for a sharp picture, few enough to stay smooth beside the other panels. */
 const PIXEL_BUDGET = 2.4e6
+/** Seconds the dead take to stop and turn to him, and to remember what they came for. */
+const LISTEN_SEC = { to: 0.4, back: 0.3 }
 /** Esc is the browser's own way out of a taken mouse: one that arrives this soon after is that press, not a pause. */
 const ESC_MS = 250
 
@@ -186,6 +193,20 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     if (props.paused) giveMouse()
   }, [props.paused])
 
+  const { types = false } = props
+  const typed = useRef(types)
+  useEffect(() => {
+    if (types === typed.current) return
+    typed.current = types
+    if (types) {
+      if (props.sound !== false) soundRef.current.hm(session.match)
+      return giveMouse()
+    }
+    if (props.focus && session.mouse) takeMouse()
+    // What the stream was told of the play is as old as his line is long.
+    session.nextReportAt = Math.min(session.nextReportAt, session.match.t)
+  }, [types])
+
   useEffect(() => {
     const onLock = (): void => {
       if (locked()) {
@@ -193,13 +214,14 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         runRef.current.mouse = true
         runRef.current.hud.moused = true
         // The desk took the keys, or paused, while the browser was still handing the mouse over.
-        if (propsRef.current.focus === false || propsRef.current.paused) giveMouse()
+        const { focus, paused, types: typing } = propsRef.current
+        if (focus === false || paused || typing) giveMouse()
       } else if (lockedAt.current !== null) {
         lockedAt.current = null
         unlockedAt.current = performance.now()
         controls.current.letGo()
         // With the keys still here it was the player who gave it back, or a pause.
-        if (hasKeys()) runRef.current.mouse = false
+        if (hasKeys() && !propsRef.current.types) runRef.current.mouse = false
       }
     }
     document.addEventListener('pointerlockchange', onLock)
@@ -232,6 +254,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     let last = performance.now()
     let acc = 0
     let drawnAt = -1
+    const waits = { u: 0, sec: 0 }
     /** What the last picture was of, when nothing in it moves: a paused match, or a page that has lost the focus. */
     let still = ''
     let events: DeadwatchEvent[] = []
@@ -305,10 +328,10 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
-      const hands = { focused: focused(), held: !!p.held, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
+      const hands = { focused: focused(), held: !!p.held || !!p.types, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
-        ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now) },
+        ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now), waits: waits.u > 0 ? waits : null },
       })
       drawnAt = s.t
       events = []
@@ -321,7 +344,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const speed = p.speed ?? 1
-      if (!p.paused && !p.held) acc += dt * speed
+      waits.u = Math.max(0, Math.min(1, waits.u + (p.types ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
+      waits.sec += dt
+      if (!p.paused && !p.held && !p.types) acc += dt * speed
       const cap = Math.ceil(8 * speed)
       const until = p.until ?? Infinity
       let n = 0
@@ -360,7 +385,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       onPointerDown={(e) => {
         wrapRef.current?.focus({ preventScroll: true })
         soundRef.current.unlock()
-        if (e.button !== 0) return
+        if (e.button !== 0 || types) return
         // While the match stands still a click takes the mouse and saves up no shot.
         const { held, paused } = propsRef.current
         if (!held && (locked() || (loose.current && !paused))) controls.current.buttonDown()
@@ -371,7 +396,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       }}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey) return
+        if (e.altKey || e.ctrlKey || e.metaKey || types) return
         soundRef.current.unlock()
         if (e.code === 'Escape') {
           if (!locked() && performance.now() - unlockedAt.current > ESC_MS) return

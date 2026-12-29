@@ -9,11 +9,16 @@
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, and gauges and
    names along the bottom. A window that keeps a strip along its bottom
    for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
-   bottom row sits above it.
+   bottom row sits above it. It is registered as a length, so that a script reads pixels too and not the text of a calc().
 
    A panel marked data-cover (Hud.tsx) is one the bug check counts as hiding what is under it, so its background is
    opaque (verify-builds2-w3e-r2: a fallen cloud showed through the gauges' 90% panel as a grey box while the check
    said nothing was broken there). layout.check.mjs checks it. */
+@property --floor {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 
 .bv {
   position: relative;
@@ -26,6 +31,8 @@
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
   --u: clamp(12px, 3cqh, 18px);
+  /* The middle of the foot, beside your face: for a word that has to be read there. */
+  --mid: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   /* Top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums). */
   --mx: max(36%, calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - 8px - var(--mx)));
@@ -95,6 +102,41 @@
 }
 .bv-dim {
   opacity: 0.66;
+}
+/* A game of the open world while its map is built: its title, and what he is doing. */
+.bv-wait {
+  position: absolute;
+  inset: 0;
+}
+.bv-wait.bare {
+  background: linear-gradient(#4fa6ee, #cbeaf8 70%);
+}
+.bv-wait p {
+  position: absolute;
+  left: calc(var(--face-l, 0px) + 22px);
+  /* Close over the window's buttons, on the foot of the picture. */
+  bottom: calc(var(--floor, 0px) + 6px);
+  max-width: calc(100% - var(--face-l, 0px) - var(--face-r, 0px) - 44px);
+  margin: 0;
+  padding: 0.55em 0.9em;
+  border-radius: 9px;
+  font-weight: 750;
+  font-size: max(var(--u), 14px);
+  line-height: 1.2;
+  background: rgba(10, 18, 22, 0.86);
+}
+.bv-wait p:not(.failed)::after {
+  content: '...';
+  display: inline-block;
+  width: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: bv-dots 1.2s steps(4, jump-none) infinite;
+}
+@keyframes bv-dots {
+  from {
+    width: 0;
+  }
 }
 .bv-nogl {
   position: absolute;

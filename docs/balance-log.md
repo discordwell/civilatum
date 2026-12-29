@@ -11,6 +11,249 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: MOUSE GAME (1): round two is over within a minute
+
+- **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,
+  and stay so for 340 ticks (260). They only hop to where all of them fits.
+- **Why**: a tester doubted its length. Measured (scripts, six seeds): the autopilot 122 to over 240 s with 5 to 19 falls; a careful player 126 to over 240 s; whoever simply charges was never done in 240 s.
+- **Expect**: the autopilot 43 s with no fall, a careful player 36 to 55 s, whoever charges 52 to 67 s with 3 or 4 falls.
+- **What happened**:
+
+## 2026-12-29: What he has found broken comes first
+
+- **What**: a bug found in a playtest is the next thing a free Claude is asked for (`sim/systems/agents/jobs.ts`
+  `ticketFor`). Before, Claude finished the feature it was on first, and a bug on another one waited for minutes.
+- **Why**: a newcomer read "1 bug to fix first" and found nowhere to fix it: the prompt was about something else.
+- **Expect**: no change of pace. The scripted `person`, seeds 1 to 6: day 12.3 before, 12.7 after, which six seeds cannot tell apart.
+- **What happened**:
+
+## 2026-12-29: CAR GAME (1): the SUN lets one lift one's foot, and nobody has to fall in every bend
+
+- **What** (`src/streamer/world/games/carGame/`): the SUN comes for somebody who has neither held W nor driven faster than 3 m/s for 40 ticks (at once, below 4 m/s, with W held too), `sun.ts` `HUNT`. Whoever steers and would be over the edge in
+  0.9 s brakes by himself, at 0.7 (`rules.ts` `CAREFUL`, new). A WALL falls at the second bonk or after 50 ticks of pushing (only the pushing, and bouncing off began it anew); in the WATER the shark no longer shoves him into one. Just rammed, the green
+  car runs over the bridge as well (6.2 m/s there); its bends lie 3 m farther in, and TALL HOUSE stands at 93 m of the last lane in its rounds (109; `plan.ts` `FLIGHT_DOOR`). The SUN sets off 250 ticks after the last green thing (330), night begins when
+  it goes under and not when it has gone, and the lamps burn for 104 ticks (128).
+- **Why**: each time one lifted one's foot the SUN came nearer, and the eye swung to the side and back, up to 41 times a round. At full speed the car needs 21 m for a bend of 14.5, so a beginner fell over the edge 4 to 8 times in round four, and one
+  who was slower still for ever. 14 s of round three went by after the last green thing.
+- **Expect**: the SUN only gets somebody who stops. Rounds four and seven are half as long for a beginner, and as long as before for somebody good. Falls are for whoever does not steer.
+- **Measured** (scripts, W always held, A or D all the way, eight starts each; late by 0.25 s, by 0.4 s): round four 46 to 61 s with 0 to 1 falls (73 to 122 s, 3 to 8), 60 to 90 s with 0 to 2, one of 243 (20 to 300 s, up to 47); round seven 34 to 127 s
+  (19 to 169 s, up to 12), 83 to 186 s (six of eight not in 300 s). The autopilot 34, 34, 38, 41, 36, 38, 42 s. From the last green thing to the sign 12 s (14).
+## 2026-12-29: on day 1 Interest moves
+
+- **What** (`AUDIENCE.day1Floor`, new): day 1 still opens at 55, and Interest may now fall to 40; until today it could not fall under the 55 it opened at.
+- **Why**: two newcomers, each without knowing of the other: "stuck at 55 whatever I do", "don't know what it does". Measured (8 seeds): a beginner sat on that floor for 77% of the day.
+- **Expect**: one sees on the first day that chat drifts off and comes back. Day 1's money for a beginner about $73,000 -> $66,000, fans the same; a person who plays well loses about $2,500.
+- **What happened**:
+
+## 2026-12-29: a sponsor's seconds run back, they do not vanish
+
+- **What** (`sim/systems/inbox/index.ts`, deals of the kind `onAir`): a deal that wants its source on the stream for 45 to 150 s used to start from 0 whenever the source was off for a moment. Now the seconds run back
+  while it is off, one for one, and it is lost only when they have run out after its last start.
+- **Why**: a newcomer had 30 of 60 s, looked at the Roblox window because the stream announced it, and stood at 0 without a word. The strip on the stream never said "in a row".
+- **Expect**: a few more of these deals paid ($1,500 to $4,000 each, one every other day), most of all to beginners.
+- **What happened**:
+
+## 2026-12-29: Cone Rally: nobody races alone
+
+- **What** (`world/games/coneRally/`): `field.ts` `PACE`, `LEASH`, `HURRY` for `WAITS` and `FAR`. A duck ahead of him gives up speed from 14 m (the shoe), 24 (tub), 42, 60 or 85 m (number 1) on, 12 m later in each cup; over 30 m down to 0.5, 0.6, 0.7,
+  0.8 of what it could, and to 0.2, 0.3, 0.4, 0.5 where he cannot see it (before: 0.92 to 0.99, and 0.24 less from 70 to 150 m). One behind him does up to 1.2, 1.15, 1.1, 1.05 (1.06 to 1.02), and further back than 26 m up to 1.9 times what it could.
+  Over the last 250 m those ahead do at least 0.45, 0.75, 0.85, 0.99 (all of it), and in the first two cups the leash is 0.35 and 0.7 as long. `tip.ts`: a duck that comes to the tip up to 150 m ahead of him sticks there until he runs into it, 17 s at most (before: two of them, if he was 3.4 s away, 1.1 on the second lap).
+  He sticks for a duck up to 1.9 s behind him on the first and the last lap (1.35). `zebra.ts`: Mother sets out about 4 s before whoever leads is there (62 m); in the second cup before the last lap, and no longer on it.
+- **Why**: a check: a slow beginner drove 130 of 165 s with no duck within 40 m and never stuck in the tip; whoever led was alone on the last lap.
+- **Expect**: the PLOP with everybody on nearly every lap, for whoever plays. A beginner still comes in late, but in company; a good one still wins the first cup, though never by much.
+- **Measured** (scripts that hold W, six starts, before in brackets), first cup, seconds with no duck within 40 m: keys 0.13 s late 3 to 8 (18 to 28), 0.25 s late 0 to 4 (3), 0.4 s late 23 to 76 (130 to 141) of 160.
+  How many stick in the tip on laps 1, 2 and 3: 6, 2, 5 (6, 3, 0), 6, 4, 6 (6, 2, 5), 6, 3, 4 (0, 0, 0). They come in 1st to 4th, 3rd to 5th, 5th or 6th.
+- **What happened**:
+
+## 2026-12-29: cone rally: a race one is in the middle of, and out of the sea with W alone
+
+- **What** (`places/rally/race.ts`): on the grid the first duck stands after 2 s, then one every 1.7 s, at up to 70 m/s (21), and with three there the cones begin to fall; who is late tears along behind at 35 m/s. They like to be 10.5, 7 and
+  4.2 m before him and 15.5 and 19 m behind (`LIKES`, new), 2.4 m to and fro; before it was 0.87 to 1.13 of their speed. Over the last 100 m (110) each does 0.925 of its mean speed (1). It is over on the line (up to 9 m after it), and then they
+  roll at 4.5 m/s for 2.8 s. The kicker throws the cheese up at 5.6 m/s at least (3.1 to 5.6). The zebra's eye waits until he has stood 0.75 s. In the sea with W and no A or D his nose comes round to land within 12 m at 0.7 radians a second
+  (`ride/tuning.ts` `SEA.near`, `turns`, `back`), a rocking log turns him 0.8 less, and out of a splash he faces the way he swam. A bump off somebody who drives on before him is by the difference.
+- **Why**: the first cone fell after 25 s, a duck hid him for up to 20 s in one go, and the last 30 s one was alone. 6 of 24 jumps with W alone fell a metre short. 7 of 123 who held W off the cape never landed.
+- **Expect**: whoever keeps to the road with W held passes the last duck a moment before the line. Somebody who brakes a lot loses the first race by a length and wins the second.
+- **Measured** (scripts, six kinds of drivers, five starts each): first cone after 8 to 9 s; a duck before him 6% of the time (13 to 40), 5.3 s at most; the four that hold W win 20 of 20 by 3 to 9 m, the two others 3 of 10, and after one lost race 10 of 10.
+  No fall in 24 jumps. Round the whole island 215 of 216 are out of the sea within 40 s (200).
+- **What happened**:
+
+## 2026-12-29: cars on ice, on a steep slope, against a wall; things burst again
+
+- **What**: on ice the wheels still pull at 0.55 of their strength (`ride/car.ts` `CLAWS`), with the bug `iceRoad` at 0.6 (0.06 for both), and there the tail wags (`ride/carbugs.ts` `ICE`). Up a slope over 41 degrees
+  and slower than 5 m/s the nose falls away to the side at 2.7 radians a second (`ride/carbody.ts` `PIPE`). Against a wall the wheels spin, and it hops where it is every 34 ticks (`ride/car.ts` `BUCKS`). What is hit
+  bursts by the speed of whoever hit it (`ride/loose.ts` `burst`; by that of the fastest anywhere, however far away: with ducks on the road nothing burst).
+- **Why**: with the road of ice the racer did 1 m/s after 2 s. With W held a car hung on a slope for ever. The big flight into the pins felled 1 to 3 of 15.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and the autopilot does the three laps of Cone Rally on it in 190 s (two in 240 before). Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and Cone Rally on it can be driven. Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+## 2026-12-29: how long a playtest of the later games is likely to be
+
+- **What** (`builds/likely.ts`, seconds of a slow one with its ending, which is also how long a first look at a game holds, `lasts`): Last Exit 119 (66), Big Cheese (beta) 79 (67), Big Cheese 1.0 206 (171), Cone Rally 120 (128).
+  Each bug has the second at which it really shows. The island is played by somebody who goes straight up to the goal; its autopilot only shows the place and never gets there.
+- **Why**: Last Exit and 1.0 had never been measured, and the beta's row was from an autopilot that no longer goes to the goal.
+- **Expect**: chat has seen enough of Last Exit a good minute later than before. Nothing else a player would notice.
+- **Measured**: three runs each of best, person and personBest all publish, on day 7 to 13.
+## 2026-12-29: Trail West: the herd waits until one has read of E
+
+- **What** (`src/streamer/world/games/trailWest/game.ts`): the wait at the bank counts from when `PRESS E. THEY ARE WAITING.` is typed out, 3.8 s after the halt (5.2). A W pressed anew leaves the herd 1.25 s after that at the earliest (2.5 s
+  after Greg leapt), the one from the road after 5 s (7), no key at all after 6 s (8), 2.2 s after the last call as before (`WAITS`). The picture stays 14.2 s after the goal (11), four of them with the whole list (`LINGER`).
+- **Why**: whoever let go of W and pressed it again while Greg looked at the water left all of them behind before the line was there.
+- **Expect**: everybody who can read brings somebody along from the second round on.
+- **What happened**:
+
+## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
+
+- **What**: with W and no A or D before a slope of more than 0.6 metres up for one along he turns along it at 1.7 radians a second (`ride/tuning.ts` `TURN.steep`, `round`, new). A bank that steep at the water counts as a cliff: after
+  0.7 s of pushing he is thrown up it. Wind across him leans him over by 18 m/s at most, and of what is harder than 9 it carries 0.22 along (`WIND`, new). The fan of the park blows all the time, 13 to 27 m/s (18, and nothing for half of the time).
+- **Why**: with W held he rolled up the foot of the Heap and back down on one spot for up to 38 s. The fan was a big event to look at and none to feel.
+- **Expect**: nobody has to know a way out of anywhere. Past the fan one steers against it, or is on another line behind it.
+- **Measured**: W for 40 s from 60 places round the front of the Heap: hangs about in one place for 10 s at most, three falls in them (37.7 s); from 39 starting lines under `misc` 6 s at most. Past the fan with W alone he leans 0.29 and is 3 to 6 m aside.
+## 2026-12-29: the beach carries whoever comes
+
+- **What**: pushing 1.4 s against a boat in the water (0.7 s until the ring is there, 0.7 s more) lands him in its middle, facing along it (`ride/water.ts` `climbOut`; it only knew the still land). Who is stuck twice in 15 s comes down at the gate of
+  the place, not at the start of the island (`ride/safe.ts`). On the pier the row falls as soon as somebody rolls by at 2 m/s; the giant falls over in 6.2 s (7), and until its beak is down or it lies there he stops 14 m before it
+  (`places/coast/giant.ts` `STOP`). On the lifeguard's stand he brakes to 2.4 m/s and turns to the slide. The deck chair holds him 0.9 s (0.8).
+- **Why**: of 30 sloppy scripted players on the boats 21 were sent 550 m away and 4 got the bowl. Whoever came to the giant by the pier alone was never picked up. Four of six lost the slide after the sixth chair.
+- **Expect**: W alone gets every prize of this beach.
+- **Measured** (scripts, no person yet): the bowl 28 of 30 within two minutes, nobody sent away; hat and slide 22 of 24; from the gate to the splash 60 s with W, five seeds.
+- **What happened**:
+## 2026-12-29: Flip Lot is done by the third evening, however one plays
+
+- **What**: after an evening that was not enough the second duck asks for 0.7, 0.42, 0.25 of it (0.75, 0.56, 0.42; `games/flipLot/state.ts` `EVENING.less`). Without the car 26, 17, 8 m (26, 18, 12). The moon hangs 10, 26 m lower
+  (10, 22). As long as he shall fly, pins throw him out from 9.5, 7.5, 5 m/s on (9.5). From the third evening the cannon takes him and leaves the car, the bucket hops where a dive ends too, comes over him where he sits, or stands before
+  his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
+- **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
+- **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+## 2026-12-29: Flip Lot: nothing counts after the sun is down, and the first verdict takes its time
+
+- **What** (`src/streamer/world/games/flipLot/`): once the sun is on the sea and the go is over, no new go begins and the car stops by itself (any hop was a new go that counted, so an evening could run half a minute longer). The third holds his paddle up
+  0.7 s longer and turns it round (`state.ts` `SHOW`); the first time in a playtest no key brings the car until 1.2 s after that (`out.ts` `first`), so the first verdict takes about 4 s with W held (1.5). The pins sink where he sits and
+  are back as soon as he is 17 m away (after 7 s, one by one). After 14 s without a key the canvas throws one into the pins (`evening.ts` `IDLE`), but not on the way to the moon.
+- **Why**: a tester saw neither the marks nor what the third wants, and whoever only watched bounced for two minutes without a point.
+- **Expect**: the same evenings to win. Measured with 3 seeds a level: nobody plays a fourth, beginner 1.4 to 6 min on every level.
+- **What happened**:
+
+## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
+
+- **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round
+  after 0.2 s; the jump back to the trail still comes after 2.2 s (`knowsTheWay`). After the river two flowers instead of three, the last one 68 m before the gate (30), and with every ox that came along the team runs 0.7 s longer up the beach
+  (`game.ts` `beach`). At the bank the herd is left with a W that is pressed there, or after 7 s with the one from the road, 2 s after the last call (`WAITS`; at once). With Space down an ox is 0.44 lower (`tower.ts` `FLAT`; 0),
+  and the footbridge hangs at 4.95 m and 0.82 more for each ox (`BRIDGE`; 4 and 1.3).
+- **Why**: a careless driver was rescued in 21 of 40 trips, whoever only holds W in up to 9 of 40, right before the end. Whoever still held W never met the herd. Flat oxen went through the bridge.
+- **Expect**: nobody stands at a wall. Whoever only holds W brings the same oxen as before, and everybody else sees that there are more.
+- **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
+- **What happened**:
+
+## 2026-12-29: trail_west_OLD: over the footbridge
+
+- **What** (`places/trail/low.ts`, `river.ts`, `ground.ts`): the ropes of the footbridge hold him and nobody is thrown off them; two arms of rope at each end; 34.4 m long (31.6), to firm ground; a `Way` leads W over it. The road to THE WEST is 5 m wide (3.6) in one bend of 32 m.
+  The far shore rises by 25 degrees, and the way `trail.ford` leads up from the water. The knock from below throws him at 8 m/s (6).
+- **Why**: a check: W alone 0 of 24 over dry, beginners 0 of 24, average riders 12 of 24, and 6 of 12 beginners never got to THE WEST; whoever fell in and held W was up again within 30 s in 251 of 455 places.
+- **Expect**: over it dry 24, 24 and 24 of 24; at THE WEST within 150 s all of them (beginners in about 35 s); up again in 414 of 455. Only who jumps the rope gets wet.
+- **What happened**:
+
+## 2026-12-29: trail_west_OLD: out of the river, onto the train
+
+- **What**: `places/trail/`: the shore beside the plank is at most 25 degrees steep (60), and a street of 16 leads onto the plank. The train comes at 11 m/s (3) for whoever stands on the platform and stops under it for 9 s, one wagon after
+  the other (`train.ts` `CALLED`); the platform ends 1.1 m before the middle of the roof (2.6), and the canvas throws him back to its middle and takes half of his speed along it, an eighth with W down. The footbridge knocks off whoever does not
+  crouch (`low.ts`). The tiny wagon hangs 0.35 m higher, over the current: any jump off the log gets it, swimming by does not. What the sheds sell comes down where he goes, at up to 9 m/s aside (`store.ts` `AIMS`). Whoever lies
+  between the oxen and the trough for 0.6 s is tossed over them (`herd.ts` `T.low`). `ride/`: a jump off the water is as high as `leave` says (it was cut off after a tick), and whoever is lost twice in 15 s comes down at the gate of the place
+  he is in, not at the start of the island (`safe.ts`).
+- **Why**: a check: 15 of 20 who missed the plank were lifted out of the river, three of them put down 280 m away; the bathtub missed every time; nobody could tell when to drop onto the train; the hard hat came by itself.
+- **Expect**: who falls in mostly rolls out within 10 s. The train is there within 15 s, and who drops onto it stays on.
+- **Measured** (scripted riders, no person yet): 208 of 208 from the whole bank are up on the trail within 20 s; 15 of 16 sales in the HATS hit him, 12 of 12 in the PIANOS; 14 of 14 who let go on the roof still ride after 20 s; from roof to roof
+  16 of 16; average riders go round the tour in 60 to 84 s, 8 of 8, four of them with a fall at the backs, and the piano comes down on each; the autopilot 12 of 12.
+- **What happened**:
+## 2026-12-29: cars get out of the water, and off a trampoline
+
+- **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
+  wall in the water, or 2.5 s on one spot, and it backs off and leaps as high as it takes; after three leaps from one spot it is put back where it last stood well. A trampoline throws a car at
+  1.1 times 7.5 m/s and more for its own springs, at most 21 (`TRAMPOLINE`; 1.1 times 7 for every car): the stunt car goes up 7 m (1.8), the racer 3 m. On a slope he who was thrown out bounces up at 5.5 m/s at most and is
+  braked 1.7 times as hard (`ride/thrown.ts` `hill`), and the car comes for him in at most 1.1 s (1.3).
+- **Why**: with W held four of five cars never got out of the car park's pond. The car with the springs hardly left the trampoline. After the big crash one waited nearly 6 s.
+- **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
+## 2026-12-29: Last Exit: the storm lets go, and leaves something to lean
+
+- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); whoever drives sees Grandma reach for the bag again, at most every 20 s. It takes one thing off the roof
+  and the rest out of the boot, and only one if fewer than ten are left (`leaves`). With each thing the tower loses by leaning it holds 5 s longer (`tower.ts` `ties`), and nothing falls in the first 3.5 s on the road. The Hendersons
+  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`). The storm begins
+  19 m nearer to the house (it takes the first neighbour while one packs) and stands at most 48 m behind when one gets the wheel. W held for 0.8 s with something over the roof puts it down there.
+- **Why**: a check found that the storm never let go of anybody again, and that weak hands had a bare roof after a third of the way and 3 to 5 of 12 at the end.
+- **Expect**: weak hands arrive with 5 to 8 of 12 and with something on the roof as far as the canyon. Good hands feel no difference.
+- **Measured** (`lastExit.check.ts`, and ten made-up drivers; no person yet): 3 of 6, 2, 1 and none as before. Drivers who react 0.15 to 0.4 s late bring 5 to 10, with one or more things up there all the way.
+- **What happened**:
+
+## 2026-12-29: Last Exit on the open world's engine, first numbers
+
+- **What**: twelve things for 20 free cells, 45 s to pack, 1,540 m of road. The tower leans a degree for each metre of its middle and m/s2 of bend, and lets go of its top thing at 45 (`games/lastExit/tower.ts`). The storm
+  comes at 13 m/s and more the farther it is behind, and likes to be 66, 56 and 42 m behind in the three acts, 20 less (never under 30) from the fifth round on (`storm.ts` `STORM`, `goods.ts` `nearer`). It takes three things, two, then none.
+- **Why**: a beginner arrives on the first try with a card worth showing, and somebody good has twelve of twelve to chase.
+- **Expect**: nobody fails. What one loses is one's own fault, and funny.
+- **Measured** (`games/lastExit/lastExit.check.ts 0 all`; no person yet): Space and W alone lose 3 of 6 on the roof; who slows down for the hairpins 2; the best packing and 17 m/s there 1; careful everywhere none. Those drive
+  81 to 92 s. Who reacts 0.3 s late brings 3 to 5 of 12 in 155 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
+- **What happened**:
+
+## 2026-12-29: CAR GAME (1): the SUN keeps its distance, and the clock stops for the sunset
+
+- **What** (`src/streamer/world/games/carGame/`): the middle of the SUN never comes nearer than 17 m to whoever holds W (11; `sun.ts` `SPEED.room`), makes room for him where he comes down out of the sky, and jumps back 25 m where he sees it (it was
+  there at once). The row of houses goes over 16 m before him, however fast he is (`rules.ts` `LEADS`); it was down in under a second. A sheet of cardboard that comes down under the car no longer throws it up, and out of the sky it hops at 4 m/s at most.
+  Over HEAVY he flies 1.25 s and lands on the green thing (short of it). The clock stands still during the sunset, and `(definitely)` in the rounds with the SUN is for under 36 s (43 in round three, later 33, both with the sunset).
+- **Why**: the SUN rolled through the eye. In every later round with a SUN the time asked for `(definitely)` was shorter than the sunset left over.
+- **Expect**: rounds take as long as before. Whoever stops for the SUN sees it coming.
+- **Measured** (`carGame.check.ts 8 bot`, `late`): the autopilot 34, 34, 39, 40, 36, 39 s in the first six rounds; the beginner wins all eight, round four in 92 to 130 s.
+- **What happened**:
+
+## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
+
+- **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
+  at 11 m/s and half a metre more in each lane, never nearer than 6 m to whoever holds W (`sun.ts`); the green car goes 10.5 m/s and 0.8 more after a hit, and tires from 10 s after one until it stands, 26 s later (`flight.ts`); then it is
+  enough to come by. A WALL he pushes against for a second falls (`rules.ts spring`).
+  In the first round W alone finds the way, until A or D is pressed.
+- **Why**: a beginner reaches the goal on the first try. What goes wrong is a joke and never costs more than it is worth.
+- **Expect**: a round is won in under a minute, and one goes again for `(definitely)`.
+- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 31 to 67, 45 and 88 to 108 s, five to thirteen in 33 to 125 s. The autopilot
+  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 17 s later (`fallThrough`).
+- **What happened**:
+
+## 2026-12-29: cone rally on the island: holding up the race is work, and a fall downhill is shorter
+
+- **What**: a duck that honks at whoever stands on the zebra makes him trot on, by 1 m/s and 0.22 more for each that waits, every 50 ticks (`places/rally/zebra.ts` `startled`).
+  A cheese that rolls off alone downhill leans over after 1.8 s, was 3 (`ride/fall.ts` `hill`), and stays on the ground on its way.
+- **Why**: one could let go of all keys and win the traffic light; a crooked landing behind the gap cost 5.5 s.
+- **Expect**: a tap on S now and then. Whoever does nothing has rolled off the zebra before all five are there.
+- **Measured**: hands off he is off the zebra after 19 to 24 s, the light turns green after 28; with a few taps it is his after 29 s, nobody fell. A fall after the gap takes 3.1 s, was 5.5.
+## 2026-12-29: the cheese in the open: falls, the log, the fan
+
+- **What**: a fall ends after 6 s at the latest (`ride/fall.ts` `end` 12 -> 5.3 and `late` 3.6, new); a plain one 2.2 -> 2.35 s, because he heaves the cheese up now
+  (`heave` 0.26 -> 0.36, `hop` 0.2 -> 0.27). On the log in deep water whoever pedals and does nothing else is thrown after 4 to 5 s (`SEA.rolls` 2.8, `rocks` 21, `calms` 0.7, all new).
+  The fan of the park blows 18 m/s and not 9.
+- **Why**: a cheese that had rolled away kept him waiting for 12 s; the pond and the fan did nothing one could feel.
+- **Expect**: nobody waits for his cheese. Who holds W across a pond falls in and gets his ring; letting go for a moment, or steering against it, keeps him dry.
+- **Measured**: beginner 2.4 falls a minute on the park's course, average 1.5, as before. The pond with W alone: in it 12 times of 12; letting go or steering: 0 of 12. Past the fan he leans 0.28 at most (0.13).
+
+## 2026-12-28: games with no end, on the open world's engine
+
+- **What**: a playtest of a game on the new engine has no cap (`ENGINE` in `builds/ladder.ts`; none is swapped in yet). A round won makes the next
+  one a first look for chat, held for half as long as a playtest lasts (`AUDIENCE.roundLookLaps` 0.5, new). Midnight waits, within its ten
+  seconds, for a goal just reached and for its stamps (`clock` inTheMiddle), in the old games too.
+- **Why**: the owner wants no time limit. Somebody who plays one early game all day should not lose the stream for it, and whoever wins at 11:59 PM
+  should see the stamps.
+- **Expect**: nothing until a game is swapped in, but for the few seconds after midnight.
+- **Measured** (a person who talks and does nothing else all of day 5; interest every 30 s): Cone Rally as one endless round 55 63 61 47 33 21 13 12 11 10 10 11
+  and $14k, won round after round 55 63 61 47 46 54 39 27 55 49 34 23 and $21k; Big Cheese (beta) $26k and $27k, 1.0 $37k. Silent and not even at the
+  keys 2 to 5 and $3k, and the stream still lasts to midnight. The new games take the autopilot 41 to 127 s, twice to three times the old ones. With the
+  words of the ladder turned to 'world' for a try, seeds 1 to 6, the day a run publishes: person 10 8 8 9 9 9 before, 10 10 10 10 10 9 with the first
+  four car games, 10 10 10 11 11 11 with the three cheeses, 11 11 11 11 11 14 with seven; beginner 11 12 12 12 12 12, then 11 12 12 12 12 14, 14 14 15 15 16 16
+  and 12 13 13 14 15 19. Big Cheese 1.0 has no measured row yet. So the build wants to go a tenth or two faster once they are in.
+## 2026-12-29: Cone Rally on the open world's engine, first numbers
+
+- **What**: three laps against five ducks. How much of what they could do the ducks do: 0.87, 0.91, 0.95 and 1 in the four cups (`games/coneRally/cups.ts` `field`);
+  one far ahead waits for him, one far behind hurries (`field.ts` `WAITS`, `FAR`). Whoever holds W is slowed before a bend he would not get round, less in each cup
+  (`race.ts` `LIFTS`: 1, 0.7, 0.5, 0.3). Out of the tip of the cone everybody comes at 22.5 m/s and 0.6 more for each who was stuck, at most 25.5, he at 1.2 more (`tip.ts`).
+- **Why**: W and steering have to be enough on the first try, and nobody is to drive alone.
+- **Expect**: a first race in company from the first bend to the line, places changing all the time.
+- **Measured** (`games/coneRally/rally.check.ts <cup> <seed>`; the beginner holds W and presses A or D all the way, a fifth of a second late): beginner 104 to 124 s in cup 1,
+  between first and sixth; 119 to 135 s in the others, mostly last. The autopilot 103 to 119 s, first to fourth. With each of its twelve bugs on it gets round
+  (`gatesShuffled` never ends, as it should; on `iceRoad` it needs twice as long).
 ## 2026-12-29: Big Cheese, the falls, the bugs and the words in one climb
 
 - **What**: a jump on the thunk within 3 m of a gap also gives him the speed the gap takes, up to 5.2 m/s (`T.run`), when the best jump is not high

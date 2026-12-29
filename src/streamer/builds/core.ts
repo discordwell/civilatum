@@ -149,12 +149,18 @@ export function reachGoal(s: TestState): void {
   s.goalAt = driveTime(s)
   const showed = showedFeatures(s)
   s.kept = configOf(s).features.filter((f) => !showed.has(f))
-  const goal = configOf(s).goal
-  // The playtest's clock says that the goal is reached; these two builds have a word of their own for it.
-  if (goal.kind === 'reach') toast(s, 'YOU WIN (probably)')
-  if (goal.kind === 'lap') toast(s, 'LAP COMPLETE')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })
-  if (goal.kind === 'reach' || goal.kind === 'lap' || goal.kind === 'stops') end(s, 'goal')
+}
+
+/** A car prototype's goal, which ends three of them. */
+export function crossLine(s: DriveState): void {
+  if (s.goalReached) return
+  const { kind } = configOf(s).goal
+  // The playtest's clock says that the goal is reached; these two builds have a word of their own for it.
+  if (kind === 'reach') toast(s, 'YOU WIN (probably)')
+  if (kind === 'lap') toast(s, 'LAP COMPLETE')
+  reachGoal(s)
+  if (kind === 'reach' || kind === 'lap' || kind === 'stops') end(s, 'goal')
 }
 
 /** Bugs on screen at this moment. */

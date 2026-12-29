@@ -9,7 +9,7 @@ import type { Dice } from '../../rng'
 import type { Action, GameState } from '../../types'
 import { TICK_SEC } from '../../types'
 import { bugsOf, complete, publishable } from '../build'
-import { buildOfTier, isMouse } from '../../../builds'
+import { buildOfTier, isMouse, lasts, onWorld } from '../../../builds'
 import { CLOCK } from '../clock'
 import { canAfford, incomeRate } from '../money'
 import { burnRate, showingTurn, startCost, ticketFor } from './jobs'
@@ -249,10 +249,11 @@ export const moneyHolds = (s: GameState, c: Coder): boolean =>
 export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   const b = s.build
   if (b.playtest || s.clock.sec - c.lastPlay < gap || b.points <= 0) return false
-  // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits. A climb's cap
+  // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits. The climb's cap
   // is there for the slowest beginner: most are over in a third of it.
   const cfg = buildOfTier(b.tier)
-  if (CLOCK.liveSec - s.clock.sec < (isMouse(cfg) ? cfg.seconds / 2 : cfg.seconds + 10)) return false
+  const sec = lasts(b.tier)
+  if (CLOCK.liveSec - s.clock.sec < (isMouse(cfg) && !onWorld(b.tier) ? sec / 2 : sec + 10)) return false
   if (!b.played.includes(b.tier) && b.tier >= 1) return true
   const fs = cfg.features
   if (fs.some((f) => bugsOf(s, f, 'known').length > 0)) return false
@@ -261,7 +262,7 @@ export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
 
 /**
  * The bot starts its playtest the tick after it asks: the engine runs headless now, its moments go out over time. It
- * stops when the playtest is gone from under it: the mouse arrived, and the car game was deleted mid-drive.
+ * stops when the playtest is gone from under it: the cheese arrived, and the car game was deleted mid-drive.
  */
 export function startedPlaytest(s: GameState, c: Coder): void {
   const pt = s.build.playtest

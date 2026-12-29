@@ -1,0 +1,106 @@
+// What the race track takes for granted of ride/: how fast the wheel leaves the kicker, and where the eye behind him stands. Each of these broke
+// once without anybody touching the track (2026-12-29).
+import { expect, it } from 'vitest'
+import { cross, dot, sub, unit } from '../../../deadwatch/ending/mesh'
+import { buildNow } from '../../land/build'
+import { MAPS } from '../../maps'
+import { create, eyeOf, step } from '../../ride'
+import type { Eye, Input, State, V3 } from '../../types'
+import { LAP, trackAt, trackNear } from './line'
+import { frameOf, racersOf, SIZES } from './racers'
+import { onTray } from './tray'
+import { atZebra } from './zebra'
+
+const w = buildNow(MAPS.island!)
+const his = (s: State): V3 => (s.fall ? s.fall.him.at : [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]])
+
+/** Somebody who holds W and keeps to the middle of the road, a key at a time. */
+function rolls(s: State): Input {
+  const { at, yaw, v } = s.ride, here = trackNear(at[0], at[2], at[1])
+  const to = trackAt(here.s + 3 + v * 0.6).at
+  const off = Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw
+  const left = Math.atan2(Math.sin(off), Math.cos(off))
+  return { drive: 1, lean: left > 0.1 ? -1 : left < -0.1 ? 1 : 0 }
+}
+/** Is he in the picture, and not just at its edge? */
+function inPicture(s: State, e: Eye, shape: number): boolean {
+  const z = unit(sub(e.aim, e.at)), x = unit(cross(z, e.up)), d = sub(his(s), e.at)
+  const k = dot(d, z) * Math.tan(e.wide / 2)
+  return k > 0 && Math.abs(dot(d, x)) < k * shape * 0.9 && Math.abs(dot(d, cross(x, z))) < k * 0.95
+}
+
+// Regression (third check, 2026-12-29): nothing led him through the giant cone, and with W alone 1 of 46 got over; the test steered.
+it('throws whoever holds W and nothing else over the gap, wherever on the road he comes from', () => {
+  for (let k = 0; k < 8; k++) {
+    const s = create(w, { seed: k + 1, ride: 'wheel', at: trackAt(24 + k * 11, k / 2 - 2) })
+    // Nobody else is on the road.
+    for (let i = 0; i < 2400 && trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s < 235; i++) {
+      for (const d of racersOf(s)?.all ?? []) d.gone = LAP * 9 + 400
+      step(w, s, { drive: 1 })
+    }
+    expect(s.moments.filter((m) => m.kind === 'fall'), `start ${k}`).toEqual([])
+    expect(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s).toBeGreaterThan(234)
+  }
+})
+
+it('keeps him in the picture on the letter tray and on the zebra, in a wide window and in a narrow one', () => {
+  for (const shape of [1.78, 0.89]) {
+    let [out, on, stood] = [0, 0, 0]
+    // Beside the STOP sign; he rolls onto the tray and lets go.
+    let s = create(w, { seed: 1, ride: 'wheel', at: { at: [260.7, 6.9, 109.9], yaw: 2.02 } })
+    for (let i = 0; i < 3600; i++) {
+      const cabinet = racersOf(s)?.all[4]
+      step(w, s, !on && cabinet?.stops === 'sign' && cabinet.waits > 40 ? { drive: 1 } : {})
+      if (onTray(s)) on++
+      if (!inPicture(s, eyeOf(w, s, shape), shape) && on) out++
+    }
+    expect(on).toBeGreaterThan(2000)
+    // On the zebra he holds himself with small taps, and they wait.
+    s = create(w, { seed: 1, ride: 'wheel', at: w.spots['rally.gate']! })
+    for (let i = 0; i < 1500; i++) {
+      const { at, yaw, v } = s.ride, d = (177 - at[0]) * Math.cos(yaw) - (89 - at[2]) * Math.sin(yaw) - v * 0.5
+      step(w, s, { drive: i % 12 < 7 && Math.abs(d) > 0.7 ? Math.sign(d) : 0 })
+      if (atZebra.eye(s, shape)) stood++
+      if (!inPicture(s, eyeOf(w, s, shape), shape)) out++
+    }
+    expect(stood).toBeGreaterThan(300)
+    expect(out, `ticks out of a picture ${shape} times as wide as high`).toBe(0)
+  }
+})
+
+/** Is a duck between the eye and his cheese? */
+function hidden(s: State, e: Eye): boolean {
+  return racersOf(s)!.all.some((r) => {
+    const f = frameOf(r), [x, z, high] = SIZES[r.who], half = [x, (high + 1) / 2, z]
+    const own = (p: V3): number[] => [f.x, f.y, f.z].map((n, k) => dot(sub(p, f.o), n) - (k === 1 ? half[1]! : 0))
+    const [a, b] = [own(e.at), own([s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]])]
+    let [from, to] = [0, 1]
+    for (let k = 0; k < 3; k++) {
+      const v = b[k]! - a[k]! || 1e-9, [u0, u1] = [(-half[k]! - a[k]!) / v, (half[k]! - a[k]!) / v]
+      from = Math.max(from, Math.min(u0, u1))
+      to = Math.min(to, Math.max(u0, u1))
+    }
+    return from < to
+  })
+}
+it('races round him and not between him and the eye, and it is over on the line', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: w.spots['rally.start']! })
+  const is = () => racersOf(s)?.race.is ?? 'none'
+  let [run, worst, all, hid] = [0, 0, 0, 0]
+  for (let i = 0; i < 60 * 150 && is() !== 'after'; i++) {
+    step(w, s, is() === 'on' ? rolls(s) : {})
+    const e = eyeOf(w, s)
+    if (is() !== 'on') continue
+    all++
+    run = !s.fall && hidden(s, e) ? run + 1 : 0
+    if (run) hid++
+    worst = Math.max(worst, run)
+  }
+  expect(is()).toBe('after')
+  expect(racersOf(s)!.race.won).toBe(true)
+  const { s: here } = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1])
+  expect(Math.min(here, LAP - here)).toBeLessThan(1)
+  // It was 20 s in one go.
+  expect(worst / 60).toBeLessThan(4)
+  expect(hid / all).toBeLessThan(0.15)
+})

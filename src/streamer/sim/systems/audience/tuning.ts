@@ -25,6 +25,9 @@ export const AUDIENCE = {
   openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
+  /** And it cannot fall under this: a beginner is safe, and sees that it moves. (Two newcomers, 2026-12-29, at a floor of 55: "stuck
+   * at 55 whatever I do", "don't know what it does".) */
+  day1Floor: 40,
   carry: 0.4,
   openMin: 30,
   openMax: 70,
@@ -77,12 +80,18 @@ export const AUDIENCE = {
   gameLook: 1.25,
   gameLookWearSec: 60,
   /**
-   * The first look is held whole for this many of the build's laps (builds ladder `seconds`) of playtesting it on
+   * The first look is held whole for this many of the build's laps (builds `lasts`) of playtesting it on
    * stream, and wears after. Regression (verify-money-w3g-r1): it wore from the first second, so by hand a first
    * playtest of Cone Rally (a 45 s lap) took interest from 77 to 44 while code on stream from the same moment held 77
    * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.
    */
   gameLookLaps: 1.5,
+  /**
+   * And for so much of a next round, where that is another one (a game on the open world's engine). Measured with a person who
+   * talks and does nothing else all of day 5: Cone Rally pays $14k as one endless round and $21k won round after round, Big Cheese
+   * 1.0 $37k either way, and not even who sits there in silence loses the stream.
+   */
+  roundLookLaps: 0.5,
   /**
    * A playtest just over still holds chat: what it was worth goes down to the autopilot's over this long. Regression
    * (money.md, 2026-12-28, by hand on days 2, 4 and 5): what one does after a test is type the fix, and over that prompt

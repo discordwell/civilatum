@@ -1,0 +1,76 @@
+import { lazy } from 'react'
+import type { Place, Site } from '../../types'
+import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
+import { hills } from '../../land/noise'
+import { river } from '../../land/river'
+import { basket } from './basket'
+import { beetle } from './beetle'
+import { bottle } from './bottle'
+import { down } from './down'
+import { folder, tea } from './folder'
+import { covers } from './gate'
+import { machine } from './hamster'
+import { life } from './life'
+import { beacon } from './light'
+import { names } from './names'
+import { pads } from './pad'
+import { throws } from './paper'
+import { ramp } from './ramp'
+import { ruler } from './ruler'
+import { screen } from './screen'
+import { sheets } from './sheets'
+import { strata } from './strata'
+import { tape } from './tape'
+import { trestles } from './trestles'
+
+const deg = Math.PI / 180
+
+/** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
+export const heap: Place = {
+  id: 'heap', file: 'Trash', x: 0, z: 0, rx: 112, rz: 112, land,
+  // What missed lies on it, the thicker the higher; between it one sees the layers.
+  paint(x, z, y) {
+    const r = outAt(x, z)
+    if (r > 94 || river(x, z).d < 14) return null
+    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.95, 0.93, 0.89] }
+    const snow = hills(x / 8, z / 8, 43) * 0.62 + hills(x / 3.4, z / 3.4, 44) * 0.38
+    if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
+    return { floor: 'card', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.7).tint }
+  },
+  // One sees far from up here.
+  light: { haze: [170, 760] },
+  layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
+  roads: [wide, gully, tea],
+  Over: lazy(() => import('./gateview')), covers,
+  *build(site: Site) {
+    site.spot('foot', 0, 98, 90 * deg)
+    site.spot('heap', 0, 98, 90 * deg)
+    site.spot('view', -12, 30, -70 * deg)
+    site.spot('roll', 3, 27, -10 * deg)
+    site.spot('land', 62, -22.6, 180 * deg)
+    site.spot('terrace', -26, -20, 250 * deg)
+    site.spot('top', -1, -6.4, 180 * deg, 73.8)
+    site.spot('pad', 0, -90, -90 * deg)
+    site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
+    for (const part of [folder, bottle, screen, pads, machine, tape, ruler]) {
+      part(site)
+      yield
+    }
+    const stands = life(site)
+    yield
+    stands.push(...sheets(site))
+    yield
+    yield* strata(site, stands)
+    yield* basket(site)
+    ramp(site)
+    yield
+    yield* names(site)
+    const receipt = down(site)
+    yield
+    trestles(site, receipt)
+    for (const part of [beetle, throws, beacon]) {
+      yield
+      part(site)
+    }
+  },
+}

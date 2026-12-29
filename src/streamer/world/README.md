@@ -1,0 +1,107 @@
+# Building a place
+
+`?game=streamer&only=world` is the island. `F` lets the eye fly (W A S D, Q, E, drag to look), `M` is the map with every spot's name, `R` begins again, and the button in the corner has maps, spots, styles, the autopilot and how finished each place is.
+
+**Ten minutes to a place of your own.** Copy this to `places/<id>/index.ts`, add it to the list in `places/index.ts`, and look at it.
+
+```ts
+import { box, hex, WORLD } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Place, type Prop } from '../../types'
+
+const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55), STUFF.card) }
+export const yard: Place = {
+  id: 'yard', file: 'yard_final', x: -126, z: 228, rx: 24, rz: 20,
+  land: (x, z, y) => y + 1,                                          // the island's height comes in, yours goes out
+  paint: () => ({ floor: 'dirt' }),                                  // null leaves the island's
+  roads: [{ id: 'yard.lane', wide: 5, points: [[-79, 157], [-104, 190], [-122, 216]] }],
+  build(site) {
+    for (let i = 0; i < 5; i++) site.put(crate, -134 + i * 3, 224, { yaw: i })
+    site.spot('view', -126, 240, Math.PI / 2)
+  },
+}
+```
+
+- **Directions:** x east, z south, y up, metres. A thing faces +x; `yaw` 0 looks east, `Math.PI / 2` north. The sea is y = 0.
+- **Ground:** your `land` runs into the island's over the last 14 m of the rectangle. Within 182 m of the middle the ring road rules, whatever a rectangle says. NaN is a hole: every 2 m square that touches such a point is open.
+  Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land. He gets under the land through a hole and in no other way (`ride/walls.ts` `keepOver`).
+- **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
+  becomes a bridge over water. `wides` and `banks` change it from point to point. A height of its own holds only up to the next point that has one: give the end that has to meet something two of them.
+- **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
+  It holds him in a bend of 30 m and more, at the ten metres a second he does downhill; in a tighter one he is out of it before it has turned him. A rope beside it is the body of an actor with `gives: true` (`places/trail/low.ts`).
+- **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself. With `clear: true` it is lent only while nothing stands
+  between it and him: say so wherever something of yours is as tall as he is. Draw it up for a wide window: in a narrow one it opens up and turns to him by itself, unless your `eye` takes the `shape` as well.
+  between it and him: say so wherever something of yours is as tall as he is.
+- **Somebody as large as a house who drives:** `hides(me)` of his actor gives the boxes the eye makes way for before he is there (`places/exit/family.ts`). A hat on top of something: `find(..., { climb: true })` is only for whoever stands up there.
+- **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
+- **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
+  plainer shapes, left out one goes through it. Something narrow he goes under (a footbridge) is a Prop without `solid`, which goes thin before him, and its shape `{ solid: 'only', airy: true }`, which the eye looks through. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
+- **Things to knock over:** `site.loose(CONE, x, z)` with `CONE CARTON PIN BARREL TYRE BALL` of `ride/things.ts`; they stack, and a wall of them stands for ever and bursts. `loosen(w, s, i, { at, v, w })` (`ride/loose.ts`) sets one anywhere, `home(s, i)` puts it back.
+- **Somebody else in a car:** `rival({ id, way, model, skill, from, draw })`, `ride/rival.ts`: he follows a `Way`, is bumped off it and comes back. `addCar(name, spec)` (`ride/cars.ts`) makes a car of your own, `castPose(car)` (`ride/stance.ts`) stands a vehicle of `cast/` on its wheels.
+- **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
+
+**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
+`world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way (`land/land.check.ts island 5` starts it five times and takes the best: this Mac is never quiet).
+
+**What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn
+strokes over your colour, measured in metres on still shapes and in the prop's own frame on copies; on an `actor` they stay plain, or they would swim. `glow` shines through the haze, `flat` takes no light, ten more than one of the first five is pale scenery. Grass grows by
+itself wherever the floor is `grass` and nothing lies on it. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. A map's `weather` and a place's `light` are painted as given; `LIGHTS` has one that suits each style.
+
+**What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
+what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
+at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
+
+## What every place uses (`isle/`)
+
+- **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 3 m and
+  slower than 10 m/s, sits on top of the hats and points along the roads to the spot `to` (by itself, from the net of roads). `draw(sink, pose)` draws him in the origin, looking along +x; `isle/pose.ts` says what is in `pose` and `isle/people/granny.ts`
+  is an example. `want(sink)` is the picture in his bubble. A rule of his own for getting on: `boards(me, s, w, far)`. Something of his own while he waits: `step`. `brought(s, 'grandma')` says whether she is there.
+  When she gets off he stops for 2.5 s and the eye shows both of them (`HALT`, `isle/eyes.ts`): keep the ground round `to` level and in sight.
+- **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
+- **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
+- **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. `isle/Arcade.tsx` plays the game itself over the whole picture (`State.inside`: the keys and Esc are that game's); the moment `machine` says which. The round is saved in the island's state and goes by its clock and keys (`isle/round.ts`).
+- **What is saved:** everything in `State`, and people are in the middle of a run when a new version comes. A field you add to what `begin` returns, of a game or an actor, is filled in from there (`saved.ts`); one inside a list, or one that `begin` leaves null, is not: read that with a `??`. What
+  breaks all the same begins anew where he stood (`breaks.tsx`, `builds/worldGame.ts`).
+- **The gate:** the ring sets the six folders up. A folder elsewhere: `gate(site, name, x, z, yaw, tint)`.
+- **Out of the sky:** `fallIn(s, x, z)` from `isle/sky.ts`: 180 m above that point, six seconds, steered; he leaves a hole in his shape. For whoever falls out of the world.
+- **Something narrow** he goes through (a gate, a tunnel, a door): `narrow({ x, z, yaw, wide, long, low })` in `isle/eyes.ts`, called in `build`: the eye comes round behind him before it, and stays lower than `low` in there.
+- **A hole in the ground:** `Place.holes`, points of the land's grid (4 m apart) that are not there, with the height at which the ground would be.
+- **Does everybody get there?** `isle/lift.check.ts [who] [seed]`: somebody takes each passenger where he points. `isle/tour.check.ts [minutes] [seed]`: the autopilot's round, and where nothing happens for ten seconds.
+- **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`.
+- **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
+- **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
+- **On arriving:** the card with your `file` on it comes by itself, once.
+- **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
+
+## How it sounds (`noise/`)
+
+- You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.
+- Everything else is a moment: `say(s, 'tonk', 1, at)`. If the word is one of the names on `?game=streamer&only=world-noise` ("Every sound by its name"), it is heard, from where it happens, as loud as `power` says. A word of your own: one line in `noise/kinds.ts`.
+- `say(s, 'knock', 1, at, hard, 'pin')`: a thing is hit (cone pin box barrel tyre sign glass duck door brick ball can plank case pot fence sack spring wire bell stone water). Loose things do it by themselves, by `LooseKind.noise`.
+- `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time.
+- `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
+- `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
+## What is written (`signs/`)
+
+`?game=streamer&only=world-signs` shows all of it, and one can type.
+
+- **A sign:** `sign(site, 'MAX 5 m', 'red', x, z, { yaw })`. It is as big as its text; a small one flies off when he hits it, a big one stands on solid posts. Kinds: `card wood arrow green yellow red label banner tape note file paper roll` (`signs/kinds.ts`).
+  With it: `high` (metres a capital is high), `wide` (metres before it breaks), `post` (how high its lower edge is, on a stick or posts of its own; 0: no foot, its middle is at the origin and its back to the wall, and a label hangs down from there), `under` (a scrap
+  below it), `bite`, `tint`. `label tape note paper` have no foot unless you give them a `post`: in the open they need one. `\n` breaks; an arrow's line that begins with `←` points left.
+  `board(text, kind, look)` is the same as a `Prop`, for an actor or a wall; its `.loose` is a `LooseKind`.
+- **On anything else:** `write(sink, frame, text, { high, colour, wide, crowd, long })`: the frame lies in the surface, x to the right as one reads, z to whoever reads. `measure(text, high)` is the room it takes. All of ASCII and `→←↑↓✓✗♥▣▲▼`.
+- **The name of a game, to go through:** `title(site, ['CAR', 'GAME (1)'], 'card', { x, z, yaw, update: 'UPDATE 2: NOW WITH SNOW' })`, `yaw` the way it faces. Kinds: `card dots cones hop cases cheese`. With `wide` and `tall` (metres of room) longer words break into rows and get smaller until they fit; all of 22 m is in a wide picture until he is nearly there, 12 m in one of 527 x 593. The sticker (`update`) sits between the last two rows and hides no letter. It returns where each letter stands. The first touch sends all of it off; for each letter
+  the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`. Those of `dots` fly apart into their dots.
+- **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words; whoever is not in the picture is heard from its edge), both with `card={cardOf(seen, w, shot)}` (`signs/room.ts`) where the arrival card may be up, `<Ink text high />`
+  (`signs/ink.tsx`: the marker hand in HTML).
+
+## From the plate (`places/plate/`), for whoever needs it
+
+- **Cut out of a sheet:** `cutout(sink, frame, outline, { thick, front, edge, holes, bevel })` in `shape.ts`: any outline, with holes; `traced(path, k)` makes outlines of an SVG path. `board`, `sheet`, `word` in `card.ts`.
+- **A sheet that falls over:** `site.actor(flat({ id, at, yaw, wide, high, draw, next, door, back }))`, `flat.ts`; `fell(w, s, id, way)` and `raise(s, id)`.
+- **Toy bricks:** `bricks(site, low, high, colour)` and `slope(site, 'x', mid, wide, from, to, foot, colour)`, `bricks.ts`.
+- **The arrow:** `pointer(sink, tip, shot, { press, ground })`, `hourglass`, `marked` (the dashed frame), `gone` (the dotted one), `pointer.ts`.
+- **Carrying a loose thing:** `place(s, i, at, q, true)` in `letters.ts`; while its `held` is true nothing touches it.
+- **What one can do to him** (`ride/fling.ts`, all from `ride/index.ts`): `throwHim`, `throwOff`, `leapUp`, `shoot` (a cannon, any end), `catchHim`, `board` (onto a rail). A body throws him with `bounce`, carries him with `v` and `turn`. `s.held` takes him out of the
+  engine's hands, `s.frozen` stops everybody else, `s.odd` changes his rules.
+- **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
+- **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.

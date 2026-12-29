@@ -1,7 +1,9 @@
-// The data shapes of VIBESLOP's builds. A build is one of two games: the car prototypes, a configuration of the driving
-// engine each, and the mouse on its cheese (src/streamer/roll/). A bug is a named switch, a playtest's state is plain
-// JSON, and a playtest ends in one report: the only thing the stream simulation reads.
+// The data shapes of VIBESLOP's builds. A build runs on the engine ladder.ts ENGINE names: on the open world's
+// (src/streamer/world/), or still on its old one, the car prototypes' driving engine or the climb (src/streamer/roll/). A
+// bug is a named switch, a playtest's state is plain JSON, and a playtest ends in one report: the only thing the stream
+// simulation reads.
 import type { CourseId, State as Roll } from '../roll/types'
+import type { Spot, State } from '../world/types'
 import type { Quat, Vec3 } from './math'
 import type { ChaseView } from './picture'
 
@@ -15,7 +17,7 @@ export type BuildId = CarBuild | MouseBuild
 
 /** A feature: what a terminal builds, what holds bugs, what a playtest stamps. */
 export type FeatureId =
-  // the car prototypes, deleted when the mouse arrives
+  // the car prototypes, deleted when the cheese arrives
   | 'wagon'
   | 'car'
   | 'track'
@@ -24,7 +26,7 @@ export type FeatureId =
   | 'family'
   | 'packing'
   | 'storm'
-  // the mouse
+  // the mouse on his cheese
   | 'wheel'
   | 'mouse'
   | 'balance'
@@ -190,7 +192,7 @@ interface BuildBase {
   tagline: string
   /** Everything this build has. */
   features: readonly FeatureId[]
-  /** The playtest's cap in seconds of play (packing does not count). */
+  /** On its old engine: the playtest's cap in seconds of play (packing does not count). A game of the open world has none. */
   seconds: number
 }
 /** A car prototype: a configuration of the driving engine. */
@@ -436,6 +438,14 @@ export type Moment =
   | { kind: 'save'; t: number; weight: number }
   /** A jump on the thunk of the missing wedge: it flies. */
   | { kind: 'thunk'; t: number; weight: number }
+  /** He found a hat, which is his from now on. */
+  | { kind: 'hat'; t: number; hat: string; weight: number }
+  /** He came to a place of the open world for the first time in this playtest; `file` is its name in the trash. */
+  | { kind: 'place'; t: number; file: string; at: Spot; weight: number }
+  /** Something else worth a look: the open world has more of them than chat has words for. */
+  | { kind: 'wow'; t: number; weight: number }
+  /** Nobody sees this: what the game wants to have again in its next playtest (world/types.ts Game keep). */
+  | { kind: 'memory'; t: number; memory: unknown; weight: 0 }
 
 /** A line the HUD shows for a moment. */
 export interface Toast {
@@ -468,6 +478,8 @@ export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit' | 'held'
 export interface GoalProgress {
   have: number
   need: number
+  /** What is counted, in a word: 'cones'. Left out, the build's goal says it. */
+  unit?: string
 }
 
 /** What a playtest keeps whichever game it runs: what broke, what the player filed, and what the goal stamps. */
@@ -604,10 +616,45 @@ export interface DriveState extends TestState {
   stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number; falls: number }
 }
 
-export type PlayState = DriveState | MouseState
+/** A playtest of a game on the open world's engine: that engine's state, and what the stream keeps beside it (worldGame.ts). */
+export interface WorldTest extends TestState {
+  world: State
+  progress: GoalProgress
+  /** Falls the stream has been told of, and the longest in metres. */
+  falls: number
+  longestFall: number
+  /** The fall he is in: when it began, how far down he has been, and whether the stream knows. */
+  falling: { tick: number; low: number; told: boolean } | null
+  /** Places he has come to. */
+  been: string[]
+  /** Moments let go of, oldest first: a playtest with no end keeps the latest only. */
+  forgot: number
+  /** When the stream was last told of something that has no name. */
+  wowAt: number
+  /** What the game last wanted to have again, as JSON. */
+  memory: string
+}
+
+export type PlayState = DriveState | MouseState | WorldTest
+
+/** What the run brings into a game on the open world's engine. */
+export interface Carried {
+  /** How often this build's goal has been reached before: the next round is another one. */
+  level?: number
+  /** Hats found so far, from the bottom up. */
+  hats?: readonly string[]
+  /** Where he goes on; left out, where the map begins. */
+  at?: Spot | null
+  /** How much of each place is in colour (world/types.ts Look). */
+  finish?: Readonly<Record<string, number>>
+  /** What the same game wanted to have again (Game keep): a best time. */
+  memory?: unknown
+  /** Up to eight of those who type in chat. */
+  names?: readonly string[]
+}
 
 /** What the simulation hands a playtest: which build, with which bugs switched on. */
-export interface PlaytestInput {
+export interface PlaytestInput extends Carried {
   tier: Tier
   seed: number
   /** Every bug still unfixed (hidden or known). Bugs of features this build lacks are ignored. */

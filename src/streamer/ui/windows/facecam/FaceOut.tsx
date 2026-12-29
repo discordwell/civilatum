@@ -14,18 +14,51 @@ import { YouFace } from '../../senses/YouFace'
 import { HUES, Words } from '../chat/Line'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
+import { lineNow, tDoes } from '../../line'
+import type { LineNow } from '../../line'
+import { useSayLine } from '../../say'
 import './facecam.css'
 
-/** The keys that help, at the foot of the bubble's place. */
+/** The keys that help, at the foot of the bubble's place. T is an empty bubble that waits for his words. */
 function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
   if (!hint) return null
-  return hint === 'faces' ? (
-    <span className="sm-face-hint">
-      <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+  if (hint === 'faces')
+    return (
+      <span className="sm-face-hint">
+        <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+      </span>
+    )
+  if (hint === 'ad' || hint === 'guest')
+    return (
+      <span className="sm-face-hint" data-t={hint}>
+        <kbd className="sm-cap">T</kbd>
+        {hint === 'ad' ? <b className="sm-qa-ad">#ad</b> : 'answers'}
+      </span>
+    )
+  return (
+    <span className="sm-face-hint opens" data-t="line">
+      <kbd className="sm-cap">T</kbd>
+      {hint === 'name' ? 'shout out' : 'talk'}
+      <i className="sm-caret" />
     </span>
-  ) : (
-    <span className="sm-face-hint">
-      <kbd className="sm-key">T</kbd> talk
+  )
+}
+
+/** The line that T opened: his own words as he types them, or the ready-made ones in grey. */
+function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) {
+  const at = name && ready ? ready.indexOf(name) : -1
+  return (
+    <span className={`sm-line${picked ? ' picked' : ''}`} data-line>
+      <span>
+        {typed}
+        {!picked && <i className="sm-caret" />}
+        {ready !== null && (
+          <span className={picked ? undefined : 'ready'}>
+            {at < 0 ? ready : <>{ready.slice(0, at)}<b className="sm-rb">{name}</b>{ready.slice(at + name!.length)}</>}
+          </span>
+        )}
+      </span>
+      <kbd className="sm-cap">{typed ? '↵' : 'T'}</kbd>
     </span>
   )
 }
@@ -50,7 +83,12 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
         </b>{' '}
         <Words text={text} at={{ seed: s.seed, id }} />
       </span>
-      {t && <kbd className="sm-cap">T</kbd>}
+      {t && (
+        <span className="sm-qa-t" data-t="answer">
+          <kbd className="sm-cap">T</kbd>
+          answers
+        </span>
+      )}
     </span>
   )
 }
@@ -71,9 +109,10 @@ function toTheSide(s: GameState): boolean {
  */
 function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
+  const types = s.senses.line.open !== null
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
-  if (!e) return null
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={!types && tDoes(s) === 'answer'} /></span>
+  if (!e || types) return null
   const who = s.lights.on ? null : e.asker
   // With a guest or a light's word over your head a sponsor's sign goes into the bubble.
   const low = onCall(s) || s.lights.on !== null
@@ -93,7 +132,11 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
 
 /** Over your head, or beside it: what you say, or what helps. */
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
-  const says = (
+  useSayLine(s)
+  const line = lineNow(s)
+  const says = line ? (
+    <TypedLine line={line} />
+  ) : (
     <>
       <FaceBubble now={now} />
       <FaceHint hint={now.hint} />

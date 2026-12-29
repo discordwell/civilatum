@@ -1,0 +1,119 @@
+import { atIn, box, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { at, block, gold, ink, lathe, line, metal, oak, puff, red, sides, teal, wheat, white } from '../../../roll/props/kit'
+import { cheer, confetti, rays } from '../../isle/finds'
+import { say } from '../../ride'
+import { STUFF, type Actor, type Body, type Site, type V3 } from '../../types'
+import { along } from './road'
+
+// The tower with the bell. A sprung board, and a tin can on a rail: jump on the board and up it goes, a tap 4 m, a held jump 9,
+// one on the thunk all 14. DING. It teaches the thunk to whoever goes right at the first crossing.
+
+const TALL = 14, G = 19
+interface BellMe { on: boolean; y: number; v: number; press: number; rung: number; best: number }
+
+export function bell(site: Site): void {
+  // Its board lies on the inner half of the road: whoever keeps right rolls over it, and wonders. The tower stands beside it.
+  const { x, z, yaw } = along(1012, 8)
+  const on = along(1012, 3.6)
+  const f = turned([x, site.land(on.x, on.z), z], yaw + Math.PI / 2)
+  const pad = at(f, [4.4, 0.02, 0])
+  // It stands there for good: the eye has to know of it, and goes round it.
+  site.draw((s) => box(s, { ...f, o: atIn(f, [0, TALL / 2, 0]) }, [0.55, TALL / 2, 0.55], metal), { solid: 'only', floor: 'metal' })
+  const me: Actor<BellMe> = {
+    id: 'bell', at: f.o, wakes: 130, seen: 260,
+    begin: () => ({ on: false, y: 0, v: 0, press: 0, rung: 0, best: 0 }),
+    step(m, s) {
+      m.press *= 0.86
+      const [dx, dz] = [s.ride.at[0] - pad.o[0], s.ride.at[2] - pad.o[2]]
+      const over = !s.fall && !s.ride.air && Math.abs(dx * pad.x[0] + dz * pad.x[2]) < 1.7 && Math.abs(dx * pad.z[0] + dz * pad.z[2]) < 1.7
+      // Only rolled over, the can gives a hop: there is something to find out here.
+      if (over && !m.on && m.y <= 0) {
+        m.press = 0.4
+        m.v = Math.sqrt(2 * G * 0.8)
+        say(s, 'board', 1, pad.o, 0.2, 'bell')
+      }
+      m.on = over
+      if (m.y <= 0 && m.v <= 0) return
+      m.v -= G / 60
+      m.y += m.v / 60
+      if (m.y >= TALL - 1.1 && m.v > 0) {
+        m.y = TALL - 1.1
+        m.v *= -0.25
+        m.rung = s.tick
+        say(s, 'ding', 5, atIn(f, [0, TALL, 0]), 1, 'bell')
+      }
+      if (m.y > 0) return
+      m.y = 0
+      say(s, 'can', 1, f.o, Math.min(1, -m.v / 16), 'bell')
+      m.v = m.v < -5 ? -m.v * 0.3 : 0
+    },
+    body: () => [
+      { shape: 'box', f: { ...pad, o: atIn(pad, [0, 0.1, 0]) }, half: [1.7, 0.14, 1.7], floor: 'wood' },
+    ] as Body[],
+    hit(m, i, hard, s) {
+      if (i !== 0 || hard < 2.2 || (s.ride.kind === 'wheel' && s.ride.at[1] < f.o[1] + 0.1)) return
+      m.press = 1
+      m.on = true
+      const high = Math.min(TALL + 1, 4 + Math.max(-2.5, (hard - 4.2) * 2.2) + s.hats.length * 0.3)
+      m.v = Math.max(m.v, Math.sqrt(2 * G * Math.max(0.6, high)))
+      m.best = Math.max(m.best, high)
+      say(s, 'board', 2, pad.o, Math.min(1, hard / 9), 'bell')
+    },
+    draw(m, sink, s, shot) {
+      tower(sink, f, pad, m, s.tick)
+      const t = (s.tick - m.rung) / 100
+      if (!m.rung || t >= 1) return
+      const o = atIn(f, [0, TALL, 0])
+      rays(sink, o, shot, t, s.tick / 60, 6)
+      confetti(sink, o, t, m.rung, 50)
+      cheer(sink, s, shot, t, m.rung)
+    },
+  }
+  site.actor(me)
+  const from = along(985, 3.6)
+  site.spot('bell', from.x, from.z, from.yaw)
+}
+
+const bands = [teal, wheat, gold, hex(0xff8a1e), red]
+function tower(s: Sink, f: Frame, pad: Frame, m: BellMe, tick: number): void {
+  // A tall board that gets hotter towards the top, with a rail for the can.
+  for (let i = 0; i < 5; i++) {
+    const h = (TALL - 1.4) / 10
+    block(s, at(f, [0, 0.9 + h + i * h * 2, 0]), [0.12, h, 0.78 - i * 0.05], bands[i], 0.05)
+    for (const k of sides) block(s, at(f, [0, 0.9 + h + i * h * 2, k * (0.86 - i * 0.05)]), [0.18, h, 0.1], white, 0.03)
+    // A stroke for each metre, longer where a jump ends.
+    for (let j = 0; j < 3; j++) box(s, at(f, [0.13, 0.9 + h * (0.35 + j * 0.65) + i * h * 2, 0.45]), [0.02, 0.035, j === 1 ? 0.24 : 0.13], ink)
+  }
+  line(s, f, [0.24, 0.6, 0], [0.24, TALL - 0.9, 0], 0.05, metal, 6)
+  block(s, at(f, [0, 0.42, 0]), [0.9, 0.42, 1.3], oak, 0.1)
+  // Lamps up both sides: they light as the can goes by.
+  for (let i = 0; i < 9; i++) for (const k of sides) {
+    const y = 1.6 + i * 1.36
+    const lit = m.y + 1 > y
+    puff(s, at(f, [0.2, y, k * (0.86 - i * 0.028)]), [0.12, 0.12, 0.12], lit ? hex(0xfff2a0) : hex(0xb98a5a), 6, lit ? STUFF.glow : 1)
+  }
+  // The can.
+  const can = at(f, [0.42, 1.0 + m.y, 0], 0, 0, m.v * 0.01)
+  lathe(s, can, [[-0.32, 0.27, metal], [-0.26, 0.29, red], [0.2, 0.29, metal], [0.27, 0.27]], red, 12, 1)
+  box(s, at(can, [0.28, -0.03, 0]), [0.02, 0.13, 0.16], white)
+  // The bell swings when it was hit.
+  const t = (tick - m.rung) / 60
+  const swing = m.rung && t < 4 ? 0.5 * Math.sin(t * 11) * Math.exp(-t * 1.1) : 0
+  const hung = at(f, [0.2, TALL + 0.75, 0], 0, 0, swing)
+  line(s, f, [0, TALL - 0.6, 0.0], [0.05, TALL + 1, 0], 0.09, oak, 6)
+  line(s, f, [-0.05, TALL + 0.95, 0], [0.35, TALL + 0.95, 0], 0.08, oak, 6)
+  lathe(s, hung, [[-1, 0.86], [-0.88, 0.84], [-0.5, 0.55], [-0.12, 0.42], [0.04, 0.16]], gold, 16, 1)
+  puff(s, at(hung, [Math.sin(swing * 3) * 0.2, -1.02, 0]), [0.17, 0.2, 0.17], ink, 8)
+  // The board one lands on, on two springs, with a target on it.
+  const press = m.press * 0.2
+  const lid = within(pad, turned([0, 0.22 - press, 0], 0))
+  for (const u of [-1, 1]) for (const v of [-1, 1]) lathe(s, at(pad, [u * 1.2, -0.05, v * 1.2]), [[0, 0.17], [0.22 - press, 0.17]], metal, 7, 1)
+  block(s, lid, [1.7, 0.07, 1.7], red, 0.05)
+  for (const [r, c, y] of [[1.35, white, 0.075], [0.95, red, 0.085], [0.5, white, 0.095]] as const) lathe(s, at(lid, [0, y, 0]), [[0, r], [0.006, r]], c, 20, 0, 'top')
+  line(s, f, [0.9, 0.2, 0], atInv(f, pad), 0.07, metal, 6)
+}
+const atInv = (f: Frame, g: Frame): V3 => {
+  const d = [g.o[0] - f.o[0], g.o[1] - f.o[1], g.o[2] - f.o[2]]
+  const k = (a: V3): number => a[0] * d[0] + a[1] * d[1] + a[2] * d[2]
+  return [k(f.x) - 1.6, k(f.y) + 0.2, k(f.z)]
+}
