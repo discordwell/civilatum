@@ -12,7 +12,10 @@
 .roll-keys.off { opacity: 0 }
 .roll-keys li {
   padding: 6px 12px 8px;
-  font: 600 15px/1.35 system-ui, sans-serif;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
   color: #fff1cf;
   background: rgb(37 29 49 / 0.82);
   border-radius: 10px;
@@ -21,7 +24,10 @@
   display: inline-block;
   min-width: 1.5em;
   padding: 3px 7px;
-  font: 700 0.95em/1.2 system-ui, sans-serif;
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 800;
+  line-height: 1.2;
   text-align: center;
   color: #291d30;
   background: #fff0d2;
@@ -37,4 +43,23 @@
   0%, 35%, 100% { transform: none }
   45%, 75% { transform: translateY(2px); box-shadow: 0 0 #ae8a81 }
 }
-@media (prefers-reduced-motion: reduce) { .roll-keys li[data-now] kbd { animation: none } }
+/* He tips: the one key that saves him, under him. */
+.roll-save {
+  position: absolute;
+  left: 38%;
+  bottom: 13%;
+  min-width: 1.5em;
+  padding: 6px 14px 8px;
+  font-family: inherit;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  color: #291d30;
+  background: #fff0d2;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 5px #ae8a81, 0 12px 26px rgb(0 0 0 / 0.4);
+  animation: roll-press 0.36s infinite;
+}
+@media (prefers-reduced-motion: reduce) { .roll-keys li[data-now] kbd, .roll-save { animation: none } }

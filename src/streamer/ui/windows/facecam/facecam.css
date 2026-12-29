@@ -456,6 +456,13 @@ svg[data-cut] {
   line-height: 1;
   white-space: nowrap;
 }
+.sm-mood small {
+  display: block;
+  margin-top: 0.12em;
+  font-size: max(12px, 0.42em);
+  font-weight: 800;
+  font-stretch: 100%;
+}
 /* Over the middle of your head, and all of it on the stream. */
 .sm-mood.over {
   right: auto;

@@ -1,6 +1,7 @@
 // You, cut out over the stream like a VTuber, with what you say in a bubble; under a light, the mood it wants.
 // (user, 2026-12-14) "This is you": the cartoon wearing the player's expression. The player's video is never drawn.
 import type { CSSProperties } from 'react'
+import { onAir } from '../../../sim/systems/desk'
 import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
@@ -177,6 +178,14 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   )
 }
 
+/** What the light is about, where it is off the stream: a newcomer was to be THRILLED over the mail and had no idea at what (2026-12-29). */
+function about(s: GameState): string | null {
+  const l = s.lights.on
+  if (l?.cue !== 'crash' && l?.cue !== 'oneshot') return null
+  const t = s.agents.terminals.find((x) => x.scene)
+  return !t || (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0 ? null : `claude ${t.id} ${l.cue === 'crash' ? 'crashed' : 'did it in one'}`
+}
+
 const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '–' } } as const
 
 /**
@@ -186,13 +195,16 @@ const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS',
 export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn?: boolean }) {
   const l = s.lights.on
   if (!l || l.cue === 'lesson') return null
-  const w = WANTS[l.feeling]
+  const w = WANTS[l.feeling], why = about(s)
   const at = over && ({ '--mid': `${over.x + over.w / 2}px`, '--over': `${over.w}px` } as CSSProperties)
   const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
   return (
     <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}`} style={at} role="status" data-mood={l.feeling}>
       <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
-      {l.face === 'right' ? 'HOLD IT' : w.word}
+      <span>
+        {l.face === 'right' ? 'HOLD IT' : w.word}
+        {why && <small>{why}</small>}
+      </span>
       {l.face !== 'right' && <kbd className="sm-cap">{w.key}</kbd>}
     </div>
   )
