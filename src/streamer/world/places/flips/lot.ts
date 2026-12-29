@@ -1,0 +1,237 @@
+import type { RGB, V3 } from '../../../deadwatch/ending/mesh'
+import type { Actor, Rail, Site } from '../../types'
+import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
+import { arrows, C, lattice, patch, slab, stops, way, type Stop } from './shapes'
+
+// What stands still in the park and carries one: the rim, the deck, two slides, the ramp, the loop, the half pipe.
+
+/** A way straight along x, whose height and slope `line` gives. */
+const straight = (x0: number, x1: number, z: number, n: number, line: (x: number) => { y: number; m: number }): Stop[] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const x = ((x1 - x0) * i) / n
+    const { y, m } = line(x)
+    const l = Math.hypot(1, m)
+    return { o: [x0 + x, F + y, z], up: [-m / l, 1 / l, 0], right: [0, 0, 1] }
+  })
+
+export function deck(site: Site): void {
+  const { x0, x1, z0, z1, high } = DECK
+  const y = F + high
+  // On top one stands on planks; below nobody gets in.
+  site.draw((s) => {
+    const n = 16
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [z0 + ((z1 - z0) * i) / n, z0 + ((z1 - z0) * (i + 1)) / n]
+      slab(s, x0, x1, y - 0.3, y, a, b, i % 2 ? C.blue : C.pale)
+    }
+  }, { solid: true, floor: 'wood' })
+  site.draw((s) => slab(s, x0 + 0.1, x1 - 0.1, F - 0.2, y - 0.3, z0 + 0.1, z1 - 0.1, C.dark), { solid: 'only', floor: 'metal' })
+  site.draw((s) => {
+    lattice(s, [x1, z1], [x1, DOWN.line - DOWN.half], F, y - 0.3, 1, 3)
+    lattice(s, [x1, DOWN.line - DOWN.half], [x1, DOWN.loop + DOWN.half], F, y - 0.3, 8, 3)
+    lattice(s, [x0, z0], [x0, z1], F, y - 0.3, 12, 3)
+    lattice(s, [x0, z0], [x1, z0], F, y - 0.3, 3, 3)
+    lattice(s, [x0, z1], [x1, z1], F, y - 0.3, 3, 3)
+    for (let i = 1; i < 4; i++) slab(s, x0 + 0.5, x1 - 0.5, F, y - 0.4, z0 + 12 * i, z0 + 12 * i + 0.3, C.dark)
+  })
+  // A rail on the side where there is nothing to fall into, and at the far end.
+  site.draw((s) => {
+    const post = (x: number, z: number) => slab(s, x - 0.12, x + 0.12, y, y + 1.1, z - 0.12, z + 0.12, C.white)
+    for (let i = 0; i <= 12; i++) post(x0 + 0.15, z0 + 0.15 + ((z1 - z0 - 0.3) * i) / 12)
+    for (let i = 1; i <= 2; i++) post(x0 + ((x1 - x0) * i) / 3, z0 + 0.15)
+    slab(s, x0, x0 + 0.3, y + 0.85, y + 1.12, z0, z1, C.red)
+    slab(s, x0, x1, y + 0.85, y + 1.12, z0, z0 + 0.3, C.red)
+  }, { solid: true, floor: 'metal' })
+
+  site.draw((s) => {
+    const [n, long] = [20, UP.z0 - UP.z1]
+    const m = high / long
+    const l = Math.hypot(1, m)
+    const st: Stop[] = Array.from({ length: n + 1 }, (_, i) => ({ o: [(UP.x0 + UP.x1) / 2, F + (high * i) / n, UP.z0 - (long * i) / n], up: [0, 1 / l, m / l], right: [1, 0, 0] }))
+    way(s, st, { half: (UP.x1 - UP.x0) / 2, down: F - 0.2 })
+    arrows(s, st, [4, 10, 16], 1.3, 0.6)
+  }, { solid: true, floor: 'wood' })
+
+  for (const z of [DOWN.line, DOWN.loop]) site.draw((s) => {
+    const st = straight(DOWN.x0, DOWN.x1, z, 18, slide)
+    way(s, st, { half: DOWN.half, down: F - 0.2 })
+    arrows(s, st, [6, 10, 14], 2, 1)
+  }, { solid: true, floor: 'wood' })
+}
+
+export function ramp(site: Site): void {
+  const st = straight(RAMP.x0, RAMP.x1, RAMP.z, 16, kick)
+  site.draw((s) => {
+    way(s, st, { half: RAMP.half, down: F - 0.2, lip: true })
+    arrows(s, st, [4, 8, 12], 2, 1.1)
+  }, { solid: true, floor: 'wood' })
+}
+
+// ---- the loop
+
+/** Its line, from its way in to its way out. */
+const round = ((): { points: V3[]; ups: V3[] } => {
+  const n = 32
+  const [points, ups]: [V3[], V3[]] = [[], []]
+  const { x, z0, z1, r } = LOOP
+  for (const d of [-9, -6, -3]) (points.push([x + d, F + 0.05, z0]), ups.push([0, 1, 0]))
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 2 * Math.PI
+    // It goes over to the other side mostly while it is high up.
+    const u = i / n
+    const over = u * u * (3 - 2 * u)
+    points.push([x + Math.sin(a) * r, F + 0.05 + r * (1 - Math.cos(a)), z0 + (z1 - z0) * over])
+    ups.push([-Math.sin(a), Math.cos(a), 0])
+  }
+  for (const d of [3, 6, 9]) (points.push([x + d, F + 0.05, z1]), ups.push([0, 1, 0]))
+  return { points, ups }
+})()
+/** Who is fast enough is carried round. Who is not rolls up a little way and back out again. */
+export const LOOPS: readonly Rail[] = [
+  { id: 'flips.loop', kind: 'loop', reach: 2.4, speed: 11.5, push: 15, ...round },
+  { id: 'flips.loop.slow', kind: 'loop', reach: 2.4, speed: 2, ...round },
+]
+
+/** Whoever was too slow for it rolls back out, W or no W, and looks at you. */
+const tooSlow: Actor<{ back: boolean }> = {
+  id: 'flips.slow', at: [LOOP.x, F, LOOP.z0], wakes: 60,
+  begin: () => ({ back: false }),
+  step(me, s) {
+    if (s.rail?.id !== LOOPS[1].id) return void (me.back = false)
+    if (s.rail.v < 0) me.back = true
+    if (me.back) s.rail.v = Math.min(s.rail.v, -1.4)
+  },
+  draw() {},
+}
+
+export function loop(site: Site): void {
+  for (const r of LOOPS) site.rail(r)
+  site.actor(tooSlow)
+  const st = stops(round.points, round.ups)
+  site.draw((s) => {
+    way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.ink })
+    arrows(s, st, [2, 6, 36], 1.2, 0.9)
+  })
+  // Two legs hold it up from outside, clear of the way in and the way out.
+  site.draw((s) => {
+    for (const k of [-1, 1]) {
+      const x = LOOP.x + k * (LOOP.r + 1.1)
+      const z = k < 0 ? LOOP.z1 - 0.2 : LOOP.z0 + 0.2
+      slab(s, x - 0.35, x + 0.35, F - 0.2, F + LOOP.r + 1.6, z - 0.35, z + 0.35, C.red)
+      slab(s, x - 1, x + 1, F - 0.2, F + 0.4, z - 1, z + 1, C.dark)
+      slab(s, Math.min(x, x - k * 1.6), Math.max(x, x - k * 1.6), F + LOOP.r - 0.35, F + LOOP.r + 0.35, z - 0.35, z + 0.35, C.red)
+    }
+  }, { solid: true, floor: 'metal' })
+}
+
+// ---- the rim
+
+/** The edge of the floor, going round: a point, and the way out there. It begins and ends at the gate. */
+function outline(): { x: number; z: number; n: readonly [number, number] }[] {
+  const { x, z, half: [hx, hz], round: r } = LOT
+  const out: { x: number; z: number; n: readonly [number, number] }[] = []
+  const put = (cx: number, cz: number, a: number) => out.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, n: [Math.cos(a), Math.sin(a)] })
+  const [w, e, n, s] = [x - hx + r, x + hx - r, z - hz + r, z + hz - r]
+  const gate = Math.atan2(GATE.z - s, GATE.x - w)
+  const gap = GATE.wide / 2 / r
+  const arc = (cx: number, cz: number, from: number, to: number) => {
+    const steps = Math.max(2, Math.round((to - from) / 0.13))
+    for (let i = 0; i <= steps; i++) put(cx, cz, from + ((to - from) * i) / steps)
+  }
+  // By the west, the north, the east and the south.
+  const Q = Math.PI / 2
+  arc(w, s, gate + gap, 2 * Q)
+  arc(w, n, 2 * Q, 3 * Q)
+  arc(e, n, 3 * Q, 4 * Q)
+  arc(e, s, 0, Q)
+  arc(w, s, Q, gate - gap)
+  // Between two corners it is cut into pieces of six metres.
+  return out.flatMap((p, i) => {
+    const q = out[i + 1]
+    const far = q ? Math.hypot(q.x - p.x, q.z - p.z) : 0
+    const parts = Math.max(1, Math.round(far / 6))
+    return Array.from({ length: parts }, (_, k) => ({ ...p, x: p.x + ((q?.x ?? p.x) - p.x) * (k / parts), z: p.z + ((q?.z ?? p.z) - p.z) * (k / parts) }))
+  })
+}
+
+/** Its shape: how far out and how high, and its way out there. The last piece is its lip. */
+const bow = ((): { d: number; y: number; n: readonly [number, number] }[] => {
+  const top = Math.acos(1 - RIM.high / RIM.r)
+  return [0, 0.16, 0.32, 0.48, 0.64, 0.8, 0.92, 1].map((u) => ({ d: RIM.r * Math.sin(top * u), y: RIM.r * (1 - Math.cos(top * u)), n: [-Math.sin(top * u), Math.cos(top * u)] }))
+})()
+
+export function rim(site: Site): void {
+  const line = outline()
+  const p = (o: (typeof line)[0], d: number, y: number): V3 => [o.x + o.n[0] * d, F + y, o.z + o.n[1] * d]
+  const n = (o: (typeof line)[0], [a, b]: readonly [number, number]): V3 => [o.n[0] * a, b, o.n[1] * a]
+  const { d: far, y: high } = bow[bow.length - 1]
+  const thick = 0.7
+  site.draw((s) => {
+    for (let i = 0; i < line.length - 1; i++) {
+      const [a, b] = [line[i], line[i + 1]]
+      for (let k = 0; k < bow.length - 1; k++) {
+        const [u, v] = [bow[k], bow[k + 1]]
+        const tint: RGB = k === bow.length - 2 ? C.orange : i % 2 ? C.blue : C.pale
+        patch(s, [p(a, u.d, u.y), p(b, u.d, u.y), p(b, v.d, v.y), p(a, v.d, v.y)], [n(a, u.n), n(b, u.n), n(b, v.n), n(a, v.n)], tint)
+      }
+      const up: V3 = [0, 1, 0]
+      s.quad(p(a, far, high), p(b, far, high), p(b, far + thick, high), p(a, far + thick, high), up, C.orange, 0)
+      const out: V3 = [(a.n[0] + b.n[0]) / 2, 0, (a.n[1] + b.n[1]) / 2]
+      s.quad(p(a, far + thick, high), p(b, far + thick, high), p(b, far + thick, -4), p(a, far + thick, -4), out, i % 2 ? C.deep : C.dark, 0)
+    }
+    // Its two ends, beside the gate.
+    for (const [o, k] of [[line[0], -1], [line[line.length - 1], 1]] as const) {
+      const side: V3 = [-o.n[1] * k, 0, o.n[0] * k]
+      for (let i = 0; i < bow.length - 1; i++) s.quad(p(o, bow[i].d, -0.1), p(o, bow[i + 1].d, -0.1), p(o, bow[i + 1].d, bow[i + 1].y), p(o, bow[i].d, bow[i].y), side, C.red, 0)
+      s.quad(p(o, far, -0.1), p(o, far + thick, -0.1), p(o, far + thick, high), p(o, far, high), side, C.red, 0)
+    }
+  }, { solid: true, floor: 'wood', seen: 900 })
+}
+
+// ---- the half pipe
+
+/** Its shape across: metres from its middle, how high, and the way out. */
+const across = ((): { d: number; y: number; n: readonly [number, number] }[] => {
+  const top = (PIPE.steep * Math.PI) / 180
+  const side = Array.from({ length: 10 }, (_, i) => {
+    const a = (top * i) / 9
+    return { d: PIPE.flat + PIPE.r * Math.sin(a), y: PIPE.r * (1 - Math.cos(a)), n: [-Math.sin(a), Math.cos(a)] as const }
+  })
+  return [...side.map(({ d, y, n }) => ({ d: -d, y, n: [-n[0], n[1]] as const })).reverse(), ...side]
+})()
+
+export function pipe(site: Site): void {
+  const { x0, x1, z } = PIPE
+  const bays = 8
+  const wide = PIPE_LIP + PIPE.deck
+  site.draw((s) => {
+    for (let b = 0; b < bays; b++) {
+      const [a, e] = [x0 + ((x1 - x0) * b) / bays, x0 + ((x1 - x0) * (b + 1)) / bays]
+      for (let i = 0; i < across.length - 1; i++) {
+        const [u, v] = [across[i], across[i + 1]]
+        const lip = i === 0 || i === across.length - 2
+        const at = (x: number, q: (typeof across)[0]): V3 => [x, F + 0.03 + q.y, z + q.d]
+        const n = (q: (typeof across)[0]): V3 => [0, q.n[1], q.n[0]]
+        patch(s, [at(a, u), at(e, u), at(e, v), at(a, v)], [n(u), n(u), n(v), n(v)], lip ? C.orange : b % 2 ? C.blue : C.pale)
+      }
+    }
+    // The deck on each side of it, and its walls.
+    for (const k of [-1, 1]) {
+      const [a, b] = [z + k * PIPE_LIP, z + k * wide]
+      const y = F + PIPE_HIGH + 0.03
+      s.quad([x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b], [0, 1, 0], C.white, 0)
+      s.quad([x0, y, b], [x1, y, b], [x1, F - 0.2, b], [x0, F - 0.2, b], [0, 0, k], C.deep, 0)
+      for (const [x, out] of [[x0, -1], [x1, 1]] as const) {
+        s.quad([x, F - 0.2, a], [x, F - 0.2, b], [x, y, b], [x, y, a], [out, 0, 0], C.deep, 0)
+        for (let i = 0; i < across.length - 1; i++) {
+          const [u, v] = [across[i], across[i + 1]]
+          if (u.d * k < 0 || v.d * k < 0) continue
+          s.quad([x, F - 0.2, z + u.d], [x, F - 0.2, z + v.d], [x, F + v.y, z + v.d], [x, F + u.y, z + u.d], [out, 0, 0], C.deep, 0)
+        }
+      }
+    }
+  }, { solid: true, floor: 'wood', seen: 500 })
+  site.draw((s) => {
+    for (const k of [-1, 1]) lattice(s, [x0, z + k * (wide + 0.12)], [x1, z + k * (wide + 0.12)], F, F + PIPE_HIGH, 12, 1)
+  })
+}

@@ -158,8 +158,9 @@ void main(){
   vec3 c=mix(low,top,smoothstep(-.02,.55,d.y));
   float az=atan(d.z,d.x);
   for(int i=0;i<3;i++){
-    float f=float(i), u=az*(2.2+f*.9)+f*2.1+time*.003, y=(d.y-.13-f*.11)*(7.+f*2.);
-    float puff=.42*sin(u*2.)+.3*sin(u*4.7+1.)+.16*abs(sin(u*11.));
+    // Whole numbers of waves go round, or there is a seam in the west.
+    float f=float(i), u=az*(1.+f)+f*2.1+time*.003, y=(d.y-.13-f*.11)*(7.+f*2.);
+    float puff=.42*sin(u*(4.-f))+.3*sin(u*(9.-2.*f)+1.)+.16*abs(sin(u*(21.-6.*f)));
     float k=smoothstep(.0,.02,puff-abs(y)-.18+.35*min(y,0.)*2.);
     c=mix(c,mix(vec3(.86,.94,1.),vec3(1.),smoothstep(-.1,.25,y)),k*.85);
   }

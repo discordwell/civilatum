@@ -35,6 +35,9 @@ void main(){
 #else
   vec2 px=pen.x/size;
   float mark=0., most=here;
+  // The land has no pen line where it only bends, but one where a rise hides what lies behind it.
+  float land=max(1.-smoothstep(.0,.03,abs(base.a-.4)),1.-smoothstep(0.,.02,abs(base.a-.25)));
+  vec2 least=mix(vec2(.012,.05),vec2(.07,.24),land);
   // Four pairs across at the full width; two more close by, so that far lines stay thin.
   for(int i=0;i<6;i++){
     float a=i<4?float(i)*.785398+.3927:float(i)*1.5708;
@@ -43,7 +46,7 @@ void main(){
     if(top_<=0.) continue;
     float bend=(p+q-2.*here)/top_;
     float slant=min(abs(p-here),abs(q-here))/top_;
-    float m=smoothstep(.012,.05,bend-slant*1.4);
+    float m=smoothstep(least.x,least.y,bend-slant*1.4);
     float metres=pen.y/top_;
     // Near things have the whole width, far ones only what the small ring sees.
     float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
@@ -75,7 +78,8 @@ void main(){
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
 #endif
   float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
-  color=vec4(c+grain,1.);
+  // How much of him is here is written over this, for the sixteen colours (old.ts).
+  color=vec4(c+grain,0.);
 }`
 
 /** He, over the finished picture. What stands less than \`through\` metres before him does not hide him; behind more he is a shape on tracing paper. */

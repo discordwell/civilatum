@@ -28,7 +28,7 @@ vec4 ring(vec2 p, float many, float seed, float base, float rise, float size, fl
     float id=mod(at+float(j),many)+seed*31.;
     if(hash(id*3.1)>part) continue;
     float s=size*(.62+.7*hash(id*5.3));
-    float mid=(at+float(j)+.5+(hash(id*7.7)-.5)*.6)*wide;
+    float mid=(at+float(j)+.5+(hash(id*7.7)-.5)*.4)*wide;
     vec2 q=(p-vec2(mid,base+rise*hash(id*2.3)))/s;
     if(abs(q.x)>1.9||q.y>1.6||q.y<-.3) continue;
     float d=9.,b=9.;
@@ -49,17 +49,18 @@ vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
   vec2 p=vec2(round_,d.y/flat_);
   float up=max(d.y,0.);
-  float sunRound=atan(key.z,key.x+step(abs(key.x)+abs(key.z),1e-4))+TAU;
+  vec3 disc_=discNight.xyz;
+  float sunRound=atan(disc_.z,disc_.x+step(abs(disc_.x)+abs(disc_.z),1e-4))+TAU, night=discNight.w;
   float turn=mod(sunRound-round_+TAU*.5,TAU)-TAU*.5;
   vec2 sunward=vec2(clamp(turn*1.6,-1.,1.)*.8,.75);
-  float near_=length(d-key), facing=max(dot(d,key),0.);
+  float near_=length(d-disc_), facing=max(dot(d,disc_),0.);
   float drift=time*.0016;
   px*=1.2;
 #if AS_GREY
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
   return mix(c,top*.93,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
-  // A blue sheet hung up in somebody's room, and clouds of cardboard on strings.
+  // A wall in somebody's room, and clouds of cardboard on strings.
   vec3 c=mix(low,top,smoothstep(-.1,.7,up))*(.985+.03*texture(marks,vec3(p*1.3,${BLOTS}.)).g);
   vec4 k=ring(p+vec2(sin(time*.5)*.002,0.),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
   vec4 fall=ring(p+vec2(-.012,.016),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
@@ -71,21 +72,24 @@ vec3 heaven(vec3 d, float px){
   kraft=mix(kraft,vec3(.98,.97,.94),pen*step(k.x,-.012)*.92);
   c=mix(c,kraft,1.-smoothstep(-px,px,k.x));
   c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(k.x)))*.85);
-  // The sun is a thing of the game's: a disc on a string.
+  float disc=length(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)*.55));
+  c=mix(c,vec3(1.,.77,.2)*(.9+.1*pen),1.-smoothstep(.07-px,.07+px,disc));
+  c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(disc-.07)))*.85);
   return c;
 #elif AS_STORM
   vec3 fire=mix(low,vec3(1.,.72,.42),facing*facing*.7);
   vec3 c=mix(fire,mix(low,top,.7),smoothstep(-.02,.24,d.y));
   // A wall of cloud, one bank over the other, and it comes nearer.
-  for(int i=0;i<4;i++){
-    float f=float(i), many=26.-f*5.;
-    float x=round_*many/TAU+f*3.7+time*(.012+.01*f);
-    float a=abs(fract(x)-.5), b=abs(fract(x*1.62+.3)-.5);
-    float rim=.045+f*.085+max(sqrt(max(.25-a*a,0.))*.12,sqrt(max(.25-b*b,0.))*.1)*(.7+.3*f)-.05*sin(round_*2.+f);
-    vec3 bank=mix(mix(low,top,.62+.1*f),top*(.9-.13*f),smoothstep(0.,.12,p.y-(.26-rim)));
-    float edge=p.y-(.3+f*.075-rim*1.2);
+  for(int i=0;i<5;i++){
+    float f=float(i), many=34.-f*5.;
+    float x=round_*many/TAU+f*3.7+time*(.006+.007*f);
+    float a=fract(x)-.5, b=fract(x*1.62+.3)-.5;
+    float hang=max(sqrt(max(.25-a*a,0.)),sqrt(max(.25-b*b,0.))*.8)*(.05+.028*f);
+    float edge=p.y-(.055+.085*f+.022*f*f-hang+.02*sin(round_*3.+f*2.));
+    vec3 body=mix(low,top,.55+.13*f)*(1.-.1*f), lit=mix(low,vec3(1.,.72,.5),.25-.05*f)*(1.-.12*f);
+    vec3 bank=mix(mix(body,lit,.62),body,smoothstep(0.,.03+.02*f,edge));
     c=mix(c,bank,smoothstep(-px,px,edge));
-    c=mix(c,mix(low,vec3(1.,.8,.6),.4),(1.-smoothstep(px,px*3.,abs(edge)))*.28*(1.-f*.2));
+    c=mix(c,top*.35,(1.-smoothstep(px*.6,px*1.8,abs(edge)))*.45);
   }
   float bolt=step(.965,hash(floor(time*3.)))*step(.3,fract(time*9.))*keyWind.w;
   return c+vec3(.35,.3,.45)*bolt*step(1.,keyWind.w);
@@ -116,20 +120,32 @@ vec3 heaven(vec3 d, float px){
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #if AS_SUNSET
   // The nearer to the sea, the more stripes are missing.
-  float s=(key.y-d.y)/disc;
+  float s=(disc_.y-d.y)/disc;
   float gap=smoothstep(.0,.06,abs(fract(s*3.2)-.5)-(.5-.17*clamp(s+.25,0.,1.)*1.6));
   ball*=1.-gap*step(-.15,s);
   c=mix(c,mix(vec3(1.,.42,.36),vec3(1.,.93,.55),clamp(.5-s*.5,0.,1.)),ball);
 #else
-  c=mix(c,vec3(1.,.985,.86),ball);
+  c=mix(c,mix(vec3(1.,.985,.86),vec3(.93,.95,1.),night),ball);
+  // At night it is the moon, and has its dents.
+  vec2 on=(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)))/disc;
+  float dent=max(1.-smoothstep(.2,.24,length(on-vec2(.3,.25))),max(1.-smoothstep(.13,.17,length(on+vec2(.35,.1))),1.-smoothstep(.1,.14,length(on-vec2(-.05,-.45)))));
+  c=mix(c,vec3(.72,.78,.95),dent*ball*night);
 #endif
+  if(night>0.){
+    // Stars, each in its own square of the sky.
+    vec2 q=vec2(round_,p.y)*11., cell=floor(q), f=fract(q)-.5;
+    float h=hash(cell.x*7.3+cell.y*131.7), r=.035+.06*fract(h*17.);
+    f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
+    float star=1.-smoothstep(r,r+px*14.,abs(f.x)+abs(f.y));
+    c=mix(c,vec3(1.,.97,.85),star*step(.45,h)*night*(.6+.4*sin(time*2.+h*40.)));
+  }
   float part=.2+topClouds.w*.8;
   vec3 bright=mix(vec3(1.,.995,.96),glow*vec3(.98,.9,.86),.3), dim=mix(mix(low,top,.3),shade,.35);
 #if AS_SUNSET
   bright=mix(vec3(1.,.72,.45),low,.3); dim=mix(vec3(.74,.3,.52),top,.42);
 #endif
   vec4 a=ring(p+vec2(drift*.5,0.),23.,1.,.012,.05,.075,part,sunward);
-  vec4 b=ring(p+vec2(drift,0.),9.,2.,.1,.17,.235,part*.8,sunward);
+  vec4 b=ring(p+vec2(drift,0.),7.,2.,.1,.12,.25,part*.85,sunward);
 #if AS_OLD
   c=mix(c,bright,step(a.x,0.));
   c=mix(c,mix(dim,bright,step(b.y,0.)),step(b.x,0.));

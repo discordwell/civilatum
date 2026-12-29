@@ -43,7 +43,7 @@ export async function load(build: BuildId, level = 0, rest?: () => Promise<void>
   }
 }
 
-async function inSlices(work: Generator<void, World, void>, rest?: () => Promise<void>): Promise<World> {
+async function inSlices(work: Generator<unknown, World, void>, rest?: () => Promise<void>): Promise<World> {
   for (;;) {
     const slice = work.next()
     if (slice.done) return slice.value

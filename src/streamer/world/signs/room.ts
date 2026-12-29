@@ -1,0 +1,29 @@
+import type { Shot, State, V3 } from '../types'
+
+// Where there is room on the picture for something with words on it.
+
+export interface Box { x: number; y: number; w: number; h: number }
+/** Below this height a picture is a tile, and nothing is written over it. */
+export const TILE = 300
+
+export const lap = (a: Box, b: Box): number =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+/** The streamer's face lies over the lower right corner of a picture as big as the game's window. */
+export const faceOf = ({ w, h }: Shot): Box => ({ x: w * 0.7875, y: h * 0.533, w: w * 0.2125, h: h * 0.467 })
+
+/** He and what he rides, as a box on the picture; null when he is not in it. */
+export function himOn(s: State, shot: Shot): Box | null {
+  const at = s.fall?.him.at ?? s.ride.at
+  const low = shot.see(at), high = shot.see([at[0], at[1] + (s.fall ? 1 : 3.4), at[2]])
+  if (!low || !high) return null
+  const tall = Math.max(24, low.y - high.y), wide = tall * (s.ride.kind === 'car' ? 1.3 : 0.7)
+  return { x: low.x - wide / 2, y: high.y - tall * 0.06, w: wide, h: tall * 1.1 }
+}
+/** The way ahead of him on the picture: what he has to see. */
+export function aheadOf(s: State, shot: Shot): Box | null {
+  const { yaw, at, v } = s.ride
+  const far = 9 + Math.abs(v) * 0.8
+  const p = shot.see([at[0] + Math.cos(yaw) * far, at[1] + 1, at[2] - Math.sin(yaw) * far] as V3)
+  return p && { x: p.x - shot.w * 0.09, y: p.y - shot.h * 0.12, w: shot.w * 0.18, h: shot.h * 0.2 }
+}

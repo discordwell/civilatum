@@ -27,7 +27,8 @@ export function flamingo(s: Sink, f: Frame, p: Plastic = {}) {
     puff(s, at(eye, [0.053, 0.014, 0]), [0.055, 0.091, 0.079], ink, far ? 4 : 7)
     if (!far) puff(s, at(eye, [0.092, 0.048, 0]), [0.024, 0.033, 0.033], white, 5, 3)
   }
+  return { crown: at(head, [0, 0.34, 0]) }
 }
 export function flock(s: Sink, f: Frame, p: Plastic = {}) {
-  for (let i = -2; i <= 2; i++) flamingo(s, at(f, [0, 0, i * 1.794]), p)
+  return [-2, -1, 0, 1, 2].map(i => flamingo(s, at(f, [0, 0, i * 1.794]), p))
 }

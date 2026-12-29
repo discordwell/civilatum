@@ -62,8 +62,10 @@ const rock: Prop = {
 export const HAY = { x: -200, z: 142 } as const
 /** The footbridge: its south end, and how it runs, north. Its underside is 1.9 m over the water in the middle. */
 export const BRIDGE = { x: -236, z: 75.4, y: 3.05, long: 31.6, sag: 0.6 } as const
-/** The plank from the bank to the wagon. */
-export const PLANK = { from: [-215, 2.75, 77.4] as V3, to: [-211.15, 1.3, 66.8] as V3 } as const
+/** The plank from the bank to the wagon, and the landing stage at its end, on which one can turn round. */
+export const PLANK = { from: [-215.5, 2.95, 80.6] as V3, to: [-211.9, 1.36, 69] as V3 } as const
+export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
+export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
 export function scenery(site: Site): void {
   let n = 0
@@ -97,10 +99,15 @@ export function scenery(site: Site): void {
   site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
   site.draw((s) => footbridgeSolid(s, over, BRIDGE.long, BRIDGE.sag), { solid: 'only', floor: 'wood' })
   sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x - 3.6, BRIDGE.z + 1.4, { yaw: -Math.PI / 2 - 0.25 })
-  plank(site, PLANK.from, PLANK.to, 2)
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -210.2, 79.6, { yaw: -1.9 })
+  plank(site, PLANK.from, PLANK.to, 2.4)
+  const stage = turned(STAGE.at, (158 * Math.PI) / 180)
+  site.draw((s) => {
+    for (let i = 0; i < 7; i++) box(s, at(stage, [-STAGE.long + (i + 0.5) * (STAGE.long * 2 / 7), -0.1, 0]), [STAGE.long / 7 - 0.02, 0.1, STAGE.wide], tinted(hex(0xe58437), i % 2 ? 0.9 : 1.05), STUFF.wood)
+  }, { solid: true, floor: 'wood' })
+  for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -207.6, 80.2, { yaw: -2.1 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
-  plank(site, [-168.5, 4.2, 73.5], [-173, 0.05, 64.5], 2.4)
+  plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
     site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
 
@@ -112,8 +119,11 @@ export function scenery(site: Site): void {
   site.draw((s) => {
     barrel(s, tub)
     for (const x of sides) box(s, at(tub, [x * 0.9, 0.95, 0]), [0.06, 0.4, 0.4], oak)
+    // On a pole, out of the reach of anybody who only swims by: it takes a jump.
+    box(s, at(tub, [0, 2.9, 0]), [0.09, 1.1, 0.09], oak, STUFF.wood)
+    box(s, at(tub, [0, 4.02, 0]), [0.55, 0.05, 0.55], hex(0xe58437), STUFF.wood)
   }, { solid: true, floor: 'wood' })
-  find(site, 'tinyWagon', -286, 38, { y: 1.4, abs: true })
+  find(site, 'tinyWagon', -286, 38, { y: 3.66, abs: true })
 
   // Every nine seconds a gust from the west: a front 12 m/s fast. Five boxes, one after the other.
   for (let i = 0; i < 6; i++) site.air({

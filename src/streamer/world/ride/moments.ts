@@ -29,7 +29,7 @@ export const SAID = {
   splash: 'into the water, how hard',
   pump: 'he pushed himself on in the hollow of a pipe', boing: 'something threw him up, how hard',
   ring: 'the swimming ring blows itself up', ringOff: 'and flies off', ringUp: 'or shoots him up a cliff',
-  sky: 'he falls out of the sky', splat: 'and lands: `what` is the floor',
+  shot: 'out of a cannon', caught: 'something soft has him',
   rail: 'he got on: `what` is its id', off: 'and off it',
   squeak: 'or the horn',
   hat: '`what` is the hat he found', place: '`what` is where he came to',
