@@ -37,7 +37,7 @@ export function folder(site: Site): void {
       const n1 = out[0] > 0 ? out : mul(out, -1)
       for (const [way, c] of [[n1, i % 2 ? yellow : inside], [mul(n1, -1), inside]] as const) {
         s.room(3)
-        for (const v of [o, p, q]) s.corner(v[0], v[1], v[2], way[0], way[1], way[2], c, 0)
+        for (const v of [o, p, q]) s.corner(v[0] + way[0] * 0.03, v[1] + way[1] * 0.03, v[2] + way[2] * 0.03, way[0], way[1], way[2], c, 0)
       }
     }
   }, { solid: true, floor: 'card', seen: 900 })

@@ -80,8 +80,8 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
 ]
 const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
 
-export function* strata(site: Site): Generator<void, void, void> {
-  const taken: (readonly [number, number, number])[] = []
+/** `taken`: where something else stands already. */
+export function* strata(site: Site, taken: (readonly [number, number, number])[]): Generator<void, void, void> {
   const free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > (q + r) * 0.82)
   let i = 0
   for (const [k, layer] of LAYERS.entries()) {
@@ -136,7 +136,7 @@ export function* strata(site: Site): Generator<void, void, void> {
 }
 
 /** The wide way at a bearing: how far out its middle is, and how high it lies. */
-function roadAt(site: Site, b: number): readonly [number, number] | null {
+export function roadAt(site: Site, b: number): readonly [number, number] | null {
   let best: readonly [number, number] | null = null
   let least = -2
   for (let r = 34; r < 90; r += 1) {

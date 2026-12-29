@@ -10,12 +10,14 @@ import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
 import { machine } from './hamster'
+import { life } from './life'
 import { beacon } from './light'
 import { pads } from './pad'
 import { throws } from './paper'
 import { ramp } from './ramp'
 import { ruler } from './ruler'
 import { screen } from './screen'
+import { sheets } from './sheets'
 import { strata } from './strata'
 import { tape } from './tape'
 import { trestles } from './trestles'
@@ -54,7 +56,7 @@ export const heap: Place = {
     tape(site)
     ruler(site)
     yield
-    yield* strata(site)
+    yield* strata(site, [...life(site), ...sheets(site)])
     yield* basket(site)
     ramp(site)
     trestles(site, down(site))
