@@ -492,6 +492,9 @@ function inChat(s: GameState): string[] {
   return [...new Set(names.reverse())].slice(0, 8)
 }
 
+/** How often he has reached a small game's goal: each time there is an update of it. The two that are the island have no rounds. */
+export const roundOf = (s: GameState, tier: Tier): number => (onWorld(tier) && tier <= PIVOT ? (s.build.reached[tier] ?? 0) : 0)
+
 /**
  * What the run brings into its game: which round it is; and on the island his hats, where he goes on, and which places are in
  * colour. MOUSE GAME (1) begins grey, each feature tested paints one place more, and 1.0 has them all.

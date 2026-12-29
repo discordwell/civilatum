@@ -12,7 +12,7 @@ import { hasFeature } from '../../../builds/ladder'
 import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
+import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, roundOf, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -213,12 +213,14 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
   const spent = nothingToTest(s)
   const far = ready ? null : ahead(s)
   const fresh = shownTier(s) > 0 && !s.build.played.includes(shownTier(s))
+  // Each of the small games has something new for whoever comes back. Nobody knew: Play was small and grey once all of it worked.
+  const round = fresh ? 0 : roundOf(s, shownTier(s))
   return (
     <div className={`rb-foot${ready ? ' again' : ''}`}>
-      <button ref={play} className={`rb-play${spent || ready ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
+      <button ref={play} className={`rb-play${(spent && !round) || ready ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
         <i className="tri" />
         Play
-        {fresh && <em>NEW</em>}
+        {fresh ? <em>NEW</em> : round > 0 && <em>UPDATE {round + 1}</em>}
         {focused && <kbd className="sm-cap">↵</kbd>}
       </button>
       {!tight && !ready && (spent || far) && (
