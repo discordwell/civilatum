@@ -1,0 +1,67 @@
+// Where each thing sits on whom: the point under its foot, in the units of a VTuber's drawing. The cartoon face is drawn in
+// units of its own (Wearing.tsx brings them over), so he has seats here like the rest.
+import type { StuffId } from './types'
+
+/** What a thing moves with: his head, his shoulders, or nothing, because it stands before him. */
+export type On = 'head' | 'body' | 'desk'
+
+export const ON: Record<StuffId, On> = {
+  parrot: 'body',
+  hat: 'head',
+  violin: 'desk',
+  fish: 'desk',
+  gong: 'desk',
+  sign: 'desk',
+  fog: 'desk',
+  cardboard: 'desk',
+  lamp: 'body',
+  horse: 'body',
+}
+
+export interface Frame {
+  top: [number, number] // where a hat goes
+  left: [number, number] // the screen's left shoulder, and the right one
+  right: [number, number]
+}
+
+/** The foot of what stands before him; with the sign there, the rest stands on it. */
+export const DESK = 340
+export const SIGN_TALL = 27
+
+const FRAMES: Record<string, Frame> = {
+  miso: { top: [200, 47], left: [74, 306], right: [334, 312] },
+  lagsalot: { top: [196, 48], left: [78, 304], right: [334, 304] },
+  gary: { top: [202, 38], left: [80, 326], right: [330, 330] },
+  chum: { top: [200, 54], left: [74, 312], right: [336, 316] },
+  bigTony: { top: [204, 24], left: [76, 312], right: [334, 312] },
+  telly: { top: [200, 52], left: [78, 318], right: [334, 320] },
+  you: { top: [201, 36], left: [84, 322], right: [326, 322] },
+}
+export const frameOf = (who: string): Frame => FRAMES[who] ?? FRAMES.you!
+
+/** Where a thing's foot is on him. */
+export function seat(id: StuffId, who: string, signed: boolean): [number, number] {
+  const f = frameOf(who)
+  const row = signed ? DESK - SIGN_TALL : DESK
+  switch (id) {
+    case 'parrot':
+      return f.left
+    case 'lamp':
+      return f.right
+    case 'hat':
+      return f.top
+    case 'horse':
+      return [200, 0]
+    case 'fish':
+      return [204, row]
+    case 'violin':
+      return [130, row]
+    case 'gong':
+      return [312, row]
+    case 'fog':
+      return [66, row]
+    case 'sign':
+    case 'cardboard':
+      return [200, DESK]
+  }
+}

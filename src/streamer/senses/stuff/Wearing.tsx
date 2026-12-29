@@ -1,0 +1,93 @@
+// What he wears, in the drawing of his face: a group for everything that goes with his head, one for his shoulders and one for
+// what stands before him. React draws a thing once; the face's own frame loop moves it (Dresser).
+import { memo } from 'react'
+import type { Painted } from '../vtuber/kit'
+import { ON, seat, type On } from './seats'
+import { THINGS } from './things'
+import type { Act, Moment, StuffId } from './types'
+
+/** What the things he wears move by now. */
+export interface Worn {
+  acts: Partial<Record<StuffId, Act | null>>
+  interest: number
+  talking: number
+  look: [number, number]
+  words: string
+}
+export const AT_REST: Worn = { acts: {}, interest: 0.5, talking: 0, look: [0, 0], words: '' }
+
+/** From the cartoon face's units to a VTuber's (XqcFace CUT, Vtuber CUT). */
+export const CARTOON = 'translate(24 -22) scale(.5647) translate(-30 30)'
+
+const LAYERS: readonly On[] = ['body', 'head', 'desk']
+
+type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; url: (name: string) => string; units?: string }
+
+export const Wearing = memo(function Wearing({ who, ids, id, url, units }: Props) {
+  const signed = ids.includes('sign')
+  const group = (on: On) =>
+    ids
+      .filter((x) => ON[x] === on)
+      .map((x) => {
+        const { Drawing } = THINGS[x]
+        const [fx, fy] = seat(x, who, signed)
+        const names = { id: (n: string) => `${id('w')}${x}-${n}`, url: (n: string) => `url(#${id('w')}${x}-${n})` }
+        return (
+          <g key={x} transform={`translate(${fx} ${fy})`}>
+            <g data-thing={x}>
+              <Drawing {...names} />
+            </g>
+          </g>
+        )
+      })
+  return LAYERS.map((on) => (
+    // The performer's own parts of these names move them (paintFace).
+    <g key={on} data-part={on === 'desk' ? undefined : 'who'}>
+      <g data-part={on === 'desk' ? undefined : on}>{units ? <g transform={units}>{group(on)}</g> : group(on)}</g>
+    </g>
+  ))
+}, (a, b) => a.who === b.who && a.units === b.units && a.ids.join() === b.ids.join())
+
+/** The parts of a drawing that are not of a thing worn on it. */
+export const ownParts = (root: Element): Element[] =>
+  [...root.querySelectorAll('[data-part]')].filter((el) => el.closest('[data-thing]') === null)
+
+/** A propeller stands still over a dead stream and hums over a full one. */
+const turnsPerSec = (interest: number): number => Math.max(0, interest - 0.12) ** 1.5 * 9
+
+/** Moves what is worn in `root`: called once a frame, it writes the attributes that changed. */
+export function dresser(root: Element): (w: Worn, t: number, live: number) => void {
+  const things = [...root.querySelectorAll('[data-thing]')].map((el) => {
+    const parts = new Map<string, Element[]>()
+    for (const p of el.querySelectorAll('[data-part]')) {
+      const name = p.getAttribute('data-part')!
+      parts.set(name, [...(parts.get(name) ?? []), p])
+    }
+    parts.set('whole', [el])
+    return { thing: THINGS[el.getAttribute('data-thing') as StuffId], parts, shown: new Map<string, string>() }
+  })
+  let turns = 0
+  let was = 0
+  return (w, t, live) => {
+    turns += Math.min(0.1, Math.max(0, t - was)) * turnsPerSec(w.interest) * live
+    was = t
+    for (const { thing, parts, shown } of things) {
+      const m: Moment = { t, live, act: w.acts[thing.id] ?? null, interest: w.interest, turns, talking: w.talking, look: w.look, words: w.words }
+      write(thing.paint(m), parts, shown)
+    }
+  }
+}
+
+function write(next: Painted, parts: Map<string, Element[]>, shown: Map<string, string>): void {
+  for (const [part, attrs] of Object.entries(next)) {
+    const to = parts.get(part)
+    if (!to) continue
+    for (const [k, v] of Object.entries(attrs)) {
+      const key = `${part} ${k}`
+      if (shown.get(key) === v) continue
+      shown.set(key, v)
+      for (const el of to) if (k === 'text') el.textContent = v
+      else el.setAttribute(k, v)
+    }
+  }
+}
