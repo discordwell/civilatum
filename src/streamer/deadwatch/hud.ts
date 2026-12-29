@@ -86,11 +86,13 @@ export interface HudMemory {
   swaps: number
   /** When one of the dead was last before his gun, or the wave had more to come. */
   sawAt: number
+  /** The same for any of them, anywhere in the picture. */
+  anyAt: number
   /** The mouse was taken in this match: once given back, the note tells how to take it again. */
   moused: boolean
 }
 
-export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, tilted: false, shots: 0, reloads: 0, swaps: 0, sawAt: 0, moused: false })
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, tilted: false, shots: 0, reloads: 0, swaps: 0, sawAt: 0, anyAt: 0, moused: false })
 
 const MARK_SEC = 0.22
 const POP_SEC = 0.9
@@ -177,6 +179,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
   }
   m.pops = m.pops.filter((p) => s.t - p.born < POP_SEC).slice(-8)
   if (Math.abs(s.player.pitch) > 0.03) m.tilted = true
+  if (s.phase !== 'play' || s.ghouls.length === 0 || s.ghouls.some((g) => g.clear && Math.abs(turnOf(s, g)) < SEEN_RAD)) m.anyAt = s.t
   if (s.phase !== 'play' || s.toCome > 0 || s.ghouls.length > LAST || s.ghouls.some((g) => g.clear && Math.abs(turnOf(s, g)) < BEFORE_RAD)) m.sawAt = s.t
 }
 
@@ -184,13 +187,16 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
 const LAST = 2
 const BEFORE_RAD = 0.3
 const LOOKS_SEC = 2.5
+/** And with more of them left and not one before him: "8 LEFT and nobody to see, they are behind me" (a stranger, 2026-12-29). */
+const SEEN_RAD = 0.62
+const NOBODY_SEC = 4
 
 /** Radians right of straight ahead one of them is. */
 const turnOf = (s: DeadwatchState, g: { x: number; z: number }): number => wrap(Math.atan2(g.x - s.player.x, s.player.z - g.z) - s.player.yaw)
 
 // Regression (three newcomers, 2026-12-29): "one zombie left somewhere, and I do not find him", and one stood exactly behind his face.
 function lastOf(s: DeadwatchState, m: HudMemory): number | null {
-  if (s.phase !== 'play' || s.t - m.sawAt < LOOKS_SEC || s.ghouls.length === 0) return null
+  if (s.phase !== 'play' || s.ghouls.length === 0 || (s.t - m.sawAt < LOOKS_SEC && s.t - m.anyAt < NOBODY_SEC)) return null
   const far = (g: { x: number; z: number }): number => Math.hypot(g.x - s.player.x, g.z - s.player.z)
   return turnOf(s, s.ghouls.reduce((a, g) => (far(g) < far(a) ? g : a)))
 }

@@ -260,10 +260,14 @@
   position: absolute;
   z-index: 25;
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45)) var(--cold,);
-  transition: left 260ms var(--sm-ease), top 260ms var(--sm-ease), width 260ms var(--sm-ease), height 260ms var(--sm-ease);
+  transition: left 260ms var(--sm-ease), top 260ms var(--sm-ease), width 260ms var(--sm-ease), height 260ms var(--sm-ease), opacity 200ms linear;
   touch-action: none;
   /* A press on the air round the face is for what is under it. */
   pointer-events: none;
+}
+/* One of the dead is at him, and stands behind this. */
+.sm-you[data-thin] {
+  opacity: 0.32;
 }
 .sm-you svg * {
   pointer-events: visiblePainted;
