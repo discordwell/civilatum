@@ -22,6 +22,8 @@ export const LATER = 1e9
 
 const T = {
   g: 24,
+  /** However far he fell, he bounces no faster than this. */
+  bounce: 7,
   /** The middle of him above his feet, and how thick he is when he tumbles. */
   middle: 0.6,
   /** In the water only his helmet looks out. */
@@ -46,7 +48,7 @@ const T = {
   /** After so long it is no longer funny: he stops rolling downhill, and the cheese comes to him from wherever it is. */
   late: 3.6,
   /** Nobody waits longer than this. */
-  end: 6,
+  end: 5.3,
 }
 
 const at3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -150,7 +152,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     const soft = f.kind === 'squash' || f.kind === 'drop' ? 0.45 : 0.36
     if (into > 2.5) say(s, 'land', into > 12 ? 3 : 1, at, clamp(into / 16), 'him')
     // It throws him back a little, and the ground turns him as he slides.
-    v = at3(v, c.n, into * (1 + (into > 2 ? soft : 0)))
+    v = at3(v, c.n, into + (into > 2 ? Math.min(T.bounce, into * soft) : 0))
     const flat = at3(v, c.n, -dot(v, c.n))
     const late = s.tick - f.tick > T.late / DT
     v = at3(v, flat, late ? -0.5 : -0.16)
@@ -160,6 +162,8 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     if (c.n[1] > 0.6 && Math.hypot(...v) < (late ? 6 : 2) && s.tick - f.tick > 20) rests(s, f)
     break
   }
+  // On something that gives, a canvas, he lies a little above it and touches nothing.
+  if (f.still === LATER && ground && at[1] - ground.y < 0.8 && Math.hypot(...v) < 1.5 && s.tick - f.tick > 30) rests(s, f)
   f.him = { at, q: spun(m.q, spin, DT), v, w: spin }
 }
 
@@ -173,6 +177,12 @@ function rests(s: State, f: Fall): void {
     return
   }
   f.up = s.tick + Math.round((T.lies + T.sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.4)) / DT)
+}
+
+/** He has his paws on it, as soon as it has nearly spun down. */
+function takes(s: State, f: Fall): void {
+  f.heave = Math.max(s.tick, f.alone.coin + Math.round((T.coin * 0.7) / DT))
+  f.on = f.heave + Math.round((T.heave + T.hop) / DT)
 }
 
 /** Near enough to lay his paws on it, and not only above or below it. */
@@ -192,9 +202,7 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const lies = f.alone.coin !== LATER && s.tick > f.alone.coin + (T.coin * 0.55) / DT
   if (within(m.at, to)) {
     f.him = { ...m, v: [0, 0, 0], q: toQuat(leaning(Math.atan2(-dz, dx), 0)), w: [0, 0, 0] }
-    if (!lies) return
-    f.heave = Math.max(s.tick, f.alone.coin + Math.round((T.coin * 0.7) / DT))
-    f.on = f.heave + Math.round((T.heave + T.hop) / DT)
+    if (lies) takes(s, f)
     return
   }
   const speed = Math.max(f.wet ? T.swim : T.run, far / 0.7)
@@ -307,17 +315,20 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   f.thing = { at: [x, y, z], q: lie, v: [0, 0, 0], w: [0, 0, 0] }
 }
 
-/** Where he cannot get to it, it comes to him: out of the sky, beside him. */
+/** Where he cannot get to it, it comes to him: out of the sky, beside him, as soon as he lies still. */
 function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
-  if (s.tick < f.up || (s.tick - f.up) % 10) return
+  if (s.tick < f.still || f.heave !== LATER || f.wet || (s.tick - f.still) % 10) return
   const [him, it] = [f.him.at, f.thing.at]
-  const far = Math.hypot(it[0] - him[0], it[2] - him[2])
-  // It is on its way down to him.
-  if (far < 3.5 && it[1] > him[1] + 1 && f.alone.coin === LATER) return
   if (within(him, it)) return
+  const lies = f.alone.coin !== LATER
+  const far = Math.hypot(it[0] - him[0], it[2] - him[2])
+  // It has come already. If it lies where he does not get to it all the same, he reaches over.
+  if (f.came && !(lies && s.tick > f.up + 60)) return
   // Where it lies on something, or under it, he may stand right there and not have it.
   const there = far < (s.tick - f.tick > T.late / DT ? 4 : T.far) && Math.abs(it[1] - him[1]) < T.apart && walks(w, near, him, it, T.middle)
-  if (there && (f.alone.coin === LATER || Math.abs(there[1] - it[1]) < 1)) return
+  if (there && (!lies || Math.abs(there[1] - it[1]) < 1)) return
+  if (f.came) return takes(s, f)
+  f.came = true
   let to: V3 = him
   for (let k = 0; k < 8 && to === him; k++) {
     const a = f.from.yaw - Math.PI / 2 + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 4
@@ -326,7 +337,7 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
   }
   // Under a roof it comes from there.
   f.thing = { ...f.thing, at: before(w, [to[0], to[1] + r.radius, to[2]], [to[0], to[1] + 9, to[2]]), v: [0, -6, 0] }
-  f.alone = { ...f.alone, v: 0, lean: 0.5 * (Math.sign(f.alone.lean) || 1), coin: LATER }
+  f.alone = { ...f.alone, v: 0, lean: Math.sign(f.alone.lean) || 1, coin: LATER }
 }
 
 function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
