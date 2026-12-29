@@ -75,15 +75,24 @@ export function eyeOf(r: Run, s: State, w: World, shape = 1.78): Eye {
   const back: V3 = [-Math.cos(a), 0, Math.sin(a)]
   const go: V3 = [Math.cos(m.yaw) * m.ahead, 0, -Math.sin(m.yaw) * m.ahead]
   const down = want === FLOOR ? drift.at(r.float.d - m.far) : null
-  const o: V3 = down ? [down.x + r.float.off[0], m.at[1] + m.up, down.z + r.float.off[1]] : [m.at[0] + back[0] * m.far, m.at[1] + m.up, m.at[2] + back[2] * m.far]
+  const o: V3 = [
+    down ? down.x + r.float.off[0] : m.at[0] + back[0] * m.far,
+    m.at[1] + m.up,
+    down ? down.z + r.float.off[1] : m.at[2] + back[2] * m.far,
+  ]
   const g = down ? land(down.x, down.z) : w.solid.under(o[0], o[1] + 1, o[2])?.y ?? -99
   // He stands in the left half: the streamer's face lies over the lower right.
   const off = m.far * 0.17 * clamp((shape - 0.6) / 0.9) * clamp((m.round + 0.4) / 0.9) * clamp((1.9 - m.round) / 0.6)
   m.high = Math.max(o[1], g + 2)
   // Still on the bank, it looks at the water, where bubbles come up.
   const dry = down ? clamp((m.high - WATER) / 1.5) : 0
+  const aim: V3 = [
+    m.at[0] + go[0] * (1 - dry) + back[2] * off,
+    mix(m.at[1] + m.aim, Math.max(m.at[1], WATER) + 1.5, dry),
+    m.at[2] + go[2] * (1 - dry) - back[0] * off,
+  ]
   return {
-    at: [o[0], m.high, o[2]], aim: [m.at[0] + go[0] * (1 - dry) + back[2] * off, mix(m.at[1] + m.aim, Math.max(m.at[1], WATER) + 1.5, dry), m.at[2] + go[2] * (1 - dry) - back[0] * off],
+    at: [o[0], m.high, o[2]], aim,
     up: [0, 1, 0], wide: 2 * Math.atan(Math.tan(0.43) * clamp(1.5 / shape, 1, 1.6)),
   }
 }
