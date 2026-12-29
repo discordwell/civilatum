@@ -64,7 +64,7 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
     } else if (s.tick < s.fall.up || s.fall.still === s.tick) {
       s.act = null
       // The first time one has to see them.
-      waits(s, s.fall, key, r.was.key, !r.total && !r.round)
+      waits(w, s, s.fall, key, r.was.key, !r.total && !r.round)
     }
   }
   const rolls = !s.fall && !s.held && !s.rail && c.air < 4
@@ -104,7 +104,11 @@ function crash(r: Evening, s: State, w: World, c: Car, did: (what: Did) => void)
   const h = heart(c)
   const hit = s.loose.some((l) => w.loose[l.i].kind === BIGPIN && !r.pins.includes(l.i) && l.quiet === 0 && Math.hypot(l.at[0] - h[0], l.at[2] - h[2]) < 5.5 && Math.abs(l.at[1] - h[1]) < 5)
   if (!hit) return
-  throwOut(s, c, r.was.v, { at: c.at, n: [-1, 0, 0], hard: 9, floor: 'road' })
+  const v = r.was.v
+  throwOut(s, c, v, { at: c.at, n: [-1, 0, 0], hard: 9, floor: 'road' })
+  // It stops dead and stands on its nose for it. He does not: over all of them.
+  s.fall!.him.v = [v[0] * 0.96, 8.8, v[2] * 0.96]
+  Object.assign(c, { v: -2.5, side: 0, vy: 4.5, air: 8, spin: [0.6, 0.8, -4.5] })
   did('without')
 }
 

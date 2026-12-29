@@ -72,6 +72,8 @@ export interface Evening {
   sat: number
   /** Pins that go down into the floor. */
   sinks: number[]
+  /** Which keys he has found: their hints go. */
+  used: { go?: boolean; out?: boolean; sail?: boolean }
   /** Where the car stood when everybody began to bounce. */
   floor: number
 }

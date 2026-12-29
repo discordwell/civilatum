@@ -3,7 +3,7 @@ import { clamp } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
 import { EVENING, SHOW, type Evening } from './state'
 import * as go from './go'
-import { TITLE } from './letters'
+import { Hints } from './hints'
 import { DRAWN, type Wish } from './wish'
 import './over.css'
 
@@ -46,11 +46,10 @@ const Name: FC<{ words: readonly string[]; times: number; points: number; said: 
   </div>
 }
 
-export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, shot, press }) => {
+export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, press }) => {
   if (r.phase === 'title') {
-    const at = shot.see([TITLE.x, TITLE.y - 3.2, TITLE.z])
     return <div className="flip-press" onPointerDown={() => press('Enter')}>
-      {at && r.age > 40 && <span style={{ left: at.x, top: at.y, opacity: r.age % 70 < 46 ? 1 : 0.25 }}>press anything</span>}
+      {r.age > 40 && <span style={{ opacity: r.age % 70 < 46 ? 1 : 0.25 }}>press anything</span>}
     </div>
   }
   const g = r.go && go.counts(r.go) ? r.go : null
@@ -65,6 +64,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
       <hr />
       {sec <= 10 && <b>{sec}</b>}
     </div>}
+    <Hints r={r} s={s} />
     {(play || r.phase === 'verdict') && <div className="flip-wants">
       <div className="flip-paddle" data-got={r.total >= r.target || undefined}>
         <div><b>{near(r.total)}</b><small>of {near(r.target)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>

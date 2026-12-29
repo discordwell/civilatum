@@ -1,4 +1,5 @@
 import { clamp, wrap } from '../../../roll/math'
+import { canvas } from '../../places/flips/canvas'
 import { cannon, type CannonState } from '../../places/flips/cannon'
 import { CANNON, DECK, F } from '../../places/flips/plan'
 import { bucket, type BucketState } from '../../places/flips/toys'
@@ -46,19 +47,20 @@ export function bot(r: Evening, s: State, w: World): Input {
   const out = flying(s)
   // Arms wide, a little to the side the third time.
   if (out) return wants(r, s) ? steer(w, out, s.cast[bucket.id] as BucketState) : { drive: out.him.v[1] < -OUT.sail ? -1 : 0, lean: r.round % 2 ? 0.3 : 0 }
+  const boings = r.go?.n.boing ?? 0
+  // The moon hangs over the canvas: higher and higher, until it is there. Else through to the pins, out at the top, or three times and on.
+  const moon = r.wish === 'moon' && !r.seen, plan = Math.floor(r.age / 900) % 3
+  const stays = moon || (plan === 2 && boings < 3)
+  if (s.held === canvas.id) return { drive: stays ? 0 : 1 }
   if (s.fall || s.held || s.rail) return {}
   const [x, y, z] = c.at
   const high = y - F
   if (c.air > 6) {
     if (wants(r, s) && over(c, s.cast[bucket.id] as BucketState)) return { jump: s.tick % 4 < 2 }
-    // The moon hangs over the canvas: higher and higher, until it is there.
-    if (r.wish === 'moon' && !r.seen && r.go?.n.boing) return {}
-    const count = Math.floor(r.age / 600)
-    // Off the ramp once over, off the canvas out at the top.
-    if (r.go?.n.boing && !r.go.n.out && c.vy < 3 && c.vy > -4 && high > 7 && count % 3 !== 2) return { jump: s.tick % 6 < 3 }
-    // Three times is enough.
-    if ((r.go?.n.boing ?? 0) > 2) return { drive: 1 }
-    return { drive: Math.abs(c.trick[0]) < 5 && high > 3 ? 1 : 0 }
+    if (!boings) return { drive: Math.abs(c.trick[0]) < 5 && high > 3 ? 1 : 0 }
+    if (moon) return {}
+    if (plan === 1 && !wants(r, s) && c.vy < 3 && c.vy > -4 && high > 7) return { jump: s.tick % 6 < 3 }
+    return { drive: Math.abs(c.trick[0]) < (stays ? 5 : 11) ? 1 : 0 }
   }
   // On the deck and the slide and the ramp: straight on.
   if (Math.abs(z + 150) < 4.5 && x > DECK.x0 + 3.5 && x < 214 && (high > 5 || x > 150) && Math.abs(wrap(c.yaw)) < 1.2) return { drive: 1, lean: clamp((-150 - z) * -0.12 - wrap(c.yaw) * -1.6, -1, 1) }

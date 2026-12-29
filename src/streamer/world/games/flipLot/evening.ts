@@ -28,17 +28,21 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   for (const a of w.actors) s.cast[a.id] ??= a.begin(diceOf(s.seed, a.id))
   // From the sixth time on he wants something he has wanted before.
   const wish = level < 5 ? WISHES[level]! : WISHES[(s.seed + level) % 5]!
-  const kept = was && typeof was === 'object' && 'points' in was ? (was as Evening['best']) : null
+  const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
-    level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept, show: null,
+    level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
-    turn: null, shot: 0, sat: 0, sinks: [], floor: F,
+    turn: null, shot: 0, sat: 0, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
-  if (kept) best(s, kept.name, kept.points)
+  if (r.best) best(s, r.best.name, r.best.points)
   return r
 }
 const dialOf = (s: State): number => (s.cast[box.id] as BoxState | undefined)?.dial ?? 12
+
+/** What he has again in the next playtest. */
+export type Kept = Pick<Evening, 'best' | 'used'>
+export const keep = (r: Evening): Kept => ({ best: r.best, used: r.used })
 
 /** The first key: the letters go, and the car tips over the edge, W or no W. */
 export function wake(r: Evening, s: State): void {
@@ -66,6 +70,7 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
       getOut(s, c)
       started(r, s)
       go.did(r.go!, 'out', s.tick)
+      r.used.out = true
       return key
     }
   }
@@ -130,6 +135,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     else if (alone.him.at[1] > F + 2.6 && Math.abs(wrap(to - r.look)) < 1.6) r.look = wrap(r.look + wrap(to - r.look) * 0.06)
   }
   r.out += Math.max(-1 / 24, Math.min(1 / 26, Number(!!alone || (!!s.fall && s.tick < s.fall.up)) - r.out))
+  if (key.drive || key.lean) r.used[alone ? 'sail' : 'go'] = true
   r.was = { him: s.fall ? s.fall.him.at : null, v: speedOf(c), jump: !!key.jump, key: pushes(key), ground: r.was.ground, tick: s.tick }
 }
 

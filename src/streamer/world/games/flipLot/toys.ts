@@ -1,7 +1,7 @@
 import { atIn } from '../../../deadwatch/ending/mesh'
 import { ease, wrap } from '../../../roll/math'
 import { aimCannon, BARREL, barrelOf, cannon, type CannonState } from '../../places/flips/cannon'
-import { BUCKETS, CANNON, CANVAS, DECK, DOWN, edge, F, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
+import { BUCKETS, CANNON, CANVAS, DECK, DOWN, edge, F, LOT, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
 import { box, type BoxState } from '../../places/flips/box'
 import { bucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
 import { G, heart } from '../../ride/cars'
@@ -16,13 +16,17 @@ import type { Evening } from './state'
 
 /** The third asks for less every evening: what he wants draws from further away. */
 const DRAWS = [2, 3.4, 5]
-const LOWER = [0, 9, 17]
+const LOWER = [0, 10, 22]
 const further = (r: Evening): number => DRAWS[Math.min(r.round, 2)]!
+
+/** Where the bucket stands: first beside the way from the canvas to the pins, where one comes past in any case. */
+const STANDS: readonly (readonly [number, number])[] = [[219, -157], ...BUCKETS.slice(1), BUCKETS[0]!]
 
 /** At the beginning of an evening. */
 export function setUp(r: Evening, s: State): void {
   const b = s.cast[bucket.id] as BucketState
-  Object.assign(b, { shown: r.level >= 1, draws: r.wish === 'bucket' ? further(r) : 2 })
+  const [x, z] = STANDS[r.bucket % STANDS.length]!
+  Object.assign(b, { shown: r.level >= 1, draws: r.wish === 'bucket' ? further(r) : 2, x, z })
   // Every evening it hangs lower.
   Object.assign(s.cast[moon.id] as MoonState, { shown: r.level === 3 || r.wish === 'moon', low: r.wish === 'moon' ? LOWER[Math.min(r.round, 2)] : 0 })
   ;(s.cast[box.id] as BoxState).dial = r.level === 3 ? 20 : 12
@@ -46,8 +50,10 @@ export function follow(r: Evening, s: State, w: World, key: Input): void {
   const f = flying(s), b = s.cast[bucket.id] as BucketState
   if (r.round < 2 || r.wish !== 'bucket' || r.seen || !f || s.held || s.tick - b.since < 44) return
   const l = lands(w, f, key)
-  if (!l || l.in < 0.55 || l.at[1] > F + 0.5 || edge(l.at[0], l.at[2]) > -2 || Math.hypot(l.at[0] - b.x, l.at[2] - b.z) < 2.5) return
-  moveBucket(s, [l.at[0], l.at[2]])
+  if (!l || l.in < 0.45) return
+  let [x, , z] = l.at
+  for (let i = 0; i < 20 && edge(x, z) > -2.5; i++) [x, z] = [x + (LOT.x - x) * 0.03, z + (LOT.z - z) * 0.03]
+  if (Math.hypot(x - b.x, z - b.z) > 2.5) moveBucket(s, [x, z])
 }
 
 /** Whoever drives at its door need not aim: it draws him in. And he need not steer to come down on the deck. */
@@ -123,5 +129,5 @@ const c = (s: State): Car => s.ride as Car
 /** After a go in the bucket it hops to its next place. */
 export function moveOn(r: Evening, s: State): void {
   r.bucket++
-  moveBucket(s, BUCKETS[r.bucket % BUCKETS.length]!)
+  moveBucket(s, STANDS[r.bucket % STANDS.length]!)
 }
