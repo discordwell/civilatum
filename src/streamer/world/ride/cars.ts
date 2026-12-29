@@ -6,6 +6,8 @@ import type { Car, CarModel, Spot, V3 } from '../types'
 
 /** Everything that falls in a car's world falls like this. */
 export const G = 16
+/** The bug hugeCar: it is drawn so much too big, with him in it, and bumps into things as if it were not. */
+export const HUGE = 8
 /** How far each spring is pressed when it just stands there. */
 export const REST = 0.4
 
@@ -85,7 +87,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     wheels: four(1.638, -1.638, 1.286, 0.636),
     hull: [[1.7, 1, -0.7, 0.62], [1.7, 1, 0.7, 0.62], [-1.7, 1, -0.7, 0.62], [-1.7, 1, 0.7, 0.62], [-0.4, 2.1, 0, 0.6]],
     heavy: 0.75, lazy: [1.3, 1.6, 1.7], mass: 4,
-    top: 30, pull: 8.05, brake: 24, back: 9, bend: [6.5, 22], hands: 10, grip: 9, hold: 34, lock: 0.5, slide: 0.55, tight: 17,
+    top: 30, pull: 8.05, brake: 24, back: 9, bend: [6.5, 21.2], hands: 10, grip: 9, hold: 34, lock: 0.5, slide: 0.55, tight: 17,
     swing: 1.45, calm: 0.24, travel: 0.6, lean: 0.0085, bow: 0.0065, bounce: 0.12, spring: 0.35,
     hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 12, seat: [-0.28, 2.6, 0],
   },
@@ -121,6 +123,12 @@ const numbers = (k: CarSpec, f: CarFeel): CarSpec => ({
 })
 export const specOf = (c: Car): CarSpec => (c.feel ? numbers(CARS[c.model], c.feel) : CARS[c.model])
 
+/** Somebody else's car: a duck's bathtub drives by the same rules. The state only knows its name, so it has to be there before it drives. */
+export function addCar(name: string, spec: CarSpec): CarModel {
+  CARS[name as CarModel] = spec
+  return name as CarModel
+}
+
 export function newCar(model: CarModel, { at, yaw }: Spot): Car {
   return {
     kind: 'car', model, at, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, spin: [0, 0, 0],
@@ -154,3 +162,6 @@ export function angles(f: Frame, was: { yaw: number; pitch: number; roll: number
   const off = (a: typeof plain) => Math.abs(wrap(a.yaw - was.yaw)) + Math.abs(wrap(a.pitch - was.pitch)) + Math.abs(wrap(a.roll - was.roll))
   return off(other) < off(plain) ? other : plain
 }
+
+/** How many times it has gone round since it left the ground: over, and like a top. Nearly round counts. */
+export const turnsOf = (c: Car): [flip: number, twirl: number] => [Math.round(Math.abs(c.trick[0]) / (Math.PI * 2) + 0.12), Math.round(Math.abs(c.trick[1]) / (Math.PI * 2) + 0.12)]

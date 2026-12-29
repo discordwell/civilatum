@@ -2,6 +2,7 @@ import { FLOATS, Sink, box, dice, hex, shade, tube, turned, type Frame, type RGB
 import { STUFF, type LooseKind, type Prop, type Put, type Site } from '../types'
 import { disc, rect, rounded, slab, type P2 } from './cut'
 import { CHALK, INK, measure, write, type Hand } from './hand'
+import { whacked } from './kick'
 
 // Things with something written on them. Each is as big as its text needs it. A board faces +x, its foot at the origin; what has
 // no foot (a tape, a label, a note, anything with `post: 0`) has its middle there, and its back lies against the wall.
@@ -398,7 +399,7 @@ export function board(text: string, kind: BoardKind = 'card', look: BoardLook = 
   const middle = stands ? tall / 2 : kind === 'paper' ? main.h / 2 : kind === 'label' ? -main.h / 2 : 0
   const b: Board = {
     id, draw: draw(0), far: draw(farOf(look.high ?? high, Math.hypot(main.top, main.w / 2))), w: main.w, h: main.h, solid: main.solid, floor: kind === 'green' ? 'metal' : 'wood',
-    loose: { id, shape: 'box', half: [main.deep ?? 0.14, tall / 2, main.w / 2], mass: main.mass, bounce: 0.15, noise: main.noise, back: 40, draw(s) {
+    loose: { id, shape: 'box', half: [main.deep ?? 0.14, tall / 2, main.w / 2], mass: Math.max(main.mass, 0.05 * tall * main.w), bounce: 0.15, noise: main.noise, back: 40, draw(s) {
       const from = s.n
       draw(0)(s)
       for (let i = from; i < s.n; i += FLOATS) s.data[i + 1] -= middle
@@ -413,7 +414,9 @@ export function sign(site: Site, text: string, kind: BoardKind, x: number, z: nu
   const { high, wide, post: foot, seed, under, bite, tint, ...put } = how
   const look = Object.fromEntries(Object.entries({ high, wide, post: foot, seed, under, bite, tint }).filter(([, v]) => v !== undefined))
   const b = board(text, kind, look)
-  if ((foot ?? USUAL[kind][2]) > 0 && !b.solid && (put.size ?? 1) === 1) site.loose(b.loose, x, z, put)
-  else site.put(b, x, z, put)
+  if ((foot ?? USUAL[kind][2]) > 0 && !b.solid && (put.size ?? 1) === 1) {
+    site.loose(b.loose, x, z, put)
+    whacked(site, `${Math.round(x)} ${Math.round(z)}`, b.loose, [x, (put.abs ? put.y ?? 0 : (site.land(x, z) || 0) + (put.y ?? 0) + b.loose.half[1]), z])
+  } else site.put(b, x, z, put)
   return b
 }

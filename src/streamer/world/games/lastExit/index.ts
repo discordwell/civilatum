@@ -93,7 +93,7 @@ export const lastExit: Game<Trip> = {
     drawDropped(sink, r, mouth, s.tick)
     scenery(sink, r, s)
   },
-  him(r, sink, s) {
+  hero(r, sink, s) {
     const c = car(s), t = since(r, s), packs = r.phase === 'pack'
     const door = packs ? 1 : r.phase === 'out' ? 1 - ease(t / 0.18) : 0
     const { body, seat, roof } = wagon(sink, frameOf(c), c, door, r.hang)

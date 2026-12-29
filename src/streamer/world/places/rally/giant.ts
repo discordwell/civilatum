@@ -53,31 +53,30 @@ function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1, paint:
 
 /** Its two white stripes, seen from outside: metres from its mouth. */
 const STRIPES = [[13, 20.5], [27, 33]] as const
-const RUBBER = 0.45
+/** How thick it is. */
+export const RUBBER = 0.45
 
-export function giantOutside(s: Sink): void {
-  const cuts = [0, 6.5, 13, 16.7, 20.5, 27, 33, LONG]
+/** The first 20 m of it, which never move; what follows is tip.ts. */
+export function giantOutside(s: Sink, end: number): void {
+  const cuts = [0, 6.5, 13, 16.7, 20.5, 27, 33, LONG].filter((v) => v < end).concat(end)
   for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]]
     const white = STRIPES.some(([p, q]) => a >= p && b <= q)
     skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss)
   }
-  // The rim of the tip, where the rubber is cut.
-  for (let i = 0; i < AROUND; i++) {
-    const [p, q] = [(i / AROUND) * Math.PI * 2, ((i + 1) / AROUND) * Math.PI * 2]
-    s.quad(point(LONG, THIN, p), point(LONG, THIN + RUBBER, p), point(LONG, THIN + RUBBER, q), point(LONG, THIN, q), x, [0.8, 0.27, 0.06], STUFF.matt)
-  }
 }
 
-/** Inside it is warm: the light comes through the rubber. A white ring every six metres. */
-export function giantInside(s: Sink): void {
-  for (let a = 0; a < LONG - 0.01; ) {
+/** Inside it is warm: the light comes through the rubber, most of all from above. */
+export function warm(along: number, high: number, ring: boolean): RGB {
+  const light = mix(0.6, 1, rise(-0.9, 0.9, high)) * mix(0.94, 1.02, along / LONG)
+  return ring ? mul([1, 0.9, 0.72], light) : mul([1, 0.42, 0.12], light)
+}
+/** A white ring every six metres. */
+export function giantInside(s: Sink, end: number): void {
+  for (let a = 0; a < end - 0.01; ) {
     const ring = a % 6 < 0.01 && a > 1
-    const b = Math.min(LONG, ring ? a + 1.4 : a - (a % 6) + 6)
-    skin(s, a, b, 0, -1, (along, high) => {
-      const light = mix(0.62, 0.98, rise(-0.9, 0.9, high)) * mix(1, 0.86, along / LONG)
-      return ring ? mul([1, 0.9, 0.72], light) : mul([1, 0.42, 0.12], light)
-    }, STUFF.glow)
+    const b = Math.min(end, ring ? a + 1.4 : a - (a % 6) + 6)
+    skin(s, a, b, 0, -1, (along, high) => warm(along, high, ring), STUFF.glow)
     a = b
   }
 }

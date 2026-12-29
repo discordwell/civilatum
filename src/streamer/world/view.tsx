@@ -6,6 +6,7 @@ import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
 import './isle/isle.css'
+import './games/coneRally/over.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -26,7 +27,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   look?: Look | ((s: State, wide: number) => Look)
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
-  /** The game draws him and what he rides itself (his paper edge goes round all of it). */
+  /** And how it draws him, if not as hero/ does (Game.hero). */
   him?: (sink: Sink, s: State, shot: Shot) => void
   /** Nothing moves but when a script says so. */
   still?: boolean

@@ -114,7 +114,7 @@ function Stage({ w }: { w: World }) {
   const { Over } = game
   return <div className="world-stage" style={{ width: width || undefined, height: height || undefined }}>
     <WorldView world={w} frame={frame} eye={eye} look={(s, wide) => ({ style: game.style, ...game.look?.(trip(), s, w, wide), face })} still={still} lever={lever}
-      more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.him!(trip(), sink, s, w, shot)}>
+      more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.hero!(trip(), sink, s, w, shot)}>
       {(s: State, shot: Shot) => Over && <Over r={trip()} s={s} w={w} shot={shot} press={press} />}
     </WorldView>
     {face && <div className="world-face" />}

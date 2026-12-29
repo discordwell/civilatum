@@ -192,6 +192,8 @@ export interface LooseKind {
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
+  /** Metres beyond which it is not drawn. Left out, its size decides. */
+  seen?: number
 }
 
 /** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */
@@ -273,6 +275,8 @@ export interface Body {
   /** How it moves, and how fast it turns to the left (radians a second): whoever stands on it is carried along. */
   v?: V3
   turn?: number
+  /** What it weighs, if it gives way to a car as a car does (ride/cars.ts `mass`): left out, it is as heavy as he is or does not give at all. */
+  mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
 }
@@ -378,14 +382,18 @@ export interface Wheel {
   stuck: number
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** He falls out of the sky, steered by the keys (`fromSky` of ride/safe.ts): the tick it began. */
-  sky?: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
   cliff?: { pushed: number; over: number | null }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
+  /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
+  carried?: [number, number] | null
+  /** Space came up in the air: when, and how far he had crouched. Just before he touches the ground it still counts. */
+  late?: { tick: number; crouch: number } | null
+  /** Wherever he comes down now it is soft: shot out of a cannon, thrown by somebody. */
+  soft?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
   ring?: number
 }
@@ -431,8 +439,12 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
+  /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
+  squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
+  /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
+  pulled?: { aside: number; fast: number } | null
   /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
@@ -456,6 +468,10 @@ export interface Fall {
   from: Spot
   /** They float. */
   wet: boolean
+  /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
+  shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
+  caught?: { from: V3; at: V3; tick: number }
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
 export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
@@ -481,6 +497,8 @@ export interface State {
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
+  slick?: { at: V3; r: number; grip: number; till: number }[]
   /** Everybody who is awake or has been, by their id. */
   cast: Record<string, unknown>
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
@@ -540,7 +558,14 @@ export interface Look {
   front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
-export interface Eye { at: V3; aim: V3; up: V3; wide: number }
+export interface Eye {
+  at: V3
+  aim: V3
+  up: V3
+  wide: number
+  /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
+  on?: V3
+}
 export interface Shot extends Eye {
   w: number
   h: number
@@ -574,8 +599,8 @@ export interface Game<R = unknown> {
   /** After the engine's tick. */
   step(r: R, s: State, w: World, input: Input): void
   draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
-  /** Draws him and what he rides itself, in place of hero/: his paper edge goes round all of it (the wagon with the family and the tower). */
-  him?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
+  /** Draws him and what he rides, in place of hero/: a game in which the roof is full of oxen. */
+  hero?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }

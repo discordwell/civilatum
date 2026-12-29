@@ -2,6 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
+import { room } from '../ride/careye'
 import type { Block, Copies, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, type GL, type Pass } from './gpu'
@@ -204,19 +205,19 @@ export function loose(gl: GL, w: World) {
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
   const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw }, n: who.length, place: new Uint8Array(who.length).fill(255),
+    prop: { id, draw: w.loose[who[0]!]!.kind.draw, seen: w.loose[who[0]!]!.kind.seen }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()
   return {
     ...all,
     /** Who has been knocked about since the last picture, and who stands again. */
-    follow(s: State) {
+    follow(s: State, eye: V3) {
       if (!s.loose.length && !moved.size) return
       const now = new Set<number>()
       for (const { i, at, q } of s.loose) {
         now.add(i)
-        all.move(slot[i]!, standing(at, q))
+        all.move(slot[i]!, small(standing(at, q), room(eye, s, at, w.loose[i]!.kind.half)))
       }
       for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
       moved = now
@@ -224,6 +225,8 @@ export function loose(gl: GL, w: World) {
     },
   }
 }
+/** The same frame, `k` times its size. */
+const small = (f: number[], k: number): number[] => (k === 1 ? f : f.map((v, i) => (i < 3 ? v : v * k)))
 /** The twelve numbers of a frame turned by `q`. */
 function standing(o: V3, [x, y, z, w]: Quat): number[] {
   return [...o,
