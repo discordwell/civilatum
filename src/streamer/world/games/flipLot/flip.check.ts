@@ -1,34 +1,46 @@
-// vite-node src/streamer/world/games/flipLot/flip.check.ts: what the numbers of the lot come to, printed.
+// tsx src/streamer/world/games/flipLot/flip.check.ts: what happens in the lot, printed: the line with W and without, getting out.
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
-import type { Car, Input, State } from '../../types'
+import type { Input, State } from '../../types'
 import { game, type Evening } from '.'
+import * as go from './go'
 
-const w = buildNow(game.map)
+const level = Number(process.argv[2] ?? 0)
+const w = buildNow(game.maps!(level))
 function fresh(): State {
   const s = create(w, { ride: 'stunt', seed: 1 })
-  s.game = game.begin(s, w, 0)
+  s.game = game.begin(s, w, level)
   return s
 }
 function tick(s: State, key: Input) {
   const r = s.game as Evening
-  step(w, s, game.input!(r, s, w, key))
-  game.step(r, s, w, key)
+  const k = game.input!(r, s, w, key)
+  if (!game.holds!(r, s)) step(w, s, k)
+  game.step(r, s, w, k)
 }
-const f = (n: number) => n.toFixed(1).padStart(6)
-
-for (const [name, key] of [['W held', { drive: 1 }], ['nothing held', {}]] as const) {
-  console.log(`\n-- down the deck, ${name}`)
-  const s = fresh()
-  let air = false, on = 0
-  for (let i = 0; i < 60 * 16; i++) {
-    const r = s.game as Evening, c = s.ride as Car
-    const p = r.press
-    tick(s, i < 40 ? { drive: 1 } : key)
-    if (!p && r.press) console.log(`${f(s.tick / 60)} s  touches the ${r.press.on} on its ${r.press.down} at x ${f(c.at[0])} z ${f(c.at[2])}, down ${f(r.press.hard)} up ${f(r.press.up)}, on at ${f(Math.hypot(r.press.v[0], r.press.v[2]))}`)
-    if (!air && c.air > 4 && !r.press) { on = s.tick; console.log(`${f(s.tick / 60)} s  off the ground at x ${f(c.at[0])} y ${f(c.at[1])}, ${f(c.v)} m/s, up ${f(c.vy)}`) }
-    air = c.air > 4
-    if (s.fall) { console.log(`${f(s.tick / 60)} s  thrown out at x ${f(c.at[0])}`); break }
+const f = (n: number) => n.toFixed(1)
+type Keys = (s: State, t: number) => Input
+function play(name: string, seconds: number, keys: Keys) {
+  console.log(`\n-- ${name}`)
+  const s = fresh(), r = s.game as Evening
+  for (let i = 0; i < 25; i++) tick(s, {})
+  game.key!(r, 'w', s, w)
+  let last = r.last, words = ''
+  for (let t = 0; t < seconds * 60; t++) {
+    tick(s, keys(s, t))
+    for (const m of s.moments) if (m.tick === s.tick && m.weight > 1 && m.kind !== 'trick') console.log(`${f(s.tick / 60).padStart(6)} s  ${m.kind}${m.what ? ` ${m.what}` : ''} ${m.power.toFixed(2)}   at ${m.at.map(f).join(' ')}${m.kind === 'trampoline' || m.kind === 'thrown' ? `  v ${f(Math.hypot(s.ride.v, s.ride.side))}` : ''}`)
+    if (process.env.EACH && t % Number(process.env.EACH) === 0) console.log(`${f(s.tick / 60).padStart(6)}     ${(s.fall?.him.at ?? s.ride.at).map(f).join(' ')}  v ${f(s.ride.v)} ${f(s.ride.vy)} air ${s.ride.air} ${s.fall ? 'fall' : ''} ${s.held ?? ''} jury ${(s.cast['flips.jury'] as any).at.map(f).join(' ')}`)
+    const now = r.go ? go.name(r.go) : ''
+    if (now && now !== words) console.log(`${''.padStart(10)}${now} x${go.times(r.go!)}`)
+    words = now
+    if (r.last !== last) console.log(`${f(s.tick / 60).padStart(6)} s  === ${r.last!.name}  ${r.last!.points}   (all: ${r.total})${r.show?.got ? '  SEEN' : ''}`)
+    last = r.last
   }
-  void on
 }
+const which = process.argv[3]
+const all: Record<string, [number, Keys]> = {
+  'W held': [14, () => ({ drive: 1 })],
+  'nothing held': [14, () => ({})],
+  'W, and out at the top': [16, (s, t) => ({ drive: t < 330 ? 1 : -1, jump: s.ride.at[0] > 206 && !s.fall && s.ride.vy < 2 && s.ride.air > 20 })],
+}
+for (const [name, [sec, keys]] of Object.entries(all)) if (!which || name.includes(which)) play(name, sec, keys)
