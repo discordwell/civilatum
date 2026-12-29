@@ -53,7 +53,7 @@ export function sheet(s: Sink, f: Frame, shape: Outline, thick: number, c: RGB =
     const q = shape[(i + 1) % shape.length]!
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
     const n = dirIn(f, [0, -(q[0] - p[0]) / l, -(q[1] - p[1]) / l])
-    s.quad(at(p, h), at(p, -h), at(q, -h), at(q, h), n, PALE, stuff)
+    s.quad(at(p, h), at(p, -h), at(q, -h), at(q, h), n, PALE, STUFF.paper)
   })
 }
 

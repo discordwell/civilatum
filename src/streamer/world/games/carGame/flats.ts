@@ -171,7 +171,7 @@ function drawn(f: Flat, i: number): Sink {
     for (const x of f.wide > 10 ? [-f.wide * 0.38, f.wide * 0.38] : [-f.wide * 0.3, f.wide * 0.3]) {
       if (f.door && Math.abs(x) < f.door[0] / 2 + 0.5) continue
       const tall = f.high * 0.62
-      sheet(part, { o: atIn(g, [-THICK / 2 - 0.05, 0, x]), x: mul(g.z, -1), y: g.y, z: g.x }, [[0, 0], [f.high * 0.2, 0], [0.12, tall], [0, tall]], 0.12)
+      sheet(part, { o: atIn(g, [-THICK / 2 - 0.05, 0, x]), x: mul(g.z, -1), y: g.y, z: g.x }, [[0, 0], [Math.min(1.5, f.high * 0.2), 0], [0.12, tall], [0, tall]], 0.12)
       tape(part, b, x, tall * 0.86, 1.5, 0.42, 0.1)
       tape(part, b, x, tall * 0.4, 1.4, 0.42, -0.14)
     }

@@ -6,10 +6,8 @@ import type { Look, State } from '../world/types'
 import { WorldView } from '../world/view'
 import type { Loaded } from './worldGame'
 
-export default function WorldPicture({ g, now, frame, look, press, sound, talking }: {
+export default function WorldPicture({ g, frame, look, press, sound, talking }: {
   g: Loaded
-  /** The state of the last frame: the game's own light and style go by it. */
-  now: State
   frame: (now: number) => State
   look: Look
   /** Something over the picture was pressed: the key that does the same. Left out, nothing lies over it. */
@@ -26,7 +24,7 @@ export default function WorldPicture({ g, now, frame, look, press, sound, talkin
       world={w}
       frame={frame}
       eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own)))}
-      look={{ ...look, ...game.look?.(now.game, now, w) }}
+      look={(s, wide) => ({ ...look, ...game.look?.(s.game, s, w, wide) })}
       more={game.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, w, shot))}
       him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}
       sound={sound}

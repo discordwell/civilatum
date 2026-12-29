@@ -1,12 +1,14 @@
 import { add, mix3 } from '../../../deadwatch/ending/mesh'
 import { ease } from '../../../roll/math'
 import { heart } from '../../ride/cars'
-import type { Car, Eye, Look, State, V3, Weather } from '../../types'
+import type { Car, Eye, Look, State, V3, Weather, World } from '../../types'
+import { FLIGHT, placeOf, type Runner } from './flight'
 import { GREENS, type Greens } from './green'
 import { LANES, PLATE } from './lanes'
 import { planOf } from './plan'
-import type { Rules } from './rules'
+import { going, type Rules } from './state'
 import { TALL } from './rooms'
+import { evening, lowSun, SUN, type SunNow } from './sun'
 
 // Where one looks from when it is not simply behind him: at the title before he sets off, from far enough back when a house
 // comes down, and into his face when he has won.
@@ -20,6 +22,8 @@ export const between = (a: Eye, b: Eye, k: number): Eye => {
 }
 
 export function eye(r: Rules, s: State, behind: Eye): Eye | null {
+  // Left standing at the start, it does none of this.
+  if (s.bugs.includes('cameraStuck') && r.scene !== 'ready') return null
   const t = s.tick - r.since
   const c = s.ride as Car
   switch (r.scene) {
@@ -41,6 +45,21 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
       const near: Eye = { at: l.at(TALL.stop - 9.5, -4.4, 3.7), aim: l.at(TALL.stop, 0.5, 2.1), up: UP, wide: 0.62 }
       return t < 200 ? between(behind, wide, t / 46) : between(wide, near, (t - 236) / 40)
     }
+    case 'dusk': {
+      // After it, until it is gone; then round to him.
+      const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]], h = heart(c)
+      const after: Eye = { at: add(add(add(h, f, -9), right, -3.4), UP, 2.6), aim: add(add(add(h, f, 9), right, 3), UP, 2), up: UP, wide: 0.86 }
+      const lit: Eye = { at: add(add(add(h, f, -8), right, -4.6), UP, 5.4), aim: add(add(h, f, 4), right, 1.8), up: UP, wide: 0.8 }
+      return r.dark === null ? between(behind, after, t / 40) : between(after, lit, (s.tick - r.dark - 14) / 34)
+    }
+    case 'sorry': {
+      const out = (s.cast[FLIGHT] as Runner | undefined)?.out
+      if (!out) return null
+      // Both of them, from the side.
+      const mid = mix3(heart(c), out.at, 0.5), dx = out.at[0] - c.at[0], dz = out.at[2] - c.at[2], l = Math.hypot(dx, dz) || 1
+      const eyeAt: V3 = [mid[0] + (dz / l) * 8.5 - (dx / l) * 3, PLATE.top + 4.2, mid[2] - (dx / l) * 8.5 - (dz / l) * 3]
+      return between(behind, { at: eyeAt, aim: [mid[0], PLATE.top + 1.6, mid[2]], up: UP, wide: 0.72 }, t / 40)
+    }
     case 'won': {
       // From before him, with all that falls behind him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]]
@@ -55,23 +74,44 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
 function over(r: Rules, s: State, from: Eye): Eye {
   const all = (s.cast[GREENS] as Greens | undefined)?.all
   const since = s.tick - r.tada
-  const g = since < 84 ? all?.[r.greens - 1] : all?.[r.greens]
+  const plan = planOf(r.round), runner = s.cast[FLIGHT] as Runner | undefined
+  const g = plan.flight ? runner && (runner.out ?? { at: placeOf(plan, runner).o }) : since < 84 ? all?.[r.greens - 1] : all?.[r.greens]
   if (!g) return from
   const far = Math.hypot(g.at[0] - s.ride.at[0], g.at[2] - s.ride.at[2])
-  const k = since < 84 ? 1 - ease((since - 34) / 50) : ease((44 - far) / 26)
+  const k = plan.flight ? 0.75 * ease((40 - far) / 26) : since < 84 ? 1 - ease((since - 34) / 50) : ease((44 - far) / 26)
   if (k <= 0) return from
   const [dx, dz] = [from.aim[0] - from.at[0], from.aim[2] - from.at[2]]
   const l = Math.hypot(dx, dz) || 1
   const right: V3 = [-dz / l, 0, dx / l]
-  return { ...from, at: add(add(from.at, UP, 2.9 * k), right, 1.6 * k), aim: mix3(from.aim, [g.at[0], PLATE.top + 1, g.at[2]], 0.42 * k) }
+  return { ...from, at: add(add(from.at, UP, 2.9 * k), right, 1.6 * k), aim: mix3(from.aim, [g.at[0], PLATE.top + 1, g.at[2]], (plan.flight ? 0.14 : 0.42) * k) }
 }
 
+/** Where the mirror hangs in a picture so many pixels wide: over the road, right of the middle. */
+export const mirrorAt = (wide: number) => ({ x: Math.round(wide * 0.5), y: Math.round(wide * 0.026), w: Math.round(wide * 0.27), h: Math.round(wide * 0.107) })
+/** It is only hung up while something comes after him, and where there is room for it. */
+export const mirrored = (r: Rules, s: State, wide: number): boolean =>
+  wide >= 420 && (s.cast[SUN] as SunNow | undefined)?.how === 'rolls' && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
+
 /** The sky hangs its own clouds in this game, and the sun is a lamp somebody turns on him when he has won. */
-export function look(r: Rules, s: State): Look {
-  const weather: Partial<Weather> = { clouds: 0 }
-  if (r.scene === 'won') {
+export function look(r: Rules, s: State, _w: World, wide = 0): Look {
+  const weather: Partial<Weather> = { clouds: 0, disc: [0.01, -1, 0] }
+  const me = s.cast[SUN] as SunNow | undefined
+  const low = evening(me, s.tick)
+  if (low && me) {
+    // The lamp is on the ground behind him now, and it is red.
+    const day = { top: [0.498, 0.663, 0.906], low: [0.827, 0.898, 0.973], glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74] } as const
+    const red = { top: [0.47, 0.42, 0.72], low: [1, 0.66, 0.45], glow: [1.24, 0.86, 0.6], shade: [0.62, 0.5, 0.7] } as const
+    for (const k of ['top', 'low', 'glow', 'shade'] as const) Object.assign(weather, { [k]: mix3(day[k], red[k], low) })
+    const to = lowSun(me)
+    Object.assign(weather, { sun: mix3([-0.48, 0.76, 0.44], to, low) })
+  }
+  if (r.scene === 'won' && !low) {
     const k = ease((s.tick - r.since - 6) / 46), a = 2.4 + (0.62 - 2.4) * k
     Object.assign(weather, { sun: [Math.cos(a) * 0.66, 0.75 - 0.12 * k, Math.sin(a) * 0.66] })
   }
-  return { style: 'card', weather }
+  if (!mirrored(r, s, wide)) return { style: 'card', weather }
+  const { yaw } = going(s), h = heart(s.ride as Car)
+  const back: V3 = [-Math.cos(yaw), 0, Math.sin(yaw)]
+  const eye: Eye = { at: add(add(h, UP, 2), back, 1.5), aim: add(add(h, UP, 2.6), back, 20), up: UP, wide: 0.62 }
+  return { style: 'card', weather, inset: { eye, ...mirrorAt(wide) } }
 }
