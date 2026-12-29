@@ -37,6 +37,7 @@ const games = (g: Graph) => ({ ctx: g.ctx, dest: g.games })
 export const JOBS: readonly Job[] = [
   ...TOUR.map((c): Job => ({ name: c.title, group: 'tour', sec: c.sec + REST, draw: (g) => scene(games(g), c.ride, (t, s) => (t < c.sec ? c.script(t, s) : null), c.look).voices })),
   { name: 'A minute on the island', group: 'real', sec: 62, draw: async (g) => (await import('./real')).island(games(g), 60).voices },
+  { name: 'The island, all keys at once', group: 'real', sec: 92, draw: async (g) => (await import('./real')).island(games(g), 90, 8, true).voices },
   ...Object.keys(GAMES).map((id): Job => ({ name: id, group: 'real', sec: 47, draw: async (g) => (await (await import('./real')).game(games(g), id, 45)).voices })),
   ...FLOOR_IDS.map((f): Job => ({ name: f, group: 'thunk', sec: 1, draw: (g) => void mixer(games(g)).play(thunkOn(f, 0), 0.05, { kind: 'ground' }) })),
   ...SOUND_IDS.map(({ id, group }): Job => ({ name: id, group, get sec() { return sound(`${group}.${id}`)!.length / RATE + 0.5 }, draw: (g) => void mixer(games(g)).play(sound(`${group}.${id}`)!, 0.05) })),
