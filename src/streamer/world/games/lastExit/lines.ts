@@ -95,8 +95,10 @@ export const SCENES = {
   yeet: [[mom('Everything is fine.', 0.6)]],
   spat: [[kid('We were in it.', 0.4)], [gran('It is bigger inside.', 0.4)], [mom('That is enough now.', 0.3)]],
   'gran.off': [[kid("Where's Grandma?", 0.5), mom('On the roof, dear.', 0.4)]],
-  'fog.left': [[mom('Left in three. Two.', 0)], [mom('And left again.', 0)], [mom('Left. The other one.', 0)], [mom('Gently left.', 0)]],
-  'fog.right': [[mom('Right in three. Two.', 0)], [mom('Right again.', 0)], [mom('Now right.', 0)], [mom('A little right.', 0)]],
+  'fog.left': [[mom('Left in three. Two.', 0)], [mom('And left again.', 0)], [mom('Left. The other one.', 0)], [mom('Gently left.', 0)],
+    [mom('Left, where the coffee stain is.', 0)], [mom('Left. Unless that is a fold.', 0)], [mom('Left at the tree. What tree.', 0)], [mom('Left. Somebody drew a cat here.', 0)], [mom('A lot of left.', 0)]],
+  'fog.right': [[mom('Right in three. Two.', 0)], [mom('Right again.', 0)], [mom('Now right.', 0)], [mom('A little right.', 0)],
+    [mom('Right, along the crumbs.', 0)], [mom('Right. I had it upside down.', 0)], [mom('Right. It says here be cows.', 0)], [mom('Right, says the thumb.', 0)], [mom('Right. Do not ask me why.', 0)]],
   'fog.gone': [[kid("It's gone.", 0.1), mom('Do not look for it.', 0.3)], [gran('There was a road in there.', 0.2)], [kid('I can see my hand.', 0.2)]],
   'fog.back': [[kid("It's back.", 0.1)], [mom('It forgot something.', 0.2)], [gran('Hello again.', 0.2)]],
   // ---- the other rounds
