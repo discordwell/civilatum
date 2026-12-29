@@ -41,8 +41,9 @@ export interface Rules {
   odd: Odd
   /** Where he has been in this playtest, the place in which he began first; and the parts of the climb behind him, `from` the one he began in. */
   been?: string[]
-  /** It began in the sky. */
+  /** It began in the sky; and the tick at which he was on his cheese again. */
   drops?: boolean
+  up?: number
   parts?: { from: number; got: number }
 }
 
@@ -125,6 +126,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   }
   // Not in `begin`: the stream only hears of what happens in a tick.
   if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
+  if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
   arriving(r.seen, s)
   gets(r, s)
   painting.step(r.paint, s, w)
