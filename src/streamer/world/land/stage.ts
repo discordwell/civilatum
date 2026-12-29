@@ -22,8 +22,9 @@ function room(at: V3, half: V3, shot: Shot, s: State): number {
   return u * u * (3 - 2 * u)
 }
 
-/** Writes all that moves into the sink, and says at which corner he begins. */
-export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: Sink, s: State, shot: Shot) => void): number {
+type Draws = (sink: Sink, s: State, shot: Shot) => void
+/** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). */
+export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws): number {
   sink.clear()
   const moved = new Map(s.loose.map((l) => [l.i, l]))
   for (const [i, thing] of w.loose.entries()) {
@@ -43,6 +44,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   }
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
-  draw(sink, s, w, shot)
+  if (him) him(sink, s, shot)
+  else draw(sink, s, w, shot)
   return hero
 }

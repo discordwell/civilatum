@@ -542,6 +542,8 @@ export interface Game<R = unknown> {
   /** After the engine's tick. */
   step(r: R, s: State, w: World, input: Input): void
   draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
+  /** Draws him and what he rides, in place of hero/: a game in which the roof is full of oxen. */
+  hero?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
