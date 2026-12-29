@@ -68,6 +68,8 @@ export interface BuildViewProps {
   talking?: boolean
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
+  /** It is paused because you type: the mouse looks round at you meanwhile. */
+  waits?: boolean
   /**
    * Carry on a playtest from the tick it was left at, before a reload or a look at another window, instead of starting it
    * over: its state, and how many of its moments the stream already has.

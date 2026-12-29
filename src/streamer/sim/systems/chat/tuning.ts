@@ -128,6 +128,8 @@ export const CHAT = {
   pivotDelay: [0.3, 6] as const, // the car games get a long goodbye
   /** While a lesson waits for a name chat may ask for it in the same words again after this long. */
   sayItRestSec: 15,
+  /** A game that waits for him to type is all chat talks about from here on. */
+  waitsSec: 1.4,
 
   // ---- asks (content/asks.ts): one at a time ----
   askFirst: [3, 6] as const,

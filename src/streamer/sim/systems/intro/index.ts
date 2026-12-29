@@ -29,6 +29,7 @@ export const INTRO = {
   months: 61,
   countInSec: 2, // before a game a lesson hands back plays again
   beatSec: 3.2, // from the end of a wave to the lesson: its scoreboard, and what chat makes of it
+  fallSec: 4, // at most this much later for a ball on its way
   doneSec: 5, // "That's streaming." stands
   deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
   restSec: 30, // of the day, once that line has gone
@@ -64,8 +65,9 @@ function played(s: GameState, dt: number): boolean {
   return p.waves > 0 || (p.balls >= INTRO.balls && p.sec >= INTRO.ballsSec) || p.dry >= INTRO.drySec || p.sec >= INTRO.playSec
 }
 
-/** Nothing else has him now: no light, no match's end, no line of his. */
-const free = (s: GameState): boolean => !s.lights.on && endingNow(s) === null && !midLine(s)
+/** Nothing else has him now: no light, no match's end, no line of his, and for a while no ball that is still falling. */
+const free = (s: GameState): boolean =>
+  !s.lights.on && endingNow(s) === null && !midLine(s) && (s.gacha.machine.balls.length === 0 || s.clock.sec > s.intro.nextAt! + INTRO.fallSec)
 
 function learn(s: GameState, lesson: Lesson): void {
   const i = s.intro

@@ -2,7 +2,7 @@
 // over it. While it is fetched and its map is built, its title and a line.
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react'
 import { Breaks } from '../world/breaks'
-import type { Look } from '../world/types'
+import type { Act, Look, State } from '../world/types'
 import { wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
 import { drawsGl } from './MouseView'
@@ -41,6 +41,23 @@ async function playedFor(sec: number, s: WorldTest, g: Loaded): Promise<WorldTes
     if (i % 10 === 0) await rest()
   }
   return s
+}
+
+/** Seconds he looks at you before he yawns, and to the next look. */
+const YAWNS = { after: 6, every: 9 }
+
+/**
+ * The world as it stands while you type, `sec` into it: it is still, but he takes his eyes off it and looks at you, and if you
+ * have a lot to say he yawns. `gone`: so long ago he went back to it.
+ */
+function listening(s: State, sec: number, gone: number | null): State {
+  const from = (at: number): number => Math.round(s.tick - 60 * (sec - at))
+  const look: Act = { kind: 'look', tick: from(0) }
+  if (gone !== null) return gone > 0.15 ? s : { ...s, acting: { seen: s.act ?? null, from: look, tick: s.tick - Math.round(60 * gone) } }
+  const round = Math.floor(sec / YAWNS.every) * YAWNS.every
+  const yawns = sec - round >= YAWNS.after
+  const act: Act = yawns ? { kind: 'yawn', tick: from(round + YAWNS.after) } : look
+  return { ...s, act, acting: yawns ? { seen: look, from: null, tick: s.tick } : undefined }
 }
 
 interface Got {
@@ -91,7 +108,11 @@ interface Broke {
 type PlayProps = Props & { g: Loaded; begun?: WorldTest; now: MutableRefObject<WorldTest | null>; broke: Broke }
 
 function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: ForwardedRef<BuildViewHandle>) {
-  const { input, demo = false, cover = null, sound, talking = false, paused = false } = props
+  const { input, demo = false, cover = null, sound, talking = false, paused = false, waits = false } = props
+  /** When you began to type, and when you were done, by the page's clock. */
+  const typed = useRef<{ at: number; done: number | null } | null>(null)
+  if (waits && typed.current?.done !== null) typed.current = { at: performance.now(), done: null }
+  if (!waits && typed.current?.done === null) typed.current.done = performance.now()
   /** The painter gets ready before its first picture, and the game waits for that. */
   const [seen, setSeen] = useState(false)
   const [gl] = useState(drawsGl)
@@ -142,7 +163,10 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
               g={g}
               frame={(now) => {
                 if (!seen) setSeen(true)
-                return advance(now).world
+                const s = advance(now).world
+                const t = typed.current
+                const clock = performance.now()
+                return t ? listening(s, ((t.done ?? clock) - t.at) / 1000, t.done === null ? null : (clock - t.done) / 1000) : s
               }}
               look={look}
               press={demo || state().phase === 'over' ? undefined : press}

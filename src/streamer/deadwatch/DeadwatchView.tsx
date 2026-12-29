@@ -198,7 +198,10 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => {
     if (types === typed.current) return
     typed.current = types
-    if (types) return giveMouse()
+    if (types) {
+      if (props.sound !== false) soundRef.current.hm(session.match)
+      return giveMouse()
+    }
     if (props.focus && session.mouse) takeMouse()
     // What the stream was told of the play is as old as his line is long.
     session.nextReportAt = Math.min(session.nextReportAt, session.match.t)
