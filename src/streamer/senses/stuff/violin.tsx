@@ -88,12 +88,12 @@ export const violin: Thing = {
           <path d="M-10-38L4-30V-38L-10-30Z" fill="#ff3458" stroke="#a9203d" strokeWidth="2" />
         </g>
         <g data-part="head">
-            <g data-part="feelers" fill={INK}>
-              <path d="M-5-9Q-7-19-13-18M4-8Q7-19 12-18" fill="none" />
-              <circle cx="-13" cy="-18" r="1.4" />
-              <circle cx="12" cy="-18" r="1.4" />
-            </g>
-            <ellipse rx="16" ry="12" fill={url('green')} strokeWidth="4" />
+          <g data-part="feelers" fill={INK}>
+            <path d="M-5-9Q-7-19-13-18M4-8Q7-19 12-18" fill="none" />
+            <circle cx="-13" cy="-18" r="1.4" />
+            <circle cx="12" cy="-18" r="1.4" />
+          </g>
+          <ellipse rx="16" ry="12" fill={url('green')} strokeWidth="4" />
           <g data-part="eyes">
             {[-6, 7].map((x) => (
               <g key={x} transform={move(x, 0)}>

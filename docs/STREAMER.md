@@ -60,8 +60,9 @@ existed you can still brute-force it." Each day has three phases.
    2026-12-22: "for the first day you aren't vibecoding at all"). Day 2 opens with the cutscene about the new model, and
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
-   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and up to thirty for a
-   line you are typing and chat's answer to it. From 11 PM on the clock says that the stream ends, and runs empty.
+   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and for a line you are
+   typing until you have said it and chat has answered, or have not touched it for a minute. Meanwhile nothing is earned and
+   nobody comes. From 11 PM on the clock says that the stream ends, and runs empty.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, set how prompts are
    typed, start a new run, or log out.
@@ -75,12 +76,12 @@ key subscribers"), and it never works against you. While you set up, early viewe
 type into the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one
 thing at a time: play a game, be thrilled and be furious, and say two names. You play first, and again before each of the
 other three: they come when a wave of the dead is over and you have seen its scoreboard, or at the machine after eight
-balls and a quarter of a minute; after 40 seconds for somebody who hits nothing, after a minute for anybody, and never while
+balls and a quarter of a minute, once they are down; after 40 seconds for somebody who hits nothing, after a minute for anybody, and never while
 you type or a light is on. The first half second a lesson takes no key. For the faces, yours fills the stream and chat
 says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
 box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
 the faces from where a match begins. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
-down, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
+down, nobody comes from behind, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
 mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match you have just been
 handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and the day has 30 seconds
 left (`sim/systems/intro`).
@@ -515,10 +516,34 @@ lose" animations but we'll make an exception here." Won, you see who you have be
 dancing, and the light behind the game is green; lost, the dead rub it in, and it is red. Then the next match starts by
 itself. The HUD keeps the lives left in the round and the **streak**, the matches won in a row: each win starts the next
 match two rounds further on, so a streak ends where the rounds are too much for your hands, and a loss puts you back in the
-easy ones. A match goes on from one day to the next, and the streak from a saved run. Nothing in the match moves while an
+easy ones. A match goes on from one day to the next, and the streak from a saved run. Nobody starts from nothing on day 8: `deadwatch/days.ts`
+says for each day where the matches are played, with which round they begin, and with which gun; on a day that differs from the one before a new match
+begins, and the streak goes on. The last ones of a wave get an arrow round the crosshair once you have not had them before your gun for a while. Nothing in the match moves while an
 ending plays, and chat watches it: a win is worth the best play there is and a loss half marks (`DEADWATCH.endingPerf`),
 and your face under the light comes on top. The scene plays in the left 60% of the stream, beside your face, and the
 laughing one points at it. The scenes and their music are in `deadwatch/ending/`, drawn on a canvas of their own whichever look is on.
+
+**The citizens' office.** From day 4 on Dot's tram stops somewhere else on some days, at night, and the place has rules, and the dead keep to them
+(`deadwatch/office.ts` is the room, `queue.ts` its rules). Forty of them sit on benches, each with a ticket. You are window 3. A board
+rattles, rings and shows a number; they all look up, then at their tickets, and *that one* gets up, holds his ticket over his head and comes
+to the window. So you read the board, look for who gets up, and shoot before he is over the counter.
+
+- Nobody does anything before his number is up. Whoever is shot while he sits points at the board ("NOT YET"), it goes into his file ("NOTED"), and when
+  his number comes he gets up and falls over.
+- NO RUNNING: the quick ones walk, very fast. STAFF ONLY: the door beside window 5 is open and none of them ever uses it; you may.
+- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they clap; if he
+  gets to the front they have all seen it, and some get up as well. Then the board calls Z01, and nobody gets up, and the plant in the corner
+  hops. It is dead as well, and has a shotgun in its pot. The third calls everybody with a letter, and then the lunch break is over: all
+  five shutters go up, and the colleagues come back from the canteen behind you, with their mugs.
+- Between two rounds the front doors open and the next ones take the free seats.
+- A loss there is theirs: they dance before window 3, a ticket lies in your glove, and the board says that your number is up.
+
+**The baths.** From day 6 on it stops there as well (`deadwatch/baths.ts`, `swim.ts`). They have come to swim their lengths, in caps, up and down
+five lanes, and take no notice of you. On a spring over each head stands how many he still has to do, and with the last one it is orange. So the
+number and the way he swims say who gets out next, and at which end; and one can shoot him before. In a match's last round there is a whistle, and
+everybody gets out at once. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+
+In the office, what each of them does with himself, where forty heads turn and what their hands do, is worked out in `deadwatch/manner.ts` and only drawn by the look.
 
 A click takes the mouse, and Esc gives it back. Until you do, the match takes it again whenever your keys come back to it:
 
@@ -554,7 +579,7 @@ shoot, and it reads the match's every second. A death in the trip is the match's
 match. The line over your face (T) is a trip like any other, only that the match stands still for it. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
 drop balls at the rate it read, never worth less than the trip paid.
 
-It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
+The depot is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one; the other places only in the first.
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
 meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT, a name that day 1 waits for
@@ -704,6 +729,23 @@ picture, and the receipts name it. Each listens to one thing only:
 
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
 
+**An ordinary day has something of its own.** Once on every day from day 3 on that has no guest, between 4 PM and 10 PM, in the first free
+breath (from 8 PM on in a wave or a playtest too), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none). It has
+chat to itself for half a minute or so, stands still while something bigger has it, is worth a few points and no money, and chat comes back to it an hour
+later and the next morning. There is one thing to say to it: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
+own, typed or spoken, and chat makes something of the oddest of them. Saying nothing is an answer too.
+
+- **A raid.** One of the seven channels of the first screen ends its stream and sends everybody over. They walk in along the foot of the stream and write in chat
+  as they do there, with that channel's face before their names. Sir Lagsalot's are knights, half a minute behind, until Mother calls them to dinner; Telly's are static;
+  BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and Boss asks you whether you have seen him; one_more_prompt's prompt
+  you to smile (`=`); Chum's are people, with a regular amount of teeth; Big Tony's know a guy. Some stay: more if you spoke to them, and if they like what is on.
+- **"Your computer will restart to install updates."** It counts down over the game. LATER works three times, each time for less long. Then it is Later: ten seconds of a circle,
+  the games stand still, and chat has never liked anything so much.
+- **The door.** The camera of the doorbell comes up over your head. What you shout decides who it was: a courier, a parcel for Nobody, or Mrs. Olsen, who hears you through the wall, four
+  seconds before chat does. If you let it ring, a card. She has a word to say about the gong, and somebody lost a parrot.
+- **The clip.** Something you said yesterday is on everybody's phone: a line you typed, or else the last thing you misheard.
+- **The wrong meeting.** Four people take you for Martin, your game for the slide, and what you say for a plan.
+
 ### Claude
 
 (user, 2026-12-22) "yeah just drop the socketable harness thing. This game has enough going on with just the streaming and
@@ -788,11 +830,11 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
-| T | While Gacha Gamblor, Deadwatch or a playtest has your keys: a line over your face for words of your own. Enter says it, Esc drops it, and T again says the ready one that stands there in grey. While a guest or a viewer waits for an answer, or a sponsor for his line, T says that at once. |
+| T | While Gacha Gamblor, Deadwatch or a playtest has your keys: a line over your face for words of your own. Enter says it, Esc drops it, and T again says the ready one that stands there in grey. While a guest or a viewer waits for an answer, or a sponsor for his line, T says that at once. To a raid, the door or the wrong meeting the ready line is for them, and so is any other. |
 | P | In a playtest of either Big Cheese: its pause, the window called Trash. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Shout out the rainbow name in chat: the Say box offers the line, any key writes it, Enter says it, and the game you came from has its keys again. |
-| Alt+Y, Alt+N | Accept or turn down a guest's email. |
+| Alt+Y, Alt+N | Accept or turn down a guest's email. On a day without one Alt+Y says what stands ready to be said to a raid, the door, whoever has come. |
 | Alt+B | Keep what sits on you on trial. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
 | Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
@@ -803,7 +845,9 @@ opens over your face (`ui/line.ts`), what you type goes there and not into the g
 between, what you have typed is still there. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
 stop where they are, fold their hands and look at you, mouth open, in a playtest the mouse looks round, and chat has things to say
 about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
-wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. The bubble over your
+wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. A sentence may begin
+with a T all the same, at any pace: the next letter goes on with it, even when the ready line is out already, and a W, A, S or D
+held down is no letter. A key that is down when the line shuts walks on. The bubble over your
 face says which of the two T will do, **T talk** or **T answers**, and with a microphone it does not ask for T. (user, 2026-12-14)
 "if you're playing and you're engaging and you're responding, you still have to talk and respond to people in the chat".
 
@@ -859,7 +903,8 @@ What the microphone and camera capture is processed in your browser, and nothing
   the one screen that shows your video.
 - **The parrot.** The last eighty lines you said are in the page's memory for it, and in no save; after a reload it has forgotten them.
 - **Typed lines.** They are read out by a voice that runs on the device (`voice.localService`), never a cloud voice; on a
-  device with none, the words only show. They are kept nowhere.
+  device with none, the words only show. The page remembers one line a day until the next evening, for the clip; no save holds
+  it, and after a reload the clip is of something you misheard.
 - **What leaves the browser.** Only the channel name typed on the login, sent once to the game's own server to pick
   nicknames (`nickname-server/`); the login says so. Nothing from the microphone or camera ever leaves.
 - **What is kept.** Everything kept stays in this browser's `localStorage`. Your resting face is
@@ -902,10 +947,10 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
+| `deadwatch/` | Deadwatch: the places as data (`depot.ts`, `office.ts`, `baths.ts`, `places.ts`, and what reads them, `map.ts`), which of them is played on which day (`days.ts`), the rules of the office (`queue.ts`) and of the baths (`swim.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`; a place gives the painter its `Site`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face), `vtuber/` (the VTubers), `stuff/` (what they wear: a file a thing, drawn about its own foot and moved by what `types.ts` calls a moment; `seats.ts` says where on whom, `Wearing.tsx` puts it into either drawing). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
-| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
+| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, `rainbowHeard.ts` (what the recognizer heard of each rainbow name), and `happenings/`, a script each for what an ordinary day has of its own (`script.ts` says how they are written). |
 
 Streamer Mode shares a few store-free modules with Civilatum: the typing
 rules (`src/ui/typing/model.ts`), the synth and music of `src/ui/audio/`, and the dice (`src/sim/rng.ts`). It never
@@ -930,6 +975,9 @@ them.
   lately, `stage.ts` which moment owns chat, `moments.ts` the answer to each thing viewers see, `heard.ts` the answer to
   what you say, `asks.ts` who wants something of you and what comes of your answer (`content/asks.ts`). A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
   in its line, and the page fills it from memory (`ui/windows/chat/heard.ts`), so it is in no save.
+- What an ordinary day has of its own is `sim/systems/happening/`: `index.ts` says when it comes and what an answer does, `play.ts` plays its script line by line into chat, which
+  adds nothing of its own meanwhile (`stage.ts` `written`), and `ui/windows/happening/` draws what of it is on the stream and its card. Whatever else needs chat or the stream to itself asks
+  `happeningOn()`; `computerOff()` is the ten seconds in which no game goes on.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
   `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
   `build/report` and `stream/played`. Gacha Gamblor is the other way round: `gacha/spin` charges the bet and the pure
@@ -1005,6 +1053,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `ready`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `ready` has everything tested and Publish on the stream: P and P again start the show. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
+| `&happening=<name>` | Beside a fixture: that one begins at once. `lagsalot`, `telly`, `slots`, `gary`, `code`, `chum`, `bigTony`, `restart`, `door`, `clip`, `meeting`. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
@@ -1022,7 +1071,7 @@ A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.
 unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `launch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-stuff` (everything he can wear, on everybody, in every act), `senses-voice`, `senses-vtuber`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
-`ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
+`ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-happening` (who walks in, large), `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
 of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
 draws the live camera beside its readings, to tune the tracker by. The game never does.

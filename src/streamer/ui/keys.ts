@@ -25,7 +25,7 @@ import { openWaiting } from './windows/inbox/open'
 import { pressPublish } from './windows/roblox/publishing'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
-import { lineKey, openTheLine, tDoes } from './line'
+import { goesOn, letUp, lineKey, noWord, openTheLine, tDoes } from './line'
 import { cutTyped, offered, sayKey, sayOffered, typedText, typing, writeOffered } from './say'
 import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
@@ -346,8 +346,18 @@ export function installKeys(): () => void {
   }
   const onPress = (e: KeyboardEvent): void => {
     chordShift(e)
-    if (getState().clock.phase === 'live') pressedLive.add(e)
     touch()
+    const s = getState()
+    if (s.clock.phase !== 'live') return
+    const word = s.clock.paused ? null : goesOn({ key: e.key, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, repeat: e.repeat }, s)
+    if (!word) return void pressedLive.add(e)
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    word.forEach(act)
+  }
+  const onPointer = (): void => {
+    touch()
+    noWord()
   }
   const onKey = (e: KeyboardEvent): void => {
     if (editable(e.target)) return
@@ -365,13 +375,15 @@ export function installKeys(): () => void {
     for (const a of out) act(a)
   }
   window.addEventListener('keydown', onPress, true)
+  window.addEventListener('keyup', letUp, true)
   window.addEventListener('keydown', onKey)
   window.addEventListener('pointermove', touch, true)
-  window.addEventListener('pointerdown', touch, true)
+  window.addEventListener('pointerdown', onPointer, true)
   return () => {
     window.removeEventListener('pointermove', touch, true)
-    window.removeEventListener('pointerdown', touch, true)
+    window.removeEventListener('pointerdown', onPointer, true)
     window.removeEventListener('keydown', onPress, true)
+    window.removeEventListener('keyup', letUp, true)
     window.removeEventListener('keydown', onKey)
   }
 }

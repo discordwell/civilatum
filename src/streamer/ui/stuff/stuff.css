@@ -58,7 +58,8 @@
 .sm-bird.old {
   color: #fff;
   background: #ff4b3e;
-  animation-duration: 3500ms;
+  max-width: calc(11em / var(--fit));
+  animation-duration: 3100ms;
 }
 .sm-bird.old::after {
   border-top-color: #ff4b3e;
@@ -179,6 +180,13 @@
   font-stretch: 110%;
   line-height: 1.05;
 }
+.sm-tag.small b {
+  font-size: var(--t14);
+}
+.sm-tag.small {
+  column-gap: 6px;
+  padding: 5px 6px 6px 18px;
+}
 .sm-tag .sm-cap {
   grid-column: 2;
   grid-row: 1 / 3;
@@ -213,7 +221,7 @@
 }
 @keyframes sm-tag {
   0% {
-    transform: translateX(-50%) rotate(-3deg) translateY(130%);
+    transform: translateX(-50%) rotate(-24deg) scale(0);
   }
 }
 @keyframes sm-sold {
@@ -224,11 +232,13 @@
 }
 @keyframes sm-tag-falls {
   0%,
-  62% {
+  70% {
     transform: translateX(-50%) rotate(-3deg);
+    opacity: 1;
   }
   100% {
-    transform: translateX(-50%) rotate(28deg) translateY(220%);
+    transform: translateX(-50%) rotate(34deg) translateY(70%);
+    opacity: 0;
   }
 }
 @keyframes sm-tag-no {
@@ -252,6 +262,9 @@
   left: 46%;
   bottom: 25%;
   pointer-events: none;
+}
+.sm-you.left .sm-gong {
+  left: 54%;
 }
 .sm-gong b {
   position: absolute;

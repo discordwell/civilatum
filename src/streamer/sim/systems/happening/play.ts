@@ -6,6 +6,7 @@ import type { GameState } from '../../types'
 import { clamp, emit } from '../../util'
 import { SOURCES } from '../desk'
 import { chatter, fill, say } from '../chat'
+import { owns } from '../stuff'
 import { HAPPENING } from './tuning'
 import type { Scene } from './types'
 
@@ -66,6 +67,14 @@ export function next(s: GameState, scene: Scene): number {
   if (!item) return 0
   if ('seen' in item) {
     scene.queue.unshift(...(item.seen[main(s)] ?? item.seen.else))
+    return 0
+  }
+  if ('owns' in item) {
+    scene.queue.unshift(...(owns(s, item.owns) ? item.then : (item.else ?? [])))
+    return 0
+  }
+  if ('became' in item) {
+    scene.answer = item.became
     return 0
   }
   if ('hush' in item) return item.hush

@@ -17,6 +17,12 @@ function heardHim(s: GameState, at: number): void {
   s.stuff.bird.echoAt = at + BIRD.echoSec
 }
 
+function wentWrong(s: GameState): void {
+  const b = s.stuff.bird
+  const now = s.clock.sec
+  if (b.oldAt === null && now - b.oldSaidAt >= BIRD.oldGapSec) b.oldAt = now + BIRD.oldSec
+}
+
 export function birdHears(s: GameState, ev: GameEvent): void {
   const now = s.clock.sec
   switch (ev.type) {
@@ -31,11 +37,13 @@ export function birdHears(s: GameState, ev: GameEvent): void {
     case 'guests/answered':
       if (ev.reply) heardHim(s, Math.max(now, s.senses.say.airUntil))
       break
-    case 'audience/moment': {
-      const b = s.stuff.bird
-      if (ev.valence < 0 && ev.size >= BIRD.oldSize && b.oldAt === null && now - b.oldSaidAt >= BIRD.oldGapSec) b.oldAt = now + BIRD.oldSec
+    // What it has been waiting for: something goes wrong, and viewers see it.
+    case 'audience/moment':
+      if (ev.valence < 0) wentWrong(s)
       break
-    }
+    case 'gacha/bigBall':
+      if (ev.lost > 0) wentWrong(s)
+      break
   }
 }
 

@@ -113,6 +113,9 @@ export interface Game<S extends PlayState> {
 /** Keys that would scroll the page or leave it. */
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
+/** What moves him, in every game. */
+const WALKS = /^(?:[wasd]|Arrow\w+)$/i
+
 export function usePlaytest<S extends PlayState>(
   props: BuildViewProps,
   ref: ForwardedRef<BuildViewHandle>,
@@ -166,6 +169,8 @@ export function usePlaytest<S extends PlayState>(
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
       const { props: p, game: g } = live.current
+      // Whoever still holds W when the line he types is said drives on.
+      if (p.waits && WALKS.test(e.key)) held.add(keyName(e))
       if (p.keys === false || p.paused) return
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const k = keyName(e)

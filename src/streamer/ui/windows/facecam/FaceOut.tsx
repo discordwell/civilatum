@@ -83,7 +83,7 @@ const LONG_NAME = 18
 const LONG_ANSWER = 40
 
 /** What a viewer types, as it stands over your head. */
-function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: string | null }) {
+function Viewer({ s, who, text, id, back, t, grin }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: string | null; grin?: boolean }) {
   const name = fillChannel(who.from, channel())
   return (
     <span className={`sm-qa-q${back ? ' back' : ''}`}>
@@ -95,8 +95,16 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
       </span>
       {t && (
         <span className="sm-qa-t" data-t="answer">
-          <kbd className="sm-cap">T</kbd>
-          {t}
+          <span>
+            <kbd className="sm-cap">T</kbd>
+            {t}
+          </span>
+          {grin && (
+            <span>
+              <kbd className="sm-cap">=</kbd>
+              smile
+            </span>
+          )}
         </span>
       )}
     </span>
@@ -121,7 +129,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
   const types = s.senses.line.open !== null
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={types || (asked.does === 'answers' && tDoes(s) !== 'answer') ? null : asked.does} /></span>
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={types || (asked.does === 'answers' && tDoes(s) !== 'answer') ? null : asked.does} grin={asked.grin} /></span>
   if (!e || types) return null
   const who = s.lights.on ? null : e.asker
   // With a guest or a light's word over your head a sponsor's sign goes into the bubble.

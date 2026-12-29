@@ -20,7 +20,7 @@ export const clockSystem: System = {
     c.sec += dt
     // Once the game is out the show ends the stream, over midnight too.
     const over = c.sec - CLOCK.liveSec
-    const waits = (over < CLOCK.overSec && inTheMiddle(s)) || (over < CLOCK.overLineSec && midLine(s))
+    const waits = (over < CLOCK.overSec && inTheMiddle(s)) || waitsForLine(s)
     if (!s.build.launch && over >= 0 && !waits) endStreamSoon(s, 'time')
   },
   handle(s, a) {
@@ -47,6 +47,12 @@ export const clockSystem: System = {
     c.phase = 'summary'
   },
 }
+
+/**
+ * It is midnight, and he is in the middle of a sentence: the day ends once he has said it. Nothing is earned and nobody comes
+ * meanwhile (core step), so it may take him as long as he likes.
+ */
+export const waitsForLine = (s: GameState): boolean => s.clock.phase === 'live' && s.clock.sec >= CLOCK.liveSec && midLine(s)
 
 /**
  * A wave is being fought on the stream, a light is on over a game's big scene, or a playtest has reached its goal and its stamps

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
 import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
 import type { DeadwatchState, Opener } from './engine'
-import { OFFICE_DAY, opensOn } from './days'
+import { BATHS_DAY, OFFICE_DAY, opensOn } from './days'
 import { cellOf, distances, NO_WAY } from './map'
 import { GROUNDS } from './places'
 import type { DeadwatchReport } from './report'
@@ -15,8 +15,7 @@ import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 import type { DeadwatchPlayer, HandsAt } from '../sim/systems/deadwatch/play'
 import { TICK_SEC } from '../sim/types'
 
-const OPENS = ([4, 9] as const).map(opensOn)
-const PLACES: readonly Opener[] = [FIRST_OPENER, ...OPENS]
+const PLACES: readonly Opener[] = [FIRST_OPENER, ...[OFFICE_DAY, BATHS_DAY, 8, 9].map(opensOn)]
 
 const reports = (player: DeadwatchPlayer, seed: number, sec: number, at: HandsAt = 'play', opens = FIRST_OPENER): DeadwatchReport[] =>
   playDeadwatch(deadwatchHands(player, seed, opens), sec, at).flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
@@ -54,9 +53,9 @@ describe("what Deadwatch's report calls the play", () => {
     const all = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => reports(kind, seed, 180, 'play', o))
     const judged = all.flatMap((rs) => rs.filter((r) => r.at >= 20 && r.phase === 'play'))
     const passed = judged.filter((r) => r.status.kind === 'active').length
-    // In the office they all come from where such a hand happens to point, and it hits more: there it must earn less than the
+    // In the office and the baths they all come from where such a hand happens to point, and it hits more: there it must earn less than the
     // most careless person.
-    if (o.ground === 'office' && LUCKY.includes(kind)) {
+    if (o.ground !== 'depot' && LUCKY.includes(kind)) {
       const earns = (rs: DeadwatchReport[][]): number => rs.flat().reduce((sum, r) => sum + (r.status.kind === 'active' ? r.perf : 0), 0)
       return expect(earns(all)).toBeLessThan(earns([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => reports('careless', seed, 180, 'play', o))))
     }

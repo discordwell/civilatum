@@ -15,6 +15,7 @@ export const meeting: Show = {
     text: 'Martin? You are on mute.',
     t: 'line',
     does: 'unmute',
+    seen: true,
     ready: 'circle',
     choices: [
       { id: 'circle', say: "let's circle back to that", hears: 'circle' },

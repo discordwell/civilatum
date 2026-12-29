@@ -14,6 +14,7 @@ import { ceremony, titleUp } from '../build'
 import { alertLine, chatIsCalm, chatIsFree, chatWaits, oddWord } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
+import { writesToday } from '../guests'
 import { SENSES, handsFull, holdFace, midLine, sayAloud, soundKey } from '../senses'
 import { computerOff } from './off'
 import { crowd, next, sees, types } from './play'
@@ -52,7 +53,7 @@ export const happeningSystem: System = {
   id: 'happening',
   init(s) {
     const dice = { rng: (s.seed ^ 0x68617070) | 0 } // 'happ'
-    s.happening = { dice, order: inTurn(dice), on: null, been: [], due: null, after: null, quote: null }
+    s.happening = { dice, order: inTurn(dice), on: null, been: [], due: null, after: null, quote: null, typed: 0 }
   },
   onGoLive(s) {
     const h = s.happening
@@ -76,6 +77,10 @@ export const happeningSystem: System = {
     }
   },
   handle(s, a) {
+    if (a.type === 'happening/typed') {
+      s.happening.typed = s.clock.day
+      return true
+    }
     if (a.type !== 'happening/answer') return false
     const ask = askedNow(s)
     const c = ask?.id === a.id ? ask.choices[a.option] : undefined
@@ -115,12 +120,11 @@ export const happeningSystem: System = {
 
 // ---------- when ----------
 
-/** A guest came today, is here, or has written and waits for an answer. */
-const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0 || guests.visit !== null || guests.invite === 'sent'
+const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0
 
-/** A good moment: his hands are free, no name waits, Claude goes the right way, and chat has done with the last thing. */
+/** A good moment: his hands are free, no name waits, nothing sits on him on trial, Claude goes the right way, and chat has done with the last thing. */
 const calm = (s: GameState): boolean =>
-  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && s.stuff.trial === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
 
 /** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
@@ -131,6 +135,8 @@ function breath(s: GameState): boolean {
   }
   return (
     build.launch === null &&
+    s.guests.invite !== 'sent' &&
+    !writesToday(s) &&
     titleUp(s) === null &&
     ceremony(s) === null &&
     lights.on === null &&
@@ -145,7 +151,8 @@ function breath(s: GameState): boolean {
 }
 
 /** The clip is of yesterday: there has to be something he said. */
-const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean => kind !== 'clip' || happening.quote?.day === clock.day - 1
+const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean =>
+  kind !== 'clip' || happening.quote?.day === clock.day - 1 || happening.typed === clock.day - 1
 
 // ---------- the show ----------
 

@@ -44,8 +44,11 @@ export const SENSES = {
   // your 'responses' live to you"). It buys him nothing but the time: for chat it is a paused game.
   /** After words of his own the game waits this long for his hands. */
   handsBackSec: 0.7,
-  /** He is in the middle of a line for this long after its last key, and until chat has had its say about it. */
-  lineIdleSec: 6,
+  /**
+   * He is in the middle of a line for this long after its last key, and until chat has had its say about it. Until 2026-12-29 six
+   * seconds of looking for a word were enough for midnight to throw the sentence away.
+   */
+  lineIdleSec: 60,
   lineHeardSec: 4,
   /** A playtest is being played while it took the player's input within this long (stream/played). */
   playedSec: 3,

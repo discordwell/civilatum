@@ -39,7 +39,7 @@ import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { computerOff } from '../happening/off'
-import { handsOnGame } from '../senses'
+import { gameWaits, handsOnGame } from '../senses'
 import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
@@ -152,6 +152,9 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
+/** A wave of the dead is in the building, before everybody's eyes. */
+export const deadThere = (s: GameState): boolean => s.audience.share.deadwatch > 0 && s.deadwatch.last?.phase === 'play'
+
 /** The ending of the last game, beat by beat; before the BOING nobody types a word. */
 function theEnd({ beat, at }: { beat: EndBeat; at: number }): Stage | null {
   if (beat === 'back') return null
@@ -181,9 +184,9 @@ export function loudest(s: GameState): Stage | null {
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && s.lights.on === null && !s.happening.on && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
-  if (game && game !== 'gacha' && share[game] > 0) {
-    const lines = WAITS_CHAT[game === 'deadwatch' ? 'deadwatch' : s.build.tier >= PIVOT ? 'mouse' : 'car']
+  const game = open !== null && s.lights.on === null && !s.happening.on && now - open >= CHAT.waitsSec && gameWaits(s) ? handsOnGame(s) : null
+  if (game && share[game] > 0) {
+    const lines = WAITS_CHAT[game === 'deadwatch' ? (deadThere(s) ? 'deadwatch' : 'nobody') : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
   }
   const { visit } = s.guests

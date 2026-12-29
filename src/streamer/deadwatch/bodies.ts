@@ -1,6 +1,8 @@
 // The dead: what kinds there are, and where a ghoul's head, body and legs are at a moment. The shot test, the scripted
 // hands' eyes and every look read the same pose, so what is drawn is what a shot meets. Pure.
+import { POOL, WATER } from './baths'
 import type { Point3 } from './map'
+import type { Swim } from './swim'
 
 export type GhoulKind = 'walker' | 'runner' | 'brute'
 
@@ -29,9 +31,9 @@ export const GHOULS: Record<GhoulKind, GhoulDef> = {
 /**
  * climb: over the sill of a hole or a hatch. walk: after the player. swing: the arm back, then the blow at the windup's end.
  * recover: after a blow. reel: knocked back by a hit or by the player getting up. come: in by the front door and to his seat.
- * sit: on it, waiting for his number. rise: off it. stand: where it always stood.
+ * sit: on it, waiting for his number. rise: off it. stand: where it always stood. swim: his lengths.
  */
-export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand'
+export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand' | 'swim'
 
 export interface Ghoul {
   id: number
@@ -73,6 +75,8 @@ export interface Ghoul {
   ticket?: Ticket
   /** One of the colleagues: he has the key to the door for staff. */
   staff?: boolean
+  /** In the baths: his lane and his lengths (swim.ts). */
+  swim?: Swim
   /** The plant in the corner. It is dead as well. */
   plant?: boolean
 }
@@ -109,6 +113,9 @@ const SEAT_LEAN = -0.16
 /** Metres from the seat to where he stands when he is up. */
 export const RISE_M = 0.92
 
+/** A head in a bathing cap, with the water round it: all of him one can hit. */
+const SWIM_HEAD = 0.18
+
 /** Before a window one bends down to it: radians, by how far into the office he is (office.ts WINDOWS). */
 const BOW = 0.58
 const bow = (z: number): number => BOW * Math.max(0, Math.min(1, (z - 10.7) / 0.9, (12.5 - z) / 0.2))
@@ -133,12 +140,17 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   // hit.
   const stride = g.gait * (g.kind === 'runner' ? 3.4 : 4.4) + g.look * 6
   const rock = Math.sin(stride) * 0.035 * size
-  // Nobody runs in the office: the quick ones walk as fast as one can without.
-  let lean = g.kind === 'runner' ? (g.ticket ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  // Nobody runs in the office or the baths: the quick ones walk as fast as one can without.
+  let lean = g.kind === 'runner' ? (g.ticket || g.swim ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
   if (g.ticket && !g.plant) lean += bow(z)
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
   const seat = seated(g, u)
+  if (g.ticket?.sly && g.act === 'walk') {
+    // On the tips of his toes, knees bent, as if that made him smaller.
+    drop = 0.13 + 0.05 * Math.sin(stride * 2)
+    lean += 0.3
+  }
   if (seat > 0) {
     // Off the bench the head goes forward first, then the knees do the rest.
     drop = lerp(drop, 0.92 - SEAT_H / size, seat)
@@ -159,6 +171,14 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   } else if (g.act === 'reel') {
     lean -= 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4))
   }
+  if (g.act === 'swim' && g.diedAt === null) {
+    // Flat in the water, and only the head and a little of the back look out of it.
+    const bob = 0.035 * Math.sin(g.gait * 4)
+    const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h, z: z + fz * ahead * size + fx * side })
+    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, -0.16), neck: on(-0.02, -0.03 + bob), head: on(0.14, 0.15 + bob) }, headR: SWIM_HEAD * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
+  }
+  // Whoever is done for in the pool floats.
+  if (g.diedAt !== null && g.swim && g.z > POOL.z0 && g.z < POOL.z1 && g.x > POOL.x0 && g.x < POOL.x1) y = (WATER - 0.2) * u
   const sin = Math.sin(lean)
   const cos = Math.cos(lean)
   const hipY = y + (0.92 - drop) * size

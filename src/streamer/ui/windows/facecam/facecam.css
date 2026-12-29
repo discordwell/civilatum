@@ -58,7 +58,7 @@ svg[data-cut] {
   bottom: 117%;
 }
 .sm-face-top[data-hat='horse'] {
-  bottom: 109%;
+  bottom: 114%;
 }
 .sm-facecam .sm-face-top {
   bottom: auto;
@@ -77,14 +77,16 @@ svg[data-cut] {
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
   animation: sm-face-says 160ms ease-out both;
 }
-/* His own words: as wide as they were while he typed them, out over what he plays. */
+/* His own words, out over what he plays: as much as he says at a time (tts/reader.ts captionOf) stands on one row, or on two of a length. */
 .sm-face-says:not(.dots) {
   justify-self: end;
   width: max-content;
-  max-width: min(calc(var(--t20) * 17), calc(var(--sw) * 0.72));
+  max-width: min(calc(var(--t20) * 21), calc(var(--sw) * 0.72));
   margin-right: 8px;
   font-size: var(--t20);
   font-weight: 850;
+  text-align: center;
+  text-wrap: balance;
 }
 .sm-you.left .sm-face-says:not(.dots) {
   justify-self: start;
@@ -152,11 +154,15 @@ svg[data-cut] {
 }
 .sm-qa-t {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  gap: 5px;
   color: var(--sm-wait);
   font-weight: 800;
+}
+.sm-qa-t > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 /* Nobody asked: a sponsor's line. */
 .sm-qa-ad {
