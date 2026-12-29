@@ -180,7 +180,9 @@ export interface Watched {
 /** What he feels at `now`. */
 function feeling(h: Host, w: Watched, now: number): Feel {
   if (w.claude) return w.claude.liked ? 'perk' : 'start'
-  if (now < h.until) return h.feel
+  // A look he cannot help comes even over the grief of a cheap ball.
+  const small = h.feel === 'wince' || h.feel === 'fair'
+  if (now < h.until && !(small && w.shown?.way)) return h.feel
   if (w.near) return 'hold'
   const still = w.tense ? 0 : now - h.busyAt
   // He cannot help it, bored or not. Asleep he does it with one eye (stepHost).

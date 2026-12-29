@@ -49,10 +49,10 @@ export interface GachaViewProps {
   nextBet?: { bet: number; needs: string }
   /** The player asks to spin. Return false when refused (no money, chute full): the button buzzes. */
   onSpin: (count: SpinCount) => boolean | void
-  /** Left or right (duel/): what he knows of the next ball, and how it stands between him and the player. Without it nobody calls. */
-  duel?: DuelNow
+  /** Left or right (duel/): what he knows of the next ball, and how it stands between him and the player. */
+  duel: DuelNow
   /** The player says where the next ball goes, and it drops. Return false when refused. */
-  onCall?: (side: Side) => boolean | void
+  onCall: (side: Side) => boolean | void
   /** The two arrows stand beside his face. */
   arrows?: boolean
   /** Something stuck over the word on the Spin button. */
@@ -447,7 +447,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       }
       if (scene.live.size > 0) scene.busyAt = real
       const nowIdle = scene.live.size === 0 && real - scene.busyAt > INVITE_AFTER
-      const duel = p.duel ?? NOBODY
+      const { duel } = p
       const shutFor = duel.closedAt === null ? Infinity : now - duel.closedAt
       const claudePulls = handRef.current === 'pulls' && now >= scene.hiredAt + HIRE_SEC
       const heard = stepDuel(scene.duel, duel, {
@@ -492,7 +492,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 
   const isShut = (): boolean => {
     const { duel, clock } = propsRef.current
-    return duel != null && duel.closedAt !== null && clock() - duel.closedAt < CLOSING.open
+    return duel.closedAt !== null && clock() - duel.closedAt < CLOSING.open
   }
   const ask = (count: SpinCount) => {
     const accepted = propsRef.current.onSpin(count) !== false
@@ -518,12 +518,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const o = p.audio?.ctx.state === 'closed' ? null : p.audio
     if (o?.ctx.state === 'suspended') void (o.ctx as AudioContext).resume?.()
     arrowRefs[side].current?.animate([{ transform: 'translateY(4px) scale(0.94)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' })
-    if (!p.duel || !p.onCall) return ask(1)
-    if (p.duel.open && p.onCall(side) !== false) {
-      setRefusal(null)
-    } else if (p.duel.open) {
+    const short = wallet !== undefined && wallet < bet
+    if (!p.duel.open && !short) return
+    if (p.onCall(side) !== false) setRefusal(null)
+    else {
       if (o) sfx.deny(o, o.ctx.currentTime + 0.003)
-      const short = wallet !== undefined && wallet < bet
       setRefusal({ id: Date.now(), count: 1, text: short ? `Need ${money(bet)}` : 'Chute full' })
     }
   }
@@ -568,7 +567,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const isA = k === 'a' || k === 'A'
     const buys = isA && props.sale !== undefined
     setBuying(buys && !buying)
-    if (props.duel && (k === 'ArrowLeft' || k === 'ArrowRight')) call(k === 'ArrowLeft' ? -1 : 1)
+    if (k === 'ArrowLeft' || k === 'ArrowRight') call(k === 'ArrowLeft' ? -1 : 1)
     else if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if (isA && auto !== undefined) props.onAuto?.(!auto)
@@ -621,7 +620,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show ? ' gg-logo-off' : ''}`}
             style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
           >
-            {SIGN[props.duel ? guiseNow(props.duel, props.clock()) : 'himself'].map((word) => (
+            {SIGN[guiseNow(props.duel, props.clock())].map((word) => (
               // The new letters have to fit where the old ones hung.
               <b key={word} style={word.length > LETTERS ? { fontSize: `${(LETTERS - 0.6) / word.length}em` } : undefined}>
                 {word}
@@ -716,9 +715,6 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     </div>
   )
 })
-
-/** Nobody calls the balls here. */
-const NOBODY: DuelNow = { tell: { side: 1, looks: 1, teeth: false }, ball: 0, run: 0, closed: 0, closedAt: null, open: false }
 
 /** The sign over him. Under new management somebody has had to letter it again. */
 const SIGN: Record<Guise, readonly [string, string]> = {

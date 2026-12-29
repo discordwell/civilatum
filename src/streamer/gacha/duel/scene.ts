@@ -19,7 +19,7 @@ export interface DuelNow {
   /** How often he has closed the shop today, and when he did last, on the parent's clock, or null. */
   closed: number
   closedAt: number | null
-  /** A ball can be called now, as far as the parent goes: the shop is open and none is on its way. */
+  /** A ball can be called now, as far as the parent goes: the shop is open, the money pays it, and none is on its way. */
   open: boolean
 }
 

@@ -11,6 +11,26 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Gamblor has a tell
+
+- **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `TELL` in `gacha/engine.ts`): ← and → call the side of the next ball. Gamblor's face is right 6 times in 7, and he shows his teeth, which turns it round, before one ball in three. What a ball pays and how often is dealt as before (0.76 back; 79,920 called balls). To chat calling is worth
+  0.65 balls a second, for five seconds after each call, and 0.15 more for each right call in a row from the third on; each of those is also 0.4 interest at once, five in a row a moment of 2, seven one of 3, a run of three or more that breaks a groan of 1 (2 from seven on). Ten close the shop: 8 interest, a moment of 4 and the green light.
+- **Why**: four of six strangers: "watched 12 balls, felt nothing, boring after 10 s; nothing to decide."
+- **Expect**: calls come one in three seconds, so they burn a third of what a ball a second burns and hold chat about as well. Whoever cannot read him loses nothing by trying.
+- **Measured** (`scripts/balance/streamer-duel.ts`, 4 seeds, 5 days on end, a player who talks, no code; interest, and income after what the balls lost):
+
+  | | 40k fans, $100 | 40k fans, $500 | 100k fans, $500 |
+  |---|---|---|---|
+  | Deadwatch, ordinary hands | 59, $33k | 59, $33k | 59, $78k |
+  | a ball a second | 70, $49k | 86, $61k | 82, $155k |
+  | calls, 50 of 100 right | 64, $46k | 79, $69k | 75, $149k |
+  | calls, 70 of 100 right | 68, $53k | 83, $81k | 79, $170k |
+  | calls, 85 of 100 right | 73, $61k | 88, $99k | 84, $198k |
+
+  Silent, at $100: Deadwatch 23, a ball a second 29, calls 25 to 28. In a day of 110 calls he is closed 0.1 times by hands that guess, 0.8 by 70 of 100, 3.6 by 85 of 100; whoever reads him without a mistake needs 17 calls at the median. The sheet wanted callers to live about as well as Deadwatch in ordinary hands, and a called ball to
+  hold chat better than three that fall by themselves. Both cannot be: a ball a second beat ordinary hands by 11 points before. Calls stand between the two.
+- **What happened**:
+
 ## 2026-12-29: a Claude who need not ask goes on by himself
 
 - **What** (`AGENTS` in `sim/systems/agents/tuning.ts`): after "Yes, and don't ask again" he begins the next job 2.5 s after the last (`goOnSec`), 15 s with your keys in his terminal (`goOnHereSec`), at power 0.5 (`goOnPower`; a prompt typed to the end is 1). Only with the money

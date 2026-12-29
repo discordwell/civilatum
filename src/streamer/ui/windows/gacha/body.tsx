@@ -1,7 +1,7 @@
 // Gacha Gamblor's window: GachaView drawn from the sim's machine. Every press is an action; the sim charges the bet
 // and decides each ball, and the view replays the falls it decided on the sim's clock, so money and ball land
-// together. A click on the board spins only when the window already has focus: a click that brings it forward never
-// spends (SPEC 10). Keys come through the desk's router while the pane has focus.
+// together. A press on a half of the board calls that side, only when the window already has focus: a click that brings it
+// forward never spends (SPEC 10). Keys come through the desk's router while the pane has focus.
 import { useEffect, useRef } from 'react'
 import { BIG_WIN_SEC } from '../../../gacha/bigwin'
 import { GachaView } from '../../../gacha/GachaView'
@@ -17,12 +17,8 @@ import { useAlt } from '../../desk/useAlt'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { query } from '../../url'
 import { roomOf } from '../camCover'
 import './toasts'
-
-/** Left or right is being built (job duel, 2026-12-29): until it is whole only `?duel` shows it. */
-const DUEL_ON = query().has('duel')
 
 const clock = (): number => getState().clock.sec
 
@@ -60,13 +56,16 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={(count) => takes({ type: 'gacha/spin', count })}
-      duel={
-        DUEL_ON
-          ? { tell: g.machine.tell, ball: g.machine.nextId, run: g.duel.run, closed: g.duel.closed, closedAt: g.duel.closedAt, open: callOpen(s) }
-          : undefined
-      }
+      duel={{
+        tell: g.machine.tell,
+        ball: g.machine.nextId,
+        run: g.duel.run,
+        closed: g.duel.closed,
+        closedAt: g.duel.closedAt,
+        open: callOpen(s) && s.money.balance >= g.bet,
+      }}
       onCall={(side) => takes({ type: 'gacha/call', side })}
-      arrows={DUEL_ON && focused && (g.duel.calls < DUEL.arrows || alt)}
+      arrows={focused && (g.duel.calls < DUEL.arrows || alt)}
       label={<Tape s={s} on="spin" />}
       money={s.money.balance}
       sale={
