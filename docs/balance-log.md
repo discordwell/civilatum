@@ -62,13 +62,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-29: "Yes, and don't ask again"
 
-- **What** (`AGENTS` in `sim/systems/agents/tuning.ts`, `own.ts`): a permission prompt has a third button from day 3 on (`trustFromDay`) or after 12 Yes (`trustAfterYes`). That Claude asks nothing till midnight; a pass of his brings 1.3 times the bugs (`ownBugs`), and
-  something risky is done unasked and blows up as often as after a Yes (0.5). He allows himself something 6 to 9 s of work after the press and then every 50 to 95 s, two Claudes never within 14 s. The money in it: bills of $5 to $75, refunds of $212 to $380, each once
-  a run. "Same again today" in the letter of the next morning gives the same Claudes the same again. The scripted players press the button wherever it is (`CodeStyle.trusts`) and take the letter's offer.
+- **What** (`AGENTS` in `sim/systems/agents/tuning.ts`, `own.ts`): a permission prompt has a third button from day 3 on (`trustFromDay`) or after 12 Yes (`trustAfterYes`). That Claude asks nothing till midnight; a pass of his brings 1.15 times the bugs (`ownBugs`), and
+  something risky is done unasked and blows up 35 times in 100 (`ownExplodes`; 50 after a Yes). He allows himself something 6 to 9 s of work after the press and then every 50 to 95 s, two Claudes never within 14 s. The money in it: bills of $5 to $75, refunds of
+  $212 to $380, each once a run. "Same again today" in the letter of the next morning gives the same Claudes the same again. The scripted players press the button wherever it is (`CodeStyle.trusts`) and take the letter's offer. A guest does not write on a day that
+  has had something of its own (`sim/systems/guests`): he writes the next morning.
 - **Why**: from day 4 on three Claudes want something every twenty seconds, nobody reads it any more, and Yes is work.
 - **Expect**: a run as long as before, with the hands freer in the middle of it, and a bug more now and then that has a culprit.
-- **Measured** (`scripts/balance/streamer-allow.ts`, without the button and with it): `person` publishes on day 13.0 and 13.1, `beginner` 15.4 and 14.8 (36 seeds each), `keys` 12.9 and 12.9, `average` 13.2 and 13.0, `expert` 11.7 and 11.8, `best` 10.3 and 10.6 (12 seeds each). Questions a
-  minute from day 3 on, whole stream: 0.39 and 0.08 (`person`); wrong turns the same. Crashes a run 3.1 and 3.9, bugs found 21 and 22. With the pace of 40 to 75 s; it is 50 to 95 now, which moves nothing but jokes.
+- **Measured** (`scripts/balance/streamer-allow.ts`, 32 seeds each, without the button and with it): `person` publishes on day 12.2 and 12.7, `beginner` 15.2 and 15.5, `average` 12.8 and 12.7, `keys` 12.8 and 13.2. Questions a minute from day 3 on, over the whole stream:
+  0.44 and 0.09 (`person`), 0.39 and 0.08 (`beginner`); wrong turns the same. Bugs found 21.0 and 22.2, crashes a run 2.8 and 3.5. With 1.3 times the bugs and 50 in 100 the `person` was 0.9 of a day later.
 - **What happened**:
 
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round

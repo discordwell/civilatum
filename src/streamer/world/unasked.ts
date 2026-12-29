@@ -62,9 +62,12 @@ function ground(w: World, x: number, z: number, near: number): V3 | null {
 function lineUp(w: World, s: State, n: number): Unasked[] {
   const { at, yaw } = s.ride
   const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)]
-  // On his right: there one sees them past what he rides.
-  for (const from of [14, 18, 11, 23, 28, 34])
-    for (const side of [5.2, 4, 6.5, 8, 11, -5.2, -4, -8, -12]) {
+  // On his right: there one sees them past what he rides. From a height, as he begins in Flip Lot, only what is farther off is in the picture.
+  const down = at[1] - (w.solid.under(at[0] + ax * 30 - az * 9, at[1] + 2, at[2] + az * 30 + ax * 9)?.y ?? at[1])
+  // The family backs out of the drive: they are on the lawn, beside the boot that is being packed.
+  const [froms, sides] = s.map.startsWith('lastExit') ? [[2], [7]] : down > 3 ? [[34, 28, 40], [7, 10, -7]] : [[14, 18, 11, 23, 28, 34], [5.2, 4, 6.5, 8, 11, -5.2, -4, -8, -12]]
+  for (const from of froms!)
+    for (const side of sides!) {
       const all = Array.from({ length: n }, (_, i) => {
         const along = from + i * 3.1
         return ground(w, at[0] + ax * along - az * side, at[2] + az * along + ax * side, at[1])

@@ -732,8 +732,8 @@ comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/ag
 - **The game**: he stands in it himself, a little after the start, and waves; next time there are three of him, then five.
   Run into, he flies and lands on his feet. He is no wall and changes nothing in how it is played (`world/unasked.ts`).
 
-What he does alone is a little rougher: a pass brings 1.3 times the bugs, and something risky he does without asking may blow
-up as it does after a Yes. When a bug of those shows, chat knows whose it is. The next morning his letter lies on top of the
+What he does alone is a little rougher: a pass brings a few more bugs, and something risky he does without asking may blow
+up, as it does after a Yes. When a bug of those shows, chat knows whose it is. The next morning his letter lies on top of the
 mail, "Things I allowed myself yesterday", four of them and what each came to. **Same again today** gives the same Claudes the
 same for that day; else the button is there again at the next question.
 
