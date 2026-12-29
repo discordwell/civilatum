@@ -6,9 +6,11 @@ import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
-import type { Input, State, World } from '../../types'
+import type { Input, State, V3, World } from '../../types'
 import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
+import { goesUp } from '../../places/heap/way/hands'
+import { beside } from '../../places/heap/way/route'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -119,9 +121,9 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   after(r.odd, s, w)
 }
 
-/** The beta's goal: a little flag at the end of the wide way, before the tape that is not open yet. */
-export const FLAG = { x: -28, z: -10 } as const
-const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
+/** The beta's goal: a little flag at the end of the ramp, before the tape that is not open yet. */
+export const FLAG: V3 = beside(288.6, 1.75)
+const near = (s: State, p: V3): boolean => Math.abs(s.ride.at[1] - p[1]) < 5 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
   if (typeInside(s, k)) return
@@ -161,6 +163,12 @@ export function bot(r: Rules, s: State, w: World): Input {
   const gate = painting.towards(r.paint, s, w)
   if (gate && s.fall) return glide(s, gate)
   if (painting.watches(r.paint, s)) return Math.abs(s.ride.v) > 0.5 ? { drive: -1 } : {}
-  return climbOf(s) ? climbKeys(s) : tour((r.tour ??= setOut(s.seed)), s, w)
+  if (climbOf(s)) return climbKeys(s)
+  const round = (r.tour ??= setOut(s.seed))
+  const keys = tour(round, s, w)
+  // Up the mountain it takes other hands. He is on his way as long as they have him.
+  const up = goesUp(s)
+  if (up) round.since = s.tick
+  return up ? { ...up, squeak: keys.squeak } : keys
 }
 export const showing = (r: Rules, s: State): readonly string[] => (climbOf(s) ? climbShows(s) : shows(r.odd, r.pause !== null, s))

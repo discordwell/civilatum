@@ -107,7 +107,7 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
       const prop: Prop = { id: `heap.large.${i++}`, draw, far: plain && dyed(plain, args, layer.tint), solid: true, floor, seen: 420 }
       for (let put = 0, tries = 0; put < n && tries < 90; tries++) {
         const [b, y] = [site.dice() * 360, low + 0.6 + site.dice() * (high - low - 1)]
-        const [x, , z] = bear(b, slopeAt(y, b), 0)
+        const [x, , z] = bear(b, slopeAt(y), 0)
         if (kept(b, y) || site.road(x, z) < r * 0.75 + 0.6 || !free(x, z, r)) continue
         taken.push([x, z, r])
         put++
@@ -122,7 +122,7 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
     }
   }
   yield* snow(site, (b, y, r) => {
-    const [x, , z] = bear(b, slopeAt(y, b), 0)
+    const [x, , z] = bear(b, slopeAt(y), 0)
     return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
   })
   yield

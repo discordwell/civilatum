@@ -4,7 +4,7 @@ import { DT, wrap } from './tuning'
 
 // Scripted people at the keys, for the check: what they see waits in a queue until they have reacted; they press a key a
 // little too late and hold it a little too long; they guess when to jump. A busy one looks away 1 to 2.5 s now and then, keys
-// as they were, or with his hands off.
+// as they were, or with his hands off. `eyes`: what a place gives them to see, how far they want to turn to the right (places/heap/way/hands.ts).
 
 export const PEOPLE = {
   /** `aim`: how far off he lets it get before he steers. `keep`: how long he presses at least. `slip`: how wrong a jump is, in metres. */
@@ -16,7 +16,7 @@ export type Who = keyof typeof PEOPLE
 export interface Route { points: readonly (readonly [number, number])[]; leaps: readonly Leap[]; loop: boolean }
 export interface Person { (s: State): Input; at: number; laps: number }
 
-export function person(who: Who, seed: number, route: Route, busy: false | 'keeps' | 'lets go' = false): Person {
+export function person(who: Who, seed: number, route: Route, busy: false | 'keeps' | 'lets go' = false, eyes?: (s: State) => number | null): Person {
   const p = PEOPLE[who]
   let n = (seed * 62071 + 11) >>> 0
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
@@ -55,7 +55,7 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
     const far = Math.hypot(...left)
     const u = Math.max(0, 1 - far / (3 + v * 0.7))
     const aim = [left[0] + (next[0] - target[0]) * u * 0.5, left[1] + (next[1] - target[1]) * u * 0.5] as const
-    const off = -wrap(Math.atan2(-aim[1], aim[0]) - r.yaw)
+    const off = eyes?.(s) ?? -wrap(Math.atan2(-aim[1], aim[0]) - r.yaw)
     const falls = r.trouble > 0
     if (falls && !sees) sees = dice() < p.blind ? 2 : 1
     if (!falls) sees = 0

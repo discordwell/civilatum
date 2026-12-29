@@ -7,7 +7,6 @@ import { pennant } from '../../../roll/toys'
 import { mul, turned } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
 import { cheer } from '../../isle/finds'
-import { heightAt } from '../../solid'
 import type { Game } from '../../types'
 import * as last from './endview'
 import { inShaft } from './end'
@@ -44,10 +43,10 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     if (r.end) last.draw(r.end, sink, s, w, shot)
     painting.draw(r.paint, sink, s, w, shot)
     rounds.draw(sink, s, w, shot, r.level)
-    if (!beta || Math.hypot(FLAG.x - shot.at[0], FLAG.z - shot.at[2]) > 330) return
+    if (!beta || Math.hypot(FLAG[0] - shot.at[0], FLAG[2] - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0
     // Large and in colour, whatever the mountain still is.
-    const f = turned([FLAG.x, heightAt(w.land, FLAG.x, FLAG.z), FLAG.z], 0.6), k = 2.3
+    const f = turned([FLAG[0], FLAG[1], FLAG[2]], 0.6), k = 2.3
     kept(sink, () => {
       pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(1, t * 2.4))
       if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)

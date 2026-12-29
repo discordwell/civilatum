@@ -95,12 +95,20 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
     const past = key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2
   }
-  heading(r, turn, floor.grip)
-  r.side = (r.side - gravity(s) * on.cross * (1 - floor.grip) * DT) * Math.exp(-floor.grip * 12 * DT)
+  const grip = Math.min(floor.grip, wetAt(s, r.at))
+  heading(r, turn, grip)
+  r.side = (r.side - gravity(s) * on.cross * (1 - grip) * DT) * Math.exp(-grip * 12 * DT)
   r.floor = on.floor
   const up = upOf(on, r.yaw)
   r.up = [r.up[0] + (up[0] - r.up[0]) * 0.25, r.up[1] + (up[1] - r.up[1]) * 0.25, r.up[2] + (up[2] - r.up[2]) * 0.25]
   r.lip += clamp(on.lip - r.lip, -0.15, 0.15)
+}
+
+/** What lies there: a puddle takes the grip. */
+function wetAt(s: State, at: V3): number {
+  let grip = 1
+  for (const p of s.slick ?? []) if (s.tick < p.till && p.grip < grip && Math.hypot(p.at[0] - at[0], p.at[2] - at[2]) < p.r && Math.abs(p.at[1] - at[1]) < 1.5) grip = p.grip
+  return grip
 }
 
 /** Hands off he finds the middle of a narrow way, and across a steep slope the way down; in the water the bank is where he wants to go. */

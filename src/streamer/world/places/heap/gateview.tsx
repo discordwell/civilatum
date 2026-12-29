@@ -7,6 +7,7 @@ import { RollView } from '../../../roll/view'
 import type { Look, Shot, State } from '../../types'
 import { gateOf, IRIS, type Gate } from './gate'
 import { RING } from './shape'
+import { WayKeys } from './way/WayKeys'
 import './gateview.css'
 
 /** From here on the climb's picture is made ready, so that nobody waits for it in the dark. */
@@ -26,8 +27,9 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
   // Which key he has used, whoever comes in with one held down too: it counts from the iris on, before the first hint shows.
   useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
   const [x, , z] = s.ride.at
-  if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return null
+  if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return <WayKeys s={s} shot={shot} />
   return <>
+    {!me.climb && !me.iris && <WayKeys s={s} shot={shot} />}
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>

@@ -28,6 +28,7 @@
 //   words, and only the channel's name in it is the token.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
 import type { BugId, BuildId, FeatureId } from '../builds/types'
+import type { ActId } from '../world/places/heap/way/acts'
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Types
@@ -1887,6 +1888,38 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     ],
     bored: [...MOUSE_BORED, 'its done stop polishing', 'its finished let it go', 'he is scared to let it go'],
     leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'tell me when its out'],
+  },
+}
+
+/** The seven acts of the way up the mountain: as he comes into one, and as it throws him off. */
+export const WAY_CHAT: Readonly<Record<ActId, { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+  crooked: {
+    comes: ['THE ROAD IS CROOKED', 'is my monitor tilted', 'who put a brick under that', 'follow the marbles', 'my kitchen table does this'],
+    falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN'],
+  },
+  planks: {
+    comes: ['WHERE IS THE ROAD', 'its three planks', 'that barrel is doing so much work', 'MIDDLE MIDDLE MIDDLE', 'he is going to try it'],
+    falls: ['BULLSEYE', 'BULLSEYE WITH HIS FACE', 'that wagon has caught worse', 'why does the wagon have a target on it', 'greg would have waited for a bridge'],
+  },
+  tyres: {
+    comes: ['WHO IS THROWING TIRES', 'TIRE', 'TIRE TIRE TIRE', 'theres a duck up there', 'THE DUCK ISNT EVEN LOOKING', 'how many wheels does that car have'],
+    falls: ['HE GOT TIRED', 'run over by a car thats not even there', 'duck 1 mouse 0', 'the duck did not look up', 'sir your cheese is flat'],
+  },
+  gusts: {
+    comes: ['WATCH THE BIRDS', 'why are they ALL leaning', 'LEAN LIKE A FLAMINGO', 'one of them let go LMAO', 'BYE FLAMINGO', 'im leaning too'],
+    falls: ['he left with the flamingo', 'straight to bed', '24 birds stood there and watched', 'hat weather', 'the birds TOLD him'],
+  },
+  bounce: {
+    comes: ['BOING', 'BOING BOING', 'FOUR OF THEM', 'who leaves these on a mountain', 'LAND ON THE BLUE', 'he is so happy up there'],
+    falls: ['he missed the trampoline and hit a trampoline', 'BOING but the other way', 'that was not one of the four', 'gravity was on his side for a second there', 'WRONG BLUE'],
+  },
+  cloud: {
+    comes: ['PUPPY', 'ITS SO HAPPY TO SEE HIM', 'can we keep it', 'THE TAIL IS A LIGHTNING BOLT', 'it is raining on him because it LIKES him', 'somebody gave the storm a name i hope'],
+    falls: ['IT DIDNT MEAN TO', 'look at its FACE', 'wet floor sign when', 'it is still wagging', 'down, storm. DOWN'],
+  },
+  ramp: {
+    comes: ['NO RAILS', 'who signed off on this plank', 'why did the music stop', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
+    falls: ['HE WAS RIGHT THERE', 'filed under paper', 'aim better', 'ONE PLANK AWAY', 'that ball has my homework on it'],
   },
 }
 
