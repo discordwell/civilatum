@@ -343,7 +343,7 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
   /* On half a stream he and what he holds up are right beside it. */
-  font-size: min(12cqh, 6.75cqw);
+  font-size: min(12cqh, max(6.75cqw, 28px));
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;

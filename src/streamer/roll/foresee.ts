@@ -1,12 +1,13 @@
 import { atIn, type V3 } from '../deadwatch/ending/mesh'
 import { camera, onPicture } from './camera'
+import { along, missed, passes } from './arcs'
 import { topAt } from './clear'
 import { courseOf, floor } from './course'
 import { step } from './engine'
 import { through } from './glitcheye'
 import { GIANT, grownTo } from './glitches'
 import { fitPicture } from './heap/picture'
-import { perch, point } from './model'
+import { perch, point, spotAt } from './model'
 import { always, type Box, type Room, type Seen } from './places'
 import { has } from './state'
 import { tumbling } from './tumble'
@@ -21,22 +22,28 @@ export interface Sight {
   on(at: V3): { x: number; y: number }
   /** Him alone. */
   him: Box
-  /** What nobody may write over: him, his wheel, the way ahead, your face. */
+  /** What nobody may write over: him, his wheel, what catches him, the way ahead, your face. */
   seen: Seen[]
 }
 
 /** A round thing in the world, and how much it matters that one sees it. */
 type Ball = readonly [at: V3, r: number, matters: number]
 
-/** Him, the stars round his head while he sees them, and his wheel. */
+/** Him, the stars round his head while he sees them, his wheel, and in a fall what catches him, until it lets go. */
 function both(s: State): Ball[] {
   const big = has(s, 'mouseGiant') ? GIANT : 1
   const hub = 1.1 * s.radius
   const stars = (at: V3): Ball => [at, 0.9 * big, 4]
   if (s.fall) {
-    const { foot, pose, wheel } = tumbling(s, s.fall)
+    const f = s.fall
+    const { foot, pose, wheel } = tumbling(s, f)
+    // Grandma, who is too late, comes before it.
+    const catchers = [...(missed(f) ? [passes(f)] : []), f.hit].map((t): Ball => {
+      const p = along(f.mouse, t)
+      return [spotAt([p.turn, p.out, p.up - 0.9]), 1.4, 5]
+    })
     const over = (up: number) => grownTo(s, foot, atIn(foot, [0, up, 0]))
-    return [[over(0.95), 1.12 * big, 12], [wheel.o, hub, 10], ...(pose.dizzy > 0.5 ? [stars(over(1.95))] : [])]
+    return [[over(0.95), 1.12 * big, 12], [wheel.o, hub, 10], ...(f.time < f.leaves + 0.2 ? catchers : []), ...(pose.dizzy > 0.5 ? [stars(over(1.95))] : [])]
   }
   const c = courseOf(s)
   const w = s.loose

@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Big Cheese, the falls, the bugs and the words in one climb
+
+- **What**: a jump on the thunk within 3 m of a gap also gives him the speed the gap takes, up to 5.2 m/s (`T.run`), when the best jump is not high
+  enough (`leave` in `roll/engine.ts`). The river is not meant: it takes more, and has its wagon.
+- **Why**: "a THUNK is never short" was made while the first gap of the ramps was 3.5 m wide. It is 5.4 m now, and who had stopped before it and set out
+  from 2 or 5 m fell short on the thunk every time.
+- **Expect**: nothing for who comes running. The other changes of the day below hold as they are.
+- **Measured** (`roll.check.ts`, 60 seeds, median and falls): beginner beta 48 s and 1.9, full 79 s and 4.3; average 43 s and 0.7, 64 s and 1.2. The
+  autopilot takes a drop or the well in 38 of 100 climbs of the beta and 52 of the full one. With each bug all get up.
+- **What happened**:
+
 ## 2026-12-28: Big Cheese, short of the wagon he falls at once
 
 - **What**: who is too low for the canvas over the river falls as soon as his wheel is against the wagon and it is too late to jump (`stuck` in
