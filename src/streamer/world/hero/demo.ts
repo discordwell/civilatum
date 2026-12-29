@@ -32,7 +32,7 @@ export const shot: Shot = {
 }
 export const world = {
   solid: { under: () => ({ y: 0, n: WORLD.y }) }, map: { sea: -0.1, half: 100 },
-  rails: [{ id: 'line', kind: 'wire' }], waters: [], actors: [],
+  rails: [{ id: 'line', kind: 'wire' }], waters: [], actors: [], blocks: [], land: { y: new Float32Array(1) },
 } as unknown as World
 
 export const rides = {
