@@ -30,11 +30,11 @@ export function wagonWheel(s: Sink, f = WORLD) {
 }
 
 // Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
-export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0) {
+export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, wheels = 1) {
   block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13)
   for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak)
   for (const side of sides) {
-    for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
+    if (wheels) for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
     for (const i of [0, 1, 2])
       box(s, at(f, [0, 1.62 + i * 0.46, side * 1.84]), [4.35, 0.208, 0.061], i === 1 ? honey : wheat)
     for (const x of [-4.14, -2.05, 0, 2.05, 4.14]) {

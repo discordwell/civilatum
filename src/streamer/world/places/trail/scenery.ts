@@ -1,0 +1,135 @@
+import { box, hex, turned, WORLD, type Sink } from '../../../deadwatch/ending/mesh'
+import { oak, puff, sides, white } from '../../../roll/props/kit'
+import { find } from '../../isle/finds'
+import { sign } from '../../signs'
+import type { Prop, Site, V3 } from '../../types'
+import { STUFF } from '../../types'
+import { at, tinted } from './bake'
+import { HILL, prairie } from './ground'
+import { barrel, daisy, footbridge, footbridgeSolid, gangway, haystack, plainDaisy } from './river'
+
+// What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
+
+/** A clump of tall grass, 1.1 m high. The painter bows what is made of `leaves`. */
+const grass: Prop = {
+  id: 'prairie grass', seen: 210,
+  draw(s) { blades(s, 9, 0.075) },
+  far(s) { blades(s, 4, 0.16) },
+}
+const straw = [0xffd467, 0xf2b545, 0xffe08a, 0xe7a23a].map(hex)
+function blades(s: Sink, n: number, wide: number): void {
+  s.room(n * 6)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283 + (i % 3) * 0.4
+    const [r, high, out] = [0.1 + (i % 4) * 0.09, 0.72 + ((i * 5) % 7) * 0.065, 0.16 + (i % 3) * 0.12]
+    const [c, k] = [Math.cos(a), Math.sin(a)]
+    const foot: V3 = [c * r, -0.08, k * r], tip: V3 = [c * (r + out), high, k * (r + out)]
+    const mid: V3 = [c * (r + out * 0.3), high * 0.55, k * (r + out * 0.3)]
+    const side = (p: V3, w: number): V3 => [p[0] - k * w, p[1], p[2] + c * w]
+    // Lit like the ground it grows from, so that a drift of it is one shape.
+    const put = (p: V3, light: number): void => s.corner(p[0], p[1], p[2], c * 0.3, 0.95, k * 0.3, tinted(straw[i % 4]!, light), STUFF.leaves)
+    for (const [p, q] of [[side(foot, -wide), side(foot, wide)], [side(foot, wide), side(mid, wide * 0.8)]] as const) {
+      put(p, 0.82)
+      put(q, 0.82)
+      put(side(mid, -wide * 0.8), 0.95)
+    }
+    put(side(mid, -wide * 0.8), 0.95)
+    put(side(mid, wide * 0.8), 0.95)
+    put(tip, 1.12)
+  }
+}
+
+export const flower: Prop = { id: 'daisy', draw: (s) => daisy(s), far: (s) => plainDaisy(s), seen: 420 }
+/** Tiny ones that are only for the eye. */
+const bud: Prop = {
+  id: 'little daisy', seen: 90,
+  draw(s) {
+    for (let i = 0; i < 3; i++) {
+      const g = at(WORLD, [Math.cos(i * 2.1) * 0.3, 0.2 + i * 0.05, Math.sin(i * 2.1) * 0.3], i)
+      puff(s, g, [0.15, 0.03, 0.15], white, 6)
+      puff(s, at(g, [0, 0.03, 0]), [0.06, 0.04, 0.06], hex(0xffbd17), 5)
+    }
+  },
+}
+const rock: Prop = {
+  id: 'river rock', floor: 'stone', solid: true,
+  draw(s) {
+    const stone = hex(0xb9a3ad)
+    puff(s, at(WORLD, [0, 0.2, 0], 0.4), [1.6, 1.5, 1.25], stone, 8, STUFF.stone)
+    puff(s, at(WORLD, [0.9, -0.3, 0.8], 1.2), [0.9, 1.1, 0.8], tinted(stone, 0.92), 7, STUFF.stone)
+  },
+}
+export const HAY = { x: -200, z: 142 } as const
+/** The footbridge: its south end, and how it runs, north. Its underside is 1.9 m over the water in the middle. */
+export const BRIDGE = { x: -236, z: 75.4, y: 3.05, long: 31.6, sag: 0.6 } as const
+/** The plank from the bank to the wagon. */
+export const PLANK = { from: [-215, 2.75, 77.4] as V3, to: [-211.15, 1.3, 66.8] as V3 } as const
+
+export function scenery(site: Site): void {
+  let n = 0
+  // In drifts along the crests of the waves, thinner between them.
+  for (let i = 0; i < 9000 && n < 1400; i++) {
+    const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
+    const crest = Math.sin((0.8 * x + z) / 9) * 0.5 + 0.5
+    if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || site.land(x, z) < 2.8 || site.road(x, z) < 1.4) continue
+    if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 4 || Math.hypot(x + 178, z - 91) < 24 || (x > -214 && x < -190 && z > 105 && z < 118)) continue
+    site.put(grass, x, z, { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 })
+    n++
+  }
+  for (let i = 0; i < 260; i++) {
+    const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
+    if (prairie(x, z) && site.land(x, z) > 2.8 && site.road(x, z) > 0.8) site.put(bud, x, z, { yaw: site.dice() * 6 })
+  }
+
+  // The hill of daisies, and the way up left free.
+  const there: [number, number][] = []
+  for (let i = 0; i < 400 && there.length < 30; i++) {
+    const [a, r] = [site.dice() * 6.283, 2.6 + Math.sqrt(site.dice()) * (HILL.r - 3.5)]
+    const [x, z] = [HILL.x + Math.cos(a) * r, HILL.z + Math.sin(a) * r]
+    if (there.some(([p, q]) => Math.hypot(p - x, q - z) < 2.1) || (Math.abs(x - HILL.x) < 3.3 && (z < HILL.z + 1 || z > HILL.z)) && Math.abs(x - HILL.x) < 3.2) continue
+    there.push([x, z])
+    site.put(flower, x, z, { yaw: site.dice() * 6.3, size: 0.85 + site.dice() * 0.35 })
+  }
+  sign(site, 'do not eat', 'card', HILL.x + 3.4, HILL.z - 13.5, { yaw: Math.PI / 2 - 0.2, bite: true })
+
+  // Over the river, and into it.
+  const over = turned([BRIDGE.x, BRIDGE.y, BRIDGE.z], Math.PI / 2)
+  site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
+  site.draw((s) => footbridgeSolid(s, over, BRIDGE.long, BRIDGE.sag), { solid: 'only', floor: 'wood' })
+  sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x + 3.4, BRIDGE.z + 2.2, { yaw: -Math.PI / 2 })
+  plank(site, PLANK.from, PLANK.to, 2)
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -219.4, 78.4, { yaw: -1.2 })
+  // By the ring's bridge a board goes into the water: that is where the log begins.
+  plank(site, [-168.5, 4.2, 73.5], [-173, 0.05, 64.5], 2.4)
+  for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
+    site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
+
+  site.draw((s) => haystack(s, turned([HAY.x, site.land(HAY.x, HAY.z), HAY.z], 0.4)), { solid: true, floor: 'cloth' })
+  site.spot('land', HAY.x, HAY.z, 2.2, site.land(HAY.x, HAY.z) + 3)
+
+  // The barrel in the river's mouth, with the smallest wagon of all on it.
+  const tub = turned([-286, -0.55, 38], 0.5)
+  site.draw((s) => {
+    barrel(s, tub)
+    for (const x of sides) box(s, at(tub, [x * 0.9, 0.95, 0]), [0.06, 0.4, 0.4], oak)
+  }, { solid: true, floor: 'wood' })
+  find(site, 'tinyWagon', -286, 38, { y: 1.4, abs: true })
+
+  // Every nine seconds a gust from the west: a front 12 m/s fast. Five boxes, one after the other.
+  for (let i = 0; i < 6; i++) site.air({
+    id: `gust ${i}`, at: [-318 + i * 32, 12, 112], half: [16, 14, 70],
+    blow: (t, seed) => gustAt(t, seed, -318 + i * 32),
+  })
+}
+
+/** The wind at x: it comes from the west, and one sees it come. */
+export function gustAt(t: number, seed: number, x: number): V3 {
+  const late = (((t + (seed % 9) - (x + 334) / 12) % 9) + 9) % 9
+  return late < 0.8 ? [7 * Math.sin((late / 0.8) * Math.PI), 0, 0] : [0, 0, 0]
+}
+
+function plank(site: Site, a: V3, b: V3, wide: number): void {
+  const flat = Math.hypot(b[0] - a[0], b[2] - a[2])
+  const f = turned(a, Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
+  site.draw((s) => gangway(s, f, Math.hypot(flat, b[1] - a[1]), wide), { solid: true, floor: 'wood' })
+}

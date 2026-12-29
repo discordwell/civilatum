@@ -1,6 +1,6 @@
 import { along, ball, box, hex, rod, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { gold, honey, ink, lathe, line, oak, puff, sides, white } from '../../../roll/props/kit'
-import { barrel, coveredWagon } from '../../../roll/props/trail'
+import { barrel, coveredWagon, wagonWheel } from '../../../roll/props/trail'
 import { STUFF } from '../../types'
 import { at, part, put, tinted } from './bake'
 import { canvas, faceOf, river, wheat } from './town'
@@ -15,11 +15,13 @@ const STEPS = 20
 /** How high its canvas is in the middle when it sags this much. */
 export const roofOf = (sag: number): number => WAGON.roof - WAGON.dip * Math.round(Math.min(1, Math.max(0, sag)) * STEPS) / STEPS
 
-/** `sag` 0 to 1: how far somebody's weight presses the canvas down. */
-export function wagon(s: Sink, f: Frame = WORLD, sag = 0, simple = false): void {
+/** `sag` 0 to 1: how far somebody's weight presses the canvas down. `turn`: how far its wheels have turned, in radians. */
+export function wagon(s: Sink, f: Frame = WORLD, sag = 0, simple = false, turn = 0): void {
   if (simple) return put(s, part('wagon far', plainWagon), f)
   const n = Math.round(Math.min(1, Math.max(0, sag)) * STEPS)
-  put(s, part(`wagon ${n}`, (k) => coveredWagon(k, WORLD, n / STEPS)), f)
+  put(s, part(`wagon ${n}`, (k) => coveredWagon(k, WORLD, n / STEPS, 0, 0)), f)
+  const wheel = part('wagon wheel', (k) => wagonWheel(k, at(WORLD, [0, -1.2, 0])))
+  for (const x of [-2.88, 2.88]) for (const z of sides) put(s, wheel, at(f, [x, 1.2, z * 2.12], 0, 0, -turn))
 }
 function plainWagon(s: Sink): void {
   box(s, at(WORLD, [0, 1.9, 0]), [4.3, 0.76, 1.9], oak)

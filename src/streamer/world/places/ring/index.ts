@@ -29,7 +29,7 @@ export const ring: Place = {
     site.actor(lift({ id: 'grandma', at: [3.4, 163, -Math.PI / 2], to: [-79, 1, -289], tall: 1.9, weight: 2, size: GRANNY, bubble: 2.4, draw: granny, want: beach }))
     duckling(site, 'a', 12, 163, -Math.PI / 2, { to: [60, 5, 150] })
     duckling(site, 'b', 16, 162, -Math.PI / 2, { to: [60, 5, 150] })
-    machine(site, 'trailWest', 30, 150, 0)
+    machine(site, 'carGame', 30, 150, 0)
     find(site, 'box', -10, 150)
     find(site, 'party', -16, 150)
     gate(site, 'trail_west_OLD', 0, 192, -Math.PI / 2, COATS.trail)

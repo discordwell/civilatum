@@ -152,7 +152,7 @@ export function lift(l: Lift): LiftActor {
           me.lost = far < T.sees ? 1 : 0
           if (me.lost) say(s, 'lift-calls', 1, me.at, 1, l.id)
         }
-        if (!wheel || s.fall || s.held || !free(s) || Math.abs(r.at[1] - me.at[1]) > 5) return
+        if (!wheel || s.fall || s.held || !free(s) || (!l.boards && Math.abs(r.at[1] - me.at[1]) > 5)) return
         if (l.boards ? !l.boards(me, s, w, far) : far > T.near || Math.abs(r.v) > T.slow) return
         me.nth = mates(w, s, l).length
         me.falls = []

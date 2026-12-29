@@ -2,6 +2,7 @@ import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import type { Shot, State, V3 } from '../../types'
 import { say } from '../../ride'
 import { at } from './bake'
+import { wrap } from './sums'
 import { HATS, peg, type PegHat, type PegPose } from './pegs'
 
 // Pegs with somewhere to be. Each has a spot he hops to, one hop at a time; bumped they topple like pins, roll, lie there, and get up.
@@ -35,7 +36,6 @@ export const newPeg = (at: V3, yaw: number, n: number, more: Partial<One> = {}):
 
 const DT = 1 / 60
 const HOP = 0.42
-export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** One hop, to there or on the spot. */
 export function hopTo(p: One, to: V3): void {

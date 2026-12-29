@@ -26,3 +26,8 @@ export const sized = (f: Frame, k: number | V3): Frame => {
 }
 export const put = (s: Sink, p: Sink, f: Frame): void => stamp(s, p, f)
 export const tinted = (c: RGB, k: number): RGB => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)]
+/** A point as somebody in this frame sees it: ahead, up, and to his right. The frame stands upright. */
+export const into = (f: Frame, p: V3): V3 => {
+  const [x, y, z] = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
+  return [x * f.x[0] + z * f.x[2], y, x * f.z[0] + z * f.z[2]]
+}

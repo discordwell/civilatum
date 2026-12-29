@@ -33,6 +33,8 @@ export interface OxPose {
   look?: number
   nod?: number
   tilt?: number
+  /** 1: his head is down in the grass, or in the trough. */
+  graze?: number
   /** -1 they hang, 0 as always, 1 up. */
   ears?: number
   /** How far his eyes are shut: 0.42 is how Greg looks at the world. */
@@ -151,8 +153,9 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 export function headOf(f: Frame, p: OxPose): Frame {
   const sit = p.sit ?? 0
   const low = Math.sin(p.step ?? 0) * 0.05 * (p.stride ?? 0)
-  const neck = at(f, [mix(0.92, 1.02, sit), mix(1.95 + low, 1.2, sit) - (p.flat ?? 0) * 0.32, 0], (p.look ?? 0) * 0.55, 0, (p.nod ?? 0) * 0.6)
-  return at(neck, [mix(0.86, 0.98, sit), mix(0.2, 0.22, sit), 0], (p.look ?? 0) * 0.45, p.tilt ?? 0, (p.nod ?? 0) * 0.4)
+  const [graze, nod] = [p.graze ?? 0, (p.nod ?? 0) - (p.graze ?? 0) * 0.95]
+  const neck = at(f, [mix(0.92, 1.02, sit) + graze * 0.12, mix(1.95 + low, 1.2, sit) - (p.flat ?? 0) * 0.32 - graze * 0.42, 0], (p.look ?? 0) * 0.55, 0, nod * 0.6)
+  return at(neck, [mix(0.86, 0.98, sit), mix(0.2, 0.22, sit), 0], (p.look ?? 0) * 0.45, p.tilt ?? 0, nod * 0.4)
 }
 
 /** An ox. `plain`: from more than 45 m away, a tenth of the triangles. */
@@ -182,7 +185,8 @@ export function ox(s: Sink, f: Frame = WORLD, p: OxPose = {}, plain = false): vo
   const h = headOf(f, p)
   put(s, get(plain ? 'far head' : 'head', plain ? plainHead : head), h)
   if (plain) return
-  if (p.scarf) put(s, part('ox scarf', scarf), at(f, [mix(0.92, 1.12, sit), mix(1.95, 1.12, sit), 0], (p.look ?? 0) * 0.55, 0, -0.27 + (p.nod ?? 0) * 0.6))
+  const graze = p.graze ?? 0
+  if (p.scarf) put(s, part('ox scarf', scarf), at(f, [mix(0.92, 1.12, sit), mix(1.95, 1.12, sit) - graze * 0.42, 0], (p.look ?? 0) * 0.55, 0, -0.27 + ((p.nod ?? 0) - graze) * 0.6))
   const [left, up] = p.gaze ?? [0, 0]
   const shut = p.lids ?? 0.42
   const ears = p.ears ?? 0
