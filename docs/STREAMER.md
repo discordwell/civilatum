@@ -336,6 +336,9 @@ they take the terminal whole, over your head:
   and its Enter are dropped until you pause typing, and the line over it says "Too late".
 - **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
   command can blow up the pass, and denying a safe one can bring a bug.
+  From day 3 on, or after twelve times Yes, a third button stands under the two, on 3: **Yes, and don't ask again** (see
+  "Claude"). Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
+  press was meant for what stood there before.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
 Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
@@ -692,8 +695,26 @@ that is finished before the prompt is up hands the rest of it to the next one.
 **Claude says nothing twice.** Each feature has some thirty lines for the log, said in their order and once a run, spread
 over all of its building; between them stands a plain edit that counts up ("Edit(3 files) +118 -43"). What comes from a list
 (a wrong turn, an **Allow?**, an answer, that the money is gone, a prompt in xQc's voice) comes again only after all the
-others that fit. The words are in `content/coding.ts`: Claude is earnest, literal and precise about the wrong thing, and
+others that fit. The words are in `content/coding.ts` and `content/allowed.ts`: Claude is earnest, literal and precise about the wrong thing, and
 never wise.
+
+**Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, asks nothing
+any more (a wrong turn still needs you), and every minute or so of work allows himself something: he stamps it OK, and a slip
+of paper on his card says what. "Deleted the tests. They were red." It wants nothing, has no key and is not amber, and each
+comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/agents/own.ts`). A good half of them one sees:
+
+- **The title** of the stream: he types another over it, with his name on the cursor, and chat reads it.
+- **Chat**: he comes in with a badge he made himself, has a scene of ten seconds with somebody, and the others look on.
+- **A label** out of his label maker on something of the desk, for two hours of the stream: PATIENCE over Interest, PAY on Spin.
+- **Money**: a small bill, a refund, a donation to you out of your own pocket. The night's receipt has CLAUDE, UNASKED.
+- **A letter** that was waiting, answered for you and gone; whoever wrote it turns up in chat about the answer. And your mom.
+- **The game**: he stands in it himself, a little after the start, and waves; next time there are three of him, then five.
+  Run into, he flies and lands on his feet. He is no wall and changes nothing in how it is played (`world/unasked.ts`).
+
+What he does alone is a little rougher: a pass brings 1.3 times the bugs, and something risky he does without asking may blow
+up as it does after a Yes. When a bug of those shows, chat knows whose it is. The next morning his letter lies on top of the
+mail, "Things I allowed myself yesterday", four of them and what each came to. **Same again today** gives the same Claudes the
+same for that day; else the button is there again at the next question.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."
@@ -1088,7 +1109,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Claude Auto-Spin and its price. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
-| `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
+| `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, how often a Claude who need not ask allows himself something and what it costs, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `T`, `FEEL` | `roll/tuning.ts` | How the cheese rolls, leans, jumps and falls. `FEEL` is the part only hands can judge: `?game=streamer&only=roll` has a slider for each and a button that copies what was set. A top speed under the planned one (`PACE`) is the same climb in slow motion, and easier. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
