@@ -35,6 +35,8 @@ const KINDS: Record<string, readonly Part[]> = {
   won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
+  // ---- the race, and the family
+  light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 
