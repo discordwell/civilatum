@@ -1,4 +1,4 @@
-import { GAP, KICKER, LAP, stretch, trackAt, TUNNEL } from '../../places/rally/line'
+import { GAP, KICKER, LAP, stretch, trackAt, trackNear, TUNNEL, UNDER } from '../../places/rally/line'
 import { JETTY } from '../../places/rally/jetty'
 import type { V3, World } from '../../types'
 import { courseOf, type Course } from './course'
@@ -44,10 +44,10 @@ export interface Track extends Course {
 
 /** Half of the road's width at `s`, the way it was drawn. */
 const half = (s: number): number =>
-  s < TUNNEL.mouth ? 7 : s < TUNNEL.tip ? 6 - (2.8 * (s - TUNNEL.mouth)) / (TUNNEL.tip - TUNNEL.mouth) : s < GAP.to ? 4.6 : s < GAP.to + 26 ? 7 : s < 400 ? 6.5 : s < 535 ? 5.5 : 7
+  s < TUNNEL.mouth ? 7 : s < TUNNEL.tip ? 6 - (2.8 * (s - TUNNEL.mouth)) / (TUNNEL.tip - TUNNEL.mouth) : s < GAP.to ? 4.6 : s < GAP.to + 26 ? 7 : s < UNDER.from ? 6.5 : s < UNDER.to + 60 ? 5.5 : 7
 
 /** Where the way over the jetty leaves the road and comes back to it, metres along the road; and how far it is by the jetty. */
-export const SHORT = { from: 344, to: 476 } as const
+export const SHORT = { from: Math.round(trackNear(JETTY.from[0], JETTY.from[2], 5).s) - 17, to: Math.round(trackNear(JETTY.to[0], JETTY.to[2], 4).s) + 24 } as const
 /** It meets the road below nearly square, and the crates of the bridge begin at once: so one turns in sharply, round this many metres. */
 const ROUND = 10.5
 const go: V3 = [Math.cos(JETTY.yaw), 0, -Math.sin(JETTY.yaw)]
@@ -92,8 +92,8 @@ export function trackOf(way: 1 | -1, short = false): Track {
   }
   const c = courseOf(points, wide)
   tracks.set(key, (t = way > 0
-    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, 336, 502 - less], zebra: 10, less }
-    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from), gates: [at(502), at(336), at(TUNNEL.mouth)], zebra: at(10), less }))
+    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less], zebra: 10, less }
+    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from), gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less }))
   return t
 }
 

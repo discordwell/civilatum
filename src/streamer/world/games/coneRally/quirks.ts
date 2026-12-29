@@ -3,6 +3,7 @@ import { clamp } from '../../../roll/math'
 import { puff } from '../../cast/paint'
 import { frameOf } from '../../ride/cars'
 import { roll } from '../../ride/dice'
+import { STOP } from '../../places/rally/racers'
 import { say } from '../../ride/moments'
 import { STUFF, type Car, type Input, type State, type V3, type World } from '../../types'
 import { throwCone } from './cones'
@@ -23,7 +24,7 @@ const Q = {
   stands: 60,
 }
 /** The sign is from before the road went under; it says something only to those who come the way of cup 1. */
-export const STOP_AT = 402
+export const STOP_AT = STOP
 
 /** The keys as this one presses them; and how far it still is to where he has to stop, or null. */
 export function quirk(d: Duck, key: Input, r: Rally, s: State, w: World, t: Track): Input {

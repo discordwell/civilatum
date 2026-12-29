@@ -28,7 +28,7 @@ export function stepCare(r: Rally, s: State, w: World): void {
   }
   const off = Math.abs(r.off), half = t.half[Math.floor((r.s * t.n) / t.long) % t.n]
   const over = r.s > t.lip - 3 && r.s < t.land + 4
-  if (off < half && !c.air && !over && c.at[1] > pointAt(t, r.s)[1] - 2) r.good = r.s
+  if (off < half && !c.air && !over && s.tick > r.plank + 30 && c.at[1] > pointAt(t, r.s)[1] - 2) r.good = r.s
 
   const facing = wrap(c.yaw - yawAt(t, r.s))
   const count = (key: keyof typeof WAITS, yes: boolean) => {
@@ -52,7 +52,7 @@ export function stepCare(r: Rally, s: State, w: World): void {
   r.wrong = false
   // Past the gap, if that is what he fell into; else where he last was on the road.
   // or at the end of the jetty, if he has fallen through it.
-  const to = over ? t.land + 7 : lost[0] && s.tick < r.plank + 400 ? SHORT.to - t.less - 3 : lost[4] ? r.s : r.good
+  const to = over ? t.land + 7 : s.tick < r.plank + 400 ? SHORT.to - t.less - 3 : lost[4] ? r.s : r.good
   back(r, s, c, t, to, WHY[lost.indexOf(true)])
 }
 
