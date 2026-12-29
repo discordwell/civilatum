@@ -135,7 +135,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
     const { bounce = 0 } = on.who.body
     if (bounce && hard > 0.5) r.vy = hard * bounce * (late ? 1.2 : 1)
     struck(w, s, on.who, hard)
-    if (s.fall || s.held || s.ride !== r) return
+    if (s.fall || s.rail || s.held || s.ride !== r) return
     if (r.vy > Math.max(1.5, r.v * n + 1)) {
       r.air = 14
       r.v *= c

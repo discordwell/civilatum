@@ -20,12 +20,12 @@ const DT = 1 / 60, G = 14.5
 /** Ticks it creaks before it lets go, and how long he flies. */
 const CREAKS = 62, FLIES = 1.95
 const BED: V3 = [24, 40.9, -14]
-export const RULER = 'heap.ruler'
+const RULER = 'heap.ruler'
 
 const out = unit(bear(SIDE, 1, 0)), aside: V3 = [out[2], 0, -out[0]]
 
 type Does = 'waits' | 'creaks' | 'flies' | 'hums'
-export interface Ruler {
+interface Ruler {
   does: Does
   since: number
   /** How far its end is bent down, in metres, and how fast that goes. */
