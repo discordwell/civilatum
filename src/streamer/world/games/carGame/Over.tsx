@@ -3,6 +3,7 @@ import { add } from '../../../deadwatch/ending/mesh'
 import { him } from './huge'
 import { mirrorAt, mirrored } from './light'
 import { Said, Written } from './Said'
+import { GREENS, standing, type Greens } from './green'
 import type { Rules } from './state'
 
 // What lies over the picture: the numbers nobody took out, the word beside his head, and the one key there is to know.
@@ -23,6 +24,7 @@ const CSS = `
 .cg-mirror svg { display: block; height: 1em; overflow: visible }
 .cg-mirror div path { fill: none; stroke: #2b2230; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round }
 .cg-mirror .cg-paper { display: none }
+.cg-arrow { position: absolute; left: 50%; top: 3%; width: clamp(44px, 11cqw, 112px); height: auto; aspect-ratio: 1; transform: translateX(-50%); overflow: visible; stroke-linejoin: round; stroke-linecap: round; fill: none }
 .cg-key { position: absolute; left: max(41%, var(--face-l, 0px) + 26%); bottom: max(7%, var(--floor, 0px) + 6px); width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 800 clamp(15px, 3.6cqh, 24px)/1 'Archivo Variable', system-ui, sans-serif;
   color: #2b2230; background: #fbf4e2; border: 2px solid #2b2230; border-radius: 0.35em; box-shadow: 0 0.2em 0 #2b2230; animation: cg-press 1.1s ease-in-out infinite }
 .cg-left { left: max(36%, var(--face-l, 0px) + 20%) }
@@ -46,9 +48,29 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
     ].join('\n')}</pre>}
     {head && <Said m={r.mouth} tick={s.tick} x={head.x} y={head.y} far={head.far} shot={shot} />}
     {mirrored(r, s, shot.w) && <Mirror {...mirrorAt(shot.w)} />}
+    <Arrow r={r} s={s} shot={shot} />
     {r.scene === 'ready' && <kbd className="cg-key">W</kbd>}
     {((!r.steers && r.greens > 0) || r.lost > 0) && r.scene !== 'won' && <><kbd className="cg-key cg-left">A</kbd><kbd className="cg-key cg-right">D</kbd></>}
   </div>
+}
+
+/** Where the green thing is, cut out of a box: "the goal is green things, no arrow" (a newcomer after 77 s and four edges, 2026-12-29). */
+function Arrow({ r, s, shot }: { r: Rules; s: State; shot: Shot }) {
+  const green = (s.cast[GREENS] as Greens | undefined)?.all[standing(s)]
+  if (r.scene !== 'drive' || !green || s.auto) return null
+  const [x, z] = [green.at[0] - s.ride.at[0], green.at[2] - s.ride.at[2]]
+  if (Math.hypot(x, z) < 13) return null
+  const [fx, fz] = [shot.aim[0] - shot.at[0], shot.aim[2] - shot.at[2]]
+  // It hangs on a string, and never quite still.
+  const turn = Math.atan2(z * fx - x * fz, x * fx + z * fz) + 0.05 * Math.sin(s.tick * 0.09)
+  return <svg className="cg-arrow" viewBox="-50 -50 100 100" aria-hidden>
+    <g transform={`rotate(${(turn * 180) / Math.PI})`}>
+      <path d="M0 -44L35 -6L16 -8L18 41L-15 43L-17 -7L-36 -4Z" fill="#c99a68" stroke="#fbf4e2" strokeWidth="10" />
+      <path d="M0 -44L35 -6L16 -8L18 41L-15 43L-17 -7L-36 -4Z" fill="#c99a68" stroke="#2b2230" strokeWidth="4.5" />
+      <path d="M-1 -31L17 -14M-14 -13L8 -27M-9 -4L9 -14M-9 8L9 -2M-9 20L9 10M-9 32L10 22" stroke="#2fb457" strokeWidth="7" />
+      <path d="M-22 26L-8 38" stroke="#f2e3bd" strokeWidth="9" opacity="0.9" />
+    </g>
+  </svg>
 }
 
 /** A frame of cardboard round what one sees behind him, stuck to the picture with tape. */

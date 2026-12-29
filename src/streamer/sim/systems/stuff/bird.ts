@@ -5,6 +5,7 @@ import type { GameEvent, GameState } from '../../types'
 import { emit } from '../../util'
 import { bump } from '../audience'
 import { echo } from '../chat'
+import { bigWinOn } from '../gacha'
 import { midLine } from '../senses'
 import { BIRD } from './tuning'
 import type { BirdState } from './types'
@@ -91,6 +92,8 @@ export function tickBird(s: GameState): void {
     if (a?.kind !== 'listen') s.stuff.acts.parrot = { kind: 'listen', at: now, power: 0 }
     return
   }
+  // Its words stand where a big win has its number.
+  if (bigWinOn(s)) return
   if (b.oldAt !== null && now >= b.oldAt) return speaks(s, true)
   // What he says while it rests it keeps until then. On trial it hardly rests: that is what one is to see of it.
   const gap = s.stuff.trial?.id === 'parrot' ? BIRD.trialGapSec : BIRD.gapSec

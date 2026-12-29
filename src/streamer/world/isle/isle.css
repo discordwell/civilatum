@@ -10,6 +10,17 @@
 @keyframes isle-news { from { transform: translate(-50%, 0) rotate(-16deg) scale(2.2); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .isle-news { animation: none } }
 
+.isle-goal { position: absolute; display: flex; align-items: center; gap: 0.35em; padding: 0.24em 0.65em 0.28em 0.45em; color: #302035; background: #fffaf0; border: 2.5px solid #302035; border-radius: 1em;
+  box-shadow: 0 3px 0 rgb(48 32 53 / 0.35); white-space: nowrap; pointer-events: none; font: 800 clamp(12px, 1.8cqw, 19px)/1.1 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; transform: translate(-50%, calc(-100% - 0.6em)) }
+.isle-goal svg { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: #302035; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+/* A corner of it points there. */
+.isle-goal::after { content: ''; position: absolute; left: calc(50% - 0.36em); bottom: -0.42em; width: 0.6em; height: 0.6em; background: inherit; border: solid #302035; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) }
+.isle-goal[data-points=left] { transform: translate(-0.5em, -50%) }
+.isle-goal[data-points=right] { transform: translate(calc(-100% + 0.5em), -50%) }
+.isle-goal[data-points=left]::after { left: -0.42em; bottom: calc(50% - 0.36em); transform: rotate(135deg) }
+.isle-goal[data-points=right]::after { left: auto; right: -0.42em; bottom: calc(50% - 0.36em); transform: rotate(-45deg) }
+
 /* The pause: a window called Trash. It leaves the lower right corner to the streamer's face, and beside it so much room that he and his sign fit in (eyes.ts). */
 .trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, min(12.5px, 2.2cqh), 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;

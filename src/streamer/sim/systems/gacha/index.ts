@@ -200,7 +200,7 @@ export const gachaSystem: System = {
     s.gacha.handAt = null
     s.gacha.bigWin = null
     s.gacha.best = null
-    Object.assign(s.gacha.duel, { calledAt: null, closedAt: null, endedAt: null, early: null })
+    Object.assign(s.gacha.duel, { calledAt: null, closedAt: null, ended: null, early: null })
     openBets(s)
   },
   tick(s, dt) {

@@ -40,7 +40,7 @@ let typed = '' // what the player has typed and not said yet
 /** The page's clock when the last question closed, and for how long after it a number was still meant for that. */
 let closedAt = -Infinity
 const LATE_MS = 3000
-let shouts = 0 // shout-outs offered so far: each takes the next greeting
+let shouts = Math.floor(Math.random() * SHOUTOUT_SAY.length) // each shout-out takes the next greeting
 let prefilled: SayLine | null = null // a line the player asked for: a shout-out
 let ver = 0
 const subs = new Set<() => void>()
@@ -126,6 +126,19 @@ export const sayLine = (s: GameState): SayLine | null => shoutUp(s) ?? guestRepl
 
 /** What the player has typed and not said. */
 export const typedText = (): string => typed
+
+/** The name that waited when he began to type. */
+let meant: number | null = null
+/** Nobody else is who he answers now. */
+const alone = (s: GameState): boolean => !s.chat.ask && !openLine(s) && !askedNow(s)
+/**
+ * Whoever waits for a shout-out gets what he types, whatever it is, with their name before it. The lesson has any key write a ready line, so five newcomers
+ * mashed keys at the next name, or wrote to it, and it was said to nobody (2026-12-29).
+ */
+export function typesTo(s: GameState): string | null {
+  const r = s.chat.rainbow
+  return r && typed !== '' && r.id === meant ? r.name : null
+}
 
 /** Take the typed line back to its first `to` characters. */
 export function cutTyped(to: number): void {
@@ -319,21 +332,24 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     // With nothing typed Enter says the line that stands there, as T does in a game: to those who have come, or a sponsor's.
     if (text === '' && offer?.to?.startsWith('happening:')) return sayReadyMade(offer.text, offer.to)
     if (text === '') return offer && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead', aloud: true }] : []
+    const name = offer && same(text, offer.text) ? null : typesTo(s)
+    const says = name && !text.toLowerCase().includes(name.toLowerCase()) ? `${name}! ${text}` : text
     sent = { text, day: s.clock.day, sec: s.clock.sec }
     typed = ''
     changed()
-    sayTyped(text)
+    sayTyped(says)
     if (!offer || !same(text, offer.text)) noteLine(text)
-    const to = offer && same(text, offer.text) ? offer.to : undefined
+    const to = name ?? (offer && same(text, offer.text) ? offer.to : undefined)
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
     const back = keysBack(s, prefilled?.from)
     const reads: Action[] = offer && same(text, offer.text) && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead' }] : []
-    return [...reads, { type: 'stream/say', keys: text.length }, enter, ...back]
+    return [...reads, { type: 'stream/say', keys: says.length }, enter, ...back]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
   // The number of an answer to somebody who has just gone is no sentence.
   if (typed === '' && /[1-3]/.test(key) && performance.now() - closedAt < LATE_MS) return []
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {
+    if (typed === '') meant = shoutUp(s) || alone(s) ? (s.chat.rainbow?.id ?? null) : null
     typed += key
     changed()
   }

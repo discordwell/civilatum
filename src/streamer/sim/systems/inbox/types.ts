@@ -54,7 +54,7 @@ export interface AdRead extends DealBase {
   mustLookHappy: boolean // it moves only smiling, and a smile that goes out while it is talked costs the pay
 }
 
-/** Keep `source` at `share` of the frame or more for `seconds`, starting by `startBy`. While it is off they run back. */
+/** Keep `source` at `share` of the frame or more for `seconds`, starting by `startBy`. While it is off they stand still. */
 export interface OnAirDeal extends DealBase {
   kind: 'onAir'
   source: DealSource

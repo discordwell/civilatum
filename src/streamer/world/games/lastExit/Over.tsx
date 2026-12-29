@@ -65,7 +65,9 @@ function Keys({ r, s, shot }: { r: Trip; s: State; shot: Shot }) {
   const c = s.ride as Car
   const keys = !packs ? (r.phase !== 'drive' || r.stopped || s.tick - r.since < 20 ? '' : drove ? (steered ? '' : 'AD') : 'W')
     // It does not fit: these are the keys for that.
-    : !hand ? '' : s.tick - hand.no < 100 ? 'ADWS' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
+    : !hand ? '' : s.tick - hand.no < 100 ? 'ADWS' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E'
+    // Whoever still waits after four seconds: a gas can had hung in the sky, and he did not know that it was his turn (a newcomer, 2026-12-29).
+    : s.tick - hand.tick > 240 ? ' ' : ''
   const p = keys && shot.see(packs ? besideHand(r, frameOf(c)) : atIn(frameOf(c), [-3.8, 1.2, 3.1]))
   if (!p) return null
   // Inside the picture, and beside the streamer's face; in half a window, where it takes most of the foot, above it and what one is asked there. Four of

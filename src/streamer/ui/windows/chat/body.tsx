@@ -5,14 +5,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Want } from '../../../content/asks'
 import type { ShoutOutcome } from '../../../content/chat'
-import { CHAT } from '../../../sim/systems/chat'
+import { CHAT, tReply } from '../../../sim/systems/chat'
 import type { Ask, ChatLine, Rainbow } from '../../../sim/systems/chat/types'
-import type { GameEvent, GameState } from '../../../sim/types'
+import type { Action, GameEvent, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
 import { act, getState, onEvents, useGame } from '../../store'
 import { openLine } from '../../../sim/systems/guests'
-import { askedNow } from '../../../sim/systems/happening'
 import { GuestAsk } from '../call/GuestAsk'
 import { HappeningCard } from '../happening/Card'
 import type { BodyProps } from '../types'
@@ -20,7 +19,7 @@ import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
-import { tAnswers } from '../../line'
+import { answerWith, tAnswers } from '../../line'
 import { cutTyped, typedText } from '../../say'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
@@ -45,18 +44,10 @@ export function chatKey(k: KeyPress): boolean {
   if (digit) {
     // Once a line is begun a digit is part of it. Digits alone are answers that came too late: they give way to this one.
     if (!/^[1-3]*$/.test(typedText())) return false
-    const option = Number(digit) - 1
-    const line = openLine(getState())
-    const here = askedNow(getState())
-    if (here) {
-      if (option >= here.choices.length) return false
-      cutTyped(0)
-      act({ type: 'happening/answer', id: here.id, option })
-      return true
-    }
-    if (!line && !getState().chat.ask) return false
+    const say = answerWith(getState(), Number(digit) - 1)
+    if (!say) return false
     cutTyped(0)
-    act(line ? { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 } : { type: 'chat/reply', option })
+    act(say)
     return true
   }
   if (k.code === 'ArrowUp' || k.code === 'ArrowDown') {
@@ -171,7 +162,23 @@ function useSteady() {
   return { list, meant }
 }
 
-/** An ask's card. `keys`: chat has the keys, so 1, 2 and 3 answer; `inPlay`: a game has them, and T gives the misheard one, now. */
+/** What puts it there: somebody who was asked for the code had no idea how (a newcomer, 2026-12-29). */
+function putsOn(want: Want | null): Action | null {
+  switch (want) {
+    case 'gacha':
+    case 'deadwatch':
+    case 'roblox':
+      return { type: 'desk/show', pane: want }
+    case 'cam':
+      return { type: 'desk/show', pane: 'facecam' }
+    case 'terminal':
+      return { type: 'desk/air', pane: 'term:1', zone: 'right' }
+    default:
+      return null
+  }
+}
+
+/** An ask's card. 1, 2 and 3 answer where chat has the keys (`keys`) or a game has (`inPlay`), and there T gives one of them too, now. */
 export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: {
   ask: Ask
   now: number
@@ -185,7 +192,8 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
 }) {
   const { list, meant } = useSteady()
   const want = ask.wants ? WANTS[ask.wants] : null
-  const capOf = (i: number): string | null => (keys ? String(i + 1) : inPlay && ask.replies[i]!.how === 'misheard' ? 'T' : null)
+  const on = picked === null ? putsOn(ask.wants) : null
+  const capOf = (i: number): string | null => (inPlay && i === tReply(ask) ? 'T' : keys || inPlay ? String(i + 1) : null)
   const left = ask.until - now
   return (
     <div
@@ -203,7 +211,22 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
         <div className="sm-ask-text" data-nofit>
           <Words text={ask.text} at={{ seed, id: ask.id }} />
         </div>
-        {want && <div className="sm-ask-want">Wants {want}</div>}
+        {want && (
+          <div className="sm-ask-want">
+            Wants {want}
+            {on && (
+              <button
+                onPointerDown={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  act(on)
+                }}
+              >
+                Put it on
+              </button>
+            )}
+          </div>
+        )}
         {/* A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, ChatColumn). */}
         <ol className="sm-ask-replies" data-keeps-keys ref={list}>
           {ask.replies.map(({ say }, i) => (

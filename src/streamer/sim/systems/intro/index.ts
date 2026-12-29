@@ -9,7 +9,7 @@ import { emit } from '../../util'
 import { CHAT, keyViewer } from '../chat'
 import { CLOCK, jumpTo } from '../clock'
 import { endingNow } from '../deadwatch'
-import { onARun } from '../gacha/duel'
+import { lookedAt, onARun } from '../gacha/duel'
 import { fillFace, giveKeys, isGamePane, shownOn } from '../desk'
 import { light, off } from '../lights'
 import { midLine } from '../senses'
@@ -35,7 +35,7 @@ export const INTRO = {
   fallSec: 8, // for whoever drops one after the other, at most this much later: ten are down after four
   doneSec: 5, // "That's streaming." stands
   deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
-  restSec: 30, // of the day, once that line has gone
+  restSec: 85, // of the day, once that line has gone. 30 until 2026-12-29: two newcomers had just begun to play, and midnight came with ten balls in the air
 }
 
 /** What day 1 is teaching now; null between lessons, under a game's own light, once all are learned, and on every other day. */
@@ -76,14 +76,16 @@ function played(s: GameState, dt: number): boolean {
 }
 
 /** The next lesson is due and comes up now, if nothing else has him: no light, no match's end, no line of his, and for a while no ball that still falls. */
-function comeUp(s: GameState): void {
+function comeUp(s: GameState, dt: number): void {
   const i = s.intro
   const now = s.clock.sec
   if (i.nextAt === null || now < i.nextAt) return
+  // In the middle of a run against Gamblor its time stands still (2026-12-29: it came as he put his sunglasses on), and it waits while one still looks at
+  // what became of the last call, a run of one's end too: the 1 had only begun to fall when the machine was gone.
+  if (onARun(s)) return void (i.nextAt += dt)
+  if (!lookedAt(s, now - i.nextAt)) return
   // Two times ten balls and a line typed meanwhile, and it came with most of them still at the top (2026-12-29).
-  // In the middle of a run against Gamblor (2026-12-29: it came as he put his sunglasses on), or while he still laughs about it.
-  if (onARun(s)) i.nextAt = now
-  else if (s.lights.on || endingNow(s) !== null || midLine(s)) i.nextAt = now + INTRO.afterSec
+  if (s.lights.on || endingNow(s) !== null || midLine(s)) i.nextAt = now + INTRO.afterSec
   else if (now >= (s.gacha.machine.lastRelease ?? 0) + FALL_SEC + INTRO.afterSec || now > i.nextAt + INTRO.fallSec) i.upAt = now
 }
 
@@ -182,7 +184,7 @@ export const introSystem: System = {
     if (!dayOne(s) || allLearned(s)) return
     if (i.upAt === null) {
       if (i.nextAt === null && played(s, dt)) i.nextAt = s.clock.sec + INTRO.beatSec
-      comeUp(s)
+      comeUp(s, dt)
     }
     switch (lessonOf(s)) {
       case 'game':

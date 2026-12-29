@@ -38,7 +38,7 @@ export function HappeningCard({ s }: { s: GameState }) {
   const cap = (i: number): string | null => {
     if (ask?.faces?.grin === ask?.choices[i]?.id && ask?.faces) return '='
     if (s.desk.focus === 'chat') return String(i + 1)
-    return ask && i === readyOf(ask) ? (handsOnGame(s) ? 'T' : altCap('Y')) : null
+    return !ask ? null : i === readyOf(ask) ? (handsOnGame(s) ? 'T' : altCap('Y')) : handsOnGame(s) ? String(i + 1) : null
   }
   return (
     <div className={`sm-ask sm-hap${sender ? ' from' : ''}`} data-happening={scene.kind} data-keeps-keys>

@@ -32,6 +32,8 @@ const CALLS = {
   theoryDelay: [0.9, 2.2] as const,
   /** Of a day with somebody new behind the glass. */
   newGuy: 0.3,
+  /** Of a run, from the third in a row on: how far he is, and what Gamblor hides behind. */
+  run: 0.6,
   /** At this many in a row nobody dares to say anything, but for so many lines of ten. */
   hush: 8,
   hushed: 0.12,
@@ -60,10 +62,11 @@ export const hushed = (s: GameState): boolean => calling(s) && s.gacha.duel.run 
 /** The part of its lines chat still types then. */
 export const HUSHED = CALLS.hushed
 
-/** What chat has to say about the machine beside what it pays: nothing out loud, or who that new man is. */
+/** What chat has to say about the machine beside what it pays: nothing out loud, how the run goes, or who that new man is. */
 export function duelAside(s: GameState): { odds: number; lines: readonly string[] } | null {
   const { duel } = s.gacha
   if (hushed(s)) return { odds: 1, lines: HUSH }
+  if (calling(s) && duel.run >= 3) return { odds: CALLS.run, lines: [...RUN[duel.run]!, ...HIDES[duel.run >= 7 ? 'nerves' : duel.run >= 5 ? 'back' : 'shades']] }
   return duel.closed > 0 ? { odds: CALLS.newGuy, lines: newGuy(s).lines } : null
 }
 

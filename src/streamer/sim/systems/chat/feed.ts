@@ -41,6 +41,7 @@ import { publishable, readyShown } from '../build'
 import { deadwatchStarting } from '../deadwatch'
 import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
+import { gripped } from '../gacha/duel'
 import { comesBack } from '../happening/off'
 import type { Source } from '../desk/types'
 import { HUSHED, duelAside, hushed } from './calls'
@@ -66,11 +67,12 @@ const guestCame = (s: GameState): boolean => {
 
 /**
  * Chat's mood. It follows the show and not the needle: interest that climbs is no bored or leaving chat, however low it
- * still stands (six headshots at interest 49 and rising were called mid).
+ * still stands (six headshots at interest 49 and rising were called mid), and neither is one that sees him go for ten in a row
+ * ("FASTER", "zzz" and "this machine has one trick" between "HOW" and "FIVE IN A ROW", 2026-12-29).
  */
 export function moodOf(s: GameState): Mood {
   const band = s.audience.mood
-  if (band < 2 && (waitsToShip(s) || s.clock.sec < CHAT.helloSec || guestCame(s) || interestRate(s) > CHAT.climbing)) return 'fine'
+  if (band < 2 && (waitsToShip(s) || s.clock.sec < CHAT.helloSec || guestCame(s) || gripped(s) || interestRate(s) > CHAT.climbing)) return 'fine'
   return MOODS[band]!
 }
 
@@ -499,6 +501,7 @@ export function remark(s: GameState, lines: readonly string[], n: number, o: Ech
 function spontaneous(s: GameState): BurstCue | null {
   const sh = s.audience.share
   if (waitsToShip(s)) return 'shipIt'
+  if (gripped(s)) return null // every ball has its own (calls.ts)
   switch (moodOf(s)) {
     case 'leaving':
       return 'leaving'

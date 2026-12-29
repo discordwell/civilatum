@@ -1,7 +1,7 @@
 // The audience system: what the frame shows, times how the player engages, is the stream's entertainment S. Interest
 // follows S within about ten seconds, viewers follow interest and leave twice as fast as they come back, and fans
 // carry the channel from day to day (SPEC 4). Moments open short windows where a reaction moves interest at once.
-import { dayOne, firstDesk } from '../../dayOne'
+import { dayOne, firstDesk, inLessons, lessonUp } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { endingOn, titleUp } from '../build'
@@ -171,7 +171,8 @@ export const audienceSystem: System = {
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
     // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly; none leaves while Publish stands (held).
-    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow)
+    // Until day 1 has taught him everything nobody leaves either: three newcomers saw 40,000 become 33,000 while they did what the lesson said (2026-12-29).
+    const vTarget = dead ? a.fans * T.deadViewShare : Math.max(inLessons(s) ? a.today.openViewers : 0, viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow))
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
@@ -238,10 +239,10 @@ function seeFrame(s: GameState): void {
 /**
  * Day 1 is the tutorial: chat's interest rises and falls, and never far. No stream falls under where it opened in
  * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
- * reach 0 at all. While Publish stands on the stream (held), the floor is wherever interest is.
+ * reach 0 at all. While Publish stands on the stream (held), or a lesson, the floor is wherever interest is.
  */
 export function floorOf(s: GameState): number {
-  if (s.audience.inputs.held) return s.audience.interest
+  if (s.audience.inputs.held || lessonUp(s)) return s.audience.interest
   if (dayOne(s)) return T.day1Floor
   if (opening(s)) return s.audience.today.openInterest
   return firstDesk(s) ? T.firstDeskFloor : 0
