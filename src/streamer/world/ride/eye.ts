@@ -1,6 +1,7 @@
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { heart } from './fall'
+import { towerHigh } from './hats'
 import { lent } from './lent'
 import { lineOf, middleOf, railOf } from './rails'
 import { DT, FEEL, clamp, wrap } from './tuning'
@@ -49,6 +50,8 @@ interface Cam {
   roll: number
   shake: number
   sky: number
+  /** How high his hats are, in metres: it makes room for them. */
+  tall: number
   /** How far to the left of the middle he is: less in a fall. */
   left: number
   seen: number
@@ -60,14 +63,14 @@ const by3 = (f: readonly number[], v: number): number => (v < 8 ? mix(f[0]!, f[1
 const ahead = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
 function begin(s: State): Cam {
-  const h = middle(s)
+  const h = middle(s, towerHigh(s))
   return { tick: s.tick, yaw: s.ride.yaw + VIEW.aside, turning: 0, at: [...h], aside: VIEW.aside, side: 0, back: VIEW.back[0]!, free: 99,
-    up: VIEW.up, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, left: VIEW.left, seen: s.tick }
+    up: VIEW.up, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, tall: towerHigh(s), left: VIEW.left, seen: s.tick }
 }
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
-function middle(s: State, loop: V3 | null = null): V3 {
+function middle(s: State, tall: number, loop: V3 | null = null): V3 {
   if (loop) return [0, 1, 2].map((k) => mix(s.ride.at[k]!, loop[k]!, 0.62)) as unknown as V3
-  if (!s.fall) return [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]]
+  if (!s.fall) return [s.ride.at[0], s.ride.at[1] + VIEW.heart + tall * 0.44, s.ride.at[2]]
   const [a, b] = [heart(s), s.fall.thing.at]
   const k = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 14 ? 0.4 : 0
   return [mix(a[0], b[0], k), mix(a[1], b[1], k) + 0.7, mix(a[2], b[2], k)]
@@ -98,7 +101,8 @@ function follow(c: Cam, w: World, s: State, dt: number): void {
   const v = Math.abs(r.v)
   const line = s.rail && railOf(w, s.rail.id)
   const loop = line?.kind === 'loop' ? middleOf(lineOf(line)) : null
-  const m = middle(s, loop)
+  c.tall = ease(c.tall, s.fall ? 0 : towerHigh(s), 1.6)
+  const m = middle(s, c.tall, loop)
   const [falls, rail] = [!!s.fall, s.rail !== null]
   // Along with him; up and down later than he goes, so that one sees how high he jumps. A long way down it keeps up.
   const flat = falls ? 7 : loop ? 5 : 18
@@ -117,11 +121,11 @@ function follow(c: Cam, w: World, s: State, dt: number): void {
   c.yaw = wrap(c.yaw + c.turning * dt)
 
   const apart = falls ? Math.min(6, Math.hypot(...[0, 1, 2].map((k) => heart(s)[k]! - s.fall!.thing.at[k]!))) : 0
-  const far = (falls ? 9.5 + apart * 0.55 : loop ? 19 : by3(VIEW.back, v) + c.drop * 3.5 - r.crouch * 0.5 + (rail ? 2.5 : 0)) * (s.feel ?? FEEL).camera
+  const far = (falls ? 9.5 + apart * 0.55 : loop ? 19 : by3(VIEW.back, v) + c.drop * 3.5 + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 2.5 : 0)) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far, falls || loop ? 3.5 : 2)
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
-  c.up = ease(c.up, VIEW.up + c.drop * 2.6 + high * 6 + (falls ? -0.4 : 0), 2.4)
+  c.up = ease(c.up, VIEW.up + c.drop * 2.6 + high * 6 + c.tall * 0.2 + (falls ? -0.4 : 0), 2.4)
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, by3(VIEW.wide, v), 2.5)
   c.left = ease(c.left, falls || loop ? 0.1 : VIEW.left, 2.5)
@@ -186,7 +190,8 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   // Nearer when something is in between, and then higher, to look over his head.
   const room = free(w, c.at, want(c.back, c.up))
   const back = room < 1 ? Math.max(1.6, c.back * room - VIEW.room) : c.back
-  c.free = back < c.free ? mix(c.free, back, 0.5) : Math.min(c.back, mix(c.free, back, 0.05))
+  // Pulled in it comes fast, but it does not leap: the painter lets one see him through whatever is in between.
+  c.free = back < c.free ? Math.max(mix(Math.min(c.free, c.back), back, 0.3), Math.min(c.free, c.back) - 0.8) : Math.min(c.back, mix(c.free, back, 0.05))
   const near = Math.min(c.back, c.free)
   let at = want(near, c.up + (1 - near / c.back) * 1.6)
   const ground = w.solid.under(at[0], c.at[1] + c.up + 3, at[2])
