@@ -374,14 +374,18 @@ export interface Wheel {
   stuck: number
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** He falls out of the sky, steered by the keys (`fromSky` of ride/safe.ts): the tick it began. */
-  sky?: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
   cliff?: { pushed: number; over: number | null }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
+  /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
+  carried?: [number, number] | null
+  /** Space came up in the air: when, and how far he had crouched. Just before he touches the ground it still counts. */
+  late?: { tick: number; crouch: number } | null
+  /** Wherever he comes down now it is soft: shot out of a cannon, thrown by somebody. */
+  soft?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
   ring?: number
 }
@@ -452,6 +456,10 @@ export interface Fall {
   from: Spot
   /** They float. */
   wet: boolean
+  /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
+  shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
+  caught?: { from: V3; at: V3; tick: number }
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
 export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
@@ -536,7 +544,14 @@ export interface Look {
   front?: { x: number; way: 1 | -1 } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
-export interface Eye { at: V3; aim: V3; up: V3; wide: number }
+export interface Eye {
+  at: V3
+  aim: V3
+  up: V3
+  wide: number
+  /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
+  on?: V3
+}
 export interface Shot extends Eye {
   w: number
   h: number
