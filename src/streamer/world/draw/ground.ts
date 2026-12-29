@@ -3,7 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
-import { bindTexture, grid, type GL, type Pass } from './gpu'
+import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
 import { paintwork } from './paintwork'
 import type { Counted } from './still'
 
@@ -11,13 +11,11 @@ import type { Counted } from './still'
 const SIDE = 8, FINE = 88
 /** Metres under the sea at which nobody looks for the bottom any more. */
 const SUNK = 1.2
-/** How deep a hole is drawn: soil.ts leaves out all that is lower than a hundredth of it. */
-export const PIT = -4000
 
 interface Square { level: number; x: number; z: number; low: number; high: number; below: Square[] }
 
-/** The land as squares in squares, with how low and high each is. */
-function squares(land: Land): Square[] {
+/** The land as squares in squares, with how low and high each is. What is all hole is not there. */
+function squares(land: Land, open: Uint8Array): Square[] {
   const cells = land.side - 1
   const levels = Math.max(0, Math.min(5, Math.ceil(Math.log2(cells / SIDE / 2))))
   const cut = (level: number, x: number, z: number): Square | null => {
@@ -32,11 +30,13 @@ function squares(land: Land): Square[] {
         me.low = Math.min(me.low, part.low)
         me.high = Math.max(me.high, part.high)
       }
-      return me
+      return me.below.length ? me : null
     }
+    let some = false
+    for (let j = z; j < Math.min(z + size, cells) && !some; j++) for (let i = x; i < Math.min(x + size, cells); i++) if (!open[j * land.side + i]) some = true
+    if (!some) return null
     for (let j = z; j <= Math.min(z + size, cells); j++) for (let i = x; i <= Math.min(x + size, cells); i++) {
       const y = land.y[j * land.side + i]!
-      if (Number.isNaN(y)) continue
       me.low = Math.min(me.low, y)
       me.high = Math.max(me.high, y)
     }
@@ -44,21 +44,11 @@ function squares(land: Land): Square[] {
   }
   const size = SIDE << levels
   const out: Square[] = []
-  for (let z = 0; z < cells; z += size) for (let x = 0; x < cells; x += size) out.push(cut(levels, x, z)!)
+  for (let z = 0; z < cells; z += size) for (let x = 0; x < cells; x += size) {
+    const s = cut(levels, x, z)
+    if (s) out.push(s)
+  }
   return out
-}
-
-/** The heights without a NaN, which not every graphics chip survives: a hole as a pit without end, and filled up again. */
-function holed({ y, side }: Land): readonly [deep: Float32Array, whole: Float32Array] {
-  if (!y.some(Number.isNaN)) return [y, y]
-  const [deep, whole] = [y.slice(), y.slice()]
-  y.forEach((v, i) => {
-    if (!Number.isNaN(v)) return
-    deep[i] = PIT
-    const round = [i - 1, i + 1, i - side, i + side].map((k) => y[k] ?? 0).filter((k) => !Number.isNaN(k))
-    whole[i] = round.reduce((a, b) => a + b, 0) / (round.length || 1)
-  })
-  return [deep, whole]
 }
 
 export function ground(gl: GL, w: World) {
@@ -66,16 +56,30 @@ export function ground(gl: GL, w: World) {
   const { side, cell, half } = land
   let heights: WebGLTexture | null = null, bed: WebGLTexture | null = null, floors: WebGLTexture | null = null, places: WebGLTexture | null = null, shares: WebGLTexture | null = null
   let roots: Square[] = []
+  // A height that is not a number is a hole. The squares round it are left out pixel by pixel, and need some height until then.
+  const high = land.y.slice()
+  const open = new Uint8Array(side * side)
+  let holes = false
+  for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k++) {
+    if (!Number.isNaN(land.y[k]!)) continue
+    holes = true
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) if (i >= a && j >= b) open[k - a - b * side] = 1
+    let sum = 0, n = 0
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const y = i + a < 0 || i + a >= side ? NaN : land.y[k + a + b * side] ?? NaN
+      if (y === y) sum += y, n++
+    }
+    high[k] = n ? sum / n : 0
+  }
   const vao = gl.createVertexArray()!, points = gl.createBuffer()!, index = gl.createBuffer()!, nodes = gl.createBuffer()!
   const list = new Float32Array(4 * 4096)
   const sea = gl.createVertexArray()!, water = gl.createBuffer()!
   let wet = 0
 
   function* load(): Generator<void> {
-    // A hole (NaN) goes down to where soil.ts leaves it out; the ground beside it does not know of it.
-    const [deep, whole] = holed(land)
-    const at = (i: number, j: number) => whole[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
-    heights = grid(gl, 'r32f', side, side, deep)
+    const due = breath()
+    const at = (i: number, j: number) => high[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
+    heights = grid(gl, 'r32f', side, side, high)
     const slope = new Float32Array(side * side * 4)
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
@@ -87,16 +91,21 @@ export function ground(gl: GL, w: World) {
         const r = 4
         slope[o + 3] = (at(i - r, j) + at(i + r, j) + at(i, j - r) + at(i, j + r) + at(i - 3, j - 3) + at(i + 3, j - 3) + at(i - 3, j + 3) + at(i + 3, j + 3)) / 8 - y
       }
-      if (j % 48 === 47) yield
+      if (due()) yield
     }
     bed = grid(gl, 'rgba16f', side, side, slope, true)
     yield
-    places = grid(gl, 'r8', side, side, land.place)
+    const place = new Uint8Array(side * side * 2)
+    for (let k = 0; k < side * side; k++) {
+      place[k * 2] = land.place[k]!
+      place[k * 2 + 1] = open[k]! * 255
+    }
+    places = grid(gl, 'rg8', side, side, place)
     const paint = yield* paintwork(w)
     floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
-    shares = grid(gl, 'r8', paint.wide, paint.wide, paint.share)
+    shares = grid(gl, 'rg8', paint.wide, paint.wide, paint.share)
     yield
-    roots = squares(land)
+    roots = squares({ ...land, y: high }, open)
     const xy: number[] = [], order: number[] = []
     for (let j = 0; j <= SIDE; j++) for (let i = 0; i <= SIDE; i++) xy.push(i, j)
     const p = (i: number, j: number) => j * (SIDE + 1) + i
@@ -115,25 +124,31 @@ export function ground(gl: GL, w: World) {
     gl.vertexAttribDivisor(4, 1)
     gl.bindVertexArray(null)
     yield
-    wet = pour()
+    wet = yield* pour()
   }
 
   /** The sea to the horizon, and each river cell by cell: x, y, z and which way it flows. */
-  function pour(): number {
+  function* pour(): Generator<void, number, void> {
+    const due = breath()
     const out: number[] = []
     const quad = (x0: number, z0: number, x1: number, z1: number, y: number, flow: (x: number, z: number) => readonly [number, number]) => {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
     }
-    for (const { y, inside, flow } of w.waters) for (let j = 0; j < side - 1; j++) for (let i = 0; i < side - 1; i++) {
-      const [x, z] = [i * cell - half, j * cell - half]
-      if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue
-      const k = j * side + i
-      if (Math.min(land.y[k]!, land.y[k + 1]!, land.y[k + side]!, land.y[k + side + 1]!) > y) continue
-      quad(x, z, x + cell, z + cell, y, flow ?? (() => [0, 0]))
+    const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+    for (const { y, inside, flow, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
+      for (let i = on(x0 - cell); i < on(x1 + cell); i++) {
+        const [x, z] = [i * cell - half, j * cell - half]
+        if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue
+        const k = j * side + i
+        if (!open[k] && Math.min(high[k]!, high[k + 1]!, high[k + side]!, high[k + side + 1]!) > y) continue
+        quad(x, z, x + cell, z + cell, y, flow ?? (() => [0, 0]))
+      }
+      if (due()) yield
     }
     const { sea: level } = w.map
     // In rings, so that the numbers across a triangle stay small near by.
-    if (level !== null) for (const r of [400, 6000]) {
+    if (level !== null && w.map.ends) quad(-half, -half, half, half, level, () => [0, 0])
+    else if (level !== null) for (const r of [400, 6000]) {
       const inner = r === 400 ? 0 : 400
       if (!inner) quad(-r, -r, r, r, level, () => [0, 0])
       else for (const [a, b, c, d] of [[-r, -r, r, -inner], [-r, inner, r, r], [-r, -inner, -inner, inner], [inner, -inner, r, inner]] as const)
@@ -171,6 +186,8 @@ export function ground(gl: GL, w: World) {
         bindTexture(gl, slot + i, tex)
         gl.uniform1i(where, slot + i)
       })
+      const where = p.at('holes')
+      if (where) gl.uniform1i(where, +holes)
     },
     draw(see: Planes, eye: V3, cost: Counted) {
       let n = 0

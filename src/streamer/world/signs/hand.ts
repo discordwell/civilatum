@@ -108,6 +108,9 @@ function laid(text: string, hand: Hand): Laid {
     const u = unitIn(next)
     if (u > unit * 1.02) [lines, unit] = [next, u]
   }
+  // If it has to break, then rather where a sentence ends.
+  const told = parts.flatMap((p) => p.split(/(?<=[.!?]) /))
+  if (lines.length > parts.length && told.length > parts.length && told.length <= (hand.lines ?? 6) && unitIn(told) > unit * 0.8) [lines, unit] = [told, unitIn(told)]
   const { leading, top, w, h } = size(lines)
   return { lines, unit, leading, top, high: unit * 6, w: hand.crowd && hand.wide ? Math.min(hand.wide, w * unit) : w * unit, h: h * unit }
 }

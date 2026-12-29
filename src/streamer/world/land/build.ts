@@ -7,6 +7,7 @@ import { Blocks } from './blocks'
 import { deck } from './bridge'
 import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
+import { groundAt, placeAt } from './where'
 
 // A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
@@ -15,9 +16,6 @@ import { dig, Laid, lay, paintAt } from './roads'
 const EDGE = 14
 /** So high above a river its banks still belong to it: no road fills them up. */
 const BANKS = 2
-export const inside = (p: Place, x: number, z: number, y?: number): boolean =>
-  Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz && (!p.y || y === undefined || (y >= p.y[0] && y <= p.y[1]))
-
 /** How much of the land at a point is the place's own: 1 in it, 0 at its edge. */
 const own = (p: Place, x: number, z: number): number =>
   rise(0, EDGE, p.rx - Math.abs(x - p.x)) * rise(0, EDGE, p.rz - Math.abs(z - p.z))
@@ -70,20 +68,16 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
 
   // What lies in no place belongs to the one without a size.
   const between = map.places.findIndex((p) => !p.rx)
-  const placeAt = (x: number, z: number): number => {
-    const id = map.whose?.(x, z)
-    return map.places.findIndex((p) => (id ? p.id === id : !p.y && p.rx > 0 && inside(p, x, z)))
-  }
   for (let j = 0; j < side; j++) {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
       const [x, at] = [i * cell - map.half, j * side + i]
-      const who = placeAt(x, z)
+      const who = placeAt(map, x, z)
       land.place[at] = who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
-      paintAt(land, at, (who >= 0 && map.places[who].paint?.(x, z, land.y[at], steep)) || map.paint(x, z, land.y[at], steep))
+      paintAt(land, at, groundAt(map, x, z, land.y[at], steep, who))
     }
     yield* rest('paint')
   }

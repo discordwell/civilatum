@@ -26,7 +26,7 @@ const lens = (id: string, blend: number, eye: (g: Giant, s: State) => Eye | null
 export const VIEWS: readonly Lens[] = [
   // Tock: from low behind him, up along all of it.
   lens('tock', 0.9, (g, s) => {
-    if (g.mode !== 'hush' && g.mode !== 'bend') return null
+    if (g.mode !== 'hush' && g.mode !== 'bend' && g.mode !== 'topple') return null
     const him = heart(s)
     if (him[2] > DOCK.foot + 8 || Math.abs(him[0] - DOCK.x) > 9) return null
     return both([him[0] + 3.4, him[1] + 1.2, him[2] + 10.5], him, add(crownOf(g), [0, 1.5, 0]), 0.86, 1.15, 0.14)

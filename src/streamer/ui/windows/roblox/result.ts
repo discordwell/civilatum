@@ -1,6 +1,6 @@
 // What the Roblox window says of the build in words: the one line after a playtest, what Play has left to test, and how far
 // the next build is. Pure, so a script reads the same.
-import { BUGS, FEATURES, TIERS, buildOfTier } from '../../../builds'
+import { BUGS, FEATURES, TIERS, buildOfTier, onWorld } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, shownTier, stampable, unstamped } from '../../../sim/systems/build'
@@ -16,8 +16,11 @@ const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$
 function endLine(r: TestResult): string {
   const { goal } = buildOfTier(r.tier)
   if (goal.kind === 'none' || r.ended === 'stream') return T.empty
-  const progress = fill(T.progress[goal.kind], { have: num(r.progress.have), need: num(r.progress.need) })
-  return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' })
+  const { have, need, unit } = r.progress
+  // A game of the open world that counts nothing says nothing.
+  const how = unit ? T.progress.own : onWorld(r.tier) ? '' : T.progress[goal.kind]
+  const progress = fill(how, { have: num(have), need: num(need), unit: unit ?? '' })
+  return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' }).replace(/, $/, '')
 }
 
 /** The line after the stamps: "2 tested, 1 bug found". */

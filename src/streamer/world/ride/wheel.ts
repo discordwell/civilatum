@@ -49,14 +49,16 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near)
   if (s.fall) return
-  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 20)
+  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 50)
   if (r.air) fly(w, s, r, near, before[1])
   else follow(w, s, r, near, floats ? null : here)
   if (s.fall) return
   mount(w, s, r)
-  // He pushes and pushes and nothing moves: safe.ts takes him out of there.
-  const moved = Math.hypot(r.at[0] - before[0], r.at[1] - before[1], r.at[2] - before[2])
-  r.stuck = key.drive !== 0 && moved < 0.004 ? r.stuck + 1 : Math.max(0, r.stuck - 4)
+  // He pushes and pushes and gets nowhere: safe.ts takes him out of there.
+  if (!r.rub || key.drive === 0 || Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) > 1.3) {
+    r.rub = [r.at[0], r.at[2]]
+    r.stuck = 0
+  } else r.stuck++
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */
@@ -75,7 +77,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
   // It turns the way it leans, the tighter the slower it goes; a key turns the nose a little at once.
   const lean = clamp(r.lean, -edgeOf(s, r), edgeOf(s, r))
   const back = r.v < -0.8 ? -1 : 1
-  let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back
+  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
+  let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back * holds
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
@@ -152,7 +155,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     const most = 0.385 * right * edge
     let push = -right * r.lean * (1 - Math.min(1, (far / edge) ** 2))
     push += r.shift * most * byV(LEAN.pull, r.v) * (r.shift * r.lean < 0 ? 1.7 : 1) * Math.sqrt(f.wobble)
-    if (alone) push -= 2.5 * r.lean
+    if (alone) push -= LEAN.upright * r.lean
     if (r.help || sure) push -= 7 * r.lean
     push -= LEAN.cross * on.cross
     // Standing he pedals to stay on, and one sees it.

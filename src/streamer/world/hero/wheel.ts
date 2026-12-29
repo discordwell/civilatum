@@ -1,19 +1,23 @@
-import { add, mix3, stamp, sub, within } from '../../deadwatch/ending/mesh'
+import { add, hex, mix3, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
 import { cheese, openRind, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
+import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
-import { bearing, ground, scale, size } from './frame'
+import { bearing, ground, part, scale, size } from './frame'
 import { mouse } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 
 const rind = openRind()
+/** Nobody has bitten it, and nobody has drawn the holes: a yellow cylinder. */
+const cylinder = part((m) => lathe(m, turned([0, 0, 0], 0, Math.PI / 2), [[-0.485, 0.965], [-0.45, 1], [0.45, 1], [0.485, 0.965]], hex(0xffcf33), 40))
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
-  if (s.map === 'grey') cheese(m, scale(hub, radius), true)
+  if (s.ride.kind === 'wheel' && s.ride.whole) stamp(m, cylinder, hub, radius)
+  else if (s.map.startsWith('mouseGame')) cheese(m, scale(hub, radius), true)
   else stamp(m, rind, hub, radius)
 }
 

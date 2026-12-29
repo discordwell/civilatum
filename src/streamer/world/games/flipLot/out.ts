@@ -1,13 +1,15 @@
-import { add, atIn, cross, dot, mul, unit } from '../../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, mul, turned, unit } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { cannon } from '../../places/flips/cannon'
+import { inCanvas, TOP } from '../../places/flips/canvas'
+import { edge } from '../../places/flips/plan'
 import { CARS, frameOf, speedOf } from '../../ride/cars'
 import { LATER } from '../../ride/fall'
 import { quatOf } from '../../ride/loose'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
-import { toFrame } from '../../ride/turns'
-import type { Car, Fall, Input, State, V3, World } from '../../types'
+import { normal, toFrame, toQuat } from '../../ride/turns'
+import type { Car, Fall, Input, Quat, State, V3, World } from '../../types'
 
 // Out of the car. He climbs out at the top because he thinks he can fly, or the car stops and he does not. The engine lets
 // him fall, roll and lie there, and sends the car for him (ride/thrown.ts); what he does with his arms is here.
@@ -79,12 +81,50 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
   him.w = [0, 0, 0]
 }
 
+/** Sitting, and which of the two ways to say it is nearer to how he lies. */
+function upright(f: Fall): Quat {
+  const q = toQuat(turned([0, 0, 0], f.from.yaw)), sum = q.reduce((n, v, i) => n + v * f.him.q[i]!, 0)
+  return sum < 0 ? [-q[0], -q[1], -q[2], -q[3]] : q
+}
 export const pushes = (key: Input): boolean => !!(key.drive || key.lean || key.jump)
+/** Where he comes down if he goes on like this, and how soon in seconds. */
+export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | null {
+  let [x, y, z] = f.him.at, [vx, vy, vz] = f.him.v
+  const step = 1 / 20, sails = (key.drive ?? 0) < 0
+  for (let t = 0; t < 5; t += step) {
+    vy -= 17 * step
+    if (sails && vy < -OUT.sail) vy = -OUT.sail
+    const next: V3 = [x + vx * step, y + vy * step, z + vz * step]
+    if (vy < 0) {
+      const g = w.solid.under(next[0], y, next[2])
+      const floor = inCanvas(next[0], next[2]) && y > TOP ? TOP : g?.y ?? -99
+      if (next[1] < floor + 0.5) return floor < -50 ? null : { at: [next[0], floor, next[2]], in: t }
+    }
+    ;[x, y, z] = next
+  }
+  return null
+}
+
 /** He lies still: until the car comes, he sits there. Whoever wants to go on presses something; W held on for a while will do. */
-export function waits(s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
+export function waits(w: World, s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
   const t = s.tick - f.still
+  // He ends up on his behind, however he came.
+  if (t < 24) f.him.q = normal(f.him.q.map((v, i) => v + (upright(f)[i]! - v) * 0.22) as unknown as Quat)
+  // Up on the rim he slides back down, sitting.
+  const [x, y, z] = f.him.at, e = edge(x, z)
+  if (e > -2.5 && t < 80 && f.on === LATER) {
+    const [ox, oz] = outward(x, z), k = 0.11 * Math.min(1, t / 14, (e + 2.6) * 0.8)
+    const g = w.solid.under(x - ox * k, y + 0.6, z - oz * k)
+    if (g && Math.abs(g.y + 0.6 - y) < 0.7) f.him.at = [x - ox * k, g.y + 0.6, z - oz * k]
+  }
   if (t === 0) f.up = s.tick + (first ? OUT.first : OUT.sits)
   else if (f.on === LATER && s.tick < f.up && !first && ((t > OUT.soonest && pushes(key) && !before) || (t > OUT.held && (key.drive ?? 0) > 0))) f.up = s.tick
+}
+
+/** The way out of the lot from a point. */
+export function outward(x: number, z: number): readonly [number, number] {
+  const e = 0.5, [a, b] = [edge(x + e, z) - edge(x - e, z), edge(x, z + e) - edge(x, z - e)], l = Math.hypot(a, b) || 1
+  return [a / l, b / l]
 }
 
 /** Back into his own car, while it is still going: true when he sits in it. */
@@ -93,7 +133,7 @@ export function backIn(s: State, f: Fall, c: Car): boolean {
   const seat = atIn(frameOf(c), CARS.stunt.seat)
   const d = add(seat, f.him.at, -1)
   // From above, as one gets into a car.
-  if (Math.hypot(...d) > 2.3 || d[1] > 0.2 || f.him.v[1] > c.vy - 1.5 || (c.air < 4 && Math.hypot(c.v, c.side) < 3)) return false
+  if (Math.hypot(...d) > 2.3 || d[1] > 0.2 || f.him.v[1] > c.vy - 1.5 || (c.at[1] < TOP + 2 && Math.hypot(c.v, c.side) < 6)) return false
   s.fall = null
   s.act = null
   say(s, 'backIn', 5, seat)

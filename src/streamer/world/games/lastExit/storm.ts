@@ -1,0 +1,101 @@
+// The storm that eats the world. Its front is a line across the map: behind it there is no colour, then no squares, then only paper.
+// It never ends the game. It takes a thing or two, and then it gets a handbag on the nose. Pure.
+import { FROM, GAP, at } from './way'
+
+export const STORM = {
+  /** Metres a second at least, and how much faster for each metre it is farther behind than it wants to be. */
+  speed: 13, hurry: 0.55, most: 34,
+  /** How far behind it likes to be: in the street, in the desert, on the plain. */
+  behind: [66, 56, 42],
+  /** How far it is thrown back by the handbag, and how fast. */
+  back: 64, flies: 150,
+  /** Seconds between two things it takes, and how many it takes the first time, the second, the third. */
+  takes: 0.8, most_: [3, 2, 0] as readonly number[],
+  /** With nothing left to take it pushes the car along with its nose, m/s. */
+  pushes: 8,
+}
+/** Half the length of the car. */
+const TAIL = 3.9
+
+export type Mood = 'comes' | 'bites' | 'hit' | 'waits' | 'pushes' | 'sleeps'
+export interface Storm {
+  /** The front, in metres of the map to the east. */
+  x: number
+  mood: Mood
+  /** The tick the mood began. */
+  since: number
+  /** How often it has had its nose hit, and what it has taken since it came. */
+  hits: number
+  took: number
+  /** The way of its throat: 0 far behind in the wall, 1 at the tail of the car. */
+  reach: number
+  /** 1: a long stretch of grey lies behind the front, and the wall stands far off. 0: all of it is close by. */
+  deep: number
+}
+export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0, deep: 0 })
+
+/** When in a bite Grandma has had enough, in seconds from its beginning: she climbs up, and swings. */
+export const bonkAt = (m: Storm, left: number) => (Math.min(STORM.most_[Math.min(2, m.hits)]!, m.took + left) + 1) * STORM.takes + 0.35
+
+/** What happened to it in this tick. */
+export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
+/** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
+export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks it has stood still. */ idle: number }
+
+/** Until he is round the second hairpin it is busy at the filling station: the road comes back towards it there. */
+const STATION = at(690).x
+export const limit = (way: number): number => (way < FROM.nothing - 24 ? STATION + 8 : at(GAP.from).x - 3)
+
+export function stepStorm(m: Storm, p: Prey): Did {
+  const DT = 1 / 60
+  const t = (p.tick - m.since) * DT
+  const go = (mood: Mood) => {
+    m.mood = mood
+    m.since = p.tick
+  }
+  const tail = p.x - TAIL
+  // At the canyon it is close, and nothing but a mouth.
+  m.deep += ((m.mood === 'waits' || m.mood === 'sleeps' || p.way > GAP.from - 60 ? 0 : p.way > FROM.climb + 60 && p.way < FROM.nothing ? 0.45 : 1) - m.deep) * 0.02
+  // Hit, it stays where it is for a moment and cannot believe it.
+  m.reach += ((m.mood === 'bites' || m.mood === 'pushes' || (m.mood === 'hit' && t < 0.42) ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.24 : 0.09)
+  switch (m.mood) {
+    case 'comes': {
+      const act = p.way < FROM.desert ? 0 : p.way < FROM.nothing ? 1 : 2
+      const far = p.x - m.x - STORM.behind[act]!
+      // Whoever stands there and waits is fetched.
+      const most = p.idle > 200 ? Infinity : limit(p.way)
+      if (m.x < most) m.x = Math.min(most, m.x + Math.min(STORM.most, STORM.speed + Math.max(0, far) * STORM.hurry) * DT)
+      if (m.x < tail) return null
+      // Three times is enough. After that it only pushes.
+      const bites = p.left > 0 && m.hits < 3
+      go(bites ? 'bites' : 'pushes')
+      m.took = 0
+      return bites ? 'bites' : 'pushes'
+    }
+    case 'bites': {
+      // The colour goes out of the car from the back.
+      m.x = Math.max(m.x, tail) + (tail + 2 + Math.min(4, t * 2.4) - Math.max(m.x, tail)) * 0.12
+      const most = Math.min(STORM.most_[Math.min(2, m.hits)]!, m.took + p.left)
+      if (m.took < most && t > (m.took + 1) * STORM.takes) {
+        m.took++
+        return 'takes'
+      }
+      if (m.took >= most && t > bonkAt(m, p.left)) {
+        m.hits++
+        go('hit')
+        return 'bonk'
+      }
+      return null
+    }
+    case 'hit':
+      if (t > 0.42) m.x = Math.max(p.x - STORM.back, m.x - STORM.flies * DT)
+      if (t > 1.5) go('comes')
+      return null
+    case 'pushes':
+      m.x += (tail + 1.5 - m.x) * 0.2
+      if (p.x - m.x > 14) go('comes')
+      return null
+    default:
+      return null
+  }
+}
