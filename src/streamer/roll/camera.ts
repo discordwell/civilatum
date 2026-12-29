@@ -90,9 +90,9 @@ function still(f: Fall, start: Aim, end: Aim, x: number, { aspect, most, holds }
   let back = f.seat
   while (back > f.leaves && has(back - 1 / 30)) back -= 1 / 30
   if (t >= back) return end
-  // The mist begins under the place that counts.
-  const far = f.kind !== 'slip' && !up
-  const shows = (from: number, to: number) => stage(f, x, far && to > f.hit ? along(f.mouse, f.hit).up : start.at[2], from, to)
+  // Down a long way the mist begins under him, so that one sees what he comes by.
+  const long = f.kind === 'drop' || f.kind === 'well'
+  const shows = (from: number, to: number) => stage(f, x, long ? along(f.mouse, Math.min(to, f.hit)).up : start.at[2], from, to)
   const all = shows(0, back)
   const high = Math.min(most, SIZE.drop)
   // Up the well he goes a good way round the Heap as well.
