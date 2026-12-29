@@ -77,8 +77,9 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
   const face = { ...front, hips: eye * 0.58, wide: 0, mouth: 0, dizzy: 0 }
   const free = { ...standing(), yaw: 0, turn: 0, up: 0.61 }
   const you = { yaw: eye * 0.34, turn: eye * 0.62, nod: pitch, wide: 1, ears: 1 }
-  // Both paws in the air: his chest to us, or one hides behind the other.
-  const up = { yaw: eye * 0.86, turn: eye * 0.13, mouth: 0.9 }
+  // Both paws away from him: his chest to us, or one hides behind the other.
+  const chest = { yaw: eye * 0.86, turn: eye * 0.13 }
+  const up = { ...chest, mouth: 0.9 }
   // In a fall the game turns his whole body to where he flies.
   const flies = s.fall ? 0 : 1
   switch (a.kind) {
@@ -153,13 +154,13 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { ...face, yaw: eye, turn: 0, hands: [[0.38, 0.37, -1.32], [0.29, 0, 0.58]], cock: 0.12 }
     case 'breath':
       return { ...front, cheeks: 1.65, wide: 1, mouth: 0, ears: 1, shell: 0.09, cock: 0.034 * fast, wag: 0.06 }
-    case 'shrug': return { ...face, hands: pair(0.49, 0.59 + 0.06 * wave, 1.18), cock: -0.28, ears: 0.72 }
+    case 'shrug': return { ...face, ...chest, hips: eye * 0.86, hands: pair(0.49, 0.59 + 0.06 * wave, 1.18), cock: -0.28, ears: 0.72 }
     case 'bow': {
       const k = between(t, 0, 1.45, 0.38)
       return { ...face, yaw: eye * 0.26, turn: eye * 0.05, nod: -0.23 * k, roll: -0.78 * k, shut: k,
         hands: pair(0, -0.46, 0.53), lift: k * 0.62, ears: -k }
     }
-    case 'cheer': return { ...front, hands: pair(0, 1.24 + wave * 0.24, 1.22), mouth: 1, ears: 1,
+    case 'cheer': return { ...front, ...chest, hands: pair(0, 1.24 + wave * 0.24, 1.22), mouth: 1, ears: 1,
       shut: 0.96, nod: pitch + 0.15, shell: Math.abs(wave) * 0.13 }
     case 'cry': return { ...face, nod: pitch + 0.14, hands: pair(0.59, -0.03, 0.14), ears: -0.72, wag: 0 }
     case 'yawn': {

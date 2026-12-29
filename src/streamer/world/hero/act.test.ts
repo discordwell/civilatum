@@ -8,6 +8,7 @@ import { cues, rememberAct } from './cue'
 import { example, shot, world } from './demo'
 import { scale, size } from './frame'
 import { hero, landing, type HeroFrames } from './index'
+import { live } from '../land/stage'
 
 it('a game can release an act between pictures and reload during the return', () => {
   const w = { ...world, map: { ...world.map, places: [] }, loose: [], actors: [], hats: [] }
@@ -82,4 +83,20 @@ it('the landing mark waits for half a second of flight even when the ride began 
   s.tick++
   landing(m, s, world)
   expect(m.n).toBeGreaterThan(0)
+})
+
+it('whoever is flattened without a word for how long is paper for a second and then rides on', () => {
+  const s = example('Trot', 1, 0, 0)
+  const drawn = () => {
+    const m = new Sink()
+    live(m, world, s, shot)
+    return m.data.slice(0, m.n)
+  }
+  s.act = { kind: 'flat', tick: s.tick }
+  s.tick += 30
+  expect(drawn().every(Number.isFinite)).toBe(true)
+  s.tick += 120
+  const after = drawn()
+  s.act = null
+  expect(after).toEqual(drawn())
 })

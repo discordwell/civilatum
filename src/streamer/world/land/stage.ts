@@ -34,8 +34,8 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
 }
 
 /**
- * Something has rolled over him (places/heap/ball.ts, which says in `what` for how many ticks): he and his cheese are as flat as a sticker, on their side, on the ground
- * whose way up is `ride.up`. At the end he pops up again.
+ * Something has rolled over him (places/heap/ball.ts, which says in `what` for how many ticks): he and his cheese are as
+ * flat as a sticker, on their side, on the ground whose way up is `ride.up`. At the end he pops up again.
  */
 function press(sink: Sink, from: number, s: State): void {
   const { at, up, yaw } = s.ride as { at: V3; up?: V3; yaw: number }

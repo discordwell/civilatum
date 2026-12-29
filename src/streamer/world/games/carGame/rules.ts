@@ -285,7 +285,7 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
   if (c.v > 6) c.v += (6 - c.v) * 0.12
   if (r.bitten === s.tick) {
     r.bites = Math.min(3, r.bites + 1)
-    // Whoever draws his car leaves out what is missing (hero/garage.ts).
+    // Whoever draws his car leaves out what is missing (hero/car.ts).
     c.bug.bites = r.bites
     c.v = Math.max(c.v, 5) + 9
     c.vy += 2.4

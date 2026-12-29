@@ -44,8 +44,8 @@ const PARTS = [1, 2, 3, 4, 5, 6]
 /** The car on its springs, and where he sits in it. Wheels that have come off are drawn where they roll. */
 function vehicle(m: Sink, r: Car, bare: Car['bare'], rear: number) {
   const { f: stands, p: pose } = castPose(r)
-  // The reins are in his paws: he draws them.
-  const p = { ...pose, held: 1 }
+  // The reins are in his paws: he draws them. And the shark has had its share of the cardboard (games/carGame).
+  const p = { ...pose, held: 1, bites: r.bug.bites }
   const draw = vehicles[r.model]
   const [x, y] = CARS[r.model].wheels[2]
   // Up on its back wheels, until it is in the air by itself.
