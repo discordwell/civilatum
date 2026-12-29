@@ -12,12 +12,13 @@ import type { Input, State } from '../../types'
 import { good, setDown } from './goods'
 import { cellsOf, fits, shift, shove, turn, type Boot } from './boot'
 import type { Trip } from './state'
-import type { Tower } from './tower'
-import { BOOT, wholeCheese } from './wagon'
+import { tall, type Tower } from './tower'
+import { BOOT, ROOF, wholeCheese } from './wagon'
 
 /** Whoever does nothing: after so many seconds all that is left flies onto the roof in one go. */
 export const CLOCK = 45
 const AGAIN = { first: 16, then: 8 }
+const LETS = 48
 
 /** A thing goes on top; the lamp always goes on the very top, whenever it comes. Nobody decided that. */
 export function pile(t: Tower, id: string) {
@@ -58,6 +59,12 @@ export function stepPack(r: Trip, s: State, input: Input): boolean {
   if (r.taps && s.tick - r.tapped > 6) {
     r.taps--
     r.tapped = s.tick
+    put(r, s)
+  }
+  // Whoever holds W, as in every other game: it lets go of it up there.
+  r.up_ = b.hand?.roof && drive > 0 ? r.up_ + 1 : 0
+  if (r.up_ > LETS) {
+    r.up_ = 0
     put(r, s)
   }
   const t = (s.tick - r.since) / 60
@@ -154,6 +161,14 @@ export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, st: State, r
     const g = atIn(foot, [BOOT.x - 0.4 + 2.6 * i, 0, -5.2 - (i % 2) * 0.8 - size[2] / 2])
     setDown(s, id, turned([g[0], g[1], g[2]], Math.PI - 0.6 + (i % 3) * 0.3))
   })
+}
+
+/** Where the key stands that he needs: to the right of what he holds. */
+export function besideHand(r: Trip, body: Frame): V3 {
+  const { hand } = r.boot
+  if (!hand || hand.roof) return atIn(body, [ROOF[0], ROOF[1] + tall(r.tower) + 1.7, 2.1])
+  const [w, h] = cellsOf(hand.id, hand.turned)
+  return atIn(body, [BOOT.x - 1.35, BOOT.y + (hand.y + h / 2) * CELL, BOOT.left + (hand.x + w) * CELL + 0.3])
 }
 
 /** Its place, as an outline: four bars of light, red where it does not fit. */

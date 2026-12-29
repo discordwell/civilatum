@@ -7,9 +7,10 @@ import { firstDesk } from '../../sim/dayOne'
 import { kindOf, shownOn } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { Launch as LaunchOf } from '../../sim/systems/build/types'
-import { handsOnGame } from '../../sim/systems/senses'
+import { gameWaits, handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { keyCap } from '../KeyCap'
+import { backToTheGame } from '../line'
 import { hushed, leaving } from '../live/loud'
 import { paneTitle } from '../panes'
 import { act, onEvents } from '../store'
@@ -41,18 +42,21 @@ function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean
   const { pane } = slot
   const focused = s.desk.focus === pane
   const face = pane === 'facecam'
+  const types = focused && s.senses.line.open !== null
   const { left, right, cover } = roomIn(s, slot)
   // The number stands clear of your face.
   const mid = cover ? (cover.x > slot.w / 2 - cover.w ? cover.x / 2 : (cover.x + cover.w + slot.w) / 2) : slot.w / 2
   return (
     <section
-      className={`sm-part ${kindOf(pane)}${focused ? ' focus' : ''}${hushed(s) ? ' hushed' : ''}`}
+      className={`sm-part ${kindOf(pane)}${focused ? ' focus' : ''}${hushed(s) ? ' hushed' : ''}${focused && gameWaits(s) ? ' waits' : ''}`}
       style={{ left: slot.x, width: slot.w, '--mid': `${mid}px` } as CSSProperties}
       data-pane={pane}
       data-air={pane}
       onPointerDownCapture={(e) => {
         if (alt || (e.target instanceof Element && e.target.closest('[data-grip]'))) return onLift(e, pane)
         if (!keepsKeys(e.target) && !focused && !face) act({ type: 'desk/focus', pane })
+        // A click on the game he types over: his hands are there again.
+        if (types) backToTheGame().forEach(act)
       }}
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >

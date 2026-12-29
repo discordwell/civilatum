@@ -39,6 +39,8 @@ export interface Trip {
   /** What he presses in this tick, before anything is made of it (Game.input). */
   raw: Input | null
   held: [lean: number, drive: number]
+  /** Packing: for how many ticks W has been down with something over the roof. */
+  up_: number
   /** The tick something went onto the roof last, and what it was. */
   up: { tick: number; id: string } | null
   /** Grandma's handbag: the tick she swung it. */
@@ -68,8 +70,8 @@ export interface Trip {
   told: number
   /** The tick he last looked at the cheese in the mirror; and the one at which nobody said anything about the cat. */
   glance: number
-  /** Keys he has found in the packing. */
-  used: { moved: boolean; turned: boolean }
+  /** Keys he has found: in the packing, and on the road. */
+  used: { moved: boolean; turned: boolean; drove: boolean; steered: boolean }
   paused: boolean
   /** Space, pressed and not yet done, and when the last one was: somebody quick is not to lose one. */
   taps: number

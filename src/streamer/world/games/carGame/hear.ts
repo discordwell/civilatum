@@ -1,8 +1,10 @@
 import { dice } from '../../../deadwatch/ending/mesh'
 import type { Moment, State, V3 } from '../../types'
+import { huge } from './huge'
 import { LANES } from './lanes'
 import { quiet, utter } from './mouth'
 import type { Plan } from './plan'
+import { LIGHTS } from './scenes'
 import { carOf, type Rules } from './state'
 import { SUN, type SunNow } from './sun'
 
@@ -28,6 +30,7 @@ export function hear(r: Rules, s: State, plan: Plan): void {
       utter(m, s, 'air', 0.8, 1, 26)
     } else if (s.tick % 360 > 26 && m.kind !== 'beep') utter(m, s, 'beep', 1)
   }
+  if (huge(s) && s.tick === r.began! + 4) utter(m, s, 'whee', 1)
   if (carOf(s).lost.length && s.tick % 30 === 0) utter(m, s, 'krr', 0.8)
   // What comes after him has no sound of its own either.
   const after = s.cast[SUN] as SunNow | undefined
@@ -55,10 +58,11 @@ export function hear(r: Rules, s: State, plan: Plan): void {
     case 'plop': if (s.tick - r.tada > 50) utter(m, s, 'plop', 0.6); break
     case 'squeak': utter(m, s, 'horn', 0.9); break
     case 'plink': utter(m, s, 'plink', 0.8); break
-    case 'thud': utter(m, s, 'boom', 0.6); break
+    // Once: when it lands for the second time he drives into his title, and that is what he has to say.
+    case 'thud': if (power > 0.6) utter(m, s, 'boom', 0.6, 1, 32); break
     case 'fwump': utter(m, s, 'rumble', 0.6, Math.floor(s.tick / 40)); break
     case 'nom': if (what === 'sun') utter(m, s, 'nom', 0.8); break
-    case 'tsss': utter(m, s, 'tsss', 0.8); break
+    case 'tsss': utter(m, s, 'tsss', 0.8, 1, LIGHTS.on - 2); break
     case 'eek': utter(m, s, 'eek', 0.7); break
     case 'gone': utter(m, s, 'fall', 1, 1, 74); break
     case 'wheelsBack': utter(m, s, 'pop', 0.8); break

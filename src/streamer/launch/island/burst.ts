@@ -1,5 +1,4 @@
-import { add, cross, dice, hex, mix3, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { stamp, Sink as Buffer } from '../../deadwatch/ending/mesh'
+import { add, cross, dice, hex, mix3, Sink as Draft, stamp, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { shell } from '../../roll/head'
 import { pair, standing, type Pose } from '../../roll/pose'
 import { hatOf } from '../../world/hero/hats'
@@ -15,12 +14,14 @@ const helmet = shell(0)
 /** The helmet's brim over the soles of him who stands on the cheese. */
 const BRIM = 2 + 0.73
 
-const hats = new Map<string, Buffer>()
-const hatPart = (id: string): Buffer => {
+const hats = new Map<string, Sink>(), draft = new Draft()
+/** Made one a picture before they are needed (stage.ts): all thirty at the toss would be a hitch. */
+export function hatPart(id: string): Sink {
   let p = hats.get(id)
   if (!p) {
-    hats.set(id, (p = new Buffer()))
-    hatOf(id).draw(p)
+    draft.clear()
+    hatOf(id).draw(draft)
+    hats.set(id, (p = Object.assign(Object.create(Draft.prototype) as Sink, { data: draft.data.slice(0, draft.n), n: draft.n })))
   }
   return p
 }

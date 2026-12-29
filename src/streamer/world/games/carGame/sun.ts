@@ -17,10 +17,12 @@ const R = 4.5, HANGS: V3 = [-41, PLATE.top + 10.6, 277.5], G = 20, DT = 1 / 60
 const ASKEW = 0.85
 /** `room`: so far behind somebody who keeps his foot down that the eye has room before it, metres to its middle. */
 const SPEED = { first: 11, more: 0.5, room: 17 }
+/** It waits so many ticks before it comes for somebody who no longer runs, and he has got away when he has run again for so many, or is so far off. */
+const HUNT = { waits: 40, shakes: 45, far: 20 }
 
 export interface SunNow {
-  /** `leaps`: it has got him, and bounces back. */
-  how: 'hangs' | 'falls' | 'rolls' | 'leaps' | 'goes' | 'gone'
+  /** `leaps`: it has got him, and bounces back. `sinks`: it is over the edge, and it gets dark. */
+  how: 'hangs' | 'falls' | 'rolls' | 'leaps' | 'goes' | 'sinks' | 'gone'
   since: number
   /** The middle of the disc, how fast up, and how far along the way it has come. */
   at: [number, number, number]
@@ -31,6 +33,11 @@ export interface SunNow {
   turn: number
   v: number
   bitten: boolean
+  /** Whether he runs from it, and since which tick. */
+  runs: boolean
+  turned: number
+  /** It comes for him, and it is not over yet: until he has got away, or it has had him and he drives on. The eye is beside him for so long. */
+  hunts: boolean
 }
 
 // ---- the way it takes: down the middle of the lanes, and round the turns
@@ -48,20 +55,22 @@ const POOL = (plan: Plan): number | null => {
 }
 
 export interface Prey {
-  /** He may be caught now; he holds the pedal down; he has something else to look at, and it waits to one side; it may go past. */
+  /** He may be caught now; he keeps his foot down, or is still on his way; he has something else to look at, and it waits to one side; it may go past. */
   open: boolean
   runs: boolean
   /** 1, or -1 for somebody who can only go backwards. */
   way: 1 | -1
   busy: boolean
+  /** It can still have him, or has just had him. */
+  hunted: boolean
   won: boolean
   /** Ticks since he set off, or null. */
   off: number | null
 }
-/** `caught` is told once for each time it gets him. */
-export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State) => void, over: (s: State) => void): Actor<SunNow> => ({
+/** `caught` is told once for each time it gets him, `sinks` when it is over the edge. */
+export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State) => void, sinks: (s: State) => void): Actor<SunNow> => ({
   id: SUN, at: [PLATE.x, PLATE.top, PLATE.z], wakes: 400, seen: 400,
-  begin: () => ({ how: 'hangs', since: 0, at: [...HANGS], vy: 0, along: 0, aside: 0, yaw: Math.PI, turn: 0, v: 0, bitten: false }),
+  begin: () => ({ how: 'hangs', since: 0, at: [...HANGS], vy: 0, along: 0, aside: 0, yaw: Math.PI, turn: 0, v: 0, bitten: false, runs: true, turned: 0, hunts: false }),
   step(me, s) {
     if (!plan.sun || me.how === 'gone') return
     const he = prey(s), t = s.tick - me.since
@@ -97,9 +106,13 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         // Never nearer than that to somebody who keeps his foot down, round a turn neither.
         const room = Math.min(his - me.along, Math.hypot(car.at[0] - me.at[0], car.at[2] - me.at[2]))
         const want = SPEED.first + SPEED.more * lane + clamp((room - 28) * 0.35, 0, 7)
-        // And where he comes down out of the sky it makes room for him.
+        // And where he comes down out of the sky it makes room for him. Whoever drives at it can have it.
         const flees = car.v * Math.cos(car.yaw - pointAt(WAY, me.along).yaw) * he.way
-        me.v += (Math.min(want, !he.open || (he.runs && flees > 1) ? Math.max(-22, (room - SPEED.room) * 1.6 + Math.max(0, flees)) : want) - me.v) * 0.09
+        if (he.runs !== me.runs) Object.assign(me, { runs: he.runs, turned: s.tick })
+        const so = s.tick - me.turned, comes = he.open && (he.runs ? flees < -2 : so > HUNT.waits)
+        me.v += (Math.min(want, comes ? want : Math.max(-22, (room - SPEED.room) * 1.6 + Math.max(0, flees))) - me.v) * 0.09
+        if (me.hunts) me.hunts = he.hunted && !(he.runs && (so > HUNT.shakes || room > HUNT.far))
+        else me.hunts = comes && !he.runs && room < HUNT.far
         me.along = clamp(me.along + me.v * DT, 4, END - 30)
         me.turn += (me.v * DT) / R
         // Straight after him, as far as the lane is wide.
@@ -153,9 +166,9 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         enter('rolls')
         return
       }
-      case 'goes': {
+      case 'goes': case 'sinks': {
         // Past him on the side where there is more room, slowly, and down behind the edge. It is very tired.
-        me.v += ((me.at[0] > 50 ? 6.5 : 14) - me.v) * 0.03
+        me.v += ((me.at[0] > 53 ? 6.5 : 14) - me.v) * 0.04
         me.along = Math.min(END - 2, me.along + me.v * DT)
         me.turn += (me.v * DT) / R
         const p = pointAt(WAY, me.along)
@@ -166,14 +179,13 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         me.yaw += wrap(p.yaw + Math.PI / 2 + ASKEW * 0.4 - me.yaw) * 0.05
         if (me.at[0] > PLATE.rx + 0.5) {
           me.vy -= G * 0.3 * DT
-          const low = PLATE.top + 1
-          if (me.at[1] >= low && me.at[1] + me.vy * DT < low) say(s, 'tsss', 4, me.at)
           me.at[1] += me.vy * DT
         } else me.at[1] += (land - me.at[1]) * 0.2
-        if (me.at[1] < PLATE.top - 9) {
-          enter('gone')
-          over(s)
-        }
+        if (me.how === 'goes' && me.at[1] < PLATE.top + 1.5) {
+          enter('sinks')
+          say(s, 'tsss', 4, me.at)
+          sinks(s)
+        } else if (me.at[1] < PLATE.top - 9) enter('gone')
       }
     }
   },
@@ -228,4 +240,4 @@ export function lowSun(me: SunNow): V3 {
 }
 /** How far down it has come, for the light: 0 it hangs there at noon, 1 it is on the ground behind him. */
 export const evening = (me: SunNow | undefined, tick: number): number =>
-  !me || me.how === 'hangs' ? 0 : me.how === 'falls' ? ease((tick - me.since) / 70) : me.how === 'gone' ? 1 - ease((tick - me.since) / 40) : 1
+  !me || me.how === 'hangs' || me.how === 'gone' ? 0 : me.how === 'falls' ? ease((tick - me.since) / 70) : me.how === 'sinks' ? 1 - ease((tick - me.since) / 50) : 1

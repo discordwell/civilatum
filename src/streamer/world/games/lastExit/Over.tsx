@@ -1,16 +1,19 @@
 // What lies over the picture: the mirror's frame, and under it what they say. Nothing else, until the postcard. Its style is over.css,
 // which view.tsx loads: Node cannot.
-import type { Shot, State, World } from '../../types'
+import { atIn } from '../../../deadwatch/ending/mesh'
+import { frameOf } from '../../ride/cars'
+import type { Car, Shot, State, World } from '../../types'
 import { arrived, END } from './end'
 import type { Trip } from './state'
 import { YARD } from './home'
 import { mirrorOf } from './mirror'
+import { besideHand } from './pack'
 import { at as at_, LONG } from './way'
 
 const NAMES = { mom: 'Mom', kid: 'Kid', grandma: 'Grandma', dog: 'Dog', all: 'Everybody', radio: 'Radio' } as const
 
 export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot: Shot; press(key: string): void }) {
-  const box = mirrorOf(r, s, shot.w), { now } = r.talk, small = shot.w < 500, packs = r.phase === 'pack'
+  const box = mirrorOf(r, s, shot.w), { now } = r.talk, small = shot.w < 500
   const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
   if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
   const swallowed = s.tick - r.odd.spat < 20
@@ -23,7 +26,7 @@ export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot:
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
     {now && !small && s.tick < now.to && !(t > (r.chase ? YARD.card : END.card)) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
       <b>{NAMES[now.who]}</b> {now.text}</p>}
-    {packs && !small && !r.paused && <Keys r={r} s={s} />}
+    {!small && !r.paused && <Keys r={r} s={s} shot={shot} />}
     {r.paused && <Glovebox r={r} go={() => press('p')} />}
     {r.chase ? t > YARD.card && <div className="exit-card"><h2>HOME</h2><p>storm (1)</p></div> : t > END.card && t < END.boot && <Postcard r={r} />}
   </div>
@@ -55,13 +58,13 @@ function Glovebox({ r, go }: { r: Trip; go(): void }) {
   </div>
 }
 
-/** As in the climb: small, low on the left, and each goes once it has been used. */
-function Keys({ r, s }: { r: Trip; s: State }) {
-  const { packed } = r.boot, done = packed.length + r.tower.up.length
-  if (s.tick - r.since < 30 || !r.boot.hand) return null
-  return <div className="exit-keys">
-    {done < 2 && <span><kbd>Space</kbd></span>}
-    {!r.used.moved && done > 0 && <span><kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd></span>}
-    {!r.used.turned && done > 1 && <span><kbd>E</kbd> turn</span>}
-  </div>
+/** The keys there are to know, one after the other, each where he looks: beside what he holds over his head, and beside the car. */
+function Keys({ r, s, shot }: { r: Trip; s: State; shot: Shot }) {
+  const { hand, packed } = r.boot, { moved, turned, drove, steered } = r.used, done = packed.length + r.tower.up.length, packs = r.phase === 'pack'
+  const c = s.ride as Car
+  const keys = !packs ? (r.phase !== 'drive' || r.stopped || s.tick - r.since < 20 ? '' : drove ? (steered ? '' : 'AD') : 'W')
+    : !hand ? '' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
+  const p = keys && shot.see(packs ? besideHand(r, frameOf(c)) : atIn(frameOf(c), [-3.8, 1.2, 3.1]))
+  if (!p) return null
+  return <div className="exit-press" style={{ left: p.x, top: p.y }}>{keys === ' ' ? <kbd className="exit-space">Space</kbd> : [...keys].map((k) => <kbd key={k}>{k}</kbd>)}</div>
 }

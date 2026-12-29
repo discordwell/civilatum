@@ -1,8 +1,9 @@
 // ?game=streamer&only=launch&scene=show|site|card&at=11.6&name=...&size=small|huge&solo&play&still&hats=9&drawn
 // The show is on the island, once that is built; `drawn` is the one without it. window.launchAt(9.2) goes to a second.
 // H hides the controls. Play goes from Publish into the directory. Any key there brings up the ending.
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { TitleCard, still } from '../builds/titles'
+import type { CHANNELS } from '../content/login'
 import { DEFAULT_CHANNEL } from '../identity/channel'
 import { YouFace } from '../ui/senses/YouFace'
 import { AllPlaying, directorySec } from './AllPlaying'
@@ -30,7 +31,15 @@ const ending = { title: 'Prompt Godhood', text: 'You never wrote a line of code.
 const longName = 'one_more_prompt_i_promise'
 const run = { seed: 7, hats: hats.slice(0, Number(params.get('hats') ?? 9)).map(h => h.id), names: ['greg_fan', 'PixelKid', 'mom_of_3', 'karinn_'] }
 
+const Strip = lazy(() => import('./strips/Strip'))
+/** `scene=strip&feed=gary`: what strips/shoot.mjs takes its pictures from. */
 export default function LaunchPart() {
+  return params.get('scene') === 'strip'
+    ? <Suspense fallback={null}><Strip feed={params.get('feed') as keyof typeof CHANNELS}/></Suspense>
+    : <Scenes/>
+}
+
+function Scenes() {
   const [scene, choose] = useState<Scene>(first)
   const [at, seek] = useState(Number(params.get('at') ?? (params.has('play') ? 0 : cover[first])))
   const [play, setPlay] = useState(params.has('play'))

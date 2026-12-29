@@ -2,7 +2,6 @@ import { add, mix3 } from '../../../deadwatch/ending/mesh'
 import { ease } from '../../../roll/math'
 import { heart } from '../../ride/cars'
 import type { Car, Eye, Look, State, V3, Weather, World } from '../../types'
-import { nears } from './scenes'
 import { going, type Rules } from './state'
 import { evening, lowSun, SUN, type SunNow } from './sun'
 
@@ -13,9 +12,11 @@ const UP: V3 = [0, 1, 0]
 /** Where the mirror hangs in a picture so many pixels wide: over the road, right of the middle. */
 export const mirrorAt = (wide: number) => ({ x: Math.round(wide * 0.5), y: Math.round(wide * 0.026), w: Math.round(wide * 0.27), h: Math.round(wide * 0.107) })
 const AFTER: readonly string[] = ['rolls', 'leaps']
-/** It is only hung up while something comes after him, and where there is room for it. */
-export const mirrored = (r: Rules, s: State, wide: number): boolean =>
-  wide >= 420 && nears(s) < 0.5 && AFTER.includes((s.cast[SUN] as SunNow | undefined)?.how ?? '') && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
+/** It is only hung up while something comes after him that one does not see anyhow, and where there is room for it. */
+export const mirrored = (r: Rules, s: State, wide: number): boolean => {
+  const me = s.cast[SUN] as SunNow | undefined
+  return wide >= 420 && !!me && !me.hunts && !r.drops && AFTER.includes(me.how) && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
+}
 
 /** The sky hangs its own clouds in this game, and the sun is a lamp somebody turns on him when he has won. */
 export function look(r: Rules, s: State, _w: World, wide = 0): Look {
