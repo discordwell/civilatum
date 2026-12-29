@@ -16,7 +16,7 @@ const LEGS = {
   end: [on(112)],
 } as const
 export type Leg = keyof typeof LEGS
-const START = { x: -560, z: -66 }
+const START = { x: -520, z: -66 }
 const STEP = 1
 
 /** How high the road lies: metres along it, and up. In between it rises softly. */
