@@ -12,7 +12,6 @@ import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
 import { act, getState, onEvents, useGame } from '../../store'
 import { openLine } from '../../../sim/systems/guests'
-import { handsOnGame } from '../../../sim/systems/senses'
 import { askedNow } from '../../../sim/systems/happening'
 import { GuestAsk } from '../call/GuestAsk'
 import { HappeningCard } from '../happening/Card'
@@ -21,6 +20,7 @@ import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
+import { tAnswers } from '../../line'
 import { cutTyped, typedText } from '../../say'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
@@ -171,7 +171,7 @@ function useSteady() {
   return { list, meant }
 }
 
-/** An ask's card. `keys`: chat has the keys, so 1, 2 and 3 answer; `inPlay`: a game has them, and T gives the misheard one. */
+/** An ask's card. `keys`: chat has the keys, so 1, 2 and 3 answer; `inPlay`: a game has them, and T gives the misheard one, now. */
 export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: {
   ask: Ask
   now: number
@@ -371,7 +371,7 @@ export default function ChatBody({ focused }: BodyProps) {
                 now={now}
                 selected={x.id === c.selected}
                 keys={focused}
-                inPlay={handsOnGame(s) !== null}
+                inPlay={tAnswers(s)}
                 picked={null}
                 seed={s.seed}
               />
