@@ -36,7 +36,7 @@ export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, l
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
   // 12 seeds, and 6 with each bug, on 2026-12-29.
   trailWest: {
-    made: 1, goal: [73, 74.6, 75.1], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
+    made: 1, goal: [73, 74.6, 75.1], linger: 14.2, need: 572, unit: 'metres', metres: [0, 0, 0],
     told: { wow: [3.5, 4] },
     bugs: {
       fuelBackwards: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },

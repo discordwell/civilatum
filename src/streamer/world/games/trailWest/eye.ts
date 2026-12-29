@@ -15,7 +15,7 @@ const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 const FIRST: View = { round: 0.6, far: 21, up: 13.5, aim: 7, ahead: 9 }
 const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
 /** At the bank, where Greg thinks about it and then flies over everybody's heads. */
-const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
+const BANK: View = { round: 0.95, far: 16.4, up: 6.4, aim: 5.4, ahead: 2.5 }
 /** And where a herd waits beside him: over their backs, so far that a whole tower grows into the picture. */
 const herd = (n: number): View => ({ round: 1.02, far: 23.5 + 0.4 * n, up: 10.5, aim: 3.4 + 0.42 * TALL * (n - 1), ahead: 1.5 })
 const river = (n: number, close: number): View =>
