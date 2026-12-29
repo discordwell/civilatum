@@ -169,7 +169,10 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
     if (into > 2.5) say(s, 'crump', 2, r.at, Math.min(1, into / 8))
     r.v += into * (n[0] * ahead[0] + n[2] * ahead[2])
   }
-  if (below && s.input.drive > 0) me.help = s.tick
+  if (s.input.drive <= 0) return
+  if (below) me.help = s.tick
+  // Where it lies in his way he slips past it, to the side on which he is.
+  else r.side = Math.sign(n[2] * ahead[0] - n[0] * ahead[2] || 1) * 2.6
 }
 
 /** His own hat, onto the head of whoever helped him. From then on he wears a cone. */

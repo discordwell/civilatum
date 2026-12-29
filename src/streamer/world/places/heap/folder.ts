@@ -22,6 +22,8 @@ export const tea: Road = { id: 'heap.tea', wide: 4.4, steep: 14, dish: 0, paint:
   points: [[-71, 60], [-62, 9.4, 59], [-49, 12.6, 64], [-37, 15.6, 69.5], [-28, SILL, 74], [-22, SILL, 76]] }
 
 export function folder(site: Site): void {
+  // Whoever rolls against it goes along it, and there the way up begins.
+  site.way({ id: 'along', points: [[-20, 7, 93], [-6, 7, 91.8], [4, 7, 90.6], [12, 7.2, 88.6], [20, 8, 85.4], [30, 9.6, 78.5]], pull: 9 })
   site.draw((s) => {
     cover(s)
     // The back of it lies on the mountain; its side is folded like a fan.
