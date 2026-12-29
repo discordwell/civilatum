@@ -1,4 +1,4 @@
-import { add, atIn, clamp, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, mix3, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { TOP } from '../../places/plate/ground'
 import { place } from '../../places/plate/letters'
 import { marked } from '../../places/plate/pointer'
@@ -10,6 +10,7 @@ import type { Car, Eye, Frame, Input, Shot, State } from '../../types'
 import { drawWheel } from '../../hero/wheel'
 import { follow, leaves, OFF, sendTo, tk } from './arrow'
 import { drawPieces, pieceFrame, sizeOf, type Piece } from './pieces'
+import { coloured } from './colour'
 import { CAR, MID, TITLE } from './plan'
 import type { Rules } from './rules'
 import { onButton, osWindow, popped, type Asked } from './window'
@@ -284,18 +285,17 @@ export function draw(r: Rules, sink: Sink, s: State, _shot: Shot): void {
     if (u > 0.55) osWindow(sink, windowAt(s), QUESTION, popped(u - 0.55), d.hot, Math.exp(-(s.tick - r.arrow.tk) * 0.2))
   }
 }
-/** What has been written since `from` is in colour also where nothing else is. */
-export function coloured(k: Sink, from: number): void {
-  for (let i = from; i < k.n; i += 10) {
-    const stuff = k.data[i + 9]
-    k.data[i + 9] = stuff < 10 ? stuff + 10 : stuff < 20 ? stuff : 10
-  }
-}
-
 /** The eye over his shoulder while the window asks. */
-export function eye(r: Rules, s: State): Eye | null {
+export function eye(r: Rules, s: State, own: Eye): Eye | null {
   const d = r.car
-  if (!d || d.scene !== 'asks') return null
+  if (d?.scene === 'drive') {
+    // The less there is of the car the nearer one looks: in the end there is only he.
+    const u = clamp((s.tick - d.t0) / 60 - 7.8, 0, 4.6) / 4.6
+    const k = 0.4 * u * u * (3 - 2 * u)
+    const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.4 + d.sag.up, s.ride.at[2] + 0.6]
+    return { ...own, at: mix3(own.at, him, k), aim: mix3(own.aim, him, k * 1.1) }
+  }
+  if (d?.scene !== 'asks') return null
   const f = turned(s.ride.at, s.ride.yaw)
   const u = clamp((s.tick - d.since) / 40)
   const k = u * u * (3 - 2 * u)

@@ -1,5 +1,5 @@
-import { add, clamp, hex, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { laid } from '../../places/plate/bricks'
+import { add, clamp, hex, mix3, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { blue, gold, laid, red } from '../../places/plate/bricks'
 import { slab, TOP } from '../../places/plate/ground'
 import { say } from '../../ride/moments'
 import { putBack } from '../../ride/safe'
@@ -16,7 +16,9 @@ import { titled } from './titled'
 // It winds up round the middle of the plate. On the top is the green thing, and when he has it the arrow lets go of everything.
 
 const R = 26, LONG = 212, HIGH = 14, PIECE = 8
-const pale: RGB = hex(0xc9cfd8), piece: RGB = hex(0xd9dee6)
+const plate: RGB = hex(0xaebfd6)
+/** What the road is made of; nobody sees it before the end. */
+const paints: readonly RGB[] = [red, gold, blue, hex(0x1dc471)]
 const N = Math.round(LONG / PIECE)
 /** From here on it is only two metres wide; and twice it has none left. */
 const NARROW = LONG * 0.66
@@ -53,8 +55,9 @@ const mine = (r: Rules): Dragging => r.more as Dragging
 export const drag: Round = {
   news: 'now with drag',
   start: { at: [-28, TOP, MID + R], yaw: 0 },
+  field: [along(LONG - 1)[0], along(LONG - 1)[2], 62],
   lay(site) {
-    slab(site, { x0: -56, x1: 56, z0: MID - 44, z1: MID + 44 }, TOP - 0.02, pale)
+    slab(site, { x0: -56, x1: 56, z0: MID - 44, z1: MID + 44 }, TOP - 0.02, plate)
     titled(site, [-13, TOP, MID + R + 1.5], 0, drag.news)
     // One stands on it before one sees it.
     site.draw((s) => {
@@ -62,7 +65,7 @@ export const drag: Round = {
         if (inHole(d + 0.5)) continue
         const [w, v] = [wideAt(d), wideAt(d + 1)]
         const tail = d + 1 >= LONG ? 1 : 0
-        s.quad(along(d, -w), along(d, w), along(d + 1 + tail * 5, v), along(d + 1 + tail * 5, -v), [0, 1, 0], piece, 0)
+        s.quad(along(d, -w), along(d, w), along(d + 1 + tail * 5, v), along(d + 1 + tail * 5, -v), [0, 1, 0], plate, 0)
       }
     }, { solid: 'only', floor: 'plate' })
   },
@@ -94,9 +97,10 @@ export const drag: Round = {
   },
   draw(r, sink, s) {
     const m = mine(r)
-    if (!part) {
-      laid(part = new Sink(), [-PIECE / 2 + 0.05, -0.5, -2], [PIECE / 2 - 0.05, 0, 2], piece, 2)
-      laid(slim = new Sink(), [-PIECE / 2 + 0.05, -0.5, -1], [PIECE / 2 - 0.05, 0, 1], piece, 2)
+    if (!parts.length) for (const w of [2, 1]) for (const c of paints) {
+      const one = new Sink()
+      laid(one, [-PIECE / 2 + 0.05, -0.5, -w], [PIECE / 2 - 0.05, 0, w], c, 2)
+      parts.push(one)
     }
     m.laid.forEach((tick, i) => {
       const t = (s.tick - tick) / 60
@@ -107,14 +111,15 @@ export const drag: Round = {
       const o = add(f.o, [0, 1, 0], high)
       const hole = HOLES.some(([a, b]) => d + PIECE / 2 > a && d - PIECE / 2 < b)
       const g: Frame = gone ? { ...turned([f.o[0], gone.y, f.o[2]], Math.atan2(-f.x[2], f.x[0]), gone.a, gone.b) } : { ...f, o }
-      stamp(sink, d > NARROW ? slim! : part!, hole ? { ...g, x: [g.x[0] * 0.5, g.x[1] * 0.5, g.x[2] * 0.5], o: add(g.o, f.x, d % 16 < 8 ? -2 : 2) } : g)
+      stamp(sink, parts[(d > NARROW ? paints.length : 0) + (i % paints.length)], hole ? { ...g, x: [g.x[0] * 0.5, g.x[1] * 0.5, g.x[2] * 0.5], o: add(g.o, f.x, d % 16 < 8 ? -2 : 2) } : g)
     })
   },
   look(r, s): Look | null {
     const m = mine(r)
     if (!m.down) return null
     // From where he came down colour runs over the plate.
-    return { style: 'trash', finish: { plate: clamp((s.tick - m.down) / 170) } }
+    const u = clamp((s.tick - m.down) / 200)
+    return { style: 'trash', finish: { plate: u }, weather: { top: mix3(hex(0xe3e7ec), hex(0x3db0f2), u), low: mix3(hex(0xf3f5f7), hex(0xdcf1fb), u) } }
   },
   /** From the middle of it all one sees everything come down. */
   eye(r, s, own): Eye | null {
@@ -134,7 +139,7 @@ export const drag: Round = {
     return { to: along(Math.min(LONG, m.d + 7)), jump: !!next && m.d < next[0] - 0.6 }
   },
 }
-let part: Sink | null = null, slim: Sink | null = null
+const parts: Sink[] = []
 /** Never set down in a hole, nor right before one. */
 const back = (d: number): number => {
   const h = HOLES.find(([a, b]) => d > a - 9 && d < b + 1)

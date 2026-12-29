@@ -6,6 +6,7 @@ import { say } from '../../ride/moments'
 import type { Eye, Game, Input, State } from '../../types'
 import { drawArrow, newArrow } from './arrow'
 import { bot } from './bot'
+import { inGrey } from './colour'
 import * as course from './course'
 import * as deleting from './deleting'
 import { mapOf, ROUNDS } from './map'
@@ -61,6 +62,7 @@ export const mouseGame: Game<Rules> = {
     saving.step(r, s)
   },
   draw(r, sink, s, _w, shot) {
+    inGrey(!roundOf(r)?.look?.(r, s))
     for (const g of r.greens) drawShy(sink, g, s)
     course.drawShark(r, sink, s)
     roundOf(r)?.draw?.(r, sink, s, shot)
@@ -77,7 +79,8 @@ export const mouseGame: Game<Rules> = {
       const k = t * t * (3 - 2 * t)
       return { at: mix(FIRST.at, own.at, k), aim: mix(FIRST.aim, own.aim, k), up: own.up, wide: FIRST.wide + (own.wide - FIRST.wide) * k }
     }
-    return saving.eye(r, s, own) ?? deleting.eye(r, s) ?? roundOf(r)?.eye?.(r, s, own) ?? null
+    const mine = deleting.eye(r, s, own) ?? roundOf(r)?.eye?.(r, s, own) ?? null
+    return saving.eye(r, s, mine ?? own) ?? mine
   },
   look: (r, s) => roundOf(r)?.look?.(r, s) ?? null,
   showing: (_r, s) => s.bugs,

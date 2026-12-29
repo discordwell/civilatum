@@ -2,6 +2,7 @@ import { atIn, clamp, hex, turned, type Sink, type V3 } from '../../../deadwatch
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import type { State } from '../../types'
+import { coloured } from './colour'
 
 // The green things of MOUSE GAME (1). They are afraid of him: each hops off as he comes, from one place to the next, and faints when
 // there is no way left.
@@ -76,5 +77,7 @@ export function drawShy(k: Sink, g: Shy, s: State): void {
     f = { ...lean, o: atIn(lean, [-SIDE / 2, 0, 0]) }
   }
   const [w, h] = [(SIDE / 2) * (1 + squash * 0.45) * pop, (SIDE / 2) * (1 - squash) * pop]
-  block(k, { ...f, o: atIn(f, [0, h, 0]) }, [w, h, w], green, 0.1, 10)
+  const from = k.n
+  block(k, { ...f, o: atIn(f, [0, h, 0]) }, [w, h, w], green, 0.1)
+  coloured(k, from)
 }
