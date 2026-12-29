@@ -1,7 +1,7 @@
 import { wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
-import { DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
+import { CANVAS, DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
 import { bestBoard, type BoardState } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
 import { diceOf } from '../../ride/dice'
@@ -33,7 +33,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
-    turn: null, shot: 0, sat: 0, sinks: [], used: { ...kept?.used }, floor: F,
+    turn: null, shot: 0, sat: 0, hangs: { x: 0, z: 0, t: 0 }, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
   // Nobody has jumped here yet.
@@ -129,6 +129,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   follow(r, s, w, key)
   byCannon(r, s)
   round(r, s, c)
+  if (r.phase === 'play') unhook(r, s, c, key)
   watch(r, s, w, key)
   oddities(r, s, r.press)
   if (r.phase === 'play') {
@@ -176,6 +177,17 @@ function round(r: Evening, s: State, c: Car): void {
   const fast = 5 + Math.max(0, e + 14) * 0.75
   Object.assign(c, { v: fast * Math.cos(by), side: -fast * Math.sin(by), vy: 5.6, air: 1 })
   r.turn = { left: 34, by: by / 34 }
+}
+
+/** Four seconds of pushing and not getting away: he comes down out of the sky, onto the canvas. */
+function unhook(r: Evening, s: State, c: Car, key: Input): void {
+  const h = r.hangs, [x, , z] = c.at
+  if (Math.hypot(x - h.x, z - h.z) > 3 || s.fall || s.held || s.rail) return void Object.assign(h, { x, z, t: 0 })
+  if (key.drive || key.lean) h.t++
+  if (h.t < 240) return
+  Object.assign(c, { at: [CANVAS.x - 2, F + 32, CANVAS.z], yaw: 0, v: 0, side: 0, vy: -3, pitch: 0, roll: 0, spin: [0, 0, 0], air: 20, over: 0 })
+  h.t = 0
+  say(s, 'sky', 3, c.at)
 }
 
 /** The white arrows on the big ramp mean it: whoever comes up it leaves it fast enough for the canvas, W or no W, and never too fast. */
