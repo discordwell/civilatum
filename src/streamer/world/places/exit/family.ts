@@ -6,7 +6,7 @@ import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
-import { filmed, films, type Film } from './film'
+import { filmed, films, glories, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
@@ -61,8 +61,9 @@ export interface FamilyMe {
   talk: number
   due: number
   answer: string
-  /** The tick at which he found the glasses. */
+  /** The tick at which he found the glasses, and from where one looks at that (film.ts). */
   glad: number
+  view: number
   /** The tick at which the kid squeaks back; and for how long nobody has been near. */
   echo: number
   alone: number
@@ -82,7 +83,7 @@ const FOUND: (typeof TALKS)[number] = ['kid', 'Hi, Dad.', 'Eyes on the road, dea
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
   begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, offV: 0, held: 0, round: 0, backs: 0, film: null, up: 0,
-    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, echo: 0, alone: 0 }),
+    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -120,16 +121,17 @@ export const family: Actor<FamilyMe> = {
     // The tower: it leans out of the bend, swings, and leans to whoever sits on its edge.
     const pull = me.v * t.bend[i]! * me.v + ((me.offV - offWas) / DT) * 0.4
     const side = me.on ? inCar(me, s.ride.at)[2] : 0
-    const to = clamp(pull * 0.05 + side * 0.035, -0.3, 0.3) * (me.glad && s.tick - me.glad < 240 ? 0.15 : 1)
+    const to = clamp(pull * 0.05 + side * 0.035, -0.3, 0.3) * (me.glad && s.tick - me.glad < GLORY ? 0.15 : 1)
     const stiff = (2 * Math.PI) / 1.4
     me.leanV += ((to - me.lean) * stiff * stiff - 2 * 0.35 * stiff * me.leanV) * DT
     me.lean += me.leanV * DT
     me.roll += (pull * 0.018 + me.lean * 0.12 - me.roll) * 0.12
     rider(me, s)
-    chatter(me, s)
+    chatter(me, s, w)
   },
-  // On top of it one sees out over it.
-  hides: (me) => (me.on ? [] : [{ shape: 'box', f: at(frameOf(me), [0, 5.2, 0]), half: [4.1, 5.2, 2], floor: 'metal', v: speedOf(me) }]),
+  // On top of it he sees out over it, but not through what is piled up there; and that goes along with him.
+  hides: (me) => (me.on ? [bodies(me)[0]!, ...bodies(me).slice(2, 4)].map((b) => ({ ...b, v: undefined }))
+    : [{ shape: 'box', f: at(frameOf(me), [0, 5.2, 0]), half: [4.1, 5.2, 2], floor: 'metal', v: speedOf(me) }]),
   draw(me, s, st, shot) { drawFamily(s, me, st, shot) },
   body: (me) => bodies(me),
   hit(me, i, hard, s) {
@@ -160,7 +162,7 @@ export const family: Actor<FamilyMe> = {
   },
 }
 
-function chatter(me: FamilyMe, s: State) {
+function chatter(me: FamilyMe, s: State, w: World) {
   if (me.echo && s.tick >= me.echo) {
     me.echo = 0
     me.kid = tell('kid', null, s, me.at, 'Eek!', true)
@@ -174,6 +176,7 @@ function chatter(me: FamilyMe, s: State) {
     }
     if (!me.glad && s.found.includes('dad')) {
       me.glad = s.tick
+      me.view = glories(me, trackOf(w), w)
       say(s, 'toots', 3, me.at)
       begins(me, s, FOUND)
     }
@@ -264,6 +267,12 @@ function rider(me: FamilyMe, s: State): void {
     me.away = 0
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
+    // The moment is his: as long as they cheer, and he does not want to go anywhere, he stands in the middle of the top.
+    const { drive, lean, jump } = s.input
+    if (me.glad && s.tick - me.glad < GLORY && !drive && !lean && !jump && !s.ride.air) {
+      const [mx, , mz] = leant(frameOf(me), me, TOP.x, TOP.top, TOP.z).o, [rx, ry, rz] = s.ride.at
+      if (Math.hypot(mx - rx, mz - rz) < 1.6) s.ride.at = [rx + (mx - rx) * 0.06, ry, rz + (mz - rz) * 0.06]
+    }
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
@@ -322,7 +331,7 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42 })
   map(s, at(m, [0.86, 0.98, 0.02], 0, 0, 0.12 + 0.05 * Math.sin(t * 7)), flip)
   // The kid waves at everybody.
-  const claps = me.glad > 0 && st.tick - me.glad < 260
+  const claps = me.glad > 0 && st.tick - me.glad < GLORY
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * (claps ? 24 : 13)) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, point: claps ? 0.75 - 0.25 * Math.sin(t * 24) : 0, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
