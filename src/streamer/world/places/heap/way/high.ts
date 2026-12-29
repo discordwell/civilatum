@@ -1,6 +1,6 @@
 import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import type { Actor, Site, State, V3 } from '../../../types'
-import { ACTS, hard, lively, PIN, PIN_R, refereeOf, shove } from './acts'
+import { ACTS, hard, rampHalf, refereeOf, shove } from './acts'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
 
@@ -8,34 +8,23 @@ import { onTrack } from '../ball'
 // paper that fly over the plank say from where, a moment before.
 
 const K = ACTS.findIndex((a) => a.id === 'ramp')
-const FROM = 260.5, NARROW = [263, 292] as const, STEP = 0.6
+const FROM = 260.5, STEP = 0.6
 /** Metres along the way at which a piece is missing. */
-export const HOLES = [[270.2, 271.4], [286.4, 287.6]] as const
+export const HOLES = [[270.8, 272], [279.8, 281]] as const
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex), post = hex(0x8f4a34)
 
 /** Its boards, one every 60 cm; under them a post here and there. */
 export function boards(s: Sink): void {
-  pin(s)
   for (let i = 0, d = FROM; d < ROUTE.long; d = FROM + ++i * STEP) {
     const mid = d + STEP / 2
     if (HOLES.some(([a, b]) => mid > a && mid < b)) continue
     const { at, go } = onTrack(ROUTE, mid)
-    if (Math.hypot(at[0] - PIN[0], at[2] - PIN[2]) < PIN_R - 0.2) continue
     const [yaw, nose] = [yawOf(go), Math.asin(go[1])]
-    const half = mid < NARROW[0] ? 3.2 - (mid - FROM) * 0.9 : mid < NARROW[1] ? 1.05 + (i % 3) * 0.05 : 2
-    box(s, turned([at[0], at[1] - 0.12, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, Math.max(1.05, half)], planks[i % 3]!)
+    box(s, turned([at[0], at[1] - 0.12, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
     if (i % 7 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
   }
 }
 
-/** Where it bends: a drawing pin as large as a table holds both planks. */
-function pin(s: Sink): void {
-  const [x, y, z] = PIN
-  const brass = hex(0xffbd17), dark = hex(0xb97f12)
-  rod(s, [x, y - 0.42, z], [x, y - 0.03, z], PIN_R, brass, 1, 28)
-  rod(s, [x, y - 0.75, z], [x, y - 0.4, z], 1.5, dark, 1, 18)
-  rod(s, [x, 34, z], [x, y - 0.7, z], 0.3, hex(0x9ab0c9), 1, 10)
-}
 const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.42 }
 const WAYS = [1, -1, -1, 1, -1, 1, 1, -1]
 interface Breeze { side: number; blows: number; scraps: number; t: number }
@@ -53,8 +42,7 @@ const breeze: Actor<object> = {
   step(_, s) {
     const r = s.ride
     const here = r.kind === 'wheel' ? locate(r.at) : null
-    if (r.kind !== 'wheel' || !here || here.d < ACTS[K]!.from || here.d > ACTS[K]!.to || Math.abs(here.aside) > 3.6) return
-    lively(s, r, 0.5)
+    if (r.kind !== 'wheel' || !here || here.d < ACTS[K]!.from || here.d > ACTS[K]!.to || Math.abs(here.aside) > 4.4) return
     const { side, blows } = breezeOf(s)
     shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), 0.85)
   },

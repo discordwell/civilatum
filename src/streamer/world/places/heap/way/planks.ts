@@ -9,11 +9,11 @@ import { beside } from './route'
 // The road has slid away. Three planks lie over what is left of it, each on one barrel, and each tips to the side he is on. In the middle it is still.
 
 const K = ACTS.findIndex((a) => a.id === 'planks')
-const LONG = 10.4, HALF = 1.7, THICK = 0.13
+const LONG = 10.4, HALF = 1.9, THICK = 0.13
 const FROM = 70.6
 export interface Tip { roll: number; rollV: number; nose: number; on: number }
 type Me = { p: Tip[] }
-const T = { tips: 0.2, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1.15 }
+export const T = { tips: 0.17, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1 }
 
 /** Where each lies when nobody is on it. */
 const PLANKS: readonly Frame[] = [0, 1, 2].map((i) => {
@@ -45,6 +45,8 @@ const planks: Actor<Me> = {
       if (on && !p.on) say(s, 'creak', 1, r.at, 0.6)
       if (on && Math.sign(p.rollV) !== Math.sign(to) && Math.abs(to - p.roll) > 0.12 && s.tick % 14 === 0) say(s, 'creak', 1, r.at, Math.abs(to))
       p.on = on ? p.on + 1 : 0
+      // The next one lies on the end of this: it goes with it as he comes near.
+      if (on && x > LONG / 2 - 3.4 && me.p[i + 1]) me.p[i + 1]!.roll += (p.roll - me.p[i + 1]!.roll) * Math.min(1, (x - LONG / 2 + 3.4) / 2.6) * 0.5
       p.rollV += ((to - p.roll) * (on ? T.stiff : T.back) - p.rollV * (on ? T.damp : T.loose)) / 60
       p.roll += p.rollV / 60
       p.nose += ((on ? clamp(x / LONG, -0.5, 0.5) * 2 * T.nose : 0) - p.nose) * 0.08

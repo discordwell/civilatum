@@ -7,7 +7,7 @@ import { locate } from './route'
 // Gusts come across the sand. A second before each all the birds lean into it, one row after the other: whoever does as they do is through.
 
 const K = ACTS.findIndex((a) => a.id === 'gusts')
-const T = { first: 0.35, warns: 0.85, blows: 0.9, calm: 0.6, brakes: 3 }
+export const T = { first: 0.35, warns: 0.85, blows: 0.9, calm: 0.6, brakes: 3 }
 const EACH = T.warns + T.blows + T.calm
 /** Which way each blows: 1 off the mountain, out over the edge; -1 back in. */
 const WAYS = [1, 1, -1, 1, -1, 1]
@@ -32,6 +32,8 @@ function blown(s: State, r: Wheel, side: number, k: number): void {
   shove(s, r, side, k)
   r.v -= (Math.min(1, k) * T.brakes * Math.max(0, r.v - 4)) / 60 / 2
   const lies = k > 0.4 && r.lean * side < -0.2 && !r.air && !s.fall
+  // It lets go of him all at once: for a moment nobody topples.
+  if (k > 0.05 && k < 0.5 && r.help < 26) r.help = 26
   if (lies && !s.act) s.act = { kind: 'sail', tick: s.tick }
   else if (!lies && s.act?.kind === 'sail') s.act = null
 }

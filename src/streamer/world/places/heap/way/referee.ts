@@ -1,6 +1,6 @@
 import type { Actor, Eye, Site, State } from '../../../types'
 import { heart } from '../../../ride/fall'
-import { ACTS, actAt, halfAt, type Referee, refereeOf, WAY_ID } from './acts'
+import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
@@ -16,7 +16,7 @@ const BEFORE = 2.6
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: false, off: null }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: false, off: null, steered: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
     if (me.off) {
@@ -26,15 +26,17 @@ const referee: Actor<Me> = {
       me.since = s.tick
       return
     }
+    if (s.input.lean) me.steered = s.tick
     if (s.held || s.rail) return void (me.on = false)
     const p = s.fall ? s.fall.him.at : s.ride.at
     const here = locate(p)
     if (!here) return void (me.on = false)
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
-    const half = halfAt(k, p)
+    const half = halfAt(k, here.d)
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = true
+      if (k >= 0 && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go))
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
         if (k > me.act && me.act >= 0) me.falls[me.act] = 0

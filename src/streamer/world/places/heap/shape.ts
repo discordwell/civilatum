@@ -89,7 +89,7 @@ export function land(x: number, z: number, y: number): number {
   const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
-  if (WAY) own -= 4.4 * slid(b, r)
+  if (WAY) own -= 4.4 * slid(b, r) + 7 * rise(243, 249, b) * (1 - rise(279, 286, b)) * rise(25.5, 28.5, r) * (1 - rise(33, 46, r))
   // The court before the screen, and the hollow in which it stands: under its case the land is flat, and close up to its sides again, so that
   // nobody rolls in between.
   own = mix(own, 7.2, (1 - rise(15.5, 18.5, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))
@@ -117,7 +117,7 @@ export function smooth(p: readonly V3[], step: number): V3[] {
 }
 
 /** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
-export const RAMP: readonly V3[] = smooth(WAY ? [[-26.6, 40, -19.2], [-28.6, 40.7, -15.8], [-31.2, 41.8, -11.3], [-33.8, 43, -6.9], [-35.2, 43.2, -3], [-33.6, 43.2, 0.3], [-30.4, 44.2, 4.6], [-27.4, 45, 9],
+export const RAMP: readonly V3[] = smooth(WAY ? [[-26.6, 40, -19.2], [-28.6, 40.1, -16], [-29.8, 40.4, -12.5], [-29.7, 41.2, -8.5], [-29.5, 42.1, -4], [-29.3, 43, 0.5], [-29, 43.9, 5], [-27.6, 45, 9],
   [-23, 46.4, 15], [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]] : [[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
   [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
 /** The wide way as the builder lays it (land/roads.ts), and the ramp on the end of it: the whole way up as one line. */

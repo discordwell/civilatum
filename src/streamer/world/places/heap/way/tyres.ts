@@ -8,9 +8,9 @@ import { beside, locate } from './route'
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
 const K = ACTS.findIndex((a) => a.id === 'tyres')
-const T = { every: 2.05, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55 }
+export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.9, knock: 4.8 }
 /** Where each rolls, to the right of the middle: between two of them there is always room. */
-const LANES = [-2.1, 0.9, -0.9, 2, 0.2, -2.1, 1.4, -0.6]
+const LANES = [1.7, -1.75, 1.8, -1.7]
 export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number }
 interface Me { all: Rolls[]; n: number; next: number }
 
@@ -40,12 +40,15 @@ const tyres: Actor<Me> = {
       const face = Math.sign(Math.cos(r.yaw - ref.yaw) || 1)
       t.hit = s.tick
       t.v = -side * 4
-      knock(s, r, side * face * 5.2 * hard(s, K), 0.72)
+      // It throws him so far over that he can just still be saved, however he stood.
+      const over = side * face
+      r.leanV = 0
+      knock(s, r, over * Math.max(0.3, T.over * Math.min(1.1, hard(s, K)) - r.lean * over) * T.knock, 0.75)
       r.help = 0
       say(s, 'bump', 3, r.at, 0.8, 'tyre')
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < 26)
-    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 1)
+    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 0.35)
   },
   draw(me, sink) {
     for (const t of me.all) {

@@ -20,9 +20,8 @@ function wants(s: State, d: number, aside: number, knows: boolean): { aside: num
   // The next one: past it on the side on which there is more room, and that is not far.
   const next = tyresOf(s).filter((t) => !t.hit && t.off < 0.5 && t.d > d - 1 && t.d < d + 17).sort((a, b) => a.d - b.d)[0]
   if (!next || Math.abs(aside - next.aside) > 1.9) return { aside: clamp(aside, -1.4, 1.4), pushed: 0 }
-  const [left, right] = [next.aside - 2, next.aside + 2]
-  const to = left < -2.9 ? right : right > 2.9 ? left : Math.abs(aside - left) < Math.abs(aside - right) ? left : right
-  return { aside: to, pushed: 0 }
+  const [left, right] = [next.aside - 1.75, next.aside + 1.75]
+  return { aside: Math.abs(aside - left) < Math.abs(aside - right) || right > 2.6 ? Math.max(left, -2.6) : right, pushed: 0 }
 }
 
 /** How far he wants to turn, in radians to the right: the road, its middle, and what comes; whoever does not know it yet sees it when it is there. Null: he is not on

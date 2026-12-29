@@ -1,5 +1,5 @@
-import { G, TURN } from '../../../ride/tuning'
-import type { State, V3, Wheel } from '../../../types'
+import { G, TURN, wrap } from '../../../ride/tuning'
+import type { State, Wheel } from '../../../types'
 import { gateOf } from '../gate'
 
 // The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
@@ -8,17 +8,17 @@ export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'bounce' | 'cloud
 export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
 export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 3.7 },
-  { id: 'planks', from: 70, to: 104, half: 1.7, both: true },
+  { id: 'planks', from: 70, to: 104, half: 1.9, both: true },
   { id: 'tyres', from: 109, to: 143, half: 3.7 },
   { id: 'gusts', from: 148, to: 181, half: 3.3 },
   { id: 'bounce', from: 187, to: 219, half: 2.9, both: true },
   { id: 'cloud', from: 226, to: 256, half: 3.5 },
-  { id: 'ramp', from: 263, to: 292, half: 1.1, both: true },
+  { id: 'ramp', from: 264, to: 288, half: 1.1, both: true },
 ]
-/** The drawing pin on which the ramp bends: its middle, and how far it reaches. */
-export const PIN: V3 = [-34.4, 43.2, -2.9], PIN_R = 3.3
-/** Half the width of the way there. */
-export const halfAt = (k: number, p: V3): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' && Math.hypot(p[0] - PIN[0], p[2] - PIN[2]) < PIN_R + 0.4 ? 9 : ACTS[k]!.half)
+/** Half the width of the ramp, so many metres along the way: broad where one comes onto it, and before the ring. */
+export const rampHalf = (d: number): number => Math.min(3, Math.max(1.2, 2.6 - (d - 265) * 0.14, Math.min(2, 1.2 + (d - 285) * 0.25)))
+/** Half the width of the way there, `d` metres along it. */
+export const halfAt = (k: number, d: number): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' ? rampHalf(d) : ACTS[k]!.half)
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
 
 export const WAY_ID = 'heap.way'
@@ -30,6 +30,8 @@ export interface Referee {
   falls: number[]
   on: boolean
   off: unknown
+  /** The tick at which he last steered. */
+  steered: number
 }
 export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
 
@@ -54,6 +56,15 @@ export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92)
   r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
   const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60
   r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
+}
+
+/** Whoever has just steered, and lets go, comes round to the way the road runs: so he does not steer himself off the other side. Whoever does not steer gets
+ * nothing of it. `yaw`: how the road runs. */
+export function straightens(s: State, r: Wheel, k: number, yaw: number): void {
+  const me = refereeOf(s)
+  if (!me || r.air || s.input.lean || s.tick - me.steered > 100) return
+  const off = wrap(yaw - r.yaw)
+  if (Math.abs(off) < 1.1) r.yaw += off * (1.6 + 0.8 * Math.min(3, Math.max(0, (me.falls[k] ?? 0) - 1))) / 60
 }
 
 /** He is quicker on his feet here: a key leans him sooner and farther, and he does not come up quite so willingly by himself. */
