@@ -5,7 +5,10 @@ import { INK, body, brow, dot, drawFace, eye, teeth, tongue } from './bigwinFace
 import { hash } from './bigwinCoins'
 import type { Slot } from './types'
 
-export type Feel = 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
+export type Feel =
+  | 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
+  // Somebody calls the balls (duel/): he waits for the call, looks where the next one goes, or lies; and what a call does to him.
+  | 'poker' | 'glance' | 'bluff' | 'ouch' | 'sore' | 'wipe' | 'laugh'
 
 /** What a landing does to him, for how long, and which of two at once he shows: the higher one. */
 const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
@@ -48,11 +51,13 @@ interface Look {
   lick: number
   puff: number
   lean: number
+  aside: number // the mouth, off to a side
+  merry: number // eyes shut with laughing
 }
 
 const REST: Look = {
   eye: 1, pupil: 0.52, lidL: 0.2, lidR: 0.2, squeeze: 0, lift: 0.1, tilt: 0,
-  wide: 0.56, open: 0.4, smile: 1, round: 0, teeth: 1, clench: 1, lick: 0, puff: 0, lean: 0,
+  wide: 0.56, open: 0.4, smile: 1, round: 0, teeth: 1, clench: 1, lick: 0, puff: 0, lean: 0, aside: 0, merry: 0,
 }
 const face = (x: Partial<Look>): Look => ({ ...REST, ...x })
 
@@ -69,6 +74,13 @@ const LOOKS: Record<Feel, Look> = {
   knock: face({ eye: 1.06, pupil: 0.46, lidL: 0, lidR: 0.1, lift: 0.26, wide: 0.24, open: 0, smile: -0.5 }),
   bored: face({ lidL: 0.5, lidR: 0.5, lift: -0.04, wide: 0.28, open: 0, smile: -0.35 }),
   sleep: face({ lidL: 1, lidR: 1, lift: 0, wide: 0.17, open: 0.22, smile: 0, round: 1, teeth: 0, clench: 0, lean: 0.13 }),
+  poker: face({ pupil: 0.46, lidL: 0.16, lidR: 0.16, lift: 0.1, wide: 0.26, open: 0, smile: 0.12 }),
+  glance: face({ eye: 1.14, pupil: 0.46, lidL: 0, lidR: 0, lift: 0.34, tilt: 0.05, wide: 0.1, open: 0.1, smile: 0, round: 1, teeth: 0, clench: 0, aside: 0.16 }),
+  bluff: face({ eye: 1.14, pupil: 0.46, lidL: 0, lidR: 0, lift: 0.36, wide: 0.66, open: 0.5, smile: 1.2 }),
+  ouch: face({ squeeze: 1, lift: -0.04, tilt: -0.12, wide: 0.4, open: 0.24, smile: -1 }),
+  sore: face({ pupil: 0.36, lidL: 0.46, lidR: 0.46, lift: -0.14, tilt: -0.1, wide: 0.3, open: 0, smile: -0.7 }),
+  wipe: face({ pupil: 0.36, lidL: 0.1, lidR: 0.5, lift: 0.2, tilt: 0.12, wide: 0.3, open: 0.12, smile: -0.8, clench: 1 }),
+  laugh: face({ merry: 1, lift: 0.3, wide: 0.66, open: 0.74, smile: 1.1, clench: 0, lick: 1 }),
 }
 /** Letting a ball go, over whatever he feels: his lips round it and out. */
 const SPIT: Partial<Look> = { wide: 0.27, open: 0.46, smile: 0, round: 1, teeth: 0, clench: 0, lick: 0, lidL: 0, lidR: 0, squeeze: 0 }
@@ -90,6 +102,9 @@ export interface Host {
   hop: { y: number; v: number }
   seen: number
 }
+
+/** Him with a feeling, still: for a sheet of pictures. */
+export const posed = (feel: Feel, gaze: { x: number; y: number }, more: Partial<Look> = {}): Host => ({ ...newHost(0), feel, shown: feel, look: { ...LOOKS[feel], ...more }, gaze })
 
 export const newHost = (now: number): Host => ({
   feel: 'rest', until: 0, shown: 'rest', poor: 0, spatAt: -9, busyAt: now, look: REST, gaze: { x: 0, y: 0 }, hop: { y: 0, v: 0 }, seen: now,
@@ -210,7 +225,12 @@ function eyes(c: CanvasRenderingContext2D, h: Host, now: number, feel: Feel): vo
     const r = 0.235 * k.eye
     const lid = Math.max(blink, s < 0 ? k.lidL : k.lidR)
     c.strokeStyle = INK
-    if (k.squeeze > 0.5) {
+    if (k.merry > 0.5) {
+      c.lineWidth = 0.09
+      c.beginPath()
+      c.arc(x, y + 0.1, 0.19, Math.PI + 0.25, -0.25)
+      c.stroke()
+    } else if (k.squeeze > 0.5) {
       c.lineWidth = 0.1
       c.beginPath()
       c.moveTo(x + s * 0.17, y - 0.15)
@@ -239,6 +259,7 @@ function eyes(c: CanvasRenderingContext2D, h: Host, now: number, feel: Feel): vo
 export const MOUTH = 0.46
 function lips(c: CanvasRenderingContext2D, k: Look, feel: Feel, breath: number): void {
   const open = k.open * (feel === 'sleep' ? 1 + breath * 0.35 : 1)
+  if (k.aside) c.translate(k.aside, 0)
   const top = MOUTH - open / 2
   const up = k.smile * 0.12
   const side = mix(top - up, MOUTH, k.round)
