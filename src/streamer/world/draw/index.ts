@@ -1,4 +1,4 @@
 // The painter of the open world. `painter(canvas)` draws a World, a State and all that moves, in any of the styles.
 export { painter, type Cost } from './paint'
 export { LIGHTS } from './light'
-export { FLOORS, SOIL } from './soil'
+export { FLOORS, SOIL } from './paintwork'

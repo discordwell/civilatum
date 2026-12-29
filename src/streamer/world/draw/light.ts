@@ -8,7 +8,7 @@ const toSun = (round: number, high: number): V3 =>
 
 const day: Weather = {
   top: hex(0x2f9df0), low: hex(0xcfeefb), sun: toSun(2.5, 0.78), glow: [1.13, 1.08, 0.98], shade: [0.72, 0.77, 0.98],
-  haze: [40, 520], clouds: 0.6, rain: 0,
+  haze: [36, 440], clouds: 0.6, rain: 0,
 }
 /** What the light is in each style. A map drawn in one of the early games' styles gets this, with its places' own on top. */
 export const LIGHTS: Readonly<Record<Style, Weather>> = {
@@ -18,7 +18,7 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
   card: { ...day, top: hex(0xd5d2cb), low: hex(0xe9e6df), sun: toSun(2.4, 0.86), glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74], haze: [60, 420], clouds: 0.6 },
   toy: { ...day, top: hex(0x1a86f2), low: hex(0xb9e9ff), sun: toSun(2.6, 1), glow: [1.14, 1.11, 1.02], shade: [0.68, 0.78, 1.04], haze: [80, 760], clouds: 0.75 },
   sunset: { ...day, top: hex(0x5a2a86), low: hex(0xffb04a), sun: toSun(-0.5, 0.2), glow: [1.28, 0.9, 0.62], shade: [0.62, 0.45, 0.8], haze: [40, 440], clouds: 0.5 },
-  storm: { ...day, top: hex(0x2f2350), low: hex(0xd8573f), sun: toSun(0.35, 0.3), glow: [1.12, 0.7, 0.55], shade: [0.5, 0.42, 0.66], haze: [24, 260], clouds: 1, rain: 0.7 },
+  storm: { ...day, top: hex(0x43306e), low: hex(0xe0583c), sun: toSun(0.35, 0.3), glow: [1.12, 0.7, 0.55], shade: [0.5, 0.42, 0.66], haze: [24, 260], clouds: 1, rain: 0.7 },
 }
 
 /** Metres round a place over which its light comes in. */

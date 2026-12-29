@@ -70,6 +70,15 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     feet: [[0.11 + kick * 0.55, -0.45, -0.49], [0.11 - kick * 0.55, -0.45, 0.49]],
     lift: 1.44, curl: 0.15, wag: 1,
   })
+  // Out of the car at the top of its jump because he thinks he can fly (Flip Lot): nothing about him says otherwise.
+  if (s.act && ['fly', 'sail', 'dive'].includes(s.act.kind)) {
+    const { kind } = s.act
+    toward(p, ease((since(s.act.tick) + 2) / 9), {
+      yaw: 0, turn: 0, shut: 0, wide: 0, mouth: 0, nod: -0.62, slip: 0, ears: kind === 'dive' ? -1.1 : -0.7, wag: 0.3, curl: 0.1, lift: 0.2,
+      hands: kind === 'sail' ? pair(0.05, 0.98, 1.28) : kind === 'dive' ? pair(-0.2, 0.36, 0.52) : [[0.1, 1.06 + kick * 0.1, -1.0], [0.1, 1.06 - kick * 0.1, 1.0]],
+      feet: pair(-0.12, -0.62, kind === 'sail' ? 0.42 : 0.2),
+    })
+  }
   // The flop is in the pose, so the tail can still curl up.
   toward(p, down, {
     roll: -1.48, fore: -0.34, up: 0.38, nod: 0.49, yaw: 0, coil: 0.21, turn: 0.1,
