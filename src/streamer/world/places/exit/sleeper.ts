@@ -1,8 +1,8 @@
 import { add, atIn, dice, hex, mix3, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, gold, green, ink, line, metal, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
-import { doll } from '../../cast/doll'
+import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
+import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { by, HIGH } from './ground'
 import { thing } from './luggage'
@@ -97,7 +97,7 @@ const sleeper: Actor<SleeperMe> = {
       bolt(s, top, add(me.where, [Math.sin(st.tick * 0.9) * 1.2, 0, Math.cos(st.tick * 0.7) * 1.2]), 0.42, Math.floor(st.tick / 5))
     }
     breath(s, st)
-    if (eye[0] < 45) hobbs(s, st)
+    if (eye[0] < 45) mows(s, st)
   },
 }
 
@@ -210,33 +210,19 @@ function beam(s: Sink, me: SleeperMe, st: State) {
 
 /** The lawn. That is all, for ever. */
 const LAWN = { x0: -7, x1: 4.5, z: -3.4, wide: 1.9 }
-const straw = hex(0xf2cf7a)
-function hobbs(s: Sink, st: State) {
+function mows(s: Sink, st: State) {
   const long = LAWN.x1 - LAWN.x0 - 2.6
   const t = (st.tick * DT * 1.1) % (long * 2)
   const back = t > long
   const x = LAWN.x0 + 1.3 + (back ? long * 2 - t : t)
-  const row = back ? 0.75 : -0.75
-  const step = st.tick * DT * 5
   const near = local(st.ride.at)
-  const close = Math.hypot(near[0] - x, near[2] - LAWN.z) < 9
-  const g = at(f0, [x, 0.06, LAWN.z + row], back ? Math.PI : 0)
-  const nod = close ? Math.max(0, Math.sin(st.tick * 0.12)) * 0.5 : 0
-  const { head } = doll(s, at(g, [-0.75, 0.05 * Math.abs(Math.sin(step)), 0], 0, Math.sin(step) * 0.05), { look: close ? Math.max(-1.3, Math.min(1.3, back ? -1 : 1)) : 0, sleep: nod * 0.8, point: 0.62, wave: 0.62 }, hex(0x5f8f4e), hex(0xd8d2e6))
-  // A straw hat.
-  const hat = at(head, [-0.03, 0.42, 0], 0, 0, 0.12)
-  puff(s, hat, [0.95, 0.07, 0.95], straw, 14, 0, 4)
-  puff(s, at(hat, [0, 0.12, 0]), [0.5, 0.3, 0.5], straw, 10, 0, 4)
-  // The mower, and the grass that flies.
-  const m = at(g, [0.72, 0, 0])
-  block(s, at(m, [0, 0.42, 0]), [0.5, 0.2, 0.42], red, 0.1, 1)
-  block(s, at(m, [-0.05, 0.7, 0]), [0.24, 0.13, 0.22], ink, 0.05)
-  for (const a of sides) for (const z of sides) puff(s, at(m, [0.36 * a, 0.2, 0.42 * z]), [0.2, 0.2, 0.07], ink, 8)
-  for (const z of sides) line(s, m, [-0.4, 0.5, 0.3 * z], [-1.15, 1.35, 0.3 * z], 0.04, metal, 5)
-  line(s, m, [-1.15, 1.35, -0.3], [-1.15, 1.35, 0.3], 0.05, ink, 5)
+  // He nods. He does not stop.
+  const nod = Math.hypot(near[0] - x, near[2] - LAWN.z) < 9 ? Math.max(0, Math.sin(st.tick * 0.12)) * 0.07 : 0
+  const g = at(f0, [x, 0.06, LAWN.z + (back ? 0.75 : -0.75)], back ? Math.PI : 0, 0, -nod)
+  hobbs.pose(s, g, { time: st.tick * DT * 1.3 })
   for (let i = 0; i < 6; i++) {
     const u = (st.tick * 0.035 + i / 6) % 1
-    puff(s, at(m, [-0.1 - u * 0.5, 0.45 + u * (1.4 - u * 1.5), 0.5 + u * (0.6 + dice(i) * 0.6)]), [0.07, 0.03, 0.05], green, 4, 0, 2)
+    puff(s, at(g, [0.7 - u * 0.5, 0.45 + u * (1.4 - u * 1.5), 0.5 + u * (0.6 + dice(i) * 0.6)]), [0.07, 0.03, 0.05], green, 4, 0, 2)
   }
 }
 

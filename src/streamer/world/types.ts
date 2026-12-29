@@ -387,8 +387,6 @@ export interface Wheel {
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
-  /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. */
-  carried?: [number, number] | null
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
   carried?: [number, number] | null
   /** Space came up in the air: when, and how far he had crouched. Just before he touches the ground it still counts. */

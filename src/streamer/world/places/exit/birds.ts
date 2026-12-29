@@ -1,9 +1,10 @@
 import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, ink, line, orange, puff, sides, white } from '../../../roll/props/kit'
+import { at, line, orange, puff, sides } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { lift, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
+import { pigeon as bird } from '../../things'
 import type { Actor, Rail, Site, State, World } from '../../types'
 import { poleFrames, POLES, WIRES } from './desert'
 import { by, HIGH } from './ground'
@@ -18,29 +19,11 @@ const RAILS: readonly Rail[] = WIRES.map((points, i) => ({ id: `exit.wire-${i + 
 const PERCHES: readonly (readonly number[])[] = [[0.55], [0.42, 0.6], [0.36, 0.5, 0.64]]
 const DT = 1 / 60
 
-const slate = hex(0x7c7aa8), pale = hex(0xb9b6d6), neck = hex(0x4fae9a)
-/** As high as his knee, looking along +x. `flap` 0 to 1, `scared` 0 to 1: how low it ducks and how wide its eyes are. */
-export function pigeon(s: Sink, f: Frame, step = 0, flap = 0, scared = 0, shut = 0): void {
-  const b = at(f, [0, 0.36 - scared * 0.08, 0], 0, Math.sin(step) * 0.12)
-  puff(s, b, [0.34, 0.25 + scared * 0.03, 0.24], slate, 10)
-  puff(s, at(b, [-0.34, 0.03, 0], 0, 0, 0.25), [0.22, 0.05, 0.13], hex(0x55537f), 6)
-  const head = at(b, [0.24 + 0.07 * Math.sin(step * 2), 0.29 - scared * 0.12, 0])
-  puff(s, at(b, [0.2, 0.15, 0], 0, 0, -0.5), [0.15, 0.2, 0.15], neck, 8)
-  puff(s, head, [0.17, 0.16, 0.15], slate, 9)
-  puff(s, at(head, [0.19, -0.02, 0]), [0.09, 0.035, 0.04], hex(0x3a3550), 5)
-  puff(s, at(head, [0.13, 0.03, 0]), [0.045, 0.04, 0.05], white, 5)
-  for (const k of sides) {
-    const e = at(head, [0.07, 0.05, 0.12 * k], -k * 0.9)
-    if (shut) puff(s, e, [0.03, 0.012, 0.05], ink, 5)
-    else {
-      puff(s, e, [0.035, 0.05 + scared * 0.02, 0.05 + scared * 0.02], orange, 7)
-      puff(s, at(e, [0.02, 0, 0]), [0.025, 0.028 - scared * 0.008, 0.028 - scared * 0.008], ink, 5)
-    }
-    puff(s, at(b, [-0.04, 0.06, 0.2 * k], 0, -k * (0.15 + flap * 1.35), 0), [0.26, 0.05 + 0.03 * flap, 0.13 + 0.26 * flap], pale, 7)
-    line(s, f, [0.02, 0.16, 0.08 * k], [0.04, 0.02, 0.08 * k], 0.022, orange, 4)
-  }
+/** `flap` and `shut` 0 to 1; `scared` 0 to 1: how low it ducks. It waddles by `step`. */
+function pigeon(s: Sink, f: Frame, step = 0, flap = 0, scared = 0, shut = 0): void {
+  const g = at(f, [0, 0, 0], 0, step ? Math.sin(step) * 0.14 : 0)
+  bird.pose(s, { ...g, x: mul(g.x, 0.92 + scared * 0.1), y: mul(g.y, 0.92 - scared * 0.24), z: mul(g.z, 0.92 + scared * 0.1) }, { flap, sleep: shut })
 }
-
 /** The same, out of a few poses that are drawn once. */
 const poses = new Map<number, Sink>()
 function quick(s: Sink, f: Frame, step: number, flap: number): void {
@@ -179,7 +162,7 @@ function ground(s: Sink): void {
     line(s, f, [0.18 * k, 0.12, 0], [0.18 * k, -0.24, 0], 0.045, orange, 5)
     for (const a of [-0.13, 0, 0.13]) line(s, f, [0.18 * k, -0.24, 0], [0.18 * k + a, -0.29, 0.12], 0.035, orange, 4)
   }
-  puff(s, at(f, [0, 0.3, 0]), [0.4, 0.26, 0.2], slate, 10)
+  puff(s, at(f, [0, 0.3, 0]), [0.4, 0.26, 0.2], hex(0x9391b0), 10)
 }
 
 export function theWires(site: Site): void {
