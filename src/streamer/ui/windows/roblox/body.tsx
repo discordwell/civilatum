@@ -251,8 +251,9 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
   return k.key === 'Enter' ? 'play' : null
 }
 
-/** Play and what is beside it, or Report a bug and Stop, need this much beside your face; with less they stand over it. */
+/** Report a bug and Stop need this much beside your face, and Play, which gets smaller there, this much; with less they stand over it. */
 const LEAST_BESIDE = 230
+const IDLE_BESIDE = 160
 /** Play alone, while your face has grown over the rest for a light. */
 const PLAY_BESIDE = 100
 
@@ -280,7 +281,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   if (over && asked) askedOver.current = over.at
   const ready = publishable(s) && !pt && (!over || askedOver.current === over.at)
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : on ? LEAST_BESIDE : IDLE_BESIDE)}>
       {on ? (
         <Play
           key={on.seed}

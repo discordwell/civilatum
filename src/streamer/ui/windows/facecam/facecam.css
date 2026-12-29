@@ -60,6 +60,13 @@ svg[data-cut] {
 .sm-face-top[data-hat='horse'] {
   bottom: 114%;
 }
+.sm-face-top[data-hat='both'] {
+  bottom: 131%;
+}
+/* It has nothing to add. */
+.sm-face-top:is([data-hat='horse'], [data-hat='both'], [data-hat='under']) .dots {
+  display: none;
+}
 .sm-facecam .sm-face-top {
   bottom: auto;
   top: 6%;
@@ -455,6 +462,13 @@ svg[data-cut] {
   font-stretch: 125%;
   line-height: 1;
   white-space: nowrap;
+}
+.sm-mood small {
+  display: block;
+  margin-top: 0.12em;
+  font-size: max(12px, 0.42em);
+  font-weight: 800;
+  font-stretch: 100%;
 }
 /* Over the middle of your head, and all of it on the stream. */
 .sm-mood.over {

@@ -1,5 +1,6 @@
 // The way of the horse: in from the side of the stream, up over his shoulder and the side of his head, a look round from the top,
 // and down again on the other side. It does not see why not.
+import { HORSE_GAP_SEC } from '../../content/stuff'
 import { frameOf } from './seats'
 
 /** Seconds: up, stands and looks, down and away. */
@@ -43,13 +44,16 @@ function along(ps: Point[], u: number): { x: number; y: number; deg: number } {
   return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, deg: (deg * 180) / Math.PI }
 }
 
-/** Where it is after `age` seconds and what it does there; null: it is not there. */
-export function horseAt(who: string, age: number, hat = false): { transform: string; kind: 'walk' | 'look'; age: number } | null {
+/** All of them stand while the first looks round from the top. Where the horse `nth` in the row (0 the first) is after `age` seconds and what it does there; null: it is not there. */
+export function horseAt(who: string, age: number, hat = false, nth = 0): { transform: string; kind: 'walk' | 'look'; age: number } | null {
   const { up, looks, down } = WALK
-  if (age > up + looks + down) return null
   const looking = age >= up && age < up + looks
-  const back = age >= up + looks
-  const p = along(way(who, hat), back ? 1 - (age - up - looks) / down : age / up)
+  // How long this one has walked.
+  const own = (age < up ? age : looking ? up : age - looks) - nth * HORSE_GAP_SEC
+  if (own < 0 || own > up + down) return null
+  const back = own > up
+  const p = along(way(who, hat), back ? 1 - (own - up) / down : own / up)
   const [x, deg] = back ? [2 * frameOf(who).top[0] - p.x, -p.deg] : [p.x, p.deg]
-  return { transform: `translate(${x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(looking ? 0 : deg).toFixed(1)})`, kind: looking ? 'look' : 'walk', age: looking ? age - up : age }
+  const flat = looking && own === up
+  return { transform: `translate(${x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(flat ? 0 : deg).toFixed(1)})`, kind: looking ? 'look' : 'walk', age: looking ? age - up : own }
 }

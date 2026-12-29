@@ -31,14 +31,15 @@ export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false
   const group = (on: On) =>
     ids
       .filter((x) => onOf(x, ids) === on)
-      .map((x) => {
+      .map((x, i) => {
         const { Drawing } = THINGS[x]
         const [fx, fy] = seat(x, who, ids, flip)
         const k = SCALE[x] ?? 1
         const at = `translate(${fx} ${fy}) scale(${flip && x !== 'sign' ? -k : k} ${k})`
-        const names = { id: (n: string) => `${id('w')}${x}-${n}`, url: (n: string) => `url(#${id('w')}${x}-${n})` }
+        const own = `${id('w')}${x}${x === 'horse' ? i : ''}-`
+        const names = { id: (n: string) => own + n, url: (n: string) => `url(#${own}${n})` }
         return (
-          <g key={x} transform={at} data-who={who} data-flip={flip || undefined}>
+          <g key={own} transform={at} data-who={who} data-flip={flip || undefined}>
             {/* The horse is moved by this one: it comes by, and has no seat. */}
             <g>
               <g data-thing={x}>
@@ -65,6 +66,7 @@ const turnsPerSec = (interest: number): number => Math.max(0, interest - 0.12) *
 
 /** Moves what is worn in `root`: called once a frame, it writes the attributes that changed. */
 export function dresser(root: Element): (w: Worn, t: number, live: number) => void {
+  let horses = 0
   const things = [...root.querySelectorAll('[data-thing]')].map((el) => {
     const parts = new Map<string, Element[]>()
     for (const p of el.querySelectorAll('[data-part]')) {
@@ -76,17 +78,18 @@ export function dresser(root: Element): (w: Worn, t: number, live: number) => vo
     const seated = el.closest('[data-who]')!
     const who = seated.getAttribute('data-who')!
     const flip = seated.hasAttribute('data-flip') ? -1 : 1
-    return { flip, thing: THINGS[el.getAttribute('data-thing') as StuffId], who, parts, shown: new Map<string, string>() }
+    const thing = THINGS[el.getAttribute('data-thing') as StuffId]
+    return { flip, thing, nth: thing.id === 'horse' ? horses++ : 0, who, parts, shown: new Map<string, string>() }
   })
   let turns = 0
   let was = 0
   return (w, t, live) => {
     turns += Math.min(0.1, Math.max(0, t - was)) * turnsPerSec(w.interest) * live
     was = t
-    for (const { thing, parts, shown, who, flip } of things) {
+    for (const { thing, nth, parts, shown, who, flip } of things) {
       let act = w.acts[thing.id] ?? null
       if (thing.id === 'horse') {
-        const at = act?.kind === 'walk' ? horseAt(who, act.age, things.some((x) => x.thing.id === 'hat')) : null
+        const at = act?.kind === 'walk' ? horseAt(who, act.age, things.some((x) => x.thing.id === 'hat'), nth) : null
         write({ way: at ? { transform: at.transform, visibility: 'visible' } : { visibility: 'hidden' } }, parts, shown)
         if (!at) continue
         act = { ...act!, kind: at.kind, age: at.age }

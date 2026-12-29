@@ -59,7 +59,18 @@ export function hintsFor(s: State) {
   return s.goal || rest.every((h) => h.say === 'brake') ? [] : rest
 }
 
+/** He tips: the key that saves him, until he has saved himself a few times. A newcomer pressed the other one on the last metres (2026-12-29). */
+const SAVED = 4
+const saving = (s: State): string | null => (!s.peril || s.fall || s.goal || s.saves >= SAVED || has(s, 'controlsFlip') || has(s, 'mouseWalks') ? null : s.lean > 0 ? 'A' : 'D')
+
 export function KeyHints({ s, on = true, className = '' }: { s: State; on?: boolean; className?: string }) {
+  const save = on ? saving(s) : null
+  return <>
+    <Rest s={s} on={on} className={className} />
+    {save && <b key={save} className="roll-save" data-cover>{save}</b>}
+  </>
+}
+function Rest({ s, on, className }: { s: State; on: boolean; className: string }) {
   const rest = on ? hintsFor(s) : []
   if (!rest.length) return null
   // While he falls no key does anything, and he may sit down where they stand: they keep the place and are not seen.

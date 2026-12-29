@@ -1,15 +1,17 @@
 // What stands round his face because of what he wears: the parrot's words, and the price on a thing that is only on trial.
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { GOODS } from '../../content/stuff'
-import { STUFF, worn } from '../../sim/systems/stuff'
+import { STUFF, priceOf, worn } from '../../sim/systems/stuff'
 import type { StuffId } from '../../content/stuff'
 import type { GameState } from '../../sim/types'
 import type { PoseInput } from '../../senses/avatar/types'
+import { standsIn } from '../../senses/stuff/seats'
+import { faceSide } from '../desk/stream'
 import { altCap } from '../KeyCap'
 import { fmtMoney } from '../format'
 import { act, onEvents } from '../store'
 import { YouFace } from '../senses/YouFace'
+import { useYou } from '../senses/you'
 import './sounds'
 import { birdSays } from './bird'
 import './stuff.css'
@@ -60,7 +62,7 @@ function Bird() {
 }
 
 /** What the last press did: it is paid, or the money is not there. */
-type Said = { what: 'paid' | 'short'; id: StuffId; n: number }
+type Said = { what: 'paid' | 'short'; id: StuffId; price: number; n: number }
 
 function useSaid(): Said | null {
   const [said, setSaid] = useState<Said | null>(null)
@@ -69,7 +71,7 @@ function useSaid(): Said | null {
     let n = 0
     const stop = onEvents((ev) => {
       if (ev.type !== 'stuff/bought' && ev.type !== 'stuff/short') return
-      setSaid({ what: ev.type === 'stuff/bought' ? 'paid' : 'short', id: ev.id, n: ++n })
+      setSaid({ what: ev.type === 'stuff/bought' ? 'paid' : 'short', id: ev.id, price: ev.price, n: ++n })
       window.clearTimeout(timer)
       timer = window.setTimeout(() => setSaid(null), 1500)
     })
@@ -81,41 +83,54 @@ function useSaid(): Said | null {
   return said
 }
 
-/** Where on his chest the tag hangs, so that the thing itself is seen: from the side of the stream, in percent of him. */
-const TAG_AT: Partial<Record<StuffId, number>> = { gong: 36, fish: 36, violin: 66, fog: 62, lamp: 40 }
+/** On his chest, and moved from the middle as far as the thing itself needs to be seen: beside it, on the side with the room. */
+function hangs(id: StuffId, who: string, on: readonly StuffId[], flip: boolean): { className: string; style?: CSSProperties } {
+  const at = standsIn(id, who, on, flip)
+  if (!at) return { className: '' }
+  const [from, to] = at
+  const after = from + to < 1
+  return { className: after ? ' after' : ' before', style: { '--at': (after ? to : from).toFixed(3) } as CSSProperties }
+}
+
+/** With less than so many seconds of what Claude costs left in the bank, the tag says what buying this leaves him. */
+const LEAVES_SEC = 30
 
 function Tag({ s }: { s: GameState }) {
   const said = useSaid()
+  const { see, vtuber } = useYou()
   const { trial } = s.stuff
   const id = said?.what === 'paid' ? said.id : trial?.id
   if (!id) return null
   const left = trial ? Math.max(0, 1 - trial.sec / STUFF.trialSec) : 0
-  const { price } = GOODS[id]
   const paid = said?.what === 'paid'
+  const price = paid ? said.price : priceOf(s, id)
   const short = said?.what === 'short'
-  // Between a gong and everything else there is little room for a fish and his price.
-  const beside = id === 'fish' && worn(s).includes('gong')
+  const { balance, rate } = s.money
+  const leaves = balance - price
+  const costly = !paid && leaves >= 0 && leaves < rate.out * LEAVES_SEC
+  const { className, style } = hangs(id, see === 'webcam' ? 'you' : vtuber, worn(s), faceSide(s) === 'left')
   return (
-    <button
-      key={id}
-      type="button"
-      className={`sm-tag${paid ? ' paid' : ''}${short ? ' short' : ''}${beside ? ' small' : ''}`}
-      data-tag={id}
-      style={{ '--at': `${beside ? 20 : (TAG_AT[id] ?? 50)}%` } as CSSProperties}
-      data-keeps-keys
-      tabIndex={-1}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={() => act({ type: 'stuff/buy' })}
-    >
-      <i className="hole" />
-      <span>
-        <small>{short ? `you have ${fmtMoney(s.money.balance)}` : 'Free trial'}</small>
-        <i className="left" style={{ width: `${(left * 100).toFixed(1)}%` }} />
-      </span>
-      <b>{fmtMoney(price)}</b>
-      <kbd className="sm-cap">{altCap('B')}</kbd>
-      {paid && <em>SOLD</em>}
-    </button>
+    <span className="sm-tag-at">
+      <button
+        key={id}
+        type="button"
+        className={`sm-tag${className}${paid ? ' paid' : ''}${short ? ' short' : ''}`}
+        data-tag={id}
+        style={style}
+        data-keeps-keys
+        tabIndex={-1}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => act({ type: 'stuff/buy' })}
+      >
+        <i className="hole" />
+        <small>Free trial</small>
+        <kbd className="sm-cap">{altCap('B')}</kbd>
+        <i className="left" style={{ '--left': left.toFixed(3) } as CSSProperties} />
+        <b>{fmtMoney(price)}</b>
+        {(short || costly) && <u>{short ? `you have ${fmtMoney(balance)}` : `leaves Claude ${fmtMoney(leaves)}`}</u>}
+        {paid && <em>SOLD</em>}
+      </button>
+    </span>
   )
 }
 
