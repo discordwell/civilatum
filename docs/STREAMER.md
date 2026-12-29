@@ -1002,7 +1002,9 @@ judging to you, so its exit code says nothing.
 | `ui/windows/deadwatch/mouse.check.mjs` | Whoever aims with the mouse in Deadwatch has it again after day 1's lesson about the face and whenever the match is back on the stream. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
-| `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
+| `builds/layout.check.mjs` | On the builds' part page: no word or key of a game stands behind the window's own buttons, under your face or past the edge, with no key pressed, with W alone, and to the game's end. |
+| `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |
+| `builds/shots.mjs` | Takes the still pictures of your games for the work row and the night's clip (`ui/desk/stills/`) again. Run it when a game looks different. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |

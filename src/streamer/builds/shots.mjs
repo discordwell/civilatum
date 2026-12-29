@@ -1,110 +1,56 @@
-// Screenshots of every build at a chosen moment, and of every bug while it is on screen, taken in headless Chrome from
-// the part page.
+// The still pictures of your games, for the work row and the night's clip (ui/desk/stills.ts): each game is played by the autopilot on the
+// part page to a tick that shows what is funny about it, and photographed without its words. Take them again when a game looks different.
 //
 //   npx vite --port 5422 &
-//   node src/streamer/builds/shots.mjs http://localhost:5422/ .drafts/streamer/shots/builds [name-filter] [590x400]
+//   node src/streamer/builds/shots.mjs http://localhost:5422/ [game]
 //
-// Each shot opens ?game=streamer&only=builds with its tier and bugs, lets the bot drive, waits until a predicate on
-// window.__builds.state() holds, and saves the Roblox window (and one of the whole page). A size draws the window at
-// that size; 590x400 is the Roblox window on stream. Shots named bug-* catch each bug half a second into showing.
-// Page errors fail the run.
-import { mkdirSync } from 'node:fs'
+// The same seed and tick give the same picture, as long as the game's rules stay as they are. Afterwards look at all of them.
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5422/'
-const dir = process.argv[3] ?? '.drafts/streamer/shots/builds'
-const only = process.argv[4] ?? ''
-const size = (process.argv[5] ?? '').match(/^(\d+)x(\d+)$/)
-mkdirSync(dir, { recursive: true })
+const only = process.argv[3]
+const dir = 'src/streamer/ui/desk/stills'
+const BIG = [1600, 900]
+const SMALL = [1024, 576]
 
 const SHOTS = [
-  { name: '0-baseplate', tier: 'baseplate', bugs: '', until: 's.phase === "over"' },
-  { name: '1-trailWest', tier: 'trailWest', bugs: '', until: 's.t > 6' },
-  { name: '1b-trailWest-card', tier: 'trailWest', bugs: '', until: 's.card !== null' },
-  { name: '1c-trailWest-river', tier: 'trailWest', bugs: 'riverFloor', until: 's.car.pos[1] < -4.5 && Math.abs(s.car.pos[2] - 560) < 3' },
-  { name: '2-carGame', tier: 'carGame', bugs: 'wheelsOff,hornStuck', until: '!s.car.wheelsOn && s.t > 2.2' },
-  { name: '2b-carGame-huge', tier: 'carGame', bugs: 'hugeCar', until: 's.t > 2.5' },
-  { name: '2c-carGame-fall', tier: 'carGame', bugs: 'fallThrough', until: 's.car.pos[1] < -4' },
-  { name: '3-coneRally', tier: 'coneRally', bugs: '', until: 's.lap.passed >= 1 && s.t > 6' },
-  { name: '3b-coneRally-finish', tier: 'coneRally', bugs: '', until: 's.lap.passed >= 3' },
-  { name: '4-flipLot', tier: 'flipLot', bugs: '', until: '!s.car.grounded && Math.abs(s.car.air.pitch) > 2.5' },
-  { name: '4b-flipLot-trick', tier: 'flipLot', bugs: '', until: 's.moments.some((m) => m.kind === "trick" && s.t - m.t < 0.4)' },
-  { name: '4c-flipLot-burst', tier: 'flipLot', bugs: 'landingExplodes', until: 's.car.burst > 0.4 && s.car.burst < 0.6' },
-  { name: '5-lastExit-pack', tier: 'lastExit', bugs: '', bot: false, until: 's.t > 1', keys: ['Space', 'Space', 'Space', 'Tab'] },
-  { name: '5b-lastExit-drive', tier: 'lastExit', bugs: '', until: 's.phase === "drive" && s.t - s.driveStart > 9' },
-  { name: '5c-lastExit-grandma', tier: 'lastExit', bugs: 'grandmaRoof,dogDriving', until: 's.phase === "drive" && s.t - s.driveStart > 4' },
-  { name: '5d-lastExit-card', tier: 'lastExit', bugs: '', until: 's.card !== null' },
-  { name: '6-mouseGame', tier: 'mouseGame', bugs: '', until: 's.t > 9' },
-  { name: '7-bigCheeseBeta', tier: 'bigCheeseBeta', bugs: '', until: 's.t > 20' },
-  { name: '8-bigCheese-top', tier: 'bigCheese', bugs: '', until: 's.goalReached' },
+  { file: 'trail-west', tier: 'trailWest', seed: 7, tick: 2760 }, // the fourth ox is on its way down
+  { file: 'car-game-1', tier: 'carGame', seed: 7, tick: 440 }, // through BRICK
+  { file: 'cone-rally', tier: 'coneRally', seed: 7, tick: 640 },
+  { file: 'flip-lot', tier: 'flipLot', seed: 7, tick: 1820 },
+  { file: 'last-exit', tier: 'lastExit', seed: 7, tick: 2940, from: [0.1, 0.18] }, // the storm looks over the filling station
+  { file: 'mouse-game-1', tier: 'mouseGame', seed: 7, tick: 960 }, // Delete "mouse"?
+  { file: 'big-cheese-beta', tier: 'bigCheeseBeta', seed: 3, tick: 1160 },
+  { file: 'big-cheese-1-0', tier: 'bigCheese', seed: 3, tick: 300 },
 ]
+/** What is no picture: the words over it. What CAR GAME (1) says with his mouth is one. */
+const BARE = `.world-view > :not(canvas, .cg), .world-view > canvas ~ canvas, .cg > :not(.cg-said) { display: none !important }
+  .bp-window { border-radius: 0 !important }`
 
-/** Each bug in the tier where it first appears. Two need a setup the bot never drives into: a tree, and a repair. */
-const BUG_TIERS = {
-  trailWest: 'fuelBackwards stopEverySecond riverFloor',
-  carGame: 'fallThrough wheelsOff hornStuck steerInverted cameraStuck reverseOnly hugeCar',
-  coneRally: 'gatesShuffled iceRoad timerHours treeTrampoline cloudsFall',
-  flipLot: 'bounceDoubles gravityQuits spinForever scoreNegative everythingKickflip landingExplodes',
-  lastExit: 'familyCubes grandmaRoof dogDriving cargoYeet fogWall familyInTrunk stormAhead rainUp tapeBall',
-  mouseGame: 'cubeWheel mouseMissing mouseWalks',
-}
-const SETUPS = {
-  treeTrampoline: {
-    bot: false,
-    hold: 'w',
-    when: 's.phase === "drive"',
-    setup: `const tr = s.props.filter((p) => p.kind === 'tree').sort((a, b) => Math.hypot(a.pos[0] + 40, a.pos[2] + 40) - Math.hypot(b.pos[0] + 40, b.pos[2] + 40))[0]
-      s.car.pos = [tr.pos[0], 0.95, tr.pos[2] - 14]; s.car.yaw = 0; s.car.rot = [0, 0, 0, 1]`,
-  },
-  tapeBall: { when: 's.phase === "drive"', setup: 's.car.partsLost = 2; s.repairs = 4' },
-}
-for (const [tier, ids] of Object.entries(BUG_TIERS)) {
-  for (const bug of ids.split(' ')) {
-    SHOTS.push({
-      name: `bug-${tier}-${bug}`,
-      tier,
-      bugs: bug,
-      until: `window.__builds.onScreen().includes('${bug}') && s.t - s.seen.${bug}.first > 0.5`,
-      ...SETUPS[bug],
-    })
-  }
-}
-
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
-const errors = []
-const shoot = async (shot) => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  page.on('pageerror', (e) => errors.push(`${shot.name}: ${e}`))
-  const bot = shot.bot === false ? '' : '&bot=1'
-  const wh = size ? `&w=${size[1]}&h=${size[2]}` : ''
-  await page.goto(`${base}?game=streamer&only=builds&tier=${shot.tier}&bugs=${shot.bugs}&seed=7${bot}${wh}`)
-  await page.waitForFunction(() => window.__builds?.state(), null, { timeout: 15000 })
-  if (shot.setup) {
-    await page.waitForFunction(`(() => { const s = window.__builds.state(); return ${shot.when} })()`, null, { timeout: 30000 })
-    await page.evaluate(`(() => { const s = window.__builds.state(); ${shot.setup} })()`)
-  }
-  if (shot.hold) await page.keyboard.down(shot.hold)
-  for (const k of shot.keys ?? []) {
-    await page.keyboard.press(k)
-    await page.waitForTimeout(120)
-  }
-  try {
-    await page.waitForFunction(`(() => { const s = window.__builds.state(); return ${shot.until} })()`, null, { timeout: 120000, polling: 16 })
-  } catch {
-    errors.push(`${shot.name}: never reached ${shot.until}`)
-  }
-  await page.locator('.bp-window').screenshot({ path: `${dir}/${shot.name}.png` })
-  if (shot.name === '3-coneRally') await page.screenshot({ path: `${dir}/page.png` })
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
+for (const { file, tier, seed, tick, from: [x, y] = [0, 0] } of SHOTS.filter((s) => !only || s.tier === only)) {
+  // Cut from a bigger one where a corner is in the way (the mirror of Last Exit).
+  const [w, h] = BIG.map((v) => Math.round(v / (1 - y)))
+  const page = await browser.newPage({ viewport: { width: w + 460, height: h + 160 } })
+  page.on('pageerror', (e) => console.log(`page error in ${tier}: ${e}`))
+  // Not one frame more after that tick.
+  await page.addInitScript((last) => {
+    const next = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (f) => ((window.__builds?.state()?.tick ?? 0) >= last ? 0 : next(f))
+  }, tick)
+  await page.goto(`${base}?game=streamer&only=builds&tier=${tier}&bot=1&seed=${seed}&w=${w}&h=${h}`)
+  await page.addStyleTag({ content: BARE })
+  await page.waitForFunction((last) => (window.__builds?.state()?.tick ?? 0) >= last, tick, { timeout: 300_000, polling: 100 })
+  const at = await page.locator('.world-view').boundingBox()
+  const big = { path: `${dir}/big/${file}.jpg`, type: 'jpeg', quality: 84 }
+  await page.screenshot({ ...big, clip: { x: at.x + x * w, y: at.y + y * h, width: BIG[0], height: BIG[1] } })
   await page.close()
-  console.log('shot', shot.name)
+  const small = await browser.newPage({ viewport: { width: SMALL[0], height: SMALL[1] } })
+  await small.setContent(`<body style="margin:0"><img style="display:block;width:100%" src="data:image/jpeg;base64,${readFileSync(big.path, 'base64')}">`)
+  await small.locator('img').evaluate((img) => img.decode())
+  await small.screenshot({ path: `${dir}/${file}.jpg`, type: 'jpeg', quality: 80 })
+  await small.close()
+  console.log(`${file}: tick ${tick}`)
 }
-// Six pages at a time: the late bugs need a minute of play each.
-const queue = SHOTS.filter((x) => x.name.includes(only))
-await Promise.all(Array.from({ length: 6 }, async () => {
-  while (queue.length > 0) await shoot(queue.shift())
-}))
 await browser.close()
-if (errors.length) {
-  console.error(errors.join('\n'))
-  process.exit(1)
-}
