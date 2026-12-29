@@ -14,7 +14,7 @@ import { titled } from './titled'
 // it into a corner, does.
 
 const pale: RGB = hex(0xc9cfd8), step: RGB = hex(0xd6dbe3)
-const FIELD = { x0: -56, x1: 56, z0: 195, z1: 275 } as const
+const FIELD = { x0: -56, x1: 56, z0: 195, z1: 291 } as const
 const HIGH = 2.1, HALF = 4
 const BLOCKS: readonly (readonly [number, number])[] = [[0, MID], [-40, MID - 20], [-40, MID + 20], [40, MID - 20], [40, MID + 20]]
 const up = (i: number): V3 => [BLOCKS[i][0], TOP + HIGH, BLOCKS[i][1]]
@@ -29,10 +29,10 @@ const mine = (r: Rules): Pasting => r.more as Pasting
 
 export const paste: Round = {
   news: 'now with paste',
-  start: { at: [0, TOP, 271], yaw: Math.PI / 2 },
+  start: { at: [0, TOP, 287], yaw: Math.PI / 2 },
   lay(site) {
     slab(site, FIELD, TOP, pale)
-    titled(site, [5, TOP, 257], Math.PI / 2, paste.news)
+    titled(site, [5, TOP, 273], Math.PI / 2, paste.news)
     for (const [x, z] of BLOCKS) {
       bricks(site, [x - HALF, TOP, z - HALF], [x + HALF, TOP + HIGH, z + HALF], pale)
       // Stairs on the south side, seven of them.
@@ -70,14 +70,17 @@ export const paste: Round = {
   },
   bot(r, s) {
     const at = s.ride.at
-    const left = r.greens.filter((g) => !g.faint)
-    const next = left.sort((a, b) => Math.hypot(a.at[0] - at[0], a.at[2] - at[2]) - Math.hypot(b.at[0] - at[0], b.at[2] - at[2]))[0]
+    // One after the other as they came, so that he does not waver between two.
+    const next = r.greens.find((g) => !g.faint)
     if (!next) return { to: [at[0], 0, at[2]] }
     const far = Math.hypot(next.at[0] - at[0], next.at[2] - at[2])
-    // Up there by its stairs.
-    const foot = next.at[2] + 17
-    const lined = Math.abs(at[0] - next.at[0]) < 1.1 && at[2] > next.at[2] && at[2] < foot + 3
-    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !lined) return { to: [next.at[0], 0, foot], slow: Math.hypot(at[0] - next.at[0], at[2] - foot) < 7 }
+    // Up there by its stairs, which begin here: with room enough he swings onto their middle line, or first he goes south of them for a run-up.
+    const foot = next.at[2] + HALF + 7.8
+    const off = at[0] - next.at[0]
+    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !(Math.abs(off) < 1.7 && at[2] > next.at[2] && at[2] < foot)) {
+      if (at[2] > foot + 2 + Math.abs(off) * 1.3) return { to: [next.at[0], 0, at[2] - 5], slow: Math.abs(off) > 1 }
+      return { to: [next.at[0] + (at[2] < foot + 3 && Math.abs(off) < 10 ? Math.sign(off || 1) * 10 : 0), 0, foot + 17] }
+    }
     return { to: next.at, slow: far < 9 }
   },
 }

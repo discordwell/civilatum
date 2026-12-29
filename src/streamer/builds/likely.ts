@@ -31,11 +31,51 @@ export interface Likely {
 /** A bug this game has not got. */
 export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
 
+// All on 2026-12-28, over 8 seeds and 2 with each bug (coneRally 6), while the games were still being built: those with no bugs in
+// their row had none yet, and are taken to show them as most do.
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
-  // 6 seeds on 2026-12-28, while it had no bugs yet.
+  trailWest: {
+    made: 1, goal: [79.6, 82.7, 82.8], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
+    told: { crash: [0.7, 3], wow: [7, 3] },
+    bugs: {},
+  },
+  carGame: {
+    made: 1, goal: [35.7, 35.7, 35.7], linger: 7, need: 3, unit: 'green things', metres: [0, 0, 0],
+    told: { wow: [8.4, 4] },
+    bugs: {
+      fallThrough: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 13 },
+      wheelsOff: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 9 },
+      hornStuck: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      steerInverted: { shows: 1, first: [0, 0, 0], times: 1, made: 0, late: 0 },
+      cameraStuck: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      reverseOnly: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 12 },
+      hugeCar: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+    },
+  },
   coneRally: {
     made: 1, goal: [117, 118.2, 119], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
     told: { crash: [1.6, 3], wow: [5.4, 4] },
+    bugs: {},
+  },
+  flipLot: {
+    made: 1, goal: [75.7, 75.7, 75.7], linger: 10.3, need: 3, unit: 'tens', metres: [0, 0, 0],
+    told: { crash: [7.1, 4], trick: [10.3, 3], wow: [7.1, 4] },
+    bugs: {},
+  },
+  mouseGame: {
+    made: 1, goal: [35, 35.1, 35.1], linger: 6, need: 1, unit: 'green things', metres: [0, 0, 0],
+    told: { thunk: [1.7, 3], wow: [3.4, 4] },
+    bugs: {
+      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      cheeseShrinks: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      mouseWalks: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+    },
+  },
+  bigCheeseBeta: {
+    made: 1, goal: [64.2, 64.2, 64.3], linger: 3, need: 1, metres: [0, 0, 0],
+    told: { thunk: [0.9, 3], wow: [3.7, 4] },
     bugs: {},
   },
 }

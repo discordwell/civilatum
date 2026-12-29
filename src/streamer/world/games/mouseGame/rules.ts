@@ -1,4 +1,5 @@
 import type { V3 } from '../../types'
+import type { Odd } from '../bigCheese/odd'
 import type { Deleting } from './deleting'
 import type { Shy } from './shy'
 import type { Kind } from './plan'
@@ -29,6 +30,8 @@ export interface Rules {
   /** The tick at which the last green thing fainted, 0 before; and the window that asks whether to save it. */
   won: number
   used: { jump: boolean; steer: boolean }
+  /** What the bugs of his cheese remember: the same ones as on the island. */
+  odd: Odd
 }
 export interface Arrow {
   tip: V3

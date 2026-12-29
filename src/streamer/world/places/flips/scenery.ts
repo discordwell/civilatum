@@ -17,7 +17,7 @@ const flags: Prop = { id: 'flips.bunting', draw: (s) => bunting(s), seen: 160 }
 
 export function setScenery(site: Site): void {
   // From the gate to the deck.
-  for (let i = 0; i < 5; i++) site.put(flags, UP.x1 + 0.3, UP.z0 - 3.4 - i * 6, { abs: true, y: F + 2.4 + i * 1.83, yaw: Math.PI / 2, tilt: [0, 0.3] })
+  for (let i = 0; i < 4; i++) site.put(flags, UP.x1 + 0.3, UP.z0 - 3.4 - i * 6, { abs: true, y: F + 2.4 + i * 1.83, yaw: Math.PI / 2, tilt: [0, 0.3] })
   sign(site, 'KEEP GOING', 'yellow', LOOP.x - 12, LOOP.z0 - 5.4, { yaw: Math.PI, seed: 4 })
   site.draw((s) => {
     // On the pipe's two outer walls, for whoever comes along the lane and for whoever comes along the rim.

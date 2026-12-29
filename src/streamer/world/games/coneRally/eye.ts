@@ -24,6 +24,8 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
   if (s.ride.kind !== 'car') return null
   if (since(r, s) >= END.cut) return { eye: endEye(r, s, w), rate: 999 }
   if (r.t < GO - 14) {
+    // Eight times as big he would have it inside him.
+    if (s.bugs.includes('hugeCar')) return null
     // Behind the grid, a little to his right: the backs of all of them, the gate, and the name of the game in it.
     const u = ease(r.t / (GO - 14))
     const from = pointAt(t, -40 + u * 4.5, 2.7 - u * 0.6), to = pointAt(t, 6, -0.9)

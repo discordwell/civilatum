@@ -85,7 +85,7 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   // Nothing grows where one drives over it.
   if (x > 232 && x < 266 && z > 40 && z < 148) {
     const { s, side } = trackNear(x, z, 12)
-    const half = s < TUNNEL.tip ? 6.4 : s < GAP.from ? 5.2 : 6.5
+    const half = s < TUNNEL.tip ? 6.4 : s < GAP.from ? 5.2 : 6.3
     if (s > TUNNEL.mouth - 7 && s < GAP.to + 27 && y > highAt(s) - 1.2 && Math.abs(side) < half) return { floor: 'road', tint: [0.243, 0.318, 0.447] }
   }
   // Mown in stripes, as grass is where people race.

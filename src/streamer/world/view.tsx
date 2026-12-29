@@ -10,6 +10,7 @@ import './games/lastExit/over.css'
 import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
+import './places/plate/opening.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -96,7 +97,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
-      const hero = live(sink, world, s, lens(from, w, h), more, him)
+      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot: (over = shot) })
       return shot
@@ -130,7 +131,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   }, [world, lever])
   return <div className="world-view" ref={box}>
     {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={lookOf(look, shown.s, shown.shot.w)} />)}
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={lookOf(look, shown.s, shown.shot.w)} sound={sound} talking={talking} />)}
     </Suspense>}
     {shown && children?.(shown.s, shown.shot)}
   </div>

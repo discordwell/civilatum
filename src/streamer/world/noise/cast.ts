@@ -2,6 +2,7 @@ import { mtof, rng } from '../../../ui/audio/synth'
 import { add, drive, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { say, type Throat } from './mouth'
+import { kept } from './shelf'
 
 // Everybody else who has a mouth. People do not speak, they mumble: the letters of the line are said as they come, too fast
 // and through the nose, so that one nearly understands it, and it rises where there is a question mark.
@@ -50,6 +51,7 @@ function letters(word: string): string {
   return out.join(' ')
 }
 const said = new Map<string, Wave>()
+/** The last sixty lines are kept: there are more of them than of anything else. */
 export function talk(who: SpeakerId, text: string): Wave {
   const key = `${who}:${text}`
   let w = said.get(key)
@@ -197,13 +199,9 @@ export type Creature = keyof typeof VOICES_OF
 const LOUD: Partial<Record<Creature, number>> = { peep: -34, clack: -30, bird: -31, coo: -33, snore: -29, sigh: -33, ooh: -27, cheer: -24, aah: -30, thunder: -21, yoohoo: -23, moo: -24, swallow: -25 }
 export const CREATURES = Object.keys(VOICES_OF) as Creature[]
 
-const heard = new Map<string, Wave>()
 export function creature(id: Creature, take = 0, power = 1): Wave {
   const [n, p] = [((take % 3) + 3) % 3, id === 'thunder' ? (power < 0.5 ? 0.2 : 1) : 1]
-  const key = `${id}${n}${p}`
-  let w = heard.get(key)
-  if (!w) heard.set(key, (w = ends(trimmed(level((VOICES_OF[id] as Voice)(rng(CREATURES.indexOf(id) * 37 + n * 5 + 2), p), LOUD[id] ?? -26, 0.5)), 0.001, 0.015)))
-  return w
+  return kept(`creature.${id}.${n}.${p}`, () => ends(trimmed(level((VOICES_OF[id] as Voice)(rng(CREATURES.indexOf(id) * 37 + n * 5 + 2), p), LOUD[id] ?? -26, 0.5)), 0.001, 0.015))
 }
 /** How much faster a creature's sound has to go to be the note `m`: birds, ducklings and oxen can carry a tune between them. */
 export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 112, clack: 1500 }

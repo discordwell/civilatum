@@ -62,7 +62,7 @@ export function shell(dents: number, ball = round) {
 }
 const helmets = [0, 1, 2, 3].map(n => shell(n))
 
-function eyes(m: Sink, f: Frame, p: Pose, blink: boolean, ball: typeof round, focus: number) {
+function eyes(m: Sink, f: Frame, p: Pose, blink: boolean, ball: typeof round, focus: number, glance: number) {
   const { wide, dizzy } = p
   const open = blink ? 0 : 1 - p.shut
   for (const side of [-1, 1]) {
@@ -74,19 +74,16 @@ function eyes(m: Sink, f: Frame, p: Pose, blink: boolean, ball: typeof round, fo
     if (wide > 0.05 && open > 0.4) ball(m, socket, [0.06 + 0.02 * wide, 0.14 + 0.09 * wide, 0.095 + 0.08 * wide], milk, 0, 16)
     const small = 1 - (0.34 - 0.19 * focus) * wide
     const gaze = -side * focus * wide * 0.058
-    ball(m, local(socket, [0.05 * wide, 0, gaze]), [0.071, mix(0.02, 0.132, open) * small, 0.089 * small], ink, 0, 14)
+    const pupil = local(socket, [0.05 * wide, glance, gaze])
+    ball(m, pupil, [0.071, mix(0.02, 0.132, open) * small, 0.089 * small], ink, 0, 14)
     if (open > 0.5) {
-      const shine = local(socket, [0.062 + (0.03 + focus * 0.023) * wide, 0.05 * small, 0.018 + gaze])
+      const shine = local(socket, [0.062 + (0.03 + focus * 0.023) * wide, 0.05 * small + glance, 0.018 + gaze])
       ball(m, shine, [0.026, 0.035, 0.028], milk, 3, 8)
     }
   }
 }
 
-/** The same face under any headgear. The island draws the small features with fewer sides. */
-export function face(m: Sink, f: Frame, p: Pose, t: number, dull: boolean, squeak: number, ball = round, focus = 0) {
-  const blink = !dull && p.wide < 0.5 && Math.abs(t % 217 - 154) < 5
-  ball(m, f, [0.612, 0.521, 0.624], fur, 0, 22)
-  eyes(m, f, p, blink, ball, focus)
+export function ears(m: Sink, f: Frame, p: Pose, t: number, dull: boolean, ball = round, focus = 0) {
   const twitch = dull ? 0 : Math.sin(t / 5) * 0.08
   for (const side of [-1, 1]) {
     const up = Math.max(0, p.ears), back = Math.max(0, -p.ears)
@@ -97,6 +94,18 @@ export function face(m: Sink, f: Frame, p: Pose, t: number, dull: boolean, squea
     ball(m, local(ear, [0.02, 0, 0]), [0.183, 0.37 * tall, 0.337], fur, 0, 16)
     ball(m, local(ear, [0.105, 0.006, 0]), [0.113, 0.269 * tall, 0.247], pink, 0, 14)
     ball(m, local(ear, [0.143, -0.056, 0]), [0.091, 0.186, 0.16], rose, 0, 12)
+  }
+}
+
+/** The same face under any headgear. The island draws the small features with fewer sides. */
+export function face(m: Sink, f: Frame, p: Pose, t: number, dull: boolean, squeak: number,
+  ball = round, focus = 0, glance = 0, showEars = true) {
+  const blink = !dull && p.wide < 0.5 && Math.abs(t % 217 - 154) < 5
+  ball(m, f, [0.612, 0.521, 0.624], fur, 0, 22)
+  eyes(m, f, p, blink, ball, focus, glance)
+  if (showEars) ears(m, f, p, t, dull, ball, focus)
+  for (const side of [-1, 1]) {
+    const up = Math.max(0, p.ears)
     ball(m, local(f, [0.293, -0.145, side * 0.502], -side * 1.04), [0.048, 0.079, 0.138], pink, 0, 10)
     const full = 1 + 0.24 * p.cheeks
     const cheek = local(f, [0.471, -0.186, 0.155 * side * full])

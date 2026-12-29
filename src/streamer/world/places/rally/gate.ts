@@ -23,7 +23,9 @@ export function stackOfCones(s: Sink, f: Frame, size: number, high: number): voi
   }
 }
 
-export function buildGate(site: Site): void {
+/** For the race its name hangs under the beam. On the island it stands above it: the eye behind somebody on a wheel of cheese is as
+ * high as a sign that hangs. */
+export function buildGate(site: Site, race: boolean): void {
   const at = (x: number, y: number, z: number): Frame => ({ ...GATE, o: add(add(add(GATE.o, GATE.x, x), GATE.y, y), GATE.z, z) })
   const foot = (z: number) => site.land(...ground(at(0, 0, z))) - GATE.o[1]
   site.draw((s) => {
@@ -31,12 +33,12 @@ export function buildGate(site: Site): void {
     block(s, at(0, BEAM.top - 0.3, 0), [BEAM.deep, 0.3, BEAM.half], [0.87, 0.6, 0.32], 0.07, STUFF.wood)
   }, { solid: true, floor: 'wood', seen: 500 })
   site.draw((s) => {
-    // The board under it: its name to those who come, and to those who come the wrong way the back of the sign.
-    const board = at(0, BEAM.top - 1.75, 0)
-    block(s, board, [0.12, 1.08, 6.4], white, 0.05, STUFF.card)
-    for (const z of [-5.6, 5.6]) box(s, at(0, BEAM.top - 0.7, z), [0.05, 0.3, 0.05], INK)
-    write(s, sheet(at(-0.13, BEAM.top - 1.72, 0), -1), 'CONE RALLY', { high: 1.35, seed: 4, wobble: 0.7, colour: orange })
-    write(s, sheet(at(0.13, BEAM.top - 1.72, 0), 1), 'BACK', { high: 1.25, seed: 9 })
+    // Its name to those who come, and to those who come the wrong way the back of the sign.
+    const [y, x] = race ? [BEAM.top - 1.75, 0] : [BEAM.top + 2.5, 0.25]
+    block(s, at(x, y, 0), [0.12, 1.08, 6.4], white, 0.05, STUFF.card)
+    for (const z of [-5.6, 5.6]) box(s, race ? at(0, BEAM.top - 0.7, z) : at(x + 0.17, BEAM.top + 1.2, z), race ? [0.05, 0.3, 0.05] : [0.06, 1.25, 0.09], INK)
+    write(s, sheet(at(x - 0.13, y + 0.03, 0), -1), 'CONE RALLY', { high: 1.35, seed: 4, wobble: 0.7, colour: orange })
+    write(s, sheet(at(x + 0.13, y + 0.03, 0), 1), 'BACK', { high: 1.25, seed: 9 })
   }, { seen: 500 })
 }
 const ground = (f: Frame): [number, number] => [f.o[0], f.o[2]]

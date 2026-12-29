@@ -53,7 +53,7 @@ export function decor(site: Site): void {
   sign(site, 'beach is done. added flamingos. claude', 'card', 6.4, -199.5, { yaw: -Math.PI / 2 - 0.35, wide: 4, post: 1.2 })
   sign(site, 'fixed the holes. claude', 'card', DOCK.x - DOCK.half + 0.1, HOLES[0]![0] + 2.4, { yaw: -Math.PI / 2 - 0.2, y: DOCK.y, abs: true, wide: 2.4, high: 0.3, post: 0.9 })
   // LIGHTHOUSE, on tape round its leg, where one reads it from the pier.
-  const [r, y] = [LEGS + 0.06, ROCK.y + 2.95]
+  const [r, y] = [LEGS + 0.06, ROCK.y + 5.0]
   site.draw((s) => {
     const c: V3 = [ROCK.x, y, ROCK.z + 1]
     tube(s, [-0.42, 0.42].map((h) => ({ o: [c[0], c[1] + h, c[2]] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })), { c: TAPE, stuff: STUFF.paper, segs: 14, caps: false })

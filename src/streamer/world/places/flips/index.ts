@@ -57,8 +57,8 @@ const lot = (later: boolean): Place => ({
     site.spot('loop', 170, LOOP.z0, 0, F)
     site.spot('pipe', PIPE.x0 - 6, PIPE.z, 0, F)
     site.spot('cannon', 223, -185.4, -2.24, F)
-    // Its postcard: from above the gate, the lot with the sun behind it.
-    site.spot('view', 152, -118, 0.62, F)
+    // Its postcard: from inside the gate, the lot with the sun behind it.
+    site.spot('view', 163, -127, 0.5, F)
     site.spot('duckling', BOX.x, BOX.z + 4, Math.PI / 2, F)
     site.spot('machine', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5, F)
     // In at the gate, along the pipe, past the canvas, the pins, the cannon and the loop, and back: 45 s.

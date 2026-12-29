@@ -34,7 +34,7 @@ export function mouse(s: Sink, f: Frame, st: State, r: Run, shot: Shot): void {
   const end = r.now === 'west' ? ease((r.t - WEST.look - 60) / 14) : 0
   if (end) Object.assign(p, { turn: clamp(turn, -2.6, 2.6) * end, nod: nod * end })
   // His hat is a size too big for him, and yellow, or nobody would find him between all those oxen.
-  const lid = at(him(s, st, seat, p, -1), [0, -0.42, 0])
+  const lid = at(him(s, st, seat, p, -1, shot), [0, -0.555, 0])
   lathe(s, lid, [[0, 0.95], [0.1, 0.92]], TINT.yellow, 12)
   lathe(s, lid, [[0.1, 0.55, TINT.red], [0.26, 0.53], [0.62, 0.44]], TINT.yellow, 10)
 }

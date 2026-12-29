@@ -39,7 +39,7 @@ function watch(name: string, at: [number, number, number] | string, yaw: number,
   console.log(`\n${name}\n  ${out.join('; ')}\n  ends ${where(s)} v ${n(s.ride.v)} hats ${s.hats.join(' ')}  slowest tick ${ms.toFixed(1)} ms`)
 }
 const N = Math.PI / 2, W = { drive: 1 }
-for (const late of [0, 20, 47]) watch(`line, W after ${late} ticks`, 'flips.deck', 0, 'stunt', 10, (_, t) => ({ drive: t < late ? 0 : 1 }))
+for (const late of [0, 20, 47, 75, 110]) watch(`line, W after ${late} ticks`, 'flips.deck', 0, 'stunt', 10, (_, t) => ({ drive: t < late ? 0 : 1 }))
 watch('canvas, car, then nothing', 'flips.deck', 0, 'stunt', 30, (s) => ({ drive: s.ride.at[0] < CANVAS.x - 20 ? 1 : 0 }))
 watch('loop, car', 'flips.loop', 0, 'stunt', 6, () => W)
 watch('rim, car', [215, 0, -140.5], 0, 'stunt', 12, () => W)
