@@ -564,7 +564,7 @@ export interface Fall {
   /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
   eye?: V3
   /** The way his car takes to him: from, past a point beside him, to; how it stood and shall stand; its hops, and the arc of one over all of it. ride/thrown.ts */
-  trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number }
+  trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number; pitch: number; roll: number }
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
