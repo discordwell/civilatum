@@ -1,5 +1,5 @@
 // BigSpinDave's: they whisper, in brackets, because he is asleep and it keeps winning. Capitals wake him, nearly.
-import { BEAT } from './script'
+import { BEAT, OPENS } from './script'
 import type { Item, Raid } from './script'
 
 const hush: Item = { wall: ['(shhh)', '(shhhh)', '(SHH)', '(shh)'], n: 8, sec: 1.2 }
@@ -17,10 +17,11 @@ export const slots: Raid = {
   word: 'zzzzzzzzz (he rolled onto the raid button)',
   likes: ['gacha'],
   script: [
+    OPENS,
+    ['r', '(dave is asleep)'],
     { wall: ['(hi)', '(hello)', '(evening)', '(hi)'], n: 9, sec: 2 },
     ['r', '(we have to whisper)'],
-    ['r', '(dave is asleep)'],
-    { ask: 'opens' },
+    BEAT,
     ['c1', 'WHO IS DAVE'],
     hush,
     ['c1', 'sorry'],

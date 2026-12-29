@@ -1,4 +1,5 @@
 // The door rings while his hands are full. What he shouts at it decides who it was.
+import { BEAT, OPENS } from './script'
 import type { Item, Show } from './script'
 
 /** She lives behind the wall, and the wall has no delay. */
@@ -63,9 +64,10 @@ export const door: Show = {
   },
   script: [
     { look: 'ring' },
+    OPENS,
+    BEAT,
     ['c', 'door'],
     ['c', 'is that mine or his'],
-    { ask: 'opens' },
     ['c1', 'my dog is at MY door'],
     ['c', 'mine too'],
     ['c', 'mine is barking at the speaker'],

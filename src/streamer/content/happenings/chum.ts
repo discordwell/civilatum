@@ -1,5 +1,5 @@
 // Chum's: people. Regular people, who walked here. Somebody has cut his finger.
-import { BEAT } from './script'
+import { BEAT, OPENS } from './script'
 import type { Item, Raid } from './script'
 
 const nose: Item = { wall: ['where', 'WHERE', 'which finger', 'how deep', 'where exactly'], n: 9, sec: 1.4 }
@@ -13,12 +13,13 @@ export const chum: Raid = {
   word: 'going for a swim. in a POOL. like a PERSON',
   likes: ['deadwatch', 'else'],
   script: [
+    OPENS,
     ['r', 'hello fellow walkers'],
     ['r', 'i walked here'],
     ['r', 'on my feet. both of them'],
     ['c', 'are these sharks'],
     { wall: ['no', 'NO', 'no', 'what is a shark', 'no'], n: 9, sec: 1.4 },
-    { ask: 'opens' },
+    BEAT,
     ['r', 'regular people. regular amount of teeth'],
     ['c', 'how many is that'],
     ['r', '300'],

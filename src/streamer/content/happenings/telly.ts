@@ -1,6 +1,6 @@
 // Telly's: static. ░ is drawn as snow (ui/windows/chat/Line.tsx), a letter wide each, and it asks, answers and swears. Once,
 // when he speaks to them, all of it stops, and then every one of them says one clear word.
-import { BEAT } from './script'
+import { BEAT, OPENS } from './script'
 import type { Item, Raid } from './script'
 
 const snow = ['░░░░░░', '░░░ ░░░░', '░░', '░░░░░░░░░', '░ ░░░░░', '░░░░ ░░ ░░░']
@@ -19,13 +19,16 @@ export const telly: Raid = {
   ],
   word: '░░░░ goodnight ░░',
   likes: ['else', 'terminal'],
+  repeats: 'word',
   script: [
+    OPENS,
     { wall: snow, n: 9, sec: 2 },
+    BEAT,
     ['c', 'what'],
     ['c', 'is my screen broken'],
     ['c', 'i hit my monitor'],
     ['=', 'it didnt help'],
-    { ask: 'opens' },
+    BEAT,
     ['r', '░░░░░ ░░ ░░░░.'],
     ['c', 'hi?'],
     ['r', '░░░░?'],

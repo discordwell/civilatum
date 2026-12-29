@@ -4118,7 +4118,7 @@ export const ODD_WORD_CHAT: readonly string[] = [
 const NEVER = [
   'n[i1]+g', 'f[a4]+g', 'k[iy1]ke', 'tr[a4]nn', 'ret[a4]rd', 'ch[i1]nk', 'sp[i1]c(?:s|k)?$', 'c+u+n+t', 'wh[o0]re',
   'slut', 'r[a4]p[ei]', 'n[a4]z[i1]', 'hitler', 'pedo', 'kys', 'suicid', 'c[o0]ck', 'd[i1]ck', 'pen[i1]s', 'vag[i1]n',
-  'puss', 'boob', 't[i1]t(?:s|t)', 'cum', 'jizz', 'porn', 'sex', 'horny', 'orgas', 'masturb', 'dildo', 'anal',
+  'puss', 'boob', 't[i1]t(?:s|t)', 'cum', 'jizz', 'porn', 'sex', 'horny', 'orgas', 'masturb', 'dildo', 'anal', 'gays?$',
 ]
 export const NEVER_QUOTED = new RegExp(`^(?:${NEVER.join('|')})`, 'i')
 

@@ -38,10 +38,10 @@ import { waitsForLine } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
-import { computerOff } from '../happening/off'
+import { comesBack, computerOff } from '../happening/off'
 import { came, handsFull, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
-import { alertLine, claudeActs, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
+import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, sceneInChat, startWave, tickFeed } from './feed'
 import { heard } from './heard'
 import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
@@ -57,7 +57,7 @@ import type { ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia } from './
 
 export { CHAT }
 export { alertLine, echo, fill, lineRate, say, wave } from './feed'
-export { oddLine, oddWord } from './heard'
+export { goesRound, oddLine, says } from './heard'
 export { chatter } from './names'
 export { openAsk } from './asks'
 
@@ -161,7 +161,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || claudeActs(s) || typeof stageOf(s)?.loud === 'number') {
+    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
@@ -173,7 +173,7 @@ export const chatSystem: System = {
       newRainbow(s)
       came(s)
     }
-    if (!stageOf(s) && !claudeActs(s)) subAlerts(s)
+    if (!stageOf(s) && !sceneInChat(s)) subAlerts(s)
     donations(s)
     watch(s)
     tickSilence(s)
@@ -263,7 +263,7 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
 function tickRainbow(s: GameState, dt: number): void {
   const r = s.chat.rainbow
   if (!r) return
-  if (handsFull(s)) {
+  if (handsFull(s) || s.happening.on || comesBack(s)) {
     r.at += dt
     r.until += dt
   }
@@ -457,7 +457,7 @@ function donations(s: GameState): void {
   const now = s.clock.sec
   const it = dueDono(c)
   // What somebody he named sends comes at once, and the others wait for a moment that has chat to itself.
-  if (!it || (it.from === null && (stageOf(s) || claudeActs(s) || now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
+  if (!it || (it.from === null && (stageOf(s) || sceneInChat(s) || now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
   const d = c.dice
   c.nextDono = now + randRange(d, CHAT.donoGapSec[0], CHAT.donoGapSec[1])
   c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))
@@ -632,8 +632,10 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
   }
 }
 
-/** Nothing bigger has chat than what the day has of its own, and Claude has no scene in it (agents/own.ts). */
-export const chatIsFree = (s: GameState): boolean => computerOff(s) || (loudest(s) === null && s.agents.acting.length === 0)
+/** Nothing bigger has chat than what the day has of its own. */
+export const nothingLouder = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** And Claude has no scene in it (agents/own.ts). */
+export const chatIsFree = (s: GameState): boolean => nothingLouder(s) && s.agents.acting.length === 0
 /** And nobody still talks about the last thing. */
 export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
 

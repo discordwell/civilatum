@@ -6,8 +6,10 @@
 // - One joke each, and everything in it is that joke. Somebody who sees only chat knows afterwards what happened.
 // - A line is short (45 letters), and somebody's. A crowd is a `wall`. Silence is written too (`hush`).
 // - His answer is put in where it comes (`answers`), and what he does not answer is an answer.
-// - {ch} and its like are the channel's. {said} is a word of his own, which only the page knows. {last} is who spoke before,
-//   {r1} and {c1} are the first of them and of his own viewers who has a part to play: he keeps his name.
+// - {ch} and its like are the channel's. {said} is what he said himself (`repeats`), which only the page knows. {last} is who
+//   spoke before, {r1} and {c1} are the first of them and of his own viewers who has a part to play: he keeps his name.
+// - He can answer from the first second on: the script begins with `ask: 'opens'`. All before the first BEAT is their coming in:
+//   whoever is answered in it is answered after the line that is being typed, and the rest of it is still said.
 import type { CHANNELS } from '../login'
 import type { StuffId } from '../stuff'
 
@@ -50,7 +52,7 @@ export type Item =
 export interface Choice {
   readonly id: string
   readonly say: string
-  /** Any of these words in what he says or types is this one. */
+  /** Any of these words in what he says or types is this one; with a + between them, all of those in a row. */
   readonly hears?: string
 }
 
@@ -70,18 +72,26 @@ export interface Asked {
   readonly seen?: true
   /** A face answers it too: a grin or a rage, by key or before the camera. */
   readonly faces?: { readonly grin: string; readonly rage: string }
+  /** What comes of this one, where the show asks more than one thing: its `answers` hold for all that is not here. */
+  readonly answers?: Answers
 }
 
+/** What of his own words they repeat: one word, however short; what he wishes for; or all he said. */
+export type Repeats = 'word' | 'wish' | 'line'
+
+/** By the choice's id; `own`, words of his own ({said} is what they repeat); `loud`, if he shouted them; `none`, if he said nothing. */
+export type Answers = Readonly<Record<string, readonly Item[]>>
+
 export const BEAT: Item = { beat: true }
+export const OPENS: Item = { ask: 'opens' }
 
 export interface Show {
   readonly script: readonly Item[]
   readonly asked: Asked
-  /**
-   * What comes of it, put in where his answer falls: by the choice's id; `own`, words of his own ({said} is the oddest of them);
-   * `loud`, if he shouted them; `none`, if he said nothing.
-   */
-  readonly answers: Readonly<Record<string, readonly Item[]>> & { readonly own: readonly Item[]; readonly none: readonly Item[] }
+  /** What comes of it, put in where his answer falls. */
+  readonly answers: Answers & { readonly own: readonly Item[]; readonly none: readonly Item[] }
+  /** What of his own words they repeat, when it is not the odd one or a short line. */
+  readonly repeats?: Repeats
   /** An hour later on the stream's clock. */
   readonly later: readonly Item[] | Readonly<Record<string, readonly Item[]>>
   /** The first thing chat talks about the next morning. */

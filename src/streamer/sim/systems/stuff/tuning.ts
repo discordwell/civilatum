@@ -9,7 +9,7 @@ export const STUFF = {
   waitsSec: 40,
   /** So many come a day at most. */
   perDay: 3,
-  /** It stays this long for nothing, his hands free. In a wave or a playtest its time stands still. */
+  /** It stays this long for nothing, his hands free. In a wave or a playtest its time stands still, and while the day has something of its own. */
   trialSec: 40,
   goesSec: 1.4,
   /** So many horses more, at most, for whoever has everything. */

@@ -134,7 +134,7 @@ export const stuffSystem: System = {
         st.shown = true
         shows.how(s)
       }
-      if (!handsFull(s) && !s.lights.on) st.trial.sec += dt
+      if (!handsFull(s) && !s.lights.on && !s.happening.on) st.trial.sec += dt
       if (st.trial.sec >= STUFF.trialSec) goes(s, st.trial.id)
     } else if (
       s.clock.day >= STUFF.firstDay &&
