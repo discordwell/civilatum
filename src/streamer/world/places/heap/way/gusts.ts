@@ -3,7 +3,7 @@ import { flamingo } from '../../../cast'
 import { say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, State, V3, Wheel } from '../../../types'
-import { ACTS, hard, refereeOf, shove } from './acts'
+import { ACTS, hard, pace, refereeOf, shove } from './acts'
 import { onTrack } from '../ball'
 import { locate, ROUTE, yawOf } from './route'
 
@@ -11,7 +11,6 @@ import { locate, ROUTE, yawOf } from './route'
 
 const K = ACTS.findIndex((a) => a.id === 'gusts')
 export const T = { first: 0.35, warns: 0.85, blows: 1.1, calm: 0.7, brakes: 3 }
-const EACH = T.warns + T.blows + T.calm
 /** Which way each blows: 1 off the mountain, out over the edge; -1 back in. */
 const WAYS = [1, 1, -1, 1, -1, 1]
 export interface Gust { n: number; side: number; /** Seconds since the birds have begun to lean. */ t: number; /** 0 to 1: how far they lean, how hard it blows. */ lean: number; blows: number }
@@ -24,8 +23,10 @@ export function gustOf(s: State, late = 0): Gust {
   if (me?.act !== K || me.off) return NONE
   const age = (s.tick - me.since) / 60 - T.first - late
   if (age < 0) return NONE
-  const n = Math.floor(age / EACH)
-  const t = age - n * EACH
+  // In 1.0 the next one is on its way before he has caught himself.
+  const calm = T.calm / pace(s) ** 2, each = T.warns + T.blows + calm
+  const n = Math.floor(age / each)
+  const t = age - n * each
   if (s.tick - t * 60 > ((s.cast[ID] as Me | undefined)?.quiet ?? 1e9)) return NONE
   const ends = T.warns + T.blows
   return { n, side: WAYS[n % WAYS.length]!, t, lean: ease(t / 0.4) * (1 - ease((t - ends) / 0.35)), blows: ease((t - T.warns) / 0.14) * (1 - ease((t - ends + 0.12) / 0.2)) }

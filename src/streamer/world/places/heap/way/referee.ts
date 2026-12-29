@@ -80,7 +80,7 @@ const referee: Actor<Me> = {
     // Behind an act he is through it: he goes on from there.
     if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, me.act, here, ACTS[me.act]!.to + BEHIND)
     me.falls[me.act]++
-    me.alone++
+    me.alone = (me.alone ?? 0) + 1
     if (me.act > STORM || !steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, me.act, here)
     me.falls[me.act] = 0
     over(me, s, me.act, here, me.act < STORM ? ACTS[me.act]!.to + BEHIND : ACTS[me.act - 1]!.from - BEFORE)

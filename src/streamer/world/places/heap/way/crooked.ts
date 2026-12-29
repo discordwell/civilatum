@@ -2,6 +2,7 @@ import { atIn, ball, hex, rod, turned } from '../../../../deadwatch/ending/mesh'
 import { block } from '../../../../roll/props/kit'
 import type { Actor, Site, V3 } from '../../../types'
 import { onTrack } from '../ball'
+import { knock, say } from '../../../ride'
 import { ACTS, hard, shove } from './acts'
 import { beside, locate, ROUTE, yawOf } from './route'
 
@@ -13,10 +14,21 @@ export const tilt = (d: number): number => {
   const [from, top, to] = [38, 52, 64]
   return d < from || d > to ? 0 : d < top ? (d - from) / (top - from) : (to - d) / (to - top)
 }
-/** Marbles that somebody has lost up there: they roll across it and off its edge, and say which way it leans. */
-const MARBLES = [[49, 0, 0.42, 0x2374de], [54.5, 0.9, 0.34, 0xef273a], [51.5, 1.7, 0.38, 0x1dc471], [57, 2.3, 0.32, 0xffbd17]] as const
-const ROUND = 3
-const crooked: Actor<{ t: number }> = {
+/** Marbles that somebody has lost up there: they roll across it and off its edge, and say which way it leans. Whom one hits it takes a little way along. */
+const MARBLES = [[49, 0, 0.62, 0x2374de], [54.5, 0.9, 0.5, 0xef273a], [51.5, 1.7, 0.56, 0x1dc471], [57, 2.3, 0.48, 0xffbd17]] as const
+const ROUND = 3, KICK = 2.6, LEANS = 0.85
+interface Me { t: number; /** The tick at which each hit him last. */ hit?: number[] }
+/** Where marble `i` is, and since when it has been on its way. */
+function marble(i: number, tick: number, hit: number): { at: V3; t: number } {
+  const [d, late, r] = MARBLES[i]!
+  const t = (((tick / 60 - late) % ROUND) + ROUND) % ROUND
+  // Off him it is quicker.
+  const since = (tick - hit) / 60
+  const aside = -4.4 + 0.5 * t + 1.7 * t * t + (since < t ? since * 4 : 0)
+  const lies = aside < 4 ? -Math.max(-3.7, aside) * Math.tan((14 * Math.PI) / 180) * tilt(d) : -0.95 - (aside - 4) * 0.55
+  return { at: beside(d - t * 0.7, aside, r + lies), t }
+}
+const crooked: Actor<Me> = {
   id: 'heap.way.crooked', at: [36, 11, 75], wakes: 60, seen: 90, begin: () => ({ t: 0 }),
   step(me, s) {
     me.t = s.tick
@@ -24,15 +36,20 @@ const crooked: Actor<{ t: number }> = {
     if (r.kind !== 'wheel') return
     const here = locate(r.at)
     if (!here || Math.abs(here.aside) > ACTS[K]!.half + 1) return
-    shove(s, r, Math.sign(Math.cos(r.yaw - here.yaw) || 1), tilt(here.d) * 0.62 * hard(s, K), { keeps: 0.75 })
+    const out = Math.sign(Math.cos(r.yaw - here.yaw) || 1)
+    shove(s, r, out, tilt(here.d) * LEANS * hard(s, K), { keeps: 0.75 })
+    if (r.air || s.fall || s.held) return
+    const hit = (me.hit ??= MARBLES.map(() => -1e4))
+    MARBLES.forEach(([, , size], i) => {
+      const { at, t } = marble(i, s.tick, hit[i]!)
+      if ((s.tick - hit[i]!) / 60 < t + 0.3 || Math.abs(at[1] - size - r.at[1]) > 1.2 || Math.hypot(at[0] - r.at[0], at[2] - r.at[2]) > size + 0.6) return
+      hit[i] = s.tick
+      knock(s, r, out * KICK * hard(s, K), 0.96)
+      say(s, 'marble', 2, at, 0.7)
+    })
   },
   draw(me, sink) {
-    for (const [d, late, r, c] of MARBLES) {
-      const t = (((me.t / 60 - late) % ROUND) + ROUND) % ROUND
-      const aside = -4.4 + 0.5 * t + 1.7 * t * t
-      const lies = aside < 4 ? -Math.max(-3.7, aside) * Math.tan((14 * Math.PI) / 180) * tilt(d) : -0.95 - (aside - 4) * 0.55
-      ball(sink, turned(beside(d - t * 0.7, aside, r + lies), 0, 0, 0), [r, r, r], hex(c), 1, 12)
-    }
+    MARBLES.forEach(([, , r, c], i) => ball(sink, turned(marble(i, me.t, me.hit?.[i] ?? -1e4).at, 0, 0, 0), [r, r, r], hex(c), 1, 14))
   },
 }
 /** What it is: a toy brick, half as high as he is, under the inner edge of the plate; and the edge of the plate that lies on it. */
