@@ -7,7 +7,7 @@ import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSoli
 import { pole, poleSolid } from '../../places/exit/wires'
 import { board, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop } from '../../types'
-import { at as wayAt, beside, FROM } from './way'
+import { at as wayAt, beside, clear, FROM } from './way'
 
 /** Where Mom pulls the handbrake: the car stands under the canopy. */
 export const STOP = 690
@@ -24,7 +24,7 @@ const BUSH: LooseKind = { id: 'lastExit.bush', shape: 'ball', half: [0.62, 0.62,
 
 /** A telephone pole each so many metres, on the right, from the bridge to the top of the cliff. */
 const APART = 41
-export const POLES: readonly number[] = Array.from({ length: 11 }, (_, i) => FROM.desert + 6 + i * APART).filter((w) => Math.abs(w - STOP) > 13 && w < FROM.climb + 60)
+export const POLES: readonly number[] = Array.from({ length: 11 }, (_, i) => FROM.desert + 6 + i * APART).filter((w) => Math.abs(w - STOP) > 13 && w < FROM.climb + 60 && clear(beside(w, 17.5)[0], beside(w, 17.5)[2], 12))
 const POLE_OFF = 17.5, POLE_HIGH = 9.5
 export const poleAt = (way: number): V3 => beside(way, POLE_OFF)
 
@@ -95,7 +95,7 @@ export const desert: Place = {
       const far = side > 0 ? 14 + dice() * 24 : 11 + dice() * 24
       if (side > 0 && Math.abs(far - POLE_OFF) < 2.5) continue
       const [x, , z] = beside(w + dice() * 7, side * far), what = dice()
-      if (site.road(x, z) < 3 && site.road(x, z) > 0) continue
+      if (!clear(x, z, 9.5)) continue
       if (what < 0.5) site.put(CACTI[Math.floor(dice() * 3)]!, x, z, { yaw: dice() * 6, size: 0.8 + dice() * 0.6 })
       else if (what < 0.86) site.put(ROCKS[Math.floor(dice() * 3)]!, x, z, { yaw: dice() * 6, size: 0.4 + dice() * 1.1 })
       else if (what < 0.93) site.put(SKULL, x, z, { yaw: dice() * 6 })

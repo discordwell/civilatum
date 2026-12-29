@@ -3,6 +3,7 @@ import { hex } from '../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../land/noise'
 import type { MapDef, Paint, Weather } from '../../types'
 import { desert } from './desert'
+import { back } from './home'
 import { nothing } from './nothing'
 import { DRIVE, street } from './street'
 import { at, FROM, GAP, LONG, near, type Leg } from './way'
@@ -96,3 +97,5 @@ export const exitMap: MapDef = {
   id: 'lastExit', half: 640, cell: 4, sea: null, land, paint, weather: LIGHT.desert, places: [street, desert, nothing],
   start: { at: [DRIVE.x, at(0).y, DRIVE.z], yaw: DRIVE.yaw },
 }
+/** For the way home. */
+export const homeMap: MapDef = { ...exitMap, id: 'lastExit.home', places: [...exitMap.places, back] }

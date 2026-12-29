@@ -10,7 +10,9 @@ import { WAIT } from './trip'
 import { frameOf, HUGE } from '../../ride/cars'
 import { tall } from './tower'
 import { STOP } from './desert'
-import { at, beside } from './way'
+import { roadOf } from './goods'
+import { yardEye } from './home'
+import { beside, LONG } from './way'
 
 const WIDE = (52 * Math.PI) / 180
 const DT = 1 / 60
@@ -53,7 +55,7 @@ function jumpEye(r: Trip, s: State): Eye {
 export function tripEye(r: Trip, s: State, w: World): Eye {
   if (r.phase === 'pack') return packEye(r, s)
   if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return waitEye(r, s)
-  const end = r.stopped_ ? endEye(s, (s.tick - r.stopped_) / 60) : null
+  const t0 = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1, end = t0 < 0 ? null : r.chase ? yardEye(t0) : endEye(s, t0)
   if (end) return end
   if (r.jump && s.tick - r.jump.tick > 5) return jumpEye(r, s)
   const c = s.ride as Car
@@ -63,9 +65,9 @@ export function tripEye(r: Trip, s: State, w: World): Eye {
   if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, high: 0 })
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
-  const high = tall(r.tower)
+  const high = tall(r.tower) + (r.chase ? 2.4 : 0)
   // It looks into the bend that comes.
-  const road = at(r.way + 6 + Math.max(0, goOf(s)) * 0.75).yaw
+  const road = roadOf(r).at(r.way + 6 + Math.max(0, goOf(s)) * 0.75).yaw
   // Whichever way round the car stands, it looks along the road they go.
   const heads = sense(s) < 0 ? wrap(c.yaw + Math.PI) : c.yaw
   const want = goOf(s) < -2 ? heads : wrap(heads + clamp(wrap(road - heads), -0.6, 0.6) * 0.45)
@@ -79,7 +81,7 @@ export function tripEye(r: Trip, s: State, w: World): Eye {
   m.aside = to(m.aside, held ? 1 : 0, held ? 6 : 4)
   m.high = to(m.high, mood === 'pushes' ? 1 : 0, 3)
   // It goes past the legs of the canopy on the outside.
-  const near = clamp(1 - (Math.abs(r.way - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
+  const near = clamp(1 - (Math.abs((r.chase ? LONG - r.way : r.way) - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
   const eye = add(add(add(m.on, ahead, -m.back), right, 3.4 + m.back * 0.19 + low * 3), [0, 1, 0], 5.2 + m.back * 0.2 + m.high * 6 - low * 1.2)
   const y = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -1e9
   const from: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]

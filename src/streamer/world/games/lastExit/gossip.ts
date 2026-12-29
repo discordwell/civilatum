@@ -44,7 +44,7 @@ export function gossip(r: Trip, s: State) {
       case 'it': speak(r, s, 'it'); break
     }
   }
-  if (r.phase !== 'drive') return
+  if (r.phase !== 'drive' || r.chase) return
   for (const [way, cause] of PLACES) if (r.told < way && r.way >= way) {
     speak(r, s, cause === 'need' && goes !== 'kid' ? `need.${goes}` : cause)
     if (cause === 'cheese') r.glance = s.tick

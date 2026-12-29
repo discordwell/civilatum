@@ -1,6 +1,7 @@
 // What a family takes along, by its name: how big and heavy it is, and how it is drawn. The things are places/exit's; the wedding cake
 // comes in seven tiers, each a thing of its own.
 import { Sink, stamp, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { BACK, FORTH, type Road } from './way'
 import { PACKED, thing, THINGS, tier, type ThingId } from '../../places/exit/luggage'
 
 export interface Good { cells: readonly [wide: number, high: number]; size: V3; weight: number }
@@ -42,6 +43,8 @@ const WEDDING: Round = {
 }
 const HOME: Round = { ...EVENING, list: [], packed: WEDDING.packed, up: ['tv', 'mattress', 'suitcase'], board: 'HOME', home: true }
 const MORE = ['armchair', 'suitcase', 'water', 'clock']
+
+export const roadOf = (r: { level: number }): Road => (roundOf(r.level).home ? BACK : FORTH)
 
 export function roundOf(level: number): Round {
   if (level < 4) return [EVENING, MOVING, WEDDING, HOME][level]!

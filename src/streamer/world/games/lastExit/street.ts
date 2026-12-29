@@ -7,7 +7,7 @@ import { garage, house, houseSolid, PAINTWORK } from '../../places/exit/house'
 import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
 import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
-import { board, CHALK, write } from '../../signs'
+import { board, CHALK, INK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
 import { lumps } from './odd'
 import { hendersons } from './others'
@@ -190,6 +190,8 @@ export const street: Place = {
     site.draw((s) => {
       gantry(s, up)
       const face = at(big, [(GANTRY.out - 0.03) * k, GANTRY.y * k, 0], -Math.PI / 2)
+      // On its back, for whoever comes home.
+      write(s, at(big, [0.4 * k, GANTRY.y * k + 0.2, 0], Math.PI / 2), 'HOME', { high: 3.4, wide: 15, lines: 1, colour: INK, seed: 6 })
       write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 2.75, wide: 16.4, lines: 1, colour: CHALK, seed: 4, fat: 0.62 })
     }, { seen: 600 })
     site.draw((s) => gantrySolid(s, up), { solid: 'only' })

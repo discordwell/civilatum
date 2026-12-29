@@ -1,6 +1,7 @@
 // What Last Exit remembers: plain JSON.
 import type { Input } from '../../types'
 import type { Boot } from './boot'
+import type { Chase } from './home'
 import type { Odd } from './odd'
 import type { Storm } from './storm'
 import type { Talk } from './talk'
@@ -56,6 +57,8 @@ export interface Trip {
   stopped_: number
   been: boolean
   odd: Odd
+  /** The way home: the storm that runs. */
+  chase: Chase | null
   /** stopEverySecond: how often the kid has had to go again. */
   again: number
   talk: Talk

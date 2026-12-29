@@ -3,6 +3,7 @@
 import type { Shot, State, World } from '../../types'
 import { arrived, END } from './end'
 import type { Trip } from './state'
+import { YARD } from './home'
 import { mirrorOf } from './mirror'
 
 const NAMES = { mom: 'Mom', kid: 'Kid', grandma: 'Grandma', dog: 'Dog', all: 'Everybody', radio: 'Radio' } as const
@@ -10,16 +11,16 @@ const NAMES = { mom: 'Mom', kid: 'Kid', grandma: 'Grandma', dog: 'Dog', all: 'Ev
 export function Over({ r, s, shot }: { r: Trip; s: State; w: World; shot: Shot; press(key: string): void }) {
   const box = mirrorOf(r, s, shot.w), { now } = r.talk, small = shot.w < 500, packs = r.phase === 'pack'
   const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
-  if (t >= END.black) return <div className="exit-over exit-black" />
+  if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
   const swallowed = s.tick - r.odd.spat < 20
   const at = box ? { left: box.x, top: box.y + box.h + 7 } : t > 0 ? { left: '50%', bottom: '7%', translate: '-50%' } : { right: 14, top: 14 }
   return <div className="exit-over">
     {swallowed && <div className="exit-black" />}
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
-    {now && !small && s.tick < now.to && !(t > END.card) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
+    {now && !small && s.tick < now.to && !(t > (r.chase ? YARD.card : END.card)) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
       <b>{NAMES[now.who]}</b> {now.text}</p>}
     {packs && !small && <Keys r={r} s={s} />}
-    {t > END.card && t < END.boot && <Postcard r={r} />}
+    {r.chase ? t > YARD.card && <div className="exit-card"><h2>HOME</h2><p>storm (1)</p></div> : t > END.card && t < END.boot && <Postcard r={r} />}
   </div>
 }
 

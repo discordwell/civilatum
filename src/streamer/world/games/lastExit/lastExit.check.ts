@@ -3,14 +3,20 @@
 // well packed and 17 m/s in the hairpins none or 1.
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
-import type { Car, Input, State } from '../../types'
+import type { Car, Input, State, World } from '../../types'
 import { follow, lastExit as game } from '.'
 import { fits, room, shift, turn } from './boot'
 import type { Trip } from './state'
 import { at } from './way'
 
 const level = Number(process.argv[2] ?? 0)
-const w = buildNow(game.maps?.(level) ?? game.map)
+const built = new Map<string, World>()
+const worldOf = (lv: number): World => {
+  const map = game.maps?.(lv) ?? game.map
+  if (!built.has(map.id)) built.set(map.id, buildNow(map))
+  return built.get(map.id)!
+}
+const w = worldOf(level)
 
 type Person = { name: string; speed(r: Trip): number; packs: 'space' | 'well'; idle?: boolean; late?: number }
 const tight = (r: Trip, see = 26) => Math.max(...[0, see / 3, (see * 2) / 3, see].map((d) => Math.abs(at(r.way + d).bend)))
@@ -69,7 +75,7 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
 // ---- every round, and every bug alone, with the bot: does one get there?
 import { CARS_OWN, OWN } from './odd'
 if (process.argv.includes('all')) for (const [lv, bug] of [...[1, 2, 3, 4, 5].map((l) => [l, ''] as const), ...[...OWN, ...CARS_OWN].map((b) => [0, b] as const)]) {
-  const s = create(w, { seed: 3, ride: game.ride, bugs: bug ? [bug] : [] }), r = game.begin(s, w, lv) as Trip
+  const w = worldOf(lv), s = create(w, { seed: 3, ride: game.ride, bugs: bug ? [bug] : [] }), r = game.begin(s, w, lv) as Trip
   s.game = r
   let [t, shown, worst] = [0, 0, 0]
   while (!game.goal(r, s).done && t < 60 * 260) {
