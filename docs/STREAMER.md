@@ -343,9 +343,10 @@ they take the terminal whole, over your head:
   press was meant for what stood there before.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
-Sending into a busy terminal, unless he gave himself the work ("Claude"), slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
+A prompt sent while he works waits in line (`Terminal.next`): his card wears a +1, and he begins it 1.8 s after he is done, when the money is there. One more on top of
+that, unless he gave himself the work ("Claude"), slams him: Claude re-reads for a while, billing and making nothing, and the prompt you
 typed is spent. The work already done stays. Each slam in the last 20 seconds or so adds a second, up to six. Once what you
-typed over a job is long enough to send, the terminal says "↵ interrupts Claude". You start with one terminal and can open up
+typed over a job is long enough to send, the terminal says "↵ he does it next", or, with one in line already, "↵ interrupts Claude". You start with one terminal and can open up
 to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no

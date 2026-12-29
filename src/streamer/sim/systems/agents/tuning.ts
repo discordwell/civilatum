@@ -90,6 +90,8 @@ export const AGENTS = {
    * made, at this power: half of a prompt typed to the end. With your keys in his terminal he leaves you longer to type it.
    */
   goOnSec: 2.5,
+  /** So long after a job is done he begins what was typed ahead: one sees the check mark. */
+  nextSec: 1.8,
   goOnHereSec: 15,
   goOnPower: 0.5,
   /** With too little money for it he says so, one of them, no more often than this. */

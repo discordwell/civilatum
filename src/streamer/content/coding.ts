@@ -21,7 +21,7 @@ export type Rung = 'calm' | 'problem' | 'crisis' | 'caps' | 'apology' | 'praise'
 export type PromptEvent = 'kickoff' | 'tierUp' | 'explosion'
 
 /** The loop's events that Claude has a word on. */
-export type ReplyEvent = 'kickoff' | 'slam' | 'pause' | 'unpause' | 'fastOn' | 'fastOff'
+export type ReplyEvent = 'kickoff' | 'inLine' | 'slam' | 'pause' | 'unpause' | 'fastOn' | 'fastOff'
 
 /** The terminals' moments. */
 export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict'
@@ -1533,11 +1533,26 @@ export const FINISH_REPLIES: Record<FeatureId, string[]> = {
   ],
 }
 
+/** Once a run, on the second prompt of a day: that one may type ahead. */
+export const TYPE_AHEAD = 'Type the next one already if you like. I read while I work.'
+
 /** The loop's events. */
 export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
   kickoff: [
     'VIBESLOP created. 0 files, 0 mistakes so far.',
     'Folder created: VIBESLOP. It is empty. It is a good folder.',
+  ],
+  inLine: [
+    'In line. I read it already.',
+    'After this one. I peeked.',
+    'Got it. I will act surprised.',
+    'Next. Let me finish this mistake first.',
+    'Noted. It is on a sticky note.',
+    'I put it under the other thing.',
+    'Read it. Counting to it.',
+    'Yes. When my hands are free. I have no hands.',
+    'In line. It is a short line.',
+    'Good one. I am telling the next me.',
   ],
   slam: [
     'Another message. Starting from the top.',

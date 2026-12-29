@@ -149,8 +149,17 @@ export function handsSay(s: GameState, t: Terminal, typist: Typist): string | nu
   const refused = refusalOf(s, t.id)
   if (refused) return refused
   if (t.prompt.kind === 'steer') return '↵ before it lands'
-  return t.job && !t.job.own && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
+  if (!t.job || t.job.own || t.prompt.at === 0 || keysToSend(t.prompt) > 0) return null
+  return t.next ? '↵ interrupts Claude' : '↵ he does it next'
 }
+
+/** What he typed ahead, in line behind what Claude is at. */
+export const InLine = ({ t }: { t: Terminal }) =>
+  t.next ? (
+    <p className="tm-inline" data-nofit>
+      <b>Next</b> {t.next.text}
+    </p>
+  ) : null
 
 /** A switch's key, with Alt: on it while Alt is held. */
 const Key = ({ k }: { k: string }) => (

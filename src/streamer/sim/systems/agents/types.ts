@@ -115,6 +115,14 @@ export interface Cue {
   who: { a: string; b: string }
 }
 
+/** What he typed while this Claude was at work: he does it next. */
+export interface Queued {
+  text: string // as far as he typed it, for his card
+  feature: FeatureId
+  power: number
+  rung: Rung
+}
+
 /** A terminal's number: its pane is `term:<n>` and Alt+4..7 reaches it. */
 export type TermNo = 1 | 2 | 3 | 4
 
@@ -124,6 +132,7 @@ export interface Terminal {
   prompt: PromptLine
   saved: PromptLine | null // the line a steer took over, back when the steer is done
   job: Job | null
+  next?: Queued | null
   interrupts: number // slams, fading one per 20 s
   fade: number
   lines: Line[]

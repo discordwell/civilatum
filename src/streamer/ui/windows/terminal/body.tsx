@@ -19,7 +19,7 @@ import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { AskCard, TurnCard, Whole } from './asks'
 import { finishedIn, flashOf, flashSec, installAgentsEvents } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
+import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
 import { Crash } from './scenes/Crash'
 import { SLEEPER, Sleeper } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
@@ -328,6 +328,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
         </p>
       )}
       <div className="tm-foot" ref={foot} style={beside}>
+        <InLine t={t} />
         {line}
         <Tools s={s} />
       </div>
