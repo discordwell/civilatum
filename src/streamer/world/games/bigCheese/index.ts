@@ -7,8 +7,6 @@ import { pennant } from '../../../roll/toys'
 import { mul, turned } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
 import { cheer } from '../../isle/finds'
-import { WAY } from '../../places/heap/way/on'
-import { heightAt } from '../../solid'
 import type { Game } from '../../types'
 import * as last from './endview'
 import { inShaft } from './end'
@@ -48,7 +46,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     if (!beta || Math.hypot(FLAG[0] - shot.at[0], FLAG[2] - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0
     // Large and in colour, whatever the mountain still is.
-    const f = turned([FLAG[0], WAY ? FLAG[1] : heightAt(w.land, FLAG[0], FLAG[2]), FLAG[2]], 0.6), k = 2.3
+    const f = turned([FLAG[0], FLAG[1], FLAG[2]], 0.6), k = 2.3
     kept(sink, () => {
       pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(1, t * 2.4))
       if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)

@@ -1,7 +1,7 @@
 import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, rampHalf, refereeOf, shove } from './acts'
-import { beside, locate, ROUTE, yawOf } from './route'
+import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
 
 // The ramp: a plank without an edge, two places where a piece of it is missing, and the whole island under him. A breeze comes and goes; the scraps of

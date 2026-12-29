@@ -58,7 +58,7 @@ function boxes(s: Sink, squash: number): void {
 }
 /** How deep he sinks into each, how high its top is over its foot, how far out and how far under the road that top is; `room` it takes up. */
 const KINDS = {
-  boxes: { gives: 1.3, high: 2.9, out: 8.6, down: 2.6, size: 1, room: [2.6, 1.3, 2.2], floor: 'card', draw: boxes },
+  boxes: { gives: 1, high: 2.9, out: 8.6, down: 2.1, size: 1, room: [2.6, 1.3, 2.2], floor: 'card', draw: boxes },
   wagon: { gives: 1.3, high: 5, out: 8.4, down: 4, size: 1, room: [4.4, 2.3, 2], floor: 'cloth', draw: (s, squash) => P.coveredWagon(s, O, squash) },
   tyres: { gives: 1, high: 2.28, out: 8.4, down: 2.6, size: 1.35, room: [1.3, 1.1, 1.3], floor: 'rubber', draw: (s, squash) => P.tyreStack(s, O, squash) },
   parasol: { gives: 1.2, high: 2.3, out: 8.8, down: 2.8, size: 1, room: null, floor: 'cloth', draw: bowl },
@@ -85,17 +85,20 @@ const beds = NEXT.map(([dx, dz, , yaw]): Catcher => {
   const top = add(o, [0, 1, 0], KINDS.bed.high * KINDS.bed.size)
   return { kind: 'bed', d: locate(top, 40)!.d, top, inner: false, f: turned(o, yaw) }
 })
-const all: readonly (readonly Catcher[])[] = ACTS.map(({ id, from, to, both }) => {
+/** Where they all lie, never so deep that he would sink into the ground under them. */
+const plan = (land: (x: number, z: number) => number): readonly (readonly Catcher[])[] => ACTS.map(({ id, from, to, both }) => {
   const n = Math.max(1, Math.round((to - from) / EVERY))
   const kind = OF[id]
-  const { high, out, down, size } = KINDS[kind]
+  const { high, out, down, size, gives: deep } = KINDS[kind]
   const row = (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
     const d = from + 3 + ((i + 0.5) / n) * (to - from)
-    const top = side > 0 ? beside(d, out, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
+    const [x, y, z] = side > 0 ? beside(d, out, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
+    const top: V3 = [x, Math.max(y, land(x, z) + deep - 0.35), z]
     return { kind, d, top, inner: side < 0, f: turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3) }
   }))
   return id === 'gusts' ? [...row.filter(({ top }) => beds.every((b) => Math.hypot(b.top[0] - top[0], b.top[2] - top[2]) > 6.5)), ...beds] : row
 })
+let all = plan(() => -99)
 export const catchersOf = (act: number): readonly Catcher[] => all[act]!
 /** Where they lie, x, z and how much room each needs: nothing else of the mountain may be there. */
 export const lying = (): [number, number, number][] => all.flatMap((a) => a.map(({ top }): [number, number, number] => [top[0], top[2], 5]))
@@ -113,6 +116,7 @@ const sized = ({ f, kind }: Catcher): readonly number[] => [...f.o, ...[f.x, f.y
 const part = new Sink()
 interface Me { his: readonly [act: number, i: number] | null }
 export function catching(site: Site): void {
+  all = plan(site.land)
   site.actor<Me>({
     id: 'heap.way.catchers', at: [0, 25, 0], wakes: 150, seen: 190, begin: () => ({ his: null }),
     step(me, s) {

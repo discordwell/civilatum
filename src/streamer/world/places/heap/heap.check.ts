@@ -1,8 +1,9 @@
-// tsx src/streamer/world/places/heap/heap.check.ts [what]: the three ways up the mountain, rolled by somebody who only steers.
+// tsx src/streamer/world/places/heap/heap.check.ts [what]: the three ways up the mountain, rolled by somebody who only steers; the wide one by somebody who can (way/way.check.ts has the others).
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import { climbOf } from './gate'
+import { climbs } from './way/hands'
 import type { Input, State, V3, Wheel } from '../../types'
 
 const w = buildNow(MAPS.island!)
@@ -34,7 +35,7 @@ function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, 
 }
 const from = (name: string) => w.spots[name]!
 const gate = w.ways['heap.gate']!.points
-if (wants('wide')) roll('the wide way', [...w.ways['heap.wide']!.points.slice(2), ...gate], { at: [-7, 7, 122], yaw: Math.PI / 2 - 0.2 }, 6)
+if (wants('wide')) roll('the wide way', [...w.ways['heap.wide']!.points.slice(2), ...gate], { at: [-7, 7, 122], yaw: Math.PI / 2 - 0.2 }, 6, (s) => climbs(s) ?? {})
 if (wants('tape')) roll('the tape', [[78, 18, 38], [27, 40, 0]], from('heap.tape'), 9, () => ({ lean: 0 }))
 if (wants('pad')) {
   const button: V3 = [-9.6, 7, -74.3]

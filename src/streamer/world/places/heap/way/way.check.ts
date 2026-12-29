@@ -1,4 +1,4 @@
-// WAY=1 tsx src/streamer/world/places/heap/way/way.check.ts [seeds] [act]: people go up the seven acts, each alone or all of them. How long, how
+// tsx src/streamer/world/places/heap/way/way.check.ts [seeds] [act]: people go up the seven acts, each alone or all of them. How long, how
 // often each act throws them off, how long it takes from the edge until they roll again.
 import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'

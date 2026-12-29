@@ -5,7 +5,6 @@ import { hatOf } from '../../hero/hats'
 import { say } from '../../ride'
 import type { Actor, Frame, Site, State, V3, World } from '../../types'
 import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, type Track } from './ball'
-import { WAY } from './way/on'
 import { overTrack } from './way/over'
 
 // He believes that it belongs up there. Every time he has got his ball to the top, a new one comes out of the sky, misses the
@@ -139,7 +138,7 @@ const worlds = new WeakMap<State, World>()
 /** He and the ball: it rolls over him, or he leans on it and pushes, or he is in its way. */
 function touches(me: Beetle, s: State, w: World, t: Track): void {
   worlds.set(s, w)
-  const { at, go } = (WAY ? overTrack : onTrack)(t, me.ball, me.aside, HOPS.ball)
+  const { at, go } = overTrack(t, me.ball, me.aside, HOPS.ball)
   const o = add(at, [0, BALL, 0])
   const down = me.v < 0 ? mul(go, -1) : go
   if (me.pressed) {
@@ -196,9 +195,9 @@ function gives(me: Beetle, s: State, w: World): void {
 const shell = hex(0x26346b), sheen = hex(0x3f5bb0), belly = hex(0x1b1f3c), leg = hex(0x2a2140), white = hex(0xfff5d7), black = hex(0x1b1426), nose = hex(0x5a74c8)
 
 function paint(sink: Sink, me: Beetle, t: Track, s: State, eye: V3): void {
-  const b = (WAY ? overTrack : onTrack)(t, me.ball, me.aside, HOPS.ball)
+  const b = overTrack(t, me.ball, me.aside, HOPS.ball)
   crumpled(sink, rolled(add(b.at, [0, BALL * 0.97, 0]), b.go, me.rolled))
-  const { at, go } = (WAY ? overTrack : onTrack)(t, Math.max(0.5, me.at), me.mine, HOPS.his)
+  const { at, go } = overTrack(t, Math.max(0.5, me.at), me.mine, HOPS.his)
   const up = unit(cross(cross(go, [0, 1, 0]), go))
   const upward = Math.atan2(-go[2], go[0])
   const far = Math.hypot(at[0] - eye[0], at[2] - eye[2]) > 38

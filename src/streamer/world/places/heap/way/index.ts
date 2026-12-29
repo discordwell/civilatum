@@ -10,7 +10,6 @@ import { way as referee } from './referee'
 import { rolling } from './tyres'
 
 export { lying } from './catchers'
-export { WAY } from './on'
 /** The seven acts of the way up. */
 export function acts(site: Site): void {
   for (const act of [brick, planking, rolling, blowing, canvases, raining, breezy]) act(site)

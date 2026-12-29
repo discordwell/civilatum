@@ -10,7 +10,6 @@ import type { Input, State, V3, World } from '../../types'
 import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
 import { goesUp } from '../../places/heap/way/hands'
-import { WAY } from '../../places/heap/way/on'
 import { beside } from '../../places/heap/way/route'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
@@ -123,7 +122,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
 }
 
 /** The beta's goal: a little flag at the end of the ramp, before the tape that is not open yet. */
-export const FLAG: V3 = WAY ? beside(288.6, 1.75) : [-28, 40, -10]
+export const FLAG: V3 = beside(288.6, 1.75)
 const near = (s: State, p: V3): boolean => Math.abs(s.ride.at[1] - p[1]) < 5 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
@@ -168,7 +167,7 @@ export function bot(r: Rules, s: State, w: World): Input {
   const round = (r.tour ??= setOut(s.seed))
   const keys = tour(round, s, w)
   // Up the mountain it takes other hands. He is on his way as long as they have him.
-  const up = WAY ? goesUp(s) : null
+  const up = goesUp(s)
   if (up) round.since = s.tick
   return up ? { ...up, squeak: keys.squeak } : keys
 }

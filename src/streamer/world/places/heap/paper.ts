@@ -6,7 +6,6 @@ import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, ty
 import { knocked, ready, summit } from './beetle'
 import { gateOf } from './gate'
 import { bear } from './shape'
-import { WAY } from './way/on'
 
 // Somebody up in the sky throws paper at the basket, and nearly always misses. The mountain is what missed.
 
@@ -94,7 +93,7 @@ const actor: Actor<Thrown> = {
       me.ball = { kind, tick: s.tick, to: summit(w) }
       me.n++
       // In 1.0 they come more often.
-      me.next = s.tick + (WAY && !gateOf(s)?.shut ? EVERY * 0.7 : EVERY)
+      me.next = s.tick + (gateOf(s)?.shut ? EVERY : EVERY * 0.7)
     }
     called(me, s)
     if (!me.ball) return

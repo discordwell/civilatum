@@ -1,14 +1,13 @@
 import { add, atIn, ball, box, cross, hex, mul, Sink, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
-import { bunting, kicker, strut, wagonWheel } from '../../../roll/props'
+import { wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { flamingo } from '../../cast'
 import { say } from '../../ride'
 import { write } from '../../signs'
-import type { Actor, Frame, Prop, Site, State, V3 } from '../../types'
+import type { Actor, Frame, Site, State, V3 } from '../../types'
 import { bear, bearing } from './shape'
 import { roadAt } from './strata'
 import { gustOf } from './way/gusts'
-import { WAY } from './way/on'
 
 // One thing in each layer that has noticed him: a carton that looks out, a wheel that keeps his company for a while, a sign that
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
@@ -50,7 +49,7 @@ const spokes = part((s) => wagonWheel(s))
 /** Sets them down, and says where: x, z, and how much room each takes. */
 export function life(site: Site): [number, number, number][] {
   const box_ = at(site, 27, -8.4, -0.3)
-  const wheelAt = WAY ? 60 : 45
+  const wheelAt = 60
   const sign = at(site, 82, -5.6)
   const birds = Array.from({ length: 24 }, (_, i) => {
     const b = 101 + (i % 8) * 2.9 + (site.dice() - 0.5) * 1.6
@@ -143,23 +142,8 @@ export function life(site: Site): [number, number, number][] {
   }
   site.actor(actor)
 
-  // The kicker on the outer half of the blue mats, and the bunting he goes through.
-  if (!WAY) kicks(site)
   return [[box_[0], box_[2], 5], [sign[0], sign[2], 3], [dog[0], dog[2], 4], ...birds.map(({ p }): [number, number, number] => [p[0], p[2], 1.1])]
 }
-function kicks(site: Site): void {
-  const half: Prop = { id: 'heap.kicker', draw: (s) => kicker(s), solid: true, floor: 'rubber' }
-  const k = at(site, 150, 1.7)
-  site.put(half, k[0], k[2], { yaw: along(150), size: 0.72, y: -0.12 })
-  const gate = at(site, 158, 1.6)
-  const yaw = along(158) + Math.PI / 2
-  site.draw((s) => {
-    const f = turned(gate, yaw)
-    for (const x of [-2.9, 2.9]) strut(s, within(f, { o: [x, -0.3, 0], x: [0.28, 0, 0], y: [0, 1.75, 0], z: [0, 0, 1] }))
-    bunting(s, within(f, turned([0, 2.5, 0], 0)))
-  }, { seen: 200 })
-}
-
 /** Tilted about a level line `go`, its top to the right of whoever looks along it. */
 function leant(f: Frame, go: V3, a: number): Frame {
   if (!a) return f
