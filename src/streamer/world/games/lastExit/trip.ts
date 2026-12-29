@@ -75,9 +75,12 @@ export function bushAt(from: V3, right: V3, t: number): V3 {
   const u = Math.sin(clamp((t - 0.9) / (AGAIN - 1.1)) * Math.PI) ** 0.6
   return [from[0] + right[0] * (2.6 + u * 6), from[1] + Math.abs(Math.sin(t * 15)) * 0.3, from[2] + right[2] * (2.6 + u * 6)]
 }
+/** How much farther than usual it is from the car to the loo: whoever has stopped on the wrong side of the road is looked at from so much
+ * farther away. */
+export const spread = (r: Trip): number => clamp(1 - r.off / LOO.off, 0.85, 1.9)
 /** Where the kid runs: out of the car, to the loo, and back. */
-export function kidAt(t: number): V3 {
-  const from = beside(STOP - 1, 2.6), door = beside(LOO.way, LOO.off - 2.2)
+export function kidAt(t: number, from: V3 = beside(STOP - 1, 2.6)): V3 {
+  const door = beside(LOO.way, LOO.off - 2.2)
   const u = t < WAIT.flush ? ease((t - WAIT.out) / (WAIT.in - WAIT.out)) : 1 - ease((t - WAIT.comes) / (WAIT.back - WAIT.comes))
   const hop = Math.abs(Math.sin(t * 15)) * 0.35 * Number(u > 0.01 && u < 0.99)
   return [mix(from[0], door[0], u), mix(from[1], door[1], u) + hop, mix(from[2], door[2], u)]

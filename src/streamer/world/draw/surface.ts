@@ -66,6 +66,17 @@ vec3 painted(vec3 c, vec3 n, float sun){
 #endif
   return c;
 }
+/** And in somebody's headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. */
+vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
+  vec3 q=p-beam.xyz;
+  float d=dot(q,beamWay.xyz);
+  if(beam.w<=0.||d<0.||d>beam.w) return lit;
+  float side=abs(q.z*beamWay.x-q.x*beamWay.z), wide=1.3+.3*d;
+  float k=(1.-smoothstep(wide*.94,wide*1.04,side))*(.5+.5*(1.-smoothstep(wide*.6,wide*.66,side)));
+  k*=smoothstep(0.,.5,d)*(1.-smoothstep(.45,1.,d/beam.w))*(1.-smoothstep(.7,1.,q.y/(1.2+.24*d)));
+  k*=max(smoothstep(.0,.2,-dot(n,q)/max(length(q),.01)),smoothstep(.6,.9,n.y));
+  return lit+c*vec3(1.2,.94,.5)*k;
+}
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float f=smoothstep(0.,1.,(far-glowFrom.w)/max(shadeTo.w-glowFrom.w,1.));
@@ -361,6 +372,7 @@ void main(){
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
   float under=smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
   lit*=1.-(.26*exp(-1.6*d*d)+.34*exp(-9.*d*d))*under;
+  lit=beamed(lit,c,P,n);
 #endif
   if(gloss>0.) {
 #ifdef HERO

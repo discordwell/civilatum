@@ -179,6 +179,7 @@ void main(){
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
   float under=smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
   lit*=1.-(.26*exp(-1.6*d*d)+.34*exp(-9.*d*d))*under;
+  lit=beamed(lit,c,P,n);
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);

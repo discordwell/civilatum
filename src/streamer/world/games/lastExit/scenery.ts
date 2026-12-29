@@ -5,6 +5,7 @@ import { at, block, ink, sides, tau, white } from '../../../roll/props/kit'
 import { dog, kid } from '../../cast'
 import { loo } from '../../places/exit/station'
 import { hang, pole, sideWire, wire } from '../../places/exit/wires'
+import { frameOf } from '../../ride/cars'
 import { write } from '../../signs'
 import { hobbs } from '../../things'
 import type { Car, State } from '../../types'
@@ -35,7 +36,7 @@ export function scenery(s: Sink, r: Trip, st: State): V3 | undefined {
     const away = awayOf(r, tick)
     if (away > 0) runt(s, turned(beside(LOO.way - 4.6, LOO.off - 0.3, -7 + 8.4 * away + Math.sin(tick / 9) * 0.05), wayAt(LOO.way).yaw - 0.25), 0.062, { shut: t > WAIT.in ? 1 : 0, time: tick / 60 })
     if (r.phase === 'wait' && !r.stopped && t > WAIT.out && t < WAIT.back && !(t > WAIT.in && t < WAIT.comes)) {
-      const p = kidAt(t), q = kidAt(t + 0.05)
+      const out = atIn(frameOf(c), [-0.7, 0, 2.2]), p = kidAt(t, out), q = kidAt(t + 0.05, out)
       const f = turned(p, Math.atan2(p[2] - q[2], q[0] - p[0]), 0, 0)
       const { goes } = roundOf(r.level)
       if (goes === 'dog') dog(s, f, { talk: 0.7, lean: Math.sin(t * 24) * 0.12, wave: 0.4 + 0.4 * Math.sin(t * 24), point: 0.4 - 0.4 * Math.sin(t * 24) })
