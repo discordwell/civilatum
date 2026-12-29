@@ -1,0 +1,146 @@
+import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Actor, type LooseKind, type Site, type State } from '../../types'
+import { board, card, carton, page, rough, sheet, word } from './card'
+import { flat, type FlatDef } from './flat'
+import { TOP } from './ground'
+import { cutout, round, type P2 } from './shape'
+
+// What the rooms of CAR GAME (1) are made of. The game sets them down in its lanes, the island where the arrow has swept them
+// together: the same functions.
+
+// ---- the wall
+
+/** Boxes with a word on them, 1.6 wide, 1.2 high, 1.2 deep, their front to +x. */
+export const BOX: V3 = [0.6, 0.6, 0.8]
+export const box = (text: string, seed = 0, mass = 0.1): LooseKind => ({
+  id: `box ${text} ${seed}`, shape: 'box', half: BOX, mass, bounce: 0.14, noise: 'card', back: 25,
+  draw(s) {
+    const tint: RGB = seed === 1 ? rough : seed === 2 ? mix3(card, hex(0xe8a96c), 0.4) : card
+    carton(s, [BOX[0] - 0.01, BOX[1] - 0.01, BOX[2] - 0.01], tint)
+    const f = turned([0, 0, 0], 0)
+    for (const back of [false, true]) word(s, turn(page(f, [back ? -BOX[0] - 0.002 : BOX[0] + 0.002, -0.05, 0], back), (seed - 1) * 0.05), text, 0.42, undefined, 1.3)
+  },
+})
+/** A page turned a little, as a tired hand holds it. */
+export const turn = (f: ReturnType<typeof page>, a: number): ReturnType<typeof page> => {
+  const [c, n] = [Math.cos(a), Math.sin(a)]
+  return { ...f, x: add(mul(f.x, c), f.y, n), y: add(mul(f.y, c), f.x, -n) }
+}
+export const BRICKS: readonly LooseKind[] = [box('BRICK', 0), box('BRICK', 1), box('BRICK', 2)]
+
+/**
+ * A wall of boxes, its middle at (x, z), looking along `yaw`: `wide` boxes across and `high` up. `other` puts another box in a
+ * place of its own, counted from the bottom left.
+ */
+export function wall(site: Site, x: number, z: number, yaw: number, { wide = 10, high = 4, y = TOP, other = () => null }: {
+  wide?: number; high?: number; y?: number; other?: (across: number, up: number) => LooseKind | null
+} = {}): void {
+  const f = turned([x, y, z], yaw)
+  for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) {
+    const at = atIn(f, [0, 0, -(i - (wide - 1) / 2) * BOX[2] * 2])
+    const k = (i * 7 + j * 5) % 3
+    site.loose(other(i, j) ?? BRICKS[k], at[0], at[2], { abs: true, y: y + BOX[1] * (2 * j + 1), yaw })
+  }
+}
+
+// ---- the water
+
+export interface Cloth { id: string; x0: number; x1: number; z0: number; z1: number; y?: number }
+export const sea: RGB = hex(0x3f8fe6)
+/** How high the cloth lies there, now: somebody shakes it at one end. */
+export const wave = (c: Cloth, x: number, z: number, t: number): number => {
+  const edge = Math.min(1, (x - c.x0) / 1.5, (c.x1 - x) / 1.5, (z - c.z0) / 1.2, (c.z1 - z) / 1.2)
+  return 0.05 + Math.max(0, edge) * (0.1 + 0.09 * Math.sin(x * 0.7 - t * 2.1 + Math.sin(z * 0.6)) + 0.05 * Math.sin(x * 1.7 + z * 0.9 - t * 3.3))
+}
+/** A blue cloth, laid on the plate, with its word on it. `inside` says whether somebody is in it. */
+export function water(site: Site, c: Cloth, text = 'WATER'): void {
+  const y = c.y ?? TOP
+  site.draw((s) => s.quad([c.x0, y + 0.03, c.z0], [c.x0, y + 0.03, c.z1], [c.x1, y + 0.03, c.z1], [c.x1, y + 0.03, c.z0], [0, 1, 0], sea, 0), { solid: 'only', floor: 'cloth' })
+  const mid: V3 = [(c.x0 + c.x1) / 2, y, (c.z0 + c.z1) / 2]
+  site.actor<{ in: number }>({
+    id: c.id, at: mid, wakes: Math.max(90, (c.x1 - c.x0) / 2 + 60), seen: 320,
+    begin: () => ({ in: 0 }),
+    step(me, s) { me.in = inside(c, s) ? me.in + 1 : 0 },
+    draw(_, sink, s) { cloth(sink, c, y, s.tick / 60, text) },
+  })
+}
+export const inside = (c: Cloth, s: State): boolean => {
+  const [x, y, z] = s.ride.at
+  return x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && y < (c.y ?? TOP) + 0.5 && !s.fall && !s.ride.air
+}
+function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
+  const [nx, nz] = [Math.round((c.x1 - c.x0) / 1), Math.max(4, Math.round((c.z1 - c.z0) / 1.3))]
+  const p = (i: number, j: number): V3 => {
+    const [x, z] = [c.x0 + ((c.x1 - c.x0) * i) / nx, c.z0 + ((c.z1 - c.z0) * j) / nz]
+    return [x, y + wave(c, x, z, t), z]
+  }
+  s.room(nx * nz * 6)
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const [a, b, d, e] = [p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j)]
+    const [dx, dz] = [(e[1] - a[1]) * (nx / (c.x1 - c.x0)), (b[1] - a[1]) * (nz / (c.z1 - c.z0))]
+    const k = Math.hypot(dx, 1, dz)
+    const hem = j === 0 || j === nz - 1 || i === 0 || i === nx - 1
+    const tint = hem ? mix3(sea, [1, 1, 1], 0.35) : mix3(sea, [1, 1, 1], Math.max(0, (a[1] - y - 0.17) * 1.2))
+    s.quad(a, b, d, e, [-dx / k, 1 / k, -dz / k], tint, STUFF.cloth)
+  }
+  // The word lies on it and goes up and down with it.
+  const from = s.n
+  word(s, { o: [(c.x0 + c.x1) / 2, 0, (c.z0 + c.z1) / 2], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, text, Math.min(4, (c.z1 - c.z0) * 0.5), hex(0x123a78))
+  for (let i = from; i < s.n; i += 10) s.data[i + 1] = y + 0.03 + wave(c, s.data[i], s.data[i + 2], t)
+}
+
+// ---- the town
+
+export const HOUSES = ['HOUSE', 'HOUSE', 'SHOP', 'HOUSE', 'OTHER SHOP', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE'] as const
+/** The front of a house: a gable, and its word; what else a house has is drawn on with the same pen. */
+export function houseFront(s: Sink, wide: number, high: number, text: string, seed = 0, door?: { wide: number; high: number }): void {
+  const f = turned([0, 0, 0], 0)
+  const eaves = high * 0.7
+  const [r, l] = [wide / 2, -wide / 2]
+  const top: P2[] = seed % 3 === 1 ? [[r, high], [l, high]] : seed % 3 === 2 ? [[r, high], [0.2, high], [0.1, eaves + 0.4], [l, eaves + 0.4]] : [[r, eaves], [0, high], [l, eaves]]
+  const hole: P2[] | null = door ? [[door.wide / 2, 0], [door.wide / 2, door.high], [-door.wide / 2, door.high], [-door.wide / 2, 0]] : null
+  const outline: P2[] = hole ? [[l, 0], hole[3], hole[2], hole[1], hole[0], [r, 0], ...top] : [[l, 0], [r, 0], ...top]
+  board(s, f, outline)
+  for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, eaves * (door ? 0.72 : 0.5), 0], back), text, Math.min(1.5, wide / text.length), undefined, wide * 0.9)
+}
+/** One house after the other along a line: each takes the next one with it. */
+export function town(site: Site, id: string, at: readonly { x: number; z: number; yaw: number }[], more: Partial<FlatDef> = {}): void {
+  at.forEach(({ x, z, yaw }, i) => {
+    const next = at[i + 1]
+    const text = HOUSES[i % HOUSES.length]
+    site.actor(flat({
+      id: `${id}.${i}`, at: [x, TOP, z], yaw, wide: 7, high: 8, draw: (s) => houseFront(s, 7, 8, text, i), stop: Math.PI / 2 - 0.045,
+      ...(next && { next: { id: `${id}.${i + 1}`, far: Math.hypot(next.x - x, next.z - z) } }), ...more,
+    }))
+  })
+}
+
+// ---- the sun
+
+/** A disc of cardboard, 9 m across; `bite` 1: the shark has had its share. */
+export function sunDisc(s: Sink, f = turned([0, 0, 0], 0), bite = 0): void {
+  const gold = hex(0xffc52e)
+  const whole = round(0, 0, 4.5, 28)
+  const a = bite ? whole.filter(([x, y]) => !(Math.hypot(x - 3.6, y - 2.4) < 2)) : whole
+  cutout(s, f, a, { thick: 0.3, front: gold, back: card, edge: hex(0xfff0c4), stuff: STUFF.card })
+  for (let i = 0; i < 12; i++) {
+    const [c, n] = [Math.cos(i * 0.5236 + 0.2), Math.sin(i * 0.5236 + 0.2)]
+    if (bite && Math.hypot(c * 5.3 - 3.6, n * 5.3 - 2.4) < 2.6) continue
+    const p = (r: number, w: number): P2 => [c * r - n * w, n * r + c * w]
+    cutout(s, f, [p(4.75, -0.55), p(6, 0), p(4.75, 0.55)], { thick: 0.2, front: hex(0xff9d1f), edge: hex(0xfff0c4), stuff: STUFF.card })
+  }
+  word(s, page(f, [0.16, 0, 0]), 'SUN', 1.9)
+}
+
+// ---- walls, signs, trees
+
+/** A flat with nothing but its word on it. */
+export function wallFlat(site: Site, id: string, at: V3, yaw: number, wide: number, high: number, text = 'WALL', more: Partial<FlatDef> = {}): void {
+  const outline = sheet(wide, high, at[0] * 3 + at[2])
+  site.actor(flat({ id, at, yaw, wide, high, ...more, draw(s) {
+    const f = turned([0, 0, 0], 0)
+    board(s, f, outline)
+    for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, high * 0.5, 0], back), text, Math.min(high * 0.4, wide / text.length), undefined, wide * 0.85)
+  } }))
+}
+export type Rooms = Actor

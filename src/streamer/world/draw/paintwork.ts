@@ -5,13 +5,14 @@ import { STUFF, type Floor, type Paint, type World } from '../types'
 
 /** Floors by their number in Land.floor, in the order of the type. */
 export const FLOORS: readonly Floor[] = ['plate', 'grass', 'dirt', 'sand', 'mud', 'road', 'stone', 'wood', 'metal', 'card', 'paper', 'cloth',
-  'rubber', 'ice', 'glass']
+  'rubber', 'ice', 'glass', 'wet', 'cloud']
 /** What each is drawn with, and its colour when nobody gives it one. */
 export const SOIL: Readonly<Record<Floor, readonly [stuff: number, tint: RGB]>> = {
   plate: [STUFF.studs, hex(0xaeb9c6)], grass: [STUFF.grass, hex(0x86cf4b)], dirt: [STUFF.dirt, hex(0xd9a066)], sand: [STUFF.sand, hex(0xf7dc9a)],
   mud: [STUFF.dirt, hex(0x8a5a44)], road: [STUFF.road, hex(0x6f7391)], stone: [STUFF.stone, hex(0xb9b4bd)], wood: [STUFF.wood, hex(0xe0954f)],
   metal: [STUFF.metal, hex(0x9ab0c9)], card: [STUFF.card, hex(0xd0a271)], paper: [STUFF.paper, hex(0xf7f1e3)], cloth: [STUFF.cloth, hex(0xe8697a)],
   rubber: [STUFF.road, hex(0x3f4260)], ice: [STUFF.glass, hex(0xc5ecfa)], glass: [STUFF.glass, hex(0xbfe6ee)],
+  wet: [STUFF.sand, hex(0xd9b877)], cloud: [STUFF.matt, hex(0xffffff)],
 }
 
 /** Points of this for one step of the land. */
@@ -38,11 +39,21 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
     const [a, b] = [Math.min(side - 1.001, u / FINER), Math.min(side - 1.001, v / FINER)]
     const [i, j] = [Math.floor(a), Math.floor(b)], k = j * side + i
     const y = (land.y[k]! * (1 - a + i) + land.y[k + 1]! * (a - i)) * (1 - b + j) + (land.y[k + side]! * (1 - a + i) + land.y[k + side + 1]! * (a - i)) * (b - j)
+    // Roads are laid by land/build.ts, not by the map's paint: their edge is where the metres to it pass through 0.
+    if (land.road) {
+      const of = [k, k + 1, k + side, k + side + 1]
+      const far = (land.road[k]! * (1 - a + i) + land.road[k + 1]! * (a - i)) * (1 - b + j) + (land.road[k + side]! * (1 - a + i) + land.road[k + side + 1]! * (a - i)) * (b - j)
+      if (far < 0) {
+        const at = of.reduce((q, r) => (land.road![r]! < land.road![q]! ? r : q))
+        return { floor: FLOORS[land.floor[at]!]!, tint: [land.tint[at * 3]!, land.tint[at * 3 + 1]!, land.tint[at * 3 + 2]!] }
+      }
+    }
+    const steep = Math.hypot(land.y[k + 1]! - land.y[k]!, land.y[k + side]! - land.y[k]!) / cell
     for (const p of map.places) if (p.paint && Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz) {
-      const own = p.paint(x, z, y)
+      const own = p.paint(x, z, y, steep)
       if (own) return own
     }
-    return map.paint(x, z)
+    return map.paint(x, z, y, steep)
   }
   const floorAt = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
   const corner = [0, 0, 0, 0]

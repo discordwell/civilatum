@@ -1,14 +1,13 @@
 import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, face, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, wheat, white } from '../../../roll/props/kit'
 import { grandmaHead, skin } from '../../../roll/props/family'
-import { umbrella } from '../../../roll/props/storm'
 import type { LiftPose } from '../pose'
 
 // Grandma. She wants to the beach, today, and she is dressed for it: a rubber ring round her waist, a folded deck chair under
 // her arm. On top of fourteen hats she sits as in a bus and knits.
 
 /** She is drawn 3 m tall and set down smaller: Lift.size. */
-export const GRANNY = 0.6
+export const GRANNY = 0.76
 
 const steel = hex(0xdfe6f2)
 
@@ -23,9 +22,24 @@ function arm(s: Sink, body: Frame, side: number, hand: V3, bend = 0.25): void {
   puff(s, at(body, hand), [0.19, 0.19, 0.17], skin, 8)
 }
 
-/** Whoever she points at gets a finger as long as a hand. */
-function finger(s: Sink, body: Frame, hand: V3, way: V3): void {
-  line(s, body, hand, [hand[0] + way[0] * 0.5, hand[1] + way[1] * 0.5, hand[2] + way[2] * 0.5], 0.075, skin, 6)
+/** Held at its handle, up along y. Shut it is a lance in red and white, open a roof. */
+function parasol(s: Sink, f: Frame, open: number): void {
+  line(s, f, [0, -0.35, 0], [0, 2.5, 0], 0.05, wheat, 6)
+  puff(s, at(f, [0, 2.56, 0]), [0.09, 0.12, 0.09], gold, 7, 1)
+  puff(s, at(f, [0.07, -0.38, 0]), [0.14, 0.08, 0.07], wheat, 6)
+  const n = 12
+  const r = 0.17 + 1.25 * open, low = 0.75 + 0.95 * open
+  const p = (i: number, k: number): V3 => {
+    const a = (i / n) * tau
+    // Three points down each rib, bowed when it is open.
+    const u = k / 3
+    return atIn(f, [Math.cos(a) * r * Math.sin(u * tau / 4), 2.42 - (2.42 - low) * (open > 0.3 ? u * u * 0.9 + u * 0.1 : u), Math.sin(a) * r * Math.sin(u * tau / 4)])
+  }
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const c = i % 2 ? white : red
+    face(s, p(i + 1, k), p(i, k), p(i, k + 1), p(i + 1, k + 1), c)
+    if (open > 0.3) face(s, p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), c)
+  }
 }
 
 function ring(s: Sink, f: Frame, up = 0): void {
@@ -90,7 +104,7 @@ export function granny(s: Sink, p: LiftPose): void {
   } else if (p.does === 'waits' || walks) {
     chair(s, at(body, [-0.74, 0.32, 0.12], 0.2, 0.25, 0.22))
     arm(s, body, -1, [-0.72, 0.2, 0.45], 0.1)
-    if (p.wave) arm(s, body, 1, [0.72 + Math.sin(now * 10) * 0.3, 1.72, 0.25], 0.12)
+    if (p.wave) arm(s, body, 1, [1.02 + Math.sin(now * 10) * 0.28, 1.78, 0.2], 0.1)
     else arm(s, body, 1, nod > 0.3 ? [0.24, 0.62, 0.72] : [0.52, -0.05, 0.42], 0.2)
   } else if (cross) {
     arm(s, body, 1, [-0.12, 0.42, 0.62], 0.32)
@@ -99,22 +113,19 @@ export function granny(s: Sink, p: LiftPose): void {
     arm(s, body, 1, [0.72, -0.05, 0.35], 0.15)
     arm(s, body, -1, [-0.72, -0.05, 0.35], 0.15)
   } else if (worry > 0.12) {
-    // It wobbles: up with the feet, up with the umbrella.
+    // It wobbles: up with the feet, and the parasol opens over her head.
     const k = Math.min(1, worry * 3)
-    const hand: V3 = [0.25, 0.75 + 0.35 * k, 0.45]
-    arm(s, body, 1, hand, 0.1)
+    arm(s, body, 1, [0.25, 0.75 + 0.35 * k, 0.45], 0.1)
     arm(s, body, -1, [-0.15, 0.7 + 0.35 * k, 0.5], 0.15)
-    umbrella(s, at(body, [0.12, 0.6 + 0.3 * k, 0.42], 0, 0, -0.15 + p.lean), k)
+    parasol(s, at(body, [0.12, 0.75 + 0.35 * k, 0.45], 0, 0.7 * (1 - k), -0.15 + p.lean), k)
   } else if (p.wrong > 0.5) {
     arm(s, body, 1, [-0.1, 0.36, 0.62], 0.3)
     arm(s, body, -1, [0.12, 0.28, 0.6], 0.3)
   } else {
-    // The whole arm along the road, and with the other she holds the wool.
-    const way: V3 = [0.08, 0.16 + 0.03 * Math.sin(now * 5), 1]
-    const reach = p.point === null ? 0.5 : 1.28
-    const hand: V3 = [0.42 + way[0], 0.72 + way[1] * reach, way[2] * reach]
-    arm(s, body, 1, hand, 0.02)
-    finger(s, body, hand, way)
+    // The parasol along the road like a lance, and with the other hand she holds the wool.
+    const jab = p.point === null ? 0 : 0.12 * Math.max(0, Math.sin(now * 5)) ** 3
+    arm(s, body, 1, [0.5, 0.72, 0.62 + jab], 0.06)
+    parasol(s, at(body, [0.52, 0.76, 0.66 + jab], 0.06, tau / 4 - 0.34, 0), 0)
     const knit = Math.sin(now * 13) * 0.05
     arm(s, body, -1, [-0.34, 0.28 + knit, 0.62], 0.24)
     puff(s, at(body, [-0.3, 0.2, 0.72]), [0.24, 0.22, 0.22], teal, 8)

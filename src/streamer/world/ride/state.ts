@@ -16,7 +16,7 @@ export const still = (): Required<Input> => ({ drive: 0, lean: 0, jump: false, s
 
 export const newWheel = ({ at, yaw }: Spot): Wheel => ({
   kind: 'wheel', at, yaw, v: 0, side: 0, vy: 0, turn: 2.1, lean: 0, leanV: 0, up: [0, 1, 0], floor: 'plate', air: 0, crouch: 0,
-  radius: 1, danger: 0, shift: 0, wet: 0, lip: 0, wait: null, help: 0, trouble: 0, stuck: 0,
+  radius: 1, danger: 0, shift: 0, wet: 0, lip: 0, wait: null, help: 0, trouble: 0, stuck: 0, nudge: 0,
 })
 
 export function create(w: World, o: Begin): State {

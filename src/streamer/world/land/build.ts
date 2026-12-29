@@ -7,7 +7,7 @@ import { deck } from './bridge'
 import { diceOf, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
 
-// A World out of a MapDef, in slices: the generator yields after every 8 ms of work, so that the desk keeps moving. The same
+// A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
 
 /** Still shapes are cut into squares of this size, to be drawn only where one looks. */
@@ -43,7 +43,7 @@ interface Pile { place: number; data: Float32Array; n: number; low: number[]; hi
 export function* buildWorld(map: MapDef): Generator<void, World, void> {
   let began = performance.now()
   const rest = function* (): Generator<void, void, void> {
-    if (performance.now() - began < 8) return
+    if (performance.now() - began < 6) return
     yield
     began = performance.now()
   }
@@ -95,9 +95,10 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   const dry = new Float32Array(side * side).fill(9)
   for (const { box: [x0, z0, x1, z1] = [-map.half, -map.half, map.half, map.half], y, inside } of map.waters ?? []) {
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + map.half) / cell)))
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++)
-      if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - y
-    yield* rest()
+    for (let j = on(z0); j <= on(z1); j++) {
+      for (let i = on(x0); i <= on(x1); i++) if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - y
+      yield* rest()
+    }
   }
   for (const _ of dig(land, road, lines, dry)) yield* rest()
 
@@ -127,13 +128,19 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
     // Four classes of `seen` are enough: each is a list of its own to draw.
     const far = [120, 260, 500, 900].find((m) => m >= seen) ?? 900
     const three = FLOATS * 3
+    const d = s.data
+    let [ix, iz] = [NaN, NaN]
+    let pile: Pile | undefined
     for (let i = 0; i < s.n; i += three) {
-      const d = s.data
-      const [x, z] = [(d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3, (d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3]
-      const key = `${place} ${far} ${Math.floor(x / BLOCK)} ${Math.floor(z / BLOCK)}`
-      let pile = piles.get(key)
-      if (!pile) piles.set(key, pile = { place, data: new Float32Array(three * 64), n: 0, low: [Infinity, Infinity, Infinity],
-        high: [-Infinity, -Infinity, -Infinity], seen: far })
+      const x = Math.floor((d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3 / BLOCK)
+      const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
+      if (!pile || x !== ix || z !== iz) {
+        ;[ix, iz] = [x, z]
+        const key = `${place} ${far} ${x} ${z}`
+        pile = piles.get(key)
+        if (!pile) piles.set(key, pile = { place, data: new Float32Array(three * 64), n: 0, low: [Infinity, Infinity, Infinity],
+          high: [-Infinity, -Infinity, -Infinity], seen: far })
+      }
       if (pile.n + three > pile.data.length) {
         const more = new Float32Array(pile.data.length * 2)
         more.set(pile.data)
@@ -226,8 +233,10 @@ export function* buildWorld(map: MapDef): Generator<void, World, void> {
   }
 
   const blocks: Block[] = []
-  for (const p of piles.values()) blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
-  yield* rest()
+  for (const p of piles.values()) {
+    blocks.push({ place: p.place, low: p.low as unknown as V3, high: p.high as unknown as V3, data: p.data.slice(0, p.n), seen: p.seen })
+    yield* rest()
+  }
   const work = solidIn(land, shell)
   let solid = work.next()
   while (!solid.done) {

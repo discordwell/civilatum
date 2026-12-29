@@ -3,6 +3,7 @@ import { clamp, ease, mix, TAU } from '../../roll/math'
 import { at, blue, gold, ink, lathe, line, orange, puff, red, sides, teal, tri, violet,
   white } from '../../roll/props/kit'
 import { cone } from '../../roll/props/road'
+import { lastSaid } from '../ride/moments'
 import type { Frame, Hat, Sink, State, V3 } from '../types'
 import { part, scale, size, zero } from './frame'
 
@@ -42,6 +43,10 @@ export function registerHats(hats: readonly Hat[]) {
   for (const hat of hats) collection.set(hat.id, hat)
 }
 registerHats(samples)
+/** A hat by its name; one that nobody has drawn yet is one of the samples, always the same. */
+export const hatOf = (id: string): Hat => collection.get(id) ?? samples[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % samples.length]
+/** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
+export const LANDS = 24
 
 // Each hat leaves in its own direction. It lands at the foot of the stack and takes
 // a second, smaller leap up to its own moving perch as the ones below it arrive.
@@ -72,8 +77,10 @@ function loose(f: Frame, s: State, i: number, k: number) {
 export function tower(m: Sink, s: State, lid: Frame) {
   const base = scale(lid, 1 / size)
   let o = base.o
-  for (let i = 0; i < s.hats.length; i++) {
-    const hat = collection.get(s.hats[i]) ?? samples[i % samples.length]
+  const flies = lastSaid(s, 'hat')
+  const n = s.hats.length - Number(!!flies && s.tick - flies.tick < LANDS && s.hats.at(-1) === flies.what)
+  for (let i = 0; i < n; i++) {
+    const hat = hatOf(s.hats[i])
     let shape = shapes.get(hat)
     if (!shape) {
       shape = part(m => hat.draw(m))

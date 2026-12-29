@@ -27,7 +27,7 @@ export const WHEEL = {
   half: 0.42,
   /** The highest kerb it rolls up, and how fast it is lifted when one comes from the side. */
   climb: 0.38,
-  lift: 7,
+  lift: 3,
   /** It is let down this much in a tick before it counts as in the air. */
   stick: 0.02,
 }
@@ -37,6 +37,8 @@ export const DRIVE = {
   push: 7.2,
   top: 8.4,
   back: 3,
+  /** Rolling back down something steep. */
+  backMost: 11,
   brake: 4.6,
   /** Hands off: he trots to a stop, and stands still on anything flatter than `holds`. */
   coast: 2,
@@ -44,6 +46,8 @@ export const DRIVE = {
   /** How much of its weight pulls it down a slope, and up one holds it back. */
   down: 0.8,
   up: 0.56,
+  /** The steeper it is, the more: from 28 degrees on up to all of it. */
+  steep: 1.05,
   /** Faster than he can trot, the air slows it by this much a second. */
   drag: 0.58,
   max: 18,
@@ -108,7 +112,12 @@ export const JUMP = {
   grace: 0.16,
 }
 
+/** Letting go of Space where a slope begins to rise pushes him on instead of up: m/s, and how hollow the ground has to be. */
+export const PUMP = { by: 1.9, hollow: 0.2 }
+
 export const LAND = {
+  /** Just short of a deck its edge still catches him, so far below it. */
+  lip: 0.6,
   /** What it does to the lean it lands with, and what a landing at 10 m/s adds to it. */
   calm: 0.75,
   jolt: 1.6,
@@ -128,12 +137,32 @@ export const WALL = {
   along: 7,
 }
 
+export const SEA = {
+  /** How deep it swims, in radii: the cheese a log; and with the ring round it. */
+  draft: 1.05,
+  ring: 0.72,
+  /** His fastest, on the log and in the ring. */
+  log: 3,
+  boat: 5,
+  /** Seconds under water before the ring blows itself up, and how long that takes. */
+  under: 0.6,
+  blow: 0.45,
+  /** In less water than this the ring flies off. */
+  off: 0.55,
+  /** Hands off, in the ring: the way home, in m/s. */
+  home: 1.5,
+  /** At a cliff he pushes so long, and flies so far above it. */
+  push: 0.7,
+  over: 2,
+}
+export const SKY = { from: 170, fast: 31, steer: 11 }
+
 /** How a floor holds, brakes and shakes: grip 0 to 1, drag 0 to 1 of his top speed, shake at 8 m/s. */
 export const FLOOR: Record<Floor, { grip: number; drag: number; shake: number }> = {
   plate: { grip: 1, drag: 0, shake: 0 },
   grass: { grip: 1, drag: 0.08, shake: 0.3 },
   dirt: { grip: 1, drag: 0.03, shake: 0.3 },
-  sand: { grip: 0.8, drag: 0.3, shake: 0.2 },
+  sand: { grip: 0.75, drag: 0.4, shake: 0.2 },
   mud: { grip: 0.5, drag: 0.38, shake: 0.2 },
   road: { grip: 1, drag: 0, shake: 0 },
   stone: { grip: 1, drag: 0.05, shake: 2.6 },
