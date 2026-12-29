@@ -1,5 +1,7 @@
 import type { Place, Road, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
+import { buildCones } from './cones'
+import { crowd, seatsOf } from './crowd'
 import { buildGate } from './gate'
 import { buildJetty } from './jetty'
 import { GRID, paintRoad } from './marks'
@@ -39,12 +41,15 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     buildStands(site)
     buildTrees(site)
     buildJetty(site, race ? 2 : 1)
-    site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
-    if (!race) site.actor(racers)
     site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
     site.spot('start', ...flat(trackAt(...GRID[4])))
     site.spot('view', 212, 107, 0.1)
     site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+    site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
+    if (race) return
+    site.actor(racers)
+    site.actor(crowd(seatsOf(site)))
+    buildCones(site)
   },
 })
 export const rally = rallyPlace()
