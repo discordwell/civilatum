@@ -177,7 +177,7 @@ const still = new Sink()
 const [name, keys, every, cols = '4', start = '0'] = process.argv.slice(2)
 const s: State = create(w, { ride: game.ride, seed: Number(process.env.SEED ?? 1), bugs: (process.env.BUGS ?? '').split(',').filter(Boolean) })
 const r = (s.game = game.begin(s, w, Number(process.env.LEVEL ?? 0), process.env.KEPT ? JSON.parse(process.env.KEPT) : undefined)) as Run
-if (process.env.FROM === 'river') afloat(r, s)
+if (process.env.FROM === 'river') afloat(r, s, 9)
 const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
 const shots: Uint8Array[] = []
 const sink = new Sink()

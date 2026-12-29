@@ -221,14 +221,15 @@ function west(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
 export const top = (r: Run, c: Car) => seats(r, frameOf(c), sagOf(r)).at(-1)!
 export const roofOf = (c: Car) => atIn(frameOf(c), SEAT)
 
-/** For the page and the checks: Greg sits, and they float. */
-export function afloat(r: Run, s: State): void {
+/** For the checks: Greg sits, with so many of the herd on him, and they float. */
+export function afloat(r: Run, s: State, friends = 0): void {
   const c = s.ride as Car
   const p = drift.at(22, 0)
   c.at = [p.x, WATER - DEEP, p.z]
   c.yaw = p.yaw
-  Object.assign(r.oxen[0]!, { where: 'rides', at: c.at })
-  Object.assign(r, { tower: [0], team: [], most: 1, off: 99, room: 1 })
+  const up = r.oxen.map((_, i) => i).filter((i) => i <= Math.min(friends, r.round.herd))
+  for (const i of up) Object.assign(r.oxen[i]!, { where: 'rides', at: c.at })
+  Object.assign(r, { tower: up, team: [], most: up.length, off: 99, room: 1 })
   r.float.d = 22
   s.held = 'trailWest'
   toss(r.pegs, 0.8)
