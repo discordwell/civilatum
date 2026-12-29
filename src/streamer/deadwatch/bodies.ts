@@ -113,7 +113,9 @@ const SEAT_LEAN = -0.16
 /** Metres from the seat to where he stands when he is up. */
 export const RISE_M = 0.92
 
-/** A swimmer's head with the water it pushes: little of him is to be seen, so a shot that close beside it counts (docs/balance-log.md). */
+/** In the water he is so much larger, to the eye and to a shot: it is all one sees of him. */
+export const SWIM_SIZE = 1.33
+/** And his head with the water it pushes: a shot that close beside it counts (docs/balance-log.md). */
 const SWIM_HEAD = 0.27
 
 /** Before a window one bends down to it: radians, by how far into the office he is (office.ts WINDOWS). */
@@ -182,7 +184,7 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
     // Flat in the water, and only the head and a little of the back look out of it.
     const bob = 0.035 * Math.sin(g.gait * 4)
     const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h - under, z: z + fz * ahead * size + fx * side })
-    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, 0), neck: on(-0.02, 0.05 + bob), head: on(0.14, 0.15 + bob) }, headR: SWIM_HEAD * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
+    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, 0), neck: on(-0.02, 0.05 + bob), head: on(0.14, 0.15 + bob) }, headR: SWIM_HEAD * size, bodyR: 0.2 * SWIM_SIZE * size, legR: 0.17 * SWIM_SIZE * size, yaw: g.yaw, u }
   }
   const sin = Math.sin(lean)
   const cos = Math.cos(lean)

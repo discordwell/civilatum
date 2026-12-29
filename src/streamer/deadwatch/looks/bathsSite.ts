@@ -1,5 +1,5 @@
 // The baths in Codex's paint: white tiles, green water with lamps in it, and a hall that echoes.
-import { BATHS, CHAIR, EDGE, LANES, POOL, WATER } from '../baths'
+import { BATHS, CHAIR, EDGE, LANES, POOL, RIM, WATER } from '../baths'
 import type { Frame } from '../look'
 import {
   X, Y, Z, alloy, brass, builder, cream, dark, ink, iron, lettered, max, mul, notice, oak, red, rgb, sides, sin, v, type Parts, type RGB,
@@ -44,7 +44,7 @@ function station(q: Quads) {
     box(cx + s * (w / 2 - .16), EDGE + .012, cz, .36, .03, d + .04, sea, 2)
     box(cx, EDGE + .012, cz + s * (d / 2 - .16), w + .04, .03, .36, sea, 2)
   }
-  const [x0, x1, z0, z1] = [POOL.x0 + .3, POOL.x1 - .3, POOL.z0 + .3, POOL.z1 - .3]
+  const [x0, x1, z0, z1] = [POOL.x0 + RIM, POOL.x1 - RIM, POOL.z0 + RIM, POOL.z1 - RIM]
   q.quad(v(x0, WATER, z0), v(x1, WATER, z0), v(x1, WATER, z1), v(x0, WATER, z1), Y, sea, 23)
   // Ropes between the lanes, with floats on them.
   for (let i = 1; i < LANES; i++) {

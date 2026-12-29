@@ -4,7 +4,7 @@
 // once, over the edge that is nearest. And nobody runs here, or he slips: you as well. Pure, and stepped by the engine.
 import { GHOULS } from './bodies'
 import type { Ghoul, GhoulKind } from './bodies'
-import { CHAIR, EDGE, LANES, POOL, laneX } from './baths'
+import { CHAIR, EDGE, LANES, POOL, RIM, laneX } from './baths'
 import { between, pick, rand } from './dice'
 import { DT, hardness, lastRound, mostIn, runnerShare, sizeNow, tell, wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
@@ -142,6 +142,9 @@ const nearest = (g: Ghoul): Edge => {
   return ways.reduce((a, b) => (toEdge(g, b).far < toEdge(g, a).far ? b : a))
 }
 
+/** Whoever is shot while he swims swallows half the pool: a hit counts for so many (docs/balance-log.md). */
+export const GULPS = 3
+
 /** Metres a second in the water: breaststroke, and the crawl of the quick ones. */
 const speed = (g: Ghoul): number => (g.kind === 'runner' ? 2.2 : g.kind === 'brute' ? 0.95 : 0.85 * g.pace)
 const OVER_SEC: Record<GhoulKind, number> = { walker: 1.3, runner: 0.8, brute: 1.9 }
@@ -152,10 +155,19 @@ const FLEES = 1.9
 const GRIP = 0.7
 
 /** The way straight to an edge, and metres to it. */
-function toEdge(g: Ghoul, edge: Edge): { dx: number; dz: number; far: number } {
+function toEdge(g: { x: number; z: number }, edge: Edge): { dx: number; dz: number; far: number } {
   if (edge === 'south') return { dx: 0, dz: 1, far: POOL.z1 - g.z }
   if (edge === 'north') return { dx: 0, dz: -1, far: g.z - POOL.z0 }
   return edge === 'west' ? { dx: -1, dz: 0, far: g.x - POOL.x0 } : { dx: 1, dz: 0, far: POOL.x1 - g.x }
+}
+
+/** The big one's gun floats, and drifts to the nearest edge, where one can reach it from the tiles. */
+export function floatStep(l: { x: number; z: number }): void {
+  const { dx, dz, far } = (['south', 'north', 'west', 'east'] as const).map((e) => toEdge(l, e)).reduce((a, b) => (b.far < a.far ? b : a))
+  if (far <= RIM) return
+  const go = Math.min(1.1 * DT, far - RIM)
+  l.x += dx * go
+  l.z += dz * go
 }
 
 /** To his lane, in, up and down, and out: none of it has anything to do with you. True while it goes on. */

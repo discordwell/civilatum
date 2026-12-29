@@ -14,6 +14,7 @@ import {
   sin, smooth, tar, v, wood, GLYPHS, SHEET, blood, blueSteel, placed, Batch, type Parts, type RGB, type V,
 } from './kit'
 import type { Site } from './site'
+import { spout } from './water'
 
 const vert = `
 layout(location=0) in vec3 pos;
@@ -556,7 +557,9 @@ const mul3 = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k]
 interface Impact {
   t: number
   at: V
-  normal: V | null
+  /** The way out of the wall it is in. */
+  into: 'flesh' | 'water' | V
+  shutter?: boolean
 }
 
 const FONT = '900 72px "Archivo Variable"'
@@ -646,10 +649,13 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
       // A repaint of a paused frame can carry the same burst of hits.
       if (now !== previous) for (const e of f.events) {
         if (e.type === 'swap') swapped = now
-        if (e.type === 'hit' || e.type === 'kill') impacts.push({ t: now, at: e.at, normal: null })
+        if (e.type === 'hit' || e.type === 'kill') impacts.push({ t: now, at: e.at, into: 'flesh' })
         if (e.type === 'shot') for (const h of e.hits) {
-          if (h.kind === 'solid') impacts.push({ t: now, at: h.at, normal: h.normal })
+          if (h.kind === 'water') impacts.push({ t: now, at: h.at, into: 'water' })
+          if (h.kind === 'solid') impacts.push({ t: now, at: h.at, into: h.normal, shutter: h.solid?.kind === 'shutter' })
         }
+        // They go up, and the holes in them with them.
+        if (e.type === 'lunch') impacts.splice(0, impacts.length, ...impacts.filter((a) => !a.shutter))
       }
       previous = now
       while (impacts.length > 64 || (impacts.length && now - impacts[0].t > 8)) impacts.shift()
@@ -693,9 +699,14 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
       }
       for (const a of impacts) {
         const t = now - a.t
-        const n = a.normal
+        if (a.into === 'water') {
+          spout(b, a.at, t)
+          continue
+        }
+        const n = a.into === 'flesh' ? null : a.into
         if (n) {
-          b.rod.limb(add(a.at, n, -.005), add(a.at, n, .042), .055, .059, n.x ? Z : X, tar)
+          // A hole, flat in the wall: anything thicker is a peg to whoever sees it from the side.
+          b.rod.limb(add(a.at, n, -.005), add(a.at, n, .008), .055, .059, n.x ? Z : X, tar)
           if (t < .32) {
             const r = .15 + t * 1.1
             const k = .19 * (1 - t / .32)

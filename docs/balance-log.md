@@ -30,6 +30,25 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: whoever plays and does not type gets on by half. Typing is still worth twice as much, and it is money that sets the pace of whoever types all the time.
 - **Measured** (`scripts/balance/streamer-allow.ts`, 32 seeds each, without the button and with it): `person` publishes on day 12.1 and 11.8, `beginner` 15.4 and 15.7, `average` 13.3 and 12.4, `keys` 13.0 and 12.5. Questions a minute from day 3 on 0.51 and 0.15 (`person`), 0.45 and 0.16 (`beginner`). Bugs
   found 21.5 and 22.3, crashes a run 2.8 and 4.3. At power 0.6 `average` was 2.1 days sooner, at 0.7 2.7 (24 seeds).
+## 2026-12-29: whoever is shot in the pool goes under, and from day 8 the office calls by two
+
+- **What** (`src/streamer/deadwatch/swim.ts`, `bodies.ts`, `queue.ts`): a hit on somebody who swims counts for 1 -> 3 (`GULPS`): one shot anywhere does for a walker or a quick one, five for a big one (were 14). His back is as wide to a shot as it is drawn (0.2 m -> 0.27). A big one's shotgun floats to the edge at 1.1 m/s; it stayed where he was shot,
+  and in the middle of the pool nobody could get it. In the office numbers come every 3.1 s less 0.4 a round, no quicker than 1.1 s (3 less 0.25, 1.3), and a match that begins with ten or more, as from day 8 on, calls two at a time in its first round (one).
+- **Why**: a check found 3 of 24 pairs of hand and place more than a tenth off the depot. In the baths' late rounds the fifteen shells of the first round went at swimmers seven metres off, and those they hit swam on: an ordinary hand's perf there was 0.29, and 0.41 in the depot. In the office's late rounds everybody came singly to a loaded shotgun, and the careless hand's first
+  life was 23 s long with 4.4 kills; 15 s and 2.3 in the depot.
+- **Expect**: the same pay everywhere. The hands' perf (as `deadwatch-aim.ts` measures it, 200 seeds, good to 0.003), careless to pro:
+
+  | | round 2, pistol | round 4, shotgun |
+  |---|---|---|
+  | depot | 0.121 0.275 0.302 0.481 0.761 0.811 | 0.136 0.348 0.378 0.567 0.809 0.854 |
+  | office, before | 0.118 0.266 0.286 0.447 0.701 0.756 | 0.165 0.330 0.365 0.529 0.751 0.793 |
+  | office, now | 0.117 0.269 0.295 0.457 0.727 0.778 | 0.157 0.349 0.376 0.550 0.780 0.823 |
+  | baths, before | 0.109 0.260 0.288 0.466 0.768 0.819 | 0.135 0.309 0.339 0.527 0.788 0.835 |
+  | baths, now | 0.111 0.275 0.318 0.516 0.767 0.805 | 0.144 0.334 0.374 0.577 0.797 0.834 |
+
+  Within a tenth but for one: the careless hand in the office's late rounds, 0.02 or 15% more (21% before). There everybody comes to its one window, and it need not aim; calls twice as fast did not change that.
+- **What happened**:
+
 ## 2026-12-29: Streamer Mode, what the second three strangers changed
 
 - **Letters** (`INBOX.dawn` 2 to 4 -> 1 to 2, `firstSec` 12 to 30 -> 25 to 50, `INBOX.counts`): with those that have a cause four to seven lay there every
