@@ -2,8 +2,9 @@
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State } from '../../types'
-import { game, type Evening } from '.'
+import type { Evening } from './evening'
 import * as go from './go'
+import { rules as game } from './rules'
 
 const level = Number(process.argv[2] ?? 0)
 const w = buildNow(game.maps!(level))
