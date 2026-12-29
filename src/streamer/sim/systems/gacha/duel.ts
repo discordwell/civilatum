@@ -3,12 +3,12 @@
 // puts between his face and the player (gacha/duel/tell.ts), and at DUEL.closes he closes the shop. It is worth chat and
 // no money: what a called ball pays is dealt as every other's. (user, 2026-12-14) "Gacha Gamblor costs money."
 import { showOn } from '../../../gacha/bigwin'
-import { sideOf } from '../../../gacha/board'
+import { FALL_SEC, sideOf } from '../../../gacha/board'
 import { CLOSING } from '../../../gacha/duel/times'
 import { deal, reads } from '../../../gacha/engine'
 import type { GachaDrop, Side } from '../../../gacha/types'
 import type { GameState } from '../../types'
-import { emit } from '../../util'
+import { clamp, emit } from '../../util'
 import { bump, interestRate, openMoment } from '../audience'
 import { light } from '../lights'
 
@@ -21,8 +21,12 @@ export const DUEL = {
   afterSec: 3.2,
   /** He calls the next one in the rhythm of the last: so long before that is down it counts, and goes as soon as it is. */
   earlySec: 0.6,
-  /** The first balls anybody calls are read off his eyes alone; with the next one he shows his teeth. */
+  /**
+   * The first balls anybody calls are read off his eyes alone; with the next one he shows his teeth. Till so many calls his face is always
+   * right: until 2026-12-29 it could be wrong the moment one had learned to read it, and that felt like a cheat and not like a bad liar.
+   */
   plain: 3,
+  honest: 10,
   /** The two arrows stand beside his face for so many calls; then they come with Alt, as every key here. */
   arrows: 10,
   /** From this many in a row on, every right call is worth so much interest, and losing it is a groan. */
@@ -52,8 +56,8 @@ export interface DuelState {
   /** The last call this stream, and when he closed the shop, at clock sec. */
   calledAt: number | null
   closedAt: number | null
-  /** When a run was over: at the ball that broke it, or as the shutter goes up over somebody new. */
-  endedAt: number | null
+  /** The last run that was over, and when: at the ball that broke it, or as the shutter goes up over somebody new. */
+  ended: { at: number; run: number } | null
   /** The side he has called for the ball after the one that still falls. */
   early: Side | null
   /** How often he has been closed today: who stands there now. And yesterday: he does not want to talk about it. */
@@ -61,7 +65,7 @@ export interface DuelState {
   closedYesterday: number
 }
 
-export const newDuel = (): DuelState => ({ run: 0, best: 0, longest: 0, calls: 0, calledAt: null, closedAt: null, endedAt: null, early: null, closed: 0, closedYesterday: 0 })
+export const newDuel = (): DuelState => ({ run: 0, best: 0, longest: 0, calls: 0, calledAt: null, closedAt: null, ended: null, early: null, closed: 0, closedYesterday: 0 })
 
 const since = (s: GameState, at: number | null): number => (at === null ? Infinity : s.clock.sec - at)
 
@@ -71,9 +75,21 @@ export const shut = (s: GameState): boolean => since(s, s.gacha.duel.closedAt) <
 /** Somebody calls the balls: Claude holds the lever still and watches. */
 export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.waitSec
 
-/** He has `least` in a row and goes on, or one looks at what became of it: nobody takes the machine away from him now. */
-export const onARun = (s: GameState, least = 2): boolean =>
-  shut(s) || (s.gacha.duel.run >= least && since(s, s.gacha.duel.calledAt) < DUEL.waitSec) || since(s, s.gacha.duel.endedAt) < DUEL.afterSec
+/** He has `least` in a row and goes on, or one looks at what became of so many: nobody takes the machine away from him now. */
+export function onARun(s: GameState, least = 2): boolean {
+  const { run, calledAt, ended } = s.gacha.duel
+  return shut(s) || (run >= least && since(s, calledAt) < DUEL.waitSec) || (ended !== null && ended.run >= least && since(s, ended.at) < DUEL.afterSec)
+}
+
+/**
+ * One has seen what the last ball he called did to Gamblor: for as long as that takes if a run ended with it, else for less the longer (`late`,
+ * in seconds) something else has been waiting. Whoever calls one after the other leaves no more than a second between two.
+ */
+export function lookedAt(s: GameState, late: number): boolean {
+  const { calledAt, ended } = s.gacha.duel
+  const broke = ended !== null && calledAt !== null && ended.at >= calledAt
+  return since(s, calledAt) - FALL_SEC >= DUEL.afterSec * (broke ? 1 : clamp(1 - late / 12, 0.2, 1))
+}
 
 /** From three in a row on chat has eyes for nothing else, and what else the day has going on waits (happening/, chat/stage.ts). */
 export const gripped = (s: GameState): boolean => s.audience.share.gacha > 0 && onARun(s, DUEL.from)
@@ -98,8 +114,8 @@ export function callEarly(s: GameState, side: Side): void {
 /** A ball has left: what he shows for the next one, while the player is new to it. */
 export function teach(s: GameState): void {
   const { duel, machine } = s.gacha
-  if (duel.calls < DUEL.plain) machine.tell = deal(machine, 'plain')
-  else if (duel.calls === DUEL.plain) machine.tell = deal(machine, 'lies')
+  if (duel.calls >= DUEL.honest) return
+  machine.tell = deal(machine, duel.calls < DUEL.plain ? 'plain' : duel.calls === DUEL.plain ? 'lies' : 'honest')
 }
 
 export function noteCall(s: GameState): void {
@@ -118,7 +134,7 @@ export function judge(s: GameState, d: GachaDrop): void {
   const right = calledRight({ ...d, call })
   const was = g.run
   g.run = right ? was + 1 : 0
-  if (!right && was > 1) g.endedAt = s.clock.sec
+  if (!right && was > 0) g.ended = { at: s.clock.sec, run: was }
   g.best = Math.max(g.best, g.run)
   g.longest = Math.max(g.longest, g.run)
   const seen = s.audience.share.gacha > 0
@@ -142,10 +158,10 @@ export function judge(s: GameState, d: GachaDrop): void {
 /** He has had enough. */
 function close(s: GameState): void {
   const g = s.gacha.duel
+  g.ended = { at: s.clock.sec + CLOSING.open, run: g.run }
   g.run = 0
   g.closed++
   g.closedAt = s.clock.sec
-  g.endedAt = s.clock.sec + CLOSING.open
   emit(s, { type: 'gacha/closed', times: g.closed })
   const seen = openMoment(s, { kind: 'closed', valence: 1, size: DUEL.closedSize, source: 'gacha', n: g.closed })
   if (!seen) return

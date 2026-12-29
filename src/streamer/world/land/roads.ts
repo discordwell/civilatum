@@ -146,6 +146,17 @@ export function lay(road: Road, laid: Laid, ground: (x: number, z: number) => nu
   return { road, over, half: Float32Array.from(flat, (q) => q[3]), bank: Float32Array.from(flat, (q) => q[4]), at: flat.map(([x, z], i): V3 => [x, y[i], z]) }
 }
 
+/** Where the next piece of a road is gone it ends straight across: that point, on from `k` (-1: back, 1: on) and not far; or -1. */
+function torn(line: Line, k: number, way: -1 | 1): number {
+  for (let i = k; Math.abs(i - k) < 9 && i >= 0 && i < line.at.length; i += way) if (line.over[i + way] === 2) return i
+  return -1
+}
+function beyond(line: Line, end: number, way: -1 | 1, x: number, z: number): boolean {
+  if (end < 0) return false
+  const [p, q] = [line.at[end], line.at[end - way]]
+  return (x - p[0]) * (p[0] - q[0]) + (z - p[2]) * (p[2] - q[2]) > 0
+}
+
 /** Digs the roads into the land, all at once so that they flow into each other, and paints them. `dry` is how high each point lies
  * over the river there: a road must not fill it up. */
 export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: readonly Line[], dry: Float32Array): Generator<void, void, void> {
@@ -164,18 +175,25 @@ export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: 
       const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
       const long = dx * dx + dz * dz || 1
       const reach = Math.max(line.half[k], line.half[k - 1]) + BANK
+      const [start, end] = [torn(line, k - 1, -1), torn(line, k, 1)]
       const from = (p: number, q: number) => Math.max(0, Math.ceil((Math.min(p, q) - reach + half) / cell))
       const to = (p: number, q: number) => Math.min(side - 1, Math.floor((Math.max(p, q) + reach + half) / cell))
       const [i0, i1, j1] = [from(a[0], b[0]), to(a[0], b[0]), to(a[2], b[2])]
       for (let j = from(a[2], b[2]); j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const [x, z] = [i * cell - half - a[0], j * cell - half - a[2]]
-        const u = clamp((x * dx + z * dz) / long)
-        const d = Math.sqrt((dx * u - x) ** 2 + (dz * u - z) ** 2)
+        const along = (x * dx + z * dz) / long
+        const u = clamp(along)
+        // Past where it is torn off only its last piece counts, as steep as it was.
+        const past = beyond(line, start, -1, x + a[0], z + a[2]) || beyond(line, end, 1, x + a[0], z + a[2])
+        if (past && start !== k - 1 && end !== k) continue
+        // From the torn edge, on its whole width.
+        const d = past ? line.half[k] + Math.hypot((along - u) * Math.sqrt(long), Math.max(0, Math.abs(x * dz - z * dx) / Math.sqrt(long) - line.half[k]))
+          : Math.sqrt((dx * u - x) ** 2 + (dz * u - z) ** 2)
         const at = j * side + i
         if (d >= dist[at] || d > reach) continue
         if (dist[at] === Infinity) seen.push(at)
         dist[at] = d
-        lift[at] = mix(a[1], b[1], u)
+        lift[at] = mix(a[1], b[1], past ? along : u)
         wide[at] = mix(line.half[k - 1], line.half[k], u)
         lean[at] = mix(line.bank[k - 1], line.bank[k], u) * Math.sign(x * dz - z * dx) * Math.min(d, wide[at])
       }
@@ -220,7 +238,8 @@ export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: 
         paintAt(land, at, { floor: 'stone' })
         continue
       }
-      const how = lines[owner[at]].road.paint ?? ROAD
+      const { paint: how = ROAD, kept } = lines[owner[at]].road
+      if (kept) (land.kept ??= new Uint8Array(all))[at] = 1
       paintAt(land, at, typeof how === 'function' ? how(x, z) : how)
     }
     if (j % 12 === 0) yield

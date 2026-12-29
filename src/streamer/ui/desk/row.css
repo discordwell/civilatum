@@ -319,6 +319,19 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.sm-place .job b:has(.pct) {
+  display: flex;
+  gap: 0.4em;
+}
+.sm-place .job .of {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sm-place .job .pct {
+  flex: none;
+  color: var(--sm-text-2);
+}
 .sm-place .job em {
   flex: none;
   font-style: normal;
@@ -449,6 +462,9 @@
 }
 .sm-desk[data-pointer] .sm-place.came:hover .tm-tools {
   display: flex;
+}
+.sm-desk[data-pointer] .sm-place.came:not(.armed) .tm-tools {
+  pointer-events: none;
 }
 /* No half letters over or under them: his words go, and in a narrow card, where the switches are two lines, so does the name. */
 .sm-desk[data-pointer] .sm-place.came:hover .now {

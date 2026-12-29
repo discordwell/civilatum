@@ -41,7 +41,7 @@ const LANE = 1.7
 /** How high his ball flies where the road is gone, and how high he does. */
 const HOPS = { ball: 5.2, his: 2.6 }
 /** Up there it lies beside the way to the gate, on the mountain's side: on the way itself it stood before whoever came up. */
-const ASIDE = -5.8
+const ASIDE = -9.4
 const DT = 1 / 60
 /** He gets his hat for it only if he has pushed so many metres. */
 const EARNED = 90

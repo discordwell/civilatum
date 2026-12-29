@@ -1,6 +1,6 @@
 import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import type { Actor, Site, State, V3 } from '../../../types'
-import { ACTS, hard, rampHalf, refereeOf, shove } from './acts'
+import { ACTS, hard, pace, rampHalf, refereeOf, shove } from './acts'
 import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
 import { gateOf } from '../gate'
@@ -34,7 +34,8 @@ export function breezeOf(s: State): Breeze {
   const me = refereeOf(s)
   if (me?.act !== K || me.off) return { side: 1, blows: 0, scraps: 0, t: 0 }
   const age = (s.tick - me.since) / 60 - 0.3
-  const n = Math.max(0, Math.floor(age / T.every)), t = age - n * T.every
+  const every = T.warns + T.blows + (T.every - T.warns - T.blows) / pace(s) ** 2
+  const n = Math.max(0, Math.floor(age / every)), t = age - n * every
   const end = T.warns + T.blows
   return { side: WAYS[n % WAYS.length]!, t, scraps: ease(t / 0.2) * (1 - ease((t - end + 0.2) / 0.3)), blows: ease((t - T.warns) / 0.35) * (1 - ease((t - end) / 0.4)) }
 }

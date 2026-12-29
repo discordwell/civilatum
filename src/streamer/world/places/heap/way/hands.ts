@@ -4,7 +4,7 @@ import { onTrack } from '../ball'
 import { ACTS, actAt, refereeOf } from './acts'
 import { bounceOf, centre } from './bounce'
 import { gustOf } from './gusts'
-import { locate, ROUTE, yawOf } from './route'
+import { type Here, locate, ROUTE, yawOf } from './route'
 import { tyresOf } from './tyres'
 
 // What somebody sees who goes up here, and hands that do what is right: the autopilot has them, and the people of the check see with these eyes.
@@ -44,11 +44,24 @@ export function sees(s: State, knows = true): number | null {
 
 /** One act in so many he does not see it coming: the autopilot is not a machine. */
 const NAPS = 0.13
+/** From here on he does not want onto the ramp: past the bite in the terrace, so far inside, until the terrace is whole again. */
+const ROUND = { from: 249, there: 263, to: 285, aside: -7.4 }
+function round(s: State, here: Here): Input | null {
+  const r = s.ride
+  if (here.d > ROUND.to || Math.abs(here.aside) > 12 || Math.abs(r.at[1] - here.at[1]) > 6) return null
+  // He stands on the ramp, or before it: back down first.
+  if (here.aside > -4.6 && (here.d > ROUND.there || r.v < -0.3)) return { drive: -1 }
+  const to = ROUND.aside * clamp((here.d + 4 - ROUND.from) / (ROUND.there - ROUND.from))
+  const off = wrap(r.yaw - yawOf(onTrack(ROUTE, here.d + 1.5).go)) - Math.atan2(here.aside - to, 3)
+  return { drive: r.v > 4.2 ? 0 : 1, lean: Math.abs(off) > 0.06 ? Math.sign(off) : 0 }
+}
 /** The autopilot's keys as long as it is on the wide way and wants to go up. */
 export function goesUp(s: State): Input | null {
   const { ride: r } = s
   const here = r.kind === 'wheel' && !s.fall && !s.held ? locate(r.at, 8) : null
-  if (!here || here.d < 34 || here.d > 252 || Math.abs(here.aside) > 7 || Math.cos(r.yaw - here.yaw) < 0) return null
+  if (!here || here.d < 34 || Math.cos(r.yaw - here.yaw) < 0) return null
+  if (here.d > ROUND.from) return round(s, here)
+  if (Math.abs(here.aside) > 7) return null
   const me = refereeOf(s)
   const x = Math.sin((s.seed * 13 + (me?.since ?? 0)) * 12.9898) * 43758.5453
   return me && me.act === actAt(here.d) && x - Math.floor(x) < NAPS ? { drive: 1 } : { ...climbs(s), ...(here.d > 240 && r.v > 5.5 ? { drive: 0 } : null) }
@@ -74,7 +87,7 @@ export function climbs(s: State): Input | null {
 /** Whoever has been thrown off and still has not steered: which key would save him now, -1 A and 1 D, 0 neither. Null: he has found them. */
 export function needs(s: State): number | null {
   const me = refereeOf(s)
-  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.falls.some((n) => n > 0) || s.tick - me.steered < 60 * 60) return null
+  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.alone || s.tick - me.steered < 60 * 60) return null
   const off = sees(s)
   return off === null ? null : Math.abs(off) < 0.05 ? 0 : Math.sign(off)
 }

@@ -1,18 +1,30 @@
-import { add, box, hex, mix3, mul, type Sink, turned } from '../../../../deadwatch/ending/mesh'
-import { say } from '../../../ride'
+import { add, box, cross, hex, mix3, mul, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
-import type { Actor, Site, V3 } from '../../../types'
-import { ACTS, hard, lively } from './acts'
+import type { Actor, Site, State, V3 } from '../../../types'
+import { ACTS, hard, lively, pace, refereeOf } from './acts'
 import { pup } from './pup'
 import { beside, locate } from './route'
 
-// The last bit of the storm lives up here. It is glad that somebody has come, and keeps right over him. Where it has rained the road is slippery:
-// he slides where he leans.
+// The last bit of the storm lives up here. It is glad that somebody has come, and keeps right over him. Where it has rained the road is like ice: he slides where
+// he leans, and goes on sliding. And it has a cold, as the big one has (places/exit): it swells, ah, ah, and what comes then takes him along to the other side.
 
 const K = ACTS.findIndex((a) => a.id === 'cloud')
 const HOME = beside(ACTS[K]!.from + 9, -4.6, 1.6)
-const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.35, slides: 8, carries: 0.13, wet: 1.5, every: 7 }
+const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.1, slides: 7, carries: 0.13, wet: 1.7, every: 12 }
+/** Its sneeze, in seconds: from when he comes into the act; how long it swells; how long until it does so again. What it does to him: aside, and over. */
+const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 4.5, tips: 2.6 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
+/** How far it has swollen, 0 to 1, and how long ago it sneezed. */
+function cold(s: State): { ah: number; since: number } {
+  const me = refereeOf(s)
+  if (me?.act !== K || me.off) return { ah: 0, since: 9 }
+  const age = (s.tick - me.since) / 60 - COLD.first
+  const each = COLD.swells + COLD.calm / pace(s) ** 2
+  if (age < 0) return { ah: 0, since: 9 }
+  const t = age % each
+  return { ah: t < COLD.swells ? (t / COLD.swells) ** 0.7 : 0, since: t >= COLD.swells ? t - COLD.swells : age < each ? 9 : t + each - COLD.swells }
+}
 const cloud: Actor<Me> = {
   id: 'heap.way.cloud', at: [-14, 38, -36], wakes: 80, seen: 170, begin: () => ({ at: HOME, v: [0, 0, 0], yaw: 0.6, glad: 0, since: 0, flash: -99 }),
   step(me, s) {
@@ -25,21 +37,31 @@ const cloud: Actor<Me> = {
     // Before him and over him, its face to him, and it hops along on a spring.
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
     const by: V3 = comes ? [c * r.v, 0, -n * r.v] : [0, 0, 0]
-    const to: V3 = comes ? [r.at[0] + c * T.ahead - n * T.aside, r.at[1] + T.high, r.at[2] - n * T.ahead - c * T.aside] : HOME
+    // For a sneeze it comes down beside his head, on the mountain's side.
+    const { ah, since } = cold(s)
+    const [aside, high] = [T.aside + 2.2 * ah, T.high - 2.4 * ah]
+    const to: V3 = comes ? [r.at[0] + c * T.ahead - n * aside, r.at[1] + high, r.at[2] - n * T.ahead - c * aside] : HOME
     const [stiff, damp] = comes ? [46, 9.5] : [3, 3]
     me.v = [0, 1, 2].map((k) => me.v[k]! + ((to[k]! - me.at[k]!) * stiff - (me.v[k]! - by[k]!) * damp) / 60) as unknown as V3
     me.at = add(me.at, me.v, 1 / 60)
     const face = comes ? Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) : 0.6
     me.yaw += wrap(face - me.yaw) * 0.1
-    if (comes && s.tick - me.since > 60 && (s.tick - me.since) % 150 === 0) {
+    if (comes && since < 0.5 / 60) {
       me.flash = s.tick
-      say(s, 'thunder', 2, me.at, 0.4)
+      say(s, 'sneeze', 2, me.at, 0.6)
+      say(s, 'act', 2, me.at, 1, 'sneeze')
     }
     if (!comes || !here || here.d < ACTS[K]!.from || r.kind !== 'wheel' || r.air || s.fall) return
     // It rains on him.
     if (s.tick % T.every === 0 && Math.abs(here.aside) < 3.4) {
       const at = add(r.at, by, 0.12)
-      s.slick = [...(s.slick ?? []).filter((p) => s.tick < p.till), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
+      s.slick = [...(s.slick ?? []), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
+    }
+    const out = Math.sign(Math.cos(r.yaw - here.yaw) || 1)
+    if (since < 0.5 / 60) {
+      r.side += out * COLD.blows * hard(s, K)
+      knock(s, r, out * COLD.tips * hard(s, K))
+      r.help = 0
     }
     // On ice a lean is a slide: it shows at once, and there he goes.
     lively(s, r, 3)
@@ -50,10 +72,13 @@ const cloud: Actor<Me> = {
   draw(me, sink, s) {
     const t = s.tick / 60
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
-    for (const p of s.slick ?? []) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
+    for (const p of s.slick ?? []) if (p.till > s.tick) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
     const f = turned(me.at, me.yaw)
-    const size = 1.35
-    pup(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, { t, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6), flash: Math.max(0, 1 - (s.tick - me.flash) / 14) })
+    const { ah, since } = cold(s)
+    const choo = Math.max(0, 1 - since / 0.4)
+    const size = 1.35 * (1 + 0.24 * ah * (1 + 0.12 * Math.sin(t * 40) * ah) - 0.1 * choo)
+    pup(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, { t, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6), flash: Math.max(0, 1 - (s.tick - me.flash) / 14), ah, choo })
+    if (since < 0.6) spray(sink, me, him, since)
     if (me.glad < 0.2) return
     for (let i = 0; i < 46; i++) {
       const u = (i * 0.618 + s.tick * 0.03) % 1
@@ -63,13 +88,24 @@ const cloud: Actor<Me> = {
     }
   },
 }
+/** What it sneezes: a cone of drops out of its mouth, past him. */
+function spray(s: Sink, { at, yaw }: Me, him: V3, t: number): void {
+  const mouth = add(at, [Math.cos(yaw), -0.3, -Math.sin(yaw)], 1.6)
+  const way = unit(sub(him, mouth)), side = unit(cross(way, [0, 1, 0])), up = cross(side, way)
+  for (let i = 0; i < 40; i++) {
+    const a = i * 2.4, wide = Math.sqrt((i * 0.618) % 1), v = 11 + 7 * ((i * 0.37) % 1)
+    const d = v * t * (1 - 0.35 * t), r = wide * (0.25 + d * 0.3)
+    const p = add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 3 * t * t)
+    const k = (0.09 + 0.05 * (i % 3)) * (1 - t / 0.6)
+    box(s, { o: p, x: way, y: up, z: side }, [k * 3.2, k, k], i % 3 ? drop : shine, 3)
+  }
+}
 const drop = hex(0xcfeaff), wet = hex(0x4f629c), shine = hex(0xa9c4f2)
-/** A puddle that lies as the road lies. */
+let land: Site['land'] = () => 0
+/** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {
-  const here = locate(at)
-  const go = here?.go ?? [1, 0, 0]
-  const y = (x: number, z: number, up: number): V3 => [at[0] + x, at[1] + up + ((x * go[0] + z * go[2]) * go[1]) / (go[0] ** 2 + go[2] ** 2 || 1), at[2] + z]
-  for (const [k, c, up] of [[1, wet, 0.05], [0.62, shine, 0.07]] as const) for (let i = 0; i < 9; i++) {
+  const y = (x: number, z: number, up: number): V3 => [at[0] + x, land(at[0] + x, at[2] + z) + up, at[2] + z]
+  for (const [k, c, up] of [[1, wet, 0.06], [0.62, shine, 0.09]] as const) for (let i = 0; i < 9; i++) {
     const p = (j: number): V3 => {
       const a = (j % 9) * 0.698 + at[0], q = r * k * u * (0.86 + 0.22 * Math.sin((j % 9) * 2.3 + at[2]))
       return y(Math.cos(a) * q, Math.sin(a) * q * 0.86 + (k < 1 ? -0.2 : 0), up)
@@ -78,4 +114,7 @@ function puddle(s: Sink, at: V3, r: number, u: number): void {
     for (const v of [y(0, k < 1 ? -0.2 : 0, up), p(i + 1), p(i)]) s.corner(v[0], v[1], v[2], 0, 1, 0, c, 1)
   }
 }
-export const raining = (site: Site): void => site.actor(cloud)
+export function raining(site: Site): void {
+  land = site.land
+  site.actor(cloud)
+}

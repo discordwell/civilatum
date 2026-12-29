@@ -37,7 +37,7 @@ export function* names(site: Site): Generator<void, void, void> {
         const [d0, d1] = [HALF * ((2 * j) / m - 1), HALF * ((2 * (j + 1)) / m - 1)]
         // Torn off by hand at both ends.
         const tear = (x: number, d: number): number => (Math.abs(x) > WIDE - 0.01 ? x + Math.sin(d * 9 + b) * 0.16 : x)
-        s.quad(at(tear(x0, d0), d0), at(tear(x1, d0), d0), at(tear(x1, d1), d1), at(tear(x0, d1), d1), [0, 1, 0], ((i >> 1) * 7 + (j >> 1)) % 5 ? tape : worn, 27)
+        s.quad(at(tear(x0, d0), d0), at(tear(x1, d0), d0), at(tear(x1, d1), d1), at(tear(x0, d1), d1), [0, 1, 0], ((i >> 1) * 7 + (j >> 1)) % 5 ? tape : worn, 27 + KEPT)
       }
     }, { seen: 160 })
     site.draw((s) => {

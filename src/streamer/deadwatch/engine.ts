@@ -804,8 +804,11 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   pl.readyAt = s.t + gun.gap
   pl.firedAt = s.t
   pl.owedSec = 0
-  s.roundTotals.shots++
-  s.totals.shots++
+  // What goes into the wall once the round is won spoils nobody's hits (a newcomer's 54% became 47%, 2026-12-29).
+  if (s.phase === 'play') {
+    s.roundTotals.shots++
+    s.totals.shots++
+  }
   const near = aimingAt(s)
   const o = eyeOf(pl)
   const hits: ShotHit[] = []

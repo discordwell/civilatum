@@ -2,16 +2,17 @@
 // keyboard always works (SPEC section 6, item 1). While chat has focus, what the player types fills the line and
 // Enter has it said, word by word; a microphone's talking shows here too. A line worth saying is offered in grey, and
 // a shout-out's paints the name it goes to. The face keys (= and -) shout a word here for a moment, the way he would.
-// A call-out (T in a game) shows here as it is said, and so do the words typed over his face. A line offered for a name writes
-// itself, and is the loud thing.
+// A call-out (T in a game) shows here as it is said, and so do the words typed over his face. In the lesson a line
+// offered for a name writes itself, and is the loud thing; later it stands there for Enter, and what he types has the name before it.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
 import { SAY_TEXT } from '../../content/screens'
+import { lessonOf } from '../../sim/systems/intro'
 import { handsOnGame } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
 import { tDoes } from '../line'
 import { MicBars } from '../live/MicBars'
-import { calloutLine, exchangeNow, offered as writesItself, shoutLapsed, useSayLine } from '../say'
+import { calloutLine, exchangeNow, offered as writesItself, shoutLapsed, typesTo, useSayLine } from '../say'
 import { speaking } from '../senses/typed'
 import { onEvents, useGame } from '../store'
 import '../windows/chat/chat.css'
@@ -78,17 +79,21 @@ export function SayRow({ focused }: { focused: boolean }) {
   const says = called !== null || gone !== null || unsaid || saying !== null || offered
   // What is left of the offered line once its beginning is typed; any other words put it away.
   const rest = offer && offer.text.toLowerCase().startsWith(typed.toLowerCase()) ? offer.text.slice(typed.length) : ''
-  if (micOff && focused && offer && writesItself(s))
+  const to = typesTo(s)
+  // In the lesson any key writes it.
+  const teaches = micOff && lessonOf(s) !== null
+  if (focused && offer && (writesItself(s) || to) && (teaches || offer.to === s.chat.rainbow?.name))
     return (
       <div className="sm-say focus lesson" data-say data-unsaid={unsaid || undefined}>
         <span className="sm-say-line">
           <b className="sm-say-typed">
+            {!teaches && to && <><span className="sm-rb">{to}</span>{'! '}</>}
             <Painted text={typed} name={offer.to} />
           </b>
           <i className="sm-caret" />
-          <span>{rest}</span>
+          <span>{teaches ? rest : !unsaid && <Painted text={rest} name={offer.to} />}</span>
         </span>
-        <kbd className={`sm-cap${rest === '' ? ' ready' : ''}`}>{rest === '' ? SAY_TEXT.enter : SAY_TEXT.anyKey}</kbd>
+        <kbd className={`sm-cap${teaches && rest !== '' ? '' : ' ready'}`}>{teaches && rest !== '' ? SAY_TEXT.anyKey : SAY_TEXT.enter}</kbd>
       </div>
     )
   return (
@@ -113,7 +118,10 @@ export function SayRow({ focused }: { focused: boolean }) {
           </span>
         ) : unsaid ? (
           <>
-            <b className="sm-say-typed">{typed}</b>
+            <b className="sm-say-typed">
+              {to && <><span className="sm-rb">{to}</span>{'! '}</>}
+              {typed}
+            </b>
             {focused && <i className="sm-caret" />}
             {!elsewhere && <span>{rest}</span>}
           </>
@@ -146,6 +154,12 @@ export function SayRow({ focused }: { focused: boolean }) {
             {!focused && SAY_TEXT.goOn}
           </span>
         )
+      )}
+      {/* A stranger yelled into Claude's terminal, and he read everything again (2026-12-29): which key is the way here. */}
+      {live && !focused && !says && !talking && !shout && !elsewhere && !handsOnGame(s) && (
+        <span className="sm-say-key">
+          <kbd className="sm-key">{keyCap('chat')}</kbd>
+        </span>
       )}
       {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>

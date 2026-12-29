@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, evening: Gamblor's face is honest for the first ten calls
+
+- **What** (`DUEL.honest` in `sim/systems/gacha/duel.ts`): for the first ten calls of a run of the game his face is never wrong, with teeth or without. It was the first four; from then on one in seven was.
+- **Why**: a tester lost on the very next teeth after the ones that had taught him what they mean, while chat was telling him so: "a cheat and not a bad liar".
+- **Expect**: whoever has understood him in the first minute gets his first three or five in a row there. Nothing changes after that, nor for what a day brings in.
+## 2026-12-29, what three newcomers said of the first evening and of sponsors
+
+- **What**: while day 1 still teaches, viewers never go under the number it opened with, and interest does not fall while a lesson is up. After the lessons day 1 has 85 s left (`INTRO.restSec`, it was 30).
+  A sponsor who pays for seconds of something on stream counts on where he stopped: they ran back while it was off.
+- **Why**: all three watched 40,000 viewers become 33,000 while they did what the lesson said; two had just begun to play as midnight came; one saw a sponsor's 42 seconds become 25 because she played her own game.
+- **Expect**: a calmer first evening, about $3,000 more on it, and a few more kept deals.
+- **What happened**:
+
 ## 2026-12-29, later: a called ball is worth less, and shutting his shop stays worth it
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `LIGHTS.free`, `DART` in `gacha/duel/tell.ts`): a called ball counts to chat as 0.45 balls a second (0.65), 0.1 more for each right one from the third on (0.15), and each of those is 0.3 interest at once (0.4). While the shutter is down
@@ -63,6 +76,26 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-29, the way up again: the storm sneezes, the plate throws, and 1.0 is harder than the beta
+
+- **What** (`world/places/heap/way/`): the storm's ice holds a tenth of what a dry road does (0.35), and 0.95 s after it has begun to swell it sneezes him aside at 4.5 m/s, times what everything pushes; it swells
+  again a second later. The crooked plate leans him 1.1 (0.62), and its marbles hit. `pace` in `acts.ts`: in 1.0 what comes in a rhythm comes sooner as well, tyres every 1.84 s and not every 2.3, the breath between two
+  gusts, breezes and sneezes 0.64 as long. Upright he is over an edge only 2.3 m beside the road, where the ground drops, and not at 0.9. An act that has thrown somebody who does not steer three times throws him on
+  behind it, and the storm back to the canvases.
+- **Why**: a check of it: three taps got through the storm; nobody who touched a key fell off the plate; 1.0 went quicker than the beta; W alone fell off the third plank every 8 s for ever; and a save beside the road
+  ended in the parasol all the same.
+- **Expect**: the storm is the act one tells about. A first ascent of 1.0 takes ten seconds longer than one of the beta, with one or two more falls. Somebody who only watches W sees another joke every 25 s.
+- **Measured** (`way.check.ts`, 16 seeds, foot to ring; falls off an edge):
+
+  | | the beta | 1.0 |
+  |---|---|---|
+  | average hands | 52 s (45 to 65), 0.4 | 62 s (48 to 81), 1.2 |
+  | slow hands | 85 s (62 to 116), 4.9: plate 0.4, planks 0.7, tyres 0.3, gusts 0.3, canvases 0.5, storm 2.1, ramp 0.6 | 94 s (72 to 117), 6.3 |
+  | slow hands that look away (24 seeds) | 165 s, 11.9; 3 of them not in 4 minutes | |
+  | W alone (3 minutes, 10 seeds) | never; 26.5, plate 3.6, planks 2.9, tyres 1.3, gusts 3.0, canvases 5.2, storm 10.5 | |
+
+- **What happened**:
+
 ## 2026-12-29: the way up the mountain is a balancing act
 
 - **What** (`world/places/heap/way/`; how hard each act pushes stands in its file, `PUSH` and `FORCE` in `acts.ts` are for all): the road that led whoever held W to the top in 40 s is seven acts of about 30 m.
@@ -74,10 +107,10 @@ Who gets stuck: only somebody who says nothing, answers nobody, shows no face an
 
   | | time | falls | saves |
   |---|---|---|---|
-  | W alone | never, in 4 minutes | 31 | 0 |
-  | slow hands | 66 s (51 to 80) | 4.3 | 6.7 |
-  | average hands | 49 s (41 to 60) | 0.9 | 2.4 |
-  | slow hands that look away for a second or two | 164 s | 9 | |
+  | W alone | never, in 4 minutes | 30 | 0 |
+  | slow hands | 93 s (82 to 114) | 8.5, 4.8 of them off an edge | 11.3 |
+  | average hands | 52 s (47 to 63) | 1.5, 0.8 off an edge | 5.2 |
+  | slow hands that look away for a second or two (8 seeds) | 148 s (112 to 193) | 19, 12.5 off an edge | 10.5 |
 
   From the edge to rolling again: 3.0 s, at most 3.2.
 

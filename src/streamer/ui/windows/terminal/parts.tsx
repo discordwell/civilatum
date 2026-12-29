@@ -27,13 +27,29 @@ export const jobName = (s: GameState, t: Terminal): string => {
   const before = s.agents.terminals.filter((o) => o.id < t.id && featureOf(s, o) === f).length
   return before ? JOB_PARTS[f][Math.min(before, 3) - 1]! : FEATURES[f].name
 }
-/** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
+/** The same with how far it is, and over a sleeping Claude, who has just said something about what was before, what is next: two newcomers saw no link between a
+ * card's name and its words (2026-12-29). */
 export function headName(s: GameState, t: Terminal): string {
   const f = featureOf(s, t), name = jobName(s, t)
-  if (t.job || justDone(t) || !f) return name
+  if (!f) return name
   // Begun and not finished: how far it is. Whoever had sent two prompts for it saw no sign of either (a stranger, 2026-12-29).
   const { done } = s.build.features[f], pct = Math.floor((100 * done) / FEATURES[f].points)
-  return done > 0 && pct < 100 ? `${name}, ${pct}%` : `Next: ${name}`
+  // At work too: "Car, 1 s", and then he slept, and she thought that the car game was finished (a newcomer, 2026-12-29). A part of it has no share of its own.
+  if (t.job || justDone(t)) return pct < 100 && name === FEATURES[f].name ? `${name}, ${pct}%` : name
+  return done > 0 && pct < 100 ? `${name}, ${pct}%. Go on?` : `Next: ${name}`
+}
+
+/** That name as it stands on a card: where it is too long the name gives way and not how far it is. */
+export function Head({ text }: { text: string }) {
+  const [, name, pct] = /^(.*), (\d+%)$/.exec(text) ?? []
+  return pct ? (
+    <>
+      <span className="of">{name}</span>
+      <span className="pct">{pct}</span>
+    </>
+  ) : (
+    <>{text}</>
+  )
 }
 
 /** Claude on the bar of his prompt. */

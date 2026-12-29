@@ -50,6 +50,8 @@ export const wide: Road = {
   // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
   pull: (x, z) => (outAt(x, z) < 88 ? 0.06 : 1),
   gone: (x, z) => slid(bearing(x, z), outAt(x, z)) > 0.5,
+  // Where one may roll is there to be seen before the mountain has its colours: a newcomer was thrown off "the middle of a slope" (2026-12-29).
+  kept: true,
   paint(x, z) {
     // It begins on the plate's spoke, a little beside it, and there it is that road.
     if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
@@ -66,16 +68,21 @@ export const slopeAt = (y: number): number => TERRACE.r + ((TERRACE.y - y) * (FO
 
 /** Where the road has slid down the mountain, by bearings; there is nothing left but three planks (way/planks.ts), and four canvases (way/bounce.ts).
  * And how far out its middle was at both ends. */
-const SLIDES = [{ from: 37.5, to: 57.5, out: [79.7, 72.6] }, { from: 137.2, to: 169.5, out: [50.8, 43.4] }] as const
+const SLIDES = [{ from: 37.5, to: 58.8, out: [79.7, 72] }, { from: 137.2, to: 169.5, out: [50.8, 43.4] }] as const
+/** The slope behind its upper end is higher than the road was: it is cut away so much farther, or the last plank lies in the earth. */
+const CUT = 5
 /** 1 in the middle of that. */
-export function slid(b: number, r: number): number {
+export function slid(b: number, r: number, farther = 0): number {
   let most = 0
-  for (const { from, to, out } of SLIDES) if (b > from - 2 && b < to + 2) {
+  for (const { from, to, out } of SLIDES) if (b > from - 2 && b < to + farther + 2) {
     const off = Math.abs(r - mix(out[0], out[1], clamp((b - from) / (to - from))))
-    most = Math.max(most, rise(from - 1.5, from + 1, b) * (1 - rise(to - 1, to + 1.5, b)) * (1 - rise(7, 11, off)))
+    most = Math.max(most, rise(from - 1.5, from + 1, b) * (1 - rise(to + farther - 1, to + farther + 1.5, b)) * (1 - rise(7, 11, off)))
   }
   return most
 }
+
+/** Where the ground is lower for it, walls and all. */
+export const hollow = (x: number, z: number): boolean => slid(bearing(x, z), outAt(x, z), CUT) > 0.06
 
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {
@@ -85,7 +92,7 @@ export function land(x: number, z: number, y: number): number {
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - TERRACE.r) * rise(0, 10, FOOT.r - r)
   let own = r < TERRACE.r ? TERRACE.y : TERRACE.y - ((r - TERRACE.r) * (TERRACE.y - FOOT.y)) / (FOOT.r - TERRACE.r) + rough
   // And before the gate a bite is out of the terrace: the ramp goes over it.
-  own -= 4.4 * slid(b, r) + 7 * rise(243, 249, b) * (1 - rise(279, 286, b)) * rise(28, 31, r) * (1 - rise(35, 48, r))
+  own -= 4.4 * slid(b, r, CUT) + 7 * rise(243, 249, b) * (1 - rise(279, 286, b)) * rise(28, 31, r) * (1 - rise(35, 48, r))
   // The court before the screen, and the hollow in which it stands: under its case the land is flat, and close up to its sides again, so that
   // nobody rolls in between.
   own = mix(own, 7.2, (1 - rise(15.5, 18.5, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))

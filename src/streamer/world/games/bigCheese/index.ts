@@ -17,7 +17,7 @@ import * as painting from './paint'
 import * as rounds from './rounds'
 import { mountain } from '../../places/plate/green'
 import { bubble, toEye } from '../../isle/bubble'
-import { begin, bot, esc, FLAG, input, keep, key, marks, showing, step, type Rules } from './rules'
+import { begin, BLOWS, bot, esc, FLAG, input, keep, key, marks, showing, step, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
 
@@ -49,7 +49,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     if (!beta || Math.hypot(FLAG[0] - shot.at[0], FLAG[2] - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0
     // Large and in colour, whatever the mountain still is.
-    const f = turned([FLAG[0], FLAG[1], FLAG[2]], 0.6), k = 2.3
+    const f = turned(FLAG, BLOWS), k = 2.3
     kept(sink, () => {
       pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(1, t * 2.4))
       if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)

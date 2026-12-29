@@ -1896,12 +1896,15 @@ const SPAWN = [
   'WHY DOES IT START UP THERE', 'who put the spawn in the sky', 'HE SPAWNED IN THE SKY', 'claude is the start supposed to be there', 'is that a parachute or his tail',
   'the cheese is going to land on him', 'new game first thing u do is fall', 'you can see the whole trash from here', 'FLAP', 'aim for something soft',
 ]
+/** The small storm up there has a cold. */
+const SNEEZE = ['BLESS YOU', 'BLESS YOU PUPPY', 'gesundheit', 'IT SNEEZED HIM', 'cover your mouth storm', 'is he wet now', 'who gave the weather a cold']
 /** The seven acts of the way up the mountain: as he comes into one, and as it throws him off. */
-export const WAY_CHAT: Readonly<Record<ActId | 'spawn', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
   spawn: { comes: SPAWN, falls: SPAWN },
+  sneeze: { comes: SNEEZE, falls: SNEEZE },
   crooked: {
     comes: ['THE ROAD IS CROOKED', 'is my monitor tilted', 'who put a brick under that', 'follow the marbles', 'my kitchen table does this'],
-    falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN'],
+    falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN', 'A MARBLE DID THAT'],
   },
   planks: {
     comes: ['WHERE IS THE ROAD', 'its three planks', 'that barrel is doing so much work', 'MIDDLE MIDDLE MIDDLE', 'he is going to try it'],
@@ -1921,7 +1924,7 @@ export const WAY_CHAT: Readonly<Record<ActId | 'spawn', { readonly comes: readon
   },
   cloud: {
     comes: ['PUPPY', 'ITS SO HAPPY TO SEE HIM', 'can we keep it', 'THE TAIL IS A LIGHTNING BOLT', 'it is raining on him because it LIKES him', 'somebody gave the storm a name i hope'],
-    falls: ['IT DIDNT MEAN TO', 'look at its FACE', 'wet floor sign when', 'it is still wagging', 'down, storm. DOWN'],
+    falls: ['IT DIDNT MEAN TO', 'look at its FACE', 'wet floor sign when', 'it is still wagging', 'down, storm. DOWN', 'he got sneezed off a mountain', 'cause of fall: achoo'],
   },
   ramp: {
     comes: ['NO RAILS', 'who signed off on this plank', 'why did the music stop', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
@@ -4662,6 +4665,15 @@ export const SHOUTOUT_SAY: readonly string[] = [
   'shout out {name}, absolute legend',
   'thank you {name}, W chatter',
   'wait, {name}? {name}! what is up',
+  '{name}! get in here',
+  '{name} is here. everybody act normal',
+  'is that {name}? sit down, sit down',
+  '{name}! I was just talking about you',
+  'somebody give {name} a chair',
+  '{name}, how are you still awake',
+  '{name}! you are late. I love you',
+  'big {name}. huge {name}',
+  'okay {name} is here, we can start',
 ]
 
 /**

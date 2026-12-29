@@ -22,7 +22,7 @@ export const rules: Game<Evening> = {
   holds: (r) => r.paused || r.phase === 'title',
   key: (r, key, s) => press(r, key, s),
   bot,
-  goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
+  goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'ducks happy' }),
   linger: LINGER,
   eye,
   look: (r) => light(r, longOf(r.round) / 60),

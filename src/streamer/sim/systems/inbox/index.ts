@@ -613,8 +613,7 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
       if (share[d.source] >= d.share && bet) {
         d.run += dt
         if (d.run >= d.seconds - 1e-9) settle(s, d, true)
-      } else if (d.run > 0) d.run = Math.max(0, d.run - dt)
-      else if (now > d.startBy) missDeal(s, d)
+      } else if (d.run === 0 && now > d.startBy) missDeal(s, d)
       return
     }
     case 'offAir':
@@ -647,9 +646,9 @@ function missDeal(s: GameState, d: Deal): void {
   emit(s, { type: 'inbox/dealMissed', def: d.def })
 }
 
-/** Putting `source` on the stream now loses a deal: one that keeps it off, or one that counts the seconds of another. */
+/** Putting `source` on the stream now loses a deal: one that keeps it off, or one that needs nearly all that is left of the day for the seconds of another. */
 export const breaksDeal = (s: GameState, source: Source): boolean =>
-  s.inbox.deals.some((d) => (d.kind === 'offAir' && d.source === source) || (d.kind === 'onAir' && d.run > 0 && d.source !== source))
+  s.inbox.deals.some((d) => (d.kind === 'offAir' && d.source === source) || (d.kind === 'onAir' && d.run > 0 && d.source !== source && CLOCK.liveSec - s.clock.sec < d.seconds - d.run + INBOX.dealSlackSec))
 
 /** Token spend this second, kept for the last minute: $70 within one minute sends the spend alert. */
 function burn(s: GameState, amount: number): void {

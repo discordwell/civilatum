@@ -180,7 +180,8 @@ export function usePlaytest<S extends PlayState>(
       // The game's, whatever it ends there: the desk round it would pause the stream.
       if (k === 'Escape') e.stopPropagation()
       if (e.repeat) return
-      if (k === 'b') run.current.reported = true
+      // Alt+B is the desk's: whoever kept the parrot with it had reported a bug as well (a newcomer, 2026-12-29).
+      if (k === 'b' && !e.altKey && !e.ctrlKey && !e.metaKey) run.current.reported = true
       if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
       if (k === 'Enter' && mayLeave(s)) s.closing!.tick = s.tick
       g.onKey?.(k, s, e)

@@ -4,6 +4,7 @@
 import type { FeatureId } from '../../../builds'
 import { termOf } from '../../../sim/systems/agents'
 import type { LineKind, Terminal } from '../../../sim/systems/agents/types'
+import { NOBODY_LOOKS } from '../../../content/coding'
 import type { MomentKind } from '../../../content/coding'
 import { complete } from '../../../sim/systems/build'
 import type { GameEvent, GameState } from '../../../sim/types'
@@ -107,6 +108,9 @@ export function onAgentsEvent(ev: GameEvent, s: GameState): void {
       if (ev.term !== undefined) finished.set(ev.term, { feature: ev.feature, ...now(s) })
       return
     }
+    case 'guests/leave':
+      if (!s.agents.fast) for (const t of s.agents.terminals) if (t.job) flashes.set(t.id, { id: nextId++, head: `${ev.guest.toUpperCase()} LEFT`, line: NOBODY_LOOKS[(t.id - 1) % NOBODY_LOOKS.length]!, tone: 'wait', ...now(s) })
+      return
     case 'agents/refused':
       if (ev.term !== null) refusals.set(ev.term, { why: ev.why, ...now(s) })
       else toast({ title: ev.why, tone: 'wait' })

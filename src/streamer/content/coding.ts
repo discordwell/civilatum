@@ -2654,6 +2654,9 @@ export const JOB_PARTS: Readonly<Record<FeatureId, readonly [string, string, str
   menus: ['Buttons', 'Credits', 'Are You Sure?'],
 }
 
+/** Whoever was on the call has gone, and with them the hurry: the seconds on all cards had jumped from 45 to 70, and nothing said why (a newcomer, 2026-12-29). */
+export const NOBODY_LOOKS: readonly string[] = ['I was showing off. This is how fast I am.', 'Nobody is looking. I can walk again.', 'That was my running. I have put it away.', 'Good. My legs hurt. I have four.']
+
 /** What each of them has to say while the game he has built comes out. */
 export const LAUNCH_NOW: readonly string[] = ['I did the wheel. The round part.', 'Hello mom. That is my hole in it.', 'I will fix the rest tomorrow.', 'Can I put this on my wall?']
 

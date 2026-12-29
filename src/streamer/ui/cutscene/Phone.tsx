@@ -56,6 +56,11 @@ export function Phone() {
           <stop offset=".55" stopColor="#3b3f94" />
           <stop offset="1" stopColor="#8b3f8f" />
         </linearGradient>
+        <linearGradient id="nm-drop" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity=".88" />
+          <stop offset=".35" stopColor="#000" stopOpacity=".5" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
+        </linearGradient>
         <radialGradient id="nm-glow">
           <stop offset=".35" stopColor="#a9d8ff" stopOpacity=".5" />
           <stop offset="1" stopColor="#a9d8ff" stopOpacity="0" />
@@ -68,6 +73,28 @@ export function Phone() {
       </defs>
       <g className="nm-phone-camera">
         <rect x="-100" y="-100" width="1480" height="920" fill="#07080a" />
+        {/* The floor, far down: a black strip was only a hole in the picture (a newcomer at 1366 x 657, 2026-12-29). */}
+        <rect x={EDGE} y="-100" width="400" height="920" fill="#1a1719" />
+        <path d="M1000 44H1400M1000 214H1400M1000 384H1400M1000 554H1400M1140 -100V44M1246 44V214M1100 214V384M1210 384V554M1130 554V820" fill="none" stroke="#0b090b" strokeWidth="5" />
+        <g transform="rotate(-7 1240 560)">
+          <path d="M1092 414h-20M1092 446h-20M1092 478h-20M1092 510h-20M1092 542h-20M1092 574h-20M1092 606h-20M1092 638h-20M1092 670h-20M1092 702h-20" stroke="#8d7bb5" strokeWidth="5" strokeLinecap="round" />
+          <rect x="1092" y="398" width="420" height="440" rx="8" fill="#392a57" />
+          <path d="M1112 418h400v26h-374v400h-26z" fill="#6b4fa0" />
+          <path d="M1160 470h340M1160 506h340" stroke="#4e3b78" strokeWidth="10" />
+        </g>
+        {/* One slipper. The other one is a mystery. */}
+        <g transform="translate(1122 238) rotate(32)">
+          <ellipse cx="10" cy="14" rx="44" ry="92" fill="#000" opacity=".45" />
+          <path d="M-32 -34C-32 -78 32 -78 32 -34C32 0 25 20 27 48C28 92 -28 92 -27 48C-25 20 -32 0 -32 -34Z" fill="#8e2f43" stroke="#4e6c80" strokeWidth="9" />
+          <path d="M-30 13L-24 27L-17 9L-10 22L-4 6L3 20L9 6L15 22L21 9L27 27L31 13L0 -8Z" fill="#fff" />
+          <path d="M-38 -34C-38 -88 38 -88 38 -34C38 -14 35 2 31 14C14 1 -14 1 -31 14C-35 2 -38 -14 -38 -34Z" fill="#7d9db3" />
+          <path d="M0 -72Q13 -50 3 -30Q-12 -46 0 -72Z" fill="#5a788d" />
+          <circle cx="-20" cy="-26" r="7.5" fill="#fff" />
+          <circle cx="20" cy="-26" r="7.5" fill="#fff" />
+          <circle cx="-18" cy="-23" r="3.8" fill="#0b0d10" />
+          <circle cx="18" cy="-23" r="3.8" fill="#0b0d10" />
+        </g>
+        <rect x={EDGE} y="-100" width="230" height="920" fill="url(#nm-drop)" />
         <rect x="-100" y="-100" width={EDGE + 100} height="920" fill="url(#nm-desk)" />
         <path
           d={GRAIN}

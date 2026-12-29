@@ -598,6 +598,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
   handRef.current = auto === undefined ? 'none' : starved ? 'broke' : auto ? 'pulls' : 'rests'
   const logo = head && logoBy(box.w, head)
+  const sign = SIGN[guiseNow(props.duel, props.clock())]
+  const letters = Math.max(...sign.map((word) => word.length))
   const shut = isShut()
   const cap = (key: string) => caps && <kbd className="gg-cap">{key}</kbd>
   const refused = (count: SpinCount) => refusal?.count === count && <em>{refusal.text}</em>
@@ -624,13 +626,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {logo && (
           <div
             className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show ? ' gg-logo-off' : ''}`}
-            style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
+            // The new letters have to fit where the old ones hung, and both words are of one size.
+            style={{ fontSize: letters > LETTERS ? (logo.px * (LETTERS - 0.6)) / letters : logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
           >
-            {SIGN[guiseNow(props.duel, props.clock())].map((word) => (
-              // The new letters have to fit where the old ones hung.
-              <b key={word} style={word.length > LETTERS ? { fontSize: `${(LETTERS - 0.6) / word.length}em` } : undefined}>
-                {word}
-              </b>
+            {sign.map((word) => (
+              <b key={word}>{word}</b>
             ))}
           </div>
         )}
