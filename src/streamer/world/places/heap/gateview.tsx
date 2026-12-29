@@ -1,0 +1,37 @@
+import { create } from '../../../roll/engine'
+import { RollView } from '../../../roll/view'
+import type { Look, Shot, State } from '../../types'
+import { gateOf, IRIS, RING, type Gate } from './gate'
+import './gateview.css'
+
+/** From here on the climb's picture is made ready, so that nobody waits for it in the dark. */
+const READY = 34
+/** His face in the first picture of the climb, in shares of it. */
+const FACE = { x: 0.34, y: 0.42 }
+
+const nobody = create({ course: 'full' })
+
+export default function GateView({ s, shot, look }: { s: State; shot: Shot; look: Look }) {
+  const me = gateOf(s)
+  const [x, , z] = s.ride.at
+  if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return null
+  return <>
+    <div className="gate-climb" data-rests={!me.climb}>
+      <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
+    </div>
+    <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
+  </>
+}
+
+function Iris({ me, s, shot, calm }: { me: Gate; s: State; shot: Shot; calm: boolean }) {
+  const { iris } = me
+  if (!iris || calm) return null
+  const age = s.tick - iris.tick
+  // Open 1, shut 0.
+  const wide = age < IRIS.close ? 1 - (age / IRIS.close) ** 1.6 : age < IRIS.close + IRIS.dark ? 0 : ((age - IRIS.close - IRIS.dark) / IRIS.open) ** 1.6
+  const { w, h } = shot
+  const his = !me.climb && shot.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
+  const [x, y] = his ? [his.x, his.y] : [w * FACE.x, h * FACE.y]
+  const size = 2 * wide * Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
+  return <div className="gate-iris"><i style={{ left: x, top: y, width: size, height: size }} /></div>
+}

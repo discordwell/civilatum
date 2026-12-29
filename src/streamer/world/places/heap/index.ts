@@ -1,9 +1,11 @@
+import { lazy } from 'react'
 import type { Place, Site } from '../../types'
 import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { basket } from './basket'
-import { gate } from './gate'
+import { covers } from './gate'
 import { pads } from './pad'
+import { ramp } from './ramp'
 import { screen } from './screen'
 import { sketch } from './sketch'
 import { tape } from './tape'
@@ -23,6 +25,7 @@ export const heap: Place = {
     return { floor: 'paper', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.8).tint }
   },
   roads: [wide, gully],
+  Over: lazy(() => import('./gateview')), covers,
   *build(site: Site) {
     site.spot('foot', 0, 98, 90 * deg)
     site.spot('heap', 0, 98, 90 * deg)
@@ -39,6 +42,6 @@ export const heap: Place = {
     tape(site)
     yield
     yield* basket(site)
-    yield* gate(site)
+    ramp(site)
   },
 }

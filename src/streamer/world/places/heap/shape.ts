@@ -78,3 +78,20 @@ export function land(x: number, z: number, y: number): number {
   own = mix(y, own, rise(7, 12, river(x, z)))
   return mix(own, y, rise(FOOT.r - 6, FOOT.r + 3, r))
 }
+
+/** A soft line through points, about `step` metres apart. */
+export function smooth(p: readonly V3[], step: number): V3[] {
+  const get = (i: number): V3 => p[Math.max(0, Math.min(p.length - 1, i))]!
+  const out: V3[] = []
+  for (let i = 0; i < p.length - 1; i++) {
+    const [a, b, c, d] = [get(i - 1), get(i), get(i + 1), get(i + 2)]
+    const n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]) / step))
+    for (let k = 0; k < n; k++) {
+      const t = k / n
+      out.push([0, 1, 2].map((j) => 0.5 * (2 * b[j]! + (c[j]! - a[j]!) * t + (2 * a[j]! - 5 * b[j]! + 4 * c[j]! - d[j]!) * t * t
+        + (3 * b[j]! - a[j]! - 3 * c[j]! + d[j]!) * t * t * t)) as unknown as V3)
+    }
+  }
+  out.push(p.at(-1)!)
+  return out
+}
