@@ -1,6 +1,7 @@
 // You, cut out over the stream like a VTuber, with what you say in a bubble; under a light, the mood it wants.
 // (user, 2026-12-14) "This is you": the cartoon wearing the player's expression. The player's video is never drawn.
 import type { CSSProperties } from 'react'
+import { SAY_TEXT } from '../../../content/screens'
 import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
@@ -14,7 +15,7 @@ import { YouFace } from '../../senses/YouFace'
 import { HUES, Words } from '../chat/Line'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
-import { lineNow } from '../../line'
+import { lineNow, tDoes } from '../../line'
 import type { LineNow } from '../../line'
 import { useSayLine } from '../../say'
 import './facecam.css'
@@ -46,21 +47,20 @@ function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
 
 /** The line that T opened: his own words as he types them, or the ready-made ones in grey. */
 function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) {
-  const grey = ready !== null && !picked
-  const words = ready ?? typed
-  const at = name ? words.indexOf(name) : -1
+  const at = name && ready ? ready.indexOf(name) : -1
   return (
     <span className={`sm-line${picked ? ' picked' : ''}`} data-line>
       <span>
         {typed}
         {!picked && <i className="sm-caret" />}
         {ready !== null && (
-          <span className={grey ? 'ready' : undefined}>
+          <span className={picked ? undefined : 'ready'}>
             {at < 0 ? ready : <>{ready.slice(0, at)}<b className="sm-rb">{name}</b>{ready.slice(at + name!.length)}</>}
           </span>
         )}
+        {!typed && ready === null && <span className="ready">{SAY_TEXT.empty}</span>}
       </span>
-      <kbd className="sm-cap">{typed ? '↵' : 'T'}</kbd>
+      {(typed || ready !== null) && <kbd className="sm-cap">{typed ? '↵' : 'T'}</kbd>}
     </span>
   )
 }
@@ -113,8 +113,8 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
   const types = s.senses.line.open !== null
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={!types} /></span>
-  if (!e) return null
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={!types && tDoes(s) === 'answer'} /></span>
+  if (!e || types) return null
   const who = s.lights.on ? null : e.asker
   // With a guest or a light's word over your head a sponsor's sign goes into the bubble.
   const low = onCall(s) || s.lights.on !== null

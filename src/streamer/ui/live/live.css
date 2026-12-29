@@ -83,17 +83,6 @@
   box-shadow: 0 0 18px -2px rgba(255, 160, 70, 0.6);
   transition: width 300ms var(--sm-ease);
 }
-/* Under the mark chat leaves. */
-.sm-meter::after {
-  content: '';
-  position: absolute;
-  left: 20%;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  background: rgba(238, 243, 243, 0.75);
-  border-radius: 1px;
-}
 .sm-live.hot .sm-interest > b {
   color: var(--sm-hype-2);
 }
@@ -282,6 +271,35 @@
   font-size: var(--t20);
   font-weight: 750;
   font-stretch: 88%;
+}
+/* The last half minute: the pill runs empty. */
+.sm-clock.last {
+  position: relative;
+  align-items: center;
+  height: calc(var(--t20) * 1.75);
+  padding: 0 11px 1px 12px;
+  border-radius: 9px;
+  color: var(--sm-hype-2);
+  background: linear-gradient(90deg, rgba(255, 185, 70, 0.3) calc(var(--left) * 100%), rgba(255, 185, 70, 0.09) 0);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 185, 70, 0.55);
+  animation: sm-clock-in 380ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.sm-clock.last small {
+  color: #fff;
+  font-weight: 700;
+}
+.sm-clock.near {
+  animation: sm-clock-near 1s ease-in-out infinite;
+}
+@keyframes sm-clock-in {
+  from {
+    transform: scale(1.35);
+  }
+}
+@keyframes sm-clock-near {
+  50% {
+    box-shadow: inset 0 0 0 1.5px var(--sm-hype-2), 0 0 22px -2px rgba(255, 185, 70, 0.8);
+  }
 }
 /* On a light the bar goes white. */
 .sm-live.lit .sm-live-pill {

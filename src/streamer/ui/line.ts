@@ -7,16 +7,19 @@ import { CALLOUT_LINES } from '../content/chat'
 import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
 import { readToSay } from '../sim/systems/inbox'
-import { handsOnGame, handsPlaying } from '../sim/systems/senses'
+import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { cutTyped, nextCallout, sayFor, sayKey, shoutLine, typedText } from './say'
 import { act, getState, onEvents } from './store'
 
 /** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
 export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
-  if (s.chat.ask || openLine(s)) return 'answer'
+  // Nobody means to answer what has not been there long enough to be read.
+  if (openLine(s) || (s.chat.ask && s.clock.sec - s.chat.ask.at >= READ_SEC)) return 'answer'
   return readToSay(s) ? 'ad' : 'line'
 }
+
+const READ_SEC = 0.6
 
 /** Two taps of T within this many ms are the ready-made line, unless a letter comes as soon after them: "that" begins with one too. */
 const TAP_MS = 400
@@ -44,7 +47,7 @@ function shoutFor(s: GameState): string | null {
 /** The ready-made line, or null where there is none: nobody shouts about a game he does not play. */
 function ready(s: GameState): string | null {
   const game = handsOnGame(s)
-  return shoutFor(s) ?? (game && handsPlaying(s) ? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))) : null)
+  return shoutFor(s) ?? (game && canCallOut(s) ? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))) : null)
 }
 
 export interface LineNow {
@@ -60,7 +63,8 @@ export interface LineNow {
 /** The line as it stands over his face, or null while it is shut. */
 export function lineNow(s: GameState): LineNow | null {
   if (s.senses.line.open === null || s.clock.phase !== 'live') return null
-  return { typed: tapped ? '' : typedText(), ready: typedText() === '' || tapped ? ready(s) : null, picked: tapped !== null, name: s.chat.rainbow?.name ?? null }
+  const offers = typedText() === '' || tapped !== null ? ready(s) : null
+  return { typed: tapped === null ? typedText() : '', ready: offers, picked: tapped !== null && offers !== null, name: s.chat.rainbow?.name ?? null }
 }
 
 const shut: Action = { type: 'stream/line', open: false }

@@ -123,6 +123,7 @@ export interface Hold {
 export interface Dono {
   amount: number
   from: string | null // the viewer whose shout-out drew it; null: any chatter
+  wrote?: string // what he wrote with it, if it is known already
 }
 
 /** Something today that chat will talk about tomorrow morning. */
@@ -190,7 +191,7 @@ export interface ChatState {
   mood: number // chat's mood band when last seen
   tier: number // the build tier chat last saw
   guests: boolean // the guests were here last tick
-  pendingDono: { amount: number; from: string } | null // a shout-out's donation, so its alert names the viewer
+  pendingDono: { amount: number; from: string; wrote?: string } | null // a shout-out's donation, so its alert names the viewer
   asked: number // how many times chat has asked where he went in the silence under way (silence.ts); 0 while he talks
   rainbowsSeen: string[] // viewers met this run, oldest first, so a name does not come back soon
   asksSeen: string[] // the text of every ask of this run, in the order they came

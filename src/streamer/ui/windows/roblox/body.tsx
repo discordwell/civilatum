@@ -148,6 +148,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         ships={(these) => publishable(getState(), these)}
         keys={keys}
         paused={s.clock.paused || gameWaits(s)}
+        waits={gameWaits(s)}
         sound={gameOut}
         talking={s.senses.talking}
         from={from}
