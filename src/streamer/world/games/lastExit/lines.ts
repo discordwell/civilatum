@@ -97,6 +97,8 @@ export const SCENES = {
   'gran.off': [[kid("Where's Grandma?", 0.5), mom('On the roof, dear.', 0.4)]],
   'fog.left': [[mom('Left in three. Two.', 0)], [mom('And left again.', 0)], [mom('Left. The other one.', 0)], [mom('Gently left.', 0)]],
   'fog.right': [[mom('Right in three. Two.', 0)], [mom('Right again.', 0)], [mom('Now right.', 0)], [mom('A little right.', 0)]],
+  'fog.gone': [[kid("It's gone.", 0.1), mom('Do not look for it.', 0.3)], [gran('There was a road in there.', 0.2)], [kid('I can see my hand.', 0.2)]],
+  'fog.back': [[kid("It's back.", 0.1)], [mom('It forgot something.', 0.2)], [gran('Hello again.', 0.2)]],
   // ---- the other rounds
   piano: [[gran('It plays better on the left.')], [mom('Who is playing?'), gran('The road, dear.', 0.4)]],
   night: [[kid('I can only see lamp.')], [mom('Follow the lamp.')]],
@@ -113,7 +115,7 @@ export type Cause = keyof typeof SCENES
  * when nobody has anything better. */
 export const RANK: Partial<Record<Cause, number>> = Object.fromEntries(([
   [3, ['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'hears', 'leave', 'sneeze', 'bonk', 'heave']],
-  [2, ['shoved', 'need', 'need.dog', 'need.storm', 'need.late', 'hop', 'it', 'keep']],
+  [2, ['fog.gone', 'fog.back', 'shoved', 'need', 'need.dog', 'need.storm', 'need.late', 'hop', 'it', 'keep']],
   [1.5, ['oven', 'oven.off', 'hendersons', 'church', 'church.gone', 'back', 'back.dog', 'back.storm', 'wire', 'scenic']],
   [0.5, ['yet', 'cheese', 'cat']],
   [0, ['quiet', 'ears', 'piano', 'night', 'wedding', 'runs']],

@@ -24,6 +24,15 @@ export const has = (s: State, bug: string) => s.bugs.includes(bug)
 /** He drives it all backwards, and all look the storm in the face: -1, else 1. */
 export const sense = (s: State) => (has(s, 'reverseOnly') ? -1 : 1)
 
+/** The wall of fog has other places to be: seconds that it stands there, and that it is gone, and in which it comes and goes. */
+const FOG = { stays: 15, gone: 11, soft: 1.3 }
+/** How thick it stands now, 0 to 1. For the whole drive it was three and a half minutes of grey, and a stranger took that for the game (2026-12-29). */
+export function fogNow(r: Trip, s: State, tick = s.tick): number {
+  if (!has(s, 'fogWall') || r.phase !== 'drive') return 0
+  const t = (tick / 60) % (FOG.stays + FOG.gone)
+  return clamp(Math.min(t, FOG.stays - t) / FOG.soft)
+}
+
 /** What the bugs remember. */
 export interface Odd {
   /** A hard knock costs a door: which one (1 to 4), when, and which one has tape on it now. */
@@ -133,7 +142,7 @@ export function showing(r: Trip, s: State): string[] {
   const c = s.ride as Car, o = r.odd, d = r.phase === 'drive', sits = r.phase !== 'pack' && !r.stopped_, b = c.bug
   const seen: Record<string, boolean> = {
     familyCubes: r.phase !== 'end' || !r.stopped_, grandmaRoof: true, dogDriving: sits, cargoYeet: o.yeeted, familyInTrunk: sits, tapeBall: o.wraps > 0,
-    fogWall: d || r.phase === 'out', stormAhead: d && (o.wall - c.at[0] < 260 || s.tick - o.spat < 120), rainUp: true, stopEverySecond: r.again > 0, treeTrampoline: s.moments.some((m) => m.kind === 'trampoline' && s.tick - m.tick < 90),
+    fogWall: fogNow(r, s) > 0.5 || r.phase === 'out', stormAhead: d && (o.wall - c.at[0] < 260 || s.tick - o.spat < 120), rainUp: true, stopEverySecond: r.again > 0, treeTrampoline: s.moments.some((m) => m.kind === 'trampoline' && s.tick - m.tick < 90),
     cloudsFall: d && r.way > 40, hornStuck: d, steerInverted: d && Math.abs(c.steer) > 0.25 && Math.abs(c.v) > 4, reverseOnly: d && Math.abs(c.v) > 2, iceRoad: d && Math.abs(c.side) > 2.5, hugeCar: sits, cameraStuck: d && r.way > 40,
     fallThrough: !!b.hole, wheelsOff: c.lost.length > 0, bounceDoubles: !!b.spent || c.vy > 12, landingExplodes: c.burst > 0,
   }
