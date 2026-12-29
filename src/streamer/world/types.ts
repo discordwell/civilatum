@@ -269,6 +269,21 @@ export interface Wheel {
   radius: number
   /** From 0 to 1: how near he is to going over. */
   danger: number
+  // From here on written by ride/wheel.ts, and there to be read.
+  /** Where his weight is: -1 all the way to the left, 1 to the right. It follows the keys a moment later. */
+  shift: number
+  /** How far it is in the water: 1 is afloat. */
+  wet: number
+  /** Which side of it has nothing under it, on a narrow way: -1 the left one, 1 the right one. */
+  lip: number
+  /** Space is let go and waits for the thunk: seconds left, and how far he had crouched. */
+  wait: { left: number; crouch: number } | null
+  /** Ticks in which nobody goes over: just landed, just bumped, just back up. */
+  help: number
+  /** The tick at which he got into trouble, 0 for not in any. */
+  trouble: number
+  /** Ticks he has pushed and not moved. */
+  stuck: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
@@ -300,9 +315,19 @@ export interface Fall {
   tick: number
   him: Tumbler
   thing: Tumbler
-  /** When he is up again: he runs for it from `up`, and is on it at `on`. */
+  /** When he is up again: he runs for it from `up`, and is on it at `on`. LATER (ride/fall.ts) as long as nobody knows. */
   up: number
   on: number
+  // From here on written by ride/fall.ts.
+  /** The tick at which he lies still (then he sits up), and at which he has the cheese in his arms. */
+  still: number
+  heave: number
+  /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
+  alone: { yaw: number; lean: number; turn: number; v: number; coin: number }
+  /** The way he faced when it happened, and how high he was. */
+  from: Spot
+  /** They float. */
+  wet: boolean
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
 export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
@@ -317,7 +342,8 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
-  rail: { id: string; along: number; v: number; back: boolean } | null
+  /** `since` is the tick he got on. */
+  rail: { id: string; along: number; v: number; back: boolean; since: number } | null
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
@@ -330,9 +356,13 @@ export interface State {
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
   hats: string[]
   sway: [number, number][]
+  /** How fast the tower sways. ride/hats.ts */
+  swayV: [number, number][]
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
+  feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */

@@ -1,0 +1,28 @@
+import type { State, V3 } from '../types'
+
+/**
+ * Something happened: `weight` 1 is only heard, 3 is worth a look, 5 is a clip. The kinds the engine itself says are the
+ * keys of SAID; a place, an actor or a game may say others.
+ */
+export function say(s: State, kind: string, weight: number, at: V3, power = 1, what?: string): void {
+  s.moments.push({ tick: s.tick, kind, weight, at, power, ...(what === undefined ? null : { what }) })
+  if (s.moments.length > 60) s.moments.splice(0, s.moments.length - 60)
+}
+
+/** What the engine says, and what its `power`, 0 to 1, tells. */
+export const SAID = {
+  thunk: 'the missing wedge came round (1), or he jumped on it (4)',
+  jump: 'how high he meant it',
+  land: 'how hard',
+  bump: 'into something, how hard',
+  wobble: 'he is about to go over: 1 when it begins',
+  save: 'he was, and did not: how near it was',
+  fall: '`what` is the kind of the Fall',
+  coin: 'the cheese has fallen flat: how fast it still spins',
+  up: 'he is on it again',
+  splash: 'into the water',
+  rail: 'he got on: `what` is its id', off: 'and off it',
+  squeak: 'or the horn',
+  hat: '`what` is the hat he found', place: '`what` is where he came to',
+  lost: 'he is set down where it is safe',
+} as const
