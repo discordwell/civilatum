@@ -76,7 +76,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
   // It turns the way it leans, the tighter the slower it goes; a key turns the nose a little at once.
   const lean = clamp(r.lean, -edgeOf(s, r), edgeOf(s, r))
   const back = r.v < -0.8 ? -1 : 1
-  let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back
+  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
+  let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back * holds
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) turn += settle(r, on)
@@ -153,7 +154,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     const most = 0.385 * right * edge
     let push = -right * r.lean * (1 - Math.min(1, (far / edge) ** 2))
     push += r.shift * most * byV(LEAN.pull, r.v) * (r.shift * r.lean < 0 ? 1.7 : 1) * Math.sqrt(f.wobble)
-    if (alone) push -= 2.5 * r.lean
+    if (alone) push -= LEAN.upright * r.lean
     if (r.help || sure) push -= 7 * r.lean
     push -= LEAN.cross * on.cross
     // Standing he pedals to stay on, and one sees it.
