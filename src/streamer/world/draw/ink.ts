@@ -35,6 +35,7 @@ void main(){
 #else
   vec2 px=pen.x/size;
   float mark=0., most=here;
+  vec2 whose=uv;
   // The land has no pen line where it only bends, but one where a rise hides what lies behind it.
   float land=max(1.-smoothstep(.0,.03,abs(base.a-.4)),1.-smoothstep(0.,.02,abs(base.a-.25)));
   vec2 least=mix(vec2(.012,.05),vec2(.07,.24),land);
@@ -51,8 +52,10 @@ void main(){
     // Near things have the whole width, far ones only what the small ring sees.
     float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
     mark+=m*reach*(i<4?.62:.8);
-    most=max(most,top_);
+    if(top_>most){ most=top_; whose=p>q?uv+r:uv-r; }
   }
+  // What is only half there, so that one sees him behind it, has no line.
+  if(mark>0.) mark*=smoothstep(.03,.12,texture(layer,whose).a);
   if(mark>0.){
     float metres=pen.y/max(most,1e-6);
     float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*min(base.a*2.,1.);
