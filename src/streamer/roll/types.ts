@@ -7,7 +7,7 @@ import type { Shape } from './shape'
 //   the Heap            heap/ (a file a section), toys, shaders, paint
 //   the mouse, the eye  pose, mouse, head, rider, cheese, effects, camera, ink, and in a fall arcs, clear, tumble, catch
 //   the bugs            faults and flock in the rules; what they draw: glitches, litter, glitcheye, strokes, squeak
-//   round the game      menu, view, hints, title, pause, words, places, letters, sound, music, and builds/
+//   round the game      menu, view, hints, title, pause, said, words, places, foresee, letters, sound, music, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
 // The rules write State and nobody else does. The others read it and draw or play what it says.

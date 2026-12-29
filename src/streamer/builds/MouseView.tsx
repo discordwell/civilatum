@@ -1,7 +1,7 @@
 // The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, with the height over it
 // and nothing more.
 import { forwardRef, useEffect, useRef, useState } from 'react'
-import { KeyHints } from '../roll/hints'
+import { KeyHints, tried } from '../roll/hints'
 import { menuKey } from '../roll/menu'
 import { live, switchSound } from '../roll/sound'
 import { titled } from '../roll/title'
@@ -9,7 +9,7 @@ import { RollView } from '../roll/view'
 import { configOf, driveTime, wouldStamp } from './core'
 import { hasFeature } from './ladder'
 import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
-import { TestClock, Toasts } from './Overlays'
+import { COVER, TestClock, Toasts } from './Overlays'
 import { OldBuild } from './OldBuild'
 import { startClimb } from './playtest'
 import type { MouseConfig, MouseState } from './types'
@@ -21,7 +21,7 @@ const drawsGl = (): boolean =>
   typeof document === 'undefined' || document.createElement('canvas').getContext('webgl2') !== null
 
 export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: MouseConfig }>(function MouseView(props, ref) {
-  const { cfg, input, demo = false, cover = null } = props
+  const { cfg, input, demo = false, cover = null, corner = cover } = props
   const [gl] = useState(drawsGl)
   // The bangs are in every build; the tune comes with Music and Squeaks.
   const { sound, talking = false, paused = false } = props
@@ -41,6 +41,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
     tick: (s, held, bot) => {
       const i = bot ? botClimb(s) : climbKeys(held)
       const plays = !bot && climbPlays(s, i)
+      if (!bot) tried(s.roll, i)
       stepClimb(s, i)
       if (!bot) ear?.tick(s.roll, tune)
       return plays
@@ -70,7 +71,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
           <RollView
             frame={frame}
             lit={props.ships?.(wouldStamp(s))}
-            face={cover}
+            face={corner}
             faceNow={props.coverNow}
             press={demo ? undefined : press}
             old={<OldBuild seed={input.seed} keys={props.keys !== false && !props.paused} />}
@@ -93,7 +94,7 @@ function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
   const late = configOf(s).seconds - driveTime(s) <= CLOCK_FROM
   return (
     <div className="bv-hud">
-      <div className="bv-climb">{heightOf(s)} m</div>
+      <div className="bv-climb" {...COVER}>{heightOf(s)} m</div>
       <KeyHints s={s.roll} on={keys && s.phase === 'drive' && !s.roll.menu && !titled(s.roll)} className="bv-keys" />
       {s.phase === 'drive' && late && !s.closing && <TestClock s={s} />}
       <Toasts s={s} />

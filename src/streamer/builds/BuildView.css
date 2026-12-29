@@ -321,7 +321,7 @@
   background: #55ff55;
 }
 
-/* ---- The mouse: how high it is, and how often it fell */
+/* ---- The mouse: how high it is */
 .bv-climb {
   position: absolute;
   left: 2.5%;
@@ -339,6 +339,14 @@
   /* No text-shadow: that of the letters' fill would lie on their dark edge. */
   filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
 }
+/* Where he rolls over your face he hops through that corner: it goes to the other one, and makes room for the pause there. */
+.bv:has(.roll-view.over) .bv-climb {
+  left: auto;
+  right: 2.5%;
+}
+.bv:has(.roll-view.over .roll-pause) .bv-climb {
+  visibility: hidden;
+}
 
 /* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
 .bv .bv-keys {
@@ -351,6 +359,12 @@
 .bv .bv-keys li {
   padding: 3px 9px 5px;
   font-size: clamp(12px, 2.5cqh, 15px);
+}
+/* On a third of the stream the height has all of the top. */
+@container (max-aspect-ratio: 3 / 4) {
+  .bv .bv-keys {
+    top: 18%;
+  }
 }
 
 /* ---- Last Exit: the finished game's gauges */

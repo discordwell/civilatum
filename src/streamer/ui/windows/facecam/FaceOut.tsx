@@ -72,11 +72,11 @@ function toTheSide(s: GameState): boolean {
 function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at}><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
   if (!e) return null
   const who = s.lights.on ? null : e.asker
   return (
-    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
+    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer data-cover>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
       <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
         {e.says.slice(0, e.upto)}

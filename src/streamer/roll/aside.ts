@@ -8,12 +8,12 @@ const WIDE = 0.28
 /** He and his wheel, from his middle to either side, in metres. */
 const HALF = 1.5
 /** From the way to the top of his helmet. */
-const HIGH = 3.6
+const HIGH = 4.1
 /** What a viewer asks stands right over your head, up to this share of its height when it is long. */
 export const ASKS = 0.23
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom; and he is over what
  * is asked there too, up to this share of its height. */
-export const OVER = { x: -0.46, size: 14.6, note: 0.17 }
+const OVER = { x: -0.46, size: 14.6, note: 0.17 }
 
 /** He rolls over your face, or hangs over it, because there is no room beside it. */
 export const overFace = ({ face }: Look) => !!face && face.w > WIDE

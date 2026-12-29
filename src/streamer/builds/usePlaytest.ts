@@ -38,6 +38,11 @@ export interface BuildViewProps {
   /** The same as it is at this moment: under a light your face grows, and `cover` stays what it was. Left out, `cover`. */
   coverNow?: Cover | null
   /**
+   * The corner your face has, also with nobody in the chair: Big Cheese is laid out round it, and they may be back in a
+   * second. Left out, `cover`.
+   */
+  corner?: Cover | null
+  /**
    * Start on the road: the bot gets through the packing before the first frame. For the window's autopilot between
    * playtests, whose packing panel sat under the window's own report and dock.
    */

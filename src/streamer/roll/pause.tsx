@@ -1,10 +1,9 @@
 // The pause of Big Cheese: the picture stands, he eats, and three things to choose from. With pauseSoftlock they are
 // one thing three times, and it does not do it.
 import type { CSSProperties } from 'react'
-import { ASKS } from './aside'
 import { ITEMS, locked, type Item } from './menu'
 import { useEars } from './sound'
-import type { Box } from './places'
+import { asksOver, type Box } from './places'
 import type { State } from './types'
 
 const SAYS: Record<Item, string> = { resume: 'Resume', bottom: 'From the bottom', sound: 'Sound' }
@@ -16,7 +15,7 @@ const SAYS: Record<Item, string> = { resume: 'Resume', bottom: 'From the bottom'
 function clear(face: Box | null): CSSProperties {
   if (!face || face.x < 8) return {}
   const [w, h] = [face.x + face.w, face.y + face.h]
-  const over = face.y - ASKS * face.h - 0.07 * h
+  const over = asksOver(face).y - 0.07 * h
   if (over > 0.2 * h) return { '--most': `${(over / 6.8).toFixed(1)}px` } as CSSProperties
   return { right: face.w + 12, '--most': `${((face.x - 0.42 * w) / 10.6).toFixed(1)}px` } as CSSProperties
 }

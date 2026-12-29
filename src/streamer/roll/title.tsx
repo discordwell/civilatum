@@ -3,7 +3,6 @@
 import { forwardRef, useId, useImperativeHandle, useRef } from 'react'
 import { Badge, Line } from '../builds/titles/Logo'
 import { pop, progress } from '../builds/titles/frame'
-import { ASKS } from './aside'
 import { onPicture } from './camera'
 import { courseOf, floor, width } from './course'
 import { LOW } from './heap/picture'
@@ -11,7 +10,8 @@ import { clamp, mix } from './math'
 import { sway, TITLE } from './menu'
 import { point } from './model'
 import type { Room } from './places'
-import { TILE, type Overlay } from './words'
+import { TILE } from './said'
+import type { Overlay } from './words'
 import type { Shot, State } from './types'
 
 /** Seconds after the key until the last of it is out of the picture. */
@@ -47,14 +47,14 @@ interface Place {
  * viewers ask there, and when your face has grown to the top it is on the other side. In a picture with no room beside the
  * Heap it stands over it, and the Heap lower (heap/picture.ts).
  */
-function placed(sky: { left: number; right: number }, { w, h, face }: Room): Place & { side: 'left' | 'right' | null } {
+function placed(sky: { left: number; right: number }, { w, h, asks }: Room): Place & { side: 'left' | 'right' | null } {
   const top = h * 0.05
   if (h < TILE) {
     const wide = Math.min(w * 0.66, h * 1.2)
     return { left: (w - wide) / 2, top: (h - 330 * (wide / WIDE)) / 2, wide, side: null }
   }
   const free = (x: number, wide: number) => {
-    const foot = face && face.x < x + wide && face.x + face.w > x ? face.y - ASKS * face.h : h
+    const foot = asks && asks.x < x + wide && asks.x + asks.w > x ? asks.y : h
     return Math.min(wide, ((foot - top) * WIDE) / HIGH)
   }
   if (w / h < LOW.under) {

@@ -9,6 +9,7 @@ import { BUGS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
+import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
@@ -21,7 +22,7 @@ import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover, clearFoot, faceNow, grownOver } from '../camCover'
+import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
@@ -47,7 +48,7 @@ function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} coverNow={faceNow(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -148,6 +149,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         from={from}
         cover={cover}
         coverNow={faceNow(s, 'roblox')}
+        corner={faceCorner(s, 'roblox')}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
@@ -159,13 +161,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
-          <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
+          <button {...COVER} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>Report a bug
           </button>
           {nothing ? (
             <span className="rb-hint">{PLAYTEST_TEXT.nothing}</span>
           ) : pt.filed.length > 0 ? (
-            <b key={pt.filed.length} className="rb-bugs" role="status">
+            <b key={pt.filed.length} className="rb-bugs" role="status" {...COVER}>
               {bugCount(pt.filed.length)}
             </b>
           ) : (

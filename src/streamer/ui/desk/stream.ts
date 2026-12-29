@@ -138,6 +138,10 @@ const freed = (s: GameState, { pane }: Slot): boolean => !faceCut(s) || (s.sense
 export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
   freed(s, slot) ? null : over(slot, headBox(g, faceSide(s), faceBig(s)))
 
+/** What your face covers of a slot every day, whether you are in the chair or not. */
+export const faceHome = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
+  !faceCut(s) || peopleOn(s) ? null : over(slot, headBox(g, homeSide(s)))
+
 /**
  * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
  * for the sign over it: a terminal and the machine stand beside it, the dead of Deadwatch write their words there, and the

@@ -322,8 +322,10 @@
 .sm-desk.alt .rb-controls .stop {
   opacity: 1;
 }
-/* Under a light your face grows, and the face chat wants stands over it, where the keys of the climb are: they go down to B. */
-.rb-game.grown .bv .bv-keys {
+/* The keys of the climb go down to B where something else stands in their corner: under a light your face grows, and the face
+   chat wants stands over it; and where he rolls over your face the height is there. */
+.rb-game.grown .bv .bv-keys,
+.rb-game .bv:has(.roll-view.over) .bv-keys {
   top: auto;
   right: auto;
   bottom: calc(76px + var(--face-up, 0px));

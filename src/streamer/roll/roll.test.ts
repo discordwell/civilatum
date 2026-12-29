@@ -8,7 +8,11 @@ import { startAt, step } from './engine'
 import { begin } from './fall'
 import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
+import { spread, TALL } from './letters'
+import { wrap } from './math'
 import { point } from './model'
+import { asksOver } from './places'
+import { speaker } from './said'
 import { tumbling } from './tumble'
 import { FEEL, PACE } from './tuning'
 
@@ -214,4 +218,39 @@ it('he and his cheese are never in each other in a fall', () => {
       step(s)
     }
   }
+})
+
+// AGAIN found its place while he still sat on the road, and he jumped up into it: it lay over his helmet until he was on his wheel
+// again. THUNK popped up over half his cheese (2026-12-28).
+it('no word stands over him, however he is thrown about', () => {
+  const h = 593
+  const said = new Set<string>()
+  for (const [w, left] of [[1054, 830], [703, 0], [527, 0], [527, 303]]) for (const [x, kind, lean] of [[171.5, 'drop', 0], [215, 'well', 0], [253, 'well', 1],
+    [57.5, 'slip', 0], [110, 'slip', -1], [97, null, 0], [147.3, null, 0]] as const) {
+    const s = Object.assign(startAt({ seed: 5 }, x), { lean, speed: PACE })
+    const c = courseOf(s)
+    const face = { x: left, y: 316, w: 224, h: 277 }
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const room = { w, h, face, asks: asksOver(face), written: () => [] }
+    const [eye, speak] = [camera(), speaker()]
+    if (kind) begin(s, kind, kind === 'slip' && !lean ? 'ox' : undefined)
+    for (let i = 0; i < 380; i++) {
+      // Space comes up just before the thunk.
+      step(s, { drive: 1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0, jump: i < 60 && wrap(s.angle) < -0.4 })
+      const shot = eye(s, w, h, look)
+      fitPicture(shot, s, w / h, look)
+      const { word, number } = speak(s, shot, room, look)
+      const foot = s.fall && tumbling(s, s.fall).foot
+      for (const up of [0.5, 1, 1.7]) {
+        const p = onPicture(shot, foot ? atIn(foot, [0, up, 0]) : point(c, s.x, s.height + 2 + up, s.z))
+        for (const k of [word, number]) {
+          if (!k || k.opacity < 0.5) continue
+          said.add(k.text.replace(/\d+/, ''))
+          const [far, off] = [Math.abs(p.left * w - k.x) / (spread(k.text) * k.px * k.size), Math.abs(p.top * h - k.y) / (TALL * k.px * k.size)]
+          expect(Math.max(far, off), `${k.text} from ${x} on ${w}, face at ${left}, tick ${i}`).toBeGreaterThan(0.45)
+        }
+      }
+    }
+  }
+  expect([...said].sort()).toEqual(expect.arrayContaining(['AGAIN', 'BOING', 'HONK', 'SPLASH', 'THUNK', '−']))
 })
