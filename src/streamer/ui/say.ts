@@ -13,13 +13,15 @@ import { MAIL_BY_ID } from '../content/mail'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
+import { shownOn } from '../sim/systems/desk'
+import type { PaneId } from '../sim/systems/desk/types'
 import { keyedReply, openLine } from '../sim/systems/guests'
 import { readToSay } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { sample, sayTyped, speaking } from './senses/typed'
-import { onEvents } from './store'
+import { act, onEvents } from './store'
 
 /** The longest line the box takes: about ten seconds of talking. */
 const MOST_CHARS = 140
@@ -27,6 +29,7 @@ const MOST_CHARS = 140
 export interface SayLine {
   text: string
   to?: string // the rainbow name a shout-out is addressed to: the sim matches it as a name typed
+  from?: PaneId // the game that lent its keys for a shout-out, and has them back as soon as it is said
 }
 
 let typed = '' // what the player has typed and not said yet
@@ -122,11 +125,15 @@ export function shoutLine(name: string): string {
   return SHOUTOUT_SAY[shouts++ % SHOUTOUT_SAY.length]!.replaceAll('{name}', name)
 }
 
-/** Chat's shout-out has the box offer its line: any words with the name in them greet it. */
-export function prefillSay(text: string, to: string): void {
-  prefilled = { text: text.slice(0, SENSES.sayMaxChars), to }
+/** Chat's shout-out has the box offer its line. A second press on it is from chat, and the keys are still that game's. */
+export function prefillSay(text: string, to: string, from = prefilled?.to === to ? prefilled.from : undefined): void {
+  prefilled = { text: text.slice(0, SENSES.sayMaxChars), to, from }
   changed()
 }
+
+/** The game's keys again, if it is still on the stream (user of 2026-12-29: X X for the machine became "xx" in the Say box). */
+const keysBack = (s: GameState, from: PaneId | undefined): Action[] =>
+  from && s.desk.focus === 'chat' && shownOn(s.desk).includes(from) ? [{ type: 'desk/focus', pane: from }] : []
 
 /** Day 1's lesson puts a line in the box, in place of whatever was begun there. */
 export function offerName(text: string, to: string): void {
@@ -239,8 +246,10 @@ onEvents((ev, s) => {
   if (ev.type === 'clock/end') cutTyped(0)
   if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
     lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
+    const back = typed === '' ? keysBack(s, prefilled.from) : []
     prefilled = null
     changed()
+    if (back.length > 0) queueMicrotask(() => back.forEach(act))
   }
 })
 
@@ -284,8 +293,9 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     sayTyped(text)
     const to = offer && same(text, offer.text) ? offer.to : undefined
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
+    const back = keysBack(s, prefilled?.from)
     const reads: Action[] = offer && same(text, offer.text) && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead' }] : []
-    return [...reads, { type: 'stream/say', keys: text.length }, enter]
+    return [...reads, { type: 'stream/say', keys: text.length }, enter, ...back]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {

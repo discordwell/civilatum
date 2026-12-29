@@ -192,8 +192,8 @@ export const WHY_TEXT = {
     raise: 'raises the bet',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
-    // verify-day1-w3h-r3: a drive with no input named T, and T says nothing while the hands do not play.
-    playFirst: 'play, and T will talk',
+    enter: 'says it',
+    type: 'type something',
     say: 'to talk',
     speak: 'say something',
     grin: 'grins',
