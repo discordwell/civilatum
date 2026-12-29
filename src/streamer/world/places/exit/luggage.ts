@@ -21,7 +21,7 @@ export interface Thing {
   draw(s: Sink, f?: Frame, on?: number): void
 }
 
-const steel = hex(0x2f6fb8), dark = hex(0x24344f), wicker = hex(0xd9924a), straw = hex(0xf2bd74), film = hex(0x8fd8f2)
+const steel = hex(0x2f6fb8), wicker = hex(0xd9924a), straw = hex(0xf2bd74), film = hex(0x8fd8f2)
 const walnut = hex(0x7a3d2c), glass = hex(0x2c4a5e)
 
 function toolbox(s: Sink, f = WORLD) {

@@ -5,7 +5,7 @@ import { lift, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
 import { pigeon as bird } from '../../things'
-import type { Actor, Rail, Site, State, World } from '../../types'
+import type { Actor, Rail, Site, State } from '../../types'
 import { poleFrames, POLES, WIRES } from './desert'
 import { by, HIGH } from './ground'
 import { breathAt } from './storm'
@@ -44,7 +44,7 @@ const HUM = { from: 95, to: 160, warns: 46, lasts: 14, kick: 24, shove: 1.6 }
 /** What a pigeon does to the wire when it leaves. */
 const HOP = 0.7
 
-const home = (w: World, i: number, k: number): Bird => {
+const home = (i: number, k: number): Bird => {
   const l = lineOf(RAILS[i]!)
   const along = PERCHES[i]![k]! * l.long
   return { along, step: 0, up: 0, v: [0, 0, 0], at: onLine(l, along).at }
@@ -53,7 +53,7 @@ const birds: Actor<BirdsMe> = {
   id: 'pigeons', at: [-208, HIGH + 9, -176], wakes: 130, seen: 200,
   begin: () => ({ wires: [], alone: 0, hum: 0, side: 1 }),
   step(me, s, w) {
-    if (!me.wires.length) me.wires = PERCHES.map((p, i) => p.map((_, k) => home(w, i, k)))
+    if (!me.wires.length) me.wires = PERCHES.map((p, i) => p.map((_, k) => home(i, k)))
     const on = s.rail && !s.rail.back ? RAILS.findIndex((r) => r.id === s.rail!.id) : -1
     me.alone = s.rail ? 0 : me.alone + 1
     me.wires.forEach((list, i) => {
@@ -64,7 +64,7 @@ const birds: Actor<BirdsMe> = {
           b.v = [b.v[0], b.v[1] + 3 * DT, b.v[2]]
           b.at = add(b.at, b.v, DT)
           // When nobody has been there for a while they sit there again.
-          if (b.up > 700 && me.alone > 500) list[k] = home(w, i, k)
+          if (b.up > 700 && me.alone > 500) list[k] = home(i, k)
           return
         }
         const p = onLine(l, b.along)

@@ -1,4 +1,4 @@
-import { add, atIn, box, hex, mix3, sub, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, box, hex, mix3, sub, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, ink, line, oak, sides, wheat, white } from '../../../roll/props/kit'
 
 // Telephone poles and what hangs between them. A pole's crossbar is a board one can stand on, 2.4 x 1.2 m; the wire comes to the
@@ -44,11 +44,4 @@ export function sideWire(s: Sink, a: V3, b: V3, side: number, sag = 1) {
   const l = Math.hypot(d[0], d[2]) || 1
   const off: V3 = [(-d[2] / l) * 0.85 * side, -0.42, (d[0] / l) * 0.85 * side]
   wire(s, hang(add(a, off), add(b, off), sag, 8), 0.03)
-}
-
-/** The far end of a wire: a socket in a wall, or a loop that was torn out. */
-export function torn(s: Sink, f = WORLD) {
-  const p = (x: number, y: number, z = 0): V3 => atIn(f, [x, y, z])
-  const curl = [p(0, 0), p(0.3, -0.5), p(0.2, -1.2), p(-0.2, -1.5), p(-0.35, -1.1), p(-0.05, -0.9)]
-  for (let i = 1; i < curl.length; i++) line(s, WORLD, curl[i - 1]!, curl[i]!, 0.05, ink, 5)
 }

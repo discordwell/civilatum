@@ -1,5 +1,5 @@
 import { atIn, box, hex, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, face, gold, green, ink, lathe, line, oak, orange, pink, puff, red, sides, violet, wheat, white } from '../../../roll/props/kit'
+import { at, block, face, gold, ink, lathe, line, oak, orange, pink, puff, red, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
 import { LAMP } from './luggage'
 import { gable } from './roadside'
@@ -113,4 +113,3 @@ export function kennel(s: Sink, f = WORLD) {
   lathe(s, at(f, [1.14, 1.2, 0], 0, 0, -Math.PI / 2), [[0, 0.5], [0.04, 0.5]], ink, 12, 0, 'top')
   lathe(s, at(f, [2.2, 0, 0.9]), [[0, 0.42], [0.26, 0.34], [0.26, 0.26], [0.1, 0.24]], red, 12, 1, 'none')
 }
-export { green }

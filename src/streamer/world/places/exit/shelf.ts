@@ -4,7 +4,7 @@ import type { MapDef, Site } from '../../types'
 import { house, garage, kennel, PAINTWORK } from './house'
 import { PACKED, THINGS, tier, type ThingId } from './luggage'
 import { barrier, cactus, caravan, church, dustbin, gantry, letterbox, rock, skull, table, tumbleweed } from './roadside'
-import { ASLEEP, gullet, storm, tongue } from './storm'
+import { ASLEEP, gullet, storm } from './storm'
 import { canopy, kiosk, loo, oddments, priceBoard, pump } from './station'
 import { pole, wire, hang } from './wires'
 

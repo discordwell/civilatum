@@ -94,7 +94,6 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
 
 export const HOUSE: { at: V3; yaw: number } = { at: [-227, HIGH, -103], yaw: 0.9 }
 const [hc, hs] = [Math.cos(HOUSE.yaw), Math.sin(HOUSE.yaw)]
-export const atHouse = (x: number, z: number): [number, number] => [HOUSE.at[0] + hc * x + hs * z, HOUSE.at[2] - hs * x + hc * z]
 export const inHouse = (x: number, z: number): [number, number] => {
   const [a, b] = [x - HOUSE.at[0], z - HOUSE.at[2]]
   return [a * hc - b * hs, a * hs + b * hc]

@@ -1,5 +1,5 @@
 import { atIn, box, cross, hex, sub, unit, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, blue, face, gold, green, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau, tri, violet, wheat, white } from '../../../roll/props/kit'
+import { at, block, blue, face, gold, ink, lathe, line, oak, orange, pink, puff, red, sides, tau, tri, violet, wheat, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
 import { LAMP } from './luggage'
 
@@ -226,4 +226,3 @@ export function skull(s: Sink, f = WORLD) {
   }
 }
 
-export { cream, green, metal, rust, steel }
