@@ -121,7 +121,7 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
       yield
     }
   }
-  snow(site, (b, y, r) => {
+  yield* snow(site, (b, y, r) => {
     const [x, , z] = bear(b, slopeAt(y, b), 0)
     return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
   })
@@ -129,7 +129,8 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
   // Along the road on both sides, two or three together and then nothing for a while.
   const small = new Map<string, Prop>()
   const way = 2.2
-  for (let b = 10; b < 236; b += way) {
+  for (let b = 10, i = 0; b < 236; b += way, i++) {
+    if (i % 12 === 11) yield
     if (site.dice() < 0.34) continue
     for (const side of [-1, 1]) {
       const y0 = roadAt(site, b)
