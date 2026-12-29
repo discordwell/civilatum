@@ -46,18 +46,16 @@ export const heap: Place = {
     site.spot('top', -1, -6.4, 180 * deg, 73.8)
     site.spot('pad', 0, -90, -90 * deg)
     site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
-    folder(site)
-    bottle(site)
-    screen(site)
-    pads(site)
-    machine(site)
-    tape(site)
-    ruler(site)
-    yield
+    for (const part of [folder, bottle, screen, pads, machine, tape, ruler]) {
+      part(site)
+      yield
+    }
     yield* strata(site)
     yield* basket(site)
     ramp(site)
+    yield
     trestles(site, down(site))
+    yield
     beetle(site)
     throws(site)
     beacon(site)
