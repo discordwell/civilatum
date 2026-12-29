@@ -1,7 +1,7 @@
 // The build: VIBESLOP itself. Build points fill sixteen features in tier bands, each feature carries polish and named
-// bugs, playtests of the current tier's build find the bugs and stamp features clean. When the mouse arrives the car
+// bugs, playtests of the current tier's build find the bugs and stamp features clean. When the cheese arrives the car
 // games are deleted, and publishing needs a stamp on every feature of the mouse's at the last tier.
-import type { BugId, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, Carried, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
  * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found in a playtest,
@@ -70,7 +70,7 @@ export interface TestResult {
 export interface Arrival {
   tier: Tier
   from: Tier
-  closed: number // the bugs that went with the car games, when the mouse comes with it
+  closed: number // the bugs that went with the car games, when the cheese comes with it
   at: number | null // clock sec its title came up; null while it waits
 }
 
@@ -108,7 +108,14 @@ export interface BuildState {
   playtest: Playtest | null
   lastTest: TestResult | null // the last playtest filed
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
-  finished: Tier[] // tiers whose goal has been reached: the first time gets the green light
+  /** How often each tier's goal has been reached: the first time gets the green light, and the next round is another one. */
+  reached: Partial<Record<Tier, number>>
+  hats: string[] // found on the island, from the bottom up: he has them on in every cheese game from then on
+  /**
+   * Where he last arrived on the island, when no goal ended that playtest: midnight or Esc takes him nowhere, and the next one
+   * goes on from there.
+   */
+  stood: NonNullable<Carried['at']> | null
   arrival: Arrival | null
   opened: Tier // the newest build he has had on the stream: a newer one's tile asks for him
   launch: Launch | null // the game is out
@@ -127,7 +134,7 @@ export type BuildEvent =
   | { type: 'build/window' } // the first work landed: the Roblox window joins the desk with the Baseplate
   | { type: 'build/tier'; tier: Tier } // the points of a new build are in
   | { type: 'build/title'; tier: Tier } // and its title is on the stream
-  | { type: 'build/pivot'; closed: number } // the mouse arrived: the car games are deleted, with this many open bugs
+  | { type: 'build/pivot'; closed: number } // the cheese arrived: the car games are deleted, with this many open bugs
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
   // A playtest's result as filed (build.lastTest holds the rest). back: bugs whose fix did not hold, seen again.

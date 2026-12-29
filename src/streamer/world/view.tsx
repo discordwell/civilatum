@@ -17,19 +17,21 @@ export interface Lever {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, more, still = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: Look
-  /** No pictures by itself: only when `lever.draw` asks. */
+  /** What the game that is played here draws itself (Game.draw). */
+  more?: (sink: Sink, s: State, shot: Shot) => void
+  /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, still })
-  now.current = { frame, eye, look, still }
+  const now = useRef({ frame, eye, look, more, still })
+  now.current = { frame, eye, look, more, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   useEffect(() => {
     const holder = box.current!
@@ -38,7 +40,7 @@ export function WorldView({ world, frame, eye, look = {}, still = false, lever, 
     let canvas = document.createElement('canvas')
     let painter = plain(canvas)
     let id = 0
-    let asked = false
+    let [asked, last] = [false, 0]
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -59,17 +61,21 @@ export function WorldView({ world, frame, eye, look = {}, still = false, lever, 
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, look } = now.current
+      const { frame, eye, look, more } = now.current
       const s = frame(time)
       const from = eye(world, s, w / h)
-      const hero = live(sink, world, s, lens(from, w, h))
+      const hero = live(sink, world, s, lens(from, w, h), more)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot })
       return shot
     }
     const loop = (time: number) => {
-      if (!now.current.still || asked) draw(time)
-      asked = false
+      // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
+      if (!now.current.still || asked || time - last > 90) {
+        draw(time)
+        last = time
+        asked = false
+      }
       id = requestAnimationFrame(loop)
     }
     start()

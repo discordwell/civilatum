@@ -74,7 +74,7 @@ it.each(['midRun', 'playtest'] as const)('a playtest of either game (%s) saved i
   vi.resetModules()
   const { getState, resumedFrom } = await import('./store')
   expect(getState().clock).toMatchObject({ day: s.clock.day, sec: s.clock.sec, paused: true })
-  const back = resumedFrom()!.drive!
+  const back = resumedFrom()!.drive! as typeof drive
   for (let i = 0; i < 60 * 20; i++) {
     stepAlone(drive, true)
     stepAlone(back, true)

@@ -4,7 +4,7 @@ import { DT, setStampable } from './core'
 import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
 import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
 
-// What the Roblox window's game does whichever of its two games is up: it runs the playtest at 60 ticks a second from the
+// What the Roblox window's game does whichever game is up: it runs the playtest at 60 ticks a second from the
 // held keys, takes bug reports, tells the stream what happens, and hands the report back when it ends.
 
 export interface BuildViewProps {
@@ -40,6 +40,8 @@ export interface BuildViewProps {
    * playtests, whose packing panel sat under the window's own report and dock.
    */
   onTheRoad?: boolean
+  /** The picture opens when the autopilot has played for so many seconds, past the game's own title. */
+  underWay?: number
   /**
    * A demo, not a playtest (the Roblox window between playtests): the picture drives on under a small AUTOPILOT
    * tag, and none of the run's HUD or its rear cam is drawn. Read once, when the view starts. (play-w3f defect 6: after
@@ -63,6 +65,9 @@ export interface BuildViewProps {
   from?: { drive: PlayState; sent: number } | null
 }
 
+/** How many of its moments a playtest has let go of (types.ts WorldTest forgot). */
+const forgot = (s: PlayState): number => ('forgot' in s ? s.forgot : 0)
+
 export interface BuildViewHandle {
   /** Report a bug: B, a click, or words a typed prompt or speech supplied. Returns the bugs filed. */
   report(words?: string): BugId[]
@@ -74,8 +79,8 @@ export interface BuildViewHandle {
   say(words: readonly string[], key?: (w: string) => string, late?: number): BugId[]
   /** End the playtest now (Esc). */
   quit(): void
-  /** The live state, for scripts and checks. */
-  state(): PlayState
+  /** The live state; null while its game is still being loaded. */
+  state(): PlayState | null
 }
 
 /** What each game does its own way. */
@@ -99,7 +104,9 @@ export function usePlaytest<S extends PlayState>(
 ): { state: () => S; advance: (now: number) => S; report: () => void } {
   const { input, from = null } = props
   const begin = (): S => (from ? (structuredClone(from.drive) as S) : game.begin())
+  const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
   const stateRef = useRef<S | null>(null)
+  const begun = useRef(inputKey)
   if (stateRef.current === null) stateRef.current = begin()
   const state = (): S => stateRef.current!
   const [, setFrame] = useState(0)
@@ -107,7 +114,6 @@ export function usePlaytest<S extends PlayState>(
   const live = useRef({ props, game })
   live.current = { props, game }
   const run = useRef({ advance: (_now: number): void => {}, reported: false })
-  const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(state(), words),
@@ -117,11 +123,13 @@ export function usePlaytest<S extends PlayState>(
   }))
 
   useEffect(() => {
-    const s = begin()
-    stateRef.current = s
+    if (begun.current !== inputKey) stateRef.current = begin()
+    begun.current = inputKey
+    const s = stateRef.current!
     const held = new Set<string>()
     let reported = false
     let momentsSent = from?.sent ?? 0
+    const unsent = (): Moment[] => s.moments.slice(Math.max(0, momentsSent - forgot(s)))
     let lastMomentsAt = 0
     let played = false
     let lastPlayedAt = 0
@@ -177,10 +185,11 @@ export function usePlaytest<S extends PlayState>(
       if (ticks === 5) acc = AHEAD
       const sending = !p.paused
       // A bug filed or the goal reached goes at once: the sim files from them what the stream keeps if it ends now.
-      const urgent = s.moments.slice(momentsSent).some((m) => m.kind === 'filed' || m.kind === 'goal')
-      if (sending && p.onMoments && s.moments.length > momentsSent && (urgent || now - lastMomentsAt > 1000)) {
-        p.onMoments(s.moments.slice(momentsSent))
-        momentsSent = s.moments.length
+      const news = unsent()
+      const urgent = news.some((m) => m.kind === 'filed' || m.kind === 'goal' || m.kind === 'hat')
+      if (sending && p.onMoments && news.length > 0 && (urgent || now - lastMomentsAt > 1000)) {
+        p.onMoments(news)
+        momentsSent = forgot(s) + s.moments.length
         lastMomentsAt = now
       }
       if (sending && played && p.onPlayed && now - lastPlayedAt >= 500) {
@@ -190,7 +199,8 @@ export function usePlaytest<S extends PlayState>(
       }
       if (sending && s.phase === 'over' && !reported) {
         reported = true
-        if (p.onMoments && s.moments.length > momentsSent) p.onMoments(s.moments.slice(momentsSent))
+        const rest = unsent()
+        if (p.onMoments && rest.length > 0) p.onMoments(rest)
         p.onReport(playtestReport(s))
       }
       if (++frames % 2 === 0) setFrame(frames)
