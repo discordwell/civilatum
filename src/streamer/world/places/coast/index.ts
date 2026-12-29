@@ -65,9 +65,14 @@ export const coast: Place = {
     site.rail(NECK)
     for (const l of VIEWS) site.lens(l)
     const y = (x: number, z: number): number => dockY(z) ?? site.land(x, z)
-    site.way({ id: 'along', points: Array.from({ length: Math.floor(WAY.long / 3) + 1 }, (_, i) => {
-      const { x, z } = WAY.at(i * 3)
-      return [x, Math.abs(x - DOCK.x) < 1 ? y(x, z) : site.land(x, z), z]
+    // Whoever holds W and nothing else keeps to it, from the end of the road to the giant.
+    site.way({ id: 'along', pull: 11, points: Array.from({ length: Math.floor(WAY.long / 2.5) + 1 }, (_, i) => {
+      // In a bend it lies a little to the inside: whoever is only pulled comes round late.
+      const s = i * 2.5
+      const [p, q, r] = [WAY.at(s), WAY.at(Math.max(0, s - 3)), WAY.at(Math.min(WAY.long, s + 3))]
+      const bends = Math.atan2(Math.sin(r.yaw - q.yaw), Math.cos(r.yaw - q.yaw)) / 6
+      const [x, z] = [p.x - Math.sin(p.yaw) * bends * 8, p.z - Math.cos(p.yaw) * bends * 8]
+      return [x, Math.abs(x - DOCK.x) < 1.5 ? y(x, z) : site.land(x, z), z]
     }) })
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
