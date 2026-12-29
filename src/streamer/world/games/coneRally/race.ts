@@ -1,7 +1,7 @@
 import type { Car, Input, State, World } from '../../types'
 import { stepCare } from './care'
 import { clamp, mix } from '../../../roll/math'
-import { along } from './course'
+import { along, gap } from './course'
 import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { FIELD, follow, newDuck } from './field'
@@ -9,6 +9,7 @@ import type { Who } from './ducks'
 import type { Field, Rally } from './state'
 import { GO, stepStart } from './start'
 import { kick, stepTip } from './tip'
+import { crossing } from './zebra'
 import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
@@ -80,5 +81,8 @@ export function bot(r: Rally, s: State, w: World): Input {
   // What he holds as he flies is no somersault. He leaves with the third cone, nearly.
   if (car.air) return { drive: 1 }
   if (!r.go) return { drive: r.t >= GO - 10 ? 1 : 0 }
-  return steer(t, car, k, r.s, (at) => lineAt(t, p, at), along(t, p.fast, r.s))
+  // He waits for Mother, to the right of number 1.
+  const left = gap(t, r.s, t.zebra), waits = left > 4 && left < 70 && crossing(s, t)
+  const fast = Math.min(along(t, p.fast, r.s), waits ? Math.sqrt(20 * Math.max(0, left - 6)) : 99)
+  return steer(t, car, k, r.s, (at) => lineAt(t, p, at), fast)
 }

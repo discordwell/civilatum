@@ -15,7 +15,7 @@ const ROW = {
   /** Metres from her to the first, and from one to the next; and how fast she goes. */
   first: 1.7, next: 1.25, pace: 3.1,
   /** She waits so far from the middle, on the left, and stops as far on the other side. */
-  from: -10.5, to: 11.5,
+  from: -10.5, to: 15.5,
   /** Whoever leads is so far away as they step on it. */
   calls: 62,
 }
