@@ -309,6 +309,30 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['a shark? in there? why did nobody say anything', 'DARK', 'why did nobody say anything'],
     },
     {
+      text: 'why do they have numbers', keys: 'numbers laps lengths left', needs: 'baths',
+      honest: ['that is how many lengths they have left', 'so polite of them'],
+      bluff: ['so I know who to be scared of', 'the ones. be scared of the ones'],
+      misheard: ["why do they have lumber? it's a big pool, they're building", 'NUMBERS', 'its a big pool'],
+    },
+    {
+      text: 'can u swim', keys: 'swim no yes float', needs: 'baths',
+      honest: ['I can float. mostly at the bottom', 'that is called sinking'],
+      bluff: ['I used to be a dolphin', 'when'],
+      misheard: ['do I slim? I had a salad in june', 'SWIM. good for u though', 'he had a salad in june'],
+    },
+    {
+      text: 'whose duck is that', keys: 'duck mine nobody his', needs: 'baths',
+      honest: ["nobody's. he works here", 'employee of the month'],
+      bluff: ['mine. he is my backup', 'he has not helped once'],
+      misheard: ['whose truck? if it is a blue one, I am so sorry', 'DUCK. what did u do', 'if its a blue one im so sorry'],
+    },
+    {
+      text: 'where is the lifeguard', keys: 'lifeguard chair duty lunch', needs: 'baths',
+      honest: ['the sign says nobody. the whistle says somebody', 'i dont like that'],
+      bluff: ['I am the lifeguard', 'u are bad at it'],
+      misheard: ['the life card? I lost mine at the library', 'GUARD. on the chair', 'he lost his life card'],
+    },
+    {
       text: 'what are they all waiting for', keys: 'turn wait number stamp', needs: 'office',
       honest: ['their turn. then I shoot them', 'that is how it feels yes'],
       bluff: ['me. I am very good at this job', 'they brought NUMBERS'],

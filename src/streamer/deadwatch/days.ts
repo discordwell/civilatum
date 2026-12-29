@@ -7,14 +7,16 @@ const DAYS: readonly Opener[] = [
   { ground: 'depot', round: 2, gun: 'pistol' },
   { ground: 'office', round: 2, gun: 'pistol' },
   { ground: 'office', round: 2, gun: 'pistol' },
-  { ground: 'depot', round: 3, gun: 'pistol' },
-  { ground: 'office', round: 3, gun: 'shotgun' },
-  { ground: 'depot', round: 4, gun: 'shotgun' },
+  { ground: 'baths', round: 2, gun: 'pistol' },
+  { ground: 'depot', round: 3, gun: 'shotgun' },
   { ground: 'office', round: 4, gun: 'shotgun' },
+  { ground: 'baths', round: 4, gun: 'shotgun' },
+  { ground: 'depot', round: 4, gun: 'shotgun' },
 ]
 
-/** The first day the tram stops at the office. */
+/** The first days it stops at the office, and at the baths. */
 export const OFFICE_DAY = DAYS.findIndex((d) => d.ground === 'office') + 1
+export const BATHS_DAY = DAYS.findIndex((d) => d.ground === 'baths') + 1
 
-/** From day 10 on, one place and the other in turn. */
-export const opensOn = (day: number): Opener => DAYS[day - 1] ?? DAYS[day % 2 ? 8 : 7]!
+/** After those, one place after the other. */
+export const opensOn = (day: number): Opener => DAYS[day - 1] ?? DAYS[7 + ((day - 8) % 3)]!

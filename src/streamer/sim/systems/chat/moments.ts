@@ -54,6 +54,8 @@ const MOMENT: Record<MomentKind, Answer> = {
   plant: row(STREAM.officePlant, 'multikill'),
   lunch: row(STREAM.officeLunch),
   noted: row(STREAM.officeFiled),
+  whistle: row(STREAM.bathsWhistle),
+  slip: row(STREAM.bathsSlip, 'death'),
   victory: row(STREAM.deadwatchVictory),
   defeat: row(STREAM.deadwatchDefeat, 'death'),
   // a playtest

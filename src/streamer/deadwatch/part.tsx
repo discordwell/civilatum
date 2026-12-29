@@ -8,7 +8,7 @@
 //                     not playing (bot.ts); the panel has a button for each
 //   look=opus         which look draws it: codex or opus
 //   day=8             as the matches of that day begin: the place, the round, the gun (days.ts)
-//   place=office      where it is played
+//   place=office      where it is played: depot, office, baths
 //   from=3            a match that begins with this round
 //   round=3           starts the match at a later round, its wave about to come
 //   streak=2          with matches already won in a row, so in harder rounds
@@ -36,6 +36,7 @@ import { opensOn } from './days'
 import { endMatch, eyeOf, step, wrap } from './engine'
 import type { DeadwatchState, Point3 } from './engine'
 import { hear } from './hud'
+import type { GroundId } from './map'
 import { LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
 import { SPRAY_ASTRAY, killsAMinute, roundHitRate } from './report'
@@ -151,7 +152,7 @@ export default function DeadwatchPart() {
   const session = useMemo(() => {
     const day = opensOn(num(params, 'day', 1))
     const x = createSession(seed, num(params, 'streak', 0), {
-      ground: params.get('place') === 'office' ? 'office' : day.ground,
+      ground: (params.get('place') as GroundId | null) ?? day.ground,
       round: num(params, 'from', day.round),
       gun: params.has('gun') ? 'shotgun' : day.gun,
     })

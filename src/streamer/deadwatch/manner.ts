@@ -70,12 +70,15 @@ export function mannerOf(s: DeadwatchState, g: Ghoul, now: number): Manner | nul
   const claps = during(now, q.caughtAt + 0.3 + lag, q.caughtAt + 1.9 + 0.5 * own)
   if (claps > 0 && hurt <= 0) return { ...base, gaze: { at: eye, u: 0.8 * claps }, sag: 0, clap: claps * (0.5 + 0.5 * Math.sin(now * (15 + 6 * own) + 9 * own)) }
   if (hurt > 0) return { ...base, gaze: { at: eye, u: hurt }, sag: 0, fold: 1 - 0.8 * hurt, point: during(now - g.hitAt, 0.7, HURT_SEC - 0.2, 0.25, 0.4) }
+  // Somebody walks about among them with a gun: one looks, and says nothing.
+  const close = ease((2.7 - Math.hypot(eye.x - g.x, eye.z - g.z)) / 0.8)
   // Nobody gets up. Whose is it? Then something in the corner moves.
   const pot = s.ghouls.find((x) => x.plant)
   const wonders = pot ? during(now - pot.ticket!.up!, 1.15 + lag, 4 + 2 * own, 0.35, 0.8) : 0
   if (pot && wonders > 0) return { ...base, gaze: { at: { x: pot.x, y: 1.3, z: pot.z }, u: wonders }, sag: 0 }
   if (looksUp > 0.02 && looksUp >= looksDown) return { ...base, gaze: { at: board, u: looksUp }, sag: base.sag * (1 - looksUp) }
   if (sly && near > 0) return { ...base, gaze: { at: { x: sly.x, y: 1.5, z: sly.z }, u: near }, sag: 0 }
+  if (close > 0) return { ...base, gaze: { at: eye, u: close }, sag: base.sag * (1 - close) }
   if (looksDown > 0.02) return { ...base, gaze: { at: paper, u: Math.max(base.gaze.u, looksDown) } }
   return base
 }

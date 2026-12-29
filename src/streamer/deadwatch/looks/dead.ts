@@ -4,7 +4,7 @@ import { poseOf, type Ghoul } from '../bodies'
 import type { Waits } from '../look'
 import type { Manner } from '../manner'
 import {
-  Y, PI, abs, add, brass, cos, cross, green, ink, iron, ivory, max, min, mix, mul, ochre, offset, rgb, sat, sides, sin, smooth, tar,
+  X, Y, PI, abs, add, brass, cos, cross, green, ink, iron, ivory, max, min, mix, mul, ochre, offset, rgb, sat, sides, sin, smooth, tar,
   unit, v, wood, blood, blueSteel, glyph, Batch, type Parts, type RGB, type V,
 } from './kit'
 
@@ -14,6 +14,9 @@ const coats = [0x28656c, 0x485f79, 0x877457, 0x703e37, 0x526e5a, 0x4d4759, 0x577
 /** What people wear to an office: their good coat. */
 const sunday = [0xb58a55, 0x7d3f4f, 0x3f6b52, 0x4d6fa0, 0xc27a62, 0x8a8f8a, 0xc49a3c, 0x6d5a88, 0x3e8086, 0xa8553a, 0x5a6b8c, 0x9a7f6a, 0x738f4a].map(rgb)
 const shirt = rgb(0xe4dcc0)
+const suits = [0xc8452f, 0x2f5f8a, 0x2c6b52, 0x7d3f6a, 0xd08a2f, 0x3a3f55].map(rgb)
+/** One more length, and he gets out. */
+const last = rgb(0xff9d3c)
 const wool = [0xc8452f, 0xe0b04a, 0x5fa3a8, 0x8f5aa0, 0x4f7f57, 0xd9d0b8, 0xd8768a].map(rgb)
 const slickers = [0xe67634, 0xbf4e30, 0xc77448].map(rgb)
 const overalls = [0xae9b59, 0xd89239, 0xcf7839].map(rgb)
@@ -56,12 +59,14 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   const style = g.look * 97
   const pick = (colors: RGB[], n: number) => colors[Math.floor(n) % colors.length]
   /** Neither from the depot nor on his way to work. */
-  const civil = !!g.ticket || !!g.staff
-  const jacket = g.staff ? shirt : pick(big ? overalls : civil ? sunday : run ? slickers : coats, style)
+  const civil = !!g.ticket || !!g.staff || !!g.swim
+  const bather = !!g.swim
+  const wet = g.act === 'swim' && !killed
+  const jacket = g.staff ? shirt : pick(bather ? suits : big ? overalls : civil ? sunday : run ? slickers : coats, style)
   const skin = pick(complexions, style * 5.7)
   const handColor = pick(fingers, style * 5.7)
   const width = (big ? 1.27 : run ? .79 : 1) * (.914 + .195 * (style % 1))
-  const long = !run && (big || style % 3 < 1.4)
+  const long = !run && !bather && (big || style % 3 < 1.4)
   const loose = style % 2 < 1 ? 1 : -1
   const fine = distance2 < 48 && (!killed || u < 1)
   // While he types they stop where they are, fold their hands and look at him, mouth open.
@@ -73,7 +78,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   const raise = (1 - calm) * (manner?.raise ?? 0)
   const points = (1 - calm) * (manner?.point ?? 0)
   const hides = (1 - calm) * (manner?.sly ?? 0)
-  const gaze = calm || !manner ? { at: eye, u: calm } : manner.gaze
+  const gaze = wet && !calm ? { at: add(add(head, mul(fwd, 3)), Y, .35), u: 1 } : calm || !manner ? { at: eye, u: calm } : manner.gaze
   const palms: V[] = []
   // Whoever sits is in the shade of whoever does not.
   Batch.light = manner ? 1.12 - .4 * seat : 1
@@ -94,8 +99,11 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   part(b.box, point(hips, 0, .062, .148), .08, .049, .018, brass, 2)
   part(b.oval, point(collar, 0, -.043, -.077), .46 * width, .215, .251, jacket)
   limb(b.rod, neck, head, .121, .136, shadow, 6)
-  limb(b.bevel, point(collar, 0, -.007, .17), point(hips, .019, .099, .139), .029, .022, ink)
-  if (big) {
+  const legs = bather ? skin : denim
+  if (!bather) limb(b.bevel, point(collar, 0, -.007, .17), point(hips, .019, .099, .139), .029, .022, ink)
+  // His good bathing suit, with hoops.
+  else for (const at of [.12, .27, .42]) limb(b.rod, point(hips, 0, at - .035, .002), point(hips, 0, at + .035, .002), (.4 + .12 * at) * width, .36, at === .27 ? shirt : ivory)
+  if (big && !bather) {
     // Match the brass band and ribbed pump of the pickup. Both tubes stand proud of one shoulder.
     const sling = (u: number, offset = 0) => point(neck, -.44 + .99 * u, -.71 + 1.14 * u + offset, -.259)
     limb(b.taper, sling(0), sling(.34), .151, .097, wood, 5)
@@ -111,27 +119,30 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
     const spread = s * width
     const hip = point(hips, spread * .102, .012, 0)
     const k = s * swing
-    const lift = max(0, -cos(step) * s) * (run ? .25 : s > 0 ? .116 : .062) * (1 - fall)
+    const lift = max(0, -cos(step) * s) * (run ? .25 : hides ? .3 : s > 0 ? .116 : .062) * (1 - fall)
     const ankle = leg(p.feet, .13 * spread + .13 * s * fall, .105 + lift * (1 - seat),
       mix(k * (run ? .36 : .24) + fall * .77, .43 + .05 * s * sin(style), seat))
     const knee = leg(hips, .119 * spread + s * fall * .11, mix((-.434 + lift * .72) * (1 - fall) - .094 * fall, .012, seat),
       mix(.096 + k * .136 + lift * .63 + fall * .299, .43, seat))
-    limb(b.taper, hip, knee, .197 * width, .222, denim)
-    limb(b.taper, knee, ankle, .159 * width, .172, g.look > .6 ? iron : denim)
-    limb(b.oval, leg(knee, 0, -.073, 0), leg(knee, 0, .082, .04), .152 * width, .175, s > 0 ? denim : blood)
-    limb(b.bevel, leg(ankle, 0, -.091, .038), leg(ankle, 0, .056, .032), .149, .265, ink)
-    limb(b.rod, leg(ankle, 0, -.102, .045), leg(ankle, 0, -.071, .044), .153, .285, tar)
+    const thin = bather ? .74 : 1
+    if (!wet) {
+      limb(b.taper, hip, knee, .197 * width * thin, .222 * thin, legs, bather ? 6 : 0)
+      limb(b.taper, knee, ankle, .159 * width * thin, .172 * thin, bather ? skin : g.look > .6 ? iron : denim, bather ? 6 : 0)
+      limb(b.oval, leg(knee, 0, -.073, 0), leg(knee, 0, .082, .04), .152 * width * thin, .175 * thin, s > 0 ? legs : blood)
+      limb(b.bevel, leg(ankle, 0, -.091, .038), leg(ankle, 0, .056, .032), .149 * thin, .265, bather ? handColor : ink)
+      if (!bather) limb(b.rod, leg(ankle, 0, -.102, .045), leg(ankle, 0, -.071, .044), .153, .285, tar)
+    }
     const primary = loose !== s
     const hem = mix((long ? -.21 : -.046) - .068 * (primary ? 1 : 0) + .046 * sin(style + s), .04, seat)
-    limb(b.taper, point(hips, .14 * spread, .17, .076), point(hips, .164 * spread, hem, .125 + (long ? .16 : .05) * seat),
+    if (!bather) limb(b.taper, point(hips, .14 * spread, .17, .076), point(hips, .164 * spread, hem, .125 + (long ? .16 : .05) * seat),
       .129, .083, jacket)
-    if (fine || run) {
+    if (!bather && (fine || run)) {
       limb(b.taper, point(hips, .198 * spread, .085, .063), point(hips, .21 * spread, hem - .079, .054),
         .061, .052, jacket)
     }
-    limb(b.taper, point(collar, spread * .141, .023, .094), point(collar, s * (run ? .092 : .043), -.156, .166),
+    if (!bather) limb(b.taper, point(collar, spread * .141, .023, .094), point(collar, s * (run ? .092 : .043), -.156, .166),
       .094, .068, big ? ink : long ? green : jacket)
-    if (fine) {
+    if (fine && !bather) {
       if (primary) part(b.box, point(neck, .139 * spread, -.19, .15), .082, .029, .018, big ? brass : bone)
       part(b.box, point(hips, .107 * spread, .181, .15), .083, .061, .037, jacket)
     }
@@ -186,17 +197,26 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
     // Not running: elbows in, and the arm nobody needs for the ticket does the work.
     if (civil && run && !seat && !killed) pose(primary ? 1 - raise : 1, .1 - k * .75, 1.55 - k * .5, 1.6, .05, -.05)
     if (g.staff && primary && !killed) pose(1 - strike, .35, 1.95, 1.75, .06, -.05)
+    if (wet) {
+      const stroke = g.gait * (run ? 3 : 4)
+      // The quick ones do the crawl. The others push the water aside, politely.
+      if (run) pose(1, -(stroke + (s > 0 ? PI : 0)), -(stroke + (s > 0 ? PI : 0)) + .25, 0, .1, .02)
+      else {
+        const open = .5 + .5 * sin(stroke)
+        pose(1, 2.75 - .5 * open, 3 - .45 * open, 2.9, .05 + .34 * open, .02 + .2 * open)
+      }
+    }
     if (hides) pose(hides, primary ? 1.05 : .75, primary ? 2.5 : 1.9, primary ? 2.6 : 1.5, .05, -.12)
     const elbow = arm(shoulder, angle, primary ? .314 : .35, out)
     const hand = arm(elbow, bend, .298, inward)
     part(b.oval, shoulder, .204 * width, .209 * width, .238 * width, jacket)
-    limb(b.taper, shoulder, elbow, .194 * width, .189 * width, jacket)
+    limb(b.taper, shoulder, elbow, (bather ? .14 : .194) * width, (bather ? .14 : .189) * width, bather ? skin : jacket, bather ? 6 : 0)
     if (g.staff || (!civil && (run || big || long))) limb(b.rod, arm(shoulder, angle, .146, out * .45), arm(shoulder, angle, .212, out * .65),
       .173 * width, .17 * width, g.staff ? tar : run ? ivory : big ? tar : ochre)
     limb(b.taper, elbow, hand, .127 * width, .133 * width, skin, 6)
     const sleeve = run ? .047 : primary ? .105 : long ? .26 : .185
-    limb(b.taper, elbow, arm(elbow, bend, sleeve, inward * sleeve / .298), .163 * width, .167 * width, jacket)
-    if (run || fine) {
+    if (!bather) limb(b.taper, elbow, arm(elbow, bend, sleeve, inward * sleeve / .298), .163 * width, .167 * width, jacket)
+    if (!bather && (run || fine)) {
       const flap = arm(elbow, bend, sleeve + .076, .073 + inward * (sleeve + .076) / .298)
       limb(b.taper, arm(elbow, bend, .016, .052), flap, .052, .065, jacket)
     }
@@ -269,7 +289,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
     face(b.taper, s * .077, -.025, .071, .053, .036, .063, skin, 6, s * .39)
     if (fine) face(b.bevel, s * .061 + skew * .46, jaw * .73, .033, .028, .087, .056, skin, 6, s * .23)
   }
-  if (civil && !big) headwear()
+  if (civil && (!big || bather)) headwear()
   else if (big || (!run && style % 4 < 1.45)) {
     const slant = loose * .19
     face(b.rod, .012 * loose, .107, -.019, .263, .068, .265, big ? ochre : jacket, 0, slant)
@@ -286,6 +306,29 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   /** What sixty years of fashion have left on their heads. */
   function headwear() {
     const tint = pick(wool, style * 2.3)
+    if (bather) {
+      // A cap, as the rules want it, goggles, and on a spring the lengths he still has to do.
+      face(b.oval, 0, .058, -.02, .272, .225, .262, tint)
+      face(b.rod, 0, .022, -.012, .262, .03, .256, shirt)
+      for (const s of sides) {
+        face(b.rod, s * .052, .006, .117, .082, .06, .03, tar)
+        face(b.rod, s * .052, .006, .134, .062, .042, .008, litGlass, 4)
+      }
+      const left = g.swim!.left
+      if (killed || left <= 0) return
+      const sway = v(.05 * sin(g.gait * 4), 0, .04 * sin(g.gait * 3))
+      const from = add(head, Y, .15 * size)
+      const card = add(add(from, Y, .34), sway)
+      b.rod.limb(from, add(card, Y, -.16), .02, .02, X, iron)
+      const n = unit(v(eye.x - card.x, 0, eye.z - card.z))
+      const wide = cross(n, Y)
+      Batch.light = 1.3
+      const paper = left === 1 ? last : ivory
+      b.box.push(mul(wide, .3), mul(Y, .33), mul(n, .02), add(card, n, -.012), paper)
+      b.card.push(mul(wide, -.26), mul(Y, .31), n, card, paper, glyph(String(left)))
+      Batch.light = 1
+      return
+    }
     if (g.staff) {
       // A green shade against the light, and nothing above it.
       face(b.rod, 0, .066, .004, .256, .034, .25, green)

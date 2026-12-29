@@ -91,6 +91,8 @@ export type StreamMoment =
   | 'officePlant'
   | 'officeLunch'
   | 'officeFiled'
+  | 'bathsWhistle'
+  | 'bathsSlip'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -251,7 +253,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
  * - fell: he has just fallen off it, and not for the first time in this playtest.
- * - depot, office: where Deadwatch is played today (deadwatch/days.ts).
+ * - depot, office, baths: where Deadwatch is played today (deadwatch/days.ts).
  */
 export type LineNeed =
   | 'waits'
@@ -273,6 +275,7 @@ export type LineNeed =
   | 'fell'
   | 'depot'
   | 'office'
+  | 'baths'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -1191,6 +1194,28 @@ export const DEADWATCH_LOST_CHAT: readonly string[] = [
   'get him his hat money back',
 ]
 
+/** The same for the baths (deadwatch/baths.ts). */
+export const BATHS_CHAT: typeof OFFICE_CHAT = {
+  first: [
+    'IS THAT A POOL', 'POOL', 'POOL???', 'where are we now', 'the tram stops at the POOL', 'why are they swimming', 'they are doing LAPS', 'they are doing laps LMAO',
+    'they have little caps', 'THE CAPS', 'why do they have numbers', 'is that how many they have left', 'OH its how many laps', 'they are ignoring him',
+    'they came here to exercise', 'good for them honestly', 'my grandma goes to one like this', 'i can smell this place', 'chlorine stream', 'who brings a gun to the pool',
+    'he is not even in a swimsuit', 'the office was closed i guess', 'better than the office', 'miss my guy at window 3', 'is dot off work', 'the tiles are nice',
+  ],
+  again: [
+    'pool day', 'POOL DAY', 'back at the pool', 'did he bring a towel', 'laps again', 'they never skip a day', 'how are they not wrinkly', 'they are ALREADY wrinkly',
+    'the duck is still there', 'hi duck', 'who left the duck', 'same lane as last time', 'still no lifeguard',
+  ],
+  plays: [
+    'that one has one left', 'ONE LEFT', 'orange means out', 'the orange ones', 'the 3 is fine leave him', 'he has three more laps he is busy', 'let him finish',
+    'he is so close to being done', 'far end FAR END', 'he gets out on the other side', 'behind the pool', 'which lane', 'middle lane', 'the crawl guy is so fast',
+    'that one can SWIM', 'nice form', 'breaststroke king', 'he does not even look at you', 'he is in the zone', 'its his cardio', 'fifty years dead and in better shape than me',
+    'he paid for the hour', 'dont run', 'DONT RUN', 'it says no running', 'he is gonna run', 'dont slip', 'the wet floor boss', 'where is the lifeguard', 'no lifeguard on duty',
+    'the duck saw everything', 'dont hit the duck', 'careful of the duck', 'who is gonna clean that', 'they have to change the water', 'not in the pool', 'my turn in lane 3',
+    'striped suits are back', 'where did they even buy that suit', 'the deep end says also deep', 'its all deep', 'does he have a locker', 'he folded his towel',
+  ],
+}
+
 /** The same in the office: the board has got to him. */
 export const OFFICE_LOST_CHAT: readonly string[] = [
   ...DEADWATCH_LOST_CHAT,
@@ -1304,6 +1329,21 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'who comes back from lunch like that', 'five windows OOOO', 'they came from the canteen', 'dont eat there',
     ],
     cold: ['behind u', 'lunch is over', 'his coworkers', 'monday', 'he has a mug'],
+  },
+  // The baths: the whistle, and everybody gets out at once; and he ran.
+  bathsWhistle: {
+    warm: [
+      'EVERYBODY OUT', 'THE WHISTLE', 'who blew that', 'there is no lifeguard WHO BLEW THAT', 'they all got out', 'ALL OF THEM', 'pool is closed', 'POOLS CLOSED',
+      'nobody even complained', 'they get out so fast when its time', 'swim time is over', 'they still had laps left',
+    ],
+    cold: ['the whistle', 'everybody out', 'pools closed', 'who blew that', 'ok here they come'],
+  },
+  bathsSlip: {
+    warm: [
+      'NO RUNNING', 'HE RAN', 'HE SLIPPED', 'LMAOOOO', 'IT SAYS IT ON THE WALL', 'the sign was RIGHT there', 'rule number ONE', 'the zombies know not to run',
+      'he went down like a grandpa', 'who runs at a pool', 'every kid learns this', 'OMEGALUL',
+    ],
+    cold: ['no running', 'he slipped', 'LOL', 'its on the wall', 'rule one'],
   },
   officeFiled: {
     warm: [

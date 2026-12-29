@@ -623,7 +623,7 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
       kit.clear.clear()
       kit.sparks.clear()
       const { shot, still } = f.won ? win(kit, f, b) : loss(kit, f, b)
-      const office = !f.won && !!f.ground && f.ground !== 'depot'
+      const office = !f.won && (f.ground === 'office' || f.ground === 'lunch')
       const which = f.won ? 'won' : office ? 'office' : 'lost'
       const place = still ? (places[which] ??= stage.still(f.won ? yard() : office ? hall() : floor())) : null
       stage.draw(shot, place, kit.solid, kit.clear, kit.sparks)
