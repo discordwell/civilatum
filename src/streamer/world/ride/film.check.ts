@@ -3,6 +3,7 @@
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -18,7 +19,8 @@ import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
-import { fromSky } from './sky'
+import * as ride_ from './index'
+import { fallIn } from '../isle/sky'
 import { skinAt } from './water'
 
 const [W, H] = (process.env.SIZE ?? '480x270').split('x').map(Number) as [number, number]
@@ -197,7 +199,8 @@ for (const job of jobs) {
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
   const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
-  if (spot!.startsWith('sky:')) fromSky(w, s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
+  if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
+  if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
   if (game) s.game = game.begin(s, w, Number(process.env.LEVEL ?? 0))
   const from = process.env.EYE?.split(',')
@@ -216,8 +219,7 @@ for (const job of jobs) {
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
-    const own = eyeOf(w, s, W / H)
-    const eye = fixed ?? game?.eye?.(s.game, s, w, own) ?? own
+    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own) => game.eye!(s.game, s, w, own)))
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
