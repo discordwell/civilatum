@@ -2,7 +2,7 @@ import { wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
 import { DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
-import { best } from '../../places/flips/scenery'
+import { bestBoard, type BoardState } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
@@ -37,7 +37,8 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
     turn: null, shot: 0, sat: 0, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
-  if (r.best) best(s, r.best.name, r.best.points)
+  // Nobody has jumped here yet.
+  Object.assign(s.cast[bestBoard.id] as BoardState, r.best ?? { name: 'JUST UP', points: 210 })
   return r
 }
 const dialOf = (s: State): number => (s.cast[box.id] as BoxState | undefined)?.dial ?? 12
