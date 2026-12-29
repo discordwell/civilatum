@@ -28,7 +28,8 @@ type Dot = (x: number, y: number, colour: number) => void
 
 const pad = (v: number, n: number): string => String(Math.round(v)).padStart(n)
 
-export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [number, number], dot: Dot): void {
+/** `floor`: rows at the bottom over which the window has its own buttons. */
+export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [number, number], dot: Dot, floor = 0): void {
   // The streamer's face begins here.
   const face = Math.floor(wide * 0.7875)
   const box = (x0: number, y0: number, x1: number, y1: number, c: number): void => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) dot(x, y, c) }
@@ -57,9 +58,10 @@ export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [num
   if (!r.line) return
   const { text, tick } = r.line
   const shown = text.slice(0, Math.floor(((s.tick - tick) / 60) * TYPE.speed) + 1)
-  box(0, high - 17, face, high, BLACK)
-  write(shown, 4, high - 12, WHITE)
-  if ((s.tick >> 4) % 2) box(5 + long(shown) + 2, high - 12, 5 + long(shown) + 7, high - 5, WHITE)
+  const low = high - floor
+  box(0, low - 17, face, high, BLACK)
+  write(shown, 4, low - 12, WHITE)
+  if ((s.tick >> 4) % 2) box(5 + long(shown) + 2, low - 12, 5 + long(shown) + 7, low - 5, WHITE)
 }
 
 /** Over their heads at the beginning, each on a line of its own with a thread down to him. */

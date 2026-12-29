@@ -100,7 +100,6 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
   knowsTheWay(r, s, key)
   if (r.off > 1) r.first++
   if (s.tick === 50 && r.level) tell(r, s, `UPDATE ${r.level + 1}. ${r.round.update}.`)
-  if (s.tick > 60 && !r.off) once(r, s, 'PRESS W FOR WEST.')
   // fuelBackwards: it goes up. So does he.
   r.fuel = s.bugs.includes('fuelBackwards') ? Math.min(250, r.fuel + (Math.abs(c.v) * DT) / 2.2) : Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
   const greg = r.oxen[0]!
