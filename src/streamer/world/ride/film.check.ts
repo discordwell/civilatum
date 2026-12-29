@@ -1,5 +1,5 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
-//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks    EVERY  ticks between two pictures    START  leaves out what comes before
+//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
@@ -11,10 +11,11 @@ import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
-import { live as moving } from '../land/stage'
+import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import { heightAt } from '../solid'
 import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 
@@ -180,8 +181,10 @@ for (const job of jobs) {
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
   const live = new Sink()
+  const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
+  const me = newDriver(1, 1)
   plan.forEach((k, i) => {
-    const input = k === 'bot' && game ? game.bot(s.game, s, w) : keysOf(k)
+    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
@@ -192,7 +195,7 @@ for (const job of jobs) {
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const shot = lens(eye, W, H)
-    moving(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

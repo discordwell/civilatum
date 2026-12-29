@@ -40,23 +40,32 @@ export const bodyOf = (foot: Frame, p: Pose) => local(foot, [p.fore, p.up - p.co
 /** Where his head is, and which way it looks. */
 export const headOf = (foot: Frame, p: Pose) => local(bodyOf(foot, p), [0.142, 0.582 - 0.334 * p.coil, 0], p.turn, p.cock, p.nod)
 
-/** Draws him as he holds himself, standing in `foot`. */
-export function figure(m: Sink, foot: Frame, p: Pose, s: State) {
-  const { coil } = p
-  const body = bodyOf(foot, p)
+export function torso(m: Sink, body: Frame, { coil }: Pose, draw = ball) {
+  draw(m, body, [0.495 + coil * 0.057, 0.52 - coil * 0.19, 0.48 + coil * 0.03], fur, 0, 20)
+  draw(m, local(body, [0.298, -0.036, 0]), [0.248, 0.391 - coil * 0.121, 0.371], vanilla, 0, 16)
+}
+
+/** Arm and leg lengths are world distances. The small island mouse has slightly bigger paws. */
+export function limbs(m: Sink, foot: Frame, body: Frame, p: Pose, draw = ball, size = 1, paw = 1) {
   const hips = local(foot, [0, 0, 0], p.hips)
-  ball(m, body, [0.495 + coil * 0.057, 0.52 - coil * 0.19, 0.48 + coil * 0.03], fur, 0, 20)
-  ball(m, local(body, [0.298, -0.036, 0]), [0.248, 0.391 - coil * 0.121, 0.371], vanilla, 0, 16)
-  head(m, headOf(foot, p), p, s)
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const hand = atIn(body, p.hands[i])
-    limb(m, atIn(body, [0.09, 0.12, side * 0.37]), hand, p.arms, add(mul(body.y, -0.8), body.z, side), 0.113, fur)
-    ball(m, { ...body, o: hand }, [0.145, 0.15, 0.145], pink, 0, 12)
+    const pole = add(mul(body.y, -0.8), body.z, side)
+    limb(m, atIn(body, [0.09, 0.12, side * 0.37]), hand, p.arms * size, pole, 0.113 * size, fur)
+    draw(m, { ...body, o: hand }, [0.145 * paw, 0.15 * paw, 0.145 * paw], pink, 0, 12)
     const toe = local(hips, p.feet[i], 0, 0, p.toes[i])
-    limb(m, atIn(body, [0, -0.14, 0.22 * side]), toe.o, 0.5, hips.x, 0.104, umber)
-    ball(m, toe, [0.22, 0.108, 0.138], pink, 0, 14)
+    limb(m, atIn(body, [0, -0.14, 0.22 * side]), toe.o, 0.5 * size, hips.x, 0.104 * size, umber)
+    draw(m, toe, [0.22 * paw, 0.108, 0.138 * paw], pink, 0, 14)
   }
+}
+
+/** Draws him as he holds himself, standing in `foot`. */
+export function figure(m: Sink, foot: Frame, p: Pose, s: State) {
+  const body = bodyOf(foot, p)
+  torso(m, body, p)
+  head(m, headOf(foot, p), p, s)
+  limbs(m, foot, body, p)
   if (p.crumb > 0.05) crumb(m, atIn(body, p.hands[0]), atIn(body, p.hands[1]), p.crumb, body.x)
   tail(m, body, p, s.tick)
 }
