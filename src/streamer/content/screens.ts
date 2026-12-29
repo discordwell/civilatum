@@ -89,12 +89,16 @@ export const PLAYTEST_TEXT = {
     distance: '{have} of {need} m',
     climb: '{have} of {need} m up',
     own: '{have} of {need} {unit}', // a game of the open world says itself what it counts
+    // On the island each place he gets to tests something, and the button at the top the last there is.
+    island: 'before you got anywhere',
+    top: 'before the top',
   },
   empty: 'Nothing to play yet. Build something.', // the Baseplate
   // Under Play: how far it is.
   next: 'Next: {build}',
   left: 'Left to test: {features}',
   leftMore: '{features} and {n} more',
+  leftTop: 'Left to test: {feature}, at the top',
   // Play tests nothing now, and why.
   allTested: 'Everything here works',
   fixOne: '1 bug to fix first',

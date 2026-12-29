@@ -31,7 +31,7 @@ import { installBuildEvents } from './events'
 import { Publish, onPublish } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
-import { Stamps } from './Stamps'
+import { Passing, Stamps } from './Stamps'
 import './roblox.css'
 
 installBuildEvents()
@@ -172,6 +172,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
       {over ? (
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
+        <>
+        <Passing s={s} pt={pt} />
         <div className="rb-controls">
           <button {...COVER} className={nothing ? 'no' : now ? 'now' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>
@@ -190,6 +192,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
             {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
         </div>
+        </>
       )}
     </div>
   )

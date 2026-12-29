@@ -3,7 +3,7 @@ import type { Game, Input, Moment as Happened, State, World } from '../world/typ
 import { DT, GOAL_LINGER, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
 import { isObj, shorter } from './json'
 import { PIVOT } from './ladder'
-import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
+import type { BugId, BuildConfig, EndBeat, PlaytestInput, WorldTest } from './types'
 
 // A game on the open world's engine as a playtest: the thin layer between any Game (src/streamer/world/types.ts) and the
 // stream. It starts the build's game with the bugs that are on, tells the stream what happens in it, counts the bugs one
@@ -81,6 +81,7 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
   watchFall(s)
   for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
+  for (const n = game.marks?.(world.game, world) ?? 0; (s.marks ?? 0) < n; s.marks = (s.marks ?? 0) + 1) moment(s, { kind: 'mark', t: s.t, weight: 0 })
   const { done, ...progress } = game.goal(world.game, world)
   s.progress = progress
   if (s.tick % MEMORY_TICKS === 0 || (done && !s.goalReached)) remember(s, game.keep?.(world.game, world))
@@ -91,6 +92,8 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   }
   if (s.moments.length > 2 * KEPT) s.forgot += s.moments.splice(0, s.moments.length - KEPT).length
   if (s.closing) {
+    if (game.ends) s.closing.runs = game.ends(world.game, world)
+    if (s.closing.runs) s.closing.tick++
     if (s.tick >= s.closing.tick) end(s, s.closing.why)
   } else if (capped && driveTime(s) >= GIVES_UP_SEC) end(s, 'time')
 }
@@ -113,6 +116,8 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       return
     case 'save':
       return moment(s, { kind: 'save', t, weight: 2 })
+    case 'ending':
+      return moment(s, { kind: 'beat', t, beat: m.what as EndBeat, weight: 0 })
     case 'hat':
       return moment(s, { kind: 'hat', t, hat: m.what ?? '', weight: Math.max(3, weight) })
     case 'place': {

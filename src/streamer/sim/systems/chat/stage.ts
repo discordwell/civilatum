@@ -10,6 +10,7 @@ import {
   DEADWATCH_LOST_CHAT,
   OFFICE_LOST_CHAT,
   DEADWATCH_WON_CHAT,
+  END_CHAT,
   FALL_CHAT,
   FIRST_BUG_CHAT,
   GUEST_CHAT,
@@ -25,12 +26,14 @@ import {
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
 import { PIVOT, buildOfTier, onWorld } from '../../../builds'
+import type { EndBeat } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
 import { heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
+import { endingOn } from '../build'
 import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
@@ -149,6 +152,13 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
+/** The ending of the last game, beat by beat; before the BOING nobody types a word. */
+function theEnd({ beat, at }: { beat: EndBeat; at: number }): Stage | null {
+  if (beat === 'back') return null
+  if (beat === 'still') return { key: 'end:still', lines: [], first: [], vars: {}, loud: null, written: true }
+  return { key: `end:${beat}`, ...END_CHAT[beat], vars: {}, loud: beat === 'hangs' ? null : at }
+}
+
 /** What the day has of its own (sim/systems/happening). */
 const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
 
@@ -160,6 +170,11 @@ export function loudest(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
+  const beat = s.build.playtest?.beat
+  if (beat && share.roblox > 0 && now - beat.at < CHAT.beatSec) {
+    const stage = theEnd(beat)
+    if (stage) return stage
+  }
   const { rainbow } = s.chat
   if (rainbow && heldFor(s) === Infinity) {
     const vars = { name: rainbow.name }
@@ -202,7 +217,8 @@ function held(s: GameState): Stage | null {
   const now = s.clock.sec
   const { share } = s.audience
   const h = s.chat.hold
-  if (!h || now >= h.until) {
+  // A game's ending is as long as it is.
+  if (!h || (now >= h.until && !(h.what === 'goal' && endingOn(s)))) {
     const won = s.gacha.bigWin
     const after = won !== null && share.gacha > 0 && now - won.at < BIG_WIN_SEC + CHAT.holdSec
     return after ? bigWin(won, now - won.at, false) : null
