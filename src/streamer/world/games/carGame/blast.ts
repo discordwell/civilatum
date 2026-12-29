@@ -1,8 +1,7 @@
 import { dice } from '../../../deadwatch/ending/mesh'
 import { spun } from '../../ride/loose'
-import type { Car, State, V3, World } from '../../types'
+import type { State, V3, World } from '../../types'
 import { PLATE } from './lanes'
-import { going } from './state'
 
 // What becomes of a wall when he drives into it. It does not give way as boxes would, it goes off: for half a second each box
 // flies on a curve of its own, and only then the engine's pile has it, where they knock and roll.
@@ -16,10 +15,9 @@ const WAY = { half: 4.6, soon: 0.5 }
 
 export interface Blast { tick: number; at: V3; yaw: number; v: number; who: number[] }
 
-/** All that still stands in one row with what he has just hit. */
-export function blastOf(w: World, s: State, c: Car, first: number): Blast {
+/** All that still stands in one row with what has just been hit, by somebody who came to `at0` along `yaw`. */
+export function blastOf(w: World, s: State, at0: V3, yaw: number, v: number, first: number): Blast {
   const from = w.loose[first]!.at
-  const { yaw } = going(s)
   const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]
   const moved = new Map(s.loose.map((l) => [l.i, l]))
   const who: number[] = []
@@ -31,7 +29,7 @@ export function blastOf(w: World, s: State, c: Car, first: number): Blast {
     who.push(i)
     if (!old) s.loose.push({ i, at, q: w.loose[i]!.q, v: [0, 0, 0], w: [0, 0, 0], quiet: 0 })
   })
-  return { tick: s.tick, at: c.at, yaw, v: Math.min(18, Math.max(9, Math.abs(c.v))), who }
+  return { tick: s.tick, at: at0, yaw, v: Math.min(18, Math.max(9, v)), who }
 }
 
 /** Up over him, on before him, and to the sides like two doors: how one box begins, and how it turns. */

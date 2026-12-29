@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/games/carGame/carGame.check.ts [rounds] [bot|hold] [bugs]: plays rounds without a picture and
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/games/carGame/carGame.check.ts [rounds, 3 or 4-4] [bot|hold] [bugs]: plays rounds without a picture and
 // says how long each lane took, what he hit, and what he said. `hold` keeps W down and does nothing else until the first turn.
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
@@ -8,7 +8,8 @@ import { mapOf } from './map'
 import type { Rules } from './state'
 
 const [rounds = '3', how = 'bot', bugs = ''] = process.argv.slice(2)
-for (let round = 0; round < Number(rounds); round++) {
+const [a, b] = rounds.includes('-') ? rounds.split('-').map(Number) : [1, Number(rounds)]
+for (let round = a! - 1; round < b!; round++) {
   const w = buildNow(mapOf(round))
   for (const seed of [1, 2]) {
     const s = create(w, { ride: 'card', seed, bugs: bugs.split(',').filter(Boolean) })

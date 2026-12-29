@@ -1,8 +1,11 @@
 import { wrap } from '../../../roll/math'
 import type { Car, Input, State, V3 } from '../../types'
 import { LANE, LANES, turnOf } from './lanes'
-import { planOf } from './plan'
+import { FLIGHT, lead, placeOf, wayOf, type Runner } from './flight'
+import { planOf, type Plan } from './plan'
+import { nearest, pointAt } from './route'
 import { going, type Rules } from './state'
+import { TRAFFIC, type Traffic } from './traffic'
 
 // The autopilot: down the line of each lane, round the turn, and into the WATER on purpose.
 
@@ -30,6 +33,8 @@ function linesOf(round: number): V3[][] {
 export function bot(r: Rules, s: State): Input {
   const c = s.ride as Car
   if (r.scene === 'ready') return s.tick > 80 ? { drive: 1 } : {}
+  const plan = planOf(r.round)
+  if (plan.flight) return after(s, plan)
   const line = linesOf(r.round)[Math.min(2, r.greens)]!
   let [best, near] = [0, Infinity]
   line.forEach((p, i) => {
@@ -45,4 +50,17 @@ export function bot(r: Rules, s: State): Input {
   // It lifts its foot in a bend, as a person does.
   const fast = 16 - 9 * Math.min(1, Math.abs(off) * 1.2)
   return { drive: v < fast ? 1 : v > fast + 3 ? -0.5 : 0, lean }
+}
+
+/** After the green car: along its way, and straight at it once it is near. */
+function after(s: State, plan: Plan): Input {
+  const c = s.ride as Car, me = s.cast[FLIGHT] as Runner | undefined
+  if (!me) return { drive: 1 }
+  const { v, yaw, way } = going(s)
+  const w = wayOf(plan), gap = lead(plan, me, c.at)
+  const to = !me.begun ? LANES[0]!.at(60, 0) : gap < 16 ? placeOf(plan, me).o : pointAt(w, nearest(w, c.at) + 4 + Math.abs(v) * 0.32).at
+  const off = wrap(Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) - yaw)
+  const fast = 18 - 11 * Math.min(1, Math.abs(off) * 1.3)
+  const near = (s.cast[TRAFFIC] as Traffic | undefined)?.all.some((one) => Math.abs(one[0] - c.at[2]) < 12) && Math.abs(c.at[0]) < 26
+  return { drive: v < fast ? 1 : v > fast + 3 ? -0.5 : 0, lean: way * (s.bugs.includes('steerInverted') ? -1 : 1) * Math.max(-1, Math.min(1, -off * 2.6)), squeak: !!near && s.tick % 150 < 6 }
 }

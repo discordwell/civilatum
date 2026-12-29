@@ -5,11 +5,12 @@ import type { Car, Input, State, V3, World } from '../../types'
 import { blastOf, fly } from './blast'
 import { FLATS, stands, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
+import { FLIGHT, placeOf, type Runner } from './flight'
 import { hear } from './hear'
 import { LANE, LANES, PLATE, turnOf } from './lanes'
 import { mumble, utter } from './mouth'
 import { planOf, type Plan } from './plan'
-import { cheer, done, dusk, edge, fallen, holes, house, over, paper, praise } from './scenes'
+import { cheer, done, dusk, edge, fallen, holes, house, over, paper, praise, sorry } from './scenes'
 import { carOf, DT, enter, going, type Rules } from './state'
 import { overBridge } from './water'
 
@@ -54,6 +55,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   brush(s, c, plan)
   greens(r, s, c, plan)
   town(r, s, c, plan)
+  if (plan.flight) flight(r, s, w, plan)
   switch (r.scene) {
     case 'drive': holes(r, s, c, plan); edge(r, s, c); break
     case 'hole': fallen(r, s, c); break
@@ -61,6 +63,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
     case 'house': house(r, s, c, plan); break
     case 'flat': paper(r, s, c); break
     case 'dusk': dusk(r, s, c); break
+    case 'sorry': sorry(r, s, c); break
     case 'won': cheer(r, s, c, plan); break
   }
   r.fast = going(s).v
@@ -75,7 +78,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
 function act(r: Rules, s: State): void {
   const t = s.tick - r.since
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
-    : r.scene === 'house' && t > 236 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
+    : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
   s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
 }
@@ -110,7 +113,7 @@ function boxes(r: Rules, s: State, w: World, c: Car): void {
   if (s.loose.length <= r.boxes) return
   const first = s.loose[r.boxes]!.i
   if (Math.abs(c.v) > 5 && !s.fall && s.tick - r.burst > 50) {
-    const all = blastOf(w, s, c, first)
+    const { yaw, v } = going(s), all = blastOf(w, s, c.at, yaw, v, first)
     if (all.who.length > 5) {
       r.blast = all
       r.slow = 40
@@ -165,6 +168,24 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     if (plan.tall?.lane === i) enter(r, s, 'house')
     else done(r, s, plan)
   })
+}
+
+// ---- the green car
+
+/** What stands in its way it does not go round either. */
+function flight(r: Rules, s: State, w: World, plan: Plan): void {
+  const me = s.cast[FLIGHT] as Runner | undefined
+  if (!me?.begun || me.out) return
+  const f = placeOf(plan, me)
+  for (const i of plan.gates) {
+    const { at } = plan.flats[i]!
+    if (Math.abs(at[2] - f.o[2]) < 7 && Math.abs(at[0] - f.o[0]) < 14) topple(s, plan.flats, i, -1, 1.4)
+  }
+  const wall = plan.walls.find((b) => Math.hypot(b.at[0] - f.o[0], b.at[2] - f.o[2]) < 3.4)
+  if (!wall || r.blast) return
+  const first = w.loose.findIndex(({ at }) => Math.hypot(at[0] - wall.at[0], at[2] - wall.at[2]) < 1.5)
+  if (first < 0 || s.loose.some((l) => l.i === first)) return
+  r.blast = blastOf(w, s, f.o, Math.atan2(-f.x[2], f.x[0]), me.v, first)
 }
 
 // ---- the town

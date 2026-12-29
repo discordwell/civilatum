@@ -2,6 +2,7 @@ import { add, mix3 } from '../../../deadwatch/ending/mesh'
 import { ease } from '../../../roll/math'
 import { heart } from '../../ride/cars'
 import type { Car, Eye, Look, State, V3, Weather } from '../../types'
+import { FLIGHT, placeOf, type Runner } from './flight'
 import { GREENS, type Greens } from './green'
 import { LANES, PLATE } from './lanes'
 import { planOf } from './plan'
@@ -51,6 +52,14 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
       const lit: Eye = { at: add(add(add(h, f, -8), right, -4.6), UP, 5.4), aim: add(add(h, f, 4), right, 1.8), up: UP, wide: 0.8 }
       return r.dark === null ? between(behind, after, t / 40) : between(after, lit, (s.tick - r.dark - 14) / 34)
     }
+    case 'sorry': {
+      const out = (s.cast[FLIGHT] as Runner | undefined)?.out
+      if (!out) return null
+      // Both of them, from the side.
+      const mid = mix3(heart(c), out.at, 0.5), dx = out.at[0] - c.at[0], dz = out.at[2] - c.at[2], l = Math.hypot(dx, dz) || 1
+      const eyeAt: V3 = [mid[0] + (dz / l) * 8.5 - (dx / l) * 3, PLATE.top + 4.2, mid[2] - (dx / l) * 8.5 - (dz / l) * 3]
+      return between(behind, { at: eyeAt, aim: [mid[0], PLATE.top + 1.6, mid[2]], up: UP, wide: 0.72 }, t / 40)
+    }
     case 'won': {
       // From before him, with all that falls behind him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]]
@@ -65,10 +74,11 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
 function over(r: Rules, s: State, from: Eye): Eye {
   const all = (s.cast[GREENS] as Greens | undefined)?.all
   const since = s.tick - r.tada
-  const g = since < 84 ? all?.[r.greens - 1] : all?.[r.greens]
+  const plan = planOf(r.round), runner = s.cast[FLIGHT] as Runner | undefined
+  const g = plan.flight ? runner && (runner.out ?? { at: placeOf(plan, runner).o }) : since < 84 ? all?.[r.greens - 1] : all?.[r.greens]
   if (!g) return from
   const far = Math.hypot(g.at[0] - s.ride.at[0], g.at[2] - s.ride.at[2])
-  const k = since < 84 ? 1 - ease((since - 34) / 50) : ease((44 - far) / 26)
+  const k = plan.flight ? 0.75 * ease((40 - far) / 26) : since < 84 ? 1 - ease((since - 34) / 50) : ease((44 - far) / 26)
   if (k <= 0) return from
   const [dx, dz] = [from.aim[0] - from.at[0], from.aim[2] - from.at[2]]
   const l = Math.hypot(dx, dz) || 1

@@ -8,7 +8,7 @@ import { mouth, type Mouth } from './mouth'
 export const DT = 1 / 60
 
 /** What is going on. In all but the first two nobody is at the wheel. */
-export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'flat' | 'dusk' | 'won'
+export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'flat' | 'dusk' | 'sorry' | 'won'
 export interface Rules {
   round: number
   /** The tick of the first key. */

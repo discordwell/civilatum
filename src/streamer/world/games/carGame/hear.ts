@@ -59,6 +59,7 @@ export function hear(r: Rules, s: State, plan: Plan): void {
     case 'fwump': utter(m, s, 'rumble', 0.6, Math.floor(s.tick / 40)); break
     case 'nom': if (what === 'sun') utter(m, s, 'nom', 0.8); break
     case 'tsss': utter(m, s, 'tsss', 0.8); break
+    case 'eek': utter(m, s, 'eek', 0.7); break
     case 'gone': utter(m, s, 'fall', 1, 1, 74); break
     case 'wheelsBack': utter(m, s, 'pop', 0.8); break
   }

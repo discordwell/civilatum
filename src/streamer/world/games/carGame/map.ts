@@ -2,13 +2,15 @@ import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { STUFF, type MapDef, type Paint, type Place, type RGB, type Site, type V3 } from '../../types'
 import { heavy, title, wall, WALL } from './boxes'
 import { flatsActor } from './flats'
+import { flightActor } from './flight'
 import { greensActor } from './green'
 import { LANES, PLATE, START } from './lanes'
 import { DARK, down, HOLE, KRAFT, PALE, PAPER, pen } from './paper'
 import { planOf, type Plan, type Ramp } from './plan'
-import { flatten, hunted } from './scenes'
+import { flatten, hunted, rammed } from './scenes'
 import type { Rules } from './state'
 import { sunActor } from './sun'
+import { trafficActor } from './traffic'
 import { bridge, poolActor } from './water'
 
 // The map of a round: the plate alone, with nothing round it, and what the plan puts on it.
@@ -85,6 +87,10 @@ function lay(site: Site, p: Plan) {
   }
   site.actor(flatsActor(p.flats, middle))
   site.actor(greensActor(p.greens, middle))
+  if (p.flight) {
+    site.actor(flightActor(p, (s) => !!(s.game as Rules | null)?.boxes, (s, hits) => { if (s.game) rammed(s.game as Rules, s, hits) }))
+    site.actor(trafficActor())
+  }
   site.actor(sunActor(p, (s) => hunted(s), (s) => { if (s.game) flatten(s.game as Rules, s) }, (s) => { if (s.game) (s.game as Rules).dark = s.tick }))
   LANES.forEach((l, i) => {
     const [x, , z] = l.at(6, 0)

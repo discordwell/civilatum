@@ -3,6 +3,7 @@ import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
 import type { Car, State } from '../../types'
 import { FLATS, lies, sway, topple, type Flats } from './flats'
+import { FLIGHT, HITS, type Runner } from './flight'
 import { LANE, laneAt, LANES, onPlate, PLATE } from './lanes'
 import { quiet, utter } from './mouth'
 import { planOf, type Plan } from './plan'
@@ -137,6 +138,30 @@ export function dusk(r: Rules, s: State, c: Car): void {
   if (s.tick - r.dark === LIGHTS) win(r, s)
 }
 export const done = (r: Rules, s: State, plan: Plan): void => (plan.sun ? enter(r, s, 'dusk') : win(r, s))
+
+// ---- the green car
+
+/** It has been rammed. The third time it faints, and he looks whether it is all right. */
+export function rammed(r: Rules, s: State, hits: number): void {
+  r.greens = hits
+  utter(r.mouth, s, 'bonk', 1)
+  say(s, 'green', 3 + Number(hits === HITS), s.ride.at, 1, `${hits}`)
+  if (hits === HITS) enter(r, s, 'sorry')
+}
+const SORRY = { stirs: 96, over: 136 }
+export function sorry(r: Rules, s: State, c: Car): void {
+  const t = s.tick - r.since
+  c.v *= 0.9
+  if (t > 26 && t < SORRY.stirs) quiet(r.mouth, s)
+  const out = (s.cast[FLIGHT] as Runner | undefined)?.out
+  if (t === SORRY.stirs && out) {
+    // It is.
+    out.squashV = -14
+    r.tada = s.tick
+    utter(r.mouth, s, 'tada', 1)
+  }
+  if (t === SORRY.over) win(r, s)
+}
 
 // ---- the end of a round
 
