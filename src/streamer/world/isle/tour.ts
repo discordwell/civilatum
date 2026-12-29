@@ -146,6 +146,8 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const SOBER: Readonly<Record<string, readonly [from: number, to: number]>> = { 'heap.tour': [0, 99], 'plate.tour': [5, 10] }
 /** Ticks he pushes before he looks for a way round; before he sees that he is wedged; and so long he backs away. */
 const PUSHES = 40, WEDGED = 80, BACKS = 50
+/** So often he tries: behind the wall of the lot, over which he has flown, there is no way back. */
+const TRIES = 3
 /** The leg that begins nearest to where he is, so that he can be put down anywhere. */
 function nearestLeg(legs: readonly Leg[], at: V3): { leg: number; k: number } {
   let best = { leg: 0, k: 0, d: Infinity }
@@ -229,7 +231,7 @@ export function tour(t: Tour, s: State, w: World): Input {
   }
   // The whole leg takes for ever, or one point of it: he comes down out of the sky where the next one begins. Nobody minds.
   const waits = s.tick - t.since
-  if (waits > 560 + (t.aside?.long ?? 0) * 20 || s.tick - t.began > leg.long * 105 + 1500) {
+  if (waits > 560 + (t.aside?.long ?? 0) * 20 || (t.back?.nth ?? 0) > TRIES || s.tick - t.began > leg.long * 105 + 1500) {
     const [x, , z] = (legs[t.leg + 1] ?? legsOf(w, t.round + 1)[0]).points[1]
     begins(t, s, t.leg + 1)
     fallIn(s, x, z)
