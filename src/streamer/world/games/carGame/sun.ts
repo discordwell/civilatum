@@ -13,6 +13,8 @@ import { nearest, pointAt, routeOf, type Route } from './route'
 
 export const SUN = 'sun'
 const R = 4.5, HANGS: V3 = [-41, PLATE.top + 10.6, 277.5], G = 20, DT = 1 / 60
+/** So far it turns its face to him while it rolls, as no wheel would: edge on, it would be a line in his mirror. */
+const ASKEW = 0.85
 const SPEED = { first: 11, more: 0.5, room: 6.4 }
 
 export interface SunNow {
@@ -71,7 +73,7 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         me.vy -= G * DT
         me.at[1] += me.vy * DT
         // It turns its face along the lane while it comes down.
-        me.yaw += wrap(Math.PI / 2 - me.yaw) * 0.06
+        me.yaw += wrap(Math.PI / 2 + ASKEW - me.yaw) * 0.06
         if (me.at[1] < land) {
           me.at[1] = land
           if (me.vy < -3) say(s, 'thud', 2, me.at, clamp(-me.vy / 16))
@@ -113,7 +115,7 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         }
         me.at[0] = p.at[0] + right[0] * me.aside
         me.at[2] = p.at[2] + right[2] * me.aside
-        me.yaw = wrap(me.yaw + clamp(wrap(p.yaw + Math.PI / 2 - me.yaw), -3 * DT, 3 * DT))
+        me.yaw = wrap(me.yaw + clamp(wrap(p.yaw + Math.PI / 2 + ASKEW + 0.16 * Math.sin(me.turn * 1.5) - me.yaw), -3 * DT, 3 * DT))
         const pool = POOL(plan)
         if (!me.bitten && pool !== null && me.along > pool) {
           me.bitten = true
@@ -139,7 +141,7 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         me.aside += (7 - me.aside) * 0.03
         me.at[0] = p.at[0] + Math.sin(p.yaw) * me.aside
         me.at[2] = p.at[2] + Math.cos(p.yaw) * me.aside
-        me.yaw = p.yaw + Math.PI / 2
+        me.yaw += wrap(p.yaw + Math.PI / 2 + ASKEW * 0.4 - me.yaw) * 0.05
         if (me.at[0] > PLATE.rx + 0.5) {
           me.vy -= G * 0.45 * DT
           me.at[1] += me.vy * DT

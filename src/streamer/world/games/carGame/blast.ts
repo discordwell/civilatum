@@ -52,10 +52,10 @@ function push(w: World, s: State, b: Blast, i: number): { v: V3; turn: V3 } {
 
 /**
  * Nothing that flies comes between him and the eye behind him: cardboard makes room. `him` is his head, `ahead` the way he goes.
- * The eye is where ride/careye.ts has it, about nine metres back and round to his right.
+ * The eye is where ride/careye.ts has it, about ten metres back and round to his right, and a wall that goes off lifts it (eye.ts).
  */
 export function makeWay(w: World, s: State, him: V3, ahead: V3): void {
-  const eye: V3 = [him[0] - ahead[0] * 10.5 - ahead[2] * 3.2, him[1] + 2, him[2] - ahead[2] * 10.5 + ahead[0] * 3.2]
+  const eye: V3 = [him[0] - ahead[0] * 9.9 - ahead[2] * 4.6, him[1] + 3.9, him[2] - ahead[2] * 9.9 + ahead[0] * 4.6]
   const to = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]], long = to[0]! ** 2 + to[1]! ** 2 + to[2]! ** 2
   for (const l of s.loose) {
     if (l.quiet > 0 || l.at[1] < PLATE.top + 1) continue
