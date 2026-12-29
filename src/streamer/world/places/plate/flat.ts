@@ -27,6 +27,8 @@ export interface FlatDef {
   back?: number
   /** An opening at its foot: how wide, how high, and how far across its middle is. Whoever stands in it when it falls is in the clear. */
   door?: { wide: number; high: number; across?: number }
+  /** The leaf of that door, its hinge at the origin and across from there: open while the house stands, and shut with a clap once it lies, so that one can ride over it. */
+  leaf?(s: Sink): void
   /** Another one that it takes with it. */
   next?: { id: string; far: number }
   wakes?: number
@@ -47,6 +49,8 @@ export interface Flat {
 }
 
 const DOWN = Math.PI / 2
+/** How wide a door stands open, and for how many ticks it falls shut. */
+const OPEN = 1.95, SHUTS = 16
 const flats = new WeakMap<object, FlatDef>()
 const find = (w: World, id: string): Actor | undefined => w.actors.find((a) => a.id === id)
 
@@ -82,7 +86,7 @@ export const frameOf = (d: FlatDef, a: number): Frame => {
 }
 
 export function flat(d: FlatDef): Actor<Flat> {
-  let part: Sink | null = null
+  let part: Sink | null = null, leaf: Sink | null = null
   const stop = d.stop ?? DOWN
   const base = turned(d.at, d.yaw)
   const actor: Actor<Flat> = {
@@ -113,7 +117,11 @@ export function flat(d: FlatDef): Actor<Flat> {
             me.v *= -0.16
           } else Object.assign(me, { is: 2, v: 0, since: s.tick })
         }
-      } else if (me.is === 2 && d.back && t > d.back) raise(s, d.id)
+      } else if (me.is === 2) {
+        if (d.leaf && s.tick - me.since === SHUTS) say(s, 'knock', 1, d.at, 0.8, 'plank')
+        // Not from under his feet.
+        if (d.back && t > d.back && Math.hypot(s.ride.at[0] - d.at[0], s.ride.at[2] - d.at[2]) > d.high + 4) raise(s, d.id)
+      }
       else if (me.is === 3) {
         // Somebody pushes it up from below: slowly, then too hard, and it stands there swaying.
         const u = Math.min(1, t / 0.9)
@@ -121,16 +129,23 @@ export function flat(d: FlatDef): Actor<Flat> {
         if (t > 1.7) Object.assign(me, { is: 0, a: 0, v: 0, since: s.tick })
       }
     },
-    draw(me, sink) {
+    draw(me, sink, s) {
       if (!part) d.draw(part = new Sink())
-      stamp(sink, part, frameOf(d, me.a))
+      const f = frameOf(d, me.a)
+      stamp(sink, part, f)
+      if (!d.leaf || !d.door) return
+      if (!leaf) d.leaf(leaf = new Sink())
+      const u = Math.min(1, (s.tick - me.since) / SHUTS)
+      const o = OPEN * (me.is === 2 ? 1 - u * u : me.is === 3 ? u : 1)
+      const hinge = add(f.o, f.z, d.door.wide / 2 - (d.door.across ?? 0))
+      stamp(sink, leaf, { o: hinge, x: add(mul(f.x, Math.cos(o)), f.z, -Math.sin(o)), y: f.y, z: add(mul(f.z, Math.cos(o)), f.x, Math.sin(o)) })
     },
     body(me): readonly Body[] {
       if (me.is === 1 || me.is === 3) return []
       const f = frameOf(d, me.a)
       const piece = (across: number, wide: number, low: number, high: number): Body =>
         ({ shape: 'box', floor: 'card', f: { ...f, o: add(add(f.o, f.y, (low + high) / 2), f.z, -across) }, half: [THICK / 2, (high - low) / 2, wide / 2] })
-      if (!d.door) return [piece(0, d.wide, 0, d.high)]
+      if (!d.door || (d.leaf && me.is === 2)) return [piece(0, d.wide, 0, d.high)]
       const { wide, high, across = 0 } = d.door
       const [l, r] = [-d.wide / 2, d.wide / 2]
       const [a, b] = [across - wide / 2, across + wide / 2]

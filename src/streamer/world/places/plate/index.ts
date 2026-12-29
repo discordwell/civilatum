@@ -9,7 +9,7 @@ import { flat } from './flat'
 import { greenThing } from './green'
 import { PLATE, slab, TOP } from './ground'
 import { lane, LANE } from './lane'
-import { houseFront, sunDisc, town, wall, water } from './rooms'
+import { doorLeaf, houseFront, sunDisc, town, wall, water } from './rooms'
 import { title } from './letters'
 import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
 import { roundTown } from './round'
@@ -49,14 +49,15 @@ export const plate: Place = {
     bricks(site, [-34, TOP + 2, 216], [-32, TOP + 3, 223])
     bricks(site, [-34, TOP + 2, 205], [-32, TOP + 3, 212])
     bricks(site, [-36, TOP, 199], [-30, TOP + 3, 205])
-    bricks(site, [-41, TOP, 223.5], [-36, TOP + 5, 228.5])
+    // The tower that TALL HOUSE falls on: its near corner lies on the middle line of the house.
+    bricks(site, [-41, TOP, 221], [-36, TOP + 5, 226])
     // Down from the far one again, to the east.
     slope(site, 'x', 202, 4, [-14, TOP], [-30, TOP + 3], TOP)
     yield
     town(site, 'plate.town', HOUSES_AT, { id: 'plate.tall', far: 3 })
     site.actor(arrow({ title: stand, isBox: (w, i) => w.loose[i].kind.id.startsWith('box '), houses: HOUSES_AT.map((_, i) => `plate.town.${i}`), middle: [WALL.x - 6, TOP, 232] }))
-    site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.asin(5 / 14), back: 14,
-      door: { wide: 3.4, high: 4.6 }, draw: (s) => houseFront(s, 12, 14, 'TALL HOUSE', 0, { wide: 3.4, high: 4.6 }) }))
+    site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.atan(5.12 / 11.3), back: 14,
+      door: { wide: 3.4, high: 4.6 }, draw: (s) => houseFront(s, 12, 14, 'TALL HOUSE', 0, { wide: 3.4, high: 4.6 }), leaf: (s) => doorLeaf(s, 3.4, 4.6) }))
     site.lens(roundTown)
     todo(site, -54, 200)
     scenery(site)
@@ -66,7 +67,7 @@ export const plate: Place = {
     site.spot('gate', 0, 186, -NORTH)
     find(site, 'box', LANE.x, 203, { y: TOP + 0.5, abs: true })
     find(site, 'party', -33, 202, { y: TOP + 3, abs: true })
-    find(site, 'tiny', -38.5, 226, { y: TOP + 5, abs: true })
+    find(site, 'tiny', -38.5, 223.5, { y: TOP + 5, abs: true })
     find(site, 'wedge', 0, 0, { on: SHARK, at: [0, 0, 0] })
     site.spot('view', 0, 266, NORTH)
     site.spot('land', -50, 214.5, 0, TOP)

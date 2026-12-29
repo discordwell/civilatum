@@ -127,6 +127,12 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
     for (const y of [0.2, 0.42]) tapeOn(s, page(f, [-0.135, high * y, -x], true), 1.5, 0.4, y - 0.3)
   }
 }
+/** Its door, hinged at the origin. */
+export function doorLeaf(s: Sink, wide: number, high: number): void {
+  const f = turned([0, 0, 0], 0)
+  board(s, f, [[0.05, 0.05], [wide - 0.05, 0.05], [wide - 0.05, high - 0.05], [0.05, high - 0.05]])
+  for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, high * 0.55, -wide / 2], back), 'DOOR', 0.8, undefined, wide * 0.75)
+}
 /** A strip of tape on a page, across its middle. */
 function tapeOn(s: Sink, f: ReturnType<typeof page>, long: number, wide: number, a: number): void {
   const g = turn(f, a)
