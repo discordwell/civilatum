@@ -204,11 +204,11 @@ function title(r: Run, s: State, c: Car): void {
   for (const l of s.loose) {
     const d = [l.at[0] - c.at[0], l.at[2] - c.at[2]] as const
     const known = r.kicked.includes(l.i)
-    // One that will not go is asked again.
-    if (Math.hypot(...d) > (known ? 6 : 9) || Math.abs(c.v) < 2 || (known && s.tick % 40)) continue
+    // One that will not go, or that he pushes along before him, is asked again.
+    if (Math.hypot(...d) > (known ? 7.5 : 9) || Math.abs(c.v) < (known ? 0.2 : 2) || (known && s.tick % 30)) continue
     if (!known) r.kicked.push(l.i)
     const side = d[0] * right[0] + d[1] * right[2] > 0 ? 1 : -1
-    const go = Math.abs(c.v)
+    const go = Math.max(5, Math.abs(c.v))
     l.v = [ahead[0] * go * 0.9 + right[0] * side * 6.5, 9 + (l.i % 3), ahead[2] * go * 0.9 + right[2] * side * 6.5]
     l.w = [side * 2.4, 1.6 - (l.i % 2) * 3.2, side * 1.7]
     l.quiet = 0
