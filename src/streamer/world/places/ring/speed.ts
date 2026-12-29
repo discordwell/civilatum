@@ -11,8 +11,8 @@ import { along } from './road'
 // the record. Before it a few cones stand in the middle of the road, for whoever goes too fast already.
 
 const S = 334, SIDE = 10.2
-/** It sees him so far away, and looks again every so many ticks. */
-const SEES = 46, LOOKS = 8
+/** It sees him so far away, and looks again every so many ticks; and so far before it is where it counts, for there one still has all of it in the picture. */
+const SEES = 46, LOOKS = 8, COUNTS = 17
 /** The ox who lies on this road has been past here once. */
 const FIRST = 4
 const HIGH = 4.1, half: V3 = [0.13, 1.55, 2.15]
@@ -25,9 +25,8 @@ interface Speed {
   /** The most anybody has gone past it; and the tick of the last time that was more than ever. */
   best: number
   proud: number
-  /** On which side of it he was: ahead of it along the ring, or before it. */
-  ahead: number
-  most: number
+  /** He has been counted, and is once more when he comes back. */
+  counted: boolean
 }
 
 export function speed(site: Site): void {
@@ -54,26 +53,22 @@ const faces = (f: Frame): Frame[] => sides.map((k) => ({ o: atIn(f, [0, HIGH, 0]
 
 const board = (f: Frame): Actor<Speed> => ({
   id: 'speed', at: f.o, wakes: 90, seen: 150,
-  begin: () => ({ kmh: null, word: null, best: FIRST, proud: 0, ahead: 0, most: 0 }),
+  begin: () => ({ kmh: null, word: null, best: FIRST, proud: 0, counted: false }),
   step(me, s) {
     const r = s.ride
     const d: V3 = [r.at[0] - f.o[0], r.at[1] - f.o[1], r.at[2] - f.o[2]]
     const far = Math.hypot(d[0], d[2])
     if (me.word && s.tick > me.word.till) me.word = null
-    if (far > SEES || s.held) return void Object.assign(me, { kmh: null, most: 0, ahead: 0 })
+    if (far > SEES || s.held) return void Object.assign(me, { kmh: null, counted: false })
     if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) me.word = { text: 'ow', till: s.tick + 100 }
     if (s.tick % LOOKS === 0) me.kmh = s.fall ? me.kmh : Math.round(r.v * 3.6)
-    if (!s.fall) me.most = Math.max(me.most, Math.abs(Math.round(r.v * 3.6)))
-    // He is past it, on the road.
-    const ahead = Math.sign(d[0] * f.x[0] + d[2] * f.x[2])
-    if (me.ahead && ahead !== me.ahead && far < 18) {
-      if (me.most > me.best) {
-        Object.assign(me, { best: me.most, proud: s.tick })
-        say(s, 'ding', 3, f.o, 0.8, 'speed')
-      } else say(s, 'tonk', 2, f.o, 0.3, 'speed')
-      me.most = 0
-    }
-    me.ahead = ahead
+    if (me.counted || far > COUNTS || s.fall) return
+    me.counted = true
+    const kmh = Math.abs(Math.round(r.v * 3.6))
+    if (kmh > me.best) {
+      Object.assign(me, { best: kmh, proud: s.tick })
+      say(s, 'ding', 3, f.o, 0.8, 'speed')
+    } else say(s, 'tonk', 2, f.o, 0.3, 'speed')
   },
   heard(me, s) { me.word = { text: '!!', till: s.tick + 60 } },
   draw(me, sink, s, shot) { shows(me, sink, f, s, shot) },
@@ -83,7 +78,7 @@ const colour = (kmh: number): RGB => (kmh >= 28 ? fast : kmh >= 14 ? fair : slow
 function shows(me: Speed, sink: Parameters<Actor['draw']>[1], f: Frame, s: State, shot: Shot): void {
   const far = Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2])
   if (far > 110) return
-  const proud = me.proud > 0 && s.tick - me.proud < 150
+  const proud = me.proud > 0 && s.tick - me.proud < 130
   // Proud of him it blinks.
   const text = me.word?.text ?? (me.kmh === null ? '--' : proud ? (s.tick % 24 < 15 ? `${me.best}` : '') : `${me.kmh}`)
   const tint = me.word || me.kmh === null ? fair : proud ? fast : colour(Math.abs(me.kmh))

@@ -163,6 +163,8 @@ const begins = (t: Tour, s: State, leg: number, k = 0): void => void Object.assi
 
 export function tour(t: Tour, s: State, w: World): Input {
   s.auto = true
+  // A run that was saved before he knew all of this.
+  if (!t.stood) Object.assign(t, { ...setOut(t.round), ...t })
   const r = s.ride
   const legs = legsOf(w, t.round)
   if (t.leg < 0 || t.leg >= legs.length) {
