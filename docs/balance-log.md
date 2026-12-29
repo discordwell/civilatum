@@ -11,6 +11,12 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, chat: a joke rests six days
+
+A line of four words and more rests 2,160 s of stream (six days) and no longer 720, and the lines about what is on, which came round once a day, rest as long. Three
+scripted runs before and after: long lines a day 370 → 313; lines heard again within three days 490 to 620 a run → 25 to 35. Two of three newcomers had written down
+which jokes came back.
+
 ## 2026-12-29: a free trial comes when he can nearly pay for it
 
 - **What** (`STUFF` in `sim/systems/stuff/tuning.ts`): a thing comes on trial with half its price in the bank (`reach` 0.5; it came whatever he had), and none twice a day. With his hands on a wave or a playtest its 40 seconds run at 0.4 (`busyPace`; they stood still), and at
@@ -1395,9 +1401,3 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 ## 2026-12-22: the log begins
 
 What stood before this day, and why, is in the git history of the tuning files and of `docs/BALANCE.md`.
-
-## 2026-12-29, chat: a joke rests six days
-
-A line of four words and more rests 2,160 s of stream (six days) and no longer 720, and the lines about what is on, which came round once a day, rest as long. Three
-scripted runs before and after: long lines a day 370 → 313; lines heard again within three days 490 to 620 a run → 25 to 35. Two of three newcomers had written down
-which jokes came back.
