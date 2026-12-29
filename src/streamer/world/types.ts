@@ -493,8 +493,8 @@ export interface State {
   rider: string | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
-  /** What he is acting, set by a place or a game and drawn by hero/: holding his breath, holding up a sign (`what` is its text). */
-  act?: { kind: string; tick: number; what?: string } | null
+  /** What he is acting since `tick`, set by a place or a game: the kinds stand in hero/act.ts. `what` is the text on his sign, `at` what he points at. */
+  act?: { kind: string; tick: number; what?: string; at?: V3 } | null
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
   /** Ticks for which everything but him stands still. */
@@ -513,6 +513,9 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** What the receipt says that is the slide down from the Heap: a word a line, in the order in which he rolls over them. Written by
+   * builds/; left out, places/heap/receipt.ts makes one up. */
+  receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
 }

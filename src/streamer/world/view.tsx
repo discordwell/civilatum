@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
 import { painter as paint } from './draw'
 import { lens } from './land/lens'
@@ -48,6 +48,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
     let warming: Generator<void> | null = painter.warm(world, styleOf())
     let id = 0
     let [asked, last] = [false, 0]
+    let over: Shot | null = null
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -71,11 +72,16 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       if (canvas.height !== height) canvas.height = height
       const { frame, eye, look, more, him } = now.current
       const s = frame(time)
+      // A place has laid its own picture over all of it (places/heap: the climb).
+      if (over && world.map.places.some((p) => p.covers?.(s))) {
+        show({ s, shot: over })
+        return over
+      }
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more, him)
       const seen = typeof look === 'function' ? look(s) : look
       const shot = painter.draw(world, s, from, sink, hero, { ...seen, style: s.style ?? seen.style, calm: seen.calm ?? calm.matches })
-      if (shot) show({ s, shot })
+      if (shot) show({ s, shot: (over = shot) })
       return shot
     }
     const loop = (time: number) => {
@@ -104,5 +110,10 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       if (lever) lever.current = null
     }
   }, [world, lever])
-  return <div className="world-view" ref={box}>{shown && children?.(shown.s, shown.shot)}</div>
+  return <div className="world-view" ref={box}>
+    {shown && <Suspense fallback={null}>
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
+    </Suspense>}
+    {shown && children?.(shown.s, shown.shot)}
+  </div>
 }
