@@ -3600,7 +3600,6 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'im the guy in the bath': 'louder for the guy in the bath',
   'NOBODY coded that': 'who coded that',
   'the best ones are accidents': 'that was an accident right',
-  'what did i miss': 'i looked away for one second',
   'u missed everything': 'what did i miss',
   'thats not physics': 'thats physics',
   'i measured it on my screen. its two': 'a millimeter. ONE',
