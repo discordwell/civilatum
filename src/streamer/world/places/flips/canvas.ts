@@ -125,7 +125,7 @@ function hold(me: CanvasState, s: State): void {
   const pushed = load.let >= -1 && load.let <= THROWS.late ? THROWS.more : 1
   const up = Math.min(THROWS.most, load.hard * me.gives * pushed)
   Object.assign(r, { v: load.vx * c - load.vz * n, side: load.vx * n + load.vz * c, vy: up, air: 14, crouch: 0 })
-  if (r.kind === 'car') Object.assign(r, { spin: [0, 0, 0], kept: [Math.sign(s.input.drive), Math.sign(s.input.lean)], trick: [0, 0] })
+  if (r.kind === 'car') Object.assign(r, { spin: [0, 0, 0], held: [Math.sign(s.input.drive), Math.sign(s.input.lean)], trick: [0, 0] })
   else Object.assign(r, { wait: null, help: 20 })
   me.load = null
   s.held = null

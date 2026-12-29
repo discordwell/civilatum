@@ -2,6 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
+import { room } from '../ride/careye'
 import type { Block, Copies, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, type GL, type Pass } from './gpu'
@@ -56,7 +57,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind { near: [first: number, n: number]; far: [first: number, n: number]; from: number; n: number; r: number; middle: number; seen: number; plain: number }
+interface Kind { airy: boolean; near: [first: number, n: number]; far: [first: number, n: number]; from: number; n: number; r: number; middle: number; seen: number; plain: number }
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -109,7 +110,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
         frames.set(at.subarray(i * 15, i * 15 + 15), f)
         frames[f + 15] = whose(place[i]!)
       }
-      const kind: Kind = { near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? PLAIN : Infinity }
+      const kind: Kind = { airy: !prop.solid, near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? PLAIN : Infinity }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       from += n
@@ -133,12 +134,16 @@ export function copies(gl: GL, list: readonly Copies[]) {
     loading = null
   }
   const runs: number[] = []
+  const airy: boolean[] = []
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
       loading = null
     },
-    frames: () => texture,
+    frames() {
+      finish()
+      return texture
+    },
     /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
     move(i: number, at: ArrayLike<number>) {
       finish()
@@ -154,16 +159,16 @@ export function copies(gl: GL, list: readonly Copies[]) {
      * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain, which does for a
      * shadow far away.
      */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted) {
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
-      runs.length = 0
+      runs.length = airy.length = 0
       let n = 0
       for (const k of kinds) {
         const seen = k.seen || k.r * SEEN
         for (const plain of [false, true]) {
           const first = n
-          for (let i = k.from; i < k.from + k.n; i++) {
+          for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
             const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -171,7 +176,10 @@ export function copies(gl: GL, list: readonly Copies[]) {
             if (far > (k.seen ? k.seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
             chosen[n++] = i
           }
-          if (n > first) runs.push(...(plain ? k.far : k.near), first, n - first)
+          if (n > first) {
+            runs.push(...(plain ? k.far : k.near), first, n - first)
+            airy.push(k.airy)
+          }
         }
       }
       if (!n) return
@@ -179,7 +187,9 @@ export function copies(gl: GL, list: readonly Copies[]) {
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
+      const thin = p.at('airy')
       for (let i = 0; i < runs.length; i += 4) {
+        if (thin) gl.uniform1f(thin, +airy[i / 4]!)
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
         gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
@@ -211,12 +221,12 @@ export function loose(gl: GL, w: World) {
   return {
     ...all,
     /** Who has been knocked about since the last picture, and who stands again. */
-    follow(s: State) {
+    follow(s: State, eye: V3) {
       if (!s.loose.length && !moved.size) return
       const now = new Set<number>()
       for (const { i, at, q } of s.loose) {
         now.add(i)
-        all.move(slot[i]!, standing(at, q))
+        all.move(slot[i]!, small(standing(at, q), room(eye, s, at, w.loose[i]!.kind.half)))
       }
       for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
       moved = now
@@ -224,6 +234,8 @@ export function loose(gl: GL, w: World) {
     },
   }
 }
+/** The same frame, `k` times its size. */
+const small = (f: number[], k: number): number[] => (k === 1 ? f : f.map((v, i) => (i < 3 ? v : v * k)))
 /** The twelve numbers of a frame turned by `q`. */
 function standing(o: V3, [x, y, z, w]: Quat): number[] {
   return [...o,

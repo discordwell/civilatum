@@ -1,8 +1,8 @@
 import { add, atIn, cross, dirIn, mul } from '../../deadwatch/ending/mesh'
-import { clamp } from '../../roll/math'
+import { clamp, wrap } from '../../roll/math'
 import type { Car, Input, State, Tumbler, V3, World } from '../types'
 import { DT, type Felt, type Road } from './carbody'
-import { CARS, frameOf, G, speedOf } from './cars'
+import { CARS, frameOf, G, speedOf, turnsOf } from './cars'
 import { quatOf, spun } from './loose'
 import { say } from './moments'
 
@@ -12,7 +12,7 @@ import { say } from './moments'
 /** fallThrough: every so many ticks the floor is gone for so many. */
 const FLOOR = { every: 480, gone: 80, sky: 26 }
 /** wheelsOff: at this speed they go, for so many ticks, and it crawls at this much of its top. */
-const WHEELS = { at: 9, gone: 330, back: 50, rest: 420, low: 0.34 }
+const WHEELS = { at: 9, gone: 240, back: 50, rest: 600, low: 0.34 }
 const HOLE = null
 
 /** Before it drives: what the keys and the road have become. */
@@ -54,7 +54,7 @@ export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input
   }
   if (b.free) {
     b.free--
-    road.g = b.free > 90 ? -3.4 : G * 0.35
+    road.g = b.free > 60 ? -1.7 : G * 0.4
     if (!b.free) delete b.free
     c.v *= 0.992
   }
@@ -68,7 +68,7 @@ export function afterwards(w: World, s: State, c: Car, felt: Felt, key: Input) {
   const has = (id: string) => s.bugs.includes(id)
   const b = c.bug
   const hard = felt.landed && felt.up > 12 ? felt.landed : 0
-  const turns = hard ? Math.max(Math.abs(c.trick[0]), Math.abs(c.trick[1])) / (Math.PI * 2) : 0
+  const turned = hard > 0 && Math.max(...turnsOf(c)) > 0
 
   if (has('wheelsOff')) {
     if (b.ready) b.ready--
@@ -84,15 +84,19 @@ export function afterwards(w: World, s: State, c: Car, felt: Felt, key: Input) {
     if (b.off) rollOff(w, s, c)
   }
   if (has('spinForever')) {
-    if (turns > 0.8) {
+    if (turned && !b.top) {
       b.top = 210
       say(s, 'spins', 3, c.at)
     }
     if (b.top) {
       b.top--
-      c.spin = [c.spin[0], 11 * clamp(b.top / 40, 0.15, 1), c.spin[2]]
+      c.trick = [0, 0]
+      const v = speedOf(c)
+      // In the end its nose finds the way it goes.
+      const off = wrap(Math.atan2(-v[2], v[0]) - c.yaw)
+      c.spin = [c.spin[0], b.top > 24 ? 11 : off * 8, c.spin[2]]
       // It goes round in circles, and where one steers all the same.
-      const v = speedOf(c), a = -((key.lean ?? 0) * 1.5 + 0.7) * DT
+      const a = -((key.lean ?? 0) * 1.5 + 0.7) * DT
       const [vx, vz] = [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[2] * Math.cos(a) - v[0] * Math.sin(a)]
       const fast = Math.hypot(vx, vz) || 1
       const want = clamp(fast + (key.drive ?? 0) * 8 * DT, 4, 18) / fast
@@ -116,10 +120,10 @@ export function afterwards(w: World, s: State, c: Car, felt: Felt, key: Input) {
     c.dent = 1
   }
   if (has('gravityQuits')) {
-    if (turns > 0.8) b.light = 1
+    if (turned) b.light = 1
     if (b.light && felt.hopped) {
       delete b.light
-      b.free = 330
+      b.free = 270
       say(s, 'floats', 4, c.at)
     }
   }

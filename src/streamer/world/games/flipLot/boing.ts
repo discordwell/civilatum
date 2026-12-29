@@ -89,7 +89,7 @@ export function pressed(p: Press, c: Car): boolean {
   const v = add(p.v, p.n, p.up)
   const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
   // Off its nose it goes on over, off its tail back.
-  Object.assign(c, { v: v[0] * cy - v[2] * sy, side: v[0] * sy + v[2] * cy, vy: v[1], air: 7, kept: [0, 0], crouch: 0, over: 0, trick: [0, 0],
+  Object.assign(c, { v: v[0] * cy - v[2] * sy, side: v[0] * sy + v[2] * cy, vy: v[1], air: 7, held: [0, 0], crouch: 0, over: 0, trick: [0, 0],
     spin: [0, 0, p.down === 'nose' ? 3 : p.down === 'tail' ? -3 : 0] })
   return true
 }
