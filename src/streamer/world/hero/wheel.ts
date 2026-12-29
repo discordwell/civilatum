@@ -1,5 +1,6 @@
-import { mix3, stamp, within } from '../../deadwatch/ending/mesh'
+import { add, mix3, stamp, sub, within } from '../../deadwatch/ending/mesh'
 import { cheese, openRind, spin } from '../../roll/cheese'
+import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
@@ -7,9 +8,11 @@ import { T } from '../../roll/tuning'
 import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
 import { bearing, ground, scale, size } from './frame'
 import { mouse } from './mouse'
+import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 
 const rind = openRind()
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
+  if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   if (s.map === 'grey') cheese(m, scale(hub, radius), true)
   else stamp(m, rind, hub, radius)
 }
@@ -149,10 +152,17 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot) {
   const tilt = r.lean
   const notch = r.air ? 0 : Math.max(0, T.wedge - Math.abs(wrap(r.turn)))
   const rim = r.radius * (Math.cos(tilt) * Math.cos(notch) + Math.abs(Math.sin(tilt)) * 0.45)
-  const hub = local(road, [0, rim, 0], 0, tilt)
-  drawWheel(m, s, within(hub, spin(r.turn)), r.radius)
+  const has = (bug: string) => s.bugs.includes(bug)
+  const turn = has('cubeWheel') ? tumbled(r) : r.turn
+  const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
+  const from = m.n
+  drawWheel(m, s, within(hub, spin(turn)), r.radius)
+  // Under a giant it has no air left in it.
+  if (has('mouseGiant')) giant(m, from, r.at, 1.16, 0.45)
   const top = clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
-  const foot = local(hub, [0, r.radius * Math.cos(top * 0.68), 0])
+  const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
+  const seat = local(hub, [0, up - (has('mouseGiant') ? 1.05 : 0), 0])
+  const foot = has('mouseWalks') ? afoot(s, r, w) : seat
   const eye = bearing(foot, shot)
   const p = standing()
   action(p, s, r, w, eye)
@@ -166,5 +176,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot) {
       p.toes[i] = mix(p.toes[i], -side * 0.56, split)
     }
   }
-  return mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1)
+  if (has('mouseMissing')) return sign(m, s, foot)
+  const begins = m.n
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1)
+  if (!has('mouseGiant')) return lid
+  giant(m, begins, foot.o, GIANT)
+  return { ...scale(lid, GIANT), o: add(foot.o, sub(lid.o, foot.o), GIANT) }
 }
