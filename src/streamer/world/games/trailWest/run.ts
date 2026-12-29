@@ -138,11 +138,13 @@ export interface Run {
   fuel: number
   /** Which loose things have flown out of his way. */
   kicked: number[]
-  /** What he bought: since when, and how far it has slid to the right. */
-  goods: { what: Goods; tick: number; z: number; v: number } | null
+  /** What he bought: since when, how far it has slid to the right, and how many of it there are. */
+  goods: { what: Goods; tick: number; z: number; v: number; n: number } | null
   /** Hours of the day, 0 to 12; then it is night. */
   hour: number
   float: Float
+  /** The river lies behind him. */
+  across: boolean
   /** How often it went round. */
   rounds: number
   splashes: Splash[]

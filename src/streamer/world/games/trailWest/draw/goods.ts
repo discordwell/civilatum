@@ -50,10 +50,12 @@ export function goods(s: Sink, f: Frame, r: Run, now: number): void {
   if (g.what !== 'barrels') {
     box(s, at(f, [BOARD.x + 0.1, BOARD.y - 0.12, 0]), [1.3, 0.1, 2.3], EGA.yellow)
     const [thing, tilt] = g.what === 'piano' ? [piano(), g.v * 0.08] : [anvil(), 0]
-    return stamp(s, thing, at(f, [BOARD.x, BOARD.y + high, g.z], 0, tilt), [1, 1 - flat, 1])
+    // One on the other, as many as there are.
+    for (let i = 0; i < g.n - 1; i++) stamp(s, thing, at(f, [BOARD.x, BOARD.y + i * 2.1, g.z + 0.18 * Math.sin(i * 2.4)], 0.12 * Math.sin(i * 1.7)))
+    return stamp(s, thing, at(f, [BOARD.x, BOARD.y + high + (g.n - 1) * 2.1, g.z], 0, tilt), [1, 1 - flat, 1])
   }
-  for (const [i, [x, side]] of ([[-3.1, -1], [0.6, -1], [-3.1, 1], [0.6, 1]] as const).entries()) {
-    const h = Math.max(0, high - i * 0.4)
+  for (let row = 0; row < g.n; row++) for (const [i, [x, side]] of ([[-3.1, -1], [0.6, -1], [-3.1, 1], [0.6, 1]] as const).entries()) {
+    const h = (row === g.n - 1 ? Math.max(0, high - i * 0.4) : 0) + row * 1.7
     const lies = at(f, [x, 1.35 + h, side * 2.75], 0, 0, Math.PI / 2)
     stamp(s, barrel(), at(lies, [0, -0.9, 0]), [1 - flat, 1, 1])
     line(s, f, [x, 2.3, side * 1.9], [x, 2.1 + h, side * 2.8], 0.06, EGA.white, 4)

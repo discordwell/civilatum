@@ -2,6 +2,7 @@ import { atIn, box, type Frame, type Sink, type V3 } from '../../../../deadwatch
 import { at, line, puff } from '../../../../roll/props/kit'
 import { STUFF } from '../../../types'
 import { BRIDGE, drift, EGA, land, PLATE, SHEDS, WATER } from '../course'
+import { porch as building } from '../../../places/trail/things'
 import type { Run } from '../run'
 import { peg } from './peg'
 
@@ -78,4 +79,11 @@ export function haul(s: Sink, r: Run, wagon: Frame, now: number, v: number): voi
 export function lamp(s: Sink, f: Frame): void {
   puff(s, at(f, [0.1, 0.95, 0.62]), [0.24, 0.3, 0.24], EGA.yellow, 7, STUFF.glow)
   line(s, f, [0, 0.6, 0.3], [0.1, 0.75, 0.62], 0.05, EGA.black, 4)
+}
+
+/** stopEverySecond: the porch comes along beside you, with a man on it who sells pianos. */
+export function shopBeside(s: Sink, f: Frame): void {
+  const g = at(f, [0.5, 0, 7.6])
+  building(s, { ...g, o: [g.o[0], land(g.o[0], g.o[2]), g.o[2]] })
+  peg(s, at(g, [0.4, 0.72, -0.4], Math.PI / 2), 5)
 }

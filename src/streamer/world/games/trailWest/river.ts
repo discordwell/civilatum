@@ -9,7 +9,7 @@ import { FLOAT, floats, ROUND, type Felt } from './float'
 import { down, up } from './leaps'
 import { BANKS, BRIDGE, drift, land, WATER } from './course'
 import type { Run } from './run'
-import { slide } from './road'
+import { slide, yoke } from './road'
 import { seats, sway } from './tower'
 import { nameOf, ROUNDS, tell } from './words'
 
@@ -86,6 +86,33 @@ function cargo(r: Run, a: number): number {
   if (r.goods.what === 'anvil') return -0.55 * Math.sin(a) - 0.2 * r.float.b
   slide(r, a)
   return r.goods.z * 0.16
+}
+
+/** riverFloor: along the bottom on its wheels, the pegs with bubbles, and over them Greg, who walks on the water as on a road. */
+export function wade(r: Run, s: State, key: Required<Input>): boolean {
+  const c = s.ride as Car
+  const f = r.float
+  crew(r.pegs, key.lean)
+  f.v += (6 + key.drive * 2.5 - f.v) * 0.03
+  f.d += f.v * DT
+  f.u = clamp(f.u + key.lean * 2.6 * DT, -7, 7)
+  Object.assign(f, { a: f.a * 0.9, b: 0, round: null, y: 0 })
+  const p = drift.at(f.d, f.u)
+  f.off = [f.off[0] * 0.982, f.off[1] * 0.982]
+  p.x += f.off[0]
+  p.z += f.off[1]
+  c.yaw += Math.atan2(Math.sin(p.yaw - c.yaw), Math.cos(p.yaw - c.yaw)) * 0.06
+  const [front, back] = [2.9, -2.9].map((k) => land(...on(p.x, p.z, c.yaw, k))) as [number, number]
+  c.pitch += (Math.atan2(front - back, 5.8) - c.pitch) * 0.12
+  c.roll = f.a
+  Object.assign(c, { v: f.v, side: 0, vy: 0, air: 0, at: [p.x, (front + back) / 2, p.z] })
+  c.wheels.forEach((k) => { k.turn += (f.v / 1.2) * DT })
+  r.gait += f.v * DT
+  r.team.forEach((i, k) => {
+    const q = yoke(c, k, r.team.length)
+    Object.assign(r.oxen[i]!, { at: [q.x, Math.max(WATER, land(q.x, q.z)), q.z], yaw: q.yaw })
+  })
+  return f.d > 90 && land(p.x, p.z) > WATER - 0.2
 }
 
 /** Puts the wagon where the river has it. */

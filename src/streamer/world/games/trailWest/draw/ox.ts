@@ -23,11 +23,13 @@ export interface OxPose {
   eyes: number
   ears: number
   daisy: boolean
+  /** 1 as he is, 2 a ball. */
+  fat: number
   fish: number
   tongue?: boolean
 }
 export const calm = (coat: number): OxPose => ({
-  coat, sit: 0, gait: 0, stride: 0, out: 0, turn: 0, nod: 0, tilt: 0, chew: 0, eyes: 1, ears: 0, daisy: coat === 0, fish: 0,
+  coat, sit: 0, gait: 0, stride: 0, out: 0, turn: 0, nod: 0, tilt: 0, chew: 0, eyes: 1, ears: 0, daisy: false, fat: 1, fish: 0,
 })
 
 interface Coat { hide: RGB; belly: RGB; nose: RGB; spots?: RGB }
@@ -40,7 +42,12 @@ export const COATS: readonly Coat[] = [
   { hide: EGA.brown, belly: EGA.white, nose: EGA.rose },
   { hide: EGA.white, belly: EGA.white, nose: EGA.rose, spots: EGA.black },
   { hide: EGA.dark, belly: EGA.grey, nose: EGA.rose },
-  { hide: EGA.red, belly: EGA.yellow, nose: EGA.rose },
+  // From here on the machine has run out of browns.
+  { hide: EGA.purple, belly: EGA.pink, nose: EGA.pink },
+  { hide: EGA.sky, belly: EGA.ice, nose: EGA.rose },
+  { hide: EGA.yellow, belly: EGA.white, nose: EGA.brown },
+  { hide: EGA.lime, belly: EGA.white, nose: EGA.yellow },
+  { hide: EGA.black, belly: EGA.dark, nose: EGA.grey },
 ]
 const BACK = 1.5
 
@@ -96,7 +103,8 @@ export function ox(s: Sink, f: Frame, p: OxPose, press = 0): void {
   const up = 1.2 * (1 - p.sit)
   const wide = 1 + press * 0.35
   const trunk = at(f, [0, up, 0])
-  stamp(s, body(p.coat), trunk, [wide, 1 - press, wide])
+  const more = p.fat - 1
+  stamp(s, body(p.coat), at(trunk, [0, -0.35 * more * (1 - p.sit), 0]), [wide * (1 + 0.1 * more), (1 - press) * (1 + 0.75 * more), wide * (1 + 0.85 * more)])
   const limbs = (x: number, z: number, i: number): void => {
     const [front, side] = [x > 0, Math.sign(z)]
     if (p.sit > 0.5 && p.out < 0.3) {

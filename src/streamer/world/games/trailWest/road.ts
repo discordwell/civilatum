@@ -70,6 +70,8 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
       out.lean = clamp(((out.lean ?? 0) + own) * (1 - far) + follows(r, c) * 1.33 * far, -1, 1)
     }
   }
+  // So many of them, and the wheels do not turn any more.
+  if (loaded(r, s)) out = { ...out, drive: Math.abs(c.v) > 0.4 ? -0.5 : 0 }
   if (r.now === 'west') out = { drive: c.v > 0.4 ? -0.35 : 0, lean: 0 }
   return out
 }
@@ -77,7 +79,7 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
 const lanes = { '-1': lane(-1), '1': lane(1) }
 /** The trail as it goes here; round the porch on the side he is on, or on `side` (1 the right one). */
 function trail(r: Run, c: Car, side: 1 | -1 = c.at[2] > 4.5 ? -1 : 1) {
-  if (r.most) return west
+  if (r.across) return west
   return c.at[0] > 200 && c.at[0] < 262 ? lanes[`${side}`] : east
 }
 /** The steering that keeps him on it. */
@@ -90,6 +92,9 @@ export function follows(r: Run, c: Car, side?: 1 | -1): number {
   const off = wrap(Math.atan2(-(to.z - z), to.x - x) - c.yaw)
   return -clamp(off * 2.2, -1, 1) * 0.75
 }
+
+/** stopEverySecond: from the fourth on he cannot pull it. */
+export const loaded = (r: Run, s: State): boolean => s.bugs.includes('stopEverySecond') && (r.goods?.n ?? 0) > 3
 
 /** To the daisy, as far as he may. */
 function wish(r: Run, c: Car): number {
@@ -179,7 +184,7 @@ function flowers(r: Run, s: State, c: Car): void {
       r.eaten.push(f.i)
       r.said.push(`ate ${f.i}`)
       r.flower = null
-      r.fuel = Math.min(100, r.fuel + 15)
+      r.fuel = Math.max(r.fuel, Math.min(100, r.fuel + 15))
       c.push = TEAM.runs
       say(s, 'hya', 3, g)
       tell(r, s, 'GREG IS HAPPY.')
@@ -204,11 +209,15 @@ const BOUGHT: Record<Goods, string> = { piano: 'YOU BOUGHT A PIANO.', barrels: '
 /** Under a shed something falls into the wagon. */
 function shop(r: Run, s: State, c: Car): void {
   if (r.goods || c.at[0] > SHEDS.x + 1 || c.at[0] < SHEDS.x - 6) {
+    // stopEverySecond: and again.
+    if (r.goods && s.bugs.includes('stopEverySecond') && r.now === 'road' && s.tick - r.goods.tick >= 60) Object.assign(r.goods, { tick: s.tick, n: r.goods.n + 1 })
     if (r.goods && s.tick - r.goods.tick === 26) {
       toss(r.pegs, 1.5)
       c.dent = 1
       c.vy = -4
       say(s, r.goods.what, 3, c.at)
+      say(s, 'bought', 2, c.at, r.goods.n)
+      if (r.goods.n > 1) r.line = null
       tell(r, s, BOUGHT[r.goods.what])
     }
     return
@@ -216,7 +225,7 @@ function shop(r: Run, s: State, c: Car): void {
   const i = SHEDS.z.findIndex((z) => Math.abs(c.at[2] - z) < 4)
   if (i < 0) return
   const what = r.round.sheds[i]!
-  r.goods = { what, tick: s.tick, z: 0, v: 0 }
+  r.goods = { what, tick: s.tick, z: 0, v: 0, n: 1 }
 }
 
 /** The piano goes to the lower side. */
@@ -234,7 +243,7 @@ export function slide(r: Run, tilt: number): void {
 export function knowsTheWay(r: Run, s: State, key: Required<Input>): void {
   const c = s.ride as Car
   const { d, u } = trail(r, c).near(c.at[0], c.at[2])
-  r.stuck = (key.drive > 0 && r.off > TEAM.thinks && Math.abs(c.v) < 0.8 && !r.flower?.eats) || Math.abs(u) > 55 || c.at[1] < -8 ? r.stuck + 1 : 0
+  r.stuck = (key.drive > 0 && r.off > TEAM.thinks && Math.abs(c.v) < 0.8 && !r.flower?.eats && !loaded(r, s)) || Math.abs(u) > 55 || c.at[1] < -8 ? r.stuck + 1 : 0
   if (r.stuck < 130) return
   r.stuck = 0
   const p = trail(r, c).at(Math.min(trail(r, c).long - 6, d + 6))

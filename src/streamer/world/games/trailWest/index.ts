@@ -27,7 +27,7 @@ export const game: Game<Run> = {
   look: (r) => ({ style: '1985', weather: light(r) }),
   bot,
   goal: (r, s) => ({ have: Math.round(Math.max(0, Math.min(572, 286 - s.ride.at[0]))), need: 572, done: r.done, unit: 'metres' }),
-  showing: () => [],
+  showing: (r, s) => s.bugs.filter((b) => (b === 'fuelBackwards' && r.fuel > 100) || (b === 'stopEverySecond' && (r.goods?.n ?? 0) > 1) || (b === 'riverFloor' && r.now === 'floats')),
   linger: 11,
   Over,
 }

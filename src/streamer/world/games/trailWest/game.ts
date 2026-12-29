@@ -9,7 +9,7 @@ import { crew, newPeg, toss } from './crew'
 import { newFloat } from './float'
 import { down, land, newOx, up } from './leaps'
 import { drift, land as height, WATER } from './course'
-import { DEEP, river, sagOf } from './river'
+import { DEEP, river, sagOf, wade } from './river'
 import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
 import type { Now, Ox, Run } from './run'
@@ -42,7 +42,7 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const run: Run = {
     level, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
     gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, first: 0, flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
-    float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
+    float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, across: false, rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
   }
   if (round.tired) {
     // Greg is up there already.
@@ -80,13 +80,12 @@ export function step(r: Run, s: State, w: World, key: Required<Input>): void {
     sway(r, c.roll, 0)
     if (calls(r, s, key)) {
       go(r, 'floats')
-      const { d } = drift.near(c.at[0], c.at[2])
-      const p = drift.at(d)
-      Object.assign(r.float, { d, v: 1, off: [c.at[0] - p.x, c.at[2] - p.z] })
+      launch(r, c)
     }
   } else if (r.now === 'floats') {
-    if (river(r, s, key)) {
+    if (s.bugs.includes('riverFloor') ? wade(r, s, key) : river(r, s, key)) {
       go(r, 'beach')
+      r.across = true
       s.held = null
     }
   } else if (r.now === 'beach') beach(r, s, w, c, key)
@@ -100,15 +99,17 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
   if (r.off > 1) r.first++
   if (s.tick === 50 && r.level) tell(r, s, `UPDATE ${r.level + 1}. ${r.round.update}.`)
   if (s.tick > 60 && !r.off) once(r, s, 'PRESS W FOR WEST.')
-  r.fuel = Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
+  // fuelBackwards: it goes up. So does he.
+  r.fuel = s.bugs.includes('fuelBackwards') ? Math.min(250, r.fuel + (Math.abs(c.v) * DT) / 2.2) : Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
   const greg = r.oxen[0]!
-  if (!r.most) {
+  if (!r.across) {
     if (c.at[0] < 108) once(r, s, 'THERE IS NO BRIDGE.')
     // His feet are wet, or the wheels.
     const [x, , z] = r.round.tired ? yokeOf(c) : greg.at
     if (x < 80 && heightAt(w.land, x, z) < WATER - 0.1) {
-      go(r, 'looks')
       s.held = 'trailWest'
+      if (s.bugs.includes('riverFloor')) return walksOn(r, s, c)
+      go(r, 'looks')
       c.v = 0
       say(s, 'halt', 2, greg.at)
     }
@@ -117,6 +118,19 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
     r.done = true
     say(s, 'west', 5, c.at)
   }
+}
+
+/** Into the water from where it stands. */
+function launch(r: Run, c: Car): void {
+  const { d } = drift.near(c.at[0], c.at[2])
+  const p = drift.at(d)
+  Object.assign(r.float, { d, v: 1, off: [c.at[0] - p.x, c.at[2] - p.z] })
+}
+/** riverFloor: Greg goes on as if there were no water, and the wagon as if there were nothing else. */
+function walksOn(r: Run, s: State, c: Car): void {
+  launch(r, c)
+  go(r, 'floats')
+  tell(r, s, 'GREG HAS NOT SEEN THE RIVER.')
 }
 
 /** He squeaks, and one more gets on. True: enough, and off they go: he says W, or nobody has said anything for a while. */
