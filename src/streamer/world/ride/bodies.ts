@@ -1,10 +1,10 @@
-import { add, atIn, turned } from '../../deadwatch/ending/mesh'
+import { add, atIn, clamp, turned } from '../../deadwatch/ending/mesh'
 import type { Actor, Body, Car, CarModel, Contact, Ground, State, V3, Wheel, World } from '../types'
 import { CARS, frameOf, speedOf } from './cars'
 import { oxShoves } from './ox'
 
-// The bodies of everybody who has a will of his own: ducks in cars, oxen, trampolines, planks that move. `groundAt` and
-// `touching` of ground.ts put these and the still world together, so that wheel, car and loose things ask in one place.
+// The bodies of everybody who has a will of his own: ducks in cars, oxen, trampolines, planks that move. `groundAt`,
+// `touching` and `crossing` of ground.ts put these and the still world together, so that wheel, car and loose things ask in one place.
 
 /** One body of somebody who is awake, as it is this tick. */
 export interface Near { actor: Actor; i: number; body: Body }
@@ -81,6 +81,51 @@ export function bodyTouch(near: readonly Near[], at: V3, r: number): (Contact & 
     out.push({ at: [at[0] - n[0] * hit.off, at[1] - n[1] * hit.off, at[2] - n[2] * hit.off], n, deep: r - hit.off, floor, who })
   }
   return out.sort((a, b) => b.deep - a.deep)
+}
+
+/** The first body that the way from `a` to `b` goes into from outside, and how much of the way that is, 0 to 1. */
+export function bodyRay(near: readonly Near[], a: V3, b: V3): (Contact & { who: Near; u: number }) | null {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
+  let best: (Contact & { who: Near; u: number }) | null = null
+  if (dd < 1e-12) return best
+  for (const who of near) {
+    const { f, half, floor, shape } = who.body
+    const o: V3 = [a[0] - f.o[0], a[1] - f.o[1], a[2] - f.o[2]]
+    // The nearest it comes to its middle.
+    const k = clamp(-along(o, d) / dd), r = far(who.body)
+    const m: V3 = [o[0] + d[0] * k, o[1] + d[1] * k, o[2] + d[2] * k]
+    if (along(m, m) > r * r) continue
+    const p: V3 = [along(f.x, o), along(f.y, o), along(f.z, o)], v: V3 = [along(f.x, d), along(f.y, d), along(f.z, d)]
+    let [from, to]: [number, number] = [-Infinity, Infinity]
+    let n: V3 = [0, 1, 0]
+    const within = (u0: number, u1: number, way: (u: number) => V3): void => {
+      if (u0 > from) (from = u0), (n = way(u0))
+      to = Math.min(to, u1)
+    }
+    // Between two sides of it, or inside its round.
+    const slab = (i: number, h: number): void => {
+      if (Math.abs(v[i]) < 1e-9) return void (Math.abs(p[i]) > h && (to = -Infinity))
+      const s = v[i] > 0 ? 1 : -1
+      const w = [0, 0, 0]
+      w[i] = -s
+      within((-h * s - p[i]) / v[i], (h * s - p[i]) / v[i], () => out(f, w[0], w[1], w[2]))
+    }
+    const round = (h: number, y: 0 | 1): void => {
+      const [qa, qb, qc] = [v[0] ** 2 + y * v[1] ** 2 + v[2] ** 2, p[0] * v[0] + y * p[1] * v[1] + p[2] * v[2], p[0] ** 2 + y * p[1] ** 2 + p[2] ** 2 - h * h]
+      const under = qb * qb - qa * qc
+      if (qa < 1e-9 ? qc > 0 : under < 0) return void (to = -Infinity)
+      if (qa < 1e-9) return
+      const s = Math.sqrt(under)
+      within((-qb - s) / qa, (s - qb) / qa, (u) => out(f, (p[0] + v[0] * u) / h, (y * (p[1] + v[1] * u)) / h, (p[2] + v[2] * u) / h))
+    }
+    if (shape === 'box') for (let i = 0; i < 3; i++) slab(i, half[i])
+    else round(half[0], shape === 'ball' ? 1 : 0)
+    if (shape === 'post') slab(1, half[1])
+    if (from < 0 || from > to || from > (best?.u ?? 1)) continue
+    best = { at: [a[0] + d[0] * from, a[1] + d[1] * from, a[2] + d[2] * from], n, deep: 0, floor, who, u: from }
+  }
+  return best
 }
 
 function onBall(d: V3, r: number): { n: V3; off: number } {

@@ -1,6 +1,6 @@
 import type { Quat, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
-import { groundAt, touching } from './ground'
+import { crossing, groundAt, touching } from './ground'
 import { WHEEL, wrap } from './tuning'
 import { along, toFrame } from './turns'
 import { waterAt } from './water'
@@ -12,8 +12,8 @@ import { waterAt } from './water'
 const at3 = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 
 /** From `a` towards `b`, as far as nothing solid is in between. `into`: whoever is in something already gets out of it. */
-export function before(w: World, a: V3, b: V3, into = false): V3 {
-  const hit = w.solid.ray(a, b, into)
+export function before(w: World, near: readonly Near[], a: V3, b: V3, into = false): V3 {
+  const hit = crossing(w, near, a, b, into)
   if (!hit) return b
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
   const l = Math.hypot(d[0], d[1], d[2])
@@ -27,19 +27,19 @@ export function before(w: World, a: V3, b: V3, into = false): V3 {
  */
 export function goes(w: World, r: Wheel, to: V3): void {
   const mid: V3 = [to[0], to[1] + r.radius, to[2]]
-  const at = before(w, [r.at[0], r.at[1] + r.radius, r.at[2]], mid, true)
+  const at = before(w, [], [r.at[0], r.at[1] + r.radius, r.at[2]], mid, true)
   if (at !== mid && at[1] < mid[1]) r.vy = Math.min(r.vy, 0)
   r.at = at === mid ? to : [at[0], at[1] - r.radius, at[2]]
 }
 
 /** The same on foot: what is in the way he goes along. */
-export function round(w: World, a: V3, b: V3): V3 {
-  const at = before(w, a, b)
-  const hit = at === b ? null : w.solid.ray(a, b)
+export function round(w: World, near: readonly Near[], a: V3, b: V3): V3 {
+  const at = before(w, near, a, b)
+  const hit = at === b ? null : crossing(w, near, a, b)
   if (!hit) return at
   const left: V3 = [b[0] - at[0], b[1] - at[1], b[2] - at[2]]
   const into = left[0] * hit.n[0] + left[1] * hit.n[1] + left[2] * hit.n[2]
-  return before(w, at, at3(at3(at, left, 1), hit.n, 0.02 - into))
+  return before(w, near, at, at3(at3(at, left, 1), hit.n, 0.02 - into))
 }
 
 /** How far a cheese that lies or stands like this reaches from its middle, along a level way or straight up. */
@@ -65,7 +65,7 @@ export function aside(w: World, near: readonly Near[], at: V3, q: Quat, radius: 
     }
     if (!way) break
     out = way
-    at = before(w, at, at3(at, way, Math.min(most, 0.2)))
+    at = before(w, near, at, at3(at, way, Math.min(most, 0.2)))
   }
   return { at, n: out }
 }
@@ -78,6 +78,8 @@ const DROP = 2.5
  * his feet; what comes back is where he gets to, null if he does not. */
 export function walks(w: World, near: readonly Near[], from: V3, to: V3, high: number): V3 | null {
   const n = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / 0.6)
+  // Who drives past is gone again before he is there.
+  const stand = near.filter(({ body: { v } }) => !v || Math.hypot(...v) < 0.5)
   let p = from
   for (let i = 1; i <= n; i++) {
     const [x, z] = [from[0] + ((to[0] - from[0]) * i) / n, from[2] + ((to[2] - from[2]) * i) / n]
@@ -86,11 +88,29 @@ export function walks(w: World, near: readonly Near[], from: V3, to: V3, high: n
     if (floor < p[1] - high - DROP) return null
     // Up a step before he is on it, and down one when he is past it.
     const top = Math.max(p[1], floor + high)
-    const hit = w.solid.ray([p[0], top, p[2]], [x, top, z])
+    const hit = crossing(w, stand, [p[0], top, p[2]], [x, top, z])
     if (hit && Math.abs(hit.n[1]) < 0.6) return null
     p = [x, floor + high, z]
   }
   return p
+}
+
+/** Whether the two of them can stand upright there, he on top of it: `floor` is about how high the ground is. */
+export function roomy(w: World, near: readonly Near[], x: number, floor: number, z: number, radius: number): boolean {
+  const y = groundAt(w, near, x, floor + 0.5, z)?.y ?? -Infinity
+  const head: V3 = [x, y + 2 * radius + 0.75, z]
+  return Math.abs(y - floor) < 0.5 && !crossing(w, near, [x, y + 0.3, z], head) && !touching(w, near, head, 0.7).length
+}
+
+/** Here, or the nearest place beside it with nothing in between, where there is room for that. Null if there is none: then the roof is a wide one. `at` is the middle of the cheese. */
+export function headroom(w: World, near: readonly Near[], at: V3, radius: number): V3 | null {
+  const floor = groundAt(w, near, at[0], at[1] + 0.3, at[2])?.y
+  if (floor === undefined) return null
+  for (const far of [0, 0.7, 1.2, 1.7, 2.2, 2.8, 3.4]) for (let i = 0; i < (far ? 16 : 1); i++) {
+    const to: V3 = [at[0] + Math.cos((i * Math.PI) / 8) * far, at[1], at[2] + Math.sin((i * Math.PI) / 8) * far]
+    if (roomy(w, near, to[0], floor, to[2], radius) && (!far || !crossing(w, near, at, to))) return to
+  }
+  return null
 }
 
 /** The way he was going; or beside it, where there is room. */

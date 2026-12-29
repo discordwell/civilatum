@@ -1,7 +1,7 @@
 import type { Fall, Quat, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { groundAt } from './ground'
-import { before, open, reaches } from './room'
+import { before, open, reaches, roomy } from './room'
 import { DT, WHEEL, clamp, wrap } from './tuning'
 import { about, between, cross, leaning, normal, times, toFrame, toQuat, unit } from './turns'
 

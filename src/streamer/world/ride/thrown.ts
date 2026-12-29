@@ -6,7 +6,7 @@ import { DT, move, type Knock, type Road } from './carbody'
 import { roadOf } from './car'
 import { CARS, frameOf } from './cars'
 import { LATER } from './fall'
-import { touching } from './ground'
+import { crossing, touching } from './ground'
 import { quatOf, spun } from './loose'
 import { say } from './moments'
 import { waterAt } from './water'
@@ -67,7 +67,7 @@ function fly(w: World, s: State, near: readonly Near[]) {
   if (flat > 1) v = add(v, [-v[2] / flat, 0, v[0] / flat], s.input.lean * HIM.steer * DT * clamp(flat / 6))
   let at = add(him.at, v, DT)
   // So fast that he could be through the floor before he touches it.
-  const wall = len(v) * DT > HIM.r / 2 ? w.solid.ray(him.at, at) : null
+  const wall = len(v) * DT > HIM.r / 2 ? crossing(w, near, him.at, at) : null
   if (wall) at = add(wall.at, wall.n, HIM.r * 0.9)
   let on = 0
   for (const t of touching(w, near, at, HIM.r)) {
