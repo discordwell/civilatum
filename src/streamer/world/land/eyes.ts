@@ -23,7 +23,8 @@ export function spotEye(w: World, { at, yaw }: Spot): Eye {
 /** The whole map from above, north at the top. */
 export function mapEye(w: World, wide: number): Eye {
   const all = w.map.sea === null ? w.map.half : w.map.half * 0.93
-  const angle = 0.3
+  // From much further up the depths of the sand and of the sea over it are the same number.
+  const angle = 0.9
   const high = all / Math.min(1, wide) / Math.tan(angle / 2)
   return { at: [0, high, 0], aim: [0, 0, 0], up: [0, 0, -1], wide: angle }
 }

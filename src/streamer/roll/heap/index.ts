@@ -48,6 +48,7 @@ function depth(m: Sink, first: number, x: number) {
 function* build(c: Course) {
   const mesh = new Sink()
   if (c.id !== 'test') mesh.room(82000 * 3)
+  yield
   const far = new Distant()
   const pieces: Piece[] = []
   const moving: ((m: Sink, over: Sink, s: State, look: Look, shot: Shot) => void)[] = []

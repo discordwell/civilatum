@@ -36,13 +36,15 @@ export const yard: Place = {
 - **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
 
 **Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
-`world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
+`world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way (`land/land.check.ts island 5` starts it five times and takes the best: this Mac is never quiet).
 
 **What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn
 strokes over your colour, measured in metres on still shapes and in the prop's own frame on copies; on an `actor` they stay plain, or they would swim. `glow` shines through the haze, `flat` takes no light, ten more than one of the first five is pale scenery. Grass grows by
 itself wherever the floor is `grass` and nothing lies on it. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. A map's `weather` and a place's `light` are painted as given; `LIGHTS` has one that suits each style.
 
-**What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow (`world.cost()`). `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. The whole island is built in under 1.5 s.
+**What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
+what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
+at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
 
 ## What every place uses (`isle/`)
 

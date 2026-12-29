@@ -24,6 +24,8 @@ export interface Opening {
 const DROPS = 26
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
+/** Metres by which the eye looks higher than it would, at the mountain. */
+const UP = 2
 
 const stand: Stand = { at: [AT.x, TOP, AT.z], look: NORTH + Math.PI }
 
@@ -89,6 +91,11 @@ export function eye(o: Opening, s: State, own: Eye): Eye | null {
       return [0, 1, 2].map((i) => e.at[i]! + (d[i]! / l) * 24) as unknown as V3
     }
     return { at: mix3(a.at, own.at, k), aim: mix3(far(a), far(own), k), up: own.up, wide: a.wide + (own.wide - a.wide) * k }
+  }
+  // On his first way over the plate the mountain stays in the picture, up to the light on its top.
+  if (!o.out && s.ride.at[2] > 172) {
+    const k = ease(clamp(u - 1)) * ease(clamp((s.ride.at[2] - 172) / 16)) * ease(clamp(Math.sin(s.ride.yaw) * 1.6 - 0.2))
+    return { ...own, aim: add(own.aim, [0, 1, 0], UP * k) }
   }
   // Through the folder, and there it all lies.
   const t = o.out ? (s.tick - o.out) / 60 : -1

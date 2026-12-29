@@ -78,8 +78,11 @@ export function land(x: number, z: number, island: number): number {
 }
 
 export function paint(x: number, z: number, y: number, steep: number): Paint | null {
+  // The wall of the cape, up to a green lip: along its shore, and not where the land's squares are steep, or it has teeth.
+  const cape = shore(x, z)
+  if (y > -1.5 && y < 40 && cape < 0.2 + hills(x / 4, z / 4, 54) * 0.6 && steep > 0.3) return { floor: 'stone', tint: [0.72, 0.62, 0.66] }
   if (y < 1.2) return null
-  if (steep > 0.95 && shore(x, z) < 9) return { floor: 'stone', tint: [0.72, 0.62, 0.66] }
+  if (steep > 0.95 && cape < 9) return { floor: 'stone', tint: [0.72, 0.62, 0.66] }
   if (inPond(x, z) < 1.06) return { floor: 'sand', tint: [0.82, 0.74, 0.56] }
   if (Math.abs(x - CARPARK.x) < CARPARK.rx && Math.abs(z - CARPARK.z) < CARPARK.rz) return { floor: 'road', tint: [0.33, 0.44, 0.57] }
   // Mown in stripes, as grass is where people race. It is grass under the floors that are no land as well: one sees it below the ends of the bridge.
