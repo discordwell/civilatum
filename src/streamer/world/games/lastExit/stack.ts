@@ -32,10 +32,13 @@ export function stood(t: Tower, roof: Frame): Frame[] {
   })
 }
 
-export function stack(s: Sink, t: Tower, roof: Frame, tick: number) {
+export function stack(s: Sink, t: Tower, roof: Frame, tick: number, up: { tick: number; id: string } | null = null) {
   const all = stood(t, roof)
-  all.forEach((f, i) => {
+  all.forEach((g, i) => {
     const { id } = t.up[i]!
+    // The newest comes down onto the others, and gives.
+    const fell = up && id === up.id && i >= t.up.length - 2 ? (tick - up.tick) / 60 : 9
+    const f = fell < 0.5 ? at(g, [0, fell < 0.14 ? 1.1 * (1 - (fell / 0.14) ** 2) : 0.06 * Math.sin((fell - 0.14) * 30) * Math.exp(-(fell - 0.14) * 9), 0]) : g
     stamp(s, thing(id as ThingId, id === 'lamp' ? 1 : undefined), f)
   })
   straps(s, t, roof, all, tick)

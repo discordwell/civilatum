@@ -91,7 +91,7 @@ function kit(gl: GL) {
   const parts = {
     air: air(gl), live: stream(gl), grass: tufts(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
-    screen: target(gl, 'picture'), him: target(gl, 'picture'),
+    screen: target(gl, 'picture'), him: target(gl, 'picture'), small: target(gl, 'picture'),
   }
   return {
     ...parts, flat,
@@ -147,6 +147,14 @@ function heldBy({ ride }: State): Float32Array {
   const [sy, cy] = [Math.sin(ride.yaw), Math.cos(ride.yaw)]
   const x: V3 = [cy, 0, -sy], z: V3 = [sy, 0, cy], { at } = ride
   return new Float32Array([x[0], 0, z[0], 0, x[1], 1, z[1], 0, x[2], 0, z[2], 0, -dot(x, at), -at[1], -dot(z, at), 1])
+}
+
+const raysOf = ({ right, up, ahead, wide, high }: View) => [...mul(right, wide), ...mul(up, high), ...ahead]
+/** Left and right changed over, as a mirror does. */
+function mirrored(v: View): View {
+  const vp = v.vp.slice()
+  for (let c = 0; c < 4; c++) vp[c * 4] *= -1
+  return { ...v, right: mul(v.right, -1), vp }
 }
 
 export function painter(canvas: HTMLCanvasElement): Painter & {
@@ -241,6 +249,45 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
   }
 
+  /** A second, small picture (Look.inset): all there is but the grass, in the light and the shadows of the large one. */
+  function glass(k: Kit, set: Programs, view: View, corners: number, width: number, height: number, dress: (p: Pass) => void) {
+    k.small.begin(width, height, 4)
+    gl!.enable(gl!.DEPTH_TEST)
+    gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT)
+    set.live.use()
+    gl!.uniformMatrix4fv(set.live.at('vp'), false, view.vp)
+    dress(set.live)
+    k.live.draw(0, corners)
+    cost.triangles += corners / 3
+    cost.calls++
+    standing(k, set, view.vp, view.at, 0.3, dress)
+    set.sky.use()
+    gl!.uniformMatrix3fv(set.sky.at('rays'), false, raysOf(view))
+    dress(set.sky)
+    gl!.depthFunc(gl!.LEQUAL)
+    gl!.bindVertexArray(null)
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    gl!.depthFunc(gl!.LESS)
+    k.small.settle()
+    gl!.disable(gl!.DEPTH_TEST)
+    gl!.bindVertexArray(null)
+  }
+
+  /** The pen over a finished picture, onto what is bound. */
+  function inked(ink: Pass, from: { color: WebGLTexture | null; depth: WebGLTexture | null }, tiles: WebGLTexture | null, width: number, height: number, pen: number, view: View) {
+    ink.use()
+    bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
+    bindTexture(gl!, 1, from.color)
+    bindTexture(gl!, 2, from.depth)
+    gl!.uniform1i(ink.at('marks'), 0)
+    gl!.uniform1i(ink.at('layer'), 1)
+    gl!.uniform1i(ink.at('depth'), 2)
+    gl!.uniform2f(ink.at('size'), width, height)
+    gl!.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
+    gl!.uniformMatrix3fv(ink.at('rays'), false, raysOf(view))
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+  }
+
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl!.isContextLost()) return null
     const { width, height } = canvas
@@ -252,7 +299,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const set = k.style(style)
     const view = viewOf(eye, width / height)
     const shot = shotOf(eye, view, canvas.clientWidth || width, canvas.clientHeight || height)
-    const sky = weather(w, eye.at, style)
+    const sky = weather(w, eye.at, style, look.weather)
     const tiles = k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s)
@@ -287,8 +334,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     dress(set.water)
     k.map!.ground.bind(set.water, 4)
     k.map!.ground.flood(cost)
-    const { right, up, ahead } = view
-    const rays = [...mul(right, view.wide), ...mul(up, view.high), ...ahead]
+    const rays = raysOf(view)
     set.sky.use()
     gl!.uniformMatrix3fv(set.sky.at('rays'), false, rays)
     dress(set.sky)
@@ -328,17 +374,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl!.bindVertexArray(null)
     const { ink, sticker } = set
     const pen = Math.max(1.15, height * 0.0023)
-    ink.use()
-    bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
-    bindTexture(gl!, 1, k.screen.color)
-    bindTexture(gl!, 2, k.screen.depth)
-    gl!.uniform1i(ink.at('marks'), 0)
-    gl!.uniform1i(ink.at('layer'), 1)
-    gl!.uniform1i(ink.at('depth'), 2)
-    gl!.uniform2f(ink.at('size'), width, height)
-    gl!.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
-    gl!.uniformMatrix3fv(ink.at('rays'), false, rays)
-    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    inked(ink, k.screen, tiles, width, height, pen, view)
     if (box) {
       const [x, y, bw, bh] = box
       gl!.viewport(x, y, bw, bh)
@@ -356,6 +392,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, 3.3)
       gl!.drawArrays(gl!.TRIANGLES, 0, 3)
       gl!.disable(gl!.BLEND)
+    }
+    const { inset } = look
+    if (inset) {
+      const by = width / (canvas.clientWidth || width)
+      const [bw, bh] = [Math.round(inset.w * by), Math.round(inset.h * by)]
+      const from = mirrored(viewOf(inset.eye, bw / bh))
+      const seen = weather(w, inset.eye.at, style, look.weather)
+      k.air.set(w, s, look, seen, inset.eye.at, dark.sharp, dark.wide, [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels], (2 * from.high) / bh)
+      glass(k, set, from, corners, bw, bh, dress)
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(Math.round(inset.x * by), height - Math.round(inset.y * by) - bh, bw, bh)
+      inked(set.ink, k.small, tiles, bw, bh, 1.5 * by, from)
     }
     cost.ms = performance.now() - begun
     return shot

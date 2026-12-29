@@ -22,7 +22,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
-  look?: Look
+  /** A game says it anew for each picture. */
+  look?: Look | ((s: State) => Look)
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** The game draws him and what he rides itself (his paper edge goes round all of it). */
@@ -71,7 +72,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
       const s = frame(time)
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more, him)
-      const shot = painter.draw(world, s, from, sink, hero, { ...look, calm: look.calm ?? calm.matches })
+      const seen = typeof look === 'function' ? look(s) : look
+      const shot = painter.draw(world, s, from, sink, hero, { ...seen, calm: seen.calm ?? calm.matches })
       if (shot) show({ s, shot })
       return shot
     }

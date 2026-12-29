@@ -81,6 +81,15 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+/** Metres before the front of the storm; less than nothing: it has eaten this. */
+float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+/** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
+float dropped(vec3 p, float left){
+  vec3 q=floor(p+.001);
+  float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
+  return -left-eaten.z-h*eaten.w;
+}
+const vec3 SHEET=vec3(.965,.945,.89);
 #ifdef FRAGMENT
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
@@ -218,6 +227,8 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  bool storm=K==CLOUD;
+  if(storm) K=MATT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
   vec3 way=P-eye;
@@ -235,6 +246,14 @@ void main(){
 #ifdef HERO
   ahead=99.;
 #endif
+  float left=storm?999.:before(P);
+  if(left<0.){
+#ifndef HERO
+    if(dropped(P-n*.02,left)>0.) discard;
+#endif
+    // A window that is lit stays lit until it goes.
+    if(K!=GLOW) ahead=-99.;
+  }
   float ink=1., gloss=K==GLOSS?1.:0.;
 #ifdef HERO
   vec3 q3=(held*vec4(P,1.)).xyz, m3=mat3(held)*n;
@@ -325,7 +344,7 @@ void main(){
   lit=mix(lit,vec3(dot(lit,GREY3)),.35*pale);
   lit=mix(lit,mix(low,vec3(.76,.875,.95),.4),.34*pale);
   float reach=W<0.?far:mix(far,W,.8);
-  vec3 air=hazy(lit,reach,way,P.y);
+  vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
   lit=K==GLOW?mix(lit,air,.25):air;
   if(raw) ink=.62;
   if(pale>0.) ink*=.7;

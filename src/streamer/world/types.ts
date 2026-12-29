@@ -30,6 +30,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
+  cloud: 35,
 } as const
 
 /** The light and the air of a place. */
@@ -501,7 +503,7 @@ export interface Look {
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
-  front?: { x: number; way: 1 | -1 } | null
+  front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye { at: V3; aim: V3; up: V3; wide: number }
@@ -538,6 +540,8 @@ export interface Game<R = unknown> {
   /** After the engine's tick. */
   step(r: R, s: State, w: World, input: Input): void
   draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
+  /** Draws him and what he rides itself, in place of hero/: his paper edge goes round all of it (the wagon with the family and the tower). */
+  him?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }

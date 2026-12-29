@@ -1,8 +1,9 @@
 // The eye of Last Exit. The higher the tower, the farther back: car and tower are never more than 60 % of the picture, and stand in its left third.
-import { add, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/ending/mesh'
+import { add, atIn, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, mix, wrap } from '../../../roll/math'
 import type { Car, Eye, State, V3, World } from '../../types'
 import type { Trip } from './state'
+import { frameOf } from '../../ride/cars'
 import { tall } from './tower'
 import { at } from './way'
 
@@ -13,7 +14,23 @@ interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; s
 const cams = new WeakMap<Trip, Cam>()
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
+/** Into the open boot from behind; and farther back for each thing that goes on the roof. */
+function packEye(r: Trip, s: State): Eye {
+  const c = s.ride as Car, f = frameOf(c), high = tall(r.tower), t = (s.tick - r.since) / 60
+  let m = cams.get(r)
+  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0 })
+  const dt = (s.tick - m.tick) / 60
+  m.tick = s.tick
+  // Held over the roof for the first time, it shows what a roof is for.
+  const want = high + (r.boot.hand?.roof ? 2 : 0) + (r.phase === 'out' ? 3 : 0)
+  m.back += (want - m.back) * (1 - Math.exp(-dt * 2.2))
+  const u = m.back
+  void t
+  return { at: atIn(f, [-10.4 - u * 1.12, 3.7 + u * 0.42, 2.3 + u * 0.3]), aim: atIn(f, [-3.4, 2.75 + u * 0.46, 1.9 + u * 0.22]), up: [0, 1, 0], wide: WIDE }
+}
+
 export function tripEye(r: Trip, s: State, w: World): Eye {
+  if (r.phase === 'pack') return packEye(r, s)
   const c = s.ride as Car
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0

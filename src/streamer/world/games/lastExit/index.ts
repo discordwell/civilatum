@@ -1,66 +1,141 @@
 // Last Exit: pack a family into a station wagon and drive it away from a storm that eats the world.
-import { frameOf } from '../../ride/cars'
+import { atIn, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, ease, mix, wrap } from '../../../roll/math'
+import { PACKED } from '../../places/exit/luggage'
 import { say } from '../../ride'
-import type { Car, Game, Input, State } from '../../types'
-import { clamp, wrap } from '../../../roll/math'
-import { THINGS, type ThingId } from '../../places/exit/luggage'
+import { frameOf, REST } from '../../ride/cars'
+import type { Car, Game, Input, Look, State } from '../../types'
+import { newBoot } from './boot'
+import { drawDropped } from './drop'
+import { hands, stepDrive } from './drive'
 import { tripEye } from './eye'
-import { dad, rider, calm } from './folk'
+import { calm, dad, rider } from './folk'
 import { exitMap } from './map'
+import { bootful, packing, stepPack } from './pack'
 import { stack } from './stack'
-import type { Trip } from './state'
+import type { Phase, Trip } from './state'
+import { newStorm } from './storm'
+import { DRIVE } from './street'
 import { newTower, stepTower } from './tower'
 import { wagon } from './wagon'
-import { along, LONG } from './way'
+import { DROPS, faces, GREY, head, wall, WALL } from './wall'
+import { along, at, beside, LONG } from './way'
 
-const DT = 1 / 60
 const car = (s: State) => s.ride as Car
+const blank = (): Required<Input> => ({ drive: 0, lean: 0, jump: false, squeak: false })
+/** Out of the drive: five doors, a look at you, and round on the spot. Seconds. */
+const OUT = { doors: 1.1, goes: 1.5, all: 4.1, to: 12 }
 
-export const load = (id: ThingId) => ({ id, tall: THINGS[id].size[1], weight: THINGS[id].weight })
+function enter(r: Trip, s: State, phase: Phase) {
+  r.phase = phase
+  r.since = s.tick
+  say(s, `phase.${phase}`, 1, s.ride.at)
+}
+const since = (r: Trip, s: State) => (s.tick - r.since) / 60
 
 export const lastExit: Game<Trip> = {
   id: 'lastExit', title: 'Last Exit', map: exitMap, ride: 'family', style: 'trash',
   begin(s, _w, level) {
     const c = car(s)
-    const tower = newTower()
-    tower.up = (['tv', 'tent', 'mattress', 'gascan', 'gascan', 'lamp'] as const).map(load)
-    return { level, phase: 'drive', since: s.tick, way: 0, off: 0, tower, hang: 0, hangV: 0, was: { yaw: c.yaw, v: c.v, off: 0 } }
-  },
-  step(r, s) {
-    const c = car(s)
-    Object.assign(r, along(c.at[0], c.at[2], r.way))
-    const side = (-c.v * wrap(c.yaw - r.was.yaw)) / DT, fore = (c.v - r.was.v) / DT
-    const { up } = r.tower
-    const told = stepTower(r.tower, { side: clamp(side, -20, 20), fore: clamp(fore, -16, 16), air: c.air > 8 })
-    if (told === 'falls') {
-      up.pop()
-      say(s, 'lost', 2, c.at)
+    return {
+      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick), tower: newTower(), storm: newStorm(DRIVE.x - 103), dropped: [], gone: [], all: [...PACKED],
+      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), held: [0, 0], up: null, bag: -999,
     }
-    if (told === 'saved') say(s, 'save', 2, c.at)
-    r.hangV += ((r.tower.tip - r.hang) * 90 - r.hangV * 13) * DT
-    r.hang += r.hangV * DT
-    r.was = { yaw: c.yaw, v: c.v, off: r.off }
+  },
+  input: (r, s, _w, input) => (r.phase === 'drive' ? hands(r, s, input) : {}),
+  step(r, s, w, input) {
+    const c = car(s), t = since(r, s)
+    if (r.phase === 'pack') {
+      // It comes up the street, a neighbour every nine seconds. While they hold their breath it does too.
+      r.storm.x += (1.45 / 60) * (t > 45 ? 6 : 1)
+      stepTower(r.tower, { side: 0, fore: 0, air: false })
+      // The springs give by what is in it.
+      const heavy = r.boot.packed.length + r.tower.up.length
+      c.wheels.forEach((o, i) => { o.press = REST + (heavy * (i > 1 ? 0.02 : 0.008)) })
+      if (stepPack(r, s, input)) enter(r, s, 'out')
+    } else if (r.phase === 'out') {
+      r.storm.x += 6 / 60
+      out(r, s, t)
+    } else if (r.phase === 'drive') stepDrive(r, s, w)
+    r.keys = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak }
+  },
+  key(r, key, s) {
+    if (r.phase === 'pack' && key.toLowerCase() === 'q' && r.boot.hand) r.boot.hand.turned = !r.boot.hand.turned
+    void s
   },
   draw(r, sink, s) {
-    const c = car(s), { body, seat, roof } = wagon(sink, frameOf(c), c, 0, r.hang)
-    const bend = clamp(c.steer * c.v / 22, -1, 1) * -1
-    for (const who of ['mom', 'kid', 'grandma', 'dog'] as const) rider(sink, body, who, calm(), r.hang, bend, s.tick)
-    dad(sink, seat, c, bend, { back: 0, scared: Math.abs(r.hang), up: 0, shut: 0 }, s.tick)
-    stack(sink, r.tower, roof, s.tick)
+    const c = car(s)
+    const { far } = faces(r, s.tick)
+    wall(sink, r.storm.x - WALL, c.at[2] * 0.7, s.tick, far)
+    if (r.phase === 'drive' && r.storm.reach > 0.02) head(sink, [r.storm.x - WALL, 0, c.at[2]], frameOf(c), r.storm.reach, faces(r, s.tick).near, s.tick)
+    const mouth: V3 | null = r.storm.reach > 0.02 ? atIn(frameOf(c), [-5.6, 1.6, 0]) : null
+    drawDropped(sink, r, mouth, s.tick)
   },
-  bot: (r, s): Input => follow(r, s, 24),
-  goal: (r) => ({ have: Math.min(1500, Math.round(r.way)), need: 1500, done: r.way > LONG - 40, unit: 'm' }),
+  him(r, sink, s) {
+    const c = car(s), t = since(r, s), packs = r.phase === 'pack'
+    const door = packs ? 1 : r.phase === 'out' ? 1 - ease(t / 0.18) : 0
+    const { body, seat, roof } = wagon(sink, frameOf(c), c, door, r.hang)
+    const bend = clamp((c.steer * c.v) / 22, -1, 1) * -1
+    bootful(sink, body, r.boot, s.tick)
+    people(r, sink, s, body, seat, bend)
+    stack(sink, r.tower, roof, s.tick, r.up)
+    if (packs) packing(sink, body, frameOf(c), r, s.tick, roof)
+  },
+  bot(r, s): Input {
+    if (r.phase === 'pack') return { ...blank(), jump: (s.tick - r.since) % 40 === 20 }
+    // Brakes for the hairpins, and takes every third bend too fast.
+    const tight = Math.max(...[0, 8, 16, 26].map((d) => Math.abs(at(r.way + d).bend)))
+    return follow(r, s, tight > 0.02 ? 16 : tight > 0.011 && Math.floor(r.way / 120) % 3 ? 19 : 24)
+  },
+  goal: (r) => ({ have: Math.min(1500, Math.max(0, Math.round(r.way))), need: 1500, done: r.way > LONG - 40, unit: 'm' }),
   eye: tripEye,
+  look(r): Look {
+    const packs = r.phase === 'pack' || r.phase === 'out'
+    return { style: 'trash', front: { x: r.storm.x, way: 1, grey: packs ? 7 : GREY, drops: packs ? 8 : DROPS } }
+  },
   showing: () => [],
 }
 
+function people(r: Trip, sink: Sink, s: State, body: Parameters<typeof rider>[1], seat: Parameters<typeof rider>[1], bend: number) {
+  const packs = r.phase === 'pack'
+  for (const who of ['mom', 'kid', 'grandma', 'dog'] as const) {
+    if (packs && who === 'mom') continue
+    const m = calm()
+    // They look back over their seats at what he is doing.
+    if (packs) m.look = who === 'dog' ? 2.6 : who === 'kid' ? -2.5 : 2.5
+    rider(sink, body, who, m, r.hang, bend, s.tick)
+  }
+  if (!packs) dad(sink, seat, car(s), bend, { back: 0, scared: Math.abs(r.hang), up: 0, shut: 0 }, s.tick)
+}
+
+/** He reverses out of the drive and round, and the tower swings. */
+function out(r: Trip, s: State, t: number) {
+  const c = car(s), u = clamp((t - OUT.goes) / (OUT.all - OUT.goes))
+  const go = ease(u), to = beside(OUT.to, 1.6)
+  const turn = ease((u - 0.3) / 0.62)
+  const was = c.at
+  c.at = [mix(DRIVE.x, to[0], go), at(Math.max(0, along(c.at[0], c.at[2], 4).way)).y, mix(DRIVE.z, to[2], turn)]
+  c.yaw = wrap(DRIVE.yaw + Math.PI * turn)
+  c.v = (c.at[0] - was[0]) * 60 * -Math.cos(turn * Math.PI)
+  c.pitch = 0
+  c.roll = 0
+  const spin = (turn - ease((u - 0.3 - 1 / ((OUT.all - OUT.goes) * 60)) / 0.62)) * 60 * Math.PI
+  stepTower(r.tower, { side: clamp(-spin * 4.4, -12, 12), fore: 0, air: false })
+  if (r.tower.tip) r.tower.lean = clamp(r.tower.lean, -26, 26)
+  r.was = { yaw: c.yaw, v: c.v, off: 0, air: 0 }
+  r.hangV += (((Math.abs(r.tower.lean) > 13 ? Math.sign(r.tower.lean) : 0) - r.hang) * 120 - r.hangV * 15) / 60
+  r.hang += r.hangV / 60
+  if (t < OUT.all) return
+  c.v = 7
+  r.way = OUT.to
+  enter(r, s, 'drive')
+}
+
 /** Drives along the middle at such a speed, as somebody does who looks ahead. */
-export function follow(r: Trip, s: State, speed: number, beside = 0): Input {
+export function follow(r: Trip, s: State, speed: number, off = 0): Input {
   const c = car(s)
-  const see = 5 + Math.max(0, c.v) * 0.55
-  const want = along(c.at[0], c.at[2], r.way)
-  const p = point(want.way + see, beside)
+  if (r.phase !== 'drive') return blank()
+  const p = beside(r.way + 5 + Math.max(0, c.v) * 0.55, off)
   const turn = wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) - c.yaw)
   return { drive: c.v < speed - 0.5 ? 1 : c.v > speed + 1.5 ? -1 : 0, lean: clamp(-turn * 4.2, -1, 1), jump: false, squeak: false }
 }
-import { beside as point } from './way'

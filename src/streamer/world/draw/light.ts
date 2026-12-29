@@ -29,7 +29,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 
 /** The weather where the eye is: the map's, and near a place with a light of its own more and more that one. */
-export function weather(w: World, at: V3, style: Style): Weather {
+export function weather(w: World, at: V3, style: Style, over?: Partial<Weather>): Weather {
   const out: Mutable = { ...(style === 'trash' ? w.map.weather : LIGHTS[style]) }
   for (const { light, x, z, rx, rz } of w.map.places) {
     if (!light) continue
@@ -40,6 +40,7 @@ export function weather(w: World, at: V3, style: Style): Weather {
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
+  Object.assign(out, over)
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out
@@ -60,6 +61,7 @@ layout(std140) uniform Air {
   vec4 sizes;      // a texel of the near and of the wide shadow, a pixel at a metre, the sea
   vec4 lay;        // the land: half its side, a cell, points on a side, ink
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
+  vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres of falling squares
 };
 #define eye eyeTime.xyz
 #define time eyeTime.w
@@ -69,7 +71,7 @@ layout(std140) uniform Air {
 #define glow glowFrom.xyz
 #define shade shadeTo.xyz
 `
-const FLOATS = 32 + 9 * 4 + MOST_PLACES * 4
+const FLOATS = 32 + 9 * 4 + MOST_PLACES * 4 + 4
 const NO_SEA = -1e6
 
 export interface Air {
@@ -106,6 +108,8 @@ export function air(gl: GL): Air {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(9 + i, [p.x, p.z, Math.hypot(p.rx, p.rz)], done)
       })
+      const { front } = look
+      put(9 + MOST_PLACES, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

@@ -1,7 +1,14 @@
 // What Last Exit remembers: plain JSON.
+import type { Input } from '../../types'
+import type { Boot } from './boot'
+import type { Storm } from './storm'
 import type { Tower } from './tower'
+import type { V3 } from '../../types'
 
+/** Packing; out of the drive; the road; the stop at the filling station; the end. */
 export type Phase = 'pack' | 'out' | 'drive' | 'wait' | 'end'
+/** Something that has come off the roof and bounces down the road. */
+export interface Dropped { id: string; at: V3; v: V3; turn: V3; spin: V3; tick: number; /** The storm has it. */ eaten: number }
 export interface Trip {
   level: number
   phase: Phase
@@ -10,10 +17,23 @@ export interface Trip {
   /** Where the car is: metres along the road, and to its right. */
   way: number
   off: number
+  boot: Boot
   tower: Tower
+  storm: Storm
+  dropped: Dropped[]
+  /** What is gone for good, in the order it went. */
+  gone: string[]
+  /** Everything that was to be packed. */
+  all: string[]
   /** How far they hang out of the windows, to the right above 0, and how fast. */
   hang: number
   hangV: number
-  /** The car a tick ago. */
-  was: { yaw: number; v: number; off: number }
+  /** The car a tick ago; the keys a tick ago, and for how many ticks each has been down. */
+  was: { yaw: number; v: number; off: number; air: number }
+  keys: Required<Input>
+  held: [lean: number, drive: number]
+  /** The tick something went onto the roof last, and what it was. */
+  up: { tick: number; id: string } | null
+  /** Grandma's handbag: the tick she swung it. */
+  bag: number
 }

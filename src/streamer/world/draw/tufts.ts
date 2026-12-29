@@ -43,7 +43,7 @@ void main(){
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
   if(whose<${MOST_PLACES}){
     float ahead=finished(vec3(at.x,0.,at.y),spots[whose]);
-    if(ahead<=0.) return;
+    if(ahead<=0.||before(vec3(at.x,0.,at.y))<0.) return;
     size*=smoothstep(0.,1.6,ahead)*(1.+.9*exp(-ahead*.5)*sin(ahead*1.1));
   }
 #if AS_TOY

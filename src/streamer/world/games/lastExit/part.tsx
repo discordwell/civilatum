@@ -106,8 +106,8 @@ function Stage({ w }: { w: World }) {
   const press = (key: string) => game.key?.(trip(), key, run.current, w)
   const { Over } = game
   return <div className="world-stage" style={{ width: width || undefined, height: height || undefined }}>
-    <WorldView world={w} frame={frame} eye={eye} look={{ style: game.style, face }} still={still} lever={lever} ink={query.get('plain') !== '1'}
-      him={(sink, s, shot) => game.draw!(trip(), sink, s, w, shot)}>
+    <WorldView world={w} frame={frame} eye={eye} look={(s) => ({ style: game.style, ...game.look?.(trip(), s, w), face })} still={still} lever={lever} ink={query.get('plain') !== '1'}
+      more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.him!(trip(), sink, s, w, shot)}>
       {(s: State, shot: Shot) => Over && <Over r={trip()} s={s} w={w} shot={shot} press={press} />}
     </WorldView>
     {face && <div className="world-face" />}

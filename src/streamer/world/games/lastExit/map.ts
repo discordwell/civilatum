@@ -4,7 +4,7 @@ import { hills, mix, rise } from '../../land/noise'
 import type { MapDef, Paint, Weather } from '../../types'
 import { desert } from './desert'
 import { nothing } from './nothing'
-import { street } from './street'
+import { DRIVE, street } from './street'
 import { at, FROM, GAP, LONG, near, type Leg } from './way'
 
 /** How the land lies beside each stretch: flat for so many metres, then so high within so many more. */
@@ -76,5 +76,5 @@ export const LIGHT = {
 
 export const exitMap: MapDef = {
   id: 'lastExit', half: 640, cell: 4, sea: null, land, paint, weather: LIGHT.desert, places: [street, desert, nothing],
-  start: { at: [at(0).x, at(0).y, at(0).z], yaw: at(0).yaw },
+  start: { at: [DRIVE.x, at(0).y, DRIVE.z], yaw: DRIVE.yaw },
 }
