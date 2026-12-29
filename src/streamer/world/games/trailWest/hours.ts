@@ -17,7 +17,7 @@ const made = new Map<number, Partial<Weather>>()
 export function lightAt(hour: number): Partial<Weather> {
   let w = made.get(hour)
   if (w) return w
-  const h = hour < 2 ? DAWN : hour < 10 ? DAY : hour < 12 ? DUSK : NIGHT
+  const h = hour < 2 ? DAWN : hour < 9 ? DAY : hour < 12 ? DUSK : NIGHT
   // From behind him to where he goes, and always on his left, where one looks from; at night the moon stands there.
   const a = hour < 12 ? 0.35 + (hour / 11) * (Math.PI - 0.6) : 1.1
   const sun = [Math.cos(a) * 0.85, Math.max(0.42, Math.sin(a) * 0.95), 0.72] as const

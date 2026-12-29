@@ -30,10 +30,11 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   // The oxen are its own.
   ;(s.ride as Car).ox = null
   const oxen: Ox[] = [newOx(1, 'pulls', s.ride.at, s.ride.yaw)]
-  // They wait in two rows where the trail goes into the water, on the side where the eye is not, and look at him.
+  // They wait where the trail goes into the water and look at him: six before him, where one sees them, the others behind him.
   for (let i = 0; i < round.herd; i++) {
-    const p = drift.at(8 - Math.floor(i / 2) * 3.6, 7.6 + (i % 2) * 4.6)
-    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, height(p.x, p.z), p.z], p.yaw + 1.4 + 0.25 * (i % 3)))
+    const side = i < 6 ? -1 : 1
+    const p = drift.at(9.5 - Math.floor((i % 6) / 2) * 4.4 - (i % 2), side * (7 + (i % 2) * 4.6))
+    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, height(p.x, p.z), p.z], p.yaw + side * (1.4 + 0.25 * (i % 3))))
   }
   // Others stand in the river on islands of a metre, and none of them remembers how he got there.
   for (const [i, [d, u]] of round.stranded.entries()) {
@@ -65,7 +66,8 @@ export function step(r: Run, s: State, w: World): void {
   r.t++
   const c = s.ride as Car
   const hour = Math.min(12, Math.floor(r.round.hour + s.tick / HOUR))
-  // Behind the gate the day stands still.
+  // Behind the gate the day stands still, and it is evening there, however fast one was.
+  if (r.now === 'west') r.hour = Math.max(r.hour, 10)
   if (hour > r.hour && r.now !== 'west') {
     r.hour = hour
     s.night = hour < 12 ? 0 : 1

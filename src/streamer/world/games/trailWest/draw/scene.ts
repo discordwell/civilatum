@@ -148,7 +148,9 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
   // Whoever waits looks at the wagon as soon as he sees it; whoever was left behind looks after it.
   const f = stand(o.at, o.yaw)
   const far = Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2])
-  looks(p, f, [c.at[0], c.at[1] + 5, c.at[2]], ease((46 - far) / 8))
+  // They are waiting. For whom? For you.
+  if (o.where === 'waits' && !o.d && r.now === 'sits' && r.t > 90) looks(p, f, eye, ease((r.t - 90 - o.no * 4) / 12))
+  else looks(p, f, [c.at[0], c.at[1] + 5, c.at[2]], ease((46 - far) / 8))
   if (o.where === 'waits' && far < 30) p.ears = 1
   ox(s, f, p)
 }
@@ -250,6 +252,7 @@ function river(r: Run, s: Sink, st: State, c: Car, f: Frame, t: number | null): 
 
 /** riverFloor: things grow there, everybody has bubbles, and fish look in. */
 function wading(s: Sink, r: Run, f: Frame, now: number): void {
+  bubbles(s, atIn(f, [0, 2, 0]), 0, now)
   weeds(s, r.float.d, now)
   // One looks at him, and a few who were going there anyway.
   const round = now / 50

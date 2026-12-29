@@ -380,7 +380,7 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
-| Trail West | Take the wagon west, three stops. It looks like 1985. |
+| Trail West | Take the wagon west and as many oxen as will stay on it down a river. It looks like 1985. |
 | CAR GAME (1) | Drive to the green thing, three times. Everything is cardboard with its name on it, he believes what it says, and he makes every sound with his mouth. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
