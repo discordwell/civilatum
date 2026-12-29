@@ -146,21 +146,9 @@
 .sm-stack .sm-tile .in {
   bottom: 9%;
 }
-/* A tile this low has one line: your game's name, and beside it how far the next one is. */
+/* Low ones are one line (below). */
 .sm-stack .sm-tile {
   container-type: size;
-}
-@container (max-height: 62px) {
-  .sm-tile .in:has(.far) {
-    flex-wrap: nowrap;
-  }
-  .sm-tile .far {
-    flex: 1;
-    justify-content: flex-end;
-  }
-  .sm-tile .far:has(.sm-made) > span {
-    display: none;
-  }
 }
 /* Two beside each other in one place have room for their names. */
 .sm-stack.two .sm-tile .in {
@@ -223,6 +211,23 @@
 .sm-tile .far .sm-made {
   flex: 1;
   max-width: calc(var(--t14) * 10);
+}
+/* A tile this low has one line: your game's name, and beside it how far the next one is. (After the rules it changes: it had stood before them, and changed nothing.) */
+@container (max-height: 62px) {
+  .sm-tile .in:has(.far) {
+    flex-wrap: nowrap;
+  }
+  /* The bar alone has no words to stand on a line with. */
+  .sm-tile .in:has(.sm-made) {
+    align-items: center;
+  }
+  .sm-tile .far {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .sm-tile .far:has(.sm-made) > span {
+    display: none;
+  }
 }
 /* A new build: its title in full colour, in a frame that asks. */
 .sm-tile.fresh .pic {
