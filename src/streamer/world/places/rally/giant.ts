@@ -66,15 +66,17 @@ export function giantOutside(s: Sink, end: number): void {
   }
 }
 
-/** Inside it is warm: the light comes through the rubber. A white ring every six metres. */
+/** Inside it is warm: the light comes through the rubber, most of all from above. */
+export function warm(along: number, high: number, ring: boolean): RGB {
+  const light = mix(0.6, 1, rise(-0.9, 0.9, high)) * mix(0.94, 1.02, along / LONG)
+  return ring ? mul([1, 0.9, 0.72], light) : mul([1, 0.42, 0.12], light)
+}
+/** A white ring every six metres. */
 export function giantInside(s: Sink, end: number): void {
   for (let a = 0; a < end - 0.01; ) {
     const ring = a % 6 < 0.01 && a > 1
     const b = Math.min(end, ring ? a + 1.4 : a - (a % 6) + 6)
-    skin(s, a, b, 0, -1, (along, high) => {
-      const light = mix(0.62, 0.98, rise(-0.9, 0.9, high)) * mix(1, 0.86, along / LONG)
-      return ring ? mul([1, 0.9, 0.72], light) : mul([1, 0.42, 0.12], light)
-    }, STUFF.glow)
+    skin(s, a, b, 0, -1, (along, high) => warm(along, high, ring), STUFF.glow)
     a = b
   }
 }

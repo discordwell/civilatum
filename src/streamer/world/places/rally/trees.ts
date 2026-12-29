@@ -15,7 +15,7 @@ function tree(s: Sink): void {
   // Written round it, on the white, on two sides.
   const [r, lean] = [0.28 * k, Math.atan(0.27)]
   for (const a of [0, Math.PI]) for (const [i, c] of [...'TREE'].entries()) {
-    const b = a - (i - 1.5) * 0.44
+    const b = a + (i - 1.5) * 0.44
     const [x, z] = [Math.cos(b), -Math.sin(b)]
     write(s, { o: [x * r, -HIGH / 2 + 0.6 * k, z * r], x: [z, 0, -x], y: [-x * Math.sin(lean), Math.cos(lean), -z * Math.sin(lean)], z: [x * Math.cos(lean), Math.sin(lean), z * Math.cos(lean)] },
       c, { high: 0.68, seed: i + a, wobble: 1.4 })
