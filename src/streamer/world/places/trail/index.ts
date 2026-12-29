@@ -19,15 +19,17 @@ function points(site: Site): void {
   site.spot('hill', -246, 122, 90 * deg)
   site.spot('log', LOG.from[0] + 1.5, LOG.from[2] + 1.4, 138 * deg)
   site.spot('backs', -182, 112, Math.PI)
-  site.spot('plank', PLANK.from[0] - 2, PLANK.from[2] + 6, 78 * deg)
+  site.spot('plank', -218.1, 89, 73 * deg)
   site.spot('bridge', BRIDGE.x, BRIDGE.z + 6, 90 * deg)
+  // Onto the plank and out to its end, whoever only holds W.
+  site.way({ id: 'gangway', pull: 2.8, points: [[-216.9, 2.8, 85.4], PLANK.from, PLANK.to] })
   const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]
   // Through the HATS and out behind the saloon; one wide turn, so that he comes straight to the board and over all eight backs; down to where
   // the tower stands before the Heap; past the head of the plank and up the beach; and home by the street and the PIANOS, round the folder.
   const back = 112.7
   site.way({ id: 'tour', speed: 7, points: [on(-158, 79.2), on(-162.4, 79), on(-166.5, 79.2), on(-170, 81), on(-174.5, 84), on(-179.5, 91), on(-183.6, 97), on(-184.8, 103), on(-183, 110),
     on(-181, 118.5), on(-179.2, 123), on(-175, 124.7), on(-170.8, 123), on(-169, 118.7), on(-170.8, 114.5), on(-175, back), on(-180, back), on(-184, back), on(-192, back, 2.6), on(-201, back, 2.6),
-    on(-210.5, back, 2.6), on(-214.6, 109), on(-215, 102), on(-216.5, 95.5), on(-223, 91.4), on(-233.6, 83.4), on(-229, 81), on(-223.5, 83.4), on(-217.5, 83),
+    on(-210.5, back, 2.6), on(-214.6, 109), on(-215, 102), on(-216.5, 97), on(-223, 94.4), on(-228.6, 89.8), on(-233.6, 83.4), on(-229, 81), on(-223.5, 83.4), on(-217.5, 83),
     on(-212.4, 85), on(-209.4, 88.8), on(-207.6, 92.8), on(-205.6, 97.6), on(-199.5, 100), on(-193, 99.8), on(-185, 95.4), on(-177, 92.8), on(-169, 92), on(-165, 90), on(-160.8, 88.6), on(-158, 91), on(-152.5, 88.5)] })
 }
 

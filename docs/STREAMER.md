@@ -1006,7 +1006,7 @@ judging to you, so its exit code says nothing.
 | `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |
 | `builds/shots.mjs` | Takes the still pictures of your games for the work row and the night's clip (`ui/desk/stills/`) again. Run it when a game looks different. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
-| `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
+| `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, more of it with all keys at once, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
 A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,

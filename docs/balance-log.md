@@ -11,6 +11,33 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the beach carries whoever comes
+
+- **What**: pushing 1.4 s against a boat in the water (0.7 s until the ring is there, 0.7 s more) lands him in its middle, facing along it (`ride/water.ts` `climbOut`; it only knew the still land). Who is stuck twice in 15 s comes down at the gate of
+  the place, not at the start of the island (`ride/safe.ts`). On the pier the row falls as soon as somebody rolls by at 2 m/s; the giant falls over in 6.2 s (7), and until its beak is down or it lies there he stops 14 m before it
+  (`places/coast/giant.ts` `STOP`). On the lifeguard's stand he brakes to 2.4 m/s and turns to the slide. The deck chair holds him 0.9 s (0.8).
+- **Why**: of 30 sloppy scripted players on the boats 21 were sent 550 m away and 4 got the bowl. Whoever came to the giant by the pier alone was never picked up. Four of six lost the slide after the sixth chair.
+- **Expect**: W alone gets every prize of this beach.
+- **Measured** (scripts, no person yet): the bowl 28 of 30 within two minutes, nobody sent away; hat and slide 22 of 24; from the gate to the splash 60 s with W, five seeds.
+- **What happened**:
+## 2026-12-29: Flip Lot is done by the third evening, however one plays
+
+- **What**: after an evening that was not enough the second duck asks for 0.7, 0.42, 0.25 of it (0.75, 0.56, 0.42; `games/flipLot/state.ts` `EVENING.less`). Without the car 26, 17, 8 m (26, 18, 12). The moon hangs 10, 26 m lower
+  (10, 22). As long as he shall fly, pins throw him out from 9.5, 7.5, 5 m/s on (9.5). From the third evening the cannon takes him and leaves the car, the bucket hops where a dive ends too, comes over him where he sits, or stands before
+  his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
+- **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
+- **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
+
+- **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round
+  after 0.2 s; the jump back to the trail still comes after 2.2 s (`knowsTheWay`). After the river two flowers instead of three, the last one 68 m before the gate (30), and with every ox that came along the team runs 0.7 s longer up the beach
+  (`game.ts` `beach`). At the bank the herd is left with a W that is pressed there, or after 7 s with the one from the road, 2 s after the last call (`WAITS`; at once). With Space down an ox is 0.44 lower (`tower.ts` `FLAT`; 0),
+  and the footbridge hangs at 4.95 m and 0.82 more for each ox (`BRIDGE`; 4 and 1.3).
+- **Why**: a careless driver was rescued in 21 of 40 trips, whoever only holds W in up to 9 of 40, right before the end. Whoever still held W never met the herd. Flat oxen went through the bridge.
+- **Expect**: nobody stands at a wall. Whoever only holds W brings the same oxen as before, and everybody else sees that there are more.
+- **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
+- **What happened**:
+
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a

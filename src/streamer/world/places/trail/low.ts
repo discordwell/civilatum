@@ -9,7 +9,7 @@ import { footbridge, footbridgeSolid } from './river'
 /** Its south end, and how it runs, north; its middle hangs `sag` lower, 1.9 m over the water. */
 export const BRIDGE = { x: -236, z: 75.4, y: 3.05, long: 31.6, sag: 0.6 } as const
 const WIDE = 1.05, THICK = 0.26
-/** From the foot of the cheese to the top of his helmet, and so near before the bridge he is at it. */
+/** From the foot of the cheese to the top of his helmet, and so near before the bridge, coming down the river, he is at it. */
 const TALL = 3.15, NEAR = WIDE + 0.55
 
 /** Its underside where it crosses this z; null beside it. */
@@ -23,15 +23,15 @@ const knocks: Actor<Record<string, never>> = {
   begin: () => ({}),
   step(_me, s, w) {
     const r = s.ride
-    if (r.kind !== 'wheel' || s.fall || s.held || r.wet < 0.4 || r.crouch >= 0.5 || Math.abs(r.at[0] - BRIDGE.x) > NEAR) return
+    const before = r.at[0] - BRIDGE.x
+    if (r.kind !== 'wheel' || s.fall || s.held || r.wet < 0.4 || r.crouch >= 0.5 || before < 0 || before > NEAR) return
     const low = under(r.at[2])
     if (low === null || r.at[1] > low - 1 || r.at[1] + TALL < low) return
-    const past = r.at[0] < BRIDGE.x
     say(s, 'tonk', 3, [r.at[0], low, r.at[2]], 0.9)
     beginFall(w, s, 'bonk')
     // Under it he goes, and the way the river goes.
     const f = s.fall as State['fall']
-    if (f && !past) f.him.v = [-6, -3, -1.6]
+    if (f) f.him.v = [-6, -3, -1.6]
   },
   draw() {},
 }

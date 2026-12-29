@@ -156,8 +156,9 @@ export function usePlaytest<S extends PlayState>(
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const k = keyName(e)
       if (GAME_KEYS.has(e.key)) e.preventDefault()
-      if (e.repeat) return
+      // One that was down before the game was there only ever repeats: it is held all the same.
       held.add(k)
+      if (e.repeat) return
       if (k === 'b') run.current.reported = true
       if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
       g.onKey?.(k, s, e)

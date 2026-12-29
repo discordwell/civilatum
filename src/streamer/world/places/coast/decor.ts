@@ -1,4 +1,4 @@
-import { box, hex, mul, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, hex, mul, sub, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, face, ink } from '../../../roll/props/kit'
 import { hash } from '../../land/noise'
 import { sign, write } from '../../signs'
@@ -18,7 +18,9 @@ function carton(s: Sink, site: Site): void {
   const p = (u: number, v: number, w: number): V3 => [f.o[0] + f.x[0] * u + f.z[0] * w, y + v, f.o[2] + f.x[2] * u + f.z[2] * w]
   const wall = (q: readonly V3[], n: V3): void => {
     s.quad(q[0]!, q[1]!, q[2]!, q[3]!, n, CARD, STUFF.card)
-    s.quad(q[3]!, q[2]!, q[1]!, q[0]!, mul(n, -1), INSIDE, STUFF.card)
+    // As thick as cardboard: two faces in one place flicker.
+    const [a0, b0, c0, d0] = q.map((v) => sub(v, mul(n, 0.07))) as [V3, V3, V3, V3]
+    s.quad(d0, c0, b0, a0, mul(n, -1), INSIDE, STUFF.card)
   }
   wall([p(a, -0.3, b), p(a, -0.3, -b), p(a, h, -b), p(a, h, b)], f.x)
   wall([p(-a, -0.3, -b), p(-a, -0.3, b), p(-a, h, b), p(-a, h, -b)], mul(f.x, -1))

@@ -1,10 +1,11 @@
-import { add, box, hex, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { add, box, hex, turned, type Frame, type Sink } from '../../deadwatch/ending/mesh'
 import { dog, grandma, kid, mom } from '../cast'
-import type { Actor, MapDef, Place, Site, V3 } from '../types'
-import { board, sign, type BoardLook } from './boards'
+import { STUFF, type Actor, type MapDef, type Place, type Site, type V3 } from '../types'
+import { board, sign, type Board, type BoardLook } from './boards'
 import { KNOWN } from './glyphs'
-import { write } from './hand'
-import type { BoardKind } from './kinds'
+import { rect, rounded, slab } from './cut'
+import { CHALK, write } from './hand'
+import { USUAL, type BoardKind } from './kinds'
 import { TEXTS } from './texts'
 import { title, type TitleKind } from './title'
 
@@ -15,30 +16,42 @@ import { title, type TitleKind } from './title'
 export interface Typed { text: string; kind: TitleKind | BoardKind; /** `card` is both, a title of boxes and a sheet on a stick. */ board?: boolean }
 export const TITLES: readonly TitleKind[] = ['cheese', 'card', 'dots', 'cones', 'hop', 'cases']
 
-const LONG = 52, SOUTH = 244
+const LONG = 52, SOUTH = 252
 const north = Math.PI / 2, south = -Math.PI / 2
 type Stop = readonly [id: string, file: string, words: string | readonly string[], kind: TitleKind, update?: string]
 const STOPS: readonly Stop[] = [
   ['plate', 'CAR GAME (1)', ['CAR', 'GAME (1)'], 'card'],
   ['trail', 'trail_west_OLD', 'TRAIL WEST', 'dots'],
-  ['rally', 'cone rally', 'CONE RALLY', 'cones', 'UPDATE 2: OTHER WAY'],
+  ['rally', 'cone rally', ['CONE', 'RALLY'], 'cones', 'UPDATE 2: OTHER WAY'],
   ['flips', 'fliplot final FINAL 2', 'FLIP LOT', 'hop'],
   ['exit', 'last exit DO NOT DELETE', 'LAST EXIT', 'cases'],
   ['coast', 'flamingos (made by ai)', ['MOUSE', 'GAME (1)'], 'card', 'FINAL 2'],
   ['heap', 'misc', ['BIG', 'CHEESE'], 'cheese', 'UPDATE 2: NOW WITH SNOW'],
 ]
-const START = SOUTH - LONG, NORTH = START - LONG * STOPS.length
+/** The first is farther away: what one types should have nothing close behind it. */
+const START = SOUTH - LONG - 18, NORTH = START - LONG * STOPS.length
 
+/** What is made to be stuck on something stands on a stick here, and flies off like the others when he hits it. */
+const onStick = (kind: BoardKind, look: BoardLook = {}): BoardLook => (USUAL[kind][2] ? look : { post: 1.1, ...look })
 /** On both sides of the street, in three rows each, turned a little towards whoever comes along. */
 function* beside(site: Site, rows: readonly (readonly [string, BoardKind, BoardLook?])[], z: number) {
   const next = [[8, 9.5, 11], [8, 9.5, 11]]
-  for (const [i, [text, kind, look]] of rows.entries()) {
-    const b = board(text, kind, look)
+  for (const [i, [text, kind, how]] of rows.filter(([, kind]) => kind !== 'banner').entries()) {
+    const look = onStick(kind, how), b = board(text, kind, look)
     const side = i % 2, k = side ? 1 : -1, back = Math.floor(i / 2) % 3
     const x = next[side][back] + b.w / 2
     next[side][back] += b.w + 1.4
-    sign(site, text, kind, k * x, z - 5 - back * 9, { ...look, yaw: south + k * -0.22, y: kind === 'label' ? 3.6 : kind === 'tape' || kind === 'note' ? 1.9 : kind === 'paper' ? 1.2 : 0 })
+    sign(site, text, kind, k * x, z - 5 - back * 9, { ...look, yaw: south + k * -0.22 })
     yield
+  }
+  // A banner has a name on it that stands here already: off to one side, where neither hides the other.
+  for (const [text, kind, look] of rows) if (kind === 'banner') sign(site, text, kind, -26, z + 2, { ...look, yaw: south + 0.35 })
+}
+/** What somebody has typed, on a board: so big that all of it is in the picture. */
+function typed(text: string, kind: BoardKind): { b: Board; look: BoardLook } {
+  for (let k = 1; ; k *= 0.86) {
+    const look = { ...onStick(kind), high: USUAL[kind][0] * k }, b = board(text, kind, look)
+    if (k < 0.3 || (b.w < (kind === 'banner' ? 21 : 8.4) && b.h < 4)) return { b, look }
   }
 }
 
@@ -63,26 +76,41 @@ const readers: Actor<{ since: number }> = {
   },
 }
 
-const place = (id: string, file: string, i: number, build: Place['build']): Place => ({ id, file, x: 0, z: SOUTH + 26 - LONG * i - LONG / 2, rx: 90, rz: LONG / 2, build })
+/** A key as somebody draws one with chalk, for whoever comes from the south. */
+function key(s: Sink, char: string, x: number, z: number) {
+  const f: Frame = { o: [x, 0.03, z], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }
+  write(s, f, char, { high: 1.15, long: 1.5, colour: CHALK, fat: 0.62, seed: 3 })
+  slab(s, f, rounded(rect(2.3, 3), 0.5), { thick: 0.01, front: CHALK, stuff: STUFF.matt, holes: [rounded(rect(2, 2.66), 0.42)] })
+}
+
+/** From one end of it to the other, southern end first. The card with its name has come and gone before he reaches its title. */
+const place = (id: string, file: string, from: number, to: number, build: Place['build']): Place => ({ id, file, x: 0, z: (from + to) / 2, rx: 90, rz: (from - to) / 2, build })
+const BEFORE = 35
+
+function stop([id, file, words, kind, update]: Stop, i: number): Place {
+  const z = START - LONG * i
+  return place(id, file, z + BEFORE, z + BEFORE - LONG, function* (site) {
+    site.spot(id, 0, z + 23, north)
+    title(site, words, kind, { x: 0, z, yaw: south, update, seed: i + 3, tall: 10 })
+    yield
+    yield* beside(site, TEXTS[id], z - 6)
+  })
+}
 
 export function street({ text, kind, board: small }: Typed): MapDef {
   const rows = text.split('\n')
   return {
     id: 'signs', half: 280, sea: null,
     places: [
-      place('typed', 'everything i wrote', 0, (site) => {
-        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 30, yaw: south, seed: 4 })
-        const b = board(text, kind as BoardKind)
-        sign(site, text, kind as BoardKind, kind === 'banner' ? 0 : 3.4, START + 41, { yaw: south - 0.2, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
+      place('typed', 'everything i wrote', SOUTH + 26, START + BEFORE, (site) => {
+        // How one goes on, in chalk on the road before him.
+        site.draw((s) => key(s, 'W', 0.6, SOUTH - 8.6))
+        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: SOUTH - 22, yaw: south, seed: 4, wide: 24, tall: 9.4 })
+        const { b, look } = typed(text, kind as BoardKind)
+        sign(site, text, kind as BoardKind, kind === 'banner' ? 0 : Math.max(3.4, b.w / 2 + 0.6), SOUTH - 11, { ...look, yaw: south - (kind === 'banner' ? 0 : 0.2) })
       }),
-      ...STOPS.map(([id, file, words, kind, update], i) => place(id, file, i + 1, function* (site) {
-        const z = START - LONG * i
-        site.spot(id, 0, z + 17, north)
-        title(site, words, kind, { x: 0, z, yaw: south, update, seed: i + 3 })
-        yield
-        yield* beside(site, TEXTS[id], z - 6)
-      })),
-      place('island', 'New Folder', STOPS.length + 1, function* (site) {
+      ...STOPS.map(stop),
+      place('island', 'New Folder', NORTH + BEFORE, NORTH - 45, function* (site) {
         yield* beside(site, TEXTS.island, NORTH + 14)
         // Every character there is, on one white wall, and the same from farther and farther away.
         site.draw((s) => {
@@ -99,7 +127,7 @@ export function street({ text, kind, board: small }: Typed): MapDef {
     ],
     land: () => 0,
     paint: (x) => (Math.abs(x) < 5 ? { floor: 'road', tint: [0.5, 0.52, 0.62] } : { floor: 'plate', tint: [0.71, 0.77, 0.82] }),
-    weather: { top: [0.3, 0.68, 0.95], low: [0.88, 0.95, 0.98], sun: [-0.45, 0.75, 0.5], glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], haze: [120, 520], clouds: 0.4, rain: 0 },
+    weather: { top: [0.3, 0.68, 0.95], low: [0.88, 0.95, 0.98], sun: [-0.45, 0.75, 0.5], glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], haze: [30, 190], clouds: 0.4, rain: 0 },
     start: { at: [0, 0, SOUTH], yaw: north },
   }
 }

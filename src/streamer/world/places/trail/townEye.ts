@@ -47,8 +47,9 @@ export function townEye(site: Site, porch: readonly [number, number]): void {
     id: 'trail.town', at: [-177.5, street.o[1] + 1.5, 91], half: [21.5, 5.5, 14], blend: 0.7,
     eye(s): Eye | null {
       const r = s.ride
-      const me = s.fall ? s.fall.him.at : r.at
-      const p = into(street, me)
+      const [x, high, z] = into(street, s.fall ? s.fall.him.at : r.at)
+      // Whatever throws him up under a roof, the eye stays below the beam.
+      const p: V3 = [x, s.fall || Math.abs(x) < END ? Math.min(high, 0.5) : high, z]
       // Going out before the sheds, on the porch and behind the fronts he has the common one.
       const comes = p[0] < -END && Math.abs(p[2]) < 6 && Math.cos(r.yaw - STREET.yaw) > 0.3
       if (!comes && (p[0] < -END || (p[0] < END && Math.abs(p[2]) < 1.6) || Math.abs(p[2]) > 9.4)) return null

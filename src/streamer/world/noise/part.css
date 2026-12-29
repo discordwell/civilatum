@@ -40,7 +40,7 @@
 
 .wn > .wn-stage { position: sticky; top: 0; z-index: 1; max-width: none; padding: 0; height: clamp(230px, 34vh, 340px) }
 .wn-stage canvas { display: block; width: 100%; height: 100% }
-.wn-now { position: absolute; top: 18px; right: max(28px, calc(50vw - 612px)); width: min(46%, 560px); text-align: right; text-shadow: 0 2px 0 var(--ink), 0 0 14px #3a2e4d }
+.wn-now { position: absolute; top: 18px; right: max(28px, calc(50vw - 612px)); max-width: min(46%, 560px); text-align: right; text-shadow: 0 2px 0 var(--ink), 0 0 14px #3a2e4d }
 .wn-now h2 { font-size: 32px; font-weight: 850; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance }
 .wn-now p { margin-top: 8px; font-size: 19px; line-height: 1.3; color: #f3e2ff; text-wrap: balance }
 
@@ -63,8 +63,9 @@
 .wn-say { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 14px 26px }
 .wn-ask { flex: 1 1 340px; font-size: 18px; text-wrap: balance }
 .wn-verdict { display: flex; flex-wrap: wrap; gap: 8px }
-.wn-verdict input { width: 230px; padding: 6px 12px; font: inherit; color: var(--cream); background: var(--dusk); border: 0; border-radius: 8px }
+.wn-verdict input { width: 260px; padding: 6px 12px; font: inherit; color: var(--cream); background: var(--dusk); border: 0; border-radius: 8px }
 .wn-verdict input::placeholder { color: #9f8dac }
+.wn .wn-verdict[data-asks=word] :is(.good, .not) { box-shadow: 0 0 0 3px var(--cheese) }
 .wn .wn-verdict .good[aria-pressed=true] { background: var(--green) }
 .wn .wn-verdict .not[aria-pressed=true] { background: var(--red) }
 
@@ -104,7 +105,7 @@
   .wn > * { padding-inline: 16px }
   .wn-two { grid-template-columns: minmax(0, 1fr); gap: 28px }
   .wn-table { columns: 1 }
-  .wn-now { width: 62%; right: 16px }
+  .wn-now { max-width: 62%; right: 16px }
   .wn-now h2 { font-size: 22px }
   .wn-now p { font-size: 16px }
   .wn-head { flex-wrap: wrap; gap: 6px 14px }
@@ -112,4 +113,15 @@
   .wn-line { flex-basis: 100%; order: 3 }
   .wn-row { grid-template-columns: 128px 1fr 28px }
   .wn-scale { margin-left: 138px }
+}
+/* A small tile: he comes first, whole. */
+@media (max-height: 420px) {
+  .wn-head { flex-wrap: nowrap; padding-block: 8px }
+  .wn-head h1 { font-size: 18px; white-space: nowrap }
+  .wn-head p { display: none }
+  .wn .wn-quiet { padding: 3px 9px; font-size: 13px; white-space: nowrap }
+  .wn > .wn-stage { height: clamp(120px, 58vh, 230px) }
+  .wn-now { top: 8px; max-width: 42% }
+  .wn-now h2 { font-size: 15px }
+  .wn-now p { margin-top: 3px; font-size: 12px }
 }

@@ -32,8 +32,9 @@ const lumps: readonly Prop[] = [1, 2, 3].map((seed) => ({
 }))
 
 /** `free`: whether there is room for one of so many metres. */
-export function snow(site: Site, free: (b: number, y: number, r: number) => boolean): void {
+export function* snow(site: Site, free: (b: number, y: number, r: number) => boolean): Generator<void, void, void> {
   for (let i = 0, put = 0; i < 1400 && put < 210; i++) {
+    if (i % 100 === 99) yield
     const b = site.dice() * 360
     // Few at the bottom, and most of them round the edge of the terrace.
     const y = 40.3 - 30 * site.dice() ** 1.7

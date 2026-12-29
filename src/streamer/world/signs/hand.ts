@@ -68,7 +68,7 @@ function broken(words: readonly string[], most: number): string[] | null {
 }
 
 /** In at most `n` lines, all of them as short as can be. */
-function balanced(text: string, n: number): string[] {
+export function balanced(text: string, n: number): string[] {
   const words = text.split(' ')
   let low = Math.max(...words.map(widthOf)), high = Math.max(low, widthOf(text))
   let best = broken(words, high + 0.01)!
