@@ -19,7 +19,7 @@ export interface Score {
 export interface ClockState {
   day: number // 1-based, with no last day: it runs on until the game is published
   phase: Phase
-  // Real seconds into today's stream; 12:00 PM at 0, 12:00 AM at 360, and up to 10 more to finish what is on (CLOCK.overSec).
+  // Real seconds into today's stream; 12:00 PM at 0, 12:00 AM at 360, and up to 30 more to finish what is on (CLOCK.overSec, overLineSec).
   sec: number
   paused: boolean
   ending: EndReason | null // set during a tick by whatever ends the stream; the core ends it when the tick is done

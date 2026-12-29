@@ -1,7 +1,7 @@
 // Streamer Mode's keys while live (look.md section 6). Window keys go by KeyboardEvent.code, so Option on a Mac and
 // the keyboard layout make no difference, and never take a bare letter: letters go to the focused pane. A window's
 // body takes its letters with usePaneKeys; chat's letters fill the Say box. The face keys work from any window.
-// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out. Where text is
+// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T is his mouth (line.ts). Where text is
 // being typed, a chord that edits text there stays an edit (typingIn), and Backspace takes back a key, Option+Backspace
 // a word (takeBack). Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
@@ -10,10 +10,9 @@ import { MAIL_BY_ID } from '../content/mail'
 import { termOf } from '../sim/systems/agents'
 import { TOTAL_POINTS } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
-import { openLine } from '../sim/systems/guests'
-import { INBOX, readToSay, replyOf } from '../sim/systems/inbox'
+import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
-import { lessonOf } from '../sim/systems/intro'
+import { lessonDeaf, lessonOf } from '../sim/systems/intro'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
@@ -24,7 +23,8 @@ import { openWaiting } from './windows/inbox/open'
 import { pressPublish } from './windows/roblox/publishing'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
-import { cutTyped, sayKey, sayOffered, typedText, writeOffered } from './say'
+import { lineKey, openTheLine, tDoes } from './line'
+import { cutTyped, offered, sayKey, sayOffered, typedText, typing, writeOffered } from './say'
 import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
 
@@ -58,6 +58,9 @@ export function chordShift(e: { code: string; shiftKey: boolean; repeat?: boolea
 const ARROW_ZONE: Partial<Record<string, Zone>> = { ArrowLeft: 'left', ArrowRight: 'right' }
 const ARROW_CUT: Partial<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 }
 
+/** The keys go into words of his: in the Say box, or in the line over his face. */
+const saysHere = (s: GameState): boolean => s.desk.focus === 'chat' || s.senses.line.open !== null
+
 /**
  * Text is being typed in the pane that has the keys: a terminal's prompt with letters in it, the Say box with a line
  * begun, or the open mail's reply begun.
@@ -65,7 +68,7 @@ const ARROW_CUT: Partial<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 }
 export function typingIn(s: GameState): boolean {
   const p = s.desk.focus
   if (p.startsWith('term:')) return (termOf(s, Number(p.slice(5)))?.prompt.at ?? 0) > 0
-  if (p === 'chat') return typedText() !== ''
+  if (saysHere(s)) return typedText() !== ''
   if (p !== 'inbox') return false
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)
   return m !== undefined && m.typed > 0 && (m.state === 'unread' || m.state === 'read')
@@ -108,10 +111,10 @@ export function takeBack(k: KeyPress, s: GameState): Action[] | null {
     while (to > 0 && !keyed[to]) to--
     return [{ type: 'agents/back', term, to: word ? wordStart(text, at) : Math.max(0, to) }]
   }
-  if (p === 'chat') {
+  if (saysHere(s)) {
     const line = typedText()
     cutTyped(word ? wordStart(line, line.length) : line.length - 1)
-    return []
+    return typing()
   }
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)!
   const reply = replyOf(MAIL_BY_ID[m.def]!) ?? ''
@@ -130,11 +133,11 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (k.code === 'Equal' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'happy' }]
     if (k.code === 'Minus' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
-    // the mouth there, a line a press. Anywhere else T is a letter for the pane.
+    // the mouth there. Anywhere else T is a letter for the pane.
     // A sponsor's line that waits is what he says there, once nobody asks him anything.
-    if (k.code === 'KeyT' && game)
-      return [readToSay(s) && !s.chat.ask && !openLine(s) ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
-    return null
+    if (k.code !== 'KeyT' || !game) return null
+    const does = tDoes(s)
+    return does === 'line' ? openTheLine() : [does === 'ad' ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
   if (digit !== undefined) {
@@ -183,6 +186,19 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
 export const LESSON_GAMES = ['deadwatch', 'gacha'] as const
 
 /**
+ * Without a microphone the line offered for a name writes itself, whichever key is pressed, and Enter says all of it: in the
+ * lesson, and whenever he asks for a shout-out after it.
+ */
+function offerKey(k: KeyPress, s: GameState): Action[] | null {
+  if (s.senses.config.mic !== 'off' || k.key === '=' || k.key === '-') return null
+  if (k.key === 'Enter') return k.repeat ? [] : sayOffered(s)
+  if ([...k.key].length !== 1) return null
+  // A key still down from the game writes nothing.
+  if (!k.repeat) writeOffered()
+  return typing()
+}
+
+/**
  * What a key means to the lesson that is speaking: 1 and 2 put a game on, Enter has read what the faces are for, and
  * without a microphone any key writes the next letter of the name's line and Enter says it. Null when it means nothing there.
  */
@@ -198,12 +214,7 @@ export function lessonKey(k: KeyPress, s: GameState): Action[] | null {
       return enter && s.intro.face.step === 'told' && typedText() === '' ? [{ type: 'intro/read' }] : null
     case 'superchat':
     case 'subscriber':
-      if (s.senses.config.mic !== 'off' || k.key === '=' || k.key === '-') return null
-      if (enter) return k.repeat ? [] : sayOffered(s)
-      if ([...k.key].length !== 1) return null
-      // A key still down from the game writes nothing.
-      if (!k.repeat) writeOffered()
-      return []
+      return offerKey(k, s)
     case null:
       return null
   }
@@ -249,12 +260,19 @@ export function usePaneKeys(pane: PaneId, handler: PaneKeyHandler): void {
  * it); an empty list when it was used and sends nothing. Held keys never repeat an action.
  */
 export function liveKey(k: KeyPress, s: GameState): Action[] | null {
+  if (s.senses.line.open !== null && !s.clock.paused) {
+    const own = lineKey(k, s)
+    if (own) return own
+    if (k.code === 'Backspace') return takeBack(k, s) ?? []
+  }
   if (k.code === 'Escape') return k.repeat ? [] : [{ type: 'clock/pause', paused: !s.clock.paused }]
   // The gear check opens from any window and from the pause card, and the same key puts it away.
   if (k.code === 'KeyG' && k.alt && !k.shift && !k.ctrl && !k.meta) return k.repeat ? [] : gearOpen() ? closeGear() : openGear(s)
   if (s.clock.paused) return null
   // His game comes out: he has his face, and nothing else does anything.
   if (s.build.launch) return shellKey(k, s)?.filter((a) => a.type === 'stream/emote') ?? null
+  // It came up under his fingers: what they were at is no answer to it.
+  if (lessonDeaf(s) && !k.alt && !k.ctrl && !k.meta) return []
   const lesson = lessonKey(k, s)
   if (lesson) return lesson
   const shell = shellKey(k, s)
@@ -267,7 +285,7 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   const back = takeBack(k, s)
   if (back || edit) return back ?? []
   // A held letter repeats, as in any box: "NOOOOO".
-  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return sayKey(k.key, s)
+  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return (offered(s) && offerKey(k, s)) || sayKey(k.key, s)
   return null
 }
 

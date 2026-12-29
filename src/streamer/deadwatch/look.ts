@@ -17,6 +17,11 @@ export interface Eye {
   fovY: number
 }
 
+export interface Waits {
+  u: number
+  sec: number
+}
+
 export interface Frame {
   s: DeadwatchState
   /** What happened in the steps since the last frame drawn, oldest first. */
@@ -28,6 +33,8 @@ export interface Frame {
   /** Seconds of the match since the last frame drawn: 0 while it is paused. */
   dt: number
   eye: Eye
+  /** He types over his face and the match waits: the dead stand and listen, `u` of the way there, for `sec` on the page's clock. */
+  waits: Waits | null
   /** The picture's size in CSS pixels, and device pixels to one of them on the HUD's canvas. */
   w: number
   h: number

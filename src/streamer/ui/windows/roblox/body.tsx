@@ -14,7 +14,7 @@ import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
-import { soundKey } from '../../../sim/systems/senses'
+import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
@@ -66,7 +66,7 @@ const NOTHING_SEC = 1.8
  * A playtest: the view drives the build at frame rate and reports to the sim (moments about once a second, the report
  * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys is the
  * view's and ends the playtest, not the stream; Tab while packing stays in the game instead of moving to the next window.
- * While the stream is paused the drive stands still, and while another window has its place: then, as after a reload, it
+ * While the stream is paused the drive stands still, while he types over his face, and while another window has its place: then, as after a reload, it
  * goes on from the tick it was left at, which save.ts kept.
  */
 function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
@@ -147,7 +147,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         stampable={stamps}
         ships={(these) => publishable(getState(), these)}
         keys={keys}
-        paused={s.clock.paused}
+        paused={s.clock.paused || gameWaits(s)}
         sound={gameOut}
         talking={s.senses.talking}
         from={from}

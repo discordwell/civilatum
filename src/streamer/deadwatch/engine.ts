@@ -216,7 +216,10 @@ export interface Loot {
 export interface DeadwatchState {
   seed: number
   rng: number
-  /** Day 1's lessons talk over the match: no blow takes the last of the player's health, and somebody comes where he looks. */
+  /**
+   * Day 1's first match, with the lessons between its waves: no blow takes the last of the player's health, its waves are
+   * short, and there is always somebody to shoot at.
+   */
   mercy: boolean
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
@@ -339,6 +342,9 @@ const runnerShare = (round: number): number => clamp(0.12 * (round - 1), 0, 0.55
 /** The big ones: one from the wave of hardness 3, two from 8. */
 const bruteCount = (round: number): number => (round < 3 ? 0 : round < 8 ? 1 : 2)
 
+/** Day 1's first match: 4, 5, 6, so that three waves and what they teach are a few minutes. */
+const sizeNow = (s: DeadwatchState): number => (s.mercy ? 3 + s.round : waveSize(hardness(s)))
+
 /** Which wave of the numbers above this round's is: 0 for a match's first with no streak, further on with one. */
 const hardness = (s: DeadwatchState): number => s.round - 1 + MATCH.climb * s.streak
 
@@ -346,7 +352,7 @@ function startWave(s: DeadwatchState, events: DeadwatchEvent[]): void {
   s.phase = 'play'
   s.phaseAt = s.t
   s.roundAt = s.t
-  s.toCome = waveSize(hardness(s))
+  s.toCome = sizeNow(s)
   s.brutes = bruteCount(hardness(s))
   s.nextSpawnAt = s.t
   s.roundTotals = zeroTotals()
@@ -815,6 +821,12 @@ function holeInSight({ player: p }: DeadwatchState, odds: readonly number[]): Op
   return seen.sort((a, b) => off(a) - off(b))[0]
 }
 
+/** Day 1, and he sees none of them. */
+const nobodyHere = (s: DeadwatchState): boolean => s.mercy && s.phase === 'play' && !s.ghouls.some((g) => owed(s.player, g) === 1)
+
+/** Then the next one comes at once, but for one that is just climbing in. */
+const comesNow = (s: DeadwatchState): boolean => nobodyHere(s) && !s.ghouls.some((g) => g.act === 'climb' && s.t - g.actAt < 0.6)
+
 function spawn(s: DeadwatchState, events: DeadwatchEvent[]): void {
   // In by a hole a walk of 6 m or more away, the nearer the likelier: they keep coming, and never at your back at once.
   const far = OPENINGS.map((o) => s.way[cellOf(o.in.x, o.in.z)]! / 10)
@@ -823,8 +835,8 @@ function spawn(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const drawn = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
   // While day 1 teaches, whoever has nobody to shoot gets one where he looks: a stranger stood before an empty hall for ten
   // seconds, and the first of them came from behind.
-  const opening = (s.mercy && s.ghouls.length === 0 && holeInSight(s, odds)) || drawn
-  const brute = s.brutes > 0 && s.toCome <= Math.ceil(waveSize(hardness(s)) * 0.6)
+  const opening = (nobodyHere(s) && holeInSight(s, odds)) || drawn
+  const brute = s.brutes > 0 && s.toCome <= Math.ceil(sizeNow(s) * 0.6)
   if (brute) s.brutes--
   const kind: GhoulKind = brute ? 'brute' : rand(s) < runnerShare(hardness(s)) ? 'runner' : 'walker'
   const { pace, hp } = GHOULS[kind]
@@ -849,15 +861,17 @@ function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     s.way = distances(here)
   }
   if (s.corpses.length > 0 && s.t - s.corpses[0]!.diedAt! > CORPSE_SEC) s.corpses.shift()
-  if (s.phase === 'play' && s.toCome > 0 && s.t >= s.nextSpawnAt && s.ghouls.length < mostIn(hardness(s))) {
+  const now = comesNow(s)
+  if (s.phase === 'play' && s.toCome > 0 && (now || s.t >= s.nextSpawnAt) && s.ghouls.length < mostIn(hardness(s)) + (now ? 1 : 0)) {
     spawn(s, events)
-    const first = waveSize(hardness(s)) - s.toCome < mostIn(hardness(s)) / 2
+    const first = sizeNow(s) - s.toCome < mostIn(hardness(s)) / 2
     s.nextSpawnAt = s.t + (first ? 0.3 : spawnGap(hardness(s))) * between(s, 0.6, 1.4)
   }
   // The last of a wave hurry: nobody walks the hall looking for one straggler.
   const hurry = s.toCome === 0 && s.ghouls.length <= 2 ? 1.35 : 1
+  const alone = nobodyHere(s)
   const eye = eyeOf(pl)
-  for (const g of s.ghouls) ghoulStep(s, g, eye, hurry, events)
+  for (const g of s.ghouls) ghoulStep(s, g, eye, alone ? 2.4 : hurry, events)
   for (let i = 0; i < s.ghouls.length; i++) {
     const a = s.ghouls[i]!
     if (a.act === 'climb') continue

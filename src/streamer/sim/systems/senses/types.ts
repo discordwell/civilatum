@@ -48,6 +48,14 @@ export interface MicStretch {
   waitingSec: number // its talk not counted yet, credited if it holds
 }
 
+/** The line he types by hand, in the Say box or, with a game under his hands, over his face (T). Clock seconds. */
+export interface TypedLine {
+  open: number | null // when it was opened over his face; null while it is shut
+  keyAt: number // when a key last went into words he has not said yet
+  saidAt: number // when he last said some
+  backAt: number // when his hands are back on the game that waited for them
+}
+
 export interface SensesState {
   config: SensesConfig // set from the title's senses setting; stored with the run
   // The microphone's last report, at clock sec, and at the meter's own clock (ms) when the report carries it.
@@ -55,6 +63,7 @@ export interface SensesState {
   // The keys player's mouth: characters mashed into the Say line, and when the air of the last Say line or call-out runs
   // out.
   say: { chars: number; airUntil: number }
+  line: TypedLine
   playedAt: number // clock sec the playtest last took the player's input (stream/played): a call-out needs play
   fullAt: number // clock sec a game last had both his hands (handsFull)
   cameAt: number // clock sec something that needs other keys last came
@@ -101,7 +110,9 @@ export type SensesAction =
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
   | { type: 'stream/sayBack'; to: number } // Backspace, Option+Backspace: the Say line filled only up to `to` chars
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
-  // T while a game has the keys: one short line about that game (handsOnGame), or, while a guest or a viewer waits for an
+  | { type: 'stream/line'; open: boolean } // T, with nobody to answer: the line over his face, for words of his own
+  | { type: 'stream/typing'; words: boolean } // a key into his line; whether there are words in it now
+  // While a game has the keys: one short line about that game (handsOnGame), or, while a guest or a viewer waits for an
   // answer, the answer
   | { type: 'stream/callout' }
   // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on

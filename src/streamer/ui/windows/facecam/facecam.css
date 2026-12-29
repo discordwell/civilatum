@@ -123,8 +123,13 @@ svg[data-cut] {
 .sm-qa-q b.long {
   font-stretch: 70%;
 }
-.sm-qa-q .sm-cap {
+.sm-qa-t {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sm-wait);
+  font-weight: 800;
 }
 /* Nobody asked: a sponsor's line. */
 .sm-qa-ad {
@@ -268,6 +273,114 @@ svg[data-cut] {
   font-size: var(--t14);
   color: #fff;
   white-space: nowrap;
+}
+
+/* T opens it: a bubble with nothing in it yet, but the caret. */
+.sm-face-hint.opens {
+  gap: 8px;
+  padding: 5px 13px 7px 7px;
+  border-radius: 14px 14px 4px 14px;
+  color: #0b1a1e;
+  background: #fff;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+}
+.sm-you.left .sm-face-hint.opens {
+  border-radius: 14px 14px 14px 4px;
+}
+.sm-face-hint .sm-cap {
+  height: calc(var(--t14) * 1.55);
+  min-width: calc(var(--t14) * 1.55);
+}
+.sm-face-hint.opens .sm-cap {
+  color: #fff;
+  background: #0b1a1e;
+  box-shadow: 0 2px 0 #55666b;
+}
+.sm-face-hint .sm-qa-ad {
+  padding: 1px 7px 2px;
+  border-radius: 6px;
+}
+:is(.sm-face-hint, .sm-line) .sm-caret {
+  margin: 0 -2px 0 -3px;
+  background: currentColor;
+  animation: sm-caret 1s steps(1) infinite;
+}
+@keyframes sm-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The line that T opened, over his face and out over the game: his words, large enough for the middle of a fight. */
+.sm-line {
+  position: relative;
+  justify-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: max-content;
+  min-width: calc(var(--t20) * 11);
+  max-width: min(calc(var(--t20) * 19), calc(var(--sw) * 0.72));
+  margin: 0 8px 8px 0;
+  padding: 11px 11px 13px 17px;
+  border-radius: 20px;
+  color: #0b1a1e;
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--sm-wait), 0 16px 40px -8px rgba(0, 0, 0, 0.8);
+  font-size: calc(var(--t20) * 1.15);
+  font-weight: 850;
+  line-height: 1.2;
+  animation: sm-qa-a 200ms cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+.sm-line > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sm-line .ready {
+  color: #93a1a5;
+  font-weight: 750;
+}
+.sm-line .sm-caret {
+  margin: 0 1px;
+}
+.sm-line .sm-cap {
+  color: #1d1400;
+  background: var(--sm-wait);
+  box-shadow: 0 3px 0 #a07a12;
+}
+.sm-line.picked {
+  background: var(--sm-hype-2);
+}
+.sm-line::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--face) * 0.36);
+  top: calc(100% + 3px);
+  border: solid transparent;
+  border-width: 16px 3px 0 17px;
+  border-top-color: var(--sm-wait);
+}
+.sm-you.left .sm-line {
+  justify-self: start;
+  margin: 0 0 8px 8px;
+}
+.sm-you.left .sm-line::after {
+  right: auto;
+  left: calc(var(--face) * 0.36);
+  border-width: 16px 17px 0 3px;
+}
+.sm-facecam .sm-line {
+  justify-self: center;
+}
+/* The game waits for his words. */
+.sm-part .sm-part-body {
+  transition: filter 260ms var(--sm-ease);
+}
+.sm-part.waits .sm-part-body {
+  filter: saturate(0.72) brightness(0.72);
 }
 
 /* The mood a light wants (user, 2026-12-22: "green when you're expected to be happy and red when you're expected to be
