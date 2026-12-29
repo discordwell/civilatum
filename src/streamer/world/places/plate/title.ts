@@ -17,21 +17,22 @@ const wash = (of: readonly RGB[], u: number): RGB => {
 
 export const LETTER = { wide: 4, high: 4.4, thick: 1.2 } as const
 type Glyph = keyof typeof LOGO
-/** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. */
+/** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. With its
+ * bevel (0.13 m more) a hole has to stay inside the bevel of the edge, or the front tears. */
 const HOLES: Partial<Record<Glyph, readonly (readonly [number, number, number])[]>> = {
-  C: [[0.17, 0.3, 0.27], [0.33, 0.87, 0.2]], H: [[0.2, 0.24, 0.3], [0.79, 0.68, 0.24]], E: [[0.24, 0.8, 0.26], [0.2, 0.17, 0.2]],
+  C: [[0.21, 0.33, 0.27], [0.31, 0.795, 0.2]], H: [[0.2, 0.24, 0.3], [0.79, 0.68, 0.24]], E: [[0.24, 0.8, 0.26], [0.2, 0.17, 0.2]],
   S: [[0.75, 0.32, 0.26]], B: [[0.16, 0.12, 0.22]], G: [[0.16, 0.42, 0.24]],
 }
 
 /** A letter of the logo, its middle at the origin, its front to +x. */
 export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = false): void {
   const { d } = LOGO[c]
-  const all = traced(d, 1, 3)
+  const all = traced(d, 1, 4)
   const xs = all[0].map((p) => p[0]), ys = all[0].map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const fit = (p: P2): P2 => [((p[0] - x0) / (x1 - x0) - 0.5) * wide, ((p[1] - y0) / (y1 - y0) - 0.5) * LETTER.high]
   const [outline, ...own] = all.map((r) => r.map(fit))
-  const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) => round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, 9, u * 9))]
+  const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) => round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, 14, u * 9))]
   const face = (_: number, up: number): RGB => wash(big ? cream : crumb, up / LETTER.high + 0.5)
   cutout(s, turned([0, 0, 0], 0), outline, { thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, lip: milk, stuff: STUFF.gloss, side: STUFF.gloss })
 }

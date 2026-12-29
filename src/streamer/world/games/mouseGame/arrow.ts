@@ -31,5 +31,16 @@ export function drawArrow(k: Sink, r: Rules, s: State, shot: Shot): void {
   for (const t of r.traces) gone(k, turned(t.o, t.yaw), t.half, (s.tick - t.tick) / 180)
   if (r.arrow.shown) pointer(k, r.arrow.tip, shot, { press: Math.exp(-(s.tick - r.arrow.tk) * 0.28), ground: TOP })
 }
+/** Nobody has touched a key yet: after two seconds the arrow comes by itself, and taps on `o` until somebody does. */
+export function waits(a: Arrow, s: State, o: V3): void {
+  const t = s.tick - 120
+  if (t < 0) return
+  if (t === 0) {
+    a.tip = OFF(o)
+    sendTo(a, s, 0.8)
+  }
+  const there = follow(a, s, add(o, [0, 0.35 * Math.sin(t / 19), 0.5 * Math.sin(t / 31)]))
+  if (there && t % 210 < 30 && t % 14 === 0) tk(a, s)
+}
 /** Up and away over the edge of the picture. */
 export const OFF = (o: V3): V3 => add(o, [26, 24, -30])

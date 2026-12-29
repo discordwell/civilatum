@@ -11,7 +11,7 @@ const SHAPE: readonly P2[] = ([[0, 0], [0, -16.6], [3.9, -12.9], [6.6, -19.2], [
 const paper: RGB = [1, 1, 1], line: RGB = hex(0x1d1b2c), selected: RGB = hex(0x2374de)
 
 export interface PointerLook {
-  /** 1 is five metres. */
+  /** 1 is five metres, seen from 19 metres. */
   size?: number
   /** Pressed: 0 to 1, just now. */
   press?: number
@@ -33,6 +33,9 @@ export function pointerFrame(tip: V3, eye: V3, ground = -Infinity, size = 1): Fr
 }
 
 export function pointer(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, { size = 1, press = 0, ground, tint = paper }: PointerLook = {}): void {
+  // On a desk it is always the same size, however near one looks. Here nearly.
+  const far = Math.hypot(tip[0] - shot.at[0], tip[1] - shot.at[1], tip[2] - shot.at[2])
+  size *= clamp(far / 19, 0.5, 1.3)
   const k = size * (1 - 0.13 * press)
   const f = pointerFrame(tip, shot.at, ground, size)
   // Pressed it dips towards what it points at, away from the eye.
