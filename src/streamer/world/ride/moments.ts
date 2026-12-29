@@ -1,4 +1,4 @@
-import type { State, V3 } from '../types'
+import type { Moment, State, V3 } from '../types'
 
 /**
  * Something happened: `weight` 1 is only heard, 3 is worth a look, 5 is a clip. The kinds the engine itself says are the
@@ -7,6 +7,12 @@ import type { State, V3 } from '../types'
 export function say(s: State, kind: string, weight: number, at: V3, power = 1, what?: string): void {
   s.moments.push({ tick: s.tick, kind, weight, at, power, ...(what === undefined ? null : { what }) })
   if (s.moments.length > 60) s.moments.splice(0, s.moments.length - 60)
+}
+
+/** The last time that happened, among the latest sixty. */
+export function lastSaid(s: State, kind: string, what?: string): Moment | undefined {
+  for (let i = s.moments.length - 1; i >= 0; i--) if (s.moments[i].kind === kind && (what === undefined || s.moments[i].what === what)) return s.moments[i]
+  return undefined
 }
 
 /** What the engine says, and what its `power`, 0 to 1, tells. */
@@ -20,7 +26,10 @@ export const SAID = {
   fall: '`what` is the kind of the Fall',
   coin: 'the cheese has fallen flat: how fast it still spins',
   up: 'he is on it again',
-  splash: 'into the water',
+  splash: 'into the water, how hard',
+  pump: 'he pushed himself on in the hollow of a pipe', boing: 'something threw him up, how hard',
+  ring: 'the swimming ring blows itself up', ringOff: 'and flies off', ringUp: 'or shoots him up a cliff',
+  shot: 'out of a cannon', caught: 'something soft has him',
   rail: 'he got on: `what` is its id', off: 'and off it',
   squeak: 'or the horn',
   hat: '`what` is the hat he found', place: '`what` is where he came to',

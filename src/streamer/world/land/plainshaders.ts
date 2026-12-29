@@ -91,7 +91,7 @@ vec4 paint(vec2 p){
   float near=1.-smoothstep(40.,130.,length(P-eye));
   float spot=noise(p*(what==1u?1.7:.9))*noise(p*.31+9.);
   t*=1.-.13*near*step(.42,spot);
-  if(what==0u){ vec2 s=abs(fract(p*.5)-.5); float d=length(s); t*=1.+near*(.09*step(d,.3)-.16*step(abs(d-.31),.03)); }
+  if(what==0u&&t.b>.7){ vec2 s=abs(fract(p*.5)-.5); float d=length(s); t*=1.+near*(.09*step(d,.3)-.16*step(abs(d-.31),.03)); }
   // Rock lies in layers.
   if(what==6u) t*=1.-.15*step(.5,fract(P.y*.36+noise(p*.13)*1.4))-.1*step(.8,fract(P.y*1.1+noise(p*.2)*2.));
   // The edge of a road: a pale line on it, a dark one outside.
@@ -102,6 +102,7 @@ vec4 paint(vec2 p){
 void main(){
   vec3 n=N/max(length(N),.00001);
   vec3 c=S<0.?paint(P.xz).rgb:C;
+  if(S==31.&&n.y>.5){ float d=length(abs(fract(P.xz*.5)-.5)); c*=1.+(1.-smoothstep(40.,130.,length(P-eye)))*(.07*step(d,.3)-.15*step(abs(d-.31),.03)); }
   if(S==2.) c=mix(vec3(1.,.82,.19),vec3(1.,.6,.06),smoothstep(.24,.93,length(C.xy))*.7);
   float l=dot(n,key);
   float s=min(sunbeam(max(l,0.)),smoothstep(-.02,.2,l));
@@ -157,8 +158,9 @@ void main(){
   vec3 c=mix(low,top,smoothstep(-.02,.55,d.y));
   float az=atan(d.z,d.x);
   for(int i=0;i<3;i++){
-    float f=float(i), u=az*(2.2+f*.9)+f*2.1+time*.003, y=(d.y-.13-f*.11)*(7.+f*2.);
-    float puff=.42*sin(u*2.)+.3*sin(u*4.7+1.)+.16*abs(sin(u*11.));
+    // Whole numbers of waves go round, or there is a seam in the west.
+    float f=float(i), u=az*(1.+f)+f*2.1+time*.003, y=(d.y-.13-f*.11)*(7.+f*2.);
+    float puff=.42*sin(u*(4.-f))+.3*sin(u*(9.-2.*f)+1.)+.16*abs(sin(u*(21.-6.*f)));
     float k=smoothstep(.0,.02,puff-abs(y)-.18+.35*min(y,0.)*2.);
     c=mix(c,mix(vec3(.86,.94,1.),vec3(1.),smoothstep(-.1,.25,y)),k*.85);
   }

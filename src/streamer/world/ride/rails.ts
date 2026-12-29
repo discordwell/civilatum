@@ -3,7 +3,7 @@ import type { Near } from './bodies'
 import { beginFall } from './fall'
 import { say } from './moments'
 import { DRIVE, DT, G, clamp } from './tuning'
-import { cross, dot, mul, unit } from './turns'
+import { add, cross, dot, mul, unit } from './turns'
 
 // A line one is led along: he gets on at its beginning, and it lets him go at its end, with the speed he has.
 
@@ -20,7 +20,10 @@ const T = {
   /** A wire: how it leans him, rights him, and lets him go. */
   edge: 0.5,
   right: 7,
-  sway: 1.5,
+  sway: 0.7,
+  /** Rolling, a wire of `keen` 1 no longer rights him but tips him; a key pulls this hard against it. */
+  tips: 1.9,
+  pull: 3.4,
 }
 
 export interface Line { at: Float32Array; up: Float32Array; n: number; long: number; step: number }
@@ -86,7 +89,26 @@ export function onLine(l: Line, d: number): { at: V3; go: V3; up: V3 } {
   return { at, go, up }
 }
 
-const railOf = (w: World, id: string): Rail | undefined => w.rails.find((r) => r.id === id)
+/** The middle of a line: what one looks at while he goes round a loop. */
+export function middleOf(l: Line): V3 {
+  const sum = [0, 0, 0]
+  for (let i = 0; i < l.n * 3; i++) sum[i % 3]! += l.at[i]!
+  return [sum[0]! / l.n, sum[1]! / l.n, sum[2]! / l.n]
+}
+
+export const railOf = (w: World, id: string): Rail | undefined => w.rails.find((r) => r.id === id)
+
+/** Puts him on a rail at once, wherever he is: for a door in a storm, or a hand that lifts him. */
+export function board(w: World, s: State, id: string, v = 6, back = false): void {
+  const r = railOf(w, id)
+  if (!r) return
+  const l = lineOf(r)
+  const p = onLine(l, back ? l.long : 0).at
+  const { at } = s.ride
+  s.fall = null
+  s.rail = { id, along: back ? l.long : 0, v, back, since: s.tick, off: [at[0] - p[0], at[1] - p[1], at[2] - p[2]] }
+  say(s, 'rail', 3, at, 1, id)
+}
 
 /** Is he at the beginning of one, and going its way? Cars ask too. */
 export function mount(w: World, s: State, ride: { at: V3; yaw: number; v: number; vy: number }): boolean {
@@ -103,7 +125,7 @@ export function mount(w: World, s: State, ride: { at: V3; yaw: number; v: number
       const toward = flat > 0.2 ? (v[0] * go[0] + v[2] * go[2]) / flat : Math.abs(ride.v)
       if (toward < (r.speed ?? 0.6)) continue
       if (s.moments.some((m) => m.kind === 'off' && m.what === r.id && s.tick - m.tick < T.again / DT)) continue
-      s.rail = { id: r.id, along: back ? l.long : 0, v: Math.max(toward, 1), back, since: s.tick }
+      s.rail = { id: r.id, along: back ? l.long : 0, v: Math.max(toward, 1), back, since: s.tick, off: [dx, dy, dz] }
       say(s, 'rail', r.kind === 'wire' ? 1 : 3, ride.at, 1, r.id)
       return true
     }
@@ -135,7 +157,8 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
       else if (r.kind === 'wire') on.v -= Math.sign(on.v) * Math.min(Math.abs(on.v), 2.4 * DT)
     } else if (key.drive > 0) on.v += 2.5 * DT
   }
-  if (wheel && steer(s, wheel, r, on.v, key, curve(l, on.along, on.back))) {
+  const bend = curve(l, on.along, on.back)
+  if (wheel && steer(s, wheel, r, on.v, key, bend)) {
     off(s, r, go)
     return beginFall(w, s, 'drop')
   }
@@ -149,10 +172,16 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     // Backwards off a line he has just begun is off it too.
     const out = (on.along <= 0) === on.back
     on.along = clamp(on.along, 0, l.long)
-    place(ride, onLine(l, on.along), on.back)
+    place(ride, onLine(l, on.along), on)
     return off(s, r, out ? go : mul(go, 1))
   }
-  place(ride, onLine(l, on.along), on.back)
+  on.off = mul(on.off, Math.exp(-DT * 7))
+  if (r.wide) {
+    // He steers, and a bend carries him outwards.
+    const to = clamp(key.lean - on.v * on.v * bend * 0.05, -1, 1) * r.wide
+    on.aside = (on.aside ?? 0) + (to - (on.aside ?? 0)) * (1 - Math.exp(-DT * 2.4))
+  }
+  place(ride, onLine(l, on.along), on)
   if (wheel) {
     wheel.turn += on.v * DT
     wheel.v = on.v
@@ -173,7 +202,7 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   r.shift += (key.lean - r.shift) * 0.15
   const keen = rail.keen ?? (rail.kind === 'wire' ? 0.6 : 0)
   if (!keen) {
-    const want = clamp((v * v * bend) / G, -0.9, 0.9) + r.shift * 0.18
+    const want = clamp((v * v * bend) / G, -0.9, 0.9) + r.shift * (rail.wide ? 0.34 : 0.18)
     r.leanV += ((want - r.lean) * 40 - 8 * r.leanV) * DT
     r.lean += r.leanV * DT
     r.danger = 0
@@ -184,11 +213,12 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   const t = s.tick * DT + (s.seed % 61)
   const alone = Math.abs(key.lean) < 0.1
   // The faster he goes the more the wire swings; standing still he can always catch himself.
-  let push = -right * r.lean * (1 - far * far) + r.shift * right * T.edge * 0.55
+  const pace = clamp(Math.abs(v) / 3.5)
+  let push = -right * r.lean * (1 - Math.min(1, far * far) * (1 - keen)) * (1 - T.tips * keen * pace) + r.shift * T.pull
   push += keen * T.sway * clamp(Math.abs(v) / 3, 0, 1.4) * (Math.sin(t * 1.5) * 0.7 + Math.sin(t * 2.7) * 0.5)
   if (alone && key.drive === 0) push -= 7 * r.lean
   r.leanV += (push - 3 * r.leanV) * DT
-  r.leanV = clamp(r.leanV, -1.3, 1.3)
+  r.leanV = clamp(r.leanV, -1.1, 1.1)
   r.lean += r.leanV * DT
   r.danger = clamp((far - 0.8) / 0.9)
   if (!r.trouble && far > 0.85) {
@@ -202,14 +232,13 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
 }
 
 /** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. */
-function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, back: boolean): void {
-  const go = back ? mul(p.go, -1) : p.go
-  const over = p.up[1] < 0 ? -1 : 1
-  const flat = Math.hypot(go[0], go[2])
-  if (flat > 0.02) ride.yaw = Math.atan2(-go[2] * over, go[0] * over)
-  ride.at = p.at
+function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullable<State['rail']>): void {
+  const go = on.back ? mul(p.go, -1) : p.go
+  const right = cross(go, p.up)
+  ride.yaw = Math.atan2(right[0], right[2])
+  ride.at = add(add(p.at, on.off), right, on.aside ?? 0)
   if (ride.kind === 'wheel') ride.up = p.up
-  else ride.pitch = Math.atan2(go[1], flat * over)
+  else ride.pitch = Math.atan2(go[1], Math.hypot(go[0], go[2]) * (p.up[1] < 0 ? -1 : 1))
   ride.air = 0
 }
 

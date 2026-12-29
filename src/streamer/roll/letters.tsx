@@ -1,6 +1,6 @@
 // The logo's letters, for a word on the picture: soft slabs of cheese with a dark crust and a milk edge, none quite
 // straight. B, I, G, C, H, E and S are the logo's own (builds/titles/Logo.tsx); the others are cut to match them. All
-// stand 131 high.
+// stand 131 high. In the open world they stand about as tall as houses (world/signs/outline.ts reads them here).
 import { memo, useId } from 'react'
 import { LETTERS as LOGO } from '../builds/titles/Logo'
 import { Wash } from '../builds/titles/frame'
@@ -27,7 +27,8 @@ interface Letter {
 }
 const solid = (w: number, ...shapes: string[]): Letter => ({ w, d: shapes.map((s) => cut(s)).join(''), from: 0 })
 
-const LETTERS: Record<string, Letter> = {
+/** Capitals, digits, and what a title needs besides. */
+export const LETTERS: Record<string, Letter> = {
   ...LOGO,
   A: solid(112, '36,1 78,-1 113,130 71,132 66,109 45,108 39,131 -2,129', '49,77 62,78 56,46'),
   K: solid(108, '2,2 40,0 41,44 64,1 106,4 77,62 109,129 66,132 42,86 41,131 2,130'),
@@ -71,6 +72,25 @@ const LETTERS: Record<string, Letter> = {
     '54,42 45,53 35,42 45,30',
   ),
   '−': solid(66, '1,48 65,46 66,85 0,86'),
+  D: solid(108, '3,3 60,-1 92,16 107,50 105,86 88,117 56,132 3,130', '42,34 58,34 68,52 68,80 56,96 42,97'),
+  F: solid(84, '3,3 84,-1 83,34 41,36 42,52 76,50 75,84 42,84 41,131 1,131'),
+  J: solid(80, '36,1 78,-1 79,88 66,120 38,134 11,125 -1,101 22,80 33,95 38,88'),
+  Q: solid(116, '30,0 78,-2 106,24 111,66 105,96 119,120 94,141 78,130 32,133 6,108 0,66 5,22', '44,37 38,66 45,94 65,94 72,66 65,37'),
+  V: solid(108, '-2,2 38,-1 54,78 70,0 110,2 76,131 32,132'),
+  W: solid(142, '-2,2 36,0 44,68 58,20 84,20 98,68 106,0 144,2 124,131 86,132 71,84 56,132 18,131'),
+  X: solid(108, '0,2 42,-1 54,34 68,0 108,3 78,64 110,130 68,132 54,98 40,132 -2,129 30,66'),
+  Y: solid(104, '-2,2 38,-1 52,42 66,0 106,3 72,78 71,131 32,132 33,80'),
+  Z: solid(96, '4,3 94,-1 95,32 52,94 95,92 94,131 1,132 0,98 44,37 4,38'),
+  '(': solid(54, '24,-10 53,-4 40,30 37,66 41,102 55,136 26,143 5,108 0,66 5,24'),
+  ')': solid(54, '30,-10 1,-4 14,30 17,66 13,102 -1,136 28,143 49,108 54,66 49,24'),
+  '!': solid(40, '3,0 39,-2 35,84 8,85', '5,98 35,97 36,131 4,132'),
+  '?': solid(90, '2,34 16,8 46,-3 78,8 89,38 78,62 60,76 59,88 24,88 25,66 46,48 50,38 44,32 36,40 34,50 2,48', '24,99 58,98 58,131 24,132'),
+  '.': solid(38, '3,96 37,95 38,131 2,132'),
+  ':': solid(38, '3,34 36,33 37,67 2,68', '3,96 37,95 38,131 2,132'),
+  ',': solid(38, '4,94 38,94 36,130 14,152 0,144 8,128'),
+  '-': solid(60, '1,48 59,46 60,82 0,83'),
+  "'": solid(34, '3,-2 34,-2 28,44 8,44'),
+  '+': solid(86, '28,30 58,30 58,52 84,51 84,82 58,82 58,108 27,108 27,83 2,83 2,53 28,52'),
 }
 
 /** Nobody set them straight: degrees, and how far off the line. */

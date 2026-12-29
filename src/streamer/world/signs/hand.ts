@@ -89,7 +89,7 @@ function laid(text: string, hand: Hand): Laid {
   const long = hand.long ?? 1
   const parts = text.split('\n')
   const size = (lines: readonly string[]) => {
-    const leading = lines.map((_, i): number => (i ? (TAILS.test(lines[i - 1]) ? 8.7 : 7.7) : 0))
+    const leading = lines.map((_, i): number => (i ? (TAILS.test(lines[i - 1]) ? 9.1 : 8.2) : 0))
     const top = TALL.test(lines[0]) ? 6 : 4.2, foot = TAILS.test(lines[lines.length - 1]) ? 1.7 : 0
     return { leading, top, w: Math.max(...lines.map(widthOf)) + 2 * FAT, h: (leading.reduce((a, b) => a + b, 0) + top + foot + 2 * FAT) * long }
   }
@@ -161,124 +161,127 @@ function runs({ points, corner }: Stroke, shaken: readonly P[], turn: number): P
   return out
 }
 
-/** Writes on a surface: the frame lies in it, x to the right as one reads, y up, z towards whoever reads. */
-export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
-  const l = laid(text, hand)
-  const { unit, lines } = l
-  const { colour = INK, seed = 1, wobble = 1, long = 1, far = 0, middle = true } = hand
-  const fat = hand.fat ?? FAT
-  const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
-  const lift = 0.008 + unit * 0.05
-  const [nx, ny, nz] = f.z
-  let ox = 0, oy = 0, sx = 1, sy = 1, lean = 0
-  // From the grid of one letter to its place on the surface.
-  const put = (x: number, y: number) => {
-    const u = (ox + x * sx + y * lean) * unit, v = (oy + y * sy + x * sx * -lean * 0.5) * unit * long
-    sink.corner(f.o[0] + f.x[0] * u + f.y[0] * v + nx * lift, f.o[1] + f.x[1] * u + f.y[1] * v + ny * lift, f.o[2] + f.x[2] * u + f.y[2] * v + nz * lift, nx, ny, nz, colour, stuff)
-  }
-  const tri = (a: P, b: P, c: P) => {
-    sink.room(3)
-    put(a[0], a[1])
-    put(b[0], b[1])
-    put(c[0], c[1])
-  }
-
-  let foot = middle ? l.h / unit / long / 2 - FAT - l.top : -FAT - l.top
-  let n = seed * 977
-  lines.forEach((line, row) => {
+/** One line of the pen, as runs of points on the whole text's grid (a capital is 6 high, y up): a corner lies between two runs. */
+interface Pen { runs: P[][]; half: number }
+/** Every line of the pen, one after another as he writes: where `middle` says, x to the right and y up. For far away: what stands for the words. */
+function drawn(l: Laid, hand: Hand, line: (pen: Pen, letter: number) => void, dash?: (corners: readonly [P, P, P, P]) => void) {
+  const { seed = 1, wobble = 1, long = 1, middle = true, fat = FAT } = hand
+  const turn = hand.far ? 0.95 : l.high * Math.max(1, long * 0.6) > 0.8 ? 0.32 : 0.44
+  let foot = middle ? l.h / l.unit / long / 2 - FAT - l.top : -FAT - l.top
+  let n = seed * 977, count = 0
+  l.lines.forEach((text, row) => {
     foot -= l.leading[row]
-    const { at, wide } = places(line)
-    const room = hand.crowd && hand.wide ? hand.wide / unit - 2 * FAT : Infinity
-    const letters = [...line]
-    // The room runs out: from the letter on that stands past the middle all get narrower, the last one most.
+    const { at, wide } = places(text)
+    const room = hand.crowd && hand.wide ? hand.wide / l.unit - 2 * FAT : Infinity
+    // The room runs out: the letters that stand past the middle all get narrower.
     const tight = wide > room
-    const pivot = tight ? at.findIndex((x) => x > room * 0.42) : letters.length
+    const pivot = tight ? at.findIndex((x) => x > room * 0.42) : at.length
     const squeeze = tight ? (room - at[pivot]) / (wide - at[pivot]) : 1
     const xOf = (x: number) => (x <= (at[pivot] ?? Infinity) ? x : at[pivot] + (x - at[pivot]) * squeeze)
     const start = middle ? -Math.min(wide, room) / 2 : FAT
     const slope = (dice(++n) - 0.35) * 0.035 * wobble, wave = dice(++n) * 6
-    const drift = (x: number) => ((x - wide / 2) * slope + Math.sin(x * 0.21 + wave) * 0.16 * wobble)
-    if (far === 2) {
-      // Only that something is written there.
+    const drift = (x: number) => foot + (x - wide / 2) * slope + Math.sin(x * 0.21 + wave) * 0.16 * wobble
+    if (dash) {
       let x = 0
-      for (const word of line.split(' ')) {
-        const w = widthOf(word)
-        const [a, b] = [start + xOf(x), start + xOf(x + w)]
-        ox = 0; sx = sy = 1; lean = 0
-        oy = foot
-        if (w) {
-          tri([a, 1.3 + drift(x)], [b, 1.3 + drift(x + w)], [b, 3.1 + drift(x + w)])
-          tri([a, 1.3 + drift(x)], [b, 3.1 + drift(x + w)], [a, 3.1 + drift(x)])
-        }
+      for (const word of text.split(' ')) {
+        const w = widthOf(word), [a, b] = [start + xOf(x), start + xOf(x + w)], [u, v] = [drift(x), drift(x + w)]
+        if (w) dash([[a, 1.3 + u], [b, 1.3 + v], [b, 3.1 + v], [a, 3.1 + u]])
         x += w + widthOf(' ') + 2 * GAP
       }
       return
     }
-    const turn = far ? 0.95 : l.high * Math.max(1, long * 0.6) > 0.8 ? 0.34 : 0.52
-    letters.forEach((c, i) => {
+    ;[...text].forEach((c, i) => {
       const g = glyph(c)
       const r = () => (dice(++n) * 2 - 1) * wobble
-      ox = start + xOf(at[i]) + r() * 0.13
-      oy = foot + drift(at[i]) + r() * 0.13
-      const narrow = (xOf(at[i] + g.wide) - xOf(at[i])) / (g.wide || 1)
-      sx = (g.wide ? narrow : 1) * (1 + r() * 0.05)
-      sy = 1 + r() * 0.045 + (tight && i >= pivot ? 0.05 : 0)
-      lean = 0.02 * wobble + r() * 0.045
-      const pen = fat * (tight && i >= pivot ? 0.94 : 1)
+      const late = tight && i >= pivot
+      const [ox, oy] = [start + xOf(at[i]) + r() * 0.13, drift(at[i]) + r() * 0.13]
+      const sx = (g.wide ? (xOf(at[i] + g.wide) - xOf(at[i])) / g.wide : 1) * (1 + r() * 0.05), sy = 1 + r() * 0.045 + (late ? 0.05 : 0)
+      const lean = 0.02 * wobble + r() * 0.045
       for (const s of g.lines) {
-        const shaken = s.points.map(([x, y]): P => [x + r() * 0.1, y + r() * 0.1])
-        const pieces = runs(s, shaken, turn)
-        const count = pieces.reduce((a, p) => a + p.length - 1, 0)
-        let done = 0
-        // Half the pen at both sides of a point, on the way (dx, dy). Narrow letters keep their thick strokes.
-        const edge = ([x, y]: P, dx: number, dy: number, k: number): [P, P] => {
-          const q = pen * (1.05 - 0.13 * (done / count)) * k
-          return [[x - (dy * q) / sx, y + dx * q], [x + (dy * q) / sx, y - dx * q]]
-        }
-        const wayOf = (a: P, b: P): P => {
-          const [dx, dy] = [(b[0] - a[0]) * sx, b[1] - a[1]]
-          const d = Math.hypot(dx, dy) || 1
-          return [dx / d, dy / d]
-        }
-        const end = (p: P, dx: number, dy: number) => {
-          const [a, b] = edge(p, dx, dy, 1)
-          const [c, d] = edge([p[0] + (dx * pen * 0.8) / sx, p[1] + dy * pen * 0.8], dx, dy, far ? 0.8 : 0.52)
-          tri(b, d, c)
-          tri(b, c, a)
-        }
-        pieces.forEach((run, k) => {
-          let way = wayOf(run[0], run[1])
-          if (!k) end(run[0], -way[0], -way[1])
-          else {
-            // The outside of a corner is round.
-            const before = pieces[k - 1]
-            const old = wayOf(before[before.length - 2], before[before.length - 1])
-            const side = old[0] * way[1] - old[1] * way[0] > 0 ? 1 : 0
-            const p = run[0]
-            const [a, b] = [edge(p, old[0], old[1], 1)[side], edge(p, way[0], way[1], 1)[side]]
-            const [mx, my] = [old[0] + way[0], old[1] + way[1]]
-            const m = Math.hypot(mx, my)
-            const mid = m > 0.05 ? edge(p, mx / m, my / m, 1)[side] : ([p[0] + (old[0] * pen) / sx, p[1] + old[1] * pen] as P)
-            const [u, v] = side ? [a, b] : [b, a]
-            tri(p, u, mid)
-            tri(p, mid, v)
-          }
-          let [a, b] = edge(run[0], way[0], way[1], 1)
-          for (let j = 1; j < run.length; j++) {
-            done++
-            const next = j < run.length - 1 ? wayOf(run[j], run[j + 1]) : way
-            const [mx, my] = [way[0] + next[0], way[1] + next[1]]
-            const m = Math.hypot(mx, my) || 1
-            const [c, d] = edge(run[j], mx / m, my / m, Math.min(1.3, 2 / m))
-            tri(b, d, c)
-            tri(b, c, a)
-            ;[a, b] = [c, d]
-            way = next
-          }
-          if (k === pieces.length - 1) end(run[run.length - 1], way[0], way[1])
+        const shaken = s.points.map(([x, y]): P => {
+          const [u, v] = [(x + r() * 0.1) * sx, y + r() * 0.1]
+          return [ox + u + v * lean, oy + v * sy - u * lean * 0.5]
         })
+        line({ runs: runs(s, shaken, turn), half: fat * (late ? 0.94 : 1) }, count)
       }
+      count++
     })
   })
+}
+
+/** Writes on a surface: the frame lies in it, x to the right as one reads, y up, z towards whoever reads. */
+export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
+  const l = laid(text, hand)
+  const { colour = INK, long = 1 } = hand
+  const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
+  const lift = 0.008 + l.unit * 0.05
+  const [nx, ny, nz] = f.z
+  const put = ([x, y]: P) => {
+    const u = x * l.unit, v = y * l.unit * long
+    sink.corner(f.o[0] + f.x[0] * u + f.y[0] * v + nx * lift, f.o[1] + f.x[1] * u + f.y[1] * v + ny * lift, f.o[2] + f.x[2] * u + f.y[2] * v + nz * lift, nx, ny, nz, colour, stuff)
+  }
+  const tri = (a: P, b: P, c: P) => {
+    sink.room(3)
+    put(a)
+    put(b)
+    put(c)
+  }
+  const band = (a: P, b: P, c: P, d: P) => {
+    tri(b, d, c)
+    tri(b, c, a)
+  }
+  drawn(l, hand, ({ runs: pieces, half }) => {
+    const count = pieces.reduce((a, p) => a + p.length - 1, 0)
+    let done = 0
+    // The two edges at a point on the way (dx, dy): the pen is lifted a little towards the end.
+    const edge = ([x, y]: P, dx: number, dy: number, k = 1): [P, P] => {
+      const q = half * (1.05 - 0.13 * (done / count)) * k
+      return [[x - dy * q, y + dx * q], [x + dy * q, y - dx * q]]
+    }
+    const way = (a: P, b: P): P => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+    }
+    const end = (p: P, dx: number, dy: number) =>
+      band(...edge(p, dx, dy), ...edge([p[0] + dx * half * 0.8, p[1] + dy * half * 0.8], dx, dy, hand.far ? 0.8 : 0.52))
+    pieces.forEach((run, k) => {
+      let now = way(run[0], run[1])
+      if (!k) end(run[0], -now[0], -now[1])
+      else {
+        // The outside of a corner is round.
+        const old = way(pieces[k - 1][pieces[k - 1].length - 2], run[0])
+        const side = old[0] * now[1] - old[1] * now[0] > 0 ? 1 : 0
+        const p = run[0], a = edge(p, ...old)[side], b = edge(p, ...now)[side]
+        const [mx, my] = [old[0] + now[0], old[1] + now[1]], m = Math.hypot(mx, my)
+        const mid = m > 0.05 ? edge(p, mx / m, my / m)[side] : ([p[0] + old[0] * half, p[1] + old[1] * half] as P)
+        const [u, v] = side ? [a, b] : [b, a]
+        tri(p, u, mid)
+        tri(p, mid, v)
+      }
+      let [a, b] = edge(run[0], ...now)
+      for (let j = 1; j < run.length; j++) {
+        done++
+        const next = j < run.length - 1 ? way(run[j], run[j + 1]) : now
+        const [mx, my] = [now[0] + next[0], now[1] + next[1]], m = Math.hypot(mx, my) || 1
+        const [c, d] = edge(run[j], mx / m, my / m, Math.min(1.3, 2 / m))
+        band(a, b, c, d)
+        ;[a, b] = [c, d]
+        now = next
+      }
+      if (k === pieces.length - 1) end(run[run.length - 1], ...now)
+    })
+  }, hand.far === 2 ? ([a, b, c, d]) => {
+    tri(a, b, c)
+    tri(a, c, d)
+  } : undefined)
   return l
+}
+
+/** The same lines for a drawing in HTML, a letter after the other: paths of a pen `pen` thick with round ends, y down, their middle at 0. */
+export function traced(text: string, hand: Hand): Written & { pen: number; paths: string[] } {
+  const l = laid(text, hand)
+  const paths: string[] = []
+  const at = ([x, y]: P) => `${(x * l.unit).toFixed(1)} ${(-y * l.unit).toFixed(1)}`
+  drawn(l, hand, ({ runs: pieces }, letter) => { paths[letter] = (paths[letter] ?? '') + `M${at(pieces[0][0])}` + pieces.flatMap((run) => run.slice(1).map((p) => `L${at(p)}`)).join('') })
+  return { ...l, pen: 2 * (hand.fat ?? FAT) * l.unit, paths: Array.from(paths, (p) => p ?? '') }
 }

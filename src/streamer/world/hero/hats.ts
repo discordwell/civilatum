@@ -1,0 +1,74 @@
+import { add, atIn, mix3, Sink, stamp, turned, within, WORLD } from '../../deadwatch/ending/mesh'
+import { clamp, ease, mix, TAU } from '../../roll/math'
+import { hats } from '../hats'
+import { lastSaid } from '../ride/moments'
+import type { Frame, Hat, HatMove, State } from '../types'
+import { scale, size, zero } from './frame'
+
+const byName = new Map(hats.map((h) => [h.id, h]))
+/** A hat by its name; a name that nobody has drawn gets one of the thirty, always the same. */
+export const hatOf = (id: string): Hat => byName.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
+/** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
+export const LANDS = 24
+
+// Each hat leaves in its own direction. It lands at the foot of the stack and takes
+// a second, smaller leap up to its own moving perch as the ones below it arrive.
+function loose(f: Frame, s: State, i: number, k: number) {
+  const fall = s.fall!
+  const n = s.hats.length
+  const order = (i + 0.5) / n
+  // Ticks since it began. As long as nobody knows when he is up again, they lie about.
+  const gone = s.tick - fall.tick
+  const back = fall.on < 1e8
+  const on = back ? fall.on - fall.tick : 120
+  const up = Math.max(1, Math.min((back ? fall.up - fall.tick : 60), on * 0.54))
+  const fly = clamp((gone - (1 - order) * up * 0.12) / Math.max(1, up * 0.85))
+  const hop = back ? clamp(((gone - up) / Math.max(1, on - up) - 0.68 * order) / 0.32) : 0
+  if (hop === 1 || fly === 0) return f
+  const angle = i * 2.4 + 0.3
+  const reach = 1.29 + 0.38 * Math.sin(7 * i)
+  const scatter = ease(fly)
+  const off = ease(fly * 6) * (1 - ease(hop))
+  const place = add(fall.him.at, [Math.cos(angle) * reach * scatter,
+    mix(0.58 + 1.84 * order, -0.36, scatter), Math.sin(angle) * reach * scatter])
+  const h = (0.96 + 1.34 * order) * Math.sin(Math.PI * fly) + (0.86 + order) * Math.sin(Math.PI * hop)
+  const o = add(mix3(f.o, place, off), WORLD.y, h)
+  // Unwind his hat frame as angles. Interpolating the axes through a half turn flattens a hat.
+  const yaw = Math.atan2(f.z[0], f.z[2])
+  const pitch = Math.asin(clamp(-f.z[1] / k, -1, 1))
+  const roll = Math.atan2(f.x[1], f.y[1])
+  return scale(turned(o, mix(yaw, angle % TAU, off), pitch * (1 - off) + TAU * fly,
+    roll * (1 - off) + TAU * hop), k)
+}
+
+/** What his hats notice of him. */
+function moveOf(s: State): HatMove {
+  const { ride } = s
+  const lately = (kind: string, ticks: number) => {
+    const m = lastSaid(s, kind)
+    return m ? clamp(1 - (s.tick - m.tick) / ticks) : 0
+  }
+  return ride.kind === 'car' ? { speed: ride.v, lean: ride.roll, turn: ride.wheels[2]?.turn, squeak: lately('squeak', 22) }
+    : { speed: ride.v, lean: ride.lean, turn: ride.turn, thunk: lately('thunk', 26), squeak: lately('squeak', 22) }
+}
+
+const work = new Sink()
+export function tower(m: Sink, s: State, lid: Frame) {
+  const base = scale(lid, 1 / size)
+  let o = base.o
+  const move = moveOf(s)
+  const flies = lastSaid(s, 'hat')
+  const n = s.hats.length - Number(!!flies && s.tick - flies.tick < LANDS && s.hats.at(-1) === flies.what)
+  for (let i = 0; i < n; i++) {
+    const hat = hatOf(s.hats[i])
+    work.clear()
+    hat.draw(work, s.tick / 60, move)
+    const [x, z] = s.sway[i] ?? [0, 0]
+    const k = 1 / (1 + 0.052 * i)
+    const axis = within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
+    const here = scale({ ...axis, o }, k)
+    stamp(m, work, s.fall ? loose(here, s, i, k) : here)
+    o = atIn(here, [0, hat.tall - 0.02, 0])
+  }
+  return o
+}

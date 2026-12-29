@@ -1,32 +1,54 @@
-import { hills, mix, rise } from '../../land/noise'
-import type { Place, Road } from '../../types'
+import { lazy } from 'react'
+import type { Place, Site } from '../../types'
+import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
+import { hills } from '../../land/noise'
+import { river } from '../../land/river'
+import { basket } from './basket'
+import { down } from './down'
+import { folder, tea } from './folder'
+import { covers } from './gate'
+import { pads } from './pad'
+import { ramp } from './ramp'
+import { screen } from './screen'
+import { strata } from './strata'
+import { sketch } from './sketch'
+import { tape } from './tape'
 
-/** The height of the bare mountain: 48 m, and the wastebasket's 27 on its top. Three shoulders, each a third of the way round on. */
-function cone(x: number, z: number): number {
-  const r = Math.hypot(x, z)
-  const a = Math.atan2(z, x)
-  const rough = hills(x / 13, z / 13, 41) * 2.2 + hills(x / 5, z / 5, 42) * 0.7
-  const up = 1 - rise(15, 80, r + rough + 5 * Math.cos(3 * a + 0.5))
-  return 7 + 41 * up ** 1.15 + rough * (1 - rise(0, 18, Math.abs(r - 45))) * 0.8
-}
+const deg = Math.PI / 180
 
-/** Three ways up, each half way round: they begin at the road round the foot. */
-const way = (i: number): Road => ({
-  id: `up-${i + 1}`, wide: 6, steep: 13.5, paint: { floor: 'card', tint: [0.93, 0.72, 0.42] },
-  points: Array.from({ length: 13 }, (_, k) => {
-    const u = k / 12
-    const a = ((i * 120 + 34 + u * 205) * Math.PI) / 180
-    const r = mix(93, 13, u ** 0.92)
-    // It leaves the road at the foot at that road's height, and finds its own on the first metres.
-    return k < 2 ? [Math.cos(a) * r, Math.sin(a) * r] as const : [Math.cos(a) * r, mix(6, 48, u), Math.sin(a) * r] as const
-  }),
-})
-
-/** The trash: the mountain in the middle. */
+/** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
 export const heap: Place = {
-  id: 'heap', file: 'Trash', x: 0, z: 0, rx: 88, rz: 88,
-  land: (x, z, y) => mix(cone(x, z), y, rise(78, 90, Math.hypot(x, z))),
-  paint: (x, z, y, steep) => (Math.hypot(x, z) > 82 ? null : steep > 0.62 || y > 44 ? { floor: 'paper', tint: [0.8, 0.8, 0.93] } : { floor: 'paper', tint: [0.93, 0.92, 0.95] }),
-  roads: [way(0), way(1), way(2)],
-  build() {},
+  id: 'heap', file: 'Trash', x: 0, z: 0, rx: 112, rz: 112, land,
+  paint(x, z, y, steep) {
+    const r = outAt(x, z)
+    if (r > 90 || river(x, z).d < 14) return null
+    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.93, 0.91, 0.88] }
+    // It lies thicker the higher one gets.
+    const snow = hills(x / 7, z / 7, 43) * 0.6 + hills(x / 3, z / 3, 44) * 0.4
+    if (snow > 0.62 - (y - 8) * 0.035) return { floor: 'paper', tint: [0.97, 0.95, 0.9] }
+    return { floor: 'paper', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.8).tint }
+  },
+  roads: [wide, gully, tea],
+  Over: lazy(() => import('./gateview')), covers,
+  *build(site: Site) {
+    site.spot('foot', 0, 98, 90 * deg)
+    site.spot('heap', 0, 98, 90 * deg)
+    site.spot('view', -12, 30, -70 * deg)
+    site.spot('roll', 3, 27, -10 * deg)
+    site.spot('land', 62, -22.6, 180 * deg)
+    site.spot('terrace', -26, -20, 250 * deg)
+    site.spot('top', -1, -6.4, 180 * deg, 73.8)
+    site.spot('pad', 0, -90, -90 * deg)
+    site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
+    folder(site)
+    sketch(site)
+    screen(site)
+    pads(site)
+    tape(site)
+    yield
+    yield* strata(site)
+    yield* basket(site)
+    ramp(site)
+    down(site)
+  },
 }

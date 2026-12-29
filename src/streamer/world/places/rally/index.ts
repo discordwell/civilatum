@@ -1,15 +1,27 @@
-import { mix, rise } from '../../land/noise'
-import type { Place, Road } from '../../types'
+import type { Place, Road, Spot } from '../../types'
+import { land, paint } from './land'
+import { buildTrack } from './track'
+import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
 
-const track: Road = {
-  id: 'track', wide: 11, loop: true, steep: 7, paint: { floor: 'road', tint: [0.42, 0.44, 0.55] },
-  points: [[188, 64], [228, 56], [264, 70], [276, 102], [252, 124], [262, 152], [238, 172], [206, 160], [206, 130], [180, 118], [166, 92]],
-}
+const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
+const bank = (x: number, z: number) => bankAt(trackNear(x, z).s)
+/** The road in three pieces, each as wide as it is. Between them lie the giant cone and the gap (track.ts). */
+const roads: readonly Road[] = [
+  { id: 'rally.after', wide: 13, paint: blue, steep: 14, bank, points: stretch(GAP.to + 24, 400) },
+  { id: 'rally.under', wide: 11, paint: blue, reach: 5, points: stretch(400, 535) },
+  { id: 'rally.home', wide: 14, paint: blue, bank, points: stretch(535, TUNNEL.mouth - 1) },
+]
 
-/** cone rally: the race track in its hollow, so that one sees all of it from the ring road. The ducks still race. */
+const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
+
+/** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rally: Place = {
-  id: 'rally', file: 'cone rally', x: 218, z: 112, rx: 78, rz: 78,
-  land: (x, z, y) => (y < 0 ? y : mix(3.4, y, rise(0.5, 1.05, Math.hypot((x - 222) / 72, (z - 114) / 70)))),
-  roads: [track],
-  build() {},
+  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 108, land, paint, roads,
+  build(site) {
+    buildTrack(site)
+    site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
+    site.spot('start', ...flat(trackAt(-16, 3)))
+    site.spot('view', 212, 107, 0.1)
+    site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+  },
 }

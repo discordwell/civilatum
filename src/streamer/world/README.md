@@ -1,10 +1,51 @@
 # Building a place
 
-`?game=streamer&only=world` runs. `F` lets the eye fly, `M` is the map, `R` begins again; the corner button has the rest.
+`?game=streamer&only=world` is the island. `F` lets the eye fly (W A S D, Q, E, drag to look), `M` is the map with every spot's name, `R` begins again, and the button in the corner has maps, spots, styles, the autopilot and how finished each place is.
 
-- Your place is `places/<id>/index.ts`: its rectangle, the shape of its land (`land`), what the ground is (`paint`), its `roads`, and `build(site)`.
-- A road is a line of points and a width (`Road`). It is smoothed, dug in and painted by itself, and becomes a bridge over water.
-- In `build`: `site.put(prop, x, z, { yaw, size, tint })` for what is there many times, `site.draw(sink => ...)` for what is there once, `site.loose`, `site.actor`, `site.spot`, `site.way`.
-- x east, z south, metres. A thing faces +x. `yaw` 0 looks east, `Math.PI / 2` north. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road.
-- To look at it: `b serve`, then `b play <you>`: `open <address>/?game=streamer&only=world&still=1&bare=1 1054x593`, `run 3000`, `js world.look('<place>')`, `shot`, `js world.map()`, `shot`,
-  `js world.goto('<place>')`, `js world.run(600, 'wd')`, `shot`. In Node: `buildNow(MAPS.island)`.
+**Ten minutes to a place of your own.** Copy this to `places/<id>/index.ts`, add it to the list in `places/index.ts`, and look at it.
+
+```ts
+import { box, hex } from '../../../deadwatch/ending/mesh'
+import type { Place, Prop } from '../../types'
+
+const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55)) }
+export const yard: Place = {
+  id: 'yard', file: 'yard_final', x: 60, z: 122, rx: 24, rz: 20,
+  land: (x, z, y) => y + 1,                                          // the island's height comes in, yours goes out
+  paint: () => ({ floor: 'dirt' }),                                  // null leaves the island's
+  roads: [{ id: 'yard.lane', wide: 5, points: [[76, 157], [66, 138], [58, 124]] }],
+  build(site) {
+    for (let i = 0; i < 5; i++) site.put(crate, 52 + i * 3, 116, { yaw: i })
+    site.spot('view', 60, 134, Math.PI / 2)
+  },
+}
+```
+
+- **Directions:** x east, z south, y up, metres. A thing faces +x; `yaw` 0 looks east, `Math.PI / 2` north. The sea is y = 0.
+- **Ground:** your `land` runs into the island's over the last 14 m of the rectangle. Within 182 m of the middle the ring road rules, whatever a rectangle says. NaN is a hole: every 2 m square that touches such a point is open.
+  Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land.
+- **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
+  becomes a bridge over water. `wides` and `banks` change it from point to point.
+- **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
+  plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
+- **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
+
+**Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:60,30,170,60,5,120`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
+`world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
+
+**What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow (`world.cost()`). `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. The whole island is built in under 1.5 s.
+
+## What every place uses (`isle/`)
+
+- **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 3 m and
+  slower than 10 m/s, sits on top of the hats and points along the roads to the spot `to` (by itself, from the net of roads). `draw(sink, pose)` draws him in the origin, looking along +x; `isle/pose.ts` says what is in `pose` and `isle/people/granny.ts`
+  is an example. `want(sink)` is the picture in his bubble. A rule of his own for getting on: `boards(me, s, w, far)`. Something of his own while he waits: `step`. `brought(s, 'grandma')` says whether she is there.
+- **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
+- **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
+- **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. The moment `machine` with `what` the game asks the window to open it.
+- **The gate:** the ring sets the six folders up. A folder elsewhere: `gate(site, name, x, z, yaw, tint)`.
+- **Out of the sky:** `fallIn(s, x, z)` from `isle/sky.ts`: 180 m above that point, six seconds, steered; he leaves a hole in his shape. For whoever falls out of the world.
+- **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`.
+- **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
+- **On arriving:** the card with your `file` on it comes by itself, once.
+- **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.

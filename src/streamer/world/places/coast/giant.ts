@@ -1,0 +1,251 @@
+import { add, atIn, dot, sub, turned, within, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { mix, rise } from '../../land/noise'
+import { say } from '../../ride/moments'
+import { toQuat } from '../../ride/turns'
+import type { Actor, Rail, State, Wheel } from '../../types'
+import { clack, flockOf } from './flock'
+import { BODY, EYE, EYES, HEAD, HINGE, JAW, LEGS, PUPIL, TONGUE, bulge, neck } from './giantbody'
+import { DOCK, ROCK } from './plan'
+
+// The lighthouse. It is a flamingo like all the others, only somebody knocked. Tock: its head stops going round. It bends
+// down, lays its open beak on the planks and looks at him. Whoever rolls in is lifted up, tossed and caught on its nose,
+// and from there it goes down its neck, over its back and off its tail into the sea.
+
+export const GIANT = 'coast.giant'
+/** Its own frame: it looks south, over the pier. */
+const G: Frame = turned([ROCK.x, ROCK.y - 0.1, ROCK.z + 1], -Math.PI / 2)
+type P2 = readonly [number, number]
+interface Pose { neck: readonly P2[]; pitch: number; jaw: number }
+
+const UP: Pose = { neck: [[5.2, 14.3], [5.9, 16.3], [5.5, 18.4], [4.5, 20.4], [4.1, 22.4], [4.6, 24.3], [5.9, 25.3]], pitch: 0, jaw: 0 }
+const DOWN: Pose = { neck: [[5.2, 14.3], [8.0, 14.2], [8.4, 11.2], [5.4, 9.1], [2.9, 7.0], [1.9, 4.6], [2.7, 2.6]], pitch: 0.47, jaw: 1.02 }
+const HIGH: Pose = { neck: [[5.2, 14.3], [6.6, 16.2], [8, 18.2], [9.3, 20.2], [10.6, 22.2], [12, 24], [13.6, 25.4]], pitch: 0.73, jaw: 0 }
+const blend = (a: Pose, b: Pose, u: number): Pose => ({
+  neck: a.neck.map((p, i): P2 => [mix(p[0], b.neck[i]![0], u), mix(p[1], b.neck[i]![1], u)]), pitch: mix(a.pitch, b.pitch, u), jaw: mix(a.jaw, b.jaw, u) })
+
+/** Seconds: it holds its breath, bends, takes him in, lifts him, tosses him, and goes back up. */
+const T = { hush: 1.1, bend: 2.5, scoop: 0.6, lift: 3.3, toss: 0.8, look: 2.4, rise: 3.2 }
+/** Once round. */
+const ROUND = 9
+/** Where he stands on its nose, in the frame of its head. */
+const NOSE: V3 = [8.55, 1.5, 0]
+
+export interface Giant {
+  mode: 'idle' | 'hush' | 'bend' | 'wait' | 'scoop' | 'lift' | 'toss' | 'top' | 'slide' | 'rise'
+  since: number
+  tick: number
+  /** Where the head was in its round when it stopped. */
+  turn: number
+  him: V3
+  /** Where he came in, and where he was when he was tossed. */
+  from: V3
+  /** The last horn. */
+  horn: number
+  /** How often it has carried him. */
+  times: number
+}
+const secs = (me: Giant, tick = me.tick): number => (tick - me.since) / 60
+const TAU = Math.PI * 2
+
+function poseOf(me: Giant): Pose {
+  const t = secs(me)
+  switch (me.mode) {
+    case 'bend': {
+      const u = rise(0, T.bend, t)
+      // It opens its beak on the way down.
+      return { ...blend(UP, DOWN, u), jaw: DOWN.jaw * rise(T.bend * 0.45, T.bend * 0.95, t) }
+    }
+    case 'wait': return { ...DOWN, pitch: DOWN.pitch + Math.sin(t * 1.7) * 0.012 }
+    case 'scoop': return DOWN
+    case 'lift': {
+      const u = rise(0, T.lift, t)
+      const p = blend(DOWN, HIGH, u)
+      return { ...p, pitch: p.pitch - Math.sin(u * Math.PI) * 0.25, jaw: mix(DOWN.jaw, 0.62, u) }
+    }
+    case 'toss': return { ...HIGH, jaw: 0.62 * Math.max(0, 1 - t / 0.16) - (t > 0.16 ? 0 : 0) }
+    case 'top': case 'slide': {
+      const sway = me.mode === 'top' ? Math.sin(t * 1.3) * 0.02 : 0
+      return { ...HIGH, pitch: HIGH.pitch + sway }
+    }
+    case 'rise': {
+      const u = rise(0, T.rise, t)
+      return { ...blend(me.from[1] > 12 ? HIGH : DOWN, UP, u), jaw: (me.from[1] > 12 ? 0 : DOWN.jaw) * (1 - rise(0, 0.8, t)) }
+    }
+    default: return UP
+  }
+}
+/** How far its head has turned on its neck. */
+const turnOf = (me: Giant): number => (me.mode === 'idle' ? (me.turn + (me.tick - me.since) / 60 / ROUND * TAU) % TAU
+  : me.mode === 'hush' || me.mode === 'bend' ? short(me.turn) * (1 - rise(0, me.mode === 'hush' ? 0.35 : 0.01, secs(me))) : 0)
+const short = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+
+interface Set { points: V3[]; head: Frame; jaw: Frame }
+function setOf(me: Giant): Set {
+  const p = poseOf(me)
+  const a = turnOf(me)
+  const [hx] = p.neck[3]!
+  const [c, n] = [Math.cos(a), Math.sin(a)]
+  // Everything above the middle of the neck goes round.
+  const spin = ([x, y]: P2, k: number): V3 => (k <= 3 || !a ? [x, y, 0] : [hx + (x - hx) * c, y, -(x - hx) * n])
+  const points = p.neck.map(spin)
+  const head = within(G, { ...turned(points[6]!, a, 0, p.pitch) })
+  const jaw = within(head, turned(HINGE, 0, 0, -p.jaw))
+  return { points, head, jaw }
+}
+
+const along = (line: readonly V3[], u: number): V3 => {
+  const f = Math.max(0, Math.min(line.length - 1.001, u * (line.length - 1)))
+  const i = Math.floor(f)
+  return [0, 1, 2].map((k) => mix(line[i]![k]!, line[i + 1]![k]!, f - i)) as unknown as V3
+}
+
+/** The way down, as it is with its head up there: own metres ahead and up. */
+const SLIDE: readonly P2[] = [[19.0, 32.4], [17.6, 31.5], [15.9, 30.9], [13.9, 30.5], [12.2, 28.9], [10.9, 26.2], [9.6, 23.4], [8.1, 20.8], [6.0, 18.6], [3.0, 17.2], [-1, 16.85],
+  [-5.5, 16.5], [-9.4, 15.9], [-12.2, 16.3], [-13.9, 17.2]]
+export const NECK: Rail = { id: 'coast.neck', kind: 'slide', points: SLIDE.map(([x, y]) => atIn(G, [x, y, 0])), reach: 0.01, speed: 90 }
+
+/** The middle of its head, on the map. */
+export const crownOf = (me: Giant): V3 => atIn(setOf(me).head, [2.7, 1, 0])
+
+const go = (me: Giant, mode: Giant['mode']): void => {
+  me.mode = mode
+  me.since = me.tick
+}
+
+export const giant: Actor<Giant> = {
+  id: GIANT, at: [ROCK.x, 2, ROCK.z], wakes: 1200, seen: 1200,
+  begin: () => ({ mode: 'idle', since: 0, tick: 0, turn: 0, him: [0, 0, 0], from: [0, 0, 0], horn: 0, times: 0 }),
+  step(me, s) {
+    me.tick = s.tick
+    const r = s.ride
+    me.him = s.fall ? s.fall.him.at : [r.at[0], r.at[1] + 2.4, r.at[2]]
+    const f = flockOf(s)
+    const t = secs(me)
+    const onDock = r.at[2] < DOCK.top && r.at[2] > DOCK.end - 1 && Math.abs(r.at[0] - DOCK.x) < 7 && r.at[1] > 1.5
+    const far = Math.hypot(r.at[0] - ROCK.x, r.at[2] - ROCK.z)
+    switch (me.mode) {
+      case 'idle':
+        // Knocked just now; or he comes back while they all still lie there.
+        if (f?.row.tock && (s.tick - f.row.tock < 30 || (onDock && far < 34))) {
+          me.turn = (me.turn + t / ROUND * TAU) % TAU
+          go(me, s.tick - f.row.tock < 30 ? 'hush' : 'bend')
+        }
+        break
+      case 'hush':
+        if (t < T.hush) break
+        me.turn = 0
+        go(me, 'bend')
+        say(s, 'creak', 3, me.him)
+        break
+      case 'bend':
+        if (t < T.bend) break
+        go(me, 'wait')
+        say(s, 'plonk', 3, atIn(setOf(me).jaw, TONGUE[0]!))
+        if (f) clack(s, f)
+        break
+      case 'wait': {
+        const tip = atIn(setOf(me).jaw, TONGUE[1]!)
+        const near = Math.hypot(r.at[0] - tip[0], r.at[2] - tip[2])
+        if (!s.fall && !s.rail && !s.held && r.kind === 'wheel' && onDock && near < 2.3) {
+          me.from = r.at
+          s.held = GIANT
+          go(me, 'scoop')
+          say(s, 'gulp', 2, tip)
+        } else if (far > 62 || (t > 25 && !onDock)) {
+          me.from = [0, 0, 0]
+          go(me, 'rise')
+        }
+        break
+      }
+      case 'scoop': case 'lift': case 'toss': case 'top':
+        if (r.kind === 'wheel') carry(me, s, r, t)
+        break
+      case 'slide':
+        if (s.rail?.id === NECK.id) break
+        me.from = [0, 20, 0]
+        if (t > 1.5) go(me, 'rise')
+        break
+      case 'rise':
+        if (t < T.rise) break
+        me.turn = 0
+        go(me, 'idle')
+    }
+  },
+  heard(me, s) {
+    if (s.tick - me.horn < 150) return
+    me.horn = s.tick
+    say(s, 'shiphorn', 4, atIn(G, [9, 26, 0]))
+  },
+  body: () => [{ shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }],
+  copies(me) {
+    const { head, jaw } = setOf(me)
+    const horn = me.tick - me.horn < 100 && me.horn ? Math.sin(((me.tick - me.horn) / 100) * Math.PI) ** 0.4 * 0.5 : 0
+    const low = horn ? within(jaw, turned([0, 0, 0], 0, 0, -horn)) : jaw
+    const eyes = EYES.map((e) => {
+      const f = within(head, e)
+      const d = sub(me.him, f.o)
+      const long = Math.hypot(...d) || 1
+      const [x, y] = me.mode === 'idle' ? [0, 0] : [dot(d, f.x) / long, dot(d, f.y) / long]
+      const k = Math.min(1, 1 / (Math.hypot(x, y) || 1)) * (EYE - 0.6)
+      return { ...f, o: add(add(add(f.o, f.x, x * k), f.y, y * k), f.z, bulge(Math.hypot(x, y) * k)) }
+    })
+    return [{ prop: BODY, at: twelve([G]), n: 1 }, { prop: HEAD, at: twelve([head]), n: 1 }, { prop: JAW, at: twelve([low]), n: 1 }, { prop: PUPIL, at: twelve(eyes), n: 2 }]
+  },
+  draw(me, sink) {
+    neck(sink, G, setOf(me).points)
+  },
+}
+const twelve = (f: readonly Frame[]): Float32Array => Float32Array.from(f.flatMap(({ o, x, y, z }) => [...o, ...x, ...y, ...z]))
+
+/** From the planks into its beak, up, over, onto its nose. It moves him; he only holds on. */
+function carry(me: Giant, s: State, r: Wheel, t: number): void {
+  if (s.held !== GIANT) {
+    me.from = [0, 20, 0]
+    return go(me, 'rise')
+  }
+  const { head, jaw } = setOf(me)
+  const seat = atIn(jaw, TONGUE.at(-1)!)
+  const put = (at: V3, v: number, up: V3): void => {
+    r.turn += v / 60
+    Object.assign(r, { at, v: 0, side: 0, vy: 0, air: 0, lean: r.lean * 0.9, leanV: 0, yaw: Math.PI / 2, up, crouch: 0, danger: 0, trouble: 0, stuck: 0, wet: 0, floor: 'rubber' })
+  }
+  if (me.mode === 'scoop') {
+    const u = rise(0, T.scoop, t)
+    const on = atIn(jaw, along(TONGUE, Math.max(0, u * 1.25 - 0.25)))
+    const k = Math.min(1, u * 4)
+    put([mix(me.from[0], on[0], k), mix(me.from[1], on[1], k), mix(me.from[2], on[2], k)], 7 * (1 - u * 0.8), k < 1 ? [0, 1, 0] : jaw.y)
+    if (t >= T.scoop) go(me, 'lift')
+  } else if (me.mode === 'lift') {
+    put(seat, 0, upright(jaw.y))
+    if (t < T.lift) return
+    me.from = seat
+    go(me, 'toss')
+    say(s, 'toss', 3, seat)
+  } else if (me.mode === 'toss') {
+    const u = Math.min(1, t / T.toss)
+    const to = atIn(head, NOSE)
+    put([mix(me.from[0], to[0], u), mix(me.from[1], to[1], u) + Math.sin(u * Math.PI) * 3.4, mix(me.from[2], to[2], u)], 9, [0, 1, 0])
+    r.air = 10
+    if (u < 1) return
+    me.times++
+    go(me, 'top')
+    say(s, 'plop', 2, to)
+    const f = flockOf(s)
+    if (f) clack(s, f)
+  } else {
+    put(atIn(head, NOSE), 0, [0, 1, 0])
+    r.lean = Math.sin(t * 2.3) * 0.05
+    if (t < T.look || s.input.drive <= 0) return
+    s.held = null
+    s.rail = { id: NECK.id, along: 0, v: 2.5, back: false, since: s.tick, off: [0, 0, 0] }
+    say(s, 'rail', 4, r.at, 1, NECK.id)
+    go(me, 'slide')
+  }
+}
+/** Half way to upright: he balances. */
+const upright = (y: V3): V3 => {
+  const v: V3 = [y[0] * 0.4, y[1] * 0.4 + 0.6, y[2] * 0.4]
+  const l = Math.hypot(...v)
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+void toQuat

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
+import { painter as paint } from './draw'
 import { lens } from './land/lens'
-import { plain } from './land/plain'
 import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
+import './isle/isle.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -17,30 +18,35 @@ export interface Lever {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, more, him, still = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: Look
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
+  /** And how it draws him, if not as hero/ does (Game.hero). */
+  him?: (sink: Sink, s: State, shot: Shot) => void
   /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, more, still })
-  now.current = { frame, eye, look, more, still }
+  const now = useRef({ frame, eye, look, more, him, still })
+  now.current = { frame, eye, look, more, him, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Sink()
     let canvas = document.createElement('canvas')
-    let painter = plain(canvas)
+    let painter = paint(canvas)
+    // Strokes and maps are made bit by bit before the first picture.
+    let warming: Generator<void> | null = painter.warm(world, now.current.look.style)
     let id = 0
     let [asked, last] = [false, 0]
+    let over: Shot | null = null
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -49,7 +55,8 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
     const lost = () => {
       const old = canvas
       canvas = document.createElement('canvas')
-      painter = plain(canvas)
+      painter = paint(canvas)
+      warming = painter.warm(world, now.current.look.style)
       start()
       old.remove()
     }
@@ -61,15 +68,26 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, look, more } = now.current
+      const { frame, eye, look, more, him } = now.current
       const s = frame(time)
+      // A place has laid its own picture over all of it (places/heap: the climb).
+      if (over && world.map.places.some((p) => p.covers?.(s))) {
+        show({ s, shot: over })
+        return over
+      }
       const from = eye(world, s, w / h)
-      const hero = live(sink, world, s, lens(from, w, h), more)
-      const shot = painter.draw(world, s, from, sink, hero, { ...look, calm: look.calm ?? calm.matches })
-      if (shot) show({ s, shot })
+      const hero = live(sink, world, s, lens(from, w, h), more, him)
+      const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
+      if (shot) show({ s, shot: (over = shot) })
       return shot
     }
     const loop = (time: number) => {
+      const until = performance.now() + 10
+      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming) {
+        id = requestAnimationFrame(loop)
+        return
+      }
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)
@@ -79,7 +97,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       id = requestAnimationFrame(loop)
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => painter.cost() }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
@@ -89,5 +107,10 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       if (lever) lever.current = null
     }
   }, [world, lever])
-  return <div className="world-view" ref={box}>{shown && children?.(shown.s, shown.shot)}</div>
+  return <div className="world-view" ref={box}>
+    {shown && <Suspense fallback={null}>
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
+    </Suspense>}
+    {shown && children?.(shown.s, shown.shot)}
+  </div>
 }
