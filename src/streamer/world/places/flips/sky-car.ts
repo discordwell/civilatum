@@ -98,14 +98,19 @@ function ride(me: SkyCarState, s: State): void {
   const f = frame(me)
   const roof = atIn(f, [0, ROOF, 0])
   const [dx, dz] = [r.at[0] - roof[0], r.at[2] - roof[2]]
-  const over = Math.abs(dx) < 2.6 && Math.abs(dz) < 1.8
+  // Along the car, and across it.
+  const [u, v] = [dx * f.x[0] + dz * f.x[2], dx * f.z[0] + dz * f.z[2]]
+  const over = Math.abs(u) < 2.7 && Math.abs(v) < 1.8
   if (!over || s.fall || s.held || r.kind !== 'wheel') return void (me.on = 0)
   if (me.on) {
     if (r.vy > 3 || r.air > 6) return void (me.on = 0)
     me.over *= 0.82
     me.turned += ROUND
-    const [c, n] = [Math.cos(ROUND), Math.sin(ROUND)]
-    r.at = [SPOT[0] + dx * c + dz * n, roof[1] + me.over, SPOT[1] - dx * n + dz * c]
+    // Just up there he finds his feet in its middle; after that it is his own business.
+    const k = s.tick - me.on < 60 ? 0.95 : 1
+    const [c, n] = [Math.cos(ROUND) * k, Math.sin(ROUND) * k]
+    const now = atIn(frame(me), [0, ROOF, 0])
+    r.at = [now[0] + dx * c + dz * n, now[1] + me.over, now[2] - dx * n + dz * c]
     Object.assign(r, { vy: 0, air: 0, yaw: wrap(r.yaw + ROUND) })
     s.odd = { ...s.odd, sure: false }
     return
@@ -115,7 +120,8 @@ function ride(me: SkyCarState, s: State): void {
   const top = Math.abs(rises(me)) < 9
   if (off > (top ? 3.4 : 1.5) || off < -0.9 || f.y[1] < 0.9 || (!top && r.vy - rises(me) > 1)) return
   me.on = s.tick
-  me.over = off
+  // Never in it, or the roof would push him off to its side.
+  me.over = Math.max(0, off)
   Object.assign(r, { vy: 0, air: 0, v: r.v * 0.4, side: 0, help: 30 })
   say(s, 'roof', 5, r.at, 1, skyCar.id)
 }

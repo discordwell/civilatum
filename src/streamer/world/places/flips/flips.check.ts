@@ -52,6 +52,12 @@ watch('floor, cheese from 6 m', [170, 0, -161], 0, 'wheel', 6, () => ({}), (s) =
 watch('loop, cheese from the deck', [138, 9, LOOP.z0], 0, 'wheel', 12, () => W)
 watch('loop, cheese, too slow', 'flips.loop', 0, 'wheel', 12, () => W)
 watch('pipe, cheese', [PIPE.x0 + 20, 0, PIPE.z], -N, 'wheel', 30, () => W)
+// He crouches along the bottom and lets go in the bend, and always goes the way he is rolling.
+watch('pipe, cheese, pumped', [PIPE.x0 + 20, 0, PIPE.z], -N, 'wheel', 40, (s) => {
+  const r = s.ride
+  const [off, goes] = [Math.abs(r.at[2] - PIPE.z), (r.at[2] - PIPE.z) * r.v * -Math.sin(r.yaw)]
+  return { drive: r.v >= 0 ? 1 : -1, jump: off < 5.5 || goes < 0 }
+})
 watch('seesaws, cheese, fast', [SEESAWS[1].x - 10.5, 0, SEESAW.z], 0, 'wheel', 12, () => W)
 watch('seesaws, cheese, slowly', [SEESAWS[1].x - 9, 0, SEESAW.z], 0, 'wheel', 12, (s) => ({ drive: s.ride.v < 2.5 ? 1 : 0 }))
 watch('seesaw, the anvil', [SEESAWS[0].x + 12, 0, SEESAW.z], Math.PI, 'wheel', 8, () => W)

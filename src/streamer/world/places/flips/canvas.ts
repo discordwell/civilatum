@@ -21,8 +21,8 @@ export const THROWS = {
   deep: 1.8, holds: 15,
   /** Space let go so many ticks round the touch gives this much more. */
   late: 9, more: 1.2,
-  /** He alone gets this much of it: he comes to rest in the end. */
-  light: 0.82,
+  /** He alone gets this much of it, out of the car and off the cheese: he comes to rest in the end, and off the cheese soon. */
+  light: 0.82, soon: 0.5,
   /** So much more it leans after each touch, on the cheese. */
   tips: 1.4,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
@@ -111,7 +111,7 @@ export const canvas: Actor<CanvasState> = {
       const { at: [x, y, z], v } = it
       if (v[1] > -2.5 || !inCanvas(x, z) || y - r + v[1] / 60 > TOP + 0.02 || y < TOP - 0.5) continue
       it.at = [x, TOP + r, z]
-      it.v = [v[0] * 0.96, Math.min(THROWS.most, -v[1] * me.gives * THROWS.light), v[2] * 0.96]
+      it.v = [v[0] * 0.96, Math.min(THROWS.most, -v[1] * me.gives * (s.ride.kind === 'car' ? THROWS.light : THROWS.soon)), v[2] * 0.96]
       dent(me, x, z, -v[1] * 0.6, s.tick)
       say(s, 'trampoline', 2, it.at, clamp(-v[1] / 24), it === s.fall.him ? 'him' : 'cheese')
     }
