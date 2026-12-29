@@ -1,25 +1,19 @@
 import { add, box as solidBox, hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { greenPad } from '../../../roll/props/summit'
+import { find } from '../../isle/finds'
 import { mix, rise } from '../../land/noise'
 import { STUFF, type Place, type Site } from '../../types'
 import { bricks, red } from './bricks'
 import { flat } from './flat'
+import { greenThing } from './green'
 import { PLATE, slab, TOP } from './ground'
-import { houseFront, sunDisc, town, wall, wallFlat, water, type Cloth } from './rooms'
-import { title } from './title'
+import { lane, LANE } from './lane'
+import { houseFront, sunDisc, town, wall, wallFlat, water } from './rooms'
+import { title } from './letters'
+import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
+import { sharkActor } from './shark'
+import { arrow } from './tidy'
 
 // CAR GAME (1): the grey plate with its studs. Everything begins here.
-
-export const NORTH = Math.PI / 2
-export const START = { x: 0, z: 268, yaw: NORTH } as const
-export const TITLE = { x: 6, z: 246 } as const
-export const SEA: Cloth = { id: 'plate.water', x0: -60, x1: 10, z0: 210.5, z1: 218.5 }
-export const PAD = { x: 12, z: 196 } as const
-export const WALL = { x: 24, z: 218 } as const
-/** The way over WATER: up to the edge of the gap, over it, and down again. */
-export const LANE = { x: 0, wide: 5, high: 1.5, from: 230, edge: 218, far: 211, to: 199 } as const
-const STAIRS = { x0: -30, x1: -14, z: 226, wide: 5, steps: 10 } as const
-const RING = { x: -35, z: 248, r: 20 } as const
 
 /** A smooth slope of toy brick, rising from z0 to z1 (y0 to y1), `wide` round x. */
 function slope(site: Site, x: number, wide: number, [z0, y0]: readonly [number, number], [z1, y1]: readonly [number, number]): void {
@@ -37,29 +31,24 @@ function slope(site: Site, x: number, wide: number, [z0, y0]: readonly [number, 
   site.draw((s) => shape(s, TOP), { solid: true, floor: 'rubber', seen: 500 })
 }
 
-/** The house fronts stand on a circle, each across it; bump the first and roll along outside while they fall. */
-export const HOUSES_AT = Array.from({ length: 11 }, (_, i) => {
-  const a = ((41 + i * 17.5) * Math.PI) / 180
-  // Its front looks back along the way they fall.
-  return { x: RING.x + Math.cos(a) * RING.r, z: RING.z + Math.sin(a) * RING.r, yaw: Math.atan2(Math.cos(a), Math.sin(a)) }
-})
-
 export const plate: Place = {
   id: 'plate', file: 'CAR GAME (1)', x: 0, z: 235, rx: 78, rz: 60,
   // The grass comes up to a hand below the plate; in the south the ground falls away under it, to a strip of beach.
   land: (x, z, y) => mix(mix(TOP - 0.3, y, rise(66, 78, Math.abs(x)) * 0.6), Math.min(y, 1.1 - rise(280, 294, z) * 1.3), rise(272, 279, z)),
-  paint: (x, z) => (z > 273 ? { floor: 'sand', tint: [0.98, 0.88, 0.64] } : null),
+  paint: (x, z) => (z > 273 ? { floor: 'sand', tint: [0.98, 0.88, 0.64] } : Math.abs(x) < 66 && z > 189 ? { floor: 'dirt' } : null),
   light: { sun: [0.45, 0.75, 0.5] },
   *build(site) {
     slab(site, PLATE)
     yield
-    title(site, TITLE.x, TITLE.z, NORTH)
+    const stand = title(site, TITLE.x, TITLE.z, NORTH)
     slope(site, LANE.x, LANE.wide, [LANE.from, TOP], [LANE.edge, TOP + LANE.high])
     slope(site, LANE.x, LANE.wide, [LANE.to, TOP], [LANE.far, TOP + LANE.high])
+    site.actor(lane)
     water(site, SEA)
+    site.actor(sharkActor(SEA, LANE.x))
     wall(site, WALL.x, WALL.z, NORTH)
     yield
-    site.draw((s) => greenPad(s, turned([PAD.x, TOP, PAD.z], 0)), { solid: true, floor: 'plate' })
+    greenThing(site, PAD.x, PAD.z)
 
     const { x0, x1, z, wide, steps } = STAIRS
     for (let i = 0; i < steps; i++) {
@@ -77,7 +66,8 @@ export const plate: Place = {
       for (const k of [200, 204]) s.quad([-30, TOP, k], [-14, TOP, k], [-14, TOP, k], [-30, TOP + 3, k], [0, 0, k === 200 ? -1 : 1], hex(0xc81d30), STUFF.gloss)
     }, { solid: true, floor: 'rubber', seen: 500 })
     yield
-    town(site, 'plate.town', HOUSES_AT, { back: 25 })
+    town(site, 'plate.town', HOUSES_AT)
+    site.actor(arrow({ title: stand, isBox: (w, i) => w.loose[i].kind.id.startsWith('box '), houses: HOUSES_AT.map((_, i) => `plate.town.${i}`), middle: [WALL.x - 6, TOP, 232] }))
     site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.asin(5 / 14), back: 8,
       door: { wide: 3.4, high: 4.6 }, draw: (s) => houseFront(s, 12, 14, 'TALL HOUSE', 0, { wide: 3.4, high: 4.6 }) }))
     const todo: V3 = [-54, TOP, 200]
@@ -90,6 +80,7 @@ export const plate: Place = {
     site.draw((s) => solidBox(s, turned([11, TOP + 1.6, 228], NORTH), [0.8, 1.6, 0.9], hex(0x3a3550)), { solid: true })
 
     site.spot('gate', 0, 186, -NORTH)
+    find(site, 'box', LANE.x, 203, { y: TOP + 0.5, abs: true })
     site.spot('view', 0, 266, NORTH)
     site.spot('land', -50, 214.5, 0, TOP)
     site.spot('duckling', WALL.x, WALL.z, NORTH, TOP)

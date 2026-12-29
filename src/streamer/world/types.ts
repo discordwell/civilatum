@@ -443,7 +443,16 @@ export interface Fall {
   wet: boolean
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
-export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
+export interface Loose {
+  i: number
+  at: V3
+  q: Quat
+  v: V3
+  w: V3
+  quiet: number
+  /** Somebody carries it, or it flies by his hand: nothing touches it, and it stays where he puts it. By places/plate. */
+  held?: boolean
+}
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
 
