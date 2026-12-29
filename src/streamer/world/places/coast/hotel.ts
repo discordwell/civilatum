@@ -64,9 +64,9 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
   const flats = FLAT.map(([x, high]) => ({ x, high, y: site.land(x, LANE) }))
   const towel = board('RESERVED', 'paper', { post: 0, high: 0.17, wide: 1.3 })
   for (const { at } of seats) {
-    // Its back is a wall; the towel hangs over it, for whoever comes from the land.
+    // Its back is a wall; the towel hangs straight down from its upper edge, for whoever comes from the land.
     site.draw((s) => box(s, turned([at[0], at[1] + 1.2, at[2] + 0.95], NORTH, 0, 0.5), [0.1, 1.1, 0.8], white), { solid: 'only', floor: 'cloth' })
-    site.put(towel, at[0], at[2] + 1.27, { y: 1.65, yaw: -NORTH, tilt: [0, 0.42] })
+    site.put(towel, at[0], at[2] + 1.1, { y: 1.8, yaw: -NORTH, tilt: [0, 0.05] })
   }
   for (const { x, y } of flats) site.draw((s) => bed(s, turned([x, y, LANE], 0)), { seen: 260 })
   stand(site)

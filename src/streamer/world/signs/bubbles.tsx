@@ -48,18 +48,20 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot), card = null }: { s
     const up = shot.see([t.at[0], t.at[1] + 1, t.at[2]]), big = p && up && !out ? Math.min(shot.h * 0.4, Math.hypot(up.x - p.x, up.y - p.y)) : 0
     const head: Box | null = big ? { x: mouth.x - big * 0.5, y: mouth.y - big * 0.6, w: big, h: big } : null
     const k = held.current.get(t.who)
-    return { t, w, h, mouth, out, head, x: k && k.tick === t.tick ? k.x : mouth.x - w * 0.3, y: k && k.tick === t.tick ? k.y : mouth.y - h - high * 3.2, box: { x: 0, y: 0, w, h } as Box }
+    // Over his head; beside the picture's edge lower down, where nobody's face is.
+    const over = out === 'left' || out === 'right' ? high * 1.5 : -h - high * 3.2
+    return { t, w, h, mouth, out, over, head, x: k && k.tick === t.tick ? k.x : mouth.x - w * 0.3, y: k && k.tick === t.tick ? k.y : mouth.y + over, box: { x: 0, y: 0, w, h } as Box }
   })
   for (let round = 0; round < 24; round++) {
     boxes.forEach((b, i) => {
       // Back towards its owner, away from the others, from his head and from the streamer's face.
       b.x += (b.mouth.x - b.w * 0.35 - b.x) * 0.06
-      b.y += (b.mouth.y - b.h - high * 3.2 - b.y) * 0.06
+      b.y += (b.mouth.y + b.over - b.y) * 0.06
       const push = (o: Box, only: number) => {
         const [dx, dy] = [b.x + b.w / 2 - o.x - o.w / 2, b.y + b.h / 2 - o.y - o.h / 2]
         const [px, py] = [(b.w + o.w) / 2 + 6 - Math.abs(dx), (b.h + o.h) / 2 + 6 - Math.abs(dy)]
         if (px <= 0 || py <= 0) return
-        if (px < py) b.x += Math.sign(dx || i - 0.5) * px * only
+        if (px < py && !b.out) b.x += Math.sign(dx || i - 0.5) * px * only
         else b.y += (dy > 0 ? 1 : -1) * py * only
       }
       boxes.forEach((o, j) => { if (o !== b) push(o, j < i ? 0.7 : 0.35) })

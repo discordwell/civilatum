@@ -73,7 +73,7 @@ type Maker = (a: Ask) => Drawn
 /** How high the middle of something `h` high is: over its foot, or without one at the origin. */
 const mid = (a: Ask, h: number) => (a.post ? a.post + h / 2 : 0)
 /** A stick in the ground, `x` to the right, behind what hangs on it. */
-const stick = (s: Sink, high: number, x = 0, lean = 0) => box(s, move(tip(face(0, -0.06, -x), lean), 0, high / 2), [0.065, high / 2, 0.05], lath, STUFF.wood)
+const stick = (s: Sink, high: number, x = 0, lean = 0, back = 0.06) => box(s, move(tip(face(0, -back, -x), lean), 0, high / 2), [0.065, high / 2, 0.05], lath, STUFF.wood)
 const line = (s: Sink, a: V3, b: V3, r: number, c: RGB, n = 6) => {
   const up = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) + Math.abs(b[2] - a[2])
   const [x, z]: [V3, V3] = up ? [[1, 0, 0], [0, 0, 1]] : [[0, 1, 0], Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]) ? [0, 0, 1] : [1, 0, 0]]
@@ -328,8 +328,9 @@ export const MAKERS: Record<BoardKind, Maker> = {
     const y = mid(a, h)
     return { w, h, clear: (h - t.h) / 2, top: a.post + h + 0.1, mass: 0.02, noise: 'card', draw(s, far) {
       if (a.post) {
-        stick(s, a.post + h + 0.1, 0, (dice(a.seed + 8) - 0.5) * 0.05)
-        slab(s, face(y + h * 0.42, 0.03), disc(0.07, 8), { thick: 0.09, front: red, stuff: STUFF.gloss })
+        // Its top falls back a little, and the stick stands behind that.
+        stick(s, a.post + h + 0.1, 0, (dice(a.seed + 8) - 0.5) * 0.05, 0.09 + 0.04 * h)
+        slab(s, face(y + h * 0.42, 0.04), disc(0.07, 8), { thick: 0.12 + 0.04 * h, front: red, stuff: STUFF.gloss })
       }
       const from = s.n, n = 5, f = tip(face(y), (dice(a.seed + 6) - 0.5) * 0.08)
       for (let i = 0; i < n; i++) {

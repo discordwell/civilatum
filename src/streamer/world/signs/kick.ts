@@ -3,7 +3,8 @@ import { say } from '../ride'
 import type { Actor, Car, Loose, LooseKind, State, V3, Wheel, World } from '../types'
 import { flying, gone, shatter, type Shards } from './shatter'
 
-// Whoever runs into a title goes through it: the first touch sends all of it off, up and aside, faster than he comes.
+// Whoever runs into a title goes through it: the first touch sends all of it off, up and aside, faster than he comes. A board on a
+// stick goes the same way; by itself it would fly on before him at his own pace, and he would have it on his nose.
 
 /** For so many ticks nobody is sent off again. */
 const AGAIN = 45
@@ -29,6 +30,23 @@ function send(l: Loose, s: State, came: number, more = 0): number {
   l.w = [a * 3 + c * side * 2.6, b * 2.6, e * 3 - n * side * 2.6]
   l.quiet = 0
   return near
+}
+
+/** A board somebody has set down: once he has touched it, it is out of his way. */
+export function struck(kind: LooseKind, at: V3): Actor<{ hit: number }> {
+  let known: World | null = null, i = -1
+  return {
+    id: `sign ${at.map((v) => v.toFixed(2)).join(' ')}`, at, wakes: 24, seen: 0,
+    begin: () => ({ hit: -999 }),
+    step(me, s, w) {
+      if (known !== w) [known, i] = [w, w.loose.findIndex((l) => l.kind === kind && l.at[0] === at[0] && l.at[2] === at[2])]
+      const l = s.loose.find((o) => o.i === i), r = s.ride
+      if (!l || l.quiet || l.held || s.fall || s.tick - me.hit < AGAIN || Math.abs(r.v) < SLOW || !touches(r, l.at, kind)) return
+      me.hit = s.tick
+      send(l, s, Math.abs(r.v))
+    },
+    draw() {},
+  }
 }
 
 interface Kick {
