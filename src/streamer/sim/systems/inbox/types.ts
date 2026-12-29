@@ -92,6 +92,7 @@ export interface InboxState {
   deals: Deal[] // strings attached, today
   nextAt: number // clock sec the next mail of the random pool arrives
   sent: Record<string, number> // how often each mail was sent this run
+  known?: string[] // those that came in the run before this one: they come after the others
   pulled: Record<string, number> // a sponsor whose deal was missed: the first day it writes again
   once: string[] // one-off triggers already fired this run (tier2, burn70, spent10k, inboxOnAir)
   onAirSec: number // seconds in a row the inbox has been on air

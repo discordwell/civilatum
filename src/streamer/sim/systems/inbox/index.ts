@@ -257,6 +257,9 @@ const keepsDeadwatchOff = (d: MailDef): boolean =>
 const deadwatchIsTheWayBack = (s: GameState): boolean =>
   isBroke(s) || stalledForMoney(s) || s.audience.fans < s.inbox.peakFans * INBOX.farDown
 
+/** How often he has had this one; and one that came in the run before counts for half a time. */
+const came = (s: GameState, d: MailDef): number => (s.inbox.sent[d.id] ?? 0) + (s.inbox.known?.includes(d.id) ? 0.5 : 0)
+
 /**
  * A mail from the pool: a kind by its share, then the one of that kind sent least this run. A mail that came today, or
  * still waits in the list, does not come again, and a kind with nothing else to send sits out; only when every kind
@@ -267,7 +270,7 @@ function deliverRandom(s: GameState, at: number): void {
   const listed = new Set(s.inbox.mail.filter((m) => m.day === s.clock.day || pending(m)).map((m) => m.def))
   const all = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
   const unlisted = all.filter((d) => !listed.has(d.id))
-  const sent = (d: MailDef): number => s.inbox.sent[d.id] ?? 0
+  const sent = (d: MailDef): number => came(s, d)
   const some = unlisted.length > 0 ? unlisted : all
   const pool = some.filter((d) => sent(d) === Math.min(...some.filter((x) => x.kind === d.kind).map(sent)) && s.clock.sec + asksFor(d) <= CLOCK.liveSec)
   const kinds = [...new Set(pool.map((d) => d.kind))]
@@ -287,7 +290,7 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
   if (oneOff && box.once.includes(trigger)) return
   const forGuest = (d: MailDef): boolean => !d.after || (guest !== undefined && d.after.includes(guest))
   // The first of those sent least: a new build's cheque had the same words five times in a run.
-  const [def] = MAILS.filter((d) => d.trigger === trigger && eligible(s, d) && forGuest(d)).sort((a, b) => (box.sent[a.id] ?? 0) - (box.sent[b.id] ?? 0))
+  const [def] = MAILS.filter((d) => d.trigger === trigger && eligible(s, d) && forGuest(d)).sort((a, b) => came(s, a) - came(s, b))
   if (!def) return
   if (oneOff) box.once.push(trigger)
   deliver(s, def.id, at)
@@ -311,7 +314,7 @@ function deliverAdvance(s: GameState): void {
   if (s.clock.day < 3 || lately || missing < 500 || s.inbox.deadRun > 0 || s.audience.fans < criticalFans()) return
   s.inbox.advancedOn = s.clock.day
   const all = MAILS.filter((d) => d.trigger === 'advance')
-  const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
+  const next = all.reduce((a, d) => (came(s, d) < came(s, a) ? d : a))
   deliver(s, next.id, -1, Math.round(missing / 10) * 10)
 }
 
@@ -324,7 +327,7 @@ function deliverAllowed(s: GameState): void {
   if (did.length === 0) return
   const seen = [...did.filter((x) => x.does), ...did.filter((x) => !x.does)].slice(0, ALLOWED_LETTER.most)
   const all = MAILS.filter((d) => d.trigger === 'allowed')
-  const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
+  const next = all.reduce((a, d) => (came(s, d) < came(s, a) ? d : a))
   // In the order in which he did it.
   const m = deliver(s, next.id, -1)
   if (m) m.did = { ids: did.filter((x) => seen.includes(x)).map((x) => x.id), more: did.length - seen.length }

@@ -94,10 +94,10 @@ export function act(action: Action): void {
   publish()
 }
 
-/** A new run: the old save is forgotten. */
+/** A new run: the old save is forgotten, but for which letters came in it. */
 export function newGame(seed = pickSeed()): void {
   clearSave()
-  state = createGame(seed)
+  state = createGame(seed, state)
   publish()
 }
 
