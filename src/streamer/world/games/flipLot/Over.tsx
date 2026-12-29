@@ -2,7 +2,7 @@ import type { CSSProperties, FC } from 'react'
 import { clamp, ease, mix } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
 import { has } from './bugs'
-import { EVENING, NAMED, SHOW, type Evening } from './state'
+import { EVENING, longOf, NAMED, SHOW, type Evening } from './state'
 import * as go from './go'
 import { Hints } from './hints'
 import { PADDLE, paddleAt } from './juror'
@@ -88,7 +88,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
   const g = r.go && go.counts(r.go) ? r.go : null
   const last = r.last && s.tick - r.last.tick < NAMED ? r.last : null
   const since = last ? s.tick - last.tick - SHOW.first : 0
-  const share = r.left / (EVENING.long * 60)
+  const share = r.left / longOf(r.round)
   const sec = Math.ceil(r.left / 60)
   const play = r.phase === 'play', way = onItsWay(r, s, shot)
   return <div className="flip-over">

@@ -10,10 +10,10 @@ import type { Wish } from './wish'
 // when he has seen what he wants to see.
 
 export const EVENING = {
-  /** Seconds of it; and how much is left at most once everything the jury wants has happened. */
-  long: 120, rest: 12,
+  /** Seconds of the first and of each after it; and how much is left at most once everything the jury wants has happened. */
+  long: [100, 60], rest: 12,
   /** What the second wants, by level, and then so much more each. After an evening that is not enough he asks for less: this much of it. */
-  points: [15000, 22000, 29000, 36000, 42000], more: 6000, most: 74000, less: [1, 0.7, 0.42, 0.25, 0.15],
+  points: [13000, 17000, 21000, 25000, 28000], more: 3000, most: 46000, less: [1, 0.25, 0.08, 0.03],
   /** Points for each of the second's marks for one go. */
   mark: 750,
 }
@@ -101,6 +101,8 @@ export interface Evening {
 }
 
 const nth = (list: readonly number[], n: number): number => list[Math.min(n, list.length - 1)]!
+/** Ticks of an evening. */
+export const longOf = (round: number): number => nth(EVENING.long, round) * 60
 export const targetOf = (level: number, round: number): number => {
   const whole = Math.min(EVENING.most, nth(EVENING.points, level) + Math.max(0, level - 4) * EVENING.more)
   return Math.round((whole * nth(EVENING.less, round)) / 100) * 100

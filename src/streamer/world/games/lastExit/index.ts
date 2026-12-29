@@ -156,8 +156,9 @@ export const lastExit: Game<Trip> = {
       drawChase(sink, r, s)
       return drawDropped(sink, r, null, s.tick)
     }
-    const c = car(s), stands = r.storm.x - depth(r.storm.deep).wall, end = scenery(sink, r, s)
-    wall(sink, r, stands, c.at, s.tick, end, has(s, 'stormAhead') && r.odd.spits < 3 ? r.odd.wall : undefined, shot.w < shot.h * 1.3)
+    const c = car(s), stands = r.storm.x - depth(r.storm.deep).wall
+    scenery(sink, r, s)
+    wall(sink, r, stands, c.at, s.tick, has(s, 'stormAhead') && r.odd.spits < 3 ? r.odd.wall : undefined, shot.w < shot.h * 1.3)
     const tail = sense(s) < 0 ? turned(c.at, c.yaw + Math.PI) : frameOf(c)
     const mouth = reaches(r) ? head(sink, r, [stands, 0, faceAt(r, c.at)], tail, s.tick, shot.at) : null
     drawDropped(sink, r, mouth, s.tick)

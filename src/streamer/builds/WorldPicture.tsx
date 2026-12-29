@@ -6,7 +6,7 @@ import type { Look, State } from '../world/types'
 import { WorldView } from '../world/view'
 import type { Loaded } from './worldGame'
 
-export default function WorldPicture({ g, frame, look, press, sound, talking }: {
+export default function WorldPicture({ g, frame, look, press, sound, talking, drawn }: {
   g: Loaded
   frame: (now: number) => State
   look: Look
@@ -15,6 +15,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking }: 
   /** Where it is heard; null while nobody is to hear it. */
   sound?: () => Out | null
   talking?: boolean
+  drawn?: (canvas: HTMLCanvasElement) => void
 }) {
   const { w, game } = g
   const { Over } = game
@@ -29,6 +30,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking }: 
       him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}
       sound={sound}
       talking={talking}
+      drawn={drawn}
       hear={game.hear && ((s) => game.hear!(s.game, s, w))}
     >
       {press && Over ? (s, shot, seen) => <Over r={s.game} s={s} w={w} shot={shot} look={seen} press={press} /> : undefined}

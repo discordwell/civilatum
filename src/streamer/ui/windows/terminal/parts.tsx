@@ -22,6 +22,8 @@ export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
   return f ? FEATURES[f].name : `claude ${t.id}`
 }
+/** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
+export const headName = (s: GameState, t: Terminal): string => (t.job || justDone(t) || !featureOf(s, t) ? '' : 'Next: ') + jobName(s, t)
 
 /** Claude on the bar of his prompt. */
 export function Work({ s, t }: { s: GameState; t: Terminal }) {

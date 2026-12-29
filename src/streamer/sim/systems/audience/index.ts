@@ -839,7 +839,11 @@ export function openMoment(
   a.today.moments++
   const { kind, valence, size, source, about } = m
   const more = { ...(source && { source }), ...(about && { about }) }
-  if (!a.today.clip || size > a.today.clip.size) a.today.clip = { kind, size, sec: s.clock.sec, expr: s.senses.expr, ...more }
+  const worth = size + (T.clip[kind] ?? 0), was = a.today.clip
+  if (!was || worth >= (was.worth ?? was.size)) {
+    const { playtest } = s.build
+    a.today.clip = { kind, size, worth, sec: s.clock.sec, expr: s.senses.expr, ...more, ...(source === 'roblox' && playtest && { tier: playtest.tier }) }
+  }
   emit(s, { type: 'audience/moment', id, kind, valence, size, ...more, ...(m.n !== undefined && { n: m.n }) })
   return true
 }

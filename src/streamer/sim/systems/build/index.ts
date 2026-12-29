@@ -234,6 +234,7 @@ export function landPoints(
   points: number,
   polish: number,
   risk = 0,
+  term?: number, // the terminal that made them
 ): { feature: FeatureId; points: number }[] {
   const b = s.build
   const out: { feature: FeatureId; points: number }[] = []
@@ -249,7 +250,7 @@ export function landPoints(
     x.polishSum += take * clamp(polish, 0, 1)
     if (points > 0) x.riskEst += (risk * take) / points
     out.push({ feature: target, points: take })
-    emit(s, { type: 'build/landed', feature: target, points: take })
+    emit(s, { type: 'build/landed', feature: target, points: take, ...(term !== undefined && { term }) })
     left -= take
     at = target
   }
@@ -490,6 +491,9 @@ function inChat(s: GameState): string[] {
   const names = s.chat.log.flatMap((l) => (l.kind === 'msg' && l.paint !== 'guest' ? [l.from] : []))
   return [...new Set(names.reverse())].slice(0, 8)
 }
+
+/** How often he has reached a small game's goal: each time there is an update of it. The two that are the island have no rounds. */
+export const roundOf = (s: GameState, tier: Tier): number => (onWorld(tier) && tier <= PIVOT ? (s.build.reached[tier] ?? 0) : 0)
 
 /**
  * What the run brings into its game: which round it is; and on the island his hats, where he goes on, and which places are in

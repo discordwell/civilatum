@@ -2,7 +2,8 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
-import { ASTRAY_MOST, DT, endMatch } from './engine'
+import { ASTRAY_MOST, DT, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
+import type { DeadwatchState } from './engine'
 import { OPENINGS, START, WALKABLE, cellOf, distances, NO_WAY } from './map'
 import type { DeadwatchReport } from './report'
 import { dispatch, step } from '../sim/core'
@@ -116,4 +117,32 @@ it("every opening, and every square anybody can stand on, is a walk from the pla
   const dist = distances(cellOf(START.x, START.z))
   for (const o of OPENINGS) expect(WALKABLE[cellOf(o.in.x, o.in.z)], `opening ${o.id}`).toBe(true)
   WALKABLE.forEach((ok, i) => ok && expect(dist[i], `square ${i}`).toBeLessThan(NO_WAY))
+})
+
+// Regression (two newcomers of two, 2026-12-29): a day went on where the last one broke off, and so did a match one came back to: with a
+// zombie in the face, next to no health, and dead before the first key.
+describe('somebody comes back to a match', () => {
+  const inTrouble = (): DeadwatchState => {
+    const s = createDeadwatch({ seed: 3 })
+    for (let i = 0; i < 60 * 60 && !(s.phase === 'play' && s.ghouls.some((g) => Math.hypot(g.x - s.player.x, g.z - s.player.z) < 1.6)); i++) stepMatch(s, STILL)
+    s.player.hp = 5
+    return s
+  }
+  const aliveFor = (s: DeadwatchState): number => {
+    const from = s.t
+    while (s.phase !== 'down' && s.t - from < 10) stepMatch(s, STILL)
+    return s.t - from
+  }
+  it('the next morning: the round begins again, with nobody at his throat', () => {
+    expect(aliveFor(inTrouble())).toBeLessThan(2)
+    const s = inTrouble()
+    newDay(s)
+    expect(s.ghouls).toEqual([])
+    expect(aliveFor(s)).toBeGreaterThan(8)
+  })
+  it('from another window: they are thrown off him, and he has time to look round', () => {
+    const s = inTrouble()
+    takeUp(s)
+    expect(aliveFor(s)).toBeGreaterThan(3)
+  })
 })

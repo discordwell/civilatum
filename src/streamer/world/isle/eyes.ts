@@ -24,17 +24,20 @@ function apart(eye: Eye, far: number): Eye {
 
 /** What he takes up in the pause, in metres: his cheese and the sign beside him; from the ground to over the sign; and how far to the right of him its middle is. */
 const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
-/** The picture is at least so many metres high there, so that he does not fill it; and so far away is an eye that sees one metre as one. */
-const HIGH = 9.4, LENS = 1.03
+/** The picture is at least so many metres high there, so that he does not fill it; and of its height the eye is so far away, for from nearer whatever
+ * stands at the edge of it is drawn out. */
+const HIGH = 9.4, FAR = 1.4
 
 /** From `o`, so that so much of him is in the middle of this part of the picture; from too near he is larger than it. */
 function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room, shape: number): Eye {
   const l = Math.hypot(him[0] - o[0], him[2] - o[2]) || 1
-  const high = Math.min(wants, l * 1.3)
+  const beside = room.x + room.w / 2 - 0.5
+  // At the edge he takes up more room than in the middle.
+  const high = Math.min(Math.max(wants, (TAKES.wide * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
   const [x, z] = [(him[0] - o[0]) / l, (him[2] - o[2]) / l]
   const mid: V3 = [him[0] - z * TAKES.right, him[1] + Math.min(tall, high * room.h) / 2, him[2] + x * TAKES.right]
   // How far beside the middle of the picture and above it, a metre before the eye.
-  const [right, up] = [(room.x + room.w / 2 - 0.5) * shape * (high / l), (0.5 - room.y - room.h / 2) * (high / l)]
+  const [right, up] = [beside * shape * (high / l), (0.5 - room.y - room.h / 2) * (high / l)]
   const far = Math.hypot(mid[0] - o[0], mid[2] - o[2])
   const pitch = Math.atan((mid[1] - o[1]) / far / Math.cos(Math.atan(right))) - Math.atan(up)
   const yaw = Math.atan2(o[2] - mid[2], mid[0] - o[0]) + Math.atan(right * Math.cos(pitch))
@@ -50,9 +53,9 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
   // Lying or falling he is seen from where one saw him.
   if (s.fall) return into(own, own.at, s.fall.him.at, TAKES.tall, high, room, shape)
   // From in front of him, or from where there is room and nothing stands between the two; nearer, if it is narrow all round.
-  for (const near of [1, 0.75]) for (const round of [0.5, -0.5, 1.4, -1.4, 2.4, -2.4]) {
+  for (const near of [1, 0.75, 0.55]) for (const round of [0.5, -0.5, 1.4, -1.4, 2.4, -2.4]) {
     const a = yaw + round
-    const far = (high / LENS) * near
+    const far = high * FAR * near
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
     if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.ray([at[0], at[1] + 2.2, at[2]], o)) continue
     return into(own, o, at, tall, high, room, shape)

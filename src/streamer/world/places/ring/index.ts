@@ -16,6 +16,7 @@ import { pins } from './pins'
 import { ducks } from './ducks'
 import { small } from './small'
 import { song } from './song'
+import { speed } from './speed'
 import { wash } from './wash'
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
@@ -34,6 +35,7 @@ export const ring: Place = {
     bell(site)
     yield
     lazy(site)
+    speed(site)
     cakes(site)
     dummies(site)
     car(site)

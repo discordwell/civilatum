@@ -44,7 +44,7 @@ import { onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
-import { came, handsFull, roomFor } from '../senses'
+import { came, handsFull, handsOnGame, roomFor } from '../senses'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
@@ -53,6 +53,7 @@ import {
   featureVars,
   fill,
   finished,
+  fresh,
   heard,
   mergeLine,
   money,
@@ -141,12 +142,16 @@ export function agentMoment(
 function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   const a = s.agents
   if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
+  // He plays his own game: a light for what Claude does beside it would lie over that, and his grown face over its ending.
+  if (handsOnGame(s) === 'roblox') return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
-  const pick = Math.floor(rand(a.dice) * CRASHES.length)
-  t.scene = { kind, pick, left: T.sceneSec }
   const crash = kind === 'crash'
+  // Each of them once, before one comes again.
+  const pick = crash ? CRASHES.indexOf(fresh(s, CRASHES, (c) => c.head)) : 0
+  t.scene = { kind, pick, left: T.sceneSec }
   agentMoment(s, t, kind, crash ? -1 : 1, 4, undefined, String(pick))
-  light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
+  // On stream or not: they always see his face. But what they see on the stream comes first: the machine shouted LEGENDARY, and he was to be furious (2026-12-29).
+  if (!s.lights.on || (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0) light(s, crash ? 'angry' : 'happy', kind)
   return true
 }
 
@@ -659,7 +664,7 @@ function landPass(s: GameState, t: Terminal, job: Job): string {
   const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power)
   const was = s.build.tier
-  const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0))
+  const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0), t.id)
   const sum = landed.reduce((x, l) => x + l.points, 0)
   job.points += sum
   const where = (): FeatureId => {

@@ -15,6 +15,7 @@ import { has, landing } from './bugs'
 import * as go from './go'
 import type { Did, Go } from './go'
 import { sentOn } from './evening'
+import { juryOf } from './jury'
 import { clearPins } from './lead'
 import { arms, backIn, flying, OUT, outward, waits } from './out'
 import { EVENING, type Evening } from './state'
@@ -157,8 +158,14 @@ function over(r: Evening, s: State, w: World, g: Go): void {
   if (!s.fall && go.counts(g) && r.phase === 'play') go.did(g, 'wheels', s.tick)
   r.go = null
   if (!go.counts(g)) return
-  const points = go.points(g)
+  const points = go.points(g), had = r.total >= r.target
   r.total += points
+  // That is as many as the second one asked for: nobody had said so (2026-12-29).
+  if (!had && r.total >= r.target) {
+    say(s, 'enough', 4, s.fall?.him.at ?? s.ride.at)
+    for (const d of juryOf(s)?.ducks ?? []) d.hopV = 5
+    for (const l of r.letters) if (l.mode === 'down') l.v = [l.v[0], 8, l.v[2]]
+  }
   // For running over a pin nobody lifts a paddle.
   if (!s.fall && points < 250) return
   if (has(s, 'everythingKickflip')) for (const x of g.words) x.text = 'KICKFLIP'

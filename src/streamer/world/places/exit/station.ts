@@ -32,7 +32,8 @@ export function canopySolid(s: Sink, f = WORLD) {
   box(s, at(f, [0, 6.55, 0]), [9, 0.45, 6], cream)
   for (const x of sides) for (const z of sides) {
     lathe(s, at(f, [6.1 * x, 0, 5.35 * z]), [[0, 0.62], [0.42, 0.62]], cream, 8, 0, 'top')
-    line(s, f, [6.1 * x, 0, 5.35 * z], [6.1 * x, 6.1, 5.45 * z], 0.45, cream, 6)
+    // Both of them as they are drawn: the eye looks past these.
+    for (const top of [7, 5.2]) line(s, f, [6.1 * x, 0, 5.35 * z], [top * x, 6.1, 5.55 * z], 0.3, cream, 6)
   }
 }
 

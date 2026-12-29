@@ -237,7 +237,8 @@ function passes(me: FamilyMe, s: State, w: World, t: Track, want: number): numbe
   const near = x > 3 && x < 5.4 && Math.abs(z) < 2.2
   const before = ahead > 4 && Math.abs(y) < 3 && Math.abs(left - me.round) < WAY.wide
   if (!me.round && !before) me.film = null
-  else if (!me.round && !me.film && s.tick % 12 === 0) me.film = filmed(t.yaw[Math.floor((me.along + ahead) / t.step) % t.n]!, s, w)
+  // Not before he stands: the eye goes along with him, and had rolled right behind a leg of the filling station's roof.
+  else if (!me.round && !me.film && Math.abs(s.ride.v) < 0.25 && s.tick % 12 === 0) me.film = filmed(t.yaw[Math.floor((me.along + ahead) / t.step) % t.n]!, s, w)
   if (!near && (!before || ahead > WAY.stops + 1.5 + Math.max(0, me.v) * 1.3)) {
     if (me.held && !me.round) me.held--
     return me.round ? Math.min(want, 4.6) : want

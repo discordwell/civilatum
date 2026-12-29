@@ -23,7 +23,7 @@ export interface Thrown {
   /** The next one is thrown at this tick; a number no clock reaches until he is there. */
   next: number
   n: number
-  ball: { kind: Kind; tick: number; to: V3 } | null
+  ball: { kind: Kind; tick: number; to: V3; /** It has splashed. */ wet?: boolean } | null
   pressed: Pressed | null
   now: number
 }
@@ -102,7 +102,9 @@ const actor: Actor<Thrown> = {
     if (me.ball.kind === 'beetle' && passed(FLIGHT + BOUNCE)) knocked(s)
     const now = at(me.ball, w, t)
     if (!now) {
-      if (me.ball.kind === 'gully') say(s, 'splash', 1, [-330, 0, -58], 0.8)
+      // Once: it had splashed anew in every tick as long as he was stuck to it.
+      if (me.ball.kind === 'gully' && !me.ball.wet) say(s, 'splash', 1, [-330, 0, -58], 0.8)
+      me.ball.wet = true
       me.ball = me.pressed ? me.ball : null
       if (me.pressed && flat(me.pressed, s, w, me.pressed.from, [0, 0, -1], 99, THROW)) me.pressed = me.ball = null
       return

@@ -448,6 +448,65 @@ export const MAILS: readonly MailDef[] = [
       archive(),
     ],
   },
+  {
+    id: 'soupline', kind: 'sponsor', paper: 'card', amount: 4800, minDay: 3,
+    from: { name: 'SoupLine', address: 'ladle@soupline.example' },
+    subject: 'Soup by subscription: {pay}',
+    body: 'Read our line on stream within 90 seconds. The soup is hot, so please do not hold it while you read.',
+    slogan: 'SoupLine. It is soup. It comes on Tuesdays.',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'send the soup. i own a spoon',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
+        effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 4800 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'passpal', kind: 'sponsor', paper: 'card', amount: 5000, minDay: 2,
+    from: { name: 'PassPal', address: 'hello@passpal.example' },
+    subject: 'Sponsored read, {pay}',
+    body: 'Read our line on stream within 90 seconds. Do not read your password. People do. We have seen it.',
+    slogan: 'PassPal. We already know your password.',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'my password is safe. its cheese',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
+        effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 5000 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'plastic-fern', kind: 'sponsor', paper: 'card', amount: 4300, minDay: 4,
+    from: { name: 'The Plastic Fern Company', address: 'fern@plasticfern.example' },
+    subject: 'A fern for your desk ({pay})',
+    body: 'One line about our fern, on stream, within 90 seconds. The fern needs nothing from you. That is the pitch.',
+    slogan: 'Plastic Fern. Already dead. Looks great.',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'i can keep that one alive',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
+        effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 4300 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'tyre-barn', kind: 'sponsor', paper: 'card', amount: 5200, minTier: 2, maxTier: 5,
+    from: { name: 'Tyre Barn', address: 'round@tyrebarn.example' },
+    subject: 'Your game on stream, {pay}',
+    body: 'Keep your own game on stream for 60 seconds. Half the box or more. We sell tyres. We have looked at yours.',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'they are round. mostly. deal',
+        does: 'Within 2 minutes, keep your game at half the stream box or more for 60 s: pays {pay}.',
+        effects: [{ do: 'onAir', source: 'roblox', share: 0.5, seconds: 60, withinSec: 120, pays: 5200 }],
+      },
+      archive(),
+    ],
+  },
 
   // ---------- the washed streamer: an easter egg ----------
   // (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up
@@ -591,6 +650,34 @@ export const MAILS: readonly MailDef[] = [
     body: 'Chat gifted a pile of subs yesterday. Most went to people who only ever type FASTER. This is your cut.',
     choices: [claimPay(2600)],
   },
+  {
+    id: 'ad-breaks', kind: 'payout', paper: 'cheque', amount: 1900,
+    from: { name: `${SITE_BRAND} Ads`, address: `ads@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Ad breaks: {pay}',
+    body: 'We ran 41 ads while you looked for your headphones. You were wearing them.',
+    choices: [claimPay(1900)],
+  },
+  {
+    id: 'emote-royalties', kind: 'payout', paper: 'cheque', amount: 2200, minDay: 2,
+    from: { name: `${SITE_BRAND} Emotes`, address: `emotes@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your face earned {pay}',
+    body: 'Your angry face was used 88,000 times yesterday. Once at a wedding, during the vows.',
+    choices: [claimPay(2200)],
+  },
+  {
+    id: 'hype-train-late', kind: 'payout', paper: 'cheque', amount: 2400, minDay: 3,
+    from: { name: `${SITE_BRAND} Payouts`, address: `payouts@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'The hype train has arrived',
+    body: 'It was eleven minutes late. It brought {pay} and a man who says he is the driver.',
+    choices: [{ ...claimPay(2400), chat: [['the_driver', 'all aboard'], ['the_driver', 'no? ok']] }],
+  },
+  {
+    id: 'lurker-fund', kind: 'payout', paper: 'cheque', amount: 2000, minDay: 2,
+    from: { name: `${SITE_BRAND} Payouts`, address: `payouts@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'From the people who never type',
+    body: '31,000 people watch you every day and have never said a word. They put {pay} together. There is no message.',
+    choices: [{ ...claimPay(2000), chat: [['lurker_4471', 'hi'], ['lurker_4471', 'sorry. going back']] }],
+  },
 
   // ---------- sales: money for something sold besides the stream, claim with one click ----------
   {
@@ -607,6 +694,41 @@ export const MAILS: readonly MailDef[] = [
     subject: 'People played {build} and tipped',
     body: '{pay} in tips from the early access build. One tip says "is the mouse ok". It is a five-star tip.',
     choices: [claimPay(4000)],
+  },
+  {
+    id: 'plush-claude', kind: 'sale', paper: 'cheque', amount: 6000, minDay: 3,
+    from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
+    subject: 'The plush Claude: {pay}',
+    body: 'We sold 900 plush Claudes. 899 people are happy with theirs. One says his has started a new file.',
+    choices: [claimPay(6000)],
+  },
+  {
+    id: 'sticker-sheet', kind: 'sale', paper: 'cheque', amount: 3500, minDay: 2,
+    from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
+    subject: 'Stickers: {pay}',
+    body: 'The sheet has your face, your chair, and a sticker that says STICKER. Everybody uses that one first.',
+    choices: [claimPay(3500)],
+  },
+  {
+    id: 'ringtone-chart', kind: 'sale', paper: 'cheque', amount: 3000, minDay: 3,
+    from: { name: 'Ringtone Chart', address: 'chart@ringtones.example' },
+    subject: 'You are number 2',
+    body: 'It is you, breathing in before a sentence. It keeps people on their toes. Number 1 is still a phone.',
+    choices: [claimPay(3000)],
+  },
+  {
+    id: 'chair-calendar', kind: 'sale', paper: 'cheque', amount: 4200, minDay: 4,
+    from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
+    subject: 'The calendar is out',
+    body: 'Twelve photos of your empty chair. August is out of focus. August is the one people write to us about.',
+    choices: [claimPay(4200)],
+  },
+  {
+    id: 'brrm-licence', kind: 'sale', paper: 'cheque', amount: 5000, minTier: 2, maxTier: 5,
+    from: { name: 'Foley & Sons', address: 'noises@foleyandsons.example' },
+    subject: 'We want to buy a noise',
+    body: 'A film needs the sound your first car makes. We know it is somebody going brrm. We are paying for the somebody.',
+    choices: [{ ...claimPay(5000), chat: [['foley_and_sons', 'he is also doing the rain now']] }],
   },
 
   // ---------- tokens: promotional credit, spent before money, gone at midnight ----------
@@ -680,6 +802,31 @@ export const MAILS: readonly MailDef[] = [
       {
         verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for the rest of today.',
         effects: [{ do: 'credit', amount: 2500 }],
+      },
+    ],
+  },
+  {
+    id: 'found-credit', kind: 'tokens', paper: 'cheque', amount: 900, minDay: 3,
+    from: { name: 'Claude', address: 'credits@claude.example' },
+    subject: 'We found {pay} behind a plant',
+    body: 'We moved an office. Some of your token credit was behind the plant. It is fine. It is good until midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 900 }],
+      },
+    ],
+  },
+  {
+    id: 'sorry-credit', kind: 'tokens', paper: 'cheque', amount: 1200, minDay: 2,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'Sorry about earlier',
+    body: 'We are not sure what happened earlier. Here is {pay} in tokens, in case it was us.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 1200 }],
+        chat: [['claude', 'It was not us. Keep it.']],
       },
     ],
   },
@@ -813,6 +960,36 @@ export const MAILS: readonly MailDef[] = [
       ),
     ],
   },
+  {
+    id: 'new-terms', kind: 'notice', paper: 'print', minDay: 2,
+    from: { name: `${SITE_BRAND} Legal`, address: `legal@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'We have updated our terms',
+    body: 'Section 4 now says "chair" where it said "cheer". Please read all 90 pages to see whether you agree.',
+    choices: [
+      archive(),
+      reply('i agree. i did not read it', ['streamr_legal', 'nobody has'], ['streamr_legal', 'there is a joke on page 61']),
+    ],
+  },
+  {
+    id: 'smoke-detector', kind: 'notice', paper: 'print', minDay: 3,
+    from: { name: 'Your Smoke Detector', address: 'hallway@home.example' },
+    subject: 'Battery low',
+    body: 'I have been beeping since March. Chat thinks it is part of the music.',
+    choices: [
+      archive(),
+      reply('it is part of the music', ['smoke_detector', 'beep'], ['smoke_detector', 'thank you. beep']),
+    ],
+  },
+  {
+    id: 'greg-upstairs', kind: 'notice', paper: 'print', minTier: 1, maxTier: 5,
+    from: { name: 'Building Management', address: 'office@building.example' },
+    subject: 'About the yelling',
+    body: 'The family on the third floor would like to know who Greg is, and whether he has seen the flower.',
+    choices: [
+      archive(),
+      reply('greg has seen the flower', ['family_on_3', 'OH THANK GOD'], ['family_on_3', 'the kids can sleep now']),
+    ],
+  },
 
   // ---------- bills: receipts for what was already spent, and a refund ----------
   {
@@ -874,6 +1051,26 @@ export const MAILS: readonly MailDef[] = [
     body: 'You use the API and pay as you go, so there is no plan to renew. We send this so you have something to '
       + 'archive.',
     choices: [archive()],
+  },
+  {
+    id: 'electricity', kind: 'bill', paper: 'print', minDay: 3,
+    from: { name: 'City Power', address: 'meter@citypower.example' },
+    subject: 'Your flat uses as much as four flats',
+    body: 'We sent a man to look at the meter. That was yesterday. He is still watching. Already paid.',
+    choices: [
+      archive(),
+      reply('let him watch', ['city_power_man', 'round 3 is hard'], ['city_power', 'PAUL. come back']),
+    ],
+  },
+  {
+    id: 'fourth-keyboard', kind: 'bill', paper: 'print', minDay: 2,
+    from: { name: 'Keyboard Warehouse', address: 'returns@keyboardwarehouse.example' },
+    subject: 'Your fourth keyboard has shipped',
+    body: 'The last three came back without a space bar. Already paid. Please tell us where they go.',
+    choices: [
+      archive(),
+      reply('they jump', ['keyboard_warehouse', 'we have made a note. "they jump"']),
+    ],
   },
 
   // ---------- fan mail: noise, now and then a gift ----------
@@ -1027,6 +1224,86 @@ export const MAILS: readonly MailDef[] = [
       ),
     ],
   },
+  {
+    id: 'fan-bus', kind: 'fan', paper: 'page', minDay: 2,
+    from: { name: 'Marcel, bus 14', address: 'marcel.bus14@mail.example' },
+    subject: 'I put you on in the bus',
+    body: 'I drive the 14. I have your stream on for the passengers. Yesterday nobody got off.',
+    choices: [
+      archive(),
+      reply('hello bus', ['bus_14', 'HELLO BUS'], ['seat_9', 'i live at the last stop now']),
+    ],
+  },
+  {
+    id: 'fan-lighthouse', kind: 'fan', paper: 'page', minDay: 3,
+    from: { name: 'the lighthouse', address: 'keeper@lighthouse.example' },
+    subject: 'you are the only thing on',
+    body: 'I have you on at night. It is me, you and one ship. The ship says FASTER.',
+    choices: [
+      archive(),
+      reply('W ship', ['lighthouse_keeper', 'it heard. it honked'], ['one_ship', 'HOOOOONK']),
+    ],
+  },
+  {
+    id: 'fan-grandpa-mechanic', kind: 'fan', paper: 'page', minTier: 2, maxTier: 5,
+    from: { name: 'Theo (12)', address: 'theo.12@mail.example' },
+    subject: 'my grandpa found your bug',
+    body: 'my grandpa says the wheel comes off because nobody put it on. he was a mechanic. is he hired',
+    choices: [
+      archive(),
+      reply('hes hired. tell him', ['theo_12', 'GRANDPA YOU HAVE A JOB'], ['theos_grandpa', 'What are the hours.']),
+    ],
+  },
+  {
+    id: 'fan-knitted', kind: 'fan', paper: 'page', minTier: 6,
+    from: { name: 'Ulla', address: 'ulla.knits@mail.example' },
+    subject: 'I knitted the mouse',
+    body: 'He has a helmet and no neck. The pattern said neck. I looked at the mouse again. No neck.',
+    choices: [
+      archive(),
+      reply('no neck. correct', ['ulla_knits', 'he sits on the router now'], ['ulla_knits', 'it is faster']),
+    ],
+  },
+  {
+    id: 'fan-skip', kind: 'fan', paper: 'page', minDay: 4,
+    from: { name: 'Jonas', address: 'jonas.never@mail.example' },
+    subject: 'Settle this',
+    body: 'My girlfriend says one may skip cutscenes. I say never. We are 26 and we own a house.',
+    choices: [
+      archive(),
+      reply('never skip', ['jonas', 'I KNEW IT'], ['jonas_girlfriend', 'he skips them when i am out']),
+    ],
+  },
+  {
+    id: 'fan-dentist', kind: 'fan', paper: 'page', minDay: 3,
+    from: { name: 'Dr. Weber, dentist', address: 'praxis@drweber.example' },
+    subject: 'You are on my ceiling',
+    body: 'My patients watch you from the chair. Please do not do the jackpot face while I am drilling.',
+    choices: [
+      archive(),
+      reply('open wide', ['dr_weber', 'he opened wide. thank you'], ['patient_of_weber', 'AAAAAA']),
+    ],
+  },
+  {
+    id: 'fan-boat', kind: 'fan', paper: 'page', minDay: 5,
+    from: { name: 'Henk', address: 'henk@harbour.example' },
+    subject: 'I named my boat after you',
+    body: 'She is called {Ch}. She is very loud and does not move.',
+    choices: [
+      archive(),
+      reply('good boat', ['henk', 'she started today. for a moment'], ['henk', 'we both cried']),
+    ],
+  },
+  {
+    id: 'fan-bakery', kind: 'fan', paper: 'page', minDay: 2,
+    from: { name: 'the night shift at a bakery', address: 'three.am@bakery.example' },
+    subject: 'we bake to you',
+    body: 'We start at 3 AM. When you yell, the dough rises. We have tried it with other people yelling. Bread attached.',
+    choices: [
+      archive(),
+      reply('thank you for the bread', ['three_am_bakery', 'it is a photo'], ['three_am_bakery', 'YELL AGAIN. rolls are in']),
+    ],
+  },
 
   // ---------- hate: noise ----------
   {
@@ -1065,6 +1342,37 @@ export const MAILS: readonly MailDef[] = [
       ),
     ],
   },
+  {
+    id: 'hate-evening', kind: 'hate', paper: 'cutout', minDay: 2,
+    from: { name: 'I Want It Back', address: 'my.evening@mail.example' },
+    subject: 'Give me my evening back',
+    body: 'I came for two minutes. That was yesterday.',
+    choices: [archive(), reply('stay for today', ['i_want_it_back', 'fine'], ['i_want_it_back', 'two minutes'])],
+  },
+  {
+    id: 'hate-licence', kind: 'hate', paper: 'cutout', minTier: 2, maxTier: 5,
+    from: { name: 'Concerned Citizen', address: 'concerned@mail.example' },
+    subject: 'That mouse has no licence',
+    body: 'I have watched him drive for three days. He cannot see over the wheel. I have written to the city.',
+    choices: [
+      archive(),
+      reply('he sits on books', ['concerned_citizen', 'They are LIBRARY books.'], ['the_library', 'they are what']),
+    ],
+  },
+  {
+    id: 'hate-second-duck', kind: 'hate', paper: 'cutout', minTier: 4, maxTier: 5,
+    from: { name: 'Downstairs', address: 'downstairs@building.example' },
+    subject: 'It is 11 PM',
+    body: 'I do not hate you. I hate the bass. And the third duck.',
+    choices: [archive(), reply('everyone hates the third duck', ['downstairs', 'zero. ZERO. who gives a zero'])],
+  },
+  {
+    id: 'hate-top-ten', kind: 'hate', paper: 'cutout', minDay: 4,
+    from: { name: 'ListGuy', address: 'listguy@mail.example' },
+    subject: '10 things wrong with your stream',
+    body: '1. The chair. 2. You. 3. The chair again. I ran out, but people like ten.',
+    choices: [archive(), reply('the chair first. respect', ['listguy', '4. he answers his mail'])],
+  },
 
   // ---------- spam: harmless noise ----------
   {
@@ -1086,6 +1394,27 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'VibeButton Inc.', address: 'founders@vibebutton.example' },
     subject: 'Can we name a button after you?',
     body: 'Our new button is called "Make No Mistakes". It does what the old button did. Can we use your face on it?',
+    choices: [archive()],
+  },
+  {
+    id: 'spam-horse', kind: 'spam', paper: 'news', minDay: 2,
+    from: { name: 'Horse Weekly', address: 'stable@horseweekly.example' },
+    subject: 'Welcome to Horse Weekly',
+    body: 'You do not own a horse. We checked. The horse on the cover has been told.',
+    choices: [archive(), reply('whats his name', ['horse_weekly', 'Desmond. he is reading this'])],
+  },
+  {
+    id: 'spam-survey', kind: 'spam', paper: 'card', minDay: 3,
+    from: { name: 'The Survey Team', address: 'five.stars@surveys.example' },
+    subject: 'How was your last email?',
+    body: 'Rate this email from 1 to 5. For a 5 you get another one like it.',
+    choices: [archive(), reply('5', ['the_survey_team', 'thank you! and how was replying?'])],
+  },
+  {
+    id: 'spam-stars', kind: 'spam', paper: 'news', minTier: 3,
+    from: { name: 'Your Stars, by AI', address: 'moon@starsbyai.example' },
+    subject: 'Your day in the stars',
+    body: 'Something small will fall off something big. Avoid ramps. Your lucky number could not be found.',
     choices: [archive()],
   },
 
@@ -1178,6 +1507,62 @@ export const MAILS: readonly MailDef[] = [
         verb: 'click', label: 'Pay invoice', decoy: true,
         does: 'Money -$1,500. The tell shows.',
         effects: [{ do: 'money', amount: -1500 }],
+      },
+    ],
+  },
+  {
+    id: 'scam-future-you', kind: 'scam', paper: 'page', minDay: 3,
+    from: { name: 'You, next year', address: 'you@really-you.example' },
+    subject: 'it is me. you',
+    body: 'I am you from next year. Send $1,000 to the link. You will understand. Do not tell you.',
+    tell: 'You would have asked for more.',
+    choices: [
+      archive(),
+      {
+        verb: 'click', label: 'Send $1,000', decoy: true,
+        does: 'Money -$1,000. Nobody writes from next year. The tell shows.', effects: [{ do: 'money', amount: -1000 }],
+      },
+    ],
+  },
+  {
+    id: 'scam-silence', kind: 'scam', paper: 'print', minDay: 2,
+    from: { name: 'Worldwide Office of Silence', address: 'claims@silence-rights.example' },
+    subject: 'You used our silence',
+    body: 'Yesterday you were quiet on stream for 40 seconds. That was our silence. The licence is $700.',
+    tell: 'Nobody owns silence. If they did, they would not have written.',
+    choices: [
+      archive(),
+      {
+        verb: 'click', label: 'Buy licence', decoy: true,
+        does: 'Money -$700. You may be quiet for free. The tell shows.', effects: [{ do: 'money', amount: -700 }],
+      },
+    ],
+  },
+  {
+    id: 'scam-mouse-virus', kind: 'scam', paper: 'prize', minTier: 6,
+    from: { name: 'PC Doctor Online', address: 'ambulance@pc-doctor-now.example' },
+    subject: 'YOUR MOUSE HAS 9 VIRUSES',
+    body: 'Not the one on the cheese. The other one. Download the cure for $450 before it reaches the cheese.',
+    tell: 'A cure that costs $450 and comes from an ambulance.',
+    choices: [
+      archive(),
+      {
+        verb: 'click', label: 'Buy the cure', decoy: true,
+        does: 'Money -$450. The mouse is fine. The tell shows.', effects: [{ do: 'money', amount: -450 }],
+      },
+    ],
+  },
+  {
+    id: 'scam-human-proof', kind: 'scam', paper: 'print', minDay: 4,
+    from: { name: 'Bureau of Real People', address: 'proof@real-people.example' },
+    subject: 'Prove that you are a person',
+    body: 'Real people pay $200. Robots never do. Nine streamers have proved it already.',
+    tell: 'It proves something, but not that.',
+    choices: [
+      archive(),
+      {
+        verb: 'click', label: 'Prove it', decoy: true,
+        does: 'Money -$200. You are proved. The tell shows.', effects: [{ do: 'money', amount: -200 }],
       },
     ],
   },
