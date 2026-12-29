@@ -368,7 +368,7 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.eyes = t > 0.42 && t < 0.85 ? 'shut' : t > 1.1 ? 'happy' : 'open'
       p.mouth = t > 1 ? 'grin' : 'small'
       p.left = [-17, 9]
-      p.right = [24 - 20 * down + 22 * off, 6 - 27 * up + 24 * down - 12 * off]
+      p.right = [25 - 21 * down + 24 * off, 4 - 21 * up + 14 * down - 5 * off]
       break
     }
     case 'lift':
@@ -500,8 +500,8 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
         box(g, handR[0] + 20 + Math.cos(b) * d, p.ground - 1 + Math.sin(b) * d, 2, 2, i % 2 ? INK.cream : INK.band)
       }
   } else if (pose === 'stamp') {
-    turned(g, STAMP, STAMP_INK, [3, 5], handR[0] - 1, handR[1] + 7, 0, 2)
     arm(g, p.x + 18, armY + 2, handR[0], handR[1])
+    turned(g, STAMP, STAMP_INK, [3, 0], handR[0], handR[1] + 1, 0, 2)
     const hit = t - THUMP
     if (hit > 0 && hit < 0.24)
       for (let i = 0; i < 10; i++) {

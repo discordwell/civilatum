@@ -24,7 +24,7 @@ const PLAIN = /\) \+\d+ -\d+$/
 
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
-  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
+  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.kind !== 'own' && l.text !== '' && !PLAIN.test(l.text)
   const last = t.job ? ([...t.lines].reverse().find(says) ?? lastSaid(t)) : lastSaid(t)
   const p = last.kind === 'tool' ? toolParts(last.text) : null
   const text = p ? p.rest || p.arg : questionOf(last)

@@ -673,11 +673,13 @@
 }
 .sm-place .sm-yesno.third {
   --answer: calc(var(--t20) * 1.95);
+  /* The question comes first: he is no higher than the two beside him till there is room. */
+  --him: clamp(45px, calc((var(--row) - 290px) * 99), 90px);
   row-gap: 0;
 }
-.sm-place .sm-yesno.third > :is(.yes, .no) {
+.sm-place .sm-yesno.third:has(.tmx-holds) > :is(.yes, .no) {
   height: calc(var(--answer) - 7px);
-  margin-bottom: 7px !important;
+  margin-bottom: 7px;
 }
 .sm-place.ask .sm-yesno .always,
 .tm-card .sm-yesno .always {
