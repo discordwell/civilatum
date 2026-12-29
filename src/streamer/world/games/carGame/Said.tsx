@@ -7,7 +7,7 @@ import { spell, type Mouth } from './mouth'
 
 const GAP = 1.5
 /** A word as lines of the pen: x to the right, y down, a capital is 6 high. */
-function lined(word: string): { d: string; wide: number } {
+export function lined(word: string): { d: string; wide: number } {
   let x = 0, room = 0
   const out: string[] = []
   ;[...word].forEach((c, i) => {

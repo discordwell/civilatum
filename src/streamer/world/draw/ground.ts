@@ -8,7 +8,7 @@ import { paintwork } from './paintwork'
 import type { Counted } from './still'
 
 /** Steps on a side of a square, and up to how many metres the finest are used; each coarser one twice as far. */
-const SIDE = 8, FINE = 88
+const SIDE = 8, FINE = 64
 /** Metres under the sea at which nobody looks for the bottom any more. */
 const SUNK = 1.2
 

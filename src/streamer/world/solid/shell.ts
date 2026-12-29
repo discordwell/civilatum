@@ -8,6 +8,8 @@ export class Shell {
   floor = new Uint8Array(1 << 12)
   /** 1: its painted side looks up, so it is ground. */
   top = new Uint8Array(1 << 12)
+  /** 1: its painted side is the one from which its corners go round to the right. */
+  turned = new Uint8Array(1 << 12)
   n = 0
 
   /** Takes over the triangles a Sink has, from its number `from` on; set down in a frame whose axes carry its size. */
@@ -44,6 +46,7 @@ export class Shell {
       const out = gx * mx + gy * my + gz * mz
       this.floor[this.n] = no
       this.top[this.n] = (out < 0 ? -gy : gy) / l > 0.05 ? 1 : 0
+      this.turned[this.n] = out < 0 ? 1 : 0
       this.n++
     }
   }
@@ -56,5 +59,6 @@ export class Shell {
     this.tri = grow(this.tri, new Float32Array(size * 9))
     this.floor = grow(this.floor, new Uint8Array(size))
     this.top = grow(this.top, new Uint8Array(size))
+    this.turned = grow(this.turned, new Uint8Array(size))
   }
 }

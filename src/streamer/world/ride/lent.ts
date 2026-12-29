@@ -18,12 +18,12 @@ const all = new WeakMap<State, Lent>()
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const add = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 
-function lens(w: World, s: State, idle: number): { lens: On; eye: Eye } | null {
+function lens(w: World, s: State, idle: number, shape: number): { lens: On; eye: Eye } | null {
   const p = s.fall ? s.fall.him.at : s.ride.at
   for (const l of w.lenses) {
     if (l.idle && idle < l.idle / DT) continue
     if (Math.abs(p[0] - l.at[0]) > l.half[0] || Math.abs(p[1] - l.at[1]) > l.half[1] || Math.abs(p[2] - l.at[2]) > l.half[2]) continue
-    const eye = l.eye(s)
+    const eye = l.eye(s, shape)
     if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye }
   }
   return null
@@ -39,13 +39,13 @@ function sees(w: World, s: State, { at }: Eye): boolean {
 const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s), a.at, b.at) === 1
 
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
-export function lent(w: World, s: State, own: Eye, calm: boolean, game?: Eye | null): Eye {
+export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
   if (!w.lenses.length && game === undefined) return own
   const was = all.get(s)
   const gone = was ? s.tick - was.tick : Infinity
   const { drive, lean, jump, squeak } = s.input
   const idle = drive || lean || jump || squeak ? 0 : (was?.idle ?? 0) + (gone < 90 ? Math.max(0, gone) : 0)
-  const now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle)
+  const now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape)
   const to = now?.eye ?? own
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was

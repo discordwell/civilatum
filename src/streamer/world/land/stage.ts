@@ -49,14 +49,16 @@ function press(sink: Sink, from: number, s: State): void {
   // As he stood: ahead, up, and to his right. As he lies: ahead, to the left on the ground, and out of it.
   const ahead: V3 = unit(cross([Math.sin(yaw), 0, Math.cos(yaw)], n).map((v) => -v) as unknown as V3)
   const left3 = cross(n, ahead)
-  const right: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
+  const right = cross(ahead, n)
   const d = sink.data
   for (let i = from; i < sink.n; i += FLOATS) {
     const [x, y, z] = [d[i] - at[0], d[i + 1] - at[1], d[i + 2] - at[2]]
-    const [a, h, b] = [x * Math.cos(yaw) - z * Math.sin(yaw), y, x * right[0] + z * right[2]]
+    // He stood on that ground, be it a wall.
+    const along = (v: V3): number => x * v[0] + y * v[1] + z * v[2]
+    const [a, h, b] = [along(ahead), along(n), along(right)]
     for (let k = 0; k < 3; k++) {
       const lies = at[k] + ahead[k] * a * 1.18 + left3[k] * (h - 1.6) * 1.18 + n[k] * (0.09 - b * 0.03)
-      const stands = at[k] + (k === 1 ? y * pop : k ? z : x)
+      const stands = at[k] + (k === 1 ? y : k ? z : x) + n[k] * h * (pop - 1)
       d[i + k] = stands + (lies - stands) * u
       d[i + 3 + k] += (n[k] * (b > 0 ? -1 : 1) * 0.4 + n[k] - d[i + 3 + k]) * u * 0.8
     }

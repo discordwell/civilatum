@@ -65,7 +65,8 @@ export function lead(r: Evening, s: State): void {
   const up = r.go && (high > 3.5 || s.held)
   if (!up && !me.brave && apart(me, at)) return
   // Beside him in the air, a little ahead; on the ground farther off, low, out of his way.
-  const [ahead, aside] = up ? (me.brave && !r.seen && !r.go?.n.jury ? [7, 2.6] : [14, 9.5]) : [20, 13]
+  // From the third evening on they come to him, if that is what the third wants to see.
+  const [ahead, aside] = up ? (me.brave && !r.seen && !r.go?.n.jury ? (r.round > 1 ? [1, 0] : [7, 2.6]) : [14, 9.5]) : [20, 13]
   me.to = [at[0] + way[0] * ahead + right[0] * aside, up ? at[1] - 1.2 + Math.max(-3, Math.min(3, v[1] * 0.25)) : F + 3.2, at[2] + way[2] * ahead + right[2] * aside]
 }
 

@@ -62,6 +62,8 @@ function pace(d: Duck, r: Rally, t: Track): number {
   return good * (far > 0 ? mix(1, slow, clamp((far - 12) / 18)) - FAR[2] * clamp((far - FAR[0]) / FAR[1]) * (1 - r.cup * 0.25) : mix(1, quick, clamp((-far - 12) / 18)))
 }
 
+/** The line in which one sees him: so far behind him, to his right for each metre, and how much room he needs in it. */
+const SIGHT = { long: 13, right: 0.33, wide: 2.2 } as const
 /** Who is in its way moves it over, to the side with more room. */
 function swerve(d: Duck, w: World, r: Rally, all: readonly Duck[], him: Car): number {
   const t = d.via ? trackOf(1, true) : trackFor(w), room = Math.max(0.5, along(t, t.half, d.s) - KINDS[d.who].half[2] - 0.6)
@@ -80,6 +82,13 @@ function swerve(d: Duck, w: World, r: Rally, all: readonly Duck[], him: Car): nu
   }
   for (const o of all) if (o !== d && o.via === d.via) see(o.s, o.off, o.car.v, KINDS[o.who].half[2])
   if (!d.via) see(r.s, r.off, him.v, 1.3)
+  // Nor does it drive in the line between him and the eye, which follows him a little to his right.
+  const behind = gap(t, d.s, r.s)
+  if (!d.via && !push && behind > 2 && behind < SIGHT.long) {
+    const line = r.off + behind * SIGHT.right, free = KINDS[d.who].half[2] + SIGHT.wide
+    const way = line - free > -room && (d.off < line + free * 0.4 || line + free > room) ? -1 : 1
+    push = way * Math.max(0, free - way * (d.off - line))
+  }
   const want = push ? d.lane + clamp(push, -3, 3) : d.lane * 0.985
   return clamp(want + mine - d.lane, -room, room) - (mine - d.lane)
 }

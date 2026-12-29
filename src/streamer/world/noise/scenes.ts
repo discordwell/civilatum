@@ -40,7 +40,7 @@ export function scene(o: Out, ride: 'wheel' | CarModel, script: Script, look: He
   return run(o, EMPTY, s, from, (i) => act(s, script, i * DT, look))
 }
 /** Does this second begin in this tick? */
-export const at = (sec: number, when: number): boolean => sec >= when && sec < when + DT - 1e-6
+export const at = (sec: number, when: number): boolean => sec >= when - 1e-6 && sec < when + DT - 1e-6
 
 /** A real ride, by somebody who presses keys, on a real map. */
 export function ride(o: Out, w: World, begin: { seed: number; ride: 'wheel' | CarModel }, keys: (i: number, s: State) => Input | null, look: Hearing | ((s: State) => Hearing), from = 0.05): Told {

@@ -6,6 +6,7 @@ import { ox } from '../../cast'
 import type { Actor, Prop, State, V3, World } from '../../types'
 import { say } from '../../ride/moments'
 import { HEADS, JOINT, REDS, TALL, TRUNKS } from './bird'
+import { BODIES, FACES, NECK, turnsRound } from './mice'
 import { MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, type Twin } from './row'
 
 // All the flamingos of the beach have one head between them: whatever wakes it, they look at him in the same tick, for five
@@ -32,6 +33,8 @@ export interface Flock {
   /** The ticks of his last squeaks. */
   calls: number[]
   back: number
+  /** They are mice, and he is the flamingo. */
+  mice?: boolean
 }
 
 /** 0 as they were set down, 1 all of them look at him. */
@@ -68,6 +71,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
   const trunks = new Float32Array(most * 12), heads = new Float32Array(most * 12)
   const others: Bird[] = []
   let n = 0
+  let joint = JOINT
 
   function put(b: Bird, him: V3, g: number): void {
     if (n >= most) return
@@ -89,7 +93,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     const i = n * 12
     n++
     trunks.set([x, y, z, xx * w, xy * w, xz * w, yx * h, yy * h, yz * h, zx * w, zy * w, zz * w], i)
-    const [ox, oy, oz] = [x + xx * w * JOINT[0] + yx * h * JOINT[1], y + xy * w * JOINT[0] + yy * h * JOINT[1], z + xz * w * JOINT[0] + yz * h * JOINT[1]]
+    const [ox, oy, oz] = [x + xx * w * joint[0] + yx * h * joint[1], y + xy * w * joint[0] + yy * h * joint[1], z + xz * w * joint[0] + yz * h * joint[1]]
     if (g <= 0 || b.stiff) {
       const [cb, sb] = [Math.cos(b.nod ?? 0), Math.sin(b.nod ?? 0)]
       heads.set([ox, oy, oz, (xx * cb + yx * sb) * k, (xy * cb + yy * sb) * k, (xz * cb + yz * sb) * k,
@@ -126,6 +130,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       me.him = [at[0], at[1], at[2]]
       me.tick = s.tick
       me.night = (s.night ?? 0) > 0.5
+      me.mice = turnsRound(s)
       stepRow(me.row, posts, s)
       others.length = 0
       for (const m of more) m(s, others)
@@ -159,6 +164,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     },
     copies(me): { prop: Prop; at: Float32Array; n: number }[] {
       n = 0
+      joint = me.mice ? NECK : JOINT
       // At night they never look away.
       const g = me.night ? 1 : gaze(me)
       for (let i = 0; i < MANY; i++) {
@@ -175,7 +181,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       if (me.row.kind === 2) for (const q of pairs) put({ at: q.at, yaw: q.yaw, size: q.size, ...poseOf(me.row, q.with, q.size, me.tick) }, me.him, g)
       for (const b of still) put(b, me.him, g)
       for (const b of others) put(b, me.him, g)
-      return [{ prop: TRUNKS, at: trunks, n }, { prop: me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
+      return [{ prop: me.mice ? BODIES : TRUNKS, at: trunks, n }, { prop: me.mice ? FACES : me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
     },
   }
 }
