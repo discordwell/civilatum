@@ -1,5 +1,5 @@
 import type { Eye, Spot, V3, World } from '../types'
-import { heightOn } from './ground'
+import { heightAt } from '../solid'
 
 export interface Fly { at: V3; yaw: number; pitch: number }
 
@@ -16,7 +16,7 @@ export function flying(f: Fly, held: ReadonlySet<string>): void {
 /** A photograph from a spot: a little behind it and as high as a tall person on a cheese. */
 export function spotEye(w: World, { at, yaw }: Spot): Eye {
   const [x, z] = [at[0] - Math.cos(yaw) * 9, at[2] + Math.sin(yaw) * 9]
-  const y = Math.max(at[1], heightOn(w.land, x, z) || 0) + 5.2
+  const y = Math.max(at[1], heightAt(w.land, x, z) || 0) + 5.2
   return { at: [x, y, z], aim: [at[0] + Math.cos(yaw) * 30, at[1] + 4, at[2] - Math.sin(yaw) * 30], up: [0, 1, 0], wide: 0.86 }
 }
 
