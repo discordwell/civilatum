@@ -1205,8 +1205,10 @@ name says; `docs/STREAMER.md` has the rules around them. A channel starts with 4
 
 ### Interest
 
-Interest runs after a target, `100 x (1 - e^(-S / 1.1))`, with a lag of 12 seconds: S 0.5 is 37, 1 is 60, 1.5 is 74, 2 is 84. S
-is five factors multiplied (`AUDIENCE`).
+Interest runs after a target, `100 x (1 - e^(-S / 1.1))`, with a lag of 12 seconds: S 0.5 is 37, 1 is 60, 1.5 is 74, 2 is 84.
+Under 50 it falls at most 0.7 a second, whatever is on: a machine or a match left alone empties the room in about a minute,
+never in ten seconds. A light answered with no face (0.8 a second) or the wrong one (2.5) comes on top. S is five factors
+multiplied (`AUDIENCE`).
 
 | Factor | From | To |
 |---|---|---|
@@ -1253,32 +1255,35 @@ is five factors multiplied (`AUDIENCE`).
   be kind of chill."
 - Early is by day 8 (`CLOCK.earlyBy`), late from day 18.
 - A good ordinary day leaves about $15,000 for tomorrow. Whoever does what the top bar's line says is never under interest 25 for
-  more than a minute. No one thing done all day beats doing everything.
+  more than a minute. A guest's visit brings at most twice what the same minutes bring alone.
+- No one thing done all day beats doing everything. Today Deadwatch alone ties with it: a practised hand has the money for every
+  prompt it can type either way, so the $38,000 a day that the rest earns buys balls and no days.
 
 ### Results
 
-Seeds 1 to 6; the last two rows seeds 1 to 36. An ordinary day is one with no guest, from day 3 to the day before publishing.
+Seeds 1 to 6; the last two rows seeds 1 to 24. An ordinary day is one with no guest, from day 3 to the day before publishing.
 
 | Player (`sim/bot.ts`, `scripts/balance/streamer-players.ts`) | Publishes on day | An ordinary day earns | Left at midnight |
 |---|---|---|---|
-| `best`, microphone and camera | 5.5 | $181k | $72k |
-| `expert` | 6.2 | $152k | $150k |
-| `keys`, `average` | 8.2, 8.3 | $110k, $99k | $169k, $90k |
-| `reader`, a person who does what the line says | 7.8 | $99k | $80k |
-| `person`, one pair of hands | 8.3 | $92k | $119k |
-| `weak` | 9.0 | $49k | $10k |
-| `beginnerReads`, a beginner who does what the line says | 10.0 | $45k | $94k |
-| `beginner`, who does not read it | 11.7 | $25k | $34k |
-| `chatOnly`, `autoOnly`: chat alone, Auto-Spin and one prompt | 9.7, 10.7 | $50k, $175k | $23k, $249k |
-| `personMix`, a practised person at everything | 7.2 | $92k | |
-| `personDeadwatch`, the same hands and only Deadwatch | 7.9 | $46k | |
+| `best`, microphone and camera | 6.0 | $199k | $107k |
+| `expert` | 6.7 | $160k | $161k |
+| `keys`, `average` | 8.0, 8.5 | $111k, $116k | $152k, $102k |
+| `reader`, a person who does what the line says | 8.5 | $119k | $123k |
+| `person`, one pair of hands | 8.7 | $89k | $122k |
+| `weak` | 9.0 | $55k | $10k |
+| `beginnerReads`, a beginner who does what the line says | 10.5 | $61k | $153k |
+| `beginner`, who does not read it | 10.8 | $53k | $124k |
+| `chatOnly`, `autoOnly`: chat alone, Auto-Spin and one prompt | 9.3, 11.2 | $54k, $194k | $12k, $319k |
+| `personMix`, a practised person at everything | 7.9 | $102k | |
+| `personDeadwatch`, the same hands and only Deadwatch | 7.5 | $64k | |
 
 ### Reproduce
 
 ```sh
 npx tsx scripts/balance/streamer-middle.ts 1-6 person,reader,beginnerReads guests   # the table above, and a guest against the same day alone
-npx tsx scripts/balance/streamer-money.ts 1-36 personMix,personDeadwatch            # the last two rows; AGENTS.costPerSec=80 turns a number
+npx tsx scripts/balance/streamer-money.ts 1-24 personMix,personDeadwatch            # the last two rows; AGENTS.costPerSec=80 turns a number
 npx tsx scripts/balance/streamer-season.ts 3 keys 60 all                            # every day of one player's runs
+npx tsx scripts/balance/streamer-still.ts                                           # how long chat gives a stream left alone
 ```
 
 No test asserts a pace, a price or an income (user, 2026-12-22: "it's not something where it should be conceived of as sort of a

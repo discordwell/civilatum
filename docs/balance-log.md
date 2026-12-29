@@ -11,9 +11,11 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
-## 2026-12-28: Streamer Mode, the middle of a run: money for tomorrow, and a prompt that costs nobody the stream
+## 2026-12-28: Streamer Mode, the middle of a run: money for tomorrow, and nobody leaves in ten seconds
 
-- **What**: Claude Auto-Spin takes a smaller ball when the money pays fewer than 40 of yours (`GACHA.autoLow`; 10 if you raised it
+- **What**: under 50 interest falls at most 0.7 a second, whatever is on (`AUDIENCE.fallMost`, `fine`): a minute from 40 to 0. It fell
+  with a lag of 12 s, at any height, and only day 2 and the end of a guest's visit had a slower one (`easeSlow`, `easeSec`, gone).
+  Claude Auto-Spin takes a smaller ball when the money pays fewer than 40 of yours (`GACHA.autoLow`; 10 if you raised it
   yourself, `autoLast`) and yours again from `showBalls` 60; a sponsor's bet he keeps. A prompt being typed is half a talk
   (`SENSES.typedTalk` 0.5, `typedGapSec` 1; it was silence). A playtest just over holds chat for 30 s, less and less
   (`AUDIENCE.gameAfterSec`), and a new build's title is worth a first look. Subs `MONEY.subPer1k` 1.7 -> 1.55 and `subPower`
@@ -21,44 +23,62 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   5% less. With a guest on call chat tips half (`guestTips`), code is worth 2.2 (`guestsCode`, 2.6) and a tenth more viewers watch
   (`guestsLift`, a fifth). A morning with under $15,000 brings a letter from Streamr with the rest, every third day at most
   (`INBOX.advance`, `advanceDays`). The long prompt is gone (`AGENTS.rambleTurn`, `rambleChars`, `rambleBonus`; what a guest does
-  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`).
+  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`). The top bar wants
+  a bigger ball only where the machine calls yours small; it did at "fine" too. T says all of a sponsor's line at once, and a read
+  that wants a smile waits for it: with an ordinary face T began it and lost its pay.
 - **Why**: days 2 to 9 played by hand (`units/money.md`). Day 3 lost $29,700 at the machine, nearly all of it Auto at $500 a ball
   while prompts were typed; days 4 and 5 closed at $11,300 and $1,800. Every prompt of 50 letters took 15 to 25 points of
   interest, and the fix typed after a playtest 20 to 27. A guest's half day brought two to four times the same half day alone.
-  Nobody asked for the long prompt: 20 s for a quarter more work, where a second short one is a whole job.
-- **Expect**: an ordinary player keeps 40 to 65 interest through a day of prompts and has a day's money each morning. Guests are
-  still the best half day there is, for the work and not for the tips. A beginner who reads nothing is half a day later.
-- **Measured**, before (b1ce46bc) and after, the day each publishes and what a day brings (`streamer-middle.ts`, seeds 1 to 6; the
-  pairs marked * `streamer-money.ts`, seeds 1 to 24 or 36):
+  Nobody asked for the long prompt: 20 s for a quarter more work, where a second short one is a whole job. And a pause emptied the
+  room: a letter read beside the machine took interest from 40 to 0 in 12 s.
+- **Expect**: whoever stops to think sees it fall, reads why and mends it. Beginners earn most of the difference. Guests are still
+  the best half day there is, for the work and not for the tips.
+- **Measured**: from 40, on keys, silent (`streamer-still.ts`):
+
+  | On the stream | 5 s | 10 s | 15 s | 20 s | 30 s | 45 s | 0 after |
+  |---|---|---|---|---|---|---|---|
+  | nothing touched: code and his own game | 39 | 36 | 32 | 29 | 22 | 11 | never |
+  | the machine, no ball; with a letter open the same | 36 | 33 | 29 | 26 | 19 | 7 | 55 s |
+  | the machine, a ball every 8 s | 37 | 33 | 30 | 26 | 19 | 10 | 88 s |
+  | four balls and then none | 43 | 40 | 37 | 33 | 26 | 15 | 65 s |
+  | Deadwatch, nobody at it | 40 | 36 | 33 | 29 | 22 | 11 | 59 s |
+  | his own game, driving itself | 36 | 33 | 29 | 26 | 19 | 9 | never |
+
+  The day each publishes and what a day brings, before (3340acfce, the climb and all) and after (`streamer-middle.ts`, seeds 1 to 6):
 
   | Player | Day before | Now | Ordinary day before | Now | Guest's day before | Now |
   |---|---|---|---|---|---|---|
-  | best | 5.7 | 5.5 | $196k | $181k | $201k | $173k |
-  | expert | 6.0 | 6.2 | $137k | $152k | $165k | $157k |
-  | personBest | 7.3 | 6.8 | $95k | $104k | $159k | $115k |
-  | keys | 8.0 | 8.2 | $106k | $110k | $119k | $104k |
-  | average | 8.5* | 8.5* | $116k | $99k | $109k | $77k |
-  | person | 8.2* | 8.3* | $90k | $92k | $118k | $107k |
-  | reader, who does what the line says | 8.0 | 7.8 | $99k | $99k | $140k | $125k |
-  | weak | 8.8* | 9.0* | $48k | $49k | $55k | $50k |
-  | beginner who reads the line | 10.3 | 10.0 | $40k | $45k | $69k | $63k |
-  | beginner | 10.8* | 11.3* | $29k | $25k | $50k | $38k |
-  | brute | 10.8 | 11.3 | $110k | $116k | $132k | $114k |
+  | best | 5.7 | 6.0 | $198k | $199k | $201k | $164k |
+  | expert | 6.3 | 6.7 | $140k | $160k | $167k | $159k |
+  | personBest | 7.8 | 8.0 | $102k | $119k | $168k | $139k |
+  | keys | 8.3 | 8.0 | $114k | $111k | $115k | $104k |
+  | average | 9.0 | 8.5 | $139k | $116k | $108k | $83k |
+  | person | 8.7 | 8.7 | $93k | $89k | $129k | $105k |
+  | reader, who does what the line says | 8.7 | 8.5 | $105k | $119k | $148k | $133k |
+  | weak | 8.8 | 9.0 | $53k | $55k | $58k | $53k |
+  | beginner who reads the line | 11.2 | 10.5 | $37k | $61k | $71k | $73k |
+  | beginner | 12.0 | 10.8 | $25k | $53k | $50k | $57k |
+  | brute | 11.3 | 11.7 | $113k | $113k | $133k | $104k |
+
+  - A guest's visit against the same three minutes alone, all seeds together: person 2.0 -> 1.6 times, reader 2.8 -> 1.8, beginner
+    who reads 2.4 -> 1.5, beginner 3.4 -> 2.0. A single visit is over 2 when the three minutes alone went badly.
+  - Ordinary days that closed under $15,000: reader 4 of 21 -> 1 of 21, person 1 of 20 -> 1 of 21, beginner 6 of 31 -> none.
+  - The longest stretch under interest 25 of a beginner who does what the line says: 49 s -> 3 s. One line was missing: a Deadwatch
+    match nobody had played yet, on stream while he typed, ran to 0 without a word. The top bar says it now.
+  - One thing only: Auto-Spin and one prompt 11.0 -> 11.2 days, chat alone 10.2 -> 9.3, both after everybody who mixes. Deadwatch
+    alone, with the hands of `personMix`, now publishes as soon as the mix: 8.8 -> 7.5 days against 7.8 -> 7.9 (24 seeds each), and
+    with all their money burned 7.4 against 7.6. It earns $64,000 a day against $102,000. Its streams used to die under a typed
+    prompt; now the hands decide the day and not the money. A faster wear of Deadwatch (`deadwatchWearSec` 160, `deadwatchFloor`
+    0.35) and a fifth less pay moved nothing.
 
   By hand: ordinary days 3 and 5 on the old numbers brought $48,200 and $40,600 and closed at $15,000 and $1,800, the guest's day 4
-  $60,100 and closed at $11,300. One ordinary day 7 on these numbers, begun with $15,000 and three terminals and no Auto-Spin:
-  $61,300 in, $48,100 to Claude, $3,700 to the machine, $24,496 left; interest 40 to 75 each time it was read, and $2,968 in the bank at its worst.
-  - A guest's visit against the same three minutes alone, all seeds together: person 1.9 -> 1.4 times, reader 2.6 -> 1.8, beginner
-    who reads 3.3 -> 2.0, beginner 2.8 -> 2.3. A single visit is over 2 when the three minutes alone went badly.
-  - Ordinary days that closed under $15,000: reader 4 of 18 -> 4 of 18, but 2 mornings after the letter; person 1 -> 3 of 19, and no
-    morning.
-  - The longest stretch under interest 25 of a beginner who does what the line says: 42 s -> 35 s (39 s over ten
-    seeds). One line was missing: a Deadwatch match nobody had played yet, on stream while he typed, ran to 0 without a word.
-    The top bar says it now.
-  - One thing only: Deadwatch with the hands of `personMix` 8.3 -> 7.9 days against 7.3 -> 7.2 for the mix (36 seeds each), and
-    half its income; Auto-Spin and one prompt 10.5 -> 10.7; chat alone 9.8 -> 9.7.
-- **Tried and dropped**: `subPower` 0.6 with `donoPower` 1.6. Better for my own days, but it paid a lukewarm stream a fifth more, and
-  only Deadwatch published as early as the mix. The letter every broke morning did the same: a wage for burning it all.
+  $60,100 and closed at $11,300. An ordinary day 7 begun with $15,000 and three terminals, no guest, no Auto-Spin: before the slow
+  fall $61,300 in and $24,496 left, at interest 40 to 75. With it, played lazily (hardly a word for the first 75 seconds, one test,
+  six letters): $48,000 in, $48,300 to Claude, $13,115 left; interest 26 at its worst and 58 at its best. A prompt typed while
+  Deadwatch stood on the stream took 59 to 57; on the first numbers one like it took 42 to 19.
+- **Tried and dropped**: the same slow fall at every height: what answers and wins add piled up, and everybody was paid a third more
+  (person $124k, reader $151k, chat alone $122k). `subPower` 0.6 with `donoPower` 1.6 paid a lukewarm stream a fifth more. The letter
+  every broke morning was a wage for burning it all.
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap
