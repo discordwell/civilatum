@@ -36,4 +36,15 @@ export interface Trip {
   up: { tick: number; id: string } | null
   /** Grandma's handbag: the tick she swung it. */
   bag: number
+  /** Ticks it has stood off the road and not got on. */
+  stuck: number
+  /** Ticks in which nobody has touched W and it hardly moves. */
+  idle: number
+  /** The filling station: how fast they came, and that it is behind them. */
+  brake: number
+  stopped: boolean
+  /** The canyon: the tick of the sneeze; in the air, since when, how often over, and which way they are turning now; the tick they came down. */
+  sneezed: number
+  jump: { tick: number; flips: number; from: number; dir: number } | null
+  landed: number
 }

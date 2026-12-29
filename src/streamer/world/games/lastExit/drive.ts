@@ -7,9 +7,9 @@ import type { Car, Input, State, World } from '../../types'
 import { drop, stepDropped } from './drop'
 import type { Trip } from './state'
 import { stepStorm } from './storm'
-import { jolt, stepTower, tall } from './tower'
+import { danger, jolt, middle, stepTower, tall } from './tower'
 import { ROOF } from './wagon'
-import { along, at, GAP } from './way'
+import { along, at, beside } from './way'
 
 const DT = 1 / 60
 
@@ -36,6 +36,7 @@ export function stepLoad(r: Trip, s: State) {
     drop(r, top.id, from, [x * 0.8 + Math.sin(c.yaw) * out, y + 2.5, z * 0.8 + Math.cos(c.yaw) * out], s.tick)
     say(s, 'lost', 2, from, 1, top.id)
   }
+  c.load = tower.up.length ? { n: tower.up.length, high: middle(tower), lean: (tower.lean * Math.PI) / 180, leanV: (tower.leanV * Math.PI) / 180, danger: danger(tower) } : null
   r.hangV += ((tower.tip - r.hang) * 120 - r.hangV * 15) * DT
   r.hang += r.hangV * DT
   r.was = { yaw: c.yaw, v: c.v, off: r.off, air: c.air }
@@ -44,7 +45,7 @@ export function stepLoad(r: Trip, s: State) {
 /** The storm comes, takes, is hit on the nose. */
 export function chased(r: Trip, s: State) {
   const c = s.ride as Car, { tower, boot, storm } = r
-  const did = stepStorm(storm, { x: c.at[0], way: r.way, left: tower.up.length + boot.packed.length, tick: s.tick })
+  const did = stepStorm(storm, { x: c.at[0], way: r.way, left: tower.up.length + boot.packed.length, tick: s.tick, idle: r.idle })
   if (did === 'bites') say(s, 'bites', 2, c.at)
   if (did === 'takes') {
     const top = tower.up.pop() ?? boot.packed.pop()
@@ -75,13 +76,33 @@ export function hands(r: Trip, s: State, input: Input): Input {
   return c.v > 4 && Math.abs(off) < (pushed ? 2 : 0.5) ? { ...input, lean: want } : input
 }
 
+/** Standing: the tower comes to rest, and what fell goes on falling. */
+export function stepRest(r: Trip, s: State, w: World) {
+  const c = s.ride as Car
+  Object.assign(r, along(c.at[0], c.at[2], r.way))
+  stepLoad(r, s)
+  stepDropped(r, w, s.tick)
+}
+
 export function stepDrive(r: Trip, s: State, w: World) {
   const c = s.ride as Car
   Object.assign(r, along(c.at[0], c.at[2], r.way))
   stepLoad(r, s)
   chased(r, s)
   stepDropped(r, w, s.tick)
-  // The wind comes up out of the canyon and carries them.
-  if (c.air && r.way > GAP.from - 1 && r.way < GAP.to + 1) c.vy += 5 * DT
+  // Off the road and stuck: somebody has to push. One heave, and they are back on it.
+  r.idle = Math.abs(c.v) < 9 && !s.input.drive ? r.idle + 1 : 0
+  r.stuck = Math.abs(c.v) < 1.6 && Math.abs(r.off) > 5.5 && !c.air ? r.stuck + 1 : 0
+  if (r.stuck > 100) heave(r, s)
 }
-export type { V3 }
+
+function heave(r: Trip, s: State) {
+  const c = s.ride as Car, to = beside(r.way + 9, 0, 0.4), t = 1.15
+  r.stuck = 0
+  const v: V3 = [(to[0] - c.at[0]) / t, (to[1] - c.at[1]) / t + 8 * t, (to[2] - c.at[2]) / t]
+  c.at = [c.at[0], c.at[1] + 0.3, c.at[2]]
+  c.yaw = at(r.way).yaw
+  const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
+  Object.assign(c, { v: v[0] * cy - v[2] * sy, side: v[0] * sy + v[2] * cy, vy: v[1], pitch: 0, roll: 0, spin: [0, 0, 0], air: 2, kept: [0, 0] })
+  say(s, 'heave', 3, c.at)
+}

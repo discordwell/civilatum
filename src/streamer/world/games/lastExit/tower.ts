@@ -11,7 +11,7 @@ export const TOWER = {
   /** Seconds from the one to the other, and degrees a second at which it comes back once somebody saves it. */
   tips: 1.2, back: 62,
   /** Seconds after a loss in which nothing else goes. */
-  holds: 5,
+  holds: 6.5,
   /** Forwards and backwards it only nods. */
   nods: 0.9,
 }

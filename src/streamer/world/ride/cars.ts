@@ -106,7 +106,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.25, lazy: [1.75, 2.4, 2.6], mass: 7,
     top: 24, pull: 5.6, brake: 14, back: 6, bend: [9, 27], hands: 5, grip: 4.2, hold: 22, lock: 0.5, slide: 0.65, tight: 21,
     swing: 1.05, calm: 0.14, travel: 0.75, lean: 0.021, bow: 0.013, bounce: 0.15, spring: 0.25,
-    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 14, seat: [1.04, 3.05, 0.86],
+    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 99, seat: [1.04, 3.05, 0.86],
   },
 }
 

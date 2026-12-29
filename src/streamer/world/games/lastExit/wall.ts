@@ -7,10 +7,8 @@ import { CLOUD, stormFace, type StormPose } from '../../places/exit/storm'
 import { STUFF } from '../../types'
 import type { Trip } from './state'
 
-/** Behind the front come so many metres of grey, then so many in which the squares fall. */
-export const GREY = 45, DROPS = 20
-/** The wall stands so far behind the front. */
-const WALL = GREY + DROPS + 14
+/** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
+export const depth = (deep: number) => ({ grey: mix(7, 45, deep), drops: mix(8, 20, deep), wall: mix(27, 79, deep) })
 const deep = hex(0x35245c), dark = hex(0x46307a)
 
 const unit = (c: RGB, n = 9): Sink => {
@@ -91,4 +89,3 @@ export function faces(r: Trip, tick: number): { far: StormPose; near: StormPose 
   if (mood === 'sleeps') return { far: { full: 0.5 + 0.5 * Math.sin(tick / 45), open: [0, 0], look: [0, 0], mouth: 0.25, brow: 0, bubble: 1 + Math.sin(tick / 45) }, near: far }
   return { far, near: far }
 }
-export { WALL }

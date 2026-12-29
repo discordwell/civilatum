@@ -22,7 +22,7 @@ const paint = (way: number): RGB => (way < FROM.desert ? fresh : way < FROM.noth
 /** The asphalt from one metre to another, solid. In small steps where it bends up. */
 export function asphalt(s: Sink, from: number, to: number) {
   for (let w = from; w < to - 0.01;) {
-    const next = Math.min(to, w + (w > 1380 && w < GAP.from ? 1.5 : w > 350 && w < 388 ? 2 : STEP))
+    const next = Math.min(to, w + (w > GAP.from - 18 && w < GAP.from ? 1.5 : w > 350 && w < 388 ? 2 : STEP))
     const c = paint(w)
     strip(s, w, next, -HALF, HALF, 0, c)
     // Its shoulders, down into the sand.

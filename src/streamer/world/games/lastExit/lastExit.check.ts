@@ -19,7 +19,7 @@ const PEOPLE: readonly Person[] = [
   { name: 'slows for the hairpins', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 15 : 30) },
   { name: 'packs well, 17 in hairpins', packs: 'well', speed: (r) => (tight(r) > 0.02 ? 17 : 30) },
   { name: 'careful everywhere', packs: 'well', speed: (r) => (tight(r) > 0.02 ? 14 : tight(r) > 0.009 ? 18 : 24) },
-  { name: 'looks away (0.3 s late)', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 17 : 30), late: 18 },
+  { name: 'reacts 0.3 s late', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 17 : 30), late: 18 },
   { name: 'does nothing at all', packs: 'space', speed: () => 0, idle: true },
 ]
 /** Turns a thing if it only fits so, and puts the TV on the roof: 4 of 12 go up. */
@@ -45,13 +45,15 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
     if (p.late && r.phase === 'drive') {
       late.push(input)
       input = late.length > p.late ? late.shift()! : {}
+      // Nobody turns a wheel harder than he can see.
+      if (input.lean) input = { ...input, lean: input.lean * 0.45 }
     }
     const before = r.phase
     step(w, s, game.input?.(r, s, w, input) ?? input)
     game.step(r, s, w, input)
     if (before === 'out' && r.phase === 'drive') roof = r.tower.up.length
     t++
-    if (r.phase !== 'drive') continue
+    if (r.phase !== 'drive' && r.phase !== 'wait') continue
     drove++
     low = Math.min(low, (s.ride as Car).at[0] - r.storm.x)
     most = Math.max(most, Math.abs(r.off))

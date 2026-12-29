@@ -28,8 +28,8 @@ export const canyon = (x: number, z: number): number => {
   return Math.min(x - (WEST + 0.5 + jag), EAST - 0.5 + jag * 0.8 - x)
 }
 /** Here the map is over. */
-export const END = at(LONG).x + 26
-const ends = (z: number) => END + hills(z / 9, 5.5, 3) * 6
+export const END = at(LONG).x + 15
+const ends = (z: number) => END + hills(z / 9, 5.5, 3) * 5
 
 function land(x: number, z: number): number {
   if (x > ends(z)) return NaN

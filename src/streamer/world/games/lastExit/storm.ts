@@ -29,17 +29,19 @@ export interface Storm {
   took: number
   /** The way of its throat: 0 far behind in the wall, 1 at the tail of the car. */
   reach: number
+  /** 1: a long stretch of grey lies behind the front, and the wall stands far off. 0: all of it is close by. */
+  deep: number
 }
-export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0 })
+export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0, deep: 0 })
 
 /** What happened to it in this tick. */
 export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
 /** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
-export interface Prey { x: number; way: number; left: number; tick: number }
+export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks it has stood still. */ idle: number }
 
 /** Until he is round the second hairpin it is busy at the filling station: the road comes back towards it there. */
-const STATION = at(590).x
-export const limit = (way: number): number => (way < FROM.nothing - 20 ? STATION + 34 : way < GAP.to + 20 ? at(GAP.from).x - 3 : at(GAP.from).x - 3)
+const STATION = at(690).x
+export const limit = (way: number): number => (way < FROM.nothing - 24 ? STATION + 8 : at(GAP.from).x - 3)
 
 export function stepStorm(m: Storm, p: Prey): Did {
   const DT = 1 / 60
@@ -49,17 +51,21 @@ export function stepStorm(m: Storm, p: Prey): Did {
     m.since = p.tick
   }
   const tail = p.x - TAIL
+  m.deep += ((m.mood === 'waits' || m.mood === 'sleeps' ? 0 : 1) - m.deep) * 0.012
   m.reach += ((m.mood === 'bites' || m.mood === 'pushes' ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.2 : 0.09)
   switch (m.mood) {
     case 'comes': {
       const act = p.way < FROM.desert ? 0 : p.way < FROM.nothing ? 1 : 2
       const far = p.x - m.x - STORM.behind[act]!
-      const most = limit(p.way)
+      // Whoever stands there and waits is fetched.
+      const most = p.idle > 200 ? Infinity : limit(p.way)
       if (m.x < most) m.x = Math.min(most, m.x + Math.min(STORM.most, STORM.speed + Math.max(0, far) * STORM.hurry) * DT)
       if (m.x < tail) return null
-      go(p.left ? 'bites' : 'pushes')
+      // Three times is enough. After that it only pushes.
+      const bites = p.left > 0 && m.hits < 3
+      go(bites ? 'bites' : 'pushes')
       m.took = 0
-      return p.left ? 'bites' : 'pushes'
+      return bites ? 'bites' : 'pushes'
     }
     case 'bites': {
       // The colour goes out of the car from the back.

@@ -9,22 +9,22 @@ const on = (long: number): readonly [number, number] => [long, 0]
 const LEGS = {
   street: [on(52), arc(26, -150), arc(42, 130), on(30), arc(26, -150), on(34)],
   bridge: [on(44)],
-  desert: [arc(34, -120), arc(58, 105), arc(44, -95), on(74), arc(30, 90)],
+  desert: [arc(34, -120), arc(58, 112), arc(44, -100), on(74), arc(30, 90)],
   climb: [on(56), arc(200, 36), on(46), arc(196, -36)],
-  nothing: [on(20), arc(44, -72), arc(76, 68), arc(36, -72), on(74)],
+  nothing: [on(16), arc(42, -84), arc(72, 80), arc(34, -84), on(72)],
   canyon: [on(34)],
-  end: [on(112)],
+  end: [on(108)],
 } as const
 export type Leg = keyof typeof LEGS
-const START = { x: -520, z: -66 }
+const START = { x: -528, z: -66 }
 const STEP = 1
 
 /** How high the road lies: metres along it, and up. In between it rises softly. */
-const HIGH: readonly (readonly [way: number, y: number])[] = [[0, 3], [120, 4.2], [215, 3], [347, 3], [391, 3], [480, 5], [569, 3.6], [640, 4], [716, 4], [763, 5], [830, 8],
-  [945, 13], [991, 15], [1114, 20], [1189, 18], [1279, 14], [1325, 12.5], [1387, 12]]
+const HIGH: readonly (readonly [way: number, y: number])[] = [[0, 3], [120, 4.2], [215, 3], [347, 3], [391, 3], [480, 5], [569, 3.6], [640, 4], [716, 4], [774, 5], [841, 8],
+  [955, 13], [1001, 15], [1125, 20], [1190, 18], [1290, 14.5], [1350, 12.5], [1411, 12]]
 /** The humped bridge and the lip of the canyon. */
 const HUMP = { from: 353, to: 385, high: 2.5 }
-const LIP = { from: 1385, high: 3.4 }
+const LIP = { long: 14, high: 3.4 }
 /** The other side lies so much lower. */
 const LOWER = 6
 
@@ -61,7 +61,7 @@ points.forEach((p, i) => {
   const [a, b] = [HIGH[k - 1]!, HIGH[k]!]
   p.y = a[1] + (b[1] - a[1]) * soft(Math.min(1, Math.max(0, (way - a[0]) / (b[0] - a[0]))))
   if (way > HUMP.from && way < HUMP.to) p.y += HUMP.high * Math.sin((Math.PI * (way - HUMP.from)) / (HUMP.to - HUMP.from)) ** 1.5
-  if (way > LIP.from && way <= GAP.from) p.y += LIP.high * ((way - LIP.from) / (GAP.from - LIP.from)) ** 1.7
+  if (way > GAP.from - LIP.long && way <= GAP.from) p.y += LIP.high * ((way - GAP.from + LIP.long) / LIP.long) ** 1.7
   // Beyond the canyon it goes on downhill for a moment, so that one lands softly.
   if (way > GAP.from) p.y += -LOWER + 3 * Math.max(0, 1 - (way - GAP.from) / 62) ** 1.5
 })

@@ -7,7 +7,7 @@ import { frameOf, REST } from '../../ride/cars'
 import type { Car, Game, Input, Look, State } from '../../types'
 import { newBoot } from './boot'
 import { drawDropped } from './drop'
-import { hands, stepDrive } from './drive'
+import { hands, stepDrive, stepRest } from './drive'
 import { tripEye } from './eye'
 import { calm, dad, rider } from './folk'
 import { exitMap } from './map'
@@ -18,7 +18,8 @@ import { newStorm } from './storm'
 import { DRIVE } from './street'
 import { newTower, stepTower } from './tower'
 import { wagon } from './wagon'
-import { DROPS, faces, GREY, head, wall, WALL } from './wall'
+import { pulls, stepJump, stepWait } from './trip'
+import { depth, faces, head, wall } from './wall'
 import { along, at, beside, LONG } from './way'
 
 const car = (s: State) => s.ride as Car
@@ -39,7 +40,7 @@ export const lastExit: Game<Trip> = {
     const c = car(s)
     return {
       level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick), tower: newTower(), storm: newStorm(DRIVE.x - 103), dropped: [], gone: [], all: [...PACKED],
-      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), held: [0, 0], up: null, bag: -999,
+      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), held: [0, 0], up: null, bag: -999, stuck: 0, idle: 0, brake: 0, stopped: false, sneezed: 0, jump: null, landed: 0,
     }
   },
   input: (r, s, _w, input) => (r.phase === 'drive' ? hands(r, s, input) : {}),
@@ -56,7 +57,17 @@ export const lastExit: Game<Trip> = {
     } else if (r.phase === 'out') {
       r.storm.x += 6 / 60
       out(r, s, t)
-    } else if (r.phase === 'drive') stepDrive(r, s, w)
+    } else if (r.phase === 'drive') {
+      stepDrive(r, s, w)
+      stepJump(r, s, input)
+      if (pulls(r, s)) {
+        r.brake = c.v
+        enter(r, s, 'wait')
+      }
+    } else if (r.phase === 'wait') {
+      stepRest(r, s, w)
+      if (stepWait(r, s, input)) enter(r, s, 'drive')
+    }
     r.keys = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak }
   },
   key(r, key, s) {
@@ -65,9 +76,9 @@ export const lastExit: Game<Trip> = {
   },
   draw(r, sink, s) {
     const c = car(s)
-    const { far } = faces(r, s.tick)
-    wall(sink, r.storm.x - WALL, c.at[2] * 0.7, s.tick, far)
-    if (r.phase === 'drive' && r.storm.reach > 0.02) head(sink, [r.storm.x - WALL, 0, c.at[2]], frameOf(c), r.storm.reach, faces(r, s.tick).near, s.tick)
+    const { far } = faces(r, s.tick), stands = r.storm.x - depth(r.storm.deep).wall
+    wall(sink, stands, c.at[2] * 0.7, s.tick, far)
+    if (r.phase === 'drive' && r.storm.reach > 0.02) head(sink, [stands, 0, c.at[2]], frameOf(c), r.storm.reach, faces(r, s.tick).near, s.tick)
     const mouth: V3 | null = r.storm.reach > 0.02 ? atIn(frameOf(c), [-5.6, 1.6, 0]) : null
     drawDropped(sink, r, mouth, s.tick)
   },
@@ -90,8 +101,8 @@ export const lastExit: Game<Trip> = {
   goal: (r) => ({ have: Math.min(1500, Math.max(0, Math.round(r.way))), need: 1500, done: r.way > LONG - 40, unit: 'm' }),
   eye: tripEye,
   look(r): Look {
-    const packs = r.phase === 'pack' || r.phase === 'out'
-    return { style: 'trash', front: { x: r.storm.x, way: 1, grey: packs ? 7 : GREY, drops: packs ? 8 : DROPS } }
+    const { grey, drops } = depth(r.storm.deep)
+    return { style: 'trash', front: { x: r.storm.x, way: 1, grey, drops } }
   },
   showing: () => [],
 }
