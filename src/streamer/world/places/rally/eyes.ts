@@ -1,7 +1,7 @@
 import { clamp, mix, rise } from '../../land/noise'
 import { towerHigh } from '../../ride/hats'
 import type { Eye, Lens, State, V3 } from '../../types'
-import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL } from './line'
+import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL, UNDER } from './line'
 import { onTray } from './tray'
 
 // The eyes this place lends. The common one stands to the side of him, and the giant cone gets narrower until there is no side left:
@@ -35,6 +35,22 @@ export const throughCone: Lens = {
       aim: [look[0], p[1] + 1.5 + tall * 0.4, look[2]],
       up: [0, 1, 0], wide: 0.9 + rise(KICKER.from, OUT, here) * 0.1, on: [p[0], p[1] + 1.9, p[2]],
     }
+  },
+}
+
+/** Drawn along on the letter tray he is through under the bridge in two seconds: so the eye goes through under it too, low behind him. */
+const [low, high] = [UNDER.from + 1, UNDER.to + 4]
+const under = trackAt((low + high) / 2).at
+export const underBridge: Lens = {
+  id: 'rally.under', at: [under[0], under[1] + 2, under[2]], half: [36, 5, 30], blend: 0.8,
+  eye(s): Eye | null {
+    if (!onTray(s) || s.fall) return null
+    const p = s.ride.at
+    const { s: here, side } = trackNear(p[0], p[2], p[1])
+    if (here < low || here > high) return null
+    const tall = towerHigh(s)
+    const from = trackAt(here - 10.5 - Math.min(3, tall), side + 2.4).at, to = trackAt(here + 5, side + 2.6).at
+    return { at: [from[0], p[1] + 2.5, from[2]], aim: [to[0], p[1] + 2.3 + tall * 0.4, to[2]], up: [0, 1, 0], wide: 0.95, on: [p[0], p[1] + 1.9, p[2]] }
   },
 }
 

@@ -162,6 +162,10 @@ export const SEA = {
   off: 0.55,
   /** Hands off, in the ring: the way home, in m/s. */
   home: 1.5,
+  /** In the ring, W and nothing else: land nearer than this turns his nose to it, so fast (radians a second), if it is not more than so far round. */
+  near: 12,
+  turns: 0.7,
+  back: 2,
   /** Over the edge of the world: how fast it carries him out. */
   spills: 4,
   /** At a cliff he pushes so long, and flies so far above it. */

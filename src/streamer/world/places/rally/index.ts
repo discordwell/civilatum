@@ -11,7 +11,7 @@ import { keeper } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
 import { HIS } from './race'
 import { closeJetty } from './planks'
-import { throughCone, underJump, VIEW } from './eyes'
+import { throughCone, underBridge, underJump, VIEW } from './eyes'
 import { protest } from './protest'
 import { seven } from './seven'
 import { buildRidge } from './ridge'
@@ -94,6 +94,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     yield
     buildRidge(site)
     site.lens(throughCone)
+    site.lens(underBridge)
     site.lens(underJump)
     yield
     closeJetty(site)
