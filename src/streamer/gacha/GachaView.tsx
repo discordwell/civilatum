@@ -768,7 +768,7 @@ function draw(
   stepHost(host, watch, now)
   const { duel } = s
   paintHalves(c, g, duel.called, now)
-  paintRow(c, g, duel.row, now, still, p.arrows === true)
+  paintRow(c, g, duel.row, now, still, keys.on)
   paintLastPegs(c, g, s.props!, s.binHit, now)
   paintSign(c, g, now, watch.near, still)
   c.globalCompositeOperation = 'lighter'
