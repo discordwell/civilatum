@@ -3,9 +3,15 @@
 // looks like follows from that and the second, on the simulation's clock, so a pause holds his face still too.
 import { INK, body, brow, dot, drawFace, eye, teeth, tongue } from './bigwinFace'
 import { hash } from './bigwinCoins'
+import { fromBehind, overFace } from './duel/dress'
+import type { Dress } from './duel/dress'
+import type { Shown } from './duel/tell'
 import type { Slot } from './types'
 
-export type Feel = 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
+export type Feel =
+  | 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
+  // Somebody calls the balls (duel/): he waits for the call, looks where the next one goes, or lies; and what a call does to him.
+  | 'poker' | 'glance' | 'bluff' | 'dread' | 'dart' | 'ouch' | 'sore' | 'wipe' | 'laugh'
 
 /** What a landing does to him, for how long, and which of two at once he shows: the higher one. */
 const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
@@ -15,6 +21,11 @@ const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
   perk: { sec: 1.5, rank: 4 },
   stare: { sec: 2.6, rank: 5 },
   tongue: { sec: 2.6, rank: 6 },
+  // A call: right hurts him, wrong delights him, more than whatever the ball paid.
+  ouch: { sec: 0.55, rank: 5 },
+  sore: { sec: 0.75, rank: 5 },
+  wipe: { sec: 0.95, rank: 5 },
+  laugh: { sec: 0.95, rank: 5 },
 }
 const ON_LANDING: Record<Slot, Feel> = { common: 'wince', rare: 'fair', epic: 'perk', legendary: 'tongue', jackpot: 'tongue' }
 /** So many of the cheapest slot in a row, and he looks at you. */
@@ -48,16 +59,18 @@ interface Look {
   lick: number
   puff: number
   lean: number
+  aside: number // the mouth, off to a side
+  merry: number // eyes shut with laughing
 }
 
 const REST: Look = {
   eye: 1, pupil: 0.52, lidL: 0.2, lidR: 0.2, squeeze: 0, lift: 0.1, tilt: 0,
-  wide: 0.56, open: 0.4, smile: 1, round: 0, teeth: 1, clench: 1, lick: 0, puff: 0, lean: 0,
+  wide: 0.56, open: 0.4, smile: 1, round: 0, teeth: 1, clench: 1, lick: 0, puff: 0, lean: 0, aside: 0, merry: 0,
 }
 const face = (x: Partial<Look>): Look => ({ ...REST, ...x })
 
 const LOOKS: Record<Feel, Look> = {
-  rest: REST,
+  rest: face({ lidL: 0.14, lidR: 0.14, wide: 0.42, open: 0.02, smile: 0.95 }),
   fair: face({ lidL: 0, lidR: 0, lift: 0.22, wide: 0.44, open: 0.02, smile: 0.9 }),
   wince: face({ squeeze: 1, lift: -0.02, tilt: -0.1, wide: 0.5, open: 0.3, smile: -1 }),
   hold: face({ eye: 1.18, pupil: 0.3, lidL: 0, lidR: 0, lift: 0.24, tilt: 0.09, wide: 0.12, open: 0.12, smile: 0, round: 1, teeth: 0, clench: 0, puff: 1 }),
@@ -69,6 +82,15 @@ const LOOKS: Record<Feel, Look> = {
   knock: face({ eye: 1.06, pupil: 0.46, lidL: 0, lidR: 0.1, lift: 0.26, wide: 0.24, open: 0, smile: -0.5 }),
   bored: face({ lidL: 0.5, lidR: 0.5, lift: -0.04, wide: 0.28, open: 0, smile: -0.35 }),
   sleep: face({ lidL: 1, lidR: 1, lift: 0, wide: 0.17, open: 0.22, smile: 0, round: 1, teeth: 0, clench: 0, lean: 0.13 }),
+  poker: face({ pupil: 0.46, lidL: 0.16, lidR: 0.16, lift: 0.1, wide: 0.26, open: 0, smile: 0.12 }),
+  glance: face({ eye: 1.14, pupil: 0.46, lidL: 0, lidR: 0, lift: 0.34, tilt: 0.05, wide: 0.1, open: 0.1, smile: 0, round: 1, teeth: 0, clench: 0 }),
+  bluff: face({ eye: 1.14, pupil: 0.46, lidL: 0, lidR: 0, lift: 0.36, wide: 0.66, open: 0.5, smile: 1.2 }),
+  dread: face({ eye: 1.12, pupil: 0.34, lidL: 0, lidR: 0, lift: 0.26, tilt: 0.13, wide: 0.34, open: 0.12, smile: -0.5, teeth: 0, clench: 0 }),
+  dart: face({ eye: 1.2, pupil: 0.4, lidL: 0, lidR: 0, lift: 0.3, tilt: 0.13, wide: 0.24, open: 0, smile: -0.7 }),
+  ouch: face({ squeeze: 1, lift: -0.04, tilt: -0.12, wide: 0.4, open: 0.24, smile: -1 }),
+  sore: face({ pupil: 0.36, lidL: 0.46, lidR: 0.46, lift: -0.14, tilt: -0.1, wide: 0.3, open: 0, smile: -0.7 }),
+  wipe: face({ pupil: 0.36, lidL: 0.1, lidR: 0.5, lift: 0.2, tilt: 0.12, wide: 0.3, open: 0.12, smile: -0.8, clench: 1 }),
+  laugh: face({ merry: 1, lift: 0.3, wide: 0.66, open: 0.74, smile: 1.1, clench: 0, lick: 1 }),
 }
 /** Letting a ball go, over whatever he feels: his lips round it and out. */
 const SPIT: Partial<Look> = { wide: 0.27, open: 0.46, smile: 0, round: 1, teeth: 0, clench: 0, lick: 0, lidL: 0, lidR: 0, squeeze: 0 }
@@ -78,6 +100,8 @@ export interface Host {
   /** What moved him last, how long that lasts, and what his face shows now. */
   feel: Feel
   until: number
+  /** What comes over him after that. */
+  then: Feel | null
   shown: Feel
   /** The cheapest slot, this many times in a row. */
   poor: number
@@ -91,8 +115,11 @@ export interface Host {
   seen: number
 }
 
+/** Him with a feeling, still: for a sheet of pictures. */
+export const posed = (feel: Feel, gaze: { x: number; y: number }, more: Partial<Look> = {}): Host => ({ ...newHost(0), feel, shown: feel, look: { ...LOOKS[feel], ...more }, gaze })
+
 export const newHost = (now: number): Host => ({
-  feel: 'rest', until: 0, shown: 'rest', poor: 0, spatAt: -9, busyAt: now, look: REST, gaze: { x: 0, y: 0 }, hop: { y: 0, v: 0 }, seen: now,
+  feel: 'rest', until: 0, then: null, shown: 'rest', poor: 0, spatAt: -9, busyAt: now, look: REST, gaze: { x: 0, y: 0 }, hop: { y: 0, v: 0 }, seen: now,
 })
 
 /** A ball is down in `slot`: he shows it, unless something bigger is still on his face. */
@@ -105,11 +132,21 @@ export function landed(h: Host, slot: Slot, now: number): void {
   }
   const m = MOVED[next]!
   if (now < h.until && m.rank < (MOVED[h.feel]?.rank ?? 0)) return
-  h.feel = next
-  h.until = now + m.sec
+  Object.assign(h, { feel: next, until: now + m.sec, then: null })
   if (next === 'perk') h.hop.v = -7
   if (next === 'tongue') h.hop.v = -10
   if (next === 'wince') h.hop.v = 2.4
+}
+
+/**
+ * A called ball is down, `run` right in a row now. He takes a right call harder the more of them there are; a wrong one is
+ * his joy, and if it went against what his own face had said (`read`), nobody is more surprised than he is.
+ */
+export function answered(h: Host, o: { right: boolean; read: boolean; run: number }, now: number): void {
+  if (now < h.until && h.feel === 'tongue') return
+  const next: Feel = !o.right ? (o.read ? 'start' : 'laugh') : o.run < 3 ? 'ouch' : o.run % 2 ? 'sore' : 'wipe'
+  Object.assign(h, { feel: next, until: now + MOVED[next]!.sec, then: next === 'start' ? 'laugh' : null })
+  h.hop.v = o.right ? 3 + o.run * 0.4 : -8
 }
 
 /** A ball leaves his mouth. Asleep, it wakes him first. */
@@ -129,6 +166,11 @@ export interface Watched {
   near: boolean
   /** Claude on his first day at the lever: he has eyes for nothing else, and `liked` once the hat comes off. */
   claude: { x: number; y: number; liked: boolean } | null
+  /** The board is empty and he waits for a call, or for Claude's next pull: what he lets slip now (duel/tell.ts). */
+  shown: Shown | null
+  /** So many are right in a row against him: he is in no mood to yawn. And then so many that he sweats. */
+  tense: boolean
+  sweats: boolean
 }
 
 /** What he feels at `now`. */
@@ -136,8 +178,11 @@ function feeling(h: Host, w: Watched, now: number): Feel {
   if (w.claude) return w.claude.liked ? 'perk' : 'start'
   if (now < h.until) return h.feel
   if (w.near) return 'hold'
-  const still = now - h.busyAt
-  if (w.ball || still < YAWN_AT) return 'rest'
+  const still = w.tense ? 0 : now - h.busyAt
+  // He cannot help it, bored or not. Asleep he does it with one eye (stepHost).
+  const slips = w.shown?.way ? (w.shown.lies ? 'bluff' : w.sweats ? 'dart' : 'glance') : null
+  if (still < YAWN_AT) return slips ?? (w.sweats ? 'dread' : w.shown ? 'poker' : 'rest')
+  if (slips && still >= BORED_AT && still < SLEEP_AT) return slips
   return still < KNOCK_AT ? 'yawn' : still < BORED_AT ? 'knock' : still < SLEEP_AT ? 'bored' : 'sleep'
 }
 
@@ -149,18 +194,21 @@ export function stepHost(h: Host, w: Watched, now: number): void {
   const dt = clamp(now - h.seen, 0, 0.1)
   h.seen = now
   if (w.ball) h.busyAt = now
+  if (h.then && now >= h.until) Object.assign(h, { feel: h.then, until: now + MOVED[h.then]!.sec, then: null })
   const feel = feeling(h, w, now)
   h.shown = feel
   const spitting = now - h.spatAt < SPIT_SEC && feel !== 'tongue'
-  const to = spitting ? { ...LOOKS[feel], ...SPIT } : LOOKS[feel]
-  const slow = feel === 'yawn' || feel === 'sleep' || feel === 'bored'
+  const way = w.shown?.way ?? 0
+  const peeks: Partial<Look> = feel === 'sleep' && way ? { [way < 0 ? 'lidL' : 'lidR']: 0.3, ...(w.shown!.lies && { wide: 0.6, open: 0.4, smile: 1.1, round: 0, teeth: 1, clench: 1 }) } : {}
+  const to = spitting ? { ...LOOKS[feel], ...SPIT } : { ...LOOKS[feel], ...peeks, aside: feel === 'glance' ? -way * 0.07 : 0 }
+  const slow = feel === 'yawn' || (feel === 'sleep' && !way) || feel === 'bored'
   const k = 1 - Math.exp(-dt * (spitting ? 60 : slow ? 7 : 24))
   h.look = Object.fromEntries((Object.keys(to) as (keyof Look)[]).map((x) => [x, mix(h.look[x], to[x], k)])) as unknown as Look
-  // His eyes: on the ball, straight at you, or wandering off.
-  const n = Math.floor(now / 1.9)
-  const idle = { x: [0, 0, -0.75, 0.75, 0][Math.floor(hash(3, n) * 5)]!, y: (hash(4, n) - 0.4) * 0.6 }
-  const at = w.claude ? w.claude : feel === 'stare' || feel === 'knock' ? { x: 0, y: 0.02 } : w.ball && !spitting ? w.ball : spitting ? { x: 0, y: 1.2 } : idle
-  const g = 1 - Math.exp(-dt * (w.ball ? 30 : 12))
+  // His eyes: on the ball, straight at you, or up and down: a look to the side gives a ball away, and he never means it.
+  const idle = { x: 0, y: (hash(4, Math.floor(now / 1.9)) - 0.4) * 0.6 }
+  const front = feel === 'stare' || feel === 'knock' || feel === 'poker' || (feel === 'dread' && !w.ball) || feel === 'sore' || feel === 'laugh'
+  const at = w.claude ? w.claude : way && !spitting ? { x: way * 2, y: 0.1 } : front ? { x: 0, y: 0.02 } : w.ball && !spitting ? w.ball : spitting ? { x: 0, y: 1.2 } : idle
+  const g = 1 - Math.exp(-dt * (way ? 60 : w.ball ? 30 : 12))
   h.gaze = { x: mix(h.gaze.x, at.x, g), y: mix(h.gaze.y, at.y, g) }
   // He sits on a spring.
   for (let left = dt; left > 1e-6; left -= 0.02) {
@@ -172,8 +220,16 @@ export function stepHost(h: Host, w: Watched, now: number): void {
 
 const TAU = Math.PI * 2
 
-/** Draws him at x, y, `r` large; `still` for less motion. */
-export function drawHost(c: CanvasRenderingContext2D, h: Host, at: { x: number; y: number; r: number }, now: number, still: boolean): void {
+/** Draws him at x, y, `r` large, with what he has on over it; `still` for less motion. */
+export function drawHost(
+  c: CanvasRenderingContext2D,
+  h: Host,
+  at: { x: number; y: number; r: number },
+  now: number,
+  still: boolean,
+  dress?: Dress,
+  shown: Shown | null = null,
+): void {
   const feel = h.shown
   const k = h.look
   const kick = Math.max(0, 1 - (now - h.spatAt) / 0.16)
@@ -189,10 +245,25 @@ export function drawHost(c: CanvasRenderingContext2D, h: Host, at: { x: number; 
   c.scale(at.r * (1 + flat + k.puff * 0.06), at.r * (1 - flat - k.puff * 0.03 + breath * 0.012))
   c.lineJoin = 'round'
   c.lineCap = 'round'
-  body(c, k.puff, k.squeeze < 0.5)
-  eyes(c, h, now, feel)
-  lips(c, k, feel, breath)
-  if (k.puff > 0.3) held(c, k.puff)
+  // Turning round, his face slides off to the side of the ball, and his back comes in from the other.
+  const turned = dress ? dress.turn * Math.PI : 0
+  const over = { shown, hop: clamp(h.hop.v * 0.12, -1, 1), now, t: still ? 0 : now }
+  body(c, k.puff, k.squeeze < 0.5 && turned === 0)
+  if (turned > 0 && turned < Math.PI) {
+    c.beginPath()
+    c.arc(0, 0, 0.97, 0, TAU)
+    c.clip()
+    c.translate(Math.sin(turned) * (turned < Math.PI / 2 ? 0.9 : -0.9), 0)
+    c.scale(Math.max(0.05, Math.abs(Math.cos(turned))), 1)
+  }
+  if (turned < Math.PI / 2) {
+    eyes(c, h, now, feel)
+    c.save()
+    lips(c, k, feel, breath)
+    c.restore()
+    if (k.puff > 0.3) held(c, k.puff)
+    if (dress) overFace(c, dress, over)
+  } else fromBehind(c, dress!, over)
   c.restore()
 
   if (feel === 'sleep') snore(c, at, y, now - h.busyAt - SLEEP_AT, still)
@@ -210,7 +281,12 @@ function eyes(c: CanvasRenderingContext2D, h: Host, now: number, feel: Feel): vo
     const r = 0.235 * k.eye
     const lid = Math.max(blink, s < 0 ? k.lidL : k.lidR)
     c.strokeStyle = INK
-    if (k.squeeze > 0.5) {
+    if (k.merry > 0.5) {
+      c.lineWidth = 0.09
+      c.beginPath()
+      c.arc(x, y + 0.1, 0.19, Math.PI + 0.25, -0.25)
+      c.stroke()
+    } else if (k.squeeze > 0.5) {
       c.lineWidth = 0.1
       c.beginPath()
       c.moveTo(x + s * 0.17, y - 0.15)
@@ -239,6 +315,7 @@ function eyes(c: CanvasRenderingContext2D, h: Host, now: number, feel: Feel): vo
 export const MOUTH = 0.46
 function lips(c: CanvasRenderingContext2D, k: Look, feel: Feel, breath: number): void {
   const open = k.open * (feel === 'sleep' ? 1 + breath * 0.35 : 1)
+  if (k.aside) c.translate(k.aside, 0)
   const top = MOUTH - open / 2
   const up = k.smile * 0.12
   const side = mix(top - up, MOUTH, k.round)

@@ -4640,13 +4640,17 @@ export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', re
   ],
   gacha: [
     'come on come on COME ON',
+    'look at his EYES chat',
     'the MIDDLE. go middle',
+    'it is LEFT. it is always left',
     'chat it is RIGGED',
     'one more ball. one more',
     'the pegs HATE me',
     'that was SO close chat',
     'jackpot? JACKPOT??',
     'little bet, nothing crazy',
+    'he KNOWS. look at him',
+    'who said right. WHO',
   ],
 }
 

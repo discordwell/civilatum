@@ -5,6 +5,7 @@ import type { BugId } from '../../../builds'
 import type { AnswerHow, Want } from '../../../content/asks'
 import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
 import type { Raider } from '../../../content/happenings/script'
+import type { Calls } from './calls'
 
 /**
  * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
@@ -165,6 +166,7 @@ export interface ChatState {
   stage: string | null // the moment that owns chat now (stage.ts)
   hold: Hold | null
   falls: number // the mouse's, in this playtest
+  calls: Calls // the balls he calls at Gacha Gamblor
   faster: number // how often FASTER has been typed in this run
   donos: Dono[] // money whose alert waits its turn
   nextDono: number

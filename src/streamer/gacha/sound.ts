@@ -124,6 +124,102 @@ export function hired(o: Out, t: number): void {
   ] as const) bell(o, { t: t + at, f: mtof(m), ratio: 2, index: 1.2, d: 0.5, peak: 0.09, pan: 0.3, send: 0.3 })
 }
 
+// ---------- left or right (duel/) ----------
+
+/** One note more for every right call in a row: C major, up and up. */
+const ROW_NOTES = [72, 74, 76, 79, 81, 84, 86, 88, 91, 96]
+
+/** Called right, the `n`th in a row: its note, and from three on the chord it stands on. */
+export function right(o: Out, t: number, n: number): void {
+  const m = ROW_NOTES[Math.min(n, ROW_NOTES.length) - 1]!
+  bell(o, { t, f: mtof(m), ratio: 2, index: 1.5, d: 0.7, peak: 0.16, send: 0.25 })
+  bell(o, { t: t + 0.05, f: mtof(m + 12), ratio: 3.5, index: 0.8, d: 0.35, peak: 0.06, send: 0.3 })
+  tone(o, { t, f: mtof(m - 24), type: 'triangle', a: 0.004, d: 0.2, peak: 0.16 })
+  if (n < 3) return
+  for (const k of n >= 7 ? [-12, -8, -5, 0] : n >= 5 ? [-12, -5, 0] : [-12, -5]) brass(o, t + 0.02, m + k, 0.05, 0.02 + 0.003 * n)
+  if (n >= 5) noise(o, { t, a: 0.02, d: 0.4, peak: 0.04, hp: 6000, send: 0.4 })
+}
+
+/** Called wrong: he laughs, "heh heh heh heh", and the `was` that were in a row come down from peg to peg. */
+export function wrong(o: Out, t: number, was: number): void {
+  const heh = (at: number, f: number, peak: number) => {
+    noise(o, { t: at, d: 0.035, peak: peak * 0.5, bp: 1900, q: 1 })
+    tone(o, { t: at + 0.015, f, to: f * 0.8, glide: 0.1, type: 'sawtooth', a: 0.012, hold: 0.045, d: 0.07, peak, bp: 720, bpTo: 480, q: 3 })
+    tone(o, { t: at + 0.015, f, to: f * 0.8, glide: 0.1, type: 'sawtooth', a: 0.012, hold: 0.045, d: 0.07, peak: peak * 0.5, bp: 1250, q: 5 })
+  }
+  const n = was >= 3 ? 6 : 4
+  for (let i = 0; i < n; i++) heh(t + 0.12 + i * 0.135, 236 - i * 13 + (i % 2) * 16, 0.16)
+  tone(o, { t, f: 190, to: 92, glide: 0.16, type: 'square', d: 0.22, a: 0.003, peak: 0.07, lp: 1100 })
+  if (was < 1) return
+  for (let i = 0; i < 4 + Math.min(4, was); i++) mallet(o, { t: t + 0.1 + 0.9 * Math.sqrt((i + 1) / 9), f: mtof(76 - i * 3), peak: 0.07, d: 0.16, pan: i % 2 ? 0.25 : -0.25, send: 0.15 })
+  if (was >= 3) tone(o, { t: t + 1, f: 90, to: 44, glide: 0.2, d: 0.35, a: 0.003, peak: 0.28 })
+}
+
+/** Said: the half lights up. */
+export function called(o: Out, t: number, side: number): void {
+  tone(o, { t, f: 330, to: 660, glide: 0.07, type: 'triangle', a: 0.003, d: 0.12, peak: 0.12, pan: side * 0.5 })
+  noise(o, { t, a: 0.03, d: 0.16, peak: 0.05, bp: 900, bpTo: 3200, q: 1, pan: side * 0.5 })
+}
+
+/** Sunglasses land on his nose. */
+export function shades(o: Out, t: number): void {
+  noise(o, { t, a: 0.12, d: 0.12, peak: 0.05, bp: 3000, bpTo: 900, q: 1.2 })
+  tone(o, { t: t + 0.27, f: 900, to: 420, glide: 0.03, d: 0.06, a: 0.001, peak: 0.12 })
+  bell(o, { t: t + 0.42, f: mtof(103), ratio: 3.5, index: 1.2, d: 0.6, peak: 0.06, send: 0.4 })
+}
+
+/** The glint in one glass: a very small, very high ting. */
+export function glint(o: Out, t: number): void {
+  bell(o, { t, f: mtof(108), ratio: 3.5, index: 0.6, d: 0.25, peak: 0.022, send: 0.3 })
+}
+
+/** He turns on his heel. */
+export function turns(o: Out, t: number): void {
+  noise(o, { t, a: 0.08, d: 0.14, peak: 0.07, bp: 500, bpTo: 1500, q: 1.4 })
+  tone(o, { t: t + 0.04, f: 1500, to: 1950, glide: 0.09, d: 0.1, a: 0.02, peak: 0.02 })
+}
+
+/** His heart, at seven and more: two dull beats. */
+export function heart(o: Out, t: number): void {
+  for (const at of [0, 0.16]) tone(o, { t: t + at, f: 74, to: 42, glide: 0.08, d: 0.14, a: 0.004, peak: at ? 0.2 : 0.28 })
+}
+
+/** The shutter comes down with all the noise a shutter can make. `t` is when it begins, `fall` how long it falls. */
+export function shutter(o: Out, t: number, fall: number): void {
+  // Every slat rattles past the box, faster and faster.
+  for (let i = 0; i < 22; i++) {
+    const at = t + fall * Math.sqrt(i / 22)
+    noise(o, { t: at, d: 0.03, peak: 0.1 + 0.006 * i, bp: 1700 + (i % 3) * 420, q: 2.4, pan: (i % 2) * 0.3 - 0.15 })
+    tone(o, { t: at, f: 320 + (i % 4) * 47, type: 'square', d: 0.025, a: 0.001, peak: 0.04, bp: 1400, q: 1.5 })
+  }
+  const hit = t + fall
+  noise(o, { t: hit, d: 0.5, peak: 0.42, lp: 3800, send: 0.4 })
+  noise(o, { t: hit, d: 0.12, peak: 0.3, bp: 2300, q: 0.8 })
+  tone(o, { t: hit, f: 104, to: 34, glide: 0.3, d: 0.6, a: 0.002, peak: 0.5 })
+  for (const [f, d] of [[211, 0.9], [347, 0.7], [523, 0.55], [811, 0.4]] as const) bell(o, { t: hit, f, ratio: 1.41, index: 3, d, peak: 0.07, send: 0.3 })
+  for (let i = 0; i < 9; i++) noise(o, { t: hit + 0.12 + i * 0.05, d: 0.03, peak: 0.1 * (1 - i / 9), bp: 1900 + i * 90, q: 3 })
+}
+
+/** From behind it: something is walked into. */
+export function thud(o: Out, t: number): void {
+  tone(o, { t, f: 130, to: 60, glide: 0.08, d: 0.16, a: 0.002, peak: 0.32 })
+  for (const f of [233, 419]) bell(o, { t, f, ratio: 1.41, index: 2.4, d: 0.35, peak: 0.05, send: 0.2 })
+  noise(o, { t: t + 0.02, d: 0.1, peak: 0.12, bp: 1300, q: 1.6 })
+}
+
+/** A slat is lifted, and dropped. */
+export function slat(o: Out, t: number, up: boolean): void {
+  if (up) tone(o, { t, f: 700, to: 1150, glide: 0.12, type: 'sawtooth', d: 0.14, a: 0.02, peak: 0.03, bp: 1500, q: 6 })
+  else noise(o, { t, d: 0.05, peak: 0.16, bp: 1600, q: 2 })
+}
+
+/** And up it goes, and a cheap little fanfare: under new management. */
+export function reopens(o: Out, t: number, rise: number): void {
+  for (let i = 0; i < 14; i++) noise(o, { t: t + rise * (i / 14) ** 1.4, d: 0.03, peak: 0.1, bp: 1500 + (i % 3) * 300, q: 2.4 })
+  const at = t + rise + 0.1
+  for (const [d, m] of [[0, 67], [0.14, 72], [0.28, 76], [0.46, 79]] as const) tone(o, { t: at + d, f: mtof(m), type: 'square', a: 0.01, hold: d > 0.4 ? 0.3 : 0.06, d: 0.1, peak: 0.05, lp: 2400, vib: d > 0.4 ? [6, 25] : undefined })
+}
+
 /** Refused: no money, or the chute is full. */
 export function deny(o: Out, t: number): void {
   tone(o, { t, f: 140, type: 'square', d: 0.09, peak: 0.06, lp: 900 })

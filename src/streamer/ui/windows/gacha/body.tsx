@@ -6,25 +6,31 @@ import { useEffect, useRef } from 'react'
 import { BIG_WIN_SEC } from '../../../gacha/bigwin'
 import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
-import type { SpinCount } from '../../../gacha/types'
+import { guiseOf } from '../../../gacha/duel/dress'
+import type { Side, SpinCount } from '../../../gacha/types'
 import { AUTO_SPIN_TEXT, STAKE_TEXT, STAKE_TITLE } from '../../../content/screens'
 import { stakeShow, stakeSize } from '../../../sim/systems/audience'
-import { GACHA, autoSpinNeeds, betsOpen, bigWinOn, nextBet } from '../../../sim/systems/gacha'
+import { DUEL, GACHA, autoSpinNeeds, betsOpen, bigWinOn, callOpen, nextBet } from '../../../sim/systems/gacha'
 import { duckBed, useGameOut } from '../../audio/engine'
 import { fmtInt } from '../../format'
 import { Tape } from '../../desk/Tape'
+import { useAlt } from '../../desk/useAlt'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
+import { query } from '../../url'
 import { roomOf } from '../camCover'
 import './toasts'
+
+/** Left or right is being built (job duel, 2026-12-29): until it is whole only `?duel` shows it. */
+const DUEL_ON = query().has('duel')
 
 const clock = (): number => getState().clock.sec
 
 /** One action, and whether the machine took it: a refused spin (no money, chute full) drops no ball. */
-function spin(count: SpinCount): boolean {
+function takes(a: { type: 'gacha/spin'; count: SpinCount } | { type: 'gacha/call'; side: Side }): boolean {
   const before = getState().gacha.machine.nextId
-  act({ type: 'gacha/spin', count })
+  act(a)
   return getState().gacha.machine.nextId !== before
 }
 
@@ -39,6 +45,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
   useEffect(() => {
     if (win && audio) duckBed(0.12, win.at + BIG_WIN_SEC - clock())
   }, [win?.id, audio !== null])
+  const alt = useAlt(focused)
   const next = nextBet(s)
   const size = stakeSize(s)
   const says = g.own === null ? size : 'saves'
@@ -53,7 +60,14 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       stake={{ says: STAKE_TEXT[says], show: stakeShow(s), size, title: STAKE_TITLE[says] }}
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
-      onSpin={spin}
+      onSpin={(count) => takes({ type: 'gacha/spin', count })}
+      duel={
+        DUEL_ON
+          ? { tell: g.machine.tell, ball: g.machine.nextId, run: g.duel.run, guise: guiseOf(g.duel.closed), closedAt: g.duel.closedAt, open: callOpen(s) }
+          : undefined
+      }
+      onCall={(side) => takes({ type: 'gacha/call', side })}
+      arrows={DUEL_ON && focused && (g.duel.calls < DUEL.arrows || alt)}
       label={<Tape s={s} on="spin" />}
       money={s.money.balance}
       sale={

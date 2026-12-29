@@ -42,6 +42,7 @@ import { comesBack, computerOff } from '../happening/off'
 import { came, handsFull, midLine, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
 import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, sceneInChat, startWave, tickFeed } from './feed'
+import { freshCalls, onCalled } from './calls'
 import { heard } from './heard'
 import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
@@ -81,6 +82,7 @@ function freshStream(s: GameState, c?: ChatState): ChatState {
     stage: null,
     hold: null,
     falls: 0,
+    calls: freshCalls(),
     faster: c?.faster ?? 0,
     donos: [],
     nextDono: 0,
@@ -546,6 +548,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s.chat.dice, CHAT.stakeLanded))
       remark(s, STAKE_CHAT.landed, 2, { vars: { amount: ev.lost } })
   },
+  'gacha/called': onCalled,
   'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
   // What he says to those who have just come is theirs (sim/systems/happening).

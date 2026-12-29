@@ -72,6 +72,9 @@ export type MomentKind =
   | AgentMoment
   | Slot
   | 'near miss' // a ball at the Jackpot's rim; a car's is 'nearMiss'
+  | 'called' // left or right, so many right in a row
+  | 'calledWrong' // and there it ends
+  | 'closed' // ten: Gamblor shuts his shop
   | 'tier'
   | 'firstLook'
   | 'itsBack'

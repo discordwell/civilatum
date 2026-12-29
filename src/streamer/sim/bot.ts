@@ -18,9 +18,10 @@ import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
 import { handsOnGame, handsPlaying } from './systems/senses'
-import { autoSpins, betsOpen } from './systems/gacha'
+import { autoSpins, betsOpen, callOpen } from './systems/gacha'
 import { criticalFans, incomeAt, incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
+import type { Side } from '../gacha/types'
 import { CLOCK } from './systems/clock'
 import { PERSON, PERSON_CODE, PERSON_PLAN, buyAutoSpin, keepStuff, makePerson, personActions, personFast, resetPerson, terminalsOn } from './person'
 import type { PersonPlan, PersonState } from './person'
@@ -43,6 +44,7 @@ export interface BotProfile {
   answers: number // the chance it answers an ask in chat: a reply key, or (with a microphone) selecting it and talking
   shouts: number // the chance it shouts out a rainbow name: a Say line to it, or (microphone) pointing at it and talking
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
+  calls?: number // it calls every ball instead, left or right, one about every 3 s, and is right in this share of them
   // How it plays Deadwatch while Deadwatch is on stream: one of Deadwatch's scripted players or a person's hands
   // (systems/deadwatch/hand.ts); null leaves it sitting there.
   deadwatch: DeadwatchPlayer | null
@@ -375,7 +377,14 @@ function hands(s: GameState, bot: Bot): Action[] {
   if (p.autoSpin) out.push(...buyAutoSpin(s))
   if (p.buys) out.push(...keepStuff(s, p.buys))
   const busy = autoSpins(s) && (bot.coder.typing !== null || bot.coder.play !== null)
-  if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
+  if (p.calls !== undefined) {
+    if (s.audience.share.gacha > 0 && callOpen(s) && now >= bot.nextSpin) {
+      // From its last call: that ball's fall, and the time to look at Gamblor.
+      bot.nextSpin = now + randRange(bot.dice, 2.6, 3.6)
+      const { side } = s.gacha.machine.tell
+      out.push({ type: 'gacha/call', side: chance(bot.dice, p.calls) ? side : ((-side) as Side) })
+    }
+  } else if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
     out.push({ type: 'gacha/spin', count: 1 }) // a broke click is refused
   }
