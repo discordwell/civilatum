@@ -158,6 +158,14 @@ export function bolt(s: Sink, a: V3, b: V3, fat = 0.4, seed = 0): void {
 const INSIDE: readonly (readonly [x: number, wide: number, high: number])[] = [
   [17.2, 4.4, 5.2], [13, 4, 4.7], [10, 4.3, 5], [6.5, 6.6, 6.7], [2.5, 8.7, 8], [-2, 9.3, 8.6], [-6, 8.1, 7.6], [-9, 5.2, 5.6], [-10.6, 1.6, 2],
 ]
+/** How much room there is at x: to each side, and up. */
+export function roomAt(x: number): [wide: number, high: number] {
+  let i = 1
+  while (i < INSIDE.length - 1 && INSIDE[i]![0] > x) i++
+  const [[x0, w0, h0], [x1, w1, h1]] = [INSIDE[i - 1]!, INSIDE[i]!]
+  const u = Math.max(0, Math.min(1, (x0 - x) / (x0 - x1)))
+  return [w0 + (w1 - w0) * u, h0 + (h1 - h0) * u]
+}
 /** Where the lamp stands: the walls are bright round it, as paint. */
 export const HEARTH: V3 = [-5.4, 0, 3.6]
 const glowAt = ([x, y, z]: V3): number => Math.max(0, 1 - Math.hypot(x - HEARTH[0], y - 2.2, z - HEARTH[2]) / 15)

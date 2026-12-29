@@ -8,7 +8,7 @@ import { STUFF, type Actor, type Body, type Site, type State, type World } from 
 import { by, HIGH } from './ground'
 import { thing } from './luggage'
 import { church } from './roadside'
-import { bolt, BREATH, breathAt, CLOUD, gullet, HEARTH, storm, tongue, type StormPose } from './storm'
+import { bolt, BREATH, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, tongue, type StormPose } from './storm'
 import { stamp } from '../../../deadwatch/ending/mesh'
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
@@ -258,9 +258,10 @@ export function theStorm(site: Site): void {
     const [x, y, z] = local(him)
     if (x > 15.5 || x < -12 || Math.abs(z) > 10 || y > 9) return null
     const back = Math.min(x + 8.4, 19)
-    const wide = back > 11 ? 1.4 : back > 5 ? 4 : 5.6
-    const aside = Math.max(-wide, Math.min(wide, z * 0.5 + 2.4))
-    return { at: atIn(f0, [back, back > 11 ? 3.7 : 4.6, aside]), aim: atIn(f0, [x - 1.6, y + 0.35, z * 0.75 - 0.6]), up: [0, 1, 0], wide: 1.02 }
+    const [wide, high] = roomAt(back)
+    const most = Math.max(0.8, wide - 2.6)
+    const aside = Math.max(-most, Math.min(most, z * 0.5 + 2.4))
+    return { at: atIn(f0, [back, high * 0.72, aside]), aim: atIn(f0, [x - 1.6, y + 0.35, z * 0.75 - 0.6]), up: [0, 1, 0], wide: 1.02 }
   } })
   const lamp = atIn(f0, [HEARTH[0] + 2.4, 0.05, HEARTH[2]])
   find(site, 'lamp', lamp[0], lamp[2], { y: lamp[1], abs: true })
