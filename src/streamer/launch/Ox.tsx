@@ -7,7 +7,7 @@ import { COMES, launch } from './timing'
 
 const CELL = { w: 380, h: 290 }, SIZE = .68
 /** Where he hangs on his cloud, on LaunchShow's sheet; and the cheese that is left. */
-const CLOUD = { x: 700, y: 132 }, LEFT = { x: 682, y: 284 }
+const CLOUD = { x: 694, y: 164 }, LEFT = { x: 678, y: 294 }
 
 function Picture({ i, x, y, tall = 1 }: { i: number; x: number; y: number; tall?: number }) {
   return <g transform={`translate(${x} ${y + CELL.h * SIZE / 2}) scale(${SIZE} ${SIZE * tall})`}>
@@ -35,12 +35,12 @@ export function Ox({ id, at }: { id: string; at: number }) {
   const high = since < 0 ? -since * 900 : 22 * Math.exp(-since * 5) * Math.abs(Math.sin(since * 10))
   return <>
     {lamp > 0 && at >= launch.stick && <g fill="#ffe99a" opacity=".26">
-      <circle cx="696" cy="196" r={176 * lamp}/>
-      <path d="M756 -20H806L871 196L522 170Z"/>
+      <circle cx="690" cy="218" r={176 * lamp}/>
+      <path d="M756 -20H806L865 210L517 190Z"/>
     </g>}
-    {since > -.5 && <g transform={`translate(${LEFT.x} ${LEFT.y - high}) scale(.52) rotate(${-14 + 26 * Math.exp(-Math.max(0, since) * 4) * Math.sin(since * 17)})`}>
+    {since > -.5 && <g transform={`translate(${LEFT.x} ${LEFT.y - high}) scale(.44) rotate(${-14 + 26 * Math.exp(-Math.max(0, since) * 4) * Math.sin(since * 17)})`}>
       <Wheel id={id}/>
     </g>}
-    <Picture i={at >= launch.stick ? 2 : Math.sin(at * 7) > 0 ? 0 : 1} x={CLOUD.x + 560 * comes} y={CLOUD.y - 40 * comes + 5 * Math.sin(at * 1.9) + 84 * goes ** 2}/>
+    <Picture i={at >= launch.stick ? 2 : Math.sin(at * 7) > 0 ? 0 : 1} x={CLOUD.x + 560 * comes} y={CLOUD.y - 40 * comes + 5 * Math.sin(at * 1.9) + 60 * goes ** 2}/>
   </>
 }
