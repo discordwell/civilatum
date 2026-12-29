@@ -466,8 +466,11 @@ export function wantedOnAir(s: GameState, src: Source): number {
   return src === 'terminal' ? codeValue(s, true) : worthOnAir(s, src)
 }
 
+/** He types over his face, the game under it as good as left for a moment. */
+const typesOver = (s: GameState): boolean => s.senses.line.open !== null
+
 /**
- * The keys are on a short trip of the hands: in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
+ * The keys are on a short trip of the hands: in the line over his face, in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
  * terminal with a prompt key in the last AUDIENCE.tripKeySec (a prompt or a steer typed, with a person's pauses), or as
  * long since the hands left Deadwatch (the prompt read before the first key; Gacha Gamblor's machine running down
  * covers its first seconds). Keys that sit in a terminal typing nothing are not on one: there the agents work, not the
@@ -475,7 +478,7 @@ export function wantedOnAir(s: GameState, src: Source): number {
  */
 export function onTrip(s: GameState): boolean {
   const f = s.desk.focus
-  if (f === 'chat' || f === 'inbox') return true
+  if (f === 'chat' || f === 'inbox' || typesOver(s)) return true
   const since = Math.max(s.agents.lastKeyAt, s.deadwatch.awayFrom ?? -Infinity)
   return f.startsWith('term:') && s.clock.sec - since <= T.tripKeySec
 }
@@ -601,7 +604,7 @@ function backLent(s: GameState): boolean {
   const k = s.audience.kept
   // Where the keys are now, not where keepRate last saw them: the line redraws the moment they land, before the next
   // tick (fix-back-w3p-r1, on the page: "Gacha Gamblor sits idle" from the return to the first ball).
-  if (s.desk.focus !== 'gacha' || k.offAt === null) return false
+  if (s.desk.focus !== 'gacha' || typesOver(s) || k.offAt === null) return false
   const now = s.clock.sec
   const hand = s.gacha.handAt
   if (hand === null || hand < k.offAt) return now - k.offAt < REACT_SEC - 1e-9
@@ -652,7 +655,7 @@ function keepRate(s: GameState, dt: number): void {
   const k = s.audience.kept
   const now = s.clock.sec
   const rate = s.audience.inputs.gacha.rate
-  const off = s.desk.focus !== 'gacha'
+  const off = s.desk.focus !== 'gacha' || typesOver(s)
   if (off) {
     k.leftAt ??= now
     k.offAt = now

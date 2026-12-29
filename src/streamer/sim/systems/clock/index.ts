@@ -4,6 +4,7 @@
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { ceremony } from '../build/arrival'
+import { midLine } from '../senses'
 import { CLOCK } from './tuning'
 import type { EndReason, Score } from './types'
 
@@ -18,7 +19,9 @@ export const clockSystem: System = {
     const c = s.clock
     c.sec += dt
     // Once the game is out the show ends the stream, over midnight too.
-    if (!s.build.launch && c.sec >= CLOCK.liveSec && (c.sec >= CLOCK.liveSec + CLOCK.overSec || !inTheMiddle(s))) endStreamSoon(s, 'time')
+    const over = c.sec - CLOCK.liveSec
+    const waits = (over < CLOCK.overSec && inTheMiddle(s)) || (over < CLOCK.overLineSec && midLine(s))
+    if (!s.build.launch && over >= 0 && !waits) endStreamSoon(s, 'time')
   },
   handle(s, a) {
     if (a.type !== 'clock/pause') return false

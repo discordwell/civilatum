@@ -1,7 +1,7 @@
 // The last service. Cold glazed brick, red enamel and islands of tungsten in the rain.
 import { poseOf, type Ghoul } from '../bodies'
 import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
-import type { Frame, MakeLook } from '../look'
+import type { Frame, MakeLook, Waits } from '../look'
 import { CEILING, COLS, OPENINGS, ROWS, SOLIDS, type Point3 } from '../map'
 import { Quads, multiply, perspective, program, unitBox, viewOf } from './gl'
 
@@ -13,6 +13,7 @@ const Y = v(0, 1, 0)
 const Z = v(0, 0, 1)
 const { cos, sin, PI, max, min, abs } = Math
 const sat = (x: number) => min(1, max(0, x))
+const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mul = (a: V, s: number) => v(a.x * s, a.y * s, a.z * s)
 const add = (a: V, b: V, s = 1) => v(a.x + s * b.x, a.y + s * b.y, a.z + s * b.z)
 const unit = (a: V) => mul(a, 1 / (Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) || 1))
@@ -819,7 +820,10 @@ function offset(o: V, a: V, b: V, c: V, x: number, y: number, z: number) {
     o.z + a.z * x + b.z * y + c.z * z)
 }
 
-function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: number) {
+/** How far one of them can turn his head on his shoulders, in radians. */
+const NECK = 1.5
+
+function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: number, waits: Waits | null) {
   const p = poseOf(g, t, alpha)
   const { hips, neck, head, yaw, u } = p
   const size = p.headR / .135
@@ -850,8 +854,11 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
   const long = !run && (big || style % 3 < 1.4)
   const loose = style % 2 < 1 ? 1 : -1
   const fine = distance2 < 48 && (!killed || u < 1)
-  const strike = killed ? 0 : g.act === 'swing' ? smooth(sat((u - .6) / .4))
-    : g.act === 'recover' ? smooth(sat(1 - u * 2.8)) : 0
+  // While he types they stop where they are, fold their hands and look at him, mouth open.
+  const calm = waits && !killed && g.act !== 'climb' ? smooth(sat(waits.u * 1.5 - .5 * g.look)) : 0
+  const idle = waits ? waits.sec + 9 * g.look : 0
+  const strike = killed ? 0 : (1 - calm) * (g.act === 'swing' ? smooth(sat((u - .6) / .4))
+    : g.act === 'recover' ? smooth(sat(1 - u * 2.8)) : 0)
   const limb = (batch: Batch, a: V, end: V, w: number, d: number, c: RGB, m = 0) =>
     batch.limb(a, end, w * size, d * size, right, c, m + heat)
   const part = (shape: Batch, o: V, w: number, h: number, d: number, c: RGB, m = 0) =>
@@ -938,6 +945,14 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
       out += strike * (.06 + reach * .36 - out)
       inward += strike * (reach * .64 - .06 - inward)
     }
+    if (calm) {
+      const breath = .035 * sin(idle * 1.9)
+      angle += calm * (.13 + breath * .6 - angle)
+      bend += calm * (1.2 + (primary ? .1 : 0) + breath - bend)
+      wrist += calm * (1.08 - wrist)
+      out += calm * (.075 - out)
+      inward += calm * (-.2 * width - inward)
+    }
     const elbow = arm(shoulder, angle, primary ? .314 : .35, out)
     const hand = arm(elbow, bend, .298, inward)
     part(b.oval, shoulder, .204 * width, .209 * width, .238 * width, jacket)
@@ -966,10 +981,25 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
   }
   // Keep the skull at the ballistic centre. Let the face pitch independently of the spine.
   const tilt = (run ? -.216 : -.059) * (1 - fall) + .79 * fall + swing * .089 - hurt * .31
-  const cant = loose * (.134 + .203 * (style % 1)) + swing * .074
+  // Like a dog that has heard its name: the head goes over to one side, and in a while to the other.
+  const other = Math.tanh(4 * sin(idle * .83))
+  const cant = mix(loose * (.134 + .203 * (style % 1)) + swing * .074, .3 * loose * other, calm)
   const crown = add(mul(up, cos(tilt)), front, sin(tilt))
-  const hz = cross(crown, right)
-  const hx = add(mul(right, cos(cant)), crown, sin(cant))
+  let hz = cross(crown, right)
+  let across = right
+  let above = crown
+  if (calm) {
+    const to = v(eye.x - head.x, eye.y - head.y, eye.z - head.z)
+    const off = Math.atan2(to.x * side.x + to.z * side.z, to.x * fwd.x + to.z * fwd.z)
+    const turn = calm * max(-NECK, min(NECK, off))
+    const nod = calm * Math.atan2(to.y, Math.hypot(to.x, to.z))
+    const flat = add(mul(fwd, cos(turn)), side, sin(turn))
+    const want = add(mul(flat, cos(nod)), Y, sin(nod))
+    hz = unit(add(mul(hz, 1 - calm), want, calm))
+    across = unit(cross(hz, Y))
+    above = cross(across, hz)
+  }
+  const hx = add(mul(across, cos(cant)), above, sin(cant))
   const hy = cross(hx, hz)
   function face(shape: Batch, x: number, y: number, z: number, w: number, h: number, d: number,
     c: RGB, m = 6, bank = 0) {
@@ -978,7 +1008,7 @@ function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: n
     const b = bank ? cross(a, hz) : hy
     shape.push(mul(a, w * size), mul(b, h * size), mul(hz, -d * size), at, c, m + heat)
   }
-  const jaw = -.109 - .024 * (style % 1) - .011 * swing - (run ? .016 : 0)
+  const jaw = -.109 - .024 * (style % 1) - .011 * swing - (run ? .016 : 0) - calm * (.032 + .012 * sin(idle * 1.3))
   const skew = loose * (.009 + .013 * (style % 1))
   const crooked = loose * (.083 + .168 * (style % 1))
   face(b.oval, 0, .021, -.017, .242, .232, .221, skin)
@@ -1239,7 +1269,7 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
         const dz = g.z - eye.z
         const depth = -dx * back.x - dz * back.z + (eye.y - 1) * back.y
         if (depth < -2 || abs(dx * right.x + dz * right.z) > depth * Math.tan(eye.fovY / 2) * w / h + 3) continue
-        dead(b, g, now, f.alpha, eye, dx * dx + dz * dz)
+        dead(b, g, now, f.alpha, eye, dx * dx + dz * dz, f.waits)
       }
       for (const a of impacts) {
         const t = now - a.t

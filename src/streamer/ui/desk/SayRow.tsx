@@ -2,13 +2,13 @@
 // keyboard always works (SPEC section 6, item 1). While chat has focus, what the player types fills the line and
 // Enter has it said, word by word; a microphone's talking shows here too. A line worth saying is offered in grey, and
 // a shout-out's paints the name it goes to. The face keys (= and -) shout a word here for a moment, the way he would.
-// A call-out (T in a game) shows here as it is said. While a lesson of day 1 waits for a name, it is the loud thing.
+// A call-out (T in a game) shows here as it is said, and so do the words typed over his face. A line offered for a name writes
+// itself, and is the loud thing.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
 import { SAY_TEXT } from '../../content/screens'
-import { heldFor } from '../../sim/dayOne'
 import { MicBars } from '../live/MicBars'
-import { calloutLine, exchangeNow, shoutLapsed, useSayLine } from '../say'
+import { calloutLine, exchangeNow, offered as writesItself, shoutLapsed, useSayLine } from '../say'
 import { speaking } from '../senses/typed'
 import { onEvents, useGame } from '../store'
 import '../windows/chat/chat.css'
@@ -63,6 +63,8 @@ export function SayRow({ focused }: { focused: boolean }) {
   const talking = live && (v.talking || saying !== null)
   // A typed line is not said until Enter: the mouth says so, not "Talking" (play3).
   const unsaid = typed !== ''
+  // The line is over his face, with its key.
+  const elsewhere = v.line.open !== null
   const answer = exchangeNow(s)
   const called = unsaid ? null : (calloutLine(s) ?? (answer?.done === null ? answer.says : null))
   const micOff = v.config.mic === 'off'
@@ -71,7 +73,7 @@ export function SayRow({ focused }: { focused: boolean }) {
   const says = called !== null || gone !== null || unsaid || saying !== null || offered
   // What is left of the offered line once its beginning is typed; any other words put it away.
   const rest = offer && offer.text.toLowerCase().startsWith(typed.toLowerCase()) ? offer.text.slice(typed.length) : ''
-  if (micOff && offer?.to !== undefined && heldFor(s) === Infinity)
+  if (micOff && focused && offer && writesItself(s))
     return (
       <div className="sm-say focus lesson" data-say data-unsaid={unsaid || undefined}>
         <span className="sm-say-line">
@@ -108,7 +110,7 @@ export function SayRow({ focused }: { focused: boolean }) {
           <>
             <b className="sm-say-typed">{typed}</b>
             {focused && <i className="sm-caret" />}
-            <span>{rest}</span>
+            {!elsewhere && <span>{rest}</span>}
           </>
         ) : saying ? (
           <span className="sm-say-saying" data-saying>
@@ -131,7 +133,7 @@ export function SayRow({ focused }: { focused: boolean }) {
           {shout.word}
         </b>
       ) : (
-        unsaid && <kbd className="sm-key ready">{SAY_TEXT.enter}</kbd>
+        unsaid && !elsewhere && <kbd className="sm-key ready">{SAY_TEXT.enter}</kbd>
       )}
       {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>

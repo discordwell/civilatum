@@ -4,6 +4,7 @@
 // (user, 2026-12-14; the game was named Deadwatch on 2026-12-21) "You can play OverLock, Which is like a basic shooting
 // game. It does not cost money." "So playing Overlock is like your recovery mode because if you're playing and you're
 // engaging and you're responding, you still have to talk and respond to people in the chat."
+import { GLANCE_SEC } from '../../../deadwatch/report'
 import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -11,6 +12,7 @@ import { dayOne, heldFor, playsFrom } from '../../dayOne'
 import { feedAudience, openMoment } from '../audience'
 import { titleUp } from '../build/arrival'
 import { light } from '../lights'
+import { waitsForWords } from '../senses'
 import { DEADWATCH } from './tuning'
 
 export { DEADWATCH }
@@ -67,7 +69,10 @@ function feed(s: GameState): void {
   const status = deadwatchStatus(s)
   const ending = endingNow(s)
   const perf = ending ? DEADWATCH.endingPerf[ending] : status.kind === 'active' ? s.deadwatch.last!.perf : 0
-  const away = awayNow(s, status) || deadwatchStarting(s)
+  // Longer than a glance, his line over his face is a trip of the hands like any other: the game is paused.
+  const { open } = s.senses.line
+  const types = waitsForWords(s) && open !== null && s.clock.sec - open >= GLANCE_SEC
+  const away = types || awayNow(s, status) || deadwatchStarting(s)
   feedAudience(s, { deadwatch: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
 }
 
@@ -102,6 +107,8 @@ export const deadwatchSystem: System = {
   tick(s, dt) {
     const o = s.deadwatch
     o.airFrom = s.audience.share.deadwatch > 0 ? (o.airFrom ?? s.clock.sec) : null
+    // The match stands still while he types over his face: its last report stays as fresh as it was.
+    if (o.last && waitsForWords(s)) o.last.at += dt
     feed(s)
     if (s.audience.share.deadwatch <= 0) {
       o.reading = null
@@ -119,6 +126,7 @@ export const deadwatchSystem: System = {
     if (s.clock.phase !== 'live' || s.clock.paused) return true
     const o = s.deadwatch
     const r = a.report
+    const was = o.last?.phase
     o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0, hurt: r.damageTaken > 0 }
     if (r.hits > 0) o.hitAt = s.clock.sec
     o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
@@ -126,6 +134,8 @@ export const deadwatchSystem: System = {
     o.today.headshots += r.headshots
     o.today.deaths += r.deaths
     o.streak = r.streak
+    if (r.kills > 0) emit(s, { type: 'deadwatch/killed' })
+    if ((r.phase === 'over' || r.phase === 'ended') && (was === 'play' || was === 'down')) emit(s, { type: 'deadwatch/cleared' })
     // The biggest thing in this second, if chat is not still reacting to the last one. A match won or lost never waits:
     // its ending plays now, and the light with it.
     const big = [...r.moments].sort((x, y) => y.size - x.size || x.valence - y.valence)[0]
