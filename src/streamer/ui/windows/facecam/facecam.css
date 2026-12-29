@@ -167,6 +167,24 @@
   align-items: center;
   gap: 6px;
 }
+.sm-qa-t[data-now] > span:first-child {
+  padding: 5px 11px 6px 6px;
+  border-radius: 9px;
+  color: #2b1020;
+  background: var(--sm-wait);
+  transform-origin: 0 50%;
+  animation: sm-qa-now 460ms ease-in-out infinite alternate;
+}
+@keyframes sm-qa-now {
+  to {
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-qa-t[data-now] > span:first-child {
+    animation: none;
+  }
+}
 /* Nobody asked: a sponsor's line. */
 .sm-qa-ad {
   padding: 6px 12px 7px;

@@ -55,6 +55,9 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
   )
 }
 
+/** Silent for so long in a game, its T asks for his hand. */
+const UNHEARD_SEC = 9
+
 /** A line of more letters than this is long. */
 const LONG_LINE = 50
 
@@ -101,7 +104,8 @@ function Viewer({ s, who, text, id, back, t, grin }: { s: GameState; who: { from
         <Typed text={text} at={{ seed: s.seed, id }} />
       </span>
       {t && (
-        <span className="sm-qa-t" data-t="answer">
+        // Nobody has heard him for a while, and it costs him: chat cheered at his new game while Interest went from 57 to 30, and he did not see why (a newcomer, 2026-12-29).
+        <span className="sm-qa-t" data-t="answer" data-now={(handsOnGame(s) !== null && s.senses.silentSec > UNHEARD_SEC) || undefined}>
           <span>
             <kbd className="sm-cap">T</kbd>
             {t}
