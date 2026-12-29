@@ -108,10 +108,6 @@ export interface Rally {
   /** He is in the giant cone: no rain, and the band sounds as from a bucket. */
   roof: boolean
   records: Records
-  /** Foam on the road; how he moved a tick ago, [x, z]; and whether his tyres have lost it. */
-  foam: { at: V3; until: number }[]
-  goes: [number, number] | null
-  slips: boolean
   /** Number 7: how far round it is, which of its places it stands at, and the tick it was in. */
   seven: { gone: number; id: string; done: number }
   /** The tick he was last on the jetty. */

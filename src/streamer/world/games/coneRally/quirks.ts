@@ -5,7 +5,7 @@ import { frameOf } from '../../ride/cars'
 import { roll } from '../../ride/dice'
 import { STOP } from '../../places/rally/racers'
 import { say } from '../../ride/moments'
-import { STUFF, type Car, type Input, type State, type V3, type World } from '../../types'
+import { STUFF, type Input, type State, type V3, type World } from '../../types'
 import { throwCone } from './cones'
 import { gap } from './course'
 import type { Track } from './cups'
@@ -17,8 +17,8 @@ import type { Duck, Rally } from './state'
 const Q = {
   /** The shoe hops once in so many ticks. */
   limp: 72,
-  /** Foam: one lump in so many ticks, for so many, so many at once, so wide, and what the tyres hold on it. */
-  slop: 34, foam: 240, most: 14, wide: 1.7, grip: 0.3,
+  /** Foam: one lump in so many ticks, for so many, so wide, and what the tyres hold on it. */
+  slop: 34, foam: 240, wide: 1.7, grip: 0.3,
   basket: 9,
   /** The cabinet stands at the sign for so many ticks. */
   stands: 60,
@@ -36,8 +36,7 @@ export function quirk(d: Duck, key: Input, r: Rally, s: State, w: World, t: Trac
   }
   if (d.who === 'shoe' && i % Q.limp < 3 && c.v > 6) return { ...key, jump: true }
   if (d.who === 'tub' && Math.abs(c.steer) > 0.4 && c.v > 11 && !c.air && i % Q.slop === 0) {
-    r.foam.push({ at: atIn(frameOf(c), [-2, 0.05, c.steer > 0 ? -0.7 : 0.7]), until: i + Q.foam })
-    if (r.foam.length > Q.most) r.foam.shift()
+    s.slick = [...(s.slick ?? []), { at: atIn(frameOf(c), [-2, 0.05, c.steer > 0 ? -0.7 : 0.7]), r: Q.wide + 0.6, grip: Q.grip, till: i + Q.foam }]
   }
   if (d.who === 'trolley' && i % 3 === 0 && !d.held && !d.flew) gather(d, s, w)
   if (d.who === 'one') {
@@ -91,28 +90,11 @@ export function spill(d: Duck, s: State) {
   d.bag = []
 }
 
-/**
- * On foam and in puddles the tyres hold a third of what they should: what he did a tick ago goes on. `was` is how he moved
- * then, [x, z].
- */
-export function slip(r: Rally, s: State, c: Car, wet: readonly (readonly [x: number, z: number, r: number])[]) {
-  const now: [number, number] = [c.v * Math.cos(c.yaw) + c.side * Math.sin(c.yaw), c.side * Math.cos(c.yaw) - c.v * Math.sin(c.yaw)]
-  r.foam = r.foam.filter((f) => f.until > s.tick)
-  const [x, , z] = c.at
-  const on = !c.air && (r.foam.some((f) => Math.hypot(f.at[0] - x, f.at[2] - z) < Q.wide + 0.9) || wet.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr))
-  if (on && r.goes) {
-    const [vx, vz] = [r.goes[0] + (now[0] - r.goes[0]) * Q.grip, r.goes[1] + (now[1] - r.goes[1]) * Q.grip]
-    c.v = vx * Math.cos(c.yaw) - vz * Math.sin(c.yaw)
-    c.side = vx * Math.sin(c.yaw) + vz * Math.cos(c.yaw)
-    if (!r.slips) say(s, 'slips', 1, c.at, 1, 'hiss')
-    r.goes = [vx, vz]
-  } else r.goes = now
-  r.slips = on
-}
-
-export function drawFoam(sink: Sink, r: Rally, s: State) {
-  for (const [i, f] of r.foam.entries()) {
-    const age = clamp((Q.foam - (f.until - s.tick)) / 14), left = clamp((f.until - s.tick) / 40), k = age * left
+/** What the tub has slopped; the puddles were there before. */
+export function drawFoam(sink: Sink, s: State) {
+  for (const [i, f] of (s.slick ?? []).entries()) {
+    if (f.till > s.tick + Q.foam) continue
+    const age = clamp((Q.foam - (f.till - s.tick)) / 14), left = clamp((f.till - s.tick) / 40), k = age * left
     for (let j = 0; j < 6; j++) {
       const a = j * 1.05 + i * 2, q = j ? 0.95 : 0
       puff(sink, turned([f.at[0] + Math.cos(a) * q * k, f.at[1], f.at[2] + Math.sin(a) * q * k] as V3, a), [(j ? 0.55 : 0.95) * k + 0.01, (0.2 + 0.07 * (j % 3)) * k + 0.01, (j ? 0.5 : 0.85) * k + 0.01], j % 3 ? white : pale, 9, STUFF.matt)
