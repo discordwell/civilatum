@@ -94,7 +94,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   // The title is for a new build. After that every playtest shows him another place: straight ahead lies the mountain, and most had gone up it each time and never
   // seen the rest (2026-12-29).
   const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined
-  if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 18)
+  if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
     paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), ...(over && { been: [over], drops: true }) }
 }
