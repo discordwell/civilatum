@@ -17,7 +17,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   and add 4.5. A raid brings its viewers (3 to 40,112) for as long as viewers stay without a reason, about ten seconds, and 2 to 10% of them as fans, 900 at most (a shout-out's raid leaves a quarter of its viewers). No money but what those viewers bring. While it runs nobody asks him anything and no rainbow name comes.
 - **Why**: a tester after day 5: "Tomorrow I would know everything."
 - **Expect**: nothing a player would plan for. A day has one or two questions and at times one shout-out less.
-- **Measured**: MEASURED
+- **Measured** (8 seeds, scripted players, without and with it): published on the mean on day 12.4 and 12.4 (`person`), 12.3 and 12.4 (`personMic`), 15.0 and 14.1 (`beginner`), 12.6 and 12.5 (`average`), 12.5 and 11.9 (`keys`), 11.1 and 10.8 (`expert`); income a day
+  $68k and $71k, $166k and $165k, $38k and $36k, $122k and $125k, $84k and $83k, $128k and $122k. The mean interest moves by a point at most. All of it is within what two sets of seeds differ by.
 - **What happened**:
 
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round
