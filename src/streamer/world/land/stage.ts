@@ -11,7 +11,7 @@ const made = new Map<LooseKind, Sink>()
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. By ride/careye.ts's job. */
-function room(at: V3, half: V3, shot: Shot, s: State): number {
+export function room(at: V3, half: V3, shot: Shot, s: State): number {
   const him = s.fall?.him.at ?? s.ride.at
   const [ax, ay, az] = [at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2]]
   if (ax * ax + ay * ay + az * az > 400) return 1

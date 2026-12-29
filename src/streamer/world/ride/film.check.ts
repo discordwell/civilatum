@@ -3,6 +3,7 @@
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   TO=x,z/x,z/...  a line to follow: KEYS say to:600 (or ring:600, along the ring road the way he looks; to_ and ring_ with Space held)    V=8  how fast
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -12,7 +13,9 @@ import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
 import { live as moves } from '../land/stage'
+import { follow, steer } from '../isle/steer'
 import { MAPS } from '../maps'
+import { along, whereOn } from '../places/ring/road'
 import { heightAt } from '../solid'
 import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
@@ -183,8 +186,18 @@ for (const job of jobs) {
   const live = new Sink()
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
+  const line = (process.env.TO ?? '').split('/').filter(Boolean).map((p): V3 => [Number(p.split(',')[0]), 0, Number(p.split(',')[1])])
+  let next = 0
+  const guided = (k: string): Input => {
+    const v = Number(process.env.V ?? 8)
+    if (k === 'to') return steer(s, line[(next = follow(line, s.ride.at, next, 4))]!, v)
+    const here = whereOn(s.ride.at[0], s.ride.at[2])
+    const forth = Math.cos(along(here.s).yaw - s.ride.yaw) > 0 ? 1 : -1
+    const p = along(here.s + forth * 8, Number(process.env.SIDE ?? 0))
+    return steer(s, [p.x, 0, p.z], v)
+  }
   plan.forEach((k, i) => {
-    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : keysOf(k)
+    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k.startsWith('to') || k.startsWith('ring') ? { ...guided(k.replace('_', '')), jump: k.endsWith('_') } : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
