@@ -31,6 +31,8 @@ export const lane = (side: 1 | -1) => track([[262, 7], [246, 4 - side * 4.4], [2
 /** Behind this line in x there is no more grass; the plate lies at x from -318 to it, and as wide. */
 export const EDGE = -258
 export const PLATE = { x: -288, z: -4, half: 30, y: 3 }
+/** The sign on it: THE WEST. */
+export const SIGN = { x: -304, z: -6 }
 
 export function land(x: number, z: number): number {
   if (x < EDGE - 1) return Math.abs(x - PLATE.x) <= PLATE.half + 1 && Math.abs(z - PLATE.z) <= PLATE.half + 1 ? PLATE.y : NaN

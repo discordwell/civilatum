@@ -91,6 +91,8 @@ export function step(r: Run, s: State, w: World): void {
       go(r, 'beach')
       r.across = true
       s.held = null
+      // Whoever still swims goes on foot, and faster than he.
+      for (const p of r.pegs) if (p.where === 'swims') p.where = 'west'
     }
   } else if (r.now === 'beach') beach(r, s, w, c, key)
   else west(r, s, w, key)

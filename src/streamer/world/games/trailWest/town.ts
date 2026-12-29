@@ -5,7 +5,7 @@ import { title } from '../../signs'
 import { STUFF, type Prop, type Site } from '../../types'
 import { anvil, barrel, piano } from './draw/goods'
 import { letters, long } from './letters'
-import { drift, TINT, GATE, land, PLATE, river, SHEDS } from './course'
+import { drift, TINT, GATE, land, PLATE, river, SHEDS, SIGN } from './course'
 import type { Round } from './rounds'
 import type { Goods } from './run'
 
@@ -87,7 +87,7 @@ export function* town(site: Site, round: Round, level: number): Generator<void, 
     plate(s, at(g, [0, 0, 0]), ['FORT', 'SUNDOWN'], 0.21, { foot: 5.7, c: TINT.yellow, legs: false })
   }, { seen: 900 })
   site.draw((s) => gateSolid(s, g), { solid: 'only', floor: 'wood' })
-  site.draw((s) => plate(s, turned([PLATE.x - 6, PLATE.y, PLATE.z], 0), ['THE WEST'], 0.2, { foot: 2.2 }), { seen: 500 })
+  site.draw((s) => plate(s, turned([SIGN.x, PLATE.y, SIGN.z], -0.95), ['THE WEST'], 0.26, { foot: 3.6 }), { seen: 500 })
   const bank = river.at(river.near(56, -4).d, -17)
   site.draw((s) => plate(s, turned([bank.x + 2, land(bank.x + 2, bank.z), bank.z], 0.35), ['OXEN DO', 'NOT SWIM.'], 0.13, { foot: 1.5 }), { seen: 260 })
   yield

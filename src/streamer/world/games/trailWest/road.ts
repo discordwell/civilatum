@@ -4,7 +4,7 @@ import { say } from '../../ride/moments'
 import { DT } from '../../ride/tuning'
 import type { Car, Input, State, V3, World } from '../../types'
 import { toss } from './crew'
-import { DAISIES, EDGE, east, land, lane, SHEDS, west } from './course'
+import { DAISIES, EDGE, east, land, lane, PLATE, SHEDS, SIGN, west } from './course'
 import type { Goods, Ox, Run } from './run'
 import { tell } from './words'
 
@@ -76,7 +76,11 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
   if (r.heard && s.tick - r.heard < HEARD) out = { drive: Math.abs(c.v) > 0.5 ? -Math.sign(c.v) : 0, lean: 0 }
   // So many of them, and the wheels do not turn any more.
   if (loaded(r, s)) out = { ...out, drive: Math.abs(c.v) > 0.4 ? -0.5 : 0 }
-  if (r.now === 'west') out = { drive: c.v > 0.4 ? -0.35 : 0, lean: 0 }
+  // On the plate they stop by themselves, the first of them before the sign.
+  if (r.now === 'west') {
+    const left = c.at[0] - (SIGN.x + 9 + TEAM.first + TEAM.next * Math.ceil((r.team.length - 1) / 2))
+    out = { drive: c.v > Math.max(0, left * 0.8) ? (c.v > 0.4 ? -1 : 0) : left > 1 ? 0.5 : 0, lean: clamp(Math.sin(c.yaw) * 2 + (c.at[2] - PLATE.z) * 0.05, -0.6, 0.6) }
+  }
   return out
 }
 
