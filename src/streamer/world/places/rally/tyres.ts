@@ -14,7 +14,7 @@ const stack = (s: Sink, colour: readonly [number, number, number]) => {
 const stackOf = (id: string, colour: readonly [number, number, number]): Prop => ({
   id: `rally.tyres.${id}`, draw: (s) => stack(s, colour),
   far(s) {
-    lathe(s, turned([0, 0, 0], 0), [[0, R], [H, R, colour], [2 * H, R], [3 * H, R]], tyreBlack, 7, 0, 'top')
+    lathe(s, turned([0, 0, 0], 0), [[0, R * 0.92], [H * 0.3, R], [H * 0.95, R * 0.94, colour], [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 10, 0, 'top')
   },
   seen: 420,
 })
