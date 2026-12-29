@@ -8,13 +8,15 @@ export const F = 8
 /** The floor: a rectangle with round corners, seen from its middle. */
 export const LOT = { x: 194, z: -152, half: [60, 54], round: 30 } as const
 /** The quarter pipe round it, and the one gap in it: where, how wide, and which way one comes in. */
-export const RIM = { r: 4, high: 3 }
+export const RIM = { r: 7, high: 3.6 }
+/** How far out its lip is. */
+export const LIP = Math.sqrt(RIM.r ** 2 - (RIM.r - RIM.high) ** 2)
 export const GATE = { x: 140.4, z: -109.4, wide: 12, yaw: 0.67 }
 export const DECK = { x0: 134, x1: 144, z0: -194.5, z1: -146, high: 9 }
 /** Up to the deck, from the gate along the rim. */
 export const UP = { x0: 138.4, x1: 143.6, z0: -116, z1: -146 }
 /** Down from it: the middle of each slide, and where they end. */
-export const DOWN = { x0: 144, x1: 156.5, half: 4, line: -150, loop: -190.5 }
+export const DOWN = { x0: 144, x1: 158, half: 4, line: -150, loop: -190.5 }
 export const RAMP = { x0: 158, x1: 170, z: -150, half: 4, high: 4.5, lip: 38 }
 export const CANVAS = { x: 195, z: -150, half: [13, 6], high: 1.2, edge: 0.8 } as const
 export const LOOP = { x: 196, z0: -190.5, z1: -185.5, r: 7, wide: 4.5 }
@@ -39,9 +41,9 @@ export function edge(x: number, z: number): number {
   return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - LOT.round
 }
 
-/** How high a slide down from the deck is, `x` metres along it: round at its top, rounder at its foot. */
+/** How high a slide down from the deck is, `x` metres along it: round at its top, so that the cheese stays on it, and at its foot. */
 const SLIDE = (() => {
-  const [long, high, a, b] = [DOWN.x1 - DOWN.x0, DECK.high, 3.4, 6]
+  const [long, high, a, b] = [DOWN.x1 - DOWN.x0, DECK.high, 8, 5.5]
   // The angle between the two bows, by halving.
   let [lo, hi] = [0.4, 1.2]
   for (let i = 0; i < 40; i++) {
