@@ -2,19 +2,16 @@ import { atIn, box, hex, tube, turned, type Ring, type V3 } from '../../deadwatc
 import { clamp } from '../../roll/math'
 import { STUFF, type Actor, type Site } from '../types'
 
-// A fan as high as a house that blows across the way, on for two seconds and off for two. One sees it coming: the blades get
-// going first, then the ribbons on its grille stand out, and streaks of air run across the way.
+// A fan as high as a house that blows across the way, all the time, and every two and a half seconds as hard as it can. One sees it
+// coming: the blades get going first, then the ribbons on its grille stand out, and streaks of air run across the way.
 
 const C = { blue: hex(0x3f9be0), dark: hex(0x3a4a63), steel: hex(0x8492a6), white: hex(0xfff6e6), red: hex(0xf0543f), yellow: hex(0xffc93c) } as const
 const HIGH = 3.2
 /** Metres a second in the middle of a gust; half the size of the box it blows in; and how long before the gust the blades start. */
-const BLOWS = 18, HALF: V3 = [9, 4, 4], EARLY = 0.5
+const BLOWS = 27, HALF: V3 = [9, 4, 5], EARLY = 0.5
 
 /** 0 to 1: how hard it blows, `t` seconds into the run. */
-const gust = (t: number): number => {
-  const u = ((t % 4) + 4) % 4
-  return u < 2 ? Math.sin((u / 2) * Math.PI) ** 0.6 : 0
-}
+const gust = (t: number): number => 0.5 + 0.5 * Math.max(0, Math.sin(((((t % 2.5) + 2.5) % 2.5) / 1.8) * Math.PI)) ** 0.6
 
 interface FanMe { turn: number; fast: number }
 

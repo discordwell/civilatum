@@ -34,8 +34,8 @@ export const LANE = { z: -162, x0: 152, x1: 246 }
 export const PINS = { x: 230, z: -150, row: 4, side: 4.4 }
 export const SEESAWS = [{ x: 194, long: 12 }, { x: 212, long: 10 }, { x: 228, long: 8 }] as const
 export const SEESAW = { z: -136, wide: 2, high: 1.1 }
-/** Put up later: a ramp to the first of them, whose near end an anvil on its far one holds up in the air; and how much wider the pipe's south deck is. */
-export const RUNUP = { x0: 179.4, x1: 187.9, high: 2.2 }
+/** Put up later: a board to the first of them, whose near end an anvil on its far one holds up in the air; and how much wider the pipe's south deck is. */
+export const RUNUP = { x0: 179.4, x1: 187.9 }
 export const BALCONY = 2.5
 /** On the level: nearer to the gate its road is still coming down to the floor. */
 export const MACHINE = { x: 160, z: -106.5, yaw: 2.4 }

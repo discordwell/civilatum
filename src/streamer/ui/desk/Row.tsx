@@ -6,6 +6,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { TIERS } from '../../builds'
 import { TitleCard, still } from '../../builds/titles'
 import { dayOne } from '../../sim/dayOne'
+import { termOf } from '../../sim/systems/agents'
 import { publishable, unopened } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
@@ -38,8 +39,10 @@ interface TileProps {
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch')
     return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
-  if (pane === 'roblox') return unopened(s) ? <em>NEW</em> : publishable(s) ? <small className="good">Ship it</small> : null
-  return null
+  if (pane !== 'roblox') return null
+  if (unopened(s)) return <em>NEW</em>
+  if (s.build.playtest) return <small>Paused</small> // it waits where he left it (ui/save.ts begunDrive)
+  return publishable(s) ? <small className="good">Ship it</small> : null
 }
 
 /** Under your game's name: how far the next build is, or what is left to test. */
@@ -135,11 +138,11 @@ function Squares({ s, panes, loud, onLift }: { s: GameState; panes: PaneId[]; lo
   )
 }
 
-/** The mail is open and the rest shares the place beside it. What asks there is whole, with its answers. */
+/** The mail is open and the rest shares the place beside it. What asks there is whole, with its answers, and so is a crash. */
 function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: PaneId | null; onLift: Lift }) {
   const terms = row.filter((p) => p.startsWith('term:'))
   const games = row.filter(isGamePane)
-  const asks = asking(s).find((a) => terms.includes(a.pane))?.pane
+  const asks = asking(s).find((a) => terms.includes(a.pane))?.pane ?? terms.find((p) => termOf(s, Number(p.slice(5)))?.scene)
   if (asks)
     return (
       <div className="sm-beside">

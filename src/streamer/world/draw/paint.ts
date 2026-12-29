@@ -156,7 +156,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, 9, k.cover.depth)
       gl.uniform1i(set.grass.at('cover'), 9)
       gl.uniform4f(set.grass.at('covered'), ...k.cover.at)
-      k.grass.draw(set.grass, view.at, view.ahead, cost)
+      k.grass.draw(set.grass, view, cost)
     }
     was('grass and water')
     screen.settle()

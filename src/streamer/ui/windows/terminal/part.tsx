@@ -8,6 +8,7 @@ import { dispatch, drainOutbox, step } from '../../../sim/core'
 import { TICK_SEC } from '../../../sim/types'
 import type { GameState } from '../../../sim/types'
 import { showingTurn } from '../../../sim/systems/agents'
+import { suggest } from '../../../sim/systems/agents/words'
 import { installKeys } from '../../keys'
 import { Root } from '../../Root'
 import { act, getState, refresh, startTicker } from '../../store'
@@ -59,8 +60,7 @@ function setUp(scene: Scene): void {
       // The run's very first prompt, half typed: the next letter boxed, the power meter filling.
       for (const t of terms) t.lines = []
       s.agents.everSent = false
-      act({ type: 'agents/form', term: 4, form: 'long' })
-      act({ type: 'agents/form', term: 4, form: 'short' })
+      terms[3]!.prompt = suggest(s, terms[3]!, null)
       for (const ch of terms[3]!.prompt.text.slice(0, 18)) act({ type: 'agents/key', term: 4, key: ch })
       break
     case 'work':

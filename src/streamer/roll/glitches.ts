@@ -21,7 +21,8 @@ import { STUFF, type Bug, type State } from './types'
 
 const HIS: readonly Bug[] = ['cubeWheel', 'cheeseShrinks', 'mouseMissing', 'mouseWalks', 'mouseGiant', 'cannotFall', 'tipsAlone', 'flamingos',
   'jumpGone']
-const GIANT = 2.6
+/** So many times as big is mouseGiant. */
+export const GIANT = 2.6
 const ink = hex(0x302035)
 
 const made = (build: (m: Sink) => void) => {

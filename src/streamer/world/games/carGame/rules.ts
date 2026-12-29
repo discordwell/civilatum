@@ -1,17 +1,18 @@
 import { wrap } from '../../../roll/math'
 import { say } from '../../ride/moments'
-import { throwOut } from '../../ride/thrown'
+import { HIM, throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
-import { blastOf, fly, makeWay } from './blast'
+import { blastOf, fly, makeWay, type Blast } from './blast'
 import { bot } from './bot'
-import { FLATS, stands, sway, topple, type Flats } from './flats'
-import { faint, GREENS, stepGreen, type Greens } from './green'
+import { WALL } from './boxes'
+import { FLATS, ROW, stands, sway, topple, type Flats } from './flats'
+import { faint, GREENS, SIDE, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
 import { hear } from './hear'
 import { LANE, LANES, PLATE, turnOf } from './lanes'
 import { lips, mumble, utter } from './mouth'
 import { planOf, type Plan } from './plan'
-import { cheer, done, dusk, edge, fallen, holes, house, over, paper, praise, sorry } from './scenes'
+import { cheer, done, dusk, edge, fallen, holes, house, lands, over, paper, praise, sorry } from './scenes'
 import { carOf, DT, enter, going, type Rules } from './state'
 import { overBridge } from './water'
 
@@ -50,17 +51,19 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   const c = carOf(s)
   if (r.scene === 'ready' && pressed(input)) enter(r, s, 'drive')
   if (r.began === null && r.scene === 'drive') r.began = s.tick
-  if (r.scene !== 'ready' && r.scene !== 'won') r.time++
+  // Nobody races against a sunset.
+  if (r.scene !== 'ready' && r.scene !== 'won' && r.scene !== 'dusk') r.time++
 
   if (!s.fall) r.sails = false
-  stone(r, s, c, plan)
+  if (r.drops) lands(r, s, c)
+  stone(r, s, w, c, plan)
   spring(r, s, c, plan)
   plough(r, s, c)
   boxes(r, s, w, c)
   water(r, s, c, plan)
   brush(s, c, plan)
   greens(r, s, c, plan)
-  town(r, s, c, plan)
+  town(s, c, plan)
   if (plan.flight) flight(r, s, w, plan)
   switch (r.scene) {
     case 'drive': holes(r, s, c, plan); edge(r, s, c); break
@@ -75,7 +78,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   }
   r.fast = going(s).v
   hear(r, s, plan)
-  const runs = r.scene === 'ready' || (r.scene === 'drive' && !s.fall && !r.wet && !c.air)
+  const runs = r.scene === 'ready' || (r.scene === 'drive' && !s.fall && !r.wet && !c.air && !reads(s, plan))
   mumble(r.mouth, s, c.v / 18, s.input.drive, runs && !c.lost.length)
   s.gear = lips(r.mouth, s)
   if (r.dust.length && s.tick - r.dust[0]!.tick > 90) r.dust.shift()
@@ -123,22 +126,40 @@ function spring(r: Rules, s: State, c: Car, plan: Plan): void {
 }
 
 /** HEAVY. All the others fly, it stands, and he sails over it and comes down on the green thing. That counts. */
-const SAILS = { time: 1.25, g: 13 }
-function stone(r: Rules, s: State, c: Car, plan: Plan): void {
+const SAILS = 1.25
+function stone(r: Rules, s: State, w: World, c: Car, plan: Plan): void {
   const wall = plan.walls.find((b) => b.heavy)
   // At full speed the engine has thrown him out already.
   const flies = s.fall?.kind === 'thrown' && s.fall.tick === s.tick
   if (!wall || (s.fall && !flies) || Math.hypot(wall.at[0] - c.at[0], wall.at[2] - c.at[2]) > 5) return
+  const { ahead, yaw } = going(s)
   if (!flies) {
     if (r.fast < 7 || !s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')) return
-    const { ahead } = going(s)
     throwOut(s, c, [ahead[0] * r.fast, 0, ahead[2] * r.fast], { at: c.at, n: [-ahead[0], 0, -ahead[2]], hard: r.fast + 6, floor: 'stone' })
   }
   const fall = s.fall as State['fall'], to = plan.greens[wall.lane]?.at
   if (!fall || !to) return
-  const { at } = fall.him, t = SAILS.time
+  const { at } = fall.him, t = SAILS
   r.sails = true
-  fall.him.v = [(to[0] - at[0]) / t, (to[1] + 1.6 - at[1]) / t + (SAILS.g * t) / 2, (to[2] - at[2]) / t]
+  // From above, onto its top.
+  fall.him.v = [(to[0] - at[0]) / t, (to[1] + SIDE + HIM.r - at[1]) / t + (HIM.g * t) / 2, (to[2] - at[2]) / t]
+  const first = w.loose.findIndex(({ at: [x, , z] }) => Math.abs(x - wall.at[0]) < 0.6 && Math.abs(z - wall.at[2]) < 2)
+  const all = blastOf(w, s, c.at, yaw, Math.max(r.fast, 14), first)
+  if (all.who.length > 5) burst(r, s, all, 1)
+}
+/** He has read it, and says nothing any more. */
+const reads = (s: State, plan: Plan): boolean => {
+  const wall = plan.walls.find((b) => b.heavy)
+  if (!wall || s.fall) return false
+  const [u, w] = LANES[wall.lane]!.uw(s.ride.at)
+  return u < wall.u && wall.u - u < 17 && Math.abs(w - WALL.column(5)) < 3.6
+}
+
+function burst(r: Rules, s: State, all: Blast, power: number): void {
+  r.blast = all
+  r.slow = 40
+  r.burst = s.tick
+  say(s, 'burst', 4, s.ride.at, power)
 }
 
 /** How many have been knocked over since the last tick; a whole wall at once, and time holds its breath. */
@@ -149,12 +170,7 @@ function boxes(r: Rules, s: State, w: World, c: Car): void {
   const first = s.loose[r.boxes]!.i
   if (Math.abs(c.v) > 5 && !s.fall && s.tick - r.burst > 50) {
     const { yaw, v } = going(s), all = blastOf(w, s, c.at, yaw, v, first)
-    if (all.who.length > 5) {
-      r.blast = all
-      r.slow = 40
-      r.burst = s.tick
-      say(s, 'burst', 4, c.at, Math.min(1, Math.abs(c.v) / 18))
-    }
+    if (all.who.length > 5) burst(r, s, all, Math.min(1, Math.abs(c.v) / 18))
   }
   const more = s.loose.length - r.boxes
   r.boxes = s.loose.length
@@ -229,17 +245,21 @@ function flight(r: Rules, s: State, w: World, plan: Plan): void {
 
 // ---- the town
 
-function town(r: Rules, s: State, c: Car, plan: Plan): void {
+/** So far before him, in metres, the row is just going over: a house or two. The picture ends right beside him. */
+const LEADS = 16
+function town(s: State, c: Car, plan: Plan): void {
   const t = plan.town, flats = s.cast[FLATS] as Flats | undefined
   if (!t || !flats) return
-  const [u, w] = LANES[t.lane]!.uw(c.at)
+  const l = LANES[t.lane]!, [u, w] = l.uw(c.at)
   if (Math.abs(w) > LANE.half || u < 1 || u > LANE.long) return
   topple(s, plan.flats, t.first, -1, 0.8)
-  if (u > t.from - 9) topple(s, plan.flats, t.first + 1, -1, 0.7)
-  // The row falls beside him, a house or two before him, however fast he goes.
+  // `TOWN` comes down on the first of them, and they go down one after the other beside him, however fast he goes.
+  const over = (i: number) => Math.abs(flats.now[t.first + i]![0])
+  if (over(0) > 1) topple(s, plan.flats, t.first + 1, -1, 0.9)
   let front = 0
-  while (front < t.many && !stands(s, t.first + 1 + front)) front++
-  flats.hurry = Math.max(0.45, Math.min(3.4, 1.5 + (u + 11 - (22 + front * 6)) * 0.22))
+  while (front < t.many - 1 && !stands(s, t.first + 2 + front)) front++
+  const leads = 22 + (front + Math.min(1, over(front + 1) / 0.85)) * 6 - u
+  flats.hurry = Math.max(0.5, Math.min(2.4, (Math.abs(c.v) * Math.max(0, Math.cos(c.yaw - l.yaw)) + (LEADS - leads) * 1.4) / ROW))
 }
 
 // ---- WATER

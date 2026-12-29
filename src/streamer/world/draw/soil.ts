@@ -149,13 +149,16 @@ void main(){
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
-      float steep=smoothstep(.79,.7,n.y+.12*(mid.b-.5));
-      if(steep>0.){
+      float bare=.72-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
+      float steep=smoothstep(-.5,.5,bare/soft);
+      if(bare>-3.*soft){
         vec3 s=texture(marks,vec3((P.x-P.z)/7.,P.y/5.,${TILES[STUFF.stone]![0]}.)).rgb;
         float bed_=blots(vec2(P.y*.071,(P.x+P.z)*.004)).b;
         vec3 rock=mix(vec3(.8,.62,.5),vec3(.93,.79,.62),smoothstep(.46,.54,bed_));
         rock=mix(rock,c,.18)*(1.-.24*s.r)+vec3(.1,.09,.07)*s.g;
         c=mix(c,rock,steep);
+        // It ends where it is cut, with a line round it.
+        c=mix(c,c*vec3(.44,.33,.44),.75*(1.-smoothstep(.8,2.2,abs(bare)/soft))*(1.-smoothstep(45.,150.,far)));
       }
     }
     if(id==13.||id==14.) gloss=1.;

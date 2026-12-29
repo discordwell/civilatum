@@ -1,3 +1,4 @@
+import { cannon } from '../../places/flips/cannon'
 import type { State } from '../../types'
 import { flying } from './out'
 import type { Evening } from './state'
@@ -7,7 +8,7 @@ import type { Evening } from './state'
 type Hint = { keys: string[]; say: string }
 export function hintsOf(r: Evening, s: State): Hint[] {
   const u = r.used
-  if (r.phase !== 'play') return []
+  if (r.phase !== 'play' || s.held === cannon.id) return []
   if (flying(s)) return u.sail ? [] : [{ keys: ['A', 'D'], say: 'steer' }, { keys: ['S'], say: 'arms out' }]
   if (s.fall) return []
   const high = s.ride.air > 26 || s.held !== null

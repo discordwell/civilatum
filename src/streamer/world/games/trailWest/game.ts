@@ -13,14 +13,16 @@ import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
 import type { Now, Ox, Run } from './run'
 import { seats, sway } from './tower'
-import { CALL, lines, nameOf, once, tell } from './words'
+import { CALL, herdOf, hush, lines, nameOf, once, reads, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
 
 /** Hours last seven and a half seconds; after twelve it is night. Who does not dawdle rides over the last crests into the sunset. */
 export const HOUR = 450
 /** On the grey plate: he rolls out, the line, nothing, the other line, everybody looks at you, the list. */
-export const WEST = { reached: 130, first: 235, nothing: 365, look: 390, list: 540 }
+export const WEST = { reached: 130, first: 235, nothing: 365, look: 390, list: 540, line: 24 }
+/** Seconds after the goal: the list, and then four of nothing. */
+export const LINGER = (WEST.list + 3 * WEST.line) / 60 + 4
 /** At the bank: he looks at the water, at you, at the water, at you. Then he leaps. */
 export const LOOKS = { you: 44, water: 78, sure: 98, leaps: 126 }
 
@@ -45,7 +47,7 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
     level, round, best, key: { drive: 0, lean: 0, jump: false, squeak: false }, now: 'road', t: 0, done: false,
     oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 0, fresh: false, buffers: null,
     off: 0, first: 0, idle: 0, stuck: 0, gait: 0, hop: 0, hopV: 0, late: 0, squeaks: [], heard: 0,
-    flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
+    flower: null, eaten: [], fuel: 100, kicked: [], crash: 0, goods: null, hour: round.hour,
     float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, bridge: null, across: false, rounds: 0, splashes: [], most: 0,
     line: null, next: [], said: [], list: [],
   }
@@ -124,6 +126,7 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
   } else if (onPlate(c)) {
     go(r, 'west')
     r.done = true
+    hush(r)
     say(s, 'west', 5, c.at)
   }
 }
@@ -141,26 +144,31 @@ function walksOn(r: Run, s: State, c: Car): void {
   tell(r, s, 'GREG HAS NOT SEEN THE RIVER.')
 }
 
-/** How long he looks at the herd, in ticks: with W still down from the road and nobody called; W down, and some have come; no key at all. */
-const WAITS = { reads: 150, first: 420, more: 130, idle: 480 }
+/**
+ * At the herd, in ticks since one can read what it is about (words.ts CALL), or since the last one was called: how long a W still
+ * is one from before he had read it; how long he stands there with W down and nobody called, with W down and some up there, and
+ * with no key at all.
+ */
+const WAITS = { reads: 75, first: 300, more: 130, idle: 360 }
 /**
  * He squeaks, and one more gets on. True: enough, and off they go. As long as somebody waits it takes a W that is meant: one
- * pressed since Greg sat down. The one everybody holds on the road only means the road, and counts after a while.
+ * pressed by somebody who knows of E. Any other only means the road, whether he has held it since or pressed it again because
+ * nothing moved, and it counts after a while.
  */
 function calls(r: Run, s: State, key: Required<Input>): boolean {
   if (r.t === 1) Object.assign(r, { called: 0, fresh: false })
-  if (key.drive <= 0) r.fresh = true
-  r.called++
   if (!r.tower.length) return false
-  const waits = r.oxen.map((o, i) => ({ o, i })).filter(({ o }) => o.where === 'waits' && !o.d)
-  if (waits.length) once(r, s, CALL)
-  if (key.squeak && waits.length && r.called > 26) {
-    r.called = 0
-    up(r, s, waits[0]!.i)
+  const herd = herdOf(r)
+  if (r.called || reads(r, s, CALL)) r.called++
+  if (key.squeak && herd.length && !r.oxen.some((o) => o.where === 'leaps' && o.t < 26)) {
+    r.called = 1
+    up(r, s, herd[0]!)
   }
-  if (r.oxen.some((o) => o.where === 'leaps')) return false
-  if (!waits.length) return key.drive > 0 || r.called > 240
-  if (key.drive > 0 && r.fresh) return r.t > WAITS.reads
+  const flies = r.oxen.some((o) => o.where === 'leaps')
+  if (key.drive <= 0 && (flies || r.tower.length > 1 || r.called > WAITS.reads)) r.fresh = true
+  if (flies) return false
+  if (!herd.length) return key.drive > 0 || (r.called || r.t) > 240
+  if (key.drive > 0 && r.fresh) return true
   return r.called > (key.drive <= 0 ? WAITS.idle : r.tower.length > 1 ? WAITS.more : WAITS.first)
 }
 
@@ -182,7 +190,8 @@ function atBank(r: Run, s: State): void {
   up(r, s, 0, 52)
   // They duck.
   go(r, 'sits')
-  tell(r, s, 'GREG WILL RIDE.')
+  // Where a herd waits, they are the news.
+  if (!r.round.herd) tell(r, s, 'GREG WILL RIDE.')
 }
 
 /** One after the other they get down, and all of them pull. */
@@ -223,18 +232,18 @@ function west(r: Run, s: State, w: World, key: Required<Input>): void {
   if (r.t === WEST.reached) tell(r, s, 'YOU HAVE REACHED THE WEST.')
   const early = r.pegs.find((p) => p.where === 'west')
   if (early && r.t === WEST.first) tell(r, s, `${nameOf(s, early.who)} GOT HERE FIRST.`)
-  if (r.t === WEST.nothing) tell(r, s, 'THERE IS NOTHING HERE YET.')
+  if (r.t === WEST.nothing) tell(r, s, r.round.nothing)
   if (r.t !== WEST.list) return
   const ashore = r.pegs.filter((p) => p.where === 'roof').length
   const fish = r.pegs.reduce((n, p) => n + p.fish, 0)
+  const { what } = r.goods ?? {}
   r.list = [
     `OXEN ..... ${r.team.length}${r.best > r.team.length ? `  BEST ${r.best}` : ''}`,
     `VIEWERS .. ${ashore} OF 4`,
-    ...(r.goods ? [r.goods.what === 'piano' ? `PIANO .... ${r.rounds ? 'WET' : 'DRY'}` : `BARRELS .. ${r.rounds ? '3' : '4'}`] : []),
+    ...(!what ? [] : what === 'barrels' ? [`BARRELS .. ${r.rounds ? '3' : '4'}`] : [`${what.toUpperCase()} .... ${r.rounds ? 'WET' : 'DRY'}`]),
     `FISH ..... ${fish}`,
-  ].map((text, i) => ({ text, tick: s.tick + i * 24 }))
+  ].map((text, i) => ({ text, tick: s.tick + i * WEST.line }))
 }
-
 
 /** For the checks: Greg sits, with so many of the herd on him, and they float. */
 export function afloat(r: Run, s: State, friends = 0): void {

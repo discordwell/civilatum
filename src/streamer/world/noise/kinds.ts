@@ -27,7 +27,7 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the Heap
   top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
   // ---- the desert, and the storm that never left
-  flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
+  flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], backs: [['beep', 0.35, 1.3]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
   whirl: [['whoosh', 1.4, 0.7], ['whoosh', 1.4, 0.9, 0.7], ['whoosh', 1.4, 1.15, 1.4]], whirled: [['whee', 0.8], ['whoosh', 1.2]], swallowed: [['swallow']], tickle: [['sigh', 1, 0.6], ['sigh', 1, 0.85, 0.6]],
   sneeze: [['bang', 1.1, 0.8], ['whoosh', 1.4, 0.7], ['cough', 1.2, 0.5], ['thunder', 0.7, 1, 0.2]], 'storm-looks': [['sigh', 1, 0.5]], 'storm-scratches': [['crack', 0.7], ['thunder', 0.5, 1.4, 0.05]],
   // ---- the stunt lot
@@ -36,6 +36,7 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
   // ---- the race, and the family
+  'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }

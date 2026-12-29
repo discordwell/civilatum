@@ -1,4 +1,4 @@
-import { wrap } from '../../../roll/math'
+import { clamp, wrap } from '../../../roll/math'
 import { newCar } from '../../ride/car'
 import { say } from '../../ride/moments'
 import type { Car, State } from '../../types'
@@ -9,7 +9,7 @@ import { quiet, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { TALL } from './rooms'
 import { DT, enter, going, type Rules } from './state'
-import type { Prey } from './sun'
+import { SUN, type Prey, type SunNow } from './sun'
 
 // The moments in which nobody is at the wheel: the tall house, a HOLE, the edge of the plate, the SUN, the night, the end. Each is
 // one function that is asked once a tick while it is his scene.
@@ -100,7 +100,13 @@ export function over(r: Rules, s: State, c: Car): void {
   const { at, yaw } = r.spot
   s.ride = { ...newCar(c.model, { at: [at[0], at[1] + OFF.high, at[2]], yaw: going(s).way < 0 ? wrap(yaw + Math.PI) : yaw }), vy: -14, air: 30, bug: c.bug }
   s.safe = { at, yaw }
+  r.drops = true
   enter(r, s, 'drive')
+}
+/** Down from there he lands as cardboard does: a small hop, and that was it. */
+export function lands(r: Rules, s: State, c: Car): void {
+  if (c.vy > 4) c.vy = 4
+  if (!c.air && s.tick - r.since > 70) r.drops = false
 }
 
 // ---- the SUN
@@ -108,12 +114,20 @@ export function over(r: Rules, s: State, c: Car): void {
 /** What it has to know of him (sun.ts). */
 export function hunted(s: State): Prey {
   const r = s.game as Rules | null
-  if (!r) return { open: false, runs: true, busy: false, won: false, off: null }
+  if (!r) return { open: false, runs: true, way: 1, busy: false, won: false, off: null }
   return {
     open: r.scene === 'drive' && !s.fall && s.tick - r.since > 40 && s.tick - r.tada > 60,
-    runs: s.input.drive > 0 && (going(s).v > 4 || r.wet > 0),
+    runs: s.input.drive > 0 && (going(s).v > 4 || r.wet > 0), way: going(s).way,
     busy: r.scene === 'house', won: r.scene === 'dusk' || r.scene === 'won', off: r.began === null ? null : s.tick - r.began,
   }
+}
+/** 0 to 1: he does not drive on, and it is about to have him, or just had. */
+export function nears(s: State): number {
+  const me = s.cast[SUN] as SunNow | undefined, r = s.game as Rules
+  if (me?.how === 'leaps') return Number(r.scene === 'flat')
+  if (me?.how !== 'rolls' || hunted(s).runs || (r.scene !== 'drive' && r.scene !== 'hole')) return 0
+  const [x, , z] = s.fall?.him.at ?? s.ride.at
+  return clamp((21 - Math.hypot(me.at[0] - x, me.at[2] - z)) / 7)
 }
 /** It has got him. He is as flat as paper; then he pops up. */
 export function flatten(r: Rules, s: State): void {
@@ -132,12 +146,14 @@ export function paper(r: Rules, s: State, c: Car): void {
   enter(r, s, 'drive')
 }
 /** It rolls past him, slowly, and over the edge. Then it is night, and he makes his own light. */
-const LIGHTS = 96
+const LIGHTS = { on: 44, over: 172 }
 export function dusk(r: Rules, s: State, c: Car): void {
   c.v *= 0.93
   if (r.dark === null) return
-  s.night = Math.min(1, (s.tick - r.dark) / 50)
-  if (s.tick - r.dark === LIGHTS) win(r, s)
+  const t = s.tick - r.dark
+  s.night = Math.min(1, t / 50)
+  if (t === LIGHTS.on) utter(r.mouth, s, 'plink', 0.9)
+  if (t === LIGHTS.over) win(r, s)
 }
 /** The last green thing has fainted. If he has just come down on it out of the air, he first gets back into his car. */
 export function done(r: Rules, s: State, plan: Plan): void {

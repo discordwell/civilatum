@@ -46,6 +46,8 @@ const FLOORS = {
 export const wide: Road = {
   id: 'heap.wide', points: WIDE, wide: 8, steep: 9, main: true,
   paint(x, z) {
+    // It begins on the plate's spoke, a little beside it, and there it is that road.
+    if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
     const b = bearing(x, z)
     return FLOORS[b > 330 || b < 14 ? 'plate' : layerAt(wideAt(b)).id]
   },

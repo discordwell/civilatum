@@ -19,7 +19,7 @@ import type { Terminal } from './types'
 /** How a bot codes. A profile without one never touches the terminals. */
 export interface CodeStyle {
   terminals: number // terminals it keeps open
-  chars: number // characters it types before Enter: past 60 is a ramble
+  chars: number // characters it types before Enter
   mode: 'type' | 'mash'
   cps: number // characters a second
   share: number // the most of the stream it spends typing prompts

@@ -6,7 +6,7 @@ import { frameOf, speedOf } from '../../ride/cars'
 import type { Car, Input, State, World } from '../../types'
 import { drop, stepDropped } from './drop'
 import type { Trip } from './state'
-import { stepStorm } from './storm'
+import { STORM, stepStorm } from './storm'
 import { danger, jolt, middle, stepTower, tall } from './tower'
 import { ROOF } from './wagon'
 import { sense } from './odd'
@@ -60,7 +60,8 @@ export function chased(r: Trip, s: State) {
   const did = stepStorm(storm, { x: c.at[0], way: r.way, left: tower.up.length + boot.packed.length, tick: s.tick, idle: r.idle, nearer: roundOf(r.level).nearer })
   if (did === 'bites') say(s, 'bites', 2, c.at)
   if (did === 'takes') {
-    const top = tower.up.pop() ?? boot.packed.pop()
+    // One thing off the roof, and then out of the boot, so that there is still something up there that leans.
+    const top = (storm.took < 2 || !boot.packed.length ? tower.up.pop() : null) ?? boot.packed.pop() ?? tower.up.pop()
     if (top) {
       const from = atIn(frameOf(c), 'tall' in top ? [ROOF[0], ROOF[1] + tall(tower) + top.tall, 0] : [-4, 2.6, 0])
       drop(r, top.id, from, [0, 0, 0], s.tick, s.tick)
@@ -74,7 +75,7 @@ export function chased(r: Trip, s: State) {
     c.push = 1
   }
   if (did === 'pushes') say(s, 'nudge', 2, c.at)
-  if (storm.mood === 'pushes') setGo(s, Math.max(goOf(s), 8))
+  if (storm.mood === 'pushes') setGo(s, Math.max(goOf(s), STORM.pushes))
   // It has them by the tail, and there is no getting away.
   if (storm.mood === 'bites') setGo(s, Math.min(goOf(s), Math.max(7, goOf(s) - 0.5)))
 }

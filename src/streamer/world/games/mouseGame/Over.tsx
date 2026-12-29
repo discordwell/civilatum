@@ -11,5 +11,5 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
   const free = s.ride.kind === 'wheel' && !s.held && !s.fall
   const keys = !r.began ? ['W'] : !free ? [] : r.kind === 'delete' && x > 6 && x < GAP.from && (!r.used.jump || r.missed) ? ['Space'] : []
   if (!keys.length) return null
-  return <div className="plate-keys" data-hold={keys[0] === 'Space' || undefined} style={{ left: p.x, top: Math.min(p.y, shot.h * 0.88) }}>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</div>
+  return <div className="plate-keys" data-hold={keys[0] === 'Space' || undefined} style={{ left: p.x, top: `min(${p.y}px, 100% - var(--floor, 0px) - 2.8em)` }}>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</div>
 }

@@ -130,8 +130,8 @@ function plinth(s: Sink, f: Frame, high: number, text: string) {
 /** The golden cone is over him: his car, and no more of him than hangs out of it at the side. True when that is what one sees. */
 export function drawUnder(sink: Sink, r: Rally, s: State): boolean {
   const e = since(r, s), car = s.ride
-  // Its wide foot is past the steering wheel a moment before it sits.
-  if (r.order[0] !== 'him' || e < END.sits - 9 || car.kind !== 'car') return false
+  // Its wide foot is past the steering wheel a little before it sits.
+  if (r.order[0] !== 'him' || e < END.sits - 24 || car.kind !== 'car') return false
   const { f, p } = castPose(car)
   for (const part of [1, 2, 3, 4, 5, 6]) racer(sink, f, { ...p, part })
   // It hangs, whips when the cone lands, and stands up straight when he feels that there is no floor any more.

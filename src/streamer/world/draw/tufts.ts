@@ -3,6 +3,7 @@
 import { floorNo } from '../solid/floors'
 import type { Land, V3 } from '../types'
 import { COVER_DEEP } from './cover'
+import type { View } from './eye'
 import type { GL, Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
 import { BLOTS } from './marks'
@@ -11,15 +12,18 @@ import type { Counted } from './still'
 import { COMMON } from './surface'
 import { WIND } from './wind'
 
-/** Metres from one to the next, how many to a side of the square they fill, and how many blades each has. */
+/** Metres from one to the next, how many to a side of the square they are looked for in, and how many blades each has. */
 const APART = 0.66, MANY = 78, BLADES = 5
 const REACH = (APART * MANY) / 2
+/** So far from the eye the last of them has shrunk to nothing. */
+const LAST = REACH * 1.25
 
 export const TUFT_VERTEX = `
 ${AIR}
 layout(location=0) in vec3 blade; // from side to side, up, which one
 uniform mat4 vp;
 uniform vec2 corner;
+uniform int across;
 uniform highp sampler2D heights;
 uniform sampler2D floors, bed, places;
 uniform highp sampler2D cover;
@@ -33,7 +37,7 @@ vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);
   P=vec3(0.); C=vec4(0.); N=vec3(0.,1.,0.);
-  vec2 cell=corner+vec2(gl_InstanceID%${MANY},gl_InstanceID/${MANY});
+  vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
   vec4 r=roll(cell);
   vec2 at=(cell+.5+(r.xy-.5)*.95)*${APART};
   vec2 g=(at+lay.x)/lay.y;
@@ -46,7 +50,7 @@ void main(){
   vec3 big=textureLod(marks,vec3(at/71.,${BLOTS}.),0.).rgb, mid=textureLod(marks,vec3(at/17.,${BLOTS}.),0.).rgb;
   float thick=smoothstep(.32,.62,mid.g+.25*(big.b-.5));
   if(r.z>.42+.58*thick) return;
-  float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
+  float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${LAST.toFixed(1)},d));
   if(texelFetch(places,ivec2(floor(g)),0).g>.5) return;
   if(before(vec3(at.x,0.,at.y))<0.) return;
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
@@ -120,6 +124,28 @@ export function middle(eye: V3, ahead: V3): [x: number, z: number] {
   return [eye[0] + (ahead[0] / l) * REACH * 0.8, eye[2] + (ahead[2] / l) * REACH * 0.8]
 }
 
+/** The rows and columns of them that can be in the picture: the box round the piece of the ground one sees. */
+function field({ at, ahead, right, up, wide, high }: View): { x0: number; z0: number; wide: number; deep: number } {
+  const cell = (v: number): number => Math.floor(v / APART)
+  // Through the lower corners of the picture one sees furthest to the sides.
+  const rays = [-1, 1].map((k) => [0, 2].map((a) => ahead[a]! + right[a]! * wide * k - up[a]! * high))
+  const long = rays.map(([x, z]) => Math.hypot(x!, z!))
+  const [[ax, az], [bx, bz]] = rays.map(([x, z], i) => [x! / (long[i]! || 1), z! / (long[i]! || 1)]) as [[number, number], [number, number]]
+  if (Math.min(...long) < 0.3 || ax * bx + az * bz < -0.6) {
+    // Looking down there are no sides.
+    const [x, z] = middle(at, ahead)
+    return { x0: cell(x) - MANY / 2, z0: cell(z) - MANY / 2, wide: MANY, deep: MANY }
+  }
+  let [x0, x1, z0, z1] = [0, 0, 0, 0]
+  for (let i = 0; i <= 6; i++) {
+    const [x, z] = [ax + ((bx - ax) * i) / 6, az + ((bz - az) * i) / 6]
+    const l = LAST / Math.hypot(x, z)
+    ;[x0, x1, z0, z1] = [Math.min(x0, x * l), Math.max(x1, x * l), Math.min(z0, z * l), Math.max(z1, z * l)]
+  }
+  const [i0, i1, j0, j1] = [cell(at[0] + x0 - 1.5), cell(at[0] + x1 + 1.5), cell(at[2] + z0 - 1.5), cell(at[2] + z1 + 1.5)]
+  return { x0: i0, z0: j0, wide: i1 - i0 + 1, deep: j1 - j0 + 1 }
+}
+
 const GRASS = floorNo('grass')
 /** Whether any of them can stand there: on the mountain, the plate and the beach there is no grass far and wide. */
 export function grows({ half, side, cell, floor }: Land, x: number, z: number): boolean {
@@ -139,16 +165,17 @@ export function tufts(gl: GL) {
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
   gl.bindVertexArray(null)
   return {
-    /** Round a point ahead of the eye. The pass is in use, with what it asks of the land bound. */
-    draw(p: Pass, eye: V3, ahead: V3, cost: Counted) {
-      const [x, z] = middle(eye, ahead)
-      gl.uniform2f(p.at('corner'), Math.floor(x / APART) - MANY / 2, Math.floor(z / APART) - MANY / 2)
+    /** Before the eye. The pass is in use, with what it asks of the land bound. */
+    draw(p: Pass, view: View, cost: Counted) {
+      const { x0, z0, wide, deep } = field(view)
+      gl.uniform2f(p.at('corner'), x0, z0)
+      gl.uniform1i(p.at('across'), wide)
       gl.bindVertexArray(vao)
       // They cover the ground and one another, but leave the pen no edge to go round.
       gl.depthMask(false)
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 3, MANY * MANY)
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 3, wide * deep)
       gl.depthMask(true)
-      cost.triangles += BLADES * MANY * MANY
+      cost.triangles += BLADES * wide * deep
       cost.calls++
     },
     dispose() {

@@ -74,7 +74,7 @@ layout(std140) uniform Air {
   vec4 discNight;  // towards the sun one sees; 1 at night
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
-  vec4 tide;       // how high the water stands where he is; which way the lamp on his helmet looks, in x and z, and how bright it is
+  vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
 #define eye eyeTime.xyz
@@ -129,7 +129,7 @@ export function air(gl: GL): Air {
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
-      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, Math.cos(ride.yaw), -Math.sin(ride.yaw)], lit)
+      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)

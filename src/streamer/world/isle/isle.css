@@ -6,7 +6,7 @@
 
 /* The pause: a window called Trash. It leaves the lower right corner to the streamer's face. */
 .trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
-.trash-win { position: absolute; left: calc(3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh); height: 90cqh; display: flex; flex-direction: column; overflow: hidden;
+.trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: hidden;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
@@ -76,8 +76,8 @@
 .arcade { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
 .arcade[data-on='true'] { visibility: visible; background: #120c1e; animation: arcade-on 0.35s ease-out; }
 .arcade > .world-view { position: absolute; inset: 0; }
-/* Just over the streamer's face, at the edge: there none of the five games has anything of its own. */
-.arcade-esc { position: absolute; bottom: calc(46.7% + 10px); right: 12px; margin: 0; opacity: 0.8; }
+/* Down where the window has its buttons, which it covers: every game leaves that free. */
+.arcade-esc { position: absolute; bottom: 26px; left: calc(var(--face-l, 0px) + 24px); margin: 0; }
 .arcade-esc kbd { padding: 3px 8px; border: 2px solid #2a1c33; border-radius: 6px; background: #fff5d7; color: #2a1c33; font: 700 12px/1 'Archivo Variable', system-ui, sans-serif; }
 @keyframes arcade-on { from { clip-path: inset(49% 0 49% 0); filter: brightness(3); } 60% { clip-path: inset(0); filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { .arcade { animation: none; } }

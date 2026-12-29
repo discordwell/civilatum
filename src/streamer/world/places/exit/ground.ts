@@ -3,7 +3,7 @@ import { beyond, patch } from '../../land/patch'
 import { shore } from '../../land/shore'
 import type { Paint, RGB, Road, V3 } from '../../types'
 
-// The land of the desert: flat sand 12 m over the sea, an inlet beside the end of the road, and a corner of which only the plan
+// The land of the desert: flat sand 12 m over the sea, a beach down into it beside the end of the road, and a corner of which only the plan
 // is left. Most things here stand by the main road: `along` metres from the folder, `right` metres to the right of its middle.
 
 export const HIGH = 12
@@ -26,21 +26,35 @@ export const roads: readonly Road[] = [
   { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP },
 ]
 
-/** The inlet: from beside the road out to the sea. Over its near end hangs the last wire. */
-const [bay, mouth] = [by(114, 15.4), by(152, 34)]
+/** The inlet under the last wire: a beach that begins in the land beside the road and runs down into the sea, open at its far end. So
+ * whoever falls off up there has the way out before him and nothing over his head. Nearer to the road the land is that road's bank. */
+const BEACH = { top: by(90, 17.4), mouth: by(152, 24.4), up: Math.tan((26 * Math.PI) / 180), wide: 11.4 }
+const [ax, az] = [BEACH.mouth[0] - BEACH.top[0], BEACH.mouth[1] - BEACH.top[1]]
+const along = Math.hypot(ax, az)
+/** The way up it, for whoever comes out of the water. */
+export const UP = Math.atan2(az, -ax)
+/** `d` metres down it from its top, `off` metres to the right of its middle. */
+export const onBeach = (x: number, z: number): [d: number, off: number] => {
+  const [a, b] = [x - BEACH.top[0], z - BEACH.top[1]]
+  return [(a * ax + b * az) / along, (b * ax - a * az) / along]
+}
+export const fromBeach = (d: number, off: number): [x: number, z: number] => [BEACH.top[0] + (ax * d - az * off) / along, BEACH.top[1] + (az * d + ax * off) / along]
+/** How high it is there. */
+export const slopes = (d: number): number => HIGH - BEACH.up * Math.max(0, d)
+/** Metres to its side; below 0 in it. */
 export function toBay(x: number, z: number): number {
-  const [ax, az] = [mouth[0] - bay[0], mouth[1] - bay[1]]
-  const u = Math.max(0, Math.min(1, ((x - bay[0]) * ax + (z - bay[1]) * az) / (ax * ax + az * az)))
-  return Math.hypot(bay[0] + ax * u - x, bay[1] + az * u - z) - (9.2 + u * 5) + hills(x / 4, z / 4, 61) * 0.7
+  const [d, off] = onBeach(x, z)
+  return Math.max(-d, Math.abs(off) - BEACH.wide) + hills(x / 4, z / 4, 61) * 0.7
 }
 /** Metres to the edge of the land; below 0 over the sea. */
 function dry(x: number, z: number): number {
   const [along, right] = onRoad(x, z)
   // A tongue of land carries the road nearly to its end, and the caravan beside it.
   const tongue = 7.5 - Math.hypot(Math.max(0, along - 124), Math.max(0, Math.abs(right - 5) - 6))
-  const end = along > 60 && Math.abs(right - 4) < 20 ? tongue : -99
-  return Math.min(Math.max(shore(x, z).e, end), toBay(x, z))
+  return Math.max(shore(x, z).e, along > 60 && Math.abs(right - 4) < 20 ? tongue : -99)
 }
+/** Where the storm spits one out: the sand between the first pole and the beach. */
+export const SPIT = by(82, 20)
 
 // ---- what the storm has eaten
 
@@ -72,7 +86,8 @@ export function land(x: number, z: number, y: number): number {
   // Level where something large stands: by the storm, the station, the house.
   const calm = Math.min(...LEVEL.map(([a, b, r]) => rise(r, r + 9, Math.hypot(x - a, z - b))))
   const dunes = gone(x, z) > -8 ? 0 : (hills(x / 19, z / 19, 62) * 0.5 + hills(x / 8, z / 8, 63) * 0.16) * calm
-  return mix(y, mix(-6, HIGH + dunes, rise(-2.4, 2.2, e)), mine)
+  const all = mix(-6, HIGH + dunes, rise(-2.4, 2.2, e))
+  return mix(y, mix(Math.min(all, Math.max(-6, slopes(onBeach(x, z)[0]))), all, rise(-2.4, 2.2, toBay(x, z))), mine)
 }
 
 export const SAND: RGB = [1, 0.66, 0.4]
@@ -84,6 +99,7 @@ export const PAPER: RGB = [0.93, 0.91, 0.95]
 export function paint(x: number, z: number, y: number, steep: number): Paint | null {
   if (patch({ x: -196, z: -150, rx: 94, rz: 78 }, x, z, 0, 5) < 0 && beyond(x, z) < 0.5) return null
   if (y !== y || gone(x, z) > 0) return { floor: 'paper', tint: PAPER }
+  if (toBay(x, z) < -2 && steep < 0.7) return y < 5 ? { floor: 'wet', tint: [0.9, 0.62, 0.42] } : { floor: 'sand', tint: LIGHT }
   if (y < 0.9) return y > -1.5 && steep < 1 ? { floor: 'wet', tint: [0.86, 0.6, 0.44] } : { floor: 'stone', tint: LAYERS[0] }
   if (steep > 0.7) return { floor: 'stone', tint: LAYERS[Math.min(4, Math.floor((y + hills(x / 9, z / 9, 64)) / 2.6))] }
   if (garden(x, z)) return { floor: 'grass', tint: [0.62, 0.74, 0.36] }

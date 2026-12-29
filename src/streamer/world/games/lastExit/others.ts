@@ -40,11 +40,12 @@ export const hendersons: Actor<Holiday> = {
     const gap = me.way - r.way
     // In the later rounds they come the other way.
     me.sense = roundOf(r.level).against ? -1 : 1
-    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 ? SPEED * me.sense : 0) - me.v) * 0.03
+    // While one stands at the filling station they do not get any farther either.
+    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? SPEED * me.sense : 0) - me.v) * 0.03
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
-    if (!me.seen && gap < (me.sense < 0 ? 80 : 46) && gap > 0) {
+    if (!me.seen && gap < (me.sense < 0 ? 80 : 56) && gap > 0 && r.phase === 'drive') {
       me.seen = true
       say(s, 'hendersons', 1, beside(me.way, LANE))
     }

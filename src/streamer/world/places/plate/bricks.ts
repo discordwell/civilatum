@@ -42,7 +42,7 @@ function courses(s: Sink, low: V3, high: V3, c: RGB, long: number): void {
 export function studs(s: Sink, [x, y, z]: V3, w: number, d: number, c: RGB): void {
   const [nx, nz] = [Math.max(1, Math.round(w)), Math.max(1, Math.round(d))]
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++)
-    lathe(s, turned([x + ((i + 0.5) * w) / nx, y, z + ((j + 0.5) * d) / nz], 0), [[0, 0.3], [0.05, 0.3], [0.075, 0.27]], c, 8, STUFF.gloss, 'top')
+    lathe(s, turned([x + ((i + 0.5) * w) / nx, y, z + ((j + 0.5) * d) / nz], 0), [[0, 0.3], [0.07, 0.28]], c, 8, STUFF.gloss, 'top')
 }
 
 /** Bricks one can stand on: drawn as laid(), solid as a plain box. */

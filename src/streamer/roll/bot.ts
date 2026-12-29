@@ -110,9 +110,11 @@ export function bot(s: State): Input {
   let jump = false
   if (leap && !s.jumping) {
     const n = leapsOf(c).indexOf(leap)
-    const rail = c.things.some((t) => t.kind === 'rail' && t.x > leap.edge && t.x < leap.edge + 5) && hash(seed, trip, 17) < MOOD.rail
-    const thunk = leap.gap && (rail || hash(seed, n, trip, 5) < 0.5)
+    // Where there is a rail the thunk takes it up there, and it never falls short.
+    const railed = c.things.some((t) => t.kind === 'rail' && t.x > leap.edge && t.x < leap.edge + 5)
+    const rail = railed && hash(seed, trip, 17) < MOOD.rail
     const short = leap.gap && !rail && hash(seed, n, trip, 9) < MOOD.short
+    const thunk = rail || (leap.gap && !railed && !short && hash(seed, n, trip, 5) < 0.5)
     const at = short ? leap.to : thunk ? leap.from + 0.2 : leap.gap ? leap.to - 0.1 - 0.35 * hash(seed, n, trip) : jumpAt(leap, s.speed)
     // A slower wheel, or a lower jump, asks for more of it.
     const more = Math.max(1, PACE / s.feel.speed) ** 2 * Math.max(1, 2.2 / s.feel.jump) ** 0.7 - 1
