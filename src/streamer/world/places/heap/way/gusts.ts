@@ -8,7 +8,7 @@ import { locate } from './route'
 // Gusts come across the sand. A second before each all the birds lean into it, one row after the other: whoever does as they do is through.
 
 const K = ACTS.findIndex((a) => a.id === 'gusts')
-export const T = { first: 0.35, warns: 0.85, blows: 0.9, calm: 0.6, brakes: 3 }
+export const T = { first: 0.35, warns: 0.85, blows: 0.8, calm: 0.7, brakes: 3 }
 const EACH = T.warns + T.blows + T.calm
 /** Which way each blows: 1 off the mountain, out over the edge; -1 back in. */
 const WAYS = [1, 1, -1, 1, -1, 1]
@@ -24,6 +24,7 @@ export function gustOf(s: State, late = 0): Gust {
   if (age < 0) return NONE
   const n = Math.floor(age / EACH)
   const t = age - n * EACH
+  if (s.tick - t * 60 > ((s.cast[ID] as Me | undefined)?.quiet ?? 1e9)) return NONE
   const ends = T.warns + T.blows
   return { n, side: WAYS[n % WAYS.length]!, t, lean: ease(t / 0.4) * (1 - ease((t - ends) / 0.35)), blows: ease((t - T.warns) / 0.14) * (1 - ease((t - ends + 0.12) / 0.2)) }
 }
@@ -34,16 +35,20 @@ function blown(s: State, r: Wheel, side: number, k: number): void {
   r.v -= (Math.min(1, k) * T.brakes * Math.max(0, r.v - 4)) / 60 / 2
   const lies = k > 0.4 && r.lean * side < -0.2 && !r.air && !s.fall
   // It lets go of him all at once: for a moment nobody topples.
-  if (k > 0.05 && k < 0.5 && r.help < 26) r.help = 26
+  if (k > 0.05 && k < 0.5 && r.help < 38) r.help = 38
   if (lies && !s.act) s.act = { kind: 'sail', tick: s.tick }
   else if (!lies && s.act?.kind === 'sail') s.act = null
 }
 
-const gusts: Actor<object> = {
-  id: 'heap.way.gusts', at: [0, 25, 0], wakes: 100, seen: 150, begin: () => ({}),
-  step(_, s) {
+interface Me { /** The tick at which he was so near its end that no new one comes. */ quiet: number }
+const ID = 'heap.way.gusts'
+const gusts: Actor<Me> = {
+  id: ID, at: [0, 25, 0], wakes: 100, seen: 150, begin: () => ({ quiet: 1e9 }),
+  step(me, s) {
     const r = s.ride
     if (r.kind !== 'wheel') return
+    const on = locate(r.at)?.d ?? 0
+    me.quiet = on < ACTS[K]!.to - 11 || refereeOf(s)?.off ? 1e9 : Math.min(me.quiet, s.tick)
     const g = gustOf(s)
     if (g.n < 0) return void (s.act?.kind === 'sail' && (s.act = null))
     if (Math.abs(g.t - T.warns) < 0.5 / 60) say(s, 'gust', 2, r.at, 1)

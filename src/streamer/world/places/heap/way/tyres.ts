@@ -57,7 +57,7 @@ const tyres: Actor<Me> = {
       say(s, 'bump', 3, r.at, 0.8, 'tyre')
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < 26)
-    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 0.35)
+    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 0.2)
   },
   draw(me, sink, s) {
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])

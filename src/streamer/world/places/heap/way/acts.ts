@@ -10,13 +10,13 @@ export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 3.7 },
   { id: 'planks', from: 70, to: 104, half: 1.9, both: true },
   { id: 'tyres', from: 109, to: 143, half: 3.7 },
-  { id: 'gusts', from: 148, to: 181, half: 3.3 },
-  { id: 'bounce', from: 187, to: 219, half: 2.9, both: true },
-  { id: 'cloud', from: 226, to: 256, half: 3.5 },
-  { id: 'ramp', from: 264, to: 288, half: 1.1, both: true },
+  { id: 'gusts', from: 148, to: 181, half: 3.6 },
+  { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true },
+  { id: 'cloud', from: 229, to: 256, half: 3.5 },
+  { id: 'ramp', from: 271, to: 288, half: 1.1, both: true },
 ]
 /** Half the width of the ramp, so many metres along the way: broad where one comes onto it, and before the ring. */
-export const rampHalf = (d: number): number => Math.min(3, Math.max(1.2, 2.6 - (d - 265) * 0.14, Math.min(2, 1.2 + (d - 285) * 0.25)))
+export const rampHalf = (d: number): number => Math.min(3.2, Math.max(1.25, 3.2 - (d - 271) * 0.3, Math.min(2, 1.3 + (d - 285) * 0.25)))
 /** Half the width of the way there, `d` metres along it. */
 export const halfAt = (k: number, d: number): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' ? rampHalf(d) : ACTS[k]!.half)
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
@@ -40,7 +40,7 @@ export const hard = (s: State, i: number): number =>
   (gateOf(s)?.shut ? 1 : 1.25) * (2 / 3) ** Math.max(0, (refereeOf(s)?.falls[i] ?? 0) - 2)
 
 /** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
-const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.42, holds: 42 }
+const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.4, holds: 42 }
 /** How fast a wheel turns for its lean (ride/wheel.ts), radians a second to the right. */
 export const bends = (r: Wheel): number => (G * TURN.gain * Math.tan(Math.max(-0.7, Math.min(0.7, r.lean)))) / Math.hypot(r.v, TURN.slow)
 /**
@@ -50,21 +50,28 @@ export const bends = (r: Wheel): number => (G * TURN.gain * Math.tan(Math.max(-0
 export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92): void {
   if (r.air || s.fall || s.held || k <= 0) return
   const against = Math.min(1, Math.max(0, -r.shift * side) * 1.25)
+  // Whoever is pressing the other way just then is blown over anyway: it does not need to help him.
+  const along = Math.min(1, Math.max(0, r.shift * side) * 1.25)
   const hold = Math.min(1, k)
-  r.leanV += ((1 - against) * k * (side * PUSH.lean + Math.max(0, r.lean * side) * side * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies * (0.3 + 0.7 * hold) - r.lean)) / 60
+  r.leanV += ((1 - against) * k * side * ((1 - 0.65 * along) * PUSH.lean + (1 - along) * Math.max(0, r.lean * side) * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies * (0.3 + 0.7 * hold) - r.lean)) / 60
   // The wind on his side keeps his nose where it is, however he leans.
   r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
   const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60
   r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
 }
 
-/** Whoever has just steered, and lets go, comes round to the way the road runs: so he does not steer himself off the other side. Whoever does not steer gets
- * nothing of it. `yaw`: how the road runs. */
-export function straightens(s: State, r: Wheel, k: number, yaw: number): void {
+/** Whoever has just steered, and lets go, comes round to the way the road runs: so he does not steer himself off the other side. And whom an act has thrown off
+ * before finds the middle of it a little, the more often the more. Whoever does not steer at all gets nothing of either. `yaw`: how the road runs. */
+export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: number): void {
   const me = refereeOf(s)
-  if (!me || r.air || s.input.lean || s.tick - me.steered > 100) return
+  const ago = me ? s.tick - me.steered : Infinity
+  if (!me || r.air || s.input.lean || ago > 1200) return
   const off = wrap(yaw - r.yaw)
-  if (Math.abs(off) < 1.1) r.yaw += off * (1.6 + 0.8 * Math.min(3, Math.max(0, (me.falls[k] ?? 0) - 1))) / 60
+  if (Math.abs(off) > 1.1) return
+  // Between two acts he has a breath: there the road has him as every other road does.
+  const helps = k < 0 ? 2 : Math.min(4, me.falls[k] ?? 0)
+  if (ago < 100) r.yaw += (off * 1.6) / 60
+  if (helps) r.yaw += ((off + Math.max(-0.5, Math.min(0.5, (aside / (ACTS[k]?.half ?? 4)) * 0.6))) * 0.9 * helps) / 60
 }
 
 /** He is quicker on his feet here: a key leans him sooner and farther, and he does not come up quite so willingly by himself. */

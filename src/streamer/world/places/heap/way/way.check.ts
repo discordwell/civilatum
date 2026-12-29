@@ -16,7 +16,7 @@ const seeds = Number(process.argv[2] ?? 10)
 const only = process.argv[3]
 /** There stands the ring, and in the beta what is stretched over it throws him back. */
 const END = 291
-const [from, to] = only ? [ACTS.find((a) => a.id === only)!.from - 3, Math.min(END, ACTS.find((a) => a.id === only)!.to + 2)] : [20, END]
+const [from, to] = only ? [ACTS.find((a) => a.id === only)!.from - 3, Math.min(END, ACTS.find((a) => a.id === only)!.to + 2)] : [32, END]
 const most = Number(process.env.MOST ?? (only ? 60 : 240))
 const route = { points: t.at.map((p): [number, number] => [p[0], p[2]]), leaps: [], loop: false }
 

@@ -1,6 +1,6 @@
 import { add, atIn, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride'
-import { G, wrap } from '../../../ride/tuning'
+import { clamp, G, wrap } from '../../../ride/tuning'
 import type { Actor, Frame, Site, State, V3 } from '../../../types'
 import { onTrack } from '../ball'
 import { ACTS, hard } from './acts'
@@ -11,11 +11,13 @@ import { beside, ROUTE, yawOf } from './route'
 
 export const K = ACTS.findIndex((a) => a.id === 'bounce')
 const ID = 'heap.way.bounce'
-export const T = { first: 190.6, apart: 7.6, half: 2.6, up: 8.5, more: 1.22, sinks: 9, jolt: 1.35, tips: 14, keeps: 0.6, turns: 0.15 }
+export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 8.5, more: 1.22, sinks: 9, jolt: 1.05, tips: 12.5, keeps: 0.55, turns: 0.3, off: 0.4 }
 export const N = 4
 const HIGH = 0.12
 export const centre = (i: number): number => T.first + i * T.apart
 const PADS: readonly Frame[] = Array.from({ length: N }, (_, i) => turned(beside(centre(i), 0, HIGH), yawOf(onTrack(ROUTE, centre(i)).go)))
+/** Half as wide as it is: the first is broad, so that one gets onto it. */
+const wideOf = (i: number): number => (i ? T.half : T.broad)
 
 interface Me {
   /** The one he is in or was in last, and since when; how far beside its middle he came down. */
@@ -63,9 +65,9 @@ const bounce: Actor<Me> = {
       else r.leanV += (r.lean * T.tips * Math.min(1.1, 0.4 + 0.6 * hard(s, K))) / 60
     }
     if (s.fall || s.held || r.vy > 1.5) return
-    const i = PADS.findIndex((f) => {
+    const i = PADS.findIndex((f, j) => {
       const [x, y, z] = inPad(f, r.at)
-      return Math.abs(x) < T.half + 0.1 && Math.abs(z) < T.half + 0.15 && y < 0.12 && y > -1
+      return Math.abs(x) < T.half + 0.1 && Math.abs(z) < wideOf(j) + 0.15 && y < 0.12 && y > -1
     })
     if (i < 0) return
     const [x, , z] = inPad(PADS[i]!, r.at)
@@ -96,25 +98,26 @@ function throws(me: Me, s: State): void {
   Object.assign(r, { vy: up, air: 14, v: far / time, side: 0, crouch: 0, help: 0, soft: undefined,
     lean: r.lean * T.keeps, leanV: (back ? -me.z : me.z) * T.jolt * much + r.lean * 1.5 * much })
   // It helps him round the bend, but not all the way.
-  r.yaw += T.turns * wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) - r.yaw)
+  const there = Math.atan2(r.at[2] - to[2], to[0] - r.at[0])
+  r.yaw = there + clamp(wrap(r.yaw - there) * (1 - T.turns), -T.off, T.off)
   Object.assign(me, { in: false, let: false, flies: true })
   say(s, 'boing', high ? 4 : 3, r.at, high ? 0.95 : 0.6, ID)
 }
 
 const blue = hex(0x2f7be0), deep = hex(0x2563bd), red = hex(0xef273a), white = hex(0xfff5d7), ink = hex(0x302035)
 function pad(s: Sink, f: Frame, dip: number, x0: number, z0: number, i: number): void {
-  const n = 6, R = T.half
-  const y = (x: number, z: number): number => -dip * Math.max(0, 1 - (x / R) ** 2) * Math.max(0, 1 - (z / R) ** 2) * (0.45 + 0.55 * Math.exp(-((x - x0) ** 2 + (z - z0) ** 2) / 1.8)) - 0.03
-  const at = (a: number, b: number): V3 => { const [x, z] = [(a / n) * 2 * R - R, (b / n) * 2 * R - R]; return atIn(f, [x, y(x, z), z]) }
+  const n = 6, R = T.half, W = wideOf(i)
+  const y = (x: number, z: number): number => -dip * Math.max(0, 1 - (x / R) ** 2) * Math.max(0, 1 - (z / W) ** 2) * (0.45 + 0.55 * Math.exp(-((x - x0) ** 2 + (z - z0) ** 2) / 1.8)) - 0.03
+  const at = (a: number, b: number): V3 => { const [x, z] = [(a / n) * 2 * R - R, (b / n) * 2 * W - W]; return atIn(f, [x, y(x, z), z]) }
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
     const mid = a > 1 && a < 4 && b > 1 && b < 4
     s.quad(at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b), f.y, mid ? deep : blue, 0)
     s.quad(at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1), [-f.y[0], -f.y[1], -f.y[2]], deep, 0)
   }
   for (const k of [-1, 1]) {
-    box(s, { ...f, o: atIn(f, [0, 0, k * (R + 0.12)]) }, [R + 0.3, 0.14, 0.2], i % 2 ? white : red)
-    box(s, { ...f, o: atIn(f, [k * (R + 0.12), 0, 0]) }, [0.2, 0.13, R + 0.3], i % 2 ? red : white)
-    for (const x of [-1, 1]) rod(s, atIn(f, [x * R, 0, k * R]), atIn(f, [x * (R + 0.2), -5, k * (R + 0.4)]), 0.13, ink, 0, 6)
+    box(s, { ...f, o: atIn(f, [0, 0, k * (W + 0.12)]) }, [R + 0.3, 0.14, 0.2], i % 2 ? white : red)
+    box(s, { ...f, o: atIn(f, [k * (R + 0.12), 0, 0]) }, [0.2, 0.13, W + 0.3], i % 2 ? red : white)
+    for (const x of [-1, 1]) rod(s, atIn(f, [x * R, 0, k * W]), atIn(f, [x * (R + 0.2), -5, k * (W + 0.4)]), 0.13, ink, 0, 6)
   }
 }
 export const canvases = (site: Site): void => site.actor(bounce)

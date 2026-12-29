@@ -1,5 +1,6 @@
 import type { Actor, Eye, Site, State } from '../../../types'
 import { heart } from '../../../ride/fall'
+import { wrap } from '../../../ride/tuning'
 import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
@@ -12,7 +13,7 @@ type Me = Referee & { off: Off | null }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
 /** So long before an act begins he sits down again. */
-const BEFORE = 2.6
+const BEFORE = 2.4
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
@@ -36,7 +37,7 @@ const referee: Actor<Me> = {
     const half = halfAt(k, here.d)
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = true
-      if (k >= 0 && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go))
+      if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
         if (k > me.act && me.act >= 0) me.falls[me.act] = 0
@@ -44,13 +45,17 @@ const referee: Actor<Me> = {
       }
       return
     }
+    // Up the mountain beside the road there is nothing: it turns him round again.
+    if (k >= 0 && !s.fall && here.aside < -half - 0.8 && Math.abs(high) < 7 && !ACTS[k]!.both) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     // He who rolls down the mountain may leave where he likes.
     const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
     // Down in the hole he is past it as well.
     const deep = both && high < -1.1
-    if (!me.on || down || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
+    // Still high in the air he may yet come down on something.
+    const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
+    if (!me.on || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
     me.on = false
     me.falls[me.act]++
     const act = ACTS[me.act]!
@@ -59,7 +64,7 @@ const referee: Actor<Me> = {
     const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
     const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
     const from = Math.max(2, act.from - BEFORE)
-    const { go } = onTrack(ROUTE, from)
+    const { go } = onTrack(ROUTE, from + 3)
     me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
     s.held = WAY_ID
   },

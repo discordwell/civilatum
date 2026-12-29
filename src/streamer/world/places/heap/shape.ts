@@ -45,7 +45,7 @@ const FLOORS = {
   coast: { floor: WAY ? 'wet' : 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
 } as const
 export const wide: Road = {
-  id: 'heap.wide', points: WIDE, wide: 8, ...(WAY && { wides: [8, 8, 8, 7.6, 7.4, 7.4, 7.6, 7.6, 7.4, 7, 6.6, 6.6, 7, 7, 7, 7, 7], banks: [0, 0, 0, 7, 14, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), steep: 9, main: true,
+  id: 'heap.wide', points: WIDE, wide: 8, ...(WAY && { wides: [8, 8, 8, 7.6, 7.4, 7.4, 7.6, 7.6, 7.4, 7.2, 7.2, 7.2, 7, 7, 7, 7, 7], banks: [0, 0, 0, 7, 14, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), steep: 9, main: true,
   // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
   pull: (x, z) => (WAY && outAt(x, z) < 88 ? 0.06 : 1),
   gone: (x, z) => WAY && slid(bearing(x, z), outAt(x, z)) > 0.5,
@@ -117,7 +117,7 @@ export function smooth(p: readonly V3[], step: number): V3[] {
 }
 
 /** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
-export const RAMP: readonly V3[] = smooth(WAY ? [[-26.6, 40, -19.2], [-28.6, 40.1, -16], [-29.8, 40.4, -12.5], [-29.7, 41.2, -8.5], [-29.5, 42.1, -4], [-29.3, 43, 0.5], [-29, 43.9, 5], [-27.6, 45, 9],
+export const RAMP: readonly V3[] = smooth(WAY ? [[-26.6, 40, -19.2], [-28.9, 40, -15.4], [-29.8, 40.3, -11.8], [-29.7, 41.1, -8.2], [-29.5, 42.1, -4], [-29.3, 43, 0.5], [-29, 43.9, 5], [-27.6, 45, 9],
   [-23, 46.4, 15], [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]] : [[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
   [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
 /** The wide way as the builder lays it (land/roads.ts), and the ramp on the end of it: the whole way up as one line. */

@@ -8,12 +8,12 @@ import { onTrack } from '../ball'
 // paper that fly over the plank say from where, a moment before.
 
 const K = ACTS.findIndex((a) => a.id === 'ramp')
-const FROM = 260.5, STEP = 0.6
+const FROM = 260.5, STEP = 0.45
 /** Metres along the way at which a piece is missing. */
-export const HOLES = [[270.8, 272], [279.8, 281]] as const
+export const HOLES = [[277.6, 278.5], [282.6, 283.5]] as const
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex), post = hex(0x8f4a34)
 
-/** Its boards, one every 60 cm; under them a post here and there. */
+/** Its boards, one every 45 cm; under them a post here and there. */
 export function boards(s: Sink): void {
   for (let i = 0, d = FROM; d < ROUTE.long; d = FROM + ++i * STEP) {
     const mid = d + STEP / 2
@@ -21,11 +21,11 @@ export function boards(s: Sink): void {
     const { at, go } = onTrack(ROUTE, mid)
     const [yaw, nose] = [yawOf(go), Math.asin(go[1])]
     box(s, turned([at[0], at[1] - 0.12, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
-    if (i % 7 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
+    if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
   }
 }
 
-const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.42 }
+const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.34 }
 const WAYS = [1, -1, -1, 1, -1, 1, 1, -1]
 interface Breeze { side: number; blows: number; scraps: number; t: number }
 const ease = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
