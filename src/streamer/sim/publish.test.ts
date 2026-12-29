@@ -32,5 +32,7 @@ it('with every feature tested nobody tells him to play it, calls it boring or wa
   const asked = [QUESTIONS, DEMANDS].flatMap((x) => Object.values(x).flat()).filter((d) => fits(s, d))
   const all = [...said, ...asked.map((d) => d.text)]
   expect(all.length).toBeGreaterThan(400)
-  expect(all.filter((text) => /\b(bored|boring|play (it|ur game|the game)|press play|close it)\b/i.test(text))).toEqual([])
+  // Whoever says that he plays it himself tells him nothing.
+  const tells = /\b(bored|boring|(?<!\b(we|i) )play (it|ur game|the game)|press play|close it)\b/i
+  expect(all.filter((text) => tells.test(text))).toEqual([])
 })

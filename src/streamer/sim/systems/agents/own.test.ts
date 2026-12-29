@@ -59,6 +59,11 @@ it('asks nothing more till midnight, tells each thing once a run and all of them
   const ids = s.agents.own.map((o) => o.id)
   expect(ids.length).toBeGreaterThan(20)
   expect(new Set(ids).size).toBe(ids.length)
+  // There is one of him in the game before there are three.
+  const isGuy = (id: string): boolean => ALLOWED_BY_ID[id]!.does?.do === 'guy'
+  const guys = ids.filter(isGuy)
+  expect(guys.length).toBeGreaterThan(1)
+  expect(guys).toEqual(ALLOWED.map((x) => x.id).filter(isGuy).slice(0, guys.length))
   expect(stateProblems(s)).toEqual([])
 })
 
