@@ -1,0 +1,386 @@
+import type { FC } from 'react'
+import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+
+// What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
+// while one plays is in a State: plain JSON, stepped 60 times a second, the same for the same seed and keys.
+//
+// Directions, in metres (the radius of the cheese): x east, y up, z south. A thing faces +x in its own frame and has z to
+// its right, as everything in roll/props does. A heading `yaw` goes [cos yaw, 0, -sin yaw], which is the x of
+// mesh.ts turned(at, yaw), and grows to the left.
+
+export type { Frame, RGB, Sink, V3 }
+/** x, y, z, w. */
+export type Quat = readonly [number, number, number, number]
+export type PlaceId = 'plate' | 'trail' | 'exit' | 'coast' | 'flips' | 'rally' | 'heap' | 'under' | 'ring'
+/** Where somebody stands, and which way it looks. */
+export interface Spot { at: V3; yaw: number }
+
+// ---- what a map is made of
+
+/** What one rolls on: how it grips, how it sounds, how it looks. */
+export type Floor =
+  | 'plate' | 'grass' | 'dirt' | 'sand' | 'mud' | 'road' | 'stone' | 'wood' | 'metal' | 'card' | 'paper' | 'cloth'
+  | 'rubber' | 'ice' | 'glass'
+export interface Paint { floor: Floor; tint?: RGB }
+
+/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones. */
+export const STUFF = {
+  matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
+  grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
+  studs: 31, leaves: 32, glow: 33, fur: 34,
+} as const
+
+/** The light and the air of a place. */
+export interface Weather {
+  /** The sky overhead and at the horizon. */
+  top: RGB
+  low: RGB
+  /** Towards the sun, and what it paints; `shade` is what lies in the shadow. */
+  sun: V3
+  glow: RGB
+  shade: RGB
+  /** Metres at which things begin to pale, and at which they are all haze. */
+  haze: readonly [from: number, to: number]
+  clouds: number
+  rain: number
+}
+
+export interface Place {
+  id: PlaceId | (string & {})
+  /** Its name in the trash, as a file: it is what one reads on arriving. */
+  file: string
+  /** The middle and half the size of its rectangle. The builder blends its land into the island over the last 14 m. */
+  x: number
+  z: number
+  rx: number
+  rz: number
+  /** The land here, given the island's own height. */
+  land?(x: number, z: number, y: number): number
+  /** What the ground is here; null leaves the island's. */
+  paint?(x: number, z: number, y: number): Paint | null
+  light?: Partial<Weather>
+  /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
+  build(site: Site): void | Generator<void, void, void>
+}
+
+export interface MapDef {
+  id: string
+  /** It lies in a square of twice this, round (0, 0). */
+  half: number
+  land(x: number, z: number): number
+  paint(x: number, z: number): Paint
+  /** The height of the water all round, or null where there is none. */
+  sea: number | null
+  weather: Weather
+  places: readonly Place[]
+  start: Spot
+}
+
+/** A thing made once and set down many times. Its foot is at the origin of its frame. */
+export interface Prop {
+  id: string
+  draw(s: Sink): void
+  /** The same from far away, in a tenth of the triangles. */
+  far?(s: Sink): void
+  /** True: solid as drawn. A function: plainer shapes to stand on and bump into. Left out, one goes through it. */
+  solid?: true | ((s: Sink) => void)
+  floor?: Floor
+  /** Metres beyond which it is not drawn at all. Left out, its size decides. */
+  seen?: number
+}
+export interface Put {
+  /** Above the land (default 0); with `abs`, the height itself. */
+  y?: number
+  abs?: boolean
+  yaw?: number
+  tilt?: readonly [pitch: number, roll: number]
+  size?: number
+  /** Multiplies its colours. */
+  tint?: RGB
+}
+/** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. */
+export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number }
+
+/** With this a place sets its things down. */
+export interface Site {
+  /** The land at this point, as it is with every place's own shape in it. */
+  land(x: number, z: number): number
+  draw(shape: (s: Sink) => void, how?: Still): void
+  put(prop: Prop, x: number, z: number, how?: Put): Frame
+  loose(kind: LooseKind, x: number, z: number, how?: Put): void
+  actor<S>(a: Actor<S>): void
+  rail(r: Rail): void
+  air(a: Air): void
+  water(w: Water): void
+  hat(h: HatSpot): void
+  /** A point with a name: to start at, to be put back at, to photograph from. */
+  spot(name: string, x: number, z: number, yaw: number, y?: number): void
+  /** A line the autopilot and the ducks can follow. */
+  way(w: Way): void
+  /** The place's own dice: the same every time it is built. */
+  dice(): number
+}
+
+/** A thing that can be knocked about: a cone, a pin, a cardboard box. Its middle is at the origin of its frame. */
+export interface LooseKind {
+  id: string
+  draw(s: Sink): void
+  shape: 'ball' | 'post' | 'box'
+  /** Half of each side; a ball reads the first. */
+  half: V3
+  /** The cheese with him on it weighs 1, a car 4. */
+  mass: number
+  bounce: number
+  noise: string
+  /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
+  back: number
+}
+
+/** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */
+export interface Rail {
+  id: string
+  kind: 'slide' | 'loop' | 'tube' | 'wire' | 'lift' | 'cannon'
+  points: readonly V3[]
+  /** Which way is up at each point, where it is not straight up. */
+  ups?: readonly V3[]
+  /** How near to its beginning one has to come, and how fast at least. */
+  reach: number
+  speed?: number
+  /** The speed it carries one at. Left out, one rolls as on a slope. */
+  push?: number
+  /** How hard it is to keep the balance on it: 0 not at all, 1 a tightrope. */
+  keen?: number
+  /** One can get on at its end too. */
+  both?: boolean
+}
+
+/** Moving air in a box: a gust, a fan, a storm. */
+export interface Air { id: string; at: V3; half: V3; blow(t: number, seed: number): V3 }
+/** A river or a pond. The sea is the map's own. */
+export interface Water { id: string; y: number; inside(x: number, z: number): boolean; flow?(x: number, z: number): readonly [number, number] }
+export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
+
+export interface Hat {
+  id: string
+  /** In its own frame: the origin sits on the head, y up, facing +x. */
+  draw(s: Sink): void
+  /** How much higher the next one sits, and what it weighs (1 is a cone). */
+  tall: number
+  weight: number
+}
+export interface HatSpot { hat: string; at: V3 }
+
+/** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
+export interface Actor<S = unknown> {
+  id: string
+  at: V3
+  /** It wakes within so many metres (default 120), and is drawn within so many (default the same). */
+  wakes?: number
+  seen?: number
+  /** How it begins: plain JSON. */
+  begin(dice: () => number): S
+  step(me: S, s: State, w: World): void
+  draw(me: S, sink: Sink, s: State, shot: Shot): void
+  /** What one can bump into and stand on, now. */
+  body?(me: S): readonly Body[]
+  /** He ran into body number `i` this tick, at `hard` metres a second. */
+  hit?(me: S, i: number, hard: number, s: State, w: World): void
+  /** He squeaked or honked within 25 m. */
+  heard?(me: S, s: State, w: World): void
+}
+export interface Body {
+  shape: 'box' | 'post' | 'ball'
+  /** Its middle and axes, and half of each side along them. */
+  f: Frame
+  half: V3
+  floor: Floor
+  /** How it moves, so that whoever stands on it is carried along. */
+  v?: V3
+  /** How hard it throws back: 0 a wall, 1 a trampoline. */
+  bounce?: number
+}
+
+// ---- the map, built
+
+/** Still triangles that lie in one square of the map: corners as a Sink writes them. */
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number }
+/** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
+export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
+/** The land as a grid of heights: `side` by `side` points, `cell` metres apart, the first at (-half, -half), row by row along x. */
+export interface Land { half: number; side: number; cell: number; y: Float32Array; floor: Uint8Array; tint: Float32Array; place: Uint8Array }
+
+export interface World {
+  map: MapDef
+  land: Land
+  solid: Solid
+  blocks: readonly Block[]
+  copies: readonly Copies[]
+  loose: readonly { kind: LooseKind; at: V3; q: Quat }[]
+  actors: readonly Actor[]
+  rails: readonly Rail[]
+  airs: readonly Air[]
+  waters: readonly Water[]
+  hats: readonly HatSpot[]
+  spots: Readonly<Record<string, Spot>>
+  ways: Readonly<Record<string, Way>>
+}
+
+export interface Ground { y: number; n: V3; floor: Floor }
+export interface Contact { at: V3; n: V3; deep: number; floor: Floor }
+/** What one can stand on and bump into, land and shapes alike. */
+export interface Solid {
+  /** The highest ground at (x, z) that is not above `from`; null over nothing. */
+  under(x: number, from: number, z: number): Ground | null
+  /** Where a ball sinks into something, and how deep. */
+  touch(at: V3, r: number): readonly Contact[]
+  /** The first thing between two points. */
+  ray(a: V3, b: V3): Contact | null
+}
+
+// ---- the state
+
+export interface Input { drive?: number; lean?: number; jump?: boolean; squeak?: boolean }
+
+export interface Wheel {
+  kind: 'wheel'
+  /** Its lowest point. */
+  at: V3
+  yaw: number
+  /** Along the way it faces, sideways to the right, and up. */
+  v: number
+  side: number
+  vy: number
+  /** How far it has turned, in radians: the missing wedge is at the bottom at every whole turn. */
+  turn: number
+  /** To the right, and how fast. */
+  lean: number
+  leanV: number
+  /** The way up of the ground it is on. */
+  up: V3
+  floor: Floor
+  /** Ticks in the air, 0 on the ground. */
+  air: number
+  /** 0 upright, 1 flat down and ready to jump. */
+  crouch: number
+  radius: number
+  /** From 0 to 1: how near he is to going over. */
+  danger: number
+}
+
+export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
+export interface Car {
+  kind: 'car'
+  model: CarModel
+  /** The middle of its four wheels, on the ground. */
+  at: V3
+  yaw: number
+  /** The body on its springs: nose up, and over to the right. */
+  pitch: number
+  roll: number
+  v: number
+  side: number
+  vy: number
+  /** Turning in the air: about its x, y and z. */
+  spin: V3
+  /** Front left, front right, back left, back right: how far each spring is pressed, 0 to 1, and how far it has turned. */
+  wheels: { press: number; turn: number }[]
+  steer: number
+  floor: Floor
+  air: number
+  crouch: number
+}
+
+/** He and what he rides have parted. `ride` writes it, `hero` draws it. */
+export interface Fall {
+  kind: 'tip' | 'bonk' | 'drop' | 'splash' | 'squash' | 'thrown'
+  tick: number
+  him: Tumbler
+  thing: Tumbler
+  /** When he is up again: he runs for it from `up`, and is on it at `on`. */
+  up: number
+  on: number
+}
+export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
+export interface Loose { i: number; at: V3; q: Quat; v: V3; w: V3; quiet: number }
+/** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
+export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
+
+export interface State {
+  map: string
+  seed: number
+  dice: number
+  tick: number
+  bugs: string[]
+  ride: Wheel | Car
+  fall: Fall | null
+  rail: { id: string; along: number; v: number; back: boolean } | null
+  /** The last keys, for whoever draws him. */
+  input: Required<Input>
+  /** Where he is, and where he goes on when he is lost. */
+  place: string | null
+  safe: Spot
+  /** What has been moved. What still stands where it stood is not in here. */
+  loose: Loose[]
+  /** Everybody who is awake or has been, by their id. */
+  cast: Record<string, unknown>
+  /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
+  hats: string[]
+  sway: [number, number][]
+  found: string[]
+  /** Who sits on top of it all. */
+  rider: string | null
+  /** The latest 60. */
+  moments: Moment[]
+  /** The rules of the game that is played on this map: their own JSON. */
+  game: unknown
+}
+
+// ---- the picture
+
+/** `trash` is Big Cheese. The others are the early games, each as finished as it was. */
+export type Style = 'trash' | '1985' | 'card' | 'toy' | 'sunset' | 'storm' | 'grey'
+export interface Look {
+  style?: Style
+  /** For each place 0, a grey plan of itself, to 1, all of it. Left out: 1. */
+  finish?: Readonly<Record<string, number>>
+  /** What lies over a corner of the picture, in CSS pixels. */
+  face?: { x: number; y: number; w: number; h: number } | null
+  /** No sweeps and no shaking. */
+  calm?: boolean
+}
+/** Where one looks from, at what, and how wide: the vertical field of view in radians. */
+export interface Eye { at: V3; aim: V3; up: V3; wide: number }
+export interface Shot extends Eye {
+  w: number
+  h: number
+  vp: Float32Array
+  /** Where a point is in the picture, in CSS pixels, and how far away; null behind one's back. */
+  see(p: V3): { x: number; y: number; far: number } | null
+}
+/** `live` is all that moves, written anew each frame; from corner number `hero` on it is he, with the paper edge. */
+export interface Painter {
+  draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null
+  dispose(): void
+}
+
+// ---- a game on a map
+
+/** Trail West, Cone Rally, Big Cheese: a map, what one rides, and rules of its own on top of the engine's. */
+export interface Game<R = unknown> {
+  id: string
+  title: string
+  map: MapDef
+  ride: 'wheel' | CarModel
+  style: Style
+  /** `level`: how often its goal has been reached before. What it returns is the state's `game`. */
+  begin(s: State, w: World, level: number): R
+  /** After the engine's tick. */
+  step(r: R, s: State, w: World, input: Input): void
+  draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
+  bot(r: R, s: State, w: World): Input
+  goal(r: R, s: State): { have: number; need: number; done: boolean }
+  /** The bugs one can see in the picture now. */
+  showing(r: R, s: State, w: World): readonly string[]
+  /** What lies over the picture, in HTML: the words, the numbers, the title. */
+  Over?: FC<{ r: R; s: State; w: World; shot: Shot; press(key: string): void }>
+}
