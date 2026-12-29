@@ -244,8 +244,9 @@ onEvents((ev, s) => {
   }
   if (ev.type === 'guests/answered' && ev.reply) answers(s, ev.reply.say, ev.reply.quote !== null)
   if (ev.type === 'clock/end') cutTyped(0)
-  if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
-    lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
+  // The name was greeted, some other way perhaps, or has left: the offer is for nobody.
+  if ((ev.type === 'chat/shoutout' || ev.type === 'chat/rainbowLeft') && prefilled?.to === ev.name) {
+    if (ev.type === 'chat/rainbowLeft') lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
     const back = typed === '' ? keysBack(s, prefilled.from) : []
     prefilled = null
     changed()
@@ -308,8 +309,9 @@ export function sayKey(key: string, s: GameState): Action[] | null {
 /** Tells the game that a key went into the line, and whether there are words in it now. */
 export const typing = (): Action[] => [{ type: 'stream/typing', words: typed !== '' }]
 
-/** Say `text` on the air, to the viewer of that name. */
-export function sayFor(text: string, to: string): Action[] {
+/** Say a line that stood ready, as if he had typed it: to the viewer of that name, or to everybody. */
+export function sayReadyMade(text: string, to?: string): Action[] {
+  if (to === undefined) calls++
   sayTyped(text)
-  return [{ type: 'stream/say', keys: text.length }, { type: 'stream/sayEnter', to }]
+  return [{ type: 'stream/say', keys: text.length }, to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }]
 }

@@ -1,7 +1,6 @@
 // You, cut out over the stream like a VTuber, with what you say in a bubble; under a light, the mood it wants.
 // (user, 2026-12-14) "This is you": the cartoon wearing the player's expression. The player's video is never drawn.
 import type { CSSProperties } from 'react'
-import { SAY_TEXT } from '../../../content/screens'
 import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
@@ -58,9 +57,8 @@ function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) 
             {at < 0 ? ready : <>{ready.slice(0, at)}<b className="sm-rb">{name}</b>{ready.slice(at + name!.length)}</>}
           </span>
         )}
-        {!typed && ready === null && <span className="ready">{SAY_TEXT.empty}</span>}
       </span>
-      {(typed || ready !== null) && <kbd className="sm-cap">{typed ? '↵' : 'T'}</kbd>}
+      <kbd className="sm-cap">{typed ? '↵' : 'T'}</kbd>
     </span>
   )
 }

@@ -9,7 +9,7 @@ import { openLine } from '../sim/systems/guests'
 import { readToSay } from '../sim/systems/inbox'
 import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
-import { cutTyped, nextCallout, sayFor, sayKey, shoutLine, typedText } from './say'
+import { cutTyped, nextCallout, sayKey, sayReadyMade, shoutLine, typedText } from './say'
 import { act, getState, onEvents } from './store'
 
 /** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
@@ -44,10 +44,10 @@ function shoutFor(s: GameState): string | null {
   return shout.text
 }
 
-/** The ready-made line, or null where there is none: nobody shouts about a game he does not play. */
-function ready(s: GameState): string | null {
-  const game = handsOnGame(s)
-  return shoutFor(s) ?? (game && canCallOut(s) ? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))) : null)
+/** The ready-made line. */
+function ready(s: GameState): string {
+  const game = handsOnGame(s) ?? 'gacha'
+  return shoutFor(s) ?? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x)))
 }
 
 export interface LineNow {
@@ -63,8 +63,8 @@ export interface LineNow {
 /** The line as it stands over his face, or null while it is shut. */
 export function lineNow(s: GameState): LineNow | null {
   if (s.senses.line.open === null || s.clock.phase !== 'live') return null
-  const offers = typedText() === '' || tapped !== null ? ready(s) : null
-  return { typed: tapped === null ? typedText() : '', ready: offers, picked: tapped !== null && offers !== null, name: s.chat.rainbow?.name ?? null }
+  const picked = tapped !== null
+  return { typed: picked ? '' : typedText(), ready: typedText() === '' || picked ? ready(s) : null, picked, name: s.chat.rainbow?.name ?? null }
 }
 
 const shut: Action = { type: 'stream/line', open: false }
@@ -74,9 +74,9 @@ function sayReady(s: GameState): Action[] {
   cutTyped(0)
   saidAt = performance.now()
   const r = s.chat.rainbow
-  const text = ready(s)
-  if (text === null) return [shut]
-  return r ? [...sayFor(text, r.name), shut] : [{ type: 'stream/callout' }, shut]
+  if (r) return [...sayReadyMade(ready(s), r.name), shut]
+  // A call-out is about what the hands do (senses canCallOut). While they rest it is a line like any he types.
+  return canCallOut(s) ? [{ type: 'stream/callout' }, shut] : [...sayReadyMade(ready(s)), shut]
 }
 
 /** T in a game with nobody to answer. */

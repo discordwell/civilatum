@@ -1,7 +1,7 @@
 // It hears him: the words he says or types reach the sim as heard, and a few viewers answer what he talked about, one of
 // them with the oddest word of his. That word is never kept, nor is any other: the line holds a number for it, and the
 // page fills it in from memory (ui/windows/chat/heard.ts), so nothing he said is in a save.
-import { ASKED_CHAT, HEARD, NEVER_QUOTED, ODD_WORD_CHAT, PLAIN_WORDS, TALKED_CHAT } from '../../../content/chat'
+import { ASKED_CHAT, HEARD, NEVER_QUOTED, ODD_WORD_CHAT, PLAIN_SHORT, PLAIN_WORDS, TALKED_CHAT } from '../../../content/chat'
 import { randInt } from '../../rng'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
@@ -14,7 +14,7 @@ import { CHAT } from './tuning'
 
 type Words = Extract<SensesEvent, { type: 'stream/words' }>
 
-const PLAIN: ReadonlySet<string> = new Set(PLAIN_WORDS.map(soundKey))
+const PLAIN: ReadonlySet<string> = new Set([...PLAIN_WORDS, ...PLAIN_SHORT].map(soundKey))
 /** What he may say of each thing, as sound keys: a word, or a few in a row. */
 const HEARS = HEARD.map((h) => h.hears.map(matchWords))
 /** Every word that has an answer of its own: nobody throws it back too. */
@@ -29,7 +29,7 @@ const letters = (raw: string): string => raw.toLowerCase().replace(/^[^\p{L}]+|[
 function odd(raw: string): boolean {
   const w = letters(raw)
   const key = soundKey(w)
-  if (w.length < 4 || w.length > 16 || !/^[\p{L}'-]+$/u.test(w) || NEVER_QUOTED.test(w)) return false
+  if (w.length < 3 || w.length > 16 || !/^[\p{L}'-]+$/u.test(w) || NEVER_QUOTED.test(w)) return false
   const stem = key.replace(/(?:s|ed|ing|ly)$/, '')
   return ![key, stem, `${stem}e`].some((k) => PLAIN.has(k) || ANSWERED.has(k))
 }
@@ -68,7 +68,8 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
   if (ev.final) c.hearing = null
   if (h.taken || typeof stageOf(s)?.loud === 'number') return
   HEARS.forEach((phrases, i) => {
-    if (h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return
+    const { on } = HEARD[i]!
+    if ((on && s.audience.share[on] <= 0) || h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return
     if (h.topics.length === 0 && now - c.answeredAt < CHAT.topicGapSec) return
     h.topics.push(i)
     c.answeredAt = now

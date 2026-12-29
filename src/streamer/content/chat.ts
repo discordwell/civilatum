@@ -3406,10 +3406,22 @@ export interface Heard {
   readonly id: string
   readonly hears: readonly string[]
   readonly says: readonly string[]
+  /** Only with this on the stream. */
+  readonly on?: 'deadwatch'
 }
 
 /** The first that fits is the one they answer. */
 export const HEARD: readonly Heard[] = [
+  { id: 'theDead', on: 'deadwatch', hears: [
+    'zombie', 'zombies', 'wait', 'excuse me', 'go away', 'get back', 'stay back', 'back off', 'leave me alone', 'eat me', 'bite me', 'brains', 'brain',
+    'get wrecked', 'come here', 'not today', 'stop it', 'die', 'you are dead', 'youre dead', 'hungry', 'touch me', 'what do you want', 'please',
+  ],
+    says: [
+      'is he talking to THEM', 'hes negotiating', 'HE IS NEGOTIATING', 'they dont speak english', 'dont talk to them', 'did it work', 'it did not work',
+      'the front one is thinking about it', 'that one looked hurt', 'they have families', 'they HAD families', 'ask them what they want',
+      'he said it to their face', 'say please', 'be nice they are just hungry', 'hes bullying the dead', 'my grandpa looks like that one',
+      'they will remember that', 'one of them unsubscribed', 'he has never met a zombie before',
+    ] },
   { id: 'rude', hears: [
     'fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bitch', 'asshole', 'ass', 'damn', 'dick', 'penis', 'cock',
     'pussy', 'boobs', 'sex', 'sexy', 'horny', 'porn', 'cum', 'tits',
@@ -3676,6 +3688,16 @@ const NEVER = [
   'puss', 'boob', 't[i1]t(?:s|t)', 'cum', 'jizz', 'porn', 'sex', 'horny', 'orgas', 'masturb', 'dildo', 'anal',
 ]
 export const NEVER_QUOTED = new RegExp(`^(?:${NEVER.join('|')})`, 'i')
+
+/** And with three letters, one that is not here. */
+export const PLAIN_SHORT: readonly string[] =
+  `the and for are but not you all any can had her was one our out day get has him his how man men new now old see two way who boy did its
+  let put say she too use dad mom mum got yet far few lot off own ago set sit sat ran run why try ask big bad bit cut end eat ate fun god guy
+  hey hit hot job kid law lay led lie low mad may met nah nor odd omg lol lmk bro yes yea yep nop wow ugh huh hmm umm uhh erm ooh aah ahh ohh
+  hah heh sir mrs miz dis dat wat wut wtf idk idc tbh imo smh btw pls plz thx tho til gon ima ive aint cuz cos via per etc duh meh bye bot aim
+  gun die win won war top buy pay add act age air art car cap dev due fan fit fix fly gas gay lit log mic map mod nerd net pop pro raw red rip row sad
+  sec six ten sky son sum sun tap tax tip top vip war web wet yall yup aww eww ran saw sew tie tir tom una don won isn hes shes theyre lets im
+  ass sex tit cum fag gag poo pee`.split(/\s+/)
 
 /** Ordinary talk: a word of four letters or more that is not here is an odd one. */
 export const PLAIN_WORDS: readonly string[] =
