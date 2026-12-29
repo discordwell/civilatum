@@ -30,7 +30,9 @@ const soft = (u: number): number => Math.sin(Math.PI * clamp(u))
 const move = (f: Frame, x: number, y: number, z: number, g: Frame = turned([0, 0, 0], 0)): Frame => within(f, { ...g, o: [x, y, z] })
 
 export function drawRacer(s: Sink, who: Who, f0: Frame, p: RacerPose): void {
-  const { t, fly = null, squeeze = 0, far } = p
+  const { t, squeeze = 0, far } = p
+  // With nobody in it there is nobody to wave.
+  const fly = p.part ? null : p.fly ?? null
   const k = squeeze
   const f: Frame = k ? { o: f0.o, x: mul(f0.x, 1 + 0.24 * k), y: mul(f0.y, 1 + 0.12 * k), z: mul(f0.z, 1 - 0.26 * k) } : f0
   const u = fly ?? 0, out = fly === null ? 0 : soft(u)

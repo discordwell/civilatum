@@ -35,6 +35,14 @@ export function floorAt(s: number): number {
 const point = (along: number, r: number, a: number): V3 =>
   add(add(add(GIANT.o, x, along), GIANT.y, Math.cos(a) * r), z, Math.sin(a) * r)
 
+/** Its foot stands upright, so that is where its wall begins: above further out than below. */
+const plane = unit([x[0], 0, x[2]])
+const [cosine, sine] = [x[0] * plane[0] + x[2] * plane[2], GIANT.y[0] * plane[0] + GIANT.y[2] * plane[2]]
+function start(a: number, thick: number): number {
+  const c = Math.cos(a) * sine, lean = (WIDE - THIN) / LONG
+  return (-c * (WIDE + thick)) / (cosine - c * lean)
+}
+
 const AROUND = 44
 /** A skin of the cone from `a` to `b` metres along; `side` 1 is its outside, -1 its inside. */
 function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1, paint: (along: number, up: number) => RGB, stuff: number, part: readonly [number, number] = [0, 1]) {
@@ -47,7 +55,8 @@ function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1, paint:
       const c = paint((a + b) / 2, Math.cos(w))
       s.corner(...point(along, radiusAt(along) + thick, w), ...mul(n, side), c, stuff)
     }
-    for (const [along, w] of [[a, p], [a, q], [b, q], [a, p], [b, q], [b, p]] as const) at(along, w)
+    const from = (w: number) => (a === 0 ? start(w, thick) : a)
+    for (const [along, w] of [[from(p), p], [from(q), q], [b, q], [from(p), p], [b, q], [b, p]] as const) at(along, w)
   }
 }
 
@@ -82,14 +91,16 @@ export function giantInside(s: Sink, end: number): void {
 }
 
 /** Its black foot: a square plate with a round hole, upright at the mouth. */
-export const FOOT = { half: 12.5, thick: 1.6 } as const
+export const FOOT = { half: 12.1, thick: 1.6 } as const
 export function giantFoot(s: Sink): void {
   const [h, t] = [FOOT.half, FOOT.thick]
   // Upright, not square to the cone: it stands on the hill.
   const f: Frame = { o: mouth, x: unit([x[0], 0, x[2]]), y: [0, 1, 0], z }
   const p = (along: number, a: number, r: number | null): V3 => {
     const [c, d] = [Math.cos(a), Math.sin(a)]
-    const k = r ?? h / Math.max(Math.abs(c), Math.abs(d))
+    // The hole is as the cone cuts it.
+    if (r !== null) return add(point(start(a, 0), radiusAt(start(a, 0)), a), f.x, along)
+    const k = h / Math.max(Math.abs(c), Math.abs(d))
     return add(add(add(f.o, f.x, along), f.y, c * k), z, d * k)
   }
   const n = 48

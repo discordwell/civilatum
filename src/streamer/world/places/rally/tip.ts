@@ -24,7 +24,7 @@ export function bulgeAt(at: V3, wide: number): Bulge | null {
 
 /** `others`: who else goes through it besides him. */
 export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): Actor<Tip> => ({
-  id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 330, seen: 330,
+  id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 800, seen: 800,
   begin: () => ({ out: -1e6, bulges: [] }),
   step(me, s) {
     const was = me.bulges.length ? Math.max(...me.bulges.map((b) => b.along)) : 0

@@ -1,4 +1,5 @@
 import { find } from '../../isle/finds'
+import { machine } from '../../isle/machine'
 import type { Place, Road, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
 import { buildCones } from './cones'
@@ -7,12 +8,17 @@ import { BEAM, buildGate, GATE } from './gate'
 import { buildJetty } from './jetty'
 import { keeper } from './keeper'
 import { GRID, paintRoad } from './marks'
+import { closeJetty } from './planks'
+import { protest } from './protest'
+import { seven } from './seven'
+import { buildRidge } from './ridge'
 import { frameOf, racers, racersOf } from './racers'
 import { buildStands } from './stands'
 import { tip } from './tip'
 import { buildTrack } from './track'
 import { buildTray } from './tray'
 import { buildTrees } from './trees'
+import { buildYard } from './yard'
 import { motherStands } from './zebra'
 import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
 
@@ -45,6 +51,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     buildStands(site)
     buildTrees(site)
     buildJetty(site, race ? 2 : 1)
+    buildYard(site, race)
     site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
     site.spot('start', ...flat(trackAt(...GRID[4])))
     site.spot('view', 212, 107, 0.1)
@@ -55,6 +62,11 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(keeper)
     motherStands(site)
     buildTray(site)
+    buildRidge(site)
+    closeJetty(site)
+    site.actor(seven)
+    protest(site)
+    machine(site, 'coneRally', 155.6, 95.4, 2.6)
     find(site, 'cone', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
     site.actor(crowd(seatsOf(site)))
     buildCones(site)
