@@ -1,25 +1,15 @@
-import { add, FLOATS, hex, mul, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
+import { add, box, hex, mul, rod, Sink, stamp, turned } from '../../../../deadwatch/ending/mesh'
 import * as P from '../../../../roll/props'
 import { clamp } from '../../../ride/tuning'
-import type { Actor, Floor, Frame, Prop, Site, State, V3 } from '../../../types'
+import type { Floor, Frame, Prop, Site, State, V3 } from '../../../types'
 import { crumpled } from '../ball'
+import { NEXT } from '../sheets'
 import { ACTS, type ActId, refereeOf } from './acts'
 import { beside, locate } from './route'
 import type { Off } from './thrown'
 
 // What lies under the edge of each act and has him: out of the same layer as the act. One every eleven metres or so, and he lands in the next one.
 
-export interface Catcher { d: number; /** Where he lands in it. */ top: V3; /** On the mountain's side. */ inner: boolean; f: Frame }
-interface Kind {
-  /** How deep he sinks into it, how high its top is over its foot, how far out and how far under the road that top is. */
-  gives: number
-  high: number
-  out: number
-  down: number
-  size?: number
-  floor: Floor
-  draw(s: Sink, squash: number): void
-}
 const O = turned([0, 0, 0], 0)
 const gold = hex(0xffbd17), red = hex(0xef273a), ink = hex(0x302035), blue = hex(0x2f7be0), white = hex(0xfff5d7)
 
@@ -66,32 +56,45 @@ function boxes(s: Sink, squash: number): void {
     P.carton(s, { ...f, x: mul(f.x, size), y: mul(f.y, size * k), z: mul(f.z, size) })
   }
 }
-const KINDS: Record<ActId, Kind> = {
-  crooked: { gives: 1.3, high: 2.9, out: 8.6, down: 2.6, floor: 'card', draw: boxes },
-  planks: { gives: 1.3, high: 5, out: 8.4, down: 3.6, floor: 'cloth', draw: (s, squash) => P.coveredWagon(s, O, squash) },
-  tyres: { gives: 1, high: 2.28, out: 8.4, down: 2.6, size: 1.35, floor: 'rubber', draw: (s, squash) => P.tyreStack(s, O, squash) },
-  gusts: { gives: 1.2, high: 2.3, out: 8.8, down: 2.8, floor: 'cloth', draw: bowl },
-  gutter: { gives: 1.3, high: 1.5, out: 8.6, down: 2.8, floor: 'cloth', draw: canvas },
-  cloud: { gives: 0.9, high: 2.1, out: 8.2, down: 2.8, size: 1.25, floor: 'cloth', draw: (s, squash) => {
+/** How deep he sinks into each, how high its top is over its foot, how far out and how far under the road that top is; `room` it takes up. */
+const KINDS = {
+  boxes: { gives: 1.3, high: 2.9, out: 8.6, down: 2.6, size: 1, room: [2.6, 1.3, 2.2], floor: 'card', draw: boxes },
+  wagon: { gives: 1.3, high: 5, out: 8.4, down: 4, size: 1, room: [4.4, 2.3, 2], floor: 'cloth', draw: (s, squash) => P.coveredWagon(s, O, squash) },
+  tyres: { gives: 1, high: 2.28, out: 8.4, down: 2.6, size: 1.35, room: [1.3, 1.1, 1.3], floor: 'rubber', draw: (s, squash) => P.tyreStack(s, O, squash) },
+  parasol: { gives: 1.2, high: 2.3, out: 8.8, down: 2.8, size: 1, room: null, floor: 'cloth', draw: bowl },
+  canvas: { gives: 1.3, high: 1.5, out: 8.6, down: 2.8, size: 1, room: null, floor: 'cloth', draw: canvas },
+  beds: { gives: 0.9, high: 2.1, out: 8.2, down: 2.8, size: 1.25, room: [2.1, 1.3, 1.4], floor: 'cloth', draw: (s, squash) => {
     for (const [i, yaw] of [0.1, -0.2, 0.05].entries()) P.mattress(s, turned([0, i * (0.95 - squash * 0.5), 0], yaw), squash)
   } },
-  ramp: { gives: 1.6, high: 4, out: 6, down: 4.5, floor: 'paper', draw: (s, squash) => {
+  /** One of those on the shelf, which lies as high as the road. */
+  bed: { gives: 0.7, high: 1.08, out: 0, down: 0, size: 1.25, room: [2.1, 0.54, 1.4], floor: 'cloth', draw: (s, squash) => P.mattress(s, O, squash) },
+  paper: { gives: 1.6, high: 4, out: 6, down: 4.5, size: 1, room: [1.4, 1.6, 1.4], floor: 'paper', draw: (s, squash) => {
     const f = turned([0, 2.1 * (1 - squash * 0.5), 0], 0.7)
     crumpled(s, { ...f, y: mul(f.y, 1 - squash * 0.5), x: mul(f.x, 1 + squash * 0.2), z: mul(f.z, 1 + squash * 0.2) })
   } },
-}
-export const gives = (act: number): number => KINDS[ACTS[act]!.id].gives
-const EVERY = 11
+} satisfies Record<string, { gives: number; high: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
+type Kind = keyof typeof KINDS
+const OF: Record<ActId, Kind> = { crooked: 'boxes', planks: 'wagon', tyres: 'tyres', gusts: 'parasol', gutter: 'canvas', cloud: 'beds', ramp: 'paper' }
 
+export interface Catcher { kind: Kind; d: number; /** Where he lands in it. */ top: V3; /** On the mountain's side. */ inner: boolean; f: Frame }
+export const gives = (c: Catcher): number => KINDS[c.kind].gives
+const EVERY = 11
+/** On the shelf he is blown off onto the mattresses, for there the road has no edge. */
+const beds = NEXT.map(([dx, dz, , yaw]): Catcher => {
+  const o: V3 = [63 + dx, 25.5, -22.8 + dz]
+  const top = add(o, [0, 1, 0], KINDS.bed.high * KINDS.bed.size)
+  return { kind: 'bed', d: locate(top, 40)!.d, top, inner: false, f: turned(o, yaw) }
+})
 const all: readonly (readonly Catcher[])[] = ACTS.map(({ id, from, to, both }) => {
   const n = Math.max(1, Math.round((to - from) / EVERY))
-  const { high, out, down, size = 1 } = KINDS[id]
-  return (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
+  const kind = OF[id]
+  const { high, out, down, size } = KINDS[kind]
+  const row = (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
     const d = from + 3 + ((i + 0.5) / n) * (to - from)
     const top = side > 0 ? beside(d, out, -down) : beside(d, -5.5, -1.2)
-    const f = turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3)
-    return { d, top, inner: side < 0, f: { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) } }
+    return { kind, d, top, inner: side < 0, f: turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3) }
   }))
+  return id === 'gusts' ? [...row.filter(({ top }) => beds.every((b) => Math.hypot(b.top[0] - top[0], b.top[2] - top[2]) > 6.5)), ...beds] : row
 })
 export const catchersOf = (act: number): readonly Catcher[] => all[act]!
 /** Where they lie, x, z and how much room each needs: nothing else of the mountain may be there. */
@@ -105,33 +108,32 @@ function pressed(off: Off, tick: number): number {
     return sum + (u < 0 ? 0 : u < 0.17 ? Math.sin((u / 0.17) * Math.PI) : -0.3 * Math.exp(-(u - 0.17) * 5) * Math.sin((u - 0.17) * 24))
   }, 0)
 }
-const props: readonly Prop[] = ACTS.map(({ id }) => ({ id: `heap.catcher.${id}`, draw: (s) => KINDS[id].draw(s, 0), floor: KINDS[id].floor }))
+const props = (Object.keys(KINDS) as Kind[]).map((kind) => ({ kind, prop: { id: `heap.catcher.${kind}`, draw: (s) => KINDS[kind].draw(s, 0), floor: KINDS[kind].floor } satisfies Prop }))
+const sized = ({ f, kind }: Catcher): readonly number[] => [...f.o, ...[f.x, f.y, f.z].flatMap((a) => mul(a, KINDS[kind].size))]
+const part = new Sink()
 interface Me { his: readonly [act: number, i: number] | null }
-export const catching = (site: Site): void => site.actor<Me>({
-  id: 'heap.way.catchers', at: [0, 25, 0], wakes: 150, seen: 190, begin: () => ({ his: null }),
-  step(me, s) {
-    const off = refereeOf(s)?.off as Off | null | undefined
-    me.his = off ? [off.act, off.catcher] : null
-  },
-  copies: (me) => all.map((a, k) => {
-    const at = a.filter((_, i) => me.his?.[0] !== k || me.his[1] !== i).flatMap(({ f }) => [...f.o, ...f.x, ...f.y, ...f.z])
-    return { prop: props[k]!, at: Float32Array.from(at), n: at.length / 12 }
-  }),
-  draw(me, sink, s: State) {
-    const off = refereeOf(s)?.off as Off | null | undefined
-    if (!me.his || !off) return
-    const c = all[me.his[0]]![me.his[1]]!
-    const u = clamp(pressed(off, s.tick), -0.4, 1)
-    const from = sink.n
-    KINDS[ACTS[me.his[0]]!.id].draw(sink, u)
-    // Drawn about the origin: set down where it lies.
-    for (let i = from; i < sink.n; i += FLOATS) for (const k of [0, 3]) {
-      const p: V3 = [sink.data[i + k]!, sink.data[i + k + 1]!, sink.data[i + k + 2]!]
-      const l = k ? Math.hypot(...c.f.x) : 1
-      const q = add(add(add(k ? [0, 0, 0] : c.f.o, c.f.x, p[0] / l), c.f.y, p[1] / l), c.f.z, p[2] / l)
-      sink.data[i + k] = q[0]
-      sink.data[i + k + 1] = q[1]
-      sink.data[i + k + 2] = q[2]
-    }
-  },
-} satisfies Actor<Me>)
+export function catching(site: Site): void {
+  site.actor<Me>({
+    id: 'heap.way.catchers', at: [0, 25, 0], wakes: 150, seen: 190, begin: () => ({ his: null }),
+    step(me, s) {
+      const off = refereeOf(s)?.off as Off | null | undefined
+      me.his = off ? [off.act, off.catcher] : null
+    },
+    copies: ({ his }) => props.map(({ kind, prop }) => {
+      const at = all.flatMap((a, k) => a.flatMap((c, i) => (c.kind !== kind || (his?.[0] === k && his[1] === i) ? [] : sized(c))))
+      return { prop, at: Float32Array.from(at), n: at.length / 12 }
+    }),
+    draw({ his }, sink, s: State) {
+      const off = refereeOf(s)?.off as Off | null | undefined
+      if (!his || !off) return
+      const c = all[his[0]]![his[1]]!
+      part.clear()
+      KINDS[c.kind].draw(part, clamp(pressed(off, s.tick), -0.4, 1))
+      stamp(sink, part, c.f, KINDS[c.kind].size)
+    },
+  })
+  for (const c of all.flat()) {
+    const { room, size, floor } = KINDS[c.kind]
+    if (room) site.draw((s) => box(s, { ...c.f, o: add(c.f.o, c.f.y, room[1] * size) }, mul(room, size), ink), { solid: 'only', floor })
+  }
+}

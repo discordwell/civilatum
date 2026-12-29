@@ -56,7 +56,7 @@ const referee: Actor<Me> = {
     const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
     const from = Math.max(2, act.from - BEFORE)
     const { go } = onTrack(ROUTE, from)
-    me.off = begin(s, me.act, i, all[i]!.top, gives(me.act), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
+    me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
     s.held = WAY_ID
   },
   draw() {},
@@ -70,7 +70,7 @@ function eye(s: State): Eye | null {
   const here = locate(him, 40)
   if (!here) return null
   const mid = beside(here.d, 3)
-  return { at: beside(here.d + 1.5, 21, 4.5), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.45 + him[1] * 0.55 + 0.4, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.86 }
+  return { at: beside(here.d + 1.2, 17.5, 3.6), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.45 + him[1] * 0.55 + 0.4, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.8 }
 }
 
 export function way(site: Site): void {
