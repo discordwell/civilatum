@@ -484,8 +484,6 @@ export interface Car {
   bug: Record<string, number>
   /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. Without `motor` it makes no sound any more. */
   bare?: { y: number; pitch: number; roll: number; rim: boolean; motor: boolean } | null
-  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
-  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
   /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
   squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
@@ -667,7 +665,7 @@ export interface Game<R = unknown> {
   /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
   /** Its light and its style now, over the map's. */
-  look?(r: R, s: State, w: World): Look | null
+  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
