@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
 import { painter as paint } from './draw'
-import { beside } from './land/beside'
+import { besides } from './land/beside'
 import { lens } from './land/lens'
 import { live } from './land/stage'
 import { ears } from './noise'
@@ -23,6 +23,30 @@ export interface Lever {
 /** `wide` is how wide the box is, in CSS pixels: a mirror wants to know. */
 type LookOf = Look | ((s: State, wide: number) => Look)
 const lookOf = (look: LookOf, s: State, wide: number): Look => (typeof look === 'function' ? look(s, wide) : look)
+
+/** A canvas with all of a map on the graphics card. */
+interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<typeof paint> }
+/** One that was just put down. Who shows the same map in the next moment goes on with it, and nobody waits: from the game in the window to
+ * the show that is made of it (launch/island). */
+let parked: (Easel & { timer: number }) | null = null
+const PARKS = 1500
+function park(e: Easel): void {
+  drop()
+  parked = { ...e, timer: window.setTimeout(drop, PARKS) }
+}
+function drop(): void {
+  if (!parked) return
+  window.clearTimeout(parked.timer)
+  parked.painter.dispose()
+  parked = null
+}
+function taken(world: World): Easel | null {
+  if (parked?.world !== world) return null
+  const { timer, ...e } = parked
+  window.clearTimeout(timer)
+  parked = null
+  return e
+}
 
 /**
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
@@ -57,10 +81,12 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Sink()
     const ear = ears()
-    let canvas = document.createElement('canvas')
-    let painter = paint(canvas)
+    const beside = besides()
+    const was = taken(world)
+    let canvas = was?.canvas ?? document.createElement('canvas')
+    let painter = was?.painter ?? paint(canvas)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let warming: Generator<void> | null = was ? null : painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
     let id = 0
     let [asked, last] = [false, 0]
     let over: Shot | null = null
@@ -94,7 +120,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         show({ s, shot: over })
         return over
       }
-      const from = beside(eye(world, s, w / h), s, look.face, w, h)
+      const from = beside(eye(world, s, w / h), s, look, w, h)
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
@@ -125,8 +151,9 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       cancelAnimationFrame(id)
       ear.close()
       canvas.removeEventListener('webglcontextlost', lost)
-      painter.dispose()
       canvas.remove()
+      if (warming) painter.dispose()
+      else park({ world, canvas, painter })
       if (lever) lever.current = null
     }
   }, [world, lever])

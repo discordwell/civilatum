@@ -58,6 +58,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
 }
 
 export const MOST_PLACES = 12
+export const MOST_BEAMS = 6
 /** How every shader calls these numbers. In vec4s, as std140 lays them. */
 export const AIR = `
 layout(std140) uniform Air {
@@ -75,8 +76,7 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
-  vec4 beam;       // headlights: from where, and how far (0: there are none)
-  vec4 beamWay;    // the way they shine, level
+  vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
 #define eye eyeTime.xyz
@@ -88,7 +88,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const HEAD = 15
+const HEAD = 13 + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
 
@@ -132,9 +132,12 @@ export function air(gl: GL): Air {
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
-      const { beam } = look
-      put(13, beam?.at ?? [0, 0, 0], beam?.reach ?? 0)
-      put(14, beam ? [beam.way[0], 0, beam.way[1]] : [1, 0, 0], 0)
+      const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? [])]
+      for (let i = 0; i < MOST_BEAMS; i++) {
+        const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}
+        put(13 + i * 2, at, reach)
+        put(14 + i * 2, [x, 0, z], 0)
+      }
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)

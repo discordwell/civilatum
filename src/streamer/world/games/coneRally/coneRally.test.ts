@@ -1,11 +1,17 @@
 // The race stands on the car, the track and the giant cone, which others change. Two places held him for a minute (2026-12-28): behind
 // the wall of tyres, where backing off began the wait for help anew, and the wall of the giant cone, with his nose in it.
 import { describe, expect, it } from 'vitest'
+import { atIn } from '../../../deadwatch/ending/mesh'
+import { besides } from '../../land/beside'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
-import type { Input, State, World } from '../../types'
+import { lens } from '../../land/lens'
+import { create, eyeOf, step } from '../../ride'
+import { frameOf } from '../../ride/cars'
+import type { Car, Input, State, World } from '../../types'
 import { along, pointAt, yawAt } from './course'
 import { trackFor } from './cups'
+import { END } from './end'
+import { fieldOf } from './field'
 import { coneRally as game } from './index'
 import type { Rally } from './state'
 
@@ -34,6 +40,32 @@ describe('the first cup', () => {
     let n = 0
     for (; n < 1200 && Math.abs(r.off) > along(t, t.half, r.s); n++) tick(w, s, n % 180 > 119 ? { drive: -1 } : { drive: 1, lean: Math.sign(-off) })
     expect(n / 60).toBeLessThan(6)
+  })
+
+  // Whoever came in late stood behind the streamer's face, behind a duck, or out of a narrow picture (2026-12-29).
+  describe.each([['a whole stream', 1054, 830], ['half of one', 527, 0]])('its end on %s', (_, wide, faceAt) => {
+    it.each([1, 2, 3, 4, 5, 6])('shows all of him who came in as number %i', (place) => {
+      const s = put(w, 0, 300, 0, 0, 20), r = s.game as Rally, high = 593, face = { x: faceAt, y: 316, w: 224, h: 277 }
+      fieldOf(s).ducks.forEach((d, i) => { d.done = i < place - 1 ? i + 1 : 0 })
+      Object.assign(r, { laps: 3, done: s.tick + 1 })
+      tick(w, s, {}, END.strip)
+      expect(r.order.indexOf('him') + 1).toBe(place)
+      const shape = wide / high, shot = lens(besides()(eyeOf(w, s, shape, false, (his) => game.eye!(r, s, w, his, shape)!), s, { face }, wide, high), wide, high)
+      const f = frameOf(s.ride as Car), him = shot.see(atIn(f, [0, 1.5, 0]))!
+      for (const p of [[2.6, 0.5, 1], [2.6, 0.5, -1], [-2.4, 0.5, 1], [-2.4, 0.5, -1], [0, 3.2, 0]] as const) {
+        const { x, y } = shot.see(atIn(f, p))!
+        expect(x).toBeGreaterThan(0)
+        expect(x).toBeLessThan(wide)
+        // Below that lies the result.
+        expect(y).toBeLessThan(high * 0.75)
+        expect(y > face.y && x > face.x && x < face.x + face.w ? 'behind your face' : 'seen').toBe('seen')
+      }
+      const metre = high / 2 / Math.tan(shot.wide / 2) / him.far
+      for (const d of fieldOf(s).ducks) {
+        const it = shot.see(d.car.at)
+        if (it && it.far < him.far) expect(Math.abs(it.x - him.x) / metre).toBeGreaterThan(2)
+      }
+    })
   })
 })
 
