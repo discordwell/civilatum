@@ -6,7 +6,7 @@ import type { Prop, Site, V3 } from '../../types'
 import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
-import { barrel, daisy, footbridge, footbridgeSolid, gangway, haystack, plainDaisy } from './river'
+import { barrel, daisy, footbridge, footbridgeSolid, gangway, gangwaySolid, haystack, plainDaisy } from './river'
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
 
@@ -103,7 +103,8 @@ export function scenery(site: Site): void {
   const stage = turned(STAGE.at, (158 * Math.PI) / 180)
   site.draw((s) => {
     for (let i = 0; i < 7; i++) box(s, at(stage, [-STAGE.long + (i + 0.5) * (STAGE.long * 2 / 7), -0.1, 0]), [STAGE.long / 7 - 0.02, 0.1, STAGE.wide], tinted(hex(0xe58437), i % 2 ? 0.9 : 1.05), STUFF.wood)
-  }, { solid: true, floor: 'wood' })
+  })
+  site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
   sign(site, 'OXEN DO NOT SWIM', 'wood', -207.6, 80.2, { yaw: -2.1 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
@@ -141,5 +142,7 @@ export function gustAt(t: number, seed: number, x: number): V3 {
 function plank(site: Site, a: V3, b: V3, wide: number): void {
   const flat = Math.hypot(b[0] - a[0], b[2] - a[2])
   const f = turned(a, Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
-  site.draw((s) => gangway(s, f, Math.hypot(flat, b[1] - a[1]), wide), { solid: true, floor: 'wood' })
+  const long = Math.hypot(flat, b[1] - a[1])
+  site.draw((s) => gangway(s, f, long, wide))
+  site.draw((s) => gangwaySolid(s, f, long, wide), { solid: 'only', floor: 'wood' })
 }

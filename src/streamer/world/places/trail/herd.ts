@@ -5,7 +5,7 @@ import { say } from '../../ride'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { at } from './bake'
 import { OX, ox } from './oxen'
-import { gangway, trough, TROUGH } from './river'
+import { gangway, gangwaySolid, trough, TROUGH } from './river'
 import { clamp, dampen, smooth, wrap } from './sums'
 
 // Eight oxen side by side at the trough. One can roll over their backs, from the first to the last. Each sinks a little under
@@ -131,7 +131,8 @@ export function herd(site: Site): void {
   site.draw((s) => trough(s, turned([WATER.x, y, WATER.z], Math.PI / 2), TROUGH.long), { solid: true, floor: 'wood' })
   // Up onto the first back: 8 m long, 19 degrees.
   const f = turned([X + 9, y + 0.05, Z], Math.PI, 0, 0.332)
-  site.draw((s) => gangway(s, f, 8.1, 2.4), { solid: true, floor: 'wood' })
+  site.draw((s) => gangway(s, f, 8.1, 2.4))
+  site.draw((s) => gangwaySolid(s, f, 8.1, 2.4), { solid: 'only', floor: 'wood' })
   find(site, 'pancakes', 0, 0, { on: 'trail.herd', at: [2.2, OX.back - ROUND + 0.05, 0] })
 
   // One of Mother's five swims up and down under all their noses.

@@ -206,6 +206,7 @@ export function shed(s: Sink, f: Frame = WORLD, name = 'HATS', c: RGB = red): vo
   const { long, wide, high, top } = SHED
   for (const side of sides) {
     for (let i = 0; i < 8; i++) slab(s, f, [-long + 0.5 + i, high / 2 - 0.1, side * (wide + 0.12)], [0.46, high / 2 + 0.1, 0.1], tinted(c, [1, 0.9, 1.06, 0.95][i % 4]!))
+    slab(s, f, [0, high / 2 - 0.1, side * (wide + 0.12)], [long, high / 2 + 0.08, 0.03], tinted(c, 0.6))
     for (const x of [-long, 0, long]) slab(s, f, [x, high / 2, side * (wide + 0.12)], [0.2, high / 2 + 0.2, 0.2], canvas)
     // The roof, in five planks on each side.
     const [dy, dz] = [top - high, wide + 0.75]
@@ -234,9 +235,10 @@ export function porch(s: Sink, f: Frame = WORLD): void {
   for (let i = 0; i < 6; i++) slab(s, f, [-long + 0.42 + i * 1.31, 4.45 + (i % 2) * 0.03, 0], [0.64, 0.09, wide + 0.35], i % 2 ? canvas : red, STUFF.cloth)
   for (const x of sides) {
     const g = at(f, [x * (long + 0.05), 0, 0], x > 0 ? 0 : Math.PI)
-    slab(s, g, [0, 5.55, 0], [0.08, 0.95, 1.75], wheat)
-    for (const z of [-1.2, 1.2]) slab(s, g, [-0.12, 4.9, z], [0.06, 0.6, 0.08], raw)
-    words(s, faceOf(g, [0.1, 5.55, 0]), 'EVERYTHING MUST GO WEST', { high: 0.46, colour: ink, wide: 3.2, lines: 3 })
+    // Above the two roofs, where everybody reads it.
+    slab(s, g, [0, 6.95, 0], [0.08, 1, 1.8], wheat)
+    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.4, z], [0.06, 1.1, 0.08], raw)
+    words(s, faceOf(g, [0.1, 6.95, 0]), 'EVERYTHING MUST GO WEST', { high: 0.5, colour: ink, wide: 3.3, lines: 3 })
   }
   // His counter, a till on it, and a bell.
   slab(s, f, [long - 1.1, high + 0.42, 0], [0.32, 0.42, 1.05], red)

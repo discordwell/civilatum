@@ -6,7 +6,7 @@ import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
 import { ox } from './oxen'
 import { peg } from './pegs'
-import { gangway, roofOf, wagon, WAGON } from './river'
+import { gangway, gangwaySolid, roofOf, wagon, WAGON } from './river'
 import { faceOf, wheat } from './town'
 import { clamp, dampen, wrap } from './sums'
 import { words } from './words'
@@ -183,7 +183,9 @@ export function train(site: Site): void {
   const top = site.land(HILL.x, z0) + 0.1
   const high = site.land(HILL.x, HILL.z + TRACK.rz) + WAGON.roof + 0.9
   const f = turned([HILL.x, top, z0], -Math.PI / 2, 0, Math.atan2(high - top, z1 - z0))
-  site.draw((s) => gangway(s, f, Math.hypot(z1 - z0, high - top), 3), { solid: true, floor: 'wood' })
+  const long = Math.hypot(z1 - z0, high - top)
+  site.draw((s) => gangway(s, f, long, 3))
+  site.draw((s) => gangwaySolid(s, f, long, 3), { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     for (const z of [HILL.z + 12, z1 - 0.8]) for (const x of [-1.2, 1.2]) {
       const y = top + ((high - top) * (z - z0)) / (z1 - z0)

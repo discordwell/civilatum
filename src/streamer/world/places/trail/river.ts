@@ -90,6 +90,8 @@ export function gangway(s: Sink, f: Frame, long: number, wide = 2): void {
   for (let x = 1; x < long; x += 2.2) box(s, at(f, [x, -0.2, 0]), [0.12, 0.06, wide / 2 - 0.1], oak)
   for (const x of [0.3, long - 0.3]) for (const z of [-1, 0, 1]) lathe(s, at(f, [x, 0, z * wide / 3]), [[0, 0.06], [0.025, 0.06]], ink, 5, 0, 'top')
 }
+/** What one stands on: between two boards nobody falls through. */
+export const gangwaySolid = (s: Sink, f: Frame, long: number, wide = 2): void => box(s, at(f, [long / 2, -0.08, 0]), [long / 2 + 0.12, 0.08, wide / 2], white)
 
 // ---- on the prairie
 
