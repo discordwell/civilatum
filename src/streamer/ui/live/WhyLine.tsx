@@ -203,7 +203,13 @@ interface Held {
   next: { key: string; since: number } | null
   /** The thing with most of the stream, and since when; nothing as the page opens. */
   on?: { main: Source; since: number }
+  /** In which playtest it has spoken of his face or his silence, and until when it may. */
+  told?: { test: number; until: number }
 }
+
+/** Both hands steer, and T stands beside his face anyway: in one playtest it is said once, for so long. It stood over a whole climb, and she stopped seeing it. */
+const ONCE_SEC = 7
+const OF_HIM: ReadonlySet<string> = new Set(['quiet', 'blank', 'bored'])
 
 const keyOf = (w: WhySaid | null): string => (w ? `${w.words}|${w.keys.join()}|${w.fix}` : '')
 
@@ -288,9 +294,12 @@ export function stepWhy(prev: Held | null, s: GameState): Held {
   const on = !prev?.on || sec < prev.on.since ? { main, since: -Infinity } : prev.on.main === main ? prev.on : { main, since: sec }
   const w = interestWhy(s, !!was?.said, sec - on.since < STAYS_SEC)
   const words = mailPays(s) ?? (w ? whySaid(s, w) : null)
-  const said = words && callsAway(s, words) ? null : words
-  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: sec, next: null, on }
-  return { ...holdWhy(was, said, sec), on }
+  const test = handsOnGame(s) === 'roblox' ? s.build.playtest!.seed : null
+  const nags = test !== null && words !== null && OF_HIM.has(words.why?.kind ?? '')
+  const told = nags && prev?.told?.test !== test ? { test, until: sec + ONCE_SEC } : prev?.told
+  const said = (words && callsAway(s, words)) || (nags && sec > told!.until) ? null : words
+  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: sec, next: null, on, told }
+  return { ...holdWhy(was, said, sec), on, told }
 }
 
 /** The line to show now, held: null while there is nothing to say. */

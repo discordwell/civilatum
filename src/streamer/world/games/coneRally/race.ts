@@ -124,6 +124,7 @@ const NO_HELP = ['iceRoad', 'reverseOnly', 'wheelsOff']
 /** With neither A nor D for so many ticks the car follows the road by itself, with so much of the hands of somebody who can drive; and with more of them each time he had
  * to be set back. Whoever only held W had stood at the first wall and hopped until the evening was over (2026-12-29). */
 const HANDS_OFF = { after: 30, share: 0.55, more: 0.2, least: 0.1 }
+const LEISURE = { from: 270, over: 150, less: 0.3 }
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
   r.raw = input
   r.knows = [r.knows[0] || (input.drive ?? 0) > 0, r.knows[1] || !!input.lean]
@@ -133,7 +134,9 @@ export function keys(r: Rally, s: State, w: World, input: Input): Input {
   if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }
   const c = s.ride
   if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || NO_HELP.some((id) => s.bugs.includes(id))) return input
-  const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06
+  // Whoever lets it go by itself for longer than any straight is long gets there, and at his leisure: W alone had come in second to fourth, and somebody who steered sixth.
+  const leisure = 1 - LEISURE.less * clamp((r.free - LEISURE.from) / LEISURE.over)
+  const t = trackFor(w), much = c.v / (along(t, planHis(t).fast, r.s) * leisure) - 1.06
   const key = much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
   if (r.free < HANDS_OFF.after) return key
   const { lean } = steer(t, c, CARS[c.model], r.s, () => clamp(r.off, -2.5, 2.5) * 0.5, c.v), share = Math.min(1, HANDS_OFF.share + HANDS_OFF.more * (r.helped ?? 0))

@@ -29,6 +29,17 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
   Silent, at $100: Deadwatch 23, a ball a second 29, calls 25 to 28. In a day of 110 calls he is closed 0.1 times by hands that guess, 0.8 by 70 of 100, 3.6 by 85 of 100; whoever reads him without a mistake needs 17 calls at the median. The sheet wanted callers to live about as well as Deadwatch in ordinary hands, and a called ball to
   hold chat better than three that fall by themselves. Both cannot be: a ball a second beat ordinary hands by 11 points before. Calls stand between the two.
+## 2026-12-29, Cone Rally: hands off is a Sunday drive
+
+Whoever held W and never steered came in second to fourth, and a stranger who steered came in sixth: the car's own hands drove better than hers. After 4.5 s without A or
+D (longer than any straight) it now goes at 70% of what the bend would stand. W alone takes 123 to 143 s for a race, a scripted beginner who steers late and clumsily 109
+to 116 (cup 3, with its bugs, 141 against 150).
+
+## 2026-12-29, the mail: whose turn it is
+
+A letter that asks for 90 seconds no longer comes when the day has fewer left, and its kind then sits out: one sponsor who asks for none had written five times in a run.
+Eight cheques, seven token credits and four letters for a new build more. Three scripted runs: 15 to 17 letters came twice before, 4 to 7 after.
+
 ## 2026-12-29, Interest: an answer counts, and what lifts it is said
 
 An answered question gives 1.25 to 2.5 points at once and no longer 0.5 to 1 (`answerPoints` 1 → 2.5). Beside the number stands what has lifted it: "+2 you answered",

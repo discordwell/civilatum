@@ -177,6 +177,7 @@ export const AGENTS = {
   /** Fast and Regular switched again within this long: he has nothing to add. */
   switchSec: 60,
   idleAskSec: 20,
+  idleAgainSec: 55,
   /** PAUSE IT with this many terminals at work is a moment. */
   pauseMoment: 3,
   /** A burn record counts from this much a minute. */
