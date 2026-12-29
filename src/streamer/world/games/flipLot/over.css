@@ -3,7 +3,7 @@
 .flip-press { cursor: pointer; pointer-events: auto }
 .flip-press span { position: absolute; left: var(--mid, 39%); bottom: max(6.7%, var(--floor, 0px)); font-size: max(13px, 4.6cqh); transform: translateX(-50%); white-space: nowrap; color: #fff5d7; -webkit-text-stroke: 0.26em #3a1a4e; paint-order: stroke }
 
-.flip-name { position: absolute; left: 50%; top: max(24px, 8.6cqh); width: 62cqw; transform: translateX(-50%); text-align: center; font-size: max(10px, min(5.1cqh, 3.7cqw)); color: #ff7a1e;
+.flip-name { position: absolute; left: 50%; top: max(24px, 8.6cqh); width: 62cqw; transform: translateX(-50%); text-align: center; font-size: max(10px, 5.1cqh); color: #ff7a1e;
   -webkit-text-stroke: 0.24em #2b1238; paint-order: stroke; font-style: italic }
 .flip-name p { margin: 0; line-height: 1.12; text-wrap: balance }
 .flip-name p span { display: inline-block; white-space: pre }
@@ -12,7 +12,7 @@
 @keyframes flip-letter { from { transform: translateY(0.5em) scale(0.2, 1.7); opacity: 0 } }
 .flip-points { margin-top: 0.22em; font-size: 0.86em; color: #fff5d7; font-variant-numeric: tabular-nums; will-change: transform }
 .flip-points b { margin-right: 0.45em; color: #ffd23f }
-.flip-name[data-done] { font-size: max(9px, min(4.2cqh, 3.2cqw)) }
+.flip-name[data-done] { font-size: max(9px, 4.2cqh) }
 .flip-marks { display: flex; justify-content: center; gap: 0.36em; margin-top: 0.4em; -webkit-text-stroke: 0; font-style: normal }
 .flip-marks em { display: grid; place-items: center; width: 1.7em; height: 1.55em; font-style: normal; font-size: 0.72em; color: #302035; background: #fff5d7; border: 0.13em solid #302035;
   border-radius: 0.16em; animation: flip-clack 0.16s ease-out }
@@ -20,7 +20,7 @@
 @keyframes flip-clack { from { transform: rotate(-38deg) translateY(0.6em) } }
 
 /* In a narrow window it stands under the two paddles, over the whole width. */
-@container (max-aspect-ratio: 5/4) { .flip-name { top: calc(max(6px, 1.8cqh) + 6.1 * max(8.5px, 2.75cqh)); width: 94cqw; font-size: max(10px, min(5.1cqh, 6cqw)) } .flip-name[data-done] { font-size: max(9px, min(4.2cqh, 5cqw)) } }
+@container (max-aspect-ratio: 5/4) { .flip-name { top: calc(max(6px, 1.8cqh) + 6.1 * max(8.5px, 2.75cqh)); width: 94cqw; font-size: max(10px, min(5.1cqh, 4.5cqw)) } .flip-name[data-done] { font-size: max(9px, min(4.2cqh, 5cqw)) } }
 
 .flip-sun { position: absolute; left: 50%; top: max(5px, 1.6cqh); width: 9em; height: 2.2em; transform: translateX(-50%); font-size: max(7px, 2.1cqh) }
 .flip-sun span { position: absolute; left: 50%; top: 0; width: 1.05em; height: 1.05em; margin-left: -0.52em; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 0 0.16em #2b1238 }
