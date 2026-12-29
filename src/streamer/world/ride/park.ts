@@ -6,7 +6,7 @@ import type { MapDef, Paint, Place, Rail, RGB, Site, V3 } from '../types'
 // round it a course with one thing after another that a wheel can roll over, fall off or fly from. Numbers are metres.
 //
 //   north  kerbs, stairs up and down, cobbles, a slope across
-//   east   gaps of 4, 7 and 10
+//   east   gaps of 4 and 7, and beside them one of 10
 //   south  a beam of 2 and one of 0.9, ice, a pond
 //   west   a loop, a fan, a half pipe; the wire and the slide begin on the tower in the middle
 
@@ -96,31 +96,33 @@ function cap(s: Sink, o: V3, r: number, h: number, c: RGB): void {
   }
 }
 
-const GAPS = [4, 7, 10] as const
 const DECK = 1.6
-/** The decks between the gaps: where each begins and ends, along z. */
-const DECKS = (() => {
-  const out: [number, number][] = []
-  let z = -34
-  for (const gap of [...GAPS, 0]) {
-    out.push([z, z + 13])
-    z += 13 + gap
-  }
-  return out
-})()
+/** Decks with gaps between them, north to south: where the first begins, how long they are, how wide the gaps. */
+interface Row { x: number; z: number; long: number; gaps: readonly number[] }
+const EASY: Row = { x: EAST, z: -33, long: 17, gaps: [4, 7] }
+const FAR: Row = { x: EAST + 14, z: -24, long: 20, gaps: [10] }
+const decksOf = ({ z, long, gaps }: Row): [number, number][] => [0, ...gaps].map((_, i) => {
+  const from = z + i * long + gaps.slice(0, i).reduce((a, b) => a + b, 0)
+  return [from, from + long]
+})
 
-function east(site: Site): void {
-  const [x0, x1] = [EAST - 3, EAST + 3]
+function row(site: Site, r: Row, tints: readonly RGB[]): void {
+  const [x0, x1] = [r.x - 3, r.x + 3]
+  const decks = decksOf(r)
   site.draw((s) => {
-    wedge(s, x0, x1, DECKS[0]![0] - 9, DECKS[0]![0], 0, DECK, C.white, STUFF.gloss, -0.6, true)
-    DECKS.forEach(([a, b], i) => {
-      slab(s, x0, x1, a, b - 0.8, DECK, [C.blue, C.yellow, C.red, C.green][i]!)
+    wedge(s, x0, x1, r.z - 9, r.z, 0, DECK, C.white, STUFF.gloss, -0.6, true)
+    decks.forEach(([a, b], i) => {
+      slab(s, x0, x1, a, b - 0.8, DECK, tints[i]!)
       // The lip one jumps from.
       slab(s, x0, x1, b - 0.8, b, DECK, C.white)
     })
-    const end = DECKS.at(-1)![1]
+    const end = decks.at(-1)![1]
     wedge(s, x0, x1, end, end + 9, DECK, 0, C.white, STUFF.gloss, -0.6, true)
   }, { solid: true, floor: 'plate' })
+}
+function east(site: Site): void {
+  row(site, EASY, [C.blue, C.yellow, C.green])
+  row(site, FAR, [C.red, C.yellow])
 }
 
 const BEAM = 2.2
@@ -185,7 +187,7 @@ function west(site: Site): void {
   site.rail(loop)
   site.draw((s) => {
     ribbon(s, loop, 1.5, [C.red, C.yellow])
-    for (const k of [-1, 1]) box(s, turned([LOOP[0] + k * 4.2, HIGH, LOOP[2]], 0), [0.3, HIGH + 0.6, 0.3], C.steel, STUFF.metal)
+    for (const k of [-1, 1]) box(s, turned([LOOP[0] - 3.8, HIGH * 0.8, LOOP[2] + k * 4.6], 0), [0.3, HIGH * 0.8, 0.3], C.steel, STUFF.metal)
   })
   // A fan as high as a house, that blows across the way: on for two seconds, off for two.
   site.draw((s) => {
@@ -275,7 +277,7 @@ function land(x: number, z: number): number {
 }
 function paint(x: number, z: number): Paint {
   if (Math.hypot(x, z) > 141) return { floor: 'sand', tint: C.sand }
-  if (Math.max(Math.abs(x) / 74, Math.abs(z) / 58) <= 1 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1)
+  if (Math.max(Math.abs(x) / 88, Math.abs(z) / 58) <= 1 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1)
     return { floor: 'plate', tint: Math.abs(x) < 26 && Math.abs(z) < 38 ? C.plate : C.dark }
   return { floor: 'grass', tint: Math.sin(x / 9) * Math.cos(z / 11) > 0.2 ? C.fresh : C.grass }
 }
@@ -295,17 +297,19 @@ const place: Place = {
 
 const [E, N, W, S] = [0, Math.PI / 2, Math.PI, -Math.PI / 2]
 const SPOTS: readonly (readonly [string, number, number, number, number?])[] = [
-  ['kerbs', -62, NORTH, E], ['stairs', -31, NORTH, E], ['cobbles', 7, NORTH, E], ['slope', 32, NORTH, E], ['gaps', EAST, -46, S], ['beams', 60, SOUTH, W],
+  ['kerbs', -62, NORTH, E], ['stairs', -31, NORTH, E], ['cobbles', 7, NORTH, E], ['slope', 32, NORTH, E], ['gaps', EAST, -46, S], ['far', EAST + 14, -38, S], ['beams', 60, SOUTH, W],
   ['narrow', 24, SOUTH, W, BEAM], ['ice', -11, SOUTH, W], ['pond', -34, SOUTH, W], ['loop', LOOP[0] - 1.7, 38, N], ['fan', WEST, 6, N], ['pipe', WEST + 28, -11, N],
   ['ramp', 0, 0, E], ['tower', TOWER[0], 0, S, TOWER[1]], ['wire', TOWER[0], 0, N, TOWER[1]], ['hill', -34, -108, S], ['steep', 26, -108, S],
 ]
 
 /** The way round, for people who follow it. */
 export const COURSE: readonly (readonly [number, number])[] = [
-  [-60, NORTH], [-30, NORTH], [-3, NORTH], [30, NORTH], [58, NORTH + 1], [EAST, -42], [EAST, 0], [EAST, 34], [EAST - 1, 46], [58, SOUTH], [26, SOUTH], [4, SOUTH],
+  [-60, NORTH], [-30, NORTH], [-3, NORTH], [30, NORTH], [58, NORTH + 1], [EAST, -42], [EAST, 0], [EAST, 30], [EAST, 42], [62, SOUTH - 1], [54, SOUTH], [26, SOUTH], [4, SOUTH],
   [-14, SOUTH], [-32, SOUTH], [-39, SOUTH - 9], [-52, SOUTH - 13], [LOOP[0] - 1.7, 36], [LOOP[0] - 1.7, 28], [LOOP[0] + 1.7, 14], [WEST, -8], [WEST, -40],
 ]
-export const LEAPS: readonly Leap[] = GAPS.map((_, i) => ({ from: [EAST, DECKS[i]![1]], to: [EAST, DECKS[i + 1]![0]], need: (['tap', 'held', 'thunk'] as const)[i]! }))
+const leapsOf = (r: Row): Leap[] => r.gaps.map((gap, i) => ({ from: [r.x, decksOf(r)[i]![1]], to: [r.x, decksOf(r)[i + 1]![0]],
+  need: gap < 5 ? 'tap' : gap < 8 ? 'held' : 'thunk' }))
+export const LEAPS: readonly Leap[] = [...leapsOf(EASY), ...leapsOf(FAR)]
 
 export const park: MapDef = {
   id: 'park', half: 160, sea: -2.4, land, paint, places: [place],

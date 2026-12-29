@@ -7,7 +7,7 @@ import type { Loaded } from './worldGame'
 
 /** Each build's game. ENGINE in ladder.ts says which of them are played. */
 const GAMES: Partial<Record<BuildId, () => Promise<{ game: Game<any> }>>> = {
-  coneRally: () => import('./standin/game'),
+  coneRally: () => import('../world/games/coneRally').then((m) => ({ game: m.coneRally })),
 }
 
 const engine = () => import('./worldEngine')

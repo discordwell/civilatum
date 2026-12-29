@@ -5,6 +5,7 @@ import { plain } from './land/plain'
 import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
+import './isle/isle.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -65,7 +66,8 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       const s = frame(time)
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more)
-      const shot = painter.draw(world, s, from, sink, hero, { calm: calm.matches, ...(typeof look === 'function' ? look(s) : look) })
+      const lookNow = typeof look === 'function' ? look(s) : look
+      const shot = painter.draw(world, s, from, sink, hero, { ...lookNow, style: s.style ?? lookNow.style, calm: lookNow.calm ?? calm.matches })
       if (shot) show({ s, shot })
       return shot
     }

@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { ComponentType, FC } from 'react'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -70,17 +70,26 @@ export interface Place {
   light?: Partial<Weather>
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
+  /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
+   * By places/heap, whose top is the climb of roll/. */
+  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
+  covers?(s: State): boolean
 }
 
 /**
  * A road, a track, a path: a line of points and a width. The builder rounds the line, finds its height, digs it into the land
- * and names a Way after it. Where it crosses water it becomes a bridge. A road that begins on an earlier one joins it there.
+ * and names a Way after it. Where it crosses water it becomes a bridge. Where it meets an earlier one it joins it, but passes 3 m
+ * or more over or under it if its own heights say so: over it, it is a bridge.
  */
 export interface Road {
   id: string
   /** [x, z] where it takes the land's height, [x, y, z] where it has its own. */
   points: readonly (readonly [number, number] | V3)[]
   wide: number
+  /** Its width at each point, where it changes. */
+  wides?: readonly number[]
+  /** How far it leans over at each point, in degrees: its left side up. */
+  banks?: readonly number[]
   loop?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
@@ -89,6 +98,10 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
+  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
+  bank?(x: number, z: number): number
+  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
+  reach?: number
 }
 
 export interface MapDef {
@@ -107,6 +120,10 @@ export interface MapDef {
   roads?: readonly Road[]
   /** Rivers and ponds that belong to no place. */
   waters?: readonly Water[]
+  /** The id of the place that has the ground at a point, where the rectangles alone do not say it. */
+  whose?(x: number, z: number): string | null
+  /** What grows on the land and belongs to no place: it counts as the one without a size. */
+  build?(site: Site): void | Generator<void, void, void>
   start: Spot
 }
 
@@ -187,6 +204,8 @@ export interface Rail {
   push?: number
   /** How hard it is to keep the balance on it: 0 not at all, 1 a tightrope. */
   keen?: number
+  /** A and D take him so many metres to either side of it (0: he stays in its middle). */
+  wide?: number
   /** One can get on at its end too. */
   both?: boolean
 }
@@ -340,7 +359,7 @@ export interface Wheel {
   shift: number
   /** How far it is in the water: 1 is afloat. */
   wet: number
-  /** Which side of it has nothing under it, on a narrow way: -1 the left one, 1 the right one. */
+  /** Which side of it has nothing under it, on a narrow way: from -1, the left one, to 1, the right one; 0 none. */
   lip: number
   /** Space is let go and waits for the thunk: seconds left, and how far he had crouched. */
   wait: { left: number; crouch: number } | null
@@ -350,6 +369,14 @@ export interface Wheel {
   trouble: number
   /** Ticks he has pushed and not moved. */
   stuck: number
+  /** A wall turns it along itself: radians a second to the right, soon gone. */
+  nudge: number
+  /** He falls out of the sky, steered by the keys (`fromSky` of ride/safe.ts): the tick it began. */
+  sky?: number
+  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
+  cliff?: { pushed: number; over: number | null }
+  /** Hands off in the water: the way to the nearest beach, east and south. */
+  home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
@@ -436,13 +463,15 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
-  /** `since` is the tick he got on. */
-  rail: { id: string; along: number; v: number; back: boolean; since: number } | null
+  /** `since` is the tick he got on, `off` how far beside the line he still is, `aside` how far to the right he has steered. */
+  rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3; aside?: number } | null
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
   safe: Spot
+  /** The tick at which he was last put back there. */
+  lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
   /** Everybody who is awake or has been, by their id. */
@@ -455,6 +484,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
+  load?: { tall: number; weight: number } | null
   /** What he is acting, set by a place or a game and drawn by hero/: holding his breath, holding up a sign (`what` is its text). */
   act?: { kind: string; tick: number; what?: string } | null
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
@@ -465,6 +496,10 @@ export interface State {
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
+  style?: Style | null
+  /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
+  odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
   feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */

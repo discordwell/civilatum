@@ -1,0 +1,31 @@
+/* The climb of roll/ over the island, and the iris between the two: the hole of the roll of sticky tape. */
+.gate-climb {
+  position: absolute;
+  inset: 0;
+}
+.gate-climb[data-rests='true'] {
+  visibility: hidden;
+}
+.gate-iris {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gate-iris > i {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 0.6vmax #c98a4b,
+    0 0 0 0.8vmax #302035,
+    0 0 0 3.2vmax #f2b544,
+    0 0 0 3.5vmax #302035,
+    0 0 0 300vmax #231f3d;
+}
+.gate-iris[data-shut='true'] {
+  background: #231f3d;
+}
+.gate-iris[data-shut='true'] > i {
+  display: none;
+}
