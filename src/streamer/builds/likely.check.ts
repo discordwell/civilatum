@@ -21,6 +21,8 @@ const { botWorld, createWorldTest, stepWorldTest } = await import('./worldGame')
 const { load } = await import('./worldLoad')
 const { steer } = await import('../world/isle/steer')
 const { climbKeys, climbOf } = await import('../world/places/heap/gate')
+const { sees } = await import('../world/places/heap/way/hands')
+const { person } = await import('../world/ride/people')
 const { FLAG } = await import('../world/games/bigCheese/rules')
 
 const build = (process.argv[2] ?? 'coneRally') as BuildId
@@ -35,14 +37,17 @@ type Hands = (s: WorldTest) => Input
  * From the title to the flag of the beta, or into the climb and to the button on top of it. He looks at the title for three
  * seconds first, and hops three times on the way, as everybody does who has found the key.
  */
-function climber(): Hands {
+function climber(seed: number): Hands {
   const way = (id: string): readonly V3[] => g.w.ways[id]!.points
   const flag: V3 = FLAG
   const points = [...[...way('to-plate')].reverse(), ...way('heap.wide').slice(2), ...(build === 'bigCheeseBeta' ? [flag] : way('heap.gate'))]
   let k = 0
+  const hands = person('average', seed, { points: [[0, 0]], leaps: [], loop: true }, false, sees)
   return ({ world: s }) => {
     if (climbOf(s)) return climbKeys(s)
     if (s.tick < 180) return {}
+    // Up the mountain it takes hands that lean against what comes.
+    if (s.ride.at[1] > 7.5 && sees(s) !== null) return hands(s)
     const [x, y, z] = s.ride.at
     const far = (p: V3): number => Math.hypot(p[0] - x, (p[1] - y) * 2, p[2] - z)
     // Down over an edge: on from the nearest point.
@@ -53,7 +58,7 @@ function climber(): Hands {
 }
 function played(input: PlaytestInput): PlaytestReport {
   const s = createWorldTest(cfg, input, g)
-  const hands: Hands = build.startsWith('bigCheese') ? climber() : (x) => botWorld(x, g)
+  const hands: Hands = build.startsWith('bigCheese') ? climber(input.seed) : (x) => botWorld(x, g)
   while (s.phase !== 'over') {
     if (botWantsReport(s)) reportBug(s)
     stepWorldTest(s, g, hands(s), true)

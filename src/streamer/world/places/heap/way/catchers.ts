@@ -1,4 +1,4 @@
-import { add, box, hex, mul, rod, Sink, stamp, turned } from '../../../../deadwatch/ending/mesh'
+import { add, box, FLOATS, hex, mul, rod, Sink, stamp, turned } from '../../../../deadwatch/ending/mesh'
 import * as P from '../../../../roll/props'
 import { clamp } from '../../../ride/tuning'
 import type { Floor, Frame, Prop, Site, State, V3 } from '../../../types'
@@ -11,6 +11,7 @@ import type { Off } from './thrown'
 // What lies under the edge of each act and has him: out of the same layer as the act. One every eleven metres or so, and he lands in the next one.
 
 const O = turned([0, 0, 0], 0)
+const YELLOW = [1.02, 0.83, 0.3]
 const gold = hex(0xffbd17), red = hex(0xef273a), ink = hex(0x302035), blue = hex(0x2f7be0), white = hex(0xfff5d7)
 
 /** A parasol the wind has turned inside out: it is a bowl now. */
@@ -56,23 +57,26 @@ function boxes(s: Sink, squash: number): void {
     P.carton(s, { ...f, x: mul(f.x, size), y: mul(f.y, size * k), z: mul(f.z, size) })
   }
 }
-/** How deep he sinks into each, how high its top is over its foot, how far out and how far under the road that top is; `room` it takes up. */
+/** How deep he sinks into each, how high its top is over its foot, how much of it is in the ground at most, how far out and how far under the road that top is; `room` it takes up. */
 const KINDS = {
-  boxes: { gives: 1, high: 2.9, out: 8.6, down: 2.1, size: 1, room: [2.6, 1.3, 2.2], floor: 'card', draw: boxes },
-  wagon: { gives: 1.3, high: 5, out: 8.4, down: 4, size: 1, room: [4.4, 2.3, 2], floor: 'cloth', draw: (s, squash) => P.coveredWagon(s, O, squash) },
-  tyres: { gives: 1, high: 2.28, out: 8.4, down: 2.6, size: 1.35, room: [1.3, 1.1, 1.3], floor: 'rubber', draw: (s, squash) => P.tyreStack(s, O, squash) },
-  parasol: { gives: 1.2, high: 2.3, out: 8.8, down: 2.8, size: 1, room: null, floor: 'cloth', draw: bowl },
-  canvas: { gives: 1.3, high: 1.5, out: 8.6, down: 2.8, size: 1, room: null, floor: 'cloth', draw: canvas },
-  beds: { gives: 0.9, high: 2.1, out: 8.2, down: 2.8, size: 1.25, room: [2.1, 1.3, 1.4], floor: 'cloth', draw: (s, squash) => {
+  boxes: { gives: 1, high: 2.9, sunk: 0.6, out: 10.2, down: 2.6, size: 1, room: [2.6, 1.3, 2.2], floor: 'card', draw: boxes },
+  wagon: { gives: 1.3, high: 5, sunk: 9, out: 8.4, down: 4, size: 1, room: [4.4, 2.3, 2], floor: 'cloth', draw: (s, squash) => P.coveredWagon(s, O, squash) },
+  tyres: { gives: 1, high: 2.28, sunk: 0.35, out: 10.2, down: 2.6, size: 1.35, room: [1.3, 1.1, 1.3], floor: 'rubber', draw: (s, squash) => P.tyreStack(s, O, squash) },
+  parasol: { gives: 1.2, high: 2.3, sunk: 0.6, out: 8.8, down: 2.8, size: 1, room: null, floor: 'cloth', draw: bowl },
+  canvas: { gives: 1.3, high: 1.5, sunk: 9, out: 6.4, down: 3, size: 1, room: null, floor: 'cloth', draw: canvas },
+  beds: { gives: 0.9, high: 2.1, sunk: 0.3, out: 10, down: 2.8, size: 1.25, room: [2.1, 1.3, 1.4], floor: 'cloth', draw: (s, squash) => {
     for (const [i, yaw] of [0.1, -0.2, 0.05].entries()) P.mattress(s, turned([0, i * (0.95 - squash * 0.5), 0], yaw), squash)
   } },
   /** One of those on the shelf, which lies as high as the road. */
-  bed: { gives: 0.7, high: 1.08, out: 0, down: 0, size: 1.25, room: [2.1, 0.54, 1.4], floor: 'cloth', draw: (s, squash) => P.mattress(s, O, squash) },
-  paper: { gives: 1.6, high: 4, out: 6, down: 4.5, size: 1, room: [1.4, 1.6, 1.4], floor: 'paper', draw: (s, squash) => {
+  bed: { gives: 0.7, high: 1.08, sunk: 0, out: 0, down: 0, size: 1.25, room: [2.1, 0.54, 1.4], floor: 'cloth', draw: (s, squash) => P.mattress(s, O, squash) },
+  paper: { gives: 1.6, high: 4, sunk: 0.9, out: 7, down: 4.5, size: 1, room: [1.4, 1.6, 1.4], floor: 'paper', draw: (s, squash) => {
     const f = turned([0, 2.1 * (1 - squash * 0.5), 0], 0.7)
+    const from = s.n
     crumpled(s, { ...f, y: mul(f.y, 1 - squash * 0.5), x: mul(f.x, 1 + squash * 0.2), z: mul(f.z, 1 + squash * 0.2) })
+    // Off a yellow pad: on all that white one would not see it.
+    for (let i = from; i < s.n; i += FLOATS) for (const k of [0, 1, 2]) s.data[i + 6 + k]! *= YELLOW[k]!
   } },
-} satisfies Record<string, { gives: number; high: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
+} satisfies Record<string, { gives: number; high: number; sunk: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
 type Kind = keyof typeof KINDS
 const OF: Record<ActId, Kind> = { crooked: 'boxes', planks: 'wagon', tyres: 'tyres', gusts: 'parasol', bounce: 'canvas', cloud: 'beds', ramp: 'paper' }
 
@@ -89,11 +93,11 @@ const beds = NEXT.map(([dx, dz, , yaw]): Catcher => {
 const plan = (land: (x: number, z: number) => number): readonly (readonly Catcher[])[] => ACTS.map(({ id, from, to, both }) => {
   const n = Math.max(1, Math.round((to - from) / EVERY))
   const kind = OF[id]
-  const { high, out, down, size, gives: deep } = KINDS[kind]
+  const { high, out, down, size, sunk, gives: deep } = KINDS[kind]
   const row = (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
     const d = from + 3 + ((i + 0.5) / n) * (to - from)
     const [x, y, z] = side > 0 ? beside(d, out, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
-    const top: V3 = [x, Math.max(y, land(x, z) + deep - 0.35), z]
+    const top: V3 = [x, Math.max(y, land(x, z) + Math.max(deep - 0.35, high * size - sunk)), z]
     return { kind, d, top, inner: side < 0, f: turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3) }
   }))
   return id === 'gusts' ? [...row.filter(({ top }) => beds.every((b) => Math.hypot(b.top[0] - top[0], b.top[2] - top[2]) > 6.5)), ...beds] : row

@@ -1,7 +1,7 @@
 import type { Actor, Eye, Site, State } from '../../../types'
 import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
-import { wrap } from '../../../ride/tuning'
+import { clamp, wrap } from '../../../ride/tuning'
 import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
@@ -82,8 +82,11 @@ function eye(s: State): Eye | null {
   const him = heart(s)
   const here = locate(him, 40)
   if (!here) return null
-  const mid = beside(here.d, 3)
-  return { at: beside(here.d + 1.2, 17.5, 3.6), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.45 + him[1] * 0.55 + 0.4, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.8 }
+  // Until he is in it one sees what he is falling into.
+  const t = (s.tick - off.tick) / 60
+  const falls = clamp((off.leaves - t) / 0.35)
+  const mid = beside(here.d, 2.5 + 1.5 * falls)
+  return { at: beside(here.d + 1.2, 18.5, 3.9), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.82 }
 }
 
 export function way(site: Site): void {
