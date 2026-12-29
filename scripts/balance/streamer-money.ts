@@ -6,7 +6,7 @@
 //   npx tsx scripts/balance/streamer-money.ts 4201-4216 person,beginner AGENTS.pointsPerSec*=1.5 AGENTS.costPerSec=80
 // And what limits them, by turning the price and then the hands (ASKS):
 //   npx tsx scripts/balance/streamer-money.ts ask 4201-4208 person
-// seeds: a list, a range or both (4201-4204,4301). NAME: AGENTS, MONEY, CLOCK, AUDIENCE, INBOX, GUESTS, GACHA, PERSON
+// seeds: a list, a range or both (4201-4204,4301). NAME: AGENTS, MONEY, CLOCK, AUDIENCE, INBOX, GUESTS, GACHA, STUFF, PERSON
 // (the scripted hands). A factor on a table of numbers (AGENTS.pointsPerSec, MONEY.donoSizes) multiplies each.
 // PROCS runs are played at a time (3). ROWS=<file> keeps a JSON line a run; `table <file...>` prints saved rows again.
 // DAYS caps a run (60). FROM=<fixture> starts each run there (sim/fixtures.ts).
@@ -37,11 +37,12 @@ import { GUESTS_TUNING } from '../../src/streamer/sim/systems/guests/tuning'
 import { INBOX } from '../../src/streamer/sim/systems/inbox/tuning'
 import { criticalFans, earnedOf, isBroke } from '../../src/streamer/sim/systems/money'
 import { MONEY } from '../../src/streamer/sim/systems/money/tuning'
+import { STUFF } from '../../src/streamer/sim/systems/stuff/tuning'
 import { addLimits, moneyShort, noLimits, tickLimits } from './limits'
 import type { Limits } from './limits'
 import { PLAYERS, reactions } from './streamer-players'
 
-const TABLES: Record<string, object> = { AGENTS, MONEY, CLOCK, AUDIENCE, INBOX, GUESTS: GUESTS_TUNING, GACHA, PERSON }
+const TABLES: Record<string, object> = { AGENTS, MONEY, CLOCK, AUDIENCE, INBOX, GUESTS: GUESTS_TUNING, GACHA, PERSON, STUFF }
 
 /** Set one number, or scale one or a table of them, for this process only. */
 function turn(arg: string): void {

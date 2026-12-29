@@ -10,6 +10,7 @@
 // them there, which costs PERSON.switchSec. The microphone and the camera are not hands: they run beside the task
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
+import { GOODS } from '../content/stuff'
 import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
@@ -376,6 +377,12 @@ function carriesFast(s: GameState): boolean {
   const y = s.money.yesterday
   const spent = y ? y.spent.tokens + y.creditUsed : 0
   return spent > 0 && s.money.balance + s.money.credit >= AGENTS.fastCost * spent
+}
+
+/** Somebody who laughs keeps it: once it has shown what it does, for at most this share of what there is. */
+export const keepStuff = (s: GameState, share: number): Action[] => {
+  const t = s.stuff.trial
+  return t && t.sec > 9 && GOODS[t.id].price <= s.money.balance * share ? [{ type: 'stuff/buy' }] : []
 }
 
 /** Claude Auto-Spin, once its price leaves a third of a minute of income in hand. */
@@ -969,6 +976,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const out: Action[] = []
   if (prof.code) bot.coder.heldFast = prof.code.fast && !s.agents.fast && now > 0 && !carriesFast(s)
   if (prof.autoSpin) out.push(...buyAutoSpin(s))
+  if (prof.buys) out.push(...keepStuff(s, prof.buys))
   if (now >= p.nextLook) {
     p.nextLook = now + p.speed.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && (s.money.balance < s.gacha.bet || (p.climbs && s.audience.fans < criticalFans())) ? 'deadwatch' : 'gacha'
