@@ -52,7 +52,7 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const wagon = r.model === 'wagon'
   const springs = r.wheels.reduce((a, b) => a + b.press, 0) / 4
   const pose = s.fall ? tumbling(s.fall.thing) : turned(r.at, r.yaw, r.roll, r.pitch)
-  const axles = r.air || s.fall ? pose : turned(r.at, r.yaw)
+  const axles = r.air || s.fall || s.rail ? pose : turned(r.at, r.yaw)
   const f = at(pose, [0, (0.5 - springs) * 0.28 - r.crouch * 0.19, 0])
   stamp(m, model(r.model), f)
   for (const [i, wheel] of r.wheels.entries()) {

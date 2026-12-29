@@ -84,8 +84,14 @@ function middle(s: State, tall: number, loop: V3 | null = null): V3 {
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
  */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
-  const own = s.ride.kind === 'car' ? carEye(w, s, shape, calm) : behind(w, s, shape, calm)
-  return lent(w, s, own, calm, lend && lend(own))
+  if (s.ride.kind === 'wheel') {
+    const own = behind(w, s, shape, calm)
+    return lent(w, s, own, calm, lend && lend(own))
+  }
+  // A car in a loop is seen from the side as well: behind it one would look at its floor.
+  const own = carEye(w, s, shape, calm)
+  const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
+  return lent(w, s, own, calm, lend?.(own) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {
@@ -100,6 +106,7 @@ function behind(w: World, s: State, shape: number, calm: boolean): Eye {
 
 function follow(c: Cam, w: World, s: State, dt: number): void {
   const r = s.ride as Wheel
+  const lean = s.ride.kind === 'wheel' ? s.ride.lean : 0
   const ease = (a: number, b: number, k: number): number => a + (b - a) * (1 - Math.exp(-dt * k))
   const v = Math.abs(r.v)
   const line = s.rail && railOf(w, s.rail.id)
@@ -117,7 +124,7 @@ function follow(c: Cam, w: World, s: State, dt: number): void {
   c.aside = ease(c.aside, loop ? 1.3 : SIDES[c.side]!, loop ? 5 : 2.2)
   const facing = falls ? s.fall!.from.yaw : r.yaw
   // Into the bend. Rolling backwards it waits where it is.
-  const lead = falls || rail ? 0 : -r.lean * VIEW.lead * clamp(v / 5)
+  const lead = falls || rail ? 0 : -lean * VIEW.lead * clamp(v / 5)
   const to = wrap(facing + c.aside + lead - c.yaw)
   const swing = falls ? 1.2 : r.v < -0.5 ? 0.4 : (loop ? 6 : VIEW.swing) * mix(0.55, 1, clamp(v / 4))
   c.turning = ease(c.turning, clamp(to * swing, -2.6, 2.6), 10)
@@ -132,7 +139,7 @@ function follow(c: Cam, w: World, s: State, dt: number): void {
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, by3(VIEW.wide, v), 2.5)
   c.left = ease(c.left, falls || loop ? 0.1 : VIEW.left, 2.5)
-  c.roll = ease(c.roll, falls ? 0 : clamp(-r.lean * 0.07, -0.05, 0.05), 5)
+  c.roll = ease(c.roll, falls ? 0 : clamp(-lean * 0.07, -0.05, 0.05), 5)
   c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r), 1.8)
   for (const e of s.moments) if (e.tick > c.seen) {
     const k = e.kind === 'land' && e.what === undefined ? 0.5 : e.kind === 'bump' ? 0.5 : e.kind === 'land' ? 0.7 : 0
