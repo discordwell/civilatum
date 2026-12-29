@@ -20,7 +20,10 @@ const T = {
   /** A wire: how it leans him, rights him, and lets him go. */
   edge: 0.5,
   right: 7,
-  sway: 1.5,
+  sway: 0.7,
+  /** Rolling, a wire of `keen` 1 no longer rights him but tips him; a key pulls this hard against it. */
+  tips: 1.9,
+  pull: 3.4,
 }
 
 export interface Line { at: Float32Array; up: Float32Array; n: number; long: number; step: number }
@@ -210,11 +213,12 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   const t = s.tick * DT + (s.seed % 61)
   const alone = Math.abs(key.lean) < 0.1
   // The faster he goes the more the wire swings; standing still he can always catch himself.
-  let push = -right * r.lean * (1 - far * far) + r.shift * right * T.edge * 0.55
+  const pace = clamp(Math.abs(v) / 3.5)
+  let push = -right * r.lean * (1 - Math.min(1, far * far) * (1 - keen)) * (1 - T.tips * keen * pace) + r.shift * T.pull
   push += keen * T.sway * clamp(Math.abs(v) / 3, 0, 1.4) * (Math.sin(t * 1.5) * 0.7 + Math.sin(t * 2.7) * 0.5)
   if (alone && key.drive === 0) push -= 7 * r.lean
   r.leanV += (push - 3 * r.leanV) * DT
-  r.leanV = clamp(r.leanV, -1.3, 1.3)
+  r.leanV = clamp(r.leanV, -1.1, 1.1)
   r.lean += r.leanV * DT
   r.danger = clamp((far - 0.8) / 0.9)
   if (!r.trouble && far > 0.85) {

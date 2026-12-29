@@ -261,3 +261,32 @@ if (what === 'ways') {
     row(way.id, cells.join(''))
   }
 }
+
+if (wants('wires')) {
+  console.log('\n-- a wire of 24 m: how many get across, of sixty')
+  for (const keen of [0.35, 0.5, 0.75, 1]) {
+    const w: World = { ...flat, rails: [{ id: 'wire', kind: 'wire', keen, reach: 2, points: [[2, 9, 0], [26, 9, 0]] }] }
+    const cells: string[] = []
+    for (const [who, delay, at] of [['W alone', 0, 9], ['beginner', 27, 0.2], ['average', 14, 0.13]] as const) {
+      let [over, wobbles] = [0, 0]
+      for (let seed = 1; seed <= 60; seed++) {
+        const s = create(w, { seed, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+        s.ride.at = [2, 9, 0]
+        s.ride.v = 3
+        const seen: number[] = []
+        let steer = 0
+        for (let i = 0; i < 1200 && !s.fall; i++) {
+          const r = s.ride as Wheel
+          seen.push(r.lean)
+          const lean = seen[Math.max(0, seen.length - 1 - delay)]!
+          steer = Math.abs(lean) > at ? -Math.sign(lean) : Math.abs(lean) < at * 0.4 ? 0 : steer
+          step(w, s, { drive: 1, lean: steer })
+          if (s.moments.at(-1)?.kind === 'off') { over++; break }
+        }
+        wobbles += s.moments.filter((m) => m.kind === 'wobble').length
+      }
+      cells.push(`${who} ${over} (${f1(wobbles / 60)} wobbles)`.padEnd(30))
+    }
+    row(`keen ${keen}`, cells.join(''))
+  }
+}
