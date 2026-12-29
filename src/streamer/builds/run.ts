@@ -1,6 +1,6 @@
 import { inPicture, type Camera } from './camera'
 import { CARDS, STOPS } from './content'
-import { DT, GRAVITY, configOf, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { DT, GRAVITY, configOf, crossLine, end, glimpse, has, moment, on, toast } from './core'
 import { fuelPercent, shows } from './hudText'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
 import { pictureCamera } from './picture'
@@ -14,8 +14,8 @@ export function stepRun(s: DriveState, prev: Vec3): void {
   const cfg = configOf(s)
   const car = s.car
   const goal = cfg.goal
-  if (goal.kind === 'score' && s.score >= goal.target) reachGoal(s)
-  if (goal.kind === 'distance' && car.pos[2] - s.startZ >= goal.target) reachGoal(s)
+  if (goal.kind === 'score' && s.score >= goal.target) crossLine(s)
+  if (goal.kind === 'distance' && car.pos[2] - s.startZ >= goal.target) crossLine(s)
   if (has(s, 'track')) gates(s, prev)
   if (has(s, 'wagon')) supplies(s)
   if (has(s, 'storm')) storm(s)
@@ -63,7 +63,7 @@ function gates(s: DriveState, prev: Vec3): void {
       s.lap.next = 0
       s.lap.passed = 0
       s.lap.startT = s.t
-      if (configOf(s).goal.kind === 'lap') reachGoal(s)
+      if (configOf(s).goal.kind === 'lap') crossLine(s)
       else {
         s.score += 500
         toast(s, 'LAP +500')
@@ -179,7 +179,7 @@ function stops(s: DriveState): void {
   const goal = configOf(s).goal
   if (goal.kind === 'stops' && st.reached >= goal.count) {
     toast(s, 'You made it')
-    reachGoal(s)
+    crossLine(s)
     return
   }
   const card = st.cards[i]

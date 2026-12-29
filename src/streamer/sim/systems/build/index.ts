@@ -7,6 +7,7 @@ import {
   CAR_FEATURES,
   FEATURES,
   FEATURE_IDS,
+  ISLAND,
   MOUSE_FEATURES,
   PIVOT,
   PLAYABLE_BUGS,
@@ -14,13 +15,14 @@ import {
   TIERS,
   bugsThatCanShow,
   buildOfTier,
+  onWorld,
   tierAt,
 } from '../../../builds'
-import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, Carried, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
+import { bump, feedAudience, newRound, openMoment, viewerBurst } from '../audience'
 import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
@@ -67,7 +69,9 @@ export const buildSystem: System = {
       playtest: null,
       lastTest: null,
       played: [],
-      finished: [],
+      reached: {},
+      hats: [],
+      stood: null,
       arrival: null,
       opened: 0,
       launch: null,
@@ -327,7 +331,7 @@ export function fixKnown(s: GameState, f: FeatureId): { fixed: BugId[]; back: Bu
 // ---------- tiers ----------
 
 /**
- * "new idea. delete everything." The mouse has arrived and the car games go, with every open bug in them: the cleanest
+ * "new idea. delete everything." The mouse gets a cheese and the car games go, with every open bug in them: the cleanest
  * code is deleted code. A playtest of one ends there, mid-drive: there is no game under it any more, nothing in it to
  * file. What was still to build of them counts as built, so the project's points still add up to all of them. Returns
  * how many bugs went.
@@ -355,6 +359,7 @@ function tierUp(s: GameState, tier: Tier): void {
   const from = shownTier(s)
   b.arrival = { tier, from, closed: b.arrival?.closed ?? 0, at: null }
   b.tier = tier
+  b.stood = null
   b.today.tierTo = tier
   emit(s, { type: 'build/tier', tier })
   if (pivot) {
@@ -421,6 +426,9 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   fall: -1,
   save: 1,
   thunk: 1,
+  hat: 1,
+  place: 1,
+  wow: 1,
 }
 
 function playtestMoment(s: GameState, m: DriveMoment): void {
@@ -433,9 +441,11 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
   const size = clamp(m.weight, 1, 5)
-  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : undefined
+  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : m.kind === 'place' ? m.file : undefined
   const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
   if (m.kind === 'fall') s.build.run.fall = Math.max(s.build.run.fall, m.metres)
+  if (m.kind === 'hat' && !s.build.hats.includes(m.hat)) s.build.hats.push(m.hat)
+  if (m.kind === 'place' && pt.tier >= PIVOT) s.build.stood = m.at
   const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size)
@@ -463,7 +473,20 @@ export function stampable(s: GameState, tier: Tier): FeatureId[] {
 
 /** What the Roblox window starts the drive of a playtest with: its build, seed and bugs, and what a goal stamps now. */
 export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
-  return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier) }
+  return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier), ...carried(s, pt.tier) }
+}
+
+/**
+ * What the run brings into its game: which round it is; and on the island his hats, where he goes on, and which places are in
+ * colour. MOUSE GAME (1) begins grey, each feature tested paints one place more, and 1.0 has them all.
+ */
+export function carried(s: GameState, tier: Tier): Carried {
+  const { reached, hats, stood, features } = s.build
+  const level = reached[tier] ?? 0
+  if (tier < PIVOT) return { level }
+  const n = tier === TIERS.at(-1)!.tier ? ISLAND.length : MOUSE_FEATURES.filter((f) => features[f].stamped).length
+  const finish = Object.fromEntries(ISLAND.map((place, i) => [place, i < n ? 1 : 0]))
+  return { level, hats: [...hats], at: stood, finish: { ...finish, ring: Math.min(1, n / ISLAND.length) } }
 }
 
 /** The report Esc would hand in now, from what the playtest's moments have told the sim. */
@@ -535,8 +558,12 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     at: s.clock.sec,
   }
   emit(s, { type: 'build/report', found, stamped, back, ended })
-  const first = r.goalReached && !b.finished.includes(pt.tier)
-  if (first) b.finished.push(pt.tier)
+  const first = r.goalReached && !b.reached[pt.tier]
+  if (r.goalReached) {
+    b.reached[pt.tier] = (b.reached[pt.tier] ?? 0) + 1
+    if (pt.tier >= PIVOT) b.stood = null
+    if (onWorld(pt.tier)) newRound(s)
+  }
   if ((first || b.lastTest.ships) && robloxOnAir(s)) light(s, 'happy', 'finish')
   feed(s)
 }

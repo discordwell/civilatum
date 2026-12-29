@@ -5,13 +5,13 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, buildOfTier, reportable } from '../../../builds'
+import { BUGS, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
+import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -44,7 +44,7 @@ const BUG_SAY = 'BUG. {bug}'
 function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = shownTier(s)
-  const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
+  const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
       <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} onReport={() => setRun((r) => r + 1)} />
@@ -104,7 +104,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (!keys) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
-      const packing = view.current?.state().phase === 'pack'
+      const packing = view.current?.state()?.phase === 'pack'
       if (e.key === 'Escape' || (e.key === 'Tab' && packing)) {
         e.stopPropagation()
         e.preventDefault()
@@ -128,6 +128,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   }, [asks])
   const d = view.current?.state()
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
+  // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
+  const { arrival } = s.build
+  const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
   return (
     <div
       className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
@@ -170,9 +173,10 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
           ) : (
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
-          {/* There with the pointer, or while Alt is held. */}
-          <button className="stop" onClick={() => view.current?.quit()}>
-            <kbd className="sm-cap">Esc</kbd>Stop
+          {/* There with the pointer, or while Alt is held; and by itself when something waits for it. */}
+          <button className={waits ? 'waits' : 'stop'} onClick={() => view.current?.quit()}>
+            <kbd className="sm-cap">Esc</kbd>
+            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : 'Stop'}
           </button>
         </div>
       )}

@@ -11,6 +11,7 @@
 // - Short: an honest answer or a bluff fits one row of the card (about 38 letters), a misheard one two.
 // - A line is true whenever it can come: `on` names the builds it speaks of, `needs` the rest.
 // - Nobody real is talked about, no company and no product. Claude is the one in the terminal, and he is doing his best.
+import { ENGINE } from '../builds/ladder'
 import type { BuildId } from '../builds/types'
 import type { AskAbout, LineNeed } from './chat'
 
@@ -36,6 +37,8 @@ export type Want = 'gacha' | 'deadwatch' | 'roblox' | 'terminal' | 'cam' | 'bet'
 
 const CARS: readonly BuildId[] = ['carGame', 'coneRally', 'flipLot', 'lastExit']
 const MICE: readonly BuildId[] = ['mouseGame', 'bigCheeseBeta', 'bigCheese']
+/** The builds one sees him in: the car games too, once they are on the open world's engine. */
+const HIM: readonly BuildId[] = (Object.keys(ENGINE) as BuildId[]).filter((b) => MICE.includes(b) || ENGINE[b] === 'world')
 /** The builds with the Heap in them. */
 const HEAP: readonly BuildId[] = ['bigCheeseBeta', 'bigCheese']
 
@@ -712,7 +715,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
 
     // The mouse.
     {
-      text: 'why is it a mouse', keys: 'mouse hand idea', on: MICE,
+      text: 'why is it a mouse', keys: 'mouse hand idea', on: HIM,
       honest: ['I had a mouse in my hand', 'so that was the meeting'],
       bluff: ['months of research', 'u googled cheese'],
       misheard: ['a house? look again. it has whiskers', 'MOUSE', 'look again. it has whiskers'],
@@ -730,7 +733,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ["can the moose meet the geese? I'll ask. no promises", 'the MOUSE. but keep me posted', 'ill ask. no promises'],
     },
     {
-      text: 'whats his name', keys: 'name mouse dennis', on: MICE,
+      text: 'whats his name', keys: 'name mouse dennis', on: HIM,
       honest: ['mouse', 'beautiful'],
       bluff: ["he hasn't told me", 'ASK him'],
       misheard: ["what's his game? I don't trust him either", 'who dont u trust. the MOUSE?', 'i dont trust him either'],
@@ -748,7 +751,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['hamlet? I know that one. he dies', 'THE MOUSE DIES??', 'i know that one. he dies'],
     },
     {
-      text: 'is the mouse happy', keys: 'happy yes mouse no', on: MICE,
+      text: 'is the mouse happy', keys: 'happy yes mouse no', on: HIM,
       honest: ['look at him. he has no idea', 'goals'],
       bluff: ["he's a professional", 'so no'],
       misheard: ["is my spouse happy? I'd have to meet them", 'MOUSE', 'id have to meet them'],
@@ -790,7 +793,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['a hunk? stop. ...go on', 'THUNK. THUNK', 'stop. go on'],
     },
     {
-      text: 'is it a hamster', keys: 'mouse hamster no', on: MICE,
+      text: 'is it a hamster', keys: 'mouse hamster no', on: HIM,
       honest: ['mouse', 'hamster. ok'],
       bluff: ["it's whatever you believe", 'horse'],
       misheard: ["a gangster? he's two inches tall", 'HAMSTER', 'hes two inches tall'],
