@@ -142,6 +142,11 @@ export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
 // The bonnet and cushions meet at 1.85. Open on the camera side. The raised roof clears a standing rider.
 export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   carWheels(s, f, 2.64, 1.655)
+  estateBody(s, f, rolling)
+  cabin(s, f, rolling)
+}
+
+export function estateBody(s: Sink, f = WORLD, rolling = 0) {
   block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, 1)
   if (!rolling) block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
   for (const k of sides) {
@@ -153,6 +158,9 @@ export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   }
   box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
   for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
+}
+
+function cabin(s: Sink, f: Frame, rolling: number) {
   // The rolling version needs the full width between the seat backs and the open side.
   const extra = rolling ? 0.8 : 0
   const wall = at(f, [0, 0, -extra])
