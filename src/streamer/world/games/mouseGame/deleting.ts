@@ -72,6 +72,8 @@ export function step(r: Rules, s: State, input: Input): void {
     if (d.words === TAKES.length + PUTS.length) cuts(r, d, s, c, t)
     rolling(d, c)
     limits(d, c)
+    // Once there is no wheel left to pull, it finds back to the middle, or he would miss the ramp.
+    if (!left(d, 'wheel1') && Math.abs(input.lean ?? 0) < 0.1) c.yaw += clamp(wrap(Math.atan2(c.at[2] - MID, 14) - c.yaw) * 0.05, -0.011, 0.011)
     if (t > 3.4) shovel(s, c)
     c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim'), motor: left(d, 'shell') }
     if (d.cut === CUTS.length) {
