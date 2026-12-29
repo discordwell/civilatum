@@ -33,7 +33,7 @@ export function gustOf(s: State, late = 0): Gust {
 
 /** It pushes him. As soon as he lies in it he lets go of everything, and shows you. */
 function blown(s: State, r: Wheel, side: number, k: number, road: number): void {
-  shove(s, r, side, k)
+  shove(s, r, side, k, { tips: 0.7, slides: 0.85 })
   r.v -= (Math.min(1, k) * T.brakes * Math.max(0, r.v - 4)) / 60 / 2
   const lies = k > 0.4 && r.lean * side < -0.2 && !r.air && !s.fall
   // Lying in it he goes the way the road goes.
