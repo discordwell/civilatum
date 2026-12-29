@@ -226,11 +226,11 @@ export const AUDIENCE = {
    * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, where chat has all but left,
    * times what is on. The people who left come home for Deadwatch, half as many for anything else and hardly any for a
    * slot machine. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
-   * do that"; (user, 2026-12-21) "Gacha is good when you have money and an audience". Idle, autopiloted, silent or
-   * absent streams win none back.
+   * do that"; (user, 2026-12-21) "Gacha is good when you have money and an audience". Idle, autopiloted and
+   * absent streams win none back, and a silent one few.
    */
   comebackRate: 0.0065,
-  comebackFrom: 22,
+  comebackFrom: 12, // 22 until 2026-12-29: whoever shoots and says nothing holds chat at 25 to 30 and won next to nobody back
   comebackElse: 0.5,
   comebackGacha: 0.15,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */

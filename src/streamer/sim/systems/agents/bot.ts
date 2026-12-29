@@ -254,8 +254,10 @@ export const moneyHolds = (s: GameState, c: Coder): boolean =>
 export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   const b = s.build
   if (b.playtest || s.clock.sec - c.lastPlay < gap || b.points <= 0) return false
-  // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits. The climb's cap
-  // is there for the slowest beginner: most are over in a third of it.
+  // With too little of the day left for all of it, it waits. A person need not: what a test has found by midnight counts, and
+  // with every bug reported he lets go. So the last days of a scripted run are longer than his (`quits` in
+  // scripts/balance/streamer-players.ts plays them as he would). The climb's cap is there for the slowest beginner: most are
+  // over in a third of it.
   const cfg = buildOfTier(b.tier)
   const sec = lasts(b.tier)
   if (CLOCK.liveSec - s.clock.sec < (isMouse(cfg) && !onWorld(b.tier) ? sec / 2 : sec + 10)) return false
