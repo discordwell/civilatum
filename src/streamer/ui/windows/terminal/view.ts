@@ -10,7 +10,7 @@ import {
   showingTurn,
   termOf,
 } from '../../../sim/systems/agents'
-import type { Line, PromptLine, Terminal } from '../../../sim/systems/agents/types'
+import type { Line, PromptLine, Slip as SlipOf, Terminal } from '../../../sim/systems/agents/types'
 import { shownOn } from '../../../sim/systems/desk'
 import type { Action, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
@@ -106,9 +106,9 @@ export function lastSaid(t: Terminal): Line {
 }
 
 /** What he has just allowed himself, once his stamp has come down on it. */
-export const slipOf = (s: GameState, t: Terminal): string | null => {
+export const slipOf = (s: GameState, t: Terminal): SlipOf | null => {
   const sec = t.slip ? s.clock.sec - t.slip.at : -1
-  return sec >= 0.5 && sec < AGENTS.slipSec ? t.slip!.text : null
+  return sec >= 0.5 && sec < AGENTS.slipSec ? t.slip! : null
 }
 
 /** Enter sends the prompt now, and interrupts nothing. */

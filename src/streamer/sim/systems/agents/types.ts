@@ -95,6 +95,7 @@ export interface Trust {
 /** What he has just allowed himself, as his card says it for AGENTS.slipSec. */
 export interface Slip {
   text: string
+  sum?: number // dollars it brought, or cost
   at: number // clock sec
 }
 
