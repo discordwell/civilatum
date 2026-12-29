@@ -71,6 +71,27 @@ it('each is over within a minute whatever he says to it, and leaves no blank in 
     }
 })
 
+// An office meeting went on through his run of nine, and chat spoke of Martin and of nothing else (2026-12-29).
+it('from three in a row against Gamblor on it waits, chat is with him, and it goes on once the run is over', () => {
+  const s = morning()
+  dispatch(s, { type: 'desk/show', pane: 'gacha' })
+  begin(s, 'meeting')
+  const call = (right: boolean): number => {
+    for (let t = 0; t < 1.2; t += TICK_SEC) step(s, TICK_SEC)
+    const { side } = s.gacha.machine.tell
+    const [at, line] = [s.happening.on!.t, s.chat.log.at(-1)?.id ?? 0]
+    dispatch(s, { type: 'gacha/call', side: right ? side : side > 0 ? -1 : 1 })
+    while (s.gacha.machine.balls.length > 0) step(s, TICK_SEC)
+    if (s.gacha.duel.run > 3) expect(s.chat.log.some((l) => l.id > line)).toBe(true)
+    return s.happening.on!.t - at
+  }
+  expect([call(true), call(true)].every((t) => t > 1)).toBe(true)
+  call(true)
+  expect([call(true), call(true), call(false)]).toEqual([0, 0, 0])
+  for (let t = 0; t < 4; t += TICK_SEC) step(s, TICK_SEC)
+  expect(call(true)).toBeGreaterThan(1)
+})
+
 // He typed "welcome everybody" as the alert came, and read "HE DOES NOT SPEAK" (2026-12-29).
 it('whoever speaks as it comes is answered at once, and nothing of their coming is left out', () => {
   for (const kind of HAPPENINGS) {

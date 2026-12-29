@@ -12,21 +12,34 @@ function tear(x: number, s: number): Path2D {
   return hole
 }
 
-function alibi(c: Pen): void {
+const NOT_ME = 'M0 .265 L.02 .01 L.17 .254 L.18 .013 ' +
+  'M.32 .006 C.184 .006 .2 .271 .294 .273 C.406 .277 .443 .003 .32 .006Z ' +
+  'M.447 .021 L.64 .004 M.543 .018 L.549 .245 ' +
+  'M.769 .242 L.791 -.015 L.913 .159 L.99 -.001 L1.022 .24 ' +
+  'M1.211 0 L1.092 .012 L1.085 .242 L1.224 .227 M1.09 .124 L1.186 .103'
+const STILL = 'M.187 .03 C.12 -.024 .01 .008 .02 .078 C.03 .148 .185 .118 .19 .196 C.19 .286 .05 .276 -.003 .216 ' +
+  'M.26 .016 L.45 .001 M.352 .012 L.361 .25 M.529 .008 L.54 .247 M.64 .001 L.651 .243 L.79 .233 M.868 -.003 L.882 .236 L1.02 .224'
+
+function marker(c: Pen, words: string, x: number, y: number, turn: number): void {
   c.save()
-  c.translate(-0.59, -0.944)
-  c.rotate(0.059)
-  const marker = 'M0 .265 L.02 .01 L.17 .254 L.18 .013 ' +
-    'M.32 .006 C.184 .006 .2 .271 .294 .273 C.406 .277 .443 .003 .32 .006Z ' +
-    'M.447 .021 L.64 .004 M.543 .018 L.549 .245 ' +
-    'M.769 .242 L.791 -.015 L.913 .159 L.99 -.001 L1.022 .24 ' +
-    'M1.211 0 L1.092 .012 L1.085 .242 L1.224 .227 M1.09 .124 L1.186 .103'
-  stroke(c, marker, 0.049, '#481e2a')
-  stroke(c, 'M.79 .325 L1.274 .268', 0.036, '#481e2a')
+  c.translate(x, y)
+  c.rotate(turn)
+  stroke(c, words, 0.049, '#481e2a')
   c.restore()
 }
 
-export const bag: Wear['bag'] = (c, { hop }) => {
+function alibi(c: Pen): void {
+  marker(c, NOT_ME, -0.59, -0.944, 0.059)
+  marker(c, 'M.79 .325 L1.274 .268', -0.59, -0.944, 0.059)
+}
+
+// It is on the back as well, for whoever asks from there.
+function alibiBehind(c: Pen): void {
+  marker(c, STILL, -0.49, -0.86, -0.02)
+  marker(c, NOT_ME, -0.6, -0.45, 0.03)
+}
+
+export const bag: Wear['bag'] = (c, { hop, behind }) => {
   c.save()
   c.lineJoin = c.lineCap = 'round'
   const top = -1.216 + Math.max(0, -hop) * 0.065
@@ -35,7 +48,7 @@ export const bag: Wear['bag'] = (c, { hop }) => {
     'L-.41 .136 L-.426 .107 L-.525 .12 L-.62 .057 L-.715 .126 L-.78 .094 L-.93 .208 L-1.106 .135'
   const sheet = new Path2D(`M-1.034 ${top} L.823 -1.146 L1.057 -1.07 L1.094 .21 ${bottom} L-1.05 -.73Z`)
   const paper = new Path2D(sheet)
-  const holes = [tear(-0.33, -1), tear(0.33, 1)]
+  const holes = behind ? [] : [tear(-0.33, -1), tear(0.33, 1)]
   for (const hole of holes) paper.addPath(hole)
   c.fillStyle = wash(c, top, 0.23, '#dfa469', '#ffd48d', '#e69a4d', '#bc6436')
   c.fill(paper, 'evenodd')
@@ -52,10 +65,13 @@ export const bag: Wear['bag'] = (c, { hop }) => {
   shape(c, 'M-1.101 -.76 L-.86 -.55 L-1.075 -.275Z M-.85 -.47 L-1.092 .105 L-.874 -.102Z', '#ffbb67', 0)
   stroke(c, 'M-.971 -1.112 L.752 -1.06 L.82 -1.124 M-.669 -1.095 L-.831 -.901 L-.984 -1.094', 0.026, '#ab623c')
   stroke(c, 'M-.738 -1.056 L.48 -1.013 M-.81 -.83 L-.758 -.54', 0.026, '#ffe4a8')
-  shape(c, 'M-.538 -.463 L-.711 -.694 L-.628 -.413 L-.765 -.343 L-.59 -.335Z ' +
-    'M.58 -.359 L.786 -.488 L.669 -.319 L.824 -.173 L.595 -.236Z M-.051 -.391 L0 -.566 L.033 -.21Z',
-    '#a54e32', 0)
-  alibi(c)
+  if (behind) alibiBehind(c)
+  else {
+    shape(c, 'M-.538 -.463 L-.711 -.694 L-.628 -.413 L-.765 -.343 L-.59 -.335Z ' +
+      'M.58 -.359 L.786 -.488 L.669 -.319 L.824 -.173 L.595 -.236Z M-.051 -.391 L0 -.566 L.033 -.21Z',
+      '#a54e32', 0)
+    alibi(c)
+  }
   for (const hole of holes) {
     stroke(c, hole, 0.109, '#ffda94')
     stroke(c, hole, 0.066, '#562135')

@@ -58,6 +58,7 @@ function begin(bugs: readonly BugId[], input: PlaytestInput, { game, w, create }
   const s = create(w, { seed: input.seed, bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
   if (input.names) s.names = [...input.names]
   if (input.unasked) s.unasked = { n: input.unasked }
+  s.finish = input.finish
   s.game = game.begin(s, w, input.level ?? 0, input.memory)
   return s
 }

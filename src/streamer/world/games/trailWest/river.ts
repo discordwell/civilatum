@@ -32,11 +32,12 @@ export function river(r: Run, s: State, key: Required<Input>): boolean {
   const c = s.ride as Car
   const f = r.float
   const lean = f.round ? 0 : key.lean
+  if (lean) r.leans = true
   const pull = crew(r.pegs, lean, r.buffers?.who) + cargo(r, f.a)
   if (r.buffers && --r.buffers.left <= 0) r.buffers = null
   // Nobody gets up in the middle of it.
   const jump = key.jump || (!!r.bridge?.done && r.tower.length > 0 && f.d < BRIDGE.d + BRIDGE.to)
-  const turns = floats(f, { ...key, lean, jump }, Math.max(1, r.tower.length), pull, r.round.crew, r.round.flow - (r.goods?.what === 'anvil' ? 0.7 : 0), r.round.wave, (e) => felt(r, s, c, e))
+  const turns = floats(f, { ...key, lean, jump }, Math.max(1, r.tower.length), pull, r.round.crew, r.round.flow - (r.goods?.what === 'anvil' ? 0.7 : 0), r.round.wave, (e) => felt(r, s, c, e), r.level === 0)
   sway(r, f.a, turns)
   // Whoever stands near enough gets on.
   if (!f.round) r.oxen.forEach((o, i) => {

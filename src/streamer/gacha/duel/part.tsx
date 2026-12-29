@@ -1,10 +1,11 @@
 // What Gamblor does to whoever calls his balls, piece by piece and alive: ?game=streamer&only=gacha-duel.
 // show=faces (all of them, still) or one of shades, back, sweat, wipe, moustache, wig, bag, shutter, banner; r=<px>,<px> how large he is
-// (125 fills a stream, 88 is half of one, 58 a third); at=<sec> holds that second.
+// (125 fills a stream, 88 is half of one, 58 a third); at=<sec> holds that second; closed=<n> (with back): who he is.
 import { useEffect, useRef } from 'react'
 import { drawHost, posed } from '../host'
 import type { Feel } from '../host'
 import { body } from '../bigwinFace'
+import { GUISES, fromBehind, newDress } from './dress'
 import { shop, wear } from './draw'
 import type { Way } from './wear'
 import '@fontsource-variable/archivo/wdth.css'
@@ -26,7 +27,7 @@ function piece(c: CanvasRenderingContext2D, show: string, t: number): void {
   const hop = Math.sin(t * 5) * Math.exp(-(t % 3)) * 0.9
   if (show === 'shades') wear.shades(c, { on: Math.min(1, t / 0.35), glint: k > 0 ? side : 0, flash: k, t })
   if (show === 'back') body(c, 0, false)
-  if (show === 'back') wear.back(c, { point: side, out: k, crossed: lies, t })
+  if (show === 'back') fromBehind(c, { ...newDress(), turn: 1, guise: GUISES[Number(new URLSearchParams(location.search).get('closed') ?? 0)] ?? 'bag' }, { shown: { way: side, much: k, lies }, hop, t })
   if (show === 'sweat') wear.sweat(c, { much: Math.min(1, t / 4), t })
   if (show === 'wipe') wear.wipe(c, { k: u, t })
   if (show === 'moustache') wear.moustache(c, { hop, t })

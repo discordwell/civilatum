@@ -6,6 +6,7 @@ import { BIG_WIN_SEC, TIERS, clearBox } from './bigwin'
 import type { BigWin, Box } from './bigwin'
 import { paintBigWin } from './bigwinDraw'
 import { bigWinScore } from './bigwinSound'
+import type { Guise } from './duel/dress'
 
 /** Sounds are handed to the audio clock this far ahead. */
 const AHEAD_SEC = 0.12
@@ -21,6 +22,8 @@ export interface BigWinProps {
   from: () => { x: number; y: number } | null
   audio?: Out | null
   still: boolean
+  /** Who he says he is today. */
+  guise?: Guise
   onSlam: (px: number, ms: number) => void
 }
 
@@ -60,7 +63,7 @@ export function BigWinShow(props: BigWinProps) {
       if (t >= 0 && t < BIG_WIN_SEC && from && w > 40 && h > 40) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         const words = clearBox(inner, h, p.cover)
-        paintBigWin(ctx, { w, h, dpr, words: { ...words, x: words.x + left }, from: { x: from.x + left, y: from.y }, still: p.still }, win, t)
+        paintBigWin(ctx, { w, h, dpr, words: { ...words, x: words.x + left }, from: { x: from.x + left, y: from.y }, still: p.still, guise: p.guise }, win, t)
       }
       for (const [i, tier] of tiers.entries()) if (last >= 0 && last < tier.at && t >= tier.at) p.onSlam(4 + i * 2, 260 + i * 80)
       last = t

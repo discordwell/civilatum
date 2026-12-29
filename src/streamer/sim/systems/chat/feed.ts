@@ -535,7 +535,11 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
-  if (stage?.written) return
+  if (stage?.written) {
+    // What nobody got to say meanwhile is old news when it is over.
+    c.echoes = c.echoes.filter((e) => toHim(e) || e.re || e.at > now)
+    return
+  }
 
   if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
     c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)

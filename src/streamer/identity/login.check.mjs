@@ -16,7 +16,7 @@ const check = (ok, what, seen) => {
 }
 
 const browser = await chromium.launch({
-  channel: 'chrome',
+  executablePath: process.env.CHROME_BIN,
   headless: true,
   args: ['--mute-audio'],
 })

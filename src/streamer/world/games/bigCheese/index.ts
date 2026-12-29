@@ -4,10 +4,10 @@ import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
 import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
-import { mul, turned } from '../../../deadwatch/ending/mesh'
+import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
 import { cheer } from '../../isle/finds'
-import type { Game } from '../../types'
+import type { Game, Shot, State } from '../../types'
 import * as last from './endview'
 import { inShaft } from './end'
 import * as oddly from './oddview'
@@ -15,6 +15,8 @@ import { Over } from './Over'
 import * as opening from '../../places/plate/opening'
 import * as painting from './paint'
 import * as rounds from './rounds'
+import { mountain } from '../../places/plate/green'
+import { bubble, toEye } from '../../isle/bubble'
 import { begin, bot, esc, FLAG, input, keep, key, marks, showing, step, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
@@ -43,6 +45,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     if (r.end) last.draw(r.end, sink, s, w, shot)
     painting.draw(r.paint, sink, s, w, shot)
     rounds.draw(sink, s, w, shot, r.level)
+    if (r.up && !s.fall && !s.held) thinks(sink, s, shot, s.tick - r.up)
     if (!beta || Math.hypot(FLAG[0] - shot.at[0], FLAG[2] - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0
     // Large and in colour, whatever the mountain still is.
@@ -57,6 +60,13 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   showing,
   Over,
 })
+/** Whoever has come out of the sky has not been past the one at the title that wants up the mountain ("Goal? Nobody says", two newcomers, 2026-12-29). */
+function thinks(sink: Sink, s: State, shot: Shot, t: number): void {
+  const show = Math.min(1, (t - 50) / 14, (320 - t) / 10)
+  const [x, y, z] = s.ride.at
+  // Beside his head: over it are his hats.
+  if (show > 0) kept(sink, () => bubble(sink, add([x, y + 2, z], toEye([x, y, z], shot).x, 1.5), shot, mountain, show, s.tick / 60, 0.8))
+}
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
 export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }
 export const bigCheeseBeta: Game<Rules> = { ...game(true), id: 'bigCheeseBeta', title: 'Big Cheese (beta)', goal: (r) => one(r.flag > 0) }

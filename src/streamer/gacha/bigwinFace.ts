@@ -17,6 +17,8 @@ export interface Ball {
   t: number
   squash: number
   crown: boolean
+  /** What he has on over it, in his own units. */
+  wears?: (c: CanvasRenderingContext2D) => void
 }
 
 export const dot = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry = rx) => {
@@ -36,6 +38,7 @@ export function drawFace(c: CanvasRenderingContext2D, b: Ball): void {
   body(c, b.mood === 'puffed' ? 1 : 0, b.mood !== 'scream')
   if (b.crown) crown(c)
   FACES[b.mood](c, b.t)
+  b.wears?.(c)
   c.restore()
 }
 

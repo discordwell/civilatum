@@ -102,6 +102,8 @@ export interface Splash { tick: number; at: V3; big: number }
 
 export interface Run {
   level: number
+  /** He has made them lean once, on the water. */
+  leans?: boolean
   /** The keys as he holds them; the engine gets others (road.ts pulled). */
   key: Required<Input>
   /** What is new this time (rounds.ts). */

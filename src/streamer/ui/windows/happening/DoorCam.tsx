@@ -156,12 +156,12 @@ const card = (
   <g transform="rotate(-3 130 95)">
     <path fill="#fffdf4" d="M16 14H244V178H16Z" />
     <g stroke="none" fontWeight="800">
-      <text x="30" y="46" fontSize="17" fontWeight="900">SORRY WE MISSED YOU</text>
+      <text x="30" y="46" fontSize="17" fontWeight="900" textLength="198" lengthAdjust="spacingAndGlyphs">SORRY WE MISSED YOU</text>
       <text x="30" y="72" fontSize="16">You were</text>
       <text x="58" y="98" fontSize="18">out</text>
       <text x="58" y="124" fontSize="18">asleep</text>
       <text x="58" y="150" fontSize="18">live</text>
-      <text x="96" y="150" fontSize="13.5" fill="#31508f">(we could hear you)</text>
+      <text x="98" y="150" fontSize="13.5" fill="#31508f" textLength="130" lengthAdjust="spacingAndGlyphs">(we could hear you)</text>
     </g>
     <path fill="none" strokeWidth="3" d="M32 84H48V100H32ZM32 110H48V126H32ZM32 136H48V152H32Z" />
     <path fill="none" stroke="#d8433a" strokeWidth="6" d="M30 134L51 154M51 134L30 154" />

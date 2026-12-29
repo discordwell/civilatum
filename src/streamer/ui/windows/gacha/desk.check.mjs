@@ -5,7 +5,7 @@
 import { chromium } from 'playwright-core'
 
 const base = `${process.argv[2] ?? 'http://localhost:5421/'}?game=streamer&fixture=midRun&voice=fake&speech=fake&camera=fake`
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e)))

@@ -96,10 +96,16 @@ function point(c: Pen, crossed: boolean, extend: number): void {
     WHITE, 0.05)
 }
 
-export const back: Wear['back'] = (c, { point: side, out, crossed, t }) => {
+export const sticker: Wear['sticker'] = (c, { t }) => {
   c.save()
   c.lineCap = c.lineJoin = 'round'
   price(c, t)
+  c.restore()
+}
+
+export const hands: Wear['hands'] = (c, { point: side, out, crossed, t }) => {
+  c.save()
+  c.lineCap = c.lineJoin = 'round'
   const reach = side ? ease(out, 0.04, 0.86) : 0
   c.translate(Math.sin(t * 5) * 0.023 * (1 - reach), Math.sin(t * 6) * 0.025)
   spot(c, -side * reach * 0.22, 0.7, 0.37 - reach * 0.1, 0.105, '#bc373f4d')

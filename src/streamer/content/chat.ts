@@ -1891,8 +1891,14 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   },
 }
 
+/** A later playtest of Big Cheese begins in the sky, over a place he has not been to. */
+const SPAWN = [
+  'WHY DOES IT START UP THERE', 'who put the spawn in the sky', 'HE SPAWNED IN THE SKY', 'claude is the start supposed to be there', 'is that a parachute or his tail',
+  'the cheese is going to land on him', 'new game first thing u do is fall', 'you can see the whole trash from here', 'FLAP', 'aim for something soft',
+]
 /** The seven acts of the way up the mountain: as he comes into one, and as it throws him off. */
-export const WAY_CHAT: Readonly<Record<ActId, { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+export const WAY_CHAT: Readonly<Record<ActId | 'spawn', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+  spawn: { comes: SPAWN, falls: SPAWN },
   crooked: {
     comes: ['THE ROAD IS CROOKED', 'is my monitor tilted', 'who put a brick under that', 'follow the marbles', 'my kitchen table does this'],
     falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN'],

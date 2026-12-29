@@ -137,7 +137,7 @@ down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way 
 the 40,000 fans a channel starts with, the people who left come back to a stream chat likes well enough
 (`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
 of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
-together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
+together: Deadwatch left idle or on autopilot wins none back, a silent stream few, and talking alone none.
 That climb leads to the critical audience, about 34,500 fans, where an ordinary stream's income pays for one terminal
 again.
 
@@ -430,7 +430,10 @@ the family hang out of the windows on the side to steer to and scream it. The st
 Grandma has a handbag. P is the pause. Rounds: evening, with a piano at night, with a cake, and home again after the storm.
 
 Big Cheese opens on its title, in letters as tall as a house, until you press anything; then you roll through it, and the whole island
-lies there. Nobody has to do anything on it:
+lies there. That is each build's first playtest. Every later one begins in the sky, over a place that has its colour and that you have not been
+to: six seconds of falling, and the keys steer. If it got the colour since you last played, it is still grey, and the bucket comes as you land.
+1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
+Nobody has to do anything on the island:
 
 - **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
@@ -499,12 +502,12 @@ wrong one brings the number down through the pegs. The more in a row, the more h
 sunglasses, and the glass that flashes is the side; from five his back, where a hand points and crossed fingers lie; from seven he
 sweats and his eyes dart, and the last look counts. At ten he closes the shop: the shutter comes down, CLOSED, GO HOME, the light is
 green, and seven seconds later he stands there under new management, with a moustache, after the next time with a wig, then with a
-paper bag over his head, for the rest of the day. No sentence of the game says any of this. Chat does (`content/duel.ts`,
+paper bag over his head, for the rest of the day, in a big win and on his card in the work row too. No sentence of the game says any of this. Chat does (`content/duel.ts`,
 `chat/calls.ts`): it shouts both sides before each ball, has theories, and somebody notices what he does, once a day, right after it
 has cost a ball, until the player plainly knows. At eight in a row chat holds its breath. With a microphone LEFT or RIGHT said aloud
-calls too. Nothing but a wrong call ends a run: it waits through ten balls dropped at once, a light, a question, a reload. A lesson
-of day 1 waits for its end. While somebody calls, Claude holds the lever still, till five seconds after the last ball. The two arrows
-stand beside his face for the first ten calls, then with Alt held.
+calls too. A call just before the last ball is down is kept till it is. Nothing but a wrong call ends a run: it waits through ten balls dropped at once, a light, a question, a reload. A lesson
+of day 1 and whatever else the day has in store wait for its end, and three seconds more. While somebody calls, Claude holds the lever still, till five seconds after the last ball. The two arrows
+stand beside his brows for the first ten calls, then with Alt held.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -1160,6 +1163,9 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,b
 guest's
 visit brings against the same stretch without them, what Claude Auto-Spin loses, and how long chat is nearly gone.
 
+`scripts/balance/streamer-hold.ts` leaves a stream alone: what a thing on it holds by itself, with a key at each question, or with
+a line now and then, and how far the Claudes who need not ask get meanwhile.
+
 `docs/BALANCE.md`, section "Streamer Mode", says how money and interest work, and has the runs' results.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
@@ -1200,6 +1206,8 @@ course and the seeds it plays them with each bug on, with any two, or with the o
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 
+Every script here starts Playwright's own browser, or the one `CHROME_BIN` names, and never the Chrome you use yourself. Only on-device speech
+(`senses/speech/bench`, `ui/senses/bench`) needs Google Chrome itself: name it in `CHROME_BIN` for those.
 A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fake a microphone and a camera from files:
 
 ```

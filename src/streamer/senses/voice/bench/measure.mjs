@@ -28,7 +28,7 @@ async function runOne(clip, setting, calibrate) {
   const manifest = JSON.parse(readFileSync(join(DIR, `${clip}.json`), 'utf8'))
   const wav = join(DIR, `${clip}.wav`)
   const browser = await chromium.launch({
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`],
   })

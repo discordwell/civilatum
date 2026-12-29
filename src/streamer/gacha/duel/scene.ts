@@ -7,7 +7,7 @@ import type { Called, Row } from './glass'
 import { coverOf, shown } from './tell'
 import type { Cover, Shown } from './tell'
 import { CLOSING } from './times'
-import type { Tell } from '../types'
+import type { Side, Tell } from '../types'
 
 /** What the parent says of the duel. */
 export interface DuelNow {
@@ -21,6 +21,8 @@ export interface DuelNow {
   closedAt: number | null
   /** A ball can be called now, as far as the parent goes: the shop is open, the money pays it, and none is on its way. */
   open: boolean
+  /** The side called for the ball after the one that falls. */
+  early: Side | null
 }
 
 /** Who stands there: behind the shutter he makes himself somebody else. */
