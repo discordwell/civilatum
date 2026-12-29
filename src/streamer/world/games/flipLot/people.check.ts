@@ -35,8 +35,10 @@ for (const [name, plays] of Object.entries({
         if (flying(s) && plays === 'w') key = { drive: 1 }
       }
       const k = game.input!(r, s, w, key)
+      const was = s.ride.at, high = s.ride.air
       if (!game.holds!(r, s)) step(w, s, k)
       game.step(r, s, w, k)
+      if (process.env.STUCK && !high && s.moments.some((m) => m.tick === s.tick && m.kind === 'sky')) console.log(`   stuck at ${was.map((v) => v.toFixed(1)).join(' ')}, facing ${s.ride.yaw.toFixed(1)}`)
       if (r.last) best = Math.max(best, r.last.points)
     }
     out.push(`${(t / 60).toFixed(0)} s, evening ${r.round + 1}, best ${best}${r.phase === 'won' ? '' : ` NOT WON: ${r.total} of ${r.target}, ${r.wish} ${r.seen}, he is at ${s.ride.at.map((v) => v.toFixed(0)).join(' ')}`}`)

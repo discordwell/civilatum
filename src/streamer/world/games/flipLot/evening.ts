@@ -182,9 +182,11 @@ function round(r: Evening, s: State, c: Car): void {
 /** Four seconds of pushing and not getting away: he comes down out of the sky, onto the canvas. */
 function unhook(r: Evening, s: State, c: Car, key: Input): void {
   const h = r.hangs, [x, , z] = c.at
-  if (Math.hypot(x - h.x, z - h.z) > 3 || s.fall || s.held || s.rail) return void Object.assign(h, { x, z, t: 0 })
+  // And whoever has come down beyond the rim does not have to push first.
+  const out = !s.fall && !s.held && edge(x, z) > 9 && c.at[1] < F + 5
+  if (!out && (Math.hypot(x - h.x, z - h.z) > 3 || s.fall || s.held || s.rail)) return void Object.assign(h, { x, z, t: 0 })
   if (key.drive || key.lean) h.t++
-  if (h.t < 240) return
+  if (h.t < 240 && !out) return
   Object.assign(c, { at: [CANVAS.x - 2, F + 32, CANVAS.z], yaw: 0, v: 0, side: 0, vy: -3, pitch: 0, roll: 0, spin: [0, 0, 0], air: 20, over: 0 })
   h.t = 0
   say(s, 'sky', 3, c.at)

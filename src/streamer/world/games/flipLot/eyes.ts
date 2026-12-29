@@ -51,6 +51,9 @@ function flyEye(r: Evening, w: World, s: State): Eye {
   const high = clamp((him[1] - F - 3) / 10)
   let at = add(add(add(him, ahead, -(5.4 + high * 1.2)), right, 2.7), [0, 1, 0], 1.3 + high * 1.1 - clamp(v[1] / 20, -0.6, 0.6))
   at = past(s, at, him, right)
+  // Nothing comes between: nearer to him then, and a little higher.
+  const wall = w.solid.ray(add(him, [0, 0.4, 0]), at)
+  if (wall) at = add(mix3(him, wall.at, 0.86), [0, 0.5, 0])
   const g = w.solid.under(at[0], at[1] + 2.5, at[2])
   if (g && at[1] < g.y + 0.8) at = [at[0], g.y + 0.8, at[2]]
   return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
