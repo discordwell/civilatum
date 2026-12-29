@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Out } from '../../../../ui/audio/synth'
 import { create } from '../../../roll/engine'
+import { KeyHints } from '../../../roll/hints'
 import { live } from '../../../roll/sound'
 import { RollView } from '../../../roll/view'
 import type { Look, Shot, State } from '../../types'
@@ -26,6 +27,7 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>
+    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu} className="gate-keys" />}
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
 }
