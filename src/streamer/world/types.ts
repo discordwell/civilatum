@@ -89,6 +89,10 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
+  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
+  bank?(x: number, z: number): number
+  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
+  reach?: number
 }
 
 export interface MapDef {

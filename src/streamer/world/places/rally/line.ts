@@ -19,7 +19,7 @@ const HIGH: readonly (readonly [number, number])[] = [
 export const TUNNEL = { mouth: 148, tip: 188 } as const
 /** The gap: the bridge that was not made in time. Before it the kicker, 2 m high. */
 export const GAP = { from: 198, to: 216 } as const
-export const KICKER = { from: 190, long: 8, half: 5, high: 2 } as const
+export const KICKER = { from: 190, long: 8, half: 5.3, high: 2 } as const
 
 interface Piece { s: number; long: number; at: readonly [number, number]; yaw: number; /** To the left, for each metre. */ turn: number; bank: number }
 
