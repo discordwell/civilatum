@@ -32,7 +32,7 @@ export const GUESTS_TUNING = {
    */
   inviteFits: 90 + 60,
   /** So long before midnight the last goodbye is said. */
-  byeSec: 5,
+  outSec: 5,
 
   // ---- the event ----
   /**
