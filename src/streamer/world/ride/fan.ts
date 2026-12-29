@@ -47,7 +47,7 @@ export function fan(site: Site, at: V3): void {
         const [c, n] = [Math.cos(0.5), Math.sin(0.5)]
         const x: V3 = [out.x[0] * c + out.y[0] * n, out.x[1] * c + out.y[1] * n, out.x[2] * c + out.y[2] * n]
         const y: V3 = [out.y[0] * c - out.x[0] * n, out.y[1] * c - out.x[1] * n, out.y[2] * c - out.x[2] * n]
-        box(sink, { ...out, x, y }, [0.07, 0.72, 1.15], k ? C.white : C.yellow, STUFF.gloss)
+        box(sink, { ...out, x, y }, [0.07, 0.72, 1.15], k ? C.white : C.yellow, STUFF.flat)
       }
       tube(sink, [ring(0.42, -0.3), ring(0.46, 0.2), ring(0.2, 0.42)], { c: C.red, stuff: STUFF.gloss, segs: 14 })
       // The grille, and ribbons on it.

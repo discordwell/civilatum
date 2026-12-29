@@ -178,8 +178,8 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.spin = ease(c.spin, clamp(wrap(face - c.faced) / dt, -2, 2), 8)
   c.faced = face
   const half = w.map.half
-  c.out = ease(c.out, Math.max(Math.abs(r.at[0]), Math.abs(r.at[2])) > half - 1 && r.at[1] < (w.map.sea ?? 0) ? 1 : 0, 5)
-  if (s.tick % 6 < dt * 60) look(c, s, see)
+  c.out = ease(c.out, Math.max(Math.abs(r.at[0]), Math.abs(r.at[2])) > half && r.at[1] < (w.map.sea ?? 0) ? 1 : 0, 6)
+  if (s.tick % 6 < dt * 60 && c.out < 0.05) look(c, s, see)
   const view = VIEWS[c.view]!
   c.aside = ease(c.aside, loop ? 1.3 : view.aside, loop ? 5 : 3)
   // Into the bend. Rolling backwards it waits where it is.
@@ -202,7 +202,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.roll = ease(c.roll, falls ? 0 : clamp(-lean * 0.07, -0.05, 0.05), 5)
   c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r), 1.8)
   // Where the ground rises behind him it goes higher; but not onto a roof between the two.
-  const need = lifted(c, w, s, see)
+  const need = c.out > 0.05 ? 0 : lifted(c, w, s, see)
   c.lift = ease(c.lift, need, need > c.lift ? 14 : 4)
   // Nearer in good time, and back again at leisure.
   const room = c.out > 0.1 ? 99 : soon(c, s, see)

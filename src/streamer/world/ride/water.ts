@@ -12,7 +12,14 @@ export function waterAt(w: World, x: number, z: number): number | null {
     if (p.box && (x < p.box[0] || z < p.box[1] || x > p.box[2] || z > p.box[3])) continue
     if (p.inside(x, z)) return p.y
   }
-  return Math.max(Math.abs(x), Math.abs(z)) < w.map.half - 1 ? w.map.sea : null
+  return Math.max(Math.abs(x), Math.abs(z)) <= w.map.half ? w.map.sea : null
+}
+
+/** Over the edge of the world: the sea takes him along, and he comes clear of it. */
+export function spilled(w: World, r: Wheel): [number, number] | null {
+  const [x, , z] = r.at
+  if (Math.max(Math.abs(x), Math.abs(z)) < w.map.half) return null
+  return Math.abs(x) > Math.abs(z) ? [Math.sign(x) * SEA.spills, 0] : [0, Math.sign(z) * SEA.spills]
 }
 
 /** The current here, in metres a second. */

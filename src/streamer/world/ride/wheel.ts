@@ -12,7 +12,7 @@ import type { Rest } from './rest'
 import { DRIVE, DT, FEEL, FLOOR, G, LEAN, SEA, TURN, WHEEL, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against } from './walls'
-import { climbOut, drift, swim } from './water'
+import { climbOut, drift, spilled, swim } from './water'
 
 // The cheese under him. It leans the way his weight goes and turns the way it leans; speed holds it up. Everything that
 // happens to him begins here: with a key, or with the ground. Leaving the ground and coming back to it is in leap.ts.
@@ -241,7 +241,7 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], here: Rest 
   if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * DT - G * DT * DT - WHEEL.stick)) {
     // Nothing under it any more: it goes on the way it was going.
     r.air = 1
-    r.carried = here?.who ? carries(here.who, r.at) : null
+    r.carried = here?.who ? carries(here.who, r.at) : spilled(w, r)
     r.v /= Math.sqrt(1 + (here?.slope ?? 0) ** 2)
     r.vy = clamp(r.vy, -12, 9)
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]

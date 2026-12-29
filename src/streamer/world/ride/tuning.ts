@@ -162,6 +162,8 @@ export const SEA = {
   off: 0.55,
   /** Hands off, in the ring: the way home, in m/s. */
   home: 1.5,
+  /** Over the edge of the world: how fast it carries him out. */
+  spills: 4,
   /** At a cliff he pushes so long, and flies so far above it. */
   push: 0.7,
   over: 2,
