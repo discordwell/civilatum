@@ -1,7 +1,8 @@
 import type { MapDef, Paint } from '../../types'
-import { BANKS, EDGE, TINT, east, HALF, land, lane, river, WATER, west } from './course'
+import { BANKS, BED, drift, EDGE, TINT, east, HALF, land, lane, ISLET, river, WATER, west } from './course'
 import { lightAt } from './hours'
-import { roundOf } from './rounds'
+import { mix, rise } from '../../land/noise'
+import { roundOf, type Round } from './rounds'
 import { town } from './town'
 import { over } from './track'
 
@@ -9,17 +10,30 @@ const GRASS: Paint = { floor: 'grass', tint: TINT.green }
 const SAND: Paint = { floor: 'sand', tint: TINT.yellow }
 const TRAIL: Paint = { floor: 'dirt', tint: TINT.orange }
 
+/** Where an ox has been left behind there is an island for one. */
+function withIslets({ stranded }: Round): MapDef['land'] {
+  const at = stranded.map(([d, u]) => drift.at(d, u))
+  return (x, z) => {
+    let y = land(x, z)
+    for (const p of at) {
+      const far = Math.hypot(x - p.x, z - p.z)
+      if (far < 5) y = Math.max(y, mix(ISLET, BED, rise(2.3, 5, far)))
+    }
+    return y
+  }
+}
+
 const made = new Map<number, MapDef>()
 /** The map of a round: they differ in what stands on it. */
 export function mapOf(level: number): MapDef {
   let m = made.get(level)
-  if (!m) made.set(level, (m = { ...trailwest, id: level ? `trailwest${level + 1}` : 'trailwest', build: (site) => town(site, roundOf(level), level) }))
+  if (!m) made.set(level, (m = { ...trailwest, id: level ? `trailwest${level + 1}` : 'trailwest', land: withIslets(roundOf(level)), build: (site) => town(site, roundOf(level), level) }))
   return m
 }
 const trailwest: MapDef = {
   id: 'trailwest',
   half: HALF,
-  cell: 4,
+  cell: 2,
   land,
   paint: (x, z) => {
     if (x < EDGE) return { floor: 'plate', tint: TINT.grey }

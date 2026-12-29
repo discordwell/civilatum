@@ -62,7 +62,7 @@ const SELLS: Record<Goods, { text: string; dot: number; roof: RGB; draw(): Sink 
 export function* town(site: Site, round: Round, level: number): Generator<void, void, void> {
   title(site, 'TRAIL WEST', 'dots', { x: 254, z: 0, yaw: -0.24, high: 5.2 })
   // Rounds are updates, and an update is announced.
-  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 8.4, c: TINT.rose }), { seen: 500 })
+  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 6.6, c: TINT.rose }), { seen: 500 })
   yield
   // Two sheds, and between them the porch.
   for (const [i, z] of SHEDS.z.entries()) {

@@ -1,5 +1,5 @@
 import { add, box, dice, turned, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { at, lathe, puff } from '../../../../roll/props/kit'
+import { at, puff } from '../../../../roll/props/kit'
 import { DT } from '../../../ride/tuning'
 import { STUFF } from '../../../types'
 import { FLOAT } from '../float'
@@ -45,22 +45,29 @@ export function foam(s: Sink, o: V3, yaw: number, rx: number, rz: number, seed: 
 }
 
 /** A crest, 14 m long, with white on top. */
-export function crest(s: Sink, d: number, u: number, side: number): void {
+export function crest(s: Sink, d: number, u: number, side: number, now: number): void {
   const n = 9, long = 15
   const near = Math.min(1, (BANKS + 0.5 - Math.abs(u)) / 2.5)
   if (near <= 0) return
   const row = (i: number) => {
     const v = (i / n) * 2 - 1
-    const high = 0.95 * (1 - v * v) ** 0.6 * near
+    const high = 1.25 * (1 - v * v) ** 0.6 * near
     const q = (off: number, h: number): V3 => { const p = drift.at(d + v * long / 2, u + off * side); return [p.x, WATER + 0.03 + h * high, p.z] }
     // Steep in front (where it goes), long behind.
-    return [q(-1.1, 0), q(-0.45, 0.72), q(-0.15, 1), q(0.35, 0.82), q(2.2, 0)]
+    return [q(-0.9, 0), q(-0.5, 0.7), q(-0.2, 1), q(0.3, 0.78), q(1.7, 0)]
   }
   let a = row(0)
   for (let i = 1; i <= n; i++) {
     const b = row(i)
     for (let k = 0; k < 4; k++) s.quad(a[k]!, a[k + 1]!, b[k + 1]!, b[k]!, UP, k === 1 || k === 2 ? TINT.white : k === 0 ? TINT.blue : TINT.ice, flat)
     a = b
+  }
+  // It breaks: lumps of white tumble along its top.
+  for (let i = 0; i < 9; i++) {
+    const v = ((i + 0.5) / 9) * 2 - 1
+    const p = drift.at(d + v * long / 2, u - 0.25 * side)
+    const r = (0.3 + 0.24 * dice(i + Math.floor(now / 5))) * near * (1 - 0.6 * v * v)
+    puff(s, turned([p.x, WATER + 1.25 * (1 - v * v) ** 0.6 * near, p.z], i), [r, r, r], TINT.white, 6)
   }
 }
 
@@ -89,13 +96,6 @@ export function rock(s: Sink, d: number, u: number, now: number): void {
   puff(s, turned([p.x, WATER - 0.2, p.z], p.yaw), [1.7, 1.5, 1.5], TINT.purple, 9)
   puff(s, turned([p.x + 0.5, WATER, p.z - 0.6], 0.7), [0.9, 1.9, 0.9], TINT.grey, 8)
   foam(s, [p.x, 0, p.z], p.yaw, 1.9, 1.7, Math.floor(now / 11) + Math.round(d))
-}
-
-/** An island for one. */
-export function islet(s: Sink, d: number, u: number, now: number): void {
-  const p = drift.at(d, u)
-  lathe(s, turned([p.x, WATER - 0.3, p.z], p.yaw), [[0, 3], [0.36, 2.5], [0.42, 1.2]], TINT.yellow, 12, 0, 'top')
-  foam(s, [p.x, 0, p.z], p.yaw, 2.9, 2.9, Math.floor(now / 14) + Math.round(d))
 }
 
 /** Air from below. */

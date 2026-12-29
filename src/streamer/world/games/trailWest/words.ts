@@ -29,8 +29,8 @@ export function lines(r: Run, s: State): void {
 /** What there is to say about an ox who gets on: by who he is, with the number he has up there. */
 const COMES: readonly (readonly string[])[] = [
   ['', '', 'KNOWS GREG.', 'KNOWS NUMBER @.', 'KNOWS NOBODY.', 'SAW A QUEUE.', 'IS A COW.', 'IS ASLEEP.', 'HAS A TICKET.', 'IS BLUE.', 'IS NOT FROM HERE.', 'IS NOT RIPE.', 'CANNOT LOOK.'],
-  ['', '', 'IS BACK.', 'BROUGHT A FRIEND.', 'IS THE FRIEND.', 'MISSED THE BUS.', 'IS STILL A COW.', 'IS STILL ASLEEP.', 'HAS A SEASON TICKET.', 'IS STILL BLUE.', 'IS STILL NOT FROM HERE.', 'IS ALMOST RIPE.', 'STILL CANNOT LOOK.'],
-  ['', '', 'LIKES IT HERE.', 'HAS NOTHING ON TODAY.', 'IS ALSO CALLED GREG.', 'BROUGHT SANDWICHES.', 'DENIES BEING A COW.', 'DREAMS OF THIS.', 'IS THE INSPECTOR.', 'FEELS BLUE.', 'HAS A PASSPORT NOW.', 'IS RIPE.', 'LOOKED ONCE.'],
+  ['', '', 'IS BACK.', 'BROUGHT A FRIEND.', 'IS THE FRIEND.', 'MISSED THE BUS.', 'IS STILL A COW.', 'IS STILL ASLEEP.', 'HAS A SEASON TICKET.', 'IS STILL BLUE.', 'HAS SEEN THE SEA.', 'IS ALMOST RIPE.', 'STILL CANNOT LOOK.'],
+  ['', '', 'LIKES IT HERE.', 'HAS NOTHING ON TODAY.', 'IS ALSO CALLED GREG.', 'BROUGHT SANDWICHES.', 'DENIES BEING A COW.', 'DREAMS OF THIS.', 'IS THE INSPECTOR.', 'FEELS BLUE.', 'HAS A PASSPORT.', 'IS RIPE.', 'LOOKED ONCE.'],
 ]
 export const comes = (level: number, who: number, n: number): string => {
   const line = COMES[level % COMES.length]![who]

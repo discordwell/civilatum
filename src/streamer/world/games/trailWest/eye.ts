@@ -14,6 +14,8 @@ const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 /** Before he has said W, one sees the name of the game; through a shed it follows him straight and low. */
 const FIRST: View = { round: 0.3, far: 20, up: 12.8, aim: 6.2, ahead: 5 }
 const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
+/** At the bank, where Greg thinks about it and then flies over everybody's heads. */
+const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
 const river = (n: number, close: number): View =>
   ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 1.9 + 0.4 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
@@ -24,6 +26,7 @@ const cams = new WeakMap<object, Cam>()
 
 function wanted(r: Run, c: Car, tick: number): View {
   if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
+  if ((r.now === 'looks' || r.now === 'sits') && r.tower.length < 2) return BANK
   // Those who took the bridge are looked at until he is past them.
   const left = r.bridge?.done && tick < r.bridge.done + 190 ? r.bridge.n : 0
   if (r.now !== 'road' && r.now !== 'beach') return river(Math.max(r.tower.length, left), r.float.round && r.float.round.t < 34 ? 1 : 0)
@@ -34,7 +37,7 @@ function wanted(r: Run, c: Car, tick: number): View {
 
 export function eyeOf(r: Run, s: State, w: World): Eye {
   const c = s.ride as Car
-  const wet = r.now === 'floats' || r.now === 'sits' || r.now === 'looks'
+  const wet = r.now === 'floats' && c.at[1] < WATER
   const want = wanted(r, c, s.tick)
   // Going round, the middle of the wagon is what stays.
   const [cs, sn] = [Math.cos(c.yaw), Math.sin(c.yaw)]

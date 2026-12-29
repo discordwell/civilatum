@@ -13,7 +13,9 @@ export const TINT = { black, white, blue, sky, ice, dark, green, lime, yellow, o
 export const HALF = 330
 /** The height of the river, and of its bed. */
 export const WATER = 0.35
-const BED = -2.4
+export const BED = -2.4
+/** An island for one ox. */
+export const ISLET = 0.55
 /** Half its width, from bank to bank. */
 export const BANKS = 13
 

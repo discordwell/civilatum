@@ -19,7 +19,7 @@ import { mouse } from './mouse'
 import { calm, COATS, fish, ox, type OxPose } from './ox'
 import { peg } from './peg'
 import { wagon } from './wagon'
-import { bubbles, crest, foam, islet, rock, spray, streaks } from './water'
+import { bubbles, crest, foam, rock, spray, streaks } from './water'
 
 // The whole picture of a tick, out of the run and nothing else.
 
@@ -236,8 +236,7 @@ function river(r: Run, s: Sink, st: State, c: Car, f: Frame, t: number | null): 
   if (c.at[0] > 170 || c.at[0] < -150) return
   streaks(s, now, 60 + (r.now === 'floats' ? r.float.d : 0))
   for (const k of r.float.rocks) rock(s, k.d, k.u, now)
-  for (const o of r.oxen) if (o.d) islet(s, o.d, o.u, now)
-  for (const k of r.float.waves) if (k.u !== null) crest(s, k.d, k.u, k.side)
+  for (const k of r.float.waves) if (k.u !== null) crest(s, k.d, k.u, k.side, now)
   for (const k of r.splashes) spray(s, k, now)
   if (r.now !== 'floats') return
   const mid = atIn(f, [0, 1.95, 0])

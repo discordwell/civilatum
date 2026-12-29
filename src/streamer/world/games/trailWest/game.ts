@@ -8,7 +8,7 @@ import type { Car, Input, State, World } from '../../types'
 import { crew, newPeg, toss } from './crew'
 import { newFloat } from './float'
 import { down, land, newOx, up } from './leaps'
-import { drift, land as height, WATER } from './course'
+import { drift, ISLET, land as height, WATER } from './course'
 import { DEEP, river, sagOf, wade } from './river'
 import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
@@ -29,15 +29,15 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const best = (kept as { best?: number } | undefined)?.best ?? 0
   const round = roundOf(level, best)
   const oxen: Ox[] = [newOx(1, 'pulls', s.ride.at, s.ride.yaw)]
-  // They wait where the trail goes into the water, on both sides of it, and look at him.
+  // They wait in two rows where the trail goes into the water, on the side where the eye is not, and look at him.
   for (let i = 0; i < round.herd; i++) {
-    const p = drift.at(3 - Math.floor(i / 2) * 3.4, (i % 2 ? 1 : -1) * (7.5 + (i % 4 > 1 ? 1.2 : 0)))
-    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, height(p.x, p.z), p.z], p.yaw + (i % 2 ? 1 : -1) * (1.5 + 0.2 * (i % 3))))
+    const p = drift.at(8 - Math.floor(i / 2) * 3.6, 7.6 + (i % 2) * 4.6)
+    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, height(p.x, p.z), p.z], p.yaw + 1.4 + 0.25 * (i % 3)))
   }
   // Others stand in the river on islands of a metre, and none of them remembers how he got there.
   for (const [i, [d, u]] of round.stranded.entries()) {
     const p = drift.at(d, u)
-    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, WATER + 0.1, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
+    oxen.push(newOx(oxen.length + 1, 'waits', [p.x, ISLET, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
   }
   const run: Run = {
     level, key: { drive: 0, lean: 0, jump: false, squeak: false }, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
