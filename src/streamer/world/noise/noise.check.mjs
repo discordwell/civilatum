@@ -37,7 +37,7 @@ for (const [i, name, of] of names) {
     let wav = ''
     const [row] = await window.noiseCheck(
       (_, __, buf) => {
-        if (job.group !== 'tour') return
+        if (job.group !== 'tour' && job.group !== 'real') return
         // 16 bits a sample, two channels, as base64.
         const n = buf.length
         const v = new DataView(new ArrayBuffer(44 + n * 4))

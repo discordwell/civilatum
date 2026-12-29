@@ -984,6 +984,7 @@ judging to you, so its exit code says nothing.
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
+| `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
 `builds/likely.check.ts` plays a game of the open world on autopilot, clean and with each bug, and prints its row for `builds/likely.ts`:

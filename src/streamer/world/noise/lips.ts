@@ -45,6 +45,17 @@ export type Spoken = NonNullable<Sounds['mouth']>
 /** Their words, where mine have another name. */
 const OTHER: Record<string, Word> = { air: 'gasp', erk: 'eerk', horn: 'meep', tada: 'tadaa', whistle: 'neeow' }
 
+/** Nothing has happened for a while, so the motor is the tune, every note anew: "brrm, brrm brrm". */
+function sings(steady: number): [hz: number, loud: number] | null {
+  if (steady < 2.6) return null
+  const at = (steady - 2.6) / 0.098
+  const [b, i] = [mod(Math.floor(at / BAR), 8), mod(at, BAR)]
+  let e = Math.floor(i / 2)
+  while (e > 0 && PARTS.A[b].line[e] === null) e--
+  const m = PARTS.A[b].line[e]
+  return m === null ? null : [mtof(m - 12), i - e * 2 < 0.5 ? 0.25 : 1]
+}
+
 export interface Lips {
   /** Something happens that somebody has to say. */
   tell(id: Word, t: number, weight?: number): void
@@ -152,16 +163,8 @@ export function lips(mx: Mixer): Lips {
       lungs -= dt * (0.8 + 0.4 * clamp(speed / 18))
       let hz = 150 + 235 * g.turns
       let dip = g.shifts ? 0.25 : 1
-      if (steady > 2.6) {
-        const at = (steady - 2.6) / 0.098
-        const [b, i] = [mod(Math.floor(at / BAR), 8), mod(at, BAR)]
-        let e = Math.floor(i / 2)
-        while (e > 0 && PARTS.A[b].line[e] === null) e--
-        const m = PARTS.A[b].line[e]
-        if (m !== null) hz = mtof(m - 12)
-        // Every note anew: "brrm, brrm brrm".
-        if (i - e * 2 < 0.5) dip = 0.25
-      }
+      const note = sings(steady)
+      if (note) [hz, dip] = note
       if (air > 0.15) hz *= 1.25
       engine.rate.setTargetAtTime(hz / IDLE, t, begins ? 0.001 : 0.03)
       engine.gain((0.55 + 0.45 * clamp(speed / 14)) * (gas ? 1 : 0.6) * dip, t, begins ? 0.025 : 0.014)
@@ -174,9 +177,10 @@ export function lips(mx: Mixer): Lips {
         const begins = m.tick !== heard
         if (begins) now?.end(t, 0.008)
         heard = m.tick
-        engine.rate.setTargetAtTime((150 + 235 * g.turns) / IDLE, t, 0.03)
+        const [hz, dip] = (g.gear === gear.last && sings(t - at(m.tick))) || [150 + 235 * g.turns, 1]
+        engine.rate.setTargetAtTime(hz / IDLE, t, 0.03)
         // A new gear is a new "b".
-        engine.gain(begins ? 0 : 0.4 + 0.6 * m.loud, t, begins ? 0.004 : 0.02)
+        engine.gain(begins ? 0 : (0.4 + 0.6 * m.loud) * dip, t, begins ? 0.004 : 0.014)
         return
       }
       if (m.kind !== 'box') engine?.gain(0, t, 0.006)

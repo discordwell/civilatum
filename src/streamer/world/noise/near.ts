@@ -26,8 +26,9 @@ export function hearer(s: State, eye?: Eye | null) {
   return (at: V3, far: number) => {
     const to = sub(at, me)
     const d = len(to)
-    const near = 1 / (1 + (d / 13) ** 1.6)
-    return { far: d, gain: near + (1 - near) * far * 0.8, pan: clamp((dot(to, right) / Math.max(5, d)) * 0.85, -0.85, 0.85), low: d < 10 ? undefined : 14000 * Math.exp(-d / (90 + 260 * far)) + 300, late: Math.min(1.2, d / 340) }
+    // What is big carries further.
+    const near = 1 / (1 + (d / (13 + 110 * far)) ** 1.6)
+    return { far: d, gain: near, pan: clamp((dot(to, right) / Math.max(5, d)) * 0.85, -0.85, 0.85), low: d < 10 ? undefined : 14000 * Math.exp(-d / (90 + 260 * far)) + 300, late: Math.min(1.2, d / 340) }
   }
 }
 /** How near the sea is: the island is round, more or less, and high up one does not hear it. */

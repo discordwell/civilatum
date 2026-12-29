@@ -3,7 +3,7 @@ import { clamp } from '../../deadwatch/ending/mesh'
 import type { Car, Eye, Look, Sounds, State, Style, V3, Wheel, World } from '../types'
 import { always } from './always'
 import type { Band, Mood } from './band'
-import { beeper, beeps, BLIPS, type Beeper, type Blip } from './beeps'
+import { beeper, beeps, blipOf, type Beeper } from './beeps'
 import { creature } from './cast'
 import { level, pass, push, type Wave } from './dsp'
 import { engine, hooves, tyres, type Engine } from './engines'
@@ -40,6 +40,8 @@ export interface Hearing extends Look, Sounds {
 }
 
 const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
+/** The bands against each other: a guitar with a spring in it fills everything. */
+const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.72 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
 /** Seconds a sound is worked out ahead of the moment it is heard. */
@@ -167,7 +169,7 @@ export function ears() {
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
-      it.mx.buses.band.gain.setTargetAtTime(look.hush ? 0 : talk ? ROOM.talkMusic : sung ? ROOM.sung : ROOM.music, t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
+      it.mx.buses.band.gain.setTargetAtTime((look.hush ? 0 : talk ? ROOM.talkMusic : sung ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
 
@@ -334,8 +336,8 @@ export function ears() {
     if (ride.kind === 'car') it.walk.walk({ ...ride, v: 0 }, t, dt)
     for (const k of s.moments) {
       if (k.tick <= told || k.tick > s.tick) continue
-      const blip = blipOf(k.kind, k.what, k.weight)
-      if (blip) b.blip(blip, t)
+      const said = blipOf(k)
+      if (said) b.blip(said.id, t, said.shift, said.often)
     }
     void m
   }
@@ -425,8 +427,3 @@ function speak(it: Rig, kind: string, what: string | undefined, t: number) {
   const w = word[kind]
   if (w) m.tell(w[0], t, w[1])
 }
-const OLD: Record<string, Blip> = {
-  hop: 'jump', jump: 'jump', land: 'land', bump: 'knock', knock: 'knock', splash: 'splash', squeak: 'squeak', honk: 'squeak', hya: 'squeak', tired: 'bad', fall: 'bad', lost: 'bad', hat: 'coin', coin: 'coin', place: 'coin', goal: 'win', win: 'win',
-}
-const blipOf = (kind: string, what: string | undefined, weight: number): Blip | null =>
-  kind in BLIPS ? (kind as Blip) : what && what in BLIPS ? (what as Blip) : kind === 'thunk' ? (weight > 1 ? 'jump' : null) : OLD[kind] ?? null

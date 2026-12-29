@@ -118,7 +118,7 @@ function special(id: Special, take: number, power: number): Wave {
 }
 
 /** So big that one hears them from far off. */
-export const FAR: Record<string, number> = { tonk: 1, thunder: 0.8, bang: 0.6, snore: 0.45, swallow: 0.6, yoohoo: 0.4, ooh: 0.5, cheer: 0.5, aah: 0.8, boing: 0.25, gull: 0.4, clack: 0.8, beep: 0.2, shiphorn: 0.7, peep: 0.3 }
+export const FAR: Record<string, number> = { tonk: 1, thunder: 0.8, bang: 0.6, snore: 0.35, swallow: 0.5, yoohoo: 0.4, ooh: 0.4, cheer: 0.4, aah: 0.8, boing: 0.3, gull: 0.3, clack: 0.8, beep: 0.1, shiphorn: 0.7, peep: 0.3 }
 
 export type SoundId = Thing | Special | Creature | Word | Mood
 /** Everything that has a name, and what kind of thing it is. Of two with one name the first counts. */

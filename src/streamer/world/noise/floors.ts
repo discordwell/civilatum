@@ -1,7 +1,7 @@
 import { clamp } from '../../deadwatch/ending/mesh'
 import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
-import { add, ends, hiss, hump, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, ends, hiss, hump, joined, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 import { kept } from './shelf'
 
@@ -127,7 +127,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.noise(1300, 3600, 0.012)
       for (let m = 0; m < k.long; m += 6.25) k.put(m, push(3.4, k.dice), 9)
     },
-    body: [[96, 2, 1.3], [820, 1, 0.8]],
+    body: [[110, 1.6, 0.8], [820, 1, 0.8]],
     bare: 0.35, open: [1200, 3200], loud: -43, hard: 0.75,
     struck: [[150, 0.05, 0.3], [900, 0.02, 0.2]],
   },
@@ -183,7 +183,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 1.5, () => ({ w: push(6 + 5 * k.dice(), k.dice), gain: 6 + 9 * k.dice() }))
       k.noise(500, 2400, 0.012)
     },
-    body: [[108, 4, 1.8], [214, 4, 1.2], [690, 1.6, 0.6]],
+    body: [[118, 3, 0.8], [224, 4, 1.2], [690, 1.6, 0.8]],
     bare: 0.25, open: [1500, 3600], loud: -34, hard: 0.35,
     struck: [[96, 0.16, 0.8], [188, 0.1, 0.5], [520, 0.03, 0.2]],
   },
@@ -205,7 +205,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.noise(90, 520, 0.05, lumps(k, 1.4))
       for (let m = 0; m < k.long; m += 1.25) k.put(m + 0.3 * k.dice(), ends(pass(hiss(0.06, k.dice), 'band', 480, 1), 0.02, 0.035), 0.4)
     },
-    body: [[125, 1.6, 1], [330, 1.2, 0.8]],
+    body: [[140, 1.4, 0.6], [330, 1.2, 1]],
     bare: 0.35, open: [700, 1700], loud: -42, hard: 0.05,
     struck: [[70, 0.09, 0.5]],
   },
@@ -316,9 +316,8 @@ function lay(floor: Floor): Wave {
     },
   }
   f.strip(k)
-  // Pushes all go one way; a loudspeaker cannot stay there.
-  const mean = w.reduce((a, b) => a + b, 0) / w.length
-  for (let i = 0; i < w.length; i++) w[i] -= mean
+  // Pushes all go one way; a loudspeaker cannot stay there, and nobody hears what is lower than this.
+  w.set(pass(pass(joined(w, w), 'high', 75), 'high', 75).subarray(w.length))
   const gain = 10 ** ((f.loud + UNDER - loudness(heard(f, w, 1.2))) / 20)
   for (let i = 0; i < w.length; i++) w[i] *= gain
   return w
