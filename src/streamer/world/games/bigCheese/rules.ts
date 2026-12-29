@@ -1,7 +1,7 @@
 import { switchSound } from '../../../roll/sound'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
-import { fallIn } from '../../isle/sky'
+import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say, standsStill } from '../../ride'
@@ -41,12 +41,23 @@ export interface Rules {
   odd: Odd
   /** Where he has been in this playtest, the place in which he began first; and the parts of the climb behind him, `from` the one he began in. */
   been?: string[]
+  /** It began in the sky. */
+  drops?: boolean
   parts?: { from: number; got: number }
 }
 
 /** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
-interface Kept { seen: string[]; brought: string[]; /** The part of the climb he is in: he goes on there. */ part?: number }
-export const keep = (r: Rules, s: State): Kept => ({ seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || !climbOf(s) ? null : { part: partOf(s) }) })
+interface Kept {
+  seen: string[]
+  brought: string[]
+  /** The part of the climb he is in: he goes on there. */
+  part?: number
+  /** Which of the two builds it was, and which places had their colour. */
+  beta?: boolean
+  painted?: string[]
+}
+const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || !climbOf(s) ? null : { part: partOf(s) }) })
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
 export const marks = (r: Rules): number => Math.max(0, (r.been?.length ?? 0) - 1) + (r.parts ? r.parts.got - r.parts.from : 0)
 /** After the engine's tick. */
@@ -61,8 +72,17 @@ function gets(r: Rules, s: State): void {
   r.parts.got = Math.max(r.parts.got, part)
 }
 
+/** The playtest began in the sky, and he is still up there. */
+export const drops = (r: Rules, s: State): boolean => s.held === 'sky' && s.tick < 600 && !!r.drops
+/** He falls out of the sky over the first of these that has its colour and that he has not been to. */
+const ROUND = ['trail', 'rally', 'coast', 'flips', 'exit']
+
 export function begin(s: State, w: World, level: number, beta: boolean, kept?: unknown): Rules {
-  const { seen = [], brought: there = [], part = 0 } = (kept ?? {}) as Partial<Kept>
+  const last = (kept ?? {}) as Partial<Kept>
+  // What the beta has left is only where he has been.
+  const mine = last.beta === undefined || last.beta === beta
+  const { brought: there = [], part = 0 } = mine ? last : {}
+  const { seen = [] } = last
   if (beta) shut(s)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
@@ -71,7 +91,12 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   if (climbs) climbFrom(s, part)
   const { at } = w.map.start
   const first = !climbs && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
-  return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
+  // The title is for a new build. After that every playtest shows him another place: straight ahead lies the mountain, and most had gone up it each time and never
+  // seen the rest (2026-12-29).
+  const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined
+  if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 18)
+  return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
+    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), ...(over && { been: [over], drops: true }) }
 }
 
 const STANDS = 4 * 60
@@ -98,6 +123,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     standsStill(s)
     return
   }
+  // Not in `begin`: the stream only hears of what happens in a tick.
+  if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
   arriving(r.seen, s)
   gets(r, s)
   painting.step(r.paint, s, w)

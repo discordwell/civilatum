@@ -430,7 +430,10 @@ the family hang out of the windows on the side to steer to and scream it. The st
 Grandma has a handbag. P is the pause. Rounds: evening, with a piano at night, with a cake, and home again after the storm.
 
 Big Cheese opens on its title, in letters as tall as a house, until you press anything; then you roll through it, and the whole island
-lies there. Nobody has to do anything on it:
+lies there. That is each build's first playtest. Every later one begins in the sky, over a place that has its colour and that you have not been
+to: six seconds of falling, and the keys steer. If it got the colour since you last played, it is still grey, and the bucket comes as you land.
+1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
+Nobody has to do anything on the island:
 
 - **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.

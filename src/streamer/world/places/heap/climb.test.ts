@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { island } from '../../land/island'
 import { buildNow } from '../../land/build'
-import { bigCheese as game } from '../../games/bigCheese'
+import { bigCheese as game, bigCheeseBeta } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
 import { create, step } from '../../ride'
 import type { State } from '../../types'
@@ -9,6 +9,8 @@ import { buildOfTier } from '../../../builds/ladder'
 import { reportBug } from '../../../builds/playtest'
 import type { PlaytestInput } from '../../../builds/types'
 import { createWorldTest, stepWorldTest } from '../../../builds/worldGame'
+import { createGame, dispatch } from '../../../sim/core'
+import { buildTo, carried } from '../../../sim/systems/build'
 import { climbFrom, climbOf, partOf, PARTS } from './gate'
 
 // Esc and midnight had put him back at the foot of the mountain, a minute's ride before the gap he was at (2026-12-29).
@@ -53,4 +55,21 @@ test.each([['on the island', 0], ['in the climb', 3]])('the menu without a way o
   expect(reportBug(s)).toEqual(['pauseSoftlock'])
   for (let i = 0; i < 60; i++) stepWorldTest(s, g, { drive: 1 }, false)
   expect(stuck()).toBe(false)
+})
+
+// Which places have their colour, and where he has been, comes from the stream. Without either of them he begins before the title again, and nothing says what is missing.
+test('after the first playtest of a build he falls out of the sky, each time over a place in colour where he has not been', () => {
+  const w = buildNow(island)
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/skipTutorial' })
+  buildTo(s, 7_000)
+  s.build.features.wheel.stamped = s.build.features.mouse.stamped = true
+  const lands = (tier: 7 | 8): string | null => {
+    const g = { game: tier === 7 ? bigCheeseBeta : game, w, create, step }
+    const drive = createWorldTest(buildOfTier(tier), { tier, seed: 5, bugs: [], ...carried(s, tier) }, g)
+    for (let i = 0; i < 480; i++) stepWorldTest(drive, g, {}, false)
+    for (const m of drive.moments) if (m.kind === 'memory') s.build.memory[drive.build] = m.memory
+    return drive.world.place
+  }
+  expect([lands(7), lands(7), lands(7), lands(8), lands(8), lands(8)]).toEqual(['plate', 'trail', 'plate', 'plate', 'rally', 'coast'])
 })

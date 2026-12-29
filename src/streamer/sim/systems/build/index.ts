@@ -543,6 +543,8 @@ export function carried(s: GameState, tier: Tier): Carried {
   const { reached, hats, stood, features } = s.build
   const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s), unasked: UNASKED[Math.min(s.agents.guys, UNASKED.length - 1)] }
   if (tier < PIVOT) return every
+  // It is the same island: 1.0 knows where he has been in the beta.
+  every.memory ??= s.build.memory[buildOfTier((tier - 1) as Tier).id]
   const n = tier === TIERS.at(-1)!.tier ? ISLAND.length : MOUSE_FEATURES.filter((f) => features[f].stamped).length
   const finish = Object.fromEntries(ISLAND.map((place, i) => [place, i < n ? 1 : 0]))
   return { ...every, hats: [...hats], at: stood, finish: { ...finish, ring: Math.min(1, n / ISLAND.length) } }

@@ -18,7 +18,9 @@ export interface Paint {
   /** `here`: whoever is to see it stands there by now. */
   now: { place: string; tick: number; here: boolean } | null
 }
-export const unpainted = (): Paint => ({ shown: null, now: null })
+/** `fresh`: a place that has got its colour since he was last here, and into which he is falling now. It is still grey, and the bucket comes when he has landed. */
+export const unpainted = (fresh?: string, s?: State): Paint =>
+  fresh ? { shown: { ...s!.finish, [fresh]: 0 }, now: { place: fresh, tick: s!.tick, here: false } } : { shown: null, now: null }
 
 /** Ticks: it comes, tips, the colour runs, it stays a moment. */
 const T = { comes: 70, tips: 40, runs: 250, stays: 80 } as const
@@ -61,7 +63,7 @@ export function step(p: Paint, s: State, w: World): void {
   const { now } = p
   // It waits until he is there to see it.
   if (!now.here) {
-    if (s.auto && (s.held === 'sky' || s.fall)) return
+    if (s.held === 'sky' || (s.auto && s.fall)) return
     Object.assign(now, { here: true, tick: s.tick })
   }
   const age = s.tick - now.tick
