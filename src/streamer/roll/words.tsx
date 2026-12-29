@@ -123,6 +123,9 @@ function best(places: [x: number, y: number][], w: number, h: number, room: Room
   return found
 }
 
+/** How much room a word takes from left to right that stands askew, `turn` in degrees. */
+const askew = (w: number, h: number, turn: number) => w + h * Math.sin((Math.abs(turn) * Math.PI) / 180)
+
 /** A word `w` wide stands at x beside him. He flies past it, and it makes room as he comes up to it. */
 function besideHim(x: number, y: number, w: number, h: number, him: Box) {
   const middle = him.x + him.w / 2
@@ -133,12 +136,12 @@ function besideHim(x: number, y: number, w: number, h: number, him: Box) {
 }
 
 /** In at once and too big, then as it is, then gone. */
-function pose(el: HTMLElement, x: number, y: number, turn: number, age: number, lasts: number, calm: boolean) {
+function pose(el: HTMLElement, x: number, y: number, turn: number, age: number, lasts: number, calm: boolean, fit: number) {
   const grow = calm ? 1 : age < 0.06 ? mix(0.35, 1.22, age / 0.06) : 1 + 0.22 * (1 - ease((age - 0.06) / 0.09))
   const out = clamp((age - (lasts - 0.13)) / 0.13)
   const jolt = calm ? 0 : 5 * Math.sin(age * 90) * clamp(1 - age / 0.16)
   el.style.opacity = String(1 - out)
-  el.style.transform = `translate(${x.toFixed(1)}px, ${(y + out * 10).toFixed(1)}px) translate(-50%, -50%) rotate(${(turn + jolt).toFixed(1)}deg) scale(${(grow * (1 - 0.25 * out)).toFixed(3)})`
+  el.style.transform = `translate(${x.toFixed(1)}px, ${(y + out * 10).toFixed(1)}px) translate(-50%, -50%) rotate(${(turn + jolt).toFixed(1)}deg) scale(${(grow * fit * (1 - 0.25 * out)).toFixed(3)})`
 }
 
 export const Words = forwardRef<Overlay>(function Words(_, ref) {
@@ -231,15 +234,11 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             }
             const y = Math.min(room.h - h * 0.45, said.off.y + (at.y - said.from.y) * DRIFT)
             const x = said.off.x + (at.x - said.from.x) * DRIFT
-            pose(
-              wordAt.current,
-              Math.max(w / 2 + 4, s.fall ? besideHim(x, y, w, h, him) : x),
-              y,
-              said.turn,
-              age,
-              lasts,
-              calm,
-            )
+            const long = askew(w, h, said.turn)
+            const free = s.fall ? besideHim(x, y, long, h, him) : x
+            // Between him and the edge there may be too little room for all of it.
+            const fit = s.fall ? clamp((free + long / 2 - 4) / long, 0.6, 1) : 1
+            pose(wordAt.current, Math.max((w / 2) * fit + 4, free), y, said.turn, age, lasts, calm, fit)
           }
         }
 
@@ -264,12 +263,14 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             setDeep(null)
           } else {
             const px = (0.1 + 0.09 * clamp((f?.deep ?? 0) / 14)) * letters
-            const w = spread('−12') * px
-            m.side ||=
-              him.x + him.w + w > room.w - 8 ||
-              (room.face && lap({ x: him.x + him.w, y: him.y, w, h: him.h }, room.face) > 0)
-                ? -1
-                : 1
+            const w = askew(spread('−12') * px, TALL * px, 5)
+            // To his right, until there is no more room for it.
+            if (m.side >= 0)
+              m.side =
+                him.x + him.w + w > room.w - 8 ||
+                (room.face && lap({ x: him.x + him.w, y: him.y, w, h: him.h }, room.face) > 0)
+                  ? -1
+                  : 1
             const slam = m.hit && !calm ? 0.4 * (1 - ease(age / 0.16)) : 0
             const half = (w / 2) * (1 + slam)
             const x = m.side > 0 ? him.x + him.w + half : Math.max(half + 6, him.x - half)
