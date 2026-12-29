@@ -46,7 +46,7 @@ export function HappeningCard({ s }: { s: GameState }) {
       <div className="sm-ask-main">
         <small>
           {sender ? RAIDS[sender].name : ask?.from}
-          {sender && <em>{fmtInt(CHANNELS[sender].viewers)} viewers for you</em>}
+          {sender && <em>+{fmtInt(CHANNELS[sender].viewers)} viewers</em>}
         </small>
         <div className="sm-ask-text" data-nofit>
           <Typed text={sender ? RAIDS[sender].word : (ask?.text ?? '')} />

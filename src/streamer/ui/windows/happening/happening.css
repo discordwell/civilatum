@@ -26,11 +26,13 @@
   -webkit-line-clamp: 3;
 }
 .sm-hap small {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 .sm-hap em {
+  color: color-mix(in srgb, var(--from) 65%, #fff);
   font-style: normal;
-  font-weight: 500;
+  white-space: nowrap;
 }
 .sm-hap-face {
   align-self: end;
@@ -51,6 +53,15 @@
   height: calc(var(--sh) * 0.22);
   font-size: calc(var(--sh) * 0.195);
   pointer-events: none;
+}
+/* Along the top of a match's health and ammunition, and of the machine's buttons; smaller, for he is playing. */
+.sm-parade.ledge {
+  bottom: calc(var(--sh) * 0.116);
+  font-size: calc(var(--sh) * 0.15);
+}
+/* Their fins are drawn to be cut off by the foot of the stream. */
+.sm-parade.ledge[data-from='chum'] {
+  translate: 0 -0.3em;
 }
 .sm-parade i,
 .sm-parade b {
@@ -198,11 +209,12 @@
 }
 
 /* ---------- his computer would like to restart ---------- */
+/* Over the zombies, and over what he aims with: that is in the middle of the picture. */
 .sm-restart {
   position: absolute;
   z-index: 26;
   left: 50%;
-  top: calc(var(--sh) * 0.13);
+  top: calc(var(--sh) * 0.02);
   translate: -50% 0;
   width: calc(var(--sw) * 0.36);
   overflow: hidden;
@@ -223,7 +235,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  min-height: calc(var(--t14) * 2.4);
+  padding: 2px 16px 2px 14px;
   color: #fff;
   background: #1769d2;
   font-size: var(--t14);
@@ -241,10 +254,8 @@
   text-wrap: balance;
 }
 .sm-restart strong {
-  display: block;
-  padding: 0 18px;
-  color: #1769d2;
-  font-size: calc(var(--t32) * 1.7);
+  margin-left: auto;
+  font-size: calc(var(--t32) * 1.35);
   font-weight: 850;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -278,7 +289,8 @@
 .sm-restart.n3 { width: calc(var(--sw) * 0.5); }
 .sm-restart.n4 { width: calc(var(--sw) * 0.62); }
 .sm-restart.n2 .later {
-  flex: 0.4;
+  flex: none;
+  padding-inline: 11px;
   height: calc(var(--t14) * 2.2);
 }
 .sm-restart.n3 .later {
@@ -488,27 +500,29 @@
   opacity: 1;
   scale: 1.16;
 }
-.sm-hap-tile .phone :is(small, em, u) {
+.sm-hap-tile .phone :is(small, u) {
   position: absolute;
   z-index: 2;
   font-size: var(--t12);
-  font-style: normal;
   font-weight: 800;
   line-height: 1.15;
   text-decoration: none;
   text-shadow: 0 1px 3px #000, 0 0 2px #000;
 }
+/* The hearts beside what it is called, and under it where there is no room. */
 .sm-hap-tile .phone small {
-  left: 7px;
-  right: 38%;
-  bottom: 7px;
+  inset: auto 7px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
 }
 .sm-hap-tile .phone em {
-  right: 7px;
-  bottom: 7px;
+  font-style: normal;
+  white-space: nowrap;
 }
 .sm-hap-tile .phone u {
-  inset: auto 0 24px;
+  inset: auto 0 calc(var(--t12) * 2.9);
   padding: 2px 7px;
   background: linear-gradient(90deg, rgba(255, 60, 90, 0.9) 20%, rgba(0, 0, 0, 0.55) 0);
   font-variant-numeric: tabular-nums;

@@ -1,6 +1,6 @@
 // The wrong meeting: four people from a company nobody has heard of are on the stream. They take him for Martin, his game for the
 // slide, and whatever he says for a plan.
-import type { Item, Show } from './script'
+import type { Asked, Item, Show } from './script'
 
 const slide = (sees: string, is: string): readonly Item[] => [
   { on: 'birgit', says: 'I am sharing my screen. What do you see?' },
@@ -8,6 +8,19 @@ const slide = (sees: string, is: string): readonly Item[] => [
   { on: 'birgit', says: is },
   ['c', 'SHE THINKS ITS HER SLIDE'],
 ]
+
+/** He may say to them what he likes, before they tell him. */
+const muted: readonly Item[] = [{ on: 'dennis', says: 'Martin is moving his mouth.' }, { on: 'birgit', says: 'Good for him.' }, ['c', 'THEY CANT HEAR HIM']]
+const early: Asked = {
+  from: 'Birgit',
+  text: 'Good morning, everybody.',
+  t: 'line',
+  does: 'talk',
+  seen: true,
+  ready: 'who',
+  choices: [{ id: 'who', say: 'who are you people' }],
+  answers: { who: muted, own: muted, none: [] },
+}
 
 export const meeting: Show = {
   asked: {
@@ -24,6 +37,7 @@ export const meeting: Show = {
   },
   script: [
     { look: 'join' },
+    { ask: 'opens', asked: early },
     { on: 'birgit', says: 'Good morning, everybody.' },
     ['c', 'who'],
     ['c', 'its not morning'],
@@ -40,6 +54,7 @@ export const meeting: Show = {
         else: slide('A big face.', 'That is Martin.'),
       },
     },
+    { ask: 'closes' },
     { on: 'birgit', says: 'Martin? You are on mute.' },
     { ask: 'opens' },
     ['c', 'WHO IS MARTIN'],

@@ -41,6 +41,7 @@ import { publishable, readyShown } from '../build'
 import { deadwatchStarting } from '../deadwatch'
 import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
+import { comesBack } from '../happening/off'
 import type { Source } from '../desk/types'
 import { badgeOf, chatter, hueOf } from './names'
 import { allHold, buildOf, canSay, sayable } from './needs'
@@ -406,7 +407,9 @@ function sentence(s: GameState): string | null {
  * sentence and no money is told: a donation of $1,000 and a resubscription stood between "HE HAS A BADGE" and "I made the badge
  * myself." (2026-12-29).
  */
-export const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+/** Somebody has a scene in chat, and the others look on: Claude, or whoever comes back to what the day had of its own. */
+export const sceneInChat = (s: GameState): boolean => claudeActs(s) || comesBack(s)
 
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
@@ -532,7 +535,7 @@ export function tickFeed(s: GameState, dt: number): void {
   }
 
   // The others look on: a face now and then, and whatever is said to him.
-  const looksOn = !stage && claudeActs(s)
+  const looksOn = !stage && sceneInChat(s)
   if (looksOn) c.echoes = c.echoes.filter((e) => toHim(e) || e.re || e.at > now + CHAT.staleSec)
 
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
@@ -570,7 +573,7 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt * (looksOn ? CHAT.lookOn : 1)
+  c.owed += lineRate(s) * dt * (comesBack(s) ? 0 : looksOn ? CHAT.lookOn : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage, looksOn)
 
   if (now >= c.nextWave) {

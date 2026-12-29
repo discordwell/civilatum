@@ -735,21 +735,22 @@ picture, and the receipts name it. Each listens to one thing only:
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
 
 **An ordinary day has something of its own.** Once on every day from day 3 on that has no guest, between 4 PM and 10 PM, in the first free
-breath (from 8 PM on in a wave or a playtest too), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none). It has
+breath (after 50 s without one in a playtest too, in a wave only from 9:40 PM on), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none;
+a guest you leave waiting for 20 s with your hands free writes again the next morning). It has
 chat to itself for half a minute or so, stands still while something bigger has it, is worth a few points and no money, and chat comes back to it an hour
-later and the next morning. There is one thing to say to it: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
-own, typed or spoken, and chat makes something of the oddest of them. Saying nothing is an answer too.
+later and the next morning. There is one thing to say to it, from the first second on: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
+own, typed or spoken, and they make something of the oddest of them, of a short line, or of what you wish for. Saying nothing is an answer too.
 
 - **A raid.** One of the seven channels of the first screen ends its stream and sends everybody over. They walk in along the foot of the stream and write in chat
   as they do there, with that channel's face before their names. Sir Lagsalot's are knights, half a minute behind, until Mother calls them to dinner; Telly's are static;
-  BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and Boss asks you whether you have seen him; one_more_prompt's prompt
+  BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and one of them, Boss, asks you whether you have seen him; one_more_prompt's prompt
   you to smile (`=`); Chum's are people, with a regular amount of teeth; Big Tony's know a guy. Some stay: more if you spoke to them, and if they like what is on.
 - **"Your computer will restart to install updates."** It counts down over the game. LATER works three times, each time for less long. Then it is Later: ten seconds of a circle,
   the games stand still, and chat has never liked anything so much.
 - **The door.** The camera of the doorbell comes up over your head. What you shout decides who it was: a courier, a parcel for Nobody, or Mrs. Olsen, who hears you through the wall, four
   seconds before chat does. If you let it ring, a card. She has a word to say about the gong, and somebody lost a parrot.
 - **The clip.** Something you said yesterday is on everybody's phone: a line you typed, or else the last thing you misheard.
-- **The wrong meeting.** Four people take you for Martin, your game for the slide, and what you say for a plan.
+- **The wrong meeting.** Four people take you for Martin, your game for the slide, and what you say for a plan, once you are not on mute any more.
 
 ### Claude
 

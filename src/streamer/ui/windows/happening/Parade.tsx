@@ -18,10 +18,10 @@ const PACE: Readonly<Record<Raider, readonly [across: number, gap: number]>> = {
   bigTony: [7, 0.7],
 }
 
-const Walkers = memo(function Walkers({ of, since, paused }: { of: Raider; since: number; paused: boolean }) {
+const Walkers = memo(function Walkers({ of, since, paused, up }: { of: Raider; since: number; paused: boolean; up: boolean }) {
   const [across, gap] = PACE[of]
   return (
-    <div className={`sm-parade${paused ? ' paused' : ''}`} data-from={of} aria-hidden>
+    <div className={`sm-parade${paused ? ' paused' : ''}${up ? ' ledge' : ''}`} data-from={of} aria-hidden>
       {WALKERS[of].map((who, i) => (
         <i key={i} style={{ '--across': `${across}s`, '--late': `${(i * gap - since).toFixed(2)}s`, '--i': i } as CSSProperties}>
           <b>{who}</b>
@@ -44,7 +44,8 @@ const Off = memo(function Off({ since }: { since: number }) {
   )
 })
 
-export function Parade({ scene, paused }: { scene: Scene; paused: boolean }) {
+/** `up`: a game has its readings and its buttons along the foot of the stream, and they walk on top of those. */
+export function Parade({ scene, paused, up }: { scene: Scene; paused: boolean; up: boolean }) {
   // Where it was when this page first drew it: after a reload it goes on from there.
   const from = useRef({ id: scene.id, look: scene.look, t: scene.t })
   if (from.current.id !== scene.id || from.current.look !== scene.look) from.current = { id: scene.id, look: scene.look, t: scene.t }
@@ -52,5 +53,5 @@ export function Parade({ scene, paused }: { scene: Scene; paused: boolean }) {
   if (scene.look === 'off') return <Off since={from.current.t - scene.lookAt} />
   const [across, gap] = PACE[scene.kind]
   if (scene.t > across + gap * WALKERS[scene.kind].length) return null
-  return <Walkers of={scene.kind} since={from.current.t} paused={paused} />
+  return <Walkers of={scene.kind} since={from.current.t} paused={paused} up={up} />
 }

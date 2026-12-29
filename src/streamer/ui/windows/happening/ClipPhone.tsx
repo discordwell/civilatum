@@ -44,9 +44,10 @@ export function ClipPhone({ s, scene }: { s: GameState; scene: Scene }) {
             <span key={i} className={i === at ? 'now' : i < at ? 'said' : ''}>{w} </span>
           ))}
         </b>
-        <small>{v.name}</small>
-        <em>♥ {(v.views + t * 0.07).toFixed(1)}M</em>
         {scene.look === 'hours' && <u>{clock(7321 + t)} / 10:00:00</u>}
+        <small>
+          {v.name} <em>♥ {(v.views + t * 0.07).toFixed(1)}M</em>
+        </small>
       </div>
     </Tile>
   )

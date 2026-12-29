@@ -54,9 +54,9 @@ export function Restart({ s, scene }: { s: GameState; scene: Scene }) {
           <path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.4h-4.4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         Your computer
+        {left !== null && <strong>0:{String(left).padStart(2, '0')}</strong>}
       </header>
       <p>{ask?.text ?? WORDS[look] ?? 'Your computer will restart to install updates.'}</p>
-      {left !== null && <strong>0:{String(left).padStart(2, '0')}</strong>}
       {ask && (
         <footer>
           {ask.choices.map((c, i) => (
