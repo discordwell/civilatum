@@ -44,7 +44,7 @@ import { onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
-import { came, handsFull, roomFor } from '../senses'
+import { came, handsFull, handsOnGame, roomFor } from '../senses'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
@@ -141,6 +141,8 @@ export function agentMoment(
 function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   const a = s.agents
   if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
+  // He plays his own game: a light for what Claude does beside it would lie over that, and his grown face over its ending.
+  if (handsOnGame(s) === 'roblox') return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
   const pick = Math.floor(rand(a.dice) * CRASHES.length)
   t.scene = { kind, pick, left: T.sceneSec }

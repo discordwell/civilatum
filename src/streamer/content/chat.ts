@@ -1510,19 +1510,19 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'is that a record?', 'which gate', 'the next one', 'other gate', 'follow the arrow',
       'he does not follow the arrow', 'that was the wrong gate', 'cone count: many', 'rip cone',
       'that cone had a family', 'ur supposed to go around them', 'racing line LOL', 'what racing line',
-      'the grass is slower', 'stay off the grass', 'he likes the grass', 'whos he racing', 'himself', 'he is losing',
-      'is there a second car', 'im the second car', 'turn before the turn', 'look where u want to go',
+      'the grass is slower', 'stay off the grass', 'he likes the grass', 'whos he racing', 'ducks', 'he is losing', 'to DUCKS',
+      'one of them is in a bathtub', 'how is the bathtub faster', 'thats a shoe', 'the shoe just overtook him', 'turn before the turn', 'look where u want to go',
       'my gran corners faster', 'tires are screaming', 'good car bad driver', 'ok good driver bad track',
       'who put a tree there', 'the tree was there first',
     ],
     bored: [
       'FASTER', 'mid', 'Wokege', 'zzz', 'its a parking lot', 'cones again', 'round and round',
-      'its a supermarket on a sunday', 'left turn left turn left turn', 'add another car', 'he races nobody',
-      'nobody is winning', 'the cones are winning', 'driving test stream', 'he failed the driving test',
+      'its a supermarket on a sunday', 'left turn left turn left turn', 'the ducks are having a better day', 'he is racing a shopping cart',
+      'the shopping cart is winning', 'the cones are winning', 'driving test stream', 'he failed the driving test',
       'parallel park it', 'where are the banana peels', 'throw something', 'put the wagon in', 'i miss greg',
       'hit the tree on purpose', 'the clouds are faster', 'same lap again', 'we know where the gates are',
       'he doesnt', 'can we ram something', 'turn the cones into people', 'NOT people', 'give the cones guns',
-      'who is timing this', 'nobody is timing this', 'one lap and im done', 'thats what u said last lap',
+      'who is timing this', 'nobody is timing this', 'one more lap', 'thats what u said last lap',
     ],
     leaving: ['o7', 'Aware', 'parking lot simulator', 'im out', 'taking the bus', 'out of gas'],
   },
@@ -1886,6 +1886,17 @@ export const RESULT_CHAT: Readonly<
 // ---------------------------------------------------------------------------------------------------------------------
 // One pool per named bug (builds/bugs.ts): what chat says when it shows, the way chat reports a bug before the streamer
 // has. The first three of each say what is wrong, and two of them come at once.
+
+/**
+ * The first bugs of a run, before he has reported two: chat says what it is, and which key it is. Two newcomers played for minutes among
+ * broken things and never knew that they were bugs (2026-12-29).
+ */
+export const FIRST_BUG_CHAT: readonly string[] = [
+  'thats a bug', 'B IS FOR BUG', 'is that on purpose??', 'he thinks its on purpose', 'report it', 'REPORT IT',
+  'claude cant see it. u can', 'it stays like that if u say nothing', 'BUG BUG BUG', 'press b', 'write that down',
+  'its not supposed to do that', 'hes just driving past it', 'free bug', 'that one is yours', 'say something',
+  'he saw it. he saw it and said nothing', 'thats a bug sir',
+]
 
 export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   // ---- the wagon

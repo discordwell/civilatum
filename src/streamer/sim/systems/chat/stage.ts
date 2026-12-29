@@ -1,14 +1,16 @@
 // What owns chat: while his game comes out, a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten
-// seconds after a win or a fall, from a playtest's goal until ten seconds after its end, while a lesson of day 1 waits
+// seconds after a win or a fall, from a playtest's goal until ten seconds after its end, over his first two bugs until he reports them, while a lesson of day 1 waits
 // for a name, and while a game stands still because he types over it, nobody talks about anything else.
 // The other systems own the moments; this reads off them which one is on.
 import {
+  BUG_CHAT,
   CRASH_CHAT,
   CRASH_SAYS,
   DAY_ONE,
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
   FALL_CHAT,
+  FIRST_BUG_CHAT,
   GUEST_CHAT,
   GUEST_EVENT_CHAT,
   JACKPOT_CHAT,
@@ -190,6 +192,11 @@ export function stageOf(s: GameState): Stage | null {
     const vars = { n: Math.round(h.metres), count: s.chat.falls }
     const first = vars.n === 69 ? RESULT_CHAT.nice : FALL_CHAT.first
     return { key: `fall:${h.at}`, lines: fall(h.metres, s.chat.falls), first, vars, loud: null }
+  }
+  if (h.what === 'bug') {
+    if (!h.bug || s.build.playtest?.filed.includes(h.bug) !== false) return null
+    const lines = BUG_CHAT[h.bug]
+    return { key: `bug:${h.at}`, lines: [...FIRST_BUG_CHAT, ...lines], first: [lines[0]!, ...FIRST_BUG_CHAT.slice(0, 2)], vars: {}, loud: null }
   }
   if (h.what === 'goal') {
     const { goal } = PLAYTEST_CHAT[buildOf(s)]

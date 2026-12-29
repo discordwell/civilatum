@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: CAR GAME (1) can be won with W alone in every round
+
+- **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
+  edge at less than 3 m/s goes over after 40 ticks (`scenes.ts` `OFF`). He comes down before the green thing that is missing, and the autopilot looks for that one and no longer counts.
+- **Why**: the check: W alone won 1 of 8 plays in round two, none in rounds four and seven, with about 40 falls each; somebody hung on the edge for up to 6 s.
+- **Expect** (scripts, six seeds, rounds 1 to 7): W alone 42 of 42 won in 32 to 58 s with two falls. The autopilot and whoever steers as before.
+- **What happened**:
+
 ## 2026-12-29: day 1 is played first and taught between the waves; T opens a line
 
 - **What** (`INTRO` in `sim/systems/intro`): the second lesson came at the first kill or the third ball, after 30 s at the latest, and the names 13 and 9 s after the lesson before. Now each of the three comes when a wave is over, or at the machine after

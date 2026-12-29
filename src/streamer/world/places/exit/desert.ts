@@ -1,4 +1,4 @@
-import { add, atIn, box, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, mul, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, face, gold, green, ink, line, metal, oak, orange, puff, red, sides, tri, wheat, white } from '../../../roll/props/kit'
 import { hash, hills } from '../../land/noise'
 import { write } from '../../signs'
@@ -104,10 +104,17 @@ function* station(site: Site): Generator<void, void, void> {
   }, { solid: true, floor: 'metal' })
 }
 
+/** What is written large here and wants to be read: its middle, what faces the reader, along the line, and half its width and height. Nothing that somebody says
+ * lies over it (speak.ts). */
+export interface Written { at: V3; out: V3; along: V3; half: readonly [wide: number, high: number] }
+const written = (g: Frame, wide: number, high: number): Written => ({ at: g.o, out: mul(g.x, -1), along: g.z, half: [wide, high] })
 /** The title: so low, so far behind the folder and so far to the left that the eye, which is to the right of him, has it in the gate from the ring on. */
 const TITLE = { along: 19, y: 6.75, aside: -1.7, high: 1.35, wide: 4.75 }
+const GATEWAY = beside(TITLE.along, 0.4)
+const MORE = { f: beside(124.9, -6.6, 0.3), y: 4.35, wide: 3, high: 1.25 }
+export const WRITTEN: readonly Written[] = [written(at(GATEWAY, [GANTRY.out, TITLE.y, TITLE.aside]), TITLE.wide, TITLE.high), written(at(MORE.f, [-0.2, MORE.y, 0]), MORE.wide, MORE.high)]
 function road(site: Site) {
-  const g = beside(TITLE.along, 0.4)
+  const g = GATEWAY
   site.draw((s) => {
     gantry(s, g, TITLE)
     write(s, at(g, [GANTRY.out - 0.02, TITLE.y, TITLE.aside - 0.7], -Math.PI / 2), 'LAST EXIT', { high: 1.55, wide: 7.5, lines: 1, colour: white, fat: 0.82, middle: true, seed: 1, stuff: STUFF.flat })
@@ -205,10 +212,10 @@ function end(site: Site) {
   site.draw((s) => barrier(s, b))
   site.draw((s) => {
     // On legs so long that one reads it over whoever sits before it.
-    const g = beside(124.9, -6.6, 0.3), y = 4.35
+    const { f: g, y, wide, high } = MORE
     for (const z of sides) line(s, g, [0, 0, 1.9 * z], [0, y + 0.9, 1.9 * z], 0.12, oak, 6)
     line(s, g, [0.05, 0.4, -1.9], [0.05, y - 1.2, 1.9], 0.07, oak, 5)
-    block(s, at(g, [-0.12, y, 0], 0, 0.03), [0.07, 1.25, 3], white, 0.05)
+    block(s, at(g, [-0.12, y, 0], 0, 0.03), [0.07, high, wide], white, 0.05)
     write(s, at(g, [-0.205, y, 0], -Math.PI / 2, 0, -0.03), 'MORE ROAD SOON', { high: 0.98, wide: 5.4, lines: 2, colour: ink, fat: 0.68, middle: true, seed: 8 })
   }, { solid: true, floor: 'wood' })
   // The Hendersons' caravan; they themselves are in people.ts.

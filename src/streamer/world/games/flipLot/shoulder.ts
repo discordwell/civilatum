@@ -2,7 +2,7 @@ import { add, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, TAU, wrap } from '../../../roll/math'
 import { lens } from '../../land/lens'
 import { edge, F } from '../../places/flips/plan'
-import { CARS, heart } from '../../ride/cars'
+import { CARS, frameOf, heart } from '../../ride/cars'
 import type { Car, Eye, State, V3, World } from '../../types'
 import { clear, inPipe, juryOf, rowFrom, type Jury } from './jury'
 
@@ -23,6 +23,21 @@ export function past(s: State, at: V3, him: V3): V3 {
   return k ? add(at, unit([off[0], Math.abs(off[1]) + 1.2, off[2]]), (6.6 - near) * 1.15 * k) : at
 }
 
+/** Half of what his car takes up: along it, upwards, across it. */
+const BODY: V3 = [2.4, 1.2, 1.8]
+/** It lies or stands between the eye and him, and not only right beside him. */
+export function carBetween(s: State, a: V3, b: V3): boolean {
+  const f = frameOf(s.ride as Car), o = heart(s.ride as Car), d = sub(b, a)
+  let [from, to] = [0, 1 - 0.9 / Math.max(1, Math.hypot(...d))]
+  for (const [i, axis] of [f.x, f.y, f.z].entries()) {
+    const at = dot(sub(a, o), axis), by = dot(d, axis) || 1e-9
+    const [u, v] = [(-BODY[i]! - at) / by, (BODY[i]! - at) / by]
+    from = Math.max(from, Math.min(u, v))
+    to = Math.min(to, Math.max(u, v))
+  }
+  return from < to
+}
+
 /** So far round him it looks for a free place, in radians. */
 const ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]
 
@@ -37,14 +52,16 @@ function over(w: World, s: State, him: V3, to: V3, top: number, shape: number, r
     return add(o, [x * c1 - z * s1, 0, x * s1 + z * c1])
   }
   const head = add(him, [0, 1, 0])
-  const turn = (round === null ? ROUND : [round, ...ROUND]).find((a) => !w.solid.ray(head, at_(a)))
+  const free = (a: number): boolean => !w.solid.ray(head, at_(a))
+  // Asked once, when they come: where his car does not hide him. After that it stays there, whatever the car does.
+  const turn = round === null ? (ROUND.find((a) => free(a) && !(s.fall && carBetween(s, at_(a), head))) ?? ROUND.find(free)) : [round, ...ROUND].find(free)
   let at = at_(turn ?? 0)
   const wall = turn === undefined && w.solid.ray(head, at)
   if (wall) at = add(add(him, sub(wall.at, him), 0.7), [0, 2, 0])
   const g = w.solid.under(at[0], at[1] + 3, at[2])
   if (g && at[1] < g.y + 0.9) at = [at[0], g.y + 0.9, at[2]]
   // Clear of his car, if it has come to lie there.
-  if (s.fall && s.tick < s.fall.up) at = past(s, at, him)
+  if (s.fall) at = mix3(past(s, at, him), at, ease(clamp((s.tick - s.fall.up) / 24)))
   let aim: V3 = add(add([to[0], to[1] - 0.1, to[2]], right, (s.fall ? -0.9 : -2) * aside(shape)), flat, -1)
   if (turn) aim = mix3(aim, [him[0], Math.max(F, him[1] - 1) + 1.2, him[2]], 0.5 * ease(Math.abs(turn) / 1.6))
   // What they hold up stays under the words at the top of the picture, and he over its lower edge: if both will not do, a little of each.
@@ -121,7 +138,8 @@ function seen(w: World, s: State, eye: Eye, him: V3, to: V3): number {
       return on < 0 || on > long || Math.hypot(...sub(add(eye.at, way, on / long), it)) > r
     })
   }
-  let n = 3 * Number(shown(s.fall ? add(him, [0, 0.5, 0]) : head))
+  const his: V3 = s.fall ? add(him, [0, 0.5, 0]) : head
+  let n = 3 * Number(shown(his) && !(s.fall && carBetween(s, eye.at, his)))
   for (const k of [-1, 0, 1]) n += 2 * Number(free(add(add(to, row, k * 2.62 - 0.66), [0, 3.28, 0]))) + Number(free(add(add(to, row, k * 2.62), [0, 1.7, 0])))
   return n
 }

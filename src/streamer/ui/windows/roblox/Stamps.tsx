@@ -121,7 +121,7 @@ export function Stamps({ s, r, off }: { s: GameState; r: TestResult; off: boolea
     <div className={`rb-stamps${off ? ' off' : ''}`} ref={ref} role="status">
       {features.length > 0 && (
         <p className="rb-count">
-          <b key={tested}>{tested}</b> of {features.length} <small>tested</small>
+          <b key={tested}>{tested}</b> of {features.length} <small>working</small>
         </p>
       )}
       {down.map((x, i) => (

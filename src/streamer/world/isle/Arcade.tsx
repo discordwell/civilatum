@@ -100,7 +100,7 @@ function Screen({ g: { game, w }, s, me, outer, look, sound, talking }: Omit<Pro
       look={(now, wide) => ({ style: game.style, face: look.face, ...game.look?.(now.game, now, w, wide) })} sound={sound} talking={talking}
       more={game.draw && ((sink, now, shot) => game.draw!(now.game, sink, now, w, shot))} him={game.hero && ((sink, now, shot) => game.hero!(now.game, sink, now, w, shot))}
       hear={game.hear && ((now) => game.hear!(now.game, now, w))}>
-      {(now, shot) => Over && <Over r={now.game} s={now} w={w} shot={shot} press={(k) => game.key?.(now.game, k, now, w)} />}
+      {(now, shot, seen) => Over && <Over r={now.game} s={now} w={w} shot={shot} look={seen} press={(k) => game.key?.(now.game, k, now, w)} />}
     </WorldView>
     <p className="arcade-esc"><kbd>Esc</kbd></p>
   </div>

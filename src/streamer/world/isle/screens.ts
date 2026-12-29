@@ -83,6 +83,6 @@ export function screenOf(game: string, t: number): Uint8Array {
   const n = Math.floor(t / STAYS)
   all[((n % all.length) + all.length) % all.length](picture, t - n * STAYS)
   // Between two of them it flickers once, as an old one does.
-  if (t % STAYS < 0.07) picture.all(SLATE)
+  if (t - n * STAYS < 0.07) picture.all(SLATE)
   return picture.at
 }

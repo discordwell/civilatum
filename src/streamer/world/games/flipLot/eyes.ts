@@ -1,8 +1,8 @@
-import { add, cross, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { cannon, type CannonState } from '../../places/flips/cannon'
 import { CANNON, DECK, DOWN, F } from '../../places/flips/plan'
-import { heart } from '../../ride/cars'
+import { CARS, frameOf, heart } from '../../ride/cars'
 import type { Car, Eye, State, V3, World } from '../../types'
 import { has } from './bugs'
 import { GONE } from './lead'
@@ -83,7 +83,39 @@ export function titleEye(s: State, age: number, shape = 1.78): Eye {
   return { at: [at[0] - 11.5 - far, at[1] + 2.3 + far * 1.4, at[2] + 4.6 + slow * 0.5 - far * 2.4], aim: [TITLE.x, TITLE.y - 1.2 - far * 1.6, TITLE.z + 0.6], up: [0, 1, 0], wide: 0.92 + far * 0.34 }
 }
 
+/** How far it may move against him in one tick before that counts as a jump, and in how many ticks it glides there instead; from `cut` on a cut was meant. */
+const GLIDE = { least: 0.8, cut: 30, ticks: 24 }
+interface Glide { tick: number; at: V3; aim: V3; him: V3; from: number; off: V3; turn: V3 }
+const glides = new WeakMap<State, Glide>()
+/** A free place beside him is looked for anew in each tick, and another one can win from one to the next. Seen from him what jumps then is left over, and
+ * goes away in a moment. */
+function glided(s: State, e: Eye, him: V3): Eye {
+  const g = glides.get(s), left = (n: Glide): number => 1 - ease(clamp((s.tick - n.from) / GLIDE.ticks))
+  const put = (n: Glide): Eye => {
+    const u = left(n)
+    return u ? { ...e, at: add(e.at, n.off, u), aim: add(e.aim, n.turn, u) } : e
+  }
+  if (g && g.tick === s.tick) return put(g)
+  const now: Glide = { tick: s.tick, at: e.at, aim: e.aim, him, from: g?.from ?? -999, off: g?.off ?? [0, 0, 0], turn: g?.turn ?? [0, 0, 0] }
+  if (!g || s.tick - g.tick > 3 || s.tick < g.tick) now.from = -999
+  else {
+    const goes = sub(him, g.him), jump = sub(add(g.at, goes), e.at), far = Math.hypot(...jump)
+    if (far > GLIDE.least && far < GLIDE.cut) {
+      const u = left(g)
+      Object.assign(now, { from: s.tick, off: add(jump, g.off, u), turn: add(sub(add(g.aim, goes), e.aim), g.turn, u) })
+    }
+  }
+  glides.set(s, now)
+  return put(now)
+}
+
 export function eye(r: Evening, s: State, w: World, own: Eye, shape = own.shape ?? 1.78): Eye {
+  const e = looks(r, s, w, own, shape), c = s.ride as Car
+  // In his seat, where the car sets him down when it has fetched him.
+  return r.phase === 'title' ? e : glided(s, e, s.fall ? s.fall.him.at : atIn(frameOf(c), CARS[c.model].seat))
+}
+
+function looks(r: Evening, s: State, w: World, own: Eye, shape: number): Eye {
   if (r.phase === 'title') return titleEye(s, r.age, shape)
   // It has been left where it was, and only turns its head; and a car as big as that has an eye of its own.
   if (has(s, 'cameraStuck') || has(s, 'hugeCar')) return own
@@ -101,7 +133,7 @@ export function eye(r: Evening, s: State, w: World, own: Eye, shape = own.shape 
   if (shot) out = between(out, shot.eye, shot.u)
   if (r.near > 0) {
     const j = juryEye(w, s, r.stand, r.seat, shape)
-    if (j) out = between(out, j, ease(clamp(r.near)))
+    if (j) out = { ...between(out, j, ease(clamp(r.near))), at: overHim(s, mix3(out.at, j.at, ease(clamp(r.near)))) }
   }
   if ((s.fall ? s.tick >= s.fall.still : r.near > 0) && !shot) out = { ...out, at: mix3(out.at, hither(w, s.fall ? s.fall.him.at : heart(c), out.at), s.fall ? 1 : ease(r.near * 2)) }
   if (r.phase !== 'back') out = { ...out, at: room(s, out.at) }
@@ -112,6 +144,14 @@ export function eye(r: Evening, s: State, w: World, own: Eye, shape = own.shape 
   // The sun has reached the sea, and one has to see that.
   if (r.phase === 'back') out = between(out, sunEye(r, shape), ease(r.t / 16) * (1 - ease((r.t - BACK + 24) / 24)))
   return r.phase === 'won' ? wonEye(r, s, out) : out
+}
+
+/** Whoever stands on the other side of him from them would go straight through his face on the way there: over his head then. */
+const FACE = 4.6
+function overHim(s: State, at: V3): V3 {
+  const c = s.ride as Car, head = add(s.fall ? s.fall.him.at : atIn(frameOf(c), CARS[c.model].seat), [0, 0.9, 0])
+  const d = sub(at, head), near = Math.hypot(...d)
+  return near > FACE ? at : add(head, unit([d[0], Math.abs(d[1]) + (FACE - near) * 1.4, d[2]]), FACE)
 }
 
 /** Between these he stays in the picture, from -1 to 1: over its lower edge, under the words, and never under the streamer's face. */

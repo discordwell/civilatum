@@ -13,6 +13,7 @@ import type { BugId } from '../../../builds'
 import { BUILDS, buildOfTier } from '../../../builds'
 import type { GameState } from '../../types'
 import type { AudienceEvent, MomentKind } from '../audience/types'
+import { knowsBugs } from '../build'
 import { remark, startWave, warmth } from './feed'
 import { note } from './morning'
 import { buildOf } from './needs'
@@ -50,9 +51,13 @@ const MOMENT: Record<MomentKind, Answer> = {
   victory: row(STREAM.deadwatchVictory),
   defeat: row(STREAM.deadwatchDefeat, 'death'),
   // a playtest
-  gag: (_, m) => {
+  gag: (s, m) => {
     const lines = BUG_CHAT[m.about as BugId]
-    return { chat: lines, first: lines.slice(0, 3), cue: 'gag' }
+    if (knowsBugs(s)) return { chat: lines, first: lines.slice(0, 3), cue: 'gag' }
+    // His first ones: chat stays on it until he has reported it (stage.ts).
+    const at = s.clock.sec
+    s.chat.hold = { what: 'bug', bug: m.about as BugId, at, until: at + CHAT.bugSec, metres: 0 }
+    return null
   },
   filed: (s) => row(s.clock.sec - s.senses.heardAt <= 3 ? TEST.reportedAloud : TEST.reportedKey),
   falseReport: row(TEST.falseReport),

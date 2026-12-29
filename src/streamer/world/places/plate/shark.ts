@@ -178,8 +178,9 @@ export function sharkActor(c: Cloth, gap: number): Actor<Shark> {
       }
       bumped(me, s)
     },
+    where: (me) => [me.x, y, me.z],
     heard(me, s) {
-      if (Math.hypot(s.ride.at[0] - me.x, s.ride.at[2] - me.z) < 25 && me.does !== 'leaps') Object.assign(me, { does: 'dives', since: s.tick, shows: 0 })
+      if (me.does !== 'leaps') Object.assign(me, { does: 'dives', since: s.tick, shows: 0 })
     },
     body(me): readonly Body[] {
       // Only while there is something to take from it.

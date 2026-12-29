@@ -3,12 +3,15 @@ import { between, stand } from './antics'
 import { justThere } from './lift'
 import { machineEye } from './machine'
 import { skyEye } from './sky'
+import { topOf } from './tower'
+import type { Room } from './trashkeys'
 
-/** A postcard: the eye goes back and up and opens, and he sits small in the corner of it. */
-function wider(s: State, eye: Eye, u: number): Eye {
+/** A postcard: the eye goes back and up and opens, and he sits small in the corner of it. With a folder behind it, it only opens. */
+function wider(w: World, s: State, eye: Eye, card: number): Eye {
   const him = s.ride.at
   const [x, z] = [eye.at[0] - him[0], eye.at[2] - him[2]]
-  return { ...eye, at: [him[0] + x * (1 + 0.45 * u), eye.at[1] + 3.2 * u, him[2] + z * (1 + 0.45 * u)], aim: [eye.aim[0] - x * 0.6 * u, eye.aim[1] + 0.8 * u, eye.aim[2] - z * 0.6 * u], wide: eye.wide + 0.2 * u }
+  const back = (u: number): V3 => [him[0] + x * (1 + 0.45 * u), eye.at[1] + 3.2 * u, him[2] + z * (1 + 0.45 * u)]
+  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.2 * card }
 }
 
 /** The same way, but so far from what it looks at. */
@@ -19,23 +22,42 @@ function apart(eye: Eye, far: number): Eye {
   return k < 1 ? eye : { ...eye, at: [eye.aim[0] + d[0] * k, eye.aim[1] + d[1] * k, eye.aim[2] + d[2] * k] }
 }
 
-/** The window called Trash lies over the left of the picture: he stands in what is left of it, and looks at whoever has stopped him. */
-export function pauseEye(w: World, s: State, own: Eye): Eye | null {
-  if (s.fall || s.foot) return null
+/** What he takes up in the pause, in metres: his cheese and the sign beside him; from the ground to over the sign; and how far to the right of him its middle is. */
+const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
+/** The picture is at least so many metres high there, so that he does not fill it; and so far away is an eye that sees one metre as one. */
+const HIGH = 9.4, LENS = 1.03
+
+/** From `o`, so that so much of him is in the middle of this part of the picture; from too near he is larger than it. */
+function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room, shape: number): Eye {
+  const l = Math.hypot(him[0] - o[0], him[2] - o[2]) || 1
+  const high = Math.min(wants, l * 1.3)
+  const [x, z] = [(him[0] - o[0]) / l, (him[2] - o[2]) / l]
+  const mid: V3 = [him[0] - z * TAKES.right, him[1] + Math.min(tall, high * room.h) / 2, him[2] + x * TAKES.right]
+  // How far beside the middle of the picture and above it, a metre before the eye.
+  const [right, up] = [(room.x + room.w / 2 - 0.5) * shape * (high / l), (0.5 - room.y - room.h / 2) * (high / l)]
+  const far = Math.hypot(mid[0] - o[0], mid[2] - o[2])
+  const pitch = Math.atan((mid[1] - o[1]) / far / Math.cos(Math.atan(right))) - Math.atan(up)
+  const yaw = Math.atan2(o[2] - mid[2], mid[0] - o[0]) + Math.atan(right * Math.cos(pitch))
+  return { ...own, at: o, aim: [o[0] + Math.cos(yaw) * l, o[1] + Math.tan(pitch) * l, o[2] - Math.sin(yaw) * l], up: [0, 1, 0], wide: 2 * Math.atan(high / l / 2), on: him }
+}
+
+/** The window called Trash lies over most of the picture: he stands in what is left of it, all of him, and looks at whoever has stopped him. */
+export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room = { x: 0.76, y: 0, w: 0.24, h: 1 }): Eye | null {
+  if (s.foot) return null
   const { at, yaw } = s.ride
-  const top = Math.min(5, 1.6 + s.hats.length * 0.12)
+  const tall = Math.max(TAKES.tall, topOf(s).o[1] - at[1] + (s.load?.tall ?? 0) + 0.4)
+  const high = Math.min(15, Math.max(HIGH, TAKES.wide / (room.w * shape), tall / room.h))
+  // Lying or falling he is seen from where one saw him.
+  if (s.fall) return into(own, own.at, s.fall.him.at, TAKES.tall, high, room, shape)
   // From in front of him, or from where there is room and nothing stands between the two; nearer, if it is narrow all round.
   for (const near of [1, 0.75]) for (const round of [0.5, -0.5, 1.4, -1.4, 2.4, -2.4]) {
     const a = yaw + round
-    const far = (8.5 + top * 0.65) * near
+    const far = (high / LENS) * near
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
     if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.ray([at[0], at[1] + 2.2, at[2]], o)) continue
-    const d: V3 = [at[0] - o[0], 0, at[2] - o[2]]
-    const [c, n] = [Math.cos(0.51), Math.sin(0.51)]
-    // To the left of him, so that he is on the right.
-    return { ...own, at: o, aim: [o[0] + d[0] * c + d[2] * n, at[1] + 0.9 + top * 0.5, o[2] + d[2] * c - d[0] * n], up: [0, 1, 0], wide: 0.95, on: at }
+    return into(own, o, at, tall, high, room, shape)
   }
-  return null
+  return into(own, own.at, at, tall, high, room, shape)
 }
 
 /** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */
@@ -59,7 +81,7 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
 export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   const held = machineEye(w, s) ?? skyEye(w, s) ?? thereEye(w, s, own)
   if (held) return held
-  if (card > 0) return wider(s, own, card)
+  if (card > 0) return wider(w, s, own, card)
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
   return s.ride.at[1] > 1200 ? apart(own, 12.5) : null
 }

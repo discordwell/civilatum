@@ -23,7 +23,7 @@ function endLine(r: TestResult): string {
   return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' }).replace(/, $/, '')
 }
 
-/** The line after the stamps: "2 tested, 1 bug found". */
+/** The line after the stamps: "2 working, 1 bug found". */
 export function resultLine(r: TestResult, s: GameState): string {
   const R = T.result
   // One that had been reported before is no news that it showed again.

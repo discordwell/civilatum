@@ -115,11 +115,12 @@ opens the login, then day 1, and **Keep it** (Esc) closes the question.
 A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
 does after it, and the stream stays live for fifteen seconds more, which nothing skips. The show is the island he made,
 from the top of the Heap (`launch/island/`): the mouse, with all the hats he found, comes down on the button, the title
-slams over it, and while a counter, "playing now", climbs from your viewers, thousands of mice on cheeses fall out of the
-sky and roll off. It sticks one short, and everybody looks at Greg, the ox of the first game, who lies on a cloud and
+slams down beside him, and while a counter, "playing now", climbs from your viewers, thousands of mice on cheeses fall out of the
+sky and roll off; three land on each other's heads, and the first of all, still rolling backwards, bowls them over. It sticks one short, and everybody looks at Greg, the ox of the first game, who lies on a cloud and
 chews; he lets himself down onto the last cheese, the counter slams home, all of them are thrown into the air, the hats go
 off like a cork, and somebody smaller sits under the helmet. Then the set switches off. Where there is no WebGL 2, with less
-motion, or if the island is not loaded, the same beats are drawn (`Summit.tsx`, `Sky.tsx`). Chat has
+motion, or if the island is not loaded, the same beats are drawn (`Summit.tsx`, `Sky.tsx`), with Greg in pictures taken on the island
+(`Ox.tsx`). Chat has
 nothing else to talk about, and the light wants THRILLED; on keys your face follows the counter by itself and gapes at
 the hit, which is no grin, and nobody's reads bored. Then Streamr.tv, where every channel of the first screen plays your
 game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
@@ -366,9 +367,12 @@ you say are timed from when you said them, not from when the recognizer, about a
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
 has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
 
-**It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
+**What a bug is, the game says itself.** Until you have reported two in a run, chat calls the first ones by their name ("is that
+on purpose??", "B IS FOR BUG"), and Report a bug turns yellow and jumps while one is on the screen.
+
+**It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, WORKS and
 its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
-reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
+reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 working, 1 bug found", or how
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
 SHIP IT. From then on the window is one thing, **Publish** (P), gold and as wide as your face lets it be, with the mouse on

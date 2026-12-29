@@ -12,7 +12,7 @@ import { hasFeature } from '../../../builds/ladder'
 import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
+import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -130,6 +130,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   // It never says so over something broken that has come into the picture since, or was reported.
   const said = d?.moments.filter((m) => m.kind === 'falseReport' || m.kind === 'filed').at(-1)
   const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
+  // Until he has reported two, the button jumps at him while one is on the screen: that is what it is for.
+  const now = !knowsBugs(s) && d?.phase === 'drive' && reportable(d).length > 0
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
@@ -166,7 +168,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
-          <button {...COVER} className={nothing ? 'no' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
+          <button {...COVER} className={nothing ? 'no' : now ? 'now' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>
             {nothing ? PLAYTEST_TEXT.nothing : 'Report a bug'}
           </button>
