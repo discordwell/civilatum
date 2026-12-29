@@ -16,9 +16,9 @@ function room(at: V3, half: V3, shot: Shot, s: State): number {
   if (ax * ax + ay * ay + az * az > 400) return 1
   const [dx, dy, dz] = [him[0] - shot.at[0], him[1] + 1.4 - shot.at[1], him[2] - shot.at[2]]
   const long = Math.hypot(dx, dy, dz) || 1
-  const along = Math.max(0, Math.min(long - 3.2, (ax * dx + ay * dy + az * dz) / long)) / long
+  const along = Math.max(0, Math.min(long * 0.5, (ax * dx + ay * dy + az * dz) / long)) / long
   const off = Math.hypot(ax - dx * along, ay - dy * along, az - dz * along) - half[1] * 0.6
-  const u = Math.max(0, Math.min(1, (off - 0.9) / 1.6))
+  const u = Math.max(0, Math.min(1, (off - 0.8) / 1.1))
   return u * u * (3 - 2 * u)
 }
 

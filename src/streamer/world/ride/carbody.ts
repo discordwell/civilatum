@@ -84,7 +84,7 @@ export function move(c: Car, input: Input, road: Road): Felt {
   if (stand) {
     ground(b, c, k, stand, drive, lean, road, felt)
     b.mid = add(b.mid, stand.n, Math.max(0, stand.sunk))
-    c.air = 0
+    c.air = felt.thrown > 2 ? 1 : 0
     c.over = 0
     c.held = [longer(c.held[0], drive), longer(c.held[1], lean)]
     if (!felt.landed) c.trick = [0, 0]
@@ -177,10 +177,11 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
   if (c.air > 6) {
     felt.landed = Math.max(0.01, hit)
     c.dent = Math.max(c.dent, clamp(hit / 30))
-    if (throws) {
-      felt.thrown = throws * Math.max(hit, 4)
-      b.vel = add(b.vel, n, Math.max(0, felt.thrown - dot(b.vel, n)))
-    }
+  }
+  // A trampoline throws it however it gets onto it, a back only when it comes down on it.
+  if (throws > 0.5 || (throws && felt.landed)) {
+    felt.thrown = throws * Math.max(hit, throws > 0.5 ? 7 : 3)
+    b.vel = add(b.vel, n, Math.max(0, felt.thrown - dot(b.vel, n)))
   }
   return { n, v, on: on.length, sunk }
 }

@@ -97,7 +97,8 @@ export function touch(a: number, b: number, x: number, y: number, z: number, nx:
   mt[c] = weight(a, b, k, tx, ty, tz)
   mu[c] = weight(a, b, k, ux, uy, uz)
   deep[c] = d
-  rub[c] = rubs
+  // A car's nose is smooth.
+  rub[c] = b >= 0 && drives[b] ? 0.15 : rubs
   jn[c] = jt[c] = ju[c] = 0
   const v = -slip(c, N)
   back[c] = v > 1.4 ? v * (bounce >= 0 ? bounce : b >= 0 ? Math.max(gives[a], gives[b]) : gives[a]) : 0
@@ -215,7 +216,19 @@ function boxes(a: number, b: number, dx: number, dy: number, dz: number, look: b
   const [own, r0, rest, s0] = axis < 3 ? [b, rb, a, sign] : [a, ra, b, -sign]
   const face = axis % 3, f = r0 + face * 3
   const ox = R[f] * s0, oy = R[f + 1] * s0, oz = R[f + 2] * s0
-  const nx = axis < 3 ? ox : -ox, ny = axis < 3 ? oy : -oy, nz = axis < 3 ? oz : -oz
+  let nx = axis < 3 ? ox : -ox, ny = axis < 3 ? oy : -oy, nz = axis < 3 ? oz : -oz
+  if (drives[b] && Math.abs(ny) < 0.5) {
+    // What drives into things has a prow: they go up and to their own side, and are not pushed along in front of it.
+    const off = (dx * R[rb + 6] + dy * R[rb + 7] + dz * R[rb + 8]) / H[j + 2]
+    const aside = Math.max(-1, Math.min(1, off || 0.1)) * 0.75
+    nx += R[rb + 6] * aside
+    ny += 0.4
+    nz += R[rb + 8] * aside
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz)
+    nx /= l
+    ny /= l
+    nz /= l
+  }
   const oi = own * 3
   const top = P[oi] * ox + P[oi + 1] * oy + P[oi + 2] * oz + H[oi + face]
   const u = (face + 1) % 3, v = (face + 2) % 3

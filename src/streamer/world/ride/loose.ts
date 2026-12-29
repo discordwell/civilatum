@@ -68,7 +68,7 @@ export function eachLoose(w: World, s: State, see: (kind: LooseKind, f: Frame, i
  * What is run into at speed does not topple, it bursts: whoever stands near the hit is thrown up and away from it, each his
  * own way. Nature would push them along in a heap.
  */
-const BURST = { from: 6, wide: 5.5, on: 0.42, away: 0.34, up: 0.2, spin: 9 }
+const BURST = { from: 6, wide: 6, on: 0.46, away: 0.34, up: 0.3, spin: 11, over: 0.55 }
 
 function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tick: number) {
   const m = movers.find((o) => Math.hypot(...o.v) === blow)!
@@ -79,8 +79,13 @@ function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tic
   const k = clamp(1 - far / BURST.wide) ** 0.7 * blow
   if (!k) return
   const [a, b, c, e] = [1, 2, 3, 4].map((n) => dice(i * 7 + tick + n * 31) * 2 - 1)
-  l.v = [0, 1, 2].map((n) => m.v[n] * BURST.on * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away + (n === 1 ? k * BURST.up * (1.3 + b) : 0)) as unknown as V3
-  l.w = [c * BURST.spin, e * BURST.spin, b * BURST.spin]
+  // Whoever is hit himself flies as fast as what hit him, and higher.
+  const full = clamp(1.6 - far / 2)
+  l.v = [0, 1, 2].map((n) => m.v[n] * (BURST.on + 0.55 * full) * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away +
+    (n === 1 ? k * (BURST.up + 0.16 * full) * (1.3 + b) : 0)) as unknown as V3
+  // Head over heels, away from the hit.
+  const over = BURST.over * k
+  l.w = [(d[2] / far) * over + c * BURST.spin, e * BURST.spin * 0.6, (-d[0] / far) * over + b * BURST.spin]
 }
 
 /** Reads one into the pile. */
@@ -284,10 +289,11 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     }
   }
   movers.forEach((m, k) => m.pushed?.([V[k * 3] - m.v[0], V[k * 3 + 1] - m.v[1], V[k * 3 + 2] - m.v[2]]))
+  // The loudest, and not one a tick while they clatter: who listens for something else would never hear it.
   if (loud >= 0) {
-    const l = what[loud]!
-    const kind = w.loose[l.i].kind
-    say(s, 'knock', 1, l.at, Math.min(1, pile.knock[loud] / 18), kind.noise)
+    const l = what[loud]!, power = Math.min(1, pile.knock[loud] / 18)
+    const last = s.moments.findLast((m) => m.kind === 'knock')
+    if (!last || s.tick - last.tick > 6 || power > last.power + 0.25) say(s, 'knock', 1, l.at, power, w.loose[l.i].kind.noise)
   }
   tidy(w, s)
 }

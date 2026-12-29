@@ -83,7 +83,7 @@ const trampoline = (x: number, z: number): Actor<{ hit: number }> => ({
   id: 'carpark.trampoline', at: [x, 0, z], wakes: 400,
   begin: () => ({ hit: -99 }),
   step() {},
-  body: () => [{ shape: 'post', f: turned([x, 0.35, z], 0), half: [5, 0.35, 5], floor: 'rubber', bounce: 1.1 }],
+  body: () => [{ shape: 'post', f: turned([x, 0.17, z], 0), half: [5, 0.17, 5], floor: 'rubber', bounce: 1.1 }],
   hit(me, _i, _hard, s) { me.hit = s.tick },
   draw(me, s, state) {
     const sag = Math.exp(-(state.tick - me.hit) / 12) * Math.cos((state.tick - me.hit) * 0.6)
@@ -91,10 +91,10 @@ const trampoline = (x: number, z: number): Actor<{ hit: number }> => ({
     for (let i = 0; i < n; i++) {
       const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2]
       const p = (t: number, r: number, y: number): V3 => [x + Math.cos(t) * r, y, z + Math.sin(t) * r]
-      s.quad(p(a, 4.2, 0.72), p(b, 4.2, 0.72), p(b, 0, 0.72 - sag), p(a, 0, 0.72 - sag), [0, 1, 0], i % 2 ? hex(0x3a3f66) : hex(0x4a5080), 0)
-      s.quad(p(a, 5, 0.8), p(b, 5, 0.8), p(b, 4.2, 0.8), p(a, 4.2, 0.8), [0, 1, 0], i % 2 ? red : white, 0)
+      s.quad(p(a, 4.2, 0.3), p(b, 4.2, 0.3), p(b, 0, 0.3 - sag * 0.28), p(a, 0, 0.3 - sag * 0.28), [0, 1, 0], i % 2 ? hex(0x3a3f66) : hex(0x4a5080), 0)
+      s.quad(p(a, 5, 0.34), p(b, 5, 0.34), p(b, 4.2, 0.34), p(a, 4.2, 0.34), [0, 1, 0], i % 2 ? red : white, 0)
       const out: V3 = [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)]
-      s.quad(p(a, 5, 0), p(b, 5, 0), p(b, 5, 0.8), p(a, 5, 0.8), out, i % 2 ? red : white, 0)
+      s.quad(p(a, 5, 0), p(b, 5, 0), p(b, 5, 0.34), p(a, 5, 0.34), out, i % 2 ? red : white, 0)
     }
   },
 })
