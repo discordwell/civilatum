@@ -305,13 +305,14 @@ function bodies(me: LiftMe, i: number): readonly Body[] {
   return there ? [hat, { shape: 'box', f: at(f, [-0.2, 1.45, 0]), half: [1.7, 1.15, 0.95], floor: 'cloth' }] : [hat]
 }
 
-/** On the plank and on the stage one looks at him from down the river: so one sees the tower, and who gets on, and it does not matter which way he goes. */
+/** On the plank and on the stage one looks at him from down the river: so one sees the tower, and who gets on, and it does not matter which way
+ * he goes. He stands left of the middle, the ox on his head clear of the streamer's face. */
 const beside: Lens = {
   id: 'trail.stage', at: [-212, 3, 71], half: [6.5, 4.5, 8.5], blend: 1.1,
   eye(s) {
     const o = s.fall ? s.fall.him.at : s.ride.at
     const high = s.rider ? 1.7 : 0
-    return { at: [o[0] - 12.5, Math.max(o[1], 1) + 4.6 + high, o[2] + 6.5], aim: [o[0] + 2, Math.max(o[1], 1) + 3 + high, o[2] - 1.6], up: [0, 1, 0], wide: 0.92 }
+    return { at: [o[0] - 12.5, Math.max(o[1], 1) + 4.6 + high, o[2] + 6.5], aim: [o[0] + 3, Math.max(o[1], 1) + 3 + high, o[2] + 0.2], up: [0, 1, 0], wide: 0.92 }
   },
 }
 

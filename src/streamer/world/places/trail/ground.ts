@@ -17,11 +17,13 @@ export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
 export const roads: readonly Road[] = [
-  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 6, 95], [-223, 5.4, 91], [-232, 5, 87]] },
+  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 5.9, 98], [-223, 5.3, 94.6], [-232, 4.9, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
-  // It begins as high and as wide as the head of the plank: two points with a height, for one alone is not kept.
-  { id: 'trail.herd', wide: 5, wides: [2.4, 2.8, 4.4, 5, 5, 5, 5], paint: dirt, steep: 13, bridge: false, points: [[-215.9, 2.5, 82.2], [-222, 3.9, 84.2], [-229.5, 87.8], [-237.5, 90.2], [-244, 96.5], [-246, 105], [-246, 118]] },
+  // It begins a little before the head of the plank, which lies on the sand, and in its line, so that one is led onto it. (A height is only
+  // kept where the next point has one too.)
+  { id: 'trail.herd', wide: 5, wides: [2.4, 3.8, 5, 5, 5, 5, 5, 5], paint: dirt, steep: 14, bridge: false,
+    points: [[-216.7, 2.7, 84.7], [-218.1, 4.1, 89.2], [-220.6, 94.4], [-227.5, 91], [-237.5, 90.2], [-244, 96.5], [-246, 105], [-246, 118]] },
   { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-235.8, 3.2, 79], [-236, 3.05, 76.6]] },
   { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-286, 7], [-305, 16.5]] },
 ]
