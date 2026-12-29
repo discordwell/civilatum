@@ -95,10 +95,10 @@ function own(r: Rules, s: State, behind: Eye): Eye | null {
       return between(behind, { at: eyeAt, aim: [mid[0], PLATE.top + 1.6, mid[2]], up: UP, wide: 0.72 }, t / 40)
     }
     case 'won': {
-      // From before him, with all that falls behind him.
+      // From before him and past his wheel, with all that falls behind him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]]
       const h = heart(c), k = ease(t / 200)
-      return { at: add(add(add(h, f, 9.4 + k * 3), right, -2.6), UP, 4 + k * 2.6), aim: add(add(h, right, 1.9), UP, 1.7 + k * 0.2), up: UP, wide: 0.74 }
+      return { at: add(add(add(h, f, 7 + k * 4), right, -5 - k * 2.2), UP, 4.1 + k * 3.1), aim: add(add(add(h, right, 1.6), f, -0.9), UP, 1.7 + k * 0.2), up: UP, wide: 0.74 }
     }
     default: return null
   }

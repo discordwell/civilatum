@@ -8,7 +8,7 @@ import { faint, frameOf, green, newGreen, stepGreen, type Green } from './green'
 import { laneAt, LANES, PLATE, turnOf } from './lanes'
 import { board, DARK, pen, PEN, stroke, tape } from './paper'
 import type { Plan } from './plan'
-import { overBridge } from './water'
+import { floats, overBridge } from './water'
 import { nearest, pointAt, round, routeOf, type Route } from './route'
 
 // Round four: the green thing has a car too. It sits in a box, and somebody is coming.
@@ -75,7 +75,7 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
   begin: () => ({ along: 1, v: 0, hits: 0, hit: -999, roll: 0, rollV: 0, y: PLATE.top, out: null, begun: false, since: 0 }),
   step(me, s, w) {
     const r = wayOf(plan)
-    if (me.out) return stepGreen(me.out, s, PLATE.top)
+    if (me.out) return stepGreen(me.out, s, floats(plan.pools, me.out.at, s.tick))
     const car = s.ride as Car, f = placeOf(plan, me)
     // It has not seen him until his title goes.
     if (!me.begun) {
