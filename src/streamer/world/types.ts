@@ -234,8 +234,9 @@ export interface Hat {
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot { hat: string; at: V3; on?: string }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye; idle?: number; blend: number }
+/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
+ * seconds. Null: not now. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -506,6 +507,9 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** What the receipt says that is the slide down from the Heap: a word a line, in the order in which he rolls over them. Written by
+   * builds/; left out, places/heap/receipt.ts makes one up. */
+  receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
 }
