@@ -330,6 +330,14 @@
   color: #2b1020;
   background: #ffd529;
 }
+/* He plays in an arcade machine: what is in there has no bugs to report, but whose keys they are is said there too. */
+.rb-game:has(.arcade[data-on='true']) .rb-controls {
+  z-index: 4;
+  pointer-events: none;
+}
+.rb-game:has(.arcade[data-on='true']) .rb-controls > :not(.rb-hint) {
+  visibility: hidden;
+}
 /* Nothing to report: the key itself says so, and shakes its head. */
 .rb-controls .no {
   animation: rb-no 340ms;

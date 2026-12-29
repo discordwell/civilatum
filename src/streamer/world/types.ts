@@ -641,7 +641,7 @@ export interface State {
   gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
-  /** He plays in an arcade machine: the keys are that game's, and so is Esc. isle/Arcade.tsx */
+  /** He plays in an arcade machine: the keys are that game's, and so is Esc. Its clock is this one's `tick`. isle/Arcade.tsx */
   inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
@@ -762,6 +762,8 @@ export interface Game<R = unknown> {
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void
+  /** Something of its own is open that Esc shuts: then `key` gets it. Else Esc ends the playtest. */
+  esc?(r: R, s: State): boolean
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
   /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and

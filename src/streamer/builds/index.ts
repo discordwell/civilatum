@@ -33,7 +33,7 @@ export {
 } from './playtest'
 export { lasts } from './likely'
 export { carHolders } from './run'
-export { isWorldTest, packed } from './worldGame'
+export { packed, savedTest } from './worldGame'
 export { REPORT_WINDOW } from './core'
 export type {
   BugDef,

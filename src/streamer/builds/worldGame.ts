@@ -1,12 +1,14 @@
+import { mend } from '../world/saved'
 import type { Game, Input, Moment as Happened, State, World } from '../world/types'
 import { DT, GOAL_LINGER, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
 import { isObj, shorter } from './json'
+import { PIVOT } from './ladder'
 import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
 
 // A game on the open world's engine as a playtest: the thin layer between any Game (src/streamer/world/types.ts) and the
 // stream. It starts the build's game with the bugs that are on, tells the stream what happens in it, counts the bugs one
 // sees, and ends the playtest. The game knows nothing of any of it. The engine comes with worldLoad.ts, by import(), so
-// nothing here may name it but as a type.
+// nothing here may name it but as a type (what world/saved.ts takes of it is a die).
 
 /** A game ready to be played: its map built, and the engine that runs it. */
 export interface Loaded {
@@ -42,12 +44,16 @@ export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, '
   memory: JSON.stringify(input.memory) ?? '',
 })
 
-export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, { game, w, create }: Loaded): WorldTest {
+export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, g: Loaded): WorldTest {
   const test = blank(cfg, input)
-  const world = create(w, { seed: input.seed, bugs: test.bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
-  if (input.names) world.names = [...input.names]
-  world.game = game.begin(world, w, input.level ?? 0, input.memory)
-  return { ...test, world }
+  return { ...test, world: begin(test.bugs, input, g) }
+}
+
+function begin(bugs: readonly BugId[], input: PlaytestInput, { game, w, create }: Loaded): State {
+  const s = create(w, { seed: input.seed, bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
+  if (input.names) s.names = [...input.names]
+  s.game = game.begin(s, w, input.level ?? 0, input.memory)
+  return s
 }
 
 /** Over before it was loaded: Esc, or a game that would not come. */
@@ -202,20 +208,38 @@ export function packed(s: WorldTest): WorldTest {
   return shorter({ ...s, world, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e3) as WorldTest
 }
 
-/** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */
-export function isWorldTest(d: unknown, cfg: BuildConfig, input: PlaytestInput): d is WorldTest {
-  if (!isObj(d) || d.seed !== input.seed || d.build !== cfg.id || d.phase === 'over' || !isObj(d.world)) return false
-  return Object.keys(blank(cfg, input)).every((k) => k in d)
+/** The saved playtest, if it is this one. Whether its world still plays is known once its game is loaded (takeUp). */
+export function savedTest(d: unknown, cfg: BuildConfig, input: PlaytestInput): WorldTest | null {
+  if (!isObj(d) || d.seed !== input.seed || d.build !== cfg.id || d.phase === 'over' || !isObj(d.world)) return null
+  return { ...blank(cfg, input), ...(d as unknown as WorldTest) }
 }
 
-/** Plays a second of it: a game or an engine that has changed since may not know it any more. */
-export function goesOn(d: WorldTest, g: Loaded): boolean {
-  try {
+/**
+ * A playtest as it was left, maybe by an older version of the game: what the world has got since begins in it as in a new one. The owner has every
+ * new version at once, in the middle of a playtest too. Where it does not play for a second all the same, he begins anew.
+ */
+export function takeUp(d: WorldTest, cfg: BuildConfig, input: PlaytestInput, g: Loaded): WorldTest {
+  if (d.world.map === g.w.map.id) {
     const t = structuredClone(d)
-    if (t.world.map !== g.w.map.id) return false
-    for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepWorldTest(t, g, {}, false)
-    return t.world.ride.at.every(Number.isFinite)
-  } catch {
-    return false
+    try {
+      mend(g.w, t.world, begin(t.bugs, input, g))
+      if (plays(structuredClone(t), g)) return t
+    } catch {
+      // It is another game by now.
+    }
   }
+  return anew(d, cfg, input, g)
+}
+
+function plays(t: WorldTest, g: Loaded): boolean {
+  for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepWorldTest(t, g, {}, false)
+  return t.world.ride.at.every(Number.isFinite)
+}
+
+/** The same playtest in a new world: what he has done and found stays, and on the island, with `there`, he goes on where he last stood. */
+export function anew(d: WorldTest, cfg: BuildConfig, input: PlaytestInput, g: Loaded, there = true): WorldTest {
+  const { map, safe, found } = d.world
+  const at = there && cfg.tier > PIVOT && map === g.w.map.id && safe?.at.every(Number.isFinite) ? { at: safe.at, yaw: safe.yaw } : null
+  const memory: unknown = d.memory ? JSON.parse(d.memory) : input.memory
+  return { ...structuredClone(d), falling: null, world: begin(d.bugs, { ...input, at, memory, hats: found ?? input.hats }, g) }
 }
