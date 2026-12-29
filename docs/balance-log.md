@@ -74,10 +74,10 @@ Who gets stuck: only somebody who says nothing, answers nobody, shows no face an
 
   | | time | falls | saves |
   |---|---|---|---|
-  | W alone | never, in 4 minutes | 31 | 0 |
-  | slow hands | 66 s (51 to 80) | 4.3 | 6.7 |
-  | average hands | 49 s (41 to 60) | 0.9 | 2.4 |
-  | slow hands that look away for a second or two | 164 s | 9 | |
+  | W alone | never, in 4 minutes | 30 | 0 |
+  | slow hands | 93 s (82 to 114) | 8.5, 4.8 of them off an edge | 11.3 |
+  | average hands | 52 s (47 to 63) | 1.5, 0.8 off an edge | 5.2 |
+  | slow hands that look away for a second or two (8 seeds) | 148 s (112 to 193) | 19, 12.5 off an edge | 10.5 |
 
   From the edge to rolling again: 3.0 s, at most 3.2.
 
