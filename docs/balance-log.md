@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
+
+- **What**: with W and no A or D before a slope of more than 0.6 metres up for one along he turns along it at 1.7 radians a second (`ride/tuning.ts` `TURN.steep`, `round`, new). A bank that steep at the water counts as a cliff: after
+  0.7 s of pushing he is thrown up it. Wind across him leans him over by 18 m/s at most, and of what is harder than 9 it carries 0.22 along (`WIND`, new). The fan of the park blows all the time, 13 to 27 m/s (18, and nothing for half of the time).
+- **Why**: with W held he rolled up the foot of the Heap and back down on one spot for up to 38 s. The fan was a big event to look at and none to feel.
+- **Expect**: nobody has to know a way out of anywhere. Past the fan one steers against it, or is on another line behind it.
+- **Measured**: W for 40 s from 60 places round the front of the Heap: hangs about in one place for 10 s at most, three falls in them (37.7 s); from 39 starting lines under `misc` 6 s at most. Past the fan with W alone he leans 0.29 and is 3 to 6 m aside.
 ## 2026-12-29: the beach carries whoever comes
 
 - **What**: pushing 1.4 s against a boat in the water (0.7 s until the ring is there, 0.7 s more) lands him in its middle, facing along it (`ride/water.ts` `climbOut`; it only knew the still land). Who is stuck twice in 15 s comes down at the gate of

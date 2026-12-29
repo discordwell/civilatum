@@ -443,9 +443,10 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not come away from `rub`. */
+  /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  won?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */

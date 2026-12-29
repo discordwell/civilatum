@@ -99,9 +99,15 @@ export const TURN = {
   /** On the spot, radians a second. */
   most: 1.9,
   air: 0.7,
+  /** With W held before a slope steeper than this, metres up for one along, he turns along it, so fast. */
+  steep: 0.6,
+  round: 1.7,
   /** With no key held, on a narrow way, he finds its middle. */
   middle: 1.6,
 }
+
+/** Across him, in m/s: how much of it leans him over at most, and what he stands against before the rest carries him along, and how much of it. */
+export const WIND = { leans: 18, holds: 9, shoves: 0.22 }
 
 export const JUMP = {
   /** Seconds to crouch all the way; and how high tapped, held, and what the thunk makes of it, in metres. */
