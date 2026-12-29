@@ -77,7 +77,7 @@ it('nobody who plays is out of time, however long, and what is saved of it stays
     x.moments.push({ tick: x.tick, kind: 'save', weight: 2, at: [0, 0, 0], power: 1 })
     x.moments.splice(0, x.moments.length - 60) // as the engine keeps them
   } }
-  for (let i = 0; i < 60 * 60 * 10; i++) stepWorldTest(s, eventful, { drive: 1 }, false) // off the edge again and again
+  for (let i = 0; i < 60 * 60 * 10; i++) stepWorldTest(s, eventful, { drive: 1, lean: 1 }, false) // over and over
   expect([s.phase, s.forgot > 0, s.falls > 30]).toEqual(['drive', true, true])
   expect(JSON.stringify(packed(s)).length).toBeLessThan(40_000)
 })
