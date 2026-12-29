@@ -35,6 +35,10 @@ export const yard: Place = {
 **Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
 `world.map()`, `world.state()`, `world.cost()`. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way.
 
+**What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn
+strokes over your colour, measured in metres on still shapes and in the prop's own frame on copies; on an `actor` they stay plain, or they would swim. `glow` shines through the haze, `flat` takes no light, ten more than one of the first five is pale scenery. Grass grows by
+itself wherever the floor is `grass` and nothing lies on it. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. A map's `weather` and a place's `light` are painted as given; `LIGHTS` has one that suits each style.
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow (`world.cost()`). `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. The whole island is built in under 1.5 s.
 
 ## What every place uses (`isle/`)
@@ -51,3 +55,16 @@ export const yard: Place = {
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
+
+## What is written (`signs/`)
+
+`?game=streamer&only=world-signs` shows all of it, and one can type.
+
+- **A sign:** `sign(site, 'MAX 5 m', 'red', x, z, { yaw })`. It is as big as its text; a small one flies off when he hits it, a big one stands on solid posts. Kinds: `card wood arrow green yellow red label banner tape note file paper roll` (`signs/kinds.ts`).
+  With it: `high` (metres a capital is high), `wide` (metres before it breaks), `post` (how high its lower edge is, 0: no foot, it hangs on something), `under` (a scrap below it), `bite`, `tint`. `\n` breaks; an arrow's line that begins with `←` points left.
+  `board(text, kind, look)` is the same as a `Prop`, for an actor or a wall; its `.loose` is a `LooseKind`.
+- **On anything else:** `write(sink, frame, text, { high, colour, wide, crowd, long })`: the frame lies in the surface, x to the right as one reads, z to whoever reads. `measure(text, high)` is the room it takes. All of ASCII and `→←↑↓✓✗♥▣▲▼`.
+- **The name of a game, to go through:** `title(site, ['CAR', 'GAME (1)'], 'card', { x, z, yaw, update: 'UPDATE 2: NOW WITH SNOW' })`, `yaw` the way it faces. Kinds: `card dots cones hop cases cheese`. It returns where each letter stands. The first touch sends all of it off; for each letter
+  the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
+- **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
+  (`signs/ink.tsx`: the marker hand in HTML).

@@ -120,10 +120,6 @@ export interface Road {
   steep?: number
   /** What a bridge of it is made of: false for none, and then it is a ford. */
   bridge?: false
-  /** How much it leans at a point of its middle: metres up for a metre to its right, as it runs. */
-  bank?(x: number, z: number): number
-  /** How far beyond its edges it may move the land (default 22): less beside a wall. */
-  reach?: number
 }
 
 export interface MapDef {
@@ -201,6 +197,8 @@ export interface Site {
 export interface LooseKind {
   id: string
   draw(s: Sink): void
+  /** The same from far away, in a tenth of the triangles. Written by signs/, read by draw/still.ts. */
+  far?(s: Sink): void
   shape: 'ball' | 'post' | 'box'
   /** Half of each side; a ball reads the first. */
   half: V3

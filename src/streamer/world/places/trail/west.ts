@@ -1,4 +1,4 @@
-import { box, hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, hex, turned, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, white } from '../../../roll/props/kit'
 import { toEye } from '../../isle/bubble'
 import { say } from '../../ride'
@@ -7,7 +7,6 @@ import { at, into, part, put } from './bake'
 import { bowl, drawPeg, NAMES, newPeg, stepPeg, topple, type One } from './crowd'
 import { WEST } from './ground'
 import { theWest } from './river'
-import { WORLD } from '../../../deadwatch/ending/mesh'
 import { words } from './words'
 
 // THE WEST. A piece of the grey plate laid on the grass at the end of the land, a sign on it, and behind it the sea. There is
@@ -27,8 +26,8 @@ export function nameTag(s: Sink, o: V3, name: string, shot: Shot): void {
   const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
   const f = toEye(o, shot)
   const p = part(`name ${name}`, (k) => {
-    words(k, at(WORLD, [0.02, -0.02, -0.02]), name, { high: 0.3, colour: hex(0x302035), fat: 1.5 })
-    words(k, WORLD, name, { high: 0.3, colour: white, fat: 0.62 })
+    words(k, at(WORLD, [0.02, -0.02, -0.02]), name, { high: 0.3, colour: hex(0x302035), fat: 1.5, stuff: STUFF.flat })
+    words(k, WORLD, name, { high: 0.3, colour: white, fat: 0.62, stuff: STUFF.flat })
   })
   const k = Math.max(1, far / 11)
   put(s, p, { o: f.o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: f.z })
