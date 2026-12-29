@@ -140,9 +140,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
 ## 2026-12-29: Last Exit: the storm lets go, and leaves something to lean
 
-- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); anybody who drives sees Grandma reach for the bag again. It takes one thing off the roof
+- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); whoever drives sees Grandma reach for the bag again, at most every 20 s. It takes one thing off the roof
   and the rest out of the boot, and only one if fewer than ten are left (`leaves`). With each thing the tower loses by leaning it holds 5 s longer (`tower.ts` `ties`), and nothing falls in the first 3.5 s on the road. The Hendersons
-  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`).
+  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`). The storm begins
+  19 m nearer to the house (it takes the first neighbour while one packs) and stands at most 48 m behind when one gets the wheel. W held for 0.8 s with something over the roof puts it down there.
 - **Why**: a check found that the storm never let go of anybody again, and that weak hands had a bare roof after a third of the way and 3 to 5 of 12 at the end.
 - **Expect**: weak hands arrive with 5 to 8 of 12 and with something on the roof as far as the canyon. Good hands feel no difference.
 - **Measured** (`lastExit.check.ts`, and ten made-up drivers; no person yet): 3 of 6, 2, 1 and none as before. Drivers who react 0.15 to 0.4 s late bring 5 to 10, with one or more things up there all the way.
