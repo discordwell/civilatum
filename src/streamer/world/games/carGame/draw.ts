@@ -1,12 +1,15 @@
-import { add, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, hex, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
 import { frameOf } from '../../ride/cars'
-import type { Car, State } from '../../types'
-import { front, KRAFT, PAPER, pen, rect, sheet, stroke, type Outline } from './paper'
-import { praise, type Rules } from './rules'
+import { STUFF, type Car, type State, type V3 } from '../../types'
+import { PLATE } from './lanes'
+import { front, KRAFT, PAPER, pen, rect, sheet, stroke, SUN as SUN_PAPER, type Outline, type Point } from './paper'
+import { praise } from './scenes'
+import type { Rules } from './state'
 
 // What the game itself puts into the picture: clouds of dust on sticks, and the sign he holds up when he has won.
 
+const BLUE = hex(0x2374de)
 const DUST: Outline = [[-1.9, 1.4], [-1, 1.05], [0.2, 1.2], [1.2, 1], [2, 1.5], [2.3, 2.3], [1.7, 2.9], [1, 2.8], [0.6, 3.5], [-0.4, 3.6], [-0.9, 3], [-1.7, 3.1], [-2.3, 2.3]]
 
 export function draw(r: Rules, sink: Sink, s: State): void {
@@ -18,16 +21,38 @@ export function draw(r: Rules, sink: Sink, s: State): void {
     // Held up from below, and shaken, by nobody.
     const f = turned(add(at, [0, (k - 1) * 3.4, 0]), Math.PI + Math.sin(t * 9 + at[2]) * 0.14, 0, Math.sin(t * 13 + at[0]) * 0.1)
     const g = { ...f, x: f.x.map((v) => v * size) as never, y: f.y.map((v) => v * size) as never, z: f.z.map((v) => v * size) as never }
-    sheet(sink, g, DUST, 0.12, PAPER, KRAFT)
+    sheet(sink, g, DUST, 0.12, PAPER, PAPER, STUFF.paper)
     pen(sink, front(g, 0, 2.2, 0.12), 'DUST', { high: 0.95 * size, seed: 3 })
     stroke(sink, front(g, 0, 0, 0.1), [[0, 0], [0.05, 1.3]], 0.08, KRAFT)
+  }
+  const { bug } = s.ride as Car
+  if (bug.hole) {
+    // The floor is missing here: somebody has selected it.
+    const f = { o: [bug.x!, PLATE.top + 0.05, bug.z!] as V3, x: [1, 0, 0] as V3, y: [0, 0, -1] as V3, z: [0, 1, 0] as V3 }
+    const h = 4.4
+    for (let k = 0; k < 6; k++) for (const [a, b, c, d] of [[1, 0, 0, -1], [1, 0, 0, 1], [0, 1, -1, 0], [0, 1, 1, 0]] as const) {
+      const [u, v] = [-h + (k * 2 * h) / 6 + 0.2, -h + ((k + 0.62) * 2 * h) / 6 + 0.2]
+      stroke(sink, f, [[a * u + c * h, b * u + d * h], [a * v + c * h, b * v + d * h]], 0.16, BLUE)
+    }
+  }
+  if (r.dark !== null) {
+    // Two triangles of yellow paper, held before the lamps.
+    const k = ease((s.tick - r.dark - 42) / 14)
+    const c = frameOf(s.ride as Car)
+    const level = turned([0, 0, 0], (s.ride as Car).yaw)
+    if (k > 0) for (const side of [-1, 1]) {
+      // Lying in the air before each lamp: its front looks up, its top goes ahead.
+      const f = { o: add(add(add(c.o, c.x, 2.95), c.z, side * 1.1), [0, 1.1, 0]), x: level.y, y: level.x, z: mul(level.z, -1) }
+      sheet(sink, f, [[-0.12, 0], [0.12, 0], [1.6 * k + side * 0.5, 7 * k], [-1.6 * k + side * 0.5, 7 * k]], 0.05, SUN_PAPER, SUN_PAPER, STUFF.glow)
+      if (k > 0.95) pen(sink, front(f, side * 0.34, 5, 0.06), 'LIGHT', { high: 0.8, seed: side + 4, long: 1.5 })
+    }
   }
   if (r.scene === 'won') {
     const t = s.tick - r.since
     const up = ease((t - 40) / 18) + Math.sin(clamp((t - 58) / 20) * Math.PI) * 0.06
     if (up <= 0) return
     const c = frameOf(s.ride as Car)
-    const f = turned(add(add(c.o, c.x, 0.9), [0, 1 + up * 1.9, 0]), (s.ride as Car).yaw, 0, 0.06 + Math.sin(t / 23) * 0.02)
+    const f = turned(add(add(c.o, c.x, 0.1), [0, 0.9 + up * 2.75, 0]), (s.ride as Car).yaw, 0, 0.06 + Math.sin(t / 23) * 0.02)
     sheet(sink, f, rect(4.6, 2.5), 0.1)
     const [win, sure] = praise(r).split('\n')
     pen(sink, front(f, 0, 1.75, 0.1), win!, { high: 0.72, seed: 2 })

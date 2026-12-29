@@ -1,3 +1,4 @@
+import { CHAIR } from '../coast/hill'
 import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { sky } from '../../isle/sky'
@@ -10,6 +11,7 @@ import { dummies } from './dummy'
 import { gates } from './gates'
 import { lazy } from './ox'
 import { pins } from './pins'
+import { ducks } from './ducks'
 import { small } from './small'
 import { song } from './song'
 import { wash } from './wash'
@@ -32,6 +34,7 @@ export const ring: Place = {
     dummies(site)
     car(site)
     small(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach }))
+    ducks(site)
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach }))
   },
 }

@@ -1,11 +1,12 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { COATS } from '../../isle/coats'
+import { narrow } from '../../isle/eyes'
 import { gate } from '../../isle/folder'
 import type { Site } from '../../types'
 import { bar } from './bar'
 
 /** The six folders, 11 m outside the ring: where, and the way out of the place, towards the Heap. */
-const GATES = [
+export const GATES = [
   ['plate', 'CAR GAME (1)', 0, 181], ['trail', 'trail_west_OLD', -161, 82], ['exit', 'last exit DO NOT DELETE', -142, -112],
   ['coast', 'flamingos (made by ai)', 0, -181], ['flips', 'fliplot final FINAL 2', 142, -112], ['rally', 'cone rally', 161, 82],
 ] as const
@@ -14,7 +15,9 @@ export function gates(site: Site): void {
   for (const [id, name, x, z] of GATES) {
     const yaw = Math.atan2(z, -x)
     gate(site, name, x, z, yaw, COATS[id])
+    narrow({ x, z, yaw, wide: 8, long: 2 })
     site.spot(`gate-${id}`, x - Math.cos(yaw) * 12, z + Math.sin(yaw) * 12, yaw)
   }
+  narrow({ x: 0, z: 176, yaw: Math.PI / 2, wide: 9, long: 6, low: 3.7 })
   site.actor(bar(turned([0, site.land(0, 176), 176], Math.PI / 2)))
 }

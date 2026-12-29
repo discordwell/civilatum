@@ -1,6 +1,7 @@
 import { atIn, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
 import { at, block, honey, lathe, line, puff } from '../../../roll/props/kit'
+import { piece } from '../../cast/paint'
 import { say } from '../../ride/moments'
 import { sign, write } from '../../signs'
 import type { Actor, Body, Frame, Site, State } from '../../types'
@@ -63,16 +64,22 @@ export const seesaws: Actor<SeesawState> = {
     SEESAWS.forEach(({ long }, i) => {
       const t = state.tick - me.clap[i]
       const f = plank(i, me.tip[i] + (t < 40 ? Math.sin(t * 0.9) * Math.exp(-t / 9) * 0.02 : 0))
-      const n = Math.round(long)
-      for (let k = 0; k < n; k++) block(s, at(f, [-long / 2 + (k + 0.5) * (long / n), -0.1, 0]), [long / n / 2 - 0.02, 0.12, SEESAW.wide / 2], k % 2 ? C.blue : C.pale, 0.04)
-      for (const z of [-1, 1]) block(s, at(f, [0, -0.08, z * (SEESAW.wide / 2 - 0.06)]), [long / 2, 0.13, 0.08], C.white, 0.04)
-      for (const x of [-1, 1]) block(s, at(f, [x * (long / 2 - 0.12), -0.08, 0]), [0.14, 0.14, SEESAW.wide / 2 + 0.02], C.red, 0.05)
-      const foot = turned([SEESAWS[i].x, F, SEESAW.z], 0)
-      for (const z of [-0.8, 0.8]) for (const k of [-1, 1]) line(s, foot, [k * 0.8, 0, z], [0, SEESAW.high - 0.2, z], 0.1, C.red, 6)
-      line(s, foot, [0, SEESAW.high - 0.22, -1.15], [0, SEESAW.high - 0.22, 1.15], 0.12, C.yellow, 8)
+      PLANKS[i]!(s, f)
+      FOOT(s, turned([SEESAWS[i].x, F, SEESAW.z], 0))
     })
   },
 }
+/** Each made once: they are there in every picture of the lot. */
+const PLANKS = SEESAWS.map(({ long }) => piece((s, f) => {
+  const n = Math.round(long)
+  for (let k = 0; k < n; k++) block(s, at(f, [-long / 2 + (k + 0.5) * (long / n), -0.1, 0]), [long / n / 2 - 0.02, 0.12, SEESAW.wide / 2], k % 2 ? C.blue : C.pale, 0.04)
+  for (const z of [-1, 1]) block(s, at(f, [0, -0.08, z * (SEESAW.wide / 2 - 0.06)]), [long / 2, 0.13, 0.08], C.white, 0.04)
+  for (const x of [-1, 1]) block(s, at(f, [x * (long / 2 - 0.12), -0.08, 0]), [0.14, 0.14, SEESAW.wide / 2 + 0.02], C.red, 0.05)
+}))
+const FOOT = piece((s, f) => {
+  for (const z of [-0.8, 0.8]) for (const k of [-1, 1]) line(s, f, [k * 0.8, 0, z], [0, SEESAW.high - 0.2, z], 0.1, C.red, 6)
+  line(s, f, [0, SEESAW.high - 0.22, -1.15], [0, SEESAW.high - 0.22, 1.15], 0.12, C.yellow, 8)
+})
 
 // ---- the bucket
 
@@ -141,7 +148,8 @@ const area = (): Sink => {
 // ---- the moon
 
 export const MOON = { x: 195, y: 34, z: -150, r: 2.5 }
-export interface MoonState { shown: boolean; hit: number }
+/** `low`: so many metres of string more. */
+export interface MoonState { shown: boolean; hit: number; low?: number }
 /** Cardboard, 5 m, on a string that hangs from nothing. A game shows it. */
 export const moon: Actor<MoonState> = {
   id: 'flips.moon', at: [MOON.x, F, MOON.z], wakes: 400, seen: 500,
@@ -151,7 +159,7 @@ export const moon: Actor<MoonState> = {
     if (!me.shown) return
     const t = state.tick
     const swing = 0.12 * Math.sin(t * 0.02) + (t - me.hit < 200 ? Math.sin((t - me.hit) * 0.12) * Math.exp(-(t - me.hit) / 60) : 0)
-    const top: V3 = [MOON.x, F + MOON.y + 14, MOON.z]
+    const top: V3 = [MOON.x, F + MOON.y + 14 - (me.low ?? 0), MOON.z]
     const f = turned(top, -Math.PI / 2 + 0.3 * Math.sin(t * 0.011), 0, swing)
     line(s, f, [0, 0, 0], [0, -11.4, 0], 0.05, C.white, 4)
     const n = 14

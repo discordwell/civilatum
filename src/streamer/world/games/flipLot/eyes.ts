@@ -1,10 +1,13 @@
-import { add, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
+import { add, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { DECK, DOWN, F } from '../../places/flips/plan'
 import { heart } from '../../ride/cars'
 import type { Car, Eye, State, V3, World } from '../../types'
-import type { Evening } from './evening'
+import { has } from './bugs'
+import { GONE } from './lead'
+import type { Evening } from './state'
 import { juryOf } from './jury'
+import { BACK } from './sun'
 import { TITLE } from './letters'
 
 // Where one looks from when it is not the car's own eye: at the title, at three paddles, and up, where it went.
@@ -21,15 +24,24 @@ export function juryEye(w: World, s: State): Eye | null {
   // Until they are there one looks where they will be.
   const flat = unit([me.to[0] - him[0], 0, me.to[2] - him[2]])
   const right: V3 = [-flat[2], 0, flat[0]]
-  const back = s.fall ? 5.6 : 8.4
-  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], flat, -back), right, s.fall ? 2.7 : 3.6)
+  const back = s.fall ? 5.4 : 7.6
+  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], flat, -back), right, s.fall ? 3.2 : 5.8)
   // With the rim at his back there is less room: from higher up then.
   const wall = w.solid.ray(add(him, [0, 1, 0]), at)
   if (wall) at = add(add(him, sub(wall.at, him), 0.7), [0, 2, 0])
   const g = w.solid.under(at[0], at[1] + 3, at[2])
   if (g && at[1] < g.y + 0.9) at = [at[0], g.y + 0.9, at[2]]
-  const aim = add(add([me.to[0], F + 1.6, me.to[2]], right, 0.5), flat, -1)
+  const aim = add(add([me.to[0], F + 1.6, me.to[2]], right, s.fall ? -0.9 : -2), flat, -1)
   return { at, aim, up: [0, 1, 0], wide: 0.95 }
+}
+
+/** His empty car flies along beside him: never between him and the eye. Over it, and past it on the right. */
+function past(s: State, at: V3, him: V3, right: V3): V3 {
+  const c = heart(s.ride as Car), way = sub(him, at), long = Math.hypot(...way) || 1
+  const u = clamp((dot(sub(c, at), way) / long + 1) / long, -0.4, 0.75)
+  const off = sub(add(at, way, u), c), near = Math.hypot(...off)
+  const k = ease(clamp((5.6 - near) / 4.2)) * clamp((1.1 - Math.max(0, u)) * 1.6)
+  return k ? add(add(at, [0, 1, 0], 3.4 * k), right, 2.6 * k) : at
 }
 
 /** After him alone: close behind, a little to his right, so that one sees his cheek, where he goes, and the three who look at him. */
@@ -38,9 +50,16 @@ function flyEye(r: Evening, w: World, s: State): Eye {
   const ahead: V3 = [Math.cos(r.look), 0, -Math.sin(r.look)], right: V3 = [-ahead[2], 0, ahead[0]]
   const high = clamp((him[1] - F - 3) / 10)
   let at = add(add(add(him, ahead, -(5.4 + high * 1.2)), right, 2.7), [0, 1, 0], 1.3 + high * 1.1 - clamp(v[1] / 20, -0.6, 0.6))
+  at = past(s, at, him, right)
   const g = w.solid.under(at[0], at[1] + 2.5, at[2])
   if (g && at[1] < g.y + 0.8) at = [at[0], g.y + 0.8, at[2]]
   return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
+}
+
+/** Past him to the sun, low over the floor. */
+function sunEye(s: State): Eye {
+  const at = s.fall ? s.fall.him.at : heart(s.ride as Car)
+  return { at: [at[0] - 9, F + 3.4, at[2] + 4.2], aim: [at[0] + 60, F + 14, at[2] - 7], up: [0, 1, 0], wide: 0.86 }
 }
 
 /** Behind the car on its deck, and all of the sky. */
@@ -52,6 +71,8 @@ export function titleEye(s: State, age: number): Eye {
 
 export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
   if (r.phase === 'title') return titleEye(s, r.age)
+  // It has been left where it was, and only turns its head; and a car as big as that has an eye of its own.
+  if (has(s, 'cameraStuck') || has(s, 'hugeCar')) return own
   let out = own
   // The letters go, the car goes, the eye goes after it.
   if (r.phase === 'play' && !r.round && r.t < 55) out = between(titleEye(s, r.age), own, ease(r.t / 55))
@@ -66,6 +87,8 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
     const j = juryEye(w, s)
     if (j) out = between(out, j, ease(clamp(r.near)))
   }
+  // The sun has reached the sea, and one has to see that.
+  if (r.phase === 'back') out = between(out, sunEye(s), ease(r.t / 16) * (1 - ease((r.t - BACK + 24) / 24)))
   return r.phase === 'won' ? wonEye(r, s, out) : out
 }
 
@@ -73,6 +96,6 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
 function wonEye(r: Evening, s: State, from: Eye): Eye {
   const c = s.ride as Car
   const high = c.at[1] - F
-  const u = ease(clamp((high - 6) / 14)) * (1 - ease(clamp((r.t - 330) / 40)))
+  const u = ease(clamp((high - 5) / 12)) * (1 - ease(clamp((r.t - GONE - 40) / 36)))
   return { ...from, aim: mix3(from.aim, [mix(from.aim[0], c.at[0], 0.8), Math.min(c.at[1], F + 44), mix(from.aim[2], c.at[2], 0.8)], u) }
 }

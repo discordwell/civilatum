@@ -5,8 +5,9 @@ import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place,
   Water, Way, World } from '../types'
 import { Blocks } from './blocks'
 import { deck } from './bridge'
-import { diceOf, rise } from './noise'
+import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
+import { groundAt, placeAt } from './where'
 
 // A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
@@ -15,9 +16,6 @@ import { dig, Laid, lay, paintAt } from './roads'
 const EDGE = 14
 /** So high above a river its banks still belong to it: no road fills them up. */
 const BANKS = 2
-export const inside = (p: Place, x: number, z: number, y?: number): boolean =>
-  Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz && (!p.y || y === undefined || (y >= p.y[0] && y <= p.y[1]))
-
 /** How much of the land at a point is the place's own: 1 in it, 0 at its edge. */
 const own = (p: Place, x: number, z: number): number =>
   rise(0, EDGE, p.rx - Math.abs(x - p.x)) * rise(0, EDGE, p.rz - Math.abs(z - p.z))
@@ -70,20 +68,17 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
 
   // What lies in no place belongs to the one without a size.
   const between = map.places.findIndex((p) => !p.rx)
-  const placeAt = (x: number, z: number): number => {
-    const id = map.whose?.(x, z)
-    return map.places.findIndex((p) => (id ? p.id === id : !p.y && p.rx > 0 && inside(p, x, z)))
-  }
   for (let j = 0; j < side; j++) {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
       const [x, at] = [i * cell - map.half, j * side + i]
-      const who = placeAt(x, z)
-      land.place[at] = who < 0 ? between : who
+      const who = placeAt(map, x, z)
+      const of = who < 0 ? null : map.places[who].layer?.(x, z, land.y[at])
+      land.place[at] = of ? map.places.findIndex((p) => p.id === of) : who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
-      paintAt(land, at, (who >= 0 && map.places[who].paint?.(x, z, land.y[at], steep)) || map.paint(x, z, land.y[at], steep))
+      paintAt(land, at, groundAt(map, x, z, land.y[at], steep, who))
     }
     yield* rest('paint')
   }
@@ -96,6 +91,11 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     }
   }
   for (const _ of dig(land, road, lines, dry)) yield* rest('dig')
+  for (const [x, z, y] of map.places.flatMap((p) => p.holes ?? [])) for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) {
+    const k = Math.round((z + map.half) / cell + j) * side + Math.round((x + map.half) / cell + i)
+    const far = Math.max(Math.abs(i), Math.abs(j)) * cell
+    land.y[k] = far ? Math.min(land.y[k], mix(y, land.y[k], rise(7, 14, far))) : NaN
+  }
 
   // ---- what the places set down
   const stills = new Blocks()
@@ -159,7 +159,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
         const sized: Frame = { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
         let c = copies.get(prop)
         if (!c) copies.set(prop, c = { place: [], at: [], tint: [] })
-        c.place.push(who)
+        c.place.push(how.of ? map.places.findIndex((q) => q.id === how.of) : who)
         c.at.push(...sized.o, ...sized.x, ...sized.y, ...sized.z, ...(how.tint ?? [1, 1, 1]))
         if (prop.solid) props.push({ prop, f: sized })
         return f
@@ -176,7 +176,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       rail: (r) => { rails.push(r) },
       air: (a) => { airs.push(a) },
       water: (w) => { waters.push({ box: [p.x - p.rx, p.z - p.rz, p.x + p.rx, p.z + p.rz], ...w }) },
-      hat: (h) => { hats.push(h) },
+      hat: (h) => { hats.push({ ...h, place: p.id }) },
       lens: (l) => { lenses.push(l) },
       spot(id, x, z, yaw, y) { spots[name(id)] = { at: [x, y ?? (height(x, z) || 0), z], yaw } },
       way(w) { ways[name(w.id)] = { ...w, id: name(w.id) } },

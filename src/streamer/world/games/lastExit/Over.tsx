@@ -1,0 +1,45 @@
+// What lies over the picture: the mirror's frame, and under it what they say. Nothing else, until the postcard. Its style is over.css,
+// which view.tsx loads: Node cannot.
+import type { Shot, State, World } from '../../types'
+import { arrived, END } from './end'
+import type { Trip } from './state'
+import { YARD } from './home'
+import { mirrorOf } from './mirror'
+
+const NAMES = { mom: 'Mom', kid: 'Kid', grandma: 'Grandma', dog: 'Dog', all: 'Everybody', radio: 'Radio' } as const
+
+export function Over({ r, s, shot }: { r: Trip; s: State; w: World; shot: Shot; press(key: string): void }) {
+  const box = mirrorOf(r, s, shot.w), { now } = r.talk, small = shot.w < 500, packs = r.phase === 'pack'
+  const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
+  if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
+  const swallowed = s.tick - r.odd.spat < 20
+  const at = box ? { left: box.x, top: box.y + box.h + 7 } : t > 0 ? { left: '50%', bottom: '7%', translate: '-50%' } : { right: 14, top: 14 }
+  return <div className="exit-over">
+    {swallowed && <div className="exit-black" />}
+    {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
+    {now && !small && s.tick < now.to && !(t > (r.chase ? YARD.card : END.card)) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
+      <b>{NAMES[now.who]}</b> {now.text}</p>}
+    {packs && !small && <Keys r={r} s={s} />}
+    {r.chase ? t > YARD.card && <div className="exit-card"><h2>HOME</h2><p>storm (1)</p></div> : t > END.card && t < END.boot && <Postcard r={r} />}
+  </div>
+}
+
+/** The picture people post. */
+function Postcard({ r }: { r: Trip }) {
+  const n = arrived(r), cake = r.all[0] === 'tier0'
+  return <div className="exit-card">
+    <h2>{r.level % 4 === 1 ? 'NO ROOMS YET' : 'GREETINGS FROM HERE'}</h2>
+    {cake ? <p>{Array.from({ length: 7 - n + 1 }, (_, i) => 7 - i).map((k) => (k > n ? <s key={k}>{k}</s> : <span key={k}>{k}</span>))} TIERS</p> : <p>{n} of {r.all.length}</p>}
+  </div>
+}
+
+/** As in the climb: small, low on the left, and each goes once it has been used. */
+function Keys({ r, s }: { r: Trip; s: State }) {
+  const { packed } = r.boot, done = packed.length + r.tower.up.length
+  if (s.tick - r.since < 30 || !r.boot.hand) return null
+  return <div className="exit-keys">
+    {done < 2 && <span><kbd>Space</kbd></span>}
+    {!r.used.moved && done > 0 && <span><kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd></span>}
+    {!r.used.turned && done > 1 && <span><kbd>E</kbd> turn</span>}
+  </div>
+}

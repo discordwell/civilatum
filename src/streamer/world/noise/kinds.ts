@@ -26,8 +26,14 @@ const KINDS: Record<string, readonly Part[]> = {
   plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
   // ---- the Heap
   top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
+  // ---- the desert, and the storm that never left
+  flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
+  whirl: [['whoosh', 1.4, 0.7], ['whoosh', 1.4, 0.9, 0.7], ['whoosh', 1.4, 1.15, 1.4]], whirled: [['whee', 0.8], ['whoosh', 1.2]], swallowed: [['swallow']], tickle: [['sigh', 1, 0.6], ['sigh', 1, 0.85, 0.6]],
+  sneeze: [['bang', 1.1, 0.8], ['whoosh', 1.4, 0.7], ['cough', 1.2, 0.5], ['thunder', 0.7, 1, 0.2]], 'storm-looks': [['sigh', 1, 0.5]], 'storm-scratches': [['crack', 0.7], ['thunder', 0.5, 1.4, 0.05]],
   // ---- the stunt lot
   loaded: [['door', 1, 0.8], ['balloon', 0.4, 1.3, 0.15]], letterBoing: [['boing', 0.7, 1.2]], gotOut: [['hup', 0.9]], backIn: [['door', 1], ['save', 0.8, 1, 0.1]], title: [], trick: [['save', 0.8]], sun: [['hiss', 0.5, 0.6]], beat: [], lookUp: [['curious', 0.8]],
+  jury: [['box', 1.1], ['spring', 0.9, 1.1, 0.03], ['cheer', 0.6, 1.3, 0.1]], moon: [['box', 1, 0.8], ['wedding', 0.7, 1, 0.08]], yank: [['spring', 1.1, 1.5], ['whoosh', 1.4, 1.5, 0.03]], apart: [['sign', 1], ['can', 0.9, 0.9, 0.05], ['spring', 0.8, 1, 0.1], ['can', 0.7, 1.2, 0.17]], whole: [['door', 0.8, 1.2]],
+  dial: [['tock', 1.2], ['tock', 1, 1.25, 0.07], ['spring', 0.5, 1, 0.05]],
   won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [['beep', 0.5]],
 }
 
@@ -39,6 +45,8 @@ export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
     const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
     return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
   }
+  // Three paddles: clack, clack, and the third a fourth lower. When he turns it round, a fourth higher.
+  if (m.kind === 'clack' && /^([0-3]|ten)$/.test(m.what ?? '')) return m.what === '3' ? [] : [{ w: sound('paddle', take, 0.9)!, kind: 'knock', gain: 0.95, rate: m.what === '2' ? 0.75 : m.what === 'ten' ? 1.33 : 1, weight: 2 }]
   if (m.kind === 'flew') return m.power > 12 ? [{ w: sound('cheer', take)!, kind: 'mouth', gain: 0.7, far: 0.5 }] : []
   if (m.kind === 'sits') return [{ w: sound('sack', take)!, kind: 'knock' }, { w: sound('moo', take)!, kind: 'mouth', gain: 0.7, rate: 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][Math.max(0, Math.round(m.power) - 1) % 8] / 12), after: 0.1 }]
   const list = KINDS[m.kind]

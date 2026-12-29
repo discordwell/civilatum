@@ -1,6 +1,7 @@
 // The light and the air: which there is where the eye stands, and the block of numbers every shader reads.
 import { hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, State, Style, Weather, World } from '../types'
+import { waterAt } from '../ride/water'
 import type { GL } from './gpu'
 
 const toSun = (round: number, high: number): V3 =>
@@ -39,12 +40,18 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
     const u = smooth(1 - far / BLEND)
     if (!u) continue
+    // The sun one sees goes over with the light, where one of the two has a sun of its own to look at.
+    const seen = out.disc ?? out.sun
+    if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
     for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
   Object.assign(out, look.weather)
   if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
+  // From high above one looks down through less of it.
+  const over = Math.max(0, at[1] - 60)
+  out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out
@@ -66,7 +73,8 @@ layout(std140) uniform Air {
   vec4 lay;        // the land: half its side, a cell, points on a side; how broad he is
   vec4 discNight;  // towards the sun one sees; 1 at night
   vec4 heart;      // what has to stay in sight; 1 if anything has
-  vec4 eaten;      // the line behind which the world is gone, which side of it, 1 if there is one
+  vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
+  vec4 tide;       // how high the water stands where he is
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
 #define eye eyeTime.xyz
@@ -78,7 +86,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const HEAD = 12
+const HEAD = 13
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
 
@@ -113,10 +121,13 @@ export function air(gl: GL): Air {
       put(7, [texels[0], texels[1], pixel], w.map.sea ?? NO_SEA)
       put(8, [w.land.half, w.land.cell, w.land.side], ride.kind === 'wheel' ? 1 : 2.4)
       const { disc = sky.sun } = sky
+      const wet = s.fall?.him.at ?? ride.at
       const l = Math.hypot(...disc) || 1
       put(9, [disc[0] / l, disc[1] / l, disc[2] / l], s.night ?? 0)
       put(10, from.on ?? [0, 0, 0], from.on ? 1 : 0)
-      put(11, [look.front?.x ?? 0, look.front?.way ?? 1, look.front ? 1 : 0], 0)
+      const { front } = look
+      put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
+      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, 0, 0], 0)
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)

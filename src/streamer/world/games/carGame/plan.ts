@@ -25,20 +25,23 @@ export interface Plan {
   holes: Hole[]
   ramps: Ramp[]
   /** The row of houses: where it begins, which flat is the first to go. */
-  town: { lane: number; first: number; from: number } | null
+  town: { lane: number; first: number; from: number; many: number } | null
   tall: { lane: number; flat: number } | null
   sun: boolean
+  /** The green thing has a car, and there is traffic. Then `greens` is empty. */
+  flight: boolean
   /** The seconds somebody good takes. */
   good: number
   /** The line the autopilot drives, lane after lane. */
   way: V3[][]
 }
 
-interface Round { news: readonly string[]; rooms: readonly [RoomName, RoomName, RoomName]; sun?: boolean; good: number }
+interface Round { news: readonly string[]; rooms: readonly [RoomName, RoomName, RoomName]; sun?: boolean; flight?: boolean; good: number }
 const ROUNDS: readonly Round[] = [
-  { news: [], rooms: ['wall', 'water', 'town'], good: 38 },
-  { news: ['new'], rooms: ['holes', 'todo', 'walls'], good: 36 },
-  { news: ['new', 'new'], rooms: ['holes', 'water', 'town'], sun: true, good: 44 },
+  { news: [], rooms: ['wall', 'water', 'town'], good: 31 },
+  { news: ['new'], rooms: ['holes', 'todo', 'walls'], good: 28 },
+  { news: ['new', 'new'], rooms: ['holes', 'water', 'town'], sun: true, good: 43 },
+  { news: ['FINAL'], rooms: ['wall', 'water', 'town'], flight: true, good: 36 },
 ]
 const MORE: readonly RoomName[] = ['wall', 'walls', 'water', 'holes', 'town']
 
@@ -60,7 +63,8 @@ function roundOf(n: number): Round {
   const at = pick.indexOf('town')
   // The tall house comes down at the end, or not at all.
   if (at >= 0) pick.push(...pick.splice(at, 1))
-  return { news: ['FINAL', ...(n > 3 ? [`${n - 2}`] : [])], rooms: pick as [RoomName, RoomName, RoomName], sun: n % 3 === 2, good: 46 }
+  const flight = n % 3 === 0
+  return { news: ['FINAL', `${n - 2}`], rooms: flight ? [n % 2 ? 'holes' : 'wall', 'water', 'town'] : (pick as [RoomName, RoomName, RoomName]), sun: n % 3 === 2, flight, good: flight ? 36 : 33 }
 }
 
 const plans = new Map<number, Plan>()
@@ -70,10 +74,17 @@ export function planOf(n: number): Plan {
   const round = roundOf(n)
   const plan: Plan = {
     round: n, title: ['CAR', 'GAME (1)'], news: round.news, rooms: round.rooms, flats: [], gates: [], greens: [], walls: [], pools: [], holes: [],
-    ramps: [], town: null, tall: null, sun: !!round.sun, good: round.good, way: [],
+    ramps: [], town: null, tall: null, sun: !!round.sun, flight: !!round.flight, good: round.good, way: [],
   }
   between(plan)
-  LANES.forEach((lane, i) => rooms[round.rooms[i]!](plan, lane))
+  // From the fifth on every other round is the other way round.
+  LANES.forEach((lane, i) => rooms[round.rooms[i]!](plan, lane, n > 3 && n % 2 === 0 ? -1 : 1))
+  if (plan.flight) {
+    plan.greens = []
+    // It drives through the door: this time the house stays where it is.
+    plan.flats.forEach((f) => { if (f.door) f.foot = 'holds' })
+    plan.tall = null
+  }
   sky(plan)
   plans.set(n, plan)
   return plan
@@ -87,8 +98,12 @@ function between(p: Plan) {
     const yaw = -Math.PI / 2
     const from = k ? PLATE.rx : -PLATE.rx, many = Math.round((2 * PLATE.rx - TURN) / wide)
     const each = (2 * PLATE.rx - TURN) / many
-    for (let i = 0; i < many; i++)
-      p.flats.push({ id: `wall.${k}.${i}`, at: [from + (k ? -1 : 1) * each * (i + 0.5), PLATE.top, z], yaw, wide: each - 0.12, high: 6, text: 'WALL', foot: 'holds' })
+    for (let i = 0; i < many; i++) {
+      const x = from + (k ? -1 : 1) * each * (i + 0.5)
+      // Where the traffic crosses, and down the east side, there is no wall.
+      if (p.flight && (Math.abs(x) < each / 2 + 0.1 || (k && x > 45))) continue
+      p.flats.push({ id: `wall.${k}.${i}`, at: [x, PLATE.top, z], yaw, wide: each - 0.12, high: 6, text: 'WALL', foot: 'holds' })
+    }
     p.gates.push(p.flats.length)
     p.flats.push({ id: `gate.${k}`, at: [(k ? -1 : 1) * (PLATE.rx - TURN / 2), PLATE.top, z], yaw, wide: TURN - 0.3, high: 6, text: 'WALL', letters: 3.2, foot: 'holds', way: -1, time: 0.9 })
   })
@@ -98,14 +113,17 @@ function between(p: Plan) {
 function sky(p: Plan) {
   const cloud = (id: string, x: number, y: number, z: number, wide: number, yaw: number) =>
     p.flats.push({ id, at: [x, y, z], yaw, wide, high: wide * 0.45, text: 'CLOUD', foot: 'waits', hangs: true, shape: puffs(wide), word: 0.4, letters: wide * 0.15 })
-  cloud('cloud.0', 92, 17, 292, 17, Math.PI)
-  cloud('cloud.1', 104, 24, 236, 24, Math.PI)
-  cloud('cloud.2', 90, 14, 196, 15, Math.PI)
-  cloud('cloud.3', -98, 19, 252, 20, 0)
-  cloud('cloud.4', -92, 26, 204, 16, 0)
-  cloud('cloud.5', 22, 21, 330, 19, Math.PI / 2)
-  cloud('cloud.6', -30, 25, 144, 22, -Math.PI / 2)
-  cloud('cloud.7', 34, 16, 150, 15, -Math.PI / 2)
+  // Before whoever drives east, before whoever drives west, and a few to the sides.
+  cloud('cloud.0', 96, 19, 300, 26, Math.PI)
+  cloud('cloud.1', 112, 31, 262, 30, Math.PI)
+  cloud('cloud.2', 98, 17, 226, 20, Math.PI)
+  cloud('cloud.3', 104, 29, 188, 26, Math.PI)
+  cloud('cloud.4', -98, 19, 262, 24, 0)
+  cloud('cloud.5', -110, 31, 226, 30, 0)
+  cloud('cloud.6', -96, 16, 192, 20, 0)
+  cloud('cloud.7', 24, 25, 336, 26, Math.PI / 2)
+  cloud('cloud.8', -26, 27, 138, 28, -Math.PI / 2)
+  cloud('cloud.9', 40, 17, 146, 19, -Math.PI / 2)
 }
 /** A cloud's edge: over the tops of a few bows of different sizes, on a flat foot. */
 function puffs(wide: number): readonly (readonly [number, number])[] {

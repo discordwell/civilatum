@@ -2,7 +2,7 @@ import { atIn, cross, mul, Sink, stamp, turned, type Frame } from '../../../dead
 import { measure } from '../../signs/hand'
 import { say } from '../../ride/moments'
 import type { Actor, Body, State, V3 } from '../../types'
-import { behind, board, front, hasty, pen, rect, sheet, tape, PAPER, type Outline } from './paper'
+import { behind, board, front, hasty, pen, PEN, rect, sheet, string, stroke, tape, PAPER, type Outline } from './paper'
 
 // Flats: upright sheets of cardboard, hinged at their foot, as on a stage. One that is let go of topples, slaps down, and lies
 // there to be driven over. One that stands before the next takes it with it.
@@ -35,7 +35,13 @@ export interface Flat {
 }
 /** How far it has gone over (radians, on its face counts up) and how fast; how far its foot has slid, to the right of its front. */
 export type Now = [over: number, fast: number, slid: number, free: 0 | 1 | 2]
-export interface Flats { now: Now[] }
+/** `hurry`: how much faster than by themselves they fall, for a row that has to keep up with him. */
+export interface Flats {
+  now: Now[]
+  hurry: number
+  /** Those near enough to him to be bumped into or driven over. */
+  near: number[]
+}
 
 export const THICK = 0.25
 export const FLATS = 'flats'
@@ -57,8 +63,8 @@ export function topple(s: State, list: readonly Flat[], i: number, way: 1 | -1 =
   const now = flatsOf(s)?.now[i]
   if (!now || now[3]) return
   now[3] = 1
-  now[1] += way * push
-  if (Math.abs(now[0]) < 0.02) now[0] = way * 0.02
+  now[1] = way * Math.max(push, way * now[1])
+  if (way * now[0] < 0.02) now[0] = way * 0.02
 }
 export const lies = (s: State, i: number): boolean => flatsOf(s)?.now[i]?.[3] === 2
 export const stands = (s: State, i: number): boolean => (flatsOf(s)?.now[i]?.[3] ?? 0) === 0
@@ -71,11 +77,11 @@ export function sway(s: State, i: number, by: number): void {
 /** How fast it falls: as a sheet of its height does, or so that it takes the time it is given. */
 const pull = (f: Flat): number => (f.time ? (3.1 / f.time) ** 2 : 21 / f.high)
 
-function stepOne(f: Flat, now: Now, s: State): void {
+function stepOne(f: Flat, now: Now, s: State, hurry: number): void {
   if (now[3] === 2) return
   const [over, fast] = now
   const free = now[3] === 1
-  let a = pull(f) * Math.sin(over) * (free ? 1 : 0) - fast * (free ? 0.25 : STAND.calm)
+  let a = pull(f) * Math.sin(over) * (free ? (f.next === undefined ? 1 : hurry) : 0) - fast * (free ? 0.25 : STAND.calm)
   if (!free) {
     if (!over && !fast) return
     a -= STAND.spring * over
@@ -103,13 +109,14 @@ function stepOne(f: Flat, now: Now, s: State): void {
 }
 
 /** The top edge of one that falls pushes the one behind it. */
-function shove(list: readonly Flat[], all: Now[], i: number): void {
+function shove(list: readonly Flat[], all: Now[], i: number, hurry: number): void {
   const f = list[i]!
   if (f.next === undefined) return
   const now = all[i]!, to = all[f.next]!
   if (now[3] !== 1) return
   const n = list[f.next]!
-  const far = Math.hypot(n.at[0] - f.at[0], n.at[2] - f.at[2])
+  // How far behind it, whatever stands to the side.
+  const far = Math.abs((n.at[0] - f.at[0]) * Math.cos(f.yaw) - (n.at[2] - f.at[2]) * Math.sin(f.yaw))
   const reach = Math.sin(Math.abs(now[0])) * f.high
   if (reach < far) return
   // Both look the same way, so both go over the same way.
@@ -117,7 +124,7 @@ function shove(list: readonly Flat[], all: Now[], i: number): void {
   const against = Math.atan2(reach - far, Math.max(0.1, Math.cos(now[0]) * f.high))
   if (to[3] === 0) {
     to[3] = 1
-    to[1] = way * Math.max(0.55, Math.abs(now[1]) * 0.5)
+    to[1] = way * Math.max(0.7 * hurry, Math.abs(now[1]) * 0.5)
   }
   if (Math.abs(to[0]) < against) to[0] = way * Math.min(DOWN, against)
 }
@@ -152,6 +159,7 @@ function drawn(f: Flat, i: number): Sink {
   const g = turned([0, 0, 0], 0)
   const shape = f.shape ?? outlineOf(f, i)
   sheet(part, g, shape, THICK, board(i))
+  if (f.hangs) cloudy(part, g, shape, f)
   const room = f.door ? f.high - f.door[1] - 1 : f.high * 0.8
   // He began too big, but not by much.
   const high = f.letters ?? Math.min(f.high * 0.42, room, (f.wide * 0.98) / (measure(f.text, 1).w))
@@ -163,13 +171,26 @@ function drawn(f: Flat, i: number): Sink {
     for (const x of f.wide > 10 ? [-f.wide * 0.38, f.wide * 0.38] : [-f.wide * 0.3, f.wide * 0.3]) {
       if (f.door && Math.abs(x) < f.door[0] / 2 + 0.5) continue
       const tall = f.high * 0.62
-      sheet(part, { o: atIn(g, [-THICK / 2 - 0.05, 0, x]), x: g.z, y: g.y, z: mul(g.x, -1) }, [[0, 0], [f.high * 0.2, 0], [0.12, tall], [0, tall]], 0.12)
+      sheet(part, { o: atIn(g, [-THICK / 2 - 0.05, 0, x]), x: mul(g.z, -1), y: g.y, z: g.x }, [[0, 0], [Math.min(1.5, f.high * 0.2), 0], [0.12, tall], [0, tall]], 0.12)
       tape(part, b, x, tall * 0.86, 1.5, 0.42, 0.1)
       tape(part, b, x, tall * 0.4, 1.4, 0.42, -0.14)
     }
   }
   if (i % 3 === 1 && !f.door) tape(part, front(g, 0, 0, THICK), f.wide * 0.41, f.high * 0.93, 1.7, 0.5, 0.7, PAPER)
   return part
+}
+/** A cloud: a thick line round it, white put on in a hurry, and the string it hangs on. */
+function cloudy(part: Sink, g: Frame, shape: Outline, f: Flat) {
+  for (const [side, x] of [[front(g, 0, 0, THICK), 1], [behind(g, 0, 0, THICK), -1]] as const) {
+    const w = f.wide
+    for (let k = 0; k < 5; k++) {
+      const y = f.high * (0.16 + k * 0.17), half = w * (0.42 - k * 0.075) * (k === 0 ? 0.9 : 1), slip = w * 0.02 * Math.sin(k * 5 + w)
+      stroke(part, side, [[x * (slip - half + w * 0.03), y], [x * (slip + half * 0.86), y + f.high * 0.07]], f.high * 0.062, PAPER, 0.02)
+    }
+    stroke(part, side, [...shape, shape[0]!].map(([a, b]): readonly [number, number] => [x * a * 0.985, f.high * 0.02 + b * 0.965]), w * 0.011, PEN, 0.03)
+  }
+  const top = atIn(g, [0, f.high * 0.8, 0])
+  string(part, top, [top[0], top[1] + 60, top[2]], 0.07, PEN)
 }
 function outlineOf(f: Flat, i: number): Outline {
   const { wide: w, high: h, door } = f
@@ -181,17 +202,19 @@ function outlineOf(f: Flat, i: number): Outline {
 /** All flats of a round are one actor. */
 export const flatsActor = (list: readonly Flat[], middle: V3): Actor<Flats> => ({
   id: FLATS, at: middle, wakes: 400, seen: 400,
-  begin: () => ({ now: list.map((): Now => [0, 0, 0, 0]) }),
+  begin: () => ({ now: list.map((): Now => [0, 0, 0, 0]), hurry: 1, near: [] }),
   step(me, s) {
-    list.forEach((f, i) => stepOne(f, me.now[i]!, s))
-    list.forEach((_, i) => shove(list, me.now, i))
+    list.forEach((f, i) => stepOne(f, me.now[i]!, s, me.hurry))
+    list.forEach((_, i) => shove(list, me.now, i, me.hurry))
+    const [x, , z] = s.fall?.him.at ?? s.ride.at
+    me.near = list.flatMap((f, i) => (!f.hangs && Math.hypot(f.at[0] - x, f.at[2] - z) < f.wide / 2 + f.high + 6 ? [i] : []))
   },
-  body: (me) => list.flatMap((f, i) => bodies(f, me.now[i]!)),
+  body: (me) => me.near.flatMap((i) => bodies(list[i]!, me.now[i]!)),
   hit(me, i, hard, s) {
     // Body numbers count only those that have one: look for it again the same way.
     let k = 0
-    for (const [n, f] of list.entries()) {
-      const now = me.now[n]!
+    for (const n of me.near) {
+      const f = list[n]!, now = me.now[n]!
       k += bodies(f, now).length
       if (i >= k) continue
       const before = (s.ride.at[0] - f.at[0]) * Math.cos(f.yaw) - (s.ride.at[2] - f.at[2]) * Math.sin(f.yaw) > 0

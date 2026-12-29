@@ -20,6 +20,20 @@ const sizeOf = (i: number): number => {
   return i === MANY - 1 ? 1.8 : m === null ? SMALL : 1.15 - ((m - 71) / 13) * 0.55
 }
 
+/** The second time there is another file, of the large ones only, on the other side of him: which bird of the first each falls with. */
+export interface Twin extends Post { with: number }
+export function twins(site: Pick<Site, 'land'>, first: readonly Post[]): readonly Twin[] {
+  const out: Twin[] = []
+  first.forEach((q, i) => {
+    if (i % 2 || q.note === null || q.s > ON.foot - 6 || q.s < ON.boards + 9) return
+    const p = WAY.at(q.s)
+    const off = -2.3 - 0.5 * rise(ON.sand - 2, ON.sand + 8, q.s)
+    const [x, z] = [p.x + Math.sin(p.yaw) * off, p.z + Math.cos(p.yaw) * off]
+    out.push({ ...q, at: [x, Math.max(-0.25, site.land(x, z)), z], yaw: p.yaw, size: q.size * 0.95, with: i })
+  })
+  return out
+}
+
 export interface Post { at: V3; yaw: number; size: number; note: number | null; /** How far along his way it stands. */ s: number }
 
 /** Where each one stands: at first in the middle of the boards, then along their right, on the land side of the water, on the pier's rail. */
@@ -27,7 +41,8 @@ export function posts(site: Pick<Site, 'land'>): readonly Post[] {
   const from = ON.boards + 2.4, end = WAY.long + 1.5
   const beside = (s: number): number =>
     2.2 * rise(from + 1, from + 9, s) + 0.75 * rise(ON.sand - 2, ON.sand + 8, s) * (1 - rise(ON.foot - 14, ON.foot - 2, s)) - 0.2 * rise(ON.foot - 6, ON.foot + 1, s)
-      - 2 * rise(ON.platform + 1, WAY.long, s)
+      // Round the platform by its edge: the middle belongs to somebody larger.
+      + 2 * rise(ON.platform - 0.5, ON.platform + 3.5, s) - 4 * rise(WAY.long - 3.6, WAY.long + 1.2, s)
   // First a fine line, then marks on it at even steps.
   const line: { x: number; z: number; s: number; far: number }[] = []
   for (let s = from; s <= end; s += 0.1) {
@@ -47,7 +62,7 @@ export function posts(site: Pick<Site, 'land'>): readonly Post[] {
   return out.map(({ x, z, s }, i): Post => {
     const [a, b] = [out[Math.max(0, i - 1)]!, out[Math.min(MANY - 1, i + 1)]!]
     const dock = dockY(z)
-    const onRail = dock !== null && s < ON.platform + 1.5 && s > ON.foot - 1
+    const onRail = dock !== null && s < ON.platform + 1.5 && z < DOCK.rails
     const size = sizeOf(i) * (onRail ? 0.72 : 1)
     const y = dock === null || s < ON.foot - 1 ? site.land(x, z) + (Math.abs(WAY.near(x, z).off) < 1.6 && s < ON.sand ? 0.1 : 0) : dock + (onRail ? DOCK.rail + 0.06 : 0)
     return { at: [x, y, z], yaw: Math.atan2(a.z - b.z, b.x - a.x), size: Math.max(0.4, size), note: noteOf(i), s }
@@ -57,21 +72,29 @@ export function posts(site: Pick<Site, 'land'>): readonly Post[] {
 /** Some of them are down, from bird `from` on, and the last of these is falling. */
 interface Run { from: number; at: number; live: boolean; /** When the latest began to fall, the last one last. */ began: number[] }
 export interface Row {
-  /** The how many-eth row it is. */
+  /** The how many-eth row it is, and which kind: 1 the plain one, 2 with a second file, 3 they ran out of flamingos, 4 too hard. */
   time: number
+  kind: number
+  /** The third kind: the tick at which the fall came to the ox, and at which he sneezed. */
+  waits: number
+  sneeze: number
   runs: Run[]
   /** The tick at which the last one knocked; and at which they began to stand up again. 0: not yet. */
   tock: number
   up: number
 }
-export const newRow = (): Row => ({ time: 1, runs: [], tock: 0, up: 0 })
+export const newRow = (): Row => ({ time: 1, kind: 1, waits: 0, sneeze: 0, runs: [], tock: 0, up: 0 })
 
+/** The place in the row where he stands: at the foot of the pier. */
+export const OX = 194
 const PACE = { front: 7.2, pull: 0.25, lead: 8, slow: 3.5, fast: 7.8, alone: 30, /** Up the pier it runs away from him, to be there first. */ rush: 34, rushed: 17 }
 /** Degrees it comes to lie at, and how long it takes to get there: seconds for one of a metre. */
-const FLAT = (76 * Math.PI) / 180
+const FLAT = (67 * Math.PI) / 180
+/** Its head comes up again when it lies there: they look where they looked before. */
+const HEAD = (50 * Math.PI) / 180
 const FALLS = 0.3
 /** So many are remembered one by one. */
-const FRESH = 12
+const FRESH = 20
 const RISES = 4
 
 const stepOf = (p: readonly Post[]): number => (p[MANY - 1]!.s - p[0]!.s) / (MANY - 1)
@@ -106,6 +129,13 @@ export function stepRow(r: Row, p: readonly Post[], s: State): void {
       : Math.max(PACE.slow, Math.min(PACE.fast + (PACE.rushed - PACE.fast) * rush, PACE.front + PACE.pull * (here.s + PACE.lead + PACE.rush * rush - front)))
     const before = Math.floor(run.at)
     run.at = Math.min(MANY - 1, run.began.length ? run.at + pace / gap / 60 : run.from)
+    if (r.kind === 3 && !(r.sneeze && s.tick - r.sneeze > 50) && before < OX + 3 && run.at >= OX - 3) {
+      // It comes to the ox, and there it stays until he sneezes.
+      run.at = OX - 3
+      if (!r.waits) say(s, 'moo', 3, p[OX]!.at)
+      r.waits ||= s.tick
+      if (!r.sneeze && Math.hypot(p[OX]!.at[0] - x, p[OX]!.at[2] - z) < 3) sneeze(r, s, p)
+    }
     const next = r.runs[n + 1]
     for (let k = before + 1; k <= Math.floor(run.at); k++) {
       if (next && k >= next.from) {
@@ -130,7 +160,6 @@ export function stepRow(r: Row, p: readonly Post[], s: State): void {
     r.tock = s.tick
     say(s, 'tock', 4, p[MANY - 1]!.at)
   }
-  void roll
 }
 
 /** Pop, pop, pop, from the first to the last: the next row. */
@@ -138,25 +167,32 @@ function stand(r: Row, p: readonly Post[], s: State): void {
   const [was, now] = [s.tick - 1, s.tick].map((t) => Math.floor(((t - r.up) / (RISES * 60)) * MANY))
   for (let k = was! + 1; k <= now! && k < MANY; k += 3) say(s, 'pop', 1, p[k]!.at, p[k]!.size)
   if (now! < MANY + 12) return
-  Object.assign(r, { runs: [], tock: 0, up: 0, time: r.time + 1 })
+  const time = r.time + 1
+  Object.assign(r, { runs: [], tock: 0, up: 0, waits: 0, sneeze: 0, time, kind: time <= 4 ? time : 2 + Math.floor(roll(s) * 3) })
+}
+export function sneeze(r: Row, s: State, p: readonly Post[]): void {
+  if (!r.waits || r.sneeze) return
+  r.sneeze = s.tick
+  say(s, 'sneeze', 4, p[OX]!.at)
 }
 
 export const down = (r: Row, i: number): boolean => r.runs.some((run) => i >= run.from && i <= run.at)
 const fallsIn = (size: number): number => FALLS * Math.sqrt(size * TALL)
 
-/** How far over bird `i` is, in radians, and how much of its height it has got back (1, but while it stands up). */
-export function poseOf(r: Row, i: number, size: number, tick: number): { tip: number; tall: number } {
+/** How far over bird `i` is, in radians, how far its head has come up again, and how much of its height it has got back (1, but while it stands up). */
+export function poseOf(r: Row, i: number, size: number, tick: number): { tip: number; nod: number; tall: number } {
   if (r.up) {
     const t = (tick - r.up) / 60 - (i / MANY) * RISES
-    if (t >= 0) return { tip: 0, tall: t > 0.4 ? 1 : 1 - Math.cos(t * 22) * Math.exp(-t * 9) }
+    if (t >= 0) return { tip: 0, nod: 0, tall: t > 0.4 ? 1 : 1 - Math.cos(t * 22) * Math.exp(-t * 9) }
   }
   const run = r.runs.find((q) => i >= q.from && i <= q.at)
-  if (!run) return { tip: 0, tall: 1 }
+  if (!run) return { tip: 0, nod: 0, tall: 1 }
   const began = run.began[run.began.length - 1 - (Math.floor(run.at) - i)]
-  if (began === undefined) return { tip: FLAT, tall: 1 }
+  if (began === undefined) return { tip: FLAT, nod: HEAD, tall: 1 }
   const u = (tick - began) / 60 / fallsIn(size)
-  if (u < 1) return { tip: FLAT * u * u * (0.35 + 0.65 * u), tall: 1 }
+  // It throws its head back as it goes over.
+  if (u < 1) return { tip: FLAT * u * u * (0.35 + 0.65 * u), nod: 0.35 * Math.sin(u * Math.PI), tall: 1 }
   const t = u - 1
-  // It bounces twice, less each time.
-  return { tip: FLAT - Math.abs(Math.sin(t * 4.2)) * 0.2 * Math.exp(-t * 2.6), tall: 1 }
+  // It bounces twice, less each time, and the head goes down on the sand and up again.
+  return { tip: FLAT - Math.abs(Math.sin(t * 4.2)) * 0.2 * Math.exp(-t * 2.6), nod: HEAD * (1 - Math.cos(t * 7) * Math.exp(-t * 1.9)), tall: 1 }
 }

@@ -1,0 +1,147 @@
+// Who else is on the road: the Hendersons, whom the storm eats and who are in front of one again; and five telephone poles the
+// lightning is after.
+import { along, atIn, tube, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, puff, sides, white } from '../../../roll/props/kit'
+import { boxCar } from '../../../roll/props'
+import { piece } from '../../cast/paint'
+import { skin } from '../../cast/doll'
+import { bolt } from '../../places/exit/storm'
+import { pole } from '../../places/exit/wires'
+import { say } from '../../ride'
+import { caravan, mrHenderson, mrsHenderson } from '../../things'
+import type { Actor, Body, State } from '../../types'
+import type { Trip } from './state'
+import { STOP } from './desert'
+import { at as wayAt, beside, FROM, LONG } from './way'
+
+const DT = 1 / 60
+const trip = (s: State) => s.game as Trip | null
+const lies = (way: number, off: number, up = 0): Frame => {
+  const a = wayAt(way - 1.5), b = wayAt(way + 1.5)
+  return turned(beside(way, off, up), wayAt(way).yaw, 0, Math.asin(Math.max(-0.5, Math.min(0.5, (b.y - a.y) / 3))))
+}
+
+// ---- the Hendersons
+
+/** Where one comes upon them, the first time, the second and the third. */
+const MEETS = [215, STOP + 62, FROM.nothing + 128] as const
+const LANE = 2.7, SPEED = 9
+interface Holiday { run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number }
+const car = piece((s, f) => boxCar(s, f))
+const van = piece((s, f) => caravan.pose(s, f))
+
+export const hendersons: Actor<Holiday> = {
+  id: 'lastExit.hendersons', at: [0, 0, 0], wakes: 3000,
+  begin: () => ({ run: 0, way: MEETS[0], v: 0, seen: false, wave: -999, turn: 0, eaten: 0 }),
+  step(me, s) {
+    const r = trip(s)
+    if (!r || me.run > 2 || r.phase === 'pack') return
+    const gap = me.way - r.way
+    if (gap < 80) me.v += (SPEED - me.v) * 0.03
+    me.way += me.v * DT
+    me.turn += (me.v / 0.67) * DT
+    const here = wayAt(me.way)
+    if (!me.seen && gap < 46 && gap > 0) {
+      me.seen = true
+      say(s, 'hendersons', 1, beside(me.way, LANE))
+    }
+    // The storm goes over them.
+    if (r.storm.x < here.x + 5 || !me.seen) return
+    if (!me.eaten) {
+      me.eaten = s.tick
+      say(s, 'hendersons.gone', 2, beside(me.way, LANE))
+    }
+    if (s.tick - me.eaten < 70) return
+    me.run++
+    Object.assign(me, { way: MEETS[Math.min(2, me.run)], v: 0, seen: false, eaten: 0, wave: -999 })
+  },
+  body(me): readonly Body[] {
+    if (me.run > 2 || me.eaten) return []
+    const out: Body[] = []
+    for (const [d, half] of [[2.9, [2.9, 1.4, 1.45]], [-4.2, [2.5, 1.45, 1.2]]] as const) {
+      const f = lies(me.way + d, LANE, half[1]), v: V3 = [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v]
+      out.push({ shape: 'box', f, half, floor: 'metal', v })
+    }
+    return out
+  },
+  heard(me, s) {
+    if (me.run > 2 || me.eaten || Math.abs(me.way - (trip(s)?.way ?? 0)) > 40) return
+    me.wave = s.tick
+    say(s, 'hendersons.wave', 1, beside(me.way, LANE))
+  },
+  draw(me, s, st) {
+    if (me.run > 2) return
+    const f = lies(me.way + 2.9, LANE), g = lies(me.way - 4.2, LANE), rock = Math.sin(st.tick * 0.09) * 0.02
+    car(s, f)
+    van(s, at(g, [0, 0, 0], 0, rock))
+    // Two arms out of two windows, and both wave the same.
+    const since = (st.tick - me.wave) / 60, up = since < 2.4 ? 1 : 0.12
+    for (const k of sides) {
+      const swing = up * (0.95 + 0.3 * Math.sin(since * 11))
+      const a = atIn(f, [0.5, 1.95, 1.42 * k]), b = atIn(f, [0.45, 1.95 + swing * 0.7, (1.95 - swing * 0.1) * k]), c = atIn(f, [0.42 + Math.sin(since * 11) * 0.16 * up, 2 + swing * 1.35, 2.15 * k])
+      tube(s, along([a, b, c], () => 0.11, f.x), { c: skin, segs: 6 })
+      puff(s, { ...f, o: c }, [0.17, 0.2, 0.13], skin, 7)
+    }
+  },
+}
+
+/** At the end of the road their chairs are out already. */
+const SPOT = { way: LONG - 9, off: -10.5 }
+export const there: Actor<{ wave: number }> = {
+  id: 'lastExit.there', at: beside(SPOT.way, SPOT.off), wakes: 3000, seen: 260,
+  begin: () => ({ wave: -999 }),
+  step() {},
+  heard(me, s) { me.wave = s.tick },
+  draw(me, s, st) {
+    const u = (st.tick - me.wave) / 60, wave = u < 2.4 ? 0.6 + 0.4 * Math.sin(u * 11) : 0
+    const f = turned(beside(SPOT.way, SPOT.off), wayAt(LONG).yaw)
+    van(s, f)
+    mrHenderson.pose(s, at(f, [0.4, 0, 3.4], -0.25), { wave })
+    mrsHenderson.pose(s, at(f, [-1.6, 0, 3.7], -0.1), { wave })
+  },
+}
+
+// ---- the poles
+
+/** Along the plain, and on which side: it falls over that half of the road, and the other half is free. */
+const STRUCK: readonly (readonly [way: number, side: number])[] = [[FROM.nothing + 44, -1], [FROM.nothing + 96, 1], [FROM.nothing + 150, -1], [FROM.nothing + 198, 1], [FROM.nothing + 243, 1]]
+const OFF = 9.9, HIGH = 9.6, MARK = 1.2, FALLS = 0.62
+interface Struck { tick: number; /** It lies there: until then it stands beside the road and is in nobody's way. */ down: boolean; /** The bug treeTrampoline. */ springs?: boolean }
+const pitchOf = (me: Struck, tick: number): number => {
+  const t = (tick - me.tick) / 60 - MARK
+  if (!me.tick || t < 0) return 0
+  const u = Math.min(1, t / FALLS)
+  // Down it goes, and bounces once.
+  return (Math.PI / 2 - 0.04) * (u < 1 ? u ** 2.2 : 1 - 0.07 * Math.max(0, Math.sin((t - FALLS) * 14)) * Math.exp(-(t - FALLS) * 6))
+}
+const poleOf = ([way, side]: readonly [number, number]): Actor<Struck> => {
+  const foot = beside(way, OFF * side), stands = (tilt: number): Frame => turned([foot[0], foot[1] - 0.25, foot[2]], wayAt(way).yaw, -tilt * side)
+  return {
+    id: `lastExit.pole${way}`, at: foot, wakes: 200, seen: 420,
+    begin: () => ({ tick: 0, down: false }),
+    step(me, s) {
+      const r = trip(s)
+      me.springs = s.bugs.includes('treeTrampoline')
+      me.down ||= !!me.tick && s.tick - me.tick > (MARK + FALLS * 0.85) * 60
+      if (!r || r.phase !== 'drive' || me.tick) return
+      const gap = way - r.way, v = Math.max(8, s.ride.v)
+      if (gap > 0 && gap < v * (MARK + FALLS + 0.55)) {
+        me.tick = s.tick
+        say(s, 'struck', 3, foot)
+      }
+    },
+    body(me): readonly Body[] {
+      if (!me.down) return []
+      const f = stands(Math.PI / 2 - 0.04)
+      return [{ shape: 'box', f: at(f, [0, HIGH / 2, 0]), half: [0.22, HIGH / 2, 0.22], floor: 'wood', bounce: me.springs ? 2.6 : 0 }]
+    },
+    draw(me, s, st) {
+      const t = me.tick ? (st.tick - me.tick) / 60 : -1
+      const white_ = t >= 0 && t < MARK ? (Math.floor(t * 12) % 2 ? 1 : 0.55) : t >= MARK ? Math.max(0, 0.6 - (t - MARK)) : 0
+      pole(s, stands(pitchOf(me, st.tick)), HIGH, white_)
+      if (t >= 0 && t < 0.34) bolt(s, [foot[0] - 14, 80, foot[2] - 6], [foot[0], foot[1] + HIGH, foot[2]], 1.1, Math.floor(t * 20))
+      if (t >= 0 && t < MARK) puff(s, turned([foot[0], foot[1] + HIGH + 0.3, foot[2]], st.tick), [0.7, 0.5, 0.7], white, 7, 3)
+    },
+  }
+}
+export const struck = STRUCK.map(poleOf)

@@ -1,5 +1,5 @@
 import type { Game, Input, Moment as Happened, State, World } from '../world/types'
-import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
+import { DT, GOAL_LINGER, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
 import { isObj, shorter } from './json'
 import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
 
@@ -10,14 +10,22 @@ import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
 
 /** A game ready to be played: its map built, and the engine that runs it. */
 export interface Loaded {
-  game: Game
+  /** Each has rules of its own, and nobody here looks into them. */
+  game: Game<any>
   w: World
   create(w: World, o: { seed: number; bugs: readonly string[]; ride: Game['ride']; at?: State['safe']; found?: readonly string[] }): State
   step(w: World, s: State, input: Input): void
 }
 
+/** Nobody who plays is ever out of time. The autopilot gives up here, should it be stuck. */
+const GIVES_UP_SEC = 300
+/** Seconds between two things that have no name for the stream. */
+const WOW_SEC = 8
 /** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
 const KEPT = 120
+/** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
+const MEMORY_TICKS = 60
+const MEMORY_MOST = 1024
 /** The autopilot looks at a title this long, and presses something. */
 const TITLE_SEC = 3
 
@@ -30,12 +38,15 @@ export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, '
   falling: null,
   been: [],
   forgot: 0,
+  wowAt: -WOW_SEC,
+  memory: JSON.stringify(input.memory) ?? '',
 })
 
 export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, { game, w, create }: Loaded): WorldTest {
   const test = blank(cfg, input)
   const world = create(w, { seed: input.seed, bugs: test.bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
-  world.game = game.begin(world, w, input.level ?? 0)
+  if (input.names) world.names = [...input.names]
+  world.game = game.begin(world, w, input.level ?? 0, input.memory)
   return { ...test, world }
 }
 
@@ -47,7 +58,7 @@ export const neverPlayed = (cfg: BuildConfig, input: PlaytestInput): WorldTest =
 }
 
 /**
- * One tick. `capped`: the autopilot's playtest ends after the build's seconds; a person's ends at the goal, with Esc, or
+ * One tick. `capped`: the autopilot's playtest ends when it has taken far too long; a person's ends at the goal, with Esc, or
  * never. What shows is counted before the goal is: a bug on screen at the goal keeps its stamp away.
  */
 export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: Input, capped: boolean): void {
@@ -58,13 +69,14 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   const last = world.moments.at(-1)
   // A title or a pause stops the playtest's clock and nothing else: what is broken in them can be reported.
   if (game.holds?.(world.game, world)) s.driveStart += DT
-  else step(w, world, input)
+  else step(w, world, game.input?.(world.game, world, w, input) ?? input)
   game.step(world.game, world, w, input)
   for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
   watchFall(s)
   for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
   const { done, ...progress } = game.goal(world.game, world)
   s.progress = progress
+  if (s.tick % MEMORY_TICKS === 0 || (done && !s.goalReached)) remember(s, game.keep?.(world.game, world))
   if (done && !s.goalReached) {
     reachGoal(s)
     // The goal is the end of it. A few seconds there, to enjoy it and to report what is still on screen.
@@ -73,7 +85,15 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   if (s.moments.length > 2 * KEPT) s.forgot += s.moments.splice(0, s.moments.length - KEPT).length
   if (s.closing) {
     if (s.tick >= s.closing.tick) end(s, s.closing.why)
-  } else if (capped && driveTime(s) >= configOf(s).seconds) end(s, 'time')
+  } else if (capped && driveTime(s) >= GIVES_UP_SEC) end(s, 'time')
+}
+
+/** What the game wants to have again goes to the run as it changes, so that no end of a playtest can lose it. */
+function remember(s: WorldTest, memory: unknown): void {
+  const now = JSON.stringify(memory) ?? ''
+  if (now === s.memory || now.length > MEMORY_MOST) return
+  s.memory = now
+  moment(s, { kind: 'memory', t: s.t, memory, weight: 0 })
 }
 
 /** Tell the stream what the game says happened. What is only to be heard (weight 1) is the game's own. */
@@ -82,6 +102,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
   const { weight } = m
   switch (m.kind) {
     case 'fall': // once he is down, by watchFall
+    case 'thrown':
       return
     case 'save':
       return moment(s, { kind: 'save', t, weight: 2 })
@@ -91,11 +112,17 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       const file = w.map.places.find((p) => p.id === m.what)?.file ?? m.what ?? ''
       if (s.been.includes(file)) return
       s.been.push(file)
+      if (t < 1) return // he begins there
       return moment(s, { kind: 'place', t, file, at: s.world.safe, weight: Math.max(2, weight) })
     }
   }
   if (weight < 2) return
   switch (m.kind) {
+    case 'climb': // in the climb on top of the island he falls by its own rules: `power` has the metres (places/heap/gate.ts)
+      if (m.what !== 'fall') return
+      s.falls++
+      s.longestFall = Math.max(s.longestFall, Math.round(m.power))
+      return moment(s, { kind: 'fall', t, metres: Math.round(m.power * 10) / 10, weight })
     case 'thunk':
       return moment(s, { kind: 'thunk', t, weight: 3 })
     case 'bump':
@@ -105,7 +132,10 @@ function tell(s: WorldTest, m: Happened, w: World): void {
     case 'nearMiss':
       return moment(s, { kind: 'nearMiss', t, weight })
   }
-  if (weight >= 3) moment(s, { kind: 'wow', t, weight })
+  // There is something every few steps, and viewers do not gasp at all of it.
+  if (weight < 3 || (weight < 5 && t - s.wowAt < WOW_SEC)) return
+  s.wowAt = t
+  moment(s, { kind: 'wow', t, weight })
 }
 
 /** His middle over his feet, as a fall has it (ride/fall.ts). */
@@ -158,8 +188,19 @@ export const worldPlays = (s: WorldTest, i: Input, { game }: Loaded): boolean =>
 
 // ---------- saved and back ----------
 
-/** As it is saved: a tenth of a millimetre is as good as thirteen digits, and a third of their room. */
-export const packed = (s: WorldTest): WorldTest => shorter(s, 1e4) as WorldTest
+/** The stream and the ears have long heard of the older ones when a playtest is saved. */
+const SAVED = 20
+
+/**
+ * As it is saved, every two seconds: a millimetre is as good as thirteen digits, and a quarter of their room. Big Cheese is 30 kB
+ * after some minutes, half of it the climb in its basket, and 63 with all 262 loose things knocked about and everybody awake at
+ * once (2026-12-28).
+ */
+export function packed(s: WorldTest): WorldTest {
+  const old = Math.max(0, s.moments.length - SAVED)
+  const world = { ...s.world, moments: s.world.moments.slice(-SAVED) }
+  return shorter({ ...s, world, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e3) as WorldTest
+}
 
 /** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */
 export function isWorldTest(d: unknown, cfg: BuildConfig, input: PlaytestInput): d is WorldTest {

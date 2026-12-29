@@ -1,6 +1,7 @@
 import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at, lathe, line, puff } from '../../../roll/props/kit'
+import { piece } from '../../cast/paint'
 import { LATER } from '../../ride/fall'
 import { quatOf } from '../../ride/loose'
 import { say } from '../../ride/moments'
@@ -18,7 +19,7 @@ import { C } from './shapes'
 export const BARREL = { long: 9, inside: 1.8, tilt: (55 * Math.PI) / 180, pivot: 2.1 }
 const HOLDS = 60
 /** Who flies falls like this: he alone, and a car. */
-const FALLS = { him: 13, car: 16 }
+const FALLS = { him: 17, car: 16 }
 /** Where the hand of the clock stops: something soft at each. */
 const ROUND = ['plate.land', 'rally.land', 'coast.land', 'heap.land', 'trail.land'] as const
 const STOPS = 240
@@ -201,6 +202,7 @@ function over(me: CannonState, s: State, w: World): void {
   s.held = null
 }
 
+const OUT = piece((s, f) => void write(s, f, 'OUT', { high: 0.95, middle: true, colour: C.white })), IN = piece((s, f) => void write(s, f, 'IN', { high: 1.05, middle: true }))
 function paint(s: Sink, me: CannonState, state: State): void {
   const f = barrelOf(me)
   const t = state.tick - me.fired
@@ -214,14 +216,14 @@ function paint(s: Sink, me: CannonState, state: State): void {
   puff(s, b, [2.25, 2.25, 2.25], C.ink, 14, 1)
   lathe(s, g, [[0.4, 2.2], [1.2, 2.25, C.red], [1.7, 2.25, C.ink], [4.9, 2.05, C.white], [5.3, 2.05, C.ink], [7.9, 2 + swell], [8.1, 2.45 + swell, C.orange], [8.9, 2.5 + swell, C.orange],
     [9, r + swell, C.dark], [5.5, r, C.dark], [5.4, 0.01]], C.ink, 18, 1, 'none')
-  write(s, at(b, [6.7, 2.12, 0], 0, -Math.PI / 2, 0), 'OUT', { high: 0.95, middle: true, colour: C.white })
+  OUT(s, at(b, [6.7, 2.12, 0], 0, -Math.PI / 2, 0))
   // The door at its back, which claps shut behind him.
   const open = me.load ? 1 - ease((state.tick - me.load.tick) / 10) : 1
   const back = turned(PIVOT, me.yaw)
   lathe(s, at(back, [-1.7, -0.5, 0], 0, 0, Math.PI / 2), [[0, 1.75], [0.55, 1.7], [0.6, 1.4, C.dark], [0.2, 1.38, C.dark], [0.2, 0.01]], C.yellow, 16, 1, 'none')
   const door = at(back, [-2.3 - open * 0.25, -0.5, -1.75 * open], open * 1.9)
   lathe(s, at(door, [0, 0, 0], 0, 0, Math.PI / 2), [[-0.12, 1.4], [0.12, 1.4], [0.2, 1.1]], C.yellow, 16, 1)
-  write(s, at(door, [-0.22, 0, 0], -Math.PI / 2), 'IN', { high: 1.05, middle: true })
+  IN(s, at(door, [-0.22, 0, 0], -Math.PI / 2))
   for (const z of [-1, 1]) {
     const cheek = at(back, [0, -BARREL.pivot + 0.2, z * 2.45])
     for (const x of [-1.5, 1.5]) line(s, cheek, [x, 0, 0], [0, BARREL.pivot + 0.1, 0], 0.26, C.blue, 6)

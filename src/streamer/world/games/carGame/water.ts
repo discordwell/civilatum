@@ -1,9 +1,10 @@
-import { atIn, clamp, FLOATS, turned, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, clamp, dirIn, FLOATS, turned, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { wrap } from '../../../roll/math'
 import { say } from '../../ride/moments'
+import { shark, waves } from '../../things/card'
 import { STUFF, type Actor, type Site, type State } from '../../types'
 import { LANE, LANES, PLATE } from './lanes'
-import { behind, board, down, front, KRAFT, PAPER, pen, SEA, sheet, stroke, tape, type Outline, type Point } from './paper'
+import { board, down, PAPER, pen, SEA, stroke } from './paper'
 import type { Pool } from './plan'
 
 // WATER is a blue cloth that somebody shakes, and a bridge of cardboard over it. Whoever drives into it holds his breath.
@@ -18,12 +19,14 @@ export interface Shark {
   w: number
   yaw: number
   v: number
-  /** 0 only its fin shows, 1 all of it. */
+  /** 0 only its fin shows, 1 all of it, -1 nothing. */
   up: number
   /** Its bite: seconds since its mouth opened, 0 for shut. */
   bite: number
   /** Seconds until it is hungry again. */
   full: number
+  /** It has begun to come for him. */
+  near: boolean
   /** Which way it goes when nobody is there. */
   way: 1 | -1
 }
@@ -56,13 +59,15 @@ function cloth(p: Pool): Sink {
     s.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), [0, 1, 0], edge ? PAPER : SEA, STUFF.cloth)
   }
   const flat = turned([0, 0, 0], 0)
-  pen(s, down({ ...flat, o: [(p.from + p.to) / 2 - 3, 0.05, 0] }), 'WATER', { high: 9, colour: PAPER, fat: 0.55, seed: 4 })
+  // Where one drives in, to be read from the wheel; and once more for whoever is half way.
+  for (const [u, w] of [[p.from + 7, 6.2], [p.from + 41, -5.4]] as const)
+    pen(s, down({ ...flat, o: [u, 0.06, w] }), 'WATER', { high: 2.7, colour: PAPER, fat: 0.6, seed: 4, long: 1.9 })
   // Little waves with a white pen.
   const f = down({ ...flat, o: [0, 0.03, 0] })
   for (let k = 0; k < 26; k++) {
     const [a, b] = [Math.sin(k * 12.9) * 43758.5, Math.sin(k * 78.2) * 12345.6]
     const [u, w] = [p.from + 4 + (a - Math.floor(a)) * (p.to - p.from - 8), ((b - Math.floor(b)) - 0.5) * 2 * (LANE.half - 2)]
-    if (Math.abs(u - (p.from + p.to) / 2 + 3) < 6.5) continue
+    if (Math.abs(u - p.from - 7) < 5 || Math.abs(u - p.from - 41) < 5) continue
     stroke(s, f, [[w - 1.1, u], [w - 0.7, u + 0.35], [w - 0.2, u], [w + 0.3, u + 0.35], [w + 0.8, u], [w + 1.1, u + 0.25]], 0.08, PAPER)
   }
   return s
@@ -101,48 +106,43 @@ function drawCloth(sink: Sink, p: Pool, s: State): void {
   sink.n = k
 }
 
-// ---- the shark
+// ---- waves of cardboard along both sides, pushed to and fro by nobody
 
-const BODY: Outline = [[-2.2, 0.55], [-2.7, -0.35], [-1.6, 0.1], [-0.4, -0.35], [0.7, -0.35], [1.3, -0.15], [1.05, 0.12], [2.3, 0.3], [2.1, 0.85], [1.2, 1.2], [0.5, 1.32], [0.1, 2.35], [-0.65, 1.22], [-1.5, 0.95], [-2.75, 1.9]]
-const teeth: readonly Point[] = [[0.75, -0.02], [0.95, 0.3], [1.15, 0.05], [1.35, 0.36], [1.55, 0.12], [1.75, 0.4], [1.95, 0.2], [2.12, 0.42]]
-const parts = new Map<string, Sink>()
-/** One of its two sides, seen from its right (1) or its left (-1): it swims along x. */
-function half(side: 1 | -1): Sink {
-  const name = `${side}`
-  let s = parts.get(name)
-  if (s) return s
-  parts.set(name, (s = new Sink()))
-  // The front of a sheet that looks to its right has its nose on the right.
-  const f: Frame = turned([0, 0, side * 0.12], -Math.PI / 2)
-  sheet(s, f, BODY, 0.12, KRAFT, KRAFT)
-  const g = side > 0 ? front(f, 0, 0, 0.12) : behind(f, 0, 0, 0.12)
-  const x = side > 0 ? 1 : -1
-  pen(s, { ...g, o: atIn(g, [x * -0.35, 0.55, 0]) }, 'SHARK', { high: 0.62, wide: 2.3, seed: side + 5, fat: 0.6 })
-  stroke(s, g, teeth.map(([a, b]): Point => [x * a, b]), 0.045)
-  stroke(s, g, [[x * 1.45, 0.78], [x * 1.6, 0.66], [x * 1.45, 0.62], [x * 1.42, 0.76]], 0.06)
-  stroke(s, g, [[x * 1.2, 0.98], [x * 1.72, 0.84]], 0.05)
-  tape(s, g, x * -1.7, 0.6, 0.9, 0.24, 0.5)
-  return s
+const crests = new Sink()
+function drawWaves(sink: Sink, p: Pool, s: State): void {
+  if (!crests.n) waves.draw(crests)
+  const l = LANES[p.lane]!, t = s.tick * DT
+  for (const side of [-1, 1]) for (let row = 0; row < 2; row++) for (let u = p.from + 5; u < p.to - 3; u += 8.2) {
+    const slip = Math.sin(t * 1.5 + row * Math.PI + side) * 0.9, y = -0.75 - row * 0.1 + Math.sin(t * 1.5 + row * Math.PI + side + 1.3) * 0.2
+    const at = l.at(u + slip + row * 3, side * (LANE.half - 0.7 - row * 0.75), y)
+    stampAbove(sink, crests, turned(at, l.yaw + side * (Math.PI / 2), Math.sin(t * 1.1 + u) * 0.03))
+  }
 }
 
-function drawShark(sink: Sink, me: Shark, p: Pool, s: State): void {
-  const l = LANES[p.lane]!
-  const t = s.tick * DT
-  const y = -1.05 + me.up * 1.15 + Math.sin(t * 3.4) * 0.07
-  const bite = me.bite ? Math.sin(clamp(me.bite / 0.36) * Math.PI) : 0
-  const f = turned(l.at(me.u, me.w, y), l.yaw + me.yaw, Math.sin(t * 5) * 0.07, 0.12 * Math.sin(t * 2.7) + bite * 0.5 + me.up * 0.06)
-  for (const side of [1, -1] as const) {
-    const part = half(side)
-    sink.room(part.n / FLOATS)
-    for (let i = 0; i < part.n; i += FLOATS) {
-      const d = part.data
-      const p3 = atIn(f, [d[i]!, d[i + 1]!, d[i + 2]!])
-      const n: V3 = [d[i + 3]!, d[i + 4]!, d[i + 5]!]
-      const m = [0, 1, 2].map((k) => f.x[k]! * n[0] + f.y[k]! * n[1] + f.z[k]! * n[2])
-      // What would be under the plate is not there.
-      sink.corner(p3[0], Math.max(PLATE.top + 0.02, p3[1]), p3[2], m[0]!, m[1]!, m[2]!, [d[i + 6]!, d[i + 7]!, d[i + 8]!], d[i + 9]!)
-    }
+/** Set down in a frame, of painted paper; what would be under the plate is not there. */
+function stampAbove(sink: Sink, part: Sink, f: Frame): void {
+  sink.room(part.n / FLOATS)
+  const d = part.data
+  for (let i = 0; i < part.n; i += FLOATS) {
+    const p = atIn(f, [d[i]!, d[i + 1]!, d[i + 2]!])
+    const n = dirIn(f, [d[i + 3]!, d[i + 4]!, d[i + 5]!])
+    sink.corner(p[0], Math.max(PLATE.top + 0.02, p[1]), p[2], n[0], n[1], n[2], [d[i + 6]!, d[i + 7]!, d[i + 8]!], d[i + 9] === STUFF.flat ? STUFF.flat : STUFF.paper)
   }
+}
+
+// ---- the shark
+
+const fish = new Sink()
+function drawShark(sink: Sink, me: Shark, p: Pool, s: State): void {
+  if (!fish.n) {
+    shark.draw(fish)
+    for (const side of [1, -1]) pen(fish, turned([-0.42, 1.36, side * 0.11], side > 0 ? 0 : Math.PI), 'SHARK', { high: 0.42, wide: 1.5, seed: side + 5, fat: 0.62 })
+  }
+  const l = LANES[p.lane]!, t = s.tick * DT
+  // Only its fin is out of the water, until it comes.
+  const y = -1.7 + (me.up > 0 ? 1.75 : 1.6) * me.up + Math.sin(t * 3.4) * 0.06
+  const bite = me.bite ? Math.sin(clamp(me.bite / 0.36) * Math.PI) : 0
+  stampAbove(sink, fish, turned(l.at(me.u, me.w, y + bite * 0.5), l.yaw + me.yaw, Math.sin(t * 5) * 0.08, 0.1 * Math.sin(t * 2.7) - bite * 0.55 + Math.max(0, me.up) * 0.1))
 }
 
 export const sharkId = (lane: number): string => `shark.${lane}`
@@ -150,7 +150,7 @@ export const sharkId = (lane: number): string => `shark.${lane}`
 /** The cloth and who lives in it. `prey`: how long he has been in the water, or null. */
 export const poolActor = (p: Pool, prey: (s: State) => number, bitten: (s: State) => void): Actor<Shark> => ({
   id: sharkId(p.lane), at: LANES[p.lane]!.at((p.from + p.to) / 2, 0), wakes: 400, seen: 400,
-  begin: () => ({ u: p.from + 14, w: 9, yaw: 0, v: 3, up: 0, bite: 0, full: 0, way: 1 }),
+  begin: () => ({ u: p.from + 14, w: 9, yaw: 0, v: 3, up: 0, bite: 0, full: 0, near: false, way: 1 }),
   step(me, s) {
     const l = LANES[p.lane]!
     const wet = prey(s)
@@ -158,13 +158,26 @@ export const poolActor = (p: Pool, prey: (s: State) => number, bitten: (s: State
     let [tu, tw, fast] = [0, 0, 3]
     if (me.bite) me.bite = me.bite + DT > 0.36 ? 0 : me.bite + DT
     me.full = Math.max(0, me.full - DT)
-    const hunts = wet > 0.5 && me.full === 0
+    const heading = wrap(s.ride.yaw - l.yaw)
+    const [ca, sa] = [Math.cos(heading), Math.sin(heading)]
+    const hunts = wet > 0.1 && me.full === 0
+    if (hunts && !me.near) {
+      // It comes from ahead, where he can see it. If it was anywhere else it dives and is there.
+      const ahead = (me.u - hu) * ca - (me.w - hw) * sa
+      me.near = true
+      if (ahead < 14 || ahead > 34) {
+        me.u = clamp(hu + ca * 27, p.from + 2, p.to - 2)
+        me.w = clamp(hw - sa * 27 + (hw > 0 ? -6 : 6), -LANE.half + 2, LANE.half - 2)
+        me.yaw = wrap(heading + Math.PI)
+        me.up = -1
+      }
+    }
+    if (!wet) me.near = false
     if (hunts) {
-      // From behind, as a shark does.
-      const heading = wrap(s.ride.yaw - l.yaw)
-      tu = hu - Math.cos(heading) * 4.2
-      tw = hw + Math.sin(heading) * 4.2
-      fast = Math.hypot(tu - me.u, tw - me.w) > 13 ? 26 : 8 + 8 * clamp(wet - 0.4)
+      // Along his right side, where the eye is.
+      tu = hu - ca * 0.4 + sa * 3.1
+      tw = hw + sa * 0.4 + ca * 3.1
+      fast = 12
     } else {
       if (me.u > p.to - 7) me.way = -1
       if (me.u < p.from + 7) me.way = 1
@@ -173,22 +186,25 @@ export const poolActor = (p: Pool, prey: (s: State) => number, bitten: (s: State
     }
     const d = Math.hypot(tu - me.u, tw - me.w)
     const want = Math.atan2(-(tw - me.w), tu - me.u)
-    me.yaw = wrap(me.yaw + clamp(wrap(want - me.yaw), -5 * DT, 5 * DT))
-    me.v += (Math.min(fast, hunts ? d * 4 + 3 : fast) - me.v) * 0.14
+    me.yaw = wrap(me.yaw + clamp(wrap(want - me.yaw), -7 * DT, 7 * DT))
+    me.v += (Math.min(fast, hunts ? d * 4 + 5 : fast) - me.v) * 0.14
     me.u = clamp(me.u + Math.cos(me.yaw) * me.v * DT, p.from + 1.5, p.to - 1.5)
     me.w = clamp(me.w - Math.sin(me.yaw) * me.v * DT, -LANE.half + 1.5, LANE.half - 1.5)
-    const near = hunts && d < 9
-    me.up += ((near ? 1 : 0) - me.up) * (near ? 0.09 : 0.05)
-    if (hunts && wet > 1.2 && d < 2.6) {
+    const close = hunts && d < 8
+    me.up += ((close || me.bite ? 1 : me.full > 1.4 ? -1 : 0) - me.up) * (close ? 0.12 : 0.07)
+    if (hunts && wet > 1.1 && d < 2.6) {
       me.bite = DT
       me.up = 1
-      me.full = 2.1
+      me.full = 2.3
+      me.near = false
+      me.yaw = wrap(heading + Math.PI / 2 + 0.5)
       say(s, 'nom', 4, l.at(me.u, me.w, 1), 1)
       bitten(s)
     }
   },
   draw(me, sink, s) {
     drawCloth(sink, p, s)
+    drawWaves(sink, p, s)
     drawShark(sink, me, p, s)
   },
 })

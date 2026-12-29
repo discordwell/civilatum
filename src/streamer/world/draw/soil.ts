@@ -100,10 +100,12 @@ void main(){
   vec4 D=vec4(0.,0.,0.,1.);
   int whose=int(texelFetch(places,clamp(ivec2(floor(g+.5)),ivec2(0),ivec2(int(lay.z)-1)),0).r*255.+.5);
   if(whose<${MOST_PLACES}) D=spots[whose];
-  float ahead=min(finished(P,D),eatenHere(P));
+  float ahead=finished(P,D);
 #if AS_GREY
   ahead=-99.;
 #endif
+  float left=before(P);
+  if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0.;
@@ -178,6 +180,12 @@ void main(){
   }
   if(ahead>0. && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
   if(ahead>-1.3 && ahead<0.) lit*=.8;
+  float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
+  if(gone>0.){
+    // Paper, and on it the shadow of the square that has just gone.
+    color=vec4(SHEET*(1.-.35*exp(-gone*1.4)),0.);
+    return;
+  }
   lit=hazy(lit,far,way,P.y);
   color=vec4(lit,raw?.25:.4);
 }`
