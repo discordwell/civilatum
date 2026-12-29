@@ -1,5 +1,5 @@
 import { atIn, box, dice, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { write } from '../../../roll/strokes'
+import { write } from '../../signs'
 import { STUFF } from '../../types'
 import { cutout, type P2 } from './shape'
 
@@ -19,11 +19,9 @@ const plain = turned([0, 0, 0], 0)
 export const page = (f: Frame, at: V3, back = false): Frame => back
   ? { o: atIn(f, at), x: f.z, y: f.y, z: mul(f.x, -1) } : { o: atIn(f, at), x: mul(f.z, -1), y: f.y, z: f.x }
 
-/** A word in marker pen, its middle at the page's: capitals `high` metres, squeezed where the sheet is too narrow for it. */
-export function word(s: Sink, f: Frame, text: string, high: number, colour: RGB = marker, room = Infinity): void {
-  const wide = text.length * 0.95 * high
-  const k = Math.min(1, room / wide)
-  write(s, { ...f, x: mul(f.x, k) }, [text], high / 6, colour, 0.5)
+/** A word in marker pen, its middle at the page's: capitals `high` metres; where the sheet is too narrow the last letters are squeezed. */
+export function word(s: Sink, f: Frame, text: string, high: number, colour: RGB = marker, wide = Infinity, seed = text.length): void {
+  write(s, f, text, { high, colour, seed, fat: 0.62, ...(wide < Infinity && { wide, crowd: true }) })
 }
 
 /** A hand-torn rectangle: `wide` by `high`, its foot at 0, the middle of it across at 0. */
