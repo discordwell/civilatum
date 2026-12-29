@@ -26,7 +26,7 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
   if (r.t < GO - 14) {
     // Behind the grid, a little to his right: the backs of all of them, the gate, and the name of the game in it.
     const u = ease(r.t / (GO - 14))
-    const from = pointAt(t, -39.5 + u * 4.5, 4.9 - u * 1.4), to = pointAt(t, 6, 0.6)
+    const from = pointAt(t, -40 + u * 4.5, 2.7 - u * 0.6), to = pointAt(t, 6, -0.9)
     return { eye: { at: [from[0], from[1] + 4.7 - u * 0.7, from[2]], aim: [to[0], to[1] + 2.5, to[2]], up: [0, 1, 0], wide: 0.76 }, rate: 99 }
   }
   if (t.way < 0 && s.held === 'rally.tip' && !s.bugs.includes('cameraStuck')) {
