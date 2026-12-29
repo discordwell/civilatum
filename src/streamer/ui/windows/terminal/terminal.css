@@ -403,7 +403,7 @@
 .sm-place .tm-slip-text {
   max-height: 100%;
 }
-.sm-place .tm-slip i {
+.sm-place:not(.focus) .tm-slip i {
   bottom: -4px;
 }
 @keyframes tm-slip {
