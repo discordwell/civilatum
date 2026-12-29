@@ -70,7 +70,7 @@ export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as
 export function scenery(site: Site): void {
   let n = 0
   // In drifts along the crests of the waves, thinner between them.
-  for (let i = 0; i < 9000 && n < 1400; i++) {
+  for (let i = 0; i < 24000 && n < 1400; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
     const crest = Math.sin((0.8 * x + z) / 9) * 0.5 + 0.5
     if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || site.land(x, z) < 2.8 || site.road(x, z) < 1.4) continue
@@ -123,7 +123,7 @@ export function scenery(site: Site): void {
     box(s, at(tub, [0, 2.9, 0]), [0.09, 1.1, 0.09], oak, STUFF.wood)
     box(s, at(tub, [0, 4.02, 0]), [0.55, 0.05, 0.55], hex(0xe58437), STUFF.wood)
   }, { solid: true, floor: 'wood' })
-  find(site, 'tinyWagon', -286, 38, { y: 3.66, abs: true })
+  find(site, 'wagon', -286, 38, { y: 3.66, abs: true })
 
   // Every nine seconds a gust from the west: a front 12 m/s fast. Five boxes, one after the other.
   for (let i = 0; i < 6; i++) site.air({

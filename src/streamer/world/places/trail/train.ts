@@ -17,7 +17,9 @@ import { words } from './words'
 const SPEED = 3
 /** From the middle of a wagon to the next: 3 m between two roofs. */
 const LINK = WAGON.long * 2 + 3
-interface TrainMe { d: number; v: number; sag: number[]; sagV: number[]; on: number; wakes: number; waits: number; f: Frame[] }
+interface TrainMe { d: number; v: number; sag: number[]; sagV: number[]; on: number; wakes: number; waits: number; f: Frame[]
+  /** He goes as fast as the wagon he has left. */
+  given: boolean }
 
 interface Track { at: Float32Array; n: number; long: number }
 const tracks = new WeakMap<World, Track>()
@@ -59,7 +61,7 @@ const framesAt = (w: World, d: number): Frame[] => {
 
 const actor: Actor<TrainMe> = {
   id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330,
-  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, f: [] }),
+  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, f: [], given: false }),
   step(me, s, w) {
     // The ox stops for whoever stands before him. Not for long.
     const nose = me.f[0]
@@ -70,35 +72,51 @@ const actor: Actor<TrainMe> = {
     me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : SPEED, 0.05)
     me.d = (me.d + me.v / 60) % trackOf(w).long
     me.f = framesAt(w, me.d)
+    const was = me.on
     me.on = -1
     if (!s.fall) for (let k = 0; k < 3; k++) {
       const f = me.f[k + 1]!
       const [dx, dy, dz] = [r.at[0] - f.o[0], r.at[1] - f.o[1], r.at[2] - f.o[2]]
       const [x, z] = [dx * f.x[0] + dz * f.x[2], dx * f.z[0] + dz * f.z[2]]
-      if (Math.abs(x) < WAGON.long + 0.4 && Math.abs(z) < 1.7 && dy > 3.2 && dy < 5.6 && r.air === 0) me.on = k
+      if (Math.abs(x) < WAGON.long + 0.4 && Math.abs(z) < 1.7 && dy > 3.2 && dy < roofOf(me.sag[k]! * 0.8) + 0.5) me.on = k
+    }
+    // Whoever jumps off a wagon goes on with it.
+    if (me.on >= 0 && r.air === 0) me.given = false
+    if (was >= 0 && r.air && !s.fall && !me.given && me.f[was + 1]!.o[1] + 3 < r.at[1]) {
+      me.given = true
+      shove(s, me.f[was + 1]!, me.v)
     }
     for (let k = 0; k < 3; k++) {
-      me.sagV[k] = me.sagV[k]! + ((me.on === k ? 0.34 : 0) - me.sag[k]!) * 1.5 - me.sagV[k]! * 0.13
-      me.sag[k] = clamp(me.sag[k]! + me.sagV[k]! / 60 * 7, 0, 0.95)
+      // Slowly, or it would fall away under him.
+      me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
+      me.sag[k] = clamp(me.sag[k]! + me.sagV[k]! / 60, 0, 0.95)
     }
   },
   body(me) {
     const out: Body[] = []
     me.f.forEach((f, i) => {
-      const v: V3 = [f.x[0] * me.v, 0, f.x[2] * me.v]
-      if (!i) return void out.push({ shape: 'box', f: at(f, [-0.2, 1.4, 0]), half: [1.8, 1.2, 1], floor: 'cloth', v })
+      const v: V3 = [f.x[0] * me.v, 0, f.x[2] * me.v], turn = -me.v / 28
+      if (!i) return void out.push({ shape: 'box', f: at(f, [-0.2, 1.4, 0]), half: [1.8, 1.2, 1], floor: 'cloth', v, turn })
       const top = roofOf(me.sag[i - 1]! * 0.8)
-      out.push({ shape: 'box', f: at(f, [0, 2.1, 0]), half: [WAGON.long, 1.1, 2.05], floor: 'wood', v })
-      out.push({ shape: 'box', f: at(f, [0, top - 0.3, 0]), half: [WAGON.long, 0.3, 0.85], floor: 'cloth', v })
-      for (const z of sides) out.push({ shape: 'box', f: at(f, [0, top - 0.95, z * 1.28], 0, z * 0.95), half: [WAGON.long, 0.3, 0.75], floor: 'cloth', v })
+      out.push({ shape: 'box', f: at(f, [0, 2.1, 0]), half: [WAGON.long, 1.1, 2.05], floor: 'wood', v, turn })
+      out.push({ shape: 'box', f: at(f, [0, top - 0.3, 0]), half: [WAGON.long, 0.3, 0.85], floor: 'cloth', v, turn })
+      for (const z of sides) out.push({ shape: 'box', f: at(f, [0, top - 0.95, z * 1.28], 0, z * 0.95), half: [WAGON.long, 0.3, 0.75], floor: 'cloth', v, turn })
     })
     return out
   },
   hit(me, i, hard, s) {
     const k = Math.floor((i - 1) / 4)
-    if (i < 1 || (i - 1) % 4 === 0 || hard < 2.5) return
-    // The canvas takes the fall and gives half of it back.
-    me.sagV[k] = me.sagV[k]! + Math.min(1.7, hard * 0.17)
+    if (i < 1 || (i - 1) % 4 === 0 || s.ride.at[1] < me.f[k + 1]!.o[1] + 3) return
+    // The canvas takes him along, takes the fall, and gives half of it back.
+    const f = me.f[k + 1]!
+    shove(s, f, -me.v)
+    s.ride.side *= 0.35
+    if (Math.abs(s.ride.v) > 3) s.ride.v *= 0.85
+    me.given = false
+    if (hard < 2.5) return
+    shove(s, f, me.v)
+    me.given = true
+    me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
     s.ride.vy = Math.min(7, hard * 0.52)
     say(s, 'canvas', 2, s.ride.at, clamp(hard / 12))
   },
@@ -110,7 +128,7 @@ const actor: Actor<TrainMe> = {
       if (!i) {
         const still = me.v < 1
         return ox(sink, f, { coat: 4, step: me.d * 2.6, stride: clamp(me.v / SPEED), look: still ? Math.sin(t * 1.2) * 0.2 : Math.sin(t * 0.5) * 0.25, nod: still ? 0.25 : -0.05, lids: 0.45,
-          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 60)
+          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 48)
       }
       const plain = e > 95
       wagon(sink, f, me.sag[i - 1]! * 0.8, plain, me.d / 1.2)
@@ -119,6 +137,13 @@ const actor: Actor<TrainMe> = {
       if (i === 1 && e < 130) driver(sink, f, me, s)
     })
   },
+}
+/** So much faster the way a wagon goes. */
+function shove(s: State, f: Frame, v: number): void {
+  const r = s.ride
+  const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+  r.v += (f.x[0] * c - f.x[2] * n) * v
+  r.side += (f.x[0] * n + f.x[2] * c) * v
 }
 /** The bar to the one ahead. */
 const bar = (s: Sink): void => {

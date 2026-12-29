@@ -160,9 +160,9 @@ const greg: Actor<TowerMe> = {
         // Back home he jumps up there out of the river.
         const from: V3 = [SPOT[0] - 3, -0.6, SPOT[2] + 6]
         const o = [0, 1, 2].map((j) => from[j]! + (g.o[j]! - from[j]!) * u) as unknown as V3
-        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 60)
+        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 48)
       }
-      ox(sink, g, p, e > 60)
+      ox(sink, g, p, e > 48)
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
