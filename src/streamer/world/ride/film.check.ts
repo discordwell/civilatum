@@ -1,5 +1,5 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
-//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
+//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop, ~coast.along:300 he keeps to that way    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
@@ -14,7 +14,7 @@ import { lens } from '../land/lens'
 import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
@@ -126,14 +126,14 @@ function waterOf(w: World, s: State, out: Sink): void {
     out.quad(a!, b!, c!, d!, [0, 1, 0], (i + j) % 2 ? [0.2, 0.62, 0.9] : [0.26, 0.68, 0.94], 0)
   }
 }
-/** Every copy of every prop as triangles. */
-function copiesOf(w: World): Sink {
+/** Every copy of every prop as triangles: `wide` numbers for each. */
+function copiesOf(list: readonly { prop: Prop; at: Float32Array; n: number }[], wide = 15): Sink {
   const [out, one] = [new Sink(), new Sink()]
-  for (const c of w.copies) {
+  for (const c of list) {
     one.clear()
     c.prop.draw(one)
     for (let i = 0; i < c.n; i++) {
-      const a = c.at.subarray(i * 15, i * 15 + 15)
+      const a = c.at.subarray(i * wide, i * wide + wide)
       out.room(one.n / FLOATS)
       for (let q = 0; q < one.n; q += FLOATS) {
         const e = one.data
@@ -168,6 +168,19 @@ function png(width: number, height: number, rgb: Uint8Array): Buffer {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(raw)), part('IEND', Buffer.alloc(0))])
 }
 
+/** ~<way>: he holds W and keeps to that line. */
+function follows(w: World, s: State, id: string): Input {
+  const p = w.ways[id]!.points
+  const [{ at, yaw }, lean] = [s.ride, s.ride.kind === 'wheel' ? s.ride.lean : 0]
+  let [k, best] = [0, Infinity]
+  p.forEach((q, i) => {
+    const d = Math.hypot(q[0] - at[0], q[2] - at[2]) + Math.abs(q[1] - at[1]) * 2
+    if (d < best) [k, best] = [i, d]
+  })
+  const q = p[Math.min(p.length - 1, k + 2)]!
+  const off = Math.atan2(at[2] - q[2], q[0] - at[0]) - yaw
+  return { drive: 1, lean: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(off), Math.cos(off)) * 2.4 - lean * 1.1)) }
+}
 const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(k.includes('s')), lean: Number(k.includes('d')) - Number(k.includes('a')),
   jump: k.includes('_'), squeak: k.includes('e') })
 
@@ -178,7 +191,7 @@ for (const job of jobs) {
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
-    worlds.set(map!, (it = { w, still: [landOf(w), copiesOf(w)] }))
+    worlds.set(map!, (it = { w, still: [landOf(w), copiesOf(w.copies)] }))
   }
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
@@ -199,7 +212,7 @@ for (const job of jobs) {
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
   plan.forEach((k, i) => {
-    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : keysOf(k)
+    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1)) : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
@@ -209,6 +222,8 @@ for (const job of jobs) {
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
+    const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
+    p.triangles(flown.data, flown.n)
     const shot = lens(eye, W, H)
     moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)

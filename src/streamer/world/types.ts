@@ -223,10 +223,12 @@ export interface Water {
 }
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
 
+/** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
+export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number }
 export interface Hat {
   id: string
-  /** In its own frame: the origin sits on the head, y up, facing +x. */
-  draw(s: Sink): void
+  /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
+  draw(s: Sink, t?: number, move?: number | HatMove): void
   /** How much higher the next one sits, and what it weighs (1 is a cone). */
   tall: number
   weight: number
