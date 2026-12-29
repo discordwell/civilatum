@@ -58,7 +58,7 @@ const bringRainbow = (page) =>
   })
 
 async function fakes() {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -151,7 +151,7 @@ function fakeMicrophone(url) {
 
 async function devices(wav, mjpeg) {
   const ctx = await chromium.launchPersistentContext(process.env.PROFILE, {
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-component-update'],
@@ -201,7 +201,7 @@ async function devices(wav, mjpeg) {
 
 /** No speech model: the microphone as a meter only, the pointer on the rainbow name, and talk. */
 async function point() {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -227,7 +227,7 @@ async function point() {
 
 async function refused() {
   const browser = await chromium.launch({
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     args: ['--use-fake-device-for-media-stream', '--deny-permission-prompts'],
   })

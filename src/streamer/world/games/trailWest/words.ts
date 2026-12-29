@@ -9,13 +9,16 @@ export const START = 'PRESS W FOR WEST.'
 export const CALL = 'PRESS E. THEY ARE WAITING.'
 export const MORE = 'E FOR MORE. W TO GO.'
 export const HOLD = 'HOLD SPACE OR LOSE GREG.'
-const ASKS: readonly string[] = [START, CALL, MORE, HOLD]
+export const LEAN = 'A OR D. EVERYBODY LEANS.'
+const ASKS: readonly string[] = [START, CALL, MORE, HOLD, LEAN]
 /** Ticks after a call for the news of whoever has come, before one asks for the next. */
 const NEWS = 140
 function asks(r: Run, s: State): string | null {
   if (r.now === 'road') return !r.off && s.tick > 60 ? START : null
   // Only Greg sits there; or others too, and what there is to say about them has been said. And nobody is on his way.
   if (r.now === 'sits') return !herdOf(r).length || r.oxen.some((o) => o.where === 'leaps') ? null : r.tower.length === 1 ? CALL : r.called > NEWS ? MORE : null
+  // On the first trip, before anybody else gets on: what those two keys do on the water.
+  if (r.now === 'floats' && !r.level && !r.leans && r.float.d > 7 && r.float.d < 42) return LEAN
   return r.now === 'floats' && r.bridge && !r.bridge.done && !r.float.round ? HOLD : null
 }
 /** Who waits at the bank. */

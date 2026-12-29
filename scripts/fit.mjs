@@ -10,7 +10,7 @@ import { BOSS_TEXTS } from '../src/content/boss'
 import { CAUSES, GOALS, PLAN_GONE, PLAN_LOW, PROBATION_LOW } from '../src/content/hr'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:5391/'
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
 const problems = []
 const errors = []
 

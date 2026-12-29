@@ -80,7 +80,7 @@ h1 .mode { color: #ff3d4a; }
   </div>
 </div></body></html>`
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })
   await page.setContent(html)

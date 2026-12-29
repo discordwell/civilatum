@@ -6,7 +6,7 @@ import type { StuffId } from '../../content/stuff'
 import type { GameState } from '../../sim/types'
 import type { PoseInput } from '../../senses/avatar/types'
 import { standsIn } from '../../senses/stuff/seats'
-import { faceSide } from '../desk/stream'
+import { faceSide, steers } from '../desk/stream'
 import { altCap } from '../KeyCap'
 import { fmtMoney } from '../format'
 import { act, onEvents } from '../store'
@@ -47,13 +47,14 @@ function Notes({ s }: { s: GameState }) {
 /** So many letters stand on a line at its full size. */
 const BIRD_LINE = 9
 
-function Bird() {
+/** `small`: he shoots or steers, and full-size words reached nearly to where he aims (a newcomer, 2026-12-29). */
+function Bird({ small }: { small: boolean }) {
   const b = birdSays()
   const longest = Math.max(1, ...(b?.text.split(' ') ?? []).map((w) => w.length))
   return (
     b && (
       <span className="sm-bird-at">
-        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} style={{ '--fit': Math.min(b && b.text.length > 20 ? 0.8 : 1, BIRD_LINE / longest).toFixed(2) } as CSSProperties} data-bird>
+        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}${small ? ' small' : ''}`} style={{ '--fit': Math.min(b && b.text.length > 20 ? 0.8 : 1, BIRD_LINE / longest).toFixed(2) } as CSSProperties} data-bird>
           {b.text}
         </span>
       </span>
@@ -162,7 +163,7 @@ export function OnFace({ s, tag }: { s: GameState; tag: boolean }) {
     <>
       <Boom s={s} />
       <Notes s={s} />
-      <Bird />
+      <Bird small={steers(s)} />
       {tag && <Tag s={s} />}
     </>
   )

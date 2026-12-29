@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:5434/'
 const part = `${base}?game=streamer&only=senses-avatar`
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
 const failures = []
 const check = (ok, what, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`)

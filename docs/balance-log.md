@@ -29,6 +29,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
   Silent, at $100: Deadwatch 23, a ball a second 29, calls 21 to 28. A larger bet still lifts every ball above Deadwatch, called or not. How long it takes to close him (4,000 closings each): whoever never misreads him, on the third run at the median, 26 calls and a minute and a half on average, and the first run does it one time
   in four; who misreads one look in ten, on the sixth, 47 calls; one in five, on the fifteenth, 100 calls, under six minutes.
+## 2026-12-29, Trail West: on the first trip it pays to lean
+
+- **What** (`FLOAT` in `trailWest/float.ts`, first trip only): whoever leans towards a wave takes 0.4 of it, whoever sits still 2.8 times; weight on the side the wagon
+  leans to already does 0.3 of its harm. The river types "A OR D. EVERYBODY LEANS." until he has.
+- **Why**: a stranger got there with W alone and said steering hardly mattered. Measured, doing nothing brought 3.6 oxen ashore and a clumsy beginner who tried 3.1.
+- **Expect**: nothing 2.9 oxen and 1.1 times round, beginner 3.2 (1.1 times round, it was 1.9), average 4.1, good 5.0. The later trips are as they were.
+- **What happened**:
 
 ## 2026-12-29: Gamblor has a tell
 

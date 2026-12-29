@@ -4,7 +4,7 @@ import { say } from '../ride/moments'
 import { newWheel } from '../ride/state'
 import { leaning, spun, toQuat } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Eye, RGB, State, V3, World } from '../types'
+import type { Actor, Eye, RGB, Spot, State, V3, World } from '../types'
 import { STUFF } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
@@ -12,12 +12,13 @@ import { STUFF } from '../types'
 // never over the edge again. He lands flat, and leaves a hole in his own shape.
 //
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
+//   fallOnto(s, spot, 20)      the same, he looks as the spot does, and the keys carry him 20 m from it at most
 
 export const SKY = 'sky'
 const T = { high: 180, falls: 6, carry: 16, turn: 2.4, stays: 50 }
 
 /** `down`: the tick at which he hit the ground or the sea. */
-interface SkyMe { since: number; down: number; carry: [number, number]; from: V3; holes: { at: V3; yaw: number; tick: number }[] }
+interface SkyMe { since: number; down: number; carry: [number, number]; from: V3; most?: number; holes: { at: V3; yaw: number; tick: number }[] }
 
 export function fallIn(s: State, x: number, z: number, high = T.high): void {
   const r = s.ride
@@ -37,7 +38,13 @@ export function fallIn(s: State, x: number, z: number, high = T.high): void {
   me.since = s.tick
   me.carry = [0, 0]
   me.from = at
+  delete me.most
   say(s, 'sky', 4, at)
+}
+export function fallOnto(s: State, { at, yaw }: Spot, most: number): void {
+  s.ride.yaw = yaw
+  fallIn(s, at[0], at[2])
+  ;(s.cast[SKY] as SkyMe).most = most
 }
 const blank = (): SkyMe => ({ since: 0, down: -1e6, carry: [0, 0], from: [0, 0, 0], holes: [] })
 
@@ -59,7 +66,10 @@ export const sky: Actor<SkyMe> = {
     const v: V3 = [me.carry[0], -Math.min(fast * 1.08, 8 + t * 60), me.carry[1]]
     // The keys never carry him past the end of the sea again.
     const [rim, to] = [w.map.half - 24, add(f.him.at, v, 1 / 60)]
-    const at: V3 = [Math.max(-rim, Math.min(rim, to[0])), to[1], Math.max(-rim, Math.min(rim, to[2]))]
+    const off = Math.hypot(to[0] - me.from[0], to[2] - me.from[2])
+    const near = me.most && off > me.most ? me.most / off : 1
+    const within = (i: 0 | 2): number => Math.max(-rim, Math.min(rim, me.from[i] + (to[i] - me.from[i]) * near))
+    const at: V3 = [within(0), to[1], within(2)]
     // On his stomach, arms wide, and he tips the way he is carried.
     const flat = leaning(yaw, 0)
     const [nose, side] = [-1.25 - 0.3 * drive + 0.08 * Math.sin(t * 5), 0.5 * lean + 0.12 * Math.sin(t * 3.1)]

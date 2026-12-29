@@ -4,6 +4,12 @@
 .isle-card svg { width: 1.7em; height: 1.4em; flex: none }
 .isle-card i { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 6px 0 0 6px }
 
+.isle-news { position: absolute; left: 50%; top: 9%; padding: 0.22em 0.7em 0.28em; background: #ffdf4a; color: #302035; border: 3px solid #302035; border-radius: 6px;
+  box-shadow: 0 5px 0 rgb(48 32 53 / 0.35); white-space: nowrap; pointer-events: none; font: 900 clamp(20px, 4.6cqw, 50px)/1.05 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif;
+  transform: translate(-50%, 0) rotate(-3.5deg); animation: isle-news 0.32s cubic-bezier(0.2, 1.7, 0.5, 1) both }
+@keyframes isle-news { from { transform: translate(-50%, 0) rotate(-16deg) scale(2.2); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .isle-news { animation: none } }
+
 /* The pause: a window called Trash. It leaves the lower right corner to the streamer's face, and beside it so much room that he and his sign fit in (eyes.ts). */
 .trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, min(12.5px, 2.2cqh), 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;

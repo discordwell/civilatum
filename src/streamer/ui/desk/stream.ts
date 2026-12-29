@@ -74,7 +74,7 @@ const wanted = (s: GameState): PaneId[] => {
 export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam') || titleUp(s) !== null
 
 /** He steers or shoots: the half of the picture beside him is where he looks. Once a match is lost his rage may fill it. */
-const steers = (s: GameState): boolean => {
+export const steers = (s: GameState): boolean => {
   const game = handsOnGame(s)
   return game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)
 }

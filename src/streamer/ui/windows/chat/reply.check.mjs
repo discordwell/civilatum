@@ -16,7 +16,7 @@ const expect = (ok, what) => {
   if (!ok) failures.push(what)
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 for (const [width, height] of [
   [1440, 900],
   [1280, 720],

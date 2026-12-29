@@ -13,7 +13,7 @@ mkdirSync(out, { recursive: true })
 const part = `${base}?game=streamer&only=senses-avatar`
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true })
 const errors = []
 const open = async (query, viewport = { width: 1300, height: 900 }) => {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 })

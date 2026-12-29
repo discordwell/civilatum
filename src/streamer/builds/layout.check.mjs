@@ -27,7 +27,7 @@ const CASES = GAMES.flatMap((game) => [
   { name: `${game}, to its end`, q: `tier=${game}&bot=1`, secs: game.startsWith('big') ? 30 : 200 },
 ])
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const failures = []
 const errors = []
 

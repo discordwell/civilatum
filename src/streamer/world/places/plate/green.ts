@@ -42,7 +42,7 @@ export function cube(s: Sink, f: Frame, squash = 0): void {
 }
 
 /** The mountain and the light on its top, as it has them in its head. */
-function mountain(s: Sink): void {
+export function mountain(s: Sink): void {
   const p = (x: number, y: number, z = 0.02): V3 => [x, y, z]
   tri(s, p(-0.46, -0.36), p(0.46, -0.36), p(0.05, 0.22), [0, 0, 1], hex(0x9aa3bd), STUFF.flat)
   tri(s, p(-0.12, -0.0, 0.03), p(0.2, 0, 0.03), p(0.05, 0.22, 0.03), [0, 0, 1], hex(0xffffff), STUFF.flat)

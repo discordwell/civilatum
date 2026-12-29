@@ -141,9 +141,11 @@ function slides(o: Odd, s: State): void {
     const { radius, shove } = s.ride as Wheel
     // Off a wall it goes like a puck, or he would lie down before it again and again.
     const yaw = shove && s.tick - shove.tick < 4 ? off(from.yaw, shove.n) + (roll(s) - 0.5) * 0.5 : from.yaw
+    // Out of the sky he goes on where he has landed, and not from where he fell.
+    const at = from.at[1] - s.safe.at[1] > 20 ? s.safe.at : from.at
     s.fall = null
-    s.ride = { ...newWheel({ at: from.at, yaw }), radius, v: Math.max(4, Math.abs(o.v)), help: 60 }
-    down(from.at)
+    s.ride = { ...newWheel({ at, yaw }), radius, v: Math.max(4, Math.abs(o.v)), help: 60 }
+    down(at)
   }
   const r = s.ride as Wheel
   o.v = r.v

@@ -28,7 +28,7 @@ const SHOTS = [
 const BARE = `.world-view > :not(canvas, .cg), .world-view > canvas ~ canvas, .cg > :not(.cg-said) { display: none !important }
   .bp-window { border-radius: 0 !important }`
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
 for (const { file, tier, seed, tick, from: [x, y] = [0, 0] } of SHOTS.filter((s) => !only || s.tier === only)) {
   // Cut from a bigger one where a corner is in the way (the mirror of Last Exit).
   const [w, h] = BIG.map((v) => Math.round(v / (1 - y)))
