@@ -49,6 +49,11 @@ const MOMENT: Record<MomentKind, Answer> = {
   headshot: row(STREAM.deadwatchHeadshot),
   multikill: row(STREAM.deadwatchMultikill, 'multikill'),
   death: row(STREAM.deadwatchDeath, 'death'),
+  sly: row(STREAM.officeSly, 'multikill'),
+  caught: row(STREAM.officeCaught),
+  plant: row(STREAM.officePlant, 'multikill'),
+  lunch: row(STREAM.officeLunch),
+  noted: row(STREAM.officeFiled),
   victory: row(STREAM.deadwatchVictory),
   defeat: row(STREAM.deadwatchDefeat, 'death'),
   // a playtest

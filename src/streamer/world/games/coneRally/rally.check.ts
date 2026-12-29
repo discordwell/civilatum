@@ -21,7 +21,7 @@ const beginner = (r: Rally, s: State): Input => {
   return late.length > 12 ? late.shift()! : { drive: 1 }
 }
 
-for (const [name, who] of [['autopilot', game.bot], ['beginner', beginner]] as const) {
+for (const [name, who] of [['autopilot', game.bot], ['beginner', beginner], ['W alone', (): Input => ({ drive: 1 })]] as const) {
   const s = create(w, { seed, ride: game.ride, at: w.map.start })
   const r = (s.game = game.begin(s, w, cup)) as Rally
   const lines: string[] = []

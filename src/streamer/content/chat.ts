@@ -86,6 +86,11 @@ export type StreamMoment =
   | 'deadwatchDeath'
   | 'deadwatchVictory'
   | 'deadwatchDefeat'
+  | 'officeSly'
+  | 'officeCaught'
+  | 'officePlant'
+  | 'officeLunch'
+  | 'officeFiled'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -245,6 +250,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
  * - fell: he has just fallen off it, and not for the first time in this playtest.
+ * - depot, office: where Deadwatch is played today (deadwatch/days.ts).
  */
 export type LineNeed =
   | 'waits'
@@ -264,6 +270,8 @@ export type LineNeed =
   | 'bitten'
   | 'rides'
   | 'fell'
+  | 'depot'
+  | 'office'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -302,6 +310,15 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'left', 'idle slot machine Cinema', 'the balls are on strike', 'not even gambling Aware', 'idle gacha stream LOL',
     'machine is asleep too', 'he forgot about it', 'idle shooter Cinema', 'he left the shooter on and left Aware',
     'AFK stream im out',
+  ),
+  // What only the tram depot has.
+  ...needing(
+    'depot',
+    'that one came through the wall', 'the wall has a hole in it', 'they climb in there watch', 'left window', 'right behind the tram',
+    'the tram never comes', 'is this a train station', 'tram depot', 'why do they want the tram so bad', 'maybe they just wanna go home',
+    'same tram', 'try the other window', 'let one in', 'let them in it would be funny', 'they dont even get to the door', 'he shot the tram',
+    'the tram has more kills', 'he is admiring the depot', 'who is that at the window', 'theres one at the window', 'the tram driver would never',
+    'a man in a depot', 'its a tram museum', 'when does the tram come',
   ),
   ...needing(
     'bitten',
@@ -1043,6 +1060,14 @@ export const CRASH_SAYS: readonly (readonly string[])[] = [
     'WHAT IS A SEGMENTATION FAULT', 'actually a segmentation fault is when', 'STOP TYPING', 'who is the one guy',
     '@{to} its you isnt it', 'its me im the one person', 'core dumped sounds like a me problem',
   ],
+  ['THEY RAN OUT OF BLUE', 'BEIGE', 'I WANT THE BEIGE', 'BEIGE NEXT TIME', 'who used all the blue', 'red is what was left IM CRYING'],
+  ['IT RAN AWAY', 'run little game run', 'its at the harbour i can see it', 'IT HAS THE HOODIE', 'STOP SAYING ONE MORE PROMPT', 'it looked happy'],
+  ['IT IS LATER', '214 TIMES', 'i am at 300', 'press later again', 'one of THEIR minutes', 'since MARCH'],
+  ['TOO MANY WHEELS', '4 is the normal amount', 'its the round one', 'the wheel got a lawyer before {ch} did', 'FREE THE WHEEL', 'which one is the round one'],
+  ['LONGER', 'he looked at his phone', 'PUT THE PHONE DOWN', 'im waiting too', 'proud of u {ch}', 'nobody move'],
+  ['OH', 'OH NO', 'who sold him this', 'HE MADE IT', 'THERE IS NO ENGINE', 'mine says that too. in my real car'],
+  ['what flash', 'THERE WAS NEVER A TUESDAY', 'we saw nothing', 'hello new laptop', 'it was the weather', 'nothing happened chat'],
+  ['thats my password', 'CHOOSE NOT SHOUT', 'we know all of them', 'he said it out loud again', 'its on the hoodie', 'mine is taken by everybody here too'],
 ]
 
 /** ONESHOT: three prompts in a row with nothing wrong, and the little Claude blows the smoke off his gun. */
@@ -1082,6 +1107,37 @@ export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>>
   ],
 }
 
+/**
+ * Deadwatch in the citizens' office (deadwatch/office.ts): `first` on the first day the tram stops there, `again` on the
+ * later ones, `plays` while he plays it, whatever the day.
+ */
+export const OFFICE_CHAT: Readonly<Record<'first' | 'again' | 'plays', readonly string[]>> = {
+  first: [
+    'WAIT', 'where are we', 'WHERE ARE WE', 'this is not the depot', 'where is the depot', 'what happened to the tram', 'the tram goes places??',
+    'is this the DMV', 'ITS THE DMV', 'NOT THE DMV', 'oh no i know this place', 'i was here on tuesday', 'i am here right now', 'new map??',
+    'NEW MAP', 'since when is there a second one', 'ive played this for years and never saw this', 'why is dot at the office',
+    'the depot had better chairs', 'they are all just sitting there', 'why are they sitting', 'is he going to shoot people in a waiting room',
+    'are they waiting', 'THEY ARE WAITING', 'they took a NUMBER', 'they all have a ticket LMAO', 'what is window 3', 'wait HE is window 3',
+    'he works there now', 'grats on the new job', 'the longest line in gaming',
+  ],
+  again: [
+    'office day', 'back to work', 'the office again', 'how was the depot', 'miss the tram a bit', 'the line did not get shorter', 'same people same chairs',
+    'i swear that one was here last time', 'he clocked in', 'good morning window 3', 'the depot is closed today i guess', 'they kept their seats',
+  ],
+  plays: [
+    'read the board', 'THE BOARD', 'board says all of them i think', 'who is it who is it', 'back row', 'the one with the hat', 'not her she didnt get called',
+    'she is so patient', 'he is just sitting there. respect', 'that one is not even called', 'it is not his turn', 'WAIT YOUR TURN', 'nobody is running',
+    'it says no running and they DONT', 'the speedwalk', 'the SPEEDWALK', 'he is walking so hard', 'they follow every rule', 'they are better than us',
+    'my line never moves this fast', 'this is faster than the real one', 'next', 'NEXT', 'next please', 'what do they even need', 'he just wants a form',
+    'he only wanted a stamp', 'one of them brought knitting i think', 'he held up his ticket so proud', 'he was so happy it was him', 'he waited years for that',
+    'imagine waiting that long for THAT', 'the clock says 12', 'its always 12 there', 'its always lunch', 'try window 4', 'window 4 says see window 5',
+    'window 5 says see window 4', 'who is the guy in the painting', 'the plant doesnt look good', 'somebody water that plant', 'is the plant ok',
+    'the staff door is right there', 'they wont use the staff door LOL', 'it says staff only so they CLIMB', 'they would rather climb', 'quiet please',
+    'it said quiet and he has a gun', 'worst clerk ever', 'fastest clerk alive', 'he should smile more', 'theres a sign that says smile',
+    'i took number 94', 'what number are we on', 'still not me',
+  ],
+}
+
 // While a Deadwatch match's ending plays (deadwatch/ending): Dot dancing under the fireworks, or the dead dancing on her.
 export const DEADWATCH_WON_CHAT: readonly string[] = [
   'WW', 'OOOO', 'dancin', '{chemote}W', 'BAND', 'Cinema', 'GG', 'DOT DOT DOT', 'GO DOT', 'GRANDMA GOES HARD',
@@ -1103,6 +1159,14 @@ export const DEADWATCH_LOST_CHAT: readonly string[] = [
   'is this a cutscene for losing', 'every game should do this', 'no game should do this', 'skip skip skip',
   'you cant skip it', 'he cant skip it LMAO', 'the guy on the left is off beat', 'gg to the zombies',
   'get him his hat money back',
+]
+
+/** The same in the office: the board has got to him. */
+export const OFFICE_LOST_CHAT: readonly string[] = [
+  ...DEADWATCH_LOST_CHAT,
+  'YOUR NUMBER IS UP', 'IT WAS HIS NUMBER', 'HE HAD A TICKET', 'D07', 'he had a ticket the WHOLE time', 'number D07 please', 'next', 'NEXT',
+  'he waited his turn at least', 'they called him LMAO', 'the board did him dirty', 'worst day at the office', 'he should have taken the day off',
+  'fired', 'HES FIRED', 'they run it better than he did', 'the zombie got the job', 'employee of the month',
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1170,6 +1234,43 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
   deadwatchDefeat: {
     warm: ['OMEGALUL', 'NOOOO', 'HE LOST', 'YOU LOSE LOL', 'they took the HAT', 'lost to dead people', 'gg go next'],
     cold: ['Classic', 'LOL', 'YOU LOSE', 'of course', 'they took her hat'],
+  },
+  // The citizens' office: somebody jumps the queue and is seen, or shot in time; the plant's number comes up; lunch is over;
+  // and one shot long ago falls over when he is called.
+  officeSly: {
+    warm: [
+      'HEY', 'HEY!!', 'HE CUT THE LINE', 'NO CUTTING', 'BACK OF THE LINE', 'they are SO mad', 'the whole room stood up', 'you do not do that',
+      'in this country?', 'my mom is the one in front', 'they were fine until he cut', 'end of the line sir', 'NAHH he did not', 'ANARCHY',
+    ],
+    cold: ['he cut the line', 'rude', 'hey', 'back of the line', 'now everyone is up'],
+  },
+  officeCaught: {
+    warm: [
+      'THEY CLAPPED', 'they are CLAPPING', 'W window 3', 'justice', 'JUSTICE', 'thats what you get', 'he was sneaking', 'the tiptoes LOL', 'no cutting',
+      'they saw nothing', 'the whole room approves', 'finally somebody enforces it',
+    ],
+    cold: ['they clapped', 'ok that was fair', 'justice i guess', 'he tried', 'no cutting'],
+  },
+  officePlant: {
+    warm: [
+      'THE PLANT', 'THE PLANT HAD A TICKET', 'WHY IS IT HOPPING', 'the plant is DEAD', 'i KNEW it', 'who gave the plant a number', 'nobody watered it',
+      'it waited in the corner the whole time', 'IT HAS EYES', 'sorry about the water', 'NAHH THE PLANT', 'pot and all',
+    ],
+    cold: ['the plant', 'wait the plant', 'it was a plant', 'ok the plant got me', 'who waters that thing'],
+  },
+  officeLunch: {
+    warm: [
+      'LUNCH IS OVER', 'ALL OF THEM OPEN', 'BEHIND U', 'BEHIND YOU', 'his COWORKERS', 'the coworkers are dead too', 'he has a mug', 'HE STILL HAS HIS MUG',
+      'who comes back from lunch like that', 'five windows OOOO', 'they came from the canteen', 'dont eat there',
+    ],
+    cold: ['behind u', 'lunch is over', 'his coworkers', 'monday', 'he has a mug'],
+  },
+  officeFiled: {
+    warm: [
+      'HE GOT UP TO DIE', 'he waited until it was his TURN', 'LMAOOOO', 'he died on schedule', 'he stood up for that', 'that was from before', 'OMEGALUL',
+      'he filled out the form first', 'so polite', 'HE WAS DEAD THE WHOLE TIME', 'he had an appointment',
+    ],
+    cold: ['he got up to fall over', 'LOL', 'on schedule', 'respect the queue', 'huh'],
   },
   reacted: {
     warm: [

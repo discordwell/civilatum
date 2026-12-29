@@ -19,7 +19,7 @@ import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { AskCard, TurnCard, Whole } from './asks'
 import { FLASH_SEC, finishedIn, flashOf, installAgentsEvents } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
 import { Crash } from './scenes/Crash'
 import { SLEEPER, Sleeper } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
@@ -312,7 +312,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       <div className="tm-top" data-grip ref={top}>
         {!idle && <Work s={s} t={t} />}
         <header className="tm-job">
-          <b>{jobName(s, t)}</b>
+          <b>{headName(s, t)}</b>
           <Left s={s} t={t} />
         </header>
       </div>

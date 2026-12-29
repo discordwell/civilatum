@@ -1,10 +1,10 @@
 // Money: what the stream earns and what xQc spends (economy.md "Money" and "Tokens"). There is no debt and no token
 // inventory: agents bill money as they run, through charge(). Gifted tokens are a credit spent before money.
 
-/** Where money comes from. subs: subs and bits, a steady trickle with viewers and interest. */
-export type IncomeKind = 'subs' | 'donations' | 'gifts' | 'payouts' | 'sponsors' | 'gacha'
-/** Where it goes. scams: what a scam email's link took (the inbox). claude: what he bought unasked (agents/own.ts). */
-export type SpendKind = 'tokens' | 'gacha' | 'autoSpin' | 'scams' | 'claude'
+/** Where money comes from. subs: subs and bits, a steady trickle with viewers and interest. lamp: who watched it all night. */
+export type IncomeKind = 'subs' | 'donations' | 'gifts' | 'payouts' | 'sponsors' | 'gacha' | 'lamp'
+/** Where it goes. scams: what a scam email's link took (the inbox). stuff: what he wears. claude: what Claude bought unasked (agents/own.ts). */
+export type SpendKind = 'tokens' | 'gacha' | 'autoSpin' | 'scams' | 'stuff' | 'claude'
 
 /** One day's receipts, for the summary. */
 export interface Receipts {

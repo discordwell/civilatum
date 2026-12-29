@@ -4,6 +4,7 @@
 import type { BugId } from '../../../builds'
 import type { AnswerHow, Want } from '../../../content/asks'
 import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
+import type { Raider } from '../../../content/happenings/script'
 
 /**
  * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
@@ -25,6 +26,7 @@ export interface ChatMessage {
   text: string
   paint: Paint
   re?: string // what he had just said to them: a viewer answers his answer
+  look?: Raider // came over with that channel's viewers, and types as they do
 }
 
 /** A sub, a gift, a donation, a raid: who, the row's words, and what they wrote with it. */

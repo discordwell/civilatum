@@ -5,13 +5,14 @@ import { useSyncExternalStore } from 'react'
 import { OLD_RUN_TEXT } from '../content/screens'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
+import { begin } from '../sim/systems/happening'
 import { TICK_SEC } from '../sim/types'
 import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
 import { updatedLine } from './panes'
 import { clearSave, lendDrive, persist, readSave, saveGame } from './save'
 import { toast } from './toasts'
-import { isDevSession, pickSeed, urlFixture } from './url'
+import { isDevSession, pickSeed, urlFixture, urlHappening } from './url'
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -33,7 +34,15 @@ let resumed: Resumed | null = null
  */
 function boot(): GameState {
   const fixture = urlFixture()
-  if (fixture) return fixtureState(fixture, pickSeed())
+  if (fixture) {
+    const s = fixtureState(fixture, pickSeed())
+    const happens = urlHappening()
+    if (happens) {
+      s.chat.log = [] // one the fixture's own day may have had
+      begin(s, happens)
+    }
+    return s
+  }
   if (!isDevSession()) {
     const save = readSave()
     if (save.ok) {

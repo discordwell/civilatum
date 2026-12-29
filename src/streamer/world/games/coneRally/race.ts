@@ -121,16 +121,23 @@ const over = (was: number, now: number, at: number) => now >= at && was < at + 4
 /** Whoever just holds W down is slowed for a bend he would not get round, less in each cup. Whoever slides knows what he does. */
 const LIFTS = [1, 0.7, 0.5, 0.3]
 const NO_HELP = ['iceRoad', 'reverseOnly', 'wheelsOff']
+/** With neither A nor D for so many ticks the car follows the road by itself, with so much of the hands of somebody who can drive; and with more of them each time he had
+ * to be set back. Whoever only held W had stood at the first wall and hopped until the evening was over (2026-12-29). */
+const HANDS_OFF = { after: 30, share: 0.55, more: 0.2, least: 0.1 }
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
   r.raw = input
   r.knows = [r.knows[0] || (input.drive ?? 0) > 0, r.knows[1] || !!input.lean]
+  r.free = input.lean ? 0 : (r.free ?? 0) + 1
   if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
   // Over the line he lets it roll.
   if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }
   const c = s.ride
   if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || NO_HELP.some((id) => s.bugs.includes(id))) return input
   const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06
-  return much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
+  const key = much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
+  if (r.free < HANDS_OFF.after) return key
+  const { lean } = steer(t, c, CARS[c.model], r.s, () => clamp(r.off, -2.5, 2.5) * 0.5, c.v), share = Math.min(1, HANDS_OFF.share + HANDS_OFF.more * (r.helped ?? 0))
+  return Math.abs(lean) < HANDS_OFF.least ? key : { ...key, lean: lean * share * (s.bugs.includes('steerInverted') ? -1 : 1) }
 }
 /** The fastest he can go round at each point, along the best line. */
 const his = new WeakMap<object, Plan>()

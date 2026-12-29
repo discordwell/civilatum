@@ -68,7 +68,8 @@ function placeOf(i: number, n: number, room: Room): CSSProperties {
   const ch = room.h / rows
   const [turn, dx, dy] = CROOKED[i % CROOKED.length]!
   // A few lap over each other a little; many keep to their places, so that every name can be read.
-  const [size, off] = n <= 4 ? [Math.min(cw / 5.8, ch / 2.6, room.h * 0.2), 1] : [Math.min(cw / 6, ch / 3), 0.5]
+  // In two rows a bug's name of three lines would lie under the next stamp.
+  const [size, off] = n <= 4 ? [Math.min(cw / 5.8, ch / (rows > 1 ? 5.4 : 2.6), room.h * 0.2), rows > 1 ? 0.5 : 1] : [Math.min(cw / 6, ch / 3), 0.5]
   return {
     left: room.x + (room.w - here * cw) / 2 + (i - row * cols + 0.5 + dx * off) * cw,
     top: room.y + (row + 0.5 + dy * off) * ch,

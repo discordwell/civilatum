@@ -48,6 +48,9 @@ export function readPose(feed: PoseFeed | undefined): PoseInput | null {
 
 /** The facecam's framing: head and shoulders, and closer in when the window is small so the face still reads. */
 const WIDE = '10 -6 220 183'
+/** With things on him it goes down to where they stand (as CUT does), and with a hat further up. */
+const FLOOR = 187
+const HATTED = -24
 const TIGHT = '30 6 180 150'
 const TIGHT_BELOW_PX = 160
 /** Cut out: head and shoulders, the hair and what flies off a rage inside it, in the sticker's shape (desk/grid.ts FACE_WIDE). */
@@ -118,6 +121,11 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
     const fit = () => {
       if (cut) return root.setAttribute('viewBox', CUT)
       const { width: w, height: h } = root.getBoundingClientRect()
+      if (h > 0 && on !== '') {
+        const top = on.split(',').includes('hat') ? HATTED : -6
+        const tall = Math.max(FLOOR - top, (220 * h) / w)
+        return root.setAttribute('viewBox', `${120 - (tall * w) / h / 2} ${FLOOR - tall} ${(tall * w) / h} ${tall}`)
+      }
       // A window wider than the framing shows more room, never less of the face.
       const wide = h > 0 && w / h > 220 / 183 ? `${120 - (183 * w) / h / 2} -6 ${(183 * w) / h} 183` : WIDE
       root.setAttribute('viewBox', w > 0 && w < TIGHT_BELOW_PX ? TIGHT : wide)
@@ -141,16 +149,18 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
       const x = counterLean(motion.at.roll + motion.at.slump * 4, 120) + goneAside(motion.at, 200, p.left)
-      next.who.transform = `translate(${x.toFixed(1)} 0) ${next.who.transform}`
+      const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
+      // He ends sooner than a VTuber does, and may not be seen from below.
+      next.who.transform = `translate(${(x + w.jolt * 0.56).toFixed(1)} ${(-w.lift * 0.24).toFixed(1)}) ${next.who.transform}`
       apply(next)
-      if (on !== '') dress(p.worn?.() ?? AT_REST, t, reduce?.matches ? 0 : 1)
+      if (on !== '') dress(w, t, reduce?.matches ? 0 : 1)
     }
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [first, cut, on])
+  }, [first, cut, on, left])
 
   const a = (p: PartId) => ({ 'data-part': p, ...jsx(first[p]) })
   const u = (name: string) => `url(#${id}-${name})`
@@ -384,7 +394,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           />
         </g>
       </g>
-      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} url={u} units={CARTOON} />}
+      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} units={CARTOON} flip={left} />}
       </g>
     </svg>
   )

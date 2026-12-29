@@ -1,6 +1,7 @@
 // A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
 // left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+import type { CSSProperties } from 'react'
 import { CRASHES } from '../../../content/coding'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
@@ -15,7 +16,7 @@ import { Crash } from './scenes/Crash'
 import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
 import { justDone, lastSaid, questionOf, slipOf, termState, toolParts } from './view'
 
@@ -98,14 +99,14 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       </div>
     )
   // The line under the bar: a moment, else what the hands should know, else the name.
-  const flash = flashOf(s, t.id)
+  const flash = flashOf(s, t.id), head = headName(s, t)
   const hands = focused ? handsSay(s, t, typist) : null
   const slip = scene ? null : slipOf(s, t)
   return (
     <div className={cls} data-state={state} {...press}>
       <Work s={s} t={t} />
       <div className="job">
-        {flash ? <b className={`flash ${flash.tone}`}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b>{name}</b>}
+        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>

@@ -311,6 +311,8 @@
 }
 .sm-place .job b {
   min-width: 0;
+  /* "Track and Checkpoints" whole as well, a little smaller. */
+  font-size: max(13px, min(1em, calc((100cqi - 128px) / (var(--n, 8) * 0.56))));
   font-weight: 750;
   line-height: 1.2;
   overflow: hidden;
@@ -343,6 +345,8 @@
   font-weight: 900;
   font-stretch: 120%;
   color: var(--flash);
+  /* Whole, beside the seconds: "MERGE CONFLI..." is no joke. */
+  font-size: min(var(--t20), calc((100cqi - 116px) / (var(--n) * 0.74)));
 }
 /* Claude has all the room the words leave, up to the card's edge. */
 .sm-place .tm-work:has(.tm-passes, .run) {

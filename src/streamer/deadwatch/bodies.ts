@@ -1,6 +1,5 @@
 // The dead: what kinds there are, and where a ghoul's head, body and legs are at a moment. The shot test, the scripted
 // hands' eyes and every look read the same pose, so what is drawn is what a shot meets. Pure.
-import { SILL } from './map'
 import type { Point3 } from './map'
 
 export type GhoulKind = 'walker' | 'runner' | 'brute'
@@ -28,10 +27,11 @@ export const GHOULS: Record<GhoulKind, GhoulDef> = {
 }
 
 /**
- * climb: in over the sill. walk: after the player. swing: the arm back, then the blow at the windup's end. recover:
- * after a blow. reel: knocked back by a hit or by the player getting up.
+ * climb: over the sill of a hole or a hatch. walk: after the player. swing: the arm back, then the blow at the windup's end.
+ * recover: after a blow. reel: knocked back by a hit or by the player getting up. come: in by the front door and to his seat.
+ * sit: on it, waiting for his number. rise: off it. stand: where it always stood.
  */
-export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel'
+export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand'
 
 export interface Ghoul {
   id: number
@@ -54,8 +54,10 @@ export interface Ghoul {
   /** Metres a second it is being thrown back. */
   kx: number
   kz: number
-  /** The opening it came in by. */
+  /** The opening or hatch it climbs or climbed last (map.ts), whether outwards, and metres up to its sill. */
   opening: number
+  outward: boolean
+  sill: number
   /** The next point on its way, and when to look for another. */
   toX: number
   toZ: number
@@ -67,6 +69,22 @@ export interface Ghoul {
   look: number
   diedAt: number | null
   headshot: boolean
+  /** In the office: who he is in the queue (queue.ts). */
+  ticket?: Ticket
+  /** One of the colleagues: he has the key to the door for staff. */
+  staff?: boolean
+  /** The plant in the corner. It is dead as well. */
+  plant?: boolean
+}
+
+export interface Ticket {
+  /** A letter and two digits, as the board shows it. */
+  no: string
+  seat: number
+  /** When his number was called, or he got up without it; null while he sits. */
+  up: number | null
+  /** Up before his turn, and nobody has seen it yet. */
+  sly: boolean
 }
 
 /**
@@ -84,6 +102,16 @@ export interface Pose {
   /** 0 to 1 through the act; for a dead one, through its fall. */
   u: number
 }
+
+/** How low one sits, metres from the floor to the hips, and how far back he leans, in radians. */
+const SEAT_H = 0.47
+const SEAT_LEAN = -0.16
+/** Metres from the seat to where he stands when he is up. */
+export const RISE_M = 0.92
+
+/** Before a window one bends down to it: radians, by how far into the office he is (office.ts WINDOWS). */
+const BOW = 0.58
+const bow = (z: number): number => BOW * Math.max(0, Math.min(1, (z - 10.7) / 0.9, (12.5 - z) / 0.2))
 
 /** Seconds a killed one takes to fall, and seconds its body stays. */
 export const FALL_SEC = 0.7
@@ -105,16 +133,24 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   // hit.
   const stride = g.gait * (g.kind === 'runner' ? 3.4 : 4.4) + g.look * 6
   const rock = Math.sin(stride) * 0.035 * size
-  let lean = g.kind === 'runner' ? 0.34 : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  // Nobody runs in the office: the quick ones walk as fast as one can without.
+  let lean = g.kind === 'runner' ? (g.ticket ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  if (g.ticket && !g.plant) lean += bow(z)
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
+  const seat = seated(g, u)
+  if (seat > 0) {
+    // Off the bench the head goes forward first, then the knees do the rest.
+    drop = lerp(drop, 0.92 - SEAT_H / size, seat)
+    lean = lerp(lean, SEAT_LEAN, seat) + 0.75 * Math.sin(Math.PI * seat)
+  }
   if (g.diedAt !== null) {
     // Falls away from the shot, flat on its back.
     const fall = u * u * (3 - 2 * u)
     lean = lerp(lean, -1.5, fall)
     drop = 0.62 * fall
   } else if (g.act === 'climb') {
-    y = SILL * Math.sin(Math.PI * u) ** 0.6
+    y = g.sill * Math.sin(Math.PI * u) ** 0.6
     lean = 0.9 * Math.sin(Math.PI * u) + lean
   } else if (g.act === 'swing') {
     lean += u < 0.6 ? -0.2 * (u / 0.6) : lerp(-0.2, 0.35, (u - 0.6) / 0.4)
@@ -144,6 +180,16 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
     yaw: g.yaw,
     u,
   }
+}
+
+/** Coming in, he sits down in the last part of it. */
+export const SAT_FROM = 0.86
+
+/** How much of him still sits: 1 on the bench, 0 on his feet. `u` through the act. */
+export function seated(g: Ghoul, u: number): number {
+  if (g.diedAt !== null) return 0
+  if (g.act === 'come') return clamp01((u - SAT_FROM) / (1 - SAT_FROM)) ** 0.8
+  return g.act === 'sit' ? 1 : g.act === 'rise' ? 1 - clamp01((u - 0.2) / 0.7) ** 1.4 : 0
 }
 
 /** Metres along the unit ray `d` from `o` to a ball, or null. */

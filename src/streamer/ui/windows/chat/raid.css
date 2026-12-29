@@ -1,0 +1,67 @@
+/* Viewers who came over from another channel: its face before their names, its colour, and the way they type there. */
+.sm-chat-msg[data-look] {
+  margin: 0 -8px;
+  padding-inline: 8px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--from) 15%, transparent), transparent 70%);
+}
+.sm-chat-msg[data-look] .u {
+  color: var(--from);
+}
+.sm-chat-from {
+  display: inline-block;
+  width: calc(var(--t14) * 1.5);
+  height: calc(var(--t14) * 1.5);
+  margin: calc(var(--t14) * -0.2) 5px calc(var(--t14) * -0.2) -2px;
+  vertical-align: -0.34em;
+}
+[data-look='lagsalot'] { --from: #ff9a72; }
+[data-look='telly'] { --from: #ffb35c; }
+[data-look='slots'] { --from: #c7a9ff; }
+[data-look='gary'] { --from: #f0c078; }
+[data-look='code'] { --from: #5affc2; }
+[data-look='chum'] { --from: #7fd0ff; }
+[data-look='bigTony'] { --from: #c3cdfb; }
+
+.sm-chat-msg[data-look='lagsalot'] {
+  font-weight: 650;
+}
+/* They whisper. */
+.sm-chat-msg[data-look='slots'] {
+  font-size: 0.84em;
+  color: #a9b6ba;
+}
+.sm-chat-msg[data-look='slots'] .sm-chat-from {
+  display: inline-block;
+  width: calc(var(--t14) * 1.25);
+  height: calc(var(--t14) * 1.25);
+}
+.sm-chat-msg[data-look='code'] {
+  color: #b9f7df;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.93em;
+}
+
+/* Snow, as on a set with no aerial. It is made once, and jumps. */
+.sm-snow {
+  display: inline-block;
+  height: 0.95em;
+  margin-right: 0.3em;
+  border-radius: 2px;
+  vertical-align: -0.12em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E\
+%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62'/%3E\
+%3CfeColorMatrix values='6 0 0 0 -2.4 6 0 0 0 -2.4 6 0 0 0 -2.4 0 0 0 0 1'/%3E%3C/filter%3E\
+%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: sm-snow 0.5s steps(1) infinite;
+}
+@keyframes sm-snow {
+  20% { background-position: 37px 11px; }
+  40% { background-position: 71px 43px; }
+  60% { background-position: 13px 29px; }
+  80% { background-position: 97px 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-snow {
+    animation: none;
+  }
+}

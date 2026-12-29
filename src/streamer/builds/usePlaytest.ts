@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from 'react'
 import type { Out } from '../../ui/audio/synth'
-import { DT, setStampable } from './core'
+import { DT, mayLeave, setStampable } from './core'
 import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
 import type { Look } from '../world/types'
 import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
@@ -177,6 +177,7 @@ export function usePlaytest<S extends PlayState>(
       if (e.repeat) return
       if (k === 'b') run.current.reported = true
       if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
+      if (k === 'Enter' && mayLeave(s)) s.closing!.tick = s.tick
       g.onKey?.(k, s, e)
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))

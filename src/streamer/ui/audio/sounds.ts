@@ -4,6 +4,7 @@
 // schedules its voices at time `t` into `o` and returns its length in seconds.
 import { bell, mallet, mtof, noise, rng, tone } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
+import { playHappening } from './happenings'
 
 /** The engine's buses: the desk's own sounds, the broadcast's alerts, and the warning that chat is leaving. */
 export type Bus = 'desk' | 'alert' | 'warn'
@@ -342,6 +343,15 @@ const TABLE = {
       }
       return 1.6
     },
+  },
+  happening: {
+    label: 'What the day has of its own',
+    when: 'happening/on and happening/look (n = which of happenings.ts)',
+    bus: 'alert',
+    gap: 0.3,
+    prio: 7,
+    duck: 0.45,
+    play: (o, t, { n = 0 }) => playHappening(o, t, n),
   },
   title: {
     label: "A new build's title",
