@@ -233,13 +233,13 @@ function seeFrame(s: GameState): void {
 }
 
 /**
- * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. No stream falls under that in
+ * Day 1 is the tutorial: chat's interest rises and falls, and never far. No stream falls under where it opened in
  * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
  * reach 0 at all. While Publish stands on the stream (held), the floor is wherever interest is.
  */
 export function floorOf(s: GameState): number {
   if (s.audience.inputs.held) return s.audience.interest
-  if (dayOne(s)) return T.day1Interest
+  if (dayOne(s)) return T.day1Floor
   if (opening(s)) return s.audience.today.openInterest
   return firstDesk(s) ? T.firstDeskFloor : 0
 }

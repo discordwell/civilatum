@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: on day 1 Interest moves
+
+- **What** (`AUDIENCE.day1Floor`, new): day 1 still opens at 55, and Interest may now fall to 40; until today it could not fall under the 55 it opened at.
+- **Why**: two newcomers, each without knowing of the other: "stuck at 55 whatever I do", "don't know what it does". Measured (8 seeds): a beginner sat on that floor for 77% of the day.
+- **Expect**: one sees on the first day that chat drifts off and comes back. Day 1's money for a beginner about $73,000 -> $66,000, fans the same; a person who plays well loses about $2,500.
+- **What happened**:
+
 ## 2026-12-29: a sponsor's seconds run back, they do not vanish
 
 - **What** (`sim/systems/inbox/index.ts`, deals of the kind `onAir`): a deal that wants its source on the stream for 45 to 150 s used to start from 0 whenever the source was off for a moment. Now the seconds run back
