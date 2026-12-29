@@ -23,7 +23,7 @@ import { rolling } from './rolling'
 import { kept } from './shelf'
 import { surf } from './surf'
 import { NOTES, TURN } from './tune'
-import type { Word } from './words'
+import { squeak, type Word } from './words'
 
 // The ear: once a frame it looks at the state of the world and says what that sounds like. It keeps nothing the rules would
 // have to know, so a run sounds the same whoever looks on, and one can stop listening and begin again at any time.
@@ -89,7 +89,6 @@ export function ears() {
   /** Where the tune is, in sixteenths, and how far the band has counted. */
   let turned: number | null = null
   let counted = 0
-  let still = 0
   let quiet = true
   let up = 0
   let leftAt = 0
@@ -102,6 +101,7 @@ export function ears() {
   /** How many things have just been hit, and when the last one. */
   let crowd = 0
   let hushed = 0
+  let sunk = false
   let rode = ''
   let bumped = 0
 
@@ -145,12 +145,13 @@ export function ears() {
         ticks = 1
         zero = now + LEAD - s.tick * DT
         fell = s.fall?.tick ?? -1
+        lay = s.ride.kind === 'wheel' ? s.ride.turn : 0
       }
       // A run that stands still is a pause.
       if (ticks === 0) {
         if (look.standing) {
           quiet = false
-          play(it, look.band ?? BANDS[look.style ?? 'trash'], s, moodOf(s, w, s.ride, look), now + LEAD, clamp(now - lastT, 0, 0.1), look)
+          play(it, look.band ?? BANDS[look.style ?? 'trash'], s, moodOf(s, w, s.ride, look), now + LEAD, clamp(now - lastT, 0, 0.1))
           lastT = now
         } else if (now - lastT > 0.2) silence(now)
         return
@@ -192,7 +193,7 @@ export function ears() {
         it.mouth?.hush(t)
         rode = rides
       }
-      if (style === '1985') old(it, s, t, mood, dt, look)
+      if (style === '1985') old(it, s, t, dt, look)
       else {
         // ---- what happened
         const fresh = s.moments.filter((m) => m.tick > told && m.tick <= s.tick)
@@ -212,13 +213,13 @@ export function ears() {
             })
           }
         }
-        if (ride.kind === 'wheel') wheel(it, s, ride, t, dt, card)
+        if (ride.kind === 'wheel') wheel(it, s, ride, t, dt)
         else car(it, s, ride, t, dt, card, look, at)
         others(it, look, here, t, dt)
         it.always.below(under, t)
         if (w.map.sea !== null && w.map.id === 'island' && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
-      play(it, id, s, mood, t, dt, look)
+      play(it, id, s, mood, t, dt)
       told = s.tick
     },
     /** How many voices sound now, and the most there ever were at once. */
@@ -235,7 +236,7 @@ export function ears() {
 
   // ---- on the cheese
 
-  function wheel(it: Rig, s: State, r: Wheel, t: number, dt: number, _card: boolean) {
+  function wheel(it: Rig, s: State, r: Wheel, t: number, dt: number) {
     const riding = !s.fall
     const down = riding && !r.air
     const v = Math.abs(r.v)
@@ -247,9 +248,11 @@ export function ears() {
     it.always.falling(s.fall && s.tick < s.fall.up ? -s.fall.him.v[1] : 0, t)
     if (down && r.turn !== lay) {
       // The wedge comes round between two ticks, and the first beat of the tune with it.
-      const [a, b] = [Math.floor(lay / (2 * Math.PI)), Math.floor(r.turn / (2 * Math.PI))]
+      // A cube has four of them.
+      const each = (2 * Math.PI) / (s.bugs.includes('cubeWheel') ? 4 : 1)
+      const [a, b] = [Math.floor(lay / each), Math.floor(r.turn / each)]
       if (a !== b && Math.abs(r.turn - lay) < 3 && !r.whole) {
-        const edge = Math.max(a, b) * 2 * Math.PI
+        const edge = Math.max(a, b) * each
         const when = t - dt * clamp((r.turn - edge) / (r.turn - lay))
         const under = s.place === 'under'
         const k = 0.5 + 0.3 * clamp(v / 8)
@@ -278,6 +281,8 @@ export function ears() {
       if (f && !coin && f.kind !== 'thrown') it.roll.on(r.floor, f.alone.v, Math.abs(f.thing.v[1]) < 2 ? 0.7 : 0, 0, t)
     }
     if (coin) coinAt = f.alone.yaw
+    // One squeak, for ever, and never in time with the tune.
+    if (s.bugs.includes('squeakLoop') && s.tick % 37 < Math.round(dt * 60)) it.mx.play(squeak('hello', 0), t, { kind: 'mouth', gain: 0.9 })
     // He runs after it.
     if (f && f.kind !== 'thrown' && s.tick > f.up && s.tick < f.heave) {
       const step = Math.floor(s.tick / 5)
@@ -330,9 +335,10 @@ export function ears() {
 
   // ---- 1985
 
-  function old(it: Rig, s: State, t: number, m: Mood, dt: number, look: Hearing) {
+  function old(it: Rig, s: State, t: number, dt: number, look: Hearing) {
     const b = (it.beeper ??= beeper({ ctx: it.mx.ctx, dest: it.dull }))
-    b.dull((look.dull ?? 0) > 0.3, t)
+    sunk = (look.dull ?? 0) > 0.3
+    b.dull(sunk, t)
     const { ride } = s
     if (ride.kind === 'car') it.walk.walk({ ...ride, v: 0 }, t, dt)
     for (const k of s.moments) {
@@ -340,18 +346,17 @@ export function ears() {
       const said = blipOf(k)
       if (said) b.blip(said.id, t, said.shift, said.often)
     }
-    void m
   }
 
   // ---- the band
 
-  function play(it: Rig, id: BandId, s: State, m: Mood, t: number, dt: number, look: Hearing) {
+  function play(it: Rig, id: BandId, s: State, m: Mood, t: number, dt: number) {
     const { mx } = it
     if (it.band.id !== id) {
       cook(id)
       it.band.it?.hush(t)
       const made: Record<BandId, () => Band | null> = {
-        organ: () => organ(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => (look.dull ?? 0) > 0.3) : null), thunk: () => null, mouth: () => null, none: () => null,
+        organ: () => organ(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,
       }
       it.band = { id, it: made[id]() }
       turned = null
@@ -403,7 +408,6 @@ export function ears() {
     const air = ride.air / 60
     if (!ride.air) leftAt = ride.at[1]
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
-    still = Math.abs(ride.v) < 0.3 ? still + 1 : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
       near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0,
