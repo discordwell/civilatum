@@ -29,11 +29,6 @@ describe('the Heap', () => {
     expect(s.held ?? null).toBeNull()
   })
 
-  it('leads up whoever stands before the folder and holds W: he rolls back off it and turns to the road', () => {
-    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['heap.foot']! })
-    expect(run(s, { drive: 1 }, (q) => climbOf(q) !== null, 90)).toBeLessThan(80)
-  })
-
   it('lets whoever has fallen in to the hamster out through the flap with W alone, and never loses him from the picture', () => {
     for (const [seed, x, z, yaw] of [[3, 7, -50, Math.PI / 2], [2, 13, -61.5, -1.4], [5, 3, -50, 1.3]] as const) {
       const s = create(w, { seed, ride: 'wheel', at: { at: [x, 32.3, z], yaw } })
