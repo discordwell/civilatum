@@ -70,7 +70,7 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
   // the folder; what runs down past it
   [342, 14, 0, 24], [14, 40, 20, 41],
   // the tape's end; the shelf; the ruler
-  [58, 68, 0, 13], [100, 121, 23, 29], [96, 104, 33, 41],
+  [56, 70, 0, 23], [100, 121, 23, 29], [96, 104, 33, 41],
   // the screen
   [160, 200, 0, 34],
   // the gully, and the bottle with its fall
