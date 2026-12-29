@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { clamp } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
+import { has } from './bugs'
 import { EVENING, SHOW, type Evening } from './state'
 import * as go from './go'
 import { Hints } from './hints'
@@ -29,6 +30,8 @@ function Drawing({ wish }: { wish: Wish }) {
 }
 const WANTS: Record<Wish, string> = { fly: 'Fly without the car', bucket: 'The bucket', pins: 'Knock over ten pins in one go', moon: 'The moon', jury: 'Hit the third duck' }
 
+/** The third writes instead. */
+const PEN = 99
 /** A number that goes up quickly. */
 const near = (n: number): string => Math.round(n).toLocaleString('en-US')
 
@@ -42,11 +45,18 @@ const Name: FC<{ words: readonly string[]; times: number; points: number; said: 
     <div className="flip-points" style={{ transform: `scale(${1 + 0.3 * Math.exp(-age / 5) * Math.cos(age * 0.5)})` }}>
       {times > 1 && <b>x{times}</b>}<span>{near(points)}</span>
     </div>
-    {marks && <div className="flip-marks">{marks.map((m, i) => m !== null && <em key={i} data-zero={m === 0 || undefined}>{m < 0 ? '✎' : m}</em>)}</div>}
+    {marks && <div className="flip-marks">{marks.map((m, i) => m !== null && <em key={i} data-zero={m === 0 || undefined}>{m === PEN ? '✎' : m}</em>)}</div>}
   </div>
 }
 
-export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, press }) => {
+/** The horn does not stop. */
+function Honk({ s, shot }: { s: State; shot: Shot }) {
+  const [x, y, z] = s.ride.at, at = shot.see([x, y + 4.4, z])
+  return at && <b className="flip-honk" style={{ left: at.x, top: Math.max(at.y, 30), transform: `translate(-50%, -100%) rotate(${Math.sin(s.tick * 1.3) * 4}deg)` }}>HOOOONK</b>
+}
+
+export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: string): void }> = ({ r, s, shot, press }) => {
+  const minus = has(s, 'scoreNegative') ? -1 : 1, kick = has(s, 'everythingKickflip')
   if (r.phase === 'title') {
     return <div className="flip-press" onPointerDown={() => press('Enter')}>
       {r.age > 40 && <span style={{ opacity: r.age % 70 < 46 ? 1 : 0.25 }}>press anything</span>}
@@ -65,16 +75,17 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
       {sec <= 10 && <b>{sec}</b>}
     </div>}
     <Hints r={r} s={s} />
+    {has(s, 'hornStuck') && r.t > 60 && (r.phase === 'play' || r.phase === 'verdict') && <Honk s={s} shot={shot} />}
     {(play || r.phase === 'verdict') && <div className="flip-wants">
       <div className="flip-paddle" data-got={r.total >= r.target || undefined}>
-        <div><b>{near(r.total)}</b><small>of {near(r.target)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>
+        <div><b>{near(r.total * minus)}</b><small>of {near(r.target * minus)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>
       </div>
       <div className="flip-paddle" data-got={r.seen || undefined} aria-label={WANTS[r.wish]} role="img">
         <div><Drawing wish={r.wish} />{r.seen && <svg className="flip-tick" viewBox="0 0 10 10" aria-hidden><polyline points="1.5,5.5 4,8.4 8.8,1.4" /></svg>}</div>
       </div>
     </div>}
-    {play && g && <Name words={g.words.map((w) => w.text)} times={go.times(g)} points={go.points(g)} said={g.said} age={s.tick - g.said} done={false} />}
-    {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points} said={last.tick} age={s.tick - last.tick} done
-      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) : last.got ? -1 : 0) : null))} />}
+    {play && g && <Name words={g.words.map((w) => (kick ? 'KICKFLIP' : w.text))} times={go.times(g)} points={go.points(g) * minus} said={g.said} age={s.tick - g.said} done={false} />}
+    {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points * minus} said={last.tick} age={s.tick - last.tick} done
+      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? PEN : 0) : null))} />}
   </div>
 }

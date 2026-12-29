@@ -25,7 +25,8 @@ export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
 /** The paddle in his wing, its number in front and its drawing on the back. */
 function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null, other: number | null): void {
   const f = at(hand, [0, 0, 0], d.turn * Math.PI)
-  paddle(s, f, Math.round(d.mark))
+  paddle(s, f, Math.max(0, Math.round(d.mark)))
+  if (d.mark < 0) digits(s, at(f, [0, 2.31, 0.07]), Math.round(d.mark))
   if (other !== null) return void digits(s, at(f, [0, 2.31, -0.067], Math.PI), other)
   if (!wish) return
   const back = at(f, [0, 2.31, -0.067], Math.PI)

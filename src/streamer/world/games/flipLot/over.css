@@ -41,6 +41,8 @@
 @keyframes flip-tick { from { transform: scale(2.4); opacity: 0 } }
 .flip-paddle[data-got]:nth-child(1) u { background: #1dc471 }
 
+.flip-honk { position: absolute; padding: 0.2em 0.5em 0.24em; font-size: max(13px, 4.4cqh); color: #302035; background: #fff5d7; border: 0.13em solid #302035; border-radius: 0.5em }
+
 .flip-keys { position: absolute; left: max(8px, 2cqw); bottom: max(8px, 3cqh); display: grid; gap: 0.45em; margin: 0; padding: 0; list-style: none; font-size: max(12px, 3.7cqh); font-stretch: 105%; color: #fff5d7 }
 .flip-keys li { display: flex; align-items: center; gap: 0.4em; animation: flip-key 0.25s ease-out }
 .flip-keys kbd { min-width: 1.15em; padding: 0.28em 0.42em 0.34em; font: inherit; text-align: center; color: #302035; background: #fff5d7; border-radius: 0.3em; box-shadow: 0 0.18em 0 #a894b8, 0 0 0 0.13em #2b1238 }

@@ -3,6 +3,7 @@ import { clamp, ease, mix } from '../../../roll/math'
 import { DECK, DOWN, F } from '../../places/flips/plan'
 import { heart } from '../../ride/cars'
 import type { Car, Eye, State, V3, World } from '../../types'
+import { has } from './bugs'
 import { GONE } from './lead'
 import type { Evening } from './state'
 import { juryOf } from './jury'
@@ -53,6 +54,8 @@ export function titleEye(s: State, age: number): Eye {
 
 export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
   if (r.phase === 'title') return titleEye(s, r.age)
+  // It has been left where it was, and only turns its head; and a car as big as that has an eye of its own.
+  if (has(s, 'cameraStuck') || has(s, 'hugeCar')) return own
   let out = own
   // The letters go, the car goes, the eye goes after it.
   if (r.phase === 'play' && !r.round && r.t < 55) out = between(titleEye(s, r.age), own, ease(r.t / 55))

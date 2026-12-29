@@ -1,6 +1,7 @@
 import type { Game } from '../../types'
 import { bot } from './bot'
 import { begin, keep, keys, step, wake } from './evening'
+import { showing } from './bugs'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
 import { drawMark } from './mark'
@@ -28,5 +29,5 @@ export const rules: Game<Evening> = {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
   },
-  showing: () => [],
+  showing,
 }
