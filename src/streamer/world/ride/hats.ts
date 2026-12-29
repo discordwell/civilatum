@@ -15,6 +15,16 @@ export function hatAt(w: World, s: State, h: HatSpot): V3 | null {
   return body ? atIn(body.f, h.at) : null
 }
 
+/** It is his from now on; `at` is where it was. */
+export function take(s: State, hat: string, at: V3): void {
+  if (s.found.includes(hat)) return
+  s.found.push(hat)
+  s.hats.push(hat)
+  s.sway.push([0, 0])
+  s.swayV.push([0, 0])
+  say(s, 'hat', 4, at, 1, hat)
+}
+
 export function stepHats(w: World, s: State): void {
   const r = s.ride
   if (!s.fall) for (const h of w.hats) {
@@ -22,11 +32,7 @@ export function stepHats(w: World, s: State): void {
     const at = hatAt(w, s, h)
     if (!at || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
     if (at[1] < r.at[1] - 1 || at[1] > r.at[1] + 4.2) continue
-    s.found.push(h.hat)
-    s.hats.push(h.hat)
-    s.sway.push([0, 0])
-    s.swayV.push([0, 0])
-    say(s, 'hat', 4, at, 1, h.hat)
+    take(s, h.hat, at)
   }
   // What throws them about: the bend he is in, and how he gets going and stops; the higher, the later and the further.
   const wheel = r.kind === 'wheel' ? r : null

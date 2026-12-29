@@ -3,7 +3,7 @@ import { windAt } from './air'
 import { struck, type Near } from './bodies'
 import { DT, move, type Felt, type Road } from './carbody'
 import { afterwards, oddly } from './carbugs'
-import { CARS, frameOf, speedOf } from './cars'
+import { CARS, frameOf, speedOf, turnsOf } from './cars'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
 import { mount } from './rails'
@@ -53,9 +53,9 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   if (s.bugs.length) afterwards(w, s, c, felt, key)
   tell(w, s, c, felt)
 
-  // Straight into something that does not give: the car stops and he does not.
+  // Straight into something that does not give: the car stops and he does not. Rubber gives.
   const nose = frameOf(c).x
-  const wall = felt.knocks.find((t) => t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
+  const wall = felt.knocks.find((t) => t.floor !== 'rubber' && t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
   if (wall) return throwOut(s, c, before, wall)
   mount(w, s, c)
 }
@@ -113,7 +113,7 @@ function tell(w: World, s: State, c: Car, felt: Felt) {
   if (felt.hopped) say(s, 'hop', 1, c.at, Math.min(1, felt.hopped / 3))
   if (felt.landed && felt.up > 10) say(s, 'land', felt.landed > 12 ? 2 : 1, c.at, Math.min(1, felt.landed / 18))
   if (felt.landed && felt.up > 20) {
-    const [flip, twirl] = c.trick.map((a) => Math.round(Math.abs(a) / (Math.PI * 2) + 0.12))
+    const [flip, twirl] = turnsOf(c)
     if (flip) say(s, 'flip', 2 + flip, c.at, flip, c.trick[0] > 0 ? 'back' : 'over')
     if (twirl) say(s, 'flip', 1 + twirl, c.at, twirl, 'round')
   }

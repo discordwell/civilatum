@@ -1,4 +1,4 @@
-import { hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { hex, mix3, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, red, tyreBlack, white } from '../../../roll/props/kit'
 import type { Prop, Site } from '../../types'
 import { trackAt } from './line'
@@ -26,18 +26,14 @@ export function tyreWall(site: Site, s0: number, s1: number, side: (u: number) =
     const [x, , z] = trackAt(s0 + (s1 - s0) * u, side(u)).at
     return [x, site.land(x, z), z]
   }
-  let [long, last] = [0, at(0)]
-  const line: { at: V3; d: number }[] = [{ at: last, d: 0 }]
-  for (let i = 1; i <= 80; i++) {
-    const p = at(i / 80)
-    long += Math.hypot(p[0] - last[0], p[2] - last[2])
-    line.push({ at: p, d: long })
-    last = p
-  }
-  const n = Math.round(long / (2 * R + 0.04))
+  const line = Array.from({ length: 161 }, (_, i) => at(i / 160))
+  const far = line.map(() => 0)
+  for (let i = 1; i < line.length; i++) far[i] = far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2])
+  const long = far[160], n = Math.round(long / (2 * R + 0.04))
   const spots = Array.from({ length: n + 1 }, (_, i) => {
     const d = (i / n) * long
-    return line.find((q) => q.d >= d - 1e-6)!.at
+    const k = Math.max(1, far.findIndex((v) => v >= d - 1e-6))
+    return mix3(line[k - 1], line[k], (d - far[k - 1]) / (far[k] - far[k - 1]))
   })
   for (const [i, [x, y, z]] of spots.entries()) site.put(kinds[i & 1], x, z, { y: y - 0.05, abs: true, yaw: i * 1.7 })
   site.draw((s) => {
