@@ -4,7 +4,7 @@ import { newWheel, still } from '../ride/state'
 import type { CarModel, Fall, Shot, State, Wheel, World } from '../types'
 
 import { beats, route } from './tumble'
-import { samples } from './hats'
+import { hats } from '../hats'
 
 const cars: Record<string, CarModel> = {
   'Trail West': 'wagon', 'Box car': 'card', 'Cone Rally': 'racer', 'Flip Lot': 'stunt', 'Last Exit': 'family',
@@ -36,7 +36,7 @@ export function example(pose: string, t: number, lean: number, count: number): S
     loose: [], cast: {}, hats: [], sway: [], swayV: [], found: [], rider: null, moments: [], game: null,
   }
   for (let i = 0; i < count; i++) {
-    s.hats.push(samples[i % samples.length].id)
+    s.hats.push(hats[i % hats.length]!.id)
     const u = (i + 1) / count
     s.sway.push([0.16 * u * Math.sin(5 * t - i * 0.41), u * (0.33 * Math.cos(t * 4 - i * 0.27) - lean)])
   }

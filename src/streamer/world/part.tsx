@@ -1,12 +1,13 @@
 // ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
-//   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7
+//   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7  &bot=1 the autopilot
 //   &play=bigCheese a game with its rules (games/index.ts), &level=2
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
-// From a script, much faster than real time: world.run(ticks, 'wd'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
+// From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
+import { pilot } from './land/pilot'
 import { create, eyeOf, step } from './ride'
 import { FeelPanel, readFeel } from './ride/feel'
 import { GAMES } from './games'
@@ -100,6 +101,9 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const held = useRef(new Set<string>())
   const time = useRef(0)
   const lever = useRef<Lever | null>(null)
+  const auto = useRef(pilot())
+  const hands = (): Input => (game ? game.bot(run.current.game, run.current, world) : auto.current(world, run.current))
+  const [bot, setBot] = useState(query.get('bot') === '1')
   const [still, setStill] = useState(query.get('still') === '1')
   const [open, setOpen] = useState(false)
   const [named, setNamed] = useState(false)
@@ -131,7 +135,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       run(ticks: number, keys?: string | Input) {
         setStill(true)
         if (seen.current === 'map') watch('behind')
-        for (let i = 0; i < ticks; i++) go(keys === 'bot' && game ? game.bot(run.current.game, run.current, world) : typed(keys))
+        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : typed(keys))
         draw()
         return run.current.ride.at.map((v) => Math.round(v * 10) / 10)
       },
@@ -195,7 +199,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
     while (time.current + TICK <= now) {
       time.current += TICK
-      go(keys)
+      go(bot ? hands() : keys)
     }
     return run.current
   }
@@ -209,7 +213,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
       <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
-        more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}>
+        more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
+        him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>
         {(s, shot) => <>
           {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}
           {named && <Names world={world} shot={shot} />}
@@ -217,12 +222,12 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       </WorldView>
       {face && <div className="world-face" />}
     </div>
-    {!bare && run.current.ride.kind === 'wheel' && <aside data-side="left">
-      <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); e.currentTarget.blur() }}>Feel</button>
-      {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
-    </aside>}
     {!bare && <aside>
-      <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
+      <div className="world-row">
+        {run.current.ride.kind === 'wheel' && <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); setOpen(false); e.currentTarget.blur() }}>Feel</button>}
+        <button aria-expanded={open} onClick={(e) => { setOpen(!open); setFeels(false); e.currentTarget.blur() }}>World</button>
+      </div>
+      {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
       {open && <div className="world-panel">
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
@@ -230,6 +235,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         <div className="world-row">{Object.keys(world.spots).map((s) => <button key={s} onClick={(e) => { goto(s); e.currentTarget.blur() }}>{s}</button>)}</div>
         <h2>Look</h2>
         <div className="world-row">{(['behind', 'fly', 'map'] as const).map((s) => <button key={s} onClick={(e) => { watch(s); e.currentTarget.blur() }}>{s}</button>)}</div>
+        <h2>Hands</h2>
+        <div className="world-row"><button aria-pressed={bot} onClick={(e) => { setBot(!bot); e.currentTarget.blur() }}>the autopilot rolls</button></div>
         <h2>Style</h2>
         <div className="world-row">{STYLES.map((s) => <button key={s} aria-pressed={look.style === s} onClick={() => setLook({ ...look, style: s })}>{s}</button>)}</div>
         <h2>How finished</h2>

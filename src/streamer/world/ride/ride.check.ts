@@ -7,6 +7,7 @@ import { Shell, solidOf } from '../solid'
 import type { Floor, Input, Land, State, V3, Wheel, World } from '../types'
 import { buildNow } from '../land/build'
 import { create, step } from './engine'
+import { eyeOf } from './eye'
 import { MAPS } from '../maps'
 import { COURSE, LEAPS, park } from './park'
 import { person } from './people'
@@ -260,4 +261,84 @@ if (what === 'ways') {
     }
     row(way.id, cells.join(''))
   }
+}
+
+if (wants('wires')) {
+  console.log('\n-- a wire of 24 m: how many get across, of sixty')
+  for (const keen of [0.35, 0.5, 0.75, 1]) {
+    const w: World = { ...flat, rails: [{ id: 'wire', kind: 'wire', keen, reach: 2, points: [[2, 9, 0], [26, 9, 0]] }] }
+    const cells: string[] = []
+    for (const [who, delay, at] of [['W alone', 0, 9], ['beginner', 27, 0.2], ['average', 14, 0.13]] as const) {
+      let [over, wobbles] = [0, 0]
+      for (let seed = 1; seed <= 60; seed++) {
+        const s = create(w, { seed, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+        s.ride.at = [2, 9, 0]
+        s.ride.v = 3
+        const seen: number[] = []
+        let steer = 0
+        for (let i = 0; i < 1200 && !s.fall; i++) {
+          const r = s.ride as Wheel
+          seen.push(r.lean)
+          const lean = seen[Math.max(0, seen.length - 1 - delay)]!
+          steer = Math.abs(lean) > at ? -Math.sign(lean) : Math.abs(lean) < at * 0.4 ? 0 : steer
+          step(w, s, { drive: 1, lean: steer })
+          if (s.moments.at(-1)?.kind === 'off') { over++; break }
+        }
+        wobbles += s.moments.filter((m) => m.kind === 'wobble').length
+      }
+      cells.push(`${who} ${over} (${f1(wobbles / 60)} wobbles)`.padEnd(30))
+    }
+    row(`keen ${keen}`, cells.join(''))
+  }
+}
+
+if (what === 'eye') {
+  // The camera behind the same somebody: is it in the ground, does it see him, does it jump?
+  const w = buildNow(MAPS[map]!)
+  const spots = Object.entries(w.spots).flatMap(([name, at]) => (name.endsWith('machine') ? [] : [at]))
+  const found: Record<string, { n: number; where: string }> = {}
+  const note = (what: string, s: State, more: string): void => {
+    const e = (found[what] ??= { n: 0, where: '' })
+    if (e.n++ % 150 === 0 && e.n < 900) e.where += `\n      [${s.ride.at.map(f1)} seed ${s.seed} tick ${s.tick} ${more}]`
+  }
+  let [looks, ms] = [0, 0]
+  for (let seed = 1; seed <= Number(count); seed++) {
+    let n = seed * 7919
+    const dice = (): number => (n = (Math.imul(n, 1103515245) + 12345) >>> 0) / 4294967296
+    const s = create(w, { seed, ride: 'wheel', at: spots[seed % spots.length]! })
+    let key: Input = {}
+    let until = 0
+    let last: { at: V3; aim: V3 } | null = null
+    for (let i = 0; i < 60 * 60; i++) {
+      if (i >= until) {
+        key = { drive: dice() < 0.85 ? 1 : dice() < 0.5 ? -1 : 0, lean: dice() < 0.55 ? 0 : dice() < 0.5 ? 1 : -1, jump: dice() < 0.12 }
+        until = i + 8 + dice() * 50
+      }
+      step(w, s, key)
+      const t = performance.now()
+      const eye = eyeOf(w, s)
+      ms += performance.now() - t
+      looks++
+      const g = w.solid.under(eye.at[0], eye.at[1] + 1.5, eye.at[2])
+      if (g && eye.at[1] < g.y + 0.35) note('it is in the ground', s, f2(eye.at[1] - g.y))
+      const him: V3 = s.fall ? s.fall.him.at : [s.ride.at[0], s.ride.at[1] + 2.6, s.ride.at[2]]
+      const hit = w.solid.ray(eye.at, him)
+      if (hit && Math.hypot(hit.at[0] - him[0], hit.at[1] - him[1], hit.at[2] - him[2]) > 0.8) note('it does not see him', s, '')
+      const to = (e: { at: V3; aim: V3 }): V3 => {
+        const [x, y, z] = [e.aim[0] - e.at[0], e.aim[1] - e.at[1], e.aim[2] - e.at[2]]
+        const l = Math.hypot(x, y, z)
+        return [x / l, y / l, z / l]
+      }
+      if (last && !s.held) {
+        const [a, b] = [to(last), to(eye)]
+        const turn = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 60
+        if (turn > 4) note('it whips round', s, `${f1(turn)} radians a second`)
+        const far = Math.hypot(eye.at[0] - last.at[0], eye.at[1] - last.at[1], eye.at[2] - last.at[2]) * 60
+        if (far > 60) note('it leaps', s, `${f1(far)} m/s`)
+      }
+      last = eye
+    }
+  }
+  console.log(`\n-- the eye, ${count} minutes on ${map}; a look costs ${(ms / looks).toFixed(3)} ms`)
+  for (const [k, e] of Object.entries(found)) row(k, `${f2((e.n / looks) * 100)}% of the time`, e.where)
 }

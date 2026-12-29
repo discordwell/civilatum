@@ -1,0 +1,43 @@
+/* Flip Lot: what lies over the picture. Sizes go with the picture: 1em is a thirtieth of its height, and never too small to read. */
+.flip-over, .flip-press { position: absolute; inset: 0; container-type: size; pointer-events: none; font: 900 17px/1 'Archivo Variable', system-ui, sans-serif; font-stretch: 118% }
+.flip-press { cursor: pointer; pointer-events: auto }
+.flip-press span { position: absolute; font-size: max(13px, 4.2cqh); transform: translate(-50%, -50%); white-space: nowrap; color: #fff5d7; -webkit-text-stroke: 0.26em #3a1a4e; paint-order: stroke }
+
+.flip-name { position: absolute; left: 50%; top: max(24px, 8.6cqh); width: 58cqw; transform: translateX(-50%); text-align: center; font-size: max(13px, 5.1cqh); color: #ff7a1e;
+  -webkit-text-stroke: 0.24em #2b1238; paint-order: stroke; font-style: italic }
+.flip-name p { margin: 0; line-height: 1.12; text-wrap: balance }
+.flip-name p span { display: inline-block; white-space: pre }
+.flip-name p span[data-new] { font-size: 1.34em; color: #ffb02e }
+.flip-name i { display: inline-block; animation: flip-letter 0.24s cubic-bezier(0.2, 1.9, 0.5, 1) backwards }
+@keyframes flip-letter { from { transform: translateY(0.5em) scale(0.2, 1.7); opacity: 0 } }
+.flip-points { margin-top: 0.22em; font-size: 0.86em; color: #fff5d7; font-variant-numeric: tabular-nums; will-change: transform }
+.flip-points b { margin-right: 0.45em; color: #ffd23f }
+.flip-name[data-done] { font-size: max(12px, 4.2cqh) }
+.flip-marks { display: flex; justify-content: center; gap: 0.36em; margin-top: 0.4em; -webkit-text-stroke: 0; font-style: normal }
+.flip-marks em { display: grid; place-items: center; width: 1.7em; height: 1.55em; font-style: normal; font-size: 0.72em; color: #302035; background: #fff5d7; border: 0.13em solid #302035;
+  border-radius: 0.16em; animation: flip-clack 0.16s ease-out }
+.flip-marks em[data-zero] { color: #ef273a }
+@keyframes flip-clack { from { transform: rotate(-38deg) translateY(0.6em) } }
+
+.flip-sun { position: absolute; left: 50%; top: max(5px, 1.6cqh); width: 9em; height: 2.2em; transform: translateX(-50%); font-size: max(7px, 2.1cqh) }
+.flip-sun span { position: absolute; left: 50%; top: 0; width: 1.05em; height: 1.05em; margin-left: -0.52em; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 0 0.16em #2b1238 }
+.flip-sun hr { position: absolute; left: 0; right: 0; bottom: 0; height: 0.34em; margin: 0; background: #fff5d7; border: 0; border-radius: 1em; box-shadow: 0 0 0 0.16em #2b1238 }
+.flip-sun[data-late] span { background: #ff6a3d }
+.flip-sun b { position: absolute; left: calc(100% + 0.6em); bottom: -0.4em; font-size: 2em; color: #fff5d7; -webkit-text-stroke: 0.22em #2b1238; paint-order: stroke; font-variant-numeric: tabular-nums }
+
+.flip-wants { position: absolute; left: max(6px, 1.6cqw); top: max(6px, 1.8cqh); display: flex; gap: 0.5em; font-size: max(8.5px, 2.75cqh); color: #302035 }
+.flip-paddle { position: relative; width: 4.5em; height: 5.9em }
+.flip-paddle::after { content: ''; position: absolute; left: calc(50% - 0.2em); top: 4.3em; width: 0.4em; height: 1.7em; background: #302035; border-radius: 0 0 0.2em 0.2em }
+.flip-paddle > div { position: relative; z-index: 1; display: grid; align-content: center; justify-items: center; width: 100%; height: 4.4em; box-sizing: border-box; background: #fff5d7; border: 0.24em solid #302035;
+  border-radius: 0.34em; overflow: hidden }
+.flip-paddle:nth-child(1) { transform: rotate(-3deg) }
+.flip-paddle:nth-child(2) { transform: rotate(2.4deg) }
+.flip-paddle b { position: relative; font-size: 1.12em; font-stretch: 88%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em }
+.flip-paddle small { position: relative; margin-top: 0.2em; font-size: 0.74em; font-weight: 750; font-stretch: 88% }
+.flip-paddle u { position: absolute; left: 0; bottom: 0; height: 0.6em; background: #ff8c2e; transition: width 0.3s }
+.flip-paddle svg { width: 3.7em; height: 3.7em; fill: none; stroke: #302035; stroke-width: 0.13; stroke-linecap: round; stroke-linejoin: round }
+.flip-paddle svg .red { stroke: #ef273a }
+.flip-paddle .flip-tick { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #12a35c; stroke-width: 1.5; animation: flip-tick 0.3s ease-out }
+@keyframes flip-tick { from { transform: scale(2.4); opacity: 0 } }
+.flip-paddle[data-got]:nth-child(1) u { background: #1dc471 }
+@media (prefers-reduced-motion: reduce) { .flip-name i, .flip-marks em, .flip-tick { animation: none } }

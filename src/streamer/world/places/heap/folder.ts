@@ -1,0 +1,116 @@
+import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { write } from '../../signs'
+import type { Frame, RGB, Road, Site, V3 } from '../../types'
+
+// The yellow file that stands at the mountain's foot in the south, two punched holes for eyes and a label for a mouth. The slide
+// comes out of its one eye. Whoever comes in from behind can look out of the other, where somebody left his tea.
+
+const yellow = hex(0xffbd17), inside = hex(0xe79a12), edge = hex(0xc97b10), white = hex(0xf4f1e6)
+
+/** Its front, from the lower left corner: 42 m to the right and 28 up, leaning back by 30 degrees. */
+const WIDE = 42, TALL = 27.8, THICK = 0.45
+const LEAN = 30.3 * (Math.PI / 180)
+const front: Frame = { o: [-24, 8, 86], x: [1, 0, 0], y: [0, Math.cos(LEAN), -Math.sin(LEAN)], z: [0, Math.sin(LEAN), Math.cos(LEAN)] }
+/** Its holes, on it. */
+const HOLES = [[9, 16.75], [32, 16.75]] as const
+const R = 5.5
+const on = (u: number, v: number, w = 0): V3 => add(add(add(front.o, front.x, u), front.y, v), front.z, w)
+
+/** Behind the left hole: a floor of paper, level with its lower edge, and the way to it from the foot. */
+const SILL = 16.9
+export const tea: Road = { id: 'heap.tea', wide: 4.4, steep: 14, dish: 0, paint: { floor: 'paper', tint: [0.95, 0.93, 0.86] },
+  points: [[-71, 60], [-62, 9.4, 59], [-49, 12.6, 64], [-37, 15.6, 69.5], [-28, SILL, 74], [-22, SILL, 76]] }
+
+export function folder(site: Site): void {
+  site.draw((s) => {
+    cover(s)
+    // The back of it lies on the mountain; its side is folded like a fan.
+    const spine = (x: number): V3 => [x, 8.1, 86]
+    const at = (a: number, x: number, l = TALL): V3 => [x, 8.1 + Math.sin(a) * l, 86 - Math.cos(a) * l]
+    const [low, high] = [34 * (Math.PI / 180), Math.PI / 2 - LEAN]
+    const n = 9
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [low + ((high - low) * i) / n, low + ((high - low) * (i + 1)) / n]
+      const [p, q] = [at(a, i % 2 ? 15.9 : 18.2), at(b, i % 2 ? 18.2 : 15.9)]
+      const o = spine(17.4)
+      const out = unit(cross(sub(q, o), sub(p, o)))
+      const n1 = out[0] > 0 ? out : mul(out, -1)
+      for (const [way, c] of [[n1, i % 2 ? yellow : inside], [mul(n1, -1), inside]] as const) {
+        s.room(3)
+        for (const v of [o, p, q]) s.corner(v[0], v[1], v[2], way[0], way[1], way[2], c, 0)
+      }
+    }
+  }, { solid: true, floor: 'card', seen: 900 })
+  // Sheets that look out over its edge.
+  site.draw((s) => {
+    for (const [u, tilt, high, back] of [[8, 0.09, 3.4, 1], [21, -0.05, 2.3, 1.7], [30, 0.12, 4.1, 2.5]] as const) {
+      const c = on(u, TALL - 6 + high, -back)
+      const [x, y]: V3[] = [add(mul(front.x, Math.cos(tilt)), front.y, Math.sin(tilt)), add(mul(front.y, Math.cos(tilt)), front.x, -Math.sin(tilt))]
+      const f: Frame = { o: c, x, y, z: front.z }
+      box(s, f, [6.5, 6, 0.06], white)
+      for (let i = 0; i < 4; i++) box(s, { ...f, o: add(add(c, y, 5 - i * 1.1), front.z, 0.08) }, [5.2 - (i % 3) * 0.9, 0.16, 0.02], hex(0x9ab0c9))
+    }
+  }, { seen: 700 })
+  site.draw((s) => {
+    const label: Frame = { ...front, o: on(20.6, 5, 0.32) }
+    box(s, label, [8.6, 2.7, 0.1], edge)
+    box(s, { ...label, o: add(label.o, front.z, 0.08) }, [8.3, 2.4, 0.1], white)
+    write(s, { ...label, o: add(label.o, front.z, 0.2) }, 'misc', { high: 3, seed: 5, fat: 0.62 })
+  }, { seen: 900 })
+  // Behind the eye.
+  site.draw((s) => {
+    box(s, turned([-14.5, SILL - 0.2, 77.2], 0), [12.5, 0.2, 3.6], white)
+    box(s, turned([-14.5, SILL - 0.62, 77.3], 0.02), [12.2, 0.2, 3.4], hex(0xd9d6ea))
+  }, { solid: true, floor: 'paper', seen: 300 })
+}
+
+/** The front with its two holes: round each of them a square of pieces, and strips between. */
+function cover(s: Sink): void {
+  const S = 7.6
+  const quad = (a: V3, b: V3, c: V3, d: V3, n: V3, tint: RGB): void => s.quad(a, b, c, d, n, tint, 0)
+  for (const [w, n, tint] of [[THICK / 2, front.z, yellow], [-THICK / 2, mul(front.z, -1), inside]] as const) {
+    const sheet = (u0: number, v0: number, u1: number, v1: number): void => {
+      // In pieces of a few metres, so that nobody meets a triangle of 40.
+      const [nu, nv] = [Math.max(1, Math.round((u1 - u0) / 10)), Math.max(1, Math.round((v1 - v0) / 10))]
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const [a, b] = [u0 + ((u1 - u0) * i) / nu, u0 + ((u1 - u0) * (i + 1)) / nu]
+        const [c, d] = [v0 + ((v1 - v0) * j) / nv, v0 + ((v1 - v0) * (j + 1)) / nv]
+        quad(on(a, c, w), on(b, c, w), on(b, d, w), on(a, d, w), n, tint)
+      }
+    }
+    const [[a, v], [b]] = HOLES
+    sheet(0, 0, WIDE, v - S)
+    sheet(0, v + S, WIDE, TALL)
+    sheet(0, v - S, a - S, v + S)
+    sheet(a + S, v - S, b - S, v + S)
+    sheet(b + S, v - S, WIDE, v + S)
+    // The tab on its upper edge.
+    sheet(4, TALL, 17, TALL + 3)
+    for (const [u, v] of HOLES) ring(u, v, w, n, tint, S)
+  }
+  const m = 36
+  for (const [u, v] of HOLES) for (let i = 0; i < m; i++) {
+    const [a, b] = [(i / m) * 2 * Math.PI, ((i + 1) / m) * 2 * Math.PI]
+    const p = (t: number, r: number, w: number): V3 => on(u + Math.cos(t) * r, v + Math.sin(t) * r, w)
+    const back = add(mul(front.x, -Math.cos((a + b) / 2)), front.y, -Math.sin((a + b) / 2))
+    quad(p(a, R, -THICK / 2), p(b, R, -THICK / 2), p(b, R, THICK / 2), p(a, R, THICK / 2), back, edge)
+    // A white ring stuck round it, as on a page that has torn out once.
+    quad(p(a, R, THICK / 2 + 0.05), p(b, R, THICK / 2 + 0.05), p(b, R + 1.35, THICK / 2 + 0.05), p(a, R + 1.35, THICK / 2 + 0.05), front.z, white)
+  }
+  for (const [u0, v0, u1, v1, n] of [[0, TALL, 4, TALL, front.y], [17, TALL, WIDE, TALL, front.y], [4, TALL + 3, 17, TALL + 3, front.y], [0, 0, 0, TALL, [-1, 0, 0]],
+    [WIDE, 0, WIDE, TALL, [1, 0, 0]], [4, TALL, 4, TALL + 3, [-1, 0, 0]], [17, TALL, 17, TALL + 3, [1, 0, 0]]] as const)
+    quad(on(u0, v0, -THICK / 2), on(u1, v1, -THICK / 2), on(u1, v1, THICK / 2), on(u0, v0, THICK / 2), n, edge)
+
+  function ring(u: number, v: number, w: number, n: V3, tint: RGB, half: number): void {
+    const q = 32
+    const out = (t: number): V3 => {
+      const k = half / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t)))
+      return on(u + Math.cos(t) * k, v + Math.sin(t) * k, w)
+    }
+    for (let i = 0; i < q; i++) {
+      const [a, b] = [(i / q) * 2 * Math.PI, ((i + 1) / q) * 2 * Math.PI]
+      const p = (t: number): V3 => on(u + Math.cos(t) * R, v + Math.sin(t) * R, w)
+      quad(p(a), p(b), out(b), out(a), n, tint)
+    }
+  }
+}

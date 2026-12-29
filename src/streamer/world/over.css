@@ -8,7 +8,6 @@
 .world-stage { position: relative; width: 100%; height: 100% }
 .world-face { position: absolute; right: 0; bottom: 0; width: 21.25%; height: 46.7%; background: #3b2f4c; border-top-left-radius: 8px }
 .world-page aside { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; max-height: calc(100% - 24px) }
-.world-page aside[data-side=left] { right: auto; left: 12px; align-items: flex-start }
 .world-panel { box-sizing: border-box; width: 300px; margin-top: 8px; padding: 10px 12px 12px; overflow-y: auto; background: rgb(37 29 49 / 0.94); border-radius: 12px }
 .world-panel h2 { margin: 12px 0 5px; font: 800 13px/1.2 system-ui, sans-serif; color: #ffcc49 }
 .world-panel h2:first-child { margin-top: 0 }

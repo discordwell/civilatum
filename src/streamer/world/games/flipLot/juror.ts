@@ -1,0 +1,92 @@
+import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp } from '../../../roll/math'
+import { at, block, box, gold, ink, line, metal, puff, red, stroke, white } from '../../cast/paint'
+import { duckBody, duckHead, paddle } from '../../../roll/props/ramps'
+import { F } from '../../places/flips/plan'
+import { C } from '../../places/flips/shapes'
+import { write } from '../../signs'
+import type { Shot, State } from '../../types'
+import type { Juror, Jury } from './jury'
+import { DRAWN, type Wish } from './wish'
+
+// How the jury looks: the cart, the scissors, the platform, and three ducks with paddles.
+
+/** The platform: x along their row to their right... z is where they look. */
+const platformOf = (me: Jury): Frame => {
+  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  return { ...foot, o: add(foot.o, foot.y, me.at[1] - F - 0.9) }
+}
+
+export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
+  for (const l of DRAWN[wish]) stroke(s, f, l.p.map(([x, y]) => [x * size, y * size]), 0.13 * size, l.red ? red : ink)
+}
+
+/** The paddle in his wing, its number in front and its drawing on the back. */
+function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null): void {
+  const f = at(hand, [0, 0, 0], d.turn * Math.PI)
+  paddle(s, f, Math.round(d.mark))
+  if (!wish) return
+  const back = at(f, [0, 2.31, -0.067], Math.PI)
+  box(s, back, [0.623, 0.625, 0.012], white, 3)
+  drawing(s, at(back, [0, 0, 0.02]), wish, 0.54)
+}
+
+function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: number): void {
+  const high = clamp((me.at[1] - F - 12) / 14)
+  // High up they hold on to each other: the outer two lean in.
+  const lean = (1 - model) * 0.16 * high + Math.sin(tick * 0.13 + model * 2) * 0.04 * high
+  const nod = d.act === 'write' ? 0.35 : 0
+  const f = d.act === 'fly' ? at(seat, [0, d.hop, 0], tick * 0.05 * (model + 1), tick * 0.11, tick * 0.09 * (model - 1.5)) : at(seat, [0, d.hop, 0], 0, 0, lean)
+  const flap = d.hop > 0.1 ? Math.abs(Math.sin(tick * 0.7)) : d.up
+  duckBody(s, f, flap)
+  const body = at(f, [0, 0, 0], -0.77)
+  const wag = d.act === 'write' ? Math.sin(tick * 0.9) * 0.03 : 0
+  duckHead(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod), model)
+  if (d.act === 'write') {
+    // A little block and a stub of a pencil. He does not show anybody.
+    const pad = at(f, [0.12, 0.86, 0.98], 0.1, -0.9)
+    block(s, pad, [0.36, 0.44, 0.04], white, 0.02)
+    box(s, at(pad, [0, 0.42, 0.03]), [0.37, 0.06, 0.05], ink)
+    const p = atIn(pad, [0.2 * Math.sin(tick * 0.9), 0.1 + 0.12 * Math.sin(tick * 0.23), 0.06])
+    line(s, { o: p, x: f.x, y: f.y, z: f.z }, [0, 0, 0], [0.16, 0.42, 0.2], 0.05, gold, 6)
+    return
+  }
+  if (d.act === 'ears') {
+    for (const k of [-1, 1]) block(s, at(f, [k * 0.72, 1.5, 0.1], 0, 0, k * 0.1), [0.07, 0.55, 0.5], white, 0.03)
+    return
+  }
+  const down = 1 - d.up
+  if (d.up < 0.02) {
+    // It lies across his knees, and one sees it is there.
+    return void block(s, at(f, [0.1, 0.32, 0.98], 0, -1.2), [0.6, 0.6, 0.06], ink, 0.03)
+  }
+  sign(s, at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up), d, model === 2 ? me.want : null)
+}
+
+export function paint(me: Jury, s: Sink, state: State, _shot: Shot): void {
+  const cart = turned([me.at[0], F, me.at[2]], me.yaw + Math.PI / 2)
+  block(s, at(cart, [0, 0.66, 0]), [1.75, 0.32, 1.35], C.yellow, 0.1, 1)
+  for (let i = 0; i < 5; i++) box(s, at(cart, [-1.4 + i * 0.7, 0.66, 1.36], 0, 0, 0.5), [0.1, 0.3, 0.02], ink)
+  for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) block(s, at(cart, [x, 0.36, z]), [0.44, 0.36, 0.2], ink, 0.14)
+  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  const p = platformOf(me)
+  const all = me.at[1] - F - 1.2
+  const n = Math.max(2, Math.min(9, Math.ceil(all / 3.2))), h = Math.max(0.1, all / n)
+  // Each pair of scissors is as wide as the bars are long and it is low.
+  const half = Math.min(1.7, Math.sqrt(Math.max(0.35, 4.3 - h * h)) * 0.86), slope = Math.atan2(h, half * 2)
+  for (let i = 0; i < n; i++) for (const z of [-0.95, 0.95]) {
+    for (const k of [-1, 1]) box(s, at(foot, [0, (i + 0.5) * h, z + k * 0.07], 0, 0, k * slope), [Math.hypot(h, half * 2) / 2, 0.13, 0.06], k > 0 ? C.yellow : ink)
+    puff(s, at(foot, [0, (i + 0.5) * h, z + Math.sign(z) * 0.14]), [0.13, 0.13, 0.07], metal, 6)
+  }
+  block(s, p, [4.1, 0.28, 1.6], C.yellow, 0.1, 1)
+  for (const x of [-4, -1.4, 1.4, 4]) block(s, at(p, [x, 0.7, -1.5]), [0.07, 0.6, 0.07], ink, 0.02)
+  block(s, at(p, [0, 1.3, -1.5]), [4.1, 0.08, 0.08], ink, 0.03)
+  // What it says on it, for whoever flies past.
+  block(s, at(p, [0, -0.62, 1.52], 0, 0.06), [1.5, 0.5, 0.05], white, 0.03)
+  write(s, at(p, [0, -0.5, 1.59], 0, 0.06), 'JURY', { high: 0.5, middle: true, seed: 3 })
+  write(s, at(p, [0, -0.93, 1.61], 0, 0.06), 'do not feed', { high: 0.17, middle: true, seed: 5 })
+  me.ducks.forEach((d, i) => {
+    const seat: V3 = [(i - 1) * 2.62, 0.28, 0.1]
+    duck(s, at(p, seat), d, i, me, state.tick)
+  })
+}
