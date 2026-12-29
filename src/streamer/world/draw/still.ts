@@ -221,7 +221,7 @@ export function loose(gl: GL, w: World) {
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
   const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw }, n: who.length, place: new Uint8Array(who.length).fill(255),
+    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()

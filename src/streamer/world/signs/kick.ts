@@ -1,9 +1,8 @@
 import { dice } from '../../deadwatch/ending/mesh'
 import { say } from '../ride'
-import type { Actor, Car, Loose, LooseKind, Site, State, V3, Wheel, World } from '../types'
+import type { Actor, Car, Loose, LooseKind, State, V3, Wheel, World } from '../types'
 
-// Whoever runs into a title goes through it, and a sign he hits flies over his head. Left to themselves big light things are pushed
-// along before him like snow before a plough: the first touch sends them off faster than he comes.
+// Whoever runs into a title goes through it: the first touch sends all of it off, up and aside, faster than he comes.
 
 /** For so many ticks nobody is sent off again. */
 const AGAIN = 45
@@ -85,35 +84,4 @@ export function kicked(id: string, letters: readonly { kind: LooseKind; at: V3; 
     },
     draw() {},
   }
-}
-
-interface Whack { fast: number; hit: Record<string, number> }
-const lists = new WeakMap<Site, { kind: LooseKind; at: V3 }[]>()
-/** One that stands by itself and can be knocked over: what is hit goes over his head and hardly slows him. One actor sees to all of a place's. */
-export function whacked(site: Site, id: string, kind: LooseKind, at: V3) {
-  const old = lists.get(site)
-  if (old) return void old.push({ kind, at })
-  const all = [{ kind, at }]
-  lists.set(site, all)
-  let known: World | null = null, mine = new Set<number>()
-  site.actor<Whack>({
-    id: `signs of ${id}`, at, wakes: 400, seen: 0,
-    begin: () => ({ fast: 0, hit: {} }),
-    step(me, s, w) {
-      if (known !== w) [known, mine] = [w, new Set(numbers(w, all))]
-      const { c, n, way } = ways(s.ride)
-      for (const l of s.loose) {
-        if (l.quiet || !mine.has(l.i) || me.fast < SLOW || s.tick - (me.hit[l.i] ?? -999) < AGAIN || s.fall) continue
-        const { kind } = w.loose[l.i]
-        if (((l.at[0] - s.ride.at[0]) * c - (l.at[2] - s.ride.at[2]) * n) * way < 0 || !touches(s.ride, l.at, kind)) continue
-        send(l, s, me.fast)
-        me.hit[l.i] = s.tick
-        s.ride.v = way * me.fast * 0.9
-        if (s.ride.kind === 'wheel') s.ride.help = Math.max(s.ride.help, 12)
-        say(s, 'whack', 2, l.at, Math.min(1, me.fast / 16), kind.noise)
-      }
-      me.fast = Math.abs(s.ride.v)
-    },
-    draw() {},
-  })
 }

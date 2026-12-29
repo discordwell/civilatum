@@ -7,6 +7,7 @@ import type { Car, Frame, Shot, Sink, State } from '../types'
 import { cardCar, coveredWagon, familyCar, ox, racer, stuntCar } from '../cast'
 import { CARS } from '../ride/cars'
 import { castPose } from '../ride/stance'
+import { act } from './acts'
 import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
 
 const books = part(m => {
@@ -44,6 +45,8 @@ const PARTS = [1, 2, 3, 4, 5, 6]
 function vehicle(m: Sink, r: Car): Frame {
   const { f, p } = castPose(r)
   const draw = vehicles[r.model]
+  // Somebody else draws it: only where he sits.
+  if (r.bare) return draw(m, at(f, [0, r.bare.y, 0], 0, r.bare.roll, r.bare.pitch), { ...p, part: 9 }).seat
   let seat = f
   if (!r.burst && !r.lost.length) for (const n of PARTS) seat = draw(m, f, { ...p, part: n }).seat
   else for (const n of PARTS) {
@@ -77,7 +80,9 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const wheel = at(perch, [0.74, 1.17, 0], 0, 0, -tau / 4 - 0.51)
   const steering = at(wheel, zero, r.steer * 1.3)
   if (wagon) stamp(m, books, perch)
-  else {
+  else if (r.bare) {
+    if (r.bare.rim) stamp(m, rim, steering)
+  } else {
     stamp(m, furniture, perch)
     stamp(m, rim, steering)
   }
@@ -104,5 +109,5 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
       p.hands[i] = [0.78, 0.01 + d * 0.13 * Math.sin(t * 9), d * 0.54]
     } else p.hands[i] = relative(body, atIn(steering, [-0.295, -0.044, 0.508 * d]))
   }
-  return { foot, p, eye }
+  return act(s, { foot, p, eye })
 }

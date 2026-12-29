@@ -66,6 +66,8 @@ export function hotelFront(site: Site, f: Frame): void {
         }
         if (u < T.falls) return
         say(s, 'slam', 4, at(f, [4, 0, 0]).o, 1, 'hotel')
+        // He looks at you.
+        s.act = { kind: 'look', tick: s.tick }
         go('lies')
         const out = x > -0.3 && x < HIGH.hotel + 0.6 && Math.abs(z) < 4.5 && y < 3 && !(Math.abs(z) < WINDOW.wide && x > WINDOW.low && x < WINDOW.high)
         if (out && !s.fall) beginFall(w, s, 'squash')
@@ -95,6 +97,7 @@ export function hotelFront(site: Site, f: Frame): void {
       if (me.does !== 'stands' || hard < 0.6 || local(s.ride.at)[0] < 0) return
       me.does = 'falls'
       me.since = s.tick
+      s.act = { kind: 'lookUp', tick: s.tick }
       say(s, 'creak', 2, f.o, 1, 'hotel')
     },
     draw(me, sink, s, shot) {
