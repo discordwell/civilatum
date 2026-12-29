@@ -736,7 +736,8 @@ export interface Game<R = unknown> {
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
   look?(r: R, s: State, w: World, wide?: number): Look | null
-  /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
+  /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. If `eye` is another one then, `step` calls `standsStill`
+   * (ride/lent.ts), or it never gets there. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void
