@@ -1,6 +1,7 @@
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { heart } from './fall'
+import { lent } from './lent'
 import { lineOf, middleOf, railOf } from './rails'
 import { DT, FEEL, clamp, wrap } from './tuning'
 
@@ -74,7 +75,10 @@ function middle(s: State, loop: V3 | null = null): V3 {
 
 /** Where one looks from now. `shape` is how much wider than high the picture is. */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false): Eye {
-  if (s.ride.kind === 'car') return carEye(w, s, shape, calm)
+  return lent(w, s, s.ride.kind === 'car' ? carEye(w, s, shape, calm) : behind(w, s, shape, calm), calm)
+}
+
+function behind(w: World, s: State, shape: number, calm: boolean): Eye {
   let c = cams.get(s)
   const gone = c ? s.tick - c.tick : 0
   if (!c || gone < 0 || gone > 90) cams.set(s, (c = begin(s)))

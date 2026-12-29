@@ -66,7 +66,7 @@ export interface Row {
 }
 export const newRow = (): Row => ({ time: 1, runs: [], tock: 0, up: 0 })
 
-const PACE = { front: 7.2, pull: 0.25, lead: 8, slow: 3.5, fast: 7.8, alone: 30 }
+const PACE = { front: 7.2, pull: 0.25, lead: 8, slow: 3.5, fast: 7.8, alone: 30, /** Up the pier it runs away from him, to be there first. */ rush: 34, rushed: 17 }
 /** Degrees it comes to lie at, and how long it takes to get there: seconds for one of a metre. */
 const FLAT = (76 * Math.PI) / 180
 const FALLS = 0.3
@@ -101,8 +101,9 @@ export function stepRow(r: Row, p: readonly Post[], s: State): void {
   for (const [n, run] of r.runs.entries()) {
     if (!run.live) continue
     const front = p[0]!.s + run.at * gap
-    const pace = Math.abs(here.off) > PACE.alone ? PACE.front
-      : Math.max(PACE.slow, Math.min(PACE.fast, PACE.front + PACE.pull * (here.s + PACE.lead - front)))
+    const rush = rise(ON.foot - 12, ON.foot + 10, front)
+    const pace = Math.abs(here.off) > PACE.alone ? PACE.front + 3 * rush
+      : Math.max(PACE.slow, Math.min(PACE.fast + (PACE.rushed - PACE.fast) * rush, PACE.front + PACE.pull * (here.s + PACE.lead + PACE.rush * rush - front)))
     const before = Math.floor(run.at)
     run.at = Math.min(MANY - 1, run.began.length ? run.at + pace / gap / 60 : run.from)
     const next = r.runs[n + 1]
