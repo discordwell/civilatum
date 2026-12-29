@@ -24,11 +24,13 @@ interface Props {
   /** Seconds from the reveal. The published game can stay on screen indefinitely. */
   at: number
   bugs?: number
+  /** The game itself is not there yet: nothing on its title asks for a key. */
+  loading?: boolean
 }
 
 // All scenes are 600 high. In a half-stream we rearrange the art inside the middle 534 units.
 // The sky and ground extend past both frames to allow for other aspect ratios, including tiles.
-export function TitleCard({ build, at, bugs = 0 }: Props) {
+export function TitleCard({ build, at, bugs = 0, loading = false }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [narrow, setNarrow] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -64,7 +66,7 @@ export function TitleCard({ build, at, bugs = 0 }: Props) {
           role="img" aria-label={BUILDS[build].title + (mouse ? '. ' + joke : '')} style={{ display: 'block' }}>
           {(build === 'bigCheese' || build === 'bigCheeseBeta') &&
             <BigCheese {...frame} beta={build === 'bigCheeseBeta'} />}
-          {build === 'trailWest' && <TrailWest {...frame} />}
+          {build === 'trailWest' && <TrailWest {...frame} prompt={!loading} />}
           {build === 'coneRally' && <ConeRally {...frame} />}
           {build === 'flipLot' && <FlipLot {...frame} />}
           {build === 'lastExit' && <LastExit {...frame} />}

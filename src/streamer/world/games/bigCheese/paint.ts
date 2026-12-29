@@ -119,6 +119,15 @@ export function draw(p: Paint, sink: Sink, s: State, w: World, shot: Shot): void
   // The arrow is no part of the plan: it has its colours before anything else has.
   if (p.now || !carries(s)) for (let i = from + 9; i < sink.n; i += FLOATS) sink.data[i] = sink.data[i] === STUFF.flat ? STUFF.cloud + 1 : STUFF.cloud
 }
+/** Whoever comes by goes under it, and so does the eye behind him: so much higher it holds what it has. */
+function lets(s: State, { at: [ex, , ez] }: Shot, x: number, z: number): number {
+  const [hx, , hz] = s.ride.at
+  // From the eye to him, and as far again before him.
+  const [dx, dz] = [(hx - ex) * 2, (hz - ez) * 2]
+  const k = Math.max(0, Math.min(1, ((x - ex) * dx + (z - ez) * dz) / (dx * dx + dz * dz || 1)))
+  const u = Math.max(0, Math.min(1, (16 - Math.hypot(x - ex - dx * k, z - ez - dz * k)) / 9))
+  return 15 * u * u * (3 - 2 * u)
+}
 const carries = (s: State): boolean => Math.floor(s.tick / 420) % 2 === 1
 function drawn(p: Paint, sink: Sink, s: State, w: World, shot: Shot): void {
   const t = s.tick / 60
@@ -175,7 +184,7 @@ function drawn(p: Paint, sink: Sink, s: State, w: World, shot: Shot): void {
   if (Math.hypot(a[0] - shot.at[0], a[2] - shot.at[2]) > 260) return
   const [x, z] = [a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k]
   const ground = Math.max(heightAt(w.land, x, z) || 0, 0)
-  const up = 3.5 * Math.sin(Math.min(1, u) * Math.PI) + 0.25 * Math.sin(t * 2)
+  const up = 3.5 * Math.sin(Math.min(1, u) * Math.PI) + 0.25 * Math.sin(t * 2) + lets(s, shot, x, z)
   if (carries(s)) stamp(sink, (tree ??= made()), turned([x, ground + Math.max(0, up), z], 0.3))
   else marked(sink, turned([x, ground + 4.4 + up, z], 0.3), [3 + 2 * k, 4.2, 3], t, undefined, 0.14)
   pointer(sink, [x + 2, ground + 7.5 + up, z], shot, { size: 1.8, press: u < 1 ? 1 : 0 })
