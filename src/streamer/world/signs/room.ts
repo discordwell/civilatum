@@ -1,4 +1,5 @@
-import type { Shot, State, V3 } from '../types'
+import type { Seen } from '../isle/arrive'
+import type { Shot, State, V3, World } from '../types'
 
 // Where there is room on the picture for something with words on it.
 
@@ -12,6 +13,13 @@ export const lap = (a: Box, b: Box): number =>
 /** The streamer's face lies over the lower right corner of a picture as big as the game's window. */
 export const faceOf = ({ w, h }: Shot): Box => ({ x: w * 0.7875, y: h * 0.533, w: w * 0.2125, h: h * 0.467 })
 
+/** The card with the name of the place he has just come to (isle/arrive.tsx), as long as it is there. */
+export function cardOf(seen: Seen, w: World, { w: wide, h }: Shot): Box | null {
+  const file = seen.card && w.map.places.find((p) => p.id === seen.card!.place)?.file
+  if (!file) return null
+  const type = Math.max(15, Math.min(27, wide * 0.025)), long = (file.length * 0.62 + 1.7) * type + 46
+  return { x: (wide - long) / 2, y: h * 0.07 - 4, w: long, h: type * 1.4 + 30 }
+}
 /** He and what he rides, as a box on the picture; null when he is not in it. */
 export function himOn(s: State, shot: Shot): Box | null {
   const at = s.fall?.him.at ?? s.ride.at

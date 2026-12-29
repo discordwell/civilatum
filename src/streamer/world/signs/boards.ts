@@ -1,16 +1,17 @@
 import { dice, FLOATS, type RGB, type Sink } from '../../deadwatch/ending/mesh'
-import type { LooseKind, Prop, Put, Site } from '../types'
-import { MAKERS, USUAL, type BoardKind, type Drawn } from './kinds'
+import { STUFF, type LooseKind, type Prop, type Put, type Site, type V3 } from '../types'
+import { disc, slab } from './cut'
+import { MAKERS, NAIL, USUAL, type BoardKind, type Drawn } from './kinds'
 
 // Things with something written on them. Each is as big as its text needs it. A board faces +x, its foot at the origin; what has
-// no foot (a tape, a label, a note, anything with `post: 0`) has its middle there, and its back lies against the wall.
+// no foot (`post: 0`; a tape, a label, a note and a paper by themselves) has its middle there, its back to the wall. A label hangs down from there.
 
 export interface BoardLook {
   /** How high a capital is. Each kind has its own that is read from 20 m. */
   high?: number
   /** Metres the text may be wide before it breaks. */
   wide?: number
-  /** How high its lower edge is above the ground. 0: no foot at all. */
+  /** How high its lower edge is above the ground, on whatever it stands on. 0: no foot at all. */
   post?: number
   seed?: number
   /** A scrap somebody has put up below it later. */
@@ -30,6 +31,17 @@ export interface Board extends Prop {
 /** The painter goes over to the plain one 13 times its size away: the letters are written out as long as they are 4 points high then. */
 const farOf = (high: number, r: number): 1 | 2 => ((high * 640) / (r * 13) > 4 ? 1 : 2)
 
+/** What somebody has nailed on below it later: only as far up as nothing is written. `low`: the board's lower edge. */
+function scrap(s: Sink, text: string, { far, high, wide, seed, low, main }: { far: 0 | 1 | 2; high: number; wide: number; seed: number; low: number; main: Drawn }) {
+  const it = MAKERS.card({ text, high, wide, post: 0, seed: seed + 1, bite: false })
+  const over = Math.min(it.h * 0.42, main.clear * 0.6)
+  const at: V3 = [0.12, low + over - it.h / 2, (dice(seed + 9) - 0.5) * main.w * 0.2]
+  const from = s.n
+  it.draw(s, far)
+  if (!far) for (const k of [-1, 1]) slab(s, { o: [0.02, it.h / 2 - over * 0.55, k * (it.w / 2 - 0.2)], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, disc(0.045, 6), { thick: 0.02, front: NAIL, stuff: STUFF.gloss })
+  for (let i = from; i < s.n; i += FLOATS) for (let k = 0; k < 3; k++) s.data[i + k] += at[k]
+}
+
 const made = new Map<string, Board>()
 /** What is written, on what. The same words on the same thing are the same prop. */
 export function board(text: string, kind: BoardKind = 'card', look: BoardLook = {}): Board {
@@ -38,25 +50,15 @@ export function board(text: string, kind: BoardKind = 'card', look: BoardLook = 
   if (old) return old
   const [high, wide, foot] = USUAL[kind]
   const seed = look.seed ?? [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
-  const main = MAKERS[kind]({ text, high: look.high ?? high, wide: look.wide ?? wide, post: look.post ?? foot, seed, bite: !!look.bite, tint: look.tint })
-  const stands = (look.post ?? foot) > 0
-  let scrap: Drawn | null = null
-  if (look.under) scrap = MAKERS.card({ text: look.under, high: (look.high ?? high) * 0.62, wide: look.wide ?? wide, post: 0, seed: seed + 1, bite: false })
+  const post = look.post ?? foot, stands = post > 0
+  const main = MAKERS[kind]({ text, high: look.high ?? high, wide: look.wide ?? wide, post, seed, bite: !!look.bite, tint: look.tint })
+  const low = stands ? post : kind === 'label' ? -main.h : -main.h / 2
   const draw = (far: 0 | 1 | 2) => (s: Sink) => {
     main.draw(s, far)
-    if (!scrap) return
-    const from = s.n
-    scrap.draw(s, far)
-    const y = (stands ? (look.post ?? foot) : -main.h / 2) - scrap.h * 0.42
-    const z = (dice(seed + 9) - 0.5) * main.w * 0.2
-    for (let i = from; i < s.n; i += FLOATS) {
-      s.data[i] += 0.12
-      s.data[i + 1] += y
-      s.data[i + 2] += z
-    }
+    if (look.under) scrap(s, look.under, { far, high: (look.high ?? high) * 0.62, wide: look.wide ?? wide, seed, low, main })
   }
   const tall = stands ? main.top : main.h
-  const middle = stands ? tall / 2 : kind === 'paper' ? main.h / 2 : kind === 'label' ? -main.h / 2 : 0
+  const middle = stands ? tall / 2 : low + main.h / 2
   /** With its middle at the origin, as what is knocked about has it. */
   const lying = (far: 0 | 1 | 2) => (s: Sink) => {
     const from = s.n

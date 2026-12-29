@@ -28,7 +28,7 @@ export const reading = (text: string): number => 72 + 3 * text.length
 
 const HIGH = 0.026
 interface Held { x: number; y: number; tick: number }
-export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot: Shot; talk: readonly Talk[]; face?: Box | null }) {
+export function Bubbles({ s, shot, talk, face = faceOf(shot), card = null }: { s: State; shot: Shot; talk: readonly Talk[]; face?: Box | null; card?: Box | null }) {
   const held = useRef(new Map<string, Held>())
   if (shot.h < TILE) return null
   const high = Math.max(9.5, HIGH * Math.min(shot.h, shot.w * 0.6)), wide = Math.min(shot.w * 0.26, high * 17)
@@ -43,8 +43,12 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
     const p = shot.see(t.at), room = t.mumble ? { w: Math.min(wide, high * 0.45 * (t.text.length + 4)), h: high * 2.4 } : measure(t.text, { high, wide })
     const [w, h] = [room.w + high * 2.1, room.h + high * 1.9]
     const mouth = { x: Math.max(8, Math.min(shot.w - 8, p?.x ?? shot.w / 2)), y: Math.max(8, Math.min(shot.h - 8, p?.y ?? shot.h - 8)) }
+    // Whoever is not in the picture: his tail goes out of it, or it would point at somebody who is.
+    const out = !p || p.y > shot.h ? 'below' : p.x < 0 ? 'left' : p.x > shot.w ? 'right' : null
+    const up = shot.see([t.at[0], t.at[1] + 1, t.at[2]]), big = p && up && !out ? Math.min(shot.h * 0.4, Math.hypot(up.x - p.x, up.y - p.y)) : 0
+    const head: Box | null = big ? { x: mouth.x - big * 0.5, y: mouth.y - big * 0.6, w: big, h: big } : null
     const k = held.current.get(t.who)
-    return { t, w, h, mouth, x: k && k.tick === t.tick ? k.x : mouth.x - w * 0.3, y: k && k.tick === t.tick ? k.y : mouth.y - h - high * 3.2, box: { x: 0, y: 0, w, h } as Box }
+    return { t, w, h, mouth, out, head, x: k && k.tick === t.tick ? k.x : mouth.x - w * 0.3, y: k && k.tick === t.tick ? k.y : mouth.y - h - high * 3.2, box: { x: 0, y: 0, w, h } as Box }
   })
   for (let round = 0; round < 24; round++) {
     boxes.forEach((b, i) => {
@@ -59,25 +63,28 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
         else b.y += (dy > 0 ? 1 : -1) * py * only
       }
       boxes.forEach((o, j) => { if (o !== b) push(o, j < i ? 0.7 : 0.35) })
+      boxes.forEach((o) => { if (o !== b && o.head) push(o.head, 0.8) })
       if (him) push({ ...him, h: him.h * 0.5 }, 0.6)
       if (face) push(face, 1)
+      if (card) push(card, 1)
       b.x = Math.max(6, Math.min(shot.w - b.w - 6, b.x))
       b.y = Math.max(6, Math.min(shot.h - b.h - 6, b.y))
     })
   }
   return (
     <div className="signs-over">
-      {boxes.map(({ t, w, h, mouth, x, y }) => {
+      {boxes.map(({ t, w, h, mouth, out, x, y }) => {
         const k = held.current.get(t.who)
         // It follows softly, but a new line is there at once.
         const at = k && k.tick === t.tick ? { x: k.x + (x - k.x) * 0.25, y: k.y + (y - k.y) * 0.25 } : { x, y }
         held.current.set(t.who, { ...at, tick: t.tick })
+        const tail = out === 'below' ? { x: at.x + w * 0.5, y: shot.h + 30 } : out ? { x: out === 'left' ? -30 : shot.w + 30, y: at.y + h * 0.62 } : mouth
         const age = s.tick - t.tick, left = t.tick + (t.lasts ?? reading(t.text)) - s.tick
         const pop = age < 7 ? 0.5 + 0.62 * (age / 7) : age < 12 ? 1.12 - 0.12 * ((age - 7) / 5) : left < 6 ? 0.7 + 0.05 * left : 1
         return (
           <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1, zIndex: Math.round(at.y) }}>
-            <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${mouth.x - at.x}px ${mouth.y - at.y}px` }}>
-              <Balloon w={w} h={h} tail={{ x: mouth.x - at.x, y: mouth.y - at.y }} colour={t.colour ?? '#302035'} />
+            <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${tail.x - at.x}px ${tail.y - at.y}px` }}>
+              <Balloon w={w} h={h} tail={{ x: tail.x - at.x, y: tail.y - at.y }} colour={t.colour ?? '#302035'} />
               {t.mumble
                 ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} />
                 : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}
