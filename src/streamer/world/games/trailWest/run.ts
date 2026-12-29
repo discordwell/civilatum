@@ -1,4 +1,4 @@
-import type { V3 } from '../../types'
+import type { Input, V3 } from '../../types'
 import type { Round } from './rounds'
 
 // What Trail West remembers while one plays: plain JSON. All times are ticks, 60 a second.
@@ -101,6 +101,8 @@ export interface Splash { tick: number; at: V3; big: number }
 
 export interface Run {
   level: number
+  /** The keys as he holds them; the engine gets others (road.ts pulled). */
+  key: Required<Input>
   /** What is new this time (rounds.ts). */
   round: Round
   now: Now
@@ -130,6 +132,9 @@ export interface Run {
   off: number
   /** Ticks he has pushed and not moved. */
   stuck: number
+  /** When he squeaked on the road, and the tick at which Greg turned round to have a look at who does that. */
+  squeaks: number[]
+  heard: number
   /** Ticks since he began to move. */
   first: number
   /** What Greg has seen: which daisy, since when; and which are eaten. */

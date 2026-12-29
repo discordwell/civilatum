@@ -40,8 +40,8 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
     oxen.push(newOx(oxen.length + 1, 'waits', [p.x, WATER + 0.1, p.z], p.yaw + (i % 2 ? 2.2 : -2), d, u))
   }
   const run: Run = {
-    level, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
-    gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, first: 0, flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
+    level, key: { drive: 0, lean: 0, jump: false, squeak: false }, round, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), bridge: null, called: 99, buffers: null, room: 0,
+    gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, squeaks: [], heard: 0, first: 0, flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
     float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, across: false, rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
   }
   if (round.tired) {
@@ -56,7 +56,8 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
 
 const go = (r: Run, now: Now): void => { Object.assign(r, { now, t: 0 }) }
 
-export function step(r: Run, s: State, w: World, key: Required<Input>): void {
+export function step(r: Run, s: State, w: World): void {
+  const { key } = r
   r.t++
   const c = s.ride as Car
   const hour = Math.min(12, Math.floor(r.round.hour + s.tick / HOUR))

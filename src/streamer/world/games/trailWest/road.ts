@@ -42,10 +42,13 @@ export function yoke(c: Car, i: number, n: number): { x: number; z: number; yaw:
 }
 
 const greg = (r: Run): Ox => r.oxen[0]!
+/** Ticks he looks at you. */
+export const HEARD = 110
 
 /** The keys as the engine gets them: with what Greg wants in them. */
 export function pulled(r: Run, s: State, _w: World, key: Input): Input {
   const c = s.ride as Car
+  r.key = { drive: key.drive ?? 0, lean: key.lean ?? 0, jump: !!key.jump, squeak: !!key.squeak }
   // This ox gets tired in his own way.
   c.breath = 1
   c.bug.rests = 0
@@ -70,6 +73,8 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
       out.lean = clamp(((out.lean ?? 0) + own) * (1 - far) + follows(r, c) * 1.33 * far, -1, 1)
     }
   }
+  // He has turned round, and waits for you to feel it.
+  if (r.heard && s.tick - r.heard < HEARD) out = { drive: Math.abs(c.v) > 0.5 ? -Math.sign(c.v) : 0, lean: 0 }
   // So many of them, and the wheels do not turn any more.
   if (loaded(r, s)) out = { ...out, drive: Math.abs(c.v) > 0.4 ? -0.5 : 0 }
   if (r.now === 'west') out = { drive: c.v > 0.4 ? -0.35 : 0, lean: 0 }
@@ -134,10 +139,30 @@ export function road(r: Run, s: State, w: World, key: Required<Input>): void {
     c.dent = 0.3
     say(s, 'jerk', 2, c.at)
   }
+  asked(r, s, c, key)
   title(r, s, c)
   flowers(r, s, c)
   shop(r, s, c)
   if (r.goods?.what === 'piano') slide(r, c.roll + c.steer * 0.05 * Math.abs(c.v))
+}
+
+/** E: once, and he goes faster. Twice, and he stops, and looks at who said it. */
+function asked(r: Run, s: State, c: Car, key: Required<Input>): void {
+  if (!key.squeak) r.squeaks = r.squeaks.map((t) => Math.abs(t))
+  // The last one is below zero as long as the key is down.
+  if (!key.squeak || (r.squeaks.at(-1) ?? 1) < 0 || r.now !== 'road' || !r.team.length) return
+  const last = Math.abs(r.squeaks.at(-1) ?? -999)
+  r.squeaks = [...r.squeaks.slice(-3), -s.tick]
+  if (r.squeaks.length > 1 && s.tick - last < 300 && s.tick - r.heard > 400) {
+    r.heard = s.tick
+    c.push = 0
+    tell(r, s, r.said.includes('heard') ? 'GREG HEARD THAT TOO.' : 'GREG HEARD YOU THE FIRST TIME.')
+    r.said.push('heard')
+    say(s, 'moo', 3, greg(r).at)
+  } else if (s.tick - r.heard > 100) {
+    c.push = Math.max(c.push, 1.6)
+    say(s, 'hya', 2, greg(r).at)
+  }
 }
 
 /** Whatever stands in his way flies out of it, high and to the side: the name of the game, letter by letter. */

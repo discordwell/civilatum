@@ -19,7 +19,7 @@ export const game: Game<Run> = {
   style: '1985',
   begin,
   keep: (r) => ({ best: r.best }),
-  step: (r: Run, s: State, w: World, key: Input) => step(r, s, w, { drive: key.drive ?? 0, lean: key.lean ?? 0, jump: !!key.jump, squeak: !!key.squeak }),
+  step,
   input: pulled,
   draw: (r, sink, s, _w, shot) => draw(r, sink, s, shot),
   hero: (r, sink, s, _w, shot) => hero(r, sink, s, shot),

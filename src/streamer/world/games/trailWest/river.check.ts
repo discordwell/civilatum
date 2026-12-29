@@ -53,8 +53,9 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
           key.jump = eta > 0.24 && eta < 0.7
         }
       }
-      step(w, s, key)
-      game.step(r, s, w, key)
+      const own = game.input!(r, s, w, key)
+      step(w, s, own)
+      game.step(r, s, w, own)
     }
     sums.rounds += r.rounds
     sums.once += r.rounds > 0 ? 1 : 0

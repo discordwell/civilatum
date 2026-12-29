@@ -187,7 +187,7 @@ plan.forEach((k, i) => {
   const input: Input = k === 'bot' ? game.bot(r, s, w) : { drive: has('w') - has('s'), lean: has('d') - has('a'), jump: !!has('_'), squeak: !!has('e') }
   const own = game.input?.(r, s, w, input) ?? input
   step(w, s, own)
-  game.step(r, s, w, input)
+  game.step(r, s, w, own)
   const eye = game.eye!(r, s, w, { at: [0, 0, 0], aim: [0, 0, 0], up: [0, 1, 0], wide: 0.86 })!
   if (i + 1 < Number(start) || (i + 1) % Number(every)) return
   const light = { ...w.map.weather, ...game.look?.(r, s, w)?.weather }

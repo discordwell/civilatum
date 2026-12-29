@@ -70,11 +70,10 @@ function names(r: Run, s: State, shot: Shot, wide: number, high: number, face: n
     const q = shot.see(atIn(pegFrame(f, p, i, 0, r.room), [0, 2.3, 0]) as V3)
     return q ? [{ who: p.who, x: Math.round((q.x / shot.w) * wide), y: Math.round((q.y / shot.h) * high) }] : []
   }).sort((a, b) => b.x - a.x)
-  const top = Math.min(...heads.map((h) => h.y)) - 11
   heads.forEach(({ who, x, y }, k) => {
     const name = nameOf(s, who), c = PAINTS[who % PAINTS.length]!
-    const [left, row] = [Math.max(2, Math.min(face - long(name), x - 3)), top - k * 9]
-    if (row < 12) return
+    const [left, row] = [Math.max(2, Math.min(face - long(name), x - 3)), 13 + (heads.length - 1 - k) * 9]
+    if (y < row + 9) return
     for (let j = row + 8; j < y; j += 2) dot(x, j, c)
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) letters(name, left + a, row + b, (i, j) => dot(i, j, BLACK))
     letters(name, left, row, (i, j) => dot(i, j, c))

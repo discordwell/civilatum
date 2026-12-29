@@ -10,6 +10,7 @@ import { flight } from '../leaps'
 import { drift, TINT, WATER } from '../course'
 import { sagOf } from '../river'
 import type { Ox, Run } from '../run'
+import { HEARD } from '../road'
 import { fatOf, SEAT, seats } from '../tower'
 import { bridge, first, haul, lamp, porch, shopBeside } from './crowd'
 import { daisies, daisyOf } from './daisy'
@@ -48,7 +49,11 @@ function looks(p: OxPose, f: Frame, eye: V3, u: number): void {
 const chew = (now: number, no: number): number => ((now + no * 71) % 400 < 290 ? 0.5 + 0.5 * Math.sin((now + no * 31) / 8) : 0)
 
 /** He on his box. The painter lets him through whatever stands before him, so only he is in here. */
-export const hero = (r: Run, s: Sink, st: State, shot: Shot): void => mouse(s, frameOf(st.ride as Car), st, r, shot)
+export const hero = (r: Run, s: Sink, st: State, shot: Shot): void => {
+  // Under water nobody sees him.
+  const t = r.float.round?.t ?? 0
+  if (t < ROUND.falls - 6 || t > ROUND.under + 12) mouse(s, frameOf(st.ride as Car), st, r, shot)
+}
 
 export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
   const c = st.ride as Car
@@ -165,6 +170,12 @@ function wishes(r: Run, st: State, p: OxPose, f: Frame, eye: V3): void {
     p.nod = -0.25
   }
   if (r.hour >= 12) p.eyes = 0
+  const heard = r.heard ? st.tick - r.heard : 999
+  if (heard < HEARD) {
+    p.ears = 1
+    p.eyes = 1
+    return looks(p, f, eye, ease(heard / 16) * ease((HEARD - heard) / 14))
+  }
   if (r.flower) {
     const { eats, t } = r.flower
     p.ears = 1
