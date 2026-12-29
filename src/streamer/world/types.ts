@@ -486,6 +486,8 @@ export interface Car {
   trick: [flip: number, twirl: number]
   /** The ox's: at 0 he stands still and looks at you. */
   breath: number
+  /** The ox in front of the wagon: how far the pole has turned to the left, how much higher than the wagon he stands on it, and his nose up. Null: a game has its own. ride/ox.ts */
+  ox?: { turn: number; high: number; nod: number } | null
   /** How bent it is from the last knock, 0 to 1, and it springs back. Cardboard bends most. */
   dent: number
   /** 0 whole, 1 all over the place (the bug landingExplodes). */

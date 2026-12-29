@@ -6,6 +6,7 @@ import { at, block, blue, gold, ink, lathe, line, metal, red, tau, teal, white }
 import type { Car, Frame, Shot, Sink, State } from '../types'
 import { cardCar, coveredWagon, familyCar, ox, racer, stuntCar } from '../cast'
 import { CARS } from '../ride/cars'
+import { oxAt } from '../ride/ox'
 import { castPose } from '../ride/stance'
 import { act } from './acts'
 import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
@@ -43,7 +44,9 @@ const PARTS = [1, 2, 3, 4, 5, 6]
 
 /** The car on its springs, and where he sits in it. Wheels that have come off are drawn where they roll. */
 function vehicle(m: Sink, r: Car): Frame {
-  const { f, p } = castPose(r)
+  const { f, p: sprung } = castPose(r)
+  // The shafts of the wagon go with the ox.
+  const p = r.ox ? { ...sprung, swing: r.ox.turn, nod: Math.asin(clamp(r.ox.high / 4.6, -0.6, 0.6)) } : sprung
   const draw = vehicles[r.model]
   // Somebody else draws it: only where he sits.
   if (r.bare) return draw(m, at(f, [0, r.bare.y, 0], 0, r.bare.roll, r.bare.pitch), { ...p, part: 9 }).seat
@@ -68,11 +71,10 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   const top = vehicle(m, r)
   const pace = clamp(Math.abs(r.v) / 14)
   const bounce = Math.abs(Math.sin(t * 11)) * pace
-  if (wagon) {
-    // He pulls round a pole of his own; tired, he stands and looks at you.
-    const k = CARS.wagon, rests = r.bug.rests ? 1 : 0
-    const shaft = at(castPose(r).f, [k.wheels[0][0] + 0.6, 0, 0], -r.steer * k.lock)
-    ox(m, at(shaft, [4.2, 0, 0]), { step: r.wheels[0].turn * 0.36, run: clamp(Math.abs(r.v) / 11), refuse: rests, look: rests * -1.2,
+  if (r.ox) {
+    // Tired, he stands and looks at you.
+    const rests = r.bug.rests ? 1 : 0
+    ox(m, oxAt(r), { step: r.wheels[0].turn * 0.36, run: clamp(Math.abs(r.v) / 11), refuse: rests, look: rests * -1.2,
       chew: 0.5 + 0.5 * Math.sin(t * 7), toss: r.push > 0 ? 1 : 0 })
   }
   // The books are 0.68 high, and cast/ says where their top is.

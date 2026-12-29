@@ -29,11 +29,13 @@ interface CarCam {
   /** Round to the side of a crash: 0 to 1. */
   aside: number
   shake: number
+  /** hugeCar: so much higher than it would stand. */
+  rise: number
   /** cameraStuck: where it has been left. */
   stuck: V3 | null
 }
 const cams = new WeakMap<State, CarCam>()
-const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, stuck: null })
+const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, rise: 0, stuck: null })
 
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
@@ -86,8 +88,9 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const round = m.yaw + mix(side, 1.15, ease(m.aside))
   const back = dir(round), ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
   let at = add(add(m.on, back, -m.back), [0, 1, 0], (up - over * 0.4) * size * (1 + m.lift * 0.35) - m.aside * 0.8)
-  // fallThrough: under the map there is nothing to keep out of.
-  if (!c.bug.hole && !loop) at = clear(w, m.on, at)
+  // fallThrough: under the map there is nothing to keep out of. Beside hugeCar everything is low: it looks over it.
+  if (size > 1) at = above(w, m, at, to)
+  else if (!c.bug.hole && !loop) at = clear(w, m.on, at)
   const near = Math.hypot(...sub(at, m.on))
   let aim = add(add(m.on, ahead, mix(3.4, 0.4, m.aside) * size), [0, 1, 0], (over * 0.45 - m.lift * 2) * size)
   aim = add(aim, right, near * LEFT * (1 - m.aside * 0.4))
@@ -99,15 +102,31 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   return { at, aim, up: lean(at, aim, m.roll), wide }
 }
 
-/** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. Whoever draws loose things asks. */
+/** Farther than this from the eye nothing is in its way, metres. */
+export const ROOM = 20
+/**
+ * What is between the eye and him, or so near to the lens that it would fill the picture, makes itself small: 1, and 0 right in front
+ * of it. Whoever draws loose things asks.
+ */
 export function room(eye: V3, s: State, at: V3, half: V3): number {
-  const a = sub(at, eye)
-  if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 400) return 1
+  const a = sub(at, eye), near = Math.hypot(...a)
+  if (near > ROOM) return 1
   const him = s.fall?.him.at ?? s.ride.at
   const d = sub([him[0], him[1] + 1.4, him[2]], eye)
   const long = Math.hypot(...d) || 1
   const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
-  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.5) / 0.9)
+  const aside = (Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.5) / 0.9
+  return Math.min(ease(aside), ease(near / Math.hypot(...half) / 1.2 - 0.9))
+}
+
+/** As high as it takes to see him past the hill behind him. */
+function above(w: World, m: CarCam, at: V3, to: (a: number, b: number, rate: number) => number): V3 {
+  const from: V3 = [m.on[0], m.on[1] + 6, m.on[2]]
+  let need = 0
+  while (need < 60 && w.solid.ray(from, [at[0], at[1] + need, at[2]])) need += 4
+  m.rise = to(m.rise, need, 5)
+  const y = at[1] + m.rise
+  return [at[0], Math.max(y, (w.solid.under(at[0], y + 40, at[2])?.y ?? -99) + 6), at[2]]
 }
 
 /** Never in the ground and never behind a wall. */

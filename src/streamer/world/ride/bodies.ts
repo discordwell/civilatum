@@ -1,6 +1,7 @@
 import { add, atIn, turned } from '../../deadwatch/ending/mesh'
 import type { Actor, Body, Car, CarModel, Contact, Ground, State, V3, Wheel, World } from '../types'
 import { CARS, frameOf, speedOf } from './cars'
+import { oxShoves } from './ox'
 
 // The bodies of everybody who has a will of his own: ducks in cars, oxen, trampolines, planks that move. `groundAt` and
 // `touching` of ground.ts put these and the still world together, so that wheel, car and loose things ask in one place.
@@ -142,17 +143,17 @@ export function carBody(c: Car, bounce = 0): Body {
   return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, floor: 'metal', v: speedOf(c), bounce }
 }
 
-function carShoves(c: Car): Shover {
+function carShoves(c: Car): Shover[] {
   const f = frameOf(c), { mid, half } = boxOf(c.model)
-  return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass,
-    // It feels them in its springs more than in its speed.
-    pushed([x, , z]) {
-      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw)
-      const along = x * cy - z * sy, aside = x * sy + z * cy
-      c.v += along * 0.8
-      c.side += aside * 0.4
-      c.spin = [c.spin[0] - aside * 0.5, c.spin[1], c.spin[2] + along * 0.35]
-    } }
+  // It feels them in its springs more than in its speed.
+  const pushed = ([x, , z]: V3) => {
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw)
+    const along = x * cy - z * sy, aside = x * sy + z * cy
+    c.v += along * 0.8
+    c.side += aside * 0.4
+    c.spin = [c.spin[0] - aside * 0.5, c.spin[1], c.spin[2] + along * 0.35]
+  }
+  return [{ shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass, pushed }, ...oxShoves(c, pushed)]
 }
 
 function wheelShoves(r: Wheel): Shover[] {
@@ -174,10 +175,10 @@ export function shovers(s: State, near: readonly Near[]): Shover[] {
   const out: Shover[] = []
   if (s.fall) {
     const { him, thing } = s.fall
-    out.push({ shape: 'ball', f: turned(him.at, 0), half: [0.6, 0.6, 0.6], v: him.v, turn: 0, mass: 0.6 })
-    if (s.ride.kind === 'car') out.push(carShoves(s.ride))
+    out.push({ shape: 'ball', f: turned(him.at, 0), half: [0.6, 0.6, 0.6], v: him.v, turn: 0, mass: 0.6, pushed: (by) => { him.v = add(him.v, by) } })
+    if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
     else out.push({ shape: 'ball', f: turned(thing.at, 0), half: [0.9, 0.9, 0.9], v: thing.v, turn: 0, mass: 0.8 })
-  } else if (s.ride.kind === 'car') out.push(carShoves(s.ride))
+  } else if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
   else out.push(...wheelShoves(s.ride))
   for (const { body } of near) {
     if (!body.v || Math.hypot(...body.v) < 0.3) continue

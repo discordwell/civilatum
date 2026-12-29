@@ -4,6 +4,7 @@ import type { Car, Contact, Floor, Ground, Input, V3 } from '../types'
 import type { Near } from './bodies'
 import { flop, fly, LONG } from './carair'
 import { angles, frameOf, G, REST, specOf, speedOf, type CarSpec } from './cars'
+import { oxHull } from './ox'
 
 // A car on four springs. The springs carry it, lean it and throw it about, as real ones do. What it does along the
 // ground does not come out of them but straight from the keys: so it may wobble as it likes and still goes where one steers.
@@ -18,6 +19,8 @@ export const DRIFT = {
 /** How far a slide has got: 0 smoke, 1 orange, 2 white. */
 export const slideOf = (c: Car) => DRIFT.pays.filter((p) => Math.abs(c.drift) >= p.after).length
 
+/** What a trampoline makes of a car, m/s: of one that rolls onto it, at most, and how much its own springs add. */
+const TRAMPOLINE = { least: 7.5, most: 21, own: 1.5 }
 /** On water: its wheels hardly hold it, and paddle it on at this much of its speed. */
 const AFLOAT = { grip: 0.22, fast: 0.36 }
 
@@ -189,9 +192,9 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
     felt.landed = Math.max(0.01, hit)
     c.dent = Math.max(c.dent, clamp(hit / 30))
   }
-  // A trampoline throws it however it gets onto it, a back only when it comes down on it.
+  // A trampoline throws it however it gets onto it, and the more the more spring it has itself; a back only when it comes down on it.
   if (throws > 0.5 || (throws && felt.landed)) {
-    felt.thrown = throws * Math.max(hit, throws > 0.5 ? 7 : 3)
+    felt.thrown = throws > 0.5 ? Math.min(TRAMPOLINE.most, throws * Math.max(hit, TRAMPOLINE.least) * (1 + k.bounce * TRAMPOLINE.own)) : throws * Math.max(hit, 3)
     b.vel = add(b.vel, n, Math.max(0, felt.thrown - dot(b.vel, n)))
   }
   return { n, v, on: on.length, sunk }
@@ -290,12 +293,14 @@ function strike(b: Going, c: Car, k: CarSpec, road: Road, wheels: boolean, felt:
     b.vel = add(b.vel, d, j)
     for (const i of [0, 1, 2]) w[i] += (by[i] / lazy[i]) * j * tame[i]
   }
-  const hits = k.hull.flatMap(([x, y, z, r]) => road.touch(add(b.mid, dirIn(f, [x, y - k.heavy, z])), r).map((t) => {
+  const touches = ([x, y, z, r]: CarSpec['hull'][number]) => road.touch(add(b.mid, dirIn(f, [x, y - k.heavy, z])), r)
+  // The ox walks: only what stands in his way is felt.
+  const hits = [...k.hull.flatMap(touches), ...oxHull(c).flatMap(touches).filter((t) => Math.abs(t.n[1]) < 0.6)].map((t) => {
     const arm = sub(t.at, b.mid), by = twists(arm, t.n)
     // Somebody who drives too gives way, the more the lighter he is.
     const other = t.who?.body
     return { ...t, arm, by, light: light(by) * (other?.mass ? other.mass / (other.mass + k.mass) : other?.v ? 0.55 : 1), back: 0, sum: 0 }
-  }))
+  })
   if (!hits.length) return false
   const slides = (t: (typeof hits)[0]) => sub(add(b.vel, cross(dirIn(f, w), t.arm)), t.who?.body.v ?? STILL)
   let out: V3 = [0, 0, 0], lying = false
