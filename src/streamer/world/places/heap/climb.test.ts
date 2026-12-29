@@ -12,6 +12,8 @@ import { createWorldTest, stepWorldTest } from '../../../builds/worldGame'
 import { createGame, dispatch } from '../../../sim/core'
 import { buildTo, carried } from '../../../sim/systems/build'
 import { climbFrom, climbOf, partOf, PARTS } from './gate'
+import { ACTS } from './way/acts'
+import { beside, locate } from './way/route'
 
 // Esc and midnight had put him back at the foot of the mountain, a minute's ride before the gap he was at (2026-12-29).
 test('he goes on with the climb in the part of it he had got to, and the parts he gets behind him count', () => {
@@ -41,10 +43,17 @@ test('he goes on with the climb in the part of it he had got to, and the parts h
   const again = begin(JSON.parse(JSON.stringify(game.keep!(s.game as Rules, s))))
   play(again, 120, 0)
   expect(climbOf(again)!.x).toBeCloseTo(PARTS[2], 0)
+  // And so he does on the road up to it: 100 s of a newcomer's were gone at midnight (2026-12-29).
+  const up = begin()
+  const at = beside(120, 0, 0.4)
+  Object.assign(up.ride, { at, yaw: locate(at)!.yaw })
+  play(up, 90, 0)
+  const next = begin(JSON.parse(JSON.stringify(game.keep!(up.game as Rules, up))))
+  expect(locate(next.ride.at)!.d).toBeCloseTo(ACTS[2]!.from - 2.4, 0)
 })
 
 // The world was never told that it had been reported: the menu stood there until Escape ended the playtest (2026-12-29).
-test.each([['on the island', 0], ['in the climb', 3]])('the menu without a way out is gone once it is reported, %s', (_, part) => {
+test.each([['on the island', undefined], ['in the climb', 3]])('the menu without a way out is gone once it is reported, %s', (_, part) => {
   const g = { game, w: buildNow(island), create, step }
   const input = { tier: 8, seed: 5, bugs: ['pauseSoftlock'], memory: { seen: ['plate'], brought: [], part } } as PlaytestInput
   const s = createWorldTest(buildOfTier(8), input, g)
