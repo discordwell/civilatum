@@ -206,7 +206,8 @@ and the face keys stay. In a stream's first seconds, while interest is held, it 
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
 why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
 it, and how many stream hours of play that is; never while interest falls. `sim/systems/audience/why.ts` reads the reason off the factors above;
-`ui/live/WhyLine.tsx` words it.
+`ui/live/WhyLine.tsx` words it. What lifts interest stands beside the number itself: the points of what he has just done ("+2 you answered"), or, while it climbs, what has
+grown most in the last seconds ("▲ you talk"; `ui/live/lift.ts`).
 
 Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
 look at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
@@ -547,7 +548,7 @@ five lanes, and take no notice of you. On a spring over each head stands how man
 number and the way he swims say who gets out next, and at which end; and one can shoot him before: one hit is enough for most of them there, he goes under, and then his legs come up. What misses makes a splash, and a big one's
 shotgun drifts to the edge. In a
 match's last round the pool fills until as many swim as the lanes hold and one of them is past the middle. Then there is a whistle, every number is
-0, and everybody climbs out at once over the edge that is nearest. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+0, and everybody climbs out at once over the edge that is nearest. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck. It is made of rubber.
 A loss there is danced on the edge of the pool in bathing suits, and in it upside down. After a win in the office or the baths Dot's tram
 stands at that stop, with everybody from there in its windows: she takes them home.
 
