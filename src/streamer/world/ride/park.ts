@@ -1,4 +1,5 @@
 import { Sink, atIn, box, hex, mul, tube, turned, unit, type Ring } from '../../deadwatch/ending/mesh'
+import { sky } from '../isle/sky'
 import { STUFF } from '../types'
 import type { MapDef, Paint, Place, Rail, RGB, Site, V3 } from '../types'
 
@@ -289,6 +290,7 @@ const place: Place = {
       part(site)
       yield
     }
+    site.actor(sky)
     site.water({ id: 'pond', y: POND.y, inside: (x, z) => Math.hypot(x - POND.x, z - POND.z) < POND.r + 2 })
     for (const [name, x, z, yaw, y] of SPOTS) site.spot(name, x, z, yaw, y)
     site.way({ id: 'course', loop: true, points: COURSE.map(([x, z]) => [x, 0, z]) })

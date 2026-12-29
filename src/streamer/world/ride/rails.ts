@@ -95,6 +95,18 @@ export function middleOf(l: Line): V3 {
 
 export const railOf = (w: World, id: string): Rail | undefined => w.rails.find((r) => r.id === id)
 
+/** Puts him on a rail at once, wherever he is: for a door in a storm, or a hand that lifts him. */
+export function board(w: World, s: State, id: string, v = 6, back = false): void {
+  const r = railOf(w, id)
+  if (!r) return
+  const l = lineOf(r)
+  const p = onLine(l, back ? l.long : 0).at
+  const { at } = s.ride
+  s.fall = null
+  s.rail = { id, along: back ? l.long : 0, v, back, since: s.tick, off: [at[0] - p[0], at[1] - p[1], at[2] - p[2]] }
+  say(s, 'rail', 3, at, 1, id)
+}
+
 /** Is he at the beginning of one, and going its way? Cars ask too. */
 export function mount(w: World, s: State, ride: { at: V3; yaw: number; v: number; vy: number }): boolean {
   for (const r of w.rails) {

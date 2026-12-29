@@ -200,8 +200,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     return run.current
   }
   const own = (wd: World, s: State, wide: number): Eye => {
-    const from = eyeOf(wd, s, wide)
-    return game?.eye?.(s.game, s, wd, from) ?? from
+    return eyeOf(wd, s, wide, false, game?.eye && ((from) => game.eye!(s.game, s, wd, from)))
   }
   const eye = (wd: World, s: State, wide: number): Eye =>
     seen.current === 'behind' ? own(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
