@@ -12,6 +12,7 @@ import type { GameState } from '../../../sim/types'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
+import { sayLine, typedText } from '../../say'
 import { act, getState } from '../../store'
 
 export const SOURCE_NAME: Record<DealSource, string> = {
@@ -56,7 +57,9 @@ function nextKey(s: GameState, ad: AdRead): string | null {
   if (ad.mustLookHappy && !smiling(s)) return s.senses.config.camera ? null : '='
   if (readToSay(s) !== ad) return null
   if (game) return s.chat.ask || openLine(s) ? null : 'T'
-  return s.desk.focus === 'chat' ? '↵' : keyCap('chat')
+  if (s.desk.focus !== 'chat') return keyCap('chat')
+  // Enter says what stands in the Say box. A name he shouts out there is not the ad, and two caps with an Enter are one too many.
+  return typedText() === '' && sayLine(s)?.text === MAIL_BY_ID[ad.def]!.slogan ? '↵' : null
 }
 
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
@@ -89,6 +92,8 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
         className={`sm-deal${live ? ' go' : ''}`}
         data-deal="adRead"
         data-reading={deal.reading || undefined}
+        // Without the keys: with them the Say box opens, the line slides up from under the pointer, and the click lands on nothing (a stranger, 2026-12-29).
+        data-keeps-keys
         onClick={live && !saying ? () => readIt(deal) : undefined}
         title={live ? AD_TEXT.tip : undefined}
       >
