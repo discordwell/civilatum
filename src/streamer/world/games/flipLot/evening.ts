@@ -34,7 +34,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
-    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, waits: 0, told: 0, idle: 0, rests: 0, near: 0, out: 0, look: 0,
+    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, waits: 0, told: 0, idle: 0, rests: 0, over: 0, near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, hangs: { x: 0, y: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
@@ -67,12 +67,12 @@ function wake(r: Evening, s: State): void {
 /** Ticks without a key after which the canvas sends him on; but not if he has to get up to the moon on it. */
 const IDLE = 14 * 60
 export const sentOn = (r: Evening): boolean => r.idle > IDLE && (r.wish !== 'moon' || r.seen)
-/** The sun is on the sea, and his last go is over: the car stops by itself, and when it stands they come. So nobody is behind the rim by then. */
-const done = (r: Evening): boolean => !r.left && !r.go
-/** On a slope it rolls: down to where it is flat. */
+/** The longest it may take until the car stands, in ticks: on ice, or with the wheels off. */
+const ROLLS = 8 * 60
+/** The car stops by itself. On a slope it rolls: down to where it is flat. */
 function brakes(s: State, w: World, c: Car): number {
   if (s.fall || c.air || Math.abs(c.v) < 0.6 || (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.n[1] ?? 0) < 0.97) return 0
-  return -Math.sign(c.v)
+  return -Math.sign(c.v) * (has(s, 'reverseOnly') ? -1 : 1)
 }
 
 /** One does not write on what is written on: as long as the name of a go is in the picture the board has its blind down, and then one sees what is new on it. */
@@ -89,7 +89,7 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
   if (r.phase === 'title') return key
   r.idle = pushes(key) ? 0 : r.idle + 1
   key = twisted(s, key)
-  if (r.phase !== 'play' || done(r)) return { drive: brakes(s, w, c) }
+  if (r.phase !== 'play' || r.over) return { drive: brakes(s, w, c) }
   // The first second it goes by itself.
   if (r.phase === 'play' && !r.round && r.t < 50 && !key.drive) key = { ...key, drive: 1 }
   // Whoever only watches is sent on by the canvas in the end, or he sees nothing else.
@@ -165,7 +165,9 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   if (r.phase === 'play') {
     if (r.left > 0) r.left--
     if (r.total >= r.target && r.seen) r.left = Math.min(r.left, EVENING.rest * 60)
-    if (done(r) && !r.show && !s.fall && r.rests > 24) Object.assign(r, { phase: 'verdict', t: 0, waits: 0 })
+    // The sun is on the sea and his last go is over: from now on nothing counts, and when the car stands they come. So nobody is behind the rim by then.
+    if (r.over || (!r.left && !r.go)) r.over++
+    if (r.over && !r.show && !s.fall && (r.rests > 24 || (r.over > ROLLS && !c.air && edge(c.at[0], c.at[2]) < 0))) Object.assign(r, { phase: 'verdict', t: 0, waits: 0 })
   } else verdict(r, s, w)
   if (r.sinks.length) sink(r, s)
   lead(r, s, w)

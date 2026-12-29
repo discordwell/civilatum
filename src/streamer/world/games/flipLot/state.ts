@@ -75,6 +75,8 @@ export interface Evening {
   /** Ticks without a key; and how long the car has stood still. */
   idle: number
   rests: number
+  /** Ticks since the last go of the evening was over, 0 before. */
+  over: number
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
   /** The eye has gone after him alone: 0 to 1, and which way it looks. */

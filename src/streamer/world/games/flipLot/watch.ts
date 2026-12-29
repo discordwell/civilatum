@@ -36,7 +36,7 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
   const fall = flying(s)
   // It waits until he is out of it.
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fetched') && r.last && r.last.name.includes('BUCKET')) moveOn(r, s)
-  if (!r.go && r.phase === 'play' && (s.fall ? fall : c.air > 14 || s.rail || s.held)) started(r, s)
+  if (!r.go && r.phase === 'play' && !r.over && (s.fall ? fall : c.air > 14 || s.rail || s.held)) started(r, s)
   const g = r.go
   if (g) {
     const did = (what: Did) => go.did(g, what, s.tick)

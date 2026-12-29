@@ -139,7 +139,7 @@ export function verdict(r: Evening, s: State, w: World): void {
     if (r.t === 50) for (const d of ducks) Object.assign(d, { toUp: 0, toTurn: 0 })
     if (r.t < BACK) return
     r.round++
-    Object.assign(r, { phase: 'play', t: 0, left: EVENING.long * 60, total: 0, target: targetOf(r.level, r.round), last: null })
+    Object.assign(r, { phase: 'play', t: 0, left: EVENING.long * 60, over: 0, total: 0, target: targetOf(r.level, r.round), last: null })
     comeUp(r, s)
     setUp(r, s)
     me.back = null
