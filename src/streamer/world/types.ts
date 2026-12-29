@@ -290,10 +290,9 @@ export interface HatSpot {
 }
 
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
- * seconds. Null: not now. `shape`: how much wider than high the picture is. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number }
- * seconds. Null: not now. `clear`: only while nothing stands between it and him; where something does, his own eye is there at once. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number; clear?: boolean }
+ * seconds. Null: not now. `shape`: how much wider than high the picture is. `clear`: only while nothing stands between it and him;
+ * where something does, his own eye is there at once. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
