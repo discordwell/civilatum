@@ -5,7 +5,7 @@ import { title } from '../../signs'
 import { STUFF, type Prop, type Site } from '../../types'
 import { anvil, barrel, piano } from './draw/goods'
 import { letters, long } from './letters'
-import { drift, TINT, GATE, land, PLATE, river, SHEDS } from './course'
+import { drift, TINT, GATE, land, PLATE, river, SHEDS, SIGN } from './course'
 import type { Round } from './rounds'
 import type { Goods } from './run'
 
@@ -62,7 +62,7 @@ const SELLS: Record<Goods, { text: string; dot: number; roof: RGB; draw(): Sink 
 export function* town(site: Site, round: Round, level: number): Generator<void, void, void> {
   title(site, 'TRAIL WEST', 'dots', { x: 254, z: 0, yaw: -0.24, high: 5.2 })
   // Rounds are updates, and an update is announced.
-  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 6.6, c: TINT.rose }), { seen: 500 })
+  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 6.6, c: TINT.white }), { seen: 500 })
   yield
   // Two sheds, and between them the porch.
   for (const [i, z] of SHEDS.z.entries()) {
@@ -87,7 +87,7 @@ export function* town(site: Site, round: Round, level: number): Generator<void, 
     plate(s, at(g, [0, 0, 0]), ['FORT', 'SUNDOWN'], 0.21, { foot: 5.7, c: TINT.yellow, legs: false })
   }, { seen: 900 })
   site.draw((s) => gateSolid(s, g), { solid: 'only', floor: 'wood' })
-  site.draw((s) => plate(s, turned([PLATE.x - 6, PLATE.y, PLATE.z], 0), ['THE WEST'], 0.2, { foot: 2.2 }), { seen: 500 })
+  site.draw((s) => plate(s, turned([SIGN.x, PLATE.y, SIGN.z], -0.95), ['THE WEST'], 0.26, { foot: 3.6 }), { seen: 500 })
   const bank = river.at(river.near(56, -4).d, -17)
   site.draw((s) => plate(s, turned([bank.x + 2, land(bank.x + 2, bank.z), bank.z], 0.35), ['OXEN DO', 'NOT SWIM.'], 0.13, { foot: 1.5 }), { seen: 260 })
   yield

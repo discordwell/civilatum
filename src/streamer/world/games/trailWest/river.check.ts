@@ -66,5 +66,6 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
     if (!r.float.d || !Number.isFinite(s.ride.at[0]) || r.now === 'floats') sums.bad++
   }
   const k = (v: number) => (v / trips).toFixed(1).padStart(5)
-  console.log(`round ${level + 1} ${name.padEnd(9)} goes round ${k(sums.rounds)} a trip, ${(100 * sums.once / trips).toFixed(0).padStart(3)}% at least once   oxen at most ${k(sums.most)}, ashore ${k(sums.ashore)}   pegs ${k(sums.pegs)}   ${k(sums.sec)} s${sums.bad ? `   STUCK ${sums.bad}` : ''}`)
+  console.log(`round ${level + 1} ${name.padEnd(9)} goes round ${k(sums.rounds)} a trip, ${(100 * sums.once / trips).toFixed(0).padStart(3)}% at least once   `
+    + `oxen at most ${k(sums.most)}, ashore ${k(sums.ashore)}   pegs ${k(sums.pegs)}   ${k(sums.sec)} s${sums.bad ? `   STUCK ${sums.bad}` : ''}`)
 }

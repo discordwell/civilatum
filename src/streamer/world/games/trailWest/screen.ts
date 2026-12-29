@@ -83,7 +83,8 @@ function names(r: Run, s: State, shot: Shot, wide: number, high: number, face: n
 }
 
 /** At the end: a line every 0.4 s, and then nothing more. */
-function list(r: Run, s: State, wide: number, box: (x0: number, y0: number, x1: number, y1: number, c: number) => void, write: (text: string, x: number, y: number, c: number) => void): void {
+function list(r: Run, s: State, wide: number, box: (x0: number, y0: number, x1: number, y1: number, c: number) => void,
+  write: (text: string, x: number, y: number, c: number) => void): void {
   const n = r.list.filter((l) => l.tick <= s.tick).length
   if (!n) return
   const room = Math.max(...r.list.map((l) => long(l.text))) + 10

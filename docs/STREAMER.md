@@ -380,7 +380,7 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
-| Trail West | Take the wagon west, three stops. It looks like 1985. |
+| Trail West | Take the wagon west behind an ox called Greg. At the river there is no bridge: Greg gets on the roof, and every other ox on the way gets on him. A and D send four viewers from side to side to keep it all upright, E calls another ox, Space ducks. It looks like 1985. Each time he arrives there is an update with more oxen. |
 | CAR GAME (1) | Drive to the green thing. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |

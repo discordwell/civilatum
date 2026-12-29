@@ -6,7 +6,8 @@ import type { Round } from './rounds'
 export interface Ox {
   /** He is the so-manieth to get on; 1 is Greg. */
   no: number
-  /** `pulls`: in front of the wagon. `waits`: at the bank or in the river. `leaps`: on his way. `rides`: in the tower. `dry`: left behind, and looks after you. `bridge`: he has taken the bridge. */
+  /** `pulls`: in front of the wagon. `waits`: at the bank or in the river. `leaps`: on his way. `rides`: in the tower.
+   * `dry`: left behind, and looks after you. `bridge`: he has taken the bridge. */
   where: 'pulls' | 'waits' | 'leaps' | 'rides' | 'dry' | 'bridge'
   at: V3
   yaw: number
