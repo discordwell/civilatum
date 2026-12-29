@@ -2,10 +2,12 @@ import { atIn, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/me
 import { clamp, ease } from '../../../roll/math'
 import { at, block, honey, lathe, line, puff } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
-import { board, write } from '../../signs'
+import { sign, write } from '../../signs'
 import type { Actor, Body, Frame, Site, State } from '../../types'
 import { BUCKETS, F, SEESAW, SEESAWS } from './plan'
-import { C, slab } from './shapes'
+import { C } from './shapes'
+
+export { BIGPIN, pinsDown, standPins } from './pins'
 
 // Three seesaws in a row, a bucket to land in, and a cardboard moon on a string.
 
@@ -167,6 +169,5 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  site.put(board('NOT A RAMP', 'card', { seed: 3 }), SEESAWS[0].x - 8.4, SEESAW.z + 1.9, { yaw: 2.9 })
-  void slab
+  sign(site, 'NOT A RAMP', 'card', SEESAWS[0].x - 8.4, SEESAW.z + 1.9, { yaw: 2.9, seed: 3 })
 }

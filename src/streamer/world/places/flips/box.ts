@@ -64,8 +64,9 @@ function mark(s: Sink, o: ReturnType<typeof turned>, a: number, r: number, text:
   write(s, at(o, [Math.cos(a) * r, Math.sin(a) * r, 0.07]), text, { high, colour: INK, middle: true })
 }
 
-export function setBox(site: Site): void {
+export function setBox(site: Site, later: boolean): void {
   site.actor(box)
+  if (!later) return
   // On top of it sits somebody who wants to be a jury. A bump shakes it down onto whoever it was, or he stops beside it.
   const since = (s: State): number => s.tick - ((s.cast[box.id] as BoxState | undefined)?.hit ?? -999)
   duckling(site, 'flips', BOX.x, BOX.z, -Math.PI / 2, {
