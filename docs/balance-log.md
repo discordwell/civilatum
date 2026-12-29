@@ -48,6 +48,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: one could let go of all keys and win the traffic light; a crooked landing behind the gap cost 5.5 s.
 - **Expect**: a tap on S now and then. Whoever does nothing has rolled off the zebra before all five are there.
 - **Measured**: hands off he is off the zebra after 19 to 24 s, the light turns green after 28; with a few taps it is his after 29 s, nobody fell. A fall after the gap takes 3.1 s, was 5.5.
+## 2026-12-29: the cheese in the open: falls, the log, the fan
+
+- **What**: a fall ends after 6 s at the latest (`ride/fall.ts` `end` 12 -> 5.3 and `late` 3.6, new); a plain one 2.2 -> 2.35 s, because he heaves the cheese up now
+  (`heave` 0.26 -> 0.36, `hop` 0.2 -> 0.27). On the log in deep water whoever pedals and does nothing else is thrown after 4 to 5 s (`SEA.rolls` 2.8, `rocks` 21, `calms` 0.7, all new).
+  The fan of the park blows 18 m/s and not 9.
+- **Why**: a cheese that had rolled away kept him waiting for 12 s; the pond and the fan did nothing one could feel.
+- **Expect**: nobody waits for his cheese. Who holds W across a pond falls in and gets his ring; letting go for a moment, or steering against it, keeps him dry.
+- **Measured**: beginner 2.4 falls a minute on the park's course, average 1.5, as before. The pond with W alone: in it 12 times of 12; letting go or steering: 0 of 12. Past the fan he leans 0.28 at most (0.13).
 
 ## 2026-12-28: games with no end, on the open world's engine
 

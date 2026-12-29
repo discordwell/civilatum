@@ -12,7 +12,7 @@ import type { Rest } from './rest'
 import { DRIVE, DT, FEEL, FLOOR, G, LEAN, SEA, TURN, WHEEL, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against } from './walls'
-import { climbOut, drift, swim } from './water'
+import { climbOut, drift, spilled, swim } from './water'
 
 // The cheese under him. It leans the way his weight goes and turns the way it leans; speed holds it up. Everything that
 // happens to him begins here: with a key, or with the ground. Leaving the ground and coming back to it is in leap.ts.
@@ -140,6 +140,9 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
 function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number): boolean {
   const f = feel(s)
   const edge = edgeOf(s, r)
+  // A log one runs on without ever steadying it rolls faster and faster.
+  const pedals = key.drive !== 0 && r.wet > 0.7 && !r.ring
+  if (pedals || r.log) r.log = clamp((r.log ?? 0) + (pedals ? DT / SEA.rolls : -DT / SEA.calms)) || undefined
   const out = Math.sign(r.lean) || 1
   const far = Math.abs(r.lean)
   const alone = Math.abs(key.lean) < 0.1
@@ -161,6 +164,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     // Standing he pedals to stay on, and one sees it.
     const t = s.tick * DT + (s.seed % 89)
     push += (byV(LEAN.unrest, r.v) + r.wet * 1.4) * f.wobble * (Math.sin(t * 2.6) * 0.6 + Math.sin(t * 4.3 + 1) * 0.4)
+    if (r.log) push += SEA.rocks * r.log * r.log * f.wobble * Math.sin(t * 2.3)
     push += shake * clamp(Math.abs(r.v) / 8, 0, 1.4) * f.wobble * (roll(s) * 2 - 1) * 3
     push += r.lip * 0.7
     r.leanV += (push - (LEAN.damp / f.weight / (1 + 0.3 * heavy(s))) * r.leanV) * DT
@@ -237,7 +241,7 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], here: Rest 
   if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * DT - G * DT * DT - WHEEL.stick)) {
     // Nothing under it any more: it goes on the way it was going.
     r.air = 1
-    r.carried = here?.who ? carries(here.who, r.at) : null
+    r.carried = here?.who ? carries(here.who, r.at) : spilled(w, r)
     r.v /= Math.sqrt(1 + (here?.slope ?? 0) ** 2)
     r.vy = clamp(r.vy, -12, 9)
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
