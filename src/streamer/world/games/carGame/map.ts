@@ -60,7 +60,7 @@ function lay(site: Site, p: Plan) {
   }
   for (const pool of p.pools) {
     bridge(site, pool)
-    site.actor(poolActor(pool, (s) => (s.game as Rules | null)?.wet ?? 0, (s) => { if (s.game) (s.game as Rules).bitten = s.tick }))
+    site.actor(poolActor(pool, (s) => prey(s.game as Rules | null), (s) => { if (s.game) (s.game as Rules).bitten = s.tick }))
   }
   if (p.holes.length) site.draw((s) => p.holes.forEach(({ at, r }, k) => {
     const n = 26
@@ -90,6 +90,9 @@ function lay(site: Site, p: Plan) {
   })
   site.spot('start', START.at[0], START.at[2], START.yaw, PLATE.top)
 }
+
+/** On the bridge it cannot have him. */
+const prey = (r: Rules | null): number => (r && r.dry < 0.2 ? r.wet : 0)
 
 const maps = new Map<number, MapDef>()
 export function mapOf(round: number): MapDef {

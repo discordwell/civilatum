@@ -161,7 +161,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   const awake: Loose[] = []
   for (const l of s.loose) {
     moved.set(l.i, l)
-    if (l.quiet < SLEEPS) awake.push(l)
+    if (l.quiet < SLEEPS && !l.held) awake.push(l)
   }
   const movers = shovers(s, near)
   const stands = near.filter(({ body }) => !body.v)
@@ -179,7 +179,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   const rest: number[] = []
   for (let i = 0; i < n; i++) {
     const l = moved.get(i)
-    if (l && l.quiet < SLEEPS) continue
+    if (l && (l.held || l.quiet < SLEEPS)) continue
     const at = l?.at ?? w.loose[i].at, r = far[i]
     if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
   }
@@ -253,7 +253,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
     if (!what[k]) continue
     const kind = w.loose[what[k]!.i].kind
     const [x, y, z] = kind.half
-    const drag = kind.drag ?? Math.min(1.5, (0.035 * (x * y + y * z + x * z)) / kind.mass)
+    const drag = Math.min(1.5, (0.035 * (x * y + y * z + x * z)) / kind.mass)
     const v = Math.hypot(V[k * 3], V[k * 3 + 1], V[k * 3 + 2])
     const less = 1 - clamp(drag * v * DT, 0, 0.5)
     for (let j = 0; j < 3; j++) V[k * 3 + j] *= less
@@ -330,6 +330,7 @@ function tidy(w: World, s: State) {
   const near = (at: V3) => Math.hypot(at[0] - me[0], at[2] - me[2]) < UNSEEN
   s.loose = s.loose.filter((l) => {
     const { kind, at } = w.loose[l.i]
+    if (l.held) return true
     if (l.at[1] < -80) return false
     return !kind.back || l.quiet < SLEEPS || near(l.at) || near(at) || (l.quiet += 30) < kind.back * 60
   })

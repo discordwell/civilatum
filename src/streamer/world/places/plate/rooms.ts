@@ -47,6 +47,7 @@ export function wall(site: Site, x: number, z: number, yaw: number, { wide = 10,
 
 export interface Cloth { id: string; x0: number; x1: number; z0: number; z1: number; y?: number }
 export const sea: RGB = hex(0x3f8fe6)
+const foam: RGB = hex(0xcfe6fb)
 /** How high the cloth lies there, now: somebody shakes it at one end. */
 export const wave = (c: Cloth, x: number, z: number, t: number): number => {
   const edge = Math.min(1, (x - c.x0) / 1.5, (c.x1 - x) / 1.5, (z - c.z0) / 1.2, (c.z1 - z) / 1.2)
@@ -75,18 +76,20 @@ function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
     return [x, y + wave(c, x, z, t), z]
   }
   s.room(nx * nz * 6)
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const [a, b, d, e] = [p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j)]
-    const [dx, dz] = [(e[1] - a[1]) * (nx / (c.x1 - c.x0)), (b[1] - a[1]) * (nz / (c.z1 - c.z0))]
+  const put = (i: number, j: number): void => {
+    const q = p(i, j)
+    const e = 0.3
+    const [dx, dz] = [(wave(c, q[0] + e, q[2], t) - wave(c, q[0] - e, q[2], t)) / (2 * e), (wave(c, q[0], q[2] + e, t) - wave(c, q[0], q[2] - e, t)) / (2 * e)]
     const k = Math.hypot(dx, 1, dz)
-    const hem = j === 0 || j === nz - 1 || i === 0 || i === nx - 1
-    const tint = hem ? mix3(sea, [1, 1, 1], 0.35) : mix3(sea, [1, 1, 1], Math.max(0, (a[1] - y - 0.17) * 1.2))
-    s.quad(a, b, d, e, [-dx / k, 1 / k, -dz / k], tint, STUFF.cloth)
+    // A white hem all round, and lighter where it bulges.
+    const hem = i * j === 0 || i === nx || j === nz
+    s.corner(q[0], q[1], q[2], -dx / k, 1 / k, -dz / k, hem ? foam : mix3(sea, foam, Math.max(0, (q[1] - y - 0.17) * 1.6)), STUFF.cloth)
   }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b)
   // The word lies on it and goes up and down with it.
   const from = s.n
   word(s, { o: [(c.x0 + c.x1) / 2, 0, (c.z0 + c.z1) / 2], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, text, Math.min(4, (c.z1 - c.z0) * 0.5), hex(0x123a78))
-  for (let i = from; i < s.n; i += 10) s.data[i + 1] = y + 0.03 + wave(c, s.data[i], s.data[i + 2], t)
+  for (let i = from; i < s.n; i += 10) s.data[i + 1] = y + 0.07 + wave(c, s.data[i], s.data[i + 2], t)
 }
 
 // ---- the town

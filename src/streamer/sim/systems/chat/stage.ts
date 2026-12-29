@@ -72,7 +72,7 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
   const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
   const how = t.goalReached ? made : (ends[t.ended] ?? short)
-  const vars = { n, need: Math.round(t.progress.need), unit: UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
+  const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)
   return {

@@ -1,0 +1,63 @@
+.things-room {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #281c32;
+  color: #fff4d9;
+  font: 750 clamp(13px, 1.1vw, 16px)/1.25 system-ui, sans-serif;
+}
+.things-room header, .things-room header div, .things-room nav, .things-room footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.things-room header, .things-room footer { padding: 0.85em 2vw; flex-wrap: wrap }
+.things-room strong {
+  font: italic 1000 1.8em/1 system-ui;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+  color: #ffcd3c;
+  text-shadow: 0 0.095em #b9362b;
+  transform: rotate(-3deg);
+}
+.things-room button, .things-room select {
+  background: #47334e;
+  color: inherit;
+  border: none;
+  border-radius: 0.6em;
+  padding: 0 0.9em;
+  cursor: pointer;
+  font: inherit;
+  height: 2.45em;
+}
+.things-room nav button { border-radius: 50%; font-size: 1.6em; height: 1.53em; width: 1.53em; padding: 0 }
+.things-room select { color: #281c32; background: #fff4d9; width: min(15em, 60vw) }
+.things-room button:hover, .things-room button[aria-pressed=true] { background: #ffcb30; color: #281c32 }
+.things-room footer { justify-content: center }
+.things-room footer span { margin-left: 1em; font-variant-numeric: tabular-nums }
+.things-room article { overflow-y: auto }
+.things-room article div { position: relative; height: 100% }
+.things-room canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
+.things-room .things-shelf canvas { cursor: default; touch-action: auto; position: sticky; top: 0 }
+.things-room canvas:active { cursor: grabbing }
+.things-room section { display: grid; position: absolute; inset: 0 }
+.things-room section button {
+  background: transparent;
+  color: #352439;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  border-radius: 0;
+  height: auto;
+  display: grid;
+  place-content: end center;
+  padding: 0 0 10px;
+  box-shadow: inset 0 -3px #37829b45, inset 0 -6px #fffae588;
+}
+.things-room section button:is(:hover, :focus-visible) { background: #fff7cb80; box-shadow: inset 0 -6px #ffbc29 }
+@media (max-width: 810px) {
+  .things-room header { justify-content: center }
+  .things-room strong { display: none }
+}

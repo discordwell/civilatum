@@ -5,6 +5,7 @@ import { roll } from './dice'
 import { beginFall } from './fall'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
+import { pull } from './pull'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
@@ -77,7 +78,7 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
   let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
-  if (Math.abs(key.lean) < 0.1) turn += settle(r, on)
+  if (Math.abs(key.lean) < 0.1) turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
   heading(r, turn, floor.grip)
   r.side = (r.side - gravity(s) * on.cross * (1 - floor.grip) * DT) * Math.exp(-floor.grip * 12 * DT)
   r.floor = on.floor

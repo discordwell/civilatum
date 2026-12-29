@@ -1,19 +1,10 @@
 import { memo } from 'react'
+import { FLIP as letters } from '../../world/signs/flip'
 import { out, progress, Wash, type Frame } from './frame'
 
 const plum = '#260f40'
 const purple = '#562061'
 const lemon = '#fff490'
-const letters = [
-  'M-7 -9L92 0L86 34L34 31V54L78 57L71 89L36 86L38 137L4 147Z',
-  'M0 0L43 -7L38 98L78 94L84 131L-5 142Z',
-  'M-3 3L43 -2L40 132L5 140Z',
-  'M0 0Q104 -23 93 48Q89 95 38 97L40 135L2 142ZM37 29V66Q58 63 57 44Q58 28 37 29Z',
-  'M-6 -9H40V102L79 93L89 132L3 138Z',
-  'M-3 69Q-4 -4 49 -4Q102 -4 99 68Q100 139 46 139Q-5 142 -3 69ZM36 66Q35 104 47 104Q61 104 60 67'
-    + 'Q60 30 49 30Q37 29 36 66Z',
-  'M-7 4L103 -11L101 32L65 36L70 143L25 136L28 39L-4 43Z',
-]
 const layout = [[0, 1, -6], [93, -3, 1], [183, 1, -4], [246, -6, 1], [385, 1, -4], [473, -3, 2], [580, 1, 4]]
 
 const Lot = memo(function Lot({ id }: { id: string }) {

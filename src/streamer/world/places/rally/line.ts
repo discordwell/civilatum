@@ -5,15 +5,16 @@ import type { Spot, V3 } from '../../types'
 
 /** The corners, in the order they are driven: x, z, radius, and how far the road leans into the bend, in degrees. */
 const CORNERS: readonly (readonly [x: number, z: number, r: number, bank: number])[] = [
-  [206.4, 14.1, 27.6, 7], [252.5, 25.1, 27.6, 0], [237.6, 196, 27, 8], [295, 195.5, 27, 8], [295, 83, 22, 0], [199, 136, 18, 0], [219, 167, 20, 0],
+  [206.4, 14.1, 27.6, 7], [252.5, 25.1, 27.6, 0], [237.6, 196, 27, 8], [295, 195.5, 27, 8], [295, 83, 26, 0], [199, 136, 18, 0], [219, 167, 20, 0],
   [195, 200, 28, 12], [138.6, 181, 28, 12],
 ]
 const GATE: readonly [number, number] = [172.6, 97.9]
 
 /** [s, height]. Between them it goes straight, and every corner is rounded. */
 const HIGH: readonly (readonly [number, number])[] = [
-  [0, 6], [40, 6.5], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [400, 6.2], [440, 4.9],
-  [465, 3.2], [499, 3.6], [530, 4.6], [562, 5.4], [610, 6.2], [653, 6],
+  // At the zebra (10) it is as high as the way that comes in there.
+  [0, 6.6], [4, 7.05], [16, 7.05], [34, 6.7], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [395, 6.2], [436, 4.9],
+  [460, 3.2], [494, 3.6], [525, 4.6], [557, 5.4], [605, 6.2], [648, 6], [690, 6.1],
 ]
 /** The giant cone: its mouth and its tip along the road. */
 export const TUNNEL = { mouth: 148, tip: 188 } as const
@@ -60,19 +61,35 @@ const straightTo = (s: number): number => {
   return HIGH[i][1] + ((HIGH[j][1] - HIGH[i][1]) * (s - HIGH[i][0])) / ((j ? HIGH[j][0] : LAP) - HIGH[i][0])
 }
 /** The height of the road, as if nothing were missing and no kicker stood on it. */
-export function highAt(s: number): number {
+export const highAt = table((s) => {
   let sum = 0
   for (let d = -7; d <= 7; d += 2) sum += straightTo(wrap(s + d))
   return sum / 8
+})
+/** The same, looked up: everybody on the road asks several times a tick. */
+function table(of: (s: number) => number): (s: number) => number {
+  const n = Math.round(LAP * 2)
+  let all: Float64Array | null = null
+  return (at) => {
+    all ??= Float64Array.from({ length: n + 1 }, (_, i) => of((i / n) * LAP))
+    const f = (wrap(at) / LAP) * n, i = Math.min(n - 1, Math.floor(f))
+    return all[i] + (all[i + 1] - all[i]) * (f - i)
+  }
 }
 
 /** Metres up for a metre to the right: the road leans into the two long bends, and into the first. */
-export function bankAt(at: number): number {
-  const s = wrap(at)
+export const bankAt = table((s) => {
   let sum = 0
   // It grows over the 12 m before a bend and goes over as many after it.
   for (let i = -6; i <= 6; i++) sum += pieceAt(wrap(s + i * 2)).bank
   return sum / 13
+})
+
+/** How wide the road is there, but for the giant cone (giant.ts floorAt) and the far side of the gap. */
+export function wideAt(at: number): number {
+  const s = wrap(at)
+  const step = (from: number, to: number) => Math.min(1, Math.max(0, (s - from) / (to - from)))
+  return s < 300 ? (s < 170 ? 14 : 13) : 13 - 2 * step(376, 400) + 3 * step(518, 545)
 }
 
 function pieceAt(s: number): Piece {
