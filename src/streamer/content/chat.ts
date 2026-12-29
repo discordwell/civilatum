@@ -133,6 +133,7 @@ export type PlaytestMoment =
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
   | 'hat' // he found one, and it goes on top of the others
+  | 'mark' // he got somewhere on the island, and something of the game is stamped WORKS
   | 'place' // he came to one of the deleted games on the island; {file} is its name in the trash
   | 'wow' // something worth a clip that has no name
 
@@ -1808,6 +1809,13 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'my dad has that one', 'who left a hat there',
     ],
     cold: ['a hat. ok', 'hat', 'put it back', 'thats somebodys hat', 'it wont help'],
+  },
+  mark: {
+    warm: [
+      'IT WORKS', 'WORKS', 'THAT WORKS??', 'STAMP', 'stamp it', 'W', 'it works and i saw it', 'how does that work', 'nobody touch it',
+      'ok that one is real', 'he is doing QA', 'WHO TESTS LIKE THIS', 'tested by a mouse', 'next one', 'do the next one', 'write that down it works',
+    ],
+    cold: ['it works. ok', 'that worked before', 'tested. fine', 'sure it does'],
   },
   place: {
     warm: [

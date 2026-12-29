@@ -430,6 +430,8 @@ export type Moment =
   | { kind: 'trick'; t: number; name: string; points: number; weight: number }
   | { kind: 'crash'; t: number; weight: number }
   | { kind: 'goal'; t: number; weight: number }
+  // On the island: he has got somewhere, and that tests something (Game.marks). The sim says what.
+  | { kind: 'mark'; t: number; weight: number }
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
   /** The mouse fell this far. */
@@ -633,6 +635,8 @@ export interface WorldTest extends TestState {
   wowAt: number
   /** What the game last wanted to have again, as JSON. */
   memory: string
+  /** How often he has got somewhere (Game.marks), as far as the stream knows. */
+  marks?: number
 }
 
 export type PlayState = DriveState | MouseState | WorldTest
