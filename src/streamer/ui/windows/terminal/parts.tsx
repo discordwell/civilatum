@@ -2,6 +2,7 @@
 // builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
 import { FEATURES } from '../../../builds'
+import { JOB_PARTS } from '../../../content/coding'
 import { AGENTS, burnRate, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Slip as SlipOf, Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
@@ -22,9 +23,9 @@ import type { Room } from './view'
 export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
   if (!f) return `claude ${t.id}`
-  // Two of them on one thing: "Car" and "Car (2)", as a copy of a file is called. A stranger had two cards that both said Car (2026-12-29).
+  // Two of them on one thing have a part of it each: "Car" and "Wheels". A stranger had two cards that both said Car (2026-12-29).
   const before = s.agents.terminals.filter((o) => o.id < t.id && featureOf(s, o) === f).length
-  return `${FEATURES[f].name}${before ? ` (${before + 1})` : ''}`
+  return before ? JOB_PARTS[f][Math.min(before, 3) - 1]! : FEATURES[f].name
 }
 /** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
 export function headName(s: GameState, t: Terminal): string {

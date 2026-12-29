@@ -68,7 +68,12 @@ interface Picking {
   /** The row that is free in each column. */
   free: number[]
   n: number
+  /** How often he has gone down with one. */
+  falls?: number
+  down?: boolean
 }
+/** From the third time on he has longer to get off, and nobody says so: "about ten falls, each followed by the same way back" (a stranger, 2026-12-29). */
+const patience = (m: Picking): number => 1 + 0.2 * clamp(((m.falls ?? 0) - 2) / 3) * 3
 const mine = (r: Rules): Picking => r.more as Picking
 
 export const select: Round = {
@@ -94,6 +99,8 @@ export const select: Round = {
   step(r, s) {
     const m = mine(r)
     const { at } = s.ride
+    if (s.fall && !m.down) m.falls = (m.falls ?? 0) + 1
+    m.down = !!s.fall
     const col = clamp(Math.floor((at[0] - X0) / SIDE), -1, LONG)
     const g = r.greens[0]
     const was = g.left
@@ -178,7 +185,7 @@ function drags(r: Rules, m: Picking, s: State): void {
     const u = clamp((t - 0.13) / 0.36)
     a.tip = [low[0] + (high[0] - low[0]) * u, TOP + 0.9, low[2] + (high[2] - low[2]) * u]
   }
-  if (t < T.frame / r.pace) return
+  if (t < (T.frame / r.pace) * patience(m)) return
   tk(a, s, 'tiles')
   const tiles = s.cast[TILES] as Tiles | undefined
   if (tiles) for (const n of m.picked) tiles.back[n] = s.tick + Math.round(T.away * 60)

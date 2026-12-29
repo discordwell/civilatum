@@ -2,6 +2,7 @@
 // Every right call is one more in a row and every wrong one takes him back to nothing; the more in a row, the more he
 // puts between his face and the player (gacha/duel/tell.ts), and at DUEL.closes he closes the shop. It is worth chat and
 // no money: what a called ball pays is dealt as every other's. (user, 2026-12-14) "Gacha Gamblor costs money."
+import { showOn } from '../../../gacha/bigwin'
 import { sideOf } from '../../../gacha/board'
 import { CLOSING } from '../../../gacha/duel/times'
 import { deal, reads } from '../../../gacha/engine'
@@ -72,8 +73,9 @@ export function calledRate(s: GameState): number {
   return since(s, calledAt) < DUEL.rateSec ? DUEL.rate + DUEL.rateRun * Math.max(0, run - DUEL.from + 1) : 0
 }
 
-/** A called ball is still on its way: one at a time. */
-export const callOpen = (s: GameState): boolean => !shut(s) && !s.gacha.machine.balls.some((b) => b.call)
+/** One at a time, and not while a big win has the machine: nobody sees his face then, and the run waits. */
+export const callOpen = (s: GameState): boolean =>
+  !shut(s) && !showOn(s.gacha.bigWin, s.clock.sec) && !s.gacha.machine.balls.some((b) => b.call)
 
 /** A ball has left: what he shows for the next one, while the player is new to it. */
 export function teach(s: GameState): void {

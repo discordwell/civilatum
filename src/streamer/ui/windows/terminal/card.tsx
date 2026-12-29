@@ -3,7 +3,7 @@
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
 import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { CRASHES } from '../../../content/coding'
+import { CRASHES, LAUNCH_NOW } from '../../../content/coding'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
@@ -156,7 +156,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
-        {(flash && partOf(flash, s.clock.sec)) ?? partNow(nowOf(t), s.clock.sec)}
+        {s.build.launch ? LAUNCH_NOW[t.id - 1] : (flash && partOf(flash, s.clock.sec)) ?? partNow(nowOf(t), s.clock.sec)}
       </p>
       {focused && <InLine t={t} />}
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />

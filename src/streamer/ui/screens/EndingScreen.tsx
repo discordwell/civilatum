@@ -3,7 +3,7 @@
 // name and his face on it, and the receipt of the run. A reload comes back to the page, for as long as he starts no new run.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BUILDS, PIVOT, TIERS } from '../../builds'
-import type { Cover } from '../../builds'
+import type { Cover, PlaytestReport } from '../../builds'
 import { BuildView } from '../../builds/BuildView'
 import { drawsGl } from '../../builds/MouseView'
 import { Logo } from '../../builds/titles/Logo'
@@ -17,6 +17,7 @@ import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
 import { isBroke } from '../../sim/systems/money'
 import { bills, owns } from '../../sim/systems/stuff'
 import type { GameState } from '../../sim/types'
+import { gameOut } from '../audio/engine'
 import { FACE_WIDE } from '../desk/grid'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
@@ -140,27 +141,59 @@ function useRoom() {
   return { picture, room }
 }
 
+/** What moves him, in the finished game too. */
+const MOVES = /^(?:[wasd ]|Arrow\w+)$/i
+
 /**
  * The finished game on autopilot, in the middle of it and with the hats he found, and its title: past the game's own, for the
  * card has one. Drawn small and shown large: it is the only thing that costs here.
+ *
+ * And it is his: the first key that moves him takes it over from where it is, and Esc gives it back. "That is the moment I wanted to play most", and W and D did nothing
+ * (a stranger, 2026-12-29).
  */
-function Finished({ s, seed }: { s: GameState; seed: number }) {
+function Finished({ s, seed, mine, onMine }: { s: GameState; seed: number; mine: boolean; onMine: (mine: boolean) => void }) {
   const id = useId()
   const { picture, room } = useRoom()
   const [run, setRun] = useState(0)
   const [gl] = useState(drawsGl)
+  /** Whoever has it to the end, or gives it back, begins again: he at the title, the autopilot out on the road. */
+  const [fromTitle, setFromTitle] = useState(false)
   const input = useMemo(() => {
     const { tier } = TIERS[FINISHED]!
-    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: run === 0 ? OPENS.at : null }
+    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: fromTitle ? null : OPENS.at }
   }, [s, seed, run])
+  const pressed = useRef<string | null>(null)
+  useEffect(() => {
+    if (!gl || mine) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !MOVES.test(e.key)) return
+      e.preventDefault()
+      pressed.current = e.key
+      onMine(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [gl, mine])
+  // The game listens from now on, and has not heard the key that began it.
+  useEffect(() => {
+    if (mine && pressed.current) window.dispatchEvent(new KeyboardEvent('keydown', { key: pressed.current }))
+    pressed.current = null
+  }, [mine])
+  const over = ({ endReason }: PlaytestReport): void => {
+    const goesOn = mine && endReason !== 'quit'
+    setFromTitle(goesOn || (!mine && run > 0))
+    if (!goesOn) onMine(false)
+    setRun((r) => r + 1)
+  }
   return (
     <>
-      <div className="sm-finished" ref={picture}>
+      <div className="sm-finished" data-mine={mine || undefined} ref={picture}>
         {gl
-          ? <BuildView key={run} input={input} underWay={run === 0 ? OPENS.after : 0} bot demo keys={false} cover={room?.face} spot={room?.spot} onReport={() => setRun((r) => r + 1)} />
+          ? <BuildView key={run} input={input} underWay={fromTitle ? 0 : OPENS.after} bot={!mine} demo={!mine} keys={mine} cover={room?.face} spot={mine ? undefined : room?.spot} sound={mine ? gameOut : undefined} onReport={over} />
           : room && <DrawnGame spot={room.spot} />}
       </div>
-      <svg className="sm-finished-title" viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
+      {gl && <p className="sm-finished-keys">{mine ? <><kbd>Esc</kbd>Let it roll</> : <><kbd>W</kbd>Play it</>}</p>}
+      <svg className="sm-finished-title" data-mine={mine || undefined} viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
         <Logo id={id} at={9} beta={false} narrow={false} />
       </svg>
     </>
@@ -169,17 +202,20 @@ function Finished({ s, seed }: { s: GameState; seed: number }) {
 
 function Card({ s }: { s: GameState }) {
   const { name } = useChannel()
+  const [mine, setMine] = useState(false)
   const again = (): void => {
     newGame()
     logInForNewRun()
   }
   const ready = useScreenKeys((e) => {
-    if (e.key === 'Enter') return again(), true
+    // In his own hands Enter is the game's.
+    if (e.key === 'Enter' && !mine) return again(), true
   }, GATES.ending)
   const receipt = runReceipt(s)
   return (
     <EndingCard
-      game={<Finished s={s} seed={2 + 2 * (Math.abs(s.seed) % 500)} />}
+      game={<Finished s={s} seed={2 + 2 * (Math.abs(s.seed) % 500)} mine={mine} onMine={setMine} />}
+      busy={mine}
       name={name}
       ending={pickEnding(s, receipt)}
       receipt={receipt}

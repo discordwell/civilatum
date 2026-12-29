@@ -55,6 +55,8 @@ function Pixels(p: {
  */
 const TALL = 46
 const LOW = 28
+/** With both hands over his head. */
+const ARMS_UP = 50
 /** Half of him with his hand out: he comes no nearer to the bar's left end. */
 const HALF = 28
 /** As he falls his picture goes on this many CSS pixels under the bar (scenes.css .falls). */
@@ -80,6 +82,8 @@ const placeAt = (W: number, f: number): number => HALF + Math.max(0, W - HALF - 
 function doing(s: GameState, t: Terminal, W: number, clock: boolean): Doing | null {
   const now = s.clock.sec + t.id * 1.7 // no two swing together
   const job = t.job
+  // It is out, and they have made it.
+  if (s.build.launch) return { pose: t.id === 3 ? 'coffee' : 'lift', t: now, x: W / 2 }
   if (!job) {
     if (!justDone(t)) return { pose: t.prompt.at > 0 ? 'sit' : 'sleep', t: now, x: W / 2 }
     const end = placeAt(W, 1)
@@ -151,7 +155,7 @@ export function Guy({ s, t, clock = false }: { s: GameState; t: Terminal; clock?
     if (go) drawClaude(g, 'walk', sec * 1.6, { ...at, dir: far < 0 ? -1 : 1, hat: t.job ? 'hard' : 'none' })
     else drawClaude(g, d.pose, d.t, { ...at, dir: d.dir, hat: d.hat, reach: d.reach })
   }
-  const tall = t.job || justDone(t) ? TALL : LOW
+  const tall = s.build.launch ? ARMS_UP : t.job || justDone(t) ? TALL : LOW
   const falls = crash !== null
   return <Pixels className={`tmx-guy${falls ? ' falls' : ''}`} size={(_, h) => (falls ? h - FALL : h) / tall} draw={draw} />
 }

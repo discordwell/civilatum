@@ -124,8 +124,10 @@ export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s
  * The clip of the day: its name and its time, or its time alone for a moment with no name (play-first10: "Moment,
  * 3:40 PM" named nothing).
  */
-export function clipLine(clip: { kind: string; sec: number }): string {
+export function clipLine(clip: { kind: string; sec: number }, day = 2): string {
   const name = CLIP_NAMES[clip.kind]
+  // The first day has no clock on the desk until its last hour: "2:44 PM" was news to somebody there (2026-12-29).
+  if (name && day === 1) return name
   return name ? `${name}, ${clockLabel(clip.sec)}` : clockLabel(clip.sec)
 }
 
@@ -227,7 +229,7 @@ export function SummaryScreen() {
           <ClipPicture s={s} />
           <p className="sm-cap-line" data-clip>
             <b>{SUMMARY_TEXT.clip}</b>
-            {clip ? clipLine(clip) : SUMMARY_TEXT.noClip}
+            {clip ? clipLine(clip, s.clock.day) : SUMMARY_TEXT.noClip}
           </p>
           {clip && <i className="sm-playhead" style={{ animationDuration: `${clipSec(s)}s` }} />}
         </div>
