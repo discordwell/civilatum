@@ -41,8 +41,6 @@ export const BIRD = {
   /** Between two times it speaks; the one after something went wrong comes at most this often. */
   gapSec: 9,
   oldGapSec: 40,
-  /** A thing viewers see go wrong, at least so big, is what it has been waiting for. */
-  oldSize: 2,
   /** Points of interest: chat laughs. */
   echoWorth: 0.4,
   oldWorth: 2,

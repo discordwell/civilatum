@@ -58,7 +58,8 @@
 .sm-bird.old {
   color: #fff;
   background: #ff4b3e;
-  animation-duration: 3500ms;
+  max-width: calc(11em / var(--fit));
+  animation-duration: 3100ms;
 }
 .sm-bird.old::after {
   border-top-color: #ff4b3e;

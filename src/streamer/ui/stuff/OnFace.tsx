@@ -51,7 +51,7 @@ function Bird() {
   return (
     b && (
       <span className="sm-bird-at">
-        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} style={{ '--fit': Math.min(1, BIRD_LINE / longest).toFixed(2) } as CSSProperties} data-bird>
+        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} style={{ '--fit': Math.min(b && b.text.length > 20 ? 0.8 : 1, BIRD_LINE / longest).toFixed(2) } as CSSProperties} data-bird>
           {b.text}
         </span>
       </span>
