@@ -214,7 +214,8 @@ export function tongue(s: Sink, f = WORLD): void {
 
 // ---- how it breathes, the same for its face, for the wind and for whatever lies about
 
-const T = { in: 2.5, hold: 0.5, out: 1.5, rest: 2.5 }
+// Its snore is as long: in for 2.2 s, out from 2.6 s on (noise/cast.ts).
+const T = { in: 2.2, hold: 0.4, out: 1.5, rest: 2.9 }
 export const BREATH = T.in + T.hold + T.out + T.rest
 /** `full`: 0 to 1. `flow`: below 0 it draws, above 0 it blows, at most 1. */
 export function breathAt(seconds: number): { full: number; flow: number; t: number } {

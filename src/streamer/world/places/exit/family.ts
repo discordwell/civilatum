@@ -170,7 +170,7 @@ export const family: Actor<FamilyMe> = {
       want = 0
       if (!me.bumped || s.tick - me.bumped > 240) {
         me.bumped = s.tick
-        say(s, 'honk', 2, me.at, 1, 'family')
+        say(s, 'toots', 2, me.at)
       }
     }
     if (s.tick - me.bumped < 50 && me.bumped) want = Math.min(want, 1.2)
@@ -220,35 +220,35 @@ export const family: Actor<FamilyMe> = {
         r.lean *= 0.4
       }
       if (i === 1) me.landed = s.tick
-      return say(s, 'flump', i === 1 ? 3 : 1, r.at, Math.min(1, hard / 9), 'family')
+      return say(s, 'flump', i === 1 ? 3 : 1, r.at, Math.min(1, hard / 9))
     }
     if (i < 4 || hard < 1.2 || s.tick - me.bumped < 90) return
     me.bumped = s.tick
-    if (x < 0) me.kid = tell(me.kid, s, me.at, 'AGAIN.')
-    else me.mom = tell(me.mom, s, me.at, 'Left, dear.')
+    if (x < 0) me.kid = tell('kid', me.kid, s, me.at, 'AGAIN.')
+    else me.mom = tell('mom', me.mom, s, me.at, 'Left, dear.')
   },
   heard(me, s) {
     me.heard = s.tick
     me.echo = s.tick + 26
-    me.mom = tell(me.mom, s, me.at, 'Mhm.')
+    me.mom = tell('mom', me.mom, s, me.at, 'Mhm.')
   },
 }
 
 function chatter(me: FamilyMe, s: State) {
   if (me.echo && s.tick >= me.echo) {
     me.echo = 0
-    me.kid = tell(null, s, me.at, 'Eek!', true)
+    me.kid = tell('kid', null, s, me.at, 'Eek!', true)
   }
   if (me.on) {
     // It leans: they hang out on the other side and say where to.
     if (Math.abs(me.lean) > 0.13 && me.on % 50 === 0) {
       const second = says(me.kid, s)
-      if (second) me.mom = tell(me.mom, s, me.at, me.lean > 0 ? 'OTHER LEFT!' : 'LEFT! LEFT!')
-      else me.kid = tell(me.kid, s, me.at, 'LEFT! LEFT!')
+      if (second) me.mom = tell('mom', me.mom, s, me.at, me.lean > 0 ? 'OTHER LEFT!' : 'LEFT! LEFT!')
+      else me.kid = tell('kid', me.kid, s, me.at, 'LEFT! LEFT!')
     }
     if (!me.glad && s.found.includes('dad')) {
       me.glad = s.tick
-      me.kid = tell(null, s, me.at, 'AGAIN.', true)
+      me.kid = tell('kid', null, s, me.at, 'AGAIN.', true)
     }
     return
   }
@@ -257,7 +257,7 @@ function chatter(me: FamilyMe, s: State) {
   // Whoever comes back is honked at.
   if (near > 60) me.alone++
   else if (near < 30) {
-    if (me.alone > 1200) say(s, 'honk', 2, me.at, 0.8, 'family')
+    if (me.alone > 1200) say(s, 'toots', 2, me.at)
     me.alone = 0
   }
   const [who, text, answer] = TALKS[me.talk % TALKS.length]!
@@ -265,9 +265,9 @@ function chatter(me: FamilyMe, s: State) {
     if (s.tick < me.due) return
     me.due = 0
     me.talk++
-    me.mom = tell(null, s, me.at, answer, true)
+    me.mom = tell('mom', null, s, me.at, answer, true)
   } else if (near < 24 && s.tick % 30 === 0 && !says(me.mom, s) && !says(me.kid, s) && s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) > 540) {
-    me[who] = tell(null, s, me.at, text, true)
+    me[who] = tell(who, null, s, me.at, text, true)
     me.due = s.tick + lasts(text) + 24
   }
 }
@@ -292,8 +292,8 @@ function rider(me: FamilyMe, s: State): void {
   const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60
   if (on) {
     if (!me.on) {
-      if (me.away < 7200) me.mom = tell(me.mom, s, me.at, 'There you are. Left.', true)
-      else me.kid = tell(me.kid, s, me.at, 'AGAIN.', true)
+      if (me.away < 7200) me.mom = tell('mom', me.mom, s, me.at, 'There you are. Left.', true)
+      else me.kid = tell('kid', me.kid, s, me.at, 'AGAIN.', true)
     }
     me.on++
     me.away = 0

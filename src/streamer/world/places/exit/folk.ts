@@ -36,7 +36,7 @@ function knock(me: LooMe, s: Parameters<NonNullable<Actor['hit']>>[3]) {
   if (s.tick - me.last < 75 || s.tick < me.until) return
   me.last = s.tick
   if (me.asked < OCCUPIED.length) {
-    me.line = tell(null, s, looMouth, OCCUPIED[me.asked]!, true)
+    me.line = tell('man', null, s, looMouth, OCCUPIED[me.asked]!, true)
     me.asked++
     return
   }
@@ -44,7 +44,7 @@ function knock(me: LooMe, s: Parameters<NonNullable<Actor['hit']>>[3]) {
   me.asked = 0
   me.line = null
   me.until = s.tick + 330
-  say(s, 'door', 2, looMouth, 1)
+  say(s, 'opens', 2, looMouth, 1)
 }
 
 // ---- lovely spot
@@ -62,13 +62,13 @@ const hendersons: Actor<HendersonsMe> = {
     else {
       // Whoever comes back finds them on the other side of the road.
       if (me.away > 900) me.side = me.side === 1 ? -1 : 1
-      if (me.away > 0 && far < 26) me.line = tell(me.line, s, SPOTS[me.side].o, 'Lovely spot.')
+      if (me.away > 0 && far < 26) me.line = tell('grandma', me.line, s, SPOTS[me.side].o, 'Lovely spot.')
       if (far < 26) me.away = 0
     }
   },
   heard(me, s) { me.waved = s.tick },
   hit(me, _i, hard, s) {
-    if (hard > 0.8) me.second = tell(me.second, s, SPOTS[me.side].o, 'No harm done!')
+    if (hard > 0.8) me.second = tell('man', me.second, s, SPOTS[me.side].o, 'No harm done!')
   },
   body: (me) => seats(SPOTS[me.side]).map((f) => ({ shape: 'box' as const, f: at(f, [0, 0.8, 0]), half: [0.9, 0.9, 0.8] as V3, floor: 'cloth' as const })),
   draw(me, s, st, shot) {

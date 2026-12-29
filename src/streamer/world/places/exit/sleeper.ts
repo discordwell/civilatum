@@ -45,9 +45,7 @@ const sleeper: Actor<SleeperMe> = {
   begin: () => ({ heard: 0, bumped: 0, where: STORM.at, into: 0, tickle: 0, sneezed: -1e6, eye: 0, bubble: 0, hides: 0 }),
   step(me, s, w) {
     const { t, flow } = breathAt(s.tick * DT)
-    const tick = Math.round(t * 60)
-    if (tick === 1) say(s, 'snore-in', 1, atIn(f0, [18, 6, 0]), 1)
-    if (tick === 181) say(s, 'snore-out', 1, atIn(f0, [18, 6, 0]), 1)
+    if (Math.round(t * 60) === 1) say(s, 'snore', 1, atIn(f0, [18, 6, 0]), 1)
     const popped = s.tick - me.bumped < 20 || s.tick - me.heard < 20 || me.tickle > 0
     const want = popped ? 0 : flow < 0 ? 0.35 : flow > 0 ? 2.7 : me.bubble
     me.bubble += (want - me.bubble) * (popped ? 0.6 : flow > 0 ? 0.045 : 0.03)

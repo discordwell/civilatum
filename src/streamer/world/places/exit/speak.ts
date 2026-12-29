@@ -1,6 +1,7 @@
 import { add, hex, mix3, type Sink } from '../../../deadwatch/ending/mesh'
 import { disc, toEye } from '../../isle/bubble'
 import { say } from '../../ride/moments'
+import type { SpeakerId } from '../../noise/cast'
 import { INK, measure, write } from '../../signs'
 import { STUFF, type RGB, type Shot, type State, type V3 } from '../../types'
 
@@ -12,10 +13,10 @@ export interface Line { text: string; tick: number }
 /** Ticks one needs to read it. */
 export const lasts = (text: string): number => 66 + 3 * text.length
 export const says = (l: Line | null | undefined, s: State): boolean => !!l && s.tick >= l.tick && s.tick < l.tick + lasts(l.text)
-/** Says it, if he has nothing to say yet; the voices hear of it as the moment `talk`. */
-export function tell(was: Line | null, s: State, at: V3, text: string, now = false): Line {
+/** Says it, if he has nothing to say yet; his voice (noise/) hears of it as the moment `say`. */
+export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: string, now = false): Line {
   if (!now && was && s.tick < was.tick + lasts(was.text) + 40) return was
-  say(s, 'talk', 1, at, 1, text)
+  say(s, 'say', 1, at, 1, `${who}: ${text}`)
   return { text, tick: s.tick }
 }
 
