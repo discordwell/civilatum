@@ -9,7 +9,7 @@ import { FLATS, ROW, stands, sway, topple, type Flats } from './flats'
 import { faint, GREENS, SIDE, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
 import { hear } from './hear'
-import { LANE, LANES, PLATE, turnOf } from './lanes'
+import { LANE, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { lips, mumble, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { cheer, done, dusk, edge, fallen, holes, house, lands, over, paper, praise, sorry } from './scenes'
@@ -36,12 +36,21 @@ export function steered(r: Rules, s: State, input: Input): Input {
       const to = Math.atan2(-(LANES[0]!.at(0, 0)[2] - at[2]), 9)
       return { ...input, lean: way * Math.max(-0.7, Math.min(0.7, -wrap(to - yaw) * 2)) }
     }
-    if (s.tick - r.tada > 26) return input
+    if (s.tick - r.tada > 26) return careful(s, input)
     // Nobody is at the wheel. It is only half a second.
     return { drive: v > 9 ? -0.6 : 0, lean: (input.lean ?? 0) * 0.35 }
   }
   return {}
 }
+
+/** At full speed the turn between two lanes is too tight for him. Whoever steers and would be over the edge in a moment lifts his foot by himself. */
+function careful(s: State, input: Input): Input {
+  const { v, ahead } = going(s), [x, y, z] = s.ride.at
+  if (!((input.drive ?? 0) > 0) || !input.lean || v < CAREFUL.from) return input
+  const far = v * CAREFUL.soon
+  return onPlate([x + ahead[0] * far, y, z + ahead[2] * far], CAREFUL.room) ? input : { ...input, drive: CAREFUL.drive }
+}
+const CAREFUL = { from: 8, soon: 0.9, room: 2, drive: -0.7 }
 
 export function step(r: Rules, s: State, w: World, input: Input): void {
   if (r.slow > 0) r.slow--
@@ -99,7 +108,7 @@ function act(r: Rules, s: State): void {
 /** Cardboard weighs nothing: whatever he drives into, his foot on the pedal is stronger. */
 function plough(r: Rules, s: State, c: Car): void {
   const { v, ahead, way } = going(s)
-  if (s.fall || c.air || s.input.drive * way <= 0 || v < -0.5) return
+  if (s.fall || c.air || s.input.drive <= 0 || v < -0.5) return
   if (!s.loose.some((l) => l.quiet < 9 && Math.hypot(l.at[0] - c.at[0] - ahead[0] * 3, l.at[2] - c.at[2] - ahead[2] * 3) < 3.6)) return
   c.v = way * Math.max(v, r.fast + (r.fast < 9 ? 0.07 : -0.05))
 }
@@ -107,7 +116,9 @@ function plough(r: Rules, s: State, c: Car): void {
 /** Cardboard against cardboard: after a second of pushing the wall gives in and falls, and he is thrown back, a little round. */
 function spring(r: Rules, s: State, c: Car, plan: Plan): void {
   const { v, way } = going(s)
-  r.stuck = r.scene === 'drive' && s.input.drive * way > 0 && !s.fall && Math.abs(v) < 0.8 && r.began !== null && s.tick - r.began > 60 ? r.stuck + 1 : 0
+  const pushes = r.scene === 'drive' && s.input.drive > 0 && !s.fall && Math.abs(v) < 0.8 && r.began !== null && s.tick - r.began > 60
+  // Bounced off it, he is back at once, and the wall has not forgotten.
+  r.stuck = pushes ? r.stuck + 1 : Math.max(0, r.stuck - 0.5)
   if (r.stuck < 50) return
   r.stuck = 0
   c.v = -way * 9
@@ -296,7 +307,8 @@ function water(r: Rules, s: State, c: Car, plan: Plan): void {
     r.bites = Math.min(3, r.bites + 1)
     // cast/card.ts leaves out what is missing.
     c.bug.bites = r.bites
-    c.v = way * (Math.max(v, 5) + 9)
+    // Not into a wall, or he sails over it.
+    c.v = way * (Math.max(v, 5) + (r.stuck > 4 ? 0 : 9))
     c.vy += 2.4
     utter(r.mouth, s, 'nom', 1)
   } else if (s.tick > r.mouth.till && r.mouth.kind !== 'hold') utter(r.mouth, s, 'hold', 0)

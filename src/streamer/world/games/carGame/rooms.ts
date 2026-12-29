@@ -36,7 +36,7 @@ const HOUSE: Outline = [[-3.5, 0], [3.5, 0], [3.5, 5.4], [2.4, 6.3], [2.4, 7.9],
 const FLAT_ROOF: Outline = [[-3.5, 0], [3.5, 0], [3.5, 8], [-3.5, 8]]
 const STEPS: Outline = [[-3.5, 0], [3.5, 0], [3.5, 5.6], [2.4, 5.6], [2.4, 6.8], [1.2, 6.8], [1.2, 8.1], [-1.2, 8.1], [-1.2, 6.8], [-2.4, 6.8], [-2.4, 5.6], [-3.5, 5.6]]
 const TOWN: readonly (readonly [text: string, shape: Outline])[] = [
-  ['HOUSE', HOUSE], ['HOUSE', STEPS], ['SHOP', FLAT_ROOF], ['HOUSE', HOUSE], ['OTHER SHOP', FLAT_ROOF], ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
+  ['HOUSE', HOUSE], ['HOUSE', STEPS], ['SHOP', FLAT_ROOF], ['HOUSE', HOUSE], ['OTHER\nSHOP', FLAT_ROOF], ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
   ['HOUSE', STEPS], ['HOUSE', HOUSE], ['HOUSE', HOUSE],
 ]
 export const TALL = { u: 109, wide: 16, high: 15, door: [5.6, 8.4] as const, stop: 104.4 }

@@ -12,7 +12,7 @@ import { laneAt, LANES, PLATE } from './lanes'
 import { planOf } from './plan'
 import type { Rules } from './state'
 import { TALL } from './rooms'
-import { nears } from './scenes'
+import { HOUSE } from './scenes'
 import { SUN, type SunNow } from './sun'
 
 // Where one looks from when it is not simply behind him: at the title before he sets off, from far enough back when a house
@@ -42,23 +42,29 @@ interface Gaze {
   /** Up over the car, for the green thing, and round towards it, radians to the left. */
   lift: number
   turn: number
-  /** 0 to 1: beside him, because he is about to run into HEAVY; and because the SUN is about to run into him. */
+  /** 0 to 1: beside him, because he is about to run into HEAVY; and because the SUN comes for him, until that is over (SunNow.hunts). */
   stone: number
   chased: number
 }
+/** Seconds it takes to go round to his side, and back. */
+const ROUND = 0.75
 const gazes = new WeakMap<State, Gaze>()
 
 export function eye(r: Rules, s: State, behind: Eye, shape = WIDE): Eye {
   const at = him(s)
   // A car as large as a house has an eye of its own.
-  if (huge(s)) return s.bugs.includes('cameraStuck') ? behind : keeps(widened(hugeEye(s, behind, r.scene === 'won' ? s.tick - r.since : null), shape), add(at, UP, 1.9), shape)
+  if (huge(s)) {
+    if (s.bugs.includes('cameraStuck')) return behind
+    const own = widened(hugeEye(s, behind, r.scene === 'won' ? s.tick - r.since : null), shape)
+    return keeps(between(title(shape), own, (s.tick - r.began!) / 60), add(at, UP, 1.9), shape)
+  }
   if (r.scene === 'ready') {
     // It breathes a little, so that one sees that nothing has stopped.
     const x = Math.sin(s.tick / 90) * 0.25, from = title(shape)
     return { ...from, at: add(from.at, [0, x * 0.4, x]) }
   }
   const g = gaze(r, s, at, behind)
-  const base = between(behind, atStone(r, s, at, shape), g.stone)
+  const base = beside(s, ease(g.chased), between(behind, atStone(r, s, at, shape), g.stone))
   const from = own(r, s, g, base, shape) ?? base
   return keeps(before(r, s, at, from), add(at, UP, s.fall ? 0 : 1.9), shape)
 }
@@ -95,7 +101,9 @@ function gaze(r: Rules, s: State, his: V3, { at, aim }: Eye): Gaze {
   }
   g.stone = to(g.stone, stone, r.sails && s.fall ? 9 : 4.5)
 
-  g.chased = to(g.chased, ease(nears(s)), 5)
+  // There and back at one pace: a turn that has begun is a turn, and no shaking.
+  const hunts = Number(!!(s.cast[SUN] as SunNow | undefined)?.hunts && !s.bugs.includes('cameraStuck'))
+  g.chased = first ? hunts : g.chased + clamp(hunts - g.chased, -dt / ROUND, dt / ROUND)
   return g
 }
 
@@ -109,22 +117,16 @@ function own(r: Rules, s: State, g: Gaze, behind: Eye, shape: number): Eye | nul
       // A wall goes off: it looks from a little higher, and wider.
       const b = s.tick - r.burst
       const k = b < 70 && !s.fall ? ease(b / 10) * (1 - ease((b - 40) / 30)) : 0
-      const e = over(g, k ? { ...from, at: add(from.at, UP, 0.9 * k), wide: from.wide + 0.13 * k } : from)
-      return g.chased > 0.001 ? beside(s, g.chased, e) : e
+      return over(g, k ? { ...from, at: add(from.at, UP, 0.9 * k), wide: from.wide + 0.13 * k } : from)
     }
-    case 'house': {
-      const l = LANES[planOf(r.round).tall!.lane]!
-      const wide = widened({ at: l.at(79, -9, 6.4), aim: l.at(104, 0.4, 5.6), up: UP, wide: 0.66 }, shape)
-      const near = widened({ at: l.at(TALL.stop - 9.5, -4.4, 3.7), aim: l.at(TALL.stop, 0.5, 2.1), up: UP, wide: 0.62 }, shape)
-      return t < 200 ? between(behind, wide, t / 46) : between(wide, near, (t - 236) / 40)
-    }
+    case 'house': return house(r, t, behind, shape)
     case 'dusk': {
       // The SUN goes past him on one side and down behind the edge: he stands on the other side of the picture, until it is gone. Then round to him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]], h = heart(c)
       const m = Math.sign(((s.cast[SUN] as SunNow | undefined)?.at[2] ?? 0) - c.at[2]) || 1
-      const after = widened({ at: add(h, [-10, 3.6, m * 0.8]), aim: add(h, [8, 0.4, m * 4.4]), up: UP, wide: 0.86 }, shape)
+      const after = widened({ at: add(h, [-10, 3.6, m * 0.4]), aim: add(h, [8, 0.4, m * 7.6]), up: UP, wide: 0.86 }, shape)
       const lit = widened({ at: add(add(add(h, f, -8), right, -4.6), UP, 5.4), aim: add(add(h, f, 4), right, 1.8), up: UP, wide: 0.8 }, shape)
-      return r.dark === null ? between(behind, after, t / 40) : between(after, lit, (s.tick - r.dark - 14) / 34)
+      return r.dark !== null ? between(after, lit, (s.tick - r.dark - 34) / 34) : between(planOf(r.round).tall ? house(r, HOUSE.sunset + t, behind, shape) : behind, after, t / 56)
     }
     case 'lands': {
       // He, the green thing, and the car that comes for him: from the middle of the lane.
@@ -151,8 +153,18 @@ function own(r: Rules, s: State, g: Gaze, behind: Eye, shape: number): Eye | nul
   }
 }
 
+/** All of the tall house while it comes down on him, `t` ticks after he has touched the green thing; and then him, in its doorway. */
+function house(r: Rules, t: number, behind: Eye, shape: number): Eye {
+  const l = LANES[planOf(r.round).tall!.lane]!
+  const wide = widened({ at: l.at(79, -9, 6.4), aim: l.at(104, 0.4, 5.6), up: UP, wide: 0.66 }, shape)
+  const near = widened({ at: l.at(TALL.stop - 9.5, -4.4, 3.7), aim: l.at(TALL.stop, 0.5, 2.1), up: UP, wide: 0.62 }, shape)
+  return t < 200 ? between(behind, wide, t / 46) : between(wide, near, (t - 236) / 40)
+}
+
 /** Higher, for whatever is before his car, and turned a little towards it. */
-function over({ lift, turn }: Gaze, from: Eye): Eye {
+function over({ lift, turn, chased }: Gaze, from: Eye): Eye {
+  lift *= 1 - chased
+  turn *= 1 - chased
   if (lift < 0.001 && Math.abs(turn) < 0.001) return from
   const at = add(from.at, UP, 2.9 * lift), [dx, dz] = [from.aim[0] - from.at[0], from.aim[2] - from.at[2]]
   const [cs, sn] = [Math.cos(turn), Math.sin(turn)]
@@ -170,6 +182,7 @@ function atStone(r: Rules, s: State, his: V3, shape: number): Eye {
 
 /** The SUN is so near that it would roll through the eye: it goes round to his side, low down, and has both of them in the picture. */
 function beside(s: State, k: number, from: Eye): Eye {
+  if (!k) return from
   const c = s.ride as Car, h = heart(c), sun = (s.cast[SUN] as SunNow).at
   const [x, , z] = sub(from.at, h), a = 1.75 * k
   const at: V3 = [h[0] + x * Math.cos(a) + z * Math.sin(a), from.at[1] - 1.6 * k, h[2] + z * Math.cos(a) - x * Math.sin(a)]
