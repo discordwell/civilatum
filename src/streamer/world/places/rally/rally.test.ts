@@ -29,13 +29,14 @@ function inPicture(s: State, e: Eye, shape: number): boolean {
   return k > 0 && Math.abs(dot(d, x)) < k * shape * 0.9 && Math.abs(dot(d, cross(x, z))) < k * 0.95
 }
 
-it('throws whoever holds W over the gap, wherever on the road he comes from', () => {
+// Regression (third check, 2026-12-29): nothing led him through the giant cone, and with W alone 1 of 46 got over; the test steered.
+it('throws whoever holds W and nothing else over the gap, wherever on the road he comes from', () => {
   for (let k = 0; k < 8; k++) {
-    const s = create(w, { seed: k + 1, ride: 'wheel', at: trackAt(120 + k * 0.7, k / 2 - 2) })
+    const s = create(w, { seed: k + 1, ride: 'wheel', at: trackAt(24 + k * 11, k / 2 - 2) })
     // Nobody else is on the road.
-    for (let i = 0; i < 900 && trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s < 235; i++) {
+    for (let i = 0; i < 2400 && trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s < 235; i++) {
       for (const d of racersOf(s)?.all ?? []) d.gone = LAP * 9 + 400
-      step(w, s, rolls(s))
+      step(w, s, { drive: 1 })
     }
     expect(s.moments.filter((m) => m.kind === 'fall'), `start ${k}`).toEqual([])
     expect(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s).toBeGreaterThan(234)
