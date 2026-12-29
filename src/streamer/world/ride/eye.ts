@@ -189,6 +189,9 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   c.free = back < c.free ? mix(c.free, back, 0.5) : Math.min(c.back, mix(c.free, back, 0.05))
   const near = Math.min(c.back, c.free)
   let at = want(near, c.up + (1 - near / c.back) * 1.6)
+  // Where he is under a roof it stays under it: there is a floor below, and something above.
+  const lid = w.solid.under(at[0], c.at[1] + 0.2, at[2]) && w.solid.ray([at[0], c.at[1], at[2]], [at[0], at[1] + VIEW.room + 0.2, at[2]])
+  if (lid) at = [at[0], Math.max(c.at[1], lid.at[1] - VIEW.room - 0.2), at[2]]
   // Under a roof the floor counts, and not the roof.
   const ground = w.solid.under(at[0], at[1] + 0.4, at[2]) ?? w.solid.under(at[0], c.at[1] + c.up + 3, at[2])
   const need = ground ? Math.max(0, ground.y + 1.1 - at[1]) : 0
