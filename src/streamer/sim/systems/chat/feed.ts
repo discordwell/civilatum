@@ -400,6 +400,9 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
+/** Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). */
+const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
@@ -512,6 +515,12 @@ export function tickFeed(s: GameState, dt: number): void {
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
 
+  if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
+    c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)
+    c.waves = []
+    return
+  }
+
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.
   const toHim = (e: { paint: Paint }): number => (e.paint === 'mention' ? 0 : 1)
@@ -548,7 +557,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt
+  // While Claude has a scene in chat the others look on.
+  c.owed += lineRate(s) * dt * (claudeActs(s) ? CHAT.lookOn : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
 
   if (now >= c.nextWave) {

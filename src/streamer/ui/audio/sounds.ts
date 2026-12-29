@@ -566,6 +566,21 @@ const TABLE = {
       return 1.6
     },
   },
+  allows: {
+    label: 'Claude allows himself something',
+    when: 'agents/own, as his stamp comes down on it',
+    bus: 'alert',
+    gap: 1,
+    prio: 2,
+    play: (o, t) => {
+      // He swings, half a second; then rubber on paper on wood, and it comes off again with a small smack.
+      noise(o, { t: t + 0.3, a: 0.12, d: 0.06, peak: 0.02, bp: 900, bpTo: 2200, q: 1 })
+      tone(o, { t: t + 0.5, f: 168, to: 74, glide: 0.05, a: 0.001, d: 0.13, peak: 0.17 })
+      noise(o, { t: t + 0.5, d: 0.05, peak: 0.1, bp: 620, q: 0.8 })
+      tone(o, { t: t + 0.92, f: 420, to: 760, glide: 0.03, type: 'triangle', a: 0.002, d: 0.04, peak: 0.035, lp: 2400 })
+      return 1.1
+    },
+  },
   oneshot: {
     label: 'ONESHOT',
     when: 'agents/moment oneshot: three prompts in a row with nothing gone wrong',

@@ -651,6 +651,8 @@ export interface Carried {
   memory?: unknown
   /** Up to eight of those who type in chat. */
   names?: readonly string[]
+  /** So many Claudes stand in it whom nobody asked for (world/unasked.ts). */
+  unasked?: number
 }
 
 /** What the simulation hands a playtest: which build, with which bugs switched on. */

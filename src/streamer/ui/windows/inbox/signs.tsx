@@ -42,6 +42,25 @@ const TERMINAL: Sign = {
   ground: '#bcdcff',
   art: [r(5, 8, 30, 24, '#14304a', 3.5), l('M11 15l5 5-5 5', '#8fc8ff', 2.8), r(19, 23.5, 10, 2.8, '#8fc8ff', 1.4)],
 }
+/** He sat for it himself. */
+const CLAUDE: Sign = {
+  ground: '#ffe2b8',
+  art: [
+    r(6, 14, 28, 17, '#d77d5c'),
+    r(6, 14, 28, 2.4, '#eda183'),
+    ...[8, 13, 23, 28].map((x) => r(x, 31, 4, 5, '#a9553b')),
+    r(2, 22, 5, 5, '#eda183'),
+    r(33, 22, 5, 5, '#eda183'),
+    r(11.5, 18, 3.4, 6, INK),
+    r(25, 18, 3.4, 6, INK),
+    r(11.5, 18, 1.6, 2, '#fff1d6'),
+    r(25, 18, 1.6, 2, '#fff1d6'),
+    r(17, 27, 6, 1.4, INK),
+    r(4.5, 12, 31, 2.6, '#a9b9bd'),
+    p('M9 12.4a11 9 0 0 1 22 0Z', '#fff'),
+    r(17.8, 2.6, 4.4, 9.6, '#e3ebec'),
+  ],
+}
 const receipt = (sum: string, tilt?: string): ReactElement[] => [
   <g key="receipt" transform={tilt}>
     {[
@@ -286,7 +305,22 @@ const SIGNS: Record<string, Sign> = {
     art: [r(9.5, 10, 21, 26, '#fffdf4', 5), r(8, 5.5, 24, 5.5, '#b97a1a', 2), c(15, 31, 3.6, '#ffb52e'), c(22, 32, 3.6, '#e89a1c'), c(26, 27, 3.6, '#ffb52e'), c(18.5, 25.5, 3.6, '#e89a1c'), r(16, 7, 8, 2, '#5a3a00', 1)],
   },
   // ---------- the machines ----------
-  Claude: TERMINAL,
+  Claude: CLAUDE,
+  Mom: {
+    ground: '#ffd0d6',
+    art: [
+      c(20, 7.5, 5, '#7a4b34'),
+      c(20, 19, 12, '#7a4b34'),
+      p('M7 40c0-9 6-12 13-12s13 3 13 12Z', '#3b8ea5'),
+      c(20, 21, 9.2, '#ffd9b8'),
+      p('M10.6 18.5c4-1 7-3 9-6 2 3 6 5 9.8 6-.6-6.4-4.6-9-9.6-9s-8.800 2.600-9.200 9Z', '#7a4b34'),
+      ...[15.5, 24.5].map((x) => <circle key={x} cx={x} cy={21.5} r={3.4} fill="#fff" stroke={INK} strokeWidth={1.5} />),
+      c(15.5, 21.8, 1.2, INK),
+      c(24.5, 21.8, 1.2, INK),
+      l('M18.900 21.500h2.200', INK, 1.4),
+      l('M16.500 26.600c2 1.800 5 1.800 7 0', '#c0394b', 1.8),
+    ],
+  },
   'Claude (terminal 1)': TERMINAL,
   OpenAI: {
     ground: '#cfe0d6',
@@ -435,13 +469,17 @@ const EDGE = (() => {
   return `M0 0${bites('h1.8a2.2 2.2 0 0 0 4.4 0h1.8')}${bites('v1.8a2.2 2.2 0 0 0 0 4.4v1.8')}${bites('h-1.8a2.2 2.2 0 0 0-4.4 0h-1.8')}${bites('v-1.8a2.2 2.2 0 0 0 0-4.4v-1.8')}Z`
 })()
 
-const guestOf = (d: MailDef) => (d.guest ? ROSTER.find((g) => g.id === d.guest)! : null)
+type Sender = Pick<MailDef, 'from' | 'guest'>
+const guestOf = (d: Sender) => (d.guest ? ROSTER.find((g) => g.id === d.guest)! : null)
 
 /** The colour a letter is known by. */
-export const groundOf = (d: MailDef): string => guestOf(d)?.color ?? SIGNS[d.from.name]?.ground ?? '#51605f'
+export const groundOf = (d: Sender): string => guestOf(d)?.color ?? SIGNS[d.from.name]?.ground ?? '#51605f'
+
+/** Whoever writes to him outside the mail he sees: Claude has answered her (content/allowed.ts). */
+export const MOM: Sender = { from: { name: 'Mom', address: '' } }
 
 /** Who writes. A guest's is their portrait, and it looks at you. */
-export function Stamp({ d, live = false }: { d: MailDef; live?: boolean }) {
+export function Stamp({ d, live = false }: { d: Sender; live?: boolean }) {
   const guest = guestOf(d)
   const sign = SIGNS[d.from.name]
   return (

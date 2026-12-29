@@ -486,6 +486,9 @@ export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
   return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier), ...carried(s, pt.tier) }
 }
 
+/** How many of him stand in the game, by how often Claude has put himself in (agents/own.ts `guy`). */
+const UNASKED = [0, 1, 3, 5] as const
+
 /** Eight of those who typed last: somebody has to stand at the finish line. */
 function inChat(s: GameState): string[] {
   const names = s.chat.log.flatMap((l) => (l.kind === 'msg' && l.paint !== 'guest' ? [l.from] : []))
@@ -501,7 +504,7 @@ export const roundOf = (s: GameState, tier: Tier): number => (onWorld(tier) && t
  */
 export function carried(s: GameState, tier: Tier): Carried {
   const { reached, hats, stood, features } = s.build
-  const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s) }
+  const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s), unasked: UNASKED[Math.min(s.agents.guys, UNASKED.length - 1)] }
   if (tier < PIVOT) return every
   const n = tier === TIERS.at(-1)!.tier ? ISLAND.length : MOUSE_FEATURES.filter((f) => features[f].stamped).length
   const finish = Object.fromEntries(ISLAND.map((place, i) => [place, i < n ? 1 : 0]))

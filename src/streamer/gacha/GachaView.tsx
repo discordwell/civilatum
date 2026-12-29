@@ -2,7 +2,7 @@
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { BigWinShow } from './BigWinShow'
 import { BIG_WIN_SEC, isBig } from './bigwin'
@@ -42,6 +42,8 @@ export interface GachaViewProps {
   nextBet?: { bet: number; needs: string }
   /** The player asks to spin. Return false when refused (no money, chute full): the button buzzes. */
   onSpin: (count: SpinCount) => boolean | void
+  /** Something stuck over the word on the Spin button. */
+  label?: ReactNode
   /** Money in hand, when the parent wants the buttons to show what can't be paid. */
   money?: number
   /** Auto-spin switched on (one ball a second); leave it out while it is not owned: no switch. */
@@ -578,7 +580,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         )}
         <div className="gg-presses">
           <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
-            <b>Spin</b>
+            <b>
+              Spin
+              {props.label}
+            </b>
             {cap('Space')}
             {refused(1)}
           </button>

@@ -11,6 +11,7 @@ import type { GameState } from '../../sim/types'
 import { clamp } from '../../sim/util'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
+import { Tape } from '../desk/Tape'
 import { altCap } from '../KeyCap'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
@@ -46,6 +47,7 @@ export function Interest({ s }: { s: GameState }) {
       <b>{Math.floor(at)}</b>
       <span>
         <small>Interest</small>
+        <Tape s={s} on="interest" />
         <i className="sm-meter">
           <i />
         </i>
@@ -65,6 +67,7 @@ export function Viewers({ s }: { s: GameState }) {
     <span className="sm-num-cell" data-cell="viewers" title="Viewers">
       <Icon name="eye" />
       {fmtInt(a.viewers)}
+      <Tape s={s} on="viewers" />
       {lost > 0 && (
         <small className="bad" data-cell="fans-leaving" title="Fans leave while you say nothing. Talk.">
           {MINUS}
@@ -81,6 +84,7 @@ export function Money({ s }: { s: GameState }) {
   return (
     <span className="sm-num-cell" data-cell="money">
       {fmtMoney(m.balance)}
+      <Tape s={s} on="money" />
       {broke !== null && broke < BROKE_WARN_SEC ? <small className="bad">Burned in {fmtTimer(broke)}</small> : <small>{fmtRate(m.rate.in - m.rate.out, true)}</small>}
       {m.credit > 0 && (
         <small className="credit" title="Gifted tokens, spent before money">

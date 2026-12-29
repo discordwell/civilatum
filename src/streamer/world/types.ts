@@ -603,6 +603,9 @@ export interface Gear {
   flamingo?: boolean
 }
 
+/** Where he stands, where he was hit last, and the tick of that. */
+export interface Unasked { at: V3; from: V3; since: number }
+
 export interface State {
   map: string
   seed: number
@@ -655,6 +658,8 @@ export interface State {
   auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */
   names?: string[]
+  /** Claude has put so many of himself into the game: `n` is written by builds/, where they stand by unasked.ts. */
+  unasked?: { n: number; stand?: Unasked[] }
   /** 0 is day, 1 night, for the whole map. */
   night?: number
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */

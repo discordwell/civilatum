@@ -1,5 +1,6 @@
 import { rememberAct } from '../hero/cue'
 import type { Input, State, World } from '../types'
+import { stepUnasked } from '../unasked'
 import { bodiesNear } from './bodies'
 import { stepCar } from './car'
 import { stepCast } from './cast'
@@ -40,6 +41,7 @@ export function step(w: World, s: State, input: Input = {}): void {
     stepLoose(w, s, near)
     stepCast(w, s, squeaked)
   }
+  if (s.unasked) stepUnasked(w, s)
   stepHats(w, s)
   stepPlace(w, s)
   keepSafe(w, s)

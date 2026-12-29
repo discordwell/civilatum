@@ -19,12 +19,12 @@ import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { AskCard, TurnCard, Whole } from './asks'
 import { FLASH_SEC, finishedIn, flashOf, installAgentsEvents } from './events'
-import { Finish, Left, PromptLine, Tools, Work, handsSay, headName } from './parts'
+import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
 import { Crash } from './scenes/Crash'
 import { SLEEPER, Sleeper } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { useTypist } from './typist'
-import { headTop, justDone, lastSaid, questionOf, roomBeside, termState, toolParts } from './view'
+import { headTop, justDone, lastSaid, questionOf, roomBeside, slipOf, termState, toolParts } from './view'
 import type { Room, TermState } from './view'
 import './terminal.css'
 
@@ -223,6 +223,7 @@ function Log(p: {
   const { s, t, state, focused, asks } = p
   const flash = flashOf(s, t.id)
   const held = heldText(state)
+  const slip = asks ? null : slipOf(s, t)
   const refs = useUnderCam(p.cover)
   return (
     <div className="tm-log-box">
@@ -231,8 +232,11 @@ function Log(p: {
       <div className="tm-log" data-nofit ref={refs.log}>
         <div className="tm-lines" ref={refs.lines}>
           <i className="tm-log-cam" ref={refs.cam} aria-hidden />
-          {/* The card says what it asks. */}
-          {t.lines.map((l, i) => (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1 ? null : <LogLine key={i} l={l} />))}
+          {/* The card says what it asks, and the slip what he has allowed himself. */}
+          {t.lines.map((l, i) =>
+            (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1) || (l.kind === 'own' && l.text === slip) ? null : <LogLine key={i} l={l} />,
+          )}
+          {slip && <Slip text={slip} most={1.3 * grid().t32} />}
           {flash && (
             <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
               <b>{flash.head}</b>

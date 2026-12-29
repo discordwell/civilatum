@@ -15,7 +15,7 @@ import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
-import { startedPlaytest, wantsPlaytest } from './systems/agents/bot'
+import { startedPlaytest, trusts, wantsPlaytest } from './systems/agents/bot'
 import type { CodeStyle } from './systems/agents/bot'
 import { showingTurn, ticketFor } from './systems/agents/jobs'
 import { AGENTS } from './systems/agents/tuning'
@@ -242,7 +242,7 @@ export const PERSON_PLAN: PersonPlan = { pairs: 1, terminals: [[2, 3], [9, 4]], 
 export const PERSON_CODE: CodeStyle = {
   ...{ terminals: 3, chars: AGENTS.fullChars, mode: 'mash', cps: PERSON.promptKeysPerSec, share: 1 },
   ...{ seeTurn: 1, permSec: PERSON.allowReadSec, permRight: PERSON.right, fast: false },
-  ...{ playtest: true, publish: true },
+  ...{ playtest: true, publish: true, trusts: true },
 }
 
 type Kind =
@@ -611,12 +611,13 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       const t = s.agents.terminals.find((x) => permKey(x) === d.key)
       if (!t) continue
       const ask = t.job!.pass.ask!
-      const allow = chance(bot.dice, p.speed.right) === !ask.risky
+      const always = trusts(code, ask)
+      const allow = chance(bot.dice, p.speed.right) === !ask.risky || always
       const g: Guard = { k: 'perm', term: t.id, key: d.key }
       const pane = termPane(t.id)
       const steps: Step[] = [
         { sec: p.speed.allowReadSec, acts: [], pane, guard: g },
-        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow }], pane, guard: g },
+        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow, ...(always && { always }) }], pane, guard: g },
       ]
       return { kind: 'allow', steps, thought: true, eyes: true, term: t.id }
     }

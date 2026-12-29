@@ -88,18 +88,18 @@ export const CODE_STYLES = {
   keys: {
     ...TYPED,
     ...{ terminals: 2, chars: 30, cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8 },
-    ...{ fast: false, playtest: true, publish: true },
+    ...{ fast: false, playtest: true, publish: true, trusts: true },
   },
   expert: {
     ...TYPED,
     ...{ terminals: 3, chars: 45, cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9 },
-    ...{ fast: true, playtest: true, publish: true },
+    ...{ fast: true, playtest: true, publish: true, trusts: true },
   },
   best: {
     ...TYPED,
     ...{ terminals: 4, chars: 60, cps: 7, share: 0.4, seeTurn: 0.8, permSec: 2.5, permRight: 0.95 },
     // playGap: the next playtest as soon as the fixes are in, so more of the last day's 90 s runs fit before midnight.
-    ...{ fast: true, thrift: CARRY_SEC, playtest: true, playGap: 5, publish: true },
+    ...{ fast: true, thrift: CARRY_SEC, playtest: true, playGap: 5, publish: true, trusts: true },
   },
 } satisfies Record<string, CodeStyle>
 

@@ -18,7 +18,7 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     // Its own width too: in a log it changes as the words beside your face do.
     const key = (): string => [text, most, room.clientWidth, room.clientHeight, el.clientWidth].join()
     if (key() === fitted.current) return
-    const card = el.closest<HTMLElement>('.tm-card') // in a log it stands as high as its words, out of the top if need be
+    const card = el.closest<HTMLElement>('.tm-card, .tm-slip') // in a log it stands as high as its words, out of the top if need be
     for (let px = most; px >= t14; px--) {
       el.style.fontSize = `${px}px`
       const inRoom = !card || card.offsetHeight <= room.clientHeight
