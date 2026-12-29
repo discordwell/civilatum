@@ -7,9 +7,9 @@ import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
 
 /**
  * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
- * whose letter he answered, Claude himself.
+ * whose letter he answered, Claude himself, whoever answers him.
  */
-export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask' | 'letter' | 'claude'
+export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask' | 'letter' | 'claude' | 'scene'
 
 /** The badge before a name. Claude's he has made himself. */
 export type Badge = 'sub' | 'og' | 'gifter' | 'vip' | 'mod' | 'claude'

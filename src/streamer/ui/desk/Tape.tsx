@@ -11,7 +11,7 @@ export function Tape({ s, on }: { s: GameState; on: TapeOn }) {
   if (t?.on !== on) return null
   return (
     <span className={`sm-tape ${on}${t.until - s.clock.sec < PEELS_SEC ? ' off' : ''}`} role="note">
-      <b>{t.text}</b>
+      {t.text}
     </span>
   )
 }

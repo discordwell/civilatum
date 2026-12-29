@@ -2,7 +2,7 @@
 // something (content/allowed.ts). His card says what; some of it one sees on the desk. Everything is picked on the
 // terminals' own dice.
 import { PIVOT } from '../../../builds'
-import { ALLOWED, ALLOWED_BY_ID, HELLO, PROMOTED, TRUSTED_REPLIES } from '../../../content/allowed'
+import { ALLOWED, ALLOWED_BY_ID, GUY_CHAT, HELLO, PROMOTED, TRUSTED_REPLIES } from '../../../content/allowed'
 import type { Allowed, Beat, Does } from '../../../content/allowed'
 import { chance, pick, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -202,6 +202,11 @@ export function tickOwn(s: GameState, t: Terminal, dt: number): void {
   mine.next = allowHimself(s, t) ? randRange(s.agents.dice, T.ownEverySec[0], T.ownEverySec[1]) : T.ownAgainSec
 }
 
+/** He stands in the game that has just been started: viewers have something to say about that. */
+export function metInGame(s: GameState): void {
+  if (s.agents.guys > 0 && s.audience.share.roblox > 0) echo(s, GUY_CHAT[s.agents.guys > 1 ? 'more' : 'one'], 2, { delay: [2.5, 7], rest: 'day' })
+}
+
 /** His scene in chat goes on. A light has chat to itself: they wait until it is out. */
 export function tickActing(s: GameState, dt: number): void {
   const a = s.agents
@@ -225,6 +230,6 @@ export function tickActing(s: GameState, dt: number): void {
     else if (beat.who === 'crowd') wave(s, { tokens: text.split('|'), repeat: [1, 1] }, 0.8)
     else if (beat.who === 'claude') chatSays(s, text, 'claude', 'claude')
     else if (typeof beat.who === 'object') chatSays(s, text, beat.who.name, 'letter')
-    else chatSays(s, text, beat.who === 'any' ? chatter(s) : who[beat.who])
+    else chatSays(s, text, beat.who === 'any' ? chatter(s) : who[beat.who], 'scene')
   }
 }

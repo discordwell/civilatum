@@ -470,7 +470,7 @@ export const ALLOWED_BY_ID: Readonly<Record<string, Allowed>> = Object.fromEntri
 
 export const ALLOWED_LETTER = {
   /** It names this many; the rest is only counted. */
-  most: 5,
+  most: 4,
   rest: { one: 'And one more. It is nothing.', more: 'And {n} more. They are nothing.' },
 } as const
 

@@ -396,8 +396,7 @@ export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
 function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
-  // While Claude has a scene in chat the others mostly look on.
-  const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s)) * (claudeActs(s) ? CHAT.lookOn : 1)
+  const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
   if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
     const line = stage ? draw(s, sentences(stage.lines), stage.vars, stage.rest) : sentence(s)
     if (line === '') return
@@ -546,7 +545,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt
+  // While Claude has a scene in chat the others look on.
+  c.owed += lineRate(s) * dt * (claudeActs(s) ? CHAT.lookOn : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
 
   if (now >= c.nextWave) {

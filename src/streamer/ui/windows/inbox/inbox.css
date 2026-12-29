@@ -265,20 +265,23 @@
     #fdfdf8;
 }
 .sm-sheet .did {
-  display: grid;
-  gap: 0.12em 0;
-  margin: 0.15em 0 0;
+  display: block;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .sm-sheet .did li {
-  display: grid;
-  grid-template-columns: 1.55em minmax(0, 0.92fr) minmax(0, 1fr);
-  align-items: baseline;
+  position: relative;
+  padding-left: 1.45em;
   line-height: 1.3;
+}
+.sm-sheet .did li + li {
+  margin-top: 0.14em;
 }
 .sm-sheet .did li::before {
   content: '☑';
+  position: absolute;
+  left: 0;
   color: #1f8f60;
 }
 .sm-sheet .did li.rest::before {
@@ -287,32 +290,16 @@
 .sm-sheet .did b {
   font-weight: 750;
 }
+/* What came of it. */
 .sm-sheet .did span {
-  padding-left: 0.8em;
-  color: #a8431f;
+  color: #b0441d;
   font-weight: 600;
 }
 .sm-sheet .did .rest {
-  grid-column: 2 / -1;
-  padding-left: 1.55em;
-  display: block;
   color: #56666a;
 }
 .sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) > .did {
-  display: grid;
-}
-/* In a narrow one what came of it stands under the deed. */
-.sm-sheet.list .words {
-  container-type: inline-size;
-}
-@container (max-width: 30em) {
-  .sm-sheet .did li {
-    grid-template-columns: 1.55em minmax(0, 1fr);
-  }
-  .sm-sheet .did span {
-    grid-column: 2;
-    padding-left: 0;
-  }
+  display: block;
 }
 /* A machine's: printer paper, with the holes that pull it along. */
 .sm-sheet.print,

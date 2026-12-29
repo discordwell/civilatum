@@ -56,11 +56,11 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
     fitted.current = key
     el.style.setProperty('--in-w', `${face.w}px`)
     el.style.setProperty('--in-h', `${face.h}px`)
-    const head = el.querySelector('h2')!
+    const head = el.querySelector('h2')
     for (let i = 0; i < STEPS; i++) {
       el.dataset.step = String(i)
       el.style.removeProperty('--fit')
-      if (head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
+      if (head && head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
       if (el.scrollHeight <= el.clientHeight + 1) break
     }
   })
@@ -68,7 +68,7 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
   return (
     <div className="words" ref={ref} data-step={0}>
       {cover && <i className={`face${cover.x > 0 ? '' : ' left'}`} />}
-      <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>
+      {!m.did && <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>}
       {fill(d.body, m)
         .split('\n\n')
         .filter(Boolean)
@@ -206,7 +206,8 @@ export function Sheet({ s, m, gone, onGone, cover = null, children }: SheetProps
       <Stamp d={d} live />
       <header>
         <div className="from">
-          <b>{d.from.name}</b>
+          {/* His list has the page to itself: what it is stands where others have their name. */}
+          <b>{m.did ? d.subject : d.from.name}</b>
           <small>
             <span>
               {box}

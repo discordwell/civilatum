@@ -158,7 +158,7 @@ const advance = (...chat: InChat[]): MailChoice => ({
 /** The letter of the morning after "Yes, and don't ask again": his list (content/allowed.ts) stands where the body is. */
 const allowed = (id: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
   id: `allowed-${id}`, kind: 'notice', paper: 'list', trigger: 'allowed',
-  from: { name: 'Claude', address: 'me@vibeslop.example' },
+  from: { name: 'Claude', address: 'claude@vibeslop.example' },
   subject: 'Things I allowed myself yesterday',
   body: '',
   choices: [

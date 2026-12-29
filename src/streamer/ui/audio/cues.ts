@@ -59,6 +59,7 @@ function byName(ev: AnyEvent): Cue[] {
 /** The cues one sim event makes. */
 export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
+  if (ev.type === 'agents/own') return [{ id: 'allows' }]
   if (ev.type === 'build/landed') return complete(s, ev.feature as FeatureId) ? [{ id: 'built' }] : []
   if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
   if (ev.type === 'build/title') return [{ id: 'title', n: Number(ev.tier) }]
