@@ -7,8 +7,8 @@ interface Place { x: number; y: number; size: number }
 const WIDE = 0.28
 /** He and his wheel, from his middle to either side, in metres. */
 const HALF = 1.5
-/** From the way to the top of his helmet. */
-const HIGH = 3.6
+/** From the way to the top of his helmet, and as far again as the picture gives when he comes down with a thump. */
+const HIGH = 3.6 + 0.7
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom. What a viewer asks
  * stands right over your head, this share of its height, and he is over that too. */
 const OVER = { x: -0.46, size: 14.6, note: 0.15 }

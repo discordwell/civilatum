@@ -36,9 +36,9 @@ export function KeyHints({ s, on = true, className = '' }: { s: State; on?: bool
     return () => window.removeEventListener('keydown', down, true)
   }, [on])
   const rest = HINTS.filter((h) => !h.idle?.(s) && (h.again?.(s) || !h.codes.some((c) => used.has(c))))
-  // At the top there is nothing left to press, and when only the brake is left, nobody needs it any more.
-  if (!on || s.goal || rest.every((h) => h.say === 'brake')) return null
+  // In a fall and at the top there is nothing to press, and when only the brake is left, nobody needs it any more.
+  if (!on || s.fall || s.goal || rest.every((h) => h.say === 'brake')) return null
   return <ul className={`roll-keys ${className}`}>
-    {rest.map((h) => <li key={h.say}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
+    {rest.map((h) => <li key={h.say} data-lies>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
   </ul>
 }

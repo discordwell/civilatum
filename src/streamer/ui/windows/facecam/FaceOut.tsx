@@ -43,7 +43,7 @@ const LONG_ANSWER = 40
 function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: boolean }) {
   const name = fillChannel(who.from, channel())
   return (
-    <span className={`sm-qa-q${back ? ' back' : ''}`}>
+    <span className={`sm-qa-q${back ? ' back' : ''}`} data-lies>
       <span>
         <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
           {name}
@@ -78,7 +78,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   return (
     <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
-      <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
+      <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`} data-lies>
         {e.says.slice(0, e.upto)}
         <i>{e.says.slice(e.upto)}</i>
       </span>

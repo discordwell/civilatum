@@ -16,7 +16,10 @@ export interface Box {
   w: number
   h: number
 }
-/** Where it is all drawn, and what lies over it. */
+/**
+ * Where it is all drawn, and your face, which lies over it. What else does is marked on the page, `data-lies`, or `data-cover`
+ * if it hides what is under it (builds/Overlays.tsx), and words keep off it.
+ */
 export interface Room {
   w: number
   h: number
@@ -97,27 +100,32 @@ const lap = (a: Box, b: Box) =>
  */
 const DRIFT = 0.4
 
+/** What lies over the picture now, the height, the keys, what a viewer asks: from the page itself. */
+function lying(picture: HTMLElement): Box[] {
+  const at = picture.getBoundingClientRect()
+  return [...document.querySelectorAll('[data-lies], [data-cover]')].map((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x - at.x, y: r.y - at.y, w: r.width, h: r.height }
+  })
+}
+
 /**
- * The first of these places where the least is hidden, there and where it will have got to when it goes: back and down.
+ * The first of these places where the least is hidden, there and where it will have got to when it goes: back, and down with
+ * the way, or upside down (`over`) up with it.
  */
-function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box, over: boolean): { x: number; y: number } {
-  const height = { x: 0, y: 0, w: room.h * 0.36, h: room.h * 0.17 }
-  const report = { x: 0, y: room.h - 74, w: 176, h: 74 }
+function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box, lies: Box[], over: boolean): { x: number; y: number } {
   const ahead = { x: over ? him.x - him.w * 0.15 - room.w : him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }
+  const [back, down] = [room.h * 0.06, room.h * 0.08]
   let least = Infinity
   let found = { x: 0, y: 0 }
-  places.forEach(([px, py], i) => {
+  // Each of them, and a little to either side of it.
+  const tries = places.flatMap(([x, y]) => [0, -0.3, 0.3].map((side) => [x + side * w, y] as const))
+  tries.forEach(([px, py], i) => {
     const x = clamp(px, w / 2 + 6, Math.max(w / 2 + 6, room.w - w / 2 - 6))
     const y = clamp(py, h / 2 + 6, room.h - h / 2 - 6)
-    const box = { x: x - w / 2 - room.h * 0.06, y: y - h / 2, w: w + room.h * 0.06, h: h + room.h * 0.08 }
-    const cost =
-      (12 * lap(box, him) +
-        (room.face ? 8 * lap(box, room.face) : 0) +
-        8 * lap(box, height) +
-        12 * lap(box, report) +
-        2 * lap(box, ahead)) /
-        (w * h) +
-      i * 0.03
+    const box = { x: x - w / 2 - (over ? 0 : back), y: y - h / 2 - (over ? down : 0), w: w + back, h: h + down }
+    const hidden = lies.reduce((sum, lie) => sum + lap(box, lie), room.face ? lap(box, room.face) : 0)
+    const cost = (12 * lap(box, him) + 10 * hidden + 2 * lap(box, ahead)) / (w * h) + i * 0.01
     if (cost < least) [least, found] = [cost, { x, y }]
   })
   return found
@@ -195,25 +203,37 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           } else if (wordAt.current) {
             const at = spot(said.at)
             const px = said.size * letters
-            const [w, h] = [spread(said.text) * px, TALL * px]
+            // It stands crooked, and takes that much more room.
+            const [wide, tall] = [spread(said.text) * px, TALL * px]
+            const [level, slant] = [Math.cos((said.turn * Math.PI) / 180), Math.abs(Math.sin((said.turn * Math.PI) / 180))]
+            const [w, h] = [wide * level + tall * slant, tall * level + wide * slant]
             if (!said.off) {
               const behind = over ? him.x + him.w + w / 2 : him.x - w / 2
-              // In a jump he comes up into whatever stands over him.
-              const up = s.jumping && s.vy > 0 && !over ? 1.4 * metre : 0
+              // From the way to his helmet, which is down when he hangs.
+              const up = over ? -1 : 1
+              const helmet = over ? him.y + him.h : him.y
+              const feetOn = over ? him.y : him.y + him.h
+              // In a jump he comes up into whatever stands over him; upside down he keeps his place (glitcheye.ts).
+              const jump = s.jumping && s.vy > 0 && !over ? 1.9 * metre : 0
+              // Rather over what lies ahead than over him.
+              const front = over ? him.x - w / 2 - room.h * 0.06 : him.x + him.w + w / 2 + room.h * 0.06
               const p = best(
                 [
-                  [at.x - w * 0.2, at.y + h * 0.75],
-                  [behind, at.y + h * 0.2],
-                  [behind, feet.y - metre],
-                  [behind, him.y + h * 0.5],
-                  [feet.x, him.y + him.h + h * 0.6],
-                  [behind, him.y - h * 0.4],
-                  [feet.x, him.y - h * 0.6],
+                  [at.x - up * w * 0.2, at.y + up * h * 0.75],
+                  [behind, at.y + up * h * 0.2],
+                  [behind, feet.y - up * metre],
+                  [behind, helmet + up * h * 0.5],
+                  [feet.x, feetOn + up * h * 0.6],
+                  [behind, helmet - up * h * 0.4],
+                  [feet.x, helmet - up * h * 0.6],
+                  [front, helmet + up * h * 0.5],
+                  [front, helmet - up * h * 0.4],
                 ],
                 w,
                 h,
                 room,
-                { ...him, y: him.y - up, h: him.h + up },
+                { ...him, y: him.y - jump, h: him.h + jump },
+                lying(wordAt.current.parentElement!),
                 over,
               )
               said.off = p
@@ -221,8 +241,8 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             }
             pose(
               wordAt.current,
-              Math.max(w / 2 + 4, said.off.x + (at.x - said.from.x) * DRIFT),
-              Math.min(room.h - h * 0.45, said.off.y + (at.y - said.from.y) * DRIFT),
+              clamp(said.off.x + (at.x - said.from.x) * DRIFT, w / 2 + 4, room.w - w / 2 - 4),
+              clamp(said.off.y + (at.y - said.from.y) * DRIFT, h / 2 + 4, room.h - h / 2 - 4),
               said.turn,
               age,
               lasts,
