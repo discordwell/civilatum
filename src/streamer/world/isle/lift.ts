@@ -333,8 +333,9 @@ export function lift(l: Lift): LiftActor {
       step(me, s, w)
       if (liftsOf(w).at(-1)?.id === l.id) weigh(w, s)
     },
+    where: (me) => me.at,
     heard(me, s, w) {
-      if (me.does === 'waits' && flat(me.at, s.ride.at) < 25) say(s, 'lift-calls', 2, me.at, 1, l.id)
+      if (me.does === 'waits') say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)
     },
     draw(me, sink, s, shot) { if (me.does !== 'rides') show(l, me, me.at, sink, s, shot) },

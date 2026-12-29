@@ -60,8 +60,9 @@ it('keeps him in the picture on the letter tray and on the zebra, in a wide wind
     for (let i = 0; i < 1500; i++) {
       const { at, yaw, v } = s.ride, d = (177 - at[0]) * Math.cos(yaw) - (89 - at[2]) * Math.sin(yaw) - v * 0.5
       step(w, s, { drive: i % 12 < 7 && Math.abs(d) > 0.7 ? Math.sign(d) : 0 })
-      if (atZebra.eye(s, shape)) stood++
-      if (!inPicture(s, eyeOf(w, s, shape), shape)) out++
+      const eye = eyeOf(w, s, shape)
+      if (atZebra.eye(s, shape, eye)) stood++
+      if (!inPicture(s, eye, shape)) out++
     }
     expect(stood).toBeGreaterThan(300)
     expect(out, `ticks out of a picture ${shape} times as wide as high`).toBe(0)

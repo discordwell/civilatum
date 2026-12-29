@@ -4,6 +4,7 @@ import { say } from '../../ride/moments'
 import type { SpeakerId } from '../../noise/cast'
 import { INK, measure, write } from '../../signs'
 import { STUFF, type Frame, type RGB, type Shot, type State, type V3 } from '../../types'
+import { WRITTEN, type Written } from './desert'
 
 // What somebody here says, on a sheet of paper over his head: it turns to the eye and is always large enough to read.
 
@@ -27,7 +28,7 @@ const sheets = new Map<Line, Lies & { by: [number, number]; seen: number }>()
 const GAP = 6
 const over = (a: Lies, b: Lies): boolean => Math.abs(a.x - b.x) < a.w + b.w + GAP - 1 && Math.abs(a.y - b.y) < a.h + b.h + GAP - 1
 
-/** The nearest place in the picture where it lies neither on him nor under the streamer's face nor on what somebody else has begun to say. */
+/** The nearest place in the picture where it lies neither on him nor on what is written there, nor under the streamer's face nor on what somebody else has begun to say. */
 function free(at: Lies, was: readonly [number, number], taken: readonly Lies[], first: readonly Lies[], shot: Shot): Lies {
   const all = [...taken, ...first]
   const [xs, ys] = [[at.x, was[0]], [at.y, was[1]]]
@@ -61,6 +62,10 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
   const him = shot.see(add(s.fall ? s.fall.him.at : s.ride.at, [0, s.fall ? 0.5 : 2, 0]))
   // Room round him: from his hat to the ground.
   if (him) taken.push({ x: him.x, y: him.y, w: (1.5 * px) / him.far, h: (2.4 * px) / him.far })
+  for (const b of WRITTEN) {
+    const lies = board(b, shot)
+    if (lies) taken.push(lies)
+  }
   // Whoever has just come takes what is left.
   const first = [...sheets].filter(([k]) => k !== l && (!was || k.tick < l.tick)).map(([, v]) => v)
   const to = free(at, was ? [p.x + was.by[0], p.y + was.by[1]] : [p.x, p.y], taken, first, shot)
@@ -69,6 +74,16 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
   sheets.set(l, { ...at, x, y, by: [x - p.x, y - p.y], seen: s.tick })
   const z = unit(sub(shot.at, shot.aim)), right = unit(cross(shot.up, z)), up = cross(z, right)
   return { o: add(add(add(shot.at, z, -deep), right, ((x - shot.w / 2) / px) * deep), up, ((shot.h / 2 - y) / px) * deep), x: right, y: up, z }
+}
+/** Where such a board is in the picture, if one can read it from here. */
+function board({ at, out, along, half: [wide, high] }: Written, shot: Shot): Lies | null {
+  if (dot(out, sub(shot.at, at)) < 0) return null
+  const all = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => shot.see(add(add(at, along, a! * wide), [0, 1, 0], b! * high)))
+  const [xs, ys] = [all.map((p) => p?.x ?? NaN), all.map((p) => p?.y ?? NaN)]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  // Behind one's back, outside of the picture, or too small to be read.
+  if (!(x1 > 0 && x0 < shot.w && y1 > 0 && y0 < shot.h) || y1 - y0 < 24) return null
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2 }
 }
 const inside = (v: number, half: number, all: number): number => Math.max(half + 8, Math.min(all - half - 8, v))
 

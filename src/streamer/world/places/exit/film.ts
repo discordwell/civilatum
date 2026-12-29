@@ -51,6 +51,13 @@ export function glories(me: FamilyMe, t: Track, w: World): number {
     return !w.solid.touch(eye, 1).length && FACES.every((p) => !w.solid.ray(atIn(f, p), eye))
   }))
 }
+/** The way he turns to be seen in it: to the eye, and a little past it, so that one sees the cheese is a cheese. */
+export function poses(me: FamilyMe, him: V3): number | null {
+  const from = GLORIES[me.view]
+  if (!from) return null
+  const [x, , z] = atIn(frameOf(me), from)
+  return Math.atan2(him[2] - z, x - him[0]) + 1.25
+}
 function seen(s: State, shape: number): Eye | null {
   const me = s.cast.family as FamilyMe | undefined
   const from = GLORIES[me?.view ?? -1]
@@ -58,6 +65,34 @@ function seen(s: State, shape: number): Eye | null {
   const f = frameOf(me)
   return { at: atIn(f, from), aim: atIn(f, [-1.2, 7.6, 0]), up: [0, 1, 0], wide: fits(0.95, shape), on: add(s.ride.at, [0, 2, 0]) }
 }
+/** Somebody as large as a house looks down at him: the eye stays where it is, and turns up to the two of them and opens as far as it takes. `to`: what one has to
+ * see of him up there, and `size` metres round it. Null when that is behind one's back. */
+export function glance(own: Eye, shape: number, him: V3, to: V3, size: number): Eye | null {
+  const way = (p: V3): [round: number, up: number, far: number] => {
+    const [x, y, z] = [p[0] - own.at[0], p[1] - own.at[1], p[2] - own.at[2]], far = Math.hypot(x, z)
+    return [Math.atan2(-z, x), Math.atan2(y, far), far]
+  }
+  const near = (a: number, low: number, high: number): number => Math.max(low, Math.min(high, a))
+  const [yaw, up] = way(own.aim), his = way(him), its = way(to)
+  const round = (a: number): number => Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw))
+  if (Math.abs(round(its[0])) > 1.3) return null
+  const [a, b, big] = [round(his[0]), round(its[0]), size / its[2]]
+  let [half, turn, pitch] = [own.wide / 2, 0, up]
+  // What is far to the side is higher in the picture, or lower, than it is: so once more, and again.
+  for (let i = 0; i < 4; i++) {
+    const wide = Math.atan(Math.tan(half) * shape)
+    // To the side as little as it takes, and he himself stays in the picture.
+    turn = near(near(0, b - wide + big + 0.06, b + wide - big - 0.06), a - wide + 0.2, a + wide - 0.2)
+    const seen = (angle: number, aside: number): number => Math.atan(Math.tan(angle) / Math.cos(aside - turn))
+    const low = seen(his[1], a) - 0.05, high = seen(its[1] + big, b) + 0.02
+    half = near((high - low) / 2, own.wide / 2, GLANCE)
+    pitch = Math.max(high - half, Math.min(up, low + half))
+  }
+  const [c, way2] = [Math.cos(pitch) * 10, yaw + turn]
+  return { ...own, aim: add(own.at, [Math.cos(way2) * c, Math.sin(pitch) * 10, -Math.sin(way2) * c]), wide: 2 * half }
+}
+/** Half of the widest it opens for that. */
+const GLANCE = 0.62
 /** A narrow window sees as much to the sides as a wide one. */
 const fits = (wide: number, shape: number): number => 2 * Math.atan(Math.tan(wide / 2) * Math.max(1, Math.min(1.6, 1.5 / shape)))
 

@@ -84,6 +84,8 @@ const world: Actor<UnderMe> = {
       fallIn(s, 0, 200)
     }
   },
+  // Down there it is all round him.
+  hears: 1e4,
   heard(me, s) { if (me.came) me.squeak = { at: s.ride.at, tick: s.tick } },
   // The last square is a body, so that it can be gone.
   body: (me) => (me.came && !me.gone ? [{ shape: 'box', f: turned(LAST.at, 0), half: LAST.half, floor: 'plate' }] : []),
