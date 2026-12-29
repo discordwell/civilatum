@@ -17,6 +17,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   and slower than 5 m/s the nose falls away to the side at 2.7 radians a second (`ride/carbody.ts` `PIPE`). Against a wall the wheels spin, and it hops where it is every 34 ticks (`ride/car.ts` `BUCKS`). What is hit
   bursts by the speed of whoever hit it (`ride/loose.ts` `burst`; by that of the fastest anywhere, however far away: with ducks on the road nothing burst).
 - **Why**: with the road of ice the racer did 1 m/s after 2 s. With W held a car hung on a slope for ever. The big flight into the pins felled 1 to 3 of 15.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and the autopilot does the three laps of Cone Rally on it in 190 s (two in 240 before). Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
 - **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and Cone Rally on it can be driven. Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
 ## 2026-12-29: how long a playtest of the later games is likely to be
 
