@@ -1,4 +1,5 @@
 import { dice, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { cone as small } from '../../../roll/props/road'
 import { cone } from '../../cast'
 import { clamp } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
@@ -17,6 +18,8 @@ export interface Cheers {
   /** All of them at once: 0 on their feet, 1 as high as they get; and leaning to their left or right, -1 to 1. */
   hop?: number
   lean?: number
+  /** It rains: each has a smaller cone on. */
+  wet?: boolean
   t: number
 }
 /** Where they stand, once the ground is known. */
@@ -34,6 +37,7 @@ export function drawCrowd(sink: Sink, seats: readonly V3[], c: Cheers, shot: Sho
     // Nobody stands quite still.
     const sway = Math.sin(c.t * (1.4 + slow) + i) * 0.035 + (c.lean ?? 0) * 0.42
     const yaw = Math.atan2(o[2] - c.look[2], c.look[0] - o[0]) + (own - 0.5) * 0.12
+    if (c.wet) small(sink, turned([o[0], o[1] + 1.02 + jump * 0.91, o[2]], yaw, sway, jump * 0.27 + 0.1), 0.42)
     cone(sink, turned([o[0], o[1], o[2]], yaw), { jump, roll: jump ? c.t * 0.7 + own : (own - 0.5) * 0.12, lean: sway, far: far > 42 ? 1 : 0 })
   }
 }

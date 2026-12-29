@@ -248,7 +248,8 @@ export const field: Actor<Field> = {
   draw(me, sink, s, shot) {
     for (const d of me.ducks) {
       const away = Math.hypot(d.car.at[0] - shot.at[0], d.car.at[2] - shot.at[2])
-      if (away > 12 && !shot.see(d.car.at)) continue
+      // Nor one that the eye is in.
+      if ((away > 12 && !shot.see(d.car.at)) || Math.hypot(away, d.car.at[1] + 1.2 - shot.at[1]) < 2.4) continue
       drawDuck(sink, d, s, away > 48)
     }
   },
