@@ -54,7 +54,12 @@ function quick(s: Sink, f: Frame, step: number, flap: number): void {
 }
 
 interface Bird { along: number; step: number; up: number; v: V3; at: V3 }
-export interface BirdsMe { wires: Bird[][]; alone: number }
+/** `hum`: the tick at which the wet wire strikes next, seen a moment before; and to which side. */
+export interface BirdsMe { wires: Bird[][]; alone: number; hum: number; side: number }
+/** The wet wire: so many ticks between two strikes at least and at most, how long one sees it come, and how hard it throws him. */
+const HUM = { from: 95, to: 160, warns: 46, lasts: 14, kick: 24, shove: 1.6 }
+/** What a pigeon does to the wire when it leaves. */
+const HOP = 0.7
 
 const home = (w: World, i: number, k: number): Bird => {
   const l = lineOf(RAILS[i]!)
@@ -63,7 +68,7 @@ const home = (w: World, i: number, k: number): Bird => {
 }
 const birds: Actor<BirdsMe> = {
   id: 'pigeons', at: [-208, HIGH + 9, -176], wakes: 130, seen: 200,
-  begin: () => ({ wires: [], alone: 0 }),
+  begin: () => ({ wires: [], alone: 0, hum: 0, side: 1 }),
   step(me, s, w) {
     if (!me.wires.length) me.wires = PERCHES.map((p, i) => p.map((_, k) => home(w, i, k)))
     const on = s.rail && !s.rail.back ? RAILS.findIndex((r) => r.id === s.rail!.id) : -1
@@ -92,9 +97,27 @@ const birds: Actor<BirdsMe> = {
           b.up = 1
           b.v = [Math.cos(k * 2 + i) * 4, 4.5 + k, Math.sin(k * 2 + i) * 4 - 2]
           say(s, 'pigeon', 1, b.at, 0.5 + k * 0.2)
+          if (s.rail && s.ride.kind === 'wheel') s.ride.leanV += (k % 2 ? HOP : -HOP) * KEEN[i]!
         }
       })
     })
+    if (s.rail?.id !== RAILS[2]!.id || s.ride.kind !== 'wheel') {
+      me.hum = 0
+      return
+    }
+    // It is wet, and there is something in it. One sees it run along the wire before it is there.
+    if (!me.hum || s.tick >= me.hum) {
+      const u = Math.abs(Math.sin(s.tick * 12.9898 + s.seed)) % 1
+      me.hum = s.tick + HUM.from + Math.floor(u * (HUM.to - HUM.from))
+      me.side = u * 10 % 1 > 0.5 ? 1 : -1
+      return
+    }
+    // It throws him for as long as it passes. Who leans against it in time stays on.
+    if (s.tick === me.hum - HUM.lasts) say(s, 'zap', 2, s.ride.at, 1)
+    if (s.tick > me.hum - HUM.lasts) {
+      s.ride.leanV += me.side * HUM.kick * DT
+      s.ride.lean += me.side * HUM.shove * DT
+    }
   },
   draw(me, s, st, shot) {
     const lift = breathAt(st.tick * DT).full * 0.07
@@ -108,6 +131,8 @@ const birds: Actor<BirdsMe> = {
       quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
     }))
     rain(s, st)
+    const left = me.hum - HUM.lasts - st.tick
+    if (me.hum && left < HUM.warns && st.rail) spark(s, st, Math.max(0, left / HUM.warns), me.side)
   },
 }
 /** The cloud on the lead rains on the end of the last wire; now and then the wire answers. */
@@ -123,6 +148,19 @@ function rain(s: Sink, st: State) {
     const a = onLine(l, l.long * (0.6 + 0.35 * Math.abs(Math.sin(st.tick)))).at
     for (let i = 0; i < 4; i++) line(s, WORLD, a, add(a, [Math.sin(i * 1.7 + st.tick) * 0.45, Math.cos(i * 1.7 + st.tick) * 0.45, 0]), 0.025, [1, 1, 0.75], 3)
   }
+}
+
+/** It comes from the pole ahead, and to the side it will throw him to. */
+function spark(s: Sink, st: State, u: number, side: number) {
+  const l = lineOf(RAILS[2]!)
+  const p = onLine(l, Math.min(l.long, st.rail!.along + (st.rail!.back ? -1 : 1) * (0.4 + u * 9)))
+  const right: V3 = [-p.go[2], 0, p.go[0]]
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + st.tick
+    const r = 0.35 + 0.35 * Math.abs(Math.sin(a * 3.1))
+    line(s, WORLD, p.at, add(add(p.at, right, side * r * Math.abs(Math.cos(a))), [0, Math.sin(a) * r, 0]), 0.035, i % 2 ? [1, 1, 0.8] : [0.75, 0.9, 1], 3)
+  }
+  puff(s, { ...WORLD, o: p.at }, [0.16, 0.16, 0.16], [1, 1, 0.85], 7, 3)
 }
 
 /** The one that stayed. It is not brave. */

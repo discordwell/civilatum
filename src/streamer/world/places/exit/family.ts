@@ -99,6 +99,9 @@ export interface FamilyMe {
   due: number
   /** The tick at which he found the glasses. */
   glad: number
+  /** The tick at which the kid squeaks back; and for how long nobody has been near. */
+  echo: number
+  alone: number
 }
 
 /** What one hears of them as one rolls beside: one of these a while, in turn. */
@@ -153,7 +156,7 @@ function tilted(f: Frame, o: V3, yaw: number, bend: number): Frame {
 
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
-  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, glad: 0 }),
+  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, glad: 0, echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -226,12 +229,16 @@ export const family: Actor<FamilyMe> = {
   },
   heard(me, s) {
     me.heard = s.tick
-    say(s, 'honk', 1, me.at, 0.6, 'family')
+    me.echo = s.tick + 26
     me.mom = tell(me.mom, s, me.at, 'Mhm.')
   },
 }
 
 function chatter(me: FamilyMe, s: State) {
+  if (me.echo && s.tick >= me.echo) {
+    me.echo = 0
+    me.kid = tell(null, s, me.at, 'Eek!', true)
+  }
   if (me.on) {
     // It leans: they hang out on the other side and say where to.
     if (Math.abs(me.lean) > 0.13 && me.on % 50 === 0) {
@@ -247,6 +254,12 @@ function chatter(me: FamilyMe, s: State) {
   }
   const [x, , z] = inCar(me, s.ride.at)
   const near = Math.hypot(x, z)
+  // Whoever comes back is honked at.
+  if (near > 60) me.alone++
+  else if (near < 30) {
+    if (me.alone > 1200) say(s, 'honk', 2, me.at, 0.8, 'family')
+    me.alone = 0
+  }
   const [who, text, answer] = TALKS[me.talk % TALKS.length]!
   if (me.due) {
     if (s.tick < me.due) return

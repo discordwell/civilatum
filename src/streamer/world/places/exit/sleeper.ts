@@ -1,15 +1,13 @@
-import { add, atIn, hex, mix3, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, box, gold, green, ink, line, metal, oak, pink, puff, red, sides, tau, wheat, white } from './paint'
+import { add, atIn, dice, hex, mix3, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, block, gold, green, ink, line, metal, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
 import { doll } from '../../cast/doll'
-import { dice } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { by, HIGH } from './ground'
 import { thing } from './luggage'
 import { church } from './roadside'
-import { bolt, BREATH, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, tongue, type StormPose } from './storm'
-import { stamp } from '../../../deadwatch/ending/mesh'
+import { bolt, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, tongue, type StormPose } from './storm'
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
 // one in and blows one out. Inside it is warm.
@@ -170,6 +168,13 @@ function breath(s: Sink, st: State) {
     const [p, q] = [atIn(f0, [x - long, y, z * (1 - long * 0.012)]), atIn(f0, [x + long, y, z * (1 + long * 0.012)])]
     line(s, WORLD0, p, q, 0.045 + 0.03 * Math.abs(flow), i % 3 ? white : wheat, 3)
   }
+  // It rains out of it, all round, and nowhere else.
+  for (let i = 0; i < 34; i++) {
+    const a = 0.75 + dice(i + 50) * 4.8
+    const u = (st.tick * 0.028 + dice(i + 90)) % 1
+    const p = atIn(f0, [Math.cos(a) * 18.5, 6.4 * (1 - u), Math.sin(a) * 21])
+    line(s, WORLD0, [p[0], p[1] + 0.35, p[2]], [p[0], p[1] - 0.35, p[2]], 0.025, RAIN, 3)
+  }
   // Two cans and a bush belong to nobody: they roll with every breath.
   for (const [i, z, far, r] of [[0, -3.5, 30, 0.2], [1, 2.5, 33, 0.2], [2, 5.5, 36, 0.55]] as const) {
     const x = far - full * (8 + i)
@@ -186,6 +191,7 @@ function breath(s: Sink, st: State) {
   }
 }
 const WORLD0 = turned([0, 0, 0], 0)
+const RAIN = hex(0xa9b8f2)
 
 /** While its eye is open a light goes over the whole place. */
 function beam(s: Sink, me: SleeperMe, st: State) {
@@ -273,4 +279,3 @@ export function theStorm(site: Site): void {
     return [ahead[0] * k, 0, ahead[2] * k]
   } })
 }
-export { BREATH, pink }

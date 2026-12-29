@@ -1,6 +1,7 @@
 import { atIn, box, hex, Sink, stamp, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, metal, oak, orange, puff, red, sides, tau, tri, violet, wheat, white } from '../../../roll/props/kit'
 import { mattress as softMattress, suitcase as redSuitcase } from '../../../roll/props/family'
+import { write } from '../../signs'
 import { STUFF } from '../../types'
 
 // What a family packs. Each is drawn as big as it is on the roof, its foot at the origin, long along x, and the side with something
@@ -95,7 +96,9 @@ function goodTv(s: Sink, f = WORLD, on = 0) {
   line(s, f, [0, 1.7, 0], [0.42, 2.25, 0], 0.025, metal, 4)
   line(s, f, [0.42, 2.25, 0], [0.86, 2.32, 0], 0.025, metal, 4)
   // A strip of tape for what it says.
-  box(s, at(f, [-0.26, 0.385, 0.65], 0, 0, 0.03), [0.62, 0.1, 0.008], white)
+  const strip = at(f, [-0.26, 0.385, 0.65], 0, 0, 0.03)
+  box(s, strip, [0.66, 0.115, 0.008], white)
+  write(s, at(strip, [0, -0.01, 0.012]), 'the good TV', { high: 0.14, wide: 1.2, lines: 1, colour: ink, fat: 0.62, middle: true, seed: 3 })
 }
 
 function tentBag(s: Sink, f = WORLD) {
