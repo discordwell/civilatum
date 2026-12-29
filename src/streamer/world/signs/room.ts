@@ -28,6 +28,18 @@ export function himOn(s: State, shot: Shot): Box | null {
   const tall = Math.max(24, low.y - high.y), wide = tall * (s.ride.kind === 'car' ? 1.3 : 0.7)
   return { x: low.x - wide / 2, y: high.y - tall * 0.06, w: wide, h: tall * 1.1 }
 }
+/** Does the way from one point to another go through it? */
+export function across({ x, y, w, h }: Box, a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+  let [from, to] = [0, 1]
+  for (const [p, d, low, high] of [[a.x, b.x - a.x, x, x + w], [a.y, b.y - a.y, y, y + h]] as const) {
+    if (!d && (p < low || p > high)) return false
+    if (!d) continue
+    const [s, t] = [(low - p) / d, (high - p) / d]
+    from = Math.max(from, Math.min(s, t))
+    to = Math.min(to, Math.max(s, t))
+  }
+  return from < to
+}
 /** The way ahead of him on the picture: what he has to see. */
 export function aheadOf(s: State, shot: Shot): Box | null {
   const { yaw, at, v } = s.ride

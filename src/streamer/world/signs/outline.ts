@@ -1,5 +1,6 @@
 import { LETTERS } from '../../roll/letters'
-import type { P2 } from './cut'
+import { disc, type P2 } from './cut'
+import { MARKS, taken } from './glyphs'
 
 // The fat letters of the logo as lines round them, a letter 1 high: what stands about as tall as a house is cut from these.
 
@@ -62,11 +63,30 @@ export function edgeOf([x, y]: P2, { edge, holes }: Shape): number {
   return best
 }
 
+const SQUASHED = 0.78
+/** What stands over a letter that has made room for it, or hangs under it, cut as fat as the rest. */
+const OVER: Record<string, readonly P2[][]> = {
+  dots: [-0.17, 0.17].map((x) => disc(0.08, 8, x, 0.91)),
+  acute: [[[-0.1, 0.83], [0.02, 0.83], [0.17, 0.99], [-0.01, 1]]], grave: [[[-0.02, 0.83], [0.1, 0.83], [0.01, 1], [-0.17, 0.99]]],
+  roof: [[[-0.2, 0.83], [-0.07, 0.83], [0, 0.9], [0.07, 0.83], [0.2, 0.83], [0.06, 1], [-0.06, 1]]], caron: [[[-0.06, 0.83], [0.06, 0.83], [0.2, 1], [0.07, 1], [0, 0.93], [-0.07, 1], [-0.2, 1]]],
+  wave: [[[-0.21, 0.83], [-0.07, 0.89], [0.06, 0.84], [0.21, 0.92], [0.2, 1.01], [0.07, 0.95], [-0.06, 1], [-0.22, 0.93]]],
+  ring: [disc(0.1, 10, 0, 0.91)], tail: [[[-0.05, 0.19], [0.1, 0.19], [0.04, 0.01], [-0.13, 0.03]]],
+}
+/** Ä is a lower A with two dots over it. */
+function marked(char: string): Outline | null {
+  const t = taken(char.toUpperCase())
+  if (!t || !LETTERS[t.base]) return null
+  const base = outline(t.base), name = MARKS[t.mark][0], foot = name === 'tail' ? 1 - SQUASHED : 0
+  const low = (r: readonly P2[]) => r.map(([x, y]): P2 => [x, foot + y * SQUASHED])
+  return { wide: Math.max(base.wide, 0.46), shapes: [...base.shapes.map(({ edge, holes }) => ({ edge: low(edge), holes: holes.map(low) })), ...OVER[name].map((edge) => ({ edge: [...edge], holes: [] }))] }
+}
+
 const made = new Map<string, Outline>()
 /** One nobody has cut yet is a question mark. Small letters are capitals here. `d`: another drawing of it, of any size. */
 export function outline(char: string, d?: string): Outline {
   const key = d ?? char
   let o = made.get(key)
+  if (!o && !d && !LETTERS[char.toUpperCase()] && (o = marked(char) ?? undefined)) made.set(key, o)
   if (!o) {
     const l = LETTERS[char.toUpperCase()] ?? LETTERS['?']
     const raw = rings(d ?? l.d), ys = raw.flat().map((p) => p[1])
