@@ -987,7 +987,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
     const moved = out.filter((a) => a.type === 'desk/focus' || a.type === 'desk/show').at(-1)
     const focus = moved && (moved.type === 'desk/focus' || moved.type === 'desk/show') ? moved.pane : s.desk.focus
     const at = focus !== 'deadwatch' ? 'away' : idle ? 'play' : 'still'
-    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, at))
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, at, s.clock.day))
   }
   out.push(...mouth(s, bot, p), ...face(s, bot, p))
   return out

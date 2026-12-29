@@ -267,7 +267,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ["can I bet on them? don't give me ideas", 'PET. oh no what have i done', 'dont give me ideas'],
     },
     {
-      text: 'does the tram still run', keys: 'tram run no seven',
+      text: 'does the tram still run', keys: 'tram run no seven', needs: 'depot',
       honest: ['look at it', 'ok rude'],
       bluff: ['every ten minutes. this is minute nine', 'its been minute nine all year'],
       misheard: ["my gran? she doesn't run. she power walks", 'TRAM. but go gran', 'she power walks'],
@@ -303,10 +303,40 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['any food at this? they told me there would be snacks', 'GOOD', 'they told me there would be snacks'],
     },
     {
-      text: 'why is it so dark in there', keys: 'dark lights night depot',
+      text: 'why is it so dark in there', keys: 'dark lights night depot', needs: 'depot',
       honest: ['they wait for the last tram. so did I', 'ok now im sad'],
       bluff: ["it's daytime. they're blocking it", 'all of them??'],
       misheard: ['a shark? in there? why did nobody say anything', 'DARK', 'why did nobody say anything'],
+    },
+    {
+      text: 'what are they all waiting for', keys: 'turn wait number stamp', needs: 'office',
+      honest: ['their turn. then I shoot them', 'that is how it feels yes'],
+      bluff: ['me. I am very good at this job', 'they brought NUMBERS'],
+      misheard: ["what do I weigh? with the chair, two hundred", 'WAITING. get off the chair', 'with the chair, two hundred'],
+    },
+    {
+      text: 'what does window 3 even do', keys: 'window three stamps nothing', needs: 'office',
+      honest: ["I don't know. nobody told me either", 'most honest clerk ever'],
+      bluff: ['everything the other windows are too scared to do', 'they are at LUNCH'],
+      misheard: ['a widow with three? good for her. she has been through enough', 'WINDOW', 'good for her'],
+    },
+    {
+      text: 'do they need an appointment', keys: 'appointment ticket number no', needs: 'office',
+      honest: ['they have a ticket. I have a gun. it works out', 'thats the system'],
+      bluff: ['I only see people by letter', 'they sent letters'],
+      misheard: ["disappointment? yes, my dad, every sunday", 'APPOINTMENT. call ur dad', 'my dad every sunday'],
+    },
+    {
+      text: 'why dont they use the staff door', keys: 'staff door sign rules', needs: 'office',
+      honest: ['it says staff only. they can read', 'better than my roommate'],
+      bluff: ['I locked it with my mind', 'its open. i can see it'],
+      misheard: ["the giraffe door? it's the tall one", 'STAFF', 'its the tall one'],
+    },
+    {
+      text: 'when is ur lunch break', keys: 'lunch break noon never', needs: 'office',
+      honest: ["the clock says noon. it's always said noon", 'so NOW'],
+      bluff: ["I don't eat. I'm a professional", 'there is soup on ur shirt'],
+      misheard: ['when did my truck break? march. I still wave at it', 'LUNCH', 'he still waves at it'],
     },
   ],
 
@@ -1179,7 +1209,7 @@ export const DEMANDS: Readonly<Record<Want, readonly AskDef[]>> = {
       misheard: ['they missed me? yeah. terrible aim', 'they dont have GUNS', 'terrible aim'],
     },
     {
-      text: 'depot. now.', keys: 'depot minutes soon later',
+      text: 'depot. now.', keys: 'depot minutes soon later', needs: 'depot',
       honest: ["two minutes. I'm in the middle of this", 'this is a loading bar'],
       bluff: ["I'm there already. in spirit", 'spirit has no bullets'],
       misheard: ["a teapot? it's on. who wants one", 'DEPOT. ...two sugars', 'its on. who wants one'],

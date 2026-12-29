@@ -4,6 +4,7 @@
 // Deadwatch on stream while you type elsewhere is the worst thing you can stream.
 import { useEffect, useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
+import { opensOn } from '../../../deadwatch/days'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
 import { MAX_HP, backToStart, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
@@ -32,14 +33,14 @@ let kept: { seed: number; day: number; session: DeadwatchSession; learned: numbe
  */
 function sessionFor(s: GameState): DeadwatchSession {
   if (kept?.seed !== s.seed) {
-    const session = createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak)
+    const session = createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak, opensOn(s.clock.day))
     kept = { seed: s.seed, day: s.clock.day, session, learned: s.intro.learned.length }
     endSoon(session)
   }
   if (kept.day !== s.clock.day) {
     kept.day = s.clock.day
     kept.session.mouse = false // a day begins with the mouse on the desk
-    newDay(kept.session.match)
+    newDay(kept.session.match, opensOn(s.clock.day))
   }
   return kept.session
 }

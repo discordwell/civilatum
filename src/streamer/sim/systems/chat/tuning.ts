@@ -58,6 +58,7 @@ export const CHAT = {
   excitedShare: 0.75,
   helloLines: 10, // chatters who answer the first one to see him back at a whole one
   reliefSec: 75, // of play since he came back, chat cannot believe it; then it asks for more
+  newPlaceSec: 45, // of Deadwatch in a day, chat looks round where the tram has stopped
   fedUnder: 0.3, // with less of it left than this, chat has had its fill
   /** This share of the lines about Gacha Gamblor is about the stake, when it is small or big for the channel. */
   stakeShare: 0.35,

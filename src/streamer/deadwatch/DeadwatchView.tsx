@@ -8,8 +8,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { AWAY, DT, EYE, MATCH, createDeadwatch, downsLeft, step, takeUp } from './engine'
-import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
+import { AWAY, DT, EYE, MATCH, createDeadwatch, downsLeft, lastRound, step, takeUp } from './engine'
+import type { DeadwatchEvent, DeadwatchInput, DeadwatchState, Opener } from './engine'
 import type { EndingPicture } from './ending/ending'
 import { makeEnding } from './ending/picture'
 import { makeReport, reportNow } from './report'
@@ -19,7 +19,7 @@ import { createHudMemory, hear, hudOf } from './hud'
 import type { Box, HudMemory } from './hud'
 import { fovFor } from './look'
 import type { Eye, Look } from './look'
-import { LOOKS, lookFromUrl } from './looks'
+import { DEFAULT_LOOK, LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
 import { createSound } from './sound'
 import type { Out } from '../../ui/audio/synth'
@@ -45,8 +45,8 @@ export interface DeadwatchSession {
   roomAt: number
 }
 
-export function createSession(seed: number, streak = 0): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false, leftAt: null, roomAt: -99 }
+export function createSession(seed: number, streak = 0, opens?: Opener): DeadwatchSession {
+  return { match: createDeadwatch({ seed, streak, opens }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false, leftAt: null, roomAt: -99 }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -159,7 +159,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const session = props.session ?? own.current!
   const runRef = useRef(session)
   runRef.current = session
-  const lookId = props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)
+  // Both looks paint the depot, and the one players get paints the rest.
+  const lookId = session.match.opens.ground === 'depot' ? (props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)) : DEFAULT_LOOK
   if (props.mouseSpeed !== undefined) controls.current.speed = props.mouseSpeed
 
   const locked = (): boolean => wrapRef.current !== null && document.pointerLockElement === wrapRef.current
@@ -313,7 +314,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
           c.height = ph
         }
       const { match: s, hud } = runRef.current
-      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) {
+      if (ending === undefined && (s.ending || s.round === lastRound(s) || downsLeft(s) === 1)) {
         try {
           ending = makeEnding({ scene: endingScene, words: endingWords })
         } catch (e) {
@@ -342,7 +343,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const cover = p.cover ? { x: p.cover.x * k, y: p.cover.y * k, w: p.cover.w * k, h: p.cover.h * k } : null
       if (s.ending) {
         const { won, streak, sec } = s.ending
-        ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
+        ending?.draw({ won, streak, ground: s.ground, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
       const hands = { focused: focused(), held: !!p.held || !!p.waits, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }

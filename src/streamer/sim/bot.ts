@@ -377,7 +377,7 @@ function hands(s: GameState, bot: Bot): Action[] {
   }
   if (p.deadwatch && s.audience.share.deadwatch > 0) {
     bot.deadwatch ??= deadwatchHands(p.deadwatch, bot.dice.rng)
-    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC))
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, 'play', s.clock.day))
   }
   return out
 }
