@@ -220,7 +220,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
 
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
-      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
+      <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}
+        look={{ ...look, ...(seen.current === 'map' ? { weather: { ...world.map.weather, haze: [1e5, 2e5], clouds: 0 } } : game?.look?.(run.current.game, run.current, world)), face }}
         sound={query.get('mute') === '1' ? undefined : loud.out} hear={game?.hear && ((s) => game.hear!(s.game, s, world))}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
         him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>
@@ -238,6 +239,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       </div>
       {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
       {open && <div className="world-panel">
+        {run.current.ride.kind === 'car' && <CarPanel s={run.current} />}
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
         <h2>Go to</h2>

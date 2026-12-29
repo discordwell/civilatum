@@ -5,7 +5,7 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, TIERS, buildOfTier, reportable } from '../../../builds'
+import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
@@ -115,7 +115,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
   // A game with music of its own plays it alone: the stream's waits until it is over.
-  const tune = !over && hasFeature(buildOfTier(pt.tier), 'sound')
+  const tune = !over && (onWorld(pt.tier) || hasFeature(buildOfTier(pt.tier), 'sound'))
   useEffect(() => {
     if (!tune) return
     hushMusic(true)

@@ -4,6 +4,7 @@ import type { V3 } from '../types'
 import { COVER_DEEP } from './cover'
 import type { GL, Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
+import { BLOTS } from './marks'
 import { FINER } from './paintwork'
 import type { Counted } from './still'
 import { COMMON } from './surface'
@@ -39,7 +40,7 @@ void main(){
   vec4 b=textureLod(bed,(g+.5)/lay.z,0.);
   N=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
   if(N.y<.82) return;
-  vec3 big=textureLod(marks,vec3(at/71.,14.),0.).rgb, mid=textureLod(marks,vec3(at/17.,14.),0.).rgb;
+  vec3 big=textureLod(marks,vec3(at/71.,${BLOTS}.),0.).rgb, mid=textureLod(marks,vec3(at/17.,${BLOTS}.),0.).rgb;
   float thick=smoothstep(.32,.62,mid.g+.25*(big.b-.5));
   if(r.z>.42+.58*thick) return;
   float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
@@ -48,7 +49,7 @@ void main(){
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
   if(whose<${MOST_PLACES}){
     float ahead=finished(vec3(at.x,0.,at.y),spots[whose]);
-    if(ahead<=0.) return;
+    if(ahead<=0.||before(vec3(at.x,0.,at.y))<0.) return;
     size*=smoothstep(0.,1.6,ahead)*(1.+.9*exp(-ahead*.5)*sin(ahead*1.1));
   }
 #if AS_TOY

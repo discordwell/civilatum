@@ -72,6 +72,8 @@ export const LEAN = {
   slow: 0.22,
   fast: 0.75,
   rescue: 2.6,
+  /** How much more strongly he rights it when no key is held. */
+  upright: 8,
   /** Letting go saves him up to so many times the edge. */
   alone: 1.35,
   /** On its side; and the part of the edge from which on he is in trouble, and to which he has to come back. */
@@ -88,10 +90,12 @@ export const LEAN = {
 
 export const TURN = {
   /** Its lean turns it this much more than the books say, and standing about as if it went this fast. */
-  gain: 1,
+  gain: 1.15,
   slow: 2.9,
   /** Keys turn the nose a little at once, before the lean is there. */
-  nose: 0.42,
+  nose: 0.75,
+  /** With the key let go it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
+  after: 0.4,
   /** On the spot, radians a second. */
   most: 1.9,
   air: 0.7,

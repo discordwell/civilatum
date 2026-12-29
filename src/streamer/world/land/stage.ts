@@ -18,11 +18,10 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   more?.(sink, s, shot)
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
   const hero = sink.n / FLOATS
-  const from = sink.n
   if (him) him(sink, s, shot)
   // Whoever sits on top of his hats belongs to him, paper edge and all.
   else riders(sink, w, s, shot, draw(sink, s, w, shot))
-  if (s.ride.kind === 'car' && s.ride.squash) squash(sink, from, frameOf(s.ride), s.ride.squash)
+  if (s.ride.kind === 'car' && s.ride.squash) squash(sink, hero * FLOATS, frameOf(s.ride), s.ride.squash)
   if (s.act?.kind === 'flat') press(sink, hero * FLOATS, s)
   return hero
 }

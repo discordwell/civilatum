@@ -18,7 +18,7 @@ import { C } from './shapes'
 export const BARREL = { long: 9, inside: 1.8, tilt: (55 * Math.PI) / 180, pivot: 2.1 }
 const HOLDS = 60
 /** Who flies falls like this: he alone, and a car. */
-const FALLS = { him: 13, car: 16 }
+const FALLS = { him: 17, car: 16 }
 /** Where the hand of the clock stops: something soft at each. */
 const ROUND = ['plate.land', 'rally.land', 'coast.land', 'heap.land', 'trail.land'] as const
 const STOPS = 240

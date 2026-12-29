@@ -1,4 +1,4 @@
-import type { V3 } from '../types'
+import type { Contact, V3 } from '../types'
 
 const dot = (ax: number, ay: number, az: number, bx: number, by: number, bz: number): number => ax * bx + ay * by + az * bz
 
@@ -7,7 +7,7 @@ const dot = (ax: number, ay: number, az: number, bx: number, by: number, bz: num
  * out from it to the ball's middle, and how deep it is. A triangle has two sides: the ball is pushed back to the one its
  * middle is on.
  */
-export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: number): { at: V3; n: V3; deep: number } | null {
+export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: number): Omit<Contact, 'floor'> | null {
   const [ax, ay, az] = [t[k]!, t[k + 1]!, t[k + 2]!]
   const [ux, uy, uz] = [t[k + 3]! - ax, t[k + 4]! - ay, t[k + 5]! - az]
   const [vx, vy, vz] = [t[k + 6]! - ax, t[k + 7]! - ay, t[k + 8]! - az]
@@ -37,8 +37,44 @@ export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: num
   const [ex, ey, ez] = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]
   const far = Math.sqrt(dot(ex, ey, ez, ex, ey, ez))
   if (far >= r) return null
-  if (far > 1e-5) return { at, n: [ex / far, ey / far, ez / far], deep: r - far }
-  return { at, n: ny < 0 ? [-nx, -ny, -nz] : [nx, ny, nz], deep: r }
+  const wall = Math.abs(ny) < 0.6 ? plan(t, k, p, off < 0 ? [-nx, -nz] : [nx, nz]) : undefined
+  if (far > 1e-5) return { at, n: [ex / far, ey / far, ez / far], deep: r - far, wall }
+  return { at, n: ny < 0 ? [-nx, -ny, -nz] : [nx, ny, nz], deep: r, wall }
+}
+
+/**
+ * A wall as one sees it from above: a line. The edge on top of it may go up or down and does not matter: whoever rolls along
+ * a ramp touches the side of it, and not the higher end in front of him.
+ */
+function plan(t: Float32Array | Float64Array, k: number, p: V3, face: readonly [number, number]): Contact['wall'] {
+  const l = Math.hypot(face[0], face[1])
+  const [nx, nz] = [face[0] / l, face[1] / l]
+  // Along the wall, for each corner and for him.
+  const along = (x: number, z: number): number => nx * z - nz * x
+  const s = [along(t[k]!, t[k + 2]!), along(t[k + 3]!, t[k + 5]!), along(t[k + 6]!, t[k + 8]!)]
+  const y = [t[k + 1]!, t[k + 4]!, t[k + 7]!]
+  const mine = along(p[0], p[2])
+  const q = Math.min(Math.max(...s), Math.max(Math.min(...s), mine))
+  let [low, high] = [Infinity, -Infinity]
+  // Where the line goes through him, at the height nearest to his: a wall that leans is further away at its foot.
+  let [near, gap] = [0, Infinity]
+  for (let i = 0; i < 3; i++) {
+    const j = (i + 1) % 3
+    const [a, b] = [s[i]!, s[j]!]
+    if ((a < q && b < q) || (a > q && b > q)) continue
+    const u = a === b ? (Math.abs(y[i]! - p[1]) < Math.abs(y[j]! - p[1]) ? 0 : 1) : (q - a) / (b - a)
+    const h = y[i]! + (y[j]! - y[i]!) * u
+    low = Math.min(low, h, a === b ? Math.min(y[i]!, y[j]!) : h)
+    high = Math.max(high, h, a === b ? Math.max(y[i]!, y[j]!) : h)
+    const [x, z] = [t[k + i * 3]! + (t[k + j * 3]! - t[k + i * 3]!) * u, t[k + i * 3 + 2]! + (t[k + j * 3 + 2]! - t[k + i * 3 + 2]!) * u]
+    if (Math.abs(h - p[1]) >= gap) continue
+    gap = Math.abs(h - p[1])
+    near = (p[0] - x) * nx + (p[2] - z) * nz
+  }
+  const beside = mine - q
+  const far = Math.hypot(near, beside)
+  if (far < 1e-5) return { n: [nx, nz], far: 0, low, high }
+  return { n: [(nx * near - nz * beside) / far, (nz * near + nx * beside) / far], far, low, high }
 }
 
 /** Where the upright plane through `p` along [fx, 0, fz] cuts a triangle: from `d0` to `d1` along it, within `reach`. */
