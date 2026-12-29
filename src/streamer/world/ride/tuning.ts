@@ -34,8 +34,8 @@ export const WHEEL = {
 
 export const DRIVE = {
   /** On the flat: the push of the first step, the speed at which he pushes no more, and his fastest backwards. */
-  push: 5.6,
-  top: 8.5,
+  push: 7.2,
+  top: 8.4,
   back: 3,
   brake: 4.6,
   /** Hands off: he trots to a stop, and stands still on anything flatter than `holds`. */
@@ -45,7 +45,7 @@ export const DRIVE = {
   down: 0.8,
   up: 0.56,
   /** Faster than he can trot, the air slows it by this much a second. */
-  drag: 0.1,
+  drag: 0.58,
   max: 18,
   crouched: 0.8,
   /** In the air he can push only up to this speed, so that nobody is stuck in front of something. */
@@ -59,13 +59,17 @@ export const LEAN = {
   /** The lean at which it starts to go over by itself. */
   edge: [0.46, 0.62, 0.72, 0.8] as ByV,
   /** How strongly he rights it below that. */
-  right: [9, 9, 10.5, 15] as ByV,
+  right: [13, 13, 15, 21] as ByV,
   /** A key's pull, as a part of the most he can right: above 1 a held key goes over in the end, below it never does. */
   pull: [0.8, 1.22, 1.3, 0.96] as ByV,
-  damp: 4.6,
+  damp: 6,
   /** Past the edge: how fast it goes, and how much more the other key does there. */
   tip: 5.2,
+  slow: 0.26,
+  fast: 0.75,
   rescue: 2.6,
+  /** Letting go saves him up to so many times the edge. */
+  alone: 1.35,
   /** On its side; and the part of the edge from which on he is in trouble, and to which he has to come back. */
   down: 1.22,
   trouble: 0.9,
@@ -73,17 +77,17 @@ export const LEAN = {
   /** His weight takes so long to get across. */
   shift: 0.09,
   /** A slope across, for each metre it rises in one. */
-  cross: 5.2,
+  cross: 7.5,
   /** Standing it wobbles, for the eye; it never goes over from it. */
-  unrest: [1.1, 0.35, 0.12, 0.05] as ByV,
+  unrest: [1.6, 0.5, 0.17, 0.07] as ByV,
 }
 
 export const TURN = {
   /** Its lean turns it this much more than the books say, and standing about as if it went this fast. */
-  gain: 1.32,
+  gain: 1,
   slow: 2.9,
   /** Keys turn the nose a little at once, before the lean is there. */
-  nose: 0.3,
+  nose: 0.42,
   /** On the spot, radians a second. */
   most: 1.9,
   air: 0.7,
@@ -94,7 +98,7 @@ export const TURN = {
 export const JUMP = {
   /** Seconds to crouch all the way; and how high tapped, held, and what the thunk makes of it, in metres. */
   charge: 0.5,
-  tap: 0.6,
+  tap: 0.5,
   held: 1.6,
   thunk: 2.7 / 1.6,
   /** Seconds round the thunk that count: Space let go too early waits for it. */

@@ -1,0 +1,87 @@
+// ?game=streamer&only=world-draw: the painter alone, on a piece of country of its own.
+//   &style=trash|grey|1985|card|toy|sunset|storm  &light=(any style)  &finish=0.4  &t=(ticks)  &still=1  &bare=1  &w=346&h=221  &dpr=2
+//   &round=(radians round him)  &back=(metres)  &up=(metres)  &from=x,y,z&to=x,y,z for an eye that stands still
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Sink } from '../../deadwatch/ending/mesh'
+import type { Eye, Style } from '../types'
+import { LIGHTS, painter } from '.'
+import { alive, follow, PLACES, ride, sample } from './sample'
+import './part.css'
+
+const query = new URLSearchParams(location.search)
+const num = (key: string, or: number) => (query.get(key) === null ? or : Number(query.get(key)))
+const point = (key: string) => query.get(key)?.split(',').map(Number) as [number, number, number] | undefined
+const STYLES = Object.keys(LIGHTS).sort((a, b) => +(b === 'trash') - +(a === 'trash')) as Style[]
+
+const first = {
+  style: (query.get('style') ?? 'trash') as Style, light: query.get('light') as Style | null, finish: num('finish', 1), place: num('place', 0),
+  round: num('round', 0.62), back: num('back', 7.6), up: num('up', 3), speed: num('speed', 8), from: point('from'), to: point('to'), wide: num('wide', 0.86),
+}
+
+export default function DrawPart() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const told = useRef<HTMLOutputElement>(null)
+  const [set, setAll] = useState(first)
+  const [going, setGoing] = useState(query.get('still') !== '1')
+  const now = useRef({ set, going, tick: num('t', 0), dirty: true })
+  Object.assign(now.current, { set, going, dirty: true })
+  const change = (part: Partial<typeof first>) => setAll((s) => ({ ...s, ...part }))
+  const world = useMemo(sample, [])
+
+  useEffect(() => {
+    const node = canvas.current!
+    const paint = painter(node)
+    const live = new Sink()
+    let id = 0, last = 0, ms = 0, gap = 16
+    const frame = (time: number) => {
+      id = requestAnimationFrame(frame)
+      const me = now.current
+      if (me.going) me.tick += Math.min(6, last ? (time - last) * 0.06 : 1)
+      else if (!me.dirty && !('__play' in window)) return
+      const k = num('dpr', devicePixelRatio)
+      const [w, h] = [Math.round(node.clientWidth * k), Math.round(node.clientHeight * k)]
+      if (node.width !== w) node.width = w
+      if (node.height !== h) node.height = h
+      me.dirty = false
+      const { set } = me
+      const at = set.light ?? 'trash'
+      const w2 = world.map.weather === LIGHTS[at] ? world : Object.assign(world, { map: { ...world.map, weather: LIGHTS[at] } })
+      const s = ride(w2, Math.floor(me.tick), set.speed)
+      live.clear()
+      const hero = alive(live, w2, s)
+      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, w2, set.round, set.back, set.up), wide: set.wide }
+      paint.draw(w2, s, eye, live, hero, { style: set.style, finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined })
+      ms += (paint.cost.ms - ms) * 0.1
+      gap += ((last ? time - last : 16) - gap) * 0.05
+      last = time
+      if (told.current) told.current.textContent = `${Math.round(paint.cost.triangles / 1000)} k triangles, ${paint.cost.calls} calls, ${ms.toFixed(2)} ms ours, ${Math.round(1000 / gap)} a second`
+    }
+    id = requestAnimationFrame(frame)
+    Object.assign(window, { painting: {
+      set: change, tick: (t: number) => { now.current.tick = t; now.current.dirty = true }, cost: () => ({ ...paint.cost }), canvas: node,
+    } })
+    return () => {
+      cancelAnimationFrame(id)
+      paint.dispose()
+    }
+  }, [world])
+
+  const size = { width: query.get('w') ? num('w', 0) : undefined, height: query.get('h') ? num('h', 0) : undefined }
+  return <main className={`draw${query.get('bare') ? ' draw-bare' : ''}`}>
+    <canvas ref={canvas} style={size} aria-label="The painter's sample" />
+    <aside>
+      <div>{STYLES.map((s) => <button key={s} aria-pressed={set.style === s} onClick={() => change({ style: s })}>{s}</button>)}</div>
+      <div>Light {STYLES.map((s) => <button key={s} aria-pressed={(set.light ?? 'trash') === s} onClick={() => change({ light: s, style: 'trash' })}>{s}</button>)}</div>
+      <div>
+        <button aria-pressed={going} onClick={() => setGoing(!going)}>{going ? 'Stop' : 'Drive'}</button>
+        <label>Finish of <select value={set.place} onChange={(e) => change({ place: +e.target.value })}>{PLACES.map((p, i) => <option key={p.id} value={i}>{p.id}</option>)}</select>
+          <input type="range" min={0} max={1} step={0.005} value={set.finish} onChange={(e) => change({ finish: +e.target.value })} /></label>
+        <label>Round <input type="range" min={-3.1} max={3.1} step={0.01} value={set.round} onChange={(e) => change({ round: +e.target.value })} /></label>
+        <label>Away <input type="range" min={3} max={60} step={0.1} value={set.back} onChange={(e) => change({ back: +e.target.value })} /></label>
+        <label>Up <input type="range" min={0.5} max={60} step={0.1} value={set.up} onChange={(e) => change({ up: +e.target.value })} /></label>
+        <label>Speed <input type="range" min={0} max={30} step={0.5} value={set.speed} onChange={(e) => change({ speed: +e.target.value })} /></label>
+      </div>
+      <output ref={told} />
+    </aside>
+  </main>
+}
