@@ -464,6 +464,18 @@ export function answer(s: GameState, t: Terminal, allow: boolean, always = false
   else if (!allow && !ask.risky && chance(s, T.denyBug)) addBug(s, job.feature, 'logic')
 }
 
+/**
+ * "Same again today", to his letter: all who had it yesterday. Whoever has asked his first question while you read that has his answer: he
+ * said "Thank you" and stood there with it for two hours (2026-12-29).
+ */
+export function trustAgain(s: GameState): void {
+  for (const t of s.agents.terminals) {
+    if (t.trust || t.trustedOn !== s.clock.day - 1) continue
+    if (t.job?.pass.ask?.state === 'asking') answer(s, t, true, true)
+    else trust(s, t)
+  }
+}
+
 /** Nobody has to be asked: he does it, and if it is risky it may go wrong. */
 function unasked(s: GameState, t: Terminal, job: Job): void {
   const ask = job.pass.ask!

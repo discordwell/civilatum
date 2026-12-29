@@ -33,11 +33,6 @@ export function trust(s: GameState, t: Terminal): void {
   print(t, say(s, TRUSTED_REPLIES), 'reply')
 }
 
-/** "Same again today", to his letter: all who had it yesterday. */
-export function trustAgain(s: GameState): void {
-  for (const t of s.agents.terminals) if (!t.trust && t.trustedOn === s.clock.day - 1) trust(s, t)
-}
-
 /** Midnight takes all of it back, but not what he has done to the game. */
 export function trustOver(s: GameState): void {
   const a = s.agents
