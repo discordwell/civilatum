@@ -67,6 +67,23 @@ svg[data-cut] {
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
   animation: sm-face-says 160ms ease-out both;
 }
+/* His own words: as wide as they were while he typed them, out over what he plays. */
+.sm-face-says:not(.dots) {
+  justify-self: end;
+  width: max-content;
+  max-width: min(calc(var(--t20) * 17), calc(var(--sw) * 0.72));
+  margin-right: 8px;
+  font-size: var(--t20);
+  font-weight: 850;
+}
+.sm-you.left .sm-face-says:not(.dots) {
+  justify-self: start;
+  margin: 0 0 0 8px;
+}
+.sm-facecam .sm-face-says:not(.dots) {
+  justify-self: center;
+  margin: 0;
+}
 .sm-face-says.callout {
   text-transform: uppercase;
 }
@@ -380,7 +397,7 @@ svg[data-cut] {
   transition: filter 260ms var(--sm-ease);
 }
 .sm-part.waits .sm-part-body {
-  filter: saturate(0.72) brightness(0.72);
+  filter: saturate(0.8) brightness(0.88);
 }
 
 /* The mood a light wants (user, 2026-12-22: "green when you're expected to be happy and red when you're expected to be

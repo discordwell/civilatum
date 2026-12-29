@@ -91,7 +91,7 @@ const Mesa = memo(function Mesa({ id }: { id: string }) {
   </>
 })
 
-export function TrailWest({ at, narrow, id }: Frame) {
+export function TrailWest({ at, narrow, id, prompt = true }: Frame & { prompt?: boolean }) {
   const step = Math.floor(6 * progress(at, 0, 0.18))
   const wagon = (narrow ? 123 : 119) + Math.round(182 * (1 - progress(at, 0, 0.32)))
   const title = narrow ? 'translate(80 13) scale(1.5 3)' : 'translate(24 12) scale(3 4)'
@@ -107,7 +107,7 @@ export function TrailWest({ at, narrow, id }: Frame) {
     <g transform={`translate(${wagon} 0)${narrow ? ' translate(0 12) scale(.86 .89)' : ''}`}>
       <Wagon/>
     </g>
-    {at >= 0.32 && at % 1 < 0.64 &&
+    {prompt && at >= 0.32 && at % 1 < 0.64 &&
       <path d={press} transform={narrow ? 'translate(78 132)' : 'translate(40 129) scale(2)'} fill="white"/>}
   </g>
 }

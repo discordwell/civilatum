@@ -3,7 +3,7 @@
 // actions. Up and Down go through the letters, letters write the reply, Enter does what the dark button says, and
 // Backspace archives until a reply is begun; from then on it takes letters of it back (keys.ts takeBack).
 import { useEffect, useRef, useState } from 'react'
-import { beforeMail } from '../../../sim/systems/desk'
+import { beforeMail, isGamePane } from '../../../sim/systems/desk'
 import { INBOX, replyOf } from '../../../sim/systems/inbox'
 import type { Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -92,6 +92,9 @@ export function useInbox() {
       act({ type: 'inbox/choose', id: m.id, choice })
       setGone({ m: was, how: c.verb === 'archive' ? 'archive' : 'answer' })
       show(after)
+      // Nothing left to open: a game that lent its keys has them back.
+      const back = beforeMail(s.desk)
+      if (!after && isGamePane(back)) act({ type: 'desk/focus', pane: back })
     },
     close: () => act({ type: 'desk/focus', pane: beforeMail(s.desk) }),
   }

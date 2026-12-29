@@ -17,6 +17,7 @@ import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { onAir, shownOn } from '../../sim/systems/desk'
+import { typedText } from '../say'
 import { altCap } from '../KeyCap'
 import { PANE_KEY, buildName } from '../panes'
 
@@ -136,10 +137,9 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       if (mic) return { words: w.hands === 'terminal' ? T.typingQuiet : T.quiet, keys: [], fix: F.speak }
       // The keys type in a terminal, so T is a letter there: a Say line from chat is the talk in reach.
       if (w.hands === 'terminal') return { words: T.typingQuiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
-      // T calls out what the hands are doing, so with nothing happening in the game it says nothing (senses
-      // handsPlaying): the line names no key then (verify-day1-w3h-r3, a drive whose hands sent no input).
-      if (w.hands === 'game')
-        return handsPlaying(s) ? { words: T.quiet, keys: ['T'], fix: F.callout } : { words: T.quiet, keys: [], fix: F.playFirst }
+      if (w.hands === 'game') return { words: T.quiet, keys: ['T'], fix: F.callout }
+      // In the Say box already (a newcomer of 2026-12-29 was told to press Alt+1 with the cursor in it).
+      if (s.desk.focus === 'chat') return { words: T.quiet, keys: typedText() ? ['↵'] : [], fix: typedText() ? F.enter : F.type }
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
     case 'blank': {
@@ -168,7 +168,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words, keys: [altCap(PANE_KEY[other]), altCap('↵')], fix: F.fillIt }
     }
     case 'asks':
-      return handsOnGame(s) ? { words: T.asks, keys: ['T'], fix: F.answers } : { words: T.asks, keys: [altCap(PANE_KEY.chat)], fix: F.answer }
+      return handsOnGame(s) ? { words: T.asks, keys: ['T'], fix: F.answers } : { words: T.asks, keys: s.desk.focus === 'chat' ? ['1', '2', '3'] : [altCap(PANE_KEY.chat)], fix: s.desk.focus === 'chat' ? F.answers : F.answer }
     case 'guest':
       return { words: fill(T.guest, { guest: s.guests.bye?.guest ?? 'The guest' }), keys: [], fix: '' }
     case 'worn':

@@ -24,6 +24,8 @@ export interface TheIsland {
   /** Its first picture is there; until then the drawn one is to be seen. */
   shown: boolean
   onShown: () => void
+  /** It broke: the drawn one goes on. */
+  cannot: () => void
 }
 
 /** `late`: so many seconds of the show may go by before the first picture of the island, and then it stays the drawn one. */
@@ -40,5 +42,5 @@ export function useIsland(at: number, level: number, still: boolean, late = 0.1)
   useEffect(() => {
     if (missed) cannot(false)
   }, [missed])
-  return can && got && !missed ? { ...got, shown, onShown: () => show(true) } : null
+  return can && got && !missed ? { ...got, shown, onShown: () => show(true), cannot: () => cannot(false) } : null
 }
