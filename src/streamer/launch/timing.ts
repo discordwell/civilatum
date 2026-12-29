@@ -9,7 +9,7 @@ export const FIREWORKS = [4.14, 5.63, 6.8, 7.37, 9.6, 10, 11.5, 12.17] as const
 /** On the island (island/): the first who lands beside him, the one who bounces off Greg, those who fall past the eye, three who come down on
  * one another, the first one again, who bowls them over, the cheese nobody sits on, his helmet on Greg's head, and the little one's own. */
 export const COMES = {
-  first: 2.95, greg: 5.25, past: [3.72, 4.7, 5.62, 6.3, 7.55, 7.8], pile: [5.78, 6.14, 6.5], strike: 7.06, cheese: 7.75, helmet: 11.73, tiny: 12.02,
+  first: 2.95, greg: 5.25, past: [3.72, 4.7, 5.62, 6.3], pile: [5.78, 6.14, 6.5], strike: 7.06, cheese: 7.75, helmet: 11.73, tiny: 12.02,
 } as const
 
 export const climb = (at: number) => Math.min(1, Math.max(0, (at - launch.count) / (launch.stick - launch.count)))

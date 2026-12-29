@@ -37,7 +37,7 @@ function him(t: number, tower: number): { high: number; tall: number; air: numbe
     return { high: (hop * (0.25 + 1.1 * c)) / (1 + 0.12 * tower), tall, air: hop > 0.15 ? 10 : 0, turn: 0 }
   }
   const u = over(t, launch.slam, THROWN)
-  if (u > 0 && u < 1) return { high: 4 * u * (1 - u) * 2.6, tall, air: 14, turn: TAU * smooth(u) }
+  if (u > 0 && u < 1) return { high: (4 * u * (1 - u) * 2.6) / (1 + 0.12 * tower), tall, air: 14, turn: TAU * smooth(u) }
   return { high: 0, tall, air: 0, turn: 0 }
 }
 
@@ -130,7 +130,7 @@ const FOV = 1.02
  * him, and then he goes up to where the counter leaves him room. */
 interface Framed { has: number; foot: number; left: number; far: number }
 const FRAMES: Record<'wide' | 'tall', { first: Framed; then: Framed }> = {
-  wide: { first: { has: 0.74, foot: 0.32, left: -0.095, far: 7.7 }, then: { has: 0.58, foot: 0.125, left: 0.02, far: 10.4 } },
+  wide: { first: { has: 0.74, foot: 0.32, left: -0.095, far: 7.7 }, then: { has: 0.55, foot: 0.125, left: 0.02, far: 10.4 } },
   tall: { first: { has: 0.58, foot: 0.13, left: -0.08, far: 10.7 }, then: { has: 0.44, foot: 0.1, left: -0.08, far: 14.4 } },
 }
 
@@ -142,7 +142,9 @@ function eyeAt(t: number, shape: number, tower: number): Eye {
   const close = 1 - out(over(t, 1.85, 0.8))
   const now = (k: keyof Framed): number => then[k] + (first[k] - then[k]) * close
   const he = 3.9 + tower * (1 - out(over(t, launch.toss + 0.15, 0.9)))
-  const far0 = Math.max(now('far'), he / now('has') / per)
+  const { high: up, tall } = him(t, tower), top = up + he * Math.max(1, tall)
+  // When Greg throws him up it goes back as far as his topmost hat needs it.
+  const far0 = Math.max(now('far'), he / now('has') / per, t < launch.slam ? 0 : top / (0.48 + now('foot')) / per)
   const stuck = out(over(t, launch.stick, 0.3)) * (1 - over(t, launch.slam, 0.05))
   const hit = t < launch.slam ? 0 : Math.exp(-(t - launch.slam) * 5)
   const end = smooth(over(t, launch.toss - 0.3, 1.1))
@@ -153,9 +155,9 @@ function eyeAt(t: number, shape: number, tower: number): Eye {
   const high = per * far // so many metres of the picture stand over each other where he is
   const foot = now('foot') - (wide ? 0.06 : 0.03) * stuck
   const x = (now('left') + (wide ? 0.05 * end : 0)) * high * Math.min(shape, 1.8)
-  // While he comes down on it from above it looks up to him, as far as his topmost hat needs it.
-  const falls = t < launch.press ? Math.max(0, him(t, tower).high + he - (0.47 + foot) * high) : 0
-  const y = foot * high * (1 - 0.7 * end) + (1.6 - 0.2 * end) * end + falls
+  // While he comes down on the button, and springs, it looks up to that hat.
+  const above = t < launch.count ? Math.max(0, top - (0.47 + foot) * high) : 0
+  const y = foot * high * (1 - 0.7 * end) + (1.6 - 0.2 * end) * end + above
   const aim = add(add(TOP, right(a), x + (wide ? 1.1 : 0.6) * stuck), [0, 1, 0], y)
   const at = add(add(aim, near(a), far * Math.cos(tilt)), [0, 1, 0], far * Math.sin(tilt))
   return { at, aim, up: [0, 1, 0], wide: FOV }
