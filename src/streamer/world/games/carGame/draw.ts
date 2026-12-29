@@ -2,10 +2,10 @@ import { add, hex, mul, turned, type Sink } from '../../../deadwatch/ending/mesh
 import { clamp, ease } from '../../../roll/math'
 import { frameOf } from '../../ride/cars'
 import { STUFF, type Car, type State, type V3 } from '../../types'
-import { BIG, hisFrame, huge } from './huge'
+import { hisFrame, huge, sizeOf } from './huge'
 import { PLATE } from './lanes'
 import { front, KRAFT, PAPER, pen, rect, sheet, stroke, SUN as SUN_PAPER, type Outline, type Point } from './paper'
-import { praise } from './scenes'
+import { LIGHTS, praise } from './scenes'
 import type { Rules } from './state'
 
 // What the game itself puts into the picture: clouds of dust on sticks, and the sign he holds up when he has won.
@@ -38,8 +38,8 @@ export function draw(r: Rules, sink: Sink, s: State): void {
   }
   if (r.dark !== null) {
     // Two triangles of yellow paper, held before the lamps.
-    const k = ease((s.tick - r.dark - 42) / 14)
-    const c = frameOf(s.ride as Car), size = huge(s) ? BIG : 1
+    const k = ease((s.tick - r.dark - LIGHTS.on + 2) / 14)
+    const c = frameOf(s.ride as Car), size = sizeOf(s)
     const level = turned([0, 0, 0], (s.ride as Car).yaw)
     if (k > 0) for (const side of [-1, 1]) {
       // Lying in the air before each lamp: its front looks up, its top goes ahead.

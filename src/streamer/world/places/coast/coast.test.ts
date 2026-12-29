@@ -6,7 +6,7 @@ import { heightAt } from '../../solid'
 import type { State } from '../../types'
 import { flockOf } from './flock'
 import { ON } from './plan'
-import { posts } from './row'
+import { down, posts } from './row'
 
 const island = MAPS.island!
 const w = buildNow({ ...island, places: island.places.filter((p) => p.id === 'coast' || !p.rx) })
@@ -37,5 +37,22 @@ it('nobody is caught under the foot of the pier who comes along the water with a
     }
     expect(longest).toBeLessThan(150)
     expect(s.lost).toBeUndefined()
+  }
+})
+
+// Two bugs of the third check (2026-12-29). He touched the bird right before the front, and all that lay stood up again and stayed so;
+// and the doors and ladders of the third row stood where they had first been drawn, upright among the birds that fell.
+it('what lies in the row lies, until all of it gets up', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const s = create(w, { seed, ride: 'wheel', at: w.spots['coast.gate']! })
+    const lies = new Set<number>()
+    for (let t = 0; t < 60 * 40; t++) {
+      step(w, s, { drive: 1 })
+      const row = flockOf(s)?.row
+      if (!row || row.up) break
+      for (const i of lies) expect(down(row, i), `bird ${i}, seed ${seed}, tick ${t}`).toBe(true)
+      for (let i = 0; i < 272; i++) if (down(row, i)) lies.add(i)
+    }
+    expect(lies.size).toBeGreaterThan(20)
   }
 })

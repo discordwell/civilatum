@@ -4,8 +4,8 @@
 // line keeps the air alive for its characters / 8 seconds (stream.md section 8) and the game hears each word. The box
 // offers a line where there is one worth saying: a shout-out's greeting, the reply to a guest's open line, the slogan
 // of the ad read being talked, the bug on screen in a playtest. Typed as offered, it is addressed where it belongs.
-// While a game has the keys the box is out of reach, and T calls out instead: the sim says when (senses handsOnGame);
-// the line it says is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
+// While a game has the keys the same line opens over his face (line.ts), with a call-out ready in it: the sim says when it goes
+// on the air (senses handsOnGame), and it is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
 // here too, by the same voice: who asked what, his words as they come, and what they say to that (exchangeNow).
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
@@ -134,6 +134,12 @@ export function offerName(text: string, to: string): void {
   prefillSay(text, to)
 }
 
+/** A shout-out's line stands in the box, and nothing else has been begun there: it writes itself. */
+export function offered(s: GameState): SayLine | null {
+  const line = shoutUp(s)
+  return line?.text.toLowerCase().startsWith(typed.toLowerCase()) ? line : null
+}
+
 /** The offered line writes itself: its next letter, whichever key was pressed. */
 export function writeOffered(): void {
   if (!prefilled || typed.length >= prefilled.text.length) return
@@ -153,12 +159,15 @@ export function sayOffered(s: GameState): Action[] {
 // ---------- call-outs ----------
 
 let calls = 0
+/** The next of these to be called out. */
+export const nextCallout = (pool: readonly string[]): string => pool[calls % pool.length]!
+
 let callout: { text: string; day: number; until: number } | null = null
 
 /** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
 export function noteCallout(s: GameState, game: HandsGame, until: number): void {
-  const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
-  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  callout = { text: nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))), day: s.clock.day, until }
+  calls++
   exchange = null
   if (s.senses.config.mic === 'off') sample(callout.text)
   changed()
@@ -283,5 +292,14 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     typed += key
     changed()
   }
-  return []
+  return typing()
+}
+
+/** Tells the game that a key went into the line, and whether there are words in it now. */
+export const typing = (): Action[] => [{ type: 'stream/typing', words: typed !== '' }]
+
+/** Say `text` on the air, to the viewer of that name. */
+export function sayFor(text: string, to: string): Action[] {
+  sayTyped(text)
+  return [{ type: 'stream/say', keys: text.length }, { type: 'stream/sayEnter', to }]
 }

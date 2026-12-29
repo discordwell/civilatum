@@ -11,6 +11,33 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: MOUSE GAME (1): round two is over within a minute
+
+- **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,
+  and stay so for 340 ticks (260). They only hop to where all of them fits.
+- **Why**: a tester doubted its length. Measured (scripts, six seeds): the autopilot 122 to over 240 s with 5 to 19 falls; a careful player 126 to over 240 s; whoever simply charges was never done in 240 s.
+- **Expect**: the autopilot 43 s with no fall, a careful player 36 to 55 s, whoever charges 52 to 67 s with 3 or 4 falls.
+- **What happened**:
+
+## 2026-12-29: What he has found broken comes first
+
+- **What**: a bug found in a playtest is the next thing a free Claude is asked for (`sim/systems/agents/jobs.ts`
+  `ticketFor`). Before, Claude finished the feature it was on first, and a bug on another one waited for minutes.
+- **Why**: a newcomer read "1 bug to fix first" and found nowhere to fix it: the prompt was about something else.
+- **Expect**: no change of pace. The scripted `person`, seeds 1 to 6: day 12.3 before, 12.7 after, which six seeds cannot tell apart.
+- **What happened**:
+
+## 2026-12-29: CAR GAME (1): the SUN lets one lift one's foot, and nobody has to fall in every bend
+
+- **What** (`src/streamer/world/games/carGame/`): the SUN comes for somebody who has neither held W nor driven faster than 3 m/s for 40 ticks (at once, below 4 m/s, with W held too), `sun.ts` `HUNT`. Whoever steers and would be over the edge in
+  0.9 s brakes by himself, at 0.7 (`rules.ts` `CAREFUL`, new). A WALL falls at the second bonk or after 50 ticks of pushing (only the pushing, and bouncing off began it anew); in the WATER the shark no longer shoves him into one. Just rammed, the green
+  car runs over the bridge as well (6.2 m/s there); its bends lie 3 m farther in, and TALL HOUSE stands at 93 m of the last lane in its rounds (109; `plan.ts` `FLIGHT_DOOR`). The SUN sets off 250 ticks after the last green thing (330), night begins when
+  it goes under and not when it has gone, and the lamps burn for 104 ticks (128).
+- **Why**: each time one lifted one's foot the SUN came nearer, and the eye swung to the side and back, up to 41 times a round. At full speed the car needs 21 m for a bend of 14.5, so a beginner fell over the edge 4 to 8 times in round four, and one
+  who was slower still for ever. 14 s of round three went by after the last green thing.
+- **Expect**: the SUN only gets somebody who stops. Rounds four and seven are half as long for a beginner, and as long as before for somebody good. Falls are for whoever does not steer.
+- **Measured** (scripts, W always held, A or D all the way, eight starts each; late by 0.25 s, by 0.4 s): round four 46 to 61 s with 0 to 1 falls (73 to 122 s, 3 to 8), 60 to 90 s with 0 to 2, one of 243 (20 to 300 s, up to 47); round seven 34 to 127 s
+  (19 to 169 s, up to 12), 83 to 186 s (six of eight not in 300 s). The autopilot 34, 34, 38, 41, 36, 38, 42 s. From the last green thing to the sign 12 s (14).
 ## 2026-12-29: on day 1 Interest moves
 
 - **What** (`AUDIENCE.day1Floor`, new): day 1 still opens at 55, and Interest may now fall to 40; until today it could not fall under the 55 it opened at.
@@ -96,6 +123,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
 - **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
 - **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+## 2026-12-29: Flip Lot: nothing counts after the sun is down, and the first verdict takes its time
+
+- **What** (`src/streamer/world/games/flipLot/`): once the sun is on the sea and the go is over, no new go begins and the car stops by itself (any hop was a new go that counted, so an evening could run half a minute longer). The third holds his paddle up
+  0.7 s longer and turns it round (`state.ts` `SHOW`); the first time in a playtest no key brings the car until 1.2 s after that (`out.ts` `first`), so the first verdict takes about 4 s with W held (1.5). The pins sink where he sits and
+  are back as soon as he is 17 m away (after 7 s, one by one). After 14 s without a key the canvas throws one into the pins (`evening.ts` `IDLE`), but not on the way to the moon.
+- **Why**: a tester saw neither the marks nor what the third wants, and whoever only watched bounced for two minutes without a point.
+- **Expect**: the same evenings to win. Measured with 3 seeds a level: nobody plays a fourth, beginner 1.4 to 6 min on every level.
+- **What happened**:
+
 ## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
 
 - **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round
@@ -105,6 +141,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: a careless driver was rescued in 21 of 40 trips, whoever only holds W in up to 9 of 40, right before the end. Whoever still held W never met the herd. Flat oxen went through the bridge.
 - **Expect**: nobody stands at a wall. Whoever only holds W brings the same oxen as before, and everybody else sees that there are more.
 - **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
+- **What happened**:
+
+## 2026-12-29: trail_west_OLD: over the footbridge
+
+- **What** (`places/trail/low.ts`, `river.ts`, `ground.ts`): the ropes of the footbridge hold him and nobody is thrown off them; two arms of rope at each end; 34.4 m long (31.6), to firm ground; a `Way` leads W over it. The road to THE WEST is 5 m wide (3.6) in one bend of 32 m.
+  The far shore rises by 25 degrees, and the way `trail.ford` leads up from the water. The knock from below throws him at 8 m/s (6).
+- **Why**: a check: W alone 0 of 24 over dry, beginners 0 of 24, average riders 12 of 24, and 6 of 12 beginners never got to THE WEST; whoever fell in and held W was up again within 30 s in 251 of 455 places.
+- **Expect**: over it dry 24, 24 and 24 of 24; at THE WEST within 150 s all of them (beginners in about 35 s); up again in 414 of 455. Only who jumps the rope gets wet.
 - **What happened**:
 
 ## 2026-12-29: trail_west_OLD: out of the river, onto the train
@@ -129,9 +173,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
 ## 2026-12-29: Last Exit: the storm lets go, and leaves something to lean
 
-- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); anybody who drives sees Grandma reach for the bag again. It takes one thing off the roof
+- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); whoever drives sees Grandma reach for the bag again, at most every 20 s. It takes one thing off the roof
   and the rest out of the boot, and only one if fewer than ten are left (`leaves`). With each thing the tower loses by leaning it holds 5 s longer (`tower.ts` `ties`), and nothing falls in the first 3.5 s on the road. The Hendersons
-  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`).
+  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`). The storm begins
+  19 m nearer to the house (it takes the first neighbour while one packs) and stands at most 48 m behind when one gets the wheel. W held for 0.8 s with something over the roof puts it down there.
 - **Why**: a check found that the storm never let go of anybody again, and that weak hands had a bare roof after a third of the way and 3 to 5 of 12 at the end.
 - **Expect**: weak hands arrive with 5 to 8 of 12 and with something on the roof as far as the canyon. Good hands feel no difference.
 - **Measured** (`lastExit.check.ts`, and ten made-up drivers; no person yet): 3 of 6, 2, 1 and none as before. Drivers who react 0.15 to 0.4 s late bring 5 to 10, with one or more things up there all the way.

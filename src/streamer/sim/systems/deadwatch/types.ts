@@ -46,7 +46,9 @@ export type DeadwatchAction = { type: 'deadwatch/report'; report: DeadwatchRepor
 
 export type DeadwatchEvent =
   // How the play reads on stream changed: active, idle (chat: "AFK?") or autopilot (chat: "wake up").
-  { type: 'deadwatch/status'; status: DeadwatchStatus }
+  | { type: 'deadwatch/status'; status: DeadwatchStatus }
+  | { type: 'deadwatch/killed' }
+  | { type: 'deadwatch/cleared' } // a wave is over, or with it the match
 
 export interface DeadwatchTypes {
   slice: DeadwatchSimState

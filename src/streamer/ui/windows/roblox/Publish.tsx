@@ -7,8 +7,8 @@ import { prepareIsland } from '../../../launch'
 import { carried } from '../../../sim/systems/build'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
+import type { Look } from '../../../world/types'
 import { faceOver, slots } from '../../desk/stream'
-import type { Cover } from '../camCover'
 import { pressPublish } from './publishing'
 
 /** The least room beside your face that a button this important takes. */
@@ -33,12 +33,10 @@ function placeFor(s: GameState, pane: PaneId): { x: number; w: number; bottom: n
     high: slot.h,
   }
 }
-/** What of the window it lies over, for the eye of the game behind it. */
-export function publishCover(s: GameState, pane: PaneId): Cover | null {
+/** Where the mouse of the game behind it stands: on top of it, a third of the way in, where the question comes out of his mouth. */
+export function onPublish(s: GameState, pane: PaneId): Look['spot'] {
   const p = placeFor(s, pane)
-  if (!p) return null
-  const y = p.high - p.bottom - 2.2 * p.big
-  return { x: p.x, y, w: p.w, h: p.high - y }
+  return p && { x: p.x + p.w / 3, foot: p.high - p.bottom - 2.17 * p.big, top: 0 }
 }
 
 export function Publish({ s, pane, asked }: { s: GameState; pane: PaneId; asked: boolean }) {

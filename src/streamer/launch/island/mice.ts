@@ -3,9 +3,10 @@ import { openRind, spin } from '../../roll/cheese'
 import { pair, standing, type Pose } from '../../roll/pose'
 import { hatOf } from '../../world/hero/hats'
 import { mouse } from '../../world/hero/mouse'
-import type { State } from '../../world/types'
+import { nameTag } from '../../world/places/trail/west'
+import type { Shot, State } from '../../world/types'
 import { COMES } from '../timing'
-import { at, over, place, round, shaken, sized, STILL } from './beats'
+import { at, facing, over, place, round, shaken, sized, TOP } from './beats'
 
 // The few who come close, each the whole mouse that he is, with a hat of his own: the first of all lands beside him, one uses
 // Greg as a trampoline, and the others fall past the eye.
@@ -50,25 +51,26 @@ const PAST: readonly [x: number, z: number, hat: string][] = [
 ]
 const PACE = 25
 
-/** `greg`: his back, for the one who bounces off it. */
-export function mice(sink: Sink, s: State, t: number, greg: V3): void {
+/** `greg`: his back, for the one who bounces off it. Two of them are viewers whom one can read (State.names). */
+export function mice(sink: Sink, s: State, t: number, greg: V3, shot: Shot): void {
   for (const [i, [x, z, hat]] of PAST.entries()) {
     const when = COMES.past[i]!, since = t - when
     if (since < -0.62 || since > 0.5) continue
     const a = round(when)
     rider(sink, s, place(a, x, z, -since * PACE - 2), -a + 0.5 * Math.sin(when * 9), 0.3 * Math.sin(when * 5 + since * 4), t * 5, falls(t + when), hat)
   }
-  first(sink, s, t)
+  first(sink, s, t, shot)
   // Off Greg's back, and on.
   const jump = t - COMES.greg
   if (jump > -0.7 && jump < 1.1) {
     const a = round(COMES.greg)
     const o: V3 = jump < 0 ? [greg[0], greg[1] - jump * PACE, greg[2]] : place(a, 4.05 + 7 * jump, 0.3 + 2 * jump, greg[1] - place(a, 0, 0, 0)[1] + 11.5 * jump - 15 * jump * jump)
     rider(sink, s, o, -a + jump * 5, jump * 3, t * 6, falls(t), 'cuckoo', jump > 0 ? 1 - 0.4 * shaken(jump, 22, 9) : 1)
+    if (s.names?.[1]) nameTag(sink, [o[0], o[1] + 4.6, o[2]], s.names[1], shot)
   }
 }
 /** The first of all: he lands beside him, is delighted, waves, and rolls off backwards. */
-function first(sink: Sink, s: State, t: number): void {
+function first(sink: Sink, s: State, t: number, shot: Shot): void {
   const down = COMES.first, goes = 4.05
   const since = t - down
   if (since < -0.7 || t > goes + 1.3) return
@@ -77,9 +79,11 @@ function first(sink: Sink, s: State, t: number): void {
   const u = over(t, goes, 1.3)
   const back = 4.6 * u * u + 0.5 * u
   const drop = Math.max(0, back - 1.1)
-  const o = place(STILL + (round(t) - STILL) * 0.999, x0 - back, 0.5, -5.2 * drop * drop * 0.35 + 0.5 * Math.abs(shaken(since, 11, 5)) * over(since, 0.1, 0.05))
+  const o = place(round(t), x0 - back, 0.5, -5.2 * drop * drop * 0.35 + 0.5 * Math.abs(shaken(since, 11, 5)) * over(since, 0.1, 0.05))
   const wave = Math.sin(t * 16)
   const p: Pose = u > 0.12 ? falls(t) : { ...stands(t), hands: [[0.3, 0.1, -0.5], [0.25, 1.15, 0.62 + 0.24 * wave]], mouth: 0.8, wide: 0.5, turn: 0.5 }
+  if (s.names?.[0] && u < 0.7) nameTag(sink, place(round(t), x0 - back + 0.45, 0.5, o[1] - TOP[1] + 3.9), s.names[0], shot)
   rider(sink, s, o, facingHim, 0.1 * Math.sin(t * 7) * (1 - u), 2.4 - back, { ...p, up: p.up + 0.02 }, 'tiny', 1 - 0.36 * shaken(since, 24, 8))
 }
-const facingHim = -(STILL - 1.9)
+/** Half to him, half to us. */
+const facingHim = facing(round(COMES.first + 0.5), 34)

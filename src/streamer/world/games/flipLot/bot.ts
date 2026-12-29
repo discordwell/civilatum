@@ -49,7 +49,7 @@ export function bot(r: Evening, s: State, w: World): Input {
 
 function plays(r: Evening, s: State, w: World): Input {
   const c = s.ride as Car
-  if (r.phase === 'title') return {}
+  if (r.phase === 'title') return { drive: Number(r.age > 150) }
   const out = flying(s)
   // Arms wide, a little to the side the third time.
   if (out) return wants(r, s) ? steer(w, out, s.cast[bucket.id] as BucketState) : { drive: out.him.v[1] < -OUT.sail ? -1 : 0, lean: r.round % 2 ? 0.3 : 0 }

@@ -9,7 +9,7 @@ import { newWheel } from '../../world/ride/state'
 import type { Eye, Look, Shot, State, Weather, World } from '../../world/types'
 import { climb, launch } from '../timing'
 import { FACES, near, out, over, right, round, shaken, TAU, TOP } from './beats'
-import { confetti, cork, drivers, rings, rockets, sunburst, wedges } from './burst'
+import { confetti, cork, drivers, hatPart, rings, rockets, sunburst, wedges } from './burst'
 import { crowd, gather } from './crowd'
 import { backOf, greg, gregAt } from './greg'
 import { mice } from './mice'
@@ -43,11 +43,11 @@ function him(t: number, tower: number): { high: number; tall: number; air: numbe
 
 export function stage({ w, create, step }: Loaded, run: Run) {
   const s: State = create(w, { seed: run.seed, bugs: [], ride: 'wheel', at: { at: TOP, yaw: FACES }, found: run.hats })
-  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null })
+  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null, names: run.names?.filter((name) => name.length < 10) }) // a longer one would lie behind the title
   const tower = towerHigh(s)
   const worn = s.hats, comes = gather(w, TOP)
   let all: ReturnType<typeof crowd> | null = null
-  let now = 0, begun = false
+  let now = 0, begun = false, made = 0
   const from = s.tick
 
   /** One tick of the island: he where he is then, and what he does. */
@@ -90,6 +90,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
         const next = comes.next()
         if (next.done) all = crowd(w, next.value, TOP)
       }
+      if (all && made < worn.length) hatPart(worn[made++]!)
       return { style: 'trash', many: all?.(now, eye), weather: airAt(now, w) }
     },
     more(sink: Sink, shot: Shot): void {
@@ -100,7 +101,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       wedges(sink, now)
       confetti(sink, now, shot)
       rockets(sink, now, shot)
-      if (now < launch.stick) mice(sink, s, now, backOf(now))
+      if (now < launch.stick) mice(sink, s, now, backOf(now), shot)
     },
     him(sink: Sink, shot: Shot): void {
       const { tall, turn } = him(now, tower)

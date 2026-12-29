@@ -14,7 +14,7 @@ import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
-import { soundKey } from '../../../sim/systems/senses'
+import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
@@ -26,7 +26,7 @@ import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
-import { Publish, publishCover } from './Publish'
+import { Publish, onPublish } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
 import { Stamps } from './Stamps'
@@ -42,13 +42,13 @@ const BUG_SAY = 'BUG. {bug}'
  * road (its packing panel sat under the window's buttons), drawn as a demo with none of a live run's HUD, so a playtest
  * that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, cover, over }: { s: GameState; cover: Cover | null; over: Cover | null }) {
+function Idle({ s, cover, spot }: { s: GameState; cover: Cover | null; spot: ReturnType<typeof onPublish> }) {
   const [run, setRun] = useState(0)
   const tier = shownTier(s)
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} over={over} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} spot={spot} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -66,7 +66,7 @@ const NOTHING_SEC = 1.8
  * A playtest: the view drives the build at frame rate and reports to the sim (moments about once a second, the report
  * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys is the
  * view's and ends the playtest, not the stream; Tab while packing stays in the game instead of moving to the next window.
- * While the stream is paused the drive stands still, and while another window has its place: then, as after a reload, it
+ * While the stream is paused the drive stands still, while he types over his face, and while another window has its place: then, as after a reload, it
  * goes on from the tick it was left at, which save.ts kept.
  */
 function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
@@ -147,7 +147,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         stampable={stamps}
         ships={(these) => publishable(getState(), these)}
         keys={keys}
-        paused={s.clock.paused}
+        paused={s.clock.paused || gameWaits(s)}
         sound={gameOut}
         talking={s.senses.talking}
         from={from}
@@ -283,7 +283,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
         />
       ) : (
         <>
-          <Idle s={s} cover={cover} over={ready ? publishCover(s, pane) : null} />
+          <Idle s={s} cover={cover} spot={ready ? onPublish(s, pane) : null} />
           <Foot s={s} focused={focused} nudge={nudge} tight={grown} />
         </>
       )}

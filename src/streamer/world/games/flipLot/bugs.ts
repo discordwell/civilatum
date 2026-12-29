@@ -16,7 +16,7 @@ const DOUBLES = { times: 2, most: 46, gone: 40 }
 /** It comes down hard: what this turns the bounce into. `turned`: it has gone over or round since it left the ground. */
 export function landing(s: State, c: Car, hard: number, up: number, turned: boolean): number {
   const b = c.bug
-  if (has(s, 'bounceDoubles')) {
+  if (has(s, 'bounceDoubles') && !b.tame) {
     // From 45 m and more it does not come back the same: once flat, and it is a car again.
     if (b.high) {
       delete b.high
@@ -49,6 +49,16 @@ export function oddities(r: Evening, s: State, press: Press | null): void {
     delete b.light
     b.free = 330
     say(s, 'floats', 4, c.at)
+  }
+  // Once the sun is on the sea it all comes down and stays down, and the floor stays where it is: else his last go never ends.
+  if (!r.left) {
+    delete b.light
+    if (b.free) b.free = Math.min(b.free, 60)
+    if (s.moments.some((m) => m.tick === s.tick && m.kind === 'gone')) delete b.hole
+    b.tame = b.spent = 1
+  } else if (b.tame) {
+    delete b.tame
+    delete b.spent
   }
   // Slowly up. Letters are light too.
   if (b.free && b.free > 60 && c.air) c.vy += (4.6 - c.vy) * 0.05

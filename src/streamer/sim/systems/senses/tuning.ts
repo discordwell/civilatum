@@ -40,6 +40,13 @@ export const SENSES = {
   calloutSec: 3,
   // (verify-keysplay-w3e-r1) A call-out is about what the hands are doing: T mashed on the playtest's pack screen, never
   // packing or driving, out-talked a player driving and calling out. A press counts only while the hands play.
+  // T opens a line over his face, and the game waits while he types into it (user, 2026-12-22: "you can type and it'll read
+  // your 'responses' live to you"). It buys him nothing but the time: for chat it is a paused game.
+  /** After words of his own the game waits this long for his hands. */
+  handsBackSec: 0.7,
+  /** He is in the middle of a line for this long after its last key, and until chat has had its say about it. */
+  lineIdleSec: 6,
+  lineHeardSec: 4,
   /** A playtest is being played while it took the player's input within this long (stream/played). */
   playedSec: 3,
   /** After a wave or a drive, what waited for his hands comes one by one for this long, so many seconds apart. */

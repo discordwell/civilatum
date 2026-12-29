@@ -12,11 +12,12 @@ import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
+import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
 import { Finish, Left, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { useTypist } from './typist'
-import { lastSaid, questionOf, termState, toolParts } from './view'
+import { justDone, lastSaid, questionOf, termState, toolParts } from './view'
 
 /** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
 const PLAIN = /\) \+\d+ -\d+$/
@@ -61,9 +62,14 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   if (size !== 'card')
     return (
       <div className={cls} title={name} {...press}>
+        {scene?.kind !== 'crash' && (
+          <span className={`mini${t.job || justDone(t) ? '' : ' low'}`}>
+            <Guy s={s} t={t} />
+          </span>
+        )}
         <div className="job">
           {size === 'small' && <b>{name}</b>}
-          {size === 'square' && state === 'idle' && !scene ? <em>›</em> : <Left s={s} t={t} />}
+          <Left s={s} t={t} />
         </div>
         <Num pane={pane} small />
       </div>

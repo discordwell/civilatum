@@ -132,7 +132,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
     })
     return () => cancelAnimationFrame(raf)
   }, [gl])
-  const look: Look = { style: g.game.style, finish: input.finish, face: cover, over: props.over }
+  const look: Look = { style: g.game.style, finish: input.finish, face: cover, spot: props.spot }
   return (
     <GameWindow s={state()} props={props} noGl={!gl}>
       <div className="bv-canvas" onPointerDown={report}>

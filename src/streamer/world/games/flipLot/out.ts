@@ -24,8 +24,8 @@ export const OUT = {
   dive: 26, dives: 44,
   /** The most he goes to the side, m/s, and how soon. */
   side: 8, soon: 10,
-  /** He sits there so long, in ticks, until the car comes by itself: the first time, after that; a new key brings it at once, W held a little later. */
-  first: 130, sits: 100, soonest: 20, held: 48,
+  /** He sits there so long, in ticks, until the car comes by itself; a new key brings it at once, W held a little later. The first time it comes so long after the third has shown what he wants. */
+  sits: 100, soonest: 20, held: 48, first: 74,
 }
 
 export const flying = (s: State): Fall | null => (s.fall && s.tick < s.fall.still ? s.fall : null)
@@ -120,20 +120,22 @@ export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | n
   return null
 }
 
-/** He lies still: until the car comes, he sits there. Whoever wants to go on presses something; W held on for a while will do. */
-export function waits(w: World, s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
+/** He lies still: until the car comes, he sits there. Whoever wants to go on presses something; W held on for a while will do. But no key brings the car before the
+ * tick `soonest`: they are telling him what they want. */
+export function waits(w: World, s: State, f: Fall, key: Input, before: boolean, soonest: number): void {
   const t = s.tick - f.still
   // He ends up on his behind, however he came.
   if (t < 24) sitsUp(f, s.ride.yaw)
-  // Up on the rim he slides back down, sitting.
+  // Up on the rim he slides back down, sitting, as far as nothing stands there.
   const [x, y, z] = f.him.at, e = edge(x, z)
   if (e > -2.5 && t < 80 && f.on === LATER) {
     const [ox, oz] = outward(x, z), k = 0.11 * Math.min(1, t / 14, (e + 2.6) * 0.8)
     const g = w.solid.under(x - ox * k, y + 0.6, z - oz * k)
-    if (g && Math.abs(g.y + 0.6 - y) < 0.7) f.him.at = [x - ox * k, g.y + 0.6, z - oz * k]
+    if (g && Math.abs(g.y + 0.6 - y) < 0.7 && !w.solid.ray([x, y + 0.2, z], [x - ox * 0.8, y + 0.2, z - oz * 0.8])) f.him.at = [x - ox * k, g.y + 0.6, z - oz * k]
   }
-  if (t === 0) f.up = s.tick + (first ? OUT.first : OUT.sits)
-  else if (f.on === LATER && s.tick < f.up && !first && ((t > OUT.soonest && pushes(key) && !before) || (t > OUT.held && (key.drive ?? 0) > 0))) f.up = s.tick
+  if (t === 0) f.up = s.tick + OUT.sits
+  else if (soonest > s.tick) f.up = f.on === LATER ? Math.max(f.up, soonest) : f.up
+  else if (f.on === LATER && s.tick < f.up && ((t > OUT.soonest && pushes(key) && !before) || (t > OUT.held && (key.drive ?? 0) > 0))) f.up = s.tick
 }
 
 /** The way out of the lot from a point. */

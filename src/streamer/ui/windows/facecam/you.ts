@@ -1,7 +1,7 @@
 // What your face does now, for both ways it is drawn: cut out over the stream (FaceOut.tsx) and filling it (body.tsx).
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from '../../../senses/avatar/types'
 import { climb, launch } from '../../../launch/timing'
-import { dayOne } from '../../../sim/dayOne'
+import { dayOne, heldFor } from '../../../sim/dayOne'
 import { shownOn } from '../../../sim/systems/desk'
 import { allLearned } from '../../../sim/systems/intro'
 import { openLine } from '../../../sim/systems/guests'
@@ -10,6 +10,7 @@ import type { Ask } from '../../../sim/systems/chat/types'
 import type { Expr } from '../../../sim/systems/senses/types'
 import type { GameState } from '../../../sim/types'
 import { faceSide } from '../../desk/stream'
+import { tDoes } from '../../line'
 import { calloutLine, exchangeNow } from '../../say'
 import type { ExchangeNow } from '../../say'
 import { cameraPose } from '../../senses/bridge'
@@ -153,8 +154,18 @@ export interface FaceNow {
   answer: ExchangeNow | null
   /** Somebody asks while a game has the keys, and T answers. */
   asked: Ask | null
-  /** The keys that mend a bored face, or a silence in a game. */
-  hint: 'faces' | 'talk' | null
+  /** The keys that mend a bored face; or in a game, what T does now: opens the line, for a name that waits too, or says at once what is due. */
+  hint: 'faces' | 'talk' | 'name' | 'ad' | 'guest' | null
+}
+
+/** What stands beside the T over his face, in a game his hands are on. */
+function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
+  if (s.senses.config.mic !== 'off' || !handsOnGame(s) || heldFor(s) > 0 || s.senses.line.open !== null) return null
+  if (openLine(s)) return 'guest'
+  if (s.chat.ask) return null // the T stands beside the question
+  if (tDoes(s) === 'ad') return 'ad'
+  if (s.chat.rainbow) return 'name'
+  return quiet && handsPlaying(s) ? 'talk' : null
 }
 
 export function faceNow(s: GameState): FaceNow {
@@ -168,7 +179,8 @@ export function faceNow(s: GameState): FaceNow {
   const asked = live && answer === null && handsOnGame(s) && !openLine(s) ? s.chat.ask : null
   // While day 1's lessons talk, nobody is asked why he does not. And nobody in the chair is not silent there.
   const taught = !dayOne(s) || allLearned(s)
-  const deadAir = live && taught && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
+  const quiet = live && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
+  const deadAir = quiet && taught
   const called = calloutLine(s)
   // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads, or his own.
   const unread = called !== null || (answer !== null && answer.done === null)
@@ -194,8 +206,8 @@ export function faceNow(s: GameState): FaceNow {
     hint:
       live && taught && !v.config.camera && v.expr === 'bored' && !s.lights.on
         ? 'faces'
-        : deadAir && v.config.mic === 'off' && handsPlaying(s)
-          ? 'talk'
+        : live
+          ? tHint(s, quiet)
           : null,
   }
 }
