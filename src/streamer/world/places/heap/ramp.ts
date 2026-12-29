@@ -1,6 +1,8 @@
 import { box, hex, rod, turned } from '../../../deadwatch/ending/mesh'
 import type { Site } from '../../types'
-import { gate, RAMP, RING, TOP } from './gate'
+import { gate, TOP } from './gate'
+import { loose, roll } from './ring'
+import { RAMP } from './shape'
 
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex)
 
@@ -18,20 +20,8 @@ export function ramp(site: Site): void {
       if (k % 6 === 0 && a[1] > 41.5) rod(s, [a[0], 39.5, a[2]], [a[0], a[1] - 0.2, a[2]], 0.3, hex(0x8f4a34), 0, 6)
     }
   }, { solid: true, floor: 'wood', seen: 500 })
-  // The roll of tape: a ring of flat pieces, its hole a little deeper than the planks.
-  const n = 22
-  site.draw((s) => {
-    const mid = RING.at[1] + RING.hole - 0.2
-    const f = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
-    const r = (RING.hole + RING.high) / 2
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * 2 * Math.PI
-      const [c, d] = [Math.cos(a), Math.sin(a)]
-      const at = (k: number): readonly [number, number, number] => [f.o[0] + f.z[0] * c * k, f.o[1] + d * k, f.o[2] + f.z[2] * c * k]
-      const out = [f.z[0] * c, d, f.z[2] * c] as const
-      const round = [-f.z[0] * d, c, -f.z[2] * d] as const
-      box(s, { o: at(r), x: f.x, y: out, z: round }, [RING.half, (RING.high - RING.hole) / 2, (RING.high * Math.PI) / n * 1.02], hex(0xf2b544))
-    }
-  }, { solid: true, floor: 'card', seen: 500 })
+  site.draw((s) => roll(s), { seen: 900 })
+  site.draw((s) => roll(s, 22), { solid: 'only', floor: 'card' })
+  site.draw(loose, { seen: 500 })
   site.draw((s) => rod(s, [TOP[0], TOP[1] - 1, TOP[2]], TOP, 2, hex(0x24ef63), 0, 16), { solid: 'only', floor: 'rubber' })
 }

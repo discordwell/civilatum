@@ -8,18 +8,13 @@ import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
 import type { Actor, Input, State, V3 } from '../../types'
-import { CLIMB, smooth } from './shape'
+import { stuck } from './ring'
+import { CLIMB, RAMP, RING } from './shape'
 
 // The way into the climb of roll/ and out of it: a roll of sticky tape on the ramp. He rolls through it, his hats stay on it,
 // and in its hole the picture closes round his face and opens on the same face from the side. The climb runs here as it runs
 // everywhere, with a state of its own; the island only holds its breath.
 
-/** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
-export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
-  [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
-/** Where the ring stands on it, and which way one goes through. */
-const here = RAMP.findIndex((p) => p[2] > 8)
-export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
 const ahead: V3 = [Math.cos(RING.yaw), 0, -Math.sin(RING.yaw)]
 
 /** Ticks the iris takes to close, stays shut, and opens. */
@@ -37,10 +32,9 @@ export interface Gate {
   iris: { to: Way; tick: number } | null
   /** How far past the ring he was a tick ago, in metres. */
   past: number
-  /** What sticks to the tape, in the order in which it got there, and since when; and who. */
+  /** What sticks to the tape, in the order in which it got there, and since when. */
   hats: string[]
   stuck: number
-  rider: string | null
   /** They come back: since when, and whether they have to fly up to the top for it. */
   back: { tick: number; up: boolean } | null
   /** Ticks he has pulled backwards at the foot of the climb. */
@@ -68,7 +62,7 @@ export const climbKeys = (s: State): Input => {
   return c ? climbBot(c) : {}
 }
 
-const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, rider: null, back: null, backs: 0, told: 0, shut: false, top: null })
+const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, top: null })
 /** For a game whose climb is not there yet: `not yet`. To be called as it begins. */
 export const shut = (s: State): void => void (s.cast[GATE] = { ...begin(), shut: true })
 
@@ -165,9 +159,10 @@ export const gate: Actor<Gate> = {
       me.stuck = s.tick
       Object.assign(s, { hats: [], sway: [], swayV: [] })
     }
-    if (s.rider) [me.rider, s.rider] = [s.rider, null]
   },
-  draw() {},
+  draw(me, sink, s) {
+    stuck(sink, me, s)
+  },
 }
 
 /** His hats come back onto him, one after the other. */
@@ -182,6 +177,5 @@ function returns(me: Gate, s: State): void {
     s.swayV.push([0, 0])
     return say(s, 'plop', 2, s.ride.at, 1, hat)
   }
-  if (me.rider) [s.rider, me.rider] = [me.rider, null]
   me.back = null
 }

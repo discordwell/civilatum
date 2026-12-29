@@ -1,7 +1,8 @@
 import { create } from '../../../roll/engine'
 import { RollView } from '../../../roll/view'
 import type { Look, Shot, State } from '../../types'
-import { gateOf, IRIS, RING, type Gate } from './gate'
+import { gateOf, IRIS, type Gate } from './gate'
+import { RING } from './shape'
 import './gateview.css'
 
 /** From here on the climb's picture is made ready, so that nobody waits for it in the dark. */

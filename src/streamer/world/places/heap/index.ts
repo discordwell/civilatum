@@ -8,6 +8,7 @@ import { beetle } from './beetle'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
+import { beacon } from './light'
 import { pads } from './pad'
 import { throws } from './paper'
 import { ramp } from './ramp'
@@ -54,5 +55,6 @@ export const heap: Place = {
     down(site)
     beetle(site)
     throws(site)
+    beacon(site)
   },
 }

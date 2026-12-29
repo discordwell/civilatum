@@ -97,3 +97,10 @@ export function smooth(p: readonly V3[], step: number): V3[] {
   out.push(p.at(-1)!)
   return out
 }
+
+/** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
+export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
+  [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
+/** Where the ring stands on it, and which way one goes through. */
+const here = RAMP.findIndex((p) => p[2] > 8)
+export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
