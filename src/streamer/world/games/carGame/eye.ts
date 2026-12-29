@@ -1,6 +1,7 @@
 import { add, cross, dot, len, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, wrap } from '../../../roll/math'
 import { heart } from '../../ride/cars'
+import { fit } from '../../ride/lent'
 import type { Car, Eye, State, V3 } from '../../types'
 import { WALL } from './boxes'
 import { FLATS, type Flats } from './flats'
@@ -28,7 +29,7 @@ const TITLES: readonly [wide: Eye, narrow: Eye] = [
 ]
 const title = (shape: number): Eye => between(TITLES[0], TITLES[1], (WIDE - shape) / (WIDE - 527 / 593))
 /** A narrow window sees as much to the sides as a wide one. */
-const widened = (e: Eye, shape: number): Eye => ({ ...e, wide: 2 * Math.atan(Math.tan(e.wide / 2) * clamp(1.5 / shape, 1, 1.6)) })
+const widened = (e: Eye, shape: number): Eye => ({ ...e, wide: fit(e.wide, shape) })
 
 export const between = (a: Eye, b: Eye, k: number): Eye => {
   const u = ease(k)
@@ -224,9 +225,9 @@ function before(r: Rules, s: State, his: V3, from: Eye): Eye {
   }
   const sun = s.cast[SUN] as SunNow | undefined
   if (sun && sun.how !== 'hangs' && sun.how !== 'gone') {
-    const d = sub(at, sun.at), l = len(d)
-    if (l < 7) at = add(sun.at, l > 0.1 ? d : UP, 7 / Math.max(l, 0.1))
-    if (at[1] < PLATE.top + 1.2) at = [at[0], PLATE.top + 1.2, at[2]]
+    // Out to the side and never down: under its middle it is still there.
+    const [x, y, z] = sub(at, sun.at), l = Math.hypot(x, z) || 0.1, room = Math.sqrt(Math.max(0, 49 - y * y))
+    if (l < room) at = [sun.at[0] + (x / l) * room, at[1], sun.at[2] + (z / l) * room]
   }
   return at === from.at ? from : { ...from, at }
 }
