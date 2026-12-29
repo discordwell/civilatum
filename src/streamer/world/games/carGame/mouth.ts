@@ -87,7 +87,7 @@ export function spell(m: Mouth, t: number): string {
     case 'whee': return `wh${'e'.repeat(2 + Math.min(7, Math.floor(t / 5)))}`
     case 'bump': return 'bmp'
     case 'fwap': return 'fwap'
-    case 'box': return `${'bo'.repeat(1 + Math.min(7, Math.max(Math.floor(t / 4), 0), Math.max(1, m.many)))}b`
+    case 'box': return `${'bo'.repeat(1 + Math.min(4, Math.max(Math.floor(t / 4), 0), Math.max(1, m.many)))}b`
     case 'horn': return 'meep meep'
     case 'bonk': return 'bonk'
     case 'ow': return 'ow'

@@ -670,6 +670,8 @@ export interface Eye {
   aim: V3
   up: V3
   wide: number
+  /** How much wider than high the picture is: Game.eye gets to know it, for half a window on the desk is narrow. */
+  shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
 }
@@ -713,8 +715,8 @@ export interface Game<R = unknown> {
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */
   linger?: number
-  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
-  eye?(r: R, s: State, w: World, eye: Eye): Eye | null
+  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. `shape`: how much wider than high the picture is. */
+  eye?(r: R, s: State, w: World, eye: Eye, shape?: number): Eye | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */

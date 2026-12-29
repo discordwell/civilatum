@@ -14,8 +14,8 @@ import { bearing, relative, scale, size } from './frame'
 const helmet = shell(0, small)
 
 // The tail grows out of his rump, but the last two thirds swing independently of his shoulders.
-// Push the arc sideways, so one can still see the hook from dead astern.
-function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: number) {
+// Push the arc sideways, so one can still see the hook from dead astern. The Cone Rally podium shows it by itself, thicker.
+export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: number, thick = size) {
   const root = atIn(body, [-0.34, -0.1, 0])
   const points = [root]
   let a = -0.2 + p.lift * 0.7
@@ -27,7 +27,7 @@ function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: nu
     const d = add(mul(back, Math.cos(a)), foot.y, Math.sin(a))
     points.push(add(points[i], d, 0.117))
   }
-  tube(m, along(points, t => size * (0.078 - t * 0.041), foot.z), { c: pink, segs: 6 })
+  tube(m, along(points, t => thick * (0.078 - t * 0.041), foot.z), { c: pink, segs: 6 })
 }
 
 const work = new Sink()

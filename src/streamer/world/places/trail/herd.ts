@@ -1,7 +1,7 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
-import { say } from '../../ride'
+import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { at } from './bake'
 import { OX, ox } from './oxen'
@@ -9,7 +9,8 @@ import { gangway, gangwaySolid, trough, TROUGH } from './river'
 import { clamp, dampen, smooth, wrap } from './sums'
 
 // Eight oxen side by side at the trough. One can roll over their backs, from the first to the last. Each sinks a little under
-// him, and lifts his head to see who that is. The last one has pancakes on his horns, and does not dare to move.
+// him, and lifts his head to see who that is. The last one has pancakes on his horns, and does not dare to move. Whoever slips down
+// between them and the trough cannot get out there: the one he lies before tosses him over his back, onto the grass.
 
 const N = 8, X = -193, Z = 112, GAP = 2.4
 /** Half the lane over a back, and how round it is. */
@@ -28,9 +29,21 @@ interface Drinker {
   /** He stands the wrong way round. */
   round: boolean
 }
-interface HerdMe { oxen: Drinker[]; alert: number; out: number; since: number; away: number; high: number; y: number }
+interface HerdMe {
+  oxen: Drinker[]
+  alert: number
+  out: number
+  since: number
+  away: number
+  high: number
+  y: number
+  /** Ticks he has lain down there between them; who tossed him, and when. */
+  low: number
+  tosser: number
+  tossed: number
+}
 
-const T = { every: 1200, out: 360 }
+const T = { every: 1200, out: 360, low: 34, toss: 40 }
 /** How far the one who steps out has backed off, in metres. */
 const backOf = (me: HerdMe, t: number, i: number): number => {
   if (me.out !== i) return 0
@@ -42,9 +55,24 @@ const frameOf = (me: HerdMe, t: number, i: number) => {
   return turned([X - i * GAP, me.y - o.sink, Z + o.ahead - backOf(me, t, i)], (o.round ? 1 : -1) * Math.PI / 2)
 }
 
+function toss(me: HerdMe, s: State): void {
+  const { at: [x, y, z], air } = s.ride
+  const down = !s.fall && !air && x < X + 4 && x > X - N * GAP + 0.6 && z > Z - 1.6 && z < WATER.z - 0.8 && y < me.y + 1.2
+  me.low = down ? me.low + 1 : 0
+  if (me.low < T.low) return
+  me.low = 0
+  me.tosser = clamp(Math.round((X - x) / GAP), 0, N - 1)
+  me.tossed = s.tick
+  // Up over their backs, and down six metres behind them.
+  throwHim(s, [-0.8, 11.4, (Z - 6.5 - z) / 1.57], true)
+  say(s, 'moo', 1, [x, me.y + 3, Z + 2], me.tosser / N, 'back')
+  say(s, 'boing', 3, s.ride.at, 0.7)
+}
+
 const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
   id: 'trail.herd', at: [WATER.x, y, Z], wakes: 130, seen: 260,
-  begin: () => ({ oxen: Array.from({ length: N }, () => ({ sink: 0, sinkV: 0, ahead: 0, look: 0, nod: 0, asks: 0, round: false })), alert: -1e6, out: -1, since: 0, away: 0, high: 0, y, t: 0 }),
+  begin: () => ({ oxen: Array.from({ length: N }, () => ({ sink: 0, sinkV: 0, ahead: 0, look: 0, nod: 0, asks: 0, round: false })), alert: -1e6, out: -1, since: 0, away: 0, high: 0, y, t: 0,
+    low: 0, tosser: -1, tossed: -1e6 }),
   step(me, s) {
     me.t = s.tick
     const r = s.ride.at
@@ -78,6 +106,7 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       o.look = dampen(o.look, asks ? clamp(Math.abs(left) > 2.6 ? Math.sign(o.look || left) * 1.5 : left, -1.5, 1.5) : 0, 0.14)
       o.nod = dampen(o.nod, asks ? 0.35 : 0, 0.14)
     })
+    toss(me, s)
     // The one with the pancakes holds them higher when somebody stands beside him.
     const last = X - (N - 1) * GAP
     me.high = dampen(me.high, r[1] < y + 1.6 && Math.hypot(r[0] - last, r[2] - Z) < 9 ? 1 : 0, 0.1)
@@ -85,6 +114,8 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
   body(me) {
     // First where the pancakes are, a little to the side nobody can stand on: one has to come over the backs. Then two for each back.
     const out: Body[] = [{ shape: 'ball', f: at(frameOf(me, me.t, N - 1), [1.55, 3.2 + me.high * 0.45, -0.32]), half: [0.01, 0.01, 0.01], floor: 'cloth' }]
+    // He goes over them, and not through them.
+    if (me.t - me.tossed < T.toss) return out
     for (let i = 0; i < N; i++) {
       const f = frameOf(me, me.t, i)
       for (const x of [-0.75, 0.5]) out.push({ shape: 'ball', f: at(f, [x, OX.back - ROUND, 0]), half: [ROUND, ROUND, ROUND], floor: 'cloth' })
@@ -110,6 +141,8 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       const u = (s.tick - me.since) / T.out
       const walks = me.out === i && back > 0.02 && back < 4.55
       const coat = (i * 3 + 1) % 7
+      const up = i === me.tosser ? (s.tick - me.tossed) / T.toss : 1
+      if (up < 1) return ox(sink, f, { coat, nod: 0.95 * Math.sin(Math.sqrt(up) * Math.PI), lids: 0, ears: 1, tail: Math.sin(up * 20) * 0.6 }, e > 36)
       if (i === N - 1) {
         // Only his eyes move.
         return ox(sink, f, { coat, nod: 0.12 + me.high * 0.4, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 36)

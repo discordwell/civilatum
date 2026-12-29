@@ -14,6 +14,8 @@ export interface OxPose {
   stride: number
   /** Legs straight out in front and behind: 1 is a leap. */
   out: number
+  /** Sitting, he throws himself flat: his legs out to all four sides, his chin down. The caller presses him as well. */
+  flat: number
   /** His head: to the left, up, and over to the right. */
   turn: number
   nod: number
@@ -29,7 +31,7 @@ export interface OxPose {
   tongue?: boolean
 }
 export const calm = (coat: number): OxPose => ({
-  coat, sit: 0, gait: 0, stride: 0, out: 0, turn: 0, nod: 0, tilt: 0, chew: 0, eyes: 1, ears: 0, daisy: false, fat: 1, fish: 0,
+  coat, sit: 0, gait: 0, stride: 0, out: 0, flat: 0, turn: 0, nod: 0, tilt: 0, chew: 0, eyes: 1, ears: 0, daisy: false, fat: 1, fish: 0,
 })
 
 interface Coat { hide: RGB; belly: RGB; nose: RGB; spots?: RGB }
@@ -104,6 +106,8 @@ export function ox(s: Sink, f: Frame, p: OxPose, press = 0): void {
   stamp(s, body(p.coat), at(trunk, [0, -0.35 * more * (1 - p.sit), 0]), [wide * (1 + 0.1 * more), (1 - press) * (1 + 0.75 * more), wide * (1 + 0.85 * more)])
   const limbs = (x: number, z: number, i: number): void => {
     const [front, side] = [x > 0, Math.sign(z)]
+    // A rug.
+    if (p.flat > 0.12) return leg(s, f, [x, 0.42, z], [x + (front ? 1.05 : -1.05) * p.flat, 0.3 - 0.12 * p.flat, z + side * (0.4 + 1.5 * p.flat)], belly, TINT.black)
     if (p.sit > 0.5 && p.out < 0.3) {
       // A loaf: only his hooves look out.
       if (front) block(s, at(f, [1.75, 0.2, side * 0.55]), [0.32, 0.2, 0.25], TINT.black, 0.08)
@@ -126,7 +130,7 @@ export function ox(s: Sink, f: Frame, p: OxPose, press = 0): void {
   line(s, trunk, [-1.8, 1.1, 0], [-2.2 - p.out * 0.6, 0.55 + p.out * 0.8, wag], 0.09, hide, 5)
   puff(s, at(trunk, [-2.25 - p.out * 0.6, 0.42 + p.out * 0.8, wag]), [0.17, 0.26, 0.17], TINT.black, 6)
 
-  head(s, at(trunk, [1.62, 1.02 * (1 - press * 0.5), 0], p.turn, p.tilt, p.nod), p)
+  head(s, at(trunk, [1.62 + 0.25 * p.flat, 1.02 * (1 - press * 0.5) - 0.42 * p.flat, 0], p.turn, p.tilt, p.nod), p)
 }
 
 /** His head is too big for him, and that is where his face is. */
