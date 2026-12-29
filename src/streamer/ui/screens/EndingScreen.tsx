@@ -105,46 +105,51 @@ function Playing({ s, onNext }: { s: GameState; onNext: () => void }) {
   )
 }
 
-/** The card's picture opens here, in seconds of the autopilot's climb. */
-const OPENS_AT = 30
+/** The card's picture opens here, so many seconds later: on the road that plays the tune, on his way to the prairie. An even seed goes
+ * there (world/isle/tour.ts). */
+const OPENS = { at: { at: [-26, 4.2, 169], yaw: Math.PI }, after: 5.4 } as const
 const FINISHED = TIERS.length - 1
 
-/** Your face on the card (.ln-author), for the game's words to keep off it. */
-function useFace() {
+/** What else is on the card's picture: your face (.ln-author) in its corner, and between that and the title the room for him and all his hats. */
+function useRoom() {
   const picture = useRef<HTMLDivElement>(null)
-  const [face, setFace] = useState<Cover | null>(null)
+  const [room, setRoom] = useState<{ face: Cover; spot: { x: number; foot: number; top: number } } | null>(null)
   useLayoutEffect(() => {
     const el = picture.current!
     const measure = (): void => {
       const { clientWidth: w, clientHeight: h } = el
       const wide = Math.min(0.347 * h, 0.1 * w + 0.17 * h)
       const high = wide / FACE_WIDE
-      setFace({ x: 0, y: h - high, w: wide, h: high })
+      // As .sm-finished-title has it (ending.css): on the right, or in a tall picture over him.
+      const tall = w / h < 1.2
+      const title = tall ? Math.min(0.54 * h, 0.92 * w) : Math.min(0.78 * h, 0.177 * w + 0.47 * h, 0.92 * w)
+      const spot = tall ? { x: (wide + w) / 2, foot: 0.93 * h, top: 0.07 * h + 0.73 * title } : { x: (wide + 0.985 * w - title) / 2, foot: 0.88 * h, top: 0.09 * h }
+      setRoom({ face: { x: 0, y: h - high, w: wide, h: high }, spot })
     }
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(el)
     return () => watch.disconnect()
   }, [])
-  return { picture, face }
+  return { picture, room }
 }
 
 /**
- * The finished game on autopilot, from the middle of a climb and with the hats he found, and its title: past the game's own, for the
+ * The finished game on autopilot, in the middle of it and with the hats he found, and its title: past the game's own, for the
  * card has one. Drawn small and shown large: it is the only thing that costs here.
  */
 function Finished({ s, seed }: { s: GameState; seed: number }) {
   const id = useId()
-  const { picture, face } = useFace()
+  const { picture, room } = useRoom()
   const [run, setRun] = useState(0)
   const input = useMemo(() => {
     const { tier } = TIERS[FINISHED]!
-    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: null }
+    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: run === 0 ? OPENS.at : null }
   }, [s, seed, run])
   return (
     <>
       <div className="sm-finished" ref={picture}>
-        <BuildView key={run} input={input} underWay={run === 0 ? OPENS_AT : 0} bot demo keys={false} cover={face} onReport={() => setRun((r) => r + 1)} />
+        <BuildView key={run} input={input} underWay={run === 0 ? OPENS.after : 0} bot demo keys={false} cover={room?.face} spot={room?.spot} onReport={() => setRun((r) => r + 1)} />
       </div>
       <svg className="sm-finished-title" viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
         <Logo id={id} at={9} beta={false} narrow={false} />
@@ -165,7 +170,7 @@ function Card({ s }: { s: GameState }) {
   const receipt = runReceipt(s)
   return (
     <EndingCard
-      game={<Finished s={s} seed={1 + (Math.abs(s.seed) % 1000)} />}
+      game={<Finished s={s} seed={2 + 2 * (Math.abs(s.seed) % 500)} />}
       name={name}
       ending={pickEnding(s, receipt)}
       receipt={receipt}
