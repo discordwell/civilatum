@@ -76,7 +76,7 @@ export const AGENTS = {
   /** The power of whatever is sent while a guest is on call: they are talking about the game, and he listens for once. */
   guestPower: 1.25,
   /** Mash mode: characters a mashed key puts in. */
-  mashChars: 1,
+  mashChars: 2,
   /**
    * A prompt is being typed while its last key is this recent: the day's typing seconds (the hands the code took), and
    * code to chat (codeTyped) when the money pays its start, with no grace after: a key now and then is not code being

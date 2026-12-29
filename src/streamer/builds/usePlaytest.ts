@@ -27,6 +27,8 @@ export interface BuildViewProps {
    * stream reads a playtest as played, not sat in front of.
    */
   onPlayed?: () => void
+  /** A picture of a playtest has just been drawn; it can be copied until this frame ends (ui/footage.ts). */
+  onDrawn?: (canvas: HTMLCanvasElement) => void
   /** Listen to the keyboard; off while another window has the focus. */
   keys?: boolean
   /** Let the bot drive, and report the bugs it notices. */

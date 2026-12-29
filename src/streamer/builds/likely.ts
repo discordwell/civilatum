@@ -103,7 +103,7 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     },
   },
   lastExit: {
-    made: 1, goal: [102.6, 102.6, 102.6], linger: 16.5, need: 1500, unit: 'm', metres: [0, 0, 0],
+    made: 1, goal: [102.6, 102.6, 102.6], linger: 18.2, need: 1500, unit: 'm', metres: [0, 0, 0],
     told: { save: [0.6, 2], crash: [0.6, 3], wow: [2.9, 4] },
     bugs: {
       fuelBackwards: NEVER,

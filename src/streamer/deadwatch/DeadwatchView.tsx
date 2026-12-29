@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, EYE, MATCH, createDeadwatch, downsLeft, lastRound, step } from './engine'
+import { AWAY, DT, EYE, MATCH, createDeadwatch, downsLeft, lastRound, step, takeUp } from './engine'
 import type { DeadwatchEvent, DeadwatchInput, DeadwatchState, Opener } from './engine'
 import type { EndingPicture } from './ending/ending'
 import { makeEnding } from './ending/picture'
@@ -40,10 +40,13 @@ export interface DeadwatchSession {
    * back to the match, in this view or in the next one. Known from the taking on: a view that is going has lost it already.
    */
   mouse: boolean
+  /** The match's second at which his hands left it, null while they are on it; off the stream it stands still. And when the dead last made room for him. */
+  leftAt: number | null
+  roomAt: number
 }
 
 export function createSession(seed: number, streak = 0, opens?: Opener): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak, opens }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
+  return { match: createDeadwatch({ seed, streak, opens }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false, leftAt: null, roomAt: -99 }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -55,6 +58,8 @@ export interface DeadwatchViewProps {
   seed: number
   /** A match kept by the parent; it overrides `seed`. */
   session?: DeadwatchSession
+  /** The match has just been drawn; the picture can be copied until this frame ends. */
+  onDrawn?: (canvas: HTMLCanvasElement) => void
   /** About once a second of play: what happened since the last report. */
   onReport?: (r: DeadwatchReport) => void
   /** Stops the clock, for a paused stream. Nothing is reported while paused, and the mouse is given back. */
@@ -142,6 +147,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const unlockedAt = useRef(-1e9)
   /** The browser would not give the mouse: it turns the view by moving over the window, and each click asks again. */
   const loose = useRef(false)
+  /** This view is new: the match was off the stream until now. */
+  const cameBack = useRef(true)
   /** Counts the times the GPU took the picture away: each makes new canvases and a new look. */
   const [canvasNo, setCanvasNo] = useState(0)
   const [noPicture, setNoPicture] = useState(false)
@@ -179,14 +186,25 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => {
     const el = wrapRef.current
     if (!el || props.focus === undefined) return
+    const { match } = session
     if (props.focus) {
       el.focus({ preventScroll: true })
       if (session.mouse) takeMouse()
+      const away = session.leftAt !== null && (cameBack.current || match.t - session.leftAt >= AWAY.sec)
+      if (away && match.t - session.roomAt >= AWAY.gap) {
+        session.roomAt = match.t
+        takeUp(match)
+      }
+      session.leftAt = null
     } else {
       giveMouse()
       if (document.activeElement === el) el.blur()
+      session.leftAt ??= match.t
     }
+    cameBack.current = false
   }, [props.focus])
+  // Taken off the stream it is gone from here, and stands still until it is back.
+  useEffect(() => () => void (session.leftAt ??= session.match.t), [session])
 
   useEffect(() => {
     if (props.paused) giveMouse()
@@ -332,6 +350,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now), waits: waits.u > 0 ? waits : null },
       })
+      p.onDrawn?.(scene)
       drawnAt = s.t
       events = []
     }

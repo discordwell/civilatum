@@ -18,6 +18,7 @@ export interface DeskState {
   faceFills: boolean // your face fills the stream, over what is on it
   focus: PaneId // where letters go
   back: PaneId | null // what had the keys before the mail was opened
+  lent: PaneId | null // the game that had them until this moment, if it was one
 }
 
 /** A part of the stream: all of it, or a side. */
