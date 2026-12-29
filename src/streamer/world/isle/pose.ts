@@ -28,6 +28,9 @@ export interface LiftPose {
   squash: number
   /** Which one of his party he is, from the bottom: 0 to 4 for the ducklings. */
   nth: number
+  /** How often he has fallen on this ride, and whatever his own `step` keeps in `me.own`. */
+  falls: number
+  own?: unknown
   /** Metres to the eye. Farther than 45 he may be drawn plain. */
   far: number
 }

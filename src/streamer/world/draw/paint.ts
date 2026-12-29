@@ -338,7 +338,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl!.disable(gl!.DEPTH_TEST)
     gl!.bindVertexArray(null)
     const { ink, sticker } = set
-    const pen = old ? 0.75 : Math.max(1.15, height * 0.0023)
+    const pen = old ? 0.62 : Math.max(1.15, height * 0.0023)
     ink.use()
     bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
     bindTexture(gl!, 1, k.screen.color)
@@ -364,7 +364,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl!.uniform4f(sticker.at('rect'), x, y, bw, bh)
       gl!.uniform2f(sticker.at('room'), k.him.w, k.him.h)
       gl!.uniform2f(sticker.at('size'), width, height)
-      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 2.9 : 3.3)
+      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
       gl!.drawArrays(gl!.TRIANGLES, 0, 3)
       gl!.disable(gl!.BLEND)
     }
