@@ -50,6 +50,27 @@ function push(w: World, s: State, b: Blast, i: number): { v: V3; turn: V3 } {
   return { v: [cy * on + sy * out, up, -sy * on + cy * out], turn: [(q - 0.5) * 2 * spin, (e - 0.5) * 2 * spin, (p - 0.5) * 2 * spin] }
 }
 
+/**
+ * Nothing that flies comes between him and the eye behind him: cardboard makes room. `him` is his head, `ahead` the way he goes.
+ * The eye is where ride/careye.ts has it, about nine metres back and round to his right.
+ */
+export function makeWay(w: World, s: State, him: V3, ahead: V3): void {
+  const eye: V3 = [him[0] - ahead[0] * 10.5 - ahead[2] * 3.2, him[1] + 2, him[2] - ahead[2] * 10.5 + ahead[0] * 3.2]
+  const to = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]], long = to[0]! ** 2 + to[1]! ** 2 + to[2]! ** 2
+  for (const l of s.loose) {
+    if (l.quiet > 0 || l.at[1] < PLATE.top + 1) continue
+    const d = [l.at[0] - eye[0], l.at[1] - eye[1], l.at[2] - eye[2]]
+    const u = Math.max(-0.15, Math.min(0.85, (d[0]! * to[0]! + d[1]! * to[1]! + d[2]! * to[2]!) / long))
+    const off = [0, 1, 2].map((k) => d[k]! - to[k]! * u), far = Math.hypot(...off)
+    const room = 1.7 + w.loose[l.i]!.kind.half[2] * 1.25
+    if (far > room) continue
+    const k = (room - far) * 0.5
+    // Up if it is over the line, down if under it, and always outwards.
+    l.at = [0, 1, 2].map((n) => l.at[n]! + (off[n]! / (far || 1)) * k * 0.7) as unknown as V3
+    l.v = [0, 1, 2].map((n) => l.v[n]! + (off[n]! / (far || 1)) * k * 7) as unknown as V3
+  }
+}
+
 /** One tick of all that is on its curve. False when it is over. */
 export function fly(w: World, s: State, b: Blast): boolean {
   const t = (s.tick - b.tick) / 60

@@ -2,7 +2,7 @@ import { wrap } from '../../../roll/math'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
-import { blastOf, fly } from './blast'
+import { blastOf, fly, makeWay } from './blast'
 import { FLATS, stands, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
@@ -110,6 +110,7 @@ function stone(r: Rules, s: State, c: Car, plan: Plan): void {
 /** How many have been knocked over since the last tick; a whole wall at once, and time holds its breath. */
 function boxes(r: Rules, s: State, w: World, c: Car): void {
   if (r.blast && !fly(w, s, r.blast)) r.blast = null
+  if (!s.fall) makeWay(w, s, [c.at[0], c.at[1] + 2.2, c.at[2]], going(s).ahead)
   if (s.loose.length <= r.boxes) return
   const first = s.loose[r.boxes]!.i
   if (Math.abs(c.v) > 5 && !s.fall && s.tick - r.burst > 50) {

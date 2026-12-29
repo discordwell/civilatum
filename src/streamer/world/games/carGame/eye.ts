@@ -83,7 +83,7 @@ function over(r: Rules, s: State, from: Eye): Eye {
   const [dx, dz] = [from.aim[0] - from.at[0], from.aim[2] - from.at[2]]
   const l = Math.hypot(dx, dz) || 1
   const right: V3 = [-dz / l, 0, dx / l]
-  return { ...from, at: add(add(from.at, UP, 2.9 * k), right, 1.6 * k), aim: mix3(from.aim, [g.at[0], PLATE.top + 1, g.at[2]], 0.42 * k) }
+  return { ...from, at: add(add(from.at, UP, 2.9 * k), right, 1.6 * k), aim: mix3(from.aim, [g.at[0], PLATE.top + 1, g.at[2]], (plan.flight ? 0.14 : 0.42) * k) }
 }
 
 /** Where the mirror hangs in a picture of this size, in its pixels: over the road, right of the middle. */
