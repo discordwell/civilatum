@@ -6,6 +6,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { TIERS } from '../../builds'
 import { TitleCard, still } from '../../builds/titles'
 import { dayOne } from '../../sim/dayOne'
+import { termOf } from '../../sim/systems/agents'
 import { publishable, unopened } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
@@ -137,11 +138,11 @@ function Squares({ s, panes, loud, onLift }: { s: GameState; panes: PaneId[]; lo
   )
 }
 
-/** The mail is open and the rest shares the place beside it. What asks there is whole, with its answers. */
+/** The mail is open and the rest shares the place beside it. What asks there is whole, with its answers, and so is a crash. */
 function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: PaneId | null; onLift: Lift }) {
   const terms = row.filter((p) => p.startsWith('term:'))
   const games = row.filter(isGamePane)
-  const asks = asking(s).find((a) => terms.includes(a.pane))?.pane
+  const asks = asking(s).find((a) => terms.includes(a.pane))?.pane ?? terms.find((p) => termOf(s, Number(p.slice(5)))?.scene)
   if (asks)
     return (
       <div className="sm-beside">

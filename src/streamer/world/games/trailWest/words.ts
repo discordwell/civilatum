@@ -4,34 +4,50 @@ import type { Run } from './run'
 
 // The storyteller: one line at a time, in capitals, with a full stop, at most 32 letters. It is typed, stays a while and goes.
 
-/** These two ask for a key, and stay until somebody has pressed it. */
+/** These ask for a key. The one that counts now goes before all news, and stays until he has done it. */
 export const START = 'PRESS W FOR WEST.'
 export const CALL = 'PRESS E. THEY ARE WAITING.'
+export const HOLD = 'HOLD SPACE OR LOSE GREG.'
+const ASKS: readonly string[] = [START, CALL, HOLD]
+function asks(r: Run, s: State): string | null {
+  if (r.now === 'road') return !r.off && s.tick > 60 ? START : null
+  // Only Greg sits there, and nobody is on his way.
+  if (r.now === 'sits') return herdOf(r).length && r.tower.length === 1 && !r.oxen.some((o) => o.where === 'leaps') ? CALL : null
+  return r.now === 'floats' && r.bridge && !r.bridge.done && !r.float.round ? HOLD : null
+}
+/** Who waits at the bank. */
+export const herdOf = (r: Run): number[] => r.oxen.flatMap((o, i) => (o.where === 'waits' && !o.d ? [i] : []))
+
 /** Letters a second; ticks a line stays, and how soon another may push it away. */
 export const TYPE = { speed: 40, stays: 132, least: 66 }
+/** Ticks since the line there is now was typed out: below 0 it is not yet. */
+const age = (r: Run, s: State): number => (r.line ? s.tick - r.line.tick - (r.line.text.length / TYPE.speed) * 60 : Infinity)
+/** This line is there to be read, all of it. */
+export const reads = (r: Run, s: State, text: string): boolean => r.line?.text === text && age(r, s) >= 0
 
 export function tell(r: Run, s: State, text: string): void {
   r.said.push(text)
   if (r.said.length > 40) r.said.shift()
-  if (!r.line || s.tick - r.line.tick > TYPE.least + (r.line.text.length / TYPE.speed) * 60) {
-    r.line = { text, tick: s.tick }
-  } else if (r.next.length < 3) r.next.push(text)
+  if (age(r, s) > TYPE.least && !ASKS.includes(r.line?.text ?? '')) r.line = { text, tick: s.tick }
+  else if (r.next.length < 3) r.next.push(text)
 }
 /** Once in a run. */
 export const once = (r: Run, s: State, text: string): void => { if (!r.said.includes(text)) tell(r, s, text) }
+/** Whatever was still to be said is not: something greater has begun. */
+export const hush = (r: Run): void => { Object.assign(r, { line: null, next: [] }) }
 
 export function lines(r: Run, s: State): void {
-  if (!r.line) {
-    if (!r.off && s.tick > 60) tell(r, s, START)
-    return
-  }
-  if (r.line.text === START && r.off) r.line = null
-  if (!r.line) return
-  const age = s.tick - r.line.tick - (r.line.text.length / TYPE.speed) * 60
-  if (age < 0 && s.tick % 4 === 0) say(s, 'type', 1, s.ride.at)
-  if (r.next.length && age > TYPE.least) {
-    r.line = { text: r.next.shift()!, tick: s.tick }
-  } else if (age > TYPE.stays && r.line.text !== START && !(r.line.text === CALL && r.now === 'sits')) r.line = null
+  const ask = asks(r, s)
+  // He has done it, or it is too late for it.
+  if (r.line && r.line.text !== ask && ASKS.includes(r.line.text)) r.line = null
+  const old = age(r, s)
+  if (old < 0 && s.tick % 4 === 0) say(s, 'type', 1, s.ride.at)
+  if (r.line && r.line.text === ask) return
+  const text = ask ?? r.next[0]
+  if (old > TYPE.least && text) {
+    if (!ask) r.next.shift()
+    r.line = { text, tick: s.tick }
+  } else if (old > TYPE.stays) r.line = null
 }
 
 /** What there is to say about an ox who gets on: by who he is, with the number he has up there. */

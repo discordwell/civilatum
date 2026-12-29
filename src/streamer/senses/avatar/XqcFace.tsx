@@ -6,7 +6,7 @@
 // writes the changed attributes straight onto the elements, so a camera's 30 readings a second never re-render React.
 import { useEffect, useId, useMemo, useRef } from 'react'
 import { PARTS, paint, type Paint, type PartId } from './paint'
-import { counterLean, restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
+import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from './types'
 
 export type XqcFaceProps = {
@@ -23,6 +23,8 @@ export type XqcFaceProps = {
   label?: string
   /** Cut out of the room behind, with a pale edge, for standing over the stream. */
   cut?: boolean
+  /** Cut out at the left edge of the stream: he goes and comes over that one. */
+  left?: boolean
 }
 
 /** A pose reader that throws or returns junk must never take the facecam down: it reads as "no pose". */
@@ -72,11 +74,11 @@ const jsx = (attrs: Record<string, string>) => {
   return out
 }
 
-export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false }: XqcFaceProps) {
+export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left }: XqcFaceProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
-  const props = useRef({ pose, mood, voice, at })
-  props.current = { pose, mood, voice, at }
+  const props = useRef({ pose, mood, voice, at, left })
+  props.current = { pose, mood, voice, at, left }
   // The first frame is drawn by React (and by a server render), so the face is right before the loop starts.
   const first = useMemo(() => {
     const t = finite(at) ?? 0
@@ -128,7 +130,8 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
-      next.who.transform = `translate(${counterLean(motion.at.roll + motion.at.slump * 4, 120).toFixed(1)} 0) ${next.who.transform}`
+      const x = counterLean(motion.at.roll + motion.at.slump * 4, 120) + goneAside(motion.at, 200, p.left)
+      next.who.transform = `translate(${x.toFixed(1)} 0) ${next.who.transform}`
       apply(next)
     }
     raf = requestAnimationFrame(frame)

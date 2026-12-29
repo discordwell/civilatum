@@ -26,13 +26,14 @@ export const roads: readonly Road[] = [
   { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP },
 ]
 
-/** The inlet under the last wire: a beach that begins in the land beside the road and runs down into the sea, open at its far end. So whoever
- * falls off up there has the way out before him and nothing over his head. `d` metres down it from its top, `off` metres beside its middle. */
-const BEACH = { top: by(90, 15), mouth: by(152, 21.5), up: Math.tan((26 * Math.PI) / 180), wide: 8.8 }
+/** The inlet under the last wire: a beach that begins in the land beside the road and runs down into the sea, open at its far end. So
+ * whoever falls off up there has the way out before him and nothing over his head. Nearer to the road the land is that road's bank. */
+const BEACH = { top: by(90, 17.4), mouth: by(152, 24.4), up: Math.tan((26 * Math.PI) / 180), wide: 11.4 }
 const [ax, az] = [BEACH.mouth[0] - BEACH.top[0], BEACH.mouth[1] - BEACH.top[1]]
 const along = Math.hypot(ax, az)
 /** The way up it, for whoever comes out of the water. */
 export const UP = Math.atan2(az, -ax)
+/** `d` metres down it from its top, `off` metres to the right of its middle. */
 export const onBeach = (x: number, z: number): [d: number, off: number] => {
   const [a, b] = [x - BEACH.top[0], z - BEACH.top[1]]
   return [(a * ax + b * az) / along, (b * ax - a * az) / along]

@@ -3,7 +3,7 @@ import { bot } from './bot'
 import { draw, hero } from './draw/scene'
 import { eyeOf } from './eye'
 import { ROUND } from './float'
-import { begin, step } from './game'
+import { begin, LINGER, step } from './game'
 import { light } from './hours'
 import { mapOf } from './map'
 import { Over } from './Over'
@@ -31,6 +31,6 @@ export const game: Game<Run> = {
   bot,
   goal: (r, s) => ({ have: Math.round(Math.max(0, Math.min(572, 286 - s.ride.at[0]))), need: 572, done: r.done, unit: 'metres' }),
   showing: (r, s) => s.bugs.filter((b) => (b === 'fuelBackwards' && r.fuel > 100) || (b === 'stopEverySecond' && (r.goods?.n ?? 0) > 1) || (b === 'riverFloor' && r.now === 'floats')),
-  linger: 11,
+  linger: LINGER,
   Over,
 }

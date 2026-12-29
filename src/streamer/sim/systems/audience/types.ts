@@ -157,6 +157,8 @@ export interface AudienceState {
    * floor (index.ts backPaused, gachaBack). Held apart from `played`, which goes on following the play.
    */
   paid: { gacha: number; deadwatch: number }
+  /** What the playtest on stream is worth, followed as `played` is, and how long chat still stays with it once it is over. */
+  tested: { worth: number; sec: number }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   glow: number // 1 while a guest is on call, and down to 0 over AUDIENCE.guestsGlideSec after: what they lift, code and viewers

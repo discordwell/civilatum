@@ -33,7 +33,7 @@
 @keyframes rally-in { from { opacity: 0; translate: -30px 0 } }
 /* So narrow the winner drives up right behind it: smaller, in two rows, and lower. */
 @container (max-aspect-ratio: 5/4) {
-  .rally-over > .rally-result { --h: clamp(10px, 3.05cqh, 22px); bottom: max(2.4cqh, var(--floor, 0px)); gap: calc(var(--h) * 0.3) }
+  .rally-over > .rally-result { --h: clamp(10px, min(3.05cqh, (97cqw - var(--face-l, 0px) - var(--face-r, 0px)) / 17), 22px); bottom: max(2.4cqh, var(--floor, 0px)); gap: calc(var(--h) * 0.3) }
   .rally-result li { padding: calc(var(--h) * 0.28) calc(var(--h) * 0.42) 0 }
   .rally-result ol { gap: calc(var(--h) * 0.24) }
 }

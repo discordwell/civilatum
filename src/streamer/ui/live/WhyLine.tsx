@@ -130,6 +130,8 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words: fill(T.idleAway, { game: nameOf(s, w.source) }), keys: [altCap(PANE_KEY[PANE[w.source]!])], fix: F.play }
     case 'empty':
       return { words: T.empty, keys: [altCap(PANE_KEY.gacha)], fix: F.gacha }
+    case 'drive':
+      return { words: fill(T.drive, { game: nameOf(s, 'roblox') }), keys: s.desk.focus === 'roblox' ? ['↵'] : [altCap(PANE_KEY.roblox), '↵'], fix: F.play }
     case 'quiet':
       if (mic) return { words: w.hands === 'terminal' ? T.typingQuiet : T.quiet, keys: [], fix: F.speak }
       // The keys type in a terminal, so T is a letter there: a Say line from chat is the talk in reach.
@@ -243,7 +245,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
-  if (said.words === T.stake && !['small', 'fair'].includes(stakeSize(s))) return true
+  if (said.words === T.stake && stakeSize(s) !== 'small') return true
   if ((said.words === T.missed || said.words === T.nearZero) && breaksDeal(s, 'deadwatch')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking

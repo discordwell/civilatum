@@ -5,7 +5,7 @@ import { checkCase } from './agree'
 import { BUG_IDS } from './bugs'
 import { keyDriver } from './keyDriver'
 import { BUILDS, TIERS, buildOfTier, isMouse } from './ladder'
-import { longestTest, playtestReport, startPlaytest, stepAlone } from './playtest'
+import { isClimb, longestTest, playtestReport, quit, startPlaytest, stepAlone } from './playtest'
 import { allFinite, play } from './testkit'
 import type { CarBuild } from './types'
 
@@ -40,6 +40,22 @@ it.each(mice)("the mouse's build of tier %i can be stamped whole, and ends with 
   const broken = run(BUG_IDS)
   expect([broken.phase, allFinite(broken)]).toEqual(['over', true])
   expect(Object.keys(broken.seen).length).toBeGreaterThan(0)
+})
+
+// Esc in the pause ended the playtest, and a lit Resume that did nothing stood beside its report (2026-12-28).
+it('a playtest that is over has no menu up', () => {
+  const tier = BUILDS.bigCheese.tier
+  for (const kind of ['title', 'pause'] as const) {
+    const s = startPlaytest({ tier, seed: 3, bugs: ['pauseSoftlock'] })
+    if (!isClimb(s)) throw new Error('not the mouse')
+    s.roll.menu = { kind, age: 0, pick: 0 }
+    quit(s)
+    expect([s.phase, s.roll.menu]).toEqual(['over', null])
+  }
+  // The pause with no way out ends with the cap.
+  const s = startPlaytest({ tier, seed: 3, bugs: ['pauseSoftlock'] })
+  for (let i = 0; i < 60 * (longestTest(tier) + 10) && s.phase !== 'over'; i++) stepAlone(s, true)
+  expect([s.phase, s.endReason, isClimb(s) && s.roll.menu]).toEqual(['over', 'time', null])
 })
 
 // The engine files a report only for a bug it counts as on screen; the scene and the HUD draw it. The whole check, over

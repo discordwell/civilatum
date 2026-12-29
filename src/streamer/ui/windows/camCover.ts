@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { faceBig, faceOver, roomIn, slots } from '../desk/stream'
+import { faceBig, faceHome, faceOver, roomIn, slots } from '../desk/stream'
 import type { Box, Room } from '../desk/stream'
 
 export type Cover = Box
@@ -39,6 +39,12 @@ export function faceNow(s: GameState, pane: PaneId): Cover | null {
   if (!slot) return null
   const { left, right } = roomIn(s, slot)
   return left + right === 0 ? faceOver(s, slot) : null
+}
+
+/** The corner of a body that your face has, also with nobody in the chair: what is laid out round it stays as it is. */
+export function faceCorner(s: GameState, pane: PaneId): Cover | null {
+  const slot = slots(s).find((x) => x.pane === pane)
+  return slot ? faceHome(s, slot) : null
 }
 
 /** Your face has grown over this for a light: nobody needs it now. */

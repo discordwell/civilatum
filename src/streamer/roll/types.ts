@@ -7,7 +7,7 @@ import type { Shape } from './shape'
 //   the Heap            heap/ (a file a section), toys, shaders, paint
 //   the mouse, the eye  pose, mouse, head, rider, cheese, effects, camera, ink, and in a fall arcs, clear, tumble, catch
 //   the bugs            faults and flock in the rules; what they draw: glitches, litter, glitcheye, strokes, squeak
-//   round the game      menu, view, hints, title, pause, words, letters, sound, music, and builds/
+//   round the game      menu, view, hints, title, pause, said, words, places, foresee, letters, sound, music, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
 // The rules write State and nobody else does. The others read it and draw or play what it says.
@@ -353,6 +353,8 @@ export interface Shot {
    * 0 while a fall has its own view (camera.ts writes both). */
   where: number
   fit: number
+  /** 0 to 1: how far it has drawn back until the whole Heap is in the picture (camera.ts). */
+  far: number
   /** How far the picture is rolled over, an angle (controlsFlip). It is in vp already; the sky has to follow. */
   roll: number
   /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */

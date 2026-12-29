@@ -388,14 +388,6 @@
 .sm-place.focus .now {
   display: none;
 }
-.sm-place .tm-length {
-  position: absolute;
-  right: calc(var(--t14) * 1.1);
-  bottom: calc(var(--t14) * 1.1);
-}
-.sm-place.focus:has(.tm-length) .tm-type p {
-  padding-right: 5.6em;
-}
 .sm-place.done {
   box-shadow: inset 0 0 0 1.5px rgba(238, 243, 243, 0.4);
 }
@@ -410,19 +402,24 @@
 .sm-place.done.focus .tm-type {
   color: #93a7ac;
 }
-/* The switches come with the pointer, in the place of what Claude is at. */
+/* The switches come with the pointer while it moves (Desk.tsx), in the place of what Claude is at. */
 .sm-place .tm-tools {
   position: absolute;
   right: calc(var(--t14) * 1.1);
   left: calc(var(--t14) * 1.1);
-  bottom: calc(var(--t14) * 4.6);
+  bottom: calc(var(--t14) * 3.2);
   display: none;
   flex-wrap: wrap;
   gap: 4px;
-  padding-top: 4px;
+  padding: 0 0 5px;
   background: #101b1f;
 }
-.sm-place:hover .tm-tools {
+/* With the keys the card has two lines to type and none of what Claude is at: they take the name's. */
+.sm-place.focus .tm-tools {
+  bottom: calc(var(--t14) * 4.7);
+  padding: 7px 0;
+}
+.sm-desk[data-pointer] .sm-place:hover .tm-tools {
   display: flex;
 }
 /* Alt is held: the card in hand is its number and what can be done to it. On the stream it stays as it is. */
@@ -510,6 +507,15 @@
 }
 .sm-place.square .job em.held {
   font-size: var(--t12);
+}
+/* A crash where there is no room for its words. */
+.sm-place.crashed {
+  color: #ffe7e4;
+  background: #8c1024;
+  box-shadow: inset 0 0 0 2px #db1738;
+}
+.sm-place.square.crashed .job em {
+  font-size: var(--t20);
 }
 
 /* What asks. The loud one is solid amber, the rest wait as outlines. */
@@ -726,6 +732,14 @@
   }
   .sm-place .job {
     margin-bottom: -2px;
+  }
+  .sm-place:not(.focus) .tm-tools {
+    bottom: calc(var(--t14) * 2.73);
+    padding-bottom: 3px;
+  }
+  .sm-place.focus .tm-tools {
+    bottom: calc(var(--t14) * 4.15);
+    padding: 0 0 1px;
   }
   .sm-place.ask .turn {
     flex-basis: 54px;

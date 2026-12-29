@@ -1,9 +1,9 @@
 // The terminals: in each the player types a prompt, and one Claude builds VIBESLOP from it in three passes. It costs
 // money by the second.
 import type { FeatureId } from '../../../builds'
-import type { Form, MomentKind, Rung } from '../../../content/coding'
+import type { MomentKind, Rung } from '../../../content/coding'
 
-export type { Form, Rung }
+export type { Rung }
 
 /** A wrong turn Claude takes in a pass. */
 export interface Turn {
@@ -38,7 +38,6 @@ export interface Job {
   id: number
   feature: FeatureId
   power: number // prompt power, 0.4..1.25
-  ramble: number // 0..1: how far past a full prompt it ran, which makes for fewer wrong turns
   sec: number // the work seconds it takes (AGENTS.jobSec; fewer when only fixes are left)
   done: number // of them, worked
   pass: Pass
@@ -90,7 +89,6 @@ export type TermNo = 1 | 2 | 3 | 4
 export interface Terminal {
   id: TermNo
   feature: FeatureId | null // what it last worked on; its next job stays there while there is work
-  form: Form // shouts or rambles
   prompt: PromptLine
   saved: PromptLine | null // the line a steer took over, back when the steer is done
   job: Job | null
@@ -139,7 +137,6 @@ export type AgentsAction =
   | { type: 'agents/mash'; term: number; keys: number } // mash mode: keys mashed into the prompt line
   | { type: 'agents/back'; term: number; to: number } // Backspace, Option+Backspace: the prompt typed only up to `to`
   | { type: 'agents/send'; term: number } // Enter
-  | { type: 'agents/form'; term: number; form: Form } // a shout or a ramble
   | { type: 'agents/answer'; term: number; allow: boolean } // Y or N to a permission prompt
   | { type: 'agents/fast'; on: boolean }
   | { type: 'agents/pause'; paused: boolean } // PAUSE IT

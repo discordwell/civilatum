@@ -363,22 +363,43 @@
   background: #55ff55;
 }
 
-/* ---- The mouse: how high it is, and how often it fell */
-.bv-climb {
+/* ---- The mouse: how high it is, and in the middle the playtest's clock. On a narrow stream each has a corner of its own. */
+.bv-climb-top {
   position: absolute;
-  left: 2.5%;
-  top: 3%;
+  inset: 3% 2.5% auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.bv .bv-climb-top .bv-left {
+  position: static;
+  max-width: none;
+  transform: none;
+}
+.bv-climb {
+  justify-self: start;
   font-style: italic;
   font-weight: 900;
   font-stretch: 118%;
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  font-size: 12cqh;
+  /* On half a stream he and what he holds up are right beside it. */
+  font-size: min(12cqh, max(6.75cqw, 28px));
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  /* No text-shadow: that of the letters' fill would lie on their dark edge. */
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
+}
+/* Where he rolls over your face he hops through that corner: they change places, and in the pause it makes room for that. */
+.bv:has(.roll-view.over) .bv-climb-top {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.bv:has(.roll-view.over .roll-pause) .bv-climb {
+  visibility: hidden;
 }
 
 /* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
@@ -392,6 +413,20 @@
 .bv .bv-keys li {
   padding: 3px 9px 5px;
   font-size: clamp(12px, 2.5cqh, 15px);
+}
+/* On a third of the stream the height and the clock have all of the top. */
+@container (max-aspect-ratio: 3 / 4) {
+  .bv-climb-top {
+    display: flex;
+    justify-content: space-between;
+  }
+  .bv .bv-keys {
+    top: 18%;
+  }
+}
+/* Where he rolls over your face they are down at B (roblox.css), but not on the Heap when all of it is in the picture. */
+.bv:has(.roll-view.over.far) .bv-keys {
+  top: 18%;
 }
 
 /* ---- Last Exit: the finished game's gauges */

@@ -115,6 +115,9 @@ export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, 
  */
 export const counterLean = (degrees: number, tall: number): number => -0.6 * tall * Math.sin((degrees * Math.PI) / 180)
 
+/** How far out of his place he is: with nobody in the chair `wide` units off, over the edge of the stream that he stands at. */
+export const goneAside = (r: Rig, wide: number, left = false): number => (left ? -wide : wide) * (1 - Math.min(1.2, Math.max(-0.2, r.present)))
+
 /** How each channel moves: its spring's frequency (Hz) and damping ratio (1 settles without overshoot). */
 const SPRINGS: Record<Channel, { hz: number; damp: number }> = {
   present: { hz: 1.4, damp: 0.75 },

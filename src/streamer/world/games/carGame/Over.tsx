@@ -1,6 +1,6 @@
-import type { Car, Shot, State, V3, World } from '../../types'
-import { add, sub } from '../../../deadwatch/ending/mesh'
-import { heart, HUGE } from '../../ride/cars'
+import type { Car, Shot, State, World } from '../../types'
+import { add } from '../../../deadwatch/ending/mesh'
+import { him } from './huge'
 import { mirrorAt, mirrored } from './light'
 import { Said, Written } from './Said'
 import type { Rules } from './state'
@@ -33,9 +33,7 @@ const CSS = `
 export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot; press(key: string): void }) {
   const c = s.ride as Car
   const small = shot.w < 420
-  const him: V3 = s.fall ? s.fall.him.at : heart(c)
-  const huge = !s.fall && s.bugs.includes('hugeCar')
-  const head = shot.see(huge ? add(c.at, sub(add(him, [0, 1, 0], 1.9), c.at), HUGE) : add(him, [0, 1, 0], s.fall ? 0.9 : 1.9))
+  const head = shot.see(add(him(s), [0, 1, 0], s.fall ? 0.9 : 1.9))
   return <div className="cg" data-small={small || undefined}>
     <style>{CSS}</style>
     {!small && <pre className="cg-debug">{[

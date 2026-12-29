@@ -10,7 +10,8 @@ import { MAIL_BY_ID } from '../content/mail'
 import { termOf } from '../sim/systems/agents'
 import { TOTAL_POINTS } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
-import { INBOX, replyOf } from '../sim/systems/inbox'
+import { openLine } from '../sim/systems/guests'
+import { INBOX, readToSay, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
 import { lessonOf } from '../sim/systems/intro'
 import { handsOnGame } from '../sim/systems/senses'
@@ -130,7 +131,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (k.code === 'Minus' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
     // the mouth there, a line a press. Anywhere else T is a letter for the pane.
-    if (k.code === 'KeyT' && game) return [{ type: 'stream/callout' }]
+    // A sponsor's line that waits is what he says there, once nobody asks him anything.
+    if (k.code === 'KeyT' && game)
+      return [readToSay(s) && !s.chat.ask && !openLine(s) ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
     return null
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
