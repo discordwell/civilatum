@@ -1,6 +1,6 @@
 import { turned } from '../../../deadwatch/ending/mesh'
-import { clamp } from '../../../roll/math'
-import { jury, type Jury, type Juror } from '../../games/flipLot/jury'
+import { clamp, wrap } from '../../../roll/math'
+import { clear, jury, type Jury, type Juror } from '../../games/flipLot/jury'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State, V3 } from '../../types'
@@ -19,6 +19,8 @@ export interface IslandJury extends Jury {
   /** The tick at which he last did something worth looking at. */
   seen: number
   bumped: number
+  /** Which way the eye looks, about. */
+  view: number
   /** He was away: the third holds his 0 up already. */
   away: boolean
   /** The ten: 0 in his wing, then the tick at which he looks at it, and flies when he has looked. */
@@ -26,8 +28,11 @@ export interface IslandJury extends Jury {
   times: number
 }
 
-/** Beyond the canvas, ahead and to the right of whoever comes off the ramp: never between him and the eye behind him. */
-const HOME: V3 = [211, F + 5, -142.4]
+/** Beside the canvas, before the car that they mark. On the other side of it one rolls over the seesaws, and has the eye behind him there. */
+const HOME: V3 = [196, F + 5, -161]
+/** Where the eye is, about (ride/eye.ts): so far behind him and round to his right, and it comes round after him so soon; and so much
+ * room they leave it on both sides, near him and for each metre behind him. */
+const EYE = { back: 15, round: 0.35, soon: 0.05, room: 6, more: 0.25 }
 /** Ticks a paddle is up, and from one duck to the next. */
 const UP = 96, NEXT = 9
 /** What each of them does while nobody comes, one thing after each landing of the car: a number for a cloud, for the sunset, for one another. */
@@ -41,10 +46,12 @@ const show = (me: IslandJury, tick: number, marks: readonly (number | null)[], l
 
 export const islandJury: Actor<IslandJury> = {
   ...jury, id: 'flips.lift', wakes: 150, seen: 330,
-  begin: (dice) => ({ ...jury.begin(dice), at: HOME, to: HOME, face: [SPOT[0], F, SPOT[1]], cards: [null, null, null], air: null, seen: -999, bumped: -999, away: true, ten: 0, times: 0 }),
+  begin: (dice) => ({ ...jury.begin(dice), at: HOME, to: HOME, face: [SPOT[0], F, SPOT[1]], cards: [null, null, null], air: null, seen: -999, bumped: -999, view: 0, away: true, ten: 0, times: 0 }),
   body: (me): readonly Body[] => [
     { shape: 'box', f: turned([me.at[0], me.at[1], me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway), half: [4.1, 0.3, 1.6], floor: 'wood', v: me.v },
-    { shape: 'box', f: turned([me.at[0], F + 0.6, me.at[2]], me.yaw + Math.PI / 2), half: [1.75, 0.6, 1.4], floor: 'metal', v: me.v }],
+    { shape: 'box', f: turned([me.at[0], F + 0.6, me.at[2]], me.yaw + Math.PI / 2), half: [1.75, 0.6, 1.4], floor: 'metal', v: me.v },
+    // The three themselves: the eye cannot look through them either.
+    { shape: 'box', f: turned([me.at[0], me.at[1] + 1.4, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway), half: [3.4, 1.1, 0.9], floor: 'cloth', v: me.v }],
   hit(me, _i, hard, s) {
     // It stands on castors: whoever pushes gets by.
     const [x, z] = [me.at[0] - s.ride.at[0], me.at[2] - s.ride.at[2]]
@@ -80,11 +87,11 @@ function lead(me: IslandJury, s: State): void {
     me.seen = s.tick
   }
   const looks = s.tick - me.seen < 260
-  const sky = car && height(car.t)
+  const sky = car && height(car)
   if (looks) {
-    // Beside him, as high as he is, to look him in the face; when he rolls on, out of his way.
+    // In the air beside him, as high as he is, to look him in the face. On the ground so far before him that all three are in the picture.
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-    const [far, aside] = me.air ? [11, 8] : [9, 12]
+    const [far, aside] = me.air ? [12, 8] : [18, 3]
     me.to = [him[0] + c * far + n * aside, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * far + c * aside]
     me.face = him
   } else {
@@ -98,8 +105,35 @@ function lead(me: IslandJury, s: State): void {
       if (car.t === 160) me.cards[idle.who] = { mark: idle.mark, at: s.tick, till: s.tick + 60 }
     }
   }
+  me.view = wrap(me.view + wrap((s.fall?.from.yaw ?? r.yaw) + EYE.round - me.view) * EYE.soon)
+  me.to = aside(me, him, s.tick - me.bumped < 120)
   me.ducks.forEach((d, i) => paddle(d, me.cards[i], s.tick))
   if (s.tick - me.bumped === 80) me.cards[1] = { mark: 7, at: s.tick, till: s.tick + UP }
+}
+
+/**
+ * Where they would like to go, but never into the picture between him and the eye behind him: there they duck, down to where
+ * one looks over their heads, and make way. To its other side they go round in front of him. Whoever has bumped into them gets by.
+ */
+function aside(me: IslandJury, him: V3, bumped: boolean): V3 {
+  const [c, n] = [-Math.cos(me.view), Math.sin(me.view)]
+  // From him towards the eye, and across it.
+  const seen = ([x, , z]: V3) => ({ back: (x - him[0]) * c + (z - him[2]) * n, off: (z - him[2]) * c - (x - him[0]) * n })
+  const at = (back: number, off: number, y = me.to[1]): V3 => [him[0] + c * back - n * off, y, him[2] + n * back + c * off]
+  const room = (back: number): number => EYE.room + EYE.more * clamp(back, 0, EYE.back)
+  const between = ({ back, off }: { back: number; off: number }): boolean => back > (bumped ? -12 : -4) && back < EYE.back + 5 && Math.abs(off) < room(back)
+  const [is, to] = [seen(me.at), seen(me.to)]
+  // Never down onto him.
+  const low = is.back > 5 ? Math.max(F + 1.7, him[1] - 7) : me.to[1]
+  if (between(is)) {
+    // On the side they are on, unless there is something in their way there.
+    const side = Math.sign(is.off) || 1
+    const p = at(is.back, side * (room(is.back) + 2), low)
+    const [x, z] = clear(p[0], p[2])
+    return Math.abs(seen([x, 0, z]).off) > 5 || Math.abs(is.off) > 5 ? p : at(is.back, -side * (room(is.back) + 2), low)
+  }
+  if (is.back > -4 && is.back < EYE.back + 12 && is.off * to.off < 0) return at(-13, Math.sign(is.off) * 5)
+  return between(to) ? at(to.back, (Math.sign(is.off) || 1) * (room(to.back) + 2)) : me.to
 }
 
 function paddle(d: Juror, card: Card | null, tick: number): void {

@@ -27,7 +27,8 @@ export const yard: Place = {
 - **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
   becomes a bridge over water. `wides` and `banks` change it from point to point.
 - **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
-- **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself.
+- **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself. With `clear: true` it is lent only while nothing stands
+  between it and him: say so wherever something of yours is as tall as he is.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
   plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
@@ -78,12 +79,13 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 `?game=streamer&only=world-signs` shows all of it, and one can type.
 
 - **A sign:** `sign(site, 'MAX 5 m', 'red', x, z, { yaw })`. It is as big as its text; a small one flies off when he hits it, a big one stands on solid posts. Kinds: `card wood arrow green yellow red label banner tape note file paper roll` (`signs/kinds.ts`).
-  With it: `high` (metres a capital is high), `wide` (metres before it breaks), `post` (how high its lower edge is, 0: no foot, it hangs on something), `under` (a scrap below it), `bite`, `tint`. `\n` breaks; an arrow's line that begins with `←` points left.
+  With it: `high` (metres a capital is high), `wide` (metres before it breaks), `post` (how high its lower edge is, on a stick or posts of its own; 0: no foot, its middle is at the origin and its back to the wall, and a label hangs down from there), `under` (a scrap
+  below it), `bite`, `tint`. `label tape note paper` have no foot unless you give them a `post`: in the open they need one. `\n` breaks; an arrow's line that begins with `←` points left.
   `board(text, kind, look)` is the same as a `Prop`, for an actor or a wall; its `.loose` is a `LooseKind`.
 - **On anything else:** `write(sink, frame, text, { high, colour, wide, crowd, long })`: the frame lies in the surface, x to the right as one reads, z to whoever reads. `measure(text, high)` is the room it takes. All of ASCII and `→←↑↓✓✗♥▣▲▼`.
-- **The name of a game, to go through:** `title(site, ['CAR', 'GAME (1)'], 'card', { x, z, yaw, update: 'UPDATE 2: NOW WITH SNOW' })`, `yaw` the way it faces. Kinds: `card dots cones hop cases cheese`. It returns where each letter stands. The first touch sends all of it off; for each letter
-  the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
-- **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
+- **The name of a game, to go through:** `title(site, ['CAR', 'GAME (1)'], 'card', { x, z, yaw, update: 'UPDATE 2: NOW WITH SNOW' })`, `yaw` the way it faces. Kinds: `card dots cones hop cases cheese`. With `wide` and `tall` (metres of room) longer words break into rows and get smaller until they fit. It returns where each letter stands. The first touch sends all of it off; for each letter
+  the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`. Those of `dots` fly apart into their dots.
+- **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words; whoever is not in the picture is heard from its edge), both with `card={cardOf(seen, w, shot)}` (`signs/room.ts`) where the arrival card may be up, `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
 
 ## From the plate (`places/plate/`), for whoever needs it

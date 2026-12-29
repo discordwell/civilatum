@@ -2,6 +2,7 @@ import type { Input, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
+import { goes } from './room'
 import { sea } from './sea'
 import { DT, G, SEA, WHEEL, clamp } from './tuning'
 
@@ -63,7 +64,7 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   }
   if (y - draft <= ground || y - r.at[1] < draft * 0.5) return false
   r.vy += ((y - draft - r.at[1]) * 38 - r.vy * 6) * DT
-  r.at = [r.at[0], Math.max(ground, r.at[1] + r.vy * DT), r.at[2]]
+  goes(w, r, [r.at[0], Math.max(ground, r.at[1] + r.vy * DT), r.at[2]])
   return true
 }
 

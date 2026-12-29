@@ -26,8 +26,8 @@ export const seesaws: Actor<SeesawState> = {
     const f = plank(i, me.tip[i])
     return { shape: 'box', f: { ...f, o: atIn(f, [0, -0.1, 0]) }, half: [long / 2, 0.12, SEESAW.wide / 2], floor: 'wood' }
   }),
-  step(me, s) {
-    const r = s.ride
+  step(me, s, w) {
+    const r = s.ride, anvil = !s.found.includes('anvil') && w.hats.some((h) => h.hat === 'anvil')
     SEESAWS.forEach(({ x, long }, i) => {
       const [dx, dz] = [r.at[0] - x, r.at[2] - SEESAW.z]
       const y = F + SEESAW.high - Math.sin(me.tip[i]) * dx
@@ -35,7 +35,7 @@ export const seesaws: Actor<SeesawState> = {
       let push: number
       if (on) push = clamp(dx / (long / 2), -1, 1) * (r.kind === 'car' ? 9 : 3.4)
       // The anvil lies on the far end of the longest and holds it down.
-      else if (i === 0 && !s.found.includes('anvil')) push = 6
+      else if (i === 0 && anvil) push = 6
       // Nobody on it: the end that is nearer to him comes down, slowly.
       else push = Math.abs(dx) > long / 2 + 1.2 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
       me.w[i] = (me.w[i] + push / 60) * 0.985
@@ -97,20 +97,11 @@ export const bucket: Actor<BucketState> = {
     if (up < 0 || up > 9 || far > me.draws + 1.2) return
     const left = Math.max(4, (up / Math.max(3, -him.v[1])) * 60)
     him.at = [him.at[0] + dx / left, him.at[1], him.at[2] + dz / left]
-    if (up > 0.9) return
-    // In: he sits there up to his chest, and looks out.
-    him.at = [me.x, F + 1.9, me.z]
-    him.v = [0, 0, 0]
-    him.w = [0, 0, 0]
-    him.q = [0, Math.sin(-0.7), 0, Math.cos(-0.7)]
-    s.fall!.still = s.tick
-    s.fall!.up = s.tick + 70
-    me.splash = s.tick
-    say(s, 'bucket', 5, him.at, 1, bucket.id)
+    if (up <= 0.9) inBucket(s)
   },
   draw(me, s, state) {
     if (!me.shown) return
-    const u = clamp((state.tick - me.since) / 40)
+    const u = clamp((state.tick - me.since) / HOP)
     const [x, z] = [me.from[0] + (me.x - me.from[0]) * ease(u), me.from[1] + (me.z - me.from[1]) * ease(u)]
     const t = state.tick - me.splash
     const k = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 14) * 0.14 : 0
@@ -128,6 +119,16 @@ export const bucket: Actor<BucketState> = {
     stamp(s, area(), at(f, [0, 0, 0], -0.6 + 0.4))
   },
 }
+/** In: he sits there up to his chest, and looks out. */
+export function inBucket(s: State): void {
+  const me = s.cast[bucket.id] as BucketState, f = s.fall!
+  Object.assign(f.him, { at: [me.x, F + 1.9, me.z], v: [0, 0, 0], w: [0, 0, 0], q: [0, Math.sin(-0.7), 0, Math.cos(-0.7)] })
+  Object.assign(f, { still: s.tick, up: s.tick + 70 })
+  me.splash = s.tick
+  say(s, 'bucket', 5, f.him.at, 1, bucket.id)
+}
+/** Ticks of one hop. */
+export const HOP = 40
 /** To its next place, in one hop. */
 export function moveBucket(s: State, to: readonly [number, number]): void {
   const me = s.cast[bucket.id] as BucketState | undefined

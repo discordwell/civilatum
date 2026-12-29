@@ -3,7 +3,7 @@ import type { Rules } from './rules'
 
 /** One thing a pointer can do, as a round. The first one, Delete, is a story of its own (deleting.ts, course.ts). */
 export interface Round {
-  /** What the sticker on the title says. */
+  /** What is new, for the sticker on the title. */
   news: string
   start: Spot
   lay(site: Site): void

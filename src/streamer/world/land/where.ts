@@ -6,8 +6,9 @@ import { mix, rise } from './noise'
 /** So many metres from its edge the grass of a place has its own colour. */
 const RUNS = 36
 
-export const inside = (p: Place, x: number, z: number, y?: number): boolean =>
-  Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz && (!p.y || y === undefined || (y >= p.y[0] && y <= p.y[1]))
+/** `more`: metres round it that count too. */
+export const inside = (p: Place, x: number, z: number, y?: number, more = 0): boolean =>
+  Math.abs(x - p.x) <= p.rx + more && Math.abs(z - p.z) <= p.rz + more && (!p.y || y === undefined || (y >= p.y[0] && y <= p.y[1]))
 
 /** The number of the place, or -1. Where the map does not say whose it is, the first rectangle has it. */
 export function placeAt(map: MapDef, x: number, z: number): number {

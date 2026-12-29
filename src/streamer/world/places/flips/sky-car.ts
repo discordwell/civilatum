@@ -5,14 +5,19 @@ import { stuntCar } from '../../cast'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import type { BoxState } from './box'
-import { givesAt, jolt, TOP, WEST } from './canvas'
-import { CANVAS } from './plan'
+import { givesAt, inCanvas, jolt, TOP, WEST } from './canvas'
+import { CANVAS, edge, LIP } from './plan'
 import { C } from './shapes'
 
 // The car that never came down. It has been bouncing since the last evening of the game: every five and a half seconds, sixty
 // metres high, empty, one turn in the air, always on its wheels.
 
 export const HOP = { every: 330, sinks: 15, high: 60 }
+/** Whoever comes along the road outside sees 12 degrees up and no farther: for him it goes just so high, so many metres and more for each
+ * metre he is away. In the lot, and from afar, it goes all the way. */
+const SEEN = { least: 15, from: 1, more: 0.2 }
+/** Somebody stands right under it: so near, and for so many ticks he lies there as flat as a sticker, on the canvas and on his way up. */
+const UNDER = { near: 3.4, lies: 34, flat: 105 }
 /** Where it comes down: the east half of the canvas. */
 export const SPOT: readonly [number, number] = [CANVAS.x + 6.6, CANVAS.z]
 /** Who stands on the canvas when it lands goes up this fast: at 30 on the box so high that he is just over its roof when both are at the top. */
@@ -29,15 +34,19 @@ export interface SkyCarState {
   /** He stands on its roof: since when, and how far he still is above it. */
   on: number
   over: number
+  /** How high it goes this time. */
+  high: number
+  /** He stood right under it as it came down, and it is not off him yet. */
+  under: boolean
   /** How far it has turned with him, so that he sees all of the island from up there: once round a hop. */
   turned: number
 }
 
 /** How high its wheels are over the canvas, `t` ticks after it touched. */
-export function height(t: number): number {
+export function height({ t, high }: Pick<SkyCarState, 't' | 'high'>): number {
   if (t < HOP.sinks) return -1.7 * Math.sin((Math.PI * t) / HOP.sinks)
   const u = (t - HOP.sinks) / (HOP.every - HOP.sinks)
-  return 4 * HOP.high * u * (1 - u)
+  return 4 * high * u * (1 - u)
 }
 const yawAt = (me: SkyCarState): number => 0.35 * Math.sin(me.times * 2.4) + me.turned
 const ROUND = (2 * Math.PI) / HOP.every
@@ -47,22 +56,23 @@ const frame = (me: SkyCarState) => {
   // It lists a little from side to side under him.
   const list = me.on ? 0.07 * Math.sin(me.t * 0.045) : 0
   const flip = me.on ? 0 : ease((u - 0.04) / 0.36) * Math.PI * 2 * (me.times % 2 ? 1 : -1)
-  const f = turned([SPOT[0], TOP + height(me.t), SPOT[1]], yawAt(me), list, flip)
+  const f = turned([SPOT[0], TOP + height(me), SPOT[1]], yawAt(me), list, flip)
   // Round its middle, not round its wheels.
   return { ...f, o: add(add(f.o, [0, 1, 0], 1.6), f.y, -1.6) }
 }
 /** How fast it goes up, m/s. */
-const rises = (me: SkyCarState): number => (height(Math.min(HOP.every, me.t + 0.5)) - height(Math.max(0, me.t - 0.5))) * 60
+const rises = ({ t, high }: SkyCarState): number => (height({ t: Math.min(HOP.every, t + 0.5), high }) - height({ t: Math.max(0, t - 0.5), high })) * 60
 
 export const skyCar: Actor<SkyCarState> = {
   id: 'flips.car', at: [SPOT[0], TOP, SPOT[1]], wakes: 1200, seen: 1200,
-  begin: () => ({ t: 0, times: 0, on: 0, over: 0, turned: 0 }),
+  begin: () => ({ t: 0, times: 0, on: 0, over: 0, high: HOP.high, under: false, turned: 0 }),
   body(me): readonly Body[] {
     const f = frame(me)
     const v: V3 = [0, rises(me), 0]
     const roof: Body = { shape: 'box', f: { ...f, o: atIn(f, [0, ROOF - 0.25, 0]) }, half: [2.5, 0.25, 1.5], floor: 'metal', v }
-    // High up it is only there for whoever stands on it: nobody shall be knocked aside who is on his way to its roof.
-    if (height(me.t) > 8) return [me.on ? roof : { ...roof, half: [0.05, 0.05, 0.05] }]
+    // High up it is only there for whoever stands on it: nobody shall be knocked aside who is on his way to its roof. And whoever is under it
+    // it does not push aside, it flattens him.
+    if (height(me) > 8 || me.under) return [me.on ? roof : { ...roof, half: [0.05, 0.05, 0.05] }]
     return [roof, { shape: 'box', f: { ...f, o: atIn(f, [0, 1.7, 0]) }, half: [2.4, 1, 1.4], floor: 'metal', v }]
   },
   step(me, s) {
@@ -70,12 +80,20 @@ export const skyCar: Actor<SkyCarState> = {
     if (me.t >= HOP.every) {
       me.t = 0
       me.times++
+      const [x, , z] = s.ride.at
+      me.high = edge(x, z) < LIP ? HOP.high : clamp(SEEN.from + SEEN.more * Math.hypot(x - SPOT[0], z - SPOT[1]), SEEN.least, HOP.high)
       const box = s.cast['flips.box'] as BoxState | undefined
       const up = THROW.low + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * (THROW.most - THROW.low)
-      const him = jolt(s, SPOT[0], SPOT[1], 30, up, WEST)
+      const him = jolt(s, SPOT[0], SPOT[1], 30, me.under ? up * 0.86 : up, WEST, me.under ? UNDER.lies : 0)
       say(s, 'trampoline', him ? 3 : 1, [SPOT[0], TOP, SPOT[1]], 1, skyCar.id)
-      if (him && Math.hypot(s.ride.at[0] - SPOT[0], s.ride.at[2] - SPOT[1]) < 3) s.act = { kind: 'flat', tick: s.tick }
+      if (him && me.under) {
+        s.act = { kind: 'sticker', tick: s.tick, what: String(UNDER.flat) }
+        say(s, 'flat', 4, s.ride.at, 1, skyCar.id)
+      }
     }
+    const falls = me.t > HOP.every / 2
+    if (falls ? height(me) < 20 : me.t > 60) me.under = falls && stands(s)
+    if (s.act?.kind === 'sticker' && s.act.what === String(UNDER.flat) && s.tick - s.act.tick >= UNDER.flat) s.act = null
     ride(me, s)
   },
   draw(me, sink, s, shot) {
@@ -91,6 +109,10 @@ export const skyCar: Actor<SkyCarState> = {
     if (Math.hypot(SPOT[0] - shot.at[0], SPOT[1] - shot.at[2]) < 160) shadow(sink, me)
   },
 }
+
+/** On the canvas, right where it comes down. */
+const stands = (s: State): boolean => !s.fall && !s.held && s.ride.air < 3 && Math.abs(s.ride.at[1] - TOP) < 0.8
+  && inCanvas(s.ride.at[0], s.ride.at[2]) && Math.hypot(s.ride.at[0] - SPOT[0], s.ride.at[2] - SPOT[1]) < UNDER.near
 
 /** He has come down on its roof, or jumps off it: as long as he keeps his feet it takes him along. */
 function ride(me: SkyCarState, s: State): void {

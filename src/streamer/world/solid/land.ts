@@ -91,15 +91,15 @@ export function landCut(land: Land, p: V3, fx: number, fz: number, reach: number
     }
 }
 
-/** The first point of a line on the land, as a part of its length; `n` is the land's way up there. */
-export function landRay(land: Land, a: V3, b: V3): { u: number; n: V3; floor: number } | null {
+/** The first point of a line on the land, as a part of its length; `n` is the land's way up there. `into`: only from above. */
+export function landRay(land: Land, a: V3, b: V3, into = false): { u: number; n: V3; floor: number } | null {
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (land.cell * 0.5)))
   let [u0, over0] = [0, a[1] - heightAt(land, a[0], a[2])]
   for (let k = 1; k <= steps; k++) {
     const u1 = k / steps
     const over1 = a[1] + dy * u1 - heightAt(land, a[0] + dx * u1, a[2] + dz * u1)
-    if ((over0 > 0 && over1 <= 0) || (over0 < 0 && over1 >= 0)) {
+    if ((over0 > 0 && over1 <= 0) || (!into && over0 < 0 && over1 >= 0)) {
       const u = u0 + ((u1 - u0) * over0) / (over0 - over1)
       const [x, z] = [a[0] + dx * u, a[2] + dz * u]
       const g = landUnder(land, x, Infinity, z)

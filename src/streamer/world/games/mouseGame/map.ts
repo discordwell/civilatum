@@ -9,6 +9,7 @@ import { paste } from './paste'
 import { BLUE, CAR, EDGE, GAP, kindOf, MID, RAMP, STEPS, TITLE, type Kind } from './plan'
 import type { Round } from './round'
 import { select } from './select'
+import { titled } from './titled'
 
 // The grey building plan it is played on. Nothing is round it.
 
@@ -39,7 +40,11 @@ export function mapOf(level: number): MapDef {
   let m = maps.get(kind)
   if (m) return m
   const [x, z, half] = (kind !== 'delete' && ROUNDS[kind].field) || [0, MID, 200]
-  const place: Place = { id: 'plate', file: 'MOUSE GAME (1)', x, z, rx: half, rz: half, build: (site) => (kind === 'delete' ? course(site) : ROUNDS[kind].lay(site)) }
+  const place: Place = { id: 'plate', file: 'MOUSE GAME (1)', x, z, rx: half, rz: half, build(site) {
+    if (kind === 'delete') return course(site)
+    ROUNDS[kind].lay(site)
+    titled(site, ROUNDS[kind])
+  } }
   m = {
     id: `mouseGame.${kind}`, half: 300, cell: 4, sea: null, land: () => NaN, paint: () => ({ floor: 'plate' }), places: [place],
     weather: { top: hex(0xe3e7ec), low: hex(0xf3f5f7), sun: [-0.42, 0.8, 0.42], glow: [1.04, 1.03, 1.02], shade: [0.82, 0.84, 0.9], haze: [60, 320], clouds: 0, rain: 0 },

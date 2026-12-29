@@ -43,6 +43,10 @@ const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])
   [150, 246, 26, 18], [176, 236, 18, 9], [-122, 228, 24, 14], [118, -236, 19, 14], [-118, -238, 19, 13], [246, -30, 24, 17], [-250, -26, 22, 12], [-228, -44, 14, 6],
 ]
 
+/** Trees somebody's eye would stand in, where one stops to look: middle and radius. The dice fall for them all the same, or all the others
+ * would stand somewhere else. */
+const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4]]
+
 export function* grow(site: Site): Generator<void, void, void> {
   strokes(site)
   invite(site)
@@ -56,7 +60,8 @@ export function* grow(site: Site): Generator<void, void, void> {
     if (!room(x, z, r)) return false
     trees.push([x, z, r])
     const k = 0.93 + dice() * 0.12
-    site.put(prop, x, z, { yaw: dice() * 6.28, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
+    const yaw = dice() * 6.28
+    if (!FELLED.some(([p, q, o]) => Math.hypot(x - p, z - q) < o)) site.put(prop, x, z, { yaw, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
     return true
   }
   const some = <T>(list: readonly T[]): T => list[Math.floor(dice() * list.length)]

@@ -62,7 +62,7 @@ const rock: Prop = {
 }
 export const HAY = { x: -200, z: 142 } as const
 /** The plank from the bank to the wagon, and the landing stage at its end, on which one can turn round. */
-export const PLANK = { from: [-215.9, 2.56, 82.2] as V3, to: [-211.9, 1.36, 69] as V3 } as const
+export const PLANK = { from: [-215.9, 2.72, 82.2] as V3, to: [-211.9, 1.36, 69] as V3 } as const
 export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
 /** Where the tiny wagon stands, in the middle of the current; and how far aside its barrel. */
 const MOUTH = { x: -286, y: 4, z: 37.7 } as const, ARM = 3.9
@@ -107,7 +107,8 @@ export function* scenery(site: Site): Generator<void, void, void> {
   })
   site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
   for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -221.6, 80.4, { yaw: -1.2 })
+  // On its far side, where one reads it and it is never before the eye.
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -210.4, 81.8, { yaw: -2.5 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
