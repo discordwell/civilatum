@@ -23,6 +23,8 @@ const referee: Actor<Me> = {
   begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
+    // Somebody dropped him out of the sky meanwhile: he is not ours any more.
+    if (me.off && s.held !== WAY_ID) me.off = null
     if (me.off) {
       if (!s.fall || !step(me.off, s)) return
       me.off = null

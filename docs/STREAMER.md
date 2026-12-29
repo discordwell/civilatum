@@ -440,7 +440,7 @@ lies there. Nobody has to do anything on it:
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate, three planks on barrels, tyres that a duck throws over his
   shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you and rains on the road, and a plank
   without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level. W alone does not get up. Whoever goes over an edge falls into
-  something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown you off three times pushes less, for whoever steers; hats and Grandma make it
+  something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown you off twice pushes less, for whoever steers; hats and Grandma make it
   push harder, and 1.0 pushes a quarter harder than the beta. The other ways up, the pad, the tape and the cannon, are as they were.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.

@@ -14,7 +14,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 ## 2026-12-29: the way up the mountain is a balancing act
 
 - **What** (`world/places/heap/way/`; how hard each act pushes stands in its file, `PUSH` and `FORCE` in `acts.ts` are for all): the road that led whoever held W to the top in 40 s is seven acts of about 30 m.
-  `FORCE` 1.2 in the beta, 1.5 in 1.0; +40% times what he carries (nine hats: 0.45); a third less from the third fall in an act on, for whoever has pressed A or D within 20 s. The middle of these two
+  `FORCE` 1.2 in the beta, 1.5 in 1.0; +40% times what he carries (nine hats: 0.45); a third less from the second fall in an act on, for whoever has pressed A or D within 20 s. The middle of these two
   roads pulls at 6% of what every other road does. The beta's flag stands at the end of the ramp and no longer at its foot. In 1.0 the ball of paper comes every 28 s and not every 40.
 - **Why**: the owner: "You'll have to set it up so the challenge is balancing." Holding W and nothing else reached the goal of the beta in 71 s without a fall.
 - **Expect**: a first ascent of a minute and a half with a handful of falls, each of them funny and three seconds long; chat has something to shout at.

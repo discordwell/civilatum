@@ -21,7 +21,7 @@ export function boards(s: Sink): void {
     if (HOLES.some(([a, b]) => mid > a && mid < b)) continue
     const { at, go } = onTrack(ROUTE, mid)
     const [yaw, nose] = [yawOf(go), Math.asin(go[1])]
-    box(s, turned([at[0], at[1] - 0.12, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
+    box(s, turned([at[0], at[1] - 0.03, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
     if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
   }
 }

@@ -10,7 +10,7 @@ import { beside, locate, ROUTE, yawOf } from './route'
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
 const K = ACTS.findIndex((a) => a.id === 'tyres')
-export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.9, knock: 4.8 }
+export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8 }
 /** Where each rolls, to the right of the middle: between two of them there is always room. */
 const LANES = [0.85, -0.9, 1.7, -0.8, 0.9, -1.7]
 /** Where he stands: beside the road, on the mountain's side, and he looks down it. */

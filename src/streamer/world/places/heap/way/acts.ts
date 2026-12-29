@@ -43,12 +43,12 @@ export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Re
 /** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
 const TRIES = 1200
 const FORCE = { beta: 1.2, full: 1.5 }, LOAD = 0.4
-/** How hard an act pushes: in 1.0 a quarter harder than in the beta, and harder the more he carries on his head. From his third fall in it on a third less each time;
+/** How hard an act pushes: in 1.0 a quarter harder than in the beta, and harder the more he carries on his head. From his second fall in it on a third less each time;
  * but whoever only holds W gets that from the first of them alone, so that he falls somewhere else next. */
 export function hard(s: State, i: number): number {
   const me = refereeOf(s)
   const falls = me && (i === 0 || s.tick - me.steered < TRIES) ? me.falls[i] ?? 0 : 0
-  return (gateOf(s)?.shut ? FORCE.beta : FORCE.full) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 2)
+  return (gateOf(s)?.shut ? FORCE.beta : FORCE.full) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 1)
 }
 
 /** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
@@ -89,6 +89,6 @@ export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: n
 }
 
 /** He is a little quicker on his feet here than on the roads below: a key leans him sooner. */
-export function lively(s: State, r: Wheel): void {
-  if (!r.air && !s.fall && !s.held) r.leanV += (r.shift * 2) / 60
+export function lively(s: State, r: Wheel, k = 2): void {
+  if (!r.air && !s.fall && !s.held) r.leanV += (r.shift * k) / 60
 }
