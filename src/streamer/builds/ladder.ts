@@ -41,7 +41,7 @@ export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   carGame: 'world',
   coneRally: 'old',
   flipLot: 'old',
-  lastExit: 'old',
+  lastExit: 'world',
   mouseGame: 'old',
   bigCheeseBeta: 'old',
   bigCheese: 'old',

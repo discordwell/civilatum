@@ -1,7 +1,7 @@
 // What moves beside the road and is not in the way: Mr. Hobbs, the kid on the way to the loo, and the wires the storm sucks in.
 import { atIn, hex, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
-import { at, block, sides, tau, white } from '../../../roll/props/kit'
+import { at, block, ink, sides, tau, white } from '../../../roll/props/kit'
 import { dog, kid } from '../../cast'
 import { loo } from '../../places/exit/station'
 import { hang, pole, sideWire, wire } from '../../places/exit/wires'
@@ -27,7 +27,9 @@ export function scenery(s: Sink, r: Trip, st: State): V3 | undefined {
   if (Math.abs(r.way - LOO.way) < 130) {
     const t = r.phase === 'wait' ? (tick - r.since) / 60 : 99
     const open = r.phase === 'wait' ? ease((t - 2.4) / 0.4) * (1 - ease((t - WAIT.in) / 0.14)) + ease((t - WAIT.comes) / 0.12) : r.stopped ? 1 : 0
-    loo(s, turned(beside(LOO.way, LOO.off, 0), wayAt(LOO.way).yaw + tau / 4), open * 1.9)
+    const f = turned(beside(LOO.way, LOO.off, 0), wayAt(LOO.way).yaw + tau / 4)
+    loo(s, f, open * 1.9)
+    write(s, at(f, [1.52, 2.35, 1.5], tau / 4), 'out of\norder\n(works)', { high: 0.21, colour: ink, fat: 0.62, middle: true, seed: 6 })
     if (r.phase === 'wait' && !r.stopped && t > WAIT.out && t < WAIT.back && !(t > WAIT.in && t < WAIT.comes)) {
       const p = kidAt(t), q = kidAt(t + 0.05)
       const f = turned(p, Math.atan2(p[2] - q[2], q[0] - p[0]), 0, 0)

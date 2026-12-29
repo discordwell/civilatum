@@ -10,7 +10,7 @@ import { stepStorm } from './storm'
 import { danger, jolt, middle, stepTower, tall } from './tower'
 import { ROOF } from './wagon'
 import { sense } from './odd'
-import { roadOf } from './goods'
+import { roadOf, roundOf } from './goods'
 import { along, FROM } from './way'
 
 const DT = 1 / 60
@@ -57,7 +57,7 @@ export function stepLoad(r: Trip, s: State) {
 /** The storm comes, takes, is hit on the nose. */
 export function chased(r: Trip, s: State) {
   const c = s.ride as Car, { tower, boot, storm } = r
-  const did = stepStorm(storm, { x: c.at[0], way: r.way, left: tower.up.length + boot.packed.length, tick: s.tick, idle: r.idle })
+  const did = stepStorm(storm, { x: c.at[0], way: r.way, left: tower.up.length + boot.packed.length, tick: s.tick, idle: r.idle, nearer: roundOf(r.level).nearer })
   if (did === 'bites') say(s, 'bites', 2, c.at)
   if (did === 'takes') {
     const top = tower.up.pop() ?? boot.packed.pop()
