@@ -102,6 +102,8 @@ export const AGENTS = {
   sceneSec: 15,
   /** No scene starts within this long of the last one's start: about two a day at most with four terminals. */
   sceneGapSec: 100,
+  /** None so early in the day: two mornings running opened red with a crash, and it "feels like a scolding" (a stranger, 2026-12-29). */
+  sceneFirstSec: 60,
   /** A wrong turn nobody caught takes the terminal down this often; a risky command that blows up always does. */
   crashChance: 0.5,
   /** This many prompts in a row with nothing gone wrong is a ONESHOT, and the count starts over. */
