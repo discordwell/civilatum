@@ -311,6 +311,8 @@ function out(r: Trip, s: State, t: number) {
   if (t < OUT.all) return
   setGo(s, 7)
   r.way = OUT.to
+  // It has swung, and was only funny: nothing comes down before he has touched the wheel.
+  Object.assign(r.tower, { tip: 0, holds: Math.max(r.tower.holds, 210) })
   enter(r, s, 'drive')
 }
 

@@ -1,7 +1,5 @@
-// The keys, shown until each has been used once on this page, and Space again before a gap he has fallen into: many only tap it.
-// Who comes in with a key held down has used it (`held`): a key that was down before says nothing more to the page.
-// The roll page and the Roblox window both show them.
-import { useEffect, useState } from 'react'
+// The keys, shown until each has done something in the climb once on this page, and Space again before a gap he has fallen
+// into: many only tap it. The roll page and the Roblox window both show them.
 import { courseOf, nextGap } from './course'
 import { has } from './state'
 import type { Input, State } from './types'
@@ -13,35 +11,44 @@ const fellThere = (s: State) => {
   return gap !== undefined && s.misses[courseOf(s).gaps.indexOf(gap)] > 0
 }
 
-/** `idle`: there is nothing for the key to do in this run. `again`: it shows although it has been used. */
-const HINTS: { keys: string[]; codes: string[]; say: string; now: (i: Input) => boolean; idle?: (s: State) => boolean; again?: (s: State) => boolean }[] = [
-  { keys: ['W'], codes: ['KeyW', 'ArrowUp'], say: 'roll', now: (i) => (i.drive ?? 0) > 0, idle: (s) => s.feel.rolls },
-  { keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], say: 'keep your balance', now: (i) => !!i.lean, idle: (s) => has(s, 'mouseWalks') },
-  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump', now: (i) => !!i.jump, again: fellThere },
-  { keys: ['S'], codes: ['KeyS', 'ArrowDown'], say: 'brake', now: (i) => (i.drive ?? 0) < 0 },
+interface Hint {
+  keys: string[]
+  codes: string[]
+  say: string
+  /** The hands do it now. */
+  does(i: Input): boolean
+  /** There is nothing for the key to do in this run. */
+  idle?(s: State): boolean
+  /** It shows although it has been used. */
+  again?(s: State): boolean
+}
+const HINTS: readonly Hint[] = [
+  { keys: ['W'], codes: ['KeyW', 'ArrowUp'], say: 'roll', does: (i) => (i.drive ?? 0) > 0, idle: (s) => s.feel.rolls },
+  { keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], say: 'keep your balance', does: (i) => !!i.lean, idle: (s) => has(s, 'mouseWalks') },
+  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump', does: (i) => !!i.jump, again: fellThere },
+  { keys: ['S'], codes: ['KeyS', 'ArrowDown'], say: 'brake', does: (i) => (i.drive ?? 0) < 0 },
 ]
 /** Every key of the climb. */
 export const PLAYS: ReadonlySet<string> = new Set(HINTS.flatMap((h) => h.codes))
-const used = new Set<string>()
+const used = new Set<Hint>()
 
-export function KeyHints({ s, on = true, held, className = '' }: { s: State; on?: boolean; held?: Input; className?: string }) {
-  const [, setUsed] = useState(0)
-  const down = on && held ? HINTS.filter((h) => h.now(held)) : []
-  useEffect(() => down.forEach((h) => used.add(h.codes[0]!)))
-  useEffect(() => {
-    if (!on) return
-    const press = (e: KeyboardEvent) => {
-      if (!PLAYS.has(e.code) || used.has(e.code) || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return
-      used.add(e.code)
-      setUsed(used.size)
-    }
-    window.addEventListener('keydown', press, true)
-    return () => window.removeEventListener('keydown', press, true)
-  }, [on])
-  const rest = HINTS.filter((h) => !h.idle?.(s) && (h.again?.(s) || !(down.includes(h) || h.codes.some((c) => used.has(c)))))
+/** A tick of the player's hands, whichever key was down first: one held on from the title counts, one that only woke him not. */
+export function tried(s: State, i: Input) {
+  if (!s.menu) for (const h of HINTS) if (h.does(i)) used.add(h)
+}
+
+/** What is still to be shown. */
+export function hintsFor(s: State) {
+  const rest = HINTS.filter((h) => !h.idle?.(s) && (h.again?.(s) || !used.has(h)))
   // At the top there is nothing left to press, and when only the brake is left, nobody needs it any more.
-  if (!on || s.goal || rest.every((h) => h.say === 'brake')) return null
-  return <ul className={`roll-keys ${className}`}>
-    {rest.map((h) => <li key={h.say}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
+  return s.goal || rest.every((h) => h.say === 'brake') ? [] : rest
+}
+
+export function KeyHints({ s, on = true, className = '' }: { s: State; on?: boolean; className?: string }) {
+  const rest = on ? hintsFor(s) : []
+  if (!rest.length) return null
+  // While he falls no key does anything, and he may sit down where they stand: they keep the place and are not seen.
+  return <ul className={`roll-keys ${className}${s.fall ? ' off' : ''}`}>
+    {rest.map((h) => <li key={h.say} data-cover>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
   </ul>
 }

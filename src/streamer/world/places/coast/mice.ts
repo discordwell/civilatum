@@ -28,14 +28,17 @@ export const NECK: V3 = [0, 1.12, 0]
 const FLAT = turned([0, 0, 0], 0)
 const HELMET = hex(0xffc61c), BELLY = hex(0xd98a55)
 
-function body(s: Sink): void {
-  puff(s, { ...FLAT, o: [0, 0.62, 0] }, [0.42, 0.58, 0.42], fur, 8, 0, 5)
-  puff(s, { ...FLAT, o: [0.15, 0.56, 0] }, [0.32, 0.4, 0.31], BELLY, 7, 0, 4)
+/** Paws on the belly, feet apart, and a tail: one is to see who it is from ten metres away too. */
+function body(s: Sink, plain = false): void {
+  puff(s, { ...FLAT, o: [0, 0.66, 0] }, [0.4, 0.56, 0.42], fur, plain ? 6 : 9, 0, plain ? 4 : 6)
+  puff(s, { ...FLAT, o: [0.13, 0.6, 0] }, [0.33, 0.42, 0.31], BELLY, plain ? 5 : 8, 0, plain ? 3 : 5)
   for (const z of sides) {
-    puff(s, { ...FLAT, o: [0.17, 0.06, z * 0.21] }, [0.27, 0.08, 0.14], pink, 6, 0, 3)
-    tube(s, along([[0.02, 0.95, z * 0.34], [0.2, 0.7, z * 0.5], [0.42, 0.72, z * 0.34]], (u) => 0.1 - u * 0.03, [0, 1, 0]), { c: fur, segs: 5 })
+    puff(s, { ...FLAT, o: [0.22, 0.09, z * 0.25] }, [0.32, 0.12, 0.17], pink, plain ? 5 : 7, 0, plain ? 2 : 4)
+    const arm = along([[0.02, 0.98, z * 0.33], [0.2, 0.72, z * 0.55], [0.46, 0.7, z * 0.27]], () => 0.1, [0, 1, 0])
+    tube(s, arm, { c: fur, segs: plain ? 3 : 6, caps: false })
+    puff(s, { ...FLAT, o: [0.5, 0.7, z * 0.24] }, [0.12, 0.13, 0.12], pink, plain ? 4 : 6, 0, plain ? 2 : 4)
   }
-  tube(s, along([[-0.3, 0.2, 0], [-0.75, 0.2, 0.06], [-1.02, 0.5, 0.1], [-0.92, 0.86, 0.05]], (u) => 0.06 - u * 0.03, [0, 0, 1]), { c: pink, segs: 5 })
+  tube(s, along([[-0.3, 0.2, 0], [-0.75, 0.2, 0.06], [-1.02, 0.5, 0.1], [-0.92, 0.86, 0.05]], (u) => 0.06 - u * 0.03, [0, 0, 1]), { c: pink, segs: plain ? 3 : 5, caps: false })
 }
 function head(s: Sink, plain = false): void {
   puff(s, { ...FLAT, o: [0.05, 0.36, 0] }, [0.46, 0.4, 0.42], fur, plain ? 6 : 9, 0, plain ? 4 : 5)
@@ -52,5 +55,5 @@ function head(s: Sink, plain = false): void {
   puff(s, { ...FLAT, o: [0.46, 0.2, 0] }, [0.25, 0.16, 0.19], BELLY, plain ? 5 : 7, 0, 3)
   puff(s, { ...FLAT, o: [0.7, 0.26, 0] }, [0.08, 0.07, 0.08], ink, 5, STUFF.gloss, 3)
 }
-export const BODIES: Prop = { id: 'coast-mouse', seen: 620, draw: body, far: (s) => puff(s, { ...FLAT, o: [0, 0.6, 0] }, [0.42, 0.62, 0.42], fur, 6, 0, 4) }
+export const BODIES: Prop = { id: 'coast-mouse', seen: 620, draw: (s) => body(s), far: (s) => body(s, true) }
 export const FACES: Prop = { id: 'coast-mouse-head', seen: 620, draw: (s) => head(s), far: (s) => head(s, true) }

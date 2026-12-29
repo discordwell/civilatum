@@ -5,6 +5,7 @@ import { say } from '../../ride/moments'
 import { clamp } from '../../land/noise'
 import type { Actor, Body, State, V3, World } from '../../types'
 import { outOfHisCar } from './protest'
+import { floorAt } from './giant'
 import { drawRacer, WHO, type Who } from './racerdraw'
 import { kickerAt } from './track'
 import { bankAt, GAP, highAt, KICKER, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
@@ -55,6 +56,8 @@ export const SIZES: Record<Who, readonly [long: number, wide: number, high: numb
 const G = 16, DT = 1 / 60
 /** Metres a second on the road, in a hurry, and out of the tip. */
 const EASY = 10.2, HURRY = 21, SHOT = 22.5
+/** Faster than this it would fly past the straight on which it has to land. */
+const FLIES = 29
 const FIRST = 4182
 
 export const placeOf = (r: Racer): number => ((r.gone % LAP) + LAP) % LAP
@@ -71,6 +74,11 @@ export function frameOf(r: Racer): Frame {
   return turned([at[0], r.fly === null ? heightOf(s, r.side) : r.y, at[2]], yaw + (ticks ? r.spin * (ticks / 50) ** 2 : 0), r.fly === null ? Math.atan(bankAt(s)) : 0, nose)
 }
 
+/** How far to the left one has to turn one's head to see that. */
+const turnTo = ({ o, x, z }: Frame, at: V3): number => {
+  const [dx, dz] = [at[0] - o[0], at[2] - o[2]]
+  return Math.atan2(-(dx * z[0] + dz * z[2]), dx * x[0] + dz * x[2])
+}
 /** From one place on the track to another, the short way round. */
 const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP * 1.5) % LAP) - LAP / 2
 
@@ -121,15 +129,21 @@ export const racers: Actor<Racers> = {
       const t = s.tick / 60 + i * 1.7
       // The shoe limps.
       const limp = r.who === 'shoe' && r.fly === null && r.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
+      // On the grid each has a look at him, until the cones fall. When it is over whoever has lost cannot believe it.
+      const { is, since, first } = me.race, done = is === 'after' ? clamp((s.tick - since) / 30) * clamp((400 - s.tick + since) / 40) : 0
+      const look = is === 'gather' && r.stops === 'grid' && r.v < 1 ? clamp(turnTo(f, s.ride.at), -1.5, 1.5) * clamp((s.tick - since - i * 17) / 20) : 0
       drawRacer(sink, r.who, limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
         t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
         steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), stop: r.stops === 'sign' ? 1 : 0,
         wave: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 1 : 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
+        look, win: first === i ? done : 0, lose: first === i ? 0 : done,
       })
     }
   },
 }
 
+/** Where they stop for the zebra. */
+const HALT = ZEBRA - 3.4
 /** Ticks he waits there. */
 const SIGN = 330
 /** The sign that says STOP is from before the road went under. He obeys it. */
@@ -144,10 +158,12 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   // How fast: at its place in the row, out of the tip, or on the brake.
   let want = EASY * (1 + clamp((me.pace - (i * LAP) / 5 - r.gone) / 70, -0.22, 0.45))
   if (blocked && r.stops !== 'zebra') want = near > 120 ? 45 : HURRY
-  const told = orders(me, i, r, near)
+  const told = orders(me, i, r, s)
+  const races = !!told && !told.stop
   if (told) want = told.want
   const inCone = here > TUNNEL.mouth - 8 && here < GAP.from
-  if (inCone) want = Math.max(told?.stop ? want : 0, SHOT + 0.5)
+  // In a race they go into it together, and all of them out of it.
+  if (inCone) want = told?.stop ? clamp(want, SHOT + 0.5, FLIES) : races && here < TUNNEL.tip - 9 ? want : SHOT + 0.5
   else if (here > GAP.to && here < GAP.to + 45) want = Math.max(want, 15)
   let stop = Infinity
   const block = (at: number, kind: Racer['stops']) => {
@@ -159,8 +175,9 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   }
   if (told?.stop) block(told.stop + size[0] - 1.2, 'grid')
   if (r.stops === 'grid' && !told?.stop) r.stops = ''
-  if (r.stops === 'zebra' && !blocked) r.stops = ''
-  if (blocked) block(ZEBRA - 3.4, 'zebra')
+  // Whoever was over the line already when he came goes on, and hurries round to it again.
+  if (r.stops === 'zebra' && (!blocked || ahead(here, HALT) < size[0] - 0.5)) r.stops = ''
+  if (blocked) block(HALT, 'zebra')
   // Nobody drives into the one before him; in the tip of the cone they come one behind the other, whoever they are.
   let most = Infinity
   const behind = (d: number, side: number, v: number, wide: number, long: number) => {
@@ -174,17 +191,17 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     const tail = o.who === 'cabinet' ? 3.9 : 0
     if (behind(ahead(here, p) - tail, o.side, o.v, wide, long) < 3 && o.stops) r.stops = o.stops
   }
-  if (inCone && him && s.ride.kind === 'wheel') behind(ahead(here, him.s), him.side, s.ride.v, 0.5, 1)
+  if ((inCone || races) && him && s.ride.kind === 'wheel') behind(ahead(here, him.s), him.side, s.ride.v, 0.5, 1)
   if (r.who === 'cabinet' && !told) {
     const d = ahead(here, STOP)
     if (d > -0.5 && d < 20 && r.waits < SIGN) block(STOP + size[0], 'sign')
     if (r.stops === 'sign' && r.waits >= SIGN) r.stops = ''
     if (Math.abs(d) > 30) r.waits = 0
   }
-  const brake = r.v > 25 ? 26 : 9
+  const brake = told?.stop ? 24 : r.v > 25 ? 26 : 9
   want = Math.min(want, most, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
   if (r.stops === 'sign') r.waits++
-  r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? 9 : 4.5) * DT)
+  r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? (races ? 40 : 9) : 4.5) * DT)
   if (r.v < 0.05 && (stop < 0.4 || most < 0.4)) r.v = 0
 
   // Where on the road: its own side, round whoever stands there, and in the cone the middle.
@@ -194,20 +211,50 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   if (here > TUNNEL.mouth - 12 && here < GAP.to + 4) side *= 1 - clamp((here - TUNNEL.mouth + 12) / 40) * 0.95
   if (him) {
     const d = ahead(here, him.s)
-    // In a race whoever is right before him makes room.
-    if (told && !told.stop && d < 0 && d > -9 && Math.abs(him.side - r.side) < size[1] + 1.4) side = him.side + (r.side > him.side ? 1 : -1) * (size[1] + 1.8)
-    if (d > -3 && d < 24 && !blocked && Math.abs(him.side - side) < size[1] + 2) side = him.side + (him.side > side ? -1 : 1) * (size[1] + 2.1)
+    // The cabinet has its letter tray behind it.
+    const [tail, half] = r.who === 'cabinet' ? [5.4, 1.25] : [size[0], size[1]]
+    if ((races || (!blocked && !told && Math.abs(s.ride.v) > 3)) && d > -tail && d < 14) {
+      side = clears(s, r, here, him.side, [size[0], -tail], half + 0.9, inCone ? floorAt(here) - half : 5.6, inCone)
+    } else if (races && d < 0 && d > -7 - tail && Math.abs(him.side - r.side) < half + 1.4) side = him.side + (r.side > him.side ? 1 : -1) * (half + 1.8)
+    else if (d > -3 && d < 24 && !blocked && Math.abs(him.side - side) < size[1] + 2) side = him.side + (him.side > side ? -1 : 1) * (size[1] + 2.1)
     const near = Math.hypot(d, him.side - r.side)
     if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) pass(r, w, s, him.side - r.side, size[1])
     else if (near > 9) r.seen = false
   }
-  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -4 * DT, 4 * DT) * Math.min(1, r.v / 2)
+  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -SWERVES * DT, SWERVES * DT) * Math.min(1, r.v / 2)
   r.gone += r.v * DT
   r.turn += (r.v * DT) / 0.7
   if (placeOf(r) >= GAP.from && here < GAP.from) {
     leaves(r)
     say(s, 'cork', 2, frameOf(r).o, 0.8, r.who)
   }
+}
+
+/** How fast it changes its side of the road, in m/s. */
+const SWERVES = 4
+/** The eye is so far behind him, and round to his right or his left by so much (ride/eye.ts); in the giant cone always to his right (eyes.ts). */
+const EYE = { back: 13.4, round: 0.5, inCone: 0.3 }
+/** How far to the right of the road's middle an eye looks past `here` at him. Null where it does not. */
+function lineOfSight(s: State, here: number, round: number): number | null {
+  const yaw = s.ride.yaw + round
+  const [ex, ez] = [-Math.cos(yaw) * EYE.back, Math.sin(yaw) * EYE.back]
+  const { at, yaw: way } = trackAt(here), [nx, nz] = [Math.sin(way), Math.cos(way)]
+  const [dx, dz] = [at[0] - s.ride.at[0], at[2] - s.ride.at[2]]
+  const det = nx * ez - ex * nz
+  if (Math.abs(det) < 1) return null
+  const u = (nx * dz - nz * dx) / det
+  return u > 0 && u < 1 ? (ex * dz - ez * dx) / det : null
+}
+/** Nobody drives between him and whoever looks after him: the side of the road next to its own on which it is clear of him and of both lines
+ * of sight, from its front to its rear (`ends`); or as far over as the road goes. */
+function clears(s: State, r: Racer, here: number, his: number, ends: readonly [number, number], wide: number, room: number, inCone: boolean): number {
+  const [front, rear] = ends.map((x) => (inCone ? [EYE.inCone, 0] : [EYE.round, -EYE.round]).map((round) => lineOfSight(s, here + x, round) ?? his))
+  const right = Math.max(his, rear[0]) + wide, left = Math.min(his, rear[1]) - wide
+  const all = [left, right].filter((x) => Math.abs(x) < room + 0.4)
+  if (inCone && Math.abs(left) < room + 0.4) return left
+  // Far enough behind him there is room between the two.
+  if (!inCone && front[0] - front[1] > wide * 2) all.push((front[0] + front[1]) / 2)
+  return all.length ? all.reduce((a, b) => (Math.abs(b - r.side) < Math.abs(a - r.side) ? b : a)) : r.side > his ? room : -room
 }
 
 /** The wind of one that goes past close shoves the cheese; one that hits it tips it over. */

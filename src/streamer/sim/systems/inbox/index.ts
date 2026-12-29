@@ -16,10 +16,10 @@ import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
 import { stalledForMoney } from '../agents/stall'
-import { charge, earn, giftCredit, isBroke } from '../money'
-import { SENSES, handsFull } from '../senses'
+import { charge, criticalFans, earn, giftCredit, isBroke } from '../money'
+import { SENSES, handsFull, holdFace, sayAloud, smiling } from '../senses'
 import { INBOX } from './tuning'
-import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
+import type { AdRead, Deal, Due, InboxDay, Mail, MailVars } from './types'
 
 export { INBOX }
 
@@ -61,6 +61,19 @@ function dice(s: GameState): Dice {
   }
 }
 
+/** The ad reads he can go on with: the one he has begun, else all that wait, the one due soonest first. */
+function openReads(s: GameState): AdRead[] {
+  const reads = s.inbox.deals.filter((d) => d.kind === 'adRead')
+  const begun = reads.filter((d) => d.reading)
+  return begun.length > 0 ? begun : reads.sort((x, y) => x.due - y.due)
+}
+
+/**
+ * The read whose line he can say now, or null. One that must be read smiling waits for the smile, so whoever just talks never
+ * says it by accident.
+ */
+export const readToSay = (s: GameState): AdRead | null => openReads(s).find((d) => !d.mustLookHappy || smiling(s)) ?? null
+
 export const inboxSystem: System = {
   id: 'inbox',
   init(s) {
@@ -81,6 +94,7 @@ export const inboxSystem: System = {
       yesterday: null,
       peakFans: s.audience.fans,
       deadRun: 0,
+      advancedOn: 0,
       lastSilentSec: 0,
       answered: [],
     }
@@ -96,6 +110,7 @@ export const inboxSystem: System = {
     if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
+    deliverAdvance(s)
     deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
@@ -163,14 +178,18 @@ export const inboxSystem: System = {
         return true
       case 'inbox/adRead': {
         if (phase !== 'live') return true
-        const ad = box.deals
-          .filter((d): d is Extract<Deal, { kind: 'adRead' }> => d.kind === 'adRead' && !d.reading)
-          .sort((x, y) => x.due - y.due)[0]
-        if (!ad || box.deals.some((d) => d.kind === 'adRead' && d.reading)) return true
-        ad.reading = true
-        if (ad.interestOnRead) bump(s, ad.interestOnRead)
-        emit(s, { type: 'inbox/adStart', def: ad.def, sketchy: Boolean(MAIL_BY_ID[ad.def]!.sketchy) })
-        feedAudience(s, { adRead: true })
+        const ad = a.mail === undefined ? readToSay(s) : openReads(s).find((d) => d.mail === a.mail)
+        if (!ad) return true
+        if (!ad.reading) {
+          ad.reading = true
+          if (ad.interestOnRead) bump(s, ad.interestOnRead)
+          emit(s, { type: 'inbox/adStart', def: ad.def, sketchy: Boolean(MAIL_BY_ID[ad.def]!.sketchy) })
+          feedAudience(s, { adRead: true })
+        }
+        if (a.aloud) {
+          sayAloud(s, MAIL_BY_ID[ad.def]!.slogan!)
+          emit(s, { type: 'inbox/adSaid', def: ad.def })
+        }
         return true
       }
     }
@@ -269,6 +288,20 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
 }
 
 /**
+ * He burned it all yesterday on a stream people like, and Streamr wants him live: the next of its letters brings what is
+ * missing to a day's money (INBOX.advance).
+ */
+function deliverAdvance(s: GameState): void {
+  const missing = INBOX.advance - s.money.balance
+  const lately = s.clock.day - s.inbox.advancedOn < INBOX.advanceDays
+  if (s.clock.day < 3 || lately || missing < 500 || s.inbox.deadRun > 0 || s.audience.fans < criticalFans()) return
+  s.inbox.advancedOn = s.clock.day
+  const all = MAILS.filter((d) => d.trigger === 'advance')
+  const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
+  deliver(s, next.id, -1, Math.round(missing / 10) * 10)
+}
+
+/**
  * The washed streamer's mail, an easter egg for a player who wrecks the channel on purpose. (user, 2026-12-19) "this
  * is more of an easter egg for someone who intentionally fucks the game up". It comes in the morning once the channel
  * grew to INBOX.washed.grownFans or more at some stream's close, has fallen to INBOX.washed.downShare of that peak or
@@ -320,8 +353,8 @@ function varsNow(s: GameState, d: MailDef): MailVars {
   }
 }
 
-/** A mail arrives now (`at` is the clock sec, or -1 overnight). */
-export function deliver(s: GameState, def: string, at: number): void {
+/** A mail arrives now (`at` is the clock sec, or -1 overnight); `pay`, the sum it brings where no text of its names one. */
+export function deliver(s: GameState, def: string, at: number, pay?: number): void {
   const d = MAIL_BY_ID[def]
   if (!d) return
   const box = s.inbox
@@ -333,7 +366,7 @@ export function deliver(s: GameState, def: string, at: number): void {
     at,
     state: 'unread',
     due: dueOf(s, at, d.dueSec),
-    vars: varsNow(s, d),
+    vars: { ...varsNow(s, d), ...(pay !== undefined && { pay }) },
     chose: null,
     typed: 0,
   }
@@ -341,7 +374,7 @@ export function deliver(s: GameState, def: string, at: number): void {
   box.sent[def] = (box.sent[def] ?? 0) + 1
   box.today.arrived++
   trim(s)
-  const amount = d.amount !== undefined ? { amount: m.vars.pay } : {}
+  const amount = d.amount !== undefined || pay !== undefined ? { amount: m.vars.pay } : {}
   emit(s, { type: 'inbox/arrived', id: m.id, def, kind: d.kind, ...amount })
 }
 
@@ -436,6 +469,10 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
         emit(s, { type: 'inbox/scammed', id: m.id, def: m.def, amount: lost })
       }
       return
+    case 'pay':
+      earn(s, m.vars.pay, 'payouts')
+      box.today.paid += m.vars.pay
+      return
     case 'credit':
       giftCredit(s, paid(m, e.amount))
       box.today.credit += paid(m, e.amount)
@@ -492,10 +529,13 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
   const share = s.audience.share
   switch (d.kind) {
     case 'adRead':
-      // The read moves only while you talk, so a read that must smile looks at the face only then: a grin that comes
-      // a moment after the click is in time. A face that is not happy while you talk loses the pay there and then.
-      if (d.reading && s.senses.talkCredit > 0) {
-        if (d.mustLookHappy && s.senses.expr !== 'happy') return settle(s, d, false)
+      // The read moves only while you talk, and one that must smile only while you smile too: it begins with the smile, and
+      // nothing is lost before. A smile that goes out after that, while you talk, loses the pay there and then. On keys he
+      // keeps the grin up himself till the line is said. Regression (2026-12-28): T, pressed to talk with an ordinary face,
+      // began the read and lost it in the same moment.
+      if (d.reading && s.senses.talkCredit > 0 && (!d.mustLookHappy || smiling(s) || d.progress > 0)) {
+        if (d.mustLookHappy && !smiling(s)) return settle(s, d, false)
+        if (d.mustLookHappy && !s.senses.config.camera) holdFace(s, 'happy', 1)
         d.progress = Math.min(1, d.progress + s.senses.talkCredit / readSec(MAIL_BY_ID[d.def]!))
         if (d.progress >= 1 - 1e-9) return settle(s, d, true)
       }

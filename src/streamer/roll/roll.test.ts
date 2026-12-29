@@ -1,14 +1,21 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
-import { atIn } from '../deadwatch/ending/mesh'
-import { BEHIND } from './arcs'
+import { atIn, FLOATS, Sink, turned, within, type V3 } from '../deadwatch/ending/mesh'
+import { along, BEHIND, missed, passes, water } from './arcs'
+import { BUGS } from './bugs'
 import { camera, onPicture } from './camera'
-import { courseOf, floor, gapAt } from './course'
+import { cheese, spin } from './cheese'
+import { CANVAS, courseOf, floor, gapAt, HEM } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
 import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
-import { point } from './model'
+import { spread, TALL } from './letters'
+import { wrap } from './math'
+import { perch, point, spotAt } from './model'
+import { headOf } from './mouse'
+import { asksOver } from './places'
+import { speaker } from './said'
 import { tumbling } from './tumble'
 import { FEEL, PACE } from './tuning'
 
@@ -41,6 +48,24 @@ it('nobody who has not understood the jump stays at a gap', () => {
       expect(tries, `${course} at ${gap.from}, tap ${tap}`).toBeLessThanOrEqual(3)
     }
   }
+})
+
+// THUNK, arms up, a trail of stars, and half a second later he was short of the road's gap: he had only tapped Space (2026-12-28).
+it('nobody hears THUNK at a gap and falls short of it', () => {
+  let thunks = 0
+  for (const course of ['test', 'full'] as const) {
+    const c = courseOf({ course })
+    for (const gap of c.gaps) for (const crouch of [0.05, 0.3, 0.6]) for (const back of [2, 5, 9]) {
+      const s = startAt({ seed: 3, course }, gap.from - 1.3 - back)
+      while (!s.fall && s.x < gap.to + 0.5) {
+        const left = gap.from - 1.3 - s.x
+        step(s, { drive: 1, jump: left > 0 && left < crouch * s.speed, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+      }
+      thunks += s.thunkJumps
+      expect({ course, at: gap.from, crouch, short: s.thunkJumps > 0 && !!s.fall }).toEqual({ course, at: gap.from, crouch, short: false })
+    }
+  }
+  expect(thunks).toBeGreaterThan(40)
 })
 
 // Leaning into the parked car in the air put him inside it, and he fell through the road for ever (2026-12-28).
@@ -156,6 +181,18 @@ it('your face leaves him 10 m of the way ahead on half the stream', () => {
   }
 })
 
+// SPLASH stood over the planks, and was heard, half a second before he was in the river (2026-12-28).
+it('he splashes as he goes into the water, not as he misses the wagon', () => {
+  const s = Object.assign(startAt({ seed: 5 }, 56.2), { speed: 2.2 })
+  const splash = () => s.moments.some((m) => m.kind === 'splash')
+  for (let i = 0; i < 300 && !splash(); i++) step(s)
+  const f = s.fall!
+  expect(splash()).toBe(true)
+  const over = along(f.mouse, f.time).up - water(courseOf(s), f.from)
+  expect(over).toBeLessThan(0)
+  expect(over).toBeGreaterThan(-1.5)
+})
+
 // Upside down he hung behind your face on half the stream, wheel and all, and was out of the picture on two thirds (2026-12-28).
 it('upside down, neither he nor his way ahead is behind your face', () => {
   const h = 593
@@ -176,6 +213,41 @@ it('upside down, neither he nor his way ahead is behind your face', () => {
   }
 })
 
+// What a viewer asks stands over your face, and in every jump his helmet was behind it (2026-12-28).
+it('upside down he does not jump into what stands over your face', () => {
+  const [w, h] = [527, 593]
+  const look = { px: h, face: { x: 1 - 224 / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+  for (const x of [5, 40, 75, 128, 195]) for (const jump of [0, 1.5, 3]) {
+    const s = startAt({ seed: 7, bugs: ['controlsFlip'] }, x)
+    Object.assign(s, { tick: 200, odd: { ...s.odd, over: { on: true, tick: 100 } } })
+    s.height += jump
+    const shot = through(s, camera()(s, w, h, look), w / h, look)
+    const helmet = onPicture(shot, point(courseOf(s), x, s.height + 3.5))
+    expect({ x, jump, clear: helmet.top * h < 316 - 0.15 * 277 }).toEqual({ x, jump, clear: true })
+  }
+})
+
+// B said "Nothing broken there" while the loose car filled a corner of the picture: it counted from 9 m off (2026-12-28).
+it('B counts the loose car, and the sign at a plank, as soon as they are in the picture', () => {
+  for (const [bug, high] of [['carLoose', 0.4], ['jumpGone', 1.6]] as const) for (const w of [1054, 527]) for (const seed of [1, 2]) {
+    const s = startAt({ seed, bugs: [bug] }, 0)
+    const c = courseOf(s)
+    const eye = camera()
+    while (s.x < 60 && s.tick < 2400) {
+      step(s, { drive: 1, lean: -Math.sign(Math.round(s.lean * 3)), jump: s.tick % 90 < 40 && s.x > 40 })
+      if (s.fall) continue
+      const shot = through(s, eye(s, w, 593), w / 593, {})
+      const places = bug === 'carLoose' ? (s.car ? [[s.car.x - 1.8, s.car.y]] : []) : c.things.filter((t) => t.kind === 'plank').map((t) => [t.x - 0.6, 0])
+      const shows = places.some(([x, y]) => {
+        const p = onPicture(shot, point(c, x, floor(c, x) + y + high))
+        return Math.abs(x - s.x) < 12 && p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
+      })
+      if (shows) expect({ bug, w, tick: s.tick, seen: BUGS[bug].seen(s, shot) }).toEqual({ bug, w, tick: s.tick, seen: true })
+      if (bug === 'carLoose' && s.car && s.car.x > s.x + 22) expect(BUGS[bug].seen(s, shot)).toBe(false)
+    }
+  }
+})
+
 // The pause without a way out opened over the second gap only, and a jump to the moon took him past it: nobody found it, and
 // the last stamp waited for another day (2026-12-28).
 it('nobody jumps past the pause that opens by itself', () => {
@@ -184,22 +256,154 @@ it('nobody jumps past the pause that opens by itself', () => {
   expect([s.menu?.kind, s.goal]).toEqual(['pause', false])
 })
 
+/** A fall of every kind: where he sets out, and the side he leans to, or 0 for one who jumps too late. */
+const FALLS = [[12, 1], [45, 1], [45, -1], [52, 1], [76, 1], [92, 1], [125, -1], [190, 1], [207, -1], [225, 1], [240, -1], [252.5, 1], [51, 0], [96.5, 0],
+  [146, 0], [165, 0], [211.6, 0]] as const
+function* falling(x: number, lean: number, seed: number) {
+  const s = Object.assign(startAt({ seed }, x), { speed: 3.8 })
+  while (s.falls.length < 1 || s.fall) {
+    step(s, { drive: 1, lean: s.fall ? 0 : lean || (Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0) })
+    yield s
+  }
+}
+
 // Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way
 // round whatever the course puts there.
 it('he and his cheese are never in each other in a fall', () => {
-  for (const [x, lean] of [[12, 1], [45, 1], [45, -1], [76, 1], [92, 1], [125, -1], [190, 1], [207, -1], [225, 1], [240, -1], [252.5, 1], [51, 0], [96.5, 0], [146, 0],
-    [165, 0], [211.6, 0]] as const) for (const seed of [1, 2, 3]) {
-    const s = Object.assign(startAt({ seed }, x), { speed: 3.8 })
-    while (!s.fall) step(s, { drive: 1, lean: lean || (Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0) })
-    while (s.fall) {
+  for (const [x, lean] of FALLS) for (const seed of [1, 2, 3]) for (const s of falling(x, lean, seed)) {
+    const f = s.fall
+    // First and last he stands on it.
+    if (!f || f.time < f.hang + 0.1 || f.time > f.scoop - 0.1) continue
+    const { foot, wheel } = tumbling(s, f)
+    const [m, w] = [atIn(foot, [0, 0.9, 0]), wheel.o]
+    expect(Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), `${f.by} from ${x}, seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(1.3)
+  }
+})
+
+// After the small gap of the road he got up with his cheese stuck in the boot of the parked car: it touched nothing, but it came
+// down close behind the boot's near corner, which lies before it as we see it (2026-12-28).
+it('the cheese jumps off the parked car, and is not seen stuck in it', () => {
+  for (const seed of [1, 2, 3]) for (const s of falling(96.5, 0, seed)) {
+    const f = s.fall
+    if (!f || f.time < f.scoop) continue
+    const c = courseOf(s)
+    const car = c.things.find((t) => t.kind === 'car')!
+    const end = car.x + car.long
+    const [corner, w] = [point(c, end, floor(c, end) + car.tops!.at(-1)![1]), tumbling(s, f).wheel.o]
+    if (Math.hypot(corner[0] - w[0], corner[2] - w[2]) > 1.2) continue
+    expect(w[1] - 1 - corner[1], `seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(-0.25)
+  }
+})
+
+// The top of the picture cut his head off as he hung there and looked at you, in every slip that something catches; and in a tile
+// he was out of it before he came down on the canvas (2026-12-28).
+it('all of him is in the picture in a fall, and the place he comes down on a third of a second before', () => {
+  for (const [w, h, left] of [[1054, 593, null], [346, 221, null], [527, 593, 0], [527, 593, 303]] as const) for (const [x, lean] of FALLS) {
+    const look = { px: h, ...(left !== null && { face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }) }
+    const eye = camera()
+    for (const s of falling(x, lean, 3)) {
+      const shot = eye(s, w, h, look)
+      fitPicture(shot, s, w / h, look)
       const f = s.fall
-      // First and last he stands on it.
-      if (f.time > f.hang + 0.1 && f.time < f.scoop - 0.1) {
-        const { foot, wheel } = tumbling(s, f)
-        const [m, w] = [atIn(foot, [0, 0.9, 0]), wheel.o]
-        expect(Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), `${f.by} from ${x}, seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(1.3)
+      if (!f) continue
+      const { foot, pose } = tumbling(s, f)
+      const when = `${f.by} from ${x}, at ${f.time.toFixed(2)} s, ${w} wide, face at ${left}`
+      const seen = (p: V3) => {
+        const { left: u, top: v } = onPicture(shot, p)
+        return u > 0 && u < 1 && v > 0 && v < 1
       }
-      step(s)
+      expect([atIn(headOf(foot, pose), [0, 0.8, 0]), foot.o].map(seen), when).toEqual([true, true])
+      if (f.time > f.hit || f.time < f.hit - 0.33) continue
+      const at = along(f.mouse, f.hit)
+      const place = onPicture(shot, spotAt([at.turn, at.out, at.up]))
+      const behind = left !== null && place.left * w > left && place.left * w < left + 224 && place.top * h > 316
+      expect([seen(spotAt([at.turn, at.out, at.up])), behind], when).toEqual([true, false])
     }
   }
+})
+
+// Whoever has asked for less motion saw the picture race down for 0.8 s in the long falls, and never saw Grandma miss him (2026-12-28).
+it('without motion a fall is a few still pictures, and Grandma claps in one of them', () => {
+  for (const [w, h] of [[1054, 593], [346, 221]]) for (const [x, lean] of FALLS) {
+    const eye = camera()
+    let last: Float32Array | null = null
+    let moved = -9
+    let cuts = 0
+    for (const s of falling(x, lean, 3)) {
+      const { vp } = eye(s, w, h, { px: h, calm: true })
+      const f = s.fall
+      if (!f) continue
+      if (last && vp.some((v, i) => Math.abs(v - last![i]) > 1e-4)) {
+        expect(s.tick - moved, `${f.by} from ${x}, at ${f.time.toFixed(2)} s, ${w} wide`).toBeGreaterThan(18)
+        moved = s.tick
+        cuts++
+      }
+      last = vp
+      if (missed(f) && f.time < passes(f) + 0.3) expect(cuts).toBe(0)
+    }
+    expect(cuts).toBeLessThan(4)
+  }
+})
+
+// Short of the wagon in the river, his cheese sank into it for a third of a second and came up again through the canvas (2026-12-28).
+it('the cheese is never in the wagon in the river', () => {
+  const m = new Sink()
+  for (const speed of [2.5, 3.2, PACE, 4.6]) for (const seed of [1, 2]) {
+    const s = Object.assign(startAt({ seed, feel: { ...FEEL, speed } }, 54), { speed })
+    const c = courseOf(s)
+    const wagon = c.things.find((t) => t.kind === 'canvas')!
+    const [front, top] = [wagon.x + HEM, floor(c, wagon.x) + CANVAS]
+    while (!s.fall || s.fall.time < s.fall.seat) {
+      step(s, { drive: 1, lean: Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0 })
+      const p = perch(s.lean)
+      const { wheel, angle } = s.fall ? tumbling(s, s.fall)
+        : { wheel: turned(point(c, s.x, s.height + p.hub, s.z), c.shape.bearing(s.x), p.tilt), angle: s.angle }
+      m.clear()
+      cheese(m, within(wheel, spin(angle)))
+      let deep = 0
+      for (let i = 0; i < m.n; i += FLOATS * 11) {
+        const [a, y, b] = m.data.subarray(i, i + 3)
+        const x = c.shape.xAt(Math.atan2(a, b) + 2 * Math.PI)
+        const z = Math.hypot(a, b) - c.shape.rad(x)
+        if (Math.abs(z) < wagon.wide) deep = Math.max(deep, Math.min(x - front, wagon.x + wagon.long - x, top - y))
+      }
+      expect(deep, `${speed} m/s, at ${s.x.toFixed(1)}, ${s.fall?.time.toFixed(2)} s into the fall`).toBeLessThan(0.2)
+    }
+    expect(s.fall.by).toBe('ox')
+  }
+})
+
+// AGAIN found its place while he still sat on the road, and he jumped up into it: it lay over his helmet until he was on his wheel
+// again. THUNK popped up over half his cheese (2026-12-28).
+it('no word stands over him, however he is thrown about', () => {
+  const h = 593
+  const said = new Set<string>()
+  for (const [w, left] of [[1054, 830], [703, 0], [527, 0], [527, 303]]) for (const [x, kind, lean] of [[171.5, 'drop', 0], [215, 'well', 0], [253, 'well', 1],
+    [57.5, 'slip', 0], [110, 'slip', -1], [97, null, 0], [147.3, null, 0]] as const) {
+    const s = Object.assign(startAt({ seed: 5 }, x), { lean, speed: PACE })
+    const c = courseOf(s)
+    const face = { x: left, y: 316, w: 224, h: 277 }
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const room = { w, h, face, asks: asksOver(face), written: () => [] }
+    const [eye, speak] = [camera(), speaker()]
+    if (kind) begin(s, kind, kind === 'slip' && !lean ? 'ox' : undefined)
+    for (let i = 0; i < 380; i++) {
+      // Space comes up just before the thunk.
+      step(s, { drive: 1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0, jump: i < 60 && wrap(s.angle) < -0.4 })
+      const shot = eye(s, w, h, look)
+      fitPicture(shot, s, w / h, look)
+      const { word, number } = speak(s, shot, room, look)
+      const foot = s.fall && tumbling(s, s.fall).foot
+      for (const up of [0.5, 1, 1.7]) {
+        const p = onPicture(shot, foot ? atIn(foot, [0, up, 0]) : point(c, s.x, s.height + 2 + up, s.z))
+        for (const k of [word, number]) {
+          if (!k || k.opacity < 0.5) continue
+          said.add(k.text.replace(/\d+/, ''))
+          const [far, off] = [Math.abs(p.left * w - k.x) / (spread(k.text) * k.px * k.size), Math.abs(p.top * h - k.y) / (TALL * k.px * k.size)]
+          expect(Math.max(far, off), `${k.text} from ${x} on ${w}, face at ${left}, tick ${i}`).toBeGreaterThan(0.4)
+        }
+      }
+    }
+  }
+  expect([...said].sort()).toEqual(expect.arrayContaining(['AGAIN', 'BOING', 'HONK', 'SPLASH', 'THUNK', '−']))
 })

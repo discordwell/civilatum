@@ -3,12 +3,13 @@
 // exactly the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug. When
 // it ends its last picture stays for the stamps (Stamps.tsx). With all of it tested the window is one thing, Publish
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
+import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
@@ -18,10 +19,10 @@ import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
-import { lendDrive } from '../../save'
+import { begunDrive, lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
-import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover, clearFoot, grownOver } from '../camCover'
+import { act, getState, onEvents, useGame } from '../../store'
+import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
@@ -47,7 +48,7 @@ function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -63,9 +64,10 @@ const NOTHING_SEC = 1.8
 
 /**
  * A playtest: the view drives the build at frame rate and reports to the sim (moments about once a second, the report
- * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys ends the
- * playtest, not the stream; Tab while packing stays in the game instead of moving to the next window. While the stream is
- * paused the drive stands still. After a reload it goes on from the tick the page left, which the save kept.
+ * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys is the
+ * view's and ends the playtest, not the stream; Tab while packing stays in the game instead of moving to the next window.
+ * While the stream is paused the drive stands still, and while another window has its place: then, as after a reload, it
+ * goes on from the tick it was left at, which save.ts kept.
  */
 function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
   const { s, pt, over, focused, keys, cover } = p
@@ -75,10 +77,11 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   const stampsKey = p.stamps.join(',')
   const stamps = useMemo(() => p.stamps, [stampsKey])
   const [from] = useState(() => {
-    const drive = resumedFrom()?.drive
-    return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
+    const drive = begunDrive(pt)
+    return drive && { drive, sent: pt.moments }
   })
-  useEffect(() => lendDrive(() => view.current?.state() ?? null), [])
+  // A layout effect is undone before the view has let go of its handle, so what it leaves is the last tick.
+  useLayoutEffect(() => lendDrive(() => view.current?.state() ?? from?.drive ?? null), [])
   // (play-w3f) SPEC 5: a bug is reported "by a key, a click, a typed prompt or (with speech) by saying it", within its
   // 3 s. Words heard and Say lines sent go to the drive, which files what they name on screen (BuildView say). While a
   // bug is there to report, the Say box offers a line that names it.
@@ -104,12 +107,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (!keys) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
-      const packing = view.current?.state()?.phase === 'pack'
-      if (e.key === 'Escape' || (e.key === 'Tab' && packing)) {
-        e.stopPropagation()
-        e.preventDefault()
-        if (e.key === 'Escape' && !e.repeat) view.current?.quit()
-      }
+      if (e.key !== 'Tab' || view.current?.state()?.phase !== 'pack') return
+      e.stopPropagation()
+      e.preventDefault()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -127,7 +127,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (asks) askPublish()
   }, [asks])
   const d = view.current?.state()
-  const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
+  // It never says so over something broken that has come into the picture since, or was reported.
+  const said = d?.moments.filter((m) => m.kind === 'falseReport' || m.kind === 'filed').at(-1)
+  const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
@@ -150,6 +152,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         talking={s.senses.talking}
         from={from}
         cover={cover}
+        coverNow={faceNow(s, 'roblox')}
+        corner={faceCorner(s, 'roblox')}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
@@ -161,13 +165,12 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
-          <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
-            <kbd className="sm-cap">B</kbd>Report a bug
+          <button {...COVER} className={nothing ? 'no' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
+            <kbd className="sm-cap">B</kbd>
+            {nothing ? PLAYTEST_TEXT.nothing : 'Report a bug'}
           </button>
-          {nothing ? (
-            <span className="rb-hint">{PLAYTEST_TEXT.nothing}</span>
-          ) : pt.filed.length > 0 ? (
-            <b key={pt.filed.length} className="rb-bugs" role="status">
+          {nothing ? null : pt.filed.length > 0 ? (
+            <b key={pt.filed.length} className="rb-bugs" role="status" {...COVER}>
               {bugCount(pt.filed.length)}
             </b>
           ) : (

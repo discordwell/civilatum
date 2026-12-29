@@ -35,6 +35,13 @@ export interface BuildViewProps {
    * nothing does. A bug shown only under it is not on screen.
    */
   cover?: Cover | null
+  /** The same as it is at this moment: under a light your face grows, and `cover` stays what it was. Left out, `cover`. */
+  coverNow?: Cover | null
+  /**
+   * The corner your face has, also with nobody in the chair: Big Cheese is laid out round it, and they may be back in a
+   * second. Left out, `cover`.
+   */
+  corner?: Cover | null
   /**
    * Start on the road: the bot gets through the packing before the first frame. For the window's autopilot between
    * playtests, whose packing panel sat under the window's own report and dock.
@@ -59,8 +66,8 @@ export interface BuildViewProps {
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
-   * Carry on a playtest saved before a reload, from the tick it left, instead of starting it over: its state, and how
-   * many of its moments the stream already has.
+   * Carry on a playtest from the tick it was left at, before a reload or a look at another window, instead of starting it
+   * over: its state, and how many of its moments the stream already has.
    */
   from?: { drive: PlayState; sent: number } | null
 }
@@ -117,14 +124,15 @@ export function usePlaytest<S extends PlayState>(
   live.current = { props, game }
   const run = useRef({ advance: (_now: number): void => {}, handIn: () => {}, reported: false })
 
+  // Handed in at once: a picture that has stopped moving would never do it.
+  const stop = (): void => {
+    quit(state())
+    run.current.handIn()
+  }
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(state(), words),
     say: (words, key, late) => wordsReport(state(), words, key, late),
-    // Handed in at once: a picture that has stopped moving would never do it.
-    quit: () => {
-      quit(state())
-      run.current.handIn()
-    },
+    quit: stop,
     state,
   }))
 
@@ -157,16 +165,17 @@ export function usePlaytest<S extends PlayState>(
       if (GAME_KEYS.has(e.key)) e.preventDefault()
       // One that was down before the game was there only ever repeats: it is held all the same.
       held.add(k)
+      // The game's, whatever it ends there: the desk round it would pause the stream.
+      if (k === 'Escape') e.stopPropagation()
       if (e.repeat) return
       if (k === 'b') run.current.reported = true
-      if (k === 'Escape' && !g.keepsEsc?.(s)) quit(s)
+      if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
       g.onKey?.(k, s, e)
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
     const onBlur = () => held.clear()
-    // On the way down (the capture phase): the Roblox window stops Esc, and Tab while packing, there so the desk around
-    // it does not pause the stream or move to the next window. Listening on the way back up, the view never saw them,
-    // and Tab skipped nothing on the desk (verify-builds2-w3e-r1).
+    // On the way down (the capture phase), where the Roblox window stops Tab while packing: listening on the way back up,
+    // the view never saw it, and it skipped nothing on the desk (verify-builds2-w3e-r1).
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)

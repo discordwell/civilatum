@@ -7,8 +7,8 @@ export function OpeningOver({ o, s, shot, press }: { o: Opening; s: State; shot:
   const at = shown(shot, s)
   return <>
     {!o.woke && press && <div className="plate-any" onPointerDown={() => press(' ')} />}
-    {now === 'any' && <p className="plate-press" style={{ left: '33%' }}>press anything</p>}
-    {(now === 'W' || now === 'AD') && at && <div className="plate-keys" style={{ left: at.x, top: at.y }}>
+    {now === 'any' && <p className="plate-press" style={{ left: 'max(33%, var(--face-l, 0px) + 28%)' }}>press anything</p>}
+    {(now === 'W' || now === 'AD') && at && <div className="plate-keys" style={{ left: at.x, top: `min(${at.y}px, 100% - var(--floor, 0px) - 2.8em)` }}>
       {now === 'W' ? <kbd>W</kbd> : <><kbd>A</kbd><kbd>D</kbd></>}
     </div>}
   </>

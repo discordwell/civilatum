@@ -443,9 +443,10 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not come away from `rub`. */
+  /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  won?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
@@ -495,6 +496,8 @@ export interface Car {
   /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
   drift: number
   push: number
+  /** Its wheels spin and it does not get on, 0 to 1: on ice, or against something that does not give. */
+  slip?: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
   /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was down when it left the ground steers on, and does not flip it. */
@@ -739,6 +742,9 @@ export interface Game<R = unknown> {
   key?(r: R, key: string, s: State, w: World): void
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
-  /** What lies over the picture, in HTML: the words, the numbers, the title. */
+  /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
+   * Stop, and the streamer's face stands in a corner, the lower left one where two things share the stream. Whatever is to be read or pressed
+   * there stands above the buttons and beside the face: `bottom: max(4%, var(--floor, 0px))`, and `left: var(--mid, 50%)` for the middle of
+   * what is free or `left: calc(var(--face-l, 0px) + 2%)`. (builds/BuildView.css, layout.check.mjs) */
   Over?: FC<{ r: R; s: State; w: World; shot: Shot; press(key: string): void }>
 }

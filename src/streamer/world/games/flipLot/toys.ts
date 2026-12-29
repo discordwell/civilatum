@@ -11,7 +11,7 @@ import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
 import type { Did } from './go'
 import { HALF, juryOf, rowOf } from './jury'
-import { flying, lands } from './out'
+import { flying, lands, sitsUp } from './out'
 import type { Evening } from './state'
 
 // What he can come down in, and where the cannon sends him: the park has the things, the evening says which of them there are.
@@ -60,7 +60,7 @@ export function follow(r: Evening, s: State, w: World, key: Input): void {
   const f = flying(s), b = s.cast[bucket.id] as BucketState
   if (r.round < 2 || r.wish !== 'bucket' || r.seen) return void (r.scoop = 0)
   if (r.scoop) {
-    if (s.tick < r.scoop) return
+    if (s.tick < r.scoop) return void (s.fall && sitsUp(s.fall, s.ride.yaw))
     r.scoop = 0
     return s.fall ? inBucket(s) : undefined
   }

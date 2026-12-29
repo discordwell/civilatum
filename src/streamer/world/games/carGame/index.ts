@@ -1,7 +1,8 @@
 import type { Game, State } from '../../types'
 import { bot } from './bot'
 import { eye } from './eye'
-import { draw } from './draw'
+import { draw, sign } from './draw'
+import { hero, huge } from './huge'
 import { look } from './light'
 import { mapOf } from './map'
 import { Over } from './Over'
@@ -34,6 +35,10 @@ export const game: Game<Rules> = {
   step,
   holds,
   draw: (r, sink, s) => draw(r, sink, s),
+  hero(r, sink, s, w, shot) {
+    hero(sink, s, w, shot)
+    if (huge(s)) sign(r, sink, s)
+  },
   bot,
   goal: (r) => ({ have: r.greens, need: 3, done: r.scene === 'won', unit: planOf(r.round).flight ? 'hits' : 'green things' }),
   eye: (r, s, _w, behind, shape) => eye(r, s, behind, shape),

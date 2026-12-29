@@ -94,7 +94,8 @@ export const CARS: Record<CarModel, CarSpec> = {
   // Four springs with a seat on them.
   stunt: {
     wheels: four(1.786, -1.786, 1.817, 1.053),
-    hull: [[1.7, 1.7, -0.7, 0.65], [1.7, 1.7, 0.7, 0.65], [-1.7, 1.7, -0.7, 0.65], [-1.7, 1.7, 0.7, 0.65], [-0.5, 2.9, 0, 0.6]],
+    hull: [[1.7, 1.7, -0.7, 0.65], [1.7, 1.7, 0.7, 0.65], [-1.7, 1.7, -0.7, 0.65], [-1.7, 1.7, 0.7, 0.65], [0, 1.7, -0.7, 0.65],
+      [0, 1.7, 0.7, 0.65], [-0.5, 2.9, 0, 0.6]],
     heavy: 1.4, lazy: [1.4, 1.5, 1.6], mass: 3.5,
     top: 28, pull: 9.5, brake: 20, back: 9, bend: [6, 24], hands: 9, grip: 7, hold: 28, lock: 0.55, slide: 0.6, tight: 17,
     swing: 1.5, calm: 0.1, travel: 1, lean: 0.013, bow: 0.012, bounce: 0.55, spring: 0.55,

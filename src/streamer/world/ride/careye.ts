@@ -3,6 +3,7 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Car, CarModel, Eye, State, V3, World } from '../types'
 import { DT } from './carbody'
 import { CARS, frameOf, heart, HUGE, speedOf } from './cars'
+import { fit } from './lent'
 import { past, sightOf, type Sight } from './sight'
 
 // The eye behind a car: low, close, and round to one side, so that one sees him at his wheel. It turns with where he goes and
@@ -118,13 +119,15 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const flown = c.air > 12 || !!c.bug.top
   const nose = wrap(c.yaw + boot)
   const goes = fast > 4 ? wrap(Math.atan2(-v[2], v[0]) + (m.stern ? Math.PI : 0)) : flown && !first ? m.yaw : nose
+  // Its tail wags on ice, and the picture does not.
+  const slips = clamp(c.slip ?? 0)
   // Spun round in the air he comes down backwards: it waits to see which way it will be.
-  const want = flown ? goes : wrap(nose + wrap(goes - nose) * 0.6 * clamp((ahead_ - 1) / 4))
+  const want = flown ? goes : wrap(nose + wrap(goes - nose) * mix(0.6, 0.92, slips) * clamp((ahead_ - 1) / 4))
   if (first) m.yaw = want
   // It swings round and never whips.
   else if (!loop) for (let left = dt; left > 1e-6; left -= 0.05) {
     const t = Math.min(0.05, left)
-    m.turning += (clamp(wrap(want - m.yaw) * (flown ? 2 : 5.5), -3.2, 3.2) - m.turning) * (1 - Math.exp(-t * 18))
+    m.turning += (clamp(wrap(want - m.yaw) * (flown ? 2 : mix(5.5, 1.6, slips)), -3.2, 3.2) - m.turning) * (1 - Math.exp(-t * 18))
     m.yaw = wrap(m.yaw + m.turning * t)
   }
   m.behind = to(m.behind, ahead_ < -1.5 && !flown && !s.fall ? 1 : 0, 2.2)
@@ -177,9 +180,9 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const t = s.tick * DT
   at = add(at, [Math.sin(t * 71) * 0.3, Math.sin(t * 83 + 1) * 0.4, 0], m.shake)
   if (s.bugs.includes('cameraStuck')) return left(w, s, m, at, mid)
-  // A narrow window has to see as much to the sides as a wide one; and so has one that is close to him.
+  // Close to him it sees more to all sides.
   const angle = size > 1 ? m.wide : m.wide + 0.22 * clamp((1 - m.free * m.close) / 0.5)
-  const wide = 2 * Math.atan(Math.tan(angle / 2) * clamp(1.5 / shape, 1, 1.6))
+  const wide = fit(angle, shape)
   return { at, aim, up: lean(at, aim, m.roll), wide }
 }
 
@@ -230,6 +233,8 @@ function clear(w: World, s: State, m: CarCam, a: Way, to: Ease, first: boolean, 
 /** Which way it can see him, now and in half a second. It stays with what it has as long as that will do. */
 function look(s: State, m: CarCam, a: Way, first: boolean) {
   m.asked = s.tick
+  // From the side one does not see where he goes: the faster he is the less it stays there.
+  const fast = s.fall ? 0 : Math.hypot(a.v[0], a.v[2]), hurry = clamp((fast - 3) / 6)
   const then = add(a.top, a.v, WALL.soon), tops = a.see(a.top, then) < 1 ? [a.top] : [a.top, then]
   const worth = (i: number): number => {
     const { high, back: close, cost } = VIEWS[i], round = farther(i, a)
@@ -237,7 +242,7 @@ function look(s: State, m: CarCam, a: Way, first: boolean) {
     let free = 1
     for (const top of tops) free = Math.min(free, past(a.see, top, from(top)) * close)
     const good = free > 0.99 * close ? 1 : free > WALL.near ? 0.35 + (0.5 * (free - WALL.near)) / (1 - WALL.near) : (0.35 * free) / WALL.near
-    return good - cost - (a.hides && round < -0.3 ? 0.3 : 0) - (a.him && past(a.see, a.him, from(a.top)) < 1 ? 0.3 : 0)
+    return good - cost - clamp((Math.abs(round) - 0.6) / 0.6) * hurry * 0.4 - (a.hides && round < -0.3 ? 0.3 : 0) - (a.him && past(a.see, a.him, from(a.top)) < 1 ? 0.3 : 0)
   }
   const now = worth(m.view)
   if (!first && (now > 0.99 || (s.tick - m.since < WALL.stays && m.hid < 4))) return
@@ -248,7 +253,7 @@ function look(s: State, m: CarCam, a: Way, first: boolean) {
     if (k > most) [best, most] = [i, k]
   }
   m.tempted = best === m.view ? 0 : m.tempted + 1
-  if (best === m.view || (!first && now + VIEWS[m.view].cost > 0.99 && m.tempted < WALL.thinks)) return
+  if (best === m.view || (!first && now + VIEWS[m.view].cost > 0.99 && m.tempted < mix(WALL.thinks, 1, hurry))) return
   Object.assign(m, { view: best, since: s.tick, tempted: 0 })
 }
 

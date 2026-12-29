@@ -81,7 +81,7 @@ const CATCH: Partial<Record<Catcher, (o: Out, t: number) => void>> = {
   },
 }
 
-/** Every kind of moment has its sound. What `glitches` adds without one here is only not heard. */
+/** Every kind of moment has its sound. */
 export function play(o: Out, t: number, s: State, { kind, weight, power }: Moment) {
   const k = 0.45 + 0.55 * power
   switch (kind) {
@@ -156,7 +156,9 @@ export function play(o: Out, t: number, s: State, { kind, weight, power }: Momen
       honk(o, t + 0.01, 0.1, 0.17)
       return honk(o, t + 0.22, 0.34, 0.17)
     case 'splash':
-      noise(o, { t, a: 0.01, d: 0.6, peak: 0.26, bp: 1300, bpTo: 420, q: 0.6, send: 0.15 })
+      // All of him goes in, and then it comes down again.
+      tone(o, { t, f: 150, to: 52, glide: 0.11, a: 0.002, d: 0.2, peak: 0.24 })
+      noise(o, { t, a: 0.008, d: 0.6, peak: 0.4, bp: 1300, bpTo: 420, q: 0.6, send: 0.15 })
       for (let i = 0; i < 6; i++)
         tone(o, {
           t: t + 0.12 + i * 0.07,
@@ -198,5 +200,74 @@ export function play(o: Out, t: number, s: State, { kind, weight, power }: Momen
       thunk(o, t, 1.3)
       noise(o, { t: t + 0.01, a: 0.001, d: 0.05, peak: 0.22, bp: 1700, q: 1.2 })
       return void bell(o, { t: t + 0.05, f: 392, ratio: 1.41, index: 1.6, d: 0.24, peak: 0.07 })
+    default:
+      return odd(o, t, kind, k)
+  }
+}
+
+/** What only happens with a bug on. */
+function odd(o: Out, t: number, kind: Moment['kind'], k: number) {
+  switch (kind) {
+    // The cheese has its size again: a cork.
+    case 'pop':
+      tone(o, { t, f: 260, to: 980, glide: 0.045, a: 0.001, d: 0.09, peak: 0.26 })
+      return void noise(o, { t, a: 0.001, d: 0.04, peak: 0.12, bp: 1800, q: 1 })
+    // A giant comes down, and everything that stands about rattles.
+    case 'quake':
+      tone(o, { t, f: 88, to: 31, glide: 0.2, a: 0.002, hold: 0.06, d: 0.42, peak: 0.29 * k })
+      noise(o, { t, a: 0.002, d: 0.34, peak: 0.26 * k, lp: 420, lpTo: 90 })
+      for (const i of [1, 2, 3])
+        bell(o, { t: t + 0.05 + i * 0.055, f: 1500 + i * 330, ratio: 1.41, index: 1.2, d: 0.05, peak: 0.022 * k })
+      return
+    // A cheese on its face.
+    case 'flop':
+      tone(o, { t, f: 190, to: 74, glide: 0.05, a: 0.001, d: 0.12, peak: 0.26 * k })
+      return void noise(o, { t, a: 0.001, d: 0.09, peak: 0.24 * k, bp: 620, bpTo: 260, q: 0.7 })
+    // He keels over, slowly and then all at once.
+    case 'timber':
+      return void tone(o, {
+        t: t + 0.08,
+        f: 620,
+        to: 165,
+        glide: 0.62,
+        type: 'triangle',
+        a: 0.05,
+        hold: 0.42,
+        d: 0.14,
+        peak: 0.08,
+        vib: [7, 45],
+      })
+    // No jump: two notes that shake their heads.
+    case 'nope':
+      for (const [i, m] of [55, 51].entries())
+        tone(o, { t: t + i * 0.13, f: mtof(m), type: 'square', a: 0.004, hold: 0.05, d: 0.05, peak: 0.07, lp: 900 })
+      return
+    case 'moon':
+      return void tone(o, {
+        t,
+        f: 392,
+        to: 1568,
+        glide: 1.5,
+        a: 0.08,
+        hold: 1.1,
+        d: 0.7,
+        peak: 0.06 * k,
+        vib: [6, 45],
+        send: 0.25,
+      })
+    // Pink plastic, not a mouse: lower, and down again as the air goes back in.
+    case 'squeak':
+      tone(o, { t, f: 780, to: 1320, glide: 0.05, type: 'triangle', a: 0.004, hold: 0.03, d: 0.05, peak: 0.13 })
+      return void tone(o, { t: t + 0.11, f: 1120, to: 690, glide: 0.09, type: 'triangle', a: 0.01, d: 0.1, peak: 0.07 })
+    case 'whip':
+      noise(o, { t, a: 0.13, d: 0.09, peak: 0.2, bp: 420, bpTo: 3400, q: 1.6 })
+      return void noise(o, { t: t + 0.2, a: 0.001, d: 0.05, peak: 0.16, hp: 2200 })
+    case 'swell':
+      tone(o, { t, f: 62, to: 124, glide: 0.42, type: 'triangle', a: 0.2, hold: 0.12, d: 0.24, peak: 0.2 })
+      return void noise(o, { t, a: 0.24, d: 0.24, peak: 0.1, lp: 260, lpTo: 900 })
+    // The cheese has walked into the back of his knees.
+    case 'nudge':
+      tone(o, { t, f: 175, to: 96, a: 0.002, d: 0.09, peak: 0.2 * k })
+      return squeak(o, t + 0.05, 1250, 1.3, 0.045)
   }
 }

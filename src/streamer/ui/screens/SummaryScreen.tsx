@@ -2,7 +2,7 @@
 // was, one line about it, how far the game and the next guest have come, and Go live.
 import type { CSSProperties } from 'react'
 import { tierAt } from '../../builds/ladder'
-import { CLIP_NAMES, DAY_RECEIPT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { BUILD_NIGHTS, CLIP_NAMES, DAY_RECEIPT, GUEST_NIGHTS, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { useChannel } from '../../identity/record'
 import { dayOne } from '../../sim/dayOne'
@@ -77,14 +77,16 @@ export function turnLine(s: GameState): string {
     ['quietIdle', true],
   ]
   const when = cases.find(([, holds]) => holds)![0]
-  return fill(TURN_LINES[when], {
+  const guests = s.guests.today.guests
+  const own = when === 'tierUp' ? BUILD_NIGHTS[tierAt(s.audience.inputs.progress * 10_000)] : when === 'guests' && guests.length === 1 ? GUEST_NIGHTS[guests[0]!] : null
+  return fill(own ?? TURN_LINES[when], {
     clock: clockLabel(s.clock.sec),
     amount: fmtMoney(s.inbox.today.scammed),
     build: buildOf(s.audience.inputs.progress),
     fans: fmtInt(a.silenceFans),
     spent: fmtMoney(tokens),
     peak: fmtInt(a.peakViewers),
-    guest: s.guests.today.guests.join(' and '),
+    guest: guests.join(' and '),
   })
 }
 

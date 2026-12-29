@@ -139,18 +139,25 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
 const Play = forwardRef(Play_)
 
 /** Before there is anything to play. Esc ends a playtest here too. */
-const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function Wait({ failed, cfg, input, underWay, onReport }, ref) {
+const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function Wait({ failed, cfg, input, underWay, onReport, keys, paused }, ref) {
   const over = useRef(false)
-  useImperativeHandle(ref, () => ({
-    report: () => [],
-    say: () => [],
-    quit: () => {
-      if (over.current) return
-      over.current = true
-      onReport(playtestReport(neverPlayed(cfg, input)))
-    },
-    state: () => null,
-  }))
+  const quit = (): void => {
+    if (over.current) return
+    over.current = true
+    onReport(playtestReport(neverPlayed(cfg, input)))
+  }
+  useImperativeHandle(ref, () => ({ report: () => [], say: () => [], quit, state: () => null }))
+  const listens = keys !== false && !paused
+  useEffect(() => {
+    if (!listens) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      if (!e.repeat) quit()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [listens])
   return (
     <div className={`bv bv-${cfg.id}`} data-phase="loading">
       <Card cfg={cfg} failed={failed} bare={underWay !== undefined} />

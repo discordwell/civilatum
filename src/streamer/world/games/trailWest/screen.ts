@@ -2,11 +2,11 @@ import { atIn } from '../../../deadwatch/ending/mesh'
 import { frameOf } from '../../ride/cars'
 import { ROWS } from '../../draw/old'
 import type { Car, Shot, State, V3 } from '../../types'
-import { TINT } from './course'
+import { land, TINT } from './course'
 import { aboard, pegFrame } from './crew'
 import { COLOURS } from './draw/peg'
-import { letters, long } from './letters'
-import { loading } from './loading'
+import { letters, long, STEP } from './letters'
+import { loading, LOADS } from './loading'
 import type { Run } from './run'
 import { nameOf, START, TYPE } from './words'
 
@@ -21,9 +21,11 @@ export function dotsOf(w: number, h: number, scale: number): readonly [wide: num
 }
 /** 0xrrggbb. */
 export const ink = (c: readonly number[]): number => c.reduce((n, v) => n * 256 + Math.round(v * 255), 0)
-const [WHITE, YELLOW, BLACK] = [ink(TINT.white), ink(TINT.yellow), ink(TINT.black)]
+const [WHITE, YELLOW, BLACK, RED] = [ink(TINT.white), ink(TINT.yellow), ink(TINT.black), ink(TINT.red)]
 /** As the pegs are painted. */
 const PAINTS = COLOURS.map(ink)
+/** Over the name of the game (town.ts). */
+const TITLE: V3 = [247, land(247, -1) + 11, -1]
 type Dot = (x: number, y: number, colour: number) => void
 type Box = (x0: number, y0: number, x1: number, y1: number, colour: number) => void
 
@@ -40,6 +42,8 @@ export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [num
   const write = (text: string, x: number, y: number, c: number): void => letters(text, x, y, (a, b) => dot(a, b, c))
 
   loading(r, s, shot, wide, high, dot, WHITE, BLACK)
+  const free = TOP + 2 + (r.line ? LINE * bigOf(r.line.text) : 0)
+  sticker(r, s, shot, wide, high, free, box, dot)
   // The numbers.
   box(0, 0, wide, TOP, BLACK)
   const west = Math.max(0, Math.min(572, 286 - s.ride.at[0]))
@@ -55,7 +59,7 @@ export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [num
     box(x + 1, y - 1, x + 5, y + 1, YELLOW)
   }
 
-  names(r, s, shot, wide, high, face, TOP + 2 + (r.line ? LINE * bigOf(r.line.text) : 0), box, dot)
+  names(r, s, shot, wide, high, face, free, box, dot)
   if (r.list.length) list(r, s, wide, box, write)
 
   // The line.
@@ -69,9 +73,32 @@ export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [num
   if ((s.tick >> 4) % 2) box(end + big, TOP + 2 * big, end + 6 * big, TOP + 9 * big, WHITE)
 }
 
-/** Over their heads at the beginning, each on a line of its own, on black, with a thread down to him. `top`: the first row that is free. */
+/** Ticks since he drove into the name of the game, below 0 before that, and how many the sticker flies then. */
+const crashed = (r: Run, s: State): number => (r.crash ? s.tick - r.crash : s.ride.at[0] > TITLE[0] ? -1 : FLIES)
+const FLIES = 24
+/** On the name of the game, askew: what is new. It is there with the picture, and flies away with the first letter he drives into. */
+function sticker(r: Run, s: State, shot: Shot, wide: number, high: number, top: number, box: Box, dot: Dot): void {
+  const t = Math.max(0, crashed(r, s))
+  const q = r.level > 0 && t < FLIES && s.tick >= LOADS.wagon && shot.see(TITLE)
+  if (!q) return
+  const lines = [`UPDATE ${r.level + 1}.`, `${r.round.update}.`]
+  const broad = Math.max(...lines.map(long)) + 8
+  const x = Math.max(2, Math.round((q.x / shot.w) * wide - broad / 2)), y = Math.round(Math.max(top + 5, (q.y / shot.h) * high - 11) - 1.2 * t - 0.06 * t * t)
+  // Every four letters it is a dot higher.
+  const up = (at: number): number => y - Math.floor((at - x) / 24)
+  for (let at = x; at < x + broad; at++) {
+    box(at, up(at), at + 1, up(at) + 23, WHITE)
+    if (at > x && at < x + broad - 1) box(at, up(at) + 1, at + 1, up(at) + 22, RED)
+  }
+  lines.forEach((text, i) => {
+    const from = x + Math.round((broad - long(text)) / 2)
+    ;[...text].forEach((c, k) => letters(c, from + k * STEP, up(from + k * STEP + 3) + 3 + i * 9, (a, b) => dot(a, b, WHITE)))
+  })
+}
+
+/** Over their heads at the beginning, once that is out of the way, each on a line of its own, on black, with a thread down to him. `top`: the first row that is free. */
 function names(r: Run, s: State, shot: Shot, wide: number, high: number, face: number, top: number, box: Box, dot: Dot): void {
-  if (r.off < 2 || r.first > 300) return
+  if (r.off < 2 || r.first > (r.level ? 400 : 300) || (r.level && crashed(r, s) < FLIES)) return
   const f = frameOf(s.ride as Car)
   const heads = aboard(r.pegs).flatMap((p, i) => {
     const q = shot.see(atIn(pegFrame(f, p, i, 0, r.room), [0, 2.3, 0]) as V3)

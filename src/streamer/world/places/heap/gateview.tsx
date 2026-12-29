@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Out } from '../../../../ui/audio/synth'
 import { create } from '../../../roll/engine'
-import { KeyHints } from '../../../roll/hints'
+import { KeyHints, tried } from '../../../roll/hints'
 import { live } from '../../../roll/sound'
 import { RollView } from '../../../roll/view'
 import type { Look, Shot, State } from '../../types'
@@ -23,13 +23,15 @@ interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; ta
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
   const me = gateOf(s)
   useEar(s, sound, talking)
+  // Whoever has held W all the way in need not be told to.
+  useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
   const [x, , z] = s.ride.at
   if (!me || (!me.climb && !me.iris && Math.hypot(x - RING.at[0], z - RING.at[2]) > READY)) return null
   return <>
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>
-    {me.climb && <KeyHints s={me.climb} held={s.input} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
+    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
 }

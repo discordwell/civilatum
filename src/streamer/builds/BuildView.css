@@ -9,11 +9,16 @@
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, and gauges and
    names along the bottom. A window that keeps a strip along its bottom
    for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
-   bottom row sits above it.
+   bottom row sits above it. It is registered as a length, so that a script reads pixels too and not the text of a calc().
 
    A panel marked data-cover (Hud.tsx) is one the bug check counts as hiding what is under it, so its background is
    opaque (verify-builds2-w3e-r2: a fallen cloud showed through the gauges' 90% panel as a grey box while the check
    said nothing was broken there). layout.check.mjs checks it. */
+@property --floor {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 
 .bv {
   position: relative;
@@ -26,6 +31,8 @@
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
   --u: clamp(12px, 3cqh, 18px);
+  /* The middle of the foot, beside your face: for a word that has to be read there. */
+  --mid: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   /* Top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums). */
   --mx: max(36%, calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - 8px - var(--mx)));
@@ -356,22 +363,43 @@
   background: #55ff55;
 }
 
-/* ---- The mouse: how high it is, and how often it fell */
-.bv-climb {
+/* ---- The mouse: how high it is, and in the middle the playtest's clock. On a narrow stream each has a corner of its own. */
+.bv-climb-top {
   position: absolute;
-  left: 2.5%;
-  top: 3%;
+  inset: 3% 2.5% auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.bv .bv-climb-top .bv-left {
+  position: static;
+  max-width: none;
+  transform: none;
+}
+.bv-climb {
+  justify-self: start;
   font-style: italic;
   font-weight: 900;
   font-stretch: 118%;
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  font-size: 12cqh;
+  /* On half a stream he and what he holds up are right beside it. */
+  font-size: min(12cqh, max(6.75cqw, 28px));
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  /* No text-shadow: that of the letters' fill would lie on their dark edge. */
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
+}
+/* Where he rolls over your face he hops through that corner: they change places, and in the pause it makes room for that. */
+.bv:has(.roll-view.over) .bv-climb-top {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.bv:has(.roll-view.over .roll-pause) .bv-climb {
+  visibility: hidden;
 }
 
 /* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
@@ -385,6 +413,20 @@
 .bv .bv-keys li {
   padding: 3px 9px 5px;
   font-size: clamp(12px, 2.5cqh, 15px);
+}
+/* On a third of the stream the height and the clock have all of the top. */
+@container (max-aspect-ratio: 3 / 4) {
+  .bv-climb-top {
+    display: flex;
+    justify-content: space-between;
+  }
+  .bv .bv-keys {
+    top: 18%;
+  }
+}
+/* Where he rolls over your face they are down at B (roblox.css), but not on the Heap when all of it is in the picture. */
+.bv:has(.roll-view.over.far) .bv-keys {
+  top: 18%;
 }
 
 /* ---- Last Exit: the finished game's gauges */

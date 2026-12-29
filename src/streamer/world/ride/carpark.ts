@@ -19,6 +19,7 @@ const HILL = { x: -58, z: -76, r: 34, high: 8.5 }
 const POND = { x: 110, z: 86, r: 15 }
 const ICE = { x: 40, z: 66, r: 13 }
 const TOP = 0
+const RIM = 36
 
 function land(x: number, z: number): number {
   let y = TOP
@@ -31,8 +32,8 @@ function land(x: number, z: number): number {
   y += HILL.high * ease(1 - h / HILL.r)
   const p = Math.hypot(x - POND.x, z - POND.z)
   y -= 4 * ease((POND.r - p) / 7)
-  // A rim of grass all round, and nobody drives off the map.
-  return y + 26 * ease(past(x, z) / 36)
+  // A rim of grass all round, higher than anybody gets with his foot down: he turns up there and comes down again.
+  return y + RIM * ease(past(x, z) / 38)
 }
 
 const asphalt: RGB = [0.45, 0.49, 0.6], worn: RGB = [0.5, 0.54, 0.65], green: RGB = [0.52, 0.8, 0.42]
@@ -100,7 +101,8 @@ const trampoline = (x: number, z: number): Actor<{ hit: number }> => ({
 })
 
 function build(site: Site) {
-  // ---- straight ahead: the wall of forty boxes, behind it something that does not give, and behind that, for him, fifteen pins
+  // ---- straight ahead: the wall of forty boxes, behind it something that does not give, and behind that, for him, the pins: ten for
+  // whoever has been slow, and twenty-one where the fast ones come down
   const wall = (x: number, z: number) => {
     for (let row = 0; row < 5; row++) for (let i = 0; i < 8; i++) {
       const k = CARTON.half
@@ -113,9 +115,10 @@ function build(site: Site) {
   }, { solid: true, floor: 'stone' })
   for (let i = 0; i < 9; i++) site.loose(TYRE, -11 + i * 2.6 + site.dice(), -85 + site.dice() * 3, { y: (i % 3) * 0.02 })
   const pins = (x: number, z: number, rows: number) => {
-    for (let row = 0; row < rows; row++) for (let i = 0; i <= row; i++) site.loose(PIN, x + (i - row / 2) * 2.3, z - row * 2)
+    for (let row = 0; row < rows; row++) for (let i = 0; i <= row; i++) site.loose(PIN, x + (i - row / 2) * 2.08, z - row * 1.8)
   }
-  pins(0, -102, 5)
+  pins(0, -100, 4)
+  pins(0, -107, 6)
 
   // ---- three ramps side by side, each higher than the last
   const hills = [[62, 9, 1.7, 3.2, gold], [76, 11, 3, 3.6, hex(0xffa22e)], [91, 13, 4.8, 4, red]] as const
