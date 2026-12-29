@@ -6,7 +6,7 @@ import type { Ghoul } from './bodies'
 import type { DeadwatchState } from './engine'
 import type { Point3 } from './map'
 import { BOARDS } from './office'
-import { FLIP_SEC } from './queue'
+import { CLAP_SEC, FLIP_SEC } from './queue'
 
 export interface Manner {
   /** 1 on the bench, 0 on his feet. */
@@ -18,8 +18,8 @@ export interface Manner {
   fold: number
   raise: number
   point: number
-  /** He claps, 0 to 1 is how far his hands are apart; null while he does not. */
-  clap?: number
+  /** He claps, his hands over his head and the ticket between his teeth: how far they are up, and how far apart, 0 to 1. */
+  clap?: { up: number; apart: number }
   /** Up before his turn, on the tips of his toes, the ticket before his face. */
   sly: number
 }
@@ -67,8 +67,8 @@ export function mannerOf(s: DeadwatchState, g: Ghoul, now: number): Manner | nul
   const sly = q.sly && s.ghouls.find((x) => x.id === q.sly!.id)
   const near = sly ? ease((4.5 - Math.hypot(sly.x - g.x, sly.z - g.z)) / 2) : 0
   const base: Manner = { seat, gaze: { at: paper, u: 0.25 + 0.35 * own }, sag: 0.25 + 0.3 * sigh + 0.75 * dozes, fold: 1, raise: 0, point: 0, sly: 0 }
-  const claps = during(now, q.caughtAt + 0.3 + lag, q.caughtAt + 1.9 + 0.5 * own)
-  if (claps > 0 && hurt <= 0) return { ...base, gaze: { at: eye, u: 0.8 * claps }, sag: 0, clap: claps * (0.5 + 0.5 * Math.sin(now * (15 + 6 * own) + 9 * own)) }
+  const claps = during(now, q.caughtAt + 0.25 + lag, q.caughtAt + CLAP_SEC + 0.5 * own)
+  if (claps > 0 && hurt <= 0) return { ...base, gaze: { at: eye, u: 0.8 * claps }, sag: 0, clap: { up: claps, apart: 0.5 + 0.5 * Math.sin(now * (15 + 5 * own) + 9 * own) } }
   if (hurt > 0) return { ...base, gaze: { at: eye, u: hurt }, sag: 0, fold: 1 - 0.8 * hurt, point: during(now - g.hitAt, 0.7, HURT_SEC - 0.2, 0.25, 0.4) }
   // Somebody walks about among them with a gun: one looks, and says nothing.
   const close = ease((2.7 - Math.hypot(eye.x - g.x, eye.z - g.z)) / 0.8)

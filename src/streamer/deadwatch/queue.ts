@@ -247,6 +247,8 @@ const LULL_SEC = 0.7
 
 /** Seconds after which somebody has seen him who jumps the queue, however far he got; and how near the windows he is seen at once. */
 const SEEN_SEC = 9
+/** So long they clap for whoever shot him in time, and nobody is called before they are done. */
+export const CLAP_SEC = 2.4
 const SEEN_Z = 9.6
 
 export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
@@ -264,7 +266,7 @@ export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]):
   }
   const call = q.calls[0]
   if (!call || q.sly || s.phase !== 'play') return
-  const quiet = s.ghouls.length === 0 && s.t >= Math.max(q.board.at + FLIP_SEC, s.killTimes.at(-1) ?? 0) + LULL_SEC
+  const quiet = s.ghouls.length === 0 && s.t >= Math.max(q.board.at + FLIP_SEC, s.killTimes.at(-1) ?? 0, q.caughtAt + CLAP_SEC - LULL_SEC) + LULL_SEC
   if (!quiet && (s.t < s.nextSpawnAt || s.ghouls.length + (call.kind === 'numbers' ? call.n : 2) > mostIn(hardness(s)))) return
   q.calls.shift()
   // A match's first two numbers come one at a time, however hard the round: whoever sees the board for the first time has to look for somebody.
@@ -308,7 +310,7 @@ function slyStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
     // Shot in time: they are called as they should be.
     q.sly = null
     q.caughtAt = s.t
-    s.nextSpawnAt = s.t + 2.2
+    s.nextSpawnAt = s.t + CLAP_SEC
     if (crowd > 2) q.calls.unshift({ kind: 'numbers', n: crowd - 2 })
     q.calls.unshift({ kind: 'numbers', n: Math.min(2, crowd) })
     tell(s, 'caught')

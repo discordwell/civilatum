@@ -70,6 +70,7 @@ export const SCENES = {
   bites: [[gran('Put that back!', 0)], [kid("It's eating the car.", 0)], [mom('Not again.', 0)]],
   handbag: [[gran('Shame on you!', 0)], [gran('And one for the lamp!', 0)], [gran('Do you want it again?', 0)]],
   nudge: [[kid("It's pushing us."), mom('Let it.', 0.3)], [gran('How kind.', 0.3)]],
+  shoved: [[gran('Thank you!', 0)], [mom('It is helping.', 0.2)], [kid('Dad, do it like that.', 0.3)], [mom('Say thank you.', 0.1), all('THANK YOU.')], [gran('Strong, for a cloud.', 0.3)]],
   kerb: [[mom('That was the pavement.', 0.2)]],
   field: [[mom('The road is over there.')], [gran('We never went on the grass.')]],
   heave: [[mom('Everybody push.', 0)], [gran('And lift.', 0)]],
@@ -96,6 +97,8 @@ export const SCENES = {
   'gran.off': [[kid("Where's Grandma?", 0.5), mom('On the roof, dear.', 0.4)]],
   'fog.left': [[mom('Left in three. Two.', 0)], [mom('And left again.', 0)], [mom('Left. The other one.', 0)], [mom('Gently left.', 0)]],
   'fog.right': [[mom('Right in three. Two.', 0)], [mom('Right again.', 0)], [mom('Now right.', 0)], [mom('A little right.', 0)]],
+  'fog.gone': [[kid("It's gone.", 0.1), mom('Do not look for it.', 0.3)], [gran('There was a road in there.', 0.2)], [kid('I can see my hand.', 0.2)]],
+  'fog.back': [[kid("It's back.", 0.1)], [mom('It forgot something.', 0.2)], [gran('Hello again.', 0.2)]],
   // ---- the other rounds
   piano: [[gran('It plays better on the left.')], [mom('Who is playing?'), gran('The road, dear.', 0.4)]],
   night: [[kid('I can only see lamp.')], [mom('Follow the lamp.')]],
@@ -112,7 +115,7 @@ export type Cause = keyof typeof SCENES
  * when nobody has anything better. */
 export const RANK: Partial<Record<Cause, number>> = Object.fromEntries(([
   [3, ['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'hears', 'leave', 'sneeze', 'bonk', 'heave']],
-  [2, ['need', 'need.dog', 'need.storm', 'need.late', 'hop', 'it', 'keep']],
+  [2, ['fog.gone', 'fog.back', 'shoved', 'need', 'need.dog', 'need.storm', 'need.late', 'hop', 'it', 'keep']],
   [1.5, ['oven', 'oven.off', 'hendersons', 'church', 'church.gone', 'back', 'back.dog', 'back.storm', 'wire', 'scenic']],
   [0.5, ['yet', 'cheese', 'cat']],
   [0, ['quiet', 'ears', 'piano', 'night', 'wedding', 'runs']],
@@ -123,5 +126,5 @@ export const FAST: ReadonlySet<Cause> = new Set(['need', 'need.dog', 'need.storm
 export const AGAIN: ReadonlySet<Cause> = new Set(['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'jump', 'hears', 'leave', 'heave', 'bonk'])
 /** So many seconds one can wait with it, where it is not the usual: then it has gone by. */
 export const WAITS: Partial<Record<Cause, number>> = {
-  need: 9, hendersons: 4.5, free: 2, 'need.dog': 9, 'need.storm': 9, hop: 1.5, save: 1.4, 'hendersons.wave': 1.6, landed: 2, near: 1.5, pole: 1.2, nudge: 2.5, field: 1.5, kerb: 1.5, 'oven.off': 7, 'lost.tv': 6, 'lost.lamp': 6, back: 6, it: 60, keep: 60,
+  need: 9, hendersons: 4.5, free: 2, 'need.dog': 9, 'need.storm': 9, hop: 1.5, save: 1.4, 'hendersons.wave': 1.6, landed: 2, near: 1.5, pole: 1.2, nudge: 2.5, shoved: 1.5, field: 1.5, kerb: 1.5, 'oven.off': 7, 'lost.tv': 6, 'lost.lamp': 6, back: 6, it: 60, keep: 60,
 }

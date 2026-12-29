@@ -3,8 +3,6 @@
 // in one goes on in the other. Until 2026-12-29 T said a ready-made line at once, and three strangers out of three typed
 // theirs after it, into the gun. That line stands there in grey now: T again, or Enter, says it. Where somebody waits for an
 // answer, or a sponsor for his line, T still says that at once.
-import { CALLOUT_LINES } from '../content/chat'
-import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
 import { askedNow } from '../sim/systems/happening'
 import { readToSay } from '../sim/systems/inbox'
@@ -12,7 +10,7 @@ import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { clamp } from '../sim/util'
-import { breakOff, cutTyped, happeningLine, nextCallout, sayKey, sayReadyMade, shoutLine, typedText, typing } from './say'
+import { breakOff, calloutsNow, cutTyped, happeningLine, nextCallout, offered, sayKey, sayOffered, sayReadyMade, shoutLine, typedText, typing, writeOffered } from './say'
 import { act, getState, onEvents } from './store'
 
 /** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
@@ -24,6 +22,12 @@ function readBy(ask: { id: number } | null): boolean {
   if (read.id !== ask.id) read = { id: ask.id, at: now }
   return now - read.at >= READ_MS
 }
+
+/**
+ * T answers the viewer who asks, now. His card in the tray shows a T then and at no other time: three strangers of 2026-12-29 pressed it on sight, a line opened
+ * instead, and the game stood still.
+ */
+export const tAnswers = (s: GameState): boolean => handsOnGame(s) !== null && !askedNow(s) && !openLine(s) && readBy(s.chat.ask)
 
 /** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
 export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
@@ -74,7 +78,7 @@ export const letUp = (e: { key: string }): void => {
 
 /** A name that waits for its shout-out: the ready-made line is theirs then. */
 let shout: { id: number; text: string } | null = null
-function shoutFor(s: GameState): string | null {
+export function shoutFor(s: GameState): string | null {
   const r = s.chat.rainbow
   if (!r) return null
   if (shout?.id !== r.id) shout = { id: r.id, text: shoutLine(r.name) }
@@ -84,7 +88,7 @@ function shoutFor(s: GameState): string | null {
 /** The ready-made line. */
 function ready(s: GameState): string {
   const game = handsOnGame(s) ?? 'gacha'
-  return happeningLine(s)?.text ?? shoutFor(s) ?? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x)))
+  return happeningLine(s)?.text ?? shoutFor(s) ?? nextCallout(calloutsNow(s, game))
 }
 
 export interface LineNow {
@@ -130,10 +134,23 @@ function sayNow(): boolean {
   return open
 }
 
+/**
+ * Alt+S or the button on the card, with his hands on a game that waits: the name's line stands open over his face, and any key writes it, as in the lesson.
+ * It had gone to the Say box, and the dead went on: two of three strangers were eaten over a shout-out (2026-12-29).
+ */
+export function openTheShout(): Action[] {
+  word = null
+  shouts = true
+  openedAt = performance.now()
+  return [{ type: 'stream/line', open: true }]
+}
+let shouts = false
+
 /** T in a game with nobody to answer. */
 export function openTheLine(): Action[] {
   const now = performance.now()
   if (now - saidAt < DEAF_MS) return []
+  shouts = false
   word = null
   openedAt = now
   return [{ type: 'stream/line', open: true }]
@@ -181,10 +198,15 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   }
   if (k.key === 'Enter') {
     if (k.repeat) return []
+    if (shouts && offered(s)) return sayOffered(s)
     return tapped || typedText().trim() === '' ? sayReady(s) : sayKey('Enter', s)
   }
   if (k.key === '=' || k.key === '-' || k.code === 'Backspace') return null
   if ([...k.key].length !== 1) return []
+  if (shouts && offered(s)) {
+    writeOffered()
+    return typing()
+  }
   if (!k.repeat) typesOn()
   const key = k.key.toLowerCase()
   const t = key === 't'

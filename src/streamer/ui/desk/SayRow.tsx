@@ -7,6 +7,9 @@
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
 import { SAY_TEXT } from '../../content/screens'
+import { handsOnGame } from '../../sim/systems/senses'
+import { keyCap } from '../KeyCap'
+import { tDoes } from '../line'
 import { MicBars } from '../live/MicBars'
 import { calloutLine, exchangeNow, offered as writesItself, shoutLapsed, useSayLine } from '../say'
 import { speaking } from '../senses/typed'
@@ -65,6 +68,8 @@ export function SayRow({ focused }: { focused: boolean }) {
   const unsaid = typed !== ''
   // The line is over his face, with its key.
   const elsewhere = v.line.open !== null
+  // Enter is the row's while it has the keys. In a game T goes on with what he has begun, and elsewhere the way back here does.
+  const key = focused ? SAY_TEXT.enter : !handsOnGame(s) ? keyCap('chat') : tDoes(s) === 'line' ? 'T' : null
   const answer = exchangeNow(s)
   const called = unsaid ? null : (calloutLine(s) ?? (answer?.done === null ? answer.says : null))
   const micOff = v.config.mic === 'off'
@@ -133,7 +138,14 @@ export function SayRow({ focused }: { focused: boolean }) {
           {shout.word}
         </b>
       ) : (
-        unsaid && !elsewhere && <kbd className="sm-key ready">{SAY_TEXT.enter}</kbd>
+        unsaid &&
+        !elsewhere &&
+        key && (
+          <span className="sm-say-key">
+            <kbd className={`sm-key${focused ? ' ready' : ''}`}>{key}</kbd>
+            {!focused && SAY_TEXT.goOn}
+          </span>
+        )
       )}
       {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>

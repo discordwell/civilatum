@@ -21,7 +21,10 @@ import type { Room } from './view'
 /** What it builds, by name. */
 export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
-  return f ? FEATURES[f].name : `claude ${t.id}`
+  if (!f) return `claude ${t.id}`
+  // Two of them on one thing: "Car" and "Car (2)", as a copy of a file is called. A stranger had two cards that both said Car (2026-12-29).
+  const before = s.agents.terminals.filter((o) => o.id < t.id && featureOf(s, o) === f).length
+  return `${FEATURES[f].name}${before ? ` (${before + 1})` : ''}`
 }
 /** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
 export const headName = (s: GameState, t: Terminal): string => (t.job || justDone(t) || !featureOf(s, t) ? '' : 'Next: ') + jobName(s, t)
@@ -89,7 +92,8 @@ export function Left({ s, t }: { s: GameState; t: Terminal }) {
   const state = termState(s, t)
   if (!t.job) return justDone(t) ? <em className="ok">✓</em> : null
   if (state === 'paused') return <em className="held">Paused</em>
-  if (state === 'money') return <em className="held">No money</em>
+  // With $681 in hand and "No money" on three cards a stranger did not know what they were waiting for (2026-12-29).
+  if (state === 'money') return <em className="held">{t.job.needs ? `Needs ${fmtMoney(t.job.needs)}` : 'No money'}</em>
   return <em>{Math.max(1, Math.ceil(jobLeft(s, t.job)))} s</em>
 }
 

@@ -32,6 +32,19 @@ function nowOf(t: Terminal): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** So much of it stands there at once, for so many seconds. A long report comes sentence by sentence: "I kept the trash." was behind three dots. */
+const PART = { chars: 46, sec: 3.6 }
+function partNow(text: string, sec: number): string {
+  if (text.length <= PART.chars) return text
+  const parts: string[] = []
+  for (const x of text.split(/(?<=[.!?]) /)) {
+    const last = parts.at(-1)
+    if (last && last.length + 1 + x.length <= PART.chars) parts[parts.length - 1] = `${last} ${x}`
+    else parts.push(x)
+  }
+  return parts[Math.floor(sec / PART.sec) % parts.length]!
+}
+
 const KEEP = 30
 
 interface Props {
@@ -110,7 +123,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
-        {flash?.line ?? nowOf(t)}
+        {flash?.line ?? partNow(nowOf(t), s.clock.sec)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       {slip && <Slip slip={slip} most={1.2 * t32} />}

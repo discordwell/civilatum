@@ -2,7 +2,7 @@
 // (user, 2026-12-14) "This is you": the cartoon wearing the player's expression. The player's video is never drawn.
 import type { CSSProperties } from 'react'
 import { onAir } from '../../../sim/systems/desk'
-import { LIGHTS } from '../../../sim/systems/lights'
+import { heldFace } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
@@ -55,11 +55,14 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
   )
 }
 
+/** A line of more letters than this is long. */
+const LONG_LINE = 50
+
 /** The line that T opened: his own words as he types them, or the ready-made ones in grey. */
 function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) {
   const at = name && ready ? ready.indexOf(name) : -1
   return (
-    <span className={`sm-line${picked ? ' picked' : ''}`} data-line>
+    <span className={`sm-line${picked ? ' picked' : ''}${typed.length > LONG_LINE ? ' long' : ''}`} data-line>
       <span>
         {typed}
         {!picked && <i className="sm-caret" />}
@@ -192,7 +195,8 @@ function about(s: GameState): string | null {
 const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '–' } } as const
 
 /**
- * The face a light wants, large, with what is left of it; lit when yours is the one. Over your head at the stream's top,
+ * The face a light wants, large, and a ring that fills while yours is the one: full, it is nailed. It had shown the seconds left, and a stranger who held her face
+ * waited for it to fill (2026-12-29). Over your head at the stream's top,
  * or worn on your chest where something else has the top. `over` is your face on the stream.
  */
 export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn?: boolean }) {
@@ -200,15 +204,15 @@ export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn
   if (!l || l.cue === 'lesson') return null
   const w = WANTS[l.feeling], why = about(s)
   const at = over && ({ '--mid': `${over.x + over.w / 2}px`, '--over': `${over.w}px` } as CSSProperties)
-  const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
+  const held = heldFace(l), nailed = held >= 1
   return (
-    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}`} style={at} role="status" data-mood={l.feeling}>
-      <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
+    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}${nailed ? ' nailed' : ''}`} style={at} role="status" data-mood={l.feeling}>
+      <i className="sm-ring" style={{ '--left': held.toFixed(3) } as CSSProperties} />
       <span>
-        {l.face === 'right' ? 'HOLD IT' : w.word}
+        {nailed ? 'NAILED IT' : l.face === 'right' ? 'HOLD IT' : w.word}
         {why && <small>{why}</small>}
       </span>
-      {l.face !== 'right' && <kbd className="sm-cap">{w.key}</kbd>}
+      {l.face !== 'right' && !nailed && <kbd className="sm-cap">{w.key}</kbd>}
     </div>
   )
 }

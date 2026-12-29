@@ -620,6 +620,12 @@
   vertical-align: -0.2em;
   background: var(--sm-text);
 }
+.sm-say-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
 .sm-say .sm-key.ready {
   color: #0b1a1e;
   background: var(--sm-good);

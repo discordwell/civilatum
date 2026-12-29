@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { BUGS, FEATURES, buildOfTier } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
-import { lineAt, stampTimes } from '../../../sim/systems/build'
+import { lineAt, onlyWon, stampTimes } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { cue } from '../../audio/engine'
@@ -21,6 +21,7 @@ interface Stamp {
 const stampsFor = (r: TestResult): Stamp[] => [
   ...r.stamped.map((f) => ({ word: T.tested, name: FEATURES[f].name, ink: 'good' as const })),
   ...r.found.map((b) => ({ word: r.back.includes(b) ? T.back : T.bug, name: BUGS[b].name, ink: 'bug' as const })),
+  ...(onlyWon(r) ? [{ word: T.won, name: buildOfTier(r.tier).title, ink: 'good' as const }] : []),
   ...(r.ships ? [{ word: T.ships, name: buildOfTier(r.tier).title, ink: 'gold' as const }] : []),
 ]
 
@@ -150,10 +151,10 @@ export function Stamps({ s, r, off }: { s: GameState; r: TestResult; off: boolea
     }
   })
   const { features } = buildOfTier(r.tier)
-  const falling = r.stamped.length - down.filter((x) => x.ink === 'good').length
+  const falling = Math.max(0, r.stamped.length - down.filter((x) => x.ink === 'good').length)
   const tested = features.filter((f) => s.build.features[f].stamped).length - falling
   const room = roomFor(s)
-  const places = r.stamped.length + r.found.length
+  const places = Math.max(1, r.stamped.length + r.found.length)
   return (
     <div className={`rb-stamps${off ? ' off' : ''}`} ref={ref} role="status">
       {features.length > 0 && (

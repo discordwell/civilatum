@@ -57,6 +57,7 @@ export const PLAYTEST_TEXT = {
   tested: 'Works',
   bug: 'Bug',
   back: "It's back", // a fix that did not hold, reported again
+  won: 'Won', // he got to the end of a game that has nothing left to test
   ships: 'Ship it', // over them all, when nothing is left to test in the whole game
   // The line, after the last stamp: '2 working, 1 bug found, 1 got away'.
   result: {
@@ -78,7 +79,9 @@ export const PLAYTEST_TEXT = {
     fuel: 'Out of gas, {progress}',
     quit: 'Stopped, {progress}',
     held: '\u201c{bug}\u201d is in the way. Fix it first.', // a bug that holds the car for good
-    goal: 'You made it. Nothing new to test.',
+    goal: 'You made it.',
+    fell: '{n} falls. It counts.',
+    fellOne: 'One fall. It counts.',
   },
   progress: {
     none: '',
@@ -225,6 +228,7 @@ export const MAIL_TEXT = {
 export const SAY_TEXT = {
   empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
+  goOn: 'finish it', // begun over a game, and his hands are back there: beside the T
   anyKey: 'any key', // day 1's names write themselves
 } as const
 

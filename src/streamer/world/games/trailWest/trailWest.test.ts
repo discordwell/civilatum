@@ -66,3 +66,27 @@ test.each([1, 4])('update %i: whoever holds W and calls slowly gets everybody, a
     expect(r.tower.length, `one call every ${every} ticks`).toBe(herd + 1)
   }
 })
+
+// A stranger stood at WEST 103 for 22 seconds while the man sold barrels: W did nothing, and nothing said that only Escape did (2026-12-29).
+test('the man who sells the same every second stops nobody for long, and shuts his shop once he is reported', () => {
+  const w = buildNow(game.maps!(0))
+  const begin = (): { s: State; r: Run } => {
+    const s = create(w, { ride: 'wagon', seed: 3, bugs: ['stopEverySecond'] })
+    return { s, r: (s.game = game.begin(s, w, 0)) as Run }
+  }
+  const a = begin()
+  let [still, most] = [0, 0]
+  for (let i = 0; i < 3600 && a.r.now === 'road'; i++) {
+    tick(w, a.s, { drive: 1 })
+    still = a.r.goods && Math.abs(a.s.ride.v) < 0.5 ? still + 1 : 0
+    most = Math.max(most, still)
+  }
+  expect(most / 60).toBeLessThan(9)
+  expect(a.r.spilt?.n).toBeGreaterThan(8)
+  const b = begin()
+  for (let i = 0; i < 3600 && (b.r.goods?.n ?? 0) < 6; i++) tick(w, b.s, { drive: 1 })
+  expect(b.r.goods?.n).toBe(6)
+  b.s.bugs = []
+  for (let i = 0; i < 90; i++) tick(w, b.s, { drive: 1 })
+  expect(b.r.goods?.n).toBe(1)
+})

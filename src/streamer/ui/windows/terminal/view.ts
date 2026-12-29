@@ -163,6 +163,8 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   const answers = ask !== null && (k.key === '1' || k.key === '2' || (k.key === '3' && ask.third === true))
   if (!answers && k.key !== 'Enter' && !typesText(k.key)) return null
   if (k.repeat) return []
+  // Where any key writes, Enter does too, until there is enough to send. It had done nothing, and said nothing (a stranger, 2026-12-29).
+  if (k.key === 'Enter' && mode === 'mash' && keysToSend(t.prompt) > 0 && (!t.job || t.prompt.kind === 'steer')) return [{ type: 'agents/mash', term, keys: 1 }]
   // Shouted down with all its letters, a wrong turn needs him no more.
   if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
   if (answers) {

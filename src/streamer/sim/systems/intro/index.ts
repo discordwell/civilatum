@@ -49,6 +49,13 @@ export const allLearned = (s: GameState): boolean => s.intro.learned.length >= L
 /** Everything is learned and said: the rest of day 1 is a stream like any other. */
 export const lessonsOver = (s: GameState): boolean => allLearned(s) && s.clock.sec >= (s.intro.nextAt ?? 0)
 
+/**
+ * One is up or about to be, over a game he plays: until it is learned no wave comes, or the match would be torn away as the first of
+ * them climb in.
+ */
+export const lessonDue = (s: GameState): boolean =>
+  dayOne(s) && s.intro.learned.length > 0 && !allLearned(s) && (s.intro.upAt !== null || s.intro.nextAt !== null)
+
 /** A lesson has only just come up, over whatever his hands were at in the game. */
 export function lessonDeaf(s: GameState): boolean {
   const lesson = lessonOf(s)
@@ -93,13 +100,19 @@ function learn(s: GameState, lesson: Lesson): void {
   if (lesson !== 'game') handBack(s)
 }
 
-/** The game the lesson interrupted has the keys again, and plays once it is counted in. */
+/**
+ * The game the lesson interrupted has the keys again, and plays once it is counted in. Between two waves the match counts by
+ * itself.
+ */
 function handBack(s: GameState): void {
   const game = shownOn(s.desk).find(isGamePane)
   s.intro.holds = false
   if (!game) return
   giveKeys(s, game)
-  s.intro.playsAt = s.clock.sec + INTRO.countInSec
+  // So it does before a match that begins anew: after a won one 2, 1 stood over the picture, and then ROUND 1 IN 4.
+  const phase = game === 'deadwatch' ? s.deadwatch.last?.phase : undefined
+  const between = phase === 'over' || phase === 'intro'
+  s.intro.playsAt = s.clock.sec + (between ? 0 : INTRO.countInSec)
 }
 
 /**

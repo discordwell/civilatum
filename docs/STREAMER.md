@@ -80,7 +80,8 @@ balls and a quarter of a minute, once they are down; after 40 seconds for somebo
 you type or a light is on. The first half second a lesson takes no key. For the faces, yours fills the stream and chat
 says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
 box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
-the faces from where a match begins. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
+the faces from where a match begins. No wave comes while a lesson is due, however long he types before it: the next is counted in
+on the scoreboard after it, from three. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
 down, nobody comes from behind, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
 mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match you have just been
 handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and the day has 30 seconds
@@ -531,7 +532,7 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 - Nobody does anything before his number is up. Whoever is shot while he sits points at the board ("NOT YET"), it goes into his file ("NOTED"), and when
   his number comes he gets up and falls over.
 - NO RUNNING: the quick ones walk, very fast. STAFF ONLY: the door beside window 5 is open and none of them ever uses it; you may.
-- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they clap; if he
+- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they all clap, their tickets between their teeth; if he
   gets to the front they have all seen it, and some get up as well. Then the board calls Z01, and nobody gets up, and the plant in the corner
   hops. It is dead as well, and has a shotgun in its pot. The third calls everybody with a letter, and then the lunch break is over: all
   five shutters go up, and the colleagues come back from the canteen behind you, with their mugs.
@@ -540,8 +541,11 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 
 **The baths.** From day 6 on it stops there as well (`deadwatch/baths.ts`, `swim.ts`). They have come to swim their lengths, in caps, up and down
 five lanes, and take no notice of you. On a spring over each head stands how many he still has to do, and with the last one it is orange. So the
-number and the way he swims say who gets out next, and at which end; and one can shoot him before. In a match's last round there is a whistle, and
-everybody gets out at once. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+number and the way he swims say who gets out next, and at which end; and one can shoot him before: he goes under, and then his legs come up. In a
+match's last round the pool fills until as many swim as the lanes hold and one of them is past the middle. Then there is a whistle, every number is
+0, and everybody climbs out at once over the edge that is nearest. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+A loss there is danced on the edge of the pool in bathing suits, and in it upside down. After a win in the office or the baths Dot's tram
+stands at that stop, with everybody from there in its windows: she takes them home.
 
 In the office, what each of them does with himself, where forty heads turn and what their hands do, is worked out in `deadwatch/manner.ts` and only drawn by the look.
 
@@ -708,23 +712,24 @@ moves the cartoon and your mood sets its face. With the camera off, the face key
 between them it lives by itself: eyes on what has your keys, a flinch at a hit, a small smile at a kill, all of which chat
 takes for a neutral face. Your video is never drawn.
 
-**What you wear.** From day 3 on, up to three times a day, when nothing else wants you, a thing comes by itself and sits down on you
-with a paper tag: **Free trial**, its price, Alt+B. Within seconds it does what it is for. One press, or a click on the tag, keeps
-it for the run; after 40 seconds with your hands free it goes. The order is the same in every run, and what you let go comes back
-once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
+**What you wear.** From day 3 on, up to three times a day, a thing comes by itself and sits down on you with a paper tag: **Free
+trial**, its price, Alt+B. It waits for a quiet moment, and after 40 seconds without one comes while you play. Within seconds it does
+what it is for. One press, or a click on the tag, keeps it for the run; after 40 seconds with your hands free it goes. The tag hangs
+beside the thing, and says so when the price would leave Claude next to nothing. The order is the same in every run, and what you
+let go comes back once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
 picture, and the receipts name it. Each listens to one thing only:
 
 | Thing | What it does |
 |---|---|
-| Parrot | Says your last two words again, three seconds later, higher. When something goes wrong it says something bold you said a while ago. |
-| Propeller hat | Turns with chat's interest. Over 80 it takes you with it. |
+| Parrot | Says your last two words again, three seconds later, higher; three or four where two say nothing (SURE OF IT). When something goes wrong it says something bold you said a while ago, to the end of the thought. |
+| Propeller hat | Turns with chat's interest. Over 80 it takes you with it, but not under a light, whose word is right over you. |
 | Very small violin | A cricket plays it for whatever goes wrong, longer for what is worse. |
 | Gong | Sounds when somebody gives $1,000 or more, harder for more. Now and then somebody pays to hear it again. |
 | Goldfish | Watches the stream: follows the ball, hides in his castle while the dead are in, jumps for what goes right. |
-| Very small horse | Walks up one side of you and down the other every two minutes. Chat has one word for it. |
+| Very small horse | Walks up one side of you and down the other every two minutes. Chat has one word for it. Whoever has all ten things is offered another horse, for twice the price of the last, and they walk in a row. |
 | Neon sign | Your name, and more of its letters go out each day for four days, until it says something else. Chat calls you that. |
 | Lava lamp | Streams all night, and the people who watched it paid by morning. Leave your hands still and you look at it too. |
-| Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk and it falls over. |
+| Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk, make a face or a light wants one: then it falls over. |
 | Fog machine | Makes an entrance of what you put on the stream: the duller the thing, the greater the entrance. |
 
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
@@ -851,7 +856,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there: the Say box's line
 opens over your face (`ui/line.ts`), what you type goes there and not into the game, and Enter says it. Whatever comes in
-between, what you have typed is still there. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
+between, a click on the game too, what you have typed is still there, and the row under chat shows it with the key that goes on
+with it. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
 stop where they are, fold their hands and look at you, mouth open, in a playtest the mouse looks round, and chat has things to say
 about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
 wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. A sentence may begin

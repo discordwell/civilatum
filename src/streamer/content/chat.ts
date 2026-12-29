@@ -4174,7 +4174,11 @@ export const PLAIN_WORDS: readonly string[] =
   wants wasnt wasted watch watched watching week weeks weird well went were werent weve what whatever whats when where
   wheres whether which while whole whos whose wild will wish with within without woah wont word words work worked
   working works world worry worse worst worth would wouldnt write writing wrong yall yeah year years yesterday youll
-  your youre yours yourself youtube youve`
+  your youre yours yourself youtube youve
+  although begin besides blew break breaking bunch carried carry case cried draw drawn drew drop drove dug dunno false
+  flew forgave fought froze grew held herself hid himself hurried ill large lemme married middle neither nope often
+  paid part perhaps rose said sell sent shook short sorta spoke spoken stole stood swore taste themselves threw toward
+  towards trouble understood woke wore worried wrote young`
     .split(/\s+/)
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -4644,6 +4648,12 @@ export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', re
     'jackpot? JACKPOT??',
     'little bet, nothing crazy',
   ],
+}
+
+/** The same while the scene of a match that has just ended plays: "BEHIND me" is no line for whoever dances. */
+export const CALLOUT_ENDED: Readonly<Record<'won' | 'lost', readonly string[]>> = {
+  won: ['that is ME dancing', 'WHO taught me that', 'I cannot stop. HELP', 'sixty three and LOOK at me', 'nobody clip this. CLIP IT', 'my hip. MY HIP'],
+  lost: ['that one did not COUNT', 'I LET them win', 'he was lying DOWN', 'okay who opened the window', 'I had lag. in my LEGS', 'again. AGAIN'],
 }
 
 /** What xQc shouts when the face keys react (= grin, - rage): the Say row shows it for a moment. */

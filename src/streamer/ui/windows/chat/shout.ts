@@ -4,8 +4,10 @@
 // (play-first10: Alt+S after the name left did nothing at all, or seemed to work).
 import { CHAT } from '../../../sim/systems/chat'
 import { isGamePane } from '../../../sim/systems/desk'
+import { handsOnGame } from '../../../sim/systems/senses'
 import type { Action, GameState } from '../../../sim/types'
 import { altCap } from '../../KeyCap'
+import { openTheShout, shoutFor } from '../../line'
 import { prefillSay, shoutLine } from '../../say'
 import { onEvents } from '../../store'
 import { toast } from '../../toasts'
@@ -37,6 +39,13 @@ export function shoutOut(s: GameState): Action[] | null {
   if (!r) {
     toast({ ...noShoutOut(s), tone: 'bad' })
     return []
+  }
+  // A game that waits for his words has them over his face, and keeps his hands.
+  const game = handsOnGame(s)
+  const line = game === 'deadwatch' || game === 'roblox' ? shoutFor(s) : null
+  if (line) {
+    prefillSay(line, r.name)
+    return [{ type: 'chat/select', id: r.id }, ...openTheShout()]
   }
   const { focus } = s.desk
   if (isGamePane(focus)) prefillSay(shoutLine(r.name), r.name, focus)

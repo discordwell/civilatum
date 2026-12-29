@@ -2,7 +2,7 @@
 // made of, and what of it moves.
 import type { Ghoul } from '../bodies'
 import type { Frame } from '../look'
-import type { Ground } from '../map'
+import type { Ground, Point3 } from '../map'
 import type { Quads } from './gl'
 import type { Parts, Print, RGB } from './kit'
 
@@ -23,6 +23,8 @@ export interface Site {
   floor: string
   station(q: Quads): void
   air(q: Quads): void
+  /** What one plays by here, facing north or south: no word of the HUD lies over it. */
+  reads?: { at: Point3; w: number; h: number }
   /** Whatever moves here and is nobody. */
   moving?(b: Parts, f: Frame): void
   /** Draws whoever is not like the others: true if he was one. */

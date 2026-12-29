@@ -7,7 +7,7 @@ import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSoli
 import { pole, poleSolid } from '../../places/exit/wires'
 import { board, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop } from '../../types'
-import { at as wayAt, beside, clear, FROM } from './way'
+import { at as wayAt, beside, clear, FROM, GAP } from './way'
 
 /** Where Mom pulls the handbrake: the car stands under the canopy. */
 export const STOP = 690
@@ -115,7 +115,9 @@ export const desert: Place = {
     const v = here(FROM.climb + 128, 8.4, 0, -0.5)
     const view = board('VIEW →', 'wood', { post: 1.6 })
     site.put(view, v.o[0], v.o[2], { yaw: wayAt(FROM.climb + 128).yaw + Math.PI })
-    for (const [w, off, text, seed] of [[FROM.desert + 62, -16, 'NO GAS FOR 200 m', 2], [FROM.climb + 14, 14, 'YOU ARE LEAVING', 5]] as const) {
+    // How far it is to where they are going, by its name. A stranger drove for minutes and did not know (2026-12-29).
+    const there = [1100, 900, 600, 300].map((m, i) => [1500 - m, [13, 14, 13, 14][i]!, `THERE ${m} m`, 11 + i] as const)
+    for (const [w, off, text, seed] of [[FROM.desert + 62, -16, 'NO GAS FOR 200 m', 2], [FROM.climb + 14, 14, 'YOU ARE LEAVING', 5], ...there, [GAP.from - 44, 11, 'THERE: OTHER SIDE', 17]] as const) {
       const f = here(w, off)
       site.draw((s) => billboard(s, { ...f, o: ground(site, f.o) }, text, seed), { solid: true, seen: 400 })
     }

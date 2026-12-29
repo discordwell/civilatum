@@ -3,11 +3,12 @@
 // after T and it reloaded the gun.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
+import { AGENTS } from '../sim/systems/agents'
 import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
-import { goesOn, letUp } from './line'
+import { backToTheGame, goesOn, letUp } from './line'
 import { typedText } from './say'
 import { act, getState, loadState, onEvents } from './store'
 import { shoutOut } from './windows/chat/shout'
@@ -120,6 +121,17 @@ it('what is begun in the line is still there when the keys went elsewhere in bet
   press('Escape')
 })
 
+// Regression (a tester, 2026-12-29): Enter said them, and the line stood open again, with the game still waiting for him.
+it('what a click on the game has interrupted is said by T and Enter, and the game has its keys again', () => {
+  const s = atDeadwatch()
+  press('t', ...'wait for')
+  backToTheGame(s).forEach(act)
+  expect([gameWaits(s), typedText(), press('w')]).toEqual([false, 'wait for', false])
+  press('t', 'Enter')
+  for (let i = 0; i < 20; i++) step(s)
+  expect([said, gameWaits(s), typedText(), press('w')]).toEqual([['his own'], false, '', false])
+})
+
 // Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.
 it('midnight lets him finish the line he is typing, and pays nothing for it', () => {
   const s = atDeadwatch()
@@ -147,4 +159,16 @@ it('a shout-out gives the keys back to the game that lent them, and to nobody wh
   expect(named('deadwatch')).toBe('deadwatch')
   expect(named('chat')).toBe('chat')
   expect(said).toEqual(['to quietwaffle', 'to quietwaffle'])
+})
+
+// Regression (a stranger, 2026-12-29): with the keys at a crashed Claude she typed I MADE YOU WITH MY OWN HANDS CLAUDE, and it went nowhere.
+it('what is typed at a crashed Claude is said', () => {
+  const s = atDeadwatch()
+  dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+  s.agents.terminals[0]!.scene = { kind: 'crash', pick: 0, left: AGENTS.sceneSec }
+  press('w')
+  expect(s.desk.focus, 'the letter he was at when it came').toBe('term:1')
+  s.agents.terminals[0]!.scene.left -= 3
+  press('w', 'h', 'y', 'Enter')
+  expect(said).toEqual(['his own'])
 })

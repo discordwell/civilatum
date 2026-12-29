@@ -29,6 +29,7 @@ export function fill(text: string, m: Mail): string {
     viewers: fmtInt(v.viewers),
     spentYesterday: fmtMoney(v.spentYesterday),
     silentYesterday: String(v.silentYesterday),
+    silentBefore: String(v.silentBefore),
     inboxSec: String(v.inboxSec),
     pay: fmtMoney(v.pay),
   }
