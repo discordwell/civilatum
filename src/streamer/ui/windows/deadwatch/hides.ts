@@ -1,5 +1,6 @@
 // One of the dead stands at him, and his own face on the stream stands before it: the last of a wave ate a stranger there from 85 to 16, and all she saw of him was a
-// red sleeve (2026-12-29). His face is thin then.
+// red sleeve. Or the green thing he has to reach does (both 2026-12-29). His face is thin then.
+import { aimNow } from '../../../builds/aim'
 import { fovFor } from '../../../deadwatch/look'
 import type { GameState } from '../../../sim/types'
 import { faceBig, faceBox, faceCut, slots } from '../../desk/stream'
@@ -8,6 +9,14 @@ import { matchNow } from './now'
 /** So near he is a danger, in metres; and so far to the side one still sees him at all, in radians. */
 const NEAR = 4.5
 const ASIDE = 1.2
+
+/** In the game he plays: what he is on his way to is behind his face. */
+export function hidesAim(s: GameState): boolean {
+  const to = aimNow(), slot = slots(s).find((x) => x.pane === 'roblox')
+  if (!to || !slot || !s.build.playtest || !faceCut(s) || faceBig(s)) return false
+  const face = faceBox(s), x = slot.x + to.x - face.x, y = to.y - face.y
+  return x > 0 && x < face.w && y > 0 && y < face.h
+}
 
 export function hidesOne(s: GameState): boolean {
   const m = matchNow()

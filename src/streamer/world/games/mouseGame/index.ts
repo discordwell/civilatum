@@ -79,6 +79,7 @@ export const mouseGame: Game<Rules> = {
   },
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
+  aims: (r, s) => r.greens.find((g) => !g.faint && Math.hypot(g.at[0] - s.ride.at[0], g.at[2] - s.ride.at[2]) < 40)?.at ?? null,
   goal: (r) => ({ ...roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }, done: !!r.won }),
   eye(r, s, w, own, shape = 16 / 9) {
     const { start } = w.map

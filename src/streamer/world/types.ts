@@ -781,6 +781,8 @@ export interface Game<R = unknown> {
   key?(r: R, key: string, s: State, w: World): void
   /** Something of its own is open that Esc shuts: then `key` gets it. Else Esc ends the playtest. */
   esc?(r: R, s: State): boolean
+  /** What he is on his way to, once it is near: the streamer's face goes thin where it stands before that. */
+  aims?(r: R, s: State): V3 | null
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
   /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
