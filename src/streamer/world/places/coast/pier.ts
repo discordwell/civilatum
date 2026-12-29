@@ -1,7 +1,7 @@
 import { box, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line } from '../../../roll/props/kit'
 import { STUFF, type Prop, type Site } from '../../types'
-import { DOCK, HOLES, ON, WAY, dockY } from './plan'
+import { DOCK, HOLES, ON, WAY, dockY, wideAt } from './plan'
 
 // The boards through the sand and the pier at their end: faded wood, and here and there some of it is missing.
 
@@ -37,7 +37,7 @@ const inHole = (z: number): boolean => HOLES.some(([from, to]) => z < from && z 
 
 /** All of the pier that is wood. It stands in the axes of the map. */
 export function pier(site: Site): void {
-  const slope = Math.atan((DOCK.y - 0.55) / (DOCK.foot - DOCK.top))
+  const slope = Math.atan((DOCK.y - DOCK.low) / (DOCK.foot - DOCK.top))
   /** Lying across the way at this z: its x goes up the pier, its z across it. */
   const lies = (x: number, z: number, y: number, twist = 0): Frame => turned([x, y, z], Math.PI / 2 + twist, 0, z > DOCK.top ? slope : 0)
   const plank = (s: Sink, x: number, z: number, y: number, half: number, k: number): void => {
@@ -48,7 +48,7 @@ export function pier(site: Site): void {
     let k = 0
     for (let z = DOCK.foot - 0.4; z > DOCK.deck + 0.2; z -= 0.82, k++) {
       const y = dockY(z)!
-      if (!inHole(z - 0.3) && !inHole(z + 0.3)) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.05, z, y, DOCK.half + ((k * 7) % 4) * 0.05, k)
+      if (!inHole(z - 0.3) && !inHole(z + 0.3)) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.05, z, y, wideAt(z) + ((k * 7) % 4) * 0.05, k)
     }
     for (let z = DOCK.deck - 0.35; z > DOCK.end; z -= 0.82, k++) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.06, z, DOCK.y, DOCK.wide + ((k * 7) % 4) * 0.08, k)
     // Over the last hole one plank is left, along its left edge.
@@ -62,9 +62,9 @@ export function pier(site: Site): void {
       const long = Math.hypot(b[1] - a[1], b[2] - a[2]) / 2
       block(s, turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], Math.PI / 2, 0, Math.atan2(b[1] - a[1], a[2] - b[2])), [long, thick, half], c, 0.03, STUFF.wood)
     }
-    const parts = [DOCK.foot, DOCK.top, -275, -287, -298, DOCK.deck - 0.4]
+    const parts = [DOCK.rails, DOCK.top, -275, -287, -298, DOCK.deck - 0.4]
     for (let i = 1; i < parts.length; i++) beam(top(parts[i - 1]!), top(parts[i]!), 0.2, 0.06, i % 2 ? PALE : WOOD)
-    for (let z = DOCK.foot - 0.3; z > DOCK.deck; z -= 3.55) {
+    for (let z = DOCK.rails - 0.2; z > DOCK.deck; z -= 3.55) {
       const [x, y] = [DOCK.x + DOCK.half + 0.12, dockY(z)!]
       block(s, { ...FLAT, o: [x, y + 0.38, z] }, [0.1, 0.56, 0.1], OLD, 0.03, STUFF.wood)
     }
