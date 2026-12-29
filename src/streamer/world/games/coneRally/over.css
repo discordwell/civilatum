@@ -9,9 +9,14 @@
 @keyframes rally-pop { from { transform: scale(1.45) rotate(-5deg) } }
 .rally-back { position: absolute; left: 50%; top: 26%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
   clip-path: polygon(1% 0, 100% 2%, 98.6% 30%, 99.8% 62%, 98.8% 100%, 0 98%, 1.2% 66%, 0.2% 32%) }
+.rally-keys { position: absolute; left: 36cqw; bottom: 7cqh; display: flex; gap: calc(var(--h) * 0.8); translate: -50% 0 }
+.rally-keys kbd { padding: calc(var(--h) * 0.55) calc(var(--h) * 0.75) calc(var(--h) * 0.1); background: #fff5d7; border: calc(var(--h) * 0.14) solid #302035; border-bottom-width: calc(var(--h) * 0.42);
+  border-radius: calc(var(--h) * 0.5); animation: rally-press 0.7s ease-in-out infinite alternate }
+.rally-keys kbd + kbd { animation-delay: -0.7s }
+@keyframes rally-press { to { transform: translateY(calc(var(--h) * 0.28)); border-bottom-width: calc(var(--h) * 0.14) } }
 .rally-wipe { position: absolute; left: 50%; bottom: -12%; width: max(190cqw, 290cqh); margin-left: calc(max(190cqw, 290cqh) / -2) }
 .rally-wipe > .rally-cone { width: 100%; display: block }
-.rally-pause { position: absolute; inset: 0; display: grid; place-items: end center; padding: 0; border: 0; background: rgb(16 30 74 / 0.28); cursor: pointer; pointer-events: auto }
+.rally-over .rally-pause, .rally-over .rally-pause:hover { position: absolute; inset: 0; display: grid; place-items: end center; padding: 0; border: 0; background: rgb(16 30 74 / 0.28); cursor: pointer; pointer-events: auto }
 .rally-pause > .rally-cone { height: 92cqh; margin-bottom: -4cqh; animation: rally-down 0.26s cubic-bezier(0.3, 1.5, 0.6, 1) }
 @keyframes rally-down { from { transform: translateY(-110%) } }
 .rally-result { position: absolute; left: 2.4cqw; bottom: 4cqh; display: grid; gap: calc(var(--h) * 0.4) }

@@ -4,6 +4,7 @@ import { DT } from '../../ride/carbody'
 import { angles, G } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Car, State, V3, World } from '../../types'
+import { spare, throwCone } from './cones'
 import { gap, pointAt, yawAt } from './course'
 import { trackFor, type Track } from './cups'
 import { KINDS, type Who } from './ducks'
@@ -19,15 +20,15 @@ const TIP = {
   /** Ticks he is stuck at most, and at least; and how long a duck waits for company. */
   most: 54, packs: 100, least: 26, waits: 62, ever: 130,
   /** Out again: ticks from one to the next, m/s, and how much more for each that was in it. */
-  apart: 5, fast: 23, more: 0.8, top: 27,
+  apart: 5, fast: 22.5, more: 0.6, top: 25.5,
   /** What he has over them, so that he flies past them and they past the picture. */
-  his: 1.5,
+  his: 1.2,
 }
 
 /** Where each is pressed to: round the axis from the floor, and metres before the end. He has the floor. */
 const PLACES: readonly (readonly [angle: number, back: number])[] = [[1.05, 1.9], [-1.05, 2.2], [2.0, 2.6], [-2.05, 2.9], [-0.35, 5.6]]
 /** Out of each of these they fly into a lane of their own, metres to the right, and some slower and higher: so nobody is hidden behind him. */
-const FANS: readonly (readonly [lane: number, slower: number])[] = [[5.6, 0], [-5.6, 0.8], [5, 4.4], [-5, 3.2], [-1.5, 6]]
+const FANS: readonly (readonly [lane: number, slower: number])[] = [[5.6, 0], [-5.6, 0.5], [5.2, 2.4], [-5.2, 1.8], [-1.5, 3]]
 /** How high the axis of the cone lies over its floor there, and how far from it the wall is. */
 const AXIS = 1.55, WALL = 3.75
 
@@ -43,7 +44,6 @@ function everybody(r: Rally, s: State): One[] {
 export function stepTip(r: Rally, s: State, w: World): void {
   const t = trackFor(w), all = everybody(r, s)
   const c = r.cork
-  const goes = (o: One) => { say(s, 'pop', 1, o.car.at, 0.3, o.who) }
 
   for (const o of all) {
     const left = gap(t, o.s, t.tip)
@@ -55,7 +55,7 @@ export function stepTip(r: Rally, s: State, w: World): void {
       if (!comes.length || c) {
         if (left < 2) {
           r.out[o.who] = s.tick
-          goes(o)
+          say(s, 'pop', 1, o.car.at, 0.3, 'plop')
         }
         continue
       }
@@ -70,7 +70,8 @@ export function stepTip(r: Rally, s: State, w: World): void {
 function enter(c: Cork, o: One, s: State, t: Track) {
   const place = o.who === HIM ? -1 : c.in.filter((i) => i.who !== HIM).length
   const left = Math.max(1, gap(t, o.s, t.tip))
-  c.in.push({ who: o.who, place, tick: s.tick, from: { at: o.car.at, yaw: o.car.yaw }, takes: Math.round(clamp((2 * left) / Math.max(9, o.car.v), 0.14, 0.7) / DT), out: 0 })
+  const takes = Math.round(clamp((2 * left) / Math.max(9, o.car.v), 0.14, 0.7) / DT)
+  c.in.push({ who: o.who, place, tick: s.tick, from: { at: o.car.at, yaw: o.car.yaw }, takes, out: 0 })
   if (o.duck) o.duck.held = true
   else {
     s.held = 'rally.tip'
@@ -79,7 +80,7 @@ function enter(c: Cork, o: One, s: State, t: Track) {
   }
   if (c.in.length === 2) {
     c.until = Math.max(c.until, Math.min(c.since + TIP.ever, s.tick + (o.who === HIM ? TIP.least : 44)))
-    say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6)
+    say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6, 'balloon')
   }
 }
 
@@ -118,14 +119,14 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     c.pops = s.tick
     // Whoever honks is out first; else he comes after them and flies past them.
     c.in.sort((a, b) => (a.who === HIM ? (honks ? -1 : 1) : b.who === HIM ? (honks ? 1 : -1) : a.tick - b.tick))
-    say(s, 'plop', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6), him ? HIM : undefined)
+    say(s, 'popped', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6 + 0.3), 'cork')
   }
   const n = c.in.length, hard = c.pops ? 1 : ease((s.tick - c.since) / Math.max(20, c.until - c.since))
   for (const [i, one] of c.in.entries()) {
     if (one.out) continue
     const o = all.find((q) => q.who === one.who)!
     if (c.pops && s.tick >= c.pops + i * TIP.apart) {
-      shoot(r, c, one, o, s, t, n)
+      shoot(r, c, one, o, s, w, t, n)
       continue
     }
     const u = clamp((s.tick - one.tick) / one.takes), near = u * (2 - u)
@@ -157,14 +158,15 @@ function turnedTo(f: Frame): Frame {
 }
 
 /** Out of the tip: high enough for the other side of the gap, each in the direction in which it was pressed. */
-function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: Track, n: number) {
+function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, w: World, t: Track, n: number) {
   one.out = s.tick
   r.out[one.who] = s.tick
   const his = one.who === HIM
   const car = o.car, [lane, slower] = his ? [0, 0] : FANS[one.place % FANS.length]
   const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0) - slower
   // It comes down some way behind the edge, in a lane of its own: that takes as long as it takes, and so it has to go up so much.
-  const goal = pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4), lane)
+  // The other way round they fly along the inside of the cone.
+  const goal = t.way > 0 ? pointAt(t, t.land + 15 + (one.place < 0 ? 0 : (one.place % 3) * 3), lane) : pointAt(t, t.tip + 26 + one.place * 2, lane * 0.5)
   const far = Math.hypot(goal[0] - car.at[0], goal[2] - car.at[2]), secs = far / v
   const up = his ? 0 : (goal[1] - car.at[1]) / secs + (G * secs) / 2
   const dx = goal[0] - car.at[0], dz = goal[2] - car.at[2]
@@ -177,7 +179,27 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: 
   else {
     s.held = null
     r.flew = s.tick
+    s.act = { kind: 'look', tick: s.tick }
+    if (r.coned > 0) lift(r, s, w)
   }
+}
+
+/** The cone on his head stays behind in the air. */
+function lift(r: Rally, s: State, w: World) {
+  const [x, y, z] = s.ride.at, c = s.ride as Car
+  throwCone(s, spare(w, r.spares++), [x, y + 4, z], [c.v * Math.cos(c.yaw) * 0.55, 7, -c.v * Math.sin(c.yaw) * 0.55], [3, 5, 4])
+  r.coned = -s.tick
+}
+
+/** The other way round one flies into the tip: from the lip on he is drawn to its middle. */
+export function draw(car: Car, at: number, off: number, t: Track) {
+  if (t.way > 0 || !car.air || at < t.lip - 1 || at > t.tip) return
+  // To his right, as the road goes; he may fly askew.
+  const yaw = yawAt(t, at), want = clamp(-off * 2.2, -5, 5), [rx, rz] = [Math.sin(yaw), Math.cos(yaw)]
+  const [vx, vz] = [car.v * Math.cos(car.yaw) + car.side * Math.sin(car.yaw), car.side * Math.cos(car.yaw) - car.v * Math.sin(car.yaw)]
+  const more = clamp(want - (vx * rx + vz * rz), -30 * DT, 30 * DT), [nx, nz] = [vx + rx * more, vz + rz * more]
+  car.v = nx * Math.cos(car.yaw) - nz * Math.sin(car.yaw)
+  car.side = nx * Math.sin(car.yaw) + nz * Math.cos(car.yaw)
 }
 
 /** On the kicker everybody gets as fast as it takes: nobody falls short who does not brake. */

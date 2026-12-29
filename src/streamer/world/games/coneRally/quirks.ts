@@ -3,6 +3,7 @@ import { clamp } from '../../../roll/math'
 import { puff } from '../../cast/paint'
 import { frameOf } from '../../ride/cars'
 import { roll } from '../../ride/dice'
+import { STOP } from '../../places/rally/racers'
 import { say } from '../../ride/moments'
 import { STUFF, type Car, type Input, type State, type V3, type World } from '../../types'
 import { throwCone } from './cones'
@@ -23,11 +24,16 @@ const Q = {
   stands: 60,
 }
 /** The sign is from before the road went under; it says something only to those who come the way of cup 1. */
-export const STOP_AT = 402
+export const STOP_AT = STOP
 
 /** The keys as this one presses them; and how far it still is to where he has to stop, or null. */
 export function quirk(d: Duck, key: Input, r: Rally, s: State, w: World, t: Track): Input {
   const c = d.car, i = s.tick
+  if (s.bugs.includes('hornStuck')) {
+    // All of them turn round and glare.
+    const him = s.ride.at, a = Math.atan2(c.at[2] - him[2], him[0] - c.at[0]) - c.yaw, to = Math.atan2(Math.sin(a), Math.cos(a))
+    d.look += (clamp(to, -2.7, 2.7) - d.look) * 0.08
+  }
   if (d.who === 'shoe' && i % Q.limp < 3 && c.v > 6) return { ...key, jump: true }
   if (d.who === 'tub' && Math.abs(c.steer) > 0.4 && c.v > 11 && !c.air && i % Q.slop === 0) {
     r.foam.push({ at: atIn(frameOf(c), [-2, 0.05, c.steer > 0 ? -0.7 : 0.7]), until: i + Q.foam })
@@ -69,7 +75,7 @@ function gather(d: Duck, s: State, w: World) {
     throwCone(s, i, [p[0], -60, p[2]], [0, 0, 0], [0, 0, 0])
     s.loose.find((l) => l.i === i)!.quiet = 99
     d.bag.push(i)
-    say(s, 'takes', 1, at, d.bag.length / Q.basket, 'cone')
+    say(s, 'takes', 1, at, d.bag.length / Q.basket, 'tk')
     return
   }
 }
@@ -98,7 +104,7 @@ export function slip(r: Rally, s: State, c: Car, wet: readonly (readonly [x: num
     const [vx, vz] = [r.goes[0] + (now[0] - r.goes[0]) * Q.grip, r.goes[1] + (now[1] - r.goes[1]) * Q.grip]
     c.v = vx * Math.cos(c.yaw) - vz * Math.sin(c.yaw)
     c.side = vx * Math.sin(c.yaw) + vz * Math.cos(c.yaw)
-    if (!r.slips) say(s, 'slips', 1, c.at)
+    if (!r.slips) say(s, 'slips', 1, c.at, 1, 'hiss')
     r.goes = [vx, vz]
   } else r.goes = now
   r.slips = on

@@ -6,7 +6,7 @@ import { trackAt } from '../../places/rally/line'
 import { board } from '../../signs'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Car, Site, State, V3, World } from '../../types'
-import { RACE_CONE } from './cones'
+import { CLOSER, RACE_CONE } from './kinds'
 import { SHORT } from './cups'
 import { fieldOf } from './field'
 import type { Rally } from './state'
@@ -78,7 +78,6 @@ export function setJetty(site: Site, cup: number): void {
   }
   site.loose(board('CLOSED', 'card', { high: 0.62 }).loose, JETTY.from[0] - FX * (ROW + 1.4), JETTY.from[2] - FZ * (ROW + 1.4), { yaw: JETTY.yaw + Math.PI })
 }
-const CLOSER = { ...RACE_CONE, id: 'race.closer' }
 const closers = (w: World): number[] => {
   let r = rows.get(w)
   if (!r) rows.set(w, (r = w.loose.flatMap((l, i) => (l.kind === CLOSER ? [i] : []))))
@@ -96,7 +95,7 @@ export const jetty = (cup: number): Actor<Planks> => ({
       const row = closers(w), over = s.loose.filter((l) => row.includes(l.i)).length
       if (over >= 2) {
         me.open = true
-        say(s, 'opened', 3, JETTY.from)
+        say(s, 'opened', 3, JETTY.from, 1, 'cheer')
       }
     }
     const all: [string, Car][] = fieldOf(s).ducks.map((d) => [d.who, d.car])
@@ -107,7 +106,7 @@ export const jetty = (cup: number): Actor<Planks> => ({
       // It goes as he leaves it: whoever comes next has the hole.
       if (me.on[who] && !on && along >= JETTY.long && me.fell.length < MOST) {
         me.fell.push(s.tick)
-        say(s, 'plank', 2, plankAt(nth(me.fell.length - 1)))
+        say(s, 'plank', 2, plankAt(nth(me.fell.length - 1)), 1, 'paddle')
       }
       me.on[who] = on
     }

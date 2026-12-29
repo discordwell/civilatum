@@ -28,9 +28,10 @@ export function stepCare(r: Rally, s: State, w: World): void {
   }
   const off = Math.abs(r.off), half = t.half[Math.floor((r.s * t.n) / t.long) % t.n]
   const over = r.s > t.lip - 3 && r.s < t.land + 4
-  if (off < half && !c.air && !over && c.at[1] > pointAt(t, r.s)[1] - 2) r.good = r.s
+  if (off < half && !c.air && !over && s.tick > r.plank + 30 && c.at[1] > pointAt(t, r.s)[1] - 2) r.good = r.s
 
-  const facing = wrap(c.yaw - yawAt(t, r.s))
+  // Backwards is forwards for whoever can only go backwards.
+  const round = s.bugs.includes('reverseOnly') ? Math.PI : 0, facing = wrap(c.yaw + round - yawAt(t, r.s))
   const count = (key: keyof typeof WAITS, yes: boolean) => {
     const n = (r.waits[key] = yes ? (r.waits[key] ?? 0) + 1 : 0)
     return n > WAITS[key]
@@ -38,7 +39,7 @@ export function stepCare(r: Rally, s: State, w: World): void {
   // Fetched by his car he sits in it as it happens to stand: back on the road, and the right way round.
   if (r.waits.fell && (Math.abs(facing) > 1 || off > half)) return back(r, s, c, t, off > half + 9 ? r.good : r.s, 'thrown')
   delete r.waits.fell
-  const wrong = Math.abs(facing) > 2 && c.v > 2 && off < half + 6
+  const wrong = Math.abs(facing) > 2 && c.v * (round ? -1 : 1) > 2 && off < half + 6
   const lost = [
     count('wet', !!c.bug.wet),
     count('under', over && c.at[1] < pointAt(t, t.land)[1] - 4),
@@ -52,17 +53,18 @@ export function stepCare(r: Rally, s: State, w: World): void {
   r.wrong = false
   // Past the gap, if that is what he fell into; else where he last was on the road.
   // or at the end of the jetty, if he has fallen through it.
-  const to = over ? t.land + 7 : lost[0] && s.tick < r.plank + 400 ? SHORT.to - t.less - 3 : lost[4] ? r.s : r.good
+  const to = over ? t.land + 7 : s.tick < r.plank + 400 ? SHORT.to - t.less - 3 : lost[4] ? r.s : r.good
   back(r, s, c, t, to, WHY[lost.indexOf(true)])
 }
 
 function back(r: Rally, s: State, c: Car, t: Track, at: number, why: string) {
   const [x, y, z] = pointAt(t, at)
-  r.hop = { tick: s.tick, from: { at: c.at, yaw: c.yaw }, to: { at: [x, y + 0.05, z], yaw: yawAt(t, at) } }
+  r.hop = { tick: s.tick, from: { at: c.at, yaw: c.yaw }, to: { at: [x, y + 0.05, z], yaw: yawAt(t, at) + (s.bugs.includes('reverseOnly') ? Math.PI : 0) } }
   r.gone += gap(t, r.s, at)
   Object.assign(r, { s: at, off: 0 })
   s.held = 'rally.hop'
-  say(s, 'hopBack', 2, c.at, 1, why)
+  say(s, 'hopBack', 2, c.at, 1, 'whoosh')
+  r.back = why
 }
 
 function hop(r: Rally, s: State, c: Car) {
