@@ -284,6 +284,9 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  // It keeps its colour in a plan (kept.ts).
+  bool kept=K>49.5;
+  if(kept) K-=50.;
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
@@ -302,7 +305,7 @@ void main(){
     if(gone>(float(m)+.5)/16.) discard;
   }
 #endif
-  float ahead=storm?99.:finished(P,D);
+  float ahead=storm||kept?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;

@@ -26,7 +26,8 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
-/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones. */
+/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones; from 50 on it keeps its colour where
+ * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
