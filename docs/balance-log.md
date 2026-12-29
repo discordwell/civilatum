@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, what three newcomers said of the first evening and of sponsors
+
+- **What**: while day 1 still teaches, viewers never go under the number it opened with, and interest does not fall while a lesson is up. After the lessons day 1 has 85 s left (`INTRO.restSec`, it was 30).
+  A sponsor who pays for seconds of something on stream counts on where he stopped: they ran back while it was off.
+- **Why**: all three watched 40,000 viewers become 33,000 while they did what the lesson said; two had just begun to play as midnight came; one saw a sponsor's 42 seconds become 25 because she played her own game.
+- **Expect**: a calmer first evening, about $3,000 more on it, and a few more kept deals.
+- **What happened**:
+
 ## 2026-12-29, later: a called ball is worth less, and shutting his shop stays worth it
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `LIGHTS.free`, `DART` in `gacha/duel/tell.ts`): a called ball counts to chat as 0.45 balls a second (0.65), 0.1 more for each right one from the third on (0.15), and each of those is 0.3 interest at once (0.4). While the shutter is down

@@ -47,6 +47,11 @@
 .flip-paddle .flip-tick { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #12a35c; stroke-width: 1.5; animation: flip-tick 0.3s ease-out }
 @keyframes flip-tick { from { transform: scale(2.4); opacity: 0 } }
 .flip-paddle[data-got]:nth-child(1) u { background: #1dc471 }
+/* The points are in, and this trick is all that is missing ("goal passed, nothing says I won": a newcomer, 2026-12-29). */
+.flip-paddle { transition: scale 0.5s cubic-bezier(0.2, 2.2, 0.4, 1); transform-origin: 0 0 }
+.flip-paddle[data-now] { scale: 1.7 }
+.flip-paddle[data-now] > div { border-color: #ff6a3d; animation: flip-now 0.55s ease-in-out infinite alternate }
+@keyframes flip-now { from { transform: rotate(-4deg) } to { transform: rotate(5deg) } }
 
 .flip-honk { position: absolute; padding: 0.2em 0.5em 0.24em; font-size: max(13px, 4.4cqh); color: #302035; background: #fff5d7; border: 0.13em solid #302035; border-radius: 0.5em }
 

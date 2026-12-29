@@ -105,7 +105,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
       <div className="flip-paddle" data-got={r.total >= r.target || undefined}>
         <div><b>{near(r.total * minus)}</b><small>of {near(r.target * minus)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>
       </div>
-      {way && <div className="flip-paddle" style={way} data-got={r.seen || undefined} aria-label={WANTS[r.wish]} role="img">
+      {way && <div className="flip-paddle" style={way} data-got={r.seen || undefined} data-now={(play && r.total >= r.target && !r.seen) || undefined} aria-label={WANTS[r.wish]} role="img">
         <div><Drawing wish={r.wish} />{r.seen && <svg className="flip-tick" viewBox="0 0 10 10" aria-hidden><polyline points="1.5,5.5 4,8.4 8.8,1.4" /></svg>}</div>
       </div>}
     </div>}
