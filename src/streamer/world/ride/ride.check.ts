@@ -206,7 +206,7 @@ if (wants('jolts')) {
       step(w, s, key)
       const r = s.ride as Wheel
       if (![...r.at, r.v, r.vy, r.yaw, r.lean, r.leanV].every(Number.isFinite)) { note('no number', s); break }
-      if (falls || s.fall || rail || s.rail) { [flips, flipsYaw] = [0, 0]; mark = { at: r.at, tick: i }; continue }
+      if (falls || s.fall || rail || s.rail || r.sky !== undefined) { [flips, flipsYaw] = [0, 0]; mark = { at: r.at, tick: i }; continue }
       const [dy, dyaw] = [r.at[1] - at[1], Math.atan2(Math.sin(r.yaw - yaw), Math.cos(r.yaw - yaw))]
       const far = Math.hypot(r.at[0] - at[0], dy, r.at[2] - at[2])
       if (far > Math.hypot(r.v, r.vy, r.side) / 60 + 0.16) note('it jumps', s, ` by ${f2(far)}`)

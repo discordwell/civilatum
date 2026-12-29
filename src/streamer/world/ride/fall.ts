@@ -5,7 +5,7 @@ import { roll } from './dice'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
 import { newWheel } from './state'
-import { DT, clamp, wrap } from './tuning'
+import { DT, SEA, clamp, wrap } from './tuning'
 import { about, along, between, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
 import { flowAt, waterAt } from './water'
 
@@ -21,6 +21,8 @@ const T = {
   g: 24,
   /** The middle of him above his feet, and how thick he is when he tumbles. */
   middle: 0.6,
+  /** In the water only his helmet looks out. */
+  dips: 0.55,
   round: 0.42,
   /** Seconds he lies there before he sits up, and sits there before he runs. */
   lies: 0.2,
@@ -97,7 +99,8 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   if (s.tick < f.up) {
     if (!hangs) tumble(w, s, near, f)
   } else run(w, s, near, f)
-  rollAlone(w, s, near, r, f)
+  if (f.wet && s.tick >= f.up) under(f)
+  else rollAlone(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
   if (t > T.end && f.on === LATER) f.heave = f.up = s.tick, (f.on = s.tick + 30)
@@ -123,9 +126,9 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     if (!f.wet) say(s, 'splash', 2, [at[0], water, at[2]], clamp(-v[1] / 14))
     f.wet = true
     const flow = flowAt(w, at[0], at[2])
-    v = [v[0] * 0.94 + flow[0] * 0.06, v[1] * 0.86 + (water - 0.1 - at[1]) * 60 * DT, v[2] * 0.94 + flow[1] * 0.06]
+    v = [v[0] * 0.94 + flow[0] * 0.06, v[1] * 0.86 + (water - T.dips - at[1]) * 60 * DT, v[2] * 0.94 + flow[1] * 0.06]
     spin = mul(spin, 0.9)
-    if (Math.abs(v[1]) < 0.8 && Math.abs(at[1] - water) < 0.4) rests(s, f)
+    if (Math.abs(v[1]) < 1.2 && Math.abs(at[1] - water + T.dips) < 0.4) rests(s, f)
   }
   for (const c of touching(w, near, at, T.round)) {
     const into = -dot(v, c.n)
@@ -148,6 +151,13 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
 
 function rests(s: State, f: Fall): void {
   f.still = s.tick
+  if (f.wet) {
+    // Nothing but a yellow helmet for a while; then it comes up under him, and blows up its ring.
+    f.up = s.tick + Math.round(SEA.under / DT)
+    f.heave = f.up
+    f.on = f.up + Math.round((T.hop + 0.12) / DT)
+    return
+  }
   f.up = s.tick + Math.round((T.lies + T.sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.4)) / DT)
 }
 
@@ -158,7 +168,8 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const [dx, dz] = [to[0] - m.at[0], to[2] - m.at[2]]
   const far = Math.hypot(dx, dz)
   if (f.heave !== LATER) {
-    f.him = { ...m, v: [0, 0, 0], w: [0, 0, 0] }
+    const up = f.wet ? 2.6 * DT : 0
+    f.him = { ...m, at: [m.at[0], m.at[1] + up, m.at[2]], q: f.wet ? between(m.q, toQuat(leaning(f.from.yaw, 0)), 0.2) : m.q, v: [0, 0, 0], w: [0, 0, 0] }
     return
   }
   const lies = f.alone.coin !== LATER && s.tick > f.alone.coin + (T.coin * 0.55) / DT
@@ -180,6 +191,16 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
 }
 
 // ---- it
+
+/** In the water it is there at once, right under his feet. */
+function under(f: Fall): void {
+  const a = f.alone
+  const it = f.thing.at
+  const to = f.him.at
+  a.lean *= 0.8
+  a.yaw = f.from.yaw
+  f.thing = { at: [it[0] + (to[0] - it[0]) * 0.25, it[1] + (to[1] - 1.6 - it[1]) * 0.25, it[2] + (to[2] - it[2]) * 0.25], q: turnOf(a.yaw, a.lean, a.turn), v: [0, 0, 0], w: [0, 0, 0] }
+}
 
 function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
   const a = f.alone
@@ -270,23 +291,24 @@ function comes(w: World, s: State, near: readonly Near[], _r: Wheel, f: Fall): v
 }
 
 function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
-  const c = f.thing.at
+  const c = f.wet ? f.him.at : f.thing.at
   const ground = groundAt(w, near, c[0], c[1] + 0.5, c[2])
   const water = waterAt(w, c[0], c[2])
+  const deep = water !== null && water - (ground?.y ?? -99) > 0.8
   const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
-  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: open(w, near, [c[0], y, c[2]], f.from.yaw) }),
-    { help: 70, turn: 1.2, radius: r.radius, wet: f.wet ? 1 : 0 })
+  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: open(w, [c[0], y, c[2]], f.from.yaw) }),
+    { help: 70, turn: 1.2, radius: r.radius, whole: r.whole, wet: deep ? 0.8 : 0, ring: deep ? 0.01 : undefined })
   s.fall = null
   say(s, 'up', 1, r.at)
+  if (deep) say(s, 'ring', 3, r.at)
 }
 
 /** The way he was going; or beside it, where there is room. */
-function open(w: World, near: readonly Near[], at: V3, yaw: number): number {
+function open(w: World, at: V3, yaw: number): number {
   for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {
     const d = along(yaw + a)
     if (!w.solid.ray([at[0], at[1] + 1, at[2]], [at[0] + d[0] * 5, at[1] + 1.8, at[2] + d[2] * 5]) || a === Math.PI) return wrap(yaw + a)
   }
-  void near
   return yaw
 }
 

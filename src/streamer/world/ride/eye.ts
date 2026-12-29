@@ -1,4 +1,6 @@
 import type { Eye, State, V3, Wheel, World } from '../types'
+import { carCam, carEye } from './careye'
+import type { CarCam } from './careye'
 import { heart } from './fall'
 import { lineOf, middleOf, railOf } from './rails'
 import { DT, FEEL, clamp, wrap } from './tuning'
@@ -51,6 +53,7 @@ interface Cam {
   seen: number
 }
 const cams = new WeakMap<State, Cam>()
+const cars = new WeakMap<State, CarCam>()
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 const by3 = (f: readonly number[], v: number): number => (v < 8 ? mix(f[0]!, f[1]!, v / 8) : mix(f[1]!, f[2]!, clamp((v - 8) / 10)))
@@ -72,6 +75,11 @@ function middle(s: State, loop: V3 | null = null): V3 {
 
 /** Where one looks from now. `shape` is how much wider than high the picture is. */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false): Eye {
+  if (s.ride.kind === 'car') {
+    let car = cars.get(s)
+    if (!car) cars.set(s, (car = carCam()))
+    return carEye(w, s, car, { calm })
+  }
   let c = cams.get(s)
   const gone = c ? s.tick - c.tick : 0
   if (!c || gone < 0 || gone > 90) cams.set(s, (c = begin(s)))
