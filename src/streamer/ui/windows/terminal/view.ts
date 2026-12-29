@@ -113,7 +113,7 @@ export const slipOf = (s: GameState, t: Terminal): SlipOf | null => {
 
 /** Enter sends the prompt now, and interrupts nothing. */
 export const canSend = (t: Terminal): boolean =>
-  t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.prompt.kind === 'steer')
+  t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.job.own === true || t.prompt.kind === 'steer')
 
 /** A place inside a terminal on the stream, in its own pixels. */
 export interface Room {

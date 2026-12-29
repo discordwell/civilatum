@@ -51,8 +51,32 @@
 .sm-chat-msg .u {
   font-weight: 700;
 }
-.sm-chat-badge {
-  display: none; /* names in colour say who is who; a badge a line is a wall of badges */
+/* Claude's own: cut out of paper with the big scissors, and pinned on. */
+.sm-chat-own-badge {
+  position: relative;
+  display: inline-block;
+  margin: -0.2em 0.5em -0.2em 0.1em;
+  padding: 0.2em 0.5em 0.2em 1.05em;
+  color: #1d1210;
+  background: linear-gradient(#ffe27a, #ffc93f);
+  clip-path: polygon(0 9%, 47% 0, 100% 12%, 97% 88%, 58% 100%, 2% 91%);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 0.86em;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  transform: rotate(-4deg);
+}
+.sm-chat-own-badge::before {
+  content: '';
+  position: absolute;
+  left: 0.32em;
+  top: 50%;
+  width: 0.42em;
+  height: 0.42em;
+  margin-top: -0.21em;
+  border-radius: 50%;
+  background: #1d1210;
 }
 /* Said to the channel by name. */
 .sm-chat-msg[data-paint='mention'],

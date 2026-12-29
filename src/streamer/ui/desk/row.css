@@ -688,8 +688,8 @@
 .sm-place.ask .sm-yesno .always,
 .tm-card .sm-yesno .always {
   height: calc(var(--t14) * 2.35);
-  font-size: min(calc(var(--t14) * 1.08), 7.4cqi);
-  gap: 8px;
+  font-size: min(calc(var(--t14) * 1.08), 6.3cqi);
+  gap: 0.55em;
 }
 /* In a low row the words of the question need his place. */
 [data-low] .sm-row-work .sm-yesno.third .tmx-holds {

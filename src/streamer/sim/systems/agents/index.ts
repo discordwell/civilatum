@@ -13,6 +13,8 @@ import { notePromptKey } from '../senses'
 import {
   agentMoment,
   answer,
+  breakOff,
+  canStart,
   codeAtWork,
   codeTyped,
   guestBrief,
@@ -240,21 +242,22 @@ function act(s: GameState, a: AgentsAction): void {
 }
 
 /**
- * Enter in a terminal. Idle: the prompt starts a job. Busy: a steer, if a wrong turn is showing and this is its steer;
- * anything else is a slam.
+ * Enter in a terminal. Idle, or at work on something he gave himself: the prompt starts a job. Busy: a steer, if a wrong
+ * turn is showing and this is its steer; anything else is a slam.
  */
 function send(s: GameState, t: Terminal): void {
   const a = s.agents
   const p = t.prompt
   if (lettersToSend(p) > 0) return refuse(s, t.id, 'Type a little more first.')
   const said = p.text.slice(0, p.at)
-  if (t.job) {
+  if (t.job && (!t.job.own || p.kind === 'steer')) {
     print(t, said, 'you')
     heard(s, p.row ?? p.text)
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
     else slam(s, t)
     return
   }
+  if (t.job && canStart(s)) breakOff(s, t)
   const feature = nextUp(s, t)
   // A fix typed for a bug fixed meanwhile says so.
   if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)

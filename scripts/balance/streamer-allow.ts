@@ -1,10 +1,16 @@
 // What "Yes, and don't ask again" does to a run: every profile over N seeds, once without the button and once with it. The day it
 // publishes, Claude's questions and wrong turns a minute from day 3 on, crashes, what he allowed himself, bugs found, money earned.
-//   npx tsx scripts/balance/streamer-allow.ts [profiles] [seeds]
+//   npx tsx scripts/balance/streamer-allow.ts [profiles] [seeds] [AGENTS.goOnPower=0.7 ...]
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
 import { createGame } from '../../src/streamer/sim/core'
-const [names = 'person', seeds = '8'] = process.argv.slice(2)
+import { AGENTS } from '../../src/streamer/sim/systems/agents'
+const [names = 'person', seeds = '8', ...turned] = process.argv.slice(2)
+for (const t of turned) {
+  const [key, value] = t.replace('AGENTS.', '').split('=') as [string, string]
+  if (typeof (AGENTS as Record<string, unknown>)[key] !== 'number') throw new Error(`no number AGENTS.${key}`)
+  Object.assign(AGENTS, { [key]: Number(value) })
+}
 for (const name of names.split(',')) {
   for (const on of [false, true]) {
     const days: number[] = []
