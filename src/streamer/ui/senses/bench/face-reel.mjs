@@ -147,7 +147,7 @@ async function record(out) {
   const base = process.env.BASE ?? 'http://127.0.0.1:5451/'
   const manifest = JSON.parse(readFileSync(join(out, 'intensity.json'), 'utf8'))
   const browser = await chromium.launch({
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     args: ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${join(out, 'intensity.mjpeg')}`],
   })

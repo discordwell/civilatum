@@ -21,7 +21,7 @@ const found =
     .at(-1)
 const browser = await chromium.launch({
   args: ['--mute-audio'],
-  ...(found ? { executablePath: `${cache}/${found}/chrome-linux64/chrome` } : { channel: 'chrome' }),
+  ...(found ? { executablePath: `${cache}/${found}/chrome-linux64/chrome` } : { executablePath: process.env.CHROME_BIN }),
 })
 const page = await browser.newPage()
 page.on('pageerror', (e) => console.log('page error', String(e)))

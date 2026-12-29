@@ -12,7 +12,7 @@ const base = process.argv[2] ?? 'http://localhost:5422/'
 const FEEDS = ['gary', 'lagsalot', 'chum', 'slots', 'bigTony', 'code', 'telly', 'greg'].filter((f) => !process.argv[3] || f === process.argv[3])
 const QUALITY = 0.55
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
 for (const feed of FEEDS) {
   const cut = feed === 'greg'
   const [N, W, H] = cut ? [5, 380, 290] : [8, 400, 294]

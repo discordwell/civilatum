@@ -53,7 +53,7 @@ const audit = () => {
   return { problems: out, holding, edge }
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 for (const [w, h] of [
   [1440, 900],
   [1280, 720],

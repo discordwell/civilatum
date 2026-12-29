@@ -56,7 +56,7 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */

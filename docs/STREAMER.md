@@ -1198,6 +1198,8 @@ course and the seeds it plays them with each bug on, with any two, or with the o
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 
+Every script here starts Playwright's own browser, or the one `CHROME_BIN` names, and never the Chrome you use yourself. Only on-device speech
+(`senses/speech/bench`, `ui/senses/bench`) needs Google Chrome itself: name it in `CHROME_BIN` for those.
 A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fake a microphone and a camera from files:
 
 ```

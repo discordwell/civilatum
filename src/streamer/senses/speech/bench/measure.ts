@@ -46,7 +46,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 async function launch(profile: string, o: { headed?: boolean } = {}): Promise<BrowserContext> {
   const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: !o.headed,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-component-update'],

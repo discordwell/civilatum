@@ -18,7 +18,7 @@ async function withPage({ clip, width = 1440, height = 900, scale = 1 } = {}, fn
   const args = clip
     ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${join(CLIPS, clip)}.wav%noloop`]
     : []
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args })
   try {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale })
     const errors = []

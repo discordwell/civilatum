@@ -28,7 +28,7 @@ const pct = (v, p) => (v.length ? [...v].sort((a, b) => a - b)[Math.min(v.length
 
 async function launch(reel, extra = []) {
   return chromium.launch({
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     args: [
       ...(reel
