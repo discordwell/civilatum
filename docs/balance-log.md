@@ -84,6 +84,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   81 to 92 s. Who reacts 0.3 s late brings 3 to 5 of 12 in 155 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
 - **What happened**:
 
+## 2026-12-29: CAR GAME (1): the SUN keeps its distance, and the clock stops for the sunset
+
+- **What** (`src/streamer/world/games/carGame/`): the middle of the SUN never comes nearer than 17 m to whoever holds W (11; `sun.ts` `SPEED.room`), makes room for him where he comes down out of the sky, and jumps back 25 m where he sees it (it was
+  there at once). The row of houses goes over 16 m before him, however fast he is (`rules.ts` `LEADS`); it was down in under a second. A sheet of cardboard that comes down under the car no longer throws it up, and out of the sky it hops at 4 m/s at most.
+  Over HEAVY he flies 1.25 s and lands on the green thing (short of it). The clock stands still during the sunset, and `(definitely)` in the rounds with the SUN is for under 36 s (43 in round three, later 33, both with the sunset).
+- **Why**: the SUN rolled through the eye. In every later round with a SUN the time asked for `(definitely)` was shorter than the sunset left over.
+- **Expect**: rounds take as long as before. Whoever stops for the SUN sees it coming.
+- **Measured** (`carGame.check.ts 8 bot`, `late`): the autopilot 34, 34, 39, 40, 36, 39 s in the first six rounds; the beginner wins all eight, round four in 92 to 130 s.
+- **What happened**:
+
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
 
 - **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
