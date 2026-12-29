@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, Trail West: on the first trip it pays to lean
+
+- **What** (`FLOAT` in `trailWest/float.ts`, first trip only): whoever leans towards a wave takes 0.4 of it, whoever sits still 2.8 times; weight on the side the wagon
+  leans to already does 0.3 of its harm. The river types "A OR D. EVERYBODY LEANS." until he has.
+- **Why**: a stranger got there with W alone and said steering hardly mattered. Measured, doing nothing brought 3.6 oxen ashore and a clumsy beginner who tried 3.1.
+- **Expect**: nothing 2.9 oxen and 1.1 times round, beginner 3.2 (1.1 times round, it was 1.9), average 4.1, good 5.0. The later trips are as they were.
+- **What happened**:
+
 ## 2026-12-29: Gamblor has a tell
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `TELL` in `gacha/engine.ts`): ← and → call the side of the next ball. Gamblor's face is right 6 times in 7, and he shows his teeth, which turns it round, before one ball in three. What a ball pays and how often is dealt as before (0.76 back; 79,920 called balls). To chat calling is worth

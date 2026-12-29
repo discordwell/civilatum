@@ -18,6 +18,11 @@ export const FLOAT = {
   wave: 0.3, higher: 0.09, knock: 0.45, lands: 0.13,
   /** A crest: how fast it comes across, and how long before the wagon is there it sets out. */
   crest: 5.4, early: 2.6,
+  /**
+   * On the first trip whoever hangs out towards a wave takes less of it, and whoever sits there and waits for it more; and weight on the side it leans to already does
+   * less harm than it helps on the other. Doing nothing had brought more oxen ashore than trying to (2026-12-29).
+   */
+  braced: 0.4, asleep: 2.8, harms: 0.3,
   /** Leaning this far, it goes round. */
   over: 0.87,
   hop: 2.7, fall: 9,
@@ -46,14 +51,14 @@ export function turnAt(t: number): number {
  * One tick on the water. `n` oxen are on the roof; `pull` is the weight on the right side less that on the left, 1 when all
  * of it is there. Returns how fast its lean changes, and says what it felt.
  */
-export function floats(f: Float, key: Required<Input>, n: number, pull: number, crew: number, flow: number, wave: number, feel: (e: Felt) => void): number {
+export function floats(f: Float, key: Required<Input>, n: number, pull: number, crew: number, flow: number, wave: number, feel: (e: Felt) => void, first = false): number {
   const F = FLOAT
   f.v += (flow + key.drive * F.own - f.v) * (1 - Math.exp(-DT * 1.4))
   f.d += f.v * DT
   f.yv += (-26 * f.y - 3.4 * f.yv) * DT
   f.y += f.yv * DT
   f.calm = Math.max(0, f.calm - 1)
-  waves(f, flow, wave * (1 + FLOAT.higher * (n - 1)), feel)
+  waves(f, flow, wave * (1 + FLOAT.higher * (n - 1)), feel, first ? key.lean : null)
 
   if (f.round) {
     const { way } = f.round
@@ -83,7 +88,7 @@ export function floats(f: Float, key: Required<Input>, n: number, pull: number, 
     feel({ kind: 'hop', side: 0 })
   }
 
-  const turns = -(F.upright - F.less * (n - 1)) * Math.sin(f.a) - F.calm * f.b + crew * pull
+  const turns = -(F.upright - F.less * (n - 1)) * Math.sin(f.a) - F.calm * f.b + crew * pull * (first && f.a * pull > 0 ? F.harms : 1)
   f.b += turns * DT
   f.a += f.b * DT
   f.w *= Math.exp(-DT * 1.6)
@@ -119,7 +124,7 @@ export function floats(f: Float, key: Required<Input>, n: number, pull: number, 
 }
 
 /** One comes across from a bank, in time to be there when he is. */
-function waves(f: Float, flow: number, wave: number, feel: (e: Felt) => void): void {
+function waves(f: Float, flow: number, wave: number, feel: (e: Felt) => void, lean: number | null): void {
   for (const c of f.waves) {
     if (c.u === null) {
       if (c.hit || f.d < c.d - f.v * FLOAT.early) continue
@@ -135,7 +140,8 @@ function waves(f: Float, flow: number, wave: number, feel: (e: Felt) => void): v
       if (f.round) continue
       const by = f.h > 0.02 || f.hv > 0
       if (!by) {
-        f.b -= c.side * wave
+        const much = lean === null ? 1 : Math.abs(lean) < 0.2 ? FLOAT.asleep : lean * c.side > 0 ? FLOAT.braced : 1
+        f.b -= c.side * wave * much
         f.yv += 2.4
       }
       feel({ kind: by ? 'under' : 'wave', side: c.side })
