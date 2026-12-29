@@ -9,6 +9,8 @@ import { opensOn } from '../../deadwatch/days'
 import { makeEnding } from '../../deadwatch/ending/picture'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { BigWinShow } from '../../gacha/BigWinShow'
+import { paintClosing } from '../../gacha/duel/closing'
+import { CLOSING } from '../../gacha/duel/times'
 import { Vtuber } from '../../senses/vtuber/Vtuber'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -27,8 +29,8 @@ export const CLIP_SEC = BIG_WIN_SEC
 const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const GAMES: Partial<Record<PaneId, readonly string[]>> = {
-  gacha: ['epic', 'rare', 'common', 'near miss', 'broke', 'legendary', 'jackpot'],
-  deadwatch: ['multikill', 'headshot', 'death', 'sly', 'caught', 'plant', 'lunch', 'noted', 'whistle', 'slip'],
+  gacha: ['epic', 'rare', 'common', 'near miss', 'broke', 'legendary', 'jackpot', 'called', 'calledWrong', 'closed'],
+  deadwatch: ['multikill', 'headshot', 'death', 'sly', 'caught', 'plant', 'lunch', 'noted', 'whistle', 'slip', 'duck'],
   roblox: [
     'tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate',
     'fall', 'save', 'thunk', 'hat', 'place', 'wow',
@@ -123,6 +125,34 @@ function Match({ won, streak, day, now, cover }: { won: boolean; streak: number;
   )
 }
 
+/** Gamblor closes his shop, from the shutter to the moment it goes up again. */
+function Closed({ now, still }: { now: () => number; still: string | undefined }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    const c = canvas.getContext('2d')!
+    const from = CLOSING.falls - 0.7
+    const sec = CLOSING.rises - from
+    let raf = requestAnimationFrame(function frame() {
+      const { clientWidth: w, clientHeight: h } = canvas
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr)
+      if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr)
+      c.setTransform(dpr, 0, 0, dpr, 0, 0)
+      c.clearRect(0, 0, w, h)
+      paintClosing(c, w, h, 0, reduced() ? CLOSING.peep[0] + 0.2 : from + (now() % sec), reduced())
+      raf = requestAnimationFrame(frame)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [now])
+  return (
+    <>
+      {still && <img src={still} alt="" />}
+      <canvas ref={ref} />
+    </>
+  )
+}
+
 export function ClipPicture({ s }: { s: GameState }) {
   const g = useGrid()
   const [from] = useState(() => (typeof performance === 'undefined' ? 0 : performance.now()))
@@ -135,6 +165,12 @@ export function ClipPicture({ s }: { s: GameState }) {
     return (
       <div className="sm-clip win">
         <BigWinShow win={{ ...win, at: 0 }} now={now} cover={cover} from={() => ({ x: g.sw / 2, y: g.sh * 0.8 })} still={reduced()} onSlam={() => {}} />
+      </div>
+    )
+  if (clip?.kind === 'closed')
+    return (
+      <div className="sm-clip shut">
+        <Closed now={now} still={stillOf('gacha', s, 'big')} />
       </div>
     )
   if (clip?.kind === 'victory' || clip?.kind === 'defeat')

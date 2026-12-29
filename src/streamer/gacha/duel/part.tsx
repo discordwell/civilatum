@@ -1,13 +1,13 @@
 // What Gamblor does to whoever calls his balls, piece by piece and alive: ?game=streamer&only=gacha-duel.
 // show=faces (all of them, still) or one of shades, back, sweat, wipe, moustache, wig, bag, shutter, banner; r=<px>,<px> how large he is
-// (125 fills a stream, 88 is half of one, 58 a third); by=codex|opus whose drawing; at=<sec> holds that second.
+// (125 fills a stream, 88 is half of one, 58 a third); at=<sec> holds that second.
 import { useEffect, useRef } from 'react'
 import { drawHost, posed } from '../host'
 import type { Feel } from '../host'
-import type { Shop, Way, Wear } from './wear'
+import { body } from '../bigwinFace'
+import { shop, wear } from './draw'
+import type { Way } from './wear'
 import '@fontsource-variable/archivo/wdth.css'
-
-const BY = import.meta.glob<{ wear: Wear; shop: Shop }>('./{codex,opus}/index.ts', { eager: true })
 
 const FACES: [string, Feel, number][] = [
   ['waits', 'poker', 0], ['true, left', 'glance', -1], ['true, right', 'glance', 1], ['lies, left', 'bluff', -1], ['lies, right', 'bluff', 1],
@@ -21,16 +21,17 @@ function turn(t: number): { side: Way; lies: boolean; k: number; u: number } {
   return { side: n < 2 ? -1 : 1, lies: n % 2 === 1, k: Math.max(0, Math.min(1, u * 6, (0.75 - u) * 6)), u }
 }
 
-function piece(c: CanvasRenderingContext2D, w: Wear, show: string, t: number): void {
+function piece(c: CanvasRenderingContext2D, show: string, t: number): void {
   const { side, lies, k, u } = turn(t)
   const hop = Math.sin(t * 5) * Math.exp(-(t % 3)) * 0.9
-  if (show === 'shades') w.shades(c, { on: Math.min(1, t / 0.35), glint: k > 0 ? side : 0, flash: k, t })
-  if (show === 'back') w.back(c, { point: side, out: k, crossed: lies, t })
-  if (show === 'sweat') w.sweat(c, { much: Math.min(1, t / 4), t })
-  if (show === 'wipe') w.wipe(c, { k: u, t })
-  if (show === 'moustache') w.moustache(c, { hop, t })
-  if (show === 'wig') w.wig(c, { hop, t })
-  if (show === 'bag') w.bag(c, { hop, t })
+  if (show === 'shades') wear.shades(c, { on: Math.min(1, t / 0.35), glint: k > 0 ? side : 0, flash: k, t })
+  if (show === 'back') body(c, 0, false)
+  if (show === 'back') wear.back(c, { point: side, out: k, crossed: lies, t })
+  if (show === 'sweat') wear.sweat(c, { much: Math.min(1, t / 4), t })
+  if (show === 'wipe') wear.wipe(c, { k: u, t })
+  if (show === 'moustache') wear.moustache(c, { hop, t })
+  if (show === 'wig') wear.wig(c, { hop, t })
+  if (show === 'bag') wear.bag(c, { hop, t })
 }
 
 export default function Duel() {
@@ -39,7 +40,6 @@ export default function Duel() {
     const q = new URLSearchParams(location.search)
     const show = q.get('show') ?? 'faces'
     const sizes = (q.get('r') ?? '125,88,58').split(',').map(Number)
-    const by = BY[`./${q.get('by') ?? 'codex'}/index.ts`]
     const cv = ref.current!
     const c = cv.getContext('2d')!
     const from = performance.now()
@@ -55,7 +55,6 @@ export default function Duel() {
       c.fillStyle = '#24073a'
       c.fillRect(0, 0, w, h)
       if (show === 'shutter' || show === 'banner') {
-        if (!by) return
         // Over a whole stream and over half of one.
         let x = 10
         for (const [bw, bh] of [[830, 745], [527, 530]] as const) {
@@ -68,8 +67,8 @@ export default function Duel() {
           c.fillRect(0, 0, bw, bh)
           const s = t % 6
           const kicks = [1.2, 1.9, 2.3].filter((x) => s > x)
-          if (show === 'banner') by.shop.banner(c, { w: bw, h: bh, on: Math.min(1, s / 0.6), t: s })
-          else by.shop.shutter(c, { w: bw, h: bh, down: Math.min(1, (s / 0.45) ** 2), t: s - 0.45, peep: Math.max(0, Math.min(1, (s - 3) * 8, (4.6 - s) * 8)), look: Math.sin(s * 4), kicks: kicks.length, since: s - (kicks.at(-1) ?? s) })
+          if (show === 'banner') shop.banner(c, { w: bw, h: bh, on: Math.min(1, s / 0.6), t: s })
+          else shop.shutter(c, { w: bw, h: bh, down: Math.min(1, (s / 0.45) ** 2), t: s - 0.45, peep: Math.max(0, Math.min(1, (s - 3) * 8, (4.6 - s) * 8)), look: Math.sin(s * 4), kicks: kicks.length, since: s - (kicks.at(-1) ?? s) })
           c.restore()
           x += bw + 20
         }
@@ -85,12 +84,12 @@ export default function Duel() {
           }
           const at = { x: x + r * 1.3, y: y + r * 1.25, r }
           if (show !== 'back') drawHost(c, posed(feel, { x: side * 2, y: 0.1 }), at, 1, true)
-          if (by && show !== 'faces') {
+          if (show !== 'faces') {
             c.save()
             c.translate(at.x, at.y)
             c.scale(r, r)
             c.lineJoin = c.lineCap = 'round'
-            piece(c, by.wear, show, t)
+            piece(c, show, t)
             c.restore()
           }
           c.fillStyle = '#fff'

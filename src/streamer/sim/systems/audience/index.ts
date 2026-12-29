@@ -18,7 +18,7 @@ import { deadwatchStatus } from '../deadwatch'
 import { coveredFor } from '../stuff'
 import { lasts, onWorld } from '../../../builds'
 import type { Tier } from '../../../builds'
-import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
+import type { AudienceDay, AudienceInputs, Deed, MomentKind, MoodBand } from './types'
 
 export { AUDIENCE }
 
@@ -207,7 +207,7 @@ export const audienceSystem: System = {
     if (s.clock.phase !== 'live') return
     if (ev.type === 'stream/gesture') react(s, ev.valence, ev.via)
     else if (ev.type === 'stream/twoTrackFull') {
-      bump(s, T.twoTrackFullBump)
+      bump(s, T.twoTrackFullBump, 'twoTrack')
       openMoment(s, { kind: 'two-track', valence: 1, size: 2 })
     } else if (ev.type === 'chat/alert' && ev.alert === 'donation') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
   },
@@ -780,7 +780,7 @@ function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'spe
   if (!m) return
   const matched = valence === 0 || valence === m.valence
   m.reacted = true
-  bump(s, matched ? m.size : m.size / 2)
+  bump(s, matched ? m.size : m.size / 2, 'face')
   a.today.reacted++
   const shown = valence === 0 ? m.valence : valence
   const expr = shown > 0 ? 'happy' : 'frustrated'
@@ -824,9 +824,10 @@ export function fanBonusTonight(s: GameState, share: number): void {
 }
 
 /** Move interest at once: an answer, a shout-out, a miss. */
-export function bump(s: GameState, points: number): void {
+export function bump(s: GameState, points: number, what?: Deed): void {
   const a = s.audience
   a.interest = clamp(a.interest + points, floorOf(s), 100)
+  if (what && points > 0) a.gain = { what, points, at: s.clock.sec }
 }
 
 /**

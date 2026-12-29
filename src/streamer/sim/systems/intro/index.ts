@@ -9,6 +9,7 @@ import { emit } from '../../util'
 import { CHAT, keyViewer } from '../chat'
 import { CLOCK, jumpTo } from '../clock'
 import { endingNow } from '../deadwatch'
+import { onARun } from '../gacha/duel'
 import { fillFace, giveKeys, isGamePane, shownOn } from '../desk'
 import { light, off } from '../lights'
 import { midLine } from '../senses'
@@ -80,7 +81,9 @@ function comeUp(s: GameState): void {
   const now = s.clock.sec
   if (i.nextAt === null || now < i.nextAt) return
   // Two times ten balls and a line typed meanwhile, and it came with most of them still at the top (2026-12-29).
-  if (s.lights.on || endingNow(s) !== null || midLine(s)) i.nextAt = now + INTRO.afterSec
+  // In the middle of a run against Gamblor (2026-12-29: it came as he put his sunglasses on), or before he has done laughing.
+  if (onARun(s)) i.nextAt = now + INTRO.beatSec
+  else if (s.lights.on || endingNow(s) !== null || midLine(s)) i.nextAt = now + INTRO.afterSec
   else if (now >= (s.gacha.machine.lastRelease ?? 0) + FALL_SEC + INTRO.afterSec || now > i.nextAt + INTRO.fallSec) i.upAt = now
 }
 

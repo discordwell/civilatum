@@ -1,11 +1,12 @@
 // The duel as one window has it before it: what was called and how it ended, the number in the glass, what he has on, and
 // since when he has been waiting. The view steps it once a frame, on its own smooth clock.
-import { newDress, stepDress } from './dress'
+import { guiseOf, newDress, stepDress } from './dress'
 import type { Dress, Guise } from './dress'
 import { newRow } from './glass'
 import type { Called, Row } from './glass'
 import { coverOf, shown } from './tell'
 import type { Cover, Shown } from './tell'
+import { CLOSING } from './times'
 import type { Tell } from '../types'
 
 /** What the parent says of the duel. */
@@ -15,12 +16,16 @@ export interface DuelNow {
   ball: number
   /** Right in a row. */
   run: number
-  guise: Guise
-  /** When he closed the shop, on the parent's clock, or null. */
+  /** How often he has closed the shop today, and when he did last, on the parent's clock, or null. */
+  closed: number
   closedAt: number | null
   /** A ball can be called now, as far as the parent goes: the shop is open and none is on its way. */
   open: boolean
 }
+
+/** Who stands there: behind the shutter he makes himself somebody else. */
+export const guiseNow = (d: Pick<DuelNow, 'closed' | 'closedAt'>, now: number): Guise =>
+  guiseOf(d.closedAt !== null && now - d.closedAt < CLOSING.hit ? d.closed - 1 : d.closed)
 
 export interface DuelScene {
   called: Called | null
@@ -61,7 +66,9 @@ export type DuelSound = 'shades' | 'turns' | 'glint'
 export function stepDuel(s: DuelScene, d: DuelNow, o: Around): DuelSound[] {
   const heard: DuelSound[] = []
   const { now } = o
-  if (now - s.answeredAt > 0.3 && !(s.called && s.called.down === null) && s.row.n !== d.run) Object.assign(s.row, { n: d.run, at: now - 9 })
+  if (!o.away && now - s.answeredAt > 0.3 && !(s.called && s.called.down === null) && s.row.n !== d.run) Object.assign(s.row, { n: d.run, at: now - 9 })
+  // The ten stand till the shutter has come down over them.
+  if (d.closedAt !== null && now - d.closedAt >= CLOSING.hit && now - d.closedAt < CLOSING.open) Object.assign(s.row, { n: 0, lost: 0 })
   if (o.busy || o.away || !d.open) s.waitsFrom = null
   else s.waitsFrom ??= now
   const run = s.row.n
@@ -75,7 +82,7 @@ export function stepDuel(s: DuelScene, d: DuelNow, o: Around): DuelSound[] {
   const { dress } = s
   const turning = dress.turn === 0 || dress.turn === 1
   const waits = s.waitsFrom !== null && now >= o.movedTill
-  stepDress(dress, { run, waits, guise: d.guise }, o.dt)
+  stepDress(dress, { run, waits, guise: guiseNow(d, now) }, o.dt)
   if (cover === 'shades' && s.cover !== 'shades') heard.push('shades')
   if (turning && dress.turn > 0 && dress.turn < 1) heard.push('turns')
   if (cover === 'shades' && s.shown?.way && !was?.way) heard.push('glint')

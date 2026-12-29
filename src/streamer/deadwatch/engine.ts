@@ -16,7 +16,7 @@ import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
 import { callStep, fileIt, hitBoard, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
-import { GULPS, bathStep, floatStep, newPool, slides, slipStep, startSwim, swimStep } from './swim'
+import { GULPS, bathStep, floatStep, hitDuck, newPool, slides, slipStep, startSwim, swimStep } from './swim'
 import type { Pool } from './swim'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
@@ -211,7 +211,7 @@ export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defea
  * What only the office has (queue.ts): somebody jumps the queue and is seen, or is shot in time; the plant is called; the lunch
  * break is over; one who was shot before his turn falls over when it comes. And the baths (swim.ts): the whistle, and you ran.
  */
-export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted' | 'whistle' | 'slip'
+export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted' | 'whistle' | 'slip' | 'duck'
 
 /** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5; the office's own +1. */
 export interface DeadwatchMoment {
@@ -348,6 +348,7 @@ export type DeadwatchEvent =
   | { type: 'whistle' }
   | { type: 'out'; id: number; at: Point3 }
   | { type: 'slip' }
+  | { type: 'duck'; at: Point3 }
   | { type: 'swing'; id: number; kind: GhoulKind; at: Point3 }
   | { type: 'hurt'; id: number; damage: number; part: Part; from: number }
   | { type: 'death' }
@@ -820,6 +821,7 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   }
   events.push({ type: 'shot', gun: pl.gun, from: o, hits })
   if (s.queue) hitBoard(s, s.queue, o, lookAlong(pl.yaw, pl.pitch), hits[0] ? Math.hypot(hits[0].at.x - o.x, hits[0].at.y - o.y, hits[0].at.z - o.z) : 60, events)
+  if (s.pool) hitDuck(s, s.pool, o, hits, events)
   // A ghoul met by several pellets is hit once by all of them, in the head if any was.
   const hurt = new Map<number, { damage: number; part: Part; at: Point3 }>()
   for (const h of hits) {

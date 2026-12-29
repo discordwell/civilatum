@@ -21,13 +21,16 @@ import { drawShy } from './shy'
 // MOUSE GAME (1): "new idea. delete everything." The family's car goes piece by piece while he still sits in it, and what is left is a
 // cylinder. After that each round is one more thing that a pointer can do.
 
-function begin(s: State, level: number): Rules {
+/** What is kept of it from one time to the next: that he has seen the car go. */
+interface Kept { seen: boolean }
+
+function begin(s: State, level: number, kept?: Kept): Rules {
   const kind = kindOf(level)
   const first = kind === 'delete'
   if (first) s.ride = newCar('family', { at: [CAR.x, TOP, CAR.z], yaw: CAR.yaw })
   if (first) for (let i = 10; i < 15; i++) place(s, i, [CAR.x, -300, i], [0, 0, 0, 1], true)
   const r: Rules = { level, kind, pace: paceOf(level), began: 0, arrow: newArrow([0, TOP + 30, 200]), traces: [], greens: first ? course.greensOf() : [], need: 1,
-    car: first ? deleting.begin(0) : null, shark: { since: 0, up: 0, mouth: 0, done: false }, missed: 0, helped: 0, more: null, won: 0, asks: null, used: { jump: false, steer: false }, odd: odd() }
+    car: first ? deleting.begin(0, !!kept?.seen) : null, shark: { since: 0, up: 0, mouth: 0, done: false }, missed: 0, helped: 0, more: null, won: 0, asks: null, used: { jump: false, steer: false }, odd: odd() }
   if (kind !== 'delete') ROUNDS[kind].begin(r)
   return r
 }
@@ -41,7 +44,8 @@ const STAYS = 130
 
 export const mouseGame: Game<Rules> = {
   id: 'mouseGame', title: 'MOUSE GAME (1)', map: mapOf(0), maps: mapOf, ride: 'wheel', style: 'grey', linger: saving.LINGER,
-  begin: (s, _w, level) => begin(s, level),
+  begin: (s, _w, level, memory) => begin(s, level, memory as Kept | undefined),
+  keep: (r): Kept | undefined => (r.car && (r.car.quick || r.car.scene !== 'drive') ? { seen: true } : undefined),
   input(r, s, _w, input) {
     if (!r.began) return wakes(input) ? input : {}
     // It is won, and the window asks. Whoever still holds W does not roll out of the picture.
@@ -53,7 +57,7 @@ export const mouseGame: Game<Rules> = {
     if (!r.began) {
       if (!wakes(input)) return r.car ? waits(r.arrow, s, [TITLE[0] - 1.4, TOP + 5.6, TITLE[2] + 1.5]) : undefined
       r.began = s.tick
-      if (r.car) r.car = deleting.begin(s.tick)
+      if (r.car) r.car = deleting.begin(s.tick, r.car.quick)
     }
     if (input.jump) r.used.jump = true
     if (input.lean) r.used.steer = true
@@ -75,6 +79,7 @@ export const mouseGame: Game<Rules> = {
   },
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
+  aims: (r, s) => r.greens.find((g) => !g.faint && Math.hypot(g.at[0] - s.ride.at[0], g.at[2] - s.ride.at[2]) < 40)?.at ?? null,
   goal: (r) => ({ ...roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }, done: !!r.won }),
   eye(r, s, w, own, shape = 16 / 9) {
     const { start } = w.map

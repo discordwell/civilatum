@@ -597,7 +597,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'milestone-bonus', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
     from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Milestone bonus for {build}',
-    body: 'Your game reached {build}. Here is a bonus for the clips. It expires at midnight, like most attention.',
+    body: 'Your game reached {build}. We sold 41 clips of you falling off. This is your half. It is gone at midnight, and so is Kevin from accounting.',
     choices: [
       {
         verb: 'claim', label: 'Claim',
@@ -1724,7 +1724,7 @@ const BORIS = 'bcherny'
  *   that person said on the call, and otherwise only neutral talk about the player's game and prompts."
  * - Each part holds two events of 180 s without a repeat: a greeting, at most nine lines and a goodbye apiece.
  * - A visit goes down the list, and most runs see each of them once: what was liveliest on the call comes first. Two strangers met the horse with five pieces of advice
- *   in a row (2026-12-29).
+ *   in a row and wrote down three of her sentences as wisdom (2026-12-29): those are out.
  * - A guest may come on any build: a wagon, a car, or a cheese. What the player and chat say holds on all of them, so it
  *   is wheels and jumps, never cars.
  */
@@ -1784,21 +1784,11 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'I was about to say that',
         "Serge? he's good. he moved to Lyon",
       ], 'he moved to lyon', ['ZERG RUSH OOOO', 'the horse knows starcraft??', 'ZERG']), // L28
-      ask(POT, 'dont-know', 'You don\'t know what you don\'t know, right?', 'know right', [
-        "I counted it once. it's a lot",
-        "I know what I don't know. ask me one",
-        "no nose? I have a nose. it's in the middle",
-      ], 'its in the middle', ['my brain just blue screened', 'i dont know what i dont know either', 'HUH']), // L5
       ask(POT, 'yap', 'just paste that and then you just yap for five minutes and say here\'s what I want to build.', 'yap paste build five', [
         'yapping is my job. easy',
         'five minutes? I can do it in four hours',
         'a nap for five minutes? ok. wake me up',
       ], 'ok. wake me up', ['FIVE minutes? he can do five hours', 'yapping is a real job now', 'YAP']), // L22
-      ask(POT, 'skill', 'a skill is just like someone\'s workflow basically. It\'s just words.', 'skill workflow words', [
-        'just words? I have so many words',
-        'I have nine skills. two are the same one',
-        'just birds? what do they eat',
-      ], 'what do they eat', ['mom i have skills', 'skill issue solved', 'Nerd']), // L21
       ask(POT, 'clankers', 'there\'s like overhead, right? Cuz now all the clankers got to talk to each other.', 'overhead clankers talk', [
         "it's one claude a terminal. nobody to talk to",
         'they talk behind my back. I pay for that',
@@ -1852,8 +1842,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ], 'i cant park a plane', ['HIM? LEARN?', 'explain it like hes a golden retriever']), // L47
     ],
     bye: [
-      said(POT, 'bye', 'Is it fun? Always ask yourself that question.',
-        ['she left us with homework', 'asking myself right now. pending']), // L37, P @dummerspast39
+      said(POT, 'bye', 'ok i have to run', ['she means that', 'RUN HORSE RUN', 'you can hear it from here', 'clop clop clop']), // a neutral goodbye
       said(POT, 'bye-2', 'ok bye chat', ['SHE SAID BYE TO CHAT NOT TO YOU', 'bye horse', 'neigh']), // a neutral goodbye
     ],
   },

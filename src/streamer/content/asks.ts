@@ -907,7 +907,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: '@{ch} did u sleep', keys: 'sleep slept hours four',
       honest: ["four hours. I'm fine", 'thats a nap sir'],
       bluff: ['sleep is for people without a deadline', 'u dont have a deadline'],
-      misheard: ["a sheep? where. nobody move, you'll scare it", 'SLEEP. with the eyes', 'youll scare it'],
+      misheard: ['a sheep? I know nine of them. two are called Kevin', 'SLEEP. with the eyes', 'two are called kevin'],
     },
     {
       text: 'do u even read chat', keys: 'read reading chat yes',

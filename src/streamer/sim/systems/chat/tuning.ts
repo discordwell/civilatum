@@ -37,8 +37,11 @@ export const CHAT = {
   talkPerSec: 1.8,
   /** A line rests a minute and a half before anybody types it again; the ones about Deadwatch's return, sooner. */
   restSec: 93, // and it is on its way for up to three
-  /** One of four words and more rests for two days: three newcomers wrote down the same sentences two days in a row (2026-12-29). */
-  longRestSec: 720,
+  /**
+   * One of four words and more rests for six days: two of three newcomers wrote down which jokes they had heard before (2026-12-29). The pools hold: as many are
+   * said a day as with two.
+   */
+  longRestSec: 2160,
   /** Once everything about what is on has been said today, this share of what would come round again is small talk. */
   againShare: 0.5,
   excitedRestSec: 45,
@@ -159,7 +162,7 @@ export const CHAT = {
   demandShare: 0.45,
   /** Once the stream shows something else, chat has it for this long before anybody demands another thing. */
   peaceSec: 30,
-  answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
+  answerPoints: 2.5, // x (0.5 + 0.5 x the share of the clock left)
   demandPoints: 2.5,
   excusePoints: 0.5, // something said to a demand
   /** A line he typed answers a question that has been there for so long: till then he was writing about something else. */

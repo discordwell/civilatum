@@ -122,6 +122,16 @@ export const GAME_SAMPLES: { name: string; sec: number; play: (o: Out, t: number
   { name: 'Gacha: legendary', sec: 1.8, play: (o, t) => gacha.landing(o, t, 'legendary', 0) },
   { name: 'Gacha: jackpot', sec: 3.6, play: (o, t) => gacha.landing(o, t, 'jackpot', 0) },
   { name: 'Gacha: near miss', sec: 1.4, play: (o, t) => gacha.nearMiss(o, t, 0) },
+  { name: 'Gacha: he says a side', sec: 0.5, play: (o, t) => gacha.called(o, t, -1) },
+  { name: 'Gacha: called right, the first', sec: 1.2, play: (o, t) => gacha.right(o, t, 1) },
+  { name: 'Gacha: called right, nine in a row', sec: 1.4, play: (o, t) => gacha.right(o, t, 9) },
+  { name: 'Gacha: called wrong, and nine are gone', sec: 1.8, play: (o, t) => gacha.wrong(o, t, 9) },
+  { name: 'Gacha: he puts sunglasses on', sec: 1.1, play: gacha.shades },
+  { name: 'Gacha: he turns round', sec: 0.5, play: gacha.turns },
+  { name: 'Gacha: his heart', sec: 0.6, play: gacha.heart },
+  { name: 'Gacha: the shutter', sec: 1.6, play: (o, t) => gacha.shutter(o, t, 0.35) },
+  { name: 'Gacha: he walks into it', sec: 0.6, play: gacha.thud },
+  { name: 'Gacha: it goes up again', sec: 1.6, play: (o, t) => gacha.reopens(o, t, 0.5) },
   ...(
     [
       ['a pistol shot', 1, [{ type: 'shot', gun: 'pistol', from: MIDDLE, hits: [] }]],

@@ -6,6 +6,7 @@
 // source in a comment; everything else is ours, in his style. Placeholders in braces are filled by the screen.
 
 import type { Tier } from '../builds'
+import type { HappeningId } from './happenings/script'
 import type { GuestId } from './mail'
 
 // ---------- Claude Auto-Spin (ui/windows/gacha/body.tsx) ----------
@@ -114,6 +115,7 @@ export const PLAYTEST_TEXT = {
   bugs: { one: '1 bug', more: '{n} bugs' },
   nothing: 'Nothing broken there',
   waits: '{build} is ready', // beside Esc: a new build's title waits until he has stopped
+  list: 'Give Claude the list', // beside Esc, once he has reported all there is to find
   // The night, for a test the stream ended under.
   night: {
     none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
@@ -149,6 +151,16 @@ export const STAKE_TITLE = {
  * prompt typed with Gacha Gamblor idle on stream interest fell 15-16; with the code filling the stream (Alt+Enter) 3-8;
  * with the machine taken off air 18-19. So the line sends a typist to the code, not to taking the machine off.
  */
+/** What has just lifted interest, beside the number (ui/live/lift.ts): the points and what he did, or what has changed while it climbs. */
+export const LIFT_TEXT = {
+  deed: '+{points} {what}',
+  did: {
+    answer: 'you answered', name: 'you said a name', guest: 'you answered', face: 'your face', fell: 'you fell', called: 'you called it', bird: 'the bird',
+    twoTrack: 'two things at once',
+  },
+  climbs: { plays: 'you play', newGame: 'something new', guest: 'you have a guest', code: 'they watch Claude', machine: 'they watch the balls', talks: 'you talk', face: 'your face' },
+} as const
+
 export const WHY_TEXT = {
   typing: '{game} idle while you type',
   typingQuiet: 'Nobody talks while you type',
@@ -266,6 +278,7 @@ export type TurnWhen =
   | 'scammed'
   | 'tierUp'
   | 'silent'
+  | 'happening'
   | 'bigSpend'
   | 'bestDay'
   | 'betterDay'
@@ -282,6 +295,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: 'You made {build}. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
+  happening: 'Something happened. Chat was there.', // each has its own, HAPPENING_NIGHTS
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
   bestDay: 'Best day yet: {peak} at the peak.', // the channel at its biggest: no close ever had more fans
   // play3: "Best day yet" on a channel climbing back, which had once been far bigger.
@@ -311,6 +325,21 @@ export const GUEST_NIGHTS: Partial<Record<GuestId, string>> = {
   bcherny: '{guest} dropped by, to see what you do with it.',
 }
 
+/** The night after a day that had something of its own: it was no normal day, with 8,126 sharks in it (sim/systems/happening). True whatever he answered them. */
+export const HAPPENING_NIGHTS: Record<HappeningId, string> = {
+  lagsalot: 'Knights came to help. They left when dinner was ready.',
+  telly: 'A lot of static came by. Some of it subscribed.',
+  slots: 'Everybody had to whisper. Dave was asleep.',
+  gary: 'Gary sent his viewers. All three of them.',
+  code: 'They came, they asked, and then their context was full.',
+  bigTony: 'Nobody came today. Count your crumbs.',
+  chum: 'Regular people came by, on foot. One viewer has moved to another city.',
+  door: 'The door rang while your hands were full. It knows.',
+  clip: 'You are a clip now. Your dentist has seen it.',
+  restart: 'Your computer installed its updates. Live.',
+  meeting: 'You were in a meeting. Nobody has found Martin.',
+}
+
 /** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */
 export const CLIP_NAMES: Record<string, string> = {
   jackpot: 'Jackpot',
@@ -319,6 +348,9 @@ export const CLIP_NAMES: Record<string, string> = {
   rare: 'Rare drop',
   common: 'A drop',
   'near miss': 'Near miss', // Gacha Gamblor's
+  called: 'He called it',
+  calledWrong: 'It went the other way',
+  closed: 'CLOSED. GO HOME.',
   nearMiss: 'Near miss', // a playtest's
   broke: 'Broke',
   multikill: 'Multikill',
@@ -331,6 +363,7 @@ export const CLIP_NAMES: Record<string, string> = {
   noted: 'Died on schedule',
   whistle: 'Everybody out',
   slip: 'No running',
+  duck: 'The duck',
   victory: 'Match won',
   defeat: 'Match lost',
   oneshot: 'ONESHOT',

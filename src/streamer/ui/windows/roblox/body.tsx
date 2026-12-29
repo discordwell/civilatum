@@ -141,6 +141,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
+  // All that is broken is reported: nothing said so, nor what to do with it (a stranger, 2026-12-29).
+  const list = pt.filed.length > 0 && pt.bugs.every((b) => pt.filed.includes(b))
   return (
     <div
       className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
@@ -189,9 +191,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
           {/* There with the pointer, or while Alt is held; and by itself in his first games, and when something waits for it. */}
-          <button className={waits ? 'waits' : done || s.build.played.length <= NEW ? '' : 'stop'} onClick={() => view.current?.quit()}>
+          <button className={waits ? 'waits' : done || list || s.build.played.length <= NEW ? '' : 'stop'} onClick={() => view.current?.quit()}>
             <kbd className="sm-cap">{done && !waits ? '↵' : 'Esc'}</kbd>
-            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
+            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : list ? PLAYTEST_TEXT.list : 'Stop'}
           </button>
         </div>
         </>

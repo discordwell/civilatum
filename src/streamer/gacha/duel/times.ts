@@ -11,5 +11,5 @@ export const CLOSING = {
   rises: 6.5,
   open: 7,
   /** Under new management: how long the banner hangs. */
-  banner: 14,
+  banner: 13,
 } as const

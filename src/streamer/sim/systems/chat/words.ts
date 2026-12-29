@@ -102,7 +102,7 @@ const keyOf = once((text) =>
 /** The second of the run it is. */
 const runSec = (s: GameState): number => Math.round((s.clock.day - 1) * CLOCK.liveSec + s.clock.sec)
 
-/** How long a line rests once it has been said: seconds, or the rest of the day. */
+/** How long a line rests once it has been said: seconds, or the rest of the day. One of four words and more: CHAT.longRestSec instead of either. */
 export type Rest = number | 'day'
 
 function rested(s: GameState, text: string, rest: Rest): boolean {
@@ -111,7 +111,8 @@ function rested(s: GameState, text: string, rest: Rest): boolean {
   const last = s.chat.said[keyOf(text)]
   if (last === undefined) return true
   if (ONCE_A_RUN.has(text)) return false
-  return rest === 'day' ? !saidToday(s, text) : runSec(s) - last >= (rest === CHAT.restSec && isLong(text) ? CHAT.longRestSec : rest)
+  if (isLong(text) && (rest === 'day' || rest === CHAT.restSec)) return runSec(s) - last >= CHAT.longRestSec
+  return rest === 'day' ? !saidToday(s, text) : runSec(s) - last >= rest
 }
 
 /** Somebody has said this today. */
