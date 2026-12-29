@@ -131,7 +131,10 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): P
   const of = (stage: FeaturePrompt['stage']) => FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
   // A job that finished another feature may have begun this one: he has still not asked for it.
   const begun = share >= 0.5 || of('first').some((r) => !unsaid(s, r.text))
-  const stage = share === 0 || !begun ? 'first' : share >= 0.8 && !complete(s, feature) ? 'finish' : 'more'
+  // Three Claudes begin one thing within seconds: the third is not asked for it in the words the first was.
+  const shown = s.agents.terminals.map((o) => o.prompt.row ?? o.prompt.text)
+  const news = of('first').some((r) => unsaid(s, r.text) && !shown.includes(r.text))
+  const stage = (share === 0 || !begun) && news ? 'first' : share >= 0.8 && !complete(s, feature) ? 'finish' : 'more'
   const own = of(stage)
   const row =
     stage === 'more' && chance(dice(s), 0.25)
