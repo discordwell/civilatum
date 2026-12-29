@@ -12,7 +12,6 @@ export function tell(r: Run, s: State, text: string): void {
   if (r.said.length > 40) r.said.shift()
   if (!r.line || s.tick - r.line.tick > TYPE.least + (r.line.text.length / TYPE.speed) * 60) {
     r.line = { text, tick: s.tick }
-    say(s, 'types', 1, s.ride.at, 1, text)
   } else if (r.next.length < 3) r.next.push(text)
 }
 /** Once in a run. */
@@ -21,9 +20,9 @@ export const once = (r: Run, s: State, text: string): void => { if (!r.said.incl
 export function lines(r: Run, s: State): void {
   if (!r.line) return
   const age = s.tick - r.line.tick - (r.line.text.length / TYPE.speed) * 60
+  if (age < 0 && s.tick % 4 === 0) say(s, 'type', 1, s.ride.at)
   if (r.next.length && age > TYPE.least) {
     r.line = { text: r.next.shift()!, tick: s.tick }
-    say(s, 'types', 1, s.ride.at, 1, r.line.text)
   } else if (age > TYPE.stays) r.line = null
 }
 

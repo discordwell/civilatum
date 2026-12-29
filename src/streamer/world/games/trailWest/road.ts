@@ -137,7 +137,7 @@ export function road(r: Run, s: State, w: World, key: Required<Input>): void {
     r.off++
     toss(r.pegs, 0.8)
     c.dent = 0.3
-    say(s, 'jerk', 2, c.at)
+    say(s, 'jerk', 2, c.at, 1, 'knock')
   }
   asked(r, s, c, key)
   title(r, s, c)
@@ -180,7 +180,7 @@ function title(r: Run, s: State, c: Car): void {
     l.w = [side * 2.4, 1.6 - (l.i % 2) * 3.2, side * 1.7]
     l.quiet = 0
     toss(r.pegs, 0.4)
-    say(s, 'letter', known ? 1 : r.kicked.length === 1 ? 3 : 2, l.at, r.kicked.length)
+    say(s, 'letter', known ? 1 : r.kicked.length === 1 ? 3 : 2, l.at, r.kicked.length, 'coin')
   }
 }
 
@@ -198,7 +198,7 @@ function flowers(r: Run, s: State, c: Car): void {
     if (i < 0) return
     r.flower = { i, t: 0, eats: 0 }
     tell(r, s, r.eaten.length || r.said.includes('GREG HAS SEEN A FLOWER.') ? 'GREG HAS SEEN ANOTHER FLOWER.' : 'GREG HAS SEEN A FLOWER.')
-    say(s, 'sees', 2, g)
+    say(s, 'sees', 2, g, 1, 'squeak')
     return
   }
   f.t++
@@ -218,7 +218,7 @@ function flowers(r: Run, s: State, c: Car): void {
   }
   if (Math.hypot(x, z) < TEAM.eats) {
     f.eats = 1
-    say(s, 'nom', 2, g)
+    say(s, 'nom', 2, g, 1, 'knock')
   } else if (x * Math.cos(c.yaw) - z * Math.sin(c.yaw) < -1) {
     // Past it. He looks after it for a while.
     r.eaten.push(f.i)
@@ -241,7 +241,7 @@ function shop(r: Run, s: State, c: Car): void {
       c.dent = 1
       c.vy = -4
       const { n, what } = r.goods
-      say(s, what, n > 1 ? 1 : 3, c.at, n)
+      say(s, what, n > 1 ? 1 : 3, c.at, n, what === 'piano' ? 'win' : 'knock')
       if (n > 1) r.line = null
       const one = what.toUpperCase().replace(/S$/, '')
       // He has twelve. Then he looks in the back.

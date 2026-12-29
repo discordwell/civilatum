@@ -112,7 +112,7 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
       if (s.bugs.includes('riverFloor')) return walksOn(r, s, c)
       go(r, 'looks')
       c.v = 0
-      say(s, 'halt', 2, greg.at)
+      say(s, 'halt', 2, greg.at, 1, 'land')
     }
   } else if (onPlate(c)) {
     go(r, 'west')

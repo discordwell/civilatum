@@ -24,6 +24,9 @@ const splash = (r: Run, s: State, at: V3, big: number): void => {
   if (r.splashes.length > 8) r.splashes.shift()
 }
 
+/** How the one loudspeaker says it (noise/beeps.ts). */
+const BLIP: Record<Felt['kind'], string> = { wave: 'splash', under: 'jump', rock: 'knock', bank: 'knock', hop: 'jump', over: 'bad', splash: 'splash', up: 'splash' }
+
 /** One tick afloat. True: it has run up the beach. */
 export function river(r: Run, s: State, key: Required<Input>): boolean {
   const c = s.ride as Car
@@ -64,7 +67,7 @@ function under(r: Run, s: State, d: number): void {
     down(r, s, i, all[k]!.o, 'bridge', [p.x, WATER + r.bridge!.high + 0.1, p.z])
   })
   toss(r.pegs, 0.7)
-  say(s, 'bonk', 4, s.ride.at)
+  say(s, 'bonk', 4, s.ride.at, 1, 'knock')
   tell(r, s, 'GREG TOOK THE BRIDGE.')
 }
 
@@ -156,7 +159,7 @@ function felt(r: Run, s: State, c: Car, e: Felt): void {
     return [q.x, WATER, q.z]
   }
   const at = beside(2.4)
-  say(s, e.kind, e.kind === 'over' ? 5 : e.kind === 'under' ? 3 : 2, at, e.side)
+  say(s, e.kind, e.kind === 'over' ? 5 : e.kind === 'under' ? 3 : 2, at, e.side, BLIP[e.kind])
   switch (e.kind) {
     case 'wave':
       toss(r.pegs, 0.35)
