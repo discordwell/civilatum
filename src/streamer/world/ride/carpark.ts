@@ -4,7 +4,7 @@ import { block, blue, gold, red, white } from '../../roll/props/kit'
 import { bathDuck, cabinetDuck } from '../cast'
 import type { Actor, MapDef, Paint, Place, Site, V3, Way } from '../types'
 import { rival } from './rival'
-import { castPose } from './standin'
+import { castPose } from './stance'
 import { BALL, BARREL, CARTON, CONE, PIN, TYRE } from './things'
 
 // Where the cars are tuned: `?game=streamer&only=world&map=carpark&ride=racer`. Straight ahead of the start stands a wall of
