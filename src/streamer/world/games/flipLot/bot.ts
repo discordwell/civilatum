@@ -41,7 +41,13 @@ function steer(w: World, f: Fall, to: BucketState): Input {
   return { drive: along > 1.5 ? -1 : along < -1.5 ? 1 : 0, lean: clamp(side * 0.5, -1, 1) }
 }
 
+/** After the first go he has found out what is wrong with the keys. */
 export function bot(r: Evening, s: State, w: World): Input {
+  const key = plays(r, s, w), knows = !!r.last
+  return { ...key, lean: (key.lean ?? 0) * (knows && s.bugs.includes('steerInverted') ? -1 : 1), drive: (key.drive ?? 0) * (knows && !s.fall && s.ride.air < 6 && s.bugs.includes('reverseOnly') ? -1 : 1) }
+}
+
+function plays(r: Evening, s: State, w: World): Input {
   const c = s.ride as Car
   if (r.phase === 'title') return {}
   const out = flying(s)

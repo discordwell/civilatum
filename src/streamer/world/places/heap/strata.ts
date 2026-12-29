@@ -1,7 +1,7 @@
-import { FLOATS, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { atIn, box, FLOATS, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
-import type { Floor, Prop, RGB, Site } from '../../types'
+import type { Floor, Prop, RGB, Site, V3 } from '../../types'
 import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
@@ -10,7 +10,20 @@ import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './sh
 
 type Make = (s: Sink, f?: ReturnType<typeof turned>, ...args: number[]) => void
 /** `size` is how many times as large as in the climb, `r` how much room it takes, `sunk` how much of it is in the mountain. */
-interface Large { make: Make; args?: number[]; n: number; size: number; r: number; sunk: number; lean: readonly [number, number]; floor: Floor; front?: 'z' }
+interface Large { make: Make; plain?: Make; args?: number[]; n: number; size: number; r: number; sunk: number; lean: readonly [number, number]; floor: Floor; front?: 'z' }
+
+/** An umbrella and a surfboard from far away, where eight sides and one plank do. */
+const parasol: Make = (s, f = turned([0, 0, 0], 0)) => {
+  box(s, { ...f, o: atIn(f, [0, 1.6, 0]) }, [0.09, 1.6, 0.09], hex(0x302035))
+  const rim = (i: number): V3 => atIn(f, [2.4 * Math.cos((i * Math.PI) / 4), 2.0, 2.4 * Math.sin((i * Math.PI) / 4)])
+  s.room(48)
+  for (let i = 0; i < 8; i++) for (const [a, b, up] of [[i + 1, i, 1], [i, i + 1, -1]] as const) for (const p of [atIn(f, [0, 3.41, 0]), rim(a), rim(b)])
+    s.corner(p[0], p[1], p[2], f.y[0] * up, f.y[1] * up, f.y[2] * up, i % 2 ? hex(0xffbd17) : hex(0xef273a), 0)
+}
+const board: Make = (s, f = turned([0, 0, 0], 0)) => {
+  box(s, { ...f, o: atIn(f, [0, 0.14, 0]) }, [2.55, 0.13, 1], hex(0xfff5d7))
+  box(s, { ...f, o: atIn(f, [0, 0.28, 0]) }, [2.55, 0.01, 0.25], hex(0xef273a))
+}
 
 const LARGE: Record<Layer['id'], readonly Large[]> = {
   plate: [
@@ -29,8 +42,8 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
     { make: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
   ],
   coast: [
-    { make: P.umbrella, n: 8, size: 2, r: 5, sunk: 0.42, lean: [0.2, 0.6], floor: 'cloth' },
-    { make: P.surfboard, n: 9, size: 2.4, r: 3.4, sunk: 0.2, lean: [1, 1.35], floor: 'wood' },
+    { make: P.umbrella, plain: parasol, n: 8, size: 2, r: 5, sunk: 0.42, lean: [0.2, 0.6], floor: 'cloth' },
+    { make: P.surfboard, plain: board, n: 9, size: 2.4, r: 3.4, sunk: 0.2, lean: [1, 1.35], floor: 'wood' },
     ...[0, 1].map((c): Large => ({ make: P.deckChair, args: [c], n: 5, size: 2.2, r: 2.6, sunk: 0.35, lean: [0.1, 0.5], floor: 'cloth' })),
   ],
   flips: [
@@ -80,16 +93,16 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
 ]
 const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
 
-export function* strata(site: Site): Generator<void, void, void> {
-  const taken: (readonly [number, number, number])[] = []
+/** `taken`: where something else stands already. */
+export function* strata(site: Site, taken: (readonly [number, number, number])[]): Generator<void, void, void> {
   const free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > (q + r) * 0.82)
   let i = 0
   for (const [k, layer] of LAYERS.entries()) {
     const [low, high] = [layer.y, LAYERS[k + 1]?.y ?? TERRACE.y]
-    for (const { make, args = [], n, size, r, sunk, lean, floor, front } of LARGE[layer.id]) {
+    for (const { make, plain, args = [], n, size, r, sunk, lean, floor, front } of LARGE[layer.id]) {
       const draw = dyed(make, args, layer.tint)
       const tall = tallOf(draw) * size
-      const prop: Prop = { id: `heap.large.${i++}`, draw, solid: true, floor, seen: 420 }
+      const prop: Prop = { id: `heap.large.${i++}`, draw, far: plain && dyed(plain, args, layer.tint), solid: true, floor, seen: 420 }
       for (let put = 0, tries = 0; put < n && tries < 90; tries++) {
         const [b, y] = [site.dice() * 360, low + 0.6 + site.dice() * (high - low - 1)]
         const [x, , z] = bear(b, slopeAt(y, b), 0)
@@ -99,7 +112,7 @@ export function* strata(site: Site): Generator<void, void, void> {
         // Down the hill, more or less, and its top further than its foot.
         const down = ((b - 90) * Math.PI) / 180 + (site.dice() - 0.5) * 1.1
         const over = lean[0] + site.dice() * (lean[1] - lean[0])
-        site.put(prop, x, z, { y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
+        site.put(prop, x, z, { of: layer.id, y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
           yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] })
       }
       yield
@@ -129,14 +142,14 @@ export function* strata(site: Site): Generator<void, void, void> {
       const key = `${id} ${which}`
       let prop = small.get(key)
       if (!prop) small.set(key, prop = { id: `heap.small.${key}`, draw: dyed(make, args, LAYERS.find((l) => l.id === id)!.tint), seen: 90 })
-      site.put(prop, x, z, { y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
+      site.put(prop, x, z, { of: id, y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
     }
   }
   yield
 }
 
 /** The wide way at a bearing: how far out its middle is, and how high it lies. */
-function roadAt(site: Site, b: number): readonly [number, number] | null {
+export function roadAt(site: Site, b: number): readonly [number, number] | null {
   let best: readonly [number, number] | null = null
   let least = -2
   for (let r = 34; r < 90; r += 1) {

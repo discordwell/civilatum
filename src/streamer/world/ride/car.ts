@@ -6,7 +6,9 @@ import { afterwards, oddly } from './carbugs'
 import { CARS, frameOf, speedOf, turnsOf } from './cars'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
+import { breathes, walks } from './ox'
 import { mount } from './rails'
+import { DEEP, rises, swims } from './swims'
 import { throwOut } from './thrown'
 import { waterAt } from './water'
 
@@ -17,7 +19,8 @@ export { stepThrown } from './thrown'
 export const CAR_SAYS = {
   hop: 'how high it meant it', land: 'how hard', slide: 'its tail is out', push: 'it straightens and shoots off: 0.5 after orange sparks, 1 after white ones',
   flip: 'it came down on its wheels: how many times it went round, `what` over, back or round',
-  bump: 'into something, how hard', trampoline: 'how hard', splash: 'into the water', roof: 'it lies there and rocks', flop: 'and is back on its wheels',
+  bump: 'into something, how hard', trampoline: 'how hard', splash: 'into the water, how hard', shakes: 'and out of it: like a wet dog', roof: 'it lies there and rocks', flop: 'and is back on its wheels',
+  leap: 'out of the water, where there is only a wall: how high',
   tired: 'the ox stands still and looks at you', hya: 'he runs again',
   thrown: 'he flies out', oof: 'he comes down, how hard', flew: 'he sits: `power` is how far he flew, in metres', fetched: 'he is in his seat again',
   honk: 'the horn sticks', wheels: 'all four have come off', wheelsBack: 'and are on again', gone: 'the floor is gone', sky: 'it falls out of the sky',
@@ -28,8 +31,6 @@ export const CAR_SAYS = {
 const HOLDS: Partial<Record<Floor, readonly [grip: number, fast: number]>> = {
   grass: [0.8, 0.86], dirt: [0.72, 0.95], sand: [0.5, 0.72], mud: [0.38, 0.6], ice: [0.07, 1], metal: [0.85, 1], paper: [0.8, 1], glass: [0.45, 1],
 }
-/** Afloat: how deep it lies, and how it goes. */
-const AFLOAT = { deep: 1, grip: 0.22, fast: 0.32 }
 
 /** One tick of driving. `near` are the bodies of everybody awake; the still world is `w.solid`. */
 export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: readonly Near[]): void {
@@ -37,26 +38,22 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const k = CARS[c.model]
   const before = speedOf(c)
   const [grip, fast] = HOLDS[c.floor] ?? [1, 1]
-  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1) }
-  const y = waterAt(w, c.at[0], c.at[2])
-  const wet = y !== null && c.at[1] < y - 0.35 && (w.solid.under(c.at[0], y, c.at[2])?.y ?? -99) < y - AFLOAT.deep
-  if (wet) {
-    if (!c.bug.wet) say(s, 'splash', 3, c.at, Math.min(1, -c.vy / 14 + 0.2))
-    Object.assign(road, { grip: AFLOAT.grip, fast: AFLOAT.fast })
-  }
-  c.bug.wet = wet ? 1 : 0
+  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1), hauls: !!c.bug.drips }
 
   let input: Input = c.pulled?.aside ? { ...key, lean: Math.max(-1, Math.min(1, key.lean + c.pulled.aside)) } : key
-  if (c.model === 'wagon') input = ox(s, c, input)
+  if (c.model === 'wagon') input = breathes(s, c, input)
   if (s.bugs.length) input = oddly(w, s, c, input, road)
   if (w.airs.length) blown(w, s, c)
+  if (!c.bug.hole) rises(w, c)
   const felt = move(c, input, road)
+  walks(c, road)
   if (s.bugs.length) afterwards(w, s, c, felt, key)
   tell(w, s, c, felt)
+  swims(w, s, c, felt, input.drive ?? 0)
 
-  // Straight into something that does not give: the car stops and he does not.
+  // Straight into something that does not give: the car stops and he does not. Rubber gives.
   const nose = frameOf(c).x
-  const wall = felt.knocks.find((t) => t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
+  const wall = felt.knocks.find((t) => t.floor !== 'rubber' && t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
   if (wall) return throwOut(s, c, before, wall)
   mount(w, s, c)
 }
@@ -73,10 +70,10 @@ export function roadOf(w: World, s: State, near: readonly Near[]): Road {
   return {
     under(x, from, z) {
       const y = waterAt(w, x, z)
-      if (y === null || y - AFLOAT.deep > from) return groundAt(w, near, x, from, z)
       const g = groundAt(w, near, x, from, z)
-      const top = y - AFLOAT.deep + Math.sin(s.tick * DT * 2.1 + x * 0.3 + z * 0.2) * 0.12
-      return g && g.y > top ? g : { y: top, n: [0, 1, 0], floor: g?.floor ?? 'sand' }
+      if (y === null || y - DEEP > from) return g
+      const top = y - DEEP + Math.sin(s.tick * DT * 2.1 + x * 0.3 + z * 0.2) * 0.12
+      return g && g.y > top ? g : { y: top, n: [0, 1, 0], floor: g?.floor ?? 'sand', wet: true }
     },
     touch: (at, r) => touching(w, near, at, r),
     ray: w.solid.ray,
@@ -92,29 +89,6 @@ function blown(w: World, s: State, c: Car) {
   c.v += (x * cy - z * sy) * k
   c.side += (x * sy + z * cy) * k
   c.vy += y * k
-}
-
-/** The ox: he trots until he has had enough. Then he stands and looks at you. E makes him run, and he remembers it. */
-function ox(s: State, c: Car, key: Input): Input {
-  const fast = Math.abs(c.v) / CARS.wagon.top
-  if (c.bug.rests) {
-    c.bug.rests--
-    c.breath = Math.min(1, c.breath + DT / 3.2)
-    return { ...key, drive: Math.abs(c.v) > 0.5 ? -Math.sign(c.v) * 0.6 : 0, jump: false }
-  }
-  if (key.squeak && !c.bug.hya) {
-    c.push = Math.max(c.push, 1.1)
-    c.breath -= 0.24
-    say(s, 'hya', 2, c.at)
-  }
-  c.bug.hya = key.squeak ? 1 : 0
-  c.breath = Math.min(1, c.breath + (key.drive && fast > 0.5 ? -DT / 17 : DT / 7))
-  if (c.breath <= 0) {
-    c.breath = 0
-    c.bug.rests = 130
-    say(s, 'tired', 3, c.at)
-  }
-  return key
 }
 
 function tell(w: World, s: State, c: Car, felt: Felt) {

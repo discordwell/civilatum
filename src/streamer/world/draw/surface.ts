@@ -4,6 +4,7 @@
 import { STUFF, type Style } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
+import { WIND } from './wind'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** `#if`s in the shaders ask for a style by these. */
@@ -78,16 +79,6 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   c=mix(c,mix(vec3(grey),c,.6)*.75+.25*air,f*.7);
   return mix(c,air,f*.9);
 }
-/** Metres to the line behind which the world is being eaten: less than nothing is a plan, and much less is gone, square by square. */
-float eatenHere(vec3 p){
-  if(eaten.z<.5) return 99.;
-  vec3 c=floor(p/1.4);
-  float h=fract(sin(dot(mod(c,97.),vec3(12.989,78.233,37.719)))*43758.5453), d=(p.x-eaten.x)*eaten.y;
-#ifdef FRAGMENT
-  if(d+11.+17.*h<0.) discard;
-#endif
-  return d+(blots(p.zx/14.).g-.5)*6.;
-}
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
   if(spot.w>=1.) return 99.;
@@ -95,6 +86,15 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+/** Metres before the front of the storm; less than nothing: it has eaten this. */
+float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+/** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
+float dropped(vec3 p, float left){
+  vec3 q=floor(p+.001);
+  float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
+  return -left-eaten.z-h*eaten.w;
+}
+const vec3 SHEET=vec3(.965,.945,.89);
 /** The lawn of a toy race track. */
 float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
@@ -144,6 +144,7 @@ layout(location=3) in float stuff;
 #endif
 uniform mat4 vp;
 uniform float place;
+${WIND}
 out vec3 P,N,C,Q,M;
 flat out float S,W;
 flat out vec4 D;
@@ -181,6 +182,13 @@ void main(){
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
+  if(S==${STUFF.leaves}.){
+    // A gust bends it over, the top the most.
+    vec2 blown=windHere(o.xz);
+    float up=min(max(p.y-o.y,0.),1.3), over=min(length(blown)*.1,.9);
+    p.xz+=blown*.1*up*min(1.,up);
+    p.y-=up*over*over*.5;
+  }
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
   W=length(o-eye);
@@ -246,6 +254,8 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  bool storm=K==CLOUD||K==CLOUDLIT;
+  if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
   vec3 way=P-eye;
@@ -262,7 +272,7 @@ void main(){
     if(gone>(float(m)+.5)/16.) discard;
   }
 #endif
-  float ahead=min(finished(P,D),eatenHere(P));
+  float ahead=storm?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -275,6 +285,14 @@ void main(){
 #ifdef HERO
   ahead=99.;
 #endif
+  float left=storm?999.:before(P);
+  if(left<0.){
+#ifndef HERO
+    if(dropped(P-n*.02,left)>0.) discard;
+#endif
+    // A window that is lit stays lit until it goes.
+    if(K!=GLOW) ahead=-99.;
+  }
   float ink=1., gloss=K==GLOSS?1.:0.;
 #ifdef HERO
   vec3 q3=(held*vec4(P,1.)).xyz, m3=mat3(held)*n;
@@ -283,12 +301,16 @@ void main(){
 #endif
   vec2 q=flatten(q3,m3);
   bool raw=ahead<0.;
-  if(!raw && K>19.5 && K!=GLOW){
+  bool drawn=!raw && K>19.5 && K!=GLOW;
 #if AS_CARD
+  // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
+  bool itself=K==FLAT||K==STUDS||K==CLOTH||K==PAPER||K==GLOW;
 #ifndef HERO
-    gloss=0.;
+  drawn=drawn&&itself;
 #endif
-#elif !AS_OLD
+#endif
+  if(drawn){
+#if !AS_OLD
     int i=int(K)-20;
     vec4 T=TILE[i];
 #ifdef LIVE
@@ -308,7 +330,7 @@ void main(){
   }
 #if AS_CARD
 #ifndef HERO
-  if(!raw && K!=GLOW) { c=cardboard(c,q,0.); gloss=0.; }
+  if(!raw && !itself) { c=cardboard(c,q,0.); gloss=0.; }
 #endif
 #endif
 #if AS_TOY
@@ -324,7 +346,7 @@ void main(){
   }
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
-  float sun=sunbeam(P,n);
+  float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
   vec3 lit=painted(c,n,sun);
   vec3 toEye=-way;
@@ -361,7 +383,7 @@ void main(){
   if(ahead>-1.3 && ahead<0.) lit*=.8;
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
-  float under=eaten.w-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
+  float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
   lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
   lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   color=vec4(lit,1.);
@@ -369,7 +391,7 @@ void main(){
   lit=mix(lit,vec3(dot(lit,GREY3)),.35*pale);
   lit=mix(lit,mix(low,vec3(.76,.875,.95),.4),.34*pale);
   float reach=W<0.?far:mix(far,W,.8);
-  vec3 air=hazy(lit,reach,way,P.y);
+  vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
   lit=K==GLOW?mix(lit,air,.25):air;
   if(raw) ink=.62;
   if(pale>0.) ink*=.7;

@@ -1,34 +1,93 @@
 import { switchSound } from '../../../roll/sound'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
-import { setOut, tour, type Tour } from '../../isle/tour'
+import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
+import { say } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, World } from '../../types'
+import { climbKeys, climbOf, climbShows, gateOf, shut } from '../../places/heap/gate'
+import * as opening from '../../places/plate/opening'
+import { bringAll, brought } from '../../isle/lift'
+import { begins, ending, type End } from './end'
+import { after, before, odd, shows, type Odd } from './odd'
+import * as painting from './paint'
+import { set } from './rounds'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
   level: number
   beta: boolean
   seen: Seen
+  /** The title stands in his way, and he has not been past it yet: places/plate/opening.ts. */
+  open: opening.Opening | null
   /** The window called Trash lies over the picture, and the world stands still. */
   pause: Paused | null
   /** The autopilot's way round, once it has the wheel. */
   tour: Tour | null
+  /** The button is down: the ending (1.0). The tick at which he touched the little flag (the beta), 0 before. */
+  end: End | null
+  won: boolean
+  flag: number
+  /** Which places have their colour, and the one that gets it now. */
+  paint: painting.Paint
+  /** What its bugs remember. */
+  odd: Odd
 }
 
-export const begin = (level: number, beta: boolean): Rules => ({ level, beta, seen: nowhere(), pause: null, tour: null })
+/** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
+interface Kept { seen: string[]; brought: string[] }
+export const keep = (r: Rules, s: State): Kept => ({ seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)) })
 
-export function step(r: Rules, s: State): void {
+export function begin(s: State, w: World, level: number, beta: boolean, kept?: unknown): Rules {
+  const { seen = [], brought: there = [] } = (kept ?? {}) as Partial<Kept>
+  if (beta) shut(s)
+  set(s, beta ? 0 : level)
+  bringAll(w, s, there)
+  const { at } = w.map.start
+  const first = !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
+  return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
+}
+
+export const input = (r: Rules, s: State, _w: World, i: Input): Input => before(r.odd, s, i)
+
+export function step(r: Rules, s: State, w: World, i: Input): void {
+  // The window opens by itself at the first folder, and Resume opens another one on top. Reported, all of them are gone.
+  if (r.odd.stuck) {
+    if (!s.bugs.includes('pauseSoftlock')) {
+      r.odd.stuck = false
+      r.pause = null
+    } else if (!r.pause) r.pause = { windows: 1, sure: 0 }
+  }
   if (r.pause) {
     // The world stands still, but he behind the window does not.
     if (s.act) s.act.tick--
     return
   }
   arriving(r.seen, s)
+  painting.step(r.paint, s, w)
+  if (r.open) opening.step(r.open, s, i)
+  if (r.end) {
+    r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
+    if (r.end.phase === 'done') r.end = null
+    return
+  }
+  // On the top of everything, by the climb and not out of the sky.
+  if (!r.beta && !r.won && gateOf(s)?.top === s.tick) r.end = begins(s)
+  if (r.beta && !r.flag && !s.fall && near(s, FLAG)) {
+    r.flag = s.tick
+    s.act = { kind: 'cheer', tick: s.tick }
+    say(s, 'won', 5, s.ride.at)
+  }
+  after(r.odd, s, w)
 }
 
+/** The beta's goal: a little flag at the end of the wide way, beside the till roll. */
+export const FLAG = { x: 0, z: 31 } as const
+const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
+
 export function key(r: Rules, k: string, s: State, w: World): void {
+  if (r.open) opening.key(r.open, k, s)
   if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
   if (!r.pause) return
   if (k === 'Enter' || k === PRESS.resume) return resume(r, s)
@@ -45,6 +104,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
 
 const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
+  if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
   if (s.act?.kind === 'shrug' || s.act?.kind === 'sign') s.act = null
 }
@@ -54,4 +114,11 @@ function empty(p: Paused, s: State): void {
   s.act = p.sure === 1 ? { kind: 'shrug', tick: s.tick } : { kind: 'sign', tick: s.tick, what: 'no' }
 }
 
-export const bot = (r: Rules, s: State, w: World): Input => tour((r.tour ??= setOut(s.seed)), s, w)
+export function bot(r: Rules, s: State, w: World): Input {
+  r.open = null
+  const gate = painting.towards(r.paint, s, w)
+  if (gate && s.fall) return glide(s, gate)
+  if (painting.watches(r.paint, s)) return Math.abs(s.ride.v) > 0.5 ? { drive: -1 } : {}
+  return climbOf(s) ? climbKeys(s) : tour((r.tour ??= setOut(s.seed)), s, w)
+}
+export const showing = (r: Rules, s: State): readonly string[] => (climbOf(s) ? climbShows(s) : shows(r.odd, r.pause !== null, s))

@@ -10,7 +10,9 @@ import { BALL, BARREL, CARTON, CONE, PIN, TYRE } from './things'
 // Where the cars are tuned: `?game=streamer&only=world&map=carpark&ride=racer`. Straight ahead of the start stands a wall of
 // boxes. Everything else one does with a car is round it.
 
-const LOT = { x: 128, z: 104 }
+const LOT = { x: 128, south: 104, north: 126 }
+/** Metres past the edge of the asphalt, below 0 on it. */
+const past = (x: number, z: number) => Math.max(Math.abs(x) - LOT.x, z - LOT.south, -z - LOT.north)
 /** The banked bend: round this point, from this radius to that, on the west side; and the hill, and the pond. */
 const BANK = { x: -74, z: 12, from: 20, to: 50, high: 8.5 }
 const HILL = { x: -58, z: -76, r: 34, high: 8.5 }
@@ -30,14 +32,12 @@ function land(x: number, z: number): number {
   const p = Math.hypot(x - POND.x, z - POND.z)
   y -= 4 * ease((POND.r - p) / 7)
   // A rim of grass all round, and nobody drives off the map.
-  const out = Math.max(Math.abs(x) - LOT.x, Math.abs(z) - LOT.z)
-  return y + 26 * ease(out / 36)
+  return y + 26 * ease(past(x, z) / 36)
 }
 
 const asphalt: RGB = [0.45, 0.49, 0.6], worn: RGB = [0.5, 0.54, 0.65], green: RGB = [0.52, 0.8, 0.42]
 function paint(x: number, z: number): Paint {
-  const out = Math.max(Math.abs(x) - LOT.x, Math.abs(z) - LOT.z)
-  if (out > 0) return { floor: 'grass', tint: green }
+  if (past(x, z) > 0) return { floor: 'grass', tint: green }
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 3) return { floor: 'sand', tint: [0.96, 0.85, 0.6] }
   if (Math.hypot(x - ICE.x, z - ICE.z) < ICE.r) return { floor: 'ice', tint: [0.75, 0.93, 1] }
   if (Math.hypot(x - HILL.x, (z - HILL.z) * 1.25) < HILL.r - 3) return { floor: 'grass', tint: green }
@@ -100,25 +100,29 @@ const trampoline = (x: number, z: number): Actor<{ hit: number }> => ({
 })
 
 function build(site: Site) {
-  // ---- straight ahead: the wall of forty boxes, and behind it something that does not give
+  // ---- straight ahead: the wall of forty boxes, behind it something that does not give, and behind that, for him, fifteen pins
   const wall = (x: number, z: number) => {
     for (let row = 0; row < 5; row++) for (let i = 0; i < 8; i++) {
       const k = CARTON.half
       site.loose(CARTON, x + (i - 3.5 + (row % 2) * 0.5 - 0.25) * k[0] * 2.03, z, { y: row * k[1] * 2, yaw: (site.dice() - 0.5) * 0.05 })
     }
   }
-  wall(0, -68)
+  wall(0, -57)
   site.draw((s) => {
-    for (let i = 0; i < 6; i++) block(s, turned([(i - 2.5) * 5, 1, -92], 0), [2.46, 1, 0.8], i % 2 ? gold : hex(0xe7ebf5), 0.12)
+    for (let i = 0; i < 6; i++) block(s, turned([(i - 2.5) * 5, 1, -78], 0), [2.46, 1, 0.8], i % 2 ? gold : hex(0xe7ebf5), 0.12)
   }, { solid: true, floor: 'stone' })
-  for (let i = 0; i < 9; i++) site.loose(TYRE, -11 + i * 2.6 + site.dice(), -99 + site.dice() * 3, { y: (i % 3) * 0.02 })
+  for (let i = 0; i < 9; i++) site.loose(TYRE, -11 + i * 2.6 + site.dice(), -85 + site.dice() * 3, { y: (i % 3) * 0.02 })
+  const pins = (x: number, z: number, rows: number) => {
+    for (let row = 0; row < rows; row++) for (let i = 0; i <= row; i++) site.loose(PIN, x + (i - row / 2) * 2.3, z - row * 2)
+  }
+  pins(0, -102, 5)
 
   // ---- three ramps side by side, each higher than the last
   const hills = [[62, 9, 1.7, 3.2, gold], [76, 11, 3, 3.6, hex(0xffa22e)], [91, 13, 4.8, 4, red]] as const
   site.draw((s) => { for (const [x, long, high, wide, c] of hills) ramp(s, x, 34, Math.PI / 2, long, high, wide, c) }, { solid: true, floor: 'wood' })
 
   // ---- pins, and what to roll at them
-  for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) site.loose(PIN, 38 + (i - row / 2) * 2.3, -72 - row * 2)
+  pins(38, -72, 4)
   for (let i = 0; i < 4; i++) site.loose(BALL, 52 + i * 4 + site.dice() * 2, -84 + site.dice() * 6)
   for (const [i, [x, y]] of [[0, 0], [2, 0], [4, 0], [1, 1], [3, 1], [2, 2]].entries()) site.loose(BARREL, -26 + x * 1.0, -62 - (i % 2) * 0.02, { y: y * 1.93 })
 
@@ -186,7 +190,7 @@ function build(site: Site) {
   }))
 }
 
-const lot: Place = { id: 'lot', file: 'car park', x: 0, z: 0, rx: LOT.x, rz: LOT.z, build }
+const lot: Place = { id: 'lot', file: 'car park', x: 0, z: 0, rx: LOT.x, rz: LOT.north, build }
 
 export const carpark: MapDef = {
   id: 'carpark', half: 168, sea: null, land, paint, places: [lot],

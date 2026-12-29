@@ -8,6 +8,7 @@ import { T } from '../../roll/tuning'
 import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
 import type { Driver } from './car'
 import { bearing, relative, scale, size, tumbling } from './frame'
+import type { HeroFrames } from './props'
 import { mouse } from './mouse'
 import { drawWheel } from './wheel'
 
@@ -28,13 +29,13 @@ function stars(m: Sink, lid: Frame, shot: Shot, t: number, amount: number) {
 
 // Slide each paw onto the tread in the turning cheese's own frame. Stop at the
 // cut edge if the bite is in the way, and let go if he is out of reach.
-function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: number) {
+function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: number, whole = false) {
   const body = bodyOf(scale(foot, size), p)
   for (const i of [0, 1] as const) {
     const hand = atIn(body, p.hands[i])
     const [x, y, z] = relative(cheese, hand)
     const a = Math.atan2(x, -y)
-    const edge = (Math.sign(a) || 1) * Math.max(T.wedge, Math.abs(a))
+    const edge = whole ? a : (Math.sign(a) || 1) * Math.max(T.wedge, Math.abs(a))
     const gripZ = clamp(z, -0.48 * radius, 0.48 * radius)
     const rim = atIn(cheese, [Math.sin(edge) * radius, -Math.cos(edge) * radius, gripZ])
     const near = ease((0.82 - len(sub(hand, rim))) / 0.41)
@@ -44,12 +45,12 @@ function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: numbe
 
 /** The two centres and their angular motion belong to ride. His head, shoulders and
  * feet do the acting in between. Keep the last part relative to up/on even on a long drop. */
-export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
+export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames, driver?: Driver) {
   const thing = tumbling(f.thing)
   const him = tumbling(f.him)
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
-  // The engine says when he lies still, gets up, has the cheese in his arms and is on it: far off as long as nobody knows.
+  // Each tick stays in the far future until the engine knows when it happens.
   const since = (tick: number) => s.tick - tick
   const u = clamp(since(f.up) / Math.max(1, f.on - f.up))
   const t = s.tick / 60
@@ -57,7 +58,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   const sit = ease((since(f.still) - 11) / 7)
   const onFeet = ease((since(f.up) + 4) / 9)
   const heave = ease((since(f.heave) + 5) / 10)
-  const hop = ease((since(f.on) + 26) / 12)
+  const hop = ease((since(f.on) + 18) / 9)
   const yaw = s.ride.yaw
   const road = turned(him.o, yaw)
   const eye = bearing(road, shot)
@@ -70,15 +71,6 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     feet: [[0.11 + kick * 0.55, -0.45, -0.49], [0.11 - kick * 0.55, -0.45, 0.49]],
     lift: 1.44, curl: 0.15, wag: 1,
   })
-  // Out of the car at the top of its jump because he thinks he can fly (Flip Lot): nothing about him says otherwise.
-  if (s.act && ['fly', 'sail', 'dive'].includes(s.act.kind)) {
-    const { kind } = s.act
-    toward(p, ease((since(s.act.tick) + 2) / 9), {
-      yaw: 0, turn: 0, shut: 0, wide: 0, mouth: 0, nod: -0.62, slip: 0, ears: kind === 'dive' ? -1.1 : -0.7, wag: 0.3, curl: 0.1, lift: 0.2,
-      hands: kind === 'sail' ? pair(0.05, 0.98, 1.28) : kind === 'dive' ? pair(-0.2, 0.36, 0.52) : [[0.1, 1.06 + kick * 0.1, -1.0], [0.1, 1.06 - kick * 0.1, 1.0]],
-      feet: pair(-0.12, -0.62, kind === 'sail' ? 0.42 : 0.2),
-    })
-  }
   // The flop is in the pose, so the tail can still curl up.
   toward(p, down, {
     roll: -1.48, fore: -0.34, up: 0.38, nod: 0.49, yaw: 0, coil: 0.21, turn: 0.1,
@@ -91,9 +83,6 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     ears: -0.57, slip: 0.08, shell: 0.1, hands: pair(0.11, -0.31, 0.67),
     feet: pair(0.72, 0.22, 0.41), toes: [1.22, 1.22], curl: 0.93, lift: 0.42,
   })
-  if (s.act?.kind === 'lookUp') toward(p, sit * ease(since(s.act.tick) / 16), {
-    yaw: 0, hips: 0, turn: 0, cock: 0, nod: -0.86, dizzy: 0, wide: 1, mouth: 0.26, ears: 0.5, shell: 0.2, hands: pair(0.05, 0.12, 0.7),
-  })
   // All fours in diagonal pairs.
   const high = Math.cos(t * 28)
   toward(p, onFeet, {
@@ -104,7 +93,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
       [-0.63 - kick * 0.47, 0.12 + Math.max(0, -high) * 0.32, 0.32]],
     toes: [kick * 0.64, -kick * 0.64], curl: 0.25, lift: 0.32, wag: 0.87,
   })
-  const hoist = ease(since(f.heave) / 14)
+  // The first tug comes to nothing (ride/heave.ts).
+  const hoist = ease((since(f.heave) - 8) / 14)
   if (wheel) toward(p, heave, {
     roll: -0.56 + hoist * 0.86, nod: 0.46 - hoist * 0.28, fore: 0, up: 0.56 + hoist * 0.14,
     hands: pair(0.67 + hoist * 0.56, -0.1 + hoist * 1.27, 0.54), arms: 1.24, ears: -0.37,
@@ -119,7 +109,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.
   let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - hop)), 0])
-  if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) grip(p, foot, thing, s.ride.radius, heave * (1 - hop))
+  if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) {
+    grip(p, foot, thing, s.ride.radius, heave * (1 - hop), s.ride.whole)
+  }
   // The car comes bounding after him (ride/thrown.ts); with the last bound he is up in his seat.
   if (driver) {
     const catchUp = ease((u - 0.7) / 0.29)
@@ -138,7 +130,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
       tube(m, along(bend(from, mid, to, 7, 1), () => 0.052, road.x, 0.42), { c: red, segs: 5, caps: false })
     }
   }
-  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1)
+  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames)
   stars(m, lid, shot, t, sit * (1 - onFeet))
   return lid
 }

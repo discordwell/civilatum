@@ -12,11 +12,11 @@ export const RIM = { r: 7, high: 3.6 }
 /** How far out its lip is. */
 export const LIP = Math.sqrt(RIM.r ** 2 - (RIM.r - RIM.high) ** 2)
 export const GATE = { x: 140.4, z: -109.4, wide: 12, yaw: 0.67 }
-export const DECK = { x0: 134, x1: 144, z0: -194.5, z1: -146, high: 9 }
+export const DECK = { x0: 134, x1: 142, z0: -194.5, z1: -146, high: 9 }
 /** Up to the deck, from the gate along the rim. */
-export const UP = { x0: 138.4, x1: 143.6, z0: -116, z1: -146 }
+export const UP = { x0: 135.6, x1: 140.8, z0: -116, z1: -146 }
 /** Down from it: the middle of each slide, and where they end. */
-export const DOWN = { x0: 144, x1: 158, half: 4, line: -150, loop: -190.5 }
+export const DOWN = { x0: 142, x1: 158, half: 4, line: -150, loop: -190.5 }
 export const RAMP = { x0: 158, x1: 170, z: -150, half: 4, high: 4.5, lip: 38 }
 export const CANVAS = { x: 195, z: -150, half: [13, 6], high: 1.2, edge: 0.8 } as const
 export const LOOP = { x: 196, z0: -190.5, z1: -185.5, r: 7, wide: 4.5 }
@@ -26,7 +26,8 @@ export const PIPE_LIP = PIPE.flat + PIPE.r * Math.sin((PIPE.steep * Math.PI) / 1
 export const PIPE_HIGH = PIPE.r * (1 - Math.cos((PIPE.steep * Math.PI) / 180))
 export const CANNON = { x: 214, z: -174, turn: 5 }
 export const BOX = { x: 186, z: -174 }
-export const BOARD = { x: 258, z: -150, wide: 16, high: 9, foot: 4 }
+/** Behind the rim, or one would drive into it. */
+export const BOARD = { x: 262, z: -150, wide: 16, high: 9, foot: 4.4 }
 /** The lift keeps to this line. */
 export const LANE = { z: -162, x0: 152, x1: 246 }
 /** The first pin, and four rows behind it. */
@@ -43,7 +44,7 @@ export function edge(x: number, z: number): number {
 
 /** How high a slide down from the deck is, `x` metres along it: round at its top, so that the cheese stays on it, and at its foot. */
 const SLIDE = (() => {
-  const [long, high, a, b] = [DOWN.x1 - DOWN.x0, DECK.high, 8, 5.5]
+  const [long, high, a, b] = [DOWN.x1 - DOWN.x0, DECK.high, 8, 8.5]
   // The angle between the two bows, by halving.
   let [lo, hi] = [0.4, 1.2]
   for (let i = 0; i < 40; i++) {

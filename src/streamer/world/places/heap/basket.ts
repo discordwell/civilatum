@@ -11,8 +11,8 @@ import { CLIMB } from './shape'
 /** The basket's foot, in heights of the climb. */
 const BASE = -7.22
 const RIM = BASE + 6.4
-/** Metres at which the small triangles go, and how large the others are, in square metres. */
-const NEAR = 110, LARGE = 0.47
+/** Metres at which the small triangles go, and how large the others are, in square metres. The smallest nobody sees from outside. */
+const NEAR = 75, LARGE = 0.47, TINY = 0.03
 
 /** A run of corners, as it is in the climb's own list. */
 interface Run { data: Float32Array; from: number; to: number }
@@ -27,7 +27,8 @@ function area(d: Float32Array, i: number): number {
 function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
   s.room((to - from) / FLOATS)
   for (let i = from; i < to; i += three) {
-    if (area(data, i) >= LARGE !== large) continue
+    const size = area(data, i)
+    if (size < TINY || size >= LARGE !== large) continue
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
@@ -44,7 +45,7 @@ export function* basket(site: Site): Generator<void, void, void> {
   const groups = new Map<string, { runs: Run[]; at: V3[] }>()
   const add = (key: string, run: Run, at: V3): void => {
     let g = groups.get(key)
-    if (!g) groups.set(key, g = { runs: [], at: [] })
+    if (!g) groups.set(key, (g = { runs: [], at: [] }))
     g.runs.push(run)
     g.at.push(at)
   }
@@ -53,18 +54,23 @@ export function* basket(site: Site): Generator<void, void, void> {
   // Everybody in it, as they stand when nobody is there. An eye without size sees all of them, from far away.
   const rest = new Sink()
   const all = { vp: new Float32Array(16), size: 99, aim: [0, 0, 0], eye: [0, 0, 0] } as unknown as Parameters<typeof made.live>[4]
-  made.live(rest, new Sink(), create({ course: 'full' }), {}, all)
+  made.live(rest, new Sink(), create({ course: 'full' }), { lit: true }, all)
   for (let i = 0; i < rest.n; i += three) {
     const [x, y, z] = [rest.data[i]!, rest.data[i + 1]!, rest.data[i + 2]!]
     add(`${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`, { data: rest.data, from: i, to: i + three }, [x, y, z])
   }
   yield
   const down: V3 = [0, -CLIMB, 0]
+  // `far` is nothing: in the wide shadow nobody misses them.
   for (const [key, { runs, at }] of groups) {
     const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of runs) take(s, r, false, o) }, seen: NEAR }, o[0], o[2], { y: CLIMB + o[1], abs: true })
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of runs) take(s, r, false, o) }, far: () => {}, seen: NEAR }, o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
-  site.draw((s) => { for (const { runs } of groups.values()) for (const r of runs) take(s, r, true, down) }, { seen: 900 })
+  yield
+  for (const { runs } of groups.values()) {
+    site.draw((s) => { for (const r of runs) take(s, r, true, down) }, { seen: 900 })
+    yield
+  }
   yield
   // What one bumps into: a wall round it, its rim, and under it a floor on which nobody lies for long.
   site.draw((s) => {

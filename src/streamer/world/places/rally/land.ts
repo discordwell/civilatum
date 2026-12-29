@@ -82,13 +82,7 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   if (steep > 0.95 && shore(x, z) < 9) return { floor: 'stone', tint: [0.72, 0.62, 0.66] }
   if (inPond(x, z) < 1.06) return { floor: 'sand', tint: [0.82, 0.74, 0.56] }
   if (Math.abs(x - CARPARK.x) < CARPARK.rx && Math.abs(z - CARPARK.z) < CARPARK.rz) return { floor: 'road', tint: [0.33, 0.44, 0.57] }
-  // Nothing grows where one drives over it.
-  if (x > 232 && x < 266 && z > 40 && z < 148) {
-    const { s, side } = trackNear(x, z, 12)
-    const half = s < TUNNEL.tip ? 6.4 : s < GAP.from ? 5.2 : 6.5
-    if (s > TUNNEL.mouth - 7 && s < GAP.to + 27 && y > highAt(s) - 1.2 && Math.abs(side) < half) return { floor: 'road', tint: [0.243, 0.318, 0.447] }
-  }
-  // Mown in stripes, as grass is where people race.
+  // Mown in stripes, as grass is where people race. It is grass under the floors that are no land as well: one sees it below the ends of the bridge.
   const stripe = Math.floor((x * 0.89 + z * 0.45) / 7) & 1
   return { floor: 'grass', tint: stripe ? [0.36, 0.63, 0.36] : [0.4, 0.68, 0.38] }
 }

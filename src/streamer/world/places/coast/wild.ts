@@ -15,7 +15,7 @@ const MOST = 40
 const T = { fly: 1.25, up: 9, gone: 12, pop: 0.45 }
 const LARGE = 2.6
 /** Nothing round it for twelve metres. It does not move either. */
-export const STUBBORN = { x: -14, z: -240, size: 0.11 } as const
+export const STUBBORN = { x: -37, z: -248, size: 0.11 } as const
 
 interface Hit { b: number; tick: number; yaw: number; v: number }
 interface Group { g: number; /** Of these there are 1, 2, 4, and then one large one. */ gen: number; pop: number; hits: Hit[] }

@@ -176,13 +176,17 @@ export function saloon(s: Sink, f: Frame = WORLD): void {
 
 // ---- the gate, the sheds, the porch
 
-/** FORT SUNDOWN. The fort is this gate. 10 m wide, 11 m high; one goes through it along x. */
-export function gate(s: Sink, f: Frame = WORLD): void {
+/** FORT SUNDOWN. The fort is this gate. 10 m wide, 11 m high; one goes through it along x. `wings`: how many posts its wall has on the left and on the right. */
+export function gate(s: Sink, f: Frame = WORLD, wings: readonly [number, number] = [4, 4]): void {
   for (const side of sides) {
     lathe(s, at(f, [0, -0.5, side * 5]), [[0, 0.62], [10.4, 0.5], [11.3, 0.04]], raw, 8, WOOD)
     for (const y of [1.1, 5.2, 8.6]) lathe(s, at(f, [0, y, side * 5]), [[0, 0.62], [0.3, 0.61]], red, 8)
     // Shorter ones beside it, that is the wall. They stand aslant, and lead whoever comes along it through the gate.
-    for (let i = 1; i < 5; i++) lathe(s, at(f, [i * 0.72, -0.5, side * (5 + i * 0.66)]), [[0, 0.5], [5.4 - i * 0.8, 0.46], [6.3 - i * 0.8, 0.03]], tinted(raw, 0.9 + (i % 2) * 0.1), 7, WOOD)
+    const n = wings[side < 0 ? 0 : 1]
+    for (let i = 1; i <= n; i++) {
+      const high = 5.6 - (3.4 * i) / n
+      lathe(s, at(f, [i * 0.8, -0.5, side * (5 + i * 0.42)]), [[0, 0.5], [high, 0.46], [high + 0.9, 0.03]], tinted(raw, 0.9 + (i % 2) * 0.1), 7, WOOD)
+    }
   }
   beam(s, f, [0, 9.2, -5.6], [0, 9.2, 5.6], 0.34, raw)
   slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], red)
@@ -268,9 +272,10 @@ export function porchSolid(s: Sink, f: Frame): void {
   for (const x of sides) for (const side of sides) slab(s, f, [x * (long - 0.2), 2.4, side * (wide - 0.15)], [0.14, 2, 0.14], white)
   slab(s, f, [0, 4.45, 0], [long + 0.2, 0.1, wide + 0.35], white)
 }
-export function gateSolid(s: Sink, f: Frame): void {
+export function gateSolid(s: Sink, f: Frame, wings: readonly [number, number] = [4, 4]): void {
   for (const side of sides) {
     slab(s, f, [0, 5, side * 5], [0.5, 5.5, 0.5], white)
-    slab(s, at(f, [1.55, 0, side * 6.4], side * -0.828), [0, 2, 0], [2.3, 2.2, 0.42], white)
+const n = wings[side < 0 ? 0 : 1]
+    slab(s, at(f, [n * 0.4 + 0.4, 0, side * (5.2 + n * 0.21)], side * -0.484), [0, 2, 0], [n * 0.45, 2.2, 0.42], white)
   }
 }

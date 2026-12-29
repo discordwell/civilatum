@@ -3,6 +3,7 @@ import { wrap } from '../ride/tuning'
 import { DEEP, HOLE } from '../places/under/plan'
 import { along, LONG, whereOn } from '../places/ring/road'
 import type { Input, State, V3, World } from '../types'
+import { play, playful, type Play } from './antics'
 import { fallIn } from './sky'
 import { steer } from './steer'
 
@@ -25,10 +26,10 @@ export interface Tour {
   lean: { side: 1 | -1; tick: number; over: boolean } | null
   saved: number
   fell: number
-  /** The hats he has shown on this round. */
-  shown: string[]
+  /** What he does of his own accord between two places. */
+  play: Play
 }
-export const setOut = (round = 0): Tour => ({ round, leg: -1, k: 0, since: 0, began: 0, cue: null, done: [], lean: null, saved: 0, fell: 0, shown: [] })
+export const setOut = (round = 0): Tour => ({ round, leg: -1, k: 0, since: 0, began: 0, cue: null, done: [], lean: null, saved: 0, fell: 0, play: playful() })
 
 type Do = 'hop' | 'jump' | 'squeak' | 'view' | 'tumble'
 interface Cue { k: number; do: Do }
@@ -120,7 +121,7 @@ export function tour(t: Tour, s: State, w: World): Input {
   if (t.leg < 0 || t.leg >= legs.length) {
     if (t.leg >= legs.length) t.round++
     const at = nearestLeg(legsOf(w, t.round), r.at)
-    Object.assign(t, { leg: t.leg < 0 ? at.leg : 0, k: t.leg < 0 ? at.k : 0, since: s.tick, began: s.tick, cue: null, done: [], shown: [] })
+    Object.assign(t, { leg: t.leg < 0 ? at.leg : 0, k: t.leg < 0 ? at.k : 0, since: s.tick, began: s.tick, cue: null, done: [], play: { ...t.play, shown: [] } })
   }
   // Whoever has him in his hands does not need his; but out of the sky he steers for where he is going.
   if (s.held) {
@@ -149,24 +150,48 @@ export function tour(t: Tour, s: State, w: World): Input {
     Object.assign(t, { leg: t.leg + 1, k: 0, since: s.tick, began: s.tick, cue: null, done: [] })
     return { drive: 0.5 }
   }
-  // Eight seconds for one point is too long: something is in the way. Back a little; and if that does not help, or the whole
+  // Three seconds for one point are too long: something is in the way. Back a little; and if that does not help, or the whole
   // leg takes for ever, he comes down out of the sky where the next one begins. Nobody minds.
   const waits = s.tick - t.since
-  if (!under && (waits > 1080 || s.tick - t.began > leg.long * 105 + 1500)) {
+  if (!under && (waits > 560 || s.tick - t.began > leg.long * 105 + 1500)) {
     const next = legsOf(w, t.round)[t.leg + 1]?.points[1]
     Object.assign(t, { leg: t.leg + 1, k: 0, since: s.tick, began: s.tick, cue: null, done: [] })
     if (next) fallIn(s, next[0], next[2])
     return {}
   }
-  if (waits > 480 && waits % 240 < 70) return { drive: -1, lean: waits % 480 < 240 ? 0.6 : -0.6 }
+  // He has fallen off something high: on with the nearest of those to come that lies as high as he does.
+  if (!under && waits > 100 && points[t.k][1] && points[t.k][1] - r.at[1] > 1.4) {
+    let [best, near] = [-1, 40]
+    for (let k = t.k + 1; k < points.length; k++) {
+      const far = Math.hypot(points[k][0] - r.at[0], points[k][2] - r.at[2])
+      if (Math.abs(points[k][1] - r.at[1]) < 1.2 && far < near) [best, near] = [k, far]
+    }
+    if (best > 0) Object.assign(t, { k: best, since: s.tick })
+  }
+  if (waits > 200 && waits % 180 < 60) return { drive: -1, lean: waits % 360 < 180 ? 0.6 : -0.6 }
 
   const cue = act(t, leg, s, under)
   if (cue) return cue
   const go = steer(s, points[t.k], leg.id.startsWith('ring') ? lane(whereOn(r.at[0], r.at[2]).s).speed : under ? 5.5 : leg.speed)
-  return trouble(t, s, w, go, under)
+  if (under) return go
+  const near = trouble(t, s, w, go)
+  if (near === go) {
+    const antic = play(t.play, s, w, go, evenly(s, go) && !(leg.id.startsWith('ring') && lane(whereOn(r.at[0], r.at[2]).s).side))
+    if (antic) {
+      t.since = s.tick
+      return antic
+    }
+  }
+  return near
+}
+/** Nothing else is going on: he rolls upright on something level, and straight on. */
+const evenly = (s: State, go: Input): boolean => {
+  const r = s.ride
+  return r.kind === 'wheel' && !r.air && !s.rail && !r.lip && r.up[1] > 0.965 && Math.abs(r.lean) < 0.35 && Math.abs(go.lean ?? 0) < 0.5
 }
 
-function glide(s: State, to: V3): Input {
+/** The keys that carry him out of the sky to a point. */
+export function glide(s: State, to: V3): Input {
   const [dx, dz] = [(to[0] - s.ride.at[0]) / 5, (to[2] - s.ride.at[2]) / 5]
   const yaw = s.fall!.from.yaw
   const cut = (v: number): number => Math.max(-1, Math.min(1, v))
@@ -217,15 +242,15 @@ export function postcard(t: Tour | null, s: State, w: World): number {
 }
 
 /** Seconds between two times he nearly falls, and between two falls. */
-const SAVES = 38, FALLS = 100
+const SAVES = 36, FALLS = 85
 /** He leans too far on purpose, looks at you, and catches himself; now and then he does not. */
-function trouble(t: Tour, s: State, w: World, go: Input, under: boolean): Input {
+function trouble(t: Tour, s: State, w: World, go: Input): Input {
   const r = s.ride
   if (r.kind !== 'wheel' || r.air) return go
   if (!t.lean) {
-    const calm = Math.abs(r.lean) < 0.2 && Math.abs(r.v) > 5 && !r.lip && r.up[1] > 0.985 && Math.abs(go.lean ?? 0) < 0.35
-    if (under || !calm || s.tick - t.saved < SAVES * 60 || s.tick - t.fell < 20 * 60 || w.solid.touch(r.at, 6).some((c) => c.n[1] < 0.5)) return go
-    t.lean = { side: roll(s) < 0.5 ? -1 : 1, tick: s.tick, over: s.tick - t.fell > FALLS * 60 && roll(s) < 0.6 }
+const calm = evenly(s, go) && Math.abs(r.v) > 4.5
+    if (!calm || s.tick - t.saved < SAVES * 60 || s.tick - t.fell < 25 * 60 || w.solid.touch(r.at, 3.5).some((c) => c.n[1] < 0.5)) return go
+    t.lean = { side: roll(s) < 0.5 ? -1 : 1, tick: s.tick, over: s.tick - t.fell > FALLS * 60 && roll(s) < 0.75 }
     t.saved = s.tick
   }
   const { side, tick, over } = t.lean

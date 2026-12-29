@@ -1,15 +1,10 @@
+import { GAMES } from '../world/games'
 import type { Game, MapDef, World } from '../world/types'
 import type { BuildId } from './types'
 import type { Loaded } from './worldGame'
 
 // Fetches a game of the open world and builds its map. The engine, the games and their pictures are a part of the page of
 // their own: nobody waits for them who does not play them.
-
-/** Each build's game. ENGINE in ladder.ts says which of them are played. */
-const GAMES: Partial<Record<BuildId, () => Promise<{ game: Game<any> }>>> = {
-  trailWest: () => import('../world/games/trailWest'),
-  coneRally: () => import('../world/games/coneRally').then((m) => ({ game: m.coneRally })),
-}
 
 const engine = () => import('./worldEngine')
 
@@ -27,7 +22,7 @@ export const loaded = (build: BuildId, level = 0): Loaded | null =>
 export async function load(build: BuildId, level = 0, rest?: () => Promise<void>): Promise<Loaded> {
   const get = GAMES[build]
   if (!get) throw new Error(`the open world has no game for ${build}`)
-  const [{ game }, { buildWorld, create, step }] = await Promise.all([get(), engine()])
+  const [game, { buildWorld, create, step }] = await Promise.all([get(), engine()])
   const map = mapOf(game, level)
   if (built?.id !== map.id) {
     ready = null

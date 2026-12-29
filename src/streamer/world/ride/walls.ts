@@ -74,15 +74,17 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolea
   return found
 }
 
-/** What stands in the way: along it, back from it, or right over it. True when something does. */
-export function against(w: World, s: State, r: Wheel, near: readonly Near[]): boolean {
+/** What stands in the way: along it, back from it, or right over it. True when something does. `with_`: how what he stands on drives, or drove when he left it. */
+export function against(w: World, s: State, r: Wheel, near: readonly Near[], with_: readonly [number, number] | null | undefined = null): boolean {
   const hit = outOf(w, s, near, r, r.crouch < 0.5)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
   // How fast they come together: somebody who drives on before him is no wall.
   const its = hit.who?.body.v
-  const into = -(ahead * r.v + right * r.side) + (its ? its[0] * hit.n[0] + its[2] * hit.n[1] : 0)
+  // And what is on the same wagon as he does not come at him at all.
+  const [mx, mz] = with_ ?? [0, 0]
+  const into = -(ahead * r.v + right * r.side) + ((its?.[0] ?? 0) - mx) * hit.n[0] + ((its?.[2] ?? 0) - mz) * hit.n[1]
   if (into <= 0) return true
   if (hit.squeezed) {
     r.v *= 0.99
@@ -91,7 +93,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[]): bo
     return true
   }
   if (hit.who) struck(w, s, hit.who, into)
-  if (s.fall) return true
+  if (s.fall || s.rail || s.held) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
   // In the water he leans on it and pushes.

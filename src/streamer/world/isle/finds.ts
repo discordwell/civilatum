@@ -43,7 +43,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     step(m, s, w) {
       if (m.took) return
       const gift = how.given?.(s)
-      if (gift && !s.fall) take(s, hat, (m.at = gift))
+      if (gift && !s.fall && !s.auto) take(s, hat, (m.at = gift))
       if (!how.given) m.at = hatAt(w, s, spot) ?? m.at
       if (s.found.includes(hat)) {
         // It may have been his for days: then nobody saw him take it now.

@@ -380,8 +380,8 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
-| Trail West | Take the wagon west behind an ox called Greg. At the river there is no bridge: Greg gets on the roof, and every other ox on the way gets on him. A and D send four viewers from side to side to keep it all upright, E calls another ox, Space ducks. It looks like 1985. Each time he arrives there is an update with more oxen. |
-| CAR GAME (1) | Drive to the green thing. |
+| Trail West | Take the wagon west, three stops. It looks like 1985. |
+| CAR GAME (1) | Drive to the green thing, three times. Everything is cardboard with its name on it, he believes what it says, and he makes every sound with his mouth. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
 | Last Exit | Pack the car, then outrun the storm. |
@@ -879,7 +879,7 @@ under `civilatum/`.
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive (of the open world's, with its numbers cut to a tenth of a millimetre). That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive (of the open world's, with its numbers cut to a millimetre). That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`), kept the moment Publish is pressed. |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
@@ -984,9 +984,10 @@ judging to you, so its exit code says nothing.
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
+| `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
-A new game of the open world gets onto the stream like this: its line in `GAMES` (`builds/worldLoad.ts`); a look at it alone,
+A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,
 `?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
 `npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
 row for `builds/likely.ts` (again after a large change). A bug the game does not show there is one nobody will find.

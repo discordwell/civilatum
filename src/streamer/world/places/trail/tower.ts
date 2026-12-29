@@ -24,7 +24,7 @@ const oxId = (i: number): string => `ox${i}`
 const SITS = [0, 0.16, -0.2, 0.1, Math.PI + 0.14, -0.13, 0.2]
 const LIDS = [0.45, 0.3, 0.5, 0.36, 0.2, 0.42, 0.26]
 
-type Focus = 'river' | 'mouse' | 'hill' | 'friend'
+type Focus = 'river' | 'mouse' | 'hill'
 interface TowerMe {
   /** Who sits on the wagon, from the bottom up; and the tick at which each got there. */
   stack: number[]
@@ -45,8 +45,6 @@ interface TowerMe {
   free: number
   /** Ticks he has stood on the landing stage. */
   stands: number
-  /** Who came back, for Greg to look at. */
-  friend: number
 }
 /** What an ox keeps of his own. */
 const lifts = (s: State, i: number): LiftMe | undefined => s.cast[oxId(i)] as LiftMe | undefined
@@ -106,7 +104,7 @@ const seatsNow = (me: TowerMe, s: State): Frame[] => {
 const greg: Actor<TowerMe> = {
   id: 'trail.tower', at: [SPOT[0], 0, SPOT[2]], wakes: 400, seen: 640,
   begin: () => ({ stack: Array.from({ length: HERD }, (_, i) => i), came: Array(HERD).fill(-1e6), now: 'river', before: 'river', since: 0, look: Array(HERD).fill(0), nod: Array(HERD).fill(0),
-    lean: 0, leanV: 0, moo: -1e6, alert: -1e6, sigh: 600, sag: 0.8, free: 0, stands: 0, friend: 0 }),
+    lean: 0, leanV: 0, moo: -1e6, alert: -1e6, sigh: 600, sag: 0.8, free: 0, stands: 0 }),
   step(me, s) {
     const t = s.tick
     const r = s.ride.at
@@ -160,9 +158,9 @@ const greg: Actor<TowerMe> = {
         // Back home he jumps up there out of the river.
         const from: V3 = [SPOT[0] - 3, -0.6, SPOT[2] + 6]
         const o = [0, 1, 2].map((j) => from[j]! + (g.o[j]! - from[j]!) * u) as unknown as V3
-        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 48)
+        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 36)
       }
-      ox(sink, g, p, e > 48)
+      ox(sink, g, p, e > 36)
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]

@@ -30,6 +30,7 @@ export interface Evening {
   level: number
   /** Evenings in this playtest that were not enough. */
   round: number
+  paused: boolean
   phase: 'title' | 'play' | 'verdict' | 'won' | 'back'
   /** Ticks in this phase, and all of them. */
   t: number
@@ -70,6 +71,8 @@ export interface Evening {
   shot: number
   /** Until this tick no pin throws him out: he has only just sat down. */
   sat: number
+  /** Where he has been trying to get away from, and for how many ticks. */
+  hangs: { x: number; z: number; t: number }
   /** Pins that go down into the floor. */
   sinks: number[]
   /** Which keys he has found: their hints go. */

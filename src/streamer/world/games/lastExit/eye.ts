@@ -1,0 +1,112 @@
+// The eye of Last Exit. The higher the tower, the farther back: car and tower are never more than 60 % of the picture, and stand in its left third.
+import { add, atIn, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/ending/mesh'
+import { clamp, mix, wrap } from '../../../roll/math'
+import type { Car, Eye, State, V3, World } from '../../types'
+import { endEye } from './end'
+import { goOf } from './drive'
+import { has, sense } from './odd'
+import type { Trip } from './state'
+import { WAIT } from './trip'
+import { frameOf, HUGE } from '../../ride/cars'
+import { tall } from './tower'
+import { STOP } from './desert'
+import { roadOf } from './goods'
+import { yardEye } from './home'
+import { beside, LONG } from './way'
+
+const WIDE = (52 * Math.PI) / 180
+const DT = 1 / 60
+/** Where the eye has got to. Not in the state: it is only looked through. */
+interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; high: number; stuck?: V3 }
+const cams = new WeakMap<Trip, Cam>()
+const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
+
+/** Into the open boot from behind; and farther back for each thing that goes on the roof. */
+function packEye(r: Trip, s: State): Eye {
+  const c = s.ride as Car, f = frameOf(c), high = tall(r.tower), t = (s.tick - r.since) / 60
+  let m = cams.get(r)
+  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, high: 0 })
+  const dt = (s.tick - m.tick) / 60
+  m.tick = s.tick
+  // Held over the roof for the first time, it shows what a roof is for.
+  const want = high + (r.boot.hand?.roof ? 2 : 0) + (r.phase === 'out' ? 3 : 0)
+  m.back += (want - m.back) * (1 - Math.exp(-dt * 2.2))
+  const u = m.back
+  void t
+  return { at: atIn(f, [-12.6 - u * 1.05, 4 + u * 0.4, 2.7 + u * 0.28]), aim: atIn(f, [-3.4, 2.2 + u * 0.5, 2.3 + u * 0.2]), up: [0, 1, 0], wide: WIDE }
+}
+
+/** Standing at the filling station one sees from in front who is waiting behind them. */
+function waitEye(r: Trip, s: State): Eye {
+  const f = frameOf(s.ride as Car), t = (s.tick - r.since) / 60
+  const slow = t * 0.16
+  // It stays where it is when they drive off.
+  const g = t < WAIT.goes ? f : { ...f, o: beside(STOP, 0) }
+  const e = atIn(g, [14.6 - slow, 3.3 + slow * 0.25, 2.8]), look = atIn(f, [-6, 6.2, 4.3])
+  return { at: e, aim: look, up: [0, 1, 0], wide: 1.02 }
+}
+/** The jump from in front: five faces, the luggage hanging in the air, behind them nothing but a mouth. */
+function jumpEye(r: Trip, s: State): Eye {
+  const c = s.ride as Car, high = tall(r.tower), f = dir(c.yaw), t = (s.tick - r.jump!.tick) / 60
+  const side: V3 = [-f[2], 0, f[0]], far = 12.5 + high * 0.9
+  return { at: add(add(add(c.at, f, far - t * 1.2), side, 5.2), [0, 1, 0], 0.4 + high * 0.16), aim: add(add(c.at, side, -1.6), [0, 1, 0], 3.1 + high * 0.42), up: [0, 1, 0], wide: 0.92 }
+}
+
+export function tripEye(r: Trip, s: State, w: World): Eye {
+  if (r.phase === 'pack') return packEye(r, s)
+  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return waitEye(r, s)
+  const t0 = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1, end = t0 < 0 ? null : r.chase ? yardEye(t0) : endEye(s, t0)
+  if (end) return end
+  if (r.jump && s.tick - r.jump.tick > 5) return jumpEye(r, s)
+  const c = s.ride as Car
+  let m = cams.get(r)
+  const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
+  const first = !m || s.tick < m.tick || dt > 1.5
+  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, high: 0 })
+  m.tick = s.tick
+  const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
+  const high = tall(r.tower) + (r.chase ? 2.4 : 0)
+  // It looks into the bend that comes.
+  const road = roadOf(r).at(r.way + 6 + Math.max(0, goOf(s)) * 0.75).yaw
+  // Whichever way round the car stands, it looks along the road they go.
+  const heads = sense(s) < 0 ? wrap(c.yaw + Math.PI) : c.yaw
+  const want = goOf(s) < -2 ? heads : wrap(heads + clamp(wrap(road - heads), -0.6, 0.6) * 0.45)
+  m.yaw = first ? want : wrap(m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 3.4)))
+  m.back = to(m.back, (Math.max(13.5, 1.55 * (4.4 + high) + 2) + Math.abs(c.v) * 0.06) * (has(s, 'hugeCar') && r.phase === 'drive' ? HUGE * 0.55 : 1), 1.6)
+  m.on = first ? c.at : [to(m.on[0], c.at[0], 24), to(m.on[1], c.at[1], 6), to(m.on[2], c.at[2], 24)]
+  m.wide = to(m.wide, WIDE + clamp((Math.abs(c.v) - 14) / 12) * 0.09, 3)
+  const ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
+  // While the storm has the car by its tail one sees it from the side; and over its head while it pushes.
+  const { mood, since } = r.storm, held = mood === 'bites' || (mood === 'hit' && s.tick - since < 66)
+  m.aside = to(m.aside, held ? 1 : 0, held ? 6 : 4)
+  m.high = to(m.high, mood === 'pushes' ? 1 : 0, 3)
+  // It goes past the legs of the canopy on the outside.
+  const near = clamp(1 - (Math.abs((r.chase ? LONG - r.way : r.way) - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
+  const eye = add(add(add(m.on, ahead, -m.back), right, 3.4 + m.back * 0.19 + low * 3), [0, 1, 0], 5.2 + m.back * 0.2 + m.high * 6 - low * 1.2)
+  const y = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -1e9
+  const from: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]
+  const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 2.4 + high * 0.42 - m.high * 2)
+  if (m.aside > 0.004) {
+    const u = m.aside * m.aside * (3 - 2 * m.aside), far = 13 + high * 0.5
+    const over = add(add(add(c.at, ahead, -3.5), right, far), [0, 1, 0], 4.6 + high * 0.2), at_ = add(add(c.at, ahead, -2.6), [0, 1, 0], 2.7 + high * 0.3)
+    const e = mix3(from, over, u)
+    return { at: e, aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
+  }
+  if (has(s, 'cameraStuck') && r.phase === 'drive' && r.way > 30) return left(w, s, m, from)
+  return { at: from, aim, up: roll(from, aim, clamp(-c.steer * Math.abs(c.v) * 0.0016, -0.05, 0.05)), wide: m.wide }
+}
+
+/** cameraStuck: it stands where it was left, turns its head after them, and squints. Out of sight it is fetched. */
+function left(w: World, s: State, m: Cam, at_: V3): Eye {
+  const me = s.ride.at, far = m.stuck ? len(sub(m.stuck, me)) : 1e9
+  const lost = far > 170 || (far > 30 && s.tick % 90 === 0 && !!w.solid.ray(m.stuck!, add(me, [0, 4, 0])))
+  if (lost) m.stuck = add(at_, [0, 2.5, 0])
+  return { at: m.stuck!, aim: add(me, [0, 4, 0]), up: [0, 1, 0], wide: clamp(2 * Math.atan(11 / Math.max(10, lost ? 20 : far)), 0.12, 1) }
+}
+
+export function roll(from: V3, aim: V3, a: number): V3 {
+  if (!a) return [0, 1, 0]
+  const f = unit(sub(aim, from)), side = unit(cross(f, [0, 1, 0]))
+  return add(mul([0, 1, 0], Math.cos(a)), side, Math.sin(a))
+}
+export { len, mix, mix3 }

@@ -49,6 +49,8 @@ void main(){
     float bend=(p+q-2.*here)/top_;
     float slant=min(abs(p-here),abs(q-here))/top_;
     float m=smoothstep(least.x,least.y,bend-slant*1.4);
+    // A joint so narrow that only some of its pixels are seen would be a row of dots.
+    m*=1.-smoothstep(.002,.008,min(p,q)/top_-here/top_);
     float metres=pen.y/top_;
     // Near things have the whole width, far ones only what the small ring sees.
     float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
@@ -66,20 +68,22 @@ void main(){
     c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.z);
   }
 #endif
-#if AS_STORM
-  // Rain, in three depths.
+#if !AS_OLD
+  // Rain, in three depths. Less than nothing: it falls upwards.
+  if(lowRain.w!=0.){
   vec2 s=vec2(uv.x*size.x/size.y,uv.y);
   float wet=0.;
   for(int i=0;i<3;i++){
     float f=float(i), k=9.+f*8.;
-    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*(3.4+f*.8)*keyWind.w+f*.37);
+    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*sign(lowRain.w)*(3.4+f*.8)*keyWind.w+f*.37);
     float col=floor(q.x);
     q.y+=hash(col+f*57.);
     float h=hash(col*1.7+floor(q.y)*3.1+f*11.);
     vec2 e=fract(q)-.5;
-    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,lowRain.w)*(.3-.07*f);
+    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,abs(lowRain.w))*(.3-.07*f);
   }
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
+  }
 #endif
   float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
   // How much of him is here is written over this, for the sixteen colours (old.ts).

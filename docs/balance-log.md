@@ -11,6 +11,25 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: cars get out of the water, and off a trampoline
+
+- **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
+  wall in the water, or 2.5 s on one spot, and it backs off and leaps as high as it takes; after three leaps from one spot it is put back where it last stood well. A trampoline throws a car at
+  1.1 times 7.5 m/s and more for its own springs, at most 21 (`TRAMPOLINE`; 1.1 times 7 for every car): the stunt car goes up 7 m (1.8), the racer 3 m. On a slope he who was thrown out bounces up at 5.5 m/s at most and is
+  braked 1.7 times as hard (`ride/thrown.ts` `hill`), and the car comes for him in at most 1.1 s (1.3).
+- **Why**: with W held four of five cars never got out of the car park's pond. The car with the springs hardly left the trampoline. After the big crash one waited nearly 6 s.
+- **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
+## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
+
+- **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
+  at 11 m/s and half a metre more in each lane, never nearer than 6 m to whoever holds W (`sun.ts`); the green car goes 10.5 m/s and 0.8 more after a hit, and tires from 14 s after one until it stands (`flight.ts`).
+  In the first round W alone finds the way, until A or D is pressed.
+- **Why**: a beginner reaches the goal on the first try. What goes wrong is a joke and never costs more than it is worth.
+- **Expect**: a round is won in under a minute, and one goes again for `(definitely)`.
+- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 37 to 71, 45 and 100 to 130 s, the later ones 33 to 124 s. The autopilot
+  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 9 s later.
+- **What happened**:
+
 ## 2026-12-28: games with no end, on the open world's engine
 
 - **What**: a playtest of a game on the new engine has no cap (`ENGINE` in `builds/ladder.ts`; none is swapped in yet). A round won makes the next
@@ -21,7 +40,20 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing until a game is swapped in, but for the few seconds after midnight.
 - **Measured** (a person who talks and does nothing else all of day 5; interest every 30 s): Cone Rally as one endless round 55 63 61 47 33 21 13 12 11 10 10 11
   and $14k, won round after round 55 63 61 47 46 54 39 27 55 49 34 23 and $21k; Big Cheese (beta) $26k and $27k, 1.0 $37k. Silent and not even at the
-  keys 2 to 5 and $3k, and the stream still lasts to midnight.
+  keys 2 to 5 and $3k, and the stream still lasts to midnight. The new games take the autopilot 41 to 127 s, twice to three times the old ones. With the
+  words of the ladder turned to 'world' for a try, seeds 1 to 6, the day a run publishes: person 10 8 8 9 9 9 before, 10 10 10 10 10 9 with the first
+  four car games, 10 10 10 11 11 11 with the three cheeses, 11 11 11 11 11 14 with seven; beginner 11 12 12 12 12 12, then 11 12 12 12 12 14, 14 14 15 15 16 16
+  and 12 13 13 14 15 19. Big Cheese 1.0 has no measured row yet. So the build wants to go a tenth or two faster once they are in.
+## 2026-12-29: Cone Rally on the open world's engine, first numbers
+
+- **What**: three laps against five ducks. How much of what they could do the ducks do: 0.87, 0.91, 0.95 and 1 in the four cups (`games/coneRally/cups.ts` `field`);
+  one far ahead waits for him, one far behind hurries (`field.ts` `WAITS`, `FAR`). Whoever holds W is slowed before a bend he would not get round, less in each cup
+  (`race.ts` `LIFTS`: 1, 0.7, 0.5, 0.3). Out of the tip of the cone everybody comes at 22.5 m/s and 0.6 more for each who was stuck, at most 25.5, he at 1.2 more (`tip.ts`).
+- **Why**: W and steering have to be enough on the first try, and nobody is to drive alone.
+- **Expect**: a first race in company from the first bend to the line, places changing all the time.
+- **Measured** (`games/coneRally/rally.check.ts <cup> <seed>`; the beginner holds W and presses A or D all the way, a fifth of a second late): beginner 104 to 124 s in cup 1,
+  between first and sixth; 119 to 135 s in the others, mostly last. The autopilot 103 to 119 s, first to fourth. With each of its twelve bugs on it gets round
+  (`gatesShuffled` never ends, as it should; on `iceRoad` it needs twice as long).
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap

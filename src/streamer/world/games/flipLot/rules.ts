@@ -1,11 +1,12 @@
 import type { Game } from '../../types'
 import { bot } from './bot'
-import { begin, keep, keys, step, wake } from './evening'
+import { begin, keep, keys, press, step } from './evening'
+import { showing } from './bugs'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
 import { drawMark } from './mark'
 import { map, mapOf } from './map'
-import { LINGER } from './lead'
+import { hushed, LINGER } from './lead'
 import { EVENING, type Evening } from './state'
 import { light } from './sun'
 
@@ -17,16 +18,17 @@ export const rules: Game<Evening> = {
   keep,
   input: keys,
   step: (r, s, w, key) => step(r, s, w, key),
-  holds: (r) => r.phase === 'title',
-  key: (r, _key, s) => wake(r, s),
+  holds: (r) => r.paused || r.phase === 'title',
+  key: (r, key, s) => press(r, key, s),
   bot,
   goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
   linger: LINGER,
   eye,
   look: (r) => light(r, EVENING.long),
+  hear: (r, s) => ({ band: 'surf', hush: hushed(r, s) }),
   draw(r, sink, s, w) {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
   },
-  showing: () => [],
+  showing,
 }

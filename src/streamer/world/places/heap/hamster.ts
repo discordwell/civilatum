@@ -13,7 +13,7 @@ const R = 2.5
 /** Ticks: he slows down, they look at each other, he runs on. Squeaked at he runs twice as fast for so long. */
 const SLOWS = 50, LOOKS = 150, FAST = 1200
 
-export interface Hamster {
+interface Hamster {
   /** The tick he saw him first, this time. */
   met: number
   there: boolean
@@ -40,6 +40,7 @@ const hamster: Actor<Hamster> = {
     const pad = padOf(s)
     // While they look at each other nobody turns the wheel, and outside it goes dark.
     if (pad && age > SLOWS - 6 && age < LOOKS + 14) pad.dark = s.tick + 2
+    // At night he sleeps where he stands.
     if (s.night && s.night > 0.6) me.speed *= 0.8
     me.turn += me.speed * 0.1
     me.legs += me.speed * 0.055
@@ -51,7 +52,9 @@ const hamster: Actor<Hamster> = {
     if (pad) pad.quick = s.tick
     say(s, 'faster', 3, HUB)
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
+    // From outside nobody sees into his room.
+    if (Math.hypot(HUB[0] - shot.at[0], HUB[2] - shot.at[2]) > 42 || Math.abs(shot.at[1] - ROOM) > 16) return
     wheel(sink, me)
     const his = s.fall ? s.fall.him.at : s.ride.at
     const looks = s.tick - me.met > SLOWS - 20 && s.tick - me.met < LOOKS
@@ -91,7 +94,7 @@ function him(s: Sink, me: Hamster, st: State, looks: number | null): void {
   const q = (x: number, y: number, z: number): V3 => atIn(h, [x, y, z])
   const on = (o: V3): Frame => ({ ...h, o })
   ball(s, h, [0.56, 0.5, 0.56], fur, 0, 16)
-  const blink = looks === null && st.tick % 190 < 7 ? 0.15 : 1
+  const blink = (looks === null && st.tick % 190 < 7) || (st.night ?? 0) > 0.6 ? 0.15 : 1
   const wide = looks === null ? 1 : 1.35
   for (const z of [-1, 1]) {
     ball(s, on(q(0.2, -0.16, 0.34 * z)), [0.32, 0.27, 0.27], belly, 0, 12)

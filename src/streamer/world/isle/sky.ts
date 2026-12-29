@@ -8,8 +8,8 @@ import type { Actor, Eye, RGB, State, V3, World } from '../types'
 import { STUFF } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
-// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 70 m to any side.
-// He lands flat, and leaves a hole in his own shape.
+// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 90 m to any side, but
+// never over the edge again. He lands flat, and leaves a hole in his own shape.
 //
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
 
@@ -56,7 +56,9 @@ export const sky: Actor<SkyMe> = {
     me.carry = [me.carry[0] + (want[0] * T.carry - me.carry[0]) * 0.05, me.carry[1] + (want[1] * T.carry - me.carry[1]) * 0.05]
     const fast = (me.from[1] - 6) / T.falls
     const v: V3 = [me.carry[0], -Math.min(fast * 1.08, 8 + t * 60), me.carry[1]]
-    const at = add(f.him.at, v, 1 / 60)
+    // The keys never carry him past the end of the sea again.
+    const [rim, to] = [w.map.half - 24, add(f.him.at, v, 1 / 60)]
+    const at: V3 = [Math.max(-rim, Math.min(rim, to[0])), to[1], Math.max(-rim, Math.min(rim, to[2]))]
     // On his stomach, arms wide, and he tips the way he is carried.
     const flat = leaning(yaw, 0)
     const [nose, side] = [-1.25 - 0.3 * drive + 0.08 * Math.sin(t * 5), 0.5 * lean + 0.12 * Math.sin(t * 3.1)]
@@ -73,8 +75,14 @@ export const sky: Actor<SkyMe> = {
     s.safe = { at: [at[0], y, at[2]], yaw }
     const wet = (waterAt(w, at[0], at[2]) ?? -1e9) >= y
     say(s, wet ? 'splash' : 'land', 5, [at[0], y, at[2]], 1, 'him')
-    if (!wet) me.holes.push({ at: [at[0], y, at[2]], yaw, tick: s.tick })
-    s.fall = { ...s.fall, kind: 'squash', tick: s.tick, wet, him: { at: [at[0], y + 0.6, at[2]], q, v: [0, 0, 0], w: [0, 0, 0] }, still: s.tick, up: s.tick + 62,
+    // Into the sea he falls as he always does.
+    if (wet) {
+      s.fall = { ...s.fall, tick: s.tick, him: { at: [at[0], y + 0.6, at[2]], q, v: [0, -9, 0], w: [0, 0, 0] },
+        thing: { at: [thing[0], y + 5, thing[2]], q: spin, v: [0, -14, 0], w: [0, 0, 0] }, alone: { yaw, lean: 0.9, turn: 0, v: 0.5, coin: LATER } }
+      return
+    }
+    me.holes.push({ at: [at[0], y, at[2]], yaw, tick: s.tick })
+    s.fall = { ...s.fall, kind: 'squash', tick: s.tick, him: { at: [at[0], y + 0.6, at[2]], q, v: [0, 0, 0], w: [0, 0, 0] }, still: s.tick, up: s.tick + 62,
       thing: { at: [thing[0], y + 9, thing[2]], q: spin, v: [0, -14, 0], w: [0, 0, 0] }, alone: { yaw, lean: 0.9, turn: 0, v: 0.5, coin: LATER } }
   },
   draw(me, sink, s) {

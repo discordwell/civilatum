@@ -14,7 +14,7 @@ import { NOTES } from './tune'
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
 //   kind 'knock' or 'bump', what 'cone', 'pin', 'box'...   something was hit; `power` 0 to 1 is how hard (THINGS in knocks.ts)
 //   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number)
-//   kind 'say', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
+//   kind 'say' or 'talk', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
 //   kind 'sound', what 'tonk'; or simply kind 'tonk'        anything that has a name (SOUND_IDS in sounds.ts)
 // It is heard from where it happens. Nobody has to say a moment twice for the ear.
 
@@ -60,9 +60,11 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'thunk':
       return m.weight === 1 ? [] : [{ w: thunkOn(ride.floor, take), kind: 'ground', gain: 1.5, weight: 3 }, ...named('leap', take, 1, 1, { weight: 3 })]
     case 'jump': return [...named('hop', take, 1, 0.55 + 0.45 * p), ...(p > 0.6 ? [him(squeak('straining', take), 0.5)] : [])]
-    case 'hop': return named('hop', take, 1, 0.8, { rate: 0.72 })
+    case 'hop': return named('hop', take, 1, what ? 0.6 * p : 0.8, { rate: what ? 1.25 : 0.72 })
     case 'land':
       if (what === 'him') return [{ w: knock('sack', 0.4 + p, take), kind: 'knock', gain: 0.8 + 0.4 * p, weight: 2 }, ...(p > 0.3 ? [him(sound('oof', take)!, 0.8, 0.02)] : [])]
+      // Somebody else has come down.
+      if (what && what !== 'cheese') return [{ w: knock('sack', p, take), kind: 'knock', gain: 0.7 }]
       if (ride.kind === 'car') return [{ w: knock('door', p, take), kind: 'knock', gain: 0.7 }, { w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.4 + 0.7 * p }]
       return [{ w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.55 + 0.75 * p, rate: 1.12 }]
     case 'wobble': return [him(squeak('worried', take), 0.7)]
@@ -112,13 +114,16 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'note': {
       const [id, note] = what?.includes(':') ? what.split(':') : ['bar', what]
       const w = sound(id, take)
-      return w ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(Number(note)) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
+      // Below 24 it is no note anybody hears, but the how-manieth of the tune.
+      const n = Number(note)
+      return w && Number.isFinite(n) ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(n < 24 ? NOTES[n % NOTES.length] - 12 : n) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
     }
     case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: what ? mtof(Number(what) - 12) / 523.25 : 1.3 - 0.4 * p, weight: 1 }]
     // ---- the cars
     case 'crash': return [{ w: knock('sign', 1, take), kind: 'knock', weight: 3 }, { w: knock('door', 1, take), kind: 'knock', weight: 3 }, { w: knock('glass', 1, take), kind: 'knock', gain: 0.8, after: 0.04 }]
     case 'flip': return [...named('whoosh', take, 1, 1.2), ...(m.weight > 3 ? [him(sound('whee', take)!, 0.7)] : [])]
-    case 'trampoline': return named('boing', take, p, 1, { weight: 3 })
+    // The stunt lot's canvas says so itself.
+    case 'trampoline': return s.moments.some((k) => k.kind === 'boing' && Math.abs(k.tick - m.tick) < 8) ? [] : named('boing', take, p, 1, { weight: 3 })
     case 'push': return named('whoosh', take, 1, 1.2, { rate: 1.3 })
     case 'roof': case 'flop': return [{ w: knock(m.kind === 'roof' ? 'sign' : 'door', 0.6, take), kind: 'knock' }, ...(m.kind === 'roof' ? [him(sound('uhoh', take)!, 0.8, 0.2)] : [])]
     case 'wheels': return [...named('spring', take, 1), ...[0.05, 0.16, 0.3, 0.41].map((after) => ({ w: knock('tyre', 1, take + after * 100), kind: 'knock' as const, after, gain: 0.7 }))]
@@ -126,13 +131,21 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'whole': case 'wheelsBack': return [...named('cork', take, 1, 0.8), ...named('save', take, 1, 0.6, { after: 0.12 })]
     case 'hya': return [him(sound('hup', take)!), { w: creature('moo', take), kind: 'mouth', gain: 0.5, rate: 1.1, after: 0.25 }]
     case 'tired': return [{ w: creature('sigh', take), kind: 'mouth' }]
-    case 'honk': case 'fetched': return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
+    case 'honk': case 'fetched':
+      if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.8, rate: 0.94 }]
+      return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
     // ---- people
-    case 'say': {
+    case 'say': case 'talk': {
       const at = (what ?? '').indexOf(':')
       const who = (what ?? '').slice(0, at).trim().toLowerCase()
-      if (at < 0 || !(who in SPEAKERS)) return []
-      return [{ w: talk(who as SpeakerId, (what ?? '').slice(at + 1).trim()), kind: 'mouth', weight: 2.5, far: 0.15 }]
+      const line = (what ?? '').slice(at + 1).trim()
+      const says = (id: SpeakerId, gain = 1, after = 0): Heard => ({ w: talk(id, line), kind: 'mouth', gain, after, weight: 2.5, far: 0.15 })
+      if (at < 0 || !/[a-z]/i.test(line)) return []
+      if (who === 'dog') return named('bark', take, 1, 1, { kind: 'mouth' })
+      // All of them, and none of them together.
+      if (who === 'all') return [says('mom', 0.8), says('kid', 0.8, 0.06), says('grandma', 0.8, 0.11)]
+      const id = who === 'radio' ? 'news' : who
+      return id in SPEAKERS ? [says(id as SpeakerId)] : []
     }
   }
   const own = kindOf(m, mem, take)

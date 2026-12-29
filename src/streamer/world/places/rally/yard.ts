@@ -108,7 +108,7 @@ export function buildYard(site: Site, race: boolean): void {
   }
   // The bridge.
   for (const s of [GAP.from - 1.2, GAP.to + 1.3]) for (const side of [-1, 1]) {
-    const t = trackAt(s, side * (s < GAP.to ? KICKER.half + 1.45 : 7.3))
+    const t = trackAt(s, side * (s < GAP.to ? KICKER.half + 1.45 : 6.9))
     const deck = trackAt(s).at[1]
     site.loose(BRIDGE, t.at[0], t.at[2], { y: deck + 0.69 * 1.9 + 0.05, abs: true, yaw: t.yaw + Math.PI })
   }

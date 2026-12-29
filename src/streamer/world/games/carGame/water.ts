@@ -115,18 +115,18 @@ function drawWaves(sink: Sink, p: Pool, s: State): void {
   for (const side of [-1, 1]) for (let row = 0; row < 2; row++) for (let u = p.from + 5; u < p.to - 3; u += 8.2) {
     const slip = Math.sin(t * 1.5 + row * Math.PI + side) * 0.9, y = -0.75 - row * 0.1 + Math.sin(t * 1.5 + row * Math.PI + side + 1.3) * 0.2
     const at = l.at(u + slip + row * 3, side * (LANE.half - 0.7 - row * 0.75), y)
-    stampAbove(sink, crests, turned(at, l.yaw + (side > 0 ? Math.PI : 0), 0, Math.sin(t * 1.1 + u) * 0.02))
+    stampAbove(sink, crests, turned(at, l.yaw + side * (Math.PI / 2), Math.sin(t * 1.1 + u) * 0.03))
   }
 }
 
-/** Set down in a frame; what would be under the plate is not there. */
+/** Set down in a frame, of painted paper; what would be under the plate is not there. */
 function stampAbove(sink: Sink, part: Sink, f: Frame): void {
   sink.room(part.n / FLOATS)
   const d = part.data
   for (let i = 0; i < part.n; i += FLOATS) {
     const p = atIn(f, [d[i]!, d[i + 1]!, d[i + 2]!])
     const n = dirIn(f, [d[i + 3]!, d[i + 4]!, d[i + 5]!])
-    sink.corner(p[0], Math.max(PLATE.top + 0.02, p[1]), p[2], n[0], n[1], n[2], [d[i + 6]!, d[i + 7]!, d[i + 8]!], d[i + 9]!)
+    sink.corner(p[0], Math.max(PLATE.top + 0.02, p[1]), p[2], n[0], n[1], n[2], [d[i + 6]!, d[i + 7]!, d[i + 8]!], d[i + 9] === STUFF.flat ? STUFF.flat : STUFF.paper)
   }
 }
 
@@ -245,4 +245,12 @@ export function overBridge(p: Pool, u: number, w: number, less = 0): boolean {
     if (Math.abs(w - (b + ((d - b) * (u - a)) / (c - a))) < BRIDGE.wide / 2 + less) return true
   }
   return false
+}
+/** Where something that floats lies: on the cloth if there is one, or else on the plate. */
+export function floats(pools: readonly Pool[], at: V3, tick: number): number {
+  for (const p of pools) {
+    const l = LANES[p.lane]!, [u, w] = l.uw(at)
+    if (u > p.from && u < p.to && Math.abs(w) < LANE.half) return PLATE.top + wave(u, w, tick / 60, p, null)
+  }
+  return PLATE.top
 }

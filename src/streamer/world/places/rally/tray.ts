@@ -58,7 +58,8 @@ export function buildTray(site: Site): void {
     for (const z of [-1.15, 1.15]) s.quad(p(low, -0.6, z), p(-2.3, -0.6, z), p(-2.3, FLOOR - 0.04, z), p(low, -0.12, z), mul(f.z, Math.sign(z)), [0.6, 0.36, 0.22], STUFF.wood)
     for (let i = 1; i < 6; i++) box(s, turned(p(low + i * 1.05, -0.09 + i * 1.05 * 0.158, 0), a.yaw, 0, 0.157), [0.05, 0.02, 1.1], [0.6, 0.36, 0.22], STUFF.wood)
   }, { solid: true, floor: 'wood', seen: 260 })
-  const post = trackAt(STOP + 1.4, 6.6)
+  // Clear of the crates behind it.
+  const post = trackAt(STOP + 1.4, 5.5)
   sign(site, 'STOP', 'red', post.at[0], post.at[2], { yaw: post.yaw + Math.PI })
 }
 const flat = (p: V3): [number, number] => [p[0], p[2]]

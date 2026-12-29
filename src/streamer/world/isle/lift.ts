@@ -8,7 +8,7 @@ import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
 
-// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 3 m and slower than
+// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 4 m and slower than
 // 10 m/s and he is on top of all the hats, and points: with his whole body along the road, turning in time before a crossing.
 // The wrong way he sits backwards. There he gets off without waiting for you to stop, and stays for good.
 //
@@ -37,7 +37,7 @@ export interface Lift {
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
-  /** Another way of getting on. True: now. Left out: whoever passes nearer than 3 m and slower than 10 m/s has him on top. */
+  /** Another way of getting on. True: now. Left out: whoever passes nearer than 4 m and slower than 10 m/s has him on top. */
   boards?(me: LiftMe, s: State, w: World, far: number): boolean
   /** Something of his own, each tick, wherever he is. While he waits he may walk about: write `me.at` and `me.yaw`. */
   step?(me: LiftMe, s: State, w: World): void
@@ -65,6 +65,8 @@ export interface LiftMe {
   /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
   down: number
+  /** It was the autopilot that brought him. */
+  auto?: boolean
   /** Whatever his own `step` wants to keep. */
   own?: unknown
 }
@@ -79,7 +81,7 @@ function stampIn(s: Sink, one: Sink, f: Frame, size: number, squash: number): vo
 }
 
 const T = {
-  near: 3, slow: 10, sees: 30,
+  near: 3.8, slow: 10, sees: 30,
   hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats. */
   sits: 0.75, back: 0.5,
@@ -102,6 +104,18 @@ const meOf = (s: State, id: string): LiftMe | undefined => s.cast[id] as LiftMe 
 const onTop = (me?: LiftMe): boolean => !!me && ['hops', 'rides', 'flies', 'sits', 'runs'].includes(me.does)
 /** Has he been brought where he wanted to be? Ask before you draw him there. */
 export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 'there'
+
+/** Those who were brought there in an earlier playtest are there from the beginning. */
+export function bringAll(w: World, s: State, ids: readonly string[]): void {
+  for (const a of liftsOf(w)) {
+    const { id, lift: l } = a
+    const goal = goalOf(w, l)
+    if (!goal || !ids.includes(id)) continue
+    const me = (s.cast[id] ??= a.begin(() => 0.5)) as LiftMe
+    const [x, z] = l.stays ?? [goal[0], goal[2]]
+    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
+  }
+}
 
 const partyOf = (l: Lift): string => l.party ?? l.id
 const goalOf = (w: World, l: Lift): V3 | null => (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
@@ -228,11 +242,17 @@ export function lift(l: Lift): LiftActor {
         if (u < 1) return
         me.squash = 1
         me.wrong = 0
+        me.auto = !!s.auto
         go(me, s, 'there')
         leftBehind(me, s, w)
         return
       }
       case 'there': {
+        // Whom the autopilot has brought wants to go again one day: it rolls for hours.
+        if (me.auto && s.auto && t > 200 && flat(me.at, r.at) > 160 && flat(home(w), r.at) > 90) {
+          Object.assign(me, { at: home(w), falls: [], auto: false })
+          return go(me, s, 'waits')
+        }
         const goal = goalOf(w, l)
         const [x, z, yaw] = l.stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
         const rest: V3 = l.stays || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)

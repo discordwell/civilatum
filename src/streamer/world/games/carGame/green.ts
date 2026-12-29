@@ -49,7 +49,7 @@ export function stepGreen(g: Green, s: State, ground: number): void {
   g.squashV += ((rest_ - g.squash) * 260 - g.squashV * 11) * DT
   g.squash = clamp(g.squash + g.squashV * DT, -0.35, 0.7)
   if (g.touched !== null) {
-    if (g.over >= Math.PI / 2) return
+    if (g.over >= Math.PI / 2) return void (g.at[1] = ground)
     g.vy -= G * DT
     g.at[0] += Math.cos(g.way) * LEAP.on * DT
     g.at[1] += g.vy * DT

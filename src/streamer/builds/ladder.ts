@@ -32,19 +32,19 @@ export const TIERS: readonly TierDef[] = [
 ]
 
 /**
- * What each build runs on: 'world', the game of its name on the open world's engine (worldLoad.ts GAMES), or 'old', what it
+ * What each build runs on: 'world', the game of its name on the open world's engine (world/games/index.ts), or 'old', what it
  * has been until that game is there: the driving engine or the climb. To swap a game, change its word.
  */
 export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   baseplate: 'old',
   trailWest: 'world',
-  carGame: 'old',
-  coneRally: 'old',
-  flipLot: 'old',
-  lastExit: 'old',
-  mouseGame: 'old',
-  bigCheeseBeta: 'old',
-  bigCheese: 'old',
+  carGame: 'world',
+  coneRally: 'world',
+  flipLot: 'world',
+  lastExit: 'world',
+  mouseGame: 'world',
+  bigCheeseBeta: 'world',
+  bigCheese: 'world',
 }
 export const onWorld = (tier: Tier): boolean => ENGINE[TIERS[tier]!.build] === 'world'
 

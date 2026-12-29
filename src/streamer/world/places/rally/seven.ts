@@ -77,7 +77,7 @@ export const seven: Actor<Seven> = {
       go(stands(w, t.at[0], highAt(trackNear(t.at[0], t.at[2], t.at[1]).s) + 1.5, t.at[2]))
     }
   },
-  body: (me) => (me.down ? [] : [{ shape: 'post', f: turned([me.at[0], me.at[1] + 0.8, me.at[2]], me.yaw), half: [0.5, 0.8, 0.5], floor: 'rubber', bounce: 0.3 }]),
+  body: (me) => (me.down ? [] : [{ shape: 'post', f: turned([me.at[0], me.at[1] + 1.25, me.at[2]], me.yaw), half: [0.8, 1.25, 0.8], floor: 'rubber', bounce: 0.3 }]),
   hit(me, _i, hard, s) {
     if (hard < 1.2 || me.down) return
     me.down = s.tick
@@ -88,19 +88,20 @@ export const seven: Actor<Seven> = {
     if (far > 200) return
     if (!part.n) paint(part)
     const t = me.down ? Math.min(1, (s.tick - me.down) / 16) : 0
-    const f = turned([me.at[0], me.at[1] + 0.45 * t, me.at[2]], me.yaw, 0, 1.45 * t * t)
+    const f = turned([me.at[0], me.at[1] + 0.8 * t, me.at[2]], me.yaw, 0, 1.45 * t * t)
     stamp(sink, part, f)
   },
 }
 const part = new Sink()
-const K = 1.15
+/** Twice as large as the others: whoever turns round has to see at once who stands there. */
+const K = 1.95
 function paint(s: Sink): void {
   cone(s, turned([0, 0, 0], 0), K)
-  write(s, slant(0.93 * K, 0.245 * K), '7', { high: 0.36, seed: 7, colour: INK, fat: 0.6 })
+  write(s, slant(0.7 * K, 0.315 * K), '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
   // The strip of tape round its foot.
-  const g = slant(0.42 * K, 0.405 * K)
-  box(s, { ...g, o: g.o }, [0.42, 0.075, 0.012], [0.96, 0.89, 0.67], STUFF.paper)
-  write(s, { ...g, o: [g.o[0] + 0.02, g.o[1] + 0.005, g.o[2]] }, 'DO NOT MOVE', { high: 0.075, seed: 3, colour: INK, fat: 0.62 })
+  const g = slant(0.3 * K, 0.435 * K)
+  box(s, { ...g, o: g.o }, [0.95, 0.17, 0.012], [0.96, 0.89, 0.67], STUFF.paper)
+  write(s, { ...g, o: [g.o[0] + 0.02, g.o[1] + 0.005, g.o[2]] }, 'DO NOT MOVE', { high: 0.19, seed: 3, colour: INK, fat: 0.66 })
 }
 /** On the side it shows to him, as steep as the cone is. */
 const slant = (y: number, r: number) => ({ o: [r, y, 0] as V3, x: [0, 0, -1] as V3, y: [-0.26, 0.965, 0] as V3, z: [0.965, 0.26, 0] as V3 })
