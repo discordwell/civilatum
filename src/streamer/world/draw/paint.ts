@@ -127,7 +127,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     standing(k, set, view.vp, view.at, 1, true, dress)
     const { ground } = k.map!
     begin(set.water)
-    gl!.uniform1f(set.water.at('ends'), map!.w.map.ends ? map!.w.map.half : 0)
+    gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
     ground.bind(set.water, 4)
     ground.flood(cost)
     begin(set.sky)
