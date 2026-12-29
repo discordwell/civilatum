@@ -5,7 +5,9 @@
 import { bell, mallet, mtof, noise, tone } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
 import type { Ending } from '../engine'
+import { splash, whistle } from '../bathSound'
 import { BEAT, LOSS, WIN } from './ending'
+import type { Place } from './ending'
 import { BOARD } from './office'
 
 /** Plays at `t` on the audio clock. */
@@ -18,7 +20,7 @@ interface Note {
 
 export interface Score {
   /** Called at every step of an ending: what falls due in the next moment is handed to the audio clock. */
-  play(o: Out, e: Ending, office?: boolean): void
+  play(o: Out, e: Ending, place?: Place): void
 }
 
 // ---- The band ----
@@ -205,7 +207,7 @@ const flaps = (o: Out, t: number): void => {
   for (let i = 0; i < 9; i++) noise(o, { t: t + i * 0.018, d: 0.02, peak: 0.28, bp: 2100 + 300 * (i % 3), q: 2 })
 }
 
-function loss(streak: number, office: boolean): Note[] {
+function loss(streak: number, place: Place): Note[] {
   const out: Note[] = []
   const on = (beat: number, play: Play): void => void out.push({ at: beat * BEAT, play })
   on(LOSS.you, (o, t) => slam(o, t, 0.9))
@@ -236,7 +238,12 @@ function loss(streak: number, office: boolean): Note[] {
       for (const up of [0, 12]) on(from + b, (o, t) => kazoo(o, t, 52 + up + flat, beats, i + up))
     })
   }
-  if (office) {
+  if (place === 'baths') {
+    // Whoever has the whistle now calls the dance, and the ones in the pool come down on every other beat.
+    for (const [b, sec] of [[LOSS.danceFrom - 1, 0.12], [LOSS.danceFrom - 0.5, 0.12], [LOSS.stamps[0] - 0.5, 0.3]] as const) on(b, (o, t) => whistle(o, t, sec))
+    for (let b = LOSS.danceFrom; b < LOSS.last; b += 2) on(b, (o, t) => splash(o, t, Math.sin(b * 2.3) * 0.6, 0.4, true))
+  }
+  if (place === 'office') {
     for (const [b] of BOARD.says) on(b, flaps)
     for (const k of [0, 0.5, 1]) on(BOARD.ding + 0.3 + k, (o, t) => ding(o, t, 1318))
   } else LOSS.taunts.forEach((b, i) => on(b, (o, t) => stab(o, t, [40 - i, 46 - i, 52 - i], 0.7, 0.13)))
@@ -265,11 +272,11 @@ export function createScore(): Score {
   /** Where the ending's second 0 is on the audio clock. */
   let zero = 0
   return {
-    play(o, e, office = false) {
+    play(o, e, place = 'depot') {
       const begun = o.ctx.currentTime + 0.02 - e.sec
       if (of !== e) {
         of = e
-        notes = (e.won ? win() : loss(e.streak, office)).sort((a, b) => a.at - b.at)
+        notes = (e.won ? win() : loss(e.streak, place)).sort((a, b) => a.at - b.at)
         next = notes.findIndex((n) => n.at >= e.sec - 0.05)
         zero = begun
       }

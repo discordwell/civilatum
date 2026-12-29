@@ -1,6 +1,6 @@
 // One of the dead, whoever he is: conductors and passengers in the depot, everybody else in the office. He is drawn round the
 // pose a shot meets (bodies.ts), so what one sees is what one hits.
-import { poseOf, type Ghoul } from '../bodies'
+import { GHOULS, drowns, poseOf, type Ghoul } from '../bodies'
 import type { Waits } from '../look'
 import type { Manner } from '../manner'
 import {
@@ -31,17 +31,24 @@ const eyes: RGB = [1.13, .61, .21]
 const litGlass: RGB = [.5, .56, .46]
 const litEyes: RGB = [1.3, .79, .32]
 
+/** The skin and the bathing suit he will be known by when nothing else of him is to be seen. */
+export const clothesOf = (g: Ghoul): { skin: RGB; suit: RGB } => {
+  const style = g.look * 97
+  return { skin: complexions[Math.floor(style * 5.7) % complexions.length], suit: suits[Math.floor(style) % suits.length] }
+}
+
 /** How far one of them can turn his head on his shoulders, in radians. */
 const NECK = 1.5
 
 export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, distance2: number, waits: Waits | null, manner: Manner | null) {
   const p = poseOf(g, t, alpha)
   const { hips, neck, head, yaw, u } = p
-  const size = p.headR / .135
+  // In the water he is drawn larger than he is: it is all one sees of him.
+  const size = (g.act === 'swim' ? 1.33 : 1) * GHOULS[g.kind].tall / 1.78
   const run = g.kind === 'runner'
   const big = g.kind === 'brute'
   const killed = g.diedAt !== null
-  const fall = killed ? smooth(u) : 0
+  const fall = killed && !drowns(g) ? smooth(u) : 0
   const close = distance2 < 4
   const step = g.gait * (run ? 3.4 : 4.4) + g.look * 6
   const swing = sin(step) * (1 - fall)
@@ -61,7 +68,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   /** Neither from the depot nor on his way to work. */
   const civil = !!g.ticket || !!g.staff || !!g.swim
   const bather = !!g.swim
-  const wet = g.act === 'swim' && !killed
+  const wet = g.act === 'swim' && (!killed || drowns(g))
   const jacket = g.staff ? shirt : pick(bather ? suits : big ? overalls : civil ? sunday : run ? slickers : coats, style)
   const skin = pick(complexions, style * 5.7)
   const handColor = pick(fingers, style * 5.7)
@@ -78,10 +85,12 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   const raise = (1 - calm) * (manner?.raise ?? 0)
   const points = (1 - calm) * (manner?.point ?? 0)
   const hides = (1 - calm) * (manner?.sly ?? 0)
-  const gaze = wet && !calm ? { at: add(add(head, mul(fwd, 3)), Y, .35), u: 1 } : calm || !manner ? { at: eye, u: calm } : manner.gaze
+  // Swimming he looks ahead; whistled out, at whoever has the whistle.
+  const gaze = wet && !calm ? { at: g.swim!.out ? eye : add(add(head, mul(fwd, 3)), Y, .35), u: 1 } : calm || !manner ? { at: eye, u: calm } : manner.gaze
   const palms: V[] = []
   // Whoever sits is in the shade of whoever does not.
-  Batch.light = manner ? 1.12 - .4 * seat : 1
+  const claps = manner?.clap?.up ?? 0
+  Batch.light = manner ? 1.12 - .4 * seat * (1 - claps) : 1
   const strike = killed ? 0 : (1 - calm) * (g.act === 'swing' ? smooth(sat((u - .6) / .4))
     : g.act === 'recover' ? smooth(sat(1 - u * 2.8)) : 0)
   const limb = (batch: Batch, a: V, end: V, w: number, d: number, c: RGB, m = 0) =>
@@ -188,7 +197,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
       const breath = .035 * sin((calm ? idle : t + 9 * g.look) * 1.9)
       pose(lap, .13 + breath * .6, 1.2 + (primary ? .1 : 0) + breath + .12 * seat, 1.08, .075, -.2 * width)
     }
-    if (manner?.clap !== undefined) pose(1, .42, 1.62, 1.6, .06 + .11 * manner.clap, -.2 * width + .2 * manner.clap)
+    if (claps) pose(claps, 2.35, 2.95, 2.9, .1, -.27 * width + .27 * manner!.clap!.apart)
     if (primary) {
       if (raise) pose(raise, 2.62 + .05 * sin(t * 7), 3.02 + .08 * sin(t * 7), 3.1, .05, -.02)
       // Not yet: at the board, with a jab.
@@ -314,8 +323,9 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
         face(b.rod, s * .052, .006, .117, .082, .06, .03, tar)
         face(b.rod, s * .052, .006, .134, .062, .042, .008, litGlass, 4)
       }
-      const left = g.swim!.left
-      if (killed || left <= 0) return
+      const { out } = g.swim!
+      const left = out ? 0 : g.swim!.left
+      if (killed || g.swim!.left <= 0) return
       const sway = v(.05 * sin(g.gait * 4), 0, .04 * sin(g.gait * 3))
       const from = add(head, Y, .15 * size)
       const card = add(add(from, Y, .34), sway)
@@ -323,7 +333,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
       const n = unit(v(eye.x - card.x, 0, eye.z - card.z))
       const wide = cross(n, Y)
       Batch.light = 1.3
-      const paper = left === 1 ? last : ivory
+      const paper = left <= 1 ? last : ivory
       b.box.push(mul(wide, .3), mul(Y, .33), mul(n, .02), add(card, n, -.012), paper)
       b.card.push(mul(wide, -.26), mul(Y, .31), n, card, paper, glyph(String(left)))
       Batch.light = 1
@@ -385,6 +395,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   // His ticket: in his lap, over his head, or before his face.
   const [c, ...digits] = g.ticket.no
   const paper = papers[c.charCodeAt(0) - 65] ?? ivory
+  if (claps > .5) return bitten()
   const [first, second] = palms
   const held = loose === 1 ? first : second
   const middle = mul(add(first, second), .5)
@@ -402,5 +413,11 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   ;[c, ...digits].forEach((ch, i) =>
     b.card.push(mul(wide, -.086 * grown), mul(top, .165 * grown), n, add(at, wide, .088 * grown * (1 - i)), paper, glyph(ch)))
   Batch.light = 1
+  /** Both hands are busy: it hangs between his teeth. */
+  function bitten() {
+    face(b.box, 0, -.165, .15, .27, .17, .006, paper, 0)
+    ;[c, ...digits].forEach((ch, i) =>
+      b.card.push(mul(hx, -.078 * size), mul(hy, .145 * size), hz, offset(head, hx, hy, hz, .08 * size * (1 - i), -.17 * size, .158 * size), paper, glyph(ch)))
+    Batch.light = 1
+  }
 }
-

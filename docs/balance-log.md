@@ -11,6 +11,23 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the baths' whistle, and a swimmer is as good to hit as whoever walks
+
+- **What** (`src/streamer/deadwatch/swim.ts`, `bodies.ts`): in a match's last round the whistle blew once 45% of the wave were still to come, three seconds in, over an empty pool. Now they come 0.4 s apart with 3 lengths or more to do until 60% of the wave, at most 8, are in the water; it blows when one of them is past the middle, 1.2 to 4 s after that,
+  and a fifth of the wave comes 2 s later by the doors. Whoever is whistled out swims 1.9 times as fast, to the nearest edge. A shot counts as a hit within 0.27 m of a swimmer's head (0.18), and his back lies on the water and not under it. In the office nobody is called while they clap for a shot queue jumper: 2.4 s (they were called after 0.7).
+- **Why**: a check found the pool empty at the whistle, and the ordinary and practised hands 15% short in the baths' late rounds: a sixth of their shots went at swimmers, and one in six of those hit.
+- **Expect**: the baths pay what the depot pays. The hands' perf (`deadwatch-aim.ts`, 24 seeds), careless to pro:
+
+  | | round 2, pistol | round 4, shotgun |
+  |---|---|---|
+  | depot | 0.12 0.28 0.30 0.47 0.76 0.80 | 0.13 0.35 0.36 0.56 0.81 0.85 |
+  | office | 0.11 0.28 0.28 0.44 0.70 0.76 | 0.17 0.33 0.37 0.53 0.75 0.79 |
+  | baths | 0.10 0.26 0.28 0.47 0.77 0.83 | 0.14 0.30 0.34 0.53 0.78 0.83 |
+
+  Outside a tenth: the careless hand in the office's late rounds, 0.04 more; and in the baths the careless hand early, 0.02 less, and the ordinary one late, 0.04 less.
+- **Measured**: at the whistle 6 of 6 swim on day 6 and 8 of 8 on day 9 with careless to practised hands (0 to 3 before), and all are out within 3 s. Hands that never miss leave fewer.
+- **What happened**:
+
 ## 2026-12-29: his own game in his hands is good television
 
 - **What** (`AUDIENCE.gamePlayed` 1.5, for ten seconds after a key): a playtest of any game of the open world's engine is worth on stream what the last build is worth, whatever round it is and however often they have seen it, as long as he plays it himself.

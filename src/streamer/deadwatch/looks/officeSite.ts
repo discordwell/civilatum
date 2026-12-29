@@ -151,8 +151,9 @@ function station(q: Quads) {
     for (let k = 0; k < w * 2; k++) box(x0 + .25 + k * .5, .5, WINDOWS + .435, .42, .66, .02, pine, 5)
     box(x, COUNTER + .02, WINDOWS + .68, w + .02, .05, .74, rgb(0xa9713f), 5)
     box(x, COUNTER + .035, WINDOWS + .33, w, .03, .05, brass)
-    box(x, HEAD + .05, WINDOWS + .7, w, .1, .7, dark, 5)
-    for (const s of sides) box(x + s * (w / 2 - .03), (COUNTER + HEAD) / 2, WINDOWS + .7, .06, HEAD - COUNTER, .7, dark, 5)
+    // Its underside hangs a little below the wall's: at one height the two break up into stripes over his head.
+    box(x, HEAD + .02, WINDOWS + .7, w, .16, .74, dark, 5)
+    for (const s of sides) box(x + s * (w / 2 - .03), (COUNTER + HEAD) / 2, WINDOWS + .7, .06, HEAD - COUNTER, .74, dark, 5)
     const hall = panel(x, WINDOWS + .4, 0, -1)
     sign(hall, 0, 3.12, .06, .56, names[i])
     const notes: (PrintId | null)[] = ['back5', 'lunch', null, 'see5', 'see4']
@@ -280,6 +281,7 @@ function moving(b: Parts, f: Frame) {
 
 export const officeSite: Site = {
   ground: OFFICE,
+  reads: { at: BOARDS.hall, w: BOARD_W + .3, h: BOARD_W * .3 + .3 },
   lamps,
   lampY: 3.86,
   hues: [[2.5, 2.45, 1.75], [2.6, 1.4, .56]],
@@ -299,7 +301,9 @@ export const officeSite: Site = {
         paint=mix(paint,vec3(.3,.17,.1),step(abs(P.y-1.3),.035));
         float patchy=texture(grain,uv*vec2(.31,.17)).r;
         base=paint*(.86+.24*patchy);
-        base*=1.-.34*smoothstep(3.,4.4,P.y)-.3*runnel*smoothstep(1.4,3.2,P.y)*(1.-low);
+        // What has run down it in all that time: broad, pale and soft.
+        float runs=smoothstep(.5,.85,texture(grain,uv*vec2(.5,.04)).r);
+        base*=1.-.34*smoothstep(3.,4.4,P.y)-.13*runs*smoothstep(1.4,3.2,P.y)*(1.-low);
         // Rubbed by shoulders, kicked by shoes.
         base*=1.+low*(.22*smoothstep(.62,.8,fleck)-.4*(1.-smoothstep(.1,.5,P.y))*(.4+fleck));
         shine=mix(.03,.34,low);

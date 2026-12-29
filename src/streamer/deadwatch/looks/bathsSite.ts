@@ -4,6 +4,7 @@ import type { Frame } from '../look'
 import {
   X, Y, Z, alloy, brass, builder, cream, dark, ink, iron, lettered, max, mul, notice, oak, red, rgb, sides, sin, v, type Parts, type RGB,
 } from './kit'
+import { drowned } from './drowned'
 import type { Quads } from './gl'
 import type { Site } from './site'
 
@@ -161,7 +162,7 @@ export const bathsSite: Site = {
       }else{
         float peel=smoothstep(.58,.66,texture(grain,uv*vec2(.6,.45)).g);
         base=mix(vec3(.78,.83,.74),vec3(.6,.66,.6),peel*.7);
-        base*=1.-.25*runnel;
+        base*=1.-.2*smoothstep(.5,.85,texture(grain,uv*vec2(.7,.05)).r);
       }
       if(an.y<.5) bounce=.9+.3*an.x;`,
   // Wet tiles, and the lamps lie in them.
@@ -178,4 +179,5 @@ export const bathsSite: Site = {
   station,
   air() {},
   moving,
+  figure: drowned,
 }

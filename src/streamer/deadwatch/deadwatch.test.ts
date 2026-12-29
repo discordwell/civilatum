@@ -2,10 +2,14 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
-import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, nextWaveIn, rest, step as stepMatch, takeUp } from './engine'
+import { ASTRAY_MOST, DT, FIRST_OPENER, MATCH, STILL, createDeadwatch, endMatch, newDay, nextWaveIn, rest, step as stepMatch, takeUp } from './engine'
 import type { DeadwatchState, Opener } from './engine'
 import { BATHS_DAY, OFFICE_DAY, opensOn } from './days'
 import { cellOf, distances, NO_WAY } from './map'
+import { bathsSite } from './looks/bathsSite'
+import { depotSite } from './looks/depotSite'
+import { Quads } from './looks/gl'
+import { officeSite } from './looks/officeSite'
 import { GROUNDS } from './places'
 import type { DeadwatchReport } from './report'
 import { dispatch, step } from '../sim/core'
@@ -131,8 +135,33 @@ it.each(Object.values(GROUNDS))("$id: every opening, and every square anybody ca
   m.walkable.forEach((ok, i) => ok && expect(dist[i], `square ${i}`).toBeLessThan(NO_WAY))
 })
 
-// Regression (two newcomers of two, 2026-12-29): a day went on where the last one broke off, and so did a match one came back to: with a
-// zombie in the face, next to no health, and dead before the first key.
+// Regression (check of 2026-12-29): the wall over window 3 (office.ts) and its frame (officeSite.ts) ended at one height, and the top of the
+// picture broke up into stripes that jumped with every turn of the view.
+it.each([officeSite, bathsSite, depotSite])('$ground.id: no two undersides over his head lie in one plane', (site) => {
+  const q = new Quads()
+  site.station(q)
+  const low: { y: number; x: number[]; z: number[]; paint: string }[] = []
+  for (let i = 0; i < q.verts.length; i += 60) {
+    const at = (k: number): number[] => Array.from({ length: 6 }, (_, j) => q.verts[i + 10 * j + k]!)
+    if (at(4)[0]! < -0.99 && at(1)[0]! > 1) low.push({ y: at(1)[0]!, x: at(0), z: at(2), paint: q.verts.slice(i + 6, i + 10).join() })
+  }
+  const shared = (a: number[], b: number[]): number => Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b))
+  const fight = low.flatMap((a, i) => low.slice(i + 1).filter((b) => Math.abs(a.y - b.y) < 0.002 && a.paint !== b.paint && shared(a.x, b.x) > 0.05 && shared(a.z, b.z) > 0.05).map((b) => `${a.y} m up at ${Math.max(a.x[0]!, b.x[0]!)}, ${a.z[0]}`))
+  expect(fight).toEqual([])
+})
+
+// Regression (check of 2026-12-29): it blew three seconds into the round, while they walked in from the doors, and nobody climbed out.
+it.each(['careless', 'ordinary', 'good'] as const)('the whistle finds most of them in the water ($0 hands)', (kind) => {
+  const o = opensOn(BATHS_DAY)
+  for (const seed of [1, 2, 3, 4]) {
+    const h = deadwatchHands(kind, seed, { ...o, round: o.round + MATCH.rounds - 1 })
+    h.match.opens = o
+    while (h.match.t < 60 && h.match.pool!.whistleAt === null) playDeadwatch(h, DT)
+    const swim = h.match.ghouls.filter((g) => g.act === 'swim').length
+    expect(swim, `seed ${seed}, ${h.match.t.toFixed(1)} s`).toBeGreaterThanOrEqual(4)
+  }
+})
+
 // Regression (a tester, 2026-12-29): he typed between two waves, and the lesson that had waited for him came a second into the next.
 it('no wave comes while a lesson is due, and the next is counted in after it', () => {
   const s = createDeadwatch({ seed: 1 })
@@ -147,6 +176,8 @@ it('no wave comes while a lesson is due, and the next is counted in after it', (
   expect([run(2), run(2)]).toEqual(['over', 'play'])
 })
 
+// Regression (two newcomers of two, 2026-12-29): a day went on where the last one broke off, and so did a match one came back to: with a
+// zombie in the face, next to no health, and dead before the first key.
 describe('somebody comes back to a match', () => {
   const inTrouble = (): DeadwatchState => {
     const s = createDeadwatch({ seed: 3 })

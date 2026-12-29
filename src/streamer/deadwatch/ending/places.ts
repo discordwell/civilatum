@@ -1,5 +1,6 @@
 // Where the endings happen: the depot yard at night with the number 07 waiting in it, and the depot floor.
-import { letter } from './letters'
+import { letter, widthOf, word } from './letters'
+import type { Slab } from './letters'
 import { STUFF, Sink, WORLD, add, along, ball, box, hex, mul, rod, shade, tube, turned } from './mesh'
 import type { Frame, RGB, V3 } from './mesh'
 
@@ -11,10 +12,13 @@ const CREAM = hex(0xf2e4bd)
 const IRON = hex(0x20262d)
 const LAMP = hex(0xffd27a)
 
-/** How far behind her the tram stands, and how high its roof is. */
-export const TRAM = { z: -11, top: 3.05, long: 5.6 }
+/** How far behind her the tram stands, how high its roof is, and the top of its blind when that says where it stands. */
+export const TRAM = { z: -11, top: 3.05, blind: 3.26, long: 5.6 }
 
-export function yard(): Sink {
+const BLIND: Slab = { front: LAMP, side: LAMP, depth: 0.05, stuff: glow }
+
+/** `stop`: where it waits for her, when that is not the depot. */
+export function yard(stop: string | null = null): Sink {
   const s = new Sink()
   const z = TRAM.z
   const l = TRAM.long
@@ -65,9 +69,11 @@ export function yard(): Sink {
     letter(s, '7', at(x + 0.21, 0.9, front + 0.05), 0.48, { front: ENAMEL, side: shade(ENAMEL, 0.6), depth: 0.1,
       stuff: gloss })
   }
-  box(s, at(0, 2.83, z + 1.06), [1.35, 0.15, 0.04], hex(0x15100a), gloss)
-  letter(s, '0', at(-0.12, 2.83, z + 1.12), 0.22, { front: LAMP, side: LAMP, depth: 0.05, stuff: glow })
-  letter(s, '7', at(0.12, 2.83, z + 1.12), 0.22, { front: LAMP, side: LAMP, depth: 0.05, stuff: glow })
+  // Its number, and on another day where it stands.
+  const blind = stop ? `07 ${stop}` : '07'
+  const tall = stop ? 0.42 : 0.22
+  box(s, at(0, stop ? 2.94 : 2.83, z + 1.06), [stop ? (tall * widthOf(blind)) / 2 + 0.2 : 1.35, stop ? 0.3 : 0.15, 0.04], hex(0x15100a), gloss)
+  word(s, blind, at(0, stop ? 2.94 : 2.83, z + 1.12), tall, BLIND)
   // Its arm up to the wire.
   rod(s, [0.6, 3.05, z], [1.7, 3.5, z], 0.03, IRON)
   rod(s, [1.7, 3.5, z], [0.8, 4.05, z], 0.03, IRON)
@@ -94,6 +100,19 @@ export function yard(): Sink {
   }
   rod(s, [-9.5, 0, -20], [-9.5, 7.4, -20], 0.42, hex(0x0f1825), cloth, 12)
   return s
+}
+
+/** The sign at the stop: a pole, a red plate with the number, and under it the name of the place. */
+export function stopSign(s: Sink, stop: string, x: number, z: number): void {
+  const k = 0.135
+  const half = (k * widthOf(stop)) / 2 + 0.08
+  rod(s, [x, 0, z], [x, 2, z], 0.026, hex(0x59636c), brass, 10)
+  ball(s, at(x, 0.03, z), [0.16, 0.06, 0.16], IRON, leather, 12)
+  box(s, at(x, 1.84, z + 0.03), [0.2, 0.17, 0.018], ENAMEL, gloss)
+  word(s, '07', at(x, 1.84, z + 0.06), 0.2, { front: CREAM, side: shade(CREAM, 0.6), depth: 0.05, stuff: gloss })
+  box(s, at(x, 1.51, z + 0.03), [half + 0.018, 0.13, 0.014], IRON, gloss)
+  box(s, at(x, 1.51, z + 0.036), [half, 0.112, 0.016], CREAM, gloss)
+  word(s, stop, at(x, 1.51, z + 0.06), k, { front: hex(0x1f3a55), side: hex(0x10202f), depth: 0.05, stuff: gloss })
 }
 
 /** The bulbs strung over the yard: they swing a little, so they are made anew each frame. */

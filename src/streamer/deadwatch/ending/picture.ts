@@ -1,11 +1,12 @@
 // The two endings, put together: who stands where at each beat, what the camera does, and what flies about. Everything
 // is worked out from the second alone (ending.ts has the beats, dance.ts the bodies).
-import { BEAT, LOSS, WIN, WORDS, stageOf } from './ending'
-import type { EndingFrame, EndingPicture, MakeEnding } from './ending'
+import { BATHS_LAMPS, BATHS_LIGHT, BATHS_TAUNTS, ballet, pool } from './baths'
+import { BEAT, LOSS, STOPS, WIN, WORDS, placeOf, stageOf } from './ending'
+import type { EndingFrame, EndingPicture, MakeEnding, Place } from './ending'
 import { bonesOf } from './body'
 import type { Pose } from './body'
 import { CORD, clicked, deadAt, dotAt, laughAt, leaderAt, pulled } from './dance'
-import { DEAD, DOT, armOff, capOn, deadHead, drawDead, drawDot, GLOVES, hand, herFeet, sleeve,
+import { DEAD, DOT, armOff, capOn, deadHead, drawDead, drawDot, GLOVES, hand, herFeet, rider, sleeve,
   stampCap } from './figure'
 import type { DotGear, Grip } from './figure'
 import { Sparks, burning, drawShell, paintOf } from './fireworks'
@@ -16,7 +17,7 @@ import { STUFF, Sink, WORLD, add, atIn, box, clamp, cross, dice, dot, facing, he
   turned, unit, within } from './mesh'
 import type { Frame, RGB, V3 } from './mesh'
 import { boardWords, hall, ticketWords } from './office'
-import { TRAM, cord, festoon, floor, yard } from './places'
+import { TRAM, cord, festoon, floor, stopSign, yard } from './places'
 import { makeStage } from './render'
 import type { Light, Shot, Stage, Still } from './render'
 import { band, lossWords, winWords } from './words'
@@ -135,14 +136,29 @@ function winShot(f: EndingFrame, b: number): WinFrame {
 const SIGN_LOOK: Slab = { front: hex(0xffc21f), side: hex(0xd1351c), edge: 0.055, edgeTint: hex(0x2a0c14), depth: 0.3,
   bulbs: true }
 
+/**
+ * The stop where she has just been, where there is room for its sign, and everybody from there in the windows of her tram: she takes them
+ * home, and they are glad of it.
+ */
+function broughtHome(solid: Sink, place: Exclude<Place, 'depot'>, { s, shot: { cx } }: WinFrame, sign: boolean, b: number): void {
+  const x = -Math.min(cx / s - 0.5, 1.85)
+  if (sign && x < -1.28) stopSign(solid, STOPS[place]!, x, -0.35)
+  for (const i of [0, 2, 3, 4, 5, 6, 8]) {
+    const beat = b + (i % 3) * 0.06
+    const hop = 0.09 * Math.exp(-4 * (beat % 1)) * (b > WIN.stomps[0] && b < WIN.land ? 2 : 1)
+    const o: V3 = [(i - 4) * 1.16 + 0.05 * Math.sin(b * Math.PI + i), 2.04 + hop, TRAM.z + 1.2]
+    rider(solid, o, i + (i > 4 ? 1 : 0), 0.12 * Math.sin((b + i) * Math.PI), place === 'baths')
+  }
+}
+
 /** Where YOU WIN fits over the roofs: on one line or two. */
-function signIn(f: EndingFrame, under: number): { k: number; lines: { text: string; x: number; y: number }[] } {
+function signIn(f: EndingFrame, under: number, over: number): { k: number; lines: { text: string; x: number; y: number }[] } {
   const top = Math.max(5, f.h * 0.03)
   const one = WORDS.won
   const [first, second] = one.split(' ') as [string, string]
   const a = band(f, top, under)
   const two = Math.max(widthOf(first), widthOf(second))
-  const c = band(f, top, under + f.h * 0.06)
+  const c = band(f, top, under + over)
   const k1 = Math.min(a.h * 0.86, (a.w * 0.88) / widthOf(one))
   const k2 = Math.min((c.h * 0.96) / 2.14, (c.w * 0.92) / two)
   if (k2 > k1 * 1.12) {
@@ -276,9 +292,10 @@ function win(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean 
   shot.lights = lights.sort((p, q) => q.c[0] + q.c[1] + q.c[2] - p.c[0] - p.c[1] - p.c[2]).slice(0, 4)
 
   // YOU WIN, over the roofs, each letter landing on its own and nodding to the beat.
-  const roof = calm.cy - (calm.focal * (TRAM.top - 0.95)) / (D - TRAM.z)
-  // Huge while it lands; then it makes room for the sky.
-  const sign = signIn(f, Math.max(f.h * 0.2, roof - f.h * 0.005))
+  const place = placeOf(f.ground)
+  const roof = calm.cy - (calm.focal * ((place === 'depot' ? TRAM.top : TRAM.blind) - 0.95)) / (D - TRAM.z)
+  // Huge while it lands; then it makes room for the sky. On two lines it may stand behind a bare roof, and not behind a name on it.
+  const sign = signIn(f, Math.max(f.h * 0.2, roof - f.h * 0.005), place === 'depot' ? f.h * 0.06 : 0)
   const less = lerp(1, f.cover ? 0.94 : sign.lines.length > 1 ? 0.8 : 0.66, smooth((b - 7) / 1))
   const k = (sign.k * less * (shot.eye[2] - SIGN)) / shot.focal
   const topmost = sign.lines[0]!.y - sign.k / 2
@@ -299,6 +316,7 @@ function win(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean 
     })
   }
   festoon(solid, t)
+  if (place !== 'depot') broughtHome(solid, place, home, !f.cover, b)
 
   // Her.
   const p = dotAt(b)
@@ -491,6 +509,11 @@ function chips(solid: Sink, o: V3, s: number, seed: number, n: number, wide: num
 function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean } {
   const { solid } = kit
   const { shot, many } = lossShot(f, b)
+  const bather = placeOf(f.ground) === 'baths'
+  if (bather) {
+    Object.assign(shot, BATHS_LIGHT, { lights: BATHS_LAMPS })
+    ballet(solid, b, many)
+  }
   const wide = stageOf(f)
   slabs(solid, f, b)
   chips(solid, [0, 0.6, -2.4], b - LOSS.you, 11, 26, 3)
@@ -530,7 +553,7 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
     const gone = LOSS.danceFrom + 5.25
     const lost = who === 2 && b > gone
     drawDead(solid, p, late, {
-      who, jaw, cap: who === 0, lost, rough: who > 2, capTilt: [-0.08, 0.2 + 0.05 * Math.sin(b * 3.1)],
+      who, jaw, cap: who === 0, bather, lost, rough: who > 2, capTilt: [-0.08, 0.2 + 0.05 * Math.sin(b * 3.1)],
       gripB: who === 0 && b > 7.4 && b < 12.5 ? { fist: 1, point: 1 } : undefined,
     })
     if (!lost) continue
@@ -583,7 +606,7 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
       const come = overshoot((s - land + 0.35) / 0.6)
       const h = turned(add(add(shot.eye, ray, 0.98), [0.0, -0.05 - 0.75 * (1 - come) + 0.02 * ha, 0]),
         0.12 * Math.sin(b * 1.7), -0.12 - 0.16 * ha - shot.pitch, 0.16 * Math.sin(b * 2.2))
-      closeUp(solid, h, 0.25 + 0.75 * ha)
+      closeUp(solid, h, 0.25 + 0.75 * ha, bather)
       shot.lights = [...shot.lights, { at: add(shot.eye, [0.4, 0.3, 0.2]), c: [0.9, 0.7, 0.5] }]
     }
   }
@@ -591,8 +614,8 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
 }
 
 /** His face, right up at the glass, in her cap. */
-function closeUp(solid: Sink, h: Frame, jaw: number): void {
-  deadHead(solid, h, 1.24, hex(0x9fb98a), { jaw, who: 0, cap: true })
+function closeUp(solid: Sink, h: Frame, jaw: number, bather: boolean): void {
+  deadHead(solid, h, 1.24, hex(0x9fb98a), { jaw, who: 0, cap: true, bather })
   stampCap(solid, { ...h, o: add(h.o, h.y, 0.022) })
 }
 
@@ -615,7 +638,7 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
   if (!stage || !c) return null
   const kit: Kit = { solid: new Sink(), clear: new Sink(), sparks: new Sparks() }
   // Each place is made the first time it is wanted.
-  let places: Partial<Record<'won' | 'lost' | 'office', Still>> = {}
+  let places: Partial<Record<`${'won' | 'lost'} ${Place}`, Still>> = {}
   return {
     draw(f) {
       const b = f.sec / BEAT
@@ -623,15 +646,15 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
       kit.clear.clear()
       kit.sparks.clear()
       const { shot, still } = f.won ? win(kit, f, b) : loss(kit, f, b)
-      const office = !f.won && (f.ground === 'office' || f.ground === 'lunch')
-      const which = f.won ? 'won' : office ? 'office' : 'lost'
-      const place = still ? (places[which] ??= stage.still(f.won ? yard() : office ? hall() : floor())) : null
-      stage.draw(shot, place, kit.solid, kit.clear, kit.sparks)
+      const place = placeOf(f.ground)
+      const office = !f.won && place === 'office'
+      const there = (): Sink => (f.won ? yard(STOPS[place]) : { depot: floor, office: hall, baths: pool }[place]())
+      stage.draw(shot, still ? (places[`${f.won ? 'won' : 'lost'} ${place}`] ??= stage.still(there())) : null, kit.solid, kit.clear, kit.sparks)
       c.setTransform(f.dpr, 0, 0, f.dpr, 0, 0)
       c.clearRect(0, 0, f.w, f.h)
       if (!f.won) {
         if (office) ticketWords(c, f, b, ...seen(shot, add(gloveAt(f), [-0.02, 0.1, 0])))
-        lossWords(c, f, b, !office)
+        lossWords(c, f, b, office ? [] : place === 'baths' ? BATHS_TAUNTS : WORDS.taunts)
         if (office) boardWords(c, f, b)
       }
       else if (b >= WIN.reveal) {

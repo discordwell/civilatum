@@ -5,6 +5,12 @@
 import type { Box } from '../hud'
 import type { GroundId } from '../map'
 
+/** Where an ending plays, by where the match did. */
+export type Place = 'depot' | 'office' | 'baths'
+export const placeOf = (ground: GroundId = 'depot'): Place => (ground === 'lunch' ? 'office' : ground)
+/** What her tram and the sign at its stop call it. */
+export const STOPS: Readonly<Record<Place, string | null>> = { depot: null, office: 'OFFICE', baths: 'BATHS' }
+
 /** Seconds of a beat at 128 a minute: an ending (engine MATCH.endingSec) is 32 of them, eight bars. */
 export const BEAT = 60 / 128
 

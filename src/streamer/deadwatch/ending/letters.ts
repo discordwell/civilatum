@@ -76,6 +76,15 @@ const GLYPHS: Record<string, Glyph> = {
   '7': { w: 0.8, pieces: [rect(0, 0.74, 0.8, 1), [[0.5, 0.75], [0.8, 0.75], [0.46, 0], [0.16, 0]]], strokes: [] },
 }
 GLYPHS['0'] = O
+// For the names of the stops alone, which are small and have no bulbs.
+Object.assign(GLYPHS, {
+  F: { w: 0.74, pieces: [rect(0, 0, T, 1), rect(T, 0.75, 0.74, 1), rect(T, 0.36, 0.66, 0.6)], strokes: [] },
+  C: { w: 0.84, pieces: [cap(0.84), down(cap(0.84)), sideOf(), rect(0.84 - T, 0.64, 0.84, 1 - T), rect(0.84 - T, T, 0.84, 0.36)], strokes: [] },
+  A: { w: 0.88, pieces: [cap(0.88), rect(0, 0, T, 1 - T), rect(0.88 - T, 0, 0.88, 1 - T), rect(T, 0.26, 0.88 - T, 0.48)], strokes: [] },
+  B: { w: 0.86, pieces: [...THREE, ...THREE.map(down)].map((p) => p.map(([x, y]) => [x + 0.04, y] as const)).concat([rect(0, 0, T, 1)]), strokes: [] },
+  T: { w: 0.8, pieces: [rect(0, 1 - T, 0.8, 1), rect(0.4 - T / 2, 0, 0.4 + T / 2, 1 - T)], strokes: [] },
+  H: { w: 0.88, pieces: [rect(0, 0, T, 1), rect(0.88 - T, 0, 0.88, 1), rect(T, 0.38, 0.88 - T, 0.62)], strokes: [] },
+} satisfies Record<string, Glyph>)
 
 export const GAP = 0.12
 export const widthOf = (word: string): number => [...word].reduce((w, c) => w + (GLYPHS[c]?.w ?? 0.4) + GAP, -GAP)
