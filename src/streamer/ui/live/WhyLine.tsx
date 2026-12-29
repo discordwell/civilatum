@@ -10,7 +10,7 @@ import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
 import { CLOCK, waitsForLine } from '../../sim/systems/clock'
-import { breaksDeal } from '../../sim/systems/inbox'
+import { breaksDeal, moneyWaiting } from '../../sim/systems/inbox'
 import { isBroke } from '../../sim/systems/money'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying, midLine } from '../../sim/systems/senses'
@@ -18,6 +18,7 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { onAir, shownOn } from '../../sim/systems/desk'
 import { offered, typedText } from '../say'
+import { fmtMoney } from '../format'
 import { altCap } from '../KeyCap'
 import { PANE_KEY, buildName } from '../panes'
 
@@ -239,6 +240,8 @@ function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
   const w = said.why
   if (callsAway(s, said)) return true
+  // Of the money in the mail: nobody reads mail for a reason of the audience's.
+  if (!w) return mailPays(s) === null
   if (s.audience.inputs.held) return true
   if (w?.kind === 'half') return s.audience.share[w.source] !== w.share
   if (w?.kind === 'empty') return shownOn(s.desk).length > 0
@@ -256,6 +259,17 @@ function belied(s: GameState, said: WhySaid): boolean {
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
 
+/** Less than this is no help. */
+const HELPS = 300
+/** The money is gone, or a Claude stands still for it, and a letter would bring some. */
+function mailPays(s: GameState): WhySaid | null {
+  const broke = isBroke(s)
+  if (!(broke || stalledForMoney(s)) || handsOnGame(s) === 'roblox' || s.desk.focus === 'inbox') return null
+  const sum = moneyWaiting(s)
+  if (sum < HELPS) return null
+  return { words: fill(broke ? WHY_TEXT.noMoneyMail : WHY_TEXT.codeWaitsMail, { sum: fmtMoney(sum) }), keys: [altCap(PANE_KEY.inbox)], fix: '' }
+}
+
 /**
  * One step of the line: the audience's reason (held up while a line is up), worded, then held. A line dropped for being
  * untrue gives way at once to the reason that stands now, if that one is true: the needle does not fall with no line
@@ -266,7 +280,7 @@ export function stepWhy(prev: Held | null, s: GameState): Held {
   const dropped = !!prev?.said && belied(s, prev.said)
   const was = dropped ? null : prev
   const w = interestWhy(s, !!was?.said)
-  const words = w ? whySaid(s, w) : null
+  const words = mailPays(s) ?? (w ? whySaid(s, w) : null)
   const said = words && callsAway(s, words) ? null : words
   if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: s.clock.sec, next: null }
   return holdWhy(was, said, s.clock.sec)

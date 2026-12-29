@@ -183,6 +183,9 @@ export const WHY_TEXT = {
   // to build up a critical audience again").
   noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
+  // A stranger sat broke for two minutes over $9,000 in the mail: "nothing on screen says so" (2026-12-29).
+  noMoneyMail: 'You burned it all. {sum} is in the mail',
+  codeWaitsMail: 'Claude needs money. {sum} is in the mail',
   codeWaits: 'Claude waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
