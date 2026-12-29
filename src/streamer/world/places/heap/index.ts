@@ -23,6 +23,7 @@ import { sheets } from './sheets'
 import { strata } from './strata'
 import { tape } from './tape'
 import { trestles } from './trestles'
+import { acts, WAY } from './way'
 
 const deg = Math.PI / 180
 
@@ -70,6 +71,7 @@ export const heap: Place = {
     const receipt = down(site)
     yield
     trestles(site, receipt)
+    if (WAY) acts(site)
     for (const part of [beetle, throws, beacon]) {
       yield
       part(site)

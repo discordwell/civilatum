@@ -3,7 +3,7 @@ import { clamp, wrap } from './tuning'
 
 // Whoever holds no key but W stays on the road he is on: its middle pulls a little. Where it forks the main one wins.
 
-interface Bit { a: V3; b: V3; half: number; main: boolean }
+interface Bit { a: V3; b: V3; half: number; main: boolean; much?: Road['pull'] }
 interface Net { cells: Map<number, Bit[]> }
 const CELL = 12
 const cell = (x: number): number => Math.floor(x / CELL + 500)
@@ -14,11 +14,11 @@ function netOf(w: World): Net {
   if (net) return net
   const cells = new Map<number, Bit[]>()
   const roads: Road[] = [...(w.map.roads ?? []), ...w.map.places.flatMap((p) => p.roads ?? [])]
-  const lines = [...roads.map(({ id, wide, main = false }) => ({ p: w.ways[id]?.points ?? [], wide, main })),
-    ...Object.values(w.ways).filter((v) => v.pull).map((v) => ({ p: v.points, wide: v.pull!, main: true }))]
-  for (const { p, wide, main } of lines) {
+  const lines = [...roads.map(({ id, wide, main = false, pull: much }) => ({ p: w.ways[id]?.points ?? [], wide, main, much })),
+    ...Object.values(w.ways).filter((v) => v.pull).map((v) => ({ p: v.points, wide: v.pull!, main: true, much: undefined }))]
+  for (const { p, wide, main, much } of lines) {
     for (let i = 1; i < p.length; i++) {
-      const bit: Bit = { a: p[i - 1]!, b: p[i]!, half: wide / 2, main }
+      const bit: Bit = { a: p[i - 1]!, b: p[i]!, half: wide / 2, main, much }
       const reach = wide / 2 + 1
       const [x0, x1, z0, z1] = [0, 2].flatMap((k) => [cell(Math.min(bit.a[k]!, bit.b[k]!) - reach), cell(Math.max(bit.a[k]!, bit.b[k]!) + reach)]) as [number, number, number, number]
       for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
@@ -38,7 +38,7 @@ export function pull(w: World, r: Wheel): number {
   const near = netOf(w).cells.get(cell(r.at[0]) * 1000 + cell(r.at[2]))
   if (!near) return 0
   let [best, to] = [Infinity, 0]
-  for (const { a, b, half, main } of near) {
+  for (const { a, b, half, main, much } of near) {
     const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
     const l = Math.hypot(dx, dz)
     if (!l) continue
@@ -53,7 +53,7 @@ export function pull(w: World, r: Wheel): number {
     const side = Math.sin(along) * ox + Math.cos(along) * oz
     const turn = wrap(along - Math.atan2(side, 9) - r.yaw)
     const cost = Math.abs(turn) * half + off - (main ? half : 0)
-    if (Math.abs(turn) < 0.8 && cost < best) [best, to] = [cost, turn]
+    if (Math.abs(turn) < 0.8 && cost < best) [best, to] = [cost, turn * (much?.(r.at[0], r.at[2]) ?? 1)]
   }
   return best === Infinity ? 0 : clamp(-to * 1.7, -0.62, 0.62) * clamp((r.v - 2) / 3)
 }

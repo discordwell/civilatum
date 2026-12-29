@@ -1,6 +1,7 @@
 import { clamp, hills, mix, rise } from '../../land/noise'
 import { river } from '../../land/river'
 import type { RGB, Road, V3 } from '../../types'
+import { WAY } from './way/on'
 
 // The mountain's shape, and where its roads lie. Bearings are degrees seen from above, 0 south, 90 east, 180 north, 270 west,
 // as in the climb on its top (roll/model.ts spotAt): from the foot to the button everything winds the same way, to the left.
@@ -45,6 +46,8 @@ const FLOORS = {
 } as const
 export const wide: Road = {
   id: 'heap.wide', points: WIDE, wide: 8, steep: 9, main: true,
+  // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
+  pull: (x, z) => (WAY && outAt(x, z) < 88 ? 0.06 : 1),
   paint(x, z) {
     // It begins on the plate's spoke, a little beside it, and there it is that road.
     if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
