@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START] [RIDE] [BUGS]
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks.
@@ -156,7 +156,7 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
 const jobs = process.argv.slice(2).join(' ').split(' + ')
 const worlds = new Map<string, { w: World; still: Sink[] }>()
 for (const job of jobs) {
-  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
+  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel', bugs = ''] = job.split(' ')
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
@@ -164,7 +164,7 @@ for (const job of jobs) {
   }
   const { w, still } = it
   const at = w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at })
+  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: bugs.split(',').filter(Boolean) })
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
   const live = new Sink()

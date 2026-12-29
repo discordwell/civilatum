@@ -22,7 +22,8 @@ export const DRIFT = {
 export interface Road {
   under(x: number, from: number, z: number): (Ground & { who?: Near }) | null
   touch(at: V3, r: number): readonly (Contact & { who?: Near })[]
-  ray(a: V3, b: V3): Contact | null
+  /** Left out, something very fast can be through a wall before it touches it. */
+  ray?(a: V3, b: V3): Contact | null
   /** Its tyres hold this much of what they should, and it gets this much of its speed. */
   grip?: number
   fast?: number
@@ -111,7 +112,7 @@ export function move(c: Car, input: Input, road: Road): Felt {
   b.f = turnedBy(b.f, b.w)
   const to = add(b.mid, b.vel, DT)
   // So fast that it could be through something before it touches it.
-  const wall = len(b.vel) > 24 ? road.ray(b.mid, to) : null
+  const wall = road.ray && len(b.vel) > 24 ? road.ray(b.mid, to) : null
   b.mid = wall ? add(wall.at, wall.n, 0.3) : to
   const lying = strike(b, c, k, road, !!stand, felt)
   if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, g, drive, lean, felt)

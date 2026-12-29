@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { create, eyeOf, step } from './ride'
+import { CarPanel } from './ride/carfeel'
 import { MAPS } from './maps'
 import type { Eye, Input, Look, Shot, Spot, State, Style, World } from './types'
 import { WorldView, type Lever } from './view'
@@ -92,7 +93,9 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
 
   const goto = useCallback((name: string | Spot) => {
     const at = typeof name === 'string' ? spotOf(name) : name
-    run.current = create(world, { ride, seed: run.current.seed, bugs: run.current.bugs, at })
+    const was = run.current.ride
+    run.current = create(world, { ride: was.kind === 'car' ? was.model : ride, seed: run.current.seed, bugs: run.current.bugs, at })
+    if (was.kind === 'car') Object.assign(run.current.ride, { feel: was.feel })
     seen.current = 'behind'
     setNamed(false)
   }, [world])
@@ -185,6 +188,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
     {!bare && <aside>
       <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
       {open && <div className="world-panel">
+        {run.current.ride.kind === 'car' && <CarPanel s={run.current} />}
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
         <h2>Go to</h2>

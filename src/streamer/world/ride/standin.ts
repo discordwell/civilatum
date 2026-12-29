@@ -1,10 +1,10 @@
-import { atIn, turned, within, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { atIn, FLOATS, turned, within, type Frame, type Sink } from '../../deadwatch/ending/mesh'
 import { create as climb } from '../../roll/engine'
 import { mouse } from '../../roll/mouse'
 import { at } from '../../roll/props/kit'
 import { cardCar, carPose, coveredWagon, familyCar, ox, racer, stuntCar, type CarPose } from '../cast'
 import type { Car, State } from '../types'
-import { CARS, frameOf, REST } from './cars'
+import { CARS, frameOf, HUGE, REST } from './cars'
 import { toFrame } from './turns'
 
 // He in the cars of cast/, until the job `hero` draws him: how a car is put together out of its state.
@@ -30,6 +30,13 @@ export function castPose(c: Car): { f: Frame; p: CarPose } {
 const draw = { wagon: coveredWagon, card: cardCar, racer, stunt: stuntCar, family: familyCar }
 
 export function standIn(s: Sink, st: State) {
+  const from = s.n
+  whole(s, st)
+  if (!st.bugs.includes('hugeCar')) return
+  for (let i = from; i < s.n; i += FLOATS) for (let k = 0; k < 3; k++) s.data[i + k] = st.ride.at[k] + (s.data[i + k] - st.ride.at[k]) * HUGE
+}
+
+function whole(s: Sink, st: State) {
   const c = st.ride as Car, k = CARS[c.model]
   const { f, p } = castPose(c)
   still.tick = st.tick

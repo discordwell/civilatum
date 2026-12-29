@@ -6,6 +6,8 @@ import type { Car, CarModel, Spot, V3 } from '../types'
 
 /** Everything that falls in a car's world falls like this. */
 export const G = 16
+/** The bug hugeCar: it is drawn so much too big, with him in it, and bumps into things as if it were not. */
+export const HUGE = 8
 /** How far each spring is pressed when it just stands there. */
 export const REST = 0.4
 
@@ -154,3 +156,6 @@ export function angles(f: Frame, was: { yaw: number; pitch: number; roll: number
   const off = (a: typeof plain) => Math.abs(wrap(a.yaw - was.yaw)) + Math.abs(wrap(a.pitch - was.pitch)) + Math.abs(wrap(a.roll - was.roll))
   return off(other) < off(plain) ? other : plain
 }
+
+/** How many times it has gone round since it left the ground: over, and like a top. Nearly round counts. */
+export const turnsOf = (c: Car): [flip: number, twirl: number] => [Math.round(Math.abs(c.trick[0]) / (Math.PI * 2) + 0.12), Math.round(Math.abs(c.trick[1]) / (Math.PI * 2) + 0.12)]
