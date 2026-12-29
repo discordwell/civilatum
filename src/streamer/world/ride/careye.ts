@@ -1,20 +1,20 @@
 import { add, mix3, mul, sub, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../roll/math'
-import type { Car, CarModel, Eye, Look, State, V3, World } from '../types'
+import type { Car, CarModel, Eye, State, V3, World } from '../types'
 import { DT } from './carbody'
 import { heart, speedOf } from './cars'
 
 // The eye behind a car: low, close, and round to one side, so that one sees him at his wheel. It turns with where he goes and
 // not with where his nose is, leans into a bend, opens up with speed, and looks where he will come down.
 
-/** Metres back and up, for each car; and how high above its foot it looks. */
-const FAR: Record<CarModel, readonly [back: number, up: number, over: number]> = {
-  wagon: [14.5, 6.6, 3.6], card: [9.2, 3.5, 2.1], racer: [9, 3.2, 1.9], stunt: [9.8, 3.9, 2.4], family: [12, 4.4, 2.6],
+/** Metres back and up, for each car; how high above its foot it looks, and how far round to his right it stands, in radians. */
+const FAR: Record<CarModel, readonly [back: number, up: number, over: number, side: number]> = {
+  wagon: [14, 5.6, 3.4, 0.72], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
 }
-/** Round to his right by this much, in radians, and he stands left of the middle by about as much. */
-const SIDE = 0.34, LEFT = 0.15
+/** He stands left of the middle by about so much. */
+const LEFT = 0.15
 
-export interface CarCam {
+interface CarCam {
   tick: number
   yaw: number
   /** What it follows, a moment later. */
@@ -31,20 +31,25 @@ export interface CarCam {
   /** cameraStuck: where it has been left. */
   stuck: V3 | null
 }
-export const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, stuck: null })
+const cams = new WeakMap<State, CarCam>()
+const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, stuck: null })
 
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
-export function carEye(w: World, s: State, m: CarCam, look: Look = {}): Eye {
+/** Where one looks from now: `eyeOf` of eye.ts asks here when he sits in a car. It moves on by the ticks that have passed. */
+export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const c = s.ride as Car
+  let m = cams.get(s)
+  if (!m) cams.set(s, m = carCam())
   const dt = Math.min(20, Math.max(0, (s.tick - m.tick) * DT))
   const first = m.tick < 0 || s.tick < m.tick || dt > 1.5
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
-  const [far, up, over] = FAR[c.model]
+  const [far, up, over, side] = FAR[c.model]
   const size = s.bugs.includes('hugeCar') ? 5.5 : 1
   const v = speedOf(c), fast = Math.hypot(v[0], v[2])
-  const flies = s.fall && s.tick < s.fall.up ? s.fall : null
+  // From the side until he sits in it again: first one sees him fly, then the car come bounding.
+  const flies = s.fall && s.tick < s.fall.on - 14
 
   // Where he goes; standing, where his nose points.
   m.behind = c.v < -4 && !s.fall ? m.behind + dt : 0
@@ -56,23 +61,26 @@ export function carEye(w: World, s: State, m: CarCam, look: Look = {}): Eye {
   m.yaw = first ? want : wrap(m.yaw + turn * (1 - Math.exp(-dt * (c.air > 12 ? 2 : 5))))
 
   const him = s.fall ? s.fall.him.at : heart(c)
-  const mid: V3 = s.fall ? mix3(him, heart(c), s.tick < s.fall.up ? 0.12 : 0.35) : him
+  const apart = s.fall ? sub(heart(c), him) : null
+  const gap = apart ? Math.hypot(...apart) : 0
+  const comes = s.fall && s.tick >= s.fall.up
+  const mid: V3 = comes ? add(him, apart!, Math.min(gap, 9) / (gap || 1) * 0.35) : him
   // It lets a hop go up before it follows.
   const soft = c.air && !s.fall ? 7 : 14
   m.on = first ? mid : [to(m.on[0], mid[0], 22), to(m.on[1], mid[1], soft), to(m.on[2], mid[2], 22)]
   m.aside = to(m.aside, flies ? 1 : 0, flies ? 5 : 2.4)
   const high = c.air > 10 ? clamp((c.at[1] - (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.y ?? c.at[1])) / 9) : 0
   m.lift = to(m.lift, high, 3)
-  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5) * size, 4)
+  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5 + (comes ? Math.min(gap, 16) * 0.3 : 0)) * size, 4)
   m.wide = to(m.wide, 0.82 + 0.2 * ease(fast / 32) + (c.push > 0 ? 0.1 : 0), 4)
-  m.roll = to(m.roll, look.calm ? 0 : clamp(-c.steer * fast * 0.0032 - Math.sign(c.drift) * 0.035, -0.11, 0.11), 5)
+  m.roll = to(m.roll, calm ? 0 : clamp(-c.steer * fast * 0.0032 - Math.sign(c.drift) * 0.035, -0.11, 0.11), 5)
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i].tick > s.tick - 3; i--) {
     const { kind, power } = s.moments[i]
     if (kind === 'land' || kind === 'bump' || kind === 'thrown') m.shake = Math.max(m.shake, power * (kind === 'thrown' ? 0.8 : 0.5))
   }
-  m.shake = look.calm ? 0 : m.shake * Math.exp(-dt * 8)
+  m.shake = calm ? 0 : m.shake * Math.exp(-dt * 8)
 
-  const round = m.yaw + mix(SIDE, 1.15, ease(m.aside))
+  const round = m.yaw + mix(side, 1.15, ease(m.aside))
   const back = dir(round), ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
   let at = add(add(m.on, back, -m.back), [0, 1, 0], (up - over * 0.4) * size * (1 + m.lift * 0.35) - m.aside * 0.8)
   at = clear(w, m.on, at)
@@ -82,7 +90,9 @@ export function carEye(w: World, s: State, m: CarCam, look: Look = {}): Eye {
   const t = s.tick * DT
   at = add(at, [Math.sin(t * 71) * 0.3, Math.sin(t * 83 + 1) * 0.4, 0], m.shake)
   if (s.bugs.includes('cameraStuck')) return left(w, s, m, at, mid)
-  return { at, aim, up: lean(at, aim, m.roll), wide: m.wide }
+  // A narrow window has to see as much to the sides as a wide one.
+  const wide = 2 * Math.atan(Math.tan(m.wide / 2) * clamp(1.5 / shape, 1, 1.6))
+  return { at, aim, up: lean(at, aim, m.roll), wide }
 }
 
 /** Never in the ground and never behind a wall. */

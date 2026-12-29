@@ -1,14 +1,17 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/ride.check.ts [numbers|slopes|people] [seeds]
+//   ... jolts MINUTES [map]    ways MINUTES [map]
 // numbers: what the table of WORLD.md, "The ride", asks for. slopes: hands off on every slope. people: the course of the park.
+// jolts: somebody presses anything, and nothing may stick, shake, sink in or jump. ways: people follow every road of a map.
 import { floorNo } from '../solid/floors'
 import { Shell, solidOf } from '../solid'
 import type { Floor, Input, Land, State, V3, Wheel, World } from '../types'
 import { buildNow } from '../land/build'
 import { create, step } from './engine'
+import { MAPS } from '../maps'
 import { COURSE, LEAPS, park } from './park'
 import { person } from './people'
 
-const [what = 'all', count = '40'] = process.argv.slice(2)
+const [what = 'all', count = '40', map = 'park'] = process.argv.slice(2)
 const wants = (name: string): boolean => what === 'all' || what === name
 const row = (name: string, got: string, asked = ''): void => console.log(`${name.padEnd(46)} ${got.padEnd(30)} ${asked}`)
 const f1 = (x: number): string => x.toFixed(1)
@@ -21,7 +24,7 @@ function bare(y: (x: number, z: number) => number, floor: Floor = 'plate'): Worl
   const land: Land = { half, side, cell, y: Float32Array.from({ length: side * side }, (_, k) => y(at(k % side), at(Math.floor(k / side)))),
     floor: new Uint8Array(side * side).fill(floorNo(floor)), tint: new Float32Array(0), place: new Uint8Array(side * side), road: new Float32Array(side * side) }
   return { map: { id: 'bare', half, sea: null, places: [], start: { at: [0, 0, 0], yaw: 0 } } as unknown as World['map'], land, solid: solidOf(land, new Shell()),
-    blocks: [], copies: [], loose: [], actors: [], rails: [], airs: [], waters: [], hats: [], spots: {}, ways: {} }
+    blocks: [], copies: [], loose: [], actors: [], rails: [], airs: [], waters: [], hats: [], lenses: [], spots: {}, ways: {} }
 }
 const flat = bare(() => 0)
 interface Run { s: State; r: Wheel; go(ticks: number, key?: Input, until?: (r: Wheel) => boolean): number }
@@ -175,7 +178,86 @@ if (wants('people')) {
       laps += p.laps
     }
     const minutes = Number(count) * 3
+    console.log('')
     row(`${who}${busy ? `, busy, ${busy}` : ''}`, `${f2(falls / minutes)} falls a minute`, `${f1(wobbles / minutes)} wobbles, ${f1(saves / minutes)} saves, ${f2(lost / minutes)} lost, ${f1(laps / Number(count))} laps; ${JSON.stringify(kinds)}, ${(ms / (minutes * 3600)).toFixed(3)} ms a tick`)
     console.log('   ', Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${n}`).join('   '))
+  }
+}
+
+if (wants('jolts')) {
+  // Somebody who presses anything, anywhere: nothing may stick, shake, sink in or jump.
+  const w = buildNow(MAPS[map]!)
+  const found: Record<string, { n: number; where: string }> = {}
+  const note = (what: string, s: State, more = ''): void => {
+    const e = (found[what] ??= { n: 0, where: '' })
+    if (e.n++ % 8 === 0 && e.n < 50) e.where += `\n     ` + ` [${s.ride.at.map(f1)} v ${f1(s.ride.v)} seed ${s.seed} tick ${s.tick}${more}]`
+  }
+  const spots = Object.entries(w.spots).flatMap(([name, at]) => (name.endsWith('machine') ? [] : [at]))
+  for (let seed = 1; seed <= Number(count) * 2; seed++) {
+    let n = seed * 7919
+    const dice = (): number => (n = (Math.imul(n, 1103515245) + 12345) >>> 0) / 4294967296
+    const s = create(w, { seed, ride: 'wheel', at: spots[seed % spots.length]! })
+    let key: Input = {}
+    let [until, flips, last, flipsYaw, lastYaw] = [0, 0, 0, 0, 0]
+    let mark: { at: V3; tick: number } = { at: s.ride.at, tick: 0 }
+    for (let i = 0; i < 60 * 60; i++) {
+      if (i >= until) {
+        key = { drive: dice() < 0.8 ? 1 : dice() < 0.6 ? -1 : 0, lean: dice() < 0.55 ? 0 : dice() < 0.5 ? 1 : -1, jump: dice() < 0.12 }
+        until = i + 8 + dice() * 50
+      }
+      const [at, yaw, falls, rail] = [s.ride.at, s.ride.yaw, !!s.fall, !!s.rail]
+      step(w, s, key)
+      const r = s.ride as Wheel
+      if (![...r.at, r.v, r.vy, r.yaw, r.lean, r.leanV].every(Number.isFinite)) { note('no number', s); break }
+      if (falls || s.fall || rail || s.rail || r.sky !== undefined) { [flips, flipsYaw] = [0, 0]; mark = { at: r.at, tick: i }; continue }
+      const [dy, dyaw] = [r.at[1] - at[1], Math.atan2(Math.sin(r.yaw - yaw), Math.cos(r.yaw - yaw))]
+      const far = Math.hypot(r.at[0] - at[0], dy, r.at[2] - at[2])
+      if (far > Math.hypot(r.v, r.vy, r.side) / 60 + 0.16) note('it jumps', s, ` by ${f2(far)}`)
+      if (Math.abs(dyaw) > 0.14) note('it is thrown round', s, ` by ${f2(dyaw)}`)
+      flips = dy * last < 0 && Math.abs(dy) > 0.012 ? flips + 1 : Math.max(0, flips - 0.12)
+      flipsYaw = dyaw * lastYaw < 0 && Math.abs(dyaw) > 0.012 ? flipsYaw + 1 : Math.max(0, flipsYaw - 0.12)
+      ;[last, lastYaw] = [dy, dyaw]
+      if (flips > 5) { note('shakes up and down', s); flips = 0 }
+      if (flipsYaw > 5) { note('shakes to and fro', s); flipsYaw = 0 }
+      const g = w.solid.under(r.at[0], r.at[1] + 0.9, r.at[2])
+      if (!r.air && g && g.y > r.at[1] + 0.12 && !r.wet) note('sinks in', s, ` ${f2(g.y - r.at[1])}`)
+      if (Math.hypot(r.at[0] - mark.at[0], r.at[1] - mark.at[1], r.at[2] - mark.at[2]) > 0.8 || !key.drive) mark = { at: r.at, tick: i }
+      else if (i - mark.tick > 150) { note('is stuck', s); mark.tick = i }
+    }
+  }
+  console.log(`\n-- jolts, in ${Number(count) * 2} minutes of somebody who presses anything`)
+  for (const [k, e] of Object.entries(found)) row(k, `${e.n}`, e.where)
+  if (!Object.keys(found).length) console.log('none')
+}
+
+if (what === 'ways') {
+  const w = buildNow(MAPS[map]!)
+  console.log(`\n-- people on the roads of ${map}, ${count} minutes each road`)
+  for (const way of Object.values(w.ways)) {
+    const every = way.points.filter((_, i) => i % Math.max(1, Math.round(way.points.length / 60)) === 0 || i === way.points.length - 1)
+    const flat = every.map((p): readonly [number, number] => [p[0], p[2]])
+    const [a, b] = [every[0]!, every[1]!]
+    const cells: string[] = []
+    for (const [who, busy] of [['beginner', false], ['average', false], ['beginner', 'lets go']] as const) {
+      const kinds: Record<string, number> = {}
+      let [falls, lost] = [0, 0]
+      for (let seed = 1; seed <= Number(count); seed++) {
+        const s = create(w, { seed, ride: 'wheel', at: { at: [a[0], a[1] + 1, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) } })
+        const p = person(who, seed, { points: flat, leaps: [], loop: !!way.loop }, busy)
+        let [since, was] = [0, 0]
+        for (let i = 0; i < 3600; i++) {
+          step(w, s, p(s))
+          for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) if (s.moments[k]!.kind === 'fall') {
+            falls++
+            kinds[s.moments[k]!.what!] = (kinds[s.moments[k]!.what!] ?? 0) + 1
+          }
+          if (p.at !== was) [since, was] = [i, p.at]
+          if (!way.loop && p.at === flat.length - 1) p.at = 0, Object.assign(s, create(w, { seed: seed + i, ride: 'wheel', at: { at: [a[0], a[1] + 1, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) } }))
+          if (i - since > 900) { lost++; since = i }
+        }
+      }
+      cells.push(`${who}${busy ? ` ${busy}` : ''} ${f2(falls / Number(count))}${lost ? ` (lost ${lost})` : ''} ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(' ')}`.padEnd(48))
+    }
+    row(way.id, cells.join(''))
   }
 }
