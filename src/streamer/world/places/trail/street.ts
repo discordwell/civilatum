@@ -8,6 +8,7 @@ import { STREET } from './ground'
 import { hotelFront } from './hotel'
 import { store } from './store'
 import { bank, bankSolid, canvas, gate, gateSolid, porch, PORCH, porchSolid, red, river, saloon, shed, shedSolid, undertaker, walkSolid, wallSolid, wheat, HIGH } from './town'
+import { townEye } from './townEye'
 
 // Where the town stands: one street, and everything in it looks at it.
 
@@ -49,6 +50,7 @@ export function town(site: Site): void {
   bankDoor(site, b)
   store(site, { hats: h, pianos: p, porch: porchF }, along)
 
+  townEye(site, SPOTS.porch)
   // It falls on him, twenty-five metres from the ring.
   find(site, 'cowboy', SPOTS.hats[0], SPOTS.hats[1], { y: 3.1 })
   // In front of the saloon, its rails coming from the street.

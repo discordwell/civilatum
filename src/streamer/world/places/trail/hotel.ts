@@ -1,8 +1,8 @@
-import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, line, puff } from '../../../roll/props/kit'
 import { beginFall, say } from '../../ride'
-import type { Actor, Body, Site } from '../../types'
-import { at, into, part, put } from './bake'
+import { STUFF, type Actor, type Body, type Site } from '../../types'
+import { at, into, part, put, tinted } from './bake'
 import { peg } from './pegs'
 import { bathtub } from './river'
 import { clamp, smooth } from './sums'
@@ -119,5 +119,8 @@ export function hotelFront(site: Site, f: Frame): void {
       line(s, f, [-0.5, 7.2, z], [-4.4, -0.2, z], 0.17, honey, 4)
       line(s, f, [-0.5, 3.2, z], [-2.4, 2.9, z], 0.12, honey, 4)
     }
+    for (let i = 0; i < 8; i++) box(s, at(f, [-0.75, 0.55, -3.5 + i], 0, ((i * 3) % 4 - 1.5) * 0.02), [0.06, 0.62, 0.42], tinted(honey, i % 2 ? 0.8 : 0.9), STUFF.wood)
   }, { seen: 260 })
+  // A low fence keeps the guest to himself. For the eye it is a wall: it stays on the street's side.
+  site.draw((s) => box(s, at(f, [-0.75, 5, 0]), [0.08, 5.2, 3.95], honey), { solid: 'only', floor: 'wood' })
 }
