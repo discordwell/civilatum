@@ -544,7 +544,9 @@ export interface Fall {
   /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
   alone: { yaw: number; lean: number; turn: number; v: number; coin: number
     /** He could not get to it: it is on its way down to him out of the sky. */
-    comes?: boolean }
+    comes?: boolean
+    /** Where it spins to, so that he can stand on it there. ride/fall.ts */
+    to?: V3 | null }
   /** The way he faced when it happened, and how high he was. */
   from: Spot
   /** They float. */

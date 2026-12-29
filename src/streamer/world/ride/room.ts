@@ -95,6 +95,24 @@ export function walks(w: World, near: readonly Near[], from: V3, to: V3, high: n
   return p
 }
 
+/** Whether the two of them can stand upright there, he on top of it: `floor` is about how high the ground is. */
+export function roomy(w: World, near: readonly Near[], x: number, floor: number, z: number, radius: number): boolean {
+  const y = groundAt(w, near, x, floor + 0.5, z)?.y ?? -Infinity
+  const head: V3 = [x, y + 2 * radius + 0.75, z]
+  return Math.abs(y - floor) < 0.5 && !crossing(w, near, [x, y + 0.3, z], head) && !touching(w, near, head, 0.7).length
+}
+
+/** Here, or the nearest place beside it with nothing in between, where there is room for that. Null if there is none: then the roof is a wide one. `at` is the middle of the cheese. */
+export function headroom(w: World, near: readonly Near[], at: V3, radius: number): V3 | null {
+  const floor = groundAt(w, near, at[0], at[1] + 0.3, at[2])?.y
+  if (floor === undefined) return null
+  for (const far of [0, 0.7, 1.2, 1.7, 2.2, 2.8, 3.4]) for (let i = 0; i < (far ? 16 : 1); i++) {
+    const to: V3 = [at[0] + Math.cos((i * Math.PI) / 8) * far, at[1], at[2] + Math.sin((i * Math.PI) / 8) * far]
+    if (roomy(w, near, to[0], floor, to[2], radius) && (!far || !crossing(w, near, at, to))) return to
+  }
+  return null
+}
+
 /** The way he was going; or beside it, where there is room. */
 export function open(w: World, at: V3, yaw: number): number {
   for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {

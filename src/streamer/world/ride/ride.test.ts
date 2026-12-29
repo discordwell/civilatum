@@ -154,6 +154,21 @@ describe('the ride', () => {
       expect([through, s.fall], `${kind}, ${x} m from it, facing ${yaw}, leaning ${lean}`).toEqual([false, null])
     }
   })
+  // The cheese is 2 m high and rolls in under a bridge as low as that; he on top of it stood in the bridge, and so did the eye (2026-12-29).
+  it('sets him up again beside a low bridge that his cheese has rolled under, and not inside it', () => {
+    const low = (site: Site) => site.draw((o) => box(o, turned([0, 2.5, 0], 0), [1, 0.5, 20], [1, 1, 1]), { solid: true })
+    const field = buildNow(small({ land: () => 0, build: low }))
+    for (const from of [-2.2, 1.6, 3]) for (const under of [-0.9, 0, 0.6]) for (const yaw of [0.3, 1.5, 3, 4.6]) {
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [from, 0, 0], yaw } })
+      step(field, s, {})
+      beginFall(field, s, 'tip')
+      s.fall!.thing.at = [under, 1, 1]
+      for (let i = 0; i < 400 && s.fall; i++) step(field, s, {})
+      const { at } = s.ride
+      expect(s.fall).toBeNull()
+      expect(field.solid.ray([at[0], 0.1, at[2]], [at[0], 3.3, at[2]]), `he fell at ${from}, facing ${yaw}, it lay at ${under}: he stands at ${at[0]}`).toBeNull()
+    }
+  })
   it('goes on past a hill that is too steep for whoever holds W and nothing else', () => {
     // Head on he rolled up it and back down on one spot, for good.
     const up = (d: number, steep: number): number => Math.max(0, Math.min(9, d * steep))

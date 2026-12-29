@@ -5,7 +5,7 @@ import { roll } from './dice'
 import { groundAt, touching } from './ground'
 import { heaves } from './heave'
 import { say } from './moments'
-import { aside, before, open, round, walks } from './room'
+import { aside, before, headroom, open, round, walks } from './room'
 import { newWheel } from './state'
 import { DT, SEA, clamp, wrap } from './tuning'
 import { about, along, between, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
@@ -42,6 +42,8 @@ const T = {
   /** The coin: seconds it spins, and how it leans when that begins. */
   coin: 0.78,
   begins: 1.12,
+  /** And in which part of that it is out from under a bridge. */
+  out: 0.66,
   /** Down a hill it rolls on so many seconds before it leans over. */
   hill: 1.8,
   /** It comes to him by itself when it is this far away, or this much higher or lower. */
@@ -283,6 +285,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
       a.yaw = wrap(a.yaw - ((Math.tan(clamp(a.lean, -0.9, 0.9)) * 9) / Math.max(2.5, Math.abs(a.v))) * Math.sign(a.v || 1) * DT)
       if (Math.abs(a.lean) > T.begins) {
         a.coin = s.tick
+        a.to = headroom(w, near, at, r.radius)
         say(s, 'coin', 1, at, clamp(Math.abs(a.v) / 6 + 0.4))
       }
     }
@@ -305,9 +308,12 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   }
   a.v *= 0.9
   const it = f.thing
+  // Under something low it dances out from there: he could not stand on it.
+  const left = T.coin * T.out - (s.tick - a.coin) * DT
+  const [dx, dz] = a.to && left > 0 ? [((a.to[0] - it.at[0]) / left) * DT, ((a.to[2] - it.at[2]) / left) * DT] : [0, 0]
   const ahead = along(f.from.yaw)
   // Flat it needs more room than on its edge.
-  const [x, , z] = aside(w, near, before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1], it.at[2] + ahead[2] * a.v * DT]), it.q, r.radius).at
+  const [x, , z] = aside(w, near, before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT + dx, it.at[1], it.at[2] + ahead[2] * a.v * DT + dz]), it.q, r.radius).at
   const ground = groundAt(w, near, x, it.at[1] + 0.3, z)
   const water = waterAt(w, x, z)
   const afloat = water !== null && (!ground || water - 0.2 > ground.y)
