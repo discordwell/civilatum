@@ -126,15 +126,16 @@ function fetch(w: World, s: State, c: Car, road: Road) {
       const g = w.solid.under(mix(c.at[0], to[0], u), line + 40, mix(c.at[2], to[2], u))
       if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
+    // Where he lies now: at the last hop he comes up to meet it, and it must not go up after him.
+    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], tx: to[0], ty: to[1] - HIM.r, tz: to[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
       to: d > 3 ? Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) : c.yaw })
     fall.on = s.tick + Math.round((arc ? clamp(d / 42, 0.7, 1.1) : hops * BOUND.time) * 60)
   }
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
   const u = ease(t) * 0.5 + t * 0.5
-  const x = mix(b.x, him.at[0], u), z = mix(b.z, him.at[2], u)
-  const low = mix(b.y, him.at[1] - HIM.r, u)
+  const x = mix(b.x, b.tx, u), z = mix(b.z, b.tz, u)
+  const low = mix(b.y, b.ty, u)
   const hop = (t * b.hops) % 1
   const arc = 4 * hop * (1 - hop)
   const y = b.arc ? low + 4 * u * (1 - u) * b.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
@@ -152,8 +153,10 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   him.q = quatOf(turned(him.at, c.yaw))
   fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: [0, 0, 0] }
   if (s.tick < fall.on) return
-  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0, held: [0, 0] })
-  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'arc']) delete b[k]
+  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0,
+    // Whoever holds W wants to drive on, and not to flip.
+    held: [Math.sign(s.input.drive) * 99, Math.sign(s.input.lean) * 99] })
+  for (const k of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'yaw', 'to', 'hops', 'arc']) delete b[k]
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }
