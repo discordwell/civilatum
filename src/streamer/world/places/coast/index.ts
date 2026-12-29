@@ -15,6 +15,7 @@ import { CALM, CHAIR, hill, UP } from './hill'
 import { hotel, LANE } from './hotel'
 import { DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
+import { CIRCLE } from './push'
 import { posts, twins } from './row'
 import { stowaways } from './stowaway'
 import { runs, surf } from './surf'
@@ -42,10 +43,10 @@ export const coast: Place = {
       me.yaw += 0.012
     } })
     const still: Bird[] = []
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2
+    for (let i = 0; i < CIRCLE; i++) {
+      const a = (i / CIRCLE) * Math.PI * 2
       const [x, z] = [PALM.x + Math.cos(a) * PALM.r, PALM.z + Math.sin(a) * PALM.r]
-      still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2 })
+      still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2, id: `brush-${i}`, ring: i })
     }
     yield
     const row = posts(site)

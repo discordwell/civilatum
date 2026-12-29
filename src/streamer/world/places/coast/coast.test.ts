@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest'
+import { buildNow } from '../../land/build'
+import { MAPS } from '../../maps'
+import { create, step } from '../../ride'
+import { heightAt } from '../../solid'
+import type { State } from '../../types'
+import { flockOf } from './flock'
+import { ON } from './plan'
+import { posts } from './row'
+
+const island = MAPS.island!
+const w = buildNow({ ...island, places: island.places.filter((p) => p.id === 'coast' || !p.rx) })
+const land = (x: number, z: number): number => heightAt(w.land, x, z)
+const put = (x: number, z: number, yaw: number, seed = 1): State => create(w, { seed, ride: 'wheel', at: { at: [x, land(x, z) + 0.2, z], yaw } })
+
+// He was looked for in the row by how far along his way he was: in the bend by the water that is nine birds off, and he rolled through it.
+it('the row falls wherever he rolls across it, from either side', () => {
+  const through: string[] = []
+  for (const [i, { at, yaw, s: along }] of posts({ land }).entries()) for (const side of [1, -1]) {
+    if (i % 3 || along > ON.foot - 4) continue
+    const go = yaw + (side * Math.PI) / 2
+    const s = put(at[0] - Math.cos(go) * 3.5, at[2] + Math.sin(go) * 3.5, go)
+    for (let t = 0; t < 150 && !flockOf(s)?.row.runs.length; t++) step(w, s, { drive: 1 })
+    if (!flockOf(s)?.row.runs.length) through.push(`${i} ${side}`)
+  }
+  expect(through).toEqual([])
+})
+
+// Between two planks of the ramp his helmet was caught, for up to nine seconds, and then he was dropped from the sky.
+it('nobody is caught under the foot of the pier who comes along the water with an unsteady hand', () => {
+  for (const [z, seed] of [[-260, 7], [-261, 10], [-262, 9]] as const) {
+    const s = put(16, z, Math.PI, seed)
+    let longest = 0
+    for (let t = 0; t < 600; t++) {
+      step(w, s, { drive: 1, lean: Math.sin(t * 0.021 + seed) > -0.3 ? Math.sign(Math.sin(t * 0.05 + seed * 1.7)) : 0 })
+      if (s.ride.kind === 'wheel' && s.ride.at[1] > -0.6) longest = Math.max(longest, s.ride.stuck)
+    }
+    expect(longest).toBeLessThan(150)
+    expect(s.lost).toBeUndefined()
+  }
+})
