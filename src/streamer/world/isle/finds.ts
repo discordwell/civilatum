@@ -4,7 +4,7 @@ import { hatAt } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
-import { hatOf } from './hatstand'
+import { hatOf, LANDS } from '../hero/hats'
 import { topOf } from './tower'
 
 // A hat in the world. It lies there larger than on his head, with a white edge like a sticker's, turns its face to whoever
@@ -18,8 +18,6 @@ import { topOf } from './tower'
 const LARGE = 1.75
 /** It sees him from here, and cannot wait from here. */
 const SEES = 40, HOPES = 13
-/** Ticks from the touch to the moment it sits on his head: whoever draws the tower leaves it out till then. */
-export const LANDS = 24
 const GLORY = 66
 
 /** `at` is where it lies now; `took` the tick at which it became his, 0 before. */
