@@ -1,4 +1,7 @@
 import type { Place } from '../../types'
+import { boats } from './boats'
+import { CLOUDS, clouds } from './clouds'
+import { edge } from './edge'
 import { flock, type Bird } from './flock'
 import { giant, NECK } from './giant'
 import { land, paint } from './ground'
@@ -27,8 +30,9 @@ export const coast: Place = {
     const loose = wild(site, homes(site))
     site.actor(loose.actor)
     site.actor(surf(site))
-    const guests = hotel(site)
-    site.actor(flock(posts(site), still, [holeBirds, loose.birds, guests]))
+    const [guests, captains, high] = [hotel(site), boats(site), clouds(site)]
+    edge(site)
+    site.actor(flock(posts(site), still, [holeBirds, loose.birds, guests, captains, high]))
     site.actor(holes)
     site.actor(giant)
     site.rail(NECK)
@@ -42,6 +46,8 @@ export const coast: Place = {
     site.spot('row', 0, -209, Math.PI / 2)
     site.spot('pier', 10, -260, Math.PI / 2)
     site.spot('chairs', 19, LANE, 0)
+    site.spot('boats', 33.5, -264.5, Math.atan2(5.6, 7.2))
+    site.spot('land', CLOUDS[0]!.x, CLOUDS[0]!.z, 2.5, CLOUDS[0]!.y + 0.4)
     site.spot('giant', 9, -311, Math.PI / 2, DOCK.y)
   },
 }
