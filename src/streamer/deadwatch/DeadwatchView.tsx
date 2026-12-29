@@ -8,8 +8,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, EYE, MATCH, createDeadwatch, downsLeft, step } from './engine'
-import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
+import { AWAY, DT, EYE, MATCH, createDeadwatch, downsLeft, lastRound, step, takeUp } from './engine'
+import type { DeadwatchEvent, DeadwatchInput, DeadwatchState, Opener } from './engine'
 import type { EndingPicture } from './ending/ending'
 import { makeEnding } from './ending/picture'
 import { makeReport, reportNow } from './report'
@@ -19,7 +19,7 @@ import { createHudMemory, hear, hudOf } from './hud'
 import type { Box, HudMemory } from './hud'
 import { fovFor } from './look'
 import type { Eye, Look } from './look'
-import { LOOKS, lookFromUrl } from './looks'
+import { DEFAULT_LOOK, LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
 import { createSound } from './sound'
 import type { Out } from '../../ui/audio/synth'
@@ -40,10 +40,13 @@ export interface DeadwatchSession {
    * back to the match, in this view or in the next one. Known from the taking on: a view that is going has lost it already.
    */
   mouse: boolean
+  /** The match's second at which his hands left it, null while they are on it; off the stream it stands still. And when the dead last made room for him. */
+  leftAt: number | null
+  roomAt: number
 }
 
-export function createSession(seed: number, streak = 0): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
+export function createSession(seed: number, streak = 0, opens?: Opener): DeadwatchSession {
+  return { match: createDeadwatch({ seed, streak, opens }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false, leftAt: null, roomAt: -99 }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -55,17 +58,18 @@ export interface DeadwatchViewProps {
   seed: number
   /** A match kept by the parent; it overrides `seed`. */
   session?: DeadwatchSession
+  /** The match has just been drawn; the picture can be copied until this frame ends. */
+  onDrawn?: (canvas: HTMLCanvasElement) => void
   /** About once a second of play: what happened since the last report. */
   onReport?: (r: DeadwatchReport) => void
   /** Stops the clock, for a paused stream. Nothing is reported while paused, and the mouse is given back. */
   paused?: boolean
   /** Stops the clock as `paused` does, for a moment the player is not to blame for: the HUD asks for no click. */
   held?: boolean
-  /**
-   * He types over his face: the clock stands still as for `held`, but for a match's ending, which has nobody to wait. The dead listen
-   * (look.ts waits), every key goes on to the desk, and the mouse is free until he is done.
-   */
+  /** He types over his face: every key goes on to the desk, and the mouse is free until he is done. */
   types?: boolean
+  /** The match waits for that, and for his hands after it: the clock stands still as for `held`, and the dead listen (look.ts waits). */
+  waits?: boolean
   /** A scripted player in place of the person at the mouse. */
   bot?: Scripted | null
   /** Where its sounds go: the desk's games bus (ui/audio gameOut), false for none; its own audio when left out. */
@@ -143,6 +147,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const unlockedAt = useRef(-1e9)
   /** The browser would not give the mouse: it turns the view by moving over the window, and each click asks again. */
   const loose = useRef(false)
+  /** This view is new: the match was off the stream until now. */
+  const cameBack = useRef(true)
   /** Counts the times the GPU took the picture away: each makes new canvases and a new look. */
   const [canvasNo, setCanvasNo] = useState(0)
   const [noPicture, setNoPicture] = useState(false)
@@ -153,7 +159,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const session = props.session ?? own.current!
   const runRef = useRef(session)
   runRef.current = session
-  const lookId = props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)
+  // Both looks paint the depot, and the one players get paints the rest.
+  const lookId = session.match.opens.ground === 'depot' ? (props.look ?? lookFromUrl(typeof location === 'undefined' ? '' : location.search)) : DEFAULT_LOOK
   if (props.mouseSpeed !== undefined) controls.current.speed = props.mouseSpeed
 
   const locked = (): boolean => wrapRef.current !== null && document.pointerLockElement === wrapRef.current
@@ -180,14 +187,25 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => {
     const el = wrapRef.current
     if (!el || props.focus === undefined) return
+    const { match } = session
     if (props.focus) {
       el.focus({ preventScroll: true })
       if (session.mouse) takeMouse()
+      const away = session.leftAt !== null && (cameBack.current || match.t - session.leftAt >= AWAY.sec)
+      if (away && match.t - session.roomAt >= AWAY.gap) {
+        session.roomAt = match.t
+        takeUp(match)
+      }
+      session.leftAt = null
     } else {
       giveMouse()
       if (document.activeElement === el) el.blur()
+      session.leftAt ??= match.t
     }
+    cameBack.current = false
   }, [props.focus])
+  // Taken off the stream it is gone from here, and stands still until it is back.
+  useEffect(() => () => void (session.leftAt ??= session.match.t), [session])
 
   useEffect(() => {
     if (props.paused) giveMouse()
@@ -296,7 +314,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
           c.height = ph
         }
       const { match: s, hud } = runRef.current
-      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) {
+      if (ending === undefined && (s.ending || s.round === lastRound(s) || downsLeft(s) === 1)) {
         try {
           ending = makeEnding({ scene: endingScene, words: endingWords })
         } catch (e) {
@@ -325,14 +343,15 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const cover = p.cover ? { x: p.cover.x * k, y: p.cover.y * k, w: p.cover.w * k, h: p.cover.h * k } : null
       if (s.ending) {
         const { won, streak, sec } = s.ending
-        ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
+        ending?.draw({ won, streak, ground: s.ground, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
-      const hands = { focused: focused(), held: !!p.held || !!p.types, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
+      const hands = { focused: focused(), held: !!p.held || !!p.waits, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now), waits: waits.u > 0 ? waits : null },
       })
+      p.onDrawn?.(scene)
       drawnAt = s.t
       events = []
     }
@@ -344,9 +363,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const speed = p.speed ?? 1
-      waits.u = Math.max(0, Math.min(1, waits.u + (p.types ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
+      waits.u = Math.max(0, Math.min(1, waits.u + (p.waits ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
       waits.sec += dt
-      if (!p.paused && !p.held && (!p.types || runRef.current.match.ending)) acc += dt * speed
+      if (!p.paused && !p.held && !p.waits) acc += dt * speed
       const cap = Math.ceil(8 * speed)
       const until = p.until ?? Infinity
       let n = 0
@@ -387,8 +406,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         soundRef.current.unlock()
         if (e.button !== 0 || types) return
         // While the match stands still a click takes the mouse and saves up no shot.
-        const { held, paused } = propsRef.current
-        if (!held && (locked() || (loose.current && !paused))) controls.current.buttonDown()
+        const { held, waits, paused } = propsRef.current
+        if (!held && !waits && (locked() || (loose.current && !paused))) controls.current.buttonDown()
         if (!locked() && !paused) takeMouse()
       }}
       onPointerUp={(e) => {
@@ -400,11 +419,12 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         soundRef.current.unlock()
         if (e.code === 'Escape') {
           if (!locked() && performance.now() - unlockedAt.current > ESC_MS) return
+          runRef.current.mouse = false // not only when the browser says so: the match may be off the stream by then
           giveMouse()
         } else if (e.code === 'KeyT') {
           controls.current.calledOut()
           return
-        } else if (!(propsRef.current.held && e.code === 'Space')) {
+        } else if (!((propsRef.current.held || propsRef.current.waits) && e.code === 'Space')) {
           // No shot is saved up while the match stands still.
           const speed = controls.current.speed
           if (!controls.current.keyDown(e.code, e.repeat)) return

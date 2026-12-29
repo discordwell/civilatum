@@ -4,7 +4,7 @@ import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
 import { islandEye } from '../isle/eyes'
 import { find } from '../isle/finds'
 import { heightAt } from '../solid'
-import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
+import type { Actor, Fall, MapDef, Site, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { narrow } from './narrow'
@@ -186,6 +186,24 @@ describe('the ride', () => {
       expect(most / 60, `${name}, yaw ${yaw}: seconds within five metres`).toBeLessThan(6)
       expect(s.moments.filter((m) => m.kind === 'fall' || m.kind === 'lost'), `${name}, yaw ${yaw}`).toEqual([])
     }
+  })
+  // He divided by no metres at all, was nowhere, and came down out of the sky at Last Exit (2026-12-29).
+  it('waits for the cheese when it comes down right over his head, and gets on', () => {
+    const field = buildNow(small({ land: () => 0 }))
+    const s = create(field, { seed: 1, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+    beginFall(field, s, 'bonk')
+    let over = 0
+    for (let i = 0; i < 900 && s.fall; i++) {
+      const f: Fall = s.fall
+      // So it is where there is no room beside him: straight down, and it is still in the air when he is on his feet.
+      if (s.tick === f.up - 1) Object.assign(f, { came: true, thing: { ...f.thing, at: [f.him.at[0], 9, f.him.at[2]], v: [0, 0, 0] }, alone: { ...f.alone, v: 0, coin: 1e9 } })
+      if (s.tick >= f.up && f.thing.at[1] > 3) over++
+      step(field, s, {})
+      expect([...s.ride.at, ...(s.fall ? s.fall.him.at : [])].every(Number.isFinite), `tick ${i}`).toBe(true)
+    }
+    expect(over).toBeGreaterThan(3)
+    expect(s.fall).toBeNull()
+    expect(s.lost).toBeUndefined()
   })
   it('sees him all the way through a gate of the island, however he steers in it', () => {
     const gate = (site: Site): void => {

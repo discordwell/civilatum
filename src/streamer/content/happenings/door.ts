@@ -11,7 +11,40 @@ const olsen: readonly Item[] = [
   { hush: 0.5 },
   ['c', 'WHAT'],
   ['c', 'SHES GOOD'],
-  { on: 'olsen', says: 'Good night. You will say it louder in a minute.' },
+  {
+    owns: 'gong',
+    then: [{ on: 'olsen', says: 'And it is about the gong.' }, ['c', 'uh oh'], { on: 'olsen', says: 'A little louder, please.' }],
+    else: [{ on: 'olsen', says: 'Good night. You will say it louder in a minute.' }],
+  },
+]
+
+/** Whoever had the parrot before him. */
+const salty: readonly Item[] = [
+  { became: 'bird' },
+  { look: 'salty' },
+  { on: 'salty', says: 'I lost a parrot.' },
+  ['c', 'HIDE THE BIRD'],
+  ['c', 'ITS ON HIS SHOULDER'],
+  { on: 'salty', says: 'Green. He repeats everything.' },
+  ['c', 'nobody say anything'],
+  ['c', 'he can HEAR it'],
+  { on: 'salty', says: 'Is he with you? Good. Keep him.' },
+  { look: 'left' },
+  ['c', 'he RAN'],
+  ['c', 'i have never seen a man run like that'],
+]
+const parcel: readonly Item[] = [
+  { look: 'parcel' },
+  { on: 'post', says: 'Good. Parcel for Nobody.' },
+  ['c', 'ITS FOR NOBODY'],
+  ['c', 'so its his'],
+  { on: 'post', says: 'Sign here, Mr. Body.' },
+  ['c', 'MR BODY'],
+  ['c', 'whats in it whats in it'],
+  { look: 'open' },
+  ['c', 'its empty', 1.6],
+  ['c', 'who sends nobody nothing'],
+  ['c', 'nobody'],
 ]
 
 export const door: Show = {
@@ -64,19 +97,7 @@ export const door: Show = {
     ],
     olsen: [{ look: 'olsen' }, { on: 'olsen', says: 'Mrs. Olsen. From the wall.' }, ['c', 'from the WHAT'], ...olsen],
     own: [{ look: 'olsen' }, { on: 'olsen', says: 'You need not shout. I heard {said} the first time.' }, ['c', 'who is that'], ...olsen],
-    nobody: [
-      { look: 'parcel' },
-      { on: 'post', says: 'Good. Parcel for Nobody.' },
-      ['c', 'ITS FOR NOBODY'],
-      ['c', 'so its his'],
-      { on: 'post', says: 'Sign here, Mr. Body.' },
-      ['c', 'MR BODY'],
-      ['c', 'whats in it whats in it'],
-      { look: 'open' },
-      ['c', 'its empty', 1.6],
-      ['c', 'who sends nobody nothing'],
-      ['c', 'nobody'],
-    ],
+    nobody: [{ owns: 'parrot', then: salty, else: parcel }],
     none: [
       { look: 'card' },
       { hush: 1.4 },
@@ -91,12 +112,14 @@ export const door: Show = {
   },
   later: {
     pizza: [['c', 'the pizzas are still out there'], ['c', 'so is he'], ['c', 'is he ok'], ['courier_carl', 'im eating my way to the stairs']],
+    bird: [['old_salty', 'tell him good night'], ['c', 'who'], ['old_salty', 'the bird'], ['c', 'he said it back'], ['old_salty', 'he does that']],
     nobody: [['c', 'did nobody call about the parcel'], ['c', 'yes'], ['c', 'nobody called']],
     none: [['mrs_olsen_4b', 'I opened it. It is a doorbell.'], ['c', 'KEEP IT']],
     else: [['mrs_olsen_4b', 'Oh. That was loud. Wait for it.'], ['c', 'WAIT FOR WHAT'], ['mrs_olsen_4b', 'There.']],
   },
   morning: {
     pizza: [['c', 'cold pizza for breakfast'], ['c', '31 left'], ['courier_carl', 'good morning. i can see the lift']],
+    bird: [['old_salty', 'good morning. i slept'], ['c', 'and'], ['old_salty', 'first time in eleven years']],
     nobody: [['c', 'who sent nobody a parcel'], ['c', 'thats the saddest question i ever heard'], ['c', 'nobody cares'], ['c', 'exactly']],
     else: [['mrs_olsen_4b', 'He is up. He cannot find the other sock.'], ['c', 'GOOD MORNING MRS OLSEN'], ['mrs_olsen_4b', 'Found it.']],
   },

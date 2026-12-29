@@ -14,6 +14,7 @@ import { ceremony, titleUp } from '../build'
 import { alertLine, chatIsCalm, chatIsFree, chatWaits, oddWord } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
+import { writesToday } from '../guests'
 import { SENSES, handsFull, holdFace, midLine, sayAloud, soundKey } from '../senses'
 import { computerOff } from './off'
 import { crowd, next, sees, types } from './play'
@@ -119,8 +120,7 @@ export const happeningSystem: System = {
 
 // ---------- when ----------
 
-/** A guest came today, is here, or has written and waits for an answer. */
-const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0 || guests.visit !== null || guests.invite === 'sent'
+const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0
 
 /** A good moment: his hands are free, no name waits, Claude goes the right way, and chat has done with the last thing. */
 const calm = (s: GameState): boolean =>
@@ -135,6 +135,8 @@ function breath(s: GameState): boolean {
   }
   return (
     build.launch === null &&
+    s.guests.invite !== 'sent' &&
+    !writesToday(s) &&
     titleUp(s) === null &&
     ceremony(s) === null &&
     lights.on === null &&

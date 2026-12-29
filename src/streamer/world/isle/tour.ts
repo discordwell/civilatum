@@ -33,8 +33,8 @@ export interface Tour {
   fell: number
   /** He was wedged and backs away, since when; how often before that point, and which it was. */
   back: { tick: number; nth: number; k: number } | null
-  /** The way through a folder, or round something that is in his way, a point every metre; and since when he has known it. */
-  aside: { way: V3[]; tick: number } | null
+  /** The way through a folder, or round something that is in his way, a point every metre; since when he has known it, and how long it was then. */
+  aside: { way: V3[]; tick: number; long: number } | null
   /** The point behind a folder he has last taken that way to. */
   door: number
   /** Where he last was a step away from where he is now, and when. */
@@ -117,11 +117,11 @@ function legsOf(w: World, round: number): readonly Leg[] {
     const points = [...(first ? [door!.before, door!.at] : []), ...way.points, ...(last ? [door!.at, door!.before] : [])]
     if (k >= 0 && first) k += 2
     const beyond = points.map((p) => !!door && from(p) > door.far + 3)
-    // Up on something narrow a cut corner is a fall; and to a view he goes right up.
+    // Up on something narrow a cut corner is a fall; where the way turns back on itself he does not shoot past; and to a view he goes right up.
     const tight = points.flatMap((p, i) => {
       const [a, b] = [points[i - 1], points[i + 1]]
-      const turns = !!a && !!b && Math.abs(wrap(Math.atan2(p[2] - a[2], p[0] - a[0]) - Math.atan2(b[2] - p[2], b[0] - p[0]))) > 0.7
-      return (turns && p[1] > heightAt(w.land, p[0], p[2]) + 1.2) || i === k || i === k - 1 ? [i] : []
+      const turn = a && b ? Math.abs(wrap(Math.atan2(p[2] - a[2], p[0] - a[0]) - Math.atan2(b[2] - p[2], b[0] - p[0]))) : 0
+      return turn > 1.2 || (turn > 0.7 && p[1] > heightAt(w.land, p[0], p[2]) + 1.2) || i === k || i === k - 1 ? [i] : []
     })
     return [timed({ id: `${id}.tour`, points, in: beyond.indexOf(true), out: beyond.includes(true) ? beyond.lastIndexOf(true) + 1 : -1, tight, speed: way.speed ?? 7, cues: k > 0 ? [{ k, do: 'view' }] : [] })]
   }
@@ -142,8 +142,12 @@ function legsOf(w: World, round: number): readonly Leg[] {
 }
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+/** From which point to which he does nothing for fun: up on the Heap, and at the title, whose letters come down on whoever dawdles. */
+const SOBER: Readonly<Record<string, readonly [from: number, to: number]>> = { 'heap.tour': [0, 99], 'plate.tour': [5, 10] }
 /** Ticks he pushes before he looks for a way round; before he sees that he is wedged; and so long he backs away. */
 const PUSHES = 40, WEDGED = 80, BACKS = 50
+/** So often he tries: behind the wall of the lot, over which he has flown, there is no way back. */
+const TRIES = 3
 /** The leg that begins nearest to where he is, so that he can be put down anywhere. */
 function nearestLeg(legs: readonly Leg[], at: V3): { leg: number; k: number } {
   let best = { leg: 0, k: 0, d: Infinity }
@@ -163,6 +167,8 @@ const begins = (t: Tour, s: State, leg: number, k = 0): void => void Object.assi
 
 export function tour(t: Tour, s: State, w: World): Input {
   s.auto = true
+  // A run that was saved before he knew all of this.
+  if (!t.stood) Object.assign(t, { ...setOut(t.round), ...t })
   const r = s.ride
   const legs = legsOf(w, t.round)
   if (t.leg < 0 || t.leg >= legs.length) {
@@ -207,7 +213,7 @@ export function tour(t: Tour, s: State, w: World): Input {
   const enters = t.k < leg.in
   if ((enters || t.k === leg.out) && t.door !== t.k) {
     const to = enters ? leg.in : Math.min(points.length - 1, leg.out + 1)
-    Object.assign(t, { k: to, door: to, since: s.tick, aside: { way: metres(points.slice(enters ? Math.min(t.k, 1) : leg.out - 1, to + 1)), tick: s.tick } })
+    Object.assign(t, { k: to, door: to, since: s.tick, aside: goes(metres(points.slice(enters ? 0 : leg.out - 1, to + 1)), s) })
   }
   // He pushes and does not come away: back, to one side and then to the other, and round what is there; what he cannot get to he leaves.
   // Something has rolled over him and he lies there as flat as a sticker: that is not being stuck.
@@ -225,7 +231,7 @@ export function tour(t: Tour, s: State, w: World): Input {
   }
   // The whole leg takes for ever, or one point of it: he comes down out of the sky where the next one begins. Nobody minds.
   const waits = s.tick - t.since
-  if (waits > 560 + (t.aside?.way.length ?? 0) * 20 || s.tick - t.began > leg.long * 105 + 1500) {
+  if (waits > 560 + (t.aside?.long ?? 0) * 20 || (t.back?.nth ?? 0) > TRIES || s.tick - t.began > leg.long * 105 + 1500) {
     const [x, , z] = (legs[t.leg + 1] ?? legsOf(w, t.round + 1)[0]).points[1]
     begins(t, s, t.leg + 1)
     fallIn(s, x, z)
@@ -252,19 +258,21 @@ export function tour(t: Tour, s: State, w: World): Input {
     const far = t.aside.way.map((p) => flat(p, r.at))
     const here = Math.min(...far)
     t.aside.way.splice(0, far.indexOf(here))
-    // He turned too wide and has lost it: he looks again.
-    const { way } = here > 3 && here < 99 && s.tick - t.aside.tick > 45 ? (t.aside = looks(w, s, points[t.k])) : t.aside
+    // He turned too wide and has lost it: he looks again. But through a folder he comes back to where the way is: beside it is the river.
+    const lost = here > 3 && here < 99 && (t.back || t.door !== t.k) && s.tick - t.aside.tick > 45
+    const { way } = lost ? (t.aside = looks(w, s, points[t.k])) : t.aside
     // Nearer than he turns he would go round and round its end.
     const to = way.find((p) => flat(p, r.at) > 2.6)
-    if (to) return steer(s, to, 4)
+    if (to) return steer(s, to, 4, true)
     t.aside = null
   }
   // On the ring he slows down in good time for the turn into the next folder.
   const speed = !leg.id.startsWith('ring') ? leg.speed : t.k > points.length - 3 ? 4.5 : lane(whereOn(r.at[0], r.at[2]).s).speed
   const go = steer(s, points[t.k], Math.min(speed, slows(leg, t, r.at)))
   const keys = leaps(w, s, points[t.k - 1], points[t.k]) ? { ...go, jump: true } : trouble(t, s, w, go)
+  const sober = SOBER[leg.id]
   if (keys === go) {
-    const antic = play(t.play, s, w, go, evenly(s, go) && leg.id !== 'heap.tour' && !(leg.id.startsWith('ring') && lane(whereOn(r.at[0], r.at[2]).s).side))
+    const antic = play(t.play, s, w, go, evenly(s, go) && !(sober && t.k >= sober[0] && t.k <= sober[1]) && !(leg.id.startsWith('ring') && lane(whereOn(r.at[0], r.at[2]).s).side))
     if (antic) {
       t.since = s.tick
       return antic
@@ -278,8 +286,9 @@ const metres = (line: readonly V3[]): V3[] => line.flatMap((p, i): V3[] => {
   const n = q ? Math.max(1, Math.round(flat(p, q))) : 1
   return Array.from({ length: n }, (_, k) => (q ? [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n, p[2] + ((q[2] - p[2]) * k) / n] : p))
 })
+const goes = (way: V3[], s: State): NonNullable<Tour['aside']> => ({ way, tick: s.tick, long: way.length })
 /** Round what is in his way. */
-const looks = (w: World, s: State, to: V3): NonNullable<Tour['aside']> => ({ way: around(w, s, to), tick: s.tick })
+const looks = (w: World, s: State, to: V3): NonNullable<Tour['aside']> => goes(around(w, s, to), s)
 /** On his way from one point to the next there is a gap, and beyond it it goes on as high as he is: he crouches until he is at its edge, and then
  * he lets go. */
 function leaps(w: World, s: State, from: V3 | undefined, to: V3): boolean {

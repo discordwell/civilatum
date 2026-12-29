@@ -9,6 +9,7 @@ import {
   BURSTS,
   DAY_ONE,
   DEADWATCH_BACK_CHAT,
+  OFFICE_CHAT,
   EXCHANGES,
   FAST_CHAT,
   FEATURE_CHAT,
@@ -31,6 +32,7 @@ import { dayOne, easingIn } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
+import { OFFICE_DAY } from '../../../deadwatch/days'
 import { PLAYING_SEC } from '../../../deadwatch/report'
 import { showingTurn } from '../agents/jobs'
 import type { Job } from '../agents/types'
@@ -40,7 +42,7 @@ import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
 import { badgeOf, chatter, hueOf } from './names'
-import { buildOf, canSay, sayable } from './needs'
+import { allHold, buildOf, canSay, sayable } from './needs'
 import { stageOf } from './stage'
 import type { Stage } from './stage'
 import { CHAT } from './tuning'
@@ -279,6 +281,16 @@ function excitedAside(s: GameState): Aside | null {
   return { ...it, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
 }
 
+/** The tram stopped somewhere else: all of chat looks round on the first day, and later says hello to it in his first minute there. */
+function officeAside(s: GameState): Aside | null {
+  if (!allHold(s, 'office') || !playsDeadwatch(s)) return null
+  const { today } = s.deadwatch
+  const { first, again, plays } = OFFICE_CHAT
+  const seen = today.playSec + today.idleSec + today.autopilotSec
+  if (seen < CHAT.newPlaceSec) return { odds: 0.75, lines: s.clock.day === OFFICE_DAY ? first : again }
+  return chance(s.chat.dice, 0.55) ? { odds: 0.8, lines: plays } : null
+}
+
 /** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
 function stakeAside(s: GameState): Aside | null {
   if (s.audience.inputs.gacha.rate < 0.1) return null
@@ -299,7 +311,7 @@ function codeAside(s: GameState): Aside | null {
 
 function aside(s: GameState, src: Source): Aside | null {
   if (s.audience.inputs.adRead) return { odds: 0.8, lines: AD_CHAT }
-  if (src === 'deadwatch') return excitedAside(s)
+  if (src === 'deadwatch') return officeAside(s) ?? excitedAside(s)
   if (src === 'gacha') return stakeAside(s)
   return src === 'terminal' ? codeAside(s) : null
 }
@@ -387,6 +399,9 @@ function sentence(s: GameState): string | null {
   const again = (): string | null => (chance(d, CHAT.againShare) ? smallTalk(s) : draw(s, lines, vars))
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
+
+/** Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). */
+const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
 
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
@@ -502,6 +517,12 @@ export function tickFeed(s: GameState, dt: number): void {
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
   if (stage?.written) return
 
+  if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
+    c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)
+    c.waves = []
+    return
+  }
+
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.
   const toHim = (e: { paint: Paint }): number => (e.paint === 'mention' ? 0 : 1)
@@ -538,7 +559,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt
+  // While Claude has a scene in chat the others look on.
+  c.owed += lineRate(s) * dt * (claudeActs(s) ? CHAT.lookOn : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
 
   if (now >= c.nextWave) {

@@ -5,6 +5,7 @@ import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
+import { drawUnasked } from '../unasked'
 import type { Shot, State, Style, V3, World } from '../types'
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
@@ -26,6 +27,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   }
   more?.(sink, s, shot)
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
+  drawUnasked(sink, s)
   spray(sink, s, w)
   landing(sink, s, w)
   const hero = sink.n / FLOATS

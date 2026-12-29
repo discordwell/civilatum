@@ -14,11 +14,12 @@ import { fmtInt, fmtMoney } from '../format'
 import { Icon } from '../icons'
 import { BUILDS } from '../panes'
 import { dayReceipt } from '../receipt'
+import { boughtOn } from '../stuff/worn'
 import type { DayReceipt } from '../receipt'
 import { YouFace } from '../senses/YouFace'
 import { act, useGame } from '../store'
 import { nightLine } from '../windows/roblox/result'
-import { CLIP_SEC, ClipPicture } from './Clip'
+import { ClipPicture, clipSec } from './Clip'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import { WayBack } from './wayBack'
 import '../desk/desk.css'
@@ -115,7 +116,7 @@ export function facts(s: GameState): [label: string, value: string][] {
 }
 
 /** The day's till slip. */
-export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day)
+export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day, boughtOn(s, s.clock.day))
 
 /**
  * The clip of the day: its name and its time, or its time alone for a moment with no name (play-first10: "Moment,
@@ -226,7 +227,7 @@ export function SummaryScreen() {
             <b>{SUMMARY_TEXT.clip}</b>
             {clip ? clipLine(clip) : SUMMARY_TEXT.noClip}
           </p>
-          {clip && <i className="sm-playhead" style={{ animationDuration: `${CLIP_SEC}s` }} />}
+          {clip && <i className="sm-playhead" style={{ animationDuration: `${clipSec(s)}s` }} />}
         </div>
         <i className="mark tl" />
         <i className="mark tr" />

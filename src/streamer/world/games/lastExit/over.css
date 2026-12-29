@@ -9,8 +9,9 @@
 .exit-said[data-who=radio] { font-style: italic; opacity: 0.94 }
 .exit-said[data-who=radio] b { color: #5d5a6d }
 .exit-said[data-loud] { font-weight: 900; font-size: 20px }
-.exit-press { position: absolute; display: flex; gap: 6px; translate: 0 -50% }
-.exit-press kbd { width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 800 clamp(15px, 2.3cqw, 24px)/1 'Archivo Variable', system-ui, sans-serif; color: #2b2033; background: #fff5d7; border: 2.5px solid #2b2033; border-radius: 0.42em; box-shadow: 0 0.2em 0 #2b2033; animation: exit-press 1.1s infinite }
+.exit-press { position: absolute; display: flex; gap: 6px; translate: 0 -50%; font: 800 clamp(15px, 2.3cqw, 24px)/1 'Archivo Variable', system-ui, sans-serif }
+.exit-press[data-two] { display: grid; grid-template-columns: auto auto }
+.exit-press kbd { width: 2.1em; height: 2.1em; display: grid; place-items: center; font: inherit; color: #2b2033; background: #fff5d7; border: 2.5px solid #2b2033; border-radius: 0.42em; box-shadow: 0 0.2em 0 #2b2033; animation: exit-press 1.1s infinite }
 .exit-press .exit-space { width: 4.4em }
 @keyframes exit-press { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.2em 0 #2b2033 } 70%, 85% { translate: 0 0.16em; box-shadow: 0 0.04em 0 #2b2033 } }
 @media (prefers-reduced-motion: reduce) { .exit-press kbd { animation: none } }

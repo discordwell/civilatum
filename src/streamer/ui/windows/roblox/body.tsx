@@ -5,19 +5,20 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
+import { BUGS, TIERS, buildOfTier, mayLeave, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
 import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
+import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, roundOf, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
+import { filmed, installFootage } from '../../footage'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { begunDrive, lendDrive } from '../../save'
@@ -30,10 +31,11 @@ import { installBuildEvents } from './events'
 import { Publish, onPublish } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
-import { Stamps } from './Stamps'
+import { Passing, Stamps } from './Stamps'
 import './roblox.css'
 
 installBuildEvents()
+installFootage()
 
 /** The Say box's line while a bug is on screen in a playtest: the cue and the bug's name, so it files that bug. */
 const BUG_SAY = 'BUG. {bug}'
@@ -133,6 +135,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
   // Until he has reported two, the button jumps at him while one is on the screen: that is what it is for.
   const now = !knowsBugs(s) && d?.phase === 'drive' && reportable(d).length > 0
+  const done = d ? mayLeave(d) : false
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
@@ -164,10 +167,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         }}
         // (verify-keysplay-w3e-r1) A call-out (T) counts only while the hands play: the sim hears it from here.
         onPlayed={() => act({ type: 'stream/played' })}
+        onDrawn={(canvas) => filmed('roblox', canvas)}
       />
       {over ? (
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
+        <>
+        <Passing s={s} pt={pt} />
         <div className="rb-controls">
           <button {...COVER} className={nothing ? 'no' : now ? 'now' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>
@@ -181,11 +187,12 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
           {/* There with the pointer, or while Alt is held; and by itself when something waits for it. */}
-          <button className={waits ? 'waits' : 'stop'} onClick={() => view.current?.quit()}>
-            <kbd className="sm-cap">Esc</kbd>
-            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : 'Stop'}
+          <button className={waits ? 'waits' : done ? '' : 'stop'} onClick={() => view.current?.quit()}>
+            <kbd className="sm-cap">{done && !waits ? '↵' : 'Esc'}</kbd>
+            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
         </div>
+        </>
       )}
     </div>
   )
@@ -210,12 +217,14 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
   const spent = nothingToTest(s)
   const far = ready ? null : ahead(s)
   const fresh = shownTier(s) > 0 && !s.build.played.includes(shownTier(s))
+  // Each of the small games has something new for whoever comes back. Nobody knew: Play was small and grey once all of it worked.
+  const round = fresh ? 0 : roundOf(s, shownTier(s))
   return (
     <div className={`rb-foot${ready ? ' again' : ''}`}>
-      <button ref={play} className={`rb-play${spent || ready ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
+      <button ref={play} className={`rb-play${(spent && !round) || ready ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
         <i className="tri" />
         Play
-        {fresh && <em>NEW</em>}
+        {fresh ? <em>NEW</em> : round > 0 && <em>UPDATE {round + 1}</em>}
         {focused && <kbd className="sm-cap">↵</kbd>}
       </button>
       {!tight && !ready && (spent || far) && (

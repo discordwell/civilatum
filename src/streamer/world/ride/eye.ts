@@ -197,7 +197,8 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   // Through a gate it goes after him: from before he is in it until it is out of it itself.
   const [his, its] = [tight(w, r.at), tight(w, stands(c), 12)]
   c.narrow = loop ? 0 : ease(c.narrow, Math.max(his.u, its.u), 8)
-  c.low = Math.min(his.low, its.low) - VIEW.heart
+  // `at` is higher the more he carries: with five hats, or Grandma, it had gone over the roof of the car wash.
+  c.low = Math.min(his.low, its.low) - VIEW.heart - c.tall * 0.44
   if (s.tick % 6 < dt * 60 && c.out < 0.05) look(c, w, s, see)
   const view = VIEWS[c.view]!
   c.aside = ease(c.aside, loop ? 1.3 : asideOf(c, view), loop ? 5 : 3)

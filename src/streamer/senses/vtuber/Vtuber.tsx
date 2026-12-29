@@ -7,6 +7,8 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { CutEdge, readPose, type XqcFaceProps } from '../avatar/XqcFace'
 import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
 import type { FaceMood } from '../avatar/types'
+import { AT_REST, Wearing, dresser, ownParts } from '../stuff/Wearing'
+import type { StuffId } from '../stuff/types'
 import type { Painted } from './kit'
 import { character } from './cast'
 import type { VtuberId } from './cast'
@@ -22,6 +24,8 @@ function burst(r: Rig, mood: FaceMood, since: number): Rig {
   return { ...r, open: 0.95, drop: 0.9, furrow: 1, rage: 1, shake: 1, lean: 0.9, frown: 0, smile: 0, eyeL: 1, eyeR: 1 }
 }
 
+const NOTHING: readonly StuffId[] = []
+
 /** Cut out of the room: head and shoulders, with air for what flies off (desk/grid.ts FACE_WIDE is its shape). */
 const CUT = '30 -30 340 370'
 
@@ -36,17 +40,19 @@ function viewBox(w: number, h: number, preview: boolean): string {
 /** A directory preview starts partway through its idle and only needs twelve pictures a second. */
 export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number }) {
   const { previewAt } = given
-  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left } = given
+  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left, wears = NOTHING, worn, edge } = given
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
-  const props = useRef({ pose, mood, voice, at, left })
-  props.current = { pose, mood, voice, at, left }
+  const props = useRef({ pose, mood, voice, at, left, worn })
+  props.current = { pose, mood, voice, at, left, worn }
+  const on = wears.join()
   const { Drawing, paint } = character(who)
   useLayoutEffect(() => {
     const root = svg.current
     if (!root) return
     const els = new Map<string, Element[]>()
-    for (const el of root.querySelectorAll('[data-part]')) {
+    const dress = dresser(root)
+    for (const el of ownParts(root)) {
       const part = el.getAttribute('data-part')!
       els.set(part, [...(els.get(part) ?? []), el])
     }
@@ -97,8 +103,10 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       last = now
       const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
       const x = counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220) + goneAside(motion.at, 420, p.left)
-      next.who = { ...next.who, transform: `translate(${x.toFixed(1)} 0) ${next.who?.transform ?? ''}` }
+      const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
+      next.who = { ...next.who, transform: `translate(${(x + w.jolt).toFixed(1)} ${(-w.lift).toFixed(1)}) ${next.who?.transform ?? ''}` }
       apply(next)
+      if (on !== '') dress(w, t, reduce?.matches ? 0 : 1)
     }
     draw(last)
     const frame = (now: number): void => {
@@ -111,8 +119,15 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [paint, cut, previewAt])
+  }, [paint, cut, previewAt, on, left])
   const id = (name: string): string => `${uid}-${name}`
+  const url = (name: string): string => `url(#${id(name)})`
+  const drawing = (
+    <>
+      <Drawing id={id} url={url} />
+      {on !== '' && <Wearing who={who} ids={wears} id={id} flip={left} />}
+    </>
+  )
   return (
     <svg
       key={`${who} ${cut}`}
@@ -127,13 +142,11 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
     >
       {cut ? (
         <>
-          <CutEdge id={id('edge')} wide={5} />
-          <g filter={`url(#${id('edge')})`}>
-            <Drawing id={id} url={(name) => `url(#${id(name)})`} />
-          </g>
+          <CutEdge id={id('edge')} wide={5} color={edge} />
+          <g filter={url('edge')}>{drawing}</g>
         </>
       ) : (
-        <Drawing id={id} url={(name) => `url(#${id(name)})`} />
+        drawing
       )}
     </svg>
   )

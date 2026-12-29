@@ -160,6 +160,8 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   }
   // A typed shout-out from any window. With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
+  // What is on trial on him, kept.
+  if (k.code === 'KeyB' && !k.shift) return s.stuff.trial ? [{ type: 'stuff/buy' }] : []
   // The terminals' switches, from any window: each button wears its letter while Alt is held (terminal/parts.tsx).
   if (s.agents.terminals.length > 0 && !k.shift) {
     if (k.code === 'KeyF') return [{ type: 'agents/fast', on: !s.agents.fast }]

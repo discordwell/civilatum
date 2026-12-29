@@ -4,6 +4,7 @@
 // with its title on it, until you open it. A tall window has room for more lines of places.
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { TIERS } from '../../builds'
+import type { TapeOn } from '../../content/allowed'
 import { TitleCard, still } from '../../builds/titles'
 import { dayOne } from '../../sim/dayOne'
 import { termOf } from '../../sim/systems/agents'
@@ -23,6 +24,7 @@ import { Letter } from '../windows/inbox/Letter'
 import { ahead } from '../windows/roblox/result'
 import { TermCard } from '../windows/terminal/card'
 import { Num } from './AltKeys'
+import { Tape } from './Tape'
 import { useGrid } from './grid'
 import { stillOf } from './stills'
 
@@ -78,6 +80,7 @@ function Tile({ s, pane, onLift, square }: TileProps) {
           {pane === 'roblox' && <Ahead s={s} />}
         </span>
       )}
+      {pane !== 'facecam' && pane !== 'chat' && !pane.startsWith('term:') && <Tape s={s} on={pane as TapeOn} />}
       <Num pane={pane} small={square} />
     </div>
   )

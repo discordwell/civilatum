@@ -29,6 +29,10 @@ const ROOM = 44, ANYWAY = 'Anyway. '
 const NEVER = 1e9
 const long = (text: string) => 1.2 + text.length * 0.05
 const rank = (cause: Cause): number => RANK[cause] ?? 1
+/** How long a line stands there, in seconds: what one screams goes by faster. */
+const stands = (cause: Cause, text: string) => (rank(cause) === 3 || FAST.has(cause) ? Math.max(0.9, long(text) * 0.7) : long(text))
+/** How long it takes to say all of it, pauses and all, if nobody cuts in. */
+export const lasts = (cause: Cause): number => Math.max(...(SCENES[cause] as readonly (readonly Line[])[]).map((lines) => lines.reduce((sum, l) => sum + (l.after ?? 0) + stands(cause, l.text), 0)))
 
 /** Something happened that somebody has an opinion about. `once`: only the first time in a round. `upTo`: so far along the road it can
  * still be said. True if it is going to be. */
@@ -98,8 +102,7 @@ export function stepTalk(r: Trip, s: State) {
   if (s.tick < t.still + (line.after ?? 0) * 60) return
   lines.shift()
   if (!t.begun.includes(cause)) t.begun.push(cause)
-  const seconds = rank(cause) === 3 || FAST.has(cause) ? Math.max(0.9, long(line.text) * 0.7) : long(line.text)
-  t.now = { ...line, cause, from: s.tick, to: s.tick + Math.round(seconds * 60) }
+  t.now = { ...line, cause, from: s.tick, to: s.tick + Math.round(stands(cause, line.text) * 60) }
   s.moments.push({ tick: s.tick, kind: 'talk', weight: 1, at: s.ride.at, power: line.text.length / ROOM, what: `${line.who}: ${line.text}` })
 }
 

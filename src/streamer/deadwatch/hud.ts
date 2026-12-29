@@ -1,8 +1,9 @@
 // What the HUD says: every number and every word on the shooter's picture, worked out here once so both looks say the
 // same true things and a test can read them. A look decides only how they are drawn. The memory holds what outlasts the
 // step it happened in: the mark on the crosshair, the points floating up, the banner. Pure.
-import { DOWN_SEC, GUNS, MATCH, MAX_HP, downsLeft, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
+import { DOWN_SEC, GUNS, MATCH, MAX_HP, downsLeft, lastRound, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState, Part, Point3 } from './engine'
+import { PLANT_SEC } from './queue'
 import { killsAMinute, roundHitRate } from './report'
 
 /** A box in the picture's pixels. */
@@ -42,6 +43,8 @@ export interface Hud {
   card: { title: string; rows: { label: string; value: string }[] } | null
   /** One of the dead is close and out of sight: radians right of straight ahead. */
   behind: number | null
+  /** The last of a wave, and he has not had them before his gun for a while: radians right of straight ahead. */
+  last: number | null
   /** What to press, while the player still needs telling; `keys` are drawn as key caps. */
   keys: { keys: string[]; words: string }[]
   /** The one line in the middle of the picture when the player's hands are not on the game. */
@@ -80,11 +83,13 @@ export interface HudMemory {
   shots: number
   reloads: number
   swaps: number
+  /** When one of the dead was last before his gun, or the wave had more to come. */
+  sawAt: number
   /** The mouse was taken in this match: once given back, the note tells how to take it again. */
   moused: boolean
 }
 
-export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0, moused: false })
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0, sawAt: 0, moused: false })
 
 const MARK_SEC = 0.22
 const POP_SEC = 0.9
@@ -124,10 +129,23 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 5 ? 'FIVE DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
         break
       case 'wave':
-        m.banner = { text: `ROUND ${e.round} OF ${MATCH.rounds}`, sub: e.round === MATCH.rounds ? 'Clear it and you win' : '', at: s.t, tone: 'plain' }
+        m.banner = { text: `ROUND ${e.round} OF ${lastRound(s)}`, sub: e.round === lastRound(s) ? 'Clear it and you win' : '', at: s.t, tone: 'plain' }
         break
       case 'spawn':
-        if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
+        // Not before it moves: the room has to wonder first.
+        if (s.ghouls.some((g) => g.id === e.id && g.plant)) m.banner = { text: 'THE PLANT', sub: 'dead as well', at: s.t + PLANT_SEC, tone: 'bad' }
+        else if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
+        break
+      case 'filed':
+        // Nobody goes before it is his turn, but it is in his file.
+        m.pops.push({ text: e.done ? 'NOTED' : 'NOT YET', big: false, born: s.t, at: e.at })
+        break
+      case 'sly':
+        if (e.what === 'seen') m.banner = { text: 'HE JUMPED THE QUEUE', sub: 'They all saw it', at: s.t, tone: 'bad' }
+        if (e.what === 'caught') m.banner = { text: 'QUEUE JUMPER', sub: 'They thank you', at: s.t, tone: 'good' }
+        break
+      case 'lunch':
+        m.banner = { text: 'LUNCH IS OVER', sub: 'Every window is open', at: s.t, tone: 'bad' }
         break
       case 'pickup':
         m.banner = { text: 'SHOTGUN', sub: '', at: s.t, tone: 'good' }
@@ -150,6 +168,22 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
     }
   }
   m.pops = m.pops.filter((p) => s.t - p.born < POP_SEC).slice(-8)
+  if (s.phase !== 'play' || s.toCome > 0 || s.ghouls.length > LAST || s.ghouls.some((g) => g.clear && Math.abs(turnOf(s, g)) < BEFORE_RAD)) m.sawAt = s.t
+}
+
+/** So few left are the last; so far from the middle of the picture may be behind his own face; and seconds he looks for them himself. */
+const LAST = 2
+const BEFORE_RAD = 0.3
+const LOOKS_SEC = 2.5
+
+/** Radians right of straight ahead one of them is. */
+const turnOf = (s: DeadwatchState, g: { x: number; z: number }): number => wrap(Math.atan2(g.x - s.player.x, s.player.z - g.z) - s.player.yaw)
+
+// Regression (three newcomers, 2026-12-29): "one zombie left somewhere, and I do not find him", and one stood exactly behind his face.
+function lastOf(s: DeadwatchState, m: HudMemory): number | null {
+  if (s.phase !== 'play' || s.t - m.sawAt < LOOKS_SEC || s.ghouls.length === 0) return null
+  const far = (g: { x: number; z: number }): number => Math.hypot(g.x - s.player.x, g.z - s.player.z)
+  return turnOf(s, s.ghouls.reduce((a, g) => (far(g) < far(a) ? g : a)))
 }
 
 /** Closer than this and out of sight, a ghoul is worth a warning. */
@@ -216,7 +250,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
   const g = GUNS[p.gun]
   // The scoreboard has the middle of the picture to itself: nothing floats behind it.
   const card = cardOf(s)
-  const banner = !card && m.banner && now - m.banner.at < BANNER_SEC ? { ...m.banner, age: now - m.banner.at } : null
+  const banner = !card && m.banner && now >= m.banner.at && now - m.banner.at < BANNER_SEC ? { ...m.banner, age: now - m.banner.at } : null
   const hurtAge = now - p.lastHurtAt
   const coming = nextWaveIn(s)
   return {
@@ -242,6 +276,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     next: coming === null || h.held ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
     card,
     behind: s.phase === 'play' ? behindOf(s) : null,
+    last: lastOf(s, m),
     keys: keysOf(s, m, h),
     // They come whether his hands are on it or not: only between waves does it wait for him.
     ask: h.scripted || h.focused || h.held ? null : s.phase === 'play' ? 'Click to shoot back' : 'Click to play',

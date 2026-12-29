@@ -120,6 +120,24 @@ const post = (
     <text x="184" y="149" textAnchor="middle" fontSize="19" fontWeight="900" stroke="none">NOBODY</text>
   </g>
 )
+/** His shoulder has seen things. */
+const salty = (
+  <g>
+    <path fill="#3d5a7d" d="M30 200Q36 136 104 132Q176 136 182 200Z" />
+    <path fill="#fff" stroke="none" d="M138 138Q162 142 170 160Q160 158 160 172Q152 166 150 178Q146 160 138 162Z" />
+    <path fill="none" stroke="#ffd45c" strokeWidth="5" d="M92 150V190M116 150V190" />
+    <path fill="#efeae0" d="M66 100Q60 162 104 160Q148 162 142 100Q104 128 66 100Z" />
+    <ellipse cx="104" cy="88" rx="40" ry="38" fill="#e8a983" />
+    <path fill="#efeae0" d="M68 106Q104 92 140 106Q132 132 104 132Q76 132 68 106Z" />
+    <path fill="#8a2b3c" strokeWidth="4" d="M92 114Q104 120 116 114Q112 124 104 124Q96 124 92 114Z" />
+    <path fill="#2c3347" d="M56 66Q58 26 104 26Q150 26 152 66L162 74Q104 54 46 74Z" />
+    <path fill="#ffd45c" strokeWidth="4" d="M104 34L108 44L118 45L110 51L113 61L104 55L95 61L98 51L90 45L100 44Z" />
+    {eye(122, 84, -2)}
+    <path fill={INK} d="M74 74H98Q100 96 86 96Q72 94 74 74Z" />
+    <path fill="none" strokeWidth="4" d="M74 78L62 72M98 78L142 72" />
+    <path fill="none" stroke="#a8b8c8" strokeWidth="6" d="M204 34Q196 60 206 84M224 40Q214 64 224 92" />
+  </g>
+)
 /** Looked into from above. */
 const empty = (
   <g>
@@ -158,6 +176,8 @@ const VIEWS: Record<string, ReactElement> = {
   pizzas: <>{hall}{buried}</>,
   olsen: <>{hall}{olsen}</>,
   parcel: <>{hall}{post}</>,
+  salty: <>{hall}{salty}</>,
+  left: hall,
   open: empty,
   card: <>{hall}{card}</>,
 }

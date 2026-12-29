@@ -51,17 +51,21 @@ it('a donation that says nothing is not answered as if it did', () => {
 // Regression (2026-12-28): 'PIGEON??' is one word, so it was taken for noise, and a wave of FASTER left no room for it.
 it('a word of his is thrown back at him, however loud chat is', () => {
   const s = fixtureState('midRun')
-  for (let round = 0; round < 8; round++) {
+  for (let rounds = 0; rounds < 8; ) {
     while (stageOf(s)) step(s, TICK_SEC) // a crash or a big win would have chat to itself
     s.chat.log = []
     dispatch(s, { type: 'stream/heard', words: ['my', 'pigeon', 'is', 'a', 'genius'], final: true })
+    let busy = false
     for (let t = 0; t < 6; t += TICK_SEC) {
       if (Math.round(t / TICK_SEC) % 10 === 0) {
         chatBurst(s, 'bored', 4)
         chatEcho(s, BUG_CHAT.mouseWalks, 3)
       }
       step(s, TICK_SEC)
+      busy ||= stageOf(s) !== null
     }
+    if (busy) continue // one began in the middle of it
+    rounds++
     expect(s.chat.log.filter((l) => l.kind === 'msg' && l.paint === 'mention' && /^\{SAID\d+\}\?\?$/.test(l.text))).toHaveLength(1)
   }
 })

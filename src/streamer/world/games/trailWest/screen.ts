@@ -60,7 +60,7 @@ export function screen(r: Run, s: State, shot: Shot, [wide, high]: readonly [num
   }
 
   names(r, s, shot, wide, high, face, free, box, dot)
-  if (r.list.length) list(r, s, wide, box, write)
+  if (r.list.length) list(r, s, free + 2, box, write)
 
   // The line.
   if (!r.line) return
@@ -114,12 +114,12 @@ function names(r: Run, s: State, shot: Shot, wide: number, high: number, face: n
   })
 }
 
-/** At the end: a line every 0.4 s, and then nothing more. */
-function list(r: Run, s: State, wide: number, box: Box,
+/** At the end: a line every 0.4 s, and then nothing more. On the left, over the sign: on the right stand the streamer's face and what chat holds up over it. */
+function list(r: Run, s: State, top: number, box: Box,
   write: (text: string, x: number, y: number, c: number) => void): void {
   const n = r.list.filter((l) => l.tick <= s.tick).length
   if (!n) return
   const room = Math.max(...r.list.map((l) => long(l.text))) + 10
-  box(wide - 6 - room, 17, wide - 6, 22 + n * 11, BLACK)
-  r.list.slice(0, n).forEach((l, i) => write(l.text, wide - 1 - room, 22 + i * 11, i ? WHITE : YELLOW))
+  box(4, top, 4 + room, top + 5 + n * 11, BLACK)
+  r.list.slice(0, n).forEach((l, i) => write(l.text, 9, top + 5 + i * 11, i ? WHITE : YELLOW))
 }

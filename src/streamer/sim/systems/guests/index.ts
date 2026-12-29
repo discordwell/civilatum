@@ -15,6 +15,7 @@ import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import { stalledForMoney } from '../agents/stall'
+import { hadToday } from '../happening/off'
 import { handsFull, sayAloud } from '../senses'
 import { soundKey } from '../senses/sound'
 import type { Via } from '../senses/types'
@@ -24,6 +25,16 @@ import type { GuestReply, GuestsDay, GuestsState, OpenLine } from './types'
 export { GUESTS_TUNING }
 
 const T = GUESTS_TUNING
+
+/** The last clock second at which a guest writes. */
+const lastInvite = (): number => CLOCK.liveSec - T.inviteFits
+
+/** At this pace the meter is full while a guest can still write today: the day is theirs, and nothing else of its kind comes. */
+export function writesToday(s: GameState): boolean {
+  const g = s.guests
+  const left = lastInvite() - s.clock.sec
+  return left >= 0 && (g.invite === 'due' || (g.invite === 'none' && g.meter + meterRate(s) * left >= T.nearlyFull))
+}
 
 const freshDay = (meter: number): GuestsDay => ({
   meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, missed: 0,
@@ -136,7 +147,7 @@ export const guestsSystem: System = {
       fillMeter(s, meterRate(s) * dt)
       if (g.meter >= 100) g.invite = 'due'
     }
-    if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits) invite(s)
+    if (g.invite === 'due' && now <= lastInvite() && !hadToday(s)) invite(s)
     if (g.visit) visitTick(s, dt)
   },
   handle(s, a) {
@@ -297,7 +308,7 @@ export function startVisit(
   if (s.clock.phase !== 'live' || g.visit) return
   const now = s.clock.sec
   g.visit = {
-    guest: o.guest, startedAt: now, endsAt: now + o.seconds, hello: false, nextAt: now + T.firstLineSec, open: null,
+    guest: o.guest, startedAt: now, endsAt: Math.min(now + o.seconds, CLOCK.liveSec - T.outSec), hello: false, nextAt: now + T.firstLineSec, open: null,
     answered: 0, missed: 0,
   }
   g.visits++

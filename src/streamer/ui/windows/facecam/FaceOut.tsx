@@ -7,6 +7,7 @@ import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
 import { askedNow } from '../../../sim/systems/happening'
 import { handsOnGame } from '../../../sim/systems/senses'
+import { worn } from '../../../sim/systems/stuff'
 import type { GameState } from '../../../sim/types'
 import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
@@ -18,6 +19,7 @@ import type { FaceNow } from './you'
 import { lineNow, tDoes } from '../../line'
 import type { LineNow } from '../../line'
 import { useSayLine } from '../../say'
+import { BehindFace, OnFace } from '../../stuff/OnFace'
 import './facecam.css'
 
 /** The keys that help, at the foot of the bubble's place. T is an empty bubble that waits for his words. */
@@ -138,6 +140,15 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   )
 }
 
+/** What he wears takes room over his head: his hat, more when it takes him along, and a horse, while it is up there. */
+function hatted(s: GameState): string | undefined {
+  const { hat, horse } = s.stuff.acts
+  if (hat?.kind === 'lift') return 'up'
+  const age = s.clock.sec - (horse?.at ?? 0)
+  if (horse?.kind === 'walk' && age > 3 && age < 10) return 'horse'
+  return worn(s).includes('hat') ? 'on' : undefined
+}
+
 /** Over your head, or beside it: what you say, or what helps. */
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   useSayLine(s)
@@ -151,7 +162,7 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
     </>
   )
   return (
-    <span className="sm-face-top" data-expr={s.senses.expr}>
+    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)}>
       <Answering s={s} now={now} />
       {toTheSide(s) ? <span className="sm-face-beside">{says}</span> : says}
     </span>
@@ -183,8 +194,10 @@ export function FaceOut({ s }: { s: GameState }) {
   const now = faceNow(s)
   return (
     <>
+      <BehindFace s={s} />
       <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
+      <OnFace s={s} tag={!s.lights.on} />
     </>
   )
 }

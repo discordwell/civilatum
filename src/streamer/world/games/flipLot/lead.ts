@@ -11,7 +11,7 @@ import { has } from './bugs'
 import { juryOf, type Jury } from './jury'
 import { heading } from './out'
 import { placed, stand } from './shoulder'
-import { EVENING, SHOW, targetOf, type Evening } from './state'
+import { longOf, SHOW, targetOf, type Evening } from './state'
 import { BACK, HOPS as THROWS } from './sun'
 import { setUp } from './toys'
 
@@ -98,8 +98,9 @@ function nose(r: Evening, s: State, w: World, me: Jury, at: V3, far = 0): void {
 /** They are on their way still. */
 const comes = (me: Jury): boolean => !!me.leap || Math.hypot(me.at[0] - me.to[0], me.at[1] - me.to[1], me.at[2] - me.to[2]) > 2.5
 
-/** Ticks: the three marks of the evening, how long nobody says anything, and when he turns his round. */
-export const VERDICT = { first: 62, second: 88, third: 118, turns: 196, ends: 262, long: 300 }
+/** Ticks: the three marks of the evening, how long nobody says anything, and when he turns his round. After the second evening without what he would like to see
+ * the first, who likes everything, gives him a push, and he turns it once more. */
+export const VERDICT = { first: 62, second: 88, third: 118, turns: 196, push: 250, again: 292, ends: 262, long: 300, late: 356 }
 export function verdict(r: Evening, s: State, w: World): void {
   const me = juryOf(s)
   if (!me) return
@@ -123,7 +124,20 @@ export function verdict(r: Evening, s: State, w: World): void {
       ducks[2].toTurn = 1
       if (r.t === VERDICT.turns + 14) say(s, 'clack', r.seen ? 4 : 2, me.at, 1, r.seen ? 'ten' : 'asks')
     }
-    if (r.t < VERDICT.ends) return
+    const pushed = !r.seen && r.round > 0
+    if (pushed && r.t >= VERDICT.push) {
+      if (r.t === VERDICT.push) {
+        Object.assign(ducks[0], { hopV: 4.4 })
+        Object.assign(ducks[2], { hopV: 2.6 })
+        me.swayV += 0.02
+        say(s, 'whack', 3, me.at, 0.6)
+      }
+      ducks[2].toTurn = Number(r.t >= VERDICT.again)
+      if (r.t >= VERDICT.again) me.back = 10
+      if (r.t === VERDICT.again + 14) say(s, 'clack', 4, me.at, 1, 'ten')
+    }
+    if (r.t < (pushed ? VERDICT.late : VERDICT.ends)) return
+    if (pushed) r.seen = true
     if (enough && r.seen) return void won(r, s)
     if (r.t < VERDICT.long) return
     Object.assign(r, { phase: 'back', t: 0 })
@@ -139,7 +153,7 @@ export function verdict(r: Evening, s: State, w: World): void {
     if (r.t === 50) for (const d of ducks) Object.assign(d, { toUp: 0, toTurn: 0 })
     if (r.t < BACK) return
     r.round++
-    Object.assign(r, { phase: 'play', t: 0, left: EVENING.long * 60, over: 0, total: 0, target: targetOf(r.level, r.round), last: null })
+    Object.assign(r, { phase: 'play', t: 0, left: longOf(r.round), over: 0, total: 0, target: targetOf(r.level, r.round), last: null })
     comeUp(r, s)
     setUp(r, s)
     me.back = null

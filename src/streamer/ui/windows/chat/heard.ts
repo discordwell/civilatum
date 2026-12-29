@@ -7,10 +7,13 @@ import { act, getState, onEvents } from '../../store'
 /** As many as chat's log can still show. */
 const KEPT = 40
 const words = new Map<string, string>()
-onEvents((ev) => {
-  if (ev.type !== 'chat/quote') return
-  words.set(String(ev.id), ev.word)
+/** The word, or what the parrot made of his, that a line's number stands for. */
+export function rememberWord(id: number, word: string): void {
+  words.set(String(id), word)
   if (words.size > KEPT) words.delete(words.keys().next().value!)
+}
+onEvents((ev) => {
+  if (ev.type === 'chat/quote') rememberWord(ev.id, ev.word)
 })
 
 // What he typed yesterday that is worth a clip: the first short line with an odd word in it, or else one of the longest. After a

@@ -2,6 +2,7 @@
 // draw the same one at their own size. It is whole at any: its words step down until they are.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { ALLOWED_BY_ID, ALLOWED_LETTER } from '../../../content/allowed'
 import { INBOX_TEXT } from '../../../content/mail'
 import { MAIL_TEXT } from '../../../content/screens'
 import { INBOX, replyOf, timeLeft } from '../../../sim/systems/inbox'
@@ -55,11 +56,11 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
     fitted.current = key
     el.style.setProperty('--in-w', `${face.w}px`)
     el.style.setProperty('--in-h', `${face.h}px`)
-    const head = el.querySelector('h2')!
+    const head = el.querySelector('h2')
     for (let i = 0; i < STEPS; i++) {
       el.dataset.step = String(i)
       el.style.removeProperty('--fit')
-      if (head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
+      if (head && head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
       if (el.scrollHeight <= el.clientHeight + 1) break
     }
   })
@@ -67,18 +68,40 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
   return (
     <div className="words" ref={ref} data-step={0}>
       {cover && <i className={`face${cover.x > 0 ? '' : ' left'}`} />}
-      <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>
+      {!m.did && <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>}
       {fill(d.body, m)
         .split('\n\n')
+        .filter(Boolean)
         .map((p, i) => (
           <p key={i}>{p}</p>
         ))}
+      {m.did && <Did did={m.did} />}
       {d.quote && (
         <blockquote>
           {INBOX_TEXT.quoteBy} {d.quote}
         </blockquote>
       )}
     </div>
+  )
+}
+
+/** What Claude allowed himself yesterday, each ticked off, and what came of it. */
+function Did({ did }: { did: NonNullable<Mail['did']> }) {
+  const { one, more } = ALLOWED_LETTER.rest
+  return (
+    <ul className="did">
+      {did.ids.map((id) => {
+        const x = ALLOWED_BY_ID[id]
+        return (
+          x && (
+            <li key={id}>
+              <b>{x.says}</b> <span>{x.came}</span>
+            </li>
+          )
+        )
+      })}
+      {did.more > 0 && <li className="rest">{did.more === 1 ? one : more.replace('{n}', String(did.more))}</li>}
+    </ul>
   )
 }
 
@@ -183,7 +206,8 @@ export function Sheet({ s, m, gone, onGone, cover = null, children }: SheetProps
       <Stamp d={d} live />
       <header>
         <div className="from">
-          <b>{d.from.name}</b>
+          {/* His list has the page to itself: what it is stands where others have their name. */}
+          <b>{m.did ? d.subject : d.from.name}</b>
           <small>
             <span>
               {box}

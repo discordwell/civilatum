@@ -10,11 +10,12 @@
 // them there, which costs PERSON.switchSec. The microphone and the camera are not hands: they run beside the task
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
+import { GOODS } from '../content/stuff'
 import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
-import { startedPlaytest, wantsPlaytest } from './systems/agents/bot'
+import { startedPlaytest, trusts, wantsPlaytest } from './systems/agents/bot'
 import type { CodeStyle } from './systems/agents/bot'
 import { showingTurn, ticketFor } from './systems/agents/jobs'
 import { AGENTS } from './systems/agents/tuning'
@@ -242,7 +243,7 @@ export const PERSON_PLAN: PersonPlan = { pairs: 1, terminals: [[2, 3], [9, 4]], 
 export const PERSON_CODE: CodeStyle = {
   ...{ terminals: 3, chars: AGENTS.fullChars, mode: 'mash', cps: PERSON.promptKeysPerSec, share: 1 },
   ...{ seeTurn: 1, permSec: PERSON.allowReadSec, permRight: PERSON.right, fast: false },
-  ...{ playtest: true, publish: true },
+  ...{ playtest: true, publish: true, trusts: true },
 }
 
 type Kind =
@@ -378,6 +379,12 @@ function carriesFast(s: GameState): boolean {
   const y = s.money.yesterday
   const spent = y ? y.spent.tokens + y.creditUsed : 0
   return spent > 0 && s.money.balance + s.money.credit >= AGENTS.fastCost * spent
+}
+
+/** Somebody who laughs keeps it: once it has shown what it does, for at most this share of what there is. */
+export const keepStuff = (s: GameState, share: number): Action[] => {
+  const t = s.stuff.trial
+  return t && t.sec > 9 && GOODS[t.id].price <= s.money.balance * share ? [{ type: 'stuff/buy' }] : []
 }
 
 /** Claude Auto-Spin, once its price leaves a third of a minute of income in hand. */
@@ -612,12 +619,13 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       const t = s.agents.terminals.find((x) => permKey(x) === d.key)
       if (!t) continue
       const ask = t.job!.pass.ask!
-      const allow = chance(bot.dice, p.speed.right) === !ask.risky
+      const always = trusts(code, ask)
+      const allow = chance(bot.dice, p.speed.right) === !ask.risky || always
       const g: Guard = { k: 'perm', term: t.id, key: d.key }
       const pane = termPane(t.id)
       const steps: Step[] = [
         { sec: p.speed.allowReadSec, acts: [], pane, guard: g },
-        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow }], pane, guard: g },
+        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow, ...(always && { always }) }], pane, guard: g },
       ]
       return { kind: 'allow', steps, thought: true, eyes: true, term: t.id }
     }
@@ -985,6 +993,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const out: Action[] = []
   if (prof.code) bot.coder.heldFast = prof.code.fast && !s.agents.fast && now > 0 && !carriesFast(s)
   if (prof.autoSpin) out.push(...buyAutoSpin(s))
+  if (prof.buys) out.push(...keepStuff(s, prof.buys))
   if (now >= p.nextLook) {
     p.nextLook = now + p.speed.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && (s.money.balance < s.gacha.bet || (p.climbs && s.audience.fans < criticalFans())) ? 'deadwatch' : 'gacha'
@@ -1003,7 +1012,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
     const moved = out.filter((a) => a.type === 'desk/focus' || a.type === 'desk/show').at(-1)
     const focus = moved && (moved.type === 'desk/focus' || moved.type === 'desk/show') ? moved.pane : s.desk.focus
     const at = focus !== 'deadwatch' ? 'away' : idle ? 'play' : 'still'
-    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, at))
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, at, s.clock.day))
   }
   out.push(...mouth(s, bot, p), ...face(s, bot, p))
   return out

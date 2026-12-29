@@ -198,7 +198,8 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const m = f.him
   const to = f.thing.at
   const [dx, dz] = [to[0] - m.at[0], to[2] - m.at[2]]
-  const far = Math.hypot(dx, dz)
+  // It may be on its way down to him, right over his head: then he waits for it.
+  const far = Math.hypot(dx, dz) || 1
   if (f.heave !== LATER) {
     // Out of the water it comes up under him. On land heave.ts moves the two of them.
     if (f.wet) f.him = { at: [m.at[0], m.at[1] + 2.6 * DT, m.at[2]], q: between(m.q, toQuat(leaning(f.from.yaw, 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }

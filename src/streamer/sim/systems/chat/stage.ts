@@ -8,7 +8,9 @@ import {
   CRASH_SAYS,
   DAY_ONE,
   DEADWATCH_LOST_CHAT,
+  OFFICE_LOST_CHAT,
   DEADWATCH_WON_CHAT,
+  END_CHAT,
   FALL_CHAT,
   FIRST_BUG_CHAT,
   GUEST_CHAT,
@@ -23,20 +25,22 @@ import {
   WIN_CHAT,
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
-import { PIVOT, buildOfTier } from '../../../builds'
+import { PIVOT, buildOfTier, onWorld } from '../../../builds'
+import type { EndBeat } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
 import { heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
+import { endingOn } from '../build'
 import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { computerOff } from '../happening/off'
 import { handsOnGame } from '../senses'
-import { buildOf } from './needs'
+import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
 
@@ -78,7 +82,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const bugs = t.found.length
   const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
   const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
-  const how = t.goalReached ? made : (ends[t.ended] ?? short)
+  // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
+  const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)
@@ -147,6 +152,13 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
+/** The ending of the last game, beat by beat; before the BOING nobody types a word. */
+function theEnd({ beat, at }: { beat: EndBeat; at: number }): Stage | null {
+  if (beat === 'back') return null
+  if (beat === 'still') return { key: 'end:still', lines: [], first: [], vars: {}, loud: null, written: true }
+  return { key: `end:${beat}`, ...END_CHAT[beat], vars: {}, loud: beat === 'hangs' ? null : at }
+}
+
 /** What the day has of its own (sim/systems/happening). */
 const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
 
@@ -158,6 +170,11 @@ export function loudest(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
+  const beat = s.build.playtest?.beat
+  if (beat && share.roblox > 0 && now - beat.at < CHAT.beatSec) {
+    const stage = theEnd(beat)
+    if (stage) return stage
+  }
   const { rainbow } = s.chat
   if (rainbow && heldFor(s) === Infinity) {
     const vars = { name: rainbow.name }
@@ -179,7 +196,7 @@ export function loudest(s: GameState): Stage | null {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
     const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
-    if (l.cue === 'defeat' && share.deadwatch > 0) return show(DEADWATCH_LOST_CHAT)
+    if (l.cue === 'defeat' && share.deadwatch > 0) return show(allHold(s, 'office') ? OFFICE_LOST_CHAT : DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {
       const on = onAir(s.desk).panes
       const t = s.agents.terminals.find((x) => x.scene && (on[`term:${x.id}`] ?? 0) > 0)
@@ -200,7 +217,8 @@ function held(s: GameState): Stage | null {
   const now = s.clock.sec
   const { share } = s.audience
   const h = s.chat.hold
-  if (!h || now >= h.until) {
+  // A game's ending is as long as it is.
+  if (!h || (now >= h.until && !(h.what === 'goal' && endingOn(s)))) {
     const won = s.gacha.bigWin
     const after = won !== null && share.gacha > 0 && now - won.at < BIG_WIN_SEC + CHAT.holdSec
     return after ? bigWin(won, now - won.at, false) : null

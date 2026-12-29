@@ -4,7 +4,7 @@ import { clamp, ease } from '../../../roll/math'
 import { at, block, ink, sides, tau, white } from '../../../roll/props/kit'
 import { dog, kid } from '../../cast'
 import { loo } from '../../places/exit/station'
-import { hang, pole, sideWire, wire } from '../../places/exit/wires'
+import { sideWire } from '../../places/exit/wires'
 import { frameOf } from '../../ride/cars'
 import { write } from '../../signs'
 import { hobbs } from '../../things'
@@ -16,11 +16,9 @@ import { runt } from './home'
 import type { Trip } from './state'
 import { GANTRY_AT, HOBBS } from './street'
 import { awayOf, bushAt, kidAt, WAIT } from './trip'
-import { depth, faceAt } from './wall'
 import { at as wayAt, beside, FROM } from './way'
 
-/** What comes back is the end of the wire that the storm has between its lips. */
-export function scenery(s: Sink, r: Trip, st: State): V3 | undefined {
+export function scenery(s: Sink, r: Trip, st: State) {
   const c = st.ride as Car, { tick } = st
   if (r.way < FROM.bridge && r.phase !== 'pack') {
     mows(s, tick)
@@ -47,7 +45,7 @@ export function scenery(s: Sink, r: Trip, st: State): V3 | undefined {
     const t = (tick - r.since) / 60, side: V3 = [Math.sin(c.yaw), 0, Math.cos(c.yaw)]
     if (t > 0.9) kid(s, turned(bushAt(c.at, side, t), c.yaw + (t < 1.9 ? -1 : 1) * tau / 4), { run: 1, step: t * 3.1, spin: t * 2 })
   }
-  return r.way > FROM.bridge - 60 && r.way < FROM.nothing + 80 ? wires(s, r, c.at, tick) : undefined
+  if (r.way > FROM.bridge - 60 && r.way < FROM.nothing + 80) wires(s, r, c.at, tick)
 }
 
 /** Under the title a board says which round it is; they are nailed over each other, and HOME is on the back. */
@@ -73,8 +71,8 @@ function mows(s: Sink, tick: number) {
   hobbs.pose(s, turned(p, wayAt(HOBBS).yaw + (back ? Math.PI : 0)), { time: tick / 60 })
 }
 
-/** From pole to pole. In the hairpins one sees it: the storm holds the end between its lips and sucks, and the poles hop towards it. */
-function wires(s: Sink, r: Trip, me: V3, tick: number): V3 | undefined {
+/** From pole to pole. */
+function wires(s: Sink, r: Trip, me: V3, tick: number) {
   const front = r.storm.x
   for (let i = 0; i < POLES.length; i++) {
     const a = poleAt(POLES[i]!), b = POLES[i + 1] === undefined ? null : poleAt(POLES[i + 1]!)
@@ -86,21 +84,4 @@ function wires(s: Sink, r: Trip, me: V3, tick: number): V3 | undefined {
     const sag = 1.1 - 0.7 * clamp(1 - (a[0] - front) / 60) + Math.sin(tick * 0.7 + i) * 0.03
     for (const k of sides) sideWire(s, top(a), top(b), k, sag)
   }
-  if (r.way < FROM.climb + 60 || r.way > FROM.nothing) return undefined
-  // The last ones: hop, hop, and in, one after the other, on the wire it has between its lips.
-  const t = tick / 60, mouth = { back: depth(r.storm.deep).wall - 4, z: faceAt(r, me) }, tops: V3[] = []
-  for (let i = 0; i < 4; i++) {
-    const u = (t * 0.3 + i / 4) % 1, v = u * u
-    const x = front + 26 - v * (26 + mouth.back), z = mouth.z + (1 - v) * 9
-    const hop = Math.abs(Math.sin(u * Math.PI * 6)) * 3.2 * (1 - v)
-    const f = turned([x, 5.5 + hop + v * 3, z], 0, Math.sin(u * 19) * 0.16 * (1 - v), v * 1.35)
-    pole(s, f, 9.5 * (1 - 0.35 * v))
-    tops.push(atIn(f, [0, 9.3 * (1 - 0.35 * v), 0]))
-  }
-  tops.sort((a, b) => a[0] - b[0])
-  for (const [i, p] of tops.entries()) {
-    const q = tops[i - 1]
-    if (q) wire(s, hang(p, q, 0.6 + 0.5 * Math.sin(t * 9 + i), 7), 0.13)
-  }
-  return tops[0]
 }

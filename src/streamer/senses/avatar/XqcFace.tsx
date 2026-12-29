@@ -5,6 +5,8 @@
 // React draws the SVG once. One animation-frame loop reads the latest pose and mood, moves the rig on its springs and
 // writes the changed attributes straight onto the elements, so a camera's 30 readings a second never re-render React.
 import { useEffect, useId, useMemo, useRef } from 'react'
+import { AT_REST, CARTOON, Wearing, dresser, ownParts, type Worn } from '../stuff/Wearing'
+import type { StuffId } from '../stuff/types'
 import { PARTS, paint, type Paint, type PartId } from './paint'
 import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from './types'
@@ -25,7 +27,13 @@ export type XqcFaceProps = {
   cut?: boolean
   /** Cut out at the left edge of the stream: he goes and comes over that one. */
   left?: boolean
+  /** What he has bought and wears (senses/stuff), and what it moves by, read once per drawn frame. */
+  wears?: readonly StuffId[]
+  worn?: () => Worn
+  /** The colour of the pale edge. */
+  edge?: string
 }
+const NOTHING: readonly StuffId[] = []
 
 /** A pose reader that throws or returns junk must never take the facecam down: it reads as "no pose". */
 export function readPose(feed: PoseFeed | undefined): PoseInput | null {
@@ -40,13 +48,16 @@ export function readPose(feed: PoseFeed | undefined): PoseInput | null {
 
 /** The facecam's framing: head and shoulders, and closer in when the window is small so the face still reads. */
 const WIDE = '10 -6 220 183'
+/** With things on him it goes down to where they stand (as CUT does), and with a hat further up. */
+const FLOOR = 187
+const HATTED = -24
 const TIGHT = '30 6 180 150'
 const TIGHT_BELOW_PX = 160
 /** Cut out: head and shoulders, the hair and what flies off a rage inside it, in the sticker's shape (desk/grid.ts FACE_WIDE). */
 const CUT = '24 -22 192 209'
 
 /** The pale edge of a face cut out of its room, `wide` units of its drawing. */
-export function CutEdge({ id, wide }: { id: string; wide: number }) {
+export function CutEdge({ id, wide, color = '#fff6df' }: { id: string; wide: number; color?: string }) {
   return (
     <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
       <feMorphology in="SourceAlpha" operator="dilate" radius={wide} />
@@ -55,7 +66,7 @@ export function CutEdge({ id, wide }: { id: string; wide: number }) {
         <feFuncA type="linear" slope="4" intercept="-1" />
       </feComponentTransfer>
       <feComposite in2="SourceAlpha" operator="over" result="a" />
-      <feFlood floodColor="#fff6df" />
+      <feFlood floodColor={color} />
       <feComposite in2="a" operator="in" />
       <feMerge>
         <feMergeNode />
@@ -74,11 +85,12 @@ const jsx = (attrs: Record<string, string>) => {
   return out
 }
 
-export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left }: XqcFaceProps) {
+export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left, wears = NOTHING, worn, edge }: XqcFaceProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
-  const props = useRef({ pose, mood, voice, at, left })
-  props.current = { pose, mood, voice, at, left }
+  const props = useRef({ pose, mood, voice, at, left, worn })
+  props.current = { pose, mood, voice, at, left, worn }
+  const on = wears.join()
   // The first frame is drawn by React (and by a server render), so the face is right before the loop starts.
   const first = useMemo(() => {
     const t = finite(at) ?? 0
@@ -87,10 +99,11 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
   useEffect(() => {
     const root = svg.current
     if (!root) return
-    const els = new Map<PartId, Element>()
-    for (const el of root.querySelectorAll('[data-part]')) {
+    const els = new Map<PartId, Element[]>()
+    const dress = dresser(root)
+    for (const el of ownParts(root)) {
       const part = PARTS.find((p) => p === el.getAttribute('data-part'))
-      if (part) els.set(part, el)
+      if (part) els.set(part, [...(els.get(part) ?? []), el])
     }
     const shown = new Map<PartId, Record<string, string>>(PARTS.map((p) => [p, { ...first[p] }]))
     const apply = (next: Paint) => {
@@ -100,7 +113,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
         if (!el || !had) continue
         for (const [k, v] of Object.entries(next[p])) {
           if (had[k] === v) continue
-          el.setAttribute(k, v)
+          for (const x of el) x.setAttribute(k, v)
           had[k] = v
         }
       }
@@ -108,6 +121,11 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
     const fit = () => {
       if (cut) return root.setAttribute('viewBox', CUT)
       const { width: w, height: h } = root.getBoundingClientRect()
+      if (h > 0 && on !== '') {
+        const top = on.split(',').includes('hat') ? HATTED : -6
+        const tall = Math.max(FLOOR - top, (220 * h) / w)
+        return root.setAttribute('viewBox', `${120 - (tall * w) / h / 2} ${FLOOR - tall} ${(tall * w) / h} ${tall}`)
+      }
       // A window wider than the framing shows more room, never less of the face.
       const wide = h > 0 && w / h > 220 / 183 ? `${120 - (183 * w) / h / 2} -6 ${(183 * w) / h} 183` : WIDE
       root.setAttribute('viewBox', w > 0 && w < TIGHT_BELOW_PX ? TIGHT : wide)
@@ -131,15 +149,18 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
       const x = counterLean(motion.at.roll + motion.at.slump * 4, 120) + goneAside(motion.at, 200, p.left)
-      next.who.transform = `translate(${x.toFixed(1)} 0) ${next.who.transform}`
+      const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
+      // He ends sooner than a VTuber does, and may not be seen from below.
+      next.who.transform = `translate(${(x + w.jolt * 0.56).toFixed(1)} ${(-w.lift * 0.24).toFixed(1)}) ${next.who.transform}`
       apply(next)
+      if (on !== '') dress(w, t, reduce?.matches ? 0 : 1)
     }
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [first, cut])
+  }, [first, cut, on, left])
 
   const a = (p: PartId) => ({ 'data-part': p, ...jsx(first[p]) })
   const u = (name: string) => `url(#${id}-${name})`
@@ -236,7 +257,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           <circle cx="242" cy="20" r="110" fill={u('glowB')} />
         </>
       )}
-      {cut && <CutEdge id={`${id}-edge`} wide={2.6} />}
+      {cut && <CutEdge id={`${id}-edge`} wide={2.6} color={edge} />}
 
       <g filter={cut ? u('edge') : undefined}>
       {/* The gaming chair: what is left when nobody is in view. */}
@@ -373,6 +394,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           />
         </g>
       </g>
+      {on !== '' && <Wearing who="you" ids={wears} id={(name) => `${id}-${name}`} units={CARTOON} flip={left} />}
       </g>
     </svg>
   )

@@ -18,6 +18,8 @@ import { cameraPose } from '../../senses/bridge'
 import { speaking, typedVoice } from '../../senses/typed'
 import { getState } from '../../store'
 import { matchNow } from '../deadwatch/now'
+import { coveredFor } from '../../../sim/systems/stuff'
+import { birdSays } from '../../stuff/bird'
 
 export const LABEL: Record<Expr, string> = {
   happy: 'Happy',
@@ -61,7 +63,17 @@ function alone(): PoseInput {
   feel(now)
   const e = exchangeNow(s)
   if (e) return answering(e, s.clock.sec)
+  const b = birdSays()
+  if (b) {
+    const p = besideBird((performance.now() - b.from) / 1000, b.old, faceSide(s) === 'left' ? 1 : -1)
+    if (p) return p
+  }
   const shown = shownOn(s.desk)
+  // Nobody can stop looking at it.
+  if (s.stuff.acts.lamp?.kind === 'glow') {
+    const side = faceSide(s) === 'left' ? -1 : 1
+    return { eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0.95 * side, lookY: -0.2 }, head: { yaw: 24 * side, pitch: 3, roll: 5 * side }, mouth: { open: 0.16, smile: 0.2 }, brows: { raiseScreenLeft: 0.5, raiseScreenRight: 0.5 } }
+  }
   if (shown.includes('facecam')) return {}
   const away = faceSide(s) === 'left' ? 1 : -1 // where the stream is from your corner of it
   const { focus } = s.desk
@@ -91,6 +103,27 @@ function alone(): PoseInput {
   }
   if (now - felt.kill < SMILE_SEC) return { ...pose, brows: { raiseScreenLeft: 0.45, raiseScreenRight: 0.45 }, mouth: { smile: 0.8 } }
   return pose
+}
+
+/** It shouts into his ear: he starts, then turns to it, on the side of the stream; of what it has kept he cannot believe it. */
+function besideBird(at: number, old: boolean, side: 1 | -1): PoseInput | null {
+  if (at > (old ? 2.9 : 1.7)) return null
+  if (at < 0.3) {
+    const k = 1 - at / 0.3
+    return {
+      eyes: { openScreenLeft: 0.05, openScreenRight: 0.05 },
+      head: { yaw: -22 * side * (1 - k * 0.4), roll: -13 * side, pitch: -4 },
+      brows: { raiseScreenLeft: 0, raiseScreenRight: 0, furrow: 0.6 },
+      mouth: { open: 0.1, frown: 0.7, smile: 0 },
+    }
+  }
+  const out = old && at > 2 // and then at you
+  return {
+    eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: out ? 0 : 0.95 * side, lookY: out ? 0 : -0.45 },
+    brows: old ? { raiseScreenLeft: 0.8, raiseScreenRight: 0.8 } : { raiseScreenLeft: side < 0 ? 0.7 : 0.15, raiseScreenRight: side < 0 ? 0.15 : 0.7 },
+    head: { yaw: out ? 0 : 20 * side, roll: out ? 0 : 4 * side, pitch: out ? 0 : 4 },
+    mouth: old ? { open: out ? 0.05 : 0.45, pucker: 0.3, frown: out ? 0.6 : 0 } : { open: 0, frown: 0.25, smile: 0 },
+  }
 }
 
 /**
@@ -191,7 +224,7 @@ export function faceNow(s: GameState): FaceNow {
   // While day 1's lessons talk, nobody is asked why he does not. And nobody in the chair is not silent there.
   const taught = !dayOne(s) || allLearned(s)
   const quiet = live && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
-  const deadAir = quiet && taught
+  const deadAir = quiet && taught && !coveredFor(s)
   // A keyboard player's face falls asleep once the hands do; gone quiet while playing, T talks. A light's sign has its key.
   const sleepy = live && taught && !v.config.camera && v.expr === 'bored' && !s.lights.on
   const hint = sleepy ? 'faces' : live ? tHint(s, quiet) : null
@@ -210,7 +243,8 @@ export function faceNow(s: GameState): FaceNow {
           : null
   return {
     mood: v.expr === 'away' ? 'neutral' : v.expr,
-    pose: v.expr === 'away' ? AWAY : v.config.camera ? cameraPose : live && v.expr === 'neutral' ? alone : undefined,
+    // While the one of cardboard has his chair he is somewhere else.
+    pose: v.expr === 'away' || coveredFor(s) ? AWAY : v.config.camera ? cameraPose : live && v.expr === 'neutral' ? alone : undefined,
     voice: { talk: saying ? said.talk : aloud, yell },
     label: `This is you: ${LABEL[v.expr]}`,
     bubble,

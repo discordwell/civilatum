@@ -603,6 +603,9 @@ export interface Gear {
   flamingo?: boolean
 }
 
+/** Where he stands, where he was hit last, and the tick of that. */
+export interface Unasked { at: V3; from: V3; since: number }
+
 export interface State {
   map: string
   seed: number
@@ -655,6 +658,8 @@ export interface State {
   auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */
   names?: string[]
+  /** Claude has put so many of himself into the game: `n` is written by builds/, where they stand by unasked.ts. */
+  unasked?: { n: number; stand?: Unasked[] }
   /** 0 is day, 1 night, for the whole map. */
   night?: number
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
@@ -744,6 +749,10 @@ export interface Game<R = unknown> {
   style: Style
   /** `level`: how often its goal has been reached before. What it returns is the state's `game`. */
   begin(s: State, w: World, level: number, kept?: unknown): R
+  /** Its ending still runs, however long it is: `linger` begins after it. */
+  ends?(r: R, s: State): boolean
+  /** How often he has got somewhere in this playtest, for a game in which each time tests something: a place, a part of the climb. */
+  marks?(r: R, s: State): number
   /** What it wants to have again in the next playtest (a best time): plain JSON, at most 1 kB. */
   keep?(r: R, s: State): unknown
   /** Before the engine's tick: the keys as it shall get them. */

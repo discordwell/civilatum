@@ -17,10 +17,11 @@ export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot:
   const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
   if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
   const swallowed = s.tick - r.odd.spat < 20
-  // It hangs from the mirror and ends where the mirror does; under a narrow one it is wider than that, to the left.
+  // It hangs from the mirror and ends where the mirror does; under a narrow one it is wider than that, to the left. Without one it stands at the top
+  // left: at the top right hang chat's signs.
   const under = box && { top: box.y + box.h + 7, maxWidth: Math.min(312, shot.w - 28) }
   const at = box ? (box.w < 280 ? { ...under, right: shot.w - box.x - box.w } : { ...under, left: box.x, maxWidth: box.w })
-    : t > 0 ? { left: 'var(--mid, 50%)', bottom: 'max(14%, var(--floor, 0px) + 6px)', translate: '-50%' } : { right: 14, top: 14 }
+    : t > 0 ? { left: 'var(--mid, 50%)', bottom: 'max(14%, var(--floor, 0px) + 6px)', translate: '-50%' } : { left: 14, top: 14 }
   return <div className="exit-over">
     {swallowed && <div className="exit-black" />}
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
@@ -66,5 +67,9 @@ function Keys({ r, s, shot }: { r: Trip; s: State; shot: Shot }) {
     : !hand ? '' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
   const p = keys && shot.see(packs ? besideHand(r, frameOf(c)) : atIn(frameOf(c), [-3.8, 1.2, 3.1]))
   if (!p) return null
-  return <div className="exit-press" style={{ left: p.x, top: p.y }}>{keys === ' ' ? <kbd className="exit-space">Space</kbd> : [...keys].map((k) => <kbd key={k}>{k}</kbd>)}</div>
+  // Inside the picture, and beside the streamer's face; in half a window, where it takes most of the foot, above it and what one is asked there. Four of
+  // them stand two by two then.
+  const two = shot.w < 640 && keys.length > 2, wide = keys === ' ' ? 4.4 : Math.min(keys.length, two ? 2 : 4) * 2.1 + 0.8
+  const left = `min(${p.x}px, 100% - ${p.y > shot.h * 0.46 ? 'var(--face-r, 0px) - 14px' : '0px'} - ${wide}em - 12px)`
+  return <div className="exit-press" data-two={two || undefined} style={{ left, top: `min(${p.y}px, 100% - var(--face-up, 0px) - ${two ? 2.5 : 1.3}em)` }}>{keys === ' ' ? <kbd className="exit-space">Space</kbd> : [...keys].map((k) => <kbd key={k}>{k}</kbd>)}</div>
 }

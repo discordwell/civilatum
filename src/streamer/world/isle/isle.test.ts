@@ -3,10 +3,12 @@ import { cones } from '../../builds/worldGame.testkit'
 import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
 import { buildNow } from '../land/build'
+import { lens } from '../land/lens'
 import { create, eyeOf, step } from '../ride'
 import type { Actor, Frame, Game, Input, Spot, State, World } from '../types'
 import type { MachineMe } from './machine'
 import { stepRound } from './round'
+import { onTheWay } from './route'
 
 let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
@@ -58,16 +60,69 @@ test('the game in a machine gets the keys the island gets, and Esc is the way ou
   expect([s.inside, me.open, me.round]).toEqual([false, false, null])
 })
 
-test('in the pause, while no tick goes by, the eye gets to where one sees him beside the window', () => {
-  const { s, r, go } = run(w.spots['ring.gate-rally']!)
-  const eye = () => eyeOf(w, s, 1.78, false, (own) => bigCheese.eye!(r, s, w, own, 1.78))
-  for (let i = 0; i < 60; i++) (go(1, { drive: 1 }), eye())
-  bigCheese.key!(r, 'p', s, w)
-  for (let i = 0; i < 60; i++) (go(1), eye())
-  const { at, aim } = eye()
-  const [to, him] = [[aim[0] - at[0], aim[2] - at[2]], [s.ride.at[0] - at[0], s.ride.at[2] - at[2]]]
-  // To the right of the middle by half a radian.
-  expect(Math.atan2(to[0]! * him[1]! - to[1]! * him[0]!, to[0]! * him[0]! + to[1]! * him[1]!)).toBeCloseTo(0.51, 1)
+// In the stream's window he and his sign were cut off by its edge (2026-12-29): the button said Empty Trash, and nobody saw him say no.
+test('in the pause, while no tick goes by, the eye gets to where he and his sign are in what the window leaves free', () => {
+  // The whole stream, two thirds of it, half of it; and half of it with the streamer's face in the corner.
+  for (const [wide, high, room] of [[1054, 593, undefined], [1054, 593, { x: 0.76, y: 0, w: 0.24, h: 0.42 }], [703, 593, { x: 0.66, y: 0, w: 0.34, h: 1 }],
+    [527, 593, { x: 0.65, y: 0, w: 0.35, h: 1 }], [527, 593, { x: 0.65, y: 0, w: 0.35, h: 0.42 }], [351, 593, { x: 0, y: 0.6, w: 1, h: 0.4 }]] as const) {
+    const { s, r, go } = run(w.spots['ring.gate-rally']!)
+    const eye = () => eyeOf(w, s, wide / high, false, (own) => bigCheese.eye!(r, s, w, own, wide / high))
+    for (let i = 0; i < 60; i++) (go(1, { drive: 1 }), eye())
+    bigCheese.key!(r, 'p', s, w)
+    r.pause!.room = room
+    for (let i = 0; i < 60; i++) (go(1), eye())
+    const from = eye()
+    const { see } = lens(from, wide, high)
+    const { at } = s.ride
+    const l = Math.hypot(at[0] - from.at[0], at[2] - from.at[2])
+    const [x, z] = [(at[2] - from.at[2]) / -l, (at[0] - from.at[0]) / l]
+    const { x: left, y: top, w: long, h: tall } = room ?? { x: 0.76, y: 0, w: 0.24, h: 1 }
+    // His cheese, his helmet, and the far edge of what he holds up.
+    for (const [aside, up] of [[-0.9, 0.2], [0.9, 0.2], [0, 3.2], [2.2, 3.6]]) {
+      const p = see([at[0] + x! * aside!, at[1] + up!, at[2] + z! * aside!])!
+      const where = `${wide} by ${high}, room ${JSON.stringify(room)}, ${aside} m aside, ${up} m up`
+      expect(p.x / wide, where).toBeGreaterThan(left - 0.01)
+      expect(p.x / wide, where).toBeLessThan(left + long + 0.01)
+      expect(p.y / high, where).toBeGreaterThan(top - 0.01)
+      expect(p.y / high, where).toBeLessThan(top + tall + 0.02)
+    }
+  }
+})
+
+// He pushed against the letters of the title he had just knocked over, and against the post of a folder, until he was lifted out (2026-12-29).
+test('the autopilot gets through the title and out of the trail\'s folder without being lifted out', () => {
+  for (const [leg, seconds, from] of [[0, 55, w.ways['plate.tour']!.points[0]!], [1, 40, [-148, 7.9, 118] as const]] as const) {
+    const { s, r, go } = run({ at: from, yaw: leg ? 2.2 : 0 })
+    const g = r as Rules
+    g.open = null
+    bigCheese.bot(g, s, w)
+    Object.assign(g.tour!, { round: 2, leg, k: leg ? 27 : 0, since: s.tick, began: s.tick })
+    let [stood, at] = [0, s.ride.at]
+    for (let i = 0; i < seconds * 60; i++) {
+      go(1, bigCheese.bot(g, s, w))
+      const { cue, play } = g.tour!
+      if (cue || play.gaze || s.fall || Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) > 1.5) [stood, at] = [i, s.ride.at]
+      expect(i - stood, `leg ${g.tour!.leg}, tick ${i}, at ${s.ride.at.map(Math.round)}`).toBeLessThan(240)
+      expect(s.held, `leg ${g.tour!.leg}, tick ${i}`).not.toBe('sky')
+    }
+    expect(g.tour!.leg).toBeGreaterThan(leg)
+  }
+})
+
+// A road runs through the porch between the two sheds of the wooden town, and every passenger pointed along it (2026-12-29).
+test('nobody on top of his hats points through a wall', () => {
+  const ducklings = Object.keys(w.spots).filter((id) => id.endsWith('.duckling')).map((id) => [id, 'rally.mother'])
+  expect(ducklings.length).toBeGreaterThan(3)
+  for (const [from, to] of [...ducklings, ['ring.gate-plate', 'coast.grandma']]) {
+    const goal = w.spots[to!]!.at
+    let at = w.spots[from!]!.at
+    for (let i = 0; i < 400 && Math.hypot(goal[0] - at[0], goal[2] - at[2]) > 25; i++) {
+      const next = onTheWay(w, at, goal, 5)
+      expect(w.solid.ray([at[0], at[1] + 1.3, at[2]], [next[0], next[1] + 1.3, next[2]]), `${from} to ${to}, from ${at.map(Math.round)} to ${next.map(Math.round)}`).toBeNull()
+      at = next
+    }
+    expect(Math.hypot(goal[0] - at[0], goal[2] - at[2]), `${from} to ${to}`).toBeLessThan(26)
+  }
 })
 
 test('Esc shuts the window called Trash, and where that is broken it is still the way out of the game', () => {

@@ -44,6 +44,9 @@
   width: 100%;
   height: 100%;
 }
+.sm-clip.reel canvas {
+  object-fit: cover;
+}
 .sm-clip img {
   width: 100%;
   height: 100%;

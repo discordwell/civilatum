@@ -4,7 +4,7 @@
 import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { titleUp } from '../build'
+import { endingOn, titleUp } from '../build'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
@@ -15,6 +15,7 @@ import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../deadwat
 import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
+import { coveredFor } from '../stuff'
 import { lasts } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
@@ -145,7 +146,9 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles, from the floor it stands on before it moves.
     const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
-    const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
+    // His game is out, or he has beaten the last one of them: chat has never been like this.
+    const best = s.build.launch || (endingOn(s) && s.build.playtest!.beat) ? 100 : endingOn(s) ? T.endingTo : 0
+    const target = Math.max(best, interestTarget(a.ent))
     a.interest += speed(s, target) * dt
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floor, 100)
@@ -729,7 +732,7 @@ export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * 
  */
 function leaveInSilence(s: GameState, dt: number): void {
   const a = s.audience
-  const over = dayOne(s) || s.audience.inputs.held ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
+  const over = dayOne(s) || s.audience.inputs.held || coveredFor(s) ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
   if (over <= 0) {
     a.silenceLoss = 0
     return
@@ -841,7 +844,11 @@ export function openMoment(
   a.today.moments++
   const { kind, valence, size, source, about } = m
   const more = { ...(source && { source }), ...(about && { about }) }
-  if (!a.today.clip || size > a.today.clip.size) a.today.clip = { kind, size, sec: s.clock.sec, expr: s.senses.expr, ...more }
+  const worth = size + (T.clip[kind] ?? 0), was = a.today.clip
+  if (!was || worth >= (was.worth ?? was.size)) {
+    const { playtest } = s.build
+    a.today.clip = { kind, size, worth, sec: s.clock.sec, expr: s.senses.expr, ...more, ...(source === 'roblox' && playtest && { tier: playtest.tier }) }
+  }
   emit(s, { type: 'audience/moment', id, kind, valence, size, ...more, ...(m.n !== undefined && { n: m.n }) })
   return true
 }

@@ -9,6 +9,7 @@ import {
   end,
   goalStamps,
   moment,
+  mayLeave,
   reportable,
   setStampable,
   toast,
@@ -46,7 +47,7 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
   return bugs.filter((b) => features.includes(BUGS[b].feature))
 }
 
-export { bugsOnScreen, reportable }
+export { bugsOnScreen, mayLeave, reportable }
 
 /** The most seconds the autopilot's playtest of this tier takes: its packing and its cap. */
 export function longestTest(tier: Tier): number {

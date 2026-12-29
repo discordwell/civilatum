@@ -60,15 +60,15 @@ const sleeper: Actor<SleeperMe> = {
     draws(me, s, p, flow)
     if (me.into) within(me, s, w, p)
   },
-  // From wherever on the road one sees its face.
-  hears: 42,
+  // From wherever on the road one sees its face: whoever tries it once from the gate and nothing happens does not try again.
+  hears: 135,
   heard(me, s) {
     const p = local(s.ride.at)
     if (me.into && p[0] < 13) {
       me.tickle ||= s.tick
       return
     }
-    if (s.tick - me.heard < T.eye * 60) return
+    if (me.heard && s.tick - me.heard < T.eye * 60) return
     me.heard = s.tick
     say(s, 'storm-looks', 3, atIn(f0, [16, 14, 5]), 1)
   },
@@ -94,8 +94,10 @@ const sleeper: Actor<SleeperMe> = {
     const since = (st.tick - me.sneezed) * DT
     const blown = since >= 0 && since < 0.5 ? 1 - since / 0.5 : 0
     const twitch = tickled ? Math.sin(st.tick * 0.8) * 0.06 : 0
+    // All of it starts when it wakes: from its side one does not see its eye.
+    const woke = (st.tick - me.heard) * DT, starts = me.heard && woke < 1.4 ? 0.9 * Math.min(1, woke / 0.12) * Math.exp(-woke * 2.6) * (0.75 + 0.25 * Math.cos(woke * 26)) : 0
     const pose: StormPose = {
-      full: tickled ? 0.6 + tickled * 0.8 + twitch : blown ? -0.8 * blown : full, open: [me.eye, tickled ? 0 : 0], look: toHim(st), mouth: 1 - blown * 0.1,
+      full: tickled ? 0.6 + tickled * 0.8 + twitch : blown ? -0.8 * blown : full + starts, open: [me.eye, tickled ? 0 : 0], look: toHim(st), mouth: 1 - blown * 0.1,
       brow: tickled ? tickled : me.eye * 0.7 + (blown ? -1 : 0), bubble: me.bubble,
     }
     const eye = local(shot.at)
@@ -262,7 +264,7 @@ export function theStorm(site: Site): void {
     return { at: atIn(f0, [back, high * 0.72, aside]), aim: atIn(f0, [x - 1.6, y + 0.35, z * 0.75 - 0.6]), up: [0, 1, 0], wide: 1.02 }
   } })
   // It looks down at whoever has squeaked, and he looks up.
-  site.lens({ id: 'exit.looks', at: STORM.at, half: [60, 24, 60], blend: 0.5, eye(s, shape, own) {
+  site.lens({ id: 'exit.looks', at: STORM.at, half: [150, 40, 150], blend: 0.5, eye(s, shape, own) {
     const me = s.cast.storm as SleeperMe | undefined
     if (!me?.heard || me.into || me.tickle || s.fall || s.tick - me.heard > T.eye * 60 || local(s.ride.at)[0] < IN) return null
     return glance(own, shape, s.ride.at, atIn(f0, EYE), BIG)

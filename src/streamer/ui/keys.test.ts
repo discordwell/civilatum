@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 import { MAILS } from '../content/mail'
 import { Controls } from '../deadwatch/controls'
 import { createGame, dispatch, step } from '../sim/core'
+import { fixtureState } from '../sim/fixtures'
 import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
 import { PANE_KINDS, addPane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
@@ -193,4 +194,41 @@ it('plays a new build from its title: with any key at the one that says so, with
   const s = titled(1, 'gacha')
   s.build.arrival!.at = s.clock.sec - 0.2
   expect(plays(press('x', 'KeyX'), s), 'a key that was meant for the machine').toBe(false)
+})
+
+// Three newcomers of three pressed on the very moment a card changed under their hand, and answered what they had not read (2026-12-29).
+it('a question of Claude\'s takes no answer in the moment it comes up, and 3 only where it has the third button', () => {
+  const s = fixtureState('agents')
+  const t = s.agents.terminals.find((x) => x.job)!
+  const press = (key: string) => terminalKey({ key, code: `Digit${key}` }, s, t.id, 'mash')
+  const ask = (since: number, third: boolean): void => {
+    t.job!.pass.ask = { at: 0, command: 'x', risky: false, state: 'asking', waited: 0, since, third }
+  }
+  ask(s.clock.sec, true)
+  for (const key of '123') expect(press(key)).toEqual([])
+  ask(s.clock.sec - 1, true)
+  expect(press('3')).toContainEqual({ type: 'agents/answer', term: t.id, allow: true, always: true })
+  ask(s.clock.sec - 1, false)
+  expect(press('3')).toBeNull()
+})
+
+// Regression (a newcomer, 2026-12-29): out of a fight he said Yes to Claude; the keys stayed on the card, and he wrote "finish the" while he was eaten.
+it('gives the keys back to the game they came from once Claude has his answer', () => {
+  const s = fixtureState('agents')
+  dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+  const one: KeyPress = { key: '1', code: 'Digit1' }
+  const t = s.agents.terminals.find((x) => x.job)!
+  const pane = `term:${t.id}` as const
+  t.job!.pass.ask = { state: 'asking', waited: 0 } as NonNullable<typeof t.job>['pass']['ask']
+  dispatch(s, { type: 'desk/focus', pane })
+  t.prompt.at = 0
+  expect(terminalKey(one, s, t.id, 'mash')).toContainEqual({ type: 'desk/focus', pane: 'deadwatch' })
+  // In the middle of a prompt he is here to write.
+  t.prompt.at = 5
+  expect(terminalKey(one, s, t.id, 'mash')).not.toContainEqual({ type: 'desk/focus', pane: 'deadwatch' })
+  // And whoever came from chat stays.
+  dispatch(s, { type: 'desk/focus', pane: 'chat' })
+  dispatch(s, { type: 'desk/focus', pane })
+  t.prompt.at = 0
+  expect(terminalKey(one, s, t.id, 'mash')).toHaveLength(1)
 })
