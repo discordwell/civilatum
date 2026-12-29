@@ -7,7 +7,7 @@
 .rally-time { left: 2.6cqw; top: calc(3cqh + var(--h) * 2.15); display: flex; align-items: center; gap: calc(var(--h) * 0.7); background: #fff5d7; transform: rotate(0.7deg) }
 .rally-place { position: absolute; right: 2.4cqw; top: 3cqh; display: flex; align-items: flex-start; filter: drop-shadow(0 3px 0 rgb(16 30 74 / 0.35)); transform-origin: 100% 0; animation: rally-pop 0.32s cubic-bezier(0.2, 1.9, 0.5, 1) }
 @keyframes rally-pop { from { transform: scale(1.45) rotate(-5deg) } }
-.rally-back { position: absolute; left: 50%; top: 26%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
+.rally-back { position: absolute; left: 50%; top: 18%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
   clip-path: polygon(1% 0, 100% 2%, 98.6% 30%, 99.8% 62%, 98.8% 100%, 0 98%, 1.2% 66%, 0.2% 32%) }
 .rally-keys { position: absolute; left: max(36cqw, var(--face-l, 0px) + 24cqw); bottom: max(7cqh, var(--floor, 0px) + 10px); display: flex; gap: calc(var(--h) * 0.8); translate: -50% 0 }
 .rally-keys kbd { padding: calc(var(--h) * 0.55) calc(var(--h) * 0.75) calc(var(--h) * 0.1); background: #fff5d7; border: calc(var(--h) * 0.14) solid #302035; border-bottom-width: calc(var(--h) * 0.42);

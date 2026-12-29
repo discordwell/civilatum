@@ -353,6 +353,15 @@
   font-size: var(--t20);
   color: var(--sm-text-2);
 }
+/* "C… Needs $6,480" was no name (a newcomer, 2026-12-29): in a narrow card the sum is small, and the name goes down with it. */
+@container (max-width: 240px) {
+  .sm-place .job em.held {
+    font-size: max(12px, var(--t14));
+  }
+  .sm-place .job:has(em.held) b {
+    font-size: max(12px, min(1em, calc((100cqi - 138px) / (var(--n, 8) * 0.56))));
+  }
+}
 .sm-place .job em.ok {
   color: var(--sm-good);
 }
