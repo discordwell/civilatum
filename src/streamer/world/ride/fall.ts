@@ -8,6 +8,7 @@ import { newWheel } from './state'
 import { DT, SEA, clamp, wrap } from './tuning'
 import { about, along, between, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
 import { flowAt, waterAt } from './water'
+import { caught, flying } from './fling'
 
 // Falling is the show. He and the cheese part: it rolls on alone, leans over in a bend of its own, falls and spins down like
 // a coin; he flies, bounces, lies there, sits up, runs after it, heaves it up and hops on. A plain fall takes two seconds.
@@ -25,16 +26,16 @@ const T = {
   dips: 0.45,
   round: 0.42,
   /** Seconds he lies there before he sits up, and sits there before he runs. */
-  lies: 0.2,
-  sits: 0.42,
+  lies: 0.14,
+  sits: 0.32,
   /** He runs so fast, or faster, so that he is never longer than `most` seconds on the way. */
   run: 6.5,
   swim: 4,
   most: 1.1,
-  heave: 0.3,
-  hop: 0.24,
+  heave: 0.26,
+  hop: 0.2,
   /** The coin: seconds it spins, and how it leans when that begins. */
-  coin: 0.85,
+  coin: 0.78,
   begins: 1.12,
   /** It comes to him by itself when it is this far away, or this much higher or lower. */
   far: 16,
@@ -94,6 +95,8 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   const r = s.ride
   if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
   const t = (s.tick - f.tick) * DT
+  if (f.shot) return flying(s, r, f)
+  if (f.caught && s.tick < f.up) return caught(s, r, f)
   // Off a cliff he hangs there first, and looks at you.
   const hangs = f.kind === 'drop' && t < 0.3
   if (s.tick < f.up) {
@@ -143,7 +146,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     const turn: V3 = [(c.n[1] * flat[2] - c.n[2] * flat[1]) / T.round, (c.n[2] * flat[0] - c.n[0] * flat[2]) / T.round,
       (c.n[0] * flat[1] - c.n[1] * flat[0]) / T.round]
     spin = at3(mul(spin, 0.55), turn, 0.45)
-    if (c.n[1] > 0.6 && Math.hypot(...v) < 1.6 && s.tick - f.tick > 20) rests(s, f)
+    if (c.n[1] > 0.6 && Math.hypot(...v) < 2 && s.tick - f.tick > 20) rests(s, f)
     break
   }
   f.him = { at, q: spun(m.q, spin, DT), v, w: spin }
