@@ -333,22 +333,3 @@
   .gg[data-idle='true'] .gg-spin::after { animation: none; }
   .gg-banner { animation-name: gg-in; }
 }
-
-/* ---------- left or right (duel/) ---------- */
-/* The two keys stand where the hand is needed: beside his face, for as long as they are news. */
-.gg-arrow {
-  position: absolute;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  width: 1.75em;
-  height: 1.6em;
-  border-radius: 0.32em;
-  font-family: inherit;
-  font-weight: 800;
-  line-height: 1;
-  color: #2a1400;
-  background: linear-gradient(#fffdf2, #ffe08a);
-  box-shadow: 0 0.18em 0 #b8611c, 0 0 0 0.09em #4a0f2c, 0 0.5em 1em -0.2em rgba(255, 190, 90, 0.7);
-  pointer-events: none;
-}

@@ -42,3 +42,26 @@ it('no lesson comes while he fights a wave, one comes after each, and none while
 it('somebody who hits nothing is taught as well', () => {
   expect(fight(dayOneAtDeadwatch(), 'play', 50)).toBe('face')
 })
+
+/** He calls the next ball, right or wrong, so many seconds after the last one was down; returns the second that this one is. */
+function callBall(s: GameState, right: boolean, waits = 1.4): number {
+  for (let t = 0; t < waits; t += TICK_SEC) step(s, TICK_SEC)
+  const { side } = s.gacha.machine.tell
+  dispatch(s, { type: 'gacha/call', side: right ? side : side > 0 ? -1 : 1 })
+  while (s.gacha.machine.balls.length > 0) step(s, TICK_SEC)
+  return s.clock.sec
+}
+
+// Regression (a tester, 2026-12-29): he lost at five in a row, and 0.8 s later the lesson lay over Gamblor's laugh and the falling number.
+it('a run against Gamblor that has just broken is looked at for three seconds before the next lesson', () => {
+  for (const waits of [1.4, 1.9, 2.4]) {
+    const s = createGame(2)
+    dispatch(s, { type: 'clock/goLive' })
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    for (let i = 0; i < 9; i++) callBall(s, i > 3, waits)
+    expect(s.gacha.duel.run).toBe(5)
+    const broke = callBall(s, false, waits)
+    while (lessonOf(s) !== 'face') step(s, TICK_SEC)
+    expect(s.clock.sec - broke).toBeGreaterThan(3)
+  }
+})

@@ -161,6 +161,11 @@ export function called(o: Out, t: number, side: number): void {
   noise(o, { t, a: 0.03, d: 0.16, peak: 0.05, bp: 900, bpTo: 3200, q: 1, pan: side * 0.5 })
 }
 
+/** Called while the last one is still at the top: a key that does not go down. */
+export function notYet(o: Out, t: number): void {
+  tone(o, { t, f: 190, to: 150, glide: 0.04, type: 'triangle', a: 0.002, d: 0.06, peak: 0.07, lp: 700 })
+}
+
 /** Sunglasses land on his nose. */
 export function shades(o: Out, t: number): void {
   noise(o, { t, a: 0.12, d: 0.12, peak: 0.05, bp: 3000, bpTo: 900, q: 1.2 })

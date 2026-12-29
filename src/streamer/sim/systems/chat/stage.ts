@@ -37,6 +37,7 @@ import { endingOn } from '../build'
 import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
+import { gripped } from '../gacha/duel'
 import type { Visit } from '../guests/types'
 import { computerOff } from '../happening/off'
 import { gameWaits, handsOnGame } from '../senses'
@@ -167,7 +168,7 @@ function theEnd({ beat, at }: { beat: EndBeat; at: number }): Stage | null {
 const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
 
 export const stageOf = (s: GameState): Stage | null =>
-  computerOff(s) ? written(s) : (loudest(s) ?? (s.happening.on ? written(s) : held(s)))
+  computerOff(s) ? written(s) : (loudest(s) ?? (s.happening.on && !gripped(s) ? written(s) : held(s)))
 
 /** What nothing else may talk over: his game coming out, a name day 1 waits for, a guest, a win, a light. */
 export function loudest(s: GameState): Stage | null {

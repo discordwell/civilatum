@@ -9,6 +9,17 @@ export const GUISES = ['himself', 'moustache', 'wig', 'bag'] as const
 export type Guise = (typeof GUISES)[number]
 export const guiseOf = (closed: number): Guise => GUISES[Math.min(closed, GUISES.length - 1)]!
 
+/** The sign over him. Under new management somebody has had to letter it again. */
+export const SIGN: Record<Guise, readonly [string, string]> = {
+  himself: ['Gacha', 'Gamblor'],
+  moustache: ['Gacha', 'Gomblor'],
+  wig: ['Gacha', 'Gamblora'],
+  bag: ['Somebody', 'Else'],
+}
+
+/** How far over his middle he reaches with it on. */
+export const TALL: Record<Guise, number> = { himself: 1, moustache: 1, wig: 1.18, bag: 1.27 }
+
 export interface Dress {
   /** 0 off and above him, 1 on his nose. */
   shades: number
@@ -41,10 +52,13 @@ export function stepDress(d: Dress, o: { run: number; waits: boolean; guise: Gui
   d.guise = o.guise
 }
 
+/** Who he says he is, over whatever face he makes. */
+export const wearGuise = (c: CanvasRenderingContext2D, guise: Guise, hop: number, t: number): void => void (guise !== 'himself' && wear[guise](c, { hop, t }))
+
 /** Over his face, in his own units. `hop`: how fast he goes up or down, -1 to 1. */
 export function overFace(c: CanvasRenderingContext2D, d: Dress, o: { shown: Shown | null; hop: number; now: number; t: number }): void {
   const { shown, hop, t } = o
-  if (d.guise !== 'himself') wear[d.guise](c, { hop, t })
+  wearGuise(c, d.guise, hop, t)
   if (d.sweat > 0.02) wear.sweat(c, { much: Math.min(1, d.sweat), t })
   if (d.shades > 0.02) wear.shades(c, { on: d.shades, glint: d.shades > 0.95 ? (shown?.way ?? 0) : 0, flash: shown?.much ?? 0, t })
   const wiped = (o.now - d.wipedAt) / WIPE_SEC
@@ -55,6 +69,8 @@ export function overFace(c: CanvasRenderingContext2D, d: Dress, o: { shown: Show
 export function fromBehind(c: CanvasRenderingContext2D, d: Dress, o: { shown: Shown | null; hop: number; t: number }): void {
   const { shown, hop, t } = o
   const there = d.turn > 0.98
-  wear.back(c, { point: there ? (shown?.way ?? 0) : 0, out: shown?.much ?? 0, crossed: shown?.lies ?? false, t })
-  if (d.guise === 'wig' || d.guise === 'bag') wear[d.guise](c, { hop, t })
+  if (d.guise !== 'himself') wear[d.guise](c, { hop, t, behind: true })
+  // Nothing of his has lost its price, but the bag was free.
+  if (d.guise !== 'bag') wear.sticker(c, { t })
+  wear.hands(c, { point: there ? (shown?.way ?? 0) : 0, out: shown?.much ?? 0, crossed: shown?.lies ?? false, t })
 }
