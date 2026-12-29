@@ -53,7 +53,7 @@ const plain = (s: Sink, model: number): void => {
 }
 const CHAIRS: readonly Prop[] = [0, 1].map((m) => ({ id: `coast-chair-${m}`, draw: (s: Sink) => chair(s, m), far: (s: Sink) => plain(s, m), seen: 260 }))
 
-interface Hotel { /** Which chair has him, since when. */ i: number; since: number; tick: number; /** When each of the flat ones last threw him. */ sprung: number[]; last: number }
+interface Hotel { /** Which chair has him, since when. */ i: number; since: number; tick: number; /** When each of the flat ones last threw him. */ sprung: number[]; last: number; /** When he whistles next, 0 for not at all. */ whistle: number }
 interface Seat { at: V3; model: number }
 
 export function hotel(site: Site): (s: State, out: Bird[]) => void {
@@ -73,10 +73,16 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
 
   const actor: Actor<Hotel> = {
     id: ID, at: [46, 1, LANE], wakes: 100, seen: 330,
-    begin: () => ({ i: -1, since: 0, tick: 0, sprung: FLAT.map(() => -999), last: 0 }),
+    begin: () => ({ i: -1, since: 0, tick: 0, sprung: FLAT.map(() => -999), last: 0, whistle: 0 }),
     step(me, s) {
       me.tick = s.tick
       const r = s.ride
+      // Everything is under control: whoever fell into the sea hears it four seconds later.
+      if (!me.whistle && s.moments.some((m) => m.tick === s.tick && m.kind === 'splash')) me.whistle = s.tick + 240
+      if (me.whistle && s.tick >= me.whistle) {
+        me.whistle = 0
+        say(s, 'whistle', 2, [STAND.x, 9, STAND.z])
+      }
       if (s.held === ID) return squeeze(me, s, r)
       if (s.held || s.fall || s.rail || r.kind !== 'wheel') return
       if (s.tick - me.last > 45 && r.at[1] < 4) for (const [i, { at }] of seats.entries()) {
@@ -108,6 +114,9 @@ export function hotel(site: Site): (s: State, out: Bird[]) => void {
         r.help = 60
         say(s, 'boing', 3, [x, y, LANE], 0.4 + i * 0.12, String(72 + [0, 2, 4, 7, 9, 12][i]!))
       })
+    },
+    heard(me, s) {
+      me.whistle = s.tick + 20
     },
     body: (me): Body[] => flats.map(({ x, y }, i) => ({ shape: 'box', f: turned([x, y + 0.31 - dip(me, i) * 0.25, LANE], 0), half: [1.7, 0.05, 1.15], floor: 'cloth' })),
     draw(me, sink) {
