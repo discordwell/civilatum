@@ -7,7 +7,7 @@ import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
-import { faceBox, faceCut, slots } from '../../desk/stream'
+import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
@@ -43,7 +43,7 @@ const LONG_ANSWER = 40
 function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: boolean }) {
   const name = fillChannel(who.from, channel())
   return (
-    <span className={`sm-qa-q${back ? ' back' : ''}`} data-lies>
+    <span className={`sm-qa-q${back ? ' back' : ''}`}>
       <span>
         <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
           {name}
@@ -72,13 +72,13 @@ function toTheSide(s: GameState): boolean {
 function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at}><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
   if (!e) return null
   const who = s.lights.on ? null : e.asker
   return (
-    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
+    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer data-cover>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
-      <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`} data-lies>
+      <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
         {e.says.slice(0, e.upto)}
         <i>{e.says.slice(e.upto)}</i>
       </span>
@@ -122,7 +122,7 @@ export function FaceOut({ s }: { s: GameState }) {
   const now = faceNow(s)
   return (
     <>
-      <YouFace className="sm-face" cut pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
+      <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
     </>
   )

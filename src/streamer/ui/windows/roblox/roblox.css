@@ -338,10 +338,11 @@
     transform: translateX(5px);
   }
 }
-/* Where he rolls over your face, the way ahead of him is where the keys of the climb are (builds/MouseView.tsx); under a light
-   your face grows, and the face chat wants stands there. They go down to B. */
+/* The keys of the climb go down to B where something else stands in their corner: under a light your face grows, and the face
+   chat wants stands over it; and where he rolls over your face the height is there, and the way ahead under it. While he
+   stands and all of the Heap is in the picture they are in the sky. */
 .rb-game.grown .bv .bv-keys,
-.rb-game .bv .bv-keys.low {
+.rb-game .bv:has(.roll-view.over:not(.far)) .bv-keys {
   top: auto;
   right: auto;
   bottom: calc(76px + var(--face-up, 0px));
@@ -429,7 +430,12 @@
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
+}
+/* It stands where the height of the mouse stood (BuildView.css), and that is on the right where he is under it on the left. */
+.rb-game:has(.roll-view.over) .rb-count {
+  left: auto;
+  right: 2.5%;
 }
 .rb-count b {
   display: inline-block;

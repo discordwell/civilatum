@@ -98,11 +98,19 @@ function leave(s: State, thunk: boolean) {
   s.charge = 0
   // Thrown back by something and still pushing: the jump goes at it, whenever it comes.
   if (s.tick - s.stopped < 120 && s.still === 0) s.speed = Math.max(s.speed, T.carry.from)
-  // The third time at a gap he jumps as high as it takes, however short he crouched.
+  // On the thunk, or the third time at a gap, he jumps as high as it takes, however short he crouched: over it, and on the thunk
+  // onto the rail where there is one. Nobody hears THUNK and falls short.
   const { gap, times } = missed(s, T.again)
-  if (gap && times >= 2) {
-    const time = (gap.to + 0.4 - s.x) / Math.max(s.speed, T.carry.from)
-    s.vy = Math.max(s.vy, Math.min((floor(c, gap.to) - s.height) / time + (weight(s) * time) / 2, (T.full + T.thunk) * slow(s)))
+  if (gap && (thunk || times >= 2)) {
+    const rail = thunk && c.things.find((t) => t.kind === 'rail' && t.x > gap.from && t.x < gap.to)
+    const [to, up] = rail ? [rail.x + 0.4, ground(c, rail.x) + rail.tops![0][1]] : [gap.to + 0.4, floor(c, gap.to)]
+    const time = (to - s.x) / Math.max(s.speed, T.carry.from)
+    s.vy = Math.max(s.vy, Math.min((up - s.height) / time + (weight(s) * time) / 2, (T.full + T.thunk) * slow(s)))
+    // Higher than the best jump he cannot go: over a wide one the thunk takes him as fast as if he had come running. The river
+    // is wider than that, and has a wagon.
+    const flies = (s.vy + Math.sqrt(Math.max(0, s.vy ** 2 + 2 * weight(s) * (s.height - up)))) / weight(s)
+    const takes = (to - s.x) / flies
+    if (thunk && takes < T.run * slow(s)) s.speed = Math.max(s.speed, takes)
   }
   if (!thunk) return
   s.thunkJumps++

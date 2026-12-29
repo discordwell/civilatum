@@ -1,7 +1,7 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
 import { atIn, FLOATS, Sink, turned, within, type V3 } from '../deadwatch/ending/mesh'
-import { along, BEHIND, missed, passes } from './arcs'
+import { along, BEHIND, missed, passes, water } from './arcs'
 import { BUGS } from './bugs'
 import { camera, onPicture } from './camera'
 import { cheese, spin } from './cheese'
@@ -10,8 +10,12 @@ import { startAt, step } from './engine'
 import { begin } from './fall'
 import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
+import { spread, TALL } from './letters'
+import { wrap } from './math'
 import { perch, point, spotAt } from './model'
 import { headOf } from './mouse'
+import { asksOver } from './places'
+import { speaker } from './said'
 import { tumbling } from './tumble'
 import { FEEL, PACE } from './tuning'
 
@@ -44,6 +48,24 @@ it('nobody who has not understood the jump stays at a gap', () => {
       expect(tries, `${course} at ${gap.from}, tap ${tap}`).toBeLessThanOrEqual(3)
     }
   }
+})
+
+// THUNK, arms up, a trail of stars, and half a second later he was short of the road's gap: he had only tapped Space (2026-12-28).
+it('nobody hears THUNK at a gap and falls short of it', () => {
+  let thunks = 0
+  for (const course of ['test', 'full'] as const) {
+    const c = courseOf({ course })
+    for (const gap of c.gaps) for (const crouch of [0.05, 0.3, 0.6]) for (const back of [2, 5, 9]) {
+      const s = startAt({ seed: 3, course }, gap.from - 1.3 - back)
+      while (!s.fall && s.x < gap.to + 0.5) {
+        const left = gap.from - 1.3 - s.x
+        step(s, { drive: 1, jump: left > 0 && left < crouch * s.speed, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+      }
+      thunks += s.thunkJumps
+      expect({ course, at: gap.from, crouch, short: s.thunkJumps > 0 && !!s.fall }).toEqual({ course, at: gap.from, crouch, short: false })
+    }
+  }
+  expect(thunks).toBeGreaterThan(40)
 })
 
 // Leaning into the parked car in the air put him inside it, and he fell through the road for ever (2026-12-28).
@@ -157,6 +179,18 @@ it('your face leaves him 10 m of the way ahead on half the stream', () => {
       expect({ x, ahead, seen, behind }).toEqual({ x, ahead, seen: true, behind: false })
     }
   }
+})
+
+// SPLASH stood over the planks, and was heard, half a second before he was in the river (2026-12-28).
+it('he splashes as he goes into the water, not as he misses the wagon', () => {
+  const s = Object.assign(startAt({ seed: 5 }, 56.2), { speed: 2.2 })
+  const splash = () => s.moments.some((m) => m.kind === 'splash')
+  for (let i = 0; i < 300 && !splash(); i++) step(s)
+  const f = s.fall!
+  expect(splash()).toBe(true)
+  const over = along(f.mouse, f.time).up - water(courseOf(s), f.from)
+  expect(over).toBeLessThan(0)
+  expect(over).toBeGreaterThan(-1.5)
 })
 
 // Upside down he hung behind your face on half the stream, wheel and all, and was out of the picture on two thirds (2026-12-28).
@@ -337,4 +371,39 @@ it('the cheese is never in the wagon in the river', () => {
     }
     expect(s.fall.by).toBe('ox')
   }
+})
+
+// AGAIN found its place while he still sat on the road, and he jumped up into it: it lay over his helmet until he was on his wheel
+// again. THUNK popped up over half his cheese (2026-12-28).
+it('no word stands over him, however he is thrown about', () => {
+  const h = 593
+  const said = new Set<string>()
+  for (const [w, left] of [[1054, 830], [703, 0], [527, 0], [527, 303]]) for (const [x, kind, lean] of [[171.5, 'drop', 0], [215, 'well', 0], [253, 'well', 1],
+    [57.5, 'slip', 0], [110, 'slip', -1], [97, null, 0], [147.3, null, 0]] as const) {
+    const s = Object.assign(startAt({ seed: 5 }, x), { lean, speed: PACE })
+    const c = courseOf(s)
+    const face = { x: left, y: 316, w: 224, h: 277 }
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const room = { w, h, face, asks: asksOver(face), written: () => [] }
+    const [eye, speak] = [camera(), speaker()]
+    if (kind) begin(s, kind, kind === 'slip' && !lean ? 'ox' : undefined)
+    for (let i = 0; i < 380; i++) {
+      // Space comes up just before the thunk.
+      step(s, { drive: 1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0, jump: i < 60 && wrap(s.angle) < -0.4 })
+      const shot = eye(s, w, h, look)
+      fitPicture(shot, s, w / h, look)
+      const { word, number } = speak(s, shot, room, look)
+      const foot = s.fall && tumbling(s, s.fall).foot
+      for (const up of [0.5, 1, 1.7]) {
+        const p = onPicture(shot, foot ? atIn(foot, [0, up, 0]) : point(c, s.x, s.height + 2 + up, s.z))
+        for (const k of [word, number]) {
+          if (!k || k.opacity < 0.5) continue
+          said.add(k.text.replace(/\d+/, ''))
+          const [far, off] = [Math.abs(p.left * w - k.x) / (spread(k.text) * k.px * k.size), Math.abs(p.top * h - k.y) / (TALL * k.px * k.size)]
+          expect(Math.max(far, off), `${k.text} from ${x} on ${w}, face at ${left}, tick ${i}`).toBeGreaterThan(0.4)
+        }
+      }
+    }
+  }
+  expect([...said].sort()).toEqual(expect.arrayContaining(['AGAIN', 'BOING', 'HONK', 'SPLASH', 'THUNK', '−']))
 })

@@ -6,7 +6,7 @@ import { free, IDLE, locked, openTitle, wake } from '../roll/menu'
 import type { Bug, Input, Moment, Shot } from '../roll/types'
 import { MOUSE_SWITCH } from './bugs'
 import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTest, reachGoal } from './core'
-import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
+import type { BugId, EndReason, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
 
 // The mouse on its cheese as a playtest: the thin layer between the toy (src/streamer/roll/) and the stream. It starts
 // the build's course with the bugs that are on, tells the stream what happens in it and which bugs the picture shows,
@@ -52,7 +52,13 @@ export function stepClimb(s: MouseState, input: MouseInput, shot?: Shot): void {
     // little longer, so that the tune is over and he has looked at you before anybody stamps anything.
     s.closing = { tick: s.tick + Math.round((s.roll.pressed === null ? GOAL_LINGER : BUTTON_LINGER) / DT), why: 'goal', bug: null }
   }
-  if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) end(s, s.closing ? 'goal' : 'time')
+  if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) endClimb(s, s.closing ? 'goal' : 'time')
+}
+
+/** The playtest is over, and so is any menu that was up: nothing is left to resume. */
+export function endClimb(s: MouseState, why: EndReason): void {
+  s.roll.menu = null
+  end(s, why)
 }
 
 /** Tell the stream what the toy says happened. What is only to be heard (weight 1) is the toy's own. */

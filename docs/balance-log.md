@@ -20,6 +20,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing but the picture. The same people fall there as often as before.
 - **Measured** (`roll.check.ts`, 120 seeds, median and falls, before and after): beginner beta 49 s and 1.9, full 80 s and 4.3, both the same; average
   43 s and 0.6, 64 s and 1.1, both the same; a beginner who looks away 65 s and 4.1 (4.0), full 105 s and 7.4 (107 s and 7.8).
+
 ## 2026-12-28: Big Cheese, the big jump of the ramps is one
 
 - **What**: the first gap of the ramps, over the well, is 5.4 m (3.5: `roll/course.ts`), and the hill after it, its tilt and its jury
@@ -32,6 +33,17 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   (27) and 49 of the full one (40; the plan says every second). With each bug, each pair of them and at both ends of every
   slider all get up. Nothing changed: 1.6 m more at the second gap, cones on the ramps, steeper tilts there. A season
   (`streamer-season.ts`): best 6 6 6, expert 7 7 7, keys 8 8 8, person 9.0 days over 8 seeds (8.9), brute 11 12 11, weak 10 10 9.
+
+## 2026-12-29: Big Cheese, a THUNK is never short
+
+- **What**: a jump let go on the thunk at most 3 m before a gap goes as high as the gap takes, however short he crouched, and at the road's gap onto
+  the red rail (`leave` in `roll/engine.ts`; until now only from the third try on). The autopilot takes the thunk there only when it wants the rail
+  (`roll/bot.ts`), so that the road below is still seen.
+- **Why**: THUNK, arms up, stars, and then he fell short. Tried with Space held 0.03 to 0.6 s and let go on the thunk, 18 runs each: at the road's gap
+  18, 18, 14 and 2 fell, at the ramps' two gaps up to 11. Now none, with a giant, a cube and a shrinking cheese too.
+- **Expect**: a beginner who has found the thunk is on the rail at once. Nothing for who jumps off the beat.
+- **Measured** (`roll.check.ts`, 60 seeds, median and falls, full): beginner 79 s and 4.2 (before 79 and 4.2), average 64 s and 1.0 (64 and 1.1), the
+  autopilot 73 s and 2.4 (74 and 2.2), a drop or the well in 37 of its 100 climbs (45).
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap

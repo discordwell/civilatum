@@ -42,15 +42,17 @@ const REACH: Partial<Record<Catcher, number>> = { ox: 2.7, tyres: 2.3, spring: 3
 const short = (c: Course, f: Fall) => c.gaps.find((g) => f.from > g.from && f.from <= g.to)
 /** That was the river: he goes under, and the ox that stands there has him out again on its horns. */
 export const wet = (f: Fall) => f.by === 'ox' && f.from > RIVER.from
+/** When he goes into the river, and when he is out of it again. */
+export function dips(c: Course, f: Fall) {
+  const level = water(c, f.from)
+  let into = f.hang
+  while (into < f.hit && along(f.mouse, into).up + 0.5 > level) into += 1 / 60
+  let out = f.hit
+  while (out < f.leaves && along(f.mouse, out).up < level) out += 1 / 60
+  return { into, out }
+}
 /** He goes all the way down and Grandma is a moment too late. */
 export const missed = (f: Fall) => f.kind === 'well' && f.from > T.long
-/** When he goes under. */
-export function dives(c: Course, f: Fall) {
-  const level = water(c, f.from)
-  let t = f.hang
-  while (t < f.hit && along(f.mouse, t).up + 0.5 > level) t += 1 / 60
-  return t
-}
 /** When he goes by her. */
 export function passes(f: Fall) {
   const top = f.mouse[0].from[2] - 1.9

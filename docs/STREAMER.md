@@ -256,8 +256,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
   a log writes round it and round what you say over it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout, a build its
   buttons, and the mouse rolls beside it. A game with a third of the stream has no room to give, so the face is on the other
-  side then. With nobody in front of the camera, words and readouts take the corner back. What chat gets from a source
-  goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
+  side then. With nobody in front of the camera, words and readouts take the corner back; the mouse stays where he rolls.
+  What chat gets from a source goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
@@ -340,9 +340,10 @@ midnight opens the next stream. A Deadwatch match stands still behind it.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug: a red chip beside the button counts them, the button itself says when there is
-nothing broken, and nothing covers the game. On the cheese the height and the keys you have not used yet stand over the picture, and the clock for the test's last 15 seconds. What
-happens is written where it happens, in the logo's letters, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
-how deep he falls counts beside him while he does. Words report one
+nothing broken, and nothing covers the game. On the cheese the height and the keys you have not used yet stand over the
+picture, and the clock for the test's last 15 seconds. What happens is written close to where it happens, in the logo's
+letters, clear of him and of all else that is written there, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
+how deep he falls counts beside him while he does. A fall that costs him a whole game says AGAIN as he sits. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
@@ -381,11 +382,12 @@ car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answ
 the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
 
 Big Cheese 1.0 opens on its title, the whole Heap, until you press anything. P is its pause: Resume, From the bottom, Sound,
-by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk; Esc still ends the test.
+by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk, and keep clear of your face,
+a grown one too, and of what viewers ask over it; Esc still ends the test.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
-jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
-held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
+jumps, much further as the missing wedge comes round: on that thunk over any gap, however short he crouched, and at the
+road's up onto the red rail. It wobbles before it falls, so you can save it, and with no key held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
 storm, and a tower of boards. A fall is no end: he looks at you, goes, and something silly throws him back up (the ox, a
 stack of tyres, a spring, a mattress, an umbrella, Grandma in her deck chair; inwards it is the junk), and his cheese
@@ -790,7 +792,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
-| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
+| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words (`said.ts`, and `foresee.ts` for where he will be meanwhile), the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
