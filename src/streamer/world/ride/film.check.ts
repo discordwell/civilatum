@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START] [RIDE] [x,y,z,x,y,z of an eye that stands still]
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks.
@@ -7,9 +7,11 @@ import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
-import { rider } from '../land/stroll'
+import { lens } from '../land/lens'
+import { live as moving } from '../land/stage'
 import { MAPS } from '../maps'
 import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import { carCam, carEye } from './careye'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 
@@ -154,7 +156,9 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
 const jobs = process.argv.slice(2).join(' ').split(' + ')
 const worlds = new Map<string, { w: World; still: Sink[] }>()
 for (const job of jobs) {
-  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
+  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel', from] = job.split(' ')
+  const cam = carCam()
+  const [ax, ay, az, bx, by, bz] = (from ?? '').split(',').map(Number)
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
@@ -168,13 +172,12 @@ for (const job of jobs) {
   const live = new Sink()
   plan.forEach((k, i) => {
     step(w, s, keysOf(k))
-    const eye = eyeOf(w, s, W / H)
+    const eye: Eye = from ? { at: [ax!, ay!, az!], aim: [bx!, by!, bz!], up: [0, 1, 0], wide: 0.8 } : s.ride.kind === 'car' ? carEye(w, s, cam) : eyeOf(w, s, W / H)
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
-    live.clear()
-    rider(live, s)
+    moving(live, w, s, lens(eye, W, H))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })
