@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { buildNow } from '../land/build'
+import { create, step } from '../ride'
 import type { LooseKind, Prop, Site } from '../types'
 import { board } from './boards'
 import { INK } from './hand'
 import { USUAL, type BoardKind } from './kinds'
 import { title, type TitleKind } from './title'
+import { street } from './yard'
 
 // What the places rely on when they set a board down: where it is measured from, and that all of it can be read.
 
@@ -55,5 +58,25 @@ describe('a title', () => {
     expect(rows).toBeGreaterThan(1)
     expect(wide).toBeLessThan(26.5)
     expect(high).toBeLessThan(10.2)
+  })
+
+  // Of cones there were once more than the pile has room for (ride/pile.ts), and all numbers of the run were none from then on; and the small ones of a
+  // long word were drawn up to 25 m only.
+  it('of very many cones is seen from where he starts, flies apart when he hits it, and he rolls on', () => {
+    const w = buildNow(street({ text: 'please do not feed the mouse because he has had enough cheese', kind: 'cones' }))
+    const s = create(w, { ride: 'wheel', seed: 1, at: w.spots.start })
+    const cones = w.loose.filter((l) => l.kind.id.startsWith('letter cone') && l.at[2] > w.spots.start.at[2] - 30)
+    expect(cones.length).toBeGreaterThan(300)
+    expect(cones[0].kind.seen).toBeGreaterThan(60)
+    for (let i = 0; i < 480; i++) step(w, s, { drive: 1 })
+    expect(s.loose.length).toBeGreaterThan(300)
+    expect(s.loose.every((l) => [...l.at, ...l.q, ...l.v].every(Number.isFinite))).toBe(true)
+    expect(s.ride.at[2]).toBeLessThan(w.spots.start.at[2] - 40)
+  })
+  it('goes even where he rolls through the gap between two of its words', () => {
+    const w = buildNow(street({ text: 'HAA AAH', kind: 'dots', wide: 80 }))
+    const s = create(w, { ride: 'wheel', seed: 1, at: w.spots.start })
+    for (let i = 0; i < 300; i++) step(w, s, { drive: 1 })
+    expect(s.moments.some((m) => m.kind === 'letter')).toBe(true)
   })
 })
