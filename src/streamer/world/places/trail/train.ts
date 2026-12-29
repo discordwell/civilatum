@@ -26,8 +26,8 @@ interface TrainMe { d: number; v: number; sag: number[]; sagV: number[]; on: num
   /** Ticks he has stood under the platform, and metres he then goes on before he stops again; and until when he stands there, for somebody who
    * has just got on. */
   halts: number; passes: number; stays: number
-  /** He goes as fast as the wagon he has left. */
-  given: boolean }
+  /** His speed is counted from the wagon: he has been on one, and has touched nothing else since. */
+  along: boolean }
 
 interface Track { at: Float32Array; n: number; long: number }
 const tracks = new WeakMap<World, Track>()
@@ -75,8 +75,8 @@ function stopOf(t: Track): number {
   }
   return d!
 }
-/** Somebody stands on the platform, not far from its end. */
-const PLATFORM = { from: HILL.z + 11, to: HILL.z + TRACK.rz - 0.8, wide: 1.9 } as const
+/** Somebody stands on the platform, not far from its end, or is just rolling off it. */
+const PLATFORM = { from: HILL.z + 11, to: HILL.z + TRACK.rz + 0.4, wide: 1.9 } as const
 const calls = (s: State): boolean => !s.fall && Math.abs(s.ride.at[0] - HILL.x) < PLATFORM.wide && s.ride.at[2] > PLATFORM.from && s.ride.at[2] < PLATFORM.to
   && s.ride.at[1] > HILL.high + 4
 
@@ -88,7 +88,7 @@ const framesAt = (w: World, d: number): Frame[] => {
 
 const actor: Actor<TrainMe> = {
   id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330,
-  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, halts: 0, passes: 0, stays: -1, f: [], given: false }),
+  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, halts: 0, passes: 0, stays: -1, f: [], along: false }),
   step(me, s, w) {
     // The ox stops for whoever stands before him. Not for long.
     const nose = me.f[0]
@@ -124,14 +124,9 @@ const actor: Actor<TrainMe> = {
       const [x, z] = [dx * f.x[0] + dz * f.x[2], dx * f.z[0] + dz * f.z[2]]
       if (Math.abs(x) < WAGON.long + 0.4 && Math.abs(z) < 1.7 && dy > 3.2 && dy < roofOf(me.sag[k]! * 0.8) + 0.5) me.on = k
     }
-    // Whoever jumps off a wagon goes on with it.
-    if (me.on >= 0 && r.air === 0) me.given = false
+    if (s.fall || (r.air === 0 && me.on < 0)) me.along = false
     if (me.on >= 0 && was < 0 && me.v < 1) me.stays = s.tick + CALLED.leaves
     if (me.on >= 0 && r.air === 0) hammock(s, me.f[me.on + 1]!)
-    if (was >= 0 && r.air && !s.fall && !me.given && me.f[was + 1]!.o[1] + 3 < r.at[1]) {
-      me.given = true
-      shove(s, me.f[was + 1]!, me.v)
-    }
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
@@ -153,13 +148,12 @@ const actor: Actor<TrainMe> = {
   hit(me, i, hard, s) {
     const k = Math.floor((i - 1) / 4)
     if (i < 1 || (i - 1) % 4 === 0 || s.ride.at[1] < me.f[k + 1]!.o[1] + 3) return
-    // The canvas takes him along, takes the fall, and gives half of it back.
+    // The canvas takes him along (from now on ride/ carries him), takes the fall, and gives half of it back.
     const f = me.f[k + 1]!
-    shove(s, f, -me.v)
-    me.given = false
+    if (!me.along) shove(s, f, -me.v)
+    me.along = true
     if (hard < 2.5) return aside(s, f, -0.7 * asideOf(s, f))
-    shove(s, f, me.v)
-    me.given = true
+    if (s.ride.kind === 'wheel') s.ride.carried = [f.x[0] * me.v, f.x[2] * me.v]
     me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
     s.ride.vy = Math.min(7, hard * 0.52)
     // Back to its middle, where the target is.
@@ -246,7 +240,7 @@ const beside: Lens = {
   id: 'trail.platform', at: [HILL.x, HILL.high + 6.6, HILL.z + 19], half: [8, 4.4, 10], blend: 1,
   eye(s) {
     const o = s.fall ? s.fall.him.at : s.ride.at
-    if (o[2] < PLATFORM.to - 3 && (Math.abs(o[0] - HILL.x) > 2.6 || o[1] < HILL.high + 3.6)) return null
+    if (o[2] < HILL.z + TRACK.rz - 3.8 && (Math.abs(o[0] - HILL.x) > 2.6 || o[1] < HILL.high + 3.6)) return null
     return { at: [o[0] - 7.4, o[1] + 5.6, o[2] - 9.4], aim: [o[0] + 1.6, o[1] - 0.6, o[2] + 4.6], up: [0, 1, 0], wide: 0.94 }
   },
 }
