@@ -244,16 +244,21 @@
   text-align: center;
   color: #6d675e;
 }
+/* A long day has twenty lines: they close up before the last of them is torn off (a newcomer, 2026-12-29). */
 .sm-slip ul {
+  flex: 0 1 auto;
+  min-height: 0;
   display: grid;
-  gap: calc(var(--row) * 0.05 + 12px);
-  padding: calc(var(--t14) * 1.6) 0;
+  grid-auto-rows: minmax(min-content, calc(1em + var(--row) * 0.05 + 12px));
+  align-items: center;
+  padding: calc(var(--t14) * 1.6 - 6px) 0;
   border-top: 1.5px dashed #c9c0b1;
 }
 .sm-slip p + ul {
   margin-top: calc(var(--t14) * 1.6);
 }
 .sm-slip li {
+  padding: 2px 0;
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -274,8 +279,8 @@
     padding-top: 40px;
   }
   .sm-slip ul {
-    gap: 9px;
-    padding: 12px 0;
+    grid-auto-rows: minmax(min-content, calc(1em + 9px));
+    padding: 8px 0;
   }
   .sm-slip p + ul {
     margin-top: 14px;
