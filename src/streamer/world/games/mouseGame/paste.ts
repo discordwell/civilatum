@@ -70,17 +70,16 @@ export const paste: Round = {
   },
   bot(r, s) {
     const at = s.ride.at
-    const left = r.greens.filter((g) => !g.faint)
-    const next = left.sort((a, b) => Math.hypot(a.at[0] - at[0], a.at[2] - at[2]) - Math.hypot(b.at[0] - at[0], b.at[2] - at[2]))[0]
+    // One after the other as they came, so that he does not waver between two.
+    const next = r.greens.find((g) => !g.faint)
     if (!next) return { to: [at[0], 0, at[2]] }
     const far = Math.hypot(next.at[0] - at[0], next.at[2] - at[2])
-    // Up there by its stairs: first to a point well before them, then in a line.
-    const foot = next.at[2] + 18
-    const lined = Math.abs(at[0] - next.at[0]) < 1.6 && at[2] > next.at[2] && at[2] < foot + 1 && Math.cos(s.ride.yaw - Math.PI / 2) > 0.5
-    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !lined) {
-      const off = Math.hypot(at[0] - next.at[0], at[2] - foot - 3)
-      // Round to the south of it first, whichever side he comes from.
-      return at[2] < foot ? { to: [next.at[0] + (at[0] < next.at[0] ? -9 : 9), 0, foot + 5] } : { to: [next.at[0], 0, foot + 0.5], slow: off < 6 }
+    // Up there by its stairs, which begin here: with room enough he swings onto their middle line, or first he goes south of them for a run-up.
+    const foot = next.at[2] + HALF + 7.8
+    const off = at[0] - next.at[0]
+    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !(Math.abs(off) < 1.7 && at[2] > next.at[2] && at[2] < foot)) {
+      if (at[2] > foot + 2 + Math.abs(off) * 1.3) return { to: [next.at[0], 0, at[2] - 5], slow: Math.abs(off) > 1 }
+      return { to: [next.at[0] + (at[2] < foot + 3 && Math.abs(off) < 10 ? Math.sign(off || 1) * 10 : 0), 0, foot + 17] }
     }
     return { to: next.at, slow: far < 9 }
   },
