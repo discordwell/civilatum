@@ -11,6 +11,8 @@ import type { Counted } from './still'
 const SIDE = 8, FINE = 88
 /** Metres under the sea at which nobody looks for the bottom any more. */
 const SUNK = 1.2
+/** How deep a hole is drawn: soil.ts leaves out all that is lower than a hundredth of it. */
+export const PIT = -4000
 
 interface Square { level: number; x: number; z: number; low: number; high: number; below: Square[] }
 
@@ -34,6 +36,7 @@ function squares(land: Land): Square[] {
     }
     for (let j = z; j <= Math.min(z + size, cells); j++) for (let i = x; i <= Math.min(x + size, cells); i++) {
       const y = land.y[j * land.side + i]!
+      if (Number.isNaN(y)) continue
       me.low = Math.min(me.low, y)
       me.high = Math.max(me.high, y)
     }
@@ -43,6 +46,19 @@ function squares(land: Land): Square[] {
   const out: Square[] = []
   for (let z = 0; z < cells; z += size) for (let x = 0; x < cells; x += size) out.push(cut(levels, x, z)!)
   return out
+}
+
+/** The heights without a NaN, which not every graphics chip survives: a hole as a pit without end, and filled up again. */
+function holed({ y, side }: Land): readonly [deep: Float32Array, whole: Float32Array] {
+  if (!y.some(Number.isNaN)) return [y, y]
+  const [deep, whole] = [y.slice(), y.slice()]
+  y.forEach((v, i) => {
+    if (!Number.isNaN(v)) return
+    deep[i] = PIT
+    const round = [i - 1, i + 1, i - side, i + side].map((k) => y[k] ?? 0).filter((k) => !Number.isNaN(k))
+    whole[i] = round.reduce((a, b) => a + b, 0) / (round.length || 1)
+  })
+  return [deep, whole]
 }
 
 export function ground(gl: GL, w: World) {
@@ -56,8 +72,10 @@ export function ground(gl: GL, w: World) {
   let wet = 0
 
   function* load(): Generator<void> {
-    const at = (i: number, j: number) => land.y[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
-    heights = grid(gl, 'r32f', side, side, land.y)
+    // A hole (NaN) goes down to where soil.ts leaves it out; the ground beside it does not know of it.
+    const [deep, whole] = holed(land)
+    const at = (i: number, j: number) => whole[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
+    heights = grid(gl, 'r32f', side, side, deep)
     const slope = new Float32Array(side * side * 4)
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {

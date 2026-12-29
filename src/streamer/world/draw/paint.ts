@@ -260,7 +260,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const set = k.style(style)
     const view = viewOf(eye, width / height)
     const shot = shotOf(eye, view, canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height)
-    const sky = weather(w, eye.at, style)
+    const sky = weather(w, eye.at, style, look.weather)
     const tiles = k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
