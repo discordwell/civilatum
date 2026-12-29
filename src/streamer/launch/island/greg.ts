@@ -37,9 +37,8 @@ export const backOf = (t: number): V3 => {
   return [o[0], o[1] + 1.72, o[2]]
 }
 
-/** Draws him, his cloud and the last cheese, and says where a hat would sit on him. */
+/** Draws him and his cloud, and says where a hat would sit on him. */
 export function greg(sink: Sink, t: number, shot: Shot): Frame | null {
-  left(sink, t)
   if (t < T.comes) return null
   if (!puff.n) cloud.draw(puff)
   const a = eyeRound(t), o = gregAt(t)
@@ -60,7 +59,7 @@ export function greg(sink: Sink, t: number, shot: Shot): Frame | null {
 }
 
 /** The cheese that nobody has: it lands beside the mouse and stands there. Then he sits on it. */
-function left(sink: Sink, t: number): void {
+export function left(sink: Sink, t: number): void {
   const since = t - T.cheese
   if (since < -0.7) return
   if (t >= launch.slam) {

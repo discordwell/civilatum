@@ -2,6 +2,7 @@ import { memo, useId, type ReactNode } from 'react'
 import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
+import { Ox } from './Ox'
 import { Sky, Shower } from './Sky'
 import type { Lit } from './island/Island'
 import type { Run } from './island/stage'
@@ -107,6 +108,7 @@ function Picture({ at, count, playing, drawn }: Drawn & { playing: number; drawn
     </Sheet>}
     <Title at={titleAt(at)} falls={drawn ? 'drawn' : 'beside'}/>
     {dark > 0 && <div className="ln-dark" style={{ opacity: dark * .87 }}/>}
+    {drawn && <Sheet><g transform={jumps(at)}><Ox id={id} at={at}/></g></Sheet>}
     <Sheet label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
       {at > 2.13 && <Counter id={id} at={at} count={count}/>}
     </Sheet>
@@ -126,7 +128,7 @@ function SwitchOff({ at }: { at: number }) {
 
 /** For who wants less motion: from each of these seconds on, the show stands as it looks at the other, and only the counter counts. */
 const STILLS = [
-  [launch.line, launch.end], [launch.slam, 11.62], [launch.stick, launch.stick + .2], [launch.count, launch.count + .1], [0, 1.54],
+  [launch.line, launch.end], [launch.slam, 11.9], [launch.stick, launch.stick + .2], [launch.count, launch.count + .1], [0, 1.54],
 ] as const
 const stillAt = (at: number) => STILLS.find(([from]) => at >= from)![1]
 

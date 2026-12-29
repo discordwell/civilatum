@@ -11,7 +11,7 @@ import { climb, launch } from '../timing'
 import { FACES, near, out, over, right, round, shaken, TAU, TOP } from './beats'
 import { confetti, cork, drivers, hatPart, rings, rockets, sunburst, wedges } from './burst'
 import { crowd, gather } from './crowd'
-import { backOf, greg, gregAt } from './greg'
+import { backOf, greg, gregAt, left } from './greg'
 import { mice, pile } from './mice'
 
 // The show on the island: he presses the button he has rolled towards for days, and whoever watches comes to play. All of it is
@@ -48,7 +48,8 @@ export function stage({ w, create, step }: Loaded, run: Run) {
   const worn = s.hats, comes = gather(w, TOP)
   let all: ReturnType<typeof crowd> | null = null
   let now = 0, begun = false, made = 0
-  const from = s.tick
+  /** The tick at which it began. The island's own clock only goes on: where a script jumps to another second, this one moves. */
+  let from = s.tick
 
   /** One tick of the island: he where he is then, and what he does. */
   function tick(): void {
@@ -77,10 +78,10 @@ export function stage({ w, create, step }: Loaded, run: Run) {
     /** The island goes on to this second. */
     to(t: number): State {
       now = t
-      const goal = from + Math.round(t * 60)
-      if (goal - s.tick > 90 || goal < s.tick || !begun) s.tick = goal - 1
+      const since = Math.round(t * 60)
+      if (from + since - s.tick > 90 || from + since < s.tick || !begun) from = s.tick + 1 - since
       begun = true
-      while (s.tick < goal) tick()
+      while (s.tick < from + since) tick()
       return s
     },
     eye: (shape: number): Eye => eyeAt(now, shape, tower),
@@ -111,6 +112,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       s.ride.yaw = FACES
       if (now >= launch.reveal) drivers(sink, s, now, top)
       if (Math.abs(tall - 1) > 0.004) squash(sink, start, turned(s.ride.at, 0), [1 / Math.sqrt(tall), tall, 1 / Math.sqrt(tall)])
+      left(sink, now)
       const crown = greg(sink, now, shot)
       cork(sink, now, worn, crown)
       // With the paper edge that these have, or they would be behind him and Greg wherever they stand.
