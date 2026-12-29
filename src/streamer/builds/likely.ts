@@ -31,8 +31,9 @@ export interface Likely {
 /** A bug this game has not got. */
 export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
 
-// All on 2026-12-28, over 8 seeds and 2 with each bug (coneRally 6), while the games were still being built: those with no bugs in
-// their row had none yet, and are taken to show them as most do.
+// On 2026-12-28 and 29, while the games were still being built, over 6 to 40 seeds and 2 to 12 with each bug: a game with no bugs in
+// its row had none yet, and is taken to show them as most do. On the island it is somebody who goes straight for the goal: the
+// autopilot there only shows the place.
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
   trailWest: {
     made: 1, goal: [79.6, 82.7, 82.8], linger: 11, need: 572, unit: 'metres', metres: [0, 0, 0],
@@ -54,9 +55,22 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     },
   },
   coneRally: {
-    made: 1, goal: [117, 118.2, 119], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
-    told: { crash: [1.6, 3], wow: [5.4, 4] },
-    bugs: {},
+    made: 1, goal: [107.8, 110.9, 111.3], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
+    told: { crash: [1.6, 3], wow: [4.6, 4] },
+    bugs: {
+      fallThrough: { shows: 1, first: [6.7, 6.7, 6.7], times: 27, made: 1, late: 119 },
+      wheelsOff: { shows: 1, first: [4, 4, 4], times: 10, made: 1, late: 27 },
+      hornStuck: { shows: 1, first: [4, 4, 4], times: 1, made: 1, late: 0 },
+      steerInverted: { shows: 1, first: [4, 4, 4], times: 14, made: 1, late: 0 },
+      cameraStuck: { shows: 1, first: [5, 5, 5], times: 3, made: 1, late: 0 },
+      reverseOnly: { shows: 1, first: [4.6, 4.6, 4.6], times: 5, made: 1, late: 30 },
+      hugeCar: { shows: 1, first: [4, 4, 4], times: 1, made: 1, late: 0 },
+      gatesShuffled: { shows: 1, first: [14.6, 14.6, 14.6], times: 1, made: 0, late: 0 },
+      iceRoad: { shows: 1, first: [18.7, 18.7, 18.7], times: 47, made: 1, late: 183 },
+      treeTrampoline: { shows: 1, first: [19, 19, 19], times: 9, made: 1, late: 51 },
+      timerHours: { shows: 1, first: [4, 4, 4], times: 1, made: 1, late: 0 },
+      cloudsFall: { shows: 1, first: [4.5, 4.5, 4.5], times: 1, made: 1, late: 17 },
+    },
   },
   // 40 seeds, and 12 with each bug, on 2026-12-28.
   flipLot: {
@@ -83,21 +97,69 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
       landingExplodes: { shows: 1, first: [7.2, 7.2, 7.2], times: 10, made: 1, late: 0 },
     },
   },
+  lastExit: {
+    made: 1, goal: [102.6, 102.6, 102.6], linger: 16.5, need: 1500, unit: 'm', metres: [0, 0, 0],
+    told: { save: [0.6, 2], crash: [0.6, 3], wow: [2.9, 4] },
+    bugs: {
+      fuelBackwards: NEVER,
+      stopEverySecond: { shows: 1, first: [54, 54, 54], times: 1, made: 1, late: 32 },
+      riverFloor: NEVER,
+      fallThrough: { shows: 1, first: [6.7, 6.7, 6.7], times: 18, made: 1, late: 25 },
+      wheelsOff: { shows: 1, first: [9.9, 9.9, 9.9], times: 9, made: 1, late: 34 },
+      hornStuck: { shows: 1, first: [11.8, 11.8, 11.8], times: 2, made: 1, late: 0 },
+      steerInverted: { shows: 1, first: [11.9, 11.9, 11.9], times: 11, made: 1, late: 0 },
+      cameraStuck: { shows: 1, first: [14.1, 14.1, 14.1], times: 2, made: 1, late: 0 },
+      reverseOnly: { shows: 1, first: [11.8, 11.8, 11.8], times: 2, made: 1, late: 37 },
+      hugeCar: { shows: 1, first: [7.7, 7.7, 7.7], times: 1, made: 1, late: 0 },
+      gatesShuffled: NEVER,
+      iceRoad: { shows: 1, first: [22.8, 22.8, 22.8], times: 9, made: 1, late: 56 },
+      treeTrampoline: { shows: 1, first: [81.2, 81.2, 81.2], times: 2, made: 1, late: 0 },
+      timerHours: NEVER,
+      cloudsFall: { shows: 1, first: [14.1, 14.1, 14.1], times: 2, made: 1, late: 57 },
+      bounceDoubles: { shows: 1, first: [30, 30, 30], times: 11, made: 1, late: 33 },
+      gravityQuits: NEVER,
+      spinForever: NEVER,
+      scoreNegative: NEVER,
+      everythingKickflip: NEVER,
+      landingExplodes: { shows: 1, first: [30, 30, 30], times: 2, made: 1, late: 0 },
+      familyCubes: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      grandmaRoof: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      dogDriving: { shows: 1, first: [7.7, 7.7, 7.7], times: 1, made: 1, late: 8 },
+      cargoYeet: { shows: 1, first: [12, 12, 12], times: 1, made: 1, late: 0 },
+      familyInTrunk: { shows: 1, first: [7.7, 7.7, 7.7], times: 1, made: 1, late: 0 },
+      tapeBall: { shows: 1, first: [26.7, 26.7, 26.7], times: 1, made: 1, late: 0 },
+      fogWall: { shows: 1, first: [7.7, 7.7, 7.7], times: 2, made: 1, late: 0 },
+      stormAhead: { shows: 1, first: [15.4, 15.4, 15.4], times: 2, made: 1, late: 19 },
+      rainUp: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+    },
+  },
   mouseGame: {
-    made: 1, goal: [35, 35.1, 35.1], linger: 6, need: 1, unit: 'green things', metres: [0, 0, 0],
+    made: 1, goal: [35.1, 35.1, 35.1], linger: 6, need: 1, unit: 'green things', metres: [0, 0, 0],
     told: { thunk: [1.7, 3], wow: [3.4, 4] },
     bugs: {
-      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      cheeseShrinks: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      mouseWalks: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      cubeWheel: { shows: 1, first: [13.7, 13.7, 13.7], times: 1, made: 1, late: 24 },
+      cheeseShrinks: { shows: 1, first: [25.3, 25.3, 25.3], times: 1, made: 1, late: 0 },
+      mouseMissing: { shows: 1, first: [13.7, 13.7, 13.7], times: 1, made: 1, late: 0 },
+      mouseWalks: { shows: 1, first: [13.7, 13.7, 13.7], times: 2, made: 1, late: 0 },
+      mouseGiant: { shows: 1, first: [13.7, 13.7, 13.7], times: 1, made: 1, late: 0 },
     },
   },
   bigCheeseBeta: {
-    made: 1, goal: [64.2, 64.2, 64.3], linger: 3, need: 1, metres: [0, 0, 0],
-    told: { thunk: [0.9, 3], wow: [3.7, 4] },
-    bugs: {},
+    made: 1, goal: [75.9, 76, 76.2], linger: 3, need: 1, metres: [0, 0, 0],
+    told: { thunk: [2.4, 3], wow: [3.9, 4] },
+    bugs: {
+      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 11 },
+      cheeseShrinks: { shows: 1, first: [8.4, 8.4, 8.4], times: 1, made: 1, late: 0 },
+      mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      mouseWalks: { shows: 1, first: [3.1, 3.1, 3.1], times: 1, made: 1, late: 0 },
+      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      cannotFall: { shows: 1, first: [27.6, 28.1, 28.3], times: 2, made: 1, late: 2 },
+      tipsAlone: { shows: 1, first: [2.3, 2.3, 2.3], times: 1, made: 1, late: 1 },
+      jumpGone: { shows: 1, first: [6, 6, 6], times: 3, made: 1, late: 0 },
+      moonJump: { shows: 1, first: [7, 7, 7], times: 1, made: 1, late: 19 },
+      flamingos: { shows: 1, first: [0.1, 0.1, 0.1], times: 1, made: 1, late: 0 },
+      carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 1, made: 1, late: 166 },
+    },
   },
 }
 
