@@ -1,5 +1,5 @@
 import type { RGB, V3 } from '../../../deadwatch/ending/mesh'
-import type { Rail, Site } from '../../types'
+import type { Actor, Rail, Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
 import { arrows, C, lattice, patch, slab, stops, way, type Stop } from './shapes'
 
@@ -22,7 +22,7 @@ export function deck(site: Site): void {
     const n = 16
     for (let i = 0; i < n; i++) {
       const [a, b] = [z0 + ((z1 - z0) * i) / n, z0 + ((z1 - z0) * (i + 1)) / n]
-      slab(s, x0, x1, y - 0.3, y, a, b, i % 2 ? C.blue : C.pale, 1)
+      slab(s, x0, x1, y - 0.3, y, a, b, i % 2 ? C.blue : C.pale)
     }
   }, { solid: true, floor: 'wood' })
   site.draw((s) => slab(s, x0 + 0.1, x1 - 0.1, F - 0.2, y - 0.3, z0 + 0.1, z1 - 0.1, C.dark), { solid: 'only', floor: 'metal' })
@@ -92,8 +92,21 @@ export const LOOPS: readonly Rail[] = [
   { id: 'flips.loop.slow', kind: 'loop', reach: 2.4, speed: 2, ...round },
 ]
 
+/** Whoever was too slow for it rolls back out, W or no W, and looks at you. */
+const tooSlow: Actor<{ back: boolean }> = {
+  id: 'flips.slow', at: [LOOP.x, F, LOOP.z0], wakes: 60,
+  begin: () => ({ back: false }),
+  step(me, s) {
+    if (s.rail?.id !== LOOPS[1].id) return void (me.back = false)
+    if (s.rail.v < 0) me.back = true
+    if (me.back) s.rail.v = Math.min(s.rail.v, -1.4)
+  },
+  draw() {},
+}
+
 export function loop(site: Site): void {
   for (const r of LOOPS) site.rail(r)
+  site.actor(tooSlow)
   const st = stops(round.points, round.ups)
   site.draw((s) => {
     way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.ink })
@@ -159,10 +172,10 @@ export function rim(site: Site): void {
       for (let k = 0; k < bow.length - 1; k++) {
         const [u, v] = [bow[k], bow[k + 1]]
         const tint: RGB = k === bow.length - 2 ? C.orange : i % 2 ? C.blue : C.pale
-        patch(s, [p(a, u.d, u.y), p(b, u.d, u.y), p(b, v.d, v.y), p(a, v.d, v.y)], [n(a, u.n), n(b, u.n), n(b, v.n), n(a, v.n)], tint, 1)
+        patch(s, [p(a, u.d, u.y), p(b, u.d, u.y), p(b, v.d, v.y), p(a, v.d, v.y)], [n(a, u.n), n(b, u.n), n(b, v.n), n(a, v.n)], tint)
       }
       const up: V3 = [0, 1, 0]
-      s.quad(p(a, far, high), p(b, far, high), p(b, far + thick, high), p(a, far + thick, high), up, C.orange, 1)
+      s.quad(p(a, far, high), p(b, far, high), p(b, far + thick, high), p(a, far + thick, high), up, C.orange, 0)
       const out: V3 = [(a.n[0] + b.n[0]) / 2, 0, (a.n[1] + b.n[1]) / 2]
       s.quad(p(a, far + thick, high), p(b, far + thick, high), p(b, far + thick, -4), p(a, far + thick, -4), out, i % 2 ? C.deep : C.dark, 0)
     }
@@ -199,7 +212,7 @@ export function pipe(site: Site): void {
         const lip = i === 0 || i === across.length - 2
         const at = (x: number, q: (typeof across)[0]): V3 => [x, F + 0.03 + q.y, z + q.d]
         const n = (q: (typeof across)[0]): V3 => [0, q.n[1], q.n[0]]
-        patch(s, [at(a, u), at(e, u), at(e, v), at(a, v)], [n(u), n(u), n(v), n(v)], lip ? C.orange : b % 2 ? C.blue : C.pale, 1)
+        patch(s, [at(a, u), at(e, u), at(e, v), at(a, v)], [n(u), n(u), n(v), n(v)], lip ? C.orange : b % 2 ? C.blue : C.pale)
       }
     }
     // The deck on each side of it, and its walls.

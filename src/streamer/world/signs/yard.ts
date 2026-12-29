@@ -1,9 +1,10 @@
 import { add, box, hex, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { dog, grandma, kid, mom } from '../cast'
 import type { Actor, MapDef, Place, Site, V3 } from '../types'
-import { board, sign, type BoardKind, type BoardLook } from './boards'
+import { board, sign, type BoardLook } from './boards'
 import { KNOWN } from './glyphs'
 import { write } from './hand'
+import type { BoardKind } from './kinds'
 import { TEXTS } from './texts'
 import { title, type TitleKind } from './title'
 
@@ -14,7 +15,7 @@ import { title, type TitleKind } from './title'
 export interface Typed { text: string; kind: TitleKind | BoardKind; /** `card` is both, a title of boxes and a sheet on a stick. */ board?: boolean }
 export const TITLES: readonly TitleKind[] = ['cheese', 'card', 'dots', 'cones', 'hop', 'cases']
 
-const LONG = 52, SOUTH = 226
+const LONG = 52, SOUTH = 244
 const north = Math.PI / 2, south = -Math.PI / 2
 type Stop = readonly [id: string, file: string, words: string | readonly string[], kind: TitleKind, update?: string]
 const STOPS: readonly Stop[] = [
@@ -54,7 +55,10 @@ const readers: Actor<{ since: number }> = {
       // Half turned to the wall, half to whoever comes.
       const to = Math.atan2(-(s.ride.at[2] - o[2]), s.ride.at[0] - o[0]), yaw = i < 2 ? 0.5 : Math.PI - 0.5
       const t = me.since / 60 + i * 1.7, look = Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw))
-      DRAW[i](sink, turned(o, yaw), { talk: Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.3)), look: Math.max(-1.1, Math.min(1.1, look * (Math.sin(t * 0.8) > -0.3 ? 1 : 0))), point: i === 1 ? Math.max(0, Math.sin(t * 0.9)) : 0 })
+      DRAW[i](sink, turned(o, yaw), {
+        talk: Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.3)), point: i === 1 ? Math.max(0, Math.sin(t * 0.9)) : 0,
+        look: Math.sin(t * 0.8) > -0.3 ? Math.max(-1.1, Math.min(1.1, look)) : 0,
+      })
     })
   },
 }
@@ -67,13 +71,13 @@ export function street({ text, kind, board: small }: Typed): MapDef {
     id: 'signs', half: 280, sea: null,
     places: [
       place('typed', 'everything i wrote', 0, (site) => {
-        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 26, yaw: south, seed: 4 })
+        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 30, yaw: south, seed: 4 })
         const b = board(text, kind as BoardKind)
-        sign(site, text, kind as BoardKind, 3, START + 32, { yaw: south - 0.1, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
+        sign(site, text, kind as BoardKind, 3.4, START + 41, { yaw: south - 0.2, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
       }),
       ...STOPS.map(([id, file, words, kind, update], i) => place(id, file, i + 1, function* (site) {
         const z = START - LONG * i
-        site.spot(id, 0, z + 20, north)
+        site.spot(id, 0, z + 17, north)
         title(site, words, kind, { x: 0, z, yaw: south, update, seed: i + 3 })
         yield
         yield* beside(site, TEXTS[id], z - 6)

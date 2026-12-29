@@ -1,6 +1,7 @@
 import { cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { hero as draw } from '../hero'
 import { riders } from '../isle/lift'
+import { carFx } from '../ride/carfx'
 import type { Shot, State, V3, World } from '../types'
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
@@ -14,6 +15,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
     if (me !== undefined && far(a.at, shot.at) < (a.seen ?? a.wakes ?? 120) + 60) a.draw(me, sink, s, shot)
   }
   more?.(sink, s, shot)
+  if (s.ride.kind === 'car') carFx(sink, s, s.ride)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
   // Whoever sits on top of his hats belongs to him, paper edge and all.

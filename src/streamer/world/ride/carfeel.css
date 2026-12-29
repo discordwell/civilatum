@@ -1,0 +1,8 @@
+.world-panel .car-slide { grid-template-columns: 104px 1fr 42px; min-height: 24px }
+.world-panel .car-slide output { font-variant-numeric: tabular-nums; text-align: right }
+.world-panel .car-set { color: #ffcc49 }
+.world-panel .car-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px }
+.world-panel .car-pairs label { display: flex; gap: 6px }
+.world-panel .car-pairs input { margin: 0; accent-color: #ffc32b }
+.world-panel .car-line { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 7px; font: inherit; color: #2b2033; background: #fff1cf; border: 0; border-radius: 6px }
+.world-panel button[aria-pressed=true]:hover { background: #ffca32 }
