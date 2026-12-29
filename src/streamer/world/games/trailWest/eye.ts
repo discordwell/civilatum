@@ -1,7 +1,7 @@
 import { clamp, mix, wrap } from '../../../roll/math'
 import { DT } from '../../ride/tuning'
 import type { Car, Eye, State, V3, World } from '../../types'
-import { SHEDS, WATER } from './map'
+import { SHEDS, WATER } from './course'
 import type { Run } from './run'
 import { TALL } from './tower'
 
@@ -10,21 +10,26 @@ import { TALL } from './tower'
 
 /** How it looks at him: round to his left, metres back, the height of the eye and of what it looks at, and how far ahead that is. */
 interface View { round: number; far: number; up: number; aim: number; ahead: number }
-const TRAIL: View = { round: 0.66, far: 15, up: 7.6, aim: 4.1, ahead: 3 }
+const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 /** Before he has said W, one sees the name of the game; through a shed it follows him straight and low. */
 const FIRST: View = { round: 0.3, far: 20, up: 12.8, aim: 6.2, ahead: 5 }
-const SHED: View = { round: 0.14, far: 14.5, up: 5.6, aim: 4.4, ahead: 4 }
+const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
+/** At the bank, where Greg thinks about it and then flies over everybody's heads. */
+const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
 const river = (n: number, close: number): View =>
-  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 2.7 + 0.42 * TALL * n, ahead: 0 })
+  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 1.9 + 0.4 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
-const NOTHING: View = { round: 1.5, far: 25, up: 7.5, aim: 5.4, ahead: 5.5 }
+const nothing = (rows: number): View => ({ round: 1.5, far: 20 + 2.4 * rows, up: 7.2, aim: 5.2 + 0.2 * rows, ahead: 1.5 + 1.9 * rows })
 
 interface Cam extends View { tick: number; yaw: number; at: [number, number, number] }
 const cams = new WeakMap<object, Cam>()
 
-function wanted(r: Run, c: Car): View {
-  if (r.now === 'west') return NOTHING
-  if (r.now !== 'road' && r.now !== 'beach') return river(r.tower.length, r.float.round && r.float.round.t < 34 ? 1 : 0)
+function wanted(r: Run, c: Car, tick: number): View {
+  if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
+  if ((r.now === 'looks' || r.now === 'sits') && r.tower.length < 2) return BANK
+  // Those who took the bridge are looked at until he is past them.
+  const left = r.bridge?.done && tick < r.bridge.done + 190 ? r.bridge.n : 0
+  if (r.now !== 'road' && r.now !== 'beach') return river(Math.max(r.tower.length, left), r.float.round && r.float.round.t < 34 ? 1 : 0)
   const [x] = c.at
   if (x < SHEDS.x + 34 && x > SHEDS.x - 19) return SHED
   return r.off ? TRAIL : FIRST
@@ -32,8 +37,8 @@ function wanted(r: Run, c: Car): View {
 
 export function eyeOf(r: Run, s: State, w: World): Eye {
   const c = s.ride as Car
-  const wet = r.now === 'floats' || r.now === 'sits' || r.now === 'looks'
-  const want = wanted(r, c)
+  const wet = r.now === 'floats' && c.at[1] < WATER
+  const want = wanted(r, c, s.tick)
   // Going round, the middle of the wagon is what stays.
   const [cs, sn] = [Math.cos(c.yaw), Math.sin(c.yaw)]
   const over = r.now === 'floats' ? Math.sin(c.roll) * 1.95 : 0
@@ -45,7 +50,7 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
     const near = (k: number) => 1 - Math.exp(-gone * DT * k)
     m.yaw += wrap(c.yaw - m.yaw) * near(1.8)
     m.at = [mix(m.at[0], goal[0], near(9)), mix(m.at[1], goal[1], near(5)), mix(m.at[2], goal[2], near(9))]
-    const soon = want === SHED ? 2.4 : want === NOTHING ? 0.9 : want.far < m.far && r.float.round ? 7 : 1.5
+    const soon = want === SHED ? 2.4 : r.now === 'west' ? 0.9 : want.far < m.far && r.float.round ? 7 : 1.5
     for (const k of ['round', 'far', 'up', 'aim', 'ahead'] as const) m[k] = mix(m[k], want[k], near(soon))
     m.tick = s.tick
   }

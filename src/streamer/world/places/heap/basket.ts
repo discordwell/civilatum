@@ -31,8 +31,8 @@ function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
-      // Without the climb's own marks for how far away it is seen (roll/heap/index.ts depth).
-      s.data[k + 9]! %= 20
+      // In full colour, and without the climb's own marks for how far away it is seen (roll/heap/index.ts depth).
+      s.data[k + 9]! %= 10
     }
     s.n += three
   }

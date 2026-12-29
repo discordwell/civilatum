@@ -18,7 +18,7 @@ for (let s = 0; s < LAP; s += 4) {
   SPOTS.push([x, z, y])
 }
 /** A shoulder west of the giant cone, from which one gets up on it; and the low bank between the pond and the lower road. */
-SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [256, 122, 5])
+SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [257, 121, 4.8], [256.5, 115, 4.4], [254.5, 111, 4.1])
 
 /** The lower road where it goes through under the upper one: from the bend E straight to I1. */
 const [E, I] = [trackAt(UNDER.from).at, trackAt(UNDER.to).at]
@@ -27,7 +27,7 @@ export const LOWER = { x: E[0], z: E[2], dx: (I[0] - E[0]) / long, dz: (I[2] - E
 /** How far along the lower road a point is, and how far beside it: below 0 towards the giant cone. */
 export function byLower(x: number, z: number): { along: number; off: number } {
   const [px, pz] = [x - LOWER.x, z - LOWER.z]
-  return { along: px * LOWER.dx + pz * LOWER.dz, off: -px * LOWER.dz + pz * LOWER.dx }
+  return { along: px * LOWER.dx + pz * LOWER.dz, off: px * LOWER.dz - pz * LOWER.dx }
 }
 /** How far from its middle the walls of the cut stand. */
 export const CUT = 6.6
@@ -66,7 +66,7 @@ export function land(x: number, z: number, island: number): number {
   if (x > 232 && x < 266 && z > 22 && z < 148) {
     const { s, side } = trackNear(x, z, 12)
     const wide = Math.abs(side)
-    if (s > TUNNEL.mouth - 4 && s < GAP.to + 27) y = Math.min(y, highAt(s) - mix(0.4, 0.15, rise(5, 9, wide)) + Math.max(0, wide - 9))
+    if (s > TUNNEL.mouth - 7 && s < GAP.to + 27) y = Math.min(y, highAt(s) - mix(0.7, 0.2, rise(6, 10, wide)) + Math.max(0, wide - 10))
   }
 
   const pond = inPond(x, z)
@@ -82,6 +82,12 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   if (steep > 0.95 && shore(x, z) < 9) return { floor: 'stone', tint: [0.72, 0.62, 0.66] }
   if (inPond(x, z) < 1.06) return { floor: 'sand', tint: [0.82, 0.74, 0.56] }
   if (Math.abs(x - CARPARK.x) < CARPARK.rx && Math.abs(z - CARPARK.z) < CARPARK.rz) return { floor: 'road', tint: [0.33, 0.44, 0.57] }
+  // Nothing grows where one drives over it.
+  if (x > 232 && x < 266 && z > 40 && z < 148) {
+    const { s, side } = trackNear(x, z, 12)
+    const half = s < TUNNEL.tip ? 6.4 : s < GAP.from ? 5.2 : 6.5
+    if (s > TUNNEL.mouth - 7 && s < GAP.to + 27 && y > highAt(s) - 1.2 && Math.abs(side) < half) return { floor: 'road', tint: [0.243, 0.318, 0.447] }
+  }
   // Mown in stripes, as grass is where people race.
   const stripe = Math.floor((x * 0.89 + z * 0.45) / 7) & 1
   return { floor: 'grass', tint: stripe ? [0.36, 0.63, 0.36] : [0.4, 0.68, 0.38] }

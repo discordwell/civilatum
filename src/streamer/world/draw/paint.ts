@@ -214,7 +214,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const sky = weather(w, eye.at, look, s.night)
     k.tiles()
     k.map!.ground.finish()
-    k.map!.loose.follow(s, eye.at)
+    k.map!.loose.follow(s)
     k.map!.crowds.follow(w, s)
     k.live.fill(live)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)

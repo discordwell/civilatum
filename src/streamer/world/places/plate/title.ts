@@ -1,7 +1,6 @@
 import { hex, mix3, turned, type RGB, type Sink } from '../../../deadwatch/ending/mesh'
 import { LETTERS as LOGO } from '../../../builds/titles/Logo'
-import { STUFF, type LooseKind, type Site } from '../../types'
-import { TOP } from './ground'
+import { STUFF, type LooseKind } from '../../types'
 import { cutout, round, traced, type P2 } from './shape'
 
 // BIG on CHEESE: nine letters of the logo, as tall as a house, of cheese in its red wax. One goes straight through them.
@@ -34,29 +33,21 @@ export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = fals
   const [outline, ...own] = all.map((r) => r.map(fit))
   const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) => round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, 9, u * 9))]
   const face = (_: number, up: number): RGB => wash(big ? cream : crumb, up / LETTER.high + 0.5)
-  cutout(s, turned([0, 0, 0], 0), outline, { thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, lip: milk, stuff: STUFF.cheese, side: STUFF.gloss })
+  cutout(s, turned([0, 0, 0], 0), outline, { thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, lip: milk, stuff: STUFF.gloss, side: STUFF.gloss })
 }
 
-/** Which note of the tune each one is when it comes down: noise asks for `letter 0` to `letter 8`. */
-export const kinds: readonly LooseKind[] = [...'CHEESEBIG'].map((c, i) => {
-  const big = i > 5
-  const wide = big ? { B: 4.6, I: 2.6, G: 4.8 }[c]! : LETTER.wide
+/** The nine of them: C H E E S E, and B I G on top. */
+const WORD = [...'CHEESEBIG'] as Glyph[]
+const WIDE: Partial<Record<Glyph, number>> = { B: 4.6, I: 2.6, G: 4.8 }
+export const KINDS: readonly LooseKind[] = WORD.map((c, i) => {
+  const wide = WIDE[c] ?? LETTER.wide
   return {
     id: `letter ${i}`, shape: 'box', half: [LETTER.thick / 2, LETTER.high / 2, wide / 2 - 0.05], mass: 0.35, bounce: 0.25, noise: `letter ${i}`, back: 0,
-    draw: (s) => letter(s, c as Glyph, wide, big),
+    draw: (s) => letter(s, c, wide, i > 5),
   }
 })
-/** Where each stands: across from the middle of the row, how high its foot, and how crooked. */
+/** The places in the row: how far across from its middle, how high its foot, and how crooked. The last three carry BIG. */
 export const ROW: readonly { across: number; up: number; turn: number }[] = [
   ...[-10.7, -6.4, -2.1, 2.1, 6.4, 10.7].map((across, i) => ({ across, up: 0, turn: [0.05, -0.04, 0.03, -0.05, 0.04, -0.03][i] })),
   ...[-4.1, 0.1, 4.4].map((across, i) => ({ across, up: LETTER.high, turn: [-0.04, 0.05, -0.03][i] })),
 ]
-
-/** Sets the title down round (x, z), to be read by somebody who comes along `yaw`. */
-export function title(site: Site, x: number, z: number, yaw: number): void {
-  const look = yaw + Math.PI
-  for (const [i, k] of kinds.entries()) {
-    const { across, up, turn } = ROW[i]
-    site.loose(k, x + Math.sin(yaw) * across, z + Math.cos(yaw) * across, { abs: true, y: TOP + up + LETTER.high / 2, yaw: look + turn })
-  }
-}

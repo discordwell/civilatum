@@ -5,7 +5,7 @@ import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place,
   Water, Way, World } from '../types'
 import { Blocks } from './blocks'
 import { deck } from './bridge'
-import { diceOf, rise } from './noise'
+import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
 import { groundAt, placeAt } from './where'
 
@@ -90,6 +90,11 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     }
   }
   for (const _ of dig(land, road, lines, dry)) yield* rest('dig')
+  for (const [x, z, y] of map.places.flatMap((p) => p.holes ?? [])) for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) {
+    const k = Math.round((z + map.half) / cell + j) * side + Math.round((x + map.half) / cell + i)
+    const far = Math.max(Math.abs(i), Math.abs(j)) * cell
+    land.y[k] = far ? Math.min(land.y[k], mix(y, land.y[k], rise(7, 14, far))) : NaN
+  }
 
   // ---- what the places set down
   const stills = new Blocks()
@@ -170,7 +175,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       rail: (r) => { rails.push(r) },
       air: (a) => { airs.push(a) },
       water: (w) => { waters.push({ box: [p.x - p.rx, p.z - p.rz, p.x + p.rx, p.z + p.rz], ...w }) },
-      hat: (h) => { hats.push(h) },
+      hat: (h) => { hats.push({ ...h, place: p.id }) },
       lens: (l) => { lenses.push(l) },
       spot(id, x, z, yaw, y) { spots[name(id)] = { at: [x, y ?? (height(x, z) || 0), z], yaw } },
       way(w) { ways[name(w.id)] = { ...w, id: name(w.id) } },
@@ -189,8 +194,8 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     yield* takeOver('bridges')
   }
   const { at: [sx, sy, sz], yaw } = map.start
-  // Where there is no land it stands on something that is built.
-  spots.start = { at: [sx, heightAt(land, sx, sz) || sy, sz], yaw }
+  // On something that is built there, where that is higher than the land or there is none.
+  spots.start = { at: [sx, Math.max(sy, heightAt(land, sx, sz) || sy), sz], yaw }
   const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
   if (nature) for (const _ of nature) yield* rest('nature')
   yield* takeOver('nature')

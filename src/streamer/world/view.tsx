@@ -3,7 +3,9 @@ import { Sink } from '../deadwatch/ending/mesh'
 import { painter as paint } from './draw'
 import { lens } from './land/lens'
 import { live } from './land/stage'
-import type { Eye, Look, Shot, State, World } from './types'
+import { ears } from './noise'
+import type { Out } from '../../ui/audio/synth'
+import type { Eye, Look, Shot, Sounds, State, World } from './types'
 import './over.css'
 import './isle/isle.css'
 
@@ -14,36 +16,45 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
 }
 
+const lookOf = (look: Look | ((s: State) => Look), s: State): Look => (typeof look === 'function' ? look(s) : look)
+
 /**
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, him, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, more, him, sound, talking = false, hear, still = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
-  look?: Look
+  look?: Look | ((s: State) => Look)
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** And how it draws him, if not as hero/ does (Game.hero). */
   him?: (sink: Sink, s: State, shot: Shot) => void
+  /** Where it is heard: the desk's gameOut. Null while nobody is to hear it, on autopilot and off the air. */
+  sound?: () => Out | null
+  /** The streamer talks: the music makes room. */
+  talking?: boolean
+  /** What the game that is played here wants of the ears (Game.hear). */
+  hear?: (s: State) => Sounds | null | undefined
   /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, more, him, still })
-  now.current = { frame, eye, look, more, him, still }
+  const now = useRef({ frame, eye, look, more, him, sound, talking, hear, still })
+  now.current = { frame, eye, look, more, him, sound, talking, hear, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Sink()
+    const ear = ears()
     let canvas = document.createElement('canvas')
     let painter = paint(canvas)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = painter.warm(world, now.current.look.style)
+    let warming: Generator<void> | null = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
     let id = 0
     let [asked, last] = [false, 0]
     let over: Shot | null = null
@@ -56,7 +67,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       const old = canvas
       canvas = document.createElement('canvas')
       painter = paint(canvas)
-      warming = painter.warm(world, now.current.look.style)
+      warming = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
       start()
       old.remove()
     }
@@ -68,14 +79,19 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, look, more, him } = now.current
+      const { frame, eye, more, him } = now.current
       const s = frame(time)
+      const look = lookOf(now.current.look, s)
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {
+        ear.listen(s, world, null)
         show({ s, shot: over })
         return over
       }
       const from = eye(world, s, w / h)
+      const { sound, talking, hear } = now.current
+      const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
+      ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const hero = live(sink, world, s, lens(from, w, h), more, him)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot: (over = shot) })
@@ -101,6 +117,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
+      ear.close()
       canvas.removeEventListener('webglcontextlost', lost)
       painter.dispose()
       canvas.remove()
@@ -109,7 +126,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   }, [world, lever])
   return <div className="world-view" ref={box}>
     {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={lookOf(look, shown.s)} />)}
     </Suspense>}
     {shown && children?.(shown.s, shown.shot)}
   </div>

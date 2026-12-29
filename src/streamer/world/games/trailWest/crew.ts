@@ -17,11 +17,12 @@ export const newPeg = (who: number, i: number): Peg => ({ who, where: 'roof', z:
 export const aboard = (pegs: readonly Peg[]): Peg[] => pegs.filter((p) => p.where === 'roof')
 const rest = (i: number, n: number): number => (n === 1 ? 0 : n === 3 ? (i - 1) * 0.42 : i % 2 ? 0.4 : -0.4)
 
-/** Everybody to that side. Returns how much weight is there: -1 all of it on the left. */
-export function crew(pegs: readonly Peg[], key: number): number {
+/** Everybody to that side, but for one who hangs in the air (`frozen`). Returns how much weight is there: -1 all of it on the left. */
+export function crew(pegs: readonly Peg[], key: number, frozen?: number): number {
   const on = aboard(pegs)
   let pull = key * HIM
   on.forEach((p, i) => {
+    if (p.who === frozen) return void (pull += p.z * WEIGHT)
     const to = key || rest(i, on.length)
     if (to !== p.to) {
       p.to = to
