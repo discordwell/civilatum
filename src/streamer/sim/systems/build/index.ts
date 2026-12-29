@@ -614,6 +614,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     stamped: [...(pt.passed ?? []).map((x) => x.feature), ...stamped],
     back,
     ships: stamped.length > 0 && publishable(s),
+    ...(ended === 'quit' && b.arrival?.at === null && { next: b.arrival.tier }),
     day: s.clock.day,
     at: s.clock.sec,
   }

@@ -15,6 +15,7 @@ const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$
 /** How a playtest that tested and found nothing ended. */
 function endLine(r: TestResult, s: GameState): string {
   const { goal } = buildOfTier(r.tier)
+  if (r.next !== undefined) return fill(T.ends.next, { build: buildOfTier(r.next).title })
   if (goal.kind === 'none' || r.ended === 'stream') return T.empty
   const { have, need, unit } = r.progress
   // A game of the open world that counts nothing says nothing.

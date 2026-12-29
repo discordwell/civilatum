@@ -80,6 +80,7 @@ export const PLAYTEST_TEXT = {
     storm: 'The storm caught you, {progress}',
     fuel: 'Out of gas, {progress}',
     quit: 'Stopped, {progress}',
+    next: 'On to {build}.', // he left it for the new one
     held: '\u201c{bug}\u201d is in the way. Fix it first.', // a bug that holds the car for good
     goal: 'You made it.',
     fell: '{n} falls. It counts.',

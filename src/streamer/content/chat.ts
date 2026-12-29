@@ -2060,7 +2060,7 @@ export const FALL_CHAT: Readonly<Record<'first' | 'any' | 'small' | 'big' | 'oft
  * go, in the build's own measure ({unit}); {sec} the seconds it took; {count} the falls and {bugs} the bugs written down.
  */
 export const RESULT_CHAT: Readonly<
-  Record<'any' | 'made' | 'short' | 'quit' | 'bugs' | 'clean' | 'fell' | 'fuel' | 'storm' | 'nice', readonly string[]>
+  Record<'any' | 'made' | 'short' | 'quit' | 'onward' | 'bugs' | 'clean' | 'fell' | 'fuel' | 'storm' | 'nice', readonly string[]>
 > = {
   any: [
     'W', 'mhm', 'LOL', 'GG', 'Clueless', 'run it back', 'one more', 'again', 'my turn', 'ok fix it now',
@@ -2084,6 +2084,11 @@ export const RESULT_CHAT: Readonly<
   quit: [
     'he quit', 'he just left', 'rage quit', 'RAGE QUIT', 'HE PRESSED ESCAPE', 'escape escape escape', 'quitter',
     'he quit his own game', 'the boss walked in',
+  ],
+  // The next build is ready, and that is why he left this one.
+  onward: [
+    'NEW ONE NEW ONE', 'next next next', 'the new one is READY', 'drop it like its homework', 'this ones old now', 'he has a new one and we are mid level',
+    'onto the next', 'wait claude finished??', 'SHOW US', 'the old one can finish itself', 'claude got there first',
   ],
   bugs: [
     '{bugs} BUGS', '{bugs} bugs LOL', '{bugs} more for the list', 'he found {bugs}',
