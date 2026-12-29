@@ -1,6 +1,7 @@
 import { add, cross, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { gold, pink, red, teal, white } from '../../roll/props/kit'
 import { hatAt } from '../ride/hats'
+import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
 import { hatOf } from './hatstand'
@@ -38,7 +39,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
       m.at = hatAt(w, s, spot) ?? m.at
       if (s.found.includes(hat)) {
         // It may have been his for days: then nobody saw him take it now.
-        const now = s.moments.findLast((e) => e.kind === 'hat' && e.what === hat)
+        const now = lastSaid(s, 'hat', hat)
         m.took = now ? now.tick : -1e6
         return
       }

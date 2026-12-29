@@ -1,5 +1,5 @@
 import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
-import { say } from '../ride/moments'
+import { lastSaid, say } from '../ride/moments'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
 import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
@@ -30,8 +30,9 @@ export interface Lift {
   weight: number
   /** Those of one party ride together, one on the other (the ducklings). Left out, he rides alone. */
   party?: string
-  /** He looks along +x, his foot in the origin of the frame. */
+  /** He looks along +x, his foot in the origin of the frame. `size` makes him larger or smaller than he is drawn. */
   draw(sink: Sink, pose: LiftPose): void
+  size?: number
   /** The picture in his bubble, drawn flat round the origin, 1 m wide and high, looking along +z. */
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
@@ -71,9 +72,9 @@ export interface LiftActor extends Actor<LiftMe> { lift: Lift }
 
 const part = new Sink()
 /** Set down, and pressed together a little as he lands. */
-function stampIn(s: Sink, one: Sink, f: Frame, squash: number): void {
+function stampIn(s: Sink, one: Sink, f: Frame, size: number, squash: number): void {
   const k = Math.sin(squash * Math.PI) * 0.22
-  stamp(s, one, f, [1 + k * 0.6, 1 - k, 1 + k * 0.6])
+  stamp(s, one, f, [size * (1 + k * 0.6), size * (1 - k), size * (1 + k * 0.6)])
 }
 
 const T = {
@@ -206,7 +207,7 @@ export function lift(l: Lift): LiftActor {
         const to = r.at
         walk(me, w, to, flat(me.at, to) > 2.6 ? T.runs : 0)
         // Last of all: when the mouse is up again and has his hats back.
-        const up = s.moments.findLast((m) => m.kind === 'up')?.tick ?? 0
+        const up = lastSaid(s, 'up')?.tick ?? 0
         if (s.fall || s.tick - up < T.back / DT || s.held) return
         for (const m of mates(w, s, l)) if (m.me.nth < me.nth && m.me.does !== 'rides') return
         if (flat(me.at, to) > 28 || Math.abs(me.at[1] - to[1]) > 12) me.at = [to[0], to[1] + 16, to[2]]
@@ -369,7 +370,7 @@ function show(l: Lift, me: LiftMe, sink: Sink, s: State, shot: Shot): void {
   }
   part.clear()
   l.draw(part, pose)
-  stampIn(sink, part, f, me.squash)
+  stampIn(sink, part, f, l.size ?? 1, me.squash)
   if (!l.want || far > 75) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? Math.min(1, Math.max(0, (75 - far) / 12)) : me.does === 'rides' ? Math.max(0, Math.min(1, t * 5, (2.2 - t) * 4)) : 0

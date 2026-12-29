@@ -1,10 +1,10 @@
 import { add, atIn, box, hex, mul, turned, within, type Sink } from '../../deadwatch/ending/mesh'
 import { at, block, gold, ink, line, metal, puff, red, sides, white } from '../../roll/props/kit'
-import { write } from '../../roll/strokes'
+import { write } from '../signs'
 import { newWheel } from '../ride/state'
 import { say } from '../ride/moments'
 import { leaning, toQuat } from '../ride/turns'
-import type { Actor, Eye, Frame, RGB, Shot, Site, State, V3, World } from '../types'
+import type { Actor, Eye, Frame, RGB, Site, State, V3, World } from '../types'
 import { STUFF } from '../types'
 import { HIGH, paintOf, screenOf, WIDE } from './screens'
 
@@ -15,13 +15,13 @@ import { HIGH, paintOf, screenOf, WIDE } from './screens'
 //   machine(site, 'trailWest', x, z, yaw)      yaw: the way its screen looks
 
 export type Deleted = 'trailWest' | 'carGame' | 'coneRally' | 'flipLot' | 'lastExit'
-interface Coat { side: RGB; trim: RGB; name: readonly string[] }
+interface Coat { side: RGB; trim: RGB; name: string }
 const COATS: Record<Deleted, Coat> = {
-  trailWest: { side: hex(0xb5432f), trim: hex(0xf5c257), name: ['Trail West'] },
-  carGame: { side: hex(0xcb824d), trim: hex(0x1dc471), name: ['CAR GAME'] },
-  coneRally: { side: hex(0x2374de), trim: hex(0xff6018), name: ['Cone Rally'] },
-  flipLot: { side: hex(0x8247b5), trim: hex(0xff6018), name: ['Flip Lot'] },
-  lastExit: { side: hex(0x0a7f8f), trim: hex(0xffbd17), name: ['Last Exit'] },
+  trailWest: { side: hex(0xb5432f), trim: hex(0xf5c257), name: 'Trail West' },
+  carGame: { side: hex(0xcb824d), trim: hex(0x1dc471), name: 'CAR GAME' },
+  coneRally: { side: hex(0x2374de), trim: hex(0xff6018), name: 'Cone Rally' },
+  flipLot: { side: hex(0x8247b5), trim: hex(0xff6018), name: 'Flip Lot' },
+  lastExit: { side: hex(0x0a7f8f), trim: hex(0xffbd17), name: 'Last Exit' },
 }
 /** `in`: the cheese goes in, he climbs up; `plays`: said, and waiting for the window to come back; `out`. */
 interface MachineMe { does: 'waits' | 'in' | 'plays' | 'out'; since: number; coins: number; near: number; shake: number }
@@ -29,7 +29,6 @@ interface MachineMe { does: 'waits' | 'in' | 'plays' | 'out'; since: number; coi
 /** On the ledge before the screen, where he stands; the slot's mouth; and where the cheese comes out, along the way it looks. */
 const LEDGE = 2.62, STAND = 1.5, MOUTH = 1.35, OUT = 4.6
 const T = { in: 1.5, zoom: 0.7, rests: 0.7, out: 0.9 }
-const flash = { by: 0 }
 
 export function machine(site: Site, game: Deleted, x: number, z: number, yaw: number): void {
   const y = site.land(x, z) || 0
@@ -66,10 +65,10 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
         me.since = s.tick
         s.held = id
         say(s, 'coin-in', 3, r.at, 1, game)
-        return hold(me, s, 0)
+        return hold(s, 0)
       }
       if (me.does === 'in') {
-        hold(me, s, t)
+        hold(s, t)
         if (t > 0.35 && t < 1.1 && s.tick % 9 === 0) me.shake = 1
         if (t < T.in + T.zoom) return
         say(s, 'machine', 5, at3([0.5, 3.8, 0]), 1, game)
@@ -79,7 +78,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
         return
       }
       if (me.does === 'plays') {
-        hold(me, s, T.in + T.zoom)
+        hold(s, T.in + T.zoom)
         if (t < T.rests) return
         me.does = 'out'
         me.since = s.tick
@@ -87,7 +86,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
         return say(s, 'coin-out', 3, at3([1.4, 0.6, 0]), 1, game)
       }
       // Clonk. It rolls out below, he hops down onto it.
-      hold(me, s, 0, t / T.out)
+      hold(s, 0, t / T.out)
       if (t < T.out) return
       s.fall = null
       s.held = null
@@ -108,7 +107,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
 
   const at3 = (p: V3): V3 => atIn(base, p)
   /** He on the buttons and the cheese inside: a fall that somebody else moves. `down` 0 to 1: on his way back to it. */
-  function hold(me: MachineMe, s: State, t: number, down = 0): void {
+  function hold(s: State, t: number, down = 0): void {
     const r = s.ride
     if (r.kind !== 'wheel') return
     const was = s.fall
@@ -134,7 +133,6 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
       alone: { yaw, lean: 0.01, turn: spin, v: 0, coin: 1e9 },
     }
     r.at = add(him, [0, 1, 0], -0.6)
-    void me
   }
 }
 const rolled = (yaw: number, a: number): Pick<Frame, 'x' | 'y' | 'z'> => {
@@ -220,14 +218,14 @@ function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Deleted, t
   const glass = at(f, [0.56, 3.92, 0], Math.PI / 2, 0, 0)
   const lean = within(glass, turned([0, 0, 0], 0, -0.17))
   box(s, at(lean, [0, 0, -0.09]), [1.53, 0.93, 0.05], ink)
-  if (far < 130) squares(s, lean, screenOf(game, t + 0), far < 30 ? 1 : 1)
+  if (far < 130) squares(s, lean, screenOf(game, t))
   else s.quad(atIn(lean, [-1.36, -0.85, 0]), atIn(lean, [1.36, -0.85, 0]), atIn(lean, [1.36, 0.85, 0]), atIn(lean, [-1.36, 0.85, 0]), lean.z, trim, STUFF.glow)
   // The board over it is lit from behind.
   const board = at(f, [1.2, 5.24, 0], Math.PI / 2)
   s.quad(atIn(board, [-1.5, -0.34, 0]), atIn(board, [1.5, -0.34, 0]), atIn(board, [1.5, 0.34, 0]), atIn(board, [-1.5, 0.34, 0]), board.z, me.coins ? hex(0xfff0a8) : white, STUFF.glow)
   if (far < 110) {
-    write(s, { ...board, o: atIn(board, [0, 0, 0.012]) }, name, 0.066, dark, 0.52)
-    write(s, at(f, [1.46, 2.62, 0], Math.PI / 2, 0.2), ['insert coin'], 0.032, white, 0.5)
+    write(s, board, name, { high: 0.46, wide: 2.8, lines: 1, colour: dark, fat: 0.62 })
+    write(s, at(f, [1.35, 2.62, 0], Math.PI / 2, 0), 'INSERT COIN', { high: 0.17, colour: white, fat: 0.7 })
   }
   // A lamp on its head: it stays on when its game was played to the end.
   puff(s, at(f, [0.3, 5.66, 0]), [0.24, 0.26, 0.24], me.coins ? hex(0x6bff8c) : hex(0x9aa3b8), 10, me.coins ? STUFF.glow : 1)
@@ -237,11 +235,10 @@ function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Deleted, t
     for (const u of [0.02, 0.5, 0.98]) line(s, f, [a[0] + (b[0] - a[0]) * u, 0, a[2] + (b[2] - a[2]) * u], [a[0] + (b[0] - a[0]) * u, 0.42, a[2] + (b[2] - a[2]) * u], 0.05, metal, 5)
     puff(s, at(f, b), [0.13, 0.13, 0.13], red, 8, 1)
   }
-  void flash
 }
 
 /** The picture as squares that shine, those of one colour in a row as one. */
-function squares(s: Sink, f: Frame, p: Uint8Array, _k: number): void {
+function squares(s: Sink, f: Frame, p: Uint8Array): void {
   const [w, h] = [2.72 / WIDE, 1.7 / HIGH]
   for (let j = 0; j < HIGH; j++) for (let i = 0; i < WIDE;) {
     const c = p[j * WIDE + i]
@@ -252,4 +249,3 @@ function squares(s: Sink, f: Frame, p: Uint8Array, _k: number): void {
     i = e
   }
 }
-export type { Shot }

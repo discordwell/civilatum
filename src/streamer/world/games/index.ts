@@ -1,0 +1,7 @@
+import type { Game } from '../types'
+
+/** Every game that is played on the world, by its name: `?game=streamer&only=world&play=<name>`. A folder of its own each. */
+export const GAMES: Record<string, () => Promise<Game<any>>> = {
+  bigCheese: () => import('./bigCheese').then((m) => m.bigCheese),
+  bigCheeseBeta: () => import('./bigCheese').then((m) => m.bigCheeseBeta),
+}

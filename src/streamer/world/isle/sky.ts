@@ -4,7 +4,7 @@ import { say } from '../ride/moments'
 import { newWheel } from '../ride/state'
 import { leaning, spun, toQuat } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Eye, Quat, RGB, State, V3, World } from '../types'
+import type { Actor, Eye, RGB, State, V3, World } from '../types'
 import { STUFF } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
@@ -131,4 +131,3 @@ export function skyEye(_w: World, s: State): Eye | null {
   const o = add(add(add(at, far, -6.5 - 1.5 * u), [0, 1, 0], 3.5 + 6 * u), right, 2.2)
   return { at: o, aim: add(add(add(at, far, 2 + 3 * u), right, 2.4), [0, 1, 0], -0.5 - 3 * u), up: [0, 1, 0], wide: 0.95 }
 }
-export type { Quat }

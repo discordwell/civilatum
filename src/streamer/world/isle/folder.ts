@@ -1,6 +1,6 @@
 import { add, atIn, hex, mul, turned, within, type Sink } from '../../deadwatch/ending/mesh'
 import { gold, orange, white } from '../../roll/props/kit'
-import { write } from '../../roll/strokes'
+import { write } from '../signs'
 import type { Frame, RGB, Site, V3 } from '../types'
 import { STUFF } from '../types'
 
@@ -55,13 +55,11 @@ export function folderGate(s: Sink, f: Frame, name: string, tint: RGB): void {
   }
   sheet(s, within(g, turned([0, 0, 0.55], 0, 0.075)), H - 0.7, 0.1, gold)
   // The name, on a strip of its own colour, to both sides.
-  const words = [name]
-  const size = Math.min(0.155, 6.1 / (name.length * 4.4))
   for (const k of [1, -1]) {
     const face = within(g, turned([-2.4, H + TAB * 0.5, -0.62 + 0.115 * k - 0.17], k > 0 ? 0 : Math.PI, k > 0 ? -0.02 : 0.02))
     const p = (u: number, v: number): V3 => atIn(face, [u, v, 0])
     s.quad(p(-3.2, -0.66), p(3.2, -0.66), p(3.2, 0.66), p(-3.2, 0.66), face.z, tint, STUFF.paper)
-    write(s, { ...face, o: atIn(face, [0, -0.02, 0.02]) }, words, size, hex(0x302035), 0.5)
+    write(s, face, name, { high: 0.95, wide: 6, lines: 1, fat: 0.62, seed: 3 + k })
   }
 }
 
