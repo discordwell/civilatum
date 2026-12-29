@@ -14,6 +14,7 @@ import { lineAt, planOf, steer, type Plan } from './driver'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
 import type { Duck, Field, Rally } from './state'
 import { kick } from './tip'
+import { crossing, QUEUE } from './zebra'
 
 // The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
 // away it slides along its line and nobody can tell.
@@ -76,6 +77,15 @@ function swerve(d: Duck, w: World, r: Rally, all: readonly Duck[], him: Car): nu
   return clamp(want + mine - d.lane, -room, room) - (mine - d.lane)
 }
 
+/** Mother is on the road: metres to where it has to stand, in a neat row; null if it need not. */
+function waits(d: Duck, s: State, t: Track, f: Field): number | null {
+  const left = gap(t, d.s, t.zebra)
+  if (left < 3 || left > 75 || !crossing(s, t)) return null
+  const i = f.ducks.filter((o) => o !== d && gap(t, o.s, t.zebra) > 2 && gap(t, o.s, t.zebra) < 76 && (o.gone > d.gone || (o.gone === d.gone && o.who < d.who))).length
+  d.lane += clamp((i % 2 ? QUEUE.side : -QUEUE.side) - d.off, -3 * DT, 3 * DT)
+  return left - QUEUE.front - Math.floor(i / 2) * QUEUE.row
+}
+
 export const lapOf = (gone: number, t: Track) => Math.max(0, Math.floor(gone / t.long))
 
 /** Adds the way somebody has come since the last tick. */
@@ -105,8 +115,9 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
     move(car, {}, road(w, bodies))
     return
   }
-  d.lane += clamp(swerve(d, w, r, f.ducks, him) - d.lane, -4 * DT, 4 * DT)
-  const fast = along(t, p.fast, d.s) * pace(d, r, t)
+  if (!crossing(s, t)) d.lane += clamp(swerve(d, w, r, f.ducks, him) - d.lane, -4 * DT, 4 * DT)
+  const halt = waits(d, s, t, f)
+  const fast = Math.min(along(t, p.fast, d.s) * pace(d, r, t), halt === null ? Infinity : Math.sqrt(16 * Math.max(0, halt)))
   const seen = Math.hypot(car.at[0] - him.at[0], car.at[2] - him.at[2]) < NEAR + (d.near ? 6 : 0)
   if (!seen && !(car.air && d.near)) return slide(d, w, t, p, fast, k.pull)
   d.near = true
@@ -126,7 +137,7 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
   const more = follow(t, d, car.at)
   if (blind && (felt.knocks.some((n) => n.hard > 3 && !n.who) || Math.abs(d.off) > 12 || d.s > 120)) lose(d, w, s)
   // Off the road, on its side or against something: it is back on it before one has looked twice.
-  d.stuck = more < 0.02 && !car.air ? d.stuck + 1 : Math.max(0, d.stuck - 2)
+  d.stuck = more < 0.02 && !car.air && halt === null ? d.stuck + 1 : Math.max(0, d.stuck - 2)
   const low = car.at[1] < pointAt(t, d.s)[1] - 3 && !(d.s > t.lip - 2 && d.s < t.land)
   if (d.dazed) return
   if (d.stuck > 75 || Math.abs(d.off) > 13 || low) back(d, w, t, p)

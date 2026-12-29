@@ -4,6 +4,7 @@ import type { MapDef, Place } from '../../types'
 import { field } from './field'
 import { setCones } from './cones'
 import { CUPS, trackOf } from './cups'
+import { family } from './zebra'
 import { rally } from '../../places/rally'
 
 // The four maps of the race: the track, on the island's outline with nothing else on it.
@@ -11,8 +12,10 @@ import { rally } from '../../places/rally'
 const rest = (cup: number): Place => ({
   id: 'race', file: 'cone rally', x: 0, z: 0, rx: 0, rz: 0,
   build(site) {
+    const t = trackOf(CUPS[cup].way)
     site.actor(field)
-    setCones(site, trackOf(CUPS[cup].way))
+    site.actor(family(t))
+    setCones(site, t)
   },
 })
 
