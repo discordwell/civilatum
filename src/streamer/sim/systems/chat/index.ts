@@ -60,7 +60,7 @@ export { CHAT }
 export { alertLine, echo, fill, lineRate, say, wave } from './feed'
 export { goesRound, oddLine, says } from './heard'
 export { chatter } from './names'
-export { openAsk } from './asks'
+export { openAsk, tReply } from './asks'
 
 const isChat = (a: Action): a is ChatAction => a.type.startsWith('chat/')
 

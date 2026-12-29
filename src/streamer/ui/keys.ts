@@ -138,7 +138,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     // the mouth there. Anywhere else T is a letter for the pane.
     // A sponsor's line that waits is what he says there, once nobody asks him anything.
     if (!game) return null
-    // T takes the one that mishears them. With the mouse locked in the gun a stranger had wanted another (2026-12-29).
+    // T takes one of the three. With the mouse locked in the gun a stranger had wanted another (2026-12-29).
     const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
     if (digit && !k.shift && tDoes(s) === 'answer') {
       const say = answerWith(s, Number(digit) - 1)

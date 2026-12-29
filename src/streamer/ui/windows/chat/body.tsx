@@ -5,9 +5,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Want } from '../../../content/asks'
 import type { ShoutOutcome } from '../../../content/chat'
-import { CHAT } from '../../../sim/systems/chat'
+import { CHAT, tReply } from '../../../sim/systems/chat'
 import type { Ask, ChatLine, Rainbow } from '../../../sim/systems/chat/types'
-import type { GameEvent, GameState } from '../../../sim/types'
+import type { Action, GameEvent, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
 import { act, getState, onEvents, useGame } from '../../store'
@@ -162,7 +162,23 @@ function useSteady() {
   return { list, meant }
 }
 
-/** An ask's card. 1, 2 and 3 answer where chat has the keys (`keys`) or a game has (`inPlay`), and there T gives the misheard one too, now. */
+/** What puts it there: somebody who was asked for the code had no idea how (a newcomer, 2026-12-29). */
+function putsOn(want: Want | null): Action | null {
+  switch (want) {
+    case 'gacha':
+    case 'deadwatch':
+    case 'roblox':
+      return { type: 'desk/show', pane: want }
+    case 'cam':
+      return { type: 'desk/show', pane: 'facecam' }
+    case 'terminal':
+      return { type: 'desk/air', pane: 'term:1', zone: 'right' }
+    default:
+      return null
+  }
+}
+
+/** An ask's card. 1, 2 and 3 answer where chat has the keys (`keys`) or a game has (`inPlay`), and there T gives one of them too, now. */
 export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: {
   ask: Ask
   now: number
@@ -176,7 +192,8 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
 }) {
   const { list, meant } = useSteady()
   const want = ask.wants ? WANTS[ask.wants] : null
-  const capOf = (i: number): string | null => (inPlay && ask.replies[i]!.how === 'misheard' ? 'T' : keys || inPlay ? String(i + 1) : null)
+  const on = picked === null ? putsOn(ask.wants) : null
+  const capOf = (i: number): string | null => (inPlay && i === tReply(ask) ? 'T' : keys || inPlay ? String(i + 1) : null)
   const left = ask.until - now
   return (
     <div
@@ -194,7 +211,22 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
         <div className="sm-ask-text" data-nofit>
           <Words text={ask.text} at={{ seed, id: ask.id }} />
         </div>
-        {want && <div className="sm-ask-want">Wants {want}</div>}
+        {want && (
+          <div className="sm-ask-want">
+            Wants {want}
+            {on && (
+              <button
+                onPointerDown={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  act(on)
+                }}
+              >
+                Put it on
+              </button>
+            )}
+          </div>
+        )}
         {/* A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, ChatColumn). */}
         <ol className="sm-ask-replies" data-keeps-keys ref={list}>
           {ask.replies.map(({ say }, i) => (

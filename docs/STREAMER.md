@@ -637,7 +637,7 @@ Below the feed is the tray of what waits on you:
 - **Somebody asks**, one viewer at a time: a question, or a demand for something else on the stream, your face filling it or a
   bigger bet, which is also met by doing it. The card has three answers, in any order: an honest one, a bluff, and one to
   something you misheard ("when? 1945, history was my best subject"). All three pay the same. Click one (the press answers),
-  press 1, 2 or 3 while chat has the keys, press T while a game has them, which gives the misheard one, or select the card and
+  press 1, 2 or 3, or T while a game has the keys, which gives the one with the T on it, another kind each time, or select the card and
   talk; typing or saying a word of it answers too. The next comes four to eight seconds later, and none comes back while there
   is another that fits. An unanswered one pales and is gone, for nothing. For 30 seconds after the stream shows something new,
   nobody demands something else. The words are in `content/asks.ts`, and know which build is up.

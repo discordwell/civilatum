@@ -124,6 +124,9 @@ export function openAsk(s: GameState, d: AskDef, wants: Want | null = null): Ask
     left.splice(left.indexOf(how), 1)
     replies.push({ how, say: words(d[how][0]), back: words(d[how][1]) })
   }
+  // Never the same kind of answer twice: T had always misheard them, and "first 5 funny, then the same joke" (a newcomer, 2026-12-29).
+  const { how } = pick(c.dice, replies.filter((r) => r.how !== c.tHow))
+  c.tHow = how
   const now = s.clock.sec
   const ask: Ask = {
     id: line.id,
@@ -132,6 +135,7 @@ export function openAsk(s: GameState, d: AskDef, wants: Want | null = null): Ask
     text: d.text,
     keys: d.keys.split(' '),
     replies,
+    t: replies.findIndex((r) => r.how === how),
     quote: d.misheard[2],
     wants,
     betAt: s.audience.inputs.gacha.bet,
@@ -190,6 +194,9 @@ function met(s: GameState, ask: Ask, wants: Want): boolean {
   }
 }
 
+/** The one T gives. */
+export const tReply = (ask: Ask): number => ask.t ?? ask.replies.findIndex((r) => r.how === 'misheard')
+
 /** What saying something to it is worth: whichever of the three it is, more the sooner. */
 const worthOf = (s: GameState, ask: Ask): number =>
   ask.wants ? CHAT.excusePoints : CHAT.answerPoints * (0.5 + 0.5 * Math.max(0, (ask.until - s.clock.sec) / CHAT.askSec))
@@ -204,9 +211,9 @@ export function reply(s: GameState, option: number, id?: number): void {
   over(s, ask, 'answered', worthOf(s, ask), r)
 }
 
-/** T while a game has both his hands: he answers with half an ear. */
+/** T while a game has both his hands. */
 export function replyInPlay(s: GameState): void {
-  const option = s.chat.ask?.replies.findIndex((r) => r.how === 'misheard') ?? -1
+  const option = s.chat.ask ? tReply(s.chat.ask) : -1
   reply(s, option)
 }
 
