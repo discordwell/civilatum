@@ -213,7 +213,10 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => () => void (session.leftAt ??= session.match.t), [session])
 
   useEffect(() => {
-    if (props.paused) giveMouse()
+    if (props.paused) return giveMouse()
+    // Behind the pause card the desk is inert (ui/App.tsx), and that takes the keyboard from whoever has it. Regression (2026-12-29): Esc and Esc again, and W did
+    // nothing in a match that ran on.
+    if (props.focus) wrapRef.current?.focus({ preventScroll: true })
   }, [props.paused])
 
   const { types = false } = props

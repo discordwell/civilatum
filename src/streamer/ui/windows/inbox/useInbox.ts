@@ -62,6 +62,12 @@ export interface Gone {
   how: 'archive' | 'answer'
 }
 
+/**
+ * The next letter has only just come up: a press this soon was meant for the one before. Some letters take two Enters and some one, and a stranger's second
+ * Enter accepted an invitation she had not read (2026-12-29).
+ */
+const FRESH_MS = 600
+
 export function useInbox() {
   const s = useGame()
   useDeclineAsk()
@@ -73,7 +79,7 @@ export function useInbox() {
   useEffect(() => {
     if (open && open.id !== s.inbox.open) act({ type: 'inbox/open', id: open.id })
   })
-  const now = useRef({ open, next })
+  const now = useRef({ open, next }), cameUp = useRef(-FRESH_MS)
   now.current = { open, next }
   const show = (m: Mail | undefined): void => {
     if (m) act({ type: 'inbox/open', id: m.id })
@@ -84,13 +90,14 @@ export function useInbox() {
     take(choice) {
       const m = now.current.open
       const c = m && defOf(m).choices[choice]
-      if (!m || !c) return
+      if (!m || !c || performance.now() - cameUp.current < FRESH_MS) return
       const left = c.verb === 'respond' ? (c.reply ?? '').length - m.typed : 0
       if (left > 0) return act({ type: 'inbox/type', keys: Math.ceil(left / INBOX.mashChars) })
       const was = { ...m }
       const after = now.current.next[0]
       act({ type: 'inbox/choose', id: m.id, choice })
       setGone({ m: was, how: c.verb === 'archive' ? 'archive' : 'answer' })
+      cameUp.current = performance.now()
       show(after)
       // Nothing left to open: a game that lent its keys has them back.
       const back = beforeMail(s.desk)

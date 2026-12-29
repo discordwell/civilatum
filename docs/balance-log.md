@@ -11,6 +11,21 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Streamer Mode, what the second three strangers changed
+
+- **Letters** (`INBOX.dawn` 2 to 4 -> 1 to 2, `firstSec` 12 to 30 -> 25 to 50, `INBOX.counts`): with those that have a cause four to seven lay there every
+  morning, and a stranger did seven chores in the first minute of day 3 while interest fell from 48 to 26. The Counter wrote every morning (a silence of
+  20 s happens to everybody); now from 30 s, only when his record is beaten, five letters in all. About 11 letters a day (were 13).
+- **A light** (`sim/systems/lights`): the right face counts from the first second, and after 7.8 s of it the light is nailed: from then on an ordinary
+  face costs nothing. Before, letting go cost 0.8 interest a second to the end of the 15 s.
+- **Last Exit** (`STORM.shoves` 2.2 s, `flings` 27 m/s, `tired` 3 s): the storm pushed whoever does not drive for as long as he did not. Hands off, the drive takes
+  248 s with 13 shoves, W alone 158 s with none; from the side one sees the car for 4.7 s at most.
+- **Trail West** (`stopEverySecond`): the shop held the wagon for good; now 7 s at most.
+- **One thing at a time** (`sim/systems/chat/index.ts`): a question and a rainbow name take turns, and nobody new wants anything while a light is on. She had counted
+  six things at once on the right side. Five seeds: 10.7 questions a day (were 11.1), 2.2 names (2.5), both at once never (about a tenth of the day).
+- **What happened**: nothing to the length of a run: the scripted person publishes on day 11, 12, 12, 10, 9 with seeds 1 to 5 (10.8), and in the version before
+  on 11, 10, 11, 11, 10 (10.6).
+
 ## 2026-12-29: the baths' whistle, and a swimmer is as good to hit as whoever walks
 
 - **What** (`src/streamer/deadwatch/swim.ts`, `bodies.ts`): in a match's last round the whistle blew once 45% of the wave were still to come, three seconds in, over an empty pool. Now they come 0.4 s apart with 3 lengths or more to do until 60% of the wave, at most 8, are in the water; it blows when one of them is past the middle, 1.2 to 4 s after that,

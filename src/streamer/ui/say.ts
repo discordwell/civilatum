@@ -8,11 +8,12 @@
 // on the air (senses handsOnGame), and it is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
 // here too, by the same voice: who asked what, his words as they come, and what they say to that (exchangeNow).
 import { useSyncExternalStore } from 'react'
-import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
+import { CALLOUT_ENDED, CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
 import { MAIL_BY_ID } from '../content/mail'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
+import { endingNow } from '../sim/systems/deadwatch'
 import { shownOn } from '../sim/systems/desk'
 import type { PaneId } from '../sim/systems/desk/types'
 import { keyedReply, openLine } from '../sim/systems/guests'
@@ -175,6 +176,11 @@ export function sayOffered(s: GameState): Action[] {
 // ---------- call-outs ----------
 
 let calls = 0
+/** What he calls out over a game: how a match went, while its last scene plays. */
+export const calloutsNow = (s: GameState, game: HandsGame): readonly string[] => {
+  const end = game === 'deadwatch' ? endingNow(s) : null
+  return end ? CALLOUT_ENDED[end] : CALLOUT_LINES[game].filter((x) => canSay(s, x))
+}
 /** The next of these to be called out. */
 export const nextCallout = (pool: readonly string[]): string => pool[calls % pool.length]!
 
@@ -182,7 +188,7 @@ let callout: { text: string; day: number; until: number } | null = null
 
 /** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
 export function noteCallout(s: GameState, game: HandsGame, until: number): void {
-  callout = { text: nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x))), day: s.clock.day, until }
+  callout = { text: nextCallout(calloutsNow(s, game)), day: s.clock.day, until }
   calls++
   birdHeard(callout.text)
   exchange = null

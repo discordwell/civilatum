@@ -45,6 +45,7 @@ export interface Job {
   done: number // of them, worked
   pass: Pass
   held: boolean // on hold for money
+  needs?: number // so much has to be there for it to go on
   reread: number // real seconds of re-reading after a slam: it burns and makes nothing
   points: number
   cost: number

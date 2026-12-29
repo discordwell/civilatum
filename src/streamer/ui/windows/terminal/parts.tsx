@@ -92,7 +92,8 @@ export function Left({ s, t }: { s: GameState; t: Terminal }) {
   const state = termState(s, t)
   if (!t.job) return justDone(t) ? <em className="ok">✓</em> : null
   if (state === 'paused') return <em className="held">Paused</em>
-  if (state === 'money') return <em className="held">No money</em>
+  // With $681 in hand and "No money" on three cards a stranger did not know what they were waiting for (2026-12-29).
+  if (state === 'money') return <em className="held">{t.job.needs ? `Needs ${fmtMoney(t.job.needs)}` : 'No money'}</em>
   return <em>{Math.max(1, Math.ceil(jobLeft(s, t.job)))} s</em>
 }
 

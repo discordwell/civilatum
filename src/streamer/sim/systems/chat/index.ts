@@ -161,14 +161,16 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
+    const lit = s.lights.on !== null && s.lights.on.cue !== 'lesson'
+    if (lit || s.audience.inputs.held || s.happening.on || waitsForLine(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
-    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two.
-    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask) newAsk(s)
+    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two. A question and a rainbow name take turns: a
+    // stranger had six things to do at once on the right side (2026-12-29).
+    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask && !c.rainbow) newAsk(s)
     // A name takes other keys than the game he is in, so it waits until his hands are free.
-    if (!lessons && now >= c.nextRainbow && !c.rainbow && roomFor(s)) {
+    if (!lessons && now >= c.nextRainbow && !c.rainbow && !c.ask && roomFor(s)) {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
       came(s)
@@ -546,7 +548,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
   // What he says to those who have just come is theirs (sim/systems/happening).
-  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words) || s.happening.on !== null),
+  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words, ev.final && ev.typed === true) || s.happening.on !== null),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).
     const r = s.chat.rainbow
@@ -604,12 +606,15 @@ function guestAnswered(s: GameState, ev: Extract<GameEvent, { type: 'guests/answ
   else remark(s, GUEST_CHAT.answered, 2)
 }
 
-/** Words the player said: a rainbow name shouts it out, an ask's word or its asker's name answers it. Returns whether the line was a viewer's by name. */
-function named(s: GameState, words: readonly string[]): boolean {
+/**
+ * Words the player said: a rainbow name shouts it out, an ask's word or its asker's name answers it, and so does any line he typed (`line`). Returns whether the
+ * line was a viewer's by name.
+ */
+function named(s: GameState, words: readonly string[], line: boolean): boolean {
   const { rainbow } = s.chat
   const out = rainbow !== null && namesViewer(words, rainbow.say)
   if (out) shoutOut(s, 'speech')
-  heardByAsker(s, words)
+  heardByAsker(s, words, line && !out)
   return out
 }
 

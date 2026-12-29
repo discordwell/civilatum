@@ -211,10 +211,15 @@ export function replyInPlay(s: GameState): void {
 
 const ownWords = (s: GameState, ask: Ask): void => over(s, ask, 'answered', worthOf(s, ask))
 
-/** Words he said or typed: one of the ask's own, or its asker's name, answers it. */
-export function heardByAsker(s: GameState, words: readonly string[]): void {
+/**
+ * Words he said or typed: one of the ask's own, or its asker's name, answers it. Whoever has a microphone on talks all the time; but a whole line that he typed
+ * (`line`) with a question before his eyes is an answer, whatever is in it. ("own words did not answer, no sign on screen", a stranger, 2026-12-29)
+ */
+export function heardByAsker(s: GameState, words: readonly string[], line: boolean): void {
   const { ask } = s.chat
-  if (ask && !waits(s) && answersAsk(words, ask.keys, ask.from)) ownWords(s, ask)
+  if (!ask || waits(s)) return
+  const his = line && words.length > 1 && s.clock.sec - ask.at >= CHAT.ownAfterSec
+  if (his || answersAsk(words, ask.keys, ask.from)) ownWords(s, ask)
 }
 
 function over(s: GameState, ask: Ask, end: AskEnd, points: number, r: Reply | null = null): void {

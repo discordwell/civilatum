@@ -4,6 +4,7 @@ import { CHURCH, STOP } from './desert'
 import { goOf } from './drive'
 import { roundOf } from './goods'
 import { FAST, SCENES, type Cause } from './lines'
+import { fogNow } from './odd'
 import type { Trip } from './state'
 import { CARTONS, GANTRY_AT, HOBBS, HOME } from './street'
 import { heard, hush, speak } from './talk'
@@ -71,7 +72,9 @@ export function gossip(r: Trip, s: State) {
   if (c.at[0] - r.storm.x < 16 && r.storm.mood === 'comes' && s.tick % 90 === 0) speak(r, s, 'near')
   if (r.idle === 70) speak(r, s, 'stands')
   // In the fog Mom reads the road off the map, and is right.
-  if (s.bugs.includes('fogWall') && s.tick % 40 === 0) {
+  const fog = fogNow(r, s) > 0.5, was = fogNow(r, s, s.tick - 1) > 0.5
+  if (fog !== was && r.way > 60) speak(r, s, fog ? 'fog.back' : 'fog.gone')
+  if (fog && s.tick % 40 === 0) {
     const now = at(r.way + 8).bend, soon = at(r.way + 58).bend
     if (soon && Math.sign(soon) !== Math.sign(now)) speak(r, s, soon > 0 ? 'fog.left' : 'fog.right')
   }

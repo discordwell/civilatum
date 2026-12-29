@@ -137,7 +137,8 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
   if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={types || (asked.does === 'answers' && tDoes(s) !== 'answer') ? null : asked.does} grin={asked.grin} /></span>
   if (!e || types) return null
-  const who = s.lights.on ? null : e.asker
+  // Nor over a guest's face: chat's words stand in chat then.
+  const who = s.lights.on || onCall(s) ? null : e.asker
   // With a guest or a light's word over your head a sponsor's sign goes into the bubble.
   const low = onCall(s) || s.lights.on !== null
   const sign = e.ad && <span className="sm-qa-ad">#ad</span>

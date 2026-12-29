@@ -1,5 +1,5 @@
 // Last Exit: pack a family into a station wagon and drive it away from a storm that eats the world.
-import { atIn, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { atIn, mix3, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at as put, puff } from '../../../roll/props/kit'
 import { say } from '../../ride'
@@ -16,7 +16,7 @@ import { gossip } from './gossip'
 import { drawChase, granAloft, HOME_AT, newChase, stepHome, stepYard, yard } from './home'
 import { exitMap, homeMap, light } from './map'
 import { inset } from './mirror'
-import { cube, grown, has, newOdd, packedFamily, sense, showing, stepOdd, tee, under, wraps } from './odd'
+import { cube, fogNow, grown, has, newOdd, packedFamily, sense, showing, stepOdd, tee, under, wraps } from './odd'
 import { ahead } from './others'
 import { Over } from './Over'
 import { bootful, packing, stepPack } from './pack'
@@ -190,7 +190,11 @@ export const lastExit: Game<Trip> = {
     // The headlights: down on the road, and as far as he has to see.
     const f = frameOf(car(s)), beam = dark && r.phase !== 'pack' ? { at: atIn(f, [NOSE, 1.5, 0]), way: [f.x[0], f.x[2]] as const, reach: 46 } : null
     if (has(s, 'rainUp')) weather.rain = -0.75
-    if (has(s, 'fogWall') && r.phase === 'drive') Object.assign(weather, { haze: [tall(r.tower) * 1.2 + 9, tall(r.tower) * 1.55 + 22], low: [0.74, 0.75, 0.78], top: [0.7, 0.72, 0.77] })
+    const fog = fogNow(r, s)
+    if (fog) {
+      const near = (far: number, close: number): number => 1 / mix(1 / Math.max(1, far), 1 / close, fog), high = tall(r.tower)
+      Object.assign(weather, { haze: [near(weather.haze[0], high * 1.2 + 9), near(weather.haze[1], high * 1.55 + 22)], low: mix3(weather.low, [0.74, 0.75, 0.78], fog), top: mix3(weather.top, [0.7, 0.72, 0.77], fog) })
+    }
     return { style: 'trash', front: ahead ? { x: r.odd.wall + 26, way: -1, grey: 20, drops: 12 } : { x: r.storm.x, way: 1, grey, drops }, weather, beam, inset: inset(r, s, wide) }
   },
   hear(r, s): Sounds {
