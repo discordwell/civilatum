@@ -1,8 +1,9 @@
 import { island } from './land/island'
+import { trailthings } from './places/trail/stall'
 import { carpark } from './ride/carpark'
 import { park } from './ride/park'
 import { signs } from './signs/yard'
 import type { MapDef } from './types'
 
 /** Every map by its name: `?game=streamer&only=world&map=<name>`. */
-export const MAPS: Record<string, MapDef> = { island, park, carpark, signs }
+export const MAPS: Record<string, MapDef> = { island, park, carpark, signs, trailthings }
