@@ -37,6 +37,8 @@ export function gossip(r: Trip, s: State) {
       case 'struck': speak(r, s, 'pole'); break
       case 'knock': if (what === 'card' && Math.abs(r.way - CARTONS) < 25) speak(r, s, 'free', true); break
       case 'phase.out': speak(r, s, 'leave'); break
+      case 'phase.end': hush(r, s, 0.6); break
+      case 'it': speak(r, s, 'it'); break
     }
   }
   if (r.phase !== 'drive') return

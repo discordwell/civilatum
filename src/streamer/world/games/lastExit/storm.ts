@@ -34,6 +34,9 @@ export interface Storm {
 }
 export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0, deep: 0 })
 
+/** When in a bite Grandma has had enough, in seconds from its beginning: she climbs up, and swings. */
+export const bonkAt = (m: Storm, left: number) => (Math.min(STORM.most_[Math.min(2, m.hits)]!, m.took + left) + 1) * STORM.takes + 0.35
+
 /** What happened to it in this tick. */
 export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
 /** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
@@ -53,7 +56,8 @@ export function stepStorm(m: Storm, p: Prey): Did {
   const tail = p.x - TAIL
   // At the canyon it is close, and nothing but a mouth.
   m.deep += ((m.mood === 'waits' || m.mood === 'sleeps' || p.way > GAP.from - 60 ? 0 : p.way > FROM.climb + 60 && p.way < FROM.nothing ? 0.45 : 1) - m.deep) * 0.02
-  m.reach += ((m.mood === 'bites' || m.mood === 'pushes' ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.2 : 0.09)
+  // Hit, it stays where it is for a moment and cannot believe it.
+  m.reach += ((m.mood === 'bites' || m.mood === 'pushes' || (m.mood === 'hit' && t < 0.42) ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.24 : 0.09)
   switch (m.mood) {
     case 'comes': {
       const act = p.way < FROM.desert ? 0 : p.way < FROM.nothing ? 1 : 2
@@ -76,7 +80,7 @@ export function stepStorm(m: Storm, p: Prey): Did {
         m.took++
         return 'takes'
       }
-      if (m.took >= most && t > (most + 1) * STORM.takes + 0.15) {
+      if (m.took >= most && t > bonkAt(m, p.left)) {
         m.hits++
         go('hit')
         return 'bonk'
@@ -84,8 +88,8 @@ export function stepStorm(m: Storm, p: Prey): Did {
       return null
     }
     case 'hit':
-      m.x = Math.max(p.x - STORM.back, m.x - STORM.flies * DT)
-      if (t > 1.1) go('comes')
+      if (t > 0.42) m.x = Math.max(p.x - STORM.back, m.x - STORM.flies * DT)
+      if (t > 1.5) go('comes')
       return null
     case 'pushes':
       m.x += (tail + 1.5 - m.x) * 0.2

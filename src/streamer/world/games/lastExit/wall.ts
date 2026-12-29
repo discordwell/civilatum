@@ -54,26 +54,31 @@ function mood(r: Trip, tick: number): Pose {
 /** Its head, small and near, on a long neck out of the wall: at the tail of the car. */
 export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number): V3 {
   const from = s.n, { reach, mood: m, since, hits } = r.storm, t = (tick - since) / 60, u = ease(reach)
-  const back = -9.6 - (1 - u) * 24
-  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1) as unknown as V3
+  // Turned a little to whoever looks on from the side of the road.
+  const pushes = m === 'pushes', aside = pushes ? 0 : -0.62
+  const back = -7.4 - (1 - u) * 24
+  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1 + tail.z[i]! * (pushes ? 0 : -1.5)) as unknown as V3
   const n = 11
   for (let i = 0; i < n; i++) {
     const v = i / n, w = Math.sin(v * Math.PI)
-    const p: V3 = [mix(wallAt[0], to[0], v), mix(9, to[1] + 4.2, v) + w * 3 + Math.sin(tick * 0.12 + i) * 0.5, mix(wallAt[2], to[2], v) + Math.sin(tick * 0.08 + i * 0.9) * w * 2]
-    const q = mix(8, 4.3, v) * (1 + 0.08 * Math.sin(tick * 0.2 + i * 2))
+    const p: V3 = [mix(wallAt[0], to[0] - 5, v), mix(9, to[1] + 3.2, v) + w * (pushes ? -2 : 3) + Math.sin(tick * 0.12 + i) * 0.5, mix(wallAt[2], to[2], v) + Math.sin(tick * 0.08 + i * 0.9) * w * 2]
+    const q = mix(8, 3.7, v) * (1 + 0.08 * Math.sin(tick * 0.2 + i * 2))
     puff(s, turned(p, i), [q, q * 0.92, q], i % 2 ? CLOUD.base : CLOUD.light, 11, 0, 6)
   }
   // It remembers the handbag, and the second time looks at it first.
   const wary = m === 'bites' && hits > 0 && t < 1
   const shut = m === 'hit' ? 1 : 0
-  const k = 0.115, f = turned(to, Math.atan2(-tail.x[2], tail.x[0]), 0, m === 'hit' ? 0.4 * Math.sin(Math.min(1, t * 3) * Math.PI) : 0)
+  const k = 0.115, f = turned(to, Math.atan2(-tail.x[2], tail.x[0]) + aside, 0, m === 'hit' ? 0.4 * Math.sin(Math.min(1, t * 3) * Math.PI) : 0)
+  // The back of its head.
+  for (const [x, y, z, q] of [[-2.6, 3.6, 0, 3.4], [-1.6, 3, 3, 2.7], [-1.6, 3, -3, 2.7], [-1.4, 5.4, 0, 2.6]] as const)
+    puff(s, turned([0, 1, 2].map((e) => f.o[e]! + f.x[e]! * x + f.y[e]! * y + f.z[e]! * z) as unknown as V3, x + z), [q, q * 0.94, q], CLOUD.base, 11, 0, 6)
   const start = s.n
   const { mouth } = stormWall(s, { ...f, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { shut, glare: wary ? -1 : 0, suck: m === 'pushes' ? 0.9 : 0, time: tick / 60 })
   // The whole wall, a ninth of its size, set down behind the car: only its middle is the head.
   const d = s.data
   let j = start
   for (let i = start; i < s.n; i += FLOATS * 3) {
-    if ([0, 1, 2].every((c) => Math.abs(d[i + c * FLOATS + 2]!) > 48 || d[i + c * FLOATS + 1]! > 74)) continue
+    if ([0, 1, 2].every((c) => Math.abs(d[i + c * FLOATS + 2]!) > 40 || d[i + c * FLOATS + 1]! > 58 || d[i + c * FLOATS]! < -14)) continue
     for (let c = 0; c < 3; c++) {
       const a = i + c * FLOATS, b = j + c * FLOATS
       const [x, y, z, nx, ny, nz] = [d[a]! * k, d[a + 1]! * k, d[a + 2]! * k, d[a + 3]!, d[a + 4]!, d[a + 5]!]

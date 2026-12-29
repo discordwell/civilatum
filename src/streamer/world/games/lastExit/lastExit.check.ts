@@ -7,7 +7,7 @@ import type { Car, Input, State } from '../../types'
 import { follow, lastExit as game } from '.'
 import { fits, room, shift, turn } from './boot'
 import type { Trip } from './state'
-import { at, LONG } from './way'
+import { at } from './way'
 
 const level = Number(process.argv[2] ?? 0)
 const w = buildNow(game.maps?.(level) ?? game.map)
@@ -39,7 +39,7 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
   const late: Input[] = []
   let [t, drove, saves, bites, low, roof, most] = [0, 0, 0, 0, 99, 0, 0]
   const lost: string[] = []
-  while (!game.goal(r, s).done && t < 60 * 420) {
+  while (!game.goal(r, s).done && t < 60 * 260) {
     if (r.phase === 'pack' && p.packs === 'well') wellPacked(r)
     let input: Input = p.idle ? {} : r.phase === 'pack' ? { jump: t % 30 === 10 } : follow(r, s, p.speed(r))
     if (p.late && r.phase === 'drive') {
@@ -63,5 +63,5 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
       if (m.kind === 'lost' || m.kind === 'taken') lost.push(`${m.kind === 'taken' ? 'x' : ''}${m.what}@${Math.round(r.way)}`)
     }
   }
-  console.log(`${p.name.padEnd(28)} ${roof} up, arrives ${r.way > LONG - 41 ? 'yes' : `NO at ${r.way.toFixed(0)}`} after ${(drove / 60).toFixed(0)} s, ${r.tower.up.length + r.boot.packed.length} of ${r.all.length}; saves ${saves}, handbag ${bites}, the storm as near as ${low.toFixed(0)}, off the road ${most.toFixed(0)}; ${lost.join(' ')}`)
+  console.log(`${p.name.padEnd(28)} ${roof} up, arrives ${game.goal(r, s).done ? 'yes' : `NO at ${r.way.toFixed(0)}`} after ${(drove / 60).toFixed(0)} s, ${r.tower.up.length + r.boot.packed.length} of ${r.all.length}; saves ${saves}, handbag ${bites}, the storm as near as ${low.toFixed(0)}, off the road ${most.toFixed(0)}; ${lost.join(' ')}`)
 }

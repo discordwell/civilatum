@@ -82,7 +82,7 @@ export const SCENES = {
     [mom('We should have called ahead.')], [kid('What do we do when we get there?'), mom('Unpack.', 0.5)], [gran('Lovely light.')], [kid("I'm not touching him. He's touching me.")],
   ],
   // ---- there
-  it: [[kid('Is this it?', 1), mom('This is it.', 0.6), gran("It's lovely.", 0.8)]],
+  it: [[kid('Is this it?', 0.05), mom('This is it.', 0.6), gran("It's lovely.", 0.8)]],
   // ---- the other rounds
   piano: [[gran('It plays better on the left.')], [mom('Who is playing?'), gran('The road, dear.', 0.4)]],
   night: [[kid('I can only see lamp.')], [mom('Follow the lamp.')]],

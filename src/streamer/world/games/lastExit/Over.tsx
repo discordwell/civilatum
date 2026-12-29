@@ -1,5 +1,4 @@
-import './over.css'
-// What lies over the picture: the mirror's frame, and under it what they say. Nothing else.
+// What lies over the picture: the mirror's frame, and under it what they say. Nothing else. Its style is over.css, which view.tsx loads: Node cannot.
 import type { Shot, State, World } from '../../types'
 import type { Trip } from './state'
 import { mirrorOf } from './mirror'

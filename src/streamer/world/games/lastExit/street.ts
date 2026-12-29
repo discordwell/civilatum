@@ -1,13 +1,14 @@
 // Maple Drive, in the evening: their own house with the wagon before it, the neighbours whom the storm takes while they pack, eight
 // houses down the road, somebody who gives away his boxes, and Mr. Hobbs.
 import { atIn, box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { at, block, gold, green, ink, lathe, line, oak, orange, pink, puff, red, sides, tau, white } from '../../../roll/props/kit'
+import { at, block, gold, green, ink, lathe, line, oak, pink, puff, red, sides, tau, white } from '../../../roll/props/kit'
 import { boxCar } from '../../../roll/props'
 import { garage, house, houseSolid, PAINTWORK } from '../../places/exit/house'
-import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
+import { dustbin, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
 import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
+import { hendersons } from './others'
 import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
 
@@ -182,7 +183,6 @@ export const street: Place = {
     const g = beside(GANTRY_AT, 0)
     site.draw((s) => gantry(s, turned(g, wayAt(GANTRY_AT).yaw)), { seen: 500 })
     site.draw((s) => gantrySolid(s, turned(g, wayAt(GANTRY_AT).yaw)), { solid: 'only' })
-    void GANTRY
-    void orange
+    site.actor(hendersons)
   },
 }

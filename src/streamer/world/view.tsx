@@ -5,6 +5,7 @@ import { lens } from './land/lens'
 import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
+import './games/lastExit/over.css'
 import './isle/isle.css'
 import './games/coneRally/over.css'
 

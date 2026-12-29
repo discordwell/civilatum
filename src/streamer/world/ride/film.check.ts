@@ -227,7 +227,7 @@ for (const job of jobs) {
     const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
     p.triangles(flown.data, flown.n)
     const shot = lens(eye, W, H)
-    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)), game?.hero && ((sink) => game.hero!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

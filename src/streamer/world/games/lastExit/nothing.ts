@@ -1,10 +1,10 @@
 // Nothing left: ash, dead trees, five telephone poles the lightning is after, a canyon, and beyond it 108 metres of new road.
-import { atIn, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { at, block, ink, line, white } from '../../../roll/props/kit'
+import { hex, turned, WORLD, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { line } from '../../../roll/props/kit'
 import { barrier, rock, rockSolid } from '../../places/exit/roadside'
-import { WORLD } from '../../../deadwatch/ending/mesh'
-import { board, write } from '../../signs'
+import { board } from '../../signs'
 import type { Place, Prop } from '../../types'
+import { struck, there } from './others'
 import { lip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
 
@@ -45,11 +45,7 @@ export const nothing: Place = {
     const f = here(LONG + 4, 9.2, 0, Math.PI)
     const more = board('MORE ROAD SOON', 'yellow', { post: 1.8 })
     site.put(more, f.o[0], f.o[2], { yaw: wayAt(LONG).yaw + Math.PI })
-    void atIn
-    void at
-    void block
-    void ink
-    void white
-    void write
+    site.actor(there)
+    for (const p of struck) site.actor(p)
   },
 }

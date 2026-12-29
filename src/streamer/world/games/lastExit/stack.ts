@@ -7,7 +7,9 @@ import { TOWER, type Tower } from './tower'
 const deg = Math.PI / 180
 const strap = hex(0xf2c14e)
 /** None of it stands quite straight: a little to one side, a little turned. */
-const crooked = (i: number, id: string) => ({ x: Math.sin(i * 7.3 + id.length) * 0.16, z: Math.cos(i * 5.1 + id.length) * 0.14, yaw: Math.sin(i * 3.7) * 0.16 })
+const crooked = (i: number, id: string) => ({ x: Math.sin(i * 7.3 + id.length) * 0.16, z: Math.cos(i * 5.1 + id.length) * 0.14, yaw: Math.sin(i * 3.7) * 0.16 - (LONG.has(id) ? 0 : Math.PI / 2) })
+/** These lie along the car. All others show whoever drives behind them their better side. */
+const LONG = new Set(['mattress', 'tent'])
 
 /** How each thing of the tower lies, from the bottom to the top. */
 export function stood(t: Tower, roof: Frame): Frame[] {

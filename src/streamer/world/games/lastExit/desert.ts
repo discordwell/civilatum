@@ -1,10 +1,10 @@
 // The desert: a church, telephone poles all the way on the right, a filling station the road goes through, and two hairpins up a red
 // cliff from which one sees what is coming.
 import { atIn, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, ink, line, wheat, white } from '../../../roll/props/kit'
+import { at, block, line, white } from '../../../roll/props/kit'
 import { cactus, cactusSolid, church, rock, rockSolid, skull, tumbleweed } from '../../places/exit/roadside'
 import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSolid, pump, pumpSolid } from '../../places/exit/station'
-import { hang, pole, poleSolid, sideWire, wire } from '../../places/exit/wires'
+import { pole, poleSolid } from '../../places/exit/wires'
 import { board, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop } from '../../types'
 import { at as wayAt, beside, FROM } from './way'
@@ -117,11 +117,6 @@ export const desert: Place = {
       const f = here(w, off)
       site.draw((s) => billboard(s, { ...f, o: ground(site, f.o) }, text, seed), { solid: true, seen: 400 })
     }
-    void wire
-    void hang
-    void sideWire
-    void ink
-    void wheat
   },
 }
 const ground = (site: { land(x: number, z: number): number }, p: V3): V3 => [p[0], site.land(p[0], p[2]) || p[1], p[2]]

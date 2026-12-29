@@ -32,6 +32,8 @@ export interface Trip {
   /** The car a tick ago; the keys a tick ago, and for how many ticks each has been down. */
   was: { yaw: number; v: number; off: number; air: number }
   keys: Required<Input>
+  /** What he presses in this tick, before anything is made of it (Game.input). */
+  raw: Input | null
   held: [lean: number, drive: number]
   /** The tick something went onto the roof last, and what it was. */
   up: { tick: number; id: string } | null
@@ -49,6 +51,9 @@ export interface Trip {
   sneezed: number
   jump: { tick: number; flips: number; from: number; dir: number } | null
   landed: number
+  /** The tick it stood at the end of the road, 0 before; and whether they have been here before: then Space skips it. */
+  stopped_: number
+  been: boolean
   talk: Talk
   /** How far along the road they have said something about it. */
   told: number

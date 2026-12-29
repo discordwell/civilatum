@@ -43,6 +43,12 @@ export function rider(s: Sink, body: Frame, who: Who, m: Mood, hang: number, ben
   } as never)
 }
 
+/** Grandma has had enough: out of the window beside the boot, `up` 0 to 1, and the handbag down on its nose, `swing` 0 to 1. */
+export function furious(s: Sink, body: Frame, up: number, swing: number) {
+  const f = at(body, [-1.6 - 1.5 * up, 1.75 + 0.75 * up, 1 + 1.15 * up], Math.PI + 0.35, 0, -0.1 * up - 0.4 * swing)
+  grandma(s, f, { sit: 1, scream: up, swing, wave: 0.3 + 0.5 * (1 - swing), look: 0.05 })
+}
+
 const nobody = climb()
 /** How Dad sits at his wheel. */
 export interface Dad { /** Looks back at you, 0 to 1. */ back: number; scared: number; /** Up at the mirror. */ up: number; shut: number }
