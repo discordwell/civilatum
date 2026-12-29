@@ -3,14 +3,16 @@ import { TOP } from '../../places/plate/ground'
 import { place } from '../../places/plate/letters'
 import { newCar } from '../../ride/cars'
 import type { Eye, Game, Input, State } from '../../types'
-import { drawArrow, newArrow } from './arrow'
+import { after, before, odd, shows } from '../bigCheese/odd'
+import * as oddly from '../bigCheese/oddview'
+import { drawArrow, newArrow, waits } from './arrow'
 import { bot } from './bot'
 import { inGrey } from './colour'
 import * as course from './course'
 import * as deleting from './deleting'
 import { mapOf, ROUNDS } from './map'
 import { Over } from './Over'
-import { CAR, kindOf, paceOf } from './plan'
+import { CAR, kindOf, paceOf, TITLE } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
 import * as saving from './saving'
@@ -25,7 +27,7 @@ function begin(s: State, level: number): Rules {
   if (first) s.ride = newCar('family', { at: [CAR.x, TOP, CAR.z], yaw: CAR.yaw })
   if (first) for (let i = 10; i < 15; i++) place(s, i, [CAR.x, -300, i], [0, 0, 0, 1], true)
   const r: Rules = { level, kind, pace: paceOf(level), began: 0, arrow: newArrow([0, TOP + 30, 200]), traces: [], greens: first ? course.greensOf() : [], need: 1,
-    car: first ? deleting.begin(0) : null, shark: { since: 0, up: 0, mouth: 0, done: false }, missed: 0, helped: 0, more: null, won: 0, used: { jump: false, steer: false } }
+    car: first ? deleting.begin(0) : null, shark: { since: 0, up: 0, mouth: 0, done: false }, missed: 0, helped: 0, more: null, won: 0, used: { jump: false, steer: false }, odd: odd() }
   if (kind !== 'delete') ROUNDS[kind].begin(r)
   return r
 }
@@ -44,11 +46,11 @@ export const mouseGame: Game<Rules> = {
   input(r, s, _w, input) {
     if (!r.began) return wakes(input) ? input : {}
     if (r.car && r.car.scene !== 'over') return deleting.driven(r.car, s, input)
-    return r.kind === 'delete' ? course.keys(s, input) : input
+    return before(r.odd, s, r.kind === 'delete' ? course.keys(s, input) : input)
   },
   step(r, s, w, input) {
     if (!r.began) {
-      if (!wakes(input)) return
+      if (!wakes(input)) return r.car ? waits(r.arrow, s, [TITLE[0] - 1.4, TOP + 5.6, TITLE[2] + 1.5]) : undefined
       r.began = s.tick
       if (r.car) r.car = deleting.begin(s.tick)
     }
@@ -58,16 +60,19 @@ export const mouseGame: Game<Rules> = {
     else if (r.kind === 'delete') course.step(r, s)
     else roundOf(r)!.step(r, s, w, input)
     saving.step(r, s)
+    after(r.odd, s, w)
   },
   draw(r, sink, s, _w, shot) {
     inGrey(!roundOf(r)?.look?.(r, s))
     for (const g of r.greens) drawShy(sink, g, s)
     course.drawShark(r, sink, s)
     roundOf(r)?.draw?.(r, sink, s, shot)
+    oddly.draw(r.odd, sink, s, shot)
     if (r.car) deleting.draw(r, sink, s, shot)
     saving.draw(r, sink, s)
     drawArrow(sink, r, s, shot)
   },
+  hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
   goal: (r) => ({ have: r.greens.filter((g) => g.faint).length, need: r.need, done: !!r.won, unit: 'green things' }),
   eye(r, s, _w, own) {
@@ -78,9 +83,10 @@ export const mouseGame: Game<Rules> = {
       return { at: mix(FIRST.at, own.at, k), aim: mix(FIRST.aim, own.aim, k), up: own.up, wide: FIRST.wide + (own.wide - FIRST.wide) * k }
     }
     const mine = deleting.eye(r, s, own) ?? roundOf(r)?.eye?.(r, s, own) ?? null
-    return saving.eye(r, s, mine ?? own) ?? mine
+    return saving.eye(r, s, mine ?? own) ?? mine ?? oddly.eye(r.odd, s, own)
   },
   look: (r, s) => roundOf(r)?.look?.(r, s) ?? { style: 'grey' },
-  showing: (_r, s) => s.bugs,
+  // All of them are his cheese's and his own: while he still sits in the car there is none to see.
+  showing: (r, s) => (s.ride.kind === 'wheel' ? shows(r.odd, false, s) : []),
   Over,
 }

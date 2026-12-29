@@ -32,8 +32,11 @@ export function step(r: Rules, s: State): void {
   const rest = GAP.from - 0.35 - x
   if (!ride.air && !s.fall && ride.v > 3 && rest > 0.3 && rest < 10.5 && Math.abs(wrap(ride.yaw)) < 0.6) ride.turn += wrap(-(ride.turn + rest / Math.cos(ride.yaw))) * clamp(ride.v / 60 / rest)
   // Down there is nothing. After the second time somebody has seen enough.
-  const lost = s.moments.at(-1)
-  if (lost?.kind === 'lost' && lost.tick === s.tick) r.missed++
+  if (s.lost === s.tick) {
+    r.missed++
+    // The ride sends him to the very beginning when he is lost twice in a row; here the run-up is the right place each time.
+    s.lost = undefined
+  }
   if (r.missed >= 2 && !r.helped) {
     r.helped = s.tick
     r.arrow.tip = [GAP.from + 4, TOP + 22, MID - 12]
