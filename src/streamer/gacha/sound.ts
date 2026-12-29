@@ -189,15 +189,19 @@ export function shutter(o: Out, t: number, fall: number): void {
   // Every slat rattles past the box, faster and faster.
   for (let i = 0; i < 22; i++) {
     const at = t + fall * Math.sqrt(i / 22)
-    noise(o, { t: at, d: 0.03, peak: 0.07 + 0.004 * i, bp: 1700 + (i % 3) * 420, q: 2.4, pan: (i % 2) * 0.3 - 0.15 })
+    noise(o, { t: at, d: 0.03, peak: 0.11 + 0.006 * i, bp: 1700 + (i % 3) * 420, q: 2.4, pan: (i % 2) * 0.3 - 0.15 })
     tone(o, { t: at, f: 320 + (i % 4) * 47, type: 'square', d: 0.025, a: 0.001, peak: 0.04, bp: 1400, q: 1.5 })
   }
-  const hit = t + fall
-  noise(o, { t: hit, d: 0.5, peak: 0.2, lp: 3800, send: 0.4 })
-  noise(o, { t: hit, d: 0.12, peak: 0.16, bp: 2300, q: 0.8 })
-  tone(o, { t: hit, f: 104, to: 34, glide: 0.3, d: 0.6, a: 0.002, peak: 0.21 })
-  for (const [f, d] of [[211, 0.9], [347, 0.7], [523, 0.55], [811, 0.4]] as const) bell(o, { t: hit, f, ratio: 1.41, index: 3, d, peak: 0.045, send: 0.3 })
-  for (let i = 0; i < 9; i++) noise(o, { t: hit + 0.12 + i * 0.05, d: 0.03, peak: 0.1 * (1 - i / 9), bp: 1900 + i * 90, q: 3 })
+  // It hits the floor, and comes down twice more on its bounce.
+  for (const [after, k] of [[0, 1], [0.17, 0.55], [0.31, 0.3]] as const) {
+    const hit = t + fall + after
+    noise(o, { t: hit, d: 0.9 * k + 0.1, peak: 0.31 * k, lp: 1500, send: 0.4 })
+    noise(o, { t: hit, d: 0.2, peak: 0.17 * k, bp: 2300, q: 0.7 })
+    tone(o, { t: hit + 0.004, f: 96, to: 40, glide: 0.3, d: 0.7 * k + 0.1, a: 0.004, hold: 0.05, peak: 0.26 * k })
+    for (const [f, d] of [[211, 1.3], [347, 1], [523, 0.8], [811, 0.5]] as const) bell(o, { t: hit, f: f * (1 + after / 8), ratio: 1.41, index: 3, d: d * k, peak: 0.065 * k, send: 0.3 })
+  }
+  // And every slat has to say something about it.
+  for (let i = 0; i < 14; i++) noise(o, { t: t + fall + 0.1 + i * 0.045, d: 0.03, peak: 0.15 * (1 - i / 14), bp: 1700 + i * 80, q: 2.6, pan: (i % 2) * 0.5 - 0.25 })
 }
 
 /** From behind it: something is walked into. */

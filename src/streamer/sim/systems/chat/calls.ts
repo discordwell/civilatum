@@ -18,9 +18,11 @@ export interface Calls {
   shouts: { from: string; side: Side }[]
   /** Calls of today that went wrong with his face saying so. */
   missed: number
+  /** Somebody has mentioned yesterday, when he shut his shop. */
+  mentioned: boolean
 }
 
-export const freshCalls = (): Calls => ({ shouts: [], missed: 0 })
+export const freshCalls = (): Calls => ({ shouts: [], missed: 0, mentioned: false })
 
 const CALLS = {
   /** Somebody calls the balls, for so long after the last one. */
@@ -28,7 +30,7 @@ const CALLS = {
   /** Somebody has a theory, before this many of the balls. */
   theories: 0.6,
   theoryDelay: [0.9, 2.2] as const,
-  /** Of a day with somebody new behind the glass, or of a morning after one. */
+  /** Of a day with somebody new behind the glass. */
   newGuy: 0.3,
   /** At this many in a row nobody dares to say anything, but for so many lines of ten. */
   hush: 8,
@@ -40,6 +42,7 @@ const CALLS = {
   /** After it. */
   saysDelay: [0.35, 1.3] as const,
   noticeDelay: [0.9, 1.7] as const,
+  morningDelay: [1, 5] as const,
   /** Somebody who was wrong has something to say about it, this often. */
   excuses: 0.35,
 }
@@ -58,11 +61,10 @@ export const hushed = (s: GameState): boolean => calling(s) && s.gacha.duel.run 
 export const HUSHED = CALLS.hushed
 
 /** What chat has to say about the machine beside what it pays: nothing out loud, or who that new man is. */
-export function duelAside(s: GameState): { odds: number; lines: readonly string[]; rest?: 'day' } | null {
+export function duelAside(s: GameState): { odds: number; lines: readonly string[] } | null {
   const { duel } = s.gacha
   if (hushed(s)) return { odds: 1, lines: HUSH }
-  if (duel.closed > 0) return { odds: CALLS.newGuy, lines: newGuy(s).lines }
-  return duel.closedYesterday > 0 && s.clock.sec < 90 ? { odds: CALLS.newGuy, lines: MORNING_AFTER, rest: 'day' } : null
+  return duel.closed > 0 ? { odds: CALLS.newGuy, lines: newGuy(s).lines } : null
 }
 
 const newGuy = (s: GameState): { first: readonly string[]; lines: readonly string[] } =>
@@ -139,6 +141,12 @@ export function onCalled(s: GameState, ev: Extract<GameEvent, { type: 'gacha/cal
       else if (longest < 4 && ev.teeth) notices(s, 'teeth')
       else if (longest < 4 && c.calls.missed >= 2) notices(s, 'eyes')
     }
+  }
+  // The first ball of the day after: he is himself again, and there is glue on his lip.
+  if (s.gacha.duel.closedYesterday > 0 && !c.calls.mentioned) {
+    c.calls.mentioned = true
+    const lines = MORNING_AFTER.filter((x) => s.gacha.duel.closedYesterday > 1 || !x.includes('hair'))
+    echo(s, lines, 3, { delay: CALLS.morningDelay, rest: 'day' })
   }
   if (!shut(s)) shoutSides(s)
 }

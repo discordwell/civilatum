@@ -468,8 +468,9 @@ the game is quieter while you talk.
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
 face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
 the Jackpot, looks at you after ten poor balls in a row, and with nothing to do he yawns, knocks on the glass and
-sleeps. Space spins one ball, X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
-keys where there is room. A click on the board spins only when the window already has focus, so a click to focus never
+sleeps. ← and →, or a press on that half of the board, call the next ball's side and drop it (below). Space spins one ball,
+X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
+keys where there is room. A press on the board counts only when the window already has focus, so a click to focus never
 spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so each
 deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open; a new channel can
 already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("too small for this
@@ -481,6 +482,23 @@ a big win goes first), and drops balls for you, worth less to chat than your own
 takes a
 smaller ball, says so ("Claude's pick") and goes back to your bet when there is enough again; [ and ] overrule him, and a
 sponsor's bet he keeps. With hardly any money he stops.
+
+**Left or right.** Gamblor knows which side the next ball goes to and is bad at hiding it. While he waits his eyes go there; with
+his teeth out he is lying, one ball in three, and it is the other side. Either is true six times in seven, and when his own
+face was wrong he gapes before he laughs. His first three faces of a run are plain and right, the fourth lies. So hands that only
+press are right in half of the calls, and whoever reads him well in 85 of 100. The side is dealt before the call
+(`gacha/engine.ts` `deal`, `reads`) and what the ball pays as every other's: a call is worth chat and no money. The Jackpot in the
+middle is right whatever was called. The half he called lights up, and how many were right in a row stands in the glass in neon; a
+wrong one brings the number down through the pegs. The more in a row, the more he hides (`gacha/duel/tell.ts`): from three on
+sunglasses, and the glass that flashes is the side; from five his back, where a hand points and crossed fingers lie; from seven he
+sweats and his eyes dart, and the last look counts. At ten he closes the shop: the shutter comes down, CLOSED, GO HOME, the light is
+green, and seven seconds later he stands there under new management, with a moustache, after the next time with a wig, then with a
+paper bag over his head, for the rest of the day. No sentence of the game says any of this. Chat does (`content/duel.ts`,
+`chat/calls.ts`): it shouts both sides before each ball, has theories, and somebody notices what he does, once a day, right after it
+has cost a ball, until the player plainly knows. At eight in a row chat holds its breath. With a microphone LEFT or RIGHT said aloud
+calls too. Nothing but a wrong call ends a run: it waits through ten balls dropped at once, a light, a question, a reload. A lesson
+of day 1 waits for its end. While somebody calls, Claude holds the lever still, till five seconds after the last ball. The two arrows
+stand beside his face for the first ten calls, then with Alt held.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -966,7 +984,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream, `takeUp` goes on with one an older version saved, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
-| `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
+| `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), his face (`host.ts`), and the view. `duel/` is left or right: what he lets slip (`tell.ts`), the moving parts (`scene.ts`, `dress.ts`, `glass.ts`, `closing.ts`) and what he hides behind (`draw/`). |
 | `deadwatch/` | Deadwatch: the places as data (`depot.ts`, `office.ts`, `baths.ts`, `places.ts`, and what reads them, `map.ts`), which of them is played on which day (`days.ts`), the rules of the office (`queue.ts`) and of the baths (`swim.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`; a place gives the painter its `Site`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face), `vtuber/` (the VTubers), `stuff/` (what they wear: a file a thing, drawn about its own foot and moved by what `types.ts` calls a moment; `seats.ts` says where on whom, `Wearing.tsx` puts it into either drawing). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
@@ -1088,7 +1106,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=morning&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `launch`, `newmodel` (the cutscene that opens
+unknown name lists every part. The parts today are `builds`, `gacha`, `gacha-duel` (his faces and disguises, large), `deadwatch`, `launch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-stuff` (everything he can wear, on everybody, in every act), `senses-voice`, `senses-vtuber`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-happening` (who walks in, large), `ui-windows-inbox`,
@@ -1200,7 +1218,8 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, how many sentences are in it and how long each rests, bursts, what owns chat and for how long, answers to what you say, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Claude Auto-Spin and its price. |
-| `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
+| `SLOT_TABLE`, `DECK`, `TELL` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets, how often Gamblor lies and how often his face is right. |
+| `DUEL`, `CLOSING` | `sim/systems/gacha/duel.ts`, `gacha/duel/times.ts` | What calling left or right is worth to chat and when he closes the shop; what happens when while it is shut. |
 | `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, how often a Claude who need not ask allows himself something and what it costs, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `T`, `FEEL` | `roll/tuning.ts` | How the cheese rolls, leans, jumps and falls. `FEEL` is the part only hands can judge: `?game=streamer&only=roll` has a slider for each and a button that copies what was set. A top speed under the planned one (`PACE`) is the same climb in slow motion, and easier. |

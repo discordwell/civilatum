@@ -45,6 +45,10 @@ export function birdHears(s: GameState, ev: GameEvent): void {
     case 'audience/moment':
       if (ev.valence < 0) wentWrong(s)
       break
+    // LEFT, and it went right: it has heard that word often enough.
+    case 'gacha/called':
+      if (!ev.right) heardHim(s, now)
+      break
     case 'gacha/bigBall':
       if (ev.lost > 0) wentWrong(s)
       break
