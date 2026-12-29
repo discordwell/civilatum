@@ -76,7 +76,7 @@ const PLACES: Readonly<Record<string, Place>> = {
   // One sees them from the top of the ramp.
   flipLot: { first: [26, 12], next: [2.6, 1.6], size: 1.4 },
   // The family backs out of the drive: they are on the lawn, beside the boot that is being packed.
-  lastExit: { first: [2, 7], next: [3.1, 0] },
+  lastExit: { first: [3.2, 5.2], next: [3, -0.4] },
   mouseGame: { first: [5, 5.5], next: [0.3, 2.5] },
   island: { first: [3, 4.2], next: [0.2, 2.5] },
 }

@@ -403,6 +403,9 @@
 .sm-place .tm-slip-text {
   max-height: 100%;
 }
+.sm-place:not(.focus) .tm-slip i {
+  bottom: -4px;
+}
 @keyframes tm-slip {
   0% { transform: translateY(60%) rotate(3deg) scale(0.7); opacity: 0; }
   5% { opacity: 1; }
