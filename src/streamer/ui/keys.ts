@@ -25,7 +25,7 @@ import { openWaiting } from './windows/inbox/open'
 import { pressPublish } from './windows/roblox/publishing'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
-import { goesOn, letUp, lineKey, noWord, openTheLine, tDoes } from './line'
+import { answerWith, goesOn, letUp, lineKey, noWord, openTheLine, tDoes } from './line'
 import { cutTyped, offered, sayKey, sayOffered, typedText, typing, writeOffered } from './say'
 import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
@@ -137,7 +137,14 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
     // the mouth there. Anywhere else T is a letter for the pane.
     // A sponsor's line that waits is what he says there, once nobody asks him anything.
-    if (k.code !== 'KeyT' || !game) return null
+    if (!game) return null
+    // T takes the one that mishears them. With the mouse locked in the gun a stranger had wanted another (2026-12-29).
+    const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
+    if (digit && !k.shift && tDoes(s) === 'answer') {
+      const say = answerWith(s, Number(digit) - 1)
+      return say ? (k.repeat ? [] : [say]) : null
+    }
+    if (k.code !== 'KeyT') return null
     const does = tDoes(s)
     return does === 'line' ? openTheLine() : [does === 'ad' ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
   }

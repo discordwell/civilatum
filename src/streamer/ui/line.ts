@@ -29,6 +29,15 @@ function readBy(ask: { id: number } | null): boolean {
  */
 export const tAnswers = (s: GameState): boolean => handsOnGame(s) !== null && !askedNow(s) && !openLine(s) && readBy(s.chat.ask)
 
+/** 1, 2 or 3: that answer to whoever asks, a guest first; null when nobody does. */
+export function answerWith(s: GameState, option: number): Action | null {
+  const here = askedNow(s)
+  if (here) return option < here.choices.length ? { type: 'happening/answer', id: here.id, option } : null
+  const line = openLine(s)
+  if (line) return { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 }
+  return s.chat.ask ? { type: 'chat/reply', option } : null
+}
+
 /** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
 export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
   const here = askedNow(s)
