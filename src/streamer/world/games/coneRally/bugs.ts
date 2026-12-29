@@ -5,14 +5,15 @@ import { roll } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { STUFF, type State, type V3, type World } from '../../types'
 import { along, pointAt } from './course'
-import { trackFor } from './cups'
+import { pinned, trackFor } from './cups'
+import { lineOf } from './driver'
 import type { Rally } from './state'
 
 // What is broken in Cone Rally beyond the car (ride/carbugs.ts): the gates count as they like, a tree throws whoever touches it
 // 30 m up, clouds fall on to the road and stay there. And which of all the bugs one can see just now.
 
 const CLOUD = { every: 180, ahead: 58, falls: 70, most: 14, wide: 2.7 }
-const TREE = { near: 3.1, up: 31 }
+const TREE = { long: 4.2, wide: 2.8, up: 31 }
 
 export function stepBugs(r: Rally, s: State, w: World): void {
   const has = (id: string) => s.bugs.includes(id), c = s.ride
@@ -20,11 +21,11 @@ export function stepBugs(r: Rally, s: State, w: World): void {
   const t = trackFor(w)
   if (has('treeTrampoline') && !s.held && !s.fall) {
     if (!r.trees) r.trees = bring(s, w)
-    const moved = new Map(s.loose.map((l) => [l.i, l.at]))
+    const moved = new Map(s.loose.map((l) => [l.i, l.at])), [cos, sin] = [Math.cos(c.yaw), Math.sin(c.yaw)]
     for (const [i, l] of w.loose.entries()) {
       if (l.kind.id !== 'rally.tree') continue
-      const at = moved.get(i) ?? l.at
-      if (c.vy > 3 || Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) > TREE.near || Math.abs(at[1] - c.at[1]) > 4) continue
+      const at = moved.get(i) ?? l.at, x = at[0] - c.at[0], z = at[2] - c.at[2]
+      if (c.vy > 3 || Math.abs(x * cos - z * sin) > TREE.long || Math.abs(x * sin + z * cos) > TREE.wide || Math.abs(at[1] - c.at[1]) > 4) continue
       c.vy = TREE.up
       c.air = 1
       r.sprung = s.tick
@@ -49,13 +50,13 @@ export function stepBugs(r: Rally, s: State, w: World): void {
   if (bug.hole || c.lost.length) r.saw[bug.hole ? 'fallThrough' : 'wheelsOff'] = s.tick
 }
 
-/** The trees come to the edge of the road, or nobody would ever touch one. */
+/** The trees come to the edge of the road, and every third stands where the best line is, or nobody would ever touch one. */
 function bring(s: State, w: World): boolean {
   const t = trackFor(w), all = w.loose.flatMap((l, i) => (l.kind.id === 'rally.tree' ? [i] : []))
   all.forEach((i, k) => {
     const at = 58 + ((t.long - 90) * k) / all.length
     if (at > t.clear[0] - 6 && at < t.clear[1] + 8) return
-    const p = pointAt(t, at, k % 3 ? (k % 2 ? 1 : -1) * (along(t, t.half, at) - 1.6) : 0.6), y = w.solid.under(p[0], p[1] + 3, p[2])?.y ?? p[1]
+    const p = pointAt(t, at, k % 3 ? (k % 2 ? 1 : -1) * (along(t, t.half, at) - 1.6) : along(t, lineOf(t, pinned(t)), at)), y = w.solid.under(p[0], p[1] + 3, p[2])?.y ?? p[1]
     s.loose.push({ i, at: [p[0], y + w.loose[i].kind.half[1], p[2]], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], quiet: 99 })
   })
   return true

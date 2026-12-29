@@ -28,7 +28,11 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, step, key,
   holds: (r) => r.pause !== null,
-  eye: (r, s, w, eye) => (r.end ? last.eye(r.end, s) : null) ?? (r.open ? opening.eye(r.open, s, eye) : null) ?? painting.eye(r.paint, s, w, eye) ?? oddly.eye(r.odd, s, eye) ?? gazeEye(r.tour?.play, s, eye) ?? islandEye(w, s, eye, postcard(r.tour, s, w)),
+  eye(r, s, w, own) {
+    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
+    // The title first, and from there over to whatever eye it is then.
+    return (r.end ? last.eye(r.end, s) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own) : null) ?? now
+  },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
     return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light

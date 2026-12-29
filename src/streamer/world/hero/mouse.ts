@@ -1,13 +1,14 @@
-import { add, along, atIn, mul, tube } from '../../deadwatch/ending/mesh'
-import { face, lidOf, local, pink, shell } from '../../roll/head'
+import { add, along, atIn, hex, mix3, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
+import { ears, face, fur, lidOf, local, pink, shell } from '../../roll/head'
 import { bodyOf, headOf, limbs, torso } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
-import type { Pose } from '../../roll/pose'
-import type { Frame, Sink, State } from '../types'
-import { swell } from './acts'
+import { standing, type Pose } from '../../roll/pose'
+import type { Frame, Shot, State, V3 } from '../types'
 import { small } from './round'
-import { gear } from './gear'
-import { scale, size } from './frame'
+import { gear, goldenCone, headgear } from './gear'
+import { act } from './act'
+import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
+import { bearing, relative, scale, size } from './frame'
 
 const helmet = shell(0, small)
 
@@ -28,16 +29,72 @@ function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: nu
   tube(m, along(points, t => size * (0.078 - t * 0.041), foot.z), { c: pink, segs: 6 })
 }
 
+const work = new Sink()
+const hot = hex(0xff342a)
+const wetGold = hex(0xffbb0e)
+const painted: typeof small = (m, f, r, c, stuff, ...args) =>
+  small(m, f, r, c === pink ? wetGold : c, c === pink ? 1 : stuff, ...args)
+
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
-export function mouse(m: Sink, s: State, base: Frame, p: Pose, tailSide: number) {
-  const foot = scale(base, size)
+export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
+  frames: HeroFrames = {}, reins?: (body: Frame) => void) {
+  const fx = act(s, sole, shot, p)
+  const base = fx.deep ? local(sole, [0, -fx.deep, 0]) : sole
+  if (headgear(s) === 'golden') {
+    const f = scale(base, size)
+    tail(out, f, local(f, [0, 0.24, 0]), { ...p, lift: 0.1, wag: 0.72, curl: 0.62 }, s.tick, tailSide)
+    return goldenCone(out, base, s.tick)
+  }
+  // Squash the entire drawing together, even the tubes that have their own width.
+  const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
+  const m = fx.flat || fx.tip || fx.ears ? work : out
+  if (m === work) m.clear()
+  const foot = scale(m === work ? WORLD : base, size)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
-  torso(m, body, p, small)
-  face(m, head, p, s.tick, false, s.input.squeak ? 1 : 0, small, 1)
   const lid = lidOf(head, p)
-  gear(m, s.ride.kind === 'car' ? s.ride.model : null, head, lid, helmet, swell(s))
-  limbs(m, foot, body, p, small, size, 1.16)
+  if (fx.ears) {
+    ears(out, within(base, head), p, s.tick, false, small, 1)
+    if (fx.ears >= 1) return within(base, lid)
+  }
+  torso(m, body, p, small)
+  const colour = fx.red ? mix3(fur, hot, fx.red) : fur
+  const tint: typeof small = (m, f, r, c, ...args) => small(m, f, r, c === fur ? colour : c, ...args)
+  face(m, head, p, s.tick, false, s.input.squeak ? 1 : 0, fx.red ? tint : small, 1, 0, !fx.ears)
+  if (fx.tear) drop(m, local(head, [0.53 - 0.15 * fx.drop, -0.16 - 0.41 * fx.drop, 0.466], -0.61), fx.tear * 1.13)
+  if (fx.bite) frames.mouth = cave(m, head, fx.bite)
+  let top = gear(m, s, head, lid, helmet, body, p, fx.breath, fx.full)
+  if (fx.tip && !s.foot && !s.fall && s.ride.kind === 'car' && s.ride.model !== 'wagon') {
+    // The driver stretches in the tunnel. His two points of contact with the rim stay put.
+    for (const i of [0, 1]) {
+      const [x, y, z] = atIn(body, p.hands[i])
+      p.hands[i] = relative(body, [x / stretch[0], y / stretch[1], z / stretch[2]])
+    }
+  }
+  limbs(m, foot, body, p, s.gear?.goldPaws ? painted : small, size, 1.16)
   tail(m, foot, body, p, s.tick, tailSide)
-  return local(lid, [0, 0.605, 0])
+  if (fx.sign) {
+    frames.sign = signFrame(m, body, p, fx.sign)
+    frames.what = fx.what
+  }
+  if (fx.carry) frames.carry = carryFrame(body, p)
+  if (m === work) {
+    const into = scale(local(base, [0, 0.81 * fx.ears, 0]), 1 - fx.ears)
+    stamp(out, m, into, stretch)
+    const here = (f: Frame): Frame => within(into, { ...f,
+      o: [f.o[0] * stretch[0], f.o[1] * stretch[1], f.o[2] * stretch[2]] })
+    top = { ...within(base, top), o: here(top).o }
+    if (frames.carry) frames.carry = here(frames.carry)
+    if (frames.mouth) frames.mouth = here(frames.mouth)
+    if (frames.sign) frames.sign = here(frames.sign)
+  }
+  reins?.(bodyOf(scale(base, size), p))
+  return top
+}
+
+export function onFoot(m: Sink, s: State, base: Frame, shot: Shot, frames?: HeroFrames) {
+  const p = standing()
+  p.yaw = p.turn = 0
+  p.up += 0.026 * Math.sin(s.tick / 13)
+  return mouse(m, s, base, p, Math.sign(bearing(base, shot)) || -1, shot, frames)
 }

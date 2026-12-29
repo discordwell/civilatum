@@ -94,6 +94,8 @@ export interface Sounds {
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
+  /** The rules stand still, and it is no pause: a title. The band plays on. */
+  standing?: boolean
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -494,8 +496,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
-  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
-  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
+  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. Without `motor` it makes no sound any more. */
+  bare?: { y: number; pitch: number; roll: number; rim: boolean; motor: boolean } | null
   /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
   squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
@@ -544,6 +546,19 @@ export interface Loose {
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
 
+export interface Act { kind: string; tick: number; what?: string; at?: V3 }
+export interface Gear {
+  /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
+  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden'
+  coneTick?: number
+  goldPaws?: boolean
+  /** CAR GAME (1) sets these from his voice, 0 to 1. */
+  mouth?: number
+  motor?: number
+  /** Coast arcade machine. */
+  flamingo?: boolean
+}
+
 export interface State {
   map: string
   seed: number
@@ -577,8 +592,14 @@ export interface State {
   rider: string | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
-  /** What he is acting since `tick`, set by a place or a game: the kinds stand in hero/act.ts. `what` is the text on his sign, `at` what he points at. */
-  act?: { kind: string; tick: number; what?: string; at?: V3 } | null
+  /** A place or game sets the kind from hero/act.ts and the tick when it began.
+   * `what` is the text on his sign, `at` what he points at. */
+  act?: Act | null
+  /** The engine keeps the last gesture during the return, nine ticks or eighteen to get up from sitting. */
+  acting?: { seen: Act | null; from: Act | null; tick: number }
+  /** A place or game can stage him alone here (soles, facing +x), or dress him independently of his ride. */
+  foot?: Frame | null
+  gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
   /** Ticks for which everything but him stands still. */

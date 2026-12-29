@@ -56,9 +56,18 @@ itself wherever the floor is `grass` and nothing lies on it. A prop without `sol
 - **Out of the sky:** `fallIn(s, x, z)` from `isle/sky.ts`: 180 m above that point, six seconds, steered; he leaves a hole in his shape. For whoever falls out of the world.
 - **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`.
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
+- **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## How it sounds (`noise/`)
+
+- You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.
+- Everything else is a moment: `say(s, 'tonk', 1, at)`. If the word is one of the names on `?game=streamer&only=world-noise` ("Every sound by its name"), it is heard, from where it happens, as loud as `power` says. A word of your own: one line in `noise/kinds.ts`.
+- `say(s, 'knock', 1, at, hard, 'pin')`: a thing is hit (cone pin box barrel tyre sign glass duck door brick ball can plank case pot fence sack spring wire bell stone water). Loose things do it by themselves, by `LooseKind.noise`.
+- `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time.
+- `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
+- `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
 ## What is written (`signs/`)
 
 `?game=streamer&only=world-signs` shows all of it, and one can type.
@@ -71,6 +80,14 @@ itself wherever the floor is `grass` and nothing lies on it. A prop without `sol
   the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
 - **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
+
+## From the plate (`places/plate/`), for whoever needs it
+
+- **Cut out of a sheet:** `cutout(sink, frame, outline, { thick, front, edge, holes, bevel })` in `shape.ts`: any outline, with holes; `traced(path, k)` makes outlines of an SVG path. `board`, `sheet`, `word` in `card.ts`.
+- **A sheet that falls over:** `site.actor(flat({ id, at, yaw, wide, high, draw, next, door, back }))`, `flat.ts`; `fell(w, s, id, way)` and `raise(s, id)`.
+- **Toy bricks:** `bricks(site, low, high, colour)` and `slope(site, 'x', mid, wide, from, to, foot, colour)`, `bricks.ts`.
+- **The arrow:** `pointer(sink, tip, shot, { press, ground })`, `hourglass`, `marked` (the dashed frame), `gone` (the dotted one), `pointer.ts`.
+- **Carrying a loose thing:** `place(s, i, at, q, true)` in `letters.ts`; while its `held` is true nothing touches it.
 - **What one can do to him** (`ride/fling.ts`, all from `ride/index.ts`): `throwHim`, `throwOff`, `leapUp`, `shoot` (a cannon, any end), `catchHim`, `board` (onto a rail). A body throws him with `bounce`, carries him with `v` and `turn`. `s.held` takes him out of the
   engine's hands, `s.frozen` stops everybody else, `s.odd` changes his rules.
 - **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
