@@ -48,7 +48,9 @@ const TAPES = 3
 
 export function stepOdd(r: Trip, s: State) {
   const o = r.odd, c = s.ride as Car, drives = r.phase === 'drive', here = s.moments.filter((m) => m.tick === s.tick)
-  const hard = here.find((m) => (m.kind === 'bump' && m.power > 0.34) || (m.kind === 'land' && m.power > 0.86 && !r.landed))
+  // With the ball of tape a small knock will do.
+  const least = has(s, 'tapeBall') ? 0.1 : 0.34
+  const hard = here.find((m) => (m.kind === 'bump' && m.power > least) || (m.kind === 'land' && m.power > least + 0.5 && !r.landed))
   if (hard && drives && !o.door) {
     o.door = { i: 1 + ((s.tick * 7) % 4), tick: s.tick }
     say(s, 'door.off', 2, c.at)
@@ -62,7 +64,7 @@ export function stepOdd(r: Trip, s: State) {
   if (has(s, 'hornStuck') && drives && !o.horn && s.tick - r.since > 100) o.horn = speak(r, s, 'horn')
   if (!drives) return
   if (has(s, 'cargoYeet') && !o.yeeted && s.tick - r.since > 14) yeet(r, s)
-  if (has(s, 'grandmaRoof') && !o.gran && r.way > 60 && (c.air > 9 || here.some((m) => m.kind === 'land' || m.kind === 'bump'))) {
+  if (has(s, 'grandmaRoof') && !o.gran && r.way > 200 && (c.air > 9 || here.some((m) => m.kind === 'land'))) {
     o.gran = beside(r.way + 4, 3.4)
     say(s, 'gran.off', 4, o.gran)
     speak(r, s, 'gran.off')
@@ -144,7 +146,7 @@ const grey = hex(0xb9bdc6), edge = hex(0x8a8f9c)
 const NAMES = { mom: 'MOM', kid: 'KID', grandma: 'GRANDMA' } as const
 /** One of them as nobody has drawn them yet. It sticks out through the roof, and leans and talks as ever. */
 export function cube(s: Sink, f: Frame, who: keyof typeof NAMES, talk: number, tick: number) {
-  const g = at(f, [0, 2.1 + talk * 0.16, 0], 0, 0, Math.sin(tick * 0.4) * 0.03 * talk), r = who === 'kid' ? 0.72 : 0.9
+  const g = at(f, [0, 2.95 + talk * 0.16, 0], 0, 0, Math.sin(tick * 0.4) * 0.03 * talk), r = who === 'kid' ? 0.72 : 0.9
   box(s, g, [r, r, r], grey)
   for (const k of [-1, 1]) for (const j of [-1, 1]) {
     box(s, at(g, [k * r, j * r, 0]), [0.03, 0.03, r], edge)

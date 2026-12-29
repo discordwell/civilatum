@@ -4,7 +4,7 @@ import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at as put } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { frameOf, HUGE, REST } from '../../ride/cars'
-import type { Car, Game, Input, Look, State, World } from '../../types'
+import type { Car, Game, Input, Look, Sounds, State, World } from '../../types'
 import { newBoot, turn } from './boot'
 import { drawDropped } from './drop'
 import { hands, setGo, stepDrive, stepLoad, stepRest } from './drive'
@@ -164,6 +164,14 @@ export const lastExit: Game<Trip> = {
     if (has(s, 'fogWall') && r.phase === 'drive') Object.assign(weather, { haze: [tall(r.tower) * 1.2 + 9, tall(r.tower) * 1.55 + 22], low: [0.74, 0.75, 0.78], top: [0.7, 0.72, 0.77] })
     return { style: 'trash', front: ahead ? { x: r.odd.wall + 26, way: -1, grey: 20, drops: 12 } : { x: r.storm.x, way: 1, grey, drops }, weather, inset: inset(r, s, wide) }
   },
+  hear(r, s): Sounds {
+    // The radio. The station goes in the desert, and the nearer the storm; it keeps still for the good TV, for the loo and in the air.
+    const t = since(r, s), near = clamp(1 - (car(s).at[0] - r.storm.x - 20) / 60)
+    const breath = r.phase === 'pack' && !!r.boot.hand?.roof && !r.tower.up.length
+    const tv = s.moments.some((m) => m.what === 'tv' && (m.kind === 'lost' || m.kind === 'taken') && s.tick - m.tick < 240)
+    const hush = breath || tv || !!r.jump || (r.phase === 'wait' && !r.stopped && t < WAIT.goes) || s.tick - r.sad < 240
+    return { band: 'radio', hush: hush || (r.stopped_ > 0 && there(r, s) > END.boot), lost: r.chase || r.phase === 'end' ? 0 : clamp(Math.max(near, r.way > 420 && r.way < 1420 ? 0.35 + 0.35 * Math.sin(r.way / 37) : 0)) }
+  },
   showing: (r, s) => showing(r, s),
   Over,
 }
@@ -188,7 +196,7 @@ function drawCar(r: Trip, sink: Sink, s: State) {
   if (o.wraps < 6) people(r, sink, s, body, seat, bend)
   wraps(sink, body, o.wraps, s.tick)
   // With the bug the tower stands on Mom.
-  const base = has(s, 'familyCubes') ? put(roof, [0, 0.72, 0]) : roof
+  const base = has(s, 'familyCubes') ? put(roof, [0, 1.35, 0]) : roof
   stack(sink, r.tower, base, s.tick, r.up)
   if (has(s, 'grandmaRoof') && !o.gran) {
     const top = stood(r.tower, base).at(-1), high = r.tower.up.at(-1)?.tall ?? 0
