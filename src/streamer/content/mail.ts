@@ -2249,5 +2249,7 @@ export const VISIT_TEXT = {
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
   meterDue: '{name} writes next stream: too late today for a visit',
+  /** You let the letter lie, and somebody else has come. */
+  meterAgain: '{name} writes again next stream',
   meterSent: '{name}\'s email is in · {left}',
 } as const
