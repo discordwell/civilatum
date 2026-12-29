@@ -1,5 +1,6 @@
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
+import { rise } from '../../land/noise'
 import type { Place, Road, Site, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
 import { buildCones } from './cones'
@@ -58,6 +59,11 @@ export interface RallyIs {
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
   id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads,
   light: { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] },
+  // For one lap the band is back, and at the end of it out of breath.
+  hear: (s) => {
+    const r = racersOf(s)?.race
+    return r && (r.is === 'count' || r.is === 'on') ? { band: 'march', rush: rise(LAP - 200, LAP - 60, r.gone) } : null
+  },
   *build(site) {
     buildTrack(site, back)
     yield

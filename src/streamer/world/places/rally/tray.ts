@@ -29,6 +29,8 @@ interface Tray {
   v: V3
 }
 const frame = (me: Tray): Frame => turned(me.at, me.yaw, me.roll, me.nose)
+/** He is on it, and goes where the cabinet goes. */
+export const onTray = (s: State): boolean => ((s.cast[TRAY] as Tray | undefined)?.on ?? 0) > 0
 
 export function buildTray(site: Site): void {
   site.actor(tray)
@@ -96,7 +98,8 @@ const tray: Actor<Tray> = {
   },
   body: (me): Body[] => {
     const f = frame(me)
-    return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, FLOOR / 2 + 0.05) }, half: [LONG, FLOOR / 2 - 0.05, WIDE], floor: 'metal' }]
+    // Whoever is on it is carried by `carry`; for whoever rolls into it from behind it drives.
+    return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, FLOOR / 2 + 0.05) }, half: [LONG, FLOOR / 2 - 0.05, WIDE], floor: 'metal', v: me.on ? undefined : me.v }]
   },
   draw(me, sink, _s, shot) {
     const far = Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2])

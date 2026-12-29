@@ -61,12 +61,15 @@ const crate: Prop = {
 
 /** The kicker's boards run: whoever is on it leaves it fast enough for the gap, unless he brakes. */
 const RUNS = { from: TUNNEL.tip - 1, car: 22.5, wheel: 18, pull: 45 } as const
+/** The cheese tips over its edge before it leaves it, now more and now less, and then it is a metre short: it goes up at least so fast. */
+const THROWS = { up: 5.6, from: 15 } as const
 const kicker = (back: boolean): Actor<null> => ({
   id: 'rally.kicker', at: trackAt(KICKER.from + 4).at, wakes: 60, begin: () => null, draw() {},
   step(_me, { ride, input, fall, rail }) {
     if (fall || rail || ride.air > 3 || input.drive < 0 || ride.v < 1) return
     const { s, side } = trackNear(ride.at[0], ride.at[2], ride.at[1])
     const on = back ? turnedRound(s) : s
+    if (ride.kind === 'wheel' && ride.air && ride.v > THROWS.from && Math.abs(on - GAP.from) < 1.2) ride.vy = Math.max(ride.vy, THROWS.up)
     if (on < RUNS.from || on > GAP.from || Math.abs(side) > KICKER.half + 0.3 || Math.cos(ride.yaw - trackAt(s).yaw) * (back ? -1 : 1) < 0.6) return
     const most = ride.kind === 'car' ? RUNS.car : RUNS.wheel
     if (ride.v < most && Math.abs(ride.at[1] - highAt(s) - kickerAt(on)) < 1.5) ride.v = Math.min(most, ride.v + RUNS.pull / 60)

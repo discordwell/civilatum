@@ -2,6 +2,7 @@ import { clamp, mix, rise } from '../../land/noise'
 import { towerHigh } from '../../ride/hats'
 import type { Eye, Lens, State, V3 } from '../../types'
 import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL } from './line'
+import { onTray } from './tray'
 
 // The eyes this place lends. The common one stands to the side of him, and the giant cone gets narrower until there is no side left:
 // so in there it goes after him along the middle, and comes out of the tip as he does.
@@ -43,7 +44,8 @@ export const VIEW: readonly [x: number, z: number, yaw: number] = [211.6, 128.6,
 export const underJump: Lens = {
   id: 'rally.view', at: [VIEW[0], highAt(trackNear(VIEW[0], VIEW[1]).s) + 2, VIEW[1]], half: [8, 4, 8], idle: 2, blend: 1.5,
   eye(s): Eye | null {
-    if (s.ride.kind !== 'wheel' || s.fall) return null
+    // Not for somebody who rolls past, or is driven past on the letter tray.
+    if (s.ride.kind !== 'wheel' || s.fall || Math.abs(s.ride.v) > 0.5 || onTray(s)) return null
     const [x, y, z] = s.ride.at
     const [c, n] = [Math.cos(VIEW[2]), Math.sin(VIEW[2])]
     const to = (ahead: number, right: number, up: number): V3 => [x + c * ahead + n * right, y + up, z - n * ahead + c * right]

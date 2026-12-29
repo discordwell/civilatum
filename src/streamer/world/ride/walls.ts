@@ -111,8 +111,10 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
       beginFall(w, s, 'bonk')
       return true
     }
-    // Head on: back a little, and it shakes him.
-    r.v = -r.v * WALL.back
+    // Head on: back a little, and it shakes him. Off somebody who drives on before him only by the difference.
+    const on = ((its?.[0] ?? 0) - mx) * c - ((its?.[2] ?? 0) - mz) * n
+    const drives = on * Math.sign(r.v) > 0 ? on : 0
+    r.v = drives - (r.v - drives) * WALL.back
     r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
     r.help = 12
     r.nudge = turn * 2.5

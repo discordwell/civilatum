@@ -4,7 +4,7 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { heart } from './fall'
 import { towerHigh } from './hats'
-import { lent } from './lent'
+import { fit, lent } from './lent'
 import { lineOf, middleOf, railOf } from './rails'
 import { past, sightOf, type Sight } from './sight'
 import { DT, FEEL, clamp, wrap } from './tuning'
@@ -142,12 +142,12 @@ function himself(s: State, see: Sight): V3 {
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = behind(w, s, shape, calm)
-    return lent(w, s, own, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
+    return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
+  return lent(w, s, own, shape, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
 }
 
 function behind(w: World, s: State, shape: number, calm: boolean): Eye {
@@ -357,8 +357,6 @@ function hidden(c: Cam, s: State, see: Sight, dt: number): void {
 }
 
 function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
-  // A narrow window has to see as much to the sides as a wide one.
-  const fit = (angle: number): number => 2 * Math.atan(Math.tan(angle / 2) * clamp(1.5 / shape, 1, 1.6))
   let at = c.out > 0.01 ? outside(stands(c), s.ride.at, w.map.half, c.out) : stands(c)
   for (const hit of w.solid.touch(at, 0.45).slice(0, 2)) at = [at[0] + hit.n[0] * hit.deep, at[1] + hit.n[1] * hit.deep, at[2] + hit.n[2] * hit.deep]
   const t = s.tick * DT
@@ -368,7 +366,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const far = Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) || 1
   const f: V3 = [(c.at[0] - at[0]) / far, 0, (c.at[2] - at[2]) / far]
   const right: V3 = [-f[2], 0, f[0]]
-  const wide = fit(c.wide + 0.3 * clamp((6 - far) / 4))
+  const wide = fit(c.wide + 0.3 * clamp((6 - far) / 4), shape)
   const half = Math.hypot(far, at[1] - c.at[1]) * Math.tan(wide / 2) * shape
   const aside = c.left * half * clamp((shape - 0.8) / 0.7)
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(far / c.back)
