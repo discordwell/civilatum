@@ -214,6 +214,8 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
   else if (drive < 0) a += drive * (v > 0.5 ? k.brake : k.pull * 0.8 * Math.max(0, 1 + v / (road.back ?? k.back)))
   else a -= Math.sign(v) * Math.min(Math.abs(v) / DT, 0.8 + 0.16 * Math.abs(v))
   if (v > top) a -= (v - top) * 0.7
+  // Uphill it pulls as if it were half as steep.
+  if (drive > 0 && ahead[1] > 0) a += drive * G * ahead[1] * 0.6
 
   if (c.drift) {
     // The way it goes bends in at a rate of its own, and its nose is held further in than that.

@@ -11,7 +11,7 @@
 
 ## What every place uses (`isle/`)
 
-- **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 2.5 m and
+- **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 3 m and
   slower than 10 m/s, sits on top of the hats and points along the roads to the spot `to` (by itself, from the net of roads). `draw(sink, pose)` draws him in the origin, looking along +x; `isle/pose.ts` says what is in `pose` and `isle/people/granny.ts`
   is an example. `want(sink)` is the picture in his bubble. A rule of his own for getting on: `boards(me, s, w, far)`. Something of his own while he waits: `step`. `brought(s, 'grandma')` says whether she is there.
 - **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.

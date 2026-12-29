@@ -60,13 +60,17 @@ export function roadSign(s: Sink, f = WORLD, model = 0) {
 export function carWheels(s: Sink, f: Frame, x: number, z: number, wheels = 0) {
   for (const a of sides) for (const b of sides) {
     const g = at(f, [a * x, 0.67, b * z], 0, 0, -tau * wheels)
-    const hub = at(g, [0, 0, 0], 0, b * tau / 4)
-    lathe(s, hub, [[-0.25, 0.67], [0.16, 0.67], [0.23, 0.61, white], [0.23, 0.442],
-      [0.247, 0.39, metal]], tyreBlack, 16)
-    lathe(s, hub, [[0.24, 0.285], [0.31, 0.22, white]], metal, 10, 1, 'top')
-    box(s, at(g, [0.3, 0, 0.253 * b]), [0.062, 0.067, 0.012], ink)
-    box(s, at(g, [-0.44, 0, 0.239 * b]), [0.115, 0.046, 0.01], gold)
+    carWheel(s, g, b)
   }
+}
+
+export function carWheel(s: Sink, g: Frame, b: number) {
+  const hub = at(g, [0, 0, 0], 0, b * tau / 4)
+  lathe(s, hub, [[-0.25, 0.67], [0.16, 0.67], [0.23, 0.61, white], [0.23, 0.442],
+    [0.247, 0.39, metal]], tyreBlack, 16)
+  lathe(s, hub, [[0.24, 0.285], [0.31, 0.22, white]], metal, 10, 1, 'top')
+  box(s, at(g, [0.3, 0, 0.253 * b]), [0.062, 0.067, 0.012], ink)
+  box(s, at(g, [-0.44, 0, 0.239 * b]), [0.115, 0.046, 0.01], gold)
 }
 
 const pane = hex(0x244769)

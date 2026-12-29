@@ -198,6 +198,8 @@ export interface Rail {
   push?: number
   /** How hard it is to keep the balance on it: 0 not at all, 1 a tightrope. */
   keen?: number
+  /** A and D take him so many metres to either side of it (0: he stays in its middle). */
+  wide?: number
   /** One can get on at its end too. */
   both?: boolean
 }
@@ -361,6 +363,14 @@ export interface Wheel {
   trouble: number
   /** Ticks he has pushed and not moved. */
   stuck: number
+  /** A wall turns it along itself: radians a second to the right, soon gone. */
+  nudge: number
+  /** He falls out of the sky, steered by the keys (`fromSky` of ride/safe.ts): the tick it began. */
+  sky?: number
+  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
+  cliff?: { pushed: number; over: number | null }
+  /** Hands off in the water: the way to the nearest beach, east and south. */
+  home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
@@ -447,8 +457,8 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
-  /** `since` is the tick he got on. */
-  rail: { id: string; along: number; v: number; back: boolean; since: number } | null
+  /** `since` is the tick he got on, `off` how far beside the line he still is, `aside` how far to the right he has steered. */
+  rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3; aside?: number } | null
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
@@ -478,6 +488,8 @@ export interface State {
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
+  odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
   feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */
