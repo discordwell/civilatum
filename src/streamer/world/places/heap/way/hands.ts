@@ -1,7 +1,7 @@
 import { clamp, G, TURN, wrap } from '../../../ride/tuning'
 import type { Input, State } from '../../../types'
 import { onTrack } from '../ball'
-import { ACTS, actAt } from './acts'
+import { ACTS, actAt, refereeOf } from './acts'
 import { bounceOf, centre } from './bounce'
 import { gustOf } from './gusts'
 import { locate, ROUTE, yawOf } from './route'
@@ -58,4 +58,12 @@ export function climbs(s: State): Input | null {
   const lean = clamp(Math.atan((off * 2.2 * Math.hypot(r.v, TURN.slow)) / (G * TURN.gain)), -0.4, 0.4)
   const more = lean - r.lean - r.leanV * 0.16
   return { drive: 1, lean: Math.abs(more) > 0.05 ? Math.sign(more) : 0 }
+}
+
+/** Whoever has been thrown off and still has not steered: which key would save him now, -1 A and 1 D, 0 neither. Null: he has found them. */
+export function needs(s: State): number | null {
+  const me = refereeOf(s)
+  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.falls.some((n) => n > 0) || s.tick - me.steered < 60 * 60) return null
+  const off = sees(s)
+  return off === null ? null : Math.abs(off) < 0.05 ? 0 : Math.sign(off)
 }

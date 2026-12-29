@@ -1,9 +1,11 @@
-import { stamp, Sink, turned, within } from '../../../../deadwatch/ending/mesh'
+import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/mesh'
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, lively } from './acts'
-import { beside, locate } from './route'
+import { pitStop } from './pit'
+import { onTrack } from '../ball'
+import { beside, locate, ROUTE, yawOf } from './route'
 
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
@@ -11,15 +13,22 @@ const K = ACTS.findIndex((a) => a.id === 'tyres')
 export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.9, knock: 4.8 }
 /** Where each rolls, to the right of the middle: between two of them there is always room. */
 const LANES = [1.7, -1.75, 1.8, -1.7]
+/** Where he stands: beside the road, on the mountain's side, and he looks down it. */
+const PIT = turned(beside(T.top, -5.6, 1), yawOf(onTrack(ROUTE, T.top).go) + Math.PI - 0.5)
 export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number }
-interface Me { all: Rolls[]; n: number; next: number }
+interface Me { all: Rolls[]; n: number; next: number; /** He has seen who comes, 0 to 1. */ stops: number }
 
 const tyres: Actor<Me> = {
-  id: 'heap.way.tyres', at: [64, 20, 12], wakes: 75, seen: 150, begin: () => ({ all: [], n: 0, next: 0 }),
+  id: 'heap.way.tyres', at: [64, 20, 12], wakes: 75, seen: 150, begin: () => ({ all: [], n: 0, next: 0, stops: 0 }),
   step(me, s) {
     const r = s.ride
     const here = r.kind === 'wheel' ? locate(r.at) : null
-    if (here && here.d > 72 && here.d < 142 && s.tick >= me.next) {
+    // As soon as somebody stands before him he stops, with the next one in the air.
+    const near = !!here && here.d > T.top - 11 && here.d < T.top + 6 && Math.abs(here.aside) < 6
+    if (near && me.stops < 0.02) say(s, 'quack', 2, PIT.o, 0.7)
+    me.stops += ((near ? 1 : 0) - me.stops) * 0.16
+    if (near) me.next = Math.max(me.next, s.tick + 45)
+    if (here && here.d > 72 && !near && here.d < T.top && s.tick >= me.next) {
       me.all.push({ n: me.n, d: T.top, aside: LANES[me.n % LANES.length]!, off: 0, v: 0, age: 0, hit: 0 })
       me.n++
       me.next = s.tick + T.every * 60
@@ -50,7 +59,9 @@ const tyres: Actor<Me> = {
     if (me.all.length) me.all = me.all.filter((t) => t.off < 26)
     if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 0.35)
   },
-  draw(me, sink) {
+  draw(me, sink, s) {
+    const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
+    pitStop(sink, PIT, me.stops > 0.3 ? 0.7 : Math.max(0, Math.min(1, 1 - (me.next - s.tick) / (T.every * 60))), me.stops > 0.3 ? me.stops : 0, him, s.tick / 60)
     for (const t of me.all) {
       const { yaw } = locate(beside(t.d))!
       if (!made.n) tyre(made)

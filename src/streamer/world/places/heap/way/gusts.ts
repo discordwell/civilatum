@@ -1,4 +1,5 @@
-import { add, box, hex, turned } from '../../../../deadwatch/ending/mesh'
+import { add, cross, hex, mul, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { flamingo } from '../../../cast'
 import { say } from '../../../ride'
 import type { Actor, Site, State, V3, Wheel } from '../../../types'
 import { ACTS, hard, refereeOf, shove } from './acts'
@@ -49,18 +50,38 @@ const gusts: Actor<object> = {
     const here = locate(r.at)
     if (here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) blown(s, r, g.side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), g.blows * hard(s, K))
   },
-  draw(_, sink, s) {
+  draw(_, sink, s, shot) {
     const g = gustOf(s)
+    if (g.n < 0) return
+    const here = locate(s.fall ? s.fall.from.at : s.ride.at)
+    if (!here) return
+    const right: V3 = unit([-here.go[2], 0, here.go[0]]), ahead: V3 = [here.go[0], here.go[1], here.go[2]]
+    // One of them has not held on.
+    const t = g.t - T.warns
+    if (t > 0 && t < 1.5) {
+      const from = add(add(here.at, ahead, 5 + (g.n % 3) * 1.5), right, -g.side * 7)
+      const p = add(add(from, right, g.side * (13 * t + 4 * t * t)), [0, 1.4 + 4.4 * t - 2.6 * t * t, 0])
+      flamingo(sink, turned(p, here.yaw + t * 5, t * 6 * g.side, t * 9), { wobble: Math.sin(t * 40) * 0.3, nod: Math.sin(t * 30) * 0.4 })
+    }
     if (!g.blows) return
-    // Grey: streaks of sand.
-    const here = s.ride.at
-    for (let i = 0; i < 26; i++) {
-      const u = ((i * 0.618 + g.t * 2.2) % 1) * 2 - 1
-      const yaw = s.ride.yaw
-      const right: V3 = [Math.sin(yaw), 0, Math.cos(yaw)], ahead: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
-      const p = add(add(add(here, ahead, ((i * 7.3) % 24) - 6), right, u * 9 * g.side), [0, 0.3 + ((i * 3.7) % 4), 0])
-      box(sink, turned(p, yaw + Math.PI / 2), [0.9, 0.03, 0.03], hex(0xfff2c8))
+    // Sand and what lies about on a beach, in long lines across the road.
+    const across = mul(right, g.side)
+    for (let i = 0; i < 34; i++) {
+      const u = ((i * 0.618 + g.t * (1.5 + (i % 5) * 0.12)) % 1) * 2 - 1
+      const thin = Math.sin((u + 1) * Math.PI * 0.5) * g.blows
+      const y = 0.12 + ((i * 0.37) % 1) ** 2 * 4.6
+      const mid = add(add(add(here.at, ahead, ((i * 7.31) % 30) - 7), right, u * 9 * g.side), [0, y + 0.25 * Math.sin(u * 5 + i), 0])
+      const long = 0.9 + (i % 4) * 0.45
+      const [a, b] = [add(mid, across, -long), add(mid, across, long)]
+      const up = unit(cross(across, unit(sub(shot.at, mid))))
+      const w = 0.035 + 0.02 * (i % 3)
+      sink.room(6)
+      for (const [p, k] of [[a, 0], [b, 1], [b, -1], [a, 0], [b, -1], [b, 1]] as const) {
+        const q = add(p, up, k * w * thin)
+        sink.corner(q[0], q[1], q[2], 0, 1, 0, i % 4 ? sand : light, 3)
+      }
     }
   },
 }
+const sand = hex(0xfbe2ae), light = hex(0xfffaf0)
 export const blowing = (site: Site): void => site.actor(gusts)
