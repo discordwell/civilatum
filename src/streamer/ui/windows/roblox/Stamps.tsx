@@ -10,7 +10,7 @@ import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { cue } from '../../audio/engine'
 import { faceOver, slots } from '../../desk/stream'
-import { resultLine } from './result'
+import { awayNames, resultLine } from './result'
 
 interface Stamp {
   word: string
@@ -154,7 +154,7 @@ export function Stamps({ s, r, off }: { s: GameState; r: TestResult; off: boolea
   const falling = Math.max(0, r.stamped.length - down.filter((x) => x.ink === 'good').length)
   const tested = features.filter((f) => s.build.features[f].stamped).length - falling
   const room = roomFor(s)
-  const places = Math.max(1, r.stamped.length + r.found.length)
+  const places = Math.max(1, r.stamped.length + r.found.length), names = awayNames(r, s)
   return (
     <div className={`rb-stamps${off ? ' off' : ''}`} ref={ref} role="status">
       {features.length > 0 && (
@@ -170,7 +170,12 @@ export function Stamps({ s, r, off }: { s: GameState; r: TestResult; off: boolea
           </div>
         </div>
       ))}
-      {age >= lineAt(r) && !off && <p className="rb-result">{resultLine(r, s)}</p>}
+      {age >= lineAt(r) && !off && (
+        <p className="rb-result">
+          {resultLine(r, s)}
+          {names && <small>{names}</small>}
+        </p>
+      )}
     </div>
   )
 }

@@ -70,7 +70,9 @@ export const PLAYTEST_TEXT = {
     awayMore: '{n} bugs got away',
     // The only thing there is to say: which bug it was, and the key for the next one.
     missed: '\u201c{bug}\u201d got away. B reports a bug.',
-    missedMore: '{n} bugs got away. B reports a bug.',
+    missedMore: '{n} bugs got away',
+    more: 'And {n} more.',
+    key: 'B reports a bug.',
   },
   // With none of that: how it ended, by the drive's end reason; {progress} by the build's goal.
   ends: {

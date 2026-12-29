@@ -109,7 +109,7 @@ export const agentsSystem: System = {
     const a = s.agents
     a.lastKeyAt = -1e9
     a.burn = { ...a.burn, perSec: 0, minute: 0, spent: 0 }
-    a.sceneFrom = 0
+    a.sceneFrom = AGENTS.sceneFirstSec
     // One terminal the first day with Claude, then a second, for whoever has not found the + (the balance pass: the money was
     // there from day 3 and the ordinary player never opened one).
     if (s.clock.day === AGENTS.secondOnDay && a.terminals.length === 1) {
