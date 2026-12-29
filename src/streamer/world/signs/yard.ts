@@ -1,9 +1,10 @@
 import { add, box, hex, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { dog, grandma, kid, mom } from '../cast'
 import type { Actor, MapDef, Place, Site, V3 } from '../types'
-import { board, sign, type BoardKind, type BoardLook } from './boards'
+import { board, sign, type BoardLook } from './boards'
 import { KNOWN } from './glyphs'
 import { write } from './hand'
+import type { BoardKind } from './kinds'
 import { TEXTS } from './texts'
 import { title, type TitleKind } from './title'
 

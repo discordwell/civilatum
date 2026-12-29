@@ -63,13 +63,15 @@ export function edgeOf([x, y]: P2, { edge, holes }: Shape): number {
 }
 
 const made = new Map<string, Outline>()
-/** One nobody has cut yet is a question mark. Small letters are capitals here. */
+/** One nobody has cut yet is a question mark. Small letters are capitals here. `d`: another drawing of it, of any size. */
 export function outline(char: string, d?: string): Outline {
   const key = d ?? char
   let o = made.get(key)
   if (!o) {
     const l = LETTERS[char.toUpperCase()] ?? LETTERS['?']
-    const all = rings(d ?? l.d).map((r) => r.map(([x, y]): P2 => [(x - l.from) / 131, (131 - y) / 131]))
+    const raw = rings(d ?? l.d), ys = raw.flat().map((p) => p[1])
+    const [top, high] = d ? [Math.min(...ys), Math.max(...ys) - Math.min(...ys)] : [0, 131]
+    const all = raw.map((r) => r.map(([x, y]): P2 => [x / high, 1 - (y - top) / high]))
     const edges = all.filter((r) => !all.some((q) => q !== r && within(r[0], q)))
     const left = Math.min(...edges.flat().map((p) => p[0])), right = Math.max(...edges.flat().map((p) => p[0])), mid = (left + right) / 2
     const shift = (r: P2[]) => r.map(([x, y]): P2 => [x - mid, y])

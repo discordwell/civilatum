@@ -99,14 +99,16 @@ export function title(site: Site, words: string | readonly string[], kind: Title
     const chars = [...text]
     if (kind === 'cones') {
       const unit = high / 7.2, size = Math.round(unit * 11.5) / 10
-      const wide = chars.reduce((w, c) => w + glyph(c).wide + 2.4, -2.4)
+      // Cones are thicker than a pen: the letters are wider, and farther apart.
+      const [broad, gap] = [1.22, 2.9]
+      const wide = chars.reduce((w, c) => w + glyph(c).wide * broad + gap, -gap)
       let u = -wide / 2
       chars.forEach((c) => {
         const g = glyph(c)
         // One in the other along the way of the pen, their tips up where it goes down.
-        for (const { points } of g.lines) for (const [px, py, lean] of along(points, (size * 0.86) / unit))
+        for (const { points } of g.lines) for (const [px, py, lean] of along(points.map(([a, b]) => [a * broad, b]), (size * 0.86) / unit))
           put(coneOf(size), c, row, (u + px) * unit, up + (py + 0.62) * unit, 0, Math.PI / 2, [0, -lean])
-        u += g.wide + 2.4
+        u += g.wide * broad + gap
       })
       front = size * 0.6
       return
