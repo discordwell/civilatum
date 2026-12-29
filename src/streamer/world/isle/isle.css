@@ -5,7 +5,7 @@
 .isle-card i { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 6px 0 0 6px }
 
 /* The pause: a window called Trash. It leaves the lower right corner to the streamer's face. */
-.trash-back { position: absolute; inset: 0; container-type: size; background: rgb(24 16 30 / 0.42); font: 700 max(11px, 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
+.trash-back { position: absolute; inset: 0; container: trash / size; background: rgb(24 16 30 / 0.42); font: 700 max(11px, 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
 .trash-win { position: absolute; left: calc(3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh); height: 90cqh; display: flex; flex-direction: column; overflow: hidden;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
@@ -16,9 +16,9 @@
 /* Everything fits, and yet there is a bar: somebody will want to know why. */
 .trash-scroll::-webkit-scrollbar { width: 1.15em; background: #f7e7c3; border-left: 3px solid #302035 }
 .trash-scroll::-webkit-scrollbar-thumb { background: #ffc93a; border: 2px solid #302035; border-left-width: 5px; border-radius: 6px }
-/* All of the island at once: the picture is as high as the window, and the sea goes on beside it. */
-.trash-map { display: flex; justify-content: center; height: 100%; background: #339edb }
-.trash-isle { position: relative; height: 100%; aspect-ratio: 1; background: #339edb center / 100% 100% }
+/* All of the island at once: as big as the window has room for, and the sea goes on beside it. */
+.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; container-type: size; background: #339edb }
+.trash-isle { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; background: #339edb center / 100% 100% }
 .trash-win .trash-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.3em 0.4em; transform: translate(-50%, -34%); background: none; border: 0; border-radius: 8px; white-space: nowrap }
 .trash-item > span { padding: 0.15em 0.5em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px; font-size: 0.86em }
 .trash-win .trash-item[data-open]:hover { background: rgb(255 255 255 / 0.3) }
@@ -42,10 +42,25 @@
 .trash-under .trash-hat:not([data-found]) img { filter: grayscale(1) brightness(1.6); opacity: 0.5 }
 .trash-wires { position: absolute; inset: 0; width: 100%; height: 100% }
 .trash-win footer { flex: none; display: flex; gap: 0.6em; padding: 0.6em 0.8em; background: #f7e7c3; border-top: 3px solid #302035 }
-.trash-win footer button { padding: 0.45em 1em; background: #fffaf0; border: 2px solid #302035; border-radius: 8px; box-shadow: 0 2px 0 #302035 }
+.trash-win footer button { padding: 0.45em 1em; white-space: nowrap; background: #fffaf0; border: 2px solid #302035; border-radius: 8px; box-shadow: 0 2px 0 #302035 }
 .trash-win footer button:hover { background: #fff; translate: 0 -1px }
 .trash-win footer button:active { translate: 0 2px; box-shadow: none }
 .trash-win footer .trash-go { background: #ffc93a }
+/* So small that the names would lie on each other: only the one under the pointer has its name, and all the room is the island's. */
+@container trash (max-height: 330px) {
+  .trash-win { left: calc(2cqw + var(--i) * 1.5cqw); top: calc(3cqh + var(--i) * 1.6cqh); height: 93cqh; border-width: 2px; border-radius: 8px }
+  .trash-win header { padding: 0.15em 0.25em 0.15em 0.7em; border-bottom-width: 2px; font-size: 1em }
+  .trash-win header button { width: 1.6em; height: 1.6em; padding: 0.3em; border-width: 1.5px }
+  .trash-win footer { gap: 0.35em; padding: 0.3em 0.35em; border-top-width: 2px }
+  .trash-win footer button { padding: 0.2em 0.5em; border-width: 1.5px; border-radius: 5px; font-size: 0.95em }
+  .trash-win .trash-item { gap: 0; padding: 0.15em; transform: translate(-50%, -50%) }
+  .trash-win .trash-item > span { display: none; position: absolute; top: 100%; z-index: 2; border-width: 1.5px }
+  .trash-win .trash-item:hover > span, .trash-win .trash-item[data-picked] > span { display: block }
+  .trash-folder { width: 2em }
+  .trash-hat { width: 1.15em; height: 1.15em }
+  .trash-hats { gap: 0; margin-top: -0.2em }
+  .trash-him { width: 1.8em; height: 1.8em }
+}
 .trash-win em { margin-left: 0.3em; font-style: normal; opacity: 0.6 }
 
 /* Two bugs of the cheese games lie over the picture (games/bigCheese/OddOver.tsx). */
@@ -57,7 +72,8 @@
 .arcade { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
 .arcade[data-on='true'] { visibility: visible; background: #120c1e; animation: arcade-on 0.35s ease-out; }
 .arcade > .world-view { position: absolute; inset: 0; }
-.arcade-esc { position: absolute; top: 10px; left: 12px; margin: 0; opacity: 0.75; }
+/* Just over the streamer's face, at the edge: there none of the five games has anything of its own. */
+.arcade-esc { position: absolute; bottom: calc(46.7% + 10px); right: 12px; margin: 0; opacity: 0.8; }
 .arcade-esc kbd { padding: 3px 8px; border: 2px solid #2a1c33; border-radius: 6px; background: #fff5d7; color: #2a1c33; font: 700 12px/1 'Archivo Variable', system-ui, sans-serif; }
 @keyframes arcade-on { from { clip-path: inset(49% 0 49% 0); filter: brightness(3); } 60% { clip-path: inset(0); filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { .arcade { animation: none; } }

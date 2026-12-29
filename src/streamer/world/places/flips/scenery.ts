@@ -81,7 +81,7 @@ export function setLater(site: Site): void {
   // The O stands, sunk in a little: one rolls through it.
   const o = stand.find((l) => l.c === 'O')!
   site.put({ id: 'flips.O', draw: o.kind.draw, solid: true, floor: 'rubber' }, o.at[0], o.at[2], { abs: true, y: o.at[1] - 1.12, yaw: Math.PI / 2 })
-  machine(site, 'flipLot', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5)
+  machine(site, 'flipLot', MACHINE.x, MACHINE.z, MACHINE.yaw)
 
   find(site, 'goggles', LOOP.x, (LOOP.z0 + LOOP.z1) / 2, { abs: true, y: F + LOOP.r * 2 - 1.1 })
   find(site, 'anvil', 0, 0, { on: 'flips.seesaws', at: [5.1, 0.12, 0] })

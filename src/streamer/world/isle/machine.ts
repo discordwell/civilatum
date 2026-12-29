@@ -38,6 +38,8 @@ export interface MachineMe {
   from: V3
   /** How often its game was won in there: the next one is another round, and its lamp stays on. */
   wins: number
+  /** How much higher the ground is where the cheese comes out. */
+  rise: number
   /** Somebody plays in it (Arcade.tsx); and the game's picture lies over all of the island. */
   open: boolean
   covers: boolean
@@ -68,8 +70,8 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
   }
   const actor: Actor<MachineMe> & { machine: { game: Coin; base: Frame } } = {
     id, at: [x, y, z], wakes: 90, seen: 240, machine: { game, base },
-    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, open: false, covers: false }),
-    step(me, s) {
+    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, rise: 0, open: false, covers: false }),
+    step(me, s, w) {
       const r = s.ride
       if (r.kind !== 'wheel') return
       const t = (s.tick - me.since) / 60
@@ -113,14 +115,16 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
         me.shake = 1.4
         return say(s, 'coin-out', 3, at3([1.4, 0.6, 0]), 1, game)
       }
-      // Clonk. It rolls out below, he hops down onto it.
+      // Clonk. It rolls out below, he hops down onto it, and the ground there may be higher than the one the machine stands on.
+      const [x1, y1, z1] = at3([OUT, 0, 0])
+      const out: V3 = [x1, w.solid.under(x1, y1 + 2, z1)?.y ?? y1, z1]
+      me.rise = out[1] - y
       hold(me, s, 9, Math.max(0.001, t / T.out))
       if (t < T.out) return
       s.foot = s.act = null
       s.held = null
       me.does = 'waits'
       me.since = s.tick
-      const out = at3([OUT, 0, 0])
       s.ride = { ...newWheel({ at: out, yaw }), radius: r.radius, v: 2, help: 90 }
       say(s, 'up', 1, out)
     },
@@ -154,8 +158,9 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
     s.ride.at = add(him, [0, 1, 0], -1.8)
   }
   /** The cheese rolls into the slot, and out again below. */
-  function cheeseAt(_me: MachineMe, t: number, down: number): V3 {
-    return down > 0 ? at3([0.4 + (OUT - 0.4) * Math.min(1, down * 1.2), 1, 0]) : at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
+  function cheeseAt(me: MachineMe, t: number, down: number): V3 {
+    const k = Math.min(1, down * 1.2)
+    return down > 0 ? at3([0.4 + (OUT - 0.4) * k, 1 + me.rise * k, 0]) : at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
   }
   function drawCheese(me: MachineMe, sink: Sink, s: State): void {
     const t = (s.tick - me.since) / 60

@@ -172,7 +172,7 @@ void main(){
   gloss=max(gloss,id==5.?.8:.35);
 #endif
   float sun=sunbeam(P,n);
-  vec3 lit=painted(c,n,sun);
+  vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
   float under=smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
   lit*=1.-(.26*exp(-1.6*d*d)+.34*exp(-9.*d*d))*under;

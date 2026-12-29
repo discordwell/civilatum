@@ -106,7 +106,7 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   float sun=sunbeam(P,N);
-  vec3 lit=painted(C.rgb,N,sun);
+  vec3 lit=painted(C.rgb,N,sun)+lamplight(C.rgb,P,N);
   // The light comes through the tips when one looks towards the sun.
   lit+=C.rgb*glow*max(dot(way,key),0.)*.35*C.a*sun;
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;

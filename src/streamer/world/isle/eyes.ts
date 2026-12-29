@@ -1,3 +1,5 @@
+import { wrap } from '../ride/tuning'
+import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
 import { machineEye } from './machine'
 import { skyEye } from './sky'
@@ -13,38 +15,53 @@ export function narrow(n: Narrow): void {
 
 const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
 
-/** How far the eye has to come round behind him here, 0 not at all, 1 all the way; and how high it may be. */
-function tight(w: World, at: V3): { u: number; low: number } {
+/** Metres along it, from its middle, and to its right. */
+const within = (n: Narrow, x: number, z: number): [ahead: number, aside: number] => {
+  const [dx, dz] = [x - n.x, z - n.z]
+  return [dx * Math.cos(n.yaw) - dz * Math.sin(n.yaw), dx * Math.sin(n.yaw) + dz * Math.cos(n.yaw)]
+}
+/** What he goes through here, and how far the eye has to come round behind him for it: 0 not at all, 1 all the way. */
+function tight(w: World, at: V3): { u: number; n: Narrow } | null {
   let near = narrows.get(w)
   if (!near) narrows.set(w, (near = [...passages]))
-  let [most, low] = [0, 99]
+  let most: { u: number; n: Narrow } | null = null
   for (const n of near) {
-    const [dx, dz] = [at[0] - n.x, at[2] - n.z]
-    if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue
-    const [ahead, aside] = [dx * Math.cos(n.yaw) - dz * Math.sin(n.yaw), dx * Math.sin(n.yaw) + dz * Math.cos(n.yaw)]
+    if (Math.abs(at[0] - n.x) > 30 || Math.abs(at[2] - n.z) > 30) continue
+    const [ahead, aside] = within(n, at[0], at[2])
     const off = Math.max(0, Math.abs(ahead) - n.long / 2)
     const u = smooth((19 - off) / 9) * smooth((n.wide / 2 + 3 - Math.abs(aside)) / 3)
-    most = Math.max(most, u)
-    if (n.low) low = Math.min(low, n.low + (1 - u) * 6)
+    if (u > (most?.u ?? 0)) most = { u, n }
   }
-  return { u: most, low }
+  return most
+}
+/** So high the eye may be where it is itself: under what hangs there it ducks, and it comes up again behind it. */
+function under(w: World, eye: Eye): Eye {
+  let y = eye.at[1]
+  for (const n of narrows.get(w) ?? []) {
+    if (!n.low) continue
+    const [ahead, aside] = within(n, eye.at[0], eye.at[2])
+    const off = Math.max(0, Math.abs(ahead) - n.long / 2)
+    if (off < 7 && Math.abs(aside) < n.wide / 2 + 2) y = Math.min(y, (heightAt(w.land, n.x, n.z) || 0) + n.low + Math.max(0, off - 1.5) * 1.1)
+  }
+  return y === eye.at[1] ? eye : { ...eye, at: [eye.at[0], y, eye.at[2]] }
 }
 
-/** Round him by so much of the angle at which it looks past him, and everything it looks at with it. */
-function behind(s: State, eye: Eye, { u, low }: { u: number; low: number }): Eye {
+/** Round him by so much of the angle at which it looks past him, and everything it looks at with it. Whoever goes through aslant has it on the
+ * line of the way through, and not behind his back: there the wall would be between the two. */
+function behind(s: State, eye: Eye, { u, n }: { u: number; n: Narrow }): Eye {
   const him = s.fall?.him.at ?? s.ride.at
   const yaw = s.fall?.from.yaw ?? s.ride.yaw
-  const now = Math.atan2(eye.at[2] - him[2], him[0] - eye.at[0])
-  const off = Math.atan2(Math.sin(now - yaw), Math.cos(now - yaw))
-  if (Math.abs(off) > 1.3) return eye
-  const a = -(off - Math.sign(off) * 0.06) * u
-  const [c, n] = [Math.cos(a), Math.sin(a)]
+  const back = wrap(n.yaw - yaw)
+  const line = Math.abs(back) > Math.PI / 2 ? wrap(back + Math.PI) : back
+  const want = yaw + line * smooth((1.5 - Math.abs(line)) / 0.4)
+  const off = wrap(Math.atan2(eye.at[2] - him[2], him[0] - eye.at[0]) - want)
+  const a = -(off - Math.sign(off) * Math.min(Math.abs(off), 0.06)) * u * smooth((2.4 - Math.abs(off)) / 0.5)
+  const [c, d] = [Math.cos(a), Math.sin(a)]
   const round = (p: V3): V3 => {
     const [x, z] = [p[0] - him[0], p[2] - him[2]]
-    return [him[0] + x * c + z * n, p[1], him[2] + z * c - x * n]
+    return [him[0] + x * c + z * d, p[1], him[2] + z * c - x * d]
   }
-  const at = round(eye.at)
-  return { ...eye, at: [at[0], Math.min(at[1], s.ride.at[1] + low), at[2]], aim: round(eye.aim) }
+  return { ...eye, at: round(eye.at), aim: round(eye.aim) }
 }
 
 /** A postcard: the eye goes back and up and opens, and he sits small in the corner of it. */
@@ -89,5 +106,6 @@ export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
   if (s.ride.at[1] > 1200) return apart(own, 12.5)
   const t = tight(w, s.ride.at)
-  return t.u > 0 ? behind(s, own, t) : null
+  const eye = under(w, t ? behind(s, own, t) : own)
+  return eye === own ? null : eye
 }

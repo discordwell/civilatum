@@ -42,7 +42,8 @@ const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s)
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
   if (!w.lenses.length && game === undefined) return own
   const was = all.get(s)
-  const gone = was ? s.tick - was.tick : Infinity
+  const tick = s.tick + (s.stood ?? 0)
+  const gone = was ? tick - was.tick : Infinity
   const { drive, lean, jump, squeak } = s.input
   const idle = drive || lean || jump || squeak ? 0 : (was?.idle ?? 0) + (gone < 90 ? Math.max(0, gone) : 0)
   const now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape)
@@ -54,12 +55,12 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     // Somebody has set him down somewhere else, in the sky or in a room: a cut.
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
     blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? GAME : by.blend
-    since = s.tick
+    since = tick
     off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide }
   }
-  const u = blend ? clamp((s.tick - since) * DT / blend) : 1
+  const u = blend ? clamp((tick - since) * DT / blend) : 1
   const k = 1 - u * u * (3 - 2 * u)
   const eye = k ? { ...to, at: add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
-  all.set(s, { on: now?.lens ?? null, tick: s.tick, since, blend, idle, last: eye, off })
+  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last: eye, off })
   return eye
 }

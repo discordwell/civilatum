@@ -587,7 +587,7 @@ export interface State {
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
   /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
-  safe: Spot & { sure?: boolean }
+  safe: Spot & { sure?: boolean; /** Where he stood well after that: the next one, once he is three metres on. ride/safe.ts */ next?: Spot }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
@@ -620,6 +620,9 @@ export interface State {
   inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
+  /** Ticks that went by while the game held the world still (Game.holds), so that an eye goes over in a pause too. Written by the game,
+   * read by ride/lent.ts. */
+  stood?: number
   /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
   auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */

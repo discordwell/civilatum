@@ -38,14 +38,15 @@ float tap(highp sampler2DShadow map, vec3 uv, float texel){
 float sunbeam(vec3 p, vec3 n){
   float slant=1.-max(dot(n,key),0.);
   vec3 a=(sunNear*vec4(p+n*sizes.x*(.8+2.2*slant),1.)).xyz;
-  float inner=1.-smoothstep(.9,.985,max(abs(a.x),abs(a.y)));
+  // He may be high in the sky: what lies deeper than the sharp one reaches is not in it, and it says nothing about that.
+  float inner=(1.-smoothstep(.9,.985,max(abs(a.x),abs(a.y))))*step(abs(a.z),.99);
   float sharp=1., wide=1.;
   if(inner>0.) sharp=tap(nearShade,vec3(a.xy,a.z-.00012)*.5+.5,1./float(textureSize(nearShade,0).x));
   if(inner<1.){
     vec3 b=(sunFar*vec4(p+n*sizes.y*(.7+1.8*slant),1.)).xyz;
     float out_=smoothstep(.86,.99,max(abs(b.x),abs(b.y)));
     if(out_<1.){
-      vec3 q=vec3(b.xy,b.z-.0004)*.5+.5;
+      vec3 q=vec3(b.xy,min(b.z-.0004,1.))*.5+.5;
       wide=min(tap(wideShade,q,1./float(textureSize(wideShade,0).x)),texture(liveShade,q));
       wide=mix(wide,1.,out_);
     }
@@ -64,6 +65,16 @@ vec3 painted(vec3 c, vec3 n, float sun){
   c+=.06*vec3(1.,.46,.14)*max(0.,-n.y);
 #endif
   return c;
+}
+/** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
+vec3 lamplight(vec3 c, vec3 p, vec3 n){
+  if(tide.w<=0.) return vec3(0.);
+  vec3 d=p-foot.xyz-vec3(tide.y*.5,3.,tide.z*.5);
+  float r=max(length(d),.01);
+  d/=r;
+  float in_=dot(d,vec3(tide.y*.985,-.174,tide.z*.985));
+  float k=(.45*smoothstep(.86,.9,in_)+.55*smoothstep(.945,.97,in_))*(1.-smoothstep(9.,29.,r))+.16*(1.-smoothstep(2.,7.,r));
+  return c*vec3(1.12,1.,.72)*k*(.5+.5*max(dot(n,-d),0.))*1.25*tide.w;
 }
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
@@ -348,7 +359,7 @@ void main(){
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
   float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
-  vec3 lit=painted(c,n,sun);
+  vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
   vec3 toEye=-way;
   float h=max(dot(n,(key+toEye)/max(length(key+toEye),.00001)),0.);
   float e=abs(dot(n,toEye));

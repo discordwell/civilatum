@@ -62,6 +62,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.pause) {
     // The world stands still, but he behind the window does not.
     if (s.act) s.act.tick--
+    s.stood = (s.stood ?? 0) + 1
     return
   }
   arriving(r.seen, s)

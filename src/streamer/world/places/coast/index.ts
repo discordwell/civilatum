@@ -79,8 +79,8 @@ export const coast: Place = {
       return [x, Math.abs(x - DOCK.x) < 1.5 ? y(x, z) : site.land(x, z), z]
     }) })
     for (const a of stowaways()) site.actor(a)
-    // The autopilot's: beside the row to the foot of the pier, and back over the sand.
-    const back: V3[] = [[16, -240], [17, -229], [9, -219], [2, -210], [0, -196], [0, -181]].map(([x, z]) => [x!, site.land(x!, z!), z!])
+    // The autopilot's: beside the row to the foot of the pier, and back over the sand, behind the machine.
+    const back: V3[] = [[16, -240], [19.5, -232], [20, -224], [11, -217], [2, -210], [0, -196], [0, -181]].map(([x, z]) => [x!, site.land(x!, z!), z!])
     const there = Array.from({ length: Math.floor((ON.foot - 6) / 3) + 1 }, (_, i): V3 => {
       const { x, z } = WAY.at(i * 3)
       return [x, site.land(x, z), z]
