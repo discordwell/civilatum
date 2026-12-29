@@ -23,7 +23,7 @@ const rest = (cup: number): Place => ({
   build(site) {
     const t = trackOfCup(cup)
     site.actor(field)
-    site.actor(family(t))
+    site.actor(family(t, (x, z) => site.land(x, z)))
     site.actor(crowd(seatsOf(site), t))
     setCones(site, t, CUPS[cup])
     setUpdate(site, cup)
