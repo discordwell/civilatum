@@ -1,4 +1,4 @@
-import { add, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
+import { add, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { DECK, DOWN, F } from '../../places/flips/plan'
 import { heart } from '../../ride/cars'
@@ -34,12 +34,22 @@ export function juryEye(w: World, s: State): Eye | null {
   return { at, aim, up: [0, 1, 0], wide: 0.95 }
 }
 
+/** His empty car flies along beside him: never between him and the eye. Over it, and past it on the right. */
+function past(s: State, at: V3, him: V3, right: V3): V3 {
+  const c = heart(s.ride as Car), way = sub(him, at), long = Math.hypot(...way) || 1
+  const u = clamp((dot(sub(c, at), way) / long + 1) / long, -0.4, 0.75)
+  const off = sub(add(at, way, u), c), near = Math.hypot(...off)
+  const k = ease(clamp((5.6 - near) / 4.2)) * clamp((1.1 - Math.max(0, u)) * 1.6)
+  return k ? add(add(at, [0, 1, 0], 3.4 * k), right, 2.6 * k) : at
+}
+
 /** After him alone: close behind, a little to his right, so that one sees his cheek, where he goes, and the three who look at him. */
 function flyEye(r: Evening, w: World, s: State): Eye {
   const { at: him, v } = s.fall!.him
   const ahead: V3 = [Math.cos(r.look), 0, -Math.sin(r.look)], right: V3 = [-ahead[2], 0, ahead[0]]
   const high = clamp((him[1] - F - 3) / 10)
   let at = add(add(add(him, ahead, -(5.4 + high * 1.2)), right, 2.7), [0, 1, 0], 1.3 + high * 1.1 - clamp(v[1] / 20, -0.6, 0.6))
+  at = past(s, at, him, right)
   const g = w.solid.under(at[0], at[1] + 2.5, at[2])
   if (g && at[1] < g.y + 0.8) at = [at[0], g.y + 0.8, at[2]]
   return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
