@@ -61,10 +61,10 @@ export const lastExit: Game<Trip> = {
     const c = car(s), round = roundOf(level), tower = newTower()
     tower.up = round.up.map((id) => ({ id, tall: good(id).size[1], weight: good(id).weight }))
     const r: Trip = {
-      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 103 + round.nearer), dropped: [], gone: [], lamp: 1e4, paused: false, taps: 0, tapped: 0, key: 0,
+      level, phase: 'pack', since: s.tick, way: 0, off: 0, boot: newBoot(s.tick, round.list, round.packed), tower, storm: newStorm(DRIVE.x - 84 + round.nearer), dropped: [], gone: [], lamp: 1e4, paused: false, taps: 0, tapped: 0, key: 0,
       all: round.list.length ? [...round.list] : [...round.up],
-      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0,
-      jump: null, landed: 0, stopped_: 0, chase: null, been: level > 0 || !!(before as Kept | undefined)?.of, odd: newOdd(), again: 0, talk: newTalk(), told: 0, glance: -999, used: { moved: level > 0, turned: level > 0 }, sad: -999,
+      hang: 0, hangV: 0, was: { yaw: c.yaw, v: 0, off: 0, air: 0 }, keys: blank(), raw: null, held: [0, 0], up_: 0, up: null, bag: -999, stuck: 0, seen: [0, 0], idle: 0, brake: 0, stopped: false, sneezed: 0,
+      jump: null, landed: 0, stopped_: 0, chase: null, been: level > 0 || !!(before as Kept | undefined)?.of, odd: newOdd(), again: 0, talk: newTalk(), told: 0, glance: -999, used: { moved: level > 0, turned: level > 0, drove: level > 0, steered: level > 0 }, sad: -999,
     }
     if (round.home) {
       // They are at the other end, all in the car, and she is up there already.
@@ -102,10 +102,13 @@ export const lastExit: Game<Trip> = {
       // Whoever has nothing to pack drives off after three seconds.
       if (stepPack(r, s, input) && (r.all.length > 7 || t > 3)) enter(r, s, 'out')
     } else if (r.phase === 'out') {
-      r.storm.x += 6 / 60
+      // It hurries, but never stands behind them already when he gets the wheel.
+      if (r.storm.x < at(0).x - 36) r.storm.x += 6 / 60
       out(r, s, t)
     } else if (r.chase) home(r, s, w)
     else if (r.phase === 'drive') {
+      r.used.drove ||= !!input.drive
+      r.used.steered ||= !!input.lean || r.way > 140
       stepDrive(r, s, w)
       stepJump(r, s, input)
       if (r.landed && ends(r.way)) enter(r, s, 'end')
