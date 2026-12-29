@@ -89,7 +89,7 @@ It's going to be kind of fun. It's going to be kind of chill."
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
 with it, though never within five seconds of a hit in Deadwatch (`AUDIENCE.hitHoldSec`). That is a dead stream. Day 1
-cannot die: its interest never falls under where it opened. Day 2 holds its opening value while a new player reads the
+cannot die: its interest never falls under 40. Day 2 holds its opening value while a new player reads the
 desk, and after that it falls slowly at first; every other stream holds it for ten seconds (`AUDIENCE.openHoldSec`). A
 later day opens near the middle, pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience

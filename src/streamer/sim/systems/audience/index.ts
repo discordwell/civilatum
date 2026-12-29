@@ -167,13 +167,13 @@ export const audienceSystem: System = {
     a.deadSec = dead ? a.deadSec + dt : 0
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
-    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
+    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly; none leaves while Publish stands (held).
     const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow)
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
     else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
-    else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    else if (!a.inputs.held) a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
     a.fans += comeback(s) * dt
     for (const b of a.bursts) {
       a.viewers += b.perSec * dt
