@@ -58,6 +58,8 @@ export interface DeadwatchViewProps {
   seed: number
   /** A match kept by the parent; it overrides `seed`. */
   session?: DeadwatchSession
+  /** The match has just been drawn; the picture can be copied until this frame ends. */
+  onDrawn?: (canvas: HTMLCanvasElement) => void
   /** About once a second of play: what happened since the last report. */
   onReport?: (r: DeadwatchReport) => void
   /** Stops the clock, for a paused stream. Nothing is reported while paused, and the mouse is given back. */
@@ -348,6 +350,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now), waits: waits.u > 0 ? waits : null },
       })
+      p.onDrawn?.(scene)
       drawnAt = s.t
       events = []
     }

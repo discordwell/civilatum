@@ -172,6 +172,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
               look={look}
               press={demo || state().phase === 'over' ? undefined : press}
               talking={talking}
+              drawn={demo ? undefined : props.onDrawn}
               sound={() => (sound && !props.bot && !paused && state().phase !== 'over' ? sound() : null)}
             />
           </Suspense>

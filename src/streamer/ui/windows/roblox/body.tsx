@@ -17,6 +17,7 @@ import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
+import { filmed, installFootage } from '../../footage'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { begunDrive, lendDrive } from '../../save'
@@ -33,6 +34,7 @@ import { Stamps } from './Stamps'
 import './roblox.css'
 
 installBuildEvents()
+installFootage()
 
 /** The Say box's line while a bug is on screen in a playtest: the cue and the bug's name, so it files that bug. */
 const BUG_SAY = 'BUG. {bug}'
@@ -163,6 +165,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         }}
         // (verify-keysplay-w3e-r1) A call-out (T) counts only while the hands play: the sim hears it from here.
         onPlayed={() => act({ type: 'stream/played' })}
+        onDrawn={(canvas) => filmed('roblox', canvas)}
       />
       {over ? (
         <Stamps s={s} r={over} off={p.ready} />

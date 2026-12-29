@@ -14,12 +14,15 @@ import { lessonsOver } from '../../../sim/systems/intro'
 import { gameWaits } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
+import { filmed, installFootage } from '../../footage'
 import { runShift } from '../../keys'
 import { act, useGame } from '../../store'
 import { isDevSession, urlFixture } from '../../url'
 import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
 import { setMatch } from './now'
+
+installFootage()
 
 let kept: { seed: number; day: number; session: DeadwatchSession; learned: number } | null = null
 
@@ -127,6 +130,7 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
           saveSpeed(v)
         }}
         onRun={runShift}
+        onDrawn={(canvas) => filmed('deadwatch', canvas)}
         onReport={(report) => act({ type: 'deadwatch/report', report })}
       />
       <Held sec={held} />

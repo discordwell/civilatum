@@ -18,7 +18,7 @@ import type { DayReceipt } from '../receipt'
 import { YouFace } from '../senses/YouFace'
 import { act, useGame } from '../store'
 import { nightLine } from '../windows/roblox/result'
-import { CLIP_SEC, ClipPicture } from './Clip'
+import { ClipPicture, clipSec } from './Clip'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import { WayBack } from './wayBack'
 import '../desk/desk.css'
@@ -226,7 +226,7 @@ export function SummaryScreen() {
             <b>{SUMMARY_TEXT.clip}</b>
             {clip ? clipLine(clip) : SUMMARY_TEXT.noClip}
           </p>
-          {clip && <i className="sm-playhead" style={{ animationDuration: `${CLIP_SEC}s` }} />}
+          {clip && <i className="sm-playhead" style={{ animationDuration: `${clipSec(s)}s` }} />}
         </div>
         <i className="mark tl" />
         <i className="mark tr" />
