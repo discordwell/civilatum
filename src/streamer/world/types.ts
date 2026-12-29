@@ -604,6 +604,8 @@ export interface State {
   receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
+  /** How far each place is finished by now, 0 a grey plan, 1 all of it. Written by builds/; what grows since the last tick is painted while one looks (games/bigCheese/paint.ts). */
+  finish?: Readonly<Record<string, number>>
 }
 
 // ---- the picture

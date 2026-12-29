@@ -90,6 +90,7 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
     },
     frame: (s) => {
       s.world.lit = props.ships?.(wouldStamp(s)) ?? false
+      s.world.finish = input.finish
     },
     tick: (s, held, bot) => {
       const i = bot ? botWorld(s, g) : worldKeys(held)
