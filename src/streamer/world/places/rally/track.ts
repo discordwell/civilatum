@@ -103,10 +103,10 @@ export function buildTrack(site: Site, back: boolean): void {
   }, { solid: true, floor: 'wood', seen: 260 })
   site.draw((s) => strip(s, GAP.to, GAP.to + 26, 2, landingAt, (at) => (at > GAP.to + 24.5 ? -0.03 : 0.02), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
 
-  // Whoever comes too wide out of the first bend is led into the cone.
-  const m = TUNNEL.mouth
-  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 20))
-  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 5 * u)
+  // Whoever comes too wide out of the first bend is led into the cone; and nobody who comes out of it runs into the end of them.
+  const m = TUNNEL.mouth, narrows = back ? 0 : 5
+  tyreWall(site, 82, m - 3.2, (u) => Math.max(0, u - 0.75) * 4 * narrows - 11.5)
+  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - narrows * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
   tyreWall(site, 546, 604, (u) => -13 + u)
