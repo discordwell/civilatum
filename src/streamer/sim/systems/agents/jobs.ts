@@ -281,15 +281,14 @@ export function codeTyped(s: GameState): boolean {
 /** What to do with no money: Deadwatch costs nothing. */
 const BROKE_WAY_BACK = 'Deadwatch is free: play it on stream while the money comes back.'
 
-/** Why the balance turns a start down, and what would start it; `short` is the prompt foot's version. */
+/** Why the balance turns a start down, and what would start it, as Claude says it; `short` stands over the prompt. */
 function cannotStart(s: GameState, need: number): { line: string; short: string } {
   const have = s.money.balance + s.money.credit
   const regular = burnRate(s, false) * T.startGuardSec
   const saves = regular < need && regular <= have // in a guest's rush Fast costs what Regular does
   const head = `${s.agents.fast ? 'Fast' : 'A prompt'} needs ${money(need)} to start; you have ${money(have)}.`
   const then = saves ? `Regular starts it for ${money(regular)}.` : BROKE_WAY_BACK
-  const short = `Needs ${money(need)}, you have ${money(have)}${saves ? ` · Regular: ${money(regular)}` : ''}`
-  return { line: `${head} ${then}`, short }
+  return { line: `${head} ${then}`, short: `Needs ${money(need)}, you have ${money(have)}` }
 }
 
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first seconds. */

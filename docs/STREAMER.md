@@ -316,16 +316,15 @@ over his head for everybody to see.
 
 The prompt line holds a suggested prompt in xQc's voice, which stays while its feature needs work. You type it letter by
 letter, or, set so on the pause card, any keys fill it; the run's first prompt takes any key either way. It goes from white
-to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. The switches (**Fast**, **PAUSE
-IT**, another
-terminal, with what one costs a second) stand under the line while it has the keys, on a third of the stream at its foot
-beside your face, and come with a pointer that moves otherwise. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
-they take the
-terminal whole, over your head:
+to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. Why Enter did nothing stands right
+over the line. The switches (**Fast**, **PAUSE IT**, another terminal, with what one costs a second) stand under it while it
+has the keys, on a third of the stream at its foot beside your face, and come with the pointer otherwise; the line does not
+move for them. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
+they take the terminal whole, over your head:
 
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
-  and its Enter are dropped until you pause typing, and the foot says "Too late".
+  and its Enter are dropped until you pause typing, and the line over it says "Too late".
 - **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
   command can blow up the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.

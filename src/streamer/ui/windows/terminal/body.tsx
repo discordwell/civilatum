@@ -279,7 +279,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const whole = asks && tight && head !== null ? head.y : null
   const loud = loudOf(s) === pane
   const cap = asks && !focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>
-  const hands = handsSay(s, t, typist)
+  const why = focused && scene?.kind !== 'crash' ? handsSay(s, t, typist) : null
   const made = scene ? null : finishedIn(s, t.id)
   const idle = !t.job && !justDone(t)
   // The free room for him alone, between the top and the foot.
@@ -293,11 +293,12 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   // He lifts what he has made under his bar, or with your face in the way over your head.
   const lifts: Room | null = all && (tight && face ? { x: 0, y: 0, w: all.w, h: face.y + face.h } : all)
   const beside = cover ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
-  // Over your face the switches stand beside it, and the log keeps its lines when the keys come.
+  // Over your face the switches stand beside it, along the terminal's edge.
   const side = over && !under && {
     '--tall': `${face.h}px`,
-    '--from': `${face.x > 8 ? 0 : face.w}px`,
+    '--from': face.x > 8 ? 'calc(var(--t14) * 1.4)' : `calc(${face.w}px + var(--t14) * 0.3)`,
     '--side': `${wide - face.w}px`,
+    '--away': face.x > 8 ? 'flex-start' : 'flex-end',
   }
   const line = <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
   const cls = `sm-term${under ? ' under' : over ? ' over' : ''}`
@@ -315,13 +316,15 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       ) : (
         <Log s={s} t={t} state={state} focused={focused} cover={cover} asks={asks && whole === null} loud={loud} cap={cap} />
       )}
-      {/* The foot stands beside your face. */}
+      {/* Both stand beside your face. The log makes room for why, and the line that is typed stays where it is. */}
+      {why && (
+        <p className="tm-why" style={beside}>
+          {why}
+        </p>
+      )}
       <div className="tm-foot" ref={foot} style={beside}>
         {line}
-        <div className="tm-hands">
-          {hands ? <span className="warn">{hands}</span> : <span />}
-          <Tools s={s} />
-        </div>
+        <Tools s={s} />
       </div>
       {idle && all && !made && !scene && (
         <Rest s={s} t={t} at={roomBeside(all, under ? head : cover, SLEEPER.w, SLEEPER.h, under ? 0 : WORDS)} />

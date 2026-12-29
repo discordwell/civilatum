@@ -92,6 +92,8 @@ const DESKS = [
   ['midRun', 'an empty inbox', "layout(1, 'inbox'); s.inbox.mail = []; s.inbox.open = null"],
   ['midRun', 'Auto-Spin for sale on half the stream', "s.money.balance = 124000; layout(1, 'gacha')"],
   ['midRun', 'Auto-Spin on half the stream', "s.gacha.autoOwned = true; s.gacha.auto = false; layout(1, 'gacha')"],
+  // (moneycheck3) Your silence, "...", lay over why Enter did nothing.
+  ['midRun', 'Enter does nothing on a third beside Gacha', "pair('gacha', 'term:1'); act({ type: 'desk/cut', pane: 'term:1', by: -1 }); act({ type: 'desk/focus', pane: 'term:1' }); act({ type: 'stream/senses', mic: 'off', camera: false }); s.chat.ask = null; s.senses.silentSec = 99; T[0].prompt.at = 1; act({ type: 'agents/send', term: 1 })"],
   ['midRun', 'a playtest beside Gacha at the right', "pair('roblox', 'gacha'); act({ type: 'build/playtest' })"],
   ['lateRun', 'a question over your face', "layout(2, 'term:1'); ask(T[0])"],
   ['lateRun', 'a wrong turn over your face', "layout(2, 'term:1'); turn(T[0])"],
@@ -248,7 +250,7 @@ function look(least) {
     if (r.left < s.left || r.right > s.right) say(el, 'off the stream')
   }
   // What somebody asks you and what you say stand whole on the stream, under a light's word and off what a guest says.
-  for (const el of document.querySelectorAll('.sm-qa > *')) {
+  for (const el of document.querySelectorAll('.sm-qa > *, .sm-face-beside > *')) {
     const r = el.getBoundingClientRect()
     if (r.top < s.top || r.left < s.left || r.right > s.right) say(el, 'off the stream')
     for (const x of document.querySelectorAll('.sm-mood:not(.worn), .sm-guest p')) {
@@ -256,7 +258,7 @@ function look(least) {
       if (o.height > 0 && r.top < o.bottom - 1 && r.bottom > o.top && r.left < o.right && r.right > o.left) say(el, 'over what is said')
     }
     // And off all words that are to be read there: the terminal's, and while chat leaves what the number says.
-    const under = state.audience.deadSec > 0 ? '.sm-last p, .sm-last span' : '.tm-job, .tm-l, .tm-says, .tm-flash, .tm-card, .tm-foot, .gg-ctl'
+    const under = state.audience.deadSec > 0 ? '.sm-last p, .sm-last span' : '.tm-job, .tm-l, .tm-says, .tm-flash, .tm-card, .tm-why, .tm-foot, .gg-ctl'
     for (const x of document.querySelectorAll(under)) {
       const log = x.closest('.tm-log')?.getBoundingClientRect()
       const words = document.createRange()

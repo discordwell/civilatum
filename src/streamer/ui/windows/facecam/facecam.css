@@ -211,9 +211,9 @@ svg[data-cut] {
 .sm-face-beside .sm-face-says {
   border-radius: 14px 14px 4px;
 }
-/* And over the three switches of a terminal you type into: that high they stand (terminal.css .tm-hands), or in a small
-   window as high as the prompt over your head lets it. */
-.sm-stream:has(.sm-part.focus .sm-term.over) :is(.sm-qa.side, .sm-face-beside) {
+/* And over the three switches of a terminal while they are shown: that high they stand (terminal.css .tm-tools), or in a
+   small window as high as the prompt over your head lets it. */
+.sm-stream:has(.sm-part:is(.focus, :hover) .sm-term.over) :is(.sm-qa.side, .sm-face-beside) {
   bottom: calc(clamp(var(--face) * 0.42, var(--t12) * 7.3 + 24px, var(--face) * 0.5) - var(--face) * 0.92);
 }
 .sm-you.left :is(.sm-qa.side, .sm-face-beside) {
