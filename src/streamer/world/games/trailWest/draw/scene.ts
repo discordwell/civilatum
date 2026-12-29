@@ -7,7 +7,7 @@ import { aboard, pegFrame } from '../crew'
 import { ROUND } from '../float'
 import { HOUR, LOOKS, WEST } from '../game'
 import { flight } from '../leaps'
-import { drift, EGA, WATER } from '../course'
+import { drift, TINT, WATER } from '../course'
 import { sagOf } from '../river'
 import type { Ox, Run } from '../run'
 import { fatOf, SEAT, seats } from '../tower'
@@ -47,20 +47,16 @@ function looks(p: OxPose, f: Frame, eye: V3, u: number): void {
 /** Up and down, now and then a rest. */
 const chew = (now: number, no: number): number => ((now + no * 71) % 400 < 290 ? 0.5 + 0.5 * Math.sin((now + no * 31) / 8) : 0)
 
-/** He, and what he rides. */
-export function hero(r: Run, s: Sink, st: State, shot: Shot): void {
-  const c = st.ride as Car
-  const f = frameOf(c)
-  // Somebody lives in there. Nobody has ever asked.
-  const t = st.tick % 700
-  wagon(s, f, c, sagOf(r), SEAT[0], t < 330 || (t % 190) < 7 ? null : Math.sin(t / 23) > 0 ? 1 : -1)
-  mouse(s, f, st, r, shot)
-}
+/** He on his box. The painter lets him through whatever stands before him, so only he is in here. */
+export const hero = (r: Run, s: Sink, st: State, shot: Shot): void => mouse(s, frameOf(st.ride as Car), st, r, shot)
 
 export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
   const c = st.ride as Car
   const f = frameOf(c)
   const eye = shot.at as V3
+  // Somebody lives in there. Nobody has ever asked.
+  const t = st.tick % 700
+  wagon(s, f, c, sagOf(r), SEAT[0], t < 330 || (t % 190) < 7 ? null : Math.sin(t / 23) > 0 ? 1 : -1)
   const round = r.now === 'floats' ? r.float.round : null
   const lean = r.now === 'floats' && !round ? r.float.a : 0
   const places = seats(r, f, sagOf(r))
@@ -190,7 +186,7 @@ const flowerAt = (r: Run): V3 => {
 
 function reins(s: Sink, f: Frame, c: Car, r: Run): void {
   const hand = atIn(frameOf(c), [4.3, 5.1, 0])
-  for (const side of [-1, 1]) line(s, GROUND, atIn(f, [2, 2.5, side * 0.5]), [hand[0], hand[1], hand[2] + side * 0.2], 0.045, EGA.black, 4)
+  for (const side of [-1, 1]) line(s, GROUND, atIn(f, [2, 2.5, side * 0.5]), [hand[0], hand[1], hand[2] + side * 0.2], 0.045, TINT.black, 4)
   void r
 }
 
@@ -213,7 +209,7 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
     peg(s, h, p.who, { fear: Math.max(round ? seen : 0, airs, Math.abs(lean) > 0.55 ? 1 : 0), blink: (now + p.who * 37) % 190 < 6, squash: duck })
     if (r.hour >= 12) lamp(s, h)
     // The rope he hangs on.
-    if (Math.abs(p.z) > 0.7 && !round) line(s, GROUND, atIn(g, [0, 0.75, 0]), atIn(f, [(i - 1.5) * 1.8 - 1.2, 5, 0]), 0.05, EGA.black, 4)
+    if (Math.abs(p.z) > 0.7 && !round) line(s, GROUND, atIn(g, [0, 0.75, 0]), atIn(f, [(i - 1.5) * 1.8 - 1.2, 5, 0]), 0.05, TINT.black, 4)
     for (let k = 0; k < p.fish; k++) fish(s, at(h, [0, 1.5 + k * 0.26, 0], 0.7 + k), 0.75, 0.5 * Math.sin(now / 4 + k))
     if (p.wet > 40) drips(s, g.o, now, p.who, p.wet / 200)
   })
@@ -251,7 +247,7 @@ function wading(s: Sink, r: Run, f: Frame, now: number): void {
     const g = pegFrame(f, p, i, 0, r.room)
     for (let k = 0; k < 3; k++) {
       const age = (now / 60 + k / 3 + i * 0.21) % 1
-      puff(s, at(g, [0.4, 1.9 + age * 1.8, 0.25 * Math.sin(age * 9 + i)]), [0.1 + 0.14 * age, 0.1 + 0.14 * age, 0.1 + 0.14 * age], EGA.white, 6)
+      puff(s, at(g, [0.4, 1.9 + age * 1.8, 0.25 * Math.sin(age * 9 + i)]), [0.1 + 0.14 * age, 0.1 + 0.14 * age, 0.1 + 0.14 * age], TINT.white, 6)
     }
   })
 }
@@ -261,6 +257,6 @@ function drips(s: Sink, o: V3, now: number, seed: number, much: number): void {
   for (let i = 0; i < 7 * much; i++) {
     const age = (now / 34 + dice(i + seed * 13)) % 1
     const q: V3 = [o[0] + (dice(i * 3 + seed) - 0.5) * 2.6, o[1] - 4.5 * age * age + 0.4, o[2] + (dice(i * 7 + seed) - 0.5) * 2.6]
-    if (q[1] > WATER) lathe(s, { ...GROUND, o: q }, [[0, 0.1], [0.34, 0.02]], EGA.ice, 4)
+    if (q[1] > WATER) lathe(s, { ...GROUND, o: q }, [[0, 0.1], [0.34, 0.02]], TINT.ice, 4)
   }
 }

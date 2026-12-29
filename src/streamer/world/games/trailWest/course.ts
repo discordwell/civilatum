@@ -1,14 +1,14 @@
-import { hex } from '../../../deadwatch/ending/mesh'
+import type { RGB } from '../../../deadwatch/ending/mesh'
+import { COLOURS } from '../../draw/old'
 import { hills, mix, rise } from '../../land/noise'
 import { track } from './track'
 
 // Where the trail goes and how the land lies on the long map of Trail West: 222 m of trail, a river one floats down for 155 m, 209 m more, and a grey plate at the end
-// of the world. It goes from east to west, and north is to his right. The colours are those of a home computer of 1985.
+// of the world. It goes from east to west, and north is to his right.
 
-export const EGA = {
-  black: hex(0), blue: hex(0x0000aa), green: hex(0x00aa00), cyan: hex(0x00aaaa), red: hex(0xaa0000), purple: hex(0xaa00aa), brown: hex(0xaa5500), grey: hex(0xaaaaaa),
-  dark: hex(0x555555), sky: hex(0x5555ff), lime: hex(0x55ff55), ice: hex(0x55ffff), rose: hex(0xff5555), pink: hex(0xff55ff), yellow: hex(0xffff55), white: hex(0xffffff),
-} as const
+/** The sixteen colours of this machine (draw/old.ts), by name: whatever is painted with one of them stays flat and clean. */
+const [black, white, blue, sky, ice, dark, green, lime, yellow, orange, brown, umber, red, rose, purple, grey] = COLOURS as readonly RGB[] as readonly [RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB, RGB]
+export const TINT = { black, white, blue, sky, ice, dark, green, lime, yellow, orange, brown, umber, red, rose, purple, grey } as const
 
 export const HALF = 330
 /** The height of the river, and of its bed. */

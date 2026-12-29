@@ -1,7 +1,7 @@
 import { box, Sink, stamp, turned, WORLD } from '../../../../deadwatch/ending/mesh'
 import { at, line, puff } from '../../../../roll/props/kit'
 import type { Shot } from '../../../types'
-import { DAISIES, EGA, land } from '../course'
+import { DAISIES, TINT, land } from '../course'
 import type { Run } from '../run'
 import { TEAM } from '../road'
 
@@ -11,14 +11,14 @@ const made = new Sink()
 export function daisy(): Sink {
   if (made.n) return made
   const s = made
-  line(s, WORLD, [0, 0, 0], [0.1, 1.9, 0], 0.09, EGA.lime, 5)
-  for (const [y, yaw] of [[0.6, 0.4], [1, 3.4]] as const) puff(s, at(WORLD, [Math.cos(yaw) * 0.36, y, -Math.sin(yaw) * 0.36], yaw, 0, 0.4), [0.42, 0.06, 0.17], EGA.lime, 6)
+  line(s, WORLD, [0, 0, 0], [0.1, 1.9, 0], 0.09, TINT.lime, 5)
+  for (const [y, yaw] of [[0.6, 0.4], [1, 3.4]] as const) puff(s, at(WORLD, [Math.cos(yaw) * 0.36, y, -Math.sin(yaw) * 0.36], yaw, 0, 0.4), [0.42, 0.06, 0.17], TINT.lime, 6)
   const f = at(WORLD, [0.12, 2.05, 0], 0, 0, 0.45)
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4
-    box(s, at(f, [Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55], -a), [0.34, 0.06, 0.17], EGA.white)
+    box(s, at(f, [Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55], -a), [0.34, 0.06, 0.17], TINT.white)
   }
-  puff(s, at(f, [0, 0.05, 0]), [0.3, 0.17, 0.3], EGA.yellow, 9)
+  puff(s, at(f, [0, 0.05, 0]), [0.3, 0.17, 0.3], TINT.yellow, 9)
   return s
 }
 

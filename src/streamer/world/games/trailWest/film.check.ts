@@ -2,7 +2,7 @@
 //   KEYS  w:60,wd:30,_:20,.:20,bot:300  what is held and for how many ticks    EVERY  ticks between two pictures    START  leaves out what comes before
 // A trip as a sheet of pictures in .shots/NAME.png, drawn in Node in two seconds, as the machine of 1985 shows it: big dots, sixteen colours,
 // ink, one shadow, and the words over it. The page's painter (draw/) is finer; this is for looking at what happens.
-// Bash variables before it: LEVEL=2  SEED=3  BUGS=riverFloor  KEPT='{"best":6}'  FROM=river  BIG=1  PAL=new (the painter's own sixteen colours)
+// Bash variables before it: LEVEL=2  SEED=3  BUGS=riverFloor  KEPT='{"best":6}'  FROM=river  BIG=1  PAL=ega
 import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../../deadwatch/ending/mesh'
@@ -25,7 +25,7 @@ const PALS: Record<string, number[][]> = {
   ega: [0, 0xaa, 0xaa00, 0xaaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa, 0x555555, 0x5555ff, 0x55ff55, 0x55ffff, 0xff5555, 0xff55ff, 0xffff55, 0xffffff].map(hex),
   new: [0x17111f, 0xfdf6e0, 0x2c2f8c, 0x4a7ee0, 0x9ad8f2, 0x1d6a3c, 0x58ac3e, 0xbfdd58, 0xf8da4e, 0xeb8c30, 0x8b4c2b, 0x4b2a2d, 0xd23a36, 0xf19c97, 0x7b4a9c, 0x928d99].map(hex),
 }
-const PAL = PALS[process.env.PAL ?? 'ega']!
+const PAL = PALS[process.env.PAL ?? 'new']!
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5)
 const near = new Map<number, number>()
 function nearest(r: number, g: number, b: number): number {
@@ -208,7 +208,7 @@ plan.forEach((k, i) => {
   p.triangles(sink.data, sink.n, Math.max(under, Math.abs(s.ride.at[0]) < 100 && under < WATER ? WATER : -99))
   void hero
   const out = p.old(!!process.env.RAW)
-  screen(r, s, shot, (x, y, c) => { if (x >= 0 && y >= 0 && x < GW && y < 150) out.set(hex(c), (Math.min(GH - 1, Math.floor(y * GH / 150)) * GW + x) * 3) })
+  screen(r, s, shot, [GW, 150], (x, y, c) => { if (x >= 0 && y >= 0 && x < GW && y < 150) out.set(hex(c), (Math.min(GH - 1, Math.floor(y * GH / 150)) * GW + x) * 3) })
   shots.push(out)
 })
 const K = process.env.BIG ? 4 : 2

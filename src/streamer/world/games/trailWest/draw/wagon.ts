@@ -2,7 +2,7 @@ import { atIn, box, cross, lerp, Sink, stamp, sub, unit, type Frame, type RGB, t
 import { at, block, lathe, line, sides } from '../../../../roll/props/kit'
 import { REST } from '../../../ride/cars'
 import type { Car } from '../../../types'
-import { EGA } from '../course'
+import { TINT } from '../course'
 
 // The covered wagon of 1985: white canvas over a brown box, and in front of it a bench with a pile of books. Its canvas
 // hangs over at both ends.
@@ -22,20 +22,20 @@ function crate(): Sink {
   if (box0.n) return box0
   const s = box0
   const f: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
-  block(s, at(f, [-0.1, 1.9, 0]), [4.35, 0.62, 1.8], EGA.brown, 0.1)
+  block(s, at(f, [-0.1, 1.9, 0]), [4.35, 0.62, 1.8], TINT.brown, 0.1)
   for (const side of sides) {
-    box(s, at(f, [-0.1, 2.62, side * 1.86]), [4.5, 0.13, 0.12], EGA.yellow)
-    box(s, at(f, [-0.1, 1.72, side * 1.86]), [4.45, 0.1, 0.1], EGA.yellow)
-    for (const x of [-4.2, -1.4, 1.4, 4.1]) box(s, at(f, [x, 2.1, side * 1.9]), [0.12, 0.6, 0.1], EGA.yellow)
+    box(s, at(f, [-0.1, 2.62, side * 1.86]), [4.5, 0.13, 0.12], TINT.yellow)
+    box(s, at(f, [-0.1, 1.72, side * 1.86]), [4.45, 0.1, 0.1], TINT.yellow)
+    for (const x of [-4.2, -1.4, 1.4, 4.1]) box(s, at(f, [x, 2.1, side * 1.9]), [0.12, 0.6, 0.1], TINT.yellow)
   }
-  for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.17, EGA.dark)
+  for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.17, TINT.umber)
   // The bench, and the books on it.
-  box(s, at(f, [3.7, 2.72, 0]), [0.75, 0.12, 1.5], EGA.yellow)
-  const books: [RGB, number, number][] = [[EGA.red, 0.08, 0.1], [EGA.sky, -0.12, -0.05], [EGA.green, 0.05, 0.14], [EGA.rose, -0.03, -0.12], [EGA.purple, 0.1, 0.02], [EGA.yellow, -0.1, 0.1], [EGA.sky, 0.06, -0.08]]
+  box(s, at(f, [3.7, 2.72, 0]), [0.75, 0.12, 1.5], TINT.yellow)
+  const books: [RGB, number, number][] = [[TINT.red, 0.08, 0.1], [TINT.sky, -0.12, -0.05], [TINT.green, 0.05, 0.14], [TINT.rose, -0.03, -0.12], [TINT.purple, 0.1, 0.02], [TINT.yellow, -0.1, 0.1], [TINT.sky, 0.06, -0.08]]
   books.forEach(([c, turn, off], i) => {
     const y = 3 + i * 0.36
     block(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
-    box(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.56, 0.1, 0.81], EGA.white)
+    box(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.56, 0.1, 0.81], TINT.white)
   })
   return s
 }
@@ -44,9 +44,9 @@ function wheel(): Sink {
   if (wheel0.n) return wheel0
   const s = wheel0
   const f: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] }
-  lathe(s, f, [[-0.13, 1.2], [0.13, 1.2, EGA.yellow], [0.13, 0.9], [-0.13, 0.9, EGA.yellow]], EGA.brown, 14, 0, 'loop')
-  for (let i = 0; i < 3; i++) box(s, at(f, [0, 0, 0], (i * Math.PI) / 3), [1, 0.1, 0.09], EGA.yellow)
-  lathe(s, f, [[-0.22, 0.27], [0.22, 0.27, EGA.red]], EGA.red, 6)
+  lathe(s, f, [[-0.13, 1.2], [0.13, 1.2, TINT.yellow], [0.13, 0.9], [-0.13, 0.9, TINT.yellow]], TINT.brown, 14, 0, 'loop')
+  for (let i = 0; i < 3; i++) box(s, at(f, [0, 0, 0], (i * Math.PI) / 3), [1, 0.1, 0.09], TINT.yellow)
+  lathe(s, f, [[-0.22, 0.27], [0.22, 0.27, TINT.red]], TINT.red, 6)
   return s
 }
 
@@ -71,17 +71,17 @@ export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number, eyes
   }
   for (let i = 1; i < xs.length; i++) for (let j = 0; j < N; j++) {
     const [a, b, d, e] = [p(xs[i - 1]!, j), p(xs[i]!, j), p(xs[i]!, j + 1), p(xs[i - 1]!, j + 1)]
-    s.quad(a, b, d, e, unit(cross(sub(e, a), sub(b, a))), j === 0 || j === N - 1 ? EGA.grey : EGA.white, 0)
+    s.quad(a, b, d, e, unit(cross(sub(e, a), sub(b, a))), j === 0 || j === N - 1 ? TINT.grey : TINT.white, 0)
   }
   // Its two ends are dark holes with a white hem.
   for (const [x, way] of [[LONG[0] + 0.35, -1], [LONG[1] - 0.35, 1]] as const) {
     const n: V3 = [f.x[0] * way, f.x[1] * way, f.x[2] * way]
     const low = atIn(f, [x, 2.62, 0])
-    for (let j = 0; j < N; j++) s.quad(low, p(x, j), p(x, j + 1), low, n, EGA.black, 3)
+    for (let j = 0; j < N; j++) s.quad(low, p(x, j), p(x, j + 1), low, n, TINT.black, 3)
   }
   if (eyes !== null) for (const side of sides) {
-    box(s, at(f, [LONG[0] + 0.3, 3.55, side * 0.42]), [0.03, 0.3, 0.26], EGA.white, 3)
-    box(s, at(f, [LONG[0] + 0.26, 3.5, side * 0.42 + eyes * 0.12]), [0.03, 0.15, 0.12], EGA.black, 3)
+    box(s, at(f, [LONG[0] + 0.3, 3.55, side * 0.42]), [0.03, 0.3, 0.26], TINT.white, 3)
+    box(s, at(f, [LONG[0] + 0.26, 3.5, side * 0.42 + eyes * 0.12]), [0.03, 0.15, 0.12], TINT.black, 3)
   }
   for (const x of HOOPS) for (let j = 0; j < N; j++) {
     const [a, b] = [p(x, j), p(x, j + 1)]
@@ -89,6 +89,6 @@ export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number, eyes
     const out = (q: V3): V3 => { const n = unit(sub(q, mid)); return [q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, q[2] + n[2] * 0.05] }
     const [k, l] = [out(a), out(b)]
     const side = (q: V3, d: number): V3 => [q[0] + f.x[0] * d, q[1] + f.x[1] * d, q[2] + f.x[2] * d]
-    s.quad(side(k, -0.1), side(k, 0.1), side(l, 0.1), side(l, -0.1), unit(sub(k, mid)), EGA.grey, 0)
+    s.quad(side(k, -0.1), side(k, 0.1), side(l, 0.1), side(l, -0.1), unit(sub(k, mid)), TINT.grey, 0)
   }
 }

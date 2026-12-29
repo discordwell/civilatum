@@ -14,7 +14,8 @@ export default function WorldPicture({ g, frame, look, press }: {
   const { w, game } = g
   const { Over } = game
   return (
-    <WorldView world={w} frame={frame} eye={(_, s, shape) => eyeOf(w, s, shape, false, game.eye && ((own) => game.eye!(s.game, s, w, own)))} look={look} more={(sink, s, shot) => game.draw?.(s.game, sink, s, w, shot)}>
+    <WorldView world={w} frame={frame} eye={(_, s, shape) => eyeOf(w, s, shape, false, game.eye && ((own) => game.eye!(s.game, s, w, own)))} look={look} more={(sink, s, shot) => game.draw?.(s.game, sink, s, w, shot)}
+      him={game.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, w, shot))}>
       {press && Over ? (s, shot) => <Over r={s.game} s={s} w={w} shot={shot} press={press} /> : undefined}
     </WorldView>
   )

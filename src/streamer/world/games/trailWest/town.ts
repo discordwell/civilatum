@@ -5,7 +5,7 @@ import { title } from '../../signs'
 import { STUFF, type Prop, type Site } from '../../types'
 import { anvil, barrel, piano } from './draw/goods'
 import { letters, long } from './letters'
-import { drift, EGA, GATE, land, PLATE, river, SHEDS } from './course'
+import { drift, TINT, GATE, land, PLATE, river, SHEDS } from './course'
 import type { Round } from './rounds'
 import type { Goods } from './run'
 
@@ -32,15 +32,15 @@ export function dotted(s: Sink, f: Frame, text: string, dot: number, c: RGB): vo
 export function plate(s: Sink, f: Frame, lines: readonly string[], dot: number, o: { foot: number; c?: RGB; ink?: RGB; legs?: boolean }): void {
   const wide = (Math.max(...lines.map(long)) + 5) * dot, high = (lines.length * 9 + 3) * dot
   const mid = o.foot + high / 2
-  block(s, at(f, [0, mid, 0]), [0.12, high / 2, wide / 2], o.c ?? EGA.white, 0.02)
-  for (const way of [0, Math.PI]) lines.forEach((text, i) => dotted(s, at(at(f, [0, mid, 0], way), [0.13, (((lines.length - 1) / 2 - i) * 9) * dot, 0]), text, dot, o.ink ?? EGA.black))
-  if (o.legs !== false) for (const side of [-1, 1]) box(s, at(f, [-0.02, mid / 2, side * (wide / 2 - 0.5)]), [0.14, mid / 2 + 0.6, 0.16], EGA.brown)
+  block(s, at(f, [0, mid, 0]), [0.12, high / 2, wide / 2], o.c ?? TINT.white, 0.02)
+  for (const way of [0, Math.PI]) lines.forEach((text, i) => dotted(s, at(at(f, [0, mid, 0], way), [0.13, (((lines.length - 1) / 2 - i) * 9) * dot, 0]), text, dot, o.ink ?? TINT.black))
+  if (o.legs !== false) for (const side of [-1, 1]) box(s, at(f, [-0.02, mid / 2, side * (wide / 2 - 0.5)]), [0.14, mid / 2 + 0.6, 0.16], TINT.brown)
 }
 
 const cactus: Prop = {
   id: 'cactus 1985', seen: 220,
   draw(s) {
-    const c = EGA.lime
+    const c = TINT.lime
     lathe(s, WORLD, [[-0.3, 0.42], [2.9, 0.44], [3.3, 0.26], [3.42, 0.02]], c, 7)
     for (const [side, y, up] of [[1, 1.3, 1.1], [-1, 1.8, 0.8]] as const) {
       line(s, WORLD, [0, y, side * 0.3], [0, y, side * 1.05], 0.26, c, 6)
@@ -50,19 +50,19 @@ const cactus: Prop = {
 }
 /** A stool that is thirty metres high. */
 const mesa = (s: Sink, f: Frame, wide: number, high: number): void => {
-  lathe(s, f, [[-4, wide * 1.35, EGA.brown], [high * 0.32, wide * 1.02, EGA.red], [high * 0.62, wide * 0.94, EGA.rose], [high * 0.7, wide * 0.93, EGA.red], [high, wide * 0.86]], EGA.red, 9)
+  lathe(s, f, [[-4, wide * 1.35, TINT.brown], [high * 0.32, wide * 1.02, TINT.red], [high * 0.62, wide * 0.94, TINT.rose], [high * 0.7, wide * 0.93, TINT.red], [high, wide * 0.86]], TINT.red, 9)
 }
 
 const SELLS: Record<Goods, { text: string; dot: number; roof: RGB; draw(): Sink }> = {
-  piano: { text: 'PIANO', dot: 0.25, roof: EGA.red, draw: piano },
-  barrels: { text: 'BARRELS', dot: 0.2, roof: EGA.sky, draw: barrel },
-  anvil: { text: 'ANVIL', dot: 0.25, roof: EGA.green, draw: anvil },
+  piano: { text: 'PIANO', dot: 0.25, roof: TINT.red, draw: piano },
+  barrels: { text: 'BARRELS', dot: 0.2, roof: TINT.sky, draw: barrel },
+  anvil: { text: 'ANVIL', dot: 0.25, roof: TINT.purple, draw: anvil },
 }
 
 export function* town(site: Site, round: Round, level: number): Generator<void, void, void> {
   title(site, 'TRAIL WEST', 'dots', { x: 254, z: 0, yaw: -0.24, high: 5.2 })
   // Rounds are updates, and an update is announced.
-  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 8.4, c: EGA.pink }), { seen: 500 })
+  if (level) site.draw((s) => plate(s, turned([247, land(247, -1), -1], -0.24), [`UPDATE ${level + 1}.`, `${round.update}.`], 0.3, { foot: 8.4, c: TINT.rose }), { seen: 500 })
   yield
   // Two sheds, and between them the porch.
   for (const [i, z] of SHEDS.z.entries()) {
@@ -71,7 +71,7 @@ export function* town(site: Site, round: Round, level: number): Generator<void, 
     site.draw((s) => {
       shed(s, f, ' ', sells.roof)
       const board = turned([f.o[0], f.o[1], f.o[2]], 0)
-      for (const way of [-1, 1]) plate(s, at(board, [way * 5.85, 0, 0]), [sells.text], sells.dot, { foot: 7.1, c: EGA.yellow, legs: false })
+      for (const way of [-1, 1]) plate(s, at(board, [way * 5.85, 0, 0]), [sells.text], sells.dot, { foot: 7.1, c: TINT.yellow, legs: false })
       // What one gets stands on the roof, twice as big as it is.
       stamp(s, sells.draw(), at(board, [0, 10.2, 0], Math.PI), 2)
     }, { seen: 500 })
@@ -84,7 +84,7 @@ export function* town(site: Site, round: Round, level: number): Generator<void, 
   const g = turned([GATE.x, land(GATE.x, GATE.z), GATE.z], 0)
   site.draw((s) => {
     gate(s, g)
-    plate(s, at(g, [0, 0, 0]), ['FORT', 'SUNDOWN'], 0.21, { foot: 5.7, c: EGA.yellow, legs: false })
+    plate(s, at(g, [0, 0, 0]), ['FORT', 'SUNDOWN'], 0.21, { foot: 5.7, c: TINT.yellow, legs: false })
   }, { seen: 900 })
   site.draw((s) => gateSolid(s, g), { solid: 'only', floor: 'wood' })
   site.draw((s) => plate(s, turned([PLATE.x - 6, PLATE.y, PLATE.z], 0), ['THE WEST'], 0.2, { foot: 2.2 }), { seen: 500 })

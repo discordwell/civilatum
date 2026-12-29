@@ -32,7 +32,7 @@ function strokes(s: State): V3[][] {
   return [far, ...hills, ...trail, ...SHEDS.z.flatMap((z) => box(SHEDS.x, z, 4.7, 5.2, 7, 10.4)), arch(-5), arch(2.75), [on(-5, 5.05, 0), on(2.75, 5.05, 0)], [on(-4.4, 1.4, -1.9), on(4.2, 1.4, -1.9), on(4.2, 2.6, -1.9), on(-4.4, 2.6, -1.9), on(-4.4, 1.4, -1.9)], wheel(-2.88), wheel(2.88), ox]
 }
 
-export function loading(r: Run, s: State, shot: Shot, wide: number, high: number, dot: (x: number, y: number, colour: number) => void): void {
+export function loading(r: Run, s: State, shot: Shot, wide: number, high: number, dot: (x: number, y: number, colour: number) => void, white: number, black: number): void {
   const t = s.tick
   if (t >= LOADS.wagon || r.now !== 'road') return
   const see = (p: V3): P | null => {
@@ -48,7 +48,7 @@ export function loading(r: Run, s: State, shot: Shot, wide: number, high: number
   const open = (x: number, y: number, from: number): boolean => t >= from + (x >> 3) * 0.55 + ((y >> 3) % 3) * 2
   for (let y = 11; y < high; y++) for (let x = 0; x < wide; x++) {
     const mine = x > x0 && x < x1 && y > y0 && y < y1
-    if (!open(x, y, mine ? LOADS.ground + 12 : y < level ? LOADS.lines + 4 : LOADS.sky + 8)) dot(x, y, 0)
+    if (!open(x, y, mine ? LOADS.ground + 12 : y < level ? LOADS.lines + 4 : LOADS.sky + 8)) dot(x, y, black)
   }
   const n = all.reduce((sum, l) => sum + Math.max(0, l.length - 1), 0)
   let left = Math.min(1, t / LOADS.lines) * n
@@ -60,7 +60,7 @@ export function loading(r: Run, s: State, shot: Shot, wide: number, high: number
     if (steps > 600) continue
     for (let k = 0; k <= steps * part; k++) {
       const [x, y] = [Math.round(a[0] + ((b[0] - a[0]) * k) / (steps || 1)), Math.round(a[1] + ((b[1] - a[1]) * k) / (steps || 1))]
-      if (y > 11 && !open(x, y, LOADS.ground + 8)) dot(x, y, 0xffffff)
+      if (y > 11 && !open(x, y, LOADS.ground + 8)) dot(x, y, white)
     }
   }
 }

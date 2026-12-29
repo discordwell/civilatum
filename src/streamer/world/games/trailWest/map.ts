@@ -1,13 +1,13 @@
 import type { MapDef, Paint } from '../../types'
-import { BANKS, EDGE, EGA, east, HALF, land, lane, river, WATER, west } from './course'
+import { BANKS, EDGE, TINT, east, HALF, land, lane, river, WATER, west } from './course'
 import { lightAt } from './hours'
 import { roundOf } from './rounds'
 import { town } from './town'
 import { over } from './track'
 
-const GRASS: Paint = { floor: 'grass', tint: EGA.green }
-const SAND: Paint = { floor: 'sand', tint: EGA.yellow }
-const TRAIL: Paint = { floor: 'dirt', tint: EGA.brown }
+const GRASS: Paint = { floor: 'grass', tint: TINT.green }
+const SAND: Paint = { floor: 'sand', tint: TINT.yellow }
+const TRAIL: Paint = { floor: 'dirt', tint: TINT.orange }
 
 const made = new Map<number, MapDef>()
 /** The map of a round: they differ in what stands on it. */
@@ -22,12 +22,12 @@ const trailwest: MapDef = {
   cell: 4,
   land,
   paint: (x, z) => {
-    if (x < EDGE) return { floor: 'plate', tint: EGA.grey }
+    if (x < EDGE) return { floor: 'plate', tint: TINT.grey }
     const off = Math.abs(river.near(x, z).u)
     return off < BANKS + 2.6 || Math.hypot(x + 88, z - 44) < 17 ? SAND : GRASS
   },
   sea: null,
-  weather: { top: EGA.sky, low: EGA.ice, sun: [0.35, 0.8, 0.45], glow: [1, 1, 1], shade: [0.6, 0.6, 0.72], haze: [150, 560], clouds: 0.35, rain: 0, ...lightAt(0) },
+  weather: { top: TINT.sky, low: TINT.ice, sun: [0.35, 0.8, 0.45], glow: [1, 1, 1], shade: [0.6, 0.6, 0.72], haze: [150, 560], clouds: 0.35, rain: 0, ...lightAt(0) },
   places: [],
   roads: [
     ...([-1, 1] as const).map((side) => ({ id: side < 0 ? 'left' : 'right', points: over(lane(side), 0, lane(side).long, land), wide: 6, paint: TRAIL, dish: 0 })),

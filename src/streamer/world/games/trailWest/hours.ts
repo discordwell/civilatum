@@ -1,15 +1,15 @@
 import type { Weather } from '../../types'
-import { EGA } from './course'
+import { TINT } from './course'
 import type { Run } from './run'
 
 // A day on the trail is twelve hours of nine seconds. The sun does not move: it jumps, and every shadow and every colour with it.
 
 /** Overhead and at the horizon, what the light paints, what lies in the shadow. */
 type Hour = Pick<Weather, 'top' | 'low' | 'glow' | 'shade'>
-const DAWN: Hour = { top: EGA.sky, low: EGA.pink, glow: [1, 0.96, 0.9], shade: [0.6, 0.5, 0.75] }
-const DAY: Hour = { top: EGA.sky, low: EGA.ice, glow: [1, 1, 1], shade: [0.6, 0.6, 0.72] }
-const DUSK: Hour = { top: EGA.purple, low: EGA.rose, glow: [1, 0.86, 0.72], shade: [0.55, 0.42, 0.62] }
-const NIGHT: Hour = { top: EGA.black, low: EGA.blue, glow: [0.5, 0.55, 0.95], shade: [0.26, 0.26, 0.6] }
+const DAWN: Hour = { top: TINT.sky, low: TINT.rose, glow: [1, 0.96, 0.9], shade: [0.6, 0.5, 0.75] }
+const DAY: Hour = { top: TINT.sky, low: TINT.ice, glow: [1, 1, 1], shade: [0.6, 0.6, 0.72] }
+const DUSK: Hour = { top: TINT.purple, low: TINT.orange, glow: [1, 0.86, 0.72], shade: [0.55, 0.42, 0.62] }
+const NIGHT: Hour = { top: TINT.black, low: TINT.blue, glow: [0.5, 0.55, 0.95], shade: [0.26, 0.26, 0.6] }
 
 const made = new Map<number, Partial<Weather>>()
 /** The light of an hour, 0 to 12. */

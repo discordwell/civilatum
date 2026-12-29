@@ -10,12 +10,12 @@ import { TALL } from './tower'
 
 /** How it looks at him: round to his left, metres back, the height of the eye and of what it looks at, and how far ahead that is. */
 interface View { round: number; far: number; up: number; aim: number; ahead: number }
-const TRAIL: View = { round: 0.66, far: 15, up: 7.6, aim: 4.1, ahead: 3 }
+const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 /** Before he has said W, one sees the name of the game; through a shed it follows him straight and low. */
 const FIRST: View = { round: 0.3, far: 20, up: 12.8, aim: 6.2, ahead: 5 }
-const SHED: View = { round: 0.14, far: 14.5, up: 5.6, aim: 4.4, ahead: 4 }
+const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
 const river = (n: number, close: number): View =>
-  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 2.7 + 0.42 * TALL * n, ahead: 0 })
+  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 1.9 + 0.4 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
 const nothing = (rows: number): View => ({ round: 1.5, far: 20 + 2.4 * rows, up: 7.2, aim: 5.2 + 0.2 * rows, ahead: 1.5 + 1.9 * rows })
 
