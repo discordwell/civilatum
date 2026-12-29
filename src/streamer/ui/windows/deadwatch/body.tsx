@@ -7,11 +7,11 @@ import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { opensOn } from '../../../deadwatch/days'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { MAX_HP, backToStart, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
+import { MAX_HP, backToStart, endMatch, newDay, rest, restartRound } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
-import { lessonsOver } from '../../../sim/systems/intro'
+import { lessonDue, lessonsOver } from '../../../sim/systems/intro'
 import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -48,7 +48,7 @@ function sessionFor(s: GameState): DeadwatchSession {
 
 /**
  * Day 1's lessons and the match under them: nobody goes down before the last of them, and each hands it back with full health.
- * They come between two waves. Whoever took too long over one is given it again from its start, after the lesson about your face,
+ * They come between two waves, and the next wave comes after them. Whoever took too long over one is given it again from its start, after the lesson about your face,
  * which took the match off the stream; a name only holds it still.
  */
 function teach(s: GameState): void {
@@ -56,6 +56,7 @@ function teach(s: GameState): void {
   const mercy = dayOne(s) && !lessonsOver(s)
   if (match.mercy && !mercy) match.player.hp = MAX_HP // from here on it counts, so it starts even
   match.mercy = mercy
+  rest(match, lessonDue(s))
   const n = s.intro.learned.length
   if (n === kept!.learned) return
   kept!.learned = n

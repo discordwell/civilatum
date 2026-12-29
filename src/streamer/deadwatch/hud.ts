@@ -20,8 +20,8 @@ export interface Hud {
   streak: number
   /** Times the player can still go down this round before the match is lost, of how many. */
   downs: { left: number; of: number }
-  /** The dead left in this wave, in the building or still to come; 0 between waves. */
-  left: number
+  /** The dead left in this wave, in the building or still to come; null between waves. */
+  left: number | null
   score: number
   kills: number
   hp: number
@@ -263,7 +263,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     round: s.round,
     streak: s.streak,
     downs: { left: s.phase === 'over' ? MATCH.downs : downsLeft(s), of: MATCH.downs },
-    left: s.phase === 'over' || s.phase === 'intro' ? 0 : waveLeft(s),
+    left: s.phase === 'over' || s.phase === 'intro' ? null : waveLeft(s),
     score: s.score,
     kills: s.totals.kills - s.killsBefore,
     hp: Math.ceil(p.hp),

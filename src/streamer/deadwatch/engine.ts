@@ -90,6 +90,8 @@ export const IDLE_SEC = 6
 export const INTRO_SEC = 5
 /** Between waves: the scoreboard, a breath and a reload. */
 export const BREAK_SEC = 4
+/** What is left of it at least once a rest is over. */
+const RESTED_SEC = 3
 
 /**
  * The match. (user, 2026-12-22) "Deadwatch it's winning a Victory Royale or some key match; the game shows fireworks and
@@ -248,6 +250,8 @@ export interface DeadwatchState {
    * short, and there is always somebody to shoot at.
    */
   mercy: boolean
+  /** Between two waves the next does not come before this second: Infinity while somebody has something to say to him first (rest). */
+  restUntil: number
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
   steps: number
@@ -393,11 +397,16 @@ function startWave(s: DeadwatchState, events: DeadwatchEvent[]): void {
 /** The last round of this match. */
 export const lastRound = (s: DeadwatchState): number => s.opens.round + MATCH.rounds - 1
 
-/** Seconds until the next wave, between waves and in the count-in; null while one is on. */
+/** Seconds until the next wave, between waves and in the count-in; null while one is on, and while nobody knows. */
 export function nextWaveIn(s: DeadwatchState): number | null {
-  if (s.phase === 'intro') return Math.max(0, s.phaseAt + INTRO_SEC - s.t)
-  if (s.phase === 'over') return Math.max(0, s.phaseAt + BREAK_SEC - s.t)
-  return null
+  const at = s.phase === 'intro' ? s.phaseAt + INTRO_SEC : s.phase === 'over' ? Math.max(s.phaseAt + BREAK_SEC, s.restUntil) : Infinity
+  return at === Infinity ? null : Math.max(0, at - s.t)
+}
+
+/** No wave comes while this is on, and after it the next is counted in. */
+export function rest(s: DeadwatchState, on: boolean): void {
+  if (on) s.restUntil = Infinity
+  else if (s.restUntil === Infinity) s.restUntil = s.t + RESTED_SEC
 }
 
 /** How many of this wave are left: in the building and still to come. */
@@ -448,6 +457,7 @@ export function createDeadwatch(opts: { seed: number; streak?: number; opens?: O
     ...dice,
     opens,
     mercy: false,
+    restUntil: 0,
     t: 0,
     steps: 0,
     round: opens.round,
@@ -1212,7 +1222,7 @@ function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     events.push({ type: 'cleared', round: s.round })
     if (s.queue) letIn(s, s.queue, events)
   }
-  if (s.phase === 'over' && s.t - s.phaseAt >= BREAK_SEC) {
+  if (s.phase === 'over' && nextWaveIn(s) === 0) {
     s.round++
     startWave(s, events)
   }

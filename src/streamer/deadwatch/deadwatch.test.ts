@@ -2,7 +2,7 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
-import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
+import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, nextWaveIn, rest, step as stepMatch, takeUp } from './engine'
 import type { DeadwatchState, Opener } from './engine'
 import { BATHS_DAY, OFFICE_DAY, opensOn } from './days'
 import { cellOf, distances, NO_WAY } from './map'
@@ -133,6 +133,20 @@ it.each(Object.values(GROUNDS))("$id: every opening, and every square anybody ca
 
 // Regression (two newcomers of two, 2026-12-29): a day went on where the last one broke off, and so did a match one came back to: with a
 // zombie in the face, next to no health, and dead before the first key.
+// Regression (a tester, 2026-12-29): he typed between two waves, and the lesson that had waited for him came a second into the next.
+it('no wave comes while a lesson is due, and the next is counted in after it', () => {
+  const s = createDeadwatch({ seed: 1 })
+  const run = (sec: number): string => {
+    for (let i = 0; i < sec / DT; i++) stepMatch(s, STILL)
+    return s.phase
+  }
+  Object.assign(s, { phase: 'over', phaseAt: s.t })
+  rest(s, true)
+  expect([run(20), nextWaveIn(s)]).toEqual(['over', null])
+  rest(s, false)
+  expect([run(2), run(2)]).toEqual(['over', 'play'])
+})
+
 describe('somebody comes back to a match', () => {
   const inTrouble = (): DeadwatchState => {
     const s = createDeadwatch({ seed: 3 })
