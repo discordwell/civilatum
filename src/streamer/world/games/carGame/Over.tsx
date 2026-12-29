@@ -10,7 +10,7 @@ import type { Rules } from './state'
 const CSS = `
 .cg { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
 .cg-debug { position: absolute; left: 10px; top: 8px; margin: 0; font: 600 12px/1.35 'Martian Mono Variable', ui-monospace, monospace; letter-spacing: -0.02em; color: #fff;
-  text-shadow: 0 1px 0 rgb(43 34 48 / 0.55), 0 0 2px rgb(43 34 48 / 0.5) }
+  text-shadow: 0 1px 0 rgb(43 34 48 / 0.55), 0 0 2px rgb(43 34 48 / 0.5) padding: 4px 8px; background: rgba(24, 24, 32, 0.5); }
 .cg-said { position: absolute; left: 0; top: 0; transform-origin: 0 70%; line-height: 1; will-change: transform }
 .cg-said svg { display: block; height: 1em; overflow: visible }
 .cg-said path { fill: none; stroke-linecap: round; stroke-linejoin: round }
