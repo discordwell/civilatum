@@ -2,12 +2,12 @@
 // the save. Played with a little game of the tests' own (worldGame.testkit.ts) in the place of Cone Rally.
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
-import { buildTo, playtestInput } from '../sim/systems/build'
+import { buildTo, playtestInput, unstamped } from '../sim/systems/build'
 import type { GameState } from '../sim/types'
 import { buildNow } from '../world'
 import { create, say, step as tick } from '../world/ride'
 import type { Actor } from '../world/types'
-import { BUILDS, ENGINE, buildOfTier } from './ladder'
+import { BUILDS, ENGINE, MOUSE_FEATURES, buildOfTier } from './ladder'
 import { botPlaytest, botWantsReport, playtestReport, reportBug, wordsReport } from './playtest'
 import type { PlaytestInput, WorldTest } from './types'
 import { botWorld, createWorldTest, packed, savedTest, stepWorldTest, takeUp, type Loaded } from './worldGame'
@@ -161,4 +161,26 @@ it('midnight takes nothing of the island away: his hats, and where he last arriv
   expect([input.hats, input.at]).toEqual([['fish'], there])
   dispatch(s, { type: 'build/report', report: playtestReport(playOn(createWorldTest(buildOfTier(tier), { ...input, at: null }, g))) })
   expect([s.build.hats, s.build.stood]).toEqual([['fish'], null])
+})
+
+// A newcomer played the last game for a day and a half: only the button on the top counted, and each Esc and each midnight put them back at its foot (2026-12-29).
+it('on the island each place he gets to tests something at once, and Esc keeps it; the last of all is for the top', () => {
+  const s = testing()
+  buildTo(s, 10_000)
+  const plays = (marks: number): void => {
+    dispatch(s, { type: 'build/playtest' })
+    const { tier } = s.build.playtest!
+    const drive = createWorldTest(buildOfTier(tier), playtestInput(s, s.build.playtest!), { ...g, game: { ...cones, marks: (_, x) => Math.min(marks, Math.floor(x.tick / 40)) } })
+    const there: Loaded = { ...g, game: { ...cones, marks: (_, x) => Math.min(marks, Math.floor(x.tick / 40)) } }
+    for (let i = 0; i < 40 * marks + 10; i++) stepWorldTest(drive, there, {}, false)
+    for (const moment of drive.moments) dispatch(s, { type: 'build/moment', moment })
+    for (let i = 0; i < 40; i++) step(s)
+  }
+  plays(3)
+  expect(s.build.playtest!.passed!.length).toBe(3)
+  expect(unstamped(s).length).toBe(MOUSE_FEATURES.length - 3)
+  dispatch(s, { type: 'build/report', report: { ...playtestReport(begin()), tier: s.build.playtest!.tier } })
+  expect(s.build.lastTest!.stamped.length).toBe(3)
+  plays(12)
+  expect(unstamped(s).length).toBe(1)
 })

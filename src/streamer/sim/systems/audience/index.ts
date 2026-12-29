@@ -4,7 +4,7 @@
 import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { titleUp } from '../build'
+import { endingOn, titleUp } from '../build'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
@@ -15,6 +15,7 @@ import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../deadwat
 import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
+import { coveredFor } from '../stuff'
 import { lasts } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
@@ -145,7 +146,9 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles, from the floor it stands on before it moves.
     const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
-    const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
+    // His game is out, or he has beaten the last one of them: chat has never been like this.
+    const best = s.build.launch || (endingOn(s) && s.build.playtest!.beat) ? 100 : endingOn(s) ? T.endingTo : 0
+    const target = Math.max(best, interestTarget(a.ent))
     a.interest += speed(s, target) * dt
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floor, 100)
@@ -177,7 +180,7 @@ export const audienceSystem: System = {
     a.fans += comeback(s) * dt
     for (const b of a.bursts) {
       a.viewers += b.perSec * dt
-      a.fans += b.perSec * dt * T.burstFollow
+      a.fans += b.perSec * dt * (b.follow ?? T.burstFollow)
     }
     a.bursts = a.bursts.filter((b) => now + dt / 2 < b.until)
     a.fans = clamp(a.fans, T.fanFloor, T.fanCap)
@@ -729,7 +732,7 @@ export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * 
  */
 function leaveInSilence(s: GameState, dt: number): void {
   const a = s.audience
-  const over = dayOne(s) || s.audience.inputs.held ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
+  const over = dayOne(s) || s.audience.inputs.held || coveredFor(s) ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
   if (over <= 0) {
     a.silenceLoss = 0
     return
@@ -801,13 +804,16 @@ export function newRound(s: GameState): void {
 
 /**
  * A burst of viewers: `share` of today's viewers arrive over `sec` seconds (a raid, gift subs, the guests' visit), and
- * a quarter of them follow. Viewers then drift back toward what interest holds; the followers stay.
+ * a quarter of them follow, or as many as `follow` says. Viewers then drift back toward what interest holds; the followers stay.
  */
-export function viewerBurst(s: GameState, share: number, sec: number): void {
+export function viewerBurst(s: GameState, share: number, sec: number, follow?: number): void {
   if (s.clock.phase !== 'live' || !(share > 0) || !(sec > 0)) return
   const a = s.audience
-  a.bursts.push({ perSec: (a.viewers * share) / sec, until: s.clock.sec + sec })
+  a.bursts.push({ perSec: (a.viewers * share) / sec, until: s.clock.sec + sec, ...(follow !== undefined && { follow }) })
 }
+
+/** So many follow the channel now. */
+export const gainFans = (s: GameState, n: number): void => void (s.audience.fans = Math.min(T.fanCap, s.audience.fans + n))
 
 /** Fans grow by `share` when today's stream ends (the guests' +10%); the biggest bonus asked for today counts. */
 export function fanBonusTonight(s: GameState, share: number): void {

@@ -5,7 +5,8 @@
 //   characters. He is loud and short and misspells nothing on purpose.
 // - What Claude prints. Claude is earnest, literal, and precise about the wrong thing: "4 wheels. Counted twice.",
 //   "Flag reached. Flag unmoved." A line is dry and about a thing one can see. It is never wise and sums nothing up.
-//   In a card a tool line shows only what stands after the brackets, so that has to be funny alone.
+//   In a card a tool line shows only what stands after the brackets, so that has to be funny alone. What he allows
+//   himself once nobody has to be asked is in allowed.ts.
 // - What chat says to the terminals' moments that content/chat.ts has no lines for.
 //
 // Nothing comes twice before the rest of its list has been said (sim/systems/agents/words.ts fresh): a list may grow.
@@ -24,7 +25,7 @@ export type ReplyEvent = 'kickoff' | 'slam' | 'pause' | 'unpause' | 'fastOn' | '
 
 /** The terminals' moments. */
 export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict'
-  | 'slam' | 'pause' | 'permission' | 'crash' | 'oneshot'
+  | 'slam' | 'pause' | 'permission' | 'trust' | 'crash' | 'oneshot'
 
 export interface FeaturePrompt {
   feature: FeatureId

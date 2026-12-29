@@ -105,6 +105,12 @@ export function lastSaid(t: Terminal): Line {
   return [...t.lines].reverse().find(says) ?? { kind: 'ask', text: 'Tell me what to build.' }
 }
 
+/** What he has just allowed himself, once his stamp has come down on it. */
+export const slipOf = (s: GameState, t: Terminal): string | null => {
+  const sec = t.slip ? s.clock.sec - t.slip.at : -1
+  return sec >= 0.5 && sec < AGENTS.slipSec ? t.slip!.text : null
+}
+
 /** Enter sends the prompt now, and interrupts nothing. */
 export const canSend = (t: Terminal): boolean =>
   t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.prompt.kind === 'steer')
@@ -142,20 +148,27 @@ const keysBack = (s: GameState): Action[] => {
   return lent && shownOn(s.desk).includes(lent) ? [{ type: 'desk/focus', pane: lent }] : []
 }
 
+/** A question stands this long before it takes an answer: a hand on its way to what was there before it presses nothing. */
+const SETTLE_SEC = 0.4
+export const settled = (s: GameState, t: Terminal): boolean => s.clock.sec - (t.job?.pass.ask?.since ?? -SETTLE_SEC) >= SETTLE_SEC
+
 /**
  * What a key does in a focused terminal (look.md 6): letters and the space fill the prompt (typed or mashed), Enter
- * sends, 1 and 2 answer a permission prompt (Y and N would be letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
+ * sends, 1, 2 and, where it has the third button, 3 answer a permission prompt (Y and N would be letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
  */
 export function terminalKey(k: KeyPress, s: GameState, term: number, mode: TypingMode): Action[] | null {
   const t = termOf(s, term)
   if (!t) return null
-  const ask = t.job?.pass.ask?.state === 'asking'
-  const mine = k.key === 'Enter' || typesText(k.key)
-  if (!mine && !(ask && (k.key === '1' || k.key === '2'))) return null
+  const ask = t.job?.pass.ask?.state === 'asking' ? t.job.pass.ask : null
+  const answers = ask !== null && (k.key === '1' || k.key === '2' || (k.key === '3' && ask.third === true))
+  if (!answers && k.key !== 'Enter' && !typesText(k.key)) return null
   if (k.repeat) return []
   // Shouted down with all its letters, a wrong turn needs him no more.
   if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
-  if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }, ...(t.prompt.at === 0 ? keysBack(s) : [])]
+  if (answers) {
+    if (!settled(s, t)) return []
+    return [{ type: 'agents/answer', term, allow: k.key !== '2', ...(k.key === '3' && { always: true }) }, ...(t.prompt.at === 0 ? keysBack(s) : [])]
+  }
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]
 }
 

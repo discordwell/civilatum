@@ -14,6 +14,7 @@ import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, roundOf, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
+import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
@@ -30,7 +31,7 @@ import { installBuildEvents } from './events'
 import { Publish, onPublish } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
-import { Stamps } from './Stamps'
+import { Passing, Stamps } from './Stamps'
 import './roblox.css'
 
 installBuildEvents()
@@ -152,7 +153,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         stampable={stamps}
         ships={(these) => publishable(getState(), these)}
         keys={keys}
-        paused={s.clock.paused || gameWaits(s)}
+        paused={s.clock.paused || gameWaits(s) || computerOff(s)}
         waits={gameWaits(s)}
         sound={gameOut}
         talking={s.senses.talking}
@@ -171,6 +172,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
       {over ? (
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
+        <>
+        <Passing s={s} pt={pt} />
         <div className="rb-controls">
           <button {...COVER} className={nothing ? 'no' : now ? 'now' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>
@@ -189,6 +192,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
             {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
         </div>
+        </>
       )}
     </div>
   )

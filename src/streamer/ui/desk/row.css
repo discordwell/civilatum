@@ -665,12 +665,51 @@
 .sm-place .sm-yesno:has(.tmx-holds) button {
   margin-bottom: var(--pad);
 }
+/* The third button: all of the row under the two, and he stands on it. */
+.sm-yesno .always {
+  grid-column: 1 / -1;
+}
+.sm-place .sm-yesno.third:has(.tmx-holds) {
+  margin-bottom: 0;
+}
+.sm-place .sm-yesno.third:has(.tmx-holds) button {
+  margin-bottom: 0;
+}
+.sm-place .sm-yesno.third {
+  --answer: calc(var(--t20) * 1.95);
+  /* The question comes first: he is no higher than the two beside him till there is room. */
+  --him: clamp(45px, calc((var(--row) - 290px) * 99), 90px);
+  row-gap: 0;
+}
+.sm-place .sm-yesno.third:has(.tmx-holds) > :is(.yes, .no) {
+  height: calc(var(--answer) - 7px);
+  margin-bottom: 7px;
+}
+.sm-place.ask .sm-yesno .always,
+.tm-card .sm-yesno .always {
+  height: calc(var(--t14) * 2.35);
+  font-size: calc(var(--t14) * 1.08);
+  gap: 8px;
+}
 /* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .sm-yesno {
-  grid-template: 'yes him' 1fr 'no him' 1fr '. him' 4px / minmax(0, 220px) auto;
+  grid-template: 'yes him' 1fr 'no him' 1fr 'always always' auto / minmax(0, 220px) auto;
   align-items: stretch;
   justify-content: start;
   margin: 10px 0 calc(var(--t14) * -1.1);
+}
+.tm-card .sm-yesno:not(.third) {
+  grid-template: 'yes him' 1fr 'no him' 1fr '. him' 4px / minmax(0, 220px) auto;
+}
+.tm-card .sm-yesno.third {
+  row-gap: 6px;
+  margin-bottom: 0;
+}
+.tm-card .sm-yesno.third .tmx-holds {
+  margin-bottom: -6px;
+}
+.tm-card .sm-yesno .always {
+  grid-area: always;
 }
 .tm-card .sm-yesno .tmx-holds {
   grid-area: him;
@@ -731,14 +770,14 @@
 .sm-yesno .yes {
   background: rgba(214, 236, 240, 0.16);
 }
-.sm-yesno .no {
+.sm-yesno :is(.no, .always) {
   box-shadow: inset 0 0 0 2px rgba(214, 236, 240, 0.35);
 }
 :is(.sm-place, .tm-card).loud .yes {
   color: #fff;
   background: var(--sm-ink);
 }
-:is(.sm-place, .tm-card).loud .no {
+:is(.sm-place, .tm-card).loud :is(.no, .always) {
   box-shadow: inset 0 0 0 2px var(--sm-ink);
 }
 

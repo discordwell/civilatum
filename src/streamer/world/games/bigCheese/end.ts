@@ -36,6 +36,7 @@ export function begins(s: State): End {
   Object.assign(s, { hats: [], sway: [], swayV: [] })
   s.held = 'end'
   s.fall = s.rail = null
+  say(s, 'ending', 2, s.ride.at, 0, 'hats')
   return { phase: 'hats', tick: s.tick, began: s.tick, all, n: 0, deep: 0, high: 0 }
 }
 
@@ -48,7 +49,11 @@ const put = (s: State, hat: string): void => {
 const go = (e: End, s: State, phase: Phase): void => {
   e.phase = phase
   e.tick = s.tick
+  // For chat, which has words for each of them (the stream's `beat`).
+  const beat = BEATS[phase]
+  if (beat) say(s, 'ending', 2, s.ride.at, 0, beat)
 }
+const BEATS: Partial<Record<Phase, string>> = { still: 'still', up: 'boing', hangs: 'hangs', throws: 'throws', back: 'back' }
 /** Hats that are in the air on their way to him: how far each has got, 0 to 1. */
 export function flying(e: End, s: State): { hat: string; u: number; i: number }[] {
   if (e.phase !== 'hats') return []

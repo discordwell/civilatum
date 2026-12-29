@@ -226,9 +226,9 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   grow faster than interest, so a hyped chat is rich; with a guest on call chat tips half as much, for it watches the
   guest. What a shout-out draws: gift subs, a donation, a raid, a hype
   train. Mail: Streamr payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
-  Gamblor's payouts.
+  Gamblor's payouts. The lava lamp's night.
 - **Out.** Claude costs money for every second a terminal works. There are no tokens to buy ahead: xQc pays by the API.
-  Fast is about twice as quick for more than twice the money. Gacha Gamblor's bets, Claude Auto-Spin once, and the link
+  Fast is about twice as quick for more than twice the money. Gacha Gamblor's bets, Claude Auto-Spin once, what you wear, and the link
   in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for Claude before money does. It is gone at midnight.
 - **The morning after.** Whoever wakes up with less than $15,000 finds a letter from Streamr with the rest
@@ -681,6 +681,27 @@ moves the cartoon and your mood sets its face. With the camera off, the face key
 between them it lives by itself: eyes on what has your keys, a flinch at a hit, a small smile at a kill, all of which chat
 takes for a neutral face. Your video is never drawn.
 
+**What you wear.** From day 3 on, up to three times a day, when nothing else wants you, a thing comes by itself and sits down on you
+with a paper tag: **Free trial**, its price, Alt+B. Within seconds it does what it is for. One press, or a click on the tag, keeps
+it for the run; after 40 seconds with your hands free it goes. The order is the same in every run, and what you let go comes back
+once you have the money. It is on you wherever your face is: over any game, in the clip of the day, in the show and on the last
+picture, and the receipts name it. Each listens to one thing only:
+
+| Thing | What it does |
+|---|---|
+| Parrot | Says your last two words again, three seconds later, higher. When something goes wrong it says something bold you said a while ago. |
+| Propeller hat | Turns with chat's interest. Over 80 it takes you with it. |
+| Very small violin | A cricket plays it for whatever goes wrong, longer for what is worse. |
+| Gong | Sounds when somebody gives $1,000 or more, harder for more. Now and then somebody pays to hear it again. |
+| Goldfish | Watches the stream: follows the ball, hides in his castle while the dead are in, jumps for what goes right. |
+| Very small horse | Walks up one side of you and down the other every two minutes. Chat has one word for it. |
+| Neon sign | Your name, and more of its letters go out each day for four days, until it says something else. Chat calls you that. |
+| Lava lamp | Streams all night, and the people who watched it paid by morning. Leave your hands still and you look at it too. |
+| Cardboard you | Takes your place when you have said nothing for 15 seconds. Chat does not notice, asks nothing, and no fan leaves, for over a minute, or until you talk and it falls over. |
+| Fog machine | Makes an entrance of what you put on the stream: the duller the thing, the greater the entrance. |
+
+With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
+
 ### Claude
 
 (user, 2026-12-22) "yeah just drop the socketable harness thing. This game has enough going on with just the streaming and
@@ -752,6 +773,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Shout out the rainbow name in chat: the Say box offers the line, any key writes it, Enter says it, and the game you came from has its keys again. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
+| Alt+B | Keep what sits on you on trial. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
 | Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
 | Alt+Shift+M | Mute every sound, on every screen. |
@@ -817,6 +839,7 @@ What the microphone and camera capture is processed in your browser, and nothing
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
   poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
   the one screen that shows your video.
+- **The parrot.** The last eighty lines you said are in the page's memory for it, and in no save; after a reload it has forgotten them.
 - **Typed lines.** They are read out by a voice that runs on the device (`voice.localService`), never a cloud voice; on a
   device with none, the words only show. They are kept nowhere.
 - **What leaves the browser.** Only the channel name typed on the login, sent once to the game's own server to pick
@@ -856,13 +879,13 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | Folder | What is there |
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
-| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
+| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `stuff/` what he wears on the page (the parrot's words and voice, the sign's letters, the tag, the cardboard, the fog, the sounds), `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream, `takeUp` goes on with one an older version saved, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
-| `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
+| `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face), `vtuber/` (the VTubers), `stuff/` (what they wear: a file a thing, drawn about its own foot and moved by what `types.ts` calls a moment; `seats.ts` says where on whom, `Wearing.tsx` puts it into either drawing). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
 
@@ -980,7 +1003,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
 unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `launch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
-`senses-speech`, `senses-voice`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
+`senses-speech`, `senses-stuff` (everything he can wear, on everybody, in every act), `senses-voice`, `senses-vtuber`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
 of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
@@ -1098,6 +1121,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
+| `GOODS`, `STUFF`, `THINGS`, `BIRD` | `content/stuff.ts`, `sim/systems/stuff/tuning.ts` | What each thing costs, when trials come and how long they stay, and what sets each thing off. |
 | `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 
 ### The owner's decisions in the code

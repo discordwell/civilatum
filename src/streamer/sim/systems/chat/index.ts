@@ -38,6 +38,7 @@ import { waitsForLine } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
+import { computerOff } from '../happening/off'
 import { came, handsFull, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
 import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
@@ -48,14 +49,16 @@ import { goodMorning, remember } from './morning'
 import { badgeOf, chatter, chatterWho, monthsOf } from './names'
 import { buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
-import { stageOf } from './stage'
+import { loudest, stageOf } from './stage'
 import { fresh, noteSaid, saidToday } from './words'
 import { CHAT } from './tuning'
 import type { Rest } from './words'
 import type { ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia } from './types'
 
 export { CHAT }
-export { echo } from './feed'
+export { alertLine, echo, fill, lineRate, say, wave } from './feed'
+export { oddLine, oddWord } from './heard'
+export { chatter } from './names'
 export { openAsk } from './asks'
 
 const isChat = (a: Action): a is ChatAction => a.type.startsWith('chat/')
@@ -94,6 +97,7 @@ function freshStream(s: GameState, c?: ChatState): ChatState {
     pointed: null,
     closed: [],
     air: { on: '', at: 0 },
+    slow: null,
     laughs: 0,
     owed: 0,
     waves: [],
@@ -157,7 +161,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || waitsForLine(s) || typeof stageOf(s)?.loud === 'number') {
+    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
@@ -398,6 +402,18 @@ function donated(s: GameState, amount: number): void {
   c.donos.push({ amount, from: own?.from ?? null, ...(own?.wrote && { wrote: own.wrote }) })
 }
 
+/** Somebody on the desk gives money of his own accord, with a word. */
+export function donateAs(s: GameState, from: string, amount: number, wrote: string): void {
+  s.chat.donos.push({ amount, from, wrote })
+  earn(s, amount, 'gifts')
+}
+
+/** And subscribes. */
+export function subscribeAs(s: GameState, from: string): void {
+  alertLine(s, 'sub', from, {}, 0, '')
+  emit(s, { type: 'chat/alert', alert: 'sub', from, amount: 0 })
+}
+
 /** The donation told next: what a shout-out drew first, then the biggest. */
 const dueDono = (c: ChatState): Dono | undefined =>
   c.donos.find((x) => x.from !== null) ?? [...c.donos].sort((a, b) => b.amount - a.amount)[0]
@@ -528,7 +544,8 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   },
   'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
-  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words)),
+  // What he says to those who have just come is theirs (sim/systems/happening).
+  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words) || s.happening.on !== null),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).
     const r = s.chat.rainbow
@@ -613,6 +630,19 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
     if (!shouted) echo(s, [text], 1, { delay: CHAT.hearDelay })
     else echo(s, [text], CHAT.hearShouts, { delay: CHAT.hearDelay, rest: 0 })
   }
+}
+
+/** Nothing bigger has chat than what the day has of its own. */
+export const chatIsFree = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** And nobody still talks about the last thing. */
+export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
+
+/** The day opens with something somebody has to say: what chat would say of its own from `from` on comes `sec` later. */
+export function chatWaits(s: GameState, from: number, sec: number): void {
+  const c = s.chat
+  c.owed = -lineRate(s) * (from + sec)
+  c.waves = []
+  for (const e of c.echoes) if (e.at >= from) e.at += sec
 }
 
 /** Make chat burst: another system's big moment that is not a moment (the guests' email, a sponsor's scam). */

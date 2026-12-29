@@ -13,7 +13,8 @@ import type { DeadwatchInput, DeadwatchState, Point3 } from '../../../deadwatch/
 import { createHudMemory, hudOf, toPicture } from '../../../deadwatch/hud'
 import type { HudMemory } from '../../../deadwatch/hud'
 import { fovFor } from '../../../deadwatch/look'
-import { WALKABLE, cellOf, inTheClear } from '../../../deadwatch/map'
+import { cellOf, inTheClear } from '../../../deadwatch/map'
+import { groundOf } from '../../../deadwatch/places'
 
 export type HandKind = 'careless' | 'ordinary' | 'good' | 'practised' | 'sharp' | 'pro'
 /** Slowest to fastest. */
@@ -88,7 +89,7 @@ function shows(s: DeadwatchState, p: Point3): boolean {
   const at = toPicture(eyeNow(s), p, VIEW.w, VIEW.h)
   if (!at || at.x < 0 || at.x > VIEW.w || at.y < 0 || at.y > VIEW.h) return false
   if (at.x >= EYES.camX && at.y <= EYES.camY) return false
-  return inTheClear(eyeOf(s.player), p)
+  return inTheClear(groundOf(s), eyeOf(s.player), p)
 }
 
 /** The dead in sight, nearest first. */
@@ -114,8 +115,9 @@ function turnTo(s: DeadwatchState, p: Point3): { yaw: number; pitch: number } {
 
 /** Metres free to walk from the player along a yaw, up to `far`: the hand knows the place it plays in. */
 function roomAlong(s: DeadwatchState, yaw: number, far: number): number {
+  const m = groundOf(s)
   for (let d = PLAYER_R; d < far; d += 0.4)
-    if (!WALKABLE[cellOf(s.player.x + Math.sin(yaw) * d, s.player.z - Math.cos(yaw) * d)]) return d
+    if (!m.open[cellOf(m, s.player.x + Math.sin(yaw) * d, s.player.z - Math.cos(yaw) * d)]) return d
   return far
 }
 

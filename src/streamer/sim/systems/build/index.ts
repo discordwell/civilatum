@@ -100,6 +100,7 @@ export const buildSystem: System = {
     }
     if (b.playtest) {
       b.playtest.sec += dt
+      passes(s, b.playtest)
     }
     const now = s.clock.sec
     for (const f of FEATURE_IDS) {
@@ -155,7 +156,7 @@ function feed(s: GameState): void {
   const progress = b.points / TOTAL_POINTS
   const tier = shownTier(s)
   const playtesting = b.playtest !== null
-  const held = b.launch !== null || readyShown(s)
+  const held = b.launch !== null || readyShown(s) || endingOn(s) || !!ceremony(s)?.goalReached
   if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting || i.held !== held)
     feedAudience(s, { progress, tier, playtesting, held })
 }
@@ -377,6 +378,14 @@ function tierUp(s: GameState, tier: Tier): void {
   }
 }
 
+/**
+ * A game he has played to its goal shows its ending, and he has nothing to press or to say: nobody leaves, and chat has never been so awake. The finale of
+ * the last game had emptied the house, from 73,000 to 60,000 (a newcomer, 2026-12-29).
+ */
+export const endingOn = (s: GameState): boolean => {
+  const at = s.build.playtest?.goalAt
+  return at !== undefined && s.clock.sec - at < BUILD.endingSec && robloxOnAir(s)
+}
 const robloxOnAir = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 0 && s.audience.share.roblox > 0
 
 /** The project exists once any work has landed: the Roblox window shows its Baseplate from then on. */
@@ -426,6 +435,8 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   trick: 1,
   crash: -1,
   goal: 1,
+  mark: 1,
+  beat: 1,
   nearMiss: 1,
   emptyBaseplate: 1,
   fall: -1,
@@ -440,6 +451,14 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
 function playtestMoment(s: GameState, m: DriveMoment): void {
   const pt = s.build.playtest!
   pt.moments++
+  if (m.kind === 'mark') {
+    pt.marks = (pt.marks ?? 0) + 1
+    return
+  }
+  if (m.kind === 'beat') {
+    pt.beat = { beat: m.beat, at: s.clock.sec }
+    return
+  }
   if (m.kind === 'memory') {
     s.build.memory[buildOfTier(pt.tier).id] = m.memory
     return
@@ -447,6 +466,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   if (m.kind === 'gag' && !pt.showed.includes(m.bug)) pt.showed.push(m.bug)
   if (m.kind === 'filed' && !pt.filed.includes(m.bug)) pt.filed.push(m.bug)
   if (m.kind === 'goal' && pt.kept === null) {
+    pt.goalAt = s.clock.sec
     const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
@@ -460,6 +480,22 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size)
   if (m.kind === 'gag') itsBack(s, m.bug)
+}
+
+/**
+ * On the island each place he gets to, and each part of the climb, tests a feature: at once, and whatever comes after. The last there is to test in
+ * the whole game is for the button on the top. (A newcomer had played the last game for a day and a half, got nowhere near the one place that
+ * counted, and nothing said so: 2026-12-29.)
+ */
+function passes(s: GameState, pt: Playtest): void {
+  const passed = pt.passed ?? []
+  if (passed.length >= (pt.marks ?? 0) || pt.kept !== null || unstamped(s).length <= 1) return
+  const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
+  const feature = stampable(s, pt.tier).find((f) => !showed.has(f))
+  if (!feature) return
+  pt.passed = [...passed, { feature, at: s.clock.sec }]
+  stampOne(s, feature)
+  openMoment(s, { kind: 'mark', valence: 1, size: 3, source: 'roblox' })
 }
 
 /** A bug whose fix did not hold shows again: "IT'S BACK". Said once per return. */
@@ -486,6 +522,9 @@ export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
   return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier), ...carried(s, pt.tier) }
 }
 
+/** How many of him stand in the game, by how often Claude has put himself in (agents/own.ts `guy`). */
+const UNASKED = [0, 1, 3, 5] as const
+
 /** Eight of those who typed last: somebody has to stand at the finish line. */
 function inChat(s: GameState): string[] {
   const names = s.chat.log.flatMap((l) => (l.kind === 'msg' && l.paint !== 'guest' ? [l.from] : []))
@@ -501,7 +540,7 @@ export const roundOf = (s: GameState, tier: Tier): number => (onWorld(tier) && t
  */
 export function carried(s: GameState, tier: Tier): Carried {
   const { reached, hats, stood, features } = s.build
-  const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s) }
+  const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s), unasked: UNASKED[Math.min(s.agents.guys, UNASKED.length - 1)] }
   if (tier < PIVOT) return every
   const n = tier === TIERS.at(-1)!.tier ? ISLAND.length : MOUSE_FEATURES.filter((f) => features[f].stamped).length
   const finish = Object.fromEntries(ISLAND.map((place, i) => [place, i < n ? 1 : 0]))
@@ -531,6 +570,18 @@ function cutShort(pt: Playtest): PlaytestReport {
   }
 }
 
+function stampOne(s: GameState, f: FeatureId): void {
+  const b = s.build, x = b.features[f]
+  x.stamped = true
+  x.praisedAt = s.clock.sec
+  x.trouble = []
+  b.today.stamped++
+  const polish = polishOf(s, f)
+  const fire = polish >= BUILD.fireAt && chance(s, polish * polish) // "this is actually fire"
+  if (fire) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
+  else if (polish < BUILD.slopUnder) openMoment(s, { kind: 'slop', valence: -1, size: 2, source: 'roblox' })
+}
+
 function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReason): void {
   const b = s.build
   const pt = b.playtest
@@ -546,17 +597,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
   // A stamp: the build's goal reached with nothing of the feature showing, the feature at 100%, nothing known on it.
   const clean = stampable(s, pt.tier)
   const stamped = r.stamped.filter((f) => clean.includes(f))
-  for (const f of stamped) {
-    const x = b.features[f]
-    x.stamped = true
-    x.praisedAt = s.clock.sec
-    x.trouble = []
-    b.today.stamped++
-    const polish = polishOf(s, f)
-    const fire = polish >= BUILD.fireAt && chance(s, polish * polish) // "this is actually fire"
-    if (fire) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
-    else if (polish < BUILD.slopUnder) openMoment(s, { kind: 'slop', valence: -1, size: 2, source: 'roblox' })
-  }
+  for (const f of stamped) stampOne(s, f)
   b.lastTest = {
     tier: pt.tier,
     ended,
@@ -570,7 +611,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     longestFall: r.longestFall,
     found,
     missed: showed.filter((x) => !x.found).map((x) => x.id),
-    stamped,
+    stamped: [...(pt.passed ?? []).map((x) => x.feature), ...stamped],
     back,
     ships: stamped.length > 0 && publishable(s),
     day: s.clock.day,

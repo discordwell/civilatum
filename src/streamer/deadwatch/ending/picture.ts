@@ -15,6 +15,7 @@ import type { Slab } from './letters'
 import { STUFF, Sink, WORLD, add, atIn, box, clamp, cross, dice, dot, facing, hex, lerp, mix3, mul, rod, smooth, sub,
   turned, unit, within } from './mesh'
 import type { Frame, RGB, V3 } from './mesh'
+import { boardWords, hall, ticketWords } from './office'
 import { TRAM, cord, festoon, floor, yard } from './places'
 import { makeStage } from './render'
 import type { Light, Shot, Stage, Still } from './render'
@@ -29,6 +30,14 @@ function through(s: Shot, px: number, py: number, z: number): V3 {
   const ahead = cp - y * sp
   const d: V3 = [x * cw + ahead * sw, y * cp + sp, x * sw - ahead * cw]
   return add(s.eye, d, (z - s.eye[2]) / d[2])
+}
+
+/** Where a point of the scene is in the picture. */
+function seen(s: Shot, p: V3): [x: number, y: number] {
+  const [cp, sp, cw, sw] = [Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw), Math.sin(s.yaw)]
+  const d = sub(p, s.eye)
+  const depth = dot(d, [cp * sw, sp, -cp * cw])
+  return [s.cx + (s.focal * dot(d, [cw, 0, sw])) / depth, s.cy - (s.focal * dot(d, [-sp * sw, cp, sp * cw])) / depth]
 }
 
 const past = (b: number, at: number, k: number): number => (b < at ? 0 : Math.exp(-k * (b - at)))
@@ -426,6 +435,9 @@ function lossShot(f: EndingFrame, b: number): Fallen {
   }
 }
 
+/** Her hand, on the floor beside her. */
+const gloveAt = (f: EndingFrame): V3 => [0.62 * Math.min(1, (stageOf(f) / f.h) * 0.9), 0.13, 1.72]
+
 /** YOU over LOSE: in the scene, behind whoever stands there; they sag a step with each trombone, and in the end give up. */
 function slabs(solid: Sink, f: EndingFrame, b: number): void {
   if (b > LOSS.count + 0.6) return
@@ -538,7 +550,7 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
   // What the player can see of her from in there.
   const near = Math.min(1, (wide / f.h) * 0.9)
   herFeet(solid, [0.03, 0.17, 1.62], lerp(0.72, 1, near) * 0.8, 0.05 * past(b, LOSS.gone, 3) * Math.sin(b * 25))
-  const g: Frame = { o: [0.62 * near, 0.13, 1.72], x: unit([0.35, 0.05, 0.93]), y: unit([-0.75, 0.3, -0.5]),
+  const g: Frame = { o: gloveAt(f), x: unit([0.35, 0.05, 0.93]), y: unit([-0.75, 0.3, -0.5]),
     z: [0, 0, 1] }
   g.z = cross(g.x, g.y)
   const wrist = g.o
@@ -603,7 +615,7 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
   if (!stage || !c) return null
   const kit: Kit = { solid: new Sink(), clear: new Sink(), sparks: new Sparks() }
   // Each place is made the first time it is wanted.
-  let places: { won: Still | null; lost: Still | null } = { won: null, lost: null }
+  let places: Partial<Record<'won' | 'lost' | 'office', Still>> = {}
   return {
     draw(f) {
       const b = f.sec / BEAT
@@ -611,12 +623,17 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
       kit.clear.clear()
       kit.sparks.clear()
       const { shot, still } = f.won ? win(kit, f, b) : loss(kit, f, b)
-      const which = f.won ? 'won' : 'lost'
-      const place = still ? (places[which] ??= stage.still(f.won ? yard() : floor())) : null
+      const office = !f.won && !!f.ground && f.ground !== 'depot'
+      const which = f.won ? 'won' : office ? 'office' : 'lost'
+      const place = still ? (places[which] ??= stage.still(f.won ? yard() : office ? hall() : floor())) : null
       stage.draw(shot, place, kit.solid, kit.clear, kit.sparks)
       c.setTransform(f.dpr, 0, 0, f.dpr, 0, 0)
       c.clearRect(0, 0, f.w, f.h)
-      if (!f.won) lossWords(c, f, b)
+      if (!f.won) {
+        if (office) ticketWords(c, f, b, ...seen(shot, add(gloveAt(f), [-0.02, 0.1, 0])))
+        lossWords(c, f, b, !office)
+        if (office) boardWords(c, f, b)
+      }
       else if (b >= WIN.reveal) {
         const { s, feet, shot: { cx } } = winShot(f, 16)
         const pad = Math.max(8, 0.025 * Math.min(f.w, f.h))
@@ -632,9 +649,8 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
       }
     },
     dispose() {
-      places.won?.dispose()
-      places.lost?.dispose()
-      places = { won: null, lost: null }
+      for (const p of Object.values(places)) p.dispose()
+      places = {}
       stage.dispose()
     },
   } satisfies EndingPicture

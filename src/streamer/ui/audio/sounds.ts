@@ -4,6 +4,7 @@
 // schedules its voices at time `t` into `o` and returns its length in seconds.
 import { bell, mallet, mtof, noise, rng, tone } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
+import { playHappening } from './happenings'
 
 /** The engine's buses: the desk's own sounds, the broadcast's alerts, and the warning that chat is leaving. */
 export type Bus = 'desk' | 'alert' | 'warn'
@@ -343,6 +344,15 @@ const TABLE = {
       return 1.6
     },
   },
+  happening: {
+    label: 'What the day has of its own',
+    when: 'happening/on and happening/look (n = which of happenings.ts)',
+    bus: 'alert',
+    gap: 0.3,
+    prio: 7,
+    duck: 0.45,
+    play: (o, t, { n = 0 }) => playHappening(o, t, n),
+  },
   title: {
     label: "A new build's title",
     when: "build/title: its title takes the stream (n = the build's tier)",
@@ -564,6 +574,21 @@ const TABLE = {
       seq([72, 79, 84, 88], t + 0.36, 0.045, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.085, d: 0.7, send: 0.3 }))
       bell(o, { t: t + 0.56, f: mtof(96), ratio: 2, index: 1, d: 0.9, peak: 0.05, send: 0.45 })
       return 1.6
+    },
+  },
+  allows: {
+    label: 'Claude allows himself something',
+    when: 'agents/own, as his stamp comes down on it',
+    bus: 'alert',
+    gap: 1,
+    prio: 2,
+    play: (o, t) => {
+      // He swings, half a second; then rubber on paper on wood, and it comes off again with a small smack.
+      noise(o, { t: t + 0.3, a: 0.12, d: 0.06, peak: 0.02, bp: 900, bpTo: 2200, q: 1 })
+      tone(o, { t: t + 0.5, f: 168, to: 74, glide: 0.05, a: 0.001, d: 0.13, peak: 0.17 })
+      noise(o, { t: t + 0.5, d: 0.05, peak: 0.1, bp: 620, q: 0.8 })
+      tone(o, { t: t + 0.92, f: 420, to: 760, glide: 0.03, type: 'triangle', a: 0.002, d: 0.04, peak: 0.035, lp: 2400 })
+      return 1.1
     },
   },
   oneshot: {

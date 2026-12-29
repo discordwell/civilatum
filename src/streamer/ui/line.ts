@@ -6,12 +6,13 @@
 import { CALLOUT_LINES } from '../content/chat'
 import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
+import { askedNow } from '../sim/systems/happening'
 import { readToSay } from '../sim/systems/inbox'
 import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { clamp } from '../sim/util'
-import { breakOff, cutTyped, nextCallout, sayKey, sayReadyMade, shoutLine, typedText, typing } from './say'
+import { breakOff, cutTyped, happeningLine, nextCallout, sayKey, sayReadyMade, shoutLine, typedText, typing } from './say'
 import { act, getState, onEvents } from './store'
 
 /** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
@@ -26,6 +27,8 @@ function readBy(ask: { id: number } | null): boolean {
 
 /** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
 export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
+  const here = askedNow(s)
+  if (here) return here.t === 'now' ? 'answer' : 'line'
   if (readBy(s.chat.ask) || openLine(s)) return 'answer'
   return readToSay(s) ? 'ad' : 'line'
 }
@@ -81,7 +84,7 @@ function shoutFor(s: GameState): string | null {
 /** The ready-made line. */
 function ready(s: GameState): string {
   const game = handsOnGame(s) ?? 'gacha'
-  return shoutFor(s) ?? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x)))
+  return happeningLine(s)?.text ?? shoutFor(s) ?? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x)))
 }
 
 export interface LineNow {
@@ -109,8 +112,10 @@ function sayReady(s: GameState): Action[] {
   word = null
   cutTyped(0)
   saidAt = performance.now()
+  const here = happeningLine(s)
   const r = s.chat.rainbow
   // Shut first: his hands never left the game for it, and it waits for them only after a line he has typed (senses backAt).
+  if (here) return [shut, ...sayReadyMade(here.text, here.to)]
   if (r) return [shut, ...sayReadyMade(ready(s), r.name)]
   // A call-out is about what the hands do (senses canCallOut). While they rest it is a line like any he types.
   return canCallOut(s) ? [{ type: 'stream/callout' }, shut] : [shut, ...sayReadyMade(ready(s))]

@@ -1,7 +1,7 @@
 // The build: VIBESLOP itself. Build points fill sixteen features in tier bands, each feature carries polish and named
 // bugs, playtests of the current tier's build find the bugs and stamp features clean. When the cheese arrives the car
 // games are deleted, and publishing needs a stamp on every feature of the mouse's at the last tier.
-import type { BugId, BuildId, Carried, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, BuildId, Carried, EndBeat, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
  * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found in a playtest,
@@ -33,6 +33,10 @@ export interface Playtest {
   kept: FeatureId[] | null // what its goal stamped, once reached: the features none of whose bugs had shown
   moments: number // live moments the view has sent
   returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
+  marks?: number // on the island: how often he has got somewhere in it
+  passed?: { feature: FeatureId; at: number }[] // and what that has tested, at which second of the day
+  goalAt?: number // the second of the day at which its goal was reached
+  beat?: { beat: EndBeat; at: number } // where the ending of the last game is, and since when
 }
 
 /** Why a filed playtest ended: its drive's own end reason, or the stream ending under it ('stream'). */

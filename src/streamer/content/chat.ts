@@ -86,6 +86,11 @@ export type StreamMoment =
   | 'deadwatchDeath'
   | 'deadwatchVictory'
   | 'deadwatchDefeat'
+  | 'officeSly'
+  | 'officeCaught'
+  | 'officePlant'
+  | 'officeLunch'
+  | 'officeFiled'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -128,6 +133,7 @@ export type PlaytestMoment =
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
   | 'hat' // he found one, and it goes on top of the others
+  | 'mark' // he got somewhere on the island, and something of the game is stamped WORKS
   | 'place' // he came to one of the deleted games on the island; {file} is its name in the trash
   | 'wow' // something worth a clip that has no name
 
@@ -245,6 +251,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
  * - fell: he has just fallen off it, and not for the first time in this playtest.
+ * - depot, office: where Deadwatch is played today (deadwatch/days.ts).
  */
 export type LineNeed =
   | 'waits'
@@ -264,6 +271,8 @@ export type LineNeed =
   | 'bitten'
   | 'rides'
   | 'fell'
+  | 'depot'
+  | 'office'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -302,6 +311,15 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'left', 'idle slot machine Cinema', 'the balls are on strike', 'not even gambling Aware', 'idle gacha stream LOL',
     'machine is asleep too', 'he forgot about it', 'idle shooter Cinema', 'he left the shooter on and left Aware',
     'AFK stream im out',
+  ),
+  // What only the tram depot has.
+  ...needing(
+    'depot', 'the tram has a schedule u know',
+    'that one came through the wall', 'the wall has a hole in it', 'they climb in there watch', 'left window', 'right behind the tram',
+    'the tram never comes', 'is this a train station', 'tram depot', 'why do they want the tram so bad', 'maybe they just wanna go home',
+    'same tram', 'try the other window', 'let one in', 'let them in it would be funny', 'they dont even get to the door', 'he shot the tram',
+    'the tram has more kills', 'he is admiring the depot', 'who is that at the window', 'theres one at the window', 'the tram driver would never',
+    'a man in a depot', 'its a tram museum', 'when does the tram come',
   ),
   ...needing(
     'bitten',
@@ -540,6 +558,11 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'he bounced off the same peg twice', 'its a bean machine we had one at school', 'tilt it',
       'shake the table', 'just this one and then bed', 'im calling it. rare', 'the smiley is judging him',
       'purple is good right', 'drop two at once', 'i named that one kevin', 'kevin no', 'go kevin',
+      'that one was shy', 'it waved at me', 'where do the balls go', 'theres a guy under there with a bucket', 'bucket guy having a day',
+      'i trust the small ones', 'dont trust the small ones', 'that peg knows what it did', 'it goes so well until it doesnt', 'do a trick shot',
+      'thats the trick', 'my horoscope said pegs', 'left left left right. thats the code', 'thats not the code', 'somebody write down every bounce',
+      'im on page four', 'close ur eyes its better', 'i closed my eyes did we win', 'that smiley owes me money', 'i would frame that bounce',
+      'bounce bounce bounce sad', 'they should make one with soup', 'who polishes the pegs', 'thats a lonely job', 'that ball went to see the world',
     ],
     bored: [
       'FASTER', 'Wokege', 'zzz', 'GAMBA', '??', 'Copege', 'SAJ',
@@ -550,6 +573,8 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'at least drop ten', 'press the pink one', 'x10 or i sleep', 'this machine has one trick',
       'even the smiley is bored', 'i started counting pegs', 'theres a lot of pegs', 'do a different game',
       'my eyes just go down now', 'he forgot he has other games',
+      'i have watched paint with more plot', 'put a face on the ball', 'now i feel bad for the ball', 'the ball knows the way by now',
+      'is there a level two', 'what is above the pegs', 'more pegs probably', 'i fell asleep and dreamed of pegs', 'at least let the ball win once',
     ],
     leaving: [
       'o7', 'Aware', 'sadE',
@@ -601,12 +626,24 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'who keeps the winnings', 'claude is gonna want a cut', 'so its claudes fault now', 'look mom no hands',
       'he pays a robot to lose his money', 'one ball a second like a clock', 'what if it gets addicted',
       'claude says one more', 'teach it to stop', 'dont teach it to stop',
+      'the robot has a system', 'the system is losing', 'claude said please to the ball', 'does the robot get tired', 'its thumb must hurt',
+      'claude does not have a thumb', 'a robot feeding a robot', 'my vacuum does this with the wall', 'who do we cheer for now', 'go claude go',
+      'he trusts it with the card', 'claude has the CARD??', 'is this a job', 'it is a job now', 'put that on its cv',
+      'the ball looks scared of claude', 'it knows the odds and does it anyway', 'thats the most human thing it does',
+      'he has both hands free and uses neither', 'it gambles very politely', 'thank you machine. it says that every time',
+      'he could be cooking dinner right now', 'is he cooking dinner', 'claude has been very brave', 'one more it says. in a very calm voice',
+      'its got the wrist for it', 'it has no wrist', 'claude wrote down every bounce', 'it wrote a report about the bounces',
+      'the report says buy more balls',
     ],
     bored: [
       'FASTER', 'Wokege', 'Aware',
       'press it yourself', 'bot is playing for him', '@{ch} click it yourself', 'so what do YOU do here',
       'claude plays claude pays', 'he is a spectator too', 'robot drops ball. wow', 'at least yell at it',
       'nobody is even at the machine',
+      'nobody in this room is playing', 'even claude is looking out of the window', 'is anyone driving', 'we could all just go home',
+      'wake me when a human touches it', 'my screensaver has more plot', 'take the wheel {ch}', 'the robot wants a break', 'free claude',
+      'he could at least watch', 'somebody clap for the robot', 'clap. ok', 'this is a factory now', 'what time does the factory close',
+      'a robot plays a machine for a man who isnt looking',
     ],
     leaving: ['o7', 'even the gambling is AI now', 'clanker stream', 'im out', 'the robot can have it'],
   },
@@ -969,6 +1006,11 @@ export const TALKED_CHAT: readonly string[] = [
   'i heard my name', 'louder', 'less loud', 'who is he talking to', 'ok but why', 'sir what', 'agree to disagree',
   'he gets louder when hes wrong', 'im writing that on my wall', 'source?', 'he made that up',
   'nod if u understood that', 'didnt understand but W', 'the voice today',
+  'put it on a pillow', 'my teacher said that once and got fired', 'thats not how that works', 'thats exactly how that works',
+  'i agree with the second half', 'there was no second half', 'he practiced that', 'that sentence had no brakes', 'where was he going with that',
+  'he got lost in it', 'he came out the other side', 'i understood one word and it was the', 'my dog tilted his head',
+  'im using that at work tomorrow', 'i used it at work. im home now', 'it was over so fast', 'poet', 'thats a whole podcast',
+  'louder for the guy in the bath', 'im the guy in the bath',
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -995,6 +1037,11 @@ export const WIN_CHAT: Readonly<Record<'climbs' | 'stands', readonly string[]>> 
     'buy me a house', 'SPLIT IT WITH CHAT', '{ch} its me ur cousin', 'my hands are shaking and i won nothing',
     'one ball. ONE', 'my yearly salary fell through some pegs', 'pay off my car {ch}', 'turn it off while ur ahead',
     'clip it before he spends it', 'ok im never making fun of the pegs again',
+    'my landlord just fainted', 'frame the ball', 'marry the ball', 'where does the ball live now', 'name a street after that ball',
+    'that peg gets a raise', 'somebody tell his mom', 'his mom is typing', 'do we tip the machine', 'buy the machine', 'that is a lot of tacos',
+    'thats every taco', 'my calculator said a bad word', 'i screamed and my neighbor screamed back', 'do not look directly at it',
+    'one for the museum', 'hide it from claude', 'claude has seen it', 'i told my boss and he is watching now', 'the smiley is happy for once',
+    'he looks more scared than happy', 'somebody open a window', 'im calling my bank just to say hi', 'that ball can retire',
   ],
 }
 /** Beside those when it is the Jackpot. */
@@ -1090,6 +1137,37 @@ export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>>
   ],
 }
 
+/**
+ * Deadwatch in the citizens' office (deadwatch/office.ts): `first` on the first day the tram stops there, `again` on the
+ * later ones, `plays` while he plays it, whatever the day.
+ */
+export const OFFICE_CHAT: Readonly<Record<'first' | 'again' | 'plays', readonly string[]>> = {
+  first: [
+    'WAIT', 'where are we', 'WHERE ARE WE', 'this is not the depot', 'where is the depot', 'what happened to the tram', 'the tram goes places??',
+    'is this the DMV', 'ITS THE DMV', 'NOT THE DMV', 'oh no i know this place', 'i was here on tuesday', 'i am here right now', 'new map??',
+    'NEW MAP', 'since when is there a second one', 'ive played this for years and never saw this', 'why is dot at the office',
+    'the depot had better chairs', 'they are all just sitting there', 'why are they sitting', 'is he going to shoot people in a waiting room',
+    'are they waiting', 'THEY ARE WAITING', 'they took a NUMBER', 'they all have a ticket LMAO', 'what is window 3', 'wait HE is window 3',
+    'he works there now', 'grats on the new job', 'the longest line in gaming',
+  ],
+  again: [
+    'office day', 'back to work', 'the office again', 'how was the depot', 'miss the tram a bit', 'the line did not get shorter', 'same people same chairs',
+    'i swear that one was here last time', 'he clocked in', 'good morning window 3', 'the depot is closed today i guess', 'they kept their seats',
+  ],
+  plays: [
+    'read the board', 'THE BOARD', 'board says all of them i think', 'who is it who is it', 'back row', 'the one with the hat', 'not her she didnt get called',
+    'she is so patient', 'he is just sitting there. respect', 'that one is not even called', 'it is not his turn', 'WAIT YOUR TURN', 'nobody is running',
+    'it says no running and they DONT', 'the speedwalk', 'the SPEEDWALK', 'he is walking so hard', 'they follow every rule', 'they are better than us',
+    'my line never moves this fast', 'this is faster than the real one', 'next', 'NEXT', 'next please', 'what do they even need', 'he just wants a form',
+    'he only wanted a stamp', 'one of them brought knitting i think', 'he held up his ticket so proud', 'he was so happy it was him', 'he waited years for that',
+    'imagine waiting that long for THAT', 'the clock says 12', 'its always 12 there', 'its always lunch', 'try window 4', 'window 4 says see window 5',
+    'window 5 says see window 4', 'who is the guy in the painting', 'the plant doesnt look good', 'somebody water that plant', 'is the plant ok',
+    'the staff door is right there', 'they wont use the staff door LOL', 'it says staff only so they CLIMB', 'they would rather climb', 'quiet please',
+    'it said quiet and he has a gun', 'worst clerk ever', 'fastest clerk alive', 'he should smile more', 'theres a sign that says smile',
+    'i took number 94', 'what number are we on', 'still not me',
+  ],
+}
+
 // While a Deadwatch match's ending plays (deadwatch/ending): Dot dancing under the fireworks, or the dead dancing on her.
 export const DEADWATCH_WON_CHAT: readonly string[] = [
   'WW', 'OOOO', 'dancin', '{chemote}W', 'BAND', 'Cinema', 'GG', 'DOT DOT DOT', 'GO DOT', 'GRANDMA GOES HARD',
@@ -1113,6 +1191,14 @@ export const DEADWATCH_LOST_CHAT: readonly string[] = [
   'get him his hat money back',
 ]
 
+/** The same in the office: the board has got to him. */
+export const OFFICE_LOST_CHAT: readonly string[] = [
+  ...DEADWATCH_LOST_CHAT,
+  'YOUR NUMBER IS UP', 'IT WAS HIS NUMBER', 'HE HAD A TICKET', 'D07', 'he had a ticket the WHOLE time', 'number D07 please', 'next', 'NEXT',
+  'he waited his turn at least', 'they called him LMAO', 'the board did him dirty', 'worst day at the office', 'he should have taken the day off',
+  'fired', 'HES FIRED', 'they run it better than he did', 'the zombie got the job', 'employee of the month',
+]
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The stream's moments. A moment opens a 2.5 s reaction window; chat answers it at once (stream.md section 6). `warm` is
 // drawn while chat is hyped or fine, `cold` while it is bored or leaving.
@@ -1123,8 +1209,13 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'OOOO', 'EPIC', 'W', 'nice', 'GAMBA', 'EZ', 'purple OOOO', 'we eating', 'he lives', 'its something',
       'purple is good right', 'keep that one', 'thats a dinner', 'more of that', 'do that again',
       'ok it likes him now', 'three times. not bad',
+      'my favorite that isnt gold', 'grape flavored', 'we got a grape', 'dont sell the grape', 'ok machine i forgive u a little', 'thats gas money',
+      'thats soup money', 'who is a good ball', 'almost gold if u squint', 'im squinting', 'this one has manners', 'that pays for the last three',
+      'we keep the purple ones in the good drawer', 'it came to play',
     ],
-    cold: ['finally', 'ok', 'mhm', 'epic. ok.', 'still down', 'ok one', 'took a while', 'is that good'],
+    cold: ['finally', 'ok', 'mhm', 'epic. ok.', 'still down', 'ok one', 'took a while', 'is that good',
+      'purple. fine', 'that covers the last four', 'still in the hole but with a grape', 'one nice ball. one', 'it was going to happen some day',
+    ],
   },
   legendary: {
     warm: [
@@ -1145,8 +1236,13 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       '@{ch} it touched it', 'IT WAS IN', 'it was IN and it left', 'that peg is evil', 'who put a peg there',
       'it kissed the rim', 'push it back', 'i stood up for that', 'sit back down', 'it changed its mind',
       'THAT WAS THE ONE',
+      'it looked right at us and left', 'it rang the doorbell and ran', 'a millimeter. ONE', 'i measured it on my screen. its two',
+      'that counts in my country', 'it does not count', 'i felt it in my teeth', 'it saw the light and got scared', 'lean on the left side',
+      'he is not allowed to lean on it', 'the wind. did u feel the wind', 'it was wearing the medal already', 'it had one foot in the door',
     ],
-    cold: ['Classic', 'LOL', 'rigged', 'of course', 'almost. always almost', 'close doesnt pay'],
+    cold: ['Classic', 'LOL', 'rigged', 'of course', 'almost. always almost', 'close doesnt pay',
+      'story of this machine', 'it does that', 'near is not in', 'it always waves before it leaves', 'and out it goes',
+    ],
   },
   deadwatchHeadshot: {
     warm: [
@@ -1179,13 +1275,56 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
     warm: ['OMEGALUL', 'NOOOO', 'HE LOST', 'YOU LOSE LOL', 'they took the HAT', 'lost to dead people', 'gg go next'],
     cold: ['Classic', 'LOL', 'YOU LOSE', 'of course', 'they took her hat'],
   },
+  // The citizens' office: somebody jumps the queue and is seen, or shot in time; the plant's number comes up; lunch is over;
+  // and one shot long ago falls over when he is called.
+  officeSly: {
+    warm: [
+      'HEY', 'HEY!!', 'HE CUT THE LINE', 'NO CUTTING', 'BACK OF THE LINE', 'they are SO mad', 'the whole room stood up', 'you do not do that',
+      'in this country?', 'my mom is the one in front', 'they were fine until he cut', 'end of the line sir', 'NAHH he did not', 'ANARCHY',
+    ],
+    cold: ['he cut the line', 'rude', 'hey', 'back of the line', 'now everyone is up'],
+  },
+  officeCaught: {
+    warm: [
+      'THEY CLAPPED', 'they are CLAPPING', 'W window 3', 'justice', 'JUSTICE', 'thats what you get', 'he was sneaking', 'the tiptoes LOL', 'no cutting',
+      'they saw nothing', 'the whole room approves', 'finally somebody enforces it',
+    ],
+    cold: ['they clapped', 'ok that was fair', 'justice i guess', 'he tried', 'no cutting'],
+  },
+  officePlant: {
+    warm: [
+      'THE PLANT', 'THE PLANT HAD A TICKET', 'WHY IS IT HOPPING', 'the plant is DEAD', 'i KNEW it', 'who gave the plant a number', 'nobody watered it',
+      'it waited in the corner the whole time', 'IT HAS EYES', 'sorry about the water', 'NAHH THE PLANT', 'pot and all',
+    ],
+    cold: ['the plant', 'wait the plant', 'it was a plant', 'ok the plant got me', 'who waters that thing'],
+  },
+  officeLunch: {
+    warm: [
+      'LUNCH IS OVER', 'ALL OF THEM OPEN', 'BEHIND U', 'BEHIND YOU', 'his COWORKERS', 'the coworkers are dead too', 'he has a mug', 'HE STILL HAS HIS MUG',
+      'who comes back from lunch like that', 'five windows OOOO', 'they came from the canteen', 'dont eat there',
+    ],
+    cold: ['behind u', 'lunch is over', 'his coworkers', 'monday', 'he has a mug'],
+  },
+  officeFiled: {
+    warm: [
+      'HE GOT UP TO DIE', 'he waited until it was his TURN', 'LMAOOOO', 'he died on schedule', 'he stood up for that', 'that was from before', 'OMEGALUL',
+      'he filled out the form first', 'so polite', 'HE WAS DEAD THE WHOLE TIME', 'he had an appointment',
+    ],
+    cold: ['he got up to fall over', 'LOL', 'on schedule', 'respect the queue', 'huh'],
+  },
   reacted: {
     warm: [
       'LOL', 'Cinema', 'LO',
       'his face LOL', 'CLIP IT', 'he is losing it', 'this guy LOL', 'he felt that', 'that eyebrow', 'ok actor',
       'new emote just dropped', 'someone screenshot that', 'i do that face at work', 'he is so easy to read',
+      'his whole head did that', 'ok THAT is a face', 'put that on a mug', 'the eyebrows left the building', 'i can see his teeth from here',
+      'sir this is a library', 'he looks like my dad at the airport', 'print that and hang it up', 'he looks how i feel', 'again but bigger',
+      'thats the thumbnail', 'the camera flinched', 'give him an award', 'for best nostril', 'i jumped because he jumped', 'my dog looked up',
+      'i made the face too. on the bus', 'the bus is looking at me', 'that face has a sound', 'he should charge for that',
     ],
-    cold: ['mhm', 'LOL', 'at least he is awake', 'a facial expression??', 'ok he moved'],
+    cold: ['mhm', 'LOL', 'at least he is awake', 'a facial expression??', 'ok he moved',
+      'ok he has a face', 'that was new', 'half a smile. ill take it', 'he moved. we all saw it', 'it works. the face works',
+    ],
   },
   reactionMissed: {
     warm: [
@@ -1193,8 +1332,18 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'no reaction??', // stream.md section 6's chat line
       'he didnt even see it', 'did he miss that', '@{ch} did u see that', 'HELLO THAT WAS BIG', 'he was reading chat',
       'rewind', 'we all screamed and he didnt', 'he is buffering',
+      'is he watching a different stream', 'nothing impresses this man', 'somebody poke him', 'did the news reach him yet',
+      'its still on its way to his face', 'his face is on a delay', 'he will get it in a minute', 'his eyebrows are at lunch',
+      'i fell off my chair and he scratched his nose', 'tell him slowly', 'he is saving it for later', 'one eyebrow. thats all i ask',
+      'my grandpa jumped and he is asleep', 'that deserved a chair spin', 'play it again for him', 'he looked at it like an email', 'WE SAW IT',
+      'he is above it', 'blink if that was big', 'the chair moved more than he did', 'i clapped. alone', 'cold. ice cold', 'did he mute his own face',
+      'turn his face on', 'a parrot would have screamed', 'give him the bill for that one',
     ],
-    cold: ['Wokege', '??', 'npc', 'no reaction??', 'he is not even watching', 'nothing. not a blink'],
+    cold: ['Wokege', '??', 'npc', 'no reaction??', 'he is not even watching', 'nothing. not a blink',
+      'a wall would have flinched', 'ok nothing then', 'even he doesnt care', 'thats how i look at salad', 'the face of a tax form',
+      'he left his face at home', 'ok we will clap ourselves', 'tumbleweed', 'my toast had more expression', 'he saw it. he filed it',
+      'somebody check the batteries',
+    ],
   },
   twoTrackFull: {
     warm: [
@@ -1387,6 +1536,10 @@ const MOUSE_BORED: readonly string[] = [
   'plank stream', 'even the cheese is tired', 'whats after the plank', 'another plank',
   'the thunk is the most exciting part', 'ok lets get to the top some day', 'my cheese is moldy by now',
   'try it backwards',
+  'the cheese is doing cardio', 'are there other cheeses', 'im rooting for gravity', 'gravity do something', 'i have seen rounder wheels',
+  'no u havent', 'the helmet has not been used once', 'use the helmet', 'is the mouse ok with this', 'do a wheelie', 'its ALL wheelie',
+  'my hamster does this for free', 'somebody open a hole', 'the cheese is called linda', 'go linda', 'push him a little. just a little',
+  'a leaf rolled past and it was better', 'he rolls. i roll my eyes',
 ]
 
 export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
@@ -1705,8 +1858,12 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'OOOO', 'NAHH', 'IT FLIES', 'WHAT A JUMP', 'AIR CHEESE', 'BIG AIR', 'HE JUMPED ON THE THUNK',
       'the cheese has wings', 'mouse in space', 'LOOK HOW HIGH', 'do they come down', 'tell my wife i saw this',
       'cheese of steel',
+      'that sound tho', 'perfect thunk', 'he found the beat', 'dun dun THUNK', 'thats the good side of the cheese', 'a bird just looked at him',
+      'i got vertigo', 'he can see his house', 'stay up there', 'that one had a run up',
     ],
-    cold: ['OOOO', 'nice jump', 'ok that was high', 'ok i looked up'],
+    cold: ['OOOO', 'nice jump', 'ok that was high', 'ok i looked up',
+      'high. ok', 'that was almost good', 'fine. thunk', 'i heard it', 'up and down. like last time', 'he jumped. the cheese jumped',
+    ],
   },
   hat: {
     warm: [
@@ -1715,6 +1872,13 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'my dad has that one', 'who left a hat there',
     ],
     cold: ['a hat. ok', 'hat', 'put it back', 'thats somebodys hat', 'it wont help'],
+  },
+  mark: {
+    warm: [
+      'IT WORKS', 'WORKS', 'THAT WORKS??', 'STAMP', 'stamp it', 'W', 'it works and i saw it', 'how does that work', 'nobody touch it',
+      'ok that one is real', 'he is doing QA', 'WHO TESTS LIKE THIS', 'tested by a mouse', 'next one', 'do the next one', 'write that down it works',
+    ],
+    cold: ['it works. ok', 'that worked before', 'tested. fine', 'sure it does'],
   },
   place: {
     warm: [
@@ -1728,8 +1892,14 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
     warm: [
       'OOOO', 'WHAT', 'NAHH', 'did u see that', 'CLIP IT', 'CLIP THAT', 'LMAO', 'DO IT AGAIN', 'what was THAT', 'HUH',
       'he meant to do that', 'nobody will believe me', 'rewind that',
+      'who coded that', 'NOBODY coded that', 'put that in the trailer', 'that was an accident right', 'the best ones are accidents',
+      'my jaw is in my soup', 'excuse me??', 'u missed everything', 'did the game just do that', 'claude what have u done', 'thats physics',
+      'thats not physics', 'i felt that in my knees', 'THAT. do only that', 'im telling everyone at dinner', 'leave it in',
     ],
-    cold: ['huh', 'ok that was something', 'fine. clip it', 'LOL', '??'],
+    cold: ['huh', 'ok that was something', 'fine. clip it', 'LOL', '??',
+      'ok that was one', 'i moved an eyebrow', 'it has its moments', 'that woke me up', 'do that twice and ill stay', 'wait what was that',
+      'fine. again', 'ok im looking',
+    ],
   },
   reportedAloud: {
     warm: [
@@ -1861,6 +2031,9 @@ export const RESULT_CHAT: Readonly<
     'world record (nobody else has played it)', 'HE BEAT HIS OWN GAME', 'he can beat his own game now',
     'it can be done', 'ok now do it blindfolded', 'gg ez', 'i knew it. i did not know it', 'thats a pass', 'frame it',
     'and nothing exploded',
+    'write his name on something', 'and he did it awake', 'the game says well done. he wrote that', 'he won a game he owns', 'do it again but better',
+    'my grandma did it faster. she is not playing', 'thats it?', 'THATS IT', 'i clapped in the library', 'is there a cup', 'there is no cup',
+    'cut him a cake', 'he made that look hard', 'the tester is happy. he is the tester', 'ok one is done. how many are there',
   ],
   short: [
     '{n} {UNIT} LMAO', '{n} of {need}', '{n} OUT OF {need}', '{n} {unit}. out of {need}', 'he ran out of time',
@@ -2594,6 +2767,10 @@ export const RAINBOW_CHAT: Readonly<Record<RainbowBeat, readonly string[]>> = {
     '{name} {name} {name}', 'do me do me', 'he pronounced it right', '{name} is famous now',
     'say it again but slower', 'ive been here longer than {name}', 'frame that', 'he never says mine',
     'who do i have to pay',
+    '{name} will be unbearable now', 'i went to school with {name}', '{name} owes me a pizza', 'my name is harder try mine', 'hi {name}s mom',
+    '{name} is crying i can tell', 'he said it like a password', '{name} just stood up in the living room', 'put it on a cake',
+    'he said it wrong and {name} loves it', 'we are all {name}', 'im not {name}', 'a star is born. its {name}', 'i changed my name to {name}',
+    '{name} told the whole bus', 'the bus clapped', 'remember us {name}', '{name} doesnt answer my messages anymore',
   ],
   ignored: [
     'SAJ', 'NAHH', 'sadE', 'o7',
@@ -2963,12 +3140,19 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
     'one of us',
     'another one falls', 'hi new guy', 'sit anywhere', 'snacks are on the left', 'he got one', 'the family grows',
     'so where do i sign',
+    'mind the step', 'shoes off please', 'somebody show them the exits', 'there are no exits', 'do u want the tour',
+    'this is the chat. that was the tour', 'put them next to me', 'not next to me', 'do they bite', 'hide the good chair', 'they seem nice. for now',
+    'nobody be weird', 'quick act normal', 'their first day. be gentle', 'wait till they hear the ads',
   ],
   resub: [
     '{chemote}L', 'OG', 'W', 'respect', '{months} months OOOO', 'veteran', '{months} months of this??',
     'someone check on them', 'they could have left at any time',
     'same time next month', 'thats longer than my last job', 'longer than my marriage', 'he should get a chair',
     'OLD GUARD', 'thats a whole baby', 'employee of the month',
+    'they know where the towels are', 'they have a key to the place', 'somebody get them a plaque', 'thats older than my phone',
+    'thats older than this chair', 'they raised him', 'give them the window seat', 'they were here before the lights',
+    '{months} months and still no parking spot', 'they have seen every haircut', 'they get the good biscuits', 'still here. still weird',
+    'i dont keep plants that long',
   ],
   giftSmall: [
     'W gifter', '{chemote}L', 'W', 'thank you king', 'gifted OOOO', 'so generous', 'me next', 'i am {to}. thank you',
@@ -3008,6 +3192,11 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
     'WE NEED TTS FASTER', // verbatim: research/chat.md, log 12-12 04:21:05
     'i love this robot voice', 'tts guy is the best streamer here', 'my dog is scared of the tts',
     'who does the voice', 'the robot sounds tired', 'he pronounced it wrong again', 'read the emoji out loud',
+    'did the robot just sigh', 'thats going on my fridge', 'the comma cost him ten dollars', 'write shorter', 'write longer',
+    'it ran out of breath and it has no lungs', 'that was beautiful', 'that was a grocery list', 'he typed that with his elbows', 'next one in whale',
+    'it went up at the end. like a question?', 'dono guy come back i have questions', 'is that a quote', 'its a quote now', 'somebody embroider that',
+    'the robot was moved by that', 'the robot was not moved by that', 'tts guy has a day job right', 'he paid and then he left',
+    'my mom asked who said that', 'nobody mom. a robot',
   ],
 }
 
@@ -3088,18 +3277,28 @@ export const SILENCE_CHAT: {
     [
       'are you ok?', 'you ok?', '@{ch} are you ok', 'u good?', '{ch}?', '??', 'Concerned', 'hmm', 'he is thinking',
       'he went quiet', 'did we say something', 'its so quiet', 'is he sad', 'say smth',
+      'is it me', 'i can hear my fridge', 'he is loading', 'did his brain lag', 'this is nice actually', 'is this the quiet part', 'somebody cough',
+      'hes reading something', 'tell him to breathe', 'are we in trouble', 'is it a staring contest', 'im winning', 'who pressed pause',
+      'he is doing maths', 'shhh he almost has it', 'i was enjoying that',
     ],
     // About 30 s: chat checks its own sound first.
     [
       'mic muted?', 'MUTED', 'ur muted', '@{ch} MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his',
       'modCheck', 'i restarted my pc for this', 'my speakers are fine i checked', 'unmute', 'his mouth isnt moving',
       'tap the mic',
+      'i turned it up to 100 and my cat left', 'i checked my cable its in', 'did he pay the sound bill', 'is it a silent film now', 'subtitles?',
+      'the mic is right there', 'we can see the mic. use it', 'is it plugged into the toaster', 'i cleaned my ears for this',
+      'my ears are fine my mom checked', 'i can hear the ad next door', 'turn the knob', 'which knob', 'the only knob', 'sir ur microphone',
     ],
     // About 45 s: chat decides he walked off.
     [
       'is he afk', 'AFK?', 'he left', 'bathroom break', 'he went to get food', 'he is just staring', 'Bedge',
       'Wokege', 'he is mad at us', 'who made him mad', 'i think its a photo', 'he fell asleep with his eyes open',
       'did someone die',
+      'he is a screensaver', 'somebody water him', 'is he paused or is it my wifi', 'its not ur wifi', 'his soul went to get food',
+      'he is doing taxes in his head', 'i think he is counting', 'counting what', 'he saw a bird', 'try turning him off and on',
+      'he forgot we are here', 'he is waiting for US to talk', 'is that a cardboard one', 'they swapped him for a cardboard one',
+      'who left the streamer on', 'his chair is doing all the work',
     ],
     // A minute and on: chat calls out, and asks again every so often while it lasts.
     [
@@ -3107,6 +3306,11 @@ export const SILENCE_CHAT: {
       'blink twice', 'is he actually ok', 'did he die', 'Aware', 'FASTER', 'who has his number', 'call his mom',
       'im calling the building', 'one word pls', 'a cough. anything', 'i miss his voice', 'i dont miss it',
       'can the chair talk', 'ok ill talk then. hi', 'talk to us',
+      'i sent a pigeon', 'the pigeon came back. no answer', 'knock on the screen', 'i will sing if he doesnt talk', 'im singing',
+      'please stop singing', 'bark if u can hear us', 'woof', 'move one eyebrow', 'ring ring its me chat', 'is there a doctor in chat',
+      'im a dentist does that help', 'tell us about ur lunch', 'any lunch', 'ok a number then. say a number', 'four', 'he was going to say four',
+      'the plant talks more', 'my grandma says hello and she never says hello', 'say banana', 'nobody has ever not said banana', 'im counting to ten',
+      'ten',
     ],
   ],
   relieved: [
@@ -3145,6 +3349,9 @@ export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed' | 'saves', r
     'NAHH', 'again', 'pain', '${amount} GONE', 'there goes ${amount}', 'NAHH ${amount} FOR THAT',
     'that ball was my rent', '${amount} evaporated LOL', 'he didnt even blink', 'NEXT ONE', 'Aware ${amount}',
     'and it was grey', 'for a GREY', 'give me the next one instead', 'i could have eaten for a year',
+    'bye ball', 'a moment of silence for ${amount}', 'moment over. next', 'that was a bike', 'i could have had two dinners and a horse', 'refund?',
+    'theres no refund its a ball', 'that ball had one job', 'it had somewhere else to be', 'my savings looked away', 'all that way for a GREY',
+    'somebody loved that ball',
   ],
   // Claude Auto-Spin has gone down to a smaller ball, because the money is short.
   saves: [
@@ -3334,6 +3541,79 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'my room is still dirty from last month': 'if you read this i will clean my room',
   'milo is asleep. thank you': 'can you say goodnight to milo. he is 4',
   'i passed the exam': 'i have an exam in 9 hours',
+  'im singing': 'i will sing if he doesnt talk',
+  'please stop singing': 'im singing',
+  woof: 'bark if u can hear us',
+  'im a dentist does that help': 'is there a doctor in chat',
+  'any lunch': 'tell us about ur lunch',
+  four: 'ok a number then. say a number',
+  'he was going to say four': 'four',
+  'nobody has ever not said banana': 'say banana',
+  ten: 'im counting to ten',
+  'the pigeon came back. no answer': 'i sent a pigeon',
+  'im winning': 'is it a staring contest',
+  'i blinked': 'is it a staring contest',
+  'which knob': 'turn the knob',
+  'the only knob': 'which knob',
+  'counting what': 'i think he is counting',
+  'its not ur wifi': 'is he paused or is it my wifi',
+  'the system is losing': 'the robot has a system',
+  'claude does not have a thumb': 'its thumb must hurt',
+  'claude has the CARD??': 'he trusts it with the card',
+  'it is a job now': 'is this a job',
+  'put that on its cv': 'it is a job now',
+  'thats the most human thing it does': 'it knows the odds and does it anyway',
+  'is he cooking dinner': 'he could be cooking dinner right now',
+  'it has no wrist': 'its got the wrist for it',
+  'it wrote a report about the bounces': 'claude wrote down every bounce',
+  'the report says buy more balls': 'it wrote a report about the bounces',
+  'clap. ok': 'somebody clap for the robot',
+  'what time does the factory close': 'this is a factory now',
+  'bucket guy having a day': 'theres a guy under there with a bucket',
+  'dont trust the small ones': 'i trust the small ones',
+  'thats the trick': 'do a trick shot',
+  'thats not the code': 'left left left right. thats the code',
+  'im on page four': 'somebody write down every bounce',
+  'i closed my eyes did we win': 'close ur eyes its better',
+  'thats a lonely job': 'who polishes the pegs',
+  'now i feel bad for the ball': 'put a face on the ball',
+  'more pegs probably': 'what is above the pegs',
+  'his mom is typing': 'somebody tell his mom',
+  'thats every taco': 'that is a lot of tacos',
+  'claude has seen it': 'hide it from claude',
+  'for best nostril': 'give him an award',
+  'the bus is looking at me': 'i made the face too. on the bus',
+  'write longer': 'write shorter',
+  'its a quote now': 'is that a quote',
+  'this is his day job': 'tts guy has a day job right',
+  'nobody mom. a robot': 'my mom asked who said that',
+  'im squinting': 'almost gold if u squint',
+  'dont sell the grape': 'we got a grape',
+  'im not {name}': 'we are all {name}',
+  'the bus clapped': '{name} told the whole bus',
+  'there are no exits': 'somebody show them the exits',
+  'this is the chat. that was the tour': 'do u want the tour',
+  'not next to me': 'put them next to me',
+  'there was no second half': 'i agree with the second half',
+  'he came out the other side': 'he got lost in it',
+  'i used it at work. im home now': 'im using that at work tomorrow',
+  'im the guy in the bath': 'louder for the guy in the bath',
+  'NOBODY coded that': 'who coded that',
+  'the best ones are accidents': 'that was an accident right',
+  'u missed everything': 'what did i miss',
+  'thats not physics': 'thats physics',
+  'i measured it on my screen. its two': 'a millimeter. ONE',
+  'it does not count': 'that counts in my country',
+  'he is not allowed to lean on it': 'lean on the left side',
+  'moment over. next': 'a moment of silence for ${amount}',
+  'theres no refund its a ball': 'refund?',
+  'THATS IT': 'thats it?',
+  'there is no cup': 'is there a cup',
+  'gravity do something': 'im rooting for gravity',
+  'no u havent': 'i have seen rounder wheels',
+  'use the helmet': 'the helmet has not been used once',
+  'its ALL wheelie': 'do a wheelie',
+  'go linda': 'the cheese is called linda',
 }
 
 /**
@@ -3843,7 +4123,7 @@ export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'nobody' | 'car' | 'mouse
   ],
   // Before a wave and between two.
   nobody: [
-    'HES TYPING', 'hes typing', 'who is he talking to', 'us. hes talking to us', 'the hall is EMPTY', 'nobody is even there',
+    'HES TYPING', 'hes typing', 'who is he talking to', 'us. hes talking to us', 'its EMPTY in there', 'nobody is even there',
     'good time for it', 'now he has time for us', 'he waited until they were gone', 'they can hear the keyboard', 'type quieter',
     'the next ones are waiting outside', 'theyre queueing at the door', 'take ur time {ch}', 'no rush', 'is he writing a book',
     'my mom types like that', 'one finger', 'what is he cooking', 'this better be good', 'the tram has a schedule u know', 'spit it out',
@@ -4019,6 +4299,39 @@ export const LAUNCH_CHAT: Readonly<
     lines: [
       'o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'he went to play it', 'bye im at the wagon', 'GAME TWO WHEN',
       'stream over game on', 'he didnt say goodbye', 'he earned it',
+    ],
+  },
+}
+
+/**
+ * The ending of the last game (world/games/bigCheese/end.ts): his hats come flying up and press him down through all the old games, a second of nothing in
+ * which nobody types, BOING, he hangs over the island, and everybody throws their hats.
+ */
+export const END_CHAT: Readonly<Record<'hats' | 'boing' | 'hangs' | 'throws', { readonly first: readonly string[]; readonly lines: readonly string[] }>> = {
+  hats: {
+    first: ['HE PRESSED IT', 'THE HATS', 'THE HATS CAME BACK FOR HIM'],
+    lines: [
+      'OOOO', 'NAHH', 'MONKA', 'ANOTHER ONE', 'AND ANOTHER ONE', 'he is going DOWN', 'he is IN the button', 'the mouse is a nail', 'how deep does this go',
+      'that was the wagon', 'we are under the car game', 'I CAN SEE THE FLOOR. the first floor', 'his NECK', 'not the big one', 'who is throwing these',
+      'this is every game he deleted', 'its layers. like a cake', 'lasagna', 'he is so small now',
+    ],
+  },
+  boing: {
+    first: ['BOING', 'BOING BOING'],
+    lines: ['BOING', 'OOOO', 'NAHH', 'SOYSCREAM', 'HE FLEW', 'UP', 'UP UP UP', 'WHERE DID HE GO', 'THE WHOLE MOUNTAIN SAID BOING', 'hello moon', 'HE IS A BIRD NOW'],
+  },
+  hangs: {
+    first: ['i can see everything from here', 'look at all of it', 'nobody breathe'],
+    lines: [
+      'Cinema', 'GOTY', '{chemote}L', 'thats the whole island', 'all of that was in the trash', 'theres GREG', 'hi greg', 'theres the wagon', 'i can see the bathtub',
+      'there go the hats', 'somebody frame this', 'im not crying the mouse is', 'it started with a grey floor', 'he yelled all of this into a computer',
+    ],
+  },
+  throws: {
+    first: ['HATS OFF', 'I THREW MY HAT', 'HE DID IT'],
+    lines: [
+      'OOOO', 'GOTY', 'BAND', 'WW', 'W MOUSE', 'SOYSCREAM', 'that was my only hat', 'i dont own a hat i threw a sock', 'whose hat is this', 'grandma threw the handbag',
+      'my dad threw his hair', 'give me my hat back', 'WE WIN', 'he beat his own game', 'the ducks gave a ten', 'PRESS PUBLISH', 'NOW PUBLISH IT',
     ],
   },
 }

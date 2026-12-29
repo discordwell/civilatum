@@ -1,0 +1,539 @@
+/* The parrot's words: beside its beak, out over the stream, in its own colours and larger than anything he says himself. */
+.sm-bird {
+  position: absolute;
+  z-index: 2;
+  right: 84%;
+  bottom: 54%;
+  max-width: calc(9.4em / var(--fit));
+  width: max-content;
+  padding: 0.16em 0.5em 0.22em;
+  border: 4px solid #122a22;
+  border-radius: 0.5em 0.6em 0.14em 0.55em;
+  color: #122a22;
+  background: #d9f76a;
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7);
+  font-size: calc(var(--t32) * 0.86 * var(--fit));
+  font-weight: 950;
+  font-stretch: 118%;
+  line-height: 0.98;
+  text-align: center;
+  overflow-wrap: normal;
+  pointer-events: none;
+  transform-origin: 100% 100%;
+  animation: sm-bird 2600ms cubic-bezier(0.3, 1.9, 0.5, 1) both;
+}
+.sm-bird::before,
+.sm-bird::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: calc(100% - 2px);
+  border: solid transparent;
+  border-width: 20px 0 0 24px;
+  border-top-color: #122a22;
+}
+.sm-bird::after {
+  right: 0;
+  top: calc(100% - 4px);
+  border-width: 14px 0 0 17px;
+  border-top-color: #d9f76a;
+}
+.sm-you.left .sm-bird {
+  right: auto;
+  left: 84%;
+  border-radius: 0.6em 0.5em 0.55em 0.14em;
+  transform-origin: 0 100%;
+}
+.sm-you.left .sm-bird::before {
+  right: auto;
+  left: -4px;
+  border-width: 20px 24px 0 0;
+}
+.sm-you.left .sm-bird::after {
+  right: auto;
+  left: 0;
+  border-width: 14px 17px 0 0;
+}
+/* What it has kept for this very moment. */
+.sm-bird.old {
+  color: #fff;
+  background: #ff4b3e;
+  animation-duration: 3500ms;
+}
+.sm-bird.old::after {
+  border-top-color: #ff4b3e;
+}
+/* Your face fills the stream, or a half of it: the bird is in the picture, and so are its words, to the left of it or over its head. */
+.sm-bird-at {
+  display: contents;
+}
+.sm-facecam .sm-face-top[data-hat] {
+  top: 1%;
+  bottom: auto;
+}
+.sm-facecam .sm-bird-at {
+  position: absolute;
+  z-index: 2;
+  left: 3%;
+  right: calc(50% + var(--sh) * 0.32);
+  bottom: 46%;
+  display: flex;
+  justify-content: safe flex-end;
+}
+.sm-facecam .sm-bird {
+  position: relative;
+  inset: auto;
+  flex: none;
+  font-size: calc(var(--t32) * 1.3 * var(--fit));
+}
+@keyframes sm-bird {
+  0% {
+    transform: scale(0.2) rotate(9deg);
+    opacity: 0;
+  }
+  5% {
+    transform: scale(1.16) rotate(-6deg);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  9%,
+  19% {
+    transform: scale(0.98) rotate(-2deg);
+  }
+  14%,
+  24% {
+    transform: scale(1.07) rotate(-4.5deg);
+  }
+  30%,
+  92% {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.7) rotate(2deg);
+    opacity: 0;
+  }
+}
+
+/* The price on a thing that is on trial: a paper tag on his chest. One press, or Alt+B, keeps it. */
+.sm-tag {
+  position: absolute;
+  z-index: 3;
+  left: var(--at);
+  bottom: 2%;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 9px 7px 22px;
+  border: 0;
+  border-radius: 14px 7px 7px 14px;
+  color: #2b1d10;
+  background: #f7e3b4;
+  box-shadow: 0 0 0 3px #2b1d10, 0 10px 22px -4px rgba(0, 0, 0, 0.7);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%) rotate(-3deg);
+  transform-origin: 0 0;
+  animation: sm-tag 700ms 1100ms cubic-bezier(0.3, 1.8, 0.4, 1) both;
+}
+.sm-you.left .sm-tag {
+  left: calc(100% - var(--at));
+}
+.sm-tag[data-tag='sign'] {
+  bottom: 11%;
+}
+.sm-tag:hover {
+  background: #ffedc4;
+}
+.sm-tag .hole {
+  position: absolute;
+  left: 7px;
+  top: calc(50% - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2b1d10;
+}
+.sm-tag > span {
+  grid-column: 1;
+  display: grid;
+  gap: 2px;
+}
+.sm-tag small {
+  font-size: var(--t12);
+  font-weight: 800;
+  line-height: 1;
+}
+.sm-tag .left {
+  height: 3px;
+  border-radius: 2px;
+  background: #c2402b;
+}
+.sm-tag b {
+  grid-column: 1;
+  font-size: var(--t20);
+  font-weight: 950;
+  font-stretch: 110%;
+  line-height: 1.05;
+}
+.sm-tag .sm-cap {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: max-content;
+  color: #fff7e2;
+  background: #2b1d10;
+  box-shadow: 0 3px 0 #7a6040;
+}
+.sm-tag em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: #fff;
+  background: rgba(194, 64, 43, 0.94);
+  font-size: calc(var(--t20) * 1.35);
+  font-style: normal;
+  font-weight: 950;
+  font-stretch: 125%;
+  animation: sm-sold 220ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.sm-tag.paid {
+  pointer-events: none;
+  animation: sm-tag-falls 1500ms ease-in both;
+}
+.sm-tag.short {
+  animation: sm-tag-no 420ms ease-in-out both;
+}
+.sm-tag.short small {
+  color: #c2402b;
+}
+@keyframes sm-tag {
+  0% {
+    transform: translateX(-50%) rotate(-3deg) translateY(130%);
+  }
+}
+@keyframes sm-sold {
+  0% {
+    transform: scale(2.2) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@keyframes sm-tag-falls {
+  0%,
+  62% {
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  100% {
+    transform: translateX(-50%) rotate(28deg) translateY(220%);
+  }
+}
+@keyframes sm-tag-no {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  20%,
+  60% {
+    transform: translateX(-57%) rotate(-6deg);
+  }
+  40%,
+  80% {
+    transform: translateX(-43%) rotate(1deg);
+  }
+}
+/* GONG, over him, by how much was given. */
+.sm-gong {
+  position: absolute;
+  z-index: 2;
+  left: 46%;
+  bottom: 25%;
+  pointer-events: none;
+}
+.sm-gong b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  color: #ffd23e;
+  -webkit-text-stroke: calc(var(--t32) * 0.34) #43160c;
+  paint-order: stroke fill;
+  font-size: calc(var(--face) * (0.13 + 0.12 * var(--k)));
+  font-weight: 950;
+  font-stretch: 125%;
+  line-height: 0.8;
+  white-space: nowrap;
+  animation: sm-gong 1300ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sm-gong i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--face) * (0.7 + 0.9 * var(--k)));
+  aspect-ratio: 1;
+  border: 5px solid #ffd23e;
+  border-radius: 50%;
+  animation: sm-gong-ring 900ms ease-out both;
+}
+.sm-gong i + i {
+  animation-delay: 160ms;
+}
+@keyframes sm-gong {
+  0% {
+    transform: translate(-50%, 50%) scale(0.2) rotate(-12deg);
+  }
+  16% {
+    transform: translate(-50%, 50%) scale(1.15) rotate(5deg);
+  }
+  28% {
+    transform: translate(-48.5%, 50%) scale(1) rotate(-6deg);
+  }
+  40% {
+    transform: translate(-51.5%, 50%) scale(1) rotate(-3deg);
+  }
+  52% {
+    transform: translate(-49%, 50%) scale(1) rotate(-5deg);
+  }
+  75% {
+    transform: translate(-50%, 50%) scale(1) rotate(-4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 50%) scale(1.1) rotate(-4deg);
+    opacity: 0;
+  }
+}
+@keyframes sm-gong-ring {
+  0% {
+    transform: translate(-50%, 50%) scale(0.1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, 50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* What the cricket plays. */
+.sm-notes {
+  position: absolute;
+  z-index: 1;
+  left: 31%;
+  bottom: 24%;
+  pointer-events: none;
+}
+.sm-you.left .sm-notes {
+  left: 69%;
+}
+.sm-notes i {
+  position: absolute;
+  color: #fff;
+  -webkit-text-stroke: 6px #2b1240;
+  paint-order: stroke fill;
+  font-size: calc(var(--face) * 0.13);
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+  animation: sm-note 1.9s calc(var(--i) * 0.62s) ease-out infinite;
+}
+@keyframes sm-note {
+  0% {
+    transform: translate(0, 0) rotate(-14deg) scale(0.5);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--face) * (-0.16 + 0.1 * var(--i))), calc(var(--face) * -0.34)) rotate(20deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
+/* The one of cardboard. It waits behind him, and takes his place while he says nothing. */
+.sm-cardboard-at {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: inset(-60% 0 0 -60%);
+}
+.sm-you.left .sm-cardboard-at {
+  clip-path: inset(-60% -60% 0 0);
+}
+.sm-cardboard {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transform: translateX(13%) rotate(7deg) scale(0.92);
+  filter: saturate(0.72) contrast(0.93) brightness(0.86) drop-shadow(3px 2px 0 #7d5426);
+  transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1), filter 300ms;
+}
+.sm-you.left .sm-cardboard {
+  transform: translateX(-13%) rotate(-7deg) scale(0.92);
+}
+.sm-cardboard.up,
+.sm-you.left .sm-cardboard.up {
+  transform: none;
+  filter: saturate(0.82) contrast(0.95) brightness(0.98) drop-shadow(3px 2px 0 #7d5426);
+  animation: sm-cardboard-sways 5.5s 700ms ease-in-out infinite;
+}
+.sm-cardboard.down,
+.sm-you.left .sm-cardboard.down {
+  animation: sm-cardboard-falls 1250ms both;
+}
+/* In front of the room behind your face, as large as you are there. */
+.sm-facecam .sm-cardboard {
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(103%, var(--sh) * 0.904);
+  aspect-ratio: 340 / 370;
+}
+.sm-facecam .sm-cardboard:not(.up, .down) {
+  display: none;
+}
+@keyframes sm-cardboard-sways {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(1.1deg);
+  }
+  70% {
+    transform: rotate(-0.9deg);
+  }
+}
+/* On its face, over the edge of the stream. */
+@keyframes sm-cardboard-falls {
+  0% {
+    transform: perspective(1500px) rotateX(0);
+    animation-timing-function: ease-in;
+  }
+  26% {
+    transform: perspective(1500px) rotateX(7deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
+  }
+  60% {
+    transform: perspective(1500px) rotateX(-86deg);
+  }
+  70% {
+    transform: perspective(1500px) rotateX(-74deg);
+  }
+  80%,
+  100% {
+    transform: perspective(1500px) rotateX(-90deg);
+  }
+}
+
+/* Fog, rolling out over the foot of the stream from where he sits. It is gone before anybody needs what is under it. */
+.sm-fog {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--sw) * 0.8);
+  height: 58%;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, #0000, #000 25%);
+  mask: linear-gradient(90deg, #0000, #000 25%);
+}
+.sm-you.left .sm-fog {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+.sm-fog i {
+  position: absolute;
+  right: 6%;
+  bottom: calc(var(--face) * (-0.17 + 0.09 * sin(var(--i) * 2.1)));
+  width: calc(var(--face) * (1 + 0.25 * sin(var(--i) * 1.3)));
+  height: calc(var(--face) * (0.6 + 0.16 * cos(var(--i) * 1.9)));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(250, 252, 255, 1), rgba(232, 239, 253, 0.78) 55%, rgba(214, 226, 248, 0) 100%);
+  animation: sm-fog calc(3s + 0.05s * var(--i)) calc(var(--i) * 0.05s) cubic-bezier(0.12, 0.72, 0.3, 1) both;
+}
+/* And round his chest. */
+.sm-fog.front {
+  z-index: 1;
+  width: 100%;
+  -webkit-mask: none;
+  mask: none;
+}
+.sm-fog.front i {
+  right: calc(var(--i) * 9% - 14%);
+  bottom: calc(var(--face) * -0.24);
+  height: calc(var(--face) * 0.42);
+}
+/* It clears its throat. */
+.sm-fog.cough i {
+  width: calc(var(--face) * 0.26);
+  height: calc(var(--face) * 0.18);
+  bottom: 2%;
+  right: calc(var(--face) * 0.72);
+  animation: sm-fog-cough 1.1s calc(var(--i) * 0.22s) ease-out both;
+}
+.sm-fog.cough i:nth-child(n + 3) {
+  display: none;
+}
+/* With all of the stream yours it rolls in front of you. */
+.sm-facecam .sm-fog {
+  width: 100%;
+  height: 40%;
+  -webkit-mask: none;
+  mask: none;
+}
+.sm-facecam .sm-fog i {
+  right: calc(var(--i) * 6% - 4%);
+}
+@keyframes sm-fog {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  12% {
+    opacity: calc(0.45 + 0.5 * var(--k));
+  }
+  55% {
+    opacity: calc(0.4 + 0.45 * var(--k));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--sw) * -0.056 * var(--i) * (0.35 + 0.65 * var(--k)))) scale(1.5, 1.25);
+  }
+}
+@keyframes sm-fog-cough {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60%, -90%) scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-bird,
+  .sm-tag,
+  .sm-tag em,
+  .sm-gong b {
+    animation: none;
+  }
+  .sm-gong b {
+    transform: translate(-50%, 50%);
+  }
+  .sm-tag {
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  .sm-fog,
+  .sm-notes,
+  .sm-gong i {
+    display: none;
+  }
+}

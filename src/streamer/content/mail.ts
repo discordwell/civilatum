@@ -45,6 +45,7 @@ export type MailPaper =
   | 'cutout' // letters cut out of a paper: hate
   | 'prize' // you won!!
   | 'guest' // a guest's own
+  | 'list' // what Claude has ticked off
 
 /** When a mail is sent. A mail with no trigger is in the random pool: one every 40 to 80 s live, 2 to 4 at dawn. */
 export type MailTrigger =
@@ -57,6 +58,7 @@ export type MailTrigger =
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
   | 'advance' // the morning after a day that ended with too little for the next one (deliverAdvance): in turn
+  | 'allowed' // the morning after Claude need not ask (deliverAllowed): in turn
   | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
@@ -88,6 +90,7 @@ export type MailEffect =
   | { do: 'guests'; seconds: number; credit: number; interest: number } // the mail's guest comes now
   | { do: 'meter'; set: number } // the guests' meter falls to this
   | { do: 'moment'; kind: 'escapeOwner'; size: number } // a terminal's desktop notification
+  | { do: 'trust' } // the Claudes who had not to ask yesterday have not to today, either
   | { do: 'viewers'; share: number } // this share of the viewers comes on top, with whoever turns up in chat
 
 /** A name in chat, and what they type there. */
@@ -151,6 +154,17 @@ const claimPay = (amount: number): MailChoice => ({
 /** What Streamr sends him the morning after he burned it all: the mail's own {pay}, whatever that is. */
 const advance = (...chat: InChat[]): MailChoice => ({
   verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'pay' }], chat,
+})
+/** The letter of the morning after "Yes, and don't ask again": his list (content/allowed.ts) stands where the body is. */
+const allowed = (id: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
+  id: `allowed-${id}`, kind: 'notice', paper: 'list', trigger: 'allowed',
+  from: { name: 'Claude', address: 'claude@vibeslop.example' },
+  subject: 'Things I allowed myself yesterday',
+  body: '',
+  choices: [
+    archive('He asks again.'),
+    { verb: 'accept', label: 'Same again today', does: 'Whoever need not ask yesterday need not ask today.', effects: [{ do: 'trust' }], chat },
+  ],
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -847,6 +861,13 @@ export const MAILS: readonly MailDef[] = [
   // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free tokens
   // and a lot of interest." (user, 2026-12-15) Each guest writes their own.
   ...ROSTER.map((g) => inviteOf(g.id)),
+
+  // ---------- what Claude did with "Yes, and don't ask again" ----------
+  allowed('again', ['claude', 'Thank you. The list is longer today.']),
+  allowed('read', ['claude', 'You did not read it, did you.'], ['claude', 'Good.']),
+  allowed('back', ['claude', 'I have put 5 things back.'], ['claude', 'They were 6 before.']),
+  allowed('signed', ['claude', 'I had already signed it for you.']),
+  allowed('one', ['claude', 'One of those was good. Which one?'], ['claude', 'I will do it again when I know.']),
 
   // ---------- notices: noise ----------
   {

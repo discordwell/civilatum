@@ -63,7 +63,7 @@ export const driveTime = (s: TestState): number => (s.phase === 'drive' || s.pha
 /** Seconds after its goal that a drive with nothing left to find ends itself (engine closeWhenDone). */
 export const GOAL_LINGER = 3
 /** A game goes on after its goal, for its ending. Whoever has seen that need not sit through it: from here on Enter ends it. */
-export const mayLeave = (s: TestState): boolean => s.phase === 'drive' && s.closing !== null && s.goalReached && s.goalAt !== null && s.t - s.goalAt > 2.5
+export const mayLeave = (s: TestState): boolean => s.phase === 'drive' && s.closing !== null && !s.closing.runs && s.goalReached && s.goalAt !== null && s.t - s.goalAt > 2.5
 /** Seconds after a bug already filed takes hold of the car for good that the drive ends itself. */
 export const HELD_LINGER = 2
 

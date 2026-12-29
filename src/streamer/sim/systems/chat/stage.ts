@@ -8,7 +8,9 @@ import {
   CRASH_SAYS,
   DAY_ONE,
   DEADWATCH_LOST_CHAT,
+  OFFICE_LOST_CHAT,
   DEADWATCH_WON_CHAT,
+  END_CHAT,
   FALL_CHAT,
   FIRST_BUG_CHAT,
   GUEST_CHAT,
@@ -24,18 +26,21 @@ import {
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
 import { PIVOT, buildOfTier, onWorld } from '../../../builds'
+import type { EndBeat } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
 import { heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
+import { endingOn } from '../build'
 import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
+import { computerOff } from '../happening/off'
 import { gameWaits, handsOnGame } from '../senses'
-import { buildOf } from './needs'
+import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
 
@@ -50,6 +55,8 @@ export interface Stage {
   loud: number | null
   /** How long each of its sentences rests, when not as long as any other. */
   rest?: Rest
+  /** Another system types all of it, line by line: the feed adds nothing. */
+  written?: boolean
 }
 
 /** A sum chat can shout while it still rolls: $12,000 and not $12,413. */
@@ -148,17 +155,36 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
 /** A wave of the dead is in the building, before everybody's eyes. */
 export const deadThere = (s: GameState): boolean => s.audience.share.deadwatch > 0 && s.deadwatch.last?.phase === 'play'
 
-export function stageOf(s: GameState): Stage | null {
+/** The ending of the last game, beat by beat; before the BOING nobody types a word. */
+function theEnd({ beat, at }: { beat: EndBeat; at: number }): Stage | null {
+  if (beat === 'back') return null
+  if (beat === 'still') return { key: 'end:still', lines: [], first: [], vars: {}, loud: null, written: true }
+  return { key: `end:${beat}`, ...END_CHAT[beat], vars: {}, loud: beat === 'hangs' ? null : at }
+}
+
+/** What the day has of its own (sim/systems/happening). */
+const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
+
+export const stageOf = (s: GameState): Stage | null =>
+  computerOff(s) ? written(s) : (loudest(s) ?? (s.happening.on ? written(s) : held(s)))
+
+/** What nothing else may talk over: his game coming out, a name day 1 waits for, a guest, a win, a light. */
+export function loudest(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
+  const beat = s.build.playtest?.beat
+  if (beat && share.roblox > 0 && now - beat.at < CHAT.beatSec) {
+    const stage = theEnd(beat)
+    if (stage) return stage
+  }
   const { rainbow } = s.chat
   if (rainbow && heldFor(s) === Infinity) {
     const vars = { name: rainbow.name }
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec && gameWaits(s) ? handsOnGame(s) : null
+  const game = open !== null && s.lights.on === null && !s.happening.on && now - open >= CHAT.waitsSec && gameWaits(s) ? handsOnGame(s) : null
   if (game && share[game] > 0) {
     const lines = WAITS_CHAT[game === 'deadwatch' ? (deadThere(s) ? 'deadwatch' : 'nobody') : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
@@ -173,7 +199,7 @@ export function stageOf(s: GameState): Stage | null {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
     const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
-    if (l.cue === 'defeat' && share.deadwatch > 0) return show(DEADWATCH_LOST_CHAT)
+    if (l.cue === 'defeat' && share.deadwatch > 0) return show(allHold(s, 'office') ? OFFICE_LOST_CHAT : DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {
       const on = onAir(s.desk).panes
       const t = s.agents.terminals.find((x) => x.scene && (on[`term:${x.id}`] ?? 0) > 0)
@@ -186,8 +212,16 @@ export function stageOf(s: GameState): Stage | null {
     // Its game is off the stream: all chat has is his face.
     return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
+  return null
+}
+
+/** What chat stays on for a while once it is over: a win, a fall, a bug on the screen, a playtest's end. */
+function held(s: GameState): Stage | null {
+  const now = s.clock.sec
+  const { share } = s.audience
   const h = s.chat.hold
-  if (!h || now >= h.until) {
+  // A game's ending is as long as it is.
+  if (!h || (now >= h.until && !(h.what === 'goal' && endingOn(s)))) {
     const won = s.gacha.bigWin
     const after = won !== null && share.gacha > 0 && now - won.at < BIG_WIN_SEC + CHAT.holdSec
     return after ? bigWin(won, now - won.at, false) : null

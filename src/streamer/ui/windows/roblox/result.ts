@@ -1,6 +1,6 @@
 // What the Roblox window says of the build in words: the one line after a playtest, what Play has left to test, and how far
 // the next build is. Pure, so a script reads the same.
-import { BUGS, FEATURES, TIERS, buildOfTier, onWorld } from '../../../builds'
+import { BUGS, FEATURES, PIVOT, TIERS, buildOfTier, onWorld } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, shownTier, stampable, unstamped } from '../../../sim/systems/build'
@@ -13,12 +13,12 @@ const fill = (t: string, v: Record<string, string | number>): string =>
 const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',')
 
 /** How a playtest that tested and found nothing ended. */
-function endLine(r: TestResult): string {
+function endLine(r: TestResult, s: GameState): string {
   const { goal } = buildOfTier(r.tier)
   if (goal.kind === 'none' || r.ended === 'stream') return T.empty
   const { have, need, unit } = r.progress
   // A game of the open world that counts nothing says nothing.
-  const how = unit ? T.progress.own : onWorld(r.tier) ? '' : T.progress[goal.kind]
+  const how = unit ? T.progress.own : r.tier > PIVOT ? T.progress[unstamped(s).length > 1 ? 'island' : 'top'] : onWorld(r.tier) ? '' : T.progress[goal.kind]
   const progress = fill(how, { have: num(have), need: num(need), unit: unit ?? '' })
   return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' }).replace(/, $/, '')
 }
@@ -30,7 +30,7 @@ export function resultLine(r: TestResult, s: GameState): string {
   const away = r.missed.filter((b) => s.build.bugs[b] === 'hidden')
   const n = { tested: r.stamped.length, found: r.found.length, away: away.length }
   if (n.tested + n.found === 0) {
-    if (n.away === 0) return endLine(r)
+    if (n.away === 0) return endLine(r, s)
     return n.away === 1 ? fill(R.missed, { bug: BUGS[away[0]!].name }) : fill(R.missedMore, { n: n.away })
   }
   const { title, features } = buildOfTier(r.tier)
@@ -57,6 +57,7 @@ export function ahead(s: GameState, most = Infinity): { text: string; share: num
   }
   const left = unstamped(s).map((f) => FEATURES[f].name)
   if (left.length === 0) return null
+  if (left.length === 1) return { text: fill(T.leftTop, { feature: left[0]! }), share: null }
   const features = left.length <= most ? left.join(', ') : fill(T.leftMore, { features: left.slice(0, most - 1).join(', '), n: left.length - most + 1 })
   return { text: fill(T.left, { features }), share: null }
 }

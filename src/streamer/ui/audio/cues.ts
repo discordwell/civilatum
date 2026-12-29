@@ -11,6 +11,7 @@ import { complete } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
 import type { GameState } from '../../sim/types'
 import { NEAR_ZERO } from '../live/WhyLine'
+import { happeningSound } from './happenings'
 import { CUES } from './sounds'
 import type { CueId } from './sounds'
 
@@ -59,8 +60,14 @@ function byName(ev: AnyEvent): Cue[] {
 /** The cues one sim event makes. */
 export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
+  if (ev.type === 'agents/own') return [{ id: 'allows' }]
   if (ev.type === 'build/landed') return complete(s, ev.feature as FeatureId) ? [{ id: 'built' }] : []
   if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
+  if (ev.type === 'happening/on' || ev.type === 'happening/look') {
+    const n = happeningSound(String(ev.kind), ev.type === 'happening/look' ? String(ev.look) : '')
+    return n === null ? [] : [{ id: 'happening', n }]
+  }
+  if (ev.type.startsWith('happening/')) return []
   if (ev.type === 'build/title') return [{ id: 'title', n: Number(ev.tier) }]
   if (ev.type === 'chat/alert') return ev.alert === 'donation' ? [{ id: 'donation' }] : []
   if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev)

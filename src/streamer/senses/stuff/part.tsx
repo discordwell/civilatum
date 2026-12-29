@@ -3,15 +3,18 @@
 //   act=parrot:squawk one of them does this, over and over, every `every` seconds (3); at=0.6 holds it at that second of it
 //   power=0..1        how much there is to it      interest=0..1   words=CL__SS   talk=1   mood=happy|frustrated|bored
 //   size=277          how tall a face is, in pixels (the stream's at 1440x900)      room=1   not cut out
+import { STUFF_IDS, type StuffId } from '../../content/stuff'
 import { XqcFace } from '../avatar/XqcFace'
 import type { FaceMood } from '../avatar/types'
 import { CAST } from '../vtuber/cast'
 import { Vtuber } from '../vtuber/Vtuber'
+import { THINGS } from './things' // TEMP
+import { parrot as second } from './parrot2' // TEMP
 import { AT_REST, type Worn } from './Wearing'
-import { STUFF_IDS, type StuffId } from './types'
 
 export default function StuffPart() {
   const q = new URLSearchParams(location.search)
+  if (q.has('second')) THINGS.parrot = second // TEMP
   const list = (name: string, all: readonly string[]): readonly string[] => q.get(name)?.split(',') ?? all
   const num = (name: string, or: number): number => (q.has(name) ? Number(q.get(name)) : or)
   const wears = list('on', STUFF_IDS).filter((x): x is StuffId => STUFF_IDS.includes(x as StuffId))

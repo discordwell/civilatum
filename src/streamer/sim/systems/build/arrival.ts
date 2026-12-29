@@ -38,11 +38,12 @@ const inWave = (s: GameState): boolean =>
  * Nothing on the stream minds five seconds of something else: no playtest and no stamps falling, no light, no show, no wave,
  * no wrong turn to steer, nobody typing, and chat not walking out.
  */
-function breather(s: GameState): boolean {
+export function breather(s: GameState): boolean {
   const { agents, lights, clock } = s
   return (
     s.build.playtest === null &&
     ceremony(s) === null &&
+    s.happening.on === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
     !inWave(s) &&

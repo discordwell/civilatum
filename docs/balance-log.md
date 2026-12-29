@@ -21,6 +21,27 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   who drop a ball a second meet the second lesson 4 s later; the days of the others are as they were.
 - **What happened**:
 
+## 2026-12-29: nobody leaves during an ending
+
+- **What** (`sim/systems/build/index.ts` `endingOn`, `AUDIENCE.endingTo`): while the ending of a game he has played to its goal runs on the stream, and while its stamps fall, interest does not fall; it heads for 85, in the finale of the last game for 100. Rolling into the paper at the end of the beta's way reaches its goal as well as the flag beside it.
+- **Why**: he has nothing to press or to say in it, so interest fell from 63 to 31 during the finale and 13,000 viewers left.
+- **Expect**: the best moments are the fullest. A little more money late in a run.
+- **What happened** (last game, real page): interest 75 to 92 and viewers 47,000 to 57,000 from the button to Publish.
+
+## 2026-12-29: on the island everything he gets to counts
+
+- **What** (`sim/systems/build/index.ts` `passes`, `Game.marks`, `places/heap/gate.ts` `PARTS`): in the beta and in 1.0 each place he comes to, and each part of the climb he gets behind him, tests one feature at once, with its stamp in the picture. What is stamped stays, however the playtest ends. The last feature of the whole game is for the button on the top. The next playtest goes on in the part of the climb he had got to. The loose car waits longer after each hit and no longer turns him round.
+- **Why**: only one little flag counted in the beta and only the button in 1.0, and nothing said so. A newcomer played 1.0 for a day and a half and had 2 of 8, and each Esc and each midnight took the climb away. With the loose car whoever only held W never left the first plate.
+- **Expect**: people stamp the beta in one or two playtests, and get to the button in two or three. The scripted players reach the goals anyway, so their runs stay as long as they were.
+
+## 2026-12-29: there is something to buy: ten things to wear
+
+- **What**: new (`content/stuff.ts` `GOODS`, `sim/systems/stuff/tuning.ts`). From day 3 on up to three free trials a day. Prices: parrot $3,500, propeller hat 5,000, violin 6,500, gong 10,000, goldfish 8,000, horse 60,000, sign 12,000, lamp 20,000, cardboard 17,000, fog 14,000: $156,000 for all.
+  What comes back: 3 points of Interest for keeping one, once; 0.4 when the parrot says his words (every 9 s at most) and 2 when it says old ones (every 40 s at most), 2.5 for the horse (every two minutes), up to 1 for the fog, 2 for the cardboard's fall. The lamp earns $0.03 a fan each night ($1,300 to
+  $2,500), and one donation in six that sounds the gong brings $1,000 more. Under the cardboard no fan leaves and chat asks nothing for up to 75 s.
+- **Why**: after Auto-Spin there was nothing to buy, and from day 5 on money was a number.
+- **Expect**: nobody has to buy anything. Money that lay about at the end of a run is on him instead. The first drafts of the prices (parrot 6,500 to horse 75,000) were too high: the scripted person has $1,000 to $50,000 at midnight on days 3 to 9 and bought nothing until day 11.
+- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): published on day, on average: person 12.6 / 12.5, beginner 14.8 / 14.5, best 9.6 / 9.9, personBest 11.6 / 10.9. They keep what costs at most 0.3 of what they have (`buys` in `sim/bot.ts`): the parrot, the hat and the violin by day 5 or 6, seven to eleven things in all, and have 4 to 7 days' income left at the end, 1 to 2 less than before.
 ## 2026-12-29: Cone Rally steers a little for whoever does not
 
 - **What** (`world/games/coneRally/race.ts`, `HANDS_OFF`): with neither A nor D for half a second the car follows the road with 0.55 of the hands of somebody who can drive, and 0.2 more after each time he had to be set back.

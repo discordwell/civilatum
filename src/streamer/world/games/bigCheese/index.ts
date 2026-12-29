@@ -15,7 +15,7 @@ import { Over } from './Over'
 import * as opening from '../../places/plate/opening'
 import * as painting from './paint'
 import * as rounds from './rounds'
-import { begin, bot, esc, FLAG, input, keep, key, showing, step, type Rules } from './rules'
+import { begin, bot, esc, FLAG, input, keep, key, marks, showing, step, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
 
@@ -26,7 +26,7 @@ const lit = (r: Rules): ReturnType<NonNullable<Game['look']>> => {
 const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   map: island, maps: (level) => (beta ? island : rounds.mapOf(level)), ride: 'wheel', style: 'trash',
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
-  input, keep, step, key, esc,
+  input, keep, marks, step, key, esc,
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
     const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
@@ -54,5 +54,5 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   Over,
 })
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
-export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', goal: (r) => one(r.won) }
+export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }
 export const bigCheeseBeta: Game<Rules> = { ...game(true), id: 'bigCheeseBeta', title: 'Big Cheese (beta)', goal: (r) => one(r.flag > 0) }

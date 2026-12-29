@@ -10,6 +10,7 @@ import { pick } from '../../rng'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { echo, remark, startWave, wave, wonderStep } from './feed'
+import { coveredFor } from '../stuff'
 import { stageOf } from './stage'
 import { CHAT } from './tuning'
 
@@ -34,6 +35,7 @@ export function tickSilence(s: GameState): void {
     }
     return
   }
+  if (coveredFor(s)) return // somebody sits there, and he is a great listener
   const asked = askedAfter(s.senses.silentSec)
   if (asked > c.asked) {
     c.asked = asked
