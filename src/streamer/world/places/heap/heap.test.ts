@@ -11,7 +11,9 @@ import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { ACTS, refereeOf } from './way/acts'
 import { climbs } from './way/hands'
-import { locate } from './way/route'
+import { centre } from './way/bounce'
+import { ends } from './way/planks'
+import { beside, locate } from './way/route'
 
 // The ways over the mountain on which everybody else counts: the game (its goal is the button), and the autopilot.
 
@@ -107,6 +109,13 @@ describe('the Heap', () => {
       return most
     }
     expect(far(s.tick + 60 * 60 * 10)).toBeLessThan(far(s.tick + 60) + 5)
+  })
+
+  // The land and the roads are other people's: the last of the planks once lay in the earth, and nobody noticed that nothing tipped there.
+  it('has nothing but air under its planks and canvases', () => {
+    const under = (d: number): number => { const p = beside(d); return heightAt(w.land, p[0], p[2]) - p[1] }
+    const planks = ends().slice(1).map((to, i) => (to + ends()[i]!) / 2)
+    for (const d of [...planks, ...[0, 1, 2, 3].map(centre)]) expect(under(d), `${d} m along`).toBeLessThan(-0.5)
   })
 
   // Regression (2026-12-29): a ball that rolled him flat had not taken hold of him. Something else took him meanwhile, the ball let him go in the middle of that, and nobody watched
