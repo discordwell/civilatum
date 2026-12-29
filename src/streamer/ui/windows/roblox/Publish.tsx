@@ -36,7 +36,7 @@ function placeFor(s: GameState, pane: PaneId): { x: number; w: number; bottom: n
 /** Where the mouse of the game behind it stands: on top of it, a third of the way in, where the question comes out of his mouth. */
 export function onPublish(s: GameState, pane: PaneId): Look['spot'] {
   const p = placeFor(s, pane)
-  return p && { x: p.x + p.w / 3, foot: p.high - p.bottom - 2.17 * p.big, top: 0 }
+  return p && { x: p.x + p.w / 3, foot: p.high - p.bottom - 2.27 * p.big, top: 0 }
 }
 
 export function Publish({ s, pane, asked }: { s: GameState; pane: PaneId; asked: boolean }) {

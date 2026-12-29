@@ -62,8 +62,8 @@ export interface DeadwatchViewProps {
   /** Stops the clock as `paused` does, for a moment the player is not to blame for: the HUD asks for no click. */
   held?: boolean
   /**
-   * He types over his face: the clock stands still as for `held`, the dead listen (look.ts waits), every key but his goes on to
-   * the desk, and the mouse is free until he is done.
+   * He types over his face: the clock stands still as for `held`, but for a match's ending, which has nobody to wait. The dead listen
+   * (look.ts waits), every key goes on to the desk, and the mouse is free until he is done.
    */
   types?: boolean
   /** A scripted player in place of the person at the mouse. */
@@ -346,7 +346,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const speed = p.speed ?? 1
       waits.u = Math.max(0, Math.min(1, waits.u + (p.types ? dt / LISTEN_SEC.to : -dt / LISTEN_SEC.back)))
       waits.sec += dt
-      if (!p.paused && !p.held && !p.types) acc += dt * speed
+      if (!p.paused && !p.held && (!p.types || runRef.current.match.ending)) acc += dt * speed
       const cap = Math.ceil(8 * speed)
       const until = p.until ?? Infinity
       let n = 0

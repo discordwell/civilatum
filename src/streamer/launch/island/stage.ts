@@ -11,8 +11,8 @@ import { climb, launch } from '../timing'
 import { FACES, near, out, over, right, round, shaken, TAU, TOP } from './beats'
 import { confetti, cork, drivers, hatPart, rings, rockets, sunburst, wedges } from './burst'
 import { crowd, gather } from './crowd'
-import { backOf, greg, gregAt } from './greg'
-import { mice } from './mice'
+import { backOf, greg, gregAt, left } from './greg'
+import { mice, pile } from './mice'
 
 // The show on the island: he presses the button he has rolled towards for days, and whoever watches comes to play. All of it is
 // worked out from the second alone, so that a stream that was reloaded has the same picture; only the world round it, and how his
@@ -26,7 +26,7 @@ const DOWN = 0.57
 const THROWN = 0.95
 
 /** He at this second: how high over where the button ends, how tall, ticks in the air, and how far he has turned. */
-function him(t: number, tower: number): { high: number; tall: number; air: number; turn: number } {
+export function him(t: number, tower: number): { high: number; tall: number; air: number; turn: number } {
   if (t < launch.press) return { high: DOWN + 1.7 * (1 - (t / launch.press) ** 2), tall: 1.05, air: 12, turn: 0 }
   const lands = t < launch.slam ? t - launch.press : t - launch.slam - THROWN
   const tall = lands < 0 ? 1 : 1 - 0.32 * shaken(lands, 21, 7)
@@ -37,7 +37,7 @@ function him(t: number, tower: number): { high: number; tall: number; air: numbe
     return { high: (hop * (0.25 + 1.1 * c)) / (1 + 0.12 * tower), tall, air: hop > 0.15 ? 10 : 0, turn: 0 }
   }
   const u = over(t, launch.slam, THROWN)
-  if (u > 0 && u < 1) return { high: 4 * u * (1 - u) * 2.6, tall, air: 14, turn: TAU * smooth(u) }
+  if (u > 0 && u < 1) return { high: (4 * u * (1 - u) * 2.6) / (1 + 0.12 * tower), tall, air: 14, turn: TAU * smooth(u) }
   return { high: 0, tall, air: 0, turn: 0 }
 }
 
@@ -48,7 +48,8 @@ export function stage({ w, create, step }: Loaded, run: Run) {
   const worn = s.hats, comes = gather(w, TOP)
   let all: ReturnType<typeof crowd> | null = null
   let now = 0, begun = false, made = 0
-  const from = s.tick
+  /** The tick at which it began. The island's own clock only goes on: where a script jumps to another second, this one moves. */
+  let from = s.tick
 
   /** One tick of the island: he where he is then, and what he does. */
   function tick(): void {
@@ -77,10 +78,10 @@ export function stage({ w, create, step }: Loaded, run: Run) {
     /** The island goes on to this second. */
     to(t: number): State {
       now = t
-      const goal = from + Math.round(t * 60)
-      if (goal - s.tick > 90 || goal < s.tick || !begun) s.tick = goal - 1
+      const since = Math.round(t * 60)
+      if (from + since - s.tick > 90 || from + since < s.tick || !begun) from = s.tick + 1 - since
       begun = true
-      while (s.tick < goal) tick()
+      while (s.tick < from + since) tick()
       return s
     },
     eye: (shape: number): Eye => eyeAt(now, shape, tower),
@@ -111,8 +112,11 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       s.ride.yaw = FACES
       if (now >= launch.reveal) drivers(sink, s, now, top)
       if (Math.abs(tall - 1) > 0.004) squash(sink, start, turned(s.ride.at, 0), [1 / Math.sqrt(tall), tall, 1 / Math.sqrt(tall)])
+      left(sink, now)
       const crown = greg(sink, now, shot)
       cork(sink, now, worn, crown)
+      // With the paper edge that these have, or they would be behind him and Greg wherever they stand.
+      if (now < launch.stick) pile(sink, s, now)
     },
   }
 }
@@ -121,26 +125,40 @@ export function stage({ w, create, step }: Loaded, run: Run) {
 export const WIDE = 1.25
 const FOV = 1.02
 
+/** From the foot of the cheese to the top of the tower it takes `has` of the picture's height, the foot lies `foot` of it below the middle, and he
+ * stands so many of its heights to the left; nearer than `far` metres the eye does not come. At first the title is beside him and not over
+ * him, and then he goes up to where the counter leaves him room. */
+interface Framed { has: number; foot: number; left: number; far: number }
+const FRAMES: Record<'wide' | 'tall', { first: Framed; then: Framed }> = {
+  wide: { first: { has: 0.74, foot: 0.32, left: -0.095, far: 7.7 }, then: { has: 0.55, foot: 0.125, left: 0.02, far: 10.4 } },
+  tall: { first: { has: 0.58, foot: 0.13, left: -0.08, far: 10.7 }, then: { has: 0.44, foot: 0.1, left: -0.08, far: 14.4 } },
+}
+
 /** Round the top, low and near while he comes down, then up and back; in at the end, to see who sits on his head. */
-function eyeAt(t: number, shape: number, tower: number): Eye {
+export function eyeAt(t: number, shape: number, tower: number): Eye {
   const wide = shape >= WIDE
   const a = round(t), per = 2 * Math.tan(FOV / 2)
-  // From the foot of the cheese to the top of the tower it has so much of the picture, and the foot lies so far below its middle.
-  const has = wide ? 0.58 : 0.44, foot = wide ? 0.125 : 0.1
-  const worn = tower * (1 - out(over(t, launch.toss + 0.15, 0.9)))
-  const far0 = Math.max(wide ? 10.4 : 14.4, (3.9 + worn) / has / per)
+  const { first, then } = FRAMES[wide ? 'wide' : 'tall']
   const close = 1 - out(over(t, 1.85, 0.8))
+  const now = (k: keyof Framed): number => then[k] + (first[k] - then[k]) * close
+  const he = 3.9 + tower * (1 - out(over(t, launch.toss + 0.15, 0.9)))
+  const { high: up, tall } = him(t, tower), top = up + he * Math.max(1, tall)
+  // When Greg throws him up it goes back as far as his topmost hat needs it.
+  const far0 = Math.max(now('far'), he / now('has') / per, t < launch.slam ? 0 : top / (0.48 + now('foot')) / per)
   const stuck = out(over(t, launch.stick, 0.3)) * (1 - over(t, launch.slam, 0.05))
   const hit = t < launch.slam ? 0 : Math.exp(-(t - launch.slam) * 5)
   const end = smooth(over(t, launch.toss - 0.3, 1.1))
   // To look at Greg he need not see all of the tower.
   const greg = Math.min(far0, wide ? 10.8 : 14.4)
-  const far = (far0 + (greg * 0.92 - far0) * stuck) * (1 - 0.26 * close + 0.16 * hit) * (1 - 0.34 * end) * (1 + 0.05 * climb(t))
+  const far = (far0 + (greg * 0.92 - far0) * stuck) * (1 + 0.16 * hit) * (1 - 0.34 * end) * (1 + 0.05 * climb(t))
   const tilt = 0.29 - 0.22 * close - 0.04 * end
   const high = per * far // so many metres of the picture stand over each other where he is
-  const x = (wide ? 0.02 + 0.13 * close + 0.05 * end : -0.08) * high * Math.min(shape, 1.8)
-  const y = foot * high * (1 - 0.7 * end) + (1.6 - 0.2 * end) * end
-  const aim = add(add(TOP, right(a), x + 0.5 * stuck), [0, 1, 0], y)
+  const foot = now('foot') - (wide ? 0.06 : 0.03) * stuck
+  const x = (now('left') + (wide ? 0.05 * end : 0)) * high * Math.min(shape, 1.8)
+  // While he comes down on the button, and springs, it looks up to that hat.
+  const above = t < launch.count ? Math.max(0, top - (0.47 + foot) * high) : 0
+  const y = foot * high * (1 - 0.7 * end) + (1.6 - 0.2 * end) * end + above
+  const aim = add(add(TOP, right(a), x + (wide ? 1.1 : 0.6) * stuck), [0, 1, 0], y)
   const at = add(add(aim, near(a), far * Math.cos(tilt)), [0, 1, 0], far * Math.sin(tilt))
   return { at, aim, up: [0, 1, 0], wide: FOV }
 }

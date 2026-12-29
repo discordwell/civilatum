@@ -6,6 +6,7 @@ import { create, eyeOf, step } from '../../ride'
 import type { Car, State, V3, World } from '../../types'
 import { juryOf, rowOf } from './jury'
 import { rules } from './rules'
+import { carBetween } from './shoulder'
 import type { Evening } from './state'
 
 const w: World = buildNow(rules.map)
@@ -60,4 +61,29 @@ it('wherever his evening ends he sees all three tens, in the pipe as well, and g
     expect((s.ride as Car).at[1], where).toBeGreaterThan(7)
     expect(seen, where).toBeGreaterThan(55)
   }
+})
+
+// Regression (third check, 2026-12-29): whoever only holds W sat out his second verdict behind his own car every time, and the eye, which looks for a free place anew in each tick, jumped by up to 8.5 m from one to the next.
+it('shows him through every verdict, and glides from one place to another', () => {
+  const s = create(w, { ride: 'stunt', seed: 1 })
+  const r = rules.begin(s, w, 0) as Evening
+  s.game = r
+  let [sat, hidden, jumps] = [0, 0, 0], was: V3 | null = null
+  for (let t = 0; t < 60 * 80; t++) {
+    if (r.phase === 'title' && r.age === 60) rules.key!(r, 'w', s, w)
+    const keys = rules.input!(r, s, w, { drive: 1 })
+    if (!rules.holds!(r, s)) step(w, s, keys)
+    rules.step(r, s, w, keys)
+    const at = rules.eye!(r, s, w, eyeOf(w, s), 1.78)!.at
+    const far = was ? Math.hypot(at[0] - was[0], at[1] - was[1], at[2] - was[2]) : 0
+    // From 30 m on it is a cut, and meant.
+    if ((s.fall || r.near > 0) && far > 1.5 && far < 30) jumps++
+    was = at
+    if (!s.fall || s.tick < s.fall.still || s.tick >= s.fall.up || r.near < 0.3) continue
+    sat++
+    hidden += Number(carBetween(s, at, [s.fall.him.at[0], s.fall.him.at[1] + 0.5, s.fall.him.at[2]]))
+  }
+  expect(sat).toBeGreaterThan(100)
+  expect(hidden / sat, 'share of the verdicts he is hidden for').toBeLessThan(0.1)
+  expect(jumps, 'steps of more than 1.5 m in one tick').toBe(0)
 })

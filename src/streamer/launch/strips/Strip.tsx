@@ -5,16 +5,16 @@ import type { Loaded } from '../../builds/worldGame'
 import { himself } from '../../world/land/stage'
 import type { State } from '../../world/types'
 import { WorldView } from '../../world/view'
-import { SCENES, ticksOf, type Feed } from './scenes'
+import { GREG, SCENES, ticksOf, type Feed } from './scenes'
 
-export default function Strip({ feed }: { feed: Feed }) {
+export default function Strip({ feed }: { feed: Feed | 'greg' }) {
   const [g, set] = useState<Loaded | null>(null)
   useEffect(() => void load('bigCheese').then(set), [])
   return g && <Shown key={feed} g={g} feed={feed} />
 }
 
-function Shown({ g: { w, create, step }, feed }: { g: Loaded; feed: Feed }) {
-  const scene = SCENES[feed]
+function Shown({ g: { w, create, step }, feed }: { g: Loaded; feed: Feed | 'greg' }) {
+  const scene = feed === 'greg' ? GREG : SCENES[feed]
   const run = useRef<{ s: State; ticks: number; i: number } | null>(null)
   const [frame, show] = useState(0)
   const drawn = useRef(0)
@@ -41,5 +41,5 @@ function Shown({ g: { w, create, step }, feed }: { g: Loaded; feed: Feed }) {
   return <div className="ln-strip"><WorldView world={w} frame={() => { drawn.current++; return to(frame) }} eye={(_w, s) => scene.eye(frame, s)}
     look={(s) => ({ style: 'trash', ...scene.look?.(s) })}
     more={(sink, s, shot) => scene.more?.(sink, frame, s, shot, w)}
-    him={(sink, s, shot) => (scene.him ? scene.him(sink, frame, s) : himself(sink, w, s, shot))} /></div>
+    him={(sink, s, shot) => (scene.him ? scene.him(sink, frame, s, shot) : himself(sink, w, s, shot))} /></div>
 }

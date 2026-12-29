@@ -152,7 +152,7 @@ export function stageOf(s: GameState): Stage | null {
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
+  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
   if (game && game !== 'gacha' && share[game] > 0) {
     const lines = WAITS_CHAT[game === 'deadwatch' ? 'deadwatch' : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }

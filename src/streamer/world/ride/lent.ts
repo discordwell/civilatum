@@ -42,12 +42,12 @@ function fitted(e: Eye, on: V3, shape: number): Eye {
   return { ...e, wide, aim: add(e.at, [aim[0] * c - aim[2] * n, aim[1], aim[0] * n + aim[2] * c], 1) }
 }
 
-function lens(w: World, s: State, idle: number, shape: number): { lens: On; eye: Eye } | null {
+function lens(w: World, s: State, idle: number, shape: number, his: Eye): { lens: On; eye: Eye } | null {
   const p = s.fall ? s.fall.him.at : s.ride.at
   for (const l of w.lenses) {
     if (l.idle && idle < l.idle / DT) continue
     if (Math.abs(p[0] - l.at[0]) > l.half[0] || Math.abs(p[1] - l.at[1]) > l.half[1] || Math.abs(p[2] - l.at[2]) > l.half[2]) continue
-    const own = l.eye(s, shape)
+    const own = l.eye(s, shape, his)
     const eye = own && (l.eye.length > 1 ? own : fitted(own, p, shape))
     if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye }
   }
@@ -71,7 +71,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const gone = was ? tick - was.tick : Infinity
   const { drive, lean, jump, squeak } = s.input
   const idle = drive || lean || jump || squeak ? 0 : (was?.idle ?? 0) + (gone < 90 ? Math.max(0, gone) : 0)
-  const now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape)
+  const now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape, own)
   const to = now?.eye ?? own
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was

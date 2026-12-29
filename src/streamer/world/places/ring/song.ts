@@ -15,6 +15,8 @@ export const PLANKS = 32
 const GAP = (2 * Math.PI) / 4
 const NOTES = TUNE.slice(0, 4).flat()
 const [LOW, TOP] = [71, 84]
+/** Ticks a note goes up before it is gone. */
+const RISES = 60
 /** From red, low, to violet. */
 const PAINTS = [0xef273a, 0xff6018, 0xffa21a, 0xffd23a, 0x9ad62e, 0x1dc471, 0x12b5b0, 0x2f8dee, 0x6a5ae0, 0xb04fd6].map(hex)
 const paintOf = (m: number | null): RGB => (m === null ? [0.93, 0.87, 0.76] : PAINTS[Math.round(((m - LOW) / (TOP - LOW)) * (PAINTS.length - 1))])
@@ -40,7 +42,7 @@ export function song(site: Site): void {
     id: 'song', at: [mid.x, mid.y, mid.z], wakes: 230, seen: 230,
     begin: () => ({ hit: at.map(() => -1e6), on: null, clean: 0, sung: -1e6, up: [] }),
     step(m, s) {
-      m.up = m.up.filter((n) => s.tick - n.tick < 60)
+      m.up = m.up.filter((n) => s.tick - n.tick < RISES)
       const r = s.ride
       if (Math.hypot(r.at[0] - mid.x, r.at[2] - mid.z) > 45) return
       const { s: here, side } = whereOn(r.at[0], r.at[2])
@@ -71,7 +73,7 @@ export function song(site: Site): void {
     draw(m, sink, s, shot) {
       const far = Math.hypot(mid.x - shot.at[0], mid.z - shot.at[2])
       for (let i = 0; i < PLANKS; i++) plank(sink, at[i], NOTES[i], s.tick - m.hit[i], s.tick - m.sung - i * 2, far)
-      for (const n of m.up) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot)
+      for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot)
       cheer(sink, s, shot, (s.tick - m.sung) / 100, m.sung, 5.4, 40)
     },
   }
@@ -107,7 +109,7 @@ function plank(s: Sink, p: { x: number; y: number; z: number; yaw: number }, n: 
 
 /** An eighth note as tall as he is goes up into the air. */
 function note(s: Sink, p: { x: number; y: number; z: number }, c: RGB, t: number, i: number, shot: Shot): void {
-  const u = t / 1
+  const u = (t * 60) / RISES
   const o: V3 = [p.x + Math.sin(i * 2.4) * 0.8, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(i * 2.4) * 0.8]
   const z = unit(sub(shot.at, o))
   const x0 = unit(cross(shot.up, z)), y0 = cross(z, x0)

@@ -74,7 +74,8 @@ export const plate: Place = {
     site.spot('land', -50, 214.5, 0, TOP)
     site.spot('machine', 11, 228, NORTH, TOP)
     const p = (x: number, z: number, y = TOP): V3 => [x, y, z]
-    site.way({ id: 'tour', speed: 7, points: [p(0, 186), p(18, 196), p(24, 206), p(24, 218), p(24, 230), p(19, 244), p(15, 258), p(4, 264), p(-6, 250), p(-8, 236), p(-13, 226.5), p(-22, 226, TOP + 1.5),
+    // Straight on behind the title until he is past where its letters come down.
+    site.way({ id: 'tour', speed: 7, points: [p(0, 186), p(18, 196), p(24, 206), p(24, 218), p(24, 230), p(19, 244), p(15.5, 256), p(12, 265), p(4, 269), p(-4, 262), p(-8, 250), p(-8, 236), p(-13, 226.5), p(-22, 226, TOP + 1.5),
       p(-32, 226, TOP + 3), p(-33, 217, TOP + 3), p(-33, 210, TOP + 3), p(-32, 202.4, TOP + 3), p(-22, 202, TOP + 1.5), p(-12, 200), p(-3, 192), p(0, 186)] })
   },
 }

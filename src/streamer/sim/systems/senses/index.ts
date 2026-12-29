@@ -6,7 +6,7 @@ import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { deadwatchReturning } from '../audience'
 import { autoPlaying, handPlaying } from '../gacha'
 import { openLine } from '../guests'
-import { DEADWATCH, deadwatchStatus } from '../deadwatch'
+import { DEADWATCH, deadwatchStatus, endingNow } from '../deadwatch'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
 import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
@@ -238,12 +238,12 @@ export function handsOnGame(s: GameState): HandsGame | null {
 
 /**
  * The game under his hands stands still: he types into the line over his face, or has just said what stood there. The machine
- * needs no waiting.
+ * needs no waiting, and in a match's ending there is nobody to wait.
  */
 export function gameWaits(s: GameState): boolean {
   const { open, backAt } = s.senses.line
   const game = handsOnGame(s)
-  return (game === 'deadwatch' || game === 'roblox') && (open !== null || s.clock.sec < backAt)
+  return (game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)) && (open !== null || s.clock.sec < backAt)
 }
 
 /** And chat takes it for a paused game, for no longer than any trip of the hands. */

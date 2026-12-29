@@ -67,8 +67,9 @@ function Keys({ r, s, shot }: { r: Trip; s: State; shot: Shot }) {
     : !hand ? '' : done < 2 || (hand.roof && !r.tower.up.length) ? ' ' : !moved && done < 6 ? 'ADWS' : !turned && done < 9 && !hand.roof ? 'E' : ''
   const p = keys && shot.see(packs ? besideHand(r, frameOf(c)) : atIn(frameOf(c), [-3.8, 1.2, 3.1]))
   if (!p) return null
-  // Inside the picture, and beside the streamer's face where that is: four of them stand two by two in half a window.
+  // Inside the picture, and beside the streamer's face; in half a window, where it takes most of the foot, above it and what one is asked there. Four of
+  // them stand two by two then.
   const two = shot.w < 640 && keys.length > 2, wide = keys === ' ' ? 4.4 : Math.min(keys.length, two ? 2 : 4) * 2.1 + 0.8
-  const left = `min(${p.x}px, 100% - ${p.y > shot.h * 0.46 ? 'var(--face-r, 0px)' : '0px'} - ${wide}em - 12px)`
-  return <div className="exit-press" data-two={two || undefined} style={{ left, top: p.y }}>{keys === ' ' ? <kbd className="exit-space">Space</kbd> : [...keys].map((k) => <kbd key={k}>{k}</kbd>)}</div>
+  const left = `min(${p.x}px, 100% - ${p.y > shot.h * 0.46 ? 'var(--face-r, 0px) - 14px' : '0px'} - ${wide}em - 12px)`
+  return <div className="exit-press" data-two={two || undefined} style={{ left, top: `min(${p.y}px, 100% - var(--face-up, 0px) - ${two ? 2.5 : 1.3}em)` }}>{keys === ' ' ? <kbd className="exit-space">Space</kbd> : [...keys].map((k) => <kbd key={k}>{k}</kbd>)}</div>
 }

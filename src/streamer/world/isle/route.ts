@@ -134,9 +134,17 @@ export function farTo(w: World, at: V3, goal: V3): number {
   return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal)[i])
 }
 
+/** Whether he rolls straight there and nothing solid is in between: at the height of his axle, on both sides of him. */
+function straight(w: World, at: V3, to: V3): boolean {
+  const far = Math.hypot(to[0] - at[0], to[2] - at[2]) || 1
+  const [x, z] = [((at[2] - to[2]) / far) * HALF, ((to[0] - at[0]) / far) * HALF]
+  return [-1, 1].every((k) => !w.solid.ray([at[0] + x * k, at[1] + 1.3, at[2] + z * k], [to[0] + x * k, to[1] + 1.3, to[2] + z * k]))
+}
+const HALF = 0.8
+
 /**
  * The point to look at from here on the way to a goal: `ahead` metres on along the shortest road, or the goal itself once it
- * is near. Whoever points at it turns in time before a crossing.
+ * is near. Whoever points at it turns in time before a crossing; but nobody points through a wall: then nearer, round its corner.
  */
 export function onTheWay(w: World, at: V3, goal: V3, ahead = 14): V3 {
   const net = netOf(w)
@@ -145,6 +153,7 @@ export function onTheWay(w: World, at: V3, goal: V3, ahead = 14): V3 {
   const d = fieldTo(w, goal)
   if (i < 0 || d[i] === Infinity) return goal
   if (Math.hypot(net.x[i] - at[0], net.z[i] - at[2]) > ahead) return [net.x[i], net.y[i], net.z[i]]
+  const way: V3[] = []
   for (let gone = 0; gone < ahead;) {
     let [best, step] = [-1, 0]
     for (let k = net.from[i]; k < net.from[i + 1]; k++) {
@@ -154,6 +163,8 @@ export function onTheWay(w: World, at: V3, goal: V3, ahead = 14): V3 {
     if (best < 0) return goal
     i = best
     gone += Math.max(0.2, step)
+    way.push([net.x[i], net.y[i], net.z[i]])
   }
-  return [net.x[i], net.y[i], net.z[i]]
+  for (let k = way.length - 1; k > 0; k--) if (Math.hypot(way[k][0] - at[0], way[k][2] - at[2]) < 5 || straight(w, at, way[k])) return way[k]
+  return way[0]
 }

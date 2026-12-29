@@ -120,6 +120,7 @@ const actor: Actor<Beetle> = {
     me.feelers = Math.max(0, me.feelers - 1)
     touches(me, s, w, t)
   },
+  where: (me, w) => onTrack(road(w), me.at).at,
   heard(me) {
     me.feelers = 70
   },

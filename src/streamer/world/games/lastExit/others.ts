@@ -79,8 +79,9 @@ export const hendersons: Actor<Holiday> = {
     if (!r || me.sense < 0 || me.way < r.way + 4) return
     me.shoved = { v: Math.max(SHOVED.least, goOf(s) + SHOVED.more), till: s.tick + SHOVED.ticks }
   },
+  hears: 40,
   heard(me, s) {
-    if (me.run > 2 || me.eaten || Math.abs(me.way - (trip(s)?.way ?? 0)) > 40) return
+    if (me.run > 2 || me.eaten) return
     me.wave = s.tick
     say(s, 'hendersons.wave', 1, beside(me.way, LANE))
   },

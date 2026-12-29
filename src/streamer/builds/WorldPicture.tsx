@@ -31,7 +31,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking }: 
       talking={talking}
       hear={game.hear && ((s) => game.hear!(s.game, s, w))}
     >
-      {press && Over ? (s, shot) => <Over r={s.game} s={s} w={w} shot={shot} press={press} /> : undefined}
+      {press && Over ? (s, shot, seen) => <Over r={s.game} s={s} w={w} shot={shot} look={seen} press={press} /> : undefined}
     </WorldView>
   )
 }

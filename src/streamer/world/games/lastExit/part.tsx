@@ -113,9 +113,11 @@ function Stage({ w }: { w: World }) {
   const eye = (wd: World, s: State, shape: number): Eye => seen.current ?? game.eye!(trip(), s, wd, { shape } as Eye, shape)!
   const [width, height] = [num('w', 0), num('h', 0)]
   const face = width && height && query.get('bare') !== '1' ? { x: width * 0.7875, y: height * 0.533, w: width * 0.2125, h: height * 0.467 } : null
+  // As ui/windows/camCover.ts says it to a window on the stream.
+  const beside = !face ? null : width < 640 ? { '--face-up': `${Math.round(face.h * 0.92 + 64)}px` } : { '--face-r': `${face.w}px` }
   const press = (key: string) => game.key?.(trip(), key, run.current, w)
   const { Over } = game
-  return <div className="world-stage" style={{ width: width || undefined, height: height || undefined, '--face-r': `${face?.w ?? 0}px` } as CSSProperties}>
+  return <div className="world-stage" style={{ width: width || undefined, height: height || undefined, ...beside } as CSSProperties}>
     <WorldView world={w} frame={frame} eye={eye} look={(s, wide) => ({ style: game.style, ...game.look?.(trip(), s, w, wide), face })} still={still} lever={lever}
       sound={query.get('mute') === '1' ? undefined : loud.out} hear={(s) => game.hear!(trip(), s, w)}
       more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.hero!(trip(), sink, s, w, shot)}>

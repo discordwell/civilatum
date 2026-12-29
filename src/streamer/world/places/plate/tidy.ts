@@ -201,8 +201,9 @@ export const arrow = (c: Care): Actor<Arrow> => ({
       default: carry(me, s, t, go, tk)
     }
   },
+  where: (me) => me.at,
   heard(me, s) {
-    if (['marks', 'lifts', 'moves', 'sets', 'glass', 'carries', 'stops'].includes(me.does) || near(me.at, s.ride.at) > 25) return
+    if (['marks', 'lifts', 'moves', 'sets', 'glass', 'carries', 'stops'].includes(me.does)) return
     Object.assign(me, { does: 'glass', since: s.tick, was: me.at, job: null })
     say(s, 'tock', 2, me.at, 1)
   },

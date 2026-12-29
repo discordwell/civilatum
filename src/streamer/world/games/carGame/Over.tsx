@@ -47,7 +47,7 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
     {head && <Said m={r.mouth} tick={s.tick} x={head.x} y={head.y} far={head.far} shot={shot} />}
     {mirrored(r, s, shot.w) && <Mirror {...mirrorAt(shot.w)} />}
     {r.scene === 'ready' && <kbd className="cg-key">W</kbd>}
-    {!r.steers && r.greens > 0 && r.scene !== 'won' && <><kbd className="cg-key cg-left">A</kbd><kbd className="cg-key cg-right">D</kbd></>}
+    {((!r.steers && r.greens > 0) || r.lost > 0) && r.scene !== 'won' && <><kbd className="cg-key cg-left">A</kbd><kbd className="cg-key cg-right">D</kbd></>}
   </div>
 }
 
