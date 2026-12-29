@@ -147,18 +147,20 @@ export function letter(char: string, material: Material, high: number, seed = 1)
   const id = `letter ${material} ${char} ${high} ${seed}`
   let k = made.get(id)
   if (k) return k
-  const cut = (thick: number, mass: number, bounce: number, noise: string, draw: (s: Sink) => void): LooseKind =>
+  // By their size: what is big and light the air stops at once (loose.ts), and then he has it on his nose.
+  const mass = 0.11 * high * high
+  const cut = (thick: number, bounce: number, noise: string, draw: (s: Sink) => void): LooseKind =>
     ({ id, shape: 'box', half: [thick / 2, high / 2, (outline(char).wide * high) / 2], mass, bounce, noise, back: 0, draw })
-  if (material === 'cheese') k = cut(high * 0.27, 0.3, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, cheesy, wax, waxDark, 0.022, 5))
-  else if (material === 'milk') k = cut(high * 0.27, 0.3, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, milky, wax, waxDark, 0.022, 0))
-  else if (material === 'jelly') k = cut(high * 0.34, 0.12, 0.86, 'boing', (s) => fat(s, char, high, high * 0.34, hot, hex(0xe0215c), hex(0x8e1550), 0.034, 0))
+  if (material === 'cheese') k = cut(high * 0.27, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, cheesy, wax, waxDark, 0.022, 5))
+  else if (material === 'milk') k = cut(high * 0.27, 0.2, 'cheese', (s) => fat(s, char, high, high * 0.27, milky, wax, waxDark, 0.022, 0))
+  else if (material === 'jelly') k = cut(high * 0.34, 0.86, 'boing', (s) => fat(s, char, high, high * 0.34, hot, hex(0xe0215c), hex(0x8e1550), 0.034, 0))
   else if (material === 'dots') {
     const [from, to] = columns(dots(char))
-    k = { id, shape: 'box', half: [high * 0.13, high / 2, ((to - from + 1) * high) / 18], mass: 0.18, bounce: 0.1, noise: 'dots', back: 0, draw: (s) => pixels(s, char, high, high * 0.26) }
+    k = { id, shape: 'box', half: [high * 0.13, high / 2, ((to - from + 1) * high) / 18], mass, bounce: 0.1, noise: 'dots', back: 0, draw: (s) => pixels(s, char, high, high * 0.26) }
   } else if (material === 'case') {
     const wide = high * (0.94 + 0.3 * dice(seed * 3.3)), thick = high * 0.36
-    k = { id, shape: 'box', half: [thick / 2, high / 2, wide / 2], mass: 0.2, bounce: 0.15, noise: 'case', back: 0, draw: (s) => suitcase(s, char, high, wide, thick, seed) }
-  } else k = { id, shape: 'box', half: [high * 0.267, high / 2, high / 2], mass: 0.12, bounce: 0.12, noise: 'card', back: 0, draw: (s) => carton(s, char, high, high * 0.533, seed) }
+    k = { id, shape: 'box', half: [thick / 2, high / 2, wide / 2], mass, bounce: 0.15, noise: 'case', back: 0, draw: (s) => suitcase(s, char, high, wide, thick, seed) }
+  } else k = { id, shape: 'box', half: [high * 0.267, high / 2, high / 2], mass, bounce: 0.12, noise: 'card', back: 0, draw: (s) => carton(s, char, high, high * 0.533, seed) }
   made.set(id, k)
   return k
 }

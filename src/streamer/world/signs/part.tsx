@@ -1,0 +1,132 @@
+// ?game=streamer&only=world-signs: a street with everything on it that can be written, and a line to type one's own.
+//   &say=text (\n breaks)  &kind=card|...|cheese|...  &at=plate|trail|rally|flips|exit|coast|heap|island|hand  &w=527&h=593  &bare=1  &still=1
+// W A S D, Space and E as in the game. From a script: signs.run(ticks, 'wd'), signs.goto('exit'), signs.look(eye), signs.state().
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { buildNow } from '../land/build'
+import { eyeOf } from '../land/stroll'
+import { create, step } from '../ride'
+import type { Eye, Input, Shot, State, World } from '../types'
+import { WorldView, type Lever } from '../view'
+import { Arrived } from './arrive'
+import type { BoardKind } from './boards'
+import { Bubbles, reading, type Talk } from './bubbles'
+import { PEGS, street, TITLES, type Typed } from './yard'
+import { Shouts } from './words'
+import './part.css'
+
+const query = new URLSearchParams(location.search)
+const num = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
+const BOARDS: readonly BoardKind[] = ['card', 'wood', 'arrow', 'green', 'yellow', 'red', 'label', 'banner', 'tape', 'note', 'file', 'paper', 'roll']
+const NAMES: Record<Typed['kind'], string> = { cheese: 'Cheese', card: 'Cardboard', dots: '1985', cones: 'Cones', hop: 'Too bouncy', cases: 'Suitcases', wood: 'Planks', arrow: 'Arrow', green: 'Green sign', yellow: 'Warning',
+  red: 'Round sign', label: 'Label', banner: 'Banner', tape: 'Tape', note: 'Note', file: 'File', paper: 'Paper', roll: 'Receipt' }
+
+/** `card` is a kind of title and a kind of board: the page calls the title's boxes. */
+interface Choice { kind: Typed['kind']; title: boolean }
+const TICK = 1000 / 60
+
+/** What the pegs read out, over and over. */
+const LINES: readonly (readonly [who: number, wait: number, text: string, mumble?: Talk['mumble']])[] = [
+  [0, 0, 'The quick brown mouse...'], [1, 46, 'I can read that too!'], [2, 60, 'Which one is the lazy one?'], [3, 80, 'hm', 'dot'],
+  [1, 190, 'It is about a flamingo.'], [0, 205, 'Let me finish.'], [2, 236, 'and the last line is only lines', 'waves'], [1, 330, 'That is the far away one!'], [0, 372, 'I was getting there.'], [3, 420, 'hm', 'dot'],
+]
+const COLOURS = ['#c23a28', '#2769ad', '#a87400', '#2f7a41']
+function chatter(s: State): Talk[] {
+  const near = Math.hypot(s.ride.at[0] - PEGS[1][0], s.ride.at[2] - PEGS[1][2])
+  if (near > 34) return []
+  const t = s.tick % 600
+  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({ who: `peg ${who}`, at: [PEGS[who][0], [1.5, 1.1, 1.35, 1.7][who], PEGS[who][2]], text, mumble,
+    tick: s.tick - t + wait, colour: COLOURS[who] }))
+}
+
+export default function SignsPart() {
+  const [text, setText] = useState((query.get('say') ?? 'TYPE\\nHERE').replaceAll('\\n', '\n'))
+  const [choice, choose] = useState<Choice>(() => {
+    const kind = (query.get('kind') ?? 'cheese') as Typed['kind']
+    return { kind: kind in NAMES ? kind : 'cheese', title: query.get('board') !== '1' && (TITLES as readonly string[]).includes(kind) }
+  })
+  // A letter more is a street built anew, a moment after the last one was typed.
+  const [shown, show] = useState({ text, ...choice })
+  useEffect(() => {
+    const id = setTimeout(() => show({ text, ...choice }), 180)
+    return () => clearTimeout(id)
+  }, [text, choice])
+  const world = useMemo(() => buildNow(street({ text: shown.text.trim() || '?', kind: shown.kind, board: !shown.title })), [shown])
+  return <main className="signs-page">
+    <Street world={world} />
+    {query.get('bare') !== '1' && <Desk text={text} setText={setText} choice={choice} choose={choose} />}
+  </main>
+}
+
+function Desk({ text, setText, choice, choose }: { text: string; setText(t: string): void; choice: Choice; choose(c: Choice): void }) {
+  const button = (kind: Typed['kind'], title: boolean, name = NAMES[kind]) =>
+    <button key={`${kind}${title}`} aria-pressed={choice.kind === kind && choice.title === title} onClick={(e) => { choose({ kind, title }); e.currentTarget.blur() }}>{name}</button>
+  return <form className="signs-desk" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur() }}>
+    <textarea aria-label="Your text" rows={2} maxLength={120} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); e.currentTarget.blur() } }} />
+    <div role="group" aria-label="Letters to roll through">{TITLES.map((k) => button(k, true, k === 'card' ? 'Boxes' : undefined))}</div>
+    <div role="group" aria-label="Signs">{BOARDS.map((k) => button(k, false))}</div>
+  </form>
+}
+
+function Street({ world }: { world: World }) {
+  const run = useRef<State>(null as unknown as State), of = useRef<World | null>(null)
+  const begin = (at?: string | null) => create(world, { ride: 'wheel', seed: 1, at: (at && world.spots[at]) || (world.spots[`island.${at}`]) || world.spots.start })
+  if (of.current !== world) {
+    // Typed anew, he stands before it again; if he has rolled on he stays where he is.
+    if (!run.current || of.current === null) run.current = begin(query.get('at'))
+    else if (run.current.ride.at[2] > 175) run.current = begin()
+    else run.current = create(world, { ride: 'wheel', seed: 1, at: { at: run.current.ride.at, yaw: run.current.ride.yaw } })
+    of.current = world
+  }
+  const keys = useRef(new Set<string>()), time = useRef(0), lever = useRef<Lever | null>(null), watch = useRef<Eye | null>(null)
+  const [still, setStill] = useState(query.get('still') === '1')
+  useEffect(() => {
+    const typing = () => /TEXTAREA|INPUT/.test(document.activeElement?.tagName ?? '')
+    const down = (e: KeyboardEvent) => {
+      if (typing() || e.metaKey || e.ctrlKey) return
+      if (/^(Arrow|Space)/.test(e.code)) e.preventDefault()
+      keys.current.add(e.code)
+    }
+    const up = (e: KeyboardEvent) => keys.current.delete(e.code)
+    const clear = () => keys.current.clear()
+    const all = { keydown: down, keyup: up, blur: clear }
+    for (const [k, f] of Object.entries(all)) window.addEventListener(k, f as EventListener)
+    return () => { for (const [k, f] of Object.entries(all)) window.removeEventListener(k, f as EventListener) }
+  }, [])
+  useEffect(() => {
+    const draw = () => lever.current?.draw()
+    Object.assign(window, { signs: {
+      run(ticks: number, held = '') {
+        setStill(true)
+        watch.current = null
+        const on = (c: string) => Number(held.includes(c))
+        for (let i = 0; i < ticks; i++) step(world, run.current, { drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
+        draw()
+      },
+      goto(at: string) { run.current = begin(at); watch.current = null; draw() },
+      look(eye: Eye | null) { setStill(true); watch.current = eye; draw() },
+      play() { setStill(false) },
+      state: () => run.current, cost: () => lever.current?.cost(), world,
+    } })
+    if (still) draw()
+  }, [world])
+  const frame = (now: number): State => {
+    const on = (a: string, b: string) => Number(keys.current.has(`Key${a}`) || keys.current.has(`Arrow${b}`))
+    const input: Input = { drive: on('W', 'Up') - on('S', 'Down'), lean: on('D', 'Right') - on('A', 'Left'), jump: keys.current.has('Space'), squeak: keys.current.has('KeyE') }
+    if (still) return run.current
+    if (!time.current || time.current < now - 200) time.current = now - TICK / 4
+    for (; time.current + TICK <= now; time.current += TICK) step(world, run.current, input)
+    return run.current
+  }
+  const eye = (w: World, s: State): Eye => watch.current ?? eyeOf(w, s)
+  const [w, h] = [num('w'), num('h')]
+  return <div className="signs-stage" style={{ width: w, height: h }}>
+    <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}>
+      {(s, shot: Shot) => <>
+        <Shouts s={s} shot={shot} face={null} />
+        <Bubbles s={s} shot={shot} face={null} talk={chatter(s)} />
+        <Arrived s={s} w={world} shot={shot} />
+      </>}
+    </WorldView>
+  </div>
+}
