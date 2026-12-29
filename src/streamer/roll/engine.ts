@@ -134,7 +134,6 @@ function miss(s: State, gap: Gap) {
   const i = courseOf(s).gaps.indexOf(gap)
   s.misses[i]++
   s.x = Math.min(s.x, gap.to)
-  if (gap.deep > 1 && gap.fall === 'slip') record(s, 'splash', 1, 1)
   if (gap.fall !== 'slip') return begin(s, gap.fall)
   begin(s, 'slip', s.course === 'test' ? 'void' : gap.deep > 1 ? 'ox' : 'tyres')
 }
@@ -225,7 +224,9 @@ function fly(s: State, old: number, line: number) {
     if (at === 'wall') return
   }
   if (at && s.vy <= 0 && s.height <= at.y) return land(s, at.y, at.on)
-  if (gap && s.height < floor(c, gap.from) - gap.deep) return miss(s, gap)
+  // Too deep; or what stands in the gap has stopped him, and it is too late to jump.
+  const stuck = s.air > T.grace && s.tick - s.stopped < s.air * 60
+  if (gap && (stuck || s.height < floor(c, gap.from) - gap.deep)) return miss(s, gap)
 }
 
 function roll(s: State, i: Input) {

@@ -1,4 +1,4 @@
-import { along, BEHIND, plan } from './arcs'
+import { along, BEHIND, dives, plan, wet } from './arcs'
 import { courseOf, floor, sectionAt } from './course'
 import { perch } from './model'
 import { dice, dt, record } from './state'
@@ -68,6 +68,10 @@ export function falling(s: State) {
   // His height is that of the way under his wheel; until something catches him his feet are still the wheel higher.
   const wheel = f.kind === 'up' ? 0 : perch(0).up * s.radius
   s.height = along(f.mouse, f.time).up - (f.time < f.hit ? wheel * (1 - f.time / f.hit) : f.by === 'void' ? wheel : 0)
+  if (wet(f)) {
+    const into = dives(courseOf(s), f)
+    if (before < into && f.time >= into) record(s, 'splash', 1, 1)
+  }
   if (before < f.hit && f.time >= f.hit) {
     record(s, f.by === 'canvas' ? 'boing' : f.by === 'car' ? 'honk' : f.by === 'junk' ? 'bonk' : 'land', 1, 1)
     courseOf(s).things.forEach((t, i) => {

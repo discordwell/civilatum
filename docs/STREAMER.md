@@ -390,10 +390,11 @@ whose canvas throws you over, a road with a parked car, stunt ramps, the family'
 storm, and a tower of boards. A fall is no end: he looks at you, goes, and something silly throws him back up (the ox, a
 stack of tyres, a spring, a mattress, an umbrella, Grandma in her deck chair; inwards it is the junk), and his cheese
 rolls in and takes him along. Most falls cost a few metres, short at the ramps a whole turn or a trip down the well and
-up again off the canvas, and one off the end of the tower, where Grandma misses, half the Heap. A or D still held from
-the fall cannot tip him again. Stand still and the picture draws back until you see all of it. On a part of the stream he
-rolls over your face, so that the way ahead stays in sight (`roll/aside.ts`). Chat loves a fall, the more the
-longer, and it feels a save and a great jump too.
+up again off the canvas, and one off the end of the tower, where Grandma misses, half the Heap. With reduced motion a
+fall is a few still pictures. A or D still held from the fall cannot tip him again. Stand still and the picture draws
+back until you see all of it, and comes in again as he knocks on the rind and eats of it. On a part of the stream he
+rolls over your face, so that the way ahead stays in sight (`roll/aside.ts`). Chat loves a fall, the more the longer,
+and it feels a save and a great jump too.
 
 You hear the mouse while you play it: the thunk once a turn, a creak that rises as he leans, from the side he leans to, two notes
 for a save. With Music and Squeaks, in 1.0, it has a tune, and the wheel cranks it: a turn is a bar. Each deleted game adds its
