@@ -133,9 +133,9 @@ const highOf = (layer: readonly Laid[]): number => Math.max(...layer.map(([id, ,
 const topped = (p: Omit<Pile, 'top'>): Pile => ({ ...p, top: p.from + p.things.reduce((sum, layer) => sum + highOf(layer), 0) })
 const TURN = Math.PI / 2
 export const PILES: readonly Pile[] = [
-  topped({ x: 1.55, z: -0.2, from: RACK - 0.1, half: [0.95, 1.12], things: [[['dogcrate', TURN + 0.03, 0, 0]], [['suitcase', 0.04, 0, -0.56, true], ['suitcase', Math.PI - 0.05, 0.05, 0.56, true]]] }),
-  topped({ x: -0.75, z: -2, from: RACK - 0.1, half: [1.05, 0.62], things: [[['snacks', 0, 0, 0]], [['tv', 0.03, 0, 0]], [['suitcase', -0.06, 0, 0, true]]] }),
-  topped({ x: -3.35, z: -1.05, from: RACK, half: [0.98, 0.62], things: [[['dogcrate', 0.08, 0, 0]], [['snacks', -0.05, 0, 0]], [['snacks', 0.1, 0.05, 0]], [['suitcase', 0.03, 0, 0, true]]] }),
+  topped({ x: 1.55, z: -0.2, from: RACK - 0.1, half: [1.05, 1.2], things: [[['dogcrate', TURN + 0.03, 0, 0]], [['suitcase', 0.04, 0, -0.56, true], ['suitcase', Math.PI - 0.05, 0.05, 0.56, true]]] }),
+  topped({ x: -0.75, z: -2, from: RACK - 0.1, half: [1.15, 0.72], things: [[['snacks', 0, 0, 0]], [['tv', 0.03, 0, 0]], [['suitcase', -0.06, 0, 0, true]]] }),
+  topped({ x: -3.35, z: -1.05, from: RACK, half: [1.05, 0.72], things: [[['dogcrate', 0.08, 0, 0]], [['snacks', -0.05, 0, 0]], [['snacks', 0.1, 0.05, 0]], [['suitcase', 0.03, 0, 0, true]]] }),
 ]
 const TOP = PILES[2]!
 /** Where the glasses on their suitcase lie, in the frame of the wagon's first body, which is the highest of the three. */
@@ -297,6 +297,8 @@ function rider(me: FamilyMe, s: State): void {
     }
     me.on++
     me.away = 0
+    // Up here one falls off an edge, not over on the spot: that it sways is enough.
+    if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
