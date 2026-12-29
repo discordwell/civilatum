@@ -40,6 +40,10 @@ export interface Hearing extends Look, Sounds {
 }
 
 const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
+/** Who plays where a car is driven in a game that says nothing about it. */
+const CAR_BANDS: Record<Car['model'], BandId> = { wagon: 'none', card: 'mouth', racer: 'march', stunt: 'surf', family: 'radio' }
+const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
+  look.band ?? (ride.kind === 'car' && style !== '1985' && style !== 'card' && style !== 'grey' ? CAR_BANDS[ride.model] : BANDS[style])
 /** The bands against each other: a guitar with a spring in it fills everything. */
 const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.6 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
@@ -151,7 +155,7 @@ export function ears() {
       if (ticks === 0) {
         if (look.standing) {
           quiet = false
-          play(it, look.band ?? BANDS[look.style ?? 'trash'], s, moodOf(s, w, s.ride, look), now + LEAD, clamp(now - lastT, 0, 0.1))
+          play(it, bandOf(look, look.style ?? 'trash', s.ride), s, moodOf(s, w, s.ride, look), now + LEAD, clamp(now - lastT, 0, 0.1))
           lastT = now
         } else if (now - lastT > 0.2) silence(now)
         return
@@ -176,8 +180,8 @@ export function ears() {
 
       const style = look.style ?? 'trash'
       const { ride } = s
-      const card = style === 'card' || (ride.kind === 'car' && ride.model === 'card' && look.band === 'mouth')
-      const id = hushed > 3 || word || s.frozen ? 'none' : look.band ?? BANDS[style]
+      const card = bandOf(look, style, ride) === 'mouth'
+      const id = hushed > 3 || word || s.frozen ? 'none' : bandOf(look, style, ride)
       const here = hearer(s, look.eye)
       const mood = moodOf(s, w, ride, look)
       const under = s.place === 'under'

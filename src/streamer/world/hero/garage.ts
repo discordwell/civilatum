@@ -6,6 +6,7 @@ import { carWheel } from '../../roll/props/road'
 import { coveredWagon, ox, wagonWheel } from '../../roll/props/trail'
 import { write } from '../../roll/strokes'
 import { write as pen } from '../signs/hand'
+import { Brush, type XY } from '../things/kit'
 import type { CarModel, Frame, Sink, V3 } from '../types'
 import { part, zero } from './frame'
 
@@ -15,7 +16,8 @@ interface Body {
   axle: number
   track: number
   radius: number
-  build(m: Sink): void
+  /** `bites`: how many pieces are missing, of the cardboard one. */
+  build(m: Sink, bites?: number): void
 }
 const paper = hex(0xd59556), tape = hex(0xffdb90), corrugated = hex(0x9b5738)
 const navy = hex(0x17234a)
@@ -23,13 +25,38 @@ const cherry = hex(0xfb2e24)
 const ocean = hex(0x1678fa)
 const post = (p: V3) => turned(p, 0, 0, -tau / 4)
 
-function cardboard(m: Sink) {
+/** Where the shark has bitten into its sides: on which, how far along, how big. */
+const BITES = [[1, -1.92, 0.6], [1, 1.86, 0.52], [-1, -1.7, 0.66]] as const
+/** One side of the box, with what is missing. */
+function panel(m: Sink, f: Frame, d: number, bites: number) {
+  const holes = BITES.slice(0, bites).filter(([side]) => side === d).map(([, x, r]) => [x * d, r] as const).sort((a, b) => a[0] - b[0])
+  const b = new Brush(m, f)
+  const top: XY[] = [], tapes: [number, number][] = []
+  let from = -2.96
+  for (const [x, r] of holes) {
+    tapes.push([from, x - r])
+    // Three teeth wide.
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI - (i * Math.PI) / 12, k = r * (i % 4 === 0 ? 1.06 : i % 2 ? 0.96 : 0.9)
+      top.push([x + Math.cos(a) * k, 0.53 - Math.sin(a) * k * 1.25])
+    }
+    from = x + r
+  }
+  tapes.push([from, 2.96])
+  b.cut([[-2.96, -0.53], [2.96, -0.53], [2.96, 0.53], ...top.reverse(), [-2.96, 0.53]], 0, paper, 0.104, wheat)
+  for (const [x0, x1] of tapes) box(m, at(f, [(x0 + x1) / 2, 0.535, 0]), [(x1 - x0) / 2, 0.018, 0.053], tape)
+}
+
+function cardboard(m: Sink, bites = 0) {
   box(m, turned([0, 0.89, 0], 0), [2.92, 0.39, 1.47], paper)
   box(m, turned([0, 1.28, 0], 0), [2.86, 0.02, 1.37], corrugated)
   for (const d of sides) {
     const f = turned([0, 1.28, 1.47 * d], d > 0 ? 0 : Math.PI)
-    box(m, f, [2.96, 0.53, 0.052], paper)
-    box(m, at(f, [0, 0.535, 0]), [2.96, 0.018, 0.053], tape)
+    if (BITES.slice(0, bites).some(([side]) => side === d)) panel(m, f, d, bites)
+    else {
+      box(m, f, [2.96, 0.53, 0.052], paper)
+      box(m, at(f, [0, 0.535, 0]), [2.96, 0.018, 0.053], tape)
+    }
     pen(m, at(f, [0, 0.02, 0.058], 0, 0, 0.05), 'CAR', { high: 0.72, fat: 0.62, seed: d + 3 })
     for (const x of [-2.44, 2.44]) box(m, at(f, [x, 0, 0.061]), [0.12, 0.54, 0.008], tape)
     const end = turned([2.93 * d, 1.34, 0], d * tau / 4)

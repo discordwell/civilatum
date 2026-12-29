@@ -1,6 +1,6 @@
 import type { Game } from '../../types'
 import { bot } from './bot'
-import { eye } from './eye'
+import { eye, look } from './eye'
 import { draw } from './draw'
 import { mapOf } from './map'
 import { Over } from './Over'
@@ -18,7 +18,7 @@ export const game: Game<Rules> = {
   bot,
   goal: (r) => ({ have: r.greens, need: 3, done: r.scene === 'won', unit: 'green things' }),
   eye: (r, s, _w, behind) => eye(r, s, behind),
-  look: () => ({ style: 'card' }),
+  look,
   hear: (r) => ({ mouth: r.mouth }),
   showing: (_r, s) => s.bugs,
   Over,

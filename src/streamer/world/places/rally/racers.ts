@@ -122,7 +122,7 @@ export const racers: Actor<Racers> = {
       // The shoe limps.
       const limp = r.who === 'shoe' && r.fly === null && r.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
       drawRacer(sink, r.who, limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
-        t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, cones: r.who === 'trolley' ? 6 : 0,
+        t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
         steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), stop: r.stops === 'sign' ? 1 : 0,
         wave: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 1 : 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
       })

@@ -14,7 +14,7 @@ import { NOTES } from './tune'
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
 //   kind 'knock' or 'bump', what 'cone', 'pin', 'box'...   something was hit; `power` 0 to 1 is how hard (THINGS in knocks.ts)
 //   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number)
-//   kind 'say', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
+//   kind 'say' or 'talk', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
 //   kind 'sound', what 'tonk'; or simply kind 'tonk'        anything that has a name (SOUND_IDS in sounds.ts)
 // It is heard from where it happens. Nobody has to say a moment twice for the ear.
 
@@ -134,11 +134,17 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.8, rate: 0.94 }]
       return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
     // ---- people
-    case 'say': {
+    case 'say': case 'talk': {
       const at = (what ?? '').indexOf(':')
       const who = (what ?? '').slice(0, at).trim().toLowerCase()
-      if (at < 0 || !(who in SPEAKERS)) return []
-      return [{ w: talk(who as SpeakerId, (what ?? '').slice(at + 1).trim()), kind: 'mouth', weight: 2.5, far: 0.15 }]
+      const line = (what ?? '').slice(at + 1).trim()
+      const says = (id: SpeakerId, gain = 1, after = 0): Heard => ({ w: talk(id, line), kind: 'mouth', gain, after, weight: 2.5, far: 0.15 })
+      if (at < 0 || !/[a-z]/i.test(line)) return []
+      if (who === 'dog') return named('bark', take, 1, 1, { kind: 'mouth' })
+      // All of them, and none of them together.
+      if (who === 'all') return [says('mom', 0.8), says('kid', 0.8, 0.06), says('grandma', 0.8, 0.11)]
+      const id = who === 'radio' ? 'news' : who
+      return id in SPEAKERS ? [says(id as SpeakerId)] : []
     }
   }
   const own = kindOf(m, mem, take)

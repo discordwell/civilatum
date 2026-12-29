@@ -1,5 +1,5 @@
 import type { Game } from '../../types'
-import type { Evening } from './evening'
+import type { Evening } from './state'
 import { Over } from './Over'
 import { rules } from './rules'
 
