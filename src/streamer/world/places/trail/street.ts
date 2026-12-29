@@ -20,7 +20,7 @@ export const SPOTS = {
   gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102], machine: [-204, 91.5],
 } as const
 
-export function town(site: Site): void {
+export function* town(site: Site): Generator<void, void, void> {
   const on = ([x, z]: readonly [number, number], yaw: number): Frame => turned([x, site.land(x, z), z], yaw)
   const still = (draw: (s: Sink) => void, solid: (s: Sink) => void): void => {
     site.draw(draw, { seen: 500 })
@@ -29,9 +29,12 @@ export function town(site: Site): void {
   const along = STREET.yaw, back = STREET.yaw + Math.PI
   const g = on(SPOTS.gate, back)
   still((s) => gate(s, g), (s) => gateSolid(s, g))
+  yield
   const [h, p, porchF] = [on(SPOTS.hats, back), on(SPOTS.pianos, back), on(SPOTS.porch, back)]
   still((s) => shed(s, h, 'HATS'), (s) => shedSolid(s, h))
+  yield
   still((s) => shed(s, p, 'PIANOS', river), (s) => shedSolid(s, p))
+  yield
   still((s) => porch(s, porchF), (s) => porchSolid(s, porchF))
   // Whoever comes in without looking is led round the porch, into the shed with the hats.
   still((s) => {
@@ -44,8 +47,11 @@ export function town(site: Site): void {
   }, (s) => box(s, at(porchF, [PORCH.long + 2.45, 0.9, 0.15], LEADS), [3.05, 1.2, 0.14], canvas))
   const [u, a, b] = [on(SPOTS.undertaker, SOUTH), on(SPOTS.saloon, SOUTH), on(SPOTS.bank, NORTH)]
   still((s) => undertaker(s, u), (s) => { wallSolid(s, u, HIGH.undertaker); walkSolid(s, u) })
+  yield
   still((s) => saloon(s, a), (s) => { wallSolid(s, a, HIGH.saloon); walkSolid(s, a) })
+  yield
   still((s) => bank(s, b), (s) => bankSolid(s, b))
+  yield
   hotelFront(site, on(SPOTS.hotel, NORTH))
   bankDoor(site, b)
   store(site, { hats: h, pianos: p, porch: porchF }, along)

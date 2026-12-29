@@ -26,6 +26,10 @@ const KINDS: Record<string, readonly Part[]> = {
   plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
   // ---- the Heap
   top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
+  // ---- the desert, and the storm that never left
+  flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
+  whirl: [['whoosh', 1.4, 0.7], ['whoosh', 1.4, 0.9, 0.7], ['whoosh', 1.4, 1.15, 1.4]], whirled: [['whee', 0.8], ['whoosh', 1.2]], swallowed: [['swallow']], tickle: [['sigh', 1, 0.6], ['sigh', 1, 0.85, 0.6]],
+  sneeze: [['bang', 1.1, 0.8], ['whoosh', 1.4, 0.7], ['cough', 1.2, 0.5], ['thunder', 0.7, 1, 0.2]], 'storm-looks': [['sigh', 1, 0.5]], 'storm-scratches': [['crack', 0.7], ['thunder', 0.5, 1.4, 0.05]],
   // ---- the stunt lot
   loaded: [['door', 1, 0.8], ['balloon', 0.4, 1.3, 0.15]], letterBoing: [['boing', 0.7, 1.2]], gotOut: [['hup', 0.9]], backIn: [['door', 1], ['save', 0.8, 1, 0.1]], title: [], trick: [['save', 0.8]], sun: [['hiss', 0.5, 0.6]], beat: [], lookUp: [['curious', 0.8]],
   won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [['beep', 0.5]],

@@ -17,14 +17,15 @@ export interface FamilyCarPose extends CarPose {
 
 const bags = [0, 1, 2].map(i => piece((s, f) => suitcase(s, f, i)))
 const spec = { x: 2.641, z: 1.768, r: 0.67, seat: [1.041, 2.461, 0.858] as const }
-const frame = piece((s, f) => {
+// Closed, its last row of seats is folded away: there is the boot.
+const shell = (rows: readonly number[]) => piece((s, f) => {
   block(s, at(f, [0, 0.886, 0]), [3.86, 0.476, 1.766], teal, 0.178, 1)
   block(s, at(f, [2.976, 1.531, 0]), [0.884, 0.289, 1.75], teal, 0.133, 1)
   for (const k of sides) {
     box(s, at(f, [3.83 * k, 0.722, 0]), [0.17, 0.148, 1.82], white)
     box(s, at(f, [-3.842, 1.163, k * 1.53]), [0.06, 0.242, 0.114], red)
     lathe(s, at(f, [3.81, 1.346, k * 1.33], 0, 0, -halfPi), [[0, 0.276], [0.09, 0.276, white]], gold, 12)
-    for (const x of [-2.66, -0.798, 1.039]) {
+    for (const x of rows) {
       box(s, at(f, [x, 1.532, k * 0.843]), [0.858, 0.188, 0.766], orange)
       if (x < 0 || k < 0)
         box(s, at(f, [x - 0.745, 1.872, k * 0.843], 0, 0, 0.166), [0.142, 0.381, 0.659], red)
@@ -32,7 +33,12 @@ const frame = piece((s, f) => {
   }
   box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
   for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
+  if (rows.length < 3) {
+    box(s, at(f, [-2.75, 1.58, 0]), [1.02, 0.05, 1.68], ink)
+    box(s, at(f, [-1.78, 1.98, 0]), [0.05, 0.44, 1.62], ink)
+  }
 })
+const frame = shell([-2.66, -0.798, 1.039]), estate = shell([-0.798, 1.039])
 const rack = piece((s, f) => {
   block(s, f, [3.019, 0.113, 1.862], white, 0.098)
   for (const k of sides) {
@@ -73,7 +79,7 @@ export function familyCar(s: Sink, f: Frame, p: FamilyCarPose = {}) {
   const doors: Frame[] = []
   if (show(5) && keep(7)) {
     if (far) box(s, at(body, [0, 1.018, 0]), [3.937, 0.653, 1.772], teal)
-    else frame(s, body)
+    else (closed ? estate : frame)(s, body)
     for (const k of sides) {
       panel(s, at(body, [-2.844, 1.425, k * 1.717]), k, 0.871, 0, far)
       panel(s, at(body, [2.98, 1.425, k * 1.717]), k, 0.733, 0, far)

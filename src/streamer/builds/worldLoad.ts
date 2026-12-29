@@ -1,3 +1,4 @@
+import { GAMES } from '../world/games'
 import type { Game, MapDef, World } from '../world/types'
 import type { BuildId } from './types'
 import type { Loaded } from './worldGame'
@@ -5,18 +6,13 @@ import type { Loaded } from './worldGame'
 // Fetches a game of the open world and builds its map. The engine, the games and their pictures are a part of the page of
 // their own: nobody waits for them who does not play them.
 
-/** Each build's game. ENGINE in ladder.ts says which of them are played. */
-const GAMES: Partial<Record<BuildId, () => Promise<{ game: Game<any> }>>> = {
-  coneRally: () => import('./standin/game'),
-}
-
 const engine = () => import('./worldEngine')
 
 /** The map built last. The cheeses share one, and between playtests the autopilot plays the round he will play. */
 let built: { id: string; world: Promise<World> } | null = null
 let ready: { build: BuildId; g: Loaded } | null = null
 
-const mapOf = (game: Game, level: number): MapDef => game.maps?.(level) ?? game.map
+const mapOf = (game: Game<any>, level: number): MapDef => game.maps?.(level) ?? game.map
 
 /** The game, if this round of it is there already: then nothing has to wait for it, not even a picture. */
 export const loaded = (build: BuildId, level = 0): Loaded | null =>
@@ -26,7 +22,7 @@ export const loaded = (build: BuildId, level = 0): Loaded | null =>
 export async function load(build: BuildId, level = 0, rest?: () => Promise<void>): Promise<Loaded> {
   const get = GAMES[build]
   if (!get) throw new Error(`the open world has no game for ${build}`)
-  const [{ game }, { buildWorld, create, step }] = await Promise.all([get(), engine()])
+  const [game, { buildWorld, create, step }] = await Promise.all([get(), engine()])
   const map = mapOf(game, level)
   if (built?.id !== map.id) {
     ready = null

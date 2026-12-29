@@ -14,6 +14,8 @@ interface PageParams {
   tier: Tier
   bugs: BugId[]
   seed: number
+  /** How often its goal has been reached before, for a game of the open world: the round it is. */
+  level: number
   bot: boolean
   /** A fixed size for the Roblox window in CSS pixels, as a desk pane would give it (480x320 early, 840x535 late). */
   size: { w: number; h: number } | null
@@ -24,7 +26,7 @@ interface PageParams {
 }
 
 /**
- * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&level=2&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
  * every bug on; the tier may be a build id.
  */
 export function readParams(search: string): PageParams {
@@ -36,13 +38,14 @@ export function readParams(search: string): PageParams {
   const raw = q.get('bugs') ?? ''
   const bugs = raw === 'all' ? [...BUG_IDS] : raw.split(',').filter((b): b is BugId => b in BUGS)
   const seed = Number(q.get('seed') ?? 7)
+  const level = Math.max(0, Number(q.get('level')) || 0)
   const w = Number(q.get('w'))
   const h = Number(q.get('h'))
   const size = w > 0 && h > 0 ? { w, h } : null
   const [cx, cy, cw, ch] = (q.get('cover') ?? '').split(',').map(Number)
   const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : null
   const floor = Math.max(0, Number(q.get('floor')) || 0)
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover, floor }
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, level, bot: q.get('bot') === '1', size, cover, floor }
 }
 
 function writeParams(p: PageParams): void {
@@ -89,7 +92,7 @@ export default function BuildsPart() {
   const view = useRef<BuildViewHandle>(null)
   const plan = useRef<{ stop: () => void; take: () => { at: number; key: string; down: boolean }[] } | null>(null)
   const cfg = BUILDS[TIERS[params.tier]!.build]
-  const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs }), [params])
+  const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs, level: params.level }), [params])
 
   const change = (next: Partial<PageParams>) => {
     const p = { ...params, ...next }

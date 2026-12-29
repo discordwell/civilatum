@@ -68,14 +68,14 @@ function disc(s: Sink, f: Frame, r: number, n: number, c: V3, stuff: number): vo
   for (let k = 1; k < n - 1; k++) tri(s, p(0), p(k), p(k + 1), f.z, c, stuff)
 }
 
-const FAR_TRUNK = [0, 2, 3, 5, 7].map((i) => TRUNK[i]!)
+const FAR_TRUNK = [0, 1, 2, 3, 4, 5, 7].map((i) => TRUNK[i]!)
 const FAR_CROOK = [CROOK[0]!, CROOK[2]!, { ...CROOK[3]!, o: [0.42, 0.48, 0] as V3, rx: 0.28, rz: 0.3 }, { ...CROOK[3]!, o: [0.78, 0.36, 0] as V3, rx: 0.12, rz: 0.12, c: orange }]
 const farTrunk = (s: Sink): void => {
-  tube(s, FAR_TRUNK, { c: PINK, stuff: GLOSS, segs: 4, caps: false })
-  for (const z of [0]) face(s, [-0.24, 0, z], [-0.14, 0, z], [-0.14, 1, z], [-0.24, 1, z], ink)
+  tube(s, FAR_TRUNK, { c: PINK, stuff: GLOSS, segs: 6, caps: false })
+  face(s, [-0.24, 0, 0], [-0.14, 0, 0], [-0.14, 1, 0], [-0.24, 1, 0], ink)
   face(s, [-0.19, 0, 0.06], [-0.19, 0, -0.06], [-0.19, 1, -0.06], [-0.19, 1, 0.06], ink)
 }
-const farCrook = (s: Sink): void => tube(s, FAR_CROOK, { c: PINK, stuff: GLOSS, segs: 4 })
+const farCrook = (s: Sink): void => tube(s, FAR_CROOK, { c: PINK, stuff: GLOSS, segs: 5 })
 
 export const TRUNKS: Prop = { id: 'coast-trunk', draw: trunk, far: farTrunk, seen: 620 }
 export const HEADS: Prop = { id: 'coast-head', draw: (s) => crook(s), far: farCrook, seen: 620 }

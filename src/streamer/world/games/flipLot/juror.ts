@@ -6,15 +6,16 @@ import { F } from '../../places/flips/plan'
 import { C } from '../../places/flips/shapes'
 import { write } from '../../signs'
 import type { Shot, State } from '../../types'
-import type { Juror, Jury } from './jury'
+import { leapt, type Juror, type Jury } from './jury'
 import { DRAWN, type Wish } from './wish'
 
 // How the jury looks: the cart, the scissors, the platform, and three ducks with paddles.
 
 /** The platform: x along their row to their right... z is where they look. */
+const floorOf = (me: Jury): number => Math.min(F + leapt(me), me.at[1] - 1.7)
 const platformOf = (me: Jury): Frame => {
-  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
-  return { ...foot, o: add(foot.o, foot.y, me.at[1] - F - 0.9) }
+  const low = floorOf(me) + 0.9, foot = turned([me.at[0], low, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  return { ...foot, o: add(foot.o, foot.y, me.at[1] - low) }
 }
 
 export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
@@ -22,13 +23,20 @@ export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
 }
 
 /** The paddle in his wing, its number in front and its drawing on the back. */
-function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null): void {
+function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null, other: number | null): void {
   const f = at(hand, [0, 0, 0], d.turn * Math.PI)
   paddle(s, f, Math.round(d.mark))
+  if (other !== null) return void digits(s, at(f, [0, 2.31, -0.067], Math.PI), other)
   if (!wish) return
   const back = at(f, [0, 2.31, -0.067], Math.PI)
   box(s, back, [0.623, 0.625, 0.012], white, 3)
   drawing(s, at(back, [0, 0, 0.02]), wish, 0.54)
+}
+
+/** A number on its back, like the ones in front. */
+function digits(s: Sink, f: Frame, n: number): void {
+  box(s, f, [0.623, 0.625, 0.012], white, 3)
+  write(s, at(f, [0, 0, 0.02]), String(n), { high: 0.86, middle: true, fat: 0.95, wobble: 0.6, seed: 2 })
 }
 
 function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: number): void {
@@ -41,7 +49,7 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
   duckBody(s, f, flap)
   const body = at(f, [0, 0, 0], -0.77)
   const wag = d.act === 'write' ? Math.sin(tick * 0.9) * 0.03 : 0
-  duckHead(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod), model)
+  duckHead(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod + me.gaze * 0.85), model)
   if (d.act === 'write') {
     // A little block and a stub of a pencil. He does not show anybody.
     const pad = at(f, [0.12, 0.86, 0.98], 0.1, -0.9)
@@ -60,17 +68,18 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
     // It lies across his knees, and one sees it is there.
     return void block(s, at(f, [0.1, 0.32, 0.98], 0, -1.2), [0.6, 0.6, 0.06], ink, 0.03)
   }
-  sign(s, at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up), d, model === 2 ? me.want : null)
+  sign(s, at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up), d, model === 2 ? me.want : null, model === 2 ? me.back : null)
 }
 
 export function paint(me: Jury, s: Sink, state: State, _shot: Shot): void {
-  const cart = turned([me.at[0], F, me.at[2]], me.yaw + Math.PI / 2)
+  const low = floorOf(me)
+  const cart = turned([me.at[0], low, me.at[2]], me.yaw + Math.PI / 2)
   block(s, at(cart, [0, 0.66, 0]), [1.75, 0.32, 1.35], C.yellow, 0.1, 1)
   for (let i = 0; i < 5; i++) box(s, at(cart, [-1.4 + i * 0.7, 0.66, 1.36], 0, 0, 0.5), [0.1, 0.3, 0.02], ink)
   for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) block(s, at(cart, [x, 0.36, z]), [0.44, 0.36, 0.2], ink, 0.14)
-  const foot = turned([me.at[0], F + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
+  const foot = turned([me.at[0], low + 0.9, me.at[2]], me.yaw + Math.PI / 2, 0, -me.sway)
   const p = platformOf(me)
-  const all = me.at[1] - F - 1.2
+  const all = me.at[1] - low - 1.2
   const n = Math.max(2, Math.min(9, Math.ceil(all / 3.2))), h = Math.max(0.1, all / n)
   // Each pair of scissors is as wide as the bars are long and it is low.
   const half = Math.min(1.7, Math.sqrt(Math.max(0.35, 4.3 - h * h)) * 0.86), slope = Math.atan2(h, half * 2)

@@ -40,7 +40,8 @@ export function rest(w: World, near: readonly Near[], x: number, y: number, z: n
     const d = clamp(touch, d0, d1)
     const h = y0 + m * (d - d0)
     if (d === touch) {
-      if (Math.abs(m) < STEEP && h < y + R) put(h, d, m, floor)
+      // It touches a slope in front of its lowest point, and higher; a board that hangs higher than that goes over it.
+      if (Math.abs(m) < STEEP && h <= y + climb + R * (1 - 1 / Math.sqrt(1 + m * m))) put(h, d, m, floor)
     } else if (h <= y + climb) put(h, d, clamp(d / Math.sqrt(R * R - d * d), -0.6, 0.6), floor)
     if (d0 <= 0.8 * R && d1 >= 0.8 * R) front = Math.max(front, m)
     if (d0 <= -0.8 * R && d1 >= -0.8 * R) back = Math.max(back, m)
