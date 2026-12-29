@@ -46,7 +46,7 @@ const FLOORS = {
   coast: { floor: 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
 } as const
 export const wide: Road = {
-  id: 'heap.wide', points: WIDE, wide: 8, steep: 9,
+  id: 'heap.wide', points: WIDE, wide: 8, steep: 9, main: true,
   paint(x, z) {
     const b = bearing(x, z)
     return FLOORS[b > 330 || b < 14 ? 'plate' : layerAt(wideAt(b)).id]

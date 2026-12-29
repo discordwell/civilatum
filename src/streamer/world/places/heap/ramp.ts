@@ -6,15 +6,15 @@ const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex)
 
 /** The ramp to the gate, the ring of tape on it, and the solid top of the button. */
 export function ramp(site: Site): void {
-  site.way({ id: 'gate', points: RAMP })
-  site.spot('gate', -28, 1.5, (-87 * Math.PI) / 180, 43.3)
+  site.way({ id: 'gate', points: RAMP, pull: 4 })
+  site.spot('gate', -30.2, 1.2, (-80 * Math.PI) / 180, 43.4)
   site.actor(gate)
   site.draw((s) => {
     for (let k = 1; k < RAMP.length; k++) {
       const [a, b] = [RAMP[k - 1]!, RAMP[k]!]
       const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
       const [yaw, nose] = [Math.atan2(a[2] - b[2], b[0] - a[0]), Math.asin((b[1] - a[1]) / long)]
-      box(s, turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.12, (a[2] + b[2]) / 2], yaw, 0, nose), [long / 2 + 0.06, 0.12, 2], planks[k % 3]!)
+      box(s, turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.12, (a[2] + b[2]) / 2], yaw, 0, nose), [long / 2 + 0.06, 0.12, 2 + Math.max(0, 1.4 - k * 0.2)], planks[k % 3]!)
       if (k % 6 === 0 && a[1] > 41.5) rod(s, [a[0], 39.5, a[2]], [a[0], a[1] - 0.2, a[2]], 0.3, hex(0x8f4a34), 0, 6)
     }
   }, { solid: true, floor: 'wood', seen: 500 })

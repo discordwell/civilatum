@@ -4,10 +4,12 @@ import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
+import { beetle } from './beetle'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
 import { pads } from './pad'
+import { throws } from './paper'
 import { ramp } from './ramp'
 import { screen } from './screen'
 import { strata } from './strata'
@@ -50,5 +52,7 @@ export const heap: Place = {
     yield* basket(site)
     ramp(site)
     down(site)
+    beetle(site)
+    throws(site)
   },
 }

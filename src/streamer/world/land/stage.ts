@@ -1,4 +1,4 @@
-import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import { cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { hero as draw } from '../hero'
 import { riders } from '../isle/lift'
 import type { Shot, State, V3, World } from '../types'
@@ -16,5 +16,33 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   const hero = sink.n / FLOATS
   // Whoever sits on top of his hats belongs to him, paper edge and all.
   riders(sink, w, s, shot, draw(sink, s, w, shot))
+  if (s.act?.kind === 'flat') press(sink, hero * FLOATS, s)
   return hero
+}
+
+/**
+ * Something has rolled over him (places/heap/ball.ts): he and his cheese are as flat as a sticker, on their side, on the ground
+ * whose way up is `ride.up`. At the end he pops up again.
+ */
+function press(sink: Sink, from: number, s: State): void {
+  const { at, up, yaw } = s.ride as { at: V3; up?: V3; yaw: number }
+  const n = up ?? [0, 1, 0]
+  const age = s.tick - s.act!.tick, left = Number(s.act!.what) - age
+  const u = Math.min(1, age / 5) * (left > 9 ? 1 : left / 9)
+  const pop = left < 9 ? 1 + 0.25 * Math.sin((left / 9) * Math.PI) : 1
+  // As he stood: ahead, up, and to his right. As he lies: ahead, to the left on the ground, and out of it.
+  const ahead: V3 = unit(cross([Math.sin(yaw), 0, Math.cos(yaw)], n).map((v) => -v) as unknown as V3)
+  const left3 = cross(n, ahead)
+  const right: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
+  const d = sink.data
+  for (let i = from; i < sink.n; i += FLOATS) {
+    const [x, y, z] = [d[i] - at[0], d[i + 1] - at[1], d[i + 2] - at[2]]
+    const [a, h, b] = [x * Math.cos(yaw) - z * Math.sin(yaw), y, x * right[0] + z * right[2]]
+    for (let k = 0; k < 3; k++) {
+      const lies = at[k] + ahead[k] * a * 1.18 + left3[k] * (h - 1.6) * 1.18 + n[k] * (0.09 - b * 0.03)
+      const stands = at[k] + (k === 1 ? y * pop : k ? z : x)
+      d[i + k] = stands + (lies - stands) * u
+      d[i + 3 + k] += (n[k] * (b > 0 ? -1 : 1) * 0.4 + n[k] - d[i + 3 + k]) * u * 0.8
+    }
+  }
 }

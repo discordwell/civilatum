@@ -14,11 +14,12 @@ import { CLIMB, smooth } from './shape'
 // and in its hole the picture closes round his face and opens on the same face from the side. The climb runs here as it runs
 // everywhere, with a state of its own; the island only holds its breath.
 
-/** From the terrace over the rim of the basket to the foot of the climb. */
-export const RAMP: readonly V3[] = smooth([[-25, 40, -19], [-25, 40.3, -13], [-27, 42, -6], [-28, 43.3, 1.5], [-27, 45, 9], [-23, 46.4, 15],
+/** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
+export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
   [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
 /** Where the ring stands on it, and which way one goes through. */
-export const RING = { at: [-26.95, 44.85, 8.4] as V3, yaw: Math.atan2(-6, 1.1), hole: 3.4, high: 4.6, half: 1.25 }
+const here = RAMP.findIndex((p) => p[2] > 8)
+export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
 const ahead: V3 = [Math.cos(RING.yaw), 0, -Math.sin(RING.yaw)]
 
 /** Ticks the iris takes to close, stays shut, and opens. */

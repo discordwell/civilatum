@@ -91,6 +91,8 @@ export interface Road {
   /** How far it leans over at each point, in degrees: its left side up. */
   banks?: readonly number[]
   loop?: boolean
+  /** Where it forks, whoever does not steer goes this way (ride/pull.ts). */
+  main?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
   dish?: number
@@ -221,7 +223,8 @@ export interface Water {
   /** Where to look for it: x and z from, x and z to. Left out: its place's rectangle. */
   box?: readonly [x0: number, z0: number, x1: number, z1: number]
 }
-export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
+/** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
+export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 
 export interface Hat {
   id: string
