@@ -1,6 +1,7 @@
 // What Last Exit remembers: plain JSON.
 import type { Input } from '../../types'
 import type { Boot } from './boot'
+import type { Odd } from './odd'
 import type { Storm } from './storm'
 import type { Talk } from './talk'
 import type { Tower } from './tower'
@@ -54,6 +55,9 @@ export interface Trip {
   /** The tick it stood at the end of the road, 0 before; and whether they have been here before: then Space skips it. */
   stopped_: number
   been: boolean
+  odd: Odd
+  /** stopEverySecond: how often the kid has had to go again. */
+  again: number
   talk: Talk
   /** How far along the road they have said something about it. */
   told: number

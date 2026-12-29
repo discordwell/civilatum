@@ -5,6 +5,8 @@ import { say } from '../../ride'
 import type { Car, Input, State } from '../../types'
 import { LOO, STOP } from './desert'
 import type { Trip } from './state'
+import { goOf, setGo } from './drive'
+import { has, sense } from './odd'
 import { at, beside, GAP } from './way'
 
 const car = (s: State) => s.ride as Car
@@ -13,17 +15,19 @@ const car = (s: State) => s.ride as Car
 export const WAIT = { stands: 1.25, out: 1.6, in: 3.2, flush: 6.3, comes: 6.8, back: 8.2, slam: 8.45, goes: 8.9, /** From when to when one sees it from in front. */ cut: 1.05, uncut: 8.6 }
 
 /** Is it time to pull it? The car comes to stand under the canopy. */
-export const pulls = (r: Trip, s: State): boolean => !r.stopped && r.way > STOP - car(s).v * WAIT.stands * 0.52 && r.way < STOP + 12
+export const pulls = (r: Trip, s: State): boolean => (has(s, 'stopEverySecond') && r.stopped && s.tick - r.since > 150 && r.way < GAP.from - 90) || (!r.stopped && r.way > STOP - goOf(s) * WAIT.stands * 0.52 && r.way < STOP + 12)
 
 /** One tick of standing there. True when they go on. */
 export function stepWait(r: Trip, s: State, input: Input): boolean {
   const c = car(s), t = (s.tick - r.since) / 60
   if (t < WAIT.stands) {
     const u = 1 - t / WAIT.stands
-    c.v = Math.min(c.v, r.brake * u)
+    setGo(s, Math.min(goOf(s), r.brake * u))
     c.side *= 0.9
-    c.yaw = wrap(c.yaw + clamp(wrap(at(r.way + 3).yaw - r.off * 0.03 - c.yaw), -0.02, 0.02))
+    c.yaw = wrap(c.yaw + clamp(wrap(at(r.way + 3).yaw + (sense(s) < 0 ? Math.PI : 0) - r.off * 0.03 - c.yaw), -0.02, 0.02))
   } else c.v = c.side = 0
+  // One second later the kid needs to go again (the bug stopEverySecond): then behind the next cactus.
+  if (r.stopped) return again(r, s, t)
   // It waits on the line of the forecourt and looks at the sky.
   const line = c.at[0] - 14
   if (r.storm.mood !== 'waits') Object.assign(r.storm, { mood: 'waits', since: s.tick })
@@ -39,11 +43,27 @@ export function stepWait(r: Trip, s: State, input: Input): boolean {
   if (input.squeak && !r.keys.squeak && t > WAIT.in && t < WAIT.flush) say(s, 'hears', 3, kidAt(WAIT.in))
   if (t < WAIT.goes) return false
   r.stopped = true
-  c.v = 9
+  setGo(s, 9)
   c.push = 1.2
   Object.assign(r.storm, { mood: 'comes', since: s.tick })
   say(s, 'roar', 4, c.at)
   return true
+}
+const AGAIN = 2.9
+function again(r: Trip, s: State, t: number): boolean {
+  if (s.tick - r.since === 2) {
+    r.again++
+    say(s, 'again', 2, s.ride.at)
+  }
+  r.storm.x = Math.min(r.storm.x, s.ride.at[0] - 24)
+  if (t < AGAIN) return false
+  setGo(s, 11)
+  return true
+}
+/** The same, behind the next cactus. */
+export function bushAt(from: V3, right: V3, t: number): V3 {
+  const u = Math.sin(clamp((t - 0.9) / (AGAIN - 1.1)) * Math.PI) ** 0.6
+  return [from[0] + right[0] * (2.6 + u * 6), from[1] + Math.abs(Math.sin(t * 15)) * 0.3, from[2] + right[2] * (2.6 + u * 6)]
 }
 /** Where the kid runs: out of the car, to the loo, and back. */
 export function kidAt(t: number): V3 {
@@ -58,12 +78,12 @@ const JUMP = { sneeze: GAP.from - 42, least: 20, gets: 22.5, lift: 5, once: 1.65
 export function stepJump(r: Trip, s: State, input: Input) {
   const c = car(s)
   // Too slow for it: the storm gets dust up its nose.
-  if (r.way > JUMP.sneeze && r.way < GAP.from && c.v < JUMP.least && !r.sneezed) {
+  if (r.way > JUMP.sneeze && r.way < GAP.from && goOf(s) < JUMP.least && !r.sneezed) {
     r.sneezed = s.tick
     say(s, 'sneeze', 4, c.at)
   }
   if (r.sneezed && r.way < GAP.from + 1) {
-    if (c.v < JUMP.gets) c.v += 26 / 60
+    if (goOf(s) < JUMP.gets) setGo(s, goOf(s) + 26 / 60)
     c.push = 0.2
     r.storm.x = Math.max(r.storm.x, c.at[0] - 20)
   }
@@ -79,7 +99,7 @@ export function stepJump(r: Trip, s: State, input: Input) {
   const j = r.jump
   c.vy += JUMP.lift / 60
   // Nobody falls into it.
-  c.v = Math.max(c.v, 17)
+  setGo(s, Math.max(goOf(s), 17))
   c.side *= 0.96
   if (r.way > GAP.to - 12 && c.at[1] < at(GAP.to + 2).y + 1.5) c.vy = Math.max(c.vy, 6)
   const drive = Math.sign(input.drive ?? 0)
@@ -88,7 +108,7 @@ export function stepJump(r: Trip, s: State, input: Input) {
     j.from = s.tick
   }
   // It flies as a dart does, and comes down on its wheels.
-  const path = Math.atan2(c.vy, Math.max(6, c.v)) * 0.55
+  const path = Math.atan2(c.vy, Math.max(6, goOf(s))) * 0.55 * sense(s)
   let pitch = path
   if (j.dir) {
     const u = clamp((s.tick - j.from) / 60 / JUMP.once)
@@ -102,7 +122,7 @@ export function stepJump(r: Trip, s: State, input: Input) {
   c.pitch = wrap(pitch)
   c.roll *= 0.9
   c.spin = [0, 0, 0]
-  c.yaw = wrap(c.yaw + clamp(wrap(at(GAP.to + 10).yaw - r.off * 0.02 - c.yaw), -0.012, 0.012))
+  c.yaw = wrap(c.yaw + clamp(wrap(at(GAP.to + 10).yaw + (sense(s) < 0 ? Math.PI : 0) - r.off * 0.02 - c.yaw), -0.012, 0.012))
 }
 function land(r: Trip, s: State) {
   const c = car(s)

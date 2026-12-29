@@ -9,6 +9,7 @@ import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
 import { board, CHALK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
+import { lumps } from './odd'
 import { hendersons } from './others'
 import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
@@ -189,9 +190,10 @@ export const street: Place = {
     site.draw((s) => {
       gantry(s, up)
       const face = at(big, [(GANTRY.out - 0.03) * k, GANTRY.y * k, 0], -Math.PI / 2)
-      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 3, wide: 15.6, colour: CHALK, seed: 4, fat: 0.62 })
+      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 2.75, wide: 16.4, lines: 1, colour: CHALK, seed: 4, fat: 0.62 })
     }, { seen: 600 })
     site.draw((s) => gantrySolid(s, up), { solid: 'only' })
     site.actor(hendersons)
+    site.actor(lumps)
   },
 }

@@ -19,7 +19,13 @@ function asCloud(s: Sink, from: number) {
 }
 
 /** `x`: where the front of the wall stands; `wire`: the end of what it sucks in. */
-export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3) {
+export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3, ahead?: number) {
+  // The bug stormAhead: it stands on the road before them and looks this way.
+  if (ahead !== undefined) {
+    const from = s.n
+    stormWall(s, turned([ahead + 22, -2, me[2]], Math.PI), { target: [me[0], me[1] + 3, me[2]], chase: 0.5 + 0.5 * Math.sin(tick / 60), time: tick / 60 })
+    return asCloud(s, from)
+  }
   const from = s.n, z = faceAt(r, me), t = tick / 60
   const pose: Pose = { ...mood(r, tick), time: t, chase: 0.5 + 0.5 * Math.sin(t * 0.9), target: [me[0], me[1] + 5, me[2]], wire, flash: flash(tick) }
   stormWall(s, turned([x - 24, -2, z], 0), pose)

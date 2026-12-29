@@ -9,9 +9,13 @@ import type { Trip } from './state'
 import { stepStorm } from './storm'
 import { danger, jolt, middle, stepTower, tall } from './tower'
 import { ROOF } from './wagon'
+import { sense } from './odd'
 import { along, at, beside, FROM } from './way'
 
 const DT = 1 / 60
+/** How fast it goes along the road, whichever way round it stands; and the same set. */
+export const goOf = (s: State) => (s.ride as Car).v * sense(s)
+export const setGo = (s: State, v: number) => { (s.ride as Car).v = v * sense(s) }
 
 /** How the tower is pulled by what the car does, in this tick. */
 export function stepLoad(r: Trip, s: State) {
@@ -58,24 +62,25 @@ export function chased(r: Trip, s: State) {
   if (did === 'bonk') {
     r.bag = s.tick
     say(s, 'handbag', 4, c.at)
-    c.v += 8
+    setGo(s, goOf(s) + 8)
     c.push = 1
   }
   if (did === 'pushes') say(s, 'nudge', 2, c.at)
-  if (storm.mood === 'pushes') c.v = Math.max(c.v, 8)
+  if (storm.mood === 'pushes') setGo(s, Math.max(goOf(s), 8))
   // It has them by the tail, and there is no getting away.
-  if (storm.mood === 'bites') c.v = Math.min(c.v, Math.max(7, c.v - 0.5))
+  if (storm.mood === 'bites') setGo(s, Math.min(goOf(s), Math.max(7, goOf(s) - 0.5)))
 }
 
 /** The keys as the car gets them: hands off, and it keeps to its lane a little; pushed by the storm it steers itself. */
 export function hands(r: Trip, s: State, input: Input): Input {
-  const c = s.ride as Car
-  if (input.lean || c.air) return input
+  const c = s.ride as Car, k = sense(s), v = goOf(s)
+  // Backwards, D is still to the right on the screen.
+  if (input.lean || c.air) return k < 0 ? { ...input, lean: -(input.lean ?? 0) } : input
   const pushed = (r.storm.mood === 'pushes' && !input.drive) || r.storm.mood === 'bites'
-  const off = wrap(at(r.way + 4 + Math.abs(c.v) * 0.5).yaw - c.yaw)
+  const off = wrap(at(r.way + 4 + Math.abs(v) * 0.5).yaw - (k < 0 ? c.yaw + Math.PI : c.yaw))
   const back = Math.abs(r.off) > 4 || pushed ? r.off * 0.05 : 0
-  const want = clamp((-off + -back) * (pushed ? 3 : 1.1), -1, 1) * (pushed ? 1 : 0.35)
-  return c.v > 4 && Math.abs(off) < (pushed ? 2 : 0.5) ? { ...input, lean: want } : input
+  const want = clamp((-off + -back) * (pushed ? 3 : 1.1), -1, 1) * (pushed ? 1 : 0.35) * k * (s.bugs.includes('steerInverted') ? -1 : 1)
+  return v > 4 && Math.abs(off) < (pushed ? 2 : 0.5) ? { ...input, lean: want } : input
 }
 
 /** Standing: the tower comes to rest, and what fell goes on falling. */
@@ -108,13 +113,13 @@ function heave(r: Trip, s: State) {
   // From too far away nobody can throw a car: it comes down out of the sky.
   if (far > 45) {
     c.at = beside(r.way + 5, 0, 7)
-    c.yaw = at(r.way + 5).yaw
-    Object.assign(c, { v: 7, side: 0, vy: 0, pitch: 0, roll: 0, spin: [0, 0, 0], air: 2 })
+    c.yaw = at(r.way + 5).yaw + (sense(s) < 0 ? Math.PI : 0)
+    Object.assign(c, { v: 7 * sense(s), side: 0, vy: 0, pitch: 0, roll: 0, spin: [0, 0, 0], air: 2 })
     return void say(s, 'heave', 3, c.at)
   }
   const v: V3 = [(to[0] - c.at[0]) / t, (to[1] - c.at[1]) / t + 8 * t, (to[2] - c.at[2]) / t]
   c.at = [c.at[0], c.at[1] + 0.3, c.at[2]]
-  c.yaw = at(r.way).yaw
+  c.yaw = at(r.way).yaw + (sense(s) < 0 ? Math.PI : 0)
   const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
   Object.assign(c, { v: v[0] * cy - v[2] * sy, side: v[0] * sy + v[2] * cy, vy: v[1], pitch: 0, roll: 0, spin: [0, 0, 0], air: 2, kept: [0, 0] })
   say(s, 'heave', 3, c.at)

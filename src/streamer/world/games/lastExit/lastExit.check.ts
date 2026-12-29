@@ -39,7 +39,7 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
   const late: Input[] = []
   let [t, drove, saves, bites, low, roof, most] = [0, 0, 0, 0, 99, 0, 0]
   const lost: string[] = []
-  while (!game.goal(r, s).done && t < 60 * 260) {
+  while (!game.goal(r, s).done && t < 60 * 320) {
     if (r.phase === 'pack' && p.packs === 'well') wellPacked(r)
     let input: Input = p.idle ? {} : r.phase === 'pack' ? { jump: t % 30 === 10 } : follow(r, s, p.speed(r))
     if (p.late && r.phase === 'drive') {
@@ -64,4 +64,21 @@ for (const p of PEOPLE) for (const seed of [1, 2]) {
     }
   }
   console.log(`${p.name.padEnd(28)} ${roof} up, arrives ${game.goal(r, s).done ? 'yes' : `NO at ${r.way.toFixed(0)}`} after ${(drove / 60).toFixed(0)} s, ${r.tower.up.length + r.boot.packed.length} of ${r.all.length}; saves ${saves}, handbag ${bites}, the storm as near as ${low.toFixed(0)}, off the road ${most.toFixed(0)}; ${lost.join(' ')}`)
+}
+
+// ---- every round, and every bug alone, with the bot: does one get there?
+import { CARS_OWN, OWN } from './odd'
+if (process.argv.includes('all')) for (const [lv, bug] of [...[1, 2, 3, 4, 5].map((l) => [l, ''] as const), ...[...OWN, ...CARS_OWN].map((b) => [0, b] as const)]) {
+  const s = create(w, { seed: 3, ride: game.ride, bugs: bug ? [bug] : [] }), r = game.begin(s, w, lv) as Trip
+  s.game = r
+  let [t, shown, worst] = [0, 0, 0]
+  while (!game.goal(r, s).done && t < 60 * 260) {
+    const input = game.bot(r, s, w)
+    step(w, s, game.input?.(r, s, w, input) ?? input)
+    game.step(r, s, w, input)
+    if (bug && game.showing(r, s, w).includes(bug)) shown++
+    worst = Math.max(worst, Math.abs(r.off))
+    t++
+  }
+  console.log(`${(bug || `round ${lv}`).padEnd(18)} ${game.goal(r, s).done ? 'arrives' : `NOT, at ${r.way.toFixed(0)}`} after ${(t / 60).toFixed(0)} s with ${r.tower.up.length + r.boot.packed.length} of ${r.all.length}, seen for ${(shown / 60).toFixed(0)} s, ${worst.toFixed(0)} m off the road, handbag ${r.storm.hits}, said ${r.talk.count}, state ${JSON.stringify(s).length} bytes`)
 }

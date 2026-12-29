@@ -3,16 +3,18 @@ import { add, atIn, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/
 import { clamp, mix, wrap } from '../../../roll/math'
 import type { Car, Eye, State, V3, World } from '../../types'
 import { endEye } from './end'
+import { goOf } from './drive'
+import { has, sense } from './odd'
 import type { Trip } from './state'
 import { WAIT } from './trip'
-import { frameOf } from '../../ride/cars'
+import { frameOf, HUGE } from '../../ride/cars'
 import { tall } from './tower'
 import { at } from './way'
 
 const WIDE = (52 * Math.PI) / 180
 const DT = 1 / 60
 /** Where the eye has got to. Not in the state: it is only looked through. */
-interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; high: number }
+interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; high: number; stuck?: V3 }
 const cams = new WeakMap<Trip, Cam>()
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
@@ -59,10 +61,12 @@ export function tripEye(r: Trip, s: State, w: World): Eye {
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
   const high = tall(r.tower)
   // It looks into the bend that comes.
-  const road = at(r.way + 6 + Math.max(0, c.v) * 0.75).yaw
-  const want = c.v < -2 ? c.yaw : wrap(c.yaw + clamp(wrap(road - c.yaw), -0.6, 0.6) * 0.45)
+  const road = at(r.way + 6 + Math.max(0, goOf(s)) * 0.75).yaw
+  // Whichever way round the car stands, it looks along the road they go.
+  const heads = sense(s) < 0 ? wrap(c.yaw + Math.PI) : c.yaw
+  const want = goOf(s) < -2 ? heads : wrap(heads + clamp(wrap(road - heads), -0.6, 0.6) * 0.45)
   m.yaw = first ? want : wrap(m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 3.4)))
-  m.back = to(m.back, Math.max(13.5, 1.55 * (4.4 + high) + 2) + Math.abs(c.v) * 0.06, 1.6)
+  m.back = to(m.back, (Math.max(13.5, 1.55 * (4.4 + high) + 2) + Math.abs(c.v) * 0.06) * (has(s, 'hugeCar') && r.phase === 'drive' ? HUGE * 0.55 : 1), 1.6)
   m.on = first ? c.at : [to(m.on[0], c.at[0], 24), to(m.on[1], c.at[1], 6), to(m.on[2], c.at[2], 24)]
   m.wide = to(m.wide, WIDE + clamp((Math.abs(c.v) - 14) / 12) * 0.09, 3)
   const ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
@@ -80,7 +84,16 @@ export function tripEye(r: Trip, s: State, w: World): Eye {
     const e = mix3(from, over, u)
     return { at: e, aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
   }
+  if (has(s, 'cameraStuck') && r.phase === 'drive' && r.way > 30) return left(w, s, m, from)
   return { at: from, aim, up: roll(from, aim, clamp(-c.steer * Math.abs(c.v) * 0.0016, -0.05, 0.05)), wide: m.wide }
+}
+
+/** cameraStuck: it stands where it was left, turns its head after them, and squints. Out of sight it is fetched. */
+function left(w: World, s: State, m: Cam, at_: V3): Eye {
+  const me = s.ride.at, far = m.stuck ? len(sub(m.stuck, me)) : 1e9
+  const lost = far > 170 || (far > 30 && s.tick % 90 === 0 && !!w.solid.ray(m.stuck!, add(me, [0, 4, 0])))
+  if (lost) m.stuck = add(at_, [0, 2.5, 0])
+  return { at: m.stuck!, aim: add(me, [0, 4, 0]), up: [0, 1, 0], wide: clamp(2 * Math.atan(11 / Math.max(10, lost ? 20 : far)), 0.12, 1) }
 }
 
 export function roll(from: V3, aim: V3, a: number): V3 {

@@ -1,16 +1,18 @@
 // The end of the map. The car stops, everybody and everything hops out, they sit down before the TV, and it is a postcard. Then he,
 // alone, at the boot, and the cheese that was for when they got there. The next game begins where this one goes black.
-import { add, atIn, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at, gold, orange, puff, red, tau } from '../../../roll/props/kit'
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { dog, grandma, kid, mom } from '../../cast'
 import { mouse } from '../../hero/mouse'
-import { thing, THINGS, type ThingId } from '../../places/exit/luggage'
+import { good, setDown } from './goods'
 import { say } from '../../ride'
 import { frameOf } from '../../ride/cars'
 import { tent } from '../../things'
 import type { Car, Eye, State } from '../../types'
+import { goOf, setGo } from './drive'
+import { sense } from './odd'
 import type { Trip } from './state'
 import { ROOF, wholeCheese } from './wagon'
 import { at as wayAt, beside, GAP, LONG } from './way'
@@ -23,10 +25,10 @@ export const END = { doors: 0.15, cut: 0.95, out: 0.5, each: 0.14, sits: 3.3, sa
 export function rollOut(r: Trip, s: State): boolean {
   const c = s.ride as Car, left = STOPS - r.way
   const want = Math.sqrt(Math.max(0, left) * 2 * 4.6)
-  c.v = left < 0.15 ? 0 : Math.min(Math.max(c.v, 3.2), Math.max(1, want))
+  setGo(s, left < 0.15 ? 0 : Math.min(Math.max(goOf(s), 3.2), Math.max(1, want)))
   c.side *= 0.9
   const p = beside(r.way + 9, 0)
-  c.yaw = wrap(c.yaw + clamp(wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) - c.yaw), -0.03, 0.03) * clamp(c.v / 6, 0.35, 1))
+  c.yaw = wrap(c.yaw + clamp(wrap(Math.atan2(c.at[2] - p[2], p[0] - c.at[0]) + (sense(s) < 0 ? Math.PI : 0) - c.yaw), -0.03, 0.03) * clamp(goOf(s) / 6, 0.35, 1))
   // However it came here: after a while it stands.
   return left < 0.15 || s.tick - r.since > 60 * 8
 }
@@ -42,6 +44,15 @@ const placeOf = (r: Trip, i: number): string => {
   const list = kept(r), id = list[i]!
   return list.indexOf(id) < i && `${id}2` in PLACES ? `${id}2` : id
 }
+/** How many of the things that were to come along have come along. */
+export function arrived(r: Trip): number {
+  const want = [...r.all]
+  return kept(r).filter((id) => {
+    const i = want.indexOf(id)
+    if (i >= 0) want.splice(i, 1)
+    return i >= 0
+  }).length
+}
 /** What is still there, from the top of the tower down to the bottom of the boot. */
 export const kept = (r: Trip): string[] => [...r.tower.up.map((l) => l.id).reverse(), ...r.boot.packed.map((p) => p.id).reverse()]
 
@@ -54,9 +65,9 @@ export function stepEnd(r: Trip, s: State) {
   const t = (s.tick - r.stopped_) / 60, now = (x: number) => Math.round(x * 60) === s.tick - r.stopped_
   const here = s.ride.at
   if (now(END.doors)) say(s, 'doors', 2, here)
-  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...PLACES[placeOf(r, i)]!).o, THINGS[id as ThingId]?.weight ? THINGS[id as ThingId].weight / 5 : 0.5, id) })
+  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...PLACES[placeOf(r, i)]!).o, good(id).weight / 5, id) })
   if (now(END.says)) say(s, 'it', 1, here)
-  if (now(END.card)) say(s, 'postcard', 5, here, kept(r).length)
+  if (now(END.card)) say(s, 'postcard', 5, here, arrived(r))
   if (now(END.pulls)) say(s, 'pulls', 1, here)
   if (now(END.plop)) say(s, 'plop', 4, here)
   if (now(END.paw)) say(s, 'paw', 1, here)
@@ -86,7 +97,7 @@ export function camp(s: Sink, r: Trip, st: State, roof: V3, t: number) {
       }
     }
     const f = at({ ...g, o }, [0, 0, 0], 0, (1 - u) * 3 * Math.sin(i * 3), (1 - u) * 2.4 * Math.cos(i))
-    stamp(s, thing(id as ThingId, id === 'tv' ? (t > END.sits - 0.4 ? 1 : 0) : id === 'lamp' ? 1 : undefined), { ...f, y: mul(f.y, squash) })
+    setDown(s, id, { ...f, y: mul(f.y, squash) }, t > END.sits - 0.4 ? 1 : 0)
     // The fire: a gas can makes it, and nobody asks.
     if (id === 'gascan' && list.indexOf('gascan') === i && u >= 1) fire(s, stage(fore + 1.4, off + 0.6, 0), st.tick)
   })
