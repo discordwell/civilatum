@@ -15,6 +15,7 @@ import { alertLine, chatIsFree, chatWaits, oddWord } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
 import { SENSES, handsFull, holdFace, midLine, sayAloud, soundKey } from '../senses'
+import { computerOff } from './off'
 import { crowd, next, sees, types } from './play'
 import { HAPPENING } from './tuning'
 import type { Been, OpenAsk, Scene } from './types'
@@ -30,6 +31,14 @@ function shuffled<X>(d: Dice, of: readonly X[]): X[] {
   return out
 }
 
+/** The raids and the rest take turns, as long as there are both. */
+function inTurn(d: Dice): HappeningId[] {
+  const raids = shuffled(d, HAPPENINGS.filter(isRaider))
+  const rest = shuffled(d, HAPPENINGS.filter((k) => !isRaider(k)))
+  const [a, b] = rand(d) < 0.5 ? [raids, rest] : [rest, raids]
+  return raids.flatMap((_, i) => [a[i], b[i]]).filter((k) => k !== undefined)
+}
+
 /** The one that is on, or null. */
 export const happeningOn = (s: GameState): Scene | null => s.happening.on
 
@@ -43,7 +52,7 @@ export const happeningSystem: System = {
   id: 'happening',
   init(s) {
     const dice = { rng: (s.seed ^ 0x68617070) | 0 } // 'happ'
-    s.happening = { dice, order: shuffled(dice, HAPPENINGS), on: null, been: [], due: null, after: null }
+    s.happening = { dice, order: inTurn(dice), on: null, been: [], due: null, after: null, quote: null }
   },
   onGoLive(s) {
     const h = s.happening
@@ -62,7 +71,7 @@ export const happeningSystem: System = {
     if (h.after) return echoes(s, dt)
     if (h.due !== null && s.clock.sec >= h.due && breath(s)) {
       h.due = null
-      const kind = h.order.shift()
+      const kind = h.order.find((k) => fits(s, k))
       if (kind) begin(s, kind)
     }
   },
@@ -80,6 +89,7 @@ export const happeningSystem: System = {
     return true
   },
   onEvent(s, ev) {
+    if (ev.type === 'chat/askClosed' && ev.reply?.how === 'misheard') s.happening.quote = { day: s.clock.day, text: ev.ask.quote }
     const ask = askedNow(s)
     if (!ask) return
     const to = `happening:${ask.id}`
@@ -131,6 +141,9 @@ function breath(s: GameState): boolean {
   )
 }
 
+/** The clip is of yesterday: there has to be something he said. */
+const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean => kind !== 'clip' || happening.quote?.day === clock.day - 1
+
 // ---------- the show ----------
 
 /** It comes now, whatever the day (a script, a page to look at it). */
@@ -159,23 +172,38 @@ function play(s: GameState, scene: Scene, dt: number): void {
   scene.t += dt
   crowd(s, scene, dt)
   listen(s, scene, dt)
+  if (computerOff(s)) bump(s, T.circlePerSec * dt)
+  if (scene.ask && scene.ask.until !== null && scene.t >= scene.ask.until) runsOut(s, scene)
   scene.wait -= dt
   while (scene.wait <= 0 && scene.queue.length > 0) {
-    const [item] = scene.queue
+    const item = scene.queue[0]!
+    if ('ask' in item && item.ask === 'closes' && scene.ask && scene.ask.until !== null) return void (scene.wait = 0) // it runs down first
     scene.wait += next(s, scene)
-    if (item && 'ask' in item) turn(s, scene, item.ask)
+    if ('ask' in item) turn(s, scene, item)
   }
   if (scene.queue.length === 0 && scene.wait <= 0 && !scene.mass) over(s, scene)
 }
 
-function turn(s: GameState, scene: Scene, ask: 'opens' | 'closes'): void {
-  const show = showOf(scene.kind)
-  if (ask === 'opens') scene.ask = { ...show.asked, id: s.nextId++, at: s.clock.sec, talk: 0 }
-  else if (scene.answer === null) {
-    scene.ask = null
-    scene.answer = 'none'
-    scene.queue.unshift(...show.answers.none)
-  }
+function turn(s: GameState, scene: Scene, item: Extract<Item, { ask: string }>): void {
+  if (item.ask === 'opens') {
+    scene.answer = null
+    scene.ask = { ...(item.asked ?? showOf(scene.kind).asked), id: s.nextId++, at: s.clock.sec, talk: 0, until: item.sec === undefined ? null : scene.t + item.sec }
+  } else if (scene.answer === null) unanswered(scene)
+}
+
+function unanswered(scene: Scene): void {
+  scene.ask = null
+  scene.answer = 'none'
+  scene.queue.unshift(...showOf(scene.kind).answers.none)
+}
+
+/** Its seconds are over, whoever is in the middle of a sentence. */
+function runsOut(s: GameState, scene: Scene): void {
+  scene.queue.splice(0, scene.queue.findIndex((x) => 'ask' in x && x.ask === 'closes') + 1)
+  scene.mass = null
+  scene.wait = 0
+  unanswered(scene)
+  if (s.senses.line.open !== null) s.senses.line.open = null
 }
 
 /** A microphone that hears no words: he talks to them. */
@@ -192,6 +220,7 @@ function hears(s: GameState, ask: OpenAsk, words: readonly string[], raw: readon
   const known = ask.choices.find((c) => c.hears?.split(' ').some((w) => words.includes(soundKey(w))))
   if (known) return answer(s, known.id)
   const { answers } = showOf(scene.kind)
+  if (answers.own.length === 0) return // a computer
   const letters = raw.join('').replace(/[^\p{L}]/gu, '')
   const loud = 'loud' in answers && (s.senses.voice.yell || (letters.length > 2 && letters === letters.toLocaleUpperCase('en')))
   const word = oddWord(raw)

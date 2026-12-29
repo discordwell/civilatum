@@ -23,6 +23,7 @@ import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { sample, sayTyped, speaking } from './senses/typed'
 import { act, onEvents } from './store'
+import { fillHeard, noteLine } from './windows/chat/heard'
 
 /** The longest line the box takes: about ten seconds of talking. */
 const MOST_CHARS = 140
@@ -76,7 +77,7 @@ function sloganUp(s: GameState): SayLine | null {
 /** What stands ready to be said to what the day has of its own: any other words answer it too. */
 export function happeningLine(s: GameState): SayLine | null {
   const ask = askedNow(s)
-  return ask ? { text: ask.choices[readyOf(ask)]!.say, to: `happening:${ask.id}` } : null
+  return ask ? { text: fillHeard(ask.choices[readyOf(ask)]!.say), to: `happening:${ask.id}` } : null
 }
 
 let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
@@ -249,7 +250,7 @@ onEvents((ev, s) => {
     const { from, hue, text } = ev.ask
     answers(s, ev.reply.say, ev.reply.how === 'misheard', { from, hue, asked: text, back: ev.reply.back })
   }
-  if (ev.type === 'happening/answered' && ev.say) answers(s, ev.say, false)
+  if (ev.type === 'happening/answered' && ev.say) answers(s, fillHeard(ev.say), false)
   if (ev.type === 'guests/answered' && ev.reply) answers(s, ev.reply.say, ev.reply.quote !== null)
   if (ev.type === 'clock/end') cutTyped(0)
   // The name was greeted, some other way perhaps, or has left: the offer is for nobody.
@@ -301,6 +302,7 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     typed = ''
     changed()
     sayTyped(text)
+    if (!offer || !same(text, offer.text)) noteLine(text)
     const to = offer && same(text, offer.text) ? offer.to : undefined
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
     const back = keysBack(s, prefilled?.from)

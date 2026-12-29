@@ -13,7 +13,8 @@ import { fmtInt } from '../../format'
 import { altCap } from '../../KeyCap'
 import { act } from '../../store'
 import { Badge } from '../chat/emotes'
-import { Words } from '../chat/Line'
+import { fillHeard } from '../chat/heard'
+import { Typed } from '../chat/Line'
 import './happening.css'
 
 /** He waves them off: the last anybody sees of his stream today. */
@@ -33,7 +34,7 @@ export function HappeningCard({ s }: { s: GameState }) {
   const raid = isRaider(scene.kind) ? scene.kind : null
   // Three of Gary's: it is one of them who asks.
   const sender = raid && (!ask || ask.from === RAIDS[raid].name) ? raid : null
-  if (!ask && !raid) return null
+  if ((!ask && !raid) || scene.kind === 'restart') return null // that one stands on the stream, with its buttons
   const cap = (i: number): string | null => {
     if (ask?.faces?.grin === ask?.choices[i]?.id && ask?.faces) return '='
     if (s.desk.focus === 'chat') return String(i + 1)
@@ -48,7 +49,7 @@ export function HappeningCard({ s }: { s: GameState }) {
           {sender && <em>{fmtInt(CHANNELS[sender].viewers)} viewers for you</em>}
         </small>
         <div className="sm-ask-text" data-nofit>
-          <Words text={sender ? RAIDS[sender].word : (ask?.text ?? '')} />
+          <Typed text={sender ? RAIDS[sender].word : (ask?.text ?? '')} />
         </div>
         {ask && (
           <ol className="sm-ask-replies">
@@ -61,7 +62,7 @@ export function HappeningCard({ s }: { s: GameState }) {
                   act({ type: 'happening/answer', id: ask.id, option: i })
                 }}
               >
-                <span>{c.say}</span>
+                <span>{fillHeard(c.say)}</span>
                 {cap(i) && <kbd className="sm-key">{cap(i)}</kbd>}
               </li>
             ))}

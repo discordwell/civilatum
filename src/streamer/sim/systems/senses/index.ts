@@ -6,6 +6,7 @@ import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { deadwatchReturning } from '../audience'
 import { autoPlaying, handPlaying } from '../gacha'
 import { openLine } from '../guests'
+import { computerOff } from '../happening/off'
 import { DEADWATCH, deadwatchStatus, endingNow } from '../deadwatch'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
@@ -244,7 +245,7 @@ export function handsOnGame(s: GameState): HandsGame | null {
 export function gameWaits(s: GameState): boolean {
   const { open, backAt } = s.senses.line
   const game = handsOnGame(s)
-  return (game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)) && (open !== null || s.clock.sec < backAt)
+  return (game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)) && (computerOff(s) || open !== null || s.clock.sec < backAt)
 }
 
 /** And chat takes it for a paused game, for no longer than any trip of the hands. */

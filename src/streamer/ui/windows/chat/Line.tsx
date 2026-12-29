@@ -109,7 +109,7 @@ export function Words({ text, at }: { text: string; at?: LineKey }) {
 }
 
 /** What Telly's viewers type: a stretch of ░ is snow, as wide as it is long. */
-function Snow({ text, at }: { text: string; at: LineKey }) {
+function Snow({ text, at }: { text: string; at?: LineKey }) {
   return (
     <>
       {text.split(/(░+)/).map((p, i) =>
@@ -118,6 +118,9 @@ function Snow({ text, at }: { text: string; at: LineKey }) {
     </>
   )
 }
+
+/** A message as it was typed, his own words in it and all. */
+export const Typed = ({ text, at }: { text: string; at?: LineKey }) => (text.includes('░') ? <Snow text={fillHeard(text)} at={at} /> : <Words text={fillHeard(text)} at={at} />)
 
 const ALERT_GEM: Record<ChatAlert['alert'], string> = {
   prime: '★',
@@ -178,7 +181,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
-      {line.text.includes('░') ? <Snow text={fillHeard(line.text)} at={at} /> : <Words text={fillHeard(line.text)} at={at} />}
+      <Typed text={line.text} at={at} />
     </div>
   )
 })

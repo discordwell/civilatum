@@ -29,6 +29,7 @@ export const HAPPENING = {
   // ---- what it is worth: next to nothing. It is there because it is funny ----
   comes: 2, // points of interest as it begins
   answered: 2, // and for whatever he says to it
+  circlePerSec: 0.9, // while they watch the circle turn: it holds chat, and a little more
   /** The viewers a raid brings arrive over this long. They are gone as fast as any (AUDIENCE.viewTauDown). */
   arriveSec: 5,
   /** Of them so many follow him: more if he spoke to them, and twice as many if they like what is on. */

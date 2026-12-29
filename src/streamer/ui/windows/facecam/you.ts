@@ -156,14 +156,16 @@ export interface FaceNow {
   /** Somebody asks while a game has the keys, and what T does about it. */
   asked: (Pick<Ask, 'id' | 'from' | 'hue' | 'text'> & { does: string }) | null
   /** The keys that mend a bored face; or in a game, what T does now: opens the line, for a name that waits too, or says at once what is due. */
-  hint: 'faces' | 'talk' | 'name' | 'ad' | 'guest' | null
+  hint: 'faces' | 'talk' | 'name' | 'ad' | 'guest' | 'here' | null
 }
 
 /** What stands beside the T over his face, in a game his hands are on. */
 function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
   if (s.senses.config.mic !== 'off' || !handsOnGame(s) || heldFor(s) > 0 || s.senses.line.open !== null) return null
   if (openLine(s)) return 'guest'
-  if (s.chat.ask || askedNow(s)) return null // the T stands beside the question
+  const here = askedNow(s)
+  if (here?.seen) return 'here'
+  if (s.chat.ask || here) return null // the T stands beside the question
   if (tDoes(s) === 'ad') return 'ad'
   if (s.lights.on) return null // its sign has a key
   if (s.chat.rainbow) return 'name'
@@ -173,7 +175,7 @@ function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
 function askedInPlay(s: GameState): FaceNow['asked'] {
   if (!handsOnGame(s) || openLine(s)) return null
   const here = askedNow(s)
-  if (here) return { id: here.id, from: here.from, hue: here.id, text: here.text, does: here.does }
+  if (here) return here.seen ? null : { id: here.id, from: here.from, hue: here.id, text: here.text, does: here.does }
   return s.chat.ask && { ...s.chat.ask, does: 'answers' }
 }
 

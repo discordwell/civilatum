@@ -37,7 +37,10 @@ function boot(): GameState {
   if (fixture) {
     const s = fixtureState(fixture, pickSeed())
     const happens = urlHappening()
-    if (happens) begin(s, happens)
+    if (happens) {
+      s.chat.log = [] // one the fixture's own day may have had
+      begin(s, happens)
+    }
     return s
   }
   if (!isDevSession()) {

@@ -40,6 +40,9 @@ export function oddWord(raw: readonly string[]): string | null {
   return words.length === 0 ? null : letters(words.reduce((a, b) => (b.length > a.length ? b : a)))
 }
 
+/** Every word of it may be said again, and one of them is odd. */
+export const oddLine = (raw: readonly string[]): boolean => raw.some(odd) && !raw.some((w) => NEVER_QUOTED.test(letters(w)))
+
 const QUESTION = /^(?:who|what|whats|why|how|when|where|which|should|can|could|do|does|did|is|are|am|will|would|have|has)$/
 const asks = (raw: readonly string[]): boolean => raw.at(-1)!.endsWith('?') || QUESTION.test(letters(raw[0]!))
 

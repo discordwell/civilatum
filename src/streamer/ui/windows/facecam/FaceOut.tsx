@@ -5,13 +5,14 @@ import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
+import { askedNow } from '../../../sim/systems/happening'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
-import { HUES, Words } from '../chat/Line'
+import { HUES, Typed } from '../chat/Line'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
 import { lineNow, tDoes } from '../../line'
@@ -20,12 +21,19 @@ import { useSayLine } from '../../say'
 import './facecam.css'
 
 /** The keys that help, at the foot of the bubble's place. T is an empty bubble that waits for his words. */
-function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
+function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
   if (!hint) return null
   if (hint === 'faces')
     return (
       <span className="sm-face-hint">
         <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+      </span>
+    )
+  if (hint === 'here')
+    return (
+      <span className="sm-face-hint" data-t="here">
+        <kbd className="sm-cap">T</kbd>
+        {does}
       </span>
     )
   if (hint === 'ad' || hint === 'guest')
@@ -81,7 +89,7 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
         <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
           {name}
         </b>{' '}
-        <Words text={text} at={{ seed: s.seed, id }} />
+        <Typed text={text} at={{ seed: s.seed, id }} />
       </span>
       {t && (
         <span className="sm-qa-t" data-t="answer">
@@ -139,7 +147,7 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   ) : (
     <>
       <FaceBubble now={now} />
-      <FaceHint hint={now.hint} />
+      <FaceHint hint={now.hint} does={askedNow(s)?.does} />
     </>
   )
   return (

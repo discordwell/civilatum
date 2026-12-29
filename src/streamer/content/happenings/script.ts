@@ -35,8 +35,9 @@ export type Item =
   /** What the stream shows of it changes. */
   | { readonly look: string }
   | { readonly seen: Partial<Record<Sees, readonly Item[]>> & { readonly else: readonly Item[] } }
-  /** From here he can answer; here nobody waits for it any more. */
-  | { readonly ask: 'opens' | 'closes' }
+  /** From here he can answer: for so many seconds, which run down before his eyes, or until the script has come to where it closes. */
+  | { readonly ask: 'opens'; readonly sec?: number; readonly asked?: Asked }
+  | { readonly ask: 'closes' }
   /** Between two exchanges. He speaks in the middle of one, and the rest of it is not said any more. */
   | { readonly beat: true }
 
@@ -60,6 +61,8 @@ export interface Asked {
   readonly ready: string
   /** What T does, beside it: 'say hello'. */
   readonly does: string
+  /** The question is on the stream already: over his head stands only the T. */
+  readonly seen?: true
   /** A face answers it too: a grin or a rage, by key or before the camera. */
   readonly faces?: { readonly grin: string; readonly rage: string }
 }

@@ -34,6 +34,7 @@ import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
+import { computerOff } from '../happening/off'
 import { handsOnGame } from '../senses'
 import { buildOf } from './needs'
 import { CHAT } from './tuning'
@@ -146,9 +147,13 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
+/** What the day has of its own (sim/systems/happening). */
+const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
+
 export function stageOf(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
+  if (computerOff(s)) return written(s)
   const { share } = s.audience
   const { rainbow } = s.chat
   if (rainbow && heldFor(s) === Infinity) {
@@ -184,7 +189,7 @@ export function stageOf(s: GameState): Stage | null {
     // Its game is off the stream: all chat has is his face.
     return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
-  if (s.happening.on) return { key: `happening:${s.happening.on.id}`, lines: [], first: [], vars: {}, loud: null, written: true }
+  if (s.happening.on) return written(s)
   const h = s.chat.hold
   if (!h || now >= h.until) {
     const won = s.gacha.bigWin

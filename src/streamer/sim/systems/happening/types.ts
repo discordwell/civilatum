@@ -7,6 +7,7 @@ export interface OpenAsk extends Asked {
   id: number
   at: number // clock sec
   talk: number // seconds a microphone without words has heard him since
+  until: number | null // it runs out at this second of the scene's `t`; null: when the script has come to where it closes
 }
 
 /** The one that is on. */
@@ -42,6 +43,8 @@ export interface HappeningState {
   order: HappeningId[] // those that have not been, the next first
   on: Scene | null
   been: Been[]
+  /** What he last misheard, and on which day: the clip is of something he said. */
+  quote: { day: number; text: string } | null
   /** Today's comes in the first free breath after this clock second; null: none today, or it has been. */
   due: number | null
   /** What chat still has to say of the last one, and the clock second from which. */

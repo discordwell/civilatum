@@ -40,7 +40,7 @@ export function worded(s: GameState, c: Cast, text: string): string {
   for (const [, part] of text.matchAll(/\{([rc]\d)\}/g)) nameOf(s, c, part!)
   const { said } = c
   const his = said === null ? { said: 'that', SAID: 'THAT' } : { said: `{said${said}}`, SAID: `{SAID${said}}` }
-  return fill(s, text, { ...c.who, ...his })
+  return fill(s, text, { ...c.who, ...his, clip: '{clip}', CLIP: '{CLIP}' })
 }
 
 export function types(s: GameState, c: Cast, who: Who, text: string): void {

@@ -55,7 +55,7 @@ import type { ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia } from './
 
 export { CHAT }
 export { alertLine, echo, fill, say } from './feed'
-export { oddWord } from './heard'
+export { oddLine, oddWord } from './heard'
 export { chatter } from './names'
 export { openAsk } from './asks'
 
