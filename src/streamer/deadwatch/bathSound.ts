@@ -66,6 +66,14 @@ export function createBathSound(from: From): { play(o: Out, t: number, events: r
             splash(o, t + 0.95, pan, 0.12 + 0.25 * near)
             break
           }
+          case 'duck': {
+            // Rubber, with a hole in it: in, and out again; and it lands.
+            const { pan, near } = from(s, e.at.x, e.at.z), loud = 0.2 + 0.35 * near
+            tone(o, { t: t + 0.03, f: 760, to: 1900, glide: 0.07, a: 0.004, d: 0.09, peak: loud, type: 'square', lp: 3400, pan, send: 0.5 })
+            tone(o, { t: t + 0.15, f: 1750, to: 620, glide: 0.16, a: 0.006, d: 0.2, peak: loud * 0.8, type: 'square', lp: 2600, pan, send: 0.6 })
+            splash(o, t + 0.84, pan, 0.12 + 0.2 * near)
+            break
+          }
           case 'whistle':
             whistle(o, t, 0.22)
             whistle(o, t + 0.4, 0.75)

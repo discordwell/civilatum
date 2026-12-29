@@ -59,6 +59,7 @@ const MOMENT: Record<MomentKind, Answer> = {
   noted: row(STREAM.officeFiled),
   whistle: row(STREAM.bathsWhistle),
   slip: row(STREAM.bathsSlip, 'death'),
+  duck: row(STREAM.bathsDuck),
   victory: row(STREAM.deadwatchVictory),
   defeat: row(STREAM.deadwatchDefeat, 'death'),
   // a playtest

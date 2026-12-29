@@ -95,7 +95,8 @@ export function EndingCard({ game, name, ending, receipt, face, onNewRun }: Endi
         <b>MADE LIVE</b> by <Name name={name}/>
       </div>
       <div className="ln-author">
-        {face ?? <YouFace cut at={still} mood="happy" voice={{ talk: 1 }}/>}
+        {/* In the left corner the bird sits on the other shoulder, or the frame cuts it. */}
+        {face ?? <YouFace cut left at={still} mood="happy" voice={{ talk: 1 }}/>}
       </div>
     </div>
     <div className="ln-words">
