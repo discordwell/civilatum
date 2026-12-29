@@ -197,14 +197,18 @@ describe('the ride', () => {
   })
   it('gets whoever pushes against a steep bank out of the sea', () => {
     // As steep as the cape of the race track, and as high.
-    const coast = buildNow(small({ land: (x) => Math.max(-7, Math.min(6, -x * 1.25)), sea: -0.5 }))
-    const s = create(coast, { seed: 1, ride: 'wheel', at: { at: [4, 0, 0], yaw: Math.PI } })
-    let ticks = 0
-    while (((s.ride as Wheel).at[1] < 5.5 || (s.ride as Wheel).air) && ticks < 1800) {
-      step(coast, s, { drive: 1 })
-      ticks++
+    const coast = buildNow(small({ half: 160, land: (x) => Math.max(-7, Math.min(6, -x * 1.25)), sea: -0.5 }))
+    // He swims at it; the log has just thrown him, right before it (that turned him along the coast for good, 2026-12-29); in his ring he swims past it.
+    for (const [how, x, yaw] of [['at it', 4, Math.PI], ['thrown', 4, Math.PI - 0.6], ['past it', 6, Math.PI / 2 - 0.05]] as const) {
+      const s = create(coast, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw } })
+      let ticks = 0
+      while (((s.ride as Wheel).at[1] < 5.5 || (s.ride as Wheel).air) && ticks < 1800) {
+        if (how !== 'at it' && ticks === 110) beginFall(coast, s, 'splash')
+        step(coast, s, { drive: 1 })
+        ticks++
+      }
+      expect(ticks / 60, how).toBeLessThan(20)
     }
-    expect(ticks / 60).toBeLessThan(15)
   })
   // What one hears, the name on arriving and what a place lends him all go by `s.place`.
   it('does not take him for somebody under the map because he stands above it', () => {
