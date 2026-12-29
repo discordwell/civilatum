@@ -6,7 +6,7 @@ import { groundAt, touching } from './ground'
 import { say } from './moments'
 import { newWheel } from './state'
 import { DT, clamp, wrap } from './tuning'
-import { about, along, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
+import { about, along, between, dot, hubHeight, leaning, mul, spun, times, tipped, toFrame, toQuat, unit, wheelFrame } from './turns'
 import { flowAt, waterAt } from './water'
 
 // Falling is the show. He and the cheese part: it rolls on alone, leans over in a bend of its own, falls and spins down like
@@ -107,8 +107,13 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
 
 function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
   const m = f.him
-  const lies = f.still !== LATER
-  if (lies) return
+  if (f.still !== LATER) {
+    // He lies as he fell, and then sits up, his face to the cheese.
+    if (s.tick < f.still + T.lies / DT) return
+    const to = f.thing.at
+    f.him = { ...m, q: between(m.q, toQuat(leaning(Math.atan2(m.at[2] - to[2], to[0] - m.at[0]), 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }
+    return
+  }
   let v: V3 = [m.v[0], m.v[1] - T.g * DT, m.v[2]]
   let at = at3(m.at, v, DT)
   let spin = m.w

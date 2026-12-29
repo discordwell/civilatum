@@ -21,7 +21,7 @@ function bare(y: (x: number, z: number) => number, floor: Floor = 'plate'): Worl
   const land: Land = { half, side, cell, y: Float32Array.from({ length: side * side }, (_, k) => y(at(k % side), at(Math.floor(k / side)))),
     floor: new Uint8Array(side * side).fill(floorNo(floor)), tint: new Float32Array(0), place: new Uint8Array(side * side), road: new Float32Array(side * side) }
   return { map: { id: 'bare', half, sea: null, places: [], start: { at: [0, 0, 0], yaw: 0 } } as unknown as World['map'], land, solid: solidOf(land, new Shell()),
-    blocks: [], copies: [], loose: [], actors: [], rails: [], airs: [], waters: [], hats: [], spots: {}, ways: {} }
+    blocks: [], copies: [], loose: [], actors: [], rails: [], airs: [], waters: [], hats: [], lenses: [], spots: {}, ways: {} }
 }
 const flat = bare(() => 0)
 interface Run { s: State; r: Wheel; go(ticks: number, key?: Input, until?: (r: Wheel) => boolean): number }

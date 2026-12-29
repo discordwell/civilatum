@@ -89,7 +89,7 @@ function laid(text: string, hand: Hand): Laid {
   const long = hand.long ?? 1
   const parts = text.split('\n')
   const size = (lines: readonly string[]) => {
-    const leading = lines.map((_, i): number => (i ? (TAILS.test(lines[i - 1]) ? 8.7 : 7.7) : 0))
+    const leading = lines.map((_, i): number => (i ? (TAILS.test(lines[i - 1]) ? 9.1 : 8.2) : 0))
     const top = TALL.test(lines[0]) ? 6 : 4.2, foot = TAILS.test(lines[lines.length - 1]) ? 1.7 : 0
     return { leading, top, w: Math.max(...lines.map(widthOf)) + 2 * FAT, h: (leading.reduce((a, b) => a + b, 0) + top + foot + 2 * FAT) * long }
   }
@@ -214,7 +214,7 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
       }
       return
     }
-    const turn = far ? 0.95 : l.high * Math.max(1, long * 0.6) > 0.8 ? 0.34 : 0.52
+    const turn = far ? 0.95 : l.high * Math.max(1, long * 0.6) > 0.8 ? 0.32 : 0.44
     letters.forEach((c, i) => {
       const g = glyph(c)
       const r = () => (dice(++n) * 2 - 1) * wobble
