@@ -12,7 +12,7 @@ export interface Press {
 }
 
 const DOWN_SEC = 0.17
-const SHAKES_SEC = 0.42
+const SHAKES_SEC = 0.55
 
 /** Where the key of a side stands: its middle, half its size, and an em of its letter. Over the machine's name, out of the way of his hands. */
 export function keyAt(g: Pick<Geo, 'face'>, side: Side): { x: number; y: number; w: number; h: number; em: number } {
