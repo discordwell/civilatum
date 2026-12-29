@@ -14,6 +14,10 @@ export interface GachaState {
   autoOwned: boolean // Claude Auto-Spin is bought
   /** Claude Auto-Spin's switch. It starts on, so it drops as soon as it is bought. */
   auto: boolean
+  /** The player's own bet, while Claude has gone down from it to save money; null while the bet is the player's. */
+  own: number | null
+  /** The player has raised the bet himself with too little money for it: Claude plays it nearly to the end. */
+  insists: boolean
   /** When the player last dropped a ball by hand this stream, at clock sec; null before the first. */
   handAt: number | null
   /** Today's last big win: it plays for BIG_WIN_SEC, and the next Legendary's waits until it has rested. */
@@ -35,6 +39,7 @@ export type GachaAction =
 export type GachaEvent =
   | { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
   | { type: 'gacha/bigBall'; lost: number } // a ball that is a show for this channel landed: what it lost, if anything
+  | { type: 'gacha/saves'; bet: number } // Claude has gone down to this bet, because the money is short
 
 export interface GachaTypes {
   slice: GachaState

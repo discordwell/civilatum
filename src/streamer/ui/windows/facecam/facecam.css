@@ -126,6 +126,17 @@ svg[data-cut] {
 .sm-qa-q .sm-cap {
   flex: none;
 }
+/* Nobody asked: a sponsor's line. */
+.sm-qa-ad {
+  padding: 6px 12px 7px;
+  border-radius: 12px;
+  color: var(--sm-ink);
+  background: var(--sm-hype-2);
+  font-size: var(--t14);
+  font-weight: 850;
+  line-height: 1.25;
+  animation: sm-face-says 160ms ease-out both;
+}
 /* Theirs pops in where the question was. */
 .sm-qa-q.back {
   animation: sm-qa-back 260ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
@@ -167,9 +178,25 @@ svg[data-cut] {
   padding: 6px 12px 7px;
   font-size: var(--t14);
 }
-/* Beside your face: over the ammunition of a match there and the pockets of the machine, and under the switches of a
-   terminal you type into. */
-.sm-qa.side {
+.sm-qa.low .sm-qa-ad {
+  margin: 0 7px 0 -4px;
+  padding: 1px 6px 2px;
+  border-radius: 6px;
+}
+/* A light's sign has the top of your whole face: what you say stands on your chest. */
+.sm-facecam:has(.sm-mood) .sm-face-top {
+  top: auto;
+  bottom: 5%;
+}
+.sm-facecam:has(.sm-mood) .sm-qa-a::after {
+  top: auto;
+  bottom: calc(100% - 1px);
+  border-width: 0 2px 14px 14px;
+  border-top-color: transparent;
+  border-bottom-color: #fff;
+}
+/* Beside your face: over the ammunition of a match there and the buttons of the machine. */
+:is(.sm-qa.side, .sm-face-beside) {
   position: absolute;
   bottom: calc(var(--face) * -0.5);
   right: 96%;
@@ -177,13 +204,25 @@ svg[data-cut] {
   width: 135%;
   max-width: none;
 }
-.sm-stream:has(.sm-part.focus .sm-term.over) .sm-qa.side {
-  bottom: calc(var(--face) * -0.89);
+.sm-face-beside {
+  display: grid;
+  gap: 6px;
 }
-.sm-you.left .sm-qa.side {
+.sm-face-beside .sm-face-says {
+  border-radius: 14px 14px 4px;
+}
+/* And over the three switches of a terminal while they are shown: that high they stand (terminal.css .tm-tools), or in a
+   small window as high as the prompt over your head lets it. */
+.sm-stream:has(.sm-part:is(.focus, :hover) .sm-term.over) :is(.sm-qa.side, .sm-face-beside) {
+  bottom: calc(clamp(var(--face) * 0.42, var(--t12) * 7.3 + 24px, var(--face) * 0.5) - var(--face) * 0.92);
+}
+.sm-you.left :is(.sm-qa.side, .sm-face-beside) {
   right: auto;
   left: 96%;
   justify-items: start;
+}
+.sm-you.left .sm-face-beside .sm-face-says {
+  border-radius: 14px 14px 14px 4px;
 }
 .sm-qa.side .sm-qa-a::after {
   top: 40%;

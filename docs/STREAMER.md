@@ -127,7 +127,8 @@ the 40,000 fans a channel starts with, the people who left come back to a stream
 (`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
 of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
 together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
-That climb leads to the critical audience, about 36,000 fans, where an ordinary stream's income pays for one terminal again.
+That climb leads to the critical audience, about 34,500 fans, where an ordinary stream's income pays for one terminal
+again.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -150,23 +151,25 @@ stages. They come out of how each source is worth more or less to chat:
 Each new build is also a first look. Chat has not seen it played, so its first playtest on stream is worth watching
 however early the build is, about as much as fresh code. The first look holds through the build's first lap and a
 half of playtesting on stream, then wears off over about a minute, and an early build's next playtests are worth
-little. A late build is worth more than its first look, so
+little. Its title is a first look too. A playtest just over goes on holding chat for half a minute, so there is time to
+type the fix. A late build is worth more than its first look, so
 late builds stay the best thing you can show. The bugs a playtest shows are moments chat reacts to.
 
 A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
 
 ### Chat's interest
 
-Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
-entertainment is what the stream shows times how you engage, five factors multiplied together:
+Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. Under 50 it falls
+slowly whatever is on: a minute from there to 0 (`AUDIENCE.fallMost`), time to stop and think, read a letter, or see why and
+do something about it. The entertainment is what the stream shows times how you engage, five factors multiplied together:
 
 - **Content.** Each source's share of the stream times what it is worth now. Gacha Gamblor is worth what a ball costs,
   for the channel that watches it: $20 is a show to two thousand fans and pocket change to a hundred thousand, and a
   show needs a crowd ("The two games" below). A still machine is worth less than nothing. Deadwatch is worth your skill
   and chat's excitement to see it back, and idle or autopilot play is worse than an empty stream. Just chatting, your face alone, is worth
   a little, the inbox less, and an empty stream nothing. Every game wears while it stays on stream and comes back off it.
-- **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
-  takes it to zero.
+- **Talk.** The share of the last few seconds you talked, up to a cap. A prompt being typed is half a talk: chat reads
+  along. Silence holds this factor at its floor and never takes it to zero.
 - **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
   "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
   neutral face held for a while before the camera reads bored, which costs, and so does long frustration. On keys the face
@@ -176,11 +179,11 @@ entertainment is what the stream shows times how you engage, five factors multip
   prompt aloud is one track, not two.
 
 While interest falls, sits on day 1's floor, or is stuck under 25, one line in the top bar says what holds it back
-most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
-a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
+most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
-aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls that are small for the channel ("Chat wants a bigger ball": the next
+aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, a build that drives itself while there is
+something in it to play ("Flip Lot plays itself"), nobody talking (while you type with no
+microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls the machine itself calls small ("Chat wants a bigger ball": the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
 of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
@@ -210,13 +213,17 @@ Gacha Gamblor.
 only lasts as long as you keep your audience's attention ..." A run starts with a balance, and it moves like this:
 
 - **In.** Subs and bits, a steady trickle that grows with viewers and, more slowly, with interest. Donations, which
-  grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
+  grow faster than interest, so a hyped chat is rich; with a guest on call chat tips half as much, for it watches the
+  guest. What a shout-out draws: gift subs, a donation, a raid, a hype
   train. Mail: Streamr payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
   Gamblor's payouts.
 - **Out.** Claude costs money for every second a terminal works. There are no tokens to buy ahead: xQc pays by the API.
   Fast is about twice as quick for more than twice the money. Gacha Gamblor's bets, Claude Auto-Spin once, and the link
   in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for Claude before money does. It is gone at midnight.
+- **The morning after.** Whoever wakes up with less than $15,000 finds a letter from Streamr with the rest
+  (`INBOX.advance`: "We can see your balance"), once in three days at most (`advanceDays`). It does not come after a dead
+  stream, nor to a channel under the critical audience: there Deadwatch is the way back.
 
 Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
 so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). One terminal at work costs
@@ -264,7 +271,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   game a still picture, the mail a closed envelope. Your own game's says how far the next build is, and once it is all built
   what is left to test; a new build has a place of its own, with its title on it, until you open it. With more things the
   games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a
-  letter; a terminal that asks beside it is a whole card. A tall window has room for more lines of places. On day 1 the
+  letter; a terminal that asks or crashes beside it is a whole card, and a crash
+  with only a square is a red ":(". A tall window has room for more lines of places. On day 1 the
   line that teaches has it, and after the lessons the stream, or the games while none is on it.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
@@ -308,14 +316,15 @@ over his head for everybody to see.
 
 The prompt line holds a suggested prompt in xQc's voice, which stays while its feature needs work. You type it letter by
 letter, or, set so on the pause card, any keys fill it; the run's first prompt takes any key either way. It goes from white
-to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. \ swaps a short prompt for a longer
-one while the line is empty; a long one also makes fewer wrong turns. The switches (**Fast**, **PAUSE IT**, another
-terminal) stand under the line while it has the keys, and come with the pointer otherwise. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face they take the
-terminal whole, over your head:
+to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. Why Enter did nothing stands right
+over the line. The switches (**Fast**, **PAUSE IT**, another terminal, with what one costs a second) stand under it while it
+has the keys, on a third of the stream at its foot beside your face, and come with the pointer otherwise; the line does not
+move for them. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
+they take the terminal whole, over your head:
 
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
-  and its Enter are dropped until you pause typing, and the foot says "Too late".
+  and its Enter are dropped until you pause typing, and the line over it says "Too late".
 - **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
   command can blow up the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
@@ -415,7 +424,10 @@ crowd", "fine", "BIG", "overkill"), and the edge under it lights up with it. (us
 loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade
 that makes Claude auto-spin for you.") is a button on the machine once you can afford it: a click buys it, or A pressed
 twice, and then A switches it on and off. Claude climbs up out of it, takes the lever and tips his hat (`gacha/lever.ts`;
-a big win goes first), and drops balls for you, worth less to chat than your own hand, and stops when money runs low.
+a big win goes first), and drops balls for you, worth less to chat than your own hand. When the money gets short he
+takes a
+smaller ball, says so ("Claude's pick") and goes back to your bet when there is enough again; [ and ] overrule him, and a
+sponsor's bet he keeps. With hardly any money he stops.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -560,11 +572,11 @@ than the stream: the sum it names is its written sum times the stream's viewers 
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
 stream of 12,000 viewers is paid an eleventh of the written sum, one of 50,000 about three quarters, and one of
 370,000 fifteen times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
-read: a click anywhere on the deal's line starts it, and you say the sponsor's line on stream once, smiling if the
-deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or
-T in a game). Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line
-takes to show, never more than 5 s. Others want a game kept on the stream for a stretch, or kept off it until
-midnight. The deal has a line at the foot of chat, with the game's share of the stream, and while that is short, the
+read: the sponsor's line said on stream once. One press says all of it, under the sign "#ad": T while a game has your keys,
+once nobody asks you anything, Enter in the empty Say box, or a click on the deal, which names the key. Typed into the
+Say box as shown, the line is the read too, and with a microphone on, a click begins it and you say it. One deal wants it
+read smiling: the read waits for the smile (=, or your own), T is ordinary talk till then, and only a smile that goes out in
+the middle of it costs the pay. Others want a game kept on the stream for a stretch, or kept off it until midnight. The deal has a line at the foot of chat, with the game's share of the stream, and while that is short, the
 keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
@@ -589,7 +601,8 @@ down with Alt+N, from any window, or answer it in the inbox. It has its own shor
 run out drops the meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for
 like half a day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room.
 Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
-price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
+price, every prompt lands at more than full strength (`AGENTS.guestPower`), and interest jumps. Their lines want
+answers: say their name or a
 word of the line, send the Say box's reply to them, press T while a game has your keys or 1, 2 or 3 while chat has them, or
 click a reply on their card in chat's tray; a viewer's question stands back meanwhile. The reply the keys send wears its key. A misheard one pays as the others do, and gets a look from them. A line
 left on read cuts the call short. When they go, what they
@@ -954,7 +967,11 @@ command line, for that run only:
 npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,best AGENTS.costPerSec=80
 ```
 
-`docs/BALANCE.md`, section "Streamer Mode", has the runs' results, the profiles and how to run both scripts.
+`scripts/balance/streamer-middle.ts` measures the middle of a run: what an ordinary day leaves for tomorrow, what a
+guest's
+visit brings against the same stretch without them, what Claude Auto-Spin loses, and how long chat is nearly gone.
+
+`docs/BALANCE.md`, section "Streamer Mode", says how money and interest work, and has the runs' results.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
 their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`

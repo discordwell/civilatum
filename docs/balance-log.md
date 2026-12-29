@@ -44,6 +44,75 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: a beginner who has found the thunk is on the rail at once. Nothing for who jumps off the beat.
 - **Measured** (`roll.check.ts`, 60 seeds, median and falls, full): beginner 79 s and 4.2 (before 79 and 4.2), average 64 s and 1.0 (64 and 1.1), the
   autopilot 73 s and 2.4 (74 and 2.2), a drop or the well in 37 of its 100 climbs (45).
+
+## 2026-12-28: Streamer Mode, the middle of a run: money for tomorrow, and nobody leaves in ten seconds
+
+- **What**: under 50 interest falls at most 0.7 a second, whatever is on (`AUDIENCE.fallMost`, `fine`): a minute from 40 to 0. It fell
+  with a lag of 12 s, at any height, and only day 2 and the end of a guest's visit had a slower one (`easeSlow`, `easeSec`, gone).
+  Claude Auto-Spin takes a smaller ball when the money pays fewer than 40 of yours (`GACHA.autoLow`; 10 if you raised it
+  yourself, `autoLast`) and yours again from `showBalls` 60; a sponsor's bet he keeps. A prompt being typed is half a talk
+  (`SENSES.typedTalk` 0.5, `typedGapSec` 1; it was silence). A playtest just over holds chat for 30 s, less and less
+  (`AUDIENCE.gameAfterSec`), and a new build's title is worth a first look. Subs `MONEY.subPer1k` 1.7 -> 1.55 and `subPower`
+  0.75 -> 0.65, tips `donoPer50k` 0.575 -> 0.53 and `donoPower` 2.25 -> 1.8: a stream at interest 50 is paid 7% more, one at 90
+  5% less. With a guest on call chat tips half (`guestTips`), code is worth 2.2 (`guestsCode`, 2.6) and a tenth more viewers watch
+  (`guestsLift`, a fifth). A morning with under $15,000 brings a letter from Streamr with the rest, every third day at most
+  (`INBOX.advance`, `advanceDays`). The long prompt is gone (`AGENTS.rambleTurn`, `rambleChars`, `rambleBonus`; what a guest does
+  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`). The top bar wants
+  a bigger ball only where the machine calls yours small; it did at "fine" too. T says all of a sponsor's line at once, and a read
+  that wants a smile waits for it: with an ordinary face T began it and lost its pay.
+- **Why**: days 2 to 9 played by hand (`units/money.md`). Day 3 lost $29,700 at the machine, nearly all of it Auto at $500 a ball
+  while prompts were typed; days 4 and 5 closed at $11,300 and $1,800. Every prompt of 50 letters took 15 to 25 points of
+  interest, and the fix typed after a playtest 20 to 27. A guest's half day brought two to four times the same half day alone.
+  Nobody asked for the long prompt: 20 s for a quarter more work, where a second short one is a whole job. And a pause emptied the
+  room: a letter read beside the machine took interest from 40 to 0 in 12 s.
+- **Expect**: whoever stops to think sees it fall, reads why and mends it. Beginners earn most of the difference. Guests are still
+  the best half day there is, for the work and not for the tips.
+- **Measured**: from 40, on keys, silent (`streamer-still.ts`):
+
+  | On the stream | 5 s | 10 s | 15 s | 20 s | 30 s | 45 s | 0 after |
+  |---|---|---|---|---|---|---|---|
+  | nothing touched: code and his own game | 39 | 36 | 32 | 29 | 22 | 11 | never |
+  | the machine, no ball; with a letter open the same | 36 | 33 | 29 | 26 | 19 | 7 | 55 s |
+  | the machine, a ball every 8 s | 37 | 33 | 30 | 26 | 19 | 10 | 88 s |
+  | four balls and then none | 43 | 40 | 37 | 33 | 26 | 15 | 65 s |
+  | Deadwatch, nobody at it | 40 | 36 | 33 | 29 | 22 | 11 | 59 s |
+  | his own game, driving itself | 36 | 33 | 29 | 26 | 19 | 9 | never |
+
+  The day each publishes and what a day brings, before (3340acfce, the climb and all) and after (`streamer-middle.ts`, seeds 1 to 6):
+
+  | Player | Day before | Now | Ordinary day before | Now | Guest's day before | Now |
+  |---|---|---|---|---|---|---|
+  | best | 5.7 | 6.0 | $198k | $199k | $201k | $164k |
+  | expert | 6.3 | 6.7 | $140k | $160k | $167k | $159k |
+  | personBest | 7.8 | 8.0 | $102k | $119k | $168k | $139k |
+  | keys | 8.3 | 8.0 | $114k | $111k | $115k | $104k |
+  | average | 9.0 | 8.5 | $139k | $116k | $108k | $83k |
+  | person | 8.7 | 8.7 | $93k | $89k | $129k | $105k |
+  | reader, who does what the line says | 8.7 | 8.5 | $105k | $119k | $148k | $133k |
+  | weak | 8.8 | 9.0 | $53k | $55k | $58k | $53k |
+  | beginner who reads the line | 11.2 | 10.5 | $37k | $61k | $71k | $73k |
+  | beginner | 12.0 | 10.8 | $25k | $53k | $50k | $57k |
+  | brute | 11.3 | 11.7 | $113k | $113k | $133k | $104k |
+
+  - A guest's visit against the same three minutes alone, all seeds together: person 2.0 -> 1.6 times, reader 2.8 -> 1.8, beginner
+    who reads 2.4 -> 1.5, beginner 3.4 -> 2.0. A single visit is over 2 when the three minutes alone went badly.
+  - Ordinary days that closed under $15,000: reader 4 of 21 -> 1 of 21, person 1 of 20 -> 1 of 21, beginner 6 of 31 -> none.
+  - The longest stretch under interest 25 of a beginner who does what the line says: 49 s -> 3 s. One line was missing: a Deadwatch
+    match nobody had played yet, on stream while he typed, ran to 0 without a word. The top bar says it now.
+  - One thing only: Auto-Spin and one prompt 11.0 -> 11.2 days, chat alone 10.2 -> 9.3, both after everybody who mixes. Deadwatch
+    alone, with the hands of `personMix`, now publishes as soon as the mix: 8.8 -> 7.5 days against 7.8 -> 7.9 (24 seeds each), and
+    with all their money burned 7.4 against 7.6. It earns $64,000 a day against $102,000. Its streams used to die under a typed
+    prompt; now the hands decide the day and not the money. A faster wear of Deadwatch (`deadwatchWearSec` 160, `deadwatchFloor`
+    0.35) and a fifth less pay moved nothing.
+
+  By hand: ordinary days 3 and 5 on the old numbers brought $48,200 and $40,600 and closed at $15,000 and $1,800, the guest's day 4
+  $60,100 and closed at $11,300. An ordinary day 7 begun with $15,000 and three terminals, no guest, no Auto-Spin: before the slow
+  fall $61,300 in and $24,496 left, at interest 40 to 75. With it, played lazily (hardly a word for the first 75 seconds, one test,
+  six letters): $48,000 in, $48,300 to Claude, $13,115 left; interest 26 at its worst and 58 at its best. A prompt typed while
+  Deadwatch stood on the stream took 59 to 57; on the first numbers one like it took 42 to 19.
+- **Tried and dropped**: the same slow fall at every height: what answers and wins add piled up, and everybody was paid a third more
+  (person $124k, reader $151k, chat alone $122k). `subPower` 0.6 with `donoPower` 1.6 paid a lukewarm stream a fifth more. The letter
+  every broke morning was a wage for burning it all.
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap
@@ -163,7 +232,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured**: `streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each run publishes, with the climb of the
   entry below in it, and in brackets that entry's: best 5 5 5 (6 5 6), expert 6 6 7 (6 7 6), keys 8 8 8 (8 8 8), person 8 8 8
   (9 8 9), brute 10 11 11 (11 12 11), weak 10 10 9 (11 11 11).
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the best change of the batch. T in the middle of a wave, and chat quoting it
+  back, was the joke of every day. By day 5 the questions of Deadwatch came round again.
 
 ## 2026-12-28: Big Cheese, the check of the climb put right
 
@@ -183,7 +253,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   about 4 s, so four of them do not make 120 s out of 67. A run (`streamer-season.ts 3 ... 40`, the day each publishes, seeds 1
   to 3): best 5 5 5, expert 7 7 7, keys 8 8 8, person 8 9 8, brute 12 11 11, weak 11 11 10: within a day of the entry on a
   guest's arrival below.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) one fall a climb, a few metres each time, and none of them annoyed.
 
 ## 2026-12-28: Streamer Mode, the mouse gets its three courses, and climbs take longer
 
@@ -210,7 +280,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   With the bots' old rule (the whole cap must fit into what is left of the stream) a person published a day or two later, 10, 9, 10:
   with 240 s the first two minutes of a stream were the only ones to start in. A player has no such rule: the Roblox window
   says that the stream ends before the cap, and starts the test all the same.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the test course took 30 s, the beta 55 s, the whole Heap about 100 s of a
+  stream, with one fall each. Interest held 60 to 70 through all three.
 
 ## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself
 
@@ -235,7 +306,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
   11 11 11. Before the light on the last feature, which comes after the last thing that takes time.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) the titles and stamps are what a day is remembered by. The title itself cost
+  interest, 70 to 55 in four seconds: mended above.
 
 ## 2026-12-28: Streamer Mode, day 1 never works against you, and a face on keys that stays awake
 
@@ -252,7 +324,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best
   5 5 5 -> 5 5 5, expert 6 7 6 -> 6 6 7, keys 8 8 8 -> 9 8 8, person 9 8 8 -> 10 10 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
   11 10 9. Over seeds 1 to 8 the person is out on day 8.6 on the mean, from 8.3, and keys on 8.1, from 8.0. Why, nobody has looked.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) day 1 closed with $62,900 and every lesson learned.
 
 ## 2026-12-28: Streamer Mode, fewer cards in chat, and sentences that stay
 
@@ -267,7 +339,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 6 6
   5 -> 5 6 6, expert 7 6 6 -> 6 6 6, keys 7 8 8 -> 8 8 8, person 9 9 8 -> 9 9 8, brute 11 11 12 -> 11 11 11, weak 11 11 11
   -> 11 11 11.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) all of it could be read.
 
 ## 2026-12-28: Streamer Mode, a chat that can be read
 
@@ -282,7 +354,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   longer draws from the game's dice.
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
   6 6 5, expert 6 6 7 -> 7 6 6, keys 8 8 8 -> 7 8 8, person 8 8 9 -> 9 9 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> the same.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) every line could be read; the ones about a misheard answer were too many
+  (above).
 
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
 
@@ -293,7 +366,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for the pace.
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 9 8 8, brute 11 12 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) true to the end of nine days, but for one crash text seen twice.
 
 ## 2026-12-28: Streamer Mode, chat judges you fairly
 
@@ -314,7 +387,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   from guest to guest, so he gains most; over seeds 1 to 8 he is out on day 10.6 on the mean, from 11.0.
   In one game with the four branches below (`3 ... 40`): best 5 6 5, expert 6 6 6, keys 8 8 8, person 8 9 8, brute 11 11 11, weak
   11 11 11, each within a day of what they were there.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) nothing unfair seen in seven days of Deadwatch, but for "Chat is tired of
+  Deadwatch" beside "Chat misses it": mended.
 
 ## 2026-12-28: Streamer Mode, every letter you answer does something
 
@@ -328,7 +402,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 12 12 11, weak 11 11 11 -> 10 11 11.
   Of 108 letters in 27 days of `person`, notices, bills and spam were 25 in 100 before and are 12.
-- **What happened**:
+- **What happened**: (pass at b1ce46bc, by hand) eight letters a day are more than a player opens; four to eight were left each
+  night. The money in them saved a broke day 5.
 
 ## 2026-12-28: Streamer Mode, the four branches in one game
 
