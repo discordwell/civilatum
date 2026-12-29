@@ -10,6 +10,7 @@ import { pole } from '../../places/exit/wires'
 import { say } from '../../ride'
 import { caravan, mrHenderson, mrsHenderson } from '../../things'
 import type { Actor, Body, State } from '../../types'
+import { goOf } from './drive'
 import { roundOf } from './goods'
 import type { Trip } from './state'
 import { STOP } from './desert'
@@ -28,8 +29,10 @@ const lies = (way: number, off: number, up = 0): Frame => {
 const MEETS = [215, STOP + 112, FROM.nothing + 128] as const
 /** How fast they go, m/s: before the hairpins there is a view. */
 const SPEEDS = [9, 2, 9] as const
+/** Whoever runs into them from behind shoves them along: for so many ticks they go this much faster than he does, and nobody sticks to a caravan. */
+const SHOVED = { ticks: 80, more: 4, least: 12 }
 const LANE = 2.7
-interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number }
+interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number; /** How fast they are shoved, and until when. */ shoved?: { v: number; till: number } }
 const car = piece((s, f) => boxCar(s, f))
 const van = piece((s, f) => caravan.pose(s, f))
 
@@ -43,7 +46,8 @@ export const hendersons: Actor<Holiday> = {
     // In the later rounds they come the other way.
     me.sense = roundOf(r.level).against ? -1 : 1
     // While one stands at the filling station they do not get any farther either.
-    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? SPEEDS[Math.min(2, me.run)]! * me.sense : 0) - me.v) * 0.03
+    const goes = me.shoved && s.tick < me.shoved.till ? me.shoved.v : SPEEDS[Math.min(2, me.run)]! * me.sense
+    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? goes : 0) - me.v) * (goes > me.v ? 0.12 : 0.03)
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
@@ -69,6 +73,11 @@ export const hendersons: Actor<Holiday> = {
       out.push({ shape: 'box', f, half, floor: 'metal', v })
     }
     return out
+  },
+  hit(me, _i, _hard, s) {
+    const r = trip(s)
+    if (!r || me.sense < 0 || me.way < r.way + 4) return
+    me.shoved = { v: Math.max(SHOVED.least, goOf(s) + SHOVED.more), till: s.tick + SHOVED.ticks }
   },
   heard(me, s) {
     if (me.run > 2 || me.eaten || Math.abs(me.way - (trip(s)?.way ?? 0)) > 40) return

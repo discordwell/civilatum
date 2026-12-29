@@ -16,12 +16,16 @@ import { goOf, setGo } from './drive'
 import { sense } from './odd'
 import { runt } from './home'
 import type { Trip } from './state'
+import { lasts } from './talk'
 import { ROOF, wholeCheese } from './wagon'
 import { at as wayAt, beside, GAP, LONG } from './way'
 
-/** Here it stops; in seconds from then on: the doors, the last thing down, what they say, the postcard, he at the boot, black. */
+/** Here it stops; in seconds from then on: the doors, the last thing down, what they say, and when the last word has been read the postcard; then he at
+ * the boot, until it is black. */
 export const STOPS = LONG - 27
-export const END = { doors: 0.15, cut: 0.95, out: 0.5, each: 0.14, sits: 3.3, says: 3.7, card: 8.7, boot: 11, pulls: 11.5, plop: 12.6, rolls: 13, paw: 13.55, looks: 14, you: 14.9, opens: 15.35, black: 16, over: 16.5 }
+const SAYS = 3.3, CARD = SAYS + lasts('it') + 0.35, BOOT = CARD + 2.3
+export const END = { doors: 0.15, cut: 0.95, out: 0.5, each: 0.14, sits: 3.3, says: SAYS, card: CARD, boot: BOOT, pulls: BOOT + 0.5, plop: BOOT + 1.6, rolls: BOOT + 2, paw: BOOT + 2.55, looks: BOOT + 3, you: BOOT + 3.9,
+  opens: BOOT + 4.35, black: BOOT + 5, over: BOOT + 5.5 }
 
 /** From the landing on nobody steers any more: it rolls out by itself. True once it stands. */
 export function rollOut(r: Trip, s: State): boolean {
@@ -142,33 +146,35 @@ function fire(s: Sink, f: Frame, tick: number) {
   }
 }
 
+/** Where they come into the picture of the camp, at its edges, in the measure of `stage`. */
+const WINGS = { mom: [10, -8.5], kid: [9, -8], grandma: [13.5, 9], dog: [14.5, 10], dad: [12.5, 9.5] } as const
+/** Out of the car, number `i` of them, and running; the picture changes, and they come in from its edges: from the car they would run through whoever
+ * looks on. Where he is and how far he has sat down; null: still in the car. */
+function comes(c: Frame, who: keyof typeof ROW, i: number, t: number): { f: Frame; runs: boolean; sits: number } | null {
+  const out = t - END.doors - 0.12 - i * 0.09, side = i % 2 ? 1 : -1
+  if (t < END.cut) return out < 0 ? null : { f: { ...c, o: atIn(c, [(i < 1 || i > 3 ? 1.2 : -0.7) + out * 6, 0, 3 * side]) }, runs: true, sits: 0 }
+  const after = t - END.cut - i * 0.12, u = ease(clamp(after / 1.6)), [fore, off, to] = ROW[who], [x, z] = WINGS[who]
+  const g = stage(fore, off, Math.PI - to), from = stage(x, z, 0).o
+  const o: V3 = [mix(from[0], g.o[0], u), mix(from[1], g.o[1], u), mix(from[2], g.o[2], u)], runs = u < 0.98
+  return { f: runs ? turned(o, Math.atan2(from[2] - g.o[2], g.o[0] - from[0])) : { ...g, o }, runs, sits: ease(clamp((after - 1.5) / 0.35)) }
+}
 /** They hop out of the car and sit down in a row. Nobody says that the TV is not plugged in. */
 export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string) => number) {
   const c = frameOf(st.ride as Car), { tick } = st
   const tv = kept(r).includes('tv')
-  const FOLK = { mom, kid, grandma, dog } as const
-  Object.entries(FOLK).forEach(([who, draw], i) => {
-    const [fore, off, to] = ROW[who as keyof typeof ROW], g = stage(fore, off, Math.PI - to), a = END.doors + 0.25 + i * 0.22
-    const u = ease(clamp((t - a) / 2)), sits = ease(clamp((t - a - 1.85) / 0.4))
-    const door = atIn(c, [i < 1 ? 1.2 : -0.7, 0, i % 2 ? 3 : -3])
-    const o: V3 = [mix(door[0], g.o[0], u), mix(door[1], g.o[1], u), mix(door[2], g.o[2], u)]
-    const going = u > 0.02 && u < 0.98
-    const yaw = going ? Math.atan2(door[2] - g.o[2], g.o[0] - door[0]) : 0
-    const f = going ? turned(o, yaw) : { ...g, o }
-    if (t < a) return
+  Object.entries({ mom, kid, grandma, dog } as const).forEach(([who, draw], i) => {
+    const is = comes(c, who as keyof typeof ROW, i, t)
+    if (!is) return
     // Mom looks at the kid, the kid at Mom, and then all at the TV.
     const look = t > END.says && t < END.says + 3 ? { mom: -0.7, kid: 0.6, grandma: 0.5, dog: 0.3 }[who]! * Math.max(0, Math.sin((t - END.says) * 1.4)) : Math.sin(tick / 60 + i) * 0.06
-    draw(s, f, { run: going ? 1 : 0, step: t * 2.9, sit: sits, look, talk: talks(who), wave: 0, point: 0, ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
+    draw(s, is.f, { run: is.runs ? 1 : 0, step: t * 2.9, sit: is.sits, look, talk: talks(who), wave: 0, point: 0, ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
   })
   // Dad, a head shorter.
-  if (t > END.boot) return
-  const a = END.doors + 0.5, u = ease(clamp((t - a) / 2.2)), from = atIn(c, [1.2, 0, 3]), g = stage(ROW.dad[0], ROW.dad[1], Math.PI - ROW.dad[2])
-  if (t < a) return
-  const o: V3 = [mix(from[0], g.o[0], u), mix(from[1], g.o[1], u) + Math.abs(Math.sin(t * 14)) * 0.18 * Number(u < 0.98), mix(from[2], g.o[2], u)]
-  const f = u < 0.98 ? turned(o, Math.atan2(from[2] - g.o[2], g.o[0] - from[0])) : { ...g, o }
+  const dad = t > END.boot ? null : comes(c, 'dad', 4, t)
+  if (!dad) return
   const sits: Pose = { ...standing(), yaw: 0, hips: 0, turn: 0.1 * Math.sin(tick / 80), up: 0.42, coil: 0.15, feet: pair(0.55, 0.1, 0.24), toes: [0.9, 0.9], hands: pair(0.45, -0.1, 0.36), ears: tv ? 0.2 : -0.2, curl: 1, wag: 0.2 }
   const walks: Pose = { ...standing(), yaw: 0, hips: 0, feet: [[0.3 * Math.sin(t * 20), 0.12, -0.2], [-0.3 * Math.sin(t * 20), 0.12, 0.2]], ears: -0.4, curl: 0.6, wag: 0.8 }
-  mouse(s, st, f, u < 0.98 ? walks : sits, 1)
+  mouse(s, st, dad.runs ? { ...dad.f, o: add(dad.f.o, [0, 1, 0], Math.abs(Math.sin(t * 14)) * 0.18) } : dad.f, dad.runs ? walks : sits, 1)
 }
 
 /** He, alone, and the cheese: its radius, where it is, and what he does. */

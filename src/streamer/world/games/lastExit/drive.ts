@@ -11,7 +11,8 @@ import { danger, jolt, middle, stepTower, tall } from './tower'
 import { ROOF } from './wagon'
 import { sense } from './odd'
 import { roadOf, roundOf } from './goods'
-import { along, FROM } from './way'
+import { roomAt } from './road'
+import { along, FROM, LONG } from './way'
 
 const DT = 1 / 60
 const CHORD = [-15, -12, -8, -5, 0, 4, 7, 12, 16]
@@ -111,8 +112,20 @@ export function where(r: Trip, s: State) {
   c.vy = clamp(c.vy, -70, 66)
 }
 
+/** How far its nose and its wheels stick out from its middle, how fast a rail turns it, radians a second, and how many seconds before it is there. */
+const LED = { nose: 3.95, wide: 1.6, turns: 4, soon: 0.1 }
+/** Along a rail: it takes the nose round, so that whoever holds W and steers too late slides along it and goes on. */
+function led(r: Trip, s: State) {
+  const c = s.ride as Car, k = sense(s), room = roomAt(r.chase ? LONG - r.way : r.way)
+  if (!room || c.air > 6 || s.input.drive * k <= 0) return
+  const side = Math.sign(r.off) || 1, out = wrap(roadOf(r).at(r.way + 2).yaw - (k < 0 ? c.yaw + Math.PI : c.yaw)) * side
+  if (out < 0.02 || out > 2.2 || Math.abs(r.off) + Math.sin(out) * (LED.nose + Math.max(0, goOf(s)) * LED.soon) + Math.cos(out) * LED.wide < room - 0.15) return
+  c.yaw = wrap(c.yaw + side * Math.min(out, LED.turns * DT))
+}
+
 export function stepDrive(r: Trip, s: State, w: World) {
   where(r, s)
+  led(r, s)
   stepLoad(r, s)
   chased(r, s)
   stepDropped(r, w, s.tick)
@@ -125,14 +138,16 @@ export function unstick(r: Trip, s: State) {
   r.idle = Math.abs(c.v) < 9 && !s.input.drive ? r.idle + 1 : 0
   if (s.tick % 30 === 0) {
     const moved = Math.hypot(c.at[0] - r.seen[0], c.at[2] - r.seen[1])
-    r.stuck = Math.abs(r.off) > 17 || (moved < 1.2 && Math.abs(r.off) > 5.5) || (moved < 1.2 && (r.storm.mood === 'pushes' || !!s.input.drive)) ? r.stuck + 1 : 0
+    r.stuck = Math.abs(r.off) > (roomAt(r.chase ? LONG - r.way : r.way) ?? 16) + 1 || (moved < 1.2 && Math.abs(r.off) > 5.5) || (moved < 1.2 && (r.storm.mood === 'pushes' || !!s.input.drive)) ? r.stuck + 1 : 0
     r.seen = [c.at[0], c.at[2]]
     if (r.stuck > 3) heave(r, s)
   }
 }
 
 function heave(r: Trip, s: State) {
-  const { at, beside } = roadOf(r), c = s.ride as Car, to = beside(r.way + 9, 0, 0.4), far = Math.hypot(to[0] - c.at[0], to[2] - c.at[2]), t = 1.1 + far / 45
+  const { at, beside } = roadOf(r), c = s.ride as Car, to = beside(r.way + 9, 0, 0.4), far = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
+  // High enough to come over a rail.
+  const t = (roomAt(r.chase ? LONG - r.way : r.way) ? 1.5 : 1.1) + far / 45
   r.stuck = 0
   // From too far away nobody can throw a car: it comes down out of the sky.
   if (far > 45) {
