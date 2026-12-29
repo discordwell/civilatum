@@ -113,7 +113,8 @@ export function title(site: Site, words: string | readonly string[], kind: Title
       front = size * 0.6
       return
     }
-    const kinds = chars.map((c, i) => (c === ' ' ? null : letter(c, kind === 'cheese' ? (row < rows.length - 1 ? 'milk' : 'cheese') : kind === 'cases' ? 'case' : kind === 'hop' ? 'jelly' : kind, high, seed + row * 20 + i)))
+    const material = kind === 'cheese' && row < rows.length - 1 ? 'milk' : kind === 'cases' ? 'case' : kind === 'hop' ? 'jelly' : kind
+    const kinds = chars.map((c, i) => (c === ' ' ? null : letter(c, material, high, seed + row * 20 + i)))
     const gap = high * (kind === 'card' ? 0.02 : kind === 'cases' ? 0.05 : kind === 'hop' ? 0.12 : 0.09)
     const wide = kinds.reduce((w, k) => w + (k ? k.half[2] * 2 : high * 0.42) + gap, -gap)
     let u = -wide / 2

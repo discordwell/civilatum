@@ -55,7 +55,10 @@ const readers: Actor<{ since: number }> = {
       // Half turned to the wall, half to whoever comes.
       const to = Math.atan2(-(s.ride.at[2] - o[2]), s.ride.at[0] - o[0]), yaw = i < 2 ? 0.5 : Math.PI - 0.5
       const t = me.since / 60 + i * 1.7, look = Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw))
-      DRAW[i](sink, turned(o, yaw), { talk: Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.3)), look: Math.max(-1.1, Math.min(1.1, look * (Math.sin(t * 0.8) > -0.3 ? 1 : 0))), point: i === 1 ? Math.max(0, Math.sin(t * 0.9)) : 0 })
+      DRAW[i](sink, turned(o, yaw), {
+        talk: Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.3)), point: i === 1 ? Math.max(0, Math.sin(t * 0.9)) : 0,
+        look: Math.sin(t * 0.8) > -0.3 ? Math.max(-1.1, Math.min(1.1, look)) : 0,
+      })
     })
   },
 }

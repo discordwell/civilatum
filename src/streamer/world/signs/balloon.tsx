@@ -7,10 +7,11 @@ function squiggle(kind: Mumble, n: number, h: number): { d: string; w: number } 
   if (kind === 'dot') return { d: `M${h * 0.4} 0h.01`, w: h }
   const w = h * 0.42 * (n + 1.2)
   const steps = Math.max(2, Math.round(kind === 'waves' ? n * 0.55 : n * 0.9)), d = w / steps
-  if (kind === 'zigzag') return { d: 'M0 0' + Array.from({ length: steps }, (_, i) => `L${(i * d + d / 2).toFixed(1)} ${(i % 2 ? 0.3 : -0.5) * h}L${((i + 1) * d).toFixed(1)} ${(i % 2 ? -0.1 : 0.34) * h}`).join(''), w }
-  if (kind === 'waves') return { d: 'M0 0' + Array.from({ length: steps }, (_, i) => `q${d / 2} ${(i % 2 ? 0.95 : -0.95) * h} ${d} 0`).join(''), w }
-  if (kind === 'knocks') return { d: Array.from({ length: steps }, (_, i) => `M${(i * d + d * 0.2).toFixed(1)} ${(i % 2 ? -0.3 : -0.45) * h}v${(i % 2 ? 0.6 : 0.9) * h}`).join(''), w }
-  return { d: 'M0 .1' + Array.from({ length: steps }, () => `c${d * 1.3} ${h * 0.5} ${d * 1.15} ${-h * 1.15} ${d * 0.45} ${-h * 0.55}s${d * 0.1} ${h * 0.55} ${d * 0.55} ${h * 0.55}`).join(''), w }
+  const each = (one: (x: number, odd: number) => string) => Array.from({ length: steps }, (_, i) => one(i * d, i % 2)).join('')
+  if (kind === 'zigzag') return { d: 'M0 0' + each((x, odd) => `L${x + d / 2} ${(odd ? 0.3 : -0.5) * h}L${x + d} ${(odd ? -0.1 : 0.34) * h}`), w }
+  if (kind === 'waves') return { d: 'M0 0' + each((_, odd) => `q${d / 2} ${(odd ? 0.95 : -0.95) * h} ${d} 0`), w }
+  if (kind === 'knocks') return { d: each((x, odd) => `M${x + d * 0.2} ${(odd ? -0.3 : -0.45) * h}v${(odd ? 0.6 : 0.9) * h}`), w }
+  return { d: 'M0 .1' + each(() => `c${d * 1.3} ${h * 0.5} ${d * 1.15} ${-h * 1.15} ${d * 0.45} ${-h * 0.55}s${d * 0.1} ${h * 0.55} ${d * 0.55} ${h * 0.55}`), w }
 }
 
 /** The words of a line that he mumbles, broken as if they were words. */
@@ -24,8 +25,9 @@ export function Mumbled({ text, kind, h, wide }: { text: string; kind: Mumble; h
     most = Math.max(most, x + w)
     x += w + h * 0.7
   }
-  return <svg className="signs-ink" width={most + h * 0.4} height={y + h * 0.8} viewBox={`${-h * 0.2} ${-h * 0.05} ${most + h * 0.4} ${y + h * 0.8}`} fill="none" stroke="#302035" strokeWidth={h * 0.17} strokeLinecap="round"
-    strokeLinejoin="round" role="img" aria-label="mumbling">{rows.map((r, i) => <path key={i} d={r.d} transform={`translate(${r.x} ${r.y})`} />)}</svg>
+  const [w, tall] = [most + h * 0.4, y + h * 0.8]
+  return <svg className="signs-ink" width={w} height={tall} viewBox={`${-h * 0.2} ${-h * 0.05} ${w} ${tall}`} role="img" aria-label="mumbling"
+    fill="none" stroke="#302035" strokeWidth={h * 0.17} strokeLinecap="round" strokeLinejoin="round">{rows.map((r, i) => <path key={i} d={r.d} transform={`translate(${r.x} ${r.y})`} />)}</svg>
 }
 
 /** A soft box drawn in one line, and a tail that ends a little before his mouth. */
@@ -42,6 +44,8 @@ export function Balloon({ w, h, tail, colour }: { w: number; h: number; tail: { 
   const points = Array.from({ length: n + 1 }, (_, i) => at(way + gap + ((2 * Math.PI - 2 * gap) * i) / n))
   const long = Math.min(far, Math.hypot(w, h) * 0.5 + 60) * 0.94
   const tip = inside ? null : [cx + (dx / far) * long, cy + (dy / far) * long]
-  const d = 'M' + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + (tip ? `Q${((points[n][0] + tip[0]) / 2 + 4).toFixed(1)} ${((points[n][1] + tip[1]) / 2).toFixed(1)} ${tip[0].toFixed(1)} ${tip[1].toFixed(1)}` : '') + 'Z'
+  const to = ([x, y]: readonly number[]) => `${x.toFixed(1)} ${y.toFixed(1)}`
+  const last = points[n]
+  const d = `M${points.map(to).join('L')}${tip ? `Q${to([(last[0] + tip[0]) / 2 + 4, (last[1] + tip[1]) / 2])} ${to(tip)}` : ''}Z`
   return <svg width={w} height={h} aria-hidden><path d={d} fill="#fffaf0" stroke={colour} strokeWidth="3.2" strokeLinejoin="round" /></svg>
 }

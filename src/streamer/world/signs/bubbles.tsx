@@ -75,7 +75,9 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot) }: { s: State; shot
           <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1 }}>
             <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${mouth.x - at.x}px ${mouth.y - at.y}px` }}>
               <Balloon w={w} h={h} tail={{ x: mouth.x - at.x, y: mouth.y - at.y }} colour={t.colour ?? '#302035'} />
-              {t.mumble ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} /> : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}
+              {t.mumble
+                ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} />
+                : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}
             </div>
           </div>
         )

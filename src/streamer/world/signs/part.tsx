@@ -17,8 +17,10 @@ import './part.css'
 const query = new URLSearchParams(location.search)
 const num = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
 const BOARDS: readonly BoardKind[] = ['card', 'wood', 'arrow', 'green', 'yellow', 'red', 'label', 'banner', 'tape', 'note', 'file', 'paper', 'roll']
-const NAMES: Record<Typed['kind'], string> = { cheese: 'Cheese', card: 'Cardboard', dots: '1985', cones: 'Cones', hop: 'Too bouncy', cases: 'Suitcases', wood: 'Planks', arrow: 'Arrow', green: 'Green sign', yellow: 'Warning',
-  red: 'Round sign', label: 'Label', banner: 'Banner', tape: 'Tape', note: 'Note', file: 'File', paper: 'Paper', roll: 'Receipt' }
+const NAMES: Record<Typed['kind'], string> = {
+  cheese: 'Cheese', card: 'Cardboard', dots: '1985', cones: 'Cones', hop: 'Too bouncy', cases: 'Suitcases', wood: 'Planks', arrow: 'Arrow', green: 'Green sign',
+  yellow: 'Warning', red: 'Round sign', label: 'Label', banner: 'Banner', tape: 'Tape', note: 'Note', file: 'File', paper: 'Paper', roll: 'Receipt',
+}
 
 /** `card` is a kind of title and a kind of board: the page calls the title's boxes. */
 interface Choice { kind: Typed['kind']; title: boolean }
@@ -26,15 +28,17 @@ const TICK = 1000 / 60
 
 /** What Mom, the kid, Grandma and the dog read out, over and over: who, after how many ticks, what. */
 const LINES: readonly (readonly [who: number, wait: number, text: string, mumble?: Talk['mumble']])[] = [
-  [0, 0, 'The quick brown mouse...'], [1, 40, 'I can read that too!'], [2, 62, 'Which one is the lazy one?'], [3, 90, 'wuff wuff', 'knocks'],
-  [1, 180, 'The flamingo!'], [0, 200, 'Let me finish.'], [2, 230, 'and what does it say at the bottom dear', 'waves'], [1, 290, 'Those are just lines!'], [0, 372, 'That is what I was getting at.'], [3, 430, 'wuff', 'knocks'],
+  [0, 0, 'The quick brown mouse...'], [1, 40, 'I can read that too!'], [2, 62, 'Which one is the lazy one?'], [3, 90, 'wuff wuff', 'knocks'], [1, 180, 'The flamingo!'],
+  [0, 200, 'Let me finish.'], [2, 230, 'and what does it say at the bottom dear', 'waves'], [1, 290, 'Those are just lines!'], [0, 372, 'That is what I was getting at.'],
+  [3, 430, 'wuff', 'knocks'],
 ]
 const COLOURS = ['#c23a28', '#2769ad', '#7a3fa0', '#8a5a1c'], MOUTHS = [1.9, 1.5, 1.8, 1]
 function chatter(s: State): Talk[] {
   if (Math.hypot(s.ride.at[0], s.ride.at[2] - READERS[1][2]) > 32) return []
   const t = s.tick % 600
-  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({ who: `reader ${who}`, at: [READERS[who][0], MOUTHS[who], READERS[who][2]], text, mumble,
-    tick: s.tick - t + wait, colour: COLOURS[who] }))
+  return LINES.filter(([, wait, text]) => t >= wait && t < wait + reading(text)).map(([who, wait, text, mumble]) => ({
+    who: `reader ${who}`, at: [READERS[who][0], MOUTHS[who], READERS[who][2]], text, mumble, tick: s.tick - t + wait, colour: COLOURS[who],
+  }))
 }
 
 export default function SignsPart() {

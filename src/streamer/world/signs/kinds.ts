@@ -56,7 +56,7 @@ function sheet(w: number, h: number, ragged: number, seed: number, bite = false)
   return [...kept.slice(0, at + 1), ...teeth, ...kept.slice(at + 1)]
 }
 
-export interface Drawn { draw(s: Sink, far: 0 | 1 | 2): void; w: number; h: number; top: number; deep?: number; mass: number; noise: string; solid?: (s: Sink) => void }
+export interface Drawn { draw(s: Sink, far: 0 | 1 | 2): void; w: number; h: number; top: number; mass: number; noise: string; solid?: (s: Sink) => void }
 interface Ask { text: string; high: number; wide: number; post: number; seed: number; bite: boolean; tint?: RGB }
 type Maker = (a: Ask) => Drawn
 const line = (s: Sink, a: V3, b: V3, r: number, c: RGB, n = 6) => {
@@ -103,7 +103,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
           const r = (k: number) => (dice(a.seed * 3.1 + i * 7 + k) - 0.5) * 2
           const at = tip(move(f, r(1) * 0.09, (i + 0.5) * one - h / 2), r(2) * 0.012)
           const [l, k] = [w / 2 + r(3) * 0.12, one / 2 - 0.022]
-          slab(s, at, [[-l, -k], [l, -k + r(4) * 0.03], [l + r(5) * 0.05, 0], [l - 0.03, k], [-l, k], [-l - r(6) * 0.06, 0]], { thick: 0.11, front: shade(c, 1 + r(7) * 0.07), side: shade(c, 0.8), stuff: STUFF.wood })
+          slab(s, at, [[-l, -k], [l, -k + r(4) * 0.03], [l + r(5) * 0.05, 0], [l - 0.03, k], [-l, k], [-l - r(6) * 0.06, 0]],
+            { thick: 0.11, front: shade(c, 1 + r(7) * 0.07), side: shade(c, 0.8), stuff: STUFF.wood })
           if (!far) for (const u of [-1, 1]) slab(s, move(at, u * (w / 2 - 0.42) + r(8) * 0.05, r(9) * 0.08, 0.02), disc(0.05, 6), { thick: 0.02, front: nail, stuff: STUFF.gloss })
         }
         if (a.post) for (const u of [-1, 1]) {
@@ -132,7 +133,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
         const g = move(f, k * (l * 0.12 + r(2) * 0.1), 0)
         const [b, p, n] = [one * 0.4, one * 0.86, one * 0.3]
         const c = shade(a.tint ?? oak, 1 + r(3) * 0.08)
-        const shape: P2[] = [[-l / 2 - n * 0.4, -b], [l / 2, -b], [l / 2 - 0.02, -b * 1.35], [l / 2 + p, 0], [l / 2 - 0.02, b * 1.35], [l / 2, b], [-l / 2 - n * 0.4, b], [-l / 2 + n * 0.5, r(4) * 0.05]]
+        const e = l / 2
+        const shape: P2[] = [[-e - n * 0.4, -b], [e, -b], [e - 0.02, -b * 1.35], [e + p, 0], [e - 0.02, b * 1.35], [e, b], [-e - n * 0.4, b], [-e + n * 0.5, r(4) * 0.05]]
         slab(s, g, shape.map(([x, y]): P2 => [x * k, y]), { thick: 0.12, front: c, side: shade(c, 0.78), stuff: STUFF.wood })
         if (!far) for (const v of [-1, 1]) slab(s, move(f, 0, v * b * 0.62, 0.02), disc(0.05, 6), { thick: 0.02, front: nail, stuff: STUFF.gloss })
         write(s, g, text, { high: a.high, seed: a.seed + i, far, fat: 0.54 })
@@ -143,7 +145,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
     const t = measure(a.text, hand(a, { wobble: 0.5 }))
     const [w, h] = [t.w + a.high * 1.7, t.h + a.high * 1.5]
     const y = a.post + h / 2
-    const legs = (s: Sink) => { for (const u of [-1, 1]) box(s, move(face(0, -0.22), u * (w / 2 - Math.min(0.6, w * 0.16)), (a.post + h * 0.9) / 2), [0.11, (a.post + h * 0.9) / 2, 0.11], steel, STUFF.metal) }
+    const leg = (a.post + h * 0.9) / 2
+    const legs = (s: Sink) => { for (const u of [-1, 1]) box(s, move(face(0, -0.22), u * (w / 2 - Math.min(0.6, w * 0.16)), leg), [0.11, leg, 0.11], steel, STUFF.metal) }
     return { w, h, top: a.post + h, mass: 0.5, noise: 'metal', solid: a.post && w > 4 ? legs : undefined, draw(s, far) {
       const f = face(y)
       if (a.post) legs(s)
@@ -207,7 +210,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
           const rings = Array.from({ length: 9 }, (_, i) => ({ o: [0, (high * i) / 8, z] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.13, rz: 0.13, c: i % 2 ? CHALK : red }))
           // The stripe ends where the next begins, not half way to it.
           tube(s, rings.flatMap((r, i) => (i && i < 8 ? [{ ...r, c: rings[i - 1].c }, r] : [r])), { c: red, segs: 8 })
-          tube(s, [0, 0.12, 0.3, 0.42].map((d, i) => ({ o: [0, high + d, z] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: [0.1, 0.22, 0.2, 0.02][i], rz: [0.1, 0.22, 0.2, 0.02][i] })), { c: yellow, segs: 8 })
+          const knob = [[0, 0.1], [0.12, 0.22], [0.3, 0.2], [0.42, 0.02]]
+          tube(s, knob.map(([d, r]) => ({ o: [0, high + d, z] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })), { c: yellow, segs: 8 })
         }
         for (const v of [-1, 1]) line(s, [0, hang(u * w / 2) + v * h * 0.44, u * w / 2 - u * 0.05], [0, hang(u * w / 2) + v * h * 0.56, z], 0.025, INK, 4)
       }
@@ -217,7 +221,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
       for (let i = 0; i < n; i++) {
         const [l, r] = [-w / 2 + (w * i) / n, -w / 2 + (w * (i + 1)) / n]
         slab(s, face(0, 0.02), [[l, -h / 2], [r, -h / 2], [r, h / 2], [l, h / 2]], { thick: 0.04, front: a.tint ?? cloth, stuff: STUFF.cloth })
-        for (const v of [-1, 1]) slab(s, face(0, 0.032), [[l, v * h * 0.44 - 0.045], [r, v * h * 0.44 - 0.045], [r, v * h * 0.44 + 0.045], [l, v * h * 0.44 + 0.045]], { thick: 0.01, front: red, stuff: STUFF.cloth })
+        for (const v of [-h * 0.44, h * 0.44]) slab(s, face(0, 0.032), [[l, v - 0.045], [r, v - 0.045], [r, v + 0.045], [l, v + 0.045]], { thick: 0.01, front: red, stuff: STUFF.cloth })
       }
       write(s, face(0, 0.022), a.text, { high: a.high, seed: a.seed, far, fat: 0.56 })
       bent(s, from, ([x, v, z]) => [x + Math.sin(z * 1.7 + a.seed) * 0.05, hang(z) + v, z])
@@ -265,7 +269,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
       slab(s, move(f, 0, 0, 0.014), rounded(rect(w - 0.14, h - 0.14), 0.15, n), { thick: 0.014, front: a.tint ?? hex(0xf4f8ff), stuff: STUFF.matt })
       const g = move(f, -w / 2 + icon / 2 + a.high * 0.75, -a.high * 0.05, 0.014)
       const [p, q] = [icon / 2, icon * 0.38]
-      slab(s, move(g, 0, 0, 0.05), rounded([[-p, -q], [p, -q], [p, q], [p * 0.05, q], [-p * 0.12, q * 1.32], [-p, q * 1.32]], icon * 0.07, n), { thick: 0.05, front: shade(folder, 0.82), stuff: STUFF.matt })
+      slab(s, move(g, 0, 0, 0.05), rounded([[-p, -q], [p, -q], [p, q], [p * 0.05, q], [-p * 0.12, q * 1.32], [-p, q * 1.32]], icon * 0.07, n),
+        { thick: 0.05, front: shade(folder, 0.82), stuff: STUFF.matt })
       slab(s, move(g, 0, 0, 0.09), rounded([[-p, -q], [p, -q], [p * 1.02, q * 0.66], [-p, q * 0.66]], icon * 0.06, n), { thick: 0.04, front: folder, stuff: STUFF.matt })
       write(s, move(f, icon / 2 + a.high * 0.3, 0, 0.014), a.text, { high: a.high, seed: a.seed, far, wobble: 0.6 })
     } }

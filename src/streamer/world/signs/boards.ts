@@ -58,13 +58,17 @@ export function board(text: string, kind: BoardKind = 'card', look: BoardLook = 
   }
   const tall = stands ? main.top : main.h
   const middle = stands ? tall / 2 : kind === 'paper' ? main.h / 2 : kind === 'label' ? -main.h / 2 : 0
+  /** With its middle at the origin, as what is knocked about has it. */
+  const lying = (far: 0 | 1 | 2) => (s: Sink) => {
+    const from = s.n
+    draw(far)(s)
+    for (let i = from; i < s.n; i += FLOATS) s.data[i + 1] -= middle
+  }
+  const plain = farOf(look.high ?? high, Math.hypot(main.top, main.w / 2))
   const b: Board = {
-    id, draw: draw(0), far: draw(farOf(look.high ?? high, Math.hypot(main.top, main.w / 2))), w: main.w, h: main.h, solid: main.solid, floor: kind === 'green' ? 'metal' : 'wood',
-    loose: { id, shape: 'box', half: [main.deep ?? 0.14, tall / 2, main.w / 2], mass: Math.max(main.mass, 0.05 * tall * main.w), bounce: 0.15, noise: main.noise, back: 40, draw(s) {
-      const from = s.n
-      draw(0)(s)
-      for (let i = from; i < s.n; i += FLOATS) s.data[i + 1] -= middle
-    } },
+    id, draw: draw(0), far: draw(plain), w: main.w, h: main.h, solid: main.solid, floor: kind === 'green' ? 'metal' : 'wood',
+    loose: { id, shape: 'box', half: [0.14, tall / 2, main.w / 2], mass: Math.max(main.mass, 0.05 * tall * main.w), bounce: 0.15, noise: main.noise, back: 40,
+      draw: lying(0), far: lying(plain) },
   }
   made.set(id, b)
   return b
