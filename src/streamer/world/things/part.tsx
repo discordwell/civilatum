@@ -161,7 +161,7 @@ export default function Things() {
       if (frame === last && now - prev < (all || !moving ? 90 : 32)) return
       if (arrange) {
         if (frame !== last) arrange(model, w, h, cols, holder.scrollTop, holder.scrollHeight)
-        view.draw(0, pitchOfShelf, 0, true, [], { aim: [0, 0, 0], height: h / pixels, floor: 0 })
+        view.draw(0, pitchOfShelf, 0, true, [], { center: [0, 0, 0], height: h / pixels, floor: 0 })
         last = frame
         prev = now
         return
@@ -187,7 +187,7 @@ export default function Things() {
         [-base * 0.16, r, white], [0, r * 0.98, white]], ink, 64, 0, 'top')
       const edge = r * Math.sin(pitch)
       const size = Math.max(top * Math.cos(pitch) + 1.55 * edge + base, 2.06 * r * h / w, 2 * edge + base)
-      view.draw(yaw, pitch, 0, true, [], { aim: [0, (top - base) * 0.5, 0], height: size * 1.15, floor: -base })
+      view.draw(yaw, pitch, 0, true, [], { center: [0, (top - base) * 0.5, 0], height: size * 1.15, floor: -base })
     }
     handle = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(handle)

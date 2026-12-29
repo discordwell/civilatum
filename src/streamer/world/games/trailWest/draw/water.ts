@@ -54,12 +54,12 @@ export function crest(s: Sink, d: number, u: number, side: number, now: number):
     const high = 1.25 * (1 - v * v) ** 0.6 * near
     const q = (off: number, h: number): V3 => { const p = drift.at(d + v * long / 2, u + off * side); return [p.x, WATER + 0.03 + h * high, p.z] }
     // Steep in front (where it goes), long behind.
-    return [q(-0.9, 0), q(-0.5, 0.7), q(-0.2, 1), q(0.3, 0.78), q(1.7, 0)]
+    return [q(-0.9, 0), q(-0.5, 0.7), q(-0.2, 1), q(0.35, 0.74), q(1.5, 0)]
   }
   let a = row(0)
   for (let i = 1; i <= n; i++) {
     const b = row(i)
-    for (let k = 0; k < 4; k++) s.quad(a[k]!, a[k + 1]!, b[k + 1]!, b[k]!, UP, k === 1 || k === 2 ? TINT.white : k === 0 ? TINT.blue : TINT.ice, flat)
+    for (let k = 0; k < 4; k++) s.quad(a[k]!, a[k + 1]!, b[k + 1]!, b[k]!, UP, k === 1 ? TINT.white : k === 0 ? TINT.blue : k === 2 ? TINT.ice : TINT.sky, flat)
     a = b
   }
   // It breaks: lumps of white tumble along its top.

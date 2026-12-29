@@ -2,6 +2,7 @@ import type { Game, Input, State, World } from '../../types'
 import { bot } from './bot'
 import { draw, hero } from './draw/scene'
 import { eyeOf } from './eye'
+import { ROUND } from './float'
 import { begin, step } from './game'
 import { light } from './hours'
 import { mapOf } from './map'
@@ -24,6 +25,8 @@ export const game: Game<Run> = {
   draw: (r, sink, s, _w, shot) => draw(r, sink, s, shot),
   hero: (r, sink, s, _w, shot) => hero(r, sink, s, shot),
   eye: (r, s, w) => eyeOf(r, s, w),
+  // Under water the tune is dull; on the grey plate there is none.
+  hear: (r) => ({ dull: (r.float.round?.t ?? 0) > ROUND.falls && r.float.round!.t < ROUND.under + 14 ? 1 : 0, hush: r.now === 'west' }),
   look: (r) => ({ style: '1985', weather: light(r) }),
   bot,
   goal: (r, s) => ({ have: Math.round(Math.max(0, Math.min(572, 286 - s.ride.at[0]))), need: 572, done: r.done, unit: 'metres' }),
