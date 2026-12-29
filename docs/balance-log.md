@@ -25,6 +25,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: Last Exit and 1.0 had never been measured, and the beta's row was from an autopilot that no longer goes to the goal.
 - **Expect**: chat has seen enough of Last Exit a good minute later than before. Nothing else a player would notice.
 - **Measured**: three runs each of best, person and personBest all publish, on day 7 to 13.
+## 2026-12-29: Trail West: the herd waits until one has read of E
+
+- **What** (`src/streamer/world/games/trailWest/game.ts`): the wait at the bank counts from when `PRESS E. THEY ARE WAITING.` is typed out, 3.8 s after the halt (5.2). A W pressed anew leaves the herd 1.25 s after that at the earliest (2.5 s
+  after Greg leapt), the one from the road after 5 s (7), no key at all after 6 s (8), 2.2 s after the last call as before (`WAITS`). The picture stays 14.2 s after the goal (11), four of them with the whole list (`LINGER`).
+- **Why**: whoever let go of W and pressed it again while Greg looked at the water left all of them behind before the line was there.
+- **Expect**: everybody who can read brings somebody along from the second round on.
 - **What happened**:
 
 ## 2026-12-29: the cheese in the open: hills too steep, banks, the fan

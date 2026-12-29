@@ -28,7 +28,9 @@ export function down(r: Run, s: State, i: number, from: V3, goal: 'dry' | 'yoke'
 /** Where a leaping ox is on his way to `to`. */
 export function flight(o: Ox, to: V3): V3 {
   const u = clamp(o.t / o.long)
-  const high = Math.max(o.goal === 'yoke' ? 1.4 : 2.4, (to[1] - o.from[1]) * 0.45 + 1.6)
+  const rise = to[1] - o.from[1]
+  // Up a whole tower he just makes it: higher, and he would fly behind the words.
+  const high = Math.max(o.goal === 'yoke' ? 1.4 : 2.4, Math.min(rise * 0.45 + 1.6, rise * 0.28 + 2.45))
   return add(mix3(o.from, to, u), [0, 1, 0], 4 * high * u * (1 - u))
 }
 
