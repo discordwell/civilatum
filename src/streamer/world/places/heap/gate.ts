@@ -11,7 +11,7 @@ import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
 import type { Actor, Input, State, V3 } from '../../types'
 import { notYet, stuck } from './ring'
-import { CLIMB, RAMP, RING } from './shape'
+import { bear, bearing, CLIMB, RAMP, RING } from './shape'
 
 // The way into the climb of roll/ and out of it: a roll of sticky tape on the ramp. He rolls through it, his hats stay on it,
 // and in its hole the picture closes round his face and opens on the same face from the side. The climb runs here as it runs
@@ -150,6 +150,13 @@ export const gate: Actor<Gate> = {
     }
     returns(me, s)
     if (me.climb || s.ride.kind !== 'wheel') return
+    // Nobody belongs into the basket but through the gate: whoever has got in at its foot is set down beside it.
+    const [x, y, z] = s.ride.at
+    if (!s.held && !s.fall && y > 38 && y < 44.3 && Math.hypot(x, z) < 18.6) {
+      const b = bearing(x, z)
+      s.ride.at = bear(b, 25.5, y + 0.3)
+      s.ride.yaw = (b * Math.PI) / 180
+    }
     const [dx, dy, dz] = [s.ride.at[0] - RING.at[0], s.ride.at[1] - RING.at[1], s.ride.at[2] - RING.at[2]]
     const past = dx * ahead[0] + dz * ahead[2]
     const beside = Math.abs(dz * ahead[0] - dx * ahead[2])
