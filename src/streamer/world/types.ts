@@ -185,6 +185,8 @@ export interface LooseKind {
   /** The cheese with him on it weighs 1, a car 4. */
   mass: number
   bounce: number
+  /** How much the air slows it, a second for each m/s. Left out, its size and its mass say. ride/loose.ts */
+  drag?: number
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
