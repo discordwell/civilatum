@@ -53,17 +53,20 @@ let openedAt = -Infinity
 let saidAt = -Infinity
 let tapped: ReturnType<typeof setTimeout> | null = null // a second tap, which may still be the t of a word
 let word: { text: string; at: number } | null = null // it has been said, and still may be one: with what he pressed since
-let walks: ReturnType<typeof setTimeout> | null = null // the letter after it is one he walks with
+let walks: { key: string; till: ReturnType<typeof setTimeout> } | null = null // the letter after it is one he walks with
 
 const untap = (): void => {
   if (tapped !== null) clearTimeout(tapped)
   tapped = null
 }
 
-/** A key came up, or the next one down: the one before it was a letter. */
-export const letUp = (): void => {
-  if (walks !== null) clearTimeout(walks)
+const typesOn = (): void => {
+  if (walks !== null) clearTimeout(walks.till)
   walks = null
+}
+/** A key came up. */
+export const letUp = (e: { key: string }): void => {
+  if (walks?.key === e.key.toLowerCase()) typesOn()
 }
 
 /** A name that waits for its shout-out: the ready-made line is theirs then. */
@@ -102,7 +105,7 @@ const shut: Action = { type: 'stream/line', open: false }
 
 function sayReady(s: GameState): Action[] {
   untap()
-  letUp()
+  typesOn()
   word = null
   cutTyped(0)
   saidAt = performance.now()
@@ -176,12 +179,13 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   }
   if (k.key === '=' || k.key === '-' || k.code === 'Backspace') return null
   if ([...k.key].length !== 1) return []
-  if (!k.repeat) letUp()
-  const t = k.key.toLowerCase() === 't'
+  if (!k.repeat) typesOn()
+  const key = k.key.toLowerCase()
+  const t = key === 't'
   if (tapped) {
     if (t || k.key === ' ') return k.repeat ? [] : sayReady(s)
     untap()
-    if (handsOnGame(s) !== 'gacha' && WALKS.includes(k.key.toLowerCase())) walks = setTimeout(sayNow, HOLD_MS)
+    if (handsOnGame(s) !== 'gacha' && WALKS.includes(key)) walks = { key, till: setTimeout(sayNow, HOLD_MS) }
   } else if (t && typedText() === '') {
     // The T that opened it, held down.
     if (k.repeat) return []
@@ -197,6 +201,6 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
 onEvents((ev) => {
   if (ev.type !== 'clock/end') return
   untap()
-  letUp()
+  typesOn()
   noWord()
 })

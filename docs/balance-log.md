@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: day 1 from the front, balls that land, a midnight that waits
+
+- **What**: while day 1 teaches, the dead come in by a hole he sees, if he sees any, and whoever is behind a wall at his back goes round and comes in there (`deadwatch/engine.ts`, `goRound`). A lesson at the machine comes a second after the last ball is down, at most 8 s late
+  (`INTRO.fallSec` 4 -> 8, counted from the end of whatever else kept it waiting; `INTRO.afterSec` 1). `SENSES.lineIdleSec` 6 -> 60, and `CLOCK.overLineSec` (30) is gone: midnight waits as long as he is at his sentence, and nothing is earned, spent or lost meanwhile.
+- **Why**: a tester stood before an empty hall with one left, and was hit from behind. Two times ten balls were still at the top when the lesson took the machine away. Six seconds of looking for a word at 11:59 PM ended the day in the middle of his sentence.
+- **Expect**: a first fight one sees coming. Day 1 a few seconds longer for whoever never stops dropping balls. No money in it for anybody.
+- **Measured** (a stranger's hands: he stands, turns to whom he sees, looks about after 2.5 s of nobody; 40 seeds, first wave): the longest while with nobody in sight 2.9 s on average, 5.0 at most, before; 0.6 and 0.6 after. Blows from somebody he did not see: 248 before, none after. Scripted players
+  who drop a ball a second meet the second lesson 4 s later; the days of the others are as they were.
+- **What happened**:
+
 ## 2026-12-29: Cone Rally steers a little for whoever does not
 
 - **What** (`world/games/coneRally/race.ts`, `HANDS_OFF`): with neither A nor D for half a second the car follows the road with 0.55 of the hands of somebody who can drive, and 0.2 more after each time he had to be set back.

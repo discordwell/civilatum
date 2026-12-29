@@ -31,7 +31,7 @@ export const INTRO = {
   countInSec: 2, // before a game a lesson hands back plays again
   beatSec: 3.2, // from the end of a wave to the lesson: its scoreboard, and what chat makes of it
   afterSec: 1, // from the end of what kept it waiting: a light, a line of his, the last ball on its way
-  fallSec: 15, // for whoever drops one after the other, at most this much later: ten are down after four
+  fallSec: 8, // for whoever drops one after the other, at most this much later: ten are down after four
   doneSec: 5, // "That's streaming." stands
   deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
   restSec: 30, // of the day, once that line has gone

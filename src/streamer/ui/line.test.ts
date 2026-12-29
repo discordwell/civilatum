@@ -44,7 +44,7 @@ function pressAt(ms: number, ...keys: string[]): boolean {
     if (key === '…') vi.advanceTimersByTime(3000)
     else taken = down(key) && taken
     vi.advanceTimersByTime(80)
-    letUp()
+    letUp({ key })
     vi.advanceTimersByTime(ms - 80)
   }
   return taken
@@ -99,8 +99,10 @@ it.each([
 
 it('whoever shouts and runs has said the ready line and no "tw"', () => {
   const s = atDeadwatch()
-  press('t', 't')
+  press('t')
+  down('t')
   down('w')
+  letUp({ key: 't' })
   vi.advanceTimersByTime(400)
   expect([said, gameWaits(s), typedText()]).toEqual([['the ready line'], false, ''])
 })

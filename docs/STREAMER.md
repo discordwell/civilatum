@@ -60,8 +60,9 @@ existed you can still brute-force it." Each day has three phases.
    2026-12-22: "for the first day you aren't vibecoding at all"). Day 2 opens with the cutscene about the new model, and
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
-   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and up to thirty for a
-   line you are typing and chat's answer to it. From 11 PM on the clock says that the stream ends, and runs empty.
+   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and for a line you are
+   typing until you have said it and chat has answered, or have not touched it for a minute. Meanwhile nothing is earned and
+   nobody comes. From 11 PM on the clock says that the stream ends, and runs empty.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, set how prompts are
    typed, start a new run, or log out.
@@ -75,12 +76,12 @@ key subscribers"), and it never works against you. While you set up, early viewe
 type into the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one
 thing at a time: play a game, be thrilled and be furious, and say two names. You play first, and again before each of the
 other three: they come when a wave of the dead is over and you have seen its scoreboard, or at the machine after eight
-balls and a quarter of a minute; after 40 seconds for somebody who hits nothing, after a minute for anybody, and never while
+balls and a quarter of a minute, once they are down; after 40 seconds for somebody who hits nothing, after a minute for anybody, and never while
 you type or a light is on. The first half second a lesson takes no key. For the faces, yours fills the stream and chat
 says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
 box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
 the faces from where a match begins. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
-down, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
+down, nobody comes from behind, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
 mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match you have just been
 handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and the day has 30 seconds
 left (`sim/systems/intro`).
@@ -760,7 +761,9 @@ opens over your face (`ui/line.ts`), what you type goes there and not into the g
 between, what you have typed is still there. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
 stop where they are, fold their hands and look at you, mouth open, in a playtest the mouse looks round, and chat has things to say
 about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
-wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. The bubble over your
+wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. A sentence may begin
+with a T all the same, at any pace: the next letter goes on with it, even when the ready line is out already, and a W, A, S or D
+held down is no letter. A key that is down when the line shuts walks on. The bubble over your
 face says which of the two T will do, **T talk** or **T answers**, and with a microphone it does not ask for T. (user, 2026-12-14)
 "if you're playing and you're engaging and you're responding, you still have to talk and respond to people in the chat".
 
