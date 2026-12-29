@@ -385,8 +385,8 @@ by the arrows and Enter or the pointer. Both stop the test's clock and nothing e
 a grown one too, and of what viewers ask over it; Esc still ends the test.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
-jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
-held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
+jumps, much further as the missing wedge comes round: on that thunk over any gap, however short he crouched, and at the
+road's up onto the red rail. It wobbles before it falls, so you can save it, and with no key held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
 storm, and a tower of boards. A fall is no end: he looks at you, goes, and something silly throws him back up (the ox, a
 stack of tyres, a spring, a mattress, an umbrella, Grandma in her deck chair; inwards it is the junk), and his cheese

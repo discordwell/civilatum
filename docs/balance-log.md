@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Big Cheese, a THUNK is never short
+
+- **What**: a jump let go on the thunk at most 3 m before a gap goes as high as the gap takes, however short he crouched, and at the road's gap onto
+  the red rail (`leave` in `roll/engine.ts`; until now only from the third try on). The autopilot takes the thunk there only when it wants the rail
+  (`roll/bot.ts`), so that the road below is still seen.
+- **Why**: THUNK, arms up, stars, and then he fell short. Tried with Space held 0.03 to 0.6 s and let go on the thunk, 18 runs each: at the road's gap
+  18, 18, 14 and 2 fell, at the ramps' two gaps up to 11. Now none, with a giant, a cube and a shrinking cheese too.
+- **Expect**: a beginner who has found the thunk is on the rail at once. Nothing for who jumps off the beat.
+- **Measured** (`roll.check.ts`, 60 seeds, median and falls, full): beginner 79 s and 4.2 (before 79 and 4.2), average 64 s and 1.0 (64 and 1.1), the
+  autopilot 73 s and 2.4 (74 and 2.2), a drop or the well in 37 of its 100 climbs (45).
+- **What happened**:
+
 ## 2026-12-28: Big Cheese, nobody stays at a gap
 
 - **What**: at a gap he has fallen into before, Space held on over the lip lets go by itself (`last` in `roll/engine.ts`); from the third try on the

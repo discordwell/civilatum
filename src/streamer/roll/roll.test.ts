@@ -47,6 +47,24 @@ it('nobody who has not understood the jump stays at a gap', () => {
   }
 })
 
+// THUNK, arms up, a trail of stars, and half a second later he was short of the road's gap: he had only tapped Space (2026-12-28).
+it('nobody hears THUNK at a gap and falls short of it', () => {
+  let thunks = 0
+  for (const course of ['test', 'full'] as const) {
+    const c = courseOf({ course })
+    for (const gap of c.gaps) for (const crouch of [0.05, 0.3, 0.6]) for (const back of [2, 5, 9]) {
+      const s = startAt({ seed: 3, course }, gap.from - 1.3 - back)
+      while (!s.fall && s.x < gap.to + 0.5) {
+        const left = gap.from - 1.3 - s.x
+        step(s, { drive: 1, jump: left > 0 && left < crouch * s.speed, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+      }
+      thunks += s.thunkJumps
+      expect({ course, at: gap.from, crouch, short: s.thunkJumps > 0 && !!s.fall }).toEqual({ course, at: gap.from, crouch, short: false })
+    }
+  }
+  expect(thunks).toBeGreaterThan(40)
+})
+
 // Leaning into the parked car in the air put him inside it, and he fell through the road for ever (2026-12-28).
 it('nobody falls through the way beside the parked car', () => {
   for (let x = 85; x < 91; x += 0.5) for (let z = -2.4; z < 1.7; z += 0.2) for (const lean of [-1, 1]) {
