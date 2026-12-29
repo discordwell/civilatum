@@ -3,6 +3,7 @@ import { LAPS } from './cups'
 import { eye } from './eye'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
+import { drawStart } from './start'
 import type { Rally } from './state'
 
 export const coneRally: Game<Rally> = {
@@ -10,5 +11,8 @@ export const coneRally: Game<Rally> = {
   begin, step, bot, eye, input: keys,
   goal: (r) => ({ have: r.laps, need: LAPS, done: r.done > 0, unit: 'laps' }),
   linger: 9,
+  draw(r, sink, s, w) {
+    drawStart(sink, r, s, w)
+  },
   showing: () => [],
 }

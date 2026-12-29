@@ -7,13 +7,14 @@ import { lineAt, planOf, steer, type Plan } from './driver'
 import { FIELD, follow, newDuck } from './field'
 import type { Who } from './ducks'
 import type { Field, Rally } from './state'
+import { GO, stepStart } from './start'
 import { kick, stepTip } from './tip'
 import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
 
 /** The squares on the grid: metres behind the gate, and to the right of the middle. His is the fifth, number 7's the sixth. */
-export const GRID = [[4, -3], [4, 3], [12, -3], [12, 3], [20, 3], [20, -3], [28, 3]] as const
+export const GRID = [[4, -3], [4, 3], [12, -3], [12, 3], [20, 3], [20, -3], [28, -3]] as const
 const FIRST: readonly Who[] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
 const HIS = 4
 const LAST = 6
@@ -21,18 +22,14 @@ const LAST = 6
 export function begin(s: State, w: World, level: number): Rally {
   const t = trackFor(w), [back, off] = GRID[HIS]
   s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null }
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, raw: {} }
 }
-
-const GO = 240
 
 export function step(r: Rally, s: State, w: World): void {
   const t = trackFor(w), ducks = (s.cast[FIELD] as Field).ducks
   r.t++
-  if (!r.go) {
-    if (r.t >= GO) r.go = s.tick
-    return
-  }
+  if (r.t <= GO + 60) stepStart(r, s, w, r.raw)
+  if (!r.go) return
   if (!r.done) r.time++
   stepTip(r, s, w)
   if (s.ride.kind === 'car') {
@@ -58,6 +55,7 @@ const over = (was: number, now: number, at: number) => now >= at && was < at + 4
 /** Whoever just holds W down is slowed for a bend he would not get round, less in each cup. Whoever slides knows what he does. */
 const LIFTS = [1, 0.7, 0.5, 0.3]
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
+  r.raw = input
   if (!r.go) return { ...input, drive: 0, lean: 0, jump: false }
   const c = s.ride
   if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || s.bugs.length) return input
@@ -79,5 +77,8 @@ export function bot(r: Rally, s: State, w: World): Input {
   const t = trackFor(w), car = s.ride as Car, k = CARS[car.model]
   if (!mine.has(t)) mine.set(t, planOf(t, { top: 30, left: 15, right: 15, brake: 14, line: 0.9 }, pinned(t)))
   const p = mine.get(t)!
+  // What he holds as he flies is no somersault. He leaves with the third cone, nearly.
+  if (car.air) return { drive: 1 }
+  if (!r.go) return { drive: r.t >= GO - 10 ? 1 : 0 }
   return steer(t, car, k, r.s, (at) => lineAt(t, p, at), along(t, p.fast, r.s))
 }

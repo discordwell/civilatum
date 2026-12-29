@@ -1,4 +1,4 @@
-import type { Car, Spot } from '../../types'
+import type { Car, Input, Spot } from '../../types'
 import type { Who } from './ducks'
 
 /** A duck and what it sits in. */
@@ -21,6 +21,9 @@ export interface Duck {
   /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
   held: boolean
   flew: number
+  /** The tick at which a cone began to fall on its head, 0 without one; ticks it still sits there and sees stars. */
+  hat: number
+  dazed: number
 }
 export interface Field { ducks: Duck[] }
 
@@ -63,4 +66,12 @@ export interface Rally {
   waits: Record<string, number>
   wrong: boolean
   hop: { tick: number; from: Spot; to: Spot } | null
+  /** The start: whether W is down, the tick of the race it went down at, and whether he left with the cone. */
+  w: boolean
+  pressed: number
+  flying: boolean
+  /** How many of the cones out of sight have been used. */
+  spares: number
+  /** His keys as he pressed them. */
+  raw: Input
 }
