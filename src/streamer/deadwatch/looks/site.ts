@@ -4,7 +4,7 @@ import type { Ghoul } from '../bodies'
 import type { Frame } from '../look'
 import type { Ground } from '../map'
 import type { Quads } from './gl'
-import type { Parts, RGB } from './kit'
+import type { Parts, Print, RGB } from './kit'
 
 export interface Site {
   ground: Ground
@@ -13,8 +13,11 @@ export interface Site {
   lampY: number
   hues: readonly RGB[]
   fails: number
-  /** Painted boards, eight at most: stuff 10 to 17 of a panel's sign. */
-  signs: readonly { text: string; back: string; ink: string }[]
+  /** The light that comes from nowhere, and the far end of a hall. */
+  shade: RGB
+  haze: RGB
+  /** Everything painted or written here. */
+  prints: readonly Print[]
   /** GLSL: the surface of a wall (stuff 0) and of the floor (stuff 1). */
   wall: string
   floor: string

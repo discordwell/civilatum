@@ -10,7 +10,7 @@ import { officeSite } from './officeSite'
 import { Quads, multiply, perspective, program, viewOf } from './gl'
 import {
   X, Y, Z, PI, abs, add, alloy, brass, cos, cross, green, ink, iron, ivory, max, min, mix, mul, ochre, offset, parts, red, rgb, sat, sides,
-  sin, smooth, tar, unit, v, wood, GLYPHS, glyph, type Batch, type Parts, type RGB, type V,
+  sin, smooth, tar, unit, v, wood, GLYPHS, SHEET, glyph, placed, type Batch, type Parts, type RGB, type V,
 } from './kit'
 import type { Site } from './site'
 
@@ -73,6 +73,8 @@ void main(){
   }
   gl_Position=vp*vec4(P,1.);
 }`
+
+const glsl = (c: RGB) => `vec3(${c.map((x) => x.toFixed(3))})`
 
 const frag = (site: Site) => `
 in vec3 P,N,C;
@@ -193,10 +195,9 @@ ${site.floor}
       shine=.27;
     }else if(id==7){
       base*=mix(.12,1.,step(.46,fract((uv.x+uv.y*.74)*3.)));
-    }else if(id>=10 && id<18){
-      vec2 t=vec2(C.r,(float(id-10)+C.g)*.125);
-      base=texture(printMap,t).rgb;
-      glow=base*(id==10?.75:.28);
+    }else if(id==10){
+      base=texture(printMap,C.rg).rgb;
+      glow=base*C.b;
     }else if(id==20){
       float rain=texture(grain,uv*vec2(4.,.08)+vec2(0.,clockTime*.64)).g;
       glow=vec3(.29,.69,.92)*(.94+.21*rain)*max(.38,1.69-P.y*.33);
@@ -227,7 +228,7 @@ ${site.floor}
     base=vec3(0.);
   }
   if(!letter) base*=.91+.18*fleck;
-  vec3 lit=vec3(.15,.215,.29)+n.y*vec3(.055,.075,.09);
+  vec3 lit=${glsl(site.shade)}*(1.+.33*n.y);
   vec3 spec=vec3(0.);
   float rim=1.-clamp(dot(n,V),0.,1.);
   if(gun){
@@ -243,7 +244,7 @@ ${site.floor}
     }
   }else{
     ${site.lamps.map(([x, z, hue], i) =>
-      `lamp(vec3(${x.toFixed(2)},${site.lampY.toFixed(2)},${z.toFixed(2)}),vec3(${site.hues[hue].map(c => c.toFixed(3))})`
+      `lamp(vec3(${x.toFixed(2)},${site.lampY.toFixed(2)},${z.toFixed(2)}),${glsl(site.hues[hue])}`
       + `${i === site.fails ? '*fail' : ''},n,r,shine,lit,spec);`
     ).join('\n    ')}
     lit+=site.g*vec3(.48,1.19,1.86)*(.68+.32*n.y);
@@ -267,7 +268,7 @@ ${site.floor}
     }else{
       lit+=vec3(1.,.52,.19)*pulse*3.8;
       float shade=1.-smoothstep(.26,.68,lit.g);
-      glow+=vec3(.023,.05,.065)*bounce*shade*(.75+.25*ao);
+      glow+=${glsl(mul3(site.shade, .19))}*bounce*shade*(.75+.25*ao);
     }
     if(floorMat){
       lit+=vec3(.086,.108,.12);
@@ -279,7 +280,7 @@ ${site.floor}
   if(!gun){
     float mist=1.-exp(-.032*dist);
     if(body) mist*=.58;
-    col=mix(col,vec3(.098,.19,.245)+vec3(.045,.08,.09)*site.g,mist);
+    col=mix(col,${glsl(site.haze)}+vec3(.045,.08,.09)*site.g,mist);
   }
   vec2 edge=gl_FragCoord.xy/screen-.5;
   col*=1.045-.55*dot(edge,edge);
@@ -390,16 +391,17 @@ function textures(gl: WebGL2RenderingContext, site: Site) {
     c.restore()
   }
   upload()
-  canvas.width = 512
-  canvas.height = 768
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  c.font = '900 72px "Archivo Variable"'
-  site.signs.forEach(({ text, back, ink: letters }, i) => {
-    c.fillStyle = back
-    c.fillRect(0, 96 * i, 512, 96)
-    c.fillStyle = letters
-    c.fillText(text, 256, i * 96 + 50, 482)
+  canvas.width = canvas.height = SHEET
+  placed(site.prints).forEach(({ x, y, w, h }, i) => {
+    c.save()
+    c.beginPath()
+    c.rect(x, y, w, h)
+    c.clip()
+    c.translate(x, y)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    site.prints[i].draw(c, w, h)
+    c.restore()
   })
   upload()
   // One character a cell, white on nothing: paper and flaps bring their own colours.

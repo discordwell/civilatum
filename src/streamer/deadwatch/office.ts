@@ -15,7 +15,7 @@ export const HEAD = 2.75
  * canteen's door.
  */
 const PLAN = [
-  '#########O#O###########',
+  '##########OOO##########',
   '#.....................#',
   '#....bbbbb...bbbbb....#',
   '#.....................#',
@@ -37,7 +37,7 @@ const PLAN = [
 ] as const
 
 const row = (ch: string): number => PLAN.findIndex((r) => r.includes(ch))
-const WINDOWS = row('=')
+export const WINDOWS = row('=')
 
 /** A bench is a board to sit on with a back behind it, not a block. */
 const benches: Solid[] = PLAN.flatMap((line, r) =>
@@ -49,6 +49,9 @@ const benches: Solid[] = PLAN.flatMap((line, r) =>
     ]
   }),
 )
+
+/** The five windows, from the first square to the one after the last. */
+export const WICKETS: readonly (readonly [x0: number, x1: number])[] = [...PLAN[WINDOWS]!.matchAll(/s+|=+/g)].map((m) => [m.index, m.index + m[0].length])
 
 export const SEATS: readonly Seat[] = PLAN.flatMap((line, r) =>
   [...line].flatMap((ch, c) => (ch === 'b' ? [{ x: c + (r % 4 ? 0.32 : 0.68), z: r + 0.36, yaw: Math.PI }] : [])),
@@ -82,6 +85,8 @@ const ground = (id: 'office' | 'lunch', up: string) =>
     seats: SEATS,
     more: [
       ...benches,
+      // The front doors are shut: nobody goes home before his turn.
+      { kind: 'door', x0: 10, x1: 13, z0: 0.35, z1: 0.6, y0: 0, y1: 2.4 },
       ...[...PLAN[WINDOWS]!.matchAll(/s+|=+/g)].filter((m) => up.includes(m[0][0]!)).map((m): Solid => ({
         ...{ kind: 'lintel', x0: m.index, x1: m.index + m[0].length, z0: WINDOWS + 0.4, z1: WINDOWS + 1, y0: HEAD, y1: CEILING },
       })),

@@ -63,8 +63,45 @@ export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!>- '
 export const GLYPH = 40
 export const glyph = (ch: string): number => GLYPH + Math.max(0, GLYPHS.indexOf(ch))
 
-/** Boxes, pipes and things on walls, put into a still mesh. */
-export function builder(q: Quads) {
+type C2 = CanvasRenderingContext2D
+
+/** Something painted or written, of so many pixels: a panel's sign shows it. `glow`: how much light it gives itself. */
+export interface Print {
+  w: number
+  h: number
+  glow?: number
+  draw(c: C2, w: number, h: number): void
+}
+
+/** A side of the square sheet every print of a place is on. */
+export const SHEET = 1024
+/** Where each print is on the sheet: in rows, one after the other. */
+export function placed(prints: readonly Print[]): { x: number; y: number; w: number; h: number }[] {
+  let [x, y, row] = [0, 0, 0]
+  return prints.map(({ w, h }) => {
+    if (x + w > SHEET) [x, y, row] = [0, y + row + 4, 0]
+    const at = { x, y, w, h }
+    x += w + 4
+    row = max(row, h)
+    return at
+  })
+}
+
+/** Words on a board, as wide as they will go. */
+export const lettered = (text: string, back: string, letters: string, w = 512, h = 96, glow = .28): Print => ({
+  w, h, glow,
+  draw(c) {
+    c.fillStyle = back
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = letters
+    c.font = `900 ${(h * .75).toFixed(0)}px "Archivo Variable"`
+    c.fillText(text, w / 2, h * .52, w * .94)
+  },
+})
+
+/** Boxes, pipes and things on walls, put into a still mesh. The signs on them show `prints`. */
+export function builder(q: Quads, prints: readonly Print[] = []) {
+  const sheet = placed(prints)
   const cylinder = tube()
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, c: RGB, m = 2) =>
     q.box({ x0: x - w / 2, y0: y - h / 2, z0: z - d / 2, x1: x + w / 2, y1: y + h / 2, z1: z + d / 2 }, c, m)
@@ -90,10 +127,11 @@ export function builder(q: Quads) {
       slab(u, y, t - .013, w + .04, h + .04, .024, iron)
       const start = q.verts.length
       const p = (a: number, b: number) => point(u + a * w / 2, y + b * h / 2, t)
-      q.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), v(nx, 0, nz), ink, 10 + index)
+      const { x, y: down, w: wide, h: high } = sheet[index]
+      q.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), v(nx, 0, nz), [0, 0, prints[index].glow ?? 0], 10)
       for (let i = 0; i < 6; i++) {
-        q.verts[start + i * 10 + 6] = [0, 1, 1, 0, 1, 0][i]
-        q.verts[start + i * 10 + 7] = [0, 0, 1, 0, 1, 1][i]
+        q.verts[start + i * 10 + 6] = (x + [0, 1, 1, 0, 1, 0][i] * wide) / SHEET
+        q.verts[start + i * 10 + 7] = (down + [0, 0, 1, 0, 1, 1][i] * high) / SHEET
       }
     }
     function disc(u: number, y: number, t: number, d: number, width: number, color: RGB) {

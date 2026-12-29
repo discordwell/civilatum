@@ -43,6 +43,9 @@ export interface Queue {
   /** When he last was seen, or shot in time: the room has a view on both. */
   seenAt: number
   caughtAt: number
+  /** When the shutters began to go up: window 3's as the match begins, and the others' after lunch. */
+  openAt: number
+  lunchAt: number
 }
 
 const LETTERS = 'ABCDEFGH'
@@ -69,11 +72,14 @@ function sitter(s: Rolls & { nextId: number }, seat: number, kind: GhoulKind, wa
   }
 }
 
+/** Seconds into the count-in one looks at a shutter and hears them breathe. */
+const OPEN_SEC = 1
+
 /** Everybody in his seat. */
 export function newQueue(s: Rolls & { nextId: number }, t: number): Queue {
   const waiting: Ghoul[] = []
   for (const seat of SEATS) waiting.push(sitter(s, seat.id, 'walker', waiting))
-  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99 }
+  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99, openAt: t + OPEN_SEC, lunchAt: -99 }
 }
 
 /** A wave leaves a few on their benches, however many it is. */
@@ -232,6 +238,7 @@ function slyStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
 /** The lunch break is over: every window opens, the colleagues come back from the canteen, and all are called at once. */
 function lunch(s: DeadwatchState, q: Queue, n: number, events: DeadwatchEvent[]): void {
   s.ground = 'lunch'
+  q.lunchAt = s.t
   s.wayFrom = -1
   const doors = groundOf(s).openings.filter((o) => o.dz < 0)
   const back = Math.floor(n / 2)

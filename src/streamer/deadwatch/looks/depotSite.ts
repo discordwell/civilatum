@@ -2,7 +2,7 @@
 import { DEPOT } from '../depot'
 import { Quads } from './gl'
 import {
-  X, Y, Z, PI, abs, add, alloy, brass, builder, cos, green, ink, iron, ivory, ochre, red, rgb, sides, sin, tar, v, wood,
+  X, Y, Z, PI, abs, add, alloy, brass, builder, cos, green, ink, iron, ivory, lettered, ochre, red, rgb, sides, sin, tar, v, wood,
   type RGB, type V,
 } from './kit'
 import type { Site } from './site'
@@ -12,10 +12,11 @@ const lamps = [
   [8.2, 10.8, 1], [16.7, 6.7, 0], [4, 5.7, 0], [11.8, 3.2, 1],
   [22.6, 6.5, 1], [24, 12, 0], [5.7, 16.6, 1], [17.5, 16.5, 0],
 ] as const
-const signs = ['07  NIGHT LINE', 'DEPOT', 'WORKS  ›', 'NO EXIT', '07', 'MIND THE STEP', 'B', '←  HALL']
+const prints = ['07  NIGHT LINE', 'DEPOT', 'WORKS  ›', 'NO EXIT', '07', 'MIND THE STEP', 'B', '←  HALL'].map((text, i) =>
+  lettered(text, i === 3 ? '#922d19' : '#0a1b20', i ? '#fff1c9' : '#ffc664', 512, 96, i ? .28 : .75))
 
 function station(q: Quads) {
-  const { box, pipe, panel } = builder(q)
+  const { box, pipe, panel } = builder(q, prints)
   // Track bed, double flanged rails and inspection studs.
   box(COLS / 2, -.052, ROWS / 2, COLS + 6, .1, ROWS + 6, rgb(0x53616a), 1)
   box(14, CEILING + .051, 10, 28, .1, 20, rgb(0x404c56), 0)
@@ -206,7 +207,9 @@ export const depotSite: Site = {
   lampY: 3.37,
   hues: [[.49, 1.34, 1.83], [2.45, 1.17, .48]],
   fails: 1,
-  signs: signs.map((text, i) => ({ text, back: i === 3 ? '#922d19' : '#0a1b20', ink: i === 0 ? '#ffc664' : '#fff1c9' })),
+  shade: [.15, .215, .29],
+  haze: [.098, .19, .245],
+  prints,
   wall: `      float stripe=step(1.42,P.y)-step(1.53,P.y);
       bool glazed=P.y<1.59 && an.y<.5;
       vec2 tile=uv*(glazed?vec2(2.7,5.):vec2(1.94,4.));
