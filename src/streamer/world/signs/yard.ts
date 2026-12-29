@@ -73,7 +73,7 @@ export function street({ text, kind, board: small }: Typed): MapDef {
       place('typed', 'everything i wrote', 0, (site) => {
         if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 30, yaw: south, seed: 4 })
         const b = board(text, kind as BoardKind)
-        sign(site, text, kind as BoardKind, 3, START + 34, { yaw: south - 0.1, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
+        sign(site, text, kind as BoardKind, 3.4, START + 41, { yaw: south - 0.2, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
       }),
       ...STOPS.map(([id, file, words, kind, update], i) => place(id, file, i + 1, function* (site) {
         const z = START - LONG * i
