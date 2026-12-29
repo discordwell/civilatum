@@ -2634,6 +2634,26 @@ export interface Crash {
   lines: readonly string[] // about one every two seconds
   code: string
 }
+/** What the second, third and fourth of them have when they are all on one thing: three cards said "Title and Menus" for a day (a stranger, 2026-12-29). */
+export const JOB_PARTS: Readonly<Record<FeatureId, readonly [string, string, string]>> = {
+  wagon: ['The Ox', 'The Other Ox', 'Left Wheel'],
+  car: ['Wheels', 'More Wheels', 'Horn'],
+  track: ['Finish Line', 'Ducks', 'Cones'],
+  ramps: ['Canvas', 'A Bigger Ramp', 'The Loop'],
+  tricks: ['Flips', 'Landings', 'Ten Points'],
+  family: ['Grandma', 'The Dog', 'Mom'],
+  packing: ['Straps', 'The Cake', 'The Roof'],
+  storm: ['Rain', 'Its Eyes', 'Wind'],
+  wheel: ['Holes', 'The Slice', 'Rind'],
+  mouse: ['Helmet', 'Ears', 'Tail'],
+  balance: ['Leaning Left', 'Leaning Right', 'Falling Over'],
+  jump: ['Up', 'Down', 'The Thunk'],
+  heap: ['More Trash', 'The Ruler', 'Snow'],
+  camera: ['Zoom', 'The Other Camera', 'Shaking'],
+  sound: ['Squeaks', 'The Band', 'Thunks'],
+  menus: ['Buttons', 'Credits', 'Are You Sure?'],
+}
+
 /** What each of them has to say while the game he has built comes out. */
 export const LAUNCH_NOW: readonly string[] = ['I did the wheel. The round part.', 'Hello mom. That is my hole in it.', 'I will fix the rest tomorrow.', 'Can I put this on my wall?']
 
