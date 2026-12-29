@@ -79,7 +79,7 @@ function tiles(s: Sink, size: number, floor: number) {
   }
 }
 
-export function studio(canvas: HTMLCanvasElement) {
+export function studio(canvas: HTMLCanvasElement, _clear = false) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false })!
   const shade = target(gl, true), screen = target(gl)
   const p = program(gl, vertex, surface), shadow = program(gl, vertex, 'void main(){}')
@@ -101,7 +101,7 @@ export function studio(canvas: HTMLCanvasElement) {
   return {
     model,
     draw(yaw: number, pitch: number, pixels: number, group: boolean, signs: { center: V3, node: HTMLElement }[],
-      frame?: { center: V3; height: number; floor: number; start?: number }) {
+      frame?: { center: V3; height: number; floor?: number; start?: number }) {
       if (gl.isContextLost()) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return

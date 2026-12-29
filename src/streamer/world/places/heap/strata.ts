@@ -1,0 +1,148 @@
+import { FLOATS, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import * as P from '../../../roll/props'
+import { Distant } from '../../../roll/props/kit'
+import type { Floor, Prop, RGB, Site } from '../../types'
+import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
+
+// What the mountain is made of: six layers of what he threw away, the oldest at the bottom. Large pieces, half sunk and leaning
+// down the hill, then a gap, then small ones along the road.
+
+type Make = (s: Sink, f?: ReturnType<typeof turned>, ...args: number[]) => void
+/** `size` is how many times as large as in the climb, `r` how much room it takes, `sunk` how much of it is in the mountain. */
+interface Large { make: Make; args?: number[]; n: number; size: number; r: number; sunk: number; lean: readonly [number, number]; floor: Floor; front?: 'z' }
+
+const LARGE: Record<Layer['id'], readonly Large[]> = {
+  plate: [
+    { make: P.carton, n: 14, size: 4.2, r: 5.4, sunk: 0.45, lean: [0.1, 0.5], floor: 'card', front: 'z' },
+    ...[0, 1, 2, 3, 4].map((c): Large => ({ make: P.brick, args: [c], n: 4, size: 3.4, r: 5, sunk: 0.35, lean: [-0.2, 0.5], floor: 'plate' })),
+  ],
+  trail: [
+    { make: P.coveredWagon, n: 2, size: 1.7, r: 7.6, sunk: 0.3, lean: [0.5, 0.75], floor: 'wood' },
+    { make: P.barrel, n: 16, size: 2.9, r: 3.2, sunk: 0.4, lean: [0.2, 0.9], floor: 'wood' },
+    { make: P.wagonWheel, n: 14, size: 3, r: 3.4, sunk: 0.42, lean: [0.1, 0.5], floor: 'wood', front: 'z' },
+  ],
+  rally: [
+    { make: P.tyre, n: 20, size: 3.2, r: 3.4, sunk: 0.3, lean: [0.2, 1.3], floor: 'rubber' },
+    { make: P.cone, n: 13, size: 4, r: 2.6, sunk: 0.3, lean: [0.15, 0.7], floor: 'rubber' },
+    ...[0, 1, 2].map((c): Large => ({ make: P.roadSign, args: [c], n: 3, size: 2.3, r: 2.6, sunk: 0.38, lean: [0.1, 0.5], floor: 'metal', front: 'z' })),
+    { make: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
+  ],
+  coast: [
+    { make: P.umbrella, n: 8, size: 2, r: 5, sunk: 0.42, lean: [0.2, 0.6], floor: 'cloth' },
+    { make: P.surfboard, n: 9, size: 2.4, r: 3.4, sunk: 0.2, lean: [1, 1.35], floor: 'wood' },
+    ...[0, 1].map((c): Large => ({ make: P.deckChair, args: [c], n: 5, size: 2.2, r: 2.6, sunk: 0.35, lean: [0.1, 0.5], floor: 'cloth' })),
+  ],
+  flips: [
+    { make: P.strut, n: 16, size: 3, r: 3.6, sunk: 0.38, lean: [0.1, 0.6], floor: 'metal', front: 'z' },
+    { make: P.kicker, n: 5, size: 2.6, r: 5, sunk: 0.35, lean: [0.2, 0.7], floor: 'rubber' },
+  ],
+  exit: [
+    ...[0, 1, 2].map((c): Large => ({ make: P.suitcase, args: [c], n: 5, size: 3.4, r: 3, sunk: 0.42, lean: [0.1, 0.6], floor: 'cloth', front: 'z' })),
+    { make: P.tent, n: 4, size: 2.4, r: 4.6, sunk: 0.4, lean: [0.1, 0.4], floor: 'cloth' },
+    { make: P.mattress, n: 5, size: 2.1, r: 4, sunk: 0.3, lean: [0.2, 0.8], floor: 'cloth' },
+  ],
+}
+/** The small ones, along both edges of the road. */
+const SMALL: Record<Layer['id'], readonly (readonly [Make, number[], number])[]> = {
+  plate: [[P.brick, [0], 1.1], [P.brick, [1], 1.1], [P.brick, [2], 1.1], [P.carton, [], 1.2]],
+  trail: [[P.barrel, [], 1.2], [P.plank, [], 1.5], [P.wagonWheel, [], 1.1]],
+  rally: [[P.cone, [], 1.5], [P.tyre, [], 1.3], [P.roadSign, [1], 1]],
+  coast: [[P.deckChair, [1], 1.1], [P.surfboard, [], 0.9], [P.flamingo, [], 1.2]],
+  flips: [[P.strut, [], 1.1], [P.bunting, [], 1.1], [P.cone, [], 1.1]],
+  exit: [[P.suitcase, [0], 1.3], [P.suitcase, [1], 1.2], [P.suitcase, [2], 1.4]],
+}
+
+/** Colour is for what one can touch: what is stuck in the mountain keeps a little more than half of its own. */
+const KEPT = 0.6
+function dyed(make: Make, args: readonly number[], tint: RGB): (s: Sink) => void {
+  return (s) => {
+    const part = s instanceof Distant ? new Distant() : new Sink()
+    make(part, undefined, ...args)
+    for (let i = 0; i < part.n; i += FLOATS) for (let k = 0; k < 3; k++)
+      part.data[i + 6 + k] = part.data[i + 6 + k]! * KEPT + tint[k]! * (1 - KEPT)
+    stamp(s, part, turned([0, 0, 0], 0))
+  }
+}
+
+/** Where the great faces of the mountain are, and nothing else may be: bearings from and to, and heights. */
+const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])[] = [
+  // the folder; what runs down past it
+  [342, 14, 0, 24], [14, 40, 20, 41],
+  // the tape's end; the shelf; the ruler
+  [58, 68, 0, 13], [100, 121, 23, 29], [96, 104, 33, 41],
+  // the screen
+  [160, 200, 0, 34],
+  // the gully, and the bottle with its fall
+  [252, 266, 0, 41], [272, 300, 0, 21],
+]
+const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
+
+export function* strata(site: Site): Generator<void, void, void> {
+  const taken: (readonly [number, number, number])[] = []
+  const free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > (q + r) * 0.82)
+  let i = 0
+  for (const [k, layer] of LAYERS.entries()) {
+    const [low, high] = [layer.y, LAYERS[k + 1]?.y ?? TERRACE.y]
+    for (const { make, args = [], n, size, r, sunk, lean, floor, front } of LARGE[layer.id]) {
+      const draw = dyed(make, args, layer.tint)
+      const tall = tallOf(draw) * size
+      const prop: Prop = { id: `heap.large.${i++}`, draw, solid: true, floor, seen: 420 }
+      for (let put = 0, tries = 0; put < n && tries < 90; tries++) {
+        const [b, y] = [site.dice() * 360, low + 0.6 + site.dice() * (high - low - 1)]
+        const [x, , z] = bear(b, slopeAt(y, b), 0)
+        if (kept(b, y) || site.road(x, z) < r * 0.75 + 0.6 || !free(x, z, r)) continue
+        taken.push([x, z, r])
+        put++
+        // Down the hill, more or less, and its top further than its foot.
+        const down = ((b - 90) * Math.PI) / 180 + (site.dice() - 0.5) * 1.1
+        const over = lean[0] + site.dice() * (lean[1] - lean[0])
+        site.put(prop, x, z, { y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
+          yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] })
+      }
+      yield
+    }
+  }
+  // Along the road on both sides, two or three together and then nothing for a while.
+  const small = new Map<string, Prop>()
+  const way = 2.2
+  for (let b = 10; b < 236; b += way) {
+    if (site.dice() < 0.34) continue
+    for (const side of [-1, 1]) {
+      const y0 = roadAt(site, b)
+      if (!y0) continue
+      const [r0, y] = y0
+      const r = r0 + side * (5.4 + site.dice() * 2.6)
+      const [x, , z] = bear(b + (site.dice() - 0.5) * way, r, 0)
+      if (site.road(x, z) < 0.9 || !free(x, z, 0.4) || (side > 0 && site.dice() < 0.4) || kept(b, y - side * 2)) continue
+      const id = layerAt(y).id
+      const list = SMALL[id]
+      const which = Math.floor(site.dice() * list.length)
+      const [make, args, size] = list[which]!
+      const key = `${id} ${which}`
+      let prop = small.get(key)
+      if (!prop) small.set(key, prop = { id: `heap.small.${key}`, draw: dyed(make, args, LAYERS.find((l) => l.id === id)!.tint), seen: 90 })
+      site.put(prop, x, z, { y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
+    }
+  }
+  yield
+}
+
+/** The wide way at a bearing: how far out its middle is, and how high it lies. */
+function roadAt(site: Site, b: number): readonly [number, number] | null {
+  let best: readonly [number, number] | null = null
+  let least = -2
+  for (let r = 34; r < 90; r += 1) {
+    const [x, , z] = bear(b, r, 0)
+    const d = site.road(x, z)
+    if (d < least && outAt(x, z) < 90) [least, best] = [d, [r, site.land(x, z)]]
+  }
+  return best
+}
+
+function tallOf(draw: (s: Sink) => void): number {
+  const s = new Sink()
+  draw(s)
+  let high = 0
+  for (let i = 1; i < s.n; i += FLOATS) high = Math.max(high, s.data[i]!)
+  return high
+}
