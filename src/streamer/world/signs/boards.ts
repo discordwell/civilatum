@@ -66,7 +66,7 @@ export function board(text: string, kind: BoardKind = 'card', look: BoardLook = 
     draw(far)(s)
     for (let i = from; i < s.n; i += FLOATS) s.data[i + 1] -= middle
   }
-  const plain = farOf(look.high ?? high, Math.hypot(main.top, main.w / 2))
+  const plain = farOf(look.high ?? high, Math.hypot(tall, main.w) / 2)
   const b: Board = {
     id, draw: draw(0), far: draw(plain), w: main.w, h: main.h, solid: main.solid, floor: kind === 'green' ? 'metal' : 'wood',
     loose: { id, shape: 'box', half: [0.14, tall / 2, main.w / 2], mass: Math.max(main.mass, 0.05 * tall * main.w), bounce: 0.15, noise: main.noise, back: 40,
