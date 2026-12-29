@@ -184,6 +184,24 @@ function ribbon(s: Sink, r: Rail, wide: number, c: readonly RGB[], thick = 0.16)
   }
 }
 
+/** A wall under a line, `wide` to each side, from its beginning on. */
+function plinth(s: Sink, p: readonly V3[], wide: number): void {
+  const out = p.map((_, i) => {
+    const [a, b] = [p[Math.max(0, i - 1)]!, p[Math.min(p.length - 1, i + 1)]!]
+    return unit([b[2] - a[2], 0, a[0] - b[0]])
+  })
+  const side = (i: number, k: number): [V3, V3] => {
+    const [x, z] = [p[i]![0] + out[i]![0] * wide * k, p[i]![2] + out[i]![2] * wide * k]
+    return [[x, -0.6, z], [x, p[i]![1] - 0.1, z]]
+  }
+  for (let i = 1; i < p.length; i++) for (const k of [-1, 1]) {
+    const [[a, b], [c, d]] = [side(i - 1, k), side(i, k)]
+    s.quad(a, c, d, b, mul(out[i]!, k), C.white, STUFF.matt)
+  }
+  const [[a, b], [c, d]] = [side(0, -1), side(0, 1)]
+  s.quad(a, c, d, b, unit([p[0]![0] - p[1]![0], 0, p[0]![2] - p[1]![2]]), C.white, STUFF.matt)
+}
+
 const FAN: V3 = [WEST - 9, 0, -8]
 function west(site: Site): void {
   site.rail(loop)
@@ -220,6 +238,8 @@ function middle(site: Site): void {
     [TOWER[0] - 8, 3.4, 20], [TOWER[0] - 17, 2.3, 21], [TOWER[0] - 25, 1.2, 25], [TOWER[0] - 27, 0.5, 32], [TOWER[0] - 27, 0.1, 38]] }
   site.rail(down)
   site.draw((s) => ribbon(s, fine(down), 1.15, [C.blue]), { solid: true, floor: 'plate' })
+  // Where he does not fit under it any more it stands on the ground.
+  site.draw((s) => plinth(s, fine(down).points.filter((p) => p[1] < 3.6), 1.15), { solid: true })
   const wire: Rail = { id: 'wire', kind: 'wire', reach: 1.7, both: true, keen: 0.8, points: [[TOWER[0], TOWER[1], -4], [TOWER[0], TOWER[1], -30]] }
   site.rail(wire)
   site.draw((s) => {
@@ -274,7 +294,7 @@ function paint(x: number, z: number): Paint {
 }
 
 const place: Place = {
-  id: 'park', file: 'park', x: 0, z: 0, rx: 160, rz: 160,
+  id: 'park', file: 'park', x: 0, z: 0, rx: 188, rz: 188,
   *build(site) {
     for (const part of [north, east, south, west, middle]) {
       part(site)
@@ -304,7 +324,8 @@ const leapsOf = (r: Row): Leap[] => r.gaps.map((gap, i) => ({ from: [r.x, decksO
 export const LEAPS: readonly Leap[] = [...leapsOf(EASY), ...leapsOf(FAR)]
 
 export const park: MapDef = {
-  id: 'park', half: 160, sea: -2.4, ends: true, land, paint, places: [place],
+  // The last twenty metres of a sea that ends are not painted: before them lie as many of blue.
+  id: 'park', half: 188, sea: -2.4, ends: true, land, paint, places: [place],
   weather: { top: hex(0x4db4f0), low: hex(0xdcf1fb), sun: [-0.45, 0.74, 0.5], glow: [1.08, 1.02, 0.92], shade: [0.62, 0.64, 0.86], haze: [80, 420], clouds: 0.35, rain: 0 },
   start: { at: [-6, 0, 18], yaw: 0.5 },
 }

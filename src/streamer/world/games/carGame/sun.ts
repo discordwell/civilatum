@@ -15,10 +15,12 @@ export const SUN = 'sun'
 const R = 4.5, HANGS: V3 = [-41, PLATE.top + 10.6, 277.5], G = 20, DT = 1 / 60
 /** So far it turns its face to him while it rolls, as no wheel would: edge on, it would be a line in his mirror. */
 const ASKEW = 0.85
-const SPEED = { first: 11, more: 0.5, room: 6.4 }
+/** `room`: so far behind somebody who keeps his foot down that the eye has room before it, metres to its middle. */
+const SPEED = { first: 11, more: 0.5, room: 17 }
 
 export interface SunNow {
-  how: 'hangs' | 'falls' | 'rolls' | 'goes' | 'gone'
+  /** `leaps`: it has got him, and bounces back. */
+  how: 'hangs' | 'falls' | 'rolls' | 'leaps' | 'goes' | 'gone'
   since: number
   /** The middle of the disc, how fast up, and how far along the way it has come. */
   at: [number, number, number]
@@ -49,6 +51,8 @@ export interface Prey {
   /** He may be caught now; he holds the pedal down; he has something else to look at, and it waits to one side; it may go past. */
   open: boolean
   runs: boolean
+  /** 1, or -1 for somebody who can only go backwards. */
+  way: 1 | -1
   busy: boolean
   won: boolean
   /** Ticks since he set off, or null. */
@@ -90,11 +94,13 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         const car = s.ride as Car
         const his = nearest(WAY, s.fall?.him.at ?? car.at, me.along - 20, me.along + 75)
         const lane = me.along > 260 ? 2 : me.along > 125 ? 1 : 0
-        // Never nearer than that to somebody who keeps his foot down.
-        const room = his - me.along - R
-        const want = SPEED.first + SPEED.more * lane + clamp((room - 24) * 0.35, 0, 7)
-        me.v += (Math.min(want, he.runs || !he.open ? Math.max(0, (room - (he.busy ? 13 : SPEED.room)) * 1.6 + Math.max(0, car.v)) : want) - me.v) * 0.09
-        me.along = Math.min(END - 30, me.along + me.v * DT)
+        // Never nearer than that to somebody who keeps his foot down, round a turn neither.
+        const room = Math.min(his - me.along, Math.hypot(car.at[0] - me.at[0], car.at[2] - me.at[2]))
+        const want = SPEED.first + SPEED.more * lane + clamp((room - 28) * 0.35, 0, 7)
+        // And where he comes down out of the sky it makes room for him.
+        const flees = car.v * Math.cos(car.yaw - pointAt(WAY, me.along).yaw) * he.way
+        me.v += (Math.min(want, !he.open || (he.runs && flees > 1) ? Math.max(-22, (room - SPEED.room) * 1.6 + Math.max(0, flees)) : want) - me.v) * 0.09
+        me.along = clamp(me.along + me.v * DT, 4, END - 30)
         me.turn += (me.v * DT) / R
         // Straight after him, as far as the lane is wide.
         const p = pointAt(WAY, me.along)
@@ -125,30 +131,47 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
         if (he.won) return void enter('goes')
         if (he.open && Math.hypot(car.at[0] - me.at[0], car.at[2] - me.at[2]) < R + 1.6 && !car.air) {
           caught(s)
-          me.along = Math.max(8, me.along - 25)
           me.vy = 9
           me.v = 0
+          enter('leaps')
           say(s, 'caught', 4, car.at)
         }
         return
       }
+      case 'leaps': {
+        // Back the way it came, in one high bow.
+        me.v = -28
+        me.along = Math.max(8, me.along + me.v * DT)
+        me.turn += (me.v * DT) / R
+        me.vy -= G * DT
+        me.at[1] = Math.max(land, me.at[1] + me.vy * DT)
+        const p = pointAt(WAY, me.along)
+        me.at[0] = p.at[0] + Math.sin(p.yaw) * me.aside
+        me.at[2] = p.at[2] + Math.cos(p.yaw) * me.aside
+        if (me.at[1] > land || t < 6) return
+        me.v = 0
+        enter('rolls')
+        return
+      }
       case 'goes': {
-        // Past him, slowly, and over the edge. It is very tired.
-        me.v += ((me.along > END - 34 ? 9 : 14) - me.v) * 0.03
+        // Past him on the side where there is more room, slowly, and down behind the edge. It is very tired.
+        me.v += ((me.at[0] > 50 ? 6.5 : 14) - me.v) * 0.03
         me.along = Math.min(END - 2, me.along + me.v * DT)
         me.turn += (me.v * DT) / R
         const p = pointAt(WAY, me.along)
-        me.aside += (7 - me.aside) * 0.03
+        const his = s.ride.at[2] - p.at[2], side = his > 2.5 ? -1 : 1
+        me.aside += clamp((clamp(his + side * 8.8, -9.5, 9.5) - me.aside) * 0.05, -7 * DT, 7 * DT)
         me.at[0] = p.at[0] + Math.sin(p.yaw) * me.aside
         me.at[2] = p.at[2] + Math.cos(p.yaw) * me.aside
         me.yaw += wrap(p.yaw + Math.PI / 2 + ASKEW * 0.4 - me.yaw) * 0.05
         if (me.at[0] > PLATE.rx + 0.5) {
-          me.vy -= G * 0.45 * DT
+          me.vy -= G * 0.3 * DT
+          const low = PLATE.top + 1
+          if (me.at[1] >= low && me.at[1] + me.vy * DT < low) say(s, 'tsss', 4, me.at)
           me.at[1] += me.vy * DT
         } else me.at[1] += (land - me.at[1]) * 0.2
         if (me.at[1] < PLATE.top - 9) {
           enter('gone')
-          say(s, 'tsss', 4, me.at)
           over(s)
         }
       }
@@ -156,7 +179,7 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
   },
   /** What lies in its way flies. For the car the rules have a word of their own. */
   body(me): readonly Body[] {
-    if (me.how !== 'rolls' && me.how !== 'goes') return []
+    if (me.how !== 'rolls' && me.how !== 'leaps' && me.how !== 'goes') return []
     const f = turned([me.at[0], me.at[1] - 1.5, me.at[2]], me.yaw)
     const p = pointAt(WAY, me.along)
     return [{ shape: 'box', f, half: [0.5, 2.8, 3.2], floor: 'card', v: [Math.cos(p.yaw) * me.v, 0, -Math.sin(p.yaw) * me.v] }]

@@ -31,8 +31,8 @@ export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, reado
   for (let k = 0; out.length < MOST && k < 4000; k++) {
     if (k % 60 === 59) yield
     const [x, z] = [-84 + hash(k, 1, 71) * 172, -272 + hash(k, 2, 71) * 58]
-    if (z < shoreZ(x) + 4 || inHotel(x, z) || Math.abs(WAY.near(x, z).off) < 5.5 || Math.hypot(x - PALM.x, z - PALM.z) < 12 || Math.hypot(x - MACHINE.x + 4, z - MACHINE.z - 4) < 9 || site.road(x, z) < 4) continue
-    if (Math.hypot(x - STUBBORN.x, z - STUBBORN.z) < 12 || out.some((h) => Math.hypot(h.at[0] - x, h.at[2] - z) < 7.5)) continue
+    if (z < shoreZ(x) + 4 || inHotel(x, z) || Math.hypot(x - PALM.x, z - PALM.z) < 12 || Math.hypot(x - MACHINE.x + 4, z - MACHINE.z - 4) < 9 || site.road(x, z) < 4) continue
+    if (Math.hypot(x - STUBBORN.x, z - STUBBORN.z) < 12 || out.some((h) => Math.hypot(h.at[0] - x, h.at[2] - z) < 7.5) || Math.abs(WAY.near(x, z).off) < 5.5) continue
     out.push({ at: [x, site.land(x, z), z], yaw: hash(k, 3, 71) * Math.PI * 2, size: 0.5 + hash(k, 4, 71) * 0.7 })
   }
   return out

@@ -9,6 +9,8 @@ const STEP = 2
 const BANK = 18
 /** Two roads this much higher or lower do not meet: one passes over the other. */
 const CLEAR = 3
+/** So near to a road that joins, the edge of those it joins is kept. */
+const SEAM = 6
 
 /** A road as it lies: points 2 m apart. `over` is 1 where it is a bridge; `half` its half width and `bank` its lean (tan) at each. */
 export interface Line { road: Road; at: V3[]; over: Uint8Array; half: Float32Array; bank: Float32Array }
@@ -142,7 +144,7 @@ export function lay(road: Road, laid: Laid, ground: (x: number, z: number) => nu
 
 /** Digs the roads into the land, all at once so that they flow into each other, and paints them. `dry` is how high each point lies
  * over the river there: a road must not fill it up. */
-export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry: Float32Array): Generator<void, void, void> {
+export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: readonly Line[], dry: Float32Array): Generator<void, void, void> {
   const { side, cell, half } = land
   const all = side * side
   const [most, sum, high] = [new Float32Array(all), new Float32Array(all), new Float32Array(all)]
@@ -189,8 +191,9 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry
       }
       // Two edges flow into one where roads meet.
       const was = edge[at]
-      // Where a later road joins it, an earlier one keeps its own floor.
+      // Where a later road joins it, an earlier one keeps its own floor. Deep in the earlier ones an older seam stays.
       if (out < was && was >= 0) owner[at] = who
+      if (out < SEAM && was < SEAM && was > -SEAM) seam[at] = was
       const h = Math.abs(level[at] - lift[at]) < 1.5 && was < Infinity ? Math.max(0, 5 - Math.abs(was - out)) / 5 : 0
       edge[at] = Math.min(was, out) - h * h * 1.25
       if (out < was) level[at] = lift[at]

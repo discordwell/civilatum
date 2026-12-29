@@ -4,7 +4,7 @@ import { hash, hills } from '../../land/noise'
 import { write } from '../../signs'
 import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
-import { by, END, gone, HIGH, HOUSE, onRoad, SAND, toBay, YAW } from './ground'
+import { by, END, gone, HIGH, HOUSE, onRoad, SAND, SPIT, toBay, YAW } from './ground'
 import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
 import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
@@ -104,15 +104,17 @@ function* station(site: Site): Generator<void, void, void> {
   }, { solid: true, floor: 'metal' })
 }
 
+/** The title: so low, so far behind the folder and so far to the left that the eye, which is to the right of him, has it in the gate from the ring on. */
+const TITLE = { along: 19, y: 6.75, aside: -1.7, high: 1.35, wide: 4.75 }
 function road(site: Site) {
-  const g = beside(12.7, 0.6)
+  const g = beside(TITLE.along, 0.4)
   site.draw((s) => {
-    gantry(s, g)
-    write(s, at(g, [GANTRY.out - 0.02, GANTRY.y + 0.1, -0.5], -Math.PI / 2), 'LAST EXIT', { high: 1.5, wide: 8.6, lines: 1, colour: white, fat: 0.66, middle: true, seed: 1, stuff: STUFF.flat })
+    gantry(s, g, TITLE)
+    write(s, at(g, [GANTRY.out - 0.02, TITLE.y, TITLE.aside - 0.7], -Math.PI / 2), 'LAST EXIT', { high: 1.55, wide: 7.5, lines: 1, colour: white, fat: 0.82, middle: true, seed: 1, stuff: STUFF.flat })
     // Its arrow points down, a little to the left, at nothing in particular.
-    const a = at(g, [GANTRY.out - 0.02, GANTRY.y - 0.35, 4.5], -Math.PI / 2, 0, -0.5)
-    box(s, at(a, [0, 0.4, 0]), [0.14, 0.62, 0.01], white)
-    tri(s, atIn(a, [-0.5, -0.15, 0.01]), atIn(a, [0.5, -0.15, 0.01]), atIn(a, [0, -0.85, 0.01]), a.z, white)
+    const a = at(g, [GANTRY.out - 0.02, TITLE.y + 0.12, TITLE.aside + 3.85], -Math.PI / 2, 0, -0.5)
+    box(s, at(a, [0, 0.35, 0]), [0.13, 0.52, 0.01], white)
+    tri(s, atIn(a, [-0.44, -0.1, 0.01]), atIn(a, [0.44, -0.1, 0.01]), atIn(a, [0, -0.75, 0.01]), a.z, white)
   }, { seen: 900 })
   site.draw((s) => gantrySolid(s, g), { solid: 'only', floor: 'metal' })
   // The line in the middle, worn, and the edges.
@@ -202,29 +204,17 @@ function end(site: Site) {
   const b = beside(129.4, 0.2)
   site.draw((s) => barrier(s, b))
   site.draw((s) => {
-    const g = beside(124.4, -6.1, 0.35)
-    for (const z of sides) line(s, g, [0, 0, 1.5 * z], [0, 3.1, 1.5 * z], 0.1, oak, 6)
-    block(s, at(g, [-0.12, 2.5, 0], 0, 0.03), [0.07, 0.95, 2.35], white, 0.05)
-    write(s, at(g, [-0.205, 2.5, 0], -Math.PI / 2, 0, -0.03), 'MORE ROAD SOON', { high: 0.78, wide: 4.1, lines: 2, colour: ink, fat: 0.6, middle: true, seed: 8 })
+    // On legs so long that one reads it over whoever sits before it.
+    const g = beside(124.9, -6.6, 0.3), y = 4.35
+    for (const z of sides) line(s, g, [0, 0, 1.9 * z], [0, y + 0.9, 1.9 * z], 0.12, oak, 6)
+    line(s, g, [0.05, 0.4, -1.9], [0.05, y - 1.2, 1.9], 0.07, oak, 5)
+    block(s, at(g, [-0.12, y, 0], 0, 0.03), [0.07, 1.25, 3], white, 0.05)
+    write(s, at(g, [-0.205, y, 0], -Math.PI / 2, 0, -0.03), 'MORE ROAD SOON', { high: 0.98, wide: 5.4, lines: 2, colour: ink, fat: 0.68, middle: true, seed: 8 })
   }, { solid: true, floor: 'wood' })
   // The Hendersons' caravan; they themselves are in people.ts.
-  const c = beside(127.2, 9.6, Math.PI + 0.12)
+  const c = beside(127.4, 8.5, Math.PI + 0.12)
   site.draw((s) => caravan(s, c))
   site.draw((s) => caravanSolid(s, c), { solid: 'only', floor: 'metal' })
-  // What fell down lies in the inlet and leads up again: whoever has been swimming rolls out here.
-  const [low, high] = [by(141, 27.5), by(103.4, 17.6)]
-  const yaw = Math.atan2(low[1] - high[1], high[0] - low[0])
-  const long = Math.hypot(high[0] - low[0], high[1] - low[1])
-  const rise = HIGH + 2.1
-  for (let i = 0; i < 4; i++) {
-    const u = (i + 0.5) / 4
-    const f = turned([low[0] + (high[0] - low[0]) * u, -2 + rise * u + (i % 2) * 0.05, low[1] + (high[1] - low[1]) * u], yaw + (i % 2 ? 0.02 : -0.02), 0, Math.atan2(rise, long))
-    const half = Math.hypot(long, rise) / 8
-    site.draw((s) => {
-      block(s, at(f, [0, -0.3, 0]), [half + 0.12, 0.3, 2.9], hex(0x6a6684), 0.05, STUFF.road)
-      if (i !== 2) box(s, at(f, [0, 0.012, 0.2]), [half * 0.55, 0.012, 0.17], gold)
-    }, { solid: true, floor: 'road', seen: 260 })
-  }
 }
 
 /** Deep soft sand, raked in rings by somebody with a lot of time: whoever is shot over here comes down in it. */
@@ -265,7 +255,7 @@ export const free = (site: Site, x: number, z: number, room = 3): boolean => {
   if (site.road(x, z) < room || gone(x, z) > -5 || toBay(x, z) < 4 || !(site.land(x, z) > HIGH - 1.2)) return false
   if (a > 14 && a < 64 && r > 3 && r < 34) return false
   // Under the wires, and where the storm spits one out.
-  if ((a >= 64 && r > 3 && r < 15) || Math.hypot(a - 96, r - 18.5) < 11) return false
+  if ((a >= 64 && r > 3 && r < 15) || Math.hypot(x - SPIT[0], z - SPIT[1]) < 11) return false
   const [hx, hz] = [x - HOUSE.at[0], z - HOUSE.at[2]]
   if (Math.hypot(hx, hz) < 22) return false
   // The storm and what it breathes on; the soft place.

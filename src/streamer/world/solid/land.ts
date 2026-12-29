@@ -91,21 +91,42 @@ export function landCut(land: Land, p: V3, fx: number, fz: number, reach: number
     }
 }
 
-/** The first point of a line on the land, as a part of its length; `n` is the land's way up there. `into`: only from above. */
+/** From `p` on, going by `d`: how far along the line the next multiple of the grid is, and how far apart they are. */
+const lines = (p: number, d: number, cell: number): readonly [next: number, step: number] =>
+  d ? [((d > 0 ? Math.floor(p / cell) + 1 : Math.ceil(p / cell) - 1) * cell - p) / d, Math.abs(cell / d)] : [Infinity, Infinity]
+
+/**
+ * The first point of a line on the land, as a part of its length; `n` is the land's way up there. `into`: only from above.
+ * The land is flat between the lines of its grid and the diagonals of its squares: from one of those to the next, and the point is exact. Whoever
+ * stops a hand before it is outside, also where the land is bent.
+ */
 export function landRay(land: Land, a: V3, b: V3, into = false): { u: number; n: V3; floor: number } | null {
+  const { cell, half } = land
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (land.cell * 0.5)))
-  let [u0, over0] = [0, a[1] - heightAt(land, a[0], a[2])]
-  for (let k = 1; k <= steps; k++) {
-    const u1 = k / steps
-    const over1 = a[1] + dy * u1 - heightAt(land, a[0] + dx * u1, a[2] + dz * u1)
-    if ((over0 > 0 && over1 <= 0) || (!into && over0 < 0 && over1 >= 0)) {
-      const u = u0 + ((u1 - u0) * over0) / (over0 - over1)
+  const over = (u: number): number => a[1] + dy * u - heightAt(land, a[0] + dx * u, a[2] + dz * u)
+  let [ux, sx] = lines(a[0] + half, dx, cell)
+  let [uz, sz] = lines(a[2] + half, dz, cell)
+  let [ud, sd] = lines(a[0] - a[2], dx - dz, cell)
+  let [u0, over0] = [0, over(0)]
+  while (u0 < 1) {
+    const u1 = Math.min(1, ux, uz, ud)
+    if (ux <= u1) ux += sx
+    if (uz <= u1) uz += sz
+    if (ud <= u1) ud += sd
+    const next = over(u1)
+    let [from, to] = [over0, next]
+    // The edge of a hole: from two points in between.
+    if (from + to !== from + to) {
+      const [q, r] = [over(u0 + (u1 - u0) * 0.25), over(u0 + (u1 - u0) * 0.75)]
+      ;[from, to] = [q - (r - q) / 2, r + (r - q) / 2]
+    }
+    if ((from > 0 && to <= 0) || (!into && from < 0 && to >= 0)) {
+      const u = u0 + ((u1 - u0) * from) / (from - to)
       const [x, z] = [a[0] + dx * u, a[2] + dz * u]
       const g = landUnder(land, x, Infinity, z)
       if (g) return { u, n: g.n, floor: FLOORS.indexOf(g.floor) }
     }
-    ;[u0, over0] = [u1, over1]
+    ;[u0, over0] = [u1, next]
   }
   return null
 }

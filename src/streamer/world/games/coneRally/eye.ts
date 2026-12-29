@@ -1,5 +1,6 @@
-import { add, mix3, mul, unit } from '../../../deadwatch/ending/mesh'
+import { add, dot, mix3, mul, sub, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
+import { GATE } from '../../places/rally/gate'
 import { keptIn } from '../../places/rally/giant'
 import { heart } from '../../ride/cars'
 import type { Eye, State, V3, World } from '../../types'
@@ -66,6 +67,11 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
   return null
 }
 
+/** How much higher it may go here: in the gate hangs its name, and the sticker below that. */
+function room(at: V3): number {
+  const d = sub(at, GATE.o), along = Math.abs(dot(d, GATE.x))
+  return Math.abs(dot(d, GATE.z)) > 8 ? 99 : Math.max(0, 4.2 + Math.max(0, along - 3) * 0.5 - d[1])
+}
 /** How much somebody stands between the eye and him: 0, 1, and more for who is high. */
 function behind(s: State, his: Eye): number {
   if (s.ride.kind !== 'car') return 0
@@ -91,7 +97,7 @@ export function eye(r: Rally, s: State, w: World, his: Eye): Eye {
   l.k = fresh ? Number(!!now) : clamp(l.k + (now ? now.rate : -2.2) * dt)
   // Somebody close behind him would fill the picture: it looks over his head.
   l.over += (behind(s, his) - l.over) * (1 - Math.exp(-dt * 4))
-  const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], l.over * 2.7), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
+  const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], Math.min(l.over * 2.7, room(his.at))), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
   if (!l.eye || l.k <= 0) return a
   const k = ease(l.k), b = l.eye
   return { at: mix3(a.at, b.at, k), aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }

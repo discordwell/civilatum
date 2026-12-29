@@ -345,7 +345,8 @@ happens is written where it happens, in the logo's letters, and gone in half a s
 how deep he falls counts beside him while he does. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
-(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
+(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
+has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
 
 **It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
 its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
@@ -987,8 +988,8 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,b
 `docs/BALANCE.md`, section "Streamer Mode", has the runs' results, the profiles and how to run both scripts.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
-their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
-exit 1 only when the page reports an error. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
+their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs`
+exits 1 only when the page reports an error, `builds/shots.mjs` never. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
 judging to you, so its exit code says nothing.
 
 | Script | What it checks |
@@ -1002,7 +1003,9 @@ judging to you, so its exit code says nothing.
 | `ui/windows/deadwatch/mouse.check.mjs` | Whoever aims with the mouse in Deadwatch has it again after day 1's lesson about the face and whenever the match is back on the stream. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
-| `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
+| `builds/layout.check.mjs` | On the builds' part page: no word or key of a game stands behind the window's own buttons, under your face or past the edge, with no key pressed, with W alone, and to the game's end. |
+| `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |
+| `builds/shots.mjs` | Takes the still pictures of your games for the work row and the night's clip (`ui/desk/stills/`) again. Run it when a game looks different. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, more of it with all keys at once, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
@@ -1010,7 +1013,8 @@ judging to you, so its exit code says nothing.
 A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,
 `?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
 `npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
-row for `builds/likely.ts` (again after a large change). A bug the game does not show there is one nobody will find.
+row for `builds/likely.ts` (again after a large change). On the island it plays somebody who goes straight up to the goal, because the autopilot there
+only shows the place. A bug the game does not show there is one nobody will find.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on

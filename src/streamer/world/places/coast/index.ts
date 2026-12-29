@@ -48,6 +48,7 @@ export const coast: Place = {
       const [x, z] = [PALM.x + Math.cos(a) * PALM.r, PALM.z + Math.sin(a) * PALM.r]
       still.push({ at: [x, site.land(x, z), z], yaw: Math.PI - a, size: 1.2, id: `brush-${i}`, ring: i })
     }
+    yield
     const row = posts(site)
     yield
     const loose = wild(site, yield* homes(site))
