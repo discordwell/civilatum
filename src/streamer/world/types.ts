@@ -358,6 +358,28 @@ export interface Car {
   floor: Floor
   air: number
   crouch: number
+  // From here on written by ride/car.ts, for whoever draws it and makes its noise.
+  /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
+  drift: number
+  push: number
+  /** Ticks it has lain on its roof or its side, or hung on an edge. */
+  over: number
+  /** The keys that were down when it left the ground: they steer on, and do not flip it. */
+  kept: [drive: number, lean: number]
+  /** How far it has flipped and spun since it left the ground, in radians: back over and to the left count up. */
+  trick: [flip: number, twirl: number]
+  /** The ox's: at 0 he stands still and looks at you. */
+  breath: number
+  /** How bent it is from the last knock, 0 to 1, and it springs back. Cardboard bends most. */
+  dent: number
+  /** 0 whole, 1 all over the place (the bug landingExplodes). */
+  burst: number
+  /** Where each wheel rolls that has come off (the bug wheelsOff). Empty: they are on. */
+  lost: Tumbler[]
+  /** What its bugs remember. */
+  bug: Record<string, number>
+  /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
+  feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
 
 /** He and what he rides have parted. `ride` writes it, `hero` draws it. */
