@@ -26,7 +26,7 @@ const middle = (t: number, y: number): V3 => {
   const p = foot(t - y * 0.035)
   return [p[0] + Math.sin(t * 1.7 + y * 0.35) * y * 0.05, HIGH + y, p[2] + Math.cos(t * 1.3 + y * 0.3) * y * 0.05]
 }
-const wide = (y: number): number => 0.75 + (y / TOP) ** 1.35 * 3.6
+const wide = (y: number): number => 0.75 + (Math.max(0, y) / TOP) ** 1.35 * 3.6
 
 const devil: Actor<DevilMe> = {
   id: 'dustdevil', at: [WALK.x, HIGH, WALK.z], wakes: 130, seen: 260,
@@ -50,7 +50,7 @@ const devil: Actor<DevilMe> = {
     const y = me.from - HIGH + (T.high - me.from + HIGH) * u * u * (3 - 2 * u)
     const [x, , z] = middle(t, y)
     const a = u * T.rounds * tau + me.yaw
-    const out = wide(y) * 0.8
+    const out = wide(y) * 1.15 + 0.5
     r.at = [x + Math.cos(a) * out, HIGH + y, z - Math.sin(a) * out]
     r.yaw = a + Math.PI / 2
     r.v = 0

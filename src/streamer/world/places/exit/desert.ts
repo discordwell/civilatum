@@ -232,6 +232,8 @@ export const free = (site: Site, x: number, z: number, room = 3): boolean => {
   const [hx, hz] = [x - HOUSE.at[0], z - HOUSE.at[2]]
   if (Math.hypot(hx, hz) < 22) return false
   // The storm and what it breathes on; the soft place.
+  // Where the dust devil walks.
+  if (Math.hypot((x + 204) / 20, (z + 135) / 11) < 1) return false
   if (Math.hypot(x + 256, z + 153) < 27 || Math.hypot(x + 240, z + 173) < 17 || Math.hypot(x + 213, z + 153) < 10) return false
   return Math.hypot(x + 166, z + 119) > 12
 }

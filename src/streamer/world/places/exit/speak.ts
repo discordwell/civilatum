@@ -1,4 +1,4 @@
-import { add, hex, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, hex, mix3, type Sink } from '../../../deadwatch/ending/mesh'
 import { disc, toEye } from '../../isle/bubble'
 import { say } from '../../ride/moments'
 import { INK, measure, write } from '../../signs'
@@ -19,14 +19,17 @@ export function tell(was: Line | null, s: State, at: V3, text: string, now = fal
   return { text, tick: s.tick }
 }
 
-export function speech(s: Sink, mouth: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
+export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
   if (!l || !says(l, st)) return
-  const far = Math.hypot(mouth[0] - shot.at[0], mouth[1] - shot.at[1], mouth[2] - shot.at[2])
+  const far = Math.hypot(his[0] - shot.at[0], his[1] - shot.at[1], his[2] - shot.at[2])
   if (far > 75) return
+  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
+  const near = Math.max(0.42, Math.min(1, 5 / far))
+  const mouth = mix3(shot.at, his, near)
   const t = st.tick - l.tick, left = lasts(l.text) - t
   const pop = Math.min(1, t / 7, left / 6)
   // As high as so much of the picture, however far away he is.
-  const k = far * Math.tan(shot.wide / 2) * 2 * 0.036 * pop * (1.12 - 0.12 * Math.min(1, t / 12))
+  const k = far * near * Math.tan(shot.wide / 2) * 2 * 0.036 * pop * (1.12 - 0.12 * Math.min(1, t / 12))
   const hand = { high: k, wide: k * 13, lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]

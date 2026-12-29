@@ -57,6 +57,6 @@ function spots(site: Site) {
     const [x, z] = by(along, right)
     return [x, up ? HIGH + up : site.land(x, z), z]
   }
-  site.way({ id: 'tour', points: [on(0, 0), on(8, 3), on(15, 9), on(22.4, 13.4), on(31, 13.4, 3.4), on(40, 13.4, 7), on(49, 13, 7), on(52, 9, 7), on(53, 6), on(60, 1), on(80, 0), on(100, 0), on(118, 0), on(124, -2.2), on(116, -3),
+  site.way({ id: 'tour', points: [on(0, 1.5), on(6, 4.4), on(12.7, 9.4), on(18, 12.4), on(22.6, 13.4), on(31, 13.4, 3.4), on(40, 13.4, 7), on(49, 13, 7), on(52, 9, 7), on(53, 6), on(60, 1), on(80, 0), on(100, 0), on(118, 0), on(124, -2.2), on(116, -3),
     on(90, -2.6), on(60, -2.6), on(34, -2.8), on(12, -2.4), on(0, -1)] })
 }

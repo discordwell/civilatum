@@ -88,7 +88,8 @@ export function stormFace(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0
     puff(s, at(b, [0.75 * bubble, 0.16 * bubble, 0.5 * bubble]), [bubble * 0.07, bubble * 0.08, bubble * 0.07], [1, 1, 1], 6, STUFF.flat)
   }
   sides.forEach((k, i) => eye(s, at(f, [14.4, 13.4, k * 5.2], k * -0.2), open[i]!, look, k))
-  for (const k of sides) put(s, at(f, [14.6, 17 + brow * 1.3, k * 5.4], k * -0.2, brow < 0 ? k * brow * 0.32 : 0), [0, 0, 0], [1.5, 0.95, 3.3], CLOUD.base)
+  // At rest its brows hang down outside, as a sleeper's do.
+  for (const k of sides) put(s, at(f, [14.4, 17.5 + brow * 1.3, k * 5.2], k * -0.2, brow < 0 ? k * (0.2 + brow * 0.6) : k * 0.2), [0, 0, 0], [1.4, 0.8, 3], CLOUD.base)
 }
 const BUBBLE = unitPuff(16, hex(0xcfeaff), STUFF.gloss)
 

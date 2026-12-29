@@ -4,8 +4,9 @@ import { driver, dogHead, driverSeat, stationWagon } from '../../../roll/props/f
 import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
-import type { Actor, Body, Site, State, World } from '../../types'
+import type { Actor, Body, Shot, Site, State, World } from '../../types'
 import { by } from './ground'
+import { lasts, says, speech, tell, type Line } from './speak'
 import { THINGS, thing, type ThingId } from './luggage'
 
 // The family is still looking for the exit. Their wagon goes round and round past the filling station, the tower on its roof.
@@ -90,8 +91,20 @@ export interface FamilyMe {
   /** He is on it: for how many ticks, or for how many he has not been. */
   on: number
   away: number
+  /** What Mom and the kid are saying; which of their talks comes next, and the tick at which its second line is due. */
+  mom: Line | null
+  kid: Line | null
+  talk: number
+  due: number
+  /** The tick at which he found the glasses. */
   glad: number
 }
+
+/** What one hears of them as one rolls beside: one of these a while, in turn. */
+const TALKS: readonly (readonly [who: 'kid' | 'mom', text: string, answer: string])[] = [
+  ['kid', 'Are we there yet?', 'Left in three. Two.'], ['kid', "Where's Grandma?", 'On the roof, dear.'], ['kid', 'Is this it?', "It's the scenic route."],
+  ['mom', "There's a church on the left.", 'There was a church on the left.'], ['kid', 'I need to go.', 'You went.'],
+]
 
 // ---- how it is packed. In the wagon's frame: x ahead, z to the right; heights over the road.
 
@@ -139,7 +152,7 @@ function tilted(f: Frame, o: V3, yaw: number, bend: number): Frame {
 
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
-  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, glad: 0 }),
+  begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, off: 0, heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, glad: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -185,8 +198,9 @@ export const family: Actor<FamilyMe> = {
     me.lean += me.leanV * DT
     me.roll += (pull * 0.018 + me.lean * 0.12 - me.roll) * 0.12
     rider(me, s)
+    chatter(me, s)
   },
-  draw(me, s, st) { drawFamily(s, me, st) },
+  draw(me, s, st, shot) { drawFamily(s, me, st, shot) },
   body: (me) => bodies(me),
   hit(me, i, hard, s) {
     const r = s.ride
@@ -206,12 +220,42 @@ export const family: Actor<FamilyMe> = {
     }
     if (i < 4 || hard < 1.2 || s.tick - me.bumped < 90) return
     me.bumped = s.tick
-    say(s, 'talk', 1, me.at, 1, x < 0 ? 'AGAIN.' : 'Left, dear.')
+    if (x < 0) me.kid = tell(me.kid, s, me.at, 'AGAIN.')
+    else me.mom = tell(me.mom, s, me.at, 'Left, dear.')
   },
   heard(me, s) {
     me.heard = s.tick
     say(s, 'honk', 1, me.at, 0.6, 'family')
+    me.mom = tell(me.mom, s, me.at, 'Mhm.')
   },
+}
+
+function chatter(me: FamilyMe, s: State) {
+  if (me.on) {
+    // It leans: they hang out on the other side and say where to.
+    if (Math.abs(me.lean) > 0.13 && me.on % 50 === 0) {
+      const second = says(me.kid, s)
+      if (second) me.mom = tell(me.mom, s, me.at, me.lean > 0 ? 'OTHER LEFT!' : 'LEFT! LEFT!')
+      else me.kid = tell(me.kid, s, me.at, 'LEFT! LEFT!')
+    }
+    if (!me.glad && s.found.includes('dad')) {
+      me.glad = s.tick
+      me.kid = tell(null, s, me.at, 'AGAIN.', true)
+    }
+    return
+  }
+  const [x, , z] = inCar(me, s.ride.at)
+  const near = Math.hypot(x, z)
+  const [who, text, answer] = TALKS[me.talk % TALKS.length]!
+  if (me.due) {
+    if (s.tick < me.due) return
+    me.due = 0
+    me.talk++
+    me.mom = tell(null, s, me.at, answer, true)
+  } else if (near < 24 && s.tick % 30 === 0 && !says(me.mom, s) && !says(me.kid, s) && s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) > 540) {
+    me[who] = tell(null, s, me.at, text, true)
+    me.due = s.tick + lasts(text) + 24
+  }
 }
 
 /** Its left is 1, its right -1: on which side of the car he is. */
@@ -233,7 +277,10 @@ function rider(me: FamilyMe, s: State): void {
   const [x, y, z] = inCar(me, s.ride.at)
   const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60
   if (on) {
-    if (!me.on) say(s, 'talk', 2, me.at, 1, me.away < 7200 ? 'There you are. Left.' : 'AGAIN.')
+    if (!me.on) {
+      if (me.away < 7200) me.mom = tell(me.mom, s, me.at, 'There you are. Left.', true)
+      else me.kid = tell(me.kid, s, me.at, 'AGAIN.', true)
+    }
     me.on++
     me.away = 0
   } else {
@@ -262,7 +309,7 @@ function bodies(me: FamilyMe): Body[] {
   ]
 }
 
-function drawFamily(s: Sink, me: FamilyMe, st: State): void {
+function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   const f = frameOf(me)
   const t = st.tick / 60
   const p = inCar(me, st.ride.at)
@@ -281,14 +328,16 @@ function drawFamily(s: Sink, me: FamilyMe, st: State): void {
   const m = at(f, [0.95, 1.83, 0.62])
   // Mom behind her map. Now and then she turns it round.
   const flip = (st.tick % 900) < 40 ? ((st.tick % 900) / 40) * Math.PI : Math.floor(st.tick / 900) % 2 ? Math.PI : 0
-  mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42 })
+  mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42 })
   map(s, at(m, [0.86, 0.98, 0.02], 0, 0, 0.12 + 0.05 * Math.sin(t * 7)), flip)
   // The kid waves at everybody.
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * 13) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
-  kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.6 : 0,
+  kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
     spin: t * me.v * 0.3 })
   load(s, f, me, st)
+  speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)
+  speech(s, atIn(k, [0, 1.5, 0.9]), shot, me.kid, st)
 }
 function map(s: Sink, f: Frame, flip: number) {
   const g = at(f, [0, 0, 0], 0, flip)
