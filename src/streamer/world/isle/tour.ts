@@ -171,7 +171,9 @@ export function tour(t: Tour, s: State, w: World): Input {
   // Through a folder, and where he was wedged, he goes right up to it: cutting that corner is what wedges him.
   if (t.back && t.k > t.back.k) t.back = null
   const close = (k: number): boolean => t.back !== null || k < leg.in || k >= points.length - leg.out
-  while (t.k < points.length && flat(points[t.k], r.at) < (close(t.k) ? 2 : 3.2 + v * 0.22)) {
+  // Whoever has missed it and is past it does not turn back for it.
+  const past = (k: number): boolean => !t.back && !!points[k + 1] && flat(points[k + 1], r.at) < flat(points[k + 1], points[k]) * 0.85
+  while (t.k < points.length && (flat(points[t.k], r.at) < (close(t.k) ? 2 : 3.2 + v * 0.22) || past(t.k))) {
     t.k++
     t.since = s.tick
   }

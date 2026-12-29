@@ -24,12 +24,12 @@ export function pauseEye(w: World, s: State, own: Eye): Eye | null {
   if (s.fall || s.foot) return null
   const { at, yaw } = s.ride
   const top = Math.min(5, 1.6 + s.hats.length * 0.12)
-  // From in front of him, or from where there is room.
-  for (const round of [0.5, -0.5, 1.4, -1.4, 2.4]) {
+  // From in front of him, or from where there is room and nothing stands between the two; nearer, if it is narrow all round.
+  for (const near of [1, 0.75]) for (const round of [0.5, -0.5, 1.4, -1.4, 2.4, -2.4]) {
     const a = yaw + round
-    const far = 8.5 + top * 0.65
+    const far = (8.5 + top * 0.65) * near
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
-    if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6) continue
+    if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.ray([at[0], at[1] + 2.2, at[2]], o)) continue
     const d: V3 = [at[0] - o[0], 0, at[2] - o[2]]
     const [c, n] = [Math.cos(0.51), Math.sin(0.51)]
     // To the left of him, so that he is on the right.
