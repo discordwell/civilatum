@@ -14,7 +14,7 @@ export const WAVE = { every: 8, lag: 0.006, from: -60, up: 2, back: 2.4, far: 8.
 /** How high the others are, and that one. */
 const LOW = 0.62, HIGH = 2.75
 /** A drop against the light, and at night. */
-const DROP = hex(0xdff3ee), MOONLIT = hex(0x4a6088)
+const DROP = hex(0xcfe9e6), MOONLIT = hex(0x4a6088)
 
 /** What the surf has to remember: which wave is the great one, since when, and which of them has left somebody on the sand. */
 export interface Great { tick: number; great: number; since: number; left: number; /** When the large one came: something fell into the sea. */ big: number }
@@ -117,7 +117,9 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
     float curl=fade(4.4,2.3,tau)*left;
     up.y+=a*.62*curl*f*f*f;
     float breaks=2.75-.8*sin(p.x*.05+id*1.3), over=fade(breaks+.5,breaks-.9,tau);
-    how.x=max(how.x,over*max(fade(mix(.5,.06,over),mix(1.,.5,over),f)*(q>0.?.85:1.3),q>0.?.8*exp(-q*.14):0.)*fade(.08,.3,a+.2*over));
+    // Its face stays clear until it falls: one sees who is in it.
+    float falls=fade(1.45,.5,tau);
+    how.x=max(how.x,over*max(fade(mix(.5,.06,falls),mix(1.,.5,falls),f)*(q>0.?.85:1.3),q>0.?.8*exp(-q*.14):0.)*fade(.08,.3,a+.2*over));
     // Before it breaks its crest is ragged.
     how.x=max(how.x,fade(.93,1.,f)*fade(5.,3.,tau)*.55*fade(.3,.6,a));
     how.y=max(how.y,f*f*mix(.4,1.,fade(.5,2.2,a)));
@@ -197,7 +199,7 @@ function rider(seat: Seat, n: number, k: number, t: number, me: Great, land: (x:
 }
 
 /** So many drops fly off its lip as it breaks, from one end to the other, and so many where it comes to the sand. */
-const DROPS = 150
+const DROPS = 190
 /** Where each of them is now: only while it breaks. */
 export function crash(s: Sink, me: Great, night: number): void {
   const t = me.tick / 60, n = me.great, mid = until(n, t, -25)
@@ -212,7 +214,7 @@ export function crash(s: Sink, me: Great, night: number): void {
     const d0 = offAt(born, x, n) - (low ? 0 : 0.6), high = low ? 0.7 : HIGH * 0.92 * rise(-74, -50, x) * rise(27, -8, x)
     const up = (low ? 2.4 : 1.6) + 3.4 * hash(k, 3, 92), y = high + up * age - 9 * age * age, z = shoreZ(x) - d0 + (4.6 + 3.4 * hash(k, 4, 92)) * age
     if (y < 0.05) continue
-    const size = 0.05 + 0.13 * hash(k, 5, 92) ** 2
-    puff(s, turned([x + (hash(k, 6, 92) - 0.5) * 2.4 * age, y, z], k), [size, size * (1 + 0.14 * Math.abs(up - 18 * age)), size], shines, 6, STUFF.glow)
+    const size = 0.03 + 0.08 * hash(k, 5, 92) ** 2
+    puff(s, turned([x + (hash(k, 6, 92) - 0.5) * 2.4 * age, y, z], k), [size, size * (1 + 0.14 * Math.abs(up - 18 * age)), size], shines, 9, STUFF.glow)
   }
 }

@@ -9,7 +9,7 @@ import { skinAt } from './water'
 
 const foam = hex(0xf6fbfa)
 /** Two kinds of drops with the light in them, and what is left of that at night. */
-const CLEAR = [hex(0xc4e9ea), hex(0xe9f7f2)] as const, MOONLIT = hex(0x4a6088)
+const CLEAR = [hex(0xc4e9ea), hex(0xdcf0ec)] as const, MOONLIT = hex(0x4a6088)
 const LONG = 46
 
 /** Foam that runs away over the water in a ring, `r` wide to its outer edge. It is not drawn with a compass: here it is thick, there thin, and in some places there is none. `seed`: which one. */
@@ -25,7 +25,7 @@ function ring(s: Sink, o: V3, r: number, wide: number, seed: number): void {
 }
 /** A drop, longer the faster it is: `v` metres a second up. */
 function ball(s: Sink, at: V3, size: number, i: number, v: number, night: number): void {
-  if (size > 0.02) puff(s, turned(at, i), [size, size * (1 + 0.16 * Math.abs(v)), size], mix3(CLEAR[i % 3 ? 0 : 1], MOONLIT, night), 8, STUFF.glow)
+  if (size > 0.02) puff(s, turned(at, i), [size, size * (1 + 0.16 * Math.abs(v)), size], mix3(CLEAR[i % 3 ? 0 : 1], MOONLIT, night), 10, STUFF.glow)
 }
 
 export function spray(s: Sink, st: State, w: World): void {
@@ -43,7 +43,7 @@ export function spray(s: Sink, st: State, w: World): void {
       const way = ((i + a * 0.7) / 40) * Math.PI * 2
       const [out, up] = [(1.6 + 2.6 * b) * big, (4 + 5.2 * c) * big]
       const h = up * t - 11 * t * t
-      if (h > -0.1) ball(s, [m.at[0] + Math.cos(way) * (0.7 + out * t), y + h, m.at[2] + Math.sin(way) * (0.7 + out * t)], (0.05 + 0.1 * a * a) * big * (1 - u * 0.6), i, up - 22 * t, st.night ?? 0)
+      if (h > -0.1) ball(s, [m.at[0] + Math.cos(way) * (0.7 + out * t), y + h, m.at[2] + Math.sin(way) * (0.7 + out * t)], (0.035 + 0.075 * a * a) * big * (1 - u * 0.6), i, up - 22 * t, st.night ?? 0)
     }
   }
   const r = st.ride
@@ -67,6 +67,6 @@ export function spray(s: Sink, st: State, w: World): void {
     const [a, b, e] = [dice(k), dice(k + 1), dice(k + 2)]
     const [out, up] = [-way * (0.95 + (0.8 + 1.8 * b) * t), 2.6 + 2.6 * a]
     const h = up * t - 9 * t * t
-    if (h > 0) ball(s, [r.at[0] + c * out - n * (e - 0.5) * 0.8, y + h, r.at[2] + n * out + c * (e - 0.5) * 0.8], (0.05 + 0.07 * b) * much, i, up - 18 * t, st.night ?? 0)
+    if (h > 0) ball(s, [r.at[0] + c * out - n * (e - 0.5) * 0.8, y + h, r.at[2] + n * out + c * (e - 0.5) * 0.8], (0.035 + 0.05 * b) * much, i, up - 18 * t, st.night ?? 0)
   }
 }

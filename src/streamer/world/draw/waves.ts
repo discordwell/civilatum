@@ -173,7 +173,13 @@ void main(){
     return;
   }
 #endif
-  c=mix(c,vec3(.93,.95,.94)*(light_*1.05+shade*.1),clamp(white,0.,1.)*.92);
+  vec3 foam_=vec3(.93,.95,.94);
+#ifdef BAY
+  // Where there is much of it it lies in lumps, with green water in the hollows between them.
+  float lumps=clamp(.5+(big_-.5)*1.5+(small_-.5)*1.3+(dots-.5)*.7,0.,1.);
+  foam_=mix(vec3(.93,.95,.94),mix(vec3(.42,.68,.68),vec3(1.,1.,.97),smoothstep(.12,.72,lumps)),smoothstep(.45,1.,foam));
+#endif
+  c=mix(c,foam_*(light_*1.05+shade*.1),clamp(white,0.,1.)*.92);
   // The last metres of a sea that ends are not made yet.
   float rim=ends-max(abs(P.x),abs(P.z))-lean.x*20.;
   vec3 bare=lin(mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6))*light_;
