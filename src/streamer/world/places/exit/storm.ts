@@ -37,7 +37,7 @@ export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, in
   if (!inside) stormHeap(s, f, [up, out], at(f, [-1 + 0.12 * Math.sin(tick * 0.02), 14 * up + 0.1 * Math.sin(tick * 0.02 + 1), 0.15 * Math.sin(tick * 0.013)], 0, 0.006 * Math.sin(tick * 0.017)), lit)
   stormFace(s, at(f, [0.9 * full, 0.8 * full, 0]), pose, tick, lit)
   // The lamp in there flickers with every breath.
-  stormThroat(s, at(f, [0.5 * full, 0, 0]), 1 + 0.04 * full, 0.8 + 0.12 * full + 0.03 * Math.sin(tick * 0.31) + 0.4 * Math.max(0, lit - 1))
+  stormThroat(s, at(f, [0.5 * full, 0, 0]), 1 + 0.04 * full, 1.25 + 0.2 * full + 0.04 * Math.sin(tick * 0.31) + 0.4 * Math.max(0, lit - 1))
 }
 
 /** Its face alone, 24 m wide and 20 high: cheeks, muzzle, nose, eyes. The mouth's middle is at x 16.4, on the ground. */

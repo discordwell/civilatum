@@ -29,7 +29,7 @@ export function shaded<B extends string>(all: readonly { lump: Lump<B>; shade: 0
 
 const HEAD: V3 = [0.42, 0.18, 0], TAIL: V3 = [-1.2, 0.75, 0], MOUTH: V3 = [1.32, -0.02, 0]
 const on = (x: number, y: number, z: number): V3 => [HEAD[0] + x, HEAD[1] + y, z]
-const near = bulb([0.1, -0.1, 0], 1.3)
+const near = bulb([0.15, -0.25, 0], 1.15)
 type Bone = 'body' | 'head' | 'earR' | 'earL' | 'foreR' | 'foreL' | 'hindR' | 'hindL' | 'browR' | 'browL' | 'mouth' | 'tongue' | 'tail'
 type Paint = 'wool' | 'light' | 'dark' | 'ink' | 'blush' | 'tongue' | 'bolt'
 const wool = { stuff: 'cotton', worn: near } as const
@@ -73,7 +73,7 @@ const EAR: V3 = [0.24, 0.8, 0.6], BROW = on(0.95, 0.68, 0.36), FORE: V3 = [0.62,
 export const PUP = figure({
   id: 'pup', cell: 0.09, reach: 2.5, skins,
   bones: { body: [0, 0, 0], head: HEAD, earR: EAR, earL: mirrored(EAR), foreR: FORE, foreL: mirrored(FORE), hindR: HIND, hindL: mirrored(HIND), browR: BROW, browL: mirrored(BROW), mouth: MOUTH, tongue: [0, 0, 0], tail: TAIL },
-  paints: { wool: 0x7a74b8, light: 0xa49fdc, dark: 0x524e8c, ink: 0x302035, blush: 0xe58ac0, tongue: 0xff6882, bolt: 0xffbd17 },
+  paints: { wool: 0x746cba, light: 0x9e97de, dark: 0x4e4890, ink: 0x302035, blush: 0xe58ac0, tongue: 0xff6882, bolt: 0xffbd17 },
 })
 
 const hot = hex(0xffedab), [woolen, pale, deep, , , , bolt] = Object.values(PUP.paints).map((c) => hex(c)) as RGB[]
@@ -114,7 +114,7 @@ export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0,
     tail: at(g, TAIL, wag, 0.5 * wag, -0.75),
   }, {
     shut: Math.max(sleeps, clamp(ah * 1.6 - 0.5), choo > 0.1 ? 1 : 0, blink(t, 4)), wide: 0.5 * glad, gaze: target ? [clamp((look.yaw - yaw) * 1.6, -1, 1), clamp((look.pitch - pitch) * 1.6, -1, 1)] : [0.3 * Math.sin(t * 0.7), 0.4],
-    lit: (0.42 + 0.34 * glad) * flickers(t) * (1 - 0.6 * sleeps) + 1.6 * flash + 0.5 * ah,
+    lit: (0.34 + 0.22 * glad) * flickers(t) * (1 - 0.6 * sleeps) + 1.6 * flash + 0.5 * ah,
     paints: flash > 0 ? [mix3(woolen, hot, flash * 0.6), mix3(pale, hot, flash * 0.6), mix3(deep, hot, flash * 0.4), undefined, undefined, undefined, mul(bolt, 1 + flash)] : undefined,
   })
 }

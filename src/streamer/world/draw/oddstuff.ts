@@ -74,7 +74,7 @@ export const ODD_STUFFS = `
     c=mix(c,vec3(bright(c))*.45+c*.8+.05,.12*stray+.20*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
-    float bulb=sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
+    float bulb=sat(worn)*sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
     own=mix(vec3(1.5,.50,.16),vec3(2.6,1.7,.8),bulb)*bulb*on_*(.45+1.1*(1.-thick))*(.4+.6*sat(look_));
   }else if(K==Glaze){
     // Dipped, and it ran: thick and dark in every hollow, thin on whatever stands out, where the clay shows. Then it cracked all over as it cooled, and what broke was mended with gold.
