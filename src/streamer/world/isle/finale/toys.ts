@@ -14,7 +14,7 @@ import { points } from './turn'
 // go, and all that is in it goes with him. The next tap sets it down, wherever that is, in the sea too; or lets it fall into the folder out there, and it is gone for a while.
 
 /** Ticks Space is down until it is more than a click; how fast a box grows by itself, metres a second, and how far; and half of its side at most. */
-const HOLDS = 15, GROWS = { fast: 9, to: 5 }, MOST = 10
+const DONE = 1e9, HOLDS = 15, GROWS = { fast: 9, to: 5 }, MOST = 10
 /** What it carries hangs so high over the ground at least, so far under it, and so far before its tip. */
 const HANGS = 3, UNDER = 4.5, FORE = 6
 /** So many pieces stay where he has put them. Each needs a hole there as well. */
@@ -22,7 +22,7 @@ const STAYS = 3
 /** Whoever stands so near the point where it has clicked has heard it. */
 const HEARS = 9
 /** The folder in the sea: where it stands, which way it opens, and how near is over it; seconds until what it has swallowed is back. */
-export const FOLDER = { at: [-262, 0, 262] as V3, yaw: Math.PI / 4, near: 17, back: 60 }
+export const FOLDER = { at: [-262, 0, 262] as V3, yaw: Math.PI / 4, near: 32, back: 60 }
 
 export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3): void {
   const { jump } = s.input, down = jump && !me.held, up = !jump && me.held, has = me.has
@@ -30,7 +30,10 @@ export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3)
   points(me, s, atButton(me, w, d) ? 'button' : null)
   if (has?.is === 'carries') {
     carries(me, c, s, w, d)
-    if (down) puts(me, c, s, w)
+    if (!down) return
+    puts(me, c, s, w)
+    // This press has done what it was for: else the next box began under it at once.
+    me.hold = DONE
     return
   }
   if (down) me.hold = s.tick
@@ -45,7 +48,7 @@ export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3)
   }
   if (up) {
     if (me.has) lifts(me, s, at)
-    else if (long < 40) me.press = s.tick
+    else if (long >= 0 && long < 40) me.press = s.tick
   }
   if (s.tick === me.press + Math.round(DIP.down * 60)) clicks(me, c, s, w, at)
 }
@@ -107,7 +110,6 @@ function carries(me: Finale, c: Cursor, s: State, w: World, d: Deck): void {
 function puts(me: Finale, c: Cursor, s: State, w: World): void {
   const { id } = me.has!, cut = cutOf(s, id)!, by = cut.moved?.by ?? [0, 0, 0]
   me.has = null
-  me.press = s.tick - 60
   if (flat([cut.at[0] + by[0], 0, cut.at[2] + by[2]], FOLDER.at) < FOLDER.near) {
     // In it goes.
     erase(c, s, w, id, FOLDER.back)

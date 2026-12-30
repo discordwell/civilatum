@@ -180,9 +180,10 @@ function folder(sink: Sink, me: Finale, s: State): void {
   const f = turned(FOLDER.at, FOLDER.yaw), k = 3.1, g: Frame = { o: add(f.o, f.y, -2), x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
   const from = sink.n
   folderGate(sink, g)
-  // Its flap falls shut over what it has swallowed, and opens again.
-  const t = secs(s, me.fed)
-  flap(sink, g, t < 0.25 ? (t / 0.25) ** 2 : 1 - smooth((t - 1.1) / 0.6))
+  // It is shut, opens for whoever comes with something, and falls shut over that.
+  const p = me.fly.at, far = me.has?.is === 'carries' ? Math.hypot(p[0] - f.o[0], p[2] - f.o[2]) : 999, t = secs(s, me.fed)
+  const open = smooth((130 - far) / 45)
+  flap(sink, g, t < 0.22 ? (t / 0.22) ** 2 : 1 - open + (t < 1 ? 0.1 * Math.sin(t * 30) * Math.exp(-t * 5) : 0))
   for (let i = from; i < sink.n; i += 10) {
     const l = Math.hypot(sink.data[i + 3]!, sink.data[i + 4]!, sink.data[i + 5]!) || 1
     for (let j = 3; j < 6; j++) sink.data[i + j]! /= l

@@ -118,8 +118,11 @@ test('what he selects goes with him, and lies where he lets go of it', () => {
   // It took the piece before its tip for the ground, and went up over that for ever.
   for (let i = 0; i < 400; i++) tick(s, { drive: i < 200 ? 1 : 0 })
   expect(me.fly.at[1]).toBeLessThan(90)
-  until(s, () => !me.has, () => ({ jump: s.tick % 30 < 4 }), 3)
-  expect(me.set).toHaveLength(1)
+  until(s, () => !me.has, () => ({ jump: s.tick % 60 < 20 }), 3)
+  // The press that set it down had picked up the next one.
+  for (let i = 0; i < 20; i++) tick(s, { jump: i < 12 })
+  tick(s, {})
+  expect([me.has, me.set.length]).toEqual([null, 1])
   const [at] = [s.cuts![0]!.moved!.by]
   for (let i = 0; i < 300; i++) tick(s, {})
   expect(s.cuts![0]!.moved!.by).toEqual(at)
