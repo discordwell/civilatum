@@ -166,9 +166,9 @@ void main(){
   if(K==Blown) aa=max(aa,.022*large); // the colour of its beak was sprayed on
   // A patch is cut out by hand.
   float patch_=marks_.x+(K==Plush||K==Knit?.012*(tuft.r-.5):K==Blown?.03*large*(tuft.g-.5):0.);
-  paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
+  if(K!=Silk) paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
-  if(K!=Blown) paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
+  if(K!=Blown&&K!=Silk) paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
   float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3;
   vec3 c=lin(paint);
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
@@ -266,13 +266,6 @@ void main(){
       glint=mix(glint,.4,dull_); shine=mix(shine,.12,dull_); mirror_*=1.-.75*dull_; soft*=1.-.8*dull_;
       burns=vec3(2.5,.2,.08)*texelFetch(rig,ivec2(${PAINTS + 1},row_),0).a*p.a*bare_;
     }
-  }else if(K==Silk){
-    // Two colours of thread, one along and one across: which of them one sees depends on where one stands.
-    soft=.3; shine=.7; tight=11.; mirror_=.3; napped=.35;
-    vec2 t=(abs(n.y)>.6?Q.xz:abs(n.x)>.6?Q.zy:Q.xy)*90.;
-    float turns=sat(1.25*dot(n,-way)-.2+.35*(tuft.r-.5)+.2*dot(n,key));
-    c=mix(lin(B),lin(A),smoothstep(.2,.75,turns));
-    c*=.85+.3*(.5+.5*sin(t.x))*(.5+.5*sin(t.y))*smoothstep(.02,.005,px);
   }else if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
@@ -345,7 +338,7 @@ void main(){
     float pinch=exp(-sq(seam/.022));
     n=normalize(n+across_*sign(seam)*pinch*.35);
     c*=1.-.35*pinch;
-  }else if(K==Plush||K==Felt){
+  }else if(K==Plush||K==Felt||K==Silk){
     // Velvet that has been stroked for years: it lies this way here and that way there, and where it is thin one sees the cloth.
     soft=.5; napped=K==Plush?1.25:.6; shine=K==Plush?.06:.02; tight=9.;
     float lie=tuft.r+.5*tuft.b-.75;
@@ -358,6 +351,14 @@ void main(){
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
     c=mix(c,bare*(1.-.3*cloth_*smoothstep(.02,.005,px)),thin*.8);
     napped*=1.-.6*thin;
+    if(K==Silk){
+      // Changeable silk, let in: one colour of thread along and another across, and which of them one sees depends on where one stands.
+      float in_=1.-smoothstep(-aa,aa,marks_.z), h_=dot(n,normalize(key-way+vec3(0.,1e-4,0.)));
+      vec2 w=vec2(atan(W.z,W.x+1e-5)*.21,W.y)*150.;
+      vec3 silk=mix(lin(B),lin(C),.5-.5*cos(7.2*h_+1.1*(tuft.r-.5)+2.4*M.y))*(1.1+.5*(.5+.5*sin(w.x))*(.5+.5*sin(w.y))*smoothstep(.012,.003,px));
+      c=mix(c,silk,in_); shine=mix(shine,.6,in_); tight=mix(tight,14.,in_); mirror_=.35*in_; napped*=1.-.5*in_;
+      if(abs(marks_.z)<abs(seam)){ seam=marks_.z; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
+    }
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
     if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
     float w=K==Plush?.034:.02, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
@@ -381,8 +382,10 @@ void main(){
     c=mix(c,vec3(.3,.095,.03)*(.6+.8*nap.g),rust); shine*=1.-.85*rust; mirror_*=1.-.9*rust;
   }else if(K==Eye){
     // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
-    vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
-    c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
+    vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,A,false,max(length(fwidth(W)),.012));
+    // The white of it may be of another colour: its second paint.
+    vec3 iris=distance(A,B)>.004?B:vec3(1.);
+    c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
   }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }

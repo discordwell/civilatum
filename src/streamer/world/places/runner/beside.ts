@@ -1,5 +1,6 @@
 import { add, box, hex, mul, tube, turned, unit } from '../../../deadwatch/ending/mesh'
 import { seagull } from '../../cast'
+import { lives } from '../../cast/craft/alive'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
 import { sign } from '../../signs'
@@ -130,7 +131,7 @@ export function beside(site: Site): void {
         const { at, yaw } = seats[i]!, far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
         if (far > 130) continue
         const flap = g.up > 0.08 ? g.up * (0.5 + 0.5 * Math.sin(s.tick * 0.62)) : 0
-        seagull(sink, turned([at[0], at[1] + g.up * 0.5, at[2]], yaw, 0, g.up * 0.25), { look: g.look, flap, far: far > 45 ? 1 : 0 })
+        seagull(sink, turned([at[0], at[1] + g.up * 0.5, at[2]], yaw, 0, g.up * 0.25), { look: g.look, flap, live: lives(s, me, i) })
       }
     },
   } satisfies Actor<Gull[]>)

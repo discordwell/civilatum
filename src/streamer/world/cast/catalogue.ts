@@ -131,8 +131,9 @@ export const cast = [
   storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
   item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk']],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
+  item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
-    ['prize', 'Chip', 1, 0, 1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
+    ['prize', 'Chip', 1, 0, 1, 1], ['shut', 'Lids', 0.42], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
       steal: Math.max(0, Math.cos(t * 3)) ** 6 }), 0.916),
 ]
 

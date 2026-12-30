@@ -1,13 +1,12 @@
 import { add, atIn, hex, Sink, stamp, turned, within, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, lathe, line, oak, puff, red, sides, wheat } from '../../../roll/props/kit'
-import { duck, dummy, mother } from '../../cast'
+import { duck, dummy, mother, pigeon } from '../../cast'
 import { flamingoOf } from '../../cast/figures/flamingo'
 import { sized } from '../../cast/paint'
 import { cube } from '../../places/plate/green'
 import { bake, clamp, wrap } from './sums'
 import { ox } from '../../places/trail/oxen'
 import { say } from '../../ride/moments'
-import { pigeon } from '../../things'
 import { STUFF, type State } from '../../types'
 import { chick } from '../duckling'
 import { GRANNY, grannySits } from '../people'
@@ -160,10 +159,10 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
     const k = 0.62, flat = 0.03 * Math.sin(now * 2.2) + joy * 0.16 * Math.sin(now * 18) + talks * 0.05, g = at(f, [0, HIGH.green + joy * 0.24 * Math.abs(Math.sin(now * 9)), 0], 0.06 * Math.sin(now * 0.7), 0, 0.03 * Math.sin(now * 1.3))
     stamp(s, bake('home cube', (b) => cube(b, WORLD)), g, [k * (1 + flat * 0.45), k * (1 - flat), k * (1 + flat * 0.45)])
   },
-  pigeon(s, f, { look, joy, now, takes }) {
+  pigeon(s, f, { look, joy, now, takes, me }) {
     // It looks in jerks, as they all do, and pecks.
     const a = step(look, 0.4) * 0.4, pecks = now % 4.2 > 3.5 ? Math.abs(Math.sin(now * 15)) * 0.5 : takes * 0.3
-    stamp(s, bake(`home pigeon ${joy > 0.3 ? 1 : 0}`, (k) => pigeon.pose(k, WORLD, { flap: joy > 0.3 ? 0.4 : 0 })), at(f, [0, HIGH.pigeon + joy * 0.12 * Math.abs(Math.sin(now * 13)), 0], a, 0, -pecks), 1.12)
+    pigeon(s, sized(at(f, [0, HIGH.pigeon + joy * 0.12 * Math.abs(Math.sin(now * 13)), 0], a * 0.4, 0, -pecks), 1.03), { look: a * 0.6, flap: joy > 0.3 ? 0.25 + 0.2 * Math.sin(now * 13) : 0, live: { now, seed: 6, him: null, me } })
   },
   dummy(s, f, { joy, now, night, plain }) {
     // His arms point both ways, as always: so he holds the lamps.

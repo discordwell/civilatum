@@ -11,7 +11,8 @@ import { bead, fold, Heap, limb, melt, Shape, slab, sweep, turn, type Coat, type
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
  * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `blown` garden plastic, hollow and so thin
- * that the sun comes through; `silk` changes its colour from its first paint to its second as one walks round it.
+ * that the sun comes through; `silk` is felt with a piece of changeable silk let in where
+ * its band is: from its second paint to its third as one walks round it.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'blown', 'silk'] as const
 export type Stuff = typeof STUFFS[number]
@@ -41,6 +42,7 @@ export interface Skin<B extends string = string, P extends string = string> {
   lathe?: { at: V3; axis: V3; rows: readonly (readonly [high: number, r: number])[]; sides?: number }
   /** Cut out, with clean edges however coarse the net is: whatever is thin. */
   sheet?: Sheet
+  /** An `eye` has lids of its first paint, and is white, or of its second. */
   bead?: { at: V3; r: V3 | number; out: V3 }
   /** Metres to a line on it: a seam, the ridge of a mould, a groove. On one side of it more than nothing, on the other less. */
   seam?: (p: V3) => number
