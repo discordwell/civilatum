@@ -12,15 +12,16 @@ import { STUFF } from '../types'
 // never over the edge again. He lands flat, and leaves a hole in his own shape.
 //
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
+//   fallIn(s, x, z, 90, 3)     from 90 m, in three seconds
 //   fallOnto(s, spot, 20)      the same, he looks as the spot does, and the keys carry him 20 m from it at most
 
 export const SKY = 'sky'
 const T = { high: 180, falls: 6, carry: 16, turn: 2.4, stays: 50 }
 
 /** `down`: the tick at which he hit the ground or the sea. */
-interface SkyMe { since: number; down: number; carry: [number, number]; from: V3; most?: number; holes: { at: V3; yaw: number; tick: number }[] }
+interface SkyMe { since: number; /** Seconds it takes, if not six. */ falls?: number; down: number; carry: [number, number]; from: V3; most?: number; holes: { at: V3; yaw: number; tick: number }[] }
 
-export function fallIn(s: State, x: number, z: number, high = T.high): void {
+export function fallIn(s: State, x: number, z: number, high = T.high, falls?: number): void {
   const r = s.ride
   if (r.kind !== 'wheel') return
   const yaw = r.yaw
@@ -39,6 +40,8 @@ export function fallIn(s: State, x: number, z: number, high = T.high): void {
   me.carry = [0, 0]
   me.from = at
   delete me.most
+  if (falls) me.falls = falls
+  else delete me.falls
   say(s, 'sky', 4, at)
 }
 export function fallOnto(s: State, { at, yaw }: Spot, most: number): void {
@@ -62,7 +65,7 @@ export const sky: Actor<SkyMe> = {
     // Where the keys carry him, as he looks from behind himself.
     const want: [number, number] = [Math.cos(yaw) * drive + Math.sin(yaw) * lean, -Math.sin(yaw) * drive + Math.cos(yaw) * lean]
     me.carry = [me.carry[0] + (want[0] * T.carry - me.carry[0]) * 0.05, me.carry[1] + (want[1] * T.carry - me.carry[1]) * 0.05]
-    const fast = (me.from[1] - 6) / T.falls
+    const fast = (me.from[1] - 6) / (me.falls ?? T.falls)
     const v: V3 = [me.carry[0], -Math.min(fast * 1.08, 8 + t * 60), me.carry[1]]
     // The keys never carry him past the end of the sea again.
     const [rim, to] = [w.map.half - 24, add(f.him.at, v, 1 / 60)]

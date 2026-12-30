@@ -1,6 +1,7 @@
 import { box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, gold, orange } from '../../../roll/props/kit'
 import { oldCar } from '../../cast'
+import { cursorOf } from '../../isle/cursor/state'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type State, type V3, type World } from '../../types'
 import { along, LONG } from './road'
@@ -20,7 +21,7 @@ export interface CarMe {
 export function car(site: Site): void {
   const first = along(120)
   const me: Actor<CarMe> = {
-    id: CAR, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
+    id: CAR, at: [0, 5, 0], wakes: 1e4, seen: 1e4, traffic: true,
     begin: () => ({ free: null, s: 120, side: 2, yaw: first.yaw, v: 0, way: 1, stop: 0, why: '', honk: 0, hit: 0, turn: 0, blink: 0, served: 0, y: site.land(first.x, first.z) }),
     step(m, s, w) {
       if (s.bugs.includes('carLoose')) return hunt(m, s, w)
@@ -32,6 +33,8 @@ export function car(site: Site): void {
       let want = FAST
       // To keep right it goes on the inner side one way and on the outer side the other; at the pins it makes room.
       let lane = m.way * 2.1
+      // Whoever is being chased has right of way: it pulls over and waits.
+      const yields = !!cursorOf(s)?.chase
       if (Math.abs(m.s - 832) < 26) lane = 4.4
       const him = s.fall?.him.at ?? s.ride.at
       const gap = Math.hypot(him[0] - o[0], him[2] - o[2])
@@ -61,6 +64,7 @@ export function car(site: Site): void {
           if (gap < 6) want = 1.5
         }
       }
+      if (yields) [lane, want, m.blink] = [m.way * 9, Math.abs(m.side) < 8.4 ? 6 : 0, 60]
       m.blink = Math.max(0, m.blink - 1)
       m.v += Math.max(-0.12, Math.min(0.06, want - m.v))
       m.side += Math.max(-0.05, Math.min(0.05, lane - m.side)) * (m.v / FAST)
@@ -72,7 +76,8 @@ export function car(site: Site): void {
       m.yaw += Math.max(-0.03, Math.min(0.03, off * 0.08))
       // While it turns round it does not go.
       if (Math.abs(off) > 0.5) m.v = Math.min(m.v, 1.2)
-      const y = w.solid.under(p.x, m.y + 1.6, p.z)?.y ?? m.y
+      // Over a hole it drives on: nobody has told it.
+      const g = w.solid.under(p.x, m.y + 1.6, p.z)?.y, y = g !== undefined && g > m.y - 3 ? g : m.y
       m.y += Math.max(-0.12, Math.min(0.12, y - m.y))
     },
     body(m) {

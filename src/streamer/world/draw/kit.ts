@@ -5,12 +5,13 @@ import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { cover } from './cover'
 import { crowd } from './crowd'
+import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { seesBox, type Planes } from './eye'
 import { FILM } from './film'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
-import { air } from './light'
+import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
@@ -137,8 +138,13 @@ export const METRES = 11
 export function kit(gl: GL) {
   const styles = new Map<Style, Programs>()
   const flat = {
-    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
+    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
+  }
+  /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
+  const holed: typeof flat = {
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'DARK', 'SHADOW']),
+    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND),
   }
   // The near shadow is read twice over: as an answer, and as metres.
   const plain = gl.createSampler()!
@@ -150,7 +156,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    skin: skin(gl), air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
+    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -159,7 +165,7 @@ export function kit(gl: GL) {
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
-    ...parts, flat,
+    ...parts, flat, holed,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       yield* parts.skin.load()
@@ -179,13 +185,13 @@ export function kit(gl: GL) {
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */
-    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean } | null,
+    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string } | null,
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
     },
   }
 }
