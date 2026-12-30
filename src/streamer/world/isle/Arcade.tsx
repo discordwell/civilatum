@@ -103,11 +103,9 @@ function Screen({ g: { game, w }, s, me, outer, look, sound, talking }: Omit<Pro
       hear={game.hear && ((now) => game.hear!(now.game, now, w))}>
       {(now, shot, seen) => Over && <Over r={now.game} s={now} w={w} shot={shot} look={seen} press={(k) => game.key?.(now.game, k, now, w)} />}
     </WorldView>
-    <Way out={() => stepOut(outer)} />
+    <WayOut />
   </div>
 }
 
-/** Out of it: a key, or a button for whoever has none. */
-function Way({ out }: { out(): void }) {
-  return useHands() === 'keys' ? <p className="arcade-esc"><kbd>Esc</kbd></p> : <button type="button" className="arcade-esc" onClick={out} aria-label="Leave this game"><Cap k="Esc" /></button>
-}
+/** Fingers have no key for it: they find it in the pause (cheese/PauseFoot.tsx). */
+const WayOut = () => (useHands() === 'fingers' ? null : <p className="arcade-esc"><Cap k="Esc" /></p>)

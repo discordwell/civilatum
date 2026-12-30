@@ -87,8 +87,7 @@
   .cheese-foot a { flex: none; padding: 0.2em 0 0; font-size: 0.88em; line-height: 1.2 }
   .cheese .trash-under { height: 100% }
 }
-/* One leaves a machine by a button. */
-.cheese button.arcade-esc { z-index: 4; left: calc(max(12px, var(--l)) + 2px); top: calc(max(12px, var(--t)) + 2px); bottom: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--ink); border: 2.5px solid var(--paper); border-radius: 12px; cursor: pointer }
-.cheese button.arcade-esc kbd { width: 34px; height: 34px; background: none; border: 0; padding: 0 }
-.cheese[data-left=true] button.arcade-esc { left: auto; right: calc(max(12px, var(--r)) + 2px) }
+/* What a game writes into the corner stands beside the pause. */
+.cheese .gate-keys { right: calc(2.5% + 58px + var(--r)); top: calc(4% + var(--t)) }
+.cheese .rally-place { right: calc(66px + var(--r)) }
 @media (prefers-reduced-motion: reduce) { .cheese-hint, .cheese-hint kbd, .cap-goes, .cap-now { animation: none !important } .cap-fills { animation: none; stroke-dashoffset: 30 } }

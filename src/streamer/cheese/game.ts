@@ -1,5 +1,6 @@
 import { bigCheese } from '../world/games/bigCheese'
 import type { Rules as Big } from '../world/games/bigCheese/rules'
+import { stepOut } from '../world/isle/machine'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State } from '../world/types'
 import * as film from './film'
@@ -48,9 +49,11 @@ export const cheese: Game<Rules> = {
     if (!r.pause && k !== 'p' && k !== 'P') return bigCheese.key!(r, k, s, w)
     // From in there nobody falls out of the sky.
     if (k.startsWith(PRESS.go)) return
+    const out = k === PRESS.leave
     s.inside = false
-    bigCheese.key!(r, k, s, w)
+    bigCheese.key!(r, out ? PRESS.resume : k, s, w)
     s.inside = true
+    if (out) stepOut(s)
   },
   eye(r, s, w, own, shape = 16 / 9) {
     const now = bigCheese.eye!(r, s, w, own, shape)

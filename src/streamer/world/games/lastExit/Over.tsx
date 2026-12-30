@@ -1,7 +1,7 @@
 // What lies over the picture: the mirror's frame, and under it what they say. Nothing else, until the postcard. Its style is over.css,
 // which view.tsx loads: Node cannot.
 import { atIn } from '../../../deadwatch/ending/mesh'
-import { Cap, type KeyName } from '../../hands'
+import { Cap, hands, type KeyName } from '../../hands'
 import { frameOf } from '../../ride/cars'
 import type { Car, Shot, State, World } from '../../types'
 import { arrived, END } from './end'
@@ -28,7 +28,7 @@ export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot:
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
     {now && !small && s.tick < now.to && !(t > (r.chase ? YARD.card : END.card)) && <p key={now.from} className="exit-said" data-who={now.who} data-loud={now.text === now.text.toUpperCase() || undefined} style={at}>
       <b>{NAMES[now.who]}</b> {now.text}</p>}
-    {!small && !r.paused && <Keys r={r} s={s} shot={shot} />}
+    {(!small || hands() !== 'keys') && !r.paused && <Keys r={r} s={s} shot={shot} />}
     {r.paused && <Glovebox r={r} go={() => press('p')} />}
     {r.chase ? t > YARD.card && <div className="exit-card"><h2>HOME</h2><p>storm (1)</p></div> : t > END.card && t < END.boot && <Postcard r={r} />}
   </div>
