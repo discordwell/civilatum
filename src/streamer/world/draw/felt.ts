@@ -1,3 +1,4 @@
+import { CURD } from './curd'
 import { AIR } from './light'
 import { COMMON } from './shade'
 import { names } from './sculpt'
@@ -11,6 +12,12 @@ ${names}
 ${vary}
 uniform sampler2D yarn;
 uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
+uniform highp mat4 pose[40];
+vec3 safe(vec3 n){return n/max(.000001,length(n));}
+float sq(float x){return x*x;}
+float sat(float x){return clamp(x,0.,1.);}
+float shine(float x,float y){return pow(max(x,0.),y);}
+${CURD}
 // These shades were mixed as they stand on a screen. Until every one of them is light, the light comes here as it looks.
 vec3 sunny,dusky,above_,foot_;
 vec4 round_;
@@ -29,11 +36,11 @@ void develop(vec3 n){
 #define low foot_
 
 out vec4 color;
-vec3 safe(vec3 n){return n/max(.000001,length(n));}
-float sq(float x){return x*x;}
-float sat(float x){return clamp(x,0.,1.);}
+
+
+
 float spot(vec2 q){return exp(-dot(q,q));}
-float shine(float x,float y){return pow(max(x,0.),y);}
+
 
 vec4 fleece(vec3 q,vec3 d){
   vec3 a=d*d;
@@ -53,9 +60,12 @@ vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,vec3 base,float h){
   if(extra.y>0.) iris+=extra.y*vec2(cos(extra.z*.18),sin(extra.z*.18))*side*.54;
   float r=length(iris);
   vec3 glass=vec3(.026,.012,.024);
-  float warm=(1.-smoothstep(.78,.92,r))*smoothstep(.565,.613,r);
+  float warm=(1.-smoothstep(.78,.94,r))*smoothstep(.34,.49,r);
   warm*=.96+.068*sin(64.*atan(iris.y,abs(iris.x)+.0001));
-  glass+=vec3(.427,.191,.054)*warm*(.51-.59*iris.y);
+  glass+=vec3(.62,.30,.08)*warm*(.61-.42*iris.y);
+  float ring=smoothstep(.34,.43,r)*(1.-smoothstep(.68,.77,r));
+  glass=mix(glass,vec3(.31,.13,.045),ring);
+  glass=mix(glass,vec3(.018,.009,.014),1.-smoothstep(.20,.33,r));
   glass=mix(glass,cream,smoothstep(.91-.15*face.y,.96-.15*face.y,r)*face.y*.87);
   if(K==Nose) glass=vec3(.059,.033,.046)+.047*sat(-n.y);
   float fres=shine(1.-sat(dot(n,V)),3.);
@@ -64,11 +74,10 @@ vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,vec3 base,float h){
   vec3 right=safe(cross(vec3(0.,1.,0.),V));
   vec2 p=vec2(dot(n,right),dot(n,cross(V,right)));
   vec2 window_=(p-vec2(-.275,.374))*vec2(6.,5.14);
-  float pane=length(window_)*.68+.32*max(abs(window_.x),abs(window_.y));
-  float glint=1.-smoothstep(.73,1.03,pane);
-  glint+=.86*spot((p-vec2(.19,.57))*13.)+.58*spot((p-vec2(.43,-.334))*14.);
-  glass+=flash*(glint*(K==Nose?.64:1.)+shine(h,166.)*.78);
-  glass+=vec3(.15,.21,.28)*spot(window_*.6);
+  float pane=length(window_)*.72+.28*max(abs(window_.x),abs(window_.y));
+  float glint=(1.-smoothstep(.72,1.02,pane))*.72;
+  glint+=.63*spot((p-vec2(.36,-.33))*14.);
+  glass+=flash*(glint*(K==Nose?.64:1.)+shine(h,166.)*.42);
   if(K==Nose) return glass;
   float arch=.14-.38*q.x*q.x;
   float shut=smoothstep(.07,.91,face.x);
@@ -88,41 +97,6 @@ float bolt(vec2 q){
   float b=max(max(x-.36,-.08-x-.16*y),max(y-.115,-.771-y));
   b=max(b,x-.36-.47*y);
   return 1.-smoothstep(-.01,.016,min(a,b));
-}
-
-// Honey in the light, apricot in the lips of the holes. Two little pools of occlusion
-// follow the soles even when the sun is behind the mountain.
-uniform vec3 soleA,soleB;
-vec3 dairy(vec3 n,vec3 R,float h,float sun,vec4 nap,vec4 tufts){
-  float wax=K==Wax?1.:0.;
-  float hole=wax>0.?0.:detail.x;
-  float l=dot(n,key);
-  float damp=(nap.g-.5)*.087+(tufts.b-.5)*.142;
-  float speck=smoothstep(.57,.81,tufts.b)*sat((nap.g-.4)*3.);
-  // A warm butter-to-honey paste keeps the rind bright without turning the cheese lemon yellow.
-  vec3 base=mix(vec3(.98,.704,.14),vec3(1.,.815,.28),sat(n.y+.32));
-  base+=vec3(.02,.82,.64)*(damp-.137*speck);
-  vec3 light=mix(shade,glow,.63+.24*n.y);
-  vec3 lit=base*light*(.98+.14*l-.32*(1.-sun));
-  lit+=vec3(.131,.082,.026)*(.84-.41*l);
-  lit=mix(lit,painted(base,n,sun),.31);
-  lit+=vec3(.19,.147,.061)*sat(-l*.74+.31);
-  lit+=flash*(.17*speck+.066*tufts.a)*sun;
-  float warm=smoothstep(.06,.55,hole);
-  lit=mix(lit,vec3(.922,.403,.039)*light,warm*.54);
-  lit*=1.-(.18+.24*sat(-l))*hole;
-  lit+=vec3(.177,.129,.073)*shine(h,27.)*sun*(.34+nap.a+.79*speck);
-  if(K==Crumb) lit+=vec3(.87,.73,.36)*(nap.g-.45)*.29;
-  if(wax>0.){
-    vec3 red=vec3(.956,.081,.093)+damp*.46;
-    lit=mix(painted(red,n,sun),red*light*(.87+.39*l+.16*n.y),.56);
-    lit+=vec3(.189,.071,.012)*sat(-l);
-    lit+=mix(low,glow,.52)*(.13*smoothstep(.14,.32,R.y)+.38*shine(h,34.)*sun);
-    lit*=.88+.17*tufts.g;
-  }
-  float d=min(distance(P,soleA),distance(P,soleB));
-  float touch=exp(-sq(d*8.61));
-  return lit*(1.-.76*touch-.23*exp(-sq(d*3.5)));
 }
 
 void main(){
@@ -169,7 +143,8 @@ void main(){
     ao-=.14*smoothstep(-.2,.24,Q.y);
   }else if(K==Paw||K==Finger||K==Cord) c=rose;
   else if(K==Wool) ao=mix(.78+.22*smoothstep(.05,.73,detail.x),1.-.47*smoothstep(-.2,.24,detail.w),detail.z);
-  else if(K==Whisker||K==Thread||K==Brow) c=thread;
+  else if(K==Whisker||K==Thread) c=thread;
+  else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
   else if(K==Stitch||K==Seam) c=vec3(1.,.75,.482);
   else if(K==Tooth) c=flash;
   else if(K==Mouth) c=vec3(.222,.036,.059);
@@ -199,6 +174,10 @@ void main(){
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
   if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
   if(K==Hat||K==Badge){
+    // Plastic stays golden when the sky is blue or the sun is behind him.
+    lit.r=max(lit.r,lit.g*1.08);
+    lit.g*=.9;
+    lit.b*=.68;
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
     lit+=flash*(shine(h,48.)*.21+shine(h,208.)*.83)*sun*(K==Badge?.46:1.);
@@ -222,13 +201,15 @@ void main(){
     }
   }
   if(K==Thread){
+    float tuck=1.-smoothstep(0.,.07,detail.y)+smoothstep(.93,1.,detail.y);
     float twist=sin(detail.y*106.81+dot(d,vec3(1.,.55,0.)));
+    lit*=1.+.18*tuck;
     lit*=.97+.21*twist;
     lit+=vec3(.061,.035,.024)*smoothstep(.38,.99,twist)*(.57+.43*e);
     lit+=vec3(.12,.01,.02)*detail.z;
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
-  if(K==Wax||K==Cheese||K==Crumb) lit=dairy(n,R,h,sun,nap,tufts);
+  if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
   lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
