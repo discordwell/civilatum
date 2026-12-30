@@ -122,8 +122,8 @@ export const cowboy: Work = {
   },
 }
 
-/** Ticks after which it freezes behind him, as long as he squeaks; metres between two patches, how wide each is and how long it stays. */
-const COLD = { after: 14, every: 1, wide: 2.3, stays: 20 * 60, grip: 0.04 }
+/** Ticks after which it freezes behind him, as long as he squeaks, and metres a second he has to go; metres between two patches, how wide each is and how long it stays. */
+const COLD = { after: 14, fast: 3.6, every: 1, wide: 2.3, stays: 20 * 60, grip: 0.04 }
 /** Ticks of ice after which somebody comes along on it. */
 const HURRIES = 22
 export const storm: Work = {
@@ -132,9 +132,10 @@ export const storm: Work = {
   squeaks() {},
   rides(me, s, w, r) {
     me.n = (s.input.squeak || me.tries) && !s.fall ? me.n + 1 : 0
-    const on = me.n > COLD.after && !r.air && !r.wet
+    // Any slower, and he would still stand on it when it is slippery (ride/wheel.ts).
+    const on = me.n > COLD.after && !r.air && !r.wet && Math.abs(r.v) > COLD.fast
+    if (on && me.on < 0.05) say(s, 'freeze', 3, r.at)
     eases(me, on, 0.3, 0.06)
-    if (me.n === COLD.after + 1) say(s, 'freeze', 3, r.at)
     // Somebody is right behind him.
     if (on && me.n >= COLD.after + HURRIES) hurries(s, w, r)
     s.slick ??= []
