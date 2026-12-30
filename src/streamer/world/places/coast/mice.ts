@@ -29,7 +29,7 @@ export function turnsRound(s: State): boolean {
 
 export { NECK }
 /** So near to him they are drawn one by one, and look back: metres; and no more of them than that, the nearest. */
-const NEAR = 24, MOST = 60
+const NEAR = 18, MOST = 24
 /** Who is near now, by his number among the copies, 12 numbers each for body and head; and whom one sees drawn already. */
 interface Twins { who: number[]; at: Float32Array; heads: Float32Array; shown: Set<number> }
 const near = new WeakMap<object, Twins>()

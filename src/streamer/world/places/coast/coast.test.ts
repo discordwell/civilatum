@@ -60,9 +60,9 @@ it('what lies in the row lies, until all of it gets up', () => {
   }
 })
 
-// There is room for sixty who look back. The first sixty got it, and the one right beside his wheel was the crudest of all; and whoever had just come near was missing for a few ticks.
+// There is room for so many who look back. The first in the list got it, and the one right beside his wheel was the crudest of all; and whoever had just come near was missing for a few ticks.
 it('of the mice the nearest to him are drawn from near, and nobody is missing or there twice', () => {
-  const at = Array.from({ length: 100 }, (_, i) => (i === 80 ? [2, 0, 0] : [20, 0, i * 0.1])), n = at.length, me = {}, s = put(0, -222, 0)
+  const at = Array.from({ length: 100 }, (_, i) => (i === 80 ? [2, 0, 0] : [15, 0, i * 0.05])), n = at.length, me = {}, s = put(0, -222, 0)
   const picture = (him: V3): { drawn: number[]; left: number } => {
     const sink = new Sink(), trunks = Float32Array.from(at.flatMap((o) => [...o, 1, 0, 0, 0, 1, 0, 0, 0, 1]))
     twins(sink, me, s)
