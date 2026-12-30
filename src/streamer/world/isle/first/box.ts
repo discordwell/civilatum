@@ -8,6 +8,8 @@ import { lying, turnOf, waitsFor, type Runner } from './state'
 // The first hat is a cardboard box with two holes for the eyes, and it cannot wait. Whoever rolls past it, or goes somewhere else, hears small feet behind him.
 
 export const BOX = 'first.box'
+/** Metres from what carries the hat up to it: for `find(..., { on: BOX, at: [0, BELOW, 0] })`. */
+export const BELOW = 300
 interface BoxMe extends Runner { home: V3; told: number }
 /** Metres he may be past it, or away from it, before it comes; and from where behind him. */
 const PAST = 9, LOST = 40, FROM = 15
@@ -45,7 +47,8 @@ export function box(home: V3): Actor<BoxMe> {
       }
       // Whoever falls in the end just as it gets there has it all the same (ride/hats.ts takes it from here).
     },
-    body: (me) => [{ shape: 'ball', f: turned([me.at[0], me.at[1] + (me.does === 'runs' ? 0.62 + Math.abs(Math.sin(me.hop * 6)) * 0.16 : me.home[1] - me.at[1]), me.at[2]], me.yaw), half: [0.01, 0.01, 0.01], floor: 'card' }],
+    // A hat goes along with somebody's body (ride/hats.ts). This one is far below, where nobody runs into it: the autopilot takes no hats, and had fallen over it for ever (2026-12-30).
+    body: (me) => [{ shape: 'ball', f: turned([me.at[0], me.at[1] - BELOW + (me.does === 'runs' ? 0.62 + Math.abs(Math.sin(me.hop * 6)) * 0.16 : me.home[1] - me.at[1]), me.at[2]], me.yaw), half: [0.01, 0.01, 0.01], floor: 'card' }],
     draw(me, sink, _s, shot) { if (me.does === 'runs') legs(sink, me, shot) },
   }
 }

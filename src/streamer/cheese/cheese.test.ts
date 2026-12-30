@@ -28,6 +28,18 @@ it('by himself he goes through his title and over the whole singing road, and th
   expect([s.auto, rulesOf(s).film?.woke]).toEqual([false, s.tick - 1])
 })
 
+// His first hat lies where the song is over, and the autopilot takes none: he had run into it and fallen, again and again, before everybody who only looks on (2026-12-30).
+it('whoever only looks on sees him get round, and not over his own hat', () => {
+  const s = begun(w, 0)
+  let falls = 0
+  for (let i = 0; i < 60 * 45; i++) {
+    tick(w, s, {})
+    if (s.fall?.tick === s.tick) falls++
+  }
+  expect(falls).toBeLessThan(2)
+  expect(Math.hypot(s.ride.at[0] + 85, s.ride.at[2] - 154), 'metres from the end of the song').toBeGreaterThan(60)
+})
+
 it('a run goes on from what the browser kept of it, in the middle of a fall too; and where it cannot, he begins anew with his hats', () => {
   const s = begun(w, 0)
   Object.assign(s, { hats: ['duck'], found: ['duck'], sway: [[0, 0]], swayV: [[0, 0]] })
