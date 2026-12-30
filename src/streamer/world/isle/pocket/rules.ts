@@ -5,6 +5,7 @@ import { leaning, spun, toQuat } from '../../ride/turns'
 import { DT, G, clamp } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
 import type { Carry, Gift, Gifts, State, Strewn, V3, Wheel, World } from '../../types'
+import { finaleOf } from '../finale/state'
 import { KINDS } from './all'
 import { stepBangs } from './bangs'
 import { bottom, ways } from './kind'
@@ -78,7 +79,8 @@ export function stepPocket(w: World, s: State, c: Carry): void {
   if (!g.in) return
   // A hard fall, and a squeak that goes on and on.
   const fell = s.fall && s.fall.tick === s.tick && (s.fall.kind !== 'tip' || (lastSaid(s, 'fall')?.power ?? 0) > HARD)
-  const cries = (g.squeaks = s.input.squeak && !s.fall && s.top?.id !== 'storm' ? (g.squeaks ?? 0) + 1 : 0) > SQUEAKS
+  // Whoever has the pointer calls that with a long squeak (isle/finale), and what sticks in there stays.
+  const cries = !finaleOf(s)?.own && (g.squeaks = s.input.squeak && !s.fall && s.top?.id !== 'storm' ? (g.squeaks ?? 0) + 1 : 0) > SQUEAKS
   if (fell || cries || r.whole || s.held === GATE) {
     g.squeaks = 0
     return out(s, w, r)
