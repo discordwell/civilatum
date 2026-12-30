@@ -37,10 +37,10 @@ export function surf(mx: Mixer): Band {
       else if (solo && i % 4 === 0) strum(root + 24, 0.42, 3)
       if (i % 2 === 0) sing(mx, 'low', root + (i === 6 || i === 14 ? 7 : i === 10 ? 12 : 0), t, { len: sec * 1.7, gain: i % 8 ? 0.36 : 0.5, pan: 0.1 })
       if (i === 0 || i === 8 || i === 10) beat(mx, 'kick', t, 0.6)
-      if (i === 4 || i === 6 || i === 12) beat(mx, 'snare', t, i === 6 ? 0.3 : 0.5, { pan: 0.08 })
-      if (n % 8 === 7 && i >= 12) beat(mx, 'snare', t, 0.45 + 0.1 * (i - 12), { pan: 0.25 - 0.12 * (i - 12) })
+      if (i === 4 || i === 6 || i === 12) beat(mx, 'stick', t, i === 6 ? 0.3 : 0.5, { pan: 0.08 })
+      if (n % 8 === 7 && i >= 12) beat(mx, 'stick', t, 0.45 + 0.1 * (i - 12), { pan: 0.25 - 0.12 * (i - 12) })
       if (i % 2 === 0) beat(mx, 'hat', t, i % 4 ? 0.6 : 1, { pan: 0.3 })
-      if (i === 0 && n % 8 === 0) beat(mx, 'cymbal', t, 0.7, { pan: 0.25 })
+      if (i === 0 && n % 8 === 0) beat(mx, 'zing', t, 0.7, { pan: 0.25 })
     },
     look(t, m) {
       const flies = m.air > 0.15
@@ -49,7 +49,7 @@ export function surf(mx: Mixer): Band {
         // Down: everybody at once, and somebody kicks the box with the spring in it.
         const k = clamp(high / 6, 0.4, 0.85)
         beat(mx, 'kick', t, k)
-        beat(mx, 'cymbal', t, k)
+        beat(mx, 'zing', t, k)
         sing(mx, 'surf', 33, t, { gain: 0.75 * k, send: 0.45, cents: -30 })
         sing(mx, 'surf', 40, t, { gain: 0.6 * k, send: 0.45 })
       }

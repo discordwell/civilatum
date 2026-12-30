@@ -42,17 +42,17 @@ const picks = (who: PlayerId, order: readonly (number | null)[], down: number, g
 }
 const _ = null
 const WITH: Record<Heard['voice'], readonly Joins[]> = {
-  // Late, on a road from which somebody has gone home: vibraphone, a big string, a guitar with a spring in it.
+  // Late, on a road from which somebody has gone home: vibraphone, a big string, a guitar with a spring in it, a clarinet from a window.
   exit: [
     tune('vibes', -12, 1.15, -0.12, 1.3),
     low('bass', -12, 1.1),
     drums([['kick', [0, 10], 0.7], ['brush', [4, 12], 0.8, -0.1], ['hat', [2, 6, 10, 14], 0.8, 0.3]]),
     chords('strings', [0], 15, 0, 0.5, 0.1),
     picks('surf', [0, _, 1, _, 2, _, 1, _, 3, _, 2, _, 1, _, 2, _], -12, 0.34, 0.35),
-    tune('bell', 12, 0.36, 0.25),
-    (mx, a) => { under('trumpet', -12, 0.5, -0.35)(mx, a); drums([['tick', [0, 2, 4, 6, 8, 10, 12, 14], 0.7, 0.35]])(mx, a) },
+    tune('glock', 12, 0.4, 0.25),
+    (mx, a) => { under('clarinet', -12, 0.62, -0.35)(mx, a); drums([['hat', [0, 4, 8, 12], 0.5, 0.35]])(mx, a) },
   ],
-  // By a fire, and then all of the street: a mouth organ, a banjo, hands.
+  // By a fire, and then all of the street: a mouth organ, a banjo, hands, somebody who whistles.
   trail: [
     tune('harmonica', -12, 1.05, -0.1, 1.02),
     picks('banjo', [0, _, 1, 2, 3, _, 2, 1, 0, _, 1, 2, 3, 2, 1, _], 0, 0.42, 0.32),
@@ -61,7 +61,8 @@ const WITH: Record<Heard['voice'], readonly Joins[]> = {
     drums([['brush', [2, 3, 6, 7, 10, 11, 14, 15], 0.55, -0.15], ['brush', [4, 12], 0.9, -0.15]]),
     under('harmonica', -12, 0.55, 0.3),
     chords('strings', [0, 8], 7.4, 0, 0.42, 0),
-    (mx, a) => { tune('box', 12, 0.42, 0.25)(mx, a); drums([['snare', [4, 12], 0.4, -0.1], ['tick', [0, 4, 8, 12], 0.7, 0.35]])(mx, a) },
+    // Somebody across the street whistles it.
+    (mx, a) => { tune('whistler', 0, 0.6, 0.25)(mx, a); drums([['snare', [4, 12], 0.4, -0.1], ['hat', [2, 6, 10, 14], 0.6, 0.35]])(mx, a) },
   ],
 }
 
@@ -73,7 +74,7 @@ export function* pantry(): Generator<() => void> {
       const m = i % 2 ? null : bar.line[i >> 1] ?? null
       for (const j of WITH[voice]) j(nobody, { t: 0, i, sec: 0.13, bar, m, len: 0.3, k: n * BAR + i, cents: 0, gain: 1 })
     }
-    for (const c of bar.chord) for (const up of [0, 12]) sing(nobody, 'bell', c + up, 0)
+    for (const c of bar.chord) for (const up of [0, 12]) sing(nobody, 'glock', c + up, 0)
   }
 }
 
@@ -90,7 +91,7 @@ export function line(mx: Mixer): Band {
   /** Who has just come: he runs up to his first note. */
   function hello(h: Heard, t: number, sec: number) {
     const bar = BARS[Math.min(h.got, h.of - 1) - 1] ?? LAST
-    ;[0, 1, 2, 3].forEach((n) => sing(mx, 'bell', bar.chord[n % 3]! + (n > 2 ? 12 : 0), t + n * sec * 0.55, { gain: 0.34 + 0.06 * n, pan: 0.1 + 0.08 * n, weight: 1.2 }))
+    ;[0, 1, 2, 3].forEach((n) => sing(mx, 'glock', bar.chord[n % 3]! + (n > 2 ? 12 : 0), t + n * sec * 0.55, { gain: 0.34 + 0.06 * n, pan: 0.1 + 0.08 * n, weight: 1.2 }))
     if (h.got > 1) beat(mx, 'clap', t, 0.5, { pan: -0.2 })
   }
   return {
@@ -159,7 +160,7 @@ export function line(mx: Mixer): Band {
       } else if (done === BAR) {
         beat(mx, 'cymbal', t, 1, { pan: -0.1 })
         beat(mx, 'kick', t, 1)
-        for (const [who, n, gain, pan] of [['bass', 36, 1.1, 0], ['tuba', 36, 0.8, 0.1], ['trumpet', 64, 0.5, -0.3], ['trumpet', 67, 0.5, 0.3], ['strings', 60, 0.7, -0.2], ['strings', 64, 0.7, 0.2], ['bell', 84, 0.5, 0.3],
+        for (const [who, n, gain, pan] of [['bass', 36, 1.1, 0], ['tuba', 36, 0.8, 0.1], ['trumpet', 64, 0.5, -0.3], ['trumpet', 67, 0.5, 0.3], ['strings', 60, 0.7, -0.2], ['strings', 64, 0.7, 0.2], ['glock', 84, 0.5, 0.3],
           [h.voice === 'exit' ? 'vibes' : 'harmonica', 72, 1, 0]] as const) sing(mx, who, n, t, { len: 2.4, gain, pan, weight: 2 })
         for (const n of [0, 1, 2, 3, 4, 5]) sing(mx, 'banjo', [60, 64, 67, 72, 76, 79][n]!, t + 0.03 * n, { gain: 0.4, pan: 0.3 * clamp(n / 5) })
       } else beat(mx, 'kick', t, 0.6)

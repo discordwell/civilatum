@@ -5,6 +5,7 @@ import { carpark } from './ride/carpark'
 import { park } from './ride/park'
 import { signs } from './signs/yard'
 import { exitMap, homeMap } from './games/lastExit/map'
+import { laidOut } from './small/lay'
 import type { MapDef } from './types'
 
 /** Every map by its name, one a line: `?game=streamer&only=world&map=<name>`. */
@@ -17,4 +18,5 @@ export const MAPS: Record<string, MapDef> = {
   signs,
   trailthings,
   flips: flipsAlone,
+  small: laidOut({ row: true }),
 }

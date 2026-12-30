@@ -90,6 +90,15 @@ export function ring(x: Wave, modes: readonly Mode[], sec = 0): Wave {
   return y
 }
 
+/** A real thing rings at a dozen heights at once, not at four, and what is high in it is gone first: `sec` is how long 500 Hz last, `damp` how much
+ * sooner the higher ones go, `tilt` how much less there is of them. */
+export function grain(dice: () => number, low: number, high: number, n: number, sec: number, damp = 0.7, tilt = 0.5): Mode[] {
+  return Array.from({ length: n }, (_, i) => {
+    const f = low * (high / low) ** ((i + 0.75 * dice()) / n)
+    return [f, sec * (500 / f) ** damp, (low / f) ** tilt * (0.35 + 0.65 * dice())]
+  })
+}
+
 // ---- pushes
 
 type Dice = () => number
