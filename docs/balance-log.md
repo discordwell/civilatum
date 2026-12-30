@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: a road that is only there to be ridden
+
+- **What** (`streamer/world/places/runner/`, new; the ride's own numbers are as they were): 245 m down a hill of its own, 25 m high, and a belt up it in 8 s. On it alone: a bank turns him as a bank does (`BANK` 0.95), its rim turns back whoever would be over it within 0.32 s (`CATCHES`), whoever points more than 24 degrees off the way at speed is brought back,
+  a newcomer twice as firmly (`KIND`). Space let go where a hollow rises gives up to 2.5 m/s (`PUSH`; the ride's own window for that is a twentieth of a second here). A push, the thunk on a lip and a whirl are his pace: for 7 s cloth does not brake him and a clean line carries him on by up to 1.7 m/s a second (`PACE`, `GLIDES`). The first bend tips
+  whoever holds nothing but W to where he saves himself.
+- **Why**: the rules pay for hollows, crests and bends, and the roads were flat.
+- **Measured** (`runner.check.ts`, 20 seeds each, from the belt to the ring): W alone 34 s, 20 of 20 there, thrown up twice, saved once; a beginner 32 s, average 28 to 29 s, good 23 s. Nobody falls on it. The thunk on a lip: beginner 0.4 of 2, good 1.4.
+- **Expect**: everybody's second minute is the best one. The first place behind it comes 35 s later for whoever only holds W, and as soon as ever for whoever steers.
+- **What happened**:
+
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up
 
 - **What** (`streamer/world/ride/tuning.ts`; the ride of every game with the cheese, not the climb in `roll/`):
