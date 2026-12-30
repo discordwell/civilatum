@@ -176,7 +176,7 @@ export function ears() {
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
       for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * wishes.noises, t, 0.05)
-      it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
+      it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' && it.band.id !== 'line' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
 

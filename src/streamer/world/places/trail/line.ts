@@ -202,7 +202,7 @@ export function theLine(site: Site): void {
         if (s.tick - me.came < 40) Object.assign(r, { v: r.v * 0.7, side: r.side * 0.7 })
         if (!s.input.drive) hollow(s, raftAt(riverOf(s)!), raftAt(riverOf(s)!).o, 0.4)
         // Two of its logs lie a little lower: they lead to where it goes on.
-        else if (r.at[0] > RAFT.at[0]) groove(s, [0, 0, 1], r.at[2] - logAt(riverOf(s)!, 0).f.o[2], 0.8)
+        else if (r.at[0] > RAFT.at[0] - 1.4) groove(s, [0, 0, 1], r.at[2] - logAt(riverOf(s)!, 0).f.o[2], 1.4)
       }
       // The platform is worn in the middle: many have waited here.
       if (me.on === 0 && !r.air && !s.fall && s.input.drive) groove(s, [1, 0, 0], r.at[0] - HILL.x, 0.5)
