@@ -34,5 +34,3 @@ export interface Sits { since: number; up: number; from: { at: [number, number, 
 export const homeOf = (s: State): HomeMe | undefined => s.cast[HOME] as HomeMe | undefined
 /** He is home, but at the table now. */
 export const outNow = (s: State, id: string): boolean => !!homeOf(s)?.out.includes(id)
-/** Any of them at home yet? */
-export const isHome = (s: State, id: string): boolean => !!homeOf(s)?.who.includes(id)

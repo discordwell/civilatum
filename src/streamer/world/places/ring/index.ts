@@ -6,6 +6,7 @@ import { played } from '../../isle/machine'
 import { lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
 import { home } from '../../isle/home'
+import { shows } from '../../isle/home/opera'
 import { sky } from '../../isle/sky'
 import { story } from '../../isle/story'
 import type { Place } from '../../types'
@@ -49,6 +50,6 @@ export const ring: Place = {
     small(site)
     gifts(site)
     ducks(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach }))
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows }))
   },
 }

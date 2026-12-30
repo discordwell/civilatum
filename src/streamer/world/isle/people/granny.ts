@@ -112,8 +112,15 @@ export function granny(s: Sink, p: LiftPose): void {
     arm(s, body, 1, [-0.12, 0.42, 0.62], 0.32)
     arm(s, body, -1, [0.12, 0.3, 0.6], 0.32)
   } else if (p.does === 'there') {
-    arm(s, body, 1, [0.72, -0.05, 0.35], 0.15)
     arm(s, body, -1, [-0.72, -0.05, 0.35], 0.15)
+    // She does not wake up for it: the parasol goes up, waits, and comes down to her right, where he has to go (isle/home/opera.ts).
+    const { waves = 0 } = (p.own ?? {}) as { waves?: number }
+    if (waves < 0.04) arm(s, body, 1, [0.72, -0.05, 0.35], 0.15)
+    else {
+      const up = Math.min(1, waves), down = Math.max(0, waves - 1), hand: V3 = [0.72 + 0.24 * down, -0.05 + up * 1.1 - down * 0.35, 0.35]
+      arm(s, body, 1, hand, 0.12)
+      parasol(s, at(body, hand, 0, 0.38, -down * 1.35 + (1 - up) * 1.2), Math.max(0, down * 1.4 - 0.4))
+    }
   } else if (worry > 0.12) {
     // It wobbles: up with the feet, and the parasol opens over her head.
     const k = Math.min(1, worry * 3)

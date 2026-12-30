@@ -2,7 +2,7 @@ import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
+import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
 import { bubble } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
@@ -48,6 +48,8 @@ export interface Lift {
   heard?(me: LiftMe, s: State, w: World): void
   /** Where he stands or sits for good, if not at the edge of `near`; and the way he looks there. */
   stays?: readonly [x: number, z: number, yaw: number]
+  /** Who has no goal gets off wherever he likes: where he stands in the next playtest. */
+  again?(w: World): Spot | undefined
   /** What he does from then on, each tick, once he is there (isle/home). True: he goes where he likes, by himself. */
   lives?(me: LiftMe, s: State, w: World): boolean | void
 }
@@ -75,6 +77,8 @@ export interface LiftMe {
   got?: number
   /** It was the autopilot that brought him. */
   auto?: boolean
+  /** He needs no lantern of his own: he lies with others. */
+  dark?: boolean
   /** Whatever his own `step` wants to keep. */
   own?: unknown
 }
@@ -117,11 +121,11 @@ export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 
 export function bringAll(w: World, s: State, ids: readonly string[]): void {
   for (const a of liftsOf(w)) {
     const { id, lift: l } = a
-    const goal = goalOf(w, l)
+    const own = l.again?.(w), goal = own?.at ?? goalOf(w, l)
     if (!goal || !ids.includes(id)) continue
     const me = (s.cast[id] ??= a.begin(() => 0.5)) as LiftMe
     const [x, z] = l.stays ?? [goal[0], goal[2]]
-    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
+    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? own?.yaw ?? me.yaw } satisfies Partial<LiftMe>)
   }
 }
 
@@ -424,7 +428,7 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
   part.clear()
   l.draw(part, pose)
   stampIn(sink, part, f, l.size ?? 1, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
-  if ((me.does === 'waits' || me.does === 'there') && !l.awake) {
+  if ((me.does === 'waits' || me.does === 'there') && !l.awake && !me.dark) {
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }

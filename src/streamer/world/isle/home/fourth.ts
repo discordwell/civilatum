@@ -1,0 +1,50 @@
+import { at, block, gold, honey, oak, white } from '../../../roll/props/kit'
+import { box, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { duck } from '../../cast'
+import { F } from '../../places/flips/plan'
+import { say } from '../../ride/moments'
+import { INK, write } from '../../signs'
+import { STUFF, type Site, type State } from '../../types'
+import type { LiftMe, LiftPose } from '../lift'
+import { clamp } from './sums'
+
+// Number 1 has seen the jury about it, and they have let him sit with them, on a crate of his own. Whatever anybody does, it is a 1.
+
+const CRATE = { x: 205, z: -166.5, yaw: -Math.PI / 2, high: 1.3 } as const
+interface Own { up: number; till: number }
+
+export function crate(site: Site): void {
+  const f = turned([CRATE.x, site.land(CRATE.x, CRATE.z), CRATE.z], CRATE.yaw)
+  site.draw((s) => {
+    for (let i = 0; i < 4; i++) for (const x of [-0.78, 0.78]) block(s, at(f, [x, 0.17 + i * 0.32, 0]), [0.05, 0.14, 0.86], i % 2 ? honey : oak, 0.02, STUFF.wood)
+    for (let i = 0; i < 4; i++) for (const z of [-0.82, 0.82]) block(s, at(f, [0, 0.17 + i * 0.32, z]), [0.8, 0.14, 0.05], i % 2 ? oak : honey, 0.02, STUFF.wood)
+    block(s, at(f, [0, CRATE.high - 0.04, 0]), [0.86, 0.05, 0.92], honey, 0.02, STUFF.wood)
+  }, { solid: true, floor: 'wood' })
+}
+
+/** He has his own way of looking at it: a little after all the others, and longer. */
+export function judges(me: LiftMe, s: State): boolean {
+  const own = (me.own ??= { up: 0, till: 0 }) as Own, jury = s.cast['flips.lift'] as { cards?: ({ at: number; till: number } | null)[] } | undefined
+  const shown = jury?.cards?.some((c) => c && s.tick >= c.at && s.tick < c.till)
+  if (shown) {
+    if (s.tick > own.till) say(s, 'paddle', 1, me.at, 0.7, 'one')
+    own.till = s.tick + 70
+  }
+  own.up = Math.round(clamp(own.up + (s.tick < own.till ? 0.09 : -0.06)) * 100) / 100
+  Object.assign(me, { at: [CRATE.x, F + CRATE.high, CRATE.z], v: [0, 0, 0] })
+  // He looks at whoever is marked.
+  const to = Math.atan2(CRATE.z - s.ride.at[2], s.ride.at[0] - CRATE.x), off = Math.atan2(Math.sin(to - CRATE.yaw), Math.cos(to - CRATE.yaw))
+  me.yaw += (CRATE.yaw + clamp(off, -1.3, 1.3) - me.yaw) * 0.06
+  return true
+}
+
+export function drawFourth(s: Sink, p: LiftPose): void {
+  const { up = 0 } = (p.own ?? {}) as Partial<Own>, f = turned([0, 0, 0], 0)
+  duck(s, f, { style: 5, look: 0.12 * Math.sin(p.now * 0.7), nod: -0.1 + up * 0.14, wave: up * 0.75, quack: 0, far: p.far > 45 ? 1 : 0 })
+  // A paddle of his own, with the only number there is.
+  const g = at(f, [0.42, 0.55 + up * 0.75, 1.02], 0, 0.1, -1.25 * (1 - up))
+  box(s, at(g, [0, 0.62, 0]), [0.05, 0.75, 0.05], oak)
+  block(s, at(g, [0, 1.75, 0]), [0.05, 0.62, 0.62], gold, 0.04)
+  box(s, at(g, [0.045, 1.75, 0]), [0.02, 0.54, 0.54], white, STUFF.flat)
+  write(s, at(g, [0.075, 1.75, 0], Math.PI / 2), '1', { high: 0.86, colour: INK, fat: 0.95, seed: 4 })
+}

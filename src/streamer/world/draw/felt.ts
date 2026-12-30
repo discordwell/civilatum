@@ -229,7 +229,8 @@ void main(){
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
   if(K==Wax||K==Cheese||K==Crumb) lit=dairy(n,R,h,sun,nap,tufts);
-  lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
+  // The lamp on his helmet; and where somebody else's light falls it falls on him too.
+  lit+=dis(min(beamed(lamplight(lin(c),P,n),lin(c),P,n)*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
 #elif AS_CARD

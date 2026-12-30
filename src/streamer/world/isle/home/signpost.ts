@@ -1,0 +1,96 @@
+import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, line, metal, sides, tri } from '../../../roll/props/kit'
+import { along, LONG, whereOn } from '../../places/ring/road'
+import { unseen } from '../../places/rally/seven'
+import { say } from '../../ride/moments'
+import { write } from '../../signs'
+import { STUFF, type RGB, type State, type World } from '../../types'
+import type { LiftMe } from '../lift'
+import { wrap } from './sums'
+
+// The dummy has been out of his carton once, and has found out what his arms are for: they point both ways. From now on he stands at every crossing of the ring road before one gets there, a board
+// on each arm, and he is right. Whoever runs into him turns him round a few times; then he is right again.
+
+/** The six crossings, clockwise on the map; what lies there by the name it has in the trash. */
+const CROSSINGS: readonly { x: number; z: number; name: string }[] = [
+  { x: 0, z: 170, name: 'CAR GAME (1)' }, { x: -151.5, z: 77.5, name: 'trail_west_OLD' }, { x: -132.5, z: -105, name: 'last exit DO NOT DELETE' },
+  { x: 0, z: -170, name: 'flamingos (made by ai)' }, { x: 133, z: -106, name: 'fliplot final FINAL 2' }, { x: 151, z: 77.5, name: 'cone rally' },
+]
+let marks: number[] | null = null
+const crossings = (): number[] => (marks ??= CROSSINGS.map(({ x, z }) => whereOn(x, z).s))
+/** Metres before the crossing, and beside the middle of the road, on its outer side. */
+const BEFORE = 10.5, BESIDE = -6.4
+const n = CROSSINGS.length, ring = (v: number): number => ((v % LONG) + LONG) % LONG
+
+export interface Points { spin: number; at: number; /** The boards: what is written on each, and how far that is. */ left: string; right: string }
+const own = (me: LiftMe): Points => { const o = (me.own ??= {}) as Points; o.spin ??= 0; o.at ??= -1; return o }
+
+/** The next crossing in the way he goes, or the one he is at. */
+function next(s: State): number {
+  const { at: [x, , z], yaw, v } = s.ride, here = whereOn(x, z), on = along(here.s), way = Math.cos(yaw - on.yaw) * (v < -0.5 ? -1 : 1) >= 0 ? 1 : -1
+  let [best, left] = [0, Infinity]
+  crossings().forEach((m, i) => { const d = ring((m - here.s) * way + 14); if (d < left) [best, left] = [i, d] })
+  return best
+}
+const stands = (w: World, i: number): { at: V3; yaw: number } => {
+  const p = along(crossings()[i]! - BEFORE, BESIDE)
+  return { at: [p.x, w.solid.under(p.x, 60, p.z)?.y ?? 0, p.z], yaw: p.yaw - Math.PI / 2 }
+}
+
+export function points(me: LiftMe, s: State, w: World): boolean {
+  const o = own(me), him = s.ride.at
+  o.spin = Math.abs(o.spin) < 0.02 ? 0 : o.spin * 0.985
+  // In his carton he stays until nobody looks: one has to have seen that he fits.
+  if (s.tick % 20 === 0) {
+    const i = next(s), to = stands(w, i), gone = Math.hypot(me.at[0] - him[0], me.at[2] - him[2])
+    if (i !== o.at && Math.hypot(to.at[0] - him[0], to.at[2] - him[2]) > 34 && (gone > 95 || (gone > 24 && unseen(s, w, me.at))) && (o.at < 0 ? gone > 45 : true)) {
+      const m = crossings(), [a, b] = [(i + n - 1) % n, (i + 1) % n], far = (v: number): string => `${Math.round(ring(v) / 10) * 10} m`
+      // To his right lies what comes before this one, clockwise, and to his left what comes after it.
+      Object.assign(o, { at: i, right: `${CROSSINGS[a]!.name}|${far(m[i]! - m[a]!)}`, left: `${CROSSINGS[b]!.name}|${far(m[b]! - m[i]!)}` })
+      Object.assign(me, { at: to.at, yaw: to.yaw, v: [0, 0, 0] })
+    }
+  }
+  if (o.at < 0) return false
+  const [dx, dz] = [me.at[0] - him[0], me.at[2] - him[2]]
+  if (Math.hypot(dx, dz) < 1.9 && Math.abs(him[1] - me.at[1]) < 2 && Math.abs(s.ride.v) > 1.5 && Math.abs(o.spin) < 4) {
+    o.spin = Math.min(16, 7 + Math.abs(s.ride.v)) * (Math.cos(s.ride.yaw) * dz + Math.sin(s.ride.yaw) * dx > 0 ? -1 : 1)
+    say(s, 'knock', 2, me.at, 0.7, 'pin')
+  }
+  me.yaw += o.spin / 60
+  if (Math.abs(o.spin) < 2) me.yaw += wrap(stands(w, o.at).yaw - me.yaw) * 0.05
+  return true
+}
+/** He is out: nobody has to see him in his carton. */
+export const isOut = (s: State): boolean => (((s.cast.dummy as LiftMe | undefined)?.own as Points | undefined)?.at ?? -1) >= 0
+
+const card = hex(0xcb8850), pale = hex(0xe0a468)
+/** On each arm hangs a board like an arrow, written on both sides. */
+export function drawBoards(s: Sink, f: Frame, o: Partial<Points>, now: number): void {
+  if ((o.at ?? -1) < 0) return
+  for (const k of sides) {
+    const [name = '', far = ''] = (k > 0 ? o.right : o.left)?.split('|') ?? []
+    const g = at(f, [0, 1.36, k * 1.02], 0, 0, 0.05 * Math.sin(now * 1.6 + k) + (o.spin ?? 0) * 0.03)
+    for (const z of [-0.42, 0.42]) line(s, g, [0, 0.12, z], [0, -0.08, z], 0.018, metal, 3)
+    arrow(s, at(g, [0, -0.42, k * 0.12], 0), k)
+    for (const front of sides) {
+      // Whoever stands before him reads it, and whoever comes from behind does too.
+      const face = at(g, [front * 0.045, -0.42, k * 0.06], front > 0 ? Math.PI / 2 : -Math.PI / 2)
+      write(s, at(face, [0, 0.13, 0]), name, { high: 0.19, wide: 1.45, lines: 1, fat: 0.8, seed: 5 + k })
+      write(s, at(face, [0, -0.15, 0]), far, { high: 0.24, wide: 1.2, lines: 1, fat: 0.9, seed: 9 })
+    }
+  }
+}
+function arrow(s: Sink, f: Frame, k: number): void {
+  const [a, b, tip, h] = [-0.86 * k, 0.62 * k, 1.08 * k, 0.33]
+  const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
+  const put = (q: readonly V3[], normal: V3, c: RGB): void => { for (let i = 2; i < q.length; i++) tri(s, q[0]!, q[i - 1]!, q[i]!, normal, c, STUFF.card) }
+  const edge: readonly (readonly [y: number, z: number])[] = [[-h, a], [-h, b], [0, tip], [h, b], [h, a]]
+  for (const x of sides) {
+    const q = edge.map(([y, z]) => p(x * 0.035, y, z)), front = x * k < 0 ? q : [...q].reverse()
+    put(front, x > 0 ? f.x : [-f.x[0], -f.x[1], -f.x[2]], card)
+  }
+  edge.forEach(([y, z], i) => {
+    const [y1, z1] = edge[(i + 1) % edge.length]!, l = Math.hypot(y1 - y, z1 - z), way: V3 = [0, 1, 2].map((q) => (f.y[q]! * (z - z1) + f.z[q]! * (y1 - y)) * (k / l)) as unknown as V3
+    s.quad(p(-0.035, y, z), p(0.035, y, z), p(0.035, y1, z1), p(-0.035, y1, z1), way, pale, STUFF.card)
+  })
+}
