@@ -1,6 +1,7 @@
 import { add, clamp, mix3 } from '../../../deadwatch/ending/mesh'
 import { wrap } from '../../ride/tuning'
 import type { Eye, State, V3 } from '../../types'
+import { aloft } from './aloft'
 import { ease } from './arrow'
 import { actOf, FOLDS } from './chase'
 import { CURSOR, cursorOf, secs, type Chase } from './state'
@@ -13,6 +14,8 @@ export function cursorEye(s: State, own: Eye): Eye | null {
   if (!me?.on) return null
   if (me.sunk && s.held === CURSOR) return into(s, own)
   const c = me.chase
+  const piece = me.play?.seen && !s.held ? aloft(s, own, me.play) : null
+  if (piece) return piece
   if (!c || s.fall || s.held) return null
   const t = secs(s, c.tick)
   if (c.turned) return round(s, own, before(s, own), secs(s, c.turned) / SWINGS)

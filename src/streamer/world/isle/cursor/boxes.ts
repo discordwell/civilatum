@@ -88,6 +88,11 @@ const on = (c: Cut, p: V3, high = 7): boolean => {
   return over({ at: c.at, half: c.half, c: Math.cos(c.yaw), s: Math.sin(c.yaw) }, q[0], q[2]) && q[1] < top + 3 && q[1] > top - high - 2.5
 }
 
+/** He is on what it carries, in whatever state. */
+export function aboard(s: State, id: string): boolean {
+  const c = cutOf(s, id)
+  return !!c?.moved && !s.held && on(c, s.fall?.him.at ?? s.ride.at, 16)
+}
 export function carry(me: Cursor, s: State, w: World, id: string, by: V3, turn = 0): void {
   const [b, c] = [boxOf(me, id), cutOf(s, id)]
   if (!b || !c) return
@@ -180,7 +185,17 @@ export function stepBoxes(me: Cursor, s: State, w: World): void {
       drop(me, s, b.id)
     }
   }
+  brink(me, s)
   sinks(me, s, w)
+}
+/** How near the edge he has to be to hear it. */
+const HEARS = 5
+/** He is at the edge of nothing: there is only the wind that goes down there (chase.ts `chaseHears`). */
+function brink(me: Cursor, s: State): void {
+  const c = s.cuts?.find((k) => k.gone && !k.thing && !k.moved && over({ at: k.at, half: [k.half[0] + HEARS, 0, k.half[2] + HEARS], c: Math.cos(k.yaw), s: Math.sin(k.yaw) }, s.ride.at[0], s.ride.at[2]))
+  if (!c || me.chase || Math.abs(s.ride.at[1] - c.floor) > 9) return
+  if (s.tick % 96 === 0 || s.tick - me.brink > 96) say(s, 'depths', 1, [c.at[0], c.floor, c.at[2]])
+  me.brink = s.tick
 }
 
 // ---- through a hole

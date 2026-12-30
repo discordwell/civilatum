@@ -2,6 +2,7 @@ import { clamp } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import type { Input, Sounds, State, World } from '../../types'
 import { drop as unmark, mark, putBack } from './boxes'
+import { feels } from './feels'
 import { go, press } from './hand'
 import { clickAt, dragTo, dropAt, quickAt, scrolls, start, stop } from './plays'
 import { busyAt, gap, isOn, onRing, shutAt } from './ringroad'
@@ -89,8 +90,9 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   c.k = n
   const at = n * BITE - c.got
   if (shutAt(c, at - 8, at + 8)) return
-  const p = onRing(w, c, at, 0), id = `e${n}`, out = actOf(c) === 'folder' ? 8.5 : 3.6, tap = onRing(w, c, at + 1, n % 2 ? out : -out)
-  if (!mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.06, 6.6] })) return
+  // It strikes beside him and in the picture, wherever one sees him from.
+  const p = onRing(w, c, at, 0), id = `e${n}`, last = actOf(c) === 'folder', out = last ? 5.8 : 3.6, tap = onRing(w, c, at + (last ? BITE / 2 + 1.5 : 1), n % 2 ? out : -out)
+  if (!mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.24, 6.6] })) return
   Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + 26, seconds: 30 } })
   go(me, s, [tap.at[0], tap.at[1] + 0.3, tap.at[2]], DOWN, 0.1, 2.2)
   me.press = s.tick + 6
@@ -142,6 +144,7 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     f.open = s.tick
     say(s, 'opens', 2, f.at)
     say(s, 'escaped', 5, s.ride.at, 1)
+    feels(me, s, 'cheer', 1.3)
     me.won++
     me.again = false
   }
@@ -160,6 +163,8 @@ const over: Act = ({ me, c, s, w, t, cue }) => {
     me.here = 1
     say(s, 'hunts', 4, s.ride.at)
   }
+  // It gets dark round him.
+  if (cue(OVER * 0.45)) feels(me, s, 'lookUp', 1.1)
   const u = clamp(t / OVER), p = onRing(w, c, -16 + 42 * u * u, 1.2)
   me.move = null
   me.at = [p.at[0], p.at[1] + 11 - 8 * u * u * u, p.at[2]]
@@ -177,7 +182,8 @@ export const actOf = (c: Chase): string => ACTS[c.i]?.[0] ?? ''
 
 export function hunt(me: Cursor, s: State): boolean {
   const on = isOn(s)
-  if (!on) return false
+  // Where there is no room for what comes first it waits.
+  if (!on || shutAt(on, -4, 60) || busyAt(on, 0, 45)) return false
   stop(me, s)
   me.chase = { since: s.tick, s: on.s, way: on.way, got: 0, i: 0, tick: s.tick + 1, from: 0, k: 0, off: 0, caught: 0, fell: 0, front: 0, turned: 0, folder: null }
   return true
@@ -199,6 +205,7 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   // From before him only as long as he rides along the road: else nobody would know where he goes.
   const along = free && actOf(c) === 'eaten' && s.tick >= c.tick && Math.abs(on!.side) < 4.8 && on!.way === c.way && Math.cos(onRing(w, c, 0, 0).yaw - s.ride.yaw) > 0.5
   c.turned = along ? c.turned || s.tick : 0
+  if (c.turned) feels(me, s, 'flee', 0.2)
   // He has left the road, or stands and will not: then it has lost him.
   c.off = !on || (free && Math.abs(s.ride.v) < 1) ? c.off + 1 : Math.max(0, c.off - 4)
   if (c.off > 60 * 9 && !me.play) return ends(me, s)
@@ -251,7 +258,8 @@ export function chaseKeys(me: Cursor | undefined, s: State, i: Input): Input {
   const lean = (old ? 1 : -1) * (i.lean ?? 0), on = isOn(s, 26)
   return { ...i, lean: on && on.way === c.way && on.side * lean > 0 && Math.abs(on.side) > ROAD ? 0 : lean * 0.8 }
 }
-/** Another band plays, and it is in a hurry. */
-export function chaseHears(me: Cursor | undefined): Sounds | null {
-  return me?.chase ? { band: 'surf', rush: clamp(me.chase.i / ACTS.length) } : null
+/** Another band plays, and it is in a hurry; and at the edge of nothing none does. */
+export function chaseHears(me: Cursor | undefined, s: State): Sounds | null {
+  if (me?.chase) return { band: 'surf', rush: clamp(me.chase.i / ACTS.length) }
+  return me && s.tick - me.brink < 80 ? { hush: true } : null
 }

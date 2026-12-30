@@ -14,8 +14,8 @@ import { pressed } from './hand'
 import { drawMenu, drawTag } from './menu'
 import { handOf, NOTICE } from './plays'
 import { ants, drawRim } from './rim'
-import { secs, type Cursor } from './state'
-import { drawThing, KINDS } from './things'
+import { flat, secs, type Cursor } from './state'
+import { beforeIt, drawThing, KINDS } from './things'
 
 // All of it that one sees, but what the painter does with the boxes themselves (draw/cuts.ts).
 
@@ -52,7 +52,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     if (!c || Math.hypot(c.at[0] - shot.at[0], c.at[2] - shot.at[2]) > 260) continue
     if (c.gone && !b.thing) drawRim(sink, w, c, false, holes)
     if (c.moved && !b.thing) drawRim(sink, w, c, true)
-    if (c.blue > 0 && (!b.thing || b.slim)) ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075)
+    if (c.blue > 0 && (!b.thing || b.slim)) ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075, !!me.play?.seen && me.play.id === b.id)
   }
   for (const d of me.things) {
     if (d.is === 'held' || d.is === 'falls') patch(sink, w, d.at, shadowOf(me, s, d.is === 'falls' ? 1 : clamp((t - d.tick / 60 - 0.4) / NOTICE.drop), KINDS[d.kind]!.half, d.size))
@@ -90,7 +90,14 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const hand = handOf(me, s)
   if (me.glass) drawGlass(sink, s, me)
   else if (hand) grip(sink, hand.at, shot, hand.closed, 1.35 * hand.big)
-  else if (me.here > 0 && !stuck) arrow(sink, me.at, shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+  else if (me.here > 0 && !stuck) arrow(sink, before(me, shot), shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+}
+/** Its point: what it has hold of hangs behind it, whoever looks from wherever. */
+function before({ at, play, things }: Cursor, shot: Shot): V3 {
+  const d = play?.kind === 'drop' ? things.at(-1) : undefined
+  if (!d || flat(d.at, at) > 1) return at
+  const to: V3 = [shot.at[0] - at[0], 0, shot.at[2] - at[2]], l = Math.hypot(to[0], to[2]) || 1
+  return add(at, to, beforeIt(d) / l)
 }
 /** Seconds for which a new name hangs over him. */
 export const TAG = 45

@@ -66,7 +66,9 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: rea
     const way: V3 = outside ? [out[0] * k + out[2] * n, 0, out[2] * k - out[0] * n] : mul(out, -1)
     // A hair beside the cut, so that the two never fight for one place.
     const off = outside ? -0.02 : 0.02
-    const p = (q: Point, down: number): V3 => at(q.x + out[0] * off, q.y - down, q.z + out[2] * off)
+    // And a hair longer than the side, or one looks out between two of them.
+    const long = (q: Point): number => (outside ? 0 : q === points[0] ? -0.03 : q === points.at(-1) ? 0.03 : 0)
+    const p = (q: Point, down: number): V3 => at(q.x + out[0] * off - out[2] * long(q), q.y - down, q.z + out[2] * off + out[0] * long(q))
     const band = (a: Point, b: Point, u0: number, v0: number, u1: number, v1: number, tint: RGB, stuff: number = STUFF.cutting): void => s.quad(p(a, u0), p(b, v0), p(b, v1), p(a, u1), way, tint, stuff)
     for (let i = 0; i + 1 < points.length; i++) {
       const [a, b] = [points[i]!, points[i + 1]!]
@@ -94,14 +96,14 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: rea
   }
   // What it stands on.
   const [p0, p1, p2, p3] = sides.map(({ points: [q] }) => q!)
-  const low = (q: Point, down: number): V3 => at(q.x, q.y - down, q.z)
+  const low = (q: Point, down: number, more = 0): V3 => at(q.x + (q.x - c.at[0]) * more, q.y - down, q.z + (q.z - c.at[2]) * more)
   if (outside) s.quad(low(p0!, PLAN), low(p1!, PLAN), low(p2!, PLAN), low(p3!, PLAN), [0, -1, 0], under, STUFF.cutting)
-  else s.quad(low(p0!, DEEP - 1), low(p1!, DEEP - 1), low(p2!, DEEP - 1), low(p3!, DEEP - 1), [0, 1, 0], plan, STUFF.nothing)
+  else s.quad(low(p0!, DEEP - 1, 0.05), low(p1!, DEEP - 1, 0.05), low(p2!, DEEP - 1, 0.05), low(p3!, DEEP - 1, 0.05), [0, 1, 0], plan, STUFF.nothing)
 }
 
 const white: RGB = [1, 1, 1], blue: RGB = hex(0x1b5cff)
-/** The dashed line round a box, over the ground: it runs, as it does on a desk. */
-export function ants(s: Sink, w: World, c: Cut, t: number, eye: V3, fat = 0.075): void {
+/** The dashed line round a box, over the ground: it runs, as it does on a desk. `within`: he is in it, and nothing of it stands before him. */
+export function ants(s: Sink, w: World, c: Cut, t: number, eye: V3, fat = 0.075, within = false): void {
   const { sides } = rimOf(w, c)
   const top = c.at[1] + c.half[1]
   const edge = (a: V3, b: V3, from: number): void => {
@@ -117,10 +119,15 @@ export function ants(s: Sink, w: World, c: Cut, t: number, eye: V3, fat = 0.075)
     }
   }
   const put = (p: V3): V3 => (c.moved ? there(c, p) : p)
+  const far = (q: Point): number => {
+    const [x, , z] = put([q.x, top, q.z])
+    return Math.hypot(x - eye[0], z - eye[2])
+  }
+  const next = within ? Math.min(...sides.map(({ points: [q] }) => far(q!))) : -1
   for (const [i, { points }] of sides.entries()) {
     const [a, b] = [points[0]!, points.at(-1)!]
     edge(put([a.x, top, a.z]), put([b.x, top, b.z]), i * 0.4)
-    edge(put([a.x, a.y, a.z]), put([a.x, top, a.z]), i * 0.3)
+    if (far(a) > next) edge(put([a.x, a.y, a.z]), put([a.x, top, a.z]), i * 0.3)
   }
 }
 /** Where a point of the box is now. */

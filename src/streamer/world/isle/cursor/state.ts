@@ -28,7 +28,7 @@ export interface Move { from: V3; to: V3; over: number; turned: number; since: n
 /** Something it has let fall in his way. */
 export interface Dropped { kind: number; copy: number; at: V3; yaw: number; size: number; tick: number; is: 'held' | 'falls' | 'lies' | 'home'; v: number; y: number; box: string }
 /** What it is doing: which of its plays, since when, and what that needs to know. */
-export interface Play { kind: string; since: number; at: V3; yaw: number; n: number; m?: number; spots?: V3[]; id?: string }
+export interface Play { kind: string; since: number; at: V3; yaw: number; n: number; m?: number; spots?: V3[]; id?: string; /** He is on what it carries: from which side one sees that (eye.ts). */ seen?: 1 | -1 }
 
 export interface Cursor {
   /** It is only awake where a game wants it (games/bigCheese). */
@@ -66,6 +66,10 @@ export interface Cursor {
   home: number
   /** What is written over him for a while. */
   tag: { text: string; tick: number } | null
+  /** The act it has put him into, by its tick, and until when. */
+  feels: { tick: number; till: number } | null
+  /** The tick at which he was last at the edge of nothing. */
+  brink: number
   n: number
 }
 export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number }
@@ -97,7 +101,7 @@ export interface Chase {
 export const AWAY: V3 = [0, 260, 0]
 export const begins = (): Cursor => ({
   on: false, at: AWAY, over: 0, here: 0, move: null, press: -999, holds: false, play: null, boxes: [], things: [], rang: [], sunk: null, shy: -999, pokes: [], glass: null, menu: null,
-  scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, again: false, home: 0, tag: null, n: 0,
+  scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, again: false, home: 0, tag: null, feels: null, brink: -999, n: 0,
 })
 export const cursorOf = (s: State): Cursor | undefined => s.cast[CURSOR] as Cursor | undefined
 

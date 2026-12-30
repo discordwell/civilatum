@@ -68,10 +68,12 @@ export function nearest(w: World, s: State, p: V3, most = 45, least = 9): Stands
   return best
 }
 
-/** It takes it by the top. */
-export const tallOf = (d: Dropped): number => KINDS[d.kind]!.half[1] * 2 * d.size
+/** It takes it by the middle, as one takes hold of a picture. */
+export const gripOf = (d: Dropped): number => KINDS[d.kind]!.half[1] * (d.kind === TREE ? 1.3 : 1) * d.size
+/** So far before it, for whoever looks, is its point. */
+export const beforeIt = (d: Dropped): number => (d.kind === TREE ? 2.9 : Math.max(KINDS[d.kind]!.half[0], KINDS[d.kind]!.half[2]) + 0.3) * d.size
 /** Its foot hangs so high: low enough to be in the picture with him. */
-export const HANGS = 6.6
+export const HANGS = 4
 /** In its hand from here on. A tree is gone from where it stood; `id` is the box round that. */
 export function take(me: Cursor, s: State, w: World, kind: number, from: Stands | null): Dropped | null {
   const box = `t${me.n++}`

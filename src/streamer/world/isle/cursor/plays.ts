@@ -2,14 +2,16 @@ import { clamp, lerp } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { carried } from '../../solid/cuts'
 import type { State, V3, World } from '../../types'
+import { sideOf } from './aloft'
 import { ease } from './arrow'
-import { boxOf, carry, cutOf, drop, erase, mark, putBack, setDown, HIGH } from './boxes'
+import { aboard, boxOf, carry, cutOf, drop, erase, mark, putBack, setDown, HIGH } from './boxes'
 import { go, press } from './hand'
 import { openMenu } from './menu'
 import { click } from './rings'
 import { pulling, PULL, scroll } from './scroll'
 import { beside, DOWN, grounded, secs, type Cursor, type Play } from './state'
-import { HANGS, letGo, nearest, take, tallOf, TREE } from './things'
+import { feels } from './feels'
+import { gripOf, HANGS, letGo, nearest, take, TREE } from './things'
 
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
@@ -162,7 +164,14 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     const rise = to![1] - p.at[1]
     const by: V3 = [(to![0] - p.at[0]) * b, over * a + (rise - over) * d, (to![2] - p.at[2]) * b]
     carry(me, s, w, id, by, p.m! * b)
-    if (cue(from + 0.02)) say(s, 'lifts', 3, p.at)
+    if (cue(from + 0.02)) {
+      say(s, 'lifts', 3, p.at)
+      if (aboard(s, id)) p.seen = sideOf(w, p)
+    }
+    // Left, right, and at whoever has got him into this.
+    if (p.seen && cue(from + 0.35)) feels(me, s, 'where', 1.7)
+    // From here on one looks where he goes again.
+    if (cue(from + lifts + goes + 0.3)) delete p.seen
     // Where it will be put is marked as soon as it is in the air, and makes room for it when it comes.
     const cut = cutOf(s, id), there = `${id}h`
     if (cut && !boxOf(me, there)) mark(me, s, w, there, { at: [to![0], to![1], to![2]], yaw: p.yaw + p.m!, half: [half![0] - 0.03, half![2] - 0.03] })
@@ -177,7 +186,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       const from = p.n === TREE ? nearest(w, s, ground) : null
       p.spots = [from ? from.at : [ground[0], ground[1] + 40, ground[2]]]
       p.m = from ? 1 : 0
-      if (from) go(me, s, up(from.at, 5), DOWN)
+      if (from) go(me, s, up(from.at, 4.4 * from.size), 0)
       else me.here = 1
     }
     const [grabs, there] = [p.m ? 0.55 : 0.02, p.m ? 1.25 : 0.5]
@@ -187,10 +196,10 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       const d = take(me, s, w, p.n, from)
       if (!d) return false
       if (!p.m) me.at = [p.at[0], p.at[1] + 60, p.at[2]]
-      go(me, s, up(ground, HANGS + tallOf(d)), DOWN, there - grabs - 0.05, p.m ? 3 : 0)
+      go(me, s, up(ground, HANGS + gripOf(d)), 0, there - grabs - 0.05, p.m ? 3 : 0)
     }
     const d = me.things.find((x) => x.is === 'held')
-    if (d) d.at = up(me.at, -tallOf(d))
+    if (d) d.at = up(me.at, -gripOf(d))
     if (d && p.m === 0) d.yaw = p.yaw
     if (cue(there + NOTICE.drop) && d) {
       me.holds = false
