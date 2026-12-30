@@ -50,8 +50,8 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- in the gap of the cheese (isle/pocket/), and at work on top of his head (hats/works/)
   chomp: [['bite', 0.9], ['plop', 0.8, 0.8, 0.09]], popOut: [['cork', 1], ['boing', 0.4, 1.5, 0.04]], works: [['bell', 0.45, 1.5], ['save', 0.35, 1.3]],
   sproing: [['spring', 0.55, 1.15]], kadunk: [['brick', 1], ['crump', 0.7, 0.8, 0.02]], rub: [['balloon', 0.16, 1.25]], scribble: [['tape', 0.2, 1.7]], fizz: [], dry: [['tape', 0.4, 0.6]],
-  fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.7, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.9, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
-  crackers: [['bang', 0.9, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
+  fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.3, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.4, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
+  crackers: [['bang', 0.75, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
   chop: [['flap', 0.28, 1.9]], clang: [['pot', 1.1, 0.5], ['bell', 0.5, 0.45, 0.01], ['crump', 1.1, 0.7]], crumple: [['box', 1.3, 0.8], ['box', 1, 1.1, 0.06], ['relieved', 0.7, 1, 0.3]], unfold: [['box', 0.5, 1.4]], bubble: [['gulp', 0.3, 1.4]],
   freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
   redLight: [['bell', 0.7, 1.4], ['creak', 1, 1.7, 0.1], ['creak', 0.8, 1.4, 0.22]], greenLight: [['bell', 0.6, 1.9]],

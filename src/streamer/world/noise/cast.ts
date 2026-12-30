@@ -173,8 +173,10 @@ export const VOICES_OF = {
   /** In through the nose, out through the lips: something as big as the sky, asleep. */
   snore: (d) => {
     const out = wave(4.2)
-    add(out, say('n:160 E:1500 h:240', { pitch: [[0, 40], [0.6, 56], [1, 44]], size: 0.75, rough: 0.8, tight: 1, breath: 1.4, seed: 1 + Math.floor(d() * 99) }), 0)
-    return add(out, say('P:1350', { pitch: [[0, 60], [1, 44]], size: 0.6, flutter: 15, breath: 0.4 }), 2.6, 1.1)
+    // It swells: from far off a breath that begins at once and ends at once is a radio between two stations.
+    const swells = (w: Wave, by: number): Wave => shape(w, (t) => hump(Math.min(1, t / (w.length / RATE))) ** by)
+    add(out, swells(say('n:160 E:1500 h:240', { pitch: [[0, 40], [0.6, 56], [1, 44]], size: 0.75, rough: 0.8, tight: 1, breath: 1.1, seed: 1 + Math.floor(d() * 99) }), 1.3), 0)
+    return add(out, swells(say('P:1350', { pitch: [[0, 60], [1, 44]], size: 0.6, flutter: 15, breath: 0.4 }), 0.6), 2.6, 1.1)
   },
   /** One long swallow. */
   swallow: (d) => {

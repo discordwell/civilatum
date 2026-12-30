@@ -32,9 +32,9 @@ export function always(mx: Mixer) {
       slips ??= mx.hold(ticking(), t, 'ground', board)
       groan ??= mx.hold(groaning(), t, 'ground', board)
       const sings = clamp((k - 0.34) / 0.4)
-      slips.gain(k ? (0.035 + 0.54 * k) * (1 - 0.7 * sings) : 0, t, 0.03)
+      slips.gain(k ? (0.02 + 0.27 * k) * (1 - 0.7 * sings) : 0, t, 0.03)
       slips.rate.setTargetAtTime((0.4 + 1.9 * k) / thick ** 0.5, t, 0.03)
-      groan.gain(sings && 0.04 + 0.26 * sings ** 1.4, t, sings ? 0.03 : 0.05)
+      groan.gain(sings && 0.03 + 0.15 * sings ** 1.4, t, sings ? 0.03 : 0.05)
       // Where it catches it stays for a moment, and then it is somewhere else.
       const n = Math.floor(t * 7.3), dice = rng(n * 7919)
       const jump = dice() < 0.22 ? 0.5 : 2 ** ((dice() - 0.5) * 0.5)
