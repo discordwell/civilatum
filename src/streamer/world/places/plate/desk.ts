@@ -8,8 +8,8 @@ import { TOP } from './ground'
 
 type At = readonly [x: number, z: number, all: readonly Lying[]]
 const HEAPS: readonly At[] = [
-  // The four keys everybody needs, as they sit on a keyboard, before the first letters.
-  [4.5, 256.5, [['keyW', 0, 0, 0.1], ['keyA', -1, 1, -0.12], ['keyS', 0, 1, 0.06], ['keyD', 1, 1, 0.2]]],
+  // The four keys everybody needs, as they sit on a keyboard, right in his way: whoever holds W rolls over it.
+  [0.5, 255.5, [['keyW', 0, 0, 0.1], ['keyA', -1, 1, -0.12], ['keyS', 0, 1, 0.06], ['keyD', 1, 1, 0.2]]],
   [-6.5, 262.5, [['crushedCan', 0, 0, 0.5], ['ringPull', 2, 0, 0.4], ['cracker', -2, 1, 1.2], ['cheeseCrumb', 1, 2], ['cheeseCrumb', -1, 2]]],
   [-5.5, 252.5, [['die', 0, 0, 0.4], ['die', 1, -1, 1.1], ['coin', -1, 0], ['coin', -1, 1], ['coin', 1, 1], ['noteWhy', -3, -1, 0.5]]],
   [6.5, 241.5, [['pencil', 0, 0, 1.9], ['paperClip', 2, 1, 0.4], ['rubber', -1, 2, 0.8]]],

@@ -15,6 +15,8 @@ import * as pile from './pile'
 const SLEEPS = 16
 /** While so many move, whoever is touched does not wake. */
 const AWAKE = 140
+/** Metres more than two of them reach: whoever stands on top of the one that is hit is looked at too. */
+const BESIDE = 2
 /** Nobody sees it put itself back from so far away, in metres. */
 const UNSEEN = 55
 
@@ -171,22 +173,31 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   const movers = shovers(s, near)
   const stands = near.filter(({ body }) => !body.v)
 
-  // Who is near enough to be looked at: everything in the box round all that moves.
-  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
+  // Who is near enough to be looked at: whatever lies beside somebody who moves. All of them have a box in common first, for most are in none; but that box is as large as the island as
+  // soon as a duck drives at its other end, and of more than a pile has room for the last ones had never been hit by anybody (2026-12-30).
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity], rounds: number[] = []
   const round = (at: V3, r: number) => {
+    rounds.push(at[0], at[1], at[2], r + BESIDE)
     for (let k = 0; k < 3; k++) {
-      low[k] = Math.min(low[k], at[k] - r)
-      high[k] = Math.max(high[k], at[k] + r)
+      low[k] = Math.min(low[k], at[k] - r - BESIDE)
+      high[k] = Math.max(high[k], at[k] + r + BESIDE)
     }
   }
   for (const m of movers) round(m.f.o, 1 + Math.hypot(...m.half))
   for (const l of awake) round(l.at, 1 + far[l.i])
+  const beside = (at: V3, r: number): boolean => {
+    for (let k = 0; k < rounds.length; k += 4) {
+      const x = at[0] - rounds[k]!, y = at[1] - rounds[k + 1]!, z = at[2] - rounds[k + 2]!, all = r + rounds[k + 3]!
+      if (x * x + y * y + z * z < all * all) return true
+    }
+    return false
+  }
   const rest: number[] = []
   for (let i = 0; i < n; i++) {
     const l = moved.get(i)
     if (l && (l.held || l.quiet < SLEEPS)) continue
     const at = l?.at ?? w.loose[i].at, r = far[i]
-    if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1]) rest.push(i)
+    if (at[0] + r > low[0] && at[0] - r < high[0] && at[2] + r > low[2] && at[2] - r < high[2] && at[1] + r > low[1] && at[1] - r < high[1] && beside(at, r)) rest.push(i)
   }
   // Somebody may have sent off more of them than one pile has room for: then they make several, and those of one do not feel those of another.
   const room = pile.MOST - movers.length
