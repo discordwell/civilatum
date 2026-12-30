@@ -96,7 +96,7 @@ Who does little: with nobody at the desk three Claudes build 290 of the 10,000 p
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
 ## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
 
-- **What** (`world/places/heap/way/`): a tyre leans on him for 0.7 s as it rolls by (`T.presses` 0.5 in `tyres.ts`), and more of them come on the side of the mountain and push him outward. The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
+- **What** (`world/places/heap/way/`): a tyre rolls for where he is until it is 14 m off, and leans on him for 0.7 s as it goes by (`T.keeps`, `T.presses` in `tyres.ts`), and more of them come on the side of the mountain and push him outward. The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
   side (`kick` 4.6), the other key brings him back a little past upright and no farther, and whoever comes down more than 0.9 over is thrown off. On the ramp the wind pushes twice as hard (0.52 -> 1), for 0.85 s, from one side
   and then from the other. The storm sneezes a little softer (4.5 -> 4.2, 2.6 -> 2.4). The beetle's ball leaves him where he was wherever the road is gone.
 - **Why**: a check of it: with paws off the keys 24 of 24 got through each of these three, on the canvases even head down. And in 15 of 160 climbs the ball took back an act he had done.
@@ -105,9 +105,9 @@ Who gets stuck: only somebody who says nothing, answers nobody, shows no face an
 
   | | the beta | 1.0 |
   |---|---|---|
-  | average hands | 48 s (42 to 58), 0.3 | 49 s (42 to 62), 0.4 |
-  | slow hands | 89 s (57 to 121), 5.1: plate 0.9, planks 0.7, tyres 0.1, gusts 0.3, canvases 0.1, storm 2.0, ramp 1.0 | 98 s (76 to 130), 6.3: plate 1.3, storm 2.0, ramp 1.3 |
-  | slow hands that look away | 148 s, 11.2; 1 of them not in 4 minutes | 174 s, 13.6; 4 not |
+  | average hands | 48 s (45 to 53), 0.3 | 50 s (42 to 60), 0.4 |
+  | slow hands | 83 s (61 to 112), 4.5: plate 0.9, planks 0.6, tyres 0.3, gusts 0.2, canvases 0, storm 1.9, ramp 0.7 | 103 s (71 to 148), 6.7: plate 1.3, tyres 0.6, storm 2.0, ramp 1.4 |
+  | slow hands that look away | 150 s, 11.4; 2 of them not in 4 minutes | 171 s, 13.0; 4 not |
   | paws off right after a touch of the keys | 0 of 24 through each act | 0 of 24 |
   | rolled flat by the ball and then thrown off as well (40 climbs each) | 0 | 0 |
 

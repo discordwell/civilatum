@@ -88,6 +88,9 @@ const breeze: Actor<object> = {
     const r = s.ride
     const here = r.kind === 'wheel' ? locate(r.at) : null
     if (r.kind !== 'wheel' || !here || here.d < ACTS[K]!.from || here.d > ACTS[K]!.to || Math.abs(here.aside) > 4.4) return
+    // One that has shrunk (games/bigCheese/odd.ts) would fall through where a board is missing, every time.
+    if (r.radius < 0.7 && r.air && r.vy <= 0 && !s.fall && !s.held && Math.abs(here.aside) < rampHalf(here.d) && HOLES.some(([a, b]) => here.d > a - 0.3 && here.d < b + 0.3))
+      Object.assign(r, { at: [r.at[0], Math.max(r.at[1], here.at[1] + 0.09), r.at[2]], vy: 0 })
     const { side, blows } = breezeOf(s)
     shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), { keeps: 0.85, slides: 0.5, tips: 0.6 })
   },
