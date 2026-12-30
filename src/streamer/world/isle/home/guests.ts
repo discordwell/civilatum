@@ -2,8 +2,8 @@ import { add, atIn, hex, Sink, stamp, turned, within, WORLD, type Frame, type RG
 import { at, ink, lathe, line, oak, puff, red, sides, wheat } from '../../../roll/props/kit'
 import { duck, dummy, mother } from '../../cast'
 import { crook, JOINT, trunk } from '../../places/coast/bird'
+import { jelly } from '../../cast/figures'
 import { sized } from '../../cast/paint'
-import { cube } from '../../places/plate/green'
 import { bake, clamp, wrap } from './sums'
 import { ox } from '../../places/trail/oxen'
 import { say } from '../../ride/moments'
@@ -160,7 +160,7 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
   },
   green(s, f, { joy, now, talks }) {
     const k = 0.62, flat = 0.03 * Math.sin(now * 2.2) + joy * 0.16 * Math.sin(now * 18) + talks * 0.05, g = at(f, [0, HIGH.green + joy * 0.24 * Math.abs(Math.sin(now * 9)), 0], 0.06 * Math.sin(now * 0.7), 0, 0.03 * Math.sin(now * 1.3))
-    stamp(s, bake('home cube', (b) => cube(b, WORLD)), g, [k * (1 + flat * 0.45), k * (1 - flat), k * (1 + flat * 0.45)])
+    jelly(s, sized(g, k), flat, [0.07 * Math.sin(now * 2.9) + joy * 0.16 * Math.sin(now * 23), 0.06 * Math.sin(now * 2.3) + joy * 0.12 * Math.cos(now * 19)])
   },
   pigeon(s, f, { look, joy, now, takes }) {
     // It looks in jerks, as they all do, and pecks.

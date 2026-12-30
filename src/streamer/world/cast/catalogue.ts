@@ -1,6 +1,7 @@
 import { stamp, type Frame, type Sink } from './paint'
 import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import * as C from './index'
+import * as O from './oddities'
 import { roadTrip, team, river, mirror } from './trip'
 import { hatOf } from '../hero/hats'
 import { granny } from '../isle/people'
@@ -23,7 +24,7 @@ const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(
 const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
 const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
 const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
-const models = { ...C, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
+const models = { ...C, ...O, junior: C.duckling, pet: C.stormWall,
   chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
@@ -123,12 +124,18 @@ export const cast = [
     ['top', 'Top', 0.44, -0.5, 0.5], ['point', 'Flame', 0, -3.14, 3.14]],
     t => ({ middle: -0.29 * Math.sin(t * 3), top: 0.42 * Math.sin(t * 3 - 0.8) })),
   item('Island', 'packedDummy', '1x HUMAN', [['bonk', 'Look']], t => ({ bonk: 0.22 * Math.sin(t * 2) }), 1.162),
+  item('Odd ones', 'beetle', 'Beetle', [['now', 'Time', 0, 0, 20], ['beat', 'Legs', 0, 0, 6.28], ['nod', 'Nod', 0, -1], ['look', 'Look', 0, -1], ['tip', 'Hat off'], ['feelers', 'Feelers', 0.4], ['holds', 'Holds it', 0, 0, 1, 1], ['cone', 'Cone', 0, 0, 1, 1]], t => ({ now: t }), 0.7),
+  item('Odd ones', 'paper', 'His ball', [], () => ({})),
+  item('Odd ones', 'smallStorm', 'Small storm', [['now', 'Time', 0, 0, 20], ['glad', 'Glad', 1], ['flash', 'Lightning'], ['sleeps', 'Sleep'], ['ah', 'Ah'], ['choo', 'Choo']], t => ({ now: t }), 0.7),
+  item('Odd ones', 'bigStorm', 'The big one, asleep', [['now', 'Time', 0, 0, 20], ['full', 'Breath'], ['open', 'Eye'], ['brow', 'Brow', 0, -1], ['bubble', 'Bubble', 0, 0, 2.7]], t => ({ now: t, full: 0.5 + 0.5 * Math.sin(t) }), 0.5),
+  item('Odd ones', 'painted', 'Shark', [['mouth', 'Mouth'], ['bend', 'Bend', 0, -1]], t => ({ mouth: 0.5 + 0.5 * Math.sin(t * 5) }), 0.6),
+  item('Odd ones', 'green', 'Afraid of heights', [['squash', 'Squash', 0, -0.4, 0.4]], t => ({ squash: 0.2 * Math.sin(t * 6) }), 0.6),
+  item('Odd ones', 'whirl', 'Dust devil', [['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.6, 0.12),
+  item('Odd ones', 'jack', 'Jack in his box', [['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.7),
   birds('flamingo', 'Flamingo', 0.5), birds('flock', 'Lawn ornaments', 1.268),
-  item('Last Exit', 'sleeper', 'Inside the storm', [['sleep', 'Sleep', 1, 0, 1, 1], ['time', 'Breath', 0, 0, 7],
-    ['peek', 'Peek'], ['sneeze', 'Sneeze']], t => ({ time: t, peek: Math.max(0, Math.sin(t * 2)) ** 8 }), 1.282, 0.17),
   item('Last Exit', 'pet', 'Storm (1)', [['small', 'Small', 1, 0, 1, 1], ['shut', 'Shut'], ['belch', 'Belch']],
     t => ({ shut: Math.max(0, Math.cos(t * 2)) ** 22 }), 1.314, 0.212),
-  storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
+  storm('stormWall', 'Storm wall'),
   item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk']],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],

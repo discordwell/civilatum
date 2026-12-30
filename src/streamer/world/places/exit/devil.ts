@@ -1,15 +1,16 @@
-import { add, hex, stamp, tube, turned, WORLD, type Ring, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, hex, mul, smooth, stamp, sub, turned, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { deckChair } from '../../../roll/props/family'
 import { at, puff, tau, wheat } from '../../../roll/props/kit'
+import { JOINTS, tinLeaf, whirl, wideAt as wide } from '../../cast/figures'
 import { say } from '../../ride/moments'
 import { CARTON } from '../../ride/things'
 import type { Actor, Site, State } from '../../types'
 import { canopyFrame } from './desert'
-import { HIGH, SAND } from './ground'
+import { HIGH } from './ground'
 import { letterbox } from './roadside'
 import { Sink as Sheet } from '../../../deadwatch/ending/mesh'
 
-// A dust devil that walks an eight between the roads. It takes up whoever rolls into it, three times round, and lets go of him
+// A dust devil of tin (cast/figures/whirl.ts) that walks an eight between the roads. It takes up whoever rolls into it, three times round, and lets go of him
 // where he is looking; mostly he lands on the canopy.
 
 const WALK = { x: -204, z: -135, a: 16, b: 7, takes: 24 }
@@ -17,7 +18,7 @@ const T = { up: 2.3, high: 13, rounds: 3, again: 300 }
 const TOP = 16
 export interface DevilMe { held: number; done: number; yaw: number; from: number }
 
-const foot = (t: number): V3 => {
+export const foot = (t: number): V3 => {
   const u = (t / WALK.takes) * tau
   return [WALK.x + Math.sin(u) * WALK.a, HIGH, WALK.z + Math.sin(u * 2) * WALK.b]
 }
@@ -26,7 +27,7 @@ const middle = (t: number, y: number): V3 => {
   const p = foot(t - y * 0.035)
   return [p[0] + Math.sin(t * 1.7 + y * 0.35) * y * 0.05, HIGH + y, p[2] + Math.cos(t * 1.3 + y * 0.3) * y * 0.05]
 }
-const wide = (y: number): number => 0.75 + (Math.max(0, y) / TOP) ** 1.35 * 3.6
+const RUST = hex(0xb5643c)
 
 const devil: Actor<DevilMe> = {
   id: 'dustdevil', at: [WALK.x, HIGH, WALK.z], wakes: 130, seen: 260,
@@ -74,7 +75,7 @@ const devil: Actor<DevilMe> = {
     Object.assign(r, { yaw: near ? want : me.yaw, v: near ? Math.min(19, Math.hypot(dx, dz) / time) : 13, vy, lean: 0, leanV: 0, air: 30, help: 90, crouch: 0, wait: null, soft: true })
     say(s, 'whirled', 3, r.at, 1)
   },
-  draw(_me, s, st) { drawDevil(s, st) },
+  draw(_me, s, st) { drawDevil(s, st.tick / 60) },
 }
 
 let box: Sheet | null = null
@@ -82,26 +83,20 @@ function carton(): Sheet {
   if (!box) CARTON.draw((box = new Sheet()))
   return box
 }
-function drawDevil(s: Sink, st: State) {
-  const t = st.tick / 60
-  // Its skin: a funnel with folds that wind up it, light and dark by turns, and a hollow top.
-  const n = 13
-  const rings = Array.from({ length: n + 1 }, (_, i): Ring => {
-    const y = (i / n) ** 1.1 * TOP
-    const r = wide(y) * (1 + 0.05 * Math.sin(t * 11 + i * 1.9))
-    const k = i % 2 ? 1 : 0.88
-    return { o: middle(t, y), x: [Math.cos(t * -5 - i * 0.35), 0, Math.sin(t * -5 - i * 0.35)], z: [-Math.sin(t * -5 - i * 0.35), 0, Math.cos(t * -5 - i * 0.35)], rx: r, rz: r,
-      c: [SAND[0] * k, (SAND[1] + 0.1) * k, (SAND[2] + 0.14) * k] }
-  })
-  tube(s, rings, { c: SAND, segs: 14, caps: false, wave: (a, i) => 0.11 * Math.sin(3 * a + i * 0.9) })
-  puff(s, turned(middle(t, TOP), 0), [wide(TOP) * 0.92, 0.25, wide(TOP) * 0.92], [0.78, 0.5, 0.36], 12, 0, 4)
-  // Pebbles and leaves that go round with it.
+/** It winds itself up, tighter and tighter, and lets go: 0 to 1, and then a little beyond. Nobody else does that. */
+const coils = (t: number): number => { const u = (t / 6.7) % 1; return u < 0.34 ? smooth(u / 0.34) : u < 0.6 ? Math.exp(-(u - 0.34) * 22) * Math.cos((u - 0.34) * 95) : 0 }
+export function drawDevil(s: Sink, t: number) {
+  const coil = coils(t)
+  // Its strip of tin bends as it goes: a joint every two metres, each a little behind the one below it.
+  whirl(s, JOINTS.map((h, i): Frame => {
+    const y = h * (1 - 0.055 * coil), [o, on] = [middle(t, y), middle(t, y + 0.5)], up = unit(sub(on, o)), turn = t * -5 - coil * 1.1 * (h / TOP), k = 1 + 0.045 * Math.sin(t * 11 + i * 1.9) - 0.05 * coil
+    const x = unit(add([Math.cos(turn), 0, Math.sin(turn)], up, -(Math.cos(turn) * up[0] + Math.sin(turn) * up[2])))
+    return { o, x: mul(x, k), y: up, z: mul(cross(x, up), k) }
+  }))
+  // Leaves of the same tin that go round with it.
   for (let i = 0; i < 16; i++) {
-    const y = ((i / 16 + t * 0.09) % 1) * TOP * 0.95
-    const m = middle(t, y)
-    const a = -t * (7 - y * 0.22) + i * 2.4
-    const r = wide(y) * 1.16 + 0.15
-    puff(s, turned([m[0] + Math.cos(a) * r, m[1], m[2] - Math.sin(a) * r], a + i, t * 5 + i), [0.24, 0.07, 0.15], i % 3 ? wheat : hex(0xb5643c), 6, 0, 3)
+    const y = ((i / 16 + t * 0.09) % 1) * TOP * 0.95, m = middle(t, y), a = -t * (7 - y * 0.22) + i * 2.4, r = wide(y) * 1.16 + 0.35
+    tinLeaf(s, turned([m[0] + Math.cos(a) * r, m[1], m[2] - Math.sin(a) * r], a + i, t * 5 + i), i % 3 ? wheat : RUST)
   }
   // At its foot it kicks up dust.
   const f = foot(t)

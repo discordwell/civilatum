@@ -22,7 +22,7 @@ export { familyCar, type FamilyCarPose } from './familyCar'
 // barrels, coupled (short drawbar), current (radians), reins (external target replaces shafts), slack, held (no reins: the driver draws his).
 export type { WagonPose } from './wagon'
 export { coveredWagon } from './wagon'
-// The unoccupied red box car takes only turn, honk and hit.
+// The unoccupied red car of tin takes turn, steer, honk, hit, and live.
 export { oldCar } from './oldCar'
 
 // All five racers take turn (radians), steer (-1..1 left), drive (cycles), look (yaw), win and lose
@@ -67,10 +67,8 @@ export { dog } from './dog'
 export { ox } from './ox'
 // turn neck yaw, nod head angle, wobble body roll. The flock shares one pose.
 export { flamingo, flock } from './flamingo'
-// flash lightning, chase bob and tilt, glare yaw.
-export { stormCloud } from './cloud'
 // Wall 90 m high. shut, target, suck (wire endpoint optional), sneeze, belch, small (dog size).
-// sleep=1 gives the cave. mouth at its threshold, 17 m ahead. time seconds, peek opens one eye.
+// mouth is the frame of its lips.
 export { stormWall, type Storm } from './weather'
 // flap lifts wings, look yaw, steal dives, prize=1 adds a chip. bill is a frame for other loot.
 export { seagull } from './seagull'

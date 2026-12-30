@@ -2,10 +2,12 @@
 // houses down the road, somebody who gives away his boxes, and Mr. Hobbs.
 import { atIn, box, hex, mul, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, green, ink, lathe, line, oak, pink, puff, red, sides, tau, white } from '../../../roll/props/kit'
-import { boxCar } from '../../../roll/props'
+import { oldCar } from '../../cast'
+import { lives } from '../../cast/craft/alive'
 import { garage, house, houseSolid, PAINTWORK } from '../../places/exit/house'
 import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
 import { LAMP } from '../../places/exit/luggage'
+import { say } from '../../ride/moments'
 import { CARTON } from '../../ride/things'
 import { board, CHALK, INK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
@@ -181,10 +183,16 @@ export const street: Place = {
     }
     const free = beside(CARTONS - 9, 7.4)
     site.put(board('FREE', 'card', { post: 1.1 }), free[0], free[2], { yaw: wayAt(CARTONS).yaw + Math.PI + 0.3 })
-    // A red car that somebody left at the kerb.
+    // A red car that somebody left at the kerb, three times. It is asleep, as long as nobody honks.
     for (const [w, side] of [[66, 1], [118, -1], [222, 1]] as const) {
-      const p = beside(w, side * 7.1)
-      site.draw((s) => boxCar(s, turned([p[0], p[1], p[2]], wayAt(w).yaw + (side < 0 ? Math.PI : 0))), { solid: true, seen: 260 })
+      const p = beside(w, side * 7.1), f = turned([p[0], p[1], p[2]], wayAt(w).yaw + (side < 0 ? Math.PI : 0))
+      site.draw((s) => { for (const [y, half] of [[1.06, [2.89, 0.6, 1.49]], [2.2, [1.6, 0.62, 1.36]]] as const) box(s, at(f, [y > 2 ? -0.3 : 0, y, 0]), half, red) }, { solid: 'only', floor: 'metal' })
+      site.actor<{ honk: number }>({
+        id: `lastExit.parked-${w}`, at: f.o, wakes: 90, seen: 260, begin: () => ({ honk: 0 }),
+        step(me) { me.honk = Math.max(0, me.honk - 1 / 40) },
+        heard(me, s) { me.honk = 1; say(s, 'honk', 2, f.o, 0.8) },
+        draw(me, sink, s) { oldCar(sink, f, { honk: me.honk, tired: me.honk > 0 ? 0 : 1, live: me.honk > 0 ? lives(s, me, w) : undefined }) },
+      })
     }
     const g = beside(GANTRY_AT, 0)
     // The title: one drives under it, tower and all.

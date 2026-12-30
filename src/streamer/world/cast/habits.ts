@@ -49,3 +49,5 @@ export const daisySide = ({ now }: Live): number => { const t = now / 9, u = t -
 export const yawn = (l: Live, every = 23): number => bump(turnOf(l, every, 2.4), 0.4, 0.7)
 /** One eye, once, when he has just come near. */
 export const wink = (l: Live, since: number): number => clamp(1.4 - Math.abs(since - 0.9) / 0.16) * Number(l.him !== null)
+/** The beetle airs his wings, as one does with the tails of a coat: twice, and they clack shut. 0 to 1. */
+export const airs = (l: Live): number => { const u = turnOf(l, 7, 1.7); return u < 0 ? 0 : u < 0.6 ? bump(u / 0.6, 0.35, 0.7) : 0.6 * bump((u - 0.6) / 0.4, 0.3, 0.75) }

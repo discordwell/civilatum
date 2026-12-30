@@ -1,5 +1,6 @@
 // The fourth round: Grandma wants a word with it. From the end of the map back to the house. She sits in a deck chair on top of the
 // tower, the handbag on her knees, and the storm runs away in front of them; each time it stumbles she gets it, and it is smaller.
+import { clouded } from '../../draw/kept'
 import { add, atIn, mul, Sink, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { at, block, hex, line, puff, tau } from '../../cast/paint'
@@ -131,7 +132,7 @@ const small = new Sink()
 export function runt(s: Sink, f: Frame, k: number, pose: { shut?: number; glare?: number; time: number }): V3 {
   small.clear()
   const { mouth } = stormWall(small, turned([0, 0, 0], 0), { small: 1, chase: 0.5 + 0.5 * Math.sin(pose.time * 9), ...pose })
-  for (let i = 9; i < small.n; i += 10) small.data[i] = small.data[i] === STUFF.flat ? STUFF.cloudlit : STUFF.cloud
+  for (let i = 9; i < small.n; i += 10) small.data[i] = clouded(small.data[i]!)
   stamp(s, small, f, k / 0.022)
   return atIn(f, mul(mouth.o, k / 0.022))
 }

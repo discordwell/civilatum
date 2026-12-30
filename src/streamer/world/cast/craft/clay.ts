@@ -205,7 +205,7 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
 }
 
 /** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning. */
-export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false): void {
+export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false, flat?: (t: number) => V3): void {
   const first = into.next
   const ways = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, e = 0.0015
@@ -214,17 +214,28 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
   let x = unit(cross(Math.abs(ways[0]![1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], ways[0]!))
   let long = 0
   for (let i = 0; i <= steps; i++) {
-    const t = i / steps, p = path(t), d = ways[i]!
+    const t = i / steps, p = path(t), d = ways[i]!, across = flat?.(t), wide = across && len(across)
+    if (across) x = across
     x = unit(add(x, d, -dot(x, d)))
     const y = cross(d, x)
     if (i) long += len(sub(p, path((i - 1) / steps)))
     for (let j = 0; j <= sides; j++) {
-      const a = (j / sides) * Math.PI * 2, n = add(mul(x, Math.cos(a)), y, Math.sin(a))
-      const q = add(p, n, r(t))
+      const a = (j / sides) * Math.PI * 2, k = r(t), [u, v] = [Math.cos(a), Math.sin(a)]
+      const n = wide ? unit(add(mul(x, u * k), y, v * wide)) : add(mul(x, u), y, v)
+      const q = wide ? add(add(p, x, u * wide), y, v * k) : add(p, n, k)
       into.corner(q, n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
     }
   }
   into.net(first, sides, steps)
+}
+
+/** Gives every corner from there on to two bones. */
+export function hold(heap: Heap, from: number, by: (p: V3) => readonly [number, number, number]): void {
+  const d = heap.data
+  for (let i = from; i < heap.n; i += NUMBERS) {
+    const [a, b, w] = by([d[i]!, d[i + 1]!, d[i + 2]!])
+    d.set([a, b, b, 1 - w, w], i + AT.bones)
+  }
 }
 
 /** Turned on a lathe: `rows` of a height along the axis and a radius, from one end to the other. */
@@ -274,6 +285,20 @@ export function limb(into: Heap, bones: readonly [number, number, number], long:
     }
   }
   into.net(first, sides, along.length - 1)
+}
+
+/** Folded paper: little faces with sharp edges, from the middle of each to its three sides, so that its seam says how far the nearest fold is. `open`: how much light gets there. */
+export interface Folds { faces: readonly (readonly [V3, V3, V3])[]; open?(p: V3): number }
+export function creased(into: Heap, { faces, open }: Folds, bone: number, coat: Coat): void {
+  faces.forEach(([a, b, c], i) => {
+    const n = unit(cross(sub(b, a), sub(c, a))), sides = [len(sub(c, b)), len(sub(a, c)), len(sub(b, a))], round = sides[0]! + sides[1]! + sides[2]!
+    const mid = mul(add(add(mul(a, sides[0]!), b, sides[1]!), c, sides[2]!), 1 / round), in_ = len(cross(sub(b, a), sub(c, a))) / round, first = into.next
+    for (const [p, far] of [[a, 0], [b, 0], [c, 0], [mid, in_]] as const) {
+      const [patch, , band] = coat.marks(p)
+      into.corner(p, n, [bone], [1], coat, coat.wrap(p), [patch!, far, band!, (i * 0.618) % 1], Math.min(0.99, open?.(p) ?? 0.99))
+    }
+    into.ix.push(first, first + 1, first + 3, first + 1, first + 2, first + 3, first + 2, first, first + 3)
+  })
 }
 
 /** A ball that is an eye: its wrap says where on it one is, seen from before: right, up and out, -1 to 1. */

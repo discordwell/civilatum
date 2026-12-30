@@ -1,6 +1,7 @@
-import { atIn, box, clamp, hex, mul, rod, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { block, green as paint, tri } from '../../../roll/props/kit'
+import { atIn, box, clamp, hex, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
+import { jelly } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
 import { answers } from '../../isle/home/answers'
 import { outNow } from '../../isle/home/out'
@@ -9,7 +10,7 @@ import { say } from '../../ride/moments'
 import { STUFF, type Site, type State, type World } from '../../types'
 import { TOP } from './ground'
 
-// The green thing on its pad: a cube, two metres each way, no face. Its one idea: somebody is coming. It is afraid of anything fast.
+// The green thing on its pad: a cube of jelly, two metres each way, no face. Its one idea: somebody is coming. It is afraid of anything fast.
 // It wants to the top of the mountain, for the light up there is green too, and gets on only with somebody who comes slowly and waits.
 
 const SIDE = 2, PAD_TOP = 0.65
@@ -37,12 +38,6 @@ interface Own {
   y: number
 }
 
-/** The cube, its foot in `f`. `squash` above 0 is flat, below 0 is long. */
-export function cube(s: Sink, f: Frame, squash = 0): void {
-  const [w, h] = [(SIDE / 2) * (1 + squash * 0.45), (SIDE / 2) * (1 - squash)]
-  block(s, { ...f, o: atIn(f, [0, h, 0]) }, [w, h, w], paint, 0.1, STUFF.matt)
-}
-
 /** The mountain and the light on its top, as it has them in its head. */
 export function mountain(s: Sink): void {
   const p = (x: number, y: number, z = 0.02): V3 => [x, y, z]
@@ -62,7 +57,9 @@ export function greenThing(site: Site, x: number, z: number): void {
   const edge = 1.35
   const actor = lift({
     id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
-    draw: (s, p) => cube(s, turned([0, 0, 0], 0), p.does === 'rides' ? clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4) : 0),
+    // Up there it shakes all the more the nearer they are to going over, and its top is always a little behind.
+    draw: (s, p) => jelly(s, turned([0, 0, 0], 0), p.does === 'rides' ? clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4) : 0,
+      [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
     boards: (me) => own(me).trust > TRUST.waits * 60,
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },
     heard(me, s) {
@@ -83,7 +80,7 @@ export function greenThing(site: Site, x: number, z: number): void {
     if (me.does === 'there' && outNow(s, 'green')) return
     if (me.does === 'there' && top && s.tick - me.since > 70) {
       const f = turned([top[0] - 2.1, top[1] + 0.12, top[2] - 2], 0.25)
-      return cube(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40))
+      return jelly(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40), [0.05 * Math.sin(s.tick / 31), 0.04 * Math.sin(s.tick / 23)])
     }
     if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot)
     const o = own(me)
@@ -93,6 +90,12 @@ export function greenThing(site: Site, x: number, z: number): void {
     const land = s.tick - o.left - o.long
     const squash = u < 1 ? -0.3 * Math.sin(u * Math.PI) : 0.42 * Math.exp(-land * 0.16) * Math.cos(land * 0.42)
     const shiver = o.faint ? 0 : 0.045 * clamp((16 - far) / 6)
+    // Its foot goes ahead and the rest comes after, overtakes it as it lands, and swings on for a while; and as long as somebody is near it leans away from him.
+    const [gx, gz] = [o.to[0] - o.from[0], o.to[2] - o.from[2]], way = 1 / (Math.hypot(gx, gz) || 1), after = Math.max(0, land) / 60
+    const lags = o.faint ? 0 : u < 1 ? -0.34 * Math.cos(Math.PI * u) * Math.min(1, u * 5) : 0.4 * Math.exp(-after * 2.7) * Math.cos(after * 12.5)
+    const shy = o.faint ? 0 : (-0.26 * clamp((13 - far) / 9)) / (far || 1), t = s.tick / 60
+    const [ax, az] = [gx * way * lags + (s.ride.at[0] - me.at[0]) * shy + Math.sin(t * 71) * shiver * 0.8 + 0.018 * Math.sin(t * 2.3), gz * way * lags + (s.ride.at[2] - me.at[2]) * shy + Math.cos(t * 59) * shiver * 0.8 + 0.015 * Math.sin(t * 1.9)]
+    const [cs, sn] = [Math.cos(me.yaw), Math.sin(me.yaw)]
     const over = o.faint ? Math.PI / 2 * Math.min(1, ((s.tick - o.faint) / 26) ** 2) * (s.tick - o.faint > FAINTS * 60 - 24 ? Math.max(0, (FAINTS * 60 - (s.tick - o.faint)) / 24) : 1) : 0
     const base = turned([me.at[0] + Math.sin(s.tick * 1.9) * shiver, me.at[1], me.at[2] + Math.cos(s.tick * 2.3) * shiver], me.yaw)
     let f = base
@@ -103,7 +106,8 @@ export function greenThing(site: Site, x: number, z: number): void {
       const lean = turned(pivot, o.way, 0, -over)
       f = { ...lean, o: atIn(lean, [-SIDE / 2, 0, 0]) }
     }
-    cube(sink, f, squash + (o.faint && s.tick - o.faint > 24 ? 0.2 * Math.exp(-(s.tick - o.faint - 24) * 0.12) : 0))
+    const flop = o.faint && s.tick - o.faint > 24 ? (s.tick - o.faint - 24) / 60 : 9
+    jelly(sink, f, squash + 0.2 * Math.exp(-flop * 7.2), flop < 9 ? [0.3 * Math.exp(-flop * 2.4) * Math.sin(flop * 13), 0.1 * Math.exp(-flop * 2) * Math.sin(flop * 9)] : [ax * cs - az * sn, ax * sn + az * cs, 0.06 * lags])
     if (far < 60 && !o.faint && !o.hides) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, clamp((60 - far) / 12), s.tick / 60)
   }
   site.actor(actor)
@@ -175,4 +179,3 @@ export function greenThing(site: Site, x: number, z: number): void {
     hop(me, o, s, next, home ? 30 : 26, home ? 1.6 : 1.3)
   }
 }
-export const lying = (f: Frame): Frame => ({ o: f.o, x: f.y, y: mul(f.z, -1), z: mul(f.x, -1) })

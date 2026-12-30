@@ -4,6 +4,7 @@ import { AT, NUMBERS } from '../cast/craft/clay'
 import { MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
+import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 
@@ -113,6 +114,8 @@ vec4 fleece(vec3 q, vec3 d){
 }
 /** A brush stroke of a line, \`wide\` metres, soft by a pixel. */
 float stroke(float d, float wide, float px){ return 1.-smoothstep(wide-px,wide+px,abs(d)); }
+const int ALSO=${PAINTS};   // the colours; what their fourth numbers say is no colour: kept or uncut, and how bright the light in him is
+${ODD_WAYS}
 
 /** An eye, seen from before, q from -1 to 1 across it: its paint, and in a how much of it is there. \`face\`: shut, wide, mouth, smile; \`more\`: looks left, up, brow, seed. */
 float bare_; // 1 where one looks at the eye itself, 0 on its lids
@@ -146,7 +149,7 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
 }
 
 void main(){
-  bool cut_=also>99.5, kept_=mod(also,100.)>49.5;
+  bool cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
   if(K==Soap&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble
   vec3 n=N/max(length(N),1e-6), way=P-eye;
@@ -165,8 +168,8 @@ void main(){
   paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
   paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
-  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3;
-  vec3 c=lin(paint);
+  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, metal=K==Wire?1.:0.;
+  vec3 c=lin(paint), own=vec3(0.);   // what shines out of it by itself
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
@@ -316,13 +319,13 @@ void main(){
     c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-  }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+  }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }${ODD_STUFFS}
   else{ c=vec3(.012,.008,.012); }
   c=mix(c,vec3(bright(c)),.04)+.004;
   // Velvet is dark where one looks straight into it and light where one looks along it: so one knows it from afar.
   if(K==Plush) c*=mix(.8,1.22,smoothstep(.2,.85,1.-sat(dot(n,-way))))*(1.+.22*(fleece(W*.13+f1.w*.07,M).b-.5));
   // Where nobody has finished the place yet he is a plan as well; and what the storm has eaten is grey, and then nothing.
-  float ahead=his>.5||kept_||cut_?99.:finished(P,D), left=before(P);
+  float ahead=his>.5||kept_||cut_?99.:finished(P,D), left=storm_?99.:before(P);
 #if AS_GREY
   if(his<.5&&!kept_) ahead=-99.;
 #endif
@@ -335,7 +338,8 @@ void main(){
   c=lin(cardboard(dis(c),flatten(Q,n),0.)); shine=0.; mirror_=0.;
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
-  float sun=sunbeam(P,n);
+  // The sun gets into wool before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
+  float sun=sunbeam(K==Cotton?P+n*.12*length(dFdx(P))/max(length(dFdx(Q)),1e-6):P,n);
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);
@@ -354,11 +358,12 @@ void main(){
   if(shine>0.){
     vec3 h=normalize(key+toEye+vec3(0.,1e-4,0.));
     float k=pow(max(dot(n,h),0.),tight)*(tight*.045+.25);
-    lit+=glow*shine*k*sun*glint*(K==Wire?vec3(c*1.4):vec3(.36));
+    lit+=glow*shine*k*sun*glint*mix(vec3(.36),c*1.4,metal);
     if(K==Rubber) lit+=glow*sun*glint*.16*pow(max(dot(n,h),0.),150.)*6.;
     float fresnel=.045+.955*pow(1.-e,5.);
-    lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*(K==Wire?c*1.3:vec3(fresnel*.8))*mix(1.,open,.8);
+    lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*mix(vec3(fresnel*.8),c*1.3,metal)*mix(1.,open,.8);
   }
+  lit+=own;
   if(his<.5) lit=beamed(lit,c,P,n);
   else lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.6;
 #if AS_OLD
@@ -370,7 +375,7 @@ void main(){
     float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
     lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
-  }else lit=hazy(lit,far,way,P.y);
+  }else lit=hazy(lit,storm_?far*.4:far,way,P.y);
   float cover=1.;
   if(K==Soap&&his<.5){
     // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.

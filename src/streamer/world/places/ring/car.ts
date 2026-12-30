@@ -1,6 +1,8 @@
 import { box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { at, gold, orange } from '../../../roll/props/kit'
+import { at, orange } from '../../../roll/props/kit'
 import { oldCar } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { tinDoor } from '../../cast/figures'
 import { cursorOf } from '../../isle/cursor/state'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type State, type V3, type World } from '../../types'
@@ -100,7 +102,7 @@ export function car(site: Site): void {
       const { f } = where(m)
       const far = Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2])
       if (far > 330) return
-      oldCar(sink, f, { turn: m.turn, honk: m.honk, hit: m.hit, far: Number(far > 60) })
+      oldCar(sink, f, { turn: m.turn, honk: m.honk, hit: m.hit, tired: m.free ? 0.42 : m.why === 'bus' ? 0.5 : 0.28, live: lives(s, m) })
       if (far > 90) return
       lights(sink, s.tick, m)
       function lights(k: Sink, tick: number, c: CarMe): void {
@@ -114,8 +116,7 @@ export function car(site: Site): void {
         if (c.why !== 'bus') return
         const u = Math.min(1, (300 - c.stop) / 30, c.stop / 30)
         const hinge = at(f, [0.9, 0.62, c.way * 1.46], c.way * u * 1.15)
-        box(k, at(hinge, [-0.75, 0.42, 0]), [0.72, 0.4, 0.05], hex(0xef273a), 1)
-        box(k, at(hinge, [-1.2, 0.6, c.way * 0.06]), [0.12, 0.03, 0.03], gold, 1)
+        tinDoor(k, hinge)
       }
     },
   }

@@ -249,11 +249,11 @@ const actor: Actor<Beetle> = {
   heard(me) {
     me.feelers = 70
   },
-  draw(me, sink, s, shot) {
+  draw(me, sink, s) {
     const w = worlds.get(s)
     if (!w) return
     const t = road(w)
-    paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s, shot.at)
+    paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s)
   },
 }
 /** Whose map a state is being played on: draw is not told. */
