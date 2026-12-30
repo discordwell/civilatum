@@ -2,10 +2,14 @@ import { clamp, hex, mul, type RGB, type Sink, type V3 } from '../../../deadwatc
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { SKY } from '../sky'
+import { topOf } from '../tower'
 import { arrow, ease } from './arrow'
 import { cutOf } from './boxes'
+import { drawGlass } from './glass'
+import { grip } from './grip'
 import { pressed } from './hand'
-import { NOTICE } from './plays'
+import { drawMenu, drawTag } from './menu'
+import { handOf, NOTICE } from './plays'
 import { ants, drawRim } from './rim'
 import { secs, type Cursor } from './state'
 import { drawThing, KINDS } from './things'
@@ -53,7 +57,22 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const { play } = me
   if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
   if (s.held === SKY && me.sunk) sheet(sink, s, me)
-  if (me.here > 0) arrow(sink, me.at, shot, { over: me.over, press: pressed(me, s) })
+  if (me.menu) drawMenu(sink, s, me.menu)
+  if (me.tag && !s.fall) {
+    const [x, , z] = s.ride.at
+    drawTag(sink, [x, topOf(s).o[1] + 0.9 + (s.load?.tall ?? 0), z], shot.at, me.tag.text, secs(s, me.tag.tick), TAG)
+  }
+  const hand = handOf(me, s)
+  if (me.glass) drawGlass(sink, s, me)
+  else if (hand) grip(sink, hand.at, shot, hand.closed, 1.35 * hand.big)
+  else if (me.here > 0) arrow(sink, me.at, shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+}
+/** Seconds for which a new name hangs over him. */
+export const TAG = 45
+/** Somebody has squeaked at it. */
+const shiver = (me: Cursor, s: State): number => {
+  const t = secs(s, me.shy)
+  return t < 0.9 ? Math.sin(t * 38) * 0.22 * Math.exp(-t * 4) : 0
 }
 const shadowOf = (_me: Cursor, _s: State, u: number, half: V3, size: number): number => ease(u) * Math.max(half[0], half[2], 1.6) * size * 1.15
 

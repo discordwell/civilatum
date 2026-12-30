@@ -1,24 +1,47 @@
 import type { Actor, Shot, Sink, State, World } from '../../types'
 import { stepBoxes } from './boxes'
-import { drawCursor } from './draw'
-import { stepHand } from './hand'
+import { drawCursor, TAG } from './draw'
+import { freeze, glassBody, stepGlass } from './glass'
+import { go, stepHand } from './hand'
+import { menuBodies, stepMenu } from './menu'
 import { stepPlay } from './plays'
 import { stepRings } from './rings'
-import { begins, CURSOR, type Cursor } from './state'
+import { stepScroll } from './scroll'
+import { AWAY, begins, CURSOR, flat, secs, type Cursor } from './state'
 import { stepThings, thingBody } from './things'
+import { say } from '../../ride/moments'
+import { stepMind } from './mind'
 
 // A white arrow as big as a house tidies up on this island, and he is what is left lying about.
 //
 //   state.ts    what it remembers                    rings.ts   a click, and the wave it sends through the ground
 //   hand.ts     how it moves                         boxes.ts   what is marked, cut out, carried and put back; and whoever falls through
 //   plays.ts    what it does, by the clock           things.ts  what it takes and lets fall
-//   arrow.ts rim.ts draw.ts                          how all of that looks; the boxes themselves are the painter's (draw/cuts.ts)
+//   menu.ts     the menu that falls down             scroll.ts  the page is pulled away under him
+//   glass.ts    too much at once                     mind.ts    when it comes, and what it thinks of
+//   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks; the boxes themselves are the painter's (draw/cuts.ts)
+//
+// Whoever wants to have it do something calls `start(me, s, clickAt(at))` and its like from plays.ts.
 
 export { cursorEye } from './eye'
 export { CURSOR, cursorOf, type Cursor } from './state'
+export { awake } from './mind'
 
 /** Whoever draws is not told in which world: whoever stepped was. */
 const worlds = new WeakMap<object, World>()
+
+/** So much on its mind at once: what it is doing, what it has cut out, and whoever has poked it in the last three seconds. */
+const load = (me: Cursor, s: State): number => Number(!!me.play) + Number(me.boxes.some((b) => b.is === 'gone' || b.is === 'carried')) + me.pokes.filter((t) => s.tick - t < 180).length
+const THREE = 3
+function poked(me: Cursor, s: State, w: World): void {
+  if (me.glass || me.here < 1) return
+  me.pokes = [...me.pokes.filter((t) => s.tick - t < 180), s.tick]
+  me.shy = s.tick
+  if (load(me, s) >= THREE) return freeze(me, s, w)
+  say(s, 'startled', 2, me.at)
+  // It was only standing about: up it goes, and looks.
+  if (!me.play) go(me, s, [me.at[0], me.at[1] + 2.4, me.at[2]], 0, 0.14)
+}
 
 export const cursor: Actor<Cursor> = {
   id: CURSOR, at: [0, 0, 0], wakes: 1e5, seen: 1e5,
@@ -26,15 +49,38 @@ export const cursor: Actor<Cursor> = {
   step(me, s, w) {
     if (!me.on) return
     worlds.set(me, w)
-    stepHand(me, s)
-    stepPlay(me, s, w)
+    if (me.glass) stepGlass(me, s, w)
+    else {
+      stepHand(me, s)
+      stepPlay(me, s, w)
+      stepMind(me, s, w)
+      bumped(me, s, w)
+    }
     stepRings(me, s, w)
+    stepScroll(me, s)
     stepThings(me, s, w)
+    stepMenu(me, s, w)
     stepBoxes(me, s, w)
+    if (me.tag && secs(s, me.tag.tick) > TAG) me.tag = null
   },
   draw(me, sink: Sink, s: State, shot: Shot) {
     const w = worlds.get(me)
     if (me.on && w) drawCursor(me, sink, s, w, shot)
   },
-  body: (me) => (me.on ? me.things.flatMap((d) => thingBody(d) ?? []) : []),
+  body(me) {
+    if (!me.on) return []
+    const glass = glassBody(me)
+    return [...(glass ? [glass] : []), ...menuBodies(me.menu), ...me.things.flatMap((d) => thingBody(d) ?? [])]
+  },
+  hears: 45,
+  where: (me) => (me.here ? me.at : AWAY),
+  heard: poked,
+}
+/** He has rolled into its foot: tonk. */
+function bumped(me: Cursor, s: State, w: World): void {
+  const r = s.ride
+  if (me.here < 1 || me.move || s.fall || s.held || Math.abs(r.v) < 2 || s.tick - me.shy < 50) return
+  if (flat(me.at, r.at) > 1.9 || Math.abs(me.at[1] - r.at[1] - 1.5) > 2.6) return
+  say(s, 'tonk', 3, me.at, 1)
+  poked(me, s, w)
 }

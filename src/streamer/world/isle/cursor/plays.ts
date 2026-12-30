@@ -5,18 +5,20 @@ import type { State, V3, World } from '../../types'
 import { ease } from './arrow'
 import { boxOf, carry, cutOf, drop, erase, mark, putBack, setDown, HIGH } from './boxes'
 import { go, press } from './hand'
+import { openMenu } from './menu'
 import { click } from './rings'
-import { DOWN, grounded, secs, type Cursor, type Play } from './state'
+import { pulling, PULL, scroll } from './scroll'
+import { beside, DOWN, grounded, secs, type Cursor, type Play } from './state'
 import { HANGS, letGo, nearest, take, TREE } from './things'
 
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
 
-export type PlayKind = 'click' | 'delete' | 'drag' | 'drop'
+export type PlayKind = 'click' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll'
 interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
 
 /** From the sign to the blow, in seconds. */
-export const NOTICE = { click: 1.5, box: 1.6, drop: 1.35 }
+export const NOTICE = { click: 1.5, box: 1.6, drop: 1.35, menu: 0.75, scroll: 1.55 }
 const DRAWS = 0.5
 
 /** A click at `at`, `n` times. */
@@ -27,6 +29,11 @@ export const deleteAt = (at: V3, yaw: number, half: readonly [number, number], n
 export const dragTo = (at: V3, yaw: number, half: readonly [number, number], to: V3, turn: number, n = 12): Omit<Play, 'since'> => ({ kind: 'drag', at, yaw, n, m: turn, spots: [[half[0], 0, half[1]], to] })
 /** It takes the nearest tree, or something else it has at hand, and lets it fall on `at`. */
 export const dropAt = (at: V3, yaw: number, kind = TREE): Omit<Play, 'since'> => ({ kind: 'drop', at, yaw, n: kind })
+
+/** Its other side clicks at `at`: a menu falls down there, for whoever comes along `yaw`. */
+export const menuAt = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'menu', at, yaw, n: 0 })
+/** It pulls the page away under him. */
+export const scrolls = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'scroll', at, yaw, n: 0 })
 
 export function start(me: Cursor, s: State, p: Omit<Play, 'since'>): void {
   me.play = { ...p, since: s.tick, id: p.id ?? `b${me.n++}` }
@@ -162,6 +169,46 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     if (cue(there + NOTICE.drop + 0.9)) go(me, s, up(me.at, 6), 0, 0.3)
     return t < there + NOTICE.drop + 1.3
   },
+  menu({ me, p, s, w, t, cue }) {
+    if (cue(0)) go(me, s, up(p.at, 3.4), DOWN)
+    if (cue(0.35)) p.m = 1 // it turns its other side out
+    if (cue(NOTICE.menu - 0.07)) go(me, s, up(p.at, 0.4), DOWN, 0.06)
+    if (cue(NOTICE.menu)) {
+      press(me, s)
+      openMenu(me, s, w, p.at, p.yaw)
+    }
+    if (cue(NOTICE.menu + 0.3)) go(me, s, up(beside(w, p.at, p.yaw, 4, 8), 6), 0, 0.3)
+    return t < NOTICE.menu + 3
+  },
+  scroll({ me, s, w, t, cue }) {
+    const r = s.ride, from = NOTICE.scroll, all = PULL.every * PULL.n
+    if (cue(0)) go(me, s, up(beside(w, r.at, r.yaw, 19, 2.5), 3), DOWN)
+    if (cue(0.35)) go(me, s, beside(w, r.at, r.yaw, 17, 2.5), DOWN, 0.1)
+    if (t < from) return true
+    if (cue(from)) scroll(me, s)
+    const k = t - from
+    if (k > all) {
+      if (cue(from + all + 0.25)) go(me, s, up(me.at, 7), 0, 0.3)
+      return k < all + 0.9
+    }
+    // The ground it holds comes to him with it; then it reaches out for the next piece.
+    const { u } = pulling(k)
+    if (Math.round(k * 60) % Math.round(PULL.every * 60) === Math.round((PULL.long + 0.06) * 60) && k < all - PULL.every) go(me, s, beside(w, r.at, r.yaw, 17 + (r.v * (PULL.every - PULL.long)), 2.5), DOWN, 0.26, 1.2)
+    void u
+    return true
+  },
+}
+
+/** Where the hand is that pulls, and how far it is closed: null while it is an arrow. */
+export function handOf(me: Cursor, s: State): { at: V3; closed: number; big: number } | null {
+  const p = me.play
+  if (p?.kind !== 'scroll') return null
+  const t = secs(s, p.since)
+  if (t < 0.4 || t > NOTICE.scroll + PULL.every * PULL.n + 0.25) return null
+  // Twice it opens and closes, as whoever is about to pull hard.
+  const warm = clamp((t - 0.4) / (NOTICE.scroll - 0.55))
+  if (t < NOTICE.scroll) return { at: me.at, closed: t > NOTICE.scroll - 0.12 ? 1 : 0.5 - 0.5 * Math.cos(warm * Math.PI * 4), big: 1 + 0.3 * Math.exp(-(t - 0.4) * 9) }
+  return { at: me.at, closed: pulling(t - NOTICE.scroll).u < 1 ? 1 : 0, big: 1 }
 }
 
 /** Whatever it is about, it stops; nothing is left in its hand. */
