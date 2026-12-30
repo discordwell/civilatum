@@ -63,7 +63,7 @@ void main(){
   vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
   vec4 r=roll(cell+ring.x*91.);
   vec2 at=(cell+.5+(r.xy-.5)*.95)*ring.x;
-  float d=length(at-eye.xz);
+  float d=length(at-whence(eye).xz);
   if(d<ring.y*.8||d>ring.z) return;
   vec2 g=(at+lay.x)/lay.y;
   if(min(g.x,g.y)<0.||max(g.x,g.y)>lay.z-1.) return;
@@ -105,6 +105,8 @@ void main(){
   vec2 u=g-vec2(i);
   float y=mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,min(i+ivec2(1,0),m),0).r,u.x),
     mix(texelFetch(heights,min(i+ivec2(0,1),m),0).r,texelFetch(heights,min(i+ivec2(1,1),m),0).r,u.x),u.y);
+  if(cutMany.x>.5&&cutaway(whither(vec3(at.x,y,at.y)),true)) return;
+  y+=swell(at);
   // Not through what lies on it.
   vec2 v=(at-covered.xy)/covered.z*.5+.5, w=vec2(.16,-.1)/covered.z;
   if(max(abs(v.x-.5),abs(v.y-.5))<.49){
@@ -137,6 +139,7 @@ void main(){
     c=part==2?vec3(1.,.72,.1):tint_*(.82+.22*length(vec2(blade.x,blade.z)));
   }
   C=vec4(c,part==0?.4:1.);
+  P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
 #else
   // A fan of blades that bend outwards and with the wind.
@@ -153,6 +156,7 @@ void main(){
   float deep=mix(.42,.8,smoothstep(8.,45.,d));
   c*=mix(vec3(deep*.9,deep,deep),vec3(1.16,1.1,.9),up)*(.88+.24*k)*(1.+.28*flat_*up);
   C=vec4(c,up);
+  P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
 #endif
 }`
@@ -177,7 +181,7 @@ void main(){
   float to=max(dot(way,key),0.);
   lit+=c*glow*vec3(1.05,1.,.55)*(.1+1.25*to*to*to)*C.a*C.a*sun;
   lit+=(c*.5+.02)*shade*C.a*C.a*.5*r.a;
-  lit=beamed(lit,c,P,vec3(0.,1.,0.));
+  lit=marked(rung(beamed(lit,c,P,vec3(0.,1.,0.)),P),P);
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 

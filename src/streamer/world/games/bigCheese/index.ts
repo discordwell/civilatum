@@ -1,11 +1,15 @@
 import { gazeEye } from '../../isle/antics'
+import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
+import { drawStory, storyEye } from '../../isle/story'
+import { hourOf, lightAt } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
 import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
 import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
+import { sunk, sunkLook } from '../../hats/works'
 import { cheer } from '../../isle/finds'
 import type { Eye, Game, Shot, State, V3 } from '../../types'
 import * as last from './endview'
@@ -33,7 +37,8 @@ function flagEye(s: State, shape: number): Eye {
   const at = (ahead: number, right: number, up: number): V3 => add(s.ride.at, [(go[0] * ahead - go[2] * right) / l, up, (go[2] * ahead + go[0] * right) / l])
   return { at: at(-12.5, 4.6, 4.4), aim: at(0, 2.6 * clamp((shape - 0.8) / 0.7), 4.3), up: [0, 1, 0], wide: fit(0.86, shape) }
 }
-const lit = (r: Rules): ReturnType<NonNullable<Game['look']>> => {
+const lit = (r: Rules, s: State): ReturnType<NonNullable<Game['look']>> => {
+  if (r.day) return { hour: lightAt(hourOf(s, r.day.now)) }
   const weather = rounds.lightOf(r.level)
   return weather && { weather }
 }
@@ -41,18 +46,21 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   map: island, maps: (level) => (beta ? island : rounds.mapOf(level)), ride: 'wheel', style: 'trash',
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
+  // Under water everything is far away.
+  hear: (_r, s) => (sunk(s) > 2 ? { ...chaseHears(cursorOf(s), s), dull: 0.7 } : chaseHears(cursorOf(s), s)),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
-    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
+    const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
-    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? lit(r, s)
     return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
   },
   draw(r, sink, s, w, shot) {
     oddly.draw(r.odd, sink, s, shot)
+    drawStory(sink, s, shot)
     if (r.open) opening.draw(r.open, sink)
     if (r.end) last.draw(r.end, sink, s, w, shot)
     painting.draw(r.paint, sink, s, w, shot)

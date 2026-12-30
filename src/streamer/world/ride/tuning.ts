@@ -153,6 +153,8 @@ export const SEA = {
   /** How deep it swims, in radii: the cheese a log; and with the ring round it. */
   draft: 1.05,
   ring: 0.72,
+  /** And with a duck on his head. */
+  duck: 0.5,
   /** His fastest, on the log and in the ring. */
   log: 3,
   boat: 5,

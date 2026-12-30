@@ -110,6 +110,7 @@ function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
 // ---- the town
 
 export const HOUSES = ['HOUSE', 'HOUSE', 'SHOP', 'HOUSE', 'OTHER SHOP', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE', 'HOUSE'] as const
+const pen = hex(0x4a3d52)
 /** The front of a house: a gable, and its word; what else a house has is drawn on with the same pen. */
 export function houseFront(s: Sink, wide: number, high: number, text: string, seed = 0, door?: { wide: number; high: number }): void {
   const f = turned([0, 0, 0], 0)
@@ -120,6 +121,13 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
   const outline: P2[] = hole ? [[l, 0], hole[3], hole[2], hole[1], hole[0], [r, 0], ...top] : [[l, 0], [r, 0], ...top]
   board(s, f, outline)
   for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, eaves * (door ? 0.72 : 0.5), 0], back), text, Math.min(1.5, wide / text.length), undefined, wide * 0.9)
+  // Two windows, coloured in with the marker pen; at night somebody has a light on behind them.
+  if (!door) for (const x of [-wide * 0.2, wide * 0.2]) for (const back of [false, true]) {
+    const g = page(f, [back ? -0.14 : 0.14, eaves * 0.8, -x], back), [a, b] = [wide * 0.075, wide * 0.09]
+    const p = (u: number, v: number): V3 => atIn(g, [u * a, v * b, 0])
+    s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), g.z, pen, STUFF.window)
+    for (const [u, v] of [[a, 0.05], [0.05, b]] as const) s.quad(atIn(g, [-u, -v, 0.01]), atIn(g, [u, -v, 0.01]), atIn(g, [u, v, 0.01]), atIn(g, [-u, v, 0.01]), g.z, rough, STUFF.card)
+  }
   // What holds it up, on its back: a strut, with tape.
   for (const x of door ? [-wide * 0.4, wide * 0.4] : [-wide * 0.32, wide * 0.32]) {
     const strut = turned([-0.18, 0, -x], -Math.PI / 2)

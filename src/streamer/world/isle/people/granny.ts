@@ -91,6 +91,7 @@ export function granny(s: Sink, p: LiftPose): void {
     look = u < 0.4 ? 0.7 : u < 0.7 ? -0.25 : 0.55
     nod = u >= 0.4 && u < 0.7 ? 0.45 : -0.05
   }
+  if (p.asleep) [look, nod] = [0.25, 0.42 * p.asleep]
   if (p.does === 'rides' && p.point !== null && p.v > 0.5 && now % 5 > 3.6) look = -0.6
   if (cross) [look, nod] = [Math.sin(t * 16) * 0.35, 0.02]
   const head = at(body, [0, 1.55, 0.03], look, nod, 0.06 * Math.sin(now * 2.1) + (sits ? p.lean * 0.5 : 0))
