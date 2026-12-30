@@ -148,8 +148,10 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         if (t === l.from && (me.up ? l.b > 0 : l.b < LYING)) say(s, 'creak', 1, f.o, 0.7, 'plank')
         const struck = swing(l, me.up, PUSH.house, t)
         if (struck === 'stands') {
-          say(s, 'slam', 3, f.o, 0.8, id)
+          say(s, 'slam', 2, f.o, 0.8, id)
           say(s, 'note', 1, f.o, 0.8, `bar:${NOTES[id]}`)
+          // The last of them: now it is a town, and worth a film (film/card.ts has the words).
+          if (id === 'hotel') say(s, 'howdy', 4, mid, 1)
         }
         else if (struck === 'lies') say(s, 'knock', 2, at(f, [-5, 0, 0]).o, 0.8, 'plank')
       }
