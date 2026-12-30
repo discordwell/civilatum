@@ -26,7 +26,7 @@ const fresh = (out: boolean): DucksMe => ({ out, all: WHO.map((_, i) => ({ s: FR
 
 export function ducks(site: Site): void {
   site.actor({
-    id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
+    id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4, traffic: true,
     begin: () => fresh(false),
     step(me, s, w) {
       if (!me.out) return
