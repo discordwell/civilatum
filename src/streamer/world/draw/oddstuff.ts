@@ -65,17 +65,17 @@ export const ODD_STUFFS = `
     float thick=.46*wisp.r+.34*curl.r+.2*nap.r, look_=dot(n,-way), stray=marks_.z<8.?marks_.z:0.;
     if(stray>0.){
       float tuft_=.62*strands(Q.yzx*.42,M.yzx,fineness-1.2).r+.38*curl.r;
-      if(tuft_<.425+.135*stray+.16*max(look_-.2,0.)) discard;
+      if(tuft_<.425+.135*stray+.075*max(look_-.2,0.)) discard;
     }
     soft=1.; napped=1.15;
     float heap_=rise_/.042;
     vec3 pulled=(wisp.rgb-vec3(.5,.52,.32))*1.3+(curl.rgb-vec3(.5,.52,.32))*.9;
-    n=normalize(n-risen+(pulled-n*dot(pulled,n))*.34);
+    n=normalize(n-risen+(pulled-n*dot(pulled,n))*(.24+.5*stray));
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
     float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(Q*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
-    c*=(.79+.42*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
-    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.14*stray+.10*smoothstep(.52,.70,wisp.r));
+    c*=(.85+.30*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
+    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.20*stray+.07*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
     float bulb=sat(worn)*sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
@@ -139,8 +139,9 @@ export const ODD_STUFFS = `
     float bite=worn+.50*(tuft.g-.5)+.34*(nap.r-.5)+.42*(teeth.r-.5), scratch=smoothstep(.64,.74,.78*long_.r+.22*teeth.r+.03)*smoothstep(.36,.6,tuft.b)*fine;
     float bare=max(smoothstep(.40,.44,bite),scratch*.85), rust=smoothstep(.27,.40,bite)*(1.-bare);
     c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.62);
-    c=mix(c,vec3(.40,.39,.38)*(.62+.6*long_.r),bare);
-    metal=.36+.64*bare; mirror_*=1.-.6*rust; shine*=1.-.6*rust;
+    // Bare metal has next to no colour of its own: it is dark, and bright where it mirrors the sky or the sun.
+    c=mix(c,vec3(.66,.65,.64)*(.55+.8*long_.r),bare); dull=1.-.78*bare;
+    metal=.36+.64*bare; mirror_*=(1.-.6*rust)*(1.+.7*bare); shine*=(1.-.6*rust)*(1.+.8*bare);
   }else if(K==Ply){
     // Sawn out of a board whose sheets lie along z: the grain runs along x, and round the edge one counts the layers.
     soft=.2; napped=.25; shine=.10; tight=12.; mirror_=.16;

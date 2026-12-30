@@ -3,6 +3,7 @@ import { blink, regard, type Live } from '../craft/alive'
 import { figure, show, type Skin } from '../craft/figure'
 import { at } from '../paint'
 import { edges } from './jack'
+import { both } from './ox'
 
 // The old red car: a toy of printed tin, pressed out of two halves whose tabs one sees below, with its windows only printed on, a key in its back, and forty years of scratches down
 // to the metal. It has a face: two lamps with lids of tin and a mouth. It looks along +x, 5.8 m long, its wheels on y 0.
@@ -23,7 +24,7 @@ const mirror = (p: V3): number => { const u = (Math.abs(p[2]) > 1.2 ? p[0] : p[2
 /** Pressed into its side: a door in front and one behind, and the edge of the wing over each wheel. */
 const pressed = (p: V3): number => {
   const door = (a: number, b: number) => Math.max(a - p[0], p[0] - b, 0.6 - p[1], p[1] - 1.72), arch = (x: number) => Math.hypot(p[0] - x, p[1] - 0.67) - 0.98
-  return [door(-0.52, 1), door(-1.02, -0.52), arch(1.83), arch(-1.83)].reduce((a, b) => (Math.abs(a) < Math.abs(b) ? a : b)) * (Math.abs(p[2]) > 1.3 ? 1 : 1 + 60 * (1.3 - Math.abs(p[2])))
+  return [door(-0.52, 1), door(-1.02, -0.52), arch(1.83), arch(-1.83)].reduce(both) * (Math.abs(p[2]) > 1.3 ? 1 : 1 + 60 * (1.3 - Math.abs(p[2])))
 }
 const chrome = (o: V3, half: V3): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'white', bone: 'body', worn: (p) => 0.66 * edges(p, o, half, 0.12), lumps: [{ at: o, r: half, box: 0.1 }], cell: 0.8 })
 const loop = (k: number) => (t: number): V3 => { const a = t * Math.PI * 2; return [KEY[0] - 0.62 + 0.26 * Math.cos(a), KEY[1] + 0.03 * Math.sin(a), k * 0.27 + 0.27 * Math.sin(a) * (1 - 0.25 * Math.cos(a))] }

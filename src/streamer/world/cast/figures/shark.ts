@@ -41,9 +41,9 @@ const stroke = (points: readonly P2[], wide: number, z = 0.187): Skin<Bone, Pain
 })
 /** The word, as a hand writes it: once for each side, for it is read from both. */
 const word = (side: 1 | -1): Skin<Bone, Paint>[] => {
-  const { paths, pen } = traced('SHARK', { high: 57, seed: 3 + side, fat: 0.62, wide: 240, crowd: true })
+  const { paths, pen } = traced('SHARK', { high: 54, seed: 3 + side, fat: 0.62, wide: 240, crowd: true })
   return paths.flatMap((p) => p.split('M').slice(1)).map((run) => {
-    const points = run.split('L').map((q) => q.trim().split(' ').map(Number)).map(([x, y]) => [-0.46 + (x! / 100) * side, 0.44 - y! / 100] as const)
+    const points = run.split('L').map((q) => q.trim().split(' ').map(Number)).map(([x, y]) => [-0.37 + (x! / 100) * side, 0.44 - y! / 100] as const)
     return { ...stroke(points, pen / 235, 0.187 * side), pair: false }
   })
 }

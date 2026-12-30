@@ -168,7 +168,7 @@ void main(){
   paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
   paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
-  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, metal=K==Wire?1.:0.;
+  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, metal=K==Wire?1.:0., dull=1.;
   vec3 c=lin(paint), own=vec3(0.);   // what shines out of it by itself
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
@@ -345,7 +345,7 @@ ${ODD_RISES}  if(K==Rubber){
   float e=sat(dot(n,toEye)), l=dot(n,key);
   // A fold is darker, and redder: the light in it has come through the stuff.
   r.a*=open; r.rgb*=.4+.6*open;
-  vec3 lit=painted(c,n,sun,r,soft);
+  vec3 lit=painted(c,n,sun,r,soft)*dull;
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));

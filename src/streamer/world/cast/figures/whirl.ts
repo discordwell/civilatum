@@ -45,7 +45,7 @@ const across = (p: V3): number => lies(p).across
 Object.assign(strip, {
   // Printed on it: a light stripe along its upper edge and a dark one along the lower; and a line is pressed into it.
   patch: (p: V3) => 0.36 - across(p), band: (p: V3) => across(p) + 0.42, seam: (p: V3) => across(p) * 0.8, // Nobody prints a sheet of tin on both sides.
-  worn: (p: V3) => { const l = lies(p); return l.out < 0 ? 1 : 0.62 * Math.max(0, Math.abs(l.across) - 0.72) / 0.28 },
+  worn: (p: V3) => { const l = lies(p); return l.out < 0 ? 1 : 0.7 * Math.max(0, Math.abs(l.across) - 0.66) / 0.3 },
 } satisfies Partial<Skin>)
 const WHIRL = figure({
   id: 'whirl', cell: 0.42, reach: 17, bones: Object.fromEntries(names.map((n, i) => [n, [0, JOINTS[i]!, 0] as V3])) as Record<string, V3>, paints: { sand: 0xf4a365, light: 0xffc48c, dark: 0xd4834f }, skins: [strip],
