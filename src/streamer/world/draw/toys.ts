@@ -371,7 +371,7 @@ void main(){
         if(f1.z<5.){
           // A brow: one stroke of a brush, thinner at its end.
           float t=q.x*side/e1.x, y=q.y-e1.y*1.36-f1.z*t*e1.y*.42+t*t*.03-f0.y*.03;
-          float wide=e1.y*.17*(1.-.55*smoothstep(-.6,1.1,-t));
+          float wide=e1.y*(dots?.26:.17)*(1.-.55*smoothstep(-.6,1.1,-t));
           c=mix(c,vec3(.02,.012,.02),stroke(y,wide,px)*(1.-smoothstep(.95,1.02,abs(t))));
         }
       }

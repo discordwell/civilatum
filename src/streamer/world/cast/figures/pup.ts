@@ -56,8 +56,8 @@ const skins: readonly Part[] = [
   { stuff: 'felt', paint: 'tongue', bone: 'jaw', table: 'jaw', aside: true, sheet: { at: [0.285, -0.19, 0], out: [1, 0.3, 0], up: [-0.3, 1, 0], outline: [[0, 0.15], [0.05, 0.145], [0.095, 0.11], [0.12, 0.04], [0.13, -0.05], [0.122, -0.13], [0.08, -0.195], [0, -0.225], [-0.08, -0.195], [-0.122, -0.13], [-0.13, -0.05], [-0.12, 0.04], [-0.095, 0.11], [-0.05, 0.145]], thick: 0.055, bulge: 0.035 } },
   // Ears of the same velvet, a darker piece, lined.
   { stuff: 'plush', paint: ['ear', 'fur'], bone: 'earR', pair: true, table: 'ear', soft: 0.1, seam: (p) => p[2] + 0.02, lumps: [{ at: [0, -0.38, 0], r: [0.245, 0.5, 0.13] }, { at: [0, -0.05, -0.02], r: [0.17, 0.2, 0.14] }] },
-  { stuff: 'felt', paint: 'red', bone: 'body', seam: (p) => Math.abs(p[1] - 0.955) - 0.052, lathe: { at: [0, 0.955, 0], axis: [0.04, 1, 0], rows: [[-0.085, 0.36], [-0.08, 0.445], [-0.03, 0.47], [0.05, 0.455], [0.085, 0.42], [0.08, 0.34]], sides: 34 } },
-  { stuff: 'wire', paint: 'brass', bone: 'body', near: 1, lathe: { at: [0.475, 0.83, 0], axis: [1, 0.12, 0], rows: [[-0.02, 0.105], [0.012, 0.112], [0.025, 0.096], [0.018, 0.08], [0.02, 0.001]], sides: 20 } },
+  { stuff: 'felt', paint: 'red', bone: 'body', lathe: { at: [0, 0.86, 0], axis: [0.04, 1, 0], rows: [[-0.09, 0.4], [-0.085, 0.5], [-0.03, 0.522], [0.05, 0.5], [0.09, 0.455], [0.085, 0.36]], sides: 34 } },
+  { stuff: 'wire', paint: 'brass', bone: 'body', near: 1, lathe: { at: [0.525, 0.7, 0], axis: [1, 0.12, 0], rows: [[-0.02, 0.105], [0.012, 0.112], [0.025, 0.096], [0.018, 0.08], [0.02, 0.001]], sides: 20 } },
   // His front legs are one stocking each, down to a white foot.
   { stuff: 'plush', paint: 'fur', bone: 'foreR', pair: true, table: 'fore', up: [1, 0, 0], lumps: [{ at: [0.02, 0, 0], to: [0.98, 0, 0], r: 0.165, thin: 0.125 }] },
   { stuff: 'felt', paint: 'white', bone: 'pawR', pair: true, table: 'paw', soft: 0.045, cell: 0.55, lumps: [{ at: none, r: [0.18, 0.148, 0.168] }, ...[-1, 0, 1].map((k) => ({ at: [0.115 - 0.02 * k * k, -0.005, 0.092 * k] as const, r: [0.092, 0.095, 0.062] as const }))] },
