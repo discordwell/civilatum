@@ -15,7 +15,7 @@ const EASE = 7
 const PIECES: readonly Piece[] = [{ long: 46 }, { round: -172, r: 13 }, { long: 19 }, { round: 170, r: 13 }, { long: 37 }, { round: -134, r: 15 }, { long: 9 }]
 /** So far the tyre goes up beyond the rug, in each bend: high where there is only the hill behind it, and just over its edge where one looks out over the sea. */
 const RIMS = [0.35, 1.5, 0.3] as const
-export const rimAt = (s: number): number => RIMS[s < (FROM[2]! + FROM[3]!) / 2 ? 0 : s < (FROM[4]! + FROM[5]!) / 2 ? 1 : 2]!
+export const rimAt = (s: number): number => RIMS[s < FROM[2]! + 7.5 ? 0 : s < (FROM[4]! + FROM[5]!) / 2 ? 1 : 2]!
 /** Its top, and the way it sets off. */
 export const TOP = { x: -73, z: 236, yaw: (192 * Math.PI) / 180, y: 31.2 } as const
 

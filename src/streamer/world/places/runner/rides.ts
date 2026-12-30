@@ -1,8 +1,9 @@
 import { cursorOf } from '../../isle/cursor'
-import { say } from '../../ride'
+import { putBack, say } from '../../ride'
+import { press } from '../../ride/body'
 import { flow, gentle } from '../../ride/flow'
 import { G, DT, clamp, wrap } from '../../ride/tuning'
-import type { Actor, State, Wheel } from '../../types'
+import type { Actor, State, Wheel, World } from '../../types'
 import { find, FROM, HALF, HOLLOWS, LIPS, LONG, on, rimAt } from './line'
 import { AGAIN, IN } from './ways'
 
@@ -15,17 +16,17 @@ const BANK = 0.95, HOLDS = 9
 const LEADS = 0.9, FIRM = 2.1, FLIES = 0.8
 /** What he makes of the road is his pace, 0 to 1: a push in a hollow, a crest taken on the thunk, the cheese kicked round in the air, and a bend a little. It is gone again after `LASTS` seconds.
  * As long as he has it the rug does not brake him, as cloth does (FLOOR in ride/tuning.ts), and on a clean line it carries him on: m/s more a second. */
-const PACE: Readonly<Record<string, number>> = { pump: 0.55, thunk: 0.45, twirled: 0.45, carve: 0.1, save: 0.1 }, LASTS = 7
+const PACE: Readonly<Record<string, number>> = { pump: 0.55, thunk: 0.45, twirled: 0.45, carve: 0.1 }, LASTS = 7
 const SMOOTH = 0.26, GLIDES = 1.7
 /** From so fast on the thunk meets each lip: whoever has kept his speed. Slower than that it falls where it falls. */
 const KEEPS = [11.3, 11.7] as const
 /** From a lip he flies the way the ground sent him, and whoever jumps there higher by so many metres a second, but never so high that he comes down too hard: he lands on the slope behind it. */
 const HOPS = 1.6, THUNK = 3.2
 /** How firmly he is brought back who points off it; and how firmly a rim does it, at most so many radians a second, by where he will be in so many seconds. */
-const KIND = 3.6
+const KIND = 3.6, COSTS = 17
 const BACK = 3.4, CATCHES = 6, SOON = 0.32
 
-interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number; /** The first bend tips him over: since when. */ tips: number; pace: number; /** He has pressed right at the end of it: when. */ again: number }
+interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number; /** The first bend tips him over: since when. */ tips: number; pace: number; /** He has pressed right at the end of it: when. */ again: number; /** Ticks he has been in the water. */ wet?: number; /** He hops on the belt: how high, and how fast up. */ hop?: { y: number; v: number } | null }
 
 const upAcross = (r: Wheel): number => {
   // How much higher it is to his right, for a metre.
@@ -45,17 +46,43 @@ function carried(r: Wheel, off: number): void {
   if (Math.abs(c) > 0.16) r.leanV += (deep > 0.62 ? -60 * (deep - 0.62) * out - r.leanV * 6 : HOLDS * (to - r.lean) * Math.min(1, Math.abs(c) * 2)) * DT
 }
 
+/** In the air over it: the thread with the flags holds him, however he has jumped; and he never comes down harder than on a slope he can roll on from. */
+const DOWN = 13, THREAD = 0.55
+function holds(r: Wheel, p: ReturnType<typeof on>, u: number, down: boolean): void {
+  const c = 1 / Math.sqrt(1 + p.up * p.up)
+  r.vy = Math.max(r.vy, ((r.v * p.up * c) * (down ? 1 : -1) - DOWN) / c)
+  const side = Math.sign(p.wall), out = u * side, rim = HALF + rimAt(find(r.at[0], r.at[2])?.s ?? 0) + THREAD
+  if (Math.abs(p.wall) < 0.3 || r.at[1] > p.y + 9) return
+  const way = p.yaw + (down ? 0 : Math.PI), back = wrap(way - r.yaw), left = side * (down ? 1 : -1), goes = Math.sin(back) * left * r.v
+  // By where he will be when he is down.
+  if (out + goes * 0.6 > rim - 1.1 && goes > -1) r.yaw = wrap(r.yaw + left * Math.min(CATCHES, 1.5 + (out + goes * 0.6 - rim + 1.1) * 2.4) * DT)
+  if (out > rim) {
+    const by = Math.min(out - rim, 0.14) * side
+    r.at = [r.at[0] - Math.sin(p.yaw) * by, r.at[1], r.at[2] - Math.cos(p.yaw) * by]
+  }
+}
+
+/** So long after a fall he may still have to be turned round: whoever only holds W does not ride back up it. */
+const TURNS = 60 * 7
+/** So long after he was on it last the sea gives him back: a mistake costs him a moment, and not the ride. */
+const GONE = 60 * 14, SOAKED = 25
+
 /** Whoever points far off the road at speed has only held his key too long: it brings him back, somebody new twice as firmly. He who wants to leave it brakes. */
 function kept(s: State, r: Wheel, off: number): void {
   const far = Math.abs(off) - 0.42
-  if (far > 0) r.yaw = wrap(r.yaw - Math.sign(off) * Math.min(far, 0.8) * KIND * (1 + gentle(s)) * clamp((r.v - 5) / 4) * DT)
+  if (far <= 0) return
+  r.yaw = wrap(r.yaw - Math.sign(off) * Math.min(far, 0.8) * KIND * (1 + gentle(s)) * clamp((r.v - 5) / 4) * DT)
+  // It costs him: whoever rides across it is slower than whoever rides along it.
+  if (r.v > 8) r.v -= COSTS * Math.min(far, 0.8) * DT
 }
 
 /** The rim of a bend catches him: by where he will be in a moment, and the harder the farther over it that is. `out`: how far up he is; `left`: 1 where that is on his right, and he has to come round to
  * the left; `back`: how far to the left the way of the road is. */
 function caught(r: Wheel, out: number, left: number, back: number, rim: number): void {
   const goes = Math.sin(back) * left * Math.abs(r.v), over = out + goes * SOON - rim
-  if (over > 0 && back * left > -0.3) r.yaw = wrap(r.yaw + left * Math.min(CATCHES, over * BACK) * DT)
+  if (over <= 0 || back * left <= -0.3) return
+  r.yaw = wrap(r.yaw + left * Math.min(CATCHES, over * BACK) * DT)
+  if (r.v > 8) r.v -= COSTS * Math.min(over, 1) * DT
 }
 
 /** To the right, radians a second, for whoever does not steer. */
@@ -139,6 +166,39 @@ function hopped(r: Wheel, s: number, thunk: boolean): void {
   r.leapt = undefined
 }
 
+/** The belt does the rolling, but his feet are his own: Space makes him hop on it, higher the longer he held it; over the bar that rides before him, if he likes. */
+function hops(me: Rides, s: State): void {
+  const r = s.ride as Wheel, rail = s.rail!
+  if (s.input.jump) r.crouch = Math.min(1, r.crouch + DT * 2.4)
+  else if (r.crouch > 0 && !me.hop) {
+    me.hop = { y: 0, v: 5 + 4 * r.crouch }
+    say(s, 'jump', 1, r.at, r.crouch)
+    r.crouch = 0
+  } else r.crouch = 0
+  if (!me.hop) return
+  me.hop.v -= G * 1.15 * DT
+  me.hop.y += me.hop.v * DT
+  if (me.hop.y <= 0) {
+    press(r, 0.5)
+    say(s, 'land', 1, r.at, 0.35)
+    me.hop = null
+  }
+  // The rail lets go of whatever keeps him beside its line, bit by bit: so it is said anew every tick.
+  rail.off = [rail.off[0], me.hop?.y ?? 0, rail.off[2]]
+}
+
+/** He has gone over the edge of it into the sea: he is put back where he was on it last, a little before that. */
+function soaked(me: Rides, s: State, w: World): void {
+  const r = s.ride as Wheel, wet = s.fall ? s.fall.wet || s.fall.him.at[1] < 0.5 : r.kind === 'wheel' && r.wet > 0.4
+  me.wet = wet && s.tick - me.tick < GONE && !s.held && !s.rail ? (me.wet ?? 0) + 1 : 0
+  if (me.wet < SOAKED) return
+  const at = Math.max(4, me.s - 6), p = on(at)
+  me.wet = 0
+  s.safe = { at: [p.x, p.y + 0.1, p.z], yaw: p.yaw, sure: true }
+  putBack(w, s)
+  s.safe = { at: s.safe.at, yaw: s.safe.yaw }
+}
+
 /** Up on the belt the wind comes over the hill, from the sea on his right: his hats lean away from it, the upper ones the most. */
 function blown(s: State): void {
   const t = s.tick / 60, gust = 13 + 8 * Math.sin(t * 1.9) + 5 * Math.sin(t * 4.7 + 1)
@@ -148,9 +208,12 @@ function blown(s: State): void {
 export const rides: Actor<Rides> = {
   id: 'runner', at: [-120, 12, 190], wakes: 120, seen: 1,
   begin: () => ({ tick: -1e6, s: 0, u: 0, tips: 0, pace: 0, again: -1e6 }),
-  step(me, s: State) {
+  step(me, s: State, w: World) {
     const r = s.ride
     if (s.rail?.id === 'runner.belt') blown(s)
+    if (s.rail?.id === 'runner.belt') hops(me, s)
+    else me.hop = null
+    soaked(me, s, w)
     if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.odd?.sure) return void (me.pace = 0)
     me.pace = Math.max(0, me.pace - DT / LASTS)
     for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick === s.tick; i--) if (s.moments[i]!.kind !== 'thunk' || s.moments[i]!.weight > 3) me.pace = Math.min(1, me.pace + (PACE[s.moments[i]!.kind] ?? 0))
@@ -165,10 +228,12 @@ export const rides: Actor<Rides> = {
       if (r.air) {
         if (r.leapt && down) hopped(r, here.s, s.moments.some((m) => m.kind === 'thunk' && m.weight > 3 && s.tick - m.tick < 3))
         // In the air he comes round to where it goes on.
+        holds(r, p, here.u, down)
         if (down) r.yaw = wrap(r.yaw + clamp(wrap(p.yaw + Math.atan2(here.u, 9) - r.yaw) * 2.4, -FLIES, FLIES) * DT)
         return
       }
       if (down && thrown(r, was, here.s)) return
+      if (hands && !down && s.tick - (r.fell ?? -1e6) < TURNS && Math.abs(r.v) < 9) return void (r.yaw = wrap(r.yaw + clamp(wrap(p.yaw - r.yaw) * 4, -2.8, 2.8) * DT))
       const off = wrap(r.yaw - p.yaw)
       if (hands && down) tipped(me, s, r, Math.sign(p.wall))
       else me.tips = 0
