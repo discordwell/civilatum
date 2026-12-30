@@ -1,5 +1,5 @@
-import { add, hex, mix3, mul, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { puff, tri } from '../../../roll/props/kit'
+import { add, ball, hex, mix3, mul, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { tri } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import { STUFF, type Shot, type Sink, type State } from '../../types'
 
@@ -112,7 +112,7 @@ function jets(s: Sink, b: Bang, way: V3, t: number, r: (i: number, k: number) =>
     const u = v / life, e = 1 - Math.exp(-v * 3.2)
     const p = add(add(add(b.at, way, (0.4 + i * 0.42) * e * 2.2), side, (r(i, 7) - 0.5) * 2.4 * e), [0, 1, 0], 0.35 + 1.1 * v * (0.5 + r(i, 8)))
     const k = (0.24 + 0.42 * r(i, 9)) * Math.min(1, v * 9) * (0.6 + 0.6 * e) * Math.min(1, (1 - u) * 2.6)
-    if (k > 0.02) puff(s, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k, k], SMOKE, 9, STUFF.cloth)
+    if (k > 0.02) ball(s, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k, k], SMOKE, STUFF.cloth, 9)
   }
 }
 const SMOKE = hex(0xf6efe6)

@@ -117,7 +117,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   if (!f.all.length && !calls) g[kin] = null
 }
 
-/** Each of them in every pose he is ever seen in, made once: a dozen drawn anew took 2.4 ms of a picture, stamped they take 0.3. */
+/** Each of them in every pose he is ever seen in, made once: a dozen drawn anew took 2.4 ms of a picture, stamped they take 0.5. */
 const poses = new Map<string, Sink>()
 const STEPS = 10, LOOKS = 0.55
 function posed(kin: Kin, step: number, flies: boolean, calls: boolean, look: number, far: number): Sink {

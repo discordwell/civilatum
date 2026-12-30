@@ -1,5 +1,6 @@
-import { add, atIn, hex, mix3, mul, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, lathe, line, puff, tau, tri, white } from '../../../roll/props/kit'
+import { add, atIn, ball, hex, mix3, mul, stamp, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, lathe, line, tau, tri, white } from '../../../roll/props/kit'
+import { part } from '../../hero/frame'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { STUFF, type Sink, type State } from '../../types'
@@ -73,8 +74,14 @@ export const firework: Kind = {
 }
 const wood = hex(0xd8a46a), tape = hex(0xf4ead2)
 
+const made = new Map<RGB, Sink>()
 /** One rocket along y, its nose up. */
 function rocket(s: Sink, f: Frame, c: RGB): void {
+  let one = made.get(c)
+  if (!one) made.set(c, (one = part((m) => shell(m, WORLD, c))))
+  stamp(s, one, f)
+}
+function shell(s: Sink, f: Frame, c: RGB): void {
   lathe(s, f, [[-0.46, 0.07, wood], [-0.44, 0.135, c], [-0.2, 0.14, white], [-0.14, 0.14, c], [0.2, 0.14, white], [0.25, 0.14, c], [0.32, 0.2, c], [0.66, 0.001]], c, 14, 1, 'none')
   lathe(s, f, [[-0.46, 0.001], [-0.46, 0.09]], hex(0x2b2433), 10, 0, 'none')
 }
@@ -111,5 +118,5 @@ function sparks(s: Sink, o: V3, m: { t: number; s: State; glad: number }): void 
     tri(s, add(a, side), add(a, side, -1), b, [0, 1, 0], mix3([2.4, 1.3, 0.2], [3, 2.8, 2.2], r(5)), STUFF.glow)
     tri(s, add(a, [0, 0.02, 0.02]), add(a, [0, -0.02, -0.02]), b, [0, 1, 0], [3, 2.8, 2.2], STUFF.glow)
   }
-  puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07, 0.07, 0.07], [3, 2.8, 2.2], 6, STUFF.glow)
+  ball(s, { ...WORLD, o }, [0.07, 0.07, 0.07], [3, 2.8, 2.2], STUFF.glow, 6)
 }

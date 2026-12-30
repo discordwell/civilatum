@@ -1,5 +1,5 @@
-import { add, along, atIn, hex, mix3, sub, tube, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, lathe, puff, white } from '../../../roll/props/kit'
+import { add, along, atIn, ball, hex, mix3, sub, tube, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, lathe, white } from '../../../roll/props/kit'
 import { windAt } from '../../ride/air'
 import { say } from '../../ride/moments'
 import { refereeOf } from '../../places/heap/way/acts'
@@ -112,12 +112,12 @@ function limp(s: Sink, o: Strewn, tick: number): void {
   const x = unit(o.v), z = unit([-x[2], 0, x[0] || 0.01]), y: V3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
   const f: Frame = { o: o.at, x, y, z }
   const wag = 0.1 * Math.sin(tick * 1.7)
-  if (u < 1) puff(s, at(f, [0.2 * k, 0, 0]), [1.25 * k, 0.8 * k, 0.8 * k], skin, 18, 1)
-  else puff(s, at(f, [0, 0, 0]), [0.42, 0.05, 0.26], skin, 10, 1)
+  if (u < 1) ball(s, at(f, [0.2 * k, 0, 0]), [1.25 * k, 0.8 * k, 0.8 * k], skin, 1, 18)
+  else ball(s, at(f, [0, 0, 0]), [0.42, 0.05, 0.26], skin, 1, 10)
   lathe(s, at(f, [-1.05 * k, 0, 0], 0, 0, -Math.PI / 2 + wag * 4), [[-0.2 * k - 0.05, 0.1 + 0.08 * k], [0, 0.05], [0.45 * k, 0.42 * k]], skin, 12, 1, 'none')
   if (u < 1) for (let i = 0; i < 6; i++) {
     const d = 1.4 * k + ((tick * 0.21 + i * 0.37) % 1) * 1.3
-    puff(s, at(f, [-d, 0.14 * Math.sin(i * 5 + tick), 0.14 * Math.cos(i * 7 + tick)]), [0.14, 0.012, 0.012], white, 4, 3)
+    ball(s, at(f, [-d, 0.14 * Math.sin(i * 5 + tick), 0.14 * Math.cos(i * 7 + tick)]), [0.14, 0.012, 0.012], white, 3, 4)
   }
 }
 
@@ -142,9 +142,9 @@ export function string(s: Sink, from: V3, top: V3, t: number, v: P, c: RGB = ski
   const f = upright(top, up)
   // Pulled along it is a little flatter in front.
   const wob = 0.035 * Math.sin(t * 7) * clamp(Math.hypot(...v) / 6)
-  puff(s, at(f, [0, 0.06 * k, 0]), [0.98 * k * (1 + wob), 1.12 * k * (1 - wob), 0.98 * k * (1 + wob)], c, 26, 1, 16)
+  ball(s, at(f, [0, 0.06 * k, 0]), [0.98 * k * (1 + wob), 1.12 * k * (1 - wob), 0.98 * k * (1 + wob)], c, 1, 26)
   lathe(s, at(f, [0, -0.72 * k, 0]), [[-0.46, 0.16], [-0.4, 0.075], [-0.34, 0.11], [0, 0.66]].map(([y, r]) => [y! * k, r! * k] as [number, number]), c, 18, 1, 'none')
-  puff(s, at(f, [-0.42 * k, 0.55 * k, 0.5 * k], 0.7, 0.5), [0.2 * k, 0.28 * k, 0.05 * k], c === skin ? lit : white, 10, 3)
+  ball(s, at(f, [-0.42 * k, 0.55 * k, 0.5 * k], 0.7, 0.5), [0.2 * k, 0.28 * k, 0.05 * k], c === skin ? lit : white, 3, 10)
 }
 /** Its top towards `y`. */
 function upright(o: V3, y: V3): Frame {

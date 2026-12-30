@@ -1,5 +1,5 @@
-import { add, box as cube, hex, turned } from '../../../deadwatch/ending/mesh'
-import { puff, white } from '../../../roll/props/kit'
+import { add, ball, box as cube, hex, turned } from '../../../deadwatch/ending/mesh'
+import { white } from '../../../roll/props/kit'
 import { hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
 import { say } from '../../ride/moments'
@@ -28,7 +28,7 @@ export const propeller: Work = {
       const a = i * 2.4, u = (s.tick / 26 + i * 0.37) % 1, r = 1 + 0.5 * u
       const o = add(top.o, [Math.cos(a) * r, -0.3 - 3.6 * u, Math.sin(a) * r])
       const long = 0.42 * me.on * Math.sin(u * Math.PI)
-      puff(sink, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.025, long, 0.025], white, 5, STUFF.flat)
+      ball(sink, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.025, long, 0.025], white, STUFF.flat, 5)
     }
   },
 }
@@ -98,7 +98,7 @@ export const windsock: Work = {
     for (let i = 0; i < 10; i++) {
       const u = (s.tick / 34 + i * 0.31) % 1, a = i * 2.4, far = 1.7 + (i % 3) * 0.9
       const o: V3 = add(add(add(s.ride.at, ahead, 9 * u - 5), right, Math.cos(a) * far), [0, 1, 0], 1.6 + Math.abs(Math.sin(a)) * far)
-      puff(sink, { o, x: ahead, y: [0, 1, 0], z: right }, [0.9 * me.on * Math.sin(u * Math.PI), 0.022, 0.022], white, 5, STUFF.flat)
+      ball(sink, { o, x: ahead, y: [0, 1, 0], z: right }, [0.9 * me.on * Math.sin(u * Math.PI), 0.022, 0.022], white, STUFF.flat, 5)
     }
   },
 }

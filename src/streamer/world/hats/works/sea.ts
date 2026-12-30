@@ -1,5 +1,4 @@
-import { add } from '../../../deadwatch/ending/mesh'
-import { puff } from '../../../roll/props/kit'
+import { add, ball } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
 import { STUFF, type Look, type State } from '../../types'
@@ -32,7 +31,7 @@ export const fish: Work = {
       const u = (s.tick / 90 + i * 0.283) % 1, a = i * 2.4
       const k = (0.05 + 0.09 * ((i * 0.37) % 1)) * Math.min(1, u * 5) * (u > 0.94 ? 0.3 : 1)
       if (4.5 * u > me.n) continue
-      puff(sink, { o: add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k, k], [0.85, 1, 1], 7, STUFF.gloss)
+      ball(sink, { o: add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k, k], [0.85, 1, 1], STUFF.gloss, 7)
     }
   },
 }
