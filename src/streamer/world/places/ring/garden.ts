@@ -46,7 +46,7 @@ const thing = (id: string, draw: (s: Sink) => void, solid: (s: Sink) => void, fl
 const round = (s: Sink, x: number, z: number, r: number, high: number): void => lathe(s, turned([x, 0, z], 0), [[-0.4, r], [high, r]], ZINC, 10)
 
 const THINGS: readonly (readonly [prop: Prop, s: number, side: number, yaw: number])[] = [
-  [thing('can', can, (s) => round(s, 0, 0, 1.75, 3.7), 'metal'), 392.5, 10.5, 0.35],
+  [thing('can', can, (s) => round(s, 0, 0, 1.75, 3.7), 'metal'), 404, 10.5, 0.35],
   [thing('trowel', trowel, (s) => round(s, -0.3, 0, 0.7, 4), 'metal'), 1028, -10.6, 0.6],
   [thing('pots', pots, (s) => { round(s, 0, 0, 1.55, 2.8); round(s, -2.8, 3.4, 1.5, 2.6) }, 'stone'), 527, 10.8, 1.9],
 ]
