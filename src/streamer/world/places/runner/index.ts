@@ -8,7 +8,7 @@ import { POINTS, TOP } from './line'
 import { rides } from './rides'
 import { rug } from './rug'
 import { tyres, words } from './tyre'
-import { face, sea } from './views'
+import { face, road } from './views'
 import { FOOT, IN, OUT, RAIL, ROADS } from './ways'
 
 /** One road made for the hand: up on the belt of a till, down on a rug that somebody has thrown away, and again. */
@@ -25,7 +25,7 @@ export const runner: Place = {
     site.rail(RAIL)
     belt(site, RAIL)
     site.lens(face(lineOf(RAIL)))
-    site.lens(sea)
+    site.lens(road)
     yield
     beside(site)
     site.actor(rides)
