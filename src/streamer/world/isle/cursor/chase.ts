@@ -193,7 +193,7 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (f.in && k >= FOLDS.hits && k < FOLDS.opens && s.ride.kind === 'wheel' && !s.fall && !s.held) {
     s.ride.v = Math.min(s.ride.v, GAPES + 7 * Math.max(0, 1 - (k - FOLDS.hits) / 0.4))
     s.ride.help = Math.max(s.ride.help, 2)
-    feels(me, s, k < FOLDS.droops ? 'gape' : 'look', 0.1, [f.at[0], f.at[1] + 3, f.at[2]])
+    feels(me, s, k < FOLDS.droops ? 'gape' : 'look', 0.1, pointOf(f))
   }
   for (const [i, sec] of FOLDS.pulls.entries()) if (at(sec)) say(s, 'tugs', 2, f.at, (i + 1) / FOLDS.pulls.length)
   if (at(FOLDS.droops)) say(s, 'givesUp', 2, f.at)
@@ -206,14 +206,18 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     me.won++
     me.again = false
     // Out it slips, just as it lay there, and up over the road.
-    const [cs, n] = [Math.cos(f.yaw), Math.sin(f.yaw)], far = Math.min(5, f.near ?? 5), left = (f.from?.[2] ?? -1) < 0
-    me.at = [f.at[0] + cs * far, f.at[1] + 2.3, f.at[2] - n * far]
-    me.over = left ? 1.3 : -2.09
-    go(me, s, [f.at[0] + cs * 2, f.at[1] + 8.6, f.at[2] - n * 2], 0, 0.45)
+    me.at = pointOf(f)
+    me.over = (f.from?.[2] ?? -1) < 0 ? 1.3 : -2.09
+    go(me, s, [(f.at[0] + me.at[0]) / 2, f.at[1] + 8.6, (f.at[2] + me.at[2]) / 2], 0, 0.45)
   }
   // Back behind him it goes the short way round.
   if (at(FOLDS.done - SWINGS)) c.side = f.from ? (f.from[2] < 0 ? -1 : 1) : sideOf(s, w, true)
   return k > FOLDS.done
+}
+/** Where its point is while it is stuck. */
+function pointOf({ at, yaw, near = 5 }: NonNullable<Chase['folder']>): V3 {
+  const far = Math.min(5, near)
+  return [at[0] + Math.cos(yaw) * far, at[1] + 2.3, at[2] - Math.sin(yaw) * far]
 }
 /** From where one sees it best: beside the road, he before the folder and what comes through its flap between the two. Ahead of it, up, and to its right, in metres; null where a hill, a house or a tree
  * is in the way of all of them. */

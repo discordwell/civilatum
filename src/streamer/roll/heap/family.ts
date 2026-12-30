@@ -68,13 +68,15 @@ export const family: Part = {
         const bonnet = i >= 10
         const seat = i === 4 || i === 8
         // A little wider than the seats, whose sides go down into it.
-        slab(m, c, a, b, -2.21, 2.21, -0.01, 0.97, 0x098285, 0x099292, 0, -0.01, closed)
-        slab(m, c, a, b, 2.21, 2.23, -0.17, 0.45, 0xe8a045, 0x8d422d, 0, -0.17, closed)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.19, 0.043, 0xffd490, 0xffd490, 0, -0.19, closed)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.56, 0.043, 0xffd490, 0xffd490, 0, -0.56, closed)
+        slab(m, c, a, b, -2.21, 2.21, -0.01, 0.97, 0x098285, 0x099292, STUFF.cloth, -0.01, closed)
+        slab(m, c, a, b, 2.21, 2.23, -0.17, 0.45, 0xe8a045, 0x8d422d, STUFF.cloth, -0.17, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.19,
+          0.043, 0xffd490, 0xffd490, STUFF.cloth, -0.19, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.56,
+          0.043, 0xffd490, 0xffd490, STUFF.cloth, -0.56, closed)
         slab(m, c, a, b, -2.2, 2.2, h, Math.max(h, end) + 0.04,
           bonnet ? 0x21b7ad : seat ? 0xffbd43 : 0xf27331,
-          bonnet ? 0x097f87 : 0xc2382f, 0, end, closed)
+          bonnet ? 0x097f87 : 0xc2382f, seat ? STUFF.cloth : STUFF.metal, end, closed)
       })
     } },
     grandma: { draw(m, _f, _t, _l, s) {

@@ -1,5 +1,6 @@
-import { add, cross, dot, hex, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
-import type { Prop, RGB, Site, V3 } from '../../types'
+import { add, cross, dot, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { paperBall } from '../../../roll/props'
+import { STUFF, type Prop, type RGB, type Site, type V3 } from '../../types'
 import { bear, layerAt, slopeAt } from './shape'
 
 // The snow on the mountain: paper that was thrown at the basket, years of it, half sunk into each other.
@@ -20,16 +21,23 @@ function lump(s: Sink, seed: number, n: number, rows: number): void {
     let m = unit(cross(sub(b, a), sub(c, a)))
     if (dot(m, add(add(a, b), c)) < 0) m = mul(m, -1)
     s.room(3)
-    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], m[0], m[1], m[2], white, 27)
+    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], m[0], m[1], m[2], white, STUFF.paper)
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
     if (j) face(at(i, j), at(i + 1, j), at(i + (j % 2), j + 1))
     if (j < rows - 1) face(at(i + 1, j), at(i + (j % 2), j + 1), at(i + 1 + (j % 2), j + 1))
   }
 }
-const lumps: readonly Prop[] = [1, 2, 3].map((seed) => ({
-  id: `heap.snow.${seed}`, solid: (s) => lump(s, seed, 6, 4), floor: 'paper', draw: (s) => lump(s, seed, 9, 6), far: (s) => lump(s, seed, 6, 4), seen: 460,
-}))
+const lumps: readonly Prop[] = Array.from({ length: 12 }, (_, i) => {
+  // Keep the same three collision shapes, in order, under the different stocks.
+  const seed = 1 + i % 3
+  const sheet = (s: Sink, high: number) =>
+    paperBall(s, turned([0, -0.855, 0], 0), i, high, i % 4, +(i % 4 === 3 && high > 5))
+  return {
+    id: `heap.snow.${i}`, solid: (s) => lump(s, seed, 6, 4), floor: 'paper',
+    draw: (s) => sheet(s, 8), far: (s) => sheet(s, 4), seen: 460,
+  }
+})
 
 /** `free`: whether there is room for one of so many metres. */
 export function* snow(site: Site, free: (b: number, y: number, r: number) => boolean): Generator<void, void, void> {
@@ -41,7 +49,9 @@ export function* snow(site: Site, free: (b: number, y: number, r: number) => boo
     const size = 1 + site.dice() ** 2 * 2.6
     if (!free(b, y, size)) continue
     const [x, , z] = bear(b, slopeAt(y), 0)
-    site.put(lumps[put % 3]!, x, z, { of: layerAt(y).id, y: -size * (0.1 + site.dice() * 0.35), size, yaw: site.dice() * 6.28, tilt: [site.dice(), site.dice()] })
+    site.put(lumps[put % lumps.length]!, x, z,
+      { of: layerAt(y).id, y: -size * (0.1 + site.dice() * 0.35), size,
+        yaw: site.dice() * 6.28, tilt: [site.dice(), site.dice()] })
     put++
   }
 }

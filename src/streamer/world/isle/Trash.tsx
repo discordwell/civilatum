@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
+import { lineOf, linesOf } from './lines'
+import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
@@ -57,6 +59,19 @@ function aside(back: HTMLElement): void {
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
 
+/** Each gift, and each hat that belongs to no folder, lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
+function besides(back: HTMLElement): void {
+  const isle = back.querySelector<HTMLElement>('.trash-isle')
+  if (!isle) return
+  const mine = [...isle.querySelectorAll<HTMLElement>('.trash-lone, .trash-gift')]
+  if (!mine.length) return
+  const all = isle.getBoundingClientRect()
+  const taken = [...isle.querySelectorAll<HTMLElement>('.trash-item > span, .trash-hat:not(.trash-lone), .trash-folder, .trash-him')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  // Its picture does not fill its corners.
+  const by = aparts(mine.map((e) => ({ x: all.left + (parseFloat(e.style.left) / 100) * all.width, y: all.top + (parseFloat(e.style.top) / 100) * all.height, half: e.offsetWidth * 0.42 })), taken)
+  mine.forEach((e, i) => { [e.style.marginLeft, e.style.marginTop] = by[i]!.map((v) => `${Math.round(v)}px`) as [string, string] })
+}
+
 /** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
 export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
 
@@ -91,12 +106,13 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     if (!back.current) return
     p.room = freeRoom(back.current, look.face)
     aside(back.current)
+    besides(back.current)
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
   const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish, !!Foot)
   // What stands in the window over the mountain, as it is now (isle/story).
-  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
@@ -113,6 +129,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} press={press} />
+              <Rind w={w} s={s} place={id} />
             </button>
           })}
           <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" press={press} /></div>
@@ -148,7 +165,7 @@ const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
 /** Those he has are there to be clicked: that one is on top then. */
 const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
-  const mine = w.hats.filter((h, i) => h.place === place && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
+  const mine = w.hats.filter((h, i) => h.place === place && !h.also && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
   const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
     data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}
@@ -168,6 +185,16 @@ const Ink: FC<{ s: State }> = ({ s }) => {
     return out.length > 1 ? `M${out.join('L')}` : ''
   }).join('')
   return d ? <svg className="trash-ink" viewBox={`${-SHOWN} ${-SHOWN} ${2 * SHOWN} ${2 * SHOWN}`} aria-hidden><path d={d} /></svg> : null
+}
+
+/** The strip of rind of a line (isle/lines): as many bites of it are red as he ever had bars, once he has tried; whole, it has its light on. */
+const Rind: FC<{ w: World; s: State; place: string }> = ({ w, s, place }) => {
+  const def = linesOf(w).find((l) => l.id === place), me = lineOf(s, place)
+  if (!def || !me?.tries) return null
+  const n = def.pieces.length, each = 44 / n
+  return <svg className="trash-rind" data-done={me.done > 0 || undefined} data-line={place} viewBox="0 0 58 14" aria-hidden>
+    {def.pieces.map((_, i) => <path key={i} d={`M${2 + i * each} ${8 + Math.sin(i * 1.3)}q${each / 2} ${i % 2 ? 2 : -2} ${each} 0`} stroke={i < me.most ? '#d8302a' : '#cdbfae'} strokeWidth="5" fill="none" />)}
+    <circle cx="50" cy="7" r="4.6" fill={me.done ? '#ffd34d' : '#cdbfae'} stroke="#302035" strokeWidth="1.8" /></svg>
 }
 
 const Folder = () => <svg className="trash-folder" viewBox="0 0 48 40" aria-hidden>

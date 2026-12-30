@@ -33,6 +33,8 @@ export interface FindHow {
   large?: number
   /** Only whoever stands up there with it gets it (HatSpot.climb). */
   climb?: boolean
+  /** One more of it: it has its own place somewhere else, and that is where the window called Trash shows it. */
+  also?: boolean
   /** It does not lie there: it is given to him, from that point, in the tick in which this says one, wherever he is then. `draws` shows it until then. */
   given?(s: State): V3 | null
   draws?(sink: Sink, s: State, shot: Shot): void
@@ -40,12 +42,12 @@ export interface FindHow {
 
 export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
   const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
-  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given, climb: how.climb }
+  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given, climb: how.climb, also: how.also }
   site.hat(spot)
   // Whoever carries it may be anywhere, and so may he who has won it: the glove came a minute late, for it only woke near the plate (2026-12-30).
   const roams = !!how.on || !!how.given
   const me: Actor<FindMe> = {
-    id: `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: roams ? 1e4 : 130, seen: roams ? 1e4 : SEEN,
+    id: how.also ? `hat-${hat}-2` : `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: roams ? 1e4 : 130, seen: roams ? 1e4 : SEEN,
     begin: () => ({ yaw: how.yaw ?? 0, took: 0, at: how.on ? null : at, glad: 0 }),
     step(m, s, w) {
       if (m.took) return
@@ -55,7 +57,8 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
       if (s.found.includes(hat)) {
         // It may have been his for days: then nobody saw him take it now.
         const now = lastSaid(s, 'hat', hat)
-        m.took = now ? now.tick : -1e6
+        const here = now && m.at && Math.hypot(now.at[0] - m.at[0], now.at[2] - m.at[2]) < 6
+        m.took = now && (here || how.given) ? now.tick : -1e6
         return
       }
       const [r, o] = [s.ride.at, m.at]

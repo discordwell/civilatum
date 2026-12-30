@@ -1,4 +1,5 @@
 import { along, atIn, box, hex, mix3, tube, WORLD, type Sink } from '../../deadwatch/ending/mesh'
+import { STUFF } from '../types'
 import { at, face, gold, ink, line, orange, puff, red, sides, tau, tri, white } from './kit'
 
 export function cloud(s: Sink, f = WORLD, flash = 0) {
@@ -32,10 +33,10 @@ export function umbrella(s: Sink, f = WORLD, open = 1) {
     const a = tau * j / 22
     return atIn(f, [0.36 * Math.cos(a) - 0.36, 0.514 - 0.36 * Math.sin(a), 0])
   })
-  tube(s, along(hook, () => 0.137, f.z), { c: red, stuff: 1, segs: 8 })
-  puff(s, at(f, [-0.72, 0.52, 0]), [0.15, 0.15, 0.15], red, 8, 1)
-  line(s, f, [0, 0.46, 0], [0, 3.53, 0], 0.078, ink, 8)
-  puff(s, at(f, [0, 3.55, 0]), [0.137, 0.154, 0.137], red, 8)
+  tube(s, along(hook, () => 0.137, f.z), { c: red, stuff: STUFF.gloss, segs: 8 })
+  puff(s, at(f, [-0.72, 0.52, 0]), [0.15, 0.15, 0.15], red, 8, STUFF.gloss)
+  line(s, f, [0, 0.46, 0], [0, 3.53, 0], 0.078, ink, 8, STUFF.metal)
+  puff(s, at(f, [0, 3.55, 0]), [0.137, 0.154, 0.137], red, 8, STUFF.gloss)
   const point = (i: number, j: number) => {
     const a = i * tau / 32, u = j / 5, fold = Math.abs(Math.sin(i * tau / 8))
     const r = u * (0.29 + open * 2.14 + (1 - open) * 0.164 * fold)
@@ -44,14 +45,14 @@ export function umbrella(s: Sink, f = WORLD, open = 1) {
   }
   for (let i = 0; i < 32; i++) {
     const c = i % 8 < 4 ? red : gold
-    tri(s, point(0, 0), point(i, 1), point(i + 1, 1), f.y, c)
+    tri(s, point(0, 0), point(i, 1), point(i + 1, 1), f.y, c, STUFF.cloth)
     for (let j = 1; j < 5; j++)
-      face(s, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), c)
+      face(s, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), c, STUFF.cloth)
     if (!(i % 4)) {
       const tip = point(i, 5)
-      puff(s, { ...f, o: tip }, [0.091, 0.101, 0.091], orange, 6)
+      puff(s, { ...f, o: tip }, [0.091, 0.101, 0.091], orange, 6, STUFF.gloss)
       tube(s, along([atIn(f, [0, 1.67 + open * 0.82, 0]), point(i, 3), tip], () => 0.032,
-        i % 8 === 0 ? f.z : f.x), { c: ink, segs: 5 })
+        i % 8 === 0 ? f.z : f.x), { c: ink, segs: 5, stuff: STUFF.metal })
     }
   }
 }

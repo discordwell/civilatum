@@ -4,7 +4,7 @@ import { FLOORS, heightAt } from '../../solid'
 import { leaning } from '../../ride/turns'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { marked } from '../../places/plate/pointer'
-import { flap, folderGate } from '../folder'
+import { flap, folderGate, worn } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
 import { arrow, arrowFrame, ease, SHAPE, shadowOn, TALL, type ArrowLook } from './arrow'
@@ -73,7 +73,10 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     // It unfolds out of the ground.
     const { at, yaw } = chase.folder, up = ease(secs(s, chase.tick) / 0.35), f = turned(at, yaw)
     folderGate(sink, { ...f, y: mul(f.y, Math.max(0.02, up)) })
-    if (up >= 1) flap(sink, f, 0)
+    if (up >= 1) {
+      worn(sink, f)
+      flap(sink, f, 0)
+    }
   }
   if (me.menu) drawMenu(sink, s, me.menu)
   // He alone is marked, his hats and all: it grows up round him from his feet, and leans as he does.

@@ -2,7 +2,8 @@ import { add, atIn, clamp, cross, dice, dot, hex, mix3, mul, sub, turned, unit, 
 import { white } from '../../../roll/props/kit'
 import { INK } from '../../signs'
 import { STUFF, type Shot, type State } from '../../types'
-import { DOOR, flap, folderGate, HINGE, OPEN, SHEET } from '../folder'
+import { manila } from '../../things/packing'
+import { DOOR, flap, folderGate, HINGE, OPEN, worn } from '../folder'
 import { arrowIn, ease, SHAPE, TALL } from './arrow'
 import { FOLDS } from './chase'
 import { secs, type Chase } from './state'
@@ -16,7 +17,7 @@ const THROUGH = 6.2
 const MIDST = unit([(SHAPE[1]![0] + SHAPE[6]![0]) / 2, (SHAPE[1]![1] + SHAPE[6]![1]) / 2, 0])
 /** Metres over the road at which it strikes, and where the tear begins and ends. */
 const HIGH = 3.45, TEAR = [1, 5.9] as const
-const torn: RGB = hex(0xffdf9f), hole: RGB = hex(0x25130f)
+const torn: RGB = hex(0xfff0c8), hole: RGB = hex(0x25130f)
 
 /** 0, up to 1 and back to 0 within `long` seconds: slowly up, and quickly back. */
 const tug = (t: number, long: number): number => (t <= 0 || t >= long ? 0 : t < long * 0.72 ? ease(t / (long * 0.72)) : 1 - ease((t - long * 0.72) / (long * 0.28)))
@@ -35,6 +36,7 @@ export function drawStuck(s: Sink, st: State, folder: NonNullable<Chase['folder'
   const rocks = h < 0 ? 0 : 0.1 * Math.exp(-h * 2.4) * Math.sin(h * 11 + 0.5) - 0.035 * back
   const f = turned(folder.at, folder.yaw, 0, -rocks)
   folderGate(s, f)
+  worn(s, f)
   const opens = folder.open ? ease(secs(st, folder.open) / 0.3) : 0
   if (h < 0) flap(s, f, clamp(k / FOLDS.flap) ** 2)
   else {
@@ -79,8 +81,8 @@ function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
     const [q0, q1, q2, q3] = [at(i, j, 0.08), at(i + 1, j, 0.08), at(i + 1, j + 1, 0.08), at(i, j + 1, 0.08)]
     const m = unit(cross(sub(q2, q0), sub(q3, q1)))
     const front = dot(m, x) > 0 ? m : mul(m, -1)
-    s.quad(q0, q1, q2, q3, front, SHEET, STUFF.paper)
-    s.quad(at(i, j, -0.08), at(i, j + 1, -0.08), at(i + 1, j + 1, -0.08), at(i + 1, j, -0.08), mul(front, -1), SHEET, STUFF.paper)
+    s.quad(q0, q1, q2, q3, front, manila, STUFF.folder)
+    s.quad(at(i, j, -0.08), at(i, j + 1, -0.08), at(i + 1, j + 1, -0.08), at(i + 1, j, -0.08), mul(front, -1), manila, STUFF.folder)
   }
   // The tear: dark in there, and to both sides of it the paper stands out in points, pale where it is torn.
   const K = 9, opens = clamp(h / 0.07)
@@ -99,14 +101,14 @@ function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
       // Its inner side, that one looks at, with its torn edge; and the outer one.
       const near = (q: V3, u: number): V3 => add(mix3(q, mix3(q0, q1, 0.5), u), face, 0.015)
       triangle(s, q0, q1, top, face, torn)
-      triangle(s, near(q0, 0.12), near(q1, 0.12), add(mix3(top, mix3(q0, q1, 0.5), 0.2), face, 0.015), face, mul(SHEET, 0.94))
-      triangle(s, q0, q1, top, mul(face, -1), SHEET)
+      triangle(s, near(q0, 0.12), near(q1, 0.12), add(mix3(top, mix3(q0, q1, 0.5), 0.2), face, 0.015), face, mul(manila, 0.94))
+      triangle(s, q0, q1, top, mul(face, -1), manila)
     }
   }
 }
 function triangle(s: Sink, a: V3, b: V3, c: V3, n: V3, tint: RGB): void {
   s.room(3)
-  for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, STUFF.paper)
+  for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, STUFF.folder)
 }
 
 /** What was the middle of it flies past him. */
@@ -118,7 +120,7 @@ function scraps(s: Sink, f: Frame, h: number): void {
     const from: V3 = [HINGE + 0.6, 1.2 + r(2) * 3.8, (r(3) - 0.5) * 0.9], v: V3 = [5 + 11 * r(4), 1.5 + 6 * r(5), (r(6) - 0.5) * 11]
     const y = Math.max(0.05, from[1] + v[1] * t - 1.9 * h * h), lies = y <= 0.05
     const g = within(f, turned([from[0] + v[0] * t, y, from[2] + v[2] * t], r(7) * 6 + (lies ? 0 : h * 9 * (r(8) - 0.5)), lies ? Math.PI / 2 : h * 13 * (r(9) - 0.5), lies ? 0 : h * 7))
-    const k = (0.09 + 0.24 * r(10)) * clamp((FLIES - h) / 0.3), tint = i % 4 ? SHEET : torn
+    const k = (0.09 + 0.24 * r(10)) * clamp((FLIES - h) / 0.3), tint = i % 4 ? manila : torn
     const [a, b, c] = [atIn(g, [-k, -k * 0.7, 0]), atIn(g, [k * 1.2, -k * 0.2, 0]), atIn(g, [-k * 0.2, k, 0])]
     triangle(s, a, b, c, g.z, tint)
     triangle(s, a, c, b, mul(g.z, -1), torn)

@@ -20,7 +20,7 @@ export const outAt = (x: number, z: number): number => Math.hypot(x, z)
 
 /** Six layers, the oldest at the bottom: the places in the order in which they get their colour. `y`: where it begins. */
 export const LAYERS = [
-  { id: 'plate', y: 7, tint: [0.66, 0.74, 0.84] }, { id: 'trail', y: 12, tint: [0.93, 0.7, 0.36] }, { id: 'rally', y: 18, tint: [0.42, 0.43, 0.54] },
+  { id: 'plate', y: 7, tint: [0.66, 0.74, 0.84] }, { id: 'trail', y: 12, tint: [0.65, 0.58, 0.46] }, { id: 'rally', y: 18, tint: [0.42, 0.43, 0.54] },
   { id: 'coast', y: 24, tint: [0.98, 0.74, 0.7] }, { id: 'flips', y: 29, tint: [0.36, 0.56, 0.9] }, { id: 'exit', y: 35, tint: [0.72, 0.6, 0.86] },
 ] as const satisfies readonly { id: string; y: number; tint: RGB }[]
 export type Layer = (typeof LAYERS)[number]

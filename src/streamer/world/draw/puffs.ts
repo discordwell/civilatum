@@ -1,7 +1,7 @@
 // The soft things: dust, spray, wind, the smear a skid leaves, and the bright strip where the gap comes round. All of it out of fx/, laid into the light of the
 // picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
 import type { V3 } from '../../deadwatch/ending/mesh'
-import { fxOf, type Fx } from '../fx/memory'
+import { fxOf, softNow, type Fx } from '../fx/memory'
 import type { State } from '../types'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
@@ -24,7 +24,8 @@ out float deep, sun, odd, big, rushes;
 void main(){
   q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
   vec3 a=right, b=up;
-  rushes=dot(way.xyz,way.xyz)>0.?1.:0.;
+  // How long it is for its width; 0: it is round.
+  rushes=length(way.xyz)/where.w;
   if(rushes>0.){
     a=way.xyz/where.w;
     vec3 side=cross(way.xyz,where.xyz-eye);
@@ -48,8 +49,23 @@ uniform vec3 right, up, ahead;
 uniform vec2 size;
 out vec4 color;
 ${LIGHT}
+/** Water: thick in its middle, rags at its edge, and at the end only drops. */
+void water(float world){
+  vec2 p=q*vec2(max(rushes,1.),1.)*big, o=vec2(fract(odd*5.7),fract(odd*3.3));
+  float r=dot(q,q);
+  if(r>=1.) discard;
+  float lace=texture(marks,vec3(p/1.3+o,${BLOTS}.)).b*.6+texture(marks,vec3(p.yx/.5+o,${BLOTS}.)).g*.4;
+  float much=lace+(1.-r)*.62-mix(1.22,.5,clamp(tint.a,0.,1.));
+  float a=smoothstep(0.,.1,much)*clamp((world-deep+.05)/(big*.35),0.,1.)*smoothstep(.6,2.2,deep);
+  if(a<.02) discard;
+  // Where it is thin the light goes through it and it is the colour of the sea; where it is thick it is white.
+  float white=smoothstep(.02,.34,much), through=max(dot(ahead,key),0.), over=clamp(.5+.5*q.y,0.,1.);
+  vec3 light=glow*sun*(.5+.3*over+.75*through*through*(1.-.5*white))+shade*(.85+.35*over);
+  color=vec4(packed(mix(vec3(.3,.68,.74),lin(tint.rgb),white)*light*(.86+.24*lace)),a*mix(.72,.97,white));
+}
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
+  if(odd>1.5) { water(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
     color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*smoothstep(1.,.2,abs(q.x))*step(deep,world));
@@ -61,7 +77,7 @@ void main(){
   vec3 n=texture(marks,vec3(q*.17+vec2(odd*5.7,odd*3.3),${BLOTS}.)).rgb;
   float body=1.-smoothstep(.12,.98,sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2);
   // Thin where it touches something, and right before the eye.
-  float a=body*tint.a*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
+  float a=min(body*tint.a,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
   if(a<.004) discard;
   vec3 m=right*q.x+up*q.y-ahead*sqrt(1.-r)*.8+(n.b-.5)*.9*up;
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
@@ -113,6 +129,8 @@ void main(){
 
 /** How many numbers one of each takes. */
 const SOFT = 12, FLOOR = 9
+/** So many at most in a picture. */
+const MOST = 480
 /** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
@@ -137,21 +155,28 @@ export function puffs(gl: GL) {
       return { vao, vbo }
     }
     return { frame: gl.createFramebuffer(), air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
-      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [1, 12]], 0) }
+      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
-  const d = new Float32Array(SOFT * 200), g = new Float32Array(MELTS * 6 * 170)
+  const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
   function gather(fx: Fx, s: State, view: View): number {
     const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2]
-    const his = far(s.ride.at)
+    const his = far(s.ride.at), face = [s.ride.at[0], s.ride.at[1] + 2.7, s.ride.at[2]]
+    /** Metres from the line on which one sees his face, at its own distance. */
+    const beside = (p: readonly number[], k: number): number => Math.hypot(...[0, 1, 2].map((a) => p[a]! - view.at[a]! - ((face[a]! - view.at[a]!) * k) / Math.max(his, 0.1)))
     let n = 0
     const put = (at: readonly number[], size: number, c: readonly number[], thick: number, way: readonly number[], odd: number) => {
-      if (n >= 200) return
+      if (n >= MOST) return
       d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
     }
-    const list = fx.puffs.map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
+      if (!('born' in p)) {
+        // Large and thick, and so it gives way only where it would lie on his face.
+        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd + (p.torn ? 2 : 0))
+        continue
+      }
       const u = (s.tick - p.born) / p.life
       const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
       put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
@@ -203,7 +228,7 @@ export function puffs(gl: GL) {
   return {
     draw(from: Shades, s: State, view: View, screen: Target) {
       const fx = fxOf(s)
-      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.

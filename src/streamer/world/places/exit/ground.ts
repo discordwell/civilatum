@@ -1,4 +1,5 @@
-import { hash, hills, mix, rise } from '../../land/noise'
+import { mix3 } from '../../../deadwatch/ending/mesh'
+import { blots, hash, hills, mix, rise } from '../../land/noise'
 import { beyond, patch } from '../../land/patch'
 import { shore } from '../../land/shore'
 import type { Paint, RGB, Road, V3 } from '../../types'
@@ -21,9 +22,17 @@ export const END = 134
 
 const [ex, ez] = by(END, 0)
 export const LOOP = [[-165, -130], [-178, -123], [-197, -115], [-218, -118], [-228, -137], [-225, -160], [-223, -176]] as const
+/** Nobody has made this road in one day: older and newer pieces, two paler tracks where the wheels go, sand that the rain has washed onto it. `right`: metres from its middle. */
+function asphalt(x: number, z: number, right: number): RGB {
+  const old = blots(x / 7.5, z / 7.5, 75) * 0.5 + hills(x / 2.1, z / 2.1, 76) * 0.5, side = Math.abs(right)
+  const track = Math.max(0, 1 - Math.abs(Math.abs(side - 2.4) - 0.95) / 0.7) * (right ? 1 : 0)
+  const washed = Math.max(0, blots(x / 5, z / 5, 77) * 1.1 + hills(x / 1.5, z / 1.5, 78) * 0.45 - 0.1 + (side > 3.6 ? 0.25 : 0))
+  const k = 0.36 * (1 + 0.42 * old + 0.2 * track), u = Math.min(0.62, washed * 0.75)
+  return [k * 1.02 + (0.72 - k) * u, k * 0.97 + (0.5 - k) * u, k * 1.12 + (0.42 - k * 1.12) * u]
+}
 export const roads: readonly Road[] = [
-  { id: 'exit.main', wide: 10, bridge: false, dish: 0.05, points: [[...GATE], [-165, HIGH, -130.3], [-200, HIGH, -158], [ex, HIGH, ez]] },
-  { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP },
+  { id: 'exit.main', wide: 10, bridge: false, dish: 0.05, points: [[...GATE], [-165, HIGH, -130.3], [-200, HIGH, -158], [ex, HIGH, ez]], paint: (x, z) => ({ floor: 'road', tint: asphalt(x, z, onRoad(x, z)[1]) }) },
+  { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP, paint: (x, z) => ({ floor: 'road', tint: asphalt(x, z, 0) }) },
 ]
 
 /** The inlet under the last wire: a beach that begins in the land beside the road and runs down into the sea, open at its far end. So
@@ -91,7 +100,7 @@ export function land(x: number, z: number, y: number): number {
 }
 
 export const SAND: RGB = [1, 0.66, 0.4]
-const LIGHT: RGB = [1, 0.75, 0.5]
+const LIGHT: RGB = [1, 0.77, 0.53], DAMP: RGB = [0.72, 0.42, 0.29]
 /** The cliffs in their layers, from the sea up. */
 const LAYERS: readonly RGB[] = [[0.62, 0.3, 0.34], [0.86, 0.4, 0.28], [0.98, 0.58, 0.36], [0.9, 0.44, 0.3], [1, 0.66, 0.42]]
 export const PAPER: RGB = [0.93, 0.91, 0.95]
@@ -103,7 +112,35 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   if (y < 0.9) return y > -1.5 && steep < 1 ? { floor: 'wet', tint: [0.86, 0.6, 0.44] } : { floor: 'stone', tint: LAYERS[0] }
   if (steep > 0.7) return { floor: 'stone', tint: LAYERS[Math.min(4, Math.floor((y + hills(x / 9, z / 9, 64)) / 2.6))] }
   if (garden(x, z)) return { floor: 'grass', tint: [0.62, 0.74, 0.36] }
-  return { floor: 'sand', tint: hills(x / 23, z / 23, 65) + hills(x / 9, z / 9, 66) * 0.4 > 0.25 ? LIGHT : SAND }
+  const [a, r] = onRoad(x, z)
+  if (forecourt(a, r) + hills(x / 1.6, z / 1.6, 68) * 0.5 > 0) return { floor: 'road', tint: YARD }
+  // Dry grass, where the rain runs off the road and nobody goes: in tufts, with the sand between them.
+  if (straw(x, z, a, r)) return { floor: 'grass', tint: hills(x / 5, z / 5, 70) > 0 ? [0.86, 0.66, 0.34] : [0.78, 0.6, 0.36] }
+  // Pale where the wind has been, dark where the rain still stands in it.
+  const wind = hills(x / 23, z / 23, 65) + hills(x / 9, z / 9, 66) * 0.4, rain = blots(x / 11, z / 11, 72) * 0.8 + hills(x / 3.1, z / 3.1, 73) * 0.35
+  const pale = mix3(SAND, LIGHT, Math.max(0, Math.min(1, wind * 1.6 + 0.2)))
+  return { floor: 'sand', tint: mix3(pale, DAMP, Math.max(0, Math.min(0.85, (rain - 0.12) * 1.7))) }
+}
+
+const YARD: RGB = [0.56, 0.47, 0.5]
+/** Metres in from the edge of what is paved at the filling station: more than nothing on it. */
+const forecourt = (a: number, r: number): number => Math.min(a - 36, 63 - a, r - 4.5, 29.5 - r)
+function straw(x: number, z: number, a: number, r: number): boolean {
+  const side = Math.abs(r)
+  // Not under the storm: it came up through the floor of its mouth.
+  if (Math.hypot(x + 256, z + 150) < 27 || Math.hypot(x + 213, z + 153) < 9) return false
+  // Not where one rides beside it, lands or is shot to.
+  const free = a > 2 && a < 132 && side > 5.6 && side < 13 && !(r < 0 && a > 58 && a < 104) && !(r > 0 && a > 14 && a < 66)
+  const thick = free ? 0.34 - Math.abs(side - 7.4) * 0.07 : side < 60 ? -0.03 : -1
+  return !(r > 0 && a > 80 && r < 40) && blots(x / 4.2, z / 4.2, 69) * 0.8 + hills(x / 1.4, z / 1.4, 71) * 0.35 + thick > 0.42
+}
+
+/** Paved, or grown over: it looks so, and he rolls there as on the sand that was here before (wear.ts). It brakes whoever leaves the road, and without it twice as many beginners
+ * ran into the posts of the station (2026-12-30). */
+export function dressed(x: number, z: number, y: number): boolean {
+  const floor = paint(x, z, y, 0)?.floor
+  // Nearer to the middle of the island the ground is the ring's.
+  return !garden(x, z) && (floor === 'road' || floor === 'grass') && Math.hypot(x, z) > 182
 }
 
 // ---- the house in its frame: x out of its door, z to its right

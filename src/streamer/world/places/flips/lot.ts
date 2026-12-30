@@ -1,7 +1,7 @@
 import type { RGB, V3 } from '../../../deadwatch/ending/mesh'
-import type { Actor, Rail, Site } from '../../types'
+import { STUFF, type Actor, type Rail, type Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
-import { arrows, C, lattice, patch, slab, stops, way, type Stop } from './shapes'
+import { arrows, C, fittings, lattice, patch, slab, stops, way, type Stop } from './shapes'
 
 // What stands still in the park and carries one: the rim, the deck, two slides, the ramp, the loop, the half pipe.
 
@@ -49,12 +49,14 @@ export function deck(site: Site): void {
   const up: Stop[] = Array.from({ length: n + 1 }, (_, i) => ({ o: [(UP.x0 + UP.x1) / 2, F + (high * i) / n, UP.z0 - (long * i) / n], up: [0, 1 / l, m / l], right: [1, 0, 0] }))
   site.draw((s) => way(s, up, { half: (UP.x1 - UP.x0) / 2, down: F - 0.2 }), { solid: true, floor: 'wood' })
   // Paint is not solid: a wheel would trip over it.
+  site.draw((s) => fittings(s, up, (UP.x1 - UP.x0) / 2))
   site.draw((s) => arrows(s, up, [4, 10, 16], 1.3, 0.6))
 
   for (const z of [DOWN.line, DOWN.loop]) {
     // Finely cut: at a coarse kink the cheese would lose the ground.
     const st = straight(DOWN.x0, DOWN.x1, z, 40, slide)
     site.draw((s) => way(s, st, { half: DOWN.half, down: F - 0.2, step: 2 }), { solid: true, floor: 'wood' })
+    site.draw((s) => fittings(s, st, DOWN.half))
     site.draw((s) => arrows(s, st, [15, 23, 31], 2, 2.2))
   }
 }
@@ -62,6 +64,7 @@ export function deck(site: Site): void {
 export function ramp(site: Site): void {
   const st = straight(RAMP.x0, RAMP.x1, RAMP.z, 16, kick)
   site.draw((s) => way(s, st, { half: RAMP.half, down: F - 0.2, lip: true }), { solid: true, floor: 'wood' })
+  site.draw((s) => fittings(s, st, RAMP.half))
   site.draw((s) => arrows(s, st, [4, 8, 12], 2, 1.1))
 }
 
@@ -108,6 +111,7 @@ export function loop(site: Site): void {
   const st = stops(round.points, round.ups)
   site.draw((s) => {
     way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.ink })
+    fittings(s, st, LOOP.wide / 2)
     arrows(s, st, [2, 6, 36], 1.2, 0.9)
   })
   // Two legs hold it up from outside, clear of the way in and the way out.
@@ -170,18 +174,24 @@ export function rim(site: Site): void {
       for (let k = 0; k < bow.length - 1; k++) {
         const [u, v] = [bow[k], bow[k + 1]]
         const tint: RGB = k === bow.length - 2 ? C.orange : i % 2 ? C.blue : C.pale
-        patch(s, [p(a, u.d, u.y), p(b, u.d, u.y), p(b, v.d, v.y), p(a, v.d, v.y)], [n(a, u.n), n(b, u.n), n(b, v.n), n(a, v.n)], tint)
+        patch(s, [p(a, u.d, u.y), p(b, u.d, u.y), p(b, v.d, v.y), p(a, v.d, v.y)],
+          [n(a, u.n), n(b, u.n), n(b, v.n), n(a, v.n)], tint, STUFF.wood)
       }
       const up: V3 = [0, 1, 0]
-      s.quad(p(a, far, high), p(b, far, high), p(b, far + thick, high), p(a, far + thick, high), up, C.orange, 0)
+      s.quad(p(a, far, high), p(b, far, high), p(b, far + thick, high),
+        p(a, far + thick, high), up, C.orange, STUFF.wood)
       const out: V3 = [(a.n[0] + b.n[0]) / 2, 0, (a.n[1] + b.n[1]) / 2]
-      s.quad(p(a, far + thick, high), p(b, far + thick, high), p(b, far + thick, -4), p(a, far + thick, -4), out, i % 2 ? C.deep : C.dark, 0)
+      s.quad(p(a, far + thick, high), p(b, far + thick, high), p(b, far + thick, -4),
+        p(a, far + thick, -4), out, i % 2 ? C.deep : C.dark, STUFF.wood)
     }
     // Its two ends, beside the gate.
     for (const [o, k] of [[line[0], -1], [line[line.length - 1], 1]] as const) {
       const side: V3 = [-o.n[1] * k, 0, o.n[0] * k]
-      for (let i = 0; i < bow.length - 1; i++) s.quad(p(o, bow[i].d, -0.1), p(o, bow[i + 1].d, -0.1), p(o, bow[i + 1].d, bow[i + 1].y), p(o, bow[i].d, bow[i].y), side, C.red, 0)
-      s.quad(p(o, far, -0.1), p(o, far + thick, -0.1), p(o, far + thick, high), p(o, far, high), side, C.red, 0)
+      for (let i = 0; i < bow.length - 1; i++)
+        s.quad(p(o, bow[i].d, -0.1), p(o, bow[i + 1].d, -0.1), p(o, bow[i + 1].d, bow[i + 1].y),
+          p(o, bow[i].d, bow[i].y), side, C.red, STUFF.wood)
+      s.quad(p(o, far, -0.1), p(o, far + thick, -0.1), p(o, far + thick, high),
+        p(o, far, high), side, C.red, STUFF.wood)
     }
   }, { solid: true, floor: 'wood', seen: 900 })
 }
@@ -210,21 +220,23 @@ export function pipe(site: Site): void {
         const lip = i === 0 || i === across.length - 2
         const at = (x: number, q: (typeof across)[0]): V3 => [x, F + 0.03 + q.y, z + q.d]
         const n = (q: (typeof across)[0]): V3 => [0, q.n[1], q.n[0]]
-        patch(s, [at(a, u), at(e, u), at(e, v), at(a, v)], [n(u), n(u), n(v), n(v)], lip ? C.orange : b % 2 ? C.blue : C.pale)
+        patch(s, [at(a, u), at(e, u), at(e, v), at(a, v)], [n(u), n(u), n(v), n(v)],
+          lip ? C.orange : b % 2 ? C.blue : C.pale, STUFF.wood)
       }
     }
     // The deck on each side of it, and its walls.
     for (const k of [-1, 1]) {
       const [a, b] = [z + k * PIPE_LIP, z + k * wide]
       const y = F + PIPE_HIGH + 0.03
-      s.quad([x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b], [0, 1, 0], C.white, 0)
-      s.quad([x0, y, b], [x1, y, b], [x1, F - 0.2, b], [x0, F - 0.2, b], [0, 0, k], C.deep, 0)
+      s.quad([x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b], [0, 1, 0], C.white, STUFF.wood)
+      s.quad([x0, y, b], [x1, y, b], [x1, F - 0.2, b], [x0, F - 0.2, b], [0, 0, k], C.deep, STUFF.wood)
       for (const [x, out] of [[x0, -1], [x1, 1]] as const) {
-        s.quad([x, F - 0.2, a], [x, F - 0.2, b], [x, y, b], [x, y, a], [out, 0, 0], C.deep, 0)
+        s.quad([x, F - 0.2, a], [x, F - 0.2, b], [x, y, b], [x, y, a], [out, 0, 0], C.deep, STUFF.wood)
         for (let i = 0; i < across.length - 1; i++) {
           const [u, v] = [across[i], across[i + 1]]
           if (u.d * k < 0 || v.d * k < 0) continue
-          s.quad([x, F - 0.2, z + u.d], [x, F - 0.2, z + v.d], [x, F + v.y, z + v.d], [x, F + u.y, z + u.d], [out, 0, 0], C.deep, 0)
+          s.quad([x, F - 0.2, z + u.d], [x, F - 0.2, z + v.d], [x, F + v.y, z + v.d],
+            [x, F + u.y, z + u.d], [out, 0, 0], C.deep, STUFF.wood)
         }
       }
     }

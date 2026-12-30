@@ -1,6 +1,6 @@
 import { add, cross, dirIn, hex, mix3, mul, Sink, tube, unit, type Ring } from '../../../deadwatch/ending/mesh'
 import { onLine, type Line } from '../../ride/rails'
-import type { Frame, State, V3 } from '../../types'
+import { STUFF, type Frame, type State, type V3 } from '../../types'
 import { print, TALL } from './print'
 
 // The receipt of the whole game: a till roll as high as a house, and the 209 metres of paper it leaves on the mountain.
@@ -74,8 +74,9 @@ export function paper(l: Line, text: readonly string[]): { mesh: Sink; upTo(alon
       const up = dirIn(f, lean)
       // The coloured edge of the last metres: the roll is nearly empty.
       const c = (k === 1 || k === 4) && a > l.long - 62 ? red : white
-      mesh.quad(edge(a, x0, u0), edge(a, x1, u1), edge(b, x1, u1), edge(b, x0, u0), up, c, 3)
-      mesh.quad(edge(a, x0, u0 - 0.07), edge(b, x0, u0 - 0.07), edge(b, x1, u1 - 0.07), edge(a, x1, u1 - 0.07), mul(up, -1), shade, 0)
+      mesh.quad(edge(a, x0, u0), edge(a, x1, u1), edge(b, x1, u1), edge(b, x0, u0), up, c, STUFF.paper)
+      mesh.quad(edge(a, x0, u0 - 0.07), edge(b, x0, u0 - 0.07),
+        edge(b, x1, u1 - 0.07), edge(a, x1, u1 - 0.07), mul(up, -1), shade, STUFF.paper)
     }
     for (const { t, at } of lines) if (at + TALL > a && at + TALL <= b) print(mesh, t, HALF * 1.6, (d) => printed(l, at + d), ink)
     bars(mesh, l, a, b)
@@ -104,16 +105,17 @@ export function till(s: Sink, f: Frame, r: number, turn: number): void {
   // Turned about its axis, which is the frame's x.
   const y: V3 = add(mul(f.y, c), f.z, -d), z: V3 = add(mul(f.z, c), f.y, d)
   const ring = (x: number, k: number): Ring => ({ o: add(f.o, f.x, x), x: y, z, rx: k, rz: k })
-  if (r > TUBE + 0.05) tube(s, [ring(-HALF, r), ring(HALF, r)], { c: white, segs: 28, stuff: 0 })
+  if (r > TUBE + 0.05) tube(s, [ring(-HALF, r), ring(HALF, r)], { c: white, segs: 28, stuff: STUFF.paper })
   // Its layers, on both ends: rings of a darker paper; and the end of it that hangs off.
   for (const side of [-1, 1]) for (let k = TUBE + 0.35; k < r - 0.1; k += 0.42) {
     const n = 24
     for (let i = 0; i < n; i++) {
       const p = (a: number, q: number): V3 => add(add(add(f.o, f.x, side * (HALF + 0.015)), y, Math.cos(a) * q), z, Math.sin(a) * q)
       const [a0, a1] = [(i / n) * 2 * Math.PI, ((i + 1) / n) * 2 * Math.PI]
-      s.quad(p(a0, k), p(a1, k), p(a1, k + 0.07), p(a0, k + 0.07), mul(f.x, side), shade, 3)
+      s.quad(p(a0, k), p(a1, k), p(a1, k + 0.07), p(a0, k + 0.07), mul(f.x, side), shade, STUFF.paper)
     }
   }
-  tube(s, [ring(-HALF - 0.12, TUBE), ring(HALF + 0.12, TUBE)], { c: tubeBrown, segs: 14, caps: false })
-  tube(s, [ring(-HALF - 0.1, TUBE * 0.74), ring(HALF + 0.1, TUBE * 0.74)], { c: ink, segs: 14 })
+  tube(s, [ring(-HALF - 0.12, TUBE), ring(HALF + 0.12, TUBE)],
+    { c: tubeBrown, segs: 14, stuff: STUFF.liner, caps: false })
+  tube(s, [ring(-HALF - 0.1, TUBE * 0.74), ring(HALF + 0.1, TUBE * 0.74)], { c: ink, segs: 14, stuff: STUFF.liner })
 }

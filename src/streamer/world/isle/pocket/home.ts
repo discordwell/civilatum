@@ -1,5 +1,7 @@
 import { mul, turned } from '../../../deadwatch/ending/mesh'
 import type { Actor, GiftKind, Site, V3, World } from '../../types'
+import { along } from '../../places/ring/road'
+import { find } from '../finds'
 import { KINDS } from './all'
 import { near, shove } from './rules'
 
@@ -7,6 +9,9 @@ import { near, shove } from './rules'
 //
 //   gift(site, 'spring', x, z)              on whatever is there
 //   gift(site, 'balloon', x, z, 45)         the highest thing below that height
+
+/** Metres along the ring road (places/ring/road.ts). */
+const WEST = 150
 
 interface Home { yaw: number; glad: number; back: number; y: number | null }
 /** It sees him from here, and hopes from here. So much larger it lies there than it is in the gap. */
@@ -48,8 +53,12 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
 
 /** Each lies where it is most fun; what it is for stands in sight of it. */
 export function gifts(site: Site): void {
-  // Right behind the first gate, where everybody comes by; beside the mother of all ducklings; where the paddling pool is.
+  // Right behind the first gate, where everybody comes by; whoever is new has it brought to him instead, wherever he goes (first/duck.ts). Beside the mother of all ducklings;
+  // where the paddling pool is.
   gift(site, 'duck', 0, 181)
+  const west = along(WEST)
+  // And the hat that is good for a road with room on both sides, before it comes to the folder it is from.
+  find(site, 'cowboy', west.x, west.z, { also: true })
   gift(site, 'duck', 150, 94)
   gift(site, 'duck', -32, -254)
   // Below what is just too high.
@@ -62,10 +71,10 @@ export function gifts(site: Site): void {
   gift(site, 'firework', 50, -163)
   gift(site, 'firework', 159, 111)
   gift(site, 'firework', -186, 168)
-  // On edges: at the end of the road up, on the deck of the stunt lot, on the mesa, on the cliff over the sea.
+  // On edges: at the end of the road up, on the deck of the stunt lot, on the roof of the filling station, on the cliff over the sea.
   gift(site, 'balloon', -7, 23, 46)
   gift(site, 'balloon', 137, -160, 22)
-  gift(site, 'balloon', -183, -148, 26)
+  gift(site, 'balloon', -166.5, -152, 26)
   gift(site, 'balloon', -76, -280, 14)
   // Where one sees what one writes: the grey plate, the foot of the Heap, wet sand.
   gift(site, 'pen', 20, 240)

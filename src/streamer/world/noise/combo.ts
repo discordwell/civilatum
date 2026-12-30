@@ -69,6 +69,8 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
   let rolled = 0
   let was: PlayerId = 'clarinet'
   let on: Chord | null = null
+  /** Sixteenths they are ahead of the wheel's own count: on the road that sings they are where the road is in the tune. */
+  let shift = 0
 
   const pick = <T,>(list: readonly T[], k: number, what: number): T => list[Math.floor(chance(k + seed * 31, what) * list.length)]!
   function decide(n: number, m: Mood): Plan {
@@ -156,7 +158,9 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       hit('crash', t, 1, 0.8, bars, 0.1)
       hit('thud', t, 1, 1, bars)
     },
-    step({ k, t: straight, sec }, m) {
+    step({ k: count, t: straight, sec }, m) {
+      if (m.sung && m.tune !== undefined) shift += mod(m.tune - shift + 64, 128) - 64
+      const k = count + shift
       const bar = Math.floor(k / BAR)
       const [i, n] = [mod(k, BAR), mod(bar, 8)]
       if (i === 0) {
@@ -169,8 +173,10 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
           section = Math.floor(bar / 8)
           plan = decide(section, m)
         }
+        // The road has the tune; the whole band is under it, and goes on with the second half when it is through.
+        if (m.sung && m.tune !== undefined) plan = { ...(plan ?? decide(section, m)), song: 'A', full: 3 }
         const eager = m.speed < 1.6 ? 0.95 : 1 + 3 * clamp((m.speed - 2.5) / 6.5)
-        full = bars < glad ? 4 : Math.min(plan!.full, eager)
+        full = bars < glad ? 4 : Math.min(plan!.full, m.tune !== undefined && m.sung ? Math.max(2.2, eager) : eager)
       }
       if (!plan) return
       const swing = SWING[feel]
@@ -197,9 +203,10 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       const song = SONGS[plan.song ?? 'A']
       const chords = song.chords[n]!
       // Whoever else has the tune is somewhere else in it: one chord goes with all of it.
-      const c = m.sung ? CHORD.C : CHORD[chords[i < 8 ? 0 : 1]]
+      const lost = m.sung && m.tune === undefined
+      const c = lost ? CHORD.C : CHORD[chords[i < 8 ? 0 : 1]]
       on = c
-      const next = m.sung ? CHORD.C : CHORD[i < 8 ? chords[1] : song.chords[(n + 1) % 8]![0]]
+      const next = lost ? CHORD.C : CHORD[i < 8 ? chords[1] : song.chords[(n + 1) % 8]![0]]
       // Whoever stands about hears them, but only just.
       const calm = (1 - 0.55 * m.night) * (m.speed < 1.5 ? 0.7 : 1)
 
@@ -220,14 +227,17 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
           if (plan.second && much > 0.5) say(plan.second, below(key, c), t + 0.008, len * 0.85, 0.5 * (FRONT[plan.second]?.[0] ?? 0.9) * much, -pan - 0.12, k + 1, 0.8)
           if (plan.shine && i % 4 === 0 && full > 2.5 && much > 0.5) say(plan.shine, plan.shine === 'glock' ? key + 12 : key, t, 1, 0.5, 0.35, k + 2, 0.4)
         }
+        // Somebody sings along with the road, a third under it.
+        const theirs = m.sung && !lost && much > 0.5 && n > 0 ? song.line[n]![e] : null
+        if (theirs !== null && theirs !== undefined) say(plan.lead, below(theirs, c), t, Math.min(1, held(song.line[n]!, e) * 2 * sec * 0.9), 0.6 * gain, -0.2, k + 9, 1)
         const answer = song.back[n]![e]
-        if (answer !== null && answer !== undefined && full > 1.2 && much > 0.4 && !m.sung) say(plan.back, answer + (plan.back === 'glock' ? 12 : 0), t, sec * 1.8, 0.66 * calm, -0.36, k + 3, 0.5)
+        if (answer !== null && answer !== undefined && full > 1.2 && much > 0.4 && !lost) say(plan.back, answer + (plan.back === 'glock' ? 12 : 0), t, sec * 1.8, 0.66 * calm, -0.36, k + 3, 0.5)
         const long = song.under[n]![e]
-        if (long !== null && long !== undefined && full > 1.8 && !m.sung) say(plan.under, long + (DOWN[plan.under] ?? 0), t, Math.min(1.2, held(song.under[n]!, e) * 2 * sec * 0.96), (plan.under === 'bows' ? 0.75 : 0.45) * calm, plan.under === 'bows' ? 0 : -0.4, k + 4, 0.5)
+        if (long !== null && long !== undefined && full > 1.8 && !lost) say(plan.under, long + (DOWN[plan.under] ?? 0), t, Math.min(1.2, held(song.under[n]!, e) * 2 * sec * 0.96), (plan.under === 'bows' ? 0.75 : 0.45) * calm, plan.under === 'bows' ? 0 : -0.4, k + 4, 0.5)
       }
       // ---- and everybody else
       if (much > 0.12) {
-        if (full > 0.9) comp(c, i, t, sec, k, (m.sung ? 0.7 : 1) * much * calm * (thin ? 0.8 : 1))
+        if (full > 0.9) comp(c, i, t, sec, k, (lost ? 0.7 : 1) * much * calm * (thin ? 0.8 : 1))
         if (!floats) bass(c, next, i, t, sec, k, much)
         if (m.night < 0.7 && !floats) for (const [d, at, hard, gain, from, pan] of DRUMS[feel]) if (full >= from && at.includes(i) && !(plan.song === 'C' && d !== 'thud' && d !== 'rim' && d !== 'seeds' && d !== 'block')) hit(d, t, hard, gain * much, k + at.length * 7, pan)
         // Round the corner into the next eight.

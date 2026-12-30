@@ -22,7 +22,7 @@ export function surf(mx: Mixer): Band {
       const [bar, solo] = [bars[n % 8], n >= 16]
       const root = minor(bar.root) - (minor(bar.root) > 42 ? 12 : 0)
       const strum = (key: number, gain: number, len = 1.1, cents = 0) =>
-        sing(mx, 'surf', key, t, { len: sec * len, fade: 0.012, gain, pan: -0.15, take: i % 3, send: 0.3, cents })
+        sing(mx, 'surf', key, t, { len: sec * len, fade: 0.012, gain, pan: -0.15, take: i % 3, send: 0.12, cents })
 
       let e = i >> 1
       while (e > 0 && bar.line[e] === null) e--
@@ -50,8 +50,8 @@ export function surf(mx: Mixer): Band {
         const k = clamp(high / 6, 0.4, 0.85)
         beat(mx, 'kick', t, k)
         beat(mx, 'zing', t, k)
-        sing(mx, 'surf', 33, t, { gain: 0.75 * k, send: 0.45, cents: -30 })
-        sing(mx, 'surf', 40, t, { gain: 0.6 * k, send: 0.45 })
+        sing(mx, 'surf', 33, t, { gain: 0.75 * k, send: 0.25, cents: -30 })
+        sing(mx, 'surf', 40, t, { gain: 0.6 * k, send: 0.25 })
       }
       if (!flies) high = 0
       up = flies

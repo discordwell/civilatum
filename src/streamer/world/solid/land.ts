@@ -69,7 +69,7 @@ export function landTouch(land: Land, p: V3, r: number, out: Contact[]): void {
     if (Math.min(a, b, c, d) > p[1] + r || Math.max(a, b, c, d) < p[1] - r) continue
     for (const second of [false, true]) {
       if (!corners(land, i, j, second, tri)) break
-      const hit = closest(tri, 0, p, r)
+      const hit = closest(tri, 0, p, r, second ? 0 : 1)
       if (hit) out.push({ ...hit, floor: FLOORS[floorAt(land, i, j, (hit.at[0] + land.half) / land.cell - i,
         (hit.at[2] + land.half) / land.cell - j)]! })
     }

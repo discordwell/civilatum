@@ -1,5 +1,5 @@
-import { WORLD, type V3 } from '../../deadwatch/ending/mesh'
-import { cloth as c, Sculpt, tau } from './sculpt'
+import { unit, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { cloth as c, Sculpt, tau, type Point } from './sculpt'
 
 const cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs
 const sq = (x: number) => x * x
@@ -17,6 +17,24 @@ function cheeks([x, y, z]: V3): V3 {
   const w = 0.004 * sin(x * 21 + y * 11) * sin(y * 24 - 5 * z) * cos(z * 19)
   return [x + f * (nose + jaw + cheek + socket + brow) + w, y + w,
     z * (1 + 0.065 * exp(-sq((y + 0.2) / 0.156))) + w]
+}
+
+/** The skin of his head, before he does anything: `phi` round it, 0 in front, and `v` from his chin to his crown. */
+const head = (phi: number, v: number): V3 => {
+  const t = sin(v * Math.PI)
+  return cheeks([0.626 * cos(phi) * t, -0.045 - 0.536 * cos(v * Math.PI), 0.666 * sin(phi) * t])
+}
+/** Where the skin is cut for his mouth: how high in the ball it is, and how far round from the middle to its corners. */
+const CUT = { v: 0.3442, phi: 0.33 }
+const lip = (u: number): V3 => head(u * CUT.phi, CUT.v)
+export const LIP = { y: lip(0)[1].toFixed(4), wide: lip(1)[2].toFixed(4), tooth: lip(0.17).map((x) => x.toFixed(4)).join() }
+
+/** Two pieces, over the cut and under it. Closer together in front, where everything happens. */
+function face(m: Sculpt, w: number) {
+  const round = (u: number) => tau * u - 0.55 * sin(tau * u)
+  const low = Math.round(w * 0.2), high = Math.round(w * 0.32)
+  m.patch(0, c.Face, w, high, (u, v) => head(round(u), CUT.v + (1 - CUT.v) * v ** 1.25), () => [0], true)
+  m.patch(0, c.Face, w, low, (u, v) => head(round(u), CUT.v * (1 - (1 - v) ** 1.4)), () => [1], true)
 }
 
 function* ears(m: Sculpt, n: number) {
@@ -42,16 +60,30 @@ function* ears(m: Sculpt, n: number) {
   m.part('ears', 0)
 }
 
+/** Everything of the mouth hangs on the cut (draw/mien.ts): lips, a bag behind them, a tongue in the jaw, and that tooth. */
 function mouth(m: Sculpt, n: number) {
-  // The lips and lining share a pattern in mouth coordinates.
-  m.patch(0, c.Mouth, n * 2, 8, (u, v) => [-0.25 * (1 - v), sin(tau * u) * v, cos(tau * u) * v],
-    undefined, false, () => WORLD.x)
-  m.line(0, c.Thread, 7, n * 2, t => [0, sin(t * tau), cos(t * tau)], () => 0.0075)
-  m.ball(0, c.Tongue, n, [0, 0, 0], [1, 1, 1])
+  const across = (u: number) => sin((u - 0.5) * Math.PI)
+  m.patch(0, c.Mouth, n + 4, 8, (u) => lip(across(u)), (u, v) => [across(u), v], false, () => WORLD.x)
+  const loop = (t: number) => lip(cos(t * tau) * 1.02)
+  m.line(0, c.Thread, 6, n * 2, loop, () => 0, WORLD.x, (_, t) => [t > 0.5 ? 1 : 0, t])
+  m.ball(0, c.Tongue, n + 3, [0, 0, 0], [1, 1, 1])
 }
 
 function tooth(m: Sculpt, n: number) {
   m.ball(0, c.Tooth, n, [0, 0, 0], [1, 1, 1], ([x, y, z]) => [round(x), round(y), round(z)])
+}
+
+/** Two shells of felt over each eye, half a ball each: `patch` makes the upper one, its edge level, and the shader turns them (`lids`). */
+function lids(m: Sculpt, n: number, d: number) {
+  for (const low of [0, 1]) {
+    // First the edge, rolled in; then up over the ball.
+    const shell: Point = (u, v) => {
+      const up = (v - 0.12) / 0.88 * Math.PI / 2, a = u * tau
+      const r = v < 0.12 ? 1.0 + 0.085 * (v / 0.12) ** 0.6 : 1.085
+      return [cos(a) * cos(Math.max(0, up)) * r, sin(Math.max(0, up)) * r, sin(a) * cos(Math.max(0, up)) * r]
+    }
+    m.patch(0, c.Lid, [8, 17, 2 * n][m.level]!, [4, 6, 18][m.level]!, shell, (_, v) => [d * (1 + low), v], false, (u, v) => unit(shell(u, Math.max(v, 0.12))))
+  }
 }
 
 function nose(m: Sculpt, n: number) {
@@ -79,7 +111,7 @@ function helmet(m: Sculpt, n: number) {
   // A strip of dark webbing, riveted through the bottom of the shell.
   m.patch(0, c.Tape, 6, n * 2, (u, v) => {
     const a = (v - 0.5) * 4.74
-    return [0.144 + u * 0.087 + 0.064 * cos(a), -0.04 - 0.523 * cos(a), 0.669 * sin(a)]
+    return [0.144 + u * 0.087 + 0.064 * cos(a), -0.04 - 0.543 * cos(a), 0.698 * sin(a)]
   }, undefined, true)
   for (const d of sides) m.ball(1, c.Hem, n, [0.228, 0.061, d * 0.687], [0.044, 0.044, 0.027])
 }
@@ -90,13 +122,13 @@ export function* portrait(m: Sculpt) {
   // so the stencil keeps the helmet and features instead of a later body triangle.
   helmet(m, n)
   yield
+  nose(m, n)
+  yield
   for (const d of sides) {
     // The eyes are the first thing a distant viewer reads. Keep them bead-like, with room for an iris in the glass.
     m.ball(0, c.Glass, n * 2, [0.508, 0.004, d * 0.367], [0.179, 0.19, 0.179])
     yield
   }
-  nose(m, n)
-  yield
   mouth(m, n)
   yield
   tooth(m, n)
@@ -113,10 +145,13 @@ export function* portrait(m: Sculpt) {
     }
     yield
   }
-  m.ball(0, c.Face, [28, 50, 128][m.level]!, [0, -0.045, 0], [0.626, 0.536, 0.666], cheeks)
+  for (const d of sides) lids(m, n, d)
+  yield
+  face(m, [28, 50, 128][m.level]!)
   yield
   const earStart = m.count
   yield* ears(m, n)
   m.part('ears', earStart)
+  m.front(earStart)
   m.part('portrait', 0)
 }

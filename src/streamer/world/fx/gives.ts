@@ -34,10 +34,12 @@ function meadow(g: Gives, own: RGB): Gives {
   return { ...g, dust: g.dust + 0.7 * dry, colours: [1.75, 1.45, 1.2, 0.95].map((k): RGB => [Math.min(1, own[0] * k), Math.min(1, own[1] * k), Math.min(1, own[2] * k)]) }
 }
 
+/** In a puddle (Place.pools) it is wet, whatever is under it. The world he is looked at in alone (hero/) has no places. */
+const splashes = (w: World, [x, y, z]: V3): boolean => !!w.map.places?.some(({ pools: p }) => p && Math.abs(y - p.at[1]) < 0.4 && p.deep(x, z) > 0.5)
 /** Where he touches the ground, and which ways lead from there. */
 interface Foot { at: V3; ahead: V3; right: V3; up: V3; floor: Gives; dust: RGB; ground: RGB }
 function footOf(w: World, r: Wheel): Foot {
-  const gives = GIVES[r.wet > 0.05 ? 'wet' : r.floor]
+  const gives = GIVES[r.wet > 0.05 || splashes(w, r.at) ? 'wet' : r.floor]
   const c = Math.cos(r.yaw), n = Math.sin(r.yaw), [ux, uy, uz] = r.up
   const ahead = unit([c, (-ux * c + uz * n) / Math.max(0.3, uy), -n]), right = unit([n, (-ux * n - uz * c) / Math.max(0.3, uy), c])
   const own = earth(w, r.at)
@@ -146,6 +148,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   for (const m of s.moments) if (m.tick > fx.seen) heard(fx, w, f, s, m)
   fx.seen = s.tick
   mark(fx, w, s, r, ticks)
+  swims(fx, s, r)
   const v = Math.abs(r.v), way = Math.sign(r.v) || 1, skid = r.skid ?? 0
   const fast = clamp((v - 4.5) / 8.5, 0, 1.2), lies = clamp(Math.abs(r.lean) / 0.6)
   const outside = -Math.sign(r.lean) * clamp(skid * 1.6 + lies * fast)
@@ -159,9 +162,10 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   }
   const { floor } = f
   // Dust in a line behind him; where it slips, clouds of it, away from the bend.
-  owe('dust', floor.dust * (0.7 * fast + 1.1 * skid * clamp(v / 6)), () => {
+  owe('dust', floor.dust * (0.7 * clamp((v - 4) / 7) + 1.1 * skid * clamp(v / 6)), () => {
     const side = pm(fx) * 0.5 + outside * (1.2 + 2.6 * skid)
-    dust(fx, add(add(back(), f.up, 0.1), f.right, pm(fx) * 0.2 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.24 + 0.26 * fast + 0.22 * skid, 0.5 + 0.3 * fast + 0.25 * skid, 38 + 16 * fast)
+    // Not right at its foot: it would look as if one saw through the cheese.
+    dust(fx, add(add(add(back(), f.ahead, -0.7 * way), f.up, 0.1), f.right, pm(fx) * 0.25 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.26 + 0.28 * fast + 0.22 * skid, 0.8 + 0.2 * fast + 0.15 * skid, 42 + 14 * fast)
   })
   owe('bits', floor.bits * (0.42 * fast + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)
@@ -179,6 +183,19 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   tread(fx, s, r, f, skid)
 }
 
+/** Ticks from one point of his way through the water to the next, and points it keeps. */
+const SWUM = { every: 11, most: 16 }
+/** The way he swims, for the foam behind him (draw/foam.ts). The newest point goes along with him. */
+function swims(fx: Fx, s: State, r: Wheel): void {
+  const on = !s.fall && !s.held && r.wet > 0.3, { wake } = fx
+  const much = on ? clamp(Math.abs(r.v) / 4, 0, 1) * (s.carry?.swims ? 1.15 : 0.75) : 0
+  if (!much && !wake.at(-1)?.much) return
+  const at: V3 = r.at, before = wake.at(-2)
+  if (before && s.tick - before.tick < SWUM.every && wake.length > 1) wake[wake.length - 1] = { tick: s.tick, at, much }
+  else wake.push({ tick: s.tick, at, much })
+  if (wake.length > SWUM.most) wake.shift()
+}
+
 /** From so many m/s on the cheese gets warm, and this much faster it runs; so many m/s sooner when one good move has come after another. */
 const WARM = { from: 10, over: 2.5, flow: 1.6 }
 /** Leaning it stands on one edge of itself: how far to the right of `at` that is, as it is drawn. */
@@ -194,7 +211,7 @@ function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: numb
   if (far >= STEP) {
     const cut = far > 1.6 || !last
     // It begins and ends in a point.
-    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut, torn: f.floor.bit === 'blade' ? 1 : 0 })
   }
   fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
   for (; fx.owes.drops >= 1; fx.owes.drops--) {
