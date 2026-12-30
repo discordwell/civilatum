@@ -25,7 +25,7 @@ export function drawSeven(s: Sink, f: Frame, k = SIZE) {
   blank(s, sized(f, k))
   for (const a of [0, Math.PI]) {
     const g = within(f, turned([0, 0, 0], a))
-    const band = within(g, turned([0.36 * k, 0.665 * k, 0], Math.PI / 2, -0.27))
+    const band = within(g, turned([0.33 * k, 0.665 * k, 0], Math.PI / 2, -0.27))
     write(s, band, '7', { high: 0.27 * k, colour: INK, middle: true, fat: 0.95 })
     // The strip lies over the edge of its foot.
     const strip = within(g, turned([0.541 * k, 0.09 * k, 0], Math.PI / 2, 0, 0.02))
