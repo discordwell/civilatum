@@ -21,9 +21,9 @@ function run(game: Game<Rules>, s: State, ticks: number, keys: Input = {}): void
     game.step(r, s, w, keys)
   }
 }
-/** On the ring road below the plate, his face to the mountain. */
+/** On the ring road, his face to the mountain. */
 function onTheRing(game: Game<Rules>): State {
-  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-6, 6, 168], yaw: Math.PI / 2 } })
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-60, 6, 158], yaw: 1.2 } })
   s.game = game.begin(s, w, 0)
   run(game, s, 240)
   // He has been about for a while.

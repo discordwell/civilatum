@@ -61,6 +61,8 @@ function nearDrop(s: State, w: World): boolean {
     return !g || g.y < at[1] - 2.2 || g.y < 0.2
   })
 }
+/** Nothing solid is between him and an eye there, and it has room: a folder it is in the middle of is all one sees. */
+export const seesHim = (w: World, him: V3, eye: V3): boolean => !w.solid.ray(him, eye, false, true) && !w.solid.touch(eye, 1.4).length
 /** Nothing solid is over him, nor between him and the eye that looks past him to the mountain: now, and wherever he will be while the window is there. On the ring road one knows
  * where that is; elsewhere he goes straight on for some seconds. */
 function open_(s: State, w: World): boolean {
@@ -69,7 +71,7 @@ function open_(s: State, w: World): boolean {
     const p = ring ? along(on.s + way * v * t, on.side) : { x: x + Math.cos(yaw) * v * t, z: z - Math.sin(yaw) * v * t, yaw }
     const looks = ring && way < 0 ? p.yaw + Math.PI : p.yaw, foot = t ? w.solid.under(p.x, y + 6, p.z)?.y ?? y : y, from: V3 = [p.x, foot + 2.5, p.z]
     const a = looks + clamp(wrap(Math.atan2(p.z, -p.x) - looks), -1.12, 1.12)
-    return [[0, 0, 14], [0, 13, 3.1], [0.25, 13, 3.1], [-0.25, 13, 3.1]].every(([by, far, up]) => !w.solid.ray(from, [p.x - Math.cos(a + by!) * far!, from[1] + up!, p.z + Math.sin(a + by!) * far!], false, true))
+    return [[0, 0, 14], [0, 13, 3.1], [0.25, 13, 3.1], [-0.25, 13, 3.1]].every(([by, far, up]) => seesHim(w, from, [p.x - Math.cos(a + by!) * far!, from[1] + up!, p.z + Math.sin(a + by!) * far!]))
   })
 }
 /** How far to his left the mountain is, in radians. */

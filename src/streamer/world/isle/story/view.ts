@@ -6,7 +6,7 @@ import { STUFF, type Eye, type Hung, type Shot, type State, type World } from '.
 import { menu, ROWS, rowAt } from './menu'
 import { looksPast, sideOf, standsAt, turned, type Stands, type Turn } from './place'
 import { handAt, menuAt, paneAt, SCRIPTS, type Key, type Script } from './script'
-import { storyOf, type Show } from './story'
+import { seesHim, storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
 
 // The window and the arrow, as they are seen from the eye: place.ts says where in the picture, script.ts what happens.
@@ -76,9 +76,9 @@ function handOf(scene: Scene, s: State, eye: Eye): Hand | null {
   if (to.at === 'home' && u > 0.995) return null
   const a = from ? goal(from, scene) : { p: scene.show.from, far: true }, b = goal(to, scene)
   const tip = mix3(a.p, b.p, u), size = lerp(a.far ? 1 : large, b.far ? 1 : large, u)
-  // Turned to whoever looks, about its middle: then its point is on him.
+  // Turned to whoever looks, about its middle: then its point is on him. And a little lower, or its tail would lie on his name.
   const z = unit(sub(eye.at, tip)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
-  const mid = add(add(tip, x, BODY[0] * size), y, BODY[1] * size)
+  const mid = add(add(tip, x, BODY[0] * size), y, (BODY[1] - (to.at === 'name' ? 0.9 * looks : 0)) * size)
   const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.4, s.ride.at[2]]
   const ray = unit(sub(him, eye.at)), far = dot(sub(mid, eye.at), z) / (dot(ray, z) || -1e-3)
   const there = sub(add(eye.at, ray, far), mid)
@@ -111,7 +111,7 @@ export function drawStory(sink: Sink, s: State, shot: Shot): void {
     if (open <= 0.01) return
     // It unfolds from a line, and folds back into one.
     const o = on(scene, (p.du ?? 0) * high, (p.dv ?? 0) * high, n * high * 0.09)
-    window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed, thick: n > 0 })
+    window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed, thick: script.panes.some((q, i) => i < n && paneAt(q, t).open > 0.01) })
   })
   const list = menuAt(script, t)
   if (list.open > 0.01) menu(sink, { ...f, o: on(scene, MENU[0] * high, MENU[1] * high, high * 0.03) }, high, list.open, list.on)
@@ -160,7 +160,7 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   g.tick = s.tick
   if (show && g.since !== show.since) {
     g.since = show.since
-    g.side = sideOf(s, own, shape)
+    g.side = sideOf(own)
   }
   const t = show ? (s.tick - show.since) / 60 : 99
   const wants = show && !s.fall && !s.held && !s.rail && t < SCRIPTS[show.how].long - 0.9 ? turned(s, own, shape, g.side) : { round: 0, up: 0, past: 0 }
@@ -171,7 +171,7 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   const at = own.on ?? s.ride.at, past = looksPast(own, g.past)
   // Not behind anything, now and in a moment: there it goes only part of the way.
   const { yaw } = s.ride, go = s.fall || s.rail ? 0 : s.ride.v * SOON, by: V3 = [Math.cos(yaw) * go, 0.6, -Math.sin(yaw) * go]
-  const sees = (part: number): boolean => { const to = round(past, at, g.round * part, g.up).at; return !w.solid.ray([at[0], at[1] + 0.6, at[2]], to, false, true) && !w.solid.ray(add(at, by), add(to, [by[0], 0, by[2]]), false, true) }
+  const sees = (part: number): boolean => { const to = round(past, at, g.round * part, g.up).at; return seesHim(w, [at[0], at[1] + 0.6, at[2]], to) && seesHim(w, add(at, by), add(to, [by[0], 0, by[2]])) }
   const free = [1, 0.6, 0.25].find((part) => part < 0.5 || sees(part))!
   g.free += (free - g.free) * (1 - Math.exp(-dt * (free < g.free ? 5 : 1.6)))
   return round(past, at, g.round * g.free, g.up)

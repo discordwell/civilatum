@@ -1,6 +1,7 @@
 import { add, clamp, cross, dot, smooth, sub, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { viewOf, type View } from '../../draw/eye'
 import { towerHigh } from '../../ride/hats'
+import { topOf } from '../tower'
 import { wrap } from '../../ride/tuning'
 import type { Eye, State } from '../../types'
 
@@ -18,8 +19,8 @@ export const ARROW = 0.31
 const BEHIND = 2.8
 /** The mountain's own half width. */
 const FOOT = 88
-/** From his feet to the crown of his helmet; how far his hats reach to either side, and for each metre of them how much farther they lean. */
-const CROWN = 2.5, BRIM = 1.35, LEANS = 0.12
+/** From his feet to the crown of his helmet, and how far his hats reach to either side. */
+const CROWN = 2.5, BRIM = 1.5
 
 /** How far to the left of where the eye looks that is. */
 const leftOf = ({ at, aim }: Eye, yaw: number): number => wrap(yaw - Math.atan2(at[2] - aim[2], aim[0] - at[0]))
@@ -40,9 +41,11 @@ function roomOf(s: State, eye: Eye, v: View, side: 1 | -1): Room {
   const [x, y, z] = sub(s.fall?.him.at ?? s.ride.at, eye.at), high = (2 * WIDE) / SHAPE
   const tall = s.fall ? 0 : towerHigh(s), [at] = seen(v, [x, y + CROWN, z]), [, top] = seen(v, [x, y + CROWN + tall, z])
   const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, [, low] = seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])
-  // Up to the last line that is written in it.
-  const blocked = smooth((top - low - (0.12 * high) / v.high) / ((0.2 * high) / v.high)), brim = (BRIM + LEANS * tall) / (Math.max(1, dot([x, y, z], v.ahead)) * v.wide)
-  const edge = clamp(at + side * brim, -0.7, 0.7), mix = (a: number, b: number): number => a + (b - a) * blocked
+  // Up to the last line that is written in it, and he bobs.
+  const blocked = smooth((top - low - (0.04 * high) / v.high) / ((0.16 * high) / v.high)), brim = BRIM / (Math.max(1, dot([x, y, z], v.ahead)) * v.wide)
+  // A tall tower leans, and the window makes room for that too.
+  const leans = tall > 1 ? clamp(side * (seen(v, sub(topOf(s).o, eye.at))[0] - at), 0, 0.4) : 0
+  const edge = clamp(at + side * (brim + leans), -0.7, 0.7), mix = (a: number, b: number): number => a + (b - a) * blocked
   return side > 0 ? { left: mix(-PAGE.side, edge), right: PAGE.side, blocked } : { left: -PAGE.side, right: mix(PAGE.side, edge), blocked }
 }
 
@@ -85,7 +88,7 @@ function frame(yaw: number, mid: number): Frame {
 }
 
 /** The side of his hats on which it stands: to their right, but not with the mountain far to the left. */
-export const sideOf = (s: State, own: Eye, shape: number): 1 | -1 => (offOf(own) > 0.3 && roomOf(s, own, viewOf(own, shape), 1).blocked > 0.3 ? -1 : 1)
+export const sideOf = (own: Eye): 1 | -1 => (offOf(own) > 0.3 ? -1 : 1)
 
 export interface Stands { f: Frame; wide: number; high: number; /** Metres to it. */ far: number }
 export function standsAt(s: State, eye: Eye, shape: number, side: 1 | -1): Stands {
@@ -98,7 +101,7 @@ export function standsAt(s: State, eye: Eye, shape: number, side: 1 | -1): Stand
 /** How far round him the eye has to go for it, to his right, how far up it has to look, and how far to the left past him: so that he makes room for it, where it stands to the left of his hats. */
 export interface Turn { round: number; up: number; past: number }
 /** Not over his left shoulder and not over his right one: he has to see where he goes. */
-const MOST = 1.12, PAST = 0.24
+const MOST = 1.12, PAST = 0.34
 export function turned(s: State, own: Eye, shape: number, side: 1 | -1): Turn {
   const first = viewOf(own, shape), past = side < 0 ? PAST * roomOf(s, own, first, side).blocked : 0
   const eye = looksPast(own, past), v = past ? viewOf(eye, shape) : first, room = roomOf(s, eye, v, side), off = offOf(eye), by = slides(own, 0.12)
