@@ -1,7 +1,7 @@
 import { add, mul, type V3 } from '../../../deadwatch/ending/mesh'
 import { towerOf } from '../../isle/tower'
 import { lastSaid, say } from '../../ride/moments'
-import type { Carry, Shot, Sink, State, Top, World } from '../../types'
+import type { Carry, Shot, Sink, State, World } from '../../types'
 import { anvil, box, jack, propeller, windsock } from './air'
 import { disco, goggles, lamp } from './light'
 import { duck, fish } from './sea'
@@ -53,8 +53,6 @@ export function choose(s: State, hat: string): boolean {
   const i = s.hats.indexOf(hat)
   if (i < 0 || i === s.hats.length - 1) return false
   for (const row of [s.hats, s.sway, s.swayV] as unknown[][]) row.push(...row.splice(i, 1))
-  // It is new up there, whichever it was.
-  if (s.top) s.top = { ...s.top, id: '' }
   return true
 }
 
@@ -81,4 +79,3 @@ export function drawTop(sink: Sink, s: State, shot: Shot): void {
     if (u > 0) ring(sink, add(top.o, top.y, u * 1.2 - 0.1), 0.62 + 0.25 * k, 0.06 * k, mul([4.6, 3.8, 1.4] as V3, k), 26)
   }
 }
-export const justWorks = (s: State): Top | null => (s.top && lastSaid(s, 'works')?.tick === s.tick ? s.top : null)

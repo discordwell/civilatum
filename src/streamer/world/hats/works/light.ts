@@ -3,7 +3,7 @@ import { hop } from '../../isle/pocket/hop'
 import { bottom, ways } from '../../isle/pocket/kind'
 import { say } from '../../ride/moments'
 import { DT, G } from '../../ride/tuning'
-import { STUFF, type Actor, type RGB, type Sink, type State, type Wheel, type World } from '../../types'
+import { STUFF, type Actor, type RGB, type Sink, type Wheel, type World } from '../../types'
 import { eases, type Work } from './work'
 
 // Three that shine.
@@ -35,13 +35,15 @@ export const lamp: Work = {
     }
   },
 }
-/** Its light over the ground, all round him. Somebody has to stand on the map for it (Actor.shines). */
+/** The light of what he carries over the ground: the lamp's all round him. Somebody has to stand on the map for it (Actor.shines). */
 export const lampLight: Actor<0> = {
   id: 'hats.lamp', at: [0, 0, 0], wakes: 1e9, seen: 1, begin: () => 0, step() {}, draw() {},
-  shines: (_me, s) => (s.top?.id === 'lamp' && s.top.on > 0.3 && s.ride.kind === 'wheel' ? [0, 2.1, 4.2].map((a) => {
+  shines: (_me, s) => [...(s.top?.id === 'lamp' && s.top.on > 0.3 && s.ride.kind === 'wheel' ? [0, 2.1, 4.2].map((a) => {
     const yaw = s.ride.yaw + a
     return { at: add(s.ride.at, [0, 4.4, 0]), way: [Math.cos(yaw), -Math.sin(yaw)] as const, reach: a ? 13 : 30 }
   }) : []),
+  // And a rocket over the ground behind him, as long as it burns.
+  ...(s.gifts?.bangs ?? []).filter((b) => b.way && s.tick - b.tick < 14).slice(-1).map((b) => ({ at: add(b.at, [0, 1, 0]), way: [b.way![0], b.way![2]] as const, reach: 16 }))],
 }
 
 /** Where the ground is under a point near him. */
@@ -126,4 +128,3 @@ function blot(s: Sink, o: V3, r: number, c: RGB, n = 12): void {
   const p = (i: number): V3 => [o[0] + Math.cos((i / n) * 6.2832) * r, o[1], o[2] + Math.sin((i / n) * 6.2832) * r]
   for (let i = 0; i < n; i++) s.quad(o, p(i + 1), p(i), o, [0, 1, 0], c, STUFF.glow)
 }
-export const lampOn = (s: State): boolean => s.top?.id === 'lamp'

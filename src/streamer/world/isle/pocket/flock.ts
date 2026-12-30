@@ -41,13 +41,15 @@ export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
 }
 
 /** Where he belongs now: null as long as he who leads them has not gone that far. */
-function placeOf(f: Flock, i: number, w: World, row: Row): number[] | null {
+function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[] | null {
   const [behind, aside] = row[i]!
   const k = Math.max(1, f.path.length - 1 - Math.round(behind / POINT))
   const [a, b] = [f.path[k - 1], f.path[k]]
   if (!a || !b) return null
   const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) || 1
   const flies = b[1]! - (w.solid.under(b[0]!, b[1]! + 0.5, b[2]!)?.y ?? -Infinity) > 0.5
+  // He came by here in the air. Where he has long been down again, or lies somewhere, nobody hangs up there and waits for him.
+  if (flies && tick - b[3]! > 100) return [b[0]!, w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]!, b[2]!]
   if (flies) return [b[0]! - ((b[2]! - a[2]!) / l) * aside, b[1]!, b[2]! + ((b[0]! - a[0]!) / l) * aside]
   // Beside the road or a plank there may be nothing, or a wall: then nearer to the middle.
   for (const u of [1, 0.55]) {
@@ -68,14 +70,14 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   if (!last || Math.hypot(last[0]! - him[0], last[1]! - y, last[2]! - him[2]) > POINT) {
     // Put somewhere else, they have lost him.
     if (last && Math.hypot(last[0]! - him[0], last[2]! - him[2]) > 12) f.path = []
-    f.path.push([him[0], y, him[2]].map((v) => Math.round(v * 100) / 100))
+    f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
   const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck'
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
-    const to = d.leaves || age < 26 ? null : placeOf(f, i, w, ROWS[kin])
+    const to = d.leaves || age < 26 ? null : placeOf(f, i, w, ROWS[kin], s.tick)
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
