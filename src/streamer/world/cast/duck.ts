@@ -5,7 +5,7 @@ import { blink, breath, regard, squashed, type Live } from './craft/alive'
 import { show, type Mien } from './craft/figure'
 import { DUCK } from './figures/duck'
 import { bubble as blown } from './figures/seaside'
-import { cap, foam, helmet, shades, specs } from './figures/gear'
+import { cap, foam, helmet, pencil, shades, specs } from './figures/gear'
 
 export interface Bird extends View, Gaze {
   wave?: number
@@ -55,6 +55,7 @@ export function duck(s: Sink, f: Frame, p: Bird = {}) {
     { shut: Math.max(sleep, own.shut ?? 0, live ? blink(live.now, live.seed) : 0), gaze: own.gaze ?? sees?.gaze, brow: own.brow ?? BROWS[style], seed: live?.seed ?? style, ...p.mien })
   const { slide = 0, bubble = 0 } = own
   GEAR[style]?.(s, style === 2 && sleep ? at(head, [0, -sleep * 0.173, 0], sleep * Math.PI, 0, -sleep * 0.246) : slide ? at(head, [0.17 * slide, -0.33 * slide, 0], 0, 0, -0.1 * slide) : head)
+  if (style === 4) pencil(s, head)
   const bill = at(head, [1.13, -0.09, 0])
   if (bubble) blown(s, sized(at(bill, [0.02 + 0.3 * bubble, 0.02, 0]), 0.31 * bubble))
   return { head, crown: at(head, [0, height, 0]), bill }

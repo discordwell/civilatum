@@ -84,16 +84,22 @@ const SHADES = figure({
 const RIM = 0.235
 /** And one through which he reads the rules. */
 const SPECS = figure({
-  id: 'specs', cell: 0.05, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { wire: 0x9a6b2f, cord: 0x2a9d8f, wood: 0xffc53d, lead: 0x2b2438, rubber: 0xff8fa3 },
+  id: 'specs', cell: 0.05, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { wire: 0x9a6b2f, cord: 0x2a9d8f },
   skins: [
-    // On a cord, so that he does not lose them; and a pencil behind where his ear would be.
+    // On a cord, so that he does not lose them.
     { stuff: 'yarn', paint: 'cord', bone: 'head', line: { path: (t) => { const a = Math.PI * (0.56 + 0.88 * t); return [0.7 * Math.cos(a) * (1 + 0.1 * Math.sin(t * Math.PI)), 0.02 - 0.2 * Math.sin(t * Math.PI), 0.7 * Math.sin(a)] }, r: 0.024, steps: 30, sides: 7 } },
-    { stuff: 'hard', paint: 'wood', bone: 'head', line: { path: (t) => [0.32 - 0.98 * t, 0.2 + 0.24 * t, -0.71 - 0.02 * Math.sin(t * 3)], r: 0.05, steps: 3, sides: 6 } },
-    { stuff: 'hard', paint: 'lead', bone: 'head', line: { path: (t) => [0.32 + 0.13 * t, 0.2 - 0.032 * t, -0.71], r: (t) => 0.05 * (1 - t) + 0.004, steps: 3, sides: 8 } },
-    { stuff: 'rubber', paint: 'rubber', bone: 'head', cell: 0.6, lumps: [{ at: [-0.69, 0.447, -0.713], r: 0.056 }] },
     { stuff: 'wire', paint: 'wire', bone: 'head', pair: true, line: { path: (t) => { const a = t * Math.PI * 2, x = Math.cos(a) * RIM; return [0.62 - x * 0.56, 0.11 + Math.sin(a) * RIM, 0.37 + x * 0.82] }, r: 0.024, steps: 36, closed: true } },
     { stuff: 'wire', paint: 'wire', bone: 'head', line: { path: (t) => [0.752, 0.13 + 0.05 * Math.sin(t * Math.PI), (t - 0.5) * 0.36], r: 0.022, steps: 8 } },
     { stuff: 'wire', paint: 'wire', bone: 'head', pair: true, line: { path: (t) => [0.49 - t * 0.68, 0.15 - 0.16 * t * t * t, 0.565 + 0.11 * Math.sin(t * 1.8)], r: 0.02, steps: 10 } },
+  ],
+})
+/** Behind where his ear would be. */
+const PENCIL = figure({
+  id: 'pencil', cell: 0.05, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { wood: 0xffc53d, lead: 0x2b2438, rubber: 0xff8fa3 },
+  skins: [
+    { stuff: 'hard', paint: 'wood', bone: 'head', line: { path: (t) => [0.32 - 0.98 * t, 0.2 + 0.24 * t, -0.6], r: 0.05, steps: 3, sides: 6 } },
+    { stuff: 'hard', paint: 'lead', bone: 'head', line: { path: (t) => [0.32 + 0.13 * t, 0.2 - 0.032 * t, -0.6], r: (t) => 0.05 * (1 - t) + 0.004, steps: 3, sides: 8 } },
+    { stuff: 'rubber', paint: 'rubber', bone: 'head', bead: { at: [-0.68, 0.445, -0.6], r: 0.056, out: [-1, 0.2, 0] } },
   ],
 })
 /** The judge who likes everything: a cone of paper from somebody's birthday. */
@@ -117,5 +123,5 @@ const BOW = figure({
 })
 
 const wears = (it: Figure<'head'>) => (s: Sink, head: Frame): void => show(s, it, { head })
-export const cap = wears(CAP), helmet = wears(HELMET), foam = wears(FOAM), shades = wears(SHADES), specs = wears(SPECS), party = wears(PARTY)
+export const cap = wears(CAP), helmet = wears(HELMET), foam = wears(FOAM), shades = wears(SHADES), specs = wears(SPECS), pencil = wears(PENCIL), party = wears(PARTY)
 export const bow = (s: Sink, f: Frame, ribbon?: number): void => show(s, BOW, { bow: f }, { paints: [ribbon === undefined ? undefined : hex(ribbon)] })
