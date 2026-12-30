@@ -8,7 +8,7 @@ import { STUFF, type Shot } from '../../types'
 /** Metres from its point to the end of its tail. */
 export const TALL = 7
 const UNIT = TALL / 19.2
-const SHAPE: readonly P2[] = ([[0, 0], [0, -16.6], [3.9, -12.9], [6.6, -19.2], [9.3, -18.1], [6.7, -11.95], [12, -11.95]] as const).map(([x, y]) => [x * UNIT, y * UNIT] as const)
+export const SHAPE: readonly P2[] = ([[0, 0], [0, -16.6], [3.9, -12.9], [6.6, -19.2], [9.3, -18.1], [6.7, -11.95], [12, -11.95]] as const).map(([x, y]) => [x * UNIT, y * UNIT] as const)
 const paper: RGB = [1, 1, 1], line: RGB = hex(0x15131f), dark: RGB = hex(0x1f1d2c)
 
 /** How far it has turned over its point: 0 as on a desk, DOWN on its point. */
