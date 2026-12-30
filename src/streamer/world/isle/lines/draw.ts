@@ -120,7 +120,7 @@ function ghost(me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {
   const ride: Wheel = { ...st.ride, at: was.at, yaw: was.yaw, v: 5, side: 0, vy: 0, turn: was.gone, lean: was.lies ? 1.25 : was.lean, leanV: 0, up: [0, 1, 0], air: 0, crouch: 0, danger: 0, shift: 0, wet: 0, lip: 0, trouble: 0, wait: null, ring: undefined }
   // On a sheet of his own: what hangs loose on him swings by where he was a tick ago, and these are two.
   sheet.clear()
-  hero(sheet, { ...st, ride, fall: null, rail: null, act: null, acting: undefined, hats: [], sway: [], swayV: [], rider: null, load: null, foot: null, held: null, input: { drive: 1, lean: 0, jump: false, squeak: false } }, w, shot)
+  hero(sheet, { ...st, ride, fall: null, rail: null, act: null, acting: undefined, hats: [], sway: [], swayV: [], rider: null, load: null, gifts: undefined, foot: null, held: null, input: { drive: 1, lean: 0, jump: false, squeak: false } }, w, shot)
   // The nearer he himself is to it the smaller it gets: it never stands before him.
   const small = Math.min(1, (him - 0.7) / 1.6)
   const d = sheet.data
