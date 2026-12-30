@@ -271,7 +271,7 @@ void main(){
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
     if(well.w>0.){
       c*=1.-.12*well.w*(1.-exp(-min(far,40.)*.03));
-      c+=well.w*glow*k.g*(.1+.16*facing*facing+.3*pow(facing,6.));
+      c+=well.w*glow*k.g*(.016+.045*facing*facing+.2*pow(facing,6.));
     }else{
       c+=film.z*glow*thick*k.g*k.g*(.007+.17*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
       c*=1.-film.z*.07*thick*(1.-k.g);

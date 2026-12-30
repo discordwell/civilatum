@@ -80,6 +80,18 @@ export function lining(m: Sink, c: Course, x: number) {
     m.room(6)
     for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
   }
+  // And up there it lies back to the foot of the next turn, or over the middle of it all: from above nobody looks into the Heap.
+  const deep = above(c.shape, x) < 236 ? 5.2 : 9
+  const lies_ = (u: number, k: number): V3 => {
+    const edge = at(u, high), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * deep) / r
+    return [edge[0] * way, edge[1] + (far || !k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
+  }
+  for (let i = 0; i < across; i++) for (let k = 0; k < 3; k++) {
+    const [a, b] = [x + (i / across) * 1.02, x + ((i + 1) / across) * 1.02]
+    const [p, q, r, t] = [lies_(a, k), lies_(b, k), lies_(b, k + 1), lies_(a, k + 1)]
+    const n = unit(cross(sub(q, p), sub(t, p)))
+    m.quad(p, q, r, t, n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, bag[(k + i) % 3], STUFF.glass)
+  }
 }
 
 export function flank(m: Sink, c: Course, x: number, id: SectionId) {

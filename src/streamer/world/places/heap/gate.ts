@@ -126,8 +126,8 @@ const IN: Track = (() => {
   const plate = [-5, -4, -3, -2, -1, 0].map((x): V3 => { const [px, py, pz] = point(c, x, 0); return [px, py + CLIMB, pz] })
   return trackOf({ id: 'heap.in', points: [...RAMP.slice(near), ...plate] })
 })()
-/** How far the climb has the picture already, 0 to 1. */
-export const turnedIn = (me: Gate): number => (me.climb ? 1 : me.glide ? smooth(me.glide.d / (IN.long * 0.82)) : 0)
+/** How far the climb has the picture already, 0 to 1: the eye has to be through the ring itself first. */
+export const turnedIn = (me: Gate): number => (me.climb ? 1 : me.glide ? smooth((me.glide.d - 6) / (IN.long * 0.92 - 6)) : 0)
 
 /** One tick on the way in or out. */
 function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {

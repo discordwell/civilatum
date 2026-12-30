@@ -1,4 +1,5 @@
-import { dice } from '../../deadwatch/ending/mesh'
+import { atIn, dice, hex, type Sink } from '../../deadwatch/ending/mesh'
+import { STUFF } from '../../world/types'
 import { missed } from '../arcs'
 import { courseOf } from '../course'
 import { ease } from '../math'
@@ -6,8 +7,8 @@ import { stand } from '../model'
 import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
 import { Distant } from '../props/kit'
 import { at } from '../toys'
-import type { Shot, State } from '../types'
-import { lying, profile, slab, streak, type Part } from './draw'
+import type { Course, Shot, State } from '../types'
+import { lying, profile, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
 const bags: Float32Array[] = []
@@ -20,17 +21,29 @@ export const passed = ({ fall: f }: State, { aim }: Shot) =>
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 
+/** A blade of grass a hand wide and up to his knee, bent over the edge, and many of them. */
+function turf(m: Sink, c: Course, a: number, b: number, z: number, wide: number, seed: number) {
+  for (let j = 0; j < 26; j++) {
+    const [u, v, w] = [dice(seed * 3 + j), dice(seed * 5 + j + 7), dice(seed + j * 3 + 1)]
+    const f = at(lying(c, a + (b - a) * u, 0, z + (v - 0.5) * 2.1 * wide), [0, 0, 0], w * 6.3)
+    const [high, fat, bow] = [0.16 + 0.24 * w * w, 0.035 + 0.02 * v, 0.1 * (u - 0.2)]
+    const p = (x: number, y: number, d = 0) => atIn(f, [x, y, d])
+    m.quad(p(-fat, 0), p(fat, 0), p(fat * 0.8, high * 0.6, bow * 0.5), p(-fat * 0.8, high * 0.6, bow * 0.5), f.y, blade[j % 4], STUFF.leaves)
+    m.quad(p(-fat * 0.8, high * 0.6, bow * 0.5), p(fat * 0.8, high * 0.6, bow * 0.5), p(0, high, bow * 1.4), p(0, high, bow * 1.4), f.y, blade[(j + 1) % 4], STUFF.leaves)
+  }
+}
+const blade = [0x7fb63f, 0x98c850, 0x68a13c, 0xb4d65e].map((h) => hex(h))
+
 export const family: Part = {
   id: 'family',
   way(m, c, a, b, i) {
     if (a >= 205) return
-    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, 0xf2c88b, 0xb46a44)
+    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, i % 3 ? 0xe9bd80 : 0xe2b478, 0xa8613f, STUFF.dirt)
     for (const side of [-1, 1]) {
       const z = side * 2.04
       const k = 0.18 + dice(i + side) * 0.16
-      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x90c84f : 0xa8d45d, 0x548451)
-      streak(m, c, a, side * (0.35 + dice(i + 31)), 0.61, 0.084, 0xd79b66)
-      if (i % 3) streak(m, c, a, z, 0.7, 0.08, 0xd8eb76, 0.03)
+      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x7cb444 : 0x8fc04e, 0x4c7a48, STUFF.leaves)
+      if (!(m instanceof Distant)) turf(m, c, a, b, z, k, i + side * 50)
     }
   },
   things: {

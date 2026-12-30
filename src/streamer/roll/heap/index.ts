@@ -4,6 +4,7 @@ import { COURSES, gapAt, sectionAt } from '../course'
 import { stand } from '../model'
 import { Distant } from '../props/kit'
 import { create } from '../state'
+import { STUFF } from '../../world/types'
 import type { Course, Look, SectionId, Shot, State, ThingKind } from '../types'
 import { lying, type Draw, type Part } from './draw'
 import { family } from './family'
@@ -36,6 +37,11 @@ function visible({ vp }: Shot, [x, y, z]: V3, [w, h, d]: V3) {
   return true
 }
 
+/** Flat paint takes no light. In the shade it would shine, so it is paper: all but the chalk, the eyes of the cloud, and what is lit. */
+const SHINES: readonly ThingKind[] = ['chalk', 'cloud', 'button']
+function dull(m: Sink, first: number) {
+  for (let i = first + 9; i < m.n; i += FLOATS) if (m.data[i] === STUFF.flat) m.data[i] = STUFF.paper
+}
 const distant = ({ size, aim, eye }: Shot, [x, y, z]: V3) => size > DISTANT
   || (aim[0] - x) * eye[0] + (aim[1] - y) * eye[1] + (aim[2] - z) * eye[2] > size * MISTY
 
@@ -48,9 +54,10 @@ function* build(c: Course) {
   const moving: ((m: Sink, over: Sink, s: State, look: Look, shot: Shot) => void)[] = []
   let m = mesh, again = 0
   const blank = create({ course: c.id })
-  const cut = (make: () => void) => {
+  const cut = (make: () => void, shines = false) => {
     const from = m.n / FLOATS
     make()
+    if (!shines) dull(m, from * FLOATS)
     const run: Run = [from, m.n / FLOATS]
     // The second time round it is the same pieces in the same order, only coarser.
     if (m === far) {
@@ -108,7 +115,7 @@ function* build(c: Course) {
       const x = t.x + t.long / 2
       const f = lying(c, x, 0, t.z)
       if (d.still) {
-        cut(() => d.draw(m, f, t, blank.things[n], blank, {}))
+        cut(() => d.draw(m, f, t, blank.things[n], blank, {}), SHINES.includes(t.kind))
         yield
         continue
       }
@@ -122,7 +129,9 @@ function* build(c: Course) {
         if (away(s, t.kind)) return
         const at = t.kind === 'suitcase' ? stand(c, t.x + l.x, 1 + l.y, l.z).o : center
         if (t.kind !== 'cube' && !l.vy && !visible(shot, at, half)) return
+        const first = into.n
         d.draw(into, f, t, l, s, look, distant(shot, center), shot.eye)
+        if (!SHINES.includes(t.kind)) dull(into, first)
         d.over?.(over, f, t, l, s)
       })
     }

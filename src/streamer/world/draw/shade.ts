@@ -190,6 +190,13 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
   float k=(.4*smoothstep(.84,.93,in_)+.6*smoothstep(.92,.985,in_))*(1.-smoothstep(7.,31.,r))+.12*exp(-r*r*.09);
   return c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
 }
+/** What the one lamp throws on it (Look.lamp). */
+vec3 lamped(vec3 c, vec3 p, vec3 n){
+  if(lampAt.w<=0.) return vec3(0.);
+  vec3 d=lampAt.xyz-p;
+  float r=max(length(d),.05), k=max(1.-r/lampAt.w,0.);
+  return c*lampHue.xyz*k*k*(.25+.75*max(dot(n,d/r)*.8+.2,0.))/(1.+r*r*.06);
+}
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);

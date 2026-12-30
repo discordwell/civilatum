@@ -362,7 +362,7 @@ void main(){
 #else
   lit*=underHim(P);
 #endif
-  lit+=lamplight(c,P,n);
+  lit+=lamplight(c,P,n)+lamped(c,P,n);
 #if !AS_OLD
   // Light that comes through a leaf, a flag, a flamingo.
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));

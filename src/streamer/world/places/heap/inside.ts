@@ -1,6 +1,6 @@
 import { FLOATS, smooth, type Sink } from '../../../deadwatch/ending/mesh'
 import { startAt } from '../../../roll/engine'
-import { hourAt } from '../../../roll/hours'
+import { hourAt, lampAt } from '../../../roll/hours'
 import { lens } from '../../../roll/lens'
 import { drawnBy } from '../../../roll/mouse'
 import { tread } from '../../../roll/heap/tread'
@@ -53,10 +53,11 @@ function seen(c: Climb, s: State, look: Look, w: number, h: number): { eye: Eye;
   const shot = see(c, w, h, mine)
   eyes.set(c, { see, shot, look: mine })
   const { at, aim, up: over, wide } = shot.lens!
+  const lamp = lampAt(c, !!s.lit)
   return {
     shot, mine,
     eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - shot.far, soft: 1.7 },
-    look: { weather: { ...look.weather, ...hourAt(c) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 } },
+    look: { weather: { ...look.weather, ...hourAt(c) }, lamp: lamp && { ...lamp, at: lift(lamp.at) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 } },
   }
 }
 

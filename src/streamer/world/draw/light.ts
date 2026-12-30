@@ -134,6 +134,8 @@ layout(std140) uniform Air {
   vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
+  vec4 lampAt;     // one lamp, and how far it reaches (0: none)
+  vec4 lampHue;    // the light it gives
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -146,7 +148,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const BEAMS = 16
+const BEAMS = 18
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -206,7 +208,9 @@ export function air(gl: GL): Air {
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
       put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
-      const { well } = look
+      const { well, lamp } = look
+      put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
+      put(17, lamp?.hue ?? [0, 0, 0], 0)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

@@ -732,6 +732,8 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** One lamp that is lit: where, in which colour (as light, 1 is bright), and how many metres it reaches. Written by places/heap, read by draw/. */
+  lamp?: { at: V3; hue: RGB; reach: number } | null
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
    * `much` 0 to 1. Written by places/heap, read by draw/. */
   well?: { wide: number; dark: number; light: number; much: number }

@@ -3,7 +3,7 @@ import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
-import { STUFF, type Site, type V3 } from '../../types'
+import type { Site, V3 } from '../../types'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.
@@ -34,8 +34,6 @@ function take(s: Sink, { data, from, to }: Run, least: number, o: V3): void {
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
-      // Flat paint is paper out here: it lies in the shade like everything else.
-      if (s.data[k + 9] === STUFF.flat) s.data[k + 9] = STUFF.paper
     }
     s.n += three
   }
