@@ -66,13 +66,13 @@ const three: Script = {
   ],
   panes: [{ opens: 0.56, shuts: 6.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: 0.14, dv: -0.13, by: 'OK' }, { opens: 1.2, shuts: 5.2, du: 0.28, dv: -0.26, by: 'OK' }], long: 7.1,
 }
-/** The line goes on where the window ends. It goes along with it, as far as that is. */
+/** The line goes on where the window ends. It follows it, out of the picture; after a while it comes back. */
 const end: Script = {
   keys: [
-    { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 2, at: 'end', long: 1.9 },
-    { t: 4.6, at: 'end', looks: 1, turns: 1.1 }, { t: 7.4, at: 'home', long: 0.5 },
+    { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'name', long: 0.3 }, { t: 1.7, at: 'end', long: 2.1 },
+    { t: 4.9, at: 'words', long: 0.35 }, { t: 5.5, at: 'words', looks: 1, turns: 1 }, { t: 8, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.68, shuts: 9.3 }], long: 9.9,
+  panes: [{ opens: 0.68, shuts: 9.6 }], long: 10.2,
 }
 export const SCRIPTS: Readonly<Record<How, Script>> = { first, twice, waits, cross, three, end }
 

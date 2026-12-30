@@ -26,6 +26,8 @@ export interface WindowLook {
   runs?: boolean
   /** Without the sign of a warning before the text. */
   plain?: boolean
+  /** Its sheet is of paper and not of glass: for one that stands before another. */
+  thick?: boolean
 }
 /** Where something is in a window, from its middle to the right and up, and half its sides. In metres. */
 export interface Part { u: number; v: number; a: number; b: number }
@@ -88,10 +90,11 @@ function warning(s: Sink, u: number, v: number, r: number): void {
   cutout(s, at(0.46), oblong(u, v - r * 0.52, r * 0.125, r * 0.125, r * 0.12, 3), { thick: 0.1, front: INK, edge: INK, stuff: screen, side: screen })
 }
 
+const GAP = 0.5
 /** The words in it: where they begin, how high they are, and how much room there is. */
 const PAGE = (look: WindowLook): { u: number; v: number; wide: number; first: number; more: number } => {
   const W = (look.wide / look.high) * H, u = -W / 2 + EDGE + (look.plain ? 1 : 4.3)
-  return { u, v: H / 2 - EDGE - BAR - 0.95, wide: W / 2 - EDGE - 0.9 - u, first: 1.18, more: 1.04 }
+  return { u, v: H / 2 - EDGE - BAR - 0.72, wide: W / 2 - EDGE - 0.9 - u, first: 1.18, more: 1.02 }
 }
 
 function made(look: WindowLook): Sink {
@@ -102,7 +105,7 @@ function made(look: WindowLook): Sink {
   const [low, high] = [-b + EDGE - 0.05, b - EDGE - BAR]
   const sheet = (v0: number, v1: number, w: number, tint: RGB, stuff: number): void =>
     s.quad([-a + EDGE - 0.05, v0, w], [a - EDGE + 0.05, v0, w], [a - EDGE + 0.05, v1, w], [-a + EDGE - 0.05, v1, w], [0, 0, 1], tint, stuff)
-  sheet(low, high, 0, glass, pane)
+  sheet(low, high, 0, glass, look.thick ? screen : pane)
   sheet(high, b - EDGE + 0.05, 0.06, yellow, screen)
   sheet(high - 0.17, high, 0.09, INK, screen)
   const label = { high: 0.95, wobble: 0.35, fat: 0.72, colour: INK, stuff: screen }
@@ -124,7 +127,7 @@ function made(look: WindowLook): Sink {
     const runs = look.runs && i === look.text.length - 1, size = i ? page.more : page.first
     const hand = { high: size, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, middle: false, seed: 3 + i, ...(runs ? null : { wide: page.wide, lines: i ? 2 : 1 }) }
     const done = write(s, on(page.u, v, 0.1), line, hand)
-    v -= done.h + 0.62
+    v -= done.h + GAP
   })
   return s
 }
@@ -135,7 +138,7 @@ function bar(s: Sink, f: Frame, a: number, b: number, c: RGB): void {
 
 const kept = new Map<string, Sink>()
 export function window(sink: Sink, f: Frame, look: WindowLook): void {
-  const key = JSON.stringify([look.title, look.text, look.buttons, (look.wide / look.high).toFixed(3), look.pressed, look.runs, look.plain])
+  const key = JSON.stringify([look.title, look.text, look.buttons, (look.wide / look.high).toFixed(3), look.pressed, look.runs, look.plain, look.thick])
   let part = kept.get(key)
   if (!part) {
     if (kept.size > 16) kept.clear()
@@ -148,7 +151,7 @@ export function window(sink: Sink, f: Frame, look: WindowLook): void {
 export function wordIn(look: WindowLook, line: number, word: string): Part {
   const k = look.high / H, page = PAGE(look)
   let v = page.v
-  for (let i = 0; i < line; i++) v -= measure(look.text[i]!, { high: i ? page.more : page.first, wide: page.wide, lines: i ? 2 : 1, middle: false }).h + 0.62
+  for (let i = 0; i < line; i++) v -= measure(look.text[i]!, { high: i ? page.more : page.first, wide: page.wide, lines: i ? 2 : 1, middle: false }).h + GAP
   const text = look.text[line]!, high = line ? page.more : page.first, from = text.indexOf(word)
   const before = from > 0 ? measure(text.slice(0, from), high).w : 0, wide = measure(word, high).w
   return { u: (page.u + before + wide / 2) * k, v: (v - high / 2) * k, a: (wide / 2) * k, b: (high / 2) * k }

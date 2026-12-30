@@ -68,7 +68,7 @@ function mood(me: Story): How {
 /** Metres from him at which the window is clear of whatever stands between it and him: the mountain's foot, or nearer. */
 function clear(s: State, w: World): number {
   const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
-  let most = Math.max(60, Math.min(170, d - 84))
+  let most = Math.max(50, Math.min(170, d - 106))
   for (const [side, up] of [[0, 0.16], [0.3, 0.12], [-0.3, 0.12], [0.36, 0.34], [-0.36, 0.34], [0, 0.36]] as const) {
     const to: V3 = [x + (ux - uz * side) * most, y + 5 + up * most, z + (uz + ux * side) * most]
     const hit = w.solid.ray([x, y + 5, z], to)

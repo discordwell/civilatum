@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
 import { typeInside } from './isle/machine'
-import { open, tells, type How } from './isle/story'
+import { open as opens, tells, type How } from './isle/story'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { ownOut } from './noise/own'
@@ -165,7 +165,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       state: () => run.current,
       cost: () => ({ ...lever.current?.cost(), built }),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
-      tell: (how?: How) => open(tells(run.current), run.current, world, how),
+      tell: (how?: How) => opens(tells(run.current), run.current, world, how),
       world,
     }
     Object.assign(window, { world: door })

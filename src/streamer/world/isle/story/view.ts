@@ -65,9 +65,9 @@ function goal(key: Key, panes: readonly Pane[], { f, look }: Stands, show: Show)
   if (key.at === 'heap') return at(0, -look.high * 0.12)
   if (key.at === 'aside') return at(look.wide * 0.52, 0)
   const parts = partsOf(look)
-  if (key.at === 'OK' || key.at === 'x') return at(parts[key.at]!.u + parts[key.at]!.a * 0.15, parts[key.at]!.v - parts[key.at]!.b * 0.1)
+  if (key.at === 'OK' || key.at === 'x') return at(parts[key.at]!.u + parts[key.at]!.a * 0.5, parts[key.at]!.v - parts[key.at]!.b * 0.25)
   // Beside the button, where nothing is written.
-  if (key.at === 'words') return at(parts.OK!.u - parts.OK!.a - look.high * 0.42, -look.high * 0.2)
+  if (key.at === 'words') return at(parts.OK!.u - parts.OK!.a - look.high * 0.42, -look.high * 0.29)
   const w = wordIn(look, 1, key.at === 'name' ? '"mouse"' : show.text)
   return key.at === 'name' ? at(w.u + w.a * 0.2, w.v - w.b * 1.35) : at(w.u + w.a + look.high * 0.03, w.v - w.b * 0.3)
 }
@@ -82,7 +82,7 @@ export function drawStory(me: Story, sink: Sink, s: State, shot: Shot): void {
     if (open <= 0.01) return
     // It unfolds from a line, and folds back into one.
     const o = inFrame(f, (p.du ?? 0) * look.high, (p.dv ?? 0) * look.high, n * look.high * 0.09)
-    window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed })
+    window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed, thick: n > 0 })
   })
   hand(sink, s, shot, me, show, stands, t)
 }
