@@ -93,12 +93,15 @@ function gets(r: Rules, s: State): void {
 const FAR = ['trail', 'rally', 'coast', 'flips', 'exit']
 /** What he has done says what hour it is: the first place, the second one, the chase, and then the way up into the next morning. */
 function ages(day: Day, r: Rules, s: State): void {
+  const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, away = s.place !== 'heap' && !climbOf(s)
+  // He has seen the sun rise from up there and is down again: it is another day.
+  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], from: undefined, won: arrow?.won ?? 0 })
   if (s.place && FAR.includes(s.place) && !day.been.includes(s.place)) day.been.push(s.place)
-  const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, n = day.been.length
-  let goal: number = r.won || r.end ? HOURS.next : arrow?.won ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
+  const n = day.been.length, late = day.now >= HOURS.next - 0.05 && away
+  let goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
   // The higher he is the later it is: at the top he is in the sunrise, whenever he set out.
   const up = climbOf(s) ? 1 : s.place === 'heap' && !s.fall ? clamp(((locate(s.ride.at, 12)?.d ?? 0) - 20) / (FLAG_AT - 40)) : 0
-  if (s.place !== 'heap' && !climbOf(s)) day.from = undefined
+  if (away) day.from = undefined
   else if (up) goal = Math.max(goal, (day.from ??= day.now) + (HOURS.next - 0.02 - day.from) * up)
   passes(day, goal)
   s.night = nightOf(s, day.now).night

@@ -3,8 +3,8 @@ import { clamp } from '../../../deadwatch/ending/mesh'
 // What the arrow does with the window, by the clock: where it is, whether it looks at him, when it presses; when a window opens and when it folds. A script is a list and nothing
 // moves by itself: whoever draws asks where everything is at `t` seconds, and whoever makes the rules says what is to be heard.
 
-/** Where it goes: from where it was at work, onto the mountain, beside the words, under his name, onto a button, beside the window, to the end of the last line. */
-export type Where = 'home' | 'heap' | 'words' | 'name' | 'OK' | 'x' | 'aside' | 'end'
+/** Where it goes: from where it was at work, onto the mountain, beside the words, under his name, onto a button, to the end of the last line. */
+export type Where = 'home' | 'heap' | 'words' | 'name' | 'OK' | 'x' | 'end'
 export interface Key {
   t: number
   at: Where

@@ -73,7 +73,6 @@ function goal(key: Key, panes: readonly Pane[], { f, look }: Stands, show: Show)
   const at = (u: number, v: number): { p: V3; far: boolean } => ({ p: inFrame(f, u + du, v + dv, look.high * 0.12 + n * look.high * 0.09), far: false })
   if (key.at === 'home') return { p: show.from, far: true }
   if (key.at === 'heap') return at(0, -look.high * 0.12)
-  if (key.at === 'aside') return at(look.wide * 0.52, 0)
   const parts = partsOf(look)
   if (key.at === 'OK' || key.at === 'x') return at(parts[key.at]!.u + parts[key.at]!.a * 0.5, parts[key.at]!.v - parts[key.at]!.b * 0.25)
   // Beside the button, where nothing is written.

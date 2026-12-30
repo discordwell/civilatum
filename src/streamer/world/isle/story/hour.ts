@@ -7,7 +7,7 @@ import type { Hour, State, Weather } from '../../types'
 /** What he has done has brought him so far. */
 export const HOURS = { morning: 0, noon: 0.25, afternoon: 0.45, red: 0.62, night: 0.8, dawn: 0.93, next: 1 } as const
 
-export interface Day { now: number; /** The places he has been to since the first morning, the one he began in first. */ been: string[]; /** The hour at which he set out up the mountain. */ from?: number }
+export interface Day { now: number; /** The places he has been to since the first morning, the one he began in first. */ been: string[]; /** The hour at which he set out up the mountain. */ from?: number; /** How often he had got away from the arrow before this day. */ won?: number }
 export const morning = (now = 0, been: readonly string[] = []): Day => ({ now, been: [...been] })
 /** So much of a day in a second: a minute from one hour to the next. */
 const RUNS = 0.2 / 60
