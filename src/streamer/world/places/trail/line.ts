@@ -10,7 +10,7 @@ import { HILL, TRACK } from './ground'
 import { OX } from './oxen'
 import { HATS, peg } from './pegs'
 import { gangway, gangwaySolid, roofOf, WAGON } from './river'
-import { logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
+import { JETTY, JETTY_WIDE, logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
 import { canvas } from './town'
 import { LIFT, pad, RIM, rim, TOWER, towerFrame, towerSolid, waterTower, works } from './watertower'
 
@@ -152,14 +152,13 @@ const EYES = {
 
 // ---- all of it
 
-const JETTY: readonly [V3, V3] = [[-222.4, 1.75, 77.4], [-222.4, 0.72, 62.2]]
 export const jetty = JETTY[0]
 function pier(s: Sink, solid = false): void {
   const [a, b] = JETTY, flat = Math.hypot(b[0] - a[0], b[2] - a[2]), long = Math.hypot(flat, b[1] - a[1])
   const f = turned(a, Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
-  if (solid) return gangwaySolid(s, f, long, 2.6)
-  gangway(s, f, long, 2.6)
-  for (const x of [5, 10, long - 0.4]) for (const z of sides) rod(s, WORLD, atIn(f, [x, 0.5, 1.15 * z]), atIn(f, [x, -3.4, 1.25 * z]), 0.15, oak, 6)
+  if (solid) return gangwaySolid(s, f, long, JETTY_WIDE)
+  gangway(s, f, long, JETTY_WIDE)
+  for (const x of [5, 10, long - 0.4]) for (const z of sides) rod(s, WORLD, atIn(f, [x, 0.5, 1.55 * z]), atIn(f, [x, -3.4, 1.65 * z]), 0.15, oak, 6)
 }
 const room = (f: Frame, half: V3): Room => ({ f, half })
 export function theLine(site: Site): void {
@@ -192,7 +191,7 @@ export function theLine(site: Site): void {
       ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, wide: 0.3, rind: (s) => roof(s, k), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
       { rooms: [room(at(hay, [0, 0.5, 0]), [HAY.half[0] + 0.3, 0.8, HAY.half[2] + 0.3])], wide: 0.42, rind: () => onTop(hay, [[-1.4, 0.1], [0, -0.1], [1.5, 0]], 0.02), on: () => [ROW.x - 6 * ROW.gap, top, ROW.z], eye: EYES.hay },
       { who: 'trail.herd', of: (i) => i > 0, wide: 0.24, rind: (s) => backs(s), on: () => [ROW.x, top, ROW.z], eye: EYES.backs },
-      { who: 'trail.logs', of: (i) => i === 3, wide: 0.42, rind: (s) => (riverOf(s) ? onTop(raftAt(riverOf(s)!), [[-3, 0.2], [0, -0.1], [3.1, 0]], RAFT.half[1] + 0.04) : null), on: (s) => (riverOf(s) ? logAt(riverOf(s)!, 0).f.o : null), eye: (s) => (s.ride.air > 24 ? EYES.backs(s) : EYES.logs(s)) },
+      { who: 'trail.logs', of: (i) => i === 3, again: true, wide: 0.42, rind: (s) => (riverOf(s) ? onTop(raftAt(riverOf(s)!), [[-3, 0.2], [0, -0.1], [3.1, 0]], RAFT.half[1] + 0.04) : null), on: (s) => (riverOf(s) ? logAt(riverOf(s)!, 0).f.o : null), eye: (s) => (s.ride.air > 24 ? EYES.backs(s) : EYES.logs(s)) },
       { who: 'trail.logs', of: (i) => i < 3, wide: 0.16, rind: (s) => (riverOf(s) ? LOGS.flatMap((l, i) => onTop(logAt(riverOf(s)!, i).f, [[-l.long + 0.3, 0], [l.long - 0.3, 0]], 0.07)) : null), on: (s) => next(s), eye: (s) => (s.rail ? EYES.lift(s) : EYES.logs(s)) },
       { rooms: [room(at(rim, [0, 0.6, 0]), [RIM + 0.3, 0.9, RIM + 0.3])], wide: 0.42, rind: () => onTop(rim, [[-2.6, 0], [-0.8, 0.1], [0.7, -0.1]], 0.01), eye: EYES.top },
     ],

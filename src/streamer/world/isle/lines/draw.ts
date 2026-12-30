@@ -1,8 +1,9 @@
-import { add, atIn, cross, FLOATS, hex, len, mix3, mul, smooth, sub, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, cross, FLOATS, hex, len, mix3, mul, Sink, smooth, stamp, sub, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { hero } from '../../hero'
-import type { Shot, Sink, State, Wheel, World } from '../../types'
+import { MARK, PAPER } from '../../hero/bones'
+import type { Shot, State, Wheel, World } from '../../types'
 import { onBeat } from './beat'
-import { playing } from './rules'
+import { open, playing } from './rules'
 import { seenAt, unpack } from './track'
 import type { LineDef, LineMe } from './types'
 
@@ -11,7 +12,7 @@ import type { LineDef, LineMe } from './types'
 const RED = hex(0xd8302a), BRIGHT: RGB = [1.25, 0.42, 0.3], INNER = hex(0xffc34a)
 const GLOSS = 1
 /** Ticks in which one unrolls, and rolls itself up again when the tune dies. */
-const T = { out: 44, in: 16 }
+const T = { out: 44, in: 16, back: 60 }
 
 /** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail. */
 export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c: RGB = RED, ups: V3 = [0, 1, 0]): void {
@@ -65,13 +66,16 @@ export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c:
   }
 }
 
-/** How much of the strip on piece `i` lies there: that of the first one always, the next one's as soon as he is on the piece before. */
-function laid(me: LineMe, i: number, t: number): number {
+/** How much of the strip on piece `i` lies there: that of the first one always, the next one's as soon as he is on the piece before. When he has come off they
+ * roll up, and those come out again from which it goes on. */
+function laid(def: LineDef, me: LineMe, i: number, t: number): number {
   if (i === 0) return 1
   if (!me.got || i > me.got) return 0
   // The newest has come with the last bar; those before it lie there already.
   const out = i === me.got ? smooth((t - me.came - 6) / T.out) : 1
-  return me.off ? Math.min(out, 1 - smooth((t - me.off) / T.in)) : out
+  if (!me.off) return out
+  const back = open(def, me, i) ? smooth((t - me.off - T.back) / T.out) : 0
+  return Math.max(back, Math.min(out, 1 - smooth((t - me.off) / T.in)))
 }
 
 export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World, shot: Shot): void {
@@ -81,7 +85,7 @@ export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World,
   const beat = lives ? onBeat(t, me.came, me.got) : 0
   const glad = me.won ? Math.max(0, 1 - (t - me.won) / 200) : 0
   def.pieces.forEach((q, i) => {
-    const u = me.won && i <= me.got ? 1 : laid(me, i, t)
+    const u = me.won && i <= me.got ? 1 : laid(def, me, i, t)
     if (u <= 0.01) return
     const p = q.rind?.(st, w)
     if (!p || p.length < 2) return
@@ -114,20 +118,32 @@ function ghost(me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {
   const him = Math.hypot(was.at[0] - st.ride.at[0], was.at[1] - st.ride.at[1], was.at[2] - st.ride.at[2])
   if (far > 110 || him < 0.7 || st.ride.kind !== 'wheel') return
   const ride: Wheel = { ...st.ride, at: was.at, yaw: was.yaw, v: 5, side: 0, vy: 0, turn: was.gone, lean: was.lies ? 1.25 : was.lean, leanV: 0, up: [0, 1, 0], air: 0, crouch: 0, danger: 0, shift: 0, wet: 0, lip: 0, trouble: 0, wait: null, ring: undefined }
-  const from = sink.n
-  hero(sink, { ...st, ride, fall: null, rail: null, act: null, acting: undefined, hats: [], sway: [], swayV: [], rider: null, load: null, foot: null, held: null, input: { drive: 1, lean: 0, jump: false, squeak: false } }, w, shot)
+  // On a sheet of his own: what hangs loose on him swings by where he was a tick ago, and these are two.
+  sheet.clear()
+  hero(sheet, { ...st, ride, fall: null, rail: null, act: null, acting: undefined, hats: [], sway: [], swayV: [], rider: null, load: null, foot: null, held: null, input: { drive: 1, lean: 0, jump: false, squeak: false } }, w, shot)
   // The nearer he himself is to it the smaller it gets: it never stands before him.
   const small = Math.min(1, (him - 0.7) / 1.6)
-  const d = sink.data
-  for (let i = from; i < sink.n; i += FLOATS) {
+  const d = sheet.data
+  let bones = false
+  for (let i = 0; i < sheet.n; i += FLOATS) {
     if (small < 1) for (let k = 0; k < 3; k++) d[i + k] = was.at[k]! + (d[i + k]! - was.at[k]!) * small
+    // Where he hangs on bones their colours are no colours: he is told to be of paper instead.
+    if (i % (3 * FLOATS) === 0) bones = d[i + 9]! <= MARK || (bones && flat(d, i))
+    if (bones) {
+      if (d[i + 9]! <= MARK) d[i + FLOATS + 9] = PAPER
+      continue
+    }
     const l = 0.86 + 0.14 * (d[i + 6]! * 0.3 + d[i + 7]! * 0.6 + d[i + 8]! * 0.1)
     d[i + 6] = PALE[0] * l
     d[i + 7] = PALE[1] * l
     d[i + 8] = PALE[2] * l
     d[i + 9] = 0
   }
+  stamp(sink, sheet, WORLD)
 }
+const sheet = new Sink()
+/** Bones are sent as triangles without any area: the last two corners of each are one (`bone`). */
+const flat = (d: Float32Array, i: number): boolean => [0, 1, 2].every((k) => d[i + FLOATS + k] === d[i + 2 * FLOATS + k])
 
 /** Points on a flat top: `f` its frame, `up` over its middle. */
 export const onTop = (f: Frame, points: readonly (readonly [x: number, z: number])[], up: number): V3[] => points.map(([x, z]) => atIn(f, [x, up, z]))

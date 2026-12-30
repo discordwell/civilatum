@@ -1,7 +1,7 @@
 import { down } from './down'
 import { wool } from './wool'
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
-import { kinds, MARK, STEP, type Model } from '../hero/bones'
+import { kinds, MARK, PAPER, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { FIT } from './fit'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
@@ -11,7 +11,7 @@ import type { Counted } from './still'
 import { NOTHING } from './surface'
 
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
-type Figure = { kind: Model; his: boolean; frames: Float32Array }
+type Figure = { kind: Model; his: boolean; paper: boolean; frames: Float32Array }
 
 function* cut(gl: GL, m: Sculpt) {
   const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 2240) : null
@@ -87,9 +87,10 @@ export function skin(gl: GL) {
           continue
         }
         const kind = kinds[MARK - d[i + 9]!]!
-        const f = figures[drawn++] ??= { frames: new Float32Array(640), his: false, kind }
+        const f = figures[drawn++] ??= { frames: new Float32Array(640), his: false, paper: false, kind }
         f.kind = kind
         f.his = i >= first * FLOATS
+        f.paper = d[i + FLOATS + 9] === PAPER
         const a = f.frames
         for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
           const j = b * 16
@@ -126,6 +127,7 @@ export function skin(gl: GL) {
           gl.uniform1f(p.at('his'), his ? 1 : 0)
         }
         begun = true
+        gl.uniform1f(p.at('paper'), f.paper ? 1 : 0)
         const a = f.frames
         const far = Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])
         // A paper-thin mouse can still fill the frame.
@@ -144,7 +146,7 @@ export function skin(gl: GL) {
         }
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
-        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && cost.level < 2)
+        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && !f.paper && cost.level < 2)
       }
     },
     dispose() {

@@ -18,6 +18,8 @@ export interface Piece {
   wide?: number
   /** Hands off he turns to this point, so that W alone goes on. */
   on?: (s: State, w: World) => V3 | null
+  /** Whoever comes off it can begin again on it, and not only on the one before the last: there is a way up to it, and none near to those before. */
+  again?: true
   /** Where one sees him from on it. */
   eye?: (s: State, own: Eye, shape: number) => Eye | null
 }

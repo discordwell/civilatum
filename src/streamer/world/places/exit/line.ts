@@ -244,11 +244,11 @@ function lineOn(from: number, to: number): V3[] {
   for (let d = from; d <= to; d += 1) out.push(add(onRail(l, d).at, [0, 0.03, 0]))
   return out
 }
-const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.66, both: true, speed: 0.3 }
+const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.62, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
 /** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
-const BLOWS = { out: 2.6, in: 1.3, far: 0.55 }
+const BLOWS = { out: 2.35, in: 1.2, far: 0.6 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })

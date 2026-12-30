@@ -10,6 +10,7 @@ ${names}
 #define PORT in
 ${vary}
 uniform sampler2D yarn;
+uniform float paper; // 1: only his shape, as he was on his best run
 uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
 // These shades were mixed as they stand on a screen. Until every one of them is light, the light comes here as it looks.
 vec3 sunny,dusky,above_,foot_;
@@ -230,6 +231,7 @@ void main(){
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
   if(K==Wax||K==Cheese||K==Crumb) lit=dairy(n,R,h,sun,nap,tufts);
   lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
+  if(paper>.5) lit=painted(vec3(.93,.9,1.),n,sun)*ao;
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
 #elif AS_CARD

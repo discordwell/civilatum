@@ -5,6 +5,8 @@ import type { Frame, Sink, V3 } from '../types'
 
 export const MARK = -81
 export const STEP = 0.25
+/** Written into the stuff of a figure's second corner: this is only the shape of him, cut out of paper. */
+export const PAPER = 1
 export const kinds = ['mouse', 'portrait', 'ears', 'wheel', 'whole'] as const
 export type Model = typeof kinds[number]
 

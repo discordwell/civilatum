@@ -11,6 +11,9 @@ import { canvas } from './town'
 
 const DT = 1 / 60
 /** Where he comes down: on a raft off the beach. A jetty goes out to it, for whoever has fallen into the river and wants to go on from here. */
+/** Its middle line, from the beach to the raft; and how wide it is. */
+export const JETTY: readonly [V3, V3] = [[-222.4, 1.75, 77.4], [-222.4, 0.72, 62.2]]
+export const JETTY_WIDE = 3.4
 export const RAFT = { at: [-222.5, 0.62, 58.4] as V3, yaw: 0.06, half: [3.4, 0.3, 2.7] as V3 }
 /** Three logs up the river, past Greg, end to end but not quite: middle, the way they lie, half their length, and how far and how fast each swings. */
 export const LOGS: readonly { at: V3; yaw: number; long: number; swings: number; beat: number }[] = [
@@ -34,6 +37,8 @@ export const river: Actor<RiverMe> = {
   step(me, s) {
     me.t = s.tick
     const r = s.ride, on = !s.fall && !r.air
+    // The jetty is worn in the middle, by everybody who has gone back for another try.
+    if (on && s.input.drive && r.at[1] > 0.3 && Math.abs(r.at[0] - JETTY[0][0]) < JETTY_WIDE / 2 + 0.2 && r.at[2] < JETTY[0][2] && r.at[2] > JETTY[1][2]) groove(s, [1, 0, 0], r.at[0] - JETTY[0][0])
     for (let i = 0; i < 4; i++) {
       const f = i < 3 ? logAt(me, i).f : raftAt(me)
       const [dx, dz] = [r.at[0] - f.o[0], r.at[2] - f.o[2]]

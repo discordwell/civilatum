@@ -108,7 +108,7 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
   me.first = now === 0 && !s.fall ? me.first + 1 : 0
   if (typeof now === 'number' && !s.fall) {
     if (me.first > T.first && (!me.got || (me.off && t - me.off > 30))) starts(me, s, def)
-    else if (me.off && now > 0 && now <= me.got - 2) goesOn(me, s, def, now)
+    else if (me.off && open(def, me, now)) goesOn(me, s, def, now)
     else if (me.got && !me.off && now >= me.got) comes(me, s, def, now)
   }
   // It dies the moment it touches: but what one rolls over between two pieces is no ground.
@@ -134,6 +134,8 @@ function starts(me: LineMe, s: State, def: LineDef): void {
   me.tries++
   say(s, 'line', 3, s.ride.at, 0, `${def.id}:0`)
 }
+/** Whether it goes on from piece `i` for somebody who has come off: on all but the last one he had. */
+export const open = (def: LineDef, me: LineMe, i: number): boolean => i > 0 && (i <= me.got - 2 || (i === me.got - 1 && !!def.pieces[i]!.again))
 function goesOn(me: LineMe, s: State, def: LineDef, i: number): void {
   Object.assign(me, { got: i + 1, came: s.tick, off: 0, away: 0 })
   say(s, 'line', 3, s.ride.at, i / def.pieces.length, `${def.id}:${i}`)

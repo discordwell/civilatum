@@ -11,7 +11,7 @@ import { LIFT, rim } from './watertower'
 
 export const trailNames = ['platform', 'first wagon', 'second wagon', 'last wagon', 'hay', 'oxen', 'raft', 'logs', 'tower'] as const
 export const trailStart: Spot = { at: [HILL.x, 12.6, HILL.z - 4], yaw: -Math.PI / 2 }
-export const trailBack = (got: number): Spot => (got >= 8 ? { at: [jetty[0], 3, jetty[2] + 5], yaw: Math.PI / 2 } : got === 7 ? { at: [-179.5, 6.6, ROW.z], yaw: Math.PI } : got === 6 ? { at: [BOARD.x, 6.6, HAY.z + BOARD.from + 3], yaw: Math.PI / 2 }
+export const trailBack = (got: number): Spot => (got >= 7 ? { at: [jetty[0], 3, jetty[2] + 5], yaw: Math.PI / 2 } : got === 6 ? { at: [BOARD.x, 6.6, HAY.z + BOARD.from + 3], yaw: Math.PI / 2 }
   : { at: [BLANKET.at[0] + 5, 4.8, BLANKET.at[2]], yaw: Math.PI })
 const END = HILL.z + TRACK.rz - 1.1
 interface Train { v: number; f: { o: V3; x: V3 }[]; on: number }
@@ -20,12 +20,11 @@ export function trailGoal(s: State, w: World): Goal | null {
   const y = (x: number, z: number): V3 => [x, w.solid.under(x, 30, z)?.y ?? 0, z]
   if (!l || !playing(l)) {
     // From the ground: out on the jetty if it goes on from there, else up the hill to the platform.
-    if (l?.off && l.got >= 8) {
+    if (l?.off && l.got >= 7) {
       const out = Math.abs(p[0] - jetty[0]) < 1.2 && p[2] < jetty[2] + 1.5
       return out && p[1] > 0.2 ? { to: riverOf(s) ? raftAt(riverOf(s)!).o : jetty, most: 4 } : { to: y(jetty[0], jetty[2] + (Math.hypot(p[0] - jetty[0], p[2] - jetty[2] - 4) < 2.5 ? -4 : 4)) }
     }
-    // Off the raft: up the oxen from the other end. Off an ox: up the board to the hay.
-    if (l?.off && l.got === 7) return Math.abs(p[2] - ROW.z) < 1.2 && p[0] < -181.5 && p[0] > -195 ? { to: [ROW.x, 8, ROW.z], most: 5 } : { to: y(-179.5, Math.abs(p[0] + 179.5) < 2.5 ? ROW.z : ROW.z + 0.5) }
+    // Off an ox: up the board to the hay.
     if (l?.off && l.got === 6) {
       const k = p[2] < ROW.z ? -1 : 1, far = (p[2] - HAY.z) * k
       if (Math.abs(p[0] - BOARD.x) < 1 && far < BOARD.from + 2) return { to: [BOARD.x, 8, HAY.z], most: 4 }
