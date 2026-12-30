@@ -40,8 +40,7 @@ export const firework: Kind = {
     jet(s, r.at, mul(ahead, -Math.sign(r.v || 1)), g.n - 1)
     say(s, g.n < PUSHES ? 'rocket' : 'rocketLast', g.n < PUSHES ? 2 : 4, r.at, g.n / PUSHES)
     if (g.n < PUSHES) return
-    // Where he looks by the time it opens.
-    bang(s, add(add(r.at, ahead, 34 + Math.abs(r.v)), [0, 13, 0]))
+    bang(s, add(add(r.at, ahead, 34 + Math.abs(r.v)), [0, 13, 0]), add(r.at, [0, 1.6, 0]))
     s.gifts!.in = null
     s.gifts!.away[g.home] = s.tick + 1500
   },

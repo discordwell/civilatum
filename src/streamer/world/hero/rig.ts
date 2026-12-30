@@ -97,7 +97,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   side: number, motion: Follow, sign: number, viewer?: V3) {
   const act = s.act?.kind
   const drive = !s.foot && !s.fall && s.ride.kind === 'car'
-  const holding = !act || ['look', 'lookUp', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
+  const holding = !act || ['look', 'lookUp', 'hat', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
   const steers = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
     && (holding || act === 'nothing' && s.ride.bare?.rim) ? s.ride.steer : null
   bone(m, body, undefined, p.coil)

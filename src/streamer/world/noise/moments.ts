@@ -14,7 +14,8 @@ import { NOTES } from './tune'
 
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
 //   kind 'knock' or 'bump', what 'cone', 'pin', 'box'...   something was hit; `power` 0 to 1 is how hard (THINGS in knocks.ts)
-//   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number)
+//   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number);
+//                'bar:76:5' says too that it is the fifth eighth of it, from 0 on: then the band plays along, chords, bass and all
 //   kind 'say' or 'talk', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
 //   kind 'sound', what 'tonk'; or simply kind 'tonk'        anything that has a name (SOUND_IDS in sounds.ts)
 // It is heard from where it happens. Nobody has to say a moment twice for the ear.
@@ -38,14 +39,26 @@ export interface Heard {
 export interface Memory {
   take: number
   row: { tick: number; n: number }
+  /** The duck in the gap of the cheese: when it was pressed flat last, and how often without a pause. */
+  duck: { tick: number; n: number }
+  /** The last of the plastic birds, and how many before it without a pause. */
+  birds: { tick: number; n: number }
+  /** The chord the band is on, for whoever rings by himself and is to ring in it. */
+  keys?: readonly number[] | null
 }
-export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 } })
+export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, duck: { tick: -999, n: 0 }, birds: { tick: -999, n: 0 } })
 
 /** What a car says when he presses the horn, by notes: how it is tuned tells what it is worth. */
 const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> = { racer: [77, 81], stunt: [60, 64, 67], family: [65, 68] }
 
 /** What still rattles when something heavy has come down on it. */
 const FALLS_OFF: Partial<Record<Car['floor'], 'brick' | 'stone' | 'can' | 'box' | 'sack'>> = { plate: 'brick', stone: 'stone', road: 'stone', dirt: 'stone', metal: 'can', card: 'box', paper: 'box', grass: 'sack', sand: 'sack', mud: 'sack', cloth: 'sack', cloud: 'sack' }
+/** What the duck says turn after turn, by the notes of the chord the band is on, `null` a turn of silence: the same note at every turn is funny four times. */
+const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0, null, 0, 2, null, null]
+/** The note of a chord that is nearest to another, in whatever octave. */
+const nearest = (m: number, chord: readonly number[]): number => m + chord.map((c) => (((c - m) % 12) + 18) % 12 - 6).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
+/** How high a quack is at its highest, as it is made (cast.ts). */
+const QUACKS = 436
 const him = (w: Wave, gain = 1, after = 0): Heard => ({ w, kind: 'mouth', gain, after, weight: 2 })
 const named = (id: string, take: number, power = 1, gain = 1, more: Partial<Heard> = {}): Heard[] => {
   const w = sound(id, take, power)
@@ -72,6 +85,15 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       // First the edge, then all of it, then what lay about.
       return [{ w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.55 + 0.75 * p, rate: 1.06, weight: 2.5 }, ...(p > 0.25 ? [{ w: knock('sack', p, take), kind: 'knock' as const, gain: 0.3 + 0.55 * p, after: 0.014, weight: 1 }] : []),
         ...(p > 0.6 ? [{ w: knock(FALLS_OFF[ride.floor] ?? 'plank', 0.5, take), kind: 'knock' as const, gain: 0.35 * p, after: 0.09, weight: 0.6 }] : [])]
+    // Once a turn it is pressed flat (isle/pocket/duck.ts). It has learnt to do it with the band, and is not always in the mood.
+    case 'quack': {
+      if (what || m.weight > 1 || s.gifts?.in?.kind !== 'duck') break
+      const n = (mem.duck = { tick: m.tick, n: m.tick - mem.duck.tick < 240 ? mem.duck.n + 1 : 0 }).n
+      const tone = DUCK[n % DUCK.length]
+      if (tone === null || tone === undefined) return []
+      const key = (mem.keys ?? [60, 64, 67])[tone]!
+      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key < 65 ? key + 12 : key) / QUACKS, weight: 1.5 }]
+    }
     case 'wobble': return take % 2 ? [him(squeak('worried', take), 0.55)] : []
     case 'save': return [...named('save', take, 1, 0.6 + 0.4 * p, { weight: 3 }), ...(p > 0.45 && take % 2 ? [him(squeak(take % 4 === 1 ? 'relieved' : 'happy', take), 0.6, 0.5)] : [])]
     case 'fall':
@@ -118,11 +140,17 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       return [{ ...hit, rate: mtof(NOTES[mem.row.n % NOTES.length] - 12) / 432 }]
     }
     case 'note': {
-      const [id, note] = what?.includes(':') ? what.split(':') : ['bar', what]
+      const [id, high] = what?.includes(':') ? what.split(':') : ['bar', what]
       const w = sound(id, take)
       // Below 24 it is no note anybody hears, but the how-manieth of the tune.
-      const n = Number(note)
-      return w && Number.isFinite(n) ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(n < 24 ? NOTES[n % NOTES.length] - 12 : n) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
+      const n = Number(high)
+      if (!w || !Number.isFinite(n)) return []
+      const key = n < 24 ? NOTES[n % NOTES.length]! - 12 : n
+      const hit: Heard = { w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(key) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }
+      if (id !== 'bar') return [hit]
+      // A plank that is a note has a tube under it, as the ones of a marimba have: the stroke is the plank's, the tone the tube's.
+      const tube = note('marimba', key)
+      return [{ ...hit, gain: 0.35 * hit.gain! }, { w: tube.w, kind: 'knock', gain: 0.95 * hit.gain!, rate: tube.rate, weight: 1.6 }]
     }
     // Somebody of a band, softly: 'trumpet:62' (players.ts).
     case 'plays': {
@@ -131,7 +159,13 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       const { w, rate } = note(who as PlayerId, Number(n), take)
       return [{ w, rate, kind: 'knock', gain: 0.55 * p, weight: 0.4 }]
     }
-    case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
+    // A row of flamingos goes up and down as it likes, but in the chord the band is on: so both can play. Where they come by the dozen each is a little less.
+    case 'plastic': {
+      const n = (mem.birds = { tick: m.tick, n: m.tick - mem.birds.tick < 40 ? mem.birds.n + 1 : 0 }).n
+      const own = what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!
+      const key = mem.keys ? nearest(own, mem.keys) : own
+      return [{ w: creature('bird', take), kind: 'knock', gain: (0.7 + 0.3 * p) * (what ? 0.8 : 0.5) / (1 + 0.12 * Math.min(8, n)), rate: mtof(key) / 523.25, weight: what ? 1 : 0.6 }]
+    }
     // ---- the cars
     case 'crash': return [{ w: knock('sign', 1, take), kind: 'knock', weight: 3 }, { w: knock('door', 1, take), kind: 'knock', weight: 3 }, { w: knock('glass', 1, take), kind: 'knock', gain: 0.8, after: 0.04 }]
     case 'flip': return [...named('whoosh', take, 1, 1.2), ...(m.weight > 3 ? [him(sound('whee', take)!, 0.7)] : [])]
@@ -145,7 +179,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'hya': return [him(sound('hup', take)!), { w: creature('moo', take), kind: 'mouth', gain: 0.5, rate: 1.1, after: 0.25 }]
     case 'tired': return [{ w: creature('sigh', take), kind: 'mouth' }]
     case 'honk': case 'fetched':
-      if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.8, rate: 0.94 }]
+      // Somebody else's, right beside him: it had been ten decibels over the band.
+      if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.3, rate: 0.94 }]
       return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
     // ---- people
     case 'say': case 'talk': {

@@ -10,9 +10,11 @@ import { bottom, ways, type Kind } from './kind'
 export const INKY = hex(0xff2d87)
 const body = hex(0xfbf4ea), grip = hex(0x2b2440), felt = hex(0xc91a63)
 /** Dashes in it; ticks one stays; how wide it writes, and how far from the middle of his way. */
-const DASHES = 170, STAYS = 5 * 3600, WIDE = 0.27, ASIDE = 0.1
+const DASHES = 170, STAYS = 5 * 3600, WIDE = 0.33, ASIDE = 0.1
 /** It writes while the gap is so near the bottom, in radians; a point every so many metres. */
-const WRITES = 0.95, EVERY = 0.32
+const WRITES = 1.45, EVERY = 0.32
+/** On a lawn it writes on grass that he has rolled flat, and that stays down under the ink (draw/tread.ts). */
+const LAWN = 0.06
 
 export const pen: Kind = {
   id: 'pen', says: 'scribble', foot: 0, mid: 0.8,
@@ -69,7 +71,10 @@ function writes(g: { n: number; tick: number }, s: State, w: World, r: Wheel, on
   }
   const { right } = ways(r)
   const [x, z] = [r.at[0] + right[0] * ASIDE, r.at[2] + right[2] * ASIDE]
-  const point = (): number[] => [x, w.solid.under(x, r.at[1] + 0.6, z)?.y ?? r.at[1], z].map((v) => Math.round(v * 100) / 100)
+  const point = (): number[] => {
+    const on = w.solid.under(x, r.at[1] + 0.6, z)
+    return [x, (on?.y ?? r.at[1]) + (on?.floor === 'grass' ? LAWN : 0), z].map((v) => Math.round(v * 100) / 100)
+  }
   if (!last || last[0]! >= 0) {
     ink.push([-1, ...point()])
     g.n++
