@@ -21,7 +21,7 @@ const aside = (shape: number): number => mix(0.3, 5.4, lying(shape))
 /** So far it stands out of the grass, where that comes up to it: else the last E is an F. */
 const OUT = 0.3
 /** It is early, and the sun behind us shines straight onto the letters: as pale as at noon they were one white cloud before another. */
-const DEEP: RGB = [0.74, 0.55, 0.36]
+const DEEP: RGB = [0.84, 0.71, 0.45]
 const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
 const LOOKS = 0.95, LATE = 5.5, OVER = 1.15

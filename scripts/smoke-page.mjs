@@ -141,6 +141,7 @@ try {
       const here = await at(page)
       await page.reload()
       await drawn(page)
+      if (await page.locator('[role=dialog]').count()) fail('opened again it was still paused')
       const off = metres(here, await at(page))
       if (off > 25) fail(`opened again he was ${off.toFixed(0)} m away`)
     })
