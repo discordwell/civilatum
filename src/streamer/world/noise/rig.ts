@@ -78,8 +78,9 @@ export function rig({ ctx, dest }: Out): Rig {
   return {
     dest, mx, gain, dull,
     awake(now) {
+      // Open with every picture, not only with the first: two of them can come at one and the same time of the audio clock, and the second cancels what the first has said.
       door.gain.cancelScheduledValues(now)
-      if (now >= shuts) door.gain.setTargetAtTime(1, now, 0.015)
+      door.gain.setTargetAtTime(1, now, 0.015)
       door.gain.setTargetAtTime(0, (shuts = now + ALONE), 0.04)
     },
     asleep(now) {

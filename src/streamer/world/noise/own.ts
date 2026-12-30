@@ -15,6 +15,8 @@ export function ownOut(): { out(): Out | null; close(): void } {
   }
   window.addEventListener('pointerdown', open, true)
   window.addEventListener('keydown', open, true)
+  // Whoever has pressed something while it was loading need not do it again.
+  if (navigator.userActivation?.hasBeenActive) open()
   return {
     out: () => (ctx?.state === 'running' ? { ctx, dest: gain! } : null),
     close() {

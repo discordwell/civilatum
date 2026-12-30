@@ -23,6 +23,8 @@ export function speakers(): Speakers {
   }
   for (const e of OPENS) window.addEventListener(e, open, { capture: true, passive: true })
   document.addEventListener('visibilitychange', seen)
+  // Whoever has pressed something while the island was being built need not do it again.
+  if (navigator.userActivation?.hasBeenActive) open()
   return {
     out: () => (ctx?.state === 'running' && gain ? { ctx, dest: gain } : null),
     open,
