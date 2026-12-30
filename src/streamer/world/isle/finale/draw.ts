@@ -13,7 +13,7 @@ import { F, HOME, KNOBS, LEDGE, LIFT, LOOK, SILL } from './plan'
 import { finaleOf, type Finale } from './state'
 import { FOLDER } from './toys'
 import { pointed } from './flight'
-import { folded, STRIKES } from './turn'
+import { answerAt, folded, STRIKES } from './turn'
 import { crest } from './wave'
 
 // The last window, what one rolls on of it, and what goes on there. The arrow is drawn where it always is (isle/cursor/draw.ts), and the light is the game's (light.ts).
@@ -113,7 +113,7 @@ function pane(me: Finale, sink: Sink, s: State): void {
   if (me.asked) {
     // The one of the beginning, before the one of the end.
     const u = clamp(secs(s, me.asked) / UNFOLDS), k = u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1
-    window(sink, { o: atIn(F, [4, 4, 6]), x: F.x, y: mul(F.y, Math.max(0.02, k)), z: F.z }, { title: 'Trash', text: ['The trash cannot be emptied.', me.says], buttons: ['OK'], wide: 62, high: 25, thick: true })
+    window(sink, { o: atIn(F, answerAt(me.aim)), x: F.x, y: mul(F.y, Math.max(0.02, k)), z: F.z }, { title: 'Trash', text: ['The trash cannot be emptied.', me.says], buttons: ['OK'], wide: 47, high: 19, thick: true })
   }
 }
 

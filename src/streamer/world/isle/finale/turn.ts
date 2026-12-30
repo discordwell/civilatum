@@ -74,6 +74,8 @@ const GOES = { most: 23, soon: 5, stops: 11 }
 export const TIP = { u: -3.4, v: 1.8 }, STRIKES = 0.11, BACK = 0.34
 const EDGE = { u: 50, low: -29, high: 28 }
 
+/** Where the small window stands: over him, wherever he is before the large one. */
+export const answerAt = ([u, v]: readonly [number, number]): readonly [number, number, number] => [clamp(u - 5, -30, 30), clamp(v + 18, -6, 18), 15]
 /** What its tip points at. */
 export function under([u, v]: readonly [number, number]): string | null {
   const [x, y] = [u + TIP.u, v + TIP.v]

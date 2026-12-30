@@ -10,7 +10,7 @@ import { OPENS } from './climb'
 import { at, HOME, LEDGE, LIFT, SILL } from './plan'
 import { HANGS } from './rodeo'
 import { finaleOf, type Finale } from './state'
-import { beats, FOLD } from './turn'
+import { answerAt, beats, FOLD } from './turn'
 
 // From where one sees it. On the window from the front, as the climb is seen: so he, what is written there and the island behind the glass are in one picture. On the arrow from
 // behind it. And while he finds out that it is his nothing in the picture moves but he and the arrow.
@@ -20,7 +20,8 @@ interface Wish { at: V3; aim: V3; wide: number; soon: number; along: 0 | 1; up?:
 interface Cam { tick: number; phase: string; at: V3; aim: V3; up: V3; wide: number; him: V3 }
 const cams = new WeakMap<State, Cam>()
 
-function climbs(me: Finale, s: State): Wish {
+/** `room`: 1 in a wide picture, 0 in one that is held upright: there he stays in the middle of it, or he is out of it. */
+function climbs(me: Finale, s: State, room: number): Wish {
   const [u, v] = me.near, t = secs(s, me.open), tall = clamp(towerHigh(s) / 8)
   if (me.phase === 'slides') return { at: at(u + 2, v + 1.2, 12), aim: at(u - 0.8, v - 0.9, 1), wide: 0.92, soon: 7, along: 1 }
   // First all of it, from the far side of nothing; then to him, or as soon as he sets out.
@@ -29,19 +30,19 @@ function climbs(me: Finale, s: State): Wish {
     if (t < OPENS.clicks) return { at: at(HOME - 7, SILL.v + 3, 21), aim: at(HOME - 1, SILL.v + 5.5, 0), wide: 0.95, soon: 9, along: 0 }
     return { at: at(5, SILL.v + 13, 84), aim: at(1, -3.5, 0), wide: 0.9, soon: 3.4, along: 0 }
   }
-  if (me.phase === 'lifts') return { at: at(LIFT.u - 7, v + 6.5 + tall * 2, 18 + tall * 5), aim: at(LIFT.u - 4.5, v + 1 + tall * 2, 1), wide: 0.92, soon: 4, along: 1 }
-  if (v < 0) return { at: at(u + 2.5, SILL.v + 5 + tall * 2, SILL.mid + 16 + tall * 6), aim: at(u + 4.5, SILL.v + 4 + tall * 2, 0), wide: 0.92, soon: 3.2, along: 1 }
+  if (me.phase === 'lifts') return { at: at(LIFT.u - 7 * room, v + 6.5 + tall * 2, 18 + tall * 5), aim: at(LIFT.u - 4.5 * room, v + 1 + tall * 2, 1), wide: 0.92, soon: 4, along: 1 }
+  if (v < 0) return { at: at(u + 2.5, SILL.v + 5 + tall * 2, SILL.mid + 16 + tall * 6), aim: at(u + 0.5 + 4 * room, SILL.v + 4 + tall * 2, 0), wide: 0.92, soon: 3.2, along: 1 }
   // Along the top one looks down past him, through the glass. At its end the arrow has to be in the picture too.
   const end = me.stuck ? smooth((-u - 20) / 18) : 0
-  return { at: at(u - 3 - 6 * end, LEDGE.v + 9.4 + tall * 2.6 + end * 1.5, LEDGE.w + 15 + tall * 6 + end * 5), aim: at(u - 6 - 6 * end, LEDGE.v - 2.2 + tall * 1.6, LEDGE.w), wide: 0.96, soon: 3.2, along: 1 }
+  return { at: at(u - (3 + 6 * end) * room, LEDGE.v + 9.4 + tall * 2.6 + end * 1.5, LEDGE.w + 15 + tall * 6 + end * 5), aim: at(u - 0.8 - (5.2 + 6 * end) * room, LEDGE.v - 2.2 + tall * 1.6, LEDGE.w), wide: 0.96, soon: 3.2, along: 1 }
 }
 
-function wish(me: Finale, s: State): Wish | null {
+function wish(me: Finale, s: State, shape: number): Wish | null {
   const d = cursorOf(s)?.hand?.deck, him = s.fall?.him.at ?? s.ride.at, t = secs(s, me.tick)
   switch (me.phase) {
     case 'climb':
     case 'lifts':
-    case 'slides': return climbs(me, s)
+    case 'slides': return climbs(me, s, clamp((shape - 0.5) / 1.1))
     case 'rodeo': {
       if (!d) return null
       if (t < 0.85) return { at: at(-70, LEDGE.v + 8.5, 20), aim: at(-60, LEDGE.v + 0.5, LEDGE.w), wide: 0.92, soon: 4, along: 0 }
@@ -62,6 +63,10 @@ function wish(me: Finale, s: State): Wish | null {
     }
     case 'his': {
       const [u, v] = me.aim
+      if (me.asked) {
+        const [x, y] = answerAt(me.aim)
+        return { at: at(x + 3, y - 1, HANGS.w + 34), aim: at(x + 1, y - 6.5, 6), wide: 1, soon: 4, along: 0 }
+      }
       return { at: at(clamp(u, -36, 40) * 0.92, v + 10, HANGS.w + 25), aim: at(clamp(u, -40, 44) * 0.96 - 2, clamp(v, -24, 24) - 0.5, 4), wide: 1, soon: 2.8, along: 0 }
     }
     case 'folds':
@@ -86,7 +91,7 @@ function wish(me: Finale, s: State): Wish | null {
 
 /** Null: his own. For Game.eye, before all others of the island. */
 export function finaleEye(s: State, w: World, own: Eye, shape: number): Eye | null {
-  const me = finaleOf(s), to = me?.phase ? wish(me, s) : null
+  const me = finaleOf(s), to = me?.phase ? wish(me, s, shape) : null
   if (!me || !to) {
     cams.delete(s)
     return null
