@@ -1,8 +1,9 @@
 import { cursorOf } from '../../isle/cursor'
-import { flowing, gentle } from '../../ride/flow'
+import { say } from '../../ride'
+import { flow, gentle } from '../../ride/flow'
 import { G, DT, clamp, wrap } from '../../ride/tuning'
 import type { Actor, State, Wheel } from '../../types'
-import { find, HALF, LIPS, LONG, on, rimAt } from './line'
+import { find, FROM, HALF, HOLLOWS, LIPS, LONG, on, rimAt } from './line'
 import { AGAIN, IN } from './ways'
 
 // What the road does for him: its banks carry him round, it leads whoever only holds W, and before each crest it eases the wheel so that the thunk falls on the lip of it, for whoever has
@@ -12,17 +13,19 @@ import { AGAIN, IN } from './ways'
 const BANK = 0.95, HOLDS = 9
 /** With no key held it turns him along itself, at most so fast: radians a second. */
 const LEADS = 0.9, FIRM = 2.1, FLIES = 0.8
-/** One good move after another, and it glides: so many m/s more a second for four of them, and next to nothing for one. */
-const GLIDES = 1.5
+/** What he makes of the road is his pace, 0 to 1: a push in a hollow, a crest taken on the thunk, the cheese kicked round in the air, and a bend a little. It is gone again after `LASTS` seconds.
+ * As long as he has it the rug does not brake him, as cloth does (FLOOR in ride/tuning.ts), and on a clean line it carries him on: m/s more a second. */
+const PACE: Readonly<Record<string, number>> = { pump: 0.55, thunk: 0.45, twirled: 0.45, carve: 0.1, save: 0.1 }, LASTS = 7
+const SMOOTH = 0.26, GLIDES = 1.7
 /** From so fast on the thunk meets the lip. */
 export const KEEPS = 9.6
 /** From a lip he flies the way the ground sent him, and whoever jumps there higher by so many metres a second, but never so high that he comes down too hard: he lands on the slope behind it. */
 const HOPS = 1.6, THUNK = 3.2
-/** How firmly he is brought back who points off it; and from so far up a wall it turns him back, so fast. */
+/** How firmly he is brought back who points off it; and how firmly a rim does it, at most so many radians a second, by where he will be in so many seconds. */
 const KIND = 3.6
-const BACK = 3.2
+const BACK = 3.4, CATCHES = 6, SOON = 0.32
 
-interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number }
+interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number; /** The first bend tips him over: since when. */ tips: number; pace: number }
 
 const upAcross = (r: Wheel): number => {
   // How much higher it is to his right, for a metre.
@@ -46,6 +49,13 @@ function carried(r: Wheel, off: number): void {
 function kept(s: State, r: Wheel, off: number): void {
   const far = Math.abs(off) - 0.42
   if (far > 0) r.yaw = wrap(r.yaw - Math.sign(off) * Math.min(far, 0.8) * KIND * (1 + gentle(s)) * clamp((r.v - 5) / 4) * DT)
+}
+
+/** The rim of a bend catches him: by where he will be in a moment, and the harder the farther over it that is. `out`: how far up he is; `left`: 1 where that is on his right, and he has to come round to
+ * the left; `back`: how far to the left the way of the road is. */
+function caught(r: Wheel, out: number, left: number, back: number, rim: number): void {
+  const goes = Math.sin(back) * left * Math.abs(r.v), over = out + goes * SOON - rim
+  if (over > 0 && back * left > -0.3) r.yaw = wrap(r.yaw + left * Math.min(CATCHES, over * BACK) * DT)
 }
 
 /** To the right, radians a second, for whoever does not steer. */
@@ -85,6 +95,33 @@ function eased(r: Wheel, s: number): void {
   r.turn -= off * 0.08
 }
 
+/**
+ * Whoever does not lean into the first bend is thrown over by it, outward, to where he all but falls: that is what leaning is for. With no key held he finds his feet again, and has saved
+ * himself; any key, and it is his own doing.
+ */
+const TIPS = { from: FROM[1]! + 4, to: FROM[1]! + 9, much: 0.93, ticks: 32 } as const
+function tipped(me: Rides, s: State, r: Wheel, side: number): void {
+  const since = s.tick - me.tips
+  if (since > 90 && me.s > TIPS.from && me.s < TIPS.to && r.v > 7 && !r.trouble && Math.abs(r.lean) < 0.3) me.tips = s.tick
+  else if (since < TIPS.ticks) r.leanV += ((side * TIPS.much - r.lean) * 210 - r.leanV * 19) * DT
+}
+
+/** Space let go where a hollow rises again pushes him on, up its other side: here on all of the rise. The ride knows it only in the pipe of the lot, and lets him jump. */
+const PUSH = 2.5
+function pushed(s: State, r: Wheel, at: number): boolean {
+  if (!HOLLOWS.some(([a, b]) => at > a && at < b)) return false
+  const waits = r.wait, jump = r.leapt && r.air ? s.moments.find((m) => m.tick === s.tick && m.kind === 'jump') : undefined
+  const much = waits?.crouch ?? jump?.power ?? 0
+  if (much < 0.2) return false
+  // It has said that he jumps, and on the thunk too: he does not.
+  const thunk = s.moments.some((m) => m.tick === s.tick && m.kind === 'thunk' && m.weight > 3)
+  s.moments = s.moments.filter((m) => m.tick < s.tick || (m.kind !== 'jump' && m.kind !== 'thunk'))
+  Object.assign(r, { wait: null, air: 0, leapt: undefined, vy: 0, v: r.v + PUSH * much * clamp((17 - r.v) / 4) })
+  say(s, 'pump', 2, r.at, much)
+  if (!thunk) flow(s, r)
+  return true
+}
+
 /** Over the edge of a crest he goes on the way he was going, up. The ride would hold him down on it. */
 function thrown(r: Wheel, was: number, s: number): boolean {
   const lip = LIPS.find((l) => l > was && l <= s && s - was < 2)
@@ -104,16 +141,19 @@ function hopped(r: Wheel, s: number, thunk: boolean): void {
 
 export const rides: Actor<Rides> = {
   id: 'runner', at: [-120, 12, 190], wakes: 120, seen: 1,
-  begin: () => ({ tick: -1e6, s: 0, u: 0 }),
+  begin: () => ({ tick: -1e6, s: 0, u: 0, tips: 0, pace: 0 }),
   step(me, s: State) {
     const r = s.ride
-    if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.odd?.sure) return
+    if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.odd?.sure) return void (me.pace = 0)
+    me.pace = Math.max(0, me.pace - DT / LASTS)
+    for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick === s.tick; i--) if (s.moments[i]!.kind !== 'thunk' || s.moments[i]!.weight > 3) me.pace = Math.min(1, me.pace + (PACE[s.moments[i]!.kind] ?? 0))
     const hands = s.input.lean === 0 && s.input.drive > 0
     const here = find(r.at[0], r.at[2])
     if (here && here.s > 0 && here.s < LONG && Math.abs(here.u) < HALF + 1.6 && Math.abs(r.at[1] - on(here.s).y) < 6) {
       const p = on(here.s)
       const was = s.tick - me.tick < 3 ? me.s : here.s, down = Math.cos(p.yaw - r.yaw) > 0
       Object.assign(me, { tick: s.tick, s: here.s, u: here.u })
+      if (down && pushed(s, r, here.s)) return void (me.pace = Math.min(1, me.pace + PACE.pump!))
       if (r.air) {
         if (r.leapt && down) hopped(r, here.s, s.moments.some((m) => m.kind === 'thunk' && m.weight > 3 && s.tick - m.tick < 3))
         // In the air he comes round to where it goes on.
@@ -122,15 +162,16 @@ export const rides: Actor<Rides> = {
       }
       if (down && thrown(r, was, here.s)) return
       const off = wrap(r.yaw - p.yaw)
-      carried(r, down ? off : 0)
+      if (hands && down) tipped(me, s, r, Math.sign(p.wall))
+      else me.tips = 0
+      if (!me.tips || s.tick - me.tips > TIPS.ticks) carried(r, down ? off : 0)
       if (down) {
         kept(s, r, off)
-        r.v += GLIDES * flowing(r) ** 3 * clamp((16 - r.v) / 3) * DT
+        r.v += me.pace * (SMOOTH * Math.max(0, r.v - 7) + GLIDES * clamp(1.25 - Math.abs(off) / 0.28) * (r.trouble ? 0 : 1)) * clamp((17 - r.v) / 2) * DT
       }
       const out = here.u * Math.sign(p.wall)
-      const rim = HALF - 0.35 + rimAt(here.s) * 0.6
-      if (Math.abs(p.wall) > 0.3 && out > rim) r.yaw = wrap(r.yaw + clamp(wrap(p.yaw + (down ? 0 : Math.PI) + (down ? 1 : -1) * Math.sign(p.wall) * 0.35 - r.yaw), -1, 1) * BACK * (out - rim + 0.3) * 2 * DT)
-      if (hands && down && Math.abs(r.lean) < 0.6) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend)
+      caught(r, out, (down ? 1 : -1) * Math.sign(p.wall), wrap(p.yaw + (down ? 0 : Math.PI) - r.yaw), Math.abs(p.wall) > 0.3 ? HALF - 0.5 + rimAt(here.s) * 0.6 : Infinity)
+      if (hands && down) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend)
       if (down) eased(r, here.s)
       return
     }

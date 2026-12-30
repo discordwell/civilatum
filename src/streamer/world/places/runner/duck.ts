@@ -1,9 +1,9 @@
-import { add, box, cross, hex, tube, unit } from '../../../deadwatch/ending/mesh'
+import { add, box, cross, hex, tube, turned, unit } from '../../../deadwatch/ending/mesh'
 import { at as turnedAt, lathe } from '../../../roll/props/kit'
 import { duck as bird } from '../../cast'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
-import { STUFF, type Actor, type Body, type Frame, type Sink, type State, type V3, type Wheel } from '../../types'
+import { STUFF, type Actor, type Frame, type Sink, type State, type V3, type Wheel } from '../../types'
 import { across, find, LIPS, LONG, on } from './line'
 
 // A rubber duck on a soap dish. It is always a little in front of him, and looks round whether he still comes; whoever gets past it hears what it thinks of that. The next time it is
@@ -28,6 +28,9 @@ interface Duck {
   passed: number
   beaten: number
   quack: number
+  shoved: number
+  /** Beyond the end of the road it slides out onto the meadow: where it is there, and which way it looks. */
+  out: { at: V3; yaw: number } | null
   /** Bubbles it has lost: where, and when. */
   suds: { at: V3; tick: number; k: number }[]
 }
@@ -36,6 +39,7 @@ const WAITS = { s: 3.5, u: 1.9 }, AHEAD = 10, FAST = 17.5, SLOW = 5
 const G = 14.5, DT = 1 / 60, LIVES = 80
 
 const placeOf = (me: Duck): Frame => {
+  if (me.out) return turned([me.out.at[0], me.out.at[1] + 0.06, me.out.at[2]], me.out.yaw)
   const p = on(me.s), e = 0.5
   const at = (s: number, u: number): V3 => { const q = on(s); return [q.x + Math.sin(q.yaw) * u, q.y + across(q.wall, u), q.z + Math.cos(q.yaw) * u] }
   const o = at(me.s, me.u)
@@ -47,7 +51,7 @@ const placeOf = (me: Duck): Frame => {
 }
 
 const to = (me: Duck, s: State, does: Does): void => void Object.assign(me, { does, since: s.tick })
-const begins = (tick: number): Duck => ({ does: 'waits', since: tick, ...WAITS, v: 0, y: 0, vy: 0, lean: 0, spin: 0.9, look: 0, passed: 0, beaten: 0, quack: 0, suds: [] })
+const begins = (tick: number): Duck => ({ does: 'waits', since: tick, ...WAITS, v: 0, y: 0, vy: 0, lean: 0, spin: 0.9, look: 0, passed: 0, beaten: 0, quack: 0, shoved: -99, out: null, suds: [] })
 
 /** Where he is on the road; up on the belt it is the last stretch before it, below 0. */
 function his(s: State): number | null {
@@ -60,7 +64,7 @@ function his(s: State): number | null {
 export const duck: Actor<Duck> = {
   id: ID, at: [-120, 15, 210], wakes: 110, seen: 150, sudden: true,
   begin: () => begins(0),
-  step(me, s) {
+  step(me, s, w) {
     const him = his(s), r = s.ride as Wheel, f = placeOf(me)
     me.quack = Math.max(0, me.quack - 0.05)
     me.suds = me.suds.filter((b) => s.tick - b.tick < LIVES)
@@ -78,6 +82,14 @@ export const duck: Actor<Duck> = {
       return
     }
     if (me.does === 'done') {
+      const o = me.out
+      if (o && me.v > 0.05) {
+        // Round to the right and out of everybody's way, until the grass has stopped it.
+        me.v = Math.max(0, me.v - (2.2 + me.v * 0.5) * DT)
+        o.yaw -= 0.9 * Math.min(1, me.v / 4) * DT
+        const [x, z] = [o.at[0] + Math.cos(o.yaw) * me.v * DT, o.at[2] - Math.sin(o.yaw) * me.v * DT]
+        o.at = [x, w.solid.under(x, o.at[1] + 1.5, z)?.y ?? o.at[1], z]
+      }
       // Nobody sees how it gets up there again.
       if (s.tick - me.since > 240 && (far > 70 || s.rail?.id === 'runner.belt')) Object.assign(me, begins(s.tick), { beaten: me.beaten })
       return
@@ -89,6 +101,13 @@ export const duck: Actor<Duck> = {
     if (!me.passed && him !== null && gap < -1.5) {
       Object.assign(me, { passed: s.tick, quack: 1, beaten: me.beaten + 1 })
       say(s, 'quack', 3, f.o, 1, 'runner')
+    }
+    // It is no wall: whoever comes too close shoves it on.
+    if (far < 2.4 && gap > -1 && s.tick - me.shoved > 40) {
+      me.shoved = s.tick
+      me.v = Math.min(FAST + 3, me.v + 5)
+      me.quack = 1
+      say(s, 'quack', 2, f.o, 1, 'runner')
     }
     const p = on(me.s), was = me.s, out = Math.sign(p.wall)
     me.s = Math.min(LONG, me.s + me.v * DT)
@@ -112,25 +131,16 @@ export const duck: Actor<Duck> = {
     if (s.tick % 6 === 0 && me.v > 5 && !me.y) me.suds = [...me.suds, { at: add(add(f.o, f.x, -1.3), f.z, (hash(s.tick, 1, 91) - 0.5) * 1.2), tick: s.tick, k: s.tick % 97 }].slice(-16)
     if (me.s >= LONG - 0.5) {
       to(me, s, 'done')
+      me.out = { at: [f.o[0], f.o[1], f.o[2]], yaw: on(LONG).yaw }
       say(s, 'quack', 1, f.o, 0.5, 'runner')
     }
-  },
-  body(me): readonly Body[] {
-    const f = placeOf(me)
-    return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 0.7) }, half: [1.1, 0.7, 0.85], floor: 'rubber', gives: true, bounce: 0.25, v: me.does === 'rides' ? [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v] : undefined }]
-  },
-  hit(me, _i, hard, s) {
-    if (hard < 1.5 || me.quack > 0.5) return
-    me.quack = 1
-    me.v = Math.min(FAST + 3, me.v + hard * 0.7)
-    say(s, 'quack', 2, placeOf(me).o, 1, 'runner')
   },
   draw(me, sink, s, shot) {
     const f = placeOf(me), far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
     const g = turnedAt(f, [0, 0, 0], 0, me.lean, me.does === 'rides' ? -0.06 : 0)
     dish(sink, g)
     const cross_ = me.passed > 0, flaps = cross_ && s.tick - me.passed < 80 ? 0.5 + 0.5 * Math.sin(s.tick * 0.7) : me.y > 0.4 ? 0.9 : 0
-    bird(sink, turnedAt(g, [-0.1, 0.28, 0]), { look: me.look, quack: me.quack > 0.15 ? Math.abs(Math.sin(me.quack * 14)) : 0, flap: flaps, style: cross_ ? 5 : 0, far: far > 55 ? 1 : 0, nod: me.does === 'rides' ? -0.1 : 0 } as Parameters<typeof bird>[2])
+    bird(sink, turnedAt(g, [-0.1, 0.28, 0]), { look: me.look + (cross_ && s.tick - me.passed < 80 ? Math.sin(s.tick * 0.5) * 0.35 : 0), quack: me.quack > 0.15 ? Math.abs(Math.sin(me.quack * 14)) : 0, flap: flaps,  far: far > 55 ? 1 : 0, nod: me.does === 'rides' ? -0.1 : 0 })
     if (far > 80) return
     for (const b of me.suds) {
       const t = (s.tick - b.tick) / LIVES, k = 0.05 + 0.09 * hash(b.k, 2, 92), size = k * Math.min(1, t * 9) * (t > 0.92 ? 1.35 : 1)

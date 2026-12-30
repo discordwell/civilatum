@@ -66,8 +66,8 @@ function knows(seed: number): (s: State) => Input {
   return (s) => {
     const k = p(s), r = s.ride as Wheel, here = s.rail ? null : find(r.at[0], r.at[2])
     if (!here) return s.rail || p.at === 0 ? W : k
-    const i = HOLLOWS.findIndex((h) => here.s > h - 5 && here.s < h + 2)
-    if (i >= 0 && !r.air) return { ...k, jump: here.s < HOLLOWS[i]! + 0.5 + late[i]! }
+    const i = HOLLOWS.findIndex(([a, b]) => here.s > a - 5 && here.s < b)
+    if (i >= 0 && !r.air) return { ...k, jump: here.s < HOLLOWS[i]![0] + 1.3 + late[i]! }
     const lip = LIPS.findIndex((l) => here.s > l && here.s < l + 8)
     if (r.air > 3 && lip >= 0 && tapped !== lip) [tap, tapped] = [4, lip]
     if (r.air && tap > 0) return { ...k, jump: tap-- > 1 }
