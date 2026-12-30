@@ -32,7 +32,7 @@ export const cheese: Game<Rules> = {
   input(r, s, w, i) {
     const m = r.film
     if (m && !m.woke) {
-      if (!plays(i)) return bigCheese.input!(r, s, w, film.hands(s) ?? bigCheese.bot(r, s, w))
+      if (!plays(i)) return bigCheese.input!(r, s, w, m.sent ? {} : film.hands(s) ?? bigCheese.bot(r, s, w))
       wake(r, s)
     }
     if (m && !s.inside) {

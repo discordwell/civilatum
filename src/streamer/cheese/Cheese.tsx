@@ -5,6 +5,7 @@ import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
 import { PRESS } from '../world/isle/trashkeys'
 import { eyeOf } from '../world/ride'
+import { meOf } from '../world/places/runner/rival/state'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
 import { pauseFoot } from './PauseFoot'
@@ -12,6 +13,7 @@ import { clip, fetchClip, type Tape } from './clip'
 import { cheese } from './game'
 import { handsOn } from './hands'
 import { Buttons, Hints } from './Hints'
+import { asked, fetchPost, fetchSoon, post } from './letters'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
@@ -43,6 +45,7 @@ async function built(level: number): Promise<World> {
 
 // It begins before React does.
 const last = kept()
+if (asked()) void fetchPost().catch(() => {})
 let island: { level: number; w: Promise<World> } = { level: last?.level ?? 0, w: built(last?.level ?? 0) }
 const islandOf = (level: number): Promise<World> => {
   const same = cheese.maps!(level).id === cheese.maps!(island.level).id
@@ -52,15 +55,21 @@ const islandOf = (level: number): Promise<World> => {
 
 export function Cheese() {
   const [on, setOn] = useState<{ w: World; level: number; s: State; run: number } | null>(null)
-  const begin = useCallback((level: number, from: typeof last, hats: string[] = []): void => {
-    void islandOf(level).then((w) => setOn((was) => {
+  const begin = useCallback((level: number, from: typeof last, hats: string[] = [], sent = ''): void => {
+    void Promise.all([islandOf(level), sent && fetchSoon()]).then(([w]) => setOn((was) => {
       const fresh = (old?: State): State => begun(w, level, old)
-      const s = takeUp(w, from, fresh, (t) => tick(w, t, {}))
+      const s = (sent && post()?.visits(w, level, from, sent)) || takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
       return { w, level, s, run: (was?.run ?? 0) + 1 }
     }), failed)
   }, [])
-  useEffect(() => begin(last?.level ?? 0, last), [begin])
+  useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
+  // Somebody has pasted another one over it, and the page stays where it is.
+  useEffect(() => {
+    const another = (): void => { if (on && asked()) begin(on.level, on, [], asked()) }
+    window.addEventListener('hashchange', another)
+    return () => window.removeEventListener('hashchange', another)
+  }, [on, begin])
   const again = useMemo(() => () => {
     // The button on the top was down: the next round is another one, and he keeps what he has on his head.
     const won = on && rulesOf(on.s).won
@@ -82,6 +91,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
   const press = useCallback((key: string): void => {
+    if (/^l$/i.test(key) && !rulesOf(s).pause && post()?.send(s)) return
     cheese.key!(rulesOf(s), key, s, w)
     clip()?.touched()
   }, [s, w])
@@ -133,7 +143,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     m.hands?.shake(s)
     // With each picture: this component is drawn once a run, and page.css goes by these.
     const { film } = rulesOf(s)
-    mark('film', !!film && !film.woke)
+    mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -142,7 +152,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     return s
   }
   const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
-  const { Over } = cheese, Film = clip()?.Film
+  const { Over } = cheese, Film = clip()?.Film, Send = post()?.Send
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
@@ -151,6 +161,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
         {(now, shot, look) => <>
           {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
           <Hints r={rulesOf(now)} s={now} shot={shot} />
+          {!tape && Send && !rulesOf(now).pause && <Send s={now} />}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
       </WorldView>
@@ -168,6 +179,7 @@ function first(): void {
   it.dataset.gone = ''
   performance.mark('cheese:first')
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
+  window.setTimeout(() => void fetchPost().catch(() => {}), 2500)
   window.setTimeout(() => it.remove(), 700)
 }
 /** It cannot be: said over everything, with the one thing to do about it. */

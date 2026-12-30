@@ -11,12 +11,14 @@ const LOOKS = 75, LEANS = 200, JUMPS = 660, STAYS = 480
 /** The key to show now, until it has been used once. Nothing else is explained. */
 function asks(r: Rules, s: State): KeyName[] {
   const m = r.film
-  if (!m || r.pause || s.inside || s.held || climbOf(s)) return []
-  if (!m.woke) return s.tick > LOOKS ? ['W'] : []
+  if (!m || r.pause || s.inside || (s.held && (!m.sent || m.woke)) || climbOf(s)) return []
+  if (!m.woke) return s.tick > (m.sent ? LOOKS / 2 : LOOKS) ? ['W'] : []
   const since = s.tick - m.woke
   if (!m.went) return ['W']
   if (s.fall) return []
-  if (!m.leaned && since > LEANS && since < LEANS + STAYS) return ['A', 'D']
+  // On the road the first bend comes sooner.
+  const leans = m.sent ? LEANS / 2 : LEANS
+  if (!m.leaned && since > leans && since < leans + STAYS) return ['A', 'D']
   return !m.jumped && since > JUMPS && since < JUMPS + STAYS ? ['Space'] : []
 }
 
