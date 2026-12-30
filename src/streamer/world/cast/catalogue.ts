@@ -4,6 +4,7 @@ import * as C from './index'
 import { roadTrip, team, river, mirror } from './trip'
 import { granny } from '../isle/people'
 import type { Does } from '../isle/pose'
+import { ox as herdOx } from '../places/trail/oxen'
 
 const DOES: readonly Does[] = ['waits', 'rides', 'hops', 'flies', 'sits', 'runs', 'cross', 'there', 'leaves', 'walks']
 /** She who waits by the road (isle/people): `him` is where he stands whom she looks at, before her. */
@@ -13,8 +14,9 @@ function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
     asleep: p.asleep, far: 5, him: [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] })
   stamp(s, one, f)
 }
+const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: [p.left ?? 0, p.up ?? 0] })
 const models = { ...C, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger }
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -92,6 +94,8 @@ export const cast = [
     ['ears', 'Ears'], ['sleep', 'Sleep'], ['eat', 'Eat'], ['sneeze', 'Sneeze'], ['swell', 'Swell', 1, 1, 2.2],
     ['daisy', 'Daisy', 1, 0, 1, 1]], t => ({ step: 1.19 * t, run: 0.45, chew: 0.5 + 0.5 * Math.sin(10 * t),
       refuse: Math.max(0, Math.sin(2 * t)), toss: Math.max(0, Math.cos(t * 3)) * 0.68 }), 0.819, 0.22),
+  item('Trail West', 'greg', 'Greg and his herd', [['coat', 'Which', 0, 0, 6, 1], ['sit', 'Loaf'], ['flat', 'Flat', 0, 0, 1, 1], ['stride', 'Stride'], ['step', 'Step', 0, 0, 6.28], look, ['nod', 'Nod', 0, -1, 1],
+    ['graze', 'Graze'], ['lids', 'Lids', 0.42], ['ears', 'Ears', 0, -1, 1], ['chew', 'Chew'], ['fat', 'Fat', 1, 1, 2], ['tail', 'Tail', 0, -1, 1]], t => ({ step: t * 8, chew: 0.5 - 0.5 * Math.cos(t * 5), tail: 0.5 * Math.sin(t * 2) }), 0.8),
   item('Coast', 'chair', 'Off duty', [['chair', 'Chair', 1, 0, 1, 1], ['kick', 'Foot'], ['sleep', 'Sleep', 1]],
     t => ({ kick: Math.max(0, Math.cos(2 * t)) ** 6 }), 0.783),
   item('Coast', 'hammer', 'No flamingos', [['hammer', 'Hammer', 0.35]], t => ({ hammer: 0.5 - 0.5 * Math.cos(t * 6) })),

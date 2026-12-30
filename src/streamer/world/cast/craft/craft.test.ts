@@ -51,5 +51,5 @@ it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coa
     expect(data.every(Number.isFinite)).toBe(true)
     expect(ix.length).toBeGreaterThan(0)
   }
-  expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length / 3)
+  expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length)
 })

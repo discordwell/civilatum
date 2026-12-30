@@ -133,6 +133,8 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   c=mix(c,white_,(1.-smoothstep(1.-px*8.,1.+px*8.,length(g)))*.8);
   // Lids: a curved edge that comes down, and a smaller one from below. Shut they meet in a bow.
   float arch=-.22+.3*q.x*q.x, up=mix(1.12,arch,shut), low_=mix(-1.14,arch,smoothstep(.35,1.,shut));
+  // Beads droop at their outer ends: tired, and not cross.
+  if(!drawn) up+=.34*q.x*side*shut*(1.-shut)*2.;
   float over=max(q.y-up,low_-q.y);
   float edge_=stroke(over,drawn?.11:.075,px);
   c=mix(c,lid*mix(1.,.82,sat(q.y*.5+.5)*float(!drawn)),smoothstep(-px,px,over));

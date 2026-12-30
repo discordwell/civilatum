@@ -61,7 +61,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
   ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]): Skin<Bone, Paint> => ({ stuff: 'dark', paint: 'dark', bone: 'eyeR', table: 'head', pair: true, near: 2, lathe: { at: button(0.03 * a!, 0.03 * b!, 0.0185), axis: [Math.cos(OUT), 0, Math.sin(OUT)], rows: [[0, 0.017], [0.0005, 0.0001]], sides: 9 } })),
   ...[1, -1].map((k): Skin<Bone, Paint> => {
     const [a, b, c] = button(0.052 * k, 0.058, 0.03)
-    return { stuff: 'yarn', paint: 'white', bone: k > 0 ? 'eyeR' : 'eyeL', near: 1, cell: 0.24, gauge: 0.02, wound: true, table: 'knots', lumps: [{ at: [a, b, c * k], r: 0.038 }] }
+    return { stuff: 'yarn', paint: 'white', bone: k > 0 ? 'eyeR' : 'eyeL', near: 1, cell: 0.24, gauge: 0.02, wound: true, table: 'knots', lumps: [{ at: [a, b, c * k], r: 0.046 }] }
   }),
   { stuff: 'knit', paint: 'skin', bone: 'lidR', table: 'head', pair: true, gauge: 0.05, cell: 0.55, aside: true, soft: 0.02, round: EYE, lumps: [{ at: EYE, r: [0.115, 0.178, 0.178], turn: [-OUT] }, { at: [EYE[0], EYE[1] - 0.5, EYE[2]], r: [0.5, 0.5, 0.5], box: 0.01, cut: true, soft: 0.03 }] },
   // Her glasses were a piece of fence.
@@ -95,7 +95,7 @@ const pairs = (at_: V3, name: string) => ({ [`${name}R`]: at_, [`${name}L`]: [at
 export const GRANNY = figure({
   id: 'granny', cell: 0.088, reach: 2.5,
   bones: { body: none, head: none, ...pairs(EYE, 'eye'), ...pairs(EYE, 'lid'), ...pairs(none, 'brow'), ...pairs(none, 'hand'), ...pairs(none, 'foot'), ...Object.fromEntries(limbs.map((l) => [l, none])) } as Record<Bone, V3>,
-  paints: { dress: 0x8a4fc0, skin: 0xffc79c, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x3a2540 },
+  paints: { dress: 0x8a4fc0, skin: 0xffc79c, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x2c1a30 },
   face: { at: EYE, out: OUT, size: 0.2, tall: 0.3, real: true, mouth: { at: [0.6, -0.36, 0], wide: 0.2 } },
   skins,
 })

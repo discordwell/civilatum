@@ -2,4 +2,5 @@
 export { DUCK } from './duck'
 export * from './gear'
 export { GRANNY } from './granny'
+export { OX } from './ox'
 export * from './seaside'

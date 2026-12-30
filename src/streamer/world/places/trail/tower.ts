@@ -1,5 +1,6 @@
 import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { puff, teal, white } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
 import { find } from '../../isle/finds'
 import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
@@ -151,16 +152,15 @@ const greg: Actor<TowerMe> = {
     const now = seatsNow(me, s)
     now.forEach((g, k) => {
       const i = me.stack[k]!
-      const e = Math.hypot(g.o[0] - eye[0], g.o[1] - eye[1], g.o[2] - eye[2])
       const p = poseOf(me, s, k, i)
       const u = (s.tick - me.came[i]!) / 60 / 0.9
       if (u < 1) {
         // Back home he jumps up there out of the river.
         const from: V3 = [SPOT[0] - 3, -0.6, SPOT[2] + 6]
         const o = [0, 1, 2].map((j) => from[j]! + (g.o[j]! - from[j]!) * u) as unknown as V3
-        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 36)
+        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 })
       }
-      ox(sink, g, p, e > 36)
+      ox(sink, g, p)
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
@@ -245,7 +245,7 @@ function poseOf(me: TowerMe, s: State, k: number, i: number): OxPose {
   return {
     coat: i, sit: 1, look: me.look[i], nod: me.nod[i]! + moo * 0.4, chew: moo ? moo * 4.4 : alarm ? 0 : 0.5 - 0.5 * Math.cos(t * (3.6 + (i % 3) * 0.5) + i),
     lids: alarm ? 0 : Math.max(blink, LIDS[i]! + chest * 0.4 - moo * 0.2), ears: alarm || moo ? 1 : Math.max(-0.2, Math.sin(t * 0.7 + i * 2)) * 0.3, fat: 1 + chest * 0.09,
-    daisy: i === 0, scarf: i === 0,
+    daisy: i === 0, scarf: i === 0, straw: i % 2 === 1, live: lives(s, me, i),
   }
 }
 
@@ -271,28 +271,28 @@ function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: numbe
 const STAYS = ([[4.4, -4.6, 2.2], [-4.8, -4, 0.7], [5.9, 0.4, 0.2], [-6.2, 0.9, 3.4], [4.7, 5.6, -0.9], [-4.6, 5.9, -2.3], [-9.4, -2.4, 2.6]] as const)
   .map(([x, z, yaw]) => [HILL.x + x, HILL.z + z, yaw] as const)
 
+const HERD_ = {}
 function rider(sink: Sink, p: LiftPose, i: number): void {
   if (p.does === 'waits') return
   const f = WORLD
   const chew = 0.5 - 0.5 * Math.cos(p.now * 4 + i)
-  const more = { coat: i, daisy: i === 0, scarf: i === 0 }
-  const plain = p.far > 60
+  const more = { coat: i, daisy: i === 0, scarf: i === 0, straw: i % 2 === 1, live: { now: p.now, seed: i, him: p.him ?? null, me: p.me ?? HERD_ } }
   switch (p.does) {
-    case 'hops': case 'flies': return ox(sink, f, { ...more, sit: 1, flat: 1, lids: 0, ears: 1, nod: 0.2, tail: Math.sin(p.now * 20) }, plain)
+    case 'hops': case 'flies': return ox(sink, f, { ...more, sit: 1, flat: 1, lids: 0, ears: 1, nod: 0.2, tail: Math.sin(p.now * 20) })
     case 'rides': {
       // A loaf with an opinion. He looks at where he wants to go, and in a wobble all four legs come out.
       const fear = Math.max(p.danger > 0.15 ? 1 : 0, p.high)
       const back = p.wrong > 0.5 ? 0.5 : 0
-      return ox(sink, f, { ...more, sit: 1, flat: fear > 0.6 ? 1 : 0, lids: fear ? 0.05 : 0.42, ears: fear ? 1 : 0, chew: fear ? 0 : chew, nod: 0.12 - back * 0.4 + p.point! * 0, look: Math.sin(p.now * 0.8) * 0.18, tilt: p.lean * -0.5 }, plain)
+      return ox(sink, f, { ...more, sit: 1, flat: fear > 0.6 ? 1 : 0, lids: fear ? 0.05 : 0.42, ears: fear ? 1 : 0, chew: fear ? 0 : chew, nod: 0.12 - back * 0.4 + p.point! * 0, look: Math.sin(p.now * 0.8) * 0.18, tilt: p.lean * -0.5 })
     }
-    case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew }, plain)
-    case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 }, plain)
+    case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew })
+    case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 })
     case 'there': {
       // Down goes his head into the daisies. Now and then he looks up, still eating.
       const up = (p.now + i * 3.1) % 11 < 3 ? 1 : 0
-      return ox(sink, f, { ...more, daisy: true, nod: up ? 0.1 : 0, graze: up ? 0 : 1, look: up ? Math.sin(i * 5) * 0.8 : 0, chew, lids: 0.6, tail: Math.sin(p.now * 1.7 + i) * 0.5 }, plain)
+      return ox(sink, f, { ...more, daisy: true, nod: up ? 0.1 : 0, graze: up ? 0 : 1, look: up ? Math.sin(i * 5) * 0.8 : 0, chew, lids: 0.6, tail: Math.sin(p.now * 1.7 + i) * 0.5 })
     }
-    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 }, plain)
+    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
 }
 
