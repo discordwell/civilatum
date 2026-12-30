@@ -28,13 +28,13 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
 }
 
 /** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
-function throws(p: Pose, s: State) {
+function throws(p: Pose, s: State, r: Wheel, eye: number) {
   const { over, fore, squash, glee } = bodyOf(s)
   p.side += over * 0.62
   p.cock -= over * 0.5
   p.roll -= fore * 0.34
   // About to go over his arms do something of their own (watchOut).
-  const calm = s.ride.kind === 'wheel' ? 1 - 0.85 * clamp(s.ride.danger * 6) : 1
+  const calm = 1 - 0.85 * clamp(r.danger * 6)
   const arm = (i: 0 | 1): V3 => {
     const d = i * 2 - 1, away = Math.max(0, -over * d) * calm, along = Math.max(0, over * d) * calm
     const [x, y, z] = p.hands[i]
@@ -43,10 +43,13 @@ function throws(p: Pose, s: State) {
   p.hands = [arm(0), arm(1)]
   p.lift += Math.abs(over) * 0.3
   // Fast, the wind has him: low, forward, everything on him blown back.
-  if (s.ride.kind === 'wheel' && !s.ride.air) toward(p, 0.85 * ease((Math.abs(s.ride.v) - 8.6) / 6), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
+  if (!r.air) toward(p, 0.85 * ease((Math.abs(r.v) - 8.6) / 6), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
     hands: [[-0.55, 0.05, -0.8], [-0.55, 0.05, 0.8]] })
   p.mouth = Math.max(p.mouth, glee * 0.8)
   p.ears += glee * 0.3
+  // Deep in a bend that holds he looks round at you: did you see that?
+  const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.4) / 0.12) * clamp((Math.abs(r.v) - 5) / 3) * calm
+  toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1 })
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
   else p.up -= squash * 0.42
 }
@@ -203,7 +206,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (s.gear?.flamingo) return bird(m, foot, { turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46 })
   const p = standing()
   action(p, s, r, w, eye)
-  throws(p, s)
+  throws(p, s, r, eye)
   // When the gap reaches his toes he takes one big step across it.
   if (top > 0 && !r.air) {
     const split = ease(top / T.wedge)

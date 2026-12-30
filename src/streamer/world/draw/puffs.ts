@@ -50,7 +50,8 @@ ${LIGHT}
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
   if(rushes>0.){
-    color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),tint.a*(1.-abs(q.y))*smoothstep(1.,.2,abs(q.x))*step(deep,world));
+    // Whoever wants no sweeps (calm) gets none of it.
+    color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*smoothstep(1.,.2,abs(q.x))*step(deep,world));
     return;
   }
   float r=dot(q,q);
