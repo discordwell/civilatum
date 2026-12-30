@@ -89,7 +89,8 @@ export function* lay(site: Site, taken: Room, alive: Room): Generator<void, Page
   for (let i = 0; i < 2600 && pages.length < 380; i++) {
     if (i % 300 === 299) yield
     const b = dice(i * 3 + 9000) * 360, r = Math.sqrt(TERRACE.r ** 2 + dice(i * 3 + 9001) * (FOOT.r ** 2 - TERRACE.r ** 2)), [x, , z] = bear(b, r + 1, 0), y = site.land(x, z)
-    if (site.road(x, z) < 11 || !clear(b, y) || river(x, z).d < 16 || hollow(x, z) || outAt(x, z) < TERRACE.r + 5.5 || !free(x, z, 1.2, 4.6)) continue
+    // They are large, for whoever sees the mountain from outside: near the road and beside the paper they would hide those with something on them.
+    if (site.road(x, z) < 11 || WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < 17) || !clear(b, y) || river(x, z).d < 16 || hollow(x, z) || outAt(x, z) < TERRACE.r + 5.5 || !free(x, z, 1.2, 4.6)) continue
     pages.push({ at: [x, y, z], out: ((b - 90) * Math.PI) / 180, lean: 0.75, seed: 100 + i, what: null, size: 1.5 + 0.7 * dice(i * 3 + 9002) })
   }
   return pages
