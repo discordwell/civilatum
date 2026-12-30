@@ -167,29 +167,30 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
       carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 4, made: 1, late: 22 },
     },
   },
-  // 40 seeds, and 12 with each bug, on 2026-12-29.
+  // 40 seeds, and 12 with each bug, on 2026-12-30.
   bigCheese: {
-    made: 1, goal: [156.2, 173.3, 214.8], linger: 12.8, need: 1, metres: [0.2, 2.9, 6],
-    told: { fall: [1.4, 3], save: [2.3, 2], thunk: [1, 3], wow: [3.7, 4] },
+    made: 0.98, goal: [151.1, 158.4, 177.6], linger: 12.8, need: 1, metres: [0.2, 2.9, 6],
+    told: { fall: [0.9, 3], save: [3.5, 2], thunk: [1.1, 3], wow: [3.8, 4] },
     bugs: {
-      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      cheeseShrinks: { shows: 1, first: [8.4, 8.4, 8.4], times: 4, made: 0.92, late: 19 },
-      mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      mouseWalks: { shows: 1, first: [3.1, 3.1, 3.1], times: 3, made: 1, late: 0 },
-      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 0.83, late: 10 },
+      cheeseShrinks: { shows: 1, first: [8.4, 8.4, 8.4], times: 4, made: 0.92, late: 31 },
+      mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 0.92, late: 0 },
+      mouseWalks: { shows: 1, first: [3.1, 3.1, 3.1], times: 2, made: 1, late: 0 },
+      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 22 },
       cannotFall: { shows: 1, first: [27.4, 28.1, 28.4], times: 9, made: 1, late: 0 },
-      tipsAlone: { shows: 1, first: [2.3, 2.3, 2.3], times: 6, made: 1, late: 4 },
-      jumpGone: { shows: 1, first: [6, 6, 6], times: 10, made: 1, late: 0 },
+      tipsAlone: { shows: 1, first: [2.3, 2.3, 2.3], times: 7, made: 1, late: 35 },
+      jumpGone: { shows: 1, first: [6, 6, 6], times: 9, made: 1, late: 12 },
       moonJump: { shows: 1, first: [7, 7, 7], times: 4, made: 1, late: 0 },
-      flamingos: { shows: 1, first: [5.8, 6.2, 6.5], times: 2, made: 1, late: 1 },
-      carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 12, made: 1, late: 13 },
-      controlsFlip: { shows: 1, first: [9.6, 9.6, 9.6], times: 1, made: 1, late: 0 },
-      cameraInside: { shows: 1, first: [9.6, 9.6, 9.6], times: 1, made: 1, late: 0 },
-      squeakLoop: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      oldBuildOpens: { shows: 1, first: [14.8, 14.8, 14.8], times: 1, made: 1, late: 0 },
-      pauseSoftlock: { shows: 1, first: [14.8, 14.8, 14.8], times: 1, made: 1, late: 0 },
+      flamingos: { shows: 1, first: [5.8, 6.2, 6.5], times: 2, made: 1, late: 0 },
+      carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 13, made: 1, late: 41 },
+      controlsFlip: { shows: 1, first: [9.6, 9.6, 9.6], times: 1, made: 0.92, late: 12 },
+      cameraInside: { shows: 1, first: [9.6, 9.6, 9.6], times: 1, made: 0.92, late: 0 },
+      squeakLoop: { shows: 1, first: [0, 0, 0], times: 1, made: 0.92, late: 0 },
+      oldBuildOpens: { shows: 1, first: [14.8, 14.8, 14.8], times: 1, made: 0.92, late: 0 },
+      pauseSoftlock: { shows: 1, first: [14.8, 14.8, 14.8], times: 1, made: 0.92, late: 0 },
     },
   },
+
 }
 
 const rowOf = (tier: Tier): Likely => {

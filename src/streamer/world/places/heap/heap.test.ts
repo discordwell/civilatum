@@ -148,6 +148,21 @@ describe('the Heap', () => {
     }
   })
 
+  // Regression (2026-12-30): behind the last act nobody watched the ramp any more. Whoever came off it just before the ring was left on the terrace under it and rolled down the mountain: two minutes.
+  it('throws whoever comes off the ramp right before the ring back to where the ramp begins', () => {
+    const last = ACTS.at(-1)!
+    for (const side of [-1, 1]) {
+      const [p, q] = [beside(last.from + 5), beside(last.to + 1)]
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+      run(s, { drive: 1 }, () => false, 0.3)
+      Object.assign(s.ride, { at: [q[0], q[1] + 0.2, q[2]], yaw: locate(q)!.yaw - side * 0.9, v: 6, lean: 0, leanV: 0 })
+      run(s, { drive: 1, lean: side }, (o) => !!refereeOf(o)!.off, 3)
+      expect(refereeOf(s)!.off, side > 0 ? 'to the right' : 'to the left').toBeTruthy()
+      run(s, { drive: 1 }, (o) => !refereeOf(o)!.off, 5)
+      expect(Math.abs(locate(s.ride.at)!.d - last.from)).toBeLessThan(4)
+    }
+  })
+
   // The land and the roads are other people's: the last of the planks once lay in the earth, and nobody noticed that nothing tipped there.
   it('has nothing but air under its planks and canvases', () => {
     const under = (d: number): number => { const p = beside(d); return heightAt(w.land, p[0], p[2]) - p[1] }
