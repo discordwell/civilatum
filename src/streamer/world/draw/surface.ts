@@ -6,7 +6,7 @@ import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
 import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
-import { FOLIAGE, HATCH } from './marks'
+import { FOLIAGE, HATCH, TILES } from './marks'
 import { STEP, TIP } from './gpu'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
@@ -58,7 +58,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.||S==${STUFF.screen}.||S==${STUFF.pane}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.screen}.||S==${STUFF.pane}.||S==${STUFF.ice}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -218,7 +218,8 @@ void main(){
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
 #endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
-  if(K>36.5&&K<39.5) K=MATT;
+  bool ice=K==ICE;
+  if(ice||(K>36.5&&K<39.5)) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
 #ifdef CUT
@@ -253,6 +254,26 @@ void main(){
   if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
 #endif
   float cover=1.;
+#if defined(LIVE) && !defined(HERO)
+  if(ice){
+    float much=min(length(N),1.);
+    vec3 a=blots(P.xz/2.7), b=blots(P.xz/.83);
+    float body=smoothstep(.02,.16,much+(b.g-.5)*.16);
+    // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
+    float frost=1.-smoothstep(.08,.5,much+(a.g-.5)*.3+(b.r-.5)*.3);
+    float crack=(1.-smoothstep(0.,.016,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.75+(1.-smoothstep(0.,.013,abs(blots(P.zx/3.9).r-.52)))*.5;
+    // Somebody has skated on it: short scratches that cross.
+    float cut_=texture(marks,vec3(P.xz/2.3,${TILES[STUFF.card]![0]}.)).r;
+    c=mix(mix(vec3(.42,.68,.78),vec3(.68,.87,.93),a.r),vec3(.95,.99,1.),clamp(max(frost,max(crack,cut_*.75)),0.,1.));
+    n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
+    K=GLOSS;
+    if(film.y<.5){
+      ivec2 g=ivec2(gl_FragCoord.xy);
+      int m=((g.x&1)<<1|((g.x^g.y)&1))*4+(((g.x>>1)&1)<<1|(((g.x>>1)^(g.y>>1))&1));
+      if(body<(float(m)+.5)/16.) discard;
+    } else { cover=floor(body*4.+grainy())*.25; if(cover<=0.) discard; }
+  }
+#endif
   vec3 at=P;
 #ifndef HERO
   bool leafy=K==LEAVES||K==CLOTH;
@@ -352,6 +373,9 @@ void main(){
     how.w=.74;
     how.z=.32;
   }
+#endif
+#if defined(LIVE) && !defined(HERO)
+  if(ice) how=vec4(1.5,140.,.1,.2);
 #endif
 #if AS_CARD
   // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
@@ -546,6 +570,16 @@ void main(){
   // He is the warmest thing in the picture: a rim of light from behind, whichever way he goes.
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.7;
 #endif
+#endif
+#if defined(LIVE) && !defined(HERO) && !AS_OLD
+  if(ice){
+    // The sky lies in it, and here and there a grain of it flashes.
+    vec3 bent=reflect(way,n);
+    lit=mix(lit,mirrored(bent,r,.04)*1.15,(.1+.5*pow(1.-e,3.))*(1.-.6*c.r));
+    vec2 g=floor(P.xz*13.);
+    float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+    lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
+  }
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
   if(screen_){

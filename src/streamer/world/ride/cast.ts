@@ -16,8 +16,14 @@ export function stepCast(w: World, s: State, squeaked: boolean): void {
   }
 }
 
+/** Ticks the light on his head is red (hats/works/voice.ts), and in which whoever drives comes to a stand: more and more of them are not his turn. */
+export const RED = 330, BRAKES = 34
 /** It drives, and the light is red. */
-export const halted = (s: State, a: Actor): boolean => !!a.traffic && (s.halt ?? 0) > s.tick
+export function halted(s: State, a: Actor): boolean {
+  if (!a.traffic || (s.halt ?? 0) <= s.tick) return false
+  const age = Math.max(0, RED - (s.halt! - s.tick)), gone = (t: number): number => Math.floor(t - (t * t) / (2 * BRAKES))
+  return age >= BRAKES || gone(age + 1) === gone(age)
+}
 
 /** How far he is from it, wherever it is by now: `at` is only where it began. */
 function metres(a: Actor, me: unknown, s: State, w: World): number {

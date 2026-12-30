@@ -46,7 +46,7 @@ function opening(me: Finale, c: Cursor, s: State): void {
   if (t > OPENS.takes && t < OPENS.straight) {
     const a = crooked(me, s)
     c.at = at(CORNER[0] - CORNER[1] * a, CORNER[1] + CORNER[0] * a, 4)
-    if (tick % 9 === 0) say(s, 'slips', 1, c.at, 0.7)
+    if (tick % 24 === 0) say(s, 'slips', 1, c.at, 0.7)
   }
   if (cue(OPENS.straight)) {
     c.holds = false

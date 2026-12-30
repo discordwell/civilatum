@@ -70,10 +70,14 @@ export const THINGS = {
   },
   box: (dice, hard) => {
     const out = wave(0.42)
-    add(out, hit(dice, hard, [...BOX, ...MADE.card(dice)], 1.9, 0.8, 0.9), 0.001, 1.2)
-    add(out, dust(dice, 0.09, 1300, 0.1 + 0.1 * hard, 0.5), 0.001)
-    // The flaps.
-    add(out, hit(dice, 0.3, MADE.card(dice), 1.8, 1.1, 0.9), 0.07 + 0.05 * dice(), 0.35)
+    // It is mostly air: a flat slap, dull and gone at once, and hardly a tone in it.
+    add(out, hit(dice, hard, [...BOX, ...MADE.card(dice)], 1.6, 0.7, 0.9), 0.001, 0.8)
+    add(out, dust(dice, 0.07, 620, 0.42 + 0.2 * hard, 0.4), 0.001)
+    // The flaps, and how it slides on.
+    const flap = 0.06 + 0.05 * dice()
+    add(out, hit(dice, 0.3, MADE.card(dice), 1.4, 0.9, 0.9), flap, 0.3)
+    add(out, dust(dice, 0.05, 1100, 0.2, 0.5), flap)
+    add(out, shape(pass(hiss(0.22, dice), 'band', 1500, 0.6), (t) => hump(t / 0.22) * 0.05), 0.1)
     if (hard > 0.5) for (let i = 0; i < 26; i++) add(out, push(0.4 + dice(), dice, 0.8), 0.15 * dice() ** 1.6, 0.9 * dice() ** 2)
     return out
   },
@@ -191,13 +195,15 @@ export const THINGS = {
   water: (dice, hard) => {
     const sec = 0.5 + 0.9 * hard
     const out = wave(sec + 0.4)
-    // The slap, then all of it that comes down again, in lumps and in drops.
-    add(out, shape(pass(hiss(0.6, dice), 'low', (t) => 3400 * Math.exp(-t * 6) + 320), (t) => Math.min(1, t * 90) * Math.exp(-t * 8)), 0, 0.8 + 0.6 * hard)
-    const fall = pass(pass(hiss(sec + 0.2, dice), 'band', (t) => 1500 - 700 * Math.min(1, t / sec), 0.45), 'low', 3800)
-    add(out, shape(fall, (t) => hump(Math.min(1, t / (sec + 0.2)) ** 0.6) ** 1.5 * (0.6 + 0.4 * Math.sin(TAU * 9 * t + 2 * Math.sin(TAU * 3 * t)))), 0.05, 0.75 + 0.45 * hard)
-    for (let i = 0; i < 40 + 70 * hard; i++) {
-      const [f, t] = [320 + 1300 * dice() ** 1.5, 0.025 + 0.04 * dice()]
-      add(out, bendy(t, (s) => f * (1 + 0.9 * (s / t)), (s) => Math.min(1, s * 900) * Math.exp((-4 * s) / t), 0), 0.1 + sec * dice(), 0.22 * dice())
+    // The slap; the hole that closes over him, with one deep gulp; and then all of it comes down again, in drops, many at once and then fewer and fewer.
+    add(out, shape(pass(hiss(0.5, dice), 'low', (t) => 5200 * Math.exp(-t * 13) + 420), (t) => Math.min(1, t * 160) * Math.exp(-t * 15)), 0, 0.9 + 0.7 * hard)
+    const f = 150 + 60 * dice()
+    add(out, bendy(0.2, (t) => f * (1 + 1.5 * (t / 0.2) ** 2), (t) => hump(t / 0.2) ** 0.8, 0.12), 0.07 + 0.05 * hard, 0.2 + 0.24 * hard)
+    add(out, shape(pass(hiss(sec, dice), 'band', (t) => 2300 - 900 * Math.min(1, t / sec), 0.5), (t) => Math.min(1, t * 12) * Math.exp((-4.6 * t) / sec)), 0.04, 0.2 + 0.12 * hard)
+    for (let i = 0; i < 60 + 110 * hard; i++) {
+      const u = dice() ** 1.7
+      const [hz, t] = [700 + 2600 * dice() ** 1.6, 0.012 + 0.022 * dice()]
+      add(out, bendy(t, (s) => hz * (1 + 0.35 * (s / t)), (s) => Math.min(1, s * 2500) * Math.exp((-5 * s) / t), 0), 0.07 + sec * u, 0.3 * dice() ** 2 * (1 - 0.6 * u))
     }
     return out
   },

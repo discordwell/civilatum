@@ -4,6 +4,7 @@ import { bib } from '../isle/home/race'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'
+import { softOver } from '../fx/memory'
 import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
@@ -40,6 +41,7 @@ function inSight({ low, high }: Room, shot: Shot): boolean {
  * back, for a mirror. `level`: how good a picture the machine can keep up with (draw/pace.ts); the worse, the longer whoever hardly moves keeps his drawing. */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style, all = false, level = 0): number {
   sink.clear()
+  softOver()
   begins(level)
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))

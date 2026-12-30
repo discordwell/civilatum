@@ -369,7 +369,7 @@ void main(){
     float k=exp(-dot(v,v)*.5);
     c=mix(vec3(bright(c)),c,.93+.12*k)*(.95+.15*k);
   }
-  if(has.z>.5) c+=texture(halo,uv).rgb*(.17+.03*lampHue.w);
+  if(has.z>.5) c+=texture(halo,uv).rgb*(.17+.03*moment.x);
   // Rain, in three depths. Less than nothing: it falls upwards.
   if(lowRain.w!=0.){
     vec2 s=vec2(uv.x*size.x/size.y,uv.y);
@@ -387,7 +387,7 @@ void main(){
   }
   // The edge of the picture falls away a little.
   vec2 v=(uv-.5)*vec2(1.05,1.);
-  c*=1.-.3*(1.-lampHue.w)*smoothstep(.14,.66,dot(v,v)*1.15);
+  c*=1.-.3*(1.-moment.x)*smoothstep(.14,.66,dot(v,v)*1.15);
 #if AS_GREY
   // Too bright grows no other colour: his yellow stays yellow.
   float most=max(max(c.r,c.g),max(c.b,1e-4));
@@ -396,14 +396,14 @@ void main(){
   // The film. Very bright light loses its colour, as it does on one.
   // And no colour on it is quite pure.
   float b=bright(c);
-  c=mix(c,vec3(b),.14*(1.-lampHue.w)+smoothstep(1.,9.,b)*.55);
+  c=mix(c,vec3(b),.14*(1.-moment.x)+smoothstep(1.,9.,b)*.55);
   // Each colour runs out by itself, as on a film, but only half: else cheese turns into lemon.
   float most=max(max(c.r,c.g),max(c.b,1e-4));
   c=mix(curve(c),c*(curve(vec3(most)).r/most),.45);
   // Shadows a little towards blue, light a little towards gold; and the colours full, where they are neither dark nor bright.
   float g=bright(c);
   c+=(vec3(-.006,.0,.014)*smoothstep(0.,.03,g)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
-  c=max(mix(vec3(bright(c)),c,1.+(.17+.03*lampHue.w)*(1.-smoothstep(.5,1.,g))),0.);
+  c=max(mix(vec3(bright(c)),c,1.+(.17+.03*moment.x)*(1.-smoothstep(.5,1.,g))),0.);
   c=dis(min(c,1.));
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;
