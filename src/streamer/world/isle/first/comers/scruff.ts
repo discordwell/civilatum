@@ -1,4 +1,5 @@
 import { along, LONG, whereOn } from '../../../places/ring/road'
+import { find, on } from '../../../places/runner/line'
 import { say } from '../../../ride/moments'
 import { newWheel } from '../../../ride/state'
 import { clamp, wrap } from '../../../ride/tuning'
@@ -24,6 +25,11 @@ const seaAhead = (s: State, w: World): boolean => [0.7, 1.1, 1.5].some((t) => {
   const p = byHim(s, Math.max(3, s.ride.v) * t, 0), water = waterAt(w, p[0], p[2])
   return water !== null && (w.solid.under(p[0], s.ride.at[1] + 1.5, p[2])?.y ?? -9) < water - 0.7
 })
+/** On the rag road the sea is before him in every bend, and the road takes him round by itself; and whoever goes over its edge it puts back (places/runner/rides.ts). */
+const ledRound = ({ at: [x, y, z] }: Wheel): boolean => {
+  const here = find(x, z)
+  return !!here && Math.abs(here.u) < 6 && y > on(here.s).y - 1
+}
 /** Whoever holds a key to the side knows where he wants to go. And whoever holds only W up the mountain is thrown off it again and again: after so many times it takes him down to the road. */
 const THROWS = 3
 export function lostAt(s: State, w: World, { steered, thrown, lifted }: { steered: number; thrown: number; lifted: number }): boolean {
@@ -32,7 +38,7 @@ export function lostAt(s: State, w: World, { steered, thrown, lifted }: { steere
   const r = s.ride as Wheel
   if (s.place === 'heap') return thrown >= THROWS && !r.air
   // The ring road leads him over its bridges by itself; and while the window is open the arrow is up there.
-  if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
+  if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || ledRound(r) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
   return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
 }
 const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !s.fall && !s.held && !s.rail)
