@@ -230,15 +230,17 @@ describe('the ride', () => {
     }
     expect(ways).toBeGreaterThan(20)
   })
-  it('gives him a prize when it is won, and never for rolling past where it hangs', () => {
+  // Whoever wins one may be anywhere by then: the glove hung over the plate, and only somebody within 130 m of it ever got it (2026-12-30).
+  it('gives him a prize when it is won, wherever he is, and never for rolling past where it hangs', () => {
     const at: V3 = [0, 0, 0]
     let won = false
-    const field = buildNow(small({ land: () => 0, build: (site) => find(site, 'duck', 0, 0, { given: () => (won ? at : null) }) }))
+    const field = buildNow(small({ half: 240, land: () => 0, build: (site) => find(site, 'duck', 0, 0, { given: () => (won ? at : null) }) }))
     const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-8, 0, 0], yaw: 0 } })
     for (let i = 0; i < 240; i++) step(field, s, { drive: 1 })
     expect((s.ride as Wheel).at[0]).toBeGreaterThan(3)
     expect(s.hats).toEqual([])
     won = true
+    s.ride.at = [220, 0, 0]
     step(field, s, {})
     expect(s.hats).toEqual(['duck'])
   })
