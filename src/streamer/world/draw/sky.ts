@@ -230,7 +230,7 @@ vec3 heaven(vec3 d, float px){
     vec3 sheet=mix(mix(dim*.75,low,.2),lit*vec3(1.,.93,.82),smoothstep(-.12,.2,slope+(high-.5)*.45));
     // Between them it is deep.
     sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
-    return mix(airAt(vec3(d.x,.01,d.z)),sheet,smoothstep(.0,.22,down)*.9);
+    c=mix(c,sheet,smoothstep(.0,.22,down)*.9);
   }
   // High up, thin and torn.
   vec2 v=d.xz/(d.y+.22);

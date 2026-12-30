@@ -164,8 +164,9 @@ vec4 about(vec3 p, vec3 n){
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
   // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
-  float hall=lid*smoothstep(3.,7.,textureLod(above,uv,5.6).a-q.y);
-  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+(.45*lid+1.9*hall)*(1.-down))+shade*.07*hall;
+  vec4 roof=textureLod(above,uv,5.6);
+  float hall=lid*smoothstep(1.7,5.,roof.a-q.y);
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down);
   return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
