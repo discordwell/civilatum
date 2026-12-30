@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
 import { kept, uncut } from '../../draw/kept'
 import '../figures'
-import { FIGURES, sculpt, show, type Figure } from './figure'
+import { AFAR, FIGURES, sculpt, show, type Figure } from './figure'
 import { fleshed, found, lengthOf } from './flesh'
 
 const standing = (one: Figure) => Object.fromEntries(one.names.map((n) => [n, { ...WORLD, o: one.bones[n]! }]))
@@ -52,4 +52,23 @@ it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coa
     expect(ix.length).toBeGreaterThan(0)
   }
   expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length)
+})
+
+// The far net of the flamingos went from point to point in jumps, so nothing said which way its tubes ran, and they were as thin as nothing (2026-12-30): from sixty metres on no flamingo of the beach was to be seen, near by none threw a shadow.
+it('every net of every figure has a skin, the one for afar too', () => {
+  const thin: string[] = []
+  for (const it of FIGURES) for (const level of it.afar ? [0, AFAR] : [0]) {
+    const work = sculpt(it, level)
+    let step = work.next()
+    while (!step.done) step = work.next()
+    const { data, ix } = step.value, long = data.length / (Math.max(...ix) + 1), at = (i: number): V3 => [data[ix[i]! * long]!, data[ix[i]! * long + 1]!, data[ix[i]! * long + 2]!]
+    let skin = 0
+    for (let i = 0; i < ix.length; i += 3) {
+      const [a, b, c] = [at(i), at(i + 1), at(i + 2)], u = b.map((v, k) => v - a[k]!), v = c.map((w, k) => w - a[k]!)
+      skin += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2
+    }
+    // A stick as long as it is large and a hundredth as thick has more.
+    if (skin < it.reach * it.reach * 0.03) thin.push(`${it.id}, net ${level}: ${skin.toFixed(3)} square metres`)
+  }
+  expect(thin).toEqual([])
 })
