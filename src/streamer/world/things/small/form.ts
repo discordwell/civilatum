@@ -1,6 +1,7 @@
 import { add, atIn, clamp, cross, dirIn, dot, FLOATS, len, mix3, mul, Sink, sub, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { write, type Hand } from '../../signs/hand'
 import { fill, inset, type P2 } from '../../places/plate/shape'
+import { STUFF } from '../../types'
 
 // Small things are looked at from near by. So they are not put together from boxes and pipes but shaped like one piece: first the form, points with triangles between them, which can be
 // bent, dented and joined; then the paint, which knows for each point which way it looks and how deep it lies. The normals are worked out at the very end, from what the form has become.
@@ -101,6 +102,17 @@ export function lamina(outline: readonly P2[], { thick, soft = 0, steps = 2, hol
   return fine ? finer(welded(form), fine) : form
 }
 
+export interface Pit { at: P2; r: number; deep: number; n?: number; rows?: number }
+/** A face at height `y`, seen from above as `lamina` is, with round hollows in it: the face, and the hollows by themselves, for they have another colour. */
+export function pitted(outline: readonly P2[], y: number, pits: readonly Pit[]): readonly [face: Form, hollows: Form] {
+  const rims = pits.map(({ at: [x, z], r, n = 10 }) => Array.from({ length: n }, (_, i): P2 => [x + Math.cos(i / n * TAU) * r, z + Math.sin(i / n * TAU) * r]))
+  const flat = fill(outline, rims).map(([x, z]): V3 => [x, y, -z])
+  return [{ at: flat, tris: flat.map((_, i) => i) }, joined(...pits.map(({ at: [x, z], r, deep, n = 10, rows = 3 }) => net(n, rows, (u, v) => {
+    const k = Math.cos(v * TAU / 4) * r
+    return [x + Math.cos(u * TAU) * k, y - Math.sin(v * TAU / 4) * deep, -z - Math.sin(u * TAU) * k]
+  }, { round: true })))]
+}
+
 /** A tenth of a millimetre of his world is one place. */
 const key = (p: V3): number => ((Math.round(p[0] * 1e4) + 65536) * 131072 + Math.round(p[1] * 1e4) + 65536) * 131072 + Math.round(p[2] * 1e4) + 65536
 /** What lies in one place becomes one point. */
@@ -190,6 +202,16 @@ export function blot(p: V3, size: number, seed = 0): number {
   return (along(0, 0) * (1 - v) + along(1, 0) * v) * (1 - w) + (along(0, 1) * (1 - v) + along(1, 1) * v) * w
 }
 
+/** From far away nothing is worn: a coarse form is nothing but edges, and `worn` would rub all of it pale. small() says when. */
+let coarse = false
+export function fromFar(draw: () => void): void {
+  coarse = true
+  try {
+    draw()
+  } finally {
+    coarse = false
+  }
+}
 /** `deep` is above 0 in a hollow or a fold (0.3 is a sharp one) and below 0 on an edge that sticks out. */
 export type Paint = RGB | ((p: V3, n: V3, deep: number) => RGB)
 export const tone = (c: RGB, k: number): RGB => [clamp(c[0] * k), clamp(c[1] * k), clamp(c[2] * k)]
@@ -253,7 +275,7 @@ export function paint(s: Sink, form: Form, c: Paint, { stuff = 0, soft = 40 }: S
         z += gz
       }
       const r = Math.hypot(x, y, z), normal: V3 = r > 1e-12 ? [x / r, y / r, z / r] : [fx / l, fy / l, fz / l]
-      s.corner(p[0], p[1], p[2], normal[0], normal[1], normal[2], typeof c === 'function' ? c(p, normal, deep[v]! / Math.max(1, many[v]!)) : c, stuff)
+      s.corner(p[0], p[1], p[2], normal[0], normal[1], normal[2], typeof c === 'function' ? c(p, normal, coarse ? 0 : deep[v]! / Math.max(1, many[v]!)) : c, stuff)
     }
   }
 }
@@ -281,6 +303,18 @@ export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine 
     if (gone?.(mix3(mix3(three[0]!.o, three[1]!.o, 0.5), three[2]!.o, 0.33))) continue
     for (const f of three) s.corner(...add(f.o, f.z, lift), ...f.z, typeof shade === 'function' ? shade(f.o, f.z, 0) : shade ?? c, stuff)
   }
+}
+/** What one sees of small writing from far away: for each letter a short dark stroke, two triangles. */
+export function scribbled(s: Sink, page: Page, text: string, { high, colour, lift = 0.006, stuff = STUFF.flat }: { high: number; colour: RGB; lift?: number; stuff?: number }): void {
+  text.split('\n').forEach((line, row, all) => {
+    const step = high * 0.72
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === ' ') continue
+      const x = (i - (line.length - 1) / 2) * step, y = ((all.length - 1) / 2 - row) * high * 1.62, tall = high * (/[A-Zbdfhklt0-9]/.test(line[i]!) ? 0.5 : 0.36), w = step * 0.3
+      const f = page(x, y), at = (a: number, b: number): V3 => add(add(add(f.o, f.x, a), f.y, b), f.z, lift)
+      s.quad(at(-w, -high * 0.36), at(w, -high * 0.36), at(w, tall), at(-w, tall), f.z, colour, stuff)
+    }
+  })
 }
 /** A plane as a page. */
 export const onPlane = (f: Frame): Page => (x, y) => ({ ...f, o: atIn(f, [x, y, 0]) })

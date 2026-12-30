@@ -157,7 +157,7 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
   studs: [0.6, 44, 0.15, 0.1], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
-const feel = [...Array(37).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
+const feel = [...Array(38).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
@@ -173,7 +173,7 @@ uniform float coat;
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
-const vec4 FEEL[37]=vec4[37](${feel.join()});
+const vec4 FEEL[38]=vec4[38](${feel.join()});
 ${COMMON}
 ${CHEESE}
 ${CARDBOARD}
@@ -183,6 +183,8 @@ void main(){
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
+  bool wire=K==WIRE;
+  if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
@@ -226,6 +228,11 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
+  if(wire){
+    // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
+    float l=max(length(heart.xyz-eye),.01);
+    gone=max(thinned(P),heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.);
+  }
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -400,7 +407,7 @@ void main(){
 #else
   lit*=underHim(P);
 #endif
-  lit+=lamplight(c,P,n);
+  lit+=lamplight(c,P,n)+lamped(c,P,n);
 #if !AS_OLD
   // Light that comes through a leaf, a flag, a flamingo.
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
