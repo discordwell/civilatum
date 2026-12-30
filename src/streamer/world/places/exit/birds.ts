@@ -1,7 +1,7 @@
 import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, line, orange, puff, sides } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
-import { leads, prints } from '../../isle/home/guide'
+import { flag, leads, prints } from '../../isle/home/guide'
 import { lift, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
@@ -157,6 +157,7 @@ function coward(s: Sink, p: LiftPose): void {
   // On its own feet it is as large as it feels, and one sees it from the road.
   const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.55 : 1
   pigeon(s, { ...f, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
+  if (p.does === 'there') flag(s, f, p.now, walks)
 }
 /** Its feet, on the ground. */
 function ground(s: Sink): void {

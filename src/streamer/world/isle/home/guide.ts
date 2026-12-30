@@ -1,4 +1,5 @@
-import { add, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, line, oak, red } from '../../../roll/props/kit'
 import { hatAt } from '../../ride/hats'
 import { unseen } from '../../places/rally/seven'
 import { STUFF, type Actor, type Site, type State, type World } from '../../types'
@@ -97,6 +98,16 @@ function meets(w: World, him: V3, hat: V3): V3 | null {
   return y === undefined || y < 0.3 || flat(p, him) < 9 ? null : [p[0], y, p[2]]
 }
 
+/** On its back a stick with a pennant, as whoever goes ahead of others has one: seen from behind, and over the grass. */
+export function flag(s: Sink, f: Frame, now: number, walks: boolean): void {
+  const g = at(f, [-0.25, 0.95, 0], 0, walks ? 0.07 * Math.sin(now * 12) : 0.02 * Math.sin(now * 1.7), 0.08), top = 2.15, blows = 0.1 * Math.sin(now * 7)
+  line(s, g, [0, -0.2, 0], [0, top + 0.08, 0], 0.035, oak, 5)
+  for (const side of [1, -1]) {
+    s.room(3)
+    const p = [[0, top, 0], [blows, top - 0.31, 1.02], [0, top - 0.62, 0]].map((q) => atIn(g, q as unknown as V3))
+    for (const q of side > 0 ? p : p.reverse()) s.corner(q[0], q[1], q[2], g.x[0] * side, g.x[1] * side, g.x[2] * side, red, STUFF.cloth)
+  }
+}
 /** What it leaves behind it. */
 export function prints(site: Site): void {
   site.actor({
