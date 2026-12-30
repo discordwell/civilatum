@@ -17,7 +17,7 @@ const wrong: readonly RGB[] = [0xc8402f, 0xe0a52c, 0x74bd9c, 0x3f78b8, 0xe0a52c]
 /** One in so many bricks is of another colour; and how wide the joint is, and how deep its edge goes down. */
 const ODD = 0.05, JOINT = 0.05, EDGE = 0.07
 
-export interface Brick { x0: number; x1: number; z0: number; z1: number; c: RGB }
+interface Brick { x0: number; x1: number; z0: number; z1: number; c: RGB }
 /** Tiles of eight metres, each in rows of two, along or across, with the joints shifted. */
 function* laid(): Generator<Brick> {
   let n = 0
@@ -150,7 +150,7 @@ function tape(s: Sink, x: number, z: number, yaw: number, long: number, wide = 1
     for (const q of end > 0 ? [p[0], p[1], p[2]] : [p[1], p[0], p[2]]) s.corner(q[0], q[1], q[2], 0, 1, 0, mul(brown, 0.94), STUFF.gloss)
   }
 }
-/** Where a mug has stood, four metres... no, as large as a mug is: his whole cheese fits into it. */
+/** Where a mug has stood: his whole cheese fits into it. */
 function ring(s: Sink, x: number, z: number, r: number, gap: number): void {
   const n = 44
   for (let i = 0; i < n; i++) {
@@ -203,7 +203,7 @@ export function marks(site: Site): void {
 }
 
 /** A brick of the box it all came out of, `n` studs long and `m` wide, worn round. It stands on the floor at (x, z). */
-export function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: number, high: number, c: RGB, tilt: readonly [number, number] = [0, 0], y = TOP): void {
+function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: number, high: number, c: RGB, tilt: readonly [number, number] = [0, 0], y = TOP): void {
   const f = turned([x, y + high / 2, z], yaw, tilt[0], tilt[1])
   block(s, f, [n / 2, high / 2, m / 2], c, 0.09, STUFF.gloss)
   // Rubbed pale along its upper edge, and grimy where it stands: it has been stepped on for years.

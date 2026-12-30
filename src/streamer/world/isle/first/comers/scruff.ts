@@ -15,7 +15,7 @@ import { now, secs } from './move'
 // say why. It tidies up.
 
 /** While it has him: State.held. */
-export const SCRUFF = 'scruff'
+const SCRUFF = 'scruff'
 const GRABS = 0.42, HANGS = 2.75
 
 /** The sea is before him in less than so many seconds, and he does nothing about it. */

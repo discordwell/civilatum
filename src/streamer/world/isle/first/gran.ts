@@ -16,7 +16,7 @@ const AWAY: V3 = [2400, 40, 2400]
 /** How often she tries. */
 const TRIES = 3
 
-export interface Sail { tick: number; to: V3; n: number }
+interface Sail { tick: number; to: V3; n: number }
 const sailOf = (me: LiftMe): Sail | undefined => (me.own as { sail?: Sail } | undefined)?.sail
 
 /** Where she comes down: beside the road he is on, in sight, on level ground. */
