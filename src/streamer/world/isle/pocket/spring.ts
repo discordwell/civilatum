@@ -8,7 +8,7 @@ import { bottom, type Kind } from './kind'
 // A spring out of something large. The jump on the thunk goes half as high again, and whoever comes down on it goes up once more.
 
 /** As long as it is by itself, how far down it goes under him, and how long it shoots out. */
-const LONG = 1.42, FLAT = 1.06, OUT = 2.5
+const LONG = 1.42, FLAT = 1.06, OUT = 3.2
 /** A landing harder than this while it is at the bottom throws him back up with so much of it. */
 const BACK = { from: 5, gives: 0.62, reach: 0.75 }
 
@@ -35,7 +35,7 @@ export const spring: Kind = {
   draw(sink, f, m) {
     const age = shot(m)
     // Shot out it swings, and is itself again after a second.
-    const swing = age < 70 ? Math.exp(-age / 17) * Math.cos(age / 5.2) : 0
+    const swing = age < 90 ? Math.exp(-age / 22) * Math.cos(age / 10) : 0
     let long = LONG + 0.05 * Math.sin(m.t * 9) + (OUT - LONG) * swing
     let bent = 0.05 * Math.sin(m.t * 13)
     if (m.stuck) {

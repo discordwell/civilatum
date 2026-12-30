@@ -1,9 +1,12 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/isle/pocket/pocket.check.ts ride|pairs|up [MINUTES] [bare]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/isle/pocket/pocket.check.ts ride|pairs|up|cost [MINUTES] [bare]
 //   ride   three hands along the ring and through every place, each so many minutes; every half a minute something else in the gap and another hat on top.
 //          Does anybody hang about, fall for ever, get lost? `bare`: the same without gifts and hats, to compare.
 //   pairs  each gift with each hat that works, half a minute of an average rider: what is not a number, who sinks in, who gets nowhere.
 //          ONLY=balloon,anvil before it: these alone, for `up`.
 //   up     the road up the Heap (places/heap/way) with each gift and each hat: how long, how often thrown off. `bare` stands in its first row.
+//   cost   milliseconds of our own for a tick and for a picture of each, the best of many, and its triangles.
+import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import { shotOf, viewOf } from '../../draw/eye'
 import { works } from '../../hats/works'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -12,10 +15,11 @@ import { onTrack } from '../../places/heap/ball'
 import { shut } from '../../places/heap/gate'
 import { sees } from '../../places/heap/way/hands'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
-import { create, step } from '../../ride'
+import { create, eyeOf, step } from '../../ride'
 import { person, PEOPLE, type Who } from '../../ride/people'
 import type { GiftKind, State, V3, Wheel } from '../../types'
 import { KINDS } from './all'
+import { drawCarried, drawStuck, stepCarried } from './index'
 import { stick } from './rules'
 
 const [what = 'ride', many = '20', bare] = process.argv.slice(2)
@@ -105,6 +109,31 @@ if (what === 'pairs') {
       thrown = Math.max(thrown, r.at[1] - (w.solid.under(r.at[0], r.at[1] + 1, r.at[2])?.y ?? 0))
     }
     console.log(`${kind.padEnd(9)} ${hat.padEnd(10)} ${f1(far / Number(many))} m/s, ${falls} falls, ${f1(thrown)} m high ${bad}`)
+  }
+}
+
+if (what === 'cost') {
+  const sink = new Sink()
+  const best = (f: () => void): number => {
+    let ms = Infinity
+    for (let i = 0; i < 60; i++) { const t = performance.now(); f(); ms = Math.min(ms, performance.now() - t) }
+    return ms
+  }
+  for (const [kind, hat] of [...GIFTS.map((k) => [k, undefined] as const), ...HATS.map((h) => [undefined, h] as const)]) {
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-39.9, 4.5, 167], yaw: 2.98 } })
+    if (hat) put(s, hat)
+    if (kind) give(s, kind)
+    let most = 0, tris = 0, tick = 0
+    for (let i = 0; i < 900; i++) {
+      step(w, s, { drive: 1, squeak: i % 40 < 20, jump: i % 200 > 170 })
+      if (i % 30) continue
+      const eye = eyeOf(w, s), shot = shotOf(eye, viewOf(eye, 16 / 9), 1920, 1080)
+      most = Math.max(most, best(() => { sink.clear(); drawCarried(sink, s, shot); drawStuck(sink, s, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 1) }))
+      tris = Math.max(tris, sink.n / FLOATS / 3)
+      const copy = JSON.parse(JSON.stringify(s)) as State
+      tick = Math.max(tick, best(() => stepCarried(w, copy, false)))
+    }
+    console.log(`${(kind ?? hat)!.padEnd(10)} a picture ${most.toFixed(2)} ms, ${Math.round(tris)} triangles; a tick ${tick.toFixed(3)} ms`)
   }
 }
 

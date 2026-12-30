@@ -19,7 +19,9 @@ export type Kin = 'flock' | 'herd'
 const ROWS: Record<Kin, Row> = { flock: DUCKS, herd: OXEN }
 /** A point of his way every so many metres. */
 const POINT = 0.4
-const LONG = Math.ceil(10 / POINT)
+const LONG = Math.ceil(28 / POINT)
+/** Metres behind him to the first in single file, and to each next one. */
+const FILE: Record<Kin, readonly [number, number]> = { flock: [3, 1.4], herd: [5, 4.6] }
 /** Ticks one is there for once nobody quacks any more. */
 const LEAVES = 330
 
@@ -57,7 +59,9 @@ function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[
     const y = w.solid.under(x, b[1]! + 1.6, z)?.y
     if (y !== undefined && Math.abs(y - b[1]!) < 1.1) return [x, y, z]
   }
-  return [b[0]!, b[1]!, b[2]!]
+  // No room beside him: in single file, and none of them between him and whoever looks.
+  const [first, next] = FILE[row === OXEN ? 'herd' : 'flock']
+  return f.path[Math.max(0, f.path.length - 1 - Math.round((first + i * next) / POINT))]!
 }
 
 export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
