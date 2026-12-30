@@ -34,6 +34,11 @@ const third = (n: number): boolean => n % 3 === 0
 const wheel = ({ s }: Hit) => (s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride : null)
 /** It is one of a scale: whoever runs along a row of them plays. */
 const TONES = [72, 74, 76, 79, 81, 84]
+/** The how-manieth of them it is, one soon after the other: it begins below again after three seconds. */
+function rung({ b, s }: Hit): number {
+  b.row = b.row && s.tick - b.row.tick < 180 ? { n: b.row.n + 1, tick: s.tick } : { n: 0, tick: s.tick }
+  return b.row.n
+}
 const pop = (h: Hit, p: Partial<Pop> & Pick<Pop, 'what'>): void => floats(h.b, h.s, h.l.at, p)
 
 /** A key says what is written on it; and in the end a little more than that. */
@@ -77,7 +82,7 @@ export const BITS = {
     },
   },
   paperClip: plain('paperClip', { mass: 0.01, bounce: 0.3, noise: 'spring' }, (h) => {
-    say(h.s, 'note', 2, h.l.at, 1, `spring:${TONES[(h.n - 1) % TONES.length]! - 12}`)
+    say(h.s, 'note', 2, h.l.at, 1, `spring:${TONES[rung(h) % TONES.length]! - 12}`)
     pop(h, { what: 'ring', big: 0.7 })
     h.l.v = [h.l.v[0], Math.max(h.l.v[1], third(h.n) ? 13 : 7.5), h.l.v[2]]
   }),

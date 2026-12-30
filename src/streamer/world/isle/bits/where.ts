@@ -48,6 +48,9 @@ const ROADSIDE: readonly (readonly [s: number, right: number, what: Heap])[] = [
 /** And on it, one after the other, where he only has to go straight on: a row of clips is a scale. */
 const ROWS: readonly (readonly [s: number, right: number, name: BitName, n: number, apart: number])[] = [[-24, 1.2, 'paperClip', 6, 1.9], [-118, -1.2, 'coin', 5, 2.1], [-68, 1.3, 'elasticBand', 1, 0], [-145, 1, 'clothesPeg', 3, 2.8]]
 
+/** Out of the plate's gate and straight on to the mountain: six clips on the road, up the scale; and beside it what one sees from the gate. */
+const OUT: readonly (readonly [x: number, z: number])[] = [[-0.5, 163.8], [-1.1, 161.6], [-1.8, 159.4], [-2.5, 157.2], [-3.3, 155], [-4.1, 152.8]]
+
 export function strewn(site: Site): void {
   site.actor(bits)
   for (const [x, z, what] of MEADOWS) laid(site, x, z, what)
@@ -59,6 +62,9 @@ export function strewn(site: Site): void {
     const p = along(s + i * apart, right)
     bit(site, name, p.x, p.z, { yaw: p.yaw + 1.4 })
   }
+  for (const [x, z] of OUT) bit(site, 'paperClip', x, z, { yaw: 0.3 })
+  laid(site, 4.6, 158, BREAKFAST)
+  laid(site, -10.5, 157, CAN)
   spectacles(site, 40, 146, 0.2)
   spectacles(site, -52, 151, -0.3)
   headphones(site, -96, 126, 0.7)

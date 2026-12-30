@@ -23,6 +23,8 @@ export interface Bits {
   rolls: { i: number; tick: number; n: number }[]
   hops: { i: number; tick: number; up: number }[]
   bees: { tick: number; at: V3 } | null
+  /** The clips that were hit one after the other: how many, and when the last one. */
+  row?: { n: number; tick: number } | null
 }
 /** Ticks after which the same one counts as hit again; ticks the bees are after him. */
 const AGAIN = 50, BEES = 60 * 7
@@ -43,7 +45,7 @@ function upOf(s: State, i: number): number {
 
 export const bits: Actor<Bits> = {
   id: 'bits', at: [0, 0, 0], wakes: 1e5, seen: 1e5, sudden: true,
-  begin: () => ({ hits: {}, pops: [], later: [], rolls: [], hops: [], bees: null }),
+  begin: () => ({ hits: {}, pops: [], later: [], rolls: [], hops: [], bees: null, row: null }),
   step(b, s, w) {
     const mine = bitsOf(w)
     for (const l of s.loose) {
