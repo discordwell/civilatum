@@ -1,0 +1,250 @@
+// The light itself, for every shader that draws the world: light is counted as light (twice as much is twice as much, and there is no end above) and
+// only the last pass makes a picture of it (film.ts). Here is the sun with its soft shadow, the sky with what stands in its way, what the ground and the
+// neighbours throw back, the air, and the grey plan of what is not finished.
+import { STUFF } from '../types'
+import { SHARP } from './eye'
+import { MOST_BEAMS } from './light'
+import { BLOTS, TILES } from './marks'
+
+const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
+const stuffs = Object.entries(STUFF).map(([name, n]) => `const float ${name.toUpperCase()}=${n}.;`).join('\n')
+const numbers = [...Array(15).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0, 0])
+
+/** Paint to light and back, and how light is packed into the picture: ten bits a colour, with room above white. */
+export const LIGHT = `
+vec3 lin(vec3 c){ c=max(c,0.); return c*(c*(c*.305306+.682171)+.012523); }
+vec3 dis(vec3 c){ return max(1.055*pow(max(c,0.),vec3(.416667))-.055,0.); }
+vec3 packed(vec3 c){ c=max(c,0.); return sqrt(c/(c+1.)); }
+vec3 unpacked(vec3 e){ e*=e; return e/max(1.-e,.002); }
+float bright(vec3 c){ return dot(c,vec3(.25,.65,.1)); }
+`
+
+/** What the sky is in one direction, without its clouds and its sun. What is far away turns into it. */
+export const HEAVEN = `
+vec3 airAt(vec3 d){
+  float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
+  vec3 c=mix(top,low,exp(-up*3.4));
+#if !AS_GREY && !AS_CARD
+  // Towards the sun it glows, and more so near the ground.
+  float s4=s*s*s*s, day=1.-.85*discNight.w;
+  c=mix(c,c*vec3(1.12,1.,.86)+glow*vec3(.2,.13,.05),(.34*s*s+.4*s4)*exp(-up*2.2)*day);
+  c+=glow*vec3(.42,.28,.12)*pow(s,24.)*.5*day;
+#endif
+  return c;
+}
+`
+
+/** What all of them share: names for the materials, the tiles of strokes, light and shadow, haze, and the grey plan of a place. */
+export const COMMON = `
+${stuffs}
+const vec4 TILE[15]=vec4[15](${numbers.map((t) => `vec4(${t.slice(0, 4).map(float).join()})`).join()});
+const float LINES[15]=float[15](${numbers.map((t) => float(t[4]!)).join()});
+uniform sampler2DArray marks;
+uniform highp sampler2DShadow nearShade, wideShade, liveShade;
+uniform highp sampler2D nearDeep; // the first of them again, as metres and not as an answer
+uniform sampler2D above;          // the world from above: the light that comes from it, and how high it is (above.ts)
+const vec3 GREY3=vec3(.3,.59,.11);
+// For 1985 the picture knows where he is, and everything else is nothing (old.ts).
+#if AS_OLD
+#define SOLID 0.
+#else
+#define SOLID 1.
+#endif
+${LIGHT}
+${HEAVEN}
+vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.)).rgb; }
+/** Which way a pattern lies on a face: along its two longest sides. */
+vec2 flatten(vec3 q, vec3 m){
+  vec3 a=abs(m);
+  return a.y>.62?q.xz:a.x>a.z?vec2(q.z,-q.y):vec2(q.x,-q.y);
+}
+float tap(highp sampler2DShadow map, vec3 uv, float texel){
+  vec2 o=vec2(.74,-.74)*texel;
+  return .25*(texture(map,uv+vec3(o,0.))+texture(map,uv-vec3(o,0.))+texture(map,uv+vec3(o.xx,0.))+texture(map,uv-vec3(o.xx,0.)));
+}
+#ifdef FRAGMENT
+/** A number for each pixel, as even as can be over any few of them. */
+float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
+const vec2 DISC[12]=vec2[12](vec2(.2,.0),vec2(-.26,.24),vec2(.04,-.44),vec2(.36,.42),vec2(-.62,-.11),vec2(.55,-.4),vec2(-.18,.71),vec2(-.36,-.72),vec2(.8,.18),vec2(-.82,.34),vec2(.32,-.87),vec2(.44,.86));
+/** The near shadow: sharp where a thing stands on the ground, softer the further its shadow falls. */
+float softly(vec3 uv, vec3 n){
+  // How deep a plane like this one goes to the side of the point: so it does not shade itself, however wide the search.
+  vec3 m=mat3(sunNear)*n*vec3(${float(SHARP.half)},${float(SHARP.half)},${float(-SHARP.deep)});
+  vec2 tilt=clamp(m.xy/max(m.z,.12),-4.,4.)*${float(SHARP.half / SHARP.deep)};
+  if(film.y<1.5) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
+  float turn=grainy()*6.2832;
+  vec2 cs=vec2(cos(turn),sin(turn));
+  mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
+  float sum=0., n_=0.;
+  const float WIDE=${float(0.34 / (2 * SHARP.half))};
+  for(int i=0;i<6;i++){
+    vec2 o=spin*DISC[i*2+1]*WIDE;
+    float d=textureLod(nearDeep,uv.xy+o,0.).r;
+    if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
+  }
+  if(n_==0.) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
+  float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.03,.018,.34)/${float(2 * SHARP.half)};
+  float lit=0.;
+  for(int i=0;i<12;i++){
+    vec2 o=spin*DISC[i]*wide*1.15;
+    lit+=texture(nearShade,vec3(uv.xy+o,uv.z+dot(tilt,o)-.00014));
+  }
+  return lit/12.;
+}
+#else
+float softly(vec3 uv, vec3 n){ return texture(nearShade,uv); }
+#endif
+/** 1 in the sun, 0 in the shadow. */
+float sunbeam(vec3 p, vec3 n){
+  float slant=1.-max(dot(n,key),0.);
+  vec3 a=(sunNear*vec4(p+n*sizes.x*(.8+2.2*slant),1.)).xyz;
+  // Beyond its reach along the light too: from high up in the sky the ground is too far below it.
+  float inner=1.-smoothstep(.9,.985,max(max(abs(a.x),abs(a.y)),abs(a.z)));
+  float sharp=1., wide=1.;
+  if(inner>0.) sharp=softly(a*.5+.5,n);
+  if(inner<1.){
+    vec3 b=(sunFar*vec4(p+n*sizes.y*(.7+1.8*slant),1.)).xyz;
+    float out_=smoothstep(.86,.99,max(max(abs(b.x),abs(b.y)),abs(b.z)));
+    if(out_<1.){
+      vec3 q=vec3(b.xy,b.z-.0004)*.5+.5;
+      wide=min(tap(wideShade,q,1./float(textureSize(wideShade,0).x)),texture(liveShade,q));
+      wide=mix(wide,1.,out_);
+    }
+  }
+  return mix(wide,sharp,inner);
+}
+/** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
+vec4 about(vec3 p, vec3 n){
+  float down=.5-.5*n.y;
+  vec3 plain=(glow*.5+shade)*vec3(.2,.19,.13)*down;
+  if(overhead.z<=0.) return vec4(plain,1.);
+  vec3 q=p+n*.4;
+  vec2 o=(q.xz-overhead.xy)/overhead.z;
+  float in_=1.-smoothstep(.8,.97,max(abs(o.x),abs(o.y)));
+  if(in_<=0.) return vec4(plain,1.);
+  vec2 uv=o*.5+.5;
+  float m=.5/overhead.z, shut=0.;
+  for(int i=0;i<4;i++){
+    vec2 a=vec2(i<2?.8:-.6,(i&1)==0?.6:-.8), b=vec2(a.y,-a.x)*vec2(.4,1.)+a*.7;
+    float h=max(textureLod(above,uv+a*.75*m,1.6).a-q.y-.05,0.), k=max(textureLod(above,uv+b*2.9*m,3.4).a-q.y-.1,0.);
+    shut+=h*h/(h*h+.35)+k*k/(k*k+5.);
+  }
+  float lid=smoothstep(.15,1.,textureLod(above,uv,.7).a-q.y);
+  float open_=(1.-.105*shut)*(1.-.5*lid);
+  vec4 near_=textureLod(above,uv,4.3);
+  // Under a red bridge it is red, over a lawn green from below.
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.3*lid*(1.-down));
+  return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
+}
+/** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
+vec3 dome(vec3 n){
+  float side=max(dot(normalize(vec3(n.x,.001,n.z)),normalize(vec3(key.x,.001,key.z))),0.)*(1.-abs(n.y));
+  return shade*(.68+.32*n.y)+glow*vec3(.11,.085,.06)*side;
+}
+/** Paint in the light. \`soft\`: how far the light goes into it, 0 stone to 1 wax. \`r\` is what stands round it. */
+vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
+  float l=dot(n,key);
+  // It turns into the shade slowly, and the red last.
+  vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l));
+  return c*(glow*turn*sun+dome(n)*r.a+r.rgb);
+}
+/** What a smooth thing shows of the world: the sky, or below that the ground. */
+vec3 mirrored(vec3 d, vec4 r, float rough){
+  return mix(r.rgb*1.4+shade*.12,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
+}
+/** And in headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. Where two of them meet the brighter one shows. */
+vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
+  float most=0.;
+  for(int i=0;i<${MOST_BEAMS};i++){
+    vec4 from=beams[i*2];
+    if(from.w<=0.) break;
+    vec2 way=beams[i*2+1].xz;
+    vec3 q=p-from.xyz;
+    float d=dot(q.xz,way);
+    if(d<0.||d>from.w) continue;
+    float side=abs(q.z*way.x-q.x*way.y), wide=1.3+.3*d;
+    float k=(1.-smoothstep(wide*.7,wide*1.1,side))*(.45+.55*(1.-smoothstep(wide*.3,wide*.75,side)));
+    k*=smoothstep(0.,.5,d)*(1.-smoothstep(.45,1.,d/from.w))*(1.-smoothstep(.7,1.,q.y/(1.2+.24*d)))*(1.-smoothstep(.7,1.,-q.y/(3.+.35*d)));
+    k*=max(smoothstep(.0,.2,-dot(n,q)/max(length(q),.01)),smoothstep(.6,.9,n.y));
+    most=max(most,k);
+  }
+  return lit+c*vec3(2.6,1.75,.8)*most;
+}
+/** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
+vec3 lamplight(vec3 c, vec3 p, vec3 n){
+  if(tide.w<=0.) return vec3(0.);
+  vec2 to=vec2(cos(tide.z),-sin(tide.z));
+  vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
+  float r=max(length(d),.01);
+  d/=r;
+  float in_=dot(d,vec3(to.x*.985,-.174,to.y*.985));
+  float k=(.4*smoothstep(.84,.93,in_)+.6*smoothstep(.92,.985,in_))*(1.-smoothstep(7.,31.,r))+.12*exp(-r*r*.09);
+  return c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
+}
+/** Far things pale, into the very air that stands behind them; least of all what stands high. */
+vec3 hazy(vec3 c, float far, vec3 way, float y){
+  float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
+  float f=1.-exp(-2.3*t*(.35+.65*thin)-far*.0011*thin);
+  return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
+}
+/** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
+float finished(vec3 p, vec4 spot){
+  if(spot.w>=1.) return 99.;
+  if(spot.w<=0.) return -99.;
+  float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
+  return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
+}
+/** Metres before the front of the storm; less than nothing: it has eaten this. */
+float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+/** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
+float dropped(vec3 p, float left){
+  vec3 q=floor(p+.001);
+  float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
+  return -left-eaten.z-h*eaten.w;
+}
+const vec3 SHEET=vec3(.93,.88,.77);
+/** The lawn of a toy race track. */
+float squares(vec2 p){
+  vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
+  return smoothstep(-.03,.03,s.x*s.y);
+}
+/** Where he stands the ground is darker, for a shadow map begins a hand's breadth too late. */
+float underHim(vec3 p){
+  float d=length(p.xz-foot.xz)/lay.w, down=foot.y-p.y;
+  return 1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
+}
+#ifdef FRAGMENT
+/** How much of it is left out, so that one sees him behind it. */
+float thinned(vec3 p){
+  if(heart.w<.5) return 0.;
+  vec3 a=heart.xyz-eye, q=p-eye;
+  float l=max(length(a),.01), t=dot(q,a)/l;
+  if(t<.2||t>l-1.1) return 0.;
+  float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
+  return k*.84;
+}
+float gridline(vec2 p, float wide){
+  vec2 w=max(fwidth(p),1e-5);
+  vec2 d=abs(fract(p-.5)-.5);
+  vec2 l=(1.-smoothstep(vec2(0.),w*1.2,d-wide))*(1.-smoothstep(.12,.45,w));
+  return max(l.x,l.y);
+}
+/** Nobody has painted it yet: grey by which way it faces, and a line at every metre. */
+vec3 plan(vec3 p, vec3 n, float own){
+  vec3 a=abs(n);
+  float face=a.y>.62?.84:a.x>a.z?.7:.76;
+  vec2 q=flatten(p,n);
+  float ten=gridline(q*.1,.004), one=gridline(q,.012);
+  vec2 cell=floor(q*.5);
+  float check=mod(cell.x+cell.y,2.)*(1.-smoothstep(.2,.8,max(fwidth(q.x),fwidth(q.y))));
+  vec3 c=vec3(face)*vec3(.985,.995,1.02)-.028*check+own*.06;
+  return mix(mix(c,vec3(.6,.64,.72),one*.55),vec3(.45,.5,.62),ten*.7);
+}
+/** The wet bright rim where colour is just running over a plan, and the dark one before it. */
+vec3 running(vec3 lit, float ahead){
+  if(ahead>=0.&&ahead<2.6) lit=mix(lit,mix(vec3(2.6,1.9,.6),vec3(2.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
+  if(ahead>-1.3&&ahead<0.) lit*=.65;
+  return lit;
+}
+#endif
+`

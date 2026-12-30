@@ -76,12 +76,27 @@ export interface Target {
   dispose(): void
 }
 
-/** A picture with its depth, both to be read afterwards. With `samples` its edges are smooth. A shadow is a depth one compares with. */
-export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'depth'): Target {
+/**
+ * What a picture is kept in. `picture`: light, packed (shade.ts `packed`), with its depth, both to be read afterwards; with `samples` its edges are smooth.
+ * `colour`: finished colours. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
+ * A shadow is a depth one compares with.
+ */
+type Kept = 'picture' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
+const DEEP: readonly Kept[] = ['picture', 'high', 'shadow', 'depth']
+/** Whether the card can draw into numbers beyond 1. Without it there is no glow and no soft shade, and all else is the same. */
+export const floats = (gl: GL): boolean => !!gl.getExtension('EXT_color_buffer_float')
+
+export function target(gl: GL, what: Kept): Target {
   const plain = gl.createFramebuffer()
   const blind = what === 'shadow' || what === 'depth'
   const color = blind ? null : gl.createTexture()
-  const depth = what === 'colour' ? null : gl.createTexture()
+  const depth = DEEP.includes(what) ? gl.createTexture() : null
+  const [inner, outer, type] = ({
+    picture: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], colour: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+    light: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], soft: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], high: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
+  } as Record<Kept, [number, number, number]>)[what] ?? [0, 0, 0]
+  // He is marked in the picture's depth (paint.ts), so there it has room for a mark.
+  const marked = what === 'picture'
   let many: { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null = null
   let had = 0
   const drop = () => {
@@ -106,14 +121,16 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'depth'):
           gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
           gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
           const filter = tex === color || what === 'shadow' ? gl.LINEAR : gl.NEAREST
-          gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, filter)
+          gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, what === 'high' && tex === color ? gl.LINEAR_MIPMAP_LINEAR : filter)
           gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, filter)
           if (tex === depth) {
-            gl.texImage2D(t, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, t, tex, 0)
+            if (marked) gl.texImage2D(t, 0, gl.DEPTH24_STENCIL8, w, h, 0, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, null)
+            else gl.texImage2D(t, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT, t, tex, 0)
             if (what === 'shadow') gl.texParameteri(t, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
           } else {
-            gl.texImage2D(t, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+            gl.texImage2D(t, 0, inner, w, h, 0, outer, type, null)
+            if (what === 'high') gl.generateMipmap(t)
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
           }
         }
@@ -128,7 +145,7 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'depth'):
         if (samples) {
           many = { fb: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, depth: gl.createRenderbuffer()! }
           gl.bindFramebuffer(gl.FRAMEBUFFER, many.fb)
-          for (const [rb, format, spot] of [[many.color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [many.depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
+          for (const [rb, format, spot] of [[many.color, inner, gl.COLOR_ATTACHMENT0], [many.depth, marked ? gl.DEPTH24_STENCIL8 : gl.DEPTH_COMPONENT24, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT]] as const) {
             gl.bindRenderbuffer(gl.RENDERBUFFER, rb)
             gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h)
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, rb)
@@ -145,7 +162,7 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'depth'):
       const { w, h } = me
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many.fb)
-      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT])
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT])
     },
     dispose() {
       drop()

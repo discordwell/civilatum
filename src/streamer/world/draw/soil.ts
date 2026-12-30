@@ -4,7 +4,8 @@ import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
-import { CARDBOARD, COMMON } from './surface'
+import { COMMON } from './shade'
+import { CARDBOARD } from './surface'
 import { WIND } from './wind'
 
 export const LAND_VERTEX = `
@@ -118,7 +119,7 @@ void main(){
   float gloss=0.;
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
-  float line=(1.-smoothstep(wide,wide+max(px,.035),edge))*(1.-smoothstep(45.,150.,far));
+  float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
   if(raw){
     c=plan(P,vec3(0.,1.,0.),dot(c,GREY3)-.6);
     if(by) c=mix(c,c*vec3(.44,.33,.44),line*.8);
@@ -166,13 +167,11 @@ void main(){
         vec3 rock=mix(vec3(.8,.62,.5),vec3(.93,.79,.62),smoothstep(.46,.54,bed_));
         rock=mix(rock,c,.18)*(1.-.24*s.r)+vec3(.1,.09,.07)*s.g;
         c=mix(c,rock,steep);
-        // It ends where it is cut, with a line round it.
-        c=mix(c,c*vec3(.44,.33,.44),.75*(1.-smoothstep(.8,2.2,abs(bare)/soft))*(1.-smoothstep(45.,150.,far)));
       }
     }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
-    c=mix(c,c*vec3(.44,.33,.44),line*.8);
+    c=mix(c,c*vec3(.62,.52,.52),line*.7);
     // And what is lower lies in the shade of what it cuts through.
     if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
   }
@@ -180,26 +179,31 @@ void main(){
 #if AS_STORM
   gloss=max(gloss,id==5.?.8:.35);
 #endif
+  c=lin(c);
   float sun=sunbeam(P,n);
-  vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
-  float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
-  float under=smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
-  lit*=1.-(.26*exp(-1.6*d*d)+.34*exp(-9.*d*d))*under;
+  vec4 r=about(P,n);
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P)+lamplight(c,P,n);
   lit=beamed(lit,c,P,n);
+#if !AS_OLD
+  if(!raw&&id==1.) {
+    // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
+    float s=max(dot(way,key),0.), slip=pow(1.-max(-way.y,0.),4.);
+    lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
+  }
+#endif
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);
     float pool=smoothstep(.44,.6,mid.r*.6+big.g*.4);
-    lit=mix(lit,mix(low,top,.25)*.95,gloss*slip*(.25+.6*pool));
+    vec3 m=normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12)), d=reflect(way,m);
+    lit=mix(lit*(1.-.45*gloss*pool),mirrored(d,r,.1)+glow*pow(max(dot(d,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
-  if(ahead>0. && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
-  if(ahead>-1.3 && ahead<0.) lit*=.8;
+  lit=running(lit,ahead);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){
     // Paper, and on it the shadow of the square that has just gone.
-    color=vec4(SHEET*(1.-.35*exp(-gone*1.4)),0.);
+    color=vec4(packed(SHEET*(1.-.35*exp(-gone*1.4))/film.x),SOLID);
     return;
   }
-  lit=hazy(lit,far,way,P.y);
-  color=vec4(lit,raw?.25:.4);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`

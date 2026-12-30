@@ -22,6 +22,26 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
   storm: { ...day, top: hex(0x43306e), low: hex(0xe0583c), sun: toSun(0.35, 0.3), glow: [1.12, 0.7, 0.55], shade: [0.5, 0.42, 0.66], haze: [30, 400], clouds: 1, rain: 0.7 },
 }
 
+/**
+ * What a style makes of the light it is given, as somebody who paints films would: how low the sun stands (of the height it was given), how strong and how warm it is, how
+ * strong the sky, how much light the film gets, how much dust hangs in the air, how bright that is, and
+ * how golden at its foot. The numbers of a `Weather` are colours as one mixes them; from here on they are light.
+ */
+interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; film: number; dust: number; air: number; gold: number }
+const film: Mood = { high: 0.56, sun: 1.75, warm: [1.16, 0.98, 0.7], dome: 0.8, cool: [0.92, 1, 1.06], film: 0.66, dust: 1, air: 1.4, gold: 0.4 }
+const MOODS: Readonly<Record<Style, Mood>> = {
+  trash: film,
+  grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.8, dust: 0, air: 1.1, gold: 0 },
+  1985: { high: 1, sun: 0.72, warm: [1, 1, 1], dome: 0.72, cool: [1, 1, 1], film: 1, dust: 0, air: 1, gold: 0 },
+  card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.7, dust: 0.5, air: 1.2, gold: 0.2 },
+  toy: { high: 0.56, sun: 1.7, warm: [1.12, 0.99, 0.76], dome: 0.8, cool: [0.94, 1, 1.05], film: 0.66, dust: 0.7, air: 1.45, gold: 0.25 },
+  sunset: { high: 0.85, sun: 1.7, warm: [1.1, 0.95, 0.8], dome: 0.95, cool: [1, 1, 1], film: 0.7, dust: 1.3, air: 1.2, gold: 0 },
+  storm: { high: 0.9, sun: 1.6, warm: [1.05, 0.95, 0.85], dome: 0.9, cool: [1, 1, 1], film: 0.7, dust: 0.8, air: 1.1, gold: 0 },
+}
+/** Paint as light. */
+const lin = (c: number): number => (c <= 0 ? 0 : c * (c * (c * 0.305306 + 0.682171) + 0.012523))
+const light3 = (c: RGB, k: number, tint: RGB = [1, 1, 1]): RGB => [lin(c[0]) * k * tint[0], lin(c[1]) * k * tint[1], lin(c[2]) * k * tint[2]]
+
 /** Metres round a place over which its light comes in. */
 const BLEND = 45
 
@@ -30,7 +50,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 
 /** What a clear night makes of any light. */
-const NIGHT = { top: hex(0x101a4a), low: hex(0x3f5fae), glow: [0.52, 0.62, 0.95], shade: [0.2, 0.24, 0.5] } as const
+const NIGHT = { top: hex(0x0d1746), low: hex(0x3d63b4), glow: [0.42, 0.56, 0.86], shade: [0.27, 0.33, 0.66] } as const
 
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
 export function weather(w: World, at: V3, look: Look, night = 0): Weather {
@@ -53,9 +73,16 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
-  out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
+  // Late light and long shadows; the moon may stand higher.
+  const high = mix(MOODS[look.style ?? 'trash'].high, 0.85, smooth(night))
+  const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * high, out.sun[2] / l]
+  const n = Math.hypot(x, y, z) || 1
+  out.sun = [x / n, y / n, z / n]
   return out
 }
+
+/** How much light the film gets. */
+export const exposure = ({ style = 'trash' }: Look, night = 0): number => mix(MOODS[style].film, 1.05, smooth(night))
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6
@@ -65,10 +92,10 @@ layout(std140) uniform Air {
   mat4 sunNear, sunFar;
   vec4 eyeTime;    // the eye, seconds
   vec4 keyWind;    // towards the sun, how much things sway
-  vec4 topClouds;
-  vec4 lowRain;
-  vec4 glowFrom;   // what the sun paints; where the haze begins
-  vec4 shadeTo;    // what lies in the shadow; where it is all haze
+  vec4 topClouds;  // the sky overhead, as light (as are the next three)
+  vec4 lowRain;    // the sky at its foot
+  vec4 glowFrom;   // what comes from the sun; where the haze begins
+  vec4 shadeTo;    // what comes from the sky; where it is all haze
   vec4 foot;       // where he stands, how near it is under him
   vec4 sizes;      // a texel of the near and of the wide shadow, a pixel at a metre, the sea
   vec4 lay;        // the land: half its side, a cell, points on a side; how broad he is
@@ -76,6 +103,8 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
+  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
+  vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -88,12 +117,24 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const HEAD = 13 + MOST_BEAMS * 2
+const BEAMS = 15
+const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
 
+export interface Seen {
+  /** Metres a texel of each shadow covers. */
+  texels: readonly [number, number]
+  /** Metres a pixel covers a metre away. */
+  pixel: number
+  /** How fine the picture may be: 0 plain, 1 most of it, 2 all. */
+  fine: number
+  /** The world from above: its middle, and half a side of it. */
+  over: readonly [x: number, z: number, half: number]
+}
 export interface Air {
-  set(w: World, s: State, look: Look, sky: Weather, from: Eye, near: Float32Array, wide: Float32Array, texels: readonly [number, number], pixel: number): void
+  /** `seen`: what the picture is taken with. */
+  set(w: World, s: State, look: Look, sky: Weather, from: Eye, near: Float32Array, wide: Float32Array, seen: Seen): void
   dispose(): void
 }
 
@@ -105,7 +146,8 @@ export function air(gl: GL): Air {
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   return {
-    set(w, s, look, sky, from, near, wide, texels, pixel) {
+    set(w, s, look, sky, from, near, wide, { texels, pixel, fine, over }) {
+      const mood = MOODS[look.style ?? 'trash'], night = smooth(s.night ?? 0)
       d.set(near, 0)
       d.set(wide, 16)
       const { ride } = s
@@ -115,10 +157,11 @@ export function air(gl: GL): Air {
       }
       put(0, from.at, s.tick / 60)
       put(1, sky.sun, look.calm ? 0.15 : 1)
-      put(2, sky.top, sky.clouds)
-      put(3, sky.low, sky.rain)
-      put(4, sky.glow, sky.haze[0])
-      put(5, sky.shade, sky.haze[1])
+      const airy = mix(mood.air, 1, night)
+      put(2, light3(sky.top, airy), sky.clouds)
+      put(3, mix3(light3(sky.low, airy), light3([sky.low[0], sky.low[1] * 0.93, sky.low[2] * 0.76], airy * 1.12), mood.gold * (1 - night)), sky.rain)
+      put(4, light3(sky.glow, mix(mood.sun, 1.1, night), mix3(mood.warm, [1, 1, 1], night)), sky.haze[0])
+      put(5, light3(sky.shade, mix(mood.dome, 0.9, night), mood.cool), sky.haze[1])
       put(6, ride.at, s.fall ? 0 : Math.exp(-ride.air / 9))
       put(7, [texels[0], texels[1], pixel], w.map.sea ?? NO_SEA)
       put(8, [w.land.half, w.land.cell, w.land.side], ride.kind === 'wheel' ? 1 : 2.4)
@@ -132,11 +175,13 @@ export function air(gl: GL): Air {
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
+      put(13, over, 0)
+      put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}
-        put(13 + i * 2, at, reach)
-        put(14 + i * 2, [x, 0, z], 0)
+        put(BEAMS + i * 2, at, reach)
+        put(BEAMS + 1 + i * 2, [x, 0, z], 0)
       }
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1

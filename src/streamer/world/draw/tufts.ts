@@ -9,7 +9,7 @@ import { AIR, MOST_PLACES } from './light'
 import { BLOTS } from './marks'
 import { FINER } from './paintwork'
 import type { Counted } from './still'
-import { COMMON } from './surface'
+import { COMMON } from './shade'
 import { WIND } from './wind'
 
 /** Metres from one to the next, how many to a side of the square they are looked for in, and how many blades each has. */
@@ -110,13 +110,13 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   float sun=sunbeam(P,N);
-  vec3 lit=painted(C.rgb,N,sun)+lamplight(C.rgb,P,N);
+  vec3 c=lin(C.rgb);
+  vec4 r=about(P,N);
+  vec3 lit=painted(c,N,sun,r,.4)*underHim(P)+lamplight(c,P,N);
   // The light comes through the tips when one looks towards the sun.
-  lit+=C.rgb*glow*max(dot(way,key),0.)*.35*C.a*sun;
-  float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
-  lit*=1.-(.26*exp(-1.6*d*d)+.3*exp(-9.*d*d))*foot.w*(1.-smoothstep(.45,1.4,down));
-  lit=beamed(lit,C.rgb,P,vec3(0.,1.,0.));
-  color=vec4(hazy(lit,far,way,P.y),.4);
+  lit+=c*glow*(.1+.9*pow(max(dot(way,key),0.),2.))*C.a*sun;
+  lit=beamed(lit,c,P,vec3(0.,1.,0.));
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 
 /** They stand round a point some way before the eye. */
@@ -172,10 +172,7 @@ export function tufts(gl: GL) {
       gl.uniform2f(p.at('corner'), x0, z0)
       gl.uniform1i(p.at('across'), wide)
       gl.bindVertexArray(vao)
-      // They cover the ground and one another, but leave the pen no edge to go round.
-      gl.depthMask(false)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 3, wide * deep)
-      gl.depthMask(true)
       cost.triangles += BLADES * wide * deep
       cost.calls++
     },
