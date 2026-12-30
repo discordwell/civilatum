@@ -102,7 +102,7 @@ export function* portrait(m: Sculpt) {
   tooth(m, n)
   yield
   for (const d of sides) {
-    m.line(0, c.Brow, 10, n, v => [0.594 - 0.116 * v, 0.226 + 0.038 * sin(v * Math.PI),
+    m.line(0, c.Brow, 10, n, v => [0.546 - 0.134 * v, 0.218 + 0.038 * sin(v * Math.PI),
       d * (0.245 + 0.198 * v)], v => 0.027 * Math.max(0, sin(v * Math.PI)) ** 0.48)
     for (let j = -1; j < 2; j++) {
       m.line(0, c.Whisker, m.level ? 5 : 3, n, v => [

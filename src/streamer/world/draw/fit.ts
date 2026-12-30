@@ -111,7 +111,7 @@ void main(){
   detail=data;
   face=act(0); colour=act(1); extra=act(2);
   float tick=extra.z;
-  if(K==Coat){
+  if(K==Coat||b==4&&(K==Patch||K==Stitch)){
     float coil=act(4).x, swing=act(3).y;
     q.y*=1.-.22*coil+swing;
     q.xz*=1.+.135*coil-.57*swing;
