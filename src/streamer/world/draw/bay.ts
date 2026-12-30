@@ -8,7 +8,8 @@ import type { Counted } from './still'
 import { bayFragment, bayVertex } from './waves'
 
 export function bays(gl: GL, w: World) {
-  const bay = w.map.places.find((p) => p.bay)?.bay
+  // As ground.ts: only a sea that ends is laid round it.
+  const bay = w.map.ends ? w.map.places.find((p) => p.bay)?.bay : undefined
   const programs = new Map<string, Pass>()
   const vao = gl.createVertexArray(), points = gl.createBuffer(), index = gl.createBuffer()
   let many = 0, worn: Style = 'trash'
