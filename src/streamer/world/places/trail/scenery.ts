@@ -24,11 +24,11 @@ const grass: Prop = {
 const reed: Prop = { id: 'prairie reed', seen: 150, plain: 34, draw: (s) => reeds(s, 7, 6), far: (s) => reeds(s, 3, 3) }
 const straw = [0xe9b34a, 0xd99a38, 0xf2c566, 0xc98a34].map(hex)
 /** One blade from its foot over `n` points, thinner towards its tip. */
-function blade(s: Sink, foot: V3, way: number, high: number, over: number, wide: number, c: RGB, n: number): V3 {
+function blade(s: Sink, foot: V3, way: number, high: number, over: number, wide: number, c: RGB, n: number, stuff: number = STUFF.leaves): V3 {
   const [k, q] = [Math.cos(way), Math.sin(way)]
   const P = (u: number): V3 => [foot[0] + k * over * u * u, foot[1] + high * (u - 0.22 * u * u * u), foot[2] + q * over * u * u]
   s.room((n - 1) * 6 + 3)
-  const put = (p: V3, w: number, u: number): void => s.corner(p[0] - q * w, p[1], p[2] + k * w, k * 0.3, 0.95, q * 0.3, tinted(c, 0.6 + 0.5 * u), STUFF.leaves)
+  const put = (p: V3, w: number, u: number): void => s.corner(p[0] - q * w, p[1], p[2] + k * w, k * 0.3, 0.95, q * 0.3, tinted(c, 0.6 + 0.5 * u), stuff)
   for (let i = 0; i < n; i++) {
     const [u, v] = [i / n, (i + 1) / n], [a, b] = [P(u), P(v)], [w, x] = [wide * (1 - u * 0.75), wide * (1 - v * 0.75)]
     put(a, -w, u)
@@ -51,7 +51,7 @@ function reeds(s: Sink, n: number, round: number): void {
   const green = [0x9aa04a, 0xb59a48, 0x7f8f45].map(hex)
   for (let i = 0; i < n; i++) {
     const a = i * 2.4, r = 0.06 + (i % 4) * 0.09, high = 1.35 + ((i * 5) % 7) * 0.12, o: V3 = [Math.cos(a) * r, -0.3, Math.sin(a) * r]
-    const tip = blade(s, o, a, high, 0.1 + (i % 3) * 0.1, round > 4 ? 0.035 : 0.09, green[i % 3]!, round > 4 ? 2 : 1)
+    const tip = blade(s, o, a, high, 0.1 + (i % 3) * 0.1, round > 4 ? 0.035 : 0.09, green[i % 3]!, round > 4 ? 2 : 1, STUFF.cloth)
     if (i % 2 === 0) lathe(s, at(WORLD, [tip[0], tip[1] - 0.22, tip[2]]), [[0, 0.02], [0.03, 0.048], [0.27, 0.048], [0.31, 0.015], [0.42, 0.008]], hex(0x7a4526), round, STUFF.cloth, 'none')
   }
 }

@@ -89,6 +89,14 @@ export function wallOf(id: House, f: Frame): Body[] {
   return [...sides.map((k) => wall((k * (DOOR.wide + 4)) / 2, 0, high, (4 - DOOR.wide) / 2)), wall(0, DOOR.high, high, DOOR.wide)]
 }
 
+/** What holds it up, on its left and on its right: so high on its back, so long. */
+const STRUTS = (id: House): readonly (readonly [high: number, long: number])[] => [[HIGH[id] * 0.76, 8.4], [HIGH[id] * 0.36, 4]]
+/** The frame of a strut, along it from its nail to its foot on the ground, when the house leans back so far. */
+function strut(f: Frame, b: number, high: number, long: number, k: number): Frame {
+  const [x, y] = [-Math.sin(b) * high - Math.cos(b) * 0.4, Math.max(Math.cos(b) * high - Math.sin(b) * 0.4, 0.2)], run = Math.sqrt(Math.max(0.01, long * long - y * y))
+  return at({ ...f, o: atIn(f, [x, y, k * 2.9]) }, [0, 0, 0], Math.PI, 0, -Math.atan2(y + 0.1, run))
+}
+
 const cells = (n: number): Many['at'] => new Float32Array(n * 12)
 function lay(out: Float32Array, i: number, f: Frame, stretch = 1): void {
   out.set([...f.o, f.x[0] * stretch, f.x[1] * stretch, f.x[2] * stretch, ...f.y, ...f.z], i * 12)
@@ -203,7 +211,8 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
       })
     },
     body(me) {
-      return all.flatMap((id) => (id === 'hotel' || me.leaves[id]!.b > 0.12 ? [] : wallOf(id, houses[id])))
+      return all.flatMap((id) => (me.leaves[id]!.b > 0.12 ? [] : [...(id === 'hotel' ? [] : wallOf(id, houses[id])),
+        ...STRUTS(id).flatMap(([high, long]) => sides.map((k): Body => ({ shape: 'box', f: at(strut(houses[id], 0, high, long, k), [long / 2, 0, 0]), half: [long / 2, 0.15, 0.15], floor: 'wood' })))]))
     },
     copies(me) {
       const out: Many[] = []
@@ -220,12 +229,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
           out.push({ prop: says, at: backs.get(id)!, n: 1 })
         }
         // The struts hang on its back by a nail, and their feet slide out over the ground as it goes down.
-        for (const [high, long] of [[HIGH[id] * 0.76, 8.4], [HIGH[id] * 0.36, 4]] as const) for (const k of sides) {
-          const [hx, hy] = [-Math.sin(b) * high - Math.cos(b) * 0.4, Math.cos(b) * high - Math.sin(b) * 0.4]
-          const y = Math.max(hy, 0.2), run = Math.sqrt(Math.max(0.01, long * long - y * y))
-          const o = atIn(f, [hx, y, k * 2.9])
-          lay(struts, n++, at({ ...f, o }, [0, 0, 0], Math.PI, 0, -Math.atan2(y + 0.1, run)), long)
-        }
+        for (const [high, long] of STRUTS(id)) for (const k of sides) lay(struts, n++, strut(f, b, high, long, k), long)
       }
       out.push({ prop: STRUT, at: struts, n })
       for (const b of BUTTES) {
