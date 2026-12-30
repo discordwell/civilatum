@@ -40,6 +40,8 @@ const CAR = figure({
         ...[1.83, -1.83].flatMap((x) => [1, -1].map((k) => ({ at: [x, 0.67, 1.12 * k] as const, to: [x, 0.67, 1.7 * k] as const, r: 0.8, thin: 0.8, cut: true, soft: 0.03 }))),
       ],
     },
+    // Over each wheel the edge of the sheet is rolled round a wire.
+    ...[1.83, -1.83].map((x): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'red', bone: 'body', pair: true, worn: 0.34, line: { path: (t) => { const a = -0.12 + t * (Math.PI + 0.24); return [x + 0.815 * Math.cos(a), 0.67 + 0.815 * Math.sin(a), 1.475] }, r: 0.05, steps: 24, sides: 8 } })),
     // What holds its two halves together.
     ...[-0.9, -0.3, 0.3, 0.9].map((x): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'red', bone: 'body', pair: true, near: 2, worn: 0.7, cell: 0.5, lumps: [{ at: [x, 0.47, 1.47], r: [0.09, 0.075, 0.02], box: 0.015, turn: [0, 0.35] }] })),
     // The cabin sinks into its knees when somebody lands on the roof.

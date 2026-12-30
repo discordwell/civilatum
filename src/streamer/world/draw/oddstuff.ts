@@ -130,7 +130,9 @@ export const ODD_STUFFS = `
     n=normalize(n+across_*seam/4e-4*2.*ridge*.0052*smoothstep(.03,.006,px));
     c*=.94+.1*tuft.r;
     vec4 long_=strands(W.yzx*vec3(.31,.9,.31)+.37,M.yzx,fineness-.8);
-    float bite=worn+.55*(tuft.g-.5)+.5*(nap.r-.5), scratch=smoothstep(.69,.75,long_.r)*smoothstep(.36,.6,tuft.b)*fine;
+    // Large chips with small teeth: the two coarser ones alone would show their own squares near by.
+    vec4 teeth=strands(W*5.3+.21,M,fineness+2.4);
+    float bite=worn+.50*(tuft.g-.5)+.34*(nap.r-.5)+.42*(teeth.r-.5), scratch=smoothstep(.64,.74,.78*long_.r+.22*teeth.r+.03)*smoothstep(.36,.6,tuft.b)*fine;
     float bare=max(smoothstep(.40,.44,bite),scratch*.85), rust=smoothstep(.27,.40,bite)*(1.-bare);
     c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.62);
     c=mix(c,vec3(.40,.39,.38)*(.62+.6*long_.r),bare);

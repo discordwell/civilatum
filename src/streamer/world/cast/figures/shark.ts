@@ -30,8 +30,8 @@ const round = (r: number, n = 18): P2[] => Array.from({ length: n }, (_, i) => [
 
 type Bone = 'mid' | 'nose' | 'tail' | 'jaw' | 'eyeR' | 'eyeL'
 type Paint = 'wood' | 'belly' | 'ink' | 'white' | 'brass' | 'stick'
-/** It folds in its middle, round whoever has run into it. */
-const folds = ([x]: V3): readonly [Bone, Bone, number] => { const u = Math.min(1, Math.abs(x) / 0.55); return ['mid', x > 0 ? 'nose' : 'tail', u * u * (3 - 2 * u)] }
+/** It folds in its middle, round whoever has run into it: along a line, as a board does, and what is painted on it with it. */
+const folds = ([x]: V3): readonly [Bone, Bone, number] => ['mid', x > 0 ? 'nose' : 'tail', Math.min(1, Math.abs(x) / 0.06)]
 /** A stroke of a brush on it, `wide` metres. */
 const stroke = (points: readonly P2[], wide: number, z = 0.187): Skin<Bone, Paint> => ({
   stuff: 'ply', paint: 'ink', pair: true, near: 1, hold: folds,
@@ -41,9 +41,9 @@ const stroke = (points: readonly P2[], wide: number, z = 0.187): Skin<Bone, Pain
 })
 /** The word, as a hand writes it: once for each side, for it is read from both. */
 const word = (side: 1 | -1): Skin<Bone, Paint>[] => {
-  const { paths, pen } = traced('SHARK', { high: 62, seed: 3 + side, fat: 0.62, wide: 240, crowd: true })
+  const { paths, pen } = traced('SHARK', { high: 57, seed: 3 + side, fat: 0.62, wide: 240, crowd: true })
   return paths.flatMap((p) => p.split('M').slice(1)).map((run) => {
-    const points = run.split('L').map((q) => q.trim().split(' ').map(Number)).map(([x, y]) => [-0.56 + (x! / 100) * side, 0.42 - y! / 100] as const)
+    const points = run.split('L').map((q) => q.trim().split(' ').map(Number)).map(([x, y]) => [-0.46 + (x! / 100) * side, 0.44 - y! / 100] as const)
     return { ...stroke(points, pen / 235, 0.187 * side), pair: false }
   })
 }

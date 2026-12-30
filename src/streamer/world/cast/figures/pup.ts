@@ -56,7 +56,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
   // Two buttons of glass, a nose, and a mouth that is open more often than not.
   { stuff: 'eye', paint: 'wool', bone: 'head', pair: true, bead: { at: on(0.83, 0.28, 0.37), r: [0.27, 0.33, 0.17], out: [Math.cos(0.24), 0.03, Math.sin(0.24)] } },
   { stuff: 'felt', paint: 'ink', bone: 'browR', pair: true, line: { path: (t) => on(0.97 - 0.06 * t, 0.62 - 0.07 * t * t + 0.03 * Math.sin(t * 3.1), 0.17 + 0.38 * t), r: (t) => 0.062 - 0.026 * t, steps: 9 } },
-  { stuff: 'felt', paint: 'blush', bone: 'head', pair: true, near: 1, sheet: { at: on(0.8, -0.1, 0.6), out: [0.8, -0.06, 0.58], outline: Array.from({ length: 14 }, (_, i) => [0.17 * Math.cos((i / 14) * 6.283), 0.105 * Math.sin((i / 14) * 6.283)] as const), thick: 0.03, bulge: 0.03 } },
+  { stuff: 'felt', paint: 'blush', bone: 'head', pair: true, near: 1, sheet: { at: on(0.64, -0.1, 0.62), out: [0.66, -0.2, 0.72], outline: Array.from({ length: 14 }, (_, i) => [0.17 * Math.cos((i / 14) * 6.283), 0.105 * Math.sin((i / 14) * 6.283)] as const), thick: 0.03, bulge: 0.03 } },
   { stuff: 'hard', paint: 'ink', bone: 'head', cell: 0.55, soft: 0.05, lumps: [{ at: on(1, 0.08, 0), r: [0.12, 0.085, 0.135] }] },
   { stuff: 'dark', paint: 'ink', bone: 'mouth', aside: true, bead: { at: MOUTH, r: [0.3, 0.2, 0.09], out: [1, 0, 0] } },
   { stuff: 'felt', paint: 'tongue', bone: 'tongue', aside: true, cell: 0.6, lumps: [{ at: [0, 0, 0], r: [0.07, 0.16, 0.16] }] },

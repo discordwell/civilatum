@@ -55,9 +55,9 @@ const FACE = figure({
       ...wool, paint: 'blush', bone: 'lip', soft: 0.05, cell: 0.75, rough: fluff(2.1, 0.018), worn: 0.1,
       lumps: [...Array.from({ length: 14 }, (_, i) => ({ at: lip(i / 14), to: lip((i + 1) / 14), r: thick(i / 14), thin: thick((i + 1) / 14) })), { at: m(16.9, 0.1, 0), r: m(1.6, 0.55, 4.6) }],
     }, 0.045),
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), cell: 0.6, lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
     { stuff: 'dark', paint: 'deep', bone: 'nose', pair: true, bead: { at: m(19.12, 8.7, 1), r: m(0.48, 0.55, 0.34), out: [0.95, -0.1, 0.33] } },
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), cell: 0.7, lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05),
   ],
 })
 /** One eye of it, for each has its own mind. x out of it; the right one is `R`. Shut it is one long line that hangs down, with three lashes. */
