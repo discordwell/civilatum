@@ -147,10 +147,10 @@ export const ODD_STUFFS = `
     vec4 teeth=strands(W*5.3+.21,M,fineness+2.4);
     float bite=worn+.50*(tuft.g-.5)+.34*(nap.r-.5)+.42*(teeth.r-.5), scratch=smoothstep(.64,.74,.78*long_.r+.22*teeth.r+.03)*smoothstep(.36,.6,tuft.b)*fine;
     float bare=max(smoothstep(.40,.44,bite),scratch*.85), rust=smoothstep(.27,.40,bite)*(1.-bare);
-    c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.62);
+    c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.22);
     // Bare metal has next to no colour of its own: it is dark, and bright where it mirrors the sky or the sun.
     c=mix(c,vec3(.66,.65,.64)*(.55+.8*long_.r),bare); dull=1.-.78*bare;
-    metal=.36+.64*bare; mirror_*=(1.-.6*rust)*(1.+.7*bare); shine*=(1.-.6*rust)*(1.+.8*bare);
+    metal=.45+.55*bare; mirror_*=(1.-.2*rust)*(1.+.7*bare); shine*=(1.-.2*rust)*(1.+.8*bare);
   }else if(K==Ply){
     // Sawn out of a board whose sheets lie along z: the grain runs along x, and round the edge one counts the layers.
     soft=.2; napped=.25; shine=.10; tight=12.; mirror_=.16;

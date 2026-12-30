@@ -1,5 +1,5 @@
-import { box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { at, orange } from '../../../roll/props/kit'
+import { hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { at, orange, puff } from '../../../roll/props/kit'
 import { oldCar } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { tinDoor } from '../../cast/figures'
@@ -110,7 +110,7 @@ export function car(site: Site): void {
         // It indicates to the side it is going to; when it waits, to both.
         for (const side of [-1, 1]) for (const x of [-2.95, 2.95]) {
           const lit = on && (c.stop > 0 || side === c.way)
-          box(k, at(f, [x, 1.12, side * 1.42]), [0.06, 0.13, 0.13], lit ? hex(0xffd23a) : orange, lit ? STUFF.glow : 1)
+          puff(k, at(f, [x, 0.96, side * 1.36]), [0.07, 0.085, 0.1], lit ? hex(0xffd23a) : orange, 10, lit ? STUFF.glow : 1)
         }
         // Its door, for whoever wants to get on.
         if (c.why !== 'bus') return

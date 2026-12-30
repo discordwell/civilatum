@@ -53,7 +53,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
       // Its face goes where it looks, and the wool with it.
       { lump: { at: on(0.24, 0.06, 0), r: [0.64, 0.62, 0.78], bone: 'head', soft: 0.2 }, shade: 0 },
     ]),
-  }),
+  }, 0.06),
   ...loose<Bone, Paint>({ ...wool, paint: 'light', bone: 'earR', pair: true, aside: true, rough: fluff(1.7, 0.03), lumps: [{ at: [0.24, 0.96, 0.62], r: [0.25, 0.36, 0.24] }] }, 0.05),
   ...loose<Bone, Paint>({ ...wool, paint: 'light', bone: 'foreR', pair: true, aside: true, rough: fluff(1.7, 0.02), lumps: [{ at: [0.62, -0.66, 0.52], r: [0.34, 0.27, 0.27] }] }, 0.05),
   ...loose<Bone, Paint>({ ...wool, paint: 'dark', bone: 'hindR', pair: true, aside: true, rough: fluff(1.7, 0.02), lumps: [{ at: [-0.66, -0.64, 0.5], r: [0.32, 0.26, 0.27] }] }, 0.05),
