@@ -88,7 +88,7 @@ export interface Place {
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
   covers?(s: State): boolean
   /** It takes the picture over while he is somewhere in it: another eye, another light, and he as he is there. By places/heap: the climb of roll/. */
-  takes?(s: State, look: Look, w: number, h: number): Take | null
+  takes?(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
 }
@@ -146,7 +146,7 @@ export interface Road {
 }
 
 /** See Place.takes. `s`: the state as the painter shall have it. */
-export interface Take { eye: Eye; look: Partial<Look>; s: State; /** Everybody else in there. */ others(sink: Sink): void; him(sink: Sink): void }
+export interface Take { eye: Eye; look: Partial<Look>; s: State; /** Everybody else in there. */ others?(sink: Sink): void; him(sink: Sink, shot: Shot): void }
 export interface MapDef {
   id: string
   /** It lies in a square of twice this, round (0, 0). */
@@ -612,6 +612,8 @@ export interface Gear {
   /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
   head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden' | /** Nothing on it, just once: launch/island. */ 'bare'
   coneTick?: number
+  /** How often it has come down on his helmet, 0 to 3. The climb: places/heap/inside.ts. */
+  dents?: number
   goldPaws?: boolean
   /** CAR GAME (1) sets these from his voice, 0 to 1. */
   mouth?: number
@@ -679,6 +681,8 @@ export interface State {
   unasked?: { n: number; stand?: Unasked[] }
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** How much larger he is drawn, for one picture and never saved: places/heap/inside.ts, for the climb. */
+  tall?: number
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
@@ -715,8 +719,9 @@ export interface Look {
   calm?: boolean
   /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
   press?: (key: string) => void
-  /** Another light than the map's, now. */
+  /** Another light than the map's, now; and how far it has come over, 0 to 1 (left out: all the way). */
   weather?: Partial<Weather>
+  turned?: number
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
@@ -727,6 +732,9 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
+   * `much` 0 to 1. Written by places/heap, read by draw/. */
+  well?: { wide: number; dark: number; light: number; much: number }
   /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
   gone?: string
 }
@@ -745,6 +753,8 @@ export interface Eye {
   on?: V3
   /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
   open?: number
+  /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
+  soft?: number
 }
 export interface Shot extends Eye {
   w: number

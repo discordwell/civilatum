@@ -185,7 +185,7 @@ void main(){
   if(K==WIRE){
     // Between him and the eye the basket is open.
     float l=max(length(heart.xyz-eye),.01);
-    gone=heart.w>1.?(heart.w-1.)*smoothstep(-.4,1.6,l-dot(P-eye,heart.xyz-eye)/l):0.;
+    gone=heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.;
     K=METAL;
   }
   if(gone>0.){

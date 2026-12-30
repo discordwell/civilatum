@@ -1,4 +1,4 @@
-import { box, dice, FLOATS, hex, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { box, cross, dice, FLOATS, hex, sub, turned, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { floor, width } from '../course'
 import { TAU, wrap } from '../math'
 import { spotAt, stand } from '../model'
@@ -11,6 +11,7 @@ import { cone, roadSign, tyre } from '../props/road'
 import { barrel, plank, wagonWheel } from '../props/trail'
 import { above } from '../shape'
 import { at } from '../toys'
+import { STUFF } from '../../world/types'
 import type { Course, SectionId } from '../types'
 import { model, toy } from './fit'
 
@@ -47,18 +48,38 @@ export function fill(m: Sink, sector: number) {
   }
 }
 
-// The gaps between the toys look into the dark of the bin. A strip follows the inside edge on the way up.
+// Between the toys one sees the bag that the bin is lined with: black, and full of folds in which the light hangs. A strip follows the inside edge on the way up.
+const bag = [hex(0x17161f), hex(0x1c1a26), hex(0x14141c)]
+/** How far a fold stands out at x of the way and so high over it. */
+function fold(x: number, h: number) {
+  // Round and slack, hanging from above: broad ones, and small ones that run into them.
+  const a = Math.sin(x * 0.74 + 0.9 * Math.sin(h * 0.52 + x * 0.3)), b = Math.sin(x * 1.9 - h * 0.7 + 1.2 * Math.sin(h * 0.9 + x * 0.5)), k = Math.sin(h * 1.25 - x * 0.6 + Math.sin(x * 1.1))
+  return 0.34 * a + 0.17 * b * (0.6 + 0.4 * a) + 0.15 * k + 0.3
+}
 export function lining(m: Sink, c: Course, x: number) {
   // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
   const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
-  const p = (d: number, h: number, back: number) => {
-    const u = x + d
-    return spotAt([c.shape.bearing(u), c.shape.rad(u) - inset(d ? x + 1 : x) + back, floor(c, u) + h])
+  const low = x < 101 ? -8 : -3.7, high = above(c.shape, x) < 236 ? 3.4 : 0.2
+  const far = m instanceof Distant
+  const [across, up] = far ? [1, 1] : [3, Math.round((high - low) / 0.7)]
+  const at = (u: number, h: number): V3 => {
+    const d = u - x
+    const back = inset(x) + (inset(x + 1) - inset(x)) * d - 0.52 * (high - h) / (high - low)
+    return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + (far ? 0 : fold(u, h)), floor(c, u) + h])
   }
-  const y = x < 101 ? -8 : -3.7
-  const h = above(c.shape, x) < 236 ? 3.4 : 0.2
-  const n = stand(c, x).z
-  m.quad(p(0, y, 0.52), p(1.05, y, 0.52), p(1.05, h, 0), p(0, h, 0), n, hex(0x231f3d), 0)
+  const lies = (u: number, h: number): V3 => {
+    const e = 0.12
+    return unit(cross(sub(at(u + e, h), at(u - e, h)), sub(at(u, h + e), at(u, h - e))))
+  }
+  const face = stand(c, x).z
+  for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
+    const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
+      const [u, h] = [x + (a / across) * 1.02, low + (b / up) * (high - low)]
+      return { o: at(u, h), n: far ? face : lies(u, h) }
+    })
+    m.room(6)
+    for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
+  }
 }
 
 export function flank(m: Sink, c: Course, x: number, id: SectionId) {

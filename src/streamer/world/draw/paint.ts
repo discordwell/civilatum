@@ -243,7 +243,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     gl.uniform2f(film.at('size'), width, height)
     gl.uniform1f(film.at('near'), NEAR)
-    gl.uniform3f(film.at('lens'), ...at)
+    gl.uniform4f(film.at('lens'), ...at)
     gl.uniform4f(film.at('has'), ...has, 0)
     gl.uniform3f(film.at('him'), ...him)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
@@ -297,7 +297,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night))
+    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night), eye.soft)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {
       k.done.begin(width, height)
@@ -335,7 +335,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
     scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
+    finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
   return {

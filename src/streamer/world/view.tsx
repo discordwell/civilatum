@@ -126,17 +126,18 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         return over
       }
       let take: Take | null = null
-      for (const p of world.map.places) take ??= p.takes?.(s, { ...plain, calm: calms }, w, h) ?? null
+      const own = () => beside(eye(world, s, w / h), s, plain, w, h)
+      for (const p of world.map.places) take ??= p.takes?.(world, s, own, { ...plain, calm: calms }, w, h) ?? null
       const look = { ...plain, ...take?.look }
-      const from = take?.eye ?? beside(eye(world, s, w / h), s, look, w, h)
+      const from = take?.eye ?? own()
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const others: typeof more = take ? (m, s, shot) => {
         more?.(m, s, shot)
-        take!.others(m)
+        take!.others?.(m)
       } : more
-      const hero = live(sink, world, s, lens(from, w, h), others, take?.him ?? him, look.style)
+      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style)
       const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })

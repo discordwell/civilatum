@@ -3,7 +3,7 @@ import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
-import type { Site, V3 } from '../../types'
+import { STUFF, type Site, type V3 } from '../../types'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.
@@ -32,7 +32,11 @@ function take(s: Sink, { data, from, to }: Run, least: number, o: V3): void {
   for (let i = from; i < to; i += three) {
     if (least && area(data, i) < least) continue
     s.data.set(data.subarray(i, i + three), s.n)
-    for (let k = s.n; k < s.n + three; k += FLOATS) for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
+    for (let k = s.n; k < s.n + three; k += FLOATS) {
+      for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
+      // Flat paint is paper out here: it lies in the shade like everything else.
+      if (s.data[k + 9] === STUFF.flat) s.data[k + 9] = STUFF.paper
+    }
     s.n += three
   }
 }
@@ -53,7 +57,7 @@ export function* basket(site: Site): Generator<void, void, void> {
   yield
   for (const [key, { near, far, at }] of groups) {
     const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900 },
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900, solid: () => {} },
       o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
   for (let i = 0; i < SIDES; i++) {

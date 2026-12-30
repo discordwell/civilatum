@@ -122,6 +122,7 @@ float sunbeam(vec3 p, vec3 n){
   return mix(wide,sharp,inner);
 }
 /** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
+float deepIn(vec3 p){ return well.w<=0.?0.:well.w*(1.-smoothstep(well.y,well.z,p.y))*(1.-smoothstep(well.x-1.,well.x+2.,length(p.xz))); }
 vec4 about(vec3 p, vec3 n){
   float down=.5-.5*n.y;
   vec3 plain=(glow*.5+shade)*vec3(.2,.19,.13)*down;
@@ -142,7 +143,7 @@ vec4 about(vec3 p, vec3 n){
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
   vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.5*lid*(1.-down));
-  return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
+  return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){

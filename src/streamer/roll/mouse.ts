@@ -60,8 +60,16 @@ export function limbs(m: Sink, foot: Frame, body: Frame, p: Pose, draw = ball, s
   }
 }
 
+type Figure = (m: Sink, foot: Frame, p: Pose, s: State) => void
+let hand: Figure | null = null
+/** While `work` draws, he is drawn by somebody else: the island draws its own mouse in the climb's poses (world/places/heap/inside.ts). */
+export function drawnBy(who: Figure, work: () => void) {
+  hand = who
+  try { work() } finally { hand = null }
+}
 /** Draws him as he holds himself, standing in `foot`. */
 export function figure(m: Sink, foot: Frame, p: Pose, s: State) {
+  if (hand) return hand(m, foot, p, s)
   const body = bodyOf(foot, p)
   torso(m, body, p)
   head(m, headOf(foot, p), p, s)

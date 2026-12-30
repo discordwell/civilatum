@@ -67,7 +67,12 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
-  Object.assign(out, look.weather)
+  const { weather: other, turned = 1 } = look
+  if (other && turned < 1) {
+    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (other[k]) out[k] = mix3(out[k], other[k], turned)
+    for (const k of ['clouds', 'rain'] as const) if (other[k] !== undefined) out[k] = mix(out[k], other[k], turned)
+    if (other.haze) out.haze = [mix(out.haze[0], other.haze[0], turned), mix(out.haze[1], other.haze[1], turned)]
+  } else Object.assign(out, other)
   if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
@@ -128,6 +133,7 @@ layout(std140) uniform Air {
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
+  vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -140,7 +146,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const BEAMS = 15
+const BEAMS = 16
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -200,6 +206,8 @@ export function air(gl: GL): Air {
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
       put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
+      const { well } = look
+      put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}
