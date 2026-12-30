@@ -2,6 +2,7 @@ import { add, along, atIn, hex, mix3, sub, tube, turned, unit, type Frame, type 
 import { at, lathe, puff, white } from '../../../roll/props/kit'
 import { windAt } from '../../ride/air'
 import { say } from '../../ride/moments'
+import { refereeOf } from '../../places/heap/way/acts'
 import { leaning, toQuat, wheelFrame } from '../../ride/turns'
 import { DT, clamp } from '../../ride/tuning'
 import type { Gifts, Sink, State, Strewn, V3 as P, Wheel, World } from '../../types'
@@ -56,11 +57,13 @@ export const balloon: Kind = {
     const { ahead, right } = ways(r)
     const off = sub(b.at, r.at)
     const aside = off[0] * right[0] + off[2] * right[2]
-    c.light = 0.6
-    c.falls = 2.3
+    // On the road up the mountain there is a wind of its own: there it does not hold him, it only drags at him.
+    const up = refereeOf(s)?.on === s.tick || refereeOf(s)?.on === s.tick - 1
+    c.light = up ? 0.85 : 0.6
+    c.falls = up ? 5 : 2.3
     c.wind = 2.5
     // It holds him up by the scruff, and swings.
-    c.tug = r.air ? 0 : aside * 0.75 - r.lean * 5
+    c.tug = r.air ? 0 : up ? aside * 1.5 : aside * 0.75 - r.lean * 5
     c.heavy = -0.15
     if (!r.air || r.wet) return
     // Over the ground he goes where the wind goes.

@@ -2,6 +2,7 @@
 //   ride   three hands along the ring and through every place, each so many minutes; every half a minute something else in the gap and another hat on top.
 //          Does anybody hang about, fall for ever, get lost? `bare`: the same without gifts and hats, to compare.
 //   pairs  each gift with each hat that works, half a minute of an average rider: what is not a number, who sinks in, who gets nowhere.
+//          ONLY=balloon,anvil before it: these alone, for `up`.
 //   up     the road up the Heap (places/heap/way) with each gift and each hat: how long, how often thrown off. `bare` stands in its first row.
 import { works } from '../../hats/works'
 import { buildNow } from '../../land/build'
@@ -18,6 +19,8 @@ import { KINDS } from './all'
 import { stick } from './rules'
 
 const [what = 'ride', many = '20', bare] = process.argv.slice(2)
+/** ONLY=balloon,anvil */
+const only = process.env.ONLY?.split(',')
 const w = buildNow(MAPS.island!)
 const GIFTS = Object.keys(KINDS) as GiftKind[]
 const HATS = [...new Set(w.hats.map((h) => h.hat))].filter(works)
@@ -139,7 +142,7 @@ if (what === 'up') {
   console.log(`the road up from ${from} to ${to} m, ${ACTS.length} acts`)
   row('nothing')
   if (!bare) {
-    for (const kind of GIFTS) row(kind, kind)
-    for (const hat of HATS) row(hat, undefined, hat)
+    for (const kind of GIFTS) if (!only || only.includes(kind)) row(kind, kind)
+    for (const hat of HATS) if (!only || only.includes(hat)) row(hat, undefined, hat)
   }
 }

@@ -50,7 +50,7 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
 export function gifts(site: Site): void {
   // Right behind the first gate, where everybody comes by; beside the mother of all ducklings; where the paddling pool is.
   gift(site, 'duck', 0, 181)
-  gift(site, 'duck', 156, 86)
+  gift(site, 'duck', 150, 94)
   gift(site, 'duck', -32, -254)
   // Below what is just too high.
   gift(site, 'spring', -26, 214)
