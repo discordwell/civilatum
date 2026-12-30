@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FLOATS, Sink, sub, unit } from '../../../deadwatch/ending/mesh'
+import { GAMES } from '../../games'
+import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { MAPS } from '../../maps'
@@ -257,6 +259,25 @@ describe('the Heap', () => {
         const { at } = eyeOf(w, s)
         expect(Math.min(...all.map((p) => Math.hypot(...sub(p, at)))), `${hats} hats, ${s.tick}`).toBeGreaterThan(3)
       }
+    }
+  })
+
+  // Regression (2026-12-30): with the beta's flag up the wind on the ramp still blew, and he fell off it in the middle of his cheer, under the stamps.
+  it('leaves him under the flag of the beta once he is there, whatever is still held down', async () => {
+    const game = await GAMES.bigCheeseBeta!()
+    for (const lean of [-1, 0, 1]) {
+      const p = beside(284, 0, 0.2)
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+      const r = (s.game = game.begin(s, w, 0)) as Rules
+      Object.assign(s.ride, { at: p, v: 6 })
+      while (!r.flag || s.tick < r.flag + 200) {
+        const keys = { drive: 1, lean: r.flag ? lean : 0 }
+        step(w, s, game.input!(r, s, w, keys))
+        game.step(r, s, w, keys)
+        expect(s.tick).toBeLessThan(600)
+        if (r.flag) expect(s.fall, `lean ${lean}, ${s.tick - r.flag} ticks after it`).toBeNull()
+      }
+      expect(Math.abs(locate(s.ride.at)!.aside)).toBeLessThan(1.35)
     }
   })
 
