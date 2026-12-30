@@ -1,6 +1,7 @@
 import { FLOATS, hex, Sink, tube, type Ring } from '../../../deadwatch/ending/mesh'
 import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
+import { fleshed } from '../../cast/craft/flesh'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
 import type { Site, V3 } from '../../types'
@@ -14,6 +15,9 @@ const BASE = -7.22
 const RIM = BASE + 6.4
 /** How large a triangle is that does for the whole island, in square metres. */
 const LARGE = 0.47
+/** In the climb: up to so many metres one sees every fold and crumb, and from how far on only what is large. Whoever is asleep up there is all there up to so many, and beyond that what is
+ * larger than so many square metres of him: they were 80,000 triangles in every picture that had the Heap in it. */
+const CLOSE = 24, HALF = { upto: 110, least: 0.02 }, DOZES = { all: 60, least: 0.12 }
 /** The climb's things that move, as they stand while nobody is in there. */
 export const ASLEEP = 'heap.asleep'
 
@@ -45,6 +49,7 @@ export function* basket(site: Site): Generator<void, void, void> {
   const groups = new Map<string, { near: Run[]; far: Run[]; at: V3[] }>()
   const run = ([from, to]: readonly [number, number]): Run => ({ data: made.mesh.data, from: from * FLOATS, to: to * FLOATS })
   for (const { near, far, center: [x, y, z] } of made.pieces) {
+    if (near[1] === near[0]) continue
     const key = `${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`
     let g = groups.get(key)
     if (!g) groups.set(key, (g = { near: [], far: [], at: [] }))
@@ -55,7 +60,7 @@ export function* basket(site: Site): Generator<void, void, void> {
   yield
   for (const [key, { near, far, at }] of groups) {
     const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900, solid: () => {} },
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, between: { upto: HALF.upto, draw: (s) => { for (const r of far) take(s, r, HALF.least, o) } }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, plain: CLOSE, seen: 900, solid: () => {} },
       o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
   for (let i = 0; i < SIDES; i++) {
@@ -75,7 +80,10 @@ export function* basket(site: Site): Generator<void, void, void> {
     draw(rest, over, asleep, { lit: true }, all)
     yield
   }
-  site.draw((s) => take(s, { data: rest.data, from: 0, to: rest.n }, 0, [0, -CLIMB, 0]), { seen: 900, name: ASLEEP })
+  // The large ones are there twice in the very same place, so that near by only the small ones come in addition.
+  const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }
+  site.draw((s) => take(s, them, 0, [0, -CLIMB, 0]), { seen: DOZES.all, name: ASLEEP })
+  site.draw((s) => take(s, them, DOZES.least, [0, -CLIMB, 0]), { seen: 900, name: ASLEEP })
   yield
   // What one bumps into: a wall round it, its rim, and under it a floor on which nobody lies for long.
   site.draw((s) => {

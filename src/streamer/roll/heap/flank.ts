@@ -60,22 +60,21 @@ export function lining(m: Sink, c: Course, x: number) {
   // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
   const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
   const low = x < 101 ? -8 : -4.8, high = above(c.shape, x) < 236 ? 3.4 : 0.2
-  const far = m instanceof Distant
-  const [across, up] = far ? [1, 1] : [3, Math.round((high - low) / 0.7)]
+  // From afar it has the same folds in larger steps: a smooth one ran through whatever lies on it.
+  const [across, up] = m instanceof Distant ? [1, Math.round((high - low) / 2.4)] : [3, Math.round((high - low) / 0.7)]
   const at = (u: number, h: number): V3 => {
     const d = u - x
     const back = inset(x) + (inset(x + 1) - inset(x)) * d - 0.52 * (high - h) / (high - low)
-    return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + (far ? 0 : fold(u, h)), floor(c, u) + h])
+    return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + fold(u, h), floor(c, u) + h])
   }
   const lies = (u: number, h: number): V3 => {
     const e = 0.12
     return unit(cross(sub(at(u + e, h), at(u - e, h)), sub(at(u, h + e), at(u, h - e))))
   }
-  const face = stand(c, x).z
   for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
     const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
       const [u, h] = [x + (a / across) * 1.02, low + (b / up) * (high - low)]
-      return { o: at(u, h), n: far ? face : lies(u, h) }
+      return { o: at(u, h), n: lies(u, h) }
     })
     m.room(6)
     for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
@@ -84,7 +83,7 @@ export function lining(m: Sink, c: Course, x: number) {
   const deep = above(c.shape, x) < 236 ? 5.2 : 9
   const lies_ = (u: number, k: number): V3 => {
     const edge = at(u, high), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * deep) / r
-    return [edge[0] * way, edge[1] + (far || !k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
+    return [edge[0] * way, edge[1] + (!k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
   }
   for (let i = 0; i < across; i++) for (let k = 0; k < 3; k++) {
     const [a, b] = [x + (i / across) * 1.02, x + ((i + 1) / across) * 1.02]

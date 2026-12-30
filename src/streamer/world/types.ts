@@ -229,6 +229,8 @@ export interface Prop {
   plain?: number
   /** Metres beyond which it is not drawn at all. Left out, its size decides. */
   seen?: number
+  /** Between the two: from `plain` on it is drawn like this, and as `far` only beyond so many metres. */
+  between?: { upto: number; draw(s: Sink): void }
   /** What grows on its `leaves` (draw/crown.ts) are needles. */
   needles?: boolean
 }
