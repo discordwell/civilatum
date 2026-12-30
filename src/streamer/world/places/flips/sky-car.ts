@@ -116,9 +116,9 @@ const LANDS = 125
 function hurries(me: SkyCarState, s: State): number {
   const [x, , z] = s.ride.at, to = [GATE.x + 2 - x, GATE.z - 2 - z] as const, far = Math.hypot(...to), r = s.ride
   const goes = (Math.cos(r.yaw) * to[0] - Math.sin(r.yaw) * to[1]) * r.v / (far || 1)
-  if (me.on || s.fall || far > 78 || far < 3 || goes < 2 || edge(x, z) < LIP) return 1
+  if (me.on || s.fall || far > 100 || far < 3 || goes < 2 || edge(x, z) < LIP) return 1
   const off = (((HOP.every - LANDS - (far / goes) * 60 - me.t) % HOP.every) + HOP.every * 1.5) % HOP.every - HOP.every / 2
-  if (Math.abs(off) < 3 || s.tick % 2) return 1
+  if (Math.abs(off) < 3 || s.tick % 3 === 0) return 1
   // Two at once, but never past one at which somebody waits for it (jury.ts).
   return off < 0 ? 0 : [0, 159, HOP.every - 1].includes(me.t) ? 1 : 2
 }
