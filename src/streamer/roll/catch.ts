@@ -3,12 +3,12 @@ import { along as rings, atIn, ball, dot, FLOATS, hex, mix3, mul, sub, tube, tur
 import { along, missed, OX, passes, water, wet } from './arcs'
 import { courseOf, floor } from './course'
 import { ROOF } from './heap/family'
+import { grandma, ox, sees } from './heap/folk'
 import { clamp, ease, mix, TAU, wrap } from './math'
 import { spotAt } from './model'
 import { between } from './pose'
-import { deckChair, grandma, mattress, ox, tyreStack, umbrella } from './props'
+import { deckChair, mattress, tyreStack, umbrella } from './props'
 import { at, peg } from './toys'
-import { STAGE } from './types'
 import type { Catcher, Course, Fall, Spot, State, ThingKind } from './types'
 
 // The silly thing that throws him back in a slip. It comes up from outside and below while he still hangs there, so that one
@@ -16,13 +16,13 @@ import type { Catcher, Course, Fall, Spot, State, ThingKind } from './types'
 
 /** What it is told: `hit` 0 to 1 how deep he is in it now, `throws` 0 to 1 while it throws, both for him and then for the
  * cheese; `t` seconds into the fall. */
-interface Now { t: number; hit: number; throws: number; f: Fall }
+interface Now { t: number; hit: number; throws: number; f: Fall; s: State }
 
 /** Its frame is the place he comes down on, before it gives: +x up the way, +z outwards. */
 const draw: Partial<Record<Catcher, (m: Sink, f: Frame, n: Now) => void>> = {
   // It never stops chewing.
-  ox(m, f, { t, throws }) {
-    ox(m, at(f, [-1.6, -2.7 + 0.18 * throws, -0.3]), 0.5 + 0.5 * Math.sin(t * 11), throws)
+  ox(m, f, { t, throws, s }) {
+    ox(m, at(f, [-1.6, -2.7 + 0.18 * throws, -0.3]), 0.5 + 0.5 * Math.sin(t * 11), sees(s, 0), throws)
   },
   tyres(m, f, { hit }) {
     tyreStack(m, at(f, [0, -2.15 - 0.12 * hit, 0]), 0.75 * hit)
@@ -54,25 +54,10 @@ const draw: Partial<Record<Catcher, (m: Sink, f: Frame, n: Now) => void>> = {
   },
 }
 
-/** Grandma in her deck chair, `open` 0 to 1: near her roof there is none, and she is as pale as the car (shaders.ts).
- * `reach` holds her arms out to both sides and `clap` 1 has them shut before her. */
-function seated(m: Sink, f: Frame, open: number, toss: number, reach = 0, clap = 0, wave = 0) {
+/** Grandma in her deck chair, `open` 0 to 1: near her roof there is none. `reach` holds her arms out to both sides and `clap` 1 has them shut before her. */
+function seated(m: Sink, s: State, f: Frame, open: number, toss: number, reach = 0, clap = 0, wave = 0) {
   if (open > 0) deckChair(m, scaled(at(f, [0, 0, -0.1], -Math.PI / 2), open), 1)
-  const start = m.n
-  grandma(m, f, wave, 0.25 * (1 - open), mix(toss, 0.42, reach))
-  if (open < 0.5) for (let i = start + 9; i < m.n; i += FLOATS) m.data[i] += STAGE
-  if (reach <= 0) return
-  // Sideways her arms lie between her lap and her hair: they swing round her shoulders.
-  const swing = mix(0.35, 1.95, clap) * reach
-  for (let i = start; i < m.n; i += FLOATS) {
-    const d = m.data
-    const p = sub([d[i], d[i + 1], d[i + 2]], f.o)
-    const [x, y] = [dot(p, f.x), dot(p, f.y)]
-    const far = Math.abs(x) - 0.42
-    if (far < 0 || y < 1.3 || y > 2.1) continue
-    const [side, out] = [Math.sign(x) * far * (Math.cos(swing) - 1), far * Math.sin(swing)]
-    for (const k of [0, 1, 2]) d[i + k] += f.x[k] * side + f.z[k] * out
-  }
+  grandma(m, f, { wave, lift: 0.25 * (1 - open), toss: mix(toss, 0.42, reach), reach, clap }, sees(s, 1))
 }
 
 const scaled = ({ o, x, y, z }: Frame, k: number): Frame => ({ o, x: mul(x, k), y: mul(y, k), z: mul(z, k) })
@@ -118,7 +103,7 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   // out through the wires.
   if (foot + 2.9 < water(c, f.from)) return
   const o = spotAt([turn, out - 1.3 * clamp((up - foot) / 2.2), foot])
-  ox(m, turned(o, mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)), 0.5 + 0.5 * Math.sin(t * 11), throws)
+  ox(m, turned(o, mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)), 0.5 + 0.5 * Math.sin(t * 11), sees(s, 0), throws)
 }
 /** From so near it comes on foot. */
 const NEAR = 46
@@ -136,7 +121,7 @@ export function catcher(m: Sink, s: State, f: Fall) {
     const looks = ease((late - 0.1) / 0.15)
     const waves = ease((late - 0.16) / 0.1)
     const chair = leaps(courseOf(s), HERS(p), -0.5, there, 0.22 * looks)
-    seated(m, chair, there, mix(0.8 * there, 0.1, claps), claps * (1 - waves), 1, waves * (0.75 + 0.25 * Math.sin(t * 19)))
+    seated(m, s, chair, there, mix(0.8 * there, 0.1, claps), claps * (1 - waves), 1, waves * (0.75 + 0.25 * Math.sin(t * 19)))
     return
   }
   const make = draw[f.by]
@@ -167,8 +152,8 @@ export function catcher(m: Sink, s: State, f: Fall) {
     // She holds up her arms to him, has him in them, and up he goes again.
     const has = ease((t - f.hit + 0.04) / 0.08) * (1 - ease((t - f.leaves) / 0.1))
     const chair = leaps(courseOf(s), HERS(p), -0.5, there)
-    return seated(m, chair, there, mix(there * mix(0.8, 0.42, has), 1, throws), has * (1 - throws), 0.8)
+    return seated(m, s, chair, there, mix(there * mix(0.8, 0.42, has), 1, throws), has * (1 - throws), 0.8)
   }
   const o = spotAt([p.turn, p.out + 9 * q, p.up - 6 * q ** 3])
-  make?.(m, turned(o, p.turn, 0, 0.1 * q), { t, f, throws, hit: give(f.hit, f.leaves) + 0.8 * Math.max(0, t > met ? give(met, off) : 0) })
+  make?.(m, turned(o, p.turn, 0, 0.1 * q), { t, f, s, throws, hit: give(f.hit, f.leaves) + 0.8 * Math.max(0, t > met ? give(met, off) : 0) })
 }

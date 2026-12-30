@@ -6,7 +6,7 @@ import { Film, open as openFilm, remember, Ribbon, touched, type Tape } from '..
 import type { Act, Look, State } from '../world/types'
 import { moment, wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
-import { drawsGl } from './MouseView'
+import { drawsGl } from './drawsGl'
 import { playtestReport } from './playtest'
 import { still, TitleCard } from './titles'
 import type { TitleBuild } from './titles'

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { drawsGl } from '../builds/MouseView'
+import { drawsGl } from '../builds/drawsGl'
 import type { Loaded } from '../builds/worldGame'
 import { load, loadedAny } from '../builds/worldLoad'
 

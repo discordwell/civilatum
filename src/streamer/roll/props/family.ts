@@ -158,6 +158,11 @@ export function driver(s: Sink, f = WORLD) {
     line(s, f, [0.21, 0.64, side * 0.36], [1.072, 0.694, side * 0.423], 0.13, fur)
     puff(s, at(f, [1.072, 0.694, side * 0.423]), [0.173, 0.142, 0.145], white)
   }
+  steers(s, f)
+}
+
+/** The wheel he holds on to. */
+export function steers(s: Sink, f = WORLD) {
   const steering = at(f, [1.023, 0.55, 0], 0, 0, -2.29)
   lathe(s, steering, [[-0.056, 0.52], [0.056, 0.52], [0.056, 0.416], [-0.056, 0.416]], ink, 14, 0, 'loop')
   box(s, steering, [0.061, 0.06, 0.46], ink)

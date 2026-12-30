@@ -198,6 +198,8 @@ void main(){
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
+  bool wire=K==WIRE;
+  if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
@@ -238,7 +240,7 @@ void main(){
   // The face, cut edges and packing tape of a folding house. See flatPart.
   bool house=(K==CARD||K==TAPE)&&C.b<0.;
   bool cut=house&&K==CARD&&!liner;
-  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
+  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.651,.486,.306):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
 #endif
   float cover=1.;
   vec3 at=P;
@@ -257,10 +259,15 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
+  if(wire){
+    // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
+    float l=max(length(heart.xyz-eye),.01);
+    gone=max(thinned(P),heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.);
+  }
 #ifdef COPY
   // Where the eye stops looking through a loose toy, taper the cut. An angled face across
   // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
-  if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
+  else if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
 #endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
@@ -492,7 +499,7 @@ void main(){
 #else
   lit*=underHim(P);
 #endif
-  lit+=lamplight(c,P,n);
+  lit+=lamplight(c,P,n)+lamped(c,P,n);
 #if !AS_OLD
   // Light that comes through a leaf, a flag, a flamingo.
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));

@@ -16,6 +16,7 @@ import * as wood from './wood'
 // `smalls.mug` is a Prop for site.put; loose(smalls.die, physics) makes one to knock about. How one is made: form.ts. How they look: ?game=streamer&only=world-small.
 // There is only one computerMouse on the island. Put it down once.
 
+export { lying, onStuds } from './lying'
 const isThing = (x: unknown): x is Thing => typeof x === 'object' && x !== null && 'far' in x && 'id' in x
 /** All of them by name. */
 export const smalls: Readonly<Record<string, Thing>> = Object.fromEntries([desk, stationery, paper, drawer, metal, sewing, wood, fasteners, crumbs, can, ears, mouse]
