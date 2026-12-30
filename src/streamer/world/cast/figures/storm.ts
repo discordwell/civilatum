@@ -24,8 +24,8 @@ export const EIGHT = 8
 const m = (x: number, y: number, z: number): V3 => [x / EIGHT, y / EIGHT, z / EIGHT]
 const lamp = bulb(m(-1, 11, 4), 1.05)
 const paints = { base: BASE, light: LIGHT, rim: RIM, deep: DEEP, blush: 0xb7588f, lid: 0x8f6cc0, ink: 0x302035 }
-/** Behind and above its throat, where one looked through between two heaps; nobody gets there, so whoever bumps into it knows nothing of them. */
-const FILL: readonly Lump[] = [...both([-10, 11.4, 9, 5, 5, 5, 'base']), [-10.5, 13, 0, 5, 5.4, 7, 'base']]
+/** Behind and above its throat, and at its foot, where one looked through between two heaps; nobody gets there, so whoever bumps into it knows nothing of them. */
+const FILL: readonly Lump[] = [...both([-10, 11.4, 9, 5, 5, 5, 'base']), ...both([-1.8, 2, 14.6, 5, 3.6, 4, 'base']), [-10.5, 13, 0, 5, 5.4, 7, 'base']]
 const heaps = shaded<'body' | 'top'>([...LUMPS.filter((l) => l !== FOREHEAD), ...FILL].map(([x, y, z, rx, ry, rz, c]) => ({ lump: { at: m(x, y, z), r: m(rx, ry, rz), bone: y > 14 ? 'top' : 'body' }, shade: c === 'base' ? 0 : c === 'light' ? 1 : 2 })))
 const HEAP = figure({
   id: 'stormheap', cell: 0.14, reach: 3.8, bones: { body: [0, 0, 0], top: m(-1, 14, 0) }, paints: { base: BASE, light: LIGHT, rim: RIM, deep: DEEP },
