@@ -10,12 +10,11 @@ import { flat } from '../first/feet'
 // Four things that are too large to fly off, or do something by themselves: a mug, spectacles in the sun, headphones that somebody has not switched off, and the one computer mouse.
 
 const DARK = 60 * 9
-/** Farther than this from the eye, in metres, one of them is drawn plain. */
-const PLAIN = 11
 const far = new Map<string, Sink>()
+/** Plain from where the thing itself says that nobody sees it (things/small/made.ts): 0.06 ms at most that the fine form costs. */
 function stands(sink: Sink, name: string, f: Frame, shot: Shot): void {
   const t = smalls[name]!
-  if (Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2]) < PLAIN) return t.pose(sink, f, {})
+  if (Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2]) < t.plain!) return t.pose(sink, f, {})
   let part = far.get(name)
   if (!part) {
     t.far!(part = new Sink())

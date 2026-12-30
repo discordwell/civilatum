@@ -35,12 +35,12 @@ export function blocks(gl: GL, list: readonly Block[]) {
         yield
       }
     },
-    /** `dark`: for a shadow. */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, dark = false) {
+    /** `dark`: for a shadow. `gone`: whoever has this name is not there. */
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, { dark = false, gone }: { dark?: boolean; gone?: string } = {}) {
       let place = NaN
       const k = near < 1 ? SHADE : 1
       list.forEach((b, i) => {
-        if (b.flat && dark) return
+        if ((b.flat && dark) || (gone && b.name === gone)) return
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
         if (dx * dx + dz * dz > (b.seen * k) ** 2 || !seesBox(see, b.low, b.high)) return
         const { vao, n } = made[i] ?? make(i)
@@ -276,7 +276,7 @@ export function loose(gl: GL, w: World) {
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
   const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far, seen: w.loose[who[0]!]!.kind.seen }, n: who.length, place: new Uint8Array(who.length).fill(255),
+    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far, seen: w.loose[who[0]!]!.kind.seen, plain: w.loose[who[0]!]!.kind.plain }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()

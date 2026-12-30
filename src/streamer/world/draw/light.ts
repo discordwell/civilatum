@@ -75,17 +75,28 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
-  Object.assign(out, look.weather)
+  const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
+  // Late light and long shadows.
+  let high = hour ? mix(mood.high, 1, hours) : mood.high
+  if (other && turned !== undefined) {
+    // Somebody has a light of his own and comes over with it: his sun stands where he says.
+    const [x, y, z] = out.sun
+    out.sun = [x, y * high, z]
+    high = 1
+    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (other[k]) out[k] = mix3(out[k], other[k], turned)
+    for (const k of ['clouds', 'rain'] as const) if (other[k] !== undefined) out[k] = mix(out[k], other[k], turned)
+    if (other.haze) out.haze = [mix(out.haze[0], other.haze[0], turned), mix(out.haze[1], other.haze[1], turned)]
+    hours *= 1 - turned
+  } else Object.assign(out, other)
   // The night of the hour does not come where it is always the same one; the one of the switch does.
-  night -= Math.min(night, hour?.night ?? 0) * (1 - hours)
+  night = Math.min(1, night - Math.min(night, hour?.night ?? 0) * (1 - hours))
   if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
-  // Late light and long shadows; the moon may stand higher.
-  const mood = MOODS[look.style ?? 'trash'], high = mix(hour ? mix(mood.high, 1, hours) : mood.high, 0.85, smooth(night))
-  const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * high, out.sun[2] / l]
+  // The moon may stand higher.
+  const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * mix(high, 0.85, smooth(night)), out.sun[2] / l]
   const n = Math.hypot(x, y, z) || 1
   out.sun = [x / n, y / n, z / n]
   return { ...out, night, mood: hour?.mood ? { ...mood, ...Object.fromEntries(Object.entries(hour.mood).map(([k, v]) => [k, mix(mood[k as 'sun'], v, hours)])) } : mood }
@@ -133,11 +144,14 @@ layout(std140) uniform Air {
   vec4 sizes;      // a texel of the near and of the wide shadow, a pixel at a metre, the sea
   vec4 lay;        // the land: half its side, a cell, points on a side; how broad he is
   vec4 discNight;  // towards the sun one sees; 1 at night
-  vec4 heart;      // what has to stay in sight; 1 if anything has
+  vec4 heart;      // what has to stay in sight; 1 if anything has, and more where the wires before it are gone (to 2: all)
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
+  vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
+  vec4 lampAt;     // one lamp, and how far it reaches (0: none)
+  vec4 lampHue;    // the light it gives
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -150,7 +164,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const BEAMS = 15
+const BEAMS = 18
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -204,7 +218,7 @@ export function air(gl: GL): Air {
       const wet = s.fall?.him.at ?? ride.at
       const l = Math.hypot(...disc) || 1
       put(9, [disc[0] / l, disc[1] / l, disc[2] / l], sky.night)
-      put(10, from.on ?? [0, 0, 0], from.on ? 1 : 0)
+      put(10, from.on ?? [0, 0, 0], from.on ? 1 + (from.open ?? 0) : 0)
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.
@@ -214,6 +228,10 @@ export function air(gl: GL): Air {
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
+      const { well, lamp } = look
+      put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
+      put(17, lamp?.hue ?? [0, 0, 0], 0)
+      put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}

@@ -232,7 +232,8 @@ void main(){
     lit+=glow*(.08+.49*sat(-dot(V,key))+.17*edge);
     alpha=fluff*(.32+.68*edge);
   }
-  lit=lin(lit)/film.x;
+  // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
+  lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n);
   float here=ghost>0.?ghost:1.-SOLID;
 #if AS_OLD
   here=his;

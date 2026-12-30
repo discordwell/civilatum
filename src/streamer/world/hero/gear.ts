@@ -2,6 +2,7 @@ import { atIn, box, FLOATS, hex, mix3, stamp, turned, WORLD } from '../../deadwa
 import { at, gold, ink, lathe, line, metal, oak, red, sides, tau, wheat, white } from '../../roll/props/kit'
 import { write } from '../../roll/strokes'
 import { clamp, ease } from '../../roll/math'
+import { plasters } from '../../roll/head'
 import type { Pose } from '../../roll/pose'
 import { cone } from '../../roll/props/road'
 import { golden } from '../hats/lost'
@@ -101,6 +102,9 @@ function nudge(m: Sink, s: State, lid: Frame, body: Frame, p: Pose) {
   return at(f, [0, 2.4, 0])
 }
 
+/** What the falls of the climb have left on his helmet. */
+const patched = [0, 1, 2, 3].map((dents) => part((m) => plasters(m, dents)))
+
 export function gear(m: Sink, s: State, head: Frame, lid: Frame, body: Frame, p: Pose,
   breath: number, full: number) {
   const kind = headgear(s)
@@ -110,6 +114,7 @@ export function gear(m: Sink, s: State, head: Frame, lid: Frame, body: Frame, p:
     return at(lid, [0, 0.74, 0])
   }
   if (kind === 'bare') return at(lid, [0.04, 0.26, 0])
+  if (s.gear?.dents) stamp(m, patched[Math.min(3, s.gear.dents)]!, lid, 1.02)
   if (kind === 'cone') return nudge(m, s, lid, body, p)
   if (kind === 'glasses' || kind === 'goggles') dadGlasses(m, head, p.cheeks, kind === 'goggles')
   return at(lid, [0, 0.605, 0])

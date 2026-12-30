@@ -1,12 +1,11 @@
 import { atIn, type V3 } from '../deadwatch/ending/mesh'
-import { camera, onPicture } from './camera'
+import { onPicture } from './camera'
 import { along, missed, passes } from './arcs'
 import { topAt } from './clear'
 import { courseOf, floor } from './course'
 import { step } from './engine'
-import { through } from './glitcheye'
 import { GIANT, grownTo } from './glitches'
-import { fitPicture } from './heap/picture'
+import { lens } from './lens'
 import { perch, point, spotAt } from './model'
 import { always, type Box, type Room, type Seen } from './places'
 import { has } from './state'
@@ -86,12 +85,8 @@ const EVERY = 5
 /** Now, and every few ticks for so many seconds. He goes on as he goes, holds on to Space, and does not fall. */
 export function foresee(s: State, shot: Shot, room: Room, look: Look, seconds: number): Sight[] {
   const { w, h } = room
-  const eye = camera()
-  const see = (k: State) => {
-    const next = eye(k, w, h, look)
-    fitPicture(next, k, w / h, look)
-    return through(k, next, w / h, look)
-  }
+  const eye = lens()
+  const see = (k: State) => eye(k, w, h, look)
   const copy: State = structuredClone({ ...s, moments: [] })
   // This eye has settled where the real one is still on its way to, as fast as camera.ts lets it.
   const first = see(copy)
