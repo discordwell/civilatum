@@ -25,6 +25,7 @@ import { cartons } from './cartons'
 import { dummies } from './dummy'
 import { gates } from './gates'
 import { lazy } from './ox'
+import { meadow } from './meadow'
 import { pins } from './pins'
 import { ducks } from './ducks'
 import { small } from './small'
@@ -60,6 +61,8 @@ export const ring: Place = {
     dummies(site)
     car(site)
     small(site)
+    meadow(site)
+    yield
     gifts(site)
     strewn(site)
     ducks(site)
