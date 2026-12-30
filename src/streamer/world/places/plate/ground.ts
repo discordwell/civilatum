@@ -6,7 +6,7 @@ import { STUFF, type Site } from '../../types'
 export const TOP = 4
 /** The plate on the island. */
 export const PLATE = { x0: -64, x1: 64, z0: 191, z1: 279 } as const
-const DEEP = 1
+export const DEEP = 1
 const grey: RGB = hex(0xaebfd6)
 
 /** A piece of the plate: on the island, and all there is in the two early games. Solid, with nothing under it. */

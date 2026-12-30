@@ -7,6 +7,8 @@ import { wishes } from '../wishes'
 /** Samples for smooth edges, points of the picture for each of the canvas's, and how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts). */
 const STEPS = [{ samples: 4, scale: 1, fine: 2 }, { samples: 2, scale: 1, fine: 1 }, { samples: 2, scale: 0.8, fine: 1 }, { samples: 0, scale: 0.66, fine: 0 }] as const
 const LAST = STEPS.length - 1
+/** For whoever has the time (Look.fine). */
+export const BEST = STEPS[0]
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */

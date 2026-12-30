@@ -1,5 +1,6 @@
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { gold, ink, lathe, line } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
 import { beginFall, say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { at, into, part, put } from './bake'
@@ -145,13 +146,13 @@ export function store(site: Site, where: Where, along: number): void {
       const rings = (s.tick - me.bell) / 60
       const glad = (s.tick - me.glad) / 60
       const hop = rings < 0.9 ? Math.abs(Math.sin(rings * 10.5)) * 0.35 : glad < 1.6 ? Math.abs(Math.sin(glad * 8)) * 0.5 : 0
-      peg(sink, at(stand, [0, hop, 0], me.yaw), { colour: 7, hat: 'bowler', moustache: true, squash: hop > 0.05 ? -0.1 : rings < 0.9 || glad < 1.6 ? 0.14 : 0 }, d > 60)
+      peg(sink, at(stand, [0, hop, 0], me.yaw), { colour: 7, hat: 'bowler', moustache: true, squash: hop > 0.05 ? -0.1 : rings < 0.9 || glad < 1.6 ? 0.14 : 0, live: lives(s, me) })
       const swing = rings < 1.6 ? Math.sin(rings * 26) * 0.6 * (1 - rings / 1.6) : 0
       put(sink, part('store bell', bell), at(porch, [PORCH.long - 0.55, 3.35, 0], 0, swing))
       me.wavers.forEach((p, i) => {
         const y = me.near && (t * 1.4 + i * 0.5) % 1 < 0.5 ? Math.sin(((t * 1.4 + i * 0.5) % 1) * 2 * Math.PI) * 0.4 : 0
         const you = Math.atan2(p.at[2] - s.ride.at[2], s.ride.at[0] - p.at[0])
-        drawPeg(sink, { ...p, at: [p.at[0], p.at[1] + y, p.at[2]], yaw: me.near ? you : along + Math.PI + i }, shot)
+        drawPeg(sink, { ...p, at: [p.at[0], p.at[1] + y, p.at[2]], yaw: me.near ? you : along + Math.PI + i }, shot, { live: lives(s, me, i + 1) })
       })
     },
   }

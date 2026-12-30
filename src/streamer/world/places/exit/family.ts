@@ -1,8 +1,10 @@
 import { add, atIn, box, clamp, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, ink, puff, sides, white } from '../../../roll/props/kit'
-import { driver, dogHead, driverSeat, stationWagon } from '../../../roll/props/family'
+import { at, ink, lathe, puff, sides, white } from '../../../roll/props/kit'
+import { driverSeat, stationWagon } from '../../../roll/props/family'
 import { carWheels } from '../../../roll/props/road'
 import { kid, mom } from '../../cast'
+import { bearing, lives } from '../../cast/craft/alive'
+import { pup } from '../../cast/figures/pup'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
@@ -315,23 +317,26 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
       box(p, at(g, [0.03, 0, 0]), [0.41, 0.042, 0.505], white)
     }
   }), books)
-  stamp(s, made('driver', driver), seat)
+  stamp(s, made('steering', steering), seat)
   const pumpAt = me.along > 3 && me.along < 26
   const toHim = Math.atan2(-p[2], p[0])
   const look = st.tick - me.heard < 80 && me.heard ? Math.max(-1.7, Math.min(1.7, toHim)) : pumpAt ? -1.35 : -0.1 + 0.2 * Math.sin(t * 0.9)
-  stamp(s, made('dog', dogHead), at(seat, [0.1, 1.4 + 0.03 * Math.sin(t * 6), 0], look, 0.05 * Math.sin(t * 2.2)))
+  const nose = at(seat, [0.1, 1.4 + 0.03 * Math.sin(t * 6), 0], look, 0.05 * Math.sin(t * 2.2)), sees = lives(st, me, 3), [left, up] = bearing(nose, sees.him!), eyes = near < 30 && Math.abs(left) < 1.9
+  const paw = (k: number) => { const from: V3 = [0.21, 0.66, 0.36 * k], to: V3 = [1.02, 0.72 - me.turn * 0.12 * k, 0.423 * k], way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const; return { f: at(seat, from, Math.atan2(-way[2], way[0]), 0, Math.atan2(way[1], Math.hypot(way[0], way[2]))), long: Math.hypot(...way) } }
+  // His eyes go to whoever is about; his head has to stay on the road.
+  pup(s, { body: seat, head: nose, fore: [paw(1), paw(-1)], feet: [[0.2, 0.08, 0.26], [0.2, 0.08, -0.26]], tail: at(seat, [-0.485, 0.411, 0.219], 0.5 * Math.sin(t * 8) - 0.5, 0, -0.641), talk: 0.45 + 0.12 * Math.sin(t * 9), mien: eyes ? { gaze: [clamp(left, -1, 1), clamp(up, -1, 1)] } : {}, live: { ...sees, him: null } })
   const out = -Math.sign(me.lean || 1) * scream
   const m = at(f, [0.95, 1.83, 0.62])
   // Mom behind her map. Now and then she turns it round.
   const flip = (st.tick % 900) < 40 ? ((st.tick % 900) / 40) * Math.PI : Math.floor(st.tick / 900) % 2 ? Math.PI : 0
-  mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42 })
+  mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42, live: lives(st, me, 1) })
   map(s, at(m, [0.86, 0.98, 0.02], 0, 0, 0.12 + 0.05 * Math.sin(t * 7)), flip)
   // The kid waves at everybody.
   const claps = me.glad > 0 && st.tick - me.glad < GLORY
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * (claps ? 24 : 13)) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, point: claps ? 0.75 - 0.25 * Math.sin(t * 24) : 0, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
-    spin: t * me.v * 0.3 })
+    spin: t * me.v * 0.3, live: lives(st, me, 2) })
   signals(s, f, me, st)
   load(s, f, me, st)
   speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)
@@ -341,6 +346,14 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
 function signals(s: Sink, f: Frame, me: FamilyMe, st: State) {
   const side = Math.abs(me.ahead) > 0.045 && st.tick % 44 < 22 ? -Math.sign(me.ahead) : 0
   if (side) for (const x of [3.86, -3.86]) puff(s, at(f, [x, 1.36, 1.72 * side]), [0.13, 0.15, 0.15], hex(0xffa21f), 7, STUFF.glow)
+}
+/** The wheel he holds, on its column. */
+function steering(s: Sink) {
+  const g = at(WORLD, [1.023, 0.55, 0], 0, 0, -2.29)
+  lathe(s, g, [[-0.056, 0.52], [0.056, 0.52], [0.056, 0.416], [-0.056, 0.416]], ink, 20, STUFF.gloss, 'loop')
+  box(s, g, [0.061, 0.06, 0.46], ink)
+  box(s, at(g, [-0.26, 0, 0]), [0.238, 0.06, 0.056], ink)
+  lathe(s, g, [[-0.11, 0.155], [0.15, 0.155], [0.8, 0.085]], ink, 10)
 }
 /** What is drawn once and set down in every picture. */
 const parts = new Map<string, Sink>()

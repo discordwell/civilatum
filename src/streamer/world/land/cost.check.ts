@@ -55,7 +55,7 @@ for (const asked of names) {
   const l = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / l, 0, view.ahead[2] / l]
   const sun = w.map.weather.sun
-  // Crowds: a beach full of flamingos.
+  // Crowds. Whoever comes out of the workshop (Actor.draw, Actor.herds) is not in this list: `world.cost()` on the page counts them.
   const crowds = w.actors.flatMap((a) => (s.cast[a.id] === undefined ? [] : (a.copies?.(s.cast[a.id]) ?? []).map((c) => {
     const at = Array.from({ length: c.n }, (_, i) => [...c.at.subarray(i * 12, i * 12 + 12), 1, 1, 1]).flat()
     return { ...weigh(c.prop, at, c.n, new Array(c.n).fill(255)), id: `${a.id} ${c.prop.id}` }
@@ -66,6 +66,7 @@ for (const asked of names) {
     const see: Planes = planes(vp)
     const k = near < 1 ? SHADE : 1
     for (const b of w.blocks) {
+      if (b.flat && pass) continue
       const dx = Math.max(b.low[0] - eye.at[0], 0, eye.at[0] - b.high[0]), dz = Math.max(b.low[2] - eye.at[2], 0, eye.at[2] - b.high[2])
       if (dx * dx + dz * dz <= (b.seen * k) ** 2 && seesBox(see, b.low, b.high)) put(`${placeOf(b.place)}: still`, pass, b.data.length / FLOATS / 3)
     }
@@ -95,7 +96,7 @@ for (const asked of names) {
     const me = s.cast[a.id]
     if (me === undefined || Math.hypot(a.at[0] - eye.at[0], a.at[2] - eye.at[2]) > (a.seen ?? a.wakes ?? 120) + 60) continue
     const q = new Sink()
-    a.draw(me, q, s, shot)
+    a.draw(me, q, s, shot, w)
     bits(q, 0, q.n, (pass, n) => put(`actor ${a.id}`, pass, n))
   }
   const sink = new Sink()

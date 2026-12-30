@@ -33,7 +33,8 @@ export function small(site: Site): void {
   for (let s = 20; s < LONG; s += 27) {
     if (TAKEN.some(([a, b]) => s > a && s < b)) continue
     const side = (i % 2 ? 1 : -1) * (6.2 + (i % 3) * 0.7)
-    const p = along(s, side)
+    // The lamp that stood where the road of `runner` comes back onto the ring has gone a little further on: whoever came down it too fast ran into it.
+    const p = along(s === 155 ? 172 : s, side)
     const kind = i++ % 6
     if (kind === 0 || kind === 3) site.loose(TREE, p.x, p.z, { yaw: p.yaw + s })
     else if (kind === 1) site.put(streetLamp, p.x, p.z, { yaw: p.yaw + (side > 0 ? 1 : -1) * Math.PI / 2 })

@@ -72,14 +72,10 @@ export function ends(s: State): void {
   Object.assign(me, begins())
 }
 
-/** Whoever draws is not told in which world: whoever stepped was. */
-const worlds = new WeakMap<object, World>()
-
 export const finale: Actor<Finale> = {
   id: FINALE, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
   begin: begins,
   step(me, s, w) {
-    worlds.set(me, w)
     trailing(me, s)
     wakes(me, s, w)
     const c = cursorIn(s)
@@ -110,9 +106,8 @@ export const finale: Actor<Finale> = {
       case 'lands': return stepLands(me, c, s, w)
     }
   },
-  draw(me, sink, s, shot) {
-    const w = worlds.get(me)
-    if (w) drawFinale(me, sink, s, w, shot.at)
+  draw(me, sink, s, shot, w) {
+    drawFinale(me, sink, s, w, shot.at)
   },
   body(me): readonly Body[] {
     if (!['climb', 'lifts', 'slides'].includes(me.phase ?? '')) return []

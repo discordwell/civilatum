@@ -36,10 +36,12 @@ export function blocks(gl: GL, list: readonly Block[]) {
         yield
       }
     },
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted) {
+    /** `dark`: for a shadow. */
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, dark = false) {
       let place = NaN
       const k = near < 1 ? SHADE : 1
       list.forEach((b, i) => {
+        if (b.flat && dark) return
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
         if (dx * dx + dz * dz > (b.seen * k) ** 2 || !seesBox(see, b.low, b.high)) return
         const { vao, n } = made[i] ?? make(i)

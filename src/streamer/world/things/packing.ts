@@ -8,7 +8,7 @@ export const straw = hex(0xe0c27e)
 export const kraft = hex(0xad9678)
 export const greyBoard = hex(0x949593)
 export const whiteBoard = hex(0xd6d0c4)
-export const packing = hex(0xb17844)
+export const packing = hex(0xa67c4e)
 
 /** Across the page. The dispenser leaves little teeth on the end, sometimes on both ends. */
 export function strip(s: Sink, f: Frame, long: number, wide: number,

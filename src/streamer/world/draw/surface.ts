@@ -360,7 +360,7 @@ void main(){
     t*=.5;
 #endif
 #if !AS_GREY && !defined(LIVE) && !defined(COPY)
-    if(K==STUDS&&n.y>.96) stud=plate(P,way,far,sizes.z*far/max(-way.y,.15),n,c,how.x,q);
+    if(K==STUDS&&n.y>.96) stud=plate(P,way,far,sizes.z*far/max(-way.y,.15),true,n,c,how.x,q);
 #endif
     c*=1.-T.z*t.r*vec3(.4,.42,.34);
     c=mix(c,vec3(1.,.97,.86),T.w*t.g*.3);

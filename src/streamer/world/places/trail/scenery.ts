@@ -1,6 +1,8 @@
 import { box, hex, turned, WORLD, type Sink } from '../../../deadwatch/ending/mesh'
 import { line, oak, puff, sides, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
+import { land as island } from '../../land/height'
+import { landBefore, mown, roadBefore } from '../runner/clear'
 import { sign } from '../../signs'
 import type { Prop, Site, V3 } from '../../types'
 import { STUFF } from '../../types'
@@ -69,19 +71,24 @@ const MOUTH = { x: -286, y: 4, z: 37.7 } as const, ARM = 3.9
 export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
 export function* scenery(site: Site): Generator<void, void, void> {
+  // As it was before the road that comes back here (places/runner/clear.ts), or all of it would stand somewhere else.
+  const road = roadBefore(site.road), high = landBefore(site.land, island)
   let n = 0
   // In drifts along the crests of the waves, thinner between them.
   for (let i = 0; i < 24000 && n < 1400; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
     const crest = Math.sin((0.8 * x + z) / 9) * 0.5 + 0.5
-    if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || site.land(x, z) < 2.8 || site.road(x, z) < 1.4) continue
+    if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || high(x, z) < 2.8 || road(x, z) < 1.4) continue
     if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 4 || Math.hypot(x + 178, z - 91) < 24 || (x > -214 && x < -190 && z > 105 && z < 118)) continue
-    site.put(grass, x, z, { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 })
+    const how = { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 }
+    if (!mown(x, z, 0.8)) site.put(grass, x, z, how)
     if (++n % 40 === 0) yield
   }
   for (let i = 0; i < 260; i++) {
     const [x, z] = [-330 + site.dice() * 190, 40 + site.dice() * 140]
-    if (prairie(x, z) && site.land(x, z) > 2.8 && site.road(x, z) > 0.8) site.put(bud, x, z, { yaw: site.dice() * 6 })
+    if (!prairie(x, z) || high(x, z) <= 2.8 || road(x, z) <= 0.8) continue
+    const yaw = site.dice() * 6
+    if (!mown(x, z, 0.5)) site.put(bud, x, z, { yaw })
   }
 
   yield

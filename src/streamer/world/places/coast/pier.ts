@@ -1,5 +1,6 @@
 import { box, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, Distant, lathe, line } from '../../../roll/props/kit'
+import { gulls } from '../../isle/gulls'
 import { Brush, quarter } from '../../things/kit'
 import { STUFF, type Prop, type Site } from '../../types'
 import { DOCK, HOLES, ON, WAY, dockY, wideAt } from './plan'
@@ -157,4 +158,6 @@ export function pier(site: Site): void {
       line(s, FLAT, [DOCK.x - DOCK.half, DOCK.y - 0.4, z], [DOCK.x + DOCK.half * k, 0.1, z], 0.09, OLD, 5)
     void at
   }, { solid: false, seen: 500 })
+  // On the posts to the west; the others belong to the row.
+  site.actor(gulls('coast.gulls', [[DOCK.x - DOCK.half - 0.12, -266.1, 0.3], [DOCK.x - DOCK.half - 0.12, -290.5, -0.5], [DOCK.x - DOCK.wide + 0.12, -315.2, 0.9]].map(([x, z, yaw]) => ({ at: [x!, dockY(z!)! + 0.2, z!], yaw: yaw! }))))
 }

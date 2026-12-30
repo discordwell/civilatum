@@ -158,7 +158,7 @@ void main(){
     vec4 T=TILE[i];
     vec3 t=vec3(0.);
 #if !AS_GREY
-    if(K==STUDS) stud=plate(G,way,far,sizes.z*far/max(-way.y,.15),n,c,polish,q);
+    if(K==STUDS) stud=plate(G,way,far,sizes.z*far/max(-way.y,.15),false,n,c,polish,q);
 #endif
     // The same strokes once more and larger, so that further off one still sees a brush.
     vec3 u=vec3(0.);

@@ -290,8 +290,9 @@ vec3 mould(vec2 p){
   a+=dot(a,a.yzx+33.33);
   return fract((a.xxy+a.yxx)*a.zyx);
 }
-// The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray.
-vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
+// The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray. laid: the bricks are things of their own already, with joints and colours
+// (places/plate/floor.ts), and only their studs are missing.
+vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
   float body=1.-smoothstep(16.,40.,far);
   vec3 stud=vec3(1.);
   q=p.xz;
@@ -313,7 +314,7 @@ vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, in
   vec2 size=vec2(span,1.), id=floor(uv/size)*size;
   vec3 r=mould(id+vec2(.13,.47));
   vec2 f=uv-id-size*.5, dist=size*.5-abs(f);
-  float seam=min(dist.x,dist.y), joined=1.-smoothstep(24.,45.,far);
+  float seam=laid?1.:min(dist.x,dist.y), joined=1.-smoothstep(24.,45.,far);
   vec2 out_=dist.x<dist.y?vec2(sign(f.x),0.):vec2(0.,sign(f.y));
   float edge=1.-smoothstep(.006,.046,seam);
   float w=max(.002,px*.65);
@@ -323,7 +324,8 @@ vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, in
   tilt+=(turn?out_.yx:out_)*joined*edge*edge*bed*.68*(1.-smoothstep(.008,.05,px));
   n=normalize(n+vec3(tilt.x,0.,tilt.y));
   vec3 tint=vec3(.928+.042*floor(4.*r.z));
-  if(r.z<.03333){
+  if(laid) tint=vec3(1.);
+  else if(r.z<.03333){
     tint=r.y<.25?vec3(1.24,.64,.63):r.y<.5?vec3(1.31,1.,.52):
          r.y<.75?vec3(.64,1.1,.92):vec3(.57,.85,1.17);
   }

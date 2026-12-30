@@ -4,14 +4,13 @@ import { wrap } from '../../ride/tuning'
 import { write } from '../../signs'
 import { STUFF, type Actor, type State } from '../../types'
 import { TOP } from './ground'
+import { LANE } from './plan'
 import { cutout, round, type P2 } from './shape'
 
 // The first lane: through the title, up the ramp, onto a key as wide as the ramp, and over WATER. Whoever holds W and does nothing
 // else does all of it: nobody is steered who steers himself. The end of the ramp is the key `space`: it goes down under the wheel,
 // clack, and up he flies. After that he knows what Space does.
 
-/** The way over WATER: up from `from` to the edge of the gap, over it, and down again, all on x = `x`. */
-export const LANE = { x: 0, wide: 5, high: 1.5, from: 230, edge: 218, far: 211, to: 199, south: 272, north: 184 } as const
 const KEY = { long: 2.1, wide: 4.7, proud: 0.3, sinks: 0.24 } as const
 const NORTH = Math.PI / 2
 const slope = Math.atan(LANE.high / (LANE.from - LANE.edge))

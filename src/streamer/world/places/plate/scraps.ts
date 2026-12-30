@@ -1,6 +1,5 @@
 import { dice, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { Brush, quarter, tau, type XY } from '../../things/kit'
-import { strip } from '../../things/packing'
 import { STUFF } from '../../types'
 import { TOP } from './ground'
 
@@ -70,17 +69,4 @@ function sheet(b: Brush) {
   scribble(b.at([-0.46, 0.07, 0], 0, 0, 0.09))
 }
 
-export function scraps(s: Sink) {
-  const flat = (x: number, z: number, yaw: number) => turned([x, TOP + 0.01, z], yaw, -quarter)
-  const film = [0.62, 0.43, 0.26] as const
-  strip(s, flat(-5.8, 261.3, 0.38), 5, 0.8, 'both', film)
-  strip(s, flat(5.6, 256, 1.38), 7.4, 0.8, 'both', film)
-  strip(s, flat(-7.3, 250.4, -0.94), 5.9, 0.8, 'both', film)
-  sheet(new Brush(s, flat(5.15, 262.3, 0.19)))
-  const b = new Brush(s, flat(3.6, 264.4, 0))
-  for (let i = 0; i < 14; i++) {
-    const r = 0.024 + 0.083 * dice(i + 22)
-    const bit = b.at([dice(i * 3) * 1.8 - 0.6, -dice(i * 7), 0.002], 0, 0, i)
-    bit.cut([[-r, -r], [r, -r * 0.8], [0, r]], r * 0.16, hex(0xffc040), r * 0.3, hex(0xca7c24), STUFF.matt)
-  }
-}
+export const scraps = (s: Sink): void => sheet(new Brush(s, turned([-6, TOP + 0.01, 257.6], -0.24, -quarter)))

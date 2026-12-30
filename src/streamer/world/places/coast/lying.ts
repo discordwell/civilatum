@@ -39,7 +39,7 @@ export function floats(s: State, t: number, u: number, out: Bird[]): void {
     const w = sea(s.tick / 60, x + drift[0], z + drift[1], 4)
     const flip = k % 3 === 0
     out.push({
-      at: [x + drift[0], w.y - (1 - up) * 3 + (flip ? 1.05 : -0.75), z + drift[1]], yaw: hash(k, 3, 77) * 6.3 + s.tick * 0.002, size: 0.8 + hash(k, 4, 77) * 0.5,
+      at: [x + drift[0], w.y - (1 - up) * 3 + (flip ? 1.05 : -0.75), z + drift[1]], yaw: hash(k, 3, 77) * 6.3 + s.tick * 0.002, size: 0.8 + hash(k, 4, 77) * 0.5, seed: k,
       roll: (flip ? Math.PI : 0) + w.dx * 3 + Math.sin(s.tick * 0.03 + k) * 0.12, tip: w.dz * 3,
     })
   }

@@ -1,3 +1,4 @@
+import { layBox, wakes } from '../world/isle/first'
 import { clamp, wrap } from '../world/ride/tuning'
 import { steer } from '../world/isle/steer'
 import { lettersOf, place, slot, TITLE, type Stand, type Title } from '../world/places/plate/letters'
@@ -49,12 +50,15 @@ export function start(w: World, shape: number): Spot {
 export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
   const { at, yaw } = spotAt(stands(shape), aside(shape))
-  const stand: Stand = { at: [at[0], w.solid.under(at[0], 30, at[2])?.y ?? 5, at[2]], look: yaw + Math.PI }
+  const stand: Stand = { at: [at[0], w.solid.under(at[0], 30, at[2])?.y ?? 5, at[2]], look: yaw + Math.PI, big: mix(0, 5, lying(shape)) }
   s.cast[TITLE] = { row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1], stand } satisfies Title
   for (const [k, i] of lettersOf(w).entries()) {
     const { at, q } = slot(stand, k)
     place(s, i, at, q)
   }
+  // His first hat, where the song is over (world/isle/first): on his right, for as long as nobody plays he rolls past it.
+  const hat = along(97, 1.2)
+  layBox(s, w, [hat.x, 9, hat.z])
   s.auto = true
   return { woke: 0 }
 }
@@ -132,5 +136,6 @@ export function wake(m: Film, s: State, own: Eye | null, shape: number): void {
   const now = own && shot(s, posed(s, own, face(s)), shape)
   if (now) stood.set(m, now)
   s.auto = false
+  wakes(s)
   if (s.act?.kind === 'look') s.act = null
 }
