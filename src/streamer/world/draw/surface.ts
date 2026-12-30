@@ -219,7 +219,9 @@ void main(){
     // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
     float frost=1.-smoothstep(.08,.5,much+(a.g-.5)*.3+(b.r-.5)*.3);
     float crack=(1.-smoothstep(0.,.016,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.75+(1.-smoothstep(0.,.013,abs(blots(P.zx/3.9).r-.52)))*.5;
-    c=mix(mix(vec3(.16,.45,.63),vec3(.38,.72,.86),a.r),vec3(.93,.98,1.),clamp(max(frost,crack),0.,1.));
+    // Somebody has skated on it: short scratches that cross.
+    float cut_=texture(marks,vec3(P.xz/2.3,${TILES[STUFF.card]![0]}.)).r;
+    c=mix(mix(vec3(.42,.68,.78),vec3(.68,.87,.93),a.r),vec3(.95,.99,1.),clamp(max(frost,max(crack,cut_*.75)),0.,1.));
     n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
     K=GLOSS;
     if(film.y<.5){
@@ -450,7 +452,7 @@ void main(){
   if(ice){
     // The sky lies in it, and here and there a grain of it flashes.
     vec3 bent=reflect(way,n);
-    lit=mix(lit,mirrored(bent,r,.04)*1.15,(.16+.6*pow(1.-e,3.))*(1.-.6*c.r));
+    lit=mix(lit,mirrored(bent,r,.04)*1.15,(.1+.5*pow(1.-e,3.))*(1.-.6*c.r));
     vec2 g=floor(P.xz*13.);
     float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
     lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));

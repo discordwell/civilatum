@@ -67,7 +67,8 @@ export const light: Work = {
 }
 /** Of all who drive these have no horn. */
 const DUCKS = /ducks/
-const RED_LIGHT: RGB = [3.2, 0.16, 0.1]
+/** Not so bright that the film makes it white. */
+const RED_LIGHT: RGB = [1.35, 0.035, 0.03]
 /** A flat star of light before whatever shines, its face to whoever looks. */
 function glare(s: Sink, o: V3, r: number, c: RGB, shot: Shot): void {
   const d = unit([shot.at[0] - o[0], shot.at[1] - o[1], shot.at[2] - o[2]]), x = unit([d[2], 0, -d[0]]), y: V3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]]
@@ -84,7 +85,7 @@ function brakes(sink: Sink, q: Stop, t: number, i: number, s: State, shot: Shot)
   const bright = 1 + 0.5 * Math.max(0, 1 - t * 3)
   for (const k of [-1, 1]) {
     const lamp = add(add(add(q.at, q.x, -hx - 0.03), right, k * hz * 0.72), [0, 1, 0], Math.min(0.75, hy * 0.75))
-    ball(sink, { o: lamp, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.15, 0.13, 0.15], mul([4.5, 0.25, 0.14], bright), STUFF.glow, 7)
+    ball(sink, { o: lamp, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.15, 0.13, 0.15], mul([1.9, 0.05, 0.04], bright), STUFF.glow, 7)
     glare(sink, lamp, 0.55 * bright, RED_LIGHT, shot)
     // Black where they were locked, thin at its beginning.
     const wide = 0.14, on = (p: V3): V3 => add(add(add(p, right, k * hz * 0.7), q.x, -hx * 0.6), [0, 0.05, 0])
@@ -121,7 +122,7 @@ export const cowboy: Work = {
 }
 
 /** Ticks after which it freezes behind him, as long as he squeaks; metres between two patches, how wide each is and how long it stays. */
-const COLD = { after: 14, every: 1, wide: 2, stays: 20 * 60, grip: 0.04 }
+const COLD = { after: 14, every: 1, wide: 2.3, stays: 20 * 60, grip: 0.04 }
 export const storm: Work = {
   id: 'storm',
   // Not at once: as long as he squeaks (`rides`).
@@ -134,7 +135,7 @@ export const storm: Work = {
     s.slick ??= []
     if (on) {
       const { ahead } = ways(r)
-      const at = add(r.at, ahead, -1.2 * Math.sign(r.v || 1))
+      const at = add(r.at, ahead, 0.4 * Math.sign(r.v || 1))
       const last = s.slick.filter((p) => p.ice !== undefined).at(-1)
       if (!last || Math.hypot(last.at[0] - at[0], last.at[2] - at[2]) > COLD.every) {
         const on = w.solid.under(at[0], r.at[1] + 1.2, at[2])
@@ -192,7 +193,7 @@ function sheet(sink: Sink, s: State, row: readonly NonNullable<State['slick']>[n
   const rib = (i: number, on: number, wide: number, inside: number): Rib => {
     const q = row[i]!, d = dir(i), side: V3 = [-d[2], 0, d[0]]
     // It grows out of the ground, and at the end it shrinks away.
-    const k = Math.min(1, (s.tick - q.ice!) / 20, (q.till - s.tick) / 80), n = q.ice! * 0.7
+    const k = Math.min(1, (s.tick - q.ice!) / 9, (q.till - s.tick) / 80), n = q.ice! * 0.7
     const mid = add(add(q.at, d, on), [0, 1, 0], 0.05)
     return { p: ACROSS.map(([x]) => add(mid, side, x * q.r * 1.16 * wide * k * (1 + 0.13 * Math.sin(n + x * 2) + 0.09 * Math.sin(n * 2.3 - x)))), in: ACROSS.map(([, v]) => v * inside * Math.max(0, k)) }
   }

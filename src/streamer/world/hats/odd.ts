@@ -25,10 +25,10 @@ export const light = hat('light', 1.46, 1.7, s => {
     // At work it shines, and the other two are out.
     const lit = i === on && works !== undefined
     const c = i === on ? lamps[i] : mix3(navy, lamps[i], works === undefined ? 0.31 : 0.14)
-    lathe(s, f, [[0, 0.164], [0.057, 0.14]], lit ? mul(mul3(c), 3.4) : c, 10, lit ? STUFF.glow : 3, 'top')
+    lathe(s, f, [[0, 0.164], [0.057, 0.14]], lit ? mul(mul3(c), 1.9) : c, 10, lit ? STUFF.glow : 3, 'top')
     if (i === on) star(s, at(f, [-0.05, 0.06, -0.05], 0, -tau / 4), 0.065)
     // Red, one sees it from afar: a glare that turns a little.
-    if (lit && i === 2) flare(s, at(signal(k, i), [0, 0, 0.36], 0, 0, 0.3 * Math.sin(t * 2.2)), 0.72 + 0.07 * Math.sin(t * 11), [3.2, 0.2, 0.12])
+    if (lit && i === 2) flare(s, at(signal(k, i), [0, 0, 0.36], 0, 0, 0.3 * Math.sin(t * 2.2)), 0.72 + 0.07 * Math.sin(t * 11), [1.35, 0.035, 0.03])
   }
 })
 

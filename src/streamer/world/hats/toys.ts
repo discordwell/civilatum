@@ -137,12 +137,12 @@ export const jack = hat('jack', 1.47, 0.99, s => {
   // On top of all he waits in there for the landing, and then he is out as far as his spring lets him, with both arms up.
   const a = works === undefined ? (t + 0.26) % 2.6 : 0.9
   const up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
-  const far = works ? works * (2.1 + 0.34 * Math.sin(t * 21) * works) : 0
+  const far = works ? works * (0.72 + 0.24 * Math.sin(t * 21) * works) : 0
   const y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a)) + far
   // Clear the lip before leaning forward so his nose never sticks through the side.
   const lean = 0.058 + smooth((y - 0.669) / 0.35) * 0.216
   const sway = works ? 0.5 * works * Math.sin(t * 9) : 0
-  const g = at(chest, [0.07 * Math.sin(t * 9) + sway * 0.8, y, lean], 0.519, 0, 0.2 * Math.cos(t * 14) - sway * 0.5), big = 1 + (works ?? 0) * 0.62
+  const g = at(chest, [0.07 * Math.sin(t * 9) + sway * 0.8, y, lean], 0.519, 0, 0.2 * Math.cos(t * 14) - sway * 0.5), big = 1 + (works ?? 0) * 0.8
   const f = { o: g.o, x: mul(g.x, big), y: mul(g.y, big), z: mul(g.z, big) }
   if (y > 0.79) {
     const coil: V3[] = [], turns = 16 + far * 9, n = works ? 40 : 14

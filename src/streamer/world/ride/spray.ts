@@ -43,7 +43,8 @@ export function spray(s: Sink, st: State, w: World): void {
     }
   }
   const r = st.ride
-  if (r.kind !== 'wheel' || st.fall || st.held || r.wet < 0.3 || Math.abs(r.v) < 0.5) return
+  // With the duck on his head he goes like a boat, and what he throws up is drawn there (hats/works/sea.ts).
+  if (r.kind !== 'wheel' || st.fall || st.held || r.wet < 0.3 || Math.abs(r.v) < 0.5 || st.top?.id === 'duck') return
   const y = skinAt(w, st, r.at[0], r.at[2])
   if (y === null) return
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]

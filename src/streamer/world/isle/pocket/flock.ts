@@ -14,7 +14,8 @@ import { smoke } from './smoke'
 // each has his own place, so far behind him and so far to the right, and where it is narrow they all come into the middle.
 
 type Row = readonly (readonly [behind: number, aside: number])[]
-const DUCKS: Row = [[0.4, -2], [0.6, 2.1], [1.4, -3.2], [1.6, 3.3], [2, -1.3], [2.3, 1.4], [-1.9, -3], [-1.7, 3.1], [3, -2.6], [3.2, 2.7], [3.9, -0.4], [4.4, 1]]
+/** Before him, beside him and a little behind, and none close before whoever looks on. */
+const DUCKS: Row = [[0.4, -2], [0.6, 2.1], [1.4, -3.2], [1.6, 3.3], [-1.9, -3], [-1.7, 3.1], [-3.4, -2], [-3.1, 2.2], [2.2, -4.5], [2.4, 4.6], [-4.4, -3.7], [-4.1, 3.9]]
 /** The oxen run before him, on both sides of the road and one in the middle of it, far ahead: behind him they would run through whoever looks on. */
 const OXEN: Row = [[-2.6, 4.7], [-1.9, -4.8], [-8.4, 5.7], [-7.6, -5.9], [-13, 1.7]]
 /** High up in the air they come closer, over each other, so that one sees all five: ahead of him, to his right, and up. */

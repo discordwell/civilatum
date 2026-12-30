@@ -78,8 +78,8 @@ export const duck: Work = {
       const p = add(add(add(o, way, -0.7 - (3 + 5 * a) * v), right, (b - 0.5) * (0.6 + 4 * v)), [0, 1, 0], (6.4 + 3.4 * c) * v * much - 11 * v * v)
       if (p[1] < y - 0.1) continue
       if (i % 3) smoke(p, 0.24 + 0.75 * u, FOAM, 0.85 * (1 - u), q % 97)
-      else ball(sink, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.045 + 0.04 * a, 0.06 + 0.05 * a, 0.045 + 0.04 * a], FOAM, STUFF.gloss, 6)
+      else ball(sink, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.04 + 0.03 * a, 0.055 + 0.04 * a, 0.04 + 0.03 * a], FOAM, STUFF.flat, 6)
     }
   },
 }
-const FOAM = hex(0xf7fdff)
+const FOAM = hex(0xe9f9ff)
