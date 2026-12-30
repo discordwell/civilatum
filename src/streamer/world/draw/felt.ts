@@ -216,6 +216,7 @@ void main(){
   // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
   vec3 lamp=lamplight(lin(c),P,n);
   if(K!=Glass&&K!=Nose) lamp=beamed(lamp,lin(c),P,n);
+  else lamp*=.1;
   lit+=dis(min(lamp*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);

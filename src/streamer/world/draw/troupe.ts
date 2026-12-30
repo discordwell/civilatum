@@ -100,6 +100,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       high = Math.max(32, rows * 2)
       bindTexture(gl, RIG, picture)
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, ROW, high)
+      // Filled at once: a browser would do it by itself before the first few rows, and says so.
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW, high, gl.RGBA, gl.FLOAT, new Float32Array(ROW * high * 4))
       for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, what, how)
     }
     bindTexture(gl, RIG, picture)
