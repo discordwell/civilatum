@@ -89,7 +89,7 @@ function stub(s: Sink, far: boolean): void {
     return mix3(mix3(blue(p, n, deep), hex(0xc09a6c), Math.max(bit, rubbed(p, 5) * 0.9)), hex(0x57402c), clamp(deep * 5) * bit)
   }, { stuff: STUFF.gloss, soft: 38 })
   // Its end: wood, a dark dot of lead, a frayed rim.
-  paint(part, placed(turnedOn([[-0.002, 0.055], [0.004, 0.05], [0.001, 0.02], [0.004, 0.019], [0.005, 0]], about(far, 14, 6)), turned([0, 0, 0], 0, 0, Math.PI / 2)), (p, n, deep) => (Math.hypot(p[1], p[2]) < 0.021 ? graphite(p, n, deep) : older(cedar(p, n, deep))), { stuff: STUFF.wood })
+  paint(part, placed(turnedOn([[-0.002, 0.055], [0.004, 0.05], [0.001, 0.02], [0.004, 0.019], [0.005, 0]], about(far, 14, 6)), turned([0, 0, 0], 0, 0, Math.PI / 2)), (p, n, deep) => (Math.hypot(p[1], p[2]) < 0.021 ? graphite(p, n, deep) : older(cedar(p, n, deep))), { stuff: STUFF.matt })
   laid(s, part, turned([-0.71, 0, 0], 0))
 }
 const older = (c: RGB): RGB => mix3(c, hex(0x5a4430), 0.35)
@@ -121,7 +121,7 @@ function shaved(s: Sink, far: boolean): void {
       if (Math.abs(at(u, clamp(k), 0)[1] - p[1]) < 0.02) edge = k
     }
     return edge > 0.864 ? yellow(p, n, deep) : wood([p[1], r * 0.4, p[2]], n, deep)
-  }, { stuff: STUFF.wood, soft: 60 })
+  }, { stuff: STUFF.matt, soft: 60 })
 }
 export const shaving = small('shaving', [0.5, 0.3, 0.5], (s, far) => {
   const part = new Sink()

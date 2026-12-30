@@ -27,7 +27,7 @@ function peg(s: Sink, far: boolean): void {
     const line = halfPeg(far).map(([x, y]) => [x, y * side] as const)
     const c = grained(hex(0x9c7c55), hex(0x5f4731), side + 2, 0.55)
     paint(s, moved(lamina(line, { thick: HIGH, soft: far ? 0 : 0.012, steps: 2, fine: far ? 0 : 0.3 }), ([x, y, z]) => [x, y + HIGH / 2 + (far ? 0 : FOOT), z]),
-      (p, n, deep) => mix3(c(p, n, deep), hex(0x4a3828), Math.abs(n[0]) > 0.8 ? 0.45 : 0), { stuff: STUFF.wood, soft: 35 })
+      (p, n, deep) => mix3(c(p, n, deep), hex(0x4a3828), Math.abs(n[0]) > 0.8 ? 0.45 : 0), { stuff: STUFF.matt, soft: 35 })
   }
   if (far) return
   // The spring: three turns in the middle, and an arm out of each end that lies over the wood and hooks round it.
@@ -57,7 +57,7 @@ function match(s: Sink, far: boolean, burnt: boolean): void {
   paint(s, torn, (p, q, deep) => {
     const k = lit(p[0]), ash = burnt ? Math.exp(-(((p[0] - stop - 0.035) / 0.02) ** 2)) : 0, scorch = burnt ? 0.6 * smooth((p[0] - stop + 0.1) / 0.1) : 0
     return mix3(mix3(mix3(wood(p, q, deep), hex(0x5d3a20), scorch * (1 - k)), coal(p, q, deep), k), hex(0xa39c92), 0.6 * ash)
-  }, { stuff: STUFF.wood, soft: 35 })
+  }, { stuff: STUFF.matt, soft: 35 })
   // The head was dipped: a drop, thicker towards its end.
   const size = burnt ? 0.8 : 1, nose = mid(0.315), a = burnt ? 0.62 : 0
   const drop = net(about(far, 14, 5), far ? 3 : 8, (u, v) => {
