@@ -75,7 +75,8 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
       const t = me.calm / 60 - REST - 30
       if (t > 0 && t < 14) {
         const u = t / 14
-        const [x, z] = [mix(-190, 60, u), -352 + Math.sin(u * 9) * 3]
+        // In front of the ship, round its bow, and past the giant's rock.
+        const [x, z] = [mix(-190, 60, u), mix(-338, -352, rise(0.66, 0.8, u)) + Math.sin(u * 9) * 3]
         const w = sea(s.tick / 60, x, z, 6)
         duck.clear()
         bathDuck(duck, turned([0, 0, 0], 0), { drive: t * 2, look: 0 } as Parameters<typeof bathDuck>[2])

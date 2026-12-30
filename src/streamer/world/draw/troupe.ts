@@ -15,7 +15,7 @@ import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 const FAIR = 17, FAR = 12
 /** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high (58 until 2026-12-30:
  * then 117 birds of the beach, thirty and fifty metres off, had four times the triangles and looked the same). */
-const MODEST = 0.5, TINY = 58
+const MODEST = 0.5, TINY = 84
 /** Smaller than this nobody misses him. */
 const SPECK = 2.2
 /** Metres from which on whoever of a herd is out of sight is not even sent to the card. */
