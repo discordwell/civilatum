@@ -29,7 +29,7 @@ export const road: Directed = {
   name: 'road',
   runs: {
     down: {
-      at: 'runner.top', hats: ['cowboy', 'party', 'duck', 'viking', 'teapot', 'propeller', 'top'], long: 1300, seed: 5,
+      at: 'runner.top', hats: ['cowboy', 'party', 'duck', 'viking', 'teapot', 'propeller', 'top'], long: 1300, seed: 5, meets: [['pump', 122], ['thunk', OUT], ['thunk', IN], ['land', 993]],
       set(s) {
         Object.assign(s.ride, { v: 9 })
         s.saves = 99

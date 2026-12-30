@@ -9,7 +9,7 @@ export const cardboard: Directed = {
   name: 'cardboard',
   runs: {
     off: {
-      at: [-6, 72.2, 183, 40], hats: ['cowboy', 'party', 'duck', 'top'], long: 500,
+      at: [-6, 72.2, 183, 40], hats: ['cowboy', 'party', 'duck', 'top'], long: 500, meets: [['fall', 148], ['through', 224], ['gull', 258]],
       set(s) {
         // He has held on by his paws only just now: this time he does not (ride/hang.ts).
         s.hung = 0

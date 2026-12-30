@@ -49,6 +49,7 @@ async function film(name: string): Promise<Film> {
   return films.get(name)!
 }
 
+const short = (f: Film, only?: number): Film => (only ? { ...f, length: Math.min(f.length, Math.round(only * FPS)) } : f)
 interface StripHow { many?: number; from?: number; to?: number; upright?: boolean; cols?: number }
 
 export default function Reels() {
@@ -120,8 +121,8 @@ export default function Reels() {
         return 'scouted'
       },
       /** What one hears, as a WAV in base64: for the ear, and for a browser that can write no sound into an MP4. */
-      async sound(name: string): Promise<string> {
-        const buffer = await soundtrack(await film(name), rest)
+      async sound(name: string, only?: number): Promise<string> {
+        const buffer = await soundtrack(short(await film(name), only), rest)
         if (!buffer) throw new Error('This browser has no OfflineAudioContext.')
         const [l, r] = [buffer.getChannelData(0), buffer.getChannelData(1)], n = l.length, bytes = new DataView(new ArrayBuffer(44 + n * 4))
         const text = (at: number, t: string): void => [...t].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)))
@@ -134,10 +135,10 @@ export default function Reels() {
         for (let i = 0; i < all.length; i += 0x8000) out += String.fromCharCode(...all.subarray(i, i + 0x8000))
         return btoa(out)
       },
-      /** The film as a file, which the page saves; with its sound, unless that is put to it elsewhere. */
-      async file(name: string, upright = up, sound = true): Promise<object> {
-        const f = await film(name), from = performance.now()
-        const made = await make(f, { canvas, painter }, { size: sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false, mute: !sound })
+      /** The film as a file, which the page saves; with its sound, unless that is put to it elsewhere. `only`: so many seconds of it, a third as large, to see whether it works. */
+      async file(name: string, upright = up, sound = true, only?: number): Promise<object> {
+        const f = short(await film(name), only), from = performance.now()
+        const made = await make(f, { canvas, painter }, { size: only ? (sizeOf(upright).map((x) => x / 3) as [number, number]) : sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false, mute: !sound })
         const a = document.createElement('a')
         Object.assign(a, { href: URL.createObjectURL(made.blob), download: `${name}${upright ? '-upright' : ''}.${made.name.split('.').at(-1)}` })
         a.click()

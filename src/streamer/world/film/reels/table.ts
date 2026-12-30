@@ -17,7 +17,7 @@ export const table: Directed = {
   name: 'table',
   runs: {
     night: {
-      at: [18, -169, 0, 12], kept: HOME, long: 1960,
+      at: [18, -169, 0, 12], kept: HOME, long: 1960, meets: [['plop', SITS + 46]],
       keys: () => {
         const go = along([[24, -170], [29, -172], [32.6, -173.4]], 5)
         let there = 0
@@ -30,7 +30,7 @@ export const table: Directed = {
   },
   takes: [
     // Night, and all of them.
-    { run: 'night', from: 352, to: 462, eye: (_t, _k, shape) => (upright(shape) ? eye([32, 9, -160], [32.4, 7.4, -178], 0.84) : eye([32, 8.6, -164.5], [32, 6.8, -180], 0.8)) },
+    { run: 'night', from: 388, to: 484, eye: (_t, _k, shape) => (upright(shape) ? eye([32, 9, -160], [32.4, 7.4, -178], 0.84) : eye([32, 8.6, -164.5], [32, 6.8, -180], 0.8)) },
     // The small chair on the four books is his.
     { run: 'night', from: SITS - 7, to: SITS + 63, eye: (_t, _k, shape) => (upright(shape) ? eye([29.6, 6.8, -169.4], [32, 6.9, -178.4], 0.84) : eye([29, 6.6, -171.5], [31.8, 6.7, -178.6], 0.85)) },
     { run: 'night', from: SITS + 99, to: SITS + 173, eye: (_t, _k, shape) => (upright(shape) ? eye([28.9, 7.7, -181.4], [31.1, 6.6, -177.6], 0.86) : eye([29, 7.6, -181], [31.4, 6.5, -177.4], 0.8)) },

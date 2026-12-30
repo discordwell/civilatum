@@ -4,7 +4,7 @@ import { add, eye, him, lensFor, off, upright, wayOf } from './eyes'
 import type { Directed, Run } from './told'
 
 const top: Run = {
-  at: 'heap.top', hats: ['party', 'duck', 'top'], kept: { beta: false, seen: ['plate'], brought: [], top: true }, long: 3560,
+  at: 'heap.top', hats: ['party', 'duck', 'top'], kept: { beta: false, seen: ['plate'], brought: [], top: true }, long: 3560, meets: [['bolts', 1825], ['rolls', 2209], ['givesUp', 2755], ['canceled', 3288]],
   keys: () => (s) => finaleHands(s, 'good'),
 }
 /** Where he stands on it, evened out: he goes round it when it rolls, and this does not. */
@@ -19,7 +19,7 @@ const with_ = (ahead: number, right: number, up: number, tall: number, fills: nu
 /** A mouse moves the pointer. */
 export const pointer: Directed = {
   name: 'pointer',
-  runs: { opens: { ...top, long: 300 }, top },
+  runs: { opens: { ...top, long: 300, meets: [['lastWindow', 52]] }, top },
   takes: [
     // As high as the sky, and he before it.
     { run: 'opens', from: 62, to: 150, eye: (_t, _k, shape) => (upright(shape) ? eye([10, 76, -70], [13.6, 96, -3], 1.2) : eye([1, 74.4, -42], [12.4, 94, -3], 1.08)) },

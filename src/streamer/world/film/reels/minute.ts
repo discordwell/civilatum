@@ -17,16 +17,16 @@ import type { Directed, Run, Take } from './told'
 
 /** One key held down on the page of the game: that is all of the first four. */
 const W = (_s: State, i: number): Input => (i < 80 ? {} : { drive: 1 })
-const page = (long: number, now?: number): Run => ({
-  play: 'cheese', at: 'page', long, seed: 1, keys: () => W,
+const page = (long: number, meets: Run['meets'], now?: number): Run => ({
+  play: 'cheese', at: 'page', long, meets, seed: 1, keys: () => W,
   set: (s) => { if (now !== undefined) (s.game as Rules).day!.now = now },
 })
 const chased = along(300)
 const runs: Directed['runs'] = {
   // Before the first key he rolls by himself, looks round at you, and does not see his own title.
-  title: { ...page(300), keys: () => () => ({}) }, page: page(800), gran: page(3620, 0.6),
+  title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(800, [['save', 347], ['hat', 742]]), gran: page(3620, [['lift-on', 3473]], 0.6),
   hunted: {
-    at: [chased.x, chased.z, (chased.yaw * 180) / Math.PI, 40], hats: ['box'], long: 900, seed: 2, keys: () => leaps,
+    at: [chased.x, chased.z, (chased.yaw * 180) / Math.PI, 40], hats: ['box'], long: 900, seed: 2, meets: [['erased', 633], ['jump', 668], ['erased', 687], ['jump', 770]], keys: () => leaps,
     set(s) {
       ;(s.game as Rules).day!.now = 0.6
       Object.assign(s.ride, { v: 7 })
@@ -34,7 +34,7 @@ const runs: Directed['runs'] = {
       hunt(cursorOf(s)!, s)
     },
   },
-  climb: { at: 'heap.foot', hats: ['box', 'party', 'duck'], kept: { beta: false, way: 184, seen: ['plate'], brought: [], day: { now: 0.955, been: ['trail', 'rally'] } }, long: 420, seed: 3, keys: () => (s) => climbs(s) ?? { drive: 1 } },
+  climb: { at: 'heap.foot', hats: ['box', 'party', 'duck'], kept: { beta: false, way: 184, seen: ['plate'], brought: [], day: { now: 0.955, been: ['trail', 'rally'] } }, long: 420, seed: 3, meets: [['boing', 154], ['boing', 225]], keys: () => (s) => climbs(s) ?? { drive: 1 } },
   beach: flamingos.runs.beach!, down: road.runs.down!, off: cardboard.runs.off!, night: table.runs.night!, opens: pointer.runs.opens!, top: pointer.runs.top!,
 }
 
@@ -55,7 +55,7 @@ export const minute: Directed = {
   tune: { beat: 25, bar: 8, glad: [3, 14] },
   takes: [
     // As the page shows it: he looks at you.
-    { run: 'title', from: 78, to: 228, eye: (t, k, shape) => { const e = k.own[Math.floor(t)]!; return { ...e, talk: 0, wide: e.wide * (upright(shape) ? 1.2 : 1) } } },
+    { run: 'title', from: 86, to: 236, eye: (t, k, shape) => { const e = k.own[Math.floor(t)]!; return { ...e, talk: 0, wide: e.wide * (upright(shape) ? 1.2 : 1) } } },
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
     with_('page', 675, 775, [{ t: 675, round: 100, far: 9, up: -0.8 }, { t: 775, round: 50, far: 7, up: -0.4, over: 0.4 }]),
     out(road, 'down', 906, 1106),

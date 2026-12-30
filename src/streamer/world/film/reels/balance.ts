@@ -32,7 +32,7 @@ export const balance: Directed = {
   name: 'balance',
   runs: {
     wire: {
-      at: 'exit.wires', hats: ['cowboy', 'party', 'duck', 'viking', 'teapot', 'crown', 'pancakes', 'cone', 'sombrero', 'propeller', 'top'], long: 760, seed: 4,
+      at: 'exit.wires', hats: ['cowboy', 'party', 'duck', 'viking', 'teapot', 'crown', 'pancakes', 'cone', 'sombrero', 'propeller', 'top'], long: 760, seed: 4, meets: [['save', 363], ['fall', 516]],
       set(s, w) {
         board(w, s, 'exit.wire-2', 2.4)
         Object.assign(s.rail!, { along: 3, off: [0, 0, 0] })

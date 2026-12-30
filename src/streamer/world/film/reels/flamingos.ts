@@ -14,7 +14,7 @@ export const flamingos: Directed = {
   name: 'flamingos',
   runs: {
     beach: {
-      at: [4, -232.7, 180], long: 500,
+      at: [4, -232.7, 180], long: 500, meets: [['squeak', 101], ['clack', 147], ['clack', 401], ['clack', 447]],
       set(s) {
         Object.assign(s.ride, { v: 5 })
         ;(s.game as Rules).day!.now = 0.45

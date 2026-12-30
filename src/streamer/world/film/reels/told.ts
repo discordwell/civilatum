@@ -26,6 +26,9 @@ export interface Run {
   set?(s: State, w: World): void
   /** Ticks. */
   long: number
+  /** What the film is about, by its moments and their ticks. The island and the ride go on changing under it: when one of these is no longer there, or no longer then, the film says so and is
+   * not made, for the same keys have become another run. */
+  meets: readonly (readonly [kind: string, tick: number])[]
   /** Called once a run; then for each tick. */
   keys(w: World): (s: State, i: number) => Input
 }
@@ -64,22 +67,33 @@ export const spotOf = (w: World, { at }: Pick<Run, 'at'>): Spot => {
   return { at: [x, y ?? w.land.half, z], yaw: (yaw * Math.PI) / 180 }
 }
 
+/** So many ticks sooner or later nobody sees. */
+const NEAR = 4
+/** What of `meets` did not come, or not then: in words. */
+function misses({ meets }: Run, came: readonly { kind: string; tick: number }[]): string[] {
+  return meets.filter(([kind, tick]) => !came.some((m) => m.kind === kind && Math.abs(m.tick - tick) <= NEAR)).map(([kind, tick]) => {
+    const [next] = came.filter((m) => m.kind === kind).sort((a, b) => Math.abs(a.tick - tick) - Math.abs(b.tick - tick))
+    return `no "${kind}" at tick ${tick} (${next ? `the nearest is at ${next.tick}` : 'and none at all'})`
+  })
+}
 /** He plays it, at once. `each`: for whoever wants to see how it goes. */
 export function played(run: Run, w: World, game: Game<any>, each?: (s: State, i: number) => void): Tape {
   forget()
   const s = create(w, { ride: game.ride, seed: run.seed ?? 3, at: spotOf(w, run), found: run.hats })
   s.game = game.begin(s, w, run.level ?? 0, run.kept)
   run.set?.(s, w)
-  const keys = run.keys(w)
+  const keys = run.keys(w), came: { kind: string; tick: number }[] = []
   for (let i = 0; i < run.long; i++) {
     const k = keys(s, i), input = game.input?.(s.game, s, w, k) ?? k
     if (!game.holds?.(s.game, s)) step(w, s, input)
     game.step(s.game, s, w, input)
     remember(w, game, s, k)
+    for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) came.push({ kind: s.moments[k]!.kind, tick: s.tick })
     each?.(s, i)
   }
-  const t = tape()
+  const t = tape(), wrong = misses(run, came)
   forget()
+  if (wrong.length && !each) throw new Error(`the same keys have become another run: ${wrong.join(', ')}. Something under it has changed; look with reels.check.ts, and play it anew.`)
   if (!t || t.old) throw new Error('Nothing of this run can be told: he has gone where the island has no picture of its own.')
   return t
 }
@@ -98,7 +112,11 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
   for (const [id, run] of Object.entries(d.runs)) {
     if (!d.takes.some((t) => t.run === id)) continue
     const { w, game } = worldOf(run)
-    tapes.set(id, played(run, w, game))
+    try {
+      tapes.set(id, played(run, w, game))
+    } catch (e) {
+      throw new Error(`${d.name}, ${id}: ${(e as Error).message}`)
+    }
     yield
   }
   const parts: Part[] = [], cuts: number[] = [], all: number[] = []
