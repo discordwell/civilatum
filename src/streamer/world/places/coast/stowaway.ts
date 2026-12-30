@@ -1,8 +1,9 @@
-import { mul, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { flamingoOf } from '../../cast/figures/flamingo'
+import { sized } from '../../cast/paint'
 import { lift } from '../../isle/lift'
 import type { Actor, State } from '../../types'
 import type { LiftMe } from '../../isle/lift'
-import { crook, JOINT, trunk } from './bird'
 import { flockOf } from './flock'
 
 // When he leaves the beach with nobody on top, there is a flamingo. Nobody saw it get on. At the next place it is off again, and
@@ -11,22 +12,19 @@ import { flockOf } from './flock'
 const SIZE = 0.62
 const PLACES = ['plate', 'trail', 'exit', 'flips', 'rally', 'heap'] as const
 const name = (i: number): string => `stowaway-${i + 1}`
-const [body, head] = [new Sink(), new Sink()]
-
-function draw(s: Sink, look: number): void {
-  if (!body.n) {
-    trunk(body)
-    crook(head)
-  }
-  stamp(s, body, turned([0, 0, 0], 0), SIZE)
-  stamp(s, head, turned(mul(JOINT, SIZE), look), SIZE)
-}
+/** Its eyes are there before its head. */
+const draw = (s: Sink, look: number, eyes: number): void => void flamingoOf(s, sized(WORLD, SIZE), { turn: look, mien: { seed: 11, gaze: [eyes, 0] } })
 
 export function stowaways(): Actor[] {
   return PLACES.map((_, i) => lift({
     id: name(i), at: [0, -400, 0], to: 'nowhere', tall: 1.75, weight: 0.4,
+    // Beside the way in, as it stood there the last time.
+    again(w) {
+      const spot = w.spots[PLACES[i] === 'heap' ? 'heap' : `${PLACES[i]}.gate`]
+      return spot && { at: [spot.at[0] + Math.sin(spot.yaw) * 5.5, spot.at[1], spot.at[2] + Math.cos(spot.yaw) * 5.5], yaw: spot.yaw + Math.PI / 2 }
+    },
     // It waits where nobody looks.
-    draw: (s, p) => (p.does === 'waits' ? undefined : draw(s, p.does === 'there' || p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.5 : p.now * 9)),
+    draw: (s, p) => (p.does === 'waits' ? undefined : draw(s, p.does === 'there' || p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.5 : p.now * 9, Math.sin(p.now * 0.7 + 0.9))),
     boards(me: LiftMe, s: State) {
       const { at, yaw, v } = s.ride
       const leaves = Math.abs(at[0]) < 9 && at[2] > -188 && at[2] < -181 && -Math.sin(yaw) * v > 2

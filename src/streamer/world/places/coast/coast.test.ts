@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest'
+import { Sink } from '../../../deadwatch/ending/mesh'
+import { found, lengthOf } from '../../cast/craft/flesh'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import { heightAt } from '../../solid'
-import type { State } from '../../types'
+import type { State, V3 } from '../../types'
 import { flockOf } from './flock'
+import { nearby, twins } from './mice'
 import { ON } from './plan'
 import { down, posts } from './row'
 
@@ -54,5 +57,38 @@ it('what lies in the row lies, until all of it gets up', () => {
       for (let i = 0; i < 272; i++) if (down(row, i)) lies.add(i)
     }
     expect(lies.size).toBeGreaterThan(20)
+  }
+})
+
+// There is room for so many who look back. The first in the list got it, and the one right beside his wheel was the crudest of all; and whoever had just come near was missing for a few ticks.
+it('of the mice the nearest to him are drawn from near, and nobody is missing or there twice', () => {
+  const at = Array.from({ length: 100 }, (_, i) => (i === 80 ? [2, 0, 0] : [15, 0, i * 0.05])), n = at.length, me = {}, s = put(0, -222, 0)
+  const picture = (him: V3): { drawn: number[]; left: number } => {
+    const sink = new Sink(), trunks = Float32Array.from(at.flatMap((o) => [...o, 1, 0, 0, 0, 1, 0, 0, 0, 1]))
+    twins(sink, me, s)
+    const drawn: number[] = []
+    for (let i = 0; i < sink.n;) {
+      const f = found(sink.data, i)!
+      drawn.push(Math.round(f.bones[3]!))
+      i += lengthOf(f.it)
+    }
+    return { drawn, left: nearby(me, trunks, trunks.slice(), n, him) }
+  }
+  expect(picture([0, 0, 0])).toEqual({ drawn: [], left: n })
+  for (const him of [[0, 0, 0], [0, 0, 0], [-300, 0, 0], [0, 0, 0]] as const) {
+    const { drawn, left } = picture(him)
+    expect(drawn.length + left).toBe(n)
+  }
+  expect(picture([0, 0, 0]).drawn).toContain(2)
+})
+
+// They listened only round the middle of the beach (2026-12-30): whoever squeaked where one comes onto it, before the first of the row, or at the end of the pier was looked at by nobody.
+it('all heads turn wherever on the beach he squeaks', () => {
+  for (const spot of ['coast.row', 'coast.boats', 'coast.giant']) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[spot]! })
+    for (let t = 0; t < 30; t++) step(w, s, {})
+    const quiet = flockOf(s)!.from
+    for (let t = 0; t < 3; t++) step(w, s, { squeak: true })
+    expect(flockOf(s)!.from, spot).toBeGreaterThan(quiet)
   }
 })

@@ -1,5 +1,6 @@
 import { atIn, mul, turned, within, type Sink } from '../../../deadwatch/ending/mesh'
-import { drawRacer } from '../../places/rally/racerdraw'
+import { lives } from '../../cast/craft/alive'
+import { drawRacer, WHO } from '../../places/rally/racerdraw'
 import { clamp } from '../../../roll/math'
 import { frameOf } from '../../ride/cars'
 import type { Frame, State, V3 } from '../../types'
@@ -27,6 +28,6 @@ export function drawDuck(sink: Sink, d: Duck, s: State, far = false) {
   const flies = d.flew ? clamp((s.tick - d.flew) / Math.max(1, d.lands - d.flew)) : null
   drawRacer(sink, d.who, f, {
     t: s.tick / 60, turn: (d.gone / ROLLS[d.who]) % (Math.PI * 2), steer: -c.steer, drive: d.gone * 0.07, fly: flies, squeeze: d.squeeze,
-    bag: d.bag.length, win: d.waves * 0.8, water: 1 - 0.3 * Math.max(0, Math.floor(d.gone / 700)), look: d.look, far: far ? 1 : 0,
+    bag: d.bag.length, win: d.waves * 0.8, water: 1 - 0.3 * Math.max(0, Math.floor(d.gone / 700)), look: d.look, far: far ? 1 : 0, live: lives(s, d, 1 + WHO.indexOf(d.who)),
   })
 }

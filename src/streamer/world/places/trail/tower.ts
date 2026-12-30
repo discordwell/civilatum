@@ -1,8 +1,10 @@
 import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { puff, teal, white } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
 import { find } from '../../isle/finds'
-import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { backs, board, lies, loaf } from '../../isle/home/oxen'
+import { lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
 import type { Actor, Body, Lens, Site, State } from '../../types'
@@ -123,7 +125,6 @@ const greg: Actor<TowerMe> = {
     me.sag = dampen(me.sag, n ? 0.42 + n * 0.055 : 0.04, 0.12)
     gaze(me, s, far)
     if (t - me.moo < 90 && (t - me.moo) % 9 === 0 && (t - me.moo) / 9 < n) say(s, 'moo', 1, [SPOT[0], 2 + ((t - me.moo) / 9) * OX.on, SPOT[2]], (t - me.moo) / 9 / HERD, 'tower')
-    home(me, s, far)
   },
   body(me) {
     // Built from what it remembers alone: it stands still while anybody can stand on it.
@@ -151,16 +152,15 @@ const greg: Actor<TowerMe> = {
     const now = seatsNow(me, s)
     now.forEach((g, k) => {
       const i = me.stack[k]!
-      const e = Math.hypot(g.o[0] - eye[0], g.o[1] - eye[1], g.o[2] - eye[2])
       const p = poseOf(me, s, k, i)
       const u = (s.tick - me.came[i]!) / 60 / 0.9
       if (u < 1) {
         // Back home he jumps up there out of the river.
         const from: V3 = [SPOT[0] - 3, -0.6, SPOT[2] + 6]
         const o = [0, 1, 2].map((j) => from[j]! + (g.o[j]! - from[j]!) * u) as unknown as V3
-        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 }, e > 36)
+        return ox(sink, { ...g, o: [o[0], o[1] + 9 * u * (1 - u), o[2]] }, { ...p, sit: 1, flat: 1, lids: 0 })
       }
-      ox(sink, g, p, e > 36)
+      ox(sink, g, p)
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
@@ -182,27 +182,20 @@ function pile(me: TowerMe, s: State): void {
     if (does && does !== 'waits' && on) {
       me.stack.splice(me.stack.indexOf(i), 1)
       me.leanV -= 0.35
-    } else if (does === 'waits' && !on && !me.free) {
+    } else if (does === 'waits' && !on) {
+      // Whom the autopilot has brought wants to go again: then the wagon stands there again too.
+      me.free = 0
       me.stack.push(i)
       me.came[i] = s.tick
       me.leanV += 0.4
     }
   }
   if (!me.stack.length && !me.free && Array.from({ length: HERD }, (_, i) => lifts(s, i)?.does).every((d) => d === 'there')) {
-    me.free = s.tick
-    say(s, 'free', 4, [SPOT[0], 2, SPOT[2]], 1, 'trail.tower')
+    // Those of an earlier playtest: it went long ago.
+    me.free = Array.from({ length: HERD }, (_, i) => lately(s, oxId(i))).some(Boolean) ? s.tick : -1e5
+    if (me.free > 0) say(s, 'free', 4, [SPOT[0], 2, SPOT[2]], 1, 'trail.tower')
   }
 }
-/** Three minutes after it is gone, and when nobody looks, all is as it was. */
-function home(me: TowerMe, s: State, far: number): void {
-  if (!me.free || s.tick - me.free < 10800 || far < 150) return
-  me.free = 0
-  for (let i = 0; i < HERD; i++) {
-    const l = lifts(s, i)
-    if (l) Object.assign(l, { does: 'waits', since: s.tick, falls: [] })
-  }
-}
-
 function gaze(me: TowerMe, s: State, far: number): void {
   const t = s.tick
   const turn = (to: Focus): void => {
@@ -245,7 +238,7 @@ function poseOf(me: TowerMe, s: State, k: number, i: number): OxPose {
   return {
     coat: i, sit: 1, look: me.look[i], nod: me.nod[i]! + moo * 0.4, chew: moo ? moo * 4.4 : alarm ? 0 : 0.5 - 0.5 * Math.cos(t * (3.6 + (i % 3) * 0.5) + i),
     lids: alarm ? 0 : Math.max(blink, LIDS[i]! + chest * 0.4 - moo * 0.2), ears: alarm || moo ? 1 : Math.max(-0.2, Math.sin(t * 0.7 + i * 2)) * 0.3, fat: 1 + chest * 0.09,
-    daisy: i === 0, scarf: i === 0,
+    daisy: i === 0, scarf: i === 0, straw: i % 2 === 1, live: lives(s, me, i),
   }
 }
 
@@ -261,48 +254,40 @@ function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: numbe
     const jump = alarm > i * 3 && alarm < 24 + i * 3 ? Math.sin(((alarm - i * 3) / 24) * Math.PI) * 0.7 : Math.max(0, Math.sin(t * 7)) * ((t + i * 2.3) % 9 < 0.45 ? 0.35 : 0)
     const o = at(f, [x, y - low * 0.7 + jump, z]).o
     const yaw = Math.atan2(o[2] - s.ride.at[2], s.ride.at[0] - o[0])
-    peg(sink, turned(o, yaw + Math.sin(t * 0.4 + i * 2) * 0.5), { colour: i, hat: HATS[(i * 3 + 1) % 8]!, squash: low * 0.55 + (jump ? -0.1 : 0) }, d > 70)
+    peg(sink, turned(o, yaw + Math.sin(t * 0.4 + i * 2) * 0.5), { colour: i, hat: HATS[(i * 3 + 1) % 8]!, squash: low * 0.55 + (jump ? -0.1 : 0), live: lives(s, CREW, i) })
   }
 }
 
 // ---- the lift
 
-/** Where each of them stands on the hill afterwards: x, z and the way he looks. The path over it stays free. */
-const STAYS = ([[4.4, -4.6, 2.2], [-4.8, -4, 0.7], [5.9, 0.4, 0.2], [-6.2, 0.9, 3.4], [4.7, 5.6, -0.9], [-4.6, 5.9, -2.3], [-9.4, -2.4, 2.6]] as const)
-  .map(([x, z, yaw]) => [HILL.x + x, HILL.z + z, yaw] as const)
-
+const HERD_ = {}
 function rider(sink: Sink, p: LiftPose, i: number): void {
   if (p.does === 'waits') return
   const f = WORLD
   const chew = 0.5 - 0.5 * Math.cos(p.now * 4 + i)
-  const more = { coat: i, daisy: i === 0, scarf: i === 0 }
-  const plain = p.far > 60
+  const more = { coat: i, daisy: i === 0, scarf: i === 0, straw: i % 2 === 1, live: { now: p.now, seed: i, him: p.him ?? null, me: p.me ?? HERD_ } }
   switch (p.does) {
-    case 'hops': case 'flies': return ox(sink, f, { ...more, sit: 1, flat: 1, lids: 0, ears: 1, nod: 0.2, tail: Math.sin(p.now * 20) }, plain)
+    case 'hops': case 'flies': return ox(sink, f, { ...more, sit: 1, flat: 1, lids: 0, ears: 1, nod: 0.2, tail: Math.sin(p.now * 20) })
     case 'rides': {
       // A loaf with an opinion. He looks at where he wants to go, and in a wobble all four legs come out.
       const fear = Math.max(p.danger > 0.15 ? 1 : 0, p.high)
       const back = p.wrong > 0.5 ? 0.5 : 0
-      return ox(sink, f, { ...more, sit: 1, flat: fear > 0.6 ? 1 : 0, lids: fear ? 0.05 : 0.42, ears: fear ? 1 : 0, chew: fear ? 0 : chew, nod: 0.12 - back * 0.4 + p.point! * 0, look: Math.sin(p.now * 0.8) * 0.18, tilt: p.lean * -0.5 }, plain)
+      return ox(sink, f, { ...more, sit: 1, flat: fear > 0.6 ? 1 : 0, lids: fear ? 0.05 : 0.42, ears: fear ? 1 : 0, chew: fear ? 0 : chew, nod: 0.12 - back * 0.4 + p.point! * 0, look: Math.sin(p.now * 0.8) * 0.18, tilt: p.lean * -0.5 })
     }
-    case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew }, plain)
-    case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 }, plain)
-    case 'there': {
-      // Down goes his head into the daisies. Now and then he looks up, still eating.
-      const up = (p.now + i * 3.1) % 11 < 3 ? 1 : 0
-      return ox(sink, f, { ...more, daisy: true, nod: up ? 0.1 : 0, graze: up ? 0 : 1, look: up ? Math.sin(i * 5) * 0.8 : 0, chew, lids: 0.6, tail: Math.sin(p.now * 1.7 + i) * 0.5 }, plain)
-    }
-    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 }, plain)
+    case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew })
+    case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 })
+    case 'there': return loaf(sink, f, p, i)
+    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
 }
 
-/** Where his hat is, first; and himself, when he stands on the hill. */
+/** Where his hat is, first; and himself, when he lies there. */
 function bodies(me: LiftMe, i: number): readonly Body[] {
   const there = me.does === 'there'
   if (!there && i !== HERD - 1) return []
   const f = turned(me.at, me.yaw)
   const hat: Body = { shape: 'ball', f: at(f, there ? [1.2, 0.35, 2.3] : [2.05, 2.15, 0]), half: [0.01, 0.01, 0.01], floor: 'cloth' }
-  return there ? [hat, { shape: 'box', f: at(f, [-0.2, 1.45, 0]), half: [1.7, 1.15, 0.95], floor: 'cloth' }] : [hat]
+  return there ? [hat, ...backs(me)] : [hat]
 }
 
 /** On the plank and on the stage one looks at him from down the river: so one sees the tower, and who gets on, and it does not matter which way
@@ -320,8 +305,9 @@ export function tower(site: Site): void {
   site.lens(beside)
   site.spot('daisies', HILL.x, HILL.z - 1, Math.PI / 2)
   site.actor(greg)
+  board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, tall: OX.on, weight: 6, stays: STAYS[i],
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, tall: OX.on, weight: 6, lives: lies(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined

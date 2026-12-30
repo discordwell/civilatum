@@ -1,11 +1,11 @@
-import { add, hex, turned, type Sink } from '../../deadwatch/ending/mesh'
+import { add } from '../../deadwatch/ending/mesh'
+import { print } from '../fx/print'
 import { LATER } from '../ride/fall'
 import { say } from '../ride/moments'
 import { newWheel } from '../ride/state'
 import { leaning, spun, toQuat } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Eye, RGB, Spot, State, V3, World } from '../types'
-import { STUFF } from '../types'
+import type { Actor, Eye, Spot, State, V3, World } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
 // whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 90 m to any side, but
@@ -101,7 +101,7 @@ export const sky: Actor<SkyMe> = {
       thing: { at: [thing[0], y + 9, thing[2]], q: spin, v: [0, -14, 0], w: [0, 0, 0] }, alone: { yaw, lean: 0.9, turn: 0, v: 0.5, coin: LATER } }
   },
   draw(me, sink, s) {
-    for (const h of me.holes) hole(sink, h.at, h.yaw, Math.min(1, (s.tick - h.tick) / 8))
+    for (const h of me.holes) print(sink, h.at, [0, 1, 0], h.yaw, Math.min(1, (s.tick - h.tick) / 8))
   },
 }
 
@@ -117,33 +117,6 @@ function tip(f: { x: V3; y: V3; z: V3 }, nose: number, side: number): { x: V3; y
   return { x, y: mix(y, f.z, d, e), z: mix(y, f.z, -e, d) }
 }
 const mix = (a: V3, b: V3, u: number, v: number): V3 => [a[0] * u + b[0] * v, a[1] * u + b[1] * v, a[2] * u + b[2] * v]
-
-const dark: RGB = hex(0x2a1c33), rim: RGB = hex(0x8f6a4a)
-/** Arms wide, legs apart, two round ears and a tail. */
-function hole(s: Sink, o: V3, yaw: number, k: number): void {
-  const f = turned([o[0], o[1] + 0.05, o[2]], yaw)
-  const spot = (x: number, z: number, a: number, b: number, way: number, c: RGB, up: number): void => {
-    const n = 16
-    const [cw, sw] = [Math.cos(way), Math.sin(way)]
-    const p = (i: number): V3 => {
-      const [u, v] = [Math.cos((i / n) * 6.2832) * a, Math.sin((i / n) * 6.2832) * b]
-      return add(add(add(f.o, f.x, (x + u * cw - v * sw) * k), f.z, (z + u * sw + v * cw) * k), [0, 1, 0], up)
-    }
-    const mid = add(add(add(f.o, f.x, x * k), f.z, z * k), [0, 1, 0], up)
-    s.room(n * 3)
-    for (let i = 0; i < n; i++) for (const q of [mid, p(i + 1), p(i)]) s.corner(q[0], q[1], q[2], 0, 1, 0, c, STUFF.flat)
-  }
-  for (const [c, g, up] of [[rim, 0.14, 0], [dark, 0, 0.03]] as const) {
-    spot(-0.1, 0, 0.72 + g, 0.56 + g, 0, c, up)
-    spot(0.78, 0, 0.62 + g, 0.66 + g, 0, c, up)
-    for (const side of [-1, 1]) {
-      spot(0.95, side * 0.66, 0.34 + g, 0.34 + g, 0, c, up)
-      spot(0.2, side * 0.92, 0.6 + g, 0.17 + g, side * 1.25, c, up)
-      spot(-0.85, side * 0.5, 0.5 + g, 0.19 + g, side * -0.45, c, up)
-    }
-    spot(-1.35, 0.1, 0.6 + g, 0.07 + g, 0.25, c, up)
-  }
-}
 
 /** Above and behind him, the island under his stomach; near the ground it comes down beside him, and there it stays until he sits up. */
 export function skyEye(w: World, s: State): Eye | null {

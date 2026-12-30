@@ -13,6 +13,8 @@ export interface Puff { born: number; life: number; at: [number, number, number]
 export interface Rut { tick: number; at: V3; side: V3; deep: number; tint: RGB; stays: number; cut: boolean }
 /** What a warm cheese has left behind: where, its half width to the right of it, how much there is; `along` in metres, so that its tongues stay where they are. */
 export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean }
+/** Where he has come down hard: how much of him it was, and what is in it and round it. */
+export interface Print { tick: number; at: V3; n: V3; yaw: number; hats: readonly string[]; deep: RGB; rim: RGB; torn: number }
 /** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. */
 export interface Now { line: V3[]; side: V3; best: number; much: number; hot: number }
 
@@ -28,6 +30,7 @@ export interface Fx {
   warm: number
   melt: Melt[]
   now: Now | null
+  prints: Print[]
   /** Numbers that have been thrown, and what is owed of dust, bits and rut from one tick to the next. */
   n: number
   owes: { dust: number; bits: number; crumbs: number; spray: number; drops: number }
@@ -38,9 +41,11 @@ export interface Fx {
 /** Seconds what has run off the cheese lies there. */
 export const COLD = 3.4
 
+/** Seconds the shape he has left stays there. */
+export const PRINTS = 60
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
-export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
+export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
 /** What there is now, for whoever paints it. */
 export const fxOf = (s: State): Fx | undefined => kept.get(s)
 
@@ -104,6 +109,7 @@ function drift(fx: Fx): void {
   }
   fx.puffs.length = k
   while (fx.ruts.length && fx.tick - fx.ruts[0]!.tick > fx.ruts[0]!.stays * 60) fx.ruts.shift()
+  while (fx.prints.length && (fx.tick - fx.prints[0]!.tick > PRINTS * 60 || fx.prints.length > 6)) fx.prints.shift()
   while (fx.melt.length && fx.tick - fx.melt[0]!.tick > COLD * 60) fx.melt.shift()
 }
 

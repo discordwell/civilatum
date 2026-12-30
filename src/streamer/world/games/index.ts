@@ -9,5 +9,7 @@ export const GAMES: Record<string, () => Promise<Game<any>>> = {
   bigCheeseBeta: () => import('./bigCheese').then((m) => m.bigCheeseBeta),
   lastExit: () => import('./lastExit').then((m) => m.lastExit),
   flipLot: () => import('./flipLot').then((m) => m.game),
+  /** The same as `bigCheese`, with the first minute of its own page (cheese/film.ts). */
+  cheese: () => import('../../cheese/game').then((m) => m.cheese),
   carGame: () => import('./carGame').then((m) => m.game),
 }

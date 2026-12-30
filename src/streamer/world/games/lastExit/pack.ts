@@ -9,6 +9,7 @@ import { boxed, CELL, type ThingId } from '../../places/exit/luggage'
 import { say } from '../../ride'
 import { write } from '../../signs'
 import type { Input, State } from '../../types'
+import { awake } from './folk'
 import { good, setDown } from './goods'
 import { cellsOf, fits, shift, shove, turn, type Boot } from './boot'
 import type { Trip } from './state'
@@ -147,7 +148,7 @@ export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, st: State, r
   }
   // Mom has the next one ready.
   const m = at(foot, [BOOT.x - 1.2, 0, -3.35], -tau / 4 - 0.55)
-  mom(s, m, { look: 0.35, wave: left.length ? 0.72 : 0.1, point: left.length ? 0.86 : 0.1, talk: 0 })
+  mom(s, m, { look: 0.35, wave: left.length ? 0.72 : 0.1, point: left.length ? 0.86 : 0.1, talk: 0, live: awake(tick, 'mom') })
   const next = left[0]
   if (next) {
     const [nw, nh] = good(next).cells

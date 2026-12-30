@@ -8,8 +8,8 @@ import { knock, thingOf } from './knocks'
 import type { Kind } from './mixer'
 import { squeak } from './words'
 import { kindOf } from './kinds'
+import { note, PLAYER_IDS, type PlayerId } from './players'
 import { FAR, isSound, sound } from './sounds'
-import { note } from './players'
 import { NOTES } from './tune'
 
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
@@ -147,6 +147,13 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       // A plank that is a note has a tube under it, as the ones of a marimba have: the stroke is the plank's, the tone the tube's.
       const tube = note('marimba', key)
       return [{ ...hit, gain: 0.35 * hit.gain! }, { w: tube.w, kind: 'knock', gain: 0.95 * hit.gain!, rate: tube.rate, weight: 1.6 }]
+    }
+    // Somebody of a band, softly: 'trumpet:62' (players.ts).
+    case 'plays': {
+      const [who, n] = (what ?? '').split(':')
+      if (!PLAYER_IDS.includes(who as PlayerId) || !Number(n)) return []
+      const { w, rate } = note(who as PlayerId, Number(n), take)
+      return [{ w, rate, kind: 'knock', gain: 0.55 * p, weight: 0.4 }]
     }
     case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
     // ---- the cars

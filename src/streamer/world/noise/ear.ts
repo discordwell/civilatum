@@ -73,6 +73,8 @@ const LEAD = 0.035
 const TOLD = 0.09
 /** Seconds without a tick, and it is a pause: a fast screen has pictures in which nothing has moved, but not for so long. */
 const PAUSE = 0.06
+/** In a film that is told slowly there is more room between two ticks. */
+const SLOW = 0.2
 const DT = 1 / 60
 
 const mapOf = (s: State): string => `${s.map}/${s.seed}`
@@ -176,9 +178,9 @@ export function ears() {
           it.awake(now)
           play(it, bandOf(look, look.style ?? 'trash', s.ride), s, moodOf(s, w, s.ride, look, false, 0), now + LEAD, clamp(now - lastT, 0, 0.1))
           lastT = now
-        } else if (now - lastT > PAUSE) {
+        } else if (now - lastT > (clocked ? SLOW : PAUSE)) {
           it.asleep(now)
-          if (now - lastT > PAUSE + 0.1) silence(now)
+          if (clocked || now - lastT > PAUSE + 0.1) silence(now)
         }
         return
       }

@@ -44,7 +44,7 @@ function* ears(m: Sculpt, n: number) {
 
 function mouth(m: Sculpt, n: number) {
   // The lips and lining share a pattern in mouth coordinates.
-  m.patch(0, c.Mouth, n * 2, 6, (u, v) => [0, sin(tau * u) * v, cos(tau * u) * v],
+  m.patch(0, c.Mouth, n * 2, 8, (u, v) => [-0.25 * (1 - v), sin(tau * u) * v, cos(tau * u) * v],
     undefined, false, () => WORLD.x)
   m.line(0, c.Thread, 7, n * 2, t => [0, sin(t * tau), cos(t * tau)], () => 0.0075)
   m.ball(0, c.Tongue, n, [0, 0, 0], [1, 1, 1])
@@ -102,8 +102,8 @@ export function* portrait(m: Sculpt) {
   tooth(m, n)
   yield
   for (const d of sides) {
-    m.line(0, c.Brow, 10, n, v => [0.586 - 0.116 * v, 0.254 + 0.042 * sin(v * Math.PI),
-      d * (0.245 + 0.198 * v)], v => 0.021 * Math.max(0, sin(v * Math.PI)) ** 0.48)
+    m.line(0, c.Brow, 10, n, v => [0.546 - 0.134 * v, 0.218 + 0.038 * sin(v * Math.PI),
+      d * (0.245 + 0.198 * v)], v => 0.027 * Math.max(0, sin(v * Math.PI)) ** 0.48)
     for (let j = -1; j < 2; j++) {
       m.line(0, c.Whisker, m.level ? 5 : 3, n, v => [
         0.681 - (0.19 + j * 0.16) * v - 0.18 * v * v,

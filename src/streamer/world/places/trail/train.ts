@@ -1,3 +1,4 @@
+import { lives } from '../../cast/craft/alive'
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
@@ -169,7 +170,7 @@ const actor: Actor<TrainMe> = {
       if (!i) {
         const still = me.v < 1
         return ox(sink, f, { coat: 4, step: me.d * 2.6, stride: clamp(me.v / SPEED), look: still ? Math.sin(t * 1.2) * 0.2 : Math.sin(t * 0.5) * 0.25, nod: still ? 0.25 : -0.05, lids: 0.45,
-          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 36)
+          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3, straw: true, live: lives(s, me, 24) })
       }
       const plain = e > 95
       wagon(sink, f, me.sag[i - 1]! * 0.8, plain, me.d / 1.2)
@@ -226,7 +227,7 @@ function driver(sink: Sink, f: Frame, me: TrainMe, s: State): void {
   const base = Math.atan2(-f.x[2], f.x[0])
   const yaw = awake ? (u < 1.5 ? hill : you) - base : 0
   const snore = Math.sin(t * 1.7)
-  peg(sink, at(seat, [0, awake && u < 0.4 ? 0.3 : 0, 0], wrap(yaw), awake ? 0 : 0.42 + snore * 0.05, awake ? 0 : -0.2), { colour: 6, hat: 'cowboy', lids: awake ? 0 : 1, squash: awake ? -0.06 : 0.05 + snore * 0.04 })
+  peg(sink, at(seat, [0, awake && u < 0.4 ? 0.3 : 0, 0], wrap(yaw), awake ? 0 : 0.42 + snore * 0.05, awake ? 0 : -0.2), { colour: 6, hat: 'cowboy', lids: awake ? 0 : 1, squash: awake ? -0.06 : 0.05 + snore * 0.04, live: awake ? lives(s, me) : undefined })
 }
 
 /** From the platform one looks over his shoulder down the track, to the side from which it comes; and on the roof until it has carried him clear

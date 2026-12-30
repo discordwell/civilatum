@@ -1,9 +1,45 @@
-import { type Frame, type Sink } from './paint'
+import { at, stamp, type Frame, type Sink } from './paint'
+import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import * as C from './index'
 import { roadTrip, team, river, mirror } from './trip'
+import { hatOf } from '../hero/hats'
+import { hats } from '../hats'
+import { hamster } from './figures/hamster'
+import { peg, PEG_HATS } from './figures/peg'
+import { NECK, twin } from './figures/twin'
+import { granny } from '../isle/people'
+import { alone } from '../isle/pocket/draw'
+import type { Does } from '../isle/pose'
+import { ox as herdOx } from '../places/trail/oxen'
 
-const models = { ...C, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror }
+const DOES: readonly Does[] = ['waits', 'rides', 'hops', 'flies', 'sits', 'runs', 'cross', 'there', 'leaves', 'walks']
+/** One and the same from picture to picture: so several of him in a row are a film of him. */
+const SAME = {}
+/** She who waits by the road (isle/people): `him` is where he stands whom she looks at, before her. */
+function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
+  const one = new Buffer()
+  granny(one, { does: DOES[p.does ?? 0]!, t: p.now ?? 0, now: p.now ?? 0, wave: p.wave ?? 0, point: p.does === 1 && !p.wrong ? 0 : null, wrong: p.wrong ?? 0, danger: p.danger ?? 0, v: 6, lean: 0, high: p.high ?? 0, squash: 0, nth: 0, falls: 0,
+    asleep: p.asleep, far: 5, him: [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME })
+  stamp(s, one, f)
+}
+/** Alive, at second `now`: how he looks after somebody at (x, y, z), and what he does when nothing else is going on. */
+const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(s, f, { ...p, mien: p.shut === undefined ? undefined : { shut: p.shut }, live: { now: p.now ?? 0, seed: p.seed ?? p.style ?? 0, him: p.far ? null : [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } })
+const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
+const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
+/** Any of them, by its number in the list (hats/index.ts); one more is the beetle's. */
+const lid = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); (hats[p.which ?? 0] ?? hatOf('top')).draw(one, p.now ?? 0, { speed: p.speed, lean: p.lean, turn: p.turn, thunk: p.thunk, squeak: p.squeak, works: p.works || undefined }); stamp(s, one, f, 2) }
+const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
+const viewer = (s: Sink, f: Frame, p: Record<string, number>): void => peg(s, f, { colour: p.colour, hat: PEG_HATS[p.hat ?? 8], squash: p.squash, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], lids: p.lids, moustache: !!p.moustache, plaster: !!p.plaster, suitcase: !!p.suitcase, bubbles: !!p.bubbles, live: watched(p, p.colour) })
+const watched = (p: Record<string, number>, seed = 0) => (p.now ? { now: p.now, seed, him: [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } as const : undefined)
+const runner = (s: Sink, f: Frame, p: Record<string, number>): void => {
+  const t = (p.step ?? 0) * Math.PI * 2, run = p.speed ?? 0, foot = (x: number, ph: number, k: number) => [x + Math.cos(t + ph + (k > 0 ? 0.5 : 0)) * 0.32 * run, 0.13 + Math.max(0, Math.sin(t + ph + (k > 0 ? 0.5 : 0))) * 0.22 * run, 0.36 * k] as const
+  hamster(s, { body: f, head: at(f, [0.62, 1.12, 0], p.look ?? 0), fore: [foot(0.42, 0, 1), foot(0.42, 0, -1)], hind: [foot(-0.5, Math.PI, 1), foot(-0.5, Math.PI, -1)], speed: run, wide: p.wide, shut: p.sleep, live: { now: p.now ?? 0, seed: 0, him: null, me: SAME } })
+}
+const beachMouse = (s: Sink, f: Frame, p: Record<string, number>): void => twin(s, f, at(f, NECK, p.look ?? 0), { now: p.now ?? 0, seed: 0, him: p.now ? [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] : null, me: SAME })
+/** Those of Last Exit and of the road, alive when there is a time. */
+const seen = <P extends object>(draw: (s: Sink, f: Frame, p: P) => unknown, seed: number) => (s: Sink, f: Frame, p: Record<string, number>): unknown => draw(s, f, { ...p, live: watched(p, seed) } as unknown as P)
+const models = { ...C, mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -55,6 +91,13 @@ export const cast = [
     ['turn', 'Wheels', 0, 0, 6.29]], t => ({ turn: 6 * t, hit: 0.5 + 0.5 * Math.sin(t * 4),
     honk: Math.max(0, Math.sin(5 * t)) }), 0.67),
   family('mom', 'Mom'), family('kid', 'Kid'), family('grandma', 'Grandma'), family('dog', 'Dog'),
+  item('Cone Rally', 'duck', 'Rubber duck', [['style', 'Style', 0, 0, 5, 1], ['flap', 'Flap'], ['wave', 'Wave'], ['quack', 'Quack'], ['nod', 'Nod', 0, -1], look,
+    ['sleep', 'Sleep']], t => ({ quack: Math.max(0, Math.sin(4 * t)) ** 3, look: Math.sin(t) }), 0.7),
+  item('Cone Rally', 'alive', 'What he does all day', [['style', 'Style', 1, 0, 5, 1], ['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.7),
+  item('Island', 'gap', 'In the gap', [], () => ({}), 0.7),
+  item('Island', 'hat', 'On his head', [['now', 'Time', 0, 0, 20], ['squeak', 'Squeak'], ['thunk', 'Thunk']], t => ({ now: t, squeak: Math.max(0, Math.sin(t * 3)) }), 0.7),
+  item('Island', 'lid', 'Hats', [['which', 'Which', 0, 0, 31, 1], ['now', 'Time', 0, 0, 20], ['speed', 'Speed', 0, 0, 12], ['lean', 'Lean', 0, -1, 1], ['turn', 'Turn', 0, 0, 40], ['thunk', 'Thunk'], ['squeak', 'Squeak'], ['works', 'Works']],
+    t => ({ now: t, speed: 6, turn: t * 6, lean: 0.4 * Math.sin(t * 2) }), 0.7),
   item('Cone Rally', 'starterDuck', 'Starter', [['push', 'Push'], look],
     t => ({ push: Math.max(0, Math.sin(6 * t)) ** 3 }), 0.572),
   walk('mother', 'Mother duck', 0.82), walk('duckling', 'Duckling', 0.82), walk('duckRow', 'Duck crossing', 0.32),
@@ -69,7 +112,7 @@ export const cast = [
     ['blown', 'Blown off'], ['ears', 'Ears'], look],
     t => ({ left: Math.min(1, 1 + Math.cos(4 * t)), middle: Math.min(1, 1 + Math.cos(4 * t - 1)),
       right: Math.min(1, 1 + Math.cos(4 * t - 2)) }), 1.597, 0.194),
-  item('Cone Rally', 'cone', 'Spectator', [['jump', 'Jump'], ['roll', 'Eyes'], ['lean', 'Lean', 0, -0.51, 0.51]],
+  item('Cone Rally', 'cone', 'Spectator', [['jump', 'Jump'], ['roll', 'Eyes'], ['lean', 'Lean', 0, -0.51, 0.51], ['now', 'Time', 0, 0, 20]],
     t => ({ jump: Math.max(0, Math.sin(6 * t)), roll: t, lean: 0.171 * Math.cos(t * 6) }), 1.117),
   item('Cone Rally', 'coneCrowd', 'Grandstand', [['beat', 'Beat'], ['jump', 'Jump', 1],
     ['count', 'Crowd', 32, 32, 64, 32], ['rain', 'Rain', 1, 0, 1, 1], look],
@@ -79,10 +122,18 @@ export const cast = [
     ['ears', 'Ears'], ['sleep', 'Sleep'], ['eat', 'Eat'], ['sneeze', 'Sneeze'], ['swell', 'Swell', 1, 1, 2.2],
     ['daisy', 'Daisy', 1, 0, 1, 1]], t => ({ step: 1.19 * t, run: 0.45, chew: 0.5 + 0.5 * Math.sin(10 * t),
       refuse: Math.max(0, Math.sin(2 * t)), toss: Math.max(0, Math.cos(t * 3)) * 0.68 }), 0.819, 0.22),
+  item('Trail West', 'greg', 'Greg and his herd', [['coat', 'Which', 0, 0, 6, 1], ['sit', 'Loaf'], ['flat', 'Flat', 0, 0, 1, 1], ['stride', 'Stride'], ['step', 'Step', 0, 0, 6.28], look, ['nod', 'Nod', 0, -1, 1],
+    ['graze', 'Graze'], ['lids', 'Lids', 0.42], ['ears', 'Ears', 0, -1, 1], ['chew', 'Chew'], ['fat', 'Fat', 1, 1, 2], ['tail', 'Tail', 0, -1, 1]], t => ({ step: t * 8, chew: 0.5 - 0.5 * Math.cos(t * 5), tail: 0.5 * Math.sin(t * 2) }), 0.8),
+  item('Trail West', 'viewer', 'Clothes peg', [['colour', 'Colour', 0, 0, 7, 1], ['hat', 'Hat', 0, 0, 8, 1], ['squash', 'Squash', 0, -0.4, 0.7], ['left', 'Left', 0, -1, 1], ['up', 'Up', 0, -1, 1], ['lids', 'Lids'], ['now', 'Time', 0, 0, 20],
+    ['moustache', 'Moustache', 0, 0, 1, 1], ['plaster', 'Plaster', 0, 0, 1, 1], ['suitcase', 'Suitcase', 0, 0, 1, 1], ['bubbles', 'Bubbles', 0, 0, 1, 1]], t => ({ now: t })),
+  item('Island', 'runner', 'Must not stop', [['speed', 'Speed', 1, 0, 2], ['step', 'Step'], look, ['wide', 'Wide'], ['sleep', 'Sleep'], ['now', 'Time', 0, 0, 20]], t => ({ now: t, step: t * 3.3 }), 0.9),
+  item('Coast', 'beachMouse', 'The other way round', [look, ['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.9),
   item('Coast', 'chair', 'Off duty', [['chair', 'Chair', 1, 0, 1, 1], ['kick', 'Foot'], ['sleep', 'Sleep', 1]],
     t => ({ kick: Math.max(0, Math.cos(2 * t)) ** 6 }), 0.783),
   item('Coast', 'hammer', 'No flamingos', [['hammer', 'Hammer', 0.35]], t => ({ hammer: 0.5 - 0.5 * Math.cos(t * 6) })),
   item('Coast', 'atSea', 'Wrong turn', [['sea', 'At sea', 1, 0, 1, 1], ['drive', 'Wake']], t => ({ drive: t })),
+  item('Island', 'passenger', 'Grandma wants a lift', [['does', 'Does', 0, 0, 9, 1], ['now', 'Time', 0, 0, 20], ['wave', 'Wave'], ['danger', 'Danger'], ['wrong', 'Wrong', 0, 0, 1, 1], ['high', 'High'], ['asleep', 'Sleep']],
+    t => ({ now: t }), 0.5),
   item('Island', 'knit', 'Passenger', [['knit', 'Knit'], ['backwards', 'Backwards', 1, 0, 1, 1], look],
     t => ({ knit: t * 2, look: Math.sin(t) * 0.5 }), -2.173),
   item('Island', 'ring', 'At the bus stop', [['ring', 'Ring', 1], ['wave', 'Wave'], look],
@@ -99,10 +150,11 @@ export const cast = [
   item('Last Exit', 'pet', 'Storm (1)', [['small', 'Small', 1, 0, 1, 1], ['shut', 'Shut'], ['belch', 'Belch']],
     t => ({ shut: Math.max(0, Math.cos(t * 2)) ** 22 }), 1.314, 0.212),
   storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
-  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk']],
+  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
+  item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
-    ['prize', 'Chip', 1, 0, 1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
+    ['prize', 'Chip', 1, 0, 1, 1], ['shut', 'Lids', 0.42], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
       steal: Math.max(0, Math.cos(t * 3)) ** 6 }), 0.916),
 ]
 
@@ -128,7 +180,7 @@ function motor(id: Model, name: string, yaw = 0.56) {
 function family(id: Model, name: string) {
   const knobs: Knob[] = [['talk', 'Talk'], ['point', 'Point'], ['wave', 'Wave'], ['sleep', 'Sleep'], look,
     ['lean', 'Lean', 0, -0.86, 0.86], ['out', 'Window', 0, -1], ['sit', 'Sit'], ['scream', 'Scream'],
-    ['run', 'Run'], ['step', 'Step'], ['carry', 'Carry'], ['getOut', 'Get out', 0, -1]]
+    ['run', 'Run'], ['step', 'Step'], ['carry', 'Carry'], ['getOut', 'Get out', 0, -1], ['now', 'Time', 0, 0, 20]]
   if (id === 'mom') knobs.push(['map', 'Map'])
   if (id === 'grandma') knobs.push(['swing', 'Handbag'])
   if (id === 'kid') knobs.push(['spin', 'Propeller'])
@@ -146,7 +198,7 @@ function walk(id: Model, name: string, yaw: number) {
 
 function birds(id: Model, name: string, yaw: number) {
   return item('Coast', id, name, [['turn', 'Turn', 0, -3.14, 3.14], ['nod', 'Nod', 0, -1, 1],
-    ['wobble', 'Wobble', 0, -0.4, 0.4]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
+    ['wobble', 'Wobble', 0, -0.4, 0.4], ['mould', 'Mould', 0, 0, 2, 1], ['seed', 'Which', 0, 0, 40, 1], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
 }
 
 function storm(id: Model, name: string) {

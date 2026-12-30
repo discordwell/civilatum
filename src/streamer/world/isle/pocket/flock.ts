@@ -1,10 +1,12 @@
 import { Sink, stamp, turned, WORLD } from '../../../deadwatch/ending/mesh'
 import { duckling, ox } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { sized } from '../../cast/paint'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
 import { DT, clamp, wrap } from '../../ride/tuning'
-import type { Flock, Shot, State, Wheel, World } from '../../types'
+import type { Flock, Frame, Shot, State, Wheel, World } from '../../types'
 import { ways } from './kind'
 import { giftsOf } from './rules'
 
@@ -84,7 +86,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
-  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck'
+  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
@@ -139,24 +141,6 @@ function talks(s: State, f: Flock, kin: Kin): void {
     : { tick: s.tick + Math.round(between(rests) * slow), answers: dice() < 0.55 ? 1 + Math.floor(dice() * most) : 0 }) }
 }
 
-/** Each of them in every pose he is ever seen in, made once: a dozen drawn anew took 2.4 ms of a picture, stamped they take 0.5. */
-const poses = new Map<string, Sink>()
-const STEPS = 10, LOOKS = 0.55
-function posed(kin: Kin, step: number, flies: boolean, calls: boolean, look: number, far: number): Sink {
-  const [p, l] = [((Math.floor(step * STEPS) % STEPS) + STEPS) % STEPS, kin === 'herd' ? 0 : Math.max(-2, Math.min(2, Math.round(look / LOOKS)))]
-  const name = [kin, p, flies, calls, l, far].join()
-  let it = poses.get(name)
-  if (!it) {
-    it = new Sink()
-    const [u, up] = [p / STEPS, flies ? 0.75 : 0]
-    if (kin === 'herd') ox(it, WORLD, { step: u, run: 1, leap: up, ears: up, toss: calls ? 0.4 : 0, far })
-    else duckling(it, WORLD, { step: u, jump: up * (p % 2 ? 1 : 0.55), call: Number(calls), look: l * LOOKS, far })
-    it.data = it.data.slice(0, it.n)
-    poses.set(name, it)
-  }
-  return it
-}
-
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
   for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
@@ -169,8 +153,9 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     const says = s.gifts![kin]!.says
     // Whoever has just spoken has his mouth open; ducklings also when nobody hears them.
     const calls = (says?.last === i && s.tick - says.since < (kin === 'herd' ? 100 : 16)) || (kin === 'flock' && (d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72))
-    // His eyes are on him who has the duck.
-    const look = wrap(Math.atan2(d.at[2] - him[2], him[0] - d.at[0]) - d.yaw)
-    stamp(sink, posed(kin, flies ? s.tick / 16 + i * 0.3 : d.hop, flies, calls, look, far > (kin === 'herd' ? 45 : 32) ? 1 : 0), turned(d.at, d.yaw), size)
+    // Their eyes are on him who has the duck.
+    const f = sized(turned(d.at, d.yaw), size), step = flies ? s.tick / 16 + i * 0.3 : d.hop, live = lives(s, d, i)
+    if (kin === 'herd') ox(sink, f, { step, run: 1, leap: flies ? 0.75 : 0, ears: flies ? 0.75 : 0, toss: calls ? 0.4 : 0, coat: i, daisy: i ? 0 : 1, live })
+    else duckling(sink, f, { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
   })
 }

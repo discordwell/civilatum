@@ -1,5 +1,6 @@
 import { box, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, line, puff } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
 import { beginFall, say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site } from '../../types'
 import { at, into, part, put, tinted } from './bake'
@@ -112,7 +113,7 @@ export function hotelFront(site: Site, f: Frame): void {
       const seat = at(tub, [-0.5, 0.42 + (shows ? 0.12 : 0) + Math.sin(s.tick * 0.05) * 0.02, 0])
       const you = Math.atan2(seat.o[2] - s.ride.at[2], s.ride.at[0] - seat.o[0])
       const own = Math.atan2(-tub.x[2], tub.x[0])
-      peg(sink, turned(seat.o, shows ? you : own + Math.sin(s.tick * 0.02) * 0.3), { colour: 3, hat: 'pot', lids: shows ? 0 : 0.6, bubbles: true })
+      peg(sink, turned(seat.o, shows ? you : own + Math.sin(s.tick * 0.02) * 0.3), { colour: 3, hat: 'pot', lids: shows ? 0 : 0.6, bubbles: true, live: lives(s, me) })
     },
   }
   site.actor(actor)
