@@ -192,6 +192,10 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
+#if AS_GREY || AS_CARD || AS_OLD
+  // In a room, on a plan and on an old machine the air is clearer.
+  t*=.45; far*=.3;
+#endif
   float f=1.-exp(-1.5*t*(.35+.65*thin)*(1.-.4*smoothstep(35.,90.,eye.y))-far*.0004*thin);
   return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
 }

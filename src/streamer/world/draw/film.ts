@@ -203,8 +203,20 @@ void main(){
     if(top_<=0.) continue;
     dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,near/top_)));
   }
+  c=mix(c,vec3(.09,.07,.12),dark);
+  // He is a sprite: black round him, and white round that.
+  if(base.a<.5){
+    float one=0., two=0.;
+    for(int i=0;i<8;i++){
+      vec2 r=vec2(i<3?-1.:i<5?0.:1.,i==0||i==3||i==5?-1.:i==1||i==6?0.:1.);
+      one=max(one,texture(layer,uv+r*vec2(abs(r.x*r.y)>.5?0.:1.)/size).a);
+      two=max(two,texture(layer,uv+r*(abs(r.x*r.y)>.5?1.:2.)/size).a);
+    }
+    if(one>.5) c=vec3(.09,.07,.12);
+    else if(two>.5) c=vec3(1.,.97,.88);
+  }
   // How much of him is here goes along, for the sixteen colours (old.ts).
-  color=vec4(mix(c,vec3(.09,.07,.12),dark),base.a);
+  color=vec4(c,base.a);
 #else
   float far=metres(uv);
   vec3 way=rays*vec3(uv*2.-1.,1.);
@@ -279,7 +291,9 @@ void main(){
   vec2 v=(uv-.5)*vec2(1.05,1.);
   c*=1.-.3*smoothstep(.14,.66,dot(v,v)*1.15);
 #if AS_GREY
-  c=dis(min(c,1.));
+  // Too bright grows no other colour: his yellow stays yellow.
+  float most=max(max(c.r,c.g),max(c.b,1e-4));
+  c=dis(c*(curve(vec3(most)).r/most));
 #else
   // The film. Very bright light loses its colour, as it does on one.
   // And no colour on it is quite pure.

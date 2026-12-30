@@ -31,9 +31,9 @@ interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; 
 const film: Mood = { high: 0.46, sun: 1.9, warm: [1.2, 0.96, 0.64], dome: 1, cool: [1.05, 1.02, 0.92], film: 0.56, dust: 1, air: 1.55, gold: 0.12 }
 const MOODS: Readonly<Record<Style, Mood>> = {
   trash: film,
-  grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.8, dust: 0, air: 1.1, gold: 0 },
+  grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.82, dust: 0, air: 1.35, gold: 0 },
   1985: { high: 1, sun: 0.72, warm: [1, 1, 1], dome: 0.72, cool: [1, 1, 1], film: 1, dust: 0, air: 1, gold: 0 },
-  card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.7, dust: 0.5, air: 1.2, gold: 0.2 },
+  card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.72, dust: 0.35, air: 1.45, gold: 0.1 },
   toy: { high: 0.5, sun: 1.7, warm: [1.12, 0.99, 0.76], dome: 0.8, cool: [1.04, 1.02, 0.94], film: 0.62, dust: 0.7, air: 1.55, gold: 0.08 },
   sunset: { high: 0.85, sun: 1.8, warm: [1.14, 0.96, 0.76], dome: 1.25, cool: [1.05, 1, 0.92], film: 0.72, dust: 1.3, air: 1.2, gold: 0 },
   storm: { high: 0.9, sun: 1.6, warm: [1.05, 0.95, 0.85], dome: 0.9, cool: [1, 1, 1], film: 0.7, dust: 0.8, air: 1.1, gold: 0 },
