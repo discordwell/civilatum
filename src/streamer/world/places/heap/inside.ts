@@ -4,8 +4,9 @@ import { local } from '../../../roll/head'
 import { hourAt, lampAt } from '../../../roll/hours'
 import { lens } from '../../../roll/lens'
 import { drawnBy } from '../../../roll/drawn'
+import { scenery } from '../../../roll/effects'
 import { tread } from '../../../roll/heap/tread'
-import type { Pose } from '../../../roll/pose'
+import { standing, toward, type Pose } from '../../../roll/pose'
 import { helmetCone } from '../../../roll/props/road'
 import { company, himself } from '../../../roll/scene'
 import { squeaking } from '../../../roll/squeak'
@@ -43,9 +44,9 @@ const told = (s: State, look: Look, w: number, h: number): ClimbLook => ({
 /** The climb as he comes into it: where the eye has to be by then. */
 const foot = startAt({ course: 'full' }, 0)
 /** The last picture of a climb that he has just rolled out of at the top. */
-const last = new WeakMap<State, { eye: Eye; look: Partial<Look> }>()
-/** Ticks in which the eye goes back to him from there. */
-const BACK = 80
+const last = new WeakMap<State, { eye: Eye; look: Partial<Look>; c: Climb; mine: ClimbLook }>()
+/** Ticks in which the eye goes back to him from there; and in which he comes down from his dance on the button. */
+const BACK = 80, SETTLES = 26
 
 /** How much larger he is in the climb than out there: one looks at him from nearer, and all his poses are made for it. */
 const TALL = 1 / ON_CHEESE
@@ -84,6 +85,22 @@ const some = ({ weather, well, lamp }: Partial<Look>, u: number): Partial<Look> 
   weather, turned: u, well: well && { ...well, much: well.much * u }, lamp: lamp && { ...lamp, hue: [lamp.hue[0] * u, lamp.hue[1] * u, lamp.hue[2] * u] },
 })
 
+/** The island's mouse in the climb's poses: whoever makes him better out there makes him better in here. `rests`: how far he has done with them, 0 to 1. */
+function he(m: Sink, s: State, c: Climb, mine: ClimbLook, rests = 0, tall = TALL): void {
+  const his: State = { ...s, act: null, acting: undefined, tick: c.tick, tall, foot: null, fall: null, bugs: [], gear: { head: 'helmet', dents: c.dents },
+    input: { ...s.input, squeak: squeaking(c) > 0.3 }, ride: { ...(s.ride as Wheel), v: c.fall ? 6 : c.speed, lean: c.fall ? 0 : c.lean, danger: c.peril ? 0.6 : 0, air: +!!(c.air || c.fall), whole: false } }
+  const hand = {
+    figure: (m: Sink, sole: Frame, pose: Pose): void => {
+      if (rests) toward(pose, rests, standing())
+      const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1)
+      // One of the cones came along. He does not notice.
+      if (c.hat) helmetCone(m, local(lid, [-0.08, -0.105, 0], 0.4, 0.1, 0.16))
+    },
+    cheese: (m: Sink, hub: Frame): void => drawWheel(m, his, hub, 1),
+  }
+  up(m, () => drawnBy(hand, () => himself(m, c, mine)))
+}
+
 export function takes(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null {
   const me = gateOf(s)
   const c = climbOf(s)
@@ -95,27 +112,22 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
     if (!u || look.calm) return null
     const there = was ?? seen(foot, s, look, wide, high)
     const big = { ...s, tall: mix(1, TALL, u) }
-    return { eye: between(own(), s.ride.at, there.eye, was ? TOP : [0, CLIMB, 18.5], u), look: some(there.look, u), s, him: (m, shot) => hero(m, w, big, shot, look.style) }
+    // On the button he goes on for a moment as he was in there, and what is still in the air comes down.
+    const still = was && { ...was.c, tick: was.c.tick + age }
+    return {
+      eye: between(own(), s.ride.at, there.eye, was ? TOP : [0, CLIMB, 18.5], u), look: some(there.look, u), s,
+      others: still && ((m) => up(m, () => scenery(m, still))),
+      him: (m, shot) => (still && age < SETTLES ? he(m, s, still, was.mine, smooth(age / SETTLES), big.tall) : hero(m, w, big, shot, look.style)),
+    }
   }
   const { eye, look: light, shot, mine } = seen(c, s, look, wide, high)
-  last.set(s, { eye, look: light })
+  last.set(s, { eye, look: light, c, mine })
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]
-  // The island's mouse in the climb's poses: whoever makes him better out there makes him better in here.
-  const his: State = { ...s, act: null, acting: undefined, tick: c.tick, tall: TALL, foot: null, fall: null, bugs: [], gear: { head: 'helmet', dents: c.dents },
-    input: { ...s.input, squeak: squeaking(c) > 0.3 }, ride: { ...(s.ride as Wheel), v: c.fall ? 6 : c.speed, lean: c.fall ? 0 : c.lean, danger: c.peril ? 0.6 : 0, air: +!!(c.air || c.fall), whole: false } }
-  const hand = {
-    figure: (m: Sink, sole: Frame, pose: Pose): void => {
-      const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1)
-      // One of the cones came along. He does not notice.
-      if (c.hat) helmetCone(m, local(lid, [-0.08, -0.105, 0], 0.4, 0.1, 0.16))
-    },
-    cheese: (m: Sink, hub: Frame): void => drawWheel(m, his, hub, 1),
-  }
   return {
     eye, alone: true, look: { ...light, gone: ASLEEP },
     s: { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),
-    him: (m) => up(m, () => drawnBy(hand, () => himself(m, c, mine))),
+    him: (m) => he(m, s, c, mine),
   }
 }
