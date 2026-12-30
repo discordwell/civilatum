@@ -1,6 +1,6 @@
 import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { headAt } from '../../cast/craft/alive'
 import { puff, wheat } from '../../../roll/props/kit'
+import { headAt } from '../../cast/craft/alive'
 import { brought, lately } from '../lift'
 import { say } from '../../ride/moments'
 import type { Actor, Beam, Body, Many, Prop, Site } from '../../types'

@@ -169,7 +169,8 @@ export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string)
     if (!is) return
     // Mom looks at the kid, the kid at Mom, and then all at the TV.
     const look = t > END.says && t < END.says + 3 ? { mom: -0.7, kid: 0.6, grandma: 0.5, dog: 0.3 }[who]! * Math.max(0, Math.sin((t - END.says) * 1.4)) : Math.sin(tick / 60 + i) * 0.06
-    draw(s, is.f, { run: is.runs ? 1 : 0, step: t * 2.9, sit: is.sits, look, talk: talks(who), wave: 0, point: 0, live: awake(tick, who as Who), ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
+    // Nobody blinks on the postcard.
+    draw(s, is.f, { run: is.runs ? 1 : 0, step: t * 2.9, sit: is.sits, look, talk: talks(who), wave: 0, point: 0, live: t > END.card - 0.1 ? undefined : awake(tick, who as Who), ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
   })
   // Dad, a head shorter.
   const dad = t > END.boot ? null : comes(c, 'dad', 4, t)

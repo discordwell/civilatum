@@ -109,7 +109,7 @@ export const KID = figure({
 })
 
 /** What `poseOf` says of an arm and of a leg. */
-export interface Limbs { k: number; thigh: Frame; knee: Frame; foot: Frame; arm: Frame; hand: Frame; length: number }
+export interface Limbs { k: number; thigh: Frame; knee: Frame; foot: Frame; arm: Frame; hand: Frame }
 export interface Carved {
   chest: Frame
   head: Frame

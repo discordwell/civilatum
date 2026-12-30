@@ -204,15 +204,11 @@ void main(){
     c*=.965+.07*tuft.r;
     c=mix(c,c*vec3(1.08,.9,.62),smoothstep(.75,.2,open)*.55);
     float scuff=smoothstep(.66,.9,tuft.g)*smoothstep(.4,.75,nap.r)*fine;
-    // Rubbed pale; less than nothing: tyres have been along it, and left some of themselves.
-    // Not every one of many has met as many of them.
+    // Rubbed pale; less than nothing: tyres have been along it, and left some of themselves. Not every one of many has met as many of them.
     float black_=max(-worn,0.)*(.45+.75*fract(sin(f1.w*12.98+2.)*437.5));
     worn=max(worn,0.);
-    if(black_>.02){
-      vec4 skid=fleece(vec3(W.x*.42+f1.w*.31,W.y*3.4+.5*W.x+f1.w,W.z*.42+f1.w*.17),M);
-      float on=smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g);
-      c=mix(c,c*vec3(.2,.17,.2)+.012,.85*on);
-    }
+    vec4 skid=fleece(vec3(W.x*.42+f1.w*.31,W.y*3.4+.5*W.x+f1.w,W.z*.42+f1.w*.17),M);
+    c=mix(c,c*vec3(.2,.17,.2)+.012,.85*smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g)*step(.02,black_));
     c=mix(c,vec3(bright(c))*1.12+.02,.16*scuff+.62*worn);
     glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn-.3*black_;
     // Dimples as deep as a hair is thick: they break the shine up.
@@ -222,7 +218,7 @@ void main(){
     // Beech off a lathe: its grain runs along it, the paint ran round it while it turned, and where hands have been one sees the wood. Worn less than nothing: it was never painted.
     soft=.12; shine=.3; tight=26.; mirror_=.42;
     vec4 fibre=fleece(vec3(W.x*5.,W.y*.45,W.z*5.),M), brush=fleece(vec3(W.x*.5,W.y*4.6,W.z*.5),M);
-float bent=.05*sin(W.y*2.1+W.x*1.7+f1.w*3.)+.028*sin(W.y*4.7+W.z*3.1+f1.w), year=fract(length(W.xz*vec2(1.,.72)+vec2(.42+bent,.17-bent))*23.), late=smoothstep(.45,.93,year)*(1.-smoothstep(.93,1.,year))*fine;
+    float bent=.05*sin(W.y*2.1+W.x*1.7+f1.w*3.)+.028*sin(W.y*4.7+W.z*3.1+f1.w), year=fract(length(W.xz*vec2(1.,.72)+vec2(.42+bent,.17-bent))*23.), late=smoothstep(.45,.93,year)*(1.-smoothstep(.93,1.,year))*fine;
     vec3 bare=worn<0.?c:lin(vec3(.95,.745,.52));
     bare*=mix(vec3(1.1,1.07,1.03),vec3(.74,.58,.47),.55*late+.6*smoothstep(.45,.95,fibre.r)*fine);
     float chip=worn<0.?1.:smoothstep(-.03,.03,worn*1.3-.66+.95*(tuft.g-.5)+.5*(nap.r-.5));
