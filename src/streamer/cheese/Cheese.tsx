@@ -6,6 +6,7 @@ import { TrashFoot } from '../world/isle/Trash'
 import { PRESS } from '../world/isle/trashkeys'
 import { eyeOf } from '../world/ride'
 import { meOf } from '../world/places/runner/rival/state'
+import { CANNOT } from '../world/sorry'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
 import { pauseFoot } from './PauseFoot'
@@ -195,4 +196,5 @@ function sorry(words: string, first = (): void => {}): void {
   document.body.append(p)
 }
 const failed = (): void => sorry('It did not load.')
-if (!('WebGL2RenderingContext' in window)) sorry('This browser cannot draw it. A newer one can.')
+// Some know how, and have it switched off.
+if (!document.createElement('canvas').getContext('webgl2')) sorry(CANNOT)

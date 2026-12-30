@@ -278,14 +278,14 @@ void main(){
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=about(P,n);
   r.a*=stud.z;
-  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P)+lamplight(c,P,n);
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P,sun)+lamplight(c,P,n);
   lit=beamed(lit,c,P,n);
 #if !AS_OLD
   // A road that lies towards the sun shines.
-  if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),normalize(key-way)),0.),18.)*.24*sun;
+  if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;
   if(!raw&&id==1.) {
     // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
-    float s=max(dot(way,key),0.), slip=pow(1.-max(-way.y,0.),4.);
+    float s=max(dot(way,key),0.), slip=slanted(-way.y,4.);
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
   }
 #endif
@@ -295,7 +295,7 @@ void main(){
 #endif
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
-    float slip=pow(max(1.-max(-way.y,0.),0.),3.);
+    float slip=slanted(-way.y,3.);
     float pool=smoothstep(.44,.6,mid.r*.6+big.g*.4);
     vec3 m=normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12)), d=reflect(way,m);
     lit=mix(lit*(1.-.45*gloss*pool),mirrored(d,r,.1)+glow*pow(max(dot(d,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
@@ -305,7 +305,7 @@ void main(){
     // Here and there a grain turns its face to the sun.
     vec2 cell=floor(P.xz*17.);
     vec3 h=fract(sin(vec3(dot(cell,vec2(12.99,78.23)),dot(cell,vec2(39.35,11.13)),dot(cell,vec2(73.16,52.24))))*43758.55);
-    float spark=pow(max(dot(normalize(vec3(h.x-.5,.55,h.y-.5)),normalize(key-way)),0.),90.)*smoothstep(.22,.05,length(fract(P.xz*17.)-.5));
+    float spark=pow(max(dot(normalize(vec3(h.x-.5,.55,h.y-.5)),halfway(way)),0.),90.)*(1.-smoothstep(.05,.22,length(fract(P.xz*17.)-.5)));
     lit+=glow*spark*2.6*sun*(1.-smoothstep(9.,26.,far));
   }
 #endif

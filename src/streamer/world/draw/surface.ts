@@ -7,7 +7,7 @@ import { NEAR } from './eye'
 import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
-import { STEP } from './gpu'
+import { STEP, TIP } from './gpu'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { WIND } from './wind'
@@ -20,12 +20,11 @@ export const styled = (style: Style): string[] =>
 export const VERTEX = `
 ${AIR}
 layout(location=0) in vec3 pos;
-layout(location=1) in vec4 norm; // and a number of its own for each flat quad
+layout(location=1) in vec4 norm; // and a number of its own for each flat quad, or for a leaf how far along it (gpu.ts, pack)
 layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
-uniform float coat; // a tree is drawn several times, each a little larger: this many-th coat of its leaves; less than nothing: only what stands at its rim
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -38,9 +37,11 @@ uniform float place;
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 #endif
 ${WIND}
+${TIP}
 out vec3 P,N,C,Q,M;
 flat out vec3 O; // where the foot of a copy stands
 flat out float S,W,own;
+out float L;
 flat out vec4 D;
 out vec4 on; // where on its quad: metres along and across, and how long and wide that is; 0 for what has none (gpu.ts, pack)
 void main(){
@@ -67,7 +68,7 @@ void main(){
   S=floor(tint.a*255.+.5);
   if(S==2.) C=C*2.-1.;
 #endif
-  W=-1.;
+  W=-1.; L=-1.;
   O=vec3(1e6);
 #ifdef COPY
   int i=int(which);
@@ -89,9 +90,10 @@ void main(){
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   on*=size;
-  if(coat!=0.){
-    if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-    p+=n*abs(coat)*.085*mix(1.,.6,smoothstep(9.,26.,length(o-eye)))/size;
+  if(S==${STUFF.leaves}.){
+    // Each leaf trembles by itself, at its tip.
+    L=tipOf(norm.w);
+    if(L>0.) p+=n*sin(time*(2.6+fract(pos.x*7.3)*2.)+pos.y*9.+pos.z*5.)*.045*L*L*keyWind.w;
   }
   p=o+ax*p.x+ay*p.y+az*p.z;
   if(S==${STUFF.leaves}.){
@@ -179,12 +181,10 @@ ${AIR}
 in vec3 P,N,C,Q,M;
 flat in vec3 O;
 flat in float S,W,own;
+in float L;           // along a leaf; less than nothing: no leaf
 flat in vec4 D;
 in vec4 on;
 uniform float airy;  // one goes through it: it must not hide him
-#ifdef COPY
-uniform float coat;
-#endif
 #if defined(CUT) && defined(LIVE)
 uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
 #endif
@@ -281,7 +281,7 @@ void main(){
   bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
   if(open){
 #ifdef COPY
-    if(coat!=0.) discard;
+    if(L>-.5) discard; // a leaf has no inside
 #endif
     float ring=length(at.xz-whither(O).xz), round_=O.x<1e5?sin(ring*21.+sin(at.y*1.7+at.x)*.8)*.5+.5:step(.5,fract((at.x+at.y+at.z)*1.6));
     c=mix(c,vec3(1.,.9,.72),K==LEAVES?.22:.5)*(1.-(K==LEAVES?0.:O.x<1e5?.16:.07)*smoothstep(.3,.7,round_));
@@ -353,27 +353,17 @@ void main(){
   bool drawn=!raw && K>19.5 && K!=GLOW;
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
-  float outer=0., stretch=0.;
+  float stretch=0.;
 #if !AS_OLD && !AS_GREY && !AS_CARD
   vec3 leaf=vec3(.5);
-  if(K==LEAVES&&!raw){
-    // Leaves over leaves: each coat has only those that reach out so far, and through its gaps one sees the ones below.
-    // From three sides, and where two meet the one that lies further out: a crown has no seams.
+  if(K==LEAVES&&!raw&&L<-.5){
+    // Painted ones, from three sides, and where two meet the one that lies further out: a crown has no seams.
     vec3 a=abs(m3);
     a=a*a*a*a;
     a/=a.x+a.y+a.z+1e-4;
     vec3 u=texture(marks,vec3(q3.zy/2.3,${FOLIAGE}.)).rgb, v=texture(marks,vec3(q3.xz/2.3+.37,${FOLIAGE}.)).rgb, w=texture(marks,vec3(q3.xy/2.3+.71,${FOLIAGE}.)).rgb;
     vec3 k=vec3(u.r,v.r,w.r)*.3+a;
     leaf=k.x>k.y&&k.x>k.z?u:k.y>k.z?v:w;
-#ifdef COPY
-    if(coat!=0.){
-      if((abs(dot(n,way))<.42)!=(coat<0.)) discard;
-      float k=leaf.r-(.14+.2*abs(coat)), w=max(fwidth(leaf.r)*.7,.02);
-      cover*=film.y<.5?step(0.,k):clamp(k/w*.5+.5,0.,1.);
-      if(cover<.1) discard;
-      outer=abs(coat)/3.;
-    }
-#endif
   }
 #endif
   vec4 how=FEEL[int(K+.5)];
@@ -522,16 +512,23 @@ void main(){
     // Each leaf leans its own way and has a green of its own; the deeper it sits the darker it is.
 #if !AS_GREY && !AS_CARD
     vec3 b=blots(q/3.1);
-    float lie=leaf.g-.55;
-    n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
-    c*=mix(vec3(.66,.84,.76),vec3(1.24,1.1,.62),clamp(leaf.g*.85*close_+.12+.55*(b.g-.3),0.,1.));
-    c*=mix(1.,mix(.36,1.16,clamp(leaf.r*.75+outer*.3+(leaf.b-.45)*.3,0.,1.)),1.-smoothstep(4.,24.,far)*.8);
+    if(L>-.5) c*=mix(vec3(.7,.86,.8),vec3(1.3,1.14,.7),clamp(.5+1.6*(b.g-.5)+.3*L,0.,1.));
+    else {
+      float lie=leaf.g-.55;
+      n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
+      c*=mix(vec3(.66,.84,.76),vec3(1.24,1.1,.62),clamp(leaf.g*.85*close_+.12+.55*(b.g-.3),0.,1.));
+      c*=mix(1.,mix(.36,1.16,clamp(leaf.r*.75+(leaf.b-.45)*.3,0.,1.)),1.-smoothstep(4.,24.,far)*.8);
+    }
 #endif
   }
 #endif
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
   r.a*=stud.z;
+#ifdef HERO
+  // Whatever colour the roof over him has, he keeps his own.
+  r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75;
+#endif
   vec3 toEye=-way;
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w);
@@ -540,20 +537,22 @@ void main(){
   lit*=1.1;
   lit+=c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
 #else
-  lit*=underHim(P);
+  lit*=underHim(P,sun);
 #endif
   lit+=lamplight(c,P,n)+lamped(c,P,n);
 #if !AS_OLD
   // Light that comes through a leaf, a flag, a flamingo.
-  if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
+  if(how.w>.4){
+    vec3 through=K==LEAVES&&L>-.5?c*mix(c,vec3(1.1,1.,.3)*bright(c)*2.,.45)*2.:c*c;
+    lit+=through*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
+  }
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
   lit+=stretch*(glow*sun*.25+shade*.32);
   if(K==STUDS||K==TAPE) lit+=plastic(n,way,sun,r,how.xy)*stud.z;
   else if(how.x>0.){
-    vec3 half_=normalize(key+toEye+vec3(0.,1e-4,0.));
-    float shine=pow(max(dot(n,half_),0.),how.y)*(how.y*.045+.25);
+    float shine=pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25);
     float fresnel=.04+.96*pow(1.-e,5.);
 #if !AS_GREY && !AS_CARD && !defined(HERO)
     // The colour of the resin shows straight through. Only a grazing view picks up the sky.
@@ -605,14 +604,17 @@ void main(){
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
   float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
-  lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
+  // Under it one still has to find him: then he is nearly all there, and only a little green.
+  float dived=smoothstep(0.,.12,under);
+  lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),dived*(ghost>0.?.3:.62));
   lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   // The picture knows where he is by its fourth number: nothing here, and 1 everywhere else; for 1985 the other way round (old.ts).
 #if AS_OLD
   color=vec4(packed(lit),1.);
 #else
   color=vec4(packed(lit),0.);
-  if(ghost>0.) color=vec4(packed(lit*1.1+glow*.12*pow(1.-e,2.)),ghost);
+  // Behind something: lighter, and with a bright edge.
+  if(ghost>0.) color=vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived));
 #endif
 #else
   // What is far away on purpose is a pale picture of itself.

@@ -165,12 +165,12 @@ vec4 dotted(vec2 q, float side, vec4 face, vec4 more, float px){
 /** A mouth, painted: a stroke; open there is something behind it. m from -1 to 1 across it. */
 vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
   // Less than -.6 he purses them.
-  float purse=smoothstep(-.6,-1.,smile);
+  float purse=(1.-smoothstep(-1.,-.6,smile));
   float y=m.y-smile*.5*(1.-purse)*(m.x*m.x-.35)+.32*gape+.03*sin(m.x*4.+seed), w=mix(mix(1.,.86,gape),.4,purse);
   float half_=(.07+.98*gape)*sqrt(max(1.-sq(m.x/w),0.)), d=abs(y)-half_;
   float in_=(1.-smoothstep(-px,px,d))*(1.-smoothstep(w-px,w+px,abs(m.x)));
   if(marker) return vec4(vec3(.13,.09,.15),in_);
-  vec3 c=vec3(.42,.09,.11), open_=mix(vec3(.21,.03,.06),vec3(.87,.33,.36),smoothstep(-.2,-.62,(y+.25*m.x*m.x)/max(half_,.1)));
+  vec3 c=vec3(.42,.09,.11), open_=mix(vec3(.21,.03,.06),vec3(.87,.33,.36),(1.-smoothstep(-.62,-.2,(y+.25*m.x*m.x)/max(half_,.1))));
   open_=mix(open_,vec3(1.,.95,.86),step(abs(m.x),w*.7)*smoothstep(-px,px,y-half_*.42));
   return vec4(mix(c,open_,smoothstep(.1,.2,gape)*(1.-smoothstep(-.13-px,-.13+px,d))),in_);
 }
@@ -226,10 +226,10 @@ void main(){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
     float w=.0115, ridge=exp(-sq(seam/w));
-    n=normalize(n+across_*seam/(w*w)*2.*ridge*.0032*smoothstep(.02,.004,px));
+    n=normalize(n+across_*seam/(w*w)*2.*ridge*.0032*(1.-smoothstep(.004,.02,px)));
     c*=1.+.16*ridge*fine;
     c*=.965+.07*tuft.r;
-    c=mix(c,c*vec3(1.08,.9,.62),smoothstep(.75,.2,open)*.55);
+    c=mix(c,c*vec3(1.08,.9,.62),(1.-smoothstep(.2,.75,open))*.55);
     float scuff=smoothstep(.66,.9,tuft.g)*smoothstep(.4,.75,nap.r)*fine;
     // Rubbed pale; less than nothing: tyres have been along it, and left some of themselves. Not every one of many has met as many of them.
     float black_=max(-worn,0.)*(.45+.75*fract(sin(f1.w*12.98+2.)*437.5));
@@ -256,7 +256,7 @@ void main(){
     n=normalize(n+(g-n*dot(g,n))*.05*fine);
     // A groove the chisel left.
     float ridge=exp(-sq(seam/.012));
-    n=normalize(n-across_*seam/(.012*.012)*2.*ridge*.004*smoothstep(.02,.004,px));
+    n=normalize(n-across_*seam/(.012*.012)*2.*ridge*.004*(1.-smoothstep(.004,.02,px)));
     c*=1.-.45*ridge*fine;
   }else if(K==Blown){
     // Garden plastic, blown into a mould like a bottle: hollow, waxy, a little uneven, and chalky and pale wherever the sun has stood on it for years.
@@ -291,7 +291,7 @@ void main(){
     shine*=1.-.6*bleach; mirror_*=1.-.55*bleach; glint=1.-.3*smoothstep(.4,.8,tuft.b);
     // What the rain has washed down its sides.
     float ran=texture(yarn,vec2((q.x+q.z)*.62+f1.w*.31,q.y*.075)).g;
-    c*=1.-(.1+.3*age)*smoothstep(.5,.85,ran)*smoothstep(.75,.1,M.y);
+    c*=1.-(.1+.3*age)*smoothstep(.5,.85,ran)*(1.-smoothstep(.1,.75,M.y));
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.045+(nap.rgb-.5)*.02*fine);
     // Where the two halves of the mould met: a ridge, trimmed off with a knife.
@@ -325,7 +325,7 @@ void main(){
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.02);
     float ridge=exp(-sq(seam/.01));
-    n=normalize(n+across_*seam/1e-4*2.*ridge*.0026*smoothstep(.02,.004,px));
+    n=normalize(n+across_*seam/1e-4*2.*ridge*.0026*(1.-smoothstep(.004,.02,px)));
   }else if(K==Knit||K==Yarn){
     soft=.55; napped=.85; shine=.05; tight=8.;
     float r=max(length(W.xz),1e-4), a=atan(W.z,W.x+1e-5);
@@ -356,7 +356,7 @@ void main(){
         float gape=f0.z, smile=f0.w, bow_=smile*.42*(m.x*m.x-.5), half_=(.05+.62*gape)*sqrt(max(1.-m.x*m.x,0.));
         float y=m.y-bow_+.18*gape, edge_=abs(y)-half_, on=1.-smoothstep(.96,1.02,abs(m.x));
         float p_=max(px/w,.01);
-        c=mix(c,mix(vec3(.05,.008,.014),vec3(.62,.09,.1),smoothstep(-.1,-.5,y/max(half_,.1))*.8),on*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.02,.1,gape));
+        c=mix(c,mix(vec3(.05,.008,.014),vec3(.62,.09,.1),(1.-smoothstep(-.5,-.1,y/max(half_,.1)))*.8),on*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.02,.1,gape));
         // Her teeth are one piece of felt.
         c=mix(c,vec3(.9,.82,.68),on*step(abs(m.x),.62)*smoothstep(-p_,p_,y-half_*.35)*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.15,.3,gape));
         float lip=(1.-smoothstep(.06-p_,.06+p_,abs(edge_)))*on, dash=smoothstep(-.9,-.6,sin(m.x*17.));
@@ -375,7 +375,7 @@ void main(){
       open*=mix(1.,1.-1.6*u*u,seen);
     }else{
       float ply=sin(W.y*190.+a*2.);
-      c*=.86+.16*ply*smoothstep(.012,.004,px);
+      c*=.86+.16*ply*(1.-smoothstep(.004,.012,px));
     }
     c*=.86+.3*nap.r;
     c=mix(c,c*vec3(.93,.95,1.06),tuft.r-.5);
@@ -395,13 +395,13 @@ void main(){
     vec2 t=(abs(n.y)>.6?Q.xz:abs(n.x)>.6?Q.zy:Q.xy)*vec2(74.);
     float cloth_=(.5+.5*sin(t.x))*(.5+.5*sin(t.y));
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
-    c=mix(c,bare*(1.-.3*cloth_*smoothstep(.02,.005,px)),thin*.8);
+    c=mix(c,bare*(1.-.3*cloth_*(1.-smoothstep(.005,.02,px))),thin*.8);
     napped*=1.-.6*thin;
     if(K==Sheen){
       // Changeable silk, let in: one colour of thread along and another across, and which of them one sees depends on where one stands.
       float in_=1.-smoothstep(-aa,aa,marks_.z), h_=dot(n,normalize(key-way+vec3(0.,1e-4,0.)));
       vec2 w=vec2(atan(W.z,W.x+1e-5)*.21,W.y)*150.;
-      vec3 silk=mix(lin(B),lin(C),.5-.5*cos(7.2*h_+1.1*(tuft.r-.5)+2.4*M.y))*(1.1+.5*(.5+.5*sin(w.x))*(.5+.5*sin(w.y))*smoothstep(.012,.003,px));
+      vec3 silk=mix(lin(B),lin(C),.5-.5*cos(7.2*h_+1.1*(tuft.r-.5)+2.4*M.y))*(1.1+.5*(.5+.5*sin(w.x))*(.5+.5*sin(w.y))*(1.-smoothstep(.003,.012,px)));
       c=mix(c,silk,in_); shine=mix(shine,.6,in_); tight=mix(tight,14.,in_); mirror_=.35*in_; napped*=1.-.5*in_;
       if(abs(marks_.z)<abs(seam)){ seam=marks_.z; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
     }
@@ -433,7 +433,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   if(K==Plush||K==Felt||K==Sheen||K==Cloth||K==Silk||K==Leather){
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
     if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
-    float w=K==Plush?.034:K==Felt?.02:.015, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
+    float w=K==Plush?.034:K==Felt?.02:.015, pinch=exp(-sq(seam/w)), clear_=1.-smoothstep(.008,.03,px);
     if(pinch>.002){
       n=normalize(n+across_*sign(seam)*pinch*.75*clear_);
       c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
@@ -504,13 +504,14 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);
   // A fold is darker, and redder: the light in it has come through the stuff.
+  if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
   // What mirrors has hardly a colour of its own light.
   vec3 lit=painted(K==Foil||K==Mirror?c*.42:c,n,sun,r,soft);
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
-  else lit*=underHim(P);
+  else lit*=underHim(P,sun);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
   if(K==Blown){
@@ -523,7 +524,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.8+.045)*edge*napped*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
   if(shine>0.){
-    vec3 h=normalize(key+toEye+vec3(0.,1e-4,0.));
+    vec3 h=halfway(way);
     float k=pow(max(dot(n,h),0.),tight)*(tight*.045+.25);
     lit+=glow*shine*k*sun*glint*mix(vec3(.36),c*1.4,metal_);
     if(K==Rubber) lit+=glow*sun*glint*.16*pow(max(dot(n,h),0.),150.)*6.;
@@ -549,9 +550,11 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   if(his<.5&&!cut_) lit=marked(lit,P);
   lit=mix(lit,burns.rgb/film.x,burns.a);
   if(his<.5) lit=running(lit,ahead);
+  float dived=0.;
   if(his>.5){
     float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
-    lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
+    dived=smoothstep(0.,.12,under);
+    lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),dived*(ghost>0.?.3:.62));
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   }else lit=hazy(lit,far,way,P.y);
   if(K==Glass||(K==Water&&M.y>.5)){
@@ -578,7 +581,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
     float rim_=pow(1.-e,2.4);
     lit=mix(lit,(glow*.5+shade)*(.75+.35*cos(vec3(0.,2.1,4.2)+e*9.+W.y*4.)),.55*rim_+.2);
     lit=max(lit,(glow*.3+shade*.6)*.6); // never darker than the day
-    cover=sat(.3+.9*rim_+.9*pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),90.));
+    cover=sat(.3+.9*rim_+.9*pow(max(dot(n,halfway(way)),0.),90.));
     if(film.y<.5){ if(cover<grainy()) discard; cover=1.; }
     else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
   }
@@ -586,6 +589,6 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
 #if AS_OLD
   color=vec4(packed(lit),his>.5?1.:0.);
 #else
-  color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.1+glow*.12*pow(1.-e,2.)),ghost):vec4(packed(lit),0.);
+  color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived)):vec4(packed(lit),0.);
 #endif
 }`

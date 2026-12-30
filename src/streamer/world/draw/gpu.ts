@@ -71,12 +71,29 @@ export function breath(): () => boolean {
 
 /** Three corners that cover the whole picture. */
 export const FULL = `
+layout(location=0) in float nth;
 out vec2 uv;
 void main(){
-  vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  int i=int(nth+.5);
+  vec2 q=vec2((i<<1)&2,i&2);
   uv=q;
   gl_Position=vec4(q*2.-1.,0.,1.);
 }`
+
+const none = new WeakMap<GL, WebGLVertexArrayObject | null>()
+/** Before something is drawn that is made of three corners, or of four, and knows by their number, 0 to 3, where they lie: `nth`, attribute 0. */
+export const whole = (gl: GL): void => gl.bindVertexArray(none.get(gl) ?? null)
+/** Old OpenGL, and Firefox on it, draws nothing from numbers alone (gl_VertexID): it makes up a list of corners for every picture. Once for each life of a canvas. */
+export function readyWhole(gl: GL): void {
+  const vao = gl.createVertexArray()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 3]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0)
+  gl.bindVertexArray(null)
+  none.set(gl, vao)
+}
 
 export interface Target {
   frame: WebGLFramebuffer | null
@@ -143,8 +160,9 @@ export function target(gl: GL, what: Kept): Target {
             gl.framebufferTexture2D(gl.FRAMEBUFFER, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT, t, tex, 0)
             if (what === 'shadow') gl.texParameteri(t, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
           } else {
-            gl.texImage2D(t, 0, inner, w, h, 0, outer, type, null)
-            if (what === 'high') gl.generateMipmap(t)
+            // With all its smaller copies from the start, and of this size for good.
+            if (what === 'high') gl.texStorage2D(t, Math.floor(Math.log2(Math.max(w, h))) + 1, inner, w, h)
+            else gl.texImage2D(t, 0, inner, w, h, 0, outer, type, null)
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
           }
         }
@@ -214,18 +232,21 @@ export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8'
   return tex
 }
 
-/** Bytes to a packed corner: place 12, normal 3, a number of its own for each flat quad 1, paint 3 and stuff 1, and where on its quad it is 8. */
+/** Bytes to a packed corner: place 12, normal 3, a number of its own for each flat quad 1 (for a leaf how far along it, `tips`), paint 3 and stuff 1, and where on its quad it is 8. */
 export const PACKED = 28
 /** Steps of a metre that a place on a quad is kept in; quads longer than SHORT / STEP metres have none. */
 export const STEP = 256
 const SHORT = 32767
+/** What the number of a corner says that lies on a leaf (crown.ts), 0 at its foot and 1 at its tip: less than nothing, which no quad's is. And the same for a shader, or -1 for no leaf. */
+const leafy = (tip: number): number => -1 - Math.round(tip * 126)
+export const TIP = 'float tipOf(float own){ return own<0.?clamp((-own*127.-1.)/126.,0.,1.):-1.; }'
 
 /**
  * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
  * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
- * block() has rounded is less than 0 wide.
+ * block() has rounded is less than 0 wide. `tips`: for each corner how far along its leaf it lies, less than nothing for all that is no leaf.
  */
-export function pack(data: Float32Array, floats: number): Uint8Array {
+export function pack(data: Float32Array, floats: number, tips?: Float32Array): Uint8Array {
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
@@ -238,6 +259,7 @@ export function pack(data: Float32Array, floats: number): Uint8Array {
     b[q + 12] = Math.round(data[p + 3]! * 127)
     b[q + 13] = Math.round(data[p + 4]! * 127)
     b[q + 14] = Math.round(data[p + 5]! * 127)
+    if (tips && tips[i]! >= 0) b[q + 15] = leafy(tips[i]!)
     const stuff = data[p + 9]!
     const turn = stuff % 20 === 2 && stuff < 20
     for (let k = 0; k < 3; k++) {
@@ -253,6 +275,10 @@ export function pack(data: Float32Array, floats: number): Uint8Array {
   }
   const [us, vs] = [new Float64Array(6), new Float64Array(6)]
   for (let i = 0; i + 5 < corners;) {
+    if (tips && tips[i]! >= 0) {
+      i += 3
+      continue
+    }
     const p = i * FLOATS, at = (k: number) => p + k * FLOATS
     let flat = same(p, at(3), 0, 3) && same(at(2), at(4), 0, 3)
     // The edge that box() has rounded looks one way on this side and another on that.

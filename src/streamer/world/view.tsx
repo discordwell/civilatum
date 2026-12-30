@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Sink } from '../deadwatch/ending/mesh'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
 import { painter as paint } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
+import { Moving } from './land/kept'
 import { live } from './land/stage'
 import { ears } from './noise'
 import type { Out } from '../../ui/audio/synth'
@@ -13,6 +14,8 @@ import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
 import './places/plate/opening.css'
+
+const Cannot = lazy(() => import('./Cannot'))
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -101,11 +104,12 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   const now = useRef({ frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry })
   now.current = { frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
+  const [cannot, setCannot] = useState(false)
   const throws = useThrows()
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
-    const sink = new Sink()
+    const sink = new Moving()
     let [ear, breaks] = [ears(), 0]
     /** What one hears is not worth the game: where it breaks its ears are made anew, and after the third time it goes on in silence. */
     const hears = (...what: Parameters<typeof ear.listen>): void => {
@@ -123,6 +127,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     const was = taken(world)
     let canvas = was?.canvas ?? document.createElement('canvas')
     let painter = was?.painter ?? paint(canvas)
+    if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
     let warming: Generator<void> | null = was ? null : painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
     let id = 0
@@ -186,7 +191,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         more?.(m, s, shot)
         take!.others?.(m)
       } : more
-      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset)
+      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset, painter.cost.level)
       const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })
@@ -229,6 +234,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   }, [world, lever])
   const seen = shown && lookOf(look, shown.s, shown.shot.w)
   return <div className="world-view" ref={box}>
+    {cannot && <Suspense fallback={null}><Cannot /></Suspense>}
     {shown && seen && <Suspense fallback={null}>
       {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={seen} sound={sound} talking={talking} />)}
     </Suspense>}

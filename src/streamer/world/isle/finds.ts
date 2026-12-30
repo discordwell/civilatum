@@ -118,12 +118,22 @@ export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, fa
   const deep = k * 1.1
   const n = far < 45 ? 8 : 5, cut = cutOf(part)
   // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
-  const grow = (far + deep) / far
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.2832
-    const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
-    const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
-    put(s, cut, { ...f, o }, k * grow, edge, shot.at)
+  const grow = (far + deep) / far, from = s.n
+  const by = (i: number): V3 => add(mul(x, Math.cos((i / n) * 6.2832) * wide * grow), y, Math.sin((i / n) * 6.2832) * wide * grow)
+  const first = by(0)
+  put(s, cut, { ...f, o: add(add(shot.at, sub(f.o, shot.at), grow), first) }, k * grow, edge, shot.at)
+  // The others are the same one, a little aside.
+  const many = s.n - from
+  s.room(((n - 1) * many) / TEN)
+  for (let i = 1; i < n; i++) {
+    const to = s.n, [dx, dy, dz] = sub(by(i), first)
+    s.data.copyWithin(to, from, from + many)
+    for (let j = to; j < to + many; j += TEN) {
+      s.data[j]! += dx
+      s.data[j + 1]! += dy
+      s.data[j + 2]! += dz
+    }
+    s.n += many
   }
 }
 const TEN = 10

@@ -132,7 +132,7 @@ export const STUFFING = `
     c=mix(crumb,c*(.7+.62*tuft.r)*(.86+.3*nap.r),sat(brown+.45*smoothstep(.45,.7,tuft.b+.3*nap.r)*flat_));
     c*=1.-.32*ring;
     // Bubbles that burst.
-    float hole=smoothstep(.52,.3,tuft.g)*.9+.5*smoothstep(.55,.3,nap.g)*(1.-.4*flat_)*fine;
+    float hole=(1.-smoothstep(.3,.52,tuft.g))*.9+.5*(1.-smoothstep(.3,.55,nap.g))*(1.-.4*flat_)*fine;
     c*=1.-.3*sat(hole); rough_=.3; wavy=.22;
     glint=.4+.6*brown;
   }else if(K==Gel){
@@ -144,9 +144,9 @@ export const STUFFING = `
   }else if(K==Cheese){
     soft=.95; shine=.2; tight=16.; napped=.12; mirror_=.15;
     c*=.93+.13*tuft.r;
-    float hole=smoothstep(.5,.32,nap.g)*fine;
+    float hole=(1.-smoothstep(.32,.5,nap.g))*fine;
     c*=1.-.2*hole; rough_=.14; wavy=.12;
-    c=mix(c,c*vec3(1.04,.84,.5),smoothstep(.8,.25,open)*.7);
+    c=mix(c,c*vec3(1.04,.84,.5),(1.-smoothstep(.25,.8,open))*.7);
   }else if(K==Mache){
     // Strips of newspaper in paste, five layers of them, and one coat of paint that was not enough.
     soft=.12; napped=.2; shine=.02; tight=8.;
@@ -186,7 +186,7 @@ export const STUFFING = `
   }else if(K==Stone){
     // Poured into a box of boards: grey, with sand in it, holes where air was, and the edges of the boards.
     soft=0.; napped=.06; shine=.03; tight=7.;
-    float hole=smoothstep(.4,.24,tuft.g), small=.6*smoothstep(.4,.26,nap.g)*fine;
+    float hole=(1.-smoothstep(.24,.4,tuft.g)), small=.6*(1.-smoothstep(.26,.4,nap.g))*fine;
     relief=.007*exp(-sq(seam/.012)); rough_=.3; wavy=.24;
     c*=(.8+.36*tuft.r)*(.93+.14*nap.a)*(1.-.32*hole)*(1.-.3*small);
     c*=1.-.2*smoothstep(.35,.7,brushed(flatten(lies_,M)*.21+.4,px*.3).b);

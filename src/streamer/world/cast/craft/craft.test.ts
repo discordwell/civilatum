@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
 import { kept, uncut } from '../../draw/kept'
 import '../figures'
-import { FIGURES, sculpt, show, type Figure } from './figure'
+import { NUMBERS } from './clay'
+import { AFAR, FIGURES, sculpt, show, type Figure } from './figure'
 import { fleshed, found, lengthOf } from './flesh'
 
 const standing = (one: Figure) => Object.fromEntries(one.names.map((n) => [n, { ...WORLD, o: one.bones[n]! }]))
@@ -52,4 +53,13 @@ it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coa
     expect(ix.length).toBeGreaterThan(0)
   }
   expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length)
+})
+// The flamingos of a whole beach were lines without a body from sixty metres on, and none of them threw a shadow (2026-12-30).
+it.each(FIGURES.filter((f) => f.afar).map((f) => [f.id, f] as const))('%s: from a hundred metres it is still as large as near by', (_, one) => {
+  const [near, far] = [0, AFAR].map((level) => {
+    const { data } = sculptNow(one, level), size = [0, 0, 0]
+    for (let i = 0; i < data.length; i += NUMBERS) for (let a = 0; a < 3; a++) size[a] = Math.max(size[a]!, Math.abs(data[i + a]!))
+    return size
+  })
+  for (let a = 0; a < 3; a++) expect(far![a]! / near![a]!).toBeGreaterThan(0.7)
 })

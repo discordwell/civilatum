@@ -271,6 +271,10 @@ export interface Prop {
   plain?: number
   /** Metres beyond which it is not drawn at all. Left out, its size decides. */
   seen?: number
+  /** Between the two: from `plain` on it is drawn like this, and as `far` only beyond so many metres. */
+  between?: { upto: number; draw(s: Sink): void }
+  /** What grows on its `leaves` (draw/crown.ts) are needles. */
+  needles?: boolean
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */
@@ -1040,6 +1044,8 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** The greatest moment there is, 0 to 1: more light on the film, its colours full, a glow round all that is bright. Written by launch/island. */
+  blaze?: number
   /** One lamp that is lit: where, in which colour (as light, 1 is bright), and how many metres it reaches. Written by places/heap, read by draw/. */
   lamp?: { at: V3; hue: RGB; reach: number } | null
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.

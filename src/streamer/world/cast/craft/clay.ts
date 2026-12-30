@@ -217,7 +217,9 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
   const first = into.next
   const ways = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, e = 0.0015
-    return unit(sub(path(closed ? (t + e) % 1 : Math.min(1, t + e)), path(closed ? (t - e + 1) % 1 : Math.max(0, t - e))))
+    const way = sub(path(closed ? (t + e) % 1 : Math.min(1, t + e)), path(closed ? (t - e + 1) % 1 : Math.max(0, t - e)))
+    // A path that jumps from corner to corner goes nowhere at any of them: then its way is from the one before to the next.
+    return unit(len(way) > 1e-6 ? way : sub(path(Math.min(1, (i + 1) / steps)), path(Math.max(0, (i - 1) / steps))))
   })
   let x = unit(cross(Math.abs(ways[0]![1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], ways[0]!))
   let long = 0

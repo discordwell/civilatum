@@ -36,12 +36,14 @@ export function wave(u: number, w: number, t: number, p: Pool, car: readonly [u:
   // It is held down at its hem.
   const hem = clamp(Math.min(u - p.from, p.to - u) / 4) * clamp((LANE.half - Math.abs(w)) / 1.2 + 0.2)
   const y = 0.34 + 0.17 * Math.sin(u * 0.42 - t * 2.3 + Math.sin(w * 0.23) * 1.4) + 0.12 * Math.sin(w * 0.51 + u * 0.19 + t * 1.7) + 0.05 * Math.sin(u * 1.3 + t * 3.1)
-  let up = 0
+  let [here, up] = [1, 0]
   if (car) {
-    const d = Math.hypot((u - car[0]) / 1.35, w - car[1])
-    up = 0.62 * Math.exp(-((d - 3.1) ** 2) / 1.6) - 0.3 * Math.exp(-(d * d) / 3)
+    // Under it the cloth lies flat, or it would sink in it up to its lights; round it there is a low wall.
+    const d = Math.hypot((u - car[0]) / 1.3, w - car[1])
+    here = 1 - Math.exp(-((d / 3.3) ** 4))
+    up = 0.36 * Math.exp(-((d - 4.1) ** 2) / 1.3)
   }
-  return Math.max(0.05, (y + up) * hem)
+  return Math.max(0.05, (y * here + up) * hem)
 }
 
 const cloths = new Map<string, Sink>()

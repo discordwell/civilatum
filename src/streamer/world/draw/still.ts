@@ -1,19 +1,20 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { Distant } from '../../roll/props/kit'
-import { BEVEL } from '../land/blocks'
 import { room, ROOM } from '../ride/careye'
-import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
-import { fleshed } from '../cast/craft/flesh'
+import { type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
+import { shaped, type Shape, type Tips } from './shapes'
 
-/** Metres a thing is still drawn at for each metre of its size, and from where on its plain version will do. */
-export const SEEN = 95, PLAIN = 13
-/** In a shadow far away, and under the grass, so much less far. */
-export const SHADE = 0.6
+/** Metres a thing is still drawn at for each metre of its size. */
+export const SEEN = 95
+
+/** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. */
+export interface Much { plain: number; seen: number }
+/** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
+export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, seen: 0.6 }, OVER: Much = { plain: 0.3, seen: 0.6 }, PLAINER: Much = { plain: 0.2, seen: 0.6 }
 
 export interface Counted { triangles: number; calls: number }
 
@@ -37,13 +38,12 @@ export function blocks(gl: GL, list: readonly Block[]) {
       }
     },
     /** `dark`: for a shadow. `gone`: whoever has this name is not there. */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, { dark = false, gone }: { dark?: boolean; gone?: string } = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { seen }: Much, cost: Counted, { dark = false, gone }: { dark?: boolean; gone?: string } = {}) {
       let place = NaN
-      const k = near < 1 ? SHADE : 1
       list.forEach((b, i) => {
         if ((b.flat && dark) || (gone && b.name === gone)) return
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
-        if (dx * dx + dz * dz > (b.seen * k) ** 2 || !seesBox(see, b.low, b.high)) return
+        if (dx * dx + dz * dz > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high)) return
         const { vao, n } = made[i] ?? make(i)
         if (b.place !== place) gl.uniform1f(p.at('place'), whose((place = b.place)))
         gl.bindVertexArray(vao)
@@ -64,14 +64,16 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind { airy: boolean; leafy: boolean; near: [first: number, n: number]; far: [first: number, n: number]; from: number; n: number; r: number; middle: number; seen: number; plain: number }
-/** Times its size up to which a tree has leaves that stand out from it, and how many coats of them one sees near by. */
-const LEAFY = 26, COATS = 4
+interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; seen: number; stands: Stand[] }
+/** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
+interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
+/** Metres of a square in which they are asked together, and how many at the most. */
+const YARD = 28, MANY = 24
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
-/** Every prop once, and where its copies stand. */
-export function copies(gl: GL, list: readonly Copies[]) {
+/** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
+export function copies(gl: GL, list: readonly Copies[], stays = false) {
   const all = list.reduce((sum, c) => sum + c.n, 0)
   const rows = Math.max(1, Math.ceil(all / ROW))
   const frames = new Float32Array(ROW * rows * 16)
@@ -82,6 +84,8 @@ export function copies(gl: GL, list: readonly Copies[]) {
   let texture: WebGLTexture | null = null
   const mesh = new Sink()
   const chosen = new Uint32Array(Math.max(1, all * 2))
+  /** Of whoever is in the picture: who, and in which of his shapes. */
+  const who = new Uint32Array(Math.max(1, all)), which = new Uint8Array(Math.max(1, all))
   let room = 0
   const encircle = ({ r, middle }: Kind, i: number) => {
     const f = i * 16
@@ -89,50 +93,48 @@ export function copies(gl: GL, list: readonly Copies[]) {
     round[i * 4 + 3] = r * Math.hypot(frames[f + 6]!, frames[f + 7]!, frames[f + 8]!)
   }
 
+  /** Neighbours of a kind one after the other, square by square. */
+  const sideBySide = (at: Float32Array, n: number): number[] => {
+    const yard = (i: number): number => Math.floor(at[i * 15]! / YARD) * 4096 + Math.floor(at[i * 15 + 2]! / YARD)
+    const order = Array.from({ length: n }, (_, i) => i)
+    return stays ? order.sort((a, b) => yard(a) - yard(b)) : order
+  }
+  const stand = (from: number, to: number): Stand => {
+    const middle = [0, 1, 2].map((a) => {
+      let [low, high] = [Infinity, -Infinity]
+      for (let i = from; i < to; i++) [low, high] = [Math.min(low, round[i * 4 + a]!), Math.max(high, round[i * 4 + a]!)]
+      return (low + high) / 2
+    }) as [number, number, number]
+    let [r, largest] = [0, 0]
+    for (let i = from; i < to; i++) {
+      largest = Math.max(largest, round[i * 4 + 3]!)
+      r = Math.max(r, round[i * 4 + 3]! + Math.hypot(...middle.map((v, a) => round[i * 4 + a]! - v)))
+    }
+    return { from, to, x: middle[0], y: middle[1], z: middle[2], r, largest }
+  }
+
   function* load(): Generator<void> {
     let from = 0
-    const one = new Sink()
-    const add = (s: Sink): void => {
-      mesh.room(s.n / FLOATS)
-      mesh.data.set(s.data.subarray(0, s.n), mesh.n)
-      mesh.n += s.n
-    }
-    const run = (draw: () => void): [number, number] => {
-      const first = mesh.n / FLOATS
-      draw()
-      return [first, mesh.n / FLOATS - first]
-    }
+    const tips: Tips = []
     for (const { prop, at, n, place } of list) {
-      const near = run(() => {
-        one.clear()
-        one.bevel = BEVEL
-        prop.draw(one)
-        add(fleshed(one, 2))
-      })
-      let [reach, low, high] = [0, Infinity, -Infinity]
-      for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
-        const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
-        low = Math.min(low, y)
-        high = Math.max(high, y)
-        reach = Math.max(reach, x * x + z * z)
-      }
-      const middle = near[1] ? (low + high) / 2 : 0
-      const r = near[1] ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0
-      const far = run(() => {
-        const s = new Distant()
-        ;(prop.far ?? prop.draw)(s)
-        add(fleshed(s, 0))
-      })
-      for (let i = 0; i < n; i++) {
+      const { shapes, r, middle } = yield* shaped(mesh, prop, tips)
+      const order = sideBySide(at, n)
+      order.forEach((old, i) => {
         const f = (from + i) * 16
-        frames.set(at.subarray(i * 15, i * 15 + 15), f)
-        frames[f + 15] = whose(place[i]!)
-      }
-      let leaves = 0
-      for (let i = near[0] * FLOATS + FLOATS - 1; i < (near[0] + near[1]) * FLOATS; i += FLOATS) leaves += +(mesh.data[i] === STUFF.leaves)
-      const kind: Kind = { airy: !prop.solid, leafy: leaves > near[1] * 0.3, near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? (prop.plain && r ? prop.plain / r : PLAIN) : Infinity }
+        frames.set(at.subarray(old * 15, old * 15 + 15), f)
+        frames[f + 15] = whose(place[old]!)
+      })
+      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
+      if (stays) for (let i = from, begun = from; i < from + n; i++) {
+        const last = i + 1 === from + n
+        const far = !last && Math.max(Math.abs(frames[(i + 1) * 16]! - frames[begun * 16]!), Math.abs(frames[(i + 1) * 16 + 2]! - frames[begun * 16 + 2]!)) > YARD * 1.5
+        if (!last && !far && i + 1 - begun < MANY) continue
+        kind.stands.push(stand(begun, i + 1))
+        begun = i + 1
+      }
+      else kind.stands.push({ from, to: from + n, x: 0, y: 0, z: 0, r: Infinity, largest: 0 })
       from += n
       yield
     }
@@ -141,10 +143,12 @@ export function copies(gl: GL, list: readonly Copies[]) {
     gl.bufferData(gl.ARRAY_BUFFER, (mesh.n / FLOATS) * PACKED, gl.STATIC_DRAW)
     corners(gl)
     const some = 6000 * FLOATS
+    const along = new Float32Array(mesh.n / FLOATS).fill(-1)
+    for (const [at, tip] of tips) along.set(tip, at)
     for (let i = 0; i < mesh.n; i += some) {
       const n = Math.min(some, mesh.n - i)
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n))
+      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n, along.subarray(i / FLOATS)))
       yield
     }
     gl.bindVertexArray(vao)
@@ -163,8 +167,6 @@ export function copies(gl: GL, list: readonly Copies[]) {
   }
   const runs: number[] = []
   const airy: boolean[] = []
-  /** Which of the runs have leaves that stand out from them (`coats`). */
-  const leafy: number[] = []
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -183,46 +185,59 @@ export function copies(gl: GL, list: readonly Copies[]) {
         encircle(kinds[0]!, first + i)
       }
     },
-    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
-    move(i: number, at: ArrayLike<number>) {
+    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. False if it lies there already. */
+    move(i: number, at: ArrayLike<number>): boolean {
       finish()
-      for (let k = 0; k < 12; k++) frames[i * 16 + k] = at[k]!
-      encircle(kinds.find((k) => i < k.from + k.n)!, i)
+      const f = i * 16
+      let other = false
+      for (let k = 0; k < 12; k++) {
+        const v = Math.fround(at[k]!)
+        if (frames[f + k] === v) continue
+        frames[f + k] = v
+        other = true
+      }
+      if (other) encircle(kinds.find((k) => i < k.from + k.n)!, i)
+      return other
     },
-    sent(upto = all) {
+    /** Sends the rows of copies `from` to `upto`. */
+    sent(upto = all, from = 0) {
+      const first = Math.floor(from / ROW), end = Math.max(first + 1, Math.ceil(upto / ROW))
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, Math.max(1, Math.ceil(upto / ROW)), gl.RGBA, gl.FLOAT, frames)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
-    /**
-     * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which
-     * does for a shadow far away.
-     */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
+    /** Whoever is in the picture. */
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen }: Much, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
       runs.length = airy.length = 0
-      if (near === 1) leafy.length = 0
       let n = 0
       for (const k of kinds) {
-        const seen = (k.seen || k.r * SEEN) * (near < 1 ? SHADE : 1)
-        for (const plain of [false, true]) {
-          const first = n
-          let thick = false
-          for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
+        const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
+        let some = 0
+        for (const t of k.stands) {
+          const tx = t.x - eye[0], ty = t.y - eye[1], tz = t.z - eye[2], to = Math.min(t.to, end)
+          if (t.r < Infinity && (Math.sqrt(tx * tx + ty * ty + tz * tz) > (k.seen || !k.r ? reach : (reach * t.largest) / k.r) + t.r || !sees(see, t.x, t.y, t.z, t.r))) continue
+          for (let i = t.from; i < to; i++) {
             const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
-            const size = k.r ? r / k.r : 1
-            if (far > (k.seen ? seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
-            chosen[n++] = i
-            if (k.leafy && near === 1 && far < r * LEAFY) thick = true
+            if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
+            let q = 0
+            while (far > shapes[q]!.upto * plain * r) q++
+            who[some] = i
+            which[some++] = q
           }
-          if (n > first) {
-            runs.push(...(plain ? k.far : k.near), first, n - first)
-            airy.push(k.airy)
-            if (thick) leafy.push(airy.length - 1)
-          }
+        }
+        for (let q = 0; some && q < shapes.length; q++) {
+          const { first, n: many, and } = shapes[q]!, begun = n
+          for (let i = 0; i < some; i++) if (which[i] === q) chosen[n++] = who[i]!
+          if (n === begun) continue
+          runs.push(first, many, begun, n - begun)
+          airy.push(k.airy)
+          if (!and) continue
+          runs.push(...and, begun, n - begun)
+          airy.push(k.airy)
         }
       }
       if (!n) return
@@ -231,7 +246,6 @@ export function copies(gl: GL, list: readonly Copies[]) {
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
       const thin = p.at('airy')
-      if (p.at('coat')) gl.uniform1f(p.at('coat'), 0)
       for (let i = 0; i < runs.length; i += 4) {
         if (thin) gl.uniform1f(thin, +airy[i / 4]!)
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
@@ -239,26 +253,6 @@ export function copies(gl: GL, list: readonly Copies[]) {
         gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
         cost.triangles += (count / 3) * many
         cost.calls++
-      }
-    },
-    /**
-     * The leaves of the trees that were drawn last, coat over coat, after everything else. Twice: the `rim` of a crown, which keeps its depth, for there is only sky behind
-     * it; and all that lies on the crown itself, which has the depth of that one, or every gap between two leaves would be a corner and dark.
-     */
-    coats(p: Pass, rim: boolean, cost: Counted) {
-      if (!leafy.length) return
-      gl.bindVertexArray(vao)
-      gl.bindBuffer(gl.ARRAY_BUFFER, list_)
-      gl.uniform1f(p.at('airy'), 1)
-      for (let n = 1; n < COATS; n++) {
-        gl.uniform1f(p.at('coat'), rim ? -n : n)
-        for (const k of leafy) {
-          const [first, count, from, many] = [runs[k * 4]!, runs[k * 4 + 1]!, runs[k * 4 + 2]!, runs[k * 4 + 3]!]
-          gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
-          gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
-          cost.triangles += (count / 3) * many
-          cost.calls++
-        }
       }
     },
     dispose() {
@@ -290,9 +284,16 @@ export function loose(gl: GL, w: World) {
      */
     follow(s: State, eye: V3) {
       const lies = new Set<number>(), now = new Set<number>()
+      let [first, last] = [Infinity, -1]
+      const move = (i: number, at: number[]) => {
+        const k = slot[i]!
+        if (!all.move(k, at)) return
+        first = Math.min(first, k)
+        last = Math.max(last, k)
+      }
       const put = (i: number, at: V3, q: Quat, k: number) => {
         now.add(i)
-        all.move(slot[i]!, small(standing(at, q), k))
+        move(i, small(standing(at, q), k))
       }
       for (const { i, at, q } of s.loose) {
         lies.add(i)
@@ -303,8 +304,8 @@ export function loose(gl: GL, w: World) {
         const k = room(eye, s, at, kind.half)
         if (k < 1) put(i, at, q, k)
       })
-      for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
-      if (now.size || moved.size) all.sent()
+      for (const i of moved) if (!now.has(i)) move(i, standing(w.loose[i]!.at, w.loose[i]!.q))
+      if (last >= 0) all.sent(last + 1, first)
       moved = now
     },
   }

@@ -24,14 +24,16 @@ export const HEAVEN = `
 vec3 airAt(vec3 d){
   float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
   // Pale at its foot, and there a breath of gold; between the two it stays blue.
-  float foot_=exp(-up*5.4);
+  float foot_=exp(-up*6.4);
   vec3 c=mix(top,low,foot_);
 #if !AS_GREY && !AS_CARD
   c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=(1.-.85*discNight.w)*min(bright(low)*5.,1.); // where the sky is black there is no air to glow
-  vec3 gold=low*vec3(.66,.5,.3)+glow*vec3(.5,.35,.17);
-  c=mix(c,gold,clamp((.1*s*s+.3*s4)*exp(-up*3.2)+.45*pow(s,18.),0.,.8)*day);
+  vec3 gold=low*vec3(.6,.4,.17)+glow*vec3(.38,.22,.065);
+  // From gold at the foot over rose to the blue above, so that half a sky towards the sun is not one pale colour.
+  gold=mix(gold,low*vec3(.62,.4,.42)+glow*vec3(.2,.1,.09),smoothstep(.06,.42,up)*(1.-s4));
+  c=mix(c,gold,clamp((.12*s*s+.42*s4)*exp(-up*4.6)+.45*pow(s,18.),0.,.85)*day);
   c+=glow*vec3(.42,.28,.12)*pow(s,40.)*.6*day;
 #endif
   return c;
@@ -55,6 +57,10 @@ const vec3 GREY3=vec3(.3,.59,.11);
 #endif
 ${LIGHT}
 ${HEAVEN}
+/** Half way between the sun and the eye, for a shine. Whoever looks straight into the sun has the two against each other, and nothing is half way. */
+vec3 halfway(vec3 way){ vec3 h=key-way; return h/max(length(h),1e-4); }
+/** What is seen from the side, 1, and from straight above, 0: a number a hair less than nothing has no fifth power on some machines. */
+float slanted(float straight, float tight){ return pow(clamp(1.-straight,0.,1.),tight); }
 vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.)).rgb; }
 /** Which way a pattern lies on a face: along its two longest sides. */
 vec2 flatten(vec3 q, vec3 m){
@@ -75,7 +81,9 @@ float softly(vec3 uv, vec3 n){
   vec3 m=mat3(sunNear)*n*vec3(${float(SHARP.half)},${float(SHARP.half)},${float(-SHARP.deep)});
   vec2 tilt=clamp(m.xy/max(m.z,.12),-4.,4.)*${float(SHARP.half / SHARP.deep)};
   if(film.y<1.5) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
-  float turn=grainy()*6.2832;
+  // The four pixels that are shaded together look a quarter of a step apart, and in the end each gets what all four have seen (sunbeam).
+  ivec2 four=ivec2(gl_FragCoord.xy)&1;
+  float turn=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))+float(four.x+2*four.y)*.25)*6.2832;
   vec2 cs=vec2(cos(turn),sin(turn));
   mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
   float sum=0., n_=0.;
@@ -116,7 +124,16 @@ float sunbeam(vec3 p, vec3 n){
       wide=mix(wide,1.,out_);
     }
   }
-  return mix(wide,sharp,inner);
+  float lit=mix(wide,sharp,inner);
+#ifdef FRAGMENT
+  if(film.y>1.5){
+    vec2 four=vec2(ivec2(gl_FragCoord.xy)&1)-.5;
+    lit-=dFdx(lit)*four.x;
+    lit-=dFdy(lit)*four.y;
+    lit=clamp(lit,0.,1.);
+  }
+#endif
+  return lit;
 }
 /** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
 float deepIn(vec3 p){ return well.w<=0.?0.:well.w*(1.-smoothstep(well.y,well.z,p.y))*(1.-smoothstep(well.x-1.,well.x+2.,length(p.xz))); }
@@ -130,16 +147,24 @@ vec4 about(vec3 p, vec3 n){
   if(in_<=0.) return vec4(plain,1.);
   vec2 uv=o*.5+.5;
   float m=.5/overhead.z, shut=0.;
+  // To two sides only, where the machine is weak.
+  int sides=film.y<.5?2:4;
   for(int i=0;i<4;i++){
-    vec2 a=vec2(i<2?.8:-.6,(i&1)==0?.6:-.8), b=vec2(a.y,-a.x)*vec2(.4,1.)+a*.7;
+    if(i>=sides) break;
+    int j=sides==2?i*3:i;
+    vec2 a=vec2(j<2?.8:-.6,(j&1)==0?.6:-.8), b=vec2(a.y,-a.x)*vec2(.4,1.)+a*.7;
     float h=max(textureLod(above,uv+a*.75*m,1.6).a-q.y-.05,0.), k=max(textureLod(above,uv+b*2.9*m,3.4).a-q.y-.1,0.);
     shut+=h*h/(h*h+.35)+k*k/(k*k+5.);
   }
+  shut*=4./float(sides);
   float lid=smoothstep(.15,1.,textureLod(above,uv,2.).a-q.y);
   float open_=(1.-.105*shut)*(1.-.5*lid);
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
-  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.5*lid*(1.-down));
+  // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
+  vec4 roof=textureLod(above,uv,5.6);
+  float hall=lid*smoothstep(1.7,5.,roof.a-q.y);
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down)*(1.-well.w);
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
@@ -254,10 +279,15 @@ float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
   return smoothstep(-.03,.03,s.x*s.y);
 }
-/** Where he stands the ground is darker, for a shadow map begins a hand's breadth too late. */
-float underHim(vec3 p){
+/** Where he stands the ground is darker, for a shadow map begins a hand's breadth too late. And where he is in the shade it is lighter round him: his lamp (surface.ts) shines on it. */
+float underHim(vec3 p, float sun){
   float d=length(p.xz-foot.xz)/lay.w, down=foot.y-p.y;
-  return 1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
+  vec3 to=p-foot.xyz;
+  float dark=1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
+  float lamp=.65*(1.-sun)*exp(-dot(to,to)*.04);
+  // Only where he is in the shade himself, and not in the shadow he throws.
+  if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
+  return dark*(1.+lamp);
 }
 #ifdef FRAGMENT
 /** How much of it is left out, so that one sees him behind it. */

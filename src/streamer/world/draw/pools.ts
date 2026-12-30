@@ -4,7 +4,7 @@ import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { hills } from '../land/noise'
 import type { Pools, Shot, State, Style, World } from '../types'
 import { planes, seesBox, type View } from './eye'
-import { bindTexture, breath, grid, pass, target, type GL, type Pass } from './gpu'
+import { bindTexture, breath, grid, pass, target, whole, type GL, type Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
 import type { Counted } from './still'
@@ -18,13 +18,15 @@ const RINGS = 10
 
 const VERTEX = `
 ${AIR}
+layout(location=0) in float nth; // which of its four corners
 uniform mat4 vp;
 uniform vec4 lies;   // its middle in x and z, how high, how long
 uniform vec3 way;    // along it, and how wide
 out vec3 P;
 out vec2 U;
 void main(){
-  vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+  int i=int(nth+.5);
+  vec2 q=vec2(i&1,i>>1)*2.-1.;
   U=q*.5+.5;
   vec2 g=lies.xy+way.xy*q.x*lies.w+vec2(-way.y,way.x)*q.y*way.z;
   P=vec3(g.x,lies.z,g.y);
@@ -106,8 +108,8 @@ export function below(view: View, y: number): View {
   return { ...view, at, right, up, ahead, vp }
 }
 
-/** Corners that are sent, and drawn as whatever moves is (kit.ts `stream`). */
-interface Corners { fill(m: Sink, hero: number): void; draw(from: number, to: number): void; dispose(): void }
+/** Corners that are sent, and drawn as whatever moves is (moving.ts `stream`). */
+interface Corners { fill(m: Sink): void; draw(from: number, to: number): void; dispose(): void }
 
 /** A part of the picture as a picture of its own: for whoever asks what is to be seen in it. */
 export function cropped(vp: Float32Array, [x0, y0, x1, y1]: readonly number[]): Float32Array {
@@ -127,7 +129,6 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
   let many = 0
   let of: { w: World; it: Pools; whose: number; deep: WebGLTexture; box: readonly [V3, V3] } | null = null
   let had: World | null = null
-  const empty = gl.createVertexArray()
   const me = {
     picture,
     /** The water of this picture, if there is any in it. */
@@ -156,7 +157,7 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       if (it.still) {
         const m = new Sink()
         it.still(m)
-        stands.fill(m, 0)
+        stands.fill(m)
         many = m.n / FLOATS
         yield
       } else many = 0
@@ -195,7 +196,7 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       if (!of) return
       sink.clear()
       of.it.live?.(sink, s, shot, w)
-      lives.fill(sink, 0)
+      lives.fill(sink)
       for (const [corners, n] of [[stands, many], [lives, sink.n / FLOATS]] as const) if (n) {
         corners.draw(0, n)
         cost.triangles += n / 3
@@ -225,7 +226,7 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       const rings = of.it.rings?.(s) ?? [], all = new Float32Array(RINGS * 4)
       rings.slice(-RINGS).forEach((r, i) => all.set(r, i * 4))
       gl.uniform4fv(p.at('ripples'), all)
-      gl.bindVertexArray(empty)
+      whole(gl)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
       gl.depthMask(false)
@@ -241,7 +242,6 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       picture.dispose()
       stands.dispose()
       lives.dispose()
-      gl.deleteVertexArray(empty)
       if (of) gl.deleteTexture(of.deep)
       for (const p of programs.values()) p.dispose()
     },

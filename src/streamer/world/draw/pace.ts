@@ -4,8 +4,16 @@
 
 import { wishes } from '../wishes'
 
-/** Samples for smooth edges, points of the picture for each of the canvas's, and how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts). */
-const STEPS = [{ samples: 4, scale: 1, fine: 2 }, { samples: 2, scale: 1, fine: 1 }, { samples: 2, scale: 0.8, fine: 1 }, { samples: 0, scale: 0.66, fine: 0 }] as const
+/**
+ * Samples for smooth edges, points of the picture for each of the canvas's, how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts);
+ * and how soon things are drawn plain, and how far off they are still seen (still.ts).
+ */
+const STEPS = [
+  { samples: 4, scale: 1, fine: 2, much: { plain: 1, seen: 1 } },
+  { samples: 2, scale: 1, fine: 1, much: { plain: 0.8, seen: 1 } },
+  { samples: 2, scale: 0.8, fine: 1, much: { plain: 0.7, seen: 0.8 } },
+  { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.6, seen: 0.5 } },
+] as const
 const LAST = STEPS.length - 1
 /** For whoever has the time (Look.fine). */
 export const BEST = STEPS[0]
@@ -17,11 +25,14 @@ const FIRST = { skip: 6, many: 12, until: 2400 }
 const LONG = { ms: 160, row: 2, skip: 4 }
 const KEPT = 'streamer/picture', DAYS = 5
 
+/** What is held in a hand begins in the middle: found out from above it would stand still for its first two seconds. */
+const first = (): number => (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 2 : 0)
+
 function remembered(): number {
   try {
     const { level, day } = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as { level?: number; day?: number }
-    return level && day && Date.now() / 864e5 - day < DAYS ? Math.min(LAST, Math.max(0, level)) : 0
-  } catch { return 0 }
+    return level && day && Date.now() / 864e5 - day < DAYS ? Math.min(LAST, Math.max(0, level)) : first()
+  } catch { return first() }
 }
 function remember(level: number) {
   try { localStorage.setItem(KEPT, JSON.stringify({ level, day: Date.now() / 864e5 })) } catch { /* A window that keeps nothing begins at the top each time. */ }
