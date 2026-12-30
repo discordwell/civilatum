@@ -13,12 +13,12 @@ import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, 
  * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `beech` wood off a lathe, painted, and
  * bare where `worn` is less than nothing; `blown` garden plastic, hollow and so thin that the sun comes through; `sheen` felt with a piece of changeable silk let in where its band is,
  * from its second paint to its third as one walks round it.
- * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tin` printed sheet metal, `ply` a painted
- * board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
+ * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tinplate` what toys are printed on, `ply` a
+ * painted board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
-  'cotton', 'glaze', 'jelly', 'tin', 'ply', 'paper',
-  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
+  'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
+  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */

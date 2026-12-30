@@ -2,11 +2,11 @@
 // stands out there (`relief`, metres, for what is drawn in lines; `rough_` and `wavy`, how much the wool's own small and large lumps tilt it) and how it shines. No program of its own, and no texture but the wool's. Of the marks (cast/craft/figure.ts) `worn` is:
 //
 //   cloth    how wide a thread is, in metres      silk     the same                    leather  how rubbed, 0 to 1        card   how scuffed, 0 to 1
-//   foil     how crumpled, 0 to 1                 wood     how much varnish is gone    iron     how polished, 0 to 1
+//   foil     how crumpled, 0 to 1                 wood     how much varnish is gone    tin      how chipped, 0 to 1       iron   how polished, 0 to 1
 //   straw    how wide a braid is, in metres       cake     its radius                  gel      how deep, 0 to 1          mache  how thin the paint is, 0 to 1
 //   clay     how grubby, 0 to 1                   stone    how chipped, 0 to 1         mirror   how many round it         cheese, glass, water: nothing
 //
-// `seam` sews cloth, silk and leather with thread; in card it is a fold, in foil and stone a ridge. Wood grows along `up`, straw is braided and mirrors are set round it.
+// `seam` sews cloth, silk and leather with thread; in card it is a fold, in tin, foil and stone a ridge. Wood grows along `up`, straw is braided and mirrors are set round it.
 
 /** Before `main`. */
 export const STUFFED = `
@@ -84,6 +84,18 @@ export const STUFFING = `
     c*=mix(.86,1.12-.5*late,s)*(.76+.46*fibre.r);
     c=mix(c,c*vec3(1.04,.8,.62),.5*late*s);
     relief=-.0014*late*s; rough_=.09*(.5+sat(worn)); wavy=.05;
+  }else if(K==Tin){
+    // Paint baked onto sheet metal. Where it was hit it has chipped off in a dark bite, and in the middle of that the metal shows.
+    shine=.55; tight=46.; mirror_=.72; soft=0.;
+    wavy=.07;
+    c*=.95+.09*tuft.r;
+    float bite=worn*1.2+.55*(.53-tuft.g)+.4*(tuft.r-.5)+.16*(nap.r-.5), aa_=max(fwidth(bite)*.8,.018), chip=smoothstep(.5-aa_,.5+aa_,bite), metal=smoothstep(.6-aa_,.6+aa_,bite);
+    c=mix(c,vec3(.035,.03,.04),chip*.9);
+    c=mix(c,vec3(.3,.29,.3)*(.6+.7*nap.r),metal);
+    float scratch=smoothstep(.8,.95,nap.r)*smoothstep(.45,.75,tuft.r)*fine;
+    c=mix(c,vec3(bright(c))+.12,.22*scratch*(1.-chip));
+    metal_=metal; glint=1.-.75*chip+.55*metal;
+    relief=.0045*exp(-sq(seam/.014));
   }else if(K==Iron){
     // Poured into sand and never painted: pitted and nearly black, brown where water stood on it, and bright where a hammer has been for a hundred years.
     float p=sat(worn+.5*(tuft.r-.5)*step(.02,worn));

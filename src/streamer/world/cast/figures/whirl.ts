@@ -21,7 +21,7 @@ const held = (p: V3): readonly [string, string, number] => {
 /** Half as wide as the strip is there: each turn lies a little over the next one below it, and the last ends in a point. */
 const half = (t: number): number => (0.15 + 1.28 * t ** 0.3) * Math.min(1, (1 - t) * 26 + 0.12)
 const strip: Skin<string, 'sand' | 'light' | 'dark'> = {
-  stuff: 'tin', paint: ['sand', 'light', 'dark'], hold: held,
+  stuff: 'tinplate', paint: ['sand', 'light', 'dark'], hold: held,
   line: {
     path: (t) => wound(t), r: 0.035, steps: 340, sides: 16,
     // It leans outwards, as the side of the funnel does.
@@ -55,7 +55,7 @@ export const whirl = (s: Sink, rings: readonly Frame[]): void => show(s, WHIRL, 
 
 const LEAF = figure({
   id: 'tinleaf', cell: 0.05, reach: 0.4, bones: { leaf: [0, 0, 0] }, paints: { paint: 0xffbf67 },
-  skins: [{ stuff: 'tin', paint: 'paint', seam: (p) => p[2], worn: (p) => 0.55 * Math.max(0, (Math.hypot(p[0] / 0.3, p[2] / 0.14) - 0.75) / 0.25), sheet: { at: [0, 0, 0], out: [0, 1, 0], up: [1, 0, 0], outline: [[0, 0.31], [0.055, 0.24], [0.1, 0.16], [0.128, 0.08], [0.14, 0], [0.12, -0.09], [0.09, -0.16], [0, -0.27], [-0.09, -0.16], [-0.12, -0.09], [-0.14, 0], [-0.128, 0.08], [-0.1, 0.16], [-0.055, 0.24]], thick: 0.014, bulge: 0.035 } }],
+  skins: [{ stuff: 'tinplate', paint: 'paint', seam: (p) => p[2], worn: (p) => 0.55 * Math.max(0, (Math.hypot(p[0] / 0.3, p[2] / 0.14) - 0.75) / 0.25), sheet: { at: [0, 0, 0], out: [0, 1, 0], up: [1, 0, 0], outline: [[0, 0.31], [0.055, 0.24], [0.1, 0.16], [0.128, 0.08], [0.14, 0], [0.12, -0.09], [0.09, -0.16], [0, -0.27], [-0.09, -0.16], [-0.12, -0.09], [-0.14, 0], [-0.128, 0.08], [-0.1, 0.16], [-0.055, 0.24]], thick: 0.014, bulge: 0.035 } }],
 })
 /** Something that goes round with it. */
 export const tinLeaf = (s: Sink, f: Frame, colour?: readonly [number, number, number]): void => show(s, LEAF, { leaf: f }, { paints: colour && [colour] })

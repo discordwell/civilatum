@@ -24,13 +24,13 @@ export const edges = (p: V3, o: V3, half: V3, wide: number): number => {
 const BOX: V3 = [0, 0.32, 0], HALF: V3 = [0.48, 0.265, 0.44], LID: V3 = [0, 0.63, -0.44], CRANK: V3 = [-0.48, 0.306, 0], HEAD: V3 = [0, 1.05, 0.27]
 /** From the middle of whichever side of the box a point is on, to one hand. */
 const across = (p: V3): number => (Math.abs(p[0]) / HALF[0] > Math.abs(p[2]) / HALF[2] ? p[2] : p[0])
-const RIM = (o: V3, half: V3, paint: Paint): Skin<Bone, Paint> => ({ stuff: 'tin', paint, bone: 'box', seam: (p) => p[1] - o[1], worn: (p) => 0.42 * edges(p, o, half, 0.04), soft: 0.02, lumps: [{ at: o, r: half, box: 0.016 }], cell: 0.75 })
+const RIM = (o: V3, half: V3, paint: Paint): Skin<Bone, Paint> => ({ stuff: 'tinplate', paint, bone: 'box', seam: (p) => p[1] - o[1], worn: (p) => 0.42 * edges(p, o, half, 0.04), soft: 0.02, lumps: [{ at: o, r: half, box: 0.016 }], cell: 0.75 })
 const JACK = figure({
   id: 'jack', cell: 0.056, reach: 1.9, bones: { box: [0, 0, 0], lid: LID, crank: CRANK, head: HEAD },
   paints: { blue: 0x2374de, star: 0xffe04a, red: 0xef273a, gold: 0xffbd17, inside: 0x232a55, face: 0xfff5d7, hair: 0xff6882, nose: 0xef273a, steel: 0xb9c2cc, ink: 0x302035 },
   skins: [
     // A star on every side, and corners from which it has come off. It is not hollow: walls as thin as tin are thinner than any net, and black is as deep as one likes.
-    { stuff: 'tin', paint: ['blue', 'star'], bone: 'box', cell: 0.8, soft: 0.02, worn: (p) => 0.55 * edges(p, BOX, HALF, 0.06),
+    { stuff: 'tinplate', paint: ['blue', 'star'], bone: 'box', cell: 0.8, soft: 0.02, worn: (p) => 0.55 * edges(p, BOX, HALF, 0.06),
       // Printed on it, and pressed: the star stands out, and round it a frame, as tin has it that is thin and must not bend.
       patch: (p) => star(across(p), p[1] - 0.336, 0.225), seam: (p) => both(star(across(p), p[1] - 0.336, 0.225), Math.max(Math.abs(across(p)) - 0.36, Math.abs(p[1] - 0.336) - 0.185)),
       lumps: [{ at: BOX, r: HALF, box: 0.018 }] },
@@ -38,13 +38,13 @@ const JACK = figure({
     { ...RIM([0, 0.596, 0], [0.518, 0.05, 0.473], 'gold'), lumps: [{ at: [0, 0.596, 0], r: [0.518, 0.05, 0.473], box: 0.016 }, { at: [0, 0.6, 0], r: [0.405, 0.2, 0.365], box: 0.016, cut: true }] },
     { stuff: 'dark', paint: 'inside', bone: 'box', sheet: { at: [0, 0.592, 0], out: [0, 1, 0], up: [0, 0, -1], outline: [[-0.42, -0.38], [0.42, -0.38], [0.42, 0.38], [-0.42, 0.38]], thick: 0.012 } },
     // The lid leans forward over the spring.
-    { stuff: 'tin', paint: 'red', bone: 'lid', aside: true, soft: 0.02, seam: (p) => Math.max(Math.abs(p[0]) - 0.4, Math.abs(p[1] - 1.05) - 0.33), worn: (p) => 0.6 * edges(p, [0, 1.05, -0.44], [0.5, 0.44, 0.055], 0.05), lumps: [{ at: [0, 1.05, -0.44], r: [0.5, 0.44, 0.045], box: 0.018 }] },
-    { stuff: 'tin', paint: 'gold', bone: 'lid', aside: true, soft: 0.02, worn: (p) => 0.6 * edges(p, [0, 1.48, -0.44], [0.5, 0.05, 0.07], 0.04), lumps: [{ at: [0, 1.48, -0.44], r: [0.51, 0.042, 0.072], box: 0.03 }] },
+    { stuff: 'tinplate', paint: 'red', bone: 'lid', aside: true, soft: 0.02, seam: (p) => Math.max(Math.abs(p[0]) - 0.4, Math.abs(p[1] - 1.05) - 0.33), worn: (p) => 0.6 * edges(p, [0, 1.05, -0.44], [0.5, 0.44, 0.055], 0.05), lumps: [{ at: [0, 1.05, -0.44], r: [0.5, 0.44, 0.045], box: 0.018 }] },
+    { stuff: 'tinplate', paint: 'gold', bone: 'lid', aside: true, soft: 0.02, worn: (p) => 0.6 * edges(p, [0, 1.48, -0.44], [0.5, 0.05, 0.07], 0.04), lumps: [{ at: [0, 1.48, -0.44], r: [0.51, 0.042, 0.072], box: 0.03 }] },
     { stuff: 'wire', paint: 'steel', bone: 'box', near: 1, line: { path: (t) => [-0.4 + 0.8 * t, 0.645, -0.47], r: 0.026, steps: 2, sides: 8 } },
     // The spring: it goes from the bottom of the box to his neck, wherever that is.
     { stuff: 'wire', paint: 'steel', aside: true, hold: (p) => ['box', 'head', clamp((p[1] - 0.45) / 0.5)], line: { path: (t) => [0.13 * Math.sin(t * 40), 0.45 + 0.5 * t, 0.16 * t + 0.1 + 0.13 * Math.cos(t * 40)], r: 0.021, steps: 90, sides: 7 } },
     // His head is pressed out of two halves, and one sees where they meet.
-    { stuff: 'tin', paint: 'face', bone: 'head', aside: true, soft: 0.05, cell: 0.75, seam: (p) => p[2] - HEAD[2] + 0.03, worn: (p) => 0.5 * clamp((p[1] - HEAD[1] - 0.17) / 0.06) + 0.32 * clamp((-0.1 - p[1] + HEAD[1]) / 0.1), lumps: [{ at: HEAD, r: [0.258, 0.242, 0.222] }] },
+    { stuff: 'tinplate', paint: 'face', bone: 'head', aside: true, soft: 0.05, cell: 0.75, seam: (p) => p[2] - HEAD[2] + 0.03, worn: (p) => 0.5 * clamp((p[1] - HEAD[1] - 0.17) / 0.06) + 0.32 * clamp((-0.1 - p[1] + HEAD[1]) / 0.1), lumps: [{ at: HEAD, r: [0.258, 0.242, 0.222] }] },
     ...[-1, 1].map((k): Skin<Bone, Paint> => ({ stuff: 'felt', paint: 'hair', bone: 'head', aside: true, soft: 0.03, cell: 0.7, rough: ([x, y, z]) => 0.012 * Math.sin(x * 50) * Math.sin(y * 47) * Math.sin(z * 53), lumps: [{ at: [HEAD[0] + 0.236 * k, HEAD[1] + 0.089, HEAD[2]], r: [0.104, 0.107, 0.101] }, { at: [HEAD[0] + 0.25 * k, HEAD[1] + 0.0, HEAD[2] - 0.03], r: 0.07 }] })),
     { stuff: 'rubber', paint: 'nose', bone: 'head', aside: true, lumps: [{ at: [HEAD[0], HEAD[1] - 0.004, HEAD[2] + 0.23], r: 0.095 }], cell: 0.7 },
     ...[-1, 1].map((k): Skin<Bone, Paint> => ({ stuff: 'eye', paint: 'face', bone: 'head', bead: { at: [HEAD[0] + 0.105 * k, HEAD[1] + 0.075, HEAD[2] + 0.165], r: [0.056, 0.066, 0.04], out: [0.32 * k, 0.05, 0.94] } })),

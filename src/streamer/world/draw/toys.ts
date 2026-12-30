@@ -505,8 +505,8 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
   c=lin(cardboard(K<Cloth?dis(c):paint,flatten(Q,n),0.)); shine=0.; mirror_=0.; if(odd_) own_=vec3(0.);
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
-  // The sun gets into wool before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
-  float sun=K==Cotton?woolsun(P+n*.12*size_,n):sunbeam(P,n);
+  // The sun gets into wool that has a lamp in it before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
+  float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P,n);
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);

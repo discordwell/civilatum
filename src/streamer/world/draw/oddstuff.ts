@@ -125,7 +125,7 @@ export const ODD_STUFFS = `
 #endif
     soft=1.; shine=1.2; tight=130.; mirror_=1.5;
     n=normalize(n+(tuft.rgb-.5)*.03);
-  }else if(K==Tin){
+  }else if(K==Tinplate){
     // Printed sheet, pressed and folded: smooth paint, and wherever it was hit, bent or held for forty years, the metal.
     soft=0.; shine=1.5; tight=70.; mirror_=1.3;
     vec3 g=tuft.rgb-.5;
