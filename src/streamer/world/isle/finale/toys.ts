@@ -27,7 +27,7 @@ export const FOLDER = { at: [-262, 0, 262] as V3, yaw: Math.PI / 4, near: 32, ba
 export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3): void {
   const { jump } = s.input, down = jump && !me.held, up = !jump && me.held, has = me.has
   me.held = jump
-  points(me, s, atButton(me, w, d) ? 'button' : null)
+  points(me, s, atButton(me, d) ? 'button' : null)
   if (has?.is === 'carries') {
     carries(me, c, s, w, d)
     if (!down) return

@@ -110,9 +110,9 @@ export const finale: Actor<Finale> = {
       case 'lands': return stepLands(me, c, s, w)
     }
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
     const w = worlds.get(me)
-    if (w) drawFinale(me, sink, s, w)
+    if (w) drawFinale(me, sink, s, w, shot.at)
   },
   body(me): readonly Body[] {
     if (!['climb', 'lifts', 'slides'].includes(me.phase ?? '')) return []

@@ -154,7 +154,7 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
 }
 
 /** Seconds: the button goes down, and the window folds; a moment he looks at where it was; then it turns round with him, to where the sun comes up. */
-export const FOLD = { waits: 0.35, long: 0.45, stays: 1.05, turns: 1.8 }
+export const FOLD = { waits: 0.75, long: 0.45, stays: 1.45, turns: 1.8 }
 /** How much of the window is there, 1 to 0. */
 export const folded = (me: Finale, s: State): number => (me.shut ? 1 - clamp((secs(s, me.shut) - FOLD.waits) / FOLD.long) ** 2 : 1)
 

@@ -148,15 +148,16 @@ export function trailing(me: Finale, s: State): void {
   if (line.length > 150) line.shift()
   trails.set(s, line)
 }
-function kite(me: Finale, sink: Sink, s: State): void {
+function kite(me: Finale, sink: Sink, s: State, eye: V3): void {
   const line = trails.get(s)
   if (!me.hats.length || !line) return
   // One behind the other, a string of them, each later than the one before it.
   // They are his, and in colour whatever the island is.
   kept(sink, () => me.hats.forEach((id, i) => {
     const late = 4 + i * 3.4, q = [...line].reverse().find((k) => k.tick <= s.tick - late) ?? line[0]!
+    // Right before the eye it is as small as it is far off: a duck had the whole picture.
     const t = s.tick / 60, o: V3 = [q.at[0] + Math.sin(t * 7 + i) * 0.4, q.at[1] + 0.5 + Math.sin(t * 9 + i * 1.7) * 0.5, q.at[2] + Math.cos(t * 6 + i) * 0.4]
-    stamp(sink, hat(id), turned(o, t * 5 + i, Math.sin(t * 6 + i) * 0.5, 0.4 * Math.sin(t * 8 + i * 2)), 1)
+    stamp(sink, hat(id), turned(o, t * 5 + i, Math.sin(t * 6 + i) * 0.5, 0.4 * Math.sin(t * 8 + i * 2)), clamp((Math.hypot(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]) - 3) / 8))
   }))
 }
 
@@ -200,9 +201,9 @@ function folder(sink: Sink, me: Finale, s: State): void {
   }
 }
 
-export function drawFinale(me: Finale, sink: Sink, s: State, w: World): void {
+export function drawFinale(me: Finale, sink: Sink, s: State, w: World, eye: V3): void {
   if (me.open) pane(me, sink, s)
-  if (me.phase) kite(me, sink, s)
+  if (me.phase) kite(me, sink, s, eye)
   if (me.own) folder(sink, me, s)
   if (me.shut) crest(sink, s, w)
   if (me.phase === 'flies' && !me.own) calls(sink, me, s)

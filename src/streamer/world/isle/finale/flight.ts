@@ -59,8 +59,13 @@ export function pointed(w: World, d: Deck): V3 {
   }
   return [x + f[0] * far, ground(far), z + f[2] * far]
 }
+/** How far beside the button it points: where the line past its tip is as high as that is. What stands round it is no ground. */
+function offButton(d: Deck): number {
+  const level = { ...d, pitch: 0, roll: 0 }, tip = tipOf(level), far = clamp((tip[1] - TOP[1]) / SEEN.falls, 0, SEEN.most)
+  return flat(add(tip, deckFrame(level).x, far), TOP)
+}
 /** The button on the top is what it points at now; for whoever is on his way to it. */
-export const atButton = (me: Finale, w: World, d: Deck): boolean => !me.own && flat(pointed(w, d), TOP) < NEAR
+export const atButton = (me: Finale, d: Deck): boolean => !me.own && offButton(d) < NEAR
 
 export function begins(me: Finale, s: State): void {
   const { at, yaw } = east()
@@ -82,7 +87,7 @@ function lies(me: Finale, s: State, w: World): Deck {
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const f = me.fly, r = s.ride as Wheel, { drive, lean, squeak } = s.input
   // As he rides on the ground at a fifth of that. On the way to the button it takes its time where that is: it was over it and past it in half a second.
-  const near = me.own ? 1e9 : flat(pointed(w, { at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }), TOP), ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
+  const near = me.own ? 1e9 : offButton({ at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }), ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
   const most = me.on ? 5 : ahead ? Math.min(GOES.most, 7 + near * 0.6) : GOES.most
   if (drive || lean) me.moved = true
   const want = drive > 0 ? most * drive : GOES.back * drive, slow = drive === 0 || want * f.v < 0 || Math.abs(want) < Math.abs(f.v)
@@ -98,6 +103,9 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   } else if (over) return falls(me, c, s, w)
   const turned = (clamp(r.lean / byV(LEAN.edge, 8), -1, 1) * 0.75 + r.shift * 0.5) * TURNS
   f.yaw = wrap(f.yaw - turned / 60)
+  // And whoever holds W and nothing else is led to it, as on every road (ride/pull.ts).
+  const beside = wrap(Math.atan2(f.at[2] - TOP[2], TOP[0] - f.at[0]) - f.yaw)
+  if (!me.own && ahead && drive > 0 && !lean && Math.abs(beside) < 0.9) f.yaw = wrap(f.yaw + clamp(beside * 1.6, -0.5, 0.5) / 60)
   // Never over the end of the world.
   const rim = w.map.half - 26, on: V3 = [Math.cos(f.yaw) * f.v, 0, -Math.sin(f.yaw) * f.v]
   const x = clamp(f.at[0] + on[0] / 60, -rim, rim), z = clamp(f.at[2] + on[2] / 60, -rim, rim)
@@ -112,8 +120,8 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const d = lies(me, s, w)
   // What it points at stays where it is while it strikes.
   const aims = pointed(w, { ...d, at: f.at })
-  c.hand = { size: SIZE, deck: d }
-  c.at = d.at
+  // There is only one: while he has it nobody tidies the plate (places/plate/tidy.ts).
+  Object.assign(c, { here: 1, at: d.at, hand: { size: SIZE, deck: d } })
   const { lean: over_, leanV, danger, trouble } = r
   rides(s, d, d.yaw, Math.min(12, Math.abs(f.v) * 0.5))
   Object.assign(r, { lean: over_, leanV, danger, trouble })

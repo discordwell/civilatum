@@ -111,7 +111,8 @@ function swats(me: Finale, c: Cursor, s: State, w: World): void {
       me.waves.push({ u: x, tick: s.tick })
       say(s, 'clicked', 3, at(x, base, mid))
     }
-    if (cue(RING.notice + 0.4)) go(c, s, at(x - (top ? 10 : -4), base + 14, 6), DOWN, 0.4)
+    // Up and out of the way: from the sill to over the top, for there he comes next, and not through the picture of the lift.
+    if (cue(RING.notice + 0.4)) go(c, s, top ? at(x - 10, base + 14, 6) : at(6, LEDGE.v + 13, 2), DOWN, 0.4)
     if (t > RING.notice + 0.8) me.swat = null
   } else if (kind === 'box') {
     const half = BOX.half, from = at(x + half, base + 0.3, LEDGE.w - 2), end = at(x - half, base + 0.3, LEDGE.w + 2)

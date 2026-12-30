@@ -72,7 +72,7 @@ function wish(me: Finale, s: State, shape: number): Wish | null {
     }
     case 'folds':
       // First one sees the window go.
-      if (t < FOLD.stays) return { at: at(me.aim[0] * 0.7, me.aim[1] + 13, HANGS.w + 38), aim: at(me.aim[0] * 0.6, -7, 0), wide: 1.12, soon: 3.6, along: 0 }
+      if (t < FOLD.stays) return { at: at(me.aim[0] * 0.7, me.aim[1] + 15, HANGS.w + 40), aim: at(me.aim[0] * 0.6, -4, 0), wide: 1.12, soon: 5.5, along: 0 }
     // falls through
     case 'flies':
     case 'lands':
