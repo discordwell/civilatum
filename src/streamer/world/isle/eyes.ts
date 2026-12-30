@@ -29,13 +29,16 @@ const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
 const HIGH = 9.4, FAR = 1.4
 
 /** From `o`, so that so much of him is in the middle of this part of the picture; from too near he is larger than it. */
-function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room, shape: number): Eye {
+function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room, shape: number, over: V3 = [0, 0, 0]): Eye {
   const l = Math.hypot(him[0] - o[0], him[2] - o[2]) || 1
+  const [x, z] = [(him[0] - o[0]) / l, (him[2] - o[2]) / l]
+  // On a bank he and his cheese lean over: then he takes up more room, to that side.
+  const leans = over[2] * x - over[0] * z
   const beside = room.x + room.w / 2 - 0.5
   // At the edge he takes up more room than in the middle.
-  const high = Math.min(Math.max(wants, (TAKES.wide * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
-  const [x, z] = [(him[0] - o[0]) / l, (him[2] - o[2]) / l]
-  const mid: V3 = [him[0] - z * TAKES.right, him[1] + Math.min(tall, high * room.h) / 2, him[2] + x * TAKES.right]
+  const high = Math.min(Math.max(wants, ((TAKES.wide + Math.abs(leans)) * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
+  const right0 = (room.bare ? 0 : TAKES.right) + leans / 2
+  const mid: V3 = [him[0] - z * right0, him[1] + Math.min(tall, high * room.h) / 2, him[2] + x * right0]
   // How far beside the middle of the picture and above it, a metre before the eye.
   const [right, up] = [beside * shape * (high / l), (0.5 - room.y - room.h / 2) * (high / l)]
   const far = Math.hypot(mid[0] - o[0], mid[2] - o[2])
@@ -48,7 +51,8 @@ function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room,
 export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room = { x: 0.76, y: 0, w: 0.24, h: 1 }): Eye | null {
   if (s.foot) return null
   const { at, yaw } = s.ride
-  const tall = Math.max(TAKES.tall, topOf(s).o[1] - at[1] + (s.load?.tall ?? 0) + 0.4)
+  const top = topOf(s).o, over: V3 = [top[0] - at[0], 0, top[2] - at[2]]
+  const tall = Math.max(TAKES.tall, top[1] - at[1] + (s.load?.tall ?? 0) + 0.4)
   const high = Math.min(15, Math.max(HIGH, TAKES.wide / (room.w * shape), tall / room.h))
   // Lying or falling he is seen from where one saw him.
   if (s.fall) return into(own, own.at, s.fall.him.at, TAKES.tall, high, room, shape)
@@ -58,9 +62,9 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
     const far = high * FAR * near
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
     if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.ray([at[0], at[1] + 2.2, at[2]], o)) continue
-    return into(own, o, at, tall, high, room, shape)
+    return into(own, o, at, tall, high, room, shape, over)
   }
-  return into(own, own.at, at, tall, high, room, shape)
+  return into(own, own.at, at, tall, high, room, shape, over)
 }
 
 /** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */

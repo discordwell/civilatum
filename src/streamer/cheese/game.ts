@@ -37,7 +37,8 @@ export const cheese: Game<Rules> = {
     }
     if (m && !s.inside) {
       if (i.drive) m.went = true
-      if (i.lean) m.leaned = true
+      // A thumb that means straight on is a little aside too, and has not found out yet that he leans.
+      if (Math.abs(i.lean ?? 0) > 0.35) m.leaned = true
       if (s.moments.some((k) => k.kind === 'jump' && k.tick > m.woke)) m.jumped = true
     }
     return bigCheese.input!(r, s, w, i)

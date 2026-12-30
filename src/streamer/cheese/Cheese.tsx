@@ -4,6 +4,7 @@ import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
 import { PRESS } from '../world/isle/trashkeys'
+import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
@@ -11,7 +12,7 @@ import { pauseFoot } from './PauseFoot'
 import { clip, fetchClip, type Tape } from './clip'
 import { cheese } from './game'
 import { handsOn } from './hands'
-import { Buttons, Hints } from './Hints'
+import { asks, Buttons, Hints } from './Hints'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
@@ -101,13 +102,13 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     if (!rulesOf(s).film || rulesOf(s).film!.woke) keep({ level, s })
   }, [s, level])
   useEffect(() => {
-    const hands = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
-    me.current.hands = hands
+    const own = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
+    me.current.hands = own
     const leave = (): void => { if (document.hidden) save() }
     document.addEventListener('visibilitychange', leave)
     window.addEventListener('pagehide', save)
     return () => {
-      hands.off()
+      own.off()
       document.removeEventListener('visibilitychange', leave)
       window.removeEventListener('pagehide', save)
     }
@@ -135,6 +136,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     const { film } = rulesOf(s)
     mark('film', !!film && !film.woke)
     mark('left', set.left)
+    m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
       save()
@@ -150,7 +152,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
           {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
-          <Hints r={rulesOf(now)} s={now} shot={shot} />
+          <Hints r={rulesOf(now)} s={now} />
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
       </WorldView>

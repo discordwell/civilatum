@@ -37,11 +37,15 @@ export interface Wants {
   /** Nobody has him yet: then a finger is the stick wherever it comes down. */
   free(): boolean
 }
+/** What whoever plays has still to find out, one thing at a time. */
+export type Asks = 'go' | 'lean' | 'jump'
 interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
 
 export interface HandsOn {
   /** Once a picture. */
   read(): Input
+  /** What the fingers are to try next: their own stick shows it, under the thumb or where a thumb would lie, and is a stick there too. Null: nothing. */
+  ask(what: Asks | null): void
   shake(s: State): void
   squeak(): void
   off(): void
@@ -77,12 +81,25 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   const ring = document.createElement('div'), knob = document.createElement('i'), hold = document.createElement('div')
   ring.className = 'thumb'
   hold.className = 'thumb thumb-jump'
+  ring.innerHTML = `<svg viewBox="-58 -58 116 116">${[0, 90, -90].map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
   ring.append(knob)
   hold.append(document.createElement('i'))
   el.append(ring, hold)
   const show = (it: HTMLElement, f: Finger | null): void => {
     it.dataset.on = String(!!f)
     if (f) it.style.transform = `translate(${f.x}px, ${f.y}px)`
+  }
+  const ask = (what: Asks | null): void => {
+    if (ring.dataset.asks === (what ?? '')) return
+    for (const it of [ring, hold]) it.dataset.asks = what ?? ''
+  }
+  ask(null)
+  /** A finger that comes down on what it is shown takes hold of that, and not of a stick of its own beside it: then what one sees there is true. */
+  const shown = (does: Finger['does'], x: number, y: number, box: DOMRect): { x: number; y: number } | null => {
+    const it = does === 'steer' ? ring : hold
+    if (!it.dataset.asks || (it.dataset.asks === 'jump') !== (does === 'jump')) return null
+    const at = it.getBoundingClientRect(), [mx, my] = [at.x + at.width / 2 - box.x, at.y + at.height / 2 - box.y]
+    return Math.hypot(x - mx, y - my) < REACH * 1.4 ? { x: mx, y: my } : null
   }
   const lift = (id: number): void => {
     const f = fingers.get(id)
@@ -99,9 +116,9 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const free = wants.free()
     const does = free || x < box.width / 2 !== wants.left() ? 'steer' : 'jump'
     if ([...fingers.values()].some((f) => f.does === does)) return
-    const f: Finger = { does, x, y, dx: 0, dy: 0 }
+    const f: Finger = { does, ...(shown(does, x, y, box) ?? { x, y }), dx: 0, dy: 0 }
     fingers.set(e.pointerId, f)
-    if (does === 'steer') knob.style.transform = ''
+    if (does === 'steer') push(f, x, y)
     show(does === 'steer' ? ring : hold, f)
     if (does === 'jump' || free) wants.press(' ')
   }
@@ -109,7 +126,10 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const f = fingers.get(e.pointerId)
     if (f?.does !== 'steer') return
     const box = el.getBoundingClientRect()
-    const x = e.clientX - box.left, y = e.clientY - box.top
+    push(f, e.clientX - box.left, e.clientY - box.top)
+  }
+  /** The thumb is at (x, y) now. */
+  const push = (f: Finger, x: number, y: number): void => {
     let [dx, dy] = [x - f.x, y - f.y]
     const far = Math.hypot(dx, dy)
     // It comes along with a thumb that goes too far, so that the way back is never long.
@@ -139,9 +159,10 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const [x, y] = [g.axes[own] ?? 0, -(g.axes[own + 1] ?? 0)]
     const fresh = (i: number): boolean => !!now[i] && !was[i]
     if (now.some((on, i) => on && !was[i]) || Math.hypot(x, y) > 0.4) setHands('pad')
+    const flick = flicked(x, y)
     if (fresh(9)) wants.pause()
     else if (wants.open()) {
-      const go = fresh(12) || fresh(14) ? -1 : fresh(13) || fresh(15) ? 1 : flicks(x, y)
+      const go = CROSS.find(([i]) => fresh(i))?.[1] ?? flick
       if (go) move(go)
       if (fresh(0)) (document.activeElement as HTMLElement | null)?.click?.()
       if (fresh(1)) wants.press('Escape')
@@ -160,18 +181,29 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const cross = { drive: Number(now[12] ?? 0) - Number(now[13] ?? 0), lean: Number(now[15] ?? 0) - Number(now[14] ?? 0) }
     return { drive: cross.drive || pull || s.drive, lean: cross.lean || s.lean, jump: now[0] || now[5], squeak: now[2] || now[4] }
   }
-  let flicked = 0
-  const flicks = (x: number, y: number): number => {
-    const way = Math.abs(x) > 0.6 ? Math.sign(x) : Math.abs(y) > 0.6 ? -Math.sign(y) : 0
-    const go = way !== flicked ? way : 0
-    flicked = way
-    return go
+  // The stick as one of the four ways, when it has just been pushed there. It is watched while he rides too: whoever opens the window has it pushed forward still, and that is no
+  // step to the next button.
+  let aimed: Way | null = null
+  const flicked = (x: number, y: number): Way | null => {
+    const far = Math.max(Math.abs(x), Math.abs(y))
+    const way = far < 0.6 ? null : Math.abs(x) > Math.abs(y) ? (x > 0 ? RIGHT : LEFT) : y > 0 ? UP : DOWN
+    if (way === aimed || (way && far < 0.7)) return null
+    aimed = way
+    return way
   }
-  /** To the next thing one can press in the open window. */
-  const move = (by: number): void => {
-    const all = [...el.querySelectorAll<HTMLElement>('[role=dialog] button:not(:disabled), [role=dialog] a')].filter((b) => b.offsetParent)
-    const i = all.indexOf(document.activeElement as HTMLElement)
-    all[(i + by + all.length) % all.length]?.focus()
+  /** To the nearest thing that way which one can press in the open window; the first time to where it begins. */
+  const move = ([dx, dy]: Way): void => {
+    const all = [...el.querySelectorAll<HTMLElement>('[role=dialog] :is(button, a):not(:disabled, [aria-disabled=true], [aria-label=Close])')].filter((b) => b.offsetParent)
+    const middle = (b: Element): [number, number] => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }
+    const now = all.find((b) => b === document.activeElement)
+    if (!now) return (all.find((b) => b.closest('footer')) ?? all[0])?.focus()
+    const [x, y] = middle(now)
+    let [best, least]: [HTMLElement | null, number] = [null, Infinity]
+    for (const b of all) {
+      const [u, v] = middle(b), along = (u - x) * dx + (v - y) * dy, aside = Math.abs((u - x) * dy) + Math.abs((v - y) * dx)
+      if (along > 6 && along + 2 * aside < least) [best, least] = [b, along + 2 * aside]
+    }
+    best?.focus()
   }
 
   // ---- it shakes
@@ -208,6 +240,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
       const p = pad()
       return p ? { drive: i.drive || p.drive, lean: i.lean || p.lean, jump: i.jump || p.jump, squeak: i.squeak || p.squeak } : i
     },
+    ask,
     shake,
     squeak: () => { squeaks = 6 },
     off() {
@@ -217,6 +250,11 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     },
   }
 }
+
+type Way = readonly [right: number, down: number]
+const UP: Way = [0, -1], DOWN: Way = [0, 1], LEFT: Way = [-1, 0], RIGHT: Way = [1, 0]
+/** The four buttons of the cross. */
+const CROSS: readonly (readonly [button: number, way: Way])[] = [[12, UP], [13, DOWN], [14, LEFT], [15, RIGHT]]
 
 /** How a pad shakes: the heavy motor, the light one, and milliseconds. */
 const SHAKES: Record<string, readonly [number, number, number]> = {

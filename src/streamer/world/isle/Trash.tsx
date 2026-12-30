@@ -39,10 +39,8 @@ function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
   return best
 }
 
-/** His face stands beside a name and not on it. */
-function aside(back: HTMLElement): void {
-  const me = back.querySelector<HTMLElement>('.trash-isle > .trash-him')
-  if (!me) return
+/** His face stands beside a name and not on it, and so does a hat that lies there by itself. */
+function aside(me: HTMLElement): void {
   const isle = me.parentElement!.getBoundingClientRect()
   const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
   const size = me.offsetWidth
@@ -64,8 +62,9 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!back.current) return
-    p.room = freeRoom(back.current, look.face)
-    aside(back.current)
+    const room = freeRoom(back.current, look.face)
+    p.room = room && Foot ? { ...room, bare: true } : room
+    for (const it of back.current.querySelectorAll<HTMLElement>('.trash-isle > :is(.trash-him, .trash-lone)')) aside(it)
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
@@ -80,8 +79,10 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
             const open = been.includes(id)
-            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
-              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
+            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1} aria-disabled={!open || undefined}
+              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}
+              // A gamepad has no double click: what it presses comes without a pointer.
+              onClick={(e) => e.detail === 0 && open && press(PRESS.go + id)}>
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} />
