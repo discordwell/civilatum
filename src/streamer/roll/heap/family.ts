@@ -1,37 +1,52 @@
-import { dice } from '../../deadwatch/ending/mesh'
-import { missed } from '../arcs'
+import { atIn, dice, hex, rod, type Sink } from '../../deadwatch/ending/mesh'
+import { STUFF } from '../../world/types'
 import { courseOf } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
-import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
-import { Distant } from '../props/kit'
+import { stationWagon, steers, suitcase } from '../props/family'
+import { Distant, lathe } from '../props/kit'
 import { at } from '../toys'
-import type { Shot, State } from '../types'
-import { lying, profile, slab, streak, type Part } from './draw'
+import type { Course } from '../types'
+import { lying, profile, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
+import { dog, grandma, sees } from './folk'
 
 const bags: Float32Array[] = []
-let paws: Float32Array, face: Float32Array
-const poses: Float32Array[][] = [[], []]
-/** How pale the station wagon is, 0 to 1: up from the storm it is behind him, and in the long fall he comes past it. */
-export const passed = ({ fall: f }: State, { aim }: Shot) =>
-  ease((aim[1] - 18) / 3) * (f && missed(f) ? 1 - ease((f.time - f.hang) / 0.5) : 1)
-
+let steering: Float32Array
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
+
+/** A blade of grass a hand wide and up to his knee, bent over the edge, and many of them. */
+function turf(m: Sink, c: Course, a: number, b: number, z: number, wide: number, seed: number) {
+  for (let j = 0; j < 26; j++) {
+    const [u, v, w] = [dice(seed * 3 + j), dice(seed * 5 + j + 7), dice(seed + j * 3 + 1)]
+    const f = at(lying(c, a + (b - a) * u, 0, z + (v - 0.5) * 2.1 * wide), [0, 0, 0], w * 6.3)
+    const [high, fat, bow] = [0.16 + 0.24 * w * w, 0.035 + 0.02 * v, 0.1 * (u - 0.2)]
+    const p = (x: number, y: number, d = 0) => atIn(f, [x, y, d])
+    m.quad(p(-fat, 0), p(fat, 0), p(fat * 0.8, high * 0.6, bow * 0.5), p(-fat * 0.8, high * 0.6, bow * 0.5), f.y, blade[j % 4], STUFF.grass)
+    m.quad(p(-fat * 0.8, high * 0.6, bow * 0.5), p(fat * 0.8, high * 0.6, bow * 0.5), p(0, high, bow * 1.4), p(0, high, bow * 1.4), f.y, blade[(j + 1) % 4], STUFF.grass)
+  }
+}
+const blade = [0x7fb63f, 0x98c850, 0x68a13c, 0xb4d65e].map((h) => hex(h))
 
 export const family: Part = {
   id: 'family',
   way(m, c, a, b, i) {
     if (a >= 205) return
-    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, 0xf2c88b, 0xb46a44)
+    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, i % 3 ? 0xe9bd80 : 0xe2b478, 0xa8613f, STUFF.dirt)
     for (const side of [-1, 1]) {
       const z = side * 2.04
       const k = 0.18 + dice(i + side) * 0.16
-      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x90c84f : 0xa8d45d, 0x548451)
-      streak(m, c, a, side * (0.35 + dice(i + 31)), 0.61, 0.084, 0xd79b66)
-      if (i % 3) streak(m, c, a, z, 0.7, 0.08, 0xd8eb76, 0.03)
+      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x7cb444 : 0x8fc04e, 0x4c7a48, STUFF.grass)
+      if (!(m instanceof Distant)) turf(m, c, a, b, z, k, i + side * 50)
     }
+  },
+  // A lantern in the mouth of the tent: somebody has waited up for them. Its light is Look.lamp (hours.ts).
+  set(m, c) {
+    const f = stand(c, 193, 0, -4.35)
+    for (const [y, r] of [[0.06, 0.2], [0.72, 0.17]]) lathe(m, at(f, [0, y, 0]), [[-0.05, r], [0.05, r * 0.92]], hex(0x3d3650), 12, 0, 'both')
+    lathe(m, f, [[0.12, 0.13], [0.25, 0.17], [0.5, 0.17], [0.66, 0.11]], hex(0xffc45c), 12, STUFF.glow, 'both')
+    for (const k of [0, 1, 2, 3]) rod(m, atIn(f, [0.19 * Math.cos(k * 1.571 + 0.4), 0.08, 0.19 * Math.sin(k * 1.571 + 0.4)]), atIn(f, [0.16 * Math.cos(k * 1.571 + 0.4), 0.72, 0.16 * Math.sin(k * 1.571 + 0.4)]), 0.022, hex(0x3d3650), 0, 5)
   },
   things: {
     suitcase: { draw(m, _f, t, l, s) {
@@ -65,25 +80,13 @@ export const family: Part = {
     grandma: { draw(m, _f, _t, _l, s) {
       const under = ease(1 - Math.abs(s.x - 209) / 3.4)
       const f = stand(courseOf(s), ROOF.x, ROOF.up, ROOF.z, ROOF.yaw)
-      // Only the arm and feet change. Blend neighbouring poses in place, including the striped socks.
-      const wave = Math.sin(s.tick / 7)
-      const a = 1 + Math.min(0, Math.sign(wave))
-      const pose = (k: number, i: number) => poses[k][i] ??= model(q => grandma(q, f, 0.29 + 0.35 * i, k))
-      const first = m.n
-      put(m, pose(0, a), pose(0, a + 1), Math.abs(wave))
-      if (under) {
-        const lo = pose(1, a), hi = pose(1, a + 1)
-        for (let i = 0; i < lo.length; i++) {
-          const up = lo[i] + Math.abs(wave) * (hi[i] - lo[i])
-          m.data[first + i] += under * (up - m.data[first + i])
-        }
-      }
+      grandma(m, f, { wave: 0.64 + 0.35 * Math.sin(s.tick / 7), lift: under, toss: 0 }, sees(s, 1))
     } },
     dog: { draw(m, _f, t, _l, s) {
       const f = stand(courseOf(s), 210.32, 0.76, t.z)
       const look = 1 - ease((s.x - 207) / 6)
-      toy(m, paws ??= model(driver), f)
-      toy(m, face ??= model(dogHead), at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look))
+      toy(m, steering ??= model(steers), f)
+      dog(m, f, look, sees(s, 2))
     } },
   },
 }
