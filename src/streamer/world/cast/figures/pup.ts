@@ -11,8 +11,12 @@ import { at } from '../paint'
 /** Loose wool: no two hands' breadths of it are equally thick. */
 export const fluff = (k: number, by: number) => ([x, y, z]: V3): number =>
   by * (Math.sin(x * 3.1 * k + 1.3 * Math.sin(z * 2.3 * k)) * Math.sin(y * 3.4 * k + 0.7) * Math.sin(z * 2.9 * k + 1.1 * Math.sin(y * 2.1 * k)) + 0.45 * Math.sin(x * 7.3 * k + 2) * Math.sin(y * 6.7 * k + z * 3.1 * k) * Math.sin(z * 7.9 * k))
-/** The same wool three times more, each time further out and thinner: loose ends stand off it. Only in the finest net, for that one throws no shadow. */
-export const loose = <B extends string, P extends string>(s: Skin<B, P>, out = 0.09): Skin<B, P>[] => [s, ...[0.22, 0.55, 1].map((k): Skin<B, P> => (
+/**
+ * The same wool a few times more, each time further out and thinner: loose ends stand off it. Only in the finest net, for that one throws no shadow. Each of them is drawn over
+ * all it covers: `FEW` for whatever can fill the picture.
+ */
+export const FEW = [0.3, 1] as const
+export const loose = <B extends string, P extends string>(s: Skin<B, P>, out = 0.09, skins: readonly number[] = [0.22, 0.55, 1]): Skin<B, P>[] => [s, ...skins.map((k): Skin<B, P> => (
   { ...s, aside: true, near: 2, cell: (s.cell ?? 1) * 1.9, band: () => k, rough: (p) => (s.rough?.(p) ?? 0) - out * k }))]
 /** How near the bulb is there: `far` metres away one hardly sees it. */
 export const bulb = (o: V3, far: number) => (p: V3): number => Math.exp(-(((p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 + (p[2] - o[2]) ** 2) / far ** 2))

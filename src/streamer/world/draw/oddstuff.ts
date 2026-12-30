@@ -2,7 +2,10 @@
 // of its long `if`, and works on what stands before it there: c the paint as light, n which way the skin looks, W where on it one is, marks_ what lies on it.
 // In a branch nothing asks how it changes from pixel to pixel (no `texture`, no `dFdx`): Windows would then work out every branch for every pixel. So the wool is read with
 // `strands`, which is told how fine, and what stands out of a skin is written down as `rise_`, in metres, before the `if` (ODD_RISES): what follows from it is worked out once.
+import { SHARP } from './eye'
+
 export const ODD_WAYS = `
+const float TEXELS=${SHARP.texels}.;
 vec3 scatter(vec3 p){ return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453); }
 /** Heaps as large as a fist, everywhere round and nowhere the same. */
 float heaped(vec3 p){
@@ -41,6 +44,12 @@ float broken(vec2 p){
 vec4 strands(vec3 q, vec3 d, float lod){
   vec3 a=d*d; a*=a; a/=max(a.x+a.y+a.z,1e-4);
   return textureLod(yarn,q.yz,lod)*a.x+textureLod(yarn,q.zx,lod)*a.y+textureLod(yarn,q.xy,lod)*a.z;
+}
+/** The sun on wool, which has four skins one over the other: it blurs whatever falls on it, so near by four looks do instead of the twenty-eight of a soft shadow. */
+float woolsun(vec3 p, vec3 n){
+  vec3 a=(sunNear*vec4(p,1.)).xyz;
+  if(max(max(abs(a.x),abs(a.y)),abs(a.z))>.9) return sunbeam(p,n);
+  return tap(nearShade,a*.5+.5-vec3(0.,0.,.0002),2.2/TEXELS);
 }
 float edge_; // metres to where the next piece of a broken pot begins
 `

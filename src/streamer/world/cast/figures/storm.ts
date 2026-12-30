@@ -1,6 +1,6 @@
 import { hex, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { figure, show, type Mien, type Skin } from '../craft/figure'
-import { bulb, fluff, loose, shaded } from './pup'
+import { bulb, FEW, fluff, loose, shaded } from './pup'
 
 // The large ones are of the same cotton wool as the small one, only that a whole roll of it went into each: the one that lies asleep over the desert, eight times as large, and
 // tufts of it for whatever comes off a storm. Its lips are a roll of pink wool, its eyes two buttons with lids; and in there burns the lamp that it ate, and shines through.
@@ -31,7 +31,7 @@ const HEAP = figure({
     stuff: 'cotton', paint: ['base', 'light', 'rim'], bone: 'body', soft: 0.09, worn: lamp, rough: fluff(1.15, 0.085), ...heaps,
     // Hollow, for whoever is swallowed.
     lumps: [...heaps.lumps, { at: m(-1, 0, 0), r: m(11.6, 11.6, 10.6), cut: true, soft: 0.05 }],
-  }, 0.13),
+  }, 0.13, FEW),
 })
 /** It breathes: `up` and `out` as many times as large. Its top comes a little later than its sides. */
 export const stormHeap = (s: Sink, f: Frame, [up, out]: readonly [number, number], top: Frame, lit: number): void => show(s, HEAP, {
@@ -49,8 +49,8 @@ const FACE = figure({
   id: 'stormface', cell: 0.105, reach: 3, paints,
   bones: { face: [0, 0, 0], cheekR: CHEEK, cheekL: left(CHEEK), muzzle: m(13, 7.9, 0), lip: m(16.7, 0, 0), nose: NOSE, browR: BROW, browL: left(BROW) },
   skins: [
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'cheekR', pair: true, lumps: [{ at: CHEEK, r: m(6.2, 5.4, 5.3) }, ...CAVE] }, 0.1),
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }, ...CAVE] }, 0.09),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'cheekR', pair: true, lumps: [{ at: CHEEK, r: m(6.2, 5.4, 5.3) }, ...CAVE] }, 0.1, FEW),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }, ...CAVE] }, 0.09, FEW),
     { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, near: 1, sheet: { at: m(16.35, 5.7, 10.2), out: [0.97, 0.05, 0.12], outline: Array.from({ length: 16 }, (_, i) => [0.18 * Math.cos((i / 16) * 6.283), 0.14 * Math.sin((i / 16) * 6.283)] as const), thick: 0.05, bulge: 0.05 } },
     // Lips: a soft roll round the cave, and one below.
     // A roll holds together in the coarsest net as well, which lumps as thin as that do not; its loose ends are lumps.
@@ -58,10 +58,10 @@ const FACE = figure({
     { ...wool, paint: 'blush', bone: 'lip', worn: 0.1, line: { path: (t) => m(16.9, 0, 4.7 - 9.4 * t), r: (t) => (0.35 + 0.35 * Math.sin(Math.PI * t)) / EIGHT, steps: 12, sides: 12 } },
     ...loose<Face, keyof typeof paints>({
       ...wool, paint: 'blush', bone: 'lip', soft: 0.05, cell: 0.75, worn: 0.1, lumps: Array.from({ length: 14 }, (_, i) => ({ at: lip(i / 14), to: lip((i + 1) / 14), r: thick(i / 14), thin: thick((i + 1) / 14) })),
-    }, 0.045).slice(1),
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), cell: 0.5, lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
+    }, 0.045, FEW).slice(1),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), cell: 0.5, lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05, FEW),
     { stuff: 'dark', paint: 'deep', bone: 'nose', pair: true, bead: { at: m(19.12, 8.7, 1), r: m(0.48, 0.55, 0.34), out: [0.95, -0.1, 0.33] } },
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), cell: 0.7, lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), cell: 0.7, lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05, FEW),
   ],
 })
 /** One eye of it, for each has its own mind. x out of it; the right one is `R`. Shut it is one long line that hangs down, with three lashes. */
@@ -105,7 +105,7 @@ export const stormThroat = (s: Sink, f: Frame, wide: number, lit: number): void 
 export const stormMask = (s: Sink, bones: Record<Face, Frame>, lit: number): void => show(s, FACE, bones, { lit, seed: 2 })
 
 /** A tuft that has come off: a ball, `f` as large as half of it is. Which one of many it is turns it round and pulls it about otherwise. */
-const TUFT = figure({ id: 'tuft', cell: 0.17, reach: 1.35, bones: { ball: none }, paints: { wool: BASE }, skins: loose<'ball', 'wool'>({ stuff: 'cotton', paint: 'wool', worn: bulb(none, 1), rough: fluff(1.9, 0.11), lumps: [{ at: none, r: 0.95 }] }, 0.15) })
+const TUFT = figure({ id: 'tuft', cell: 0.17, reach: 1.35, bones: { ball: none }, paints: { wool: BASE }, skins: loose<'ball', 'wool'>({ stuff: 'cotton', paint: 'wool', worn: bulb(none, 1), rough: fluff(1.9, 0.11), lumps: [{ at: none, r: 0.95 }] }, 0.15, FEW) })
 export const tuft = (s: Sink, f: Frame, r: V3 | number, c: RGB, seed = 0, lit = 0): void => {
   const [x, y, z] = typeof r === 'number' ? [r, r, r] : r
   show(s, TUFT, { ball: { o: f.o, x: mul(f.x, x), y: mul(f.y, y), z: mul(f.z, z) } }, { paints: [c], seed, lit })

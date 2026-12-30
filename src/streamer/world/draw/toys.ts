@@ -339,7 +339,7 @@ ${ODD_RISES}  if(K==Rubber){
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
   // The sun gets into wool before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
-  float sun=sunbeam(K==Cotton?P+n*.12*length(wide_)/max(length(dQx),1e-6):P,n);
+  float sun=K==Cotton?woolsun(P+n*.12*length(wide_)/max(length(dQx),1e-6),n):sunbeam(P,n);
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);

@@ -1,6 +1,6 @@
 import { dice, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { figure, show, type Mien, type Skin } from '../craft/figure'
-import { bulb, fluff, loose, shaded } from './pup'
+import { bulb, FEW, fluff, loose, shaded } from './pup'
 
 // The storm that eats the road: a wall of the same cotton wool, 90 m high, bank beside bank, and in its middle a face that is cross. One metre of the figures is ten of it.
 
@@ -14,7 +14,7 @@ const heap = (bone: Bone, paint: Paint, at: V3, r: V3, k: number): Skin<Bone, Pa
   lumps: [{ at, r: [r[0] * 0.86, r[1] * 0.88, r[2] * 0.86] }, ...Array.from({ length: 9 }, (_, i) => {
     const a = i * 2.4 + k, y = 0.92 - (i / 8) * 1.25, w = Math.sqrt(Math.max(0, 1 - y * y)) * 0.68, q = 0.36 + 0.1 * dice(i + k * 11)
     return { at: [r[0] * w * Math.cos(a), r[1] * y * 0.66, r[2] * w * Math.sin(a)] as const, r: [r[0] * q * 1.1, r[1] * q, r[2] * q * 1.1] as const }
-  })] }, 0.34)
+  })] }, 0.34, FEW)
 /** Four heaps, each round its own joint: whoever draws it says how large each is. */
 const BANK = figure({
   id: 'bank', cell: 0.44, reach: 9, bones: { low: none, high: none, mid: none, fore: none }, paints: { shade: 0x3d3880, tint: 0x6257ac },
@@ -40,9 +40,9 @@ const FACE = figure({
         { lump: { at: m(0, 26, 0), r: m(14.9, 26, 39) }, shade: 0 }, ...[1, -1].flatMap((k) => [{ lump: { at: m(1, 21, 30 * k), r: m(12, 17, 14) }, shade: 0 as const }, { lump: { at: m(-2, 42, 18 * k), r: m(13.7, 20, 18) }, shade: 0 as const }]),
         { lump: { at: m(15.4, 24.6, 0), r: m(3.8, 3.1, 4.8), soft: 0.06 }, shade: 1 },
       ]),
-    }, 0.17),
+    }, 0.17, FEW),
     { stuff: 'eye', paint: 'tint', bone: 'face', pair: true, bead: { at: EYE, r: [0.71, 0.74, 0.32], out: [0.985, 0, 0.12] } },
-    ...loose<Part, Colour>({ stuff: 'cotton', paint: 'ink', bone: 'browR', pair: true, aside: true, soft: 0.1, cell: 0.7, rough: fluff(2.4, 0.03), lumps: [{ at: [BROW[0], BROW[1] - 0.1, BROW[2] - 0.7], to: [BROW[0] - 0.12, BROW[1] + 0.1, BROW[2] + 0.75], r: 0.17, thin: 0.21 }] }, 0.05),
+    ...loose<Part, Colour>({ stuff: 'cotton', paint: 'ink', bone: 'browR', pair: true, aside: true, soft: 0.1, cell: 0.7, rough: fluff(2.4, 0.03), lumps: [{ at: [BROW[0], BROW[1] - 0.1, BROW[2] - 0.7], to: [BROW[0] - 0.12, BROW[1] + 0.1, BROW[2] + 0.75], r: 0.17, thin: 0.21 }] }, 0.05, FEW),
     // Its mouth has a lip of felt, sewn on, and in it is nothing but a tongue and two teeth.
     { stuff: 'felt', paint: 'thunder', bone: 'mouth', aside: true, seam: (p) => Math.hypot((p[1] - MOUTH[1]) / 0.87, p[2] / 2.04) - 1.0, line: { path: (t) => { const a = t * Math.PI * 2; return [MOUTH[0] + 0.24, MOUTH[1] + 0.86 * Math.sin(a), 2.03 * Math.cos(a)] }, r: 0.13, steps: 48, sides: 10, closed: true } },
     { stuff: 'dark', paint: 'ink', bone: 'mouth', aside: true, bead: { at: [MOUTH[0] + 0.02, MOUTH[1], 0], r: [1.98, 0.82, 0.34], out: [1, 0, 0] } },
