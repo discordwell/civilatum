@@ -71,7 +71,7 @@ function sitting(cat: Cat, c: CatMe, waves: readonly Wave[], s: State, out: Seen
   head(cat, f, o, turn, ears, minds > 0.5 ? rest(to, near) : [0, 0], wide(light), open, out)
   out.lines.push({ data: NO_CAT, at: add(seat.at, [0, HIGH[seat.pose], 0]) })
 }
-const HIGH: Record<PoseId, number> = { asleep: 5.5, sits: 12.4, steps: 11.2, peeks: 6 }
+const HIGH: Record<PoseId, number> = { asleep: 6.7, sits: 12.4, steps: 11.2, peeks: 6 }
 
 function arm(cat: Cat, f: Frame, paw: V3, out: Seen): void {
   const from = add(f.o, dirIn(f, SHOULDER)), wrist = add(add(paw, f.z, 0.6), [0, 0.12, 0]), to = sub(wrist, from), l = Math.hypot(...to)

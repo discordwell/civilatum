@@ -56,6 +56,8 @@ export const SCENES: readonly Scene[] = [
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },
   { id: 'town', at: 'trail', long: 6.4, keys: () => () => W },
+  // The last square in the black room: he stops on it.
+  { id: 'paw', at: [-30.5, 231, 180, 1601.5], long: 13, keys: () => (_s, _w, i) => ({ drive: i < 60 ? 1 : i < 90 ? -1 : 0 }) },
   { id: 'beach', at: 'coast.row', long: 16, keys: along('coast.along') },
 ]
 

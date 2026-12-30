@@ -84,6 +84,8 @@ export function greats(m: Lately, from: number, to: number): Great[] {
     // Each is found once, and a jump there is every minute.
     } else if (k.kind === 'hat') out.push({ what: 'hat', at: k.tick + LANDS, from: k.tick, to: k.tick + 70, worth: 5.6, name: k.what })
     // What the engine itself says with a high number one sees as a flight or a fall.
+    // Whoever is pushed off a table by a cat has been looked at by it for a while (places/under).
+    else if (k.kind === 'paw-off') out.push({ what: 'thing', at: k.tick, from: k.tick - 345, to: k.tick + 125, worth: 6, name: k.kind })
     else if (k.weight >= 3 && !/^(fall|thunk|jump|land|shot|up|splash|place|letter|caught|act|ring|edge|thrown|flew)$/.test(k.kind))
       out.push({ what: 'thing', at: k.tick, from: k.tick - 20, to: (m.moments.find((o) => o.kind === UNTIL[k.kind] && o.tick > k.tick && o.tick < k.tick + 5 * SEC)?.tick ?? k.tick) + 60, worth: k.weight === 5 || k.kind in UNTIL ? 4.2 : k.weight === 4 ? 3 : 1.6, name: k.kind })
   }

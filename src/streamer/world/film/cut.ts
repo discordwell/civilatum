@@ -116,6 +116,8 @@ function slots(g: Great, a: number, b: number): Slot[] {
         { a: at + s(1.5), b, wants: [['wide', 1.1], ['beside', 1], ['chase', 0.8]] },
       ]
     case 'thing':
+      // In the black room one sees it only from where he saw it.
+      if (g.name === 'paw-off') return [{ a, b, wants: [['own', 9]] }]
       // Rolled over, and as flat as paper on the road until he pops up again, 60 ticks before `to`: one stays with him. Once round with the ball he goes first, or it
       // leaves him lying at once (places/heap/ball.ts), and is up the sooner.
       if (g.name === 'flat') {

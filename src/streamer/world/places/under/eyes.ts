@@ -44,7 +44,7 @@ const paw: Lens = {
     }
     // It keeps its place: only when he goes does it go along a little.
     const him = p.touch ? add(p.from, p.way, 0.45 * Math.max(0, along(s, p.from, p.way))) : s.ride.at, near = soft((s.tick - p.since - 40) / 220)
-    return { at: out(him, 11.4 - 1.6 * near, 1, 4), aim: out(him, -3.4, -1.1, 2.7), up: [0, 1, 0], wide: 0.78, soft: 0 }
+    return { at: out(him, 9.6 - 1.4 * near, 0.7, 3.7), aim: out(him, -3.4, -1.3, 2.5), up: [0, 1, 0], wide: 0.78, soft: 0 }
   },
 }
 const along = (s: State, from: V3, way: V3): number => { const d = sub(s.ride.at, from); return d[0] * way[0] + d[2] * way[2] }

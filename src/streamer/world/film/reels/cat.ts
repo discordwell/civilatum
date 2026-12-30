@@ -26,21 +26,21 @@ export const cat: Directed = {
   },
   takes: [
     // The ring runs out, over the floor, up something, over a back, and is gone.
-    { run: 'bed', from: FIRST - 14, to: FIRST + 128, eye: (t, _k, shape) => (upright(shape) ? sharp(p(41, 5.2, 178.5), p(mix(34.5, 32.6, ease(t, 10, 90)), 3, 200), 0.98) : sharp(p(38.6, 4.8, 178.4), p(mix(34.6, 33.2, ease(t, 10, 90)), 2.7, 196), 0.74)) },
+    { run: 'bed', from: FIRST - 10, to: FIRST + 112, eye: (t, _k, shape) => (upright(shape) ? sharp(p(41, 5.2, 178.5), p(mix(34.5, 32.6, ease(t, 10, 90)), 3, 200), 0.98) : sharp(p(38.6, 4.8, 178.4), p(mix(34.6, 33.2, ease(t, 10, 90)), 2.7, 196), 0.74)) },
     // An ear has turned.
-    { run: 'bed', from: SECOND - 6, to: SECOND + 126, eye: (t, _k, shape) => {
+    { run: 'bed', from: SECOND - 4, to: SECOND + 112, eye: (t, _k, shape) => {
       const u = ease(t, 0, 130)
-      return upright(shape) ? sharp(p(mix(37.6, 36.6, u), mix(6, 5.6, u), mix(179.4, 182.4, u)), p(31.6, 2.6, 202), 0.86) : sharp(p(mix(35.9, 34.6, u), 4.4, mix(180.6, 183.4, u)), p(33.4, 2.7, 200), 0.62)
+      return upright(shape) ? sharp(p(mix(37.6, 36.6, u), mix(6, 5.6, u), mix(179.4, 182.4, u)), p(31.6, 2.6, 202), 0.86) : sharp(p(mix(35.6, 35, u), 4.4, mix(180.2, 181.8, u)), p(mix(33.8, 33.4, u), 2.9, 200), mix(0.64, 0.6, u))
     } },
     // It is somewhere else, and has never looked at him.
-    { run: 'ledge', from: NEAR - 22, to: NEAR + 78, eye: (_t, _k, shape) => (upright(shape) ? sharp(p(-12.6, 5.2, 234.8), p(-22.6, 4, 226.8), 0.86) : sharp(p(-11.4, 4.8, 233.6), p(-22.4, 3.9, 227), 0.68)) },
+    { run: 'ledge', from: NEAR - 18, to: NEAR + 70, eye: (_t, _k, shape) => (upright(shape) ? sharp(p(-12.6, 5.2, 234.8), p(-22.6, 4, 226.8), 0.86) : sharp(p(-11.4, 4.8, 233.6), p(-22.4, 3.9, 227), 0.68)) },
     // The last square. He has a hat, and is proud; and then both eyes come up over the edge.
-    { run: 'last', from: HAT + 50, to: OFF + 9, eye: (t, _k, shape) => {
+    { run: 'last', from: HAT + 58, to: OFF + 9, eye: (t, _k, shape) => {
       const u = ease(t, 0, 200), v = ease(t, 250, 380)
-      return upright(shape) ? sharp(p(mix(-22.4, -23.8, u), 5.2, mix(231.2, 233.4, v)), p(-37, 4.4, mix(229.7, 231.8, v)), 0.82) : sharp(p(mix(-22.6, -24, u), 5, mix(231.6, 233.8, v)), p(-37, 4, mix(229.9, 231.6, v)), 0.72)
+      return upright(shape) ? sharp(p(mix(-23.4, -24.6, u), 5.2, mix(230.6, 233, v)), p(-37, 4.2, mix(229.7, 231.8, v)), 0.8) : sharp(p(mix(-25.2, -26.4, u), 4.7, mix(231.2, 233.2, v)), p(-37, 3.9, mix(229.7, 231.3, v)), 0.7)
     } },
     // From below it looks after him, and is smaller and smaller.
-    { run: 'last', from: OFF + 9, to: SKY - 3, eye: (t, k, shape) => {
+    { run: 'last', from: OFF + 9, to: SKY - 24, eye: (t, k, shape) => {
       const y = him(k, t, 1)[1] - DEEP, wide = upright(shape)
       return sharp(p(wide ? -35.2 : -34.8, Math.min(-3.9, y - 5.4 * ease(t, 0, 54)), wide ? 243.6 : 243), p(mix(-34.4, -34.2, ease(t, 0, 90)), mix(y, 3.6, 0.56 - 0.26 * ease(t, 0, 100)), 236), wide ? 1.12 : 0.98)
     } },
