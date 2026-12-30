@@ -17,6 +17,7 @@ import { title } from './letters'
 import { HOUSES_AT, LANE, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
 import { roundTown, TALL, tallFalls } from './round'
 import { scenery } from './scenery'
+import { scraps } from './scraps'
 import { SHARK, sharkActor } from './shark'
 import { arrow } from './tidy'
 import { todo } from './todo'
@@ -33,6 +34,7 @@ export const plate: Place = {
     floor(site)
     yield
     marks(site)
+    site.draw(scraps, { seen: 64, flat: true })
     loners(site)
     desk(site)
     yield

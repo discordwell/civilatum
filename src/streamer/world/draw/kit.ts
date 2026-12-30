@@ -14,6 +14,7 @@ import { lens } from './lens'
 import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
+import { reliefs } from './relief'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { puffs } from './puffs'
@@ -145,8 +146,8 @@ export function mapped(gl: GL, w: World) {
   }
 }
 
-/** The slot at which a shadow is read as metres. */
-export const METRES = 11
+/** The slots at which a shadow is read as metres, and what things are made of. */
+export const METRES = 11, RELIEF = 14
 
 export function kit(gl: GL) {
   const styles = new Map<string, Programs>()
@@ -166,8 +167,8 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.bindSampler(METRES, plain)
-  const drawing = marks(gl)
-  let tiles: WebGLTexture | null = null
+  const drawing = marks(gl), baking = reliefs(gl)
+  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
     skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
@@ -190,7 +191,13 @@ export function kit(gl: GL) {
         if (next.done) tiles = next.value
         else yield
       }
+      while (!relief) {
+        const next = baking.next()
+        if (next.done) relief = next.value
+        else yield
+      }
     },
+    relief: () => relief,
     tiles() {
       for (const _ of this.load());
       return tiles
@@ -206,6 +213,7 @@ export function kit(gl: GL) {
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
+      gl.deleteTexture(relief)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
       for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()

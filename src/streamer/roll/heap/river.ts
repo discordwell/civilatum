@@ -42,8 +42,8 @@ export function river(m: Sink, c: Course) {
   })
   for (let i = 1; i < banks.length; i++) {
     const a = banks[i - 1], b = banks[i]
-    face(m, a.wet, a.brim, b.brim, b.wet, sand)
-    face(m, a.brim, a.top, b.top, b.brim, sand)
+    face(m, a.wet, a.brim, b.brim, b.wet, sand, STUFF.sand)
+    face(m, a.brim, a.top, b.top, b.brim, sand, STUFF.sand)
     // Layers of earth, each a step further in.
     face(m, a.top, a.seam, b.seam, b.top, earth[0])
     face(m, a.seam, a.foot, b.foot, b.seam, earth[1])
@@ -69,5 +69,6 @@ function falls(m: Sink, c: Course, at: (x: number, z: number, h?: number) => V3,
   }
   // Two stones hold the ends of the banks.
   for (const z of [from - 0.1, to + 0.15])
-    puff(m, turned(at(LIP - 0.1, z, -0.2), c.shape.bearing(LIP), 0.2), [0.66, 0.66, 0.58], hex(0xa9a4b4), 8)
+    puff(m, turned(at(LIP - 0.1, z, -0.2), c.shape.bearing(LIP), 0.2),
+      [0.66, 0.66, 0.58], hex(0xa9a4b4), 8, STUFF.stone)
 }

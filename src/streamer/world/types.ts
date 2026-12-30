@@ -27,7 +27,7 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
-/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones; from 50 on it keeps its colour where
+/** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
@@ -36,7 +36,7 @@ export const STUFF = {
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
   /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
-  wire: 43,
+  wire: 5,
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
@@ -45,6 +45,10 @@ export const STUFF = {
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
    * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
   nothing: 37, cutting: 38, arrow: 39,
+  /** Packing tape, a manila folder, crumpled paper, the rim of a sheet of card. */
+  tape: 43, folder: 44, crumple: 45, edge: 46,
+  /** The broad face of a torn sheet, even when cut into narrow triangles; and the stroke of a marker pen, which keeps in the blue of its paint how far across the stroke one is. */
+  liner: 47, marker: 48, rubber: 49,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */

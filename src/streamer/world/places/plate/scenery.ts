@@ -17,8 +17,8 @@ function tree(s: Sink, f: Frame, text: string): void {
   const trunk: P2[] = [[-0.42, 0], [0.42, 0], [0.36, 1.9], [-0.36, 1.9]]
   for (const turn of [0, Math.PI / 2]) {
     const g = turned(f.o, Math.atan2(-f.x[2], f.x[0]) + turn)
-    cutout(s, g, trunk, { thick: 0.2, front: hex(0xa8683d), edge: torn, stuff: STUFF.card, side: STUFF.card })
-    cutout(s, g, crown, { thick: 0.2, front: leaf, back: mul(leaf, 0.92), edge: torn, stuff: STUFF.card, side: STUFF.card })
+    cutout(s, g, trunk, { thick: 0.2, front: hex(0xa8683d), edge: torn, stuff: STUFF.liner, side: STUFF.card })
+    cutout(s, g, crown, { thick: 0.2, front: leaf, back: mul(leaf, 0.92), edge: torn, stuff: STUFF.liner, side: STUFF.card })
     for (const back of [false, true]) word(s, page(g, [back ? -0.11 : 0.11, 2.6, 0], back), text, text.length > 5 ? 0.62 : 0.95, undefined, 3.1)
   }
 }
@@ -30,7 +30,7 @@ function giant(s: Sink, f: Frame, long: number, high: number, wide: number, c: R
   const m = Math.max(1, Math.round(wide / 3))
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
     const at = (u: number, v: number): V3 => [f.o[0] + f.x[0] * u + f.z[0] * v, f.o[1] + high, f.o[2] + f.x[2] * u + f.z[2] * v]
-    lathe(s, turned(at(((i + 0.5) / n - 0.5) * long, ((j + 0.5) / m - 0.5) * wide), 0), [[0, 0.95], [0.55, 0.95], [0.66, 0.84]], c, 14, STUFF.gloss, 'top')
+    lathe(s, turned(at(((i + 0.5) / n - 0.5) * long, ((j + 0.5) / m - 0.5) * wide), 0), [[0, 0.95], [0.55, 0.95], [0.66, 0.84]], c, 16, STUFF.gloss, 'top')
   }
 }
 

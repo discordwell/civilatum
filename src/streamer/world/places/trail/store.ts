@@ -2,7 +2,7 @@ import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatc
 import { gold, ink, lathe, line } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { beginFall, say } from '../../ride'
-import type { Actor, Body, Site, State } from '../../types'
+import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { at, into, part, put } from './bake'
 import { drawPeg, newPeg, type One } from './crowd'
 import { dust } from './hotel'
@@ -159,7 +159,7 @@ export function store(site: Site, where: Where, along: number): void {
   site.actor(actor)
 }
 const bell = (s: Sink): void => {
-  line(s, WORLD, [0, 0, 0], [0, 0.55, 0], 0.03, ink, 4)
-  lathe(s, at(WORLD, [0, -0.38, 0]), [[0, 0.34], [0.08, 0.27], [0.3, 0.2], [0.42, 0.05]], gold, 10, 1)
-  lathe(s, at(WORLD, [0, -0.46, 0]), [[0, 0.08], [0.1, 0.08]], ink, 6)
+  line(s, WORLD, [0, 0, 0], [0, 0.55, 0], 0.03, ink, 4, STUFF.metal)
+  lathe(s, at(WORLD, [0, -0.38, 0]), [[0, 0.34], [0.08, 0.27], [0.3, 0.2], [0.42, 0.05]], gold, 10, STUFF.metal)
+  lathe(s, at(WORLD, [0, -0.46, 0]), [[0, 0.08], [0.1, 0.08]], ink, 6, STUFF.metal)
 }

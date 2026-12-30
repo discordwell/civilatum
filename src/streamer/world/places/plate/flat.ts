@@ -1,7 +1,7 @@
-import { add, mul, Sink, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, mul, type Sink, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Actor, Body, State, World } from '../../types'
 import { say } from '../../ride/moments'
-import { THICK } from './card'
+import { flatPart, THICK } from './card'
 
 // A flat: an upright sheet of cardboard, hinged at its foot. It falls over, "fwap", lies there, and can be put up again. A house, a
 // wall, a sign, the front of TALL HOUSE. Nobody ever bumps his nose on one: from a certain speed on it goes over before he is there,
@@ -130,11 +130,11 @@ export function flat(d: FlatDef): Actor<Flat> {
       }
     },
     draw(me, sink, s) {
-      if (!part) d.draw(part = new Sink())
+      if (!part) part = flatPart(d.draw)
       const f = frameOf(d, me.a)
       stamp(sink, part, f)
       if (!d.leaf || !d.door) return
-      if (!leaf) d.leaf(leaf = new Sink())
+      if (!leaf) leaf = flatPart(d.leaf)
       const u = Math.min(1, (s.tick - me.since) / SHUTS)
       const o = OPEN * (me.is === 2 ? 1 - u * u : me.is === 3 ? u : 1)
       const hinge = add(f.o, f.z, d.door.wide / 2 - (d.door.across ?? 0))

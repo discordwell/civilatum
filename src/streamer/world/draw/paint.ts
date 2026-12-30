@@ -6,7 +6,7 @@ import type { Piece } from './cuts'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
-import { kit, mapped, METRES, TINY, type Kit, type Programs } from './kit'
+import { kit, mapped, METRES, RELIEF, TINY, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
@@ -125,6 +125,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     bindTexture(gl, 2, k.wide.depth)
     bindTexture(gl, 3, k.moving.depth)
     for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) gl.uniform1i(p.at(name), i)
+    if (p.at('relief')) {
+      bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
+      gl.uniform1i(p.at('relief'), RELIEF)
+    }
     if (p.at('nearDeep')) {
       bindTexture(gl, METRES, k.sharp.depth)
       gl.uniform1i(p.at('nearDeep'), METRES)

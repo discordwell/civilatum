@@ -1,4 +1,5 @@
-import { add, cross, dot, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, dice, dot, FLOATS, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { Distant } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
 import { mix, rise } from '../../land/noise'
 import { highAt, trackAt, TUNNEL } from './line'
@@ -60,20 +61,27 @@ function start(a: number, thick: number): number {
   return (-c * (WIDE + thick)) / (cosine - c * lean)
 }
 
-const AROUND = 44
-/** A skin of the cone from `a` to `b` metres along; `side` 1 is its outside, -1 its inside. */
-function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1, paint: (along: number, up: number) => RGB, stuff: number, part: readonly [number, number] = [0, 1]) {
-  const lean = (WIDE - THIN) / LONG
-  s.room(AROUND * 6)
-  for (let i = 0; i < AROUND; i++) {
-    const [p, q] = [part[0] + ((part[1] - part[0]) * i) / AROUND, part[0] + ((part[1] - part[0]) * (i + 1)) / AROUND].map((u) => (u - 0.5) * Math.PI * 2)
-    const at = (along: number, w: number) => {
-      const n = unit(add(add(mul(GIANT.y, Math.cos(w)), z, Math.sin(w)), x, lean))
+const lean = (WIDE - THIN) / LONG
+const radial = (a: number) => add(mul(GIANT.y, Math.cos(a)), z, Math.sin(a))
+
+/** A strip of the cone. Both halves use the same sampling at the joint. */
+function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1,
+  paint: (along: number, up: number) => RGB, stuff: number, around = 44, end = thick) {
+  s.room(around * 6)
+  for (let i = 0; i < around; i++) {
+    const p = (i / around - 0.5) * Math.PI * 2, q = ((i + 1) / around - 0.5) * Math.PI * 2
+    const at = (u: number, w: number) => {
+      const n = unit(add(radial(w), x, lean + (thick - end) / (b - a)))
       const c = paint((a + b) / 2, Math.cos(w))
-      s.corner(...point(along, radiusAt(along) + thick, w), ...mul(n, side), c, stuff)
+      const d = u === 0 ? start(w, thick) : u
+      s.corner(...point(d, radiusAt(d) + (u === b ? end : thick), w), ...mul(n, side), c, stuff)
     }
-    const from = (w: number) => (a === 0 ? start(w, thick) : a)
-    for (const [along, w] of [[from(p), p], [from(q), q], [b, q], [from(p), p], [b, q], [b, p]] as const) at(along, w)
+    at(a, p)
+    at(a, q)
+    at(b, q)
+    at(a, p)
+    at(b, q)
+    at(b, p)
   }
 }
 
@@ -83,33 +91,33 @@ const STRIPES = [[13, 20.5], [27, 33]] as const
 export const RUBBER = 0.45
 
 /** The first 20 m of it, which never move; what follows is tip.ts. */
-export function giantOutside(s: Sink, end: number): void {
+export function giantOutside(s: Sink, end: number, around = 44): void {
   const cuts = [0, 6.5, 13, 16.7, 20.5, 27, 33, LONG].filter((v) => v < end).concat(end)
   for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]]
     const white = STRIPES.some(([p, q]) => a >= p && b <= q)
-    skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss)
+    skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss, around)
   }
 }
 
 /** Inside it is warm: the light comes through the rubber, most of all from above. */
 export function warm(along: number, high: number, ring: boolean): RGB {
-  const light = mix(0.6, 1, rise(-0.9, 0.9, high)) * mix(0.94, 1.02, along / LONG)
-  return ring ? mul([1, 0.9, 0.72], light) : mul([1, 0.42, 0.12], light)
+  const light = mix(0.49, 0.95, rise(-0.88, 0.9, high)) * mix(0.94, 1.02, along / LONG)
+  return ring ? mul([1, 0.87, 0.73], light) : mul([1, 0.385, 0.155], light)
 }
 /** A white ring every six metres. */
-export function giantInside(s: Sink, end: number): void {
+export function giantInside(s: Sink, end: number, around = 44): void {
   for (let a = 0; a < end - 0.01; ) {
     const ring = a % 6 < 0.01 && a > 1
     const b = Math.min(end, ring ? a + 1.4 : a - (a % 6) + 6)
-    skin(s, a, b, 0, -1, (along, high) => warm(along, high, ring), STUFF.glow)
+    skin(s, a, b, 0, -1, (along, high) => warm(along, high, ring), STUFF.glow, around)
     a = b
   }
 }
 
 /** Its black foot: a square plate with a round hole, upright at the mouth. */
 export const FOOT = { half: 12.1, thick: 1.6 } as const
-export function giantFoot(s: Sink): void {
+export function giantFoot(s: Sink, n = 48): void {
   const [h, t] = [FOOT.half, FOOT.thick]
   // Upright, not square to the cone: it stands on the hill.
   const f: Frame = { o: mouth, x: unit([x[0], 0, x[2]]), y: [0, 1, 0], z }
@@ -120,7 +128,6 @@ export function giantFoot(s: Sink): void {
     const k = h / Math.max(Math.abs(c), Math.abs(d))
     return add(add(add(f.o, f.x, along), f.y, c * k), z, d * k)
   }
-  const n = 48
   for (let i = 0; i < n; i++) {
     const [a, b] = [(i / n) * Math.PI * 2 + Math.PI / 4, ((i + 1) / n) * Math.PI * 2 + Math.PI / 4]
     for (const [along, side] of [[-t, -1], [0, 1]] as const)
@@ -128,6 +135,71 @@ export function giantFoot(s: Sink): void {
     const mid = (a + b) / 2
     const edge = Math.abs(Math.cos(mid)) > Math.abs(Math.sin(mid)) ? mul(f.y, Math.sign(Math.cos(mid))) : mul(z, Math.sign(Math.sin(mid)))
     s.quad(p(-t, a, null), p(-t, b, null), p(0, b, null), p(0, a, null), edge, BLACK, STUFF.gloss)
-    s.quad(p(-t, a, WIDE), p(-t, b, WIDE), p(0, b, WIDE), p(0, a, WIDE), mul(add(mul(f.y, Math.cos(mid)), z, Math.sin(mid)), -1), [0.2, 0.2, 0.28], STUFF.matt)
+    s.quad(p(-t, a, WIDE), p(-t, b, WIDE), p(0, b, WIDE), p(0, a, WIDE), mul(add(mul(f.y, Math.cos(mid)), z, Math.sin(mid)), -1), [0.2, 0.2, 0.28], STUFF.rubber)
   }
+}
+
+/** The ridge of the two halves of the mould, beads beside the white bands and streaks of rubber. */
+function mould(s: Sink, from: number, to: number, around: number) {
+  for (let a = 6; a < to; a += 6) {
+    if (a < from) continue
+    for (const edge of [a, a + 1.4]) {
+      const lip = (u: number, h: number) => mul(warm(u, h, true), 0.86)
+      skin(s, edge - 0.115, edge, 0, -1, lip, STUFF.glow, around, -0.08)
+      skin(s, edge, edge + 0.09, -0.08, -1, () => CREAM, STUFF.gloss, around, 0)
+    }
+  }
+  for (const side of [-1, 1]) {
+    const seam = side * 1.22
+    for (let a = Math.max(0.4, from); a < to; a += 0.8) {
+      const b = Math.min(to, a + 0.8)
+      const p = (d: number, k: number) => point(d, radiusAt(d) - (k ? 0.014 : 0.068), seam + k * 0.009)
+      const n = mul(radial(seam), -1)
+      s.quad(p(a, -1), p(b, -1), p(b, 0), p(a, 0), n, [1, 0.63, 0.37], STUFF.glow)
+      s.quad(p(a, 0), p(b, 0), p(b, 1), p(a, 1), n, [0.74, 0.33, 0.15], STUFF.gloss)
+    }
+    for (let i = 0; i < 20; i++) {
+      const seed = 14 * i + side * 93
+      const d = Math.max(2, from) + dice(seed) * (to - Math.max(2, from) - 3.7)
+      const angle = side * (1.7 + dice(seed + 1) * 0.6)
+      const n = mul(radial(angle), -1)
+      for (let j = 0; j < 3; j++) {
+        const u = d + dice(seed + j + 2) * 0.74, long = 0.28 + dice(seed + j + 5) * 2.47
+        const v = angle + j * 0.014
+        const p = (k: number, w: number) => point(u + long * k, radiusAt(u + long * k) - 0.025,
+          v + (w + k * (dice(seed + 9) - 0.5)) / radiusAt(d))
+        const c = mul(warm(d, Math.cos(v), d % 6 < 1.4), j === 1 ? 0.56 : 0.75)
+        s.quad(p(0, 0), p(0.15, -0.038), p(1, 0), p(0.4, 0.023), n, c, STUFF.glow)
+      }
+    }
+  }
+}
+
+export function mouthpiece(s: Sink, end: number) {
+  const far = s instanceof Distant, n = far ? 44 : 80
+  giantFoot(s, far ? 48 : 80)
+  giantOutside(s, end, n)
+  giantInside(s, end, n)
+  if (!far) mould(s, 0, end, n)
+  // A prop takes coordinates relative to its foot.
+  for (let i = 0; i < s.n; i += FLOATS) for (let k = 0; k < 3; k++) s.data[i + k] -= mouth[k]
+}
+
+/** The flexible half in its resting shape. The sole overlap is a hand's width under the rigid mouth. */
+export function sleeve(s: Sink, from: number, far: boolean) {
+  const around = far ? 22 : 80, step = far ? 1.6 : 0.8
+  const cuts = [from - 0.12, 27, 33, LONG]
+  for (let d = from; d < LONG - 0.01; d += step) cuts.push(d)
+  for (let edge = 24; edge < LONG; edge += 6) cuts.push(edge, edge + 1.4)
+  cuts.sort((a, b) => a - b)
+  for (let i = 1; i < cuts.length; i++) {
+    const a = cuts[i - 1], b = cuts[i], mid = (a + b) / 2
+    if (b - a < 0.01) continue
+    skin(s, a, b, RUBBER, 1, () => mid > 27 && mid < 33 ? CREAM : ORANGE, STUFF.gloss, around)
+    skin(s, a, b, 0, -1, (d, h) => warm(d, h, d % 6 < 1.4), STUFF.glow, around)
+  }
+  if (!far) mould(s, from, LONG, around)
+  const edge = (i: number, t: number) => point(LONG, THIN + t, i / around * Math.PI * 2)
+  for (let i = 0; i < around; i++)
+    s.quad(edge(i, 0), edge(i, RUBBER), edge(i + 1, RUBBER), edge(i + 1, 0), x, [0.8, 0.27, 0.06], STUFF.gloss)
 }
