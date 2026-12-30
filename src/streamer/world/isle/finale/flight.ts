@@ -109,7 +109,10 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   hand(me, c, s, w, { ...d, at: f.at }, aims)
   if (!me.own) return
   me.calls = squeak ? me.calls + 1 : 0
-  if (me.calls === CALLS && !me.has) lands(me, c, s, w)
+  if (me.calls === CALLS && !me.has) {
+    me.knows = true
+    lands(me, c, s, w)
+  }
 }
 
 // ---- off it
@@ -156,12 +159,23 @@ const free = (s: State, w: World): boolean => !s.held && !s.rail && !s.inside &&
 
 export function stepCalls(me: Finale, c: Cursor, s: State, w: World): void {
   me.calls = s.input.squeak && !s.fall ? me.calls + 1 : 0
-  if (me.calls !== CALLS || !free(s, w)) return
+  if (me.calls === CALLS && free(s, w)) {
+    me.knows = true
+    return lays(me, c, s, w, true)
+  }
+  // Nobody would know of it: the first time it comes by itself, where there is room, and lies down before him.
+  const r = s.ride as Wheel
+  if (me.shown || s.tick % 30 || s.tick - me.tick < 60 * FIRST || !free(s, w) || s.fall || r.air || r.wet || r.v < 2 || ['heap', 'plate'].includes(s.place ?? '') || busy(c)) return
+  if (![0, 5, 10, 15].every((a) => Math.abs((w.solid.under(r.at[0] + Math.cos(r.yaw) * a, r.at[1] + 3, r.at[2] - Math.sin(r.yaw) * a)?.y ?? -99) - r.at[1]) < 1.2)) return
+  me.shown = true
   lays(me, c, s, w, true)
 }
+/** Seconds until it comes by itself; and whether it has something else to do (isle/cursor). */
+const FIRST = 7
+const busy = (c: Cursor): boolean => !!(c.here || c.chase || c.play || c.glass || c.boxes.length)
 /** It lies down before him, its tail to him. */
 function lays(me: Finale, c: Cursor, s: State, w: World, comes: boolean): void {
-  const { at, yaw } = s.ride, o: V3 = [at[0] + Math.cos(yaw) * FORE, at[1], at[2] - Math.sin(yaw) * FORE]
+  const { at, yaw, v } = s.ride, fore = FORE + Math.max(0, v) * (COMES + 0.2), o: V3 = [at[0] + Math.cos(yaw) * fore, at[1], at[2] - Math.sin(yaw) * fore]
   const y = Math.max(0, ...[0, -6, 6].map((a) => w.solid.under(o[0] + Math.cos(yaw) * a, at[1] + 5, o[2] - Math.sin(yaw) * a)?.y ?? 0))
   me.fly = { at: [o[0], y + 0.38 * SIZE, o[2]], yaw, v: 0, vy: 0 }
   me.off = false

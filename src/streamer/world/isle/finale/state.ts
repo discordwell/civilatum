@@ -83,6 +83,9 @@ export interface Finale {
   /** The pointer is his; how long he has squeaked for it; and he has come off it, and has to go away from it once before he can get on again. */
   own: boolean
   calls: number
+  /** It has come by itself once, so that he knows of it; and he has called it himself. */
+  shown: boolean
+  knows: boolean
   off: boolean
   /** The tick at which he has clicked the button on the top of everything twice; the game goes on from there. */
   done: number
@@ -91,7 +94,7 @@ export interface Finale {
 }
 export const begins = (): Finale => ({
   phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, left: 0, tug: 0, hats: [], kept: 0,
-  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, off: false, done: 0, clicks: 0,
+  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, shown: false, knows: false, off: false, done: 0, clicks: 0,
 })
 export const finaleOf = (s: State): Finale | undefined => s.cast[FINALE] as Finale | undefined
 /** On to the next of it. */

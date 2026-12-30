@@ -38,6 +38,9 @@ function opening(me: Finale, c: Cursor, s: State): void {
     press(c, s)
     say(s, 'lastWindow', 4, at(0, 0, 0), 1)
   }
+  // He looks up at it, until he goes.
+  if (cue(OPENS.clicks + 0.25) && !s.act) s.act = { kind: 'lookUp', tick: s.tick }
+  if (s.act?.kind === 'lookUp' && (s.input.drive || s.input.lean || s.fall || t > OPENS.empty + 1.5)) s.act = null
   if (cue(OPENS.corner)) go(c, s, at(...CORNER, 4), 0, 0.3)
   if (cue(OPENS.takes)) press(c, s, true)
   if (t > OPENS.takes && t < OPENS.straight) {
