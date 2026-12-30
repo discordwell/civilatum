@@ -1,0 +1,288 @@
+// The sculptor's hands: lumps of clay that melt into one skin, soft limbs, wire and thread. Numbers in, corners out, no graphics card:
+// a figure is made once while the page loads (draw/troupe.ts), or in Node.
+import { add, cross, dot, len, mul, sub, turned, unit, type V3 } from '../../../deadwatch/ending/mesh'
+
+/** One lump. It melts into those before it. */
+export interface Lump<B extends string = string> {
+  at: V3
+  /** Half its length, height and width; one number for a ball. */
+  r: number | V3
+  /** How it lies: yaw, pitch and roll, as `turned` takes them. */
+  turn?: readonly [yaw: number, pitch?: number, roll?: number]
+  /** A sausage from `at` to there, `r` thick at its beginning and `thin` at its end. */
+  to?: V3
+  thin?: number
+  /** A box with those sides and its corners rounded by so much. */
+  box?: number
+  /** How far it runs into the others, in metres; the skin's own when left out. */
+  soft?: number
+  /** Taken away instead of put on. */
+  cut?: boolean
+  bone?: B
+}
+
+/** Numbers to a corner: place 3, normal 3, how open it lies 1, bones 3, weights 2 (the third is what is left), stuff 1, paints 1, wrap 3, marks 4. */
+export const NUMBERS = 21
+export const AT = { place: 0, normal: 3, open: 6, bones: 7, weights: 10, stuff: 12, paints: 13, wrap: 14, marks: 17 } as const
+/** How open a corner of a limb is: nobody knows where it will be, so `fold` leaves it alone. */
+const LIMP = 0.96
+export interface Mesh { data: Float32Array; ix: Uint32Array }
+
+/** Everything made so far, corner by corner. */
+export class Heap {
+  data = new Float32Array(NUMBERS * 1024)
+  ix: number[] = []
+  n = 0
+  get next(): number { return this.n / NUMBERS }
+  corner(p: V3, n: V3, bones: readonly number[], weights: readonly number[], coat: Coat, wrap: V3, marks: readonly number[], open = 1): void {
+    if (this.n + NUMBERS > this.data.length) {
+      const more = new Float32Array(this.data.length * 2)
+      more.set(this.data)
+      this.data = more
+    }
+    const d = this.data
+    let i = this.n
+    this.n += NUMBERS
+    d[i++] = p[0]; d[i++] = p[1]; d[i++] = p[2]
+    d[i++] = n[0]; d[i++] = n[1]; d[i++] = n[2]
+    d[i++] = open
+    d[i++] = bones[0]!; d[i++] = bones[1] ?? bones[0]!; d[i++] = bones[2] ?? bones[0]!
+    d[i++] = weights[0]!; d[i++] = weights[1] ?? 0
+    d[i++] = coat.stuff; d[i++] = coat.paints
+    d[i++] = wrap[0]; d[i++] = wrap[1]; d[i++] = wrap[2]
+    d[i++] = marks[0]!; d[i++] = marks[1]!; d[i++] = marks[2]!; d[i++] = marks[3]!
+  }
+  /** A net of points, `wide` + 1 to a row, as triangles. */
+  net(first: number, wide: number, high: number, flip = false): void {
+    for (let i = 0; i < high; i++) for (let j = 0; j < wide; j++) {
+      const a = first + i * (wide + 1) + j, b = a + 1, c = a + wide + 1, d = c + 1
+      if (flip) this.ix.push(a, c, b, b, c, d)
+      else this.ix.push(a, b, c, b, d, c)
+    }
+  }
+}
+
+interface Made { kind: 0 | 1 | 2; o: V3; x: V3; y: V3; z: V3; r: V3; /** One over each of `r`. */ u: V3; thin: number; round: number; soft: number; cut: boolean; bone: number; ba: V3; bb: number; /** No point of it is farther from `o`. */ size: number }
+const EGG = 0, BOX = 1, SAUSAGE = 2
+const made = (l: Lump, soft: number, bone: number): Made => {
+  const f = turned(l.at, ...((l.turn ?? [0]) as [number]))
+  const r: V3 = typeof l.r === 'number' ? [l.r, l.r, l.r] : l.r, thin = l.thin ?? r[0]
+  const ba = l.to ? sub(l.to, l.at) : [0, 0, 0] as const
+  return { kind: l.to ? SAUSAGE : l.box === undefined ? EGG : BOX, o: l.at, x: f.x, y: f.y, z: f.z, r, u: [1 / r[0], 1 / r[1], 1 / r[2]], thin, round: Math.min(l.box ?? 0, ...r),
+    soft: l.soft ?? soft, cut: !!l.cut, bone, ba, bb: dot(ba, ba) || 1, size: l.to ? len(ba) + Math.max(r[0], thin) : l.box === undefined ? Math.max(...r) : len(r) }
+}
+/** Metres to a lump, less than nothing inside. An egg's are a little wrong far away, and right where its skin is. */
+function away(m: Made, px: number, py: number, pz: number): number {
+  const o = m.o, dx = px - o[0], dy = py - o[1], dz = pz - o[2]
+  if (m.kind === SAUSAGE) {
+    const b = m.ba
+    let t = (dx * b[0] + dy * b[1] + dz * b[2]) / m.bb
+    t = t < 0 ? 0 : t > 1 ? 1 : t
+    const x = dx - b[0] * t, y = dy - b[1] * t, z = dz - b[2] * t
+    return Math.sqrt(x * x + y * y + z * z) - (m.r[0] + (m.thin - m.r[0]) * t)
+  }
+  const fx = m.x, fy = m.y, fz = m.z
+  const x = dx * fx[0] + dy * fx[1] + dz * fx[2], y = dx * fy[0] + dy * fy[1] + dz * fy[2], z = dx * fz[0] + dy * fz[1] + dz * fz[2]
+  if (m.kind === BOX) {
+    const u = Math.abs(x) - m.r[0] + m.round, v = Math.abs(y) - m.r[1] + m.round, w = Math.abs(z) - m.r[2] + m.round
+    const a = u > 0 ? u : 0, b = v > 0 ? v : 0, c = w > 0 ? w : 0
+    return Math.sqrt(a * a + b * b + c * c) + Math.min(Math.max(u, v, w), 0) - m.round
+  }
+  const q = m.u, a = x * q[0], b = y * q[1], c = z * q[2], e = a * q[0], f = b * q[1], g = c * q[2]
+  const k = Math.sqrt(a * a + b * b + c * c), l = Math.sqrt(e * e + f * f + g * g)
+  return l < 1e-9 ? -Math.min(m.r[0], m.r[1], m.r[2]) : (k * (k - 1)) / l
+}
+
+/** Lumps as one shape: how far a point is from its skin. */
+export class Shape {
+  readonly lumps: readonly Made[]
+  constructor(lumps: readonly Lump[], soft: number, boneOf: (name?: string) => number, private readonly rough?: (p: V3) => number) {
+    this.lumps = lumps.map((l) => made(l, soft, boneOf(l.bone)))
+  }
+  at(x: number, y: number, z: number): number {
+    let d = Infinity
+    for (const m of this.lumps) {
+      const e = away(m, x, y, z)
+      if (d === Infinity) { d = e; continue }
+      const k = m.soft, h = k - Math.abs(m.cut ? d + e : d - e), by = h > 0 ? (h * h * 0.25) / k : 0
+      d = m.cut ? Math.max(d, -e) + by : Math.min(d, e) - by
+    }
+    return this.rough ? d + this.rough([x, y, z]) : d
+  }
+  /** Which way out of it is there, asked at four corners round that point. */
+  slope(x: number, y: number, z: number, e = 0.004): V3 {
+    const a = this.at(x + e, y - e, z - e), b = this.at(x - e, y - e, z + e), c = this.at(x - e, y + e, z - e), d = this.at(x + e, y + e, z + e), k = 1 / (4 * e)
+    return [(a - b - c + d) * k, (-a - b + c + d) * k, (-a + b - c + d) * k]
+  }
+  /** Is anything of it that near? */
+  near(x: number, y: number, z: number, by: number): boolean {
+    for (const { o, size, cut } of this.lumps) if (!cut && (x - o[0]) ** 2 + (y - o[1]) ** 2 + (z - o[2]) ** 2 < (size + by) ** 2) return true
+    return false
+  }
+  /** The box round all of it. */
+  room(): [low: V3, high: V3] {
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
+    for (const m of this.lumps) if (!m.cut) for (let a = 0; a < 3; a++) {
+      const by = m.kind === SAUSAGE ? Math.max(m.r[0], m.thin) : Math.hypot(m.x[a]! * m.r[0], m.y[a]! * m.r[1], m.z[a]! * m.r[2]) * (m.kind === BOX ? 1.74 : 1)
+      const ends = m.kind === SAUSAGE ? [m.o[a]!, m.o[a]! + m.ba[a]!] : [m.o[a]!]
+      low[a] = Math.min(low[a]!, ...ends.map((v) => v - by))
+      high[a] = Math.max(high[a]!, ...ends.map((v) => v + by))
+    }
+    return [low as unknown as V3, high as unknown as V3]
+  }
+  /** Which bones hold that point, the three that hold it most. */
+  held(x: number, y: number, z: number): { bones: number[]; weights: number[] } {
+    const near = this.lumps.filter((m) => !m.cut).map((m) => ({ bone: m.bone, d: away(m, x, y, z), soft: m.soft }))
+    const least = Math.min(...near.map((n) => n.d)), by = new Map<number, number>()
+    for (const n of near) by.set(n.bone, Math.max(by.get(n.bone) ?? 0, Math.exp(-(n.d - least) / Math.max(0.01, n.soft * 0.42))))
+    const best = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([, w]) => w > 0.02)
+    const sum = best.reduce((t, [, w]) => t + w, 0)
+    return { bones: best.map(([b]) => b), weights: best.map(([, w]) => w / sum) }
+  }
+}
+
+/** What a skin wants to know of each of its points. */
+export interface Coat { stuff: number; paints: number; wrap(p: V3): V3; marks(p: V3): readonly number[] }
+
+/** Puts a net over a shape, `cell` metres wide, and pulls it tight. */
+export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Generator<void> {
+  const [low, high] = shape.room(), h = cell, o = low.map((v) => v - 1.6 * h) as unknown as V3
+  const [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((high[a]! - low[a]! + 3.2 * h) / h) + 1) as unknown as V3
+  const f = new Float32Array(nx * ny * nz)
+  for (let k = 0, at = 0; k < nz; k++) {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx;) {
+      const d = shape.at(o[0] + i * h, o[1] + j * h, o[2] + k * h)
+      f[at++] = d
+      i++
+      // Far from the skin the next ones are far from it too.
+      for (let far = Math.floor((Math.abs(d) * 0.55) / h) - 1; far > 0 && i < nx; far--, i++) f[at++] = d
+    }
+    if (k % 6 === 5) yield
+  }
+  const first = into.next, of = new Int32Array(nx * ny * nz).fill(-1), row = nx, slab = nx * ny
+  const corners = [0, 1, row, row + 1, slab, slab + 1, slab + row, slab + row + 1]
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]] as const
+  let n = 0
+  for (let k = 0; k < nz - 1; k++) {
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const at = k * slab + j * row + i
+      let inside = 0
+      for (let c = 0; c < 8; c++) if (f[at + corners[c]!]! < 0) inside++
+      if (!inside || inside === 8) continue
+      let [x, y, z, m] = [0, 0, 0, 0]
+      for (const [a, b] of edges) {
+        const u = f[at + corners[a]!]!, v = f[at + corners[b]!]!
+        if (u < 0 === v < 0) continue
+        const t = u / (u - v), p = (c: number, bit: number) => (c >> bit) & 1
+        x += p(a, 0) + (p(b, 0) - p(a, 0)) * t
+        y += p(a, 1) + (p(b, 1) - p(a, 1)) * t
+        z += p(a, 2) + (p(b, 2) - p(a, 2)) * t
+        m++
+      }
+      let q: V3 = [o[0] + (i + x / m) * h, o[1] + (j + y / m) * h, o[2] + (k + z / m) * h]
+      // Onto the skin itself: a coarse net is as round as a fine one, only with fewer corners.
+      let g: V3 = [f[at + 1]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + row]!, f[at + row]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + 1]!, f[at + slab]! - f[at]! + f[at + slab + row + 1]! - f[at + row + 1]!]
+      for (let step = 0; step < 2; step++) q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (len(g) || 1))
+      g = shape.slope(...q)
+      q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (dot(g, g) || 1))
+      const { bones, weights } = shape.held(...q)
+      of[at] = first + n++
+      into.corner(q, unit(g), bones, weights, coat, coat.wrap(q), coat.marks(q))
+    }
+    if (k % 3 === 2) yield
+  }
+  const quad = (a: number, b: number, c: number, d: number, flip: boolean): void => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return
+    if (flip) into.ix.push(a, c, b, a, d, c)
+    else into.ix.push(a, b, c, a, c, d)
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const at = k * slab + j * row + i, in_ = f[at]! < 0
+    if (in_ !== f[at + 1]! < 0) quad(of[at - row - slab]!, of[at - slab]!, of[at]!, of[at - row]!, !in_)
+    if (in_ !== f[at + row]! < 0) quad(of[at - 1 - slab]!, of[at - 1]!, of[at]!, of[at - slab]!, !in_)
+    if (in_ !== f[at + slab]! < 0) quad(of[at - 1 - row]!, of[at - row]!, of[at]!, of[at - 1]!, !in_)
+  }
+}
+
+/** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning. */
+export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false): void {
+  const first = into.next
+  const ways = Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps, e = 0.0015
+    return unit(sub(path(closed ? (t + e) % 1 : Math.min(1, t + e)), path(closed ? (t - e + 1) % 1 : Math.max(0, t - e))))
+  })
+  let x = unit(cross(Math.abs(ways[0]![1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], ways[0]!))
+  let long = 0
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, p = path(t), d = ways[i]!
+    x = unit(add(x, d, -dot(x, d)))
+    const y = cross(d, x)
+    if (i) long += len(sub(p, path((i - 1) / steps)))
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2, n = add(mul(x, Math.cos(a)), y, Math.sin(a))
+      const q = add(p, n, r(t))
+      into.corner(q, n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
+    }
+  }
+  into.net(first, sides, steps)
+}
+
+/** Turned on a lathe: `rows` of a height along the axis and a radius, from one end to the other. */
+export function turn(into: Heap, at: V3, axis: V3, rows: readonly (readonly [high: number, r: number])[], sides: number, bone: number, coat: Coat): void {
+  const first = into.next, y = unit(axis), x = unit(cross(Math.abs(y[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], y)), z = cross(x, y)
+  rows.forEach(([h, r], i) => {
+    const [a, b] = [rows[Math.max(0, i - 1)]!, rows[Math.min(rows.length - 1, i + 1)]!]
+    const [dh, dr] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dh, dr) || 1
+    for (let j = 0; j <= sides; j++) {
+      const t = (j / sides) * Math.PI * 2, out = add(mul(x, Math.cos(t)), z, Math.sin(t))
+      const q = add(add(at, y, h), out, r)
+      into.corner(q, unit(add(mul(out, dh / l), y, -dr / l)), [bone], [1], coat, [Math.cos(t) * r, h, Math.sin(t) * r], coat.marks(q))
+    }
+  })
+  into.net(first, sides, rows.length - 1, true)
+}
+
+/**
+ * An arm or a leg, as soft as a stocking: it runs through three frames as a bow, begins at the first and ends at the last (figure.ts `bow`). Its corners know only how far out
+ * they lie; how far along comes from the weights.
+ */
+export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat): void {
+  const first = into.next
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, k = r(t), slope = (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)]
+      into.corner([c * k, 0, s * k], unit([c, -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
+    }
+  }
+  into.net(first, sides, steps)
+}
+
+/** A ball that is an eye: its wrap says where on it one is, seen from before: right, up and out, -1 to 1. */
+export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: number, coat: Coat): void {
+  const first = into.next, z = unit(out), x = unit(cross([0, 1, 0], z)), y = cross(z, x), rows = Math.max(3, sides >> 1)
+  for (let i = 0; i <= rows; i++) for (let j = 0; j <= sides; j++) {
+    const v = (i / rows) * Math.PI, a = (j / sides) * Math.PI * 2
+    const w: V3 = [Math.cos(a) * Math.sin(v), Math.sin(a) * Math.sin(v), Math.cos(v)]
+    const put = (k: V3): V3 => add(add(mul(x, w[0] * k[0]), y, w[1] * k[1]), z, w[2] * k[2])
+    into.corner(add(at, put(r)), unit(put([1 / r[0], 1 / r[1], 1 / r[2]])), [bone], [1], coat, w, coat.marks(at))
+  }
+  into.net(first, sides, rows, false)
+}
+
+/** How open each corner lies: in a fold it is dark. `all` is every shape of the figure, as it stands when it is made. */
+export function* fold(mesh: { data: Float32Array }, all: readonly Shape[]): Generator<void> {
+  const d = mesh.data
+  for (let i = 0, n = 0; i < d.length; i += NUMBERS, n++) {
+    if (n % 700 === 699) yield
+    if (d[i + AT.open] !== 1) continue
+    let open = 1
+    for (const h of [0.05, 0.13, 0.28]) {
+      const p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
+      let least = Infinity
+      for (const s of all) if (s.near(...p, h)) least = Math.min(least, s.at(...p))
+      open *= 0.45 + 0.55 * Math.max(0, Math.min(1, least / h + 0.12))
+    }
+    d[i + AT.open] = open
+  }
+}

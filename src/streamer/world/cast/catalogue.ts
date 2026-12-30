@@ -55,6 +55,8 @@ export const cast = [
     ['turn', 'Wheels', 0, 0, 6.29]], t => ({ turn: 6 * t, hit: 0.5 + 0.5 * Math.sin(t * 4),
     honk: Math.max(0, Math.sin(5 * t)) }), 0.67),
   family('mom', 'Mom'), family('kid', 'Kid'), family('grandma', 'Grandma'), family('dog', 'Dog'),
+  item('Cone Rally', 'duck', 'Rubber duck', [['style', 'Style', 0, 0, 5, 1], ['flap', 'Flap'], ['wave', 'Wave'], ['quack', 'Quack'], ['nod', 'Nod', 0, -1], look,
+    ['sleep', 'Sleep']], t => ({ quack: Math.max(0, Math.sin(4 * t)) ** 3, look: Math.sin(t) }), 0.7),
   item('Cone Rally', 'starterDuck', 'Starter', [['push', 'Push'], look],
     t => ({ push: Math.max(0, Math.sin(6 * t)) ** 3 }), 0.572),
   walk('mother', 'Mother duck', 0.82), walk('duckling', 'Duckling', 0.82), walk('duckRow', 'Duck crossing', 0.32),

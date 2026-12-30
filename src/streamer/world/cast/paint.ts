@@ -1,5 +1,5 @@
 import { puff as sphere } from '../../roll/props/kit'
-import { Sink, WORLD, hex, stamp, atIn, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
+import { Sink, WORLD, hex, mul, stamp, atIn, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 export * from '../../roll/props/kit'
 export { atIn, box, rod, tube, along, bend, WORLD, mul, turned, within, stamp, clamp, hex, smooth, mix3, sub, unit,
   type Frame, type Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
@@ -36,6 +36,9 @@ export function puff(s: Sink, f: Frame, [a, b, d]: V3, c: RGB, n = 8, stuff = 0,
       (x[1] * nx + y[1] * ny + z[1] * nz) * k, (x[2] * nx + y[2] * ny + z[2] * nz) * k, c, stuff)
   }
 }
+
+/** The same place, everything in it larger. */
+export const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
 
 // Cache rigid pieces only. Keep a tight copy, not one full-size streaming buffer per piece.
 const scratch = new Sink()

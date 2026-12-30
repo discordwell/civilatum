@@ -1,0 +1,55 @@
+import { expect, it } from 'vitest'
+import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
+import { kept, uncut } from '../../draw/kept'
+import '../figures'
+import { FIGURES, sculpt, show, type Figure } from './figure'
+import { fleshed, found, lengthOf } from './flesh'
+
+const standing = (one: Figure) => Object.fromEntries(one.names.map((n) => [n, { ...WORLD, o: one.bones[n]! }]))
+
+it('a figure goes through whatever is done to a sink, and the painter finds it where it was put', () => {
+  const [one] = FIGURES, model = new Sink(), sink = new Sink()
+  show(model, one, standing(one), { shut: 0.4, gaze: [0.5, -0.25], brow: -1, seed: 3, paints: [hex(0x336699)] })
+  // Something plain before it, then stamped small and squashed, kept in a plan and falling through a hole.
+  sink.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], 0)
+  const from = sink.n, f = turned([4, 5, -6], 0.7, 0.2, -0.4), k: V3 = [0.5, 0.3, 0.5]
+  uncut(sink, () => kept(sink, () => stamp(sink, model, f, k)))
+  expect(sink.n - from).toBe(lengthOf(one))
+  const it_ = found(sink.data, from)!
+  expect([it_.it.id, it_.also]).toEqual([one.id, 150])
+  expect(it_.says.slice(0, 4).flat().map((v) => Number(v.toFixed(3)))).toEqual([0.4, 0, 0, 0.5, -0.25, 0, -1, 3, 0, 0.2, 0.4, 0.6])
+  const p: V3 = [0.4, 1.3, 0.2], at = atIn(f, [p[0] * k[0], p[1] * k[1], p[2] * k[2]])
+  for (let b = 0; b < one.names.length; b++) for (let a = 0; a < 3; a++) {
+    const m = it_.bones.subarray(b * 12 + a * 4)
+    expect(m[0]! * p[0] + m[1]! * p[1] + m[2]! * p[2] + m[3]!).toBeCloseTo(at[a]!, 4)
+  }
+})
+
+it('where nobody looks for figures they are plain triangles, and everything else is as it was', () => {
+  const [one] = FIGURES, sink = new Sink()
+  sink.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], 0)
+  expect(fleshed(sink)).toBe(sink)
+  show(sink, one, standing(one))
+  sink.quad([9, 0, 0], [10, 0, 0], [10, 1, 0], [9, 1, 0], [0, 0, 1], [1, 1, 1], 7)
+  const out = fleshed(sink, 0)
+  expect(out.n / FLOATS).toBe(12 + sculptNow(one, 0).ix.length)
+  expect([...out.data.subarray(0, 60)]).toEqual([...sink.data.subarray(0, 60)])
+  expect([...out.data.subarray(out.n - 60, out.n)]).toEqual([...sink.data.subarray(sink.n - 60, sink.n)])
+  for (let i = FLOATS - 1; i < out.n; i += FLOATS) expect(out.data[i]).toBeGreaterThanOrEqual(0)
+})
+
+function sculptNow(one: Figure, level: number) {
+  const work = sculpt(one, level)
+  for (;;) {
+    const step = work.next()
+    if (step.done) return step.value
+  }
+}
+it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coarser from afar', (_, one) => {
+  const nets = [0, 2].map((level) => sculptNow(one, level))
+  for (const { data, ix } of nets) {
+    expect(data.every(Number.isFinite)).toBe(true)
+    expect(ix.length).toBeGreaterThan(0)
+  }
+  expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length / 3)
+})

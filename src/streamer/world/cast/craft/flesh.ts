@@ -1,0 +1,92 @@
+// Where no painter looks for figures (a prop that is set down once and for all, a small picture drawn by hand) they are turned into plain triangles.
+import { dot, FLOATS, hex, Sink, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { STUFF } from '../../types'
+import { AT, NUMBERS } from './clay'
+import { armOf, CORNERS, FIGURES, MARK, MOST_PAINTS, sculpt, STUFFS, type Figure, type Stuff } from './figure'
+
+/** What each stuff is to the painter of plain triangles. */
+const PLAIN: Readonly<Record<Stuff, number>> = {
+  rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt,
+}
+const INK: RGB = hex(0x241a2a)
+
+/** One figure as it stands in a sink. */
+export interface Found { it: Figure; /** Kept, uncut or both (draw/kept.ts). */ also: number; /** For each bone twelve numbers: three rows of a matrix. */ bones: Float32Array; says: readonly RGB[] }
+
+/** The figure that begins at corner `at`, if there is one, and how many numbers it takes. */
+export function found(d: Float32Array, at: number, into?: Float32Array): Found | null {
+  const v = d[at + FLOATS - 1]!
+  if (v > -500) return null
+  const n = Math.ceil(-v / MARK) - 1, it = FIGURES[n]
+  if (!it) return null
+  const bones = into ?? new Float32Array(it.names.length * 12), k = armOf(it) * 2
+  it.names.forEach((name, b) => {
+    const from = at + b * CORNERS * FLOATS, rest = it.bones[name]!
+    for (let a = 0; a < 3; a++) {
+      const o = (d[from + a]! + d[from + FLOATS + a]!) / 2
+      let t = o
+      for (let c = 0; c < 3; c++) {
+        const v = (d[from + c * 3 * FLOATS + a]! - d[from + (c * 3 + 1) * FLOATS + a]!) / k
+        bones[b * 12 + a * 4 + c] = v
+        t -= v * rest[c]!
+      }
+      bones[b * 12 + a * 4 + 3] = t
+    }
+  })
+  const says = Array.from({ length: 3 + MOST_PAINTS }, (_, i): RGB => [d[at + i * FLOATS + 6]!, d[at + i * FLOATS + 7]!, d[at + i * FLOATS + 8]!])
+  return { it, also: v + MARK * (n + 1), bones, says }
+}
+export const lengthOf = (it: Figure): number => it.names.length * CORNERS * FLOATS
+
+/** Its corners as plain triangles. `level` as in `sculpt`. */
+function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void {
+  const work = sculpt(it, level)
+  let mesh = work.next()
+  while (!mesh.done) mesh = work.next()
+  const { data: d, ix } = mesh.value, all = d.length / NUMBERS, p = new Float32Array(all * 6)
+  for (let i = 0; i < all; i++) {
+    const at = i * NUMBERS, w = [d[at + AT.weights]!, d[at + AT.weights + 1]!]
+    w.push(1 - w[0]! - w[1]!)
+    for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) {
+      const m = d[at + AT.bones + k]! * 12 + a * 4
+      const x = bones[m]!, y = bones[m + 1]!, z = bones[m + 2]!
+      p[i * 6 + a]! += w[k]! * (x * d[at]! + y * d[at + 1]! + z * d[at + 2]! + bones[m + 3]!)
+      p[i * 6 + 3 + a]! += w[k]! * (x * d[at + 3]! + y * d[at + 4]! + z * d[at + 5]!)
+    }
+  }
+  out.room(ix.length)
+  for (const i of ix) {
+    const at = i * NUMBERS, q = i * 6, stuff = STUFFS[d[at + AT.stuff]!]!, code = d[at + AT.paints]!
+    const which = d[at + AT.marks + 2]! < 0 ? code >> 6 : d[at + AT.marks]! < 0 ? (code >> 3) & 7 : code & 7
+    const n: V3 = [p[q + 3]!, p[q + 4]!, p[q + 5]!], l = Math.sqrt(dot(n, n)) || 1
+    // A bead looks ahead.
+    const pupil = stuff === 'eye' && d[at + AT.wrap + 2]! > 0.78
+    out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : says[3 + which] ?? INK, PLAIN[stuff] + also)
+  }
+}
+
+/** A sink without figures in it: they are plain triangles now. The same one, when there were none. */
+export function fleshed(s: Sink, level = 1): Sink {
+  let out: Sink | null = null
+  for (let i = 0; i < s.n;) {
+    const f = s.data[i + FLOATS - 1]! < -500 ? found(s.data, i) : null
+    if (f) {
+      if (!out) {
+        out = new Sink()
+        out.room(i / FLOATS)
+        out.data.set(s.data.subarray(0, i))
+        out.n = i
+      }
+      flesh(out, f, level)
+      i += lengthOf(f.it)
+      continue
+    }
+    if (out) {
+      out.room(3)
+      out.data.set(s.data.subarray(i, i + 3 * FLOATS), out.n)
+      out.n += 3 * FLOATS
+    }
+    i += 3 * FLOATS
+  }
+  return out ?? s
+}

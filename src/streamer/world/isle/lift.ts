@@ -385,6 +385,11 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): voi
   }
 }
 
+/** A point as somebody sees it who stands in that frame and is drawn `size` times as large. */
+const inFrame = ({ o, x, y, z }: Frame, p: V3, size: number): V3 => {
+  const d = add(p, o, -1), along = (v: V3): number => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / size
+  return [along(x), along(y), along(z)]
+}
 function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): void {
   const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
   if (far > 260 || at[1] < -900) return
@@ -415,7 +420,8 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees && !asleep ? 1 : 0, asleep,
     point: me.does === 'rides' && me.wrong < 0.5 ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
-    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own,
+    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me,
+    him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
   }
   part.clear()
   l.draw(part, pose)

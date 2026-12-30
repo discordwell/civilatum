@@ -1,7 +1,9 @@
 import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { at, block, box, gold, ink, line, metal, piece, puff, red, stroke, white } from '../../cast/paint'
-import { duckBody, duckHead, paddle } from '../../../roll/props/ramps'
+import { paddle } from '../../../roll/props/ramps'
+import { blink, breath, squashed } from '../../cast/craft/alive'
+import { referee } from '../../cast/jury'
 import { F } from '../../places/flips/plan'
 import { C } from '../../places/flips/shapes'
 import { write } from '../../signs'
@@ -31,14 +33,6 @@ const part = (id: string, build: Part): Part => {
   if (!p) made.set(id, p = piece(build))
   return p
 }
-/** A wing goes up in so many steps. */
-const STEPS = 8
-const bodyOf = (flap: number): Part => {
-  const n = Math.round(clamp(flap) * STEPS)
-  return part(`body ${n}`, (s, f) => duckBody(s, f, n / STEPS))
-}
-const headOf = (model: number): Part => part(`head ${model}`, (s, f) => duckHead(s, f, model))
-
 /** The paddle in his wing: its number in front, and on the back what he would like to see, or another number. */
 const signOf = (mark: number, wish: Wish | null, other: number | null): Part => part(`sign ${mark} ${wish} ${other}`, (s, f) => {
   paddle(s, f, Math.max(0, mark))
@@ -63,10 +57,13 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
   const nod = d.act === 'write' ? 0.35 : 0
   const f = d.act === 'fly' ? at(seat, [0, d.hop, 0], tick * 0.05 * (model + 1), tick * 0.11, tick * 0.09 * (model - 1.5)) : d.act === 'lie' ? at(seat, [0.1, d.hop + 0.62, -0.5], 0.3, -1.45, 0) : at(seat, [0, d.hop, 0], 0, 0, lean)
   const flap = d.hop > 0.1 ? Math.abs(Math.sin(tick * 0.7)) : d.up
-  bodyOf(flap)(s, f)
   const body = at(f, [0, 0, 0], -0.77)
   const wag = d.act === 'write' ? Math.sin(tick * 0.9) * 0.03 : 0
-  headOf(model)(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod + me.gaze * 0.85))
+  const live = { now: tick / 60, seed: 40 + model, him: null, me }, calm = d.act !== 'fly' && d.act !== 'lie'
+  referee(s, squashed(body, calm ? 0.012 * breath(live.now, live.seed) : 0.1 * Math.sin(tick * 0.9)), at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod + me.gaze * 0.85), model, {
+    wings: [Math.max(d.up * 0.85, flap * 1.1), flap * 1.1],
+    mien: { shut: calm ? blink(live.now, live.seed) : 0, wide: calm ? 0 : 1, open: calm ? 0 : 1, gaze: [d.act === 'write' ? -0.6 : 0, clamp(me.gaze, -1, 1) - nod * 2], ...(model === 2 && { brow: -0.85 + clamp(d.turn) }) },
+  })
   if (d.act === 'write') {
     // A little block and a stub of a pencil. He does not show anybody.
     const pad = at(f, [0.12, 0.86, 0.98], 0.1, -0.9)
