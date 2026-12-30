@@ -25,9 +25,12 @@ export function down(u: number, v = 0): Along {
   const yaw = STREET.yaw - u * STREET.turns
   return { x: MIDDLE.x - Math.sin(yaw) * (BEND + v), z: MIDDLE.z - Math.cos(yaw) * (BEND + v), yaw }
 }
+const ROUND = Math.PI * 2
 export function onStreet(x: number, z: number): { u: number; v: number } {
   const [dx, dz] = [x - MIDDLE.x, z - MIDDLE.z]
-  return { u: (STREET.yaw - Math.atan2(-dx, -dz)) / STREET.turns, v: Math.hypot(dx, dz) - BEND }
+  // The bend would go right round: from the hill on, its angle begins again, and that is still down the street and not before it.
+  const round = (((STREET.yaw - Math.atan2(-dx, -dz) + 0.6) % ROUND) + ROUND) % ROUND
+  return { u: (round - 0.6) / STREET.turns, v: Math.hypot(dx, dz) - BEND }
 }
 
 /** Where the lane through the northern shed ends (land/ways.ts brings one there), and the gate FORT SUNDOWN. */

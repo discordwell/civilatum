@@ -92,3 +92,12 @@ it('no house gets up under whoever stands on it, and through the door of the ban
   for (let t = 0; t < 240 && in_.style !== '1985'; t++) step(w, in_, { drive: 1 })
   expect(in_.style).toBe('1985')
 })
+
+// The street is a part of a circle, and on the hill the angle began again at nothing: it lay down behind whoever went up there (2026-12-30).
+it('the town and the mountains stand for whoever is on the hill, at the bridge or on the shore', () => {
+  for (const [x, y, z] of [[-246, 9, 112], [-236, 5, 80], [-275, 5, 120], [-210, 7, 140]] as const) {
+    const s = start(x, y, z, 0)
+    for (let t = 0; t < 60; t++) step(w, s, {})
+    expect([x, z, (s.cast[TOWN] as TownMe).up, ...Object.values((s.cast[TOWN] as TownMe).leaves).map((l) => l.b)]).toEqual([x, z, true, 0, 0, 0, 0, 0, 0, 0, 0])
+  }
+})
