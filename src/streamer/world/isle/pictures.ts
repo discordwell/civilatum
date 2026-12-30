@@ -1,7 +1,7 @@
 import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
 import { fleshed } from '../cast/craft/flesh'
 import { hatOf } from '../hero/hats'
-import type { GiftKind, RGB, World } from '../types'
+import { STUFF, type GiftKind, type RGB, type World } from '../types'
 import { alone } from './pocket/draw'
 
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
@@ -129,6 +129,8 @@ export function sticker(one: Sink, n: number): string {
     const area = (bx - ax) * (cy2 - ay) - (by - ay) * (cx - ax)
     if (Math.abs(area) < 1e-6) continue
     const q = t * FLOATS
+    // Through glass one looks: only its far side is painted.
+    if (d[q + 9] === STUFF.glass && d[q + 5]! * cy + d[q + 4]! * sy > 0) continue
     const lit = Math.max(0, d[q + 3] * -0.4 + d[q + 4] * 0.75 + d[q + 5] * 0.55)
     const own = d[q + 9] === 3 || d[q + 9] === 33 ? 1 : 0.66 + 0.42 * Math.min(1, lit * 1.3)
     for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy2) - 0.5)); y <= Math.min(m - 1, Math.max(ay, by, cy2) - 0.5); y++)

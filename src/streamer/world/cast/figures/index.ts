@@ -5,3 +5,5 @@ export { GRANNY } from './granny'
 export { OX } from './ox'
 export * from './rides'
 export * from './seaside'
+// And what he wears (hats/): each of them is a figure too.
+import '../../hats'

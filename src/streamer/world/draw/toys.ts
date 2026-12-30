@@ -5,6 +5,7 @@ import { MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
+import { STUFFED, STUFFING } from './stuffs'
 import { CARDBOARD } from './surface'
 
 /** A row of the picture of bones: what the face does (2), where its eyes and its mouth are (3), its colours, and then three texels a bone. */
@@ -116,6 +117,7 @@ float stroke(float d, float wide, float px){ return 1.-smoothstep(wide-px,wide+p
 
 /** An eye, seen from before, q from -1 to 1 across it: its paint, and in a how much of it is there. \`face\`: shut, wide, mouth, smile; \`more\`: looks left, up, brow, seed. */
 float bare_; // 1 where one looks at the eye itself, 0 on its lids
+${STUFFED}
 vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float px){
   float shut=face.x, wide=face.y, seed=more.w;
   // Whoever painted them never got two of them alike.
@@ -148,7 +150,8 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
 void main(){
   bool cut_=also>99.5, kept_=mod(also,100.)>49.5;
   if(his<.5&&!cut_&&cutaway(P)) discard;
-  if(K==Soap&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble
+  if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top
+  if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -157,7 +160,9 @@ void main(){
   { vec3 a=cross(py_,n), b=cross(n,px_); float det=dot(px_,a); turn_=1./(abs(det)<1e-12?1e-12:det); px_=a; py_=b; }
   float px=max(length(fwidth(Q)),1e-5), fine=1.-smoothstep(.006,.03,px);
   vec4 f0=texelFetch(rig,ivec2(0,row_),0), f1=texelFetch(rig,ivec2(1,row_),0);
-  vec4 nap=fleece(W*1.9,M), tuft=fleece(W*.43+f1.w*.137,M);
+  // A pattern lies on it as it was made; a limb was made nowhere, and has its own measures.
+  vec3 lies_=Q.y==0.||K<Cloth?W:Q;
+  vec4 nap=fleece(lies_*1.9,M), tuft=fleece(lies_*.43+f1.w*.137,M);
   vec3 paint=A;
   float aa=max(fwidth(marks_.x),1e-4);
   // A patch is cut out by hand.
@@ -165,8 +170,11 @@ void main(){
   paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
   paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
-  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3;
-  vec3 c=lin(paint);
+  // \`relief\`: how far it stands out here, in metres; \`metal_\`: what it mirrors has its colour.
+  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, relief=0., rough_=0., wavy=0., metal_=0.;
+  // Paint above white is a light of its own.
+  vec3 own_=max(paint-1.,0.);
+  vec3 c=lin(min(paint,1.));
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
@@ -292,9 +300,23 @@ void main(){
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
     c=mix(c,bare*(1.-.3*cloth_*smoothstep(.02,.005,px)),thin*.8);
     napped*=1.-.6*thin;
+  }else if(K==Wire){
+    soft=0.; shine=1.3; tight=40.; mirror_=1.; metal_=1.;
+    c*=.9+.2*tuft.r;
+  }else if(K==Eye){
+    // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
+    vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
+    c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
+    float glass_=bare_*step(.05,W.z)*step(.01,p.a);
+    shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
+${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+  else{ c=vec3(.012,.008,.012); }
+  n=normalize(n-slope(dFdx(relief),dFdy(relief)));
+  { vec3 g=(nap.rgb-vec3(.5,.53,.31))*rough_*fine+(tuft.rgb-vec3(.5,.53,.31))*wavy; n=normalize(n+g-n*dot(g,n)); }
+  if(K==Plush||K==Felt||K==Cloth||K==Silk||K==Leather){
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
     if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
-    float w=K==Plush?.034:.02, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
+    float w=K==Plush?.034:K==Felt?.02:.015, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
     if(pinch>.002){
       n=normalize(n+across_*sign(seam)*pinch*.75*clear_);
       c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
@@ -303,21 +325,11 @@ void main(){
       float on=(1.-smoothstep(.8,1.05,o))*clear_*(K==Plush?1.:.7);
       // Thread as thick as string: it lies on the cloth, throws a small shade and is twisted.
       c*=1.-.45*(1.-smoothstep(1.,1.7,o))*clear_;
-      vec3 thread_=mix(vec3(.86,.68,.42),c*2.2+.04,.22)*(.62+.5*sqrt(max(1.-o,0.)))*(1.+.13*sin((u*5.+seam/w*1.6)*6.2831853));
+      vec3 thread_=mix(vec3(.86,.68,.42),c*2.2+.04,K<Cloth?.22:.5)*(.62+.5*sqrt(max(1.-o,0.)))*(1.+.13*sin((u*5.+seam/w*1.6)*6.2831853));
       c=mix(c,thread_,on*.94);
       n=normalize(n+across_*seam/w*.8*on);
     }
-  }else if(K==Wire){
-    soft=0.; shine=1.3; tight=40.; mirror_=1.;
-    c*=.9+.2*tuft.r;
-  }else if(K==Eye){
-    // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
-    vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
-    c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
-    float glass_=bare_*step(.05,W.z)*step(.01,p.a);
-    shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-  }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
-  else{ c=vec3(.012,.008,.012); }
+  }
   c=mix(c,vec3(bright(c)),.04)+.004;
   // Velvet is dark where one looks straight into it and light where one looks along it: so one knows it from afar.
   if(K==Plush) c*=mix(.8,1.22,smoothstep(.2,.85,1.-sat(dot(n,-way))))*(1.+.22*(fleece(W*.13+f1.w*.07,M).b-.5));
@@ -332,7 +344,7 @@ void main(){
   if(his>.5){ c=vec3(bright(c))*.6+.25; }
 #endif
 #if AS_CARD
-  c=lin(cardboard(dis(c),flatten(Q,n),0.)); shine=0.; mirror_=0.;
+  c=lin(cardboard(K<Cloth?dis(c):paint,flatten(Q,n),0.)); shine=0.; mirror_=0.;
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
   float sun=sunbeam(P,n);
@@ -341,7 +353,8 @@ void main(){
   float e=sat(dot(n,toEye)), l=dot(n,key);
   // A fold is darker, and redder: the light in it has come through the stuff.
   r.a*=open; r.rgb*=.4+.6*open;
-  vec3 lit=painted(c,n,sun,r,soft);
+  // What mirrors has hardly a colour of its own light.
+  vec3 lit=painted(K==Foil||K==Mirror?c*.42:c,n,sun,r,soft);
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
@@ -354,11 +367,22 @@ void main(){
   if(shine>0.){
     vec3 h=normalize(key+toEye+vec3(0.,1e-4,0.));
     float k=pow(max(dot(n,h),0.),tight)*(tight*.045+.25);
-    lit+=glow*shine*k*sun*glint*(K==Wire?vec3(c*1.4):vec3(.36));
+    lit+=glow*shine*k*sun*glint*mix(vec3(.36),c*1.4,metal_);
     if(K==Rubber) lit+=glow*sun*glint*.16*pow(max(dot(n,h),0.),150.)*6.;
     float fresnel=.045+.955*pow(1.-e,5.);
-    lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*(K==Wire?c*1.3:vec3(fresnel*.8))*mix(1.,open,.8);
+    lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*mix(vec3(fresnel*.8),c*1.3,metal_)*mix(1.,open,.8);
   }
+  if(K==Water){
+    // A ball of water is a lens: the world stands on its head in it.
+    vec3 aside=n*sign(dot(n,way)), to_=normalize(way-1.5*(aside-way*dot(aside,way)));
+    float thick=pow(abs(dot(aside,way)),.7);
+    vec3 through=mirrored(to_,vec4(r.rgb+shade*.3,1.),.22)*mix(vec3(1.),dis(c)*1.25,.35+.5*thick);
+    lit=M.y>.5?mix(through,lit,.25)+glow*.12:through+c*(glow*.22+shade*.12);
+    lit+=glow*vec3(.9,1.,.85)*pow(max(dot(aside,-key),0.),18.)*1.1;
+  }
+  // Cotton wool ends nowhere: at its edge there are only a few pale fibres, with the light in them.
+  if(K==Cotton) lit=mix(lit,(c*.35+.42)*(shade*(.6+.5*r.a)+glow*(.2+.5*sun*smoothstep(-.6,.7,l)+.35*back*back)),sat(1.5*pow(1.-e,1.35)*(.25+1.1*nap.r)));
+  lit+=own_*own_*.9+own_*.7;
   if(his<.5) lit=beamed(lit,c,P,n);
   else lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.6;
 #if AS_OLD
@@ -372,6 +396,25 @@ void main(){
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   }else lit=hazy(lit,far,way,P.y);
   float cover=1.;
+  if(K==Glass||(K==Water&&M.y>.5)){
+    // Its rim, thick and green, and a window with a cross in it that hangs where the sky is.
+    float rim_=pow(1.-e,2.6);
+    vec3 up_=reflect(way,n);
+    vec2 pane_=vec2(dot(up_,normalize(vec3(key.z,0.,-key.x)+1e-4)),up_.y-.42)/vec2(.34,.26)+vec2(.5,0.);
+    float window_=(1.-smoothstep(.86,1.,max(abs(pane_.x),abs(pane_.y))))*smoothstep(.05,.12,min(abs(pane_.x),abs(pane_.y)));
+    float hot=pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),200.);
+    if(K==Glass){
+      cover=sat(1.15*rim_+.62*window_+hot*3.+.03);
+      lit=mix(lit*.5+c*(shade*.55+glow*.25),(shade*1.15+glow*.55),sat(window_+hot*2.));
+    }else{
+      // Of its top one sees where it climbs up the glass, and what glitters.
+      cover=.9*smoothstep(.88,.93,length(W.xz)/.56)+hot*3.;
+      lit=mix(lit,shade*1.1+glow*.5,.6);
+    }
+    // No dots: it is there or it is not, softer by as much as the picture has samples.
+    if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
+    else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+  }
   if(K==Soap&&his<.5){
     // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.
     float rim_=pow(1.-e,2.4);
