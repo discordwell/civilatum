@@ -54,8 +54,9 @@ interface Sort {
   near?: number
   /** It stands out so high, for each metre of its size. */
   high: number
-  /** Only where the road has slid away. */
+  /** Only where the road has slid away; only on the level ground beside the mouse pad. */
   pit?: true
+  court?: true
   /** From and to so many metres from the axis; left out, all of the slope. */
   out?: readonly [number, number]
 }
@@ -70,6 +71,7 @@ const SORTS: readonly Sort[] = [
   { seed: 71, tries: 1600, size: [0.85, 1.1], apart: 1, lifts: 0.7, uneven: 0.3, sunk: 0, high: 0.4, near: 9, out: [33, 95], of: () => KNOWN },
   // The bank between the road and the foot, and the terrace: he rolls over what lies there, so it is trodden flat.
   { seed: 89, tries: 1500, size: [0.8, 1.2], apart: 0.72, lifts: 0.3, uneven: 0.12, sunk: 0, high: 0.2, near: 8, out: [70, 95], of: () => COVERS },
+  { seed: 101, tries: 500, size: [0.7, 1], apart: 0.8, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [70, 92], court: true, of: () => TRODDEN },
   { seed: 97, tries: 700, size: [0.7, 1.1], apart: 0.74, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [24, 34], of: () => TRODDEN },
 ]
 
@@ -79,20 +81,20 @@ const CELL = 8
 export function* rubble(site: Site): Generator<void, void, void> {
   const grid = new Map<number, [x: number, z: number, r: number][]>()
   const cell = (x: number, z: number): number => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)
-  for (const { seed, tries, size, apart, lifts, uneven, sunk, high, of, near, pit, out: [from, to] = [TERRACE.r, FOOT.r] } of SORTS) {
-    const top = to <= 34
+  for (const { seed, tries, size, apart, lifts, uneven, sunk, high, of, near, pit, court, out: [from, to] = [TERRACE.r, FOOT.r] } of SORTS) {
+    const top = to <= 34 || court
     grid.clear()
     for (let i = 0; i < tries; i++) {
       if (i % 150 === 149) yield
       const d = (k: number): number => dice(seed * 977 + i * 7 + k)
       // As many to a square metre everywhere.
       const r = Math.sqrt(from ** 2 + d(0) * (to ** 2 - from ** 2)), [x, , z] = bear(d(1) * 360, r, 0)
-      if (pit && !hollow(x, z)) continue
+      if ((pit && !hollow(x, z)) || (court && !(z < 0 && Math.abs(x) > 13.8 && Math.abs(x) < 17.5))) continue
       const b = bearing(x, z), y = site.land(x, z)
       const list = of(b, y, d(2)), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
       if (road < room * 0.92 + 0.5 || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
-      if (among(FULL, b, y) || (high > 0.5 && among(LOW, b, y))) continue
+      if ((!court && among(FULL, b, y)) || (high > 0.5 && among(LOW, b, y))) continue
       // Where the road has slid away there is none to keep off: planks and canvases go over it.
       if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
       let free = true

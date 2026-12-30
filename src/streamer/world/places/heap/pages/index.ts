@@ -21,6 +21,8 @@ export interface Pages { awake: Awake[]; now: number; him: V3; /** The tick of t
 
 /** Metres from him at which one opens and at which it closes; ticks that takes; metres a second the wave runs down the mountain, and ticks they stay open then. */
 const OPENS = 21, SHUTS = 25, UNROLLS = 34, CRUMPLES = 20, RUNS = 24, STAYS = 60 * 17
+/** Metres from the eye, for one of size 1, from which on nobody reads what is on it. */
+const PLAIN = 40
 /** So long after one wave there is no other. */
 const REST = 60 * 40
 /** The steps of the scale it plays, going up: whoever rides past them plays it. */
@@ -91,7 +93,7 @@ export function pages(site: Site, taken: readonly (readonly [number, number, num
   const sheets = new Map<string, Prop>(), sheetOf = ({ what, seed }: Page): Prop => {
     const key = what ? `${JSON.stringify(what)}` : `${seed % 4}`
     let prop = sheets.get(key)
-    if (!prop) sheets.set(key, (prop = { id: `heap.page.${sheets.size}`, draw: (s) => leaf(s, lies, what ? seed : seed % 4, 1, what ?? undefined), seen: 260 }))
+    if (!prop) sheets.set(key, (prop = { id: `heap.page.${sheets.size}`, draw: (s) => leaf(s, lies, what ? seed : seed % 4, 1, what ?? undefined), seen: 260, plain: PLAIN }))
     return prop
   }
   const kinds = [...balls, ...new Set(all.map(sheetOf))], ballOf = (p: Page): Prop => balls[p.seed % 4]!
@@ -125,8 +127,8 @@ export function pages(site: Site, taken: readonly (readonly [number, number, num
         me.awake.push([i, s.tick, 0, 0])
         // One plays the next step up; not all of them at once.
         if (all[i]!.what) {
-          say(s, 'leaf', 1, at, 0.5)
-          say(s, 'note', 1, at, 0.34, `bar:${SCALE[Math.min(SCALE.length - 1, Math.floor((at[1] - 8) / 3.1)) - (me.opened % 2 ? 2 : 0)] ?? SCALE[0]}`)
+          if (me.opened % 3 === 0) say(s, 'leaf', 1, at, 0.5)
+          else say(s, 'note', 1, at, 0.34, `bar:${SCALE[Math.min(SCALE.length - 1, Math.floor((at[1] - 8) / 3.1)) - (me.opened % 2 ? 2 : 0)] ?? SCALE[0]}`)
           me.opened++
         }
       }
@@ -135,17 +137,16 @@ export function pages(site: Site, taken: readonly (readonly [number, number, num
         const { at } = all[a[0]]!
         if (!a[2] && s.tick > Math.max(a[3], a[1] + UNROLLS) && Math.hypot(at[0] - him[0], (at[1] - him[1]) * 1.6, at[2] - him[2]) > SHUTS) {
           a[2] = s.tick + Math.floor(dice(a[0]) * 14)
-          if (all[a[0]]!.what || a[0] % 9 === 0) say(s, 'crrk', 1, at, 0.4)
+          if (a[0] % 5 === 0) say(s, 'crrk', 1, at, 0.4)
         }
         gone ||= !!a[2] && s.tick > a[2] + CRUMPLES
       }
       if (gone) me.awake = me.awake.filter(([, , shut]) => !shut || s.tick <= shut + CRUMPLES)
     },
-    draw(me, sink, s) {
-      for (const a of me.awake) {
+    draw(me, sink, s, { at: eye }) {
+      for (const a of me.awake) if (moves(a, s.tick)) {
         const u = openness(a, s.tick), p = all[a[0]]!
-        if (!moves(a, s.tick)) continue
-        leaf(sink, frameOf(p, me.him, u), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size)
+        leaf(sink, frameOf(p, me.him, u), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size, Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) > PLAIN * p.size)
       }
     },
     copies(me): readonly Many[] {

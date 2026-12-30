@@ -6,6 +6,7 @@ import { river } from '../../land/river'
 import { basket } from './basket'
 import { beetle } from './beetle'
 import { bottle } from './bottle'
+import { desk } from './desk'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { machine } from './hamster'
@@ -20,6 +21,7 @@ import { pages } from './pages'
 import { ramp } from './ramp'
 import { rubble } from './rubble'
 import { giants } from './rubble/giants'
+import { lamps } from './rubble/lamps'
 import { ruler } from './ruler'
 import { screen } from './screen'
 import { screens } from './screens'
@@ -78,6 +80,8 @@ export const heap: Place = {
     yield* strata(site, stands)
     yield* rubble(site)
     giants(site)
+    lamps(site)
+    desk(site)
     stands.push(...screens(site))
     yield
     pages(site, stands)

@@ -3,6 +3,7 @@ import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
 import { STUFF, type Floor, type Prop, type Put, type RGB, type Site, type V3 } from '../../types'
 import { WAY } from './down'
+import { wagon } from './far'
 import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
@@ -48,7 +49,7 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
     ...[0, 1, 2, 3, 4].map((c): Large => ({ make: P.brick, args: [c], n: 4, size: 3.4, r: 5, sunk: 0.35, lean: [-0.2, 0.5], floor: 'plate' })),
   ],
   trail: [
-    { make: P.coveredWagon, n: 2, size: 1.7, r: 7.6, sunk: 0.3, lean: [0.5, 0.75], floor: 'wood' },
+    { make: P.coveredWagon, plain: wagon, n: 2, size: 1.7, r: 7.6, sunk: 0.3, lean: [0.5, 0.75], floor: 'wood' },
     { make: P.barrel, n: 16, size: 2.9, r: 3.2, sunk: 0.4, lean: [0.2, 0.9], floor: 'wood' },
     { make: P.wagonWheel, n: 14, size: 3, r: 3.4, sunk: 0.42, lean: [0.1, 0.5], floor: 'wood', front: 'z' },
   ],

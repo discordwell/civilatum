@@ -15,11 +15,12 @@ const far = (s: Sink): boolean => s instanceof Distant
 const ink = hex(0x2b2636), white = hex(0xd8d3c6), grey = hex(0x8d8a93), black = hex(0x24222d), red = hex(0xc8323a), yellow = hex(0xe0a92c), blue = hex(0x2f66b8), green = hex(0x2f9a68),
   silver = hex(0xaab4c4), wood = hex(0xb98652), tan = hex(0xc9a878), pink = hex(0xe08a9c), sand = hex(0xdcc290)
 
+/** From far away: its upper side, and that is all of it. */
+const top = (s: Sink, w: number, y: number, d: number, c: RGB, stuff: number): void => s.quad([-w, y, d], [w, y, d], [w, y, -d], [-w, y, -d], [0, 1, 0], c, stuff)
 /** Boards hinged one to the next, each so wide and bent up by so much against the one before: a carton somebody has trodden flat. `on` paints each, x along it and z across. */
 function folded(s: Sink, parts: readonly (readonly [wide: number, bend: number])[], deep: number, thick: number, c: RGB, stuff: number, on?: (f: Frame, i: number, wide: number) => void): void {
   let edge: V3 = [-parts.reduce((n, [w]) => n + w, 0) / 2, thick, 0], a = 0
-  // From far away its largest board is all of it.
-  if (far(s)) parts = [parts.reduce((m, p) => (p[0] > m[0] ? p : m))].map(([w]) => [Math.min(-edge[0] * 2, w * 1.6), 0.06] as const)
+  if (far(s)) return top(s, -edge[0] * 0.92, thick * 2 + 0.12, deep, c, stuff)
   parts.forEach(([wide, bend], i) => {
     a += bend
     const f = turned(edge, 0, 0, a), mid: Frame = { ...f, o: atIn(f, [wide / 2, 0, 0]) }
@@ -48,19 +49,20 @@ const carton = (n: number): Junk => junk(`flat.${n}`, 3.4, (s) => folded(s, n ? 
   }
 }))
 /** A piece of a toy's green plate. */
-const base = (c: RGB, id: string): Junk => junk(`base.${id}`, 3, (s) => box(s, turned([0, 0.12, 0], 0), [2.5, 0.12, 2], c, far(s) ? STUFF.gloss : STUFF.studs))
+const base = (c: RGB, id: string): Junk => junk(`base.${id}`, 3, (s) => far(s) ? top(s, 2.5, 0.24, 2, c, STUFF.gloss) : box(s, turned([0, 0.12, 0], 0), [2.5, 0.12, 2], c, STUFF.studs))
 const crate = junk('crate', 2.9, (s) => {
-  if (far(s)) return box(s, turned([0, 0.2, 0], 0), [2.4, 0.2, 1.7], wood, STUFF.wood)
+  if (far(s)) return top(s, 2.4, 0.36, 1.7, wood, STUFF.wood)
   for (let i = 0; i < 5; i++) box(s, turned([0.12 * (dice(i * 7) - 0.5), 0.27, -1.44 + i * 0.72], (dice(i) - 0.5) * 0.05), [2.2 + 0.35 * dice(i + 3), 0.09, 0.32], mul(wood, 0.86 + 0.24 * dice(i * 3)), STUFF.wood)
   for (const x of [-1.7, 1.6]) box(s, turned([x, 0.09, 0], 0.03), [0.24, 0.09, 1.75], mul(wood, 0.75), STUFF.wood)
 })
 const awning = junk('awning', 3, (s) => folded(s, [[2.3, 0], [2.3, 0.2]], 1.7, 0.06, hex(0xc9bca2), STUFF.cloth, (f, _, w) => { for (const z of [-1.2, 0, 1.2]) mark(s, f, 0, z, w / 2, 0.3, hex(0x9c4a38), STUFF.cloth) }))
 const barrier = junk('barrier', 3.2, (s) => {
+  if (far(s)) return top(s, 2.9, 0.32, 0.95, hex(0xd08a84), STUFF.gloss)
   block(s, turned([0, 0.16, 0], 0), [2.9, 0.16, 0.95], white, 0.05, STUFF.gloss)
-  if (!far(s)) for (let i = 0; i < 4; i++) mark(s, turned([-2.1 + i * 1.4, 0.335, 0], 0), 0, 0, 0.36, 0.95, red, STUFF.gloss)
+  for (let i = 0; i < 4; i++) mark(s, turned([-2.1 + i * 1.4, 0.335, 0], 0), 0, 0, 0.36, 0.95, red, STUFF.gloss)
 })
 const tarmac = (c: RGB, line: RGB, id: string): Junk => junk(`tarmac.${id}`, 3.4, (s) => {
-  if (far(s)) return box(s, turned([0, 0.25, 0], 0), [2.6, 0.25, 1.9], c, STUFF.road)
+  if (far(s)) return top(s, 2.6, 0.5, 1.9, c, STUFF.road)
   // Broken out of a road: its edge is where it gave way.
   const n = 9, rim = Array.from({ length: n }, (_, i): V3 => { const a = (i * tau) / n, r = 0.8 + 0.4 * dice(i * 11 + 3); return [2.9 * r * Math.cos(a), 0, -2.1 * r * Math.sin(a)] })
   for (let i = 0; i < n; i++) {
@@ -79,6 +81,7 @@ const towel = (a: RGB, b: RGB, id: string): Junk => junk(`towel.${id}`, 3.1, (s)
   }
 })
 const mat = junk('mat', 3.2, (s) => {
+  if (far(s)) return top(s, 2.55, 0.5, 1.7, blue, STUFF.gloss)
   block(s, turned([-1.3, 0.24, 0], 0, 0, 0.05), [1.3, 0.22, 1.7], blue, 0.12, STUFF.gloss)
   block(s, turned([1.28, 0.42, 0], 0, 0, 0.22), [1.3, 0.22, 1.7], mul(blue, 0.9), 0.12, STUFF.gloss)
 })
@@ -105,7 +108,7 @@ export const LEFT = {
 
 /** A bin bag. Slack, knotted, and as high as three of him. */
 const bag = (seed: number, c: RGB): Junk => junk(`bag.${seed}`, 4, (s) => {
-  const [n, m] = far(s) ? [7, 4] : [14, 8]
+  const [n, m] = far(s) ? [6, 3] : [14, 8]
   const p = (i: number, j: number): V3 => {
     const a = ((i % n) / n) * tau, v = j / m
     // A sack: broad where it sits, and drawn in at its neck, with folds that run up to that.
@@ -116,7 +119,7 @@ const bag = (seed: number, c: RGB): Junk => junk(`bag.${seed}`, 4, (s) => {
   const lies = (i: number, j: number): V3 => unit(cross(sub(p(i + 1 + n, j), p(i - 1 + n, j)), sub(p(i, Math.min(m, j + 1)), p(i, Math.max(0, j - 1)))))
   s.room(n * m * 6)
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [u, v] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const) s.corner(...p(u, v), ...lies(u, v), c, STUFF.glass)
-  for (const k of [-1, 1]) puff(s, at(WORLD, [k * 0.34, 3.75, 0], 0.4, 0, k * 0.6), [0.24, 0.55, 0.13], c, 6, STUFF.glass)
+  if (!far(s)) for (const k of [-1, 1]) puff(s, at(WORLD, [k * 0.34, 3.75, 0], 0.4, 0, k * 0.6), [0.24, 0.55, 0.13], c, 6, STUFF.glass)
 })
 const page = (seed: number): Junk => junk(`page.${seed}`, 2.4, (s) => {
   const [nx, nz] = far(s) ? [1, 1] : [4, 3]
@@ -148,18 +151,18 @@ const cereal = (c: RGB, d: RGB, id: string): Junk => junk(`cereal.${id}`, 2.9, (
   mark(s, f, 0, -1.15, 1.1, 0.3, white)
 }))
 const pizza = junk('pizza', 3.3, (s) => {
+  if (far(s)) return top(s, 2.9, 0.4, 2.6, hex(0xc4b08c), STUFF.card)
   const lid = turned([-2.55, 0.32, 0], 0, 0, 0.42)
   box(s, turned([0, 0.18, 0], 0), [2.6, 0.18, 2.6], hex(0xc4b08c), STUFF.card)
   box(s, { ...lid, o: atIn(lid, [-2.55, 0.05, 0]) }, [2.55, 0.06, 2.6], hex(0xcfc3aa), STUFF.card)
-  if (far(s)) return
   const f = turned([0.5, 0.375, 0.2], 0.5)
   tri(s, atIn(f, [-1.7, 0, 0]), atIn(f, [1.2, 0, 1]), atIn(f, [1.2, 0, -1]), [0, 1, 0], hex(0xe2ab46), STUFF.cheese)
   for (const [x, z] of [[-0.3, 0.1], [0.65, -0.45], [0.7, 0.42]] as const) disc(s, { ...f, o: atIn(f, [0, 0.03, 0]) }, x, z, 0.27, hex(0xa8392f), 9, STUFF.gloss)
   puff(s, at(f, [1.32, 0.1, 0], 0, Math.PI / 2), [0.24, 1.1, 0.24], hex(0xb67f3e), 7, STUFF.cheese)
 })
 const keyboard = (c: RGB, cap: RGB, id: string): Junk => junk(`keys.${id}`, 3.9, (s) => {
+  if (far(s)) return top(s, 3.7, 0.42, 1.25, cap, STUFF.gloss)
   block(s, turned([0, 0.17, 0], 0, 0.03), [3.7, 0.17, 1.25], c, 0.07, STUFF.gloss)
-  if (far(s)) return
   for (let j = 0; j < 5; j++) for (let x = -3.45, i = 0; x < 3.3; i++) {
     const w = j === 0 && i === 3 ? 2.5 : 0.38 + (i ? 0 : 0.07 * j), o: V3 = [x + w / 2, 0.42 + 0.03 * j, 0.92 - j * 0.46]
     x += w + 0.08
@@ -173,15 +176,16 @@ const keyboard = (c: RGB, cap: RGB, id: string): Junk => junk(`keys.${id}`, 3.9,
 })
 const hue = (u: number): RGB => [0, 1, 2].map((k) => 0.66 + 0.26 * Math.cos((u - k / 3) * tau)) as unknown as RGB
 const compact = junk('disc', 1.1, (s) => {
-  const n = far(s) ? 8 : 24
+  if (far(s)) return top(s, 0.8, 0.05, 0.8, hue(0.6), STUFF.gloss)
+  const n = 24
   for (let i = 0; i < n; i++) {
     const p = (k: number, r: number): V3 => [Math.cos((k * tau) / n) * r, 0.05, -Math.sin((k * tau) / n) * r]
     s.quad(p(i, 0.95), p(i + 1, 0.95), p(i + 1, 0.24), p(i, 0.24), [0, 1, 0], hue((i * 3) / n), STUFF.gloss)
   }
 }, 200)
 const floppy = (c: RGB, id: string): Junk => junk(`floppy.${id}`, 1.1, (s) => {
+  if (far(s)) return top(s, 0.76, 0.1, 0.78, c, STUFF.gloss)
   box(s, turned([0, 0.05, 0], 0), [0.76, 0.05, 0.78], c, STUFF.gloss)
-  if (far(s)) return
   box(s, turned([0.08, 0.055, -0.52], 0), [0.4, 0.058, 0.25], silver, STUFF.metal)
   box(s, turned([0.22, 0.06, -0.52], 0), [0.09, 0.056, 0.17], ink)
   mark(s, turned([0, 0.106, 0.3], 0), 0, 0, 0.58, 0.42, white, STUFF.paper)
@@ -198,8 +202,8 @@ const graphics = junk('graphics', 2.5, (s) => {
   box(s, turned([0.2, 0.05, 0.94], 0), [1.2, 0.03, 0.1], yellow, STUFF.metal)
 }, 260)
 const phone = junk('phone', 1.4, (s) => {
+  if (far(s)) return top(s, 1.22, 0.18, 0.6, black, STUFF.gloss)
   block(s, turned([0, 0.09, 0], 0), [1.22, 0.09, 0.6], black, 0.05, STUFF.gloss)
-  if (far(s)) return
   mark(s, turned([0, 0.187, 0], 0), 0, 0, 1.08, 0.53, hex(0x1c2438), STUFF.glass)
   // It fell once too often.
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, f = turned([0.55, 0.192, -0.2], a); mark(s, f, 0.3 + 0.1 * (i % 3), 0, 0.3 + 0.1 * (i % 3), 0.008, silver, STUFF.flat) }
@@ -216,12 +220,12 @@ const bottle = junk('bottle', 2.2, (s) => {
 }, 240)
 const pad = junk('pad', 1.6, (s) => {
   const c = hex(0x6b6873)
+  if (far(s)) return box(s, turned([0, 0.36, 0], 0), [1.25, 0.26, 0.55], c, STUFF.gloss)
   block(s, turned([0, 0.36, -0.1], 0), [0.85, 0.24, 0.5], c, 0.16, STUFF.gloss)
   for (const k of [-1, 1]) {
     puff(s, at(WORLD, [k * 0.98, 0.33, 0.14], k * 0.45), [0.42, 0.29, 0.75], c, 10, STUFF.gloss)
-    if (!far(s)) lathe(s, turned([k * 0.38, 0.58, 0.2], 0, 0.1 * k), [[0, 0.1], [0.12, 0.1], [0.15, 0.19], [0.2, 0.18]], black, 9, STUFF.rubber)
+    lathe(s, turned([k * 0.38, 0.58, 0.2], 0, 0.1 * k), [[0, 0.1], [0.12, 0.1], [0.15, 0.19], [0.2, 0.18]], black, 9, STUFF.rubber)
   }
-  if (far(s)) return
   for (const [i, col] of [red, green, blue, yellow].entries()) lathe(s, turned([1 + 0.2 * Math.cos((i * tau) / 4), 0.58, -0.1 + 0.2 * Math.sin((i * tau) / 4)], 0), [[0, 0.09], [0.07, 0.08]], col, 7, STUFF.gloss)
   box(s, turned([-0.98, 0.62, -0.08], 0), [0.24, 0.05, 0.08], black, STUFF.gloss)
   box(s, turned([-0.98, 0.62, -0.08], 0), [0.08, 0.05, 0.24], black, STUFF.gloss)
@@ -235,11 +239,13 @@ const book = (c: RGB, id: string): Junk => junk(`book.${id}`, 2.1, (s) => {
 }, 240)
 const eggs = junk('eggs', 2.6, (s) => {
   const c = hex(0x9a9690)
+  if (far(s)) return top(s, 2.4, 0.5, 0.95, c, STUFF.paper)
   box(s, turned([0, 0.18, 0], 0), [2.4, 0.18, 0.95], c, STUFF.paper)
-  if (!far(s)) for (let i = 0; i < 6; i++) for (const z of [-0.44, 0.44]) puff(s, turned([-1.95 + i * 0.78, 0.36, z], 0), [0.34, 0.34, 0.38], mul(c, 0.94 + 0.1 * dice(i * 3 + z)), 6, STUFF.paper, 4)
+  for (let i = 0; i < 6; i++) for (const z of [-0.44, 0.44]) puff(s, turned([-1.95 + i * 0.78, 0.36, z], 0), [0.34, 0.34, 0.38], mul(c, 0.94 + 0.1 * dice(i * 3 + z)), 6, STUFF.paper, 4)
 }, 240)
 const tube = junk('tube', 2.9, (s) => far(s) ? box(s, turned([0, 0.4, 0], 0), [2.6, 0.36, 0.36], hex(0xa98a62), STUFF.card) : lathe(s, { ...turned([0, 0.42, 0], 0, 0, Math.PI / 2), o: [2.6, 0.42, 0] }, [[0, 0.42], [5.2, 0.42], [5.2, 0.35, hex(0x7a5f45)], [0, 0.35, hex(0x5a4536)]], hex(0xa98a62), 10, STUFF.card, 'loop'), 260)
 const foam = junk('foam', 2.3, (s) => {
+  if (far(s)) return top(s, 1.9, 0.7, 0.6, hex(0xd4d6da), STUFF.matt)
   block(s, turned([0, 0.32, 0], 0), [1.9, 0.32, 0.6], hex(0xd4d6da), 0.06, STUFF.matt)
   block(s, turned([-1.3, 0.98, 0], 0), [0.6, 0.42, 0.6], hex(0xcccfd4), 0.06, STUFF.matt)
 }, 260)

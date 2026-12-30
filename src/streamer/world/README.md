@@ -174,6 +174,14 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
 - **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
 - A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.
+## The Heap (`places/heap/`)
+
+What missed the basket, layer on layer: six games, the oldest at the bottom (`LAYERS` in `shape.ts`). `strata.ts` has the large pieces one bumps into; it and the way up throw the place's dice, so put nothing new before them.
+
+- **The skin** (`rubble/`): some 2,700 things laid like slates, bare ground nowhere. What they are is `junk.ts` (each two triangles from far away), how they lie is one line in `SORTS`. They have their own dice and nobody bumps into them: whoever slides over them slides on the mountain. `clear(b, y)`, `behind`, `onPaper` say where something may stand.
+- **White is only what opens** (`pages/`): crumpled paper with what he once wanted. It opens for whoever rides past, turns to whoever looks, and crumples up again; all of it at once when he goes down on the paper or round the rim, when he comes up, or squeaks up there. What stands on it is `DRAWN`, by layer: another line there is another page. One function, `leaf`, is the sheet from a ball to flat.
+- **Nobody has pulled a plug:** screens (`screens.ts`, a picture each in `PICTURES`), lamps that keep their size from afar (`rubble/lamps.ts`), a keyboard, a can and the old mouse (`rubble/giants.ts`).
+- **After you change anything there:** `way/way.check.ts 6` has to print what it printed before. A floor of another kind already changes it: stone shakes, card does not.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

@@ -38,9 +38,9 @@ function drawingOf(what: Drawing, seed: number): Sink {
   return s
 }
 
-/** The sheet in the frame of its middle; `open` 0 crumpled to 1. */
-export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawing, size = 1): void {
-  const far = s instanceof Distant, p = points(seed, open), c = papers[seed % papers.length]!
+/** The sheet in the frame of its middle; `open` 0 crumpled to 1. `far`: as it is from far away. */
+export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawing, size = 1, far = s instanceof Distant): void {
+  const p = points(seed, open), c = papers[seed % papers.length]!
   const { o, x, y, z } = f
   const corner = (q: V3, n: V3, tint: RGB): void => s.corner(o[0] + (x[0] * q[0] + y[0] * q[1] + z[0] * q[2]) * size, o[1] + (x[1] * q[0] + y[1] * q[1] + z[1] * q[2]) * size, o[2] + (x[2] * q[0] + y[2] * q[1] + z[2] * q[2]) * size,
     x[0] * n[0] + y[0] * n[1] + z[0] * n[2], x[1] * n[0] + y[1] * n[1] + z[1] * n[2], x[2] * n[0] + y[2] * n[1] + z[2] * n[2], tint, STUFF.paper)

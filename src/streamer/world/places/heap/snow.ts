@@ -35,7 +35,7 @@ const lumps: readonly Prop[] = Array.from({ length: 12 }, (_, i) => {
     paperBall(s, turned([0, -0.855, 0], 0), i, high, i % 4, +(i % 4 === 3 && high > 5))
   return {
     id: `heap.snow.${i}`, solid: (s) => lump(s, seed, 6, 4), floor: 'paper',
-    draw: (s) => sheet(s, 8), far: (s) => sheet(s, 4), seen: 460,
+    draw: (s) => sheet(s, 8), far: (s) => lump(s, seed, 5, 3), seen: 460,
   }
 })
 
