@@ -96,7 +96,7 @@ export default function Reels() {
       },
       /** One tick of a run from several places, for whoever looks for one. */
       async scout(name: string, run: string, tick: number, eyes: readonly (Omit<Eye, 'up'>)[], upright = up): Promise<string> {
-        const d = REELS[name]!, one: Directed = { name: `${name} ${run} ${tick}`, runs: d.runs, card: false, takes: [{ run, from: tick, to: tick + 1, eye: () => ({ ...eyes[0]!, up: [0, 1, 0] }) }] }
+        const d = REELS[name]!, one: Directed = { name: `${name} ${run} ${tick}`, runs: { [run]: d.runs[run]! }, card: false, takes: [{ run, from: tick, to: tick + 1, eye: () => ({ ...eyes[0]!, up: [0, 1, 0] }) }] }
         for (const r of Object.values(d.runs)) await island(r.play ?? 'bigCheese')
         const work = directed(one, (id) => islands.get(id)!)
         let x = work.next()

@@ -4,7 +4,7 @@ import { forget, remember, tape, type Tape } from '../memory'
 import { reel, type Reel } from '../reel'
 import { tracked, type Track } from '../track'
 import { create, step } from '../../ride/engine'
-import type { Eye, Game, Input, Spot, State, World } from '../../types'
+import type { Eye, Game, Input, Painter, Spot, State, World } from '../../types'
 
 // A film that somebody directs: runs played on purpose, by keys alone, and stretches of them, each seen from a place that was chosen for it. Nothing in it but what the game does with
 // these keys, a tick for a picture: it is never slower or faster than the game is.
@@ -48,7 +48,7 @@ export interface Directed {
 const CARD = { from: 50, to: 134 }
 
 /** Takes of one run that follow each other in time: whoever hears it hears one run (noise/ear.ts), and it is told once. */
-interface Part { film: Film; at: number }
+interface Part { film: Film; /** Which picture of the whole its first one would be, and which is the first of it that one sees. */ at: number; from: number }
 
 export const spotOf = (w: World, { at }: Pick<Run, 'at'>): Spot => {
   if (typeof at === 'string') {
@@ -80,6 +80,9 @@ export function played(run: Run, w: World, game: Game<any>, each?: (s: State, i:
 }
 
 const none = { what: 'ride', at: 0, from: 0, to: 0, worth: 0 } as const
+/** So many ticks before a cut are played and drawn for nobody: what he has left behind by then, tracks, dust, a hole in his shape, lives beside the state and comes of being drawn (fx/). */
+const LEAD = 300
+const NOBODY: Painter = { draw: () => null, dispose() {} }
 /** Runs one after the other follow each other in time as if they were one: so many ticks lie between them. */
 const APART = 1e5
 
@@ -103,15 +106,19 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
     // Told from here it is not what was played: then something is remembered outside of the state.
     if (!track.true) throw new Error(`${d.name}: ${take.run} is not told again as it was played.`)
     last = track.last
-    const n = take.to - take.from, ticks = Float64Array.from({ length: n }, (_, i) => take.from + i)
+    const seen = (i: number, shape: number): Eye => ({ talk: 0, ...take.eye(Math.max(0, i), track, shape, t.w) })
+    const ticksOf = (from: number): Float64Array => Float64Array.from({ length: take.to - from }, (_, i) => from + i)
     const before = parts.at(-1), at = all.length
-    const seen = (i: number, shape: number): Eye => ({ talk: 0, ...take.eye(i, track, shape, t.w) })
     cuts.push(at)
-    for (const tick of ticks) all.push(tick + APART * cuts.length)
-    if (before && before.film.tape === t && before.film.ticks.at(-1)! < take.from) {
+    for (let tick = take.from; tick < take.to; tick++) all.push(tick + APART * cuts.length)
+    if (before && before.film.tape === t && before.film.ticks.at(-1)! === take.from - 1) {
       const { film } = before, was = film.ticks.length, eye = film.eye
-      Object.assign(film, { ticks: Float64Array.from([...film.ticks, ...ticks]), cuts: [...film.cuts, was], eye: (i: number, shape: number) => (i < was ? eye(i, shape) : seen(i - was, shape)) })
-    } else parts.push({ at, film: { tape: t, track, great: none, all: [], shots: [], ticks, cuts: [0], card: null as unknown as Card, length: n, shotAt: () => null as never, eye: seen } })
+      Object.assign(film, { ticks: Float64Array.from([...film.ticks, ...ticksOf(take.from)]), cuts: [...film.cuts, was], eye: (i: number, shape: number) => (i < was ? eye(i, shape) : seen(i - was, shape)) })
+    } else {
+      const lead = Math.min(LEAD, take.from - t.from), ticks = ticksOf(take.from - lead)
+      const film: Film = { tape: t, track: { ...track, from: take.from - lead }, great: none, all: [], shots: [], ticks, cuts: [lead], card: null as unknown as Card, length: ticks.length, shotAt: () => null as never, eye: (i, shape) => seen(i - lead, shape) }
+      parts.push({ at: at - lead, from: at, film })
+    }
     yield
   }
   const end = parts.at(-1)!.film, ticks = Float64Array.from(all), card = yield* carded(end.tape.w, end.tape.game, last!, none)
@@ -121,7 +128,7 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
   }
   /** Picture `n` of all of it: in which part, and which one it is there. */
   const within = (n: number): [part: number, n: number] => {
-    const on = Math.min(n, ticks.length - 1), k = parts.filter((p) => p.at <= on).length - 1, { at, film } = parts[k]!
+    const on = Math.min(n, ticks.length - 1), k = parts.filter((p) => p.from <= on).length - 1, { at, film } = parts[k]!
     return [k, n < ticks.length ? n - at : film.ticks.length + CARD.from + n - ticks.length]
   }
   return {
@@ -131,15 +138,19 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
       return parts[k]!.film.eye(i, shape)
     },
     tell() {
-      const reels: Reel[] = []
-      const at = <T>(n: number, does: (r: Reel, i: number) => T): T => {
-        const [k, i] = within(n)
-        return does((reels[k] ??= reel(parts[k]!.film)), i)
+      const reels: { r: Reel; last: number }[] = []
+      const at = <T>(n: number, does: (r: Reel, i: number, me: { last: number }) => T): T => {
+        const [k, i] = within(n), me = (reels[k] ??= { r: reel(parts[k]!.film), last: -1 })
+        return does(me.r, i, me)
       }
       return {
         to: (n) => at(n, (r, i) => r.to(i)),
         heard: (n) => at(n, (r, i) => r.heard(i)),
-        draw: (painter, n, width, height, how) => at(n, (r, i) => r.draw(painter, i, width, height, how)),
+        draw: (painter, n, width, height, how) => at(n, (r, i, me) => {
+          for (let k = Math.max(me.last > i ? 0 : me.last + 1, i - LEAD); k < i; k++) r.draw(NOBODY, k, width, height)
+          me.last = i
+          return r.draw(painter, i, width, height, how)
+        }),
       }
     },
   }
