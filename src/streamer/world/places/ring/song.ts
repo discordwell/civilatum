@@ -117,7 +117,7 @@ function plank(s: Sink, p: { x: number; y: number; z: number; yaw: number }, n: 
 }
 
 /** An eighth note as tall as he is goes up into the air. */
-function note(s: Sink, p: { x: number; y: number; z: number }, c: RGB, t: number, i: number, shot: Shot): void {
+export function note(s: Sink, p: { x: number; y: number; z: number }, c: RGB, t: number, i: number, shot: Shot): void {
   const u = (t * 60) / RISES
   const o: V3 = [p.x + Math.sin(i * 2.4) * 0.8, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(i * 2.4) * 0.8]
   const z = unit(sub(shot.at, o))

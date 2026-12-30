@@ -30,6 +30,8 @@ const SORTS: readonly (readonly [to: number, sorts: readonly number[]])[] = [
 const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   [0, 181, 12], [-161, 82, 12], [-142, -112, 12], [0, -181, 12], [142, -112, 12], [161, 82, 12], [3, 163, 8], [-168, 25, 8], [-82, -156, 12], [32, -180, 12], [86, -153, 9], [170, 18, 14],
   [138, 111, 6], [97, 158, 6], [62, 150, 8], [38, 186, 12],
+  // Both feet of the rainbow, its note, and the sprinkler.
+  [-14, 139, 5.5], [-20, 137, 4], [-86, 137.5, 5], [-94, 139, 4], [-15, 147, 2.5], [-49, 131.5, 4],
 ]
 /** Drifts: metres along the ring, how far to the right of its middle, how long and how deep, how many. Beside the road, and a gap to look through before the next one. */
 const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: number, n: number])[] = [
@@ -39,24 +41,40 @@ const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: n
   [872, 10, 8, 4, 24], [908, 10, 7, 3.5, 20], [946, 10, 10, 4.5, 36], [958, -10, 8, 4, 26], [1000, -10, 9, 4, 30], [1006, 11, 7, 4, 20], [1046, 11, 9, 4, 32], [1062, -9.5, 5, 3, 12],
 ]
 
+/** Meadows away from the ring road, where the lawn would be bald: middle, half how wide and how deep, how many, and what. */
+const FIELDS: readonly (readonly [x: number, z: number, rx: number, rz: number, n: number, sorts: readonly number[]])[] = [
+  // Round the sprinkler, where there is water: whoever comes over the rainbow has all of them under him.
+  [-30, 143, 9, 6, 44, [DAISY, DAISY, POPPY, CORN, TALL]], [-51, 146, 10, 6, 52, [POPPY, POPPY, DAISY, TALL]], [-39, 122, 11, 6, 52, [DAISY, DAISY, BUTTER, CORN, TALL]], [-64, 121, 11, 7, 50, [CORN, POPPY, DAISY, TALL]],
+  [-78, 126, 7, 5, 26, [BUTTER, DAISY, TALL]],
+  // On both sides of the road to the mountain.
+  [-20, 113, 7, 6, 34, [BUTTER, DAISY, TALL]], [5, 143, 5, 8, 34, [DAISY, POPPY, TALL]], [12, 118, 7, 8, 38, [BUTTER, CLOVER, TALL]],
+  [47, 128, 12, 7, 52, [POPPY, DAISY, DAISY, TALL, TALL]], [82, 122, 13, 8, 52, [CORN, DAISY, TALL, TALL]], [44, 108, 10, 5, 30, [CLOVER, BUTTER, TALL]],
+  [-124, 44, 13, 12, 60, [STRAW, STRAW, POPPY, DAISY]], [-130, 4, 12, 11, 50, [STRAW, STRAW, CLOCK, CORN]], [-118, -72, 11, 9, 44, [STRAW, CLOCK, CORN]], [-78, -128, 13, 8, 46, [TALL, CLOVER, DAISY]],
+  [-32, -140, 16, 9, 58, [TALL, CLOVER, CLOVER, DAISY]], [30, -138, 16, 9, 54, [TALL, CLOVER, DAISY]], [92, -122, 11, 8, 40, [TALL, CORN, CLOVER]], [128, -70, 11, 10, 48, [BUTTER, BUTTER, TALL, TALL]],
+  [140, -22, 10, 13, 56, [BUTTER, DAISY, TALL, TALL]], [138, 32, 10, 13, 52, [TALL, TALL, CLOCK, POPPY]], [112, 82, 10, 9, 44, [POPPY, DAISY, TALL, TALL]],
+]
 /** Where all of it stands, by its kind. */
 function sown(site: Site): Plant[][] {
   const out: Plant[][] = PROPS.map(() => []), dice = diceOf('ring meadow'), all: Plant[] = []
   const bell = (): number => (dice() + dice() + dice()) * (2 / 3) - 1
-  for (const [s, side, long, deep, n] of DRIFTS) {
-    const sorts = SORTS.find(([to]) => s <= to)![1]
-    // A drift is mostly of one sort, with another one in it.
+  // A drift is mostly of one sort, with another one in it.
+  const sow = (n: number, sorts: readonly number[], where: () => { x: number; z: number; yaw: number }): void => {
     const [most, some] = [sorts[Math.floor(dice() * sorts.length)]!, sorts[Math.floor(dice() * sorts.length)]!]
     for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
-      const p = along(s + bell() * long, side + bell() * deep * Math.sign(side)), roll = dice()
-      const k = roll < 0.4 ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
+      const p = where(), roll = dice(), k = roll < 0.4 ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
       if (site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || mown(p.x, p.z, 1) || all.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < (blade || o.blade ? 0.55 : 0.95))) continue
-      const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + Math.sign(side) * (Math.PI / 2) + (dice() - 0.5) * 1.6, size: (blade ? 0.75 : 0.72) + dice() * 0.45, own: dice(), blade }
+      const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + (dice() - 0.5) * 1.6, size: (blade ? 0.75 : 0.72) + dice() * 0.45, own: dice(), blade }
       all.push(plant)
       out[k]!.push(plant)
       i++
     }
   }
+  for (const [s, side, long, deep, n] of DRIFTS) sow(n, SORTS.find(([to]) => s <= to)![1], () => {
+    const p = along(s + bell() * long, side + bell() * deep * Math.sign(side))
+    return { ...p, yaw: p.yaw + Math.sign(side) * (Math.PI / 2) }
+  })
+  // Out there they look towards the sea, where the sun stands.
+  for (const [x, z, rx, rz, n, sorts] of FIELDS) sow(n, sorts, () => ({ x: x + bell() * rx, z: z + bell() * rz, yaw: Math.atan2(-z, x) }))
   return out
 }
 

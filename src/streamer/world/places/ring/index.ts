@@ -28,9 +28,11 @@ import { lazy } from './ox'
 import { meadow } from './meadow'
 import { pins } from './pins'
 import { ducks } from './ducks'
+import { rainbow } from './rainbow'
 import { small } from './small'
 import { song } from './song'
 import { speed } from './speed'
+import { sprinkler } from './sprinkler'
 import { wash } from './wash'
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
@@ -62,6 +64,8 @@ export const ring: Place = {
     car(site)
     small(site)
     meadow(site)
+    rainbow(site)
+    sprinkler(site)
     yield
     gifts(site)
     strewn(site)
