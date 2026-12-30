@@ -133,7 +133,7 @@ function outline(s: Sink, x: number, z: number, looks: number): void {
 const words = (s: Sink, x: number, z: number, looks: number, text: string, high: number, c: RGB, tall = 2.1): void => {
   // Drawn out as on every road: whoever reads it stands low.
   const f = flat(x, z, looks, 0.024)
-  write(s, { ...f, y: mul(f.y, tall) }, text, { high, colour: c, middle: true, fat: 0.8, wobble: 0.35, stuff: STUFF.road })
+  write(s, { ...f, y: mul(f.y, tall) }, text, { high, colour: c, middle: true, fat: 0.66, wobble: 0.3, stuff: STUFF.road })
 }
 const crossed = (s: Sink, x: number, z: number, looks: number, half: number, c: RGB): void => {
   const f = flat(x, z, looks, 0.04)

@@ -6,7 +6,7 @@ import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import type { BoxState } from './box'
 import { givesAt, inCanvas, jolt, TOP, WEST } from './canvas'
-import { CANVAS, edge, LIP } from './plan'
+import { CANVAS, edge, GATE, LIP } from './plan'
 import { C } from './shapes'
 
 // The car that never came down. It has been bouncing since the last evening of the game: every five and a half seconds, sixty
@@ -76,7 +76,7 @@ export const skyCar: Actor<SkyCarState> = {
     return [roof, { shape: 'box', f: { ...f, o: atIn(f, [0, 1.7, 0]) }, half: [2.4, 1, 1.4], floor: 'metal', v }]
   },
   step(me, s) {
-    me.t++
+    me.t += hurries(me, s)
     if (me.t >= HOP.every) {
       me.t = 0
       me.times++
@@ -108,6 +108,19 @@ export const skyCar: Actor<SkyCarState> = {
     }
     if (Math.hypot(SPOT[0] - shot.at[0], SPOT[1] - shot.at[2]) < 160) shadow(sink, me)
   },
+}
+
+/** Whoever comes along to the gate shall see it land, and all that comes of it, as soon as he is in: so many ticks after he has come through. */
+const LANDS = 125
+/** Ticks that go by for it in this one: 1; and while he is on his way to the gate it hangs in the air a little longer or falls a little sooner, which nobody can tell. */
+function hurries(me: SkyCarState, s: State): number {
+  const [x, , z] = s.ride.at, to = [GATE.x + 2 - x, GATE.z - 2 - z] as const, far = Math.hypot(...to), r = s.ride
+  const goes = (Math.cos(r.yaw) * to[0] - Math.sin(r.yaw) * to[1]) * r.v / (far || 1)
+  if (me.on || s.fall || far > 78 || far < 3 || goes < 2 || edge(x, z) < LIP) return 1
+  const off = (((HOP.every - LANDS - (far / goes) * 60 - me.t) % HOP.every) + HOP.every * 1.5) % HOP.every - HOP.every / 2
+  if (Math.abs(off) < 3 || s.tick % 2) return 1
+  // Two at once, but never past one at which somebody waits for it (jury.ts).
+  return off < 0 ? 0 : [0, 159, HOP.every - 1].includes(me.t) ? 1 : 2
 }
 
 /** On the canvas, right where it comes down. */

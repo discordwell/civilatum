@@ -1,11 +1,11 @@
-import { atIn, rod, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { block, lathe } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Site } from '../../types'
 import { edge, F, GATE } from './plan'
 import { beatOf, passes } from './quake'
-import { C } from './shapes'
+import { C, strut } from './shapes'
 
 // Floodlights on tall masts, as over every stadium. They go on when somebody comes in at the gate, one after the other, clack, clack; and their plugs are loose: with every landing of the car
 // each goes out for a moment as the wave comes by.
@@ -62,11 +62,11 @@ export function setFlood(site: Site): void {
       // Three legs that come together, with rungs between them.
       const leg = (k: number, u: number): V3 => { const a = k * 2.094 + 0.4, r = 1.3 * (1 - u) + 0.24; return [x + Math.cos(a) * r, foot + (F + HIGH - 0.6 - foot) * u, z + Math.sin(a) * r] }
       for (let k = 0; k < 3; k++) {
-        rod(s, leg(k, 0), leg(k, 1), 0.1, C.blue, STUFF.metal)
-        for (let i = 0; i < 7; i++) rod(s, leg(k, i / 7), leg(k + 1, (i + 1) / 7), 0.05, C.red, STUFF.metal)
+        strut(s, leg(k, 0), leg(k, 1), 0.1, C.blue)
+        for (let i = 0; i < 5; i++) strut(s, leg(k, i / 5), leg(k + 1, (i + 1) / 5), 0.06, C.red)
       }
       block(s, f, [2.65, 1.62, 0.1], C.dark, 0.05, STUFF.metal)
-      for (const l of LAMPS) lathe(s, { o: atIn(f, [l[0], l[1], 0]), x: f.x, y: f.z, z: f.y }, [[0, 0.4], [0.2, 0.7], [0.3, 0.72], [0.3, 0.62], [0.16, 0.5], [0.16, 0.01]], C.steel, 12, STUFF.metal, 'none')
+      for (const l of LAMPS) lathe(s, { o: atIn(f, [l[0], l[1], 0]), x: f.x, y: f.z, z: f.y }, [[0, 0.42], [0.28, 0.73], [0.28, 0.62], [0.15, 0.01]], C.steel, 10, STUFF.metal, 'none')
     }
   }, { seen: 480 })
 }

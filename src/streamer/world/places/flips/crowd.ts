@@ -1,4 +1,4 @@
-import { add, atIn, mul, rod, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, mul, rod, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { block, Distant, lathe, puff } from '../../../roll/props/kit'
 import { PEGS } from '../../cast/figures/peg'
@@ -8,7 +8,7 @@ import { write } from '../../signs'
 import { STUFF, type Actor, type Many, type Prop, type Site, type State } from '../../types'
 import { edge, F, LIP, LOT, RIM } from './plan'
 import { beatOf, hopAt, passes, type Beat } from './quake'
-import { C } from './shapes'
+import { C, strut } from './shapes'
 import { height, SPOT, type SkyCarState } from './sky-car'
 
 // They came to see it land. It has not come down yet, so nobody has gone home. Two hundred clothes pegs on planks behind the rim, where the sun goes down: they all look at the car, so all of
@@ -148,13 +148,13 @@ function stands(site: Site): void {
   site.draw((s) => {
     for (const [i, { a, b, n }] of benches.entries()) {
       const yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), long = Math.hypot(b[0] - a[0], b[2] - a[2]), f = turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], yaw)
-      for (const k of [-0.32, 0.32]) block(s, { ...f, o: atIn(f, [0, 0, k]) }, [long / 2 + 0.12, 0.07, 0.29], (i + (k > 0 ? 1 : 0)) % 3 ? [0.86, 0.6, 0.4] : [0.72, 0.47, 0.33], 0.03, STUFF.wood)
+      for (const k of [-0.32, 0.32]) box(s, { ...f, o: atIn(f, [0, 0, k]) }, [long / 2 + 0.12, 0.07, 0.29], (i + (k > 0 ? 1 : 0)) % 3 ? [0.86, 0.6, 0.4] : [0.72, 0.47, 0.33], STUFF.wood)
       if (i % ROWS !== ROWS - 1) continue
       // The poles stand in the grass outside.
       const back: V3 = [a[0] + n[0] * 0.7, a[1], a[2] + n[1] * 0.7]
-      rod(s, [back[0], -2, back[2]], [back[0], a[1] + 1.2, back[2]], 0.13, C.steel, STUFF.metal)
-      rod(s, [a[0] - n[0] * ROWS * DEEP * 0.8, FOOT - 0.2, a[2] - n[1] * ROWS * DEEP * 0.8], back, 0.1, C.steel, STUFF.metal)
-      rod(s, [back[0], a[1] + 1.1, back[2]], [b[0] + n[0] * 0.7, b[1] + 1.1, b[2] + n[1] * 0.7], 0.08, C.steel, STUFF.metal)
+      strut(s, [back[0], -2, back[2]], [back[0], a[1] + 1.2, back[2]], 0.13, C.steel)
+      strut(s, [a[0] - n[0] * ROWS * DEEP * 0.8, FOOT - 0.2, a[2] - n[1] * ROWS * DEEP * 0.8], back, 0.1, C.steel)
+      strut(s, [back[0], a[1] + 1.1, back[2]], [b[0] + n[0] * 0.7, b[1] + 1.1, b[2] + n[1] * 0.7], 0.08, C.steel)
     }
   }, { solid: true, floor: 'wood', seen: 420 })
 }
@@ -164,7 +164,7 @@ function banner(s: Sink, a: V3, b: V3, high: number, text: string, colour: RGB):
   const n = 14, long = Math.hypot(b[0] - a[0], b[2] - a[2]), f: Frame = turned([(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2], Math.atan2(-(b[2] - a[2]), b[0] - a[0]))
   const p = (u: number, v: number, z = 0): V3 => atIn(f, [(u - 0.5) * long, v * high - 0.55 * Math.sin(u * Math.PI) - high, z + 0.22 * Math.sin(u * 9) * (1 - v)])
   for (let i = 0; i < n; i++) for (const k of [-1, 1]) s.quad(p(i / n, 0), p((i + 1) / n, 0), p((i + 1) / n, 1), p(i / n, 1), mul(f.z, k), [1, 0.95, 0.86], STUFF.cloth)
-  write(s, { ...f, o: atIn(f, [0, -high / 2 - 0.42, 0.26]) }, text, { high: high * 0.62, wide: long * 0.92, middle: true, fat: 1.25, colour, seed: 5 })
+  write(s, { ...f, o: atIn(f, [0, -high / 2 - 0.42, 0.26]) }, text, { high: high * 0.36, wide: long * 0.7, lines: 2, middle: true, fat: 1.1, colour, seed: 5 })
   for (const q of [a, b]) (rod(s, [q[0], -2, q[2]], [q[0], q[1] + 0.8, q[2]], 0.2, C.blue, STUFF.metal), puff(s, turned([q[0], q[1] + 0.95, q[2]], 0), [0.36, 0.36, 0.36], C.orange, 10, STUFF.gloss))
 }
 

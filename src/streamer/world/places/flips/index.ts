@@ -8,6 +8,7 @@ import { setCanvas } from './canvas'
 import { setJury } from './jury'
 import { setCrowd } from './crowd'
 import { setFlood } from './flood'
+import { setLeft } from './left'
 import { deck, loop, pipe, ramp, rim } from './lot'
 import { BOX, CANVAS, DECK, edge, F, LIP, LOOP, MACHINE, PIPE, RAMP } from './plan'
 import { asphalt, setFloor } from './floor'
@@ -33,7 +34,7 @@ const STUCK: Partial<Weather> = { ...EVENING, sun: [0.44, 0.503, -0.744], disc: 
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
 const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setFloor, setMarks, setSponsors, setFlood]
-const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd]
+const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setLeft]
 
 const lot = (later: boolean): Place => ({
   id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,

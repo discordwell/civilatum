@@ -27,7 +27,7 @@ export function beatOf(s: State): Beat | null {
   const car = s.cast['flips.car'] as SkyCarState | undefined
   if (!car || (!car.times && car.t < 60)) return null
   const box = s.cast['flips.box'] as BoxState | undefined
-  return { t: car.t / 60 - WAVE.begins, much: (1 + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * 1.3) * clamp(car.high / 60, 0.2, 1) }
+  return { t: car.t / 60 - WAVE.begins, much: 1 + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * 1.3 }
 }
 
 export interface Hop { up: number; /** How far in its hop, 0 to 1, and 1 to 2 in the little one after it. */ u: number; /** Pressed together by coming down, 1 and soon 0. */ lands: number }

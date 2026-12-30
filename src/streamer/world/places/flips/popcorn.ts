@@ -19,21 +19,21 @@ const NEAR = 0.95
 
 const cream: RGB = [1, 0.94, 0.78], butter: RGB = [1, 0.82, 0.42], hull: RGB = [0.62, 0.3, 0.12]
 const blown = (seed: number): Prop => ({
-  id: `popcorn-${seed}`, seen: 130, plain: 17,
+  id: `popcorn-${seed}`, seen: 130, plain: 12,
   draw(s: Sink) {
     const lobes: readonly (readonly [V3, number, RGB])[] = seed % 2 ? [[[0, 0.02, 0], 0.13, butter], [[0.12, 0.04, 0.03], 0.12, cream], [[-0.09, 0.06, 0.08], 0.115, cream], [[-0.03, 0.05, -0.12], 0.12, cream], [[0.02, 0.14, 0.01], 0.1, cream]]
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
     if (s instanceof Distant) {
       // From afar it is a crumb with six sides.
-      const [a, h] = [0.2, 0.15], ring = [[a, 0, 0], [0, 0, a], [-a, 0, 0], [0, 0, -a]] as const
+      const [a, h] = [0.21, 0.19], ring = [[a, 0, 0], [0, 0, a], [-a, 0, 0], [0, 0, -a]] as const
       for (let i = 0; i < 4; i++) for (const k of [-1, 1]) {
         const [p, q] = [ring[i]!, ring[(i + 1) % 4]!], n: V3 = [(p[0] + q[0]) * 2.4, k * 0.7, (p[2] + q[2]) * 2.4]
         s.room(3)
-        for (const v of [p, q, [0, k * h, 0] as const]) s.corner(v[0], v[1] + 0.03, v[2], n[0], n[1], n[2], cream, STUFF.matt)
+        for (const v of [p, q, [0, k * h, 0] as const]) s.corner(v[0], v[1] + 0.03, v[2], n[0], n[1], n[2], cream, STUFF.paper)
       }
       return
     }
-    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 7, STUFF.matt)
+    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 6, STUFF.paper)
     puff(s, turned([0.02, -0.07, 0.02], 0), [0.09, 0.05, 0.08], hull, 6, STUFF.gloss)
   },
 })

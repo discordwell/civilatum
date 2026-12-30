@@ -161,6 +161,16 @@ const within = (f: Frame, x: number, y: number, roll: number): Frame => {
   return { o: atIn(f, [x, y, 0]), x: add(mul(f.x, c), f.y, n), y: add(mul(f.y, c), f.x, -n), z: f.z }
 }
 
+/** A pole one never comes near: three sides are enough. */
+export function strut(s: Sink, a: V3, b: V3, r: number, c: RGB, stuff: number = STUFF.metal): void {
+  const go = unit(sub(b, a)), x = unit(cross(go, Math.abs(go[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(x, go)
+  const way = (i: number): V3 => add(mul(x, Math.cos(i * 2.0944)), y, Math.sin(i * 2.0944))
+  for (let i = 0; i < 3; i++) {
+    const [n, m] = [way(i), way(i + 1)]
+    patch(s, [add(a, n, r), add(b, n, r), add(b, m, r), add(a, m, r)], [n, n, m, m], c, stuff)
+  }
+}
+
 /** A block with its foot at y0. */
 export function slab(s: Sink, x0: number, x1: number, y0: number, y1: number,
   z0: number, z1: number, c: RGB, stuff: number = STUFF.wood): void {

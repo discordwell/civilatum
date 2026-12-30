@@ -3,7 +3,7 @@ import { at, block, lathe } from '../../../roll/props/kit'
 import { write } from '../../signs'
 import { screw } from '../../things/wear'
 import { STUFF, type Site } from '../../types'
-import { DECK, DOWN, F, kick, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, slide } from './plan'
+import { DECK, DOWN, F, kick, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, slide, UP } from './plan'
 import { C } from './shapes'
 
 // Everything that has a side has a sponsor on it. Nobody has ever heard of one of them. The sides themselves are plywood: sheets, screws, a batten over every joint, and what was glued
@@ -85,17 +85,26 @@ export function setSponsors(site: Site): void {
     advert(s, slope, 3.1, 2.4, 0.04, ADS.knees, 3)
     advert(s, up, 9.4, 1.5, 0.06, ADS.tape, 5)
     advert(s, back, 2.9, 1.9, -0.03, ADS.ouch, 6)
+    // Beside the way up, right where one comes in.
+    advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 21.5, 2.9, 0.03, ADS.gravity, 4)
+    advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 14.2, 1.7, -0.04, ADS.dave, 13)
+  }, { seen: 170 })
+  site.draw((s) => {
     advert(s, south(DOWN.x0, DOWN.loop + half), 3.2, 4.6, 0.03, ADS.soup, 7)
     // The half pipe's ends, first of all the one beside the way in.
     const west = turned([PIPE.x0, F, PIPE.z], -Math.PI / 2), wide = PIPE_LIP + PIPE.deck
     advert(s, west, -(wide - 2.6), 2.9, -0.04, ADS.dave, 8)
     advert(s, west, wide - 2.5, 2.7, 0.05, ADS.yours, 9)
+  }, { seen: 130 })
+  site.draw((s) => {
     const pipe = north(PIPE.x1, PIPE.z - PIPE_LIP - PIPE.deck)
     advert(s, pipe, 43, 2.6, 0.02, ADS.gravity, 11)
     advert(s, pipe, 7, 2.5, -0.03, ADS.soup, 12)
     advert(s, pipe, 15, 2.7, 0.03, ADS.knees, 14)
     advert(s, south(PIPE.x0, PIPE.z + PIPE_LIP + PIPE.deck), 30, 2.3, -0.02, ADS.crumbs, 15)
+  }, { seen: 130 })
+  site.draw((s) => {
     // And on the deck's wall, for whoever goes along below it.
-    advert(s, turned([DECK.x1 + 0.2, F, -168], Math.PI / 2), 0, 5.4, 0.03, { ...ADS.gravity, w: 9, h: 3 }, 16)
-  }, { seen: 240 })
+    advert(s, turned([DECK.x1 + 0.2, F, -168], Math.PI / 2), 0, 5.4, 0.03, { ...ADS.knees, w: 8, h: 2.9 }, 16)
+  }, { seen: 190 })
 }
