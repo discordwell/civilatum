@@ -10,7 +10,7 @@ import { barrel } from './river'
 
 // What a street has on it when somebody has lived there: ruts, hooves, straw, and what people leave standing.
 
-const edgeOf = hex(0xdc9d62), mud = hex(0xcf9158), damp = hex(0xb87c4e), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
+const edgeOf = hex(0xcd9a63), mud = hex(0xb58757), damp = hex(0xad7c52), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
 
 const plainly = new Map<string, Prop>()
 
@@ -30,14 +30,19 @@ function blot(s: Sink, on: Lay, x: number, z: number, r: number, c: RGB, seed: n
 /** A rut: `wide` across, along points of the street. */
 function rut(s: Sink, on: Lay, line: readonly (readonly [u: number, v: number])[], wide: number, seed: number): void {
   const all: { x: number; z: number; yaw: number; w: number }[] = []
+  // Round, as wheels go, and not from point to point.
+  const via = (i: number, q: 0 | 1, t: number): number => {
+    const [o, a, b, c] = [line[Math.max(0, i - 2)]![q], line[i - 1]![q], line[i]![q], line[Math.min(line.length - 1, i + 1)]![q]]
+    return a + 0.5 * t * (b - o + t * (2 * o - 5 * a + 4 * b - c + t * (3 * (a - b) + c - o)))
+  }
   for (let i = 1; i < line.length; i++) for (let k = 0; k < 10; k++) {
-    const [a, b] = [line[i - 1]!, line[i]!], t = k / 10
-    const p = down(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + (dice(seed + i * 10 + k) - 0.5) * 0.12)
-    all.push({ ...p, w: wide * (0.7 + 0.5 * dice(seed * 3 + i * 10 + k)) * (k + i === 1 ? 0.1 : 1) })
+    const t = k / 10
+    const p = down(via(i, 0, t), via(i, 1, t) + (dice(seed + i * 10 + k) - 0.5) * 0.05)
+    all.push({ ...p, w: wide * (0.85 + 0.25 * dice(seed * 3 + i * 10 + k)) * (k + i === 1 ? 0.1 : 1) })
   }
   const edge = (i: number, k: number, up: number): V3 => { const p = all[i]!, n = Math.sin(p.yaw), c = Math.cos(p.yaw); return on(p.x + n * p.w * k, p.z + c * p.w * k, up) }
   // Where the ground is hard it is only a mark, where it is soft a groove.
-  for (let i = 1; i < all.length; i++) for (const [k, up, c] of [[1.5, 0.014, edgeOf], [0.8, 0.022, mud]] as const)
+  for (let i = 1; i < all.length; i++) for (const [k, up, c] of [[1.3, 0.014, edgeOf], [0.75, 0.022, mud]] as const)
     s.quad(edge(i - 1, -k, up), edge(i - 1, k, up), edge(i, k, up), edge(i, -k, up), [0, 1, 0], tinted(c, 0.96 + dice(seed + i * 0.5) * 0.07), STUFF.dirt)
 }
 /** Half a moon, as an ox leaves it, two halves to a foot. */
