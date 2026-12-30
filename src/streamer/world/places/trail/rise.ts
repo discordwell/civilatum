@@ -85,6 +85,8 @@ function swing(l: Leaf, up: boolean, push: number, t: number): 'stands' | 'lies'
 export function wallOf(id: House, f: Frame): Body[] {
   const high = HIGH[id]
   const wall = (z: number, low: number, top: number, half: number): Body => ({ shape: 'box', f: at(f, [0, (low + top) / 2, z]), half: [0.3, (top - low) / 2, half], floor: 'wood' })
+  // The saloon's roof stands on four posts.
+  if (id === 'saloon') return [wall(0, 0, high, 4), ...[-3.8, -1.75, 1.75, 3.8].map((z): Body => ({ shape: 'box', f: at(f, [2.35, 2.7, z]), half: [0.12, 2.7, 0.12], floor: 'wood' }))]
   if (id !== 'bank') return [wall(0, 0, high, 4)]
   return [...sides.map((k) => wall((k * (DOOR.wide + 4)) / 2, 0, high, (4 - DOOR.wide) / 2)), wall(0, DOOR.high, high, DOOR.wide)]
 }
