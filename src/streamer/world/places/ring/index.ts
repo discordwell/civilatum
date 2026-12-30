@@ -5,6 +5,7 @@ import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
 import { lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
+import { strewn } from '../../isle/bits/where'
 import { sky } from '../../isle/sky'
 import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
@@ -53,6 +54,7 @@ export const ring: Place = {
     car(site)
     small(site)
     gifts(site)
+    strewn(site)
     ducks(site)
     scrollBar(site)
     prize(site)

@@ -6,13 +6,15 @@ import { mix, rise } from '../../land/noise'
 import type { Place } from '../../types'
 import { boxed, DUCK } from './boxed'
 import { bricks, slope } from './bricks'
+import { desk } from './desk'
 import { flat } from './flat'
 import { greenThing } from './green'
-import { PLATE, slab, TOP } from './ground'
-import { lane, LANE } from './lane'
+import { floor, loners, marks } from './floor'
+import { TOP } from './ground'
+import { lane } from './lane'
 import { doorLeaf, houseFront, sunDisc, town, wall, water } from './rooms'
 import { title } from './letters'
-import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
+import { HOUSES_AT, LANE, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
 import { roundTown, TALL, tallFalls } from './round'
 import { scenery } from './scenery'
 import { SHARK, sharkActor } from './shark'
@@ -28,7 +30,11 @@ export const plate: Place = {
   paint: (x, z) => (z > 273 ? { floor: 'sand', tint: [0.98, 0.88, 0.64] } : Math.abs(x) < 66 && z > 189 ? { floor: 'dirt' } : null),
   light: { sun: [0.45, 0.75, 0.5] },
   *build(site) {
-    slab(site, PLATE)
+    floor(site)
+    yield
+    marks(site)
+    loners(site)
+    desk(site)
     yield
     const stand = title(site, TITLE.x, TITLE.z, NORTH)
     slope(site, 'z', LANE.x, LANE.wide, [LANE.from, TOP], [LANE.edge, TOP + LANE.high], TOP)
