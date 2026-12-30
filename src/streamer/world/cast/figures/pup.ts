@@ -9,7 +9,7 @@ import { at, sized } from '../paint'
 
 const none: V3 = [0, 0, 0], BELLY: V3 = [0, 0.56, 0], R: V3 = [0.5, 0.63, 0.485], HEAD: V3 = [0.1, 1.6, 0]
 const h = (x: number, y: number, z: number): V3 => [HEAD[0] + x, HEAD[1] + y, HEAD[2] + z]
-type Bone = 'body' | 'pins' | 'head' | 'needles' | 'jaw' | 'tail' | 'earR' | 'earL' | 'eyeR' | 'eyeL' | 'foreR' | 'foreL' | 'pawR' | 'pawL' | 'hindR' | 'hindL' | 'footR' | 'footL'
+type Bone = 'body' | 'pins' | 'head' | 'needles' | 'jaw' | 'tail' | 'earR' | 'earL' | 'eyeR' | 'eyeL' | 'lightR' | 'lightL' | 'foreR' | 'foreL' | 'pawR' | 'pawL' | 'hindR' | 'hindL' | 'footR' | 'footL'
 type Paint = 'fur' | 'ear' | 'white' | 'red' | 'ink' | 'tongue' | 'brass' | 'blue' | 'thread' | 'steel'
 type Part = Skin<Bone, Paint>
 
@@ -50,8 +50,8 @@ const skins: readonly Part[] = [
   { stuff: 'felt', paint: 'white', bone: 'head', table: 'head', soft: 0.07, cell: 0.8, seam: (p) => p[2], worn: (p) => 0.4 * clamp((p[0] - HEAD[0] - 0.78) / 0.1), lumps: [{ at: h(0.57, -0.145, 0.15), r: [0.315, 0.222, 0.222] }, { at: h(0.57, -0.145, -0.15), r: [0.315, 0.222, 0.222] }] },
   { stuff: 'hard', paint: 'ink', bone: 'head', table: 'head', bead: { at: h(0.862, 0.01, 0), r: [0.12, 0.126, 0.185], out: [1, 0.2, 0] } },
   { stuff: 'hard', paint: 'ink', bone: 'eyeR', table: 'eye', pair: true, bead: { at: none, r: [0.095, 0.14, 0.06], out: [1, 0, 0] } },
-  { stuff: 'hard', paint: 'white', bone: 'eyeR', table: 'eye', near: 1, worn: -0.9, bead: { at: [0.053, 0.055, -0.028], r: [0.012, 0.036, 0.028], out: [1, 0, 0] } },
-  { stuff: 'hard', paint: 'white', bone: 'eyeL', table: 'eye', near: 1, worn: -0.9, bead: { at: [0.053, 0.055, -0.028], r: [0.012, 0.036, 0.028], out: [1, 0, 0] } },
+  // The light in them is on the same side of both, and gone when they are shut.
+  ...(['lightR', 'lightL'] as const).map((bone): Part => ({ stuff: 'hard', paint: 'white', bone, table: 'eye', near: 1, worn: -0.9, bead: { at: [0.053, 0.055, -0.028], r: [0.012, 0.036, 0.028], out: [1, 0, 0] } })),
   { stuff: 'felt', paint: 'ink', bone: 'jaw', table: 'jaw', aside: true, soft: 0.05, cell: 0.7, lumps: [{ at: [0.13, -0.06, 0], r: [0.21, 0.085, 0.235] }] },
   { stuff: 'felt', paint: 'tongue', bone: 'jaw', table: 'jaw', aside: true, sheet: { at: [0.285, -0.19, 0], out: [1, 0.3, 0], up: [-0.3, 1, 0], outline: [[0, 0.15], [0.05, 0.145], [0.095, 0.11], [0.12, 0.04], [0.13, -0.05], [0.122, -0.13], [0.08, -0.195], [0, -0.225], [-0.08, -0.195], [-0.122, -0.13], [-0.13, -0.05], [-0.12, 0.04], [-0.095, 0.11], [-0.05, 0.145]], thick: 0.055, bulge: 0.035 } },
   // Ears of the same velvet, a darker piece, lined.
@@ -62,14 +62,14 @@ const skins: readonly Part[] = [
   { stuff: 'plush', paint: 'fur', bone: 'foreR', pair: true, table: 'fore', up: [1, 0, 0], lumps: [{ at: [0.02, 0, 0], to: [0.98, 0, 0], r: 0.165, thin: 0.125 }] },
   { stuff: 'felt', paint: 'white', bone: 'pawR', pair: true, table: 'paw', soft: 0.045, cell: 0.55, lumps: [{ at: none, r: [0.18, 0.148, 0.168] }, ...[-1, 0, 1].map((k) => ({ at: [0.115 - 0.02 * k * k, -0.005, 0.092 * k] as const, r: [0.092, 0.095, 0.062] as const }))] },
   { stuff: 'plush', paint: 'fur', bone: 'hindR', pair: true, table: 'hind', lumps: [{ at: none, to: [0, -1, 0], r: 0.17, thin: 0.13 }] },
-  { stuff: 'plush', paint: 'fur', bone: 'footR', pair: true, table: 'foot', soft: 0.06, seam: (p) => p[1] + 0.05, lumps: [{ at: [0.02, 0.01, 0], r: [0.335, 0.145, 0.185] }, { at: [0, -0.28, 0], r: [1, 0.2, 1], box: 0.01, cut: true, soft: 0.04 }] },
-  { stuff: 'plush', paint: ['ear', 'white'], bone: 'tail', table: 'tail', patch: (p) => 0.34 - p[0], seam: (p) => p[1], soft: 0.08, up: [1, 0, 0], lumps: [{ at: [-0.42, 0, 0], to: [0.42, 0.06, 0], r: 0.115, thin: 0.13 }] },
+  { stuff: 'plush', paint: 'fur', bone: 'footR', pair: true, table: 'foot', soft: 0.06, seam: (p) => p[1] - 0.005, lumps: [{ at: [0.02, 0.01, 0], r: [0.335, 0.145, 0.185] }, { at: [0, -0.28, 0], r: [1, 0.2, 1], box: 0.01, cut: true, soft: 0.04 }] },
+  { stuff: 'plush', paint: ['ear', 'white'], bone: 'tail', table: 'tail', patch: (p) => p[0] + 0.24, soft: 0.08, up: [1, 0, 0], lumps: [{ at: [0.42, 0, 0], to: [-0.42, 0.06, 0], r: 0.1, thin: 0.13 }] },
   ...([[2.45, 0.42, 0.13, 'red'], [-2.6, 0.62, 0.17, 'white'], [2.95, 0.12, 0.1, 'blue'], [-2.1, 0.1, 0.14, 'brass'], [1.72, 0.32, 0.1, 'white'], [-1.5, 0.42, 0.13, 'red'], [3.5, -0.25, 0.12, 'white'], [2.2, -0.12, 0.12, 'blue']] as const).flatMap(([a, u, l, c]) => pin('pins', BELLY, R, a, u, l, c)),
   ...([[2.3, 1.02, 0.17, 'red'], [-2.5, 1.12, 0.11, 'blue'], [0.75, 1.05, 0.13, 'white'], [-0.6, 1.0, 0.19, 'red'], [3.05, 0.72, 0.15, 'brass'], [-1.7, 0.95, 0.15, 'white'], [1.6, 0.92, 0.12, 'brass'], [-2.75, 0.35, 0.13, 'red'], [2.6, 0.2, 0.11, 'white']] as const).flatMap(([a, u, l, c]) => pin('needles', HEAD, [0.63, 0.615, 0.665], a, u, l, c, 0.056)),
 ]
 export const PUP = figure({
   id: 'pup', cell: 0.09, reach: 2.4,
-  bones: { body: none, pins: BELLY, head: HEAD, needles: HEAD, jaw: none, tail: none, earR: none, earL: none, eyeR: none, eyeL: none, foreR: none, foreL: none, pawR: none, pawL: none, hindR: none, hindL: none, footR: none, footL: none },
+  bones: { body: none, pins: BELLY, head: HEAD, needles: HEAD, jaw: none, tail: none, earR: none, earL: none, eyeR: none, eyeL: none, lightR: none, lightL: none, foreR: none, foreL: none, pawR: none, pawL: none, hindR: none, hindL: none, footR: none, footL: none },
   paints: { fur: 0xd8702c, ear: 0x9a4131, white: 0xfff5e0, red: 0xe8283a, ink: 0x1f1520, tongue: 0xff7f92, brass: 0xf0b430, blue: 0x2f7fe0, thread: 0xf3c558, steel: 0xc9d2de },
   skins,
 })
@@ -109,6 +109,7 @@ export function pup(s: Sink, p: Pup): Frame {
     on[`ear${e}`] = at(head, [-0.22, 0.24, k * 0.555], 0, -k * (side + 0.9 * Math.abs(shakes)) , back)
     const eye = at(head, [0.525 - Math.abs(left) * 0.02, 0.12 + 0.03 * up, k * 0.306 - left * 0.045], -0.56 * k, 0, 0.12)
     on[`eye${e}`] = { ...eye, y: mul(eye.y, (1 - 0.9 * shut) * (1 + 0.2 * (mien.wide ?? 0))) }
+    if (shut < 0.4) on[`light${e}`] = on[`eye${e}`]
     on[`fore${e}`] = { ...f, x: mul(f.x, long) }
     on[`paw${e}`] = at(f, [long, 0, 0])
     on[`foot${e}`] = at(p.body, foot)

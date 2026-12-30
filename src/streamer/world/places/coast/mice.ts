@@ -26,7 +26,7 @@ export function turnsRound(s: State): boolean {
 }
 
 export { NECK }
-/** So near to him they are drawn one by one, and look back: metres; and no more of them than that. */
+/** So near to him they are drawn one by one, and look back: metres; and no more of them than that, the nearest. */
 const NEAR = 24, MOST = 60
 interface Twins { at: Float32Array; heads: Float32Array; n: number }
 const near = new WeakMap<object, Twins>()
@@ -35,9 +35,11 @@ export function nearby(me: object, trunks: Float32Array, heads: Float32Array, n:
   let mine = near.get(me)
   if (!mine) near.set(me, (mine = { at: new Float32Array(MOST * 12), heads: new Float32Array(MOST * 12), n: 0 }))
   mine.n = 0
+  const away = (i: number): number => Math.hypot(trunks[i * 12]! - him[0], trunks[i * 12 + 1]! - him[1], trunks[i * 12 + 2]! - him[2])
+  const all = Array.from({ length: n }, (_, i) => away(i)).filter((d) => d <= NEAR).sort((a, b) => a - b), last = all[Math.min(all.length, MOST) - 1] ?? 0
   for (let i = 0; i < n && mine.n < MOST; i++) {
+    if (away(i) > last) continue
     const k = i * 12
-    if (Math.hypot(trunks[k]! - him[0], trunks[k + 1]! - him[1], trunks[k + 2]! - him[2]) > NEAR) continue
     mine.at.set(trunks.subarray(k, k + 12), mine.n * 12)
     mine.heads.set(heads.subarray(k, k + 12), mine.n++ * 12)
     n--
@@ -69,9 +71,10 @@ function head(s: Sink): void {
   puff(s, { ...FLAT, o: [0.02, 0.55, 0] }, [0.5, 0.36, 0.47], HELMET, 6, STUFF.gloss, 3)
   for (const z of sides) {
     puff(s, { ...FLAT, o: [-0.08, 0.6, z * 0.5] }, [0.1, 0.27, 0.25], fur, 5, 0, 3)
-    puff(s, { ...FLAT, o: [0.44, 0.36, z * 0.2] }, [0.08, 0.13, 0.11], ink, 4, STUFF.gloss, 2)
+    puff(s, { ...FLAT, o: [0.5, 0.34, z * 0.2] }, [0.1, 0.14, 0.12], ink, 4, STUFF.gloss, 2)
   }
-  puff(s, { ...FLAT, o: [0.46, 0.2, 0] }, [0.25, 0.16, 0.19], BELLY, 5, 0, 3)
+  puff(s, { ...FLAT, o: [0.42, 0.24, 0] }, [0.25, 0.24, 0.26], BELLY, 6, 0, 4)
+  puff(s, { ...FLAT, o: [0.68, 0.27, 0] }, [0.07, 0.06, 0.06], ink, 4, STUFF.gloss, 2)
 }
 /** Whoever stands further away than those is made of the coarsest net. */
 const coarse = (bone: 'body' | 'head') => (s: Sink): void => {

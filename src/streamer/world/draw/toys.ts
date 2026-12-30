@@ -153,9 +153,11 @@ vec4 dotted(vec2 q, float side, vec4 face, vec4 more, float px){
   q+=.045*vec2(sin(q.y*2.3+more.w+side),sin(q.x*2.7+more.w*2.+side));
   // Its lid comes down as an arch, and shut there is only the arch.
   float edge=mix(1.2,-.5,shut)+(.42-.75*q.x*q.x)*smoothstep(0.,.45,shut), lid_=stroke(q.y-edge,.15,px)*(1.-smoothstep(1.02,1.02+px*2.,abs(q.x)))*smoothstep(.06,.25,shut);
+  // And from below something comes to meet it: a lid that is half down is tired, one that is down is asleep.
+  float low_=mix(-1.3,edge,smoothstep(.45,.97,shut));
   vec2 g=(q-vec2(-.24,.4))/vec2(.3,.24);
   vec3 c=mix(vec3(.105,.07,.12),vec3(1.,.965,.88),(1.-smoothstep(1.-px*4.,1.+px*4.,length(g)))*(1.-lid_));
-  return vec4(c,max(lid_,(1.-smoothstep(1.-px,1.+px,length(q)))*(1.-smoothstep(-px,px,q.y-edge))));
+  return vec4(c,max(lid_,(1.-smoothstep(1.-px,1.+px,length(q)))*(1.-smoothstep(-px,px,q.y-edge))*smoothstep(-px,px,q.y-low_)));
 }
 /** A mouth, painted: a stroke; open there is something behind it. m from -1 to 1 across it. */
 vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
@@ -164,7 +166,7 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
   float y=m.y-smile*.5*(1.-purse)*(m.x*m.x-.35)+.32*gape+.03*sin(m.x*4.+seed), w=mix(mix(1.,.86,gape),.4,purse);
   float half_=(.07+.98*gape)*sqrt(max(1.-sq(m.x/w),0.)), d=abs(y)-half_;
   float in_=(1.-smoothstep(-px,px,d))*(1.-smoothstep(w-px,w+px,abs(m.x)));
-  if(marker) return vec4(vec3(.13,.09,.15),in_*(1.-.3*smoothstep(.3,.9,sin(m.y*19.+m.x*8.+seed))*smoothstep(.2,.5,gape)*(1.-smoothstep(.05,.13,px))));
+  if(marker) return vec4(vec3(.13,.09,.15),in_);
   vec3 c=vec3(.42,.09,.11), open_=mix(vec3(.21,.03,.06),vec3(.87,.33,.36),smoothstep(-.2,-.62,(y+.25*m.x*m.x)/max(half_,.1)));
   open_=mix(open_,vec3(1.,.95,.86),step(abs(m.x),w*.7)*smoothstep(-px,px,y-half_*.42));
   return vec4(mix(c,open_,smoothstep(.1,.2,gape)*(1.-smoothstep(-.13-px,-.13+px,d))),in_);

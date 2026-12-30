@@ -29,7 +29,7 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 - `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye, a nostril, a bubble.
 - `sheet`: cut out by an `outline`, `thick`, with a `bulge`: a lens, a petal, a strip of cloth. Its edge is clean in the coarsest net too. **Whatever is thin is a `sheet` or a `line`, never a lump.** Its second colour is another sheet, for it has corners only at its rim.
 - `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
-- `warp`: where each point of it goes when it is done. A brim that curls, a dent in a bucket, a lathe that is flatter than it is broad (`peg.ts`, `dummy.ts`). Its marks are asked where the point was before.
+- `also: { bone, by }`: a second bone that holds it from place to place: so a lathe bends (`cone.ts`). `warp`: where each point of it goes when it is done. A brim that curls, a dent in a bucket, a lathe that is flatter than it is broad (`peg.ts`, `dummy.ts`). Its marks are asked where the point was before.
 - `cell` below 1 for a lump with a sharp edge (a visor): one thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
 
 ## Stuffs (`draw/toys.ts`): one program for all of them

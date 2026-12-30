@@ -8,7 +8,7 @@ import { at, sized } from '../paint'
 
 const none: V3 = [0, 0, 0], HEAD: V3 = [0.62, 1.12, 0]
 const h = (x: number, y: number, z: number): V3 => [HEAD[0] + x, HEAD[1] + y, HEAD[2] + z]
-type Bone = 'body' | 'head' | 'cheeks' | 'eyeR' | 'eyeL' | 'foreR' | 'foreL' | 'hindR' | 'hindL'
+type Bone = 'body' | 'head' | 'cheeks' | 'eyeR' | 'eyeL' | 'lightR' | 'lightL' | 'foreR' | 'foreL' | 'hindR' | 'hindL'
 type Part = Skin<Bone, 'sock' | 'cream' | 'pink' | 'black' | 'red' | 'cotton' | 'white' | 'blue'>
 const HIP: V3 = [-0.42, 0.98, 0.56]
 /** Out of a tear: cotton wool, a puff and a few more. */
@@ -22,7 +22,7 @@ const toe = (k: number): Part => ({
 })
 export const HAMSTER = figure({
   id: 'hamster', cell: 0.082, reach: 1.9,
-  bones: { body: none, head: HEAD, cheeks: h(0.2, -0.16, 0), eyeR: none, eyeL: none, foreR: none, foreL: none, hindR: none, hindL: none },
+  bones: { body: none, head: HEAD, cheeks: h(0.2, -0.16, 0), eyeR: none, eyeL: none, lightR: none, lightL: none, foreR: none, foreL: none, hindR: none, hindL: none },
   paints: { sock: 0xe7973f, cream: 0xfff0d6, pink: 0xff9aa0, black: 0x1f1622, red: 0xf0453c, cotton: 0xfffaf2, white: 0xffffff, blue: 0x2f7fd0 },
   skins: [
     {
@@ -48,9 +48,11 @@ export const HAMSTER = figure({
     // A sweatband: he has been at it for years.
     { stuff: 'knit', paint: 'red', bone: 'head', table: 'band', gauge: 0.07, round: HEAD, warp: ([x, y, z]) => [x, y, z * 0.92], lathe: { at: h(0.045, 0.27, 0), axis: [0.06, 1, 0], rows: [[-0.085, 0.53], [-0.08, 0.578], [-0.03, 0.59], [0.03, 0.572], [0.075, 0.53], [0.08, 0.46]], sides: 34 } },
     { stuff: 'hard', paint: 'black', bone: 'eyeR', pair: true, table: 'eye', bead: { at: none, r: [0.105, 0.135, 0.075], out: [1, 0, 0] } },
-    ...(['eyeR', 'eyeL'] as const).map((bone): Part => ({ stuff: 'hard', paint: 'white', bone, table: 'eye', near: 1, worn: -0.9, bead: { at: [0.066, 0.043, -0.026], r: [0.012, 0.034, 0.028], out: [1, 0.25, -0.2] } })),
+    ...(['lightR', 'lightL'] as const).map((bone): Part => ({ stuff: 'hard', paint: 'white', bone, table: 'eye', near: 1, worn: -0.9, bead: { at: [0.066, 0.043, -0.026], r: [0.012, 0.034, 0.028], out: [1, 0.25, -0.2] } })),
     // Whiskers of fishing line.
     ...[1, -1].flatMap((k) => [0, 1, 2].map((i): Part => ({ stuff: 'wire', paint: 'black', bone: 'cheeks', table: 'mouth', near: 1, line: { path: (t) => h(0.46 + 0.1 * t - 0.12 * t * t, -0.09 - 0.045 * i + (0.1 - 0.07 * i) * t - 0.06 * t * t, k * (0.2 + 0.55 * t)), r: (t) => 0.0085 * (1.2 - t * 0.7), steps: 9, sides: 5 } }))),
+    // Short legs, that nobody sees but whoever lies under him.
+    ...(['foreR', 'hindR'] as const).map((bone): Part => ({ stuff: 'knit', paint: 'sock', bone, pair: true, table: 'leg', gauge: 0.06, cell: 0.7, near: 1, round: none, lumps: [{ at: [-0.04, 0.06, -0.02], to: [-0.05, 0.36, -0.1], r: 0.095, thin: 0.12 }] })),
     ...(['foreR', 'hindR'] as const).map((bone): Part => ({ stuff: 'felt', paint: 'pink', bone, pair: true, table: 'paw', soft: 0.04, cell: 0.7, seam: (p) => p[1] + 0.035, lumps: [{ at: [0, 0, 0], r: [0.175, 0.105, 0.115] }, ...[-1, 0, 1].map((j) => ({ at: [0.14, -0.015, 0.062 * j] as const, r: [0.075, 0.06, 0.036] as const }))] })),
   ],
 })
@@ -75,6 +77,7 @@ export function hamster(s: Sink, { body, head: still, fore, hind, speed, wide = 
   const [left, up] = sees?.gaze ?? [0, 0], pants = breath(live.now * (1.4 + 3.2 * Math.min(1, speed)), live.seed)
   const cheeks = sized(at(head, [0.2, -0.16, 0]), 1 + (0.03 + 0.03 * Math.min(1, speed)) * pants)
   const eye = (k: number): Frame => { const f = at(head, [0.512, 0.1 + 0.03 * up, 0.235 * k - 0.035 * left], -0.42 * k, 0, 0.1), big = 1 + 0.32 * wide; return { ...f, y: mul(f.y, big * (1 - 0.88 * shut)), z: mul(f.z, big) } }
+  const lit = shut < 0.4 && { lightR: eye(1), lightL: eye(-1) }
   const paw = (o: V3): Frame => at(body, o, 0, 0, clamp((o[1] - 0.13) * -2.5, -0.6, 0))
-  show(s, HAMSTER, { body: sized(body, 1 + 0.008 * pants), head, cheeks, eyeR: eye(1), eyeL: eye(-1), foreR: paw(fore[0]), foreL: paw(fore[1]), hindR: paw(hind[0]), hindL: paw(hind[1]) })
+  show(s, HAMSTER, { body: sized(body, 1 + 0.008 * pants), head, cheeks, eyeR: eye(1), eyeL: eye(-1), ...lit, foreR: paw(fore[0]), foreL: paw(fore[1]), hindR: paw(hind[0]), hindL: paw(hind[1]) })
 }

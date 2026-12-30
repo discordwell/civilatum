@@ -16,7 +16,7 @@ const dip = (p: V3): number => p[1] - 0.17 - 0.035 * Math.sin(Math.atan2(p[2], p
 const skins: readonly Skin<Bone, Paint>[] = [
   // One leg: half of what the saw has left.
   {
-    stuff: 'wood', paint: ['coat', 'bare'], bone: 'legR', pair: true, table: 'leg', round: none, soft: 0.02, cell: 0.85, patch: dip, worn: (p) => (dip(p) < 0 ? -1 : 0.2),
+    stuff: 'wood', paint: ['coat', 'bare'], bone: 'legR', pair: true, table: 'leg', round: none, soft: 0.02, cell: 0.85, patch: dip, worn: (p) => (dip(p) < 0 ? -1 : 0.2 * clamp((p[2] - 0.08) / 0.04)),
     lumps: [
       { at: [0, 0.1, 0], to: [0, 0.56, 0], r: 0.378, thin: 0.226 },
       { at: [0, -0.5, 0], r: [1, 0.5, 1], box: 0.01, cut: true, soft: 0.05 },
@@ -27,7 +27,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
     stuff: 'wood', paint: 'coat', bone: 'body', round: none, worn: (p) => 0.2 + 0.3 * clamp((p[1] - 1) / 0.08), seam: (p) => p[1] - 0.62,
     lathe: { at: none, axis: [0, 1, 0], rows: [[0.42, 0.1], [0.43, 0.262], [0.445, 0.276], [0.47, 0.272], [0.53, 0.243], [0.58, 0.213], [0.62, 0.2], [0.65, 0.213], [0.69, 0.27], [0.74, 0.312], [0.8, 0.332], [0.85, 0.335], [0.91, 0.32], [0.98, 0.274], [1.03, 0.205], [1.07, 0.12], [1.095, 0.05], [1.1, 0.001]], sides: 32 },
   },
-  { stuff: 'yarn', paint: 'wool', bone: 'lip', pair: true, table: 'lip', cell: 0.5, gauge: 0.03, up: [0, -0.45, 0.9], soft: 0.05, lumps: [{ at: [0.03, 0, 0.09], r: [0.055, 0.06, 0.12], turn: [0, 0.3] }, { at: [0, -0.06, 0.21], r: [0.04, 0.04, 0.09], turn: [0, 0.95] }] },
+  { stuff: 'yarn', paint: 'wool', bone: 'lip', pair: true, table: 'lip', cell: 0.5, gauge: 0.03, up: [0, -0.45, 0.9], soft: 0.05, lumps: [{ at: [-0.005, 0, 0.085], r: [0.055, 0.06, 0.12], turn: [-0.3, 0.3] }, { at: [-0.075, -0.055, 0.195], r: [0.045, 0.042, 0.095], turn: [-0.72, 0.8] }] },
   ...[0.6, -0.6].map((a): Skin<Bone, Paint> => ({ stuff: 'felt', paint: 'strip', bone: 'plaster', table: 'plaster', aside: true, sheet: { at: [a > 0 ? 0.004 : 0, 0, 0], out: [1, 0, 0], up: [0, Math.cos(a), Math.sin(a)], outline: [[0.045, 0.12], [0.045, -0.12], [0.02, -0.15], [-0.02, -0.15], [-0.045, -0.12], [-0.045, 0.12], [-0.02, 0.15], [0.02, 0.15]], thick: 0.022, bulge: 0.02 } })),
 ]
 export const PEG = figure({

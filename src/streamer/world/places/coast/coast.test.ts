@@ -5,6 +5,7 @@ import { create, step } from '../../ride'
 import { heightAt } from '../../solid'
 import type { State } from '../../types'
 import { flockOf } from './flock'
+import { nearby } from './mice'
 import { ON } from './plan'
 import { down, posts } from './row'
 
@@ -55,4 +56,13 @@ it('what lies in the row lies, until all of it gets up', () => {
     }
     expect(lies.size).toBeGreaterThan(20)
   }
+})
+
+// There is room for sixty who look back. The first sixty got it, and the one right beside his wheel was the crudest of all.
+it('whoever of the mice is nearest to him is drawn from near, however many there are', () => {
+  const at = Array.from({ length: 100 }, (_, i) => (i === 20 ? [2, 0, 0] : [20, 0, i * 0.1])), n = at.length
+  const trunks = Float32Array.from(at.flatMap((o) => [...o, ...Array(9).fill(1)]))
+  const left = nearby({}, trunks, trunks.slice(), n, [0, 0, 0])
+  expect(left).toBeLessThan(n)
+  expect(Array.from({ length: left }, (_, i) => trunks[i * 12])).not.toContain(2)
 })

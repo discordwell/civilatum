@@ -48,7 +48,7 @@ const turned = (leg: number, paint: Pick<Part, 'patch' | 'paint' | 'band'>, seam
     lumps: [{ at: [0, -0.02, 0], r: [0.118, 0.15, 0.132] }, { at: [0, 0.1, 0], r: [0.075, 0.07, 0.078] }, { at: [0.05, 0.03, -0.04], to: [0.15, -0.045, -0.075], r: 0.058, thin: 0.05 }],
   },
   { stuff: 'wood', paint: 'skin', bone: 'fingerR', table: 'hand', aside: true, round: none, worn: -1, cell: 0.6, lumps: [{ at: [0.03, 0, 0], to: [0.05, -0.27, 0], r: 0.062, thin: 0.05 }] },
-  ...(['cord1R', 'cord2R'] as const).map((bone): Part => ({ stuff: 'yarn', paint: 'cord', pair: true, bone, table: 'cord', near: 1, line: { path: (t) => [0, -t, 0], r: 0.034, steps: 2, sides: 7 } })),
+  ...(['cord1R', 'cord2R'] as const).map((bone): Part => ({ stuff: 'yarn', paint: 'cord', pair: true, bone, table: 'cord', near: 1, line: { path: (t) => [0, -t, 0], r: 0.045, steps: 2, sides: 7 } })),
   // Trousers, a sock with a stripe, a shoe of the same wood.
   {
     stuff: 'wood', paint: 'dress', pair: true, bone: 'leg1R', table: 'leg', round: none, worn: 0.3,
@@ -99,8 +99,7 @@ export const KID = figure({
       stuff: 'felt', paint: 'ribbon', bone: 'head', table: 'head', soft: 0.1, seam: (p) => panels([p[0] - CAP_AT[0], 0, p[2]]), worn: (p) => 0.6 * clamp(1 - Math.abs(p[1] - CAP_AT[1] + 0.12) / 0.09),
       lumps: [{ at: [CAP_AT[0], CAP_AT[1], 0], r: [0.64, 0.365, 0.66], turn: [0, 0, 0.083] }, { at: [CAP_AT[0], CAP_AT[1] - 0.63, 0], r: [2, 0.44, 2], box: 0.01, cut: true, turn: [0, 0, 0.083], soft: 0.06 }],
     },
-    { stuff: 'felt', paint: 'ribbon', bone: 'head', table: 'head', soft: 0.05, cell: 0.6, seam: (p) => Math.hypot((p[0] - CAP_AT[0] - 0.45) * 1.1, p[2]) - 0.38, lumps: [{ at: [CAP_AT[0] + 0.5, CAP_AT[1] - 0.05, 0], r: [0.4, 0.062, 0.5], turn: [0, 0, 0.02] }] },
-    { stuff: 'felt', paint: 'ribbon', bone: 'head', table: 'head', near: 1, line: { path: (t) => { const a = t * Math.PI * 2; return [CAP_AT[0] + 0.632 * Math.cos(a), CAP_AT[1] - 0.14 + 0.083 * 0.63 * Math.cos(a), 0.652 * Math.sin(a)] }, r: 0.028, steps: 40, closed: true } },
+    { stuff: 'felt', paint: 'ribbon', bone: 'head', table: 'head', soft: 0.05, cell: 0.5, lumps: [{ at: [CAP_AT[0] + 0.5, CAP_AT[1] - 0.05, 0], r: [0.4, 0.062, 0.5], turn: [0, 0, 0.02] }] },
     // The propeller is tin, on a nail.
     { stuff: 'wire', paint: 'dress', bone: 'head', table: 'head', near: 1, line: { path: (t) => [CAP_AT[0] - 0.03, CAP_AT[1] + 0.3 + t * 0.17, 0], r: 0.036, steps: 2 } },
     ...[1, -1].map((k): Part => ({ stuff: 'wire', paint: 'brass', bone: 'prop', table: 'prop', aside: true, sheet: { at: [CAP_AT[0] + 0.23 * k, CAP_AT[1] + 0.457, 0], out: [0, 0.94, 0.34 * k], up: [k, 0, 0], outline: [[0, 0.3], [0.09, 0.24], [0.125, 0.1], [0.09, -0.06], [0.03, -0.24], [-0.03, -0.24], [-0.09, -0.06], [-0.125, 0.1], [-0.09, 0.24]], thick: 0.03 } })),
@@ -144,10 +143,11 @@ export function carved(s: Sink, who: typeof MOM, p: Carved): Frame {
     // It hangs from there towards there.
     const hangs = (from: V3, to: V3): Frame => { const y = unit(sub(from, to)), z = unit(add(arm.z, y, -dot(arm.z, y))); return { o: from, x: cross(y, z), y, z } }
     const cord = (from: V3, to: V3): Frame => { const f = hangs(from, to); return { o: from, x: mul(f.x, whole), y: sub(from, to), z: mul(f.z, whole) } }
-    const lower = hangs(elbow, b)
-    on[`arm1${e}`] = sized(hangs(a, elbow), size)
-    // The lower one holds on to the hand, not to the elbow.
-    on[`arm2${e}`] = sized({ ...lower, o: add(b, lower.y, PIECE * size) }, size)
+    // They grow as far as nobody notices; the rest is cord. The lower one holds on to the hand, not to the elbow.
+    const lower = hangs(elbow, b), long = Math.min(2.1, Math.max(1, (far / 2 - 0.05 * whole) / (PIECE * size)))
+    const grown = (f: Frame): Frame => { const g = sized(f, size); return { ...g, y: mul(g.y, long) } }
+    on[`arm1${e}`] = grown(hangs(a, elbow))
+    on[`arm2${e}`] = grown({ ...lower, o: add(b, lower.y, PIECE * size * long) })
     if (far > 2 * PIECE * size + 0.02) { on[`cord1${e}`] = cord(a, elbow); on[`cord2${e}`] = cord(elbow, b) }
     on[`hand${e}`] = hand
     if (e === 'R' && p.point > 0.3) on.fingerR = { ...hand, y: mul(hand.y, 0.6 + 0.55 * p.point) }

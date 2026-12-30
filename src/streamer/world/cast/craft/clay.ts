@@ -288,6 +288,16 @@ export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: nu
   into.net(first, sides, rows, false)
 }
 
+/** Gives every corner between `from` and `to`, all of them on one bone, by so much to a second one. */
+export function shared(d: Float32Array, from: number, to: number, bone: number, by: (p: V3) => number): void {
+  for (let i = from; i < to; i += NUMBERS) {
+    const much = by([d[i]!, d[i + 1]!, d[i + 2]!])
+    d[i + AT.bones + 1] = bone
+    d[i + AT.weights] = 1 - much
+    d[i + AT.weights + 1] = much
+  }
+}
+
 /** Moves every corner between `from` and `to` to where `warp` has it, and turns its normal along. */
 export function bent(d: Float32Array, from: number, to: number, warp: (p: V3) => V3): void {
   for (let i = from; i < to; i += NUMBERS) {
