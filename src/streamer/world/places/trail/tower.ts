@@ -3,7 +3,7 @@ import { puff, teal, white } from '../../../roll/props/kit'
 import { bubble } from '../../isle/bubble'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
-import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
 import type { Actor, Body, Lens, Site, State } from '../../types'
@@ -192,7 +192,7 @@ function pile(me: TowerMe, s: State): void {
   }
   if (!me.stack.length && !me.free && Array.from({ length: HERD }, (_, i) => lifts(s, i)?.does).every((d) => d === 'there')) {
     // Those of an earlier playtest: it went long ago.
-    me.free = s.tick > 60 ? s.tick : -1e5
+    me.free = Array.from({ length: HERD }, (_, i) => lately(s, oxId(i))).some(Boolean) ? s.tick : -1e5
     if (me.free > 0) say(s, 'free', 4, [SPOT[0], 2, SPOT[2]], 1, 'trail.tower')
   }
 }

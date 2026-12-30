@@ -90,6 +90,21 @@ describe('whoever is home', () => {
   }, 30000)
 })
 
+// Each playtest the cones had their feast again, and the wagon went out to sea, when he first came by (2026-12-30).
+it('nobody makes a feast of what was brought home in an earlier playtest, however late he comes by', () => {
+  const s = begun(false, { at: [0, 4, 268], yaw: 0 })
+  go(s, 900, { lean: 0.001 })
+  const heard: string[] = []
+  for (const at of [table.at, w.spots['trail.gate']!.at]) {
+    s.ride.at = [at[0], at[1], at[2] + 6]
+    for (let i = 0; i < 60; i++) { go(s, 1, { lean: 0.001 }); heard.push(...s.moments.filter((m) => m.tick === s.tick).map((m) => m.kind)) }
+  }
+  expect(heard).not.toContain('party')
+  expect(heard).not.toContain('free')
+  expect((s.cast.party as { fed: number }).fed).toBeLessThan(0)
+  expect((s.cast['trail.tower'] as { free: number }).free).toBeLessThan(0)
+}, 30000)
+
 describe('he', () => {
   // A stranger parked there at dusk, and the ox was round him: a minute of W, S, A and D did not get him out (2026-12-30).
   it('is never sat down on: whoever stands where the ox or the green thing sits has the place until he has gone', () => {

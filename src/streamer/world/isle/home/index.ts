@@ -1,6 +1,6 @@
 import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { puff, wheat } from '../../../roll/props/kit'
-import { brought } from '../lift'
+import { brought, lately } from '../lift'
 import { say } from '../../ride/moments'
 import type { Actor, Beam, Body, Many, Prop, Site } from '../../types'
 import { boards, drawBand, plays, type BandMe } from './band'
@@ -61,7 +61,7 @@ export function home(site: Site): void {
     step(b, s) {
       if (!b.fed && brought(s, 'cake')) {
         // The cake of an earlier playtest has been there all the time.
-        b.fed = s.tick > 60 ? s.tick : -1e4
+        b.fed = lately(s, 'cake') ? s.tick : -1e4
         if (b.fed > 0) say(s, 'party', 5, of, 1, 'cake')
       } else if (b.fed && !brought(s, 'cake')) b.fed = 0
       plays(b, s, flat(s.ride.at, of))

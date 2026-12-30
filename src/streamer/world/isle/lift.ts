@@ -116,6 +116,8 @@ const meOf = (s: State, id: string): LiftMe | undefined => s.cast[id] as LiftMe 
 const onTop = (me?: LiftMe): boolean => !!me && ['hops', 'rides', 'flies', 'sits', 'runs'].includes(me.does)
 /** Has he been brought where he wanted to be? Ask before you draw him there. */
 export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 'there'
+/** And only just now? Whoever is there from an earlier playtest was not: whoever makes a feast of it asks this, however late he wakes up. */
+export const lately = (s: State, id: string, ticks = 900): boolean => { const got = meOf(s, id)?.got; return got !== undefined && s.tick - got < ticks }
 
 /** Those who were brought there in an earlier playtest are there from the beginning. */
 export function bringAll(w: World, s: State, ids: readonly string[]): void {
