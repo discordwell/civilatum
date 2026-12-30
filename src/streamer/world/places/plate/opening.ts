@@ -26,6 +26,8 @@ export interface Opening {
 const DROPS = 26
 /** So fast he is with the first key, in m/s. */
 const SETS_OFF = 6
+/** Ticks from one look round to the next. */
+const ROUND = 300
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
 
@@ -59,7 +61,9 @@ export function step(o: Opening, s: State, input: Input): void {
   if (input.drive || input.lean || input.jump || input.squeak) wake(o, s)
   if ((input.drive ?? 0) > 0) o.went = true
   if (input.lean) o.steered = true
-  if (s.act?.kind === 'look' && s.tick - s.act.tick > 45) s.act = null
+  // As long as nobody touches him he looks round at whoever is there, every few seconds: well?
+  if (!o.woke && !s.act && s.tick % ROUND === ROUND - 170) s.act = { kind: 'look', tick: s.tick }
+  if (s.act?.kind === 'look' && s.tick - s.act.tick > (o.woke ? 45 : 105)) s.act = null
   const t = s.cast[TITLE] as Title | undefined
   if (!o.woke && t && !t.big && !t.fly.length && !t.self && s.tick % (60 * IDLE * 2) === 60 * IDLE) {
     // Nobody comes. BIG leans forward to see where they are.
