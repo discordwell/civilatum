@@ -17,7 +17,7 @@ import { mat } from './mat'
 import { names } from './names'
 import { pads } from './pad'
 import { throws } from './paper'
-import { pages } from './pages'
+import { lay, pages } from './pages'
 import { ramp } from './ramp'
 import { rubble } from './rubble'
 import { giants } from './rubble/giants'
@@ -73,23 +73,26 @@ export const heap: Place = {
       yield
     }
     // Whoever is alive has to be seen: the birds say when it will blow.
-    const alive = life(site), stands = [...alive]
+    const alive = life(site), stands: (readonly [x: number, z: number, room: number])[] = [...alive]
     yield
     stands.push(...sheets(site))
     stands.push(...lying())
     mat(site)
     yield
-    yield* strata(site, stands)
-    yield* rubble(site, alive)
+    stands.push(...(yield* strata(site, stands)))
+    stands.push(...screens(site))
+    yield
+    // First where the pages will open: nothing may stand before them.
+    const leaves = yield* lay(site, stands, alive)
+    yield* rubble(site, alive, leaves.filter((p) => p.what).map((p) => [p.at[0], p.at[2], 1.4]))
     giants(site)
     yield
     lamps(site, alive)
     desk(site)
     yield
-    stands.push(...screens(site))
-    yield
     // White from the beginning, as the way itself is: in the beta the mountain round them is still a grey plan.
-    yield* pages(coloured(site), stands, alive)
+    pages(coloured(site), leaves)
+    yield
     yield* basket(site)
     ramp(site)
     yield

@@ -2,7 +2,7 @@ import { add, dice, mix3, unit, type V3 } from '../../../../deadwatch/ending/mes
 import { river } from '../../../land/river'
 import type { PlaceId, Put, Site } from '../../../types'
 import { WAY } from '../down'
-import { bear, bearing, FOOT, hollow, layerAt, outAt, TERRACE, UP } from '../shape'
+import { bear, bearing, FOOT, hollow, layerAt, outAt, TERRACE, UP, VIEW } from '../shape'
 import { BAGS, COVERS, KNOWN, LEFT, PRESSED, TRODDEN, type Junk } from './junk'
 
 // The mountain's skin: nowhere is it bare. Large sheets first, each half under the one above it like the slates of a roof, bin bags between them, and on top what one knows. It has its own
@@ -38,8 +38,8 @@ export const onPaper = (x: number, z: number, room: number, top: number): boolea
 /** Behind the folder and the screen there is no room for anything. */
 export const behind = (b: number, y: number): boolean => among([FULL[0], FULL[2]], b, y)
 
-/** On the ground before the folder, which leans back. */
-const beforeIt = (x: number, y: number, z: number, room: number): boolean => Math.abs(x + 4) < 26 && z > 86.4 - (y - 8) * 0.584 + room * 0.7
+/** On the ground before the folder, which leans back; and beside the pad, before the screen. */
+const beforeIt = (x: number, y: number, z: number, room: number): boolean => (Math.abs(x + 4) < 26 && z > 86.4 - (y - 8) * 0.584 + room * 0.7) || (z < -71 - room * 0.8 && Math.abs(x) > 12.4 + room * 0.9)
 
 interface Sort {
   seed: number
@@ -76,14 +76,17 @@ const SORTS: readonly Sort[] = [
   { seed: 89, tries: 1500, size: [0.8, 1.2], apart: 0.72, lifts: 0.3, uneven: 0.12, sunk: 0, high: 0.2, near: 9, out: [70, 96], of: () => COVERS },
   { seed: 113, tries: 900, size: [0.8, 1.2], apart: 0.9, lifts: 0.4, uneven: 0.2, sunk: 0, high: 0.4, near: 9, out: [80, 96], of: () => KNOWN },
   { seed: 101, tries: 500, size: [0.7, 1], apart: 0.8, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [70, 92], court: true, of: () => TRODDEN },
+  // Under the birds. They have to be seen, and it must not be bare there.
+  { seed: 127, tries: 2600, size: [0.7, 1.1], apart: 0.8, lifts: 0, uneven: 0.02, sunk: 0.02, high: 0, near: 11, out: [36, 70], of: () => TRODDEN },
   { seed: 97, tries: 700, size: [0.7, 1.1], apart: 0.74, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [24, 34], of: () => TRODDEN },
 ]
 
 /** Squares of so many metres, for the question who lies next to it. */
 const CELL = 8
 
-/** `alive`: whoever stands there and has to be seen: x, z and how much room he takes. */
-export function* rubble(site: Site, alive: readonly (readonly [number, number, number])[]): Generator<void, void, void> {
+type Room = readonly (readonly [x: number, z: number, room: number])[]
+/** `alive`: whoever stands there and has to be seen. `read`: where a page will open. */
+export function* rubble(site: Site, alive: Room, read: Room): Generator<void, void, void> {
   const grid = new Map<number, [x: number, z: number, r: number][]>()
   const cell = (x: number, z: number): number => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)
   for (const { seed, tries, size, apart, lifts, uneven, sunk, high, of, near, pit, court, out: [from, to] = [TERRACE.r, FOOT.r] } of SORTS) {
@@ -99,11 +102,13 @@ export function* rubble(site: Site, alive: readonly (readonly [number, number, n
       const list = of(b, y), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
       // The ramp to the gate is no road, and has to be as free as one.
-      if (road < room * 0.92 + 0.5 || (!top && UP.some((p) => Math.abs(p[1] - y) < 5 && Math.hypot(p[0] - x, p[2] - z) < room * 0.92 + 4.2)) || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
+      if (road < room * 0.92 + 0.5 || (!top && UP.some((p) => Math.abs(p[1] - y) < 5 && Math.hypot(p[0] - x, p[2] - z) < room * 0.92 + 4.2)) || (near && road > near + room) || river(x, z).d < (high < 0.4 ? 10 + room * 0.6 : 14.5 + room) || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
       if ((!court && among(FULL, b, y) && !beforeIt(x, y, z, room)) || (high > 0.5 && among(LOW, b, y))) continue
       // Where the road has slid away there is none to keep off: planks and canvases go over it.
       if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
-      if (alive.some(([a, c, q]) => Math.hypot(a - x, c - z) < q * 0.75 + room)) continue
+      // What is trodden flat may lie under their feet; nothing that stands out before a page, or before the view.
+      if (high && alive.some(([a, c, q]) => Math.hypot(a - x, c - z) < q * 0.75 + room)) continue
+      if (high > 0.3 && (read.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + room * 0.7) || Math.hypot(x - VIEW[0], z - VIEW[1]) < VIEW[2] + room)) continue
       let free = true
       for (let u = -1; free && u < 2; u++) for (let v = -1; free && v < 2; v++) for (const [p, q, o] of grid.get(cell(x + u * CELL, z + v * CELL)) ?? []) if (Math.hypot(p - x, q - z) < (o + room) * 0.5 * apart) { free = false; break }
       if (!free) continue

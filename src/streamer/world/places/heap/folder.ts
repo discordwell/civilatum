@@ -79,7 +79,7 @@ export function folder(site: Site): void {
   }, { solid: true, floor: 'paper', seen: 300 })
 }
 
-const coffee = hex(0x8d5f33), stamped = hex(0xb8323a), masking = hex(0xd9c793), crease = hex(0xb08d3d), pinkish = hex(0xe58ea6), duckish = hex(0xf2c230), cream = hex(0xefe8d4), dark = hex(0x2f2a45)
+const coffee = hex(0xa97a45), stamped = hex(0xb8323a), masking = hex(0xd9c793), crease = hex(0xb08d3d), pinkish = hex(0xe58ea6), duckish = hex(0xf2c230), cream = hex(0xefe8d4), dark = hex(0x2f2a45)
 /** Years on somebody's desk. It has got a stamp on its forehead, a mug has stood on its cheek, and its nose is a note. */
 function used(s: Sink): void {
   /** A flat piece on the cover: its corners, so far out from it. */
@@ -98,11 +98,12 @@ function used(s: Sink): void {
     strip(u + 0.1, v + 0.16, a + 0.05, l * 0.8, 0.05, THICK / 2 + 0.03, inside, STUFF.folder)
   }
   // The mug, twice: once it was too full.
-  for (const [u, v, r, wide, from, to] of [[36.6, 6.1, 3.9, 0.34, 0.06, 0.93], [34.9, 4.6, 3.8, 0.13, 0.4, 1.12]] as const) for (let i = 0; i < 30; i++) {
-    const at = (k: number, q: number): readonly [number, number] => { const a = (from + ((to - from) * k) / 30) * 2 * Math.PI, k2 = q + wide * 0.4 * Math.sin(k * 1.7); return [u + k2 * Math.cos(a), v + k2 * Math.sin(a)] }
-    piece([at(i, r - wide), at(i, r + wide), at(i + 1, r + wide), at(i + 1, r - wide)], THICK / 2 + 0.04, coffee, STUFF.folder)
+  for (const [u, v, r, wide, from, to] of [[36.9, 5.6, 3.1, 0.17, 0.05, 0.95], [35.5, 4.4, 3.05, 0.07, 0.42, 1.16]] as const) for (let i = 0; i < 64; i++) {
+    // Thicker where it stood longest, and it runs out at both ends.
+    const at = (k: number, side: number): readonly [number, number] => { const t = k / 64, a = (from + (to - from) * t) * 2 * Math.PI, k2 = r + side * wide * (0.55 + 0.5 * Math.sin(a * 2 + 1)) * Math.min(1, 9 * t, 9 * (1 - t)) + 0.05 * Math.sin(a * 5); return [u + k2 * Math.cos(a), v + k2 * Math.sin(a)] }
+    piece([at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1)], THICK / 2 + 0.04, coffee, STUFF.folder)
   }
-  piece([[31.4, 1.7], [32, 1.5], [32.3, 2.1], [31.8, 2.5]], THICK / 2 + 0.04, coffee, STUFF.folder)
+  disc(31.6, 2, 0.32, THICK / 2 + 0.04, coffee, 12)
   for (const [u, v, a, l] of [[1.6, 26.4, 0.78, 2.7], [40.6, 26.2, -0.7, 2.5], [40.9, 1.5, 0.8, 2.2], [24.6, 26.2, 0.06, 2.6]] as const) strip(u, v, a, l, 0.62, THICK / 2 + 0.05, masking, STUFF.tape)
   // The stamp, a little askew, and not everywhere on the paper.
   const a = -0.07, [c, n] = [Math.cos(a), Math.sin(a)], x = add(mul(front.x, c), front.y, n), y = add(mul(front.y, c), front.x, -n)
@@ -136,14 +137,22 @@ function stuffed(s: Sink): void {
   }
   const face = (f: Frame, u: number, v: number, w: number, h: number, c: RGB, stuff: number): void => { const p = (i: number, j: number): V3 => atIn(f, [u + i * w, v + j * h, 0.1]); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, c, stuff) }
   const chart = sheet(15.6, -0.13, 5.4, 0.9, 4, 4.4, cream, STUFF.paper)
+  // From the terrace one sees all of them from behind.
+  const back = (f: Frame): Frame => ({ o: add(f.o, f.z, -0.12), x: mul(f.x, -1), y: f.y, z: mul(f.z, -1) }), ruled = (f: Frame, w: number, h: number): void => {
+    const g = back(f)
+    for (let i = 0; i < 6; i++) { const y = h * (0.72 - i * 0.28), p = (u: number, v: number): V3 => atIn(g, [u * w * 0.92, y + v * 0.045, 0]); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), g.z, hex(0x9ab0c9), STUFF.paper) }
+  }
+  ruled(chart, 4, 4.4)
+  write(s, { ...back(chart), o: atIn(back(chart), [0, 1.2, 0.03]) }, 'other side', { high: 1.5, wide: 6.8, lines: 2, seed: 3, colour: stamped, stuff: STUFF.paper })
   // It went well for a while.
   for (const [i, k] of [0.5, 0.9, 1.5, 2.1, 0.25].entries()) face(chart, -2.6 + i * 1.3, -0.4 + k, 0.42, k, i === 4 ? stamped : hex(0x4f8fc4), STUFF.paper)
   const photo = sheet(36.6, 0.2, 4.6, 1.2, 3.1, 3.5, hex(0xe9e4d8), STUFF.gloss)
   face(photo, 0, 0.55, 2.7, 2.4, hex(0x6fb4dc), STUFF.gloss)
   face(photo, 0, -1.2, 2.7, 0.65, hex(0x74a85a), STUFF.gloss)
-  sheet(26.3, 0.07, 3.9, 2.1, 4.4, 4, hex(0xb9a37e), STUFF.card)
-  sheet(3.4, -0.1, 2.6, 2.4, 3, 4, hex(0xc7d6de), STUFF.paper)
-  sheet(31.8, -0.16, 3.1, 1.9, 2.6, 4, hex(0xe7c9cf), STUFF.paper)
+  write(s, { ...back(photo), o: atIn(back(photo), [0, 0.9, 0.03]) }, 'me (blurry)', { high: 0.9, wide: 5, lines: 2, seed: 8, colour: dark, stuff: STUFF.gloss })
+  ruled(sheet(26.3, 0.07, 3.9, 2.1, 4.4, 4, hex(0xb9a37e), STUFF.card), 4.4, 4)
+  ruled(sheet(3.4, -0.1, 2.6, 2.4, 3, 4, hex(0xc7d6de), STUFF.paper), 3, 4)
+  ruled(sheet(31.8, -0.16, 3.1, 1.9, 2.6, 4, hex(0xe7c9cf), STUFF.paper), 2.6, 4)
 }
 
 /** The front with its two holes: round each of them a square of pieces, and strips between. */

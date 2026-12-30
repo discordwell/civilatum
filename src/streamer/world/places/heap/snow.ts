@@ -1,7 +1,7 @@
 import { add, cross, dot, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { paperBall } from '../../../roll/props'
-import { STUFF, type Prop, type RGB, type Site, type V3 } from '../../types'
-import { bear, layerAt, slopeAt } from './shape'
+import { STUFF, type Prop, type Put, type RGB, type Site, type V3 } from '../../types'
+import { bear, layerAt, slopeAt, VIEW } from './shape'
 
 // The snow on the mountain: paper that was thrown at the basket, years of it, half sunk into each other.
 
@@ -49,9 +49,9 @@ export function* snow(site: Site, free: (b: number, y: number, r: number) => boo
     const size = 1 + site.dice() ** 2 * 2.6
     if (!free(b, y, size)) continue
     const [x, , z] = bear(b, slopeAt(y), 0)
-    site.put(lumps[put % lumps.length]!, x, z,
-      { of: layerAt(y).id, y: -size * (0.1 + site.dice() * 0.35), size,
-        yaw: site.dice() * 6.28, tilt: [site.dice(), site.dice()] })
+    const how: Put = { of: layerAt(y).id, y: -size * (0.1 + site.dice() * 0.35), size, yaw: site.dice() * 6.28, tilt: [site.dice(), site.dice()] }
+    // Where one stands on the terrace and looks (heap.view) one lay before his wheel.
+    if (Math.hypot(x - VIEW[0], z - VIEW[1]) > VIEW[2]) site.put(lumps[put % lumps.length]!, x, z, how)
     put++
   }
 }

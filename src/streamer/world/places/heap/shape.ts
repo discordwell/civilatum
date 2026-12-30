@@ -64,6 +64,9 @@ export const wide: Road = {
 export const gully: Road = { id: 'heap.gully', points: [[-33, 38.4, -5], [-40, 34.6, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
   paint: { floor: 'paper', tint: [0.86, 0.85, 0.9] } }
 
+/** Before whoever stands at heap.view and looks out: x, z, and how far round that nothing lies that is higher than his wheel. */
+export const VIEW = [-7.5, 33.5, 6.5] as const
+
 /** How far out the slope is at this height. */
 export const slopeAt = (y: number): number => TERRACE.r + ((TERRACE.y - y) * (FOOT.r - TERRACE.r)) / (TERRACE.y - FOOT.y)
 

@@ -116,8 +116,10 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
 ]
 const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
 
-/** `taken`: where something else stands already. */
-export function* strata(site: Site, taken: (readonly [number, number, number])[]): Generator<void, void, void> {
+type Room = readonly [x: number, z: number, room: number]
+/** `taken`: where something else stands already, and the large ones when it is done. Gives back where the smaller ones lie. */
+export function* strata(site: Site, taken: Room[]): Generator<void, Room[], void> {
+  const lesser: Room[] = []
   const free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > (q + r) * 0.82)
   let i = 0
   for (const [k, layer] of LAYERS.entries()) {
@@ -146,8 +148,9 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
   }
   ledges(site)
   yield* snow(site, (b, y, r) => {
-    const [x, , z] = bear(b, slopeAt(y), 0)
-    return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
+    const [x, , z] = bear(b, slopeAt(y), 0), fits = !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
+    if (fits) lesser.push([x, z, r])
+    return fits
   })
   yield
   // Along the road on both sides, two or three together and then nothing for a while.
@@ -170,10 +173,12 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
       const key = `${id} ${which}`
       let prop = small.get(key)
       if (!prop) small.set(key, prop = { id: `heap.small.${key}`, draw: dyed(make, args, LAYERS.find((l) => l.id === id)!.tint), seen: 90 })
+      lesser.push([x, z, size * 1.2])
       site.put(prop, x, z, { of: id, y: -0.35, size: size * (0.85 + site.dice() * 0.5), yaw: site.dice() * 6.28, tilt: [(site.dice() - 0.5) * 0.9, (site.dice() - 0.5) * 0.9] })
     }
   }
   yield
+  return lesser
 }
 
 /** The wide way at a bearing: how far out its middle is, and how high it lies. */

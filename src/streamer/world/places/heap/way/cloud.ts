@@ -2,7 +2,7 @@ import { partOf, piece, WORLD } from '../../../cast/paint'
 import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
-import type { Actor, Site, State, V3 } from '../../../types'
+import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
 import { ACTS, hard, lively, pace, refereeOf } from './acts'
 import { pup } from './pup'
 import { beside, locate } from './route'
@@ -109,20 +109,21 @@ function spray(s: Sink, { at, yaw }: Me, him: V3, t: number): void {
     stamp(s, sprayDrops[i % 3 ? 1 : 0], { o: p, x: way, y: up, z: side }, k)
   }
 }
-const drop = hex(0xcfeaff), wet = hex(0x4f629c), shine = hex(0xa9c4f2)
+const drop = hex(0xcfeaff), wet = hex(0x56688f), ice = hex(0x8fa6cf), shine = hex(0xd9e8fb)
 const rain = piece((s, f) => box(s, f, [0.01, 0.104, 0.01], hex(0x8bc6ea), 3))
 const sprayDrops = [shine, drop].map(c => partOf(s => box(s, WORLD, [2.1, 0.55, 0.55], c, 3)))
 let land: Site['land'] = () => 0
 /** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {
   const y = (x: number, z: number, up: number): V3 => [at[0] + x, land(at[0] + x, at[2] + z) + up, at[2] + z]
-  for (const [k, c, up] of [[1, wet, 0.06], [0.62, shine, 0.09]] as const) for (let i = 0; i < 9; i++) {
+  const n = 22, edge = (a: number): number => 0.94 + 0.09 * Math.sin(a * 2 + at[0]) + 0.05 * Math.sin(a * 3 + at[2])
+  for (const [k, c, up, z0] of [[1, wet, 0.06, 0], [0.9, ice, 0.075, 0], [0.42, shine, 0.09, -0.3]] as const) for (let i = 0; i < n; i++) {
     const p = (j: number): V3 => {
-      const a = (j % 9) * 0.698 + at[0], q = r * k * u * (0.86 + 0.22 * Math.sin((j % 9) * 2.3 + at[2]))
-      return y(Math.cos(a) * q, Math.sin(a) * q * 0.86 + (k < 1 ? -0.2 : 0), up)
+      const a = ((j % n) / n) * 2 * Math.PI, q = r * k * u * edge(a)
+      return y(Math.cos(a) * q + (k < 0.5 ? -0.25 * r : 0), Math.sin(a) * q * (k < 0.5 ? 0.34 : 0.86) + z0 * r, up)
     }
     s.room(3)
-    for (const v of [y(0, k < 1 ? -0.2 : 0, up), p(i + 1), p(i)]) s.corner(v[0], v[1], v[2], 0, 1, 0, c, 1)
+    for (const v of [y(k < 0.5 ? -0.25 * r : 0, z0 * r, up), p(i + 1), p(i)]) s.corner(v[0], v[1], v[2], 0, 1, 0, c, STUFF.gloss)
   }
 }
 /** Where it is now and how large, ears and all, as long as it is glad of somebody. */

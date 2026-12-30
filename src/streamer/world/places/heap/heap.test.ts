@@ -32,6 +32,21 @@ const run = (s: State, input: Input, until: (s: State) => boolean, seconds: numb
 }
 
 describe('the Heap', () => {
+  // Whoever squeaked before the basket had the next ball, and that rolled with him straight on, through the wires: he lay in there for a quarter of a minute (2026-12-30).
+  it('rolls whoever has called for a ball along the terrace, and never into the basket', () => {
+    for (const at of [w.spots['heap.view']!, { at: [29, 40, 4] as V3, yaw: 1.57 }, { at: [-26, 40, 12] as V3, yaw: 1 }]) {
+      const s = create(w, { seed: 1, ride: 'wheel', at })
+      let [flat_, inside] = [0, 0]
+      while (s.tick < 40 * 60) {
+        step(w, s, { squeak: s.tick % 60 < 3 })
+        flat_ += Number(s.held === 'heap.throw')
+        inside += Number(Math.hypot(s.ride.at[0], s.ride.at[2]) < 22 && s.ride.at[1] < 47)
+      }
+      expect(flat_).toBeGreaterThan(0)
+      expect(inside).toBe(0)
+    }
+  })
+
   // The rubbish has its own dice, and nobody bumps into it: a cup stood on a canvas and a screen in the last bend, and one rolled through them (2026-12-30).
   it('has nothing on its way up that only lies there', () => {
     const lies: string[] = []

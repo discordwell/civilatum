@@ -12,7 +12,7 @@ const SIZE = 2.5
 const [W, H, OUT] = [0.955, 0.665, 1.052]
 /** Bearing, metres from the axis, which way it is turned from straight out, how it leans, and what is on it. */
 const SETS = [[31, 72.5, 0.55, 0.12, 'car'], [63, 57, 0.7, -0.14, 'over'], [83, 52.5, 0.8, 0.1, 'west'], [96, 51.5, 0.7, -0.08, 'eyes'], [122, 44, 0.6, 0.1, 'bars'], [150, 36.5, 0.5, 0, 'snow'], [177, 33.6, 0.6, -0.1, 'glass'],
-  [226, 58, 0, 0.16, 'eyes'], [306, 52, 0, -0.1, 'logo'], [333, 47, 0.1, 0.12, 'snow'], [352, 46, 0, -0.06, 'blue'], [128, 71, -0.1, 0.14, 'logo']] as const
+  [226, 58, 0, 0.16, 'eyes'], [306, 52, 0, -0.1, 'logo'], [333, 47, 0.1, 0.12, 'snow'], [319, 44.5, 0, -0.06, 'blue'], [128, 71, -0.1, 0.14, 'logo']] as const
 type Shows = (typeof SETS)[number][4]
 
 const case_: Prop = { id: 'heap.screen', draw: (s) => set(s), seen: 420, plain: 70 }
@@ -30,8 +30,8 @@ const PICTURES: Record<Shows, (put: Paint, t: number, k: number, words: (text: s
   },
   over(put, t, _k, words) {
     put(0, 0, 1, 1, ink)
-    words('GAME OVER', 0.3, 0.12, red)
-    if (t % 1.2 < 0.8) words('again?', 0.17, -0.5, cream)
+    words('GAME OVER', 0.3, 0.26, red)
+    if (t % 1.2 < 0.8) words('again?', 0.16, -0.76, cream)
   },
   west(put, t) {
     put(0, 0.25, 1, 0.75, hex(0x4f62d0))
