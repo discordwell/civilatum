@@ -8,7 +8,7 @@ import { DT, move } from '../../ride/carbody'
 import { CARS, frameOf, newCar, speedOf } from '../../ride/cars'
 import type { Actor, Body, Car, Input, State, V3, World } from '../../types'
 import { along, gap, pointAt, whereOn, yawAt } from './course'
-import { CUPS, LAPS, pinned, SHORT, trackFor, trackOf, type Track } from './cups'
+import { CUPS, pinned, SHORT, trackFor, trackOf, type Track } from './cups'
 import { spare, throwCone } from './cones'
 import { drawDuck, headOf } from './draw'
 import { quirk, spill, toSign } from './quirks'
@@ -29,7 +29,7 @@ const plans = new WeakMap<Track, Map<string, Plan>>()
 export function planFor(t: Track, who: Who, lap: number): Plan {
   let mine = plans.get(t)
   if (!mine) plans.set(t, (mine = new Map()))
-  const k = KINDS[who], top = k.top[clamp(lap, 0, LAPS - 1)], key = `${who} ${top}`
+  const k = KINDS[who], top = k.top[clamp(lap, 0, k.top.length - 1)], key = `${who} ${top}`
   let p = mine.get(key)
   if (!p) mine.set(key, (p = planOf(t, { ...k, top }, pinned(t))))
   return p
@@ -66,12 +66,12 @@ const EASES = 30, HURRY = { from: 22, each: 0.02, most: 1.9 } as const
 function pace(d: Duck, r: Rally, t: Track): number {
   const good = CUPS[r.cup].field, k = PACE[r.cup], far = d.gone - r.gone
   if (far > 0) {
-    const ends = d.gone > LAPS * t.long - 250, leash = (ends ? k.short : 1) * LEASH[d.who] + k.loose
+    const ends = d.gone > t.laps * t.long - 250, leash = (ends ? k.short : 1) * LEASH[d.who] + k.loose
     const waits = mix(1, d.near ? k.least : k.unseen, clamp((far - leash) / EASES))
     return good * (ends ? Math.max(waits, k.end) : Math.min(waits, mix(1, k.slow, clamp((far - 12) / 18))))
   }
   if (!d.near) return clamp(1 + (-far - HURRY.from) * HURRY.each, good, HURRY.most)
-  return good * (r.gone > LAPS * t.long - 250 ? 1 : mix(1, k.quick, clamp((-far - 12) / 18)))
+  return good * (r.gone > t.laps * t.long - 250 ? 1 : mix(1, k.quick, clamp((-far - 12) / 18)))
 }
 
 /** The line in which one sees him: so far behind him, to his right for each metre, and how much room he needs in it. */

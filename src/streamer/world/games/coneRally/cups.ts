@@ -18,18 +18,22 @@ export interface Cup {
   wet?: boolean
   /** It is night, and there are no lamps yet. */
   dark?: boolean
+  /** The first race is two: a newcomer loved one round and had no wish for two more of the same bends (2026-12-29). Later rounds are three. */
+  laps?: number
 }
 export const CUPS: readonly Cup[] = [
-  { name: 'CONE CUP', way: 1, field: 0.87, wall: 'STOP' },
+  { name: 'CONE CUP', way: 1, field: 0.87, wall: 'STOP', laps: 2 },
   { name: 'CONE CUP (OTHER WAY)', way: -1, field: 0.91, wall: 'STOP', update: 'UPDATE 2: THE OTHER WAY' },
   { name: 'CONE CUP (WET)', way: 1, field: 0.95, wall: 'SLOW', wet: true, update: 'UPDATE 3: NOW WITH RAIN' },
   { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1, wall: 'SORRY', dark: true, update: 'UPDATE 4: NO LIGHTS YET' },
 ]
-export const LAPS = 3
+const LAPS = 3
+export const lapsOf = (cup: number): number => CUPS[cup]!.laps ?? LAPS
 
 /** The line of a cup with the marks on it, all in metres from the gate the way it is driven. */
 export interface Track extends Course {
   way: 1 | -1
+  laps: number
   /** The giant cone: where one goes in, and its tip. */
   mouth: number
   tip: number
@@ -79,8 +83,8 @@ function overJetty(): V3[] {
 
 const tracks = new Map<string, Track>()
 /** `short`: the way over the jetty, which is the road itself in the rain. */
-export function trackOf(way: 1 | -1, short = false): Track {
-  const key = `${way} ${short}`
+export function trackOf(way: 1 | -1, short = false, laps = LAPS): Track {
+  const key = `${way} ${short} ${laps}`
   let t = tracks.get(key)
   if (t) return t
   const at = (s: number) => (way > 0 ? s : LAP - s)
@@ -96,16 +100,16 @@ export function trackOf(way: 1 | -1, short = false): Track {
   }
   const c = courseOf(points, wide)
   tracks.set(key, (t = way > 0
-    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less],
+    ? { ...c, way, laps, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less],
       zebra: 10, less, clear: [TUNNEL.mouth - 5, GAP.to + 14] }
-    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from),
+    : { ...c, way, laps, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from),
       gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less, clear: [at(GAP.to + KICKER.long + 4), at(TUNNEL.mouth - 5)] }))
   return t
 }
 
 /** Its map says which cup it is. */
 export const cupOf = (w: World): number => Number(w.map.id.at(-1)) - 1 || 0
-export const trackOfCup = (cup: number): Track => trackOf(CUPS[cup].way, CUPS[cup].wet)
+export const trackOfCup = (cup: number): Track => trackOf(CUPS[cup].way, CUPS[cup].wet, lapsOf(cup))
 export const trackFor = (w: World): Track => trackOfCup(cupOf(w))
 /** Where everybody has to go through one hole, the line stays in the middle. */
 export const pinned = (t: Track) => {
