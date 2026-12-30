@@ -153,8 +153,12 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   const top = dry + ((s.carry?.swims || (r.ring ? SEA.boat : SEA.log)) - dry) * clamp(r.wet * 1.2 - 0.2)
   const push = (r.crouch > 0.05 ? DRIVE.crouched : 1) / f.weight
   let a = pull
-  if (key.drive > 0) a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * f.speed * push * Math.max(0, 1 - r.v / top)
-  else if (key.drive < 0) a -= r.v > 0.1 ? DRIVE.brake / f.weight : DRIVE.push * 0.7 * push * Math.max(0, 1 + r.v / DRIVE.back)
+  // A stick pushed half way is half as fast, and brakes half as hard; a key is all of it.
+  const much = Math.min(1, Math.abs(key.drive))
+  if (key.drive > 0) {
+    a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * f.speed * push * Math.max(0, 1 - r.v / (top * much))
+    if (much < 1 && r.v > top * much) a -= Math.min(DRIVE.coast, (r.v - top * much) * 2) / f.weight
+  } else if (key.drive < 0) a -= r.v > 0.1 ? (DRIVE.brake / f.weight) * much : DRIVE.push * 0.7 * push * Math.max(0, 1 + r.v / (DRIVE.back * much))
   else {
     // Hands off: he trots to a stop, and stands.
     const brake = (DRIVE.coast + 1.2 * clamp(1 - Math.abs(r.v) / 2)) / f.weight

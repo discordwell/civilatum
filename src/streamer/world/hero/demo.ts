@@ -63,6 +63,7 @@ export function lens(pose: string) {
     case 'fly': return { yaw: 0.68, pitch: 0.32 }
     case 'feet': return { yaw: 0.06, pitch: 0.055 }
     case 'duck': case 'reins': return { yaw: 0.22, pitch: 0.31 }
+    case 'sticker': return { yaw: 0.19, pitch: 1.31 }
     case 'flat': return { yaw: 0.5, pitch: 1.01 }
     case 'buttons': return { yaw: -1.12, pitch: 0.35 }
     case 'dive': case 'climb': case 'point': case 'shove': case 'pull':
@@ -113,10 +114,11 @@ export function example(pose: string, t: number, lean: number, count: number, ri
   if (kinds.includes(pose)) {
     const cycle = pose === 'breath' ? 360 : 180
     const age = s.tick % cycle
-    const cue = { kind: pose, tick: s.tick - age, at: [3, 1.8, 0] as const, ...(pose === 'sign' && { what: '10' }) }
+    const what = pose === 'sign' ? '10' : pose === 'sticker' ? '125' : undefined
+    const cue = { kind: pose, tick: s.tick - age, at: [3, 1.8, 0] as const, what }
     if (age >= cycle - 27) s.acting = { seen: null, from: cue, tick: cue.tick + cycle - 27 }
     else s.act = cue
-    const vehicle = ride === 'auto' ? seats[pose] ?? (pose === 'sit' ? 'wheel' : 'foot') : ride
+    const vehicle = ride === 'auto' ? seats[pose] ?? (pose === 'sit' || pose === 'sticker' ? 'wheel' : 'foot') : ride
     if (vehicle === 'foot') {
       if (pose === 'pull' || pose === 'paw') r.whole = true
       const yaw = pose === 'hang' || pose === 'wires' ? -0.73 : 0

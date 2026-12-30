@@ -89,6 +89,11 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - `State.gifts.flock` and `.herd`: ducklings and oxen who go exactly where he went (`flock.ts`). What shines (`STUFF.glow`) may be brighter than 1, throws light over its edge, and no shadow.
 - **To try them:** `.../pocket.check.ts ride 20` (three hands for twenty minutes with something new every half minute), `pairs 30`, `up 8` (the road up with each of them). On the page:
   `js const s = world.state();; s.gifts = { in: { kind: 'duck', home: 'x', n: 0, tick: s.tick }, shoved: null, out: [], away: {} }`, and `&hats=lamp`: the last one named is on top.
+## Whose hands
+
+- **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
+- **Keys come in degrees** there: `drive` and `lean` are anything from -1 to 1. Ask for their sign, or use them as they are; never compare them with 1.
+- **Who is not in the picture is not drawn** (`land/stage.ts`): an actor out of sight gets his `draw` again only every tenth picture, unless there is a mirror. Nothing may depend on being drawn.
 
 ## How it sounds (`noise/`)
 

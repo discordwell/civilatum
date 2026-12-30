@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { atIn, FLOATS, turned } from '../../deadwatch/ending/mesh'
-import { bounds, studio } from '../../roll/props/studio'
+import { studio } from './studio'
+import { bounds } from '../../roll/props/studio'
 import { camera, example, groups, lens, poses as all, stillTime } from './demo'
 import { set } from './set'
 import { sample } from './sample'
@@ -38,17 +39,17 @@ export function Sheet({ group, size, hats, lean, pick }: SheetProps) {
       const output = prints.current[i]!
       model.clear()
       const state = example(pose, stillTime(pose), lean, hats)
-      const { water, from, y: floor } = set(model, state, false)
+      const { water, from } = set(model, state, false)
       const start = model.n / FLOATS
       sample(model, state, camera(eye.yaw, eye.pitch), pose)
       const [l, r] = bounds(model, view.x, from)
       const [bottom, t] = bounds(model, view.y, from)
       const b = water ? Math.min(-0.41, bottom * 0.78) : bottom
-      const ppm = 300 / (t - b)
-      const width = Math.ceil((r - l) * ppm) + 28
+      const ppm = 287 / (t - b)
+      const width = Math.ceil((r - l) * ppm) + 38
       const center = atIn(view, [(l + r) / 2, (t + b) / 2, 0])
       node.style.width = width + 'px'
-      room.draw(eye.yaw, eye.pitch, 0, true, [], { center, height: 328 / ppm, floor, start })
+      room.draw(state, eye.yaw, eye.pitch, center, 328 / ppm, start)
       // A suspended WebGL context can return an empty back buffer. Wait for a painted frame.
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
       if (!(pixel[0] || pixel[1] || pixel[2])) {

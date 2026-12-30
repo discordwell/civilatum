@@ -1,4 +1,4 @@
-import { switchSound } from '../../../roll/sound'
+import { switchSound } from '../../../roll/hears'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
