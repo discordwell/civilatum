@@ -79,7 +79,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
  * `sticker`: something has rolled over him (places/heap/ball.ts), and `what` says for how many ticks he and his cheese are as
  * flat as one, on their side, on the ground whose way up is `ride.up`. At the end he pops up again.
  */
-function press(sink: Sink, from: number, s: State): void {
+export function press(sink: Sink, from: number, s: State): void {
   const { at, up, yaw } = s.ride as { at: V3; up?: V3; yaw: number }
   const n = up ?? [0, 1, 0]
   const age = s.tick - s.act!.tick, left = Number(s.act!.what) - age
