@@ -77,9 +77,10 @@ void smile(inout vec3 q,inout vec3 n){
     front=.036;
   }
   if(K==Tongue){
-    q=vec3(q.x*.014,q.y*h*.38,q.z*w*.63);
-    uv=vec2(0.,-.52);
-    front=.026;
+    // It lies in the bowl behind the lower lip.
+    q=vec3(q.x*.09-.1,q.y*h*.3,q.z*w*.7);
+    uv=vec2(0.,-.6);
+    front=0.;
   }
   float z=uv.x*w;
   float y=-.297-.066*gape+h*uv.y+(.092*grin+.014)*uv.x*uv.x+.008*uv.x;
@@ -160,6 +161,8 @@ void main(){
   }
   if(b==0){
     if(K==Face){
+      // Where the skin was before the jaw swung: the opening is cut by that (felt.ts).
+      detail.yz=q.yz;
       jaw(q,n,clamp(face.z,0.,1.));
       float puff=colour.x*exp(-sq((q.y+.238)*4.6)-sq((abs(q.z)-.433)*4.8));
       q.z*=1.+.211*puff;

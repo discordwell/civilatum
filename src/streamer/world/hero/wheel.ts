@@ -118,11 +118,15 @@ function idle(p: Pose, t: number, eye: number) {
     hands: [[0, 1.02, -1.14], [0.98, 0.78, 0.26]], roll: 0.14, ears: -0.52, curl: 0.86 })
 }
 
+/** About the lean at which the wheel begins to go over by itself, at a middle speed (ride/tuning.ts LEAN.edge). */
+export const EDGE = 0.7
+
 /** His body answers the key before the wheel has had time to move. The feet stay on their marks below. */
 function balancePose(p: Pose, r: Wheel, t: number) {
   const shift = clamp(r.shift, -1, 1)
   const lean = clamp(r.lean, -1.2, 1.2)
-  const danger = clamp(r.danger, 0, 1)
+  // How far he is on the way to where the wheel goes over by itself. `danger` only begins just before that.
+  const far = clamp(Math.abs(lean) / EDGE)
   const side = Math.sign(lean || shift) || 1
   const high = -side
   const highIndex = high > 0 ? 1 : 0
@@ -133,7 +137,7 @@ function balancePose(p: Pose, r: Wheel, t: number) {
   p.cock -= shift * 0.18
   p.turn += shift * 0.25
   p.hips -= shift * 0.29
-  if (danger < 0.35) {
+  if (far < 0.3) {
     // Stride has already placed the paws. Keep its swing and add only a living correction.
     const fidget = Math.sin(t * 8.7) * 0.045 + Math.sin(t * 17.1) * 0.018
     for (const i of [0, 1] as const) {
@@ -143,9 +147,9 @@ function balancePose(p: Pose, r: Wheel, t: number) {
     p.arms = Math.max(p.arms, 0.86)
     return
   }
-  const brace = ease((danger - 0.35) / 0.35)
-  p.arms = Math.max(p.arms, 1.1)
-  p.side = high * 0.2 * brace
+  const brace = ease((far - 0.3) / 0.35)
+  p.arms = mix(p.arms, 1.1, brace)
+  p.side = mix(p.side, high * 0.2, brace)
   const highHand: V3 = [0, 0.95, high * (1.35 + 0.35 * brace)]
   const lowHand: V3 = [0, -0.25, -high * (1.35 + 0.08 * brace)]
   p.hands[highIndex] = mix3(p.hands[highIndex], highHand, brace)
@@ -153,7 +157,7 @@ function balancePose(p: Pose, r: Wheel, t: number) {
   p.hips -= side * 0.2 * brace
   p.lift += high * 0.16 * brace
   p.nod -= 0.32 * brace
-  p.shut = Math.max(p.shut, 0.52 * brace)
+  p.shut = Math.max(p.shut, 0.3 * brace)
   p.feet[highIndex] = mix3(p.feet[highIndex], [p.feet[highIndex][0] - side * 0.12, .2 + .2 * brace, high * .34], brace)
   p.toes[highIndex] = mix(p.toes[highIndex], -side * 0.42, brace)
 }
@@ -189,7 +193,8 @@ function watchOut(p: Pose, r: Wheel, eye: number, t: number) {
   toward(p, u, {
     yaw: eye * 0.48, turn: eye * 0.52, roll: 0, nod: 0.48, cock: 0.15 * over,
     side: -r.lean * 0.87 + 0.07 * rock, fore: 0, up: 0.71,
-    hands: [[-1.17 * near, 0.27 + mill, -1.15], [1.3 * near, 0.59 - mill, 1.02]],
+    // Arms thrown wide, the one on the high side up: from behind that is all one sees of his fear.
+    hands: over > 0 ? [[0, 0.95 + mill, -1.45], [0, -0.1 - mill, 1.4]] : [[0, -0.1 + mill, -1.4], [0, 0.95 - mill, 1.45]],
     wide: 1, shut: 0, ears: 1, mouth: 0.77 - hold * 0.23, shell: 0.09 + 0.05 * rock, slip: 0.08,
     curl: 0.14, lift: 0.45 + rudder, wag: 0.75 - 0.68 * hold, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
   })
@@ -240,7 +245,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   p.turn = eye * 0.26
   const near = eye < 0 ? 1 : -1
   stride(p, s, r, t, drive < 0)
-  if (!r.air && !s.fall && Math.abs(r.v) > 0.8 && r.danger < 0.3) glanceBack(p, t, eye)
+  if (!r.air && !s.fall && Math.abs(r.v) > 0.8 && Math.abs(r.lean) < 0.2) glanceBack(p, t, eye)
   const soles = p.feet, toes = p.toes
   if (Math.abs(r.v) < 0.25 && !drive) idle(p, t, eye)
   const bank = clamp(r.lean, -0.8, 0.8)
@@ -305,8 +310,6 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     if (u > 0 && u < 1) p.ears -= 0.7 * Math.sin(u * 7.8) * (1 - u)
     p.shell += 0.28 * Math.sin(Math.PI * ease((u - 0.18) / 0.82))
     watchOut(p, r, eye, t)
-    // The save may shout over the balance pose. Put the two wide hands back after it has spoken.
-    if (Math.abs(r.v) > 0.8 && r.danger > 0.35) balancePose(p, r, t)
     if (!wet && !r.ring) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
       for (const i of [0, 1] as const) {

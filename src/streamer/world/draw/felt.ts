@@ -113,10 +113,11 @@ void main(){
   float fuzz=1.;
   vec3 c=brown;
   if(K==Face||K==Glass){
-    if(K==Face && face.z>.02){
-      float gape=clamp(face.z,0.,1.);
-      vec2 opening=(Q.yz-vec2(-.297-.066*gape,0.)) / vec2(.031+.108*gape,.18+.05*gape);
-      if(dot(opening,opening)<1.) discard;
+    // Between the lips there is no wool. The same line as smile() in fit.ts, and only in front.
+    if(K==Face&&face.z>.02&&Q.x>.25){
+      float gape=clamp(face.z,0.,1.), w=.185+face.w*.045-.052*face.y+gape*.028, u=detail.z/w;
+      float v=(detail.y+.297+.066*gape-(.092*face.w+.014)*u*u-.008*u)/(.002+.116*gape);
+      if(u*u+v*v<.97) discard;
     }
     float z=abs(Q.z);
     float snout=(.009-Q.y-.182*smoothstep(.128,.366,z)+.032*sin(z*17.)+grain);
@@ -197,7 +198,6 @@ void main(){
   }
   if(K==Mouth){
     lit=mix(vec3(.092,.017,.041),vec3(.338,.065,.071),smoothstep(.1,1.,detail.y)*.78);
-    lit=mix(lit,vec3(.78,.51,.38),smoothstep(.55,.98,Q.y+.42)*smoothstep(.12,.74,detail.y));
     if(face.z<-.5&&face.z>-1.5){
       float x=cos(6.283185*detail.x)*detail.y;
       lit=mix(cream,thread,.45*smoothstep(.82,.96,cos(14.*x)));

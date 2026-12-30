@@ -27,8 +27,9 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
   const wheel = s?.ride.kind === 'wheel' ? s.ride : null
-  const thunk = !!s?.moments.some(m => m.kind === 'thunk' && s.tick - m.tick < 26)
-  const scared = !!wheel && wheel.danger > .35
+  // It goes thunk at each turn of the wheel. Only when it has thrown him into the air it is the best day of his life.
+  const thunk = !!wheel?.air && !!s?.moments.some(m => m.kind === 'thunk' && s.tick - m.tick < wheel.air + 7)
+  const scared = !!wheel && !wheel.air && wheel.danger > 0.1, braced = !!wheel && !wheel.air && Math.abs(wheel.lean) > 0.3
   const happy = act === 'cheer' || act === 'tada' || act === 'sail' || act === 'yawn' || thunk
   const worry = act === 'cry' || act === 'shrug' || act === 'where'
   const wide = p.wide
@@ -37,8 +38,8 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const grit = !happy && !worry && (act === 'push' || act === 'pull' || act === 'carry' ||
     act === 'shove' || !!s?.input.drive && p.shut > 0.4 && !p.mouth)
   const whistle = act === 'lookUp' || act === 'where'
-  const grin = whistle ? -1 : grit ? -0.33 : scared ? -0.45 : happy ? 1 : worry ? -0.8 : 0.68 - wide * 1.18
-  const open = grit ? -1 : whistle ? -2 : scared ? .8 : happy && (act === 'cheer' || act === 'sail' || act === 'yawn' || thunk) ? 1
+  const grin = whistle ? -1 : grit ? -0.33 : scared ? -0.45 : happy ? 1 : braced ? -0.25 : worry ? -0.8 : 0.68 - wide * 1.18
+  const open = grit ? -1 : whistle ? -2 : scared ? 0.8 : happy && (act === 'cheer' || act === 'sail' || act === 'yawn' || thunk) ? 1
     : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
   const look = clamp(act === 'point' ? 0 : -p.turn * 0.55 + sin(tick * 0.041) * 0.09, -0.78, 0.78)
   const down = act === 'lookUp' ? 0.47 : s?.ride.air && !happy ? -0.52 : 0.06
