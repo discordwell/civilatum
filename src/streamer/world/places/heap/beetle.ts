@@ -1,9 +1,11 @@
 import { add, mul, unit } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride'
+import { take } from '../../ride/hats'
 import { clamp } from '../../ride/tuning'
 import type { Actor, Site, State, V3, World } from '../../types'
 import { BALL, flat, meets, onTrack, ROUND, trackOf, type Pressed, type Track } from './ball'
-import { KICK, paint } from './beetleview'
+import { BOWS, KICK, paint } from './beetleview'
+import { refereeOf } from './way/acts'
 import { bed } from './way/bed'
 import { FLIES, HOLES, hops, kicked, overTrack } from './way/over'
 import { locate } from './way/route'
@@ -11,8 +13,8 @@ import { locate } from './way/route'
 // He believes that it belongs up there. Every time he has got his ball to the top, a new one comes out of the sky, misses the
 // basket and knocks his down the road. He looks at you, holds his hat, and runs after it.
 //
-// Up he keeps to the outer side of the road, and the middle is free. Whoever comes up behind him pushes too: then he gets on top of it. Where the road is gone he lets everybody
-// else go first; then he kicks it over the hole, and goes after it once nobody is on there.
+// Up he keeps to the outer side of the road, and the middle is free. Whoever comes up behind him pushes too: then he gets on top of it, and stays there as long as that one is close behind;
+// and whoever goes with him far enough gets his hat. Where the road is gone he lets everybody else go first; then he kicks it over the hole, and goes after it once nobody is on there.
 
 export const BEETLE = 'heap.beetle'
 type Does = 'stands' | 'runs' | 'pushes' | 'waits' | 'kicks' | 'follows' | 'sets' | 'thanks'
@@ -27,10 +29,10 @@ export interface Beetle {
   /** To the right of the road's middle: his ball, and he behind it. */
   aside: number
   mine: number
-  /** Metres that he was helped with this ball, the last tick of help, and how often he was helped to the top. */
+  /** Metres that somebody has gone with him behind this ball; the last tick at which that one pushed it, and at which he was close behind it. */
   helped: number
   help: number
-  times: number
+  with?: number
   legs: number
   feelers: number
   pressed: (Pressed & { rolled: number }) | null
@@ -44,7 +46,7 @@ export interface Beetle {
 }
 export const beetleOf = (s: State): Beetle | undefined => s.cast[BEETLE] as Beetle | undefined
 
-const V = { down: 12, runs: 11, alone: 4.2, helped: 6.5, hops: 5 }
+const V = { down: 12, runs: 11, alone: 4.2, along: 5, helped: 6.5, hops: 5 }
 /** Where his ball comes to rest, down at the foot, and up at the end of the road. */
 const FOOT = 26
 /** So far to the right of the middle it rolls down, and up; and there it lies when he stops with it, and where he has kicked it to. */
@@ -54,8 +56,10 @@ const HOPS = { ball: 5.2, his: [2.6, 2.6], up: [0, 2.6] } as const
 /** Up there it lies beside the way to the gate, on the mountain's side: on the way itself it stood before whoever came up. */
 const ASIDE = -9.4
 const DT = 1 / 60
-/** He gets his hat for it only if he has pushed so many metres. */
-const EARNED = 60
+/** Whoever has gone with him for so many metres gets his hat, there and then. */
+const EARNED = 25
+/** Whoever has pushed his ball goes with him until he is farther behind its middle than this, or out of its lane, in metres, for `helps` ticks: each push knocks him off it a little. */
+const WITH = { far: 9, near: 1, aside: 3 }
 /** He is behind it by so much. Ticks: he looks whether anybody is on there. It rolls on a little where it comes down. */
 const T = { behind: 3.1, looks: 24, rolls: 3.4, stops: 1.6, helps: 40 }
 
@@ -78,13 +82,23 @@ export function knocked(s: State): void {
   say(s, 'crump', 3, s.ride.at)
 }
 
-const begin = (): Beetle => ({ does: 'sets', since: -400, at: 1e3, ball: 1e3, v: 0, rolled: 0, aside: ASIDE, mine: 0, helped: 0, help: -1e4, times: 0, legs: 0, feelers: 0,
+const begin = (): Beetle => ({ does: 'sets', since: -400, at: 1e3, ball: 1e3, v: 0, rolled: 0, aside: ASIDE, mine: 0, helped: 0, help: -1e4, with: -1e4, legs: 0, feelers: 0,
   pressed: null, now: 0, kick: null, up: 0 })
 
 /** Nobody is on the way between these two: he rolls there, or lies there, or something throws him about. */
 function clear(s: State, from: number, to: number): boolean {
   const here = locate(s.fall ? s.fall.him.at : s.ride.at, 45)
   return !here || here.d < from || here.d > to
+}
+/** The same, and nobody is being thrown back or about to go over an edge: he would get up right where the ball comes down. */
+const free = (s: State, from: number, to: number): boolean => !refereeOf(s)?.off && !(s.ride.kind === 'wheel' && s.ride.trouble) && clear(s, from, to)
+
+/** Somebody goes with him: he has pushed the ball, and has been close behind it since. */
+const goes = (me: Beetle, s: State): boolean => s.tick - (me.with ?? -1e4) < T.helps
+function behind(me: Beetle, s: State): boolean {
+  if (s.ride.kind !== 'wheel' || s.held || s.fall || s.rail) return false
+  const here = locate(s.ride.at, 8)
+  return !!here && here.d > me.ball - WITH.far && here.d < me.ball - WITH.near && Math.abs(here.aside - me.aside) < WITH.aside
 }
 
 /** Where the middle of his ball is, and which way it goes. */
@@ -119,15 +133,19 @@ export function inTheWay(s: State, w: World): readonly { d: number; aside: numbe
 /** On his way up. */
 function climbs(me: Beetle, s: State, t: Track, top: number, to: (does: Does) => void): void {
   const age = s.tick - me.since
-  const helps = s.tick - me.help < T.helps
   const next = HOLES.findIndex((h) => me.ball < h.to)
   const hole = HOLES[next]
   if (me.does === 'pushes') {
+    const helps = s.tick - me.help < T.helps
+    if (goes(me, s)) {
+      if (behind(me, s)) me.with = s.tick
+      me.helped += me.v * DT
+      if (me.helped > EARNED) take(s, 'top', add(ballAt(me, t, s.tick).at, [0, 1, 0], BALL + 1.9))
+    }
     // Somebody lies before it: it waits until he is up.
     const lies = s.fall && !clear(s, me.ball - 1, me.ball + 6)
-    const want = lies ? 0 : helps ? V.helped : V.alone
+    const want = lies ? 0 : helps ? V.helped : goes(me, s) ? V.along : V.alone
     me.v += (want - me.v) * (lies ? 6 : 1.5) * DT
-    if (helps) me.helped += me.v * DT
     // It is round, and does not want to go where one pushes it.
     const wander = Math.sin(me.ball * 0.11) * 0.9 + Math.sin(me.ball * 0.23 + 2) * 0.6
     const before = hole ? clamp((me.ball - hole.from + 12) / 8) : 0
@@ -155,8 +173,9 @@ function climbs(me: Beetle, s: State, t: Track, top: number, to: (does: Does) =>
   me.mine += (me.aside - me.mine) * 3 * DT
   me.at += (me.ball - T.behind - me.at) * 6 * DT
   if (!hole) return to('pushes')
-  if (me.does === 'waits') return void (age > T.looks && clear(s, hole.from + 1.5, hole.to + 9) && to('kicks'))
-  if (age < KICK.bends) return
+  const may = free(s, hole.from + 1.5, hole.to + 9)
+  if (me.does === 'waits') return void (age > T.looks && may && to('kicks'))
+  if (age < KICK.bends || !may) return
   me.kick = { hole: next, tick: s.tick }
   say(s, 'kicked', 3, onTrack(t, me.ball).at, 0.9)
   if (!clear(s, me.ball - 30, me.ball + 10)) say(s, 'act', 2, onTrack(t, me.ball).at, 1, 'kick')
@@ -214,13 +233,12 @@ const actor: Actor<Beetle> = {
       me.aside += (ASIDE - me.aside) * 2 * DT
       me.mine += (ASIDE + 0.4 - me.mine) * 2 * DT
       me.at += (top - 4.4 - me.at) * 2 * DT
-      if (me.does === 'thanks' && age === 170) gives(me, s, w)
       if (me.does === 'thanks' && age > 260) to('sets')
     } else climbs(me, s, t, top, to)
     if (!me.kick) me.ball += me.v * DT
     me.rolled += me.ball - was
     const up = me.up ?? 0
-    me.up = clamp(up + (me.does === 'pushes' && s.tick - me.help < T.helps ? V.hops : -V.hops) * DT)
+    me.up = clamp(up + ((me.does === 'pushes' && goes(me, s)) || (me.does === 'thanks' && age < BOWS) ? V.hops : -V.hops) * DT)
     if (up < 1 && me.up === 1) say(s, 'act', 2, s.ride.at, 1, 'onTop')
     me.trots = me.does === 'follows' && me.at > ran
     me.legs += me.does === 'runs' || me.trots ? 0.36 : me.does === 'pushes' ? (0.045 + 0.05 * me.up) * Math.abs(me.v) : 0
@@ -261,9 +279,9 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   const gone = (d: number): boolean => HOLES.some((h) => d > h.from + 2 && d < h.to - 2)
   if (me.does !== 'runs' && !gone(me.at) && (me.up ?? 0) < 0.3) {
     const he = heAt(me, t)
-    if (blocks(me, s, add(he.at, [0, 1, 0]), he.go, 1.6, me.mine)) me.help = s.tick
+    if (blocks(me, s, add(he.at, [0, 1, 0]), he.go, 1.6, me.mine)) me.help = me.with = s.tick
   }
-  if (!me.kick && !gone(me.ball) && blocks(me, s, o, go, BALL, me.aside)) me.help = s.tick
+  if (!me.kick && !gone(me.ball) && blocks(me, s, o, go, BALL, me.aside)) me.help = me.with = s.tick
 }
 
 /** So fast something of his moves whoever is in it out of it, in metres a tick. */
@@ -297,17 +315,6 @@ function blocks(me: Beetle, s: State, o: V3, go: V3, round: number, aside: numbe
   // Where it lies in his way he slips past it.
   r.side = Math.sign((n[2] * ahead[0] - n[0] * ahead[2]) || 1) * 2.6
   return false
-}
-
-/** His own hat, onto the head of whoever helped him. From then on he wears a cone. */
-function gives(me: Beetle, s: State, w: World): void {
-  me.times++
-  if (s.found.includes('top')) return
-  s.found.push('top')
-  s.hats.push('top')
-  s.sway.push([0, 0])
-  s.swayV.push([0, 0])
-  say(s, 'hat', 4, onTrack(road(w), me.at, me.mine).at, 1, 'top')
 }
 
 export function beetle(site: Site): void {
