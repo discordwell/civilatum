@@ -80,9 +80,10 @@ function throws(p: Pose, s: State, r: Wheel, eye: number): number {
 }
 
 /** Turned round to you he looks into your eyes, whichever way he lies: leaning away from you he would show you his chin and the lining of his helmet. So far from below
- * and from above one may see his face, and from beside it; and nearer to the middle of it no paw is before it. In radians, and in his heads. */
-const MEETS = { below: 0.2, above: 0.36, beside: 0.32, paw: 0.98 }
-function meets(p: Pose, s: State, foot: Frame, shot: Shot, u: number): void {
+ * and from above one may see his face, and from beside it; and nearer to the middle of it no paw is before it, and no arm, which is thrown out to the side instead, at most so far. In radians, and
+ * in his heads. */
+const MEETS = { below: 0.2, above: 0.36, beside: 0.32, paw: 0.98, arm: 0.62, wide: 1.45 }
+function meets(p: Pose, s: State, foot: Frame, shot: Shot, u: number, danger: number): void {
   if (u <= 0) return
   const f = scale(foot, size * grown(s)), chest = chestOf(f, p), head = headOf(f, p)
   const from = unit(relative(head, shot.at))
@@ -100,8 +101,23 @@ function meets(p: Pose, s: State, foot: Frame, shot: Shot, u: number): void {
     Object.assign(p, { turn: Math.atan2(z[0], z[2]), cock: Math.asin(clamp(-z[1], -1, 1)), nod: Math.atan2(x[1], y[1]) })
   }
   const eye = unit(relative(face, shot.at))
+  // About to go over he may wave them as he likes.
+  const holds = ease(u * 2) * (1 - ease(danger * 6))
+  const level = (v: V3): V3 => add(v, eye, -dot(v, eye))
   for (const i of [0, 1] as const) {
-    const at = relative(face, atIn(chest, p.hands[i])), near = dot(at, eye)
+    const d = i * 2 - 1, shoulder = relative(face, atIn(chest, [0.075, 0.098, 0.31 * d]))
+    let at = relative(face, atIn(chest, p.hands[i]))
+    const near = dot(at, eye), up = mul(level(shoulder), -1), arm = level(add(at, shoulder, -1))
+    if (near > -0.1 && len(up) > 0.05 && len(arm) > 0.05) {
+      // To its own side; and the arm that points at you to his back.
+      const out = Math.sign(dot(cross(up, level(relative({ ...face, o: [0, 0, 0] }, add(mul(chest.z, d), chest.x, -0.8)))), eye)) || 1
+      const a = Math.atan2(dot(cross(up, arm), eye), dot(up, arm)) * out, clear = Math.min(MEETS.wide, Math.asin(Math.min(1, MEETS.arm / len(up))))
+      if (a < clear && a > -clear) {
+        const by = (clear - a) * out * holds
+        at = add(add(add(mul(eye, near), level(shoulder)), arm, Math.cos(by)), cross(eye, arm), Math.sin(by))
+        p.hands[i] = relative(chest, atIn(face, at))
+      }
+    }
     const beside = add(at, eye, -near), flat = add(beside, [0, 1, 0], -0.3 * MEETS.paw), far = len(flat)
     if (near < -0.1 || len(beside) >= MEETS.paw || far < 0.01) continue
     // Out of the way, and rather below his chin than over his brow.
@@ -436,7 +452,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // Leaning away from you, or turned round to you, he has his tail out on the far side: on yours it would lie across his cheek.
   p.aside = Math.sign(eye) * (r.air ? 0 : Math.max(ease(round * 2), ease((r.lean * 4 + bodyOf(s).over * 0.9) * Math.sign(eye))))
   // In the air and when he brakes he is turned to you by what he does there.
-  meets(p, s, foot, shot, Math.max(round, ease((0.95 - Math.abs(eye - p.yaw - p.turn)) / 0.5)))
+  meets(p, s, foot, shot, Math.max(round, ease((0.95 - Math.abs(eye - p.yaw - p.turn)) / 0.5)), r.danger)
   if (has('mouseMissing')) return sign(m, s, foot)
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)
