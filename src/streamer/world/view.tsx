@@ -134,7 +134,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const from = take?.eye ?? own()
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
-      ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
+      ear.listen(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const others: typeof more = take ? (m, s, shot) => {
         more?.(m, s, shot)
         take!.others?.(m)

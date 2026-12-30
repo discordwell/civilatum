@@ -111,7 +111,7 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
     cheese: (m: Sink, hub: Frame): void => drawWheel(m, his, hub, 1),
   }
   return {
-    eye, look: { ...light, gone: ASLEEP },
+    eye, alone: true, look: { ...light, gone: ASLEEP },
     s: { ...s, night: Math.max(s.night ?? 0, shot.night), ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),
     him: (m) => up(m, () => drawnBy(hand, () => himself(m, c, mine))),

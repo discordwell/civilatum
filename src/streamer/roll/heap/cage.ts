@@ -35,6 +35,15 @@ export function cage(m: Sink, side: number) {
       tube(m, along([p(from), p(to)], () => 0.155, [Math.sin(a), 0, Math.cos(a)]), { c: way > 0 ? steel : dark, segs: far ? 3 : 6, caps: false, stuff: STUFF.wire })
     }
   }
+  const [gx, gy, gz] = GATE.at, in_ = Math.atan2(gx, gz)
+  if (mine(in_)) {
+    // It leans out as the wires do.
+    const round = Array.from({ length: 25 }, (_, i): V3 => {
+      const [c, h] = [Math.cos((i / 24) * TAU) * GATE.r, Math.sin((i / 24) * TAU) * GATE.r], out = 0.27 * h
+      return [gx + Math.cos(in_) * c + Math.sin(in_) * out, gy + h, gz - Math.sin(in_) * c + Math.cos(in_) * out]
+    })
+    tube(m, along(round, () => 0.17, [Math.sin(in_), 0, Math.cos(in_)]), { c: steel, segs: 7, caps: false, stuff: STUFF.wire })
+  }
   // The rim is a tube one could lie in, and half way up a hoop holds them together.
   for (const [u, r] of [[1, 0.62], [0.5, 0.21]]) {
     const n = far ? 6 : 12

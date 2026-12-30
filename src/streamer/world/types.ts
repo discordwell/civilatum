@@ -146,7 +146,7 @@ export interface Road {
 }
 
 /** See Place.takes. `s`: the state as the painter shall have it. */
-export interface Take { eye: Eye; look: Partial<Look>; s: State; /** Everybody else in there. */ others?(sink: Sink): void; him(sink: Sink, shot: Shot): void }
+export interface Take { eye: Eye; look: Partial<Look>; s: State; /** It has sounds and music of its own: nothing else is heard. */ alone?: boolean; /** Everybody else in there. */ others?(sink: Sink): void; him(sink: Sink, shot: Shot): void }
 export interface MapDef {
   id: string
   /** It lies in a square of twice this, round (0, 0). */
