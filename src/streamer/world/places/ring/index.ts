@@ -72,7 +72,7 @@ export const ring: Place = {
     yield
     sprinkler(site)
     yield
-    country(site)
+    yield* country(site)
     garden(site)
     yield
     bonsai(site)

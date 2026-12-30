@@ -124,8 +124,11 @@ const POCKETS: readonly (readonly [s: number, side: number, what: readonly Lying
   [776, 6.6, [['buttonRed', 0, 0], ['buttonBlue', 0.9, 0.8], ['clothesPeg', -1.3, 0.5]]], [862, -6.6, [['nut', 0, 0], ['screw', 0.9, 0.5], ['bentClip', -0.9, 0.8], ['noteWhy', 1.9, 1.2]]],
 ]
 
-export function country(site: Site): void {
-  for (const { line, wide } of PATHS) path(site, line, wide)
+export function* country(site: Site): Generator<void, void, void> {
+  for (const { line, wide } of PATHS) {
+    path(site, line, wide)
+    yield
+  }
   const dice = diceOf('ring country')
   for (const [x, z, n] of RINGS) for (let i = 0, tries = 0; i < n && tries < 40; tries++) {
     const a = dice() * 6.283, r = 1 + dice() * 3.4, [u, v] = [x + Math.cos(a) * r, z + Math.sin(a) * r], size = [1.25, 0.8, 0.55, 1, 0.42][i % 5]! * (0.9 + dice() * 0.2)
@@ -133,6 +136,7 @@ export function country(site: Site): void {
     site.put(toadstool, u, v, { size, yaw: a, tilt: [(dice() - 0.5) * 0.24, (dice() - 0.5) * 0.24], y: -0.05 })
     i++
   }
+  yield
   for (const [i, [x, z]] of MOLES.entries()) site.put(hill, x, z, { size: 1.25 + 0.5 * hash(i, 1, 93), yaw: i, y: -0.08 })
   const sticks = STAINS.map((_, i) => stick(i))
   for (const [from, to, side] of FENCES) for (let s = from, i = 0; s < to; s += 0.92, i++) {
@@ -141,5 +145,6 @@ export function country(site: Site): void {
     const p = along(s, side + (hash(i, from, 95) - 0.5) * 0.16)
     site.loose(sticks[Math.floor(hash(i, from, 96) * 4)]!, p.x, p.z, { yaw: p.yaw + Math.PI / 2 + (hash(i, from, 97) - 0.5) * 0.3, y: -0.14 - hash(i, from, 98) * 0.2 })
   }
+  yield
   for (const [s, side, what] of POCKETS) { const p = along(s, side); heap(site, p.x, p.z, what) }
 }
