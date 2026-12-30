@@ -21,9 +21,17 @@ export const END = 134
 
 const [ex, ez] = by(END, 0)
 export const LOOP = [[-165, -130], [-178, -123], [-197, -115], [-218, -118], [-228, -137], [-225, -160], [-223, -176]] as const
+/** Nobody has made this road in one day: older and newer pieces, two paler tracks where the wheels go, sand that the rain has washed onto it. `right`: metres from its middle. */
+function asphalt(x: number, z: number, right: number): RGB {
+  const old = blots(x / 7.5, z / 7.5, 75) * 0.5 + hills(x / 2.1, z / 2.1, 76) * 0.5, side = Math.abs(right)
+  const track = Math.max(0, 1 - Math.abs(Math.abs(side - 2.4) - 0.95) / 0.7) * (right ? 1 : 0)
+  const washed = Math.max(0, blots(x / 5, z / 5, 77) * 1.1 + hills(x / 1.5, z / 1.5, 78) * 0.45 - 0.1 + (side > 3.6 ? 0.25 : 0))
+  const k = 0.36 * (1 + 0.42 * old + 0.2 * track), u = Math.min(0.62, washed * 0.75)
+  return [k * 1.02 + (0.72 - k) * u, k * 0.97 + (0.5 - k) * u, k * 1.12 + (0.42 - k * 1.12) * u]
+}
 export const roads: readonly Road[] = [
-  { id: 'exit.main', wide: 10, bridge: false, dish: 0.05, points: [[...GATE], [-165, HIGH, -130.3], [-200, HIGH, -158], [ex, HIGH, ez]] },
-  { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP },
+  { id: 'exit.main', wide: 10, bridge: false, dish: 0.05, points: [[...GATE], [-165, HIGH, -130.3], [-200, HIGH, -158], [ex, HIGH, ez]], paint: (x, z) => ({ floor: 'road', tint: asphalt(x, z, onRoad(x, z)[1]) }) },
+  { id: 'exit.side', wide: 7, dish: 0.05, points: LOOP, paint: (x, z) => ({ floor: 'road', tint: asphalt(x, z, 0) }) },
 ]
 
 /** The inlet under the last wire: a beach that begins in the land beside the road and runs down into the sea, open at its far end. So

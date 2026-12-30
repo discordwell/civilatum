@@ -5,8 +5,9 @@ import { hash } from '../../land/noise'
 import { STUFF, type Prop, type Site } from '../../types'
 import { beside } from './desert'
 import { blot, crag, STRATA } from './forms'
-import { by, gone, HIGH, toBay } from './ground'
+import { by, gone, HIGH, onRoad, toBay } from './ground'
 import { PAINTWORK } from './house'
+import { LINE } from './loop'
 import { LAMP } from './luggage'
 import { wetAt } from './puddles'
 import { gable } from './roadside'
@@ -57,6 +58,11 @@ function road(site: Site): void {
       })
       band(s, site, points, 0.055, tar, 0.016, STUFF.gloss)
     }
+    // Hair cracks nobody has bothered with.
+    for (let i = 0; i < 34; i++) {
+      const [a, r] = [-3 + hash(i, 31, 1) * 128, (hash(i, 31, 2) - 0.5) * 8.4], turn = hash(i, 31, 3) * 6.28, l = 0.8 + 1.8 * hash(i, 31, 4)
+      band(s, site, Array.from({ length: 6 }, (_, k): Spot => [a + Math.cos(turn) * l * (k / 5) + (hash(i, k, 32) - 0.5) * 0.4, r + Math.sin(turn) * l * (k / 5) * 0.6 + (hash(i, k, 33) - 0.5) * 0.4]), 0.018, tar, 0.011)
+    }
     // Oil, where cars have stood: at the pump, and where one stood too long.
     for (const [a, r, big, seed] of [[45.6, 8.9, 0.75, 1], [47.4, 9.3, 0.4, 4], [51.2, 8.7, 0.55, 7], [20.5, 3.1, 0.5, 9], [116, -3.4, 0.7, 12]] as const) {
       const [x, z] = by(a, r)
@@ -71,6 +77,13 @@ function road(site: Site): void {
       band(s, site, own.slice(42), 0.2, [0.78, 0.47, 0.29], 0.025, STUFF.sand, false)
     }
   }, { seen: 260, flat: true })
+  // And the family's round.
+  site.draw((s) => {
+    for (let i = 0; i < 22; i++) {
+      const [x, z] = LINE[8 + (i % (LINE.length - 9))]!, [a, r] = onRoad(x, z), turn = hash(i, 51, 3) * 6.28, l = 1 + 2 * hash(i, 51, 4), [da, dr] = [(hash(i, 51, 1) - 0.5) * 8, (hash(i, 51, 2) - 0.5) * 5]
+      band(s, site, Array.from({ length: 6 }, (_, k): Spot => [a + da + Math.cos(turn) * l * (k / 5) + (hash(i, k, 52) - 0.5) * 0.4, r + dr + Math.sin(turn) * l * (k / 5) + (hash(i, k, 53) - 0.5) * 0.4]), 0.03, tar, 0.013, STUFF.gloss)
+    }
+  }, { seen: 120, flat: true })
 }
 
 /** Bits of the road's edge that have come loose, and pebbles. */
