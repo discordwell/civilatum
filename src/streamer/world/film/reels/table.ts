@@ -32,7 +32,7 @@ export const table: Directed = {
     { run: 'night', from: SITS - 7, to: SITS + 80, eye: (_t, _k, shape) => (upright(shape) ? eye([27.6, 7.6, -168], [32.2, 7.1, -177.6], 0.8) : eye([27.4, 7.4, -168.6], [32.2, 6.9, -177.8], 0.72)) },
     // The cheese in front, and nobody with his back to us but he: one after the other they look at it.
     { run: 'night', from: SITS + 996, to: SITS + 1076, eye: (_t, _k, shape) => (upright(shape) ? eye([31.6, 7.9, -169], [32.4, 6.7, -179.6], 0.92) : eye([31.4, 7.9, -172.6], [33, 6.2, -179.6], 0.95)) },
-    // As the cheese sees it. He looks up, and nobody has looked at anything: in one picture.
-    { run: 'night', from: SITS + 1170, to: SITS + 1339, eye: (_t, _k, shape) => (upright(shape) ? eye([32.6, 9.2, -174.6], [31.6, 6.3, -181], 1.12) : eye([33, 8.4, -176.1], [32.2, 6.25, -181.2], 1.1)) },
+    // It in the middle, and all of them round it. He looks up, and nobody has looked at anything: in one picture.
+    { run: 'night', from: SITS + 1170, to: SITS + 1339, eye: (_t, _k, shape) => (upright(shape) ? eye([34.6, 9.6, -173], [32.6, 6.4, -178.9], 0.98) : eye([34.6, 9.2, -173.8], [32.5, 6.35, -179.3], 0.84)) },
   ],
 }
