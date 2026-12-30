@@ -1,5 +1,5 @@
-import { cross, dice, hex, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { block, lathe, sides } from '../../../roll/props/kit'
+import { box, cross, dice, hex, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { block, lathe } from '../../../roll/props/kit'
 import { STUFF, type Site } from '../../types'
 import { at, tinted } from './bake'
 
@@ -27,8 +27,7 @@ export function quay(site: Site): void {
       const f: Frame = { o: [top[0] + side[0] * WIDE / 2 + out[0] * lift, top[1] + out[1] * lift, top[2] + side[2] * WIDE / 2 + out[2] * lift], x: down, y: out, z: cross(down, out) }
       // Down in the water it is dark, and up at the edge it is worn.
       block(s, at(f, [(long * 0.72 - over) / 2, 0, 0], (dice(i + 0.8) - 0.5) * 0.03), [(long * 0.72 + over) / 2, 0.07, WIDE / 2 - 0.03], tinted(tone, 0.94 + dice(i + 0.2) * 0.14), 0.04, STUFF.matt)
-      block(s, at(f, [long * 0.86, 0, 0], (dice(i + 0.8) - 0.5) * 0.03), [long * 0.145, 0.068, WIDE / 2 - 0.035], tinted(wet, 0.9 + dice(i) * 0.3), 0.04, STUFF.matt)
-      if (i % 5 === 2) for (const k of sides) lathe(s, at(f, [0.5, 0.06, k * 0.2]), [[0, 0.06], [0.05, 0.05]], hex(0x8c5a44), 6, STUFF.metal, 'top')
+      box(s, at(f, [long * 0.86, 0, 0], (dice(i + 0.8) - 0.5) * 0.03), [long * 0.145, 0.068, WIDE / 2 - 0.035], tinted(wet, 0.9 + dice(i) * 0.3), STUFF.matt)
     }
     // Two beams along it hold them, and on the upper one are rings to tie a boat to.
     for (const [u, thick] of [[0.2, 0.13], [0.62, 0.11]] as const) for (let i = 0; i < n; i += 4) {

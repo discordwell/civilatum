@@ -10,6 +10,8 @@ import type { P2 } from '../plate/shape'
 export interface Butte { id: string; x: number; y: number; z: number; yaw: number; prop: Prop }
 
 const torn = hex(0xf6d9ab), kraft = hex(0xc4874f)
+/** One far off, only its shape. */
+const low = (x: number, top: number, high: number, skirt: number): P2[] => [[x - top - skirt, 2.4], [x - top, high * 0.8], [x - top * 0.6, high], [x + top * 0.7, high * 0.96], [x + top, high * 0.7], [x + top + skirt, 2.2]]
 /** A table mountain: flat on top, steep, and then a skirt of rubble. `at` its middle, `top` half its width up there, in metres. */
 const table = (x: number, top: number, high: number, skirt: number): P2[] => [
   [x - top - skirt, high * 0.2], [x - top - skirt * 0.55, high * 0.36], [x - top - skirt * 0.2, high * 0.5], [x - top - 0.8, high * 0.56], [x - top - 0.4, high * 0.78], [x - top + 0.9, high * 0.8], [x - top + 1.1, high * 0.96],
@@ -52,15 +54,15 @@ function sheet(s: Sink, outline: readonly P2[], front: RGB, half: number, high: 
 }
 const LAYERS = [[0.18, 0.86], [0.34, 1], [0.44, 0.9], [0.56, 1.08], [0.7, 0.94], [0.78, 1.1], [0.9, 0.98]] as const
 
-const make = (id: string, half: number, high: number, paint: RGB, tables: readonly P2[][]): Prop =>
-  ({ id: `butte ${id}`, seen: 700, plain: 700, draw: (s) => sheet(s, shape(half, tables), paint, half, high, LAYERS) })
+const make = (id: string, half: number, high: number, paint: RGB, tables: readonly P2[][], layers: readonly (readonly [number, number])[] = LAYERS): Prop =>
+  ({ id: `butte ${id}`, seen: 700, plain: 700, draw: (s) => sheet(s, shape(half, tables), paint, half, high, layers) })
 /** From the folder one sees the first to the left of the sun and the second to its right, and the sun goes down between them. The nearest is the reddest; the last one is already half sky. */
 export const BUTTES: readonly Butte[] = [
   { id: 'butte0', x: -328, y: -1, z: 93, yaw: 0.05, prop: make('0', 36, 50, hex(0xb84a26), [table(-14, 11, 50, 10), table(16, 4.5, 36, 8)]) },
   { id: 'butte1', x: -347, y: -1, z: 30, yaw: -0.28, prop: make('1', 24, 40, hex(0xb5566a), [table(-9, 3, 40, 6), table(9, 4.5, 26, 7)]) },
   { id: 'butte2', x: -330, y: -1, z: 156, yaw: 0.4, prop: make('2', 50, 46, hex(0xa65a78), [table(-30, 8, 32, 10), table(-4, 3.4, 46, 6), table(24, 13, 38, 11)]) },
   // And low hills behind them all: between their feet one saw the sky.
-  { id: 'butte3', x: -358, y: -1, z: 98, yaw: 0.12, prop: make('3', 88, 13, hex(0xb88aa0), [table(-70, 9, 8, 7), table(-43, 11, 11.5, 8), table(-12, 14, 9, 6), table(20, 9, 13, 9), table(48, 12, 9.5, 7), table(74, 6, 7.5, 6)]) },
+  { id: 'butte3', x: -358, y: -1, z: 98, yaw: 0.12, prop: make('3', 88, 13, hex(0xb88aa0), [low(-70, 9, 8, 7), low(-43, 11, 11.5, 8), low(-12, 14, 9, 6), low(20, 9, 13, 9), low(48, 12, 9.5, 7), low(74, 6, 7.5, 6)], [[0.4, 0.94], [0.75, 1.04]]) },
 ]
 /** From here on west nobody has built anything yet: there they lie down again. */
 export const NOTHING = -272

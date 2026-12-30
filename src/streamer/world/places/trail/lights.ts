@@ -51,7 +51,7 @@ export function fairyLights(site: Site, houses: Readonly<Record<House | 'hats' |
 }
 /** Two and a half centimetres long, as they are: 0.4 of ours. */
 function bulb(s: Sink, f: Frame, c: RGB, on: boolean, near: boolean): void {
-  const n = near ? 6 : 4
-  if (near) lathe(s, at(f, [0, -0.13, 0]), [[0, 0.07], [0.14, 0.055]], socket, 5, 0, 'none')
-  lathe(s, { ...f, o: add(f.o, [0, -0.44, 0]) }, [[0, 0.02], [0.1, 0.075], [0.21, 0.1], [0.31, 0.06]], c, n, on ? STUFF.glow : STUFF.gloss, 'none')
+  const n = near ? 5 : 3
+  if (near) lathe(s, at(f, [0, -0.13, 0]), [[0, 0.07], [0.14, 0.055]], socket, 4, 0, 'none')
+  lathe(s, { ...f, o: add(f.o, [0, -0.44, 0]) }, [[0, 0.02], [0.14, 0.095], [0.31, 0.06]], c, n, on ? STUFF.glow : STUFF.gloss, 'none')
 }

@@ -1,4 +1,4 @@
-import { along, atIn, dice, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { along, atIn, box, dice, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, gold, honey, ink, lathe, line, puff, sides } from '../../../roll/props/kit'
 import { smalls } from '../../things/small'
 import { STUFF, type Prop } from '../../types'
@@ -18,6 +18,8 @@ const lamplit: RGB = [1.5, 0.92, 0.36]
 
 /** Seven tenths of a thing's edges are worn round. */
 const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = PAINTED, bevel = 0.045): void => block(s, at(f, o), r, c, bevel, stuff)
+/** What is too thin for anybody to see its edges. */
+const thin = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = PAINTED): void => box(s, at(f, o), r, c, stuff)
 const beam = (s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB): void => line(s, f, a, b, r, c, 5)
 /** The head of a nail, on a face that looks along +x: five corners do. */
 function nail(s: Sink, f: Frame, x: number, y: number, z: number): void {
@@ -57,7 +59,8 @@ function boards(s: Sink, f: Frame, y0: number, y1: number, z0: number, z1: numbe
     // A crack along the grain.
     if (wide > 2 && dice(k + 19) > 0.35) {
       const from = (dice(k + 21) - 0.5) * wide * 0.6, long = 0.5 + dice(k + 22) * 1.1
-      slab(s, g, [face, (dice(k + 23) - 0.5) * h * 0.5, from], [0.006, 0.012, long], tinted(c, 0.5), PAINTED, 0.001)
+      const P = (u: number, v: number): V3 => atIn(g, [face + 0.006, (dice(k + 23) - 0.5) * h * 0.5 + v * 0.013, from + u * long])
+      s.quad(P(-1, 0), P(0, -1), P(1, 0), P(0, 1), g.x, tinted(c, 0.5), PAINTED)
     }
     const flakes = wide > 2 ? Math.floor(dice(k + 31) * 2.6) : Number(dice(k + 31) > 0.7)
     for (let j = 0; j < flakes; j++) flake(s, g, face + 0.007, (dice(k + 41 + j) - 0.5) * h * 0.55, (dice(k + 51 + j * 3) - 0.5) * (wide - 0.8), 0.14 + dice(k + 61 + j) * 0.3, 0.06 + dice(k + 71 + j) * 0.12, k + j)
@@ -66,7 +69,7 @@ function boards(s: Sink, f: Frame, y0: number, y1: number, z0: number, z1: numbe
 
 /** The light of a room: a lamp hangs in it, and down in the corners it is dark. */
 function lamp(s: Sink, f: Frame, y: number, z: number, w: number, h: number, x = 0.215): void {
-  const [n, m] = [4, 5]
+  const [n, m] = [3, 4]
   const put = (i: number, j: number): void => {
     const [a, b] = [(i / n) * 2 - 1, (j / m) * 2 - 1], k = Math.max(0, 1 - Math.hypot(a - 0.2, (b - 0.45) * 1.1) * 0.62), p = atIn(f, [x, y + b * h, z + a * w])
     s.corner(p[0], p[1], p[2], f.x[0], f.x[1], f.x[2], [0.2 + lamplit[0] * k * k, 0.07 + lamplit[1] * k * k * 0.9, 0.05 + lamplit[2] * k * k * k], STUFF.glow)
@@ -78,14 +81,14 @@ function lamp(s: Sink, f: Frame, y: number, z: number, w: number, h: number, x =
 function pane(s: Sink, f: Frame, y: number, z: number, w: number, h: number, trim: RGB, curtain: RGB, n = 0): void {
   lamp(s, f, y, z, w, h)
   // The curtain hangs in folds.
-  for (let i = 0; i < 5; i++) slab(s, f, [0.25 + (i % 2) * 0.03, y + h * 0.32, z - w + (i + 0.5) * w * 0.19], [0.03, h * 0.66, w * 0.11], tinted(curtain, i % 2 ? 0.85 : 1.05), STUFF.cloth, 0.03)
+  for (let i = 0; i < 5; i++) thin(s, f, [0.25 + (i % 2) * 0.03, y + h * 0.32, z - w + (i + 0.5) * w * 0.19], [0.03, h * 0.66, w * 0.11], tinted(curtain, i % 2 ? 0.85 : 1.05), STUFF.cloth)
   // Somebody stands behind it.
   if (n % 2) lathe(s, at(f, [0.23, y - h, z + w * 0.35], 0, 0, 0), [[0, 0.2], [0.62, 0.2], [0.75, 0.13], [0.86, 0.21], [1.08, 0.17], [1.14, 0.02]], dark, 7)
   for (const side of sides) slab(s, f, [0.28, y, z + side * w], [0.09, h + 0.14, 0.11], trim)
   slab(s, f, [0.3, y + h, z], [0.12, 0.12, w + 0.2], trim)
   slab(s, f, [0.36, y - h, z], [0.2, 0.09, w + 0.26], trim)
-  slab(s, f, [0.27, y, z], [0.035, h, 0.04], trim, PAINTED, 0.02)
-  slab(s, f, [0.27, y - h * 0.1, z], [0.035, 0.035, w], trim, PAINTED, 0.02)
+  thin(s, f, [0.27, y, z], [0.035, h, 0.04], trim)
+  thin(s, f, [0.27, y - h * 0.1, z], [0.035, 0.035, w], trim)
 }
 /** Something out of things/small, set down on it. */
 function thing(s: Sink, f: Frame, name: string): void {
@@ -126,7 +129,7 @@ function hotel(s: Sink, f: Frame = WORLD): void {
   boards(s, f, high, 9.1, -4, 4, red, 9)
   // Its hat: a white cornice in steps on little feet, and the name.
   slab(s, f, [0.14, 9.25, 0], [0.55, 0.18, 4.34], canvas)
-  for (let i = 0; i < 9; i++) slab(s, f, [0.42, 8.98, -3.9 + i * 0.975], [0.16, 0.14, 0.13], tinted(canvas, 0.92))
+  for (let i = 0; i < 9; i++) thin(s, f, [0.42, 8.98, -3.9 + i * 0.975], [0.16, 0.14, 0.13], tinted(canvas, 0.92))
   boards(s, f, 9.4, 10.2, -2.9, 2.9, red, 21)
   slab(s, f, [0.1, 10.35, 0], [0.42, 0.16, 3.1], canvas)
   lathe(s, at(f, [0.05, 10.5, 0]), [[0, 0.3], [0.1, 0.16], [0.2, 0.34], [0.42, 0.4], [0.62, 0.28], [0.76, 0.06]], gold, 14, STUFF.gloss)
@@ -139,7 +142,7 @@ function hotel(s: Sink, f: Frame = WORLD): void {
     // One of its shutters has lost a hinge.
     const leaf = at(side < 0 ? flip(f) : f, [0.28, (low + high) / 2 - (side < 0 ? 0.12 : 0), wide + 0.98], 0, side < 0 ? 0.05 : 0)
     slab(s, leaf, [0.03, 0, 0], [0.06, (high - low) / 2, 0.72], shutter)
-    for (let i = 0; i < 8; i++) if (side > 0 || i !== 5) slab(s, at(leaf, [0.1, -1.78 + i * 0.5, 0], 0, 0, 0.35), [0, 0, 0], [0.02, 0.19, 0.54], tinted(shutter, 1.16 + (i % 2) * 0.1), PAINTED, 0.02)
+    for (let i = 0; i < 8; i++) if (side > 0 || i !== 5) thin(s, at(leaf, [0.1, -1.78 + i * 0.5, 0], 0, 0, 0.35), [0, 0, 0], [0.02, 0.19, 0.54], tinted(shutter, 1.16 + (i % 2) * 0.1))
   }
   slab(s, f, [0.12, high + 0.08, 0], [0.38, 0.14, wide + 0.36], canvas)
   slab(s, f, [0.2, low - 0.06, 0], [0.48, 0.12, wide + 0.4], canvas)
@@ -159,7 +162,7 @@ function bank(s: Sink, f: Frame = WORLD): void {
     const g = at(f, [0.42, 0, side * z], z)
     lathe(s, g, [[0, 0.46], [0.24, 0.46], [0.3, 0.3], [5.45, 0.27], [5.5, 0.4], [5.8, 0.46]], pale, 11, STUFF.card, 'none')
     // Its seam goes round it.
-    for (let i = 0; i < 4; i++) slab(s, at(g, [0, 1 + i * 1.25, 0], i * 0.4, 0, 0.4), [0.29, 0, 0], [0.012, 0.05, 0.2], tinted(pale, 0.7), STUFF.card, 0.004)
+    for (let i = 0; i < 4; i++) thin(s, at(g, [0, 1 + i * 1.25, 0], i * 0.4, 0, 0.4), [0.29, 0, 0], [0.012, 0.05, 0.2], tinted(pale, 0.7), STUFF.card)
   }
   slab(s, f, [0.34, 6, 0], [0.46, 0.17, 4.25], pale)
   slab(s, f, [0.34, 7.2, 0], [0.54, 0.17, 4.38], pale)
@@ -237,7 +240,7 @@ function saloon(s: Sink, f: Frame = WORLD): void {
     slab(s, f, [0.3, 2.35, side * 1.4], [0.16, 2.1, 0.13], trim)
     const wing = at(side < 0 ? flip(f) : f, [0.36, 2.05, 1.26], 0.35)
     slab(s, wing, [0, 0, -0.6], [0.05, 0.85, 0.56], red)
-    for (let i = 0; i < 4; i++) slab(s, at(wing, [0.06, -0.55 + i * 0.36, -0.6], 0, 0, 0.4), [0, 0, 0], [0.02, 0.13, 0.42], tinted(red, 1.25), PAINTED, 0.015)
+    for (let i = 0; i < 4; i++) thin(s, at(wing, [0.06, -0.55 + i * 0.36, -0.6], 0, 0, 0.4), [0, 0, 0], [0.02, 0.13, 0.42], tinted(red, 1.25))
   }
   for (const z of [-2.75, 2.75]) pane(s, f, 2.6, z, 0.72, 1.05, trim, hex(0xd65a5a), z > 0 ? 1 : 0)
   battens(s, f, 7)

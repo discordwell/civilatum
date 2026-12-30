@@ -80,12 +80,15 @@ it('the town stands before whoever comes in is half way down the street, lies do
 })
 
 it('no house gets up under whoever stands on it, and through the door of the bank it is 1985', () => {
-  const under = down(6.6, 14)
-  const s = start(under.x, 6.6, under.z, under.yaw)
+  const under = down(6.6, 14), out = start(-100, 8, 110, 0), s = start(under.x, 6.6, under.z, under.yaw)
+  step(w, out, {})
+  s.cast = out.cast
   for (let t = 0; t < 400; t++) step(w, s, {})
   expect([houses(s)[0], s.fall]).toEqual([LIES, null])
+  // Who begins in the street finds it standing.
   const door = down(6.6, 1), in_ = start(door.x, 6.5, door.z, door.yaw + Math.PI / 2)
-  for (let t = 0; t < 120; t++) step(w, in_, {})
+  step(w, in_, {})
+  expect(houses(in_)).toEqual([0, 0, 0, 0])
   for (let t = 0; t < 240 && in_.style !== '1985'; t++) step(w, in_, { drive: 1 })
   expect(in_.style).toBe('1985')
 })

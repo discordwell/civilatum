@@ -17,7 +17,7 @@ import { BUTTES, NOTHING, type Butte } from './buttes'
 
 /** How far each leans back from upright, in radians, and how fast it goes; lying it is a quarter turn. */
 interface Leaf { b: number; v: number; /** The tick at which it goes up or down, and the one at which it last struck something. */ from: number; struck: number }
-export interface TownMe { up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** He is not in the street: from where he is one sees what is behind it. */ behind: boolean; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
+export interface TownMe { /** Nobody has looked yet. */ fresh: boolean; up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** He is not in the street: from where he is one sees what is behind it. */ behind: boolean; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
 
 const LYING = Math.PI / 2
 /** The bank stands so many ticks after the bell: one hears it from outside. The others wait until he is so many metres down the street and his eye is through the
@@ -128,11 +128,21 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
 
   const actor: Actor<TownMe> = {
     id: TOWN, at: mid, wakes: 240, seen: 520,
-    begin: () => ({ up: false, far: false, since: -1e6, all: NEVER, now: 0,
+    begin: () => ({ fresh: true, up: false, far: false, since: -1e6, all: NEVER, now: 0,
       leaves: Object.fromEntries([...all, ...BUTTES.map((b) => b.id)].map((id) => [id, { b: LYING, v: 0, from: 0, struck: -1e6 }])),
       pegs: BEDS.map((_, n) => newPeg(bed(n), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: BEDS.map(() => true), feels: null, behind: false }),
     step(me, s) {
       const t = (me.now = s.tick)
+      if (me.fresh) {
+        me.fresh = false
+        // Whoever begins in the middle of it (a run that was saved, a spot) finds it standing, as he left it.
+        const { u, v } = onStreet(s.ride.at[0], s.ride.at[2])
+        if (comes(s) && (u > 4 || Math.abs(v) > 9)) {
+          Object.assign(me, { up: true, far: true, since: t, all: t })
+          for (const l of Object.values(me.leaves)) Object.assign(l, { b: 0, v: 0, from: t })
+          me.pegs.forEach((p, n) => { const { at: o, yaw } = post(n); me.abed[n] = false; Object.assign(p, { at: o, from: o, to: o, yaw, tip: 0 }) })
+        }
+      }
       if (me.up ? gone(s) : comes(s)) {
         me.up = !me.up
         me.since = t

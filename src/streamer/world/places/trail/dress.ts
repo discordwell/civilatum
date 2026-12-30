@@ -72,7 +72,10 @@ export function* dress(site: Site): Generator<void, void, void> {
       }
     }
     over(34, 3, (x, z, i) => blot(s, on, x, z, 0.7 + dice(i + 0.2) * 1.5, i % 2 ? hex(0xd79a5e) : hex(0xe4ab72), i + 60, 1 + dice(i) * 0.9, dice(i + 0.5) * 3, 12, 0.006))
-    over(420, 11, (x, z, i) => blot(s, on, x, z, 0.035 + dice(i + 0.6) ** 3 * 0.12, [hex(0xf0c290), hex(0xa06a45), hex(0xc9905c), hex(0x8c6248)][i % 4]!, i, 1.2, i, 5, 0.03))
+    over(420, 11, (x, z, i) => {
+      const r = 0.04 + dice(i + 0.6) ** 3 * 0.13, [c, n] = [Math.cos(i) * r, Math.sin(i) * r], k = 0.6 + dice(i) * 0.5
+      s.quad(on(x + c, z + n, 0.03), on(x - n * k, z + c * k, 0.03), on(x - c, z - n, 0.03), on(x + n * k, z - c * k, 0.03), [0, 1, 0], [hex(0xf0c290), hex(0xa06a45), hex(0xc9905c), hex(0x8c6248)][i % 4]!, STUFF.dirt)
+    })
     // And where the sun has baked it, it has burst.
     over(26, 23, (x, z, i) => {
       for (let k = 0; k < 3; k++) {
