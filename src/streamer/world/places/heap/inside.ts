@@ -99,7 +99,7 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
   const his: State = { ...s, act: null, acting: undefined, tick: c.tick, tall: TALL, foot: null, fall: null, gear: { head: 'helmet', dents: c.dents }, input: { ...s.input, squeak: squeaking(c) > 0.3 } }
   return {
     eye, look: { ...light, gone: ASLEEP },
-    s: { ...s, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
+    s: { ...s, night: Math.max(s.night ?? 0, shot.night), ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),
     him: (m) => up(m, () => drawnBy((into, sole, pose) => { mouse(into, his, sole, pose, 1) }, () => himself(m, c, mine))),
   }

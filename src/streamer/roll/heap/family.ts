@@ -1,23 +1,18 @@
-import { atIn, dice, hex, type Sink } from '../../deadwatch/ending/mesh'
+import { atIn, dice, hex, rod, type Sink } from '../../deadwatch/ending/mesh'
 import { STUFF } from '../../world/types'
-import { missed } from '../arcs'
 import { courseOf } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
 import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
-import { Distant } from '../props/kit'
+import { Distant, lathe } from '../props/kit'
 import { at } from '../toys'
-import type { Course, Shot, State } from '../types'
+import type { Course } from '../types'
 import { lying, profile, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
 const bags: Float32Array[] = []
 let paws: Float32Array, face: Float32Array
 const poses: Float32Array[][] = [[], []]
-/** How pale the station wagon is, 0 to 1: up from the storm it is behind him, and in the long fall he comes past it. */
-export const passed = ({ fall: f }: State, { aim }: Shot) =>
-  ease((aim[1] - 18) / 3) * (f && missed(f) ? 1 - ease((f.time - f.hang) / 0.5) : 1)
-
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 
@@ -45,6 +40,13 @@ export const family: Part = {
       slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x7cb444 : 0x8fc04e, 0x4c7a48, STUFF.leaves)
       if (!(m instanceof Distant)) turf(m, c, a, b, z, k, i + side * 50)
     }
+  },
+  // A lantern in the mouth of the tent: somebody has waited up for them. Its light is Look.lamp (hours.ts).
+  set(m, c) {
+    const f = stand(c, 193, 0, -4.35)
+    for (const [y, r] of [[0.06, 0.2], [0.72, 0.17]]) lathe(m, at(f, [0, y, 0]), [[-0.05, r], [0.05, r * 0.92]], hex(0x3d3650), 12, 0, 'both')
+    lathe(m, f, [[0.12, 0.13], [0.25, 0.17], [0.5, 0.17], [0.66, 0.11]], hex(0xffc45c), 12, STUFF.glow, 'both')
+    for (const k of [0, 1, 2, 3]) rod(m, atIn(f, [0.19 * Math.cos(k * 1.571 + 0.4), 0.08, 0.19 * Math.sin(k * 1.571 + 0.4)]), atIn(f, [0.16 * Math.cos(k * 1.571 + 0.4), 0.72, 0.16 * Math.sin(k * 1.571 + 0.4)]), 0.022, hex(0x3d3650), 0, 5)
   },
   things: {
     suitcase: { draw(m, _f, t, l, s) {

@@ -30,8 +30,14 @@ export function ClimbOver({ s, shot, look, w, h, face = null, press }: {
   })
   useLayoutEffect(() => again(true), [])
   const m = s.menu
+  // The eye is in the cheese: one sees out through its holes, and once a turn where the wedge is missing. It swells from the wheel's own place.
+  const k = shot.inside ** 2
+  const swells = k > 0 && {
+    transform: `translate(${(shot.hub[0] + (0.5 - shot.hub[0]) * k) * w}px, ${(1 - shot.hub[1] + (0.48 - 1 + shot.hub[1]) * k) * h}px) rotate(${shot.hub[2]}rad) scale(${(h / 200) * (0.2 + 2.15 * k)})`,
+  }
   return (
     <div ref={box} className={`roll-view${overFace(look) ? ' over' : ''}${shot.far > 0.5 ? ' far' : ''}`}>
+      {swells && <svg className="roll-inside" aria-hidden><g style={swells}><use href="#roll-slab" className="deep" /><Slab /></g></svg>}
       <div hidden={!!m}><Words ref={words} /></div>
       {titled(s) && <Title ref={title} press={press && (() => press('Enter'))} />}
       {m?.kind === 'title' && m.age < BLINK && has(s, 'oldBuildOpens') && <div className="roll-blink" />}
@@ -40,3 +46,14 @@ export function ClimbOver({ s, shot, look, w, h, face = null, press }: {
     </div>
   )
 }
+
+/** The holes of the cheese (draw/surface.ts), a little larger: from the left, from the top, how large, of a hundred. And the wedge. */
+const HOLES = [[-49, -34, 21.5], [11.5, -61.5, 17], [20, -8.5, 23.5], [63.1, -29, 13], [49.2, 37, 17], [-28.1, 6.4, 12], [-53, 37, 16.5], [-11.9, -36.2, 7], [34.8, 60.8, 8], [-76, -2, 9], [77, 6, 7.5]] as const
+const SLAB = `M0 0L${-100 * Math.sin(0.595)} ${100 * Math.cos(0.595)}A100 100 0 1 1 ${100 * Math.sin(0.595)} ${100 * Math.cos(0.595)}Z`
+  + HOLES.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join('')
+const Slab = () => <>
+  <radialGradient id="roll-flesh" cx="-30" cy="-50" r="150" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stopColor="#ffd650" /><stop offset="0.55" stopColor="#f3a71f" /><stop offset="1" stopColor="#9c4c0c" />
+  </radialGradient>
+  <path id="roll-slab" d={SLAB} fillRule="evenodd" fill="url(#roll-flesh)" />
+</>
