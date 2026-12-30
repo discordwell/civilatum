@@ -178,7 +178,7 @@ export function setCrowd(site: Site): void {
     for (const [x, text, c] of [[176, 'day 12,408', C.ink], [205, 'it is still up', C.blue]] as const) {
       const f = turned([x, F + RIM.high + 0.5, LOT.z - LOT.half[1] - LIP - 0.2], 0, 0.08)
       block(s, f, [4.2, 0.62, 0.03], [1, 0.95, 0.85], 0.01, STUFF.cloth)
-      write(s, { ...f, o: add(f.o, f.z, 0.05) }, text, { high: 0.78, wide: 7.6, middle: true, colour: c, fat: 1.1 })
+      write(s, { ...f, o: add(f.o, f.z, 0.05) }, text, { high: 0.78, wide: 7.6, lines: 1, middle: true, colour: c, fat: 1.1 })
     }
   }, { seen: 420 })
 }

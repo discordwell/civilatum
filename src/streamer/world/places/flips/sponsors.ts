@@ -36,8 +36,8 @@ function advert(s: Sink, wall: Frame, x: number, y: number, roll: number, a: Adv
   const left = a.sign ? a.h * 0.86 : 0
   if (a.sign) mark(s, at(f, [-a.w / 2 + left * 0.56, 0, 0.012]), a.h * 0.34, a.sign, a.colour, a.back)
   const room = a.w - left - 0.4, mid = left / 2
-  write(s, at(f, [mid, a.below ? a.h * 0.12 : 0, 0.016]), a.text, { high: a.h * (a.below ? 0.46 : 0.58), wide: room, middle: true, colour: a.colour, fat: 1.35, seed })
-  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, middle: true, colour: ink, seed: seed + 3 })
+  write(s, at(f, [mid, a.below ? a.h * 0.12 : 0, 0.016]), a.text, { high: a.h * (a.below ? 0.46 : 0.58), wide: room, lines: 1, middle: true, colour: a.colour, fat: 1.35, seed })
+  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: ink, seed: seed + 3 })
 }
 const ADS = {
   gravity: { w: 7.4, h: 2.5, back: paper, text: 'GRAVITY', colour: C.red, below: 'proud sponsor since always', look: 'card', sign: 'bolt' },
@@ -89,7 +89,7 @@ export function setSponsors(site: Site): void {
     const behind = turned([RAMP.x1, F, RAMP.z], Math.PI / 2)
     for (const u of [-2.6, 0, 2.6]) block(s, at(behind, [u, RAMP.high / 2 - 0.1, 0.05]), [0.13, RAMP.high / 2 - 0.2, 0.06], mul(C.orange, 0.72), 0.02, STUFF.wood)
     block(s, at(behind, [0, 2.9, 0.12], 0, 0, 0.03), [3, 0.62, 0.05], paper, 0.02, STUFF.card)
-    write(s, at(behind, [0, 2.9, 0.18], 0, 0, 0.03), 'OTHER SIDE', { high: 0.86, wide: 5.6, middle: true, colour: ink, fat: 1.2 })
+    write(s, at(behind, [0, 2.9, 0.18], 0, 0, 0.03), 'OTHER SIDE', { high: 0.86, wide: 5.4, lines: 1, middle: true, colour: ink, fat: 1.2 })
     // Beside the way up, right where one comes in.
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 21.5, 2.9, 0.03, ADS.gravity, 4)
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 14.2, 1.7, -0.04, ADS.dave, 13)
