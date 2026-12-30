@@ -18,6 +18,8 @@ export interface Box {
   loose: number[]
   /** Only what stands on the ground is in it, and not the ground. */
   thing?: boolean
+  /** Something narrow over nothing: one sees the line round it, and no ground in its sides. */
+  slim?: boolean
   /** Marked in passing: it goes by itself at that tick, for so many seconds. */
   due?: { tick: number; seconds: number }
 }

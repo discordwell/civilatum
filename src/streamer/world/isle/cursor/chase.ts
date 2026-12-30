@@ -1,7 +1,7 @@
 import { clamp } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import type { Input, Sounds, State, World } from '../../types'
-import { drop as unmark, erase, mark, putBack } from './boxes'
+import { drop as unmark, mark, putBack } from './boxes'
 import { go, press } from './hand'
 import { clickAt, dragTo, dropAt, quickAt, scrolls, start, stop } from './plays'
 import { busyAt, gap, isOn, onRing, shutAt } from './ringroad'
@@ -228,7 +228,6 @@ function ends(me: Cursor, s: State): boolean {
   me.rest = s.tick
   return false
 }
-export { erase }
 
 /** Seen from before him, right on the screen is left to him: the keys go by the screen, but for one that was down when the picture turned. */
 const held = new WeakMap<State, number>()

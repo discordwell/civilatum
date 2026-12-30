@@ -5,6 +5,7 @@ import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
 import { go } from './hand'
 import { bows, clickAt, deleteAt, dragTo, dropAt, menuAt, scrolls, start } from './plays'
+import { stepRamp } from './ramp'
 import { isOn, onRing } from './ringroad'
 import { AWAY, begins, beside, CURSOR, flat, secs, type Cursor } from './state'
 import { CARAVAN, OX, PIANO, TREE } from './things'
@@ -86,6 +87,7 @@ export function stepMind(me: Cursor, s: State, w: World): void {
     if (!stepChase(me, s, w)) me.next = s.tick + EVERY
     return
   }
+  if (stepRamp(me, s, w)) return void (me.rest = s.tick)
   if (me.play) return void (me.rest = s.tick)
   if (me.here === 1) return lingers(me, s, w)
   if (s.found.length < HATS.comes || s.tick < FIRST) return

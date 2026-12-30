@@ -294,12 +294,14 @@ ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
   // It keeps its colour in a plan (kept.ts).
+  bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
+  if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
   if(piece>0&&(K==NOTHING||K==CUTTING||K==ARROW)) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(nothing(),0.); return; }
-  bool own_=K==CUTTING||K==ARROW;
+  bool own_=whole||K==CUTTING||K==ARROW;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
 #endif
