@@ -16,6 +16,9 @@ import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { puffs } from './puffs'
+import { skin } from './skin'
+import { FIT } from './fit'
+import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose, type Counted } from './still'
@@ -35,6 +38,7 @@ function programs(gl: GL, style: Style) {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
+    skin: pass(gl, FIT, FELT, s),
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
@@ -147,7 +151,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
+    skin: skin(gl), air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -160,6 +164,7 @@ export function kit(gl: GL) {
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       parts.puffs.ready()
+      yield* parts.skin.load()
       while (!tiles) {
         const next = drawing.next()
         if (next.done) tiles = next.value
