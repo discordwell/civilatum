@@ -22,16 +22,17 @@ export const sea: Lens = {
   },
 }
 
-/** On the belt: from the front and beside it, so that the mountain with its light stands behind him; and round behind him again before the top, where the sea comes up. */
-const FACE = { from: 9, to: 50 }
+/** On the belt his eye goes round him: first to where the mountain with its light stands behind his face, and then, while the belt bends at the top, all the way back, over the sea to the road that lies
+ * before him. Beside its lower half there is a tyre in the way. Metres along the belt, and how far round. */
+const ROUND = { from: 31, there: 47, stays: 57, back: 80, far: 1.72 } as const
 export const face = (l: Line): Lens => ({
-  id: 'runner.face', at: onLine(l, l.long / 2).at, half: [60, 30, 60], blend: 1.1,
-  eye(s: State): Eye | null {
-    if (s.rail?.id !== 'runner.belt' || s.rail.along < FACE.from || s.rail.along > FACE.to) return null
-    const { at, go } = onLine(l, s.rail.along), flat = Math.hypot(go[0], go[2]) || 1, f: V3 = [go[0] / flat, 0, go[2] / flat], r: V3 = [-f[2], 0, f[0]]
-    const tall = Math.min(4, s.hats.length * 0.5), u = (s.rail.along - FACE.from) / (FACE.to - FACE.from), away = 7.2 + tall * 1.3
-    const eye: V3 = [at[0] + f[0] * away + r[0] * (3.4 - u * 1.6), at[1] + 3.6 + u * 1.2, at[2] + f[2] * away + r[2] * (3.4 - u * 1.6)]
-    // He to the left of the middle, as ever: the streamer's face lies over the lower right.
-    return { at: eye, aim: [at[0] - r[0] * -1.9, at[1] + 2.5 + tall * 0.4, at[2] - r[2] * -1.9], up: [0, 1, 0], wide: 0.86 }
+  id: 'runner.face', at: onLine(l, l.long * 0.6).at, half: [40, 25, 45], blend: 0.25,
+  eye(s: State, _shape, own): Eye | null {
+    if (s.rail?.id !== 'runner.belt') return null
+    const d = s.rail.along, a = ROUND.far * rise(ROUND.from, ROUND.there, d) * (1 - rise(ROUND.stays, ROUND.back, d))
+    if (a <= 0) return null
+    const [x0, , z0] = s.ride.at, [c, n] = [Math.cos(a), Math.sin(a)]
+    const turned = ([x, y, z]: V3, up = 0): V3 => [x0 + (x - x0) * c + (z - z0) * n, y + up, z0 + (z - z0) * c - (x - x0) * n]
+    return { ...own, at: turned(own.at, 0.7 * (a / ROUND.far)), aim: turned(own.aim), up: [own.up[0] * c + own.up[2] * n, own.up[1], own.up[2] * c - own.up[0] * n] }
   },
 })
