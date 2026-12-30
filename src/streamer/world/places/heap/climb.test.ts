@@ -3,15 +3,22 @@ import { island } from '../../land/island'
 import { buildNow } from '../../land/build'
 import { bigCheese as game, bigCheeseBeta } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
-import { create, step } from '../../ride'
-import type { State } from '../../types'
+import { create, eyeOf, step } from '../../ride'
+import { len, Sink, sub } from '../../../deadwatch/ending/mesh'
+import { bot } from '../../../roll/bot'
+import { cheeseOf, framesOf } from '../../hero/bones'
+import { lens } from '../../land/lens'
+import { himself } from '../../land/stage'
+import type { Input, State, V3 } from '../../types'
 import { buildOfTier } from '../../../builds/ladder'
 import { reportBug } from '../../../builds/playtest'
 import type { PlaytestInput } from '../../../builds/types'
 import { createWorldTest, stepWorldTest } from '../../../builds/worldGame'
 import { createGame, dispatch } from '../../../sim/core'
 import { buildTo, carried } from '../../../sim/systems/build'
-import { climbFrom, climbOf, partOf, PARTS } from './gate'
+import { heap } from '.'
+import { someone } from './awake'
+import { climbFrom, climbOf, gateOf, partOf, PARTS } from './gate'
 import { ACTS } from './way/acts'
 import { beside, locate } from './way/route'
 
@@ -50,6 +57,48 @@ test('he goes on with the climb in the part of it he had got to, and the parts h
   play(up, 90, 0)
   const next = begin(JSON.parse(JSON.stringify(game.keep!(up.game as Rules, up))))
   expect(locate(next.ride.at)!.d).toBeCloseTo(ACTS[2]!.from - 2.4, 0)
+})
+
+// At the button his cheese had turned by a quarter from one picture to the next, and he stood half a metre further on and looked away (2026-12-30).
+test('nothing about him jumps where the climb takes him over from the island, nor where it gives him back', () => {
+  const w = buildNow(island), sink = new Sink()
+  const seen = (s: State): V3[] => {
+    const own = () => eyeOf(w, s, 1.78), take = heap.takes!(w, s, own, {}, 1054, 593), shot = lens(take?.eye ?? own(), 1054, 593)
+    sink.clear()
+    if (take) take.him(sink, shot)
+    else himself(sink, w, s, shot)
+    const cheese = cheeseOf(sink)!, he = framesOf(sink)!
+    // Where the cheese is and which way it has turned, his head and which way it looks, and the eye.
+    return [cheese.o, cheese.x, he[0]!.o, he[0]!.x, shot.at]
+  }
+  /** The most that any of it goes off the line it was on, from one tick to the next. */
+  const jumps = (s: State, keys: (s: State) => Input, over: (s: State) => boolean, ticks: number): number => {
+    let [most, on, was] = [0, 0, [] as V3[][]]
+    while (on < ticks) {
+      step(w, s, keys(s))
+      if (!on && !over(s)) continue
+      on++
+      const now = seen(s), [p, q] = was
+      if (p && q) now.forEach((v, i) => (most = Math.max(most, len(sub(sub(v, p[i]!), sub(p[i]!, q[i]!))))))
+      was = [now, ...was].slice(0, 2)
+    }
+    return most
+  }
+  const top = create(w, { ride: 'wheel', seed: 3 })
+  climbFrom(top, 6)
+  // From the middle of his dance on.
+  const dances = (s: State): boolean => !!climbOf(s)?.goal && climbOf(s)!.tick - climbOf(s)!.goalTick! > 100
+  expect(jumps(top, (s) => (climbOf(s) ? bot(climbOf(s)!) : {}), dances, 160)).toBeLessThan(0.15)
+  expect(climbOf(top)).toBeNull()
+  // They stay awake in there until he is far away.
+  expect(someone(top)).toBe(true)
+  Object.assign(top.ride, { at: [0, 4, 172] })
+  step(w, top, {})
+  expect(someone(top)).toBe(false)
+  const gate = create(w, { ride: 'wheel', seed: 3 })
+  Object.assign(gate.ride, { at: [-29.5, 44.4, 6.2], yaw: -1 })
+  expect(jumps(gate, () => ({ drive: 1 }), (s) => (gateOf(s)?.glide?.d ?? 0) > 28, 70)).toBeLessThan(0.2)
+  expect(climbOf(gate)).not.toBeNull()
 })
 
 // Until 2026-12-30 the picture closed here for a moment, and a run is saved at any of them.

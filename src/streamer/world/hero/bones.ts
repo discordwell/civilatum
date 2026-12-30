@@ -56,16 +56,23 @@ export function bounds(m: Sink, { o, x, y, z }: Frame, rx: number, ry: number, r
   m.n = i
 }
 
+/** The bone that begins at this corner, read back. */
+function frameAt(d: Float32Array, at: number): Frame {
+  const p = (k: number): V3 => [d[at + k * FLOATS]!, d[at + k * FLOATS + 1]!, d[at + k * FLOATS + 2]!]
+  const o = p(0), axis = (k: number): V3 => mul(sub(p(k), o), 1 / STEP)
+  return { o, x: axis(1), y: axis(3), z: axis(4) }
+}
+/** The frame of the first cheese in there: it turns with it. */
+export function cheeseOf(m: Sink): Frame | null {
+  for (let i = 0; i < m.n; i += 3 * FLOATS) if (m.data[i + 9] === MARK - kinds.indexOf('wheel')) return frameAt(m.data, i)
+  return null
+}
 /** What the painter is handed (draw/skin.ts), read back: the frames of the first mouse in there. 0 head, 1 helmet, 2 3 ears, 4 chest, 5 6 paws, 7 8 soles; then three a limb: arms, legs; and the tail. */
 export function framesOf(m: Sink): Frame[] | null {
   const d = m.data
   for (let i = 0; i < m.n; i += 3 * FLOATS) {
     if (d[i + 9] !== MARK) continue
-    return Array.from({ length: 40 }, (_, b) => {
-      const at = i + b * 6 * FLOATS, p = (k: number): V3 => [d[at + k * FLOATS]!, d[at + k * FLOATS + 1]!, d[at + k * FLOATS + 2]!]
-      const o = p(0), axis = (k: number): V3 => mul(sub(p(k), o), 1 / STEP)
-      return { o, x: axis(1), y: axis(3), z: axis(4) }
-    })
+    return Array.from({ length: 40 }, (_, b) => frameAt(d, i + b * 6 * FLOATS))
   }
   return null
 }

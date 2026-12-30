@@ -45,7 +45,7 @@ export const tower: Part = {
     if (start < b && start < 255.7) slab(m, c, start, b, -1.19, 1.19, 0, 0.24, 0x4b5066, undefined, STUFF.metal)
   },
   things: {
-    board: { draw(m, _f, t, l, s) {
+    board: { rests: (l, s, t) => s.tick - l.hit > 102 && (s.x < t.x || s.x > t.x + t.long), draw(m, _f, t, l, s) {
       const c = courseOf(s)
       let p = pairs.get(t)
       if (!p) pairs.set(t, p = [board(c, t, 0), board(c, t, 1)])

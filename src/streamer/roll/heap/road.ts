@@ -36,7 +36,7 @@ export const road: Part = {
     if (gapAt(c, b + 0.01)) lip(m, c, b, 2.45)
   },
   things: {
-    cone: { draw(m, _f, t, l, s) {
+    cone: { rests: (l) => !l.vy, draw(m, _f, t, l, s) {
       const c = courseOf(s)
       const down = l.gone && l.hit < 0
       if (l.gone && !down) return
@@ -46,7 +46,7 @@ export const road: Part = {
       const turn = dice(Math.round(t.x * 10)) - 0.5
       toy(m, orange, at(lying(c, t.x, 0.1, -2.98), [0.5, 0, 0], turn, 0, 1.5 + turn * 0.3), 0.89)
     } },
-    car: { draw(m, _f, t, l, s) {
+    car: { rests: (l, s) => s.tick - l.hit > 42, draw(m, _f, t, l, s) {
       const c = courseOf(s)
       const make = (hit: number) => {
         const shape = fit(c, t.x + 3, model(q => boxCar(q, undefined, hit * 0.3, hit, 0, 1)),
