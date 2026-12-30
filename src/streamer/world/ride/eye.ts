@@ -206,7 +206,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   // Along with him; up and down later than he goes, so that one sees how high he jumps. A long way down it keeps up.
   const flat = falls ? 7 : loop ? 5 : 18
   const off = m[1] - c.at[1]
-  const rise = rail || falls ? 9 : r.air ? 1.2 + 0.35 * Math.abs(off) + 1.1 * Math.max(0, Math.abs(off) - 2.4) : 7
+  const rise = rail || falls ? 9 : !r.air ? 7 : off < 0 ? 4.5 + Math.abs(off) : 1.2 + 0.35 * off + 1.1 * Math.max(0, off - 2.4)
   c.at = [ease(c.at[0], m[0], flat), ease(c.at[1], m[1], rise), ease(c.at[2], m[2], flat)]
 
   const face = facing(s)

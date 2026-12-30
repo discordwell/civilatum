@@ -66,10 +66,13 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
     else if (!steer && Math.abs(off) > p.aim) [steer, since] = [Math.sign(off), s.tick]
     // He lets go a little before he points there: how much, he has to guess.
     else if (steer && s.tick - since > p.keep / DT && off * steer < Math.abs(r.lean) * (who === 'beginner' ? 0.35 : 0.6)) steer = 0
-    if (p.pumps && !falls && !eyes && v > 5 && Math.abs(off) < 0.45) {
-      if (r.lean * swing > 0.44 || off * swing < -0.24) swing = -swing
+    const bends = wrap(Math.atan2(target[1] - next[1], next[0] - target[0]) - Math.atan2(-left[1], left[0]))
+    if (p.pumps && !falls && !eyes && v > 5 && Math.abs(off) < 0.45 && Math.abs(bends) < 0.35) {
+      if (r.lean * swing > 0.5 || off * swing < -0.3) swing = -swing
       steer = swing
     }
+    // And out of every bend he pulls himself up, instead of waiting for it.
+    const up = p.pumps && !falls && !eyes && !steer && v > 4 && Math.abs(r.lean) > 0.2 ? -Math.sign(r.lean) : 0
     const slow = Math.abs(off) > 0.8 && v > 4 && p.brakes > 0.5
     // The next gap, when he is on the way to it.
     const i = route.leaps.findIndex((l) => {
@@ -91,7 +94,7 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
       }
       jump = d - v * p.delay < slip + v * crouch * DT && d - v * p.delay > slip
     } else leap = -1
-    queue.push({ drive: slow ? 0 : 1, lean: steer, jump })
+    queue.push({ drive: slow ? 0 : 1, lean: steer || up, jump })
     last = queue.length > delay ? queue.shift()! : last
     return last
   }) as Person

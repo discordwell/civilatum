@@ -232,9 +232,9 @@ function carve(s: State, r: Wheel, edge: number, by: number): void {
     }
     return
   }
-  // Pulled up by the other key it is all of it, let go of the half.
-  const does = r.shift * r.lean < 0 ? 1 : 0.4
-  r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.5 - 0.3) * clamp((BEND.most - r.v) / 4)
+  // Pulled up by the other key it is all of it, let go of it is a third.
+  const does = r.shift * r.lean < 0 ? 1 : 0.3
+  r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.6 - 0.2) * clamp((BEND.most - r.v) / 4)
 }
 
 export function wind(w: World, s: State, r: Wheel): void {

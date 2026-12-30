@@ -10,8 +10,8 @@ import type { Room } from './trashkeys'
 function wider(w: World, s: State, eye: Eye, card: number): Eye {
   const him = s.ride.at
   const [x, z] = [eye.at[0] - him[0], eye.at[2] - him[2]]
-  const back = (u: number): V3 => [him[0] + x * (1 + 0.45 * u), eye.at[1] + 3.2 * u, him[2] + z * (1 + 0.45 * u)]
-  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.2 * card }
+  const back = (u: number): V3 => [him[0] + x * (1 + 0.32 * u), eye.at[1] + 2.4 * u, him[2] + z * (1 + 0.32 * u)]
+  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.12 * card }
 }
 
 /** The same way, but so far from what it looks at. */

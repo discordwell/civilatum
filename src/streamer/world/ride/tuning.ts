@@ -69,7 +69,7 @@ export const LEAN = {
   /** How strongly he rights it below that. */
   right: [13, 14, 16, 21] as ByV,
   /** A key's pull, as a part of the most he can right: above 1 a held key goes over in the end, below it never does. */
-  pull: [0.8, 1.14, 1.09, 1.03] as ByV,
+  pull: [0.8, 1.08, 1.05, 1.01] as ByV,
   damp: 6,
   /** Past the edge: how fast it goes, and how much more the other key does there. */
   tip: 5.2,
@@ -161,7 +161,7 @@ export const LAND = {
 }
 
 /** Standing up out of a bend: from which part of the edge on, how many m/s for all of it, and up to which speed. */
-export const BEND = { from: 0.22, gives: 3.2, most: 13 }
+export const BEND = { from: 0.22, gives: 4, most: 13 }
 
 /** A late save: how near it has to have been, for how many ticks he and everybody holds his breath, how slow that is; and how it throws him on, m/s. */
 export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 2.6, most: 13 }
