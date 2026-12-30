@@ -124,8 +124,8 @@ const THROWN: readonly { x: number; what: string; shelf?: number; wall?: number;
   { x: 163.8, what: 'noteFix', wall: 2.4, yaw: 0.14, size: 1.25 },
   { x: 170.6, what: 'crushedCan', shelf: 1, yaw: 2.9 },
 ]
-/** Nobody gets nearer to them than eight metres, and the lens is soft there. */
-const makes = new Map(THROWN.map(({ what }): [string, Make] => [what, (s) => smalls[what].far(s)]))
+/** Nobody gets nearer to them than eight metres, and the lens is soft there: only of the mug one sees that it is round. */
+const makes = new Map(THROWN.map(({ what }): [string, Make] => [what, (s) => (what === 'mug' ? smalls[what].draw : smalls[what].far)(s)]))
 export function thrown(m: Sink, c: Course, x: number) {
   if (m instanceof Distant) return
   for (const t of THROWN) if (Math.floor(t.x) === x) {

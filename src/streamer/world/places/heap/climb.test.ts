@@ -97,7 +97,7 @@ test('nothing about him jumps where the climb takes him over from the island, no
   expect(someone(top)).toBe(false)
   const gate = create(w, { ride: 'wheel', seed: 3 })
   Object.assign(gate.ride, { at: [-29.5, 44.4, 6.2], yaw: -1 })
-  expect(jumps(gate, () => ({ drive: 1 }), (s) => (gateOf(s)?.glide?.d ?? 0) > 28, 70)).toBeLessThan(0.2)
+  expect(jumps(gate, () => ({ drive: 1 }), (s) => (gateOf(s)?.glide?.d ?? 0) > 28, 120)).toBeLessThan(0.2)
   expect(climbOf(gate)).not.toBeNull()
 })
 

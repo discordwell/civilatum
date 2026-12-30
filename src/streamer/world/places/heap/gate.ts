@@ -1,6 +1,6 @@
 import { bot as climbBot } from '../../../roll/bot'
 import { BUGS, WORKING } from '../../../roll/bugs'
-import { courseOf, floor } from '../../../roll/course'
+import { courseOf, floor, slope } from '../../../roll/course'
 import { startAt, step as climbStep } from '../../../roll/engine'
 import { free } from '../../../roll/menu'
 import { point } from '../../../roll/model'
@@ -193,12 +193,14 @@ function enters(me: Gate, s: State, from = 0): void {
 }
 function leaves(me: Gate, s: State, to: 'out' | 'top'): void {
   const c = me.climb!
+  // How far his cheese has rolled, as one sees it in there (roll/rider.ts): on a slope the ground is a little further round it.
+  const turn = c.angle - Math.atan(slope(courseOf(c), c.x))
   me.climb = null
   me.left = c
   // What his helmet has been through one sees out there too.
   if (c.dents) s.gear = { ...s.gear, dents: c.dents }
   if (to === 'out') {
-    set(s, IN.at.at(-1)!, 0, PACE, c.angle)
+    set(s, IN.at.at(-1)!, 0, PACE, turn)
     glide(me, s, 'out', IN.long)
     me.back = { tick: s.tick + LETS.out + Math.round((IN.long / 8) * 60), up: false }
     return
@@ -209,8 +211,8 @@ function leaves(me: Gate, s: State, to: 'out' | 'top'): void {
   // Nothing about him jumps: he is where the climb had him, with the gap of his cheese where it was. A button that is not lit had come up again with him.
   me.down = s.lit === false ? 0 : 1
   const [x, y, z] = s.ride.at
-  set(s, [x, y + T.button * (1 - me.down), z], wrap(s.ride.yaw), 0, c.angle)
-  me.settles = { at: s.ride.at, yaw: s.ride.yaw, turn: c.angle }
+  set(s, [x, y + T.button * (1 - me.down), z], wrap(s.ride.yaw), 0, turn)
+  me.settles = { at: s.ride.at, yaw: s.ride.yaw, turn }
   say(s, 'top', 5, TOP)
 }
 /** The last half metre, and a little round to the west. Whoever rolls off meanwhile rolls off. */
