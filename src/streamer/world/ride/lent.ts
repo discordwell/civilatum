@@ -43,6 +43,8 @@ function fitted(e: Eye, on: V3, shape: number): Eye {
 }
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye): { lens: On; eye: Eye } | null {
+  // While he hangs by his paws there is only one place to look from (show.ts).
+  if (s.hang) return null
   const p = s.fall ? s.fall.him.at : s.ride.at
   for (const l of w.lenses) {
     if (l.idle && idle < l.idle / DT) continue
