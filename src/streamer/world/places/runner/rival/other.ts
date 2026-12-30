@@ -10,8 +10,9 @@ import { after, placeOf, type Way } from './way'
 
 // The cardboard. It is a puppet on a stick: somebody under the rug pushes it down the road exactly as its owner has ridden, and it makes room for whoever comes too near.
 
-/** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left, and farther out with a tower that would hide what hangs there. */
-const WAITS = { s: 1.1, u: -2.75 }, THERE = { s: LONG + 8, u: -3.1 }, TOWER = { hats: 3, u: -5 }
+/** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left, and farther out with a tower that would hide what hangs there, and higher, for
+ * there is corn. */
+const WAITS = { s: 1.1, u: -2.75 }, THERE = { s: LONG + 8, u: -3.1, h: 0.3 }, TOWER = { hats: 3, u: -5, h: 1.7 }
 /** So far to the side he makes room, more to the right, for from there one looks at whoever plays; from so many metres before and behind him on; and so far he may be from the middle. */
 const ROOM = { left: 2.45, right: 4.3 }, NEAR = 2.2, FAR = 7.5, MOST = HALF + 0.5
 /** He looks back at whoever comes after him, and a little to the right, where the eye is. */
@@ -34,7 +35,7 @@ const goes = (o: Other, does: Other['does'], tick: number): void => void Object.
 /** Where his soles are, and which way the ground looks there. */
 export function footOf(o: Pick<Other, 's' | 'u' | 'h' | 'aside'>): { at: V3; up: V3 } {
   const u = o.u + o.aside, at = placeOf({ s: o.s, u, h: Math.max(0, o.h) })
-  if (o.h > 0.3 || o.s >= LONG) return { at, up: [0, 1, 0] }
+  if (o.h > 0.3 || o.s > LONG) return { at, up: [0, 1, 0] }
   const p = (s: number, v: number): V3 => placeOf({ s, u: v, h: 0 }), [a, b, c, d] = [p(o.s, u + 0.4), p(o.s, u - 0.4), p(o.s + 0.4, u), p(Math.max(0, o.s - 0.4), u)]
   const n = unit(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]))
   // It stands more upright than the wall is steep: it is held from below.
@@ -80,7 +81,8 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
     } else {
       o.hung ||= s.tick
       const u = clamp((t - way.ticks) / SLIDES), k = 1 - (1 - u) ** 2.2, end = after(way, way.ticks)
-      Object.assign(o, { s: mix(LONG, THERE.s, k), u: mix(end.u, o.hats.length < TOWER.hats ? THERE.u : TOWER.u, k * k), h: 0, lean: 0 })
+      const to = o.hats.length < TOWER.hats ? THERE : TOWER
+      Object.assign(o, { s: mix(LONG + 0.01, THERE.s, k), u: mix(end.u, to.u, k * k), h: to.h * k, lean: 0 })
       if (u >= 1) goes(o, 'there', s.tick)
     }
   }
@@ -88,7 +90,7 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
   // Whoever rides where he rode would be inside of him: he goes to the side on which there is room, and stays on it until they are apart.
   const gap = his ? Math.abs(o.s - his.s) : 99, near = o.does === 'rides' ? clamp((FAR - gap) / (FAR - NEAR)) : 0, late = !!me.over && o.does === 'rides' && o.s < LONG
   // He who comes in when all is decided runs along the edge of the picture, with his feet on the ground.
-  if (late) (o.aside += (Math.min(0, THERE.u - 0.6 - o.u) - o.aside) * 0.16), (o.h = 0)
+  if (late) (o.aside += (Math.min(0, -2.6 - o.u) - o.aside) * 0.16), (o.h = 0)
   else if (!near) o.side = -1
   else if (his) {
     const [left, right] = [his.u - ROOM.left, his.u + ROOM.right]
@@ -112,6 +114,7 @@ function tips(o: Other, me: Me, s: State, down: boolean): void {
   // Not in the air: there he only flutters.
   if ((down && o.h < 0.35) || beaten) {
     if (!o.flat && !o.flatV) o.falls = beaten ? -1 : 1
+    if (beaten) o.h *= 0.85
     // First it stands there for a moment, and then all of it at once.
     o.flatV += 0.0035 + 0.016 * o.flat
     o.flat += o.flatV
@@ -126,7 +129,7 @@ function tips(o: Other, me: Me, s: State, down: boolean): void {
   }
 }
 function flutters(o: Other, s: State, was: { s: number; h: number }, v: number): void {
-  const flies = o.h > 0.5
+  const flies = o.h > 0.5 && o.s < LONG
   if (o.does === 'rides' && LIPS.some((l) => was.s < l && o.s >= l)) say(s, 'cardboard', 1, footOf(o).at, 0.7, 'flies')
   if (o.flew && !flies) (o.waves = 0.24), say(s, 'cardboard', 1, footOf(o).at, 0.6, 'lands')
   o.flew = flies

@@ -32,10 +32,10 @@ export function hereOf(s: State): Here | null {
   const p = on(on_.s), h = at[1] - p.y - across(p.wall, on_.u)
   return Math.abs(on_.u) > WIDE.u[1] || h < WIDE.h[0] || h > WIDE.h[1] ? null : { ...on_, h, lean: s.fall ? 0 : r.lean, down: !!s.fall }
 }
-/** And back: his soles on the map. */
+/** And back: his soles on the map. Beyond its end there is no rug any more that goes up at its edges. */
 export function placeOf({ s, u, h }: Pick<Here, 's' | 'u' | 'h'>): V3 {
   const p = on(s), more = s > LONG ? s - LONG : Math.min(0, s)
-  return [p.x + Math.sin(p.yaw) * u + Math.cos(p.yaw) * more, p.y + across(p.wall, u) + h, p.z + Math.cos(p.yaw) * u - Math.sin(p.yaw) * more]
+  return [p.x + Math.sin(p.yaw) * u + Math.cos(p.yaw) * more, p.y + (s > LONG ? 0 : across(p.wall, u)) + h, p.z + Math.cos(p.yaw) * u - Math.sin(p.yaw) * more]
 }
 
 const soft = (a: number, b: number, c: number, d: number, u: number): number => b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))

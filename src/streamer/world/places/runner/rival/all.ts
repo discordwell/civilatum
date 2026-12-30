@@ -2,7 +2,7 @@ import type { Sink } from '../../../../deadwatch/ending/mesh'
 import { wakes } from '../../../isle/first'
 import { say } from '../../../ride'
 import { lineOf } from '../../../ride/rails'
-import type { Shot, State, World } from '../../../types'
+import type { Shot, State, V3, World } from '../../../types'
 import { SPEED } from '../belt'
 import { LONG, TOP } from '../line'
 import { RAIL } from '../ways'
@@ -98,8 +98,8 @@ export function draw(me: Me, sink: Sink, s: State, shot: Shot, w: World): void {
   const f = frameOf(ducks > o.flat ? { ...o, flat: ducks, falls: 1 } : o), u = o.u + o.aside, k = pace / 15
   drawCard(sink, w, f, o.hats, o.ticks, { sides: 0.03 + 0.07 * k * k, top: 0.05 + 0.3 * k * k * (1 - o.flat), waves: o.waves, at: s.tick * 0.55, fold: bows(me.over, s.tick) })
   // Whoever pushes him goes before him, and backwards: he has the stick in his hands. Once he lies there it has slipped out of them.
-  const hand = o.s < LONG - 1 ? lump(sink, o.s + 1.05, u, s.tick, pace) : null
-  drawStick(sink, f, o.flat < 0.5 && hand || null)
+  const hand: V3 = o.s < LONG - 1 ? lump(sink, o.s + 1.05, u, s.tick, pace) : [at[0], at[1] - o.h - 0.6, at[2]]
+  drawStick(sink, f, o.flat < 0.3 ? hand : null)
 }
 
 /** Somebody has opened an address: he stands at the top of the road, and beside him the one who has sent it. */
