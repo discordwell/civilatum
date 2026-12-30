@@ -1,9 +1,10 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/hang.check.ts [who] [minutes] [seed] [list]
-// Somebody rides about the island for so many minutes, from one way to the next (a beginner, an average or a good one, `busy` as in people.ts; or `W`, who holds nothing but that):
+// Somebody rides about the island for so many minutes, from one way to the next (a beginner, an average or a good one, `busy` as in people.ts; `stray`, an average one who goes wherever he has not been and climbs on everything; or `W`, who holds nothing but that):
 // how often he falls, how often there was an edge beside him, how often he hung from it by his paws, and what became of it. `list`: where.
 import { buildNow } from '../land/build'
 import { MAPS } from '../maps'
 import type { Input, State } from '../types'
+import { bodiesNear } from './bodies'
 import { create, step } from './engine'
 import { HANG, ledge } from './hang'
 import { person, type Person, type Who } from './people'
@@ -24,7 +25,30 @@ const took: number[] = []
 const kinds: Record<string, number> = {}
 const on = new Map<string, number>()
 let at = ''
+/** Somebody who has seen something over there, high up if he can: roofs, piers, walls of brick. */
+function strays(): void {
+  const spots = Object.entries(w.spots).filter(([k, v]) => !k.startsWith('under') && v.at[1] < 90 && v.at[1] > -1)
+  const [id, spot] = spots[Math.floor(dice() * spots.length)]!
+  s.ride = newWheel({ at: [spot.at[0], spot.at[1] + 0.4, spot.at[2]], yaw: spot.yaw })
+  Object.assign(s, { fall: null, rail: null, held: null, hang: null })
+  const points: [number, number][] = []
+  let [x, z] = [spot.at[0], spot.at[2]]
+  for (let i = 0; i < 12; i++) {
+    let best: [number, number] | null = null, high = -99
+    for (let k = 0; k < 6; k++) {
+      const [a, d] = [dice() * 6.283, 8 + dice() * 16]
+      const to: [number, number] = [x + Math.cos(a) * d, z + Math.sin(a) * d], y = w.solid.under(to[0], 90, to[1])?.y ?? -99
+      if (y > high) [best, high] = [to, y]
+    }
+    points.push((best ?? [x, z]))
+    ;[x, z] = points.at(-1)!
+  }
+  hand = person('average', Math.floor(dice() * 1e6), { points, leaps: [], loop: false })
+  till = s.tick + 40 * 60
+  at = id
+}
 function sets(): void {
+  if (who === 'stray') return strays()
   const way = ways[Math.floor(dice() * ways.length)]!
   const every = way.points.filter((_, i) => i % Math.max(1, Math.round(way.points.length / 60)) === 0 || i === way.points.length - 1)
   const [a, b] = [every[0]!, every[1]!]
@@ -52,7 +76,7 @@ for (let i = 0; i < Number(minutes) * 3600; i++) {
   if (s.fall && !fell && !hung) {
     out.falls++
     kinds[s.fall.kind] = (kinds[s.fall.kind] ?? 0) + 1
-    const deep = s.fall.kind === 'drop' || (s.fall.kind === 'tip' && !!ledge(w, s.fall.from.at, 2.6))
+    const deep = s.fall.kind === 'drop' || (s.fall.kind === 'tip' && !!ledge(w, bodiesNear(w, s), s.fall.from.at, 2.6))
     if (deep) out.edges++
     if (list && deep) console.log(`${s.fall.kind.padEnd(5)} ${at.padEnd(16)} ${s.fall.from.at.map((x) => x.toFixed(1)).join(', ')}`)
   }

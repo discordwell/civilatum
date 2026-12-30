@@ -661,6 +661,8 @@ export interface Hang {
   edge: V3
   out: readonly [x: number, z: number]
   deep: number
+  /** The edge is that of a body of somebody's, a plank that tips: whose, which, and where on it. */
+  on?: { who: string; i: number; at: V3 }
   /** Where the cheese stands when he is up: how far inside the edge; how he faces there, and how fast he goes on. */
   in: number
   yaw: number

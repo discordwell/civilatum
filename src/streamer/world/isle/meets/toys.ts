@@ -53,6 +53,11 @@ function diamond(m: Sink, f: Frame, tick: number): void {
     at = next
   }
 }
+/** Where it is while he drags it along, `t` ticks after it has caught him. */
+export function dragged(me: MeetsMe, f: Fall, t: number): V3 {
+  const { a, b } = sides(f, me.side), u = ramp(t, 0, 22)
+  return from(f.him.at, a, 0.9 * u, b, 2.5 + 0.3 * Math.sin(t * 0.19), 2.1 * u + 0.2 * Math.sin(t * 0.31))
+}
 /** He falls past it, its string has his foot, and it comes along. There it lies then. */
 export function kite(m: Sink, s: State, me: MeetsMe, f: Fall | null): void {
   const met = me.met < 1e8, t = s.tick - me.met
@@ -62,8 +67,7 @@ export function kite(m: Sink, s: State, me: MeetsMe, f: Fall | null): void {
     const { a, b } = sides(f, me.side), yaw = headway(f)
     if (!met) return diamond(m, turned([f.him.at[0] + b[0] * 2.6, me.at[1] + 0.3 * Math.sin(s.tick * 0.08), f.him.at[2] + b[2] * 2.6], yaw + 0.5, 0.2 * Math.sin(s.tick * 0.07), 0.3), s.tick)
     const u = ramp(t, 0, 22), sways = 0.3 * Math.sin(t * 0.19)
-    const o = from(f.him.at, a, 0.9 * u, b, 2.5 + sways, 2.1 * u + 0.2 * Math.sin(t * 0.31))
-    me.at = o
+    const o = dragged(me, f, t)
     string(m, from(f.him.at, a, -0.95, b, 0.25, 0.5), o, 0.5 * (1 - u))
     return diamond(m, turned(o, yaw + 0.4 + sways, sways * 1.2, 0.75), s.tick)
   }

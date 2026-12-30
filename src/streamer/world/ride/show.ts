@@ -23,6 +23,8 @@ interface Show {
   off: V3 | null
   /** Ticks for which he has been hidden from there. */
   hid: number
+  /** To him it does not go, it is there. */
+  cuts?: boolean
 }
 const shows = new WeakMap<State, Show>()
 const T = {
@@ -106,10 +108,14 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   c.tick = s.tick
   if (s.hang) {
     const eye = beside(s, s.hang, shape)
-    c.k = calm ? 1 : Math.min(1, c.k + dt / T.there)
     // Down later than across: so it goes over the edge and not through it.
-    const u = smooth(c.k), to = between(c.from, eye, u)
-    return (c.eye = { ...to, at: [to.at[0], mix(c.from.at[1], eye.at[1], u * u), to.at[2]] })
+    const way = (u: number): V3 => { const to = mix3(c.from.at, eye.at, u); return [to[0], mix(c.from.at[1], eye.at[1], u * u), to[2]] }
+    // With a wall in between it goes through nothing: it waits until he has it, and is there.
+    if (c.k === 0) c.cuts = calm || [0.25, 0.5, 0.75, 1].some((u) => past(sightOf(w, s), way(u - 0.25), way(u)) < 1)
+    if (c.cuts && s.hang.phase === 'over') return (c.eye = c.from)
+    c.k = c.cuts ? 1 : Math.min(1, c.k + dt / T.there)
+    const u = smooth(c.k)
+    return (c.eye = { ...between(c.from, eye, u), at: way(u) })
   }
   if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, hid: 0, k: 1 })
   // It stays until he is up and runs; with something in between it gives him back at once.

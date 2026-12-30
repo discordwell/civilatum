@@ -6,7 +6,7 @@ import { waterAt } from '../../ride/water'
 import type { Actor, Fall, State, V3, World } from '../../types'
 import { arrow } from './arrow'
 import { flock, gull } from './birds'
-import { balloon, kite } from './toys'
+import { balloon, dragged, kite } from './toys'
 import { pane } from './pane'
 
 // Whoever falls from very high up meets somebody on the way: one of six, each time the next. And whoever comes down hard has been seen: a gull sets down beside him, looks
@@ -104,8 +104,9 @@ export const meets: Actor<MeetsMe> = {
     if (!me.done) begins(me, s, f)
     lap(s, w, f, me.floor)
     if (me.kind === 'pane' && me.met > 1e8) me.at = [f.him.at[0], me.at[1] + (f.him.v[1] * MIRROR.falls) / 60, f.him.at[2]]
-    if (!me.kind || me.met < 1e8) return
-    if (me.kind === 'gull' ? s.tick === me.since + 24 : f.him.at[1] < me.at[1] + 0.5) {
+    if (me.kind === 'kite' && me.met < 1e8) me.at = dragged(me, f, s.tick - me.met)
+    if (!me.kind || (me.met < 1e8 && me.kind !== 'balloon')) return
+    if (me.met > 1e8 && (me.kind === 'gull' ? s.tick === me.since + 24 : f.him.at[1] < me.at[1] + 0.5)) {
       me.met = s.tick
       if (me.kind === 'gull') say(s, 'gull', 1, f.him.at)
       if (me.kind === 'flock') say(s, 'flutter', 2, f.him.at)

@@ -83,7 +83,7 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
   const floor = r.wet > 0.6 ? FLOOR.wet : FLOOR[on.floor]
   drive(s, r, key, on, floor.drag)
   if (balance(w, s, r, key, on, floor.shake)) {
-    if (!catches(w, s, r)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
+    if (!catches(w, s, r, near)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
     return
   }
   // It turns the way it leans, the tighter the slower it goes; a key turns the nose a little at once.

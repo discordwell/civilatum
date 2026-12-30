@@ -1,6 +1,6 @@
-import type { Fall, Hang, Input, Quat, State, V3, Wheel, World } from '../types'
+import type { Fall, Frame, Hang, Input, Quat, State, V3, Wheel, World } from '../types'
 import { delight } from './body'
-import type { Near } from './bodies'
+import { bodiesNear, type Near } from './bodies'
 import { LATER } from './fall'
 import { flow } from './flow'
 import { groundAt } from './ground'
@@ -8,7 +8,7 @@ import { say } from './moments'
 import { roomy } from './room'
 import { newWheel } from './state'
 import { DT, WHEEL, clamp, wrap } from './tuning'
-import { about, add, along, between, leaning, toQuat, times } from './turns'
+import { about, add, along, between, dot, leaning, toQuat, times } from './turns'
 import { waterAt } from './water'
 
 // The save by the paws. He has gone over an edge, and it is too late: the cheese falls flat and stays lying across the edge, and he hangs from it by
@@ -40,8 +40,8 @@ const T = {
   /** How far away the edge may be, and how far above him, when he falls past it. */
   reach: 1.7,
   above: [0.18, 1.25],
-  /** Slower than this, m/s, or he is gone. */
-  fast: 7.5,
+  /** Faster than this, m/s, he is gone: he trots at 8.4. */
+  fast: 8.7,
   /** So far beyond the edge the middle of the cheese lies, how far it dips under him, in radians, and where on its face his paws hold on. */
   lies: -0.08,
   dips: 0.24,
@@ -56,26 +56,39 @@ const DOWN = -1e9
 const deepAt = (w: World, near: readonly Near[], x: number, y: number, z: number): number =>
   y - Math.max(groundAt(w, near, x, y + 0.7, z)?.y ?? DOWN, waterAt(w, x, z) ?? DOWN)
 
-interface Ledge { edge: V3; out: readonly [number, number]; deep: number }
-/** The nearest edge round a point on the ground, and which way it goes down there; `deep` metres at least, for as far as he needs. Only the still world: nothing that moves. */
-export function ledge(w: World, at: V3, deep: number, ways: (x: number, z: number) => boolean = () => true): Ledge | null {
+interface Ledge { edge: V3; out: readonly [number, number]; deep: number; on?: Hang['on'] }
+/** The nearest edge round a point on the ground, and which way it goes down there; `deep` metres at least, for as far as he needs. */
+export function ledge(w: World, near: readonly Near[], at: V3, deep: number, ways: (x: number, z: number) => boolean = () => true): Ledge | null {
   let best: Ledge | null = null
   let far: number = T.reach
   for (let i = 0; i < 24; i++) {
     const [x, z] = [Math.cos((i / 24) * 2 * Math.PI), Math.sin((i / 24) * 2 * Math.PI)]
     if (!ways(x, z)) continue
-    const down = (d: number): boolean => deepAt(w, [], at[0] + x * d, at[1], at[2] + z * d) > deep
+    const down = (d: number): boolean => deepAt(w, near, at[0] + x * d, at[1], at[2] + z * d) > deep
     let d = 0.15
     while (d < far && !down(d)) d += 0.15
     if (d >= far || !down(d + 0.5) || !down(d + 1.1) || !down(d + 1.7)) continue
     let [a, b] = [d - 0.15, d]
     for (let k = 0; k < 4; k++) down((a + b) / 2) ? (b = (a + b) / 2) : (a = (a + b) / 2)
-    const y = w.solid.under(at[0] + x * a, at[1] + 0.5, at[2] + z * a)?.y
-    if (y === undefined || Math.abs(y - at[1]) > 0.45) continue
+    const g = groundAt(w, near, at[0] + x * a, at[1] + 0.5, at[2] + z * a)
+    // What drives past is no edge to hang from.
+    if (!g || Math.abs(g.y - at[1]) > 0.45 || (g.who?.body.v && Math.hypot(...g.who.body.v) > 0.3)) continue
     far = a
-    best = { edge: [at[0] + x * a, y, at[2] + z * a], out: [x, z], deep: deepAt(w, [], at[0] + x * (d + 1.1), y, at[2] + z * (d + 1.1)) }
+    const edge: V3 = [at[0] + x * a, g.y, at[2] + z * a]
+    best = { edge, out: [x, z], deep: deepAt(w, near, at[0] + x * (d + 1.1), g.y, at[2] + z * (d + 1.1)), ...(g.who && { on: { who: g.who.actor.id, i: g.who.i, at: inFrame(g.who.body.f, edge) } }) }
   }
   return best
+}
+
+const inFrame = (f: Frame, p: V3): V3 => {
+  const d: V3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
+  return [dot(d, f.x), dot(d, f.y), dot(d, f.z)]
+}
+/** Where the edge is now: a plank tips on under him. */
+function edgeNow(w: World, s: State, h: Hang): V3 | null {
+  if (!h.on) return h.edge
+  const f = s.cast[h.on.who] === undefined ? null : w.actors.find((a) => a.id === h.on!.who)?.body?.(s.cast[h.on.who])[h.on.i]?.f
+  return f ? add(add(add(f.o, f.x, h.on.at[0]), f.y, h.on.at[1]), f.z, h.on.at[2]) : null
 }
 
 /** A number from 0 to 1 that belongs to this tick of this run, and is nobody's dice. */
@@ -89,39 +102,43 @@ const may = (s: State, r: Wheel): boolean => !s.held && !s.rail && !s.hang && !s
   && Math.abs(r.v) < T.fast && Math.abs(r.side) < 4 && s.tick - (s.hung ?? -HANG.rests) >= HANG.rests
 
 /** He lies down on his side: with nothing under it, he hangs from it instead. True when he does. */
-export function catches(w: World, s: State, r: Wheel): boolean {
+export function catches(w: World, s: State, r: Wheel, near: readonly Near[]): boolean {
   if (r.air || !may(s, r)) return false
   const [side, n] = [Math.sign(r.lean) || 1, along(r.yaw)]
   // To the side on which he goes over, or ahead of him; never back to where he came from.
-  const found = ledge(w, r.at, T.tips, (x, z) => (-x * n[2] + z * n[0]) * side + Math.max(0, x * n[0] + z * n[2]) * Math.sign(r.v || 1) > 0.25)
-  return !!found && begins(w, s, r, found)
+  const found = ledge(w, near, r.at, T.tips, (x, z) => (-x * n[2] + z * n[0]) * side + Math.max(0, x * n[0] + z * n[2]) * Math.sign(r.v || 1) > 0.25)
+  return !!found && begins(w, s, r, near, found)
 }
 
 /** He has rolled off it, or jumped too short, and falls past the edge: he reaches for it. */
-export function reaches(w: World, s: State, r: Wheel): boolean {
-  if (r.vy > -1.5 || r.vy < -7.5 || r.soft || r.carried || !may(s, r) || s.tick - (r.passed ?? -99) < 40) return false
+export function reaches(w: World, s: State, r: Wheel, near: readonly Near[], sheer = false): boolean {
+  const deep = sheer ? T.tips : T.rolls
+  if (r.vy > (sheer ? 1 : -1.5) || r.vy < -7.5 || r.soft || (r.carried && Math.hypot(...r.carried) > 1) || !may(s, r) || s.tick - (r.passed ?? -99) < 40) return false
   // Once a flight, and only when it would have ended badly.
-  if (deepAt(w, [], r.at[0], r.at[1], r.at[2]) < T.rolls) return false
+  if (deepAt(w, near, r.at[0], r.at[1], r.at[2]) < deep) return false
   for (const up of T.above) for (const back of [0.9, 1.7]) {
     const v = Math.hypot(r.v, r.side) || 1
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
     // From where he came; or, jumped too short, where he wanted to go.
     for (const way of r.leapt ? [1, -1] : [-1]) {
       const [x, z] = [r.at[0] + ((c * r.v + n * r.side) / v) * back * way, r.at[2] + ((-n * r.v + c * r.side) / v) * back * way]
-      const y = w.solid.under(x, r.at[1] + up + 0.25, z)?.y
-      if (y === undefined || y < r.at[1] + T.above[0] || y > r.at[1] + T.above[1]) continue
-      const found = ledge(w, [x, y, z], T.rolls)
+      const y = groundAt(w, near, x, r.at[1] + up + 0.25, z)?.y
+      if (y === undefined || y < r.at[1] + (sheer ? -0.3 : T.above[0]) || y > r.at[1] + T.above[1]) continue
+      const found = ledge(w, near, [x, y, z], deep)
       if (!found || Math.hypot(found.edge[0] - r.at[0], found.edge[2] - r.at[2]) > T.reach) continue
       r.passed = s.tick
-      return begins(w, s, r, found)
+      return begins(w, s, r, near, found)
     }
   }
   return false
 }
 
+/** Somebody is about to take him because he has gone over an edge here, however well he would land: true if he has it by his paws after all, and is not to be taken. */
+export const holdsOn = (w: World, s: State): boolean => s.ride.kind === 'wheel' && !s.fall && reaches(w, s, s.ride, bodiesNear(w, s), true)
+
 /** Where the cheese can stand again with him on it, metres inside of the edge; null if nowhere. */
-function inside(w: World, { edge, out }: Ledge, radius: number): number | null {
-  for (const d of [1.15, 0.85, 0.6, 0.45]) if (roomy(w, [], edge[0] - out[0] * d, edge[1], edge[2] - out[1] * d, radius)) return d
+function inside(w: World, near: readonly Near[], { edge, out }: Ledge, radius: number): number | null {
+  for (const d of [1.15, 0.85, 0.6, 0.45]) if (roomy(w, near, edge[0] - out[0] * d, edge[1], edge[2] - out[1] * d, radius)) return d
   return null
 }
 
@@ -137,29 +154,30 @@ function from(w: World, { edge, out }: Ledge, yaw: number): V3 | null {
 }
 
 /** Where along that edge there is room for all of it: for him under it, for the cheese on it, and for the eye. Null if nowhere within a step. */
-function settles(w: World, l: Ledge, radius: number, yaw: number, deep: number): { l: Ledge; room: number; seen: V3 } | null {
+function settles(w: World, near: readonly Near[], l: Ledge, radius: number, yaw: number, deep: number): { l: Ledge; room: number; seen: V3 } | null {
   for (const by of [0, 0.7, -0.7, 1.3, -1.3]) {
     const edge: V3 = [l.edge[0] - l.out[1] * by, l.edge[1], l.edge[2] + l.out[0] * by]
     const at = (d: number, y: number): V3 => [edge[0] + l.out[0] * d, edge[1] + y, edge[2] + l.out[1] * d]
     const [here, beyond] = [at(-0.25, 0), at(0.5, 0)]
-    if (by && (Math.abs(deepAt(w, [], here[0], here[1], here[2])) > 0.2 || deepAt(w, [], beyond[0], beyond[1], beyond[2]) < deep)) continue
+    if (by && (Math.abs(deepAt(w, near, here[0], here[1], here[2])) > 0.2 || deepAt(w, near, beyond[0], beyond[1], beyond[2]) < deep)) continue
     if (w.solid.touch(at(1.3, -0.2), 0.6).length || w.solid.touch(at(1.3, -1.7), 0.5).length) continue
-    const it = { ...l, edge }
-    const [room, seen] = [inside(w, it, radius), from(w, it, yaw)]
+    const body = l.on && near.find((k) => k.actor.id === l.on!.who && k.i === l.on!.i)?.body
+    const it: Ledge = { ...l, edge, ...(body && { on: { ...l.on!, at: inFrame(body.f, edge) } }) }
+    const [room, seen] = [inside(w, near, it, radius), from(w, it, yaw)]
     if (room !== null && seen) return { l: it, room, seen }
   }
   return null
 }
 
-function begins(w: World, s: State, r: Wheel, found: Ledge): boolean {
+function begins(w: World, s: State, r: Wheel, near: readonly Near[], found: Ledge): boolean {
   if (s.hung !== undefined && chance(s) * HANG.one >= 1) return false
-  const it = found.deep < 1e6 ? settles(w, found, r.radius, r.yaw, T.tips) : null
+  const it = found.deep < 1e6 ? settles(w, near, found, r.radius, r.yaw, T.tips) : null
   if (!it) return false
   const { l, room, seen } = it
   const f = leaning(r.yaw, r.lean)
   const q = times(toQuat(f), about([0, 0, 1], -r.turn))
   const at: V3 = add(r.at, f.y, r.radius)
-  s.hang = { tick: s.tick, phase: 'over', since: s.tick, edge: l.edge, out: l.out, deep: l.deep, in: room, yaw: headingOn(r.yaw, l.out), v: Math.abs(r.v), seen,
+  s.hang = { tick: s.tick, phase: 'over', since: s.tick, edge: l.edge, out: l.out, deep: l.deep, ...(l.on && { on: l.on }), in: room, yaw: headingOn(r.yaw, l.out), v: Math.abs(r.v), seen,
     from: { him: add(at, f.y, r.radius + 0.5), thing: at, q } }
   s.hung = s.tick
   s.held = 'hang'
@@ -245,7 +263,8 @@ export function stepHang(w: World, s: State, was: Required<Input>): void {
   const r = s.ride as Wheel
   const t = s.tick - h.since
   const go = (phase: Hang['phase']): void => void Object.assign(h, { phase, since: s.tick })
-  r.at = h.edge
+  const edge = edgeNow(w, s, h)
+  r.at = h.edge = edge ?? h.edge
   if (h.phase === 'pulls') {
     if (t >= HANG.pulls) up(s, r, h)
     return
@@ -262,7 +281,7 @@ export function stepHang(w: World, s: State, was: Required<Input>): void {
     return say(s, 'hang', 4, held(h, s.tick).rim, 1)
   }
   // What it lay on may have been deleted under it.
-  const gone = deepAt(w, [], h.edge[0] - h.out[0] * 0.3, h.edge[1], h.edge[2] - h.out[1] * 0.3) > 1.5
+  const gone = !edge || !h.on && deepAt(w, [], h.edge[0] - h.out[0] * 0.3, h.edge[1], h.edge[2] - h.out[1] * 0.3) > 1.5
   if (h.key !== undefined && s.tick >= h.key && !gone) {
     go('pulls')
     return say(s, 'haul', 2, held(h, s.tick).rim, 1)
@@ -326,4 +345,4 @@ export function facing(h: Hang): number {
   return Math.atan2(-(z / l) * 1.1 + h.out[1] * 0.55, (x / l) * 1.1 - h.out[0] * 0.55)
 }
 /** Whether he could hang there. For the check. */
-export const tried = (w: World, l: Ledge): boolean => l.deep < 1e6 && !!settles(w, l, 1, edgeways(l.out), T.tips)
+export const tried = (w: World, l: Ledge): boolean => l.deep < 1e6 && !!settles(w, [], l, 1, edgeways(l.out), T.tips)
