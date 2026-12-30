@@ -18,6 +18,7 @@ import { nothing } from './nothing'
 import { POOLS, thePuddles } from './puddles'
 import { theStorm } from './sleeper'
 import { GLASSES } from './tower'
+import { wear } from './wear'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
@@ -31,6 +32,8 @@ export const exit: Place = {
   *build(site) {
     yield* desert(site)
     yield* home(site)
+    yield
+    yield* wear(site)
     yield
     theFamily(site)
     theStorm(site)

@@ -1,4 +1,4 @@
-import { hash, hills, mix, rise } from '../../land/noise'
+import { blots, hash, hills, mix, rise } from '../../land/noise'
 import { beyond, patch } from '../../land/patch'
 import { shore } from '../../land/shore'
 import type { Paint, RGB, Road, V3 } from '../../types'
@@ -103,7 +103,22 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   if (y < 0.9) return y > -1.5 && steep < 1 ? { floor: 'wet', tint: [0.86, 0.6, 0.44] } : { floor: 'stone', tint: LAYERS[0] }
   if (steep > 0.7) return { floor: 'stone', tint: LAYERS[Math.min(4, Math.floor((y + hills(x / 9, z / 9, 64)) / 2.6))] }
   if (garden(x, z)) return { floor: 'grass', tint: [0.62, 0.74, 0.36] }
+  const [a, r] = onRoad(x, z)
+  if (forecourt(a, r) + hills(x / 1.6, z / 1.6, 68) * 0.5 > 0) return { floor: 'road', tint: YARD }
+  // Dry grass, where the rain runs off the road and nobody goes: in tufts, with the sand between them.
+  if (straw(x, z, a, r)) return { floor: 'grass', tint: hills(x / 5, z / 5, 70) > 0 ? [0.86, 0.66, 0.34] : [0.78, 0.6, 0.36] }
   return { floor: 'sand', tint: hills(x / 23, z / 23, 65) + hills(x / 9, z / 9, 66) * 0.4 > 0.25 ? LIGHT : SAND }
+}
+
+const YARD: RGB = [0.56, 0.47, 0.5]
+/** Metres in from the edge of what is paved at the filling station: more than nothing on it. */
+const forecourt = (a: number, r: number): number => Math.min(a - 36, 63 - a, r - 4.5, 29.5 - r)
+function straw(x: number, z: number, a: number, r: number): boolean {
+  const side = Math.abs(r)
+  // Not where one rides beside it, lands or is shot to.
+  const free = a > 2 && a < 132 && side > 5.6 && side < 13 && !(r < 0 && a > 58 && a < 104) && !(r > 0 && a > 14 && a < 66)
+  const thick = free ? 0.34 - Math.abs(side - 7.4) * 0.07 : side < 60 ? -0.12 : -1
+  return !(r > 0 && a > 80 && r < 40) && blots(x / 4.2, z / 4.2, 69) * 0.8 + hills(x / 1.4, z / 1.4, 71) * 0.35 + thick > 0.42
 }
 
 // ---- the house in its frame: x out of its door, z to its right
