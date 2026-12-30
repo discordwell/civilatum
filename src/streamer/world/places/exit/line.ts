@@ -1,19 +1,19 @@
-import { add, along, atIn, box, clamp, dot, hex, len, mix3, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, box, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, ink, lathe, line as rod, metal, oak, puff, sides, violet, wheat, white } from '../../../roll/props/kit'
-import { line, lineOf, onTop, playing, type LineMe, type Room } from '../../isle/lines'
+import { line, lineOf, onTop, playing, type Room } from '../../isle/lines'
 import { groove } from '../../isle/lines/soft'
 import { spring } from '../../isle/lines/spring'
 import { say } from '../../ride'
 import { sign } from '../../signs'
 import { things } from '../../things'
-import { wrap } from '../../ride/tuning'
-import { STUFF, type Actor, type Beam, type Body, type Eye, type Rail, type Site, type State, type World } from '../../types'
+import { STUFF, type Body, type Eye, type Rail, type Site, type State, type World } from '../../types'
 import { lineOf as railLine, onLine as onRail } from '../../ride/rails'
+import { bulbs } from './bulbs'
 import { BILLBOARD, beside, canopyFrame } from './desert'
 import type { FamilyMe } from './family'
 import { by, HIGH } from './ground'
 import type { Track } from './loop'
-import { CANOPY } from './station'
+import { leads, overRoof, rest, ROLL, roll, ROOF_PIECE } from './roof'
 import { hang, pole, poleSolid, wire } from './wires'
 import { tell } from './speak'
 import { breathAt } from './storm'
@@ -50,6 +50,8 @@ const spans = [hang(FROM, POLE, 0.7, 6), hang(POLE, ARM, 0.4, 4)] as const
 const WIRE: readonly V3[] = [...spans[0], ...spans[1].slice(1), INTO]
 const HALF = spans[0].slice(1).reduce((sum, q, i) => sum + len(sub(q, spans[0][i]!)), 0)
 export const RAIL = 'exit.house'
+/** What he puts on up there. */
+const LIGHT = bulbs(top, [ARM, POLE, FROM])
 const poleFrame = turned([POLE[0], HIGH, POLE[2]], Math.atan2(FROM[2] - ARM[2], ARM[0] - FROM[0]))
 /** The storm breathes over it: from there. */
 const AWAY = unit([1, 0, 0.1])
@@ -98,52 +100,6 @@ export function calls(me: { along: number; v: number; on: number; stood: number 
   // They have only just gone past: then backwards, all of them looking over their shoulders.
   if (!there && what === 'canopy' && t.long - gap < BACKS.most) return { want: -Math.min(BACKS.fast, 0.4 + Math.sqrt(4.4 * (t.long - gap))), off: t.long - gap < 9 ? off : 0, there, what }
   return { want: there ? 0 : Math.min(me.on ? WITH_HIM : HASTE, 0.4 + Math.sqrt(4.4 * gap)), off: gap < (me.on ? 24 : 15) || gap > t.long - 9 ? off : 0, there, what }
-}
-
-// ---- the roof of the filling station
-
-/** The strip on it ends at its edge, right where they are going to stand. Until they do the rest of it lies there rolled up, higher than the middle of his cheese, and stops whoever comes with W
- * held; then it rolls out, over the gap and onto the mattress. */
-const ROLL = { x: -1.3, z: -4.9, rest: 9, half: [1.15, 0.6, 0.55] as V3 }
-/** The gravel up there lets nobody go faster; and so much of it he is led round to the strip with W alone. */
-const GRAVEL = { most: 4.2, takes: 12, leads: 0.07 }
-const ROOF_PIECE = 1
-/** They stand beside it and wait. */
-const waits = (s: State): boolean => {
-  const f = them(s)
-  return !!f && Math.abs(f.v) < 0.5 && Math.hypot(f.at[0] - STOPS.canopy[0], f.at[2] - STOPS.canopy[1]) < 2.2
-}
-interface RollMe { out: number; lies: boolean }
-const roll: Actor<RollMe> = {
-  id: 'exit.roll', at: canopyFrame.o, wakes: 90,
-  begin: () => ({ out: 0, lies: false }),
-  step(me, s) {
-    const l = lineOf(s, 'exit')
-    me.out = clamp(me.out + (waits(s) ? 1 / 40 : -1 / 20))
-    me.lies = playing(l) && l!.on <= ROOF_PIECE && l!.got === ROOF_PIECE + 1 && me.out < 0.5
-  },
-  body: (me) => (me.lies ? [{ shape: 'box', f: at(canopyFrame, [ROLL.x, CANOPY.top + ROLL.half[1], ROLL.z]), half: ROLL.half, floor: 'cloth', gives: true }] : []),
-  draw() {},
-}
-const rolled = (s: State): number => (s.cast['exit.roll'] as RollMe | undefined)?.out ?? 0
-/** The strip: over the roof, and as far over to them as it has rolled out. */
-function overRoof(s: State): V3[] {
-  const y = CANOPY.top + 0.03, out = rolled(s), f = them(s)
-  const lies = onTop(canopyFrame, [[-8.2, 0.9], [-5.4, 0.6], [-3, -0.6], [-1.7, -2.4], [ROLL.x, ROLL.z + 0.2]], y)
-  if (out < 0.02 || !f) return lies
-  const edge = atIn(canopyFrame, [ROLL.x, y, -CANOPY.wide / 2 + 0.06]), over = atIn(frameOf(f), [MATTRESS.x + 0.2, MATTRESS.top + 0.02, MATTRESS.z + 1.3])
-  return out < 0.5 ? [...lies, mix3(lies.at(-1)!, edge, out * 2)] : [...lies, edge, mix3(edge, over, out * 2 - 1)]
-}
-/** With W alone he goes along it: whoever steers goes where he likes. */
-function leads(s: State): void {
-  const r = s.ride
-  if (r.air || s.fall || s.rail) return
-  if (r.v > GRAVEL.most) r.v = Math.max(GRAVEL.most, r.v - GRAVEL.takes * DT)
-  if (s.input.drive <= 0 || s.input.lean) return
-  const z = dot(sub(r.at, canopyFrame.o), canopyFrame.z)
-  if (z < ROLL.z - 0.4) return
-  const to = atIn(canopyFrame, [ROLL.x, 0, z > -2.2 ? -3.4 : -9])
-  r.yaw = wrap(r.yaw + clamp(wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) - r.yaw), -1, 1) * GRAVEL.leads)
 }
 
 // ---- what is new here
@@ -232,65 +188,6 @@ const trampoline = spring({
   },
 })
 
-// ---- the light he puts on
-
-/** Bulbs on a string round three sides of the deck, open towards whoever looks, and high enough at the back to ride in under them; and on along the wire he came on: one after the other from
- * the roof back to the tree. */
-const POSTS: readonly (readonly [x: number, high: number, z: number])[] = [[-2.1, 2.9, 2.1], [-2.1, 5.3, -2.1], [2.1, 5.3, -2.1], [2.1, 2.9, 2.1]]
-const DECK_BULBS = 18
-const STRING: readonly V3[] = (() => {
-  const out: V3[] = []
-  const run = (a: V3, b: V3, sag: number, n: number) => { for (let i = 0; i < n; i++) out.push(hang(a, b, sag, n)[i]!) }
-  const corners = POSTS.map(([x, high, z]) => atIn(top, [x, high - 0.1, z])) as [V3, V3, V3, V3]
-  for (const i of [0, 1, 2] as const) run(corners[i], corners[i + 1]!, i === 1 ? 0.55 : 0.75, DECK_BULBS / 3)
-  const low = (p: V3): V3 => [p[0], p[1] - 0.5, p[2]]
-  run(corners[1], low(ARM), 0.5, 9)
-  run(low(ARM), low(POLE), 0.8, 10)
-  run(low(POLE), low(FROM), 1, 13)
-  return out
-})()
-/** Where one string ends and the next begins somewhere else. */
-const BREAK = DECK_BULBS
-const LAMPS: readonly RGB[] = [[1, 0.55, 0.1], [1, 0.13, 0.08], [0.2, 0.85, 0.24], [0.14, 0.42, 1], [1, 0.2, 0.62]]
-const DARK = hex(0x5d5470)
-/** Its glass from the foot to the cap: how deep it hangs, how thick it is, how bright it is there, and how white. The light sits low in it. */
-const GLASS: readonly (readonly [y: number, r: number, k: number, white: number])[] = [[-0.56, 0.008, 1.05, 0.2], [-0.545, 0.06, 1.15, 0.3], [-0.51, 0.115, 1.4, 0.5], [-0.455, 0.16, 1.6, 0.66], [-0.39, 0.187, 1.45, 0.5], [-0.32, 0.187, 1.15, 0.2],
-  [-0.25, 0.163, 0.92, 0], [-0.17, 0.115, 0.7, 0], [-0.09, 0.07, 0.4, 0]]
-/** A bulb of coloured glass that hangs from its cap; `on` 0 to 1. */
-function bulb(s: Sink, [x, y, z]: V3, c: RGB, on: number, segs: number): void {
-  lathe(s, { ...WORLD, o: [x, y, z] }, [[-0.1, 0.075], [0.02, 0.06]], ink, 7, 1, 'both')
-  const lit = on > 0.02, rows = segs > 8 ? GLASS : GLASS.filter((_, i) => i % 2 === 0)
-  const tint = rows.map(([, , k, white_]): RGB => (lit ? mul(mix3(c, [1, 0.95, 0.82], white_), k * on) : DARK))
-  s.room((rows.length - 1) * segs * 6)
-  for (let i = 1; i < rows.length; i++) for (let k = 0; k < segs; k++) for (const [j, a] of [[i - 1, k], [i - 1, k + 1], [i, k + 1], [i - 1, k], [i, k + 1], [i, k]] as const) {
-    const [high, r] = rows[j]!, w = (a / segs) * 6.2832, [cos, sin] = [Math.cos(w), Math.sin(w)]
-    s.corner(x + cos * r, y + high, z + sin * r, cos * 0.8, (high + 0.38) * 3, sin * 0.8, tint[j]!, lit ? STUFF.glow : STUFF.gloss)
-  }
-}
-function bulbs(s: Sink, t: number): void {
-  STRING.forEach((p, i) => {
-    const since = t * 22 - i, own = LAMPS[i % 5]!
-    // It comes on with a flash; and then each of them is a little brighter or darker than the next, as such ones are.
-    const on = since < 0 ? 0 : (0.86 + 0.14 * Math.sin(t * 2.3 + i * 2.1)) * (1 + 0.7 * Math.max(0, 1 - since / 9))
-    bulb(s, [p[0] + Math.sin(t * 1.7 + i * 0.8) * 0.03, p[1], p[2]], own, on, i < DECK_BULBS + 9 ? 12 : 7)
-  })
-}
-/** What they throw on the planks: from under the deck, so that it is a warm floor he stands on and not a lamp in his face. */
-const SHINE: readonly Beam[] = [[-3.4, -2.6, 0.6], [3.2, -3, 2.2]].map(([x, z, way]) => {
-  const o = atIn(top, [x!, -1.5, z!]), to = atIn(top, [x! + Math.cos(way!), -1.5, z! + Math.sin(way!)])
-  return { at: o, way: [to[0] - o[0], to[2] - o[2]], reach: 8 }
-})
-/** The string they hang from is there from the beginning, and all of them are out. */
-function cord(s: Sink): void {
-  for (const [x, high, z] of POSTS) {
-    rod(s, top, [x, 0, z], [x, high, z], 0.06, violet, 7)
-    puff(s, at(top, [x, high + 0.04, z]), [0.1, 0.1, 0.1], white, 8, 1)
-  }
-  for (let i = 1; i < STRING.length; i++) if (i !== BREAK) rod(s, WORLD, STRING[i - 1]!, STRING[i]!, 0.022, ink, 3)
-  const [x, high, z] = POSTS[3]!
-  rod(s, WORLD, STRING[DECK_BULBS - 1]!, atIn(top, [x, high - 0.1, z]), 0.022, ink, 3)
-}
-
 // ---- where one looks from
 
 /** From so far beside him, at a point beside him, both in the axes of the map: he goes away from whoever looks, and one sees where to. */
@@ -343,7 +240,7 @@ export function theLine(site: Site): void {
   site.draw((s) => poleSolid(s, poleFrame, POLE[1] - HIGH), { solid: 'only', floor: 'wood', airy: true })
   site.draw(roof, { seen: 400 })
   site.draw(roofSolid, { solid: 'only', floor: 'wood' })
-  site.draw(cord, { seen: 200 })
+  site.draw(LIGHT.cord, { seen: 200 })
   // Somebody has carried it up here to look at the storm.
   const chair = atIn(top, [1.35, 0, -1.2])
   site.put({ ...things.armchair, id: 'chair on the roof', solid: undefined }, chair[0], chair[2], { y: chair[1], abs: true, yaw: Math.atan2(chair[2] + 148, -260 - chair[0]) })
@@ -364,7 +261,7 @@ export function theLine(site: Site): void {
     pieces: [
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },
-      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: overRoof, roll: (s) => ROLL.rest * (1 - rolled(s)), on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
+      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: overRoof, roll: rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
       { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s) ? EYES.tree(s) : null) },
       { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree },
       { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
@@ -385,8 +282,8 @@ export function theLine(site: Site): void {
     },
     draw: (sink, s) => breath(sink, s),
     won,
-    after: (s, _st, t) => bulbs(s, t),
-    shines: () => SHINE,
+    after: (s, _st, t) => LIGHT.lit(s, t),
+    shines: () => LIGHT.shine,
   })
 }
 const xz = (p: V3): [number, number] => [p[0], p[2]]
