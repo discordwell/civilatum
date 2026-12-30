@@ -1,6 +1,5 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
-import { drawRacer, WHO } from '../rally/racerdraw'
-import { SIZES } from '../rally/racers'
+import { drawRacer, SIZES, WHO } from '../rally/racerdraw'
 import { say } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Actor, Body, Site, State, World } from '../../types'

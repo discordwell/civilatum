@@ -78,7 +78,6 @@ const kicker = (back: boolean): Actor<null> => ({
 
 export function buildTrack(site: Site, back: boolean): void {
   site.actor(kicker(back))
-  site.water({ id: 'rally.pond', y: POND.y, inside: (x, z) => inPond(x, z) < 1.02, box: [POND.x - POND.rx - 2, POND.z - POND.rz - 2, POND.x + POND.rx + 2, POND.z + POND.rz + 2] })
   site.draw((s) => giantOutside(s, SOFT), { seen: 900 })
   site.draw((s) => giantInside(s, SOFT), { seen: 900 })
   site.draw((s) => {

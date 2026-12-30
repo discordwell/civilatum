@@ -53,6 +53,9 @@ style makes of them, as a film would (a lower and warmer sun, how much dust, how
 from `above.ts`: the world as it looks from above), `painted` and `hazy` (`shade.ts`). How a material answers the light is one line in `FEEL` (`surface.ts`). No ink; he alone has a thin line in a dark shade of his own colours, cream when the picture is as small as a tile.
 Four qualities (`pace.ts`), found by itself in the first two seconds; `&quality=0` to `3` holds one: 0 all of it, 1 no soft distance, leaves, motes or soft shadows, 2 fewer points, 3 no shade of corners and no glow either.
 
+**In two parts.** On Big Cheese's own page nobody waits for a place he cannot see yet. What the island is there before anything stands on it (`land`, `paint`, `roads`, `waters`, `light`) is in `places/<id>/bare.ts`, and may import only what that needs; all the rest is behind `index.ts` and comes
+after the first picture (`places/first.ts`, `Place.later`, `grown` in `land/build.ts`). So in `ring`, `plate`, `isle/`, `ride/` and the game do not import from inside another place what draws or steps something there: it would come back into the first part. A number or a type is fine, from a small file.
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.

@@ -1,6 +1,5 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
 import { PRESS } from '../world/isle/trashkeys'
@@ -13,48 +12,25 @@ import { clip, fetchClip, type Tape } from './clip'
 import { cheese } from './game'
 import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
+import { islandOf, restOf } from './island'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
 import './page.css'
 
 const TICK = 1000 / 60
-/** So long at once it builds the island: whoever waits for the first picture has no use for a page that answers meanwhile, and what moves until then needs none of it. */
-const SLICE = 40
 /** Milliseconds between two savings. */
 const SAVES = 2000
 
-/** Lets the browser draw, and what waits have its turn: a timer would wait four milliseconds each time. */
-const rest = (): Promise<void> => new Promise((go) => {
-  const { port1, port2 } = new MessageChannel()
-  port1.onmessage = () => go()
-  port2.postMessage(0)
-})
-async function built(level: number): Promise<World> {
-  const work = buildWorld(cheese.maps!(level))
-  for (;;) {
-    const until = performance.now() + SLICE
-    while (performance.now() < until) {
-      const slice = work.next()
-      if (slice.done) return slice.value
-    }
-    await rest()
-  }
-}
-
 // It begins before React does.
 const last = kept()
-let island: { level: number; w: Promise<World> } = { level: last?.level ?? 0, w: built(last?.level ?? 0) }
-const islandOf = (level: number): Promise<World> => {
-  const same = cheese.maps!(level).id === cheese.maps!(island.level).id
-  island = { level, w: same ? island.w : built(level) }
-  return island.w
-}
+void islandOf(last?.level ?? 0, !!last).catch(() => {})
 
 export function Cheese() {
-  const [on, setOn] = useState<{ w: World; level: number; s: State; run: number } | null>(null)
+  /** `next`: the same island with all of its places on it, which has just been built and is on its way to the graphics card. */
+  const [on, setOn] = useState<{ w: World; next?: World | null; level: number; s: State; run: number } | null>(null)
   const begin = useCallback((level: number, from: typeof last, hats: string[] = []): void => {
-    void islandOf(level).then((w) => setOn((was) => {
+    void islandOf(level, level > 0 || !!from).then((w) => setOn((was) => {
       const fresh = (old?: State): State => begun(w, level, old)
       const s = takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
@@ -62,6 +38,11 @@ export function Cheese() {
     }), failed)
   }, [])
   useEffect(() => begin(last?.level ?? 0, last), [begin])
+  const w = on?.w
+  useEffect(() => {
+    if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
+  }, [w])
+  const grown = useCallback(() => setOn((is) => (is?.next ? { ...is, w: is.next, next: null } : is)), [])
   const again = useMemo(() => () => {
     // The button on the top was down: the next round is another one, and he keeps what he has on his head.
     const won = on && rulesOf(on.s).won
@@ -74,18 +55,21 @@ export function Cheese() {
     if (!on || broke.current.length > 3) return sorry('It broke.', forget)
     setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })
   }
-  return on && <Breaks key={on.run} then={then}><Play w={on.w} s={on.s} level={on.level} again={again} /></Breaks>
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
-function Play({ w, s, level, again }: { w: World; s: State; level: number; again(): void }) {
+function Play({ w, next, grown, s, level, again }: { w: World; next?: World | null; grown(): void; s: State; level: number; again(): void }) {
   const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
+  // While he plays it becomes another one, and no key he holds may be let go for that.
+  const here = useRef(w)
+  here.current = w
   const press = useCallback((key: string): void => {
-    cheese.key!(rulesOf(s), key, s, w)
+    cheese.key!(rulesOf(s), key, s, here.current)
     clip()?.touched()
-  }, [s, w])
+  }, [s])
   // While he shows what has just happened, everything waits.
   const [tape, setTape] = useState<Tape | null>(null)
   const shows = useRef(false)
@@ -147,7 +131,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
-      <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
+      <WorldView world={w} next={next} grown={grown} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
@@ -162,6 +146,9 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
 }
 
 let boot = document.getElementById('boot')
+let seen = (): void => {}
+/** What waits until there is something to see. */
+const shown = new Promise<void>((go) => { seen = go })
 /** The first picture is there. */
 function first(): void {
   if (!boot) return
@@ -169,6 +156,7 @@ function first(): void {
   boot = null
   it.dataset.gone = ''
   performance.mark('cheese:first')
+  seen()
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
   window.setTimeout(() => it.remove(), 700)
 }

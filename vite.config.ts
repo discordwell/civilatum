@@ -98,6 +98,20 @@ function earsLater(game: Game | null): Plugin {
   }
 }
 
+/**
+ * And he does not wait for the places he cannot see yet, which are more than half of the game: the island's map there has only their ground (world/places/first.ts), and
+ * cheese/island.ts fetches the rest.
+ */
+function placesLater(game: Game | null): Plugin {
+  return {
+    name: 'cheese-places-later',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (game === 'cheese' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
+    },
+  }
+}
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -107,7 +121,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

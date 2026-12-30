@@ -1,8 +1,8 @@
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { rise } from '../../land/noise'
-import type { Place, Road, Site, Spot, State, V3 } from '../../types'
-import { land, paint } from './land'
+import type { Place, Site, Spot, State, V3 } from '../../types'
+import { bareRally } from './bare'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
 import { BEAM, buildGate, GATE } from './gate'
@@ -23,17 +23,7 @@ import { buildTray } from './tray'
 import { buildTrees } from './trees'
 import { buildYard } from './yard'
 import { motherStands } from './zebra'
-import { bankAt, GAP, LAP, stretch, trackAt, TUNNEL, UNDER, wideAt } from './line'
-
-const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
-/** A piece of the track for the builder: its line, and how wide it is and how far it leans at each point. */
-const piece = (id: string, s0: number, s1: number): Road => {
-  const points = stretch(s0, s1)
-  const at = points.map((_, i) => s0 + ((s1 < s0 ? s1 + LAP - s0 : s1 - s0) * i) / (points.length - 1))
-  return { id, wide: 13, paint: blue, steep: 14, points, wides: at.map(wideAt), banks: at.map((s) => (Math.atan(-bankAt(s)) * 180) / Math.PI) }
-}
-/** The road in two pieces: it passes under itself. Between them lie the giant cone and the gap (track.ts). */
-const roads: readonly Road[] = [piece('rally.after', GAP.to + 24, 480), piece('rally.home', 480, TUNNEL.mouth - 7)]
+import { GAP, LAP, stretch, trackAt, TUNNEL, UNDER } from './line'
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
 
@@ -62,8 +52,7 @@ export interface RallyIs {
 }
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
-  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads,
-  light: { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] },
+  ...bareRally,
   // For one lap the band is back, and at the end of it out of breath.
   hear: (s) => {
     const r = racersOf(s)?.race

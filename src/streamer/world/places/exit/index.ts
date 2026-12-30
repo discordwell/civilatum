@@ -3,13 +3,14 @@ import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import type { Place, Site, V3 } from '../../types'
+import { bareExit } from './bare'
 import { theBeach } from './beach'
 import { theWires } from './birds'
 import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
 import { theDevil } from './devil'
 import { theFamily } from './family'
 import { folk } from './folk'
-import { by, HIGH, land, paint, roads, YAW } from './ground'
+import { by, HIGH, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
 import { LINE } from './loop'
@@ -19,10 +20,7 @@ import { GLASSES } from './tower'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
-  id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
-  light: {
-    top: [0.34, 0.24, 0.54], low: [1, 0.54, 0.29], glow: [1.12, 0.94, 0.78], shade: [0.6, 0.44, 0.76], haze: [90, 300], clouds: 0.5,
-  },
+  ...bareExit,
   *build(site) {
     yield* desert(site)
     yield* home(site)

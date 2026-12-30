@@ -281,9 +281,9 @@ export function loose(gl: GL, w: World) {
         now.add(i)
         all.move(slot[i]!, small(standing(at, q), k))
       }
-      for (const { i, at, q } of s.loose) {
+      for (const { i, at, q, size = 1 } of s.loose) {
         lies.add(i)
-        put(i, at, q, room(eye, s, at, w.loose[i]!.kind.half))
+        put(i, at, q, size * room(eye, s, at, w.loose[i]!.kind.half))
       }
       w.loose.forEach(({ kind, at, q }, i) => {
         if (Math.abs(at[0] - eye[0]) > ROOM || Math.abs(at[2] - eye[2]) > ROOM || lies.has(i)) return

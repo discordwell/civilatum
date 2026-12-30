@@ -13,10 +13,13 @@ import type { Eye, Input, Spot, State, V3, World } from '../world/types'
 const lying = (shape: number): number => clamp((shape - 0.65) / 0.75)
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** Metres along the ring from the plate's crossing: where he is in the first picture, and where the title stands. The planks begin at 40. All of it has to be
- * in the first picture: upright, from farther away. */
+ * in the picture until one has read it: upright it is smaller, and farther away. */
 const from = (shape: number): number => mix(-22, 3, lying(shape)), stands = (shape: number): number => mix(21, 31, lying(shape))
+const large = (shape: number): number => mix(0.7, 1, lying(shape))
 /** Metres to the right of the road's middle: past his cheek one reads all of it. Upright it stands over his head. */
-const aside = (shape: number): number => mix(-0.4, 5.4, lying(shape))
+const aside = (shape: number): number => mix(0.3, 5.4, lying(shape))
+/** So far it stands out of the grass, where that comes up to it: else the last E is an F. */
+const OUT = 0.3
 const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
 const LOOKS = 0.95, LATE = 5.5, OVER = 1.15
@@ -49,11 +52,19 @@ export function start(w: World, shape: number): Spot {
 export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
   const { at, yaw } = spotAt(stands(shape), aside(shape))
-  const stand: Stand = { at: [at[0], w.solid.under(at[0], 30, at[2])?.y ?? 5, at[2]], look: yaw + Math.PI }
+  const y = w.solid.under(at[0], 30, at[2])?.y ?? 5
+  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape) }
+  // On the road it stands on the road, and beside it in the meadow, which is higher; and BIG on whichever of the two under it is.
+  const low = ROW.map(({ up }, k) => {
+    const [x, , z] = slot(flat, k).at
+    const rises = up ? 0 : (w.solid.under(x, 30, z)?.y ?? y) - y
+    return rises > 0.15 ? rises + OUT : 0
+  })
+  const stand: Stand = { ...flat, feet: ROW.map(({ up, across }, k) => (up ? Math.max(...low.filter((_, i) => !ROW[i]!.up && Math.abs(ROW[i]!.across - across) < 3)) : low[k]!)) }
   s.cast[TITLE] = { row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1], stand } satisfies Title
   for (const [k, i] of lettersOf(w).entries()) {
     const { at, q } = slot(stand, k)
-    place(s, i, at, q)
+    place(s, i, at, q, false, stand.size)
   }
   s.auto = true
   return { woke: 0 }
@@ -72,7 +83,7 @@ export function hands(s: State): Input | null {
   const [x, , z] = s.ride.at, d = alongIt(x, z), it = titleOf(s)?.stand?.at
   if (d > 96 || Math.abs(whereOn(x, z).side) > 8) return null
   const late = !!hit(s) || !it || d > alongIt(it[0], it[2]) - LATE
-  if (!late && s.tick > LOOKS * 60 && !s.act) s.act = { kind: 'look', tick: s.tick }
+  if (!late && s.tick > LOOKS * 60 && !s.act) s.act = { kind: 'look', tick: s.tick, what: 'hi' }
   if (late && s.act?.kind === 'look') s.act = null
   const to = along(d + 9)
   return steer(s, [to.x, 0, to.z], SPEED + 0.6)
@@ -82,8 +93,9 @@ const ease = (u: number): number => u * u * (3 - 2 * u)
 const blend = (a: Pose, b: Pose, u: number): Pose => Object.fromEntries((Object.keys(a) as (keyof Pose)[]).map((k) => [k, k === 'aside' ? a[k] + wrap(b[k] - a[k]) * u : mix(a[k], b[k], u)])) as unknown as Pose
 
 /** Near behind him and low: his face when he looks round, and what he should have looked at. */
-const TITLE_SHOT: Pose = { aside: 0.5, back: 6.4, up: 1.5, right: 2.6, high: 2.6, ahead: 4, wide: 0.84 }
-const UP_TITLE: Pose = { aside: 0.2, back: 8.6, up: 4.3, right: 1.1, high: 4, ahead: 4, wide: 1.12 }
+const TITLE_SHOT: Pose = { aside: 0.5, back: 6.4, up: 2.2, right: 2.6, high: 2.6, ahead: 4, wide: 0.84 }
+/** Upright he is on the right: on the left the stick shows what the thumb is to do. */
+const UP_TITLE: Pose = { aside: -0.2, back: 8.6, up: 4.3, right: -1.1, high: 4, ahead: 4, wide: 1.12 }
 /** Beside him, while the road sings: on his left, where the sun is behind us and the mountain behind him. */
 const SONG: Pose = { aside: -1.15, back: 9.5, up: 2.2, right: 0, high: 3.2, ahead: 2.6, wide: 0.84 }
 const UP_SONG: Pose = { aside: -1, back: 11, up: 3.6, right: 0.4, high: 3, ahead: 0.6, wide: 1 }

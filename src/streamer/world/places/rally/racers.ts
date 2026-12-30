@@ -6,7 +6,7 @@ import { clamp } from '../../land/noise'
 import type { Actor, Body, State, V3, World } from '../../types'
 import { outOfHisCar } from './protest'
 import { floorAt } from './giant'
-import { drawRacer, WHO, type Who } from './racerdraw'
+import { drawRacer, WHO, type Who, SIZES } from './racerdraw'
 import { kickerAt } from './track'
 import { bankAt, GAP, highAt, KICKER, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
 import { GRID, ZEBRA } from './marks'
@@ -49,10 +49,6 @@ export interface Racers {
 export const RACERS = 'rally.ducks'
 export const racersOf = (s: State): Racers | undefined => s.cast[RACERS] as Racers | undefined
 
-/** Half its length and its width, its height, and which side of the road it likes. */
-export const SIZES: Record<Who, readonly [long: number, wide: number, high: number, side: number]> = {
-  one: [1.7, 1, 1.2, -1.6], tub: [1.85, 1.05, 1.5, 1.4], shoe: [1.9, 0.95, 1.6, 2.4], trolley: [1.6, 0.9, 1.9, -2.6], cabinet: [1.15, 0.9, 2.4, 0.4],
-}
 const G = 16, DT = 1 / 60
 /** Metres a second on the road, in a hurry, and out of the tip. */
 const EASY = 10.2, HURRY = 21, SHOT = 22.5

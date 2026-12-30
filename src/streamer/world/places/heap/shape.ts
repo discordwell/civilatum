@@ -127,3 +127,8 @@ export const UP: readonly V3[] = [...smooth(WIDE.map((p): V3 => (p.length === 3 
 /** Where the ring stands on it, and which way one goes through. */
 const here = RAMP.findIndex((p) => p[2] > 8)
 export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
+
+/** Behind the left hole of the folder (folder.ts): a floor of paper, level with its lower edge, and the way to it from the foot. */
+export const SILL = 16.9
+export const tea: Road = { id: 'heap.tea', wide: 4.4, steep: 14, dish: 0, paint: { floor: 'paper', tint: [0.95, 0.93, 0.86] },
+  points: [[-71, 60], [-62, 9.4, 59], [-49, 12.6, 64], [-37, 15.6, 69.5], [-28, SILL, 74], [-22, SILL, 76]] }

@@ -37,6 +37,10 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   const [fresh, runs] = [(from?: State) => begun(w, 0, from), (t: State) => tick(w, t, {})]
   const on = takeUp(w, { level: 0, s: kept() }, fresh, runs)
   expect([on.tick, on.fall?.tick, on.found]).toEqual([s.tick, s.fall!.tick, ['duck']])
+  const paused = kept()
+  cheese.key!(rulesOf(paused), 'p', paused, w)
+  expect(rulesOf(paused).pause).not.toBeNull()
+  expect(rulesOf(takeUp(w, { level: 0, s: paused }, fresh, runs)).pause).toBeNull()
   const broken = kept()
   Object.assign(broken.ride, { at: null })
   const anew = takeUp(w, { level: 0, s: broken }, fresh, runs)
