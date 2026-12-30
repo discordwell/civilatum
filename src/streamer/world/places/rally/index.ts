@@ -1,8 +1,9 @@
+import { turned } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { young } from '../../isle/home/race'
 import { machine } from '../../isle/machine'
 import { rise } from '../../land/noise'
-import type { Place, Road, Site, Spot, State, V3 } from '../../types'
+import type { Place, Road, Site, Spot, State, V3, Weather } from '../../types'
 import { land, paint } from './land'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
@@ -19,6 +20,8 @@ import { buildRidge } from './ridge'
 import { frameOf, racers, racersOf } from './racers'
 import { buildStands } from './stands'
 import { tip } from './tip'
+import { SUN } from './giant'
+import { shadows } from './lantern'
 import { buildTrack, kickerAt } from './track'
 import { buildTray } from './tray'
 import { buildTrees } from './trees'
@@ -61,17 +64,20 @@ export interface RallyIs {
   /** Who drives on it besides him, for the tip of the giant cone to swell round them: where, and how big (1 is a car). */
   who?(s: State): readonly { at: V3; wide: number }[]
 }
+const LIGHT: Partial<Weather> = { top: [0.07, 0.36, 0.86], low: [0.78, 0.94, 1], glow: [1.3, 1.08, 0.8], shade: [0.46, 0.6, 0.96], sun: [SUN[0], SUN[1] / 0.46, SUN[2]], haze: [90, 480], clouds: 0.5, wet: 0.5 }
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
   id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads,
-  light: { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] },
+  // It is the morning of the race, and has been since. The night's rain is still on the road, and the sun has just come up behind the giant cone and shines through it (giant.ts `SUN`:
+  // the painter sets it lower than one says, draw/light.ts).
+  ...(!race && { timeless: true }), light: race ? { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] } : LIGHT,
   // For one lap the band is back, and at the end of it out of breath.
   hear: (s) => {
     const r = racersOf(s)?.race
     return r && (r.is === 'count' || r.is === 'on') ? { band: 'march', rush: rise(LAP - 200, LAP - 60, r.gone) } : null
   },
   *build(site) {
-    buildTrack(site, back)
+    buildTrack(site, back, !race)
     yield
     paintRoad(site)
     yield
@@ -93,6 +99,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? []), !race))
     if (race) return
     site.actor(racers)
+    site.actor(shadows((s) => [...(racersOf(s)?.all ?? []).map((r) => ({ who: r.who, f: frameOf(r) })), ...(s.fall ? [] : [{ who: 'mouse' as const, f: turned(s.ride.at, s.ride.yaw) }])]))
     site.actor(keeper)
     motherStands(site)
     young(site)

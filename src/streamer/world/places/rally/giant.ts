@@ -1,7 +1,7 @@
 import { add, cross, dice, dot, FLOATS, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { Distant } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
-import { mix, rise } from '../../land/noise'
+import { clamp, mix, rise } from '../../land/noise'
 import { highAt, trackAt, TUNNEL } from './line'
 
 // The tunnel was not made in time, so it is a traffic cone, 40 m long, on its side. The road goes in at its foot and comes out
@@ -64,15 +64,28 @@ function start(a: number, thick: number): number {
 const lean = (WIDE - THIN) / LONG
 const radial = (a: number) => add(mul(GIANT.y, Math.cos(a)), z, Math.sin(a))
 
+/** Towards the sun of this place, as one sees it: low over the sea in the south-east, behind the cone for whoever comes in. */
+export const SUN: V3 = unit([0.73, 0.32, 0.68])
+/** How the cone shines from outside, for it is a lantern (lantern.ts): bright and warm where the sun comes out through its wall, brighter where it falls on it, dark below the road in it. */
+function shines(along: number, a: number, white: boolean): RGB {
+  const n = unit(add(radial(a), x, lean)), to = dot(n, SUN), r = radiusAt(along)
+  const floor = -mix(up(WIDE, IN), up(THIN, OUT), along / LONG), under = rise(floor - 1.8, floor + 0.6, Math.cos(a) * r)
+  const through = Math.max(0, -to) ** 1.7, on = Math.max(0, to)
+  // The rings inside show through, a little darker.
+  const rib = along % 6 < 1.4 && along > 1 && !white ? 0.86 : 1
+  const hot = clamp(through * 1.15 + on * 0.8) * under, light = mix(0.3, 1.2, hot) * mix(0.5, 1, under) * rib * mix(0.92, 1.04, along / LONG)
+  return white ? [light, light * mix(0.62, 0.9, hot), light * mix(0.4, 0.68, hot)] : [light, light * mix(0.2, 0.46, hot), light * mix(0.05, 0.085, hot)]
+}
+
 /** A strip of the cone. Both halves use the same sampling at the joint. */
 function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1,
-  paint: (along: number, up: number) => RGB, stuff: number, around = 44, end = thick) {
+  paint: (along: number, up: number, angle: number) => RGB, stuff: number, around = 44, end = thick) {
   s.room(around * 6)
   for (let i = 0; i < around; i++) {
     const p = (i / around - 0.5) * Math.PI * 2, q = ((i + 1) / around - 0.5) * Math.PI * 2
     const at = (u: number, w: number) => {
       const n = unit(add(radial(w), x, lean + (thick - end) / (b - a)))
-      const c = paint((a + b) / 2, Math.cos(w))
+      const c = paint((a + b) / 2, Math.cos(w), w)
       const d = u === 0 ? start(w, thick) : u
       s.corner(...point(d, radiusAt(d) + (u === b ? end : thick), w), ...mul(n, side), c, stuff)
     }
@@ -86,19 +99,23 @@ function skin(s: Sink, a: number, b: number, thick: number, side: 1 | -1,
 }
 
 /** Its two white stripes, seen from outside: metres from its mouth. */
-const STRIPES = [[13, 20.5], [27, 33]] as const
+export const STRIPES = [[13, 20.5], [27, 33]] as const
 /** How thick it is. */
 export const RUBBER = 0.45
 
 /** The first 20 m of it, which never move; what follows is tip.ts. */
-export function giantOutside(s: Sink, end: number, around = 44): void {
-  const cuts = [0, 6.5, 13, 16.7, 20.5, 27, 33, LONG].filter((v) => v < end).concat(end)
+export function giantOutside(s: Sink, end: number, around = 44, lit = false): void {
+  const cuts = [0, ...(lit ? RIBS : []), 6.5, 13, 16.7, 20.5, 27, 33, LONG].filter((v) => v < end).concat(end).sort((p, q) => p - q)
   for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]]
     const white = STRIPES.some(([p, q]) => a >= p && b <= q)
-    skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss, around)
+    if (b - a < 0.01) continue
+    if (lit) skin(s, a, b, RUBBER, 1, (d, _, w) => shines(d, w, white), STUFF.glow, around)
+    else skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss, around)
   }
 }
+/** Where the rings inside begin and end. */
+const RIBS = [6, 12, 18, 24, 30, 36].flatMap((v) => [v, v + 1.4])
 
 /** Inside it is warm: the light comes through the rubber, most of all from above. */
 export function warm(along: number, high: number, ring: boolean): RGB {
@@ -175,10 +192,10 @@ function mould(s: Sink, from: number, to: number, around: number) {
   }
 }
 
-export function mouthpiece(s: Sink, end: number) {
+export function mouthpiece(s: Sink, end: number, lit: boolean) {
   const far = s instanceof Distant, n = far ? 44 : 80
   giantFoot(s, far ? 48 : 80)
-  giantOutside(s, end, n)
+  giantOutside(s, end, n, lit)
   giantInside(s, end, n)
   if (!far) mould(s, 0, end, n)
   // A prop takes coordinates relative to its foot.
@@ -186,7 +203,7 @@ export function mouthpiece(s: Sink, end: number) {
 }
 
 /** The flexible half in its resting shape. The sole overlap is a hand's width under the rigid mouth. */
-export function sleeve(s: Sink, from: number, far: boolean) {
+export function sleeve(s: Sink, from: number, far: boolean, lit: boolean) {
   const around = far ? 22 : 80, step = far ? 1.6 : 0.8
   const cuts = [from - 0.12, 27, 33, LONG]
   for (let d = from; d < LONG - 0.01; d += step) cuts.push(d)
@@ -195,7 +212,9 @@ export function sleeve(s: Sink, from: number, far: boolean) {
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1], b = cuts[i], mid = (a + b) / 2
     if (b - a < 0.01) continue
-    skin(s, a, b, RUBBER, 1, () => mid > 27 && mid < 33 ? CREAM : ORANGE, STUFF.gloss, around)
+    const white = mid > 27 && mid < 33
+    if (lit) skin(s, a, b, RUBBER, 1, (d, _, w) => shines(d, w, white), STUFF.glow, around)
+    else skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss, around)
     skin(s, a, b, 0, -1, (d, h) => warm(d, h, d % 6 < 1.4), STUFF.glow, around)
   }
   if (!far) mould(s, from, LONG, around)

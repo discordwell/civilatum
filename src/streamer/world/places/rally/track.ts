@@ -99,10 +99,11 @@ const kicker = (back: boolean): Actor<null> => ({
   },
 })
 
-export function buildTrack(site: Site, back: boolean): void {
+/** `lit`: the sun of this place shines through the cone (giant.ts `SUN`); a race has a light of its own. */
+export function buildTrack(site: Site, back: boolean, lit: boolean): void {
   site.actor(kicker(back))
   site.water({ id: 'rally.pond', y: POND.y, inside: (x, z) => inPond(x, z) < 1.02, box: [POND.x - POND.rx - 2, POND.z - POND.rz - 2, POND.x + POND.rx + 2, POND.z + POND.rz + 2] })
-  site.put({ id: 'rally.mouth', plain: 62, seen: 900, draw: s => mouthpiece(s, SOFT) },
+  site.put({ id: 'rally.mouth', plain: 62, seen: 900, draw: s => mouthpiece(s, SOFT, lit) },
     GIANT.o[0], GIANT.o[2], { y: GIANT.o[1], abs: true })
   site.draw((s) => {
     giantOutside(s, LONG)
