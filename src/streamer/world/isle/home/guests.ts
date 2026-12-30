@@ -77,10 +77,10 @@ const round = (v: number): number => Math.round(v * 1000) / 1000
 /** How each of them laughs. */
 const LAUGH: Partial<Record<Guest, readonly [kind: string, what: string]>> = { grandma: ['say', 'grandma: hee hee hee hee'], ox: ['moo', 'ox'], ducks: ['say', 'ducks: ha ha ha ha ha'], one: ['quack', 'one'], pigeon: ['pigeon', ''] }
 
-export interface Table { f: Frame; me: HomeMe; tick: number; night: boolean; far: number }
+export interface Table { f: Frame; me: HomeMe; tick: number; night: boolean }
 /** All of them, the bowl and all. */
-export function drawGuests(s: Sink, { f, me, tick, night, far }: Table): void {
-  const now = tick / 60, joy = joyOf(me, tick), says = talker(me, tick), plain = far > 48
+export function drawGuests(s: Sink, { f, me, tick, night }: Table): void {
+  const now = tick / 60, joy = joyOf(me, tick), says = talker(me, tick)
   const bowl = passes(me, tick)
   for (const g of me.there) {
     if (g === 'cake') continue
@@ -89,7 +89,7 @@ export function drawGuests(s: Sink, { f, me, tick, night, far }: Table): void {
     // He comes from outside, over the back of his own chair.
     const from = 1 - u, o = add(add(seat.o, seat.x, -5.5 * from), seat.y, 2.6 * 4 * u * from)
     const [look, up] = me.eyes[g] ?? [0, 0]
-    DRAWS[g](s, { ...seat, o }, { look, up, joy, now, talks: says === g ? 1 : 0, takes: bowl?.at === g ? bowl.near : 0, plain, night, me })
+    DRAWS[g](s, { ...seat, o }, { look, up, joy, now, talks: says === g ? 1 : 0, takes: bowl?.at === g ? bowl.near : 0, night, me })
   }
   if (bowl) stamp(s, bake('home bowl', drawBowl), turned(atIn(f, bowl.o), now * 0.7))
 }
@@ -114,7 +114,7 @@ function drawBowl(s: Sink): void {
   for (let i = 0; i < 8; i++) puff(s, turned([Math.cos(i * 2.4) * 0.05 * (i % 4), 0.15 + (i % 3) * 0.03, Math.sin(i * 2.4) * 0.05 * (i % 4)], 0), [0.055, 0.055, 0.055], red, 6, 1)
 }
 
-interface Mood { look: number; up: number; joy: number; now: number; talks: number; takes: number; plain: boolean; night: boolean; me: HomeMe }
+interface Mood { look: number; up: number; joy: number; now: number; talks: number; takes: number; night: boolean; me: HomeMe }
 const step = (v: number, by: number): number => Math.round(v / by)
 const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood) => void>> = {
   flamingo(s, f, { look, joy, now, takes }) {
@@ -167,10 +167,10 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
     const a = step(look, 0.4) * 0.4, pecks = now % 4.2 > 3.5 ? Math.abs(Math.sin(now * 15)) * 0.5 : takes * 0.3
     stamp(s, bake(`home pigeon ${joy > 0.3 ? 1 : 0}`, (k) => pigeon.pose(k, WORLD, { flap: joy > 0.3 ? 0.4 : 0 })), at(f, [0, HIGH.pigeon + joy * 0.12 * Math.abs(Math.sin(now * 13)), 0], a, 0, -pecks), 1.12)
   },
-  dummy(s, f, { joy, now, night, plain }) {
+  dummy(s, f, { joy, now, night, me }) {
     // His arms point both ways, as always: so he holds the lamps.
     const g = at(f, [-0.1, HIGH.dummy, 0], joy * 0.35 * Math.sin(now * 8), 0, 0.012 * Math.sin(now))
-    stamp(s, bake(`home dummy ${plain}`, (k) => dummy(k, WORLD, { far: +plain })), g, 0.94)
+    dummy(s, sized(g, 0.94), { live: { now, seed: 6, him: null, me } })
     for (const k of sides) {
       const o = atIn(g, [0, 1.42, k * 1.5]), swing = 0.1 * Math.sin(now * 1.9 + k) + joy * 0.3 * Math.sin(now * 8 + k)
       stamp(s, bake(`home lantern ${night}`, (b) => lantern(b, night)), turned(o, 0, 0, swing))

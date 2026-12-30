@@ -21,17 +21,11 @@ export function linesOf(w: World): readonly LineDef[] {
 
 export function line(site: Site, def: LineDef): void {
   defs.set(def.id, def)
-  let map: World | null = null
   const actor: Actor<LineMe> = {
     id: `line.${def.id}`, at: def.at, wakes: def.reach + 90, seen: def.reach + 170,
     begin: begun,
-    step(me, s, w) {
-      map = w
-      stepLine(def, me, s, w)
-    },
-    draw(me, sink, s, shot) {
-      if (map) drawLine(def, me, sink, s, map, shot)
-    },
+    step: (me, s, w) => stepLine(def, me, s, w),
+    draw: (me, sink, s, shot, w) => drawLine(def, me, sink, s, w, shot),
     ...(def.shines && { shines: (me: LineMe) => (me.done ? def.shines!() : []) }),
     where: () => def.at,
   }

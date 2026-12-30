@@ -35,6 +35,7 @@ export const yard: Place = {
 - **Whoever hears him squeak:** `heard(me, s, w)` is called within `hears` metres (25) of the nearest of its bodies, wherever that is by now. Without a body say `where(me, w)`, or it hears him only where it set out (`at`).
   Light over the ground, as headlights throw it: `shines(me, s)` (`places/exit/sleeper.ts`); with the game's own at most six at once.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
+- **Trees:** the eye goes round their crowns (`ride/crowns.ts` finds them by the name of the prop: `tree`, `poplar`), and the window over the mountain hangs before them.
 - **How small he is:** `smalls.mug`, `.coin`, `.pencil` ... (`things/small/`): 47 things everybody has held in a hand, at their true size (a metre is six centimetres), each a `Prop` that rests on its foot. All of them: `only=world-small`, `&thing=mug`, `&scene=plate`. On the plate a small one lies in the middle of a stud (x and z at .5), in high grass it
   needs `y: 0.1` to be seen. A few near the road beat many. `computerMouse` is there once on the whole island. How to make one more: `things/small/form.ts`.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
@@ -69,6 +70,8 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   When she gets off he stops for 2.5 s and the eye shows both of them (`HALT`, `isle/eyes.ts`): keep the ground round `to` level and in sight.
 - **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
 - **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
+  How one is made: `hat(id, height, weight, soft, plan, pose)` in `hats/millinery.ts`, a figure of the workshop (`cast/craft/README.md`) of its own stuff, its foot at y = 0 and the next one at `height`, both on the axis (`hats.test.ts`). `soft` is how much it gives when he lands, `plan.bends` between which heights
+  it leans with the one above it, `plan.yaw` which way its face looks: whoever rides sees it from behind and from his right. All of them in the cast room: `only=world-cast&cast=lid`.
 - **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. `isle/Arcade.tsx` plays the game itself over the whole picture (`State.inside`: the keys and Esc are that game's); the moment `machine` says which. The round is saved in the island's state and goes by its clock and keys (`isle/round.ts`).
 - **What is saved:** everything in `State`, and people are in the middle of a run when a new version comes. A field you add to what `begin` returns, of a game or an actor, is filled in from there (`saved.ts`); one inside a list, or one that `begin` leaves null, is not: read that with a `??`. What
   breaks all the same begins anew where he stood (`breaks.tsx`, `builds/worldGame.ts`).
@@ -79,7 +82,7 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **Does everybody get there?** `isle/lift.check.ts [who] [seed]`: somebody takes each passenger where he points. `isle/tour.check.ts [minutes] [seed]`: the autopilot's round, and where nothing happens for ten seconds.
 - **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`: it is never behind a wall, and a road somebody has built on is the last one it takes. `around(w, s, to)` (`isle/around.ts`) is a way on foot, a point every metre, round whatever stands or lies there now.
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
-- **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
+- **A crowd of viewers:** clothes pegs, `cast/figures/peg.ts` (`peg(sink, frame, { colour, hat, squash, suitcase, live })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
@@ -119,6 +122,11 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
 - **Somebody new** (`State.saves` under five, `gentle(s)`) is helped where he does not notice. What you measure with scripted hands begins like that: `s.saves = 99` for somebody who is not.
 - **`skid`, `danger`, `brink`, `deep`** say how hard he slips, how near he is to going over, how near he was, how deep he lay in the bend. Moments: `brink`, `carve`, `swoop`, `now`.
 - **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run.
+- **By his paws** (`ride/hang.ts`): off an edge or tipped over beside one with at least 3.1 m of nothing under it, he may hang from his cheese (`State.hang`, and `held` is `'hang'`: nobody else touches him, his hats and whoever rides along stay). It takes the
+  place of a fall, never of a safe landing (unless he brakes or steers away from the edge), and throws none of the run's dice. Only at edges with room for him, his cheese and the eye: `tried(w, ledge(w, [], at, 3.1))` says whether yours is one; a body of an actor that hardly moves is one too. A place that takes whoever goes over its edge asks `holdsOn(w, s)` first. Moments: `topples`, `hang`, `slip`, `haul`, `save` with `what` `hang`.
+- **How a fall ends** (`ride/splat.ts`): `Fall.hit` says from how high he came and what became of it: `puff`, `shape`, `flat`, `hole`, by the floor. Moments: `imprint`, `pancake`, `through`. From high up he lies on his back, and the eye (`ride/show.ts`) dives after him.
+- **Who is met on the way down**, and the gull that has seen it: `isle/meets/`. An actor on whom one can fall softly says where with `lap` (every `lift` of 1.2 m and more does).
+- `ride/hang.check.ts <who> <minutes> <seed> [list]`: somebody rides about; how often there was an edge, how often he hung there, what became of it.
 - **An eye made out of `own`** starts eight metres behind him and four up, with his foot at 0.82 of the picture: raise its `aim` by a metre and you cut off his cheese.
 - **After you change a number:** `ride/feel.check.ts` says what the hand and the eye get of it, `feel.check.ts hands 24` what three people make of it.
 - **"mouse" is still in use** (`isle/story/`): when the window comes `story.ts`, what the arrow does then `script.ts`, the words `words.ts`: a new passenger needs his name there. Only one arrow is about at a time: while `storyOf(s)?.show` it is
@@ -131,6 +139,20 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
   where he lives: whoever draws him himself asks it. Who has no goal (the stowaways) says in `again` where he stands in the next playtest.
 - **All that stands on the table** is one `Prop` for each state of it, made the first time and handed to the painter as a copy (`setOf`): so it costs nothing of our own time. Whoever moves there is stamped out of ready parts (`bake`).
 - **To try it:** `&kept={"beta":false,"brought":["grandma","ox6"],"day":{"now":0.84,"been":[]}}` begins with these home, at night; `world.goto('ring.table')`, and let go. `isle/home/home.check.ts ride 20|ways|cost`.
+## The first minutes (`isle/first/`, `isle/bits/`)
+
+- **A play with a fixed order** for somebody new: `BEATS` in `state.ts`. Whoever has a part in it asks `turnOf(s, 'window')` before he comes, and `waitsFor(s, 'window')` whether it is still to come; without a play it is everybody's turn. What he has found by himself counts (`had`).
+  One at a time has the stage (`cues`); whoever finds no good moment for 14 s lets the next one go first. On the ring road nobody comes where something of its own is next: `clearAhead(s, seconds)`, `toys.ts`; a new toy on the road belongs into its list.
+  Something new for the first minute gets a place in that list and not a clock of its own. `world.state().cast.first.had` says what he has had, and when.
+- **Whoever comes to him** when nothing has answered him for a while is one file in `first/comers/`: `can` (is there room here?), `begin`, `step` (false: it is over), `draw`. `feet.ts` and `comers/move.ts` have what one needs to come up beside him. On the page: `world.comes('kite')`, now.
+- **The arrow fetches him** (`comers/scruff.ts`, `State.held` is `scruff`): out of the sea, before it, and off the mountain after three throws, if he has not steered. Your place has water where one is meant to roll in without steering? Say so in `lostAt`.
+- **What counts as an answer** is `answers.ts`: any moment that is not the ride's own, near enough for its weight. A thing of yours that does something for him says so with `say(...)`, or he is taken for lonely.
+- **How lonely is it?** `isle/quiet.check.ts [minutes] [beginners] [map.svg]`: beginners wander about from the plate and from the page; what each had after how many seconds, how long nothing answered, and where (red). Five minutes with ten beginners take a minute.
+- **A small answer:** `bit(site, 'die', x, z)`, or a `heap` of a few with a story; what each does is one entry in `BITS` (`bits/kinds.ts`), `n` says how often it has been hit: the third time it does something else. They are loose things, so they fly and lie about by themselves. The plate's are in
+  `places/plate/desk.ts`, everybody else's in `bits/where.ts`.
+- **Painted onto the plate:** the studs belong to the floor's material. A shape in `STUFF.studs` a hair above it lies on the studs and between them: `patch`, `pen` and `tape` in `places/plate/floor.ts`. Whatever lies flat on the ground says `flat: true` to `site.draw`: then it is not drawn for a shadow.
+- **The link's first minute on the test page:** `?game=streamer&only=world&play=cheese`.
+
 ## What he carries (`isle/pocket/`, `hats/works/`)
 
 - **In the gap of the cheese** sticks one of six: spring, firework, balloon, pen, duck, brick; one file each (`Kind`, `kind.ts`: its rule and its shape, in the frame of the gap: the axle in the origin, y out of it). `gift(site, 'spring', x, z)`
@@ -160,6 +182,16 @@ A mouse moves the pointer: the end of 1.0, between the top of the climb and the 
 - **Everything grey, and the colours running back from a point:** `Look.tide` (`draw/light.ts`), and `Hour.over` for places whose light is always the same.
 - **To see it:** `&kept={"beta":false,"seen":["plate"],"brought":[],"top":true}` begins at the top, `world.run(600, 'bot')` plays it. `&level=1` is a round in which the pointer is his: hold E. In Node `isle/finale/finale.check.ts [skill | all] [seeds] [first seed] [v]`: how long each of three
   hands takes, how often he slides and is thrown off.
+## The road that is only there to be ridden (`places/runner/`)
+
+A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a till's belt up to its top. It leaves the ring where the singing road ends and is back before the gate of the old west; whoever only holds W is taken along, whoever steers or carries somebody stays on the ring.
+
+- **`line.ts` is all of its shape:** pieces and bends, how steep it is metre by metre (`STEEP`; two numbers for one point are an edge to fly from), the walls, `on(s)`, `point(s, u)`, `find(x, z)`. Rug, tyres, land, pencils, duck and eye all ask there: change it and they go along.
+- **The light stripes lie a turn of the cheese apart** (`BEAT`), and both lips on one. Whoever has kept his speed goes thunk right on the lip (`eased`).
+- **What helps him is in `rides.ts`, beside the ride's own rules:** a bank turns whoever is on it, its rim catches him (in the air too), whoever points far off is brought back and pays for it, the sea gives him back, Space let go where a hollow rises pushes him on. Round crests hold him (the ride's `stick`), so what shall throw him has to be an edge.
+- **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
+- **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
+- A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
@@ -189,6 +221,17 @@ A mouse moves the pointer: the end of 1.0, between the top of the climb and the 
   the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`. Those of `dots` fly apart into their dots.
 - **Over the picture,** in a game's `Over` (its `look` is how the picture under it was drawn: `face` where the streamer's face lies, `finish`): `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words; whoever is not in the picture is heard from its edge), both with `card={cardOf(seen, w, shot)}` (`signs/room.ts`) where the arrival card may be up, `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
+
+## "Clip that" (`film/`)
+
+`C` on `?game=streamer&only=world&play=bigCheese` shows the last forty seconds as a film, and saves it as an MP4. `film/index.ts` says in its first lines what whoever holds a run has to do.
+
+- **You do nothing for it, but one thing can break it:** nothing is filmed. Every five seconds the state is copied, and from there it is played again with the same keys and other eyes. So whatever a rule remembers has to be in the State. A `let` beside an actor, a `Math.random()`, a clock,
+  and the film shows something else than what happened. And what is drawn is often a copy of the State: whoever draws knows nothing but what `draw` is handed, the world too. `film/film.test.ts` plays Big Cheese and tells it again; `film/film.check.ts 90 coneRally,flipLot` does it with any game and says which field differs.
+- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words: a line in `lineOf` (`film/card.ts`).
+- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; ten things to make one of are in `film/scenes.ts`,
+  `film/scenes.check.ts` says which shots it takes and how quietly the eye moves.
+- `Look.fine`: as good as the painter can, however long it takes. `borrow(world)` (`view.tsx`) lends you the canvas of the view that is there.
 
 ## From the plate (`places/plate/`), for whoever needs it
 

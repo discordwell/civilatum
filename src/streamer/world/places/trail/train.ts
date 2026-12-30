@@ -138,7 +138,7 @@ const actor: Actor<TrainMe> = {
       [soon, me.halts, me.passes] = [0.02, 0, 0]
       // With somebody on the line on its roof it goes to where the oxen drink, and waits there (line.ts).
       const to = goesOn(s, me.on, me.v, (((baleOf(track) + 2 * LINK - me.d) % track.long) + track.long) % track.long, track.long)
-      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.09, 0.045), 1]
+      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.105, 0.06), 1]
     }
     me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : want, blocked ? 0.05 : soon)
     me.d = (me.d + me.v / 60 + track.long) % track.long
@@ -298,7 +298,7 @@ function driver(sink: Sink, f: Frame, me: TrainMe, s: State): void {
   const base = Math.atan2(-f.x[2], f.x[0])
   const yaw = awake ? (u < 1.5 ? hill : you) - base : 0
   const snore = Math.sin(t * 1.7)
-  peg(sink, at(seat, [0, awake && u < 0.4 ? 0.3 : 0, 0], wrap(yaw), awake ? 0 : 0.42 + snore * 0.05, awake ? 0 : -0.2), { colour: 6, hat: 'cowboy', lids: awake ? 0 : 1, squash: awake ? -0.06 : 0.05 + snore * 0.04 })
+  peg(sink, at(seat, [0, awake && u < 0.4 ? 0.3 : 0, 0], wrap(yaw), awake ? 0 : 0.42 + snore * 0.05, awake ? 0 : -0.2), { colour: 6, hat: 'cowboy', lids: awake ? 0 : 1, squash: awake ? -0.06 : 0.05 + snore * 0.04, live: awake ? lives(s, me) : undefined })
 }
 
 /** From the platform one looks over his shoulder down the track, to the side from which it comes; and on the roof until it has carried him clear

@@ -7,9 +7,13 @@ import { lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
 import { home } from '../../isle/home'
 import { shows } from '../../isle/home/opera'
+import { strewn } from '../../isle/bits/where'
+import { meets } from '../../isle/meets'
 import { sky } from '../../isle/sky'
 import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
+import { first } from '../../isle/first'
+import { sails } from '../../isle/first/gran'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
 import { finale } from '../../isle/finale'
@@ -35,8 +39,10 @@ export const ring: Place = {
   Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
+    site.actor(meets)
     site.actor(story)
     site.actor(lampLight)
+    site.actor(first)
     site.actor(cursor)
     site.actor(finale)
     gates(site)
@@ -55,9 +61,10 @@ export const ring: Place = {
     car(site)
     small(site)
     gifts(site)
+    strewn(site)
     ducks(site)
     scrollBar(site)
     prize(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows }))
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
   },
 }

@@ -47,13 +47,16 @@ export function pull(w: World, r: Wheel): number {
     const [ox, oz] = [a[0] + dx * u - r.at[0], a[2] + dz * u - r.at[2]]
     const off = Math.hypot(ox, oz)
     if (off > half) continue
+    // One that pulls nobody here is not there for him: he stays on the other.
+    const k = much?.(r.at[0], r.at[2]) ?? 1
+    if (!k) continue
     // The way it runs, as he goes; and a little towards its middle.
     let along = Math.atan2(-dz, dx)
     if (Math.cos(along - r.yaw) < 0) along += Math.PI
     const side = Math.sin(along) * ox + Math.cos(along) * oz
     const turn = wrap(along - Math.atan2(side, 9) - r.yaw)
     const cost = Math.abs(turn) * half + off - (main ? half : 0)
-    if (Math.abs(turn) < 0.8 && cost < best) [best, to] = [cost, turn * (much?.(r.at[0], r.at[2]) ?? 1)]
+    if (Math.abs(turn) < 0.8 && cost < best) [best, to] = [cost, turn * k]
   }
   return best === Infinity ? 0 : clamp(-to * 1.7, -0.62, 0.62) * clamp((r.v - 2) / 3)
 }

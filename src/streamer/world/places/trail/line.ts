@@ -28,7 +28,8 @@ export const line$ = (s: State): LineMe | undefined => lineOf(s, 'trail')
 /** The bales beside the track, at the end of the row of oxen; and the track where the last wagon stands beside them. */
 export const HAY = { x: -213, z: 112, top: 2.35, half: [1.75, 1.15, 2.6] as V3 }
 export const HALT_AT: V3 = [-217.4, 6.2, HAY.z]
-const RIDE = 11
+/** So fast it drives with him; and while he still has a roof to jump to. */
+const RIDE = 13.5, HOPS = 5
 /** What the train does for whoever is on the line: which wagon it offers him under the platform, and how fast it goes with him to the bales. Null when it is none of
  * its business. `gap`: metres until the last wagon stands beside them. */
 export function drives(s: State, on: number, v: number, gap: number, long: number): number | null {
@@ -36,7 +37,7 @@ export function drives(s: State, on: number, v: number, gap: number, long: numbe
   if (!playing(l)) return null
   // While he is in the air between two roofs it does not brake.
   if (on < 0) return l!.on > 0 && l!.on <= AT.last ? v : null
-  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(RIDE, 0.3 + Math.sqrt(5 * gap))
+  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(on < 2 ? HOPS : RIDE, 0.3 + Math.sqrt(6 * gap))
 }
 export const onLine = (s: State): boolean => playing(line$(s))
 export const justCame = (s: State): boolean => s.tick - (line$(s)?.came ?? -999) < 34
@@ -89,7 +90,7 @@ const BLANKET = { at: [HILL.x, 0, HILL.z + TRACK.rz + 7.6] as V3, r: 2.3, high: 
 function blanket(site: Site, y: number, to: V3): void {
   const o: V3 = [BLANKET.at[0], y, BLANKET.at[2]], { r, high } = BLANKET
   site.actor(spring({ id: 'trail.blanket', at: o, r, high, to, over: 3, face: -Math.PI / 2,
-    draw(s, dip, t, shot) {
+    draw(s, dip, t) {
       const f = turned(o, Math.PI / 4), n = 6
       const p = (i: number, k: number): V3 => {
         const [a, b] = [(i / n) * 2 - 1, (k / n) * 2 - 1]
@@ -101,11 +102,10 @@ function blanket(site: Site, y: number, to: V3): void {
         s.quad(p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), [0, 1, 0], c, STUFF.cloth)
         s.quad(p(i, k + 1), p(i + 1, k + 1), p(i + 1, k), p(i, k), [0, -1, 0], c, STUFF.cloth)
       }
-      const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2]) > 60
       for (let i = 0; i < 4; i++) {
         const a = Math.PI / 4 + (i * Math.PI) / 2, q = atIn(turned(o, 0), [Math.cos(a + Math.PI / 4) * (r * 1.4 + 0.42), 0, Math.sin(a + Math.PI / 4) * (r * 1.4 + 0.42)])
         const pull = Math.max(0, dip) * 0.12
-        peg(s, turned([q[0], q[1] + 0.05 * Math.abs(Math.sin(t * 2.4 + i * 1.7)), q[2]], Math.atan2(q[2] - o[2], o[0] - q[0])), { colour: i + 1, hat: HATS[(i * 2 + 1) % 8]!, squash: pull }, far)
+        peg(s, turned([q[0], q[1] + 0.05 * Math.abs(Math.sin(t * 2.4 + i * 1.7)), q[2]], Math.atan2(q[2] - o[2], o[0] - q[0])), { colour: i + 1, hat: HATS[(i * 2 + 1) % 8]!, squash: pull })
       }
     } }))
 }

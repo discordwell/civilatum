@@ -10,6 +10,7 @@ import { say } from '../../ride'
 import type { Actor, Body, Car, State } from '../../types'
 import { CHURCH, STOP } from './desert'
 import { drop } from './drop'
+import { awake } from './folk'
 import type { Trip } from './state'
 import { newStorm } from './storm'
 import { speak } from './talk'
@@ -174,9 +175,9 @@ export function packedFamily(s: Sink, body: Frame, talks: (who: string) => numbe
     return { o: g.o, x: [g.x[0] * k, g.x[1] * k, g.x[2] * k], y: [g.y[0] * k, g.y[1] * k, g.y[2] * k], z: [g.z[0] * k, g.z[1] * k, g.z[2] * k] }
   }
   const look = Math.sin(tick / 60) * 0.3
-  mom(s, lie(2.05, 1.35, 0.82, 1), { talk: talks('mom'), look })
-  kid(s, lie(2.85, -1.2, 0.86, -1), { talk: talks('kid'), look: -look, spin: tick / 60 })
-  grandma(s, lie(3.5, 1.3, 0.78, 1), { talk: talks('grandma'), look })
+  mom(s, lie(2.05, 1.35, 0.82, 1), { talk: talks('mom'), look, live: awake(tick, 'mom') })
+  kid(s, lie(2.85, -1.2, 0.86, -1), { talk: talks('kid'), look: -look, spin: tick / 60, live: awake(tick, 'kid') })
+  grandma(s, lie(3.5, 1.3, 0.78, 1), { talk: talks('grandma'), look, live: awake(tick, 'grandma') })
 }
 
 /** Three bands each time; after the second time it is a ball of tape with a radio in it. */
