@@ -175,6 +175,8 @@ void main(){
   if(K==Finger) ao=.78+.22*smoothstep(.1,.7,detail.y);
   if(K==Paw) ao=.77+.23*smoothstep(-.074,.03,Q.y);
   if(K==Hat||K==Badge||K==Nose||K==Tooth||K==Whisker||K==Cheese||K==Wax||K==Crumb) fuzz=0.;
+  // The inner side of the rind that is further off.
+  if(ghost>0.&&K==Wax&&D.z*sign(Q.z)<-.15) discard;
   if(ghost>0.&&K!=Wax&&K!=Cheese&&K!=Crumb){
     if(K==Nose) c=vec3(.07,.045,.055);
     if(K==Glass){

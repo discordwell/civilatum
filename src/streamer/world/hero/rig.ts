@@ -1,6 +1,6 @@
 import { add, atIn, cross, dot, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
-import { clamp } from '../../roll/math'
+import { clamp, ease, mix } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 import { ELBOW, elbow, shoulder } from './arms'
@@ -8,6 +8,7 @@ import { bone, bounds, type Model } from './bones'
 import { slowly, still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
+import { chance } from './faces'
 import { gripOf, relative, scale, size } from './frame'
 
 const sin = Math.sin, cos = Math.cos
@@ -22,23 +23,17 @@ function section(o: V3, axis: V3, across: V3): Frame {
   return { o, x, y, z: cross(x, y) }
 }
 
-/** The same number from 0 to 1 for the same n. */
-const roll = (n: number): number => {
-  const x = sin(n * 78.233 + 4.7) * 24634.6345
-  return x - Math.floor(x)
-}
-
 /** Shut at 1: once in every three seconds or so, never at the same distance, and now and then twice. */
 function blink(tick: number): number {
-  const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * roll(cell)) * 168
+  const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168
   const lid = (from: number) => clamp(1.35 - Math.abs(tick - from - 4) * 0.33)
-  return Math.max(lid(at), roll(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
+  return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
 }
 
 /** Which way his eyes go, as his head sees it: straight on, to a place, or to whoever looks at him; whoever stands before him he looks at anyhow. And they never quite rest: a small
  * jump now and then. */
 function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, viewer: V3 | undefined, glance: number): V3 {
-  const hop = Math.floor(tick / 41 + 2 * roll(Math.floor(tick / 170)))
+  const hop = Math.floor(tick / 41 + 2 * chance(Math.floor(tick / 170)))
   let to: V3 = [1, 0.02 + glance * 3.4, 0]
   const far = clamp(len(p.gaze) / 2)
   if (foot && far) to = mix3(to, unit(relative(head, atIn(foot, p.gaze))), far)
@@ -48,7 +43,7 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
   }
   // Behind his own head there is nothing to be seen (and no shortest way to it, draw/mien.ts).
   const [x, y, z] = unit(to)
-  return mul(unit([Math.max(x, 0.08), y + (roll(hop + 40) - 0.5) * 0.1, z + (roll(hop) - 0.5) * 0.16]), 6)
+  return mul(unit([Math.max(x, 0.08), y + (chance(hop + 40) - 0.5) * 0.1, z + (chance(hop) - 0.5) * 0.16]), 6)
 }
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
@@ -149,29 +144,24 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
   let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))
-  let a = -0.2 + p.lift * 0.7 + motion.tail
+  let a = slowly(m, s, 'tail up', -0.2 + p.lift * 0.7 + motion.tail, 0.16)
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  const yaw = slowly(m, s, 'tail', p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
-    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide, 0.13)
-  // Between him and whoever looks, on the side his face is turned to, it stays down: never across his face.
-  let bow = 1
+  // Turned right round it goes round with him.
+  let out = p.yaw * mix(0.35, 1, ease((Math.abs(p.yaw) - 0.9) / 0.8)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
   if (viewer) {
-    const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), n = Math.hypot(vx, vz) || 1
-    const across = (x: number, z: number) => (x * vz - z * vx) / n
-    const same = clamp(across(-cos(yaw), sin(yaw)) * Math.sign(across(hx, hz)) * 3 + 1.1) * clamp((-cos(yaw) * vx + sin(yaw) * vz) / n * 2 + 0.8)
-    // The cheese lifts it with its lean.
-    a = a + (Math.min(a, -0.3 - 0.5 * p.coil + Math.min(0, sin(yaw) * lean) * 1.3) - a) * same
-    bow = 1 - 0.9 * same
+    // Whoever looks at him from behind sees it on the side his face is not on: `line` is the way straight at the eye. On the other it came up before his nose, or between his legs.
+    const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), line = Math.atan2(vz, -vx)
+    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.36 * face
+    out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
   }
-  a = slowly(m, s, 'tail up', a, 0.16)
-  bow = slowly(m, s, 'tail bow', bow, 0.12)
+  const yaw = slowly(m, s, 'tail', out, 0.15, true)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {
     const t = i / 18
-    a += 0.024 + bow * p.curl * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
+    a += 0.024 + p.curl * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
     const dir = add(mul(back, cos(a)), WORLD.y, sin(a))
     bone(m, within(foot, section(q, dir, across)))
     q = add(q, dir, 0.117)

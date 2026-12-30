@@ -120,6 +120,8 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   Whoever stands before him he looks at by himself.
 - **No arm before his face.** `holds(p, u, eye, { left, right, tilt })` (`hero/arms.ts`) holds both arms out, meant over the road; `clears` takes whatever would lie before eyes, nose or mouth out of the way, for any pose on the cheese; `trails` lets his hands come a moment later. After you change a pose:
   `node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]` rides with four hands and counts, `LIST=1` says when. It has to say nought.
+- **Nobody snaps round:** `slowly(out, s, name, to, most)` (`hero/springs.ts`) is a number that goes no faster than that a tick; chest, neck and tail go through it, so an eye that passes behind him, a key or a landing never turns him in one picture. What is pressed together (`up`, `coil`) does not.
+- **When nothing happens** he hums, looks at clouds, sniffs (`hums`), after a fall he shakes it off (`recovers`), and alone he waits (`bored`), all in `hero/bored.ts`.
 - **His head stays level** (`hero/level.ts`): `turn`, `nod` and `cock` on the cheese are meant over the road, whatever chest and cheese do. It nods about his neck (`headOn`, `frame.ts`).
 - **His face is one function,** `moved` (`draw/mien.ts`): where a point of his skin is now. Skin, lips, tooth, tongue and whiskers go through it, so nothing comes apart. The mouth is a cut in the skin, and what is under it the jaw. A new number for it comes along with his first bone (`MIEN`, `hero/bones.ts`).
 - **What he hears:** any moment that is not the ride's own, within 22 m: his ears go up and his eyes go there.

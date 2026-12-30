@@ -11,11 +11,11 @@ import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise } from '../ride/body'
 import { SAID } from '../ride/moments'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
-import { clears, holds, trails } from './arms'
+import { clears, holds, seen, trails } from './arms'
 import { balances, LOW, saved } from './balance'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
-import { bored, type Planted } from './bored'
+import { bored, hums, recovers, type Planted } from './bored'
 import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
@@ -76,7 +76,7 @@ function hears(p: Pose, s: State, foot: Frame) {
 /** On it again after he has come down from high up: did anybody see that? To one side, to the other; and then he looks at you (ride/fall.ts). */
 function asks(p: Pose, s: State) {
   const t = age(s, 'up')
-  if (t > 44 || Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) > 320) return
+  if (t > 44) return
   toward(p, between(t, 1, 44, 6), { ...FACES.alarm, turn: 1.05 * Math.sin(t * 0.17), nod: 0.2, ears: 0.5, wide: 0.45, gaze: [2, 0.8, -4 * Math.sin(t * 0.17)] })
 }
 
@@ -94,8 +94,9 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   // Now and then only his eyes go to you, and back to the road.
   p.you = between((t + 1.7 * Math.sin(t * 0.13)) % 4.6, 2.2, 3, 0.07)
   p.arch = 0.4 * p.you
+  hums(p, t, eye, r.turn, clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
   const planted = v < 0.25 && !drive && !r.air ? bored(p, (poise(s).still ?? 0) / 60, eye) : null
-  if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, roll: -0.6, fore: 0.22, nod: 0.04, ears: -0.8, lift: 0.32 })
+  if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.4, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.12, roll: -0.42, fore: -0.16, nod: 0.02,
     hands: pair(0.5, 0.02, 0.86), ears: -0.4, lift: 0.4,
@@ -133,7 +134,10 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
       }
     }
     if (!s.fall) saved(p, s, r, eye)
-    if (!r.danger) asks(p, s)
+    if (!r.danger) {
+      if (Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) < 320) asks(p, s)
+      else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
+    }
     lands(p, s)
   }
   if (!r.air) hears(p, s, foot)
@@ -192,8 +196,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // First where they should be, then on their way there: neither lies before his face.
   const free = !s.act && !planted
   if (free) clears(p, his, shot.at)
+  const goal = p.hands
   trails(m, s, his, p, s.act ? 0 : 1 - (planted?.u ?? 0))
-  if (free) clears(p, his, shot.at)
+  if (free) clears(p, his, shot.at, goal)
+  seen(m, his, p)
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)
   if (!has('mouseGiant')) return lid

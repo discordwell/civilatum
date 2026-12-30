@@ -4,11 +4,19 @@ type Face = Pick<Pose, 'wide' | 'shut' | 'low' | 'brow' | 'arch' | 'wry' | 'mout
 const plain: Face = { wide: 0, shut: 0, low: 0, brow: 0, arch: 0, wry: 0, mouth: 0, smile: 0, pucker: 0, grit: 0, cheeks: 0 }
 const face = (f: Partial<Face>): Face => ({ ...plain, ...f })
 
+/** The same number from 0 to 1 for the same n: for whatever shall not always be the same. */
+export const chance = (n: number): number => {
+  const x = Math.sin(n * 78.233 + 4.7) * 24634.6345
+  return x - Math.floor(x)
+}
+
 /** What he feels, as one face each: all of it, so that one goes over into the other. `smile` is on top of the one he has by himself (rig.ts). */
 export const FACES = {
   calm: face({ shut: 0.06, low: 0.18, smile: 0.12 }),
   /** Busy with keeping the thing under him: lips pushed out, brows down. */
-  works: face({ shut: 0.12, low: 0.28, brow: -0.5, smile: -0.5, pucker: 0.32, wry: 0.25 }),
+  works: face({ shut: 0.14, low: 0.4, brow: -0.85, smile: -0.8, pucker: 0.5, wry: 0.45 }),
+  /** That went wrong, and somebody has seen it. */
+  sheepish: face({ low: 0.35, brow: 0.8, arch: 0.35, smile: 0.1, wry: 0.6, cheeks: 0.15 }),
   proud: face({ shut: 0.4, low: 0.42, arch: 0.35, brow: -0.15, smile: 0.32 }),
   alarm: face({ wide: 0.72, brow: 0.55, arch: 0.6, mouth: 0.2, smile: -0.1, pucker: 0.35 }),
   scream: face({ wide: 1, brow: 0.95, arch: 1, mouth: 1, smile: 0.12 }),

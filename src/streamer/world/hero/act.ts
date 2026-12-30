@@ -233,7 +233,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         hands: pair(1.14, -0.47, 0.65), feet: pair(0.54, 0.19, 0.44), toes: [1.25, 1.25], cheeks: 1 }
     case 'paw': return { ...free, ...FACES.unsure, roll: -0.17, turn: -0.24, nod: -0.29,
       hands: [[0.43, -0.18, -0.52], [1.11, 0.46 - 0.21 * ease(t / 0.56), 0.41]], ears: 0.54, wag: 0.08 }
-    case 'bite': return { ...free, ...face, yaw: eye, turn: 0, hands: pair(0.21, -0.18, 0.85), ...FACES.scream, ears: 1 }
+    case 'bite': return { ...free, ...face, yaw: eye, turn: 0, hands: pair(0.21, -0.18, 0.85), ...FACES.alarm, wide: 1, mouth: 0, pucker: 0, ears: 1 }
     case 'push': return { ...free, ...FACES.strain, roll: -0.67, nod: 0.4, hands: pair(0.81, 0.96, 0.65), shut: 0.6, cheeks: 1,
       feet: [[-0.68 + 0.35 * wave, 0.11, -0.33], [-0.68 - 0.35 * wave, 0.11, 0.33]], lift: 0.47, ears: -1 }
     case 'buttons': return { ...free, up: 0.64, yaw: 0.12 * wave, nod: 0.67, hands: pair(0.64, 0.57, 0.69),

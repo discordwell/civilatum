@@ -71,7 +71,7 @@ export function lands(p: Pose, s: State) {
   const hit = last && last.what === undefined && s.ride.kind === 'wheel' && !s.ride.air ? (0.5 + 0.5 * last.power) * (1 - ease(since / 11)) : 0
   const flat = clamp(Math.max(squash, hit))
   if (flat > 0) {
-    toward(p, flat, { coil: 0.95, up: 0.42, roll: -0.24, ears: -0.7, hands: pair(0.12, -0.02, 1.02), splay: 0.8 })
+    toward(p, flat, { coil: 0.72, up: 0.38, roll: -0.24, ears: -0.7, hands: pair(0.16, -0.2, 0.98), splay: 0.8, feet: pair(0.03, 0.075, 0.34), toes: [0, 0] })
     toward(p, ease(hit * 2 - 0.3), { ...FACES.ouch, nod: -0.08 })
   } else p.up -= squash * 0.42
   if (!last || since > 21) return

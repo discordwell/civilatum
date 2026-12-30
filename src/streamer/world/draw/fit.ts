@@ -189,7 +189,7 @@ void main(){
     if(nearest!=0&&far>his_) q*=0.;
     if(K==Mouth||K==Tongue||K==Tape||K==Hem&&b==0||K==Whisker) q*=0.;
     vec3 to=normalize(relative(pose[0],eye));
-    if(K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.12) q*=0.;
+    if((K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.3)||(K==Lid&&dot(to,normalize(vec3(.807,0.,.59*sign(data.x))))<.3)) q*=0.;
     if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
   }
   Q=q; D=n;
