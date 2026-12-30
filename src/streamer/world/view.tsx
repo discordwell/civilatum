@@ -71,7 +71,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
@@ -90,12 +90,14 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   drawn?: (canvas: HTMLCanvasElement) => void
   /** Nothing moves but when a script says so. */
   still?: boolean
+  /** Nothing else is on the page that wants to move until the first picture is there: all of the time goes into that. */
+  hurry?: boolean
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, more, him, sound, talking, hear, drawn, still })
-  now.current = { frame, eye, look, more, him, sound, talking, hear, drawn, still }
+  const now = useRef({ frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry })
+  now.current = { frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const throws = useThrows()
   useEffect(() => {
@@ -161,7 +163,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
-      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style)
+      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style, !!look.inset)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })
@@ -172,7 +174,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         id = requestAnimationFrame(loop)
         return
       }
-      const until = performance.now() + 10
+      const until = performance.now() + (now.current.hurry ? 70 : 10)
       while (warming && performance.now() < until) if (warming.next().done) warming = null
       if (warming) {
         id = requestAnimationFrame(loop)

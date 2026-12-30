@@ -1,4 +1,4 @@
-import { ball, FLOATS, Sink, WORLD } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, WORLD } from '../../deadwatch/ending/mesh'
 import { puff } from '../../roll/props/kit'
 import type { Frame, RGB, V3 } from '../types'
 
@@ -44,10 +44,8 @@ function template(n: number, rows: number) {
   }
 }
 
-const big = template(14, 7), mid = template(10, 5), paw = template(8, 4), glint = template(6, 3)
-const brim = template(18, 4)
-export function small(m: Sink, f: Frame, r: V3, c: RGB, stuff = 0, n = 14, from = 0, to = 1) {
-  if (to < 1) return ball(m, f, r, c, stuff, n === 30 ? 18 : 12, from, to)
-  const put = n >= 20 ? (r[1] < 0.08 ? brim : big) : n >= 16 ? mid : n >= 12 ? paw : glint
+const tear = template(18, 12), glint = template(8, 5)
+export function small(m: Sink, f: Frame, r: V3, c: RGB, stuff: number, n: number) {
+  const put = n > 8 ? tear : glint
   put(m, f, r, c, stuff)
 }

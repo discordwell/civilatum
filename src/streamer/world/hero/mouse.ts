@@ -1,20 +1,19 @@
-import { add, along, atIn, hex, mix3, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
-import { ears, face, fur, lidOf, local, pink, shell } from '../../roll/head'
-import { bodyOf, headOf, limbs, torso } from '../../roll/mouse'
+import { bounds } from './bones'
+import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
+import { lidOf, local, pink } from '../../roll/head'
+import { bodyOf, headOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
 import type { Frame, Shot, State, V3 } from '../types'
 import { bird } from './bird'
-import { small } from './round'
+import { follow } from './springs'
+import { dressed, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
 import { bearing, relative, scale, size } from './frame'
 
-const helmet = shell(0, small)
-
-// The tail grows out of his rump, but the last two thirds swing independently of his shoulders.
-// Push the arc sideways, so one can still see the hook from dead astern. The Cone Rally podium shows it by itself, thicker.
+// When he's a golden cone, or just a tail on the Cone Rally podium, there's no body to attach the cord to.
 export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: number, thick = size) {
   const root = atIn(body, [-0.34, -0.1, 0])
   const points = [root]
@@ -31,16 +30,13 @@ export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, s
 }
 
 const work = new Sink()
-const hot = hex(0xff342a)
-const wetGold = hex(0xffbb0e)
-const painted: typeof small = (m, f, r, c, stuff, ...args) =>
-  small(m, f, r, c === pink ? wetGold : c, c === pink ? 1 : stuff, ...args)
-
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void) {
   // In a fall and on foot he is one too, and lies as he would lie.
-  if (s.gear?.flamingo) return bird(out, local(sole, [0, 0, 0], 0, 0, p.roll), { turn: p.yaw * 0.6 + p.turn, nod: -0.3 * p.nod, wobble: 0 })
+  if (s.gear?.flamingo) return bird(out, local(sole, [0, 0, 0], 0, 0, p.roll), {
+    turn: p.yaw * 0.6 + p.turn, nod: -0.3 * p.nod, wobble: 0,
+  })
   const fx = act(s, sole, shot, p)
   const base = fx.deep ? local(sole, [0, -fx.deep, 0]) : sole
   if (headgear(s) === 'golden') {
@@ -52,21 +48,21 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
   const m = fx.flat || fx.tip || fx.ears ? work : out
   if (m === work) m.clear()
-  const foot = scale(m === work ? WORLD : base, size)
+  // The cheese is his stage. Give the hero room to act there while cars and on-foot scenes keep their fit.
+  const heroSize = s.ride.kind === 'wheel' && !s.foot && !s.fall ? size * 1.25 : size
+  const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
-  const lid = lidOf(head, p)
+  const motion = follow(out, s, sole, p)
+  const lid = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   if (fx.ears) {
-    ears(out, within(base, head), p, s.tick, false, small, 1)
+    portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s)
+    bounds(out, within(base, head), 0.62, 0.94, 1.24)
     if (fx.ears >= 1) return within(base, lid)
   }
-  torso(m, body, p, small)
-  const colour = fx.red ? mix3(fur, hot, fx.red) : fur
-  const tint: typeof small = (m, f, r, c, ...args) => small(m, f, r, c === fur ? colour : c, ...args)
-  face(m, head, p, s.tick, false, s.input.squeak ? 1 : 0, fx.red ? tint : small, 1, 0, !fx.ears)
   if (fx.tear) drop(m, local(head, [0.53 - 0.15 * fx.drop, -0.16 - 0.41 * fx.drop, 0.466], -0.61), fx.tear * 1.13)
-  if (fx.bite) frames.mouth = cave(m, head, fx.bite)
-  let top = gear(m, s, head, lid, helmet, body, p, fx.breath, fx.full)
+  if (fx.bite) frames.mouth = cave(head, fx.bite)
+  let top = gear(m, s, head, lid, body, p, fx.breath, fx.full)
   if (fx.tip && !s.foot && !s.fall && s.ride.kind === 'car' && s.ride.model !== 'wagon') {
     // The driver stretches in the tunnel. His two points of contact with the rim stay put.
     for (const i of [0, 1]) {
@@ -74,8 +70,8 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
       p.hands[i] = relative(body, [x / stretch[0], y / stretch[1], z / stretch[2]])
     }
   }
-  limbs(m, foot, body, p, s.gear?.goldPaws ? painted : small, size, 1.16)
-  tail(m, foot, body, p, s.tick, tailSide)
+  portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite)
+  dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign)
   if (fx.sign) {
     frames.sign = signFrame(m, body, p, fx.sign)
     frames.what = fx.what
@@ -91,7 +87,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     if (frames.mouth) frames.mouth = here(frames.mouth)
     if (frames.sign) frames.sign = here(frames.sign)
   }
-  reins?.(bodyOf(scale(base, size), p))
+  reins?.(bodyOf(scale(base, heroSize), p))
   return top
 }
 

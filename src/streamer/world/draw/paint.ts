@@ -16,6 +16,9 @@ import { grows, middle } from './tufts'
 
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
+/** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
+export const DEFAULT_EDGE = 0
+const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
 
 /** What it cost to draw the last picture: our own time in it, and how far the painter has had to go down with its quality. */
 export interface Cost extends Counted {
@@ -140,6 +143,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (hero > 0) {
       begin(set.live)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
+      k.skin.show(set.skin, begin, false, view, height, cost)
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others.
@@ -186,8 +190,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.enable(gl.STENCIL_TEST)
       gl.stencilFunc(gl.ALWAYS, 1, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
-      he(k, set, begin, s, hero, corners, 0)
-      if (!old) he(k, set, begin, s, hero, corners, GHOST)
+      he(k, set, begin, s, view, height, hero, corners, 0)
+      if (!old) he(k, set, begin, s, view, height, hero, corners, GHOST)
       gl.disable(gl.STENCIL_TEST)
     }
     if (set.motes && fine > 1) {
@@ -201,7 +205,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** He, in the world like everything else; and with `ghost` what one sees of him through the things that hide him, each point once. */
-  function he(k: Kit, set: Programs, begin: (p: Pass) => void, s: State, hero: number, corners: number, ghost: number) {
+  function he(k: Kit, set: Programs, begin: (p: Pass) => void, s: State, view: View, height: number, hero: number, corners: number, ghost: number) {
     begin(set.him)
     gl.uniformMatrix4fv(set.him.at('held'), false, heldBy(s))
     gl.uniform1f(set.him.at('ghost'), ghost)
@@ -219,6 +223,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.draw(hero, corners)
     cost.triangles += (corners - hero) / 3
     cost.calls++
+    k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
     if (!ghost) return
     gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
@@ -242,7 +247,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform2f(film.at('size'), width, height)
     gl.uniform1f(film.at('near'), NEAR)
     gl.uniform3f(film.at('lens'), ...at)
-    gl.uniform4f(film.at('has'), ...has, 0)
+    gl.uniform4f(film.at('has'), ...has, EDGE)
     gl.uniform3f(film.at('him'), ...him)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -269,6 +274,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
     k.live.fill(live, hero)
+    k.skin.fill(live, hero)
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     const [x, z] = middle(eye.at, view.ahead)

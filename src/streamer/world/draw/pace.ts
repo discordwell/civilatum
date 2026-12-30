@@ -2,6 +2,8 @@
 // has to; after that it does so only when it has been too long for a while, and back up again if that did not help, because then it is not the picture that is slow. What it
 // found it remembers for some days, so that the next time begins with it.
 
+import { wishes } from '../wishes'
+
 /** Samples for smooth edges, points of the picture for each of the canvas's, and how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts). */
 const STEPS = [{ samples: 4, scale: 1, fine: 2 }, { samples: 2, scale: 1, fine: 1 }, { samples: 2, scale: 0.8, fine: 1 }, { samples: 0, scale: 0.66, fine: 0 }] as const
 const LAST = STEPS.length - 1
@@ -11,6 +13,8 @@ export const BEST = STEPS[0]
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */
 const FIRST = { skip: 6, many: 12, until: 2400 }
+/** Whoever takes longer than this for a picture has slept, or is far too slow: once it is sleep, so many times in a row it is not. The first pictures, while things still load, do not count. */
+const LONG = { ms: 160, row: 2, skip: 4 }
 const KEPT = 'streamer/picture', DAYS = 5
 
 function remembered(): number {
@@ -26,19 +30,33 @@ function remember(level: number) {
 export function easing() {
   // &quality=0 to 3 holds it there, for whoever measures.
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0
+  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0
   let gaps: number[] = []
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
     /** Called for each picture, with the time. */
     now(time: number) {
+      if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
       const gap = time - last
       last = time
       if (held) return STEPS[level]!
-      // A tab that slept, a page that is driven by a script.
-      if (gap > 160 || '__play' in window) gaps = []
-      else if (++seen > FIRST.skip) gaps.push(gap)
+      // A page that is driven by a script is not looked at.
+      if ('__play' in window) return STEPS[level]!
+      if (gap > LONG.ms) {
+        gaps = []
+        if (++pictures > LONG.skip && ++row >= LONG.row && level < LAST && document.visibilityState === 'visible') {
+          // No tab sleeps twice in a row. Down as far as it goes; if that does not help it comes back up like from any other step.
+          before = gap
+          from = level
+          level = LAST
+          row = 0
+        }
+        return STEPS[level]!
+      }
+      row = 0
+      pictures++
+      if (++seen > FIRST.skip) gaps.push(gap)
       began ||= time
       if (time - began < FIRST.until) {
         if (gaps.length >= FIRST.many) {

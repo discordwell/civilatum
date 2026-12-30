@@ -1,8 +1,10 @@
-import { atIn, cross, dot, len, mul, Sink, sub, turned, unit, WORLD } from '../../deadwatch/ending/mesh'
+import { atIn, cross, dot, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import type { Frame, Shot, Tumbler, V3 } from '../types'
 
 export const size = 0.65
 export const zero = WORLD.o
+/** The wrists turn with the column, even when he looks over his shoulder. */
+export const rimOf = (turn: number) => within(turned(zero, 0, 0, -Math.PI / 2 - 0.51), turned(zero, turn * 0.94))
 export const scale = (f: Frame, k: number): Frame =>
   ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
 
