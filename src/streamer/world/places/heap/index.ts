@@ -71,20 +71,21 @@ export const heap: Place = {
       part(site)
       yield
     }
-    const stands = life(site)
+    // Whoever is alive has to be seen: the birds say when it will blow.
+    const alive = life(site), stands = [...alive]
     yield
     stands.push(...sheets(site))
     stands.push(...lying())
     mat(site)
     yield
     yield* strata(site, stands)
-    yield* rubble(site)
+    yield* rubble(site, alive)
     giants(site)
     lamps(site)
     desk(site)
     stands.push(...screens(site))
     yield
-    pages(site, stands)
+    pages(site, stands, alive)
     yield
     yield* basket(site)
     ramp(site)

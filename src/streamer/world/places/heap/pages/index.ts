@@ -44,9 +44,11 @@ function frameOf(p: Page, him: V3, open: number): Frame {
 
 /** Row, metres from the middle of the road at which it begins, and metres between two of them. */
 const ROWS = [[0, 5.5, 3.6], [1, 9.6, 3.6], [2, 13.8, 4], [3, 6.8, 5.4]] as const
-/** Along the road, on the mountain's side of it and now and then on the other, where there is room; and all over the slopes. */
-function lay(site: Site, taken: readonly (readonly [number, number, number])[]): Page[] {
-  const pages: Page[] = [], free = (x: number, z: number, r: number, apart: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > q * 0.42 + r) && pages.every(({ at }) => Math.hypot(at[0] - x, at[2] - z) > apart)
+type Room = readonly (readonly [x: number, z: number, room: number])[]
+/** Along the road, on the mountain's side of it and now and then on the other, where there is room; and all over the slopes. `taken`: by something large, it may lean against it; `alive`: by somebody
+ * who has to be seen. */
+function lay(site: Site, taken: Room, alive: Room): Page[] {
+  const pages: Page[] = [], free = (x: number, z: number, r: number, apart: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > q * 0.42 + r) && alive.every(([a, c, q]) => Math.hypot(a - x, c - z) > q + 1.6) && pages.every(({ at }) => Math.hypot(at[0] - x, at[2] - z) > apart)
   // Three rows, one above the other as in a theatre, and a loose one on the side where there is nothing: wherever there is a gap between the large things.
   for (const [row, first, apart] of ROWS) for (let d = 34; d < 262; d += 1.3) for (const more of [0, 0.7, 1.4, 2.1, 2.8, 3.5]) {
     const right = row === 3, [x, , z] = beside(d, right ? first + more : -first - more), y = site.land(x, z), road = beside(d)
@@ -86,8 +88,8 @@ function lay(site: Site, taken: readonly (readonly [number, number, number])[]):
 const twelve = (f: Frame, k: number): number[] => [...f.o, ...mul(f.x, k), ...mul(f.y, k), ...mul(f.z, k)]
 const lies: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
 
-export function pages(site: Site, taken: readonly (readonly [number, number, number])[]): void {
-  const all = lay(site, taken)
+export function pages(site: Site, taken: Room, alive: Room): void {
+  const all = lay(site, taken, alive)
   // Those that look alike are copies of one: four balls, four empty sheets, and each drawing once.
   const seen = 210, balls = [0, 1, 2, 3].map((n): Prop => ({ id: `heap.page.ball.${n}`, draw: (s) => leaf(s, lies, n, 0), seen }))
   const sheets = new Map<string, Prop>(), sheetOf = ({ what, seed }: Page): Prop => {

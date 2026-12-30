@@ -78,7 +78,8 @@ const SORTS: readonly Sort[] = [
 /** Squares of so many metres, for the question who lies next to it. */
 const CELL = 8
 
-export function* rubble(site: Site): Generator<void, void, void> {
+/** `alive`: whoever stands there and has to be seen: x, z and how much room he takes. */
+export function* rubble(site: Site, alive: readonly (readonly [number, number, number])[]): Generator<void, void, void> {
   const grid = new Map<number, [x: number, z: number, r: number][]>()
   const cell = (x: number, z: number): number => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)
   for (const { seed, tries, size, apart, lifts, uneven, sunk, high, of, near, pit, court, out: [from, to] = [TERRACE.r, FOOT.r] } of SORTS) {
@@ -97,6 +98,7 @@ export function* rubble(site: Site): Generator<void, void, void> {
       if ((!court && among(FULL, b, y)) || (high > 0.5 && among(LOW, b, y))) continue
       // Where the road has slid away there is none to keep off: planks and canvases go over it.
       if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
+      if (alive.some(([a, c, q]) => Math.hypot(a - x, c - z) < q * 0.75 + room)) continue
       let free = true
       for (let u = -1; free && u < 2; u++) for (let v = -1; free && v < 2; v++) for (const [p, q, o] of grid.get(cell(x + u * CELL, z + v * CELL)) ?? []) if (Math.hypot(p - x, q - z) < (o + room) * 0.5 * apart) { free = false; break }
       if (!free) continue
