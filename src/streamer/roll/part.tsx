@@ -3,7 +3,6 @@
 //   &title=1 begins at the title. P is the pause, B reports the one bug that B is the way out of.
 //   &still=1 stands until a script asks: climb.run(ticks, 'wd' or 'bot'), climb.goto(104), climb.state().
 import { useEffect, useRef, useState } from 'react'
-import { OldBuild } from '../builds/OldBuild'
 import { bot } from './bot'
 import { WORKING } from './bugs'
 import { STARTS } from './course'
@@ -14,6 +13,7 @@ import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { live, switchSound } from './sound'
 import { titled } from './title'
 import type { Bug, CourseId, Input, SectionId } from './types'
+import type { Lever } from '../world/view'
 import { RollView } from './view'
 import './part.css'
 
@@ -55,6 +55,7 @@ export default function RollPart() {
   const [ear] = useState(() => live())
   const keys = useRef(new Set<string>())
   const time = useRef(0)
+  const lever = useRef<Lever | null>(null)
   const run = useRef(s)
   run.current = s
 
@@ -113,6 +114,8 @@ export default function RollPart() {
       },
       goto(x: number) { setRun((run.current = startAt(setup, x))) },
       state: () => run.current,
+      ready: () => !!lever.current?.cost().triangles,
+      cost: () => lever.current?.cost(),
     }
     Object.assign(window, { climb: door })
     return () => {
@@ -146,7 +149,7 @@ export default function RollPart() {
   }
 
   return <main className="roll">
-    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} old={<OldBuild seed={setup.seed} keys />} /></div>
+    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} lever={lever} /></div>
     <KeyHints s={s} on={!auto && !menu} />
     {top && !auto && <p className="roll-top">
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}

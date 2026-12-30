@@ -53,8 +53,6 @@ export const GATE = 'heap.gate'
 export const gateOf = (s: State): Gate | undefined => s.cast[GATE] as Gate | undefined
 /** The climb he is in, if he is in it. */
 export const climbOf = (s: State): Climb | null => gateOf(s)?.climb ?? null
-/** The climb fills the picture: from the dark of one iris to the dark of the next. */
-export const covers = (s: State): boolean => climbOf(s) !== null
 /** The bugs one sees in the climb now, for whoever plays this map (Game.showing); and the hands of its bot. */
 export const climbShows = (s: State): readonly string[] => {
   const c = climbOf(s)
@@ -90,6 +88,15 @@ function stand(s: State, c: Climb): void {
   s.ride.at = [x, CLIMB + y, z]
   s.ride.yaw = course.shape.bearing(c.x)
   s.ride.v = c.speed
+}
+
+/** He is in the climb, wherever somebody else has got to with it: for the page that shows it alone (roll/view.tsx). */
+export function climbing(s: State, c: Climb): void {
+  const me = (s.cast[GATE] ??= begin()) as Gate
+  me.climb = c
+  s.held = GATE
+  s.tick = c.tick
+  stand(s, c)
 }
 
 /** How long the climb is, in its metres. */

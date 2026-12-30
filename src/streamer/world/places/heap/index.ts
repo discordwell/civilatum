@@ -8,8 +8,8 @@ import { beetle } from './beetle'
 import { bottle } from './bottle'
 import { down } from './down'
 import { folder, tea } from './folder'
-import { covers } from './gate'
 import { machine } from './hamster'
+import { takes } from './inside'
 import { life } from './life'
 import { beacon } from './light'
 import { mat } from './mat'
@@ -46,7 +46,7 @@ export const heap: Place = {
   light: { haze: [170, 760] },
   layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
   roads: [wide, gully, tea],
-  Over: lazy(() => import('./gateview')), covers,
+  Over: lazy(() => import('./gateview')), takes,
   // Out on the ramp there is only the wind.
   hear: (s) => (aloft(s) ? { hush: true } : null),
   *build(site: Site) {

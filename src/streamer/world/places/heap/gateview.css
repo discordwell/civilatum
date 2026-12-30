@@ -3,9 +3,6 @@
   position: absolute;
   inset: 0;
 }
-.gate-climb[data-rests='true'] {
-  visibility: hidden;
-}
 .gate-iris {
   position: absolute;
   inset: 0;

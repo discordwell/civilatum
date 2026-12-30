@@ -85,6 +85,8 @@ export interface Place {
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
   covers?(s: State): boolean
+  /** It takes the picture over while he is somewhere in it: another eye, another light, and he as he is there. By places/heap: the climb of roll/. */
+  takes?(s: State, look: Look, w: number, h: number): Take | null
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
 }
@@ -141,6 +143,8 @@ export interface Road {
   bridge?: false
 }
 
+/** See Place.takes. `s`: the state as the painter shall have it. */
+export interface Take { eye: Eye; look: Partial<Look>; s: State; /** Everybody else in there. */ others(sink: Sink): void; him(sink: Sink): void }
 export interface MapDef {
   id: string
   /** It lies in a square of twice this, round (0, 0). */
@@ -192,7 +196,9 @@ export interface Put {
 }
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
-export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number }
+export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
+  /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
+  name?: string }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -356,7 +362,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -705,6 +711,8 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** No sweeps and no shaking. */
   calm?: boolean
+  /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
+  press?: (key: string) => void
   /** Another light than the map's, now. */
   weather?: Partial<Weather>
   /** A second, small picture in CSS pixels: a mirror. */
@@ -717,6 +725,8 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
+  gone?: string
 }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */

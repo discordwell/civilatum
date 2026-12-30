@@ -57,6 +57,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
   const gl: GL = maybe
   const pace = easing()
+  /** What stands still and is not there in this picture (Look.gone). */
+  let gone: string | undefined
   let all: Kit | null = null
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
@@ -85,7 +87,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, near, cost)
+    map.blocks.draw(set.still, see, eye, near, cost, gone)
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -255,6 +257,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
+    if (gone !== look.gone) k.shadowed = null
+    gone = look.gone
     const old = style === '1985'
     const set = k.style(style)
     // How many pixels of the canvas one of the picture covers.

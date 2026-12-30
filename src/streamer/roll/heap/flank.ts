@@ -11,7 +11,7 @@ import { cone, roadSign, tyre } from '../props/road'
 import { barrel, plank, wagonWheel } from '../props/trail'
 import { above } from '../shape'
 import { at } from '../toys'
-import { PALE, type Course, type SectionId } from '../types'
+import type { Course, SectionId } from '../types'
 import { model, toy } from './fit'
 
 type Make = (m: Sink, f?: Frame, variant?: number) => void
@@ -25,10 +25,6 @@ function junk(m: Sink, make: Make, f: Frame, size: number | V3, variant = 0) {
   toy(m, mesh, f, size)
 }
 
-function fade(m: Sink, from: number) {
-  for (let i = from + 9; i < m.n; i += FLOATS) m.data[i] += PALE
-}
-
 /** Some pages made it into the bin. One missed. */
 export function basket(m: Sink) {
   wastebasket(m, turned([0, -7.22, 0], 0))
@@ -36,7 +32,6 @@ export function basket(m: Sink) {
 }
 
 export function fill(m: Sink, sector: number) {
-  const start = m.n
   for (let i = sector; i < sector + 2; i++) {
     const a = TAU * i / 16
     // There the river has its bed.
@@ -50,7 +45,6 @@ export function fill(m: Sink, sector: number) {
     junk(m, screen, turned([x, -1.88, z], -0.6, -0.19, roll), scale)
     junk(m, folder, turned([x + 1.45, -1.68, z + 1.5], -0.1, 0.29, roll), 1.25)
   }
-  fade(m, start)
 }
 
 // The gaps between the toys look into the dark of the bin. A strip follows the inside edge on the way up.
@@ -64,7 +58,7 @@ export function lining(m: Sink, c: Course, x: number) {
   const y = x < 101 ? -8 : -3.7
   const h = above(c.shape, x) < 236 ? 3.4 : 0.2
   const n = stand(c, x).z
-  m.quad(p(0, y, 0.52), p(1.05, y, 0.52), p(1.05, h, 0), p(0, h, 0), n, hex(0x231f3d), PALE)
+  m.quad(p(0, y, 0.52), p(1.05, y, 0.52), p(1.05, h, 0), p(0, h, 0), n, hex(0x231f3d), 0)
 }
 
 export function flank(m: Sink, c: Course, x: number, id: SectionId) {
@@ -126,7 +120,6 @@ export function flank(m: Sink, c: Course, x: number, id: SectionId) {
   // Keep a recess for the grandstand behind each landing.
   const recess = c.things.some(t => t.kind === 'ducks' && Math.abs(x - t.x - t.long / 2) <= 5.5)
   // Keep the whole silhouette behind the inside edge and below the deck on the next turn.
-  fade(m, from)
   const turn = c.shape.bearing(x)
   const radius = c.shape.rad(x) - w - (recess ? 2.65 : 0.3)
   const d = m.data

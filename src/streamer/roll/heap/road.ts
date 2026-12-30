@@ -1,9 +1,8 @@
-import { box, dice, FLOATS, hex } from '../../deadwatch/ending/mesh'
+import { box, dice, hex } from '../../deadwatch/ending/mesh'
 import { courseOf, gapAt } from '../course'
 import { along, clamp } from '../math'
 import { boxCar, cone } from '../props/road'
 import { at } from '../toys'
-import { PALE } from '../types'
 import { lip, lying, profile, slab, streak, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
@@ -43,12 +42,9 @@ export const road: Part = {
       if (l.gone && !down) return
       orange ??= model(q => cone(q))
       if (!down) return toy(m, orange, at(lying(c, t.x + l.x, l.y, t.z + l.z), [0, 0, 0], 0, 0, -l.a), 0.89)
-      // The seed's missing cones have rolled off the inner side and lie there on their sides, stripes to us: out of his way,
-      // so as pale as the rest of the junk.
-      const first = m.n
+      // The seed's missing cones have rolled off the inner side and lie there on their sides, stripes to us: out of his way.
       const turn = dice(Math.round(t.x * 10)) - 0.5
       toy(m, orange, at(lying(c, t.x, 0.1, -2.98), [0.5, 0, 0], turn, 0, 1.5 + turn * 0.3), 0.89)
-      for (let i = first + 9; i < m.n; i += FLOATS) m.data[i] += PALE
     } },
     car: { draw(m, _f, t, l, s) {
       const c = courseOf(s)
