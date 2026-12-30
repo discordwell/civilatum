@@ -54,6 +54,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
+  frames.body = body
   const motion = follow(out, s, sole, p)
   const lid = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   if (fx.ears) {

@@ -1,7 +1,10 @@
 import { hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { block, box, ink, lathe, metal, white } from '../../cast/paint'
 import { duckling as chick, mother } from '../../cast'
+import { lives, wobble } from '../../cast/craft/alive'
 import { find, rays } from '../../isle/finds'
+import { outNow } from '../../isle/home/out'
+import { youngOf } from '../../isle/home/race'
 import { brought, type LiftMe } from '../../isle/lift'
 import { clamp } from '../../land/noise'
 import { say } from '../../ride/moments'
@@ -21,7 +24,7 @@ const [START, SLOW] = [ZEBRA + 1, 2.2]
 const FROM = ['plate', 'trail', 'exit', 'coast', 'flips'] as const
 const EVERY = 60 * 45
 
-interface Mother { side: number; way: 1 | -1; walks: boolean; since: number; yaw: number; step: number; calls: number; n: number }
+interface Mother { side: number; way: 1 | -1; walks: boolean; since: number; yaw: number; step: number; calls: number; n: number; /** The tick at which somebody last ran into her, and how hard. */ hurt: number; hard: number }
 const at = (side: number): V3 => trackAt(START, side).at
 
 export function motherStands(site: Site): void {
@@ -34,7 +37,7 @@ export function motherStands(site: Site): void {
 
 const family: Actor<Mother> = {
   id: MOTHER, at: at(0), wakes: 200, seen: 200,
-  begin: () => ({ side: NEAR, way: 1, walks: false, since: 0, yaw: trackAt(START).yaw - Math.PI / 2, step: 0, calls: 0, n: 0 }),
+  begin: () => ({ side: NEAR, way: 1, walks: false, since: 0, yaw: trackAt(START).yaw - Math.PI / 2, step: 0, calls: 0, n: 0, hurt: -1e6, hard: 0 }),
   step(me, s) {
     const mine = FROM.filter((id) => brought(s, `duckling-${id}`))
     me.n = mine.length
@@ -67,23 +70,30 @@ const family: Actor<Mother> = {
     if ((me.side - end) * me.way >= me.n * 1.15) Object.assign(me, { walks: false, way: -me.way, side: end, since: s.tick })
   },
   body: (me) => [{ shape: 'post', f: turned(add1(at(clamp(me.side, NEAR, FAR)), 1), me.yaw), half: [0.95, 1, 0.95], floor: 'cloth', bounce: 0.3 }],
-  hit(me, _i, hard, s) { if (hard > 2) say(s, 'quack', 1, at(me.side), 0.3) },
+  hit(me, _i, hard, s) {
+    if (hard <= 2 || s.tick - me.hurt < 20) return
+    Object.assign(me, { hurt: s.tick, hard: clamp(hard / 8) })
+    say(s, 'quack', 1, at(me.side), 0.3)
+  },
   heard(me, s) {
     me.calls = 1
     say(s, 'quack', 2, at(me.side), 0.9)
   },
-  draw(me, sink, s, shot) {
+  draw(me, sink, s) {
+    // In the evening she and hers are at the long table.
+    if (outNow(s, `duckling-${FROM.find((id) => brought(s, `duckling-${id}`))}`)) return
     const o = at(clamp(me.side, NEAR, FAR))
-    const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2]) > 45 ? 1 : 0
     const look = headTo(o, me.yaw, s.ride.at, me.calls > 0 || Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 9)
     // Nobody there: she counts them, from left to right, and once more.
     const t = s.tick / 60
     const counts = !me.walks && !look ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
-    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, far })
+    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, live: lives(s, me, 0), squash: wobble((s.tick - me.hurt) / 60, me.hard) })
+    // Beside his place on the grid, or behind him all the way round (isle/home/race.ts).
+    if (youngOf(s)?.on) return
     for (let i = 1; i <= me.n; i++) {
       const behind = me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05)
       const c = at(behind)
-      chick(sink, turned([c[0], c[1], c[2]], me.yaw), { index: i, step: me.walks ? me.step * 1.8 : 0, look: headTo(c, me.yaw, s.ride.at, me.calls > 0), call: me.calls > 0.2 ? 1 : 0, far })
+      chick(sink, turned([c[0], c[1], c[2]], me.yaw), { index: i, step: me.walks ? me.step * 1.8 : 0, look: headTo(c, me.yaw, s.ride.at, me.calls > 0), call: me.calls > 0.2 ? 1 : 0, live: lives(s, me, i) })
     }
   },
 }
