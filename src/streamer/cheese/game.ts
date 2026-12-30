@@ -35,7 +35,7 @@ export const cheese: Game<Rules> = {
     if (m && !m.woke) {
       // Whoever only looks on has not ridden yet: the window over the mountain waits for him.
       Object.assign(storyOf(s) ?? {}, { rode: 0 })
-      if (!plays(i)) return bigCheese.input!(r, s, w, film.hands(s) ?? bigCheese.bot(r, s, w))
+      if (!plays(i)) return bigCheese.input!(r, s, w, m.sent ? {} : film.hands(s) ?? bigCheese.bot(r, s, w))
       wake(r, s)
     }
     if (m && !s.inside) {

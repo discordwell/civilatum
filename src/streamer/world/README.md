@@ -213,6 +213,15 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **The wind** is `gustAt(t, seed, x)`: grass, washing, wheel and lint all ask it.
 - **Mountains of card** (`buttes.ts`): an outline and bands of paint; they stand in the sea, so nobody ever bumps into one.
 
+
+**A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
+
+- **All of it is in the address:** so far along the road, so far beside its middle, so high over it, ten times a second, and only by how much each differs from what one would guess (`link.ts`, `bits.ts`): about eight letters a second, 620 at most. It says where he was and not which keys he pressed, so any change of the ride or the road leaves it as it is.
+- **An address is for ever.** `NUMBERED` (the hats) only grows at its end, `FINE` never changes; another way of writing gets another first letter, and the old one goes on being read. `link.test.ts` holds one from 2026-12-30.
+- **What counts:** a fall, and whatever he does beside the road if he comes back near where he left it. Whoever is set back or cuts off a bend has no time, and socks with `-.-` tell him so (`clock.ts`); there is nothing to send then.
+- **Nothing in the rules knows the other one.** He is drawn from his ride alone, all of him in `State` (`cast['runner.rival']`), so that the film tells it again. He makes room for whoever comes too near.
+- **He looks like the mouse because he is the mouse:** `photo.ts` poses him with `hero/`, keeps the triangles one sees, presses them flat and cuts round them; `skinned.ts` says in plain numbers what `draw/fit.ts` and `felt.ts` do to him. If he gets another face or other hands there, look at `only=world`, `await world.sent('<what stands behind the #>')`.
+- It is fetched with the first picture, or before it by whoever comes with an address. In Node `await fetchRivals()` first, or nobody keeps the time.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
