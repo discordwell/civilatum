@@ -1,3 +1,4 @@
+import { headAt } from '../../cast/craft/alive'
 import { drawCrowd } from '../../places/rally/crowd'
 import { trackAt } from '../../places/rally/line'
 import { say } from '../../ride/moments'
@@ -63,7 +64,7 @@ export const crowd = (seats: readonly V3[], t: Track): Actor<Watch> => {
       if (s.ride.v > 3 && !s.held) pass.push({ s: placed(r.s), big: 1 })
       // At the end they cannot stop.
       const end = r.done ? 0.55 * Math.abs(Math.sin(s.tick * 0.11)) : 0
-      drawCrowd(sink, seats, { look: me.look, pass, hop: Math.max(end, 0.45 * me.toes, h < 0.6 ? Math.sin((h / 0.6) * Math.PI) : 0), lean: me.lean, t: s.tick / 60, wet: !!CUPS[r.cup].wet }, shot)
+      drawCrowd(sink, seats, { look: me.look, him: headAt(s), pass, hop: Math.max(end, 0.45 * me.toes, h < 0.6 ? Math.sin((h / 0.6) * Math.PI) : 0), lean: me.lean, t: s.tick / 60, wet: !!CUPS[r.cup].wet }, shot)
     },
   }
 }

@@ -1,11 +1,12 @@
 import { add, atIn, ball, box, hex, mul, rod, tube, turned, type Sink } from '../../../deadwatch/ending/mesh'
-import { line } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
+import { hamster } from '../../cast/figures/hamster'
 import { rise } from '../../land/noise'
 import { say } from '../../ride'
 import { towerHigh } from '../../ride/hats'
 import { clamp, DT, wrap } from '../../ride/tuning'
 import { leaning, unit } from '../../ride/turns'
-import type { Actor, Eye, Frame, RGB, Site, State, V3 } from '../../types'
+import type { Actor, Eye, RGB, Site, State, V3 } from '../../types'
 import { padOf } from './pad'
 import { CASE, FLAP, ROOM } from './screen'
 
@@ -43,7 +44,7 @@ function toDay({ at, yaw }: State['ride']): number {
 /** Which way the hamster looks at him, from x to z: out of the open side of the wheel, where no wire is before his face. */
 const stare = (his: V3): number => Math.min(1.05, Math.max(0.85, Math.atan2(his[2] - HUB[2], his[0] - HUB[0])))
 
-const hamster: Actor<Hamster> = {
+const runner: Actor<Hamster> = {
   id: 'heap.hamster', at: HUB, wakes: 60, seen: 60,
   begin: () => ({ met: -1e6, there: false, day: false, fast: -1e6, speed: 1, turn: 0, legs: 0 }),
   step(me, s) {
@@ -102,7 +103,7 @@ function leads(s: State, age: number): void {
   }
 }
 
-const wire = hex(0xb7c4d8), stand = hex(0xe5533d), fur = hex(0xe39a4e), belly = hex(0xfff0d6), pink = hex(0xff9aa0), black = hex(0x1b1426), copper = hex(0xe58437), gold = hex(0xffd23c)
+const wire = hex(0xb7c4d8), stand = hex(0xe5533d), copper = hex(0xe58437), gold = hex(0xffd23c)
 
 function wheel(s: Sink, me: Hamster): void {
   const at = (a: number, z: number, r = R): V3 => [HUB[0] + Math.cos(a) * r, HUB[1] + Math.sin(a) * r, HUB[2] + z]
@@ -121,37 +122,16 @@ function wheel(s: Sink, me: Hamster): void {
   ball(s, turned([HUB[0], HUB[1] + 1, HUB[2] - 2.6], 0), [0.24, 0.3, 0.24], [0.15 + 0.1 * bright, 0.3 + 0.66 * bright, 0.2 + 0.25 * bright], 33, 10)
 }
 
-/** Round, and all cheeks. */
+/** Round, and all cheeks (cast/figures/hamster.ts). */
 function him(s: Sink, me: Hamster, st: State, looks: number | null): void {
-  const t = me.legs * 2 * Math.PI
-  const bob = Math.abs(Math.sin(t)) * 0.1 * Math.min(1, me.speed)
-  const f = turned([HUB[0], HUB[1] - R + 0.12 + bob, HUB[2]], 0, 0, 0.12 * Math.min(1.6, me.speed))
-  const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
-  const part = (o: V3): Frame => ({ ...f, o })
-  ball(s, part(p(-0.1, 0.78, 0)), [0.86, 0.72, 0.7], fur, 0, 16)
-  ball(s, part(p(0.02, 0.62, 0)), [0.7, 0.56, 0.62], belly, 0, 14)
-  const h = turned(p(0.62, 1.12, 0), looks ?? 0, 0, looks === null ? 0 : 0.1)
-  const q = (x: number, y: number, z: number): V3 => atIn(h, [x, y, z])
-  const on = (o: V3): Frame => ({ ...h, o })
-  ball(s, h, [0.56, 0.5, 0.56], fur, 0, 16)
-  const blink = (looks === null && st.tick % 190 < 7) || (st.night ?? 0) > 0.6 ? 0.15 : 1
-  const wide = looks === null ? 1 : 1.35
-  for (const z of [-1, 1]) {
-    ball(s, on(q(0.2, -0.16, 0.34 * z)), [0.32, 0.27, 0.27], belly, 0, 12)
-    ball(s, on(q(-0.16, 0.5, 0.36 * z)), [0.09, 0.2, 0.17], pink, 0, 10)
-    ball(s, on(q(0.46, 0.14, 0.24 * z)), [0.09, 0.13 * blink * wide, 0.1 * wide], black, 1, 10)
-    ball(s, on(q(0.53, 0.19, 0.22 * z)), [0.03, 0.04, 0.04], [1, 1, 1], 3, 6)
-    line(s, h, [0.5, -0.12, 0.2 * z], [0.62, -0.05, 0.72 * z], 0.012, black, 4)
-    // He runs: two and two.
-    for (const [x, ph] of [[0.42, 0], [-0.5, Math.PI]] as const) {
-      const a = t + ph + (z > 0 ? 0.5 : 0)
-      const run = Math.min(1, me.speed)
-      ball(s, part(p(x + Math.cos(a) * 0.32 * run, 0.13 + Math.max(0, Math.sin(a)) * 0.22 * run, 0.36 * z)), [0.2, 0.11, 0.12], pink, 0, 8)
-    }
-  }
-  ball(s, on(q(0.58, 0, 0)), [0.08, 0.06, 0.08], pink, 1, 8)
-  // A sweatband: he has been at it for years.
-  tube(s, [0.2, 0.32].map((y) => ({ o: q(0, y, 0), x: h.x, z: h.z, rx: 0.56 - (y - 0.2) * 0.55, rz: 0.56 - (y - 0.2) * 0.55 })), { c: hex(0xf0453c), segs: 16, caps: false })
+  const t = me.legs * 2 * Math.PI, run = Math.min(1, me.speed)
+  const body = turned([HUB[0], HUB[1] - R + 0.12 + Math.abs(Math.sin(t)) * 0.1 * run, HUB[2]], 0, 0, 0.12 * Math.min(1.6, me.speed))
+  // He runs: two and two.
+  const foot = (x: number, ph: number, k: number): V3 => { const a = t + ph + (k > 0 ? 0.5 : 0); return [x + Math.cos(a) * 0.32 * run, 0.13 + Math.max(0, Math.sin(a)) * 0.22 * run, 0.36 * k] }
+  hamster(s, {
+    body, head: turned(atIn(body, [0.62, 1.12, 0]), looks ?? 0, 0, looks === null ? 0 : 0.1), fore: [foot(0.42, 0, 1), foot(0.42, 0, -1)], hind: [foot(-0.5, Math.PI, 1), foot(-0.5, Math.PI, -1)],
+    speed: me.speed, wide: looks === null ? 0 : 1, shut: (st.night ?? 0) > 0.6 ? 1 : 0, live: lives(st, me),
+  })
 }
 
 const WEST = -11, SOUTH = -53.1, NORTH = -66.7
@@ -162,7 +142,7 @@ const COILS = [[-3.4, -65.4], [7.4, -65.6]] as const
 
 /** The room: warm and dark, and all the light in it is round the wheel. His bedding lies against its back wall, and who falls in falls on that. */
 export function machine(site: Site): void {
-  site.actor(hamster)
+  site.actor(runner)
   const { x, y1 } = CASE
   const east = x - 1.25, top = y1 - 0.95
   const quad = (s: Sink, a: V3, b: V3, c: V3, d: V3, n: V3, tint: RGB): void => s.quad(a, b, c, d, n, tint, FLAT)

@@ -1,5 +1,8 @@
-import { add, atIn, dice, hex, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, lathe, orange, puff, tri, white } from '../../../roll/props/kit'
+import { add, dice, hex, Sink, stamp, turned, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, block, puff, tri, white } from '../../../roll/props/kit'
+import { show } from '../../cast/craft/figure'
+import { FISH } from '../../cast/figures/fish'
+import { sized } from '../../cast/paint'
 import { soft } from '../../fx/memory'
 import { heightAt } from '../../solid'
 import { smalls } from '../../things/small'
@@ -22,7 +25,6 @@ const made = (draw: (s: Sink) => void): (() => Sink) => {
     return it
   }
 }
-const at0 = turned([0, 0, 0], 0)
 const yellow = hex(0xffc93c), scour = hex(0x2f8f5a), hole = hex(0xc8892a), wheat = hex(0xf2c77e), wheatDark = hex(0xd99a4e)
 /** As it lies beside every sink. */
 const sponge = (body: RGB, top: RGB) => made((s) => {
@@ -123,20 +125,8 @@ export function visitors(s: Sink, bowl: V3, t: number, many: number): void {
   for (let i = 0; i < 9; i++) {
     const here = Math.min(1, Math.max(0, many * 1.6 - i * 0.07))
     if (!here) continue
-    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.25 + 0.85 * dice(i + 9) + (1 - here) * 9, up = (dice(i + 20) - 0.35) * 1.5 + 0.18 * Math.sin(t * 1.7 + i)
-    const f = turned(add(bowl, [Math.cos(a) * r, 0.5 + up, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0)
-    fish(s, f, 0.62 + 0.3 * dice(i + 5), t * 9 + i * 2, i % 4 === 3 ? hex(0xffc83a) : orange)
-  }
-}
-function fish(s: Sink, f: Frame, k: number, wag: number, c: RGB): void {
-  const g: Frame = { o: f.o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }
-  puff(s, g, [0.32, 0.21, 0.12], c, 12, STUFF.gloss)
-  const tail = at(g, [-0.28, 0, 0], 0.5 * Math.sin(wag)), p = (x: number, y: number): V3 => atIn(tail, [x, y, 0]), dark: RGB = [c[0] * 0.85, c[1] * 0.6, c[2] * 0.6]
-  tri(s, p(0.05, 0), p(-0.25, 0.22), p(-0.2, 0), f.z, dark)
-  tri(s, p(0.05, 0), p(-0.2, 0), p(-0.25, -0.22), f.z, dark)
-  tri(s, atIn(g, [0.1, 0.17, 0]), atIn(g, [-0.16, 0.32, 0]), atIn(g, [-0.16, 0.14, 0]), f.z, dark)
-  for (const side of [-1, 1]) {
-    const e = at(g, [0.17, 0.05, side * 0.092], side > 0 ? -0.25 : 0.25 + Math.PI)
-    lathe(s, { o: e.o, x: e.x, y: e.z, z: [-e.y[0], -e.y[1], -e.y[2]] }, [[0, 0.075, white], [0.02, 0.062, white], [0.022, 0.036, hex(0x17141c)], [0.03, 0.03, hex(0x17141c)]], white, 10, STUFF.gloss, 'top')
+    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9) + (1 - here) * 9, up = (dice(i + 20) - 0.35) * 1.5 + 0.18 * Math.sin(t * 1.7 + i)
+    const f = sized(turned(add(bowl, [Math.cos(a) * r, 0.5 + up, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
+    show(s, FISH, { fish: f, tail: at(f, [-0.2, 0, 0], 0.55 * Math.sin(t * 9 + i * 2)) }, { gaze: [pace > 0 ? 0.6 : -0.6, 0], seed: i })
   }
 }
