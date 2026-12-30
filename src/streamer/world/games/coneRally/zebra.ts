@@ -84,19 +84,18 @@ export const family = (t: Track, land: (x: number, z: number) => number): Actor<
       const [x, y, z] = spotOf(m.at)
       return [{ shape: 'post', f: turned([x, y + 1.2, z], yawAt(t, t.zebra)), half: [0.95, 1.5, 0.95], floor: 'rubber', bounce: 0.5 }]
     },
-    draw(m, sink, s, shot) {
-      const yaw = yawAt(t, t.zebra) - Math.PI / 2, walks = m.went && m.at < ROW.to, him = s.ride.at
+    draw(m, sink, s) {
+      const yaw = yawAt(t, t.zebra) - Math.PI / 2, walks = m.went && m.at < ROW.to
       const step = m.at * 0.62
-      const far = Math.hypot(shot.at[0] - him[0], shot.at[2] - him[2]) > 90 ? 1 : 0
       // Waiting she looks left and right; on the other side she turns round and counts.
       const counts = m.went && !walks ? clamp((s.tick - m.went) / 60 - 7.4) : 0
-      mother(sink, turned(spotOf(m.at), yaw + counts * Math.PI * 0.8), { step: walks ? step : 0, look: walks ? 0 : Math.sin(s.tick / 34) * 0.9, call: counts * (Math.sin(s.tick * 0.35) > 0 ? 1 : 0), far, live: lives(s, m, 0) })
+      mother(sink, turned(spotOf(m.at), yaw + counts * Math.PI * 0.8), { step: walks ? step : 0, look: walks ? 0 : Math.sin(s.tick / 34) * 0.9, call: counts * (Math.sin(s.tick * 0.35) > 0 ? 1 : 0), live: lives(s, m, 0) })
       for (let i = 0; i < 5; i++) {
         const lies = m.flat[i] ? (s.tick - m.flat[i]) / 60 : 9
         const f = turned(spotOf(chickAt(m, i)), yaw)
         const high = lies < 0.9 ? 0.1 : lies < 1.15 ? 0.1 + 1.35 * ease((lies - 0.9) / 0.25) : 1 + 0.45 * Math.max(0, 1 - (lies - 1.15) / 0.3)
         const wide = lies < 0.9 ? 1.5 : 1
-        duckling(sink, { o: f.o, x: mul(f.x, wide), y: mul(f.y, high), z: mul(f.z, wide) }, { index: i + 1, step: walks ? step : 0, jump: walks ? 0.35 : 0, look: walks ? 0.1 : Math.sin(s.tick / 20 + i) * 0.6, far, live: lives(s, m, i + 1) })
+        duckling(sink, { o: f.o, x: mul(f.x, wide), y: mul(f.y, high), z: mul(f.z, wide) }, { index: i + 1, step: walks ? step : 0, jump: walks ? 0.35 : 0, look: walks ? 0.1 : Math.sin(s.tick / 20 + i) * 0.6, live: lives(s, m, i + 1) })
       }
     },
   }

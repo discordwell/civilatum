@@ -20,7 +20,7 @@ export const LIGHT = 0.95
 const G = 16
 
 /** How far the keeper has come with a start: ticks of the count, below 0 when there is none. */
-export function drawKeeper(s: Sink, count: number, look: number, t: number, far: number, live?: Live): void {
+export function drawKeeper(s: Sink, count: number, look: number, t: number, live?: Live): void {
   const at = (x: number, y: number, z: number, g: Frame = turned([0, 0, 0], 0)): Frame => within(GATE, { ...g, o: [x, y, z] })
   for (const [i, z] of LIGHTS.entries()) {
     const gone = count < 0 ? -1 : (count - PUSHED[i]) / 60
@@ -45,7 +45,7 @@ export function drawKeeper(s: Sink, count: number, look: number, t: number, far:
   }
   const walks = count >= 0 && count < PUSHED[2] ? Math.sin(t * 22) : 0
   duck(s, at(0.5 - push * 0.55, BEAM.top + Math.abs(walks) * 0.08, z, turned([0, 0, 0], push > 0 || count >= 0 ? Math.PI : Math.PI + look, walks * 0.1, -push * 0.5)),
-    { style: 0, look: 0, nod: push * 0.5, flap: push * 0.6, far, live })
+    { style: 0, look: 0, nod: push * 0.5, flap: push * 0.6, live })
 }
 
 export const keeper: Actor<{ look: number }> = {
@@ -69,7 +69,7 @@ export const keeper: Actor<{ look: number }> = {
     const far = Math.hypot(shot.at[0] - GATE.o[0], shot.at[2] - GATE.o[2])
     const t = s.tick - m.race.since
     const count = m.race.is === 'count' ? t : m.race.is === 'on' ? PUSHED[2] + FALLS + t : m.race.is === 'after' && t < 400 ? 9999 : -1
-    drawKeeper(sink, count, me.look, s.tick / 60, far > 60 ? 1 : 0, lives(s, me, 11))
+    drawKeeper(sink, count, me.look, s.tick / 60, lives(s, me, 11))
     board(sink, wordsOf(s), far)
   },
 }

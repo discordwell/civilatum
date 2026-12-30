@@ -219,7 +219,7 @@ void main(){
     n=normalize(n+across_*seam/1e-4*2.*ridge*.0026*smoothstep(.02,.004,px));
   }else if(K==Knit||K==Yarn){
     soft=.55; napped=.85; shine=.05; tight=8.;
-    float r=max(length(W.xz),1e-4), a=atan(W.z,W.x);
+    float r=max(length(W.xz),1e-4), a=atan(W.z,W.x+1e-5);
     if(K==Knit){
       // So many stitches go round it from its foot to its top: they get narrower where it does. How many, and after the point how wide they are.
       float many=floor(marks_.w+.001), wide=marks_.w-many;

@@ -73,18 +73,17 @@ const family: Actor<Mother> = {
     me.calls = 1
     say(s, 'quack', 2, at(me.side), 0.9)
   },
-  draw(me, sink, s, shot) {
+  draw(me, sink, s) {
     const o = at(clamp(me.side, NEAR, FAR))
-    const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2]) > 45 ? 1 : 0
     const look = headTo(o, me.yaw, s.ride.at, me.calls > 0 || Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 9)
     // Nobody there: she counts them, from left to right, and once more.
     const t = s.tick / 60
     const counts = !me.walks && !look ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
-    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, far, live: lives(s, me, 0) })
+    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, live: lives(s, me, 0) })
     for (let i = 1; i <= me.n; i++) {
       const behind = me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05)
       const c = at(behind)
-      chick(sink, turned([c[0], c[1], c[2]], me.yaw), { index: i, step: me.walks ? me.step * 1.8 : 0, look: headTo(c, me.yaw, s.ride.at, me.calls > 0), call: me.calls > 0.2 ? 1 : 0, far, live: lives(s, me, i) })
+      chick(sink, turned([c[0], c[1], c[2]], me.yaw), { index: i, step: me.walks ? me.step * 1.8 : 0, look: headTo(c, me.yaw, s.ride.at, me.calls > 0), call: me.calls > 0.2 ? 1 : 0, live: lives(s, me, i) })
     }
   },
 }
