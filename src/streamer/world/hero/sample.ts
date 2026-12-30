@@ -1,3 +1,4 @@
+import { press } from '../land/stage'
 import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, ink, lathe, line, metal, red, sides, white } from '../../roll/props/kit'
 import { paperBall } from '../../roll/props/heap'
@@ -13,7 +14,9 @@ import { world } from './demo'
 export function sample(m: Sink, s: State, shot: Shot, pose: string, frames: HeroFrames = {}) {
   const expression = expressions.find(e => e === pose)
   if (expression) return mirror(m, turned([0, 0.74, 0], 0), expression, s.tick)
+  const from = m.n
   hero(m, s, world, shot, frames)
+  if (s.act?.kind === 'sticker') press(m, from, s)
   if (frames.sign && frames.what) write(m, frames.sign, frames.what, { high: 0.36, wide: 1.02 })
   if (frames.carry) {
     const f = frames.carry

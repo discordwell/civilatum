@@ -101,7 +101,7 @@ function nudge(m: Sink, s: State, lid: Frame, body: Frame, p: Pose) {
   return at(f, [0, 2.4, 0])
 }
 
-export function gear(m: Sink, s: State, head: Frame, lid: Frame, helmet: Sink, body: Frame, p: Pose,
+export function gear(m: Sink, s: State, head: Frame, lid: Frame, body: Frame, p: Pose,
   breath: number, full: number) {
   const kind = headgear(s)
   if (kind === 'box') return cardboard(m, head, s, breath, full)
@@ -110,10 +110,13 @@ export function gear(m: Sink, s: State, head: Frame, lid: Frame, helmet: Sink, b
     return at(lid, [0, 0.74, 0])
   }
   if (kind === 'bare') return at(lid, [0.04, 0.26, 0])
-  stamp(m, helmet, lid)
   if (kind === 'cone') return nudge(m, s, lid, body, p)
-  if (kind === 'glasses' || kind === 'goggles') stamp(m, kind === 'glasses' ? glasses : goggles, head)
+  if (kind === 'glasses' || kind === 'goggles') dadGlasses(m, head, p.cheeks, kind === 'goggles')
   return at(lid, [0, 0.605, 0])
 }
 
-export const dadGlasses = (m: Sink, head: Frame) => stamp(m, glasses, head)
+/** His cheeks lift the lower rims when he has his mouth full. */
+export function dadGlasses(m: Sink, head: Frame, puff: number, sport = false) {
+  const f = at(head, [puff * 0.093, puff * -0.03, 0], 0, 0, puff * 0.114)
+  stamp(m, sport ? goggles : glasses, f)
+}

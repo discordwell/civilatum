@@ -183,7 +183,7 @@ ${AIR}
 in vec2 uv;
 uniform sampler2D layer, corners, soft, halo;
 uniform vec2 size;
-uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; how thick his line is
+uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; which line he has round him (paint.ts DEFAULT_EDGE)
 uniform vec3 lens;
 uniform vec3 him;        // where he is in the picture, and how large
 out vec4 color;
@@ -269,9 +269,10 @@ void main(){
   }
   c*=film.x;
   // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.
-  if(him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){
-    float stamp=1.-smoothstep(470.,700.,size.y);
-    vec2 pen=vec2(max(1.1,size.y*.00165))*(1.+1.3*stamp)/size;
+  if(has.w!=1.&&him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){
+    float edgeFade=has.w==2.||size.y<470.?1.:1.-smoothstep(.16,.25,him.z);
+    float paper=has.w==2.?1.:1.-smoothstep(470.,700.,size.y);
+    vec2 pen=vec2(max(1.1,size.y*.00165))*(1.+1.3*paper)/size;
     float me=1.-clamp(base.a*3.,0.,1.), most=0., least=1.;
     vec4 his=vec4(0.);
     for(int i=0;i<8;i++){
@@ -281,10 +282,10 @@ void main(){
       most=max(most,m); least=min(least,m);
       his+=vec4(unpacked(q.rgb),1.)*m;
     }
-    float line=(1.-smoothstep(0.,.5,me))*most;
+    float line=(1.-smoothstep(0.,.5,me))*most*edgeFade;
     // In a tile the size of a stamp it is cream, as round something cut out of paper: there nothing else is large enough to be seen.
-    if(line>0.) c=mix(c,mix(his.rgb/max(his.a,.01)*film.x*.2+vec3(.012,.006,.004),vec3(.95,.8,.58),stamp),line*.85);
-    c+=(c*.55+vec3(.05,.035,.02))*me*(1.-least)*.8;
+    if(line>0.) c=mix(c,mix(his.rgb/max(his.a,.01)*film.x*.2+vec3(.012,.006,.004),vec3(.95,.8,.58),paper),line*.85);
+    c+=(c*.55+vec3(.05,.035,.02))*me*(1.-least)*.8*edgeFade;
   }
   // Whoever lights a film puts a little more light where one shall look, and a little less elsewhere.
   if(him.z>0.){

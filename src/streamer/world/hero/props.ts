@@ -23,8 +23,10 @@ export function eachFrame(frames: HeroFrames, grown: (f: Frame) => Frame) {
   for (const key of ['sign', 'carry', 'mouth'] as const) if (frames[key]) frames[key] = grown(frames[key])
 }
 
+export const handle = (body: Frame, p: Pose) => local(body, p.hands[0], Math.PI / 2, 0, -0.26)
+
 export function signFrame(m: Sink, body: Frame, p: Pose, k: number) {
-  const fist = scale(local(body, p.hands[0], Math.PI / 2, 0, -0.26), k / size)
+  const fist = scale(handle(body, p), k / size)
   box(m, local(fist, [0, 0.28, 0]), [0.043, 0.49, 0.028], oak)
   const board = local(fist, [0, 0.82, 0.045])
   block(m, board, [0.626, 0.318, 0.042], ink, 0.04)
@@ -44,13 +46,6 @@ export function drop(m: Sink, f: Frame, k: number) {
   small(m, local(tear, [0.053, 0.036, 0.023]), [0.02, 0.039, 0.025], white, 3, 8)
 }
 
-export function cave(m: Sink, head: Frame, k: number) {
-  const f = local(head, [0.65 + k * 0.14, -0.34 - k * 0.39, 0])
-  const y = 0.095 + k * 0.59, z = 0.14 + k * 0.52
-  small(m, f, [0.224, y, z], hex(0x671d2a), 0, 22)
-  small(m, local(f, [0.073, 0, 0]), [0.19, y * 0.92, z * 0.92], hex(0x120b1e), 3, 22)
-  small(m, local(f, [0.186, -y * 0.64, 0]), [0.063, y * 0.16, z * 0.48], hex(0xeb405e), 0, 14)
-  for (const d of [-1, 1]) box(m, local(f, [0.175, y * 0.84, d * z * 0.173]),
-    [0.044, y * 0.13, z * 0.155], white)
-  return scale(local(f, [0.264, 0, 0]), 1 / size)
+export function cave(head: Frame, k: number) {
+  return scale(local(head, [0.914 + k * 0.14, -0.34 - k * 0.39, 0]), 1 / size)
 }
