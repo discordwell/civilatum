@@ -45,6 +45,8 @@ it('a run from before there was a play has its window, its Grandma and its duck'
   mend(w, s, fresh)
   const r = s.game as Rules
   s.tick += 3000
+  // And he has rolled about for all of that (story/story.ts).
+  Object.assign(storyOf(s)!, { rode: 3000 })
   for (let i = 0; i < 1500 && !storyOf(s)?.show; i++) {
     step(w, s, bigCheese.input!(r, s, w, {}))
     bigCheese.step(r, s, w, {})
