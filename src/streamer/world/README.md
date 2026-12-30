@@ -83,7 +83,7 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   that one's. `world.tell('three')` opens it now, `story.check.ts [minutes] [seed]` is a table of when and why it comes.
 - **A window of your own:** `window(sink, frame, { title, text, buttons, wide, high })`, `isle/story/window.ts`: the frame's middle is its middle, z to whoever reads. `pressed: 'OK'` pushes a button in, `partsOf(look)` says where they are, `bodiesOf(frame, look)` makes it solid.
   `STUFF.screen` is painted as it is, day and night, and hardly pales; `STUFF.pane` is the same as glass; `STUFF.window` is a window of a house that is lit at night.
-- **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. At night `s.night` is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
+- **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. How dark it is, `s.night`, is settled in one place, `darkOf`, for the hour, the lamp (`s.gifts.dark`) and the switch on the cloud (its own `dark`): nobody else on the island writes it. At night it is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
 ## What he carries (`isle/pocket/`, `hats/works/`)
 
 - **In the gap of the cheese** sticks one of six: spring, firework, balloon, pen, duck, brick; one file each (`Kind`, `kind.ts`: its rule and its shape, in the frame of the gap: the axle in the origin, y out of it). `gift(site, 'spring', x, z)`
