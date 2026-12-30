@@ -33,15 +33,6 @@
   .film .film-do[data-main='true'] { flex: 1 0 100% }
 }
 @media (max-width: 520px) { .film-stage { width: min(100cqw, (100cqh - 8.4em) * var(--w) / var(--h)) } .film-photo .film-stage { width: min(100cqw, (100cqh - 13em) * var(--w) / var(--h)) } }
-/* A phone lying: there is no room under it, so they stand beside it. */
-@media (max-height: 460px) and (orientation: landscape) {
-  .film { flex-direction: row }
-  .film-stage { width: min(100cqw - 9.6em, 100cqh * var(--w) / var(--h)) }
-  .film-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch }
-  .film .film-do { min-height: 2.3em; justify-content: center }
-  .film-photo .film-stage { width: min(100cqw - 14em, 100cqh * var(--w) / var(--h)) }
-  .film-faces { flex-direction: column; max-height: 100%; overflow: auto; order: -1 }
-}
 @media (prefers-reduced-motion: reduce) { .film-stage, .film-wait { animation: none } }
 
 /* ---- the photograph */
@@ -65,3 +56,13 @@ button.film-ribbon { display: inline-flex; align-items: center; gap: 0.55em; pad
 @media (pointer: coarse) { .film-ribbon kbd { display: none } }
 @keyframes film-ribbon { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 9%, 92% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(-160%) rotate(4deg); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .film-ribbon, .film-flash, .film-hint { animation-duration: 0.01s, 0.01s, 0.01s } .film-ribbon { animation: none } }
+
+/* A phone lying: there is no room under it, so they stand beside it. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .film { flex-direction: row }
+  .film-stage { width: min(100cqw - 9.6em, 100cqh * var(--w) / var(--h)) }
+  .film-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch }
+  .film .film-do { min-height: 2.3em; justify-content: center }
+  .film-photo .film-stage { width: min(100cqw - 14em, 100cqh * var(--w) / var(--h)) }
+  .film-faces { flex-direction: column; max-height: 100%; overflow: auto; order: -1 }
+}

@@ -5,7 +5,7 @@
 //   touched()                    after Game.key, or whatever else of yours has written into the state. (Forgotten, up to five seconds after it cannot be told.)
 //   <Ribbon press={...} />       says "clip that?" for four seconds after something rare, at most once in three minutes, and is nothing else the rest of the time. Put it where it belongs.
 //   worth()                      the same for whoever draws a ribbon of his own: null, or { words, what }. Ask a few times a second.
-//   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than three seconds.
+//   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than a second and a half.
 //                                Hand it to <Film tape={...} close={...} sound={...} />, over everything, position: fixed. While it is there do not step your run and do not
 //                                listen to it; the picture of a WorldView on the same world is borrowed meanwhile (view.tsx `borrow`), and is back when it closes.
 //   forget()                     somebody else plays now, or nobody.
@@ -20,8 +20,8 @@ export { worth, type Worth } from './worth'
 export { Ribbon } from './Ribbon'
 export type { Tape } from './memory'
 
-/** Less than this nobody can cut. */
-const LEAST = 3 * 60
+/** Less than this nobody can cut: a second and a half. */
+const LEAST = 90
 export function open(): Tape | null {
   const t = tape()
   return t && t.to - t.from >= LEAST ? t : null

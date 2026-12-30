@@ -26,7 +26,8 @@ export function download(blob: Blob, name: string): void {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
 }
-export const share = (file: File): void => void navigator.share({ files: [file] }).catch(() => {})
+/** Whoever takes too long is not let share any more, says the browser: then it is saved. */
+export const share = (file: File): void => void navigator.share({ files: [file] }).catch((e: Error) => e.name !== 'AbortError' && download(file, file.name))
 
 /** The film of what he remembers, over everything. */
 export default function Film({ tape, close, sound, photo = false }: FilmProps) {
