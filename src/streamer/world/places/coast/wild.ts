@@ -3,7 +3,7 @@ import { beginFall } from '../../ride'
 import { say } from '../../ride/moments'
 import { knock } from '../../ride/wheel'
 import type { Actor, Site, State, V3, World } from '../../types'
-import { TALL } from './bird'
+import { TALL, type Mould } from '../../cast/figures/flamingo'
 import type { Bird } from './flock'
 import { MACHINE } from './mice'
 import { PALM, WAY, shoreZ } from './plan'
@@ -22,8 +22,11 @@ interface Hit { b: number; tick: number; yaw: number; v: number }
 interface Group { g: number; /** Of these there are 1, 2, 4, and then one large one. */ gen: number; pop: number; hits: Hit[] }
 interface Wild { groups: Group[]; tick: number; hop: number }
 
-interface Home { at: V3; yaw: number; size: number }
+interface Home { at: V3; yaw: number; size: number; mould?: Mould; seed?: number }
 const inHotel = (x: number, z: number): boolean => x > 18 && x < 76 && z > -259 && z < -214
+
+/** Half of them look ahead; of the others some have lost something, and some are asleep. */
+const MOULDS: readonly Mould[] = ['up', 'up', 'stoops', 'sleeps', 'up', 'stoops', 'sleeps']
 
 /** Where the AI has put them: anywhere, but not in each other's way. */
 export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, readonly Home[], void> {
@@ -33,7 +36,7 @@ export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, reado
     const [x, z] = [-84 + hash(k, 1, 71) * 172, -272 + hash(k, 2, 71) * 58]
     if (z < shoreZ(x) + 4 || inHotel(x, z) || Math.hypot(x - PALM.x, z - PALM.z) < 12 || Math.hypot(x - MACHINE.x + 4, z - MACHINE.z - 4) < 9 || site.road(x, z) < 4) continue
     if (Math.hypot(x - STUBBORN.x, z - STUBBORN.z) < 12 || out.some((h) => Math.hypot(h.at[0] - x, h.at[2] - z) < 7.5) || Math.abs(WAY.near(x, z).off) < 5.5) continue
-    out.push({ at: [x, site.land(x, z), z], yaw: hash(k, 3, 71) * Math.PI * 2, size: 0.5 + hash(k, 4, 71) * 0.7 })
+    out.push({ at: [x, site.land(x, z), z], yaw: hash(k, 3, 71) * Math.PI * 2, size: 0.5 + hash(k, 4, 71) * 0.7, mould: MOULDS[Math.floor(hash(k, 5, 71) * MOULDS.length)]!, seed: k })
   }
   return out
 }
@@ -45,7 +48,7 @@ function stood(h: Home, gen: number, b: number, land: Site['land']): Home {
   const n = gen === 1 ? 2 : 4
   const a = h.yaw + Math.PI / 2 + (b / n) * Math.PI * 2
   const [x, z] = [h.at[0] + Math.cos(a) * 1.7, h.at[2] - Math.sin(a) * 1.7]
-  return { at: [x, land(x, z), z], yaw: h.yaw + (b - 1) * 0.3, size: h.size }
+  return { ...h, at: [x, land(x, z), z], yaw: h.yaw + (b - 1) * 0.3, seed: (h.seed ?? 0) + b }
 }
 const manyOf = (gen: number): number => [1, 2, 4, 1][gen]!
 
@@ -63,7 +66,7 @@ function flying(h: Home, hit: Hit, tick: number, land: Site['land']): Bird {
   const from = h.at[1] + mid, to = end + 1.14 * k
   const y = from + (to - from) * u + T.up * T.fly * 0.86 * u * (1 - u)
   // It turns about its middle.
-  return { at: [x - c * Math.sin(tip) * mid, y - Math.cos(tip) * mid, z - n * Math.sin(tip) * mid], yaw: hit.yaw, size: k, tip }
+  return { at: [x - c * Math.sin(tip) * mid, y - Math.cos(tip) * mid, z - n * Math.sin(tip) * mid], yaw: hit.yaw, size: k, tip, mould: h.mould, seed: h.seed }
 }
 
 export function wild(site: Site, places: readonly Home[]): { actor: Actor<Wild>; birds: (s: State, out: Bird[]) => void } {

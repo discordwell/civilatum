@@ -3,7 +3,7 @@ import { rise } from '../../land/noise'
 import type { Site, State, V3 } from '../../types'
 import { say } from '../../ride/moments'
 import { roll } from '../../ride/dice'
-import { TALL } from './bird'
+import { TALL } from '../../cast/figures/flamingo'
 import { DOCK, ON, WAY, dockY } from './plan'
 
 // The row: 272 flamingos like dominoes. Every second one is an eighth of the tune, the lowest note the largest bird, so one

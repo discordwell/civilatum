@@ -98,7 +98,7 @@ export function guard(site: Site): { more(s: State, out: Bird[]): void } {
       const me = s.cast[ID] as GuardMe | undefined
       all.forEach((g, i) => {
         const b = me?.bow[i] ?? 0, u = b < 1 ? smooth(b) * 1.06 : 1
-        out.push({ at: g.feet, yaw: g.yaw, size: g.size, tip: g.tip * u, nod: g.tip * u * 0.75, stiff: b > 0.1 })
+        out.push({ at: g.feet, yaw: g.yaw, size: g.size, tip: g.tip * u, nod: g.tip * u * 0.75, stiff: b > 0.1, seed: i + 30 })
       })
     },
   }
@@ -112,7 +112,7 @@ export function audience(site: Site, chair: { x: number; z: number; yaw: number 
   const all: Bird[] = ROWS.flatMap((n, row) => [-1, 1].flatMap((side) => Array.from({ length: n }, (_, k): Bird => {
     const p = atIn(f, [-FIRST - row * NEXT, 0, side * (AISLE + k * SEAT + (row % 2) * 0.4)]), i = row * 8 + k + (side > 0 ? 4 : 0)
     // The one behind the largest has to look past it.
-    return { at: [p[0], site.land(p[0], p[2]), p[2]], yaw: chair.yaw + (side * -0.05 * (k + 1)), size: row === 0 && k === 0 && side > 0 ? 0.86 : 0.6 + ((i * 5) % 3) * 0.05, roll: row === 1 && k === 0 && side > 0 ? 0.34 : 0, stiff: true, id: `opera-${i}` }
+    return { at: [p[0], site.land(p[0], p[2]), p[2]], yaw: chair.yaw + (side * -0.05 * (k + 1)), size: row === 0 && k === 0 && side > 0 ? 0.86 : 0.6 + ((i * 5) % 3) * 0.05, roll: row === 1 && k === 0 && side > 0 ? 0.34 : 0, stiff: true, id: `opera-${i}`, seed: i }
   })))
   return (out) => out.push(...all)
 }

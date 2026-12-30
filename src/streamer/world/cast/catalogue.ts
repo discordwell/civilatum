@@ -176,7 +176,7 @@ function walk(id: Model, name: string, yaw: number) {
 
 function birds(id: Model, name: string, yaw: number) {
   return item('Coast', id, name, [['turn', 'Turn', 0, -3.14, 3.14], ['nod', 'Nod', 0, -1, 1],
-    ['wobble', 'Wobble', 0, -0.4, 0.4]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
+    ['wobble', 'Wobble', 0, -0.4, 0.4], ['mould', 'Mould', 0, 0, 2, 1], ['seed', 'Which', 0, 0, 40, 1], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
 }
 
 function storm(id: Model, name: string) {

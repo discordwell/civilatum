@@ -204,6 +204,13 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
   }
 }
 
+/** Through points, as an arm of a clock would draw it: for horns and necks. */
+export const through = (points: readonly V3[]) => (t: number): V3 => {
+  const u = Math.min(points.length - 1.0001, t * (points.length - 1)), i = Math.floor(u), f = u - i
+  const p = (k: number) => points[Math.max(0, Math.min(points.length - 1, i + k))]!, [a, b, c, d] = [p(-1), p(0), p(1), p(2)]
+  return [0, 1, 2].map((k) => b[k]! + 0.5 * f * (c[k]! - a[k]! + f * (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]! + f * (3 * (b[k]! - c[k]!) + d[k]! - a[k]!)))) as unknown as V3
+}
+
 /** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning. */
 export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false): void {
   const first = into.next
@@ -217,11 +224,13 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
     const t = i / steps, p = path(t), d = ways[i]!
     x = unit(add(x, d, -dot(x, d)))
     const y = cross(d, x)
+    // Where it gets thinner its skin looks ahead.
+    const [a, b] = [Math.max(0, t - 0.02), Math.min(1, t + 0.02)], thins = closed ? 0 : Math.max(-3, Math.min(3, (r(a) - r(b)) / (len(sub(path(b), path(a))) || 1)))
     if (i) long += len(sub(p, path((i - 1) / steps)))
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2, n = add(mul(x, Math.cos(a)), y, Math.sin(a))
       const q = add(p, n, r(t))
-      into.corner(q, n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
+      into.corner(q, thins ? unit(add(n, d, thins)) : n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
     }
   }
   into.net(first, sides, steps)

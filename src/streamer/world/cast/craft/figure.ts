@@ -10,10 +10,14 @@ import { bead, fold, Heap, limb, melt, Shape, slab, sweep, turn, type Coat, type
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
- * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble.
+ * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `blown` garden plastic, hollow and so thin
+ * that the sun comes through; `silk` changes its colour from its first paint to its second as one walks round it.
  */
-export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap'] as const
+export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'blown', 'silk'] as const
 export type Stuff = typeof STUFFS[number]
+
+/** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
+export const FLAMINGO_EYE = 0.135
 
 type Of<T> = T | ((p: V3) => number)
 /** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet` and `bead` says what shape it has. */
@@ -187,6 +191,8 @@ export interface Mien {
   brow?: number
   /** A number of its own: which one of many it is. */
   seed?: number
+  /** Its eyes are lamps, 0 to 1 (`blown`). */
+  lamp?: number
   /** Other colours than its own. */
   paints?: readonly (RGB | undefined)[]
 }
@@ -212,7 +218,7 @@ export function show<B extends string, P extends string>(s: Sink, it: Figure<B, 
   const own = it as unknown as Figure, k = armOf(own), all = coloursOf(own, mien.paints)
   const [left, up] = mien.gaze ?? [0, 0]
   // Every corner has a colour to say it with.
-  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, 0], ...all]
+  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, mien.lamp ?? 0], ...all]
   s.room(it.names.length * CORNERS)
   const root = bones[it.names[0]!]!.o, d = s.data
   let i = s.n, said = 0

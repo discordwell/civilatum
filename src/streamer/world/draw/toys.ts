@@ -1,7 +1,7 @@
 // How everybody but the mouse looks: rubber, plastic, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
-import { MOST_PAINTS, STUFFS } from '../cast/craft/figure'
+import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
@@ -122,15 +122,16 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   float odd=side*.05+.04*sin(seed*7.+side*3.);
   q=mat2(cos(odd),sin(odd),-sin(odd),cos(odd))*q;
   if(drawn){ q.x*=1.+.045*side; q+=.03*vec2(sin(q.y*5.+seed),sin(q.x*6.+seed*2.)); }
-  vec2 look=more.xy*(drawn?vec2(.38,.26):vec2(.32,.25));
   float r=length(q), in_=1.-smoothstep(1.-px,1.+px,r);
   if(in_<=0.) return vec4(0.);
   vec3 white_=vec3(1.,.965,.88), ink_=vec3(.028,.018,.035);
-  float pupil=length((q-look)/vec2(1.,1.)), big=drawn?.75-.16*wide:.60-.1*wide;
+  float big=drawn?.75-.16*wide:.60-.1*wide, tiny=drawn?min(big/.59,1.):1.;
+  vec2 look=more.xy*(drawn?vec2(.38,.26)*(2.-tiny):vec2(.32,.25));
+  float pupil=length(q-look);
   vec3 c=mix(ink_,white_,smoothstep(big-px,big+px,pupil));
-  vec2 g=(q-look*1.06-vec2(-.26,.34))/vec2(.23,.27);
+  vec2 g=((q-look*1.06)/tiny-vec2(-.26,.34))/vec2(.23,.27);
   c=mix(c,white_,1.-smoothstep(1.-px*4.,1.+px*4.,length(g)));
-  g=(q-look*1.06-vec2(.27,-.33))/.11;
+  g=((q-look*1.06)/tiny-vec2(.27,-.33))/.11;
   c=mix(c,white_,(1.-smoothstep(1.-px*8.,1.+px*8.,length(g)))*.8);
   // Lids: the upper one is an arch that comes down, the lower one a smaller one that comes up. Shut they meet, and hang as one bow.
   float closed=smoothstep(.72,1.,shut), x2=q.x*q.x;
@@ -160,16 +161,20 @@ void main(){
   vec4 nap=fleece(W*1.9,M), tuft=fleece(W*.43+f1.w*.137,M);
   vec3 paint=A;
   float aa=max(fwidth(marks_.x),1e-4);
+  // Garden plastic comes in all sizes: it is as large as its eyes say.
+  float large=K==Blown?max(texelFetch(rig,ivec2(${EYES + 1},row_),0).x/${FLAMINGO_EYE},.05):1.;
+  if(K==Blown) aa=max(aa,.022*large); // the colour of its beak was sprayed on
   // A patch is cut out by hand.
-  float patch_=marks_.x+(K==Plush||K==Knit?.012*(tuft.r-.5):0.);
+  float patch_=marks_.x+(K==Plush||K==Knit?.012*(tuft.r-.5):K==Blown?.03*large*(tuft.g-.5):0.);
   paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
-  paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
+  if(K!=Blown) paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
   float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3;
   vec3 c=lin(paint);
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
+  vec3 burns=vec3(0.);
   if(K==Rubber){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
@@ -207,6 +212,67 @@ void main(){
         }
       }
     }
+  }else if(K==Blown){
+    // Garden plastic, blown into a mould like a bottle: hollow, waxy, a little uneven, and chalky and pale wherever the sun has stood on it for years.
+    soft=.9; shine=.5; tight=26.; mirror_=.62;
+    vec3 q=Q/large;
+    float age=fract(sin(floor(f1.w+.5)*12.9898+4.1)*43.7585), kind=fract(age*7.31+.37); // how many summers; and out of which sack of colour
+    float pink=sat((c.b-c.g)*7.);
+    c*=mix(vec3(1.),mix(vec3(.97,.8,1.12),vec3(1.05,1.75,.72),kind),pink);
+    c*=.93+.14*tuft.r;
+    // The feathers: rows of round ends, each lying over the next one behind it.
+    float in_=-marks_.z/large, deep_=0., lip_=0.;
+    if(in_>0.){
+      vec2 o=q.xy-vec2(-.1,1.17);
+      float u=-o.x*.984+o.y*.179+.62, h=o.x*.179+o.y*.984, U=u*(5.6-.95*u), V=atan(abs(q.z),h)*1.75;
+      float du=max(fwidth(U),fwidth(V)), seen=(1.-smoothstep(.22,.7,du))*smoothstep(0.,.07,in_);
+      float i=floor(U), f=U-i, x1=fract(V+.5*mod(i+1.,2.))-.5, end_=.62*sqrt(max(1.-3.6*x1*x1,0.));
+      bool over=f<end_;
+      float x=over?x1:fract(V+.5*mod(i,2.))-.5, e=over?end_-f:f-end_;
+      lip_=over?exp(-e/.09):0.;
+      deep_=over?0.:exp(-e/.13);
+      float rib=exp(-sq(x/.045))*(over?1.:smoothstep(.05,.3,e));
+      float hu=.12-1.1*lip_, hv=x*(11.*rib-1.5);
+      n=normalize(n-slope(hu*dFdx(U)+hv*dFdx(V),hu*dFdy(U)+hv*dFdy(V))*.05*large*seen);
+      deep_*=seen; lip_*=seen;
+      c*=1.-.42*deep_-.12*rib*seen;
+      open*=1.-.45*deep_;
+    }
+    // Bleached from above, where it stood; edges that stand out first, and the grooves last.
+    float bleach=sat((.18+1.05*age)*smoothstep(-.25,.95,M.y+.35*(tuft.g-.5))+.25*lip_*M.y-.5*deep_+worn);
+    vec3 pale=mix(vec3(bright(c)),vec3(1.,.62,.6),.62);
+    c=mix(c,mix(c,pale,.62),bleach*mix(.35,1.,pink));
+    shine*=1.-.6*bleach; mirror_*=1.-.55*bleach; glint=1.-.3*smoothstep(.4,.8,tuft.b);
+    // Rain has splashed the garden up at it, and never quite off again.
+    float mud=smoothstep(.75,.2,q.y+.16*(tuft.r-.5)+.3*(nap.g-.5))*(.2+.4*age);
+    c=mix(c,vec3(.46,.33,.19),mud); shine*=1.-mud;
+    vec3 g=tuft.rgb-.5;
+    n=normalize(n+(g-n*dot(g,n))*.045+(nap.rgb-.5)*.02*fine);
+    // Where the two halves of the mould met: a ridge, trimmed off with a knife.
+    float w=.0105*large, ridge=exp(-sq(seam/w))*(.55+.45*smoothstep(.35,.6,tuft.b));
+    n=normalize(n+across_*seam/(w*w)*2.*ridge*.0034*large*smoothstep(.03*large,.006*large,px));
+    c*=1.+.3*ridge*smoothstep(.03*large,.006*large,px);
+    vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0);
+    float side=sign(Q.z), out_=e1.z;
+    vec3 o=Q-vec3(e0.x,e0.y,e0.z*side), ahead=vec3(cos(out_),0.,sin(out_)*side), right_=vec3(ahead.z,0.,-ahead.x);
+    // Its eyes: two dabs of white and two of black, by somebody who had four hundred more to do before the evening.
+    if(dot(o,ahead)>-1.6*e1.x&&length(o)<3.*e1.x&&marks_.x>8.){
+      vec2 u=vec2(dot(o,right_),o.y)/vec2(e1.x,e1.y);
+      float p_=max(px/e1.x,.015), r=length(u*(1.+.03*sin(atan(u.y,u.x)*3.+f1.w)));
+      c=mix(c,vec3(.012,.006,.012),1.-smoothstep(1.11-p_,1.11+p_,r));
+      vec4 p=eyed(u,side,f0,f1,paint*.96,true,p_);
+      c=mix(c,lin(p.rgb)*.84,p.a);
+      float dull_=1.-smoothstep(1.1,1.15,r);
+      glint=mix(glint,.4,dull_); shine=mix(shine,.12,dull_); mirror_*=1.-.75*dull_; soft*=1.-.8*dull_;
+      burns=vec3(2.5,.2,.08)*texelFetch(rig,ivec2(${PAINTS + 1},row_),0).a*p.a*bare_;
+    }
+  }else if(K==Silk){
+    // Two colours of thread, one along and one across: which of them one sees depends on where one stands.
+    soft=.3; shine=.7; tight=11.; mirror_=.3; napped=.35;
+    vec2 t=(abs(n.y)>.6?Q.xz:abs(n.x)>.6?Q.zy:Q.xy)*90.;
+    float turns=sat(1.25*dot(n,-way)-.2+.35*(tuft.r-.5)+.2*dot(n,key));
+    c=mix(lin(B),lin(A),smoothstep(.2,.75,turns));
+    c*=.85+.3*(.5+.5*sin(t.x))*(.5+.5*sin(t.y))*smoothstep(.02,.005,px);
   }else if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
@@ -348,6 +414,12 @@ void main(){
   else lit*=underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
+  if(K==Blown){
+    // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
+    float in_=sunbeam(P+key*large*1.15,key), facing=pow(1.-e,2.);
+    vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
+    lit+=glow*in_*dyed*((.1+.62*sat(.3-l))*(1.-.55*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
+  }
   lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.8+.045)*edge*napped*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
@@ -365,6 +437,7 @@ void main(){
   lit=c*(shade+glow*step(.1,l)*sun);
 #endif
   if(his<.5&&!cut_) lit=marked(lit,P);
+  if(burns.r>0.) lit=max(lit,burns/film.x);
   if(his<.5) lit=running(lit,ahead);
   if(his>.5){
     float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
