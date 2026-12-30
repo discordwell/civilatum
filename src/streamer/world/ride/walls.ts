@@ -50,6 +50,8 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null
         const { wall } = c
         const low = r.at[1] + WHEEL.climb * clamp(R, 0.4, 1.4) + 0.02
         if ((wall ? wall.high : c.at[1]) < low || (!wall && !c.who && c.n[1] > 0)) continue
+        // He has jumped, and is up in a beam with his head, or under one that is too low by a finger: its sides do not hold him in there.
+        if (wall?.back && wall.low > r.at[1] + 1.2 * R) continue
         const dy = wall ? y - clamp(y, wall.low, wall.high) : y - c.at[1]
         const flat = wall ? wall.far : Math.hypot(x - c.at[0], z - c.at[2])
         const by = Math.sqrt(Math.max(0, ball * ball - dy * dy)) - flat

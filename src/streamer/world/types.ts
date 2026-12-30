@@ -316,6 +316,8 @@ export interface HatSpot {
   /** It lies on top of something he has to climb: only standing up there does he get it, not from below and not in flight. Written by
    * isle/finds.ts, read by ride/hats.ts. */
   climb?: boolean
+  /** One more of a kind that has its own place somewhere else: whichever of the two he takes, he has it. */
+  also?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -423,8 +425,9 @@ export interface Contact {
   n: V3
   deep: number
   floor: Floor
-  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
-  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. `back`: from behind, so whoever
+   * touches it is inside of what it belongs to. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number; back: boolean }
 }
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {

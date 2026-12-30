@@ -33,6 +33,12 @@ const shore: MapDef = {
   }],
 }
 
+/** A brick as long as a car, two metres over the ground: lower than he is tall. */
+const beam: MapDef = {
+  ...small({ id: 'beam' }),
+  places: [{ id: 'beam', file: 'beam', x: 0, z: 0, rx: 30, rz: 30, build: (site) => site.draw((s) => box(s, turned([0, 2.5, 0], 0), [1, 0.5, 3.5], [1, 1, 1]), { solid: true, floor: 'rubber' }) }],
+}
+
 describe('the ride', () => {
   it('goes on the same after it was saved: in a fall, in the air, on a rail, in the water', () => {
     const seen = new Set<string>()
@@ -59,6 +65,18 @@ describe('the ride', () => {
       const s = create(w, { seed, ride: 'wheel', at })
       for (let i = 0; i < 1200; i++) step(w, s, {})
       expect(s.moments.filter((m) => m.kind === 'fall'), `${name}, seed ${seed}`).toEqual([])
+    }
+  })
+  it('holds nobody whose head has come up into a beam from below', () => {
+    const under = buildNow(beam)
+    for (let k = 0; k < 8; k++) {
+      const s = create(under, { seed: 1, ride: 'wheel', at: { at: [0.2, 0, 0.4], yaw: (k * Math.PI) / 4 } })
+      let out = 0
+      for (let i = 0; i < 300 && !out; i++) {
+        step(under, s, { drive: 1 })
+        if (Math.hypot(s.ride.at[0], s.ride.at[2]) > 6) out = i
+      }
+      expect(out, `facing ${k * 45} degrees`).toBeGreaterThan(0)
     }
   })
   it('sets whoever goes over the edge of the world down on it again, whatever he holds', () => {
