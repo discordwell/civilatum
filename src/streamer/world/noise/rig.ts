@@ -89,7 +89,8 @@ export function rig({ ctx, dest }: Out): Rig {
     },
     hand(car, t) {
       glue.ratio.setTargetAtTime(car ? 1.6 : 2.2, t, 0.1)
-      air.gain.setTargetAtTime(car ? -2 : 0, t, 0.1)
+      air.gain.setTargetAtTime(car ? -3 : 0, t, 0.1)
+      loud.gain.setTargetAtTime(car ? 1.35 * LOUD : LOUD, t, 0.1)
     },
     roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: breaths(mx), mouth: null, beeper: null, engine: null,
     others: new Map(), band: { id: 'none', it: null },
