@@ -2,6 +2,8 @@
 // has to; after that it does so only when it has been too long for a while, and back up again if that did not help, because then it is not the picture that is slow. What it
 // found it remembers for some days, so that the next time begins with it.
 
+import { wishes } from '../wishes'
+
 /** Samples for smooth edges, points of the picture for each of the canvas's, and how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts). */
 const STEPS = [{ samples: 4, scale: 1, fine: 2 }, { samples: 2, scale: 1, fine: 1 }, { samples: 2, scale: 0.8, fine: 1 }, { samples: 0, scale: 0.66, fine: 0 }] as const
 const LAST = STEPS.length - 1
@@ -33,6 +35,7 @@ export function easing() {
     level: () => level,
     /** Called for each picture, with the time. */
     now(time: number) {
+      if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
       const gap = time - last
       last = time
       if (held) return STEPS[level]!

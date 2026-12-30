@@ -8,6 +8,7 @@ import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
 import type { Shot, State, Style, V3, World } from '../types'
 import { begins, keep } from './kept'
+import { boxSeen } from './lens'
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
@@ -19,13 +20,47 @@ export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Styl
   if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })
   riders(sink, w, s, shot, top)
 }
-/** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). */
-export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style): number {
+/** How much room somebody took up when he was drawn last, and in which picture that was. */
+interface Room { low: [number, number, number]; high: [number, number, number]; at: number }
+const rooms = new WeakMap<World, { picture: number; of: Map<string, Room> }>()
+/** So many pictures nobody draws whom one does not see: then again, for he may have gone somewhere. Half of all that moves is behind one's back. */
+const AGAIN = 9
+/** Is he in the picture, or his shadow? What stands beside it throws one into it, more than twice as long as it is high where the sun is low. */
+function inSight({ low, high }: Room, shot: Shot): boolean {
+  const by = 3 + Math.min(24, (high[1] - low[1]) * 2.4)
+  return boxSeen(shot.vp, [low[0] - by, low[1] - by, low[2] - by], [high[0] + by, high[1] + 3, high[2] + by])
+}
+function measured(sink: Sink, from: number, at: number): Room {
+  const [low, high]: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
+  const l = low as [number, number, number], h = high as [number, number, number], d = sink.data
+  for (let i = from; i < sink.n; i += FLOATS) for (let k = 0; k < 3; k++) {
+    const v = d[i + k]!
+    if (v < l[k]!) l[k] = v
+    if (v > h[k]!) h[k] = v
+  }
+  return { low: l, high: h, at }
+}
+
+/** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). `all`: also what is behind one's
+ * back, for a mirror. */
+export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style, all = false): number {
   sink.clear()
   begins()
-  for (const a of w.actors) {
+  let seen = rooms.get(w)
+  if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
+  const now = ++seen.picture
+  for (const [i, a] of w.actors.entries()) {
     const me = s.cast[a.id]
-    if (me !== undefined && far(a.at, shot.at) < (a.seen ?? a.wakes ?? 120) + 60) keep(a, me, sink, s, shot)
+    if (me === undefined || far(a.at, shot.at) >= (a.seen ?? a.wakes ?? 120) + 60) continue
+    const last = seen.of.get(a.id), away = !all && !!last && !inSight(last, shot)
+    if (away && now - last.at < AGAIN + (i % 5)) continue
+    const from = sink.n
+    // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
+    if (away) a.draw(me, sink, s, shot)
+    else keep(a, me, sink, s, shot)
+    // Whoever has nothing to show now may have in the next picture.
+    if (sink.n === from) seen.of.delete(a.id)
+    else if (!last || now - last.at > 3) seen.of.set(a.id, measured(sink, from, now))
   }
   more?.(sink, s, shot)
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
