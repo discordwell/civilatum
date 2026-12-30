@@ -6,11 +6,13 @@ import { painter as paint } from '../../draw'
 import { GAMES } from '../../games'
 import { buildNow } from '../../land/build'
 import { ownOut } from '../../noise/own'
-import type { Eye, Game, World } from '../../types'
+import type { Eye, Game, V3, World } from '../../types'
 import { FPS, type Film } from '../cut'
 import { make } from '../make'
 import { play } from '../play'
 import { reel } from '../reel'
+import type { Track } from '../track'
+import { him, off, wayOf } from './eyes'
 import { REELS } from './index'
 import { directed, type Directed } from './told'
 
@@ -28,19 +30,20 @@ async function island(id: string): Promise<void> {
   const map = game.maps?.(0) ?? game.map
   islands.set(id, { game, w: [...islands.values()].find((x) => x.w.map === map)?.w ?? buildNow(map) })
 }
+/** All of it at once. */
+function told<T>(work: Generator<void, T, void>): T {
+  for (;;) {
+    const x = work.next()
+    if (x.done) return x.value
+  }
+}
 const films = new Map<string, Film>()
 async function film(name: string): Promise<Film> {
   const d: Directed | undefined = REELS[name]
   if (!d) throw new Error(`There is no film called ${name}: ${Object.keys(REELS).join(', ')}.`)
   if (!films.has(name)) {
     for (const r of Object.values(d.runs)) await island(r.play ?? 'bigCheese')
-    const work = directed(d, (id) => islands.get(id)!)
-    for (;;) {
-      const x = work.next()
-      if (!x.done) continue
-      films.set(name, x.value)
-      break
-    }
+    films.set(name, told(directed(d, (id) => islands.get(id)!)))
   }
   return films.get(name)!
 }
@@ -49,7 +52,7 @@ interface StripHow { many?: number; from?: number; to?: number; upright?: boolea
 
 export default function Reels() {
   const sheet = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null)
-  const [told, tell] = useState('')
+  const [says, tell] = useState('')
   const up = query.get('upright') === '1', fast = query.get('fast') === '1'
   useEffect(() => {
     const canvas = document.createElement('canvas'), painter = paint(canvas)
@@ -59,7 +62,7 @@ export default function Reels() {
       Object.assign(to.style, { display: 'block', width: `${w}px`, height: `${h}px` })
       return to.getContext('2d')!
     }
-    const says = (f: Film): string => `${(f.length / FPS).toFixed(1)} s, cuts at ${f.cuts.map((c) => (c / FPS).toFixed(1)).join(' ')}`
+    const about = (f: Film): string => `${(f.length / FPS).toFixed(1)} s, cuts at ${f.cuts.map((c) => (c / FPS).toFixed(1)).join(' ')}`
     /** Small pictures on a sheet, drawn at half of full size, or at a third and in a hurry (&fast=1): a machine without a graphics card takes three seconds for one of the first. */
     const sheetOf = (many: number, upright: boolean, cols: number, draw: (i: number, w: number, h: number) => string): void => {
       const [w, h] = sizeOf(upright).map((x) => x / (fast ? 3 : 2)) as [number, number], [sw, sh] = sizeOf(upright).map((x) => x / 4) as [number, number]
@@ -85,26 +88,30 @@ export default function Reels() {
           r.draw(painter, n, w, h, { look: { fine: !fast } })
           return `${(n / FPS).toFixed(2)}${f.cuts.includes(n) ? ' cut' : ''}`
         })
-        return says(f)
+        return about(f)
       },
       async big(name: string, second: number, upright = up): Promise<string> {
         const f = await film(name), [w, h] = sizeOf(upright)
         Object.assign(canvas, { width: w, height: h })
         reel(f).draw(painter, Math.min(f.length - 1, Math.round(second * FPS)), w, h, { look: { fine: true } })
         out(w, h).drawImage(canvas, 0, 0)
-        return says(f)
+        return about(f)
       },
-      /** One tick of a run from several places, for whoever looks for one. */
-      async scout(name: string, run: string, tick: number, eyes: readonly (Omit<Eye, 'up'>)[], upright = up): Promise<string> {
-        const d = REELS[name]!, one: Directed = { name: `${name} ${run} ${tick}`, runs: { [run]: d.runs[run]! }, card: false, takes: [{ run, from: tick, to: tick + 1, eye: () => ({ ...eyes[0]!, up: [0, 1, 0] }) }] }
-        for (const r of Object.values(d.runs)) await island(r.play ?? 'bigCheese')
-        const work = directed(one, (id) => islands.get(id)!)
-        let x = work.next()
-        while (!x.done) x = work.next()
-        const r = reel(x.value)
+      /** One tick of a run from several places, for whoever looks for one: an eye, or `by` and `to`, ahead of him, to his right and up. */
+      async scout(name: string, run: string, tick: number, eyes: readonly Partial<Eye & { by: V3; to: V3 }>[], upright = up): Promise<string> {
+        const d = REELS[name]!, r = d.runs[run]!, [from, at] = [Math.max(1, tick - 20), Math.min(20, tick - 1)]
+        const eyeOf = ({ by, to = [0, 0, 0], wide = 0.8, ...e }: (typeof eyes)[number], k: Track): Eye => {
+          const [o, f] = [him(k, at), wayOf(k, at)]
+          return { talk: 0, up: [0, 1, 0], wide, ...e, at: by ? off(o, f, ...by) : e.at!, aim: by ? off(o, f, ...to) : e.aim! }
+        }
+        let k: Track | null = null
+        const one: Directed = { name, runs: { [run]: r }, card: false, takes: [{ run, from, to: Math.min(r.long, tick + 20), eye: (_t, track) => eyeOf(eyes[0]!, (k = track)) }] }
+        await island(r.play ?? 'bigCheese')
+        const f = told(directed(one, (id) => islands.get(id)!)), line = reel(f)
+        f.eye(0, 1)
         sheetOf(eyes.length, upright, Math.min(eyes.length, upright ? 4 : 3), (i, w, h) => {
           // Twice: whoever was out of the picture before is in it now.
-          for (let k = 0; k < 2; k++) r.draw(painter, 0, w, h, { eye: { ...eyes[i]!, up: [0, 1, 0], talk: eyes[i]!.talk ?? 0 }, look: { fine: !fast } })
+          for (let n = 0; n < 2; n++) line.draw(painter, at, w, h, { eye: eyeOf(eyes[i]!, k!), look: { fine: !fast } })
           return String(i)
         })
         return 'scouted'
@@ -141,6 +148,6 @@ export default function Reels() {
   return <main style={{ background: '#111', color: '#fff', minHeight: '100vh' }}>
     <canvas ref={sheet} style={{ display: 'none' }} />
     <div ref={box} style={{ margin: 'auto' }} />
-    {told && <p style={{ font: '13px system-ui', margin: 8 }}>{told}</p>}
+    {says && <p style={{ font: '13px system-ui', margin: 8 }}>{says}</p>}
   </main>
 }
