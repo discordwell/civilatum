@@ -1,73 +1,16 @@
-import { add, atIn, clamp, hex, mix3, mul, rod, Sink, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { lathe } from '../../../roll/props/kit'
+import { add, atIn, clamp, hex, mix3, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { shark, spareFin } from '../../cast/figures'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type State } from '../../types'
-import { card, marker, page, rough, torn, word } from './card'
 import { nose } from './flat'
 import { inside, wave, type Cloth } from './rooms'
-import { cutout, round, type P2 } from './shape'
 import { TOP } from './ground'
 
-// The shark: two sheets of cardboard on a stick, and a jaw on a brass pin. Its idea is that it is a shark. It swims up and down in the
+// The shark: plywood on a stick, and a jaw on a brass pin (cast/figures/shark.ts). Its idea is that it is a shark. It swims up and down in the
 // cloth and turns at the edge as if there were an edge.
 
 export const SHARK = 'plate.shark'
-const HINGE: P2 = [0.98, 0]
-const BODY: readonly P2[] = [[-2.25, 0.5], [-2.85, -0.5], [-1.6, 0.02], [-0.5, -0.4], [0.5, -0.44], [0.98, -0.12], [1.3, 0.3], [2.62, 0.52], [2.5, 1.02], [1.35, 1.34], [0.6, 1.42], [0.1, 2.55], [-0.72, 1.28], [-1.6, 0.98], [-2.9, 2.05]]
-/** Round its hinge. */
-const JAW: readonly P2[] = [[-0.42, -0.4], [0.35, -0.5], [1.28, -0.2], [1.36, 0.06], [0.25, 0.14], [-0.2, 0.16]]
-const mirrored = (p: readonly P2[]): P2[] => p.map(([x, y]) => [-x, y] as const)
-const white = hex(0xfff8e8), black = marker
-
-let made: { body: Sink; jaw: Sink; fin: Sink } | null = null
-/** It swims along x. Its sheets stand in the plane of x and y, one on each side of the stick. */
-function parts(): { body: Sink; jaw: Sink; fin: Sink } {
-  if (made) return made
-  const [body, jaw, fin] = [new Sink(), new Sink(), new Sink()]
-  for (const side of [1, -1] as const) {
-    // One sheet looks along +z, the other along -z; seen from there its nose is on the right, or on the left.
-    const f = turned([0, 0, side * 0.13], -side * Math.PI / 2)
-    const flip = (p: readonly P2[]): P2[] => (side > 0 ? [...p] : mirrored(p))
-    const paint = { thick: 0.1, front: card, back: rough, edge: torn, stuff: STUFF.card, side: STUFF.card }
-    cutout(body, f, flip(BODY), paint)
-    const p = page(f, [0.055, 0, 0])
-    word(body, { ...p, o: atIn(p, [side * -0.5, 0.42, 0]) }, 'SHARK', 0.62, marker, 2.4, 3 + side)
-    const eye: P2 = [1.55, 0.98]
-    cutout(body, { ...f, o: atIn(f, [0.07, 0, 0]) }, flip(round(eye[0], eye[1] - 0.06, 0.2, 12)), { thick: 0.03, front: white, edge: white, stuff: STUFF.flat, side: STUFF.flat })
-    cutout(body, { ...f, o: atIn(f, [0.1, 0, 0]) }, flip(round(eye[0] + 0.06, eye[1] - 0.09, 0.09, 9)), { thick: 0.03, front: black, edge: black, stuff: STUFF.flat, side: STUFF.flat })
-    cutout(body, { ...f, o: atIn(f, [0.11, 0, 0]) }, flip([[1.22, 1.24], [1.24, 1.12], [1.82, 0.92], [1.84, 1.02]]), { thick: 0.03, front: black, edge: black, stuff: STUFF.flat, side: STUFF.flat })
-    for (let i = 0; i < 4; i++) {
-      const [x, y] = [1.38 + i * 0.3, 0.32 + i * 0.05]
-      cutout(body, { ...f, o: atIn(f, [-0.02, 0, 0]) }, flip([[x, y + 0.06], [x + 0.13, y - 0.24], [x + 0.27, y + 0.1]]), { thick: 0.05, front: white, edge: white, stuff: STUFF.paper })
-      cutout(jaw, { ...f, o: atIn(f, [-0.1, 0, 0]) }, flip([[0.25 + i * 0.27, 0.06], [0.5 + i * 0.27, 0.04], [0.38 + i * 0.27, 0.34]]), { thick: 0.05, front: white, edge: white, stuff: STUFF.paper })
-    }
-    cutout(jaw, { ...f, o: atIn(f, [-0.06, 0, 0]) }, flip(JAW), paint)
-    lathe(body, turned([HINGE[0], HINGE[1], side * 0.19], 0, side * Math.PI / 2), [[0, 0.11], [0.04, 0.11], [0.07, 0.07]], hex(0xffc53a), 10, STUFF.gloss, 'top')
-  }
-  rod(body, [-0.2, 0.4, 0], [-0.2, -4.2, 0], 0.07, hex(0xe3b27a), STUFF.wood, 6)
-  cutout(fin, turned([0, 0, 0], -Math.PI / 2), [[-0.62, 0], [0.62, 0], [0.1, 1.2]], { thick: 0.1, front: card, back: card, edge: torn, stuff: STUFF.card })
-  rod(fin, [0, 0.4, 0], [0, -1.4, 0], 0.045, hex(0xe3b27a), STUFF.wood, 5)
-  return (made = { body, jaw, fin })
-}
-
-/** Draws it: its middle in `f`, swimming along x; `mouth` 1 is wide open, `bend` how far its two ends are pushed together. */
-export function shark(s: Sink, f: Frame, mouth = 0, bend = 0): void {
-  const { body, jaw } = parts()
-  const from = s.n
-  stamp(s, body, turned([0, 0, 0], 0))
-  const a = -mouth * 0.95
-  stamp(s, jaw, { ...turned([HINGE[0], HINGE[1], 0], 0, 0, a) })
-  for (let i = from; i < s.n; i += 10) {
-    const [x, y, z] = [s.data[i], s.data[i + 1], s.data[i + 2]]
-    // Round a post that stands in its middle.
-    const q = atIn(f, [x * (1 - Math.abs(bend) * 0.2), y, z + bend * Math.min(2.2, Math.abs(x)) * 0.8])
-    const n = atIn({ ...f, o: [0, 0, 0] }, [s.data[i + 3], s.data[i + 4], s.data[i + 5]])
-    for (let k = 0; k < 3; k++) {
-      s.data[i + k] = q[k]
-      s.data[i + 3 + k] = n[k]
-    }
-  }
-}
+const white = hex(0xfff8e8)
 
 export interface Shark {
   x: number
@@ -189,9 +132,9 @@ export function sharkActor(c: Cloth, gap: number): Actor<Shark> {
     draw(me, sink, s) {
       const t = s.tick / 60
       const f = frame(me, t)
-      shark(sink, f, me.mouth, me.bend)
+      shark(sink, f, me.mouth, me.bend, add(s.fall?.him.at ?? s.ride.at, [0, 2.4, 0]))
       if (me.does === 'leaps') drops(sink, me, y, t - me.since / 60)
-      if (me.seen > 1) stamp(sink, parts().fin, turned([me.x - me.way * 4.4, y - 0.1 + Math.sin(t * 2.2) * 0.1, me.z], me.way > 0 ? 0 : Math.PI))
+      if (me.seen > 1) spareFin(sink, turned([me.x - me.way * 4.4, y - 0.1 + Math.sin(t * 2.2) * 0.1, me.z], me.way > 0 ? 0 : Math.PI))
     },
   }
 

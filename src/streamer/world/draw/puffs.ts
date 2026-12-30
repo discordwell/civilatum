@@ -15,6 +15,7 @@ ${AIR}
 layout(location=0) in vec4 where;  // its middle, and how large
 layout(location=1) in vec4 paint;  // its colour, and how thick
 layout(location=2) in vec4 way;    // the way it rushes, and its own number
+layout(location=3) in float nth;   // which of its four corners
 uniform mat4 vp;
 uniform vec3 right, up;
 uniform highp sampler2DShadow nearShade;
@@ -22,7 +23,8 @@ out vec2 q;
 out vec4 tint;
 out float deep, sun, odd, big, rushes;
 void main(){
-  q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+  int corner=int(nth+.5);
+  q=vec2(corner&1,corner>>1)*2.-1.;
   vec3 a=right, b=up;
   // How long it is for its width; 0: it is round.
   rushes=length(way.xyz)/where.w;
@@ -68,7 +70,7 @@ void main(){
   if(odd>1.5) { water(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
-    color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*smoothstep(1.,.2,abs(q.x))*step(deep,world));
+    color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*(1.-smoothstep(.2,1.,abs(q.x)))*step(deep,world));
     return;
   }
   float r=dot(q,q);
@@ -142,6 +144,9 @@ export function puffs(gl: GL) {
   let made: ReturnType<typeof make> | null = null
   const make = () => {
     const [air, floor, melt] = [pass(gl, VERTEX, FRAGMENT), pass(gl, GROUND_VERTEX, GROUND), pass(gl, MELT_VERTEX, MELT)]
+    const four = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, four)
+    gl.bufferData(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3), gl.STATIC_DRAW)
     const lay = (each: number, parts: readonly (readonly [size: number, at: number])[], every: number) => {
       const vao = gl.createVertexArray(), vbo = gl.createBuffer()
       gl.bindVertexArray(vao)
@@ -151,10 +156,16 @@ export function puffs(gl: GL) {
         gl.vertexAttribPointer(i, size, gl.FLOAT, false, each * 4, at * 4)
         if (every) gl.vertexAttribDivisor(i, every)
       })
+      if (every) {
+        // The corners by their number, as a list: from gl_VertexID alone Firefox makes one up for every picture (gpu.ts).
+        gl.bindBuffer(gl.ARRAY_BUFFER, four)
+        gl.enableVertexAttribArray(3)
+        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0)
+      }
       gl.bindVertexArray(null)
       return { vao, vbo }
     }
-    return { frame: gl.createFramebuffer(), air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
+    return { frame: gl.createFramebuffer(), four, air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
       run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
   const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
@@ -298,6 +309,7 @@ export function puffs(gl: GL) {
         gl.deleteBuffer(vbo)
       }
       gl.deleteFramebuffer(made.frame)
+      gl.deleteBuffer(made.four)
       made.air.dispose()
       made.floor.dispose()
       made.melt.dispose()

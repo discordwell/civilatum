@@ -26,7 +26,7 @@ export function onTheBar(site: Site, f: Frame): void {
     },
     draws(sink, s, shot) {
       const at = spot((s.cast.bar as BarMe | undefined)?.swing ?? 0)
-      if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < 70) stamp(sink, (part ??= made()), turned(at, 1.2))
+      if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < 70) stamp(sink, (part = part?.n ? part : made()), turned(at, 1.2))
     },
   })
 }

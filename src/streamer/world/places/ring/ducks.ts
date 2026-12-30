@@ -1,7 +1,6 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { lives, wobble } from '../../cast/craft/alive'
-import { drawRacer, WHO } from '../rally/racerdraw'
-import { SIZES } from '../rally/racers'
+import { drawRacer, SIZES, WHO } from '../rally/racerdraw'
 import { confetti, rays } from '../../isle/finds'
 import { say } from '../../ride'
 import { lastSaid } from '../../ride/moments'

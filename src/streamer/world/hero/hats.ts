@@ -10,10 +10,13 @@ import { swimming } from './water'
 import { scale, size, zero } from './frame'
 
 /** The top hat is the beetle's own and none of the thirty: he gives it away (places/heap/beetle.ts). */
-const byName = new Map([...hats, top].map((h) => [h.id, h]))
+let [byName, known]: [Map<string, Hat>, readonly Hat[]] = [new Map(), []]
 /** A hat by its name; a name that nobody has drawn gets one of the thirty, always the same. */
-export const hatOf = (id: string): Hat => byName.get(id) ??
-  hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
+export function hatOf(id: string): Hat {
+  // On Big Cheese's own page they come after the first picture (cheese/himLater.ts).
+  if (known !== hats) [byName, known] = [new Map([...hats, top].map((h) => [h.id, h])), hats]
+  return byName.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
+}
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
 export const LANDS = 24
 

@@ -1,5 +1,6 @@
 import { atIn, clamp, hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { block } from '../../../roll/props/kit'
+import { flops, jelly, sways } from '../../cast/figures'
+import { sized } from '../../cast/paint'
 import { say } from '../../ride/moments'
 import type { State } from '../../types'
 import { coloured } from './colour'
@@ -60,7 +61,7 @@ export function stepShy(g: Shy, s: State, near: number): boolean {
   return false
 }
 
-const green = hex(0x1dc471), white = hex(0xffffff)
+const white = hex(0xffffff)
 /** In colour, where nothing else has any. */
 export function drawShy(k: Sink, g: Shy, s: State): void {
   if (s.tick < g.born) return
@@ -82,9 +83,9 @@ export function drawShy(k: Sink, g: Shy, s: State): void {
     const lean = turned(atIn(turned(g.at, g.way), [SIDE / 2, 0, 0]), g.way, 0, -over)
     f = { ...lean, o: atIn(lean, [-SIDE / 2, 0, 0]) }
   }
-  const [w, h] = [(SIDE / 2) * (1 + squash * 0.45) * pop, (SIDE / 2) * (1 - squash) * pop]
-  const from = k.n
-  block(k, { ...f, o: atIn(f, [0, h, 0]) }, [w, h, w], green, 0.1)
+  const from = k.n, flop = (s.tick - g.faint - 22) / 60
+  jelly(k, sized(f, pop), squash, g.faint ? flops(Math.max(0, flop))
+    : sways({ way: [g.to[0] - g.from[0], g.to[2] - g.from[2]], u, land: land / 60, him: [s.ride.at[0] - g.at[0], s.ride.at[2] - g.at[2]], shivers: shiver, now: s.tick / 60, yaw: g.yaw }), g.born)
   coloured(k, from)
 }
 

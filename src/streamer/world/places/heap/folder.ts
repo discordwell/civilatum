@@ -1,7 +1,8 @@
 import { manila as inside, straw as yellow } from '../../things/packing'
 import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
-import { STUFF, type Frame, type RGB, type Road, type Site, type V3 } from '../../types'
+import { STUFF, type Frame, type RGB, type Site, type V3 } from '../../types'
+import { SILL } from './shape'
 
 // The yellow file that stands at the mountain's foot in the south, two punched holes for eyes and a label for a mouth. The slide
 // comes out of its one eye. Whoever comes in from behind can look out of the other, where somebody left his tea.
@@ -16,11 +17,6 @@ const front: Frame = { o: [-24, 8, 86], x: [1, 0, 0], y: [0, Math.cos(LEAN), -Ma
 const HOLES = [[9, 16.75], [32, 16.75]] as const
 const R = 5.5
 const on = (u: number, v: number, w = 0): V3 => add(add(add(front.o, front.x, u), front.y, v), front.z, w)
-
-/** Behind the left hole: a floor of paper, level with its lower edge, and the way to it from the foot. */
-const SILL = 16.9
-export const tea: Road = { id: 'heap.tea', wide: 4.4, steep: 14, dish: 0, paint: { floor: 'paper', tint: [0.95, 0.93, 0.86] },
-  points: [[-71, 60], [-62, 9.4, 59], [-49, 12.6, 64], [-37, 15.6, 69.5], [-28, SILL, 74], [-22, SILL, 76]] }
 
 export function folder(site: Site): void {
   // Whoever rolls against it goes along it, and there the way up begins.

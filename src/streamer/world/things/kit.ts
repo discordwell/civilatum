@@ -96,6 +96,8 @@ type Options = {
   side?: boolean
   solid?: Draw | true
   label?: Frame
+  needles?: boolean
+  plain?: number
 }
 
 // Draw a facade as seen by a person facing it. For a side elevation (e.g. a bus), the nose is on the right.
@@ -105,7 +107,7 @@ export function thing(id: string, [w, h, d]: V3, draw: Draw, far: Draw, opt: Opt
   const { solid } = opt
   return {
     id: 'things.' + id, half: opt.side ? [w / 2, h / 2, d / 2] : [d / 2, h / 2, w / 2],
-    side: !!opt.side, floor: opt.floor, solid: solid === true ? true : solid && build(solid),
+    side: !!opt.side, floor: opt.floor, needles: opt.needles, plain: opt.plain, solid: solid === true ? true : solid && build(solid),
     label: opt.label && within(front, opt.label), draw: build(draw), far: build(far),
     pose: (s, f, m = {}) => draw(new Brush(s, within(f, front)), m),
   }

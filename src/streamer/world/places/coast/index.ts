@@ -1,6 +1,7 @@
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import type { Place, V3 } from '../../types'
+import { bareCoast } from './bare'
 import { boats } from './boats'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
@@ -9,11 +10,10 @@ import { flock, type Bird } from './flock'
 import { drifters, giant, NECK, SOMBRERO } from './giant'
 import { ALONG } from './lying'
 import { secret } from './mice'
-import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
-import { CALM, CHAIR, hill, UP } from './hill'
+import { CALM, hill } from './hill'
 import { hotel, LANE } from './hotel'
-import { DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
+import { CHAIR, DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
 import { CIRCLE } from './push'
 import { posts, twins } from './row'
@@ -24,8 +24,7 @@ import { homes, wild } from './wild'
 
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
-  id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP],
-  light: { top: [0.26, 0.74, 0.96], low: [0.93, 0.95, 0.95], glow: [1.1, 1.04, 0.95], shade: [0.76, 0.64, 0.86], haze: [120, 620], clouds: 0.5, rain: 0 },
+  ...bareCoast,
   *build(site) {
     boards(site)
     pier(site)

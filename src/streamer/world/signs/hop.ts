@@ -1,7 +1,7 @@
 import { dice, Sink, stamp, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { say, toFrame, toQuat } from '../ride'
 import { spun } from '../ride/loose'
-import type { Actor, LooseKind, Quat, V3 } from '../types'
+import type { Actor, LooseKind, Quat, State, V3 } from '../types'
 
 // The title of Flip Lot, where the bounce is turned up far too high: the letters hop one after the other as if on a canvas. Who
 // runs one over sends it off, and it does not come to rest: each bounce goes higher than the last, until it is out of the picture. Then it
@@ -30,7 +30,8 @@ function hop(t: number): [up: number, squash: number] {
   return [0, Math.exp(-since / 9) * Math.cos(since * 0.42) + (left < 14 ? Math.sin(((14 - left) / 14) * Math.PI * 0.5) * 0.8 : 0)]
 }
 
-export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3; yaw: number }[]): Actor<Hop> {
+/** `more`: metres somebody else throws one up besides, at that place, now (places/flips/quake.ts). */
+export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3; yaw: number }[], more?: (s: State, at: V3) => number): Actor<Hop> {
   const mid = letters.reduce((m, l) => [m[0] + l.at[0] / letters.length, m[1] + l.at[1] / letters.length, m[2] + l.at[2] / letters.length], [0, 0, 0])
   const parts: Sink[] = []
   const phase = (me: Hop, i: number, tick: number) => (me.back[i] ? tick - me.back[i] : tick - i * NEXT + WAVE)
@@ -95,7 +96,7 @@ export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3;
         const off = me.off[i]
         const t = phase(me, i, s.tick)
         if (!off && t < -FALLS) return
-        const [up, flat] = off ? [0, off.squash * 0.7] : hop(t)
+        const [own, flat] = off ? [0, off.squash * 0.7] : hop(t), up = own + (off ? 0 : more?.(s, at) ?? 0)
         const k = 1 - 0.3 * flat, wide = 1 / Math.sqrt(k)
         const f: Frame = off ? toFrame(off.q, off.at) : turned([at[0], at[1] + up - kind.half[1] * (1 - k), at[2]], yaw)
         stamp(sink, part, f, [wide, k, wide])

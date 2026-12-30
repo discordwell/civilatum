@@ -1,20 +1,20 @@
 import { lineOf } from '../../ride/rails'
 import type { Place, V3 } from '../../types'
+import { bareRunner } from './bare'
 import { belt } from './belt'
 import { beside } from './beside'
 import { duck } from './duck'
-import { ground, land } from './land'
 import { POINTS, TOP } from './line'
 import { both, rival } from './rival'
 import { rides } from './rides'
 import { rug } from './rug'
 import { tyres, words } from './tyre'
 import { face, road } from './views'
-import { FOOT, IN, OUT, RAIL, ROADS } from './ways'
+import { FOOT, IN, OUT, RAIL } from './ways'
 
 /** One road made for the hand: up on the belt of a till, down on a rug that somebody has thrown away, and again. */
 export const runner: Place = {
-  id: 'runner', file: 'just the road', x: -124, z: 224, rx: 62, rz: 58, land, paint: ground, roads: ROADS,
+  ...bareRunner,
   *build(site) {
     // One rides on a plainer one than one sees.
     site.draw((s) => rug(s, false), { solid: 'only', floor: 'cloth' })

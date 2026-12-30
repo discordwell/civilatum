@@ -47,7 +47,7 @@ vec3 moved(vec3 q,float lower){
   d.z+=side*z*.211*puff; d.x+=.107*puff*smoothstep(.16,.56,q.x); d.y+=.034*puff;
   q+=d;
   // The jaw: along the lips as far as they part, and further down all of the chin.
-  float all_=smoothstep(.56,.24,z)*smoothstep(-.02,.34,q.x);
+  float all_=(1.-smoothstep(.24,.56,z))*smoothstep(-.02,.34,q.x);
   float w=mix(parted(rest),1.,smoothstep(.02,.2,LIP-y))*all_;
   if(lower>.5) q.xy=swung(q.xy,jaw()*w);
   return q;

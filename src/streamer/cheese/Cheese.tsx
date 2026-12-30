@@ -1,18 +1,20 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
-import { TrashFoot } from '../world/isle/Trash'
+import { TrashFoot } from '../world/isle/trashfoot'
 import { PRESS } from '../world/isle/trashkeys'
+import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import { meOf } from '../world/places/runner/rival/state'
+import { CANNOT } from '../world/sorry'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
-import { pauseFoot } from './PauseFoot'
+import { here, pauseFoot } from './big'
 import { clip, fetchClip, type Tape } from './clip'
-import { cheese } from './game'
+import { cheese, whole } from './game'
 import { handsOn } from './hands'
-import { Buttons, Hints } from './Hints'
+import { asks, Buttons, Hints } from './Hints'
+import { islandOf, restOf } from './island'
 import { asked, fetchPost, fetchSoon, post } from './letters'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
@@ -20,43 +22,19 @@ import { speakers } from './speakers'
 import './page.css'
 
 const TICK = 1000 / 60
-/** So long at once it builds the island: whoever waits for the first picture has no use for a page that answers meanwhile, and what moves until then needs none of it. */
-const SLICE = 40
 /** Milliseconds between two savings. */
 const SAVES = 2000
 
-/** Lets the browser draw, and what waits have its turn: a timer would wait four milliseconds each time. */
-const rest = (): Promise<void> => new Promise((go) => {
-  const { port1, port2 } = new MessageChannel()
-  port1.onmessage = () => go()
-  port2.postMessage(0)
-})
-async function built(level: number): Promise<World> {
-  const work = buildWorld(cheese.maps!(level))
-  for (;;) {
-    const until = performance.now() + SLICE
-    while (performance.now() < until) {
-      const slice = work.next()
-      if (slice.done) return slice.value
-    }
-    await rest()
-  }
-}
-
 // It begins before React does.
 const last = kept()
+void islandOf(last?.level ?? 0, !!last || !!asked()).catch(() => {})
 if (asked()) void fetchPost().catch(() => {})
-let island: { level: number; w: Promise<World> } = { level: last?.level ?? 0, w: built(last?.level ?? 0) }
-const islandOf = (level: number): Promise<World> => {
-  const same = cheese.maps!(level).id === cheese.maps!(island.level).id
-  island = { level, w: same ? island.w : built(level) }
-  return island.w
-}
 
 export function Cheese() {
-  const [on, setOn] = useState<{ w: World; level: number; s: State; run: number } | null>(null)
+  /** `next`: the same island with all of its places on it, which has just been built and is on its way to the graphics card. */
+  const [on, setOn] = useState<{ w: World; next?: World | null; level: number; s: State; run: number } | null>(null)
   const begin = useCallback((level: number, from: typeof last, hats: string[] = [], sent = ''): void => {
-    void Promise.all([islandOf(level), sent && fetchSoon()]).then(([w]) => setOn((was) => {
+    void Promise.all([islandOf(level, level > 0 || !!from || !!sent), sent && fetchSoon()]).then(([w]) => setOn((was) => {
       const fresh = (old?: State): State => begun(w, level, old)
       const s = (sent && post()?.visits(w, level, from, sent)) || takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
@@ -64,6 +42,19 @@ export function Cheese() {
     }), failed)
   }, [])
   useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
+  const w = on?.w
+  useEffect(() => {
+    if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
+  }, [w])
+  const is = useRef(on)
+  is.current = on
+  const grown = useCallback(() => {
+    const now = is.current
+    if (!now?.next) return
+    // Whoever has begun again meanwhile has them already.
+    if (!here(rulesOf(now.s))) whole(now.s, now.next, now.level)
+    setOn((is.current = { ...now, w: now.next, next: null }))
+  }, [])
   const again = useMemo(() => () => {
     // The button on the top was down: the next round is another one, and he keeps what he has on his head.
     const won = on && rulesOf(on.s).won
@@ -76,19 +67,22 @@ export function Cheese() {
     if (!on || broke.current.length > 3) return sorry('It broke.', forget)
     setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })
   }
-  return on && <Breaks key={on.run} then={then}><Play w={on.w} s={on.s} level={on.level} again={again} /></Breaks>
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
-function Play({ w, s, level, again }: { w: World; s: State; level: number; again(): void }) {
+function Play({ w, next, grown, s, level, again }: { w: World; next?: World | null; grown(): void; s: State; level: number; again(): void }) {
   const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
+  // While he plays it becomes another one, and no key he holds may be let go for that.
+  const on = useRef(w)
+  on.current = w
   const press = useCallback((key: string): void => {
     if (/^l$/i.test(key) && !rulesOf(s).pause && post()?.send(s)) return
-    cheese.key!(rulesOf(s), key, s, w)
+    cheese.key!(rulesOf(s), key, s, on.current)
     clip()?.touched()
-  }, [s, w])
+  }, [s])
   // While he shows what has just happened, everything waits.
   const [tape, setTape] = useState<Tape | null>(null)
   const shows = useRef(false)
@@ -105,13 +99,13 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     if (!rulesOf(s).film || rulesOf(s).film!.woke) keep({ level, s })
   }, [s, level])
   useEffect(() => {
-    const hands = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
-    me.current.hands = hands
+    const own = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
+    me.current.hands = own
     const leave = (): void => { if (document.hidden) save() }
     document.addEventListener('visibilitychange', leave)
     window.addEventListener('pagehide', save)
     return () => {
-      hands.off()
+      own.off()
       document.removeEventListener('visibilitychange', leave)
       window.removeEventListener('pagehide', save)
     }
@@ -139,22 +133,23 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     const { film } = rulesOf(s)
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
+    m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
       save()
     }
     return s
   }
-  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
+  const Foot = useMemo(() => (here(rulesOf(s)) ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
-      <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
+      <WorldView world={w} next={next} grown={grown} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
-          {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
-          <Hints r={rulesOf(now)} s={now} shot={shot} />
+          {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
+          <Hints r={rulesOf(now)} s={now} />
           {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
@@ -171,6 +166,9 @@ const sends = (s: State): ReactNode => {
 }
 
 let boot = document.getElementById('boot')
+let seen = (): void => {}
+/** What waits until there is something to see. */
+const shown = new Promise<void>((go) => { seen = go })
 /** The first picture is there. */
 function first(): void {
   if (!boot) return
@@ -178,6 +176,7 @@ function first(): void {
   boot = null
   it.dataset.gone = ''
   performance.mark('cheese:first')
+  seen()
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
   window.setTimeout(() => void fetchPost().catch(() => {}), 2500)
   window.setTimeout(() => it.remove(), 700)
@@ -195,4 +194,5 @@ function sorry(words: string, first = (): void => {}): void {
   document.body.append(p)
 }
 const failed = (): void => sorry('It did not load.')
-if (!('WebGL2RenderingContext' in window)) sorry('This browser cannot draw it. A newer one can.')
+// Some know how, and have it switched off.
+if (!document.createElement('canvas').getContext('webgl2')) sorry(CANNOT)

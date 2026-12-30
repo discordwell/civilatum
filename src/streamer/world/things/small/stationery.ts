@@ -57,7 +57,7 @@ function wholePencil(s: Sink, far: boolean): void {
   const gum = moved(turnedOn((far ? [[0.2, 0.06], [0.33, 0.058], [0.35, 0]] : [[0.2, 0.062], [0.3, 0.063], [0.335, 0.054], [0.354, 0.034], [0.36, 0]]) as [number, number][], m), ([x, y, z]) => [x, y - 0.5 * clamp((y - 0.27) / 0.09) * Math.max(0, x + z * 0.4 + 0.02), z])
   paint(part, lie(gum), (p, n, deep) => mix3(worn(hex(0xb8665c), { under: hex(0xd08d80), blots: 0.12, size: 0.06 })(p, n, deep), hex(0x4a4144), 0.6 * smooth((-p[0] - 0.31) / 0.05) * (0.5 + blot(p, 0.03))), { soft: 60 })
   // On its upper face, in silver that has mostly gone.
-  if (!far) printed(part, (x, y) => ({ o: [1.05 + x, APOTHEM, -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'DEADLINE  2B', { high: 0.042, fat: 0.5, wobble: 0.08, lift: 0.002, colour: hex(0x5b3a1c), seed: 4, far: 1, gone: (p) => blot(p, 0.05, 6) > 0.62 })
+  if (!far) printed(part, (x, y) => ({ o: [1.05 + x, APOTHEM, -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'DEADLINE  2B', { high: 0.042, fat: 0.5, wobble: 0.08, lift: 0.002, colour: hex(0x5b3a1c), seed: 4, far: 1, fine: 0.03, shade: (p) => mix3(hex(0x5b3a1c), hex(0xc58722), 0.95 * smooth((blot(p, 0.08, 6) - 0.42) / 0.25)) })
   laid(s, part, turned([-1.21, 0, 0], 0))
 }
 export const pencil = small('pencil', [3.15, 0.14, 0.14], wholePencil, { floor: 'wood' })

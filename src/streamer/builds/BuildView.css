@@ -138,13 +138,6 @@
     width: 0;
   }
 }
-.bv-nogl {
-  position: absolute;
-  inset: auto 0 40% 0;
-  text-align: center;
-  font: 600 14px system-ui;
-  color: #e9eff0;
-}
 
 /* ---- CAR GAME (1): debug text, white on whatever is behind it */
 .bv-debug {

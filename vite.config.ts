@@ -98,6 +98,40 @@ function earsLater(game: Game | null): Plugin {
   }
 }
 
+/** What of him comes later (cheese/himLater.ts): what is asked for, and by whom. */
+const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
+  [/\/isle\/pocket(\/draw)?$/, /\/streamer\/world\/(ride\/engine|land\/stage|hero\/wheel)\.ts$/],
+  [/\/hats(\/(sunday|lost))?$/, /\/streamer\/world\/hero\/(hats|gear)\.ts$/],
+  [/\/roll\/glitches$/, /\/streamer\/world\/hero\/(wheel|odd)\.ts$/],
+  [/^\.\/car$/, /\/streamer\/world\/(hero\/index|ride\/(engine|fall|state))\.ts$/],
+]
+
+/**
+ * And he does not wait for the places he cannot see yet, which are more than half of the game: the island's map there has only their ground (world/places/first.ts), and
+ * cheese/island.ts fetches the rest. Nor for the rules of the game and for what of him one does not see yet, which nobody needs in the first seconds (cheese/bigLater.ts, cheese/himLater.ts). No module of the game does anything by merely being there, so what only those places take from a common index.ts comes with them too.
+ */
+function placesLater(game: Game | null): Plugin {
+  return {
+    name: 'cheese-places-later',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (game === 'cheese' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
+      if (game === 'cheese' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
+      if (game === 'cheese' && source === './big' && /\/src\/streamer\/cheese\/(game|island|Hints|Cheese)\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
+    },
+    transform: (_, id) => (game === 'cheese' && /\/src\/streamer\/.*\.tsx?$/.test(id) && !id.endsWith('/cheese/main.tsx') ? { moduleSideEffects: false } : null),
+  }
+}
+
+/** What the shaders say to whoever reads them stays at home. It runs after esbuild, which has taken the other comments out: then a grave accent begins a text and nothing else. */
+function bareShaders(game: Game | null): Plugin {
+  const bare = (glsl: string): string => glsl.replace(/\/\/(?:\\.|[^\n`\\])*/g, '').replace(/[ \t]*\n\s*/g, '\n')
+  return {
+    name: 'cheese-bare-shaders',
+    transform: (code, id) => (game === 'cheese' && /\/src\/streamer\/world\/draw\/[^/]+\.ts$/.test(id) ? { code: code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/\b(vec[234]|float|uniform)\b/.test(text) ? bare(text) : text)), map: null } : null),
+  }
+}
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -107,7 +141,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }
