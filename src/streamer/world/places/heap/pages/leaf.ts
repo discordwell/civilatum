@@ -13,6 +13,9 @@ const BENT = [1.16, 0.13] as const, CREASED = [0.36, 0.05] as const
 const papers: readonly RGB[] = [hex(0xe4dfd0), hex(0xd3dde2), hex(0xdccfae), hex(0xe0dcd3)]
 const rule = hex(0x9db1c6), margin = hex(0xd99aa0), scrawl = hex(0x4a4560)
 
+/** Words, from so far away that they are strokes: from, to, how high. */
+const SCRAWL = [[-1.6, -0.5, 0.75], [-0.2, 1.5, 0.8], [-1.55, 0.9, 0.05], [-1.6, -0.7, -0.7], [-0.4, 0.5, -0.66]] as const
+
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** Point (u, v) of it in metres, x to the right and y up it, z to whoever reads. */
 function points(seed: number, open: number, smooth: boolean): V3[] {
@@ -62,9 +65,9 @@ export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawi
     return [q, n]
   }
   if (far) {
-    // Somebody has written something: two strokes will do.
-    if (what) for (const v of [0.4, -0.4]) {
-      const [a, b, e, d] = [on(-1.5 + v * 0.4, v - 0.16, 0.2), on(1.2 + v, v - 0.16, 0.2), on(1.2 + v, v + 0.16, 0.2), on(-1.5 + v * 0.4, v + 0.16, 0.2)]
+    // Somebody has written something, in uneven lines.
+    if (what) for (const [u0, u1, v] of SCRAWL) {
+      const [a, b, e, d] = [on(u0, v - 0.11, 0.2), on(u1, v - 0.07, 0.2), on(u1, v + 0.13, 0.2), on(u0, v + 0.09, 0.2)]
       s.room(6)
       for (const [q, n] of [a, b, e, a, e, d]) corner(q, n, scrawl)
     }

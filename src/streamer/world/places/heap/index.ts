@@ -81,10 +81,11 @@ export const heap: Place = {
     yield
     yield* strata(site, stands)
     yield* rubble(site, alive)
-    for (const part of [giants, lamps, desk]) {
-      part(site)
-      yield
-    }
+    giants(site)
+    yield
+    lamps(site, alive)
+    desk(site)
+    yield
     stands.push(...screens(site))
     yield
     // White from the beginning, as the way itself is: in the beta the mountain round them is still a grey plan.
