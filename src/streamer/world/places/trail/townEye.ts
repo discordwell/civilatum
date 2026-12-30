@@ -50,7 +50,7 @@ export function townEye(site: Site, porch: number): void {
     // Whatever throws him up under a roof, the eye stays below the beam.
     const p: V3 = [x, s.fall || Math.abs(x) < END ? Math.min(high, 0.5) : high, z]
     // On the porch, beside the sheds and beyond the gate he has the common one.
-    if (x < FROM || x > TO || Math.abs(z) > 9.4 || (Math.abs(x) < END && Math.abs(z) < 1.6)) return null
+    if (x < FROM || x > TO || Math.abs(z) > 8.4 || (Math.abs(x) < END && Math.abs(z) < 1.6)) return null
     // And coming the other way he has it as soon as he is out of the shed.
     if (Math.cos(r.yaw - o.yaw) < 0 && x < -END - 3) return null
     let c = cams.get(s)
