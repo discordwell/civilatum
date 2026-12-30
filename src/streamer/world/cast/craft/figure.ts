@@ -44,7 +44,7 @@ export interface Skin<B extends string = string, P extends string = string> {
   seam?: (p: V3) => number
   patch?: (p: V3) => number
   band?: (p: V3) => number
-  /** How worn it is there, 0 to 1; `hard` that is less than nothing does not shine, `wood` was never painted. */
+  /** How worn it is there, 0 to 1; less than nothing: `hard` does not shine, `wood` was never painted, along `rubber` tyres have been. */
   worn?: Of<number>
   /** What its stitches or the grain of its wood run round: a point of the axis, upright. Left out: the middle of its first lump. */
   round?: V3

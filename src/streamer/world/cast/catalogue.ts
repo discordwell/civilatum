@@ -33,7 +33,9 @@ const runner = (s: Sink, f: Frame, p: Record<string, number>): void => {
   hamster(s, { body: f, head: at(f, [0.62, 1.12, 0], p.look ?? 0), fore: [foot(0.42, 0, 1), foot(0.42, 0, -1)], hind: [foot(-0.5, Math.PI, 1), foot(-0.5, Math.PI, -1)], speed: run, wide: p.wide, shut: p.sleep, live: { now: p.now ?? 0, seed: 0, him: null, me: SAME } })
 }
 const beachMouse = (s: Sink, f: Frame, p: Record<string, number>): void => twin(s, f, at(f, NECK, p.look ?? 0), { now: p.now ?? 0, seed: 0, him: p.now ? [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] : null, me: SAME })
-const models = { ...C, viewer, runner, beachMouse, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
+/** Those of Last Exit and of the road, alive when there is a time. */
+const seen = <P extends object>(draw: (s: Sink, f: Frame, p: P) => unknown, seed: number) => (s: Sink, f: Frame, p: Record<string, number>): unknown => draw(s, f, { ...p, live: watched(p, seed) } as unknown as P)
+const models = { ...C, mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
   chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
@@ -105,7 +107,7 @@ export const cast = [
     ['blown', 'Blown off'], ['ears', 'Ears'], look],
     t => ({ left: Math.min(1, 1 + Math.cos(4 * t)), middle: Math.min(1, 1 + Math.cos(4 * t - 1)),
       right: Math.min(1, 1 + Math.cos(4 * t - 2)) }), 1.597, 0.194),
-  item('Cone Rally', 'cone', 'Spectator', [['jump', 'Jump'], ['roll', 'Eyes'], ['lean', 'Lean', 0, -0.51, 0.51]],
+  item('Cone Rally', 'cone', 'Spectator', [['jump', 'Jump'], ['roll', 'Eyes'], ['lean', 'Lean', 0, -0.51, 0.51], ['now', 'Time', 0, 0, 20]],
     t => ({ jump: Math.max(0, Math.sin(6 * t)), roll: t, lean: 0.171 * Math.cos(t * 6) }), 1.117),
   item('Cone Rally', 'coneCrowd', 'Grandstand', [['beat', 'Beat'], ['jump', 'Jump', 1],
     ['count', 'Crowd', 32, 32, 64, 32], ['rain', 'Rain', 1, 0, 1, 1], look],
@@ -143,7 +145,7 @@ export const cast = [
   item('Last Exit', 'pet', 'Storm (1)', [['small', 'Small', 1, 0, 1, 1], ['shut', 'Shut'], ['belch', 'Belch']],
     t => ({ shut: Math.max(0, Math.cos(t * 2)) ** 22 }), 1.314, 0.212),
   storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
-  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk']],
+  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
     ['prize', 'Chip', 1, 0, 1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
@@ -172,7 +174,7 @@ function motor(id: Model, name: string, yaw = 0.56) {
 function family(id: Model, name: string) {
   const knobs: Knob[] = [['talk', 'Talk'], ['point', 'Point'], ['wave', 'Wave'], ['sleep', 'Sleep'], look,
     ['lean', 'Lean', 0, -0.86, 0.86], ['out', 'Window', 0, -1], ['sit', 'Sit'], ['scream', 'Scream'],
-    ['run', 'Run'], ['step', 'Step'], ['carry', 'Carry'], ['getOut', 'Get out', 0, -1]]
+    ['run', 'Run'], ['step', 'Step'], ['carry', 'Carry'], ['getOut', 'Get out', 0, -1], ['now', 'Time', 0, 0, 20]]
   if (id === 'mom') knobs.push(['map', 'Map'])
   if (id === 'grandma') knobs.push(['swing', 'Handbag'])
   if (id === 'kid') knobs.push(['spin', 'Propeller'])

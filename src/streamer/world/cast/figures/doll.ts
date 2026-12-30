@@ -18,6 +18,8 @@ const bones = { body: none, head: HEAD, pony: none, prop: none, pinned: none, ..
 
 /** From one groove to the next, for as many as there are. */
 const grooves = (...of: readonly number[]) => (p: V3): number => of.reduce((best, y) => (Math.abs(p[1] - y) < Math.abs(best) ? p[1] - y : best), 9)
+/** One half of a collar. */
+const LEAF: readonly (readonly [number, number])[] = [[0.0, 0.135], [0.055, 0.125], [0.095, 0.085], [0.11, 0.03], [0.1, -0.035], [0.065, -0.095], [0.015, -0.135], [-0.035, -0.12], [-0.065, -0.07], [-0.08, -0.01], [-0.075, 0.05], [-0.05, 0.105]]
 const hair = { stuff: 'yarn', paint: 'hair', bone: 'head', table: 'head', gauge: 0.066 } as const
 /** So long is each of the two pieces of an arm, with the gap to the next. */
 const PIECE = 0.4
@@ -28,7 +30,9 @@ const turned = (leg: number, paint: Pick<Part, 'patch' | 'paint' | 'band'>, seam
     stuff: 'wood', bone: 'body', round: none, seam, ...paint, worn: (p) => 0.62 * clamp((-0.075 - p[1]) / 0.05) + 0.3,
     lathe: { at: none, axis: [0, 1, 0], rows: [[-0.14, 0.001], [-0.14, 0.36], [-0.125, 0.405], [-0.09, 0.435], [-0.04, 0.442], [0.05, 0.434], [0.115, 0.424], [0.186, 0.412], [0.257, 0.402], [0.33, 0.388], [0.44, 0.354], [0.55, 0.306], [0.62, 0.25], [0.66, 0.18], [0.69, 0.15], [0.9, 0.15]], sides: 40 },
   },
-  { stuff: 'wood', paint: 'skin', bone: 'head', table: 'head', round: HEAD, worn: -1, soft: 0.05, lumps: [{ at: HEAD, r: [0.553, 0.58, 0.592] }, { at: h(0.552, -0.115, 0), r: [0.105, 0.088, 0.1], soft: 0.03 }] },
+  { stuff: 'wood', paint: 'skin', bone: 'head', table: 'head', round: HEAD, worn: -1, soft: 0.05, lumps: [{ at: HEAD, r: [0.553, 0.58, 0.592] }] },
+  // His nose is half a bead, glued on.
+  { stuff: 'wood', paint: 'skin', bone: 'head', table: 'head', round: h(0.55, -0.115, 0), up: [1, 0, 0], worn: -1, cell: 0.5, lumps: [{ at: h(0.555, -0.115, 0), r: [0.1, 0.085, 0.097] }] },
   { stuff: 'wood', paint: 'skin', bone: 'head', table: 'head', pair: true, round: h(0.03, 0, 0.5), up: [0, 0, 1], worn: -1, cell: 0.8, lumps: [{ at: h(0.03, -0.11, 0.585), r: [0.115, 0.14, 0.1] }, { at: h(0.08, -0.11, 0.7), r: [0.07, 0.085, 0.06], cut: true, soft: 0.04 }] },
   // A sleeve, an arm, a hand with a thumb.
   {
@@ -40,8 +44,8 @@ const turned = (leg: number, paint: Pick<Part, 'patch' | 'paint' | 'band'>, seam
     lathe: { at: none, axis: [0, -1, 0], rows: [[0.005, 0.001], [0.008, 0.06], [0.03, 0.1], [0.12, 0.108], [0.24, 0.092], [0.29, 0.08], [0.34, 0.09], [0.38, 0.07], [0.385, 0.001]], sides: 16 },
   },
   {
-    stuff: 'wood', paint: 'skin', pair: true, bone: 'handR', table: 'hand', round: none, worn: -1, cell: 0.72, soft: 0.05,
-    lumps: [{ at: [0, -0.01, 0], r: [0.122, 0.158, 0.138] }, { at: [0.06, 0.03, -0.03], to: [0.165, -0.035, -0.06], r: 0.066, thin: 0.052 }],
+    stuff: 'wood', paint: 'skin', pair: true, bone: 'handR', table: 'hand', round: none, worn: -1, cell: 0.55, soft: 0.045,
+    lumps: [{ at: [0, -0.02, 0], r: [0.118, 0.15, 0.132] }, { at: [0, 0.1, 0], r: [0.075, 0.07, 0.078] }, { at: [0.05, 0.03, -0.04], to: [0.15, -0.045, -0.075], r: 0.058, thin: 0.05 }],
   },
   { stuff: 'wood', paint: 'skin', bone: 'fingerR', table: 'hand', aside: true, round: none, worn: -1, cell: 0.6, lumps: [{ at: [0.03, 0, 0], to: [0.05, -0.27, 0], r: 0.062, thin: 0.05 }] },
   ...(['cord1R', 'cord2R'] as const).map((bone): Part => ({ stuff: 'yarn', paint: 'cord', pair: true, bone, table: 'cord', near: 1, line: { path: (t) => [0, -t, 0], r: 0.034, steps: 2, sides: 7 } })),
@@ -75,7 +79,7 @@ export const MOM = figure({
     { stuff: 'felt', paint: 'ribbon', bone: 'pony', table: 'pony', pair: true, near: 1, soft: 0.05, cell: 0.6, lumps: [{ at: [-0.11, 0.13, 0.25], r: [0.085, 0.16, 0.17] }, { at: [-0.14, 0.1, 0.08], r: [0.1, 0.09, 0.1] }, { at: [-0.18, 0.13, 0.28], r: [0.06, 0.08, 0.08], cut: true, soft: 0.04 }] },
     { stuff: 'wire', paint: 'brass', bone: 'head', table: 'head', pair: true, near: 1, bead: { at: h(0.087, -0.262, 0.625), r: [0.062, 0.09, 0.06], out: [0, 0, 1] } },
     // A collar of two leaves of felt, and three nails with round heads for buttons.
-    { stuff: 'felt', paint: 'white', bone: 'pinned', pair: true, near: 1, sheet: { at: [0.33, 0.5, 0.115], out: [0.86, 0.42, 0.34], up: [-0.1, 0.8, -0.5], outline: [[0.02, 0.12], [0.1, 0.06], [0.11, -0.04], [0.02, -0.13], [-0.07, -0.08], [-0.09, 0.05]], thick: 0.03, bulge: 0.02 } },
+    { stuff: 'felt', paint: 'white', bone: 'pinned', pair: true, near: 1, sheet: { at: [0.33, 0.5, 0.115], out: [0.86, 0.42, 0.34], up: [-0.1, 0.8, -0.5], outline: LEAF, thick: 0.03, bulge: 0.02 } },
     ...[0.13, 0.27, 0.4].map((y): Part => ({ stuff: 'wire', paint: 'brass', bone: 'pinned', near: 1, bead: { at: [0.415 - 0.05 * (y - 0.13) - 0.22 * Math.max(0, y - 0.3), y, 0], r: [0.044, 0.044, 0.03], out: [1, 0.1, 0] } })),
   ],
 })

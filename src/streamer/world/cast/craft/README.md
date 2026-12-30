@@ -29,22 +29,26 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 - `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye, a nostril, a bubble.
 - `sheet`: cut out by an `outline`, `thick`, with a `bulge`: a lens, a petal, a strip of cloth. Its edge is clean in the coarsest net too. **Whatever is thin is a `sheet` or a `line`, never a lump.** Its second colour is another sheet, for it has corners only at its rim.
 - `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
+- `warp`: where each point of it goes when it is done. A brim that curls, a dent in a bucket, a lathe that is flatter than it is broad (`peg.ts`, `dummy.ts`). Its marks are asked where the point was before.
 - `cell` below 1 for a lump with a sharp edge (a visor): one thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
 
 ## Stuffs (`draw/toys.ts`): one program for all of them
 
 | `stuff` | what it is | what it does with the marks |
 |---|---|---|
-| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale; the painted face |
+| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale, below 0 black from tyres; the painted face |
 | `hard` | plastic, porcelain, enamel | the same; `worn` below 0 is dull (a button that is an eye) |
 | `knit` | stitches, `gauge` metres wide, round `round` along `up` | `seam` is a join; a sewn mouth (`face.mouth`) |
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
+| `wood` | beech off a lathe, painted by hand; its grain runs along `up`, round `round` | `worn` is chipped down to the wood, below 0 it was never painted; `seam` is a groove; the painted face |
 | `wire` | metal | |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint, or with `face.dots` half a table tennis ball with a dot of marker on it; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
 
-`seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
+`seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. **A second colour needs corners where it ends:** on a lathe a row at each edge of a stripe, or the stripe is not there. To end a seam, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
+
+`face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on wood is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.
 
 ## Alive (`alive.ts`)
 

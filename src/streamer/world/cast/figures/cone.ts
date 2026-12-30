@@ -19,7 +19,7 @@ const skins: readonly Skin<Bone, 'orange' | 'white' | 'black'>[] = [
     stuff: 'rubber', paint: ['orange', 'white'], bone: 'foot', soft: 0.3, seam: (p) => p[2],
     // Two bands of white, glued on.
     patch: (p) => Math.min(Math.abs(p[1] - 0.655) - 0.105, Math.abs(p[1] - 1.055) - 0.085),
-    worn: (p) => 0.6 * clamp(1 - Math.abs(p[1] - 0.3 - 0.05 * Math.sin(Math.atan2(p[2], p[0]) * 3)) / 0.09) * clamp(0.6 + Math.sin(Math.atan2(p[2], p[0]) * 5 + 1)) + 0.7 * clamp((p[1] - 1.31) / 0.05),
+    worn: (p) => { const a = Math.atan2(p[2], p[0]); return 0.7 * clamp((p[1] - 1.31) / 0.05) - 0.85 * clamp(1.25 - Math.abs(p[1] - 0.34 - 0.07 * Math.sin(a * 2)) / 0.2) * clamp(0.75 + 0.6 * Math.sin(a * 3 + 0.6)) - 0.35 * clamp(1 - Math.abs(p[1] - 0.9) / 0.3) * clamp(Math.sin(a * 2 - 1)) },
     lumps: [
       { at: [0, 0.14, 0], to: [0, 0.52, 0], r: wide(0.14), thin: wide(0.52) }, { at: [0, 0.52, 0], to: [0, 1.33, 0], r: wide(0.52), thin: wide(1.33), bone: 'top' },
       { at: [0, -0.36, 0], r: [1, 0.5, 1], box: 0.01, cut: true, soft: 0.02 }, { at: [0, 1.88, 0], r: [1, 0.5, 1], box: 0.01, cut: true, soft: 0.04 },
@@ -27,7 +27,7 @@ const skins: readonly Skin<Bone, 'orange' | 'white' | 'black'>[] = [
   },
   // One looks into it from above.
   { stuff: 'dark', paint: 'black', bone: 'top', near: 1, lathe: { at: [0, 1.381, 0], axis: [0, 1, 0], rows: [[0, 0.066], [0.002, 0.001]], sides: 16 } },
-  { stuff: 'rubber', paint: 'orange', bone: 'foot', near: 1, worn: (p) => 0.45 * clamp((Math.max(Math.abs(p[0]), Math.abs(p[2])) - 0.42) / 0.05), sheet: { at: [0, 0.175, 0], out: [0, 1, 0], up: [1, 0, 0], outline: slab(0.485, 0.07), thick: 0.085 } },
+  { stuff: 'rubber', paint: 'orange', bone: 'foot', near: 1, worn: (p) => 0.4 * clamp((Math.max(Math.abs(p[0]), Math.abs(p[2])) - 0.43) / 0.05) - 0.5 * clamp(Math.sin(p[0] * 5 + p[2] * 3)), sheet: { at: [0, 0.175, 0], out: [0, 1, 0], up: [1, 0, 0], outline: slab(0.485, 0.07), thick: 0.085 } },
   { stuff: 'rubber', paint: 'black', bone: 'foot', worn: (p) => 0.34 * clamp((Math.max(Math.abs(p[0]), Math.abs(p[2])) - 0.46) / 0.05), sheet: { at: [0, 0.075, 0], out: [0, 1, 0], up: [1, 0, 0], outline: slab(0.535, 0.075), thick: 0.15 } },
 ]
 const paints = { orange: 0xff5a17, white: 0xfff1dc, black: 0x2c2838 }, bones = { foot: none, top: BEND, eyeR: [0, 0, 0.5], eyeL: [0, 0, -0.5] } as const

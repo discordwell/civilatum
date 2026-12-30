@@ -35,7 +35,7 @@ export const PEG = figure({
   face: { at: [0.302, 0.86, 0.135], out: 0.42, size: 0.052, tall: 0.068, dots: true }, skins,
 })
 
-const caseOf = (x: number): Skin<'case', 'hide' | 'strap' | 'brass'> => ({ stuff: 'felt', paint: 'strap', bone: 'case', near: 1, soft: 0, lumps: [{ at: [x, 0.23, 0], r: [0.032, 0.208, 0.115], box: 0.02 }] })
+const caseOf = (x: number): Skin<'case', 'hide' | 'strap' | 'brass'> => ({ stuff: 'felt', paint: 'strap', bone: 'case', near: 1, soft: 0, cell: 0.4, lumps: [{ at: [x, 0.23, 0], r: [0.034, 0.212, 0.117], box: 0.03 }] })
 const CASE = figure({
   id: 'pegcase', cell: 0.07, reach: 0.6, bones: { case: none }, paints: { hide: 0x9a4a33, strap: 0xe59a4a, brass: 0xe0ab3c },
   skins: [

@@ -151,15 +151,17 @@ vec4 dotted(vec2 q, float side, vec4 face, vec4 more, float px){
   q-=more.xy*vec2(.95,.34);
   q/=1.+.28*face.y;
   q+=.045*vec2(sin(q.y*2.3+more.w+side),sin(q.x*2.7+more.w*2.+side));
-  q.y+=(.62*q.x*q.x-.1)*shut;
-  float r=length(q/vec2(mix(1.,1.25,shut),mix(1.,.15,shut)));
+  // Its lid comes down as an arch, and shut there is only the arch.
+  float edge=mix(1.2,-.5,shut)+(.42-.75*q.x*q.x)*smoothstep(0.,.45,shut), lid_=stroke(q.y-edge,.15,px)*(1.-smoothstep(1.02,1.02+px*2.,abs(q.x)))*smoothstep(.06,.25,shut);
   vec2 g=(q-vec2(-.24,.4))/vec2(.3,.24);
-  vec3 c=mix(vec3(.105,.07,.12),vec3(1.,.965,.88),(1.-smoothstep(1.-px*4.,1.+px*4.,length(g)))*(1.-smoothstep(.2,.5,shut)));
-  return vec4(c,1.-smoothstep(1.-px*mix(1.,5.,shut),1.+px*mix(1.,5.,shut),r));
+  vec3 c=mix(vec3(.105,.07,.12),vec3(1.,.965,.88),(1.-smoothstep(1.-px*4.,1.+px*4.,length(g)))*(1.-lid_));
+  return vec4(c,max(lid_,(1.-smoothstep(1.-px,1.+px,length(q)))*(1.-smoothstep(-px,px,q.y-edge))));
 }
 /** A mouth, painted: a stroke; open there is something behind it. m from -1 to 1 across it. */
 vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
-  float y=m.y-smile*.5*(m.x*m.x-.35)+.32*gape+.03*sin(m.x*4.+seed), w=mix(1.,.86,gape);
+  // Less than -.6 he purses them.
+  float purse=smoothstep(-.6,-1.,smile);
+  float y=m.y-smile*.5*(1.-purse)*(m.x*m.x-.35)+.32*gape+.03*sin(m.x*4.+seed), w=mix(mix(1.,.86,gape),.4,purse);
   float half_=(.07+.98*gape)*sqrt(max(1.-sq(m.x/w),0.)), d=abs(y)-half_;
   float in_=(1.-smoothstep(-px,px,d))*(1.-smoothstep(w-px,w+px,abs(m.x)));
   if(marker) return vec4(vec3(.13,.09,.15),in_*(1.-.3*smoothstep(.3,.9,sin(m.y*19.+m.x*8.+seed))*smoothstep(.2,.5,gape)*(1.-smoothstep(.05,.13,px))));
@@ -202,8 +204,16 @@ void main(){
     c*=.965+.07*tuft.r;
     c=mix(c,c*vec3(1.08,.9,.62),smoothstep(.75,.2,open)*.55);
     float scuff=smoothstep(.66,.9,tuft.g)*smoothstep(.4,.75,nap.r)*fine;
+    // Rubbed pale; less than nothing: tyres have been along it, and left some of themselves.
+    float black_=max(-worn,0.);
+    worn=max(worn,0.);
+    if(black_>.02){
+      vec4 skid=fleece(vec3(W.x*.42,W.y*3.4+.5*W.x+f1.w,W.z*.42),M);
+      float on=smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g);
+      c=mix(c,c*vec3(.2,.17,.2)+.012,.85*on);
+    }
     c=mix(c,vec3(bright(c))*1.12+.02,.16*scuff+.62*worn);
-    glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn;
+    glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn-.3*black_;
     // Dimples as deep as a hair is thick: they break the shine up.
     vec3 g=nap.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.018*fine);

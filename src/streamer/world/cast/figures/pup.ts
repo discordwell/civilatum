@@ -22,6 +22,11 @@ const out = (o: V3, r: V3, yaw: number, up: number): [V3, V3] => {
   const n: V3 = [Math.cos(up) * Math.cos(yaw), Math.sin(up), Math.cos(up) * Math.sin(yaw)]
   return [[o[0] + n[0] * r[0], o[1] + n[1] * r[1], o[2] + n[2] * r[2]], unit([n[0] / r[0], n[1] / r[1], n[2] / r[2]])]
 }
+/** Where a thread lies: `yaw` round him at that height, in the dent it has made. */
+const around = (yaw: number, y: number): V3 => {
+  const at = (o: number, r: number): number => Math.sqrt(Math.max(0, 1 - ((y - o) / r) ** 2)), k = Math.max(at(BELLY[1], R[1]), at(0.24, 0.2) * 0.99) + 0.018 / R[0] - DEEP / R[0] + (Math.abs(y - 0.36) < 0.12 ? 0.03 : 0)
+  return [Math.cos(yaw) * R[0] * k, y, Math.sin(yaw) * R[2] * k]
+}
 /** A pin: so much of it is still out. */
 const pin = (bone: Bone, o: V3, r: V3, yaw: number, up: number, long: number, paint: Paint, size = 0.052): Part[] => {
   const [p, n] = out(o, r, yaw, up), way = unit([n[0] + 0.25 * Math.sin(yaw * 7), n[1] + 0.12, n[2] + 0.25 * Math.cos(yaw * 5)])
@@ -36,7 +41,7 @@ const skins: readonly Part[] = [
     lumps: [{ at: BELLY, r: R }, { at: [0, 0.24, 0], r: [0.5, 0.2, 0.48] }, { at: [0, -0.42, 0], r: [2, 0.46, 2], box: 0.02, cut: true, soft: 0.08 }],
   },
   // Embroidery thread, pulled tight.
-  ...[0, 1, 2, 3, 4, 5].map((i): Part => ({ stuff: 'yarn', paint: 'thread', bone: 'body', near: 1, line: { path: (t) => { const a = (i / 6) * Math.PI * 2, u = -1.15 + 2.5 * t, [p, n] = out(BELLY, R, a, u); return add(p, n, 0.018 - DEEP) }, r: 0.024, steps: 16, sides: 7 } })),
+  ...[0, 1, 2, 3, 4, 5].map((i): Part => ({ stuff: 'yarn', paint: 'thread', bone: 'body', near: 1, line: { path: (t) => around((i / 6) * Math.PI * 2, 0.09 + 1.04 * t), r: 0.024, steps: 18, sides: 7 } })),
   {
     stuff: 'plush', paint: 'fur', bone: 'head', table: 'head', soft: 0.12, seam: (p) => p[2] * (1 + 40 * Math.max(0, p[0] - HEAD[0] - 0.62)), rough: (p) => dent(p[2], 0.06, 0.03) * clamp((p[1] - HEAD[1]) / 0.3), worn: (p) => 0.75 * clamp((p[1] - HEAD[1] - 0.42) / 0.14),
     lumps: [{ at: HEAD, r: [0.63, 0.615, 0.665] }, { at: h(0.36, -0.2, 0.26), r: 0.3 }, { at: h(0.36, -0.2, -0.26), r: 0.3 }, { at: h(0.6, 0.13, 0.31), r: [0.12, 0.16, 0.12], cut: true, soft: 0.14 }, { at: h(0.6, 0.13, -0.31), r: [0.12, 0.16, 0.12], cut: true, soft: 0.14 }],
@@ -48,14 +53,14 @@ const skins: readonly Part[] = [
   { stuff: 'hard', paint: 'white', bone: 'eyeR', table: 'eye', near: 1, worn: -0.9, bead: { at: [0.053, 0.055, -0.028], r: [0.012, 0.036, 0.028], out: [1, 0, 0] } },
   { stuff: 'hard', paint: 'white', bone: 'eyeL', table: 'eye', near: 1, worn: -0.9, bead: { at: [0.053, 0.055, -0.028], r: [0.012, 0.036, 0.028], out: [1, 0, 0] } },
   { stuff: 'felt', paint: 'ink', bone: 'jaw', table: 'jaw', aside: true, soft: 0.05, cell: 0.7, lumps: [{ at: [0.13, -0.06, 0], r: [0.21, 0.085, 0.235] }] },
-  { stuff: 'felt', paint: 'tongue', bone: 'jaw', table: 'jaw', aside: true, sheet: { at: [0.3, -0.17, 0], out: [1, 0.32, 0], up: [-0.3, 1, 0], outline: [[0, 0.16], [0.1, 0.15], [0.135, 0.03], [0.13, -0.1], [0.085, -0.19], [0, -0.225], [-0.085, -0.19], [-0.13, -0.1], [-0.135, 0.03], [-0.1, 0.15]], thick: 0.055, bulge: 0.035 } },
+  { stuff: 'felt', paint: 'tongue', bone: 'jaw', table: 'jaw', aside: true, sheet: { at: [0.285, -0.19, 0], out: [1, 0.3, 0], up: [-0.3, 1, 0], outline: [[0, 0.15], [0.05, 0.145], [0.095, 0.11], [0.12, 0.04], [0.13, -0.05], [0.122, -0.13], [0.08, -0.195], [0, -0.225], [-0.08, -0.195], [-0.122, -0.13], [-0.13, -0.05], [-0.12, 0.04], [-0.095, 0.11], [-0.05, 0.145]], thick: 0.055, bulge: 0.035 } },
   // Ears of the same velvet, a darker piece, lined.
   { stuff: 'plush', paint: ['ear', 'fur'], bone: 'earR', pair: true, table: 'ear', soft: 0.1, seam: (p) => p[2] + 0.02, lumps: [{ at: [0, -0.38, 0], r: [0.245, 0.5, 0.13] }, { at: [0, -0.05, -0.02], r: [0.17, 0.2, 0.14] }] },
   { stuff: 'felt', paint: 'red', bone: 'body', seam: (p) => Math.abs(p[1] - 0.955) - 0.052, lathe: { at: [0, 0.955, 0], axis: [0.04, 1, 0], rows: [[-0.085, 0.36], [-0.08, 0.445], [-0.03, 0.47], [0.05, 0.455], [0.085, 0.42], [0.08, 0.34]], sides: 34 } },
   { stuff: 'wire', paint: 'brass', bone: 'body', near: 1, lathe: { at: [0.475, 0.83, 0], axis: [1, 0.12, 0], rows: [[-0.02, 0.105], [0.012, 0.112], [0.025, 0.096], [0.018, 0.08], [0.02, 0.001]], sides: 20 } },
   // His front legs are one stocking each, down to a white foot.
   { stuff: 'plush', paint: 'fur', bone: 'foreR', pair: true, table: 'fore', up: [1, 0, 0], lumps: [{ at: [0.02, 0, 0], to: [0.98, 0, 0], r: 0.165, thin: 0.125 }] },
-  { stuff: 'felt', paint: 'white', bone: 'pawR', pair: true, table: 'paw', soft: 0.05, cell: 0.8, worn: (p) => 0.5 * clamp((p[0] - 0.09) / 0.08), lumps: [{ at: none, r: [0.195, 0.15, 0.17] }, ...[-1, 0, 1].map((k) => ({ at: [0.12, -0.01, 0.088 * k] as const, r: [0.085, 0.085, 0.05] as const, soft: 0.03 }))] },
+  { stuff: 'felt', paint: 'white', bone: 'pawR', pair: true, table: 'paw', soft: 0.045, cell: 0.55, lumps: [{ at: none, r: [0.18, 0.148, 0.168] }, ...[-1, 0, 1].map((k) => ({ at: [0.115 - 0.02 * k * k, -0.005, 0.092 * k] as const, r: [0.092, 0.095, 0.062] as const }))] },
   { stuff: 'plush', paint: 'fur', bone: 'hindR', pair: true, table: 'hind', lumps: [{ at: none, to: [0, -1, 0], r: 0.17, thin: 0.13 }] },
   { stuff: 'plush', paint: 'fur', bone: 'footR', pair: true, table: 'foot', soft: 0.06, seam: (p) => p[1] + 0.05, lumps: [{ at: [0.02, 0.01, 0], r: [0.335, 0.145, 0.185] }, { at: [0, -0.28, 0], r: [1, 0.2, 1], box: 0.01, cut: true, soft: 0.04 }] },
   { stuff: 'plush', paint: ['ear', 'white'], bone: 'tail', table: 'tail', patch: (p) => 0.34 - p[0], seam: (p) => p[1], soft: 0.08, up: [1, 0, 0], lumps: [{ at: [-0.42, 0, 0], to: [0.42, 0.06, 0], r: 0.115, thin: 0.13 }] },

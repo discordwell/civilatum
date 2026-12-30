@@ -79,7 +79,7 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **Does everybody get there?** `isle/lift.check.ts [who] [seed]`: somebody takes each passenger where he points. `isle/tour.check.ts [minutes] [seed]`: the autopilot's round, and where nothing happens for ten seconds.
 - **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`: it is never behind a wall, and a road somebody has built on is the last one it takes. `around(w, s, to)` (`isle/around.ts`) is a way on foot, a point every metre, round whatever stands or lies there now.
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
-- **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
+- **A crowd of viewers:** clothes pegs, `cast/figures/peg.ts` (`peg(sink, frame, { colour, hat, squash, suitcase, live })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 

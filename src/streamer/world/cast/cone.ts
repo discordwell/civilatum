@@ -23,7 +23,7 @@ export function cone(s: Sink, f: Frame, p: Cheer = {}) {
   // Rubber is always a little late: up in the air its top hangs back, and it bows to a tune only it hears.
   const nod = live ? nods(live) : 0
   const top = coned(s, g, {
-    bend: [0.1 * nod - 0.22 * jump, lean * 0.7], roll: following ? 0 : roll, loose: jump * 0.05,
+    bend: [0.24 * nod - 0.22 * jump, lean * 0.7], roll: following ? 0 : roll, loose: jump * 0.05,
     mien: { gaze: following ? [clamp(yaw - clamp(yaw, -1.53, 1.53), -1, 1), Math.sin(pitch)] : roll ? [0.8, 0] : [0, 0], open: p.shout ?? clamp(jump * 1.3), shut: live ? blink(live.now, live.seed) : 0, seed: live?.seed },
   })
   const crown = at(top, [0, 0.848, 0], 0, 0, -0.09 * rain)
