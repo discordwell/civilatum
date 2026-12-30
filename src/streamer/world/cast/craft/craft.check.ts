@@ -2,7 +2,7 @@
 // the coarser ones: a lump thinner than two of their meshes is not there any more (make it a `sheet` or a `line`).
 import '../figures'
 import { AT, NUMBERS, type Mesh } from './clay'
-import { FIGURES, sculpt, STUFFS, type Figure } from './figure'
+import { AFAR, FIGURES, sculpt, STUFFS, type Figure } from './figure'
 
 /** How much skin there is of each stuff in each colour, in square metres. */
 function skins(it: Figure, { data: d, ix }: Mesh): Map<string, number> {
@@ -18,7 +18,7 @@ function skins(it: Figure, { data: d, ix }: Mesh): Map<string, number> {
 let sum = 0, longest = 0, bytes = 0
 for (const it of FIGURES) {
   const nets: string[] = [], has: Map<string, number>[] = []
-  for (const level of [0, 1, 2]) {
+  for (const level of it.afar ? [0, 1, 2, AFAR] : [0, 1, 2]) {
     const work = sculpt(it, level)
     let from = performance.now(), took = 0
     for (;;) {

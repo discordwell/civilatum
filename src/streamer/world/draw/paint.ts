@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
@@ -302,7 +303,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
-    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
+    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 }, herdsOf(w, s))
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost, !!look.well)
     const [x, z] = middle(eye.at, view.ahead)

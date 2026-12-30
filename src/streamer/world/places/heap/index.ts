@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { soon } from '../../soon'
 import type { Place, Site } from '../../types'
 import { bear, gully, hollow, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
@@ -46,7 +46,7 @@ export const heap: Place = {
   light: { haze: [170, 760] },
   layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
   roads: [wide, gully, tea],
-  Over: lazy(() => import('./gateview')), takes,
+  Over: soon(() => import('./gateview')), takes,
   // Out on the ramp there is only the wind.
   hear: (s) => (aloft(s) ? { hush: true } : null),
   *build(site: Site) {

@@ -1,6 +1,7 @@
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+import type { Figure, Mien } from './cast/craft/figure'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
 // while one plays is in a State: plain JSON, stepped 60 times a second, the same for the same seed and keys.
@@ -393,6 +394,8 @@ export interface Actor<S = unknown> {
   shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
   copies?(me: S): readonly Many[]
+  /** Very many of one figure of the workshop (cast/craft) that move: the painter takes their bones as they are, and no corner of them goes through the sink. By places/coast, read by draw/troupe.ts. */
+  herds?(me: S): readonly Herd[]
   /** He squeaked or honked within `hears` metres (default 25) of where it is now: of `where`, or else of the nearest of its bodies, or else of `at`. */
   heard?(me: S, s: State, w: World): void
   hears?: number
@@ -989,6 +992,8 @@ export interface Look {
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }
+/** `n` of one figure. `at`: for each of them, bone after bone, the 12 numbers of a frame, sized. `own`: for each its seed, where its eyes go to its left and up, and how far they are shut; `mien` is what all their faces do. */
+export interface Herd { it: Figure; at: Float32Array; own: Float32Array; n: number; mien?: Mien }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
   at: V3
