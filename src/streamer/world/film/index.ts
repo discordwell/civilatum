@@ -3,18 +3,21 @@
 // WHAT WHOEVER HOLDS A RUN HAS TO DO (job `page`, builds/):
 //   remember(w, game, s, keys)   after every tick, with the keys as the hands gave them (before Game.input). `game` null: the island without rules. It costs 0.005 ms.
 //   touched()                    after Game.key, or whatever else of yours has written into the state. (Forgotten, up to five seconds after it cannot be told.)
-//   worth()                      once a frame, for the ribbon: null, or { words: 'clip that?' } for four seconds after something rare, at most once in three minutes.
+//   <Ribbon press={...} />       says "clip that?" for four seconds after something rare, at most once in three minutes, and is nothing else the rest of the time. Put it where it belongs.
+//   worth()                      the same for whoever draws a ribbon of his own: null, or { words, what }. Ask a few times a second.
 //   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than three seconds.
 //                                Hand it to <Film tape={...} close={...} sound={...} />, over everything, position: fixed. While it is there do not step your run and do not
 //                                listen to it; the picture of a WorldView on the same world is borrowed meanwhile (view.tsx `borrow`), and is back when it closes.
 //   forget()                     somebody else plays now, or nobody.
-// <Film> takes the keys itself: Esc or C closes, Enter saves, N another cut, P the photograph. It loads with the first use (React.lazy: put it into a <Suspense>).
+//                                `photo` opens it as a photograph of this very moment.
+// <Film> takes the keys itself: Esc or C closes, Enter saves, N another cut, U upright or wide, P the photograph. It loads with the first use (React.lazy: put it into a <Suspense>).
 import { lazy } from 'react'
 import type { Out } from '../../../ui/audio/synth'
 import { tape, type Tape } from './memory'
 
 export { forget, remember, touched } from './memory'
 export { worth, type Worth } from './worth'
+export { Ribbon } from './Ribbon'
 export type { Tape } from './memory'
 
 /** Less than this nobody can cut. */

@@ -93,7 +93,7 @@ export function* hangs(w: World, at: V3, far = 6): Generator<Sink> {
   }
 }
 /** How many of these triangles lie between two points, but not within two metres of the second. */
-export function between({ data: d, n }: Pick<Sink, 'data' | 'n'>, a: V3, b: V3): number {
+export function between({ data: d, n }: { data: Float32Array; n: number }, a: V3, b: V3): number {
   const v: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], long = Math.hypot(...v) || 1, most = 1 - 2 / long
   let hits = 0
   for (let i = 0; i < n; i += FLOATS * 3) {
