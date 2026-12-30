@@ -2,8 +2,8 @@ import { atIn, box, dice, hex, turned, type RGB, type Sink, type V3 } from '../.
 import { at, ink, line, puff, violet } from '../../../roll/props/kit'
 import { blots, hills } from '../../land/noise'
 import { say } from '../../ride/moments'
-import { STUFF, type Actor, type Pools, type Site, type State } from '../../types'
-import { beside } from './desert'
+import { STUFF, type Actor, type Eye, type Pools, type Site, type State } from '../../types'
+import { beside, POLES } from './desert'
 import type { FamilyMe } from './family'
 import { by, HIGH, onRoad, YAW } from './ground'
 import { PAINTWORK } from './house'
@@ -18,7 +18,7 @@ import { pole } from './wires'
 /** Each: its middle along and to the right of the road, half its length and half its width; `turn` to the left. The first two are the pictures: the sign in one,
  * the storm in the other. Its eyes lie in the water five metres to the left for whoever rides in the middle, from 45 m on until he is past them. */
 const LIE: readonly (readonly [along: number, right: number, long: number, wide: number, turn?: number])[] = [
-  [41, 0.4, 12.5, 3.9], [77, -3.4, 21, 6.2], [107.5, 0.6, 8, 3.4, 0.05], [120.5, -1.2, 4.6, 2.8, -0.15],
+  [41, 0.4, 12.5, 3.9], [77, -3, 21, 7], [107.5, 0.6, 8, 3.4, 0.05], [120.5, -1.2, 4.6, 2.8, -0.15],
   // On the forecourt: where it drips from the roof, before the kiosk's door, behind the pump.
   [58.6, 11.5, 1.7, 4.6], [47, 20.6, 5.2, 1.3, 0.05], [38.6, 7.2, 1.5, 2.3], [61, 19.5, 2.6, 1.7, 0.5],
 ]
@@ -162,6 +162,33 @@ export const POOLS: Pools = {
   live: awake,
 }
 
+/** Whoever stops on the big one sees both of them at once: the storm that sleeps, and under it the one that does not. He stands to the left of the middle, and the eye
+ * so low that the water is a mirror and the sky begins in the middle of the picture. */
+const STANDS = { from: 56, to: 99, left: -9.5, right: 4.8 }
+/** From where: so far behind him, and to the right of the line from him to its face. The first from which no pole is in the way. */
+const LOOKS = [[8.8, 4.3], [8, 2.6], [10.5, 5.6], [7, 4.6], [8.8, -4.3], [7, -3]] as const, UP = 3
+/** Is one of the poles near the eye at (x, z) that looks along (c, n), or before it? */
+const poled = (x: number, z: number, c: number, n: number): boolean => POLES.some(([px, , pz]) => {
+  const [a, b] = [px - x, pz - z], far = a * c + b * n, side = Math.abs(b * c - a * n)
+  return far > -1.5 && far < 14 && side < 1.6 + Math.max(0, far) * 0.75
+})
+function both(s: State, shape: number): Eye | null {
+  const { ride: r } = s, [along, right] = onRoad(r.at[0], r.at[2])
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || Math.abs(r.v) > 0.8 || r.at[1] > HIGH + 1 || along < STANDS.from || along > STANDS.to || right < STANDS.left || right > STANDS.right) return null
+  const face = atIn(frame, [15, 0, 0]), [x, z] = [face[0] - r.at[0], face[2] - r.at[2]], l = Math.hypot(x, z) || 1, [c, n] = [x / l, z / l]
+  const from = LOOKS.map(([back, aside]) => [r.at[0] - c * back - n * aside, r.at[2] - n * back + c * aside] as const).find(([a, b]) => {
+    const d = Math.hypot(face[0] - a, face[2] - b), down = UP / (UP + EYES.y)
+    // And both of its eyes have to fall into the water.
+    return !poled(a, b, (face[0] - a) / d, (face[2] - b) / d) && [-1, 1].every((k) => {
+      const e = atIn(frame, [EYES.x, 0, EYES.z * k])
+      return wetAt(a + (e[0] - a) * down, b + (e[2] - b) * down) > 0.55
+    })
+  })
+  if (!from) return null
+  return { at: [from[0], HIGH + UP, from[1]], aim: [face[0], HIGH + UP + 0.5, face[2]], up: [0, 1, 0], wide: 2 * Math.atan(Math.tan(0.5) * Math.max(1, Math.min(1.5, 1.4 / shape))), on: [r.at[0], r.at[1] + 2, r.at[2]] }
+}
+
 export function thePuddles(site: Site): void {
+  site.lens({ id: 'exit.both', at: [mx, HIGH, mz], half: [40, 8, 40], idle: 0.9, blend: 1.6, clear: true, eye: both })
   site.actor(puddles)
 }
