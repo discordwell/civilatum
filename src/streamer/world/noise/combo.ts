@@ -269,13 +269,21 @@ export function* pantry(): Generator<() => void> {
   const chords = [...new Set(songs.flatMap((s) => s.chords.flat()))].map((id) => CHORD[id])
   const all = (who: PlayerId, list: readonly number[], down = DOWN[who] ?? 0) => () => { for (const m of list) note(who, m - down) }
   const drums = (feel: Feel) => () => { for (const [d, , hard] of DRUMS[feel]) for (let n = 0; n < 3; n++) (stroke(d, hard, n), stroke(d, hard * 1.15, n), stroke(d, hard * 0.85, n)) }
+  // The first half minute first: he sets out on the plate, or on the road beside it.
+  const first = [...new Set((['A', 'A2'] as const).flatMap((id) => SONGS[id].line.flat()).filter((m): m is number => m !== null))]
+  const hand = (c: Chord) => () => { for (const n of [0, 1]) (strummed(c.uke, false, n), strummed(c.uke, true, n), chucked(n)) }
+  const early = [...new Set([...SONGS.A.chords.flat(), ...SONGS.A2.chords.flat()])].map((id) => CHORD[id])
+  yield drums('plate')
+  yield () => { for (const c of early) for (let r = c.root - 1; r <= c.root + 7; r++) note('upright', r) }
+  for (const c of early) yield hand(c)
+  for (const who of new Set([...HOME.plate, ...LEADS])) yield all(who, first)
+  yield all('kazoo', backs)
   yield drums('road')
   yield () => { for (const c of chords) for (let r = c.root - 1; r <= c.root + 7; r++) note('upright', r) }
-  for (const c of chords) yield () => { for (const n of [0, 1]) (strummed(c.uke, false, n), strummed(c.uke, true, n), chucked(n)) }
+  for (const c of chords) yield hand(c)
   for (const who of LEADS) yield all(who, keys)
   for (const who of ['glock', 'pizz', 'marimba', 'clarinet'] as const) yield all(who, backs.map((m) => m + (who === 'glock' ? 12 : 0)))
   for (const who of ['bows', 'clarinet', 'accordion'] as const) for (const m of unders) yield () => void note(who, m)
-  yield all('kazoo', backs)
   for (const id of GUESTS) {
     for (const who of new Set(HOME[id])) yield all(who, keys)
     yield drums(id)

@@ -48,9 +48,12 @@ function* jobs(band: BandId): Generator<() => void> {
     yield () => void loopOf(m as 'racer')
     yield skid
   }
-  if (band === 'organ' || band === 'thunk') for (const f of FLOOR_IDS) yield () => { treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
+  // What he rolls on first, then the band, then every other floor.
+  const under = (f: (typeof FLOOR_IDS)[number]) => () => { treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
+  if (band === 'organ' || band === 'thunk') for (const f of ['plate', 'road'] as const) yield under(f)
   yield* band === 'organ' ? pantry() : BANDS[band] ?? []
   for (const f of ALWAYS) yield f
+  if (band === 'organ' || band === 'thunk') for (const f of FLOOR_IDS) yield under(f)
   if (band === 'organ') yield* AIRS
   for (const id of MOOD_IDS) yield () => void squeak(id)
   for (const f of FLOOR_IDS) yield () => void stripOf(f)
