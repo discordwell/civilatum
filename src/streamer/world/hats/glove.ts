@@ -1,23 +1,26 @@
-import { hex, WORLD, type Sink } from '../../deadwatch/ending/mesh'
-import { lathe, line, puff, white } from '../../roll/props/kit'
-import { hat, pos } from './millinery'
+import { bump, each, hat, oblong, sides, through } from './millinery'
 
 // A white glove with one finger up: what an arrow turns into when there is something to click. Only it has one, and whoever gets away from it.
 
-const seam = hex(0x15131f), blue = hex(0x1b5cff), shade = hex(0xe9ecf4)
-const HIGH = 1.62
-
-export const glove = hat('glove', HIGH, 0.5, (s: Sink) => {
-  // The cuff, with a blue hem, stands on the head.
-  lathe(s, WORLD, [[0, 0.44, seam], [0.05, 0.47, blue], [0.15, 0.47, seam], [0.19, 0.42, white], [0.3, 0.36]], white, 16)
-  // As the hand on every screen: the finger at one side of it, three knuckles beside that, each lower than the one before, and the thumb away on the other side.
-  puff(s, pos(0, 0.56, 0.16), [0.26, 0.36, 0.5], white, 12)
-  // The finger, right over the middle of the head, so that the next hat sits on its tip.
-  lathe(s, WORLD, [[0.5, 0.185, white], [1.3, 0.18], [1.44, 0.165], [1.54, 0.12], [1.6, 0.06], [HIGH, 0.02]], white, 12)
-  for (const [i, z] of [0.3, 0.52, 0.71].entries()) {
-    puff(s, pos(0.05, 0.86 - i * 0.11, z), [0.25, 0.17, 0.125], i % 2 ? shade : white, 9)
-    line(s, WORLD, [0.27, 0.62 - i * 0.05, z - 0.11], [0.27, 0.84 - i * 0.1, z - 0.11], 0.02, seam, 4)
-  }
-  line(s, WORLD, [0, 0.42, -0.2], [0.04, 0.78, -0.56], 0.13, white, 8)
-  puff(s, pos(0.04, 0.8, -0.58), [0.14, 0.15, 0.14], white, 8)
+/** Cotton, stuffed and sewn, with a hem of blue ribbon; the three darts on its back are as on every glove of every waiter. */
+export const glove = hat('glove', 1.62, 0.5, 0.9, {
+  bends: [0.35, 1.62], reach: 1.55, cell: 0.05, easy: 1, paints: { cotton: 0xfffaf0, blue: 0x1b5cff, dark: 0x1a1726, shade: 0xe6e8f2, brass: 0xffbd17 },
+  skins: [
+    { stuff: 'cloth', paint: 'cotton', worn: 0.02, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.42], [0.02, 0.46], [0.19, 0.46], [0.215, 0.43], [0.23, 0.36], [0.23, 0]] }, warp: ([x, y, z]) => { const k = 1 + 0.03 * Math.sin(Math.atan2(z, x) * 9) * bump(y - 0.2, 0.05); return [x * k, y, z * k] } },
+    { stuff: 'silk', paint: 'blue', worn: 0.02, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0.045, 0.45], [0.05, 0.478], [0.1, 0.48], [0.15, 0.478], [0.155, 0.45]] } },
+    ...each([0.04, 0.16], (y) => ({ stuff: 'yarn', paint: 'dark', line: { path: (t: number) => [0.474 * Math.cos(t * 6.2832), y, 0.474 * Math.sin(t * 6.2832)] as const, r: 0.013, steps: 60, sides: 6, closed: true } } as const)),
+    {
+      // The hand on every screen: the finger over the middle of the head, so that the next one sits on its tip; three knuckles, each lower than the one before; the thumb away on the other side.
+      stuff: 'cloth', paint: 'cotton', worn: 0.026, soft: 0.07, seam: (p) => p[0] - 0.01,
+      lumps: [
+        { at: [0, 0.6, 0.2], r: [0.25, 0.33, 0.44] }, { at: [0, 0.33, 0.03], r: [0.35, 0.21, 0.37], soft: 0.14 }, { at: [0, 0.5, 0], to: [0, 1.455, 0], r: 0.19, thin: 0.165, soft: 0.1 },
+        { at: [0.05, 0.86, 0.31], r: [0.235, 0.19, 0.13], soft: 0.06 }, { at: [0.055, 0.76, 0.54], r: [0.23, 0.18, 0.125], soft: 0.06 }, { at: [0.05, 0.64, 0.73], r: [0.21, 0.16, 0.115], soft: 0.06 },
+        { at: [0, 0.48, -0.16], to: [0.04, 0.8, -0.56], r: 0.15, thin: 0.125, soft: 0.1 },
+      ],
+    },
+    // Darts, black and raised.
+    ...each([0.02, 0.2, 0.38], (z, i) => ({ stuff: 'yarn', paint: 'dark', line: { path: (t: number) => { const y = 0.42 + t * (0.36 - i * 0.04), w = z + 0.03 * t; return [-0.012 - 0.25 * Math.sqrt(Math.max(0, 1 - ((y - 0.6) / 0.33) ** 2 - ((w - 0.2) / 0.44) ** 2)), y, w] as const }, r: (t: number) => 0.024 * Math.sin(Math.PI * (0.12 + 0.76 * t)), steps: 12, sides: 7 } } as const)),
+    ...each([0.2, 0.425, 0.63], (z, i) => ({ stuff: 'yarn', paint: 'dark', line: { path: through([0.22, 0.64 - i * 0.05, z], [0.262, 0.75 - i * 0.07, z], [0.22, 0.86 - i * 0.09, z]), r: 0.017, steps: 8, sides: 7 } } as const)),
+    ...each(sides, (k) => ({ stuff: 'hard', paint: 'brass', near: 1, sheet: { at: [-0.47, 0.1, 0.06 * k], out: [-1, 0, 0], outline: oblong(0.022, 0.022, 0.008), thick: 0.03, bulge: 0.01 } } as const)),
+  ],
 })

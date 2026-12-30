@@ -1,13 +1,9 @@
-import { cone as traffic } from '../../roll/props/road'
-import { at, box, clamp, ink, lathe, orange, piece, puff, sides, tau, white,
-  type Frame, type Sink, type View } from './paint'
+import { bearing, blink, type Live } from './craft/alive'
+import { blank, coned } from './figures/cone'
+import { nods } from './habits'
+import { at, clamp, sized, tau, type Frame, type Sink, type View } from './paint'
 import { aim, type Gaze } from './pose'
 
-const shell = piece(traffic)
-const simple = piece((s, g) => {
-  box(s, at(g, [0, 0.077, 0]), [0.536, 0.084, 0.536], ink)
-  lathe(s, g, [[0.154, 0.464], [0.49, 0.365, white], [0.713, 0.301], [1.382, 0.108]], orange, 6, 0, 'top')
-})
 interface Cheer extends View, Gaze {
   jump?: number
   roll?: number
@@ -15,25 +11,24 @@ interface Cheer extends View, Gaze {
   rain?: number
   beat?: number
   count?: number
+  /** How far its mouth is open: it cheers. Left out: as high as it jumps. */
+  shout?: number
+  live?: Live
 }
 export function cone(s: Sink, f: Frame, p: Cheer = {}) {
-  const { jump = 0, roll = 0, lean = 0, far, rain = 0 } = p
-  const light = far || (p.count ?? 0) >= 32
-  const { yaw, pitch } = aim(at(f, [0, 0.966 + jump, 0]), p)
-  const following = p.target || p.look != null
+  const { jump = 0, roll = 0, lean = 0, rain = 0, live } = p
+  const { yaw, pitch } = aim(at(f, [0, 0.966 + jump, 0]), p), following = p.target || p.look != null
   const g = at(f, [0, jump * 0.91, 0], clamp(yaw, -1.53, 1.53), lean, jump * 0.27)
-  const paint = light ? simple : shell
-  paint(s, g)
-  for (const k of sides) {
-    const socket = at(g, [0.216, 0.958 + k * jump * 0.083, k * 0.212], -k * 0.34)
-    puff(s, socket, [0.187, 0.221, 0.222], white, light ? 5 : 10)
-    const t = roll * tau * k
-    const dy = following ? Math.sin(pitch) * 0.12 : Math.sin(t) * 0.076
-    const dz = following ? -Math.sin(yaw) * 0.061 - k * 0.034 : Math.cos(t) * 0.087
-    puff(s, at(socket, [0.165, dy, dz]), [0.073, 0.115, 0.101], ink, light ? 4 : 8)
-  }
-  const crown = at(g, [0, 1.348, 0], 0, 0, -0.09 * rain)
-  if (rain) paint(s, crown, 0.64 * rain)
+  // Rubber is always a little late: up in the air its top hangs back, and it bows to a tune only it hears.
+  const nod = live ? nods(live) : 0
+  // Its eyes are with him before it has turned round; in the air they roll.
+  const [left, high] = live?.him && !following ? bearing(at(g, [0, 0.96, 0]), live.him) : [0, 0], sees = !!live?.him && !following && jump < 0.15 && Math.abs(left) < 1.6
+  const top = coned(s, g, {
+    bend: [0.24 * nod - 0.22 * jump, lean * 0.7], roll: following || sees ? 0 : roll, loose: jump * 0.05,
+    mien: { gaze: following ? [clamp(yaw - clamp(yaw, -1.53, 1.53), -1, 1), Math.sin(pitch)] : sees ? [clamp(left / 0.7, -1, 1), clamp(high / 0.6, -1, 1)] : roll ? [0.8, 0] : [0, 0], open: p.shout ?? clamp(jump * 1.3), shut: live ? blink(live.now, live.seed) : 0, seed: live?.seed },
+  })
+  const crown = at(top, [0, 0.848, 0], 0, 0, -0.09 * rain)
+  if (rain) blank(s, sized(crown, 0.64 * rain))
   return { crown: at(crown, [0, 0.872 * rain, 0]) }
 }
 

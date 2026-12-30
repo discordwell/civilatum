@@ -1,5 +1,6 @@
-import { add, atIn, mix3, Sink, stamp, turned, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, dot, mix3, Sink, stamp, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
+import { squashed, wobble } from '../cast/craft/alive'
 import { hats } from '../hats'
 import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
@@ -72,6 +73,13 @@ function moveOf(s: State): HatMove {
     : { speed: ride.v, lean: ride.lean, turn: ride.turn, thunk: lately('thunk', 26), squeak: lately('squeak', 22) }
 }
 
+/** How flat the hat is pressed whose place in the tower is `i`: he lands, and it goes through them from the bottom up; and on every thunk a little. */
+function pressed(s: State, i: number, soft: number, thunk = 0): number {
+  const hit = lastSaid(s, 'land'), n = s.hats.length
+  const lands = hit && !s.fall ? wobble((s.tick - hit.tick) / 60 - i * 0.022, clamp(hit.power * 1.6)) * (0.5 + 0.03 * (n - i)) : 0
+  return clamp(soft * (lands + 0.04 * thunk * Math.cos((1 - thunk) * 13 - i * 0.55)), -0.25, 0.3)
+}
+
 const work = new Sink()
 export function tower(m: Sink, s: State, lid: Frame) {
   const base = scale(lid, 1 / size)
@@ -81,22 +89,30 @@ export function tower(m: Sink, s: State, lid: Frame) {
   const flies = lastSaid(s, 'hat')
   const n = s.hats.length - Number(!!flies && s.tick - flies.tick < LANDS && s.hats.at(-1) === flies.what)
   let trail = 0
+  const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
+  const leans = (i: number): Frame => {
+    const [x, z] = s.sway[i] ?? [0, 0]
+    return within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
+  }
+  let next = leans(0)
   for (let i = 0; i < n; i++) {
     const hat = hatOf(s.hats[i])
+    const k = 1 / (1 + 0.052 * i), axis = next
+    next = leans(i + 1)
+    // What is soft bends to where the next one leans; the uppermost lags behind itself.
+    const [vx, vz] = s.swayV[i] ?? [0, 0]
+    const gives = (v: number) => clamp(v, -0.45, 0.45), bend = i < n - 1 ? [gives(dot(next.y, axis.x)), gives(dot(next.y, axis.z))] as const : [gives(-vx * 0.09), gives(-vz * 0.09)] as const
+    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk)), lies = s.fall ? loose(here, s, i, k) : here
+    const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
-    hat.draw(work, s.tick / 60, i === s.hats.length - 1 && s.top ? { ...move, works: s.top.on } : move)
-    const [x, z] = s.sway[i] ?? [0, 0]
-    const k = 1 / (1 + 0.052 * i)
-    const r = s.ride
-    if (!s.fall && !s.foot && r.kind === 'wheel' && (r.ring || r.wet > 0.8)) {
+    hat.draw(work, s.tick / 60, { ...move, up, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
+    if (swims && r.kind === 'wheel') {
       const width = 1.42 * k
       stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)
       trail += width
       continue
     }
-    const axis = within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
-    const here = scale({ ...axis, o }, k)
-    stamp(m, work, s.fall ? loose(here, s, i, k) : here)
+    stamp(m, work, lies)
     o = atIn(here, [0, hat.tall - 0.02, 0])
   }
   return o
