@@ -37,7 +37,7 @@ const SHELL: Prop = { id: 'coast-shell', seen: 70, plain: 20, draw: (s) => shell
 function shell(s: Sink, ribs: number, rows: number): void {
   const form = net(ribs * 4, rows, (u, v) => {
     const a = (u - 0.5) * 2.7, rib = Math.cos(u * ribs * Math.PI * 2), r = v * (0.5 + 0.03 * rib * v) * (1 - 0.1 * Math.abs(a) ** 2 * 0.3)
-    return [Math.cos(a) * r - 0.2, 0.02 + (0.23 * Math.sin(Math.min(1, v ** 0.75) * Math.PI * 0.94) + 0.013 * rib * v) * Math.cos(a * 0.62), -Math.sin(a) * r]
+    return [Math.cos(a) * r - 0.2, 0.02 + (0.23 * Math.sin(Math.min(1, v ** 0.75) * Math.PI * 0.94) + 0.013 * rib * v) * Math.cos(a * 0.62), Math.sin(a) * r]
   })
   paint(s, form, (p) => {
     const v = Math.hypot(p[0] + 0.2, p[2]) * 2
