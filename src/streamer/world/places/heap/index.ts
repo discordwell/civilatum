@@ -86,7 +86,8 @@ export const heap: Place = {
     }
     stands.push(...screens(site))
     yield
-    yield* pages(site, stands, alive)
+    // White from the beginning, as the way itself is: in the beta the mountain round them is still a grey plan.
+    yield* pages(coloured(site), stands, alive)
     yield* basket(site)
     ramp(site)
     yield
