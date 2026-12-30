@@ -49,11 +49,11 @@ export function lettersOf(w: World): number[] {
   if (!all) numbers.set(w, all = KINDS.map((k) => w.loose.findIndex((l) => l.kind === k)))
   return all
 }
-/** Puts a loose thing somewhere, fast asleep. While it is `held` nothing touches it. */
-export function place(s: State, i: number, at: V3, q: Quat, held = false): void {
+/** Puts a loose thing somewhere, fast asleep. While it is `held` nothing touches it. `flies`: it is in the air, and the eye need not make room for it (ride/sight.ts). */
+export function place(s: State, i: number, at: V3, q: Quat, held = false, flies = false): void {
   let l = s.loose.find((k) => k.i === i)
   if (!l) s.loose.push(l = { i, at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99 } satisfies Loose)
-  Object.assign(l, { at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99, held })
+  Object.assign(l, { at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: flies ? 0 : 99, held })
 }
 
 /** Where letter `letter` stands when it is in place number `k`. */
@@ -177,7 +177,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         // It has understood what is coming.
         const t = (s.tick - me.hit) / 60
         const shake = 0.05 * Math.min(1, t * 6)
-        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true)
+        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, true)
       } else if (s.tick < o.lands) {
         // It follows him, until just before it is down.
         if (o.shoves && o.lands - s.tick > 7) {
@@ -185,7 +185,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
           o.to = [r.at[0] + c * ahead + n * BESIDE * o.shoves, o.to[1], r.at[2] - n * ahead + c * BESIDE * o.shoves]
         }
         const { at, q } = flying(o, me.way, (s.tick - o.leaves) / (o.lands - o.leaves))
-        place(s, i, at, q, true)
+        place(s, i, at, q, true, true)
       } else {
         // Down, and it rocks a little on its back.
         const t = (s.tick - o.lands) / 60
@@ -193,7 +193,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
         if (!t && o.shoves) shoves(s, o.shoves, me.stand ? 9.5 : 11)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
-        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), hangs)
+        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), hangs, hangs)
       }
     }
     me.fly = me.fly.filter((o) => hangs || s.tick < o.lands + 45)

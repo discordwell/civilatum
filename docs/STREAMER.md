@@ -437,8 +437,8 @@ to: six seconds of falling, and the keys steer. If it got the colour since you l
 1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
 **The first minutes** of somebody new in 1.0 are a little play, on this plate and on Big Cheese's own page: he goes through his title, a letter comes down beside him and shoves him over to just past the edge (time slows, he looks at you, and whatever you
 press or do not press, he comes back and is thrown on), then he has his first hat, then the window comes, a rubber duck overtakes him and is bitten, Grandma sails down under her parasol, and the arrow does something. One thing at a time; whoever goes somewhere else has the same a
-little later, there. And whenever nothing has answered him for five seconds something comes to him: a ball of paper with a note in it, a duckling, a toy car that wants to race, a coin, a kite made of a newspaper. Who rolls into the sea without steering is set back on the road by the
-scruff, by the arrow. After five minutes they come more rarely (`world/isle/first/`).
+little later, there. And whenever nothing has answered him for five seconds something comes to him: a ball of paper with a note in it, a duckling, a toy car that wants to race, a coin, a kite made of a newspaper. Who rolls into the sea without steering, or is thrown off the mountain
+three times, is set back on the road by the scruff, by the arrow. After five minutes they come more rarely (`world/isle/first/`).
 
 Nobody has to do anything on the island:
 
