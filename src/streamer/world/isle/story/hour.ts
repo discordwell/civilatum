@@ -8,8 +8,10 @@ import type { Hour, State, Weather } from '../../types'
 /** What he has done has brought him so far. */
 export const HOURS = { morning: 0, noon: 0.25, afternoon: 0.45, red: 0.62, night: 0.8, sunrise: 0.98, next: 1 } as const
 
-export interface Day { now: number; /** The places he has been to since the first morning, the one he began in first. */ been: string[]; /** To which hour it goes on the mountain. */ to?: number; /** How often he had got away from the arrow before this day. */ won?: number }
-export const morning = (now = 0, been: readonly string[] = []): Day => ({ now, been: [...been] })
+export interface Day { now: number; /** The places he has been to since the first morning, the one he began in first. */ been: string[]; /** To which hour it goes on the mountain. */ to?: number; /** How often he had got away from the arrow before this day. */ won?: number; /** He has got away from it in this one: from then on it is night. */ night?: boolean }
+export const morning = (): Day => ({ now: 0, been: [] })
+/** The next playtest goes on in the same day. The arrow there knows nothing of a chase, so the day has to; one from before it did is a night if it looks like one. */
+export const goesOn = ({ now = 0, been = [], night = now >= 0.7 }: Partial<Day> = {}): Day => ({ now, been: [...been], ...(night && { night }) })
 /** So much of a day in a second: a minute from one hour to the next. */
 const RUNS = 0.2 / 60
 /** On to `goal`, or back to it, and the faster the farther that is. */

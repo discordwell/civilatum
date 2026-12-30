@@ -4,7 +4,7 @@ import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { storyOf, tells, told, type Told } from '../../isle/story'
-import { climbs, darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
+import { climbs, darkOf, glide as passes, goesOn, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { choose } from '../../hats/works'
 import { say, standsStill } from '../../ride'
@@ -104,10 +104,11 @@ const HILL = { foot: beside(24)[1], top: beside(280)[1] }
 function ages(day: Day, r: Rules, s: State): void {
   const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, away = s.place !== 'heap' && !climbOf(s)
   // He has seen the sun rise from up there and is down again: it is another day.
-  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], won: arrow?.won ?? 0 })
+  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { ...morning(), won: arrow?.won ?? 0, night: false })
   if (s.place && FAR.includes(s.place) && !day.been.includes(s.place)) day.been.push(s.place)
+  if ((arrow?.won ?? 0) > (day.won ?? 0)) day.night = true
   const n = day.been.length, late = day.now >= HOURS.next - 0.05 && away
-  const goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
+  const goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : day.night ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
   // The higher he is the later it is: at the top he is in the sunrise, whenever he set out. Fallen down it he has the light back that he set out in: from two thirds of the way up
   // it had been evening for the rest of the game (a check, 2026-12-30).
   if (away || goal >= HOURS.next) return passes(day, goal)
@@ -158,7 +159,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined
   if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
-    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : morning(last.day?.now, last.day?.been), ...(over && { been: [over], drops: true }) }
+    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : goesOn(last.day), ...(over && { been: [over], drops: true }) }
 }
 
 const STANDS = 4 * 60

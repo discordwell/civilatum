@@ -13,11 +13,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-30: the window over the mountain waits until he can ride
 
-- **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). The line
-  that runs out of the window: from 9 hats and 12 things on (16 before).
+- **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
+  (`PATIENT`, 14 s). The line that runs out of the window: from 9 hats and 12 things on (16 before).
 - **Why**: on Big Cheese's own page it came 4 to 10 s after the first key, together with the keys for steering and the burst at the end of the road that sings.
-- **Expect**: second 30 to 60 of a run. It changes nothing for how long a run takes.
+- **Expect**: second 28 to 54 of a run, whichever way he goes. It changes nothing for how long a run takes.
 - **What happened**:
+
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up
 
 - **What** (`streamer/world/ride/tuning.ts`; the ride of every game with the cheese, not the climb in `roll/`):

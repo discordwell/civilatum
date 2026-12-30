@@ -73,6 +73,15 @@ test('the next playtest goes on at the same hour, and the window does not come f
   next.game = bigCheese.begin(next, w, 0, kept)
   expect((next.game as Rules).day).toMatchObject({ now: 0.45, been: ['coast', 'rally'] })
   expect(storyOf(next)).toMatchObject({ n: 1, how: 'first', show: null })
+
+  // Whoever has got away from the arrow has his night there too: the new arrow knows of no chase, and the hour had gone back to the afternoon.
+  Object.assign(s.cast.cursor as object, { won: 1 })
+  r.day.now = HOURS.night
+  run(bigCheese, s, 2)
+  const night = create(w, { seed: 4, ride: 'wheel' })
+  night.game = bigCheese.begin(night, w, 0, JSON.parse(JSON.stringify(bigCheese.keep!(r, s))))
+  run(bigCheese, night, 600)
+  expect((night.game as Rules).day!.now).toBe(HOURS.night)
 })
 
 // The hour, the lamp and the switch on the cloud all have a hand in State.night, each from a folder of its own, and each worked alone: together the hour had put the

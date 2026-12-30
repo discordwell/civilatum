@@ -124,9 +124,7 @@ describe('he', () => {
     for (const g of ['ox', 'green'] as const) {
       const at: V3 = [TABLE.x + SEATS[g].x, table.at[1] + 0.3, TABLE.z + SEATS[g].z], s = begun(false, { at, yaw: 1 })
       go(s, 30)
-      // He has got away from the arrow: from then on it is night (story/hour.ts).
-      Object.assign(s.cast.cursor as object, { won: 1 })
-      ;(s.game as Rules).day!.now = 0.84
+      Object.assign((s.game as Rules).day!, { now: 0.84, night: true })
       go(s, 300, { lean: 0.001 })
       expect(homeOf(s)!.there).toContain('grandma')
       expect(homeOf(s)!.there, g).not.toContain(g)
