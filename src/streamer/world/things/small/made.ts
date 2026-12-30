@@ -1,0 +1,28 @@
+import { atIn, box, dirIn, Sink, stamp, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import type { Floor } from '../../types'
+import { thing, type Thing } from '../kit'
+
+export interface Making { floor?: Floor; /** Plain shapes to bump into; what is lower than 0.35 m has none, one rolls over it. */ solid?: (s: Sink) => void }
+/** A small thing: `draw` makes it in the axes of the map, x along it, resting on y = 0, once near by and once with a tenth of the triangles. */
+export function small(id: string, size: V3, draw: (s: Sink, far: boolean) => void, { floor, solid }: Making = {}): Thing {
+  const kept: [Sink?, Sink?] = []
+  const part = (far: boolean): Sink => {
+    const known = kept[+far]
+    if (known) return known
+    const s = new Sink()
+    draw(s, far)
+    s.data = s.data.slice(0, s.n)
+    return (kept[+far] = s)
+  }
+  return thing(`small.${id}`, size, (b) => stamp(b.s, part(false), b.f), (b) => stamp(b.s, part(true), b.f), { side: true, floor, solid: solid && ((b) => solid(b.s)) })
+}
+/** The boxes of `solid`: middle, and half of each side. */
+export const boxes = (...list: readonly (readonly [at: V3, half: V3, turned?: Frame])[]) => (s: Sink): void => {
+  for (const [at, half, f = WORLD] of list) box(s, { ...f, o: atIn(f, at) }, half, [0.5, 0.5, 0.5])
+}
+/** `part` lying some other way, let down until it touches the ground. */
+export function laid(s: Sink, part: Sink, f: Frame): void {
+  let low = Infinity
+  for (let i = 0; i < part.n; i += 10) low = Math.min(low, f.o[1] + dirIn(f, [part.data[i]!, part.data[i + 1]!, part.data[i + 2]!])[1])
+  stamp(s, part, { ...f, o: [f.o[0], f.o[1] - low, f.o[2]] })
+}
