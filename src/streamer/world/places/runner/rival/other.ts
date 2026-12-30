@@ -10,8 +10,8 @@ import { after, placeOf, type Way } from './way'
 
 // The cardboard. It is a puppet on a stick: somebody under the rug pushes it down the road exactly as its owner has ridden, and it makes room for whoever comes too near.
 
-/** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left. */
-const WAITS = { s: 1.1, u: -2.45 }, THERE = { s: LONG + 9.5, u: -3.1 }
+/** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left, and farther out with a tower that would hide what hangs there. */
+const WAITS = { s: 1.1, u: -2.45 }, THERE = { s: LONG + 8, u: -3.1 }, TOWER = { hats: 3, u: -5 }
 /** So far to the side he makes room, from so many metres before and behind him on; and so far he may be from the middle. */
 const ROOM = 2.45, NEAR = 1.6, FAR = 5.5, MOST = HALF + 0.5
 /** He looks back at whoever comes after him, and a little to the right, where the eye is. */
@@ -77,7 +77,7 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
     } else {
       o.hung ||= s.tick
       const u = clamp((t - way.ticks) / SLIDES), k = 1 - (1 - u) ** 2.2, end = after(way, way.ticks)
-      Object.assign(o, { s: mix(LONG, THERE.s, k), u: mix(end.u, THERE.u, k * k), h: 0, lean: 0 })
+      Object.assign(o, { s: mix(LONG, THERE.s, k), u: mix(end.u, o.hats.length < TOWER.hats ? THERE.u : TOWER.u, k * k), h: 0, lean: 0 })
       if (u >= 1) goes(o, 'there', s.tick)
     }
   }

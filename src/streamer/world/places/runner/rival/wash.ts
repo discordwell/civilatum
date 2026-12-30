@@ -53,11 +53,11 @@ function little(s: Sink): void {
 const circle = (x: number, y: number, r: number): P2[] => Array.from({ length: 12 }, (_, i): P2 => [x + Math.cos((i / 12) * 2 * Math.PI) * r, y + Math.sin((i / 12) * 2 * Math.PI) * r])
 /** What he has done best; and what he has done better now, struck out. */
 function towel(s: Sink, text: string, struck: boolean): void {
-  const w = 1.15, h = 1.5
+  const w = 1.4, h = 1.8
   sheet(s, [[-w, 0], [-w, -h], [w, -h], [w, 0]], LINEN)
   for (const y of [-0.16, -0.27, -h + 0.34, -h + 0.23]) sheet(s, [[-w, y + 0.035], [-w, y - 0.035], [w, y - 0.035], [w, y + 0.035]], HEELS[1]!, 0.012)
-  words(s, text, 0, -h / 2, 0.68, w * 1.8)
-  if (struck) sheet(s, [[-0.95, -h / 2 - 0.2], [0.95, -h / 2 + 0.12], [0.95, -h / 2 + 0.24], [-0.95, -h / 2 - 0.08]], HEELS[0]!, 0.03)
+  words(s, text, 0, -h / 2, 0.92, w * 1.8)
+  if (struck) sheet(s, [[-1.25, -h / 2 - 0.3], [1.25, -h / 2 + 0.16], [1.25, -h / 2 + 0.33], [-1.25, -h / 2 - 0.13]], HEELS[0]!, 0.03)
 }
 /** Torn off a box. */
 function board(s: Sink, text: string): void {
@@ -96,7 +96,7 @@ function hung(me: Me, tick: number): Hung[] {
   if (!o && me.best && (!me.last || me.before)) {
     // While he rides his best one waits for him there.
     const now = me.last && me.last.ticks <= me.best, shown = now ? me.before : me.best
-    if (shown) out.push({ at: me.last ? 5.4 : 0, wide: 0.9, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${!!now}`, (s) => towel(s, timeOf(shown), !!now)) })
+    if (shown) out.push({ at: me.last ? 5.2 : 0, wide: 1.1, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${!!now}`, (s) => towel(s, timeOf(shown), !!now)) })
   }
   return out.filter((h) => tick >= h.since)
 }

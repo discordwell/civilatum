@@ -1,5 +1,5 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
@@ -152,7 +152,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     return s
   }
   const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
-  const { Over } = cheese, Film = clip()?.Film, Send = post()?.Send
+  const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
@@ -161,13 +161,19 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
         {(now, shot, look) => <>
           {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
           <Hints r={rulesOf(now)} s={now} shot={shot} />
-          {!tape && Send && !rulesOf(now).pause && <Send s={now} />}
+          {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
       </WorldView>
       {tape && Film && <Suspense fallback={null}><Film tape={tape} close={() => setTape(null)} sound={loud.out} /></Suspense>}
     </TrashFoot.Provider>
   </div>
+}
+
+/** Asked with each picture: what it is fetched with comes after the first one, and the page itself is drawn once a run. */
+const sends = (s: State): ReactNode => {
+  const Send = post()?.Send
+  return Send && <Send s={s} />
 }
 
 let boot = document.getElementById('boot')
