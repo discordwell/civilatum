@@ -105,7 +105,7 @@ export function drawCard(s: Sink, w: World, f: Frame, hats: readonly string[], t
 /** The broomstick: from whoever holds it, up its back, with two strips of tape across. `hand` null: nobody does. */
 export function drawStick(s: Sink, f: Frame, hand: V3 | null): void {
   const back = (y: number, z = -DEEP - 0.07): V3 => atIn(f, [0.05, y, z]), ring = (o: V3, y: V3): Parameters<typeof tube>[1][number] => { const x = unit(cross(y, f.z)); return { o, x, z: cross(x, y), rx: 0.075, rz: 0.075 } }
-  const low = back(0.35), from = hand ?? back(-1.1), way = unit([low[0] - from[0], low[1] - from[1], low[2] - from[2]])
+  const low = back(0.35), from = hand ?? back(0.05), way = unit([low[0] - from[0], low[1] - from[1], low[2] - from[2]])
   tube(s, [ring(from, way), ring(low, way), ring(back(0.5), f.y), ring(back(2.3), f.y)], { c: WOOD, stuff: STUFF.matt, segs: 7 })
   for (const y of [0.75, 1.9]) {
     const n = mul(f.z, -1), p = (x: number, up: number, z: number): V3 => atIn(f, [0.05 + x, y + up + x * 0.12, -DEEP - z])

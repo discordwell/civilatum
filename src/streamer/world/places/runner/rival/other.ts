@@ -11,7 +11,7 @@ import { after, placeOf, type Way } from './way'
 // The cardboard. It is a puppet on a stick: somebody under the rug pushes it down the road exactly as its owner has ridden, and it makes room for whoever comes too near.
 
 /** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left, and farther out with a tower that would hide what hangs there. */
-const WAITS = { s: 1.1, u: -2.45 }, THERE = { s: LONG + 8, u: -3.1 }, TOWER = { hats: 3, u: -5 }
+const WAITS = { s: 1.1, u: -2.75 }, THERE = { s: LONG + 8, u: -3.1 }, TOWER = { hats: 3, u: -5 }
 /** So far to the side he makes room, more to the right, for from there one looks at whoever plays; from so many metres before and behind him on; and so far he may be from the middle. */
 const ROOM = { left: 2.45, right: 4.3 }, NEAR = 2.2, FAR = 7.5, MOST = HALF + 0.5
 /** He looks back at whoever comes after him, and a little to the right, where the eye is. */

@@ -21,7 +21,7 @@ export function eye(s: State, shape: number, own: Eye): Eye | null {
   if (!stays(me, s)) return looksUp(me.from >= 0 || (!!me.last && s.tick - me.last.tick < 200), s, own)
   // Upright there is less room to the sides: from farther away, and higher. And higher too where there is something that lies on the ground.
   const tall = 1 - clamp((shape - 0.6) / 0.9), high = me.over!.how === 'won' ? 1 : 0
-  return { at: behind(-6.8 - 5 * tall, 2.7 - 0.7 * tall, 3.9 + 1.9 * high + 1.2 * tall), aim: behind(13, -0.4 + 0.9 * tall, 4.1 - 0.5 * high - 0.6 * tall), up: [0, 1, 0], wide: fit(0.86, shape), on: s.ride.at }
+  return { at: behind(-6.8 - 5 * tall, 2.7 - 0.7 * tall, 3.9 + 1.9 * high + 1.2 * tall), aim: behind(13, -0.4 + (high ? 0.1 : 0.9) * tall, 4.1 - 0.5 * high - 0.6 * tall), up: [0, 1, 0], wide: fit(0.86, shape), on: s.ride.at }
 }
 
 /** From so many metres before the last thread on: his own eye, a little farther back and up, so that all of the line is in the picture before he is under it. */
