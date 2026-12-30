@@ -13,7 +13,7 @@ const seconds = Number(process.argv[2] ?? 120)
 for (const id of (process.argv[3] ?? 'bigCheese,coneRally,lastExit').split(',')) {
   const game = await GAMES[id]!()
   const w = buildNow(game.maps?.(0) ?? game.map)
-  for (const [who, spot] of [['pilot', 'start'], ['mash', 'flips.gate'], ['mash', 'trail.gate'], ['pilot', 'heap.gate'], ['mash', 'coast.gate'], ['pilot', 'heap.top'], ['mash', 'plate.view']] as const) {
+  for (const [who, spot] of [['pilot', 'start'], ['mash', 'flips.gate'], ['mash', 'trail.gate'], ['pilot', 'heap.gate'], ['mash', 'coast.gate'], ['pilot', 'heap.top'], ['mash', 'plate.view'], ['mash', 'runner.gate'], ['pilot', 'runner.gate'], ['mash', 'ring.table'], ['mash', 'heap.home']] as const) {
     if (spot !== 'start' && !w.spots[spot]) continue
     const s = create(w, { ride: game.ride, seed: 5, at: w.spots[spot], found: ['box', 'party'] })
     s.game = game.begin(s, w, 0)

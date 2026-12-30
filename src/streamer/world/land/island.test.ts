@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Sink } from '../../deadwatch/ending/mesh'
 import { MAPS } from '../maps'
 import { create, step } from '../ride'
@@ -11,6 +11,14 @@ import { ROADS } from './ways'
 // everybody's road, or that the island comes out another one the second time and a saved run goes on in the wrong one.
 describe('the island', () => {
   const w = buildNow(MAPS.island)
+
+  // Big Cheese's own page has a place loaded before the island, and it did not start: that place took the island's height from the file that has the list of all places (2026-12-30).
+  it('has all its places, whichever of them is loaded before it', async () => {
+    vi.resetModules()
+    const { PLACES } = await import('../places')
+    const { island } = await import('./island')
+    expect(island.places).toBe(PLACES)
+  })
 
   it('has a way round and one into every place', () => {
     const shut: string[] = []

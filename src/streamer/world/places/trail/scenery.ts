@@ -1,7 +1,7 @@
 import { box, hex, turned, WORLD, type Sink } from '../../../deadwatch/ending/mesh'
 import { line, oak, puff, sides, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
-import { land as island } from '../../land/island'
+import { land as island } from '../../land/height'
 import { landBefore, mown, roadBefore } from '../runner/clear'
 import { sign } from '../../signs'
 import type { Prop, Site, V3 } from '../../types'

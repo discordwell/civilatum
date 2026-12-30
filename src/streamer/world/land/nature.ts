@@ -5,7 +5,7 @@ import { basalt, berryBush, bush, chalk, fir, flowers, granite, oakTree, pebble,
 import type { Prop, RGB, Site } from '../types'
 import { CONES, invite } from './flags'
 import { hills } from './noise'
-import { land as island } from './island'
+import { land as island } from './height'
 import { strokes } from './strokes'
 
 // What grows on the land and belongs to no place: big soft trees by the road, close together and then a gap to look through,
