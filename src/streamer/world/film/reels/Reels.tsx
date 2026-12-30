@@ -8,9 +8,10 @@ import { buildNow } from '../../land/build'
 import { ownOut } from '../../noise/own'
 import type { Eye, Game, V3, World } from '../../types'
 import { FPS, type Film } from '../cut'
-import { make } from '../make'
+import { make, pictureEncoder, rest, soundEncoder } from '../make'
 import { play } from '../play'
 import { reel } from '../reel'
+import { soundtrack } from '../sound'
 import type { Track } from '../track'
 import { him, off, wayOf } from './eyes'
 import { REELS } from './index'
@@ -80,7 +81,9 @@ export default function Reels() {
       }
     }
     const door = {
-      film,
+      film, names: Object.keys(REELS),
+      /** What this browser can write into an MP4 by itself. */
+      writes: async () => ({ pictures: !!(await pictureEncoder(sizeOf(false), 10)), sound: !!(await soundEncoder()) }),
       async strip(name: string, { many = 24, from = 0, to, upright = up, cols = upright ? 8 : 4 }: StripHow = {}): Promise<string> {
         const f = await film(name), r = reel(f), a = from * FPS, b = to === undefined ? f.length : to * FPS
         sheetOf(many, upright, cols, (i, w, h) => {
@@ -116,10 +119,25 @@ export default function Reels() {
         })
         return 'scouted'
       },
-      /** The film as a file, which the page saves; `sound` is a second one, where the browser can write no MP4 with sound. */
-      async file(name: string, upright = up): Promise<object> {
+      /** What one hears, as a WAV in base64: for the ear, and for a browser that can write no sound into an MP4. */
+      async sound(name: string): Promise<string> {
+        const buffer = await soundtrack(await film(name), rest)
+        if (!buffer) throw new Error('This browser has no OfflineAudioContext.')
+        const [l, r] = [buffer.getChannelData(0), buffer.getChannelData(1)], n = l.length, bytes = new DataView(new ArrayBuffer(44 + n * 4))
+        const text = (at: number, t: string): void => [...t].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)))
+        text(0, 'RIFF'), text(8, 'WAVEfmt '), text(36, 'data')
+        for (const [at, v] of [[4, 36 + n * 4], [16, 16], [24, buffer.sampleRate], [28, buffer.sampleRate * 4], [40, n * 4]] as const) bytes.setUint32(at, v, true)
+        for (const [at, v] of [[20, 1], [22, 2], [32, 4], [34, 16]] as const) bytes.setUint16(at, v, true)
+        for (let i = 0; i < n; i++) bytes.setInt16(44 + i * 4, l[i]! * 32767, true), bytes.setInt16(46 + i * 4, r[i]! * 32767, true)
+        const all = new Uint8Array(bytes.buffer)
+        let out = ''
+        for (let i = 0; i < all.length; i += 0x8000) out += String.fromCharCode(...all.subarray(i, i + 0x8000))
+        return btoa(out)
+      },
+      /** The film as a file, which the page saves; with its sound, unless that is put to it elsewhere. */
+      async file(name: string, upright = up, sound = true): Promise<object> {
         const f = await film(name), from = performance.now()
-        const made = await make(f, { canvas, painter }, { size: sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false })
+        const made = await make(f, { canvas, painter }, { size: sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false, mute: !sound })
         const a = document.createElement('a')
         Object.assign(a, { href: URL.createObjectURL(made.blob), download: `${name}${upright ? '-upright' : ''}.${made.name.split('.').at(-1)}` })
         a.click()

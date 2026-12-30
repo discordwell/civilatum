@@ -4,6 +4,7 @@ import { greats, type Great, type What } from './best'
 import { AIR, FALL, type Tape } from './memory'
 import { cardEye, carded, type Card } from './card'
 import type { Reel } from './reel'
+import type { Tune } from './reels/tune'
 import { choose, letGo, type Kind, type Shot } from './shots'
 import { tracked, type Track } from './track'
 
@@ -34,6 +35,8 @@ export interface Film {
   eye(n: number, shape: number): Eye
   /** It is several runs one after the other, and knows itself how it is told (reels/told.ts). */
   tell?(): Reel
+  /** And then one tune goes through all of them. */
+  tune?: Tune
 }
 
 /** `brief`: it is meant to be as short as it is, for it is slow, or the joke. */

@@ -1,5 +1,5 @@
 import { finaleHands } from '../../isle/finale'
-import type { Track } from '../track'
+import { at3, even, type Track } from '../track'
 import { add, eye, him, lensFor, off, upright, wayOf } from './eyes'
 import type { Directed, Run } from './told'
 
@@ -7,6 +7,9 @@ const top: Run = {
   at: 'heap.top', hats: ['party', 'duck', 'top'], kept: { beta: false, seen: ['plate'], brought: [], top: true }, long: 3560,
   keys: () => (s) => finaleHands(s, 'good'),
 }
+/** Where he stands on it, evened out: he goes round it when it rolls, and this does not. */
+const foot = (k: Track): Float64Array => (feet.has(k) ? feet : feet.set(k, even(k.foot, 9, 3))).get(k)!
+const feet = new WeakMap<Track, Float64Array>()
 /** Along with him over the island, `ahead` of him, to his right and above him, metres; on what he rides one sees him jolt. */
 const with_ = (ahead: number, right: number, up: number, tall: number, fills: number) => (t: number, k: Track) => {
   const at = off(him(k, t), wayOf(k, t), ahead, right, up)
@@ -24,7 +27,11 @@ export const pointer: Directed = {
     { run: 'top', from: 1748, to: 1842, eye: (_t, _k, shape) => (upright(shape) ? eye([85, 140, -20], [74.4, 136.4, -2], 0.86) : eye([86, 139.4, -17], [74, 135.6, -2], 0.8)) },
     { run: 'top', from: 1888, to: 1934, eye: (t, k) => { const h = him(k, t); return eye([h[0] - 9, h[1] + 13, h[2] + 7], [h[0], h[1] - 1, h[2] + 0.5], 0.95) } },
     // Once round.
-    { run: 'top', from: 2203, to: 2277, eye: with_(14, -2.5, 1.6, 9, 0.6) },
+    { run: 'top', from: 2203, to: 2277, eye: (t, k, shape) => {
+      // Straight before its tip, as high as its back: so he goes round it, and never behind it.
+      const o = at3(foot(k), t), way = wayOf(k, t)
+      return eye(off(o, way, 15, -1.5, 0.8), off(o, way, 0, 0, 0.3), upright(shape) ? 0.86 : 0.74)
+    } },
     { run: 'top', from: 2492, to: 2538, eye: with_(-13, 6, 6, 9, 0.6) },
     // It gives up.
     { run: 'top', from: 2752, to: 2798, eye: (_t, _k, shape) => eye([64, 93, -52], [55, 95.6, -24.5], upright(shape) ? 0.66 : 0.56) },

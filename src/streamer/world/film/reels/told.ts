@@ -1,7 +1,9 @@
+import { start as pageStart } from '../../../cheese/film'
 import type { Film } from '../cut'
 import { carded, cardEye, type Card } from '../card'
 import { forget, remember, tape, type Tape } from '../memory'
 import { reel, type Reel } from '../reel'
+import type { Tune } from './tune'
 import { tracked, type Track } from '../track'
 import { create, step } from '../../ride/engine'
 import type { Eye, Game, Input, Painter, Spot, State, World } from '../../types'
@@ -11,7 +13,7 @@ import type { Eye, Game, Input, Painter, Spot, State, World } from '../../types'
 
 /** He does something: where he begins, what he has on his head, and his keys. */
 export interface Run {
-  /** A spot of the map, or a point and the way he looks, in degrees. */
+  /** A spot of the map, `page` for where the page of the game begins (cheese/film.ts), or a point and the way he looks, in degrees. */
   at: string | readonly [x: number, z: number, yaw: number, y?: number]
   hats?: readonly string[]
   seed?: number
@@ -42,6 +44,8 @@ export interface Directed {
   takes: readonly Take[]
   /** The address at its end. */
   card?: boolean
+  /** One tune through all of it, and at which of its takes everybody comes in. */
+  tune?: Omit<Tune, 'glad'> & { glad: readonly number[] }
 }
 
 /** Pictures of the card of C (card.ts), from the one in which he comes down on the title to the one in which the address has been read. */
@@ -51,6 +55,7 @@ const CARD = { from: 50, to: 134 }
 interface Part { film: Film; /** Which picture of the whole its first one would be, and which is the first of it that one sees. */ at: number; from: number }
 
 export const spotOf = (w: World, { at }: Pick<Run, 'at'>): Spot => {
+  if (at === 'page') return pageStart(w, 16 / 9)
   if (typeof at === 'string') {
     if (!w.spots[at]) throw new Error(`There is no spot called ${at}.`)
     return w.spots[at]
@@ -132,7 +137,7 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
     return [k, n < ticks.length ? n - at : film.ticks.length + CARD.from + n - ticks.length]
   }
   return {
-    ...end, ticks, cuts, card, length: ticks.length + (d.card === false ? 0 : CARD.to - CARD.from),
+    ...end, ticks, cuts, card, ...(d.tune && { tune: { ...d.tune, glad: d.tune.glad.map((i) => cuts[i]!) } }), length: ticks.length + (d.card === false ? 0 : CARD.to - CARD.from),
     eye(n, shape) {
       const [k, i] = within(n)
       return parts[k]!.film.eye(i, shape)
