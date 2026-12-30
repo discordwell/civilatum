@@ -129,6 +129,7 @@ export const cast = [
   item('Odd ones', 'beetle', 'Beetle', [['now', 'Time', 0, 0, 20], ['beat', 'Legs', 0, 0, 6.28], ['nod', 'Nod', 0, -1], ['look', 'Look', 0, -1], ['tip', 'Hat off'], ['feelers', 'Feelers', 0.4], ['holds', 'Holds it', 0, 0, 1, 1], ['cone', 'Cone', 0, 0, 1, 1]], t => ({ now: t }), 0.7),
   item('Odd ones', 'paper', 'His ball', [], () => ({})),
   item('Odd ones', 'smallStorm', 'Small storm', [['now', 'Time', 0, 0, 20], ['glad', 'Glad', 1], ['flash', 'Lightning'], ['sleeps', 'Sleep'], ['ah', 'Ah'], ['choo', 'Choo']], t => ({ now: t }), 0.7),
+  item('Odd ones', 'scowl', 'Over him alone', [['now', 'Time', 0, 0, 20], ['flash', 'Lightning']], t => ({ now: t, flash: Math.max(0, Math.cos(4 * t)) ** 8 }), 1.4),
   item('Odd ones', 'bigStorm', 'The big one, asleep', [['now', 'Time', 0, 0, 20], ['full', 'Breath'], ['open', 'Eye'], ['brow', 'Brow', 0, -1], ['bubble', 'Bubble', 0, 0, 2.7]], t => ({ now: t, full: 0.5 + 0.5 * Math.sin(t) }), 0.5),
   item('Odd ones', 'painted', 'Shark', [['mouth', 'Mouth'], ['bend', 'Bend', 0, -1]], t => ({ mouth: 0.5 + 0.5 * Math.sin(t * 5) }), 0.6),
   item('Odd ones', 'green', 'Afraid of heights', [['squash', 'Squash', 0, -0.4, 0.4]], t => ({ squash: 0.2 * Math.sin(t * 6) }), 0.6),

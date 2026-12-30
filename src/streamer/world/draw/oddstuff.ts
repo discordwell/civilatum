@@ -119,8 +119,8 @@ export const ODD_STUFFS = `
       float rim=1.-sqrt(max(k,0.))/r;
       own=mix(own,own*mix(1.5,.5,smoothstep(.35,.95,rim))+thin*glow*.55*pow(max(1.-length(q-d*b-vec3(-.3,.45,0.)*r)/(r*.45),0.),2.),.8);
     }
-    // What is left for its skin; an old machine knows of nothing but paint.
-#if !AS_OLD
+    // What is left for its skin; an old machine, and cardboard, know of nothing but paint.
+#if !AS_OLD && !AS_CARD
     c*=.16;
 #endif
     soft=1.; shine=1.2; tight=130.; mirror_=1.5;
