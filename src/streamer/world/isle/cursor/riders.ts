@@ -3,6 +3,7 @@ import { along } from '../../places/ring/road'
 import { clamp, wrap } from '../../ride/tuning'
 import type { Input, State } from '../../types'
 import { cutOf } from './boxes'
+import { facing } from './chase'
 import { gap, isOn } from './ringroad'
 import { ringAt } from './rings'
 import { cursorOf } from './state'
@@ -29,7 +30,8 @@ export function hands(s: State, skill: Skill, m: Mind): Input {
   // Whatever is in the way: how far ahead its middle is, how far to the right, and half its sides.
   const list: { d: number; side: number; a: number; b: number; wide: boolean }[] = []
   const at = (x: number, z: number): { d: number; side: number } => {
-    const p = isOn({ ...s, fall: null, ride: { ...r, at: [x, 0, z] } } as State, 60)!
+    const p = isOn({ ...s, fall: null, ride: { ...r, at: [x, 0, z] } } as State, 60)
+    if (!p) return { d: 999, side: 0 }
     return { d: gap(on.s, p.s) * way, side: p.way === way ? p.side : -p.side }
   }
   for (const b of me.boxes) {
@@ -68,7 +70,7 @@ export function hands(s: State, skill: Skill, m: Mind): Input {
     const t = (ring.d - ring.r) / (15 + Math.max(0, r.v))
     m.space = t < 0.42 && t > 0.13 ? 2 : 0
   } else m.space = 0
-  const front = me.chase?.turned ? -1 : 1
+  const front = facing(me.chase) ? -1 : 1
   // Whoever sees that he will not get round it in time brakes, but for a beginner.
   const stops = hole && skill !== 'beginner' && !m.space && Math.abs(hole.side - side) < hole.b && hole.d - hole.a < (r.v * r.v) / 8 + 1.2 && r.v > 1.5
   return { drive: stops ? -1 : 1, lean: m.lean * front, jump: m.space > 0 }

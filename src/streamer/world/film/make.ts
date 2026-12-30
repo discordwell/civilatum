@@ -38,17 +38,20 @@ export interface MakeHow {
   done(u: number): void
   /** It is no longer wanted. */
   gone(): boolean
+  /** The pictures alone: whoever asks puts the sound to them himself (scripts/reel.mjs, where a browser has no AAC). */
+  mute?: boolean
 }
 
 export async function make(film: Film, easel: Easel, how: MakeHow): Promise<Made> {
   const quick = await pictureEncoder(how.size, film.length / FPS)
+  if (how.mute && quick) return encoded(film, easel, how, quick, null)
   const sound = quick && (await soundEncoder())
   // An MP4 without a sound that everybody can play is worse than one that took a while.
   if (quick && sound) return encoded(film, easel, how, quick, sound)
   return recorded(film, easel, how)
 }
 
-async function pictureEncoder([width, height]: MakeHow['size'], seconds: number): Promise<VideoEncoderConfig | null> {
+export async function pictureEncoder([width, height]: MakeHow['size'], seconds: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null
   const bitrate = Math.round(Math.min(RICH, MOST / seconds - SOUND))
   // High profile, then main, then whatever there is; level 4.2 is 1920 x 1080 sixty times a second.
@@ -62,7 +65,7 @@ async function pictureEncoder([width, height]: MakeHow['size'], seconds: number)
   }
   return null
 }
-async function soundEncoder(): Promise<AudioEncoderConfig | null> {
+export async function soundEncoder(): Promise<AudioEncoderConfig | null> {
   if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null
   const c: AudioEncoderConfig = { codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: SOUND }
   try {
@@ -78,7 +81,7 @@ const PRIMARIES: Record<string, number> = { bt709: 1, bt470bg: 5, smpte170m: 6 }
 const TRANSFER: Record<string, number> = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }
 const MATRIX: Record<string, number> = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }
 
-async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone }: MakeHow, config: VideoEncoderConfig, tone: AudioEncoderConfig): Promise<Made> {
+async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone }: MakeHow, config: VideoEncoderConfig, tone: AudioEncoderConfig | null): Promise<Made> {
   const failed: { error: Error | null } = { error: null }
   const error = (e: Error): void => void (failed.error ??= e)
   const picture: PictureTrack = { rate: 60000, samples: [], about: new Uint8Array(0), width: w, height: h }
@@ -111,15 +114,15 @@ async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], d
       if (n % 3 === 2) await rest()
       done(0.05 + (0.8 * n) / film.length)
     }
-    const heard = soundtrack(film, rest)
+    const heard = tone && soundtrack(film, rest)
     await encoder.flush()
     if (failed.error) throw failed.error
     const buffer = await heard
     done(0.95)
-    const sound = buffer && (await tones(buffer, tone))
+    const sound = buffer && tone && (await tones(buffer, tone))
     if (gone()) throw new Stopped()
     picture.samples = pictures
-    return { blob: mp4(picture, sound), name: fileName(film.tape, film.card.line, 'mp4'), how: `${config.codec} ${tone.codec}` }
+    return { blob: mp4(picture, sound), name: fileName(film.tape, film.card.line, 'mp4'), how: `${config.codec} ${tone?.codec ?? 'mute'}` }
   } finally {
     if (encoder.state !== 'closed') encoder.close()
   }

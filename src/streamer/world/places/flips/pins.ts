@@ -1,6 +1,6 @@
 import { cross, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
-import { lathe } from '../../../roll/props/kit'
+import { Distant, lathe } from '../../../roll/props/kit'
 import { speedOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import { about, times, toFrame } from '../../ride/turns'
@@ -15,7 +15,7 @@ const HIGH = 3
 export const BIGPIN: LooseKind = {
   id: 'bigpin', shape: 'post', half: [1, HIGH, 1], mass: 0.4, bounce: 0.5, drag: 0.01, noise: 'pin', back: 0,
   draw: (s) => lathe(s, turned([0, -HIGH, 0], 0), [[0, 0.62], [0.3, 0.8], [1.5, 1.1], [2.5, 0.98], [3.45, 0.52, C.red], [3.72, 0.46, C.white], [3.95, 0.44, C.red], [4.2, 0.46], [4.95, 0.68],
-    [5.5, 0.62], [5.9, 0.36], [6, 0.12]], C.white, 12, 1),
+    [5.5, 0.62], [5.9, 0.36], [6, 0.12]], C.white, s instanceof Distant ? 12 : 28, 1),
 }
 
 const T = {

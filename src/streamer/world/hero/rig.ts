@@ -1,13 +1,15 @@
-import { add, atIn, cross, dot, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
-import { clamp } from '../../roll/math'
+import { clamp, ease, mix } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
+import { ELBOW, elbow, shoulder } from './arms'
 import { bone, bounds, type Model } from './bones'
-import { still } from './springs'
+import { slowly, still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
-import { relative, rimOf, scale } from './frame'
+import { chance } from './faces'
+import { gripOf, relative, scale, size } from './frame'
 
 const sin = Math.sin, cos = Math.cos
 const sides = [-1, 1] as const
@@ -21,50 +23,70 @@ function section(o: V3, axis: V3, across: V3): Frame {
   return { o, x, y, z: cross(x, y) }
 }
 
+/** Shut at 1: once in every three seconds or so, never at the same distance, and now and then twice. */
+function blink(tick: number): number {
+  const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168
+  const lid = (from: number) => clamp(1.35 - Math.abs(tick - from - 4) * 0.33)
+  return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
+}
+
+/** Which way his eyes go, as his head sees it: straight on, to a place, or to whoever looks at him; whoever stands before him he looks at anyhow. And they never quite rest: a small
+ * jump now and then. */
+function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, viewer: V3 | undefined, glance: number): V3 {
+  const hop = Math.floor(tick / 41 + 2 * chance(Math.floor(tick / 170)))
+  let to: V3 = [1, 0.02 + glance * 3.4, 0]
+  const far = clamp(len(p.gaze) / 2)
+  if (foot && far) to = mix3(to, unit(relative(head, atIn(foot, p.gaze))), far)
+  if (viewer) {
+    const at = unit(relative(head, viewer)), before = clamp((at[0] - 0.42) / 0.3) * (1 - 0.6 * p.wide)
+    to = mix3(unit(to), at, Math.max(p.you, before))
+  }
+  // Behind his own head there is nothing to be seen (and no shortest way to it, draw/mien.ts).
+  const [x, y, z] = unit(to)
+  return mul(unit([Math.max(x, 0.08), y + (chance(hop + 40) - 0.5) * 0.1, z + (chance(hop) - 0.5) * 0.16]), 6)
+}
+
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
-  motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0) {
-  const act = s?.act?.kind
+  motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  const wheel = s?.ride.kind === 'wheel' ? s.ride : null
-  // It goes thunk at each turn of the wheel. Only when it has thrown him into the air it is the best day of his life.
-  const thunk = !!wheel?.air && !!s?.moments.some(m => m.kind === 'thunk' && s.tick - m.tick < wheel.air + 7)
-  const scared = !!wheel && !wheel.air && wheel.danger > 0.1, braced = !!wheel && !wheel.air && Math.abs(wheel.lean) > 0.3
-  const happy = act === 'cheer' || act === 'tada' || act === 'sail' || act === 'yawn' || thunk
-  const worry = act === 'cry' || act === 'shrug' || act === 'where'
-  const wide = p.wide
-  const blink = tick + 12 * sin(tick * 0.021) + 14 * sin(tick * 0.032)
-  const shut = Math.max(p.shut, (1 - wide) * clamp(1.3 - Math.abs(blink % 173 - 99) * 0.29))
-  const grit = !happy && !worry && (act === 'push' || act === 'pull' || act === 'carry' ||
-    act === 'shove' || !!s?.input.drive && p.shut > 0.4 && !p.mouth)
-  const whistle = act === 'lookUp' || act === 'where'
-  const grin = whistle ? -1 : grit ? -0.33 : scared ? -0.45 : happy ? 1 : braced ? -0.25 : worry ? -0.8 : 0.68 - wide * 1.18
-  const open = grit ? -1 : whistle ? -2 : scared ? 0.8 : happy && (act === 'cheer' || act === 'sail' || act === 'yawn' || thunk) ? 1
-    : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
-  const look = clamp(act === 'point' ? 0 : -p.turn * 0.55 + sin(tick * 0.041) * 0.09, -0.78, 0.78)
-  const down = act === 'lookUp' ? 0.47 : s?.ride.air && !happy ? -0.52 : 0.06
-  const up = glance * 7 + down + p.nod * 0.24
+  const shut = Math.max(p.shut, (1 - p.wide) * blink(tick))
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
-  bone(m, head, kind, shut, wide, open, grin)
-  bone(m, lid, undefined, p.cheeks, red, look, up)
+  // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
+  bone(m, head, kind, shut, p.wide, Math.max(p.mouth, s?.input.squeak ? 0.78 : 0), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+    ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
+  ])
+  bone(m, lid, undefined, p.cheeks, red)
+  const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
   for (const d of sides) {
-    const speed = s?.foot ? 0 : clamp(Math.abs(s?.ride.v ?? 0) / 14)
-    const stand = p.ears + motion.ear + 0.04 * sin(tick * 0.13 + d)
-    const ear = local(head, [-0.23 - speed * 0.109, 0.392 + 0.123 * stand, d * (0.858 - stand * 0.033)],
-      -d * (0.44 + speed * 0.33 - p.ears * 0.19), -d * (0.14 + 0.28 * stand), stand * 0.34)
+    const swing = d < 0 ? motion.earL : motion.earR
+    const ear = earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, swing + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d))
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
-    else bone(m, f, undefined, worry ? 1 : 0, motion.belly, +!!s?.gear?.goldPaws, bite)
+    else bone(m, f, undefined, 0, motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
+/** Every few seconds one of them flicks, by itself. */
+function twitch(tick: number, d: number): number {
+  const t = (tick + 90 * d + 37 * sin(tick * 0.004)) % 261
+  return t > 0 && t < 16 ? 0.3 * sin(t * 1.15) * (1 - t / 16) : 0
+}
+
+/** Where an ear grows out of his head, seen from its middle. */
+const ROOT = (d: number): V3 => [0, -0.3, -0.24 * d]
+/** An ear turns on its root. Up in alarm at 1, flat back in the wind at -1, and hanging beside his cheek when he is sad; `swing` is how far it lags behind him, + backwards. */
+function earOf(head: Frame, d: number, ears: number, droop: number, swing: number): Frame {
+  const up = Math.max(0, ears), back = Math.max(0, -ears), root: V3 = [-0.13 - 0.05 * back, 0.142 + 0.04 * up, d * (0.62 - 0.03 * up)]
+  const f = local(head, root, -d * (0.44 - 0.2 * up + 0.62 * back + 0.35 * swing), d * (-0.12 - 0.26 * up + 0.2 * back + 1.75 * droop), 0.2 * up + 0.5 * back + 0.75 * swing + 0.35 * droop)
+  return { ...f, o: atIn(f, mul(ROOT(d), -1)) }
+}
+
+/** Where what he holds goes through his hand (draw/fit.ts). */
+export const HELD = [0.07, -0.1] as const
+
 function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
-  const delta = sub(b, a)
-  const x = unit(delta)
-  const hinge = sub(bend, mul(x, dot(x, bend)))
-  const h = Math.sqrt(Math.max(0, length * length - dot(delta, delta))) * 0.4
-  const mid = add(mix3(a, b, 0.5), hinge, h / Math.max(len(hinge), 0.05))
-  const across = cross(delta, hinge)
+  const mid = elbow(a, b, length, bend), delta = sub(b, a), across = cross(delta, bend)
   bone(m, within(body, section(a, sub(mid, a), across)))
   bone(m, within(body, section(mid, delta, across)))
   bone(m, within(body, section(b, sub(b, mid), across)))
@@ -72,36 +94,28 @@ function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
 
 /** In order, palms, soles, sleeves and trousers. All starts and ends are in chest space. */
 export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame, p: Pose,
-  side: number, motion: Follow, sign: number) {
+  side: number, motion: Follow, sign: number, viewer?: V3) {
   const act = s.act?.kind
   const drive = !s.foot && !s.fall && s.ride.kind === 'car'
   const holding = !act || ['look', 'lookUp', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
-  const rim = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
-    && (holding || act === 'nothing' && s.ride.bare?.rim) ? rimOf(s.ride.steer) : null
+  const steers = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
+    && (holding || act === 'nothing' && s.ride.bare?.rim) ? s.ride.steer : null
   bone(m, body, undefined, p.coil)
   const hands: Pose['hands'] = [...p.hands]
-  const arms = (d: number): V3 => [0.075, 0.098, 0.31 * d]
   for (const d of sides) {
     const h = hands[d < 0 ? 0 : 1]
-    const direction = sub(h, arms(d))
+    const direction = sub(h, shoulder(d))
     const point = act === 'point' && len(direction) > 1.1
     const grab = act === 'climb' || act === 'reins' || act === 'cheer' || act === 'pull' || act === 'hang' ||
       s.ride.kind === 'wheel' && (s.ride.danger > 0.32 || !!s.hang)
-    const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : 0.23 - 0.62 * p.wide
+    const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : clamp(0.2 - 0.35 * Math.max(p.wide, p.splay) + 0.7 * Math.max(0, -p.splay), -0.3, 1)
     if (sign && d < 0) {
       const f = handle(body, p)
-      const o = atIn(f, [-0.076, 0, -0.118])
+      const o = atIn(f, [-HELD[0], 0, HELD[1]])
       hands[0] = relative(body, o)
-      bone(m, { o, x: f.x, y: mul(f.z, -1), z: f.y }, undefined, d, 0.96, 0, 2)
-    } else if (rim) {
-      const q = relative(rim, atIn(body, h))
-      const radial = unit([q[0], 0, q[2]])
-      const x = mul(radial, -1)
-      const z = unit([-radial[2], 0, radial[0]])
-      const y = cross(z, x)
-      const inRim = (v: V3): V3 => add(add(mul(rim.x, v[0]), mul(rim.y, v[1])), mul(rim.z, v[2]))
-      const wrist = within(foot, { o: WORLD.o, x: inRim(x), y: inRim(y), z: inRim(z) })
-      bone(m, { ...wrist, o: atIn(body, h) }, undefined, d, 0.81, 0, 1)
+      bone(m, { o, x: f.x, y: mul(f.z, -1), z: f.y }, undefined, d, 1, 0, 1)
+    } else if (steers !== null) {
+      bone(m, { ...within(foot, gripOf(steers, d)), o: atIn(body, h) }, undefined, d, 1, 0, 1)
     } else {
       const wrist = section(h, direction, [0, -d, 0.36])
       bone(m, within(body, wrist), undefined, d, grip, +point)
@@ -111,26 +125,38 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const feet = p.feet.map((v, i) => {
     let lift = 0
     if (!s.foot && !s.fall && s.ride.kind === 'wheel' && !s.ride.air && s.act) {
-      const r = s.ride.radius / 0.65
+      const r = s.ride.radius / (size * 1.25)
       const y = Math.sqrt(Math.max(0, r * r - v[0] * v[0])) - r
       if (Math.abs(v[2]) < r * 0.51) lift = Math.max(0, y + 0.067 - v[1])
     }
     return local(hips, add(v, WORLD.y, lift), 0, 0, p.toes[i])
   })
-  for (const f of feet) bone(m, f)
-  for (const d of sides) joint(m, body, arms(d), hands[d < 0 ? 0 : 1], p.arms, [-0.75, -1, d * 0.56])
+  // On the rind a sole is as round as that; in the air its toes hang down.
+  const rind = !s.foot && !s.fall && s.ride.kind === 'wheel' && !s.ride.wet && !s.hang ? size * 1.25 / s.ride.radius : 0
+  for (const [i, f] of feet.entries()) {
+    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3)
+    bone(m, f, undefined, rind * (1 - high), rind || s.fall ? 0.5 * high : 0)
+  }
+  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
     joint(m, body, [-0.07, -0.16, 0.22 * d], relative(body, ankle), 0.47, [1, 0.25, d * 0.54])
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
   let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))
-  let a = -0.2 + p.lift * 0.7 + motion.tail
+  let a = slowly(m, s, 'tail up', -0.2 + p.lift * 0.7 + motion.tail, 0.16)
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  const yaw = p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
-    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
+  // Turned right round it goes round with him.
+  let out = p.yaw * mix(0.35, 1, ease((Math.abs(p.yaw) - 0.9) / 0.8)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
+  if (viewer) {
+    // Whoever looks at him from behind sees it on the side his face is not on: `line` is the way straight at the eye. On the other it came up before his nose, or between his legs.
+    const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), line = Math.atan2(vz, -vx)
+    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.36 * face
+    out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
+  }
+  const yaw = slowly(m, s, 'tail', out, 0.15, true)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {

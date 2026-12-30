@@ -3,7 +3,7 @@
 import { atIn, hex, mul, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, white } from '../../../roll/props/kit'
 import { cactus, cactusSolid, church, rock, rockSolid, skull, tumbleweed } from '../../places/exit/roadside'
-import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSolid, pump, pumpSolid } from '../../places/exit/station'
+import { canopy, canopySolid, kiosk, kioskSolid, oddments, priceBoard, priceSolid, pump, pumpSolid, WARM } from '../../places/exit/station'
 import { pole, poleSolid } from '../../places/exit/wires'
 import { board, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop } from '../../types'
@@ -74,7 +74,7 @@ export const desert: Place = {
       oddments(s, at(mid, [5.2, 0, 8.4]))
       kiosk(s, at(mid, [-1, 0, -14.5], -Math.PI / 2), 1)
       priceBoard(s, at(mid, [-21, 0, 15.5], Math.PI))
-      write(s, at(mid, [-21.27, 7.2, 15.5], -Math.PI / 2), 'GAS\nyes', { high: 1.15, wide: 3.6, tall: 2.7, lines: 2, seed: 3 })
+      write(s, at(mid, [-21.27, 7.2, 15.5], -Math.PI / 2), 'GAS\nyes', { high: 1.15, wide: 3.6, tall: 2.7, lines: 2, seed: 3, colour: WARM, stuff: STUFF.glow })
       // A flat place of concrete for all that.
       block(s, at(mid, [0, -0.13, 9.5]), [13, 0.16, 6.6], hex(0xd9b8a4), 0.05, STUFF.stone)
       block(s, at(mid, [-1, -0.13, -9]), [10, 0.16, 5.2], hex(0xd9b8a4), 0.05, STUFF.stone)

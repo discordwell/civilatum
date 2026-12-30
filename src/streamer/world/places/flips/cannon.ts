@@ -1,6 +1,6 @@
-import { add, atIn, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, stamp, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
-import { at, lathe, line, puff } from '../../../roll/props/kit'
+import { at, lathe, line, partOf, puff } from '../../../roll/props/kit'
 import { piece } from '../../cast/paint'
 import { LATER } from '../../ride/fall'
 import { quatOf } from '../../ride/loose'
@@ -203,32 +203,51 @@ function over(me: CannonState, s: State, w: World): void {
 }
 
 const OUT = piece((s, f) => void write(s, f, 'OUT', { high: 0.95, middle: true, colour: C.white })), IN = piece((s, f) => void write(s, f, 'IN', { high: 1.05, middle: true }))
+// The last eleven ticks of loading are the only times the muzzle changes shape.
+function gun(fine: boolean) {
+  const tubes = Array.from({ length: 12 }, (_, i) => partOf(s => {
+    const swell = i ? 0.12 * Math.sin((HOLDS - 12 + i) * 1.7) : 0
+    const g = at(WORLD, [0, 0, 0], 0, 0, -Math.PI / 2)
+    const r = BARREL.inside
+    puff(s, WORLD, [2.25, 2.25, 2.25], C.ink, fine ? 24 : 14, 1)
+    lathe(s, g, [[0.4, 2.2], [1.2, 2.25, C.red], [1.7, 2.25, C.ink], [4.9, 2.05, C.white], [5.3, 2.05, C.ink], [7.9, 2 + swell], [8.1, 2.45 + swell, C.orange], [8.9, 2.5 + swell, C.orange],
+      [9, r + swell, C.dark], [5.5, r, C.dark], [5.4, 0.01]], C.ink, fine ? 36 : 18, 1, 'none')
+  }))
+  const mount = partOf(s => {
+    lathe(s, at(WORLD, [-1.7, -0.5, 0], 0, 0, Math.PI / 2), [[0, 1.75], [0.55, 1.7], [0.6, 1.4, C.dark], [0.2, 1.38, C.dark], [0.2, 0.01]], C.yellow, fine ? 32 : 16, 1, 'none')
+    for (const z of [-1, 1]) {
+      const cheek = at(WORLD, [0, -BARREL.pivot + 0.2, z * 2.45])
+      for (const x of [-1.5, 1.5]) line(s, cheek, [x, 0, 0], [0, BARREL.pivot + 0.1, 0], 0.26, C.blue, 6)
+      puff(s, at(WORLD, [0, 0, z * 2.45]), [0.5, 0.5, 0.35], C.yellow, fine ? 20 : 10, 1)
+    }
+  })
+  const hatch = partOf(s => {
+    lathe(s, at(WORLD, [0, 0, 0], 0, 0, Math.PI / 2), [[-0.12, 1.4], [0.12, 1.4], [0.2, 1.1]], C.yellow, fine ? 32 : 16, 1)
+  })
+  return { tubes, mount, hatch }
+}
+const closeGun = gun(true), farGun = gun(false)
+const smokeBall = piece((s, f) => puff(s, f, [1, 1, 1], C.white, 8))
+
 function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   const f = barrelOf(me)
   const t = state.tick - me.fired
   // It kicks back, and its mouth swells as the shot goes through. Coming to a stop it wags.
   const kick = t < 40 ? Math.exp(-t / 7) * 1.1 : 0
-  const swell = me.load && state.tick - me.load.tick > HOLDS - 12 ? 0.12 * Math.sin((state.tick - me.load.tick) * 1.7) : 0
+  const swell = me.load ? Math.max(0, state.tick - me.load.tick - HOLDS + 12) : 0
   const wag = state.tick - me.clack < 50 ? Math.sin((state.tick - me.clack) * 0.7) * Math.exp(-(state.tick - me.clack) / 9) * 0.05 : 0
   const b = at(f, [-kick, 0, 0], wag)
-  const g = at(b, [0, 0, 0], 0, 0, -Math.PI / 2)
-  const r = BARREL.inside
-  puff(s, b, [2.25, 2.25, 2.25], C.ink, 14, 1)
-  lathe(s, g, [[0.4, 2.2], [1.2, 2.25, C.red], [1.7, 2.25, C.ink], [4.9, 2.05, C.white], [5.3, 2.05, C.ink], [7.9, 2 + swell], [8.1, 2.45 + swell, C.orange], [8.9, 2.5 + swell, C.orange],
-    [9, r + swell, C.dark], [5.5, r, C.dark], [5.4, 0.01]], C.ink, 18, 1, 'none')
+  const [x, y, z] = PIVOT
+  const gun = Math.hypot(eye[0] - x, eye[1] - y, eye[2] - z) < 36 ? closeGun : farGun
+  stamp(s, gun.tubes[swell] ?? gun.tubes[0], b)
   OUT(s, at(b, [6.7, 2.12, 0], 0, -Math.PI / 2, 0))
   // The door at its back, which claps shut behind him.
   const open = me.load ? 1 - ease((state.tick - me.load.tick) / 10) : 1
   const back = turned(PIVOT, me.yaw)
-  lathe(s, at(back, [-1.7, -0.5, 0], 0, 0, Math.PI / 2), [[0, 1.75], [0.55, 1.7], [0.6, 1.4, C.dark], [0.2, 1.38, C.dark], [0.2, 0.01]], C.yellow, 16, 1, 'none')
+  stamp(s, gun.mount, back)
   const door = at(back, [-2.3 - open * 0.25, -0.5, -1.75 * open], open * 1.9)
-  lathe(s, at(door, [0, 0, 0], 0, 0, Math.PI / 2), [[-0.12, 1.4], [0.12, 1.4], [0.2, 1.1]], C.yellow, 16, 1)
+  stamp(s, gun.hatch, door)
   IN(s, at(door, [-0.22, 0, 0], -Math.PI / 2))
-  for (const z of [-1, 1]) {
-    const cheek = at(back, [0, -BARREL.pivot + 0.2, z * 2.45])
-    for (const x of [-1.5, 1.5]) line(s, cheek, [x, 0, 0], [0, BARREL.pivot + 0.1, 0], 0.26, C.blue, 6)
-    puff(s, at(back, [0, 0, z * 2.45]), [0.5, 0.5, 0.35], C.yellow, 10, 1)
-  }
   if (t < 50) smoke(s, mouthOf(me), t, eye)
 }
 /** Where the eye goes through it, it makes room. */
@@ -238,7 +257,7 @@ function smoke(s: Sink, m: V3, t: number, eye: V3): void {
     const o: V3 = [m[0] + Math.cos(a) * (0.8 + 3.4 * u), m[1] + 0.8 + (1 + (i % 3)) * 1.3 * u, m[2] + Math.sin(a) * (0.8 + 3.4 * u)]
     const near = Math.hypot(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2])
     const k = (1 + (i % 3) * 0.3) * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.2)) * clamp((near - 4) / 5)
-    if (k > 0.05) puff(s, turned(o, a), [k, k, k], C.white, 8)
+    if (k > 0.05) smokeBall(s, turned(o, a), k)
   }
 }
 

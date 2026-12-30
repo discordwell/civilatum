@@ -25,7 +25,7 @@ export const lying = (c: Course, x: number, h = 0, z = 0) => place(c, x, h, z, s
 type Closed = 'both' | 'behind' | 'ahead' | 'none'
 /** A piece of the way, from l to r across it. Drop the ends a little for bevels, kerbs and painted trim. */
 export function slab(m: Sink, c: Course, a: number, b: number, l: number, r: number, up: number, thick: number,
-  color: number, side = color, stuff: number = STUFF.matt, end = up, closed: Closed = 'both') {
+  color: number, side = color, stuff: number = STUFF.road, end = up, closed: Closed = 'both') {
   const P = (x: number, z: number, y = 0) => point(c, x, ground(c, x, z) + (x === a ? up : end) - y, z)
   const A = P(a, l), B = P(a, r), C = P(b, r), D = P(b, l)
   const x = (a + b) / 2
@@ -68,7 +68,7 @@ export function profile(t: Thing,
 export function streak(m: Sink, c: Course, x: number, z: number, len: number, w: number, color: number, up = 0.017) {
   const pt = (u: number, d: number): V3 => point(c, u, ground(c, u, d) + up, d)
   m.quad(pt(x, z - w), pt(x, z + w), pt(x + len, z + w * 0.25), pt(x + len * 0.84, z),
-    lying(c, x).y, hex(color), 0)
+    lying(c, x).y, hex(color), STUFF.road)
 }
 
 export function lip(m: Sink, c: Course, b: number, w: number) {

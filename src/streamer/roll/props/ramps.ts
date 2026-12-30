@@ -1,14 +1,40 @@
-import { atIn, box, hex, mul, WORLD, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { atIn, box, hex, mul, rod, stamp, WORLD, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { STUFF } from '../types'
 import { write } from '../strokes'
-import { at, block, blue, face, gold, ink, lathe, line, orange, puff, red, sides, teal, tri, white } from './kit'
+import { at, block, blue, Distant, face, gold, ink, lathe, line, orange, partOf, puff, red, sides, teal, tri, white }
+  from './kit'
 
+const frames: Sink[] = []
 export function strut(s: Sink, f = WORLD) {
+  const id = +(s instanceof Distant)
+  if (!frames[id]) frames[id] = partOf(frame, !!id)
+  stamp(s, frames[id], f)
+}
+
+export function strutSolid(s: Sink) {
+  frame(s, true)
+}
+
+function frame(s: Sink, solid = false) {
   for (const sign of sides) {
-    box(s, at(f, [1.38 * sign, 1.21, 0]), [0.12, 1.21, 0.11], blue)
-    box(s, at(f, [0, 1.21 + sign * 1.1, 0]), [1.52, 0.11, 0.13], blue)
-    box(s, at(f, [0, 1.21, sign * 0.068], 0, 0, sign * 0.66), [1.72, 0.091, 0.066], red)
-    for (const y of [0.14, 2.28])
-      box(s, at(f, [1.38 * sign, y, 0.16]), [0.1, 0.1, 0.045], gold)
+    const x = 1.38 * sign
+    box(s, at(WORLD, [x, 1.21, 0]), [0.12, 1.21, 0.11], blue, STUFF.metal)
+    box(s, at(WORLD, [0, 1.21 + sign * 1.1, 0]), [1.52, 0.11, 0.13], blue, STUFF.metal)
+    box(s, at(WORLD, [0, 1.21, sign * 0.068], 0, 0, sign * 0.66), [1.72, 0.091, 0.066], red, STUFF.metal)
+    for (const y of [0.14, 2.28]) for (const k of sides) {
+      if (solid) {
+        if (k > 0) box(s, at(WORLD, [x, y, 0.16]), [0.1, 0.1, 0.045], gold, STUFF.metal)
+        continue
+      }
+      const pt = (a: number, b: number, z = 0.135): V3 => [x + a, y + b, k * z]
+      if (s instanceof Distant) {
+        s.quad(pt(-0.07, -0.07), pt(0.07, -0.07), pt(0.07, 0.07), pt(-0.07, 0.07), [0, 0, k], gold, STUFF.metal)
+        continue
+      }
+      tri(s, pt(-0.114, -0.039), pt(0.19, 0.015), pt(0.004, 0.086), [0, 0, k], hex(0x877674), STUFF.metal)
+      rod(s, pt(0, 0), pt(0, 0, 0.16), 0.086, ink, STUFF.metal, 9)
+      rod(s, pt(0, 0, 0.158), pt(0, 0, 0.204), 0.065, gold, STUFF.metal, 6)
+    }
   }
 }
 
@@ -16,12 +42,12 @@ export function bunting(s: Sink, f = WORLD) {
   const pt = (u: number, drop = 0, z = 0) => atIn(f, [6 * u - 3, 1.47 - drop - 2.18 * u * (1 - u), z])
   for (let i = 0; i < 7; i++) {
     const a = i / 7, b = (i + 1) / 7
-    s.quad(pt(a), pt(b), pt(b, 0.05), pt(a, 0.05), f.z, ink, 0)
+    s.quad(pt(a), pt(b), pt(b, 0.05), pt(a, 0.05), f.z, ink, STUFF.cloth)
     const tint = [red, white, blue, gold][i % 4]
     const tip = pt(a + 0.074, i === 3 ? 0.92 : 0.82, 0.13)
     const mid = pt(a + 0.072, 0.025, 0.078)
-    tri(s, pt(a + 0.008, 0.025), mid, tip, f.z, tint)
-    tri(s, pt(b - 0.008, 0.025), mid, tip, f.z, mul(tint, 0.86))
+    tri(s, pt(a + 0.008, 0.025), mid, tip, f.z, tint, STUFF.cloth)
+    tri(s, pt(b - 0.008, 0.025), mid, tip, f.z, mul(tint, 0.86), STUFF.cloth)
   }
 }
 
@@ -31,26 +57,29 @@ export function kicker(s: Sink, f = WORLD) {
   for (let i = 0; i < 10; i++) {
     for (const side of sides) {
       const z = side * 1.8
-      s.quad(point(i, z), point(i + 1, z), point(i + 1, z, 0.19), point(i, z, 0.19), mul(f.z, side), blue, 0)
+      s.quad(point(i, z), point(i + 1, z), point(i + 1, z, 0.19), point(i, z, 0.19), mul(f.z, side), blue, STUFF.wood)
     }
     for (const [a, b] of [[-1.8, -1.5], [-1.5, 1.5], [1.5, 1.8]])
-      face(s, point(i, b), point(i + 1, b), point(i + 1, a), point(i, a), a === -1.5 ? blue : i % 2 ? red : white)
-    face(s, point(i, -1.8, 0.19), point(i + 1, -1.8, 0.19), point(i + 1, 1.8, 0.19), point(i, 1.8, 0.19), ink)
+      face(s, point(i, b), point(i + 1, b), point(i + 1, a), point(i, a),
+        a === -1.5 ? blue : i % 2 ? red : white, STUFF.wood)
+    face(s, point(i, -1.8, 0.19), point(i + 1, -1.8, 0.19), point(i + 1, 1.8, 0.19),
+      point(i, 1.8, 0.19), ink, STUFF.wood)
   }
   for (let i = 2; i < 10; i += 3) for (const side of sides)
     s.quad(point(i - 0.84, 1.12 * side, -0.048), point(i, 0, -0.048), point(i + 0.69, 0, -0.048),
-      point(i - 0.15, 1.12 * side, -0.048), f.y, white, 3)
+      point(i - 0.15, 1.12 * side, -0.048), f.y, white, STUFF.wood)
   for (const i of [0, 10]) {
-    s.quad(point(i, 1.8), point(i, -1.8), point(i, -1.8, 0.19), point(i, 1.8, 0.19), mul(f.x, i ? 1 : -1), red, 0)
+    s.quad(point(i, 1.8), point(i, -1.8), point(i, -1.8, 0.19), point(i, 1.8, 0.19),
+      mul(f.x, i ? 1 : -1), red, STUFF.wood)
   }
   for (const side of sides) {
     const z = side * 1.55
     for (const i of [4, 7, 10]) {
       const h = 0.009 * i * i
-      box(s, at(f, [i * 0.5 - 2.6, h, z]), [0.1, h, 0.11], red)
+      box(s, at(f, [i * 0.5 - 2.6, h, z]), [0.1, h, 0.11], red, STUFF.wood)
     }
-    box(s, at(f, [1.63, 0.83, z], 0, 0, 0.82), [1.14, 0.096, 0.076], red)
-    box(s, at(f, [1.38, 0.09, z]), [1.12, 0.09, 0.13], red)
+    box(s, at(f, [1.63, 0.83, z], 0, 0, 0.82), [1.14, 0.096, 0.076], red, STUFF.wood)
+    box(s, at(f, [1.38, 0.09, z]), [1.12, 0.09, 0.13], red, STUFF.wood)
   }
 }
 

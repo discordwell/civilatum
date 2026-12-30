@@ -137,7 +137,7 @@ export function puffs(gl: GL) {
       return { vao, vbo }
     }
     return { frame: gl.createFramebuffer(), air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
-      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [1, 12]], 0) }
+      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
   const d = new Float32Array(SOFT * 200), g = new Float32Array(MELTS * 6 * 170)
 

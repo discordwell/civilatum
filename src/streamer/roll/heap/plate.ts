@@ -1,10 +1,10 @@
 import { dice, hex } from '../../deadwatch/ending/mesh'
 import { Distant, lathe } from '../props/kit'
 import { brickBar, chalkCar } from '../props/plate'
+import { STUFF } from '../types'
 import { lying, slab, type Part } from './draw'
 import { fit, model, put } from './fit'
 import { courseOf } from '../course'
-import { STUFF } from '../types'
 
 export const plate: Part = {
   id: 'plate',

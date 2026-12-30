@@ -1,7 +1,7 @@
 // Everything the painter keeps on the graphics card: the programs of a style, what is new in every picture, and the parts
 // of one map.
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import type { Style, World } from '../types'
+import { STUFF, type Style, type World } from '../types'
 import { above, fromAbove } from './above'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -14,8 +14,10 @@ import { lens } from './lens'
 import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
+import { reliefs } from './relief'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
+import { pools } from './pools'
 import { puffs } from './puffs'
 import { skin } from './skin'
 import { TOY_FRAGMENT, TOY_VERTEX } from './toys'
@@ -75,12 +77,17 @@ function stream(gl: GL) {
   // The box round each bit of what moves, and how many corners all of them have.
   const boxes: { low: [number, number, number]; high: [number, number, number] }[] = []
   let moving = 0
+  /** From which corner to which there is glass among it. */
+  const glass = { from: 0, to: 0 }
   return {
+    glass,
     /** `hero`: at which corner he begins. All before him moves somewhere on the map. */
     fill(m: Sink, hero: number) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
       moving = hero
+      glass.from = Infinity
+      glass.to = 0
       for (let k = 0, i = 0; i < hero; k++) {
         const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }, d = m.data
         let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
@@ -92,6 +99,10 @@ function stream(gl: GL) {
           if (y > y1) y1 = y
           if (z < z0) z0 = z
           if (z > z1) z1 = z
+          if (d[i * FLOATS + 9] === STUFF.pane) {
+            glass.from = Math.min(glass.from, i)
+            glass.to = i + 1
+          }
         }
         low[0] = x0
         low[1] = y0
@@ -145,8 +156,8 @@ export function mapped(gl: GL, w: World) {
   }
 }
 
-/** The slot at which a shadow is read as metres. */
-export const METRES = 11
+/** The slots at which a shadow is read as metres, and what things are made of. */
+export const METRES = 11, RELIEF = 14
 
 export function kit(gl: GL) {
   const styles = new Map<string, Programs>()
@@ -166,11 +177,11 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.bindSampler(METRES, plain)
-  const drawing = marks(gl)
-  let tiles: WebGLTexture | null = null
+  const drawing = marks(gl), baking = reliefs(gl)
+  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -190,7 +201,13 @@ export function kit(gl: GL) {
         if (next.done) tiles = next.value
         else yield
       }
+      while (!relief) {
+        const next = baking.next()
+        if (next.done) relief = next.value
+        else yield
+      }
     },
+    relief: () => relief,
     tiles() {
       for (const _ of this.load());
       return tiles
@@ -206,6 +223,7 @@ export function kit(gl: GL) {
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
+      gl.deleteTexture(relief)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
       for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()

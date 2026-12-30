@@ -63,7 +63,7 @@
 
 /* While he rolls by himself nobody wants to know how far it is. */
 .isle-goal { transition: opacity 0.6s }
-.cheese[data-film=true] .isle-goal { opacity: 0 }
+.cheese[data-film=true] :is(.isle-goal, .isle-card) { opacity: 0 }
 
 /* The pause has all of the window here; and it lies over a game he plays in a machine too. */
 .cheese .trash-back { z-index: 5; font-size: max(12.5px, min(15px, 2.4cqh)) }
