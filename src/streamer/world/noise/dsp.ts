@@ -118,6 +118,8 @@ export function push(ms: number, dice: Dice, rough = 0.25): Wave {
   return w
 }
 
+/** What a big board rings at when something slips on it; gone in a twentieth of a second. */
+export const BOARD: readonly Mode[] = [[310, 0.075, 0.5], [545, 0.07, 0.9], [890, 0.055, 1], [1330, 0.045, 0.9], [1980, 0.034, 0.7], [2870, 0.024, 0.5], [4100, 0.018, 0.45], [5600, 0.012, 0.3]]
 /** Something sticks, and slips, `f` times a second, each time as short as a thread that breaks: slowly it ticks, fast it is a tone. That is what a creak is made of. */
 export function slips(sec: number, f: (t: number) => number, dice: Dice, uneven = 0.04): Wave {
   const w = wave(sec)

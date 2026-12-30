@@ -1,7 +1,7 @@
 import { mtof, rng } from '../../../ui/audio/synth'
 import { creature, CREATURES, type Creature } from './cast'
-import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, slips, TAU, trimmed, wave } from './dsp'
-import type { Wave } from './dsp'
+import { add, BOARD, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, slips, TAU, trimmed, wave } from './dsp'
+import type { Mode, Wave } from './dsp'
 import { knock, THING_IDS, type Thing } from './knocks'
 import { kept } from './shelf'
 import * as van from './instruments'
@@ -54,7 +54,7 @@ const SPECIALS = {
     const at = (t: number) => f * (0.62 + 0.38 * Math.min(1, t / (0.1 + 0.1 * k)) + 0.5 * hump(Math.min(1, t / (0.24 + 0.2 * k))))
     const sways = (t: number) => Math.sin(TAU * (12.5 - 3.5 * k) * t * (1 - 0.12 * t)) * Math.exp(-t * 1.5)
     const w = sweep(sec, (t) => at(t) * (1 + 0.05 * sways(t)), (t) => Math.min(1, t * 500) * Math.exp(-t * (4.8 - 1.6 * k)), Array.from({ length: 16 }, (_, i) => 1 / (i + 1) ** 0.75))
-    return add(pass(w, 'band', (t) => 760 + 620 * sways(t) + 500 * Math.exp(-t * 9), 1.5), pass(w, 'low', 420), 0, 0.5)
+    return add(pass(w, 'band', (t) => 1150 + 850 * sways(t) + 700 * Math.exp(-t * 9), 2.4), pass(w, 'low', 480), 0, 0.22)
   },
   /** He is shot. */
   bang: (d) => drive(add(add(wave(1.3), sweep(0.7, (t) => 38 + 150 * Math.exp(-t * 22), (t) => Math.min(1, t * 900) * Math.exp(-t * 6)), 0, 2), air(d, 1.2, (t) => 260 + 3200 * Math.exp(-t * 11), 0.5, (t) => Math.min(1, t * 900) * Math.exp(-t * 5)), 0, 2.2), 1.5),
@@ -111,11 +111,13 @@ const SPECIALS = {
   },
   /** Wood that has to carry somebody: slow, and it thinks about it. */
   creak: (d) => {
-    // It sticks and lets go, sooner and sooner until it is a tone, jumps to another, and thinks better of it: each time a small knock in a big board.
-    const sec = 0.75 + 0.3 * d(), [low, high, jump] = [22 + 14 * d(), 210 + 120 * d(), 0.45 + 0.2 * d()]
-    const f = (t: number) => { const u = t / sec; return (low + (high - low) * hump(Math.min(1, u * 1.06) ** 0.8) ** 1.7) * (u > jump ? 0.67 : 1) * (1 + 0.05 * Math.sin(TAU * 5 * t)) }
-    const board = grain(d, 330, 5200, 14, 0.06, 0.5, 0.15)
-    return shape(ring(slips(sec, f, d), board, sec + 0.06), (t) => Math.min(1, t * 30) * (0.45 + 0.55 * hump(Math.min(1, t / sec)) ** 0.7) * Math.min(1, Math.max(0, (sec + 0.05 - t) * 14)))
+    // So many slips a second that it is a tone from the start; it sinks, jumps, sinks again, and at its end one hears them one by one: that is how the doors go
+    // that somebody has recorded.
+    const sec = 0.6 + 0.3 * d(), [high, down, jump] = [900 + 500 * d(), 1.1 + 0.5 * d(), 0.35 + 0.25 * d()]
+    const f = (t: number) => { const u = t / sec; return high * 2 ** (-down * u) * (u > jump ? 0.67 : 1) * (1 + 0.03 * Math.sin(TAU * 6 * t)) * (u > 0.82 ? 0.06 + 0.94 * (1 - (u - 0.82) / 0.18) ** 2 : 1) }
+    const k = 0.9 + 0.2 * d(), src = slips(sec, f, d, 0.02)
+    const board = BOARD.map(([hz, t, g]): Mode => [hz * k, t * 0.6, g * 0.1])
+    return shape(add(ring(src, board, sec + 0.05), src, 0, 0.3), (t) => Math.min(1, t * 24) * (0.4 + 0.6 * hump(Math.min(1, t / sec) ** 0.8) ** 0.7) * Math.min(1, Math.max(0, (sec + 0.045 - t) * 22)))
   },
   /** One swallow, not so big. */
   gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),

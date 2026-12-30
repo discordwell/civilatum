@@ -3,13 +3,15 @@ import { begun, tick as pageTick } from '../../cheese/run'
 import { cheese } from '../../cheese/game'
 import { GAMES } from '../games'
 import { fallOnto } from '../isle/sky'
+import { hats as HATS } from '../hats'
 import { stick } from '../isle/pocket'
+import { KINDS } from '../isle/pocket/all'
 import { buildNow } from '../land/build'
 import { pilot } from '../land/pilot'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import { diceOf } from '../ride/dice'
-import type { Input, State, Wheel, World } from '../types'
+import type { GiftKind, Input, State, Wheel, World } from '../types'
 import { bufferOf } from './mixer'
 import { FLOOR_IDS } from './floors'
 import { run, scene, type Told } from './scenes'
@@ -129,6 +131,9 @@ export const TAKES: readonly Take[] = [
   { name: 'herd', sec: 60, draw: (o) => trip(o, { from: FROM.trail, sec: 58, hats: ['cowboy'], keys: stops(15) }) },
   { name: 'herd.rolls', sec: 60, draw: (o) => trip(o, { from: FROM.trail, sec: 58, hats: ['cowboy'], keys: stops(99) }) },
   { name: 'duck', sec: 60, draw: (o) => trip(o, { from: FROM.trail, sec: 58, keys: stops(40), each: (s, w, i) => void (i === 60 && stick(s, w, s.ride as Wheel, { kind: 'duck', home: 'here', n: 0, tick: s.tick })) }) },
+  // Each hat uppermost and each thing in the gap: he rolls, squeaks, stops. Whatever goes on by itself then is heard in the second half.
+  ...HATS.map(({ id }): Take => ({ name: `top.${id}`, sec: 40, draw: (o) => trip(o, { from: FROM.ring, sec: 39, hats: [id], keys: stops(14) }) })),
+  ...(Object.keys(KINDS) as GiftKind[]).map((kind): Take => ({ name: `gap.${kind}`, sec: 40, draw: (o) => trip(o, { from: FROM.ring, sec: 39, keys: stops(14), each: (s, w, i) => void (i === 60 && stick(s, w, s.ride as Wheel, { kind, home: 'here', n: 0, tick: s.tick })) }) })),
   // Twenty minutes of one ride of the autopilot, two at a time: whatever sticks or rings on is still there in the two seconds after each.
   ...Array.from({ length: 10 }, (_, k): Take => ({ name: `long.${k}`, sec: 122, draw: (o) => trip(o, { from: FROM.ring, skip: 120 * k, sec: 119.9, seed: 11, hats: ['box', 'duck', 'teapot'], keys: pilot() }) })),
   ...Object.keys(GAMES).map((id): Take => ({ name: `game.${id}`, sec: 47, draw: (o) => played(o, id, 45) })),

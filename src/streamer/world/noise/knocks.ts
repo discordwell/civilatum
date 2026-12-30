@@ -70,10 +70,14 @@ export const THINGS = {
   },
   box: (dice, hard) => {
     const out = wave(0.42)
-    add(out, hit(dice, hard, [...BOX, ...MADE.card(dice)], 1.9, 0.8, 0.9), 0.001, 1.2)
-    add(out, dust(dice, 0.09, 1300, 0.1 + 0.1 * hard, 0.5), 0.001)
-    // The flaps.
-    add(out, hit(dice, 0.3, MADE.card(dice), 1.8, 1.1, 0.9), 0.07 + 0.05 * dice(), 0.35)
+    // It is mostly air: a flat slap, dull and gone at once, and hardly a tone in it.
+    add(out, hit(dice, hard, [...BOX, ...MADE.card(dice)], 1.6, 0.7, 0.9), 0.001, 0.8)
+    add(out, dust(dice, 0.07, 620, 0.42 + 0.2 * hard, 0.4), 0.001)
+    // The flaps, and how it slides on.
+    const flap = 0.06 + 0.05 * dice()
+    add(out, hit(dice, 0.3, MADE.card(dice), 1.4, 0.9, 0.9), flap, 0.3)
+    add(out, dust(dice, 0.05, 1100, 0.2, 0.5), flap)
+    add(out, shape(pass(hiss(0.22, dice), 'band', 1500, 0.6), (t) => hump(t / 0.22) * 0.05), 0.1)
     if (hard > 0.5) for (let i = 0; i < 26; i++) add(out, push(0.4 + dice(), dice, 0.8), 0.15 * dice() ** 1.6, 0.9 * dice() ** 2)
     return out
   },

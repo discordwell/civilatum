@@ -146,7 +146,7 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       if (id !== 'bar') return [hit]
       // A plank that is a note has a tube under it, as the ones of a marimba have: the stroke is the plank's, the tone the tube's.
       const tube = note('marimba', key)
-      return [{ ...hit, gain: 0.4 * hit.gain! }, { w: tube.w, kind: 'knock', gain: 1.5 * hit.gain!, rate: tube.rate, weight: 1.6 }]
+      return [{ ...hit, gain: 0.35 * hit.gain! }, { w: tube.w, kind: 'knock', gain: 0.95 * hit.gain!, rate: tube.rate, weight: 1.6 }]
     }
     case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
     // ---- the cars

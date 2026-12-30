@@ -1,6 +1,6 @@
 import { clamp } from '../../deadwatch/ending/mesh'
 import { rng } from '../../../ui/audio/synth'
-import { hiss, level, pass, push, RATE, ring, type Wave } from './dsp'
+import { BOARD, hiss, level, pass, push, RATE, ring, type Wave } from './dsp'
 import type { Held, Mixer } from './mixer'
 import { note } from './players'
 import { kept } from './shelf'
@@ -132,7 +132,7 @@ function boardOf(rate: number, thick: number): AudioBuffer {
   let b = boards.get(key)
   if (b) return b
   const one: Wave = new Float32Array([1])
-  const w = ring(one, [[310, 0.075, 0.5], [545, 0.07, 0.9], [890, 0.055, 1], [1330, 0.045, 0.9], [1980, 0.034, 0.7], [2870, 0.024, 0.5], [4100, 0.018, 0.45], [5600, 0.012, 0.3]].map(([f, t, g]) => [(f! / thick) * (RATE / rate), t!, g! * 0.1] as const), 0.08)
+  const w = ring(one, BOARD.map(([f, t, g]) => [(f / thick) * (RATE / rate), t, g * 0.1] as const), 0.08)
   w[0]! += 0.25
   boards.set(key, (b = new AudioBuffer({ length: w.length, sampleRate: rate, numberOfChannels: 1 })))
   b.copyToChannel(w, 0)

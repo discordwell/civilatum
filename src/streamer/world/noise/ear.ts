@@ -113,6 +113,8 @@ export function ears() {
   let sunk = false
   let rode = ''
   let bumped = 0
+  /** Pictures that nobody has heard. */
+  let waits = 0
 
   const silence = (t: number) => {
     if (!r || quiet) return
@@ -136,7 +138,11 @@ export function ears() {
   return {
     /** Once a frame, after the rules. `out` null: nobody is to hear it. */
     listen(s: State, w: World, out: Out | null, look: Hearing = {}) {
-      if (!out) return silence(Math.max(r?.mx.ctx.currentTime ?? 0, lastT))
+      if (!out) {
+        // Browsers open the loudspeakers with the first key: until then there is time to work out what will be wanted.
+        if (++waits === 60) cook(bandOf(look, look.style ?? 'trash', s.ride))
+        return silence(Math.max(r?.mx.ctx.currentTime ?? 0, lastT))
+      }
       const { ctx } = out
       if (r?.dest !== out.dest) {
         silence(ctx.currentTime)

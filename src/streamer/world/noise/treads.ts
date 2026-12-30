@@ -61,7 +61,7 @@ const TREADS: Record<Floor, Tread | null> = {
     make: (dice) => {
       const w = pass(puff(dice, 0.11 + 0.03 * dice(), 1900, 0.5, 0.6), 'low', 3600).map((v) => 0.35 * v)
       const out = add(wave(0.2), w)
-      for (let i = 0; i < 40; i++) { const u = dice() ** 1.3; add(out, ring(push(0.15 + 0.25 * dice(), dice, 0.9), [[1500 + 3600 * dice(), 0.004 + 0.008 * dice(), 0.7]], 0.014), 0.005 + 0.15 * u, 1.6 * dice() ** 2.2 * (1 - 0.6 * u)) }
+      for (let i = 0; i < 40; i++) { const u = dice() ** 1.3; add(out, ring(push(0.15 + 0.25 * dice(), dice, 0.9), [[1100 + 2500 * dice(), 0.004 + 0.008 * dice(), 0.7]], 0.014), 0.005 + 0.15 * u, 1.6 * dice() ** 2.2 * (1 - 0.6 * u)) }
       return add(out, ring(push(7, dice, 0.3), [[128, 0.06, 0.8], [240, 0.04, 0.4]], 0.09), 0, 1.1)
     },
   },
@@ -69,7 +69,7 @@ const TREADS: Record<Floor, Tread | null> = {
     loud: -40, beat: [1, 0.55, 0.8, 0.6, 0.9, 0.55, 0.8, 0.65],
     make: (dice) => {
       const w = wave(0.17)
-      for (let i = 0; i < 30; i++) { const u = dice(); add(w, ring(push(0.7 + 0.8 * dice(), dice, 0.5), [[420 + 1100 * dice(), 0.014 + 0.012 * dice(), 0.6]], 0.03), 0.12 * u, hump(0.12 + 0.86 * u) * dice() ** 1.4) }
+      for (let i = 0; i < 30; i++) { const u = dice(); add(w, ring(push(0.7 + 0.8 * dice(), dice, 0.5), [[650 + 1500 * dice(), 0.012 + 0.01 * dice(), 0.6]], 0.03), 0.12 * u, hump(0.12 + 0.86 * u) * dice() ** 1.4) }
       return add(pass(w, 'low', 3000), ring(push(5, dice), [[235, 0.06, 0.5]], 0.09), 0, 0.4)
     },
   },
@@ -78,8 +78,8 @@ const TREADS: Record<Floor, Tread | null> = {
     loud: -45, beat: SWISH,
     make: (dice) => {
       const out = wave(0.18)
-      for (let i = 0; i < 130; i++) { const u = dice(); add(out, ring(push(0.1 + 0.12 * dice(), dice, 0.9), [[2100 + 3000 * dice(), 0.003, 0.7]], 0.006), 0.16 * u, hump(0.06 + 0.9 * u ** 0.75) * dice() ** 1.5) }
-      return add(add(out, shape(pass(hiss(0.16, dice), 'band', 1500, 0.5), (t) => hump((t / 0.16) ** 0.7) ** 1.4), 0, 0.02), ring(push(9, dice, 0.3), [[96, 0.05, 0.8]], 0.07), 0, 0.5)
+      for (let i = 0; i < 130; i++) { const u = dice(); add(out, ring(push(0.1 + 0.12 * dice(), dice, 0.9), [[1200 + 2200 * dice(), 0.004, 0.7]], 0.006), 0.16 * u, hump(0.06 + 0.9 * u ** 0.75) * dice() ** 1.5) }
+      return add(add(out, shape(pass(hiss(0.16, dice), 'band', 1100, 0.5), (t) => hump((t / 0.16) ** 0.7) ** 1.4), 0, 0.03), ring(push(9, dice, 0.3), [[110, 0.05, 0.8], [220, 0.04, 0.4]], 0.07), 0, 0.9)
     },
   },
   mud: {
