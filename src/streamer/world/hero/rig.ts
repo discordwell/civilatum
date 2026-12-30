@@ -159,9 +159,10 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   if (viewer) {
     const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), n = Math.hypot(vx, vz) || 1
     const across = (x: number, z: number) => (x * vz - z * vx) / n
-    const same = clamp(across(-cos(yaw), sin(yaw)) * Math.sign(across(hx, hz)) * 2.4 + 0.75) * clamp((-cos(yaw) * vx + sin(yaw) * vz) / n * 2 + 0.6)
-    a = a + (Math.min(a, -0.22) - a) * same
-    bow = 1 - 0.8 * same
+    const same = clamp(across(-cos(yaw), sin(yaw)) * Math.sign(across(hx, hz)) * 3 + 1.1) * clamp((-cos(yaw) * vx + sin(yaw) * vz) / n * 2 + 0.8)
+    // The cheese lifts it with its lean.
+    a = a + (Math.min(a, -0.3 - 0.5 * p.coil + Math.min(0, sin(yaw) * lean) * 1.3) - a) * same
+    bow = 1 - 0.9 * same
   }
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]

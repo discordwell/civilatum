@@ -19,16 +19,16 @@ function before(p: Pose, eye: number, d: number): number {
 }
 
 /**
- * Both arms held out: how high each is, in radians over the level, seen from the road; he may have turned round. The one that would lie before his face stays under his chin,
- * long and level, and the other one goes up for both of them.
+ * Both arms held out: how high each is, in radians over the level, seen from the road; he may have turned round. The one that would lie before his face stays under his chin as long as
+ * it is low; and up it goes behind his ear, outward and back, its elbow bent.
  */
 export function holds(p: Pose, u: number, eye: number, { left, right, far = 1.05, back = 0.22, tilt = 0 }: Arms) {
   if (u <= 0) return
   const turned = Math.cos(p.yaw), hand = (d: -1 | 1): V3 => {
-    const wants = (left + right) / 2 + (d * turned * (right - left)) / 2, hides = before(p, eye, d)
+    const wants = (left + right) / 2 + (d * turned * (right - left)) / 2, hides = before(p, eye, d), over = hides * ease((wants - 0.16) / 0.34)
     // The lower one with a bent elbow.
-    const low = clamp((left + right) / 2 - wants), level = mix(wants, Math.min(wants, 0.34), hides), long = far * (1 + 0.14 * hides) * (1 - 0.24 * low), k = back * (1 - hides)
-    const e = clamp(level + d * turned * tilt, -1.1, 1.35)
+    const low = clamp((left + right) / 2 - wants), long = far * (1 + 0.14 * (hides - over)) * (1 - 0.24 * low), k = mix(back * (1 - hides), 1.2, over)
+    const e = clamp(mix(wants, Math.max(wants, 0.75), over) + d * turned * tilt * (1 - 0.6 * over), -1.1, 1.35)
     return add(shoulder(d), [-Math.sin(k) * Math.cos(e) * long, Math.sin(e) * long, d * Math.cos(k) * Math.cos(e) * long])
   }
   toward(p, u, { hands: [hand(-1), hand(1)] })
@@ -61,7 +61,7 @@ export function elbow(a: V3, b: V3, length: number, bend: V3): V3 {
 export const ELBOW = (d: number): V3 => [-0.75, -1, d * 0.56]
 
 /** The middle of his face, seen from his head, and how much room it wants round it; how thick an arm and a paw are. */
-const FACE: V3 = [0.62, -0.1, 0], ROOM = { side: 0.47, front: 0.62, arm: 0.15, paw: 0.24 }
+const FACE: V3 = [0.62, -0.1, 0], ROOM = { side: 0.39, front: 0.55, arm: 0.125, paw: 0.19 }
 /** How far an arm is in the way, which way out is, and how much of his hand it takes: found by `lies`, in plain numbers, for it is asked a dozen times a picture. */
 const way: { most: number; x: number; y: number; z: number; share: number } = { most: 0, x: 0, y: -1, z: 0, share: 1 }
 /** What looks at him, seen from his chest: from where, along which way, how far off his face is, and how much room that wants. */

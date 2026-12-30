@@ -1,5 +1,5 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]
-// How much of his face whoever plays gets to see, as numbers: does an arm or a paw of his lie before an eye, his nose or his mouth, and in how many pictures, one a
+// How much of his face whoever plays gets to see, as numbers: does an arm, a paw or his tail lie before an eye, his nose or his mouth, and in how many pictures, one a
 // second, are an eye and his nose or mouth to be seen at all. Three people on the ring road (ride/people.ts), and clumsy keys on a bare field; from the eye one plays with,
 // and from the same place on his other side. What is drawn is asked, not the pose: the frames hero() hands to the painter.
 import { add, atIn, cross, dot, FLOATS, len, mix3, mul, Sink, sub, unit, type Frame } from '../../deadwatch/ending/mesh'
@@ -53,7 +53,7 @@ const EYE = 0.18
 const muzzle = (y: number, z: number): number => 0.626 * Math.sqrt(Math.max(0, 1 - ((y + 0.045) / 0.536) ** 2 - (z / 0.686) ** 2)) + 0.224 * Math.exp(-(((y + 0.2) / 0.212) ** 2) - (z / 0.263) ** 2)
   + 0.081 * Math.exp(-(((y + 0.32) / 0.162) ** 2) - (z / 0.356) ** 2)
 
-export interface Face { eyes: [number, number]; nose: number; mouth: number; arm: string; /** 1: he looks straight at whoever looks, 0: from the side, below that one looks at the back of his head. */ to: number }
+export interface Face { eyes: [number, number]; nose: number; mouth: number; arm: string; tail: boolean; /** 1: he looks straight at whoever looks, 0: from the side, below that one looks at the back of his head. */ to: number }
 /** How much of each part of his face one sees from there, 0 to 1; and which of them an arm hides that nothing else does. */
 export function faceOf(f: Frame[], at: V3): Face {
   const head = f[0]!, size = len(head.x)
@@ -68,18 +68,22 @@ export function faceOf(f: Frame[], at: V3): Face {
     balls.push({ o: mix3(f[b + j]!.o, f[b + j + 1]!.o, t), r: (0.13 - 0.022 * u) * size })
   }
   for (const b of [5, 6]) balls.push({ o: f[b]!.o, r: 0.15 * size }, { o: atIn(f[b]!, [0.14, 0, 0]), r: 0.11 * size })
-  const arm = (p: V3): boolean => {
+  const tail = Array.from({ length: 19 }, (_, i) => ({ o: f[21 + i]!.o, r: (0.108 - 0.0045 * i) * size }))
+  const before = (balls: { o: V3; r: number }[]) => (p: V3): boolean => {
     const way = sub(p, at), l = len(way), d = mul(way, 1 / l)
     return balls.some(({ o, r }) => {
       const v = sub(o, at), along = dot(v, d)
       return along < l - 0.05 * size && len(sub(v, mul(d, along))) < r
     })
   }
+  const [arm, cord] = [before(balls), before(tail)]
+  let tails = false
   const hidden: string[] = []
   const part = (name: string, points: V3[], own: ((p: V3) => number)[]): number => {
     const free = points.filter((p) => own.every((t) => t(p) > 1))
     const seen = free.filter((p) => !arm(p))
     if (seen.length < free.length) hidden.push(name)
+    if (free.some(cord)) tails = true
     return seen.length / points.length
   }
   const facing = (c: V3): [V3, V3, V3] => {
@@ -93,7 +97,7 @@ export function faceOf(f: Frame[], at: V3): Face {
   }) as [number, number]
   const nose = part('nose', [[0.96, -0.1, 0], [0.9, -0.06, 0.09], [0.9, -0.06, -0.09]].map((p) => atIn(head, p as unknown as V3)), [skull, helmet, ears, chest])
   const mouth = part('mouth', [-0.12, 0, 0.12].map((z) => atIn(head, [muzzle(-0.3, z) + 0.06, -0.3, z])), [skull, snout, helmet, ears, chest])
-  return { eyes, nose, mouth, arm: [...new Set(hidden)].join(' '), to: dot(unit(head.x), unit(sub(at, head.o))) }
+  return { eyes, nose, mouth, arm: [...new Set(hidden)].join(' '), tail: tails, to: dot(unit(head.x), unit(sub(at, head.o))) }
 }
 /** One sees his face: most of an eye, his nose or his mouth, and he has turned them to this side. */
 export const shows = ({ eyes, nose, mouth, to }: Face): boolean => to > 0.05 && Math.max(...eyes) > 0.6 && nose + mouth > 0.3
@@ -114,7 +118,7 @@ const doing = (s: State): string => {
   if (r.kind !== 'wheel') return 'drives'
   return r.air ? 'in the air' : r.crouch ? 'crouches' : r.danger ? 'nearly over' : Math.abs(r.lean) > 0.3 ? 'deep in a bend' : Math.abs(r.lean) > 0.08 ? 'leans' : Math.abs(r.v) < 0.3 ? 'stands' : 'rolls'
 }
-interface Count { ticks: number; hides: number }
+interface Count { ticks: number; hides: number; tails: number }
 function ride(name: string, w: World, s: State, keys: (s: State, i: number) => Input) {
   const sides = [{ name: 'as one plays', sink: new Sink(), by: new Map<string, Count>(), seen: 0, to: 0 }, { name: 'from his other side', sink: new Sink(), by: new Map<string, Count>(), seen: 0, to: 0 }]
   let pictures = 0
@@ -129,8 +133,10 @@ function ride(name: string, w: World, s: State, keys: (s: State, i: number) => I
       hero(one.sink, s, w, lens(eye, 1054, 593))
       const f = framesOf(one.sink)
       if (!f) continue
-      const face = faceOf(f, eye.at), what = doing(s), c = one.by.get(what) ?? { ticks: 0, hides: 0 }
+      const face = faceOf(f, eye.at), what = doing(s), c = one.by.get(what) ?? { ticks: 0, hides: 0, tails: 0 }
       c.ticks++
+      if (face.tail) c.tails++
+      if (face.tail && process.env.LIST) console.log(`  ${name}, ${one.name}: ${what}, tick ${i}, his tail`)
       if (face.arm) {
         if (process.env.LIST) console.log(`  ${name}, ${one.name}: ${what}, tick ${i}, ${face.arm}`)
         c.hides++
@@ -142,8 +148,8 @@ function ride(name: string, w: World, s: State, keys: (s: State, i: number) => I
   }
   for (const one of sides) {
     const rides = [...one.by].filter(([k]) => k !== 'falls' && k !== 'hangs')
-    const all = rides.reduce((n, [, c]) => n + c.hides, 0)
-    console.log(`${name.padEnd(22)} ${one.name.padEnd(20)} face in ${String(one.seen).padStart(2)} of ${pictures} pictures, turned ${(one.to / pictures).toFixed(0)} degrees away on average; an arm before it in ${String(all).padStart(4)} of ${rides.reduce((n, [, c]) => n + c.ticks, 0)} ticks`
+    const all = rides.reduce((n, [, c]) => n + c.hides, 0), tails = rides.reduce((n, [, c]) => n + c.tails, 0)
+    console.log(`${name.padEnd(22)} ${one.name.padEnd(20)} face in ${String(one.seen).padStart(2)} of ${pictures} pictures, turned ${(one.to / pictures).toFixed(0)} degrees away on average; an arm before it in ${String(all).padStart(4)}, his tail in ${String(tails).padStart(4)} of ${rides.reduce((n, [, c]) => n + c.ticks, 0)} ticks`
       + (all || one.by.has('falls') ? `  (${[...one.by].filter(([, c]) => c.hides).map(([k, c]) => `${k} ${c.hides} of ${c.ticks}`).join(', ')})` : ''))
   }
 }

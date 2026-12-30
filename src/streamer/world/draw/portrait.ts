@@ -111,7 +111,7 @@ function helmet(m: Sculpt, n: number) {
   // A strip of dark webbing, riveted through the bottom of the shell.
   m.patch(0, c.Tape, 6, n * 2, (u, v) => {
     const a = (v - 0.5) * 4.74
-    return [0.144 + u * 0.087 + 0.064 * cos(a), -0.04 - 0.523 * cos(a), 0.669 * sin(a)]
+    return [0.144 + u * 0.087 + 0.064 * cos(a), -0.04 - 0.543 * cos(a), 0.698 * sin(a)]
   }, undefined, true)
   for (const d of sides) m.ball(1, c.Hem, n, [0.228, 0.061, d * 0.687], [0.044, 0.044, 0.027])
 }

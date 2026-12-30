@@ -19,7 +19,7 @@ export const FACES = {
   aims: face({ wide: 0.3, arch: 0.5, brow: 0.15, mouth: 0.12, pucker: 0.4, smile: -0.35 }),
   ouch: face({ shut: 1, low: 0.55, brow: -0.8, grit: 1, smile: -0.45 }),
   /** Breathing out. */
-  phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.26, pucker: 1, smile: -0.4 }),
+  phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.13, pucker: 1, smile: -0.5 }),
   strain: face({ shut: 0.24, low: 0.5, brow: -1, grit: 0.9, smile: -0.5 }),
   sad: face({ brow: 1, arch: 0.2, low: 0.12, smile: -1.45 }),
   /** Well, how should he know. */
