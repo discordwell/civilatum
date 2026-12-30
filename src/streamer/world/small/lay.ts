@@ -2,7 +2,7 @@ import { box, hex, Sink, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { island } from '../land/island'
 import { TOP } from '../places/plate/ground'
 import { write } from '../signs/hand'
-import { smalls } from '../things/small'
+import { lying, onStuds, smalls } from '../things/small'
 import { STUFF, type Eye, type MapDef, type Place, type Put, type Site, type Spot } from '../types'
 
 // The small things on the real island: in a row to roll past, one alone beside him, and lying about as if a drawer had been emptied there.
@@ -24,20 +24,25 @@ export interface Scene {
 }
 export const MIDDLE = { plate: { of: 'plate', x: 20.5, z: 262.5 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
 
-/** Each beside him: he stands behind it and to its left, and the eye is two metres from it, more for what is large. */
-export function alone(name: string, on: keyof typeof MIDDLE, round = 0.3, back = 0): Scene {
-  const { half } = smalls[name]!, big = Math.max(...half), far = back || 1.9 + big * 1.5, high = 0.75 + big * 0.75
+/** They hang down where nothing is under them: they lie on the road, not across the studs of the plate. */
+const LIMP = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy'])
+/** How high he is on his cheese, with his helmet on. */
+const HIGH = 3.6
+/** Each beside him: it lies two metres before the eye, more if it is large, and he stands behind it, all of him in the picture. */
+export function alone(name: string, on: keyof typeof MIDDLE = LIMP.has(name) ? 'road' : 'plate', round = 0.3, back = 0): Scene {
+  const { half } = smalls[name]!, big = Math.max(...half), far = back || 1.9 + big * 1.5, high = half[1] > 0.5 ? half[1] * 2 + 0.5 : 0.75 + big * 0.5, behind = 1.9 + half[2]
   const turned = (x: number, z: number) => [x * Math.cos(round) + z * Math.sin(round), z * Math.cos(round) - x * Math.sin(round)] as const
-  const [hx, hz] = turned(-1.25 - big, -1.1 - half[2] * 0.5), [ex, ez] = turned(0, far), [ax, az] = turned(-0.3 - big * 0.3, 0)
-  return { ...MIDDLE[on], things: [[name, 0, 0, 0.45]], him: [hx, hz, -0.7], from: [ex, high, ez], to: [ax, half[1] * 0.7 + 0.25, az], wide: 0.95 }
+  const [hx, hz] = turned(-0.95 - big * 0.95, -behind), [ex, ez] = turned(0, far), [ax, az] = turned(-0.35 - big * 0.3, 0)
+  // From the foot of the thing to the top of his helmet.
+  const down = Math.atan2(high, far - half[2] - 0.1) + 0.06, up = Math.atan2(HIGH - high, far + behind) + 0.05
+  return { ...MIDDLE[on], things: [[name, 0, 0, 0.45]], him: [hx, hz, -0.7], from: [ex, high, ez], to: [ax, high + Math.tan((up - down) / 2) * Math.hypot(ax - ex, az - ez), az], wide: up + down }
 }
 
 const card = hex(0xc49a68)
-function put(site: Site, { x, z, things }: Scene, far: boolean): void {
+function put(site: Site, { of, x, z, things }: Scene, far: boolean): void {
   for (const [name, dx, dz, yaw = 0, how = {}] of things) {
-    const [px, pz] = [x + dx, z + dz], y = site.land(px, pz)
-    const t = smalls[name]!
-    site.put(far ? { ...t, draw: t.far } : t, px, pz, { yaw, ...how, ...(y > TOP - 0.5 && y < TOP && Math.abs(px) < 64 && pz > 191 && pz < 279 ? { abs: true, y: TOP + (how.y ?? 0) } : {}) })
+    const t = smalls[name]!, [px, pz, lies] = of === 'plate' ? onStuds(t, x + dx, z + dz, yaw, TOP) : lying(site, t, x + dx, z + dz, yaw, how)
+    site.put(far ? { ...t, draw: t.far } : t, px, pz, lies)
   }
 }
 /** All of them on low stands of card with their names, three rows across the plate. */

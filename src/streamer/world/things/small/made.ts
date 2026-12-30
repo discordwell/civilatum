@@ -1,7 +1,10 @@
 import { atIn, box, dirIn, Sink, stamp, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Floor } from '../../types'
 import { thing, type Thing } from '../kit'
+import { fromFar } from './form'
 
+/** Pixels a metre has from a metre away, in full HD through the usual eye; and with how few of them a thing may appear. Beyond so many metres everything is haze. */
+const PIXELS = 1118, LEAST = 5, FARTHEST = 260
 export interface Making { floor?: Floor; /** Plain shapes to bump into; what is lower than 0.35 m has none, one rolls over it. */ solid?: (s: Sink) => void }
 /** A small thing: `draw` makes it in the axes of the map, x along it, resting on y = 0, once near by and once with a tenth of the triangles. */
 export function small(id: string, size: V3, draw: (s: Sink, far: boolean) => void, { floor, solid }: Making = {}): Thing {
@@ -10,13 +13,15 @@ export function small(id: string, size: V3, draw: (s: Sink, far: boolean) => voi
     const known = kept[+far]
     if (known) return known
     const s = new Sink()
-    draw(s, far)
+    if (far) fromFar(() => draw(s, true))
+    else draw(s, false)
     s.data = s.data.slice(0, s.n)
     return (kept[+far] = s)
   }
-  // Small as they are, one looks at them closely.
-  const plain = 4.5 + Math.max(...size) * 6.5
-  return { ...thing(`small.${id}`, size, (b) => stamp(b.s, part(false), b.f), (b) => stamp(b.s, part(true), b.f), { side: true, floor, solid: solid && ((b) => solid(b.s)) }), plain }
+  // Small as they are, one looks at them closely; and one sees them coming. By their size alone (draw/still.ts) they would appear out of nothing when they are 22 pixels large, right before him.
+  const [long, high, wide] = [Math.max(size[0], size[2]), size[1], Math.min(size[0], size[2])]
+  const plain = 4.5 + Math.max(...size) * 6.5, seen = Math.min(FARTHEST, PIXELS / LEAST * Math.sqrt(long * (high + 0.1 * wide)))
+  return { ...thing(`small.${id}`, size, (b) => stamp(b.s, part(false), b.f), (b) => stamp(b.s, part(true), b.f), { side: true, floor, solid: solid && ((b) => solid(b.s)) }), plain, seen }
 }
 /** The boxes of `solid`: middle, and half of each side. */
 export const boxes = (...list: readonly (readonly [at: V3, half: V3, turned?: Frame])[]) => (s: Sink): void => {

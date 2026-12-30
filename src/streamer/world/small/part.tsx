@@ -13,8 +13,8 @@ import { SCENES } from './scenes'
 
 const query = new URLSearchParams(location.search)
 const num = (key: string): number | undefined => (query.get(key) === null ? undefined : Number(query.get(key)))
-const thing = query.get('thing') ?? '', on = (query.get('on') ?? 'plate') as keyof typeof MIDDLE
-const scene = smalls[thing] ? alone(thing, on in MIDDLE ? on : 'plate', num('round'), num('back')) : SCENES[query.get('scene') ?? '']
+const thing = query.get('thing') ?? '', on = query.get('on') ?? ''
+const scene = smalls[thing] ? alone(thing, on in MIDDLE ? on as keyof typeof MIDDLE : undefined, num('round'), num('back')) : SCENES[query.get('scene') ?? '']
 const sheet = query.has('small'), far = query.has('far'), still = query.get('still') === '1' || !!scene || sheet
 
 export default function SmallPart() {
