@@ -46,8 +46,9 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
     const at = unit(relative(head, viewer)), before = clamp((at[0] - 0.42) / 0.3) * (1 - 0.6 * p.wide)
     to = mix3(unit(to), at, Math.max(p.you, before))
   }
+  // Behind his own head there is nothing to be seen (and no shortest way to it, draw/mien.ts).
   const [x, y, z] = unit(to)
-  return mul(unit([x, y + (roll(hop + 40) - 0.5) * 0.1, z + (roll(hop) - 0.5) * 0.16]), 6)
+  return mul(unit([Math.max(x, 0.08), y + (roll(hop + 40) - 0.5) * 0.1, z + (roll(hop) - 0.5) * 0.16]), 6)
 }
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
