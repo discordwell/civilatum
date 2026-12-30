@@ -73,7 +73,7 @@ export function laidOut({ scenes = [], row: stands = false, sheet: all = false, 
     if (of === 'plate' && stands) row(site)
     if (of === 'plate' && all) sheet(site, far)
   }
-  return { ...island, id: 'small', places: island.places.map((p) => (p.id === 'plate' || p.id === 'ring' ? more(p, things(p.id)) : p)) }
+  return { ...island, id: 'small', ...(stands ? { start: { at: [1, TOP, 270.8], yaw: 0 } } : {}), places: island.places.map((p) => (p.id === 'plate' || p.id === 'ring' ? more(p, things(p.id)) : p)) }
 }
 export const spotOf = (s: Scene, land: (x: number, z: number) => number): Spot => ({ at: [s.x + s.him[0], land(s.x + s.him[0], s.z + s.him[1]), s.z + s.him[1]], yaw: s.him[2] })
 export const eyeOf = ({ x, z, from, to, wide = 0.8 }: Scene, land: (x: number, z: number) => number): Eye => {
