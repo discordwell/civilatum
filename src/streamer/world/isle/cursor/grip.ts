@@ -34,10 +34,10 @@ export function grip(s: Sink, foot: V3, shot: Pick<Shot, 'at'>, closed: number, 
   const from = s.n
   for (const black of [true, false]) for (const [i, p] of parts.entries()) {
     const at = add(foot, x, (black ? -0.12 : 0.02 + i * 0.012) * size)
-    cutout(s, { ...f, o: at }, black ? fat(p, 0.17) : p, { thick: black ? 0.4 : 0.3, front: black ? line : paper, back: line, edge: line, stuff: STUFF.cutting, side: STUFF.cutting })
+    cutout(s, { ...f, o: at }, black ? fat(p, 0.17) : p, { thick: black ? 0.4 : 0.3, front: black ? line : paper, back: line, edge: line, stuff: STUFF.arrow, side: STUFF.arrow })
   }
   // What parts one finger from the next.
-  for (const fx of [-0.83, 0, 0.83]) cutout(s, { ...f, o: add(foot, x, 0.09 * size) }, strip([fx, 1.75 + 0.5 * k], [fx, 2.35 + 0.35 * k], 0.06, 2), { thick: 0.3, front: line, edge: line, stuff: STUFF.cutting, side: STUFF.cutting })
+  for (const fx of [-0.83, 0, 0.83]) cutout(s, { ...f, o: add(foot, x, 0.09 * size) }, strip([fx, 1.75 + 0.5 * k], [fx, 2.35 + 0.35 * k], 0.06, 2), { thick: 0.3, front: line, edge: line, stuff: STUFF.arrow, side: STUFF.arrow })
   for (let i = from; i < s.n; i += 10) {
     const m = Math.hypot(s.data[i + 3]!, s.data[i + 4]!, s.data[i + 5]!) || 1
     for (let a = 3; a < 6; a++) s.data[i + a]! /= m

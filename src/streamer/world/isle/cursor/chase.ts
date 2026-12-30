@@ -202,6 +202,12 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
     return true
   }
   if (s.tick < c.tick) return true
+  // Where nothing can be taken away it waits, and watches him.
+  if (s.tick === c.tick && c.i > 2 && c.i < ACTS.length - 1 && shutAt(c, 2, 62)) {
+    if (s.tick % 40 < 8) breath(1)({ me, c: { ...c }, s, w, t: 0, free, cue: () => true })
+    c.tick = s.tick + 8
+    return true
+  }
   if (s.tick === c.tick) Object.assign(c, { from: c.got, k: act[0] === 'eaten' || act[0] === 'folder' ? c.k : 0 })
   const since = c.tick
   const over = act[1]({ me, c, s, w, t: secs(s, since), free, cue: (sec) => s.tick === since + Math.round(sec * 60) })

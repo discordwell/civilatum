@@ -35,8 +35,8 @@ export const STUFF = {
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
-   * never cut away. By isle/cursor, read by draw/. */
-  nothing: 37, cutting: 38,
+   * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
+  nothing: 37, cutting: 38, arrow: 39,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */

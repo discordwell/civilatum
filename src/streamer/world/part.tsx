@@ -7,10 +7,13 @@
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
+import { cursorOf, hunt, tries } from './isle/cursor'
+import { HANDS, rides, type Skill } from './isle/cursor/riders'
 import { typeInside } from './isle/machine'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { ownOut } from './noise/own'
+import { along, LONG } from './places/ring/road'
 import { create, eyeOf, step } from './ride'
 import { CarPanel } from './ride/carfeel'
 import { FeelPanel, readFeel } from './ride/feel'
@@ -145,7 +148,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       run(ticks: number, keys?: string | Input) {
         setStill(true)
         if (seen.current === 'map') watch('behind')
-        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : typed(keys))
+        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : typeof keys === 'string' && keys in HANDS ? rides(run.current, keys as Skill) : typed(keys))
         draw()
         return run.current.ride.at.map((v) => Math.round(v * 10) / 10)
       },
@@ -162,6 +165,10 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       map() { door.look('map') },
       play() { setStill(false) },
       state: () => run.current,
+      /** The arrow, now: `hunt()` it is after him, `arrow('menu')` it does that before him (isle/cursor). */
+      ring: (s: number, way: 1 | -1) => { const p = along(s % LONG); return { ...p, yaw: way > 0 ? p.yaw : p.yaw + Math.PI } },
+      hunt: () => hunt(cursorOf(run.current)!, run.current),
+      arrow: (kind: Parameters<typeof tries>[3]) => tries(cursorOf(run.current)!, run.current, world, kind),
       cost: () => ({ ...lever.current?.cost(), built }),
       world,
     }

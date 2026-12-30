@@ -48,7 +48,7 @@ function level(w: World, { at, yaw }: { at: V3; yaw: number }, a: number, b: num
   })
 }
 /** Begins it, if there is a place for it here. */
-function does(me: Cursor, s: State, w: World, kind: Kind): boolean {
+export function does(me: Cursor, s: State, w: World, kind: Kind): boolean {
   const n = me.did.length, v = s.ride.v
   if (v < 2.5) return false
   const at = ahead(s, w, v * 2.1 + 3), next = ahead(s, w, v * 2.9 + 4)

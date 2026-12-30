@@ -297,9 +297,9 @@ void main(){
   bool kept=K>49.5;
   if(kept) K-=50.;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
-  if(piece>0&&(K==NOTHING||K==CUTTING)) discard;
+  if(piece>0&&(K==NOTHING||K==CUTTING||K==ARROW)) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(nothing(),0.); return; }
-  bool own_=K==CUTTING;
+  bool own_=K==CUTTING||K==ARROW;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
 #endif
@@ -439,6 +439,7 @@ void main(){
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c;
   if(K==GLOW) lit*=1.12;
+  if(K==ARROW) lit=mix(lit,c*mix(vec3(1.),glow,.3),.72);
 #ifndef HERO
   if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif

@@ -46,7 +46,7 @@ export function arrow(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, look: ArrowLook)
   const k = size * (1 - 0.1 * press)
   const g: Frame = { o: f.o, x: mul(f.x, size), y: mul(f.y, k), z: mul(f.z, size * (1 + 0.1 * press)) }
   const from = s.n
-  cutout(s, g, SHAPE, { thick: 0.5, front: tint, back: tint, edge: line, bevel: 0.26, lip: line, stuff: STUFF.cutting, side: STUFF.cutting })
+  cutout(s, g, SHAPE, { thick: 0.5, front: tint, back: tint, edge: line, bevel: 0.26, lip: line, stuff: STUFF.arrow, side: STUFF.arrow })
   for (let i = from; i < s.n; i += 10) {
     const l = Math.hypot(s.data[i + 3]!, s.data[i + 4]!, s.data[i + 5]!) || 1
     for (let a = 3; a < 6; a++) s.data[i + a]! /= l
