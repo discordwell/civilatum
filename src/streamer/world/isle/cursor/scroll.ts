@@ -1,6 +1,6 @@
 import { clamp, dice } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
-import type { State } from '../../types'
+import type { State, World } from '../../types'
 import { secs, type Cursor } from './state'
 
 // It takes hold of the page and pulls: one, two, three, four, as a finger does on a wheel. The ground runs away under him, and he has to run with it.
@@ -17,7 +17,7 @@ const gone = (u: number): number => 1 - (1 - u) ** 2.4
 export function scroll(me: Cursor, s: State): void {
   me.scroll = { since: s.tick, yaw: s.ride.yaw, n: 0 }
 }
-export function stepScroll(me: Cursor, s: State): void {
+export function stepScroll(me: Cursor, s: State, w: World): void {
   const m = me.scroll
   if (!m) return
   const t = secs(s, m.since)
@@ -35,4 +35,7 @@ export function stepScroll(me: Cursor, s: State): void {
   // The way he faces: he can still steer.
   r.at = [r.at[0] + Math.cos(r.yaw) * by, r.at[1], r.at[2] - Math.sin(r.yaw) * by]
   r.turn += by / r.radius
+  // The ground is under him all the way.
+  const y = r.air ? undefined : w.solid.under(r.at[0], r.at[1] + 1.2, r.at[2])?.y
+  if (y !== undefined && y > r.at[1] - 1.2) r.at = [r.at[0], y, r.at[2]]
 }

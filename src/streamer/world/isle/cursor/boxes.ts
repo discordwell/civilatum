@@ -9,7 +9,8 @@ import { MOST_CUTS, type Cut, type State, type V3, type World } from '../../type
 import { fallIn, SKY } from '../sky'
 import { ease } from './arrow'
 import { DEEP } from './rim'
-import { CURSOR, secs, type Box, type Cursor } from './state'
+import { onRing } from './ringroad'
+import { CURSOR, secs, type Box, type Chase, type Cursor } from './state'
 
 // What it does with a box. Each of these is a thing somebody can call, whoever has the arrow in hand:
 //
@@ -72,6 +73,15 @@ export function erase(me: Cursor, s: State, w: World, id: string, seconds: numbe
   say(s, 'erased', 3, [c.at[0], c.at[1] + c.half[1] - HIGH, c.at[2]])
 }
 
+/** The glass holds him: he rolls against it, and stays on. */
+function within(c: Cut, p: V3, r: State['ride']): V3 {
+  const q = fetched(c, p), [k, n] = [Math.cos(c.yaw), Math.sin(c.yaw)]
+  const [x, z] = [(q[0] - c.at[0]) * k - (q[2] - c.at[2]) * n, (q[0] - c.at[0]) * n + (q[2] - c.at[2]) * k]
+  const [a, b] = [clamp(x, 1.1 - c.half[0], c.half[0] - 1.1), clamp(z, 0.9 - c.half[2], c.half[2] - 0.9)]
+  if (a === x && b === z) return p
+  r.v *= 0.86
+  return carried(c, [c.at[0] + a * k + b * n, q[1], c.at[2] - a * n + b * k])
+}
 /** Whether he, or whatever is there, is on that piece: over it, and not far. */
 const on = (c: Cut, p: V3, high = 7): boolean => {
   const q = fetched(c, p), top = c.at[1] + c.half[1]
@@ -99,7 +109,7 @@ export function carry(me: Cursor, s: State, w: World, id: string, by: V3, turn =
     if (f.lift && on(was, f.lift.thing)) f.lift = { ...f.lift, thing: along(f.lift.thing), him: along(f.lift.him), y: f.lift.y + by[1] - (was.moved?.by[1] ?? 0) }
     r.at = [f.him.at[0], f.him.at[1] - 0.6, f.him.at[2]]
   } else if (!s.held && on(was, r.at)) {
-    r.at = along(r.at)
+    r.at = within(c, along(r.at), r)
     r.yaw += more
   }
 }
@@ -140,6 +150,7 @@ export function stepBoxes(me: Cursor, s: State, w: World): void {
       drop(me, s, b.id)
       continue
     }
+    if (b.is === 'marked' && b.due && s.tick >= b.due.tick) erase(me, s, w, b.id, b.due.seconds)
     if ((b.is === 'gone' || b.is === 'set') && s.tick >= b.till) {
       // Nobody is put back into the ground: as long as he is over it, it waits.
       const { him } = s.fall ?? {}
@@ -180,13 +191,15 @@ function sinks(me: Cursor, s: State, w: World): void {
       kind: 'drop', tick: s.tick, him: { ...from, v: [go[0], 2.5, go[2]], w: [1.6, 0.6, -2.4] }, thing: { ...thing, v: [go[0] * 0.8, -3, go[2] * 0.8], w: [2.2, 0.5, 3.4] },
       still: LATER, up: LATER, heave: LATER, on: LATER, alone: { yaw, lean: 1.2, turn: 0, v: 0, coin: LATER }, from: { at: r.at, yaw }, wet: false,
     }
-    me.sunk = { tick: s.tick, at: [c.at[0], ground || him[1], c.at[2]], yaw: c.yaw, high: ground || him[1], out: outOf(w, s, c), seen: him }
+    if (me.chase) me.chase.caught++
+    me.sunk = { tick: s.tick, at: [c.at[0], ground || him[1], c.at[2]], yaw: c.yaw, high: ground || him[1], out: outOf(w, s, c, me.chase), seen: him }
     say(s, 'nothing', 4, him)
     return
   }
 }
 /** Where he comes down again: on beyond the hole, the way he was going, on firm ground. */
-function outOf(w: World, s: State, c: Cut): V3 {
+function outOf(w: World, s: State, c: Cut, chase: Chase | null): V3 {
+  if (chase) return onRing(w, chase, 13, 0).at
   const { yaw } = s.ride
   const [x, y, z] = [Math.cos(yaw), 0, -Math.sin(yaw)]
   void y
@@ -216,5 +229,7 @@ function deeper(me: Cursor, s: State): void {
   const { radius } = s.ride as { radius: number }
   s.ride = { ...newWheel({ at: m.out, yaw: s.ride.yaw }), radius }
   s.safe = { at: m.out, yaw: s.ride.yaw }
-  fallIn(s, m.out[0], m.out[2], m.out[1] + 120)
+  // While it is after him there is no time for the view.
+  if (me.chase) fallIn(s, m.out[0], m.out[2], m.out[1] + 62, 2.3)
+  else fallIn(s, m.out[0], m.out[2], m.out[1] + 120)
 }

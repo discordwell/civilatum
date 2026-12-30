@@ -15,6 +15,7 @@ import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
 import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
+import { awake, chaseKeys, cursorOf } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -106,6 +107,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   if (beta) shut(s)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
+  awake(s)
   // Back to where he was in the climb.
   if (!beta && part !== undefined) climbFrom(s, part)
   else if (way) onTheWay(s, way)
@@ -120,7 +122,8 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
 }
 
 const STANDS = 4 * 60
-export const input = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
+export const input = (r: Rules, s: State, w: World, i: Input): Input => chaseKeys(cursorOf(s), s, keys(r, s, w, i))
+const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, HALT)) return null

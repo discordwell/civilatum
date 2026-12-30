@@ -9,6 +9,8 @@ import { stepRings } from './rings'
 import { stepScroll } from './scroll'
 import { AWAY, begins, CURSOR, flat, secs, type Cursor } from './state'
 import { stepThings, thingBody } from './things'
+import { turned } from '../../../deadwatch/ending/mesh'
+import { jambs } from '../folder'
 import { say } from '../../ride/moments'
 import { stepMind } from './mind'
 
@@ -19,10 +21,12 @@ import { stepMind } from './mind'
 //   plays.ts    what it does, by the clock           things.ts  what it takes and lets fall
 //   menu.ts     the menu that falls down             scroll.ts  the page is pulled away under him
 //   glass.ts    too much at once                     mind.ts    when it comes, and what it thinks of
+//   chase.ts    it is after him, half way round the ring road (ringroad.ts)
 //   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks; the boxes themselves are the painter's (draw/cuts.ts)
 //
 // Whoever wants to have it do something calls `start(me, s, clickAt(at))` and its like from plays.ts.
 
+export { chaseHears, chaseKeys } from './chase'
 export { cursorEye } from './eye'
 export { CURSOR, cursorOf, type Cursor } from './state'
 export { awake } from './mind'
@@ -57,7 +61,7 @@ export const cursor: Actor<Cursor> = {
       bumped(me, s, w)
     }
     stepRings(me, s, w)
-    stepScroll(me, s)
+    stepScroll(me, s, w)
     stepThings(me, s, w)
     stepMenu(me, s, w)
     stepBoxes(me, s, w)
@@ -70,7 +74,8 @@ export const cursor: Actor<Cursor> = {
   body(me) {
     if (!me.on) return []
     const glass = glassBody(me)
-    return [...(glass ? [glass] : []), ...menuBodies(me.menu), ...me.things.flatMap((d) => thingBody(d) ?? [])]
+    const folder = me.chase?.folder
+    return [...(glass ? [glass] : []), ...(folder ? jambs(turned(folder.at, folder.yaw)).map((b) => ({ ...b, shape: 'box' as const, floor: 'card' as const })) : []), ...menuBodies(me.menu), ...me.things.flatMap((d) => thingBody(d) ?? [])]
   },
   hears: 45,
   where: (me) => (me.here ? me.at : AWAY),

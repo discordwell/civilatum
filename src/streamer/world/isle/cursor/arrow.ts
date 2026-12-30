@@ -1,5 +1,5 @@
 import { add, clamp, cross, hex, mul, smooth, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { cutout, type P2 } from '../../places/plate/shape'
+import { cutout, fill, type P2 } from '../../places/plate/shape'
 import { STUFF, type Shot } from '../../types'
 
 // The arrow of a computer, as big as a house. It hangs before the world as it hangs before a picture: flat, white as paper, a black rim, turned to whoever looks. At rest its
@@ -9,7 +9,7 @@ import { STUFF, type Shot } from '../../types'
 export const TALL = 7
 const UNIT = TALL / 19.2
 const SHAPE: readonly P2[] = ([[0, 0], [0, -16.6], [3.9, -12.9], [6.6, -19.2], [9.3, -18.1], [6.7, -11.95], [12, -11.95]] as const).map(([x, y]) => [x * UNIT, y * UNIT] as const)
-const paper: RGB = [1, 1, 1], line: RGB = hex(0x15131f)
+const paper: RGB = [1, 1, 1], line: RGB = hex(0x15131f), dark: RGB = hex(0x1f1d2c)
 
 /** How far it has turned over its point: 0 as on a desk, DOWN on its point. */
 export const DOWN = 2.62
@@ -36,9 +36,8 @@ export function arrowFrame(tip: V3, eye: V3, { over, back = 0, flip = 0 }: Arrow
   const up: V3 = [-to[0] * sb, cb, -to[2] * sb], out: V3 = [to[0] * cb, sb, to[2] * cb]
   const [c, s] = [Math.cos(over), Math.sin(over)]
   const y = add(mul(up, c), side, -s), z0 = cross(out, y)
-  const f = flip * Math.PI, [cf, sf] = [Math.cos(f), Math.sin(f)]
-  // Round its own long side it shows its back.
-  return { o: tip, y, x: add(mul(out, cf), z0, sf), z: add(mul(z0, cf), out, -sf) }
+  // Turned round its own long side it is the other way about, and is as white there.
+  return { o: tip, y, x: out, z: mul(z0, Math.cos(flip * Math.PI) || 0.01) }
 }
 
 export function arrow(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, look: ArrowLook): void {
@@ -52,6 +51,19 @@ export function arrow(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, look: ArrowLook)
     const l = Math.hypot(s.data[i + 3]!, s.data[i + 4]!, s.data[i + 5]!) || 1
     for (let a = 3; a < 6; a++) s.data[i + a]! /= l
   }
+}
+
+/** Its shadow, straight under it, as large as it: an arrow on the ground that everybody knows. */
+export function shadowOn(s: Sink, tip: V3, high: (x: number, z: number) => number, shot: Pick<Shot, 'at'>, size: number): void {
+  const l = Math.hypot(shot.at[0] - tip[0], shot.at[2] - tip[2]) || 1, [x, z] = [(shot.at[0] - tip[0]) / l, (shot.at[2] - tip[2]) / l]
+  const p = ([across, up]: P2): V3 => {
+    const [a, b] = [across * size, up * size]
+    const [u, v] = [tip[0] + z * a - x * b, tip[2] - x * a - z * b]
+    return [u, high(u, v) + 0.06, v]
+  }
+  const tris = fill(SHAPE)
+  s.room(tris.length)
+  for (const q of tris) s.corner(...p(q), 0, 1, 0, dark, STUFF.cutting)
 }
 
 /** Where the middle of its body is, for whoever wants to run into it or look at it. */

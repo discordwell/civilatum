@@ -14,7 +14,7 @@ import { HANGS, letGo, nearest, take, TREE } from './things'
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
 
-export type PlayKind = 'click' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll'
+export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll'
 interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
 
 /** From the sign to the blow, in seconds. */
@@ -35,8 +35,12 @@ export const menuAt = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'me
 /** It pulls the page away under him. */
 export const scrolls = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'scroll', at, yaw, n: 0 })
 
+/** In passing: the box is there in a moment, and goes `due` seconds later by itself. */
+export const quickAt = (at: V3, yaw: number, half: readonly [number, number], due = 1.6, n = 9): Omit<Play, 'since'> => ({ kind: 'quick', at, yaw, n, m: due, spots: [[half[0], 0, half[1]]] })
+
 export function start(me: Cursor, s: State, p: Omit<Play, 'since'>): void {
-  me.play = { ...p, since: s.tick, id: p.id ?? `b${me.n++}` }
+  // From the next tick on.
+  me.play = { ...p, since: s.tick + 1, id: p.id ?? `b${me.n++}` }
 }
 /** False when it is over. */
 export function stepPlay(me: Cursor, s: State, w: World): boolean {
@@ -94,6 +98,22 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     if (cue(NOTICE.click + (p.n - 1) * 0.62 + 0.35)) go(me, s, up(p.at, 8), DOWN, 0.35)
     return t < NOTICE.click + (p.n - 1) * 0.62 + 0.9
   },
+  quick({ me, p, s, w, t, cue }) {
+    const from = corner(p, 1, -1), to = corner(p, -1, 1), [half] = p.spots!
+    if (cue(0)) go(me, s, up(grounded(w, from), 0.35), DOWN, 0.13)
+    if (cue(0.14)) press(me, s, true)
+    if (t < 0.14) return true
+    const u = clamp((t - 0.14) / 0.24)
+    me.move = null
+    me.at = up(grounded(w, [lerp(from[0], to[0], u), p.at[1], lerp(from[2], to[2], u)]), 0.35)
+    const mid: V3 = [(from[0] * (2 - u) + to[0] * u) / 2, p.at[1], (from[2] * (2 - u) + to[2] * u) / 2], k = Math.max(0.05, u)
+    if (!mark(me, s, w, p.id!, { at: mid, yaw: p.yaw, half: [half![0] * k, half![2] * k] })) return false
+    if (u < 1) return true
+    Object.assign(boxOf(me, p.id!)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + Math.round(p.m! * 60), seconds: p.n } })
+    me.holds = false
+    say(s, 'marked', 2, p.at)
+    return false
+  },
   delete(c) {
     const { me, p, s, w, t, cue } = c, cut = MARKED + NOTICE.box
     marks(c)
@@ -143,6 +163,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
   },
   drop({ me, p, s, w, t, cue }) {
     const ground = p.at
+    const quick = p.kind === 'drop' && p.id!.startsWith('q')
     if (cue(0)) {
       const from = p.n === TREE ? nearest(w, s, ground) : null
       p.spots = [from ? from.at : [ground[0], ground[1] + 40, ground[2]]]
@@ -167,7 +188,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       letGo(s, w, d)
     }
     if (cue(there + NOTICE.drop + 0.9)) go(me, s, up(me.at, 6), 0, 0.3)
-    return t < there + NOTICE.drop + 1.3
+    return t < there + NOTICE.drop + (quick ? 0.2 : 1.3)
   },
   menu({ me, p, s, w, t, cue }) {
     if (cue(0)) go(me, s, up(p.at, 3.4), DOWN)

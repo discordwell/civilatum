@@ -5,8 +5,8 @@ import { write } from '../../signs/hand'
 import { cutout, type P2 } from '../../places/plate/shape'
 import { STUFF, type Body, type State, type World } from '../../types'
 import { boxOf, erase, mark, putBack } from './boxes'
-import { flat, grounded, secs, type Cursor, type Menu } from './state'
-import { nearest, type Dropped } from './things'
+import { flat, grounded, secs, type Cursor, type Dropped, type Menu } from './state'
+import { nearest } from './things'
 
 // It clicks with its other side, and a menu as tall as a house stands there, on whatever it was opened on. A second later it slams down on its back, and is a flight of six steps.
 // Each does what it says as soon as he is on it.

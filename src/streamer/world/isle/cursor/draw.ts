@@ -1,10 +1,12 @@
-import { clamp, hex, mul, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, hex, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
+import { flap, folderGate } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
-import { arrow, ease } from './arrow'
+import { arrow, ease, shadowOn } from './arrow'
 import { cutOf } from './boxes'
+import { actOf, FOLDS } from './chase'
 import { drawGlass } from './glass'
 import { grip } from './grip'
 import { pressed } from './hand'
@@ -57,6 +59,15 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const { play } = me
   if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
   if (s.held === SKY && me.sunk) sheet(sink, s, me)
+  const { chase } = me
+  if (chase && actOf(chase) === 'over') shadowOn(sink, me.at, heights(w, s.ride.at[1] + 2), shot, 1.25)
+  if (chase?.folder) {
+    // It unfolds out of the ground.
+    const { at, yaw, shut, open } = chase.folder, up = ease(secs(s, chase.tick) / 0.35) || (shut ? 1 : 0)
+    const f = turned(at, yaw), g = { ...f, y: mul(f.y, shut ? 1 : Math.max(0.02, up)) }
+    folderGate(sink, g)
+    if (up >= 1 || shut) flap(sink, f, !shut ? 0 : open ? 1 - ease(secs(s, open) / 0.3) : clamp(secs(s, shut) / FOLDS.flap) ** 2)
+  }
   if (me.menu) drawMenu(sink, s, me.menu)
   if (me.tag && !s.fall) {
     const [x, , z] = s.ride.at
@@ -92,7 +103,7 @@ function circles(sink: Sink, w: World, o: V3, t: number): void {
 
 /** Out of nothing into the sky: a sheet of checks lies over it, with a square hole in it, and he falls through that. */
 function sheet(sink: Sink, s: State, me: Cursor): void {
-  const y = me.sunk!.out[1] + 110, [x, , z] = s.fall?.him.at ?? me.sunk!.out
+  const y = me.sunk!.out[1] + (me.chase ? 54 : 110), [x, , z] = s.fall?.him.at ?? me.sunk!.out
   const far = 420, r = 9
   const quad = (x0: number, z0: number, x1: number, z1: number): void =>
     sink.quad([x + x0, y, z + z0], [x + x0, y, z + z1], [x + x1, y, z + z1], [x + x1, y, z + z0], [0, 1, 0], white, STUFF.nothing)

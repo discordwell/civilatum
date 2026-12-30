@@ -18,6 +18,8 @@ export interface Box {
   loose: number[]
   /** Only what stands on the ground is in it, and not the ground. */
   thing?: boolean
+  /** Marked in passing: it goes by itself at that tick, for so many seconds. */
+  due?: { tick: number; seconds: number }
 }
 /** Where it goes, and how: it is there after `long` seconds. */
 export interface Move { from: V3; to: V3; over: number; turned: number; since: number; long: number; bow: number }
@@ -51,8 +53,9 @@ export interface Cursor {
   glass: Glass | null
   menu: Menu | null
   scroll: { since: number; yaw: number; n: number } | null
-  /** When it last came by, what it did then, and all it has ever done. */
-  last: number
+  /** Since when it has had nothing to do; when it comes by again; and what it has done, the latest last. */
+  rest: number
+  next: number
   did: string[]
   chase: Chase | null
   /** How often he has got away. */
@@ -64,14 +67,32 @@ export interface Cursor {
 export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number }
 export interface Menu { tick: number; at: V3; yaw: number; is: 'opens' | 'lies' | 'shuts'; on: number; done: string[]; what: MenuThing | null }
 export interface MenuThing { kind: number; copy: number; at: V3; yaw: number; size: number; is: 'whole' | 'cut' | 'open' | 'gone'; more: { at: V3; tick: number }[]; tick: number; name?: string }
-export interface Chase { since: number; s: number; way: 1 | -1; got: number; best: number; next: number; plan: Beat[]; caught: number; is: 'runs' | 'folder' | 'out'; tick: number; folder: number; lit: number }
-/** One thing it does in the chase, once he has come so far. */
-export interface Beat { d: number; do: string; side?: number; n?: number }
+/** He on the ring road, and it behind him, over him, before him. chase.ts */
+export interface Chase {
+  since: number
+  /** Where on the ring he is, which way round, and how many metres he has come: it only counts up. */
+  s: number
+  way: 1 | -1
+  got: number
+  /** Which act of it, since which tick, where he was then, and what that counts. */
+  i: number
+  tick: number
+  from: number
+  k: number
+  /** For how many ticks he has been off the road, or has not got on. */
+  off: number
+  /** How often he has gone through, and how often he has only fallen. */
+  caught: number
+  fell: number
+  /** How far it has eaten the road behind him, in the same metres. */
+  front: number
+  folder: { at: V3; yaw: number; got: number; shut: number; open: number } | null
+}
 
 export const AWAY: V3 = [0, 260, 0]
 export const begins = (): Cursor => ({
   on: false, at: AWAY, over: 0, here: 0, move: null, press: -999, holds: false, play: null, boxes: [], things: [], rang: [], sunk: null, shy: -999, pokes: [], glass: null, menu: null,
-  scroll: null, last: 0, did: [], chase: null, won: 0, tag: null, n: 0,
+  scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, tag: null, n: 0,
 })
 export const cursorOf = (s: State): Cursor | undefined => s.cast[CURSOR] as Cursor | undefined
 

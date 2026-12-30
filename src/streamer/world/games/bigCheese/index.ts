@@ -1,5 +1,5 @@
 import { gazeEye } from '../../isle/antics'
-import { cursorEye } from '../../isle/cursor'
+import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
@@ -42,6 +42,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   map: island, maps: (level) => (beta ? island : rounds.mapOf(level)), ride: 'wheel', style: 'trash',
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
+  hear: (_r, s) => chaseHears(cursorOf(s)),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
     const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))

@@ -1,10 +1,112 @@
-import type { State, World } from '../../types'
-import { begins, CURSOR, type Cursor } from './state'
+import { justThere } from '../lift'
+import { HALT } from '../eyes'
+import { climbOf } from '../../places/heap/gate'
+import type { State, V3, World } from '../../types'
+import { hunt, stepChase } from './chase'
+import { go } from './hand'
+import { clickAt, deleteAt, dragTo, dropAt, menuAt, scrolls, start } from './plays'
+import { isOn, onRing } from './ringroad'
+import { AWAY, begins, beside, CURSOR, flat, secs, type Cursor } from './state'
+import { CARAVAN, OX, PIANO, TREE } from './things'
+
+// When it comes, and what it thinks of. From his second hat on it comes by where he is, does one thing, looks at him, and goes. From his fifth on it is after him.
+
+/** Ticks: in the first of a run it never comes; then every so often, and half as long again. */
+const FIRST = 60 * 60, EVERY = 60 * 115
+const HATS = { comes: 2, hunts: 5 }
 
 /** The game that is played wants it about. */
 export function awake(s: State): void {
   ;((s.cast[CURSOR] ??= begins()) as Cursor).on = true
 }
+
+/** Nobody has him in his hands, he talks to nobody, and he is out in the open on his cheese. */
+export function atEase(s: State, w: World): boolean {
+  const r = s.ride
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05) return false
+  if (['heap', 'under', 'plate'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
+  return !Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)
+}
+
+const KINDS = ['click', 'delete', 'drop', 'menu', 'drag', 'scroll'] as const
+type Kind = (typeof KINDS)[number]
+const DROPS = [TREE, PIANO, OX, CARAVAN]
+
+/** Where he will be in so many metres: along the ring road if he is on it, else straight on. Null where that is no place for it: water, a slope, a wall. */
+function ahead(s: State, w: World, far: number, aside = 0): { at: V3; yaw: number } | null {
+  const on = isOn(s, 4.6)
+  const p = on ? onRing(w, on, far, aside) : { at: beside(w, s.ride.at, s.ride.yaw, far, aside), yaw: s.ride.yaw }
+  const g = w.solid.under(p.at[0], p.at[1] + 1, p.at[2])
+  if (!g || g.y < 0.9 || g.n[1] < 0.93 || Math.abs(g.y - s.ride.at[1]) > 2.5 + far * 0.12) return null
+  return p
+}
+/** Level enough, so many metres to all sides, and nothing solid stands there. */
+function level(w: World, { at, yaw }: { at: V3; yaw: number }, a: number, b: number, most: number): boolean {
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]].every(([u, v]) => {
+    const p = beside(w, at, yaw, a * u!, b * v!)
+    return Math.abs(p[1] - at[1]) < most && p[1] > 0.6
+  })
+}
+/** Begins it, if there is a place for it here. */
+function does(me: Cursor, s: State, w: World, kind: Kind): boolean {
+  const n = me.did.length, v = s.ride.v
+  if (v < 2.5) return false
+  const at = ahead(s, w, v * 2.1 + 3), next = ahead(s, w, v * 2.9 + 4)
+  if (!at || !next) return false
+  if (kind === 'click') start(me, s, clickAt(at.at, n > 5 ? 2 : 1))
+  else if (kind === 'delete') {
+    if (!level(w, next, 5, 6, 1.6)) return false
+    start(me, s, deleteAt(next.at, next.yaw, [4.4, 5.6]))
+  } else if (kind === 'drop') start(me, s, dropAt(at.at, at.yaw + Math.PI, DROPS[me.did.filter((d) => d === 'drop').length % DROPS.length]))
+  else if (kind === 'menu') {
+    if (!level(w, { ...next, at: beside(w, next.at, next.yaw, 4.5, 0) }, 5, 4, 0.8)) return false
+    start(me, s, menuAt(next.at, next.yaw))
+  } else if (kind === 'drag') {
+    const to = ahead(s, w, v * 2.9 + 52)
+    if (!to || !level(w, at, 6, 6, 1.4) || !level(w, to, 6, 6, 1.4)) return false
+    start(me, s, dragTo(at.at, at.yaw, [6, 6], to.at, to.yaw - at.yaw, 9))
+  } else {
+    if (![12, 24, 36, 48].every((d) => ahead(s, w, d))) return false
+    start(me, s, scrolls(at.at, at.yaw))
+  }
+  me.did = [...me.did, kind].slice(-24)
+  return true
+}
+/** First each thing once, in this order; then whatever it has not done for longest but one or two. */
+function choice(me: Cursor, s: State): Kind[] {
+  const fresh = KINDS.filter((k) => !me.did.includes(k))
+  if (fresh.length) return fresh
+  const old = [...KINDS].sort((a, b) => me.did.lastIndexOf(a) - me.did.lastIndexOf(b)).slice(0, 4)
+  const first = (s.tick >> 5) % 3
+  return [...old.slice(first), ...old.slice(0, first)]
+}
+
 export function stepMind(me: Cursor, s: State, w: World): void {
-  void me, s, w
+  if (me.chase) {
+    if (!stepChase(me, s, w)) me.next = s.tick + EVERY
+    return
+  }
+  if (me.play) return void (me.rest = s.tick)
+  if (me.here === 1) return lingers(me, s, w)
+  if (s.found.length < HATS.comes || s.tick < FIRST) return
+  if (!me.next) me.next = s.tick + 60 * 8
+  // Every few ticks is often enough to look whether this is the moment.
+  if (s.tick < me.next || s.tick % 12 || me.boxes.length || me.things.length || me.menu || !atEase(s, w)) return
+  if (s.found.length >= HATS.hunts && !me.won && !s.auto && me.did.length && isOn(s, 4.4) && s.ride.v > 4 && hunt(me, s)) return
+  for (const kind of choice(me, s)) if (does(me, s, w, kind)) return
+}
+/** It stands about for a moment, where he sees it, and looks; and then it is gone. */
+function lingers(me: Cursor, s: State, w: World): void {
+  const t = secs(s, me.rest)
+  if (s.tick === me.rest + 1 && !s.fall && !s.held) {
+    const p = beside(w, s.ride.at, s.ride.yaw, 19 + s.ride.v, 7)
+    go(me, s, [p[0], p[1] + 5.4, p[2]], 0, 0.28)
+  }
+  if (t > 1.9 && !me.move) {
+    if (me.at[1] > 100) {
+      me.here = 0
+      me.at = AWAY
+      me.next = s.tick + EVERY + ((s.tick * 7) % (EVERY / 2))
+    } else go(me, s, [me.at[0], me.at[1] + 130, me.at[2]], 0, 0.6)
+  }
 }
