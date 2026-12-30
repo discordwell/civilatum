@@ -1,17 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import { bigCheese } from '../games/bigCheese'
 import { buildNow } from '../land/build'
+import { climbFrom } from '../places/heap/gate'
 import { create, step } from '../ride/engine'
 import type { Rules } from '../games/bigCheese/rules'
 import type { Input } from '../types'
+import { cutFilm } from './cut'
 import { forget, remember, tape, touched } from './memory'
 import { replay } from './replay'
 
 // The film tells the run again from a copy and the keys. Whoever keeps something of the rules outside of the State (in a module, in a closure of an actor), or
 // throws dice of his own, breaks that, and sees nothing of it where he works.
+const w = buildNow(bigCheese.map)
 describe('what he remembers', () => {
+  it('of the climb nothing can be told: the film is about what was before it', () => {
+    const s = create(w, { ride: 'wheel', seed: 4, at: w.spots['ring.bell'] })
+    const game = (s.game = bigCheese.begin(s, w, 0)) as Rules
+    const play = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) {
+        step(w, s, bigCheese.input!(game, s, w, { drive: 1 }))
+        bigCheese.step(game, s, w, { drive: 1 })
+        remember(w, bigCheese, s, { drive: 1 })
+      }
+    }
+    play(500)
+    climbFrom(s, 0)
+    play(400)
+    const work = cutFilm(tape()!)
+    let x = work.next()
+    while (!x.done) x = work.next()
+    expect(x.value.track.true).toBe(true)
+    expect(x.value.track.to).toBeLessThanOrEqual(501)
+    expect(x.value.track.to - x.value.track.from).toBeGreaterThan(240)
+    // Longer in there than he remembers.
+    play(2600)
+    expect(tape()).toBe(null)
+  }, 30_000)
+
   it('is told again tick for tick, over a fall, a pause and a bug that is reported', () => {
-    const w = buildNow(bigCheese.map)
     const s = create(w, { ride: 'wheel', seed: 11, at: w.spots['trail.gate'], found: ['box'], bugs: ['cubeWheel'] })
     const game = (s.game = bigCheese.begin(s, w, 0)) as Rules
     forget()
