@@ -54,7 +54,7 @@ void water(float world){
   vec2 p=q*vec2(max(rushes,1.),1.)*big, o=vec2(fract(odd*5.7),fract(odd*3.3));
   float r=dot(q,q);
   if(r>=1.) discard;
-  float lace=texture(marks,vec3(p/1.7+o,${BLOTS}.)).b*.62+texture(marks,vec3(p.yx/.8+o,${BLOTS}.)).g*.38;
+  float lace=texture(marks,vec3(p/1.3+o,${BLOTS}.)).b*.6+texture(marks,vec3(p.yx/.5+o,${BLOTS}.)).g*.4;
   float much=lace+(1.-r)*.62-mix(1.22,.5,clamp(tint.a,0.,1.));
   float a=smoothstep(0.,.1,much)*clamp((world-deep+.05)/(big*.35),0.,1.)*smoothstep(.6,2.2,deep);
   if(a<.02) discard;

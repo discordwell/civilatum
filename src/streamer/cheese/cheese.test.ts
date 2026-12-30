@@ -55,16 +55,17 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   expect([anew.tick, anew.hats, anew.ride.at.every(Number.isFinite)]).toEqual([0, ['duck'], true])
 })
 
-it('whoever only holds W has something in his cheese within fifteen seconds, a hat within half a minute, and somebody who comes along', () => {
+it('whoever only holds W has a hat within twenty seconds, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
   const s = begun(w, 0)
   let [gift, hat] = [0, 0]
-  for (let i = 1; i <= 60 * 30; i++) {
+  for (let i = 1; i <= 60 * 55; i++) {
     tick(w, s, { drive: 1 })
     if (s.gifts?.in) gift ||= i / 60
     if (s.hats.length) hat ||= i / 60
   }
-  expect(gift).toBeGreaterThan(0)
-  expect(gift).toBeLessThan(15)
   expect(hat).toBeGreaterThan(0)
-  expect(s.gifts!.flock!.all.length + s.gifts!.herd!.all.length).toBeGreaterThan(3)
+  expect(hat).toBeLessThan(20)
+  expect(gift).toBeGreaterThan(0)
+  expect(gift).toBeLessThan(45)
+  expect((s.gifts!.flock?.all.length ?? 0) + (s.gifts!.herd?.all.length ?? 0)).toBeGreaterThan(1)
 })

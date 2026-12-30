@@ -11,7 +11,7 @@ import { near, shove } from './rules'
 //   gift(site, 'balloon', x, z, 45)         the highest thing below that height
 
 /** Metres along the ring road (places/ring/road.ts). */
-const SUNG = 99, WEST = 150
+const WEST = 150
 
 interface Home { yaw: number; glad: number; back: number; y: number | null }
 /** It sees him from here, and hopes from here. So much larger it lies there than it is in the gap. */
@@ -53,11 +53,10 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
 
 /** Each lies where it is most fun; what it is for stands in sight of it. */
 export function gifts(site: Site): void {
-  // Right behind the first gate, where everybody comes by, and where the road that sings ends: there Big Cheese's own page begins (cheese/film.ts); beside the mother of
-  // all ducklings; where the paddling pool is.
+  // Right behind the first gate, where everybody comes by; whoever is new has it brought to him instead, wherever he goes (first/duck.ts). Beside the mother of all ducklings;
+  // where the paddling pool is.
   gift(site, 'duck', 0, 181)
-  const [sung, west] = [along(SUNG), along(WEST)]
-  gift(site, 'duck', sung.x, sung.z)
+  const west = along(WEST)
   // And the hat that is good for a road with room on both sides, before it comes to the folder it is from.
   find(site, 'cowboy', west.x, west.z, { also: true })
   gift(site, 'duck', 150, 94)

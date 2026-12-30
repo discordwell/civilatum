@@ -1,5 +1,4 @@
 import { add, dice, mul, type V3 } from '../../../deadwatch/ending/mesh'
-import { bubble } from '../../cast/figures/seaside'
 import { ways } from '../../isle/pocket/kind'
 import { splash } from '../../isle/pocket/smoke'
 import { say } from '../../ride/moments'
@@ -7,7 +6,7 @@ import { drop } from '../../ride/spray'
 import { clamp } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
 import type { Look, State, Wheel } from '../../types'
-import { visitors } from './deep'
+import { bubble, visitors } from './deep'
 import { eases, type Work } from './work'
 
 // Two for the water.
@@ -34,13 +33,13 @@ export const fish: Work = {
     c.falls = 5
     if (s.tick % 50 === 0) say(s, 'bubble', 1, r.at, 0.5)
   },
-  draws(sink, me, s, _shot, top) {
+  draws(sink, me, s, shot, top) {
     if (me.on < 0.3) return
     for (let i = 0; i < 12; i++) {
       const u = (s.tick / 90 + i * 0.283) % 1, a = i * 2.4
       const k = (0.06 + 0.1 * ((i * 0.37) % 1)) * Math.min(1, u * 5) * (u > 0.94 ? 0.3 : 1)
-      if (4.5 * u > me.n) continue
-      bubble(sink, { o: add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), x: [k, 0, 0], y: [0, k, 0], z: [0, 0, k] })
+      if (top.o[1] + 4.5 * u > s.ride.at[1] + me.n - 0.1) continue
+      bubble(sink, add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), k, shot.at)
     }
     visitors(sink, top.o, s.ride.at[1] + me.n, s.tick / 60, clamp((s.tick - me.tick) / 260))
   },

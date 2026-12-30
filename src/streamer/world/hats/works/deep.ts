@@ -1,4 +1,4 @@
-import { add, dice, hex, Sink, stamp, turned, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, dice, hex, Sink, stamp, turned, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, puff, tri, white } from '../../../roll/props/kit'
 import { show } from '../../cast/craft/figure'
 import { FISH } from '../../cast/figures/fish'
@@ -120,6 +120,17 @@ export const deep: Actor<0> = {
   },
 }
 
+/** A bubble: a bright rim, and in it a window. One sees the water through it. */
+export function bubble(s: Sink, o: V3, r: number, eye: V3): void {
+  const n = unit([eye[0] - o[0], eye[1] - o[1], eye[2] - o[2]]), x = unit([n[2], 0, -n[0]]), y: V3 = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
+  const p = (a: number, k: number): V3 => add(add(o, x, Math.cos(a) * k * r), y, Math.sin(a) * k * r)
+  for (let i = 0; i < 14; i++) {
+    const [a, b] = [(i / 14) * 6.2832, ((i + 1) / 14) * 6.2832], thick = (q: number): number => 0.8 - 0.12 * Math.sin(q)
+    s.quad(p(a, 1), p(b, 1), p(b, thick(b)), p(a, thick(a)), n, RIM, STUFF.flat)
+  }
+  for (const [from, to] of [[2, 2.35], [2.35, 2.7]] as const) s.quad(p(from, 0.68), p(to, 0.68), p(to, 0.4), p(from, 0.4), n, white, STUFF.flat)
+}
+const RIM: RGB = [0.68, 0.96, 1]
 /** Fish have seen that one of them has gone up in the world, and come to look: they swim round the bowl. `many`: 0 to 1, how many are there by now. */
 export function visitors(s: Sink, bowl: V3, level: number, t: number, many: number): void {
   for (let i = 0; i < 9; i++) {
@@ -127,8 +138,9 @@ export function visitors(s: Sink, bowl: V3, level: number, t: number, many: numb
     if (!here) continue
     const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9) + (1 - here) * 9, up = dice(i + 20) * 1.1 + 0.16 * Math.sin(t * 1.7 + i)
     // None of them can fly.
-    if (bowl[1] + 0.5 + up > level - 0.35) continue
-    const f = sized(turned(add(bowl, [Math.cos(a) * r, 0.5 + up, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
+    const high = Math.min(0.5 + up, level - 0.45 - bowl[1] - 0.12 * (i % 4))
+    if (high < -0.2) continue
+    const f = sized(turned(add(bowl, [Math.cos(a) * r, high, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
     show(s, FISH, { fish: f, tail: at(f, [-0.2, 0, 0], 0.55 * Math.sin(t * 9 + i * 2)) }, { gaze: [pace > 0 ? 0.6 : -0.6, 0], seed: i })
   }
 }
