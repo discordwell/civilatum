@@ -110,13 +110,17 @@ function slots(g: Great, a: number, b: number): Slot[] {
         { a: at + s(1.5), b, wants: [['wide', 1.1], ['beside', 1], ['chase', 0.8]] },
       ]
     case 'thing':
-      // Rolled over, and as flat as paper on the road until he pops up again (60 ticks before `to`): one stays with him.
-      if (g.name === 'flat') return [
-        { a, b: from - s(0.2), wants: go },
-        { a: from - s(0.2), b: at + s(1.05), wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
-        { a: at + s(1.05), b: to - 62, wants: [['over', 1.4], ['face', 0.8]] },
-        { a: to - 62, b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
-      ]
+      // Rolled over, and as flat as paper on the road until he pops up again, 60 ticks before `to`: one stays with him. Once round with the ball he goes first, or it
+      // leaves him lying at once (places/heap/ball.ts), and is up the sooner.
+      if (g.name === 'flat') {
+        const pops = to - 62, lies = at + (pops - at < s(2) ? s(0.55) : s(1.05))
+        return [
+          { a, b: from - s(0.2), wants: go },
+          { a: from - s(0.2), b: lies, wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
+          { a: lies, b: pops, wants: [['over', 1.4], ['face', 0.8]], brief: true },
+          { a: pops, b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
+        ]
+      }
       return [
         { a, b: from - s(0.4), wants: go },
         { a: from - s(0.4), b: at + s(1.2), wants: [['stand', 1.1], ['arc', 0.95], ['beside', 0.95], ['face', 0.9]] },
