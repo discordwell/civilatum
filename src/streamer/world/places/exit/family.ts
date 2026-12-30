@@ -6,6 +6,8 @@ import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
+import { calls, offThem, onLine } from './line'
+import { hollow } from '../../isle/lines/soft'
 import { filmed, films, glories, glory, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
@@ -64,6 +66,8 @@ export interface FamilyMe {
   /** The tick at which he found the glasses, and from where one looks at that (film.ts). */
   glad: number
   view: number
+  /** For how many ticks they have stood where somebody wants to get off. */
+  stood: number
   /** The tick at which the kid squeaks back; and for how long nobody has been near. */
   echo: number
   alone: number
@@ -79,11 +83,13 @@ const DAD: (typeof TALKS)[number] = ['kid', 'Are we there yet?', 'Ask your fathe
 /** And in the middle of the road he is too. */
 const LOOK: (typeof TALKS)[number] = ['kid', "Look, it's Dad.", "He'll catch up, dear."]
 const FOUND: (typeof TALKS)[number] = ['kid', 'Hi, Dad.', 'Eyes on the road, dear.']
+/** They are right before it, and do not know it either. */
+const TREE_HOUSE: (typeof TALKS)[number] = ['kid', "That's my tree house!", 'They all look like that, dear.']
 
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
   begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, offV: 0, held: 0, round: 0, backs: 0, film: null, up: 0,
-    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, echo: 0, alone: 0 }),
+    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, stood: 0, echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
@@ -94,6 +100,12 @@ export const family: Actor<FamilyMe> = {
     me.ahead = ahead(9)
     const atPump = me.along > 3 && me.along < 24
     if (atPump) want = Math.min(want, PACE.pump)
+    // Whoever does not touch the ground needs them somewhere (line.ts).
+    const call = calls(me, s, t)
+    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 3.6 : 9) / Math.max(0.01, Math.abs(me.ahead)))))
+    if (call && call.want < 0 && s.tick % 34 === 0) say(s, 'backs', 1, me.at)
+    me.stood = call?.there && me.on ? me.stood + 1 : call?.what === 'tree' && me.stood > 720 && me.stood < 1000 ? me.stood + 1 : 0
+    if (call?.there && call.what === 'tree' && me.stood === 1) begins(me, s, TREE_HOUSE)
     want = passes(me, s, w, t, want)
     if (s.tick - me.bumped < 50 && me.bumped) want = Math.min(want, 1.2)
     const more = clamp((want - me.v) * 2.4, -PACE.brakes, PACE.gains)
@@ -109,7 +121,7 @@ export const family: Actor<FamilyMe> = {
     const looks = me.heard && s.tick - me.heard < 80 ? sideOf(me, s) * 1.5 : 0
     const most = Math.max(0, me.v) * 0.72
     const offWas = me.offV
-    me.offV += (clamp(((me.backs > 0 ? me.off : me.round) + looks - me.off) * 1.9, -most, most) - me.offV) * 0.13
+    me.offV += (clamp(((me.backs > 0 ? me.off : me.round || (call?.off ?? 0)) + looks - me.off) * 1.9, -most, most) - me.offV) * 0.13
     me.off += me.offV * DT
     const yaw = line + Math.atan2(me.offV, Math.max(1.6, Math.abs(me.v)))
     me.turn = clamp(Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)) / DT, -2, 2)
@@ -193,7 +205,7 @@ function chatter(me: FamilyMe, s: State, w: World) {
   }
   if (me.held === 24) return begins(me, s, LOOK)
   if (me.due) return answers(me, s)
-  if (near >= 24 || me.held || me.film || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
+  if (near >= 24 || me.held || me.film || onLine(s) || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
   begins(me, s, s.hats.includes('dad') && me.talk % 2 === 0 ? DAD : TALKS[me.talk % TALKS.length]!)
   me.talk++
 }
@@ -258,7 +270,7 @@ function passes(me: FamilyMe, s: State, w: World, t: Track, want: number): numbe
 }
 function rider(me: FamilyMe, s: State): void {
   const [x, y, z] = inCar(me, s.ride.at)
-  const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60
+  const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60 && !offThem(s)
   if (on) {
     if (!me.on) {
       if (me.away < 7200) me.mom = tell('mom', me.mom, s, me.at, 'There you are. Left.', true)
@@ -266,6 +278,12 @@ function rider(me: FamilyMe, s: State): void {
     }
     me.on++
     me.away = 0
+    // It takes the run out of whoever comes onto it, and he lies in it as in a boat; the deeper while they drive.
+    if (s.ride.air === 0 && Math.abs(y - MATTRESS.top) < 0.5 && Math.abs(x - MATTRESS.x) < 2.8 && Math.abs(z - MATTRESS.z) < 2.05) {
+      const f = frameOf(me)
+      if (me.on < 30 && Math.abs(s.ride.v) > 1.2) s.ride.v *= 0.86
+      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9)
+    }
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
   } else {

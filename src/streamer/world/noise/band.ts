@@ -1,4 +1,5 @@
 import { rng } from '../../../ui/audio/synth'
+import type { Sounds } from '../types'
 import type { How, Mixer, Voice } from './mixer'
 import { note, skin, thin, type PlayerId, type Skin } from './players'
 
@@ -31,6 +32,9 @@ export interface Mood {
   lost: number
   /** 1 is night. */
   night: number
+  /** The line he is on (isle/lines), and the tick of the state. */
+  line?: Sounds['line']
+  tick?: number
 }
 export interface Band {
   /** Sixteenths a second, or null: he cranks it himself. */

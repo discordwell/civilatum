@@ -1,0 +1,66 @@
+import type { Eye, Frame, Sink, State, V3, World } from '../../types'
+
+// A line: along things that stand there already, and the wheel must not touch the ground. What a place hands in.
+
+/** A box: he is on the piece while the foot of his cheese is in one. */
+export interface Room { f: Frame; half: V3 }
+export interface Piece {
+  rooms?: readonly Room[]
+  /** The tops of what somebody carries about: these of his bodies (Actor.body), all of them without `of`. */
+  who?: string
+  of?: (body: number) => boolean
+  /** Rails: between so many metres of each. */
+  rail?: { id: string; from?: number; to?: number }
+  /** The strip of red rind that shows where it goes on: along these points, on what lies there or moves. It unrolls when he is on the piece before; the
+   * first one's lies there always. */
+  rind?: (s: State, w: World) => readonly V3[] | null
+  /** So wide, in metres; a wire has a thin one. */
+  wide?: number
+  /** Hands off he turns to this point, so that W alone goes on. */
+  on?: (s: State, w: World) => V3 | null
+  /** Where one sees him from on it. */
+  eye?: (s: State, own: Eye, shape: number) => Eye | null
+}
+
+/** Who plays here, the first one first: noise/line.ts. */
+export type LineVoice = 'exit' | 'trail'
+export interface LineDef {
+  id: string
+  voice: LineVoice
+  pieces: readonly Piece[]
+  /** Its middle, and how far from there he can be and it still waits for him. */
+  at: V3
+  reach: number
+  /** Everything here turns to him: each tick from the last chord on, `t` ticks after it. */
+  won?: (s: State, w: World, t: number) => void
+  /** What is different here once somebody has done it: `t` seconds since then. */
+  after?: (sink: Sink, s: State, t: number) => void
+  /** Whatever pushes him on it and is not of the still world: a gust across a wire. */
+  step?: (s: State, w: World, me: LineMe) => void
+}
+
+export interface LineMe {
+  /** The piece he is on, counted from 0; -1 none. */
+  on: number
+  /** How many bars there are of it, and the tick at which the last one came; 0 it sleeps. */
+  got: number
+  came: number
+  /** The tick at which the plug was pulled, 0 while it plays. */
+  off: number
+  /** The tick of its last chord, 0 before that. */
+  won: number
+  /** When this run began, how often the wheel has been on the ground in it, and how many runs there have been. */
+  since: number
+  downs: number
+  tries: number
+  /** Ticks he has stood with his hands off. */
+  idle: number
+  /** He has left it, or the ground has him, for so many ticks. */
+  away: number
+  /** This run, five times a second (track.ts), and the best one, packed. */
+  now: number[]
+  best: string
+  /** How long the best one took, in ticks; and the tick at which it was done for the first time, which is for good. 0 never. */
+  took: number
+  done: number
+}

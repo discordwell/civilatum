@@ -35,6 +35,8 @@ export interface Voice {
   from: number
   until: number
   end(t: number, fade?: number): void
+  /** Somebody has pulled the plug: it sinks and is gone. */
+  wind?(t: number, sec: number): void
 }
 interface Sounding extends Voice {
   kind: Kind
@@ -168,6 +170,12 @@ export function mixer({ ctx, dest }: Out) {
           v.until = Math.max(at, v.from) + out * 5
           src.stop(v.until + 0.02)
         },
+        wind(at, sec) {
+          if (v.from > at) return v.end(at, 0.01)
+          if (!slide) src.detune.setValueAtTime(0, at)
+          src.detune.linearRampToValueAtTime(-3100, at + sec)
+          v.end(at + sec * 0.55, sec * 0.16)
+        },
       }
       src.start(t)
       src.stop(t + long + 0.02)
@@ -205,6 +213,10 @@ export function mixer({ ctx, dest }: Out) {
       }
       enter(v)
       return held
+    },
+    /** All of a kind run down at once. */
+    wind(t: number, kind: Kind, sec: number) {
+      for (const v of voices) if (v.kind === kind && v.until > t) (v.wind ?? v.end)(t, sec)
     },
     /** Everybody stops. */
     quiet(t: number, kind?: Kind) {

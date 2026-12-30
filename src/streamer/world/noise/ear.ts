@@ -11,6 +11,7 @@ import { engine, hooves, tyres, type Engine } from './engines'
 import { thunkOn } from './floors'
 import { hatsOn } from './hats'
 import { honk } from './horn'
+import { line } from './line'
 import { lips, type Lips } from './lips'
 import { march } from './march'
 import { mixer, type Mixer } from './mixer'
@@ -366,7 +367,7 @@ export function ears() {
       cook(id)
       it.band.it?.hush(t)
       const made: Record<BandId, () => Band | null> = {
-        organ: () => organ(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,
+        organ: () => organ(mx), line: () => line(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,
       }
       it.band = { id, it: made[id]() }
       turned = null
@@ -385,7 +386,7 @@ export function ears() {
       if (fell !== now && fell !== SKY) band.fall?.(t)
       fell = now
       turned = null
-      if (id === 'organ') return
+      if (id === 'organ' || id === 'line') return
     }
     band.look?.(t, m)
     // Who cranks it: the wheel, half a bar a turn; the ox, an eighth a step; or a clock.
@@ -422,7 +423,7 @@ export function ears() {
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0,
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick,
     }
   }
 }
