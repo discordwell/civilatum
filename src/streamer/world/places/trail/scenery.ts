@@ -59,7 +59,8 @@ function reeds(s: Sink, n: number, round: number): void {
 export const flower: Prop = { id: 'daisy', draw: (s) => daisy(s), far: (s) => plainDaisy(s), seen: 420 }
 /** Tiny ones that are only for the eye. */
 const bud: Prop = {
-  id: 'little daisy', seen: 90,
+  id: 'little daisy', seen: 80, plain: 16,
+  far(s) { for (let i = 0; i < 3; i++) { const [x, y, z]: V3 = [Math.cos(i * 2.1) * 0.3, 0.23 + i * 0.05, Math.sin(i * 2.1) * 0.3]; s.quad([x - 0.14, y, z - 0.05], [x + 0.05, y, z - 0.14], [x + 0.14, y, z + 0.05], [x - 0.05, y, z + 0.14], [0, 1, 0], white, STUFF.matt) } },
   draw(s) {
     for (let i = 0; i < 3; i++) {
       const g = at(WORLD, [Math.cos(i * 2.1) * 0.3, 0.2 + i * 0.05, Math.sin(i * 2.1) * 0.3], i)

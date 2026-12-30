@@ -93,14 +93,22 @@ function thing(s: Sink, f: Frame, name: string): void {
   ;(smalls[name]!.far ?? smalls[name]!.draw)(one)
   stamp(s, one, f)
 }
-/** What a crate says on its other side, for whoever looks behind it; and two battens that hold it together. */
-function back(s: Sink, f: Frame, high: number, text: string, under: string, y = high * 0.5): void {
+/** Two battens and two beams hold it together. */
+function battens(s: Sink, f: Frame, high: number): void {
   for (const side of sides) slab(s, f, [-0.32, high * 0.46, side * 2.9], [0.12, high * 0.46, 0.2], raw)
   for (const y of [high * 0.16, high * 0.8]) slab(s, f, [-0.32, y, 0], [0.1, 0.18, 2.7], tinted(raw, 0.9))
-  const g = at(f, [-0.23, y, 0], -Math.PI / 2)
-  // It was set up the wrong way round.
-  words(s, at(g, [0, 0.4, 0], 0, 0, Math.PI), text, { high: 1.15, colour: ink, wide: 5.2 })
-  words(s, at(g, [0, 1.7, 0], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 5 })
+}
+/** What the crate it came out of says on its other side, for whoever looks behind it. It was set up the wrong way round. */
+const says = (id: string, y: number, text: string, under: string): Prop => ({
+  id: `back ${id}`, seen: 60, plain: 60,
+  draw(s) {
+    const g = at(WORLD, [-0.23, y, 0], -Math.PI / 2)
+    words(s, at(g, [0, 0.4, 0], 0, 0, Math.PI), text, { high: 1.15, colour: ink, wide: 5.2 })
+    words(s, at(g, [0, 1.7, 0], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 5 })
+  },
+})
+export const BACKS: Partial<Record<string, Prop>> = {
+  hotel: says('hotel', 6.3, 'PEACHES', 'THIS SIDE UP'), undertaker: says('undertaker', 3.5, 'PRUNES', 'KEEP DRY'), saloon: says('saloon', 3.5, 'ORANGES', 'FRAGILE'),
 }
 
 export const HIGH = { hotel: 10.6, bank: 9, undertaker: 9.8, saloon: 9.4 } as const
@@ -139,7 +147,7 @@ function hotel(s: Sink, f: Frame = WORLD): void {
   thing(s, at(f, [0.42, low + 0.06, 1.25], 0.6), 'nut')
   puff(s, at(f, [0.42, low + 0.52, 1.25]), [0.2, 0.17, 0.2], hex(0x5aa552), 8, STUFF.leaves)
   words(s, faceOf(f, [0.235, 0.55, 0]), 'rooms with view', { high: 0.42, colour: canvas, wide: 5 })
-  back(s, f, 9, 'PEACHES', 'THIS SIDE UP', 6.3)
+  battens(s, f, 9)
 }
 
 function bank(s: Sink, f: Frame = WORLD): void {
@@ -190,7 +198,7 @@ function undertaker(s: Sink, f: Frame = WORLD): void {
   // A wreath that somebody has brought too early.
   for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; puff(s, at(f, [0.46, 3.05 + Math.sin(a) * 0.36, Math.cos(a) * 0.36], 0, a), [0.09, 0.14, 0.11], i % 4 ? hex(0x4d8a4a) : hex(0xfff1d0), 6) }
   for (const z of [-2.6, 2.6]) pane(s, f, 3, z, 0.72, 1.15, trim, hex(0xb898b4), z > 0 ? 1 : 0)
-  back(s, f, 7, 'PRUNES', 'KEEP DRY')
+  battens(s, f, 7)
 }
 
 function saloon(s: Sink, f: Frame = WORLD): void {
@@ -232,7 +240,7 @@ function saloon(s: Sink, f: Frame = WORLD): void {
     for (let i = 0; i < 4; i++) slab(s, at(wing, [0.06, -0.55 + i * 0.36, -0.6], 0, 0, 0.4), [0, 0, 0], [0.02, 0.13, 0.42], tinted(red, 1.25), PAINTED, 0.015)
   }
   for (const z of [-2.75, 2.75]) pane(s, f, 2.6, z, 0.72, 1.05, trim, hex(0xd65a5a), z > 0 ? 1 : 0)
-  back(s, f, 7, 'ORANGES', 'FRAGILE')
+  battens(s, f, 7)
 }
 
 /** From far away: its colour, its shape, its name's board. */

@@ -5,7 +5,7 @@ import { say } from '../../ride'
 import type { Actor, Body, Many, Site, State } from '../../types'
 import { at, into } from './bake'
 import { bowl, drawPeg, hopTo, newPeg, stepPeg, type One } from './crowd'
-import { DOOR, HIGH, HOUSES, STRUT, WALK, WINDOW, type House } from './fronts'
+import { BACKS, DOOR, HIGH, HOUSES, STRUT, WALK, WINDOW, type House } from './fronts'
 import { onStreet } from './ground'
 import { dust } from './dust'
 import { BUTTES, NOTHING, type Butte } from './buttes'
@@ -17,7 +17,7 @@ import { BUTTES, NOTHING, type Butte } from './buttes'
 
 /** How far each leans back from upright, in radians, and how fast it goes; lying it is a quarter turn. */
 interface Leaf { b: number; v: number; /** The tick at which it goes up or down, and the one at which it last struck something. */ from: number; struck: number }
-export interface TownMe { up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
+export interface TownMe { up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** He is not in the street: from where he is one sees what is behind it. */ behind: boolean; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
 
 const LYING = Math.PI / 2
 /** The bank stands so many ticks after the bell: one hears it from outside. The others wait until he is so many metres down the street and his eye is through the
@@ -32,8 +32,10 @@ const PUSH = { house: 6.2, butte: 1.5 } as const
 const COMES = 7.5, GOES = 15
 const HERE = { x: -238, z: 90, rx: 100, rz: 92 } as const
 const ORDER: readonly House[] = ['bank', 'saloon', 'undertaker', 'hotel']
-/** Where somebody sleeps on a house: along it from its foot, and across; and where he stands when it does. */
-const BEDS = [[3.1, -2.6], [5.9, 1.9]] as const, POSTS = [[1.5, -2.9], [1.6, 2.6]] as const
+/** Who sleeps on which house: along it from its foot, and across; and where he stands when it does. */
+const BEDS: readonly (readonly [House, along: number, across: number, x: number, z: number])[] = [
+  ['bank', 4.4, -2.7, 1.5, -2.9], ['saloon', 3.1, -2.6, 1.5, -2.9], ['saloon', 5.9, 1.9, 1.6, 2.6], ['undertaker', 5.2, 1.6, 1.6, 2.6], ['hotel', 3.1, -2.7, 1.5, -2.9], ['hotel', 6.3, 2.1, 1.6, 2.6],
+]
 /** Each strikes a note of its own when it stands: after four of them the town has said good evening. */
 const NOTES: Readonly<Record<House, number>> = { bank: 67, undertaker: 72, saloon: 76, hotel: 79 }
 /** So near they see how he fares, in metres; and for how many ticks they show it. */
@@ -95,11 +97,11 @@ function lay(out: Float32Array, i: number, f: Frame, stretch = 1): void {
 export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): void {
   const mid = houses.saloon.o
   const all: readonly House[] = ORDER
-  const at0 = (id: House, i: number): V3 => atIn(leant(houses[id], LYING), [0.3, BEDS[i]![0], BEDS[i]![1]])
-  const beds = all.flatMap((id) => [0, 1].map((i) => ({ id, i })))
+  /** Where he lies on a house that leans back so far. */
+  const bed = (n: number, b = LYING): V3 => { const [id, along, across] = BEDS[n]!; return atIn(leant(houses[id], b), [0.3, along, across]) }
   /** Where he stands by day: on the walk, before it where there is none. */
-  const post = (id: House, i: number): { at: V3; yaw: number } => {
-    const f = houses[id], [x, z] = POSTS[i]!, p = at(f, [x, 0, z]).o
+  const post = (n: number): { at: V3; yaw: number } => {
+    const [id, , , x, z] = BEDS[n]!, f = houses[id], p = at(f, [x, 0, z]).o
     return { at: [p[0], f.o[1] + (id === 'undertaker' || id === 'saloon' ? WALK.high : 0), p[2]], yaw: Math.atan2(-f.x[2], f.x[0]) }
   }
   /** On the ground, on a walk or on a house that lies there. */
@@ -113,13 +115,14 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
   }
   // Their frames, written anew in each picture.
   const frames = new Map<string, Float32Array>(all.map((id) => [id, cells(1)]))
+  const backs = new Map<string, Float32Array>(all.map((id) => [id, cells(1)]))
   const struts = cells(all.length * 4), hills = new Map<Butte, Float32Array>(BUTTES.map((b) => [b, cells(1)]))
 
   const actor: Actor<TownMe> = {
     id: TOWN, at: mid, wakes: 240, seen: 520,
     begin: () => ({ up: false, far: false, since: -1e6, all: NEVER, now: 0,
       leaves: Object.fromEntries([...all, ...BUTTES.map((b) => b.id)].map((id) => [id, { b: LYING, v: 0, from: 0, struck: -1e6 }])),
-      pegs: beds.map(({ id, i }, n) => newPeg(at0(id, i), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: beds.map(() => true), feels: null }),
+      pegs: BEDS.map((_, n) => newPeg(bed(n), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: BEDS.map(() => true), feels: null, behind: false }),
     step(me, s) {
       const t = (me.now = s.tick)
       if (me.up ? gone(s) : comes(s)) {
@@ -130,6 +133,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         if (me.up) say(s, 'bell', 2, mid, 1, 'town')
       }
       const his = onStreet(s.ride.at[0], s.ride.at[2])
+      me.behind = Math.abs(his.v) > 8.6 || his.u > 46
       if (me.up && me.all === NEVER && (his.u > UP.sees || t - me.since > UP.waits)) {
         me.all = t
         all.forEach((id, i) => { if (id !== 'bank') me.leaves[id]!.from = t + (i - 1) * UP.next })
@@ -169,31 +173,29 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
           if (felt.what === 'fall') p.squash = Math.max(p.squash, late > 0 && late < 44 ? 0.3 : 0)
           else if (late > 0 && late % 26 === 0) hopTo(p, p.at)
         }
-        const { id, i } = beds[n]!, l = me.leaves[id]!
+        const [id, along] = BEDS[n]!, l = me.leaves[id]!
         if (me.abed[n]) {
           // He lies on it, and goes up with it as far as he can hold on.
-          const g = leant(houses[id], l.b)
-          p.at = atIn(g, [0.3, BEDS[i]![0], BEDS[i]![1]])
+          p.at = bed(n, l.b)
           p.tip = LYING
           if (l.b > 0.95 || !me.up) return
           me.abed[n] = false
-          const out = houses[id].x, fast = 3.2 + BEDS[i]![0] * 0.5
+          const out = houses[id].x, fast = 3.2 + along * 0.5
           p.down = t - 40
-          p.v = [out[0] * fast, 4.4 + i * 1.2, out[2] * fast]
+          p.v = [out[0] * fast, 4.4 + (n % 2) * 1.2, out[2] * fast]
           p.tipV = 0
           say(s, 'peg', 1, p.at, 0.6)
           return
         }
         if (me.up || l.b < LYING || l.v) {
           bowl(p, s)
-          stepPeg(p, s, post(id, i), ground)
+          stepPeg(p, s, post(n), ground)
           return
         }
         // His house lies there again: he goes to bed.
-        const bed = at0(id, i)
-        if (p.down) return stepPeg(p, s, post(id, i), ground)
-        if (Math.hypot(bed[0] - p.at[0], bed[2] - p.at[2]) > 0.3) return stepPeg(p, s, { at: bed, yaw: p.yaw }, () => bed[1])
-        if (p.hop) return stepPeg(p, s, { at: bed, yaw: p.yaw }, () => bed[1])
+        const his = bed(n)
+        if (p.down) return stepPeg(p, s, post(n), ground)
+        if (p.hop || Math.hypot(his[0] - p.at[0], his[2] - p.at[2]) > 0.3) return stepPeg(p, s, { at: his, yaw: p.yaw }, () => his[1])
         p.tip += 0.06
         if (p.tip >= LYING) me.abed[n] = true
       })
@@ -209,6 +211,11 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         if (id !== 'hotel') {
           lay(frames.get(id)!, 0, g)
           out.push({ prop: HOUSES[id], at: frames.get(id)!, n: 1 })
+        }
+        const says = BACKS[id]
+        if (says && me.behind) {
+          lay(backs.get(id)!, 0, g)
+          out.push({ prop: says, at: backs.get(id)!, n: 1 })
         }
         // The struts hang on its back by a nail, and their feet slide out over the ground as it goes down.
         for (const [high, long] of [[HIGH[id] * 0.76, 8.4], [HIGH[id] * 0.36, 4]] as const) for (const k of sides) {
