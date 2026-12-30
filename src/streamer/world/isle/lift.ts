@@ -338,8 +338,8 @@ export function lift(l: Lift): LiftActor {
       if (liftsOf(w).at(-1)?.id === l.id) weigh(w, s)
     },
     where: (me) => me.at,
-    // Whoever falls on her while she stands or sits there has her under him.
-    lap: (me) => (me.does === 'waits' || me.does === 'there' ? [me.at[0], me.at[1] + (me.does === 'there' ? 1.25 : l.tall * 0.62), me.at[2]] : null),
+    // Whoever falls on her while she stands or sits there is caught, if she is big enough for that.
+    lap: (me) => (l.tall < 1.2 ? null : me.does === 'waits' || me.does === 'there' ? [me.at[0], me.at[1] + (me.does === 'there' ? 1.25 : l.tall * 0.62), me.at[2]] : null),
     heard(me, s, w) {
       if (me.does === 'waits') say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)

@@ -65,15 +65,15 @@ export function kite(m: Sink, s: State, me: MeetsMe, f: Fall | null): void {
   if (!f && !met) return
   if (f && lands < 0) {
     const { a, b } = sides(f, me.side), yaw = headway(f)
-    if (!met) return diamond(m, turned([f.him.at[0] + b[0] * 2.6, me.at[1] + 0.3 * Math.sin(s.tick * 0.08), f.him.at[2] + b[2] * 2.6], yaw + 0.5, 0.2 * Math.sin(s.tick * 0.07), 0.3), s.tick)
+    if (!met) return diamond(m, turned([f.him.at[0] + b[0] * 2.6, me.at[1] + 0.3 * Math.sin(s.tick * 0.08), f.him.at[2] + b[2] * 2.6], yaw + 0.5, 0.2 * Math.sin(s.tick * 0.07), 1), s.tick)
     const u = ramp(t, 0, 22), sways = 0.3 * Math.sin(t * 0.19)
     const o = dragged(me, f, t)
     string(m, from(f.him.at, a, -0.95, b, 0.25, 0.5), o, 0.5 * (1 - u))
-    return diamond(m, turned(o, yaw + 0.4 + sways, sways * 1.2, 0.75), s.tick)
+    return diamond(m, turned(o, yaw + 0.4 + sways, sways * 1.2, 1.2), s.tick)
   }
   // It comes down after him, and lies beside him.
   const since = f ? s.tick - lands : 200, u = ramp(since, 0, 70)
   if (s.tick - me.since > 60 * 8) return
-  const o: V3 = [me.at[0], me.at[1] + (me.floor + 0.12 - me.at[1]) * u, me.at[2]]
-  diamond(m, turned(o, 0.7 + (1 - u) * Math.sin(since * 0.1), 0, 0.75 + (Math.PI / 2 - 0.75) * u), u < 1 ? s.tick : 0)
+  const o: V3 = [me.at[0], me.at[1] + (me.floor + 0.3 - me.at[1]) * u, me.at[2]]
+  diamond(m, turned(o, 0.7 + (1 - u) * Math.sin(since * 0.1), 0, 1.2 + (Math.PI / 2 - 1.2) * u), u < 1 ? s.tick : 0)
 }

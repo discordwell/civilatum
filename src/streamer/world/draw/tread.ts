@@ -1,4 +1,6 @@
 import type { State, World } from '../types'
+import { headway } from '../ride/splat'
+import { within } from '../fx/print'
 import { bindTexture, type GL, type Pass } from './gpu'
 
 // Where he has been: for each spot of the ground the moment he rolled over it, in a picture that goes round and round under the whole map. Grass lies down there and
@@ -35,6 +37,25 @@ export function tread(gl: GL) {
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
   let last: { w: World; tick: number; x: number; z: number } | null = null
   const wrap = (i: number): number => ((i % DOTS) + DOTS) % DOTS
+  /** The tick of the last fall whose shape is in it. */
+  let shape = -1
+  const upload = (rows: Iterable<number>): void => {
+    bindTexture(gl, 0, tex)
+    for (const j of rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j, DOTS, 1, gl.RED, gl.FLOAT, data, j * DOTS)
+  }
+  /** He has come down hard on something soft: all of him, and not only a rut. */
+  function press(s: State): void {
+    const f = s.fall, h = f?.hit
+    if (!h || h.how !== 'shape' || h.tick === shape) return
+    shape = h.tick
+    const rows = new Set<number>(), [x, , z] = h.at, R = 2.2
+    for (let j = Math.floor((z - R) / STEP); j <= (z + R) / STEP; j++) for (let i = Math.floor((x - R) / STEP); i <= (x + R) / STEP; i++) {
+      if (!within((i + 0.5) * STEP - x, (j + 0.5) * STEP - z, headway(f))) continue
+      data[wrap(j) * DOTS + wrap(i)] = s.tick / 60
+      rows.add(wrap(j))
+    }
+    upload(rows)
+  }
   return {
     follow(w: World, s: State) {
       const { ride, tick } = s
@@ -45,6 +66,7 @@ export function tread(gl: GL) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, DOTS, DOTS, gl.RED, gl.FLOAT, data)
         last = { w, tick, x, z }
       }
+      press(s)
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {
         if (ride.air > 2 || s.fall) last = { w, tick, x, z }
@@ -66,8 +88,7 @@ export function tread(gl: GL) {
         }
       }
       last = { w, tick, x, z }
-      bindTexture(gl, 0, tex)
-      for (const j of rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j, DOTS, 1, gl.RED, gl.FLOAT, data, j * DOTS)
+      upload(rows)
     },
     bind(p: Pass) {
       if (!p.at('tread')) return

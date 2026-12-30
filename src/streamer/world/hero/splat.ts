@@ -22,6 +22,8 @@ export function dives(p: Pose, s: State, f: Fall, much: number) {
   const foot = (i: 0 | 1): V3 => [0.42 + 0.3 * Math.sin(a + i * Math.PI), 0.02 + 0.2 * Math.cos(a + i * Math.PI), (i * 2 - 1) * 0.36]
   toward(p, much, { yaw: 0, hips: 0, turn: 0.1 * Math.sin(a * 0.4), nod: 0.12, cock: 0.1 * Math.sin(a * 0.3), roll: 0, side: 0, up: 0.62, fore: 0, coil: 0, shut: 0, wide: 1, dizzy: 0, mouth: 0.95, ears: 1,
     shell: 0.1 + 0.03 * Math.sin(a * 2), slip: 0.24, hands: [hand(0), hand(1)], feet: [foot(0), foot(1)], toes: [0.6, 0.6], arms: 1, curl: 0.1, lift: 0.9, wag: 1 })
+  // Something bears him (isle/meets/): so that was it, and it was not so bad.
+  toward(p, f.him.v[1] > -6 && t > 0.8 && !f.slipped ? much : 0, { hands: pair(0.05, 0.25, 1), mouth: 0.3, shut: 0.75, wide: 0, ears: -0.35, wag: 0.1, feet: pair(0.3, 0.02, 0.36) })
   const still = f.slipped ? 1 - ease((t - 0.34) / 0.22) : 0
   toward(p, still * much, { hands: [[0.5, 1.15, -0.62], [0.42, 1.3, 0.5]], feet: pair(0.12, -0.05, 0.27), mouth: 0.1, ears: -0.5, turn: 0, nod: 0.22, cock: 0.16, wag: 0.2 })
 }

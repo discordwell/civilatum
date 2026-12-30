@@ -72,7 +72,10 @@ function lap(s: State, w: World, f: Fall, floor: number): void {
 
 function watched(me: MeetsMe, s: State, w: World): void {
   const f = s.fall, h = f?.hit
-  if (h && h.tick === s.tick && h.high > SEEN.high && !f.wet) for (const side of [me.side, -me.side]) {
+  // Not where his cheese comes down.
+  const own = f ? sides(f, 1).b : null, it = f?.thing.at
+  const free = own && it && (it[0] - f.him.at[0]) * own[0] + (it[2] - f.him.at[2]) * own[2] > 0 ? -1 : 1
+  if (h && h.tick === s.tick && h.high > SEEN.high && !f.wet) for (const side of [free, -free]) {
     const { a, b } = sides(f, side)
     const at = from(h.at, a, 0.9, b, 2.7, 0), g = w.solid.under(at[0], at[1] + 1.2, at[2])
     if (!g || Math.abs(g.y - h.at[1]) > 1.1 || g.n[1] < 0.85 || (waterAt(w, at[0], at[2]) ?? -99) > g.y || w.solid.touch([at[0], g.y + 1, at[2]], 0.6).length) continue
