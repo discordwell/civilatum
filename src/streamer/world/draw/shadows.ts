@@ -26,7 +26,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
   // What has been cut out of the world, or has been put back, throws its shadow anew.
-  const gone = k.cuts.gone(), flat = gone ? k.holed() : k.flat
+  const gone = k.cuts.gone(), flat = gone ? k.holed : k.flat
   const stale = !old || old.gone !== gone || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */

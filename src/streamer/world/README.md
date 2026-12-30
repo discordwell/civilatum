@@ -74,6 +74,17 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## The arrow (`isle/cursor/`)
+
+A white arrow as big as a house tidies up here, and he is what is left lying about. It is awake in Big Cheese only (`awake(s)`). Its `index.ts` says which file has what.
+
+- **Have it do something:** `start(me, s, clickAt(at))`, and `deleteAt dragTo dropAt menuAt scrolls quickAt bows` of `plays.ts`, `me` from `cursorOf(s)`; or a single thing at once: `click`, `mark`, `erase`, `carry`, `setDown`, `putBack`, `openMenu`, `scroll`, `freeze`.
+  Whoever steers it: it does the rest by itself, each with a sign a second and a half before.
+- **What is cut out** is in `State.cuts`, boxes at most eight: `World.solid` leaves it out for everybody who asks (`solid/cuts.ts`; `bodiesNear` too), and a piece that is carried is there to stand on where it is now. The painter does the same with its own few lines (`draw/cuts.ts`,
+  which says how a shader joins in). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
+- **On the page:** `world.arrow('click')`, `delete drop menu drag scroll`, before him, now; `world.hunt()`, he on the ring road: the chase; `world.run(600, 'good')`, `average`, `beginner`: somebody rides it. In Node: `isle/cursor/chase.check.ts [seeds] [skill] [seed]` (time, holes, falls),
+  `isle/cursor/cursor.check.ts [minutes] [seed] [hats]` (when it comes, whether all is back, what it costs).
+
 ## How it sounds (`noise/`)
 
 - You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.

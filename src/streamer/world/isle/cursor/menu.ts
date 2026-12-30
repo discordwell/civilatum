@@ -114,10 +114,10 @@ export function drawMenu(s: Sink, st: State, m: Menu): void {
     if (m.is === 'opens' && t < 0.03 * i) continue
     const g: Frame = { o: f.o, x: mul(f.y, 1), y: mul(f.x, small), z: mul(cross(f.y, f.x), 1) }
     const from = s.n
-    cutout(s, g, SLAB, { thick: THICK, front: on ? chosen : paper, back: grey, edge: line, bevel: 0.07, lip: line, stuff: STUFF.cutting, side: STUFF.cutting })
+    cutout(s, g, SLAB, { thick: THICK, front: on ? chosen : paper, back: grey, edge: line, bevel: 0.07, lip: line, stuff: STUFF.arrow, side: STUFF.arrow })
     // What it says, to whoever comes up. In the frame of the writing x runs to the right and z to whoever reads.
     const right: V3 = f.z, face: Frame = { o: add(add(f.o, f.y, THICK / 2 + 0.02), right, -WIDE + 0.7), x: right, y: f.x, z: f.y }
-    write(s, { ...face, o: add(face.o, f.x, 0.42) }, LINES[i]!, { high: 0.84, colour: on ? [1, 1, 1] : ink, middle: false, wobble: 0.25, stuff: STUFF.cutting })
+    write(s, { ...face, o: add(face.o, f.x, 0.42) }, LINES[i]!, { high: 0.84, colour: on ? [1, 1, 1] : ink, middle: false, wobble: 0.25, stuff: STUFF.arrow })
     if (small !== 1) for (let q = from; q < s.n; q += FLOATS) {
       const l = Math.hypot(s.data[q + 3]!, s.data[q + 4]!, s.data[q + 5]!) || 1
       for (let a = 3; a < 6; a++) s.data[q + a]! /= l
@@ -132,7 +132,7 @@ export function drawTag(s: Sink, at: V3, eye: V3, text: string, age: number, lon
   const to: V3 = [eye[0] - at[0], 0, eye[2] - at[2]], yaw = Math.atan2(-to[2], to[0])
   const f = turned(at, yaw), right: V3 = mul(f.z, -1), wide = 0.34 * text.length * 0.62 + 0.35
   const g: Frame = { o: at, x: f.x, y: mul(f.y, show), z: f.z }
-  cutout(s, g, slab(wide + 0.07, 0.43), { thick: 0.05, front: ink, edge: ink, stuff: STUFF.flat, side: STUFF.flat })
-  cutout(s, { ...g, o: add(at, f.x, 0.03) }, slab(wide, 0.36), { thick: 0.05, front: age < 2.4 ? chosen : [1, 1, 1], edge: ink, stuff: STUFF.flat, side: STUFF.flat })
-  write(s, { o: add(at, f.x, 0.075), x: right, y: g.y, z: f.x }, text, { high: 0.36, colour: age < 2.4 ? [1, 1, 1] : ink, wide: wide * 1.86, crowd: true, wobble: 0.2, stuff: STUFF.flat })
+  cutout(s, g, slab(wide + 0.07, 0.43), { thick: 0.05, front: ink, edge: ink, stuff: STUFF.arrow, side: STUFF.arrow })
+  cutout(s, { ...g, o: add(at, f.x, 0.03) }, slab(wide, 0.36), { thick: 0.05, front: age < 2.4 ? chosen : [1, 1, 1], edge: ink, stuff: STUFF.arrow, side: STUFF.arrow })
+  write(s, { o: add(at, f.x, 0.075), x: right, y: g.y, z: f.x }, text, { high: 0.36, colour: age < 2.4 ? [1, 1, 1] : ink, wide: wide * 1.86, crowd: true, wobble: 0.2, stuff: STUFF.arrow })
 }

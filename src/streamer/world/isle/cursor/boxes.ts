@@ -108,9 +108,15 @@ export function carry(me: Cursor, s: State, w: World, id: string, by: V3, turn =
     if (on(was, f.thing.at)) f.thing = { ...f.thing, at: along(f.thing.at) }
     if (f.lift && on(was, f.lift.thing)) f.lift = { ...f.lift, thing: along(f.lift.thing), him: along(f.lift.him), y: f.lift.y + by[1] - (was.moved?.by[1] ?? 0) }
     r.at = [f.him.at[0], f.him.at[1] - 0.6, f.him.at[2]]
-  } else if (!s.held && on(was, r.at)) {
+  } else if (!s.held && on(was, r.at, 16)) {
     r.at = within(c, along(r.at), r)
     r.yaw += more
+    // He was in the air as it went up: it takes him with it from below.
+    const q = fetched(c, r.at), top = heightAt(w.land, q[0], q[2])
+    if (q[1] < top - 0.02 && r.kind === 'wheel') {
+      r.at = [r.at[0], r.at[1] + top - q[1], r.at[2]]
+      Object.assign(r, { air: 0, vy: 0 })
+    }
   }
 }
 export function setDown(me: Cursor, s: State, _w: World, id: string, seconds: number): void {

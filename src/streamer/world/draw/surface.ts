@@ -335,7 +335,7 @@ void main(){
     if(gone>(float(m)+.5)/16.) discard;
   }
 #endif
-  float ahead=storm||kept?99.:finished(P,D);
+  float ahead=storm||kept||K==ARROW?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;

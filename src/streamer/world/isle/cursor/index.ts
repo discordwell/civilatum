@@ -29,7 +29,7 @@ import { stepMind } from './mind'
 export { chaseHears, chaseKeys } from './chase'
 export { cursorEye } from './eye'
 export { CURSOR, cursorOf, type Cursor } from './state'
-export { awake, does as tries } from './mind'
+export { awake, does as tries, waits } from './mind'
 export { hunt } from './chase'
 
 /** Whoever draws is not told in which world: whoever stepped was. */

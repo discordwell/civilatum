@@ -110,10 +110,10 @@ export function ants(s: Sink, w: World, c: Cut, t: number, eye: V3, fat = 0.075)
     const u = clamp(((eye[0] - a[0]) * (b[0] - a[0]) + (eye[1] - a[1]) * (b[1] - a[1]) + (eye[2] - a[2]) * (b[2] - a[2])) / long ** 2), q = mix3(a, b, u)
     if (Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]) < 6) return
     const DASH = 1.5, run = (((t * 2.6 + from) % DASH) + DASH) % DASH
-    rod(s, a, b, fat * 0.7, white, STUFF.cutting, 4)
+    rod(s, a, b, fat * 0.7, white, STUFF.arrow, 4)
     for (let d = run - DASH; d < long; d += DASH) {
       const [u, v] = [Math.max(0, d / long), Math.min(1, (d + DASH * 0.5) / long)]
-      if (v > u) rod(s, mix3(a, b, u), mix3(a, b, v), fat, blue, STUFF.cutting, 4)
+      if (v > u) rod(s, mix3(a, b, u), mix3(a, b, v), fat, blue, STUFF.arrow, 4)
     }
   }
   const put = (p: V3): V3 => (c.moved ? there(c, p) : p)

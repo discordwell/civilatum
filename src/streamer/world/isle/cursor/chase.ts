@@ -48,7 +48,7 @@ const breath = (long: number): Act => ({ me, c, s, w, t, cue }) => {
 const RAIN = [[TREE, -2.4], [PIANO, 2.6], [CAR, -2.2], [TREE, 2.2]] as const
 const rain = (n: number): Act => ({ me, c, s, w }) => {
   if (!me.play && c.k < n) {
-    const [kind, side] = RAIN[c.k % RAIN.length]!, p = onRing(w, c, 25, side)
+    const [kind, side] = RAIN[c.k % RAIN.length]!, p = onRing(w, c, 28, side)
     start(me, s, { ...dropAt(p.at, p.yaw + (kind === PIANO ? Math.PI : kind === CAR ? 1.1 : 0), kind), id: `q${me.n++}` })
     c.k++
   }
@@ -105,15 +105,18 @@ const eaten: Act = ({ me, c, s, w, t, free, cue }) => {
     c.k = Math.floor(c.front / BITE)
   }
   eats(me, c, s, w, free)
-  return c.got - c.from > 68 || t > 17
+  // Not into somebody he cannot see from there: then it has to be enough.
+  return c.got - c.from > 68 || (c.got - c.from > 30 && busyAt(c, 2, 18)) || t > 17
 }
 /** Its point comes through the flap after so long. The folder: so far ahead, and the road still goes behind him. */
 const HITS = 0.62
 const FOLDER = 29, FLAP = 0.3, OPENS = 2.9, DONE = 4
 const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (cue(0)) {
-    const p = onRing(w, c, FOLDER, 0)
-    c.folder = { at: p.at, yaw: p.yaw, got: c.got + FOLDER, shut: 0, open: 0 }
+    let far = FOLDER
+    while (far < 70 && (busyAt(c, far - 8, far + 14) || shutAt(c, far - 10, far + 10))) far += 4
+    const p = onRing(w, c, far, 0)
+    c.folder = { at: p.at, yaw: p.yaw, got: c.got + far, shut: 0, open: 0 }
     say(s, 'unfolds', 3, p.at)
   }
   const f = c.folder!
@@ -176,7 +179,7 @@ export function hunt(me: Cursor, s: State): boolean {
   const on = isOn(s)
   if (!on) return false
   stop(me, s)
-  me.chase = { since: s.tick, s: on.s, way: on.way, got: 0, i: 0, tick: s.tick + 1, from: 0, k: 0, off: 0, caught: 0, fell: 0, front: 0, folder: null }
+  me.chase = { since: s.tick, s: on.s, way: on.way, got: 0, i: 0, tick: s.tick + 1, from: 0, k: 0, off: 0, caught: 0, fell: 0, front: 0, turned: 0, folder: null }
   return true
 }
 /** False when it is over. */
@@ -193,6 +196,9 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   }
   const free = !s.fall && !s.held && !!on
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) c.fell++
+  // From before him only as long as he rides along the road: else nobody would know where he goes.
+  const along = free && actOf(c) === 'eaten' && s.tick >= c.tick && Math.abs(on!.side) < 4.8 && on!.way === c.way && Math.cos(onRing(w, c, 0, 0).yaw - s.ride.yaw) > 0.5
+  c.turned = along ? c.turned || s.tick : 0
   // He has left the road, or stands and will not: then it has lost him.
   c.off = !on || (free && Math.abs(s.ride.v) < 1) ? c.off + 1 : Math.max(0, c.off - 4)
   if (c.off > 60 * 9 && !me.play) return ends(me, s)
@@ -205,7 +211,7 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   }
   if (s.tick < c.tick) return true
   // Where nothing can be taken away it waits, and watches him.
-  if (s.tick === c.tick && c.i > 2 && c.i < ACTS.length - 1 && shutAt(c, 2, 62)) {
+  if (s.tick === c.tick && c.i > 2 && c.i < ACTS.length - 1 && (shutAt(c, 2, 62) || (act[0] === 'eaten' && busyAt(c, 0, 40)))) {
     if (s.tick % 40 < 8) breath(1)({ me, c: { ...c }, s, w, t: 0, free, cue: () => true })
     c.tick = s.tick + 8
     return true
@@ -235,12 +241,12 @@ const held = new WeakMap<State, number>()
 const HOLDS = 0.7, ROAD = 2.4
 export function chaseKeys(me: Cursor | undefined, s: State, i: Input): Input {
   const c = me?.chase
-  if (!c || actOf(c) !== 'eaten' || s.tick < c.tick) {
+  if (!c?.turned) {
     held.set(s, Math.sign(i.lean ?? 0))
     return i
   }
   const was = held.get(s) ?? 0, now = Math.sign(i.lean ?? 0)
-  const old = was !== 0 && was === now && secs(s, c.tick) < HOLDS
+  const old = was !== 0 && was === now && secs(s, c.turned) < HOLDS
   if (!old) held.set(s, 0)
   const lean = (old ? 1 : -1) * (i.lean ?? 0), on = isOn(s, 26)
   return { ...i, lean: on && on.way === c.way && on.side * lean > 0 && Math.abs(on.side) > ROAD ? 0 : lean * 0.8 }

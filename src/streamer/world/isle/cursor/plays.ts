@@ -9,7 +9,7 @@ import { openMenu } from './menu'
 import { click } from './rings'
 import { pulling, PULL, scroll } from './scroll'
 import { beside, DOWN, grounded, secs, type Cursor, type Play } from './state'
-import { HANGS, letGo, nearest, take, TREE } from './things'
+import { HANGS, letGo, nearest, take, tallOf, TREE } from './things'
 
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
@@ -156,11 +156,10 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     const by: V3 = [(to![0] - p.at[0]) * b, over * a + (rise - over) * d, (to![2] - p.at[2]) * b]
     carry(me, s, w, id, by, p.m! * b)
     if (cue(from + 0.02)) say(s, 'lifts', 3, p.at)
-    // What it is put on makes room for it.
-    const cut = cutOf(s, id)
-    if (cut && k > lifts + goes && !boxOf(me, `${id}h`)) {
-      if (mark(me, s, w, `${id}h`, { at: [to![0], to![1], to![2]], yaw: p.yaw + p.m!, half: [half![0] - 0.03, half![2] - 0.03] })) erase(me, s, w, `${id}h`, 40)
-    }
+    // Where it will be put is marked as soon as it is in the air, and makes room for it when it comes.
+    const cut = cutOf(s, id), there = `${id}h`
+    if (cut && !boxOf(me, there)) mark(me, s, w, there, { at: [to![0], to![1], to![2]], yaw: p.yaw + p.m!, half: [half![0] - 0.03, half![2] - 0.03] })
+    if (cut && k > lifts + goes && boxOf(me, there)?.is === 'grows') erase(me, s, w, there, 1e4)
     if (cut) me.at = up(carried(cut, up(corner(p, 1, 1), 0)), 0.5)
     return true
   },
@@ -181,10 +180,10 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       const d = take(me, s, w, p.n, from)
       if (!d) return false
       if (!p.m) me.at = [p.at[0], p.at[1] + 60, p.at[2]]
-      go(me, s, up(ground, HANGS + 5), DOWN, there - grabs - 0.05, p.m ? 3 : 0)
+      go(me, s, up(ground, HANGS + tallOf(d)), DOWN, there - grabs - 0.05, p.m ? 3 : 0)
     }
     const d = me.things.find((x) => x.is === 'held')
-    if (d) d.at = up(me.at, -5 - (p.m ? 0.4 : 0))
+    if (d) d.at = up(me.at, -tallOf(d))
     if (d && p.m === 0) d.yaw = p.yaw
     if (cue(there + NOTICE.drop) && d) {
       me.holds = false
@@ -251,7 +250,10 @@ export function stop(me: Cursor, s: State): void {
   if (!p) return
   const b = p.id ? boxOf(me, p.id) : undefined
   if (b && (b.is === 'grows' || b.is === 'marked')) drop(me, s, b.id)
-  else if (b?.is === 'carried') putBack(me, s, b.id)
+  else if (b?.is === 'carried') {
+    drop(me, s, `${b.id}h`)
+    putBack(me, s, b.id)
+  }
   for (const d of me.things) if (d.is === 'held') Object.assign(d, { is: 'falls', tick: s.tick, v: 0, y: d.at[1] - 1 })
 }
 export { clamp, HIGH }

@@ -15,7 +15,7 @@ export function cursorEye(s: State, own: Eye): Eye | null {
   const c = me.chase
   if (!c || s.fall || s.held) return null
   const t = secs(s, c.tick)
-  if (actOf(c) === 'eaten' && t > 0) return round(s, own, before(s, own), t / SWINGS)
+  if (c.turned) return round(s, own, before(s, own), secs(s, c.turned) / SWINGS)
   if (actOf(c) !== 'folder') return null
   if (!c.folder?.shut) return t < SWINGS ? round(s, own, before(s, own), 1 - t / SWINGS) : null
   const k = secs(s, c.folder.shut)

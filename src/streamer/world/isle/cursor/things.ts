@@ -68,7 +68,10 @@ export function nearest(w: World, s: State, p: V3, most = 45, least = 9): Stands
   return best
 }
 
-export const HANGS = 12.5
+/** It takes it by the top. */
+export const tallOf = (d: Dropped): number => KINDS[d.kind]!.half[1] * 2 * d.size
+/** Its foot hangs so high: low enough to be in the picture with him. */
+export const HANGS = 6.6
 /** In its hand from here on. A tree is gone from where it stood; `id` is the box round that. */
 export function take(me: Cursor, s: State, w: World, kind: number, from: Stands | null): Dropped | null {
   const box = `t${me.n++}`
@@ -95,7 +98,7 @@ export function stepThings(me: Cursor, s: State, w: World): void {
       say(s, KINDS[d.kind]!.noise, 4, d.at, 1)
       say(s, 'crump', 2, d.at, 1)
       under(s, w, d)
-    } else if (d.is === 'lies' && secs(s, d.tick) > LIES && flat(d.at, s.ride.at) > 9) {
+    } else if (d.is === 'lies' && secs(s, d.tick) > LIES && (flat(d.at, s.ride.at) > 9 || secs(s, d.tick) > LIES + 7)) {
       // It is where it was again.
       Object.assign(d, { is: 'home', tick: s.tick })
       if (d.box && boxOf(me, d.box)) putBack(me, s, d.box)

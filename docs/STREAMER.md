@@ -435,7 +435,7 @@ to: six seconds of falling, and the keys steer. If it got the colour since you l
 1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
 Nobody has to do anything on the island:
 
-- **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
+- **Hats**, thirty of them, four in each place, and one that only the arrow has. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
@@ -457,6 +457,11 @@ Nobody has to do anything on the island:
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
+- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute, on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
+  row. It clicks (a wave runs through the ground: jump it, or be carried), selects a piece of the road and deletes it down to the checks of nothing (whoever is on it falls through and out of the sky), drags one with him on it to where he was going, lets a tree, a piano or an ox fall in his way,
+  opens a menu that falls down as six steps, each of which does what it says, or pulls the page away under him. Squeak at it and it starts; give it three things to think of and it is an hourglass that can be pushed over. All of it is back within half a minute.
+  With five hats on the ring road it is after him: seventy to a hundred seconds, half way round, the road goes behind him, and a folder saves him. Prize: a white glove. After that it bows. The scroll bar of the world stands in the sea and shows how high he is; whoever squeaks at its foot, or has
+  brought six passengers home, is chased again. In 1.0 the last planks of the way up go behind him; that makes it no harder.
 - **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.

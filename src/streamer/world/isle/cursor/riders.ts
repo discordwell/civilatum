@@ -3,7 +3,6 @@ import { along } from '../../places/ring/road'
 import { clamp, wrap } from '../../ride/tuning'
 import type { Input, State } from '../../types'
 import { cutOf } from './boxes'
-import { actOf } from './chase'
 import { gap, isOn } from './ringroad'
 import { ringAt } from './rings'
 import { cursorOf } from './state'
@@ -69,8 +68,10 @@ export function hands(s: State, skill: Skill, m: Mind): Input {
     const t = (ring.d - ring.r) / (15 + Math.max(0, r.v))
     m.space = t < 0.42 && t > 0.13 ? 2 : 0
   } else m.space = 0
-  const front = me.chase && actOf(me.chase) === 'eaten' ? -1 : 1
-  return { drive: 1, lean: m.lean * front, jump: m.space > 0 }
+  const front = me.chase?.turned ? -1 : 1
+  // Whoever sees that he will not get round it in time brakes, but for a beginner.
+  const stops = hole && skill !== 'beginner' && !m.space && Math.abs(hole.side - side) < hole.b && hole.d - hole.a < (r.v * r.v) / 8 + 1.2 && r.v > 1.5
+  return { drive: stops ? -1 : 1, lean: m.lean * front, jump: m.space > 0 }
 }
 
 const minds = new WeakMap<State, Mind>()

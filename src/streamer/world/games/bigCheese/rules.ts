@@ -15,7 +15,7 @@ import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
 import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
-import { awake, chaseKeys, cursorOf } from '../../isle/cursor'
+import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -152,6 +152,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   arriving(r.seen, s)
   gets(r, s)
   painting.step(r.paint, s, w)
+  // While it carries the bucket (paint.ts) the arrow has nothing else on its mind.
+  if (painting.watches(r.paint, s)) waits(s)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won

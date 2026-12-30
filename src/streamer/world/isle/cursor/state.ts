@@ -88,8 +88,9 @@ export interface Chase {
   /** How often he has gone through, and how often he has only fallen. */
   caught: number
   fell: number
-  /** How far it has eaten the road behind him, in the same metres. */
+  /** How far it has eaten the road behind him, in the same metres; and since which tick one sees him from before (0: from behind, as ever). */
   front: number
+  turned: number
   folder: { at: V3; yaw: number; got: number; shut: number; open: number } | null
 }
 

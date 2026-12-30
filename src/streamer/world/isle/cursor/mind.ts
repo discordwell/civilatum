@@ -21,6 +21,12 @@ export function awake(s: State): void {
   ;((s.cast[CURSOR] ??= begins()) as Cursor).on = true
 }
 
+/** Not now: it has something else to do for a while. */
+export function waits(s: State): void {
+  const me = s.cast[CURSOR] as Cursor | undefined
+  if (me?.on && !me.chase) me.next = Math.max(me.next, s.tick + 60 * 20)
+}
+
 /** Nobody has him in his hands, he talks to nobody, and he is out in the open on his cheese. */
 export function atEase(s: State, w: World): boolean {
   const r = s.ride
@@ -58,8 +64,11 @@ export function does(me: Cursor, s: State, w: World, kind: Kind): boolean {
   else if (kind === 'delete') {
     if (!level(w, next, 5, 6, 1.6)) return false
     start(me, s, deleteAt(next.at, next.yaw, [4.4, 5.6]))
-  } else if (kind === 'drop') start(me, s, dropAt(at.at, at.yaw + Math.PI, DROPS[me.did.filter((d) => d === 'drop').length % DROPS.length]))
-  else if (kind === 'menu') {
+  } else if (kind === 'drop') {
+    const under = ahead(s, w, v * 3.2 + 6)
+    if (!under) return false
+    start(me, s, dropAt(under.at, under.yaw + Math.PI, DROPS[me.did.filter((d) => d === 'drop').length % DROPS.length]))
+  } else if (kind === 'menu') {
     if (!level(w, { ...next, at: beside(w, next.at, next.yaw, 4.5, 0) }, 5, 4, 0.8)) return false
     start(me, s, menuAt(next.at, next.yaw))
   } else if (kind === 'drag') {

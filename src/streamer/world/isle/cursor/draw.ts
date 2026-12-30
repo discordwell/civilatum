@@ -1,4 +1,5 @@
 import { add, clamp, cross, dot, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { kept } from '../../draw/kept'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { flap, folderGate } from '../folder'
@@ -24,7 +25,7 @@ const blue: RGB = hex(0x1b5cff), white: RGB = [1, 1, 1]
 const heights = (w: World, near: number) => (x: number, z: number): number => w.solid.under(x, near + 3, z)?.y ?? heightAt(w.land, x, z)
 
 /** A flat ring that lies on the ground. */
-export function onGround(s: Sink, w: World, o: V3, r: number, wide: number, c: RGB, n = 40, up = 0.07): void {
+export function onGround(s: Sink, w: World, o: V3, r: number, wide: number, c: RGB, n = 40, up = 0.07, stuff: number = STUFF.arrow): void {
   if (r <= 0) return
   const y = heights(w, o[1])
   const inner = Math.max(0, r - wide)
@@ -32,7 +33,7 @@ export function onGround(s: Sink, w: World, o: V3, r: number, wide: number, c: R
     const a = (i / n) * Math.PI * 2, x = o[0] + Math.cos(a) * k, z = o[2] + Math.sin(a) * k
     return [x, y(x, z) + up, z]
   }
-  for (let i = 0; i < n; i++) s.quad(p(i, inner), p(i, r), p(i + 1, r), p(i + 1, inner), [0, 1, 0], c, STUFF.cutting)
+  for (let i = 0; i < n; i++) s.quad(p(i, inner), p(i, r), p(i + 1, r), p(i + 1, inner), [0, 1, 0], c, stuff)
 }
 /** A dark patch: the shadow of what hangs over it, straight under it, where it will come down. */
 function patch(s: Sink, w: World, o: V3, r: number): void {
@@ -40,7 +41,7 @@ function patch(s: Sink, w: World, o: V3, r: number): void {
   const { land } = w
   const g = Math.round((o[2] + land.half) / land.cell) * land.side + Math.round((o[0] + land.half) / land.cell)
   const tint: RGB = FLOORS[land.floor[g]!] === 'road' ? hex(0x23222e) : mul([land.tint[g * 3]!, land.tint[g * 3 + 1]!, land.tint[g * 3 + 2]!], 0.42)
-  for (let i = 0; i < 4; i++) onGround(s, w, o, (r * (4 - i)) / 4, r / 4 + 0.01, tint, 28, 0.05)
+  for (let i = 0; i < 4; i++) onGround(s, w, o, (r * (4 - i)) / 4, r / 4 + 0.01, tint, 28, 0.05, STUFF.cutting)
 }
 
 export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Shot): void {
@@ -55,7 +56,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   }
   for (const d of me.things) {
     if (d.is === 'held' || d.is === 'falls') patch(sink, w, d.at, shadowOf(me, s, d.is === 'falls' ? 1 : clamp((t - d.tick / 60 - 0.4) / NOTICE.drop), KINDS[d.kind]!.half, d.size))
-    drawThing(sink, s, w, d)
+    kept(sink, () => drawThing(sink, s, w, d))
   }
   const { play } = me
   if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
