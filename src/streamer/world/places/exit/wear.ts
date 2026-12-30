@@ -109,9 +109,9 @@ const brush: Prop = {
     }
   },
   far(s) {
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.05, [c, n] = [Math.cos(a), Math.sin(a)]
-      tri(s, [0, 0, 0], [c * 0.6 - n * 0.12, 0.85, n * 0.6 + c * 0.12], [c * 0.6 + n * 0.12, 0.7, n * 0.6 - c * 0.12], [0, 1, 0], hex(0x9a6a3e))
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + 0.3, [c, n] = [Math.cos(a), Math.sin(a)], out = 0.4 + 0.3 * hash(i, 5, 1)
+      tri(s, [-n * 0.03, 0, c * 0.03], [n * 0.03, 0, -c * 0.03], [c * out, 0.6 + 0.4 * hash(i, 5, 2), n * out], [0, 1, 0], hex(0x9a6a3e))
     }
   },
 }
