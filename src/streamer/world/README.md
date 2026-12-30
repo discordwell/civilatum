@@ -124,7 +124,7 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 
 - **`line.ts` is all of its shape:** pieces and bends, how steep it is metre by metre (`STEEP`; two numbers for one point are an edge to fly from), the walls, `on(s)`, `point(s, u)`, `find(x, z)`. Rug, tyres, land, pencils, duck and eye all ask there: change it and they go along.
 - **The light stripes lie a turn of the cheese apart** (`BEAT`), and both lips on one. Whoever has kept his speed goes thunk right on the lip (`eased`).
-- **What helps him is in `rides.ts`, beside the ride's own rules:** a bank turns whoever is on it, its rim catches him, whoever points far off is brought back, Space let go where a hollow rises pushes him on. Round crests hold him (the ride's `stick`), so what shall throw him has to be an edge.
+- **What helps him is in `rides.ts`, beside the ride's own rules:** a bank turns whoever is on it, its rim catches him (in the air too), whoever points far off is brought back and pays for it, the sea gives him back, Space let go where a hollow rises pushes him on. Round crests hold him (the ride's `stick`), so what shall throw him has to be an edge.
 - **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
 - **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
 - A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.

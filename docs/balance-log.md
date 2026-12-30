@@ -15,9 +15,9 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **What** (`streamer/world/places/runner/`, new; the ride's own numbers are as they were): 245 m down a hill of its own, 25 m high, and a belt up it in 8 s. On it alone: a bank turns him as a bank does (`BANK` 0.95), its rim turns back whoever would be over it within 0.32 s (`CATCHES`), whoever points more than 24 degrees off the way at speed is brought back,
   a newcomer twice as firmly (`KIND`). Space let go where a hollow rises gives up to 2.5 m/s (`PUSH`; the ride's own window for that is a twentieth of a second here). A push, the thunk on a lip and a whirl are his pace: for 7 s cloth does not brake him and a clean line carries him on by up to 1.7 m/s a second (`PACE`, `GLIDES`). The first bend tips
-  whoever holds nothing but W to where he saves himself.
+  whoever holds nothing but W to where he saves himself. Crossing it, or being turned back by a rim, costs up to 17 m/s a second (`COSTS`). In the air the flags' thread holds him, and he never comes down harder than 13 m/s (`DOWN`).
 - **Why**: the rules pay for hollows, crests and bends, and the roads were flat.
-- **Measured** (`runner.check.ts`, 20 seeds each, from the belt to the ring): W alone 34 s, 20 of 20 there, thrown up twice, saved once; a beginner 32 s, average 28 to 29 s, good 23 s. Nobody falls on it. The thunk on a lip: beginner 0.4 of 2, good 1.4.
+- **Measured** (`runner.check.ts`, 20 seeds each, from the belt to the ring): W alone 34.3 s, all there, thrown up twice, saved once; a beginner 34.5 s, average 29.0, good 23.6. One fall on it in 60 rides with somebody at the keys. The thunk on a lip: average 0.7 of 2, good 1.4. With Space pressed at any time 20 of 20 get down too, before the thread 17 of 24.
 - **Expect**: everybody's second minute is the best one. The first place behind it comes 35 s later for whoever only holds W, and as soon as ever for whoever steers.
 - **What happened**:
 
