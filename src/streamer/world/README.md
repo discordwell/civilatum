@@ -148,6 +148,23 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
   where he lives: whoever draws him himself asks it. Who has no goal (the stowaways) says in `again` where he stands in the next playtest.
 - **All that stands on the table** is one `Prop` for each state of it, made the first time and handed to the painter as a copy (`setOf`): so it costs nothing of our own time. Whoever moves there is stamped out of ready parts (`bake`).
 - **To try it:** `&kept={"beta":false,"brought":["grandma","ox6"],"day":{"now":0.84,"been":[]}}` begins with these home, at night; `world.goto('ring.table')`, and let go. `isle/home/home.check.ts ride 20|ways|cost`.
+## He himself (`hero/`, `draw/{portrait,body,mien,fit,felt}.ts`)
+
+- **A pose is a list of numbers** (`Pose`, `roll/pose.ts`): `standing()` is all of them at rest, `toward(p, u, { ... })` brings some of them so far to others. On his cheese `hero/wheel.ts` lays one over the other: `stride` (his feet stay on their marks), `balance`, `leaps`, `bored`; in an act
+  `hero/act.ts` does, in a car `car.ts`, in a fall `fall.ts`. An act brings all that belongs to it: nobody asks for its name further down.
+- **What he feels** is one word of `FACES` (`hero/faces.ts`): `...FACES.proud`. Each has all the numbers of a face, so that one goes over into the other. A new feeling is a new line there.
+- **Where he looks:** `gaze`, a point over the ground he stands on, in his own measure ([0, 0, 0]: straight on), and `you`, 0 to 1, whoever looks at him. Both eyes go to one point, no further than an eye goes, and never so far that one does not see the whole iris (`gazes` in `draw/mien.ts`).
+  Whoever stands before him he looks at by himself.
+- **No arm before his face.** `holds(p, u, eye, { left, right, tilt })` (`hero/arms.ts`) holds both arms out, meant over the road; `clears` takes whatever would lie before eyes, nose or mouth out of the way, for any pose on the cheese; `trails` lets his hands come a moment later. After you change a pose:
+  `node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]` rides with four hands and counts, `LIST=1` says when. It has to say nought.
+- **Nobody snaps round:** `slowly(out, s, name, to, most)` (`hero/springs.ts`) is a number that goes no faster than that a tick; chest, neck and tail go through it, so an eye that passes behind him, a key or a landing never turns him in one picture. What is pressed together (`up`, `coil`) does not.
+- **When nothing happens** he hums, looks at clouds, sniffs (`hums`), after a fall he shakes it off (`recovers`), and alone he waits (`bored`), all in `hero/bored.ts`.
+- **His head stays level** (`hero/level.ts`): `turn`, `nod` and `cock` on the cheese are meant over the road, whatever chest and cheese do. It nods about his neck (`headOn`, `frame.ts`).
+- **His face is one function,** `moved` (`draw/mien.ts`): where a point of his skin is now. Skin, lips, tooth, tongue and whiskers go through it, so nothing comes apart. The mouth is a cut in the skin, and what is under it the jaw. A new number for it comes along with his first bone (`MIEN`, `hero/bones.ts`).
+- **What he hears:** any moment that is not the ride's own, within 22 m: his ears go up and his eyes go there.
+- **Seen through a thing** he is flat and whole (`ghost` in `felt.ts`): there every point is drawn once, by whatever comes first, so near ears and paws come first (`Sculpt.fronts`).
+- On the test page `world.look(3)` is the eye one plays with, three times as near to him.
+
 ## The first minutes (`isle/first/`, `isle/bits/`)
 
 - **A play with a fixed order** for somebody new: `BEATS` in `state.ts`. Whoever has a part in it asks `turnOf(s, 'window')` before he comes, and `waitsFor(s, 'window')` whether it is still to come; without a play it is everybody's turn. What he has found by himself counts (`had`).

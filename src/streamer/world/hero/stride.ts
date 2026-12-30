@@ -1,0 +1,85 @@
+import { cubeHigh, GIANT, tumbled } from './odd'
+import { size } from './frame'
+import { grown } from './splat'
+import { clamp, ease, mix, wrap } from '../../roll/math'
+import type { Pose } from '../../roll/pose'
+import { T } from '../../roll/tuning'
+import type { State, Wheel } from '../types'
+
+export const spread = 1.16, squash = 0.45
+
+// Eight footprints in the cheese's own frame. Skip the ninth where the slice
+// is missing. During stance the same point on the rind stays under the heel.
+export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolean) {
+  const pace = clamp(Math.abs(r.v) / 1.8)
+  const push = clamp((9 - Math.abs(r.v)) / 5)
+  const a = wrap(r.turn - Math.PI)
+  const walks = s.bugs.includes('mouseWalks')
+  const block = !walks && s.bugs.includes('cubeWheel')
+  const big = !walks && s.bugs.includes('mouseGiant')
+  const whole = walks || block || r.whole
+  const step = 2 * Math.PI / (whole ? 8 : 9)
+  // Phase 0 is the instant the gap is straight up. The two steps on
+  // either side take an extra half beat to make the reach.
+  const dist = Math.abs(a)
+  const phase = whole ? a / step
+    : Math.sign(a) * (dist < 1.5 * step ? dist / (1.5 * step) : dist / step - 0.5)
+  const mark = (i: number) => step * (i + 0.5 + (whole ? 0 : 0.5 * Math.sign(i + 0.5)))
+  const j = Math.floor(phase)
+  const u = phase - j
+  const weight = Math.abs(j) % 2
+  // The cheese in his own measure: only so a sole stays where it stands.
+  const radius = r.radius / (size * grown(s))
+  const across = whole ? 0 : ease((1.17 - dist) / 0.48)
+  // What sticks in the gap fills it: he bounds over that as over the gap, but does not sink.
+  const notch = whole || s.gifts?.in ? 0 : Math.max(0, T.wedge - dist)
+  const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
+  // At speed he bounds over the missing slice, tucking both feet up.
+  // At a standstill he can still balance across its two corners.
+  const hop = whole || big ? 0 : ease((0.53 - dist) / 0.49) * ease((Math.abs(r.v) - 1) / 2) * clamp(r.radius / size - 0.46)
+  for (const i of [0, 1] as const) {
+    const side = i * 2 - 1
+    const plant = i === weight
+    const at = plant ? mark(j) : mix(mark(j - 1), mark(j + 1), ease(u))
+    const amount = mix(pace, 1, across)
+    const high = plant ? 0 : Math.sin(Math.PI * u) * amount
+    const reach = 1 - 0.59 * hop - high * across * 0.24
+    const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
+    const lift = 0.067 + high * 0.37 + hop * 0.195
+    let x = radius * Math.sin(angle)
+    let y = radius * (Math.cos(angle) - Math.cos(notch * 0.68))
+    let slope = -angle
+    if (walks) {
+      x = Math.sin(angle) * 1.27
+      y = 0.019
+      slope = 0
+    } else if (block) {
+      // Whichever of the two top faces is under this heel.
+      const turn = tumbled(r), q = Math.PI / 2
+      const roll = turn - q * Math.round(turn / q)
+      const c = Math.cos(roll), d = Math.sin(roll), h = cubeHigh(r, 0) / size
+      const top = (h - x * d) / c
+      const corner = (h + Math.sign(d) * x * c) / Math.max(0.001, Math.abs(d))
+      y = Math.min(top, corner) + 0.02 - cubeHigh(r, turn) / size
+      slope = (corner < top ? Math.sign(d) * q : 0) - roll
+    }
+    if (big) {
+      x *= spread / GIANT
+      y *= squash / GIANT
+      slope = Math.atan2(squash * Math.sin(slope), spread * Math.cos(slope))
+    }
+    p.feet[i] = [x - lift * Math.sin(slope), y + lift * Math.cos(slope), side * stance]
+    p.toes[i] = slope - high * 0.53
+    const swing = clamp(angle, -0.4, 0.4)
+    // Paws at his hips, and away from them.
+    p.hands[i] = [0.16 - swing * 1.1, -0.1 - swing * 0.5 + hop * 0.24, side * (0.7 + hop * 0.2)]
+  }
+  p.up += 0.04 * Math.sin(t * 4) + 0.125 * pace * Math.sin(Math.PI * u) + hop * 0.225
+  p.roll = -pace * (0.21 + push * 0.11)
+  p.fore = 0.1 * pace
+  p.nod = 0.1 - p.roll
+  // They flap in his run, once for every two steps; the faster, the flatter the wind has them.
+  p.ears = pace * (0.28 * Math.sin((weight + u) * Math.PI + 0.8) * clamp((13 - Math.abs(r.v)) / 5) - 0.05)
+  p.curl = 0.77 - 0.21 * pace
+  p.wag = 0.4 + 0.26 * pace
+}

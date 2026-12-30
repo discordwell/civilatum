@@ -1,7 +1,7 @@
 import { down } from './down'
 import { wool } from './wool'
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
-import { kinds, MARK, STEP, type Model } from '../hero/bones'
+import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { FIT } from './fit'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
@@ -12,7 +12,7 @@ import { NOTHING } from './surface'
 
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
 /** `pale`: above 0 he is only a picture of himself, as he was on his best run, and so much of it is there. */
-type Figure = { kind: Model; his: boolean; pale: number; frames: Float32Array }
+type Figure = { kind: Model; his: boolean; pale: number; frames: Float32Array; mien: Float32Array }
 
 function* cut(gl: GL, m: Sculpt) {
   const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 2240) : null
@@ -28,7 +28,7 @@ function* cut(gl: GL, m: Sculpt) {
   }
   gl.bindVertexArray(null)
   return {
-    parts: m.parts, vao, fibres,
+    parts: m.parts, fronts: m.fronts, vao, fibres,
     dispose() {
       fibres?.dispose()
       gl.deleteVertexArray(vao)
@@ -45,14 +45,24 @@ export function skin(gl: GL) {
   let drawn = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false) {
+  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false, through = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
+    gl.uniform4fv(p.at('mien[0]'), f.mien)
     gl.bindVertexArray(model.vao)
-    gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 4 * start)
-    cost.triangles += n / 3
-    cost.calls++
+    const some = (r: { start: number; n: number }) => {
+      gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
+      cost.triangles += r.n / 3
+      cost.calls++
+    }
+    if (through && f.kind === 'mouse') {
+      // Through a thing each point of him is drawn once, by whatever comes first: so what is on this side of him comes first.
+      gl.uniform1i(p.at('nearest'), 1)
+      model.fronts.forEach(some)
+      gl.uniform1i(p.at('nearest'), 0)
+    }
+    some({ start, n })
     const { fibres } = model
     if (fibres && fluffy && counts[f.kind] > 1) {
       gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
@@ -112,11 +122,12 @@ export function skin(gl: GL) {
           continue
         }
         const kind = kinds[MARK - d[i + 9]!]!
-        const f = figures[drawn++] ??= { frames: new Float32Array(640), his: false, pale: 0, kind }
+        const f = figures[drawn++] ??= { frames: new Float32Array(640), mien: new Float32Array(MIEN), his: false, pale: 0, kind }
         f.kind = kind
         f.his = i >= first * FLOATS
         f.pale = d[i + FLOATS + 9]!
         const a = f.frames
+        for (let k = 0; k < MIEN; k++) f.mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
         for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
           const j = b * 16
           for (let k = 0; k < 3; k++) {
@@ -154,7 +165,8 @@ export function skin(gl: GL) {
         const px = ready(p, i, view, height)
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
-        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && cost.level < 2)
+        // Through a thing he is flat: there the coarse one has the same outline, but for a pixel.
+        draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost && px > 60)
       }
     },
     /** What is only a picture of him: a breath on the glass, each point of it once. It comes after him, where the stencil knows that he is not: it never covers him. */

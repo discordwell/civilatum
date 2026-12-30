@@ -1,6 +1,7 @@
 import { CURD } from './curd'
 import { AIR } from './light'
 import { COMMON } from './shade'
+import { MIEN } from './mien'
 import { names } from './sculpt'
 import { vary } from './fit'
 
@@ -14,6 +15,7 @@ uniform sampler2D yarn;
 uniform float pale; // above 0: only a picture of him, as he was on his best run, and so much of it is there
 uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
 uniform highp mat4 pose[40];
+${MIEN.replace('uniform vec4','uniform highp vec4')}
 vec3 safe(vec3 n){return n/max(.000001,length(n));}
 float sq(float x){return x*x;}
 float sat(float x){return clamp(x,0.,1.);}
@@ -53,40 +55,46 @@ vec3 brown=vec3(.673,.393,.228), cream=vec3(1.,.901,.686), rose=vec3(1.,.514,.45
 vec3 thread=vec3(.174,.065,.075);
 vec3 flash=vec3(1.,.986,.916);
 
-vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,vec3 base,float h){
+/** An eye of glass, or his nose. d is the place on the ball, as his head sees it. */
+vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,float h){
   float side=sign(Q.z);
-  vec3 horizontal=vec3(-.59*side,0.,.807);
-  vec2 q=vec2(dot(d,horizontal),d.y);
-  vec2 iris=q-vec2(colour.z-.48*side,colour.w)*.49;
-  if(extra.y>0.) iris+=extra.y*vec2(cos(extra.z*.18),sin(extra.z*.18))*side*.54;
-  float r=length(iris);
   vec3 glass=vec3(.026,.012,.024);
-  // Amber round a wide black middle, dark at the top where the brow shades it.
-  float ring=smoothstep(.5,.57,r)*(1.-smoothstep(.78,.88,r));
-  ring*=.94+.06*sin(64.*atan(iris.y,abs(iris.x)+.0001));
-  glass=mix(glass,mix(vec3(.21,.09,.035),vec3(.67,.35,.1),sat(.42-.8*iris.y)),ring);
-  glass=mix(glass,cream,smoothstep(.91-.15*face.y,.96-.15*face.y,r)*face.y*.87);
-  if(K==Nose) glass=vec3(.059,.033,.046)+.047*sat(-n.y);
+  if(K==Glass){
+    // The iris is a disc on the ball, turned with it to where he looks (gazes() in mien.ts).
+    vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), y=cross(gaze,x);
+    float ahead=dot(d,gaze);
+    vec2 iris=vec2(dot(d,x),dot(d,y));
+    if(ahead<0.) iris=safe(vec3(iris,0.)).xy*(2.-length(iris));
+    // Afraid it is small, with white all round.
+    iris*=1.+.42*face.y;
+    float r=length(iris);
+    // Amber round a wide black middle, dark at the top where the brow shades it.
+    float ring=smoothstep(.5,.57,r)*(1.-smoothstep(.8,.89,r));
+    ring*=.94+.06*sin(64.*atan(iris.y,abs(iris.x)+.0001));
+    glass=mix(glass,mix(vec3(.21,.09,.035),vec3(.67,.35,.1),sat(.42-.8*iris.y)),ring);
+    glass=mix(glass,cream,smoothstep(.93,.98,r)*face.y*.87);
+    // Stars before them: round and round it goes.
+    if(extra.y>0.){
+      float wind=sin(atan(iris.y,iris.x+1e-5)*side+r*13.-extra.z*.21), e_=max(fwidth(r)*13.,.12);
+      glass=mix(glass,mix(cream,vec3(.12,.05,.06),smoothstep(-e_,e_,wind)),sat(extra.y*1.6)*(1.-smoothstep(1.05,1.2,r)));
+    }
+  }else glass=vec3(.059,.033,.046)+.047*sat(-n.y);
   float fres=shine(1.-sat(dot(n,V)),3.);
   glass+=mix(vec3(.04,.024,.034),top*(K==Nose?.23:.12)+.02,smoothstep(-.24,.08,R.y))*(.62+fres);
-  glass+=fres*vec3(.25,.214,.153)+vec3(.183,.124,.083)*spot(vec2((R.y+.66)*5.,.52));
-  vec3 right=safe(cross(vec3(0.,1.,0.),V));
-  vec2 p=vec2(dot(n,right),dot(n,cross(V,right)));
-  vec2 window_=(p-vec2(-.275,.374))*vec2(6.,5.14);
+  float day=.25+.75*smoothstep(.35,.9,glow.g);
+  glass+=day*(fres*vec3(.25,.214,.153)+vec3(.183,.124,.083)*spot(vec2((R.y+.66)*5.,.52)));
+  // The window stands where the sun is, on the upper half of the ball, and a small one opposite.
+  vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=safe(V+key);
+  vec2 p=vec2(dot(n,right),dot(n,up_)), sun_=vec2(dot(H,right),dot(H,up_));
+  sun_=K==Nose?vec2(-.275,.374):vec2(clamp(sun_.x,-.36,.36),clamp(sun_.y,.26,.42));
+  vec2 window_=(p-sun_)*vec2(6.,5.14)*(K==Nose?1.:.86);
   float pane=length(window_)*.72+.28*max(abs(window_.x),abs(window_.y));
-  float glint=(1.-smoothstep(.72,1.02,pane))*.72;
-  glint+=.63*spot((p-vec2(.36,-.33))*14.);
+  float glint=(1.-smoothstep(.72,1.02,pane))*(K==Nose?.72:.86);
+  glint+=.63*spot((p+sun_*vec2(1.05,.9))*13.);
   glass+=flash*(glint*(K==Nose?.64:1.)+shine(h,166.)*.42);
-  if(K==Nose) return glass;
-  float arch=.14-.38*q.x*q.x;
-  float shut=smoothstep(.07,.91,face.x);
-  float upper=mix(.94+.15*face.y,arch,shut);
-  float lower=mix(-.94-.1*face.y,arch,shut);
-  float lid=max(q.y-upper,lower-q.y);
-  float seam=1.-smoothstep(.055,.139,abs(q.y-upper));
-  vec3 wool=base*(.78+.2*q.y);
-  wool=mix(wool,thread,seam);
-  return mix(glass,wool,smoothstep(-.06,-.002,lid));
+  // The lid throws its shadow on the ball.
+  if(K==Glass) glass*=.42+.58*smoothstep(.0,.34,-dot(d,brim));
+  return glass;
 }
 
 float bolt(vec2 q){
@@ -113,13 +121,8 @@ void main(){
   float ao=1.;
   float fuzz=1.;
   vec3 c=brown;
-  if(K==Face||K==Glass){
-    // Between the lips there is no wool. The same line as smile() in fit.ts, and only in front.
-    if(K==Face&&face.z>.02&&Q.x>.25){
-      float gape=clamp(face.z,0.,1.), w=.185+face.w*.045-.052*face.y+gape*.028, u=detail.z/w;
-      float v=(detail.y+.297+.066*gape-(.092*face.w+.014)*u*u-.008*u)/(.002+.116*gape);
-      if(u*u+v*v<.97) discard;
-    }
+  if(K==Face){
+    vec3 Q=detail.xyz;
     float z=abs(Q.z);
     float snout=(.009-Q.y-.182*smoothstep(.128,.366,z)+.032*sin(z*17.)+grain);
     float mask=smoothstep(-.053,.046,snout)*smoothstep(.21,.52,Q.x+grain);
@@ -137,7 +140,11 @@ void main(){
     }
     ao-=.27*whiskers;
     c=mix(c,vec3(.99,.223,.126),.71*colour.y);
-    if(K==Glass){ c=brown; ao=1.; }
+  }else if(K==Lid){
+    // Its edge is a dark seam; behind that the wool of his forehead, and where it goes into the socket it is darker.
+    c=mix(brown*1.04,thread,1.-smoothstep(.1,.2,detail.y));
+    c=mix(c,vec3(.99,.223,.126),.71*colour.y);
+    ao=1.-.45*smoothstep(.5,1.,detail.y);
   }else if(K==Ear){
     float inner=(1.-smoothstep(.79,.897,detail.x+grain*.5))*smoothstep(.445,.51,detail.y);
     c=mix(c,mix(vec3(.892,.32,.31),vec3(1.,.63,.55),detail.x),inner);
@@ -146,14 +153,14 @@ void main(){
     c=mix(c,cream,smoothstep(.277,.367,Q.x+grain-Q.y*.15));
   }else if(K==Paw||K==Finger) c=rose;
   else if(K==Cord) c=mix(brown,rose,smoothstep(.8,1.8,detail.x));
-  else if(K==Wool) ao=mix(.78+.22*smoothstep(.05,.73,detail.x),1.-.47*smoothstep(-.2,.24,detail.w),detail.z);
+  else if(K==Wool) ao=mix(.84+.16*smoothstep(.05,.73,detail.x),1.,detail.z); // where it runs into the chest it is lit as the chest is
   else if(K==Whisker||K==Thread) c=thread;
   else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
   else if(K==Stitch||K==Seam) c=vec3(1.,.75,.482);
   else if(K==Collar) { c=brown; ao=1.; }
   else if(K==Patch) c=vec3(.78,.52,.3);
   else if(K==Tooth) c=flash;
-  else if(K==Mouth) c=vec3(.222,.036,.059);
+  else if(K==Mouth) c=vec3(.42,.06,.075);
   else if(K==Tongue) c=vec3(.994,.264,.287);
   else if(K==Tape||K==Hem) c=vec3(.28,.126,.088);
   else if(K==Hat||K==Cheese||K==Crumb) c=vec3(1.,.762,.068);
@@ -166,9 +173,25 @@ void main(){
     float twist=18.84956*(detail.y+detail.x*.30556);
     c*=.887+.127*cos(twist)+.038*cos(twist*4.);
   }
-  if(K==Finger) ao=.66+.34*smoothstep(.25,.82,detail.y);
+  if(K==Finger) ao=.78+.22*smoothstep(.1,.7,detail.y);
   if(K==Paw) ao=.77+.23*smoothstep(-.074,.03,Q.y);
   if(K==Hat||K==Badge||K==Nose||K==Tooth||K==Whisker||K==Cheese||K==Wax||K==Crumb) fuzz=0.;
+  // The inner side of the rind that is further off.
+  if(ghost>0.&&K==Wax&&D.z*sign(Q.z)<-.15) discard;
+  if(ghost>0.&&K!=Wax&&K!=Cheese&&K!=Crumb){
+    if(K==Nose) c=vec3(.07,.045,.055);
+    if(K==Glass){
+      vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), axis=safe(vec3(.807,0.,.59*sign(Q.z)));
+      float r=length(vec2(dot(d,x),dot(d,cross(gaze,x))));
+      c=mix(vec3(.05,.03,.045),vec3(.62,.33,.1),smoothstep(.5,.56,r)*(1.-smoothstep(.8,.88,r)));
+      c=mix(c,flash,1.-smoothstep(.14,.19,length(vec2(dot(n,safe(cross(vec3(0.,1.,0.),V)))+.25,n.y-V.y-.34))));
+      // Under his lid or in his head: there comes something else.
+      if(dot(d,brim)>0.||dot(d,axis)<.36) discard;
+    }
+    vec3 flat_=c*(.9+.16*n.y)*(bright(glow)*.62+bright(shade)*.4);
+    color=vec4(packed(lin(flat_)/film.x),ghost);
+    return;
+  }
   vec3 cloth=painted(c,n,sun);
   vec3 ambient=mix(shade,glow,.47+.29*n.y);
   vec3 lit=mix(cloth,c*ambient*(.935+.23*l+.138*n.y),.63);
@@ -177,6 +200,12 @@ void main(){
   lit+=edge*mix(low,glow,.64)*(.134+.21*fuzz)*(.67+1.05*sat(-dot(V,key)));
   if(K==Wool) lit+=vec3(.042,.025,.003)*sat(-n.y);
   if(K==Paw||K==Finger) lit+=vec3(.079,.04,.004)*sat(-n.y);
+  if(fuzz>0.){
+    // In shade he is the friendliest thing there is: his wool keeps its own colour, however green the lawn and however blue the sky.
+    vec3 tone=lit/max(c,vec3(.02));
+    float dim=1.-sun*smoothstep(-.1,.45,l);
+    lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.11,1.02,.91),.85*dim);
+  }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
   if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
   if(K==Hat||K==Badge){
@@ -198,11 +227,15 @@ void main(){
     lit=vec3(1.,.64,.052)*(.86+.31*n.y)+shine(h,47.)+smoothstep(.36,.42,R.y)*.26;
   }
   if(K==Mouth){
-    lit=mix(vec3(.092,.017,.041),vec3(.338,.065,.071),smoothstep(.1,1.,detail.y)*.78);
-    if(face.z<-.5&&face.z>-1.5){
-      float x=cos(6.283185*detail.x)*detail.y;
-      lit=mix(cream,thread,.45*smoothstep(.82,.96,cos(14.*x)));
-    }
+    // Red just behind the lips, dark further in; with his teeth together a row of them.
+    float deep=pow(max(0.,sin(3.14159*detail.y)),.6)*pow(max(0.,1.-detail.x*detail.x),.3);
+    lit=mix(vec3(.4,.075,.085),vec3(.07,.012,.03),smoothstep(.25,.95,deep))*(.72+.28*e);
+    lit=mix(lit,mix(vec3(1.,.95,.85),thread,.75*smoothstep(.86,.98,cos(17.*detail.x))+.5*smoothstep(.43,.5,abs(detail.y-.5))),smoothstep(.35,.7,GRIT));
+  }
+  if(K==Tongue){
+    lit*=.78+.22*smoothstep(-.3,.6,D.x);
+    lit*=1.-.42*exp(-sq(D.z*7.))*smoothstep(.2,.7,D.y);
+    lit+=flash*shine(h,42.)*.16;
   }
   if(K==Thread){
     float tuck=1.-smoothstep(0.,.07,detail.y)+smoothstep(.93,1.,detail.y);
@@ -212,11 +245,11 @@ void main(){
     lit+=vec3(.061,.035,.024)*smoothstep(.38,.99,twist)*(.57+.43*e);
     lit+=vec3(.12,.01,.02)*detail.z;
   }
-  if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
+  if(K==Glass||K==Nose) lit=bead(n,V,R,d,h);
   if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
   // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
-  vec3 lamp=lamplight(lin(c),P,n);
-  if(K!=Glass&&K!=Nose) lamp=beamed(lamp,lin(c),P,n);
+  vec3 lamp=vec3(0.);
+  if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n);
   lit+=dis(min(lamp*film.x,1.));
   // Like a soap bubble: his edge is there, and through the middle of him one sees where he was.
   float film_=pow(1.-e,1.4);
