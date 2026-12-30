@@ -1,0 +1,64 @@
+// A prop in all its shapes: as it is drawn near by, plain for whoever is far away, and for a tree with more or fewer leaves.
+import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import { Distant } from '../../roll/props/kit'
+import type { Prop } from '../types'
+import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
+
+/** From so many times its size away its plain version will do. */
+const PLAIN = 13
+/** A tree has all its leaves up to so many times its size, half of them up to the next, and a few large ones that hide its corners up to the last. */
+const LEAFY = [7, 16, 42] as const
+
+/** How it looks from up to so many times its size away, the nearest first: which corners of the mesh; `and` what is drawn with them. */
+export interface Shape { first: number; n: number; upto: number; and?: readonly [first: number, n: number] }
+export interface Shaped {
+  shapes: Shape[]
+  /** How large it is round a point of its axis, and how high that lies. */
+  r: number
+  middle: number
+}
+/** Where leaves begin in the mesh, and how far along its leaf each of those corners lies. */
+export type Tips = [at: number, tip: Float32Array][]
+
+export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far'>, tips: Tips): Generator<void, Shaped> {
+  const lay = (data: Float32Array): void => {
+    mesh.room(data.length / FLOATS)
+    mesh.data.set(data, mesh.n)
+    mesh.n += data.length
+  }
+  const run = (draw: () => void): [number, number] => {
+    const first = mesh.n / FLOATS
+    draw()
+    return [first, mesh.n / FLOATS - first]
+  }
+  const near = run(() => prop.draw(mesh))
+  let [reach, low, high] = [0, Infinity, -Infinity]
+  for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
+    const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
+    low = Math.min(low, y)
+    high = Math.max(high, y)
+    reach = Math.max(reach, x * x + z * z)
+  }
+  const middle = near[1] ? (low + high) / 2 : 0
+  const r = near[1] ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0
+  const far = run(() => {
+    const s = new Distant()
+    ;(prop.far ?? prop.draw)(s)
+    lay(s.data.subarray(0, s.n))
+  })
+  const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and })
+  const wood = boughs(mesh.data, ...near)
+  if (!grows(wood)) return { r, middle, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, PLAIN), shape(far)] : [shape(near)] }
+  yield
+  const body = run(() => lay(under(mesh.data, ...near, 0.07 + r * 0.012)))
+  const leafed = function* (of: Boughs, thick: Thick): Generator<void, [number, number]> {
+    const { data, tip } = yield* leaves(of, r, thick)
+    tips.push([mesh.n / FLOATS, tip])
+    yield
+    return run(() => lay(data))
+  }
+  const all = yield* leafed(wood, { every: 1, long: 1, round: true })
+  const half = yield* leafed(wood, { every: 2, long: 1.3, round: false })
+  const few = yield* leafed(boughs(mesh.data, ...far), { every: 6, long: 2.1, round: false })
+  return { r, middle, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2], few), shape(far)] }
+}

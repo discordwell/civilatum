@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
 import { painter as paint } from './draw'
@@ -13,6 +13,8 @@ import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
 import './places/plate/opening.css'
+
+const Cannot = lazy(() => import('./Cannot'))
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -79,6 +81,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   const now = useRef({ frame, eye, look, more, him, sound, talking, hear, drawn, still })
   now.current = { frame, eye, look, more, him, sound, talking, hear, drawn, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
+  const [cannot, setCannot] = useState(false)
   const throws = useThrows()
   useEffect(() => {
     const holder = box.current!
@@ -89,6 +92,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     const was = taken(world)
     let canvas = was?.canvas ?? document.createElement('canvas')
     let painter = was?.painter ?? paint(canvas)
+    if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
     let warming: Generator<void> | null = was ? null : painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
     let id = 0
@@ -164,6 +168,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   }, [world, lever])
   const seen = shown && lookOf(look, shown.s, shown.shot.w)
   return <div className="world-view" ref={box}>
+    {cannot && <Suspense fallback={null}><Cannot /></Suspense>}
     {shown && seen && <Suspense fallback={null}>
       {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={seen} sound={sound} talking={talking} />)}
     </Suspense>}

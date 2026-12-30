@@ -2,8 +2,16 @@
 // has to; after that it does so only when it has been too long for a while, and back up again if that did not help, because then it is not the picture that is slow. What it
 // found it remembers for some days, so that the next time begins with it.
 
-/** Samples for smooth edges, points of the picture for each of the canvas's, and how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts). */
-const STEPS = [{ samples: 4, scale: 1, fine: 2 }, { samples: 2, scale: 1, fine: 1 }, { samples: 2, scale: 0.8, fine: 1 }, { samples: 0, scale: 0.66, fine: 0 }] as const
+/**
+ * Samples for smooth edges, points of the picture for each of the canvas's, how much of what is fine there is: 2 all of it, 1 what is cheap, 0 none (lens.ts, shade.ts);
+ * and how soon things are drawn plain, and how far off they are still seen (still.ts).
+ */
+const STEPS = [
+  { samples: 4, scale: 1, fine: 2, much: { plain: 1, seen: 1 } },
+  { samples: 2, scale: 1, fine: 1, much: { plain: 0.8, seen: 1 } },
+  { samples: 2, scale: 0.8, fine: 1, much: { plain: 0.55, seen: 0.8 } },
+  { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.35, seen: 0.6 } },
+] as const
 const LAST = STEPS.length - 1
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
 const SLOW = 19.5, MANY = 45, REST = 20000

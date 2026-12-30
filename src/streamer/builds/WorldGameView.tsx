@@ -157,7 +157,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
   return (
     <GameWindow s={state()} props={props} noGl={!gl && !demo}>
       <div className="bv-canvas" onPointerDown={report}>
-        {!gl && demo && <TitleCard build={cfg.id as TitleBuild} at={still} />}
+        {!gl && <TitleCard build={cfg.id as TitleBuild} at={still} />}
         {gl && (
           <Suspense fallback={null}>
             <Picture

@@ -132,7 +132,8 @@ export function wedges(sink: Sink, t: number): void {
   }
 }
 
-const BEAMS: readonly RGB[] = [hex(0xffd552), hex(0xfff3b4)]
+/** At its middle and at its end; the middle is brighter than white. */
+const BEAMS: readonly (readonly [RGB, RGB])[] = [[[1.5, 1.2, 0.62], [0.95, 0.55, 0.12]], [[1.6, 1.45, 1], [0.95, 0.72, 0.36]]]
 /** Behind the island, over all the sky: he is the king of the world. */
 export function sunburst(sink: Sink, t: number): void {
   const since = t - launch.slam
@@ -144,7 +145,9 @@ export function sunburst(sink: Sink, t: number): void {
   for (let i = 0; i < n; i++) {
     const b = (i / n) * TAU + since * 0.22, half = (Math.PI / n) * 0.5 * open
     const p = (c: number, r: number): V3 => add([mid[0] + u[0] * Math.cos(c) * r, mid[1] + Math.sin(c) * r, mid[2] + u[2] * Math.cos(c) * r], z, 0)
-    for (const q of [p(b, 0), p(b + half, 1500), p(b - half, 1500)]) sink.corner(...q, ...z, BEAMS[i % 2]!, STUFF.glow)
+    const [mid_, end] = BEAMS[i % 2]!
+    sink.corner(...p(b, 0), ...z, mid_, STUFF.glow)
+    for (const q of [p(b + half, 1500), p(b - half, 1500)]) sink.corner(...q, ...z, end, STUFF.glow)
   }
 }
 

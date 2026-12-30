@@ -1,6 +1,6 @@
 import { add, type V3 } from '../../deadwatch/ending/mesh'
 import type { View } from './eye'
-import type { GL, Pass } from './gpu'
+import { whole, type GL, type Pass } from './gpu'
 import { AIR } from './light'
 import { COMMON } from './shade'
 import type { Counted } from './still'
@@ -35,7 +35,7 @@ void main(){
   vec3 way=(p-eye)/max(far,.1);
   float to=max(dot(way,key),0.);
   // Big soft ones by the lens, small ones where he is.
-  float size=(.012+.022*s.x*s.x)*(1.+smoothstep(4.,1.2,far)*.8);
+  float size=(.012+.022*s.x*s.x)*(1.8-smoothstep(1.2,4.,far)*.8);
   float seen=lit*(.10+1.5*to*to*to)*smoothstep(.7,1.8,far)*(1.-smoothstep(.75,1.,edge))*(.4+.6*s.z)*(1.-.8*discNight.w)*film.z;
   // At night some of them are glow-worms.
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
@@ -61,7 +61,7 @@ export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted): void {
   gl.uniform3f(p.at('right'), ...view.right)
   gl.uniform3f(p.at('up'), ...view.up)
   gl.uniform3f(p.at('mid'), ...mid)
-  gl.bindVertexArray(null)
+  whole(gl)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.depthMask(false)

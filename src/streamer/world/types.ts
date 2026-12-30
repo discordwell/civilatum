@@ -717,6 +717,8 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** The greatest moment there is, 0 to 1: more light on the film, its colours full, a glow round all that is bright. Written by launch/island. */
+  blaze?: number
 }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */

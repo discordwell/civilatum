@@ -5,13 +5,13 @@ import type { Weather } from '../types'
 import { fromSun, planes, SHARP, WIDE, type View } from './eye'
 import type { GL } from './gpu'
 import { TINY, type Kit } from './kit'
-import type { Counted } from './still'
+import { FAR, NEARBY, type Counted, type Much } from './still'
 
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again. */
 const AHEAD = 88, AGAIN = 10
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
-export type Standing = (what: string, vp: Float32Array, near: number, moving: boolean) => void
+export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean) => void
 
 export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, cost: Counted) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
@@ -40,7 +40,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       if (stale) {
         k.wide.begin(WIDE.texels, WIDE.texels)
         gl.clear(gl.DEPTH_BUFFER_BIT)
-        standing('wide shadow', wide, 0.12, false)
+        standing('wide shadow', wide, FAR, false)
       }
       const some = hero > 0
       if (some || stale || !old?.empty) {
@@ -53,7 +53,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       else k.shadowed!.empty = !some
       k.sharp.begin(SHARP.texels, SHARP.texels)
       gl.clear(gl.DEPTH_BUFFER_BIT)
-      standing('sharp shadow', sharp, 1, true)
+      standing('sharp shadow', sharp, NEARBY, true)
       moving(sharp, Infinity)
       k.live.draw(hero, live.n / FLOATS)
       cost.triangles += live.n / FLOATS / 3 - hero / 3

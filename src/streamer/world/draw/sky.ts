@@ -223,6 +223,14 @@ vec3 heaven(vec3 d, float px){
   vec3 torn=blots(v*.13+drift);
   float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y)*clamp(part*3.,0.,1.);
   c=mix(c,mix(c,lit,.6),thin*.5*(1.-night));
+  // And low before the sun long thin bars, dark in the middle and burning at their lower edge.
+  float before_=smoothstep(.35,.95,facing)*(1.-night)*clamp(part*2.,0.,1.);
+  if(before_>0.){
+    vec2 bar=vec2(round_*.55+drift,p.y*3.1);
+    float h=blots(bar+blots(bar*.6).gb*.12).r*.6+blots(bar*vec2(2.3,2.7)+.4).g*.4, under_=blots(bar-vec2(0.,.05)+blots(bar*.6).gb*.12).r*.6+blots(bar*vec2(2.3,2.7)+.4-vec2(0.,.05)).g*.4;
+    float body=smoothstep(.5,.64,h)*smoothstep(.015,.07,p.y)*(1.-smoothstep(.2,.42,p.y));
+    c=mix(c,mix(mix(dim,air,.45),lit*vec3(1.25,1.02,.72)+glow*.25*facing,smoothstep(.0,.13,h-under_)),body*before_*.75);
+  }
   vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
   c=mix(c,mix(a.rgb,air,.5),a.a*.9);
   vec4 b=heaps(p+vec2(drift,0.),7.,2.,.1,.14,.25,part*.9,l,lit,dim,air);

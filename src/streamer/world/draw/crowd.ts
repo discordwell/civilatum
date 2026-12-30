@@ -2,7 +2,7 @@
 import type { Many, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
-import { copies, type Counted } from './still'
+import { copies, type Counted, type Much } from './still'
 
 export function crowd(gl: GL) {
   const kinds = new Map<Prop, { all: ReturnType<typeof copies>; room: number; n: number }>()
@@ -30,7 +30,7 @@ export function crowd(gl: GL) {
       more.forEach(follows)
       for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
     },
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
+    draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
         bind(all.frames())
         all.draw(p, see, eye, near, cost, n)

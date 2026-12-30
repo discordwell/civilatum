@@ -82,7 +82,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
 }
 
 /** How much light the film gets. */
-export const exposure = ({ style = 'trash' }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night))
+export const exposure = ({ style = 'trash', blaze = 0 }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night)) * (1 + 0.25 * blaze)
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6
@@ -126,7 +126,7 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
-  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
+  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how great the moment is, 0 to 1
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
@@ -198,7 +198,7 @@ export function air(gl: GL): Air {
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
-      put(13, over, 0)
+      put(13, over, look.blaze ?? 0)
       put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

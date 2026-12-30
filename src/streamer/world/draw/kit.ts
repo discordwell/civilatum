@@ -7,7 +7,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { seesBox, type Planes } from './eye'
 import { FILM } from './film'
-import { FULL, pass, target, type GL } from './gpu'
+import { FULL, pass, readyWhole, target, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { air } from './light'
@@ -131,6 +131,7 @@ export function mapped(gl: GL, w: World) {
 export const METRES = 11
 
 export function kit(gl: GL) {
+  readyWhole(gl)
   const styles = new Map<Style, Programs>()
   const flat = {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),

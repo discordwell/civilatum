@@ -16,12 +16,11 @@ export const styled = (style: Style): string[] =>
 export const VERTEX = `
 ${AIR}
 layout(location=0) in vec3 pos;
-layout(location=1) in vec3 norm;
+layout(location=1) in vec4 norm; // and for a copy how far along a leaf it lies (crown.ts)
 layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
-uniform float coat; // a tree is drawn several times, each a little larger: this many-th coat of its leaves; less than nothing: only what stands at its rim
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -34,9 +33,10 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 ${WIND}
 out vec3 P,N,C,Q,M;
 flat out float S,W;
+out float L;
 flat out vec4 D;
 void main(){
-  vec3 p=pos,n=norm;
+  vec3 p=pos,n=norm.xyz;
   C=tint.rgb;
 #ifdef LIVE
   S=stuff;
@@ -48,7 +48,7 @@ void main(){
   S=floor(tint.a*255.+.5);
   if(S==2.) C=C*2.-1.;
 #endif
-  W=-1.;
+  W=-1.; L=-1.;
 #ifdef COPY
   int i=int(which);
   ivec2 t=ivec2((i&255)*4,i>>8);
@@ -68,9 +68,10 @@ void main(){
   if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
-  if(coat!=0.){
-    if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-    p+=n*abs(coat)*.085*mix(1.,.6,smoothstep(9.,26.,length(o-eye)))/size;
+  if(S==${STUFF.leaves}.){
+    // Each leaf trembles by itself, at its tip.
+    L=norm.w;
+    if(L>0.) p+=n*sin(time*(2.6+fract(pos.x*7.3)*2.)+pos.y*9.+pos.z*5.)*.045*L*L*keyWind.w;
   }
   p=o+ax*p.x+ay*p.y+az*p.z;
   if(S==${STUFF.leaves}.){
@@ -152,11 +153,9 @@ export const FRAGMENT = `
 ${AIR}
 in vec3 P,N,C,Q,M;
 flat in float S,W;
+in float L;           // along a leaf; less than nothing: no leaf
 flat in vec4 D;
 uniform float airy;  // one goes through it: it must not hide him
-#ifdef COPY
-uniform float coat;
-#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
@@ -226,27 +225,16 @@ void main(){
   bool drawn=!raw && K>19.5 && K!=GLOW;
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
-  float outer=0.;
 #if !AS_OLD && !AS_GREY && !AS_CARD
   vec3 leaf=vec3(.5);
-  if(K==LEAVES&&!raw){
-    // Leaves over leaves: each coat has only those that reach out so far, and through its gaps one sees the ones below.
-    // From three sides, and where two meet the one that lies further out: a crown has no seams.
+  if(K==LEAVES&&!raw&&L<-.5){
+    // Painted ones, from three sides, and where two meet the one that lies further out: a crown has no seams.
     vec3 a=abs(m3);
     a=a*a*a*a;
     a/=a.x+a.y+a.z+1e-4;
     vec3 u=texture(marks,vec3(q3.zy/2.3,${FOLIAGE}.)).rgb, v=texture(marks,vec3(q3.xz/2.3+.37,${FOLIAGE}.)).rgb, w=texture(marks,vec3(q3.xy/2.3+.71,${FOLIAGE}.)).rgb;
     vec3 k=vec3(u.r,v.r,w.r)*.3+a;
     leaf=k.x>k.y&&k.x>k.z?u:k.y>k.z?v:w;
-#ifdef COPY
-    if(coat!=0.){
-      if((abs(dot(n,way))<.42)!=(coat<0.)) discard;
-      float k=leaf.r-(.14+.2*abs(coat)), w=max(fwidth(leaf.r)*.7,.02);
-      cover*=film.y<.5?step(0.,k):clamp(k/w*.5+.5,0.,1.);
-      if(cover<.1) discard;
-      outer=abs(coat)/3.;
-    }
-#endif
   }
 #endif
   vec4 how=FEEL[int(K+.5)];
@@ -336,10 +324,13 @@ void main(){
     // Each leaf leans its own way and has a green of its own; the deeper it sits the darker it is.
 #if !AS_GREY && !AS_CARD
     vec3 b=blots(q/3.1);
-    float lie=leaf.g-.55;
-    n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
-    c*=mix(vec3(.66,.84,.76),vec3(1.24,1.1,.62),clamp(leaf.g*.85*close_+.12+.55*(b.g-.3),0.,1.));
-    c*=mix(1.,mix(.36,1.16,clamp(leaf.r*.75+outer*.3+(leaf.b-.45)*.3,0.,1.)),1.-smoothstep(4.,24.,far)*.8);
+    if(L>-.5) c*=mix(vec3(.7,.86,.8),vec3(1.3,1.14,.7),clamp(.5+1.6*(b.g-.5)+.3*L,0.,1.));
+    else {
+      float lie=leaf.g-.55;
+      n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
+      c*=mix(vec3(.66,.84,.76),vec3(1.24,1.1,.62),clamp(leaf.g*.85*close_+.12+.55*(b.g-.3),0.,1.));
+      c*=mix(1.,mix(.36,1.16,clamp(leaf.r*.75+(leaf.b-.45)*.3,0.,1.)),1.-smoothstep(4.,24.,far)*.8);
+    }
 #endif
   }
 #endif
@@ -354,7 +345,7 @@ void main(){
   lit*=1.1;
   lit+=c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
 #else
-  lit*=underHim(P);
+  lit*=underHim(P,sun);
 #endif
   lit+=lamplight(c,P,n);
 #if !AS_OLD
@@ -364,8 +355,7 @@ void main(){
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
   if(how.x>0.){
-    vec3 half_=normalize(key+toEye+vec3(0.,1e-4,0.));
-    float shine=pow(max(dot(n,half_),0.),how.y)*(how.y*.045+.25);
+    float shine=pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25);
     float fresnel=.04+.96*pow(1.-e,5.);
     vec3 tone_=K==METAL?c*1.6:vec3(1.);
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
@@ -385,14 +375,17 @@ void main(){
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
   float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
-  lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
+  // Under it one still has to find him: then he is nearly all there, and only a little green.
+  float dived=smoothstep(0.,.12,under);
+  lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),dived*(ghost>0.?.3:.62));
   lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   // The picture knows where he is by its fourth number: nothing here, and 1 everywhere else; for 1985 the other way round (old.ts).
 #if AS_OLD
   color=vec4(packed(lit),1.);
 #else
   color=vec4(packed(lit),0.);
-  if(ghost>0.) color=vec4(packed(lit*1.1+glow*.12*pow(1.-e,2.)),ghost);
+  // Behind something: lighter, and with a bright edge.
+  if(ghost>0.) color=vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived));
 #endif
 #else
   // What is far away on purpose is a pale picture of itself.

@@ -1,10 +1,10 @@
 // tsx src/streamer/world/land/cost.check.ts [spot,spot...] [rows]: how many triangles a picture has at each spot, and what they are.
 // The eye is his, `=` after a spot is the eye standing in the spot itself; `x:z:degrees` is anywhere. Counted as the painter does (draw/), without a graphics card.
 import { add, FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { Distant } from '../../roll/props/kit'
 import { fromSun, planes, sees, seesBox, shotOf, viewOf, type Planes } from '../draw/eye'
 import { BIT, TINY } from '../draw/kit'
-import { PLAIN, SEEN, SHADE } from '../draw/still'
+import { shaped, type Shaped } from '../draw/shapes'
+import { FAR, NEARBY, SEEN, type Much } from '../draw/still'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import type { Eye, Prop } from '../types'
@@ -16,20 +16,13 @@ const w = buildNow(MAPS.island)
 const names = (process.argv[2] || 'start,plate.view,trail.gate,trail.view,exit.gate,exit.view,coast.gate,coast.view,flips.gate,flips.view,rally.gate,rally.view,heap.view,heap.terrace,heap.top').split(',')
 const rows = Number(process.argv[3] ?? 6)
 
-interface Kind { id: string; near: number; far: number; r: number; middle: number; seen: number; plain: number; at: ArrayLike<number>; n: number; place: ArrayLike<number> }
+interface Kind extends Shaped { id: string; seen: number; at: ArrayLike<number>; n: number; place: ArrayLike<number> }
 const weigh = (prop: Pick<Prop, 'id' | 'draw' | 'far' | 'seen'>, at: ArrayLike<number>, n: number, place: ArrayLike<number>): Kind => {
-  const [a, b] = [new Sink(), new Distant()]
-  prop.draw(a)
-  ;(prop.far ?? prop.draw)(b)
-  let [reach, low, high] = [0, Infinity, -Infinity]
-  for (let i = 0; i < a.n; i += FLOATS) {
-    low = Math.min(low, a.data[i + 1]!)
-    high = Math.max(high, a.data[i + 1]!)
-    reach = Math.max(reach, a.data[i]! ** 2 + a.data[i + 2]! ** 2)
+  const making = shaped(new Sink(), prop, [])
+  for (;;) {
+    const { done, value } = making.next()
+    if (done) return { id: prop.id, ...value, seen: prop.seen ?? 0, at, n, place }
   }
-  const three = FLOATS * 3
-  return { id: prop.id, near: a.n / three, far: b.n / three, r: a.n ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0, middle: a.n ? (low + high) / 2 : 0,
-    seen: prop.seen ?? 0, plain: a.n - b.n > a.n * 0.15 ? PLAIN : Infinity, at, n, place }
 }
 const kinds = w.copies.map((c) => weigh(c.prop, c.at, c.n, c.place))
 const byKind = new Map<string, number[]>()
@@ -60,11 +53,11 @@ for (const asked of names) {
     const at = Array.from({ length: c.n }, (_, i) => [...c.at.subarray(i * 12, i * 12 + 12), 1, 1, 1]).flat()
     return { ...weigh(c.prop, at, c.n, new Array(c.n).fill(255)), id: `${a.id} ${c.prop.id}` }
   })))
-  const passes: [vp: Float32Array, near: number][] = [[view.vp, 1], [fromSun(sun, add([view.at[0], s.ride.at[1], view.at[2]], ahead, 88), 128, 280, 2048), 0.12],
-    [fromSun(sun, add(s.ride.at, ahead, 6), 21, 90, 2048), 1]]
-  passes.forEach(([vp, near], pass) => {
+  const passes: [vp: Float32Array, much: Much][] = [[view.vp, { plain: 1, seen: 1 }], [fromSun(sun, add([view.at[0], s.ride.at[1], view.at[2]], ahead, 88), 128, 280, 2048), FAR],
+    [fromSun(sun, add(s.ride.at, ahead, 6), 21, 90, 2048), NEARBY]]
+  passes.forEach(([vp, much], pass) => {
     const see: Planes = planes(vp)
-    const k = near < 1 ? SHADE : 1
+    const k = much.seen
     for (const b of w.blocks) {
       const dx = Math.max(b.low[0] - eye.at[0], 0, eye.at[0] - b.high[0]), dz = Math.max(b.low[2] - eye.at[2], 0, eye.at[2] - b.high[2])
       if (dx * dx + dz * dz <= (b.seen * k) ** 2 && seesBox(see, b.low, b.high)) put(`${placeOf(b.place)}: still`, pass, b.data.length / FLOATS / 3)
@@ -74,8 +67,8 @@ for (const asked of names) {
       const [x, y, z] = [0, 1, 2].map((q) => c.at[f + q]! + c.at[f + 6 + q]! * c.middle)
       const far = Math.hypot(x! - eye.at[0], y! - eye.at[1], z! - eye.at[2])
       if (far > (c.seen || c.r * SEEN * size) * k + r || !sees(see, x!, y!, z!, r)) continue
-      const plain = far > c.plain * r * near
-      put(`${placeOf(c.place[i]!)}: ${c.id}${plain ? ' (far)' : ''}`, pass, plain ? c.far : c.near)
+      const which = c.shapes.findIndex((q) => far <= q.upto * much.plain * r), q = c.shapes[which]!
+      put(`${placeOf(c.place[i]!)}: ${c.id}${which ? ` (far ${which})` : ''}`, pass, (q.n + (q.and?.[1] ?? 0)) / 3)
     }
   })
   /** What moves is drawn bit by bit, where a pass sees it. */
