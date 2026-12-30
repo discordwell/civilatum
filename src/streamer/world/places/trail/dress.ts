@@ -4,7 +4,8 @@ import { heap, type Lying } from '../../isle/bits'
 import { smalls } from '../../things/small'
 import { STUFF, type Prop, type Site } from '../../types'
 import { at, tinted } from './bake'
-import { down } from './ground'
+import { campfire } from './fire'
+import { down, onStreet } from './ground'
 import { barrel } from './river'
 
 // What a street has on it when somebody has lived there: ruts, hooves, straw, and what people leave standing.
@@ -53,6 +54,9 @@ export function* dress(site: Site): Generator<void, void, void> {
       rut(s, on, [[7, -0.6 + side], [14, 0.4 + side], [25, 2.6 + side], [35, 5.1 + side]], 0.17, side + 9)
       rut(s, on, [[9, 7 + side * 0.9], [15, 4.6 + side * 0.9], [23, 3.4 + side * 0.9]], 0.14, side + 17)
     }
+    // And on over the prairie to the footbridge, and the other way round the hill.
+    const trail = (side: number): (readonly [number, number])[] => ([[-205, 93.4], [-210, 96.2], [-214.4, 97.1], [-219, 96.4], [-223.4, 94.4], [-228, 90.8], [-232, 86.6]] as const).map(([x, z]) => { const p = onStreet(x, z); return [p.u, p.v + side] as const })
+    for (const side of [-1.15, 1.15]) rut(s, on, trail(side), 0.18, side + 31)
     for (let i = 0; i < 46; i++) {
       if (dice(i * 1.7) > 0.72) continue
       const p = down(3 + i * 0.7, -1.2 + Math.sin(i * 0.35) * 1.4 + (i % 2) * 0.62 + dice(i) * 0.2)
@@ -111,6 +115,11 @@ export function* dress(site: Site): Generator<void, void, void> {
   lies(22.4, -5.4, [['screw', 0, 0], ['screw', 0.7, 0.3], ['screw', 0.2, -0.6], ['match', -1, 0.5], ['burntMatch', -0.6, -0.8]])
   // On the quay somebody has waited for a ship.
   lies(14.2, -7.4, [['cerealRing', 0, 0], ['cerealRing', 0.5, 0.5], ['cheeseCrumb', -0.7, 0.4], ['penLid', 1.4, -0.4], ['burntMatch', -1.2, -0.6]])
+  // Beside the wind wheel somebody has camped, and has had his supper.
+  campfire(site, -213.6, 102.6)
+  heap(site, -211.4, 102.4, [['cracker', 0, 0], ['cheeseCrumb', 0.7, 0.5], ['cheeseCrumb', -0.5, 0.6], ['ringPull', -1, -0.4]])
+  // A wagon has lost something at the bend, and nobody has gone back for it.
+  heap(site, -229.6, 94.6, [['nut', 0, 0], ['screw', 0.7, 0.4], ['elasticBand', -0.9, 0.7], ['noteFix', 1.3, -0.8]])
   // Beyond the gate one throws away what one does not need in the west: homework, and the keys nobody uses.
-  lies(57.5, 4.6, [['keyEsc', 0, 0], ['pencilStub', 1.2, 0.9], ['rubber', -1, 0.6], ['noteWhy', -0.2, -1.3], ['paperClip', 1.7, -0.5]])
+  lies(56, -5.6, [['keyEsc', 0, 0], ['pencilStub', 1.2, 0.9], ['rubber', -1, 0.6], ['noteWhy', -0.2, -1.3], ['paperClip', 1.7, -0.5]])
 }
