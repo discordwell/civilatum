@@ -65,7 +65,7 @@ const three: Script = {
     { t: 1.6, at: 'words', long: 0.3 }, { t: 2.9, at: 'words', looks: 1, turns: 0.6 }, { t: 4.7, at: 'OK', looks: 0, turns: 0.3, long: 0.25, press: 0.4, pane: 2 },
     { t: 5.35, at: 'OK', long: 0.16, press: 0.22, pane: 1 }, { t: 5.8, at: 'OK', long: 0.16, press: 0.22, pane: 0 }, { t: 6.5, at: 'home', long: 0.45 },
   ],
-  panes: [{ opens: 0.56, shuts: 6.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: 0.14, dv: -0.13, by: 'OK' }, { opens: 1.2, shuts: 5.2, du: 0.28, dv: -0.26, by: 'OK' }], long: 7.1, ends: 4.7,
+  panes: [{ opens: 0.56, shuts: 6.1, du: -0.28, dv: 0.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: -0.14, dv: -0.03, by: 'OK' }, { opens: 1.2, shuts: 5.2, dv: -0.16, by: 'OK' }], long: 7.1, ends: 4.7,
 }
 /** The line goes on where the window ends. It follows it, out of the picture; after a while it comes back. */
 const end: Script = {

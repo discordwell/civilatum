@@ -35,7 +35,9 @@ function standsAt(show: Show, eye: Eye, shape: number): Stands {
   const [c, n] = [Math.cos(clamp(by, -most, most)), Math.sin(clamp(by, -most, most))], [x0, z0] = [-at[0] / d, -at[2] / d]
   const to: V3 = [x0 * c - z0 * n, 0, z0 * c + x0 * n]
   const h = half(eye, shape), far = show.far + 14, wide = 2 * h * far, high = wide / SHAPE
-  const mid = LOW + high / far / 2
+  // And where he looks down it stands lower, before the mountain and not over it.
+  const pitch = Math.atan2(eye.aim[1] - at[1], Math.hypot(eye.aim[0] - at[0], eye.aim[2] - at[2])), over = LOW + high / far - tan(pitch + eye.wide * 0.47)
+  const mid = LOW + high / far / 2 - clamp(over, 0, 0.12)
   const o = add(add(at, to, far), [0, 1, 0], far * mid)
   // It leans a little to whoever looks up at it.
   const z = unit([-to[0], -mid * 0.45, -to[2]]), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
