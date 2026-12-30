@@ -1,12 +1,11 @@
 import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { viewOf } from '../../draw/eye'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
 import { inLeaves } from '../../ride/crowns'
 import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { menu, ROWS, rowAt } from './menu'
-import { hatsOf, heldAt, looksPast, sideOf, sizeOf, standsAt, turned, type Held, type Stands, type Turn } from './place'
+import { heldAt, looksPast, sideOf, standsAt, turned, type Held, type Stands, type Turn } from './place'
 import { handAt, menuAt, paneAt, SCRIPTS, type Key, type Pane, type Script } from './script'
 import { seesHim, storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
@@ -21,7 +20,7 @@ export function sceneOf(s: State, eye: Eye, shape: number): Scene | null {
   const show = storyOf(s)?.show
   // Nor behind the title at the end of a film (film/card.ts), where nobody says anything.
   if (!show || s.tick < show.since || eye.talk === 0) return null
-  const held = heldOf(s, eye, shape), stands = standsAt(s, eye, shape, held)
+  const held = heldOf(s), stands = standsAt(s, eye, shape, held)
   return { ...stands, left: held && held.side < 0 ? 1 : 0, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
 }
 /** How far beside the first one another window stands, in metres; to his left there is less room for that. */
@@ -131,13 +130,11 @@ export function drawStory(sink: Sink, s: State, shot: Shot): void {
 interface Glance extends Turn { tick: number; since: number; side: 1 | -1; held: Held | null; /** How much of the way round nothing is in. */ free: number }
 /** Seconds it looks ahead. And how fast the window gets smaller and larger, in parts of what it likes to be, a second: while it is not open yet, and then. */
 const SOON = [0, 0.4, 0.8], GROWS = { shut: 4, less: 0.2, more: 0.06 }
+/** How much of the way round it goes, the best first: a little on, or even to his other side, if there is a tree everywhere else. */
+const PARTS = [1, 0.75, 0.5, 0.25, 1.25, 0, -0.25]
 const glances = new WeakMap<State, Glance>()
-/** Where it has kept its place; who has not looked at him with his own eyes sees it for the first time. */
-function heldOf(s: State, eye: Eye, shape: number): Held | undefined {
-  const g = glances.get(s)
-  if (!g?.held || g.since !== storyOf(s)?.show?.since) return undefined
-  return Math.abs(s.tick - g.tick) < 3 ? g.held : { ...g.held, hats: hatsOf(s, eye, viewOf(eye, shape)) }
-}
+/** Where it has kept its place. Whoever has not looked at him with his own eyes since it opened, as a camera of a film, sees it for the first time. */
+const heldOf = (s: State): Held | undefined => { const g = glances.get(s); return g?.held && g.since === storyOf(s)?.show?.since ? g.held : undefined }
 export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | null {
   const show = storyOf(s)?.show ?? null
   let g = glances.get(s)
@@ -146,8 +143,9 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   g.tick = s.tick
   // The line that is too long for it runs out of the picture, and not into his hats.
   if (show && g.since !== show.since) Object.assign(g, { since: show.since, side: show.how === 'end' ? 1 : sideOf(own), held: null })
-  const t = show ? (s.tick - show.since) / 60 : 99
-  const wants = show && !s.fall && !s.held && !s.rail && t < SCRIPTS[show.how].long - 0.9 ? turned(s, own, shape, g.side) : { round: 0, up: 0, past: 0 }
+  const script = show && SCRIPTS[show.how], t = show ? (s.tick - show.since) / 60 : 99
+  // Until the last of it is shut and the arrow is on its way home.
+  const wants = script && !s.fall && !s.held && !s.rail && t < Math.max(script.keys.at(-1)!.t, ...script.panes.map((p) => p.shuts)) ? turned(s, own, shape, g.side) : { round: 0, up: 0, past: 0 }
   // In a second it is there; and somebody who is about to go over has his own eye. It turns its head for longer than it goes round him.
   const danger = s.ride.kind === 'wheel' ? s.ride.danger : 0, calm = (from: number): number => 1 - clamp((danger - from) * 3)
   const ease = (was: number, to: number, fast: number): number => was + (to - was) * (1 - Math.exp(-dt * fast))
@@ -165,17 +163,18 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
       return seesHim(w, him, eye) && !inLeaves(w, him, eye)
     })
   }
-  const free = Math.abs(g.round) < 0.02 ? 1 : [1, 0.75, 0.5].find(sees) ?? 0.25
+  const free = Math.abs(g.round) < 0.02 ? 1 : PARTS.find(sees) ?? 0.25
   g.free = ease(g.free, free, free < g.free ? 5 : 1.6)
   const eye = round(past, at, g.round * g.free, g.up)
-  if (show) holds(g, s, eye, shape, dt, SCRIPTS[show.how].panes.some((p) => t > p.opens))
+  if (script) g.held = holds(g.held, heldAt(s, eye, shape, g.side), dt, script.panes.some((p) => t > p.opens))
   return eye
 }
-function holds(g: Glance, s: State, eye: Eye, shape: number, dt: number, open: boolean): void {
-  const v = viewOf(eye, shape), was = g.held
-  if (!was) return void (g.held = heldAt(s, v, eye, g.side))
-  const hats = hatsOf(s, eye, v), size = sizeOf(v, hats, g.side), ease = (key: keyof typeof hats): number => was.hats[key] + (hats[key] - was.hats[key]) * (1 - Math.exp(-dt * 6))
-  g.held = { side: g.side, size: was.size + clamp(size - was.size, -dt * (open ? GROWS.less : GROWS.shut), dt * (open ? GROWS.more : GROWS.shut)), hats: { left: ease('left'), right: ease('right'), top: ease('top'), crest: ease('crest') } }
+/** It makes room at once and takes more room late: when he ducks for a moment it does not swing across him and back. */
+function holds(was: Held | null, is: Held, dt: number, open: boolean): Held {
+  if (!was) return is
+  const ease = (from: number, to: number, more: boolean): number => from + (to - from) * (1 - Math.exp(-dt * (more ? 0.8 : 6))), [a, b] = [was.room, is.room]
+  const size = was.size + clamp(is.size - was.size, -dt * (open ? GROWS.less : GROWS.shut), dt * (open ? GROWS.more : GROWS.shut))
+  return { side: is.side, size, room: { left: ease(a.left, b.left, open && b.left < a.left), right: ease(a.right, b.right, open && b.right > a.right), low: ease(a.low, b.low, false) } }
 }
 function round(own: Eye, on: V3, by: number, up: number): Eye {
   const [c, n] = [Math.cos(by), Math.sin(by)]
