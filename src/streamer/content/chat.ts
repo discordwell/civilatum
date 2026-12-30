@@ -1898,10 +1898,15 @@ const SPAWN = [
 ]
 /** The small storm up there has a cold. */
 const SNEEZE = ['BLESS YOU', 'BLESS YOU PUPPY', 'gesundheit', 'IT SNEEZED HIM', 'cover your mouth storm', 'is he wet now', 'who gave the weather a cold']
+/** The beetle up there kicks his ball over the hole in the road; and he gets on top of it when somebody else pushes. */
+const KICK = ['GOOOOAL', 'DID THE BUG JUST KICK THAT', 'leg day bug', 'sign that bug', 'he holds his HAT when he runs', 'OFFSIDE', 'he let the mouse go first awww']
+const ON_TOP = ['THE BUG GOT ON TOP', 'group project', 'that bug is in management', 'he is pushing and the bug is WAVING', 'bug: a bit to the left', 'he works for the bug now', 'WHO IS THE PET HERE']
 /** The seven acts of the way up the mountain: as he comes into one, and as it throws him off. */
-export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze' | 'kick' | 'onTop', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
   spawn: { comes: SPAWN, falls: SPAWN },
   sneeze: { comes: SNEEZE, falls: SNEEZE },
+  kick: { comes: KICK, falls: KICK },
+  onTop: { comes: ON_TOP, falls: ON_TOP },
   crooked: {
     comes: ['THE ROAD IS CROOKED', 'is my monitor tilted', 'who put a brick under that', 'follow the marbles', 'my kitchen table does this'],
     falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN', 'A MARBLE DID THAT'],
@@ -1919,15 +1924,15 @@ export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze', { readonly co
     falls: ['he left with the flamingo', 'straight to bed', '24 birds stood there and watched', 'hat weather', 'the birds TOLD him'],
   },
   bounce: {
-    comes: ['BOING', 'BOING BOING', 'FOUR OF THEM', 'who leaves these on a mountain', 'LAND ON THE BLUE', 'he is so happy up there'],
-    falls: ['he missed the trampoline and hit a trampoline', 'BOING but the other way', 'that was not one of the four', 'gravity was on his side for a second there', 'WRONG BLUE'],
+    comes: ['BOING', 'BOING BOING', 'FOUR OF THEM', 'WHO HUNG THOSE', 'left. right. left', 'LAND ON THE BLUE', 'he is so happy up there'],
+    falls: ['he missed the trampoline and hit a trampoline', 'BELLY FLOP', 'BOING but the other way', 'he landed like a slice', 'that was not one of the four', 'WRONG BLUE'],
   },
   cloud: {
     comes: ['PUPPY', 'ITS SO HAPPY TO SEE HIM', 'can we keep it', 'THE TAIL IS A LIGHTNING BOLT', 'it is raining on him because it LIKES him', 'somebody gave the storm a name i hope'],
     falls: ['IT DIDNT MEAN TO', 'look at its FACE', 'wet floor sign when', 'it is still wagging', 'down, storm. DOWN', 'he got sneezed off a mountain', 'cause of fall: achoo'],
   },
   ramp: {
-    comes: ['NO RAILS', 'who signed off on this plank', 'why did the music stop', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
+    comes: ['NO RAILS', 'who signed off on this plank', 'IS THE BRIDGE A XYLOPHONE', 'the planks are singing', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
     falls: ['HE WAS RIGHT THERE', 'filed under paper', 'aim better', 'ONE PLANK AWAY', 'that ball has my homework on it'],
   },
 }

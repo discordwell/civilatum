@@ -1,12 +1,14 @@
 import { add, atIn, mix3, Sink, stamp, turned, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { hats } from '../hats'
+import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
 import type { Frame, Hat, HatMove, State } from '../types'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
 
-const byName = new Map(hats.map((h) => [h.id, h]))
+/** The top hat is the beetle's own and none of the thirty: he gives it away (places/heap/beetle.ts). */
+const byName = new Map([...hats, top].map((h) => [h.id, h]))
 /** A hat by its name; a name that nobody has drawn gets one of the thirty, always the same. */
 export const hatOf = (id: string): Hat => byName.get(id) ??
   hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!

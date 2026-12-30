@@ -147,7 +147,7 @@ export function life(site: Site): [number, number, number][] {
   }
   site.actor(actor)
 
-  return [[box_[0], box_[2], 5], [sign[0], sign[2], 3], [dog[0], dog[2], 4], ...birds.map(({ p }): [number, number, number] => [p[0], p[2], 1.1])]
+  return [[box_[0], box_[2], 5], [sign[0], sign[2], 3], [dog[0], dog[2], 4], ...birds.map(({ p }): [number, number, number] => [p[0], p[2], 2.4])]
 }
 /** Tilted about a level line `go`, its top to the right of whoever looks along it. */
 function leant(f: Frame, go: V3, a: number): Frame {
