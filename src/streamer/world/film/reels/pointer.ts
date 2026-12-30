@@ -1,0 +1,43 @@
+import { finaleHands } from '../../isle/finale'
+import type { Track } from '../track'
+import { add, eye, him, lensFor, off, upright, wayOf } from './eyes'
+import type { Directed, Run } from './told'
+
+const top: Run = {
+  at: 'heap.top', hats: ['party', 'duck', 'top'], kept: { beta: false, seen: ['plate'], brought: [], top: true }, long: 3560,
+  keys: () => (s) => finaleHands(s, 'good'),
+}
+/** Along with him over the island, `ahead` of him, to his right and above him, metres; on what he rides one sees him jolt. */
+const with_ = (ahead: number, right: number, up: number, tall: number, fills: number) => (t: number, k: Track) => {
+  const at = off(him(k, t), wayOf(k, t), ahead, right, up)
+  return eye(at, add(him(k, t, 0.5), [0, 0.2, 0]), lensFor(tall, Math.hypot(ahead, right, up), fills))
+}
+
+/** A mouse moves the pointer. */
+export const pointer: Directed = {
+  name: 'pointer',
+  runs: { opens: { ...top, long: 300 }, top },
+  takes: [
+    // As high as the sky, and he before it.
+    { run: 'opens', from: 62, to: 150, eye: (_t, _k, shape) => (upright(shape) ? eye([10, 76, -70], [13.6, 96, -3], 1.2) : eye([1, 74.4, -42], [12.4, 94, -3], 1.08)) },
+    // It has stuck itself into the frame, and he is on it before it knows.
+    { run: 'top', from: 1748, to: 1842, eye: (_t, _k, shape) => (upright(shape) ? eye([85, 140, -20], [74.4, 136.4, -2], 0.86) : eye([86, 139.4, -17], [74, 135.6, -2], 0.8)) },
+    { run: 'top', from: 1888, to: 1934, eye: (t, k) => { const h = him(k, t); return eye([h[0] - 9, h[1] + 13, h[2] + 7], [h[0], h[1] - 1, h[2] + 0.5], 0.95) } },
+    // Once round.
+    { run: 'top', from: 2203, to: 2277, eye: with_(14, -2.5, 1.6, 9, 0.6) },
+    { run: 'top', from: 2492, to: 2538, eye: with_(-13, 6, 6, 9, 0.6) },
+    // It gives up.
+    { run: 'top', from: 2752, to: 2798, eye: (_t, _k, shape) => eye([64, 93, -52], [55, 95.6, -24.5], upright(shape) ? 0.66 : 0.56) },
+    // One turn to the left.
+    { run: 'top', from: 2897, to: 2992, eye: (_t, _k, shape) => eye([57, 99, -52], [57, 96, -24.5], upright(shape) ? 0.72 : 0.6) },
+    // It. Us.
+    { run: 'top', from: 3034, to: 3134, eye: (_t, _k, shape) => eye([61, 97.8, -34.6], [61, 98, -24.5], upright(shape) ? 0.72 : 0.68) },
+    { run: 'top', from: 3228, to: 3300, eye: (t, k, shape) => { const h = him(k, t); return upright(shape) ? eye([42, 91, -66], [h[0] - 1, 88, -12], 0.66) : eye([44, 90, -62], [36, 87.4, -10], 0.6) } },
+    { run: 'top', from: 3300, to: 3352, eye: (_t, _k, shape) => (upright(shape) ? eye([38, 97, -118], [17, 101, -3], 1.05) : eye([40, 96, -92], [20, 99, -3], 0.95)) },
+    // And the colours run back.
+    { run: 'top', from: 3352, to: 3478, eye: (t, k, shape) => {
+      const h = him(k, t)
+      return eye([h[0] + 7, h[1] + 7, h[2] - 17], [h[0] - 4, h[1] - 8, h[2] + 14], upright(shape) ? 0.98 : 0.86)
+    } },
+  ],
+}
