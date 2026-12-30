@@ -248,7 +248,7 @@ void main(){
       most=max(most,m); least=min(least,m);
       his+=vec4(unpacked(q.rgb),1.)*m;
     }
-    float line=(1.-me)*most;
+    float line=(1.-smoothstep(0.,.5,me))*most;
     // In a tile the size of a stamp it is cream, as round something cut out of paper: there nothing else is large enough to be seen.
     if(line>0.) c=mix(c,mix(his.rgb/max(his.a,.01)*film.x*.2+vec3(.012,.006,.004),vec3(.95,.8,.58),stamp),line*.85);
     c+=(c*.55+vec3(.05,.035,.02))*me*(1.-least)*.8;

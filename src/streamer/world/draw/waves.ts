@@ -64,7 +64,7 @@ void main(){
   vec3 sand=k==1.||k>15.5?vec3(.62,.5,.3):lin(f.rgb);
   float net=max(0.,1.-abs(blots(P.xz/2.6+lean*.5+time*.02).b+blots(P.zx/2.1-time*.017).b-1.)*7.);
   sand*=light_*(.8+.9*net*net*sun*smoothstep(.05,.5,d)*(1.-smoothstep(10.,45.,far)));
-  vec3 body=mix(vec3(.02,.42,.46),vec3(.012,.13,.33),smoothstep(1.,7.,d));
+  vec3 body=mix(vec3(.015,.44,.47),vec3(.008,.16,.4),smoothstep(1.,6.,d));
 #if AS_STORM
   body=mix(top,vec3(.05,.03,.1),.4); 
 #elif AS_SUNSET
@@ -76,10 +76,11 @@ void main(){
   float fresnel=.03+.97*pow(1.-max(dot(n,-way),0.),5.);
   vec3 back=reflect(way,n);
   back.y=abs(back.y)+.02;
-  c=mix(c,airAt(normalize(back))*(.45+.55*r.a),min(fresnel,.62)*mix(1.,.62,smoothstep(60.,300.,far)));
-  vec3 up=normalize(vec3(lean.x*1.5,1.,lean.y*1.5));
-  float glint=pow(max(dot(reflect(way,up),key),0.),mix(260.,70.,smoothstep(20.,200.,far)));
-  c+=glow*glint*sun*mix(7.,3.,smoothstep(20.,200.,far))*(1.-discNight.w*.5);
+  c=mix(c,airAt(normalize(back))*(.45+.55*r.a),min(fresnel,.55)*mix(1.,.5,smoothstep(40.,260.,far)));
+  // Near by each wave has its own spark; far out they run together to a sheen.
+  float out_=smoothstep(50.,240.,far);
+  vec3 up=normalize(vec3(lean.x*mix(1.5,.3,out_),1.,lean.y*mix(1.5,.3,out_)));
+  c+=glow*pow(max(dot(reflect(way,up),key),0.),mix(260.,46.,out_))*sun*mix(7.,.75,out_)*(1.-discNight.w*.5);
   c+=glow*pow(max(dot(back,key),0.),9.)*.1*sun;
 #endif
   // Foam at the edge: it comes in, breaks up into lace, and runs back.

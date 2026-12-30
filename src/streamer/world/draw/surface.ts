@@ -191,7 +191,7 @@ void main(){
 #else
     // Four samples a pixel can each be there or not; between two steps the pattern decides.
     if(film.y<.5){ if(gone>grid_) discard; }
-    else { cover=floor((1.-gone)*4.+grid_)*.25; if(cover<=0.) discard; }
+    else { cover=floor((1.-gone)*4.+grainy())*.25; if(cover<=0.) discard; }
 #endif
   }
 #endif
@@ -318,7 +318,7 @@ void main(){
     vec3 u=blots(P.xz/2.3+time*vec2(.03,.018)), v=blots(P.zx/1.1-time*vec2(.05,.03));
     n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.22);
     float net=max(0.,1.-abs(u.b+v.b-1.)*8.);
-    c=mix(c,vec3(.93,.99,.97),net*.5)*(.86+.2*u.g);
+    c=mix(c,vec3(.93,.99,.97),net*.3)*(.9+.16*u.g);
   }else
 #endif
   if(K==WATER) {
@@ -352,7 +352,7 @@ void main(){
 #ifdef HERO
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
   lit*=1.06;
-  lit+=c*(glow*.3+shade*.55)*(1.-.8*sun)*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
+  lit+=c*(glow*.3+shade*.55)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
 #else
   lit*=underHim(P);
 #endif

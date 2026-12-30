@@ -26,13 +26,13 @@ export const HEAVEN = `
 vec3 airAt(vec3 d){
   float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
   // Pale at its foot, and there a breath of gold; between the two it stays blue.
-  float foot_=exp(-up*4.4);
+  float foot_=exp(-up*5.4);
   vec3 c=mix(top,low,foot_);
 #if !AS_GREY && !AS_CARD
   c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=1.-.85*discNight.w;
-  vec3 gold=low*vec3(.7,.6,.45)+glow*vec3(.42,.33,.24);
+  vec3 gold=low*vec3(.66,.5,.3)+glow*vec3(.5,.35,.17);
   c=mix(c,gold,clamp((.1*s*s+.3*s4)*exp(-up*3.2)+.45*pow(s,18.),0.,.8)*day);
   c+=glow*vec3(.42,.28,.12)*pow(s,40.)*.6*day;
 #endif
@@ -71,7 +71,7 @@ float tap(highp sampler2DShadow map, vec3 uv, float texel){
 #ifdef FRAGMENT
 /** A number for each pixel, as even as can be over any few of them. */
 float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
-const vec2 DISC[12]=vec2[12](vec2(.2,.0),vec2(-.26,.24),vec2(.04,-.44),vec2(.36,.42),vec2(-.62,-.11),vec2(.55,-.4),vec2(-.18,.71),vec2(-.36,-.72),vec2(.8,.18),vec2(-.82,.34),vec2(.32,-.87),vec2(.44,.86));
+const vec2 DISC[16]=vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.547,0.779),vec2(-0.127,-0.976));
 /** The near shadow: sharp where a thing stands on the ground, softer the further its shadow falls. */
 float softly(vec3 uv, vec3 n){
   // How deep a plane like this one goes to the side of the point: so it does not shade itself, however wide the search.
@@ -84,7 +84,7 @@ float softly(vec3 uv, vec3 n){
   float sum=0., n_=0.;
   const float WIDE=${float(0.2 / (2 * SHARP.half))};
   for(int i=0;i<8;i++){
-    vec2 o=spin*DISC[i+3]*WIDE;
+    vec2 o=spin*DISC[i*2+1]*WIDE;
     float d=textureLod(nearDeep,uv.xy+o,0.).r;
     if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
   }
@@ -92,12 +92,12 @@ float softly(vec3 uv, vec3 n){
   if(n_==0.) return plain;
   float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
   float lit=0.;
-  for(int i=0;i<12;i++){
-    vec2 o=spin*DISC[i]*wide*1.15;
+  for(int i=0;i<16;i++){
+    vec2 o=spin*DISC[i]*wide*1.1;
     lit+=texture(nearShade,vec3(uv.xy+o,uv.z+dot(tilt,o)-.00014));
   }
   // What only one or two of them have seen is thin, like his tail: that stays a clear line.
-  return mix(plain,lit/12.,smoothstep(.5,3.5,n_));
+  return mix(plain,lit/16.,smoothstep(.5,3.5,n_));
 }
 #else
 float softly(vec3 uv, vec3 n){ return texture(nearShade,uv); }
@@ -137,11 +137,11 @@ vec4 about(vec3 p, vec3 n){
     float h=max(textureLod(above,uv+a*.75*m,1.6).a-q.y-.05,0.), k=max(textureLod(above,uv+b*2.9*m,3.4).a-q.y-.1,0.);
     shut+=h*h/(h*h+.35)+k*k/(k*k+5.);
   }
-  float lid=smoothstep(.15,1.,textureLod(above,uv,.7).a-q.y);
+  float lid=smoothstep(.15,1.,textureLod(above,uv,2.).a-q.y);
   float open_=(1.-.105*shut)*(1.-.5*lid);
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
-  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.3*lid*(1.-down));
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.5*lid*(1.-down));
   return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */

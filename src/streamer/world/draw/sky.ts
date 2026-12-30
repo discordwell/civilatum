@@ -158,7 +158,11 @@ vec3 heaven(vec3 d, float px){
   float disc=.034;
 #endif
   float soft=px*1.5;
+#if AS_SUNSET || AS_OLD
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
+#else
+  float ball=1.-smoothstep(disc*mix(.55,.95,night)-soft,disc*mix(1.2,1.,night)+soft,near_);
+#endif
 #if !AS_OLD
   // The air round it glows, and not in rings.
   c+=glow*mix(vec3(.6,.42,.22),vec3(.12,.16,.26),night)*(disc*disc*.5)/(near_*near_+disc*disc*.6);
