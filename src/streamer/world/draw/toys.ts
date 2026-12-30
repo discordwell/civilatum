@@ -205,10 +205,11 @@ void main(){
     c=mix(c,c*vec3(1.08,.9,.62),smoothstep(.75,.2,open)*.55);
     float scuff=smoothstep(.66,.9,tuft.g)*smoothstep(.4,.75,nap.r)*fine;
     // Rubbed pale; less than nothing: tyres have been along it, and left some of themselves.
-    float black_=max(-worn,0.);
+    // Not every one of many has met as many of them.
+    float black_=max(-worn,0.)*(.45+.75*fract(sin(f1.w*12.98+2.)*437.5));
     worn=max(worn,0.);
     if(black_>.02){
-      vec4 skid=fleece(vec3(W.x*.42,W.y*3.4+.5*W.x+f1.w,W.z*.42),M);
+      vec4 skid=fleece(vec3(W.x*.42+f1.w*.31,W.y*3.4+.5*W.x+f1.w,W.z*.42+f1.w*.17),M);
       float on=smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g);
       c=mix(c,c*vec3(.2,.17,.2)+.012,.85*on);
     }

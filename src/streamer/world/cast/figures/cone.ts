@@ -9,8 +9,8 @@ const none: V3 = [0, 0, 0], BEND: V3 = [0, 0.5, 0], EYE: V3 = [0.185, 0.958, 0.2
 /** How wide it is at that height. */
 const wide = (y: number): number => 0.44 - 0.28 * (y - 0.2)
 /** A square with round corners, as large as that. */
-const slab = (r: number, corner: number): readonly (readonly [number, number])[] => [0, 1, 2, 3].flatMap((q) => [0, 1, 2, 3].map((i) => {
-  const a = (q + i / 3) * Math.PI * 0.5, k = r - corner
+const slab = (r: number, corner: number): readonly (readonly [number, number])[] => [0, 1, 2, 3].flatMap((q) => [0.14, 0.86].map((i) => {
+  const a = (q + i) * Math.PI * 0.5, k = r - corner
   return [(q === 0 || q === 3 ? k : -k) + corner * Math.cos(a), (q < 2 ? k : -k) + corner * Math.sin(a)] as const
 }))
 type Bone = 'foot' | 'top' | 'eyeR' | 'eyeL'
@@ -19,7 +19,7 @@ const skins: readonly Skin<Bone, 'orange' | 'white' | 'black'>[] = [
     stuff: 'rubber', paint: ['orange', 'white'], bone: 'foot', soft: 0.3, seam: (p) => p[2],
     // Two bands of white, glued on.
     patch: (p) => Math.min(Math.abs(p[1] - 0.655) - 0.105, Math.abs(p[1] - 1.055) - 0.085),
-    worn: (p) => { const a = Math.atan2(p[2], p[0]); return 0.7 * clamp((p[1] - 1.31) / 0.05) - 0.85 * clamp(1.25 - Math.abs(p[1] - 0.34 - 0.07 * Math.sin(a * 2)) / 0.2) * clamp(0.75 + 0.6 * Math.sin(a * 3 + 0.6)) - 0.35 * clamp(1 - Math.abs(p[1] - 0.9) / 0.3) * clamp(Math.sin(a * 2 - 1)) },
+    worn: (p) => { const a = Math.atan2(p[2], p[0]); return 0.7 * clamp((p[1] - 1.31) / 0.05) - 0.85 * clamp(1.25 - Math.abs(p[1] - 0.34 - 0.07 * Math.sin(a * 2)) / 0.2) * clamp(0.75 + 0.6 * Math.sin(a * 3 + 0.6)) * clamp(1.15 - 1.05 * Math.cos(a)) - 0.35 * clamp(1 - Math.abs(p[1] - 0.9) / 0.3) * clamp(Math.sin(a * 2 - 1)) },
     lumps: [
       { at: [0, 0.14, 0], to: [0, 0.52, 0], r: wide(0.14), thin: wide(0.52) }, { at: [0, 0.52, 0], to: [0, 1.33, 0], r: wide(0.52), thin: wide(1.33), bone: 'top' },
       { at: [0, -0.36, 0], r: [1, 0.5, 1], box: 0.01, cut: true, soft: 0.02 }, { at: [0, 1.88, 0], r: [1, 0.5, 1], box: 0.01, cut: true, soft: 0.04 },

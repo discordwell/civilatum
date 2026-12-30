@@ -53,7 +53,7 @@ export function plays(b: BandMe, s: State, far: number): void {
   if (b.beat % 4 === 0) say(s, 'plays', 1, at, 0.6, `tuba:${BASS[Math.floor(b.beat / 16) % 4]!}`)
 }
 
-export function drawBand(s: Sink, { f, me, b, tick, him, carries }: { f: Frame; me: HomeMe; b: BandMe; tick: number; him: V3; carries: boolean }): void {
+export function drawBand(s: Sink, { f, me, b, tick, him, head, carries }: { f: Frame; me: HomeMe; b: BandMe; tick: number; /** Where he is, from the middle of the table; and his head, on the island. */ him: V3; head: V3; carries: boolean }): void {
   const t = tick / 60, near = Math.hypot(him[0], him[2]) < 26, gone = b.fed ? tick - b.fed : -1, joy = clamp(1 - gone / 420) * +(gone >= 0)
   const beat = (tick % (EIGHTH * 2)) / (EIGHTH * 2)
   PLACES.forEach((p, i) => {
@@ -66,7 +66,7 @@ export function drawBand(s: Sink, { f, me, b, tick, him, carries }: { f: Frame; 
     const hop = joy ? Math.max(0, Math.sin(t * 7 + i * 0.9)) * (0.25 + joy) : carries && near ? Math.max(0, Math.sin(t * 9 + i)) * 0.5 : 0
     const sway = plays ? Math.sin((t / (EIGHTH * 4)) * 60 * Math.PI + i * 0.2) * 0.11 : 0, bob = plays ? Math.abs(Math.sin(beat * Math.PI)) * 0.1 : 0
     const g = at(within(f, { ...WORLD, o }), [0, bob, 0], look, sway)
-    const { crown } = cone(s, g, { jump: hop, roll: near && gone < 0 ? 0 : Math.sin(t * 0.7 + i) * 0.05, shout: joy ? clamp(hop) : 0, live: { now: t, seed: i, him: null, me } })
+    const { crown } = cone(s, g, { jump: hop, roll: near && gone < 0 ? 0 : Math.sin(t * 0.7 + i) * 0.05, shout: joy ? clamp(hop) : 0, live: { now: t, seed: i, him: near && gone < 0 ? head : null, me } })
     paperHat(s, sized(at(crown, [0, -0.05, 0], 0, 0, 0.12 * ((i % 3) - 1)), 0.86), HATS[i % 4]!)
     if (gone >= 0 && up > 0.9) instrument(s, at(g, [0.42, 0.62, 0], 0, 0, plays ? 0.12 * Math.sin((beat + i * 0.13) * Math.PI * 2) : -0.5), PLAYS[i]!, plays ? beat : 0)
   })

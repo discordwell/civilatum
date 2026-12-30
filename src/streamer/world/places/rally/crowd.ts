@@ -2,6 +2,7 @@ import { dice, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { cone } from '../../cast'
 import { blank } from '../../cast/figures/cone'
 import { sized } from '../../cast/paint'
+import { headAt } from '../../cast/craft/alive'
 import { clamp } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
 import type { Actor, Shot, Site, State, V3 } from '../../types'
@@ -12,8 +13,9 @@ import { SEATS, seatHigh } from './stands'
 // The crowd: ninety-six cones with eyes. Whoever is passing is their favourite.
 
 export interface Cheers {
-  /** What all of them look at. */
+  /** What all of them look at, and where he is now: their eyes are quicker. */
   look: V3
+  him: V3
   /** Where somebody passes, in metres along the road, and how much they like it: they jump as he goes by. */
   pass: readonly { s: number; big: number }[]
   /** All of them at once: 0 on their feet, 1 as high as they get; and leaning to their left or right, -1 to 1. */
@@ -41,7 +43,7 @@ export function drawCrowd(sink: Sink, seats: readonly V3[], c: Cheers, shot: Sho
     const sway = Math.sin(c.t * (1.4 + slow) + i) * 0.035 + (c.lean ?? 0) * 0.42
     const yaw = Math.atan2(o[2] - c.look[2], c.look[0] - o[0]) + (own - 0.5) * 0.12
     if (c.wet) blank(sink, sized(turned([o[0], o[1] + 1.02 + jump * 0.91, o[2]], yaw, sway, jump * 0.27 + 0.1), 0.42))
-    cone(sink, turned([o[0], o[1], o[2]], yaw), { jump, roll: jump ? c.t * 0.7 + own : (own - 0.5) * 0.12, lean: sway, live: { now: c.t, seed: i, him: null, me: SEATS } })
+    cone(sink, turned([o[0], o[1], o[2]], yaw), { jump, roll: jump ? c.t * 0.7 + own : (own - 0.5) * 0.12, lean: sway, live: { now: c.t, seed: i, him: c.him, me: SEATS } })
   }
 }
 
@@ -85,7 +87,7 @@ export const crowd = (seats: readonly V3[]): Actor<Crowd> => {
       const him = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1])
       // Whoever has been here before is greeted before he is there.
       if (me.near && Math.abs(him.side) < 12 && Math.abs(s.ride.v) > 1.5) pass.push({ s: him.s + (me.met > 1 ? 6 : 0), big: 1 })
-      drawCrowd(sink, seats, { look: me.look, pass, hop: t < 0.6 ? Math.sin((t / 0.6) * Math.PI) : 0, t: s.tick / 60 }, shot)
+      drawCrowd(sink, seats, { look: me.look, him: headAt(s), pass, hop: t < 0.6 ? Math.sin((t / 0.6) * Math.PI) : 0, t: s.tick / 60 }, shot)
     },
   }
 }

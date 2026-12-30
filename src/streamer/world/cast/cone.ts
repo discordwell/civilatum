@@ -1,5 +1,4 @@
-import type { Live } from './craft/alive'
-import { blink } from './craft/alive'
+import { bearing, blink, type Live } from './craft/alive'
 import { blank, coned } from './figures/cone'
 import { nods } from './habits'
 import { at, clamp, sized, tau, type Frame, type Sink, type View } from './paint'
@@ -22,9 +21,11 @@ export function cone(s: Sink, f: Frame, p: Cheer = {}) {
   const g = at(f, [0, jump * 0.91, 0], clamp(yaw, -1.53, 1.53), lean, jump * 0.27)
   // Rubber is always a little late: up in the air its top hangs back, and it bows to a tune only it hears.
   const nod = live ? nods(live) : 0
+  // Its eyes are with him before it has turned round; in the air they roll.
+  const [left, high] = live?.him && !following ? bearing(at(g, [0, 0.96, 0]), live.him) : [0, 0], sees = !!live?.him && !following && jump < 0.15 && Math.abs(left) < 1.6
   const top = coned(s, g, {
-    bend: [0.24 * nod - 0.22 * jump, lean * 0.7], roll: following ? 0 : roll, loose: jump * 0.05,
-    mien: { gaze: following ? [clamp(yaw - clamp(yaw, -1.53, 1.53), -1, 1), Math.sin(pitch)] : roll ? [0.8, 0] : [0, 0], open: p.shout ?? clamp(jump * 1.3), shut: live ? blink(live.now, live.seed) : 0, seed: live?.seed },
+    bend: [0.24 * nod - 0.22 * jump, lean * 0.7], roll: following || sees ? 0 : roll, loose: jump * 0.05,
+    mien: { gaze: following ? [clamp(yaw - clamp(yaw, -1.53, 1.53), -1, 1), Math.sin(pitch)] : sees ? [clamp(left / 0.7, -1, 1), clamp(high / 0.6, -1, 1)] : roll ? [0.8, 0] : [0, 0], open: p.shout ?? clamp(jump * 1.3), shut: live ? blink(live.now, live.seed) : 0, seed: live?.seed },
   })
   const crown = at(top, [0, 0.848, 0], 0, 0, -0.09 * rain)
   if (rain) blank(s, sized(crown, 0.64 * rain))

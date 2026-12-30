@@ -1,4 +1,5 @@
 import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { headAt } from '../../cast/craft/alive'
 import { puff, wheat } from '../../../roll/props/kit'
 import { brought, lately } from '../lift'
 import { say } from '../../ride/moments'
@@ -68,7 +69,7 @@ export function home(site: Site): void {
     },
     draw(b, sink, s, shot) {
       const me = homeOf(s), him = s.fall?.him.at ?? s.ride.at
-      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], carries: s.rider === 'cake' })
+      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], head: headAt(s), carries: s.rider === 'cake' })
     },
   } satisfies Actor<BandMe>)
 }
