@@ -40,6 +40,10 @@ void main(){
   C=tint.rgb;
 #ifdef LIVE
   S=stuff;
+#ifdef DARK
+  // What shines throws no shadow.
+  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+#endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];

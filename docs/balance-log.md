@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: what he carries can do something
+
+- **What**: new. In the gap of the cheese: spring (thunk jump x 1.5, 62 percent of a landing back), firework (five pushes of up to 4.2 m/s, top speed 26 m/s while it burns), balloon (60 percent of his weight in the air, 2.3 m/s down at most), pen, duck, brick
+  (as heavy as 5 hats, 15 percent faster at most, no bonk). Fourteen hats that work while they are uppermost (`hats/works/`). All of it asks the ride through `State.carry`.
+- **Why**: collecting was only a burden; a clever player stopped.
+- **Expect**: nothing for how long a run takes, no goal needs it. Three hands for twenty minutes with something new every 25 s fall as often as without (MEASURED).
+- **What happened**:
+
 ## 2026-12-30: midnight waits for a ride, and the first race is two laps
 
 - **What**: whoever has his hands on a game of his own at midnight plays it to its end, 90 s at most (`CLOCK.rideSec`, `handsOffSec` 5); no money, no viewers and no work meanwhile. The first cup of Cone Rally is two laps (`Cup.laps`, three before), the other

@@ -439,6 +439,14 @@ Nobody has to do anything on the island:
 
 - **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
+- **The hat on top works**, and the others are only high: whatever sits uppermost does what it looks like. Nobody says so; he tries a new one himself. Propeller: hold Space in the air and he sinks slowly, and goes where he leans. Goldfish bowl: he rolls along
+  the bottom of the sea. Lamp: a squeak pulls its cord, and it is night on the whole island. Traffic light: a squeak, and whatever drives stands still. Cowboy hat: every squeak brings an ox, up to five, who go exactly where he goes. Storm cloud: squeak on and
+  the road freezes behind you. Party hat: a squeak blows over what stands before you. Anvil: no wind and no duck moves him, and where he comes down things jump. Jack in the box: a landing throws him up once more. Windsock: the wind is always behind him.
+  Duck: he swims fast and upright. Goggles: the next thunks are marked on the ground. Disco ball: things hop on every thunk. Cardboard box: it takes a fall for him, once in 14 s. A click on a hat in the pause puts it on top. A fall changes the top one too, but
+  not within 100 s of finding or choosing it.
+- **The gap in the cheese is a pocket.** Six things lie about, each in three or four places. Roll at one and the gap comes round and bites it; from then on it comes round once a turn, and each is another way to balance. A spring makes the jump on the thunk half
+  as high again and bounces you off a landing. A bundle of five rockets pushes once a turn, and with the fifth goes off over you. A balloon lets you down slowly and the wind take you. A marker draws a dashed line for about a kilometre; it stays five minutes, and the
+  pause shows it on the map. A rubber duck calls ducklings, up to twelve. A toy brick goes through walls of boxes and whoever drives, and pulls to the right when you are slow. A hard fall or a long squeak has it out.
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.

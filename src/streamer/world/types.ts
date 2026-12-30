@@ -688,6 +688,9 @@ export interface Top {
   n: number
   tick: number
   at?: V3[]
+  /** He has found it just now; and he squeaks by himself, once, to see what it does. */
+  fresh?: boolean
+  tries?: boolean
 }
 
 /** Where he stands, where he was hit last, and the tick of that. */

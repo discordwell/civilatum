@@ -1,4 +1,4 @@
-import { add, hex } from '../../../deadwatch/ending/mesh'
+import { add, box as cube, hex, turned } from '../../../deadwatch/ending/mesh'
 import { puff, white } from '../../../roll/props/kit'
 import { hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
@@ -54,13 +54,15 @@ export const anvil: Work = {
   },
   draws(sink, me, s) {
     if (!me.tick || !me.at?.[0]) return
-    // Dust that runs out over the ground from where he came down, and cracks that stay a while.
+    // Clods of what he came down on fly up all round him, and cracks stay a while.
     const t = (s.tick - me.tick) / 60, [o] = me.at
-    if (t < 0.8) for (let i = 0; i < 46; i++) {
+    if (t < 1.1) for (let i = 0; i < 26; i++) {
       const r = (k: number): number => { const v = Math.sin(i * 91.7 + k * 47.3 + me.tick) * 43758.5; return v - Math.floor(v) }
-      const a = (i / 46) * 6.2832 + r(1) * 0.3, far = 0.8 + (1 - Math.exp(-t * (4 + 2 * r(2)))) * (4 + 5 * r(3)) * (0.4 + 0.6 * me.n)
-      const k = (0.2 + 0.5 * r(4)) * me.n * Math.min(1, t * 14) * Math.min(1, (0.8 - t) * 2.4) * (0.7 + t)
-      if (k > 0.02) puff(sink, { o: [o![0] + Math.cos(a) * far, o![1] + k * 0.5 + r(5) * 0.7 * t, o![2] + Math.sin(a) * far], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k * 0.75, k], dust, 7, STUFF.cloth)
+      const a = i * 2.4 + r(1), v = (2 + 5 * r(2)) * me.n, up = (4 + 7 * r(3)) * me.n
+      const y = up * t - 11 * t * t, k = (0.09 + 0.17 * r(4)) * Math.min(1, (1.1 - t) * 4)
+      if (y < -0.3) continue
+      const f = turned([o![0] + Math.cos(a) * (0.9 + v * t), o![1] + Math.max(k * 0.5, y), o![2] + Math.sin(a) * (0.9 + v * t)], r(5) * 6 + t * 9, t * 8 * r(6), t * 7)
+      cube(sink, f, [k, k * 0.7, k * 0.85], i % 3 ? earth : clod, STUFF.matt)
     }
     if (t > 4) return
     const wide = 0.13 * me.n * Math.min(1, (4 - t) * 1.5)
@@ -79,7 +81,7 @@ export const anvil: Work = {
   },
 }
 const crack = hex(0x2c2430)
-const dust = hex(0xe9dcc4)
+const earth = hex(0x6b4a35), clod = hex(0x8a6446)
 
 /** Whatever wind there is blows from behind him, and a little of it always does. */
 export const windsock: Work = {

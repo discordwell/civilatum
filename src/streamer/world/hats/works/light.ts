@@ -84,7 +84,7 @@ export const goggles: Work = {
       const near = i || r.air ? 0.45 : 1
       const beat = 0.75 + 0.25 * Math.sin(s.tick * 0.5)
       // A bar across, as long as the window is that counts, with corners round it: a sight.
-      const c: RGB = mul([0.16, 2.3, 0.5], near * beat)
+      const c: RGB = mul([0.04, 1.25, 0.2], near * beat)
       const [l, wide] = [r.air ? 1.5 : 0.85, 1.5]
       const q = (a: number, b: number): V3 => add(add(p, ahead, a), right, b)
       if (!i && !r.air) sink.quad(q(-l * 0.4, -wide * 0.7), q(l * 0.4, -wide * 0.7), q(l * 0.4, wide * 0.7), q(-l * 0.4, wide * 0.7), [0, 1, 0], mul(c, 0.8), STUFF.glow)
@@ -118,10 +118,10 @@ export const disco: Work = {
   },
   draws(sink, me, s) {
     const beat = Math.max(0, 1 - (s.tick - me.tick) / 14)
-    me.at?.forEach((p, i) => blot(sink, p, 0.62 + 0.2 * Math.sin(i * 3) + 0.35 * beat, mul(TINTS[i % TINTS.length]!, 0.75 + 0.9 * beat)))
+    me.at?.forEach((p, i) => blot(sink, p, 0.62 + 0.2 * Math.sin(i * 3) + 0.35 * beat, mul(TINTS[i % TINTS.length]!, 0.8 + 0.5 * beat)))
   },
 }
-const TINTS: readonly RGB[] = [[3, 0.5, 1.6], [0.5, 1.6, 3.2], [3, 2.2, 0.4], [0.6, 2.8, 1], [2, 0.8, 3.2]]
+const TINTS: readonly RGB[] = [[1.1, 0.03, 0.3], [0.03, 0.3, 1.3], [1.15, 0.5, 0.01], [0.03, 0.85, 0.16], [0.5, 0.05, 1.25]]
 function blot(s: Sink, o: V3, r: number, c: RGB, n = 12): void {
   const p = (i: number): V3 => [o[0] + Math.cos((i / n) * 6.2832) * r, o[1], o[2] + Math.sin((i / n) * 6.2832) * r]
   for (let i = 0; i < n; i++) s.quad(o, p(i + 1), p(i), o, [0, 1, 0], c, STUFF.glow)

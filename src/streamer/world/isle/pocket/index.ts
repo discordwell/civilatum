@@ -3,7 +3,7 @@ import type { Shot, Sink, State, World } from '../../types'
 import { drawPocket } from './draw'
 import { plain, stepPocket } from './rules'
 
-export { gift } from './home'
+export { gift, gifts } from './home'
 export { drawStuck, roundAt } from './draw'
 export { giftsOf, out, stick } from './rules'
 

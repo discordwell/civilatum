@@ -1,4 +1,4 @@
-import { add, hex, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, hex, tube, type V3 } from '../../../deadwatch/ending/mesh'
 import { call } from '../../isle/pocket/flock'
 import { giftsOf } from '../../isle/pocket/rules'
 import { blow } from '../../isle/pocket/hop'
@@ -56,8 +56,10 @@ export const cowboy: Work = {
 const COLD = { after: 14, every: 1, wide: 1.75, stays: 20 * 60, grip: 0.04 }
 export const storm: Work = {
   id: 'storm',
+  // Not at once: as long as he squeaks (`rides`).
+  squeaks() {},
   rides(me, s, w, r) {
-    me.n = s.input.squeak && !s.fall ? me.n + 1 : 0
+    me.n = (s.input.squeak || me.tries) && !s.fall ? me.n + 1 : 0
     const on = me.n > COLD.after && !r.air && !r.wet
     eases(me, on, 0.3, 0.06)
     if (me.n === COLD.after + 1) say(s, 'freeze', 3, r.at)
@@ -140,10 +142,11 @@ export const party: Work = {
     confetti(sink, add(add(s.ride.at, ahead, 2 + 5 * Math.min(1, u * 3)), [0, 1.8, 0]), u, me.tick, 40)
     const out = Math.min(1, u * 12) * clamp((0.55 - u) * 6)
     if (out <= 0) return
-    const side: V3 = [ahead[2], 0, -ahead[0]], o = add(add(s.ride.at, ahead, 0.62), [0, 2.62, 0])
-    const n = 9
-    const p = (i: number): V3 => add(add(o, ahead, (i / n) * 3.2 * out), [0, 1, 0], 0.1 * Math.sin(i * 1.2 + s.tick * 0.9))
-    for (let i = 0; i < n; i++) for (const k of [1, -1]) sink.quad(add(p(i), side, -0.13), add(p(i + 1), side, -0.13), add(p(i + 1), side, 0.13), add(p(i), side, 0.13), [0, k, 0], i % 2 ? hex(0xff5a86) : hex(0xffd447), STUFF.paper)
+    const o = add(add(s.ride.at, ahead, 0.62), [0, 2.62, 0]), n = 12
+    const p = (i: number): V3 => add(add(o, ahead, (i / n) * 3.4 * out), [0, 1, 0], 0.12 * Math.sin(i * 0.9 + s.tick * 0.9))
+    const rings = along(Array.from({ length: n + 1 }, (_, i) => p(i)), () => 0.12, [0, 1, 0])
+    rings.forEach((r, i) => { r.c = i % 2 ? hex(0xff3f74) : hex(0xffc51f) })
+    tube(sink, rings, { c: hex(0xffc51f), segs: 8 })
   },
 }
 

@@ -24,6 +24,8 @@ const SQUEAKS = 48, HARD = 0.95
 const LIES = 40 * 60, BACK = 25 * 60, SHY = 75
 
 export const GONE = 1e9
+/** The roll of tape before the climb (places/heap/gate.ts): his hats stay on it, and what sticks in his cheese falls out before it. */
+const GATE = 'heap.gate'
 export const giftsOf = (s: State): Gifts => (s.gifts ??= { in: null, shoved: null, out: [], away: {} })
 export const plain = (): Carry => ({ tug: 0, heavy: 0, light: 1, falls: 60, wind: 1, thunk: 1, fast: 1, through: false, deep: false, says: null, firm: false, swims: 0, tail: false, saves: false })
 
@@ -75,7 +77,7 @@ export function stepPocket(w: World, s: State, c: Carry): void {
   // A hard fall, and a squeak that goes on and on.
   const fell = s.fall && s.fall.tick === s.tick && (s.fall.kind !== 'tip' || (lastSaid(s, 'fall')?.power ?? 0) > HARD)
   const cries = (g.squeaks = s.input.squeak && !s.fall && s.top?.id !== 'storm' ? (g.squeaks ?? 0) + 1 : 0) > SQUEAKS
-  if (fell || cries || r.whole || s.held === 'gate') {
+  if (fell || cries || r.whole || s.held === GATE) {
     g.squeaks = 0
     return out(s, w, r)
   }

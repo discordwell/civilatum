@@ -22,6 +22,11 @@ export const boxHat = hat('box', 0.98, 0.58, s => {
     }
     box(s, pos(0.253 * k, 0.125, 0.658 * k), [0.16, 0.015, 0.004], oak)
   }
+}, (s, _t, { works = 0 }) => {
+  // It has taken a fall for him: a plaster on every side, until it is as good as new.
+  if (works < 0.1) return
+  for (const [yaw, r] of [[0, 0.665], [tau / 2, 0.665], [tau / 4, 0.553], [-tau / 4, 0.553]] as const) for (const k of sides)
+    box(s, turned([Math.sin(yaw) * r, 0.6, Math.cos(yaw) * r], yaw, 0, k * 0.78), [0.27, 0.07, 0.012], white)
 })
 
 export const golden = hat('cone', 1.38 * 0.87, 1, s => {

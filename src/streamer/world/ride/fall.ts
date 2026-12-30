@@ -65,7 +65,7 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
   if (s.carry?.saves && !s.carry.saved && (kind === 'tip' || kind === 'bonk')) {
     // The box has it: he is upright again, a little way up.
     s.carry.saved = true
-    Object.assign(r, { lean: 0, leanV: 0, v: kind === 'bonk' ? -r.v * 0.35 : r.v * 0.8, side: 0, vy: 5, air: 14, help: 40, trouble: 0, danger: 0, crouch: 0, wait: null })
+    Object.assign(r, { lean: r.lean * 0.85, leanV: r.lean * -5, v: kind === 'bonk' ? -r.v * 0.35 : r.v * 0.8, side: 0, vy: 6, air: 14, help: 50, trouble: 0, danger: 0, crouch: 0, wait: null })
     return
   }
   const f = wheelFrame(s, r)

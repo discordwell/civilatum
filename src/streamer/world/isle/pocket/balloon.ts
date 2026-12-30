@@ -1,14 +1,16 @@
 import { add, along, atIn, hex, mix3, sub, tube, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, lathe, puff, white } from '../../../roll/props/kit'
 import { windAt } from '../../ride/air'
-import { wheelFrame } from '../../ride/turns'
+import { say } from '../../ride/moments'
+import { leaning, toQuat, wheelFrame } from '../../ride/turns'
 import { DT, clamp } from '../../ride/tuning'
-import type { Gifts, Sink, State, V3 as P, Wheel, World } from '../../types'
+import type { Gifts, Sink, State, Strewn, V3 as P, Wheel, World } from '../../types'
 import { gapIn, ways, type Kind } from './kind'
 
 // A balloon on a string. The peg it is tied to sticks across the gap, looks out on both sides and goes round like a crank. He comes down slowly, and
 // the wind, which nobody else notices, takes him along.
 
+const WHIZZ = 170
 const LONG = 4.7, LIFT = 26, DRAG = 0.7
 /** The wind that goes over the island all day, the way the grass bends (draw/tufts.ts), in metres a second. */
 const BREEZE: V3 = [3.4, 0, 2.6]
@@ -53,7 +55,7 @@ export const balloon: Kind = {
     floats(b, end(s, r), add(wind, BREEZE))
     const { ahead, right } = ways(r)
     const off = sub(b.at, r.at)
-    const [aside, along1] = [off[0] * right[0] + off[2] * right[2], off[0] * ahead[0] + off[2] * ahead[2]]
+    const aside = off[0] * right[0] + off[2] * right[2]
     c.light = 0.6
     c.falls = 2.3
     c.wind = 2.5
@@ -64,12 +66,30 @@ export const balloon: Kind = {
     // Over the ground he goes where the wind goes.
     const [x, z] = [BREEZE[0] * right[0] + BREEZE[2] * right[2], BREEZE[0] * ahead[0] + BREEZE[2] * ahead[2]]
     r.side += (x - r.side) * 0.5 * DT
-    r.v += (Math.max(Math.abs(r.v) * 0.75, 0) * Math.sign(r.v || 1) + z - r.v) * 0.25 * DT + along1 * 0
+    r.v += z * 0.3 * DT
   },
   goes(_g, s) {
     s.gifts!.float = null
+    say(s, 'whizz', 2, s.ride.at)
+  },
+  // The knot is open: it flies round and round, and up and down, smaller and smaller, and then there is nothing left of it.
+  lasts: WHIZZ + 90,
+  away(o, s, w) {
+    const t = s.tick - o.tick
+    if (t > WHIZZ) {
+      o.v = [o.v[0] * 0.96, Math.max(-6, o.v[1] - 9 * DT), o.v[2] * 0.96]
+      const y = w.solid.under(o.at[0], o.at[1] + 1, o.at[2])?.y ?? -99
+      o.at = [o.at[0] + o.v[0] * DT, Math.max(y + 0.1, o.at[1] + o.v[1] * DT), o.at[2] + o.v[2] * DT]
+      return true
+    }
+    const u = t / WHIZZ, a = t * 0.19 + 3 * Math.sin(t * 0.043), fast = 13 * (1 - 0.55 * u)
+    o.v = [Math.cos(a) * fast, 3.2 * Math.sin(t * 0.13 + 1) + 1.6, Math.sin(a) * fast]
+    o.at = add(o.at, o.v, DT)
+    o.q = toQuat(leaning(-a, 0.6 * Math.sin(t * 0.3)))
+    return true
   },
   draw(sink, f, m) {
+    if (!m.stuck && 'at' in m.g) return limp(sink, m.g as Strewn, m.s.tick)
     peg(sink, f)
     const b = m.s.gifts?.float
     if (m.stuck && b) string(sink, atIn(f, TIED), b.at, m.t, b.v)
@@ -81,6 +101,21 @@ export const balloon: Kind = {
     const top: V3 = add(f.o, [0.55 * Math.sin(m.t * 1.3) * sway + 0.7, LONG * 0.94 + 0.2 * Math.abs(Math.sin(m.t * 2.2)) * m.glad, 0.5 * Math.cos(m.t * 1.1) * sway + 0.5])
     string(sink, atIn(g, TIED), top, m.t, [0.6 * Math.cos(m.t * 1.3), 0, 0])
   },
+}
+
+/** What is left of it, its end first; and its air behind it. */
+function limp(s: Sink, o: Strewn, tick: number): void {
+  const t = tick - o.tick, u = Math.min(1, t / WHIZZ), k = 0.9 * (1 - u) + 0.16
+  const x = unit(o.v), z = unit([-x[2], 0, x[0] || 0.01]), y: V3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
+  const f: Frame = { o: o.at, x, y, z }
+  const wag = 0.1 * Math.sin(tick * 1.7)
+  if (u < 1) puff(s, at(f, [0.2 * k, 0, 0]), [1.25 * k, 0.8 * k, 0.8 * k], skin, 18, 1)
+  else puff(s, at(f, [0, 0, 0]), [0.42, 0.05, 0.26], skin, 10, 1)
+  lathe(s, at(f, [-1.05 * k, 0, 0], 0, 0, -Math.PI / 2 + wag * 4), [[-0.2 * k - 0.05, 0.1 + 0.08 * k], [0, 0.05], [0.45 * k, 0.42 * k]], skin, 12, 1, 'none')
+  if (u < 1) for (let i = 0; i < 6; i++) {
+    const d = 1.4 * k + ((tick * 0.21 + i * 0.37) % 1) * 1.3
+    puff(s, at(f, [-d, 0.14 * Math.sin(i * 5 + tick), 0.14 * Math.cos(i * 7 + tick)]), [0.14, 0.012, 0.012], white, 4, 3)
+  }
 }
 
 /** A clothes line's peg would be too thin: a bit of a broom, with the string wound round it. */
