@@ -35,10 +35,11 @@ function burst(s: Sink, seed: number, t: number, thin: boolean, eye: V3): void {
     const c = PAPER[Math.floor(d(4) * PAPER.length)]!
     if (i < LONG_ONES) {
       // A streamer: a strip that is still unrolling behind its head.
-      const n = thin ? 7 : 14
+      const n = thin ? 8 : 20
       for (let k = 0; k < n; k++) {
-        const at = (q: number): V3 => { const u = Math.max(0, t - q * 0.035), p = flies(from, v, u), w = q * 0.55 + t * 5; return [p[0] + Math.cos(w) * 0.3 * Math.min(1, t), p[1] + Math.sin(w * 1.3) * 0.22, p[2] + Math.sin(w) * 0.3 * Math.min(1, t)] }
-        const [p, q] = [at(k * (14 / n)), at((k + 1) * (14 / n))], h = 0.075 * left
+        const at = (q: number): V3 => { const u = Math.max(0, t - q * 0.026), p = flies(from, v, u), w = q * 0.42 + t * 5; return [p[0] + Math.cos(w) * 0.3 * Math.min(1, t), p[1] + Math.sin(w * 1.3) * 0.22, p[2] + Math.sin(w) * 0.3 * Math.min(1, t)] }
+        const [p, q] = [at(k * (20 / n)), at((k + 1) * (20 / n))], h = 0.065 * left * rise(6, 11, Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]))
+        if (h < 0.01) continue
         s.quad([p[0], p[1] - h, p[2]], [q[0], q[1] - h, q[2]], [q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], unit([p[2] - q[2] || 0.01, 0.2, q[0] - p[0]]), c, STUFF.cloth)
       }
       continue
