@@ -139,10 +139,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     if (hero > 0) {
       begin(set.live)
+      if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
       was('what moves')
     }
-    // What goes thin before him is there in some of a pixel's samples and not in others.
+    // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     standing('what stands', k, set, view.vp, view.at, 1, true, dress)
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)

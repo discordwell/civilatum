@@ -145,7 +145,7 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
   studs: [0.6, 44, 0.15, 0.1], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
-const feel = [...Array(37).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
+const feel = [...Array(42).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
@@ -160,12 +160,14 @@ uniform float coat;
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
-const vec4 FEEL[37]=vec4[37](${feel.join()});
+const vec4 FEEL[42]=vec4[42](${feel.join()});
 ${COMMON}
 ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  bool pane=K==PANE;
+  if(pane) K=SCREEN;
   // It keeps its colour in a plan (kept.ts).
   bool kept=K>49.5;
   if(kept) K-=50.;
@@ -195,7 +197,7 @@ void main(){
 #endif
   }
 #endif
-  float ahead=storm||kept?99.:finished(P,D);
+  float ahead=storm||kept||K==SCREEN?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -223,7 +225,7 @@ void main(){
 #endif
   vec2 q=flatten(q3,m3);
   bool raw=ahead<0.;
-  bool drawn=!raw && K>19.5 && K!=GLOW;
+  bool drawn=!raw && K>19.5 && K!=GLOW && K!=SCREEN;
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
   float outer=0.;
@@ -381,6 +383,13 @@ void main(){
 #endif
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
+  if(K==SCREEN){
+    lit=c/film.x*1.08;
+    // Glass: at its upper edge the sky lies in it.
+#if !AS_OLD
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+#endif
+  }
   lit=running(lit,ahead);
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
@@ -399,7 +408,7 @@ void main(){
   if(pale>0.) lit=mix(mix(lit,vec3(bright(lit)),.35),airAt(vec3(way.x,.08,way.z)),.34);
   float reach=W<0.?far:mix(far,W,.8);
   vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
-  lit=K==GLOW?mix(lit,air,.25):air;
+  lit=K==GLOW?mix(lit,air,.25):K==SCREEN?mix(lit,air,.16):air;
 #if AS_OLD
   cover=0.;
 #endif

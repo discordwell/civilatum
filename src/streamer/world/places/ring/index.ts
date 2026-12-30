@@ -4,6 +4,7 @@ import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
 import { sky } from '../../isle/sky'
+import { story } from '../../isle/story'
 import type { Place } from '../../types'
 import { bell } from './bell'
 import { cakes } from './cake'
@@ -26,6 +27,7 @@ export const ring: Place = {
   Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
+    site.actor(story)
     gates(site)
     yield
     song(site)

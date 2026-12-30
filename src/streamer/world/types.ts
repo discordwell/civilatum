@@ -34,6 +34,9 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
+  /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
+   * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
+  screen: 40, pane: 41,
 } as const
 
 /** The light and the air of a place. */

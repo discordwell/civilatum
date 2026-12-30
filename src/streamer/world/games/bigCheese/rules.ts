@@ -3,6 +3,7 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
+import { tells } from '../../isle/story'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
@@ -104,6 +105,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   const { brought: there = [], part, way = 0 } = mine ? last : {}
   const { seen = [] } = last
   if (beta) shut(s)
+  else tells(s)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
   // Back to where he was in the climb.

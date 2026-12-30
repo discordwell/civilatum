@@ -1,0 +1,104 @@
+import { clamp } from '../../../deadwatch/ending/mesh'
+
+// What the arrow does with the window, by the clock: where it is, whether it looks at him, when it presses; when a window opens and when it folds. A script is a list and nothing
+// moves by itself: whoever draws asks where everything is at `t` seconds, and whoever makes the rules says what is to be heard.
+
+/** Where it goes: from where it was at work, onto the mountain, beside the words, under his name, onto a button, beside the window, to the end of the last line. */
+export type Where = 'home' | 'heap' | 'words' | 'name' | 'OK' | 'x' | 'aside' | 'end'
+export interface Key {
+  t: number
+  at: Where
+  /** It turns to him, 0 or 1, and how many seconds that takes: slowly. */
+  looks?: 0 | 1
+  turns?: number
+  /** Seconds it takes to get there. */
+  long?: number
+  /** It presses, that many seconds after `t`. */
+  press?: number
+  /** Which of the windows it is at, the one that opened last if it says nothing. */
+  pane?: number
+}
+/** A window: from when to when, and how far beside the first one it stands, in parts of its height. */
+export interface Pane { opens: number; shuts: number; du?: number; dv?: number; /** By which of its buttons. */ by?: 'OK' | 'x' }
+export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number }
+
+export type How = 'first' | 'twice' | 'waits' | 'cross' | 'three' | 'end'
+export const OPENS = 0.24, FOLDS = 0.3
+
+/** It reads as whoever is asked by a machine: up to the word it does not understand. Then it turns round. */
+const first: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.5, press: 0.72 }, { t: 1.05, at: 'words', long: 0.32 }, { t: 2.35, at: 'name', long: 0.4 },
+    { t: 3.1, at: 'name', looks: 1, turns: 1.15 }, { t: 6.15, at: 'name', looks: 0, turns: 0.45 }, { t: 6.7, at: 'OK', long: 0.3, press: 0.45 }, { t: 7.75, at: 'home', long: 0.5 },
+  ],
+  panes: [{ opens: 0.8, shuts: 7.3, by: 'OK' }], long: 8.4,
+}
+/** It presses OK. The window is there again. */
+const twice: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 2.3, at: 'OK', long: 0.3, press: 0.4 },
+    { t: 4.1, at: 'OK', looks: 1, turns: 0.7 }, { t: 5.9, at: 'OK', looks: 0, turns: 0.3, press: 0.45 }, { t: 6.85, at: 'home', long: 0.45 },
+  ],
+  panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 6.45, by: 'OK' }], long: 7.4,
+}
+/** It is on the button, and does not press it. It goes, and leaves the window standing. */
+const waits: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 1.9, at: 'OK', long: 0.3 },
+    { t: 2.7, at: 'OK', looks: 1, turns: 0.9 }, { t: 6.3, at: 'home', long: 0.5 },
+  ],
+  panes: [{ opens: 0.68, shuts: 8.4 }], long: 8.9,
+}
+/** It knows what is written there. */
+const cross: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.4, press: 0.5 }, { t: 0.8, at: 'x', long: 0.22 }, { t: 2.1, at: 'x', long: 0.1, press: 0.12 },
+    { t: 2.75, at: 'x', looks: 1, turns: 0.35 }, { t: 4.6, at: 'home', long: 0.4 },
+  ],
+  panes: [{ opens: 0.58, shuts: 2.36, by: 'x' }], long: 5.2,
+}
+/** Three clicks, three windows. Then it has to shut each of them. */
+const three: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.4, press: 0.5 }, { t: 0.72, at: 'heap', long: 0.05, press: 0.12 }, { t: 1.02, at: 'heap', long: 0.05, press: 0.12 },
+    { t: 1.6, at: 'words', long: 0.3 }, { t: 2.9, at: 'words', looks: 1, turns: 0.6 }, { t: 4.7, at: 'OK', looks: 0, turns: 0.3, long: 0.25, press: 0.4, pane: 2 },
+    { t: 5.35, at: 'OK', long: 0.16, press: 0.22, pane: 1 }, { t: 5.8, at: 'OK', long: 0.16, press: 0.22, pane: 0 }, { t: 6.5, at: 'home', long: 0.45 },
+  ],
+  panes: [{ opens: 0.56, shuts: 6.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: 0.14, dv: -0.13, by: 'OK' }, { opens: 1.2, shuts: 5.2, du: 0.28, dv: -0.26, by: 'OK' }], long: 7.1,
+}
+/** The line goes on where the window ends. It goes along with it, as far as that is. */
+const end: Script = {
+  keys: [
+    { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 2, at: 'end', long: 1.9 },
+    { t: 4.6, at: 'end', looks: 1, turns: 1.1 }, { t: 7.4, at: 'home', long: 0.5 },
+  ],
+  panes: [{ opens: 0.68, shuts: 9.3 }], long: 9.9,
+}
+export const SCRIPTS: Readonly<Record<How, Script>> = { first, twice, waits, cross, three, end }
+
+const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
+/** As a hand moves it: off it shoots, and is there. */
+const dart = (u: number): number => 1 - (1 - clamp(u)) ** 3
+
+/** Where it is at `t`: on its way from one place to the next, how far it has turned to him, and how hard it presses just now. */
+export function handAt({ keys }: Script, t: number): { from: Key | null; to: Key; u: number; looks: number; press: number } {
+  let i = 0
+  while (i + 1 < keys.length && keys[i + 1]!.t <= t) i++
+  const to = keys[i]!, from = keys[i - 1] ?? null
+  // Slowly along a line, and in a moment from one thing to the next.
+  const long = to.long ?? 0.3, u = from && from.at === to.at && from.pane === to.pane ? 1 : long > 1 ? ease((t - to.t) / long) : dart((t - to.t) / long)
+  const [was, is] = [from?.looks ?? 0, to.looks ?? 0]
+  let press = 0
+  for (const k of keys) if (k.press !== undefined && t >= k.t + k.press) press = Math.max(press, Math.exp(-(t - k.t - k.press) * 9))
+  return { from, to, u, looks: was + (is - was) * ease((t - to.t) / (to.turns ?? 0.4)), press }
+}
+/** How far a window is open at `t`, 0 to 1 and a little over it as it springs up; and whether its button is down. */
+export function paneAt({ opens, shuts, by }: Pane, t: number): { open: number; pressed: string | null } {
+  const u = clamp((t - opens) / OPENS), k = clamp((t - shuts) / FOLDS)
+  return { open: t < opens ? 0 : (u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1) * (1 - k * k), pressed: by && t > shuts - 0.13 ? by : null }
+}
+/** What is to be heard, and when. */
+export const cues = ({ keys, panes }: Script): [t: number, kind: string][] => [
+  ...keys.flatMap((k): [number, string][] => (k.press === undefined ? [] : [[k.t + k.press, 'tk']])),
+  ...panes.map((p): [number, string] => [p.opens, 'window']), ...panes.map((p): [number, string] => [p.shuts, 'window-shut']),
+]
