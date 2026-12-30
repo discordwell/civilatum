@@ -64,7 +64,8 @@ const tree = (s: Sink): void => {
   }), () => 0.045, up), { c: COPPER, segs: 4, caps: false, stuff: metal })
 }
 const prop: Prop = {
-  id: 'ring.bonsai tree', plain: 42, seen: 420, floor: 'wood', draw: tree, far: tree,
+  // Not "tree": where one of those has its crown the eye makes way (ride/crowns.ts), and this one's would begin in its pot.
+  id: 'ring.bonsai', plain: 42, seen: 420, floor: 'wood', draw: tree, far: tree,
   solid(s) {
     const row = (y: number, k: number) => ({ o: [0, y, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 3.7 * k, rz: 2.6 * k })
     tube(s, [row(0, 1), row(1.62, 1)], { c: GLAZE, segs: 10, square: 4 })

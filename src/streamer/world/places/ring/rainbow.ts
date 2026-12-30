@@ -48,7 +48,7 @@ function middle(land: (x: number, z: number) => number): { at: V3[]; bank: numbe
   return { at, bank }
 }
 
-interface RainbowMe { /** The tick at which each piece fell, 0: it is there. */ fell: number[]; /** The step he played last, and what he plays: which stripe, and when. */ step: number; stripe: number; hit: number; /** Notes in the air. */ up: { at: V3; stripe: number; tick: number }[] }
+interface RainbowMe { tick: number; /** The tick at which each piece fell, 0: it is there. */ fell: number[]; /** The step he played last, and what he plays: which stripe, and when. */ step: number; stripe: number; hit: number; /** Notes in the air. */ up: { at: V3; stripe: number; tick: number }[] }
 /** Ticks until a piece that has fallen grows again, and how long that takes. */
 const GROWS = 300, GROWN = 26
 /** Five notes to an octave: whatever he plays is a tune. */
@@ -92,13 +92,12 @@ export function rainbow(site: Site): void {
   const top = frames[n >> 1]!.o, data = new Float32Array(n * 12)
   /** How much of piece `i` is there, 0 to 1. */
   const there = (m: RainbowMe, i: number, tick: number): number => (m.fell[i] ? smooth((tick - m.fell[i]! - GROWS) / GROWN) : 1)
-  let now = 0
 
   const me: Actor<RainbowMe> = {
     id: RAINBOW, at: top, wakes: 300, seen: 420, sudden: true,
-    begin: () => ({ fell: Array.from({ length: n }, () => 0), step: -1, stripe: 3, hit: -1e6, up: [] }),
+    begin: () => ({ tick: 0, fell: Array.from({ length: n }, () => 0), step: -1, stripe: 3, hit: -1e6, up: [] }),
     step(m, s, w) {
-      now = s.tick
+      m.tick = s.tick
       if (m.up.length) m.up = m.up.filter((u) => s.tick - u.tick < 60)
       for (let i = 0; i < n; i++) if (m.fell[i] && s.tick - m.fell[i]! > GROWS + GROWN) m.fell[i] = 0
       const on = s.rail
@@ -131,7 +130,7 @@ export function rainbow(site: Site): void {
     copies(m) {
       let k = 0
       for (let i = 0; i < n; i++) {
-        const u = there(m, i, now)
+        const u = there(m, i, m.tick)
         if (u <= 0.01) continue
         const f = frames[i]!, d = k++ * 12
         data.set(f.o, d)
