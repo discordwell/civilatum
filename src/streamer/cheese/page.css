@@ -74,7 +74,7 @@
 .cheese-buttons button:active { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
 /* "clip that?" is as wide as its words. */
 .cheese-buttons .film-ribbon { width: auto; height: auto; opacity: 1 }
-.cheese-buttons > button:not(.film-ribbon) svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+.cheese-buttons > button:not(.film-ribbon, .cheese-squeak) svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
 .cheese-buttons path { fill: none }
 /* Beside the thumb that jumps, where it does not lie on it. */
 .cheese-buttons .cheese-squeak { position: fixed; right: calc(max(14px, var(--r)) + 2px); bottom: calc(max(12px, var(--b)) + 2px); width: 60px; height: 60px; background: none; border: 0; box-shadow: none }
