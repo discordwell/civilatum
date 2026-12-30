@@ -1,3 +1,4 @@
+import { eyeUnder, sunk } from '../hats/works/sea'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
 import { justThere } from './lift'
@@ -10,8 +11,8 @@ import type { Room } from './trashkeys'
 function wider(w: World, s: State, eye: Eye, card: number): Eye {
   const him = s.ride.at
   const [x, z] = [eye.at[0] - him[0], eye.at[2] - him[2]]
-  const back = (u: number): V3 => [him[0] + x * (1 + 0.45 * u), eye.at[1] + 3.2 * u, him[2] + z * (1 + 0.45 * u)]
-  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.2 * card }
+  const back = (u: number): V3 => [him[0] + x * (1 + 0.32 * u), eye.at[1] + 2.4 * u, him[2] + z * (1 + 0.32 * u)]
+  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.12 * card }
 }
 
 /** The same way, but so far from what it looks at. */
@@ -85,6 +86,16 @@ export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   const held = machineEye(w, s) ?? skyEye(w, s) ?? thereEye(w, s, own)
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
+  // Down on the ground of the sea it is down there with him, and he looms before the light from above.
+  const deep = sunk(s)
+  if (deep > 1.8) {
+    const under = s.ride.at[1] + deep - 0.9, u = Math.min(1, (deep - 1.8) / 1.4)
+    const y = Math.min(own.at[1], Math.max(s.ride.at[1] + 1, under))
+    const high = own.at[1] + (y - own.at[1]) * u
+    eyeUnder.set(s, high < s.ride.at[1] + deep - 0.1)
+    return { ...own, at: [own.at[0], high, own.at[2]], aim: [own.aim[0], own.aim[1] + (s.ride.at[1] + 2.4 - own.aim[1]) * u * 0.7, own.aim[2]] }
+  }
+  if (deep) eyeUnder.set(s, false)
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
   return s.ride.at[1] > 1200 ? apart(own, 12.5) : null
 }

@@ -7,7 +7,7 @@ import { sound } from './sounds'
 
 type Says = (n: number) => Heard[]
 const one = (id: string, gain: number, rate = 1, after = 0): Heard[] => [{ w: sound(id)!, kind: 'knock', gain, rate, after }]
-const cuckoo = (m: number, after: number): Heard => { const n = note('pipe', m); return { w: n.w, kind: 'knock', gain: 0.8, rate: n.rate, after } }
+const cuckoo = (m: number, after: number): Heard => { const n = note('pipes', m); return { w: n.w, kind: 'knock', gain: 0.8, rate: n.rate, after } }
 /** By hat, and by what happens: `n` counts the turns of the wheel. */
 const HATS: Record<string, Partial<Record<string, Says>>> = {
   // On every eighth turn, a third down, and on the beat.

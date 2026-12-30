@@ -20,6 +20,9 @@ for (let s = 0; s < LAP; s += 4) {
 /** A shoulder west of the giant cone, from which one gets up on it; and the low bank between the pond and the lower road. */
 SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [257, 121, 4.8], [256.5, 115, 4.4], [254.5, 111, 4.1])
 
+/** All of them in one row: each point of the land asks every one. */
+const FLAT = Float64Array.from(SPOTS.flat())
+
 /** The lower road where it goes through under the upper one: from the bend E straight to I1. */
 const [E, I] = [trackAt(UNDER.from).at, trackAt(UNDER.to).at]
 const long = Math.hypot(I[0] - E[0], I[2] - E[2])
@@ -40,10 +43,10 @@ export function land(x: number, z: number, island: number): number {
   const ring = rise(181, 194, Math.hypot(x, z))
   if (!ring) return island
   let [sum, all] = [5 * 6e-6, 6e-6]
-  for (const [px, pz, y] of SPOTS) {
-    const d = (x - px) ** 2 + (z - pz) ** 2 + 6
+  for (let i = 0; i < FLAT.length; i += 3) {
+    const dx = x - FLAT[i]!, dz = z - FLAT[i + 1]!, d = dx * dx + dz * dz + 6
     const w = 1 / (d * d)
-    sum += y * w
+    sum += FLAT[i + 2]! * w
     all += w
   }
   let y = sum / all

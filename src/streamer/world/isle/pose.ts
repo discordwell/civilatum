@@ -1,3 +1,5 @@
+import type { V3 } from '../types'
+
 /** What a passenger is at. */
 export type Does =
   /** at his stop; in the air on the way up; on top of the hats; thrown off; sitting where he fell; running after the cheese */
@@ -31,6 +33,13 @@ export interface LiftPose {
   /** How often he has fallen on this ride, and whatever his own `step` keeps in `me.own`. */
   falls: number
   own?: unknown
+  /** It is night, and he sleeps where he stands: 0 to 1. */
+  asleep?: number
+  /** His head whom he is waiting for or runs after, as a point in this one's own frame; and something that is his alone from picture to picture (cast/craft/alive.ts). */
+  him?: V3 | null
+  me?: object
+  /** Which of all of his kind he is. */
+  seed?: number
   /** Metres to the eye. Farther than 45 he may be drawn plain. */
   far: number
 }

@@ -1,3 +1,4 @@
+import { lives } from '../../cast/craft/alive'
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
@@ -87,7 +88,7 @@ const framesAt = (w: World, d: number): Frame[] => {
 }
 
 const actor: Actor<TrainMe> = {
-  id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330,
+  id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330, traffic: true,
   begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, halts: 0, passes: 0, stays: -1, f: [], along: false }),
   step(me, s, w) {
     // The ox stops for whoever stands before him. Not for long.
@@ -169,7 +170,7 @@ const actor: Actor<TrainMe> = {
       if (!i) {
         const still = me.v < 1
         return ox(sink, f, { coat: 4, step: me.d * 2.6, stride: clamp(me.v / SPEED), look: still ? Math.sin(t * 1.2) * 0.2 : Math.sin(t * 0.5) * 0.25, nod: still ? 0.25 : -0.05, lids: 0.45,
-          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 36)
+          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3, straw: true, live: lives(s, me, 24) })
       }
       const plain = e > 95
       wagon(sink, f, me.sag[i - 1]! * 0.8, plain, me.d / 1.2)

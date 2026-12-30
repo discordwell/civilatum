@@ -12,12 +12,15 @@ import react from '@vitejs/plugin-react'
  * Civilatum is index.html with public/civilatum/, released at discordwell.com/civilatum/; Streamer Mode is
  * streamer.html with public/streamer/, released at discordwell.com/streamer/. A build starts from its game's page
  * alone, so the other game's code is never in it, and nothing in a built page reads ?game=.
+ * The last game one makes in Streamer Mode has a page too, for whoever comes by a link: Big Cheese is cheese.html with
+ * public/cheese/, released at discordwell.com/streamer/cheese/. It is src/streamer/cheese/ round the same world.
  *   pnpm build:streamer    Streamer Mode
+ *   pnpm build:cheese      Big Cheese
  *   pnpm build:civilatum   Civilatum
  *   pnpm build             Civilatum too: scripts/deploy.sh on main runs it
- * The dev server holds both: ?game=streamer serves Streamer Mode's page, and any other address Civilatum's.
+ * The dev server holds all: ?game=streamer and ?game=cheese serve those pages, and any other address Civilatum's.
  */
-const PAGES = { civilatum: 'index.html', streamer: 'streamer.html' } as const
+const PAGES = { civilatum: 'index.html', streamer: 'streamer.html', cheese: 'cheese.html' } as const
 type Game = keyof typeof PAGES
 
 function builtGame(): Game {
@@ -42,8 +45,9 @@ function onePage(game: Game | null): Plugin {
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
         const url = new URL(req.url ?? '/', 'http://dev')
-        if (/^\/(index\.html)?$/.test(url.pathname) && url.searchParams.get('game') === 'streamer')
-          req.url = `/${PAGES.streamer}${url.search}`
+        const asked = url.searchParams.get('game')
+        if (/^\/(index\.html)?$/.test(url.pathname) && (asked === 'streamer' || asked === 'cheese'))
+          req.url = `/${PAGES[asked]}${url.search}`
         next()
       })
     },
@@ -80,8 +84,22 @@ function faceTrackerWasm(game: Game | null): Plugin {
   }
 }
 
+/**
+ * Whoever comes to Big Cheese's page by a link sees it before he hears it: nothing may sound until he has pressed something. So what the world sounds like comes after the
+ * first picture there (cheese/ears.ts), and not with it, as it does in Streamer Mode.
+ */
+function earsLater(game: Game | null): Plugin {
+  return {
+    name: 'cheese-ears-later',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (game === 'cheese' && source === './noise' && importer?.endsWith('/src/streamer/world/view.tsx')) return resolve(root, 'src/streamer/cheese/ears.ts')
+    },
+  }
+}
+
 export default defineConfig(({ command }) => {
-  const game = command === 'build' ? builtGame() : null // the dev server holds both
+  const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
     // base './' so the build runs from any subpath, e.g. discordwell.com/streamer/
     base: './',
@@ -89,7 +107,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

@@ -5,6 +5,13 @@ import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
  * a grey flag on a grey mountain, twice, and under a grey `not yet` (2026-12-29).
  */
 export const KEPT = 50
+/** Added to it: it is drawn also where the arrow has cut a hole into the world, for it falls through it (draw/cuts.ts). */
+const UNCUT = 100
+export function uncut(s: Sink, draw: () => unknown): void {
+  const from = s.n
+  draw()
+  for (let i = from + FLOATS - 1; i < s.n; i += FLOATS) s.data[i] = s.data[i]! + UNCUT
+}
 export function kept(s: Sink, draw: () => void): void {
   const from = s.n
   draw()

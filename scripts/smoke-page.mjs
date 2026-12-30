@@ -4,13 +4,15 @@
 //
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
+//   pnpm build:cheese && node scripts/smoke-page.mjs dist cheese
 //
 // For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Go live to go
 // live, then the dev pages ?only=deadwatch and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
-// not: that one request's failure is the game's to shrug off, and is no failure of the page. For both games
-// it also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
-// og.png the page's link preview names. Chrome is muted.
+// not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese it takes
+// him over with a key, rides, pauses, and opens the page again: he goes on where he was. For the two big games it also
+// opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
+// fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -18,14 +20,19 @@ import { extname, join, normalize, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const [distArg, game, portArg] = process.argv.slice(2)
-const GAMES = { streamer: 'Streamer Mode', civilatum: 'Civilatum' }
+const GAMES = {
+  streamer: { title: 'Streamer Mode', at: '/streamer/', card: ['og.png', 'image/png'] },
+  civilatum: { title: 'Civilatum', at: '/civilatum/', card: ['og.png', 'image/png'] },
+  cheese: { title: 'Big Cheese', at: '/streamer/cheese/', card: ['og.jpg', 'image/jpeg'] },
+}
 if (!distArg || !(game in GAMES)) {
-  console.error('usage: node scripts/smoke-page.mjs <dist folder> <streamer|civilatum> [port]')
+  console.error('usage: node scripts/smoke-page.mjs <dist folder> <streamer|civilatum|cheese> [port]')
   process.exit(2)
 }
 const dist = resolve(distArg)
 const port = Number(portArg ?? 5491)
-const base = `http://127.0.0.1:${port}/${game}/`
+const { title: name, at, card } = GAMES[game]
+const base = `http://127.0.0.1:${port}${at}`
 const other = game === 'streamer' ? 'civilatum' : 'streamer'
 
 const TYPES = {
@@ -34,6 +41,7 @@ const TYPES = {
   '.css': 'text/css',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
@@ -43,7 +51,7 @@ const TYPES = {
 // Only the game's subpath is served: a page that asks for a file at the site's root fails here as it would there.
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url ?? '/', base).pathname)
-  const inside = path.startsWith(`/${game}/`) ? normalize(path.slice(game.length + 2)) : null
+  const inside = path.startsWith(at) ? normalize(path.slice(at.length)) : null
   let file = inside === null || inside.startsWith('..') ? null : join(dist, inside)
   if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
   if (!file || !existsSync(file)) {
@@ -56,7 +64,7 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */
@@ -74,7 +82,7 @@ async function visit(query, check) {
     await page.goto(base + query, { waitUntil: 'networkidle' })
     await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 15000 })
     title = await page.title()
-    if (title !== GAMES[game] && !(query.includes('only=') && title)) fail(`title "${title}", not "${GAMES[game]}"`)
+    if (title !== name && !(query.includes('only=') && title)) fail(`title "${title}", not "${name}"`)
     await check?.(page, fail)
     await page.waitForTimeout(1500)
   } catch (e) {
@@ -89,10 +97,10 @@ async function visit(query, check) {
 const phase = (page) => page.evaluate(() => window.streamer?.getState().clock.phase ?? null)
 
 try {
-  // The link preview each page names: the game's own og.png, beside its page.
-  const og = await fetch(`${base}og.png`)
-  if (og.status !== 200 || og.headers.get('content-type') !== 'image/png') problems.push(`og.png: ${og.status}`)
-  console.log(`${og.status === 200 ? 'ok  ' : 'FAIL'}  ${base}og.png`)
+  // The link preview each page names: the game's own picture, beside its page.
+  const og = await fetch(base + card[0])
+  if (og.status !== 200 || og.headers.get('content-type') !== card[1]) problems.push(`${card[0]}: ${og.status}`)
+  console.log(`${og.status === 200 ? 'ok  ' : 'FAIL'}  ${base}${card[0]}`)
   if (game === 'streamer') {
     await visit(`?${FAKES}`, async (page, fail) => {
       if (!(await page.locator('[data-login]').count())) return fail('opened without the login')
@@ -113,6 +121,26 @@ try {
     await visit(`?game=${other}&${FAKES}`, async (page, fail) => {
       if (!(await page.evaluate(() => typeof window.streamer === 'object'))) fail('?game= started another game')
     })
+  } else if (game === 'cheese') {
+    const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 })
+    const at = (page) => page.evaluate(() => [...window.cheese.state().ride.at])
+    const metres = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
+    await visit('', async (page, fail) => {
+      await drawn(page)
+      const from = await at(page)
+      await page.keyboard.down('KeyW')
+      await page.waitForTimeout(3000)
+      await page.keyboard.up('KeyW')
+      const rode = metres(from, await at(page))
+      if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in three seconds`)
+      await page.keyboard.press('Escape')
+      await page.locator('[role=dialog]').waitFor({ timeout: 5000 }).catch(() => fail('Esc opened no pause'))
+      const here = await at(page)
+      await page.reload()
+      await drawn(page)
+      const off = metres(here, await at(page))
+      if (off > 25) fail(`opened again he was ${off.toFixed(0)} m away`)
+    })
   } else {
     await visit('', async (page, fail) => {
       if (!(await page.locator('.sc-wordmark').count())) fail('no Civilatum title screen')
@@ -131,4 +159,4 @@ if (problems.length) {
   console.error(`FAILED: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
-console.log(`passed: ${GAMES[game]} from ${dist} at ${base}`)
+console.log(`passed: ${name} from ${dist} at ${base}`)

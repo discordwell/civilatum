@@ -1,6 +1,8 @@
-import { along, atIn, box, clamp, hex, mix3, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { along, atIn, box, clamp, hex, mix3, mul, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, green, honey, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau,
   tri, violet, white } from '../../roll/props/kit'
+import { duck as rubber } from '../cast/duck'
+import { sized } from '../cast/paint'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
 
 export const spinner = hat('propeller', 0.995, 0.56, s => {
@@ -16,7 +18,8 @@ export const spinner = hat('propeller', 0.995, 0.56, s => {
   lathe(s, WORLD, [[0.56, 0.114, gold], [0.615, 0.08], [0.848, 0.063, red], [0.89, 0.126],
     [0.995, 0.089]], navy, 9, 1)
 }, (s, t, m) => {
-  const angle = 1.34 + (m.turn !== undefined ? m.turn * 3 : t * (m.speed ?? 0) * 3)
+  // At work it is so quick that one sees through it.
+  const angle = 1.34 + (m.works ? t * 31 * Math.min(1, m.works * 2) : m.turn !== undefined ? m.turn * 3 : t * (m.speed ?? 0) * 3)
   for (let i = 0; i < 3; i++) {
     const arm = turned([0, 0.841, 0], angle + i * tau / 3)
     puff(s, at(arm, [0.486, 0, 0], 0, 0.32), [0.51, 0.044, 0.166], i === 0 ? gold : red, 9, 1, 4)
@@ -28,8 +31,8 @@ export const wind = hat('windsock', 1.249, 0.73, s => {
     [0.219, 0.044], [1.194, 0.044]], metal, 10)
   puff(s, pos(0, 1.164, 0), [0.097, 0.085, 0.097], gold, 6)
   for (const k of sides) line(s, WORLD, [0, 0.991, 0], [-0.244, 0.96, k * 0.212], 0.019, ink, 4)
-}, (s, t, { speed = 0, lean = 0 }) => {
-  const out = clamp(Math.abs(speed) / 7)
+}, (s, t, { speed = 0, lean = 0, works = 0 }) => {
+  const out = clamp(Math.abs(speed) / 7 + works)
   const points: V3[] = []
   for (let i = 0; i <= 5; i++) {
     const u = i / 5, wave = Math.sin(t * (5 + 4 * out) - u * 6)
@@ -44,26 +47,16 @@ export const wind = hat('windsock', 1.249, 0.73, s => {
 })
 
 const yellow = hex(0xffcc19)
+/** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and its own squeak blows it up. Its head stays where it is, for the next hat stands on it: on
+ * the end of a pin that goes all the way through. */
 export const duck = hat('duck', 1.138, 0.49, s => {
   lathe(s, WORLD, [[0, 0.251], [0.084, 0.262]], gold, 10)
-  puff(s, pos(-0.162, 0.321, 0), [0.653, 0.321, 0.469], yellow, 10, 1)
-  puff(s, turned([-0.672, 0.456, 0], 0, 0, -0.47), [0.286, 0.123, 0.231], yellow, 7, 1)
-  const head = pos(0, 0.728, 0)
-  puff(s, head, [0.416, 0.41, 0.399], yellow, 10, 1)
-  for (const k of sides) {
-    const eye = at(head, [0.281, 0.085, 0.272 * k], -0.73 * k)
-    puff(s, eye, [0.052, 0.084, 0.067], ink, 8)
-    puff(s, at(eye, [0.041, 0.029, 0.007]), [0.021, 0.026, 0.022], white, 5, 3, 2)
-  }
-}, (s, _t, { squeak = 0 }) => {
-  const q = clamp(squeak)
-  for (const k of sides) {
-    const wing = turned([-0.261, 0.342 + q * 0.103, k * (0.389 + q * 0.092)], 0, k * q * 0.81, -q * 0.63)
-    puff(s, wing, [0.342, 0.159, 0.119], gold, 7, 0, 3)
-    const bill = turned([0.441, 0.626 + k * (0.042 + q * 0.075), 0], 0, 0, k * q * 0.417)
-    puff(s, bill, [0.287, 0.074, 0.242], k > 0 ? orange : red, 7, 1, 3)
-  }
+  lathe(s, WORLD, [[0.084, 0.03], [1.12, 0.03], [1.138, 0.045]], gold, 10)
+}, (s, t, { squeak = 0, thunk = 0 }) => {
+  const q = clamp(squeak), f = sized(pos(-0.18, 0.06, 0), 0.565), wide = 1 + 0.16 * q + 0.07 * clamp(thunk) * Math.cos(thunk * 14)
+  rubber(s, { ...f, x: mul(f.x, wide), z: mul(f.z, wide) }, { quack: q, flap: q * 0.5, live: { now: t, seed: 8, him: null, me: ON_HIS_HEAD } })
 })
+const ON_HIS_HEAD = {}
 
 // The round of the cheese does one round of the clock. Its missing wedge is at the bottom on a whole turn.
 const house = turned([0, 0, 0], 0.938)
@@ -132,9 +125,10 @@ export const jack = hat('jack', 1.47, 0.99, s => {
   box(s, at(chest, [0, 1.429, 0]), [0.498, 0.041, 0.068], gold)
   star(s, at(chest, [0, 0.336, 0.442]), 0.211, lemon, 5)
   for (const k of sides) star(s, at(chest, [0.483 * k, 0.334, 0], k * tau / 4), 0.211, lemon, 5)
-}, (s, t) => {
-  const a = (t + 0.26) % 2.6
-  const up = smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
+}, (s, t, { works }) => {
+  // On top of all he waits in there for the landing.
+  const a = works === undefined ? (t + 0.26) % 2.6 : 0.9
+  const up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
   const y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a))
   // Clear the lip before leaning forward so his nose never sticks through the side.
   const lean = 0.058 + smooth((y - 0.669) / 0.35) * 0.216

@@ -166,37 +166,44 @@ export function* dig(land: Land, road: Float32Array, seam: Float32Array, lines: 
   const [edge, level] = [new Float32Array(all).fill(Infinity), new Float32Array(all)]
   const owner = new Int16Array(all).fill(-1)
   const [dist, lift, wide, lean] = [new Float32Array(all).fill(Infinity), new Float32Array(all), new Float32Array(all), new Float32Array(all)]
+  /** One piece of a line, from point k - 1 to k. By itself: a loop within a generator is never made fast. */
+  const piece = (line: Line, k: number, seen: number[]): void => {
+    if (line.over[k] || line.over[k - 1]) return
+    const [a, b] = [line.at[k - 1], line.at[k]]
+    const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
+    const long = dx * dx + dz * dz || 1
+    const reach = Math.max(line.half[k], line.half[k - 1]) + BANK
+    const [start, end] = [torn(line, k - 1, -1), torn(line, k, 1)]
+    const from = (p: number, q: number) => Math.max(0, Math.ceil((Math.min(p, q) - reach + half) / cell))
+    const to = (p: number, q: number) => Math.min(side - 1, Math.floor((Math.max(p, q) + reach + half) / cell))
+    const [i0, i1, j1] = [from(a[0], b[0]), to(a[0], b[0]), to(a[2], b[2])]
+    for (let j = from(a[2], b[2]); j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const [x, z] = [i * cell - half - a[0], j * cell - half - a[2]]
+      const along = (x * dx + z * dz) / long
+      const u = clamp(along)
+      const at = j * side + i
+      // No nearer than to the whole line: most points of the box are out already, and need no more.
+      const near = (dx * u - x) ** 2 + (dz * u - z) ** 2
+      if (near > reach * reach * 1.000001 || near > dist[at] * dist[at] * 1.000001) continue
+      // Past where it is torn off only its last piece counts, as steep as it was.
+      const past = beyond(line, start, -1, x + a[0], z + a[2]) || beyond(line, end, 1, x + a[0], z + a[2])
+      if (past && start !== k - 1 && end !== k) continue
+      // From the torn edge, on its whole width.
+      const d = past ? line.half[k] + Math.hypot((along - u) * Math.sqrt(long), Math.max(0, Math.abs(x * dz - z * dx) / Math.sqrt(long) - line.half[k]))
+        : Math.sqrt((dx * u - x) ** 2 + (dz * u - z) ** 2)
+      if (d >= dist[at] || d > reach) continue
+      if (dist[at] === Infinity) seen.push(at)
+      dist[at] = d
+      lift[at] = mix(a[1], b[1], past ? along : u)
+      wide[at] = mix(line.half[k - 1], line.half[k], u)
+      lean[at] = mix(line.bank[k - 1], line.bank[k], u) * Math.sign(x * dz - z * dx) * Math.min(d, wide[at])
+    }
+  }
   for (const [who, line] of lines.entries()) {
     const seen: number[] = []
     for (let k = 1; k < line.at.length; k++) {
       if (k % 20 === 0) yield
-      if (line.over[k] || line.over[k - 1]) continue
-      const [a, b] = [line.at[k - 1], line.at[k]]
-      const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
-      const long = dx * dx + dz * dz || 1
-      const reach = Math.max(line.half[k], line.half[k - 1]) + BANK
-      const [start, end] = [torn(line, k - 1, -1), torn(line, k, 1)]
-      const from = (p: number, q: number) => Math.max(0, Math.ceil((Math.min(p, q) - reach + half) / cell))
-      const to = (p: number, q: number) => Math.min(side - 1, Math.floor((Math.max(p, q) + reach + half) / cell))
-      const [i0, i1, j1] = [from(a[0], b[0]), to(a[0], b[0]), to(a[2], b[2])]
-      for (let j = from(a[2], b[2]); j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const [x, z] = [i * cell - half - a[0], j * cell - half - a[2]]
-        const along = (x * dx + z * dz) / long
-        const u = clamp(along)
-        // Past where it is torn off only its last piece counts, as steep as it was.
-        const past = beyond(line, start, -1, x + a[0], z + a[2]) || beyond(line, end, 1, x + a[0], z + a[2])
-        if (past && start !== k - 1 && end !== k) continue
-        // From the torn edge, on its whole width.
-        const d = past ? line.half[k] + Math.hypot((along - u) * Math.sqrt(long), Math.max(0, Math.abs(x * dz - z * dx) / Math.sqrt(long) - line.half[k]))
-          : Math.sqrt((dx * u - x) ** 2 + (dz * u - z) ** 2)
-        const at = j * side + i
-        if (d >= dist[at] || d > reach) continue
-        if (dist[at] === Infinity) seen.push(at)
-        dist[at] = d
-        lift[at] = mix(a[1], b[1], past ? along : u)
-        wide[at] = mix(line.half[k - 1], line.half[k], u)
-        lean[at] = mix(line.bank[k - 1], line.bank[k], u) * Math.sign(x * dz - z * dx) * Math.min(d, wide[at])
-      }
+      piece(line, k, seen)
     }
     const dish = line.road.dish ?? 0.12
     for (const at of seen) {

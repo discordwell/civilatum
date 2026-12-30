@@ -37,7 +37,7 @@ const lot = (later: boolean): Place => ({
     if (under(x, z)) return { floor: 'road', tint: pit }
     return { floor: 'road', tint: (Math.floor(x / 16) + Math.floor(z / 16)) % 2 ? plum : deep }
   },
-  light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2],
+  timeless: true, light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2],
     // The disc stands lower than its light: over the sea, a little to the left of straight ahead from the deck.
     disc: [0.973, 0.156, -0.171] },
   *build(site) {

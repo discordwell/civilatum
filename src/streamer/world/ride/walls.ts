@@ -1,13 +1,15 @@
 import { heightAt } from '../solid'
-import type { State, V3, Wheel, World } from '../types'
-import { struck } from './bodies'
+import { holds } from '../solid/cuts'
+import type { Cut, State, V3, Wheel, World } from '../types'
+import { bodyTouch, struck } from './bodies'
 import type { Near } from './bodies'
 import { roll } from './dice'
 import { beginFall } from './fall'
 import { touching } from './ground'
 import { say } from './moments'
 import { goes } from './room'
-import { DT, WALL, WHEEL, clamp } from './tuning'
+import { gentle } from './flow'
+import { DT, KIND, WALL, WHEEL, clamp } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
 // high one, and him on top of it.
@@ -77,9 +79,23 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null
   return found
 }
 
+/** Whoever moves flies aside, twice as hard as he is hit, and is not in the way: it is he who has the toy brick, or the anvil (Carry). */
+function ploughed(w: World, s: State, r: Wheel, near: readonly Near[]): readonly Near[] {
+  return near.filter((n) => {
+    if (!n.body.v && !n.actor.traffic) return true
+    if (Math.abs(r.v) > 1 && bodyTouch([n], [r.at[0], r.at[1] + r.radius, r.at[2]], r.radius * 0.95).length) {
+      // Somebody who was waiting at a red light (hats/works/): with that it is over.
+      if (n.actor.traffic) s.halt = 0
+      struck(w, s, n, Math.abs(r.v) * 2)
+    }
+    return false
+  })
+}
+
 /** What stands in the way: along it, back from it, or right over it. True when something does. `with_`: how what he stands on drives, or drove when he left it. */
 export function against(w: World, s: State, r: Wheel, near: readonly Near[], with_: readonly [number, number] | null | undefined = null): boolean {
-  const hit = outOf(w, s, near, r)
+  const through = !!s.carry?.through
+  const hit = outOf(w, s, through || s.carry?.firm ? ploughed(w, s, r, near) : near, r)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
@@ -95,7 +111,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
     r.side = 0
     return true
   }
-  if (hit.who) struck(w, s, hit.who, into)
+  if (hit.who) struck(w, s, hit.who, through ? into * 2 : into)
   if (s.fall || s.rail || s.held) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
@@ -107,8 +123,8 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   }
   // In a corner he stays with the way he has begun to turn.
   const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
-  if (facing > 0.8 && into > 1.6) {
-    if (into > WALL.bonk * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives) {
+  if (facing > 0.85 && into > 1.6) {
+    if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives && !through) {
       beginFall(w, s, 'bonk')
       return true
     }
@@ -139,7 +155,9 @@ const LATE = WHEEL.climb + 0.1
  * Under the land there is nothing, and from below it pushes him on. So one gets there through a hole in it and in no other way: where a board
  * over him and a bank before him close in on each other, he stays where he `was` a tick ago.
  */
-export function keepOver(w: World, r: Wheel, was: V3): void {
+export function keepOver(w: World, r: Wheel, was: V3, cuts?: readonly Cut[]): void {
+  // Or where the land has been cut out (isle/cursor).
+  if (cuts?.some((c) => c.gone && !c.thing && (holds(c, r.at) || holds(c, was)))) return
   if (!(heightAt(w.land, r.at[0], r.at[2]) > r.at[1] + LATE)) return
   const land = heightAt(w.land, was[0], was[2])
   if (!(land <= was[1] + LATE)) return

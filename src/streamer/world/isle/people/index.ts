@@ -1,1 +1,1 @@
-export { beach, granny, GRANNY } from './granny'
+export { beach, granny, grannySits, GRANNY } from './granny'

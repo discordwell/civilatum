@@ -20,7 +20,7 @@ import { GLASSES } from './tower'
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
   id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
-  light: {
+  timeless: true, light: {
     top: [0.34, 0.24, 0.54], low: [1, 0.54, 0.29], glow: [1.12, 0.94, 0.78], shade: [0.6, 0.44, 0.76], haze: [90, 300], clouds: 0.5,
   },
   *build(site) {

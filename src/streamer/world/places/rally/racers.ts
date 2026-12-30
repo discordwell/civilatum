@@ -1,4 +1,5 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { lives, wobble } from '../../cast/craft/alive'
 import { beginFall } from '../../ride'
 import { knock } from '../../ride/wheel'
 import { say } from '../../ride/moments'
@@ -83,7 +84,7 @@ const turnTo = ({ o, x, z }: Frame, at: V3): number => {
 const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP * 1.5) % LAP) - LAP / 2
 
 export const racers: Actor<Racers> = {
-  id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330,
+  id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330, traffic: true,
   begin: () => ({
     lap: FIRST, pace: LAP + 230, held: 0, race: noRace(),
     all: WHO.map((who, i): Racer => ({ who, gone: LAP + 230 - (i * LAP) / 5, side: SIZES[who][3], v: EASY, y: 0, vy: 0, fly: null, air: 1, turn: 0, hit: 0, spin: 0, waits: 0, stops: '', seen: false })),
@@ -136,6 +137,7 @@ export const racers: Actor<Racers> = {
         t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
         steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), stop: r.stops === 'sign' ? 1 : 0,
         wave: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 1 : 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
+        live: lives(s, r, i + 1), shake: r.hit ? wobble((50 - r.hit) / 60) : 0,
         look, win: first === i ? done : 0, lose: first === i ? 0 : done,
       })
     }

@@ -3,6 +3,7 @@
 import { courseOf, nextGap } from './course'
 import { has } from './state'
 import type { Input, State } from './types'
+import { Cap, useHands, type KeyName } from '../world/hands'
 import './hints.css'
 
 /** The next gap is one he has fallen into. */
@@ -23,7 +24,7 @@ const bumps = ({ moments }: State): boolean => {
 }
 
 interface Hint {
-  keys: string[]
+  keys: KeyName[]
   codes: string[]
   say: string
   /** The hands do it now. */
@@ -61,20 +62,23 @@ export function hintsFor(s: State) {
 
 /** He tips: the key that saves him, until he has saved himself a few times. A newcomer pressed the other one on the last metres (2026-12-29). */
 const SAVED = 4
-const saving = (s: State): string | null => (!s.peril || s.fall || s.goal || s.saves >= SAVED || has(s, 'controlsFlip') || has(s, 'mouseWalks') ? null : s.lean > 0 ? 'A' : 'D')
+const saving = (s: State): KeyName | null => (!s.peril || s.fall || s.goal || s.saves >= SAVED || has(s, 'controlsFlip') || has(s, 'mouseWalks') ? null : s.lean > 0 ? 'A' : 'D')
 
 export function KeyHints({ s, on = true, className = '' }: { s: State; on?: boolean; className?: string }) {
   const save = on ? saving(s) : null
   return <>
     <Rest s={s} on={on} className={className} />
-    {save && <b key={save} className="roll-save" data-cover>{save}</b>}
+    {save && <Save k={save} />}
   </>
+}
+function Save({ k }: { k: KeyName }) {
+  return useHands() === 'keys' ? <b key={k} className="roll-save" data-cover>{k}</b> : <Cap key={k} k={k} className="roll-save" data-cover />
 }
 function Rest({ s, on, className }: { s: State; on: boolean; className: string }) {
   const rest = on ? hintsFor(s) : []
   if (!rest.length) return null
   // While he falls no key does anything, and he may sit down where they stand: they keep the place and are not seen.
   return <ul className={`roll-keys ${className}${s.fall ? ' off' : ''}`}>
-    {rest.map((h) => <li key={h.say} data-cover data-now={h.only?.(s) || undefined}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
+    {rest.map((h) => <li key={h.say} data-cover data-now={h.only?.(s) || undefined}>{h.keys.map((k) => <Cap key={k} k={k} />)} {h.say}</li>)}
   </ul>
 }

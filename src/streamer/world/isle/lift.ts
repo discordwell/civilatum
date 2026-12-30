@@ -1,9 +1,12 @@
-import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
+import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
-import { bubble } from './bubble'
+import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
+import { bubble, bubbleAt } from './bubble'
+import { outNow } from './home/out'
+import { nightLight, sleeps } from './story/asleep'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
@@ -33,6 +36,8 @@ export interface Lift {
   /** He looks along +x, his foot in the origin of the frame. `size` makes him larger or smaller than he is drawn. */
   draw(sink: Sink, pose: LiftPose): void
   size?: number
+  /** At night he does not sleep, and needs no lantern. */
+  awake?: boolean
   /** The picture in his bubble, drawn flat round the origin, 1 m wide and high, looking along +z. */
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
@@ -44,6 +49,10 @@ export interface Lift {
   heard?(me: LiftMe, s: State, w: World): void
   /** Where he stands or sits for good, if not at the edge of `near`; and the way he looks there. */
   stays?: readonly [x: number, z: number, yaw: number]
+  /** Who has no goal gets off wherever he likes: where he stands in the next playtest. */
+  again?(w: World): Spot | undefined
+  /** What he does from then on, each tick, once he is there (isle/home). True: he goes where he likes, by himself. */
+  lives?(me: LiftMe, s: State, w: World): boolean | void
 }
 
 /** What a passenger remembers: plain JSON. */
@@ -69,6 +78,8 @@ export interface LiftMe {
   got?: number
   /** It was the autopilot that brought him. */
   auto?: boolean
+  /** He needs no lantern of his own: he lies with others. */
+  dark?: boolean
   /** Whatever his own `step` wants to keep. */
   own?: unknown
 }
@@ -106,16 +117,18 @@ const meOf = (s: State, id: string): LiftMe | undefined => s.cast[id] as LiftMe 
 const onTop = (me?: LiftMe): boolean => !!me && ['hops', 'rides', 'flies', 'sits', 'runs'].includes(me.does)
 /** Has he been brought where he wanted to be? Ask before you draw him there. */
 export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 'there'
+/** And only just now? Whoever is there from an earlier playtest was not: whoever makes a feast of it asks this, however late he wakes up. */
+export const lately = (s: State, id: string, ticks = 900): boolean => { const got = meOf(s, id)?.got; return got !== undefined && s.tick - got < ticks }
 
 /** Those who were brought there in an earlier playtest are there from the beginning. */
 export function bringAll(w: World, s: State, ids: readonly string[]): void {
   for (const a of liftsOf(w)) {
     const { id, lift: l } = a
-    const goal = goalOf(w, l)
+    const own = l.again?.(w), goal = own?.at ?? goalOf(w, l)
     if (!goal || !ids.includes(id)) continue
     const me = (s.cast[id] ??= a.begin(() => 0.5)) as LiftMe
     const [x, z] = l.stays ?? [goal[0], goal[2]]
-    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
+    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? own?.yaw ?? me.yaw } satisfies Partial<LiftMe>)
   }
 }
 
@@ -266,6 +279,7 @@ export function lift(l: Lift): LiftActor {
           Object.assign(me, { at: home(w), falls: [], auto: false })
           return go(me, s, 'waits')
         }
+        if (l.lives?.(me, s, w)) return
         const goal = goalOf(w, l)
         const [x, z, yaw] = l.stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
         const rest: V3 = l.stays || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)
@@ -338,7 +352,7 @@ export function lift(l: Lift): LiftActor {
       if (me.does === 'waits') say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)
     },
-    draw(me, sink, s, shot) { if (me.does !== 'rides') show(l, me, me.at, sink, s, shot) },
+    draw(me, sink, s, shot) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(l, me, me.at, sink, s, shot) },
   }
 
   function fly(me: LiftMe, w: World): void {
@@ -382,6 +396,27 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): voi
   }
 }
 
+/** Once more, when he has got on, he shows what he wants: so far it has popped up, 0 to 1. */
+const shows = (me: LiftMe, s: State): number => {
+  const t = (s.tick - me.since) * DT
+  return me.does === 'rides' ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0
+}
+const overHim = (l: Lift, at: V3): V3 => add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5)
+/** Where the one on top of his hats has his bubble now: nothing that is written over the picture lies on it. */
+export function wishAt(w: World, s: State, shot: Shot): { at: V3; r: number } | null {
+  if (!s.rider || s.fall) return null
+  for (const { lift: l, id } of liftsOf(w)) {
+    const me = meOf(s, id)
+    if (l.want && me && shows(me, s) > 0) return bubbleAt(overHim(l, me.at), shot)
+  }
+  return null
+}
+
+/** A point as somebody sees it who stands in that frame and is drawn `size` times as large. */
+const inFrame = ({ o, x, y, z }: Frame, p: V3, size: number): V3 => {
+  const d = add(p, o, -1), along = (v: V3): number => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / size
+  return [along(x), along(y), along(z)]
+}
 function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): void {
   const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
   if (far > 260 || at[1] < -900) return
@@ -407,17 +442,30 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
+  // How he came down is still in him for a moment: he rolls up out of that and does not jump out of it.
+  const rolls = me.does === 'sits' ? 1 - smooth(t / 0.26) : 0
+  if (rolls) {
+    const q = toFrame(me.q, at), was = (v: V3): V3 => add(add(mul(q.x, v[0]), q.y, v[1]), q.z, v[2]), y = unit(add(mul(f.y, 1 - rolls), was(base.y), rolls + 1e-3)), ahead = add(mul(f.x, 1 - rolls), was(base.x), rolls)
+    const x = unit(add(ahead, y, -dot(ahead, y))), z = cross(x, y)
+    f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
+  }
+  const asleep = me.does === 'waits' || me.does === 'there' ? sleeps(s, near) : 0
   const pose: LiftPose = {
-    does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees ? 1 : 0,
+    does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees && !asleep ? 1 : 0, asleep,
     point: me.does === 'rides' && me.wrong < 0.5 ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
-    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own,
+    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me,
+    him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
   }
   part.clear()
   l.draw(part, pose)
-  stampIn(sink, part, f, l.size ?? 1, me.squash)
-  if (!l.want || far > 75) return
+  stampIn(sink, part, f, l.size ?? 1, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
+  if ((me.does === 'waits' || me.does === 'there') && !l.awake && !me.dark) {
+    const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
+    if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
+  }
+  if (!l.want || far > 75 || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
-  const popped = me.does === 'waits' ? Math.min(1, Math.max(0, (75 - far) / 12)) : me.does === 'rides' ? Math.max(0, Math.min(1, t * 5, (2.2 - t) * 4)) : 0
-  if (popped > 0.02) bubble(sink, add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5), shot, l.want, popped, s.tick * DT)
+  const popped = me.does === 'waits' ? clamp((75 - far) / 12) : shows(me, s)
+  if (popped > 0.02) bubble(sink, overHim(l, at), shot, l.want, popped, s.tick * DT)
 }

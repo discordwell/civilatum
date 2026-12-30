@@ -1,0 +1,93 @@
+/* Big Cheese's own page. The picture goes under the notch and into the round corners; what one reads or presses does not. */
+.cheese { position: fixed; inset: 0; container-type: size; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: 0;
+  --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
+  --ink: #302035; --paper: #fffaf0; font-family: 'Archivo Variable', system-ui, sans-serif }
+.cheese button, .cheese a { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+.cheese :focus-visible { outline: 3px solid #2374de; outline-offset: 2px }
+
+/* A key is a key. In other hands it is a picture of what these do. */
+.cheese kbd[data-hands], .cheese b[data-hands] { display: inline-grid; place-items: center; box-sizing: border-box; width: 2.9em; height: 2.9em; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; animation: none; vertical-align: middle }
+.cheese kbd svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 0 rgb(48 32 53 / 0.35)) }
+.cap-well { fill: rgb(48 32 53 / 0.42); stroke: var(--paper); stroke-width: 2.6 }
+.cap-knob { fill: #ffc93a; stroke: var(--ink); stroke-width: 2.4 }
+.cap-arrow { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round }
+.cap-off { fill: rgb(48 32 53 / 0.5); stroke: var(--paper); stroke-width: 2 }
+.cap-now { fill: #ffc93a; stroke: var(--ink); stroke-width: 2.4; animation: cap-press 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+.cap-line { fill: none; stroke: var(--paper); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
+.cap-goes { animation: 1.5s ease-in-out infinite }
+.cap-goes.cap-W { animation-name: cap-up }
+.cap-goes.cap-S { animation-name: cap-back }
+.cap-goes.cap-A { animation-name: cap-left }
+.cap-goes.cap-D { animation-name: cap-right }
+.cap-fills { fill: rgb(48 32 53 / 0.42); stroke: #ffc93a; stroke-width: 4.5; stroke-dasharray: 107; transform: rotate(-90deg); transform-origin: center; animation: cap-fills 1.5s ease-in infinite }
+@keyframes cap-up { 0%, 15%, 100% { transform: none } 45%, 80% { transform: translateY(-7px) } }
+@keyframes cap-back { 0%, 15%, 100% { transform: none } 45%, 80% { transform: translateY(7px) } }
+@keyframes cap-left { 0%, 15%, 100% { transform: none } 45%, 80% { transform: translateX(-7px) } }
+@keyframes cap-right { 0%, 15%, 100% { transform: none } 45%, 80% { transform: translateX(7px) } }
+@keyframes cap-press { 0%, 15%, 88%, 100% { transform: none } 30%, 74% { transform: scale(0.8) } }
+@keyframes cap-fills { 0%, 12% { stroke-dashoffset: 107 } 62%, 72% { stroke-dashoffset: 0; opacity: 1 } 86%, 100% { stroke-dashoffset: 0; opacity: 0 } }
+
+/* What to press, until it has been pressed once: keys and pads read it at the foot of the picture, fingers where they are. */
+.cheese-hint { position: absolute; left: 50%; bottom: calc(max(4.5%, 14px) + var(--b)); display: flex; gap: 1em; transform: translateX(-50%); pointer-events: none; font: 800 clamp(17px, 4.4cqh, 34px) / 1 'Archivo Variable', system-ui, sans-serif; animation: cheese-in 0.35s cubic-bezier(0.2, 1.6, 0.5, 1) both }
+.cheese-hint kbd:not([data-hands]) { display: grid; place-items: center; min-width: 2em; height: 1.9em; padding: 0 0.55em; box-sizing: border-box; font: inherit; color: #342d3d; background: #f6efdc; border: 2px solid var(--ink); border-radius: 0.42em; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink); animation: cheese-key 1.2s ease-in-out infinite }
+.cheese-hint kbd:not([data-hands]) + kbd { animation-delay: 0.6s }
+.cheese-hint[data-does=jump] kbd:not([data-hands]) { min-width: 6em; animation: cheese-hold 1.5s ease-in-out infinite }
+/* Beside the thumb that steers and not under it; the jump where the other one is to come down. */
+.cheese-hint[data-hands=fingers] { left: 36%; bottom: calc(9% + var(--b)); font-size: 26px; gap: 0.4em }
+.cheese[data-left=true] .cheese-hint[data-hands=fingers] { left: 64% }
+@container (max-aspect-ratio: 1/1) { .cheese .cheese-hint[data-hands=fingers] { left: 50%; bottom: calc(5% + var(--b)); font-size: 30px } }
+.cheese .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(81% - var(--r) / 2); bottom: calc(18% + var(--b)) }
+.cheese[data-left=true] .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(19% + var(--l) / 2) }
+@keyframes cheese-in { from { opacity: 0; transform: translateX(-50%) scale(0.6) } }
+@keyframes cheese-key { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 72% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
+@keyframes cheese-hold { 0%, 15%, 88%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 28%, 76% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
+
+/* The thumb's stick stands where the thumb came down, and what the other one holds fills up as he crouches. */
+.thumb { position: absolute; left: -58px; top: -58px; z-index: 4; width: 116px; height: 116px; box-sizing: border-box; border: 3px solid rgb(255 250 240 / 0.75); border-radius: 50%; background: rgb(48 32 53 / 0.2); pointer-events: none; opacity: 0; transition: opacity 0.16s }
+.thumb[data-on=true] { opacity: 1; transition: none }
+.thumb i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 50%; background: #ffc93a }
+.thumb-jump { left: -46px; top: -46px; width: 92px; height: 92px }
+.thumb-jump i { width: 86px; height: 86px; margin: -43px; border: 0; opacity: 0.85; transform: scale(0.2) }
+.thumb-jump[data-on=true] i { transform: scale(1); transition: transform 0.5s linear }
+
+.cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; gap: 10px }
+.cheese-buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgb(48 32 53 / 0.4); opacity: 0.86; cursor: pointer }
+.cheese-buttons button:hover { opacity: 1 }
+.cheese-buttons button:active { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
+.cheese-buttons svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+.cheese-buttons path { fill: none }
+/* Beside the thumb that jumps, where it does not lie on it. */
+.cheese-buttons .cheese-squeak { position: fixed; right: calc(max(16px, var(--r)) + 4px); bottom: calc(max(16px, var(--b)) + 4px); width: 54px; height: 54px; border-radius: 50% }
+.cheese[data-left=true] .cheese-buttons { right: auto; left: calc(max(12px, var(--l)) + 2px) }
+.cheese[data-left=true] .cheese-squeak { right: auto; left: calc(max(16px, var(--l)) + 4px) }
+
+/* While he rolls by himself nobody wants to know how far it is. */
+.isle-goal { transition: opacity 0.6s }
+.cheese[data-film=true] .isle-goal { opacity: 0 }
+
+/* The pause has all of the window here; and it lies over a game he plays in a machine too. */
+.cheese .trash-back { z-index: 5; font-size: max(12.5px, min(15px, 2.4cqh)) }
+.cheese .trash-win { left: calc(3cqw + var(--l) + var(--i) * 1.5cqw); top: calc(max(3cqh, var(--t)) + var(--i) * 1.6cqh); width: min(62cqw, 118cqh); height: calc(94cqh - max(0px, var(--b) - 3cqh) - max(0px, var(--t) - 3cqh)) }
+.cheese .cheese-foot { flex-wrap: wrap; gap: 0.6em 0.55em; padding: 0.75em 0.8em 0.85em }
+.cheese .cheese-foot button { min-height: 2.9em; padding: 0 0.95em; font-size: 1em }
+.cheese .cheese-foot .trash-go { padding: 0 1.6em; font-size: 1.12em }
+.cheese-foot a { flex-basis: 100%; padding: 0.35em 0 0.1em; color: inherit; font-weight: 600; text-underline-offset: 0.2em }
+.cheese-foot em { opacity: 0.62 }
+/* Upright: the window above, and he below it. */
+@container (max-aspect-ratio: 1/1) {
+  .cheese .trash-win { left: 3cqw; width: 94cqw; height: min(118cqw + 9.5em, 76cqh) }
+  .cheese .cheese-foot button { flex: 1 0 auto }
+}
+/* A phone on its side: the island on the left, and what one can press in a column beside it. */
+@container (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(70cqw, 170cqh); display: grid; grid-template: auto 1fr / 1fr auto }
+  .cheese .trash-win header { grid-column: 1 / -1; padding: 0.15em 0.4em 0.15em 0.9em }
+  .cheese .cheese-foot { flex-flow: column; justify-content: center; gap: 0.4em; width: 11.5em; padding: 0.4em 0.5em; border-top: 0; border-left: 3px solid var(--ink) }
+  .cheese .cheese-foot button { flex: 0 1 3em; min-height: 0; padding: 0 0.6em; white-space: nowrap }
+  .cheese-foot a { flex: none; padding: 0.2em 0 0; font-size: 0.88em; line-height: 1.2 }
+  .cheese .trash-under { height: 100% }
+}
+/* What a game writes into the corner stands beside the pause. */
+.cheese .gate-keys { right: calc(2.5% + 58px + var(--r)); top: calc(4% + var(--t)) }
+.cheese .rally-place { right: calc(66px + var(--r)) }
+@media (prefers-reduced-motion: reduce) { .cheese-hint, .cheese-hint kbd, .cap-goes, .cap-now { animation: none !important } .cap-fills { animation: none; stroke-dashoffset: 30 } }

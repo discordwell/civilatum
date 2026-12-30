@@ -1,8 +1,11 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { lives, wobble } from '../../cast/craft/alive'
 import { drawRacer, WHO } from '../rally/racerdraw'
 import { SIZES } from '../rally/racers'
 import { say } from '../../ride'
+import { uncut } from '../../draw/kept'
 import { heightAt } from '../../solid'
+import { holds } from '../../solid/cuts'
 import type { Actor, Body, Site, State, World } from '../../types'
 import { AT as WALL, breakThrough } from './cartons'
 import { along, LONG, whereOn } from './road'
@@ -10,7 +13,7 @@ import { along, LONG, whereOn } from './road'
 // The five racing ducks have found the ring road: twelve metres a second, and both lanes are theirs. They look straight ahead,
 // go through whatever is closed, and through him. They come with the update `now with ducks`; until then nobody sees them.
 
-interface Duck { s: number; side: number; v: number; y: number; hit: number; spin: number; turn: number }
+interface Duck { /** How fast it falls, through a hole in the road (isle/cursor). */ sinks?: number; s: number; side: number; v: number; y: number; hit: number; spin: number; turn: number }
 export interface DucksMe { out: boolean; all: Duck[] }
 const ID = 'ring.ducks'
 /** A lap in a minute and a half. They start half way round, and not all at once. */
@@ -26,7 +29,7 @@ const fresh = (out: boolean): DucksMe => ({ out, all: WHO.map((_, i) => ({ s: FR
 
 export function ducks(site: Site): void {
   site.actor({
-    id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
+    id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4, traffic: true,
     begin: () => fresh(false),
     step(me, s, w) {
       if (!me.out) return
@@ -52,9 +55,11 @@ export function ducks(site: Site): void {
         if (far > 320) return
         const t = s.tick / 60 + i * 1.7
         const limp = WHO[i] === 'shoe' && d.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
-        drawRacer(sink, WHO[i], limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
-          t, turn: d.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6, steer: Math.max(-1, Math.min(1, (along(d.s + 6).yaw - along(d.s).yaw) * 2)),
+        const draw = (): unknown => drawRacer(sink, WHO[i], limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
+          t, live: lives(s, d, i + 1), shake: d.hit ? wobble((HIT - d.hit) / 60) : 0, turn: d.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6, steer: Math.max(-1, Math.min(1, (along(d.s + 6).yaw - along(d.s).yaw) * 2)),
         })
+        if (d.sinks) uncut(sink, draw)
+        else draw()
       })
     },
   } satisfies Actor<DucksMe>)
@@ -80,6 +85,14 @@ function drive(d: Duck, i: number, me: DucksMe, s: State, w: World, him: { s: nu
   d.s = (d.s + d.v / 60 + LONG) % LONG
   d.turn += d.v / 60 / 0.4
   const p = along(d.s, d.side)
+  // The road is gone, and nobody told it: down it goes, and comes out of the sky.
+  if (d.sinks || s.cuts?.some((c) => c.gone && !c.moved && !c.thing && holds(c, [p.x, d.y, p.z]))) {
+    d.sinks = (d.sinks ?? 0) + 0.45
+    d.y -= d.sinks / 60
+    if (d.sinks === 0.45) say(s, 'quack', 2, frame(d).o, 1, WHO[i])
+    if (d.y < -30) Object.assign(d, { sinks: undefined, y: 60 })
+    return
+  }
   const y = w.solid.under(p.x, d.y + 1.4, p.z)?.y ?? heightAt(w.land, p.x, p.z)
   d.y += Math.max(-0.2, Math.min(0.2, y - d.y))
 }

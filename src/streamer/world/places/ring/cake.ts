@@ -1,14 +1,11 @@
-import { atIn, box, hex, Sink, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, hex, Sink, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, white } from '../../../roll/props/kit'
-import { cone } from '../../cast'
-import { confetti } from '../../isle/finds'
-import { brought, lift } from '../../isle/lift'
-import { say } from '../../ride'
+import { lift } from '../../isle/lift'
 import { write } from '../../signs'
-import { STUFF, type Actor, type Site } from '../../types'
+import { STUFF, type Site } from '../../types'
 import { along } from './road'
 
-// A cake on a small table, its candle lit, and three hundred metres on eleven cones round a long table with nothing on it. The
+// A cake on a small table, its candle lit, and three hundred metres on the long table (isle/home) with eleven cones round it and nothing on it. The
 // flame points the way. Each jolt shifts the tiers and they stay so; each fall leaves the print of a helmet. Nobody minds.
 
 const PARTY = 'ring.party'
@@ -69,7 +66,7 @@ export function cakes(site: Site): void {
   const kept: CakeMe = { slip: 0, was: 0 }
   site.draw((s) => table(s, turned([x, y, z], 0.4), 0.95, 0.95), { solid: true, floor: 'wood' })
   site.actor(lift({
-    id: 'cake', at: [x, z, 0.4], y: 1.12, to: PARTY, near: 8, tall: 1.9, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
+    id: 'cake', awake: true, at: [x, z, 0.4], y: 1.12, to: PARTY, near: 8, tall: 1.9, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
     stays: [32, -179.5, 0],
     step(me, s) {
       const own = (me.own ??= { ...kept }) as CakeMe
@@ -85,7 +82,6 @@ export function cakes(site: Site): void {
       if (p.does === 'waits') label(s)
     },
   }))
-  party(site)
 }
 
 function label(s: Sink): void {
@@ -102,59 +98,4 @@ function table(s: Sink, f: Frame, w: number, d: number): void {
     const a = (i + 0.5) * (w * 2 / Math.round(w * 4)) - w
     box(s, at(f, [a, 0.86, v * (d + 0.01)]), [w / Math.round(w * 4), 0.12 + 0.04 * (i % 2), 0.012], i % 2 ? red : white)
   }
-}
-
-interface PartyMe { fed: number; plate: number }
-function party(site: Site): void {
-  const [cx, cz] = [32, -179.5]
-  const f = turned([cx, site.land(cx, cz), cz], 0)
-  site.spot('party', cx, cz, 0)
-  site.draw((s) => {
-    table(s, f, 4.4, 1.1)
-    for (let i = 0; i < 9; i++) lathe(s, at(f, [-3.6 + i * 0.9, 1.1, i % 2 ? 0.62 : -0.62]), [[0, 0.16], [0.03, 0.3], [0.05, 0.28]], white, 12, 1, 'top')
-    // Two poles with bunting over it all.
-    for (const k of sides) line(s, f, [k * 5.6, 0, 0], [k * 5.6, 4.6, 0], 0.09, white, 6)
-    for (let i = 0; i < 14; i++) {
-      const u = (i + 0.5) / 14
-      const p = atIn(f, [-5.6 + 11.2 * u, 4.5 - 4.4 * u * (1 - u), 0])
-      const g = turned(p, 0)
-      const [a, b, c]: V3[] = [atIn(g, [-0.34, 0, 0.01]), atIn(g, [0.34, 0, 0.01]), atIn(g, [0, -0.66, 0.05])]
-      s.room(6)
-      for (const q of [a, c, b]) s.corner(q[0], q[1], q[2], 0, 0, 1, [red, gold, teal, violet][i % 4], 0)
-      for (const q of [a, b, c]) s.corner(q[0], q[1], q[2], 0, 0, -1, [red, gold, teal, violet][i % 4], 0)
-    }
-  }, { solid: true, floor: 'wood' })
-  // Eleven of them round it: five to each side, and one at the head.
-  const seats = Array.from({ length: 11 }, (_, i) => {
-    const g = i === 10 ? at(f, [5.5, 0, 0]) : at(f, [-3.6 + Math.floor(i / 2) * 1.8, 0, i % 2 ? 2 : -2])
-    return { o: g.o, yaw: Math.atan2(g.o[2] - cz, cx - g.o[0]) }
-  })
-  const me: Actor<PartyMe> = {
-    id: 'party', at: f.o, wakes: 110, seen: 160,
-    begin: () => ({ fed: 0, plate: 0 }),
-    step(m, s) {
-      if (!m.fed && brought(s, 'cake')) {
-        m.fed = s.tick
-        say(s, 'party', 5, f.o, 1, 'cake')
-      }
-    },
-    draw(m, sink, s, shot) {
-      const t = s.tick / 60
-      const him = s.fall?.him.at ?? s.ride.at
-      const near = Math.hypot(him[0] - cx, him[2] - cz) < 26
-      const joy = m.fed ? Math.max(0, 1 - (s.tick - m.fed) / 900) : 0
-      const far = Math.hypot(cx - shot.at[0], cz - shot.at[2])
-      const has = !!s.rider && s.rider === 'cake'
-      seats.forEach(({ o, yaw }, i) => {
-        // Eleven pairs of eyes on the table. When somebody comes they all look at him: cake?
-        const to = near && !m.fed ? Math.atan2(o[2] - him[2], him[0] - o[0]) : yaw
-        const hop = m.fed ? Math.max(0, Math.sin(t * 7 + i * 0.9)) * (0.25 + joy) : has && near ? Math.max(0, Math.sin(t * 9 + i)) * 0.5 : 0
-        const g = turned(o, to)
-        cone(sink, g, { jump: hop, roll: near && !m.fed ? 0 : Math.sin(t * 0.7 + i) * 0.05, far: Number(far > 55) })
-        lathe(sink, at(g, [0, 1.3 + hop * 0.91, 0], 0, 0, 0.12 * (i % 3 - 1)), [[0, 0.24], [0.16, 0.17, white], [0.3, 0.1], [0.52, 0.01]], [teal, pink, gold, violet][i % 4], 9)
-      })
-      if (m.fed && s.tick - m.fed < 160) confetti(sink, [cx, f.o[1] + 2.6, cz], (s.tick - m.fed) / 160, m.fed, 90)
-    },
-  }
-  site.actor(me)
 }

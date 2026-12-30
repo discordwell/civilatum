@@ -1,6 +1,7 @@
 import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { block, ink, puff, white } from '../../../roll/props/kit'
 import { TUNE } from '../../../roll/music'
+import { laid } from '../../cast/paint'
 import { cheer } from '../../isle/finds'
 import { say } from '../../ride'
 import { STUFF, type Actor, type RGB, type Shot, type Site, type V3, type Wheel } from '../../types'
@@ -38,8 +39,10 @@ export function song(site: Site): void {
     return { ...p, y: site.land(p.x, p.z) }
   })
   const mid = at[PLANKS / 2]
+  // Nearly all of them lie still in every picture.
+  const still = at.map((p, i) => laid((one) => plank(one, p, NOTES[i], TREMBLES, -1, 0)))
   const me: Actor<SongMe> = {
-    id: 'song', at: [mid.x, mid.y, mid.z], wakes: 230, seen: 230,
+    id: 'song', at: [mid.x, mid.y, mid.z], wakes: 230, seen: 230, sudden: true,
     begin: () => ({ hit: at.map(() => -1e6), on: null, clean: 0, sung: -1e6, up: [] }),
     step(m, s) {
       m.up = m.up.filter((n) => s.tick - n.tick < RISES)
@@ -72,7 +75,11 @@ export function song(site: Site): void {
     },
     draw(m, sink, s, shot) {
       const far = Math.hypot(mid.x - shot.at[0], mid.z - shot.at[2])
-      for (let i = 0; i < PLANKS; i++) plank(sink, at[i], NOTES[i], s.tick - m.hit[i], s.tick - m.sung - i * 2, far)
+      for (let i = 0; i < PLANKS; i++) {
+        const [t, wave] = [s.tick - m.hit[i], s.tick - m.sung - i * 2]
+        if (far <= 70 && t >= TREMBLES && (wave < 0 || wave >= WAVE)) still[i](sink)
+        else plank(sink, at[i], NOTES[i], t, wave, far)
+      }
       for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot)
       cheer(sink, s, shot, (s.tick - m.sung) / 100, m.sung, 5.4, 40)
     },
@@ -91,11 +98,13 @@ function ease(r: Wheel, u: number, yaw: number): void {
   r.turn -= off * 0.07
 }
 
+/** So many ticks a plank trembles after him, and so long the wave that runs through them at the end lifts each. */
+const TREMBLES = 34, WAVE = 26
 function plank(s: Sink, p: { x: number; y: number; z: number; yaw: number }, n: number | null, t: number, wave: number, far: number): void {
   // It goes down, comes back and trembles.
-  const u = Math.max(0, 1 - t / 34)
+  const u = Math.max(0, 1 - t / TREMBLES)
   const sinks = u ? -0.09 * Math.cos(t * 0.75) * u * u : 0
-  const w = wave >= 0 && wave < 26 ? Math.sin((wave / 26) * Math.PI) * 0.5 : 0
+  const w = wave >= 0 && wave < WAVE ? Math.sin((wave / WAVE) * Math.PI) * 0.5 : 0
   const c = paintOf(n)
   const lit: RGB = u || w ? [Math.min(1.25, c[0] + (u * u + w) * 0.4), Math.min(1.25, c[1] + (u * u + w) * 0.4), Math.min(1.25, c[2] + (u * u + w) * 0.4)] : c
   // As on a xylophone: the deeper, the longer. A rest is a thin bare lath.

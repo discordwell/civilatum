@@ -10,11 +10,12 @@ import { tyresOf } from './tyres'
 
 // What somebody sees who goes up here, and hands that do what is right: the autopilot has them, and the people of the check see with these eyes.
 
-/** Metres to the right of the middle where he would like to be, and which way something is about to push him (1: to the right). */
-function wants(s: State, d: number, aside: number, knows: boolean): { aside: number; pushed: number } {
+/** Metres to the right of the middle where he would like to be, and which way something is about to push him (1: to the right). `helps`: he pushes the beetle's ball. */
+function wants(s: State, d: number, aside: number, knows: boolean, helps = false): { aside: number; pushed: number } {
   const to = through(s, d, aside, knows)
-  // Past the beetle on the mountain's side, where he leaves room.
   const me = beetleOf(s)
+  if (helps && me?.does === 'pushes' && me.ball > d + 1) return { ...to, aside: clamp(me.aside, -1.5, 1.5) }
+  // Past the beetle on the mountain's side, where he leaves room.
   return me && !me.kick && me.v >= 0 && me.aside > -2 && me.at > d - 2 && me.at < d + 13 ? { ...to, aside: clamp(me.aside - 3.3, -2.6, to.aside) } : to
 }
 function through(s: State, d: number, aside: number, knows: boolean): { aside: number; pushed: number } {
@@ -32,12 +33,12 @@ function through(s: State, d: number, aside: number, knows: boolean): { aside: n
 }
 
 /** How far he wants to turn, in radians to the right: the road, its middle, and what comes; whoever does not know it yet sees it when it is there. Null: he is not on
- * the way up. */
-export function sees(s: State, knows = true): number | null {
+ * the way up. `helps`: he stays behind the beetle's ball. */
+export function sees(s: State, knows = true, helps = false): number | null {
   const r = s.ride
   const here = r.kind === 'wheel' ? locate(r.at, 8) : null
   if (!here || r.kind !== 'wheel' || here.d < 30 || Math.abs(here.aside) > 6) return null
-  const to = wants(s, here.d, here.aside, knows)
+  const to = wants(s, here.d, here.aside, knows, helps)
   if (to.pushed && here.aside * -to.pushed < 0.8) return -to.pushed * 0.6
   // In the air he looks at where he is coming down.
   const air = bounceOf(s)
@@ -73,16 +74,16 @@ export function goesUp(s: State): Input | null {
   const x = Math.sin((s.seed * 13 + (me?.since ?? 0)) * 12.9898) * 43758.5453
   return me && me.act === actAt(here.d) && x - Math.floor(x) < NAPS ? { drive: 1 } : { ...climbs(s), ...(here.d > 240 && r.v > 5.5 ? { drive: 0 } : null) }
 }
-/** The keys of somebody who can do it. Null: he is not on the way up. */
-export function climbs(s: State): Input | null {
+/** The keys of somebody who can do it, or who `helps` the beetle. Null: he is not on the way up. */
+export function climbs(s: State, helps = false): Input | null {
   const r = s.ride
   if (r.kind !== 'wheel') return null
-  const off = sees(s)
+  const off = sees(s, true, helps)
   if (off === null) return null
   const here = locate(r.at, 8)!
   if (Math.cos(r.yaw - here.yaw) < 0.2) return { drive: r.v > 3 ? 0 : 1, lean: Math.sign(off) }
   if (bounceOf(s)?.flies) return { drive: 1, lean: Math.abs(off) > 0.05 ? Math.sign(off) : 0 }
-  const { pushed } = wants(s, here.d, here.aside, true)
+  const { pushed } = wants(s, here.d, here.aside, true, helps)
   // As long as he does not run off the other side with it.
   if (pushed && here.aside * -pushed < 0.8) return { drive: 1, lean: -pushed }
   // The lean that turns him so fast, and the key that gets him there.

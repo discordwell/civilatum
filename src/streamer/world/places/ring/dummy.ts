@@ -1,6 +1,7 @@
 import { atIn, box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, puff, sides } from '../../../roll/props/kit'
 import { dummy } from '../../cast'
+import { drawBoards, isOut, points, type Points } from '../../isle/home/signpost'
 import { brought, lift } from '../../isle/lift'
 import { say } from '../../ride'
 import { write } from '../../signs'
@@ -20,9 +21,9 @@ export function dummies(site: Site): void {
   site.spot('carton', home.x, home.z, home.yaw)
   const from = along(860, 1.5)
   site.actor(lift({
-    id: 'dummy', at: [from.x, from.z, from.yaw + Math.PI / 2], to: [f.o[0], f.o[1], f.o[2]], near: 9.5, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
+    id: 'dummy', awake: true, at: [from.x, from.z, from.yaw + Math.PI / 2], to: [f.o[0], f.o[1], f.o[2]], near: 9.5, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
     stays: [atIn(f, [0.15, 0, 0])[0], atIn(f, [0.15, 0, 0])[2], along(BOX).yaw + Math.PI * 1.5],
-    want: package_,
+    want: package_, lives: points,
     step(me, s, w) {
       const own = (me.own ??= { way: 1, spin: 0, v: 0 }) as DummyMe
       own.spin *= 0.985
@@ -48,6 +49,7 @@ export function dummies(site: Site): void {
     },
     draw(s, p) {
       const own = p.own as DummyMe | undefined
+      if (p.does === 'there') drawBoards(s, turned([0, 0, 0], 0), (p.own ?? {}) as Partial<Points>, p.now)
       const stiff = p.does === 'flies' || p.does === 'hops' ? p.now * 1.2 : 0
       dummy(s, turned([0, 0, 0], p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.25 : 0), { spin: stiff + (own?.spin ?? 0) * 0.02, bonk: p.does === 'cross' || p.does === 'sits' ? 1 : 0, far: Number(p.far > 50) })
     },
@@ -61,8 +63,8 @@ export function dummies(site: Site): void {
       }
     },
     draw(m: { shut: number }, sink, s) {
-      if (!m.shut) return
-      // Cellophane, and a bow.
+      if (!m.shut || isOut(s)) return
+      // Cellophane, and a bow, until he has seen that he is needed elsewhere (isle/home/signpost.ts).
       const u = Math.min(1, (s.tick - m.shut) / 14)
       const g = at(f, [0.86, 1.62, 0])
       for (const k of sides) puff(sink, at(g, [0.02, 1.2 * u, k * 0.3]), [0.05, 0.16 * u, 0.28 * u], gold, 8, 1)

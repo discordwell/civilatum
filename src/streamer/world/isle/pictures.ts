@@ -1,6 +1,8 @@
 import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
+import { fleshed } from '../cast/craft/flesh'
 import { hatOf } from '../hero/hats'
-import type { RGB, World } from '../types'
+import type { GiftKind, RGB, World } from '../types'
+import { alone } from './pocket/draw'
 
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
 // by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this.
@@ -16,16 +18,16 @@ const maps = new WeakMap<World, Map<string, string>>()
 const SEA: readonly RGB[] = [[0.2, 0.62, 0.86], [0.36, 0.78, 0.9], [0.62, 0.9, 0.92]]
 /** Metres round the middle that the picture shows. */
 export const SHOWN = 340
-/** The island as it is now, places that nobody has painted yet in grey. A picture's address. */
-export function islandPicture(w: World, finish: Readonly<Record<string, number>> = {}): string {
+/** The island as it is now, places that nobody has painted yet in grey. A picture's address. `large`: for a window that fills the page. */
+export function islandPicture(w: World, finish: Readonly<Record<string, number>> = {}, large = false): string {
   const { land, map } = w
   const grey = map.places.map((p) => (finish[p.id] ?? 1) < 0.5)
-  const name = grey.map(Number).join('')
+  const name = grey.map(Number).join('') + (large ? ' large' : '')
   let all = maps.get(w)
   if (!all) maps.set(w, (all = new Map()))
   const old = all.get(name)
   if (old) return old
-  const n = 512
+  const n = large ? 896 : 512
   const [c, g] = canvasOf(n, n)
   const out = g.createImageData(n, n)
   const at = (x: number, z: number): number => {
@@ -34,25 +36,34 @@ export function islandPicture(w: World, finish: Readonly<Record<string, number>>
     return j * land.side + i
   }
   const sea = map.sea ?? -1e9
+  /** Between the points of the land's grid, where the picture is finer than that: `of` numbers a point, the one at `k` of them. */
+  const between = (from: Float32Array, x: number, z: number, of = 1, k = 0): number => {
+    if (!large) return from[at(x, z) * of + k]!
+    const [u, v] = [Math.max(0, Math.min(land.side - 1.001, (x + land.half) / land.cell)), Math.max(0, Math.min(land.side - 1.001, (z + land.half) / land.cell))]
+    const [i, j] = [Math.floor(u), Math.floor(v)], q = j * land.side + i
+    const [p, r] = [u - i, v - j], [a, b, c, d] = [q, q + 1, q + land.side, q + land.side + 1].map((m) => from[m * of + k]!) as [number, number, number, number]
+    return (a * (1 - p) + b * p) * (1 - r) + (c * (1 - p) + d * p) * r
+  }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const [x, z] = [((i + 0.5) / n * 2 - 1) * SHOWN, ((j + 0.5) / n * 2 - 1) * SHOWN]
     const k = at(x, z)
-    const y = Number.isNaN(land.y[k]) ? 40 : land.y[k]
+    const high = between(land.y, x, z), y = Number.isNaN(high) ? 40 : high
     const river = w.waters.some((q) => q.y > y && q.inside(x, z))
     let c3: RGB
     if (y < sea || river) c3 = river ? SEA[1] : SEA[y > -1.2 ? 2 : y > -4 ? 1 : 0]
     else {
       const road = land.road ? land.road[k] : 9
-      c3 = [land.tint[k * 3], land.tint[k * 3 + 1], land.tint[k * 3 + 2]]
+      c3 = [between(land.tint, x, z, 3), between(land.tint, x, z, 3, 1), between(land.tint, x, z, 3, 2)]
       if (grey[land.place[k]]) {
         const v = 0.7 + 0.12 * (c3[0] + c3[1] + c3[2]) / 3 - (road < 0 ? 0.16 : 0) + ((Math.floor(x / 8) + Math.floor(z / 8)) % 2 ? 0.03 : 0)
         c3 = [v * 0.97, v * 0.985, v * 1.03]
       }
       // Lit from the upper left, so that hills stand up; and a line where the land ends.
-      const [a, b] = [land.y[at(x - 3, z - 3)], land.y[at(x + 3, z + 3)]]
-      const lit = Math.max(0.72, Math.min(1.24, 1 + (b - a) * 0.05))
+      const [a, b] = [between(land.y, x - 3, z - 3), between(land.y, x + 3, z + 3)]
+      const lit = Math.max(0.72, Math.min(1.24, 1 + (b - a || 0) * 0.05))
       c3 = [c3[0] * lit, c3[1] * lit, c3[2] * lit]
-      if (Math.min(land.y[at(x - 2, z)], land.y[at(x + 2, z)], land.y[at(x, z - 2)], land.y[at(x, z + 2)]) < sea) c3 = [0.19, 0.125, 0.21]
+      const by = large ? 1.5 : 2
+      if (Math.min(between(land.y, x - by, z), between(land.y, x + by, z), between(land.y, x, z - by), between(land.y, x, z + by)) < sea) c3 = [0.19, 0.125, 0.21]
     }
     for (let k3 = 0; k3 < 3; k3++) out.data[(j * n + i) * 4 + k3] = Math.min(255, c3[k3] * 255)
     out.data[(j * n + i) * 4 + 3] = 255
@@ -76,11 +87,22 @@ export function hatPicture(id: string): string {
   return url
 }
 
+/** One of the six that stick in the gap (isle/pocket/). */
+export function giftPicture(kind: GiftKind): string {
+  let url = hats.get(`gift ${kind}`)
+  if (!url) {
+    const one = new Sink()
+    alone(one, kind)
+    hats.set(`gift ${kind}`, (url = sticker(one, 72)))
+  }
+  return url
+}
+
 /** Anything small, seen from a little above and one side, fitted into a square of `n` points. */
 export function sticker(one: Sink, n: number): string {
   const all = new Sink()
   const f: Frame = turned([0, 0, 0], -1.05)
-  stamp(all, one, f)
+  stamp(all, fleshed(one, 2), f)
   // The picture looks along -z and 18 degrees down.
   const [cy, sy] = [Math.cos(0.32), Math.sin(0.32)]
   const d = all.data
