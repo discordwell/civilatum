@@ -138,6 +138,8 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
   // The painter lets its edge run out in threads (waves.ts).
   // At the foot of the hill the land stands up out of the sea: there it stays under it.
   if(d<1.) up.x=ground>.75?-.4:in_>-.6?max(up.x,ground+.02+.16*fade(0.,4.,in_)):min(up.x,ground+(in_+.6)*.08);
+  // Before a great one the water draws back, but not to under its own bed.
+  else up.x=max(up.x,min(ground+.05,0.));
   return up;
 }`,
 }
