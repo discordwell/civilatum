@@ -219,7 +219,7 @@ export function rainbow(site: Site): void {
       return { ...own, at: from, aim: [p[0] - west * lerp(3, 1.6, up), p[1] + lerp(2.6, 3.1, up), p[2] - 1], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.92, on: [p[0], p[1] + 1.6, p[2]] }
     },
   })
-  // Whoever has written it has not tried it.
-  sign(site, 'the rainbow is\nno longer solid.\nclaude', 'note', -14.8, 145.6, { yaw: -Math.PI / 2 + 0.25, high: 0.36, post: 0.9 })
+  // Whoever has written it has not tried it. It stands behind the foot, or it would hide him who gets on.
+  sign(site, 'the rainbow is\nno longer solid.\nclaude', 'note', -15.4, 133, { yaw: -Math.PI / 2 + 0.2, high: 0.46, post: 1.1 })
   site.spot('rainbow', -11.3, 150, Math.PI / 2)
 }

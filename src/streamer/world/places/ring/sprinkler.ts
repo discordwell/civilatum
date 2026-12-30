@@ -83,7 +83,8 @@ export function sprinkler(site: Site): void {
 }
 /** A bead of water, drawn out along its way. */
 export function drop(s: Sink, o: V3, way: V3, r: number, long: number, c: RGB): void {
-  const u = unit([way[2], 0.001, -way[0]]), v: V3 = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]]
+  // One that falls straight down has no side of its own.
+  const u: V3 = Math.hypot(way[0], way[2]) < 0.01 ? [1, 0, 0] : unit([way[2], 0, -way[0]]), v: V3 = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]]
   const [p, q] = [add(o, way, long), add(o, way, -long)], side = [u, v, [-u[0], -u[1], -u[2]] as V3, [-v[0], -v[1], -v[2]] as V3]
   s.room(24)
   for (let i = 0; i < 4; i++) {
