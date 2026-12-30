@@ -1,14 +1,15 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
-import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Piece } from './cuts'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, whole, type GL, type Pass } from './gpu'
-import { kit, mapped, METRES, TINY, type Kit, type Programs } from './kit'
+import { kit, mapped, METRES, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
+import { TINY } from './moving'
 import { ROWS } from './old'
 import { easing } from './pace'
 import { shadows, TEXELS } from './shadows'
@@ -135,7 +136,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean) {
+  function scene(k: Kit, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean) {
     const dress = dressed(k)
     const begin = (p: Pass, piece = 0) => {
       p.use()
@@ -149,7 +150,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clearColor(0, 0, 0, 0)
     gl.clearStencil(0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
-    if (hero > 0) {
+    if (k.live.some()) {
       begin(set.live)
       if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
@@ -163,7 +164,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // And every piece the arrow has in its hand, with whatever lives on it.
     for (const p of pieces) {
       standing('what is carried', k, set, view.vp, view.at, much, true, dress, p)
-      if (hero <= 0) continue
+      if (!k.live.some()) continue
       begin(set.live, p.n)
       k.live.seen(p.see, p.eye, TINY.seen, cost)
       k.troupe.show(set.toy, (q) => begin(q, p.n), false, cost, { everybody: true })
@@ -187,18 +188,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, 9, k.cover.depth)
       gl.uniform1i(p.at('cover'), 9)
       gl.uniform4f(p.at('covered'), ...k.cover.at)
-      if (p === set.grass) k.grass.draw(p, from, fine, cost)
-      else k.grass.flowers(p, from, cost)
+      if (p === set.grass) k.grass.draw(p, from, fine, ground.lawn, cost)
+      else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
     // He comes last: then the picture knows where one sees him, and where not.
-    const corners = live.n / FLOATS
-    if (corners > hero) {
+    if (k.live.he()) {
       gl.enable(gl.STENCIL_TEST)
       gl.stencilFunc(gl.ALWAYS, 1, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
-      he(k, set, begin, s, view, height, hero, corners, 0)
-      if (!old) he(k, set, begin, s, view, height, hero, corners, GHOST)
+      he(k, set, begin, s, view, height, 0)
+      if (!old) he(k, set, begin, s, view, height, GHOST)
       gl.disable(gl.STENCIL_TEST)
     }
     if (set.motes && fine > 1) {
@@ -212,7 +212,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** He, in the world like everything else; and with `ghost` what one sees of him through the things that hide him, each point once. */
-  function he(k: Kit, set: Programs, begin: (p: Pass) => void, s: State, view: View, height: number, hero: number, corners: number, ghost: number) {
+  function he(k: Kit, set: Programs, begin: (p: Pass) => void, s: State, view: View, height: number, ghost: number) {
     begin(set.him)
     gl.uniformMatrix4fv(set.him.at('held'), false, heldBy(s))
     gl.uniform1f(set.him.at('ghost'), ghost)
@@ -227,9 +227,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
       gl.colorMask(true, true, true, false)
     }
-    k.live.draw(hero, corners)
-    cost.triangles += (corners - hero) / 3
-    cost.calls++
+    k.live.hero(cost)
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
     k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
@@ -285,10 +283,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
     k.live.fill(live, hero)
-    k.skin.fill(live, hero)
-    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
+    k.skin.fill(k.live.skins, k.live.otherSkins())
+    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
     const always = '__play' in window
-    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, fine, cost)
+    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
@@ -310,7 +308,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old)
+    scene(k, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look))
@@ -335,13 +333,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       finish(k, set, view, k.screen, through, him, canvas.width, canvas.height)
     }
     const css = canvas.clientWidth || canvas.width
-    if (look.inset) mirror(k, set, w, s, look, sky, live, hero, dark, canvas.width / css)
+    if (look.inset) mirror(k, set, w, s, look, sky, dark, canvas.width / css)
     cost.ms = performance.now() - begun
     return shotOf(eye, view, css, canvas.clientHeight || canvas.height)
   }
 
   /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
-  function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>, live: Sink, hero: number,
+  function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>,
     dark: ReturnType<typeof shadows>, dots: number) {
     const { eye, ...at } = look.inset!
     const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
@@ -349,7 +347,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (let i = 0; i < 16; i += 4) view.vp[i]! *= -1
     view.right = mul(view.right, -1)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
-    scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, FAR, false, look.style === '1985')
+    scene(k, set, s, view, k.small, width, height, 4, 1, FAR, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }

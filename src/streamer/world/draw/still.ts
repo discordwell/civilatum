@@ -62,12 +62,16 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; seen: number }
+interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; seen: number; stands: Stand[] }
+/** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
+interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
+/** Metres of a square in which they are asked together, and how many at the most. */
+const YARD = 28, MANY = 24
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
-/** Every prop once, and where its copies stand. */
-export function copies(gl: GL, list: readonly Copies[]) {
+/** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
+export function copies(gl: GL, list: readonly Copies[], stays = false) {
   const all = list.reduce((sum, c) => sum + c.n, 0)
   const rows = Math.max(1, Math.ceil(all / ROW))
   const frames = new Float32Array(ROW * rows * 16)
@@ -78,6 +82,8 @@ export function copies(gl: GL, list: readonly Copies[]) {
   let texture: WebGLTexture | null = null
   const mesh = new Sink()
   const chosen = new Uint32Array(Math.max(1, all * 2))
+  /** Of whoever is in the picture: who, and in which of his shapes. */
+  const who = new Uint32Array(Math.max(1, all)), which = new Uint8Array(Math.max(1, all))
   let room = 0
   const encircle = ({ r, middle }: Kind, i: number) => {
     const f = i * 16
@@ -85,19 +91,48 @@ export function copies(gl: GL, list: readonly Copies[]) {
     round[i * 4 + 3] = r * Math.hypot(frames[f + 6]!, frames[f + 7]!, frames[f + 8]!)
   }
 
+  /** Neighbours of a kind one after the other, square by square. */
+  const sideBySide = (at: Float32Array, n: number): number[] => {
+    const yard = (i: number): number => Math.floor(at[i * 15]! / YARD) * 4096 + Math.floor(at[i * 15 + 2]! / YARD)
+    const order = Array.from({ length: n }, (_, i) => i)
+    return stays ? order.sort((a, b) => yard(a) - yard(b)) : order
+  }
+  const stand = (from: number, to: number): Stand => {
+    const middle = [0, 1, 2].map((a) => {
+      let [low, high] = [Infinity, -Infinity]
+      for (let i = from; i < to; i++) [low, high] = [Math.min(low, round[i * 4 + a]!), Math.max(high, round[i * 4 + a]!)]
+      return (low + high) / 2
+    }) as [number, number, number]
+    let [r, largest] = [0, 0]
+    for (let i = from; i < to; i++) {
+      largest = Math.max(largest, round[i * 4 + 3]!)
+      r = Math.max(r, round[i * 4 + 3]! + Math.hypot(...middle.map((v, a) => round[i * 4 + a]! - v)))
+    }
+    return { from, to, x: middle[0], y: middle[1], z: middle[2], r, largest }
+  }
+
   function* load(): Generator<void> {
     let from = 0
     const tips: Tips = []
     for (const { prop, at, n, place } of list) {
       const { shapes, r, middle } = yield* shaped(mesh, prop, tips)
-      for (let i = 0; i < n; i++) {
+      const order = sideBySide(at, n)
+      order.forEach((old, i) => {
         const f = (from + i) * 16
-        frames.set(at.subarray(i * 15, i * 15 + 15), f)
-        frames[f + 15] = whose(place[i]!)
-      }
-      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, seen: prop.seen ?? 0 }
+        frames.set(at.subarray(old * 15, old * 15 + 15), f)
+        frames[f + 15] = whose(place[old]!)
+      })
+      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
+      if (stays) for (let i = from, begun = from; i < from + n; i++) {
+        const last = i + 1 === from + n
+        const far = !last && Math.max(Math.abs(frames[(i + 1) * 16]! - frames[begun * 16]!), Math.abs(frames[(i + 1) * 16 + 2]! - frames[begun * 16 + 2]!)) > YARD * 1.5
+        if (!last && !far && i + 1 - begun < MANY) continue
+        kind.stands.push(stand(begun, i + 1))
+        begun = i + 1
+      }
+      else kind.stands.push({ from, to: from + n, x: 0, y: 0, z: 0, r: Infinity, largest: 0 })
       from += n
       yield
     }
@@ -166,19 +201,25 @@ export function copies(gl: GL, list: readonly Copies[]) {
       runs.length = airy.length = 0
       let n = 0
       for (const k of kinds) {
-        const reach = (k.seen || k.r * SEEN) * seen
-        let past = 0
-        for (const { first, n: many, upto, and } of k.shapes) {
-          const begun = n, until = upto * plain
-          for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
+        const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
+        let some = 0
+        for (const t of k.stands) {
+          const tx = t.x - eye[0], ty = t.y - eye[1], tz = t.z - eye[2], to = Math.min(t.to, end)
+          if (t.r < Infinity && (Math.sqrt(tx * tx + ty * ty + tz * tz) > (k.seen || !k.r ? reach : (reach * t.largest) / k.r) + t.r || !sees(see, t.x, t.y, t.z, t.r))) continue
+          for (let i = t.from; i < to; i++) {
             const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
-            const size = k.r ? r / k.r : 1
-            if (far > (k.seen ? reach : reach * size) + r || (past && far <= past * r) || far > until * r || !sees(see, x, y, z, r)) continue
-            chosen[n++] = i
+            if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
+            let q = 0
+            while (far > shapes[q]!.upto * plain * r) q++
+            who[some] = i
+            which[some++] = q
           }
-          past = until
+        }
+        for (let q = 0; some && q < shapes.length; q++) {
+          const { first, n: many, and } = shapes[q]!, begun = n
+          for (let i = 0; i < some; i++) if (which[i] === q) chosen[n++] = who[i]!
           if (n === begun) continue
           runs.push(first, many, begun, n - begun)
           airy.push(k.airy)

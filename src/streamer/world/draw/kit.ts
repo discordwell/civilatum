@@ -21,6 +21,7 @@ import { skin } from './skin'
 import { TOY_FRAGMENT, TOY_VERTEX } from './toys'
 import { troupe } from './troupe'
 import { FIT } from './fit'
+import { moving } from './moving'
 import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
@@ -58,82 +59,9 @@ function programs(gl: GL, style: Style, cut: boolean) {
 }
 export type Programs = ReturnType<typeof programs>
 
-/** So many corners of what moves are drawn or left out as one. */
-export const BIT = 64 * 3
-/** Times its size at which such a bit is two pixels high, and at which its shadow is no more than a speck. */
-export const TINY = { seen: 600, shade: 100 }
-
-/** Corners that are new in every picture. */
-function stream(gl: GL) {
-  const vao = gl.createVertexArray(), vbo = gl.createBuffer()
-  gl.bindVertexArray(vao)
-  gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-  for (const [i, size, at] of [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 1, 9]] as const) {
-    gl.enableVertexAttribArray(i)
-    gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLOATS * 4, at * 4)
-  }
-  // The box round each bit of what moves, and how many corners all of them have.
-  const boxes: { low: [number, number, number]; high: [number, number, number] }[] = []
-  let moving = 0
-  return {
-    /** `hero`: at which corner he begins. All before him moves somewhere on the map. */
-    fill(m: Sink, hero: number) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-      gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
-      moving = hero
-      for (let k = 0, i = 0; i < hero; k++) {
-        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }, d = m.data
-        let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
-        for (const end = Math.min(hero, i + BIT); i < end; i++) {
-          const x = d[i * FLOATS]!, y = d[i * FLOATS + 1]!, z = d[i * FLOATS + 2]!
-          if (x < x0) x0 = x
-          if (x > x1) x1 = x
-          if (y < y0) y0 = y
-          if (y > y1) y1 = y
-          if (z < z0) z0 = z
-          if (z > z1) z1 = z
-        }
-        low[0] = x0
-        low[1] = y0
-        low[2] = z0
-        high[0] = x1
-        high[1] = y1
-        high[2] = z1
-      }
-    },
-    draw(from: number, to: number) {
-      if (to <= from) return
-      gl.bindVertexArray(vao)
-      gl.drawArrays(gl.TRIANGLES, from, to - from)
-    },
-    /** All that moves and is in sight. A bit further from the eye than `far` times its size is too small to be missed. */
-    seen(see: Planes, eye: V3, far: number, cost: Counted) {
-      gl.bindVertexArray(vao)
-      for (let k = 0, first = -1; k * BIT < moving; k++) {
-        const { low, high } = boxes[k]!
-        const [dx, dy, dz] = [(low[0] + high[0]) / 2 - eye[0], (low[1] + high[1]) / 2 - eye[1], (low[2] + high[2]) / 2 - eye[2]]
-        const size = Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2
-        const on = dx * dx + dy * dy + dz * dz < (size * (far + 1)) ** 2 && seesBox(see, low, high)
-        const end = Math.min(moving, (k + 1) * BIT)
-        if (on && first < 0) first = k * BIT
-        if (first < 0 || (on && end < moving)) continue
-        const n = (on ? end : k * BIT) - first
-        gl.drawArrays(gl.TRIANGLES, first, n)
-        cost.triangles += n / 3
-        cost.calls++
-        first = -1
-      }
-    },
-    dispose() {
-      gl.deleteBuffer(vbo)
-      gl.deleteVertexArray(vao)
-    },
-  }
-}
-
 /** The parts that one map needs. */
 export function mapped(gl: GL, w: World) {
-  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w) }
+  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w) }
   const crowds = crowd(gl)
   return {
     ...parts, crowds, w,
@@ -171,7 +99,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -203,7 +131,7 @@ export function kit(gl: GL) {
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */
-    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string } | null,
+    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string; /** Pictures for which the shadow of what moves in it will still do. */ waits: number } | null,
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)

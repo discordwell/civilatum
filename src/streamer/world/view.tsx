@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Sink } from '../deadwatch/ending/mesh'
+import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
 import { painter as paint } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
+import { Moving } from './land/kept'
 import { live } from './land/stage'
 import { ears } from './noise'
 import type { Out } from '../../ui/audio/synth'
@@ -88,7 +89,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
-    const sink = new Sink()
+    const sink = new Moving()
     const ear = ears()
     const beside = besides()
     const was = taken(world)
@@ -134,7 +135,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
       ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
-      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style, !!look.inset)
+      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style, !!look.inset, painter.cost.level)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })

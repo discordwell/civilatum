@@ -1,7 +1,7 @@
 // Whoever has hardly changed on the screen keeps what was drawn of him. A hundred people, machines and hats move a little all the time, most of them far
 // away: drawing each anew in every picture took 6 to 14 ms of our own time. Now each is drawn again when he would be about a pixel behind.
-import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
-import type { Actor, Shot, State } from '../types'
+import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import type { Actor, Shot, State, V3 } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
 const BEHIND = 0.8, LONGEST = 12
@@ -10,6 +10,8 @@ const BEHIND = 0.8, LONGEST = 12
 const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 /** Milliseconds in one picture after which whoever can wait waits for the next, and how many times as long as he should. */
 const ENOUGH = 1.2, PATIENT = 2.5
+/** The same where the machine cannot keep up, by how good its picture is (draw/pace.ts): pixels behind, times as many ticks near him, and those milliseconds. */
+const EASY = [[BEHIND, 1, ENOUGH], [BEHIND, 1, 1], [1.5, 1.5, 0.7], [2.2, 2, 0.4]] as const
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
 const BACK = 12
 /** Pixels to a radian there. */
@@ -17,16 +19,30 @@ const SHARP = 1180
 /** So many of his corners tell how fast he changes. */
 const LOOKED = 64
 
-interface Drawn { data: Float32Array; n: number; tick: number; every: number }
+/** What was drawn of him: `made` times now, in that tick, good for so many of them; and the box round it. */
+export interface Drawn { data: Float32Array; n: number; made: number; tick: number; every: number; low: V3; high: V3 }
+/** A sink that is made into a picture: whoever keeps his drawing is not in it but in `kept`, so that nobody copies him, and the painter leaves him where he is (draw/moving.ts). */
+export class Moving extends Sink {
+  kept: Drawn[] = []
+  override clear(): void {
+    super.clear()
+    this.kept.length = 0
+  }
+}
+/** Somebody who has a drawing is drawn here first. */
+const desk = new Sink()
 const drawn = new WeakMap<State, Map<string, Drawn>>()
-let spent = 0
+let spent = 0, level = 0
 
-/** A new picture begins. */
-export function begins(): void { spent = 0 }
+/** A new picture begins, so good. */
+export function begins(good = 0): void {
+  spent = 0
+  level = good
+}
 
-/** For how many ticks what stands in the sink from `from` on may stay as it is, by how it differs from what was drawn before. */
-function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
-  const n = sink.n - from, d = sink.data, o = was.data
+/** For how many ticks what lies on the desk may stay as it is, by how it differs from what was drawn before. */
+function rests(was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
+  const n = desk.n, d = desk.data, o = was.data
   // Something came or went.
   if (n !== was.n) return 1
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
@@ -34,37 +50,64 @@ function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, a
   const long = Math.hypot(ax, ay, az) || 1
   let most = 0, near = Infinity, before = -Infinity
   for (let i = 0; i < n; i += step) {
-    const x = d[from + i]!, y = d[from + i + 1]!, z = d[from + i + 2]!
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
     most = Math.max(most, Math.abs(x - o[i]!) + Math.abs(y - o[i + 1]!) + Math.abs(z - o[i + 2]!))
     near = Math.min(near, Math.abs(x - eye[0]) + Math.abs(y - eye[1]) + Math.abs(z - eye[2]))
     before = Math.max(before, ((x - eye[0]) * ax + (y - eye[1]) * ay + (z - eye[2]) * az) / long)
   }
   if (before < -BACK) return LONGEST
-  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST
-  return Math.min(longest, Math.max(1, Math.floor(BEHIND / ((most / Math.max(near, 1) / ticks) * SHARP))))
+  const [behind, longer] = EASY[level]!
+  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : Math.min(LONGEST, (CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST) * longer)
+  return Math.min(longest, Math.max(1, Math.floor(behind / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
-/** Draws him, or puts there again what was drawn of him a few ticks ago. */
-export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): void {
+/** Puts it into the picture. */
+function put(sink: Sink, one: Drawn): Drawn {
+  if (!one.n) return one
+  if (sink instanceof Moving) sink.kept.push(one)
+  else {
+    sink.room(one.n / FLOATS)
+    sink.data.set(one.data.subarray(0, one.n), sink.n)
+    sink.n += one.n
+  }
+  return one
+}
+
+/** The box round what lies between two numbers of a sink. */
+export function boxOf(d: Float32Array, from: number, to: number): { low: V3; high: V3 } {
+  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+  for (let i = from; i < to; i += FLOATS) {
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
+  }
+  return { low: [x0, y0, z0], high: [x1, y1, z1] }
+}
+
+/** Draws him, or puts there again what was drawn of him a few ticks ago. `anew`: whatever he has kept, he is drawn as he is now. */
+export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, anew = false): Drawn {
   let all = drawn.get(s)
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
   const age = was ? s.tick - was.tick : -1
-  if (was && age >= 0 && (age < was.every || (was.every > 2 && spent > ENOUGH && age < was.every * PATIENT))) {
-    sink.room(was.n / FLOATS)
-    sink.data.set(was.data.subarray(0, was.n), sink.n)
-    sink.n += was.n
-    return
-  }
-  const from = sink.n, begun = performance.now()
-  a.draw(me, sink, s, shot)
-  const n = sink.n - from
-  const now = was ?? { data: new Float32Array(n), n: -1, tick: 0, every: 1 }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot, a.sudden) : 1
+  if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) return put(sink, was)
+  const begun = performance.now()
+  desk.clear()
+  a.draw(me, desk, s, shot)
+  const { n } = desk
+  const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0] }
+  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(was, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
-  now.data.set(sink.data.subarray(from, sink.n))
+  now.data.set(desk.data.subarray(0, n))
   now.n = n
+  now.made++
   now.tick = s.tick
+  Object.assign(now, boxOf(desk.data, 0, n))
   all.set(a.id, now)
   spent += performance.now() - begun
+  return put(sink, now)
 }

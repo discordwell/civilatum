@@ -2,7 +2,7 @@
 // The eye is his, `=` after a spot is the eye standing in the spot itself; `x:z:degrees` is anywhere. Counted as the painter does (draw/), without a graphics card.
 import { add, FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { fromSun, planes, sees, seesBox, shotOf, viewOf, type Planes } from '../draw/eye'
-import { BIT, TINY } from '../draw/kit'
+import { BIT, TINY } from '../draw/moving'
 import { shaped, type Shaped } from '../draw/shapes'
 import { FAR, NEARBY, SEEN, type Much } from '../draw/still'
 import { MAPS } from '../maps'

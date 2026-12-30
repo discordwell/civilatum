@@ -1,0 +1,250 @@
+// All that moves, on the graphics card. Seventy people, machines and hats are near him, and sixty of them are as they were in the last picture (land/kept.ts). They stay where
+// they lie on the card; only who has been drawn anew is sent. Whoever is drawn by his bones is sorted out on the way, once for each drawing of him.
+import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { MARK } from '../hero/bones'
+import { Moving, type Drawn } from '../land/kept'
+import { seesBox, type Planes } from './eye'
+import type { GL } from './gpu'
+import { skinned, type Skinned } from './skin'
+import type { Counted } from './still'
+import { oneOf, type One } from './troupe'
+
+/** So many corners of what moves are drawn or left out as one. */
+export const BIT = 64 * 3
+/** Times its size at which such a bit is two pixels high, and at which its shadow is no more than a speck. */
+export const TINY = { seen: 600, shade: 100 }
+/** Room for so many corners at first; and so much more than he needs now for each, for he may be larger in his next drawing. */
+const ROOM = 1 << 16, SPARE = 1.2
+
+type Point = [number, number, number]
+interface Box { low: Point; high: Point }
+/** One drawing, sorted: where its plain triangles are (from number to number) and how many corners they have, a box round each bit of them and one round all, and who in it has bones. */
+interface Sorted extends Box { runs: number[]; n: number; bits: Box[]; ones: One[]; skins: Skinned[] }
+/** Where it lies on the card: from which corner, with how much room; which drawing it is, and since when everybody lies as he does. */
+interface Part extends Sorted { at: number; room: number; made: number; era: number }
+
+const box = (): Box => ({ low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity] })
+const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], ones: [], skins: [] })
+
+/** Sorts what lies between two numbers of a sink. */
+function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
+  const { runs, bits, low, high } = into
+  let [ones, skins, plain] = [0, 0, from]
+  runs.length = into.n = 0
+  const lay = (until: number): void => {
+    if (until <= plain) return
+    runs.push(plain, until)
+    into.n += (until - plain) / FLOATS
+  }
+  for (let i = from; i < to;) {
+    // Nothing is made of a stuff so much less than nothing: there begins somebody with bones.
+    const one = d[i + FLOATS - 1]! <= MARK ? oneOf(d, i, into.ones[ones]) : null
+    const skin = d[i + FLOATS - 1]! <= MARK && !one ? skinned(d, i, into.skins[skins]) : null
+    if (one) into.ones[ones++] = one
+    if (skin) into.skins[skins++] = skin
+    const long = one?.long ?? skin?.long
+    if (long) lay(i)
+    i += long ?? 3 * FLOATS
+    if (long) plain = i
+  }
+  lay(to)
+  into.ones.length = ones
+  into.skins.length = skins
+  low.fill(Infinity)
+  high.fill(-Infinity)
+  let k = 0, left = 0, b: Box | null = null
+  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+  const close = (): void => {
+    if (!b) return
+    const { low: l, high: h } = b
+    l[0] = x0
+    l[1] = y0
+    l[2] = z0
+    h[0] = x1
+    h[1] = y1
+    h[2] = z1
+    for (let a = 0; a < 3; a++) {
+      if (l[a]! < low[a]!) low[a] = l[a]!
+      if (h[a]! > high[a]!) high[a] = h[a]!
+    }
+    x0 = y0 = z0 = Infinity
+    x1 = y1 = z1 = -Infinity
+  }
+  for (let r = 0; r < runs.length; r += 2) for (let i = runs[r]!; i < runs[r + 1]!; i += FLOATS) {
+    if (!left) {
+      close()
+      b = bits[k++] ??= box()
+      left = BIT
+    }
+    left--
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
+  }
+  close()
+}
+/** Sends its plain triangles to the card, from corner `at` on. */
+function send(gl: GL, d: Float32Array, { runs }: Sorted, at: number): void {
+  let to = at * FLOATS * 4
+  for (let r = 0; r < runs.length; r += 2) {
+    const n = runs[r + 1]! - runs[r]!
+    gl.bufferSubData(gl.ARRAY_BUFFER, to, d, runs[r]!, n)
+    to += n * 4
+  }
+}
+
+/** Corners on the card, as they come out of a sink. */
+function lane(gl: GL) {
+  const vao = gl.createVertexArray(), vbo = gl.createBuffer()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+  for (const [i, size, at] of [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 1, 9]] as const) {
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLOATS * 4, at * 4)
+  }
+  gl.bindVertexArray(null)
+  return {
+    vao, vbo,
+    dispose() {
+      gl.deleteBuffer(vbo)
+      gl.deleteVertexArray(vao)
+    },
+  }
+}
+
+export function moving(gl: GL) {
+  const stay = lane(gl), pass = lane(gl), many = gl.getExtension('WEBGL_multi_draw')
+  let parts = new WeakMap<Drawn, Part>()
+  /** Everybody who stays lies one behind the other up to `end`. When there is no more room all of them are laid anew. */
+  let room = 0, end = 0, era = 0
+  const shown: Part[] = []
+  /** What is new in every picture, and he. */
+  const fresh = sorted(), him = sorted()
+  const ones: One[] = [], skins: Skinned[] = []
+  let [others, otherSkins] = [0, 0]
+  let first = new Int32Array(256), count = new Int32Array(256), runs = 0
+
+  const makeRoom = (all: readonly Drawn[]): void => {
+    const need = all.reduce((sum, d) => sum + Math.ceil((d.n / FLOATS) * SPARE), 0)
+    room = Math.max(room, ROOM, Math.ceil(need * 1.6))
+    gl.bufferData(gl.ARRAY_BUFFER, room * FLOATS * 4, gl.DYNAMIC_DRAW)
+    era++
+    end = 0
+  }
+  /** False if there is no room left. */
+  const settle = (who: Drawn): boolean => {
+    let part = parts.get(who)
+    if (!part) parts.set(who, part = { ...sorted(), at: 0, room: 0, made: -1, era: -1 })
+    if (part.made !== who.made || part.era !== era) {
+      sort(who.data, 0, who.n, part)
+      if (part.era !== era || part.n > part.room) {
+        const wants = Math.ceil(part.n * SPARE)
+        part.era = -1
+        if (end + wants > room) return false
+        part.at = end
+        part.room = wants
+        part.era = era
+        end += wants
+      }
+      send(gl, who.data, part, part.at)
+      part.made = who.made
+    }
+    shown.push(part)
+    return true
+  }
+
+  const run = (from: number, n: number): void => {
+    if (runs === first.length) {
+      const [a, b] = [new Int32Array(runs * 2), new Int32Array(runs * 2)]
+      a.set(first)
+      b.set(count)
+      ;[first, count] = [a, b]
+    }
+    first[runs] = from
+    count[runs++] = n
+  }
+  const draw = (vao: WebGLVertexArrayObject, cost: Counted): void => {
+    if (!runs) return
+    gl.bindVertexArray(vao)
+    for (let i = 0; i < runs; i++) cost.triangles += count[i]! / 3
+    if (many) many.multiDrawArraysWEBGL(gl.TRIANGLES, first, 0, count, 0, runs)
+    else for (let i = 0; i < runs; i++) gl.drawArrays(gl.TRIANGLES, first[i]!, count[i]!)
+    cost.calls += many ? 1 : runs
+    runs = 0
+  }
+  /** Which bits of it one sees, those side by side as one run. */
+  const look = ({ low, high, n, bits }: Sorted, at: number, see: Planes, eye: V3, far: number): void => {
+    if (!n || !seesBox(see, low, high)) return
+    let from = -1
+    for (let k = 0; k * BIT < n; k++) {
+      const b = bits[k]!, l = b.low, h = b.high
+      const dx = (l[0] + h[0]) / 2 - eye[0], dy = (l[1] + h[1]) / 2 - eye[1], dz = (l[2] + h[2]) / 2 - eye[2]
+      const wide = (Math.hypot(h[0] - l[0], h[1] - l[1], h[2] - l[2]) / 2) * (far + 1)
+      const on = dx * dx + dy * dy + dz * dz < wide * wide && seesBox(see, l, h)
+      if (on && from < 0) from = k * BIT
+      if (on || from < 0) continue
+      run(at + from, k * BIT - from)
+      from = -1
+    }
+    if (from >= 0) run(at + from, n - from)
+  }
+  return {
+    /** Everybody with bones who is in this picture, the last of them his: from number `others` and `otherSkins` on. */
+    ones, skins,
+    others: () => others,
+    otherSkins: () => otherSkins,
+    /** Something moves; and he is there. */
+    some: () => shown.length > 0 || fresh.n > 0 || others > 0 || otherSkins > 0,
+    he: () => him.n > 0 || ones.length > others || skins.length > otherSkins,
+    /** `hero`: at which corner of the sink he begins. All before him moves somewhere on the map, and so does whoever is kept. */
+    fill(m: Sink, hero: number) {
+      const kept = m instanceof Moving ? m.kept : []
+      gl.bindBuffer(gl.ARRAY_BUFFER, stay.vbo)
+      shown.length = 0
+      if (!room) makeRoom(kept)
+      if (!kept.every(settle)) {
+        makeRoom(kept)
+        shown.length = 0
+        kept.forEach(settle)
+      }
+      sort(m.data, 0, hero * FLOATS, fresh)
+      sort(m.data, hero * FLOATS, m.n, him)
+      gl.bindBuffer(gl.ARRAY_BUFFER, pass.vbo)
+      gl.bufferData(gl.ARRAY_BUFFER, (fresh.n + him.n) * FLOATS * 4, gl.STREAM_DRAW)
+      send(gl, m.data, fresh, 0)
+      send(gl, m.data, him, fresh.n)
+      ones.length = skins.length = 0
+      for (const p of shown) {
+        ones.push(...p.ones)
+        skins.push(...p.skins)
+      }
+      ones.push(...fresh.ones)
+      skins.push(...fresh.skins)
+      others = ones.length
+      otherSkins = skins.length
+      ones.push(...him.ones)
+      skins.push(...him.skins)
+    },
+    /** All that moves and is in sight. A bit further from the eye than `far` times its size is too small to be missed. */
+    seen(see: Planes, eye: V3, far: number, cost: Counted) {
+      for (const p of shown) look(p, p.at, see, eye, far)
+      draw(stay.vao, cost)
+      look(fresh, 0, see, eye, far)
+      draw(pass.vao, cost)
+    },
+    /** What of him has no bones. */
+    hero(cost: Counted) {
+      if (him.n) run(fresh.n, him.n)
+      draw(pass.vao, cost)
+    },
+    dispose() {
+      stay.dispose()
+      pass.dispose()
+      parts = new WeakMap()
+    },
+  }
+}

@@ -191,6 +191,8 @@ export function middle(eye: V3, ahead: V3): [x: number, z: number] {
   return [eye[0] + (ahead[0] / l) * REACH * 0.8, eye[2] + (ahead[2] / l) * REACH * 0.8]
 }
 
+/** Whether anything grows in a piece of the map (ground.ts). */
+export type Lawn = (x0: number, z0: number, x1: number, z1: number) => boolean
 /** Rows and columns of them, from the one at (x0, z0) on. */
 interface Field { x0: number; z0: number; wide: number; deep: number }
 /** Those that can be in the picture: the box round the piece of the ground one sees; and to where its two edges run, unless one looks straight down. */
@@ -262,11 +264,13 @@ export function tufts(gl: GL) {
   }).flat()
   const heart = [0, 1, 2, 3].flatMap((k) => [[0, 0], round(k * 1.25, 0.33), round((k + 1) * 1.25, 0.33)].flatMap(([x, z]) => [x!, 1, z!, 2]))
   const flower = shape([-1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, ...petals, ...heart])
-  const draw = (p: Pass, view: View, ring: Ring, what: typeof flower, cost: Counted) => {
+  const draw = (p: Pass, view: View, ring: Ring, what: typeof flower, lawn: Lawn, cost: Counted) => {
     gl.uniform4f(p.at('ring'), ring.apart, ring.from, ring.to, 0)
     gl.uniform2f(p.at('shape'), ring.broad, ring.tall)
     gl.bindVertexArray(what.vao)
     for (const { x0, z0, wide, deep } of tiles(view, ring)) {
+      // The ground is asked a step of its paint further, and each of them stands anywhere in its square.
+      if (!lawn(x0 * ring.apart - 1, z0 * ring.apart - 1, (x0 + wide) * ring.apart + 1, (z0 + deep) * ring.apart + 1)) continue
       gl.uniform2f(p.at('corner'), x0, z0)
       gl.uniform1i(p.at('across'), wide)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
@@ -276,10 +280,10 @@ export function tufts(gl: GL) {
   }
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */
-    draw(p: Pass, view: View, fine: number, cost: Counted) {
-      for (const r of RINGS) if (fine > 1 ? r.least === 2 : r.least <= fine) draw(p, view, r, fans[r.bent], cost)
+    draw(p: Pass, view: View, fine: number, lawn: Lawn, cost: Counted) {
+      for (const r of RINGS) if (fine > 1 ? r.least === 2 : r.least <= fine) draw(p, view, r, fans[r.bent], lawn, cost)
     },
-    flowers(p: Pass, view: View, cost: Counted) { draw(p, view, FLOWERS, flower, cost) },
+    flowers(p: Pass, view: View, lawn: Lawn, cost: Counted) { draw(p, view, FLOWERS, flower, lawn, cost) },
     dispose() {
       for (const { vao, vbo } of [fans[1], fans[2], flower]) {
         gl.deleteVertexArray(vao)
