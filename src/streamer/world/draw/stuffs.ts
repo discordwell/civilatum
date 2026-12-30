@@ -63,16 +63,17 @@ export const STUFFING = `
     // Gold paper: a thin mirror that somebody has had in his hands. Each crease is a line of light.
     metal_=.92; soft=0.; shine=.95; tight=24.; mirror_=.95; napped=.1;
     // Three-cornered faces, large and small, each tilted its own way.
-    vec2 q=flatten(lies_,M)+.05*(tuft.rb-.4);
+    vec2 q=flatten(lies_,M);
+    q+=.05*sin(q.yx*vec2(11.,9.)+vec2(1.,2.))+.02*sin(q.yx*27.);
     float k=.3+worn, line_=0.;
     vec3 fold_=vec3(0.);
     for(int i=0;i<2;i++){
-      vec2 p=(i==0?q:q.yx*1.9+.37)/.17, one=floor(p), f=fract(p);
+      vec2 p=(i==0?q:mat2(.8,.6,-.6,.8)*q*2.1+.37)/.27, one=floor(p), f=fract(p);
       float half_=step(f.x+f.y,1.), d=min(min(min(f.x,1.-f.x),min(f.y,1.-f.y)),abs(f.x+f.y-1.)*.7);
       fold_+=(vec3(hash(one+half_*.31),hash(one.yx+half_*.7+3.),hash(one+half_*.53+9.))-.5)*(i==0?1.:.6);
-      line_=max(line_,(1.-smoothstep(.0,.07,d))*(i==0?1.:.6));
+      line_=max(line_,(1.-smoothstep(.0,.05,d))*(i==0?1.:.5));
     }
-    n=normalize(n+(fold_-n*dot(fold_,n))*.75*k);
+    n=normalize(n+(fold_-n*dot(fold_,n))*.42*k);
     c*=.9+.2*tuft.r;
     c=mix(c,vec3(bright(c))*1.4+.06,.3*line_*k*clear(.05,px));
     relief+=.004*exp(-sq(seam/.012));

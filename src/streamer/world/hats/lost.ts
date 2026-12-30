@@ -47,12 +47,12 @@ export const boxHat = hat('box', 0.98, 0.58, 0.35, {
 
 /** The prize of the Cone Rally: a rubber cone like all the others, sprayed gold in a hurry. One sees the orange where it has been picked up. */
 export const golden = hat('cone', 1.2006, 1, 0.6, {
-  bends: [0.2, 1.2006], reach: 1.3, cell: 0.055, paints: { gold: 0xffc42e, pale: 0xffe58a, orange: 0xf0641c, white: 0xfff6dd },
+  bends: [0.2, 1.2006], reach: 1.3, cell: 0.055, paints: { gold: 0xffb01c, pale: 0xffd670, orange: 0xf0641c },
   skins: [
     { stuff: 'rubber', paint: 'orange', worn: 0.15, soft: 0.02, lumps: [{ at: [0, 0.055, 0], r: [0.45, 0.055, 0.45], box: 0.045 }] },
     { stuff: 'foil', paint: ['gold', 'orange'], worn: -0.2, soft: 0.03, patch: (p) => { const e = Math.max(Math.abs(p[0]), Math.abs(p[2])); return (0.452 - e) + 0.03 * Math.sin(p[0] * 17 + p[2] * 9) - 0.05 * smooth((0.1 - p[1]) / 0.05) }, lumps: [{ at: [0, 0.128, 0], r: [0.445, 0.05, 0.445], box: 0.045 }] },
     {
-      stuff: 'foil', paint: ['gold', 'pale', 'orange'], worn: -0.2, patch: (p) => Math.min(Math.abs(p[1] - 0.565), Math.abs(p[1] - 0.92)) - 0.085, band: (p) => 1.155 + 0.02 * Math.sin(Math.atan2(p[2], p[0]) * 5) - p[1],
+      stuff: 'foil', paint: ['gold', 'pale', 'orange'], worn: 0.05, patch: (p) => Math.min(Math.abs(p[1] - 0.565), Math.abs(p[1] - 0.92)) - 0.085, band: (p) => 1.155 + 0.02 * Math.sin(Math.atan2(p[2], p[0]) * 5) - p[1],
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.165, 0.42], [0.18, 0.39], [0.22, 0.365], [0.48, 0.295], [0.482, 0.3], [0.65, 0.255], [0.652, 0.248], [0.835, 0.199], [0.837, 0.204], [1.005, 0.158], [1.007, 0.152], [1.15, 0.114], [1.19, 0.1], [1.2006, 0.085], [1.2006, 0]] },
     },
   ],
