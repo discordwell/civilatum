@@ -161,9 +161,10 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   }
   const { floor } = f
   // Dust in a line behind him; where it slips, clouds of it, away from the bend.
-  owe('dust', floor.dust * (0.7 * fast + 1.1 * skid * clamp(v / 6)), () => {
+  owe('dust', floor.dust * (0.7 * clamp((v - 4) / 7) + 1.1 * skid * clamp(v / 6)), () => {
     const side = pm(fx) * 0.5 + outside * (1.2 + 2.6 * skid)
-    dust(fx, add(add(back(), f.up, 0.1), f.right, pm(fx) * 0.2 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.24 + 0.26 * fast + 0.22 * skid, 0.5 + 0.3 * fast + 0.25 * skid, 38 + 16 * fast)
+    // Not right at its foot: it would look as if one saw through the cheese.
+    dust(fx, add(add(add(back(), f.ahead, -0.7 * way), f.up, 0.1), f.right, pm(fx) * 0.25 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.26 + 0.28 * fast + 0.22 * skid, 0.8 + 0.2 * fast + 0.15 * skid, 42 + 14 * fast)
   })
   owe('bits', floor.bits * (0.42 * fast + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)
@@ -196,7 +197,7 @@ function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: numb
   if (far >= STEP) {
     const cut = far > 1.6 || !last
     // It begins and ends in a point.
-    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut, torn: f.floor.bit === 'blade' ? 1 : 0 })
   }
   fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
   for (; fx.owes.drops >= 1; fx.owes.drops--) {

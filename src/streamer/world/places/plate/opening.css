@@ -40,4 +40,6 @@
   0%, 18%, 92%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px #302035 }
   28%, 80% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
 }
+/* Tapped, now. */
+.plate-keys[data-tap] kbd { width: auto; padding: 0 0.9em; animation: plate-key 0.42s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { .plate-press, .plate-keys kbd { animation: none } }

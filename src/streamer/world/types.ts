@@ -596,6 +596,8 @@ export interface Wheel {
   ring?: number
   /** What his body does on top of it, for whoever draws him; left out in a run from before 2026-12-30. ride/body.ts */
   body?: Poise
+  /** It wants to be kicked round (games/bigCheese/whirl.ts): turned so far about its own height, only for the eye. */
+  itch?: number
   /** A blink: for so many more ticks time passes this much slower for him and his cheese, and for nobody else. ride/body.ts */
   blink?: { left: number; rate: number } | null
   /** How deep in trouble he has been this time, 0 to 1 as `danger`; and below 0, once he is on his way back up from there. */

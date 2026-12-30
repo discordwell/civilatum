@@ -27,6 +27,7 @@ import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
 import { ownNight, set } from './rounds'
+import { tells as itches, whirl, type Whirl } from './whirl'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
@@ -59,6 +60,8 @@ export interface Rules {
   day?: Day | null
   /** Where the act of the way up begins that he is in or has come through, in metres; 0 anywhere else. */
   way?: number
+  /** Whether he knows what Space does in the air. */
+  whirl?: Whirl
 }
 
 /** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
@@ -75,9 +78,10 @@ interface Kept {
   painted?: string[]
   day?: Day
   story?: Told
+  whirl?: Whirl
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
-export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, whirl: r.whirl, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
 /** The last window stands there, or he is on the arrow already. */
 const asks = (s: State): boolean => inFinale(s) && !finaleOf(s)!.own
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
@@ -161,7 +165,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
   if (!beta) play.begin(s, isNew(last, level) && !over && !climbOf(s))
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
-    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : goesOn(last.day), ...(over && { been: [over], drops: true }) }
+    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), whirl: { ...whirl(), ...last.whirl, at: 0 }, day: beta || level ? null : goesOn(last.day), ...(over && { been: [over], drops: true }) }
 }
 
 /** He has never seen the window: then he has seen none of it. */
@@ -199,6 +203,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   // The name of a place waits until the window over the mountain has been read.
   if (r.seen.card && storyOf(s)?.show) r.seen.card.tick = s.tick
   gets(r, s)
+  itches((r.whirl ??= whirl()), s, w, !r.open && !s.auto && s.place !== 'heap' && !climbOf(s) && !inFinale(s) && !storyOf(s)?.show)
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))
   painting.step(r.paint, s, w)

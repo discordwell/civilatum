@@ -12,7 +12,7 @@ export interface Puff { born: number; life: number; at: [number, number, number]
 /** The rut behind him: where, its half width to his right, how deep, what it leaves of the light there; `cut` begins a new one. */
 export interface Rut { tick: number; at: V3; side: V3; deep: number; tint: RGB; stays: number; cut: boolean }
 /** What a warm cheese has left behind: where, its half width to the right of it, how much there is; `along` in metres, so that its tongues stay where they are. */
-export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean }
+export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean; /** On grass: it hangs in the blades, in lumps and threads. */ torn: number }
 /** Where he has come down hard: how much of him it was, and what is in it and round it. */
 export interface Print { tick: number; at: V3; n: V3; yaw: number; hats: readonly string[]; deep: RGB; rim: RGB; torn: number }
 /** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. */

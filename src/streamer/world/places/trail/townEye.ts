@@ -66,5 +66,5 @@ export function townEye(site: Site, porch: number): void {
     c.tick = s.tick
     return { at: out(c.o), aim: out(c.aim), up: [0, 1, 0], wide: 0.9 }
   }
-  site.lens({ id: 'trail.town', at: [o.x, street.o[1] + 1.5, o.z], half: [15, 5.5, 14], blend: 0.7, eye: look })
+  site.lens({ id: 'trail.town', at: [o.x, street.o[1] + 1.5, o.z], half: [15, 5.5, 14], blend: 0.7, clear: true, eye: look })
 }
