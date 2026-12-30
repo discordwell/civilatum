@@ -124,7 +124,9 @@ export function rainbow(site: Site): void {
   }
 
   const me: Actor<RainbowMe> = {
-    id: RAINBOW, at: top, wakes: 300, seen: 420, sudden: true,
+    id: RAINBOW, at: top, wakes: 300, seen: 420,
+    // Its notes and drops are somewhere else in each picture: whoever looks only where the last ones were misses them (land/stage.ts).
+    roams: true,
     begin: () => ({ tick: 0, fell: Array.from({ length: n }, () => 0), step: -1, stripe: 3, hit: -1e6, up: [], last: -1e6, way: 1, space: false, hop: -1e6 }),
     step(m, s, w) {
       m.tick = s.tick
@@ -220,6 +222,6 @@ export function rainbow(site: Site): void {
     },
   })
   // Whoever has written it has not tried it. It stands behind the foot, or it would hide him who gets on.
-  sign(site, 'the rainbow is\nno longer solid.\nclaude', 'note', -15.4, 133, { yaw: -Math.PI / 2 + 0.2, high: 0.46, post: 1.1 })
+  sign(site, 'the rainbow is\nno longer solid.\nclaude', 'note', -16.6, 132.8, { yaw: -Math.PI / 2 + 0.2, high: 0.46, post: 1.1 })
   site.spot('rainbow', -11.3, 150, Math.PI / 2)
 }

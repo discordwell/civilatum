@@ -146,5 +146,5 @@ export function* country(site: Site): Generator<void, void, void> {
     site.loose(sticks[Math.floor(hash(i, from, 96) * 4)]!, p.x, p.z, { yaw: p.yaw + Math.PI / 2 + (hash(i, from, 97) - 0.5) * 0.3, y: -0.14 - hash(i, from, 98) * 0.2 })
   }
   yield
-  for (const [s, side, what] of POCKETS) { const p = along(s, side); heap(site, p.x, p.z, what) }
+  for (const [s, side, what] of POCKETS) { const p = along(s, side); heap(site, p.x, p.z, what.filter(([, x, z]) => site.road(p.x + x, p.z + z) > 0.8)) }
 }
