@@ -441,13 +441,15 @@ Nobody has to do anything on the island:
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
-  a duck throws over his shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you, rains the
-  road to ice and sneezes, and a plank without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level, and whoever has caught
+  a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
+  so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from
+  both sides and boards that ring up a scale. Each of them wants an answer: whoever lets go is over the edge. A push tips him; the other key swings him back, for most of a second even when he hangs level, and whoever has caught
   himself beside the road rolls back onto it. Whoever goes over an edge falls into something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown
   you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
   push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
   plan. The other ways up, the pad, the tape and the cannon, are as they were.
-  A tag over the way says how far it is to the start of it, and then to the goal (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
+  The beetle's ball of paper rolls him flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
+  A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.

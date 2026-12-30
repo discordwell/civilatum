@@ -34,8 +34,9 @@ function clear(x: number, y: number, s: State, shot: Shot): number {
   const r = (face.r * shot.h) / (2 * Math.tan(shot.wide / 2) * p.far)
   const off = (y - TAG.up * em - p.y) / (r + TAG.y * em)
   if (Math.abs(off) >= 1) return x
-  const side = x - p.x > -0.3 * r ? 1 : -1, by = (r + TAG.x * em) * Math.sqrt(1 - off * off)
-  return (x - p.x) * side > by ? x : p.x + side * by
+  // To its right, where the sky is; else it hopped from one side of it to the other as the road winds.
+  const by = (r + TAG.x * em) * Math.sqrt(1 - off * off)
+  return x > p.x + by || x < p.x - 1.7 * by ? x : p.x + by
 }
 
 /** Where it all goes: a tag over the goal with the way there, at the edge of the picture while that is not in it. "No arrow, no flag in sight": five newcomers had rolled about and
