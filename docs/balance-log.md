@@ -94,6 +94,19 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-30, the way up a fourth time: the beetle takes nobody's act away
+
+- **What** (`world/places/heap/beetle.ts`, `way/over.ts`, `way/tyres.ts`): on his way up he keeps 2.6 m to the outer side of the road (1.7), stops before the planks and before the canvases, and
+  once nobody is on there kicks his ball over the whole hole, 2.3 s in the air; it had hopped from plank to plank beside whoever was on them. He has a body, and whoever runs into him from below
+  pushes the ball with him on top. Tyres bounce off the ball and off him. His hat is earned with 60 m of pushing (90): where the road is gone nobody can push.
+- **Why**: a check of it: the ball coming down beside him threw hands that did everything right off the planks 9 times in 24 (1.0: 10), and off the canvases 6 times. 17 of 60 climbs had him inside the beetle for more than half
+  a second, and 12 of 170 tyres hit him out of the ball.
+- **Expect**: with him ahead nobody falls more often than without him.
+- **Measured** (`way.check.ts`, 24 seeds; the beetle 4 to 17 m ahead; 60 climbs each):
+
+  MEASURED
+- **What happened**:
+
 ## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
 
 - **What** (`world/places/heap/way/`): a tyre rolls for where he is until it is 14 m off, and leans on him for 0.7 s as it goes by (`T.keeps`, `T.presses` in `tyres.ts`), and more of them come on the side of the mountain and push him outward. The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that

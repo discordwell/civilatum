@@ -1898,10 +1898,15 @@ const SPAWN = [
 ]
 /** The small storm up there has a cold. */
 const SNEEZE = ['BLESS YOU', 'BLESS YOU PUPPY', 'gesundheit', 'IT SNEEZED HIM', 'cover your mouth storm', 'is he wet now', 'who gave the weather a cold']
+/** The beetle up there kicks his ball over the hole in the road; and he gets on top of it when somebody else pushes. */
+const KICK = ['GOOOOAL', 'DID THE BUG JUST KICK THAT', 'leg day bug', 'sign that bug', 'he holds his HAT when he runs', 'OFFSIDE', 'he let the mouse go first awww']
+const ON_TOP = ['THE BUG GOT ON TOP', 'group project', 'that bug is in management', 'he is pushing and the bug is WAVING', 'bug: a bit to the left', 'he works for the bug now', 'WHO IS THE PET HERE']
 /** The seven acts of the way up the mountain: as he comes into one, and as it throws him off. */
-export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
+export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze' | 'kick' | 'onTop', { readonly comes: readonly string[]; readonly falls: readonly string[] }>> = {
   spawn: { comes: SPAWN, falls: SPAWN },
   sneeze: { comes: SNEEZE, falls: SNEEZE },
+  kick: { comes: KICK, falls: KICK },
+  onTop: { comes: ON_TOP, falls: ON_TOP },
   crooked: {
     comes: ['THE ROAD IS CROOKED', 'is my monitor tilted', 'who put a brick under that', 'follow the marbles', 'my kitchen table does this'],
     falls: ['RETURN TO SENDER', 'the box spat him out LOL', 'delivered', 'nobody signed for that', 'THIS SIDE DOWN', 'A MARBLE DID THAT'],

@@ -448,7 +448,9 @@ Nobody has to do anything on the island:
   you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
   push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
   plan. The other ways up, the pad, the tape and the cannon, are as they were.
-  The beetle's ball of paper rolls him flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
+  The beetle pushes his ball of paper up the outer side of it, and the middle is free. Where the road is gone he takes his hat off to whoever wants past, waits until nobody is on there, kicks the ball over
+  the whole hole and runs after it (`beetle.ts`, `way/over.ts`). Whoever comes up behind him pushes too: then he gets on top of the ball, and after 60 m of that he gives his hat away. Tyres bounce off the ball.
+  Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds

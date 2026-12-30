@@ -157,6 +157,7 @@ function climbs(me: Beetle, s: State, t: Track, top: number, to: (does: Does) =>
   if (age < KICK.bends) return
   me.kick = { hole: next, tick: s.tick }
   say(s, 'kicked', 3, onTrack(t, me.ball).at, 0.9)
+  if (!clear(s, me.ball - 30, me.ball + 10)) say(s, 'act', 2, onTrack(t, me.ball).at, 1, 'kick')
   to('follows')
 }
 /** It flies; and once nobody else is on there he goes after it. */
@@ -216,7 +217,9 @@ const actor: Actor<Beetle> = {
     } else climbs(me, s, t, top, to)
     if (!me.kick) me.ball += me.v * DT
     me.rolled += me.ball - was
-    me.up = clamp((me.up ?? 0) + (me.does === 'pushes' && s.tick - me.help < T.helps ? V.hops : -V.hops) * DT)
+    const up = me.up ?? 0
+    me.up = clamp(up + (me.does === 'pushes' && s.tick - me.help < T.helps ? V.hops : -V.hops) * DT)
+    if (up < 1 && me.up === 1) say(s, 'act', 2, s.ride.at, 1, 'onTop')
     me.trots = me.does === 'follows' && me.at > ran
     me.legs += me.does === 'runs' || me.trots ? 0.36 : me.does === 'pushes' ? (0.045 + 0.05 * me.up) * Math.abs(me.v) : 0
     me.feelers = Math.max(0, me.feelers - 1)
@@ -256,7 +259,7 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   const gone = (d: number): boolean => HOLES.some((h) => d > h.from + 2 && d < h.to - 2)
   if (me.does !== 'runs' && !gone(me.at) && (me.up ?? 0) < 0.3) {
     const he = heAt(me, t)
-    if (blocks(me, s, add(he.at, [0, 1, 0]), he.go, 1.25, me.mine)) me.help = s.tick
+    if (blocks(me, s, add(he.at, [0, 1, 0]), he.go, 1.6, me.mine)) me.help = s.tick
   }
   if (!me.kick && !gone(me.ball) && blocks(me, s, o, go, BALL, me.aside)) me.help = s.tick
 }
