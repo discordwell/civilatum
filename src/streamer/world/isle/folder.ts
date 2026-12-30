@@ -63,7 +63,7 @@ export function folderGate(s: Sink, f: Frame): void {
 }
 
 // Everything here sits on the outside of the two sheets. It must not enter the shape he rolls against.
-const pale = hex(0xe6db97), cream = hex(0xffebba), rust = hex(0xc46a20)
+const pale = hex(0xf0d694), cream = hex(0xffebba), rust = hex(0xc46a20)
 
 function fold(b: Brush, x: number, y: number, half: number, colour: RGB) {
   b.patch([x, y - 0.026, 0.006], half, 0.026, mul(colour, 0.83), STUFF.folder)
