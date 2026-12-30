@@ -169,7 +169,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'hya': return [him(sound('hup', take)!), { w: creature('moo', take), kind: 'mouth', gain: 0.5, rate: 1.1, after: 0.25 }]
     case 'tired': return [{ w: creature('sigh', take), kind: 'mouth' }]
     case 'honk': case 'fetched':
-      if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.8, rate: 0.94 }]
+      // Somebody else's, right beside him: it had been ten decibels over the band.
+      if (what) return [{ w: honk(HORNS.family), kind: 'mouth', gain: 0.3, rate: 0.94 }]
       return ride.kind === 'car' && ride.model !== 'card' && ride.model !== 'wagon' ? [{ w: honk(HORNS[ride.model]), kind: 'mouth', weight: 3 }] : []
     // ---- people
     case 'say': case 'talk': {
