@@ -150,7 +150,7 @@ const cereal = (c: RGB, d: RGB, id: string): Junk => junk(`cereal.${id}`, 2.9, (
   disc(s, f, 0.1, 0.45, 0.95, d, 14)
   mark(s, f, 0, -1.15, 1.1, 0.3, white)
 }))
-const pizza = junk('pizza', 3.3, (s) => {
+const pizza = junk('pizza', 4.4, (s) => {
   if (far(s)) return top(s, 2.9, 0.4, 2.6, hex(0xc4b08c), STUFF.card)
   const lid = turned([-2.55, 0.32, 0], 0, 0, 0.42)
   box(s, turned([0, 0.18, 0], 0), [2.6, 0.18, 2.6], hex(0xc4b08c), STUFF.card)

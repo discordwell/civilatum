@@ -98,7 +98,8 @@ export function* rubble(site: Site, alive: readonly (readonly [number, number, n
       const b = bearing(x, z), y = site.land(x, z)
       const list = of(b, y), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
-      if (road < room * 0.92 + 0.5 || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
+      // The ramp to the gate is no road, and has to be as free as one.
+      if (road < room * 0.92 + 0.5 || (!top && UP.some((p) => Math.abs(p[1] - y) < 5 && Math.hypot(p[0] - x, p[2] - z) < room * 0.92 + 4.2)) || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
       if ((!court && among(FULL, b, y) && !beforeIt(x, y, z, room)) || (high > 0.5 && among(LOW, b, y))) continue
       // Where the road has slid away there is none to keep off: planks and canvases go over it.
       if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
@@ -109,7 +110,9 @@ export function* rubble(site: Site, alive: readonly (readonly [number, number, n
       const key = cell(x, z), there = grid.get(key)
       if (there) there.push([x, z, room])
       else grid.set(key, [[x, z, room]])
-      const up = unit(add(add(normalAt(site, x, z), [0, 1, 0], lifts * (0.3 + 0.7 * d(5))), [d(6) - 0.5, 0, d(8) - 0.5], uneven * 2))
+      // Beside the road it lies along the slope: one has to see where the road ends.
+      const tame = road < room + 3.5 ? 0.2 : 1
+      const up = unit(add(add(normalAt(site, x, z), [0, 1, 0], tame * lifts * (0.3 + 0.7 * d(5))), [d(6) - 0.5, 0, d(8) - 0.5], uneven * 2 * Math.sqrt(tame)))
       // Dark, so that from afar it is one shape, and white is what opens (pages/).
       const dull = (top ? 0.72 : 0.5) + 0.3 * d(9) ** 1.4
       site.put(it.prop, x, z, { ...lies(up, d(10) * 6.283), size: k, y: 0.05 - sunk * k, of: layerAt(y).id as PlaceId, tint: mix3([dull, dull, dull], [dull * 0.84, dull * 0.78, dull * 0.96], d(11)) })

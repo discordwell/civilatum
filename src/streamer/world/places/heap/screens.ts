@@ -11,7 +11,7 @@ const SIZE = 2.5
 /** Half of the glass, and how far before the case it is. */
 const [W, H, OUT] = [0.955, 0.665, 1.052]
 /** Bearing, metres from the axis, which way it is turned from straight out, how it leans, and what is on it. */
-const SETS = [[31, 72.5, 0.55, 0.12, 'car'], [63, 57, 0.7, -0.14, 'over'], [83, 52.5, 0.8, 0.1, 'west'], [96, 51.5, 0.7, -0.08, 'eyes'], [122, 44, 0.6, 0.1, 'bars'], [150, 36.5, 0.5, 0, 'snow'], [178, 35, 0.6, -0.12, 'glass'],
+const SETS = [[31, 72.5, 0.55, 0.12, 'car'], [63, 57, 0.7, -0.14, 'over'], [83, 52.5, 0.8, 0.1, 'west'], [96, 51.5, 0.7, -0.08, 'eyes'], [122, 44, 0.6, 0.1, 'bars'], [150, 36.5, 0.5, 0, 'snow'], [177, 33.6, 0.6, -0.1, 'glass'],
   [226, 58, 0, 0.16, 'eyes'], [306, 52, 0, -0.1, 'logo'], [333, 47, 0.1, 0.12, 'snow'], [352, 46, 0, -0.06, 'blue'], [128, 71, -0.1, 0.14, 'logo']] as const
 type Shows = (typeof SETS)[number][4]
 

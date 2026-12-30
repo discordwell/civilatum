@@ -14,7 +14,7 @@ import { ballAt, BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { TAPE } from './tape'
-import { ACTS, refereeOf } from './way/acts'
+import { ACTS, actAt, halfAt, refereeOf } from './way/acts'
 import { climbs } from './way/hands'
 import { centre } from './way/bounce'
 import { HOLES } from './way/over'
@@ -32,6 +32,27 @@ const run = (s: State, input: Input, until: (s: State) => boolean, seconds: numb
 }
 
 describe('the Heap', () => {
+  // The rubbish has its own dice, and nobody bumps into it: a cup stood on a canvas and a screen in the last bend, and one rolled through them (2026-12-30).
+  it('has nothing on its way up that only lies there', () => {
+    const lies: string[] = []
+    for (const { prop, at, n } of w.copies) {
+      if (!/^heap\.(junk|screen)/.test(prop.id) || prop.id.includes('trodden')) continue
+      const s = new Sink()
+      prop.draw(s)
+      for (let i = 0; i < n; i++) {
+        const f = at.subarray(i * 15, i * 15 + 12), corner = (k: number): V3 => [0, 1, 2].map((q) => f[q]! + f[3 + q]! * s.data[k]! + f[6 + q]! * s.data[k + 1]! + f[9 + q]! * s.data[k + 2]!) as unknown as V3
+        if (!locate([f[0]!, f[1]!, f[2]!], 13)) continue
+        for (let k = 0; k < s.n; k += FLOATS) {
+          const p = corner(k), here = locate(p, 5)
+          if (!here || here.d < 12 || Math.abs(here.aside) > halfAt(actAt(here.d), here.d) - 0.3 || p[1] < here.at[1] + 0.15 || p[1] > here.at[1] + 5) continue
+          lies.push(`${prop.id}, ${here.d.toFixed()} m up`)
+          break
+        }
+      }
+    }
+    expect(lies).toEqual([])
+  })
+
   it('is climbed by whoever leans against what comes; his hats wait at the gate, and S brings him out to them', () => {
     const s = create(w, { seed: 3, ride: 'wheel', at: { at: [0, 4, 172], yaw: Math.PI / 2 }, found: ['fish', 'duck'] })
     while (!climbOf(s) && s.tick < 90 * 60) step(w, s, climbs(s) ?? { drive: 1 })
