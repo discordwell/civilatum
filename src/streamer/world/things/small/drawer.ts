@@ -14,8 +14,8 @@ function battery(s: Sink, far: boolean): void {
   // The sleeve: dark green, and cream above, with a torn lower edge that stands off.
   const green = worn(hex(0x24483a), { under: hex(0x6b8a72), rubbed: 0.8, dirt: hex(0x1a241d), blots: 0.12, size: 0.2, dust: 0.1 }), cream = worn(hex(0xc9b886), { dirt: hex(0x6a5836), blots: 0.1, size: 0.2, dust: 0.08 })
   const off = (a: number) => Math.exp(-((Math.atan2(Math.sin(a - 0.5), Math.cos(a - 0.5)) / 0.75) ** 2)), foot = (a: number) => 0.02 + off(a) * (0.13 + 0.07 * Math.sin(a * 9) + 0.05 * Math.sin(a * 17 + 1))
-  const sleeve = net(far ? n : 40, far ? 2 : 8, (u, v) => {
-    const a = u * TAU, low = foot(a), y = far ? lerp(0.03, 0.785, v) : [low, low + 0.03, low + 0.1, 0.4, 0.5895, 0.59, 0.7, 0.782, 0.79][Math.round(v * 8)]!, r = 0.1205 + (far ? 0 : off(a) * 0.05 * smooth((low + 0.13 - y) / 0.13)) - (y > 0.785 ? 0.007 : 0)
+  const sleeve = net(far ? n : 40, far ? 3 : 8, (u, v) => {
+    const a = u * TAU, low = foot(a), y = far ? [0.03, 0.589, 0.59, 0.785][Math.round(v * 3)]! : [low, low + 0.03, low + 0.1, 0.4, 0.5895, 0.59, 0.7, 0.782, 0.79][Math.round(v * 8)]!, r = 0.1205 + (far ? 0 : off(a) * 0.05 * smooth((low + 0.13 - y) / 0.13)) - (y > 0.785 ? 0.007 : 0)
     return [Math.sin(a) * r, y, Math.cos(a) * r]
   }, { round: true })
   const c = (p: V3, q: V3, deep: number) => (p[1] > 0.5898 ? cream : green)(p, q, deep)
@@ -110,10 +110,10 @@ function eraser(s: Sink, far: boolean): void {
   const block = moved(drawnAlong(line, rounded(W, H, far ? 0.001 : 0.028, n), { size }), ([x, y, z]) => [x, Math.max(0, y - 0.16 * smooth((x - 0.12) / 0.24) * smooth((z + 0.16) / 0.3) * clamp((y - 0.03) / 0.12)) - (x > 0.2 ? 0 : 0), z])
   // Where it worked it is grey, and black in its corners.
   paint(s, block, (p, q, deep) => mix3(gum(p, q, deep), hex(0x3c3a3e), 0.8 * smooth((p[0] - 0.2 + 0.16 * (blot(p, 0.07, 4) - 0.5)) / 0.14) * (0.45 + 0.75 * blot(p, 0.05, 7))), { soft: 60 })
-  const blue = worn(hex(0x34587f), { under: hex(0xb7b2a2), rubbed: 1.1, dirt: hex(0x1c2b40), blots: 0.12, size: 0.2, dust: 0.1 })
+  const blue = worn(hex(0x34587f), { under: hex(0xb7b2a2), rubbed: far ? 0 : 1.1, dirt: hex(0x1c2b40), blots: 0.12, size: 0.2, dust: 0.1 })
   const cut = (y: number, z: number) => 0.1 + (far ? 0 : 0.012 * Math.sin(z * 40) + (y > 0.12 && Math.abs(z + 0.05) < 0.03 ? -0.07 : 0))
   const card = drawnAlong([[-0.27, H, 0], [-0.264, H, 0], [-0.26, H, 0], [-0.1, H, 0], [0.02, H, 0], [0.1, H, 0]], rounded(W + 0.007, H + 0.006, far ? 0.001 : 0.022, far ? 0 : 6), { open: true })
-  paint(s, moved(card, ([x, y, z]) => [x > 0.05 ? cut(y, z) : x, Math.max(0, y), z]), (p, q, deep) => (p[0] < -0.262 ? hex(0xa59e8c) : blue(p, q, deep)), { stuff: STUFF.card, soft: 40 })
+  paint(s, moved(card, ([x, y, z]) => [x > 0.05 ? cut(y, z) : x, Math.max(0, y), z]), (p, q, deep) => (p[0] < -0.262 && !far ? hex(0xa59e8c) : blue(p, q, deep)), { stuff: STUFF.card, soft: 40 })
   printed(s, onPlane({ o: [-0.09, 2 * H + 0.006, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'OOPS', { high: 0.1, fat: 0.95, wobble: 0.25, seed: 4, lift: 0.004, colour: hex(0xd8cfb8), fine: far ? 0 : 0.035, far: far ? 2 : 0, shade: (p) => mix3(hex(0xd8cfb8), hex(0x34587f), smooth((blot(p, 0.07, 9) - 0.42 + (p[0] + 0.1) * 0.9) / 0.16)) })
   if (far) return
   for (const [x, z, a, k] of [[0.45, 0.16, 0.4, 1], [0.52, 0.02, 1.9, 0.7], [0.4, -0.2, 2.6, 0.85], [0.47, 0.27, 1.2, 0.55]] as const) {
@@ -196,7 +196,7 @@ function stick(s: Sink, far: boolean): void {
   })
   paint(s, ribbon, tape, { stuff: STUFF.paper, soft: 50 })
   paint(s, turnedOut(moved(ribbon, ([x, y, z]) => [x, y - 0.002, z])), tone(hex(0xb3a27a), 0.9), { stuff: STUFF.paper, soft: 50 })
-  printed(s, onPlane({ o: [-0.22, 0.136, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'final', { high: 0.115, fat: 0.75, wobble: 0.6, seed: 9, lift: 0.004, colour: hex(0x2c2a35), far: far ? 2 : 0 })
+  printed(s, onPlane({ o: [-0.22, 0.136, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'final', { high: 0.115, fat: 0.75, wobble: 0.6, seed: 9, lift: far ? 0.008 : 0.004, colour: hex(0x2c2a35), far: far ? 1 : 0 })
   // Its cap, beside it, with the open side this way.
   const cap = new Sink()
   paint(cap, hollow(far ? [[0, 1], [0.28, 1]] : [[0, 0.86], [0.01, 0.95], [0.035, 1], [0.28, 1]], 0.13, 0.064, 0.032, 0.016, n), (p, q, deep) => (p[0] < 0.279 && Math.abs(p[2]) < 0.1145 && Math.abs(p[1]) < 0.0485 && p[0] > 0.014 ? hex(0x1b1c20) : shell(p, q, deep)), { stuff: STUFF.gloss, soft: 40 })

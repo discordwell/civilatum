@@ -10,9 +10,9 @@ const yellow = hex(0xe0a21c), black = hex(0x2b2422), tin = hex(0x868b8d)
 /** How far out its wall is, at a height. */
 const wall = (y: number): number => (y < 0.16 ? 0.47 + 0.08 * Math.sin((y / 0.16) * TAU / 4) : y < 1.9 ? R : R - 0.105 * (0.5 - 0.5 * Math.cos(clamp((y - 1.9) / 0.2) * TAU / 2)))
 const outside = (far: boolean, fine: number): [number, number][] => {
-  const n = far ? 1 : fine, up: [number, number][] = far ? [[0, 0], [0, 0.42], [0.14, R]] : [[0.13, 0], [0.1, 0.2], [0.03, 0.36], [0, 0.4], [0, 0.43], [0.03, 0.46], [0.08, 0.51], [0.15, 0.546], [0.17, 0.548], [0.172, 0.548]]
+  const n = far ? 1 : fine, up: [number, number][] = far ? [[0, 0], [0, 0.42], [0.165, R], [0.175, R]] : [[0.13, 0], [0.1, 0.2], [0.03, 0.36], [0, 0.4], [0, 0.43], [0.03, 0.46], [0.08, 0.51], [0.15, 0.546], [0.17, 0.548], [0.172, 0.548]]
   for (let i = far ? 1 : 0; i <= n; i++) up.push([0.2 + (i / n) * 1.7, R])
-  return [...up, ...(far ? [[2.12, 0.45], [TALL, 0.47], [2.1, 0.43]] : [[1.92, wall(1.92)], [1.922, wall(1.922)], [1.96, wall(1.96)], [2.02, wall(2.02)], [2.1, 0.445], [2.13, 0.45], [2.165, 0.482], [2.19, 0.478], [TALL, 0.462], [2.185, 0.446], [2.12, 0.436], [2.085, 0.42]]) as [number, number][]]
+  return [...up, ...(far ? [[1.92, R], [1.922, R], [2.12, 0.45], [TALL, 0.47], [2.1, 0.43]] : [[1.92, wall(1.92)], [1.922, wall(1.922)], [1.96, wall(1.96)], [2.02, wall(2.02)], [2.1, 0.445], [2.13, 0.45], [2.165, 0.482], [2.19, 0.478], [TALL, 0.462], [2.185, 0.446], [2.12, 0.436], [2.085, 0.42]]) as [number, number][]]
 }
 /** What is printed on it: yellow, with a silver neck and foot. */
 const label = (p: V3, n: V3, deep: number): RGB => {
@@ -31,9 +31,9 @@ const pushedPage = (page: Page, to: (p: V3) => V3): Page => (x, y) => {
 }
 const oval = (x: number, y: number, w: number, h: number, n: number): P2[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * w, y + Math.sin(i / n * TAU) * h] as const)
 /** The ring one pulls, its rivet at the origin, lying as it lies on the lid. */
-function pull(s: Sink, f: Frame, far: boolean): void {
+function pull(s: Sink, f: Frame, far: boolean, alone = false): void {
   const metal = worn(tone(tin, 1.05), { dirt: hex(0x4a3f33) }), n = about(far, 20, 7)
-  const shape = lamina(oval(0.09, 0, 0.2, 0.135, n), { thick: 0.026, soft: far ? 0 : 0.012, steps: 2, holes: far ? [] : [oval(0.165, 0, 0.082, 0.078, 14)] })
+  const shape = lamina(oval(0.09, 0, 0.2, 0.135, n), { thick: 0.026, soft: far ? 0 : 0.012, steps: 2, holes: far && !alone ? [] : [oval(0.165, 0, 0.082, 0.078, far ? 6 : 14)] })
   paint(s, placed(moved(shape, ([x, y, z]) => [x, y + 0.018 + 0.05 * clamp(x) * clamp(x + 0.1) * 4, z]), f), metal, { stuff: STUFF.metal, soft: 60 })
   if (!far) paint(s, placed(turnedOn([[0, 0.036], [0.036, 0.034], [0.044, 0.022], [0.046, 0]], 10), f), metal, { stuff: STUFF.metal, soft: 60 })
 }
@@ -48,7 +48,7 @@ function drawCan(s: Sink, far: boolean, crushed: boolean): void {
   if (!far) paint(s, moved(turnedOut(turnedOn([[1.75, 0], [1.75, 0.41], [2.075, 0.41]], 14)), to), hex(0x2c2621))
   const o = to([0, 2.094, 0]), y = unit(sub(to([0, 2.2, 0]), o)), x = unit(sub(to(atIn(at, [0.2, 0.006, 0])), o)), z = unit(cross(x, y))
   pull(s, { o, x: cross(y, z), y, z }, far)
-  const lift = crushed ? 0.014 : 0.005
+  const lift = crushed || far ? 0.014 : 0.005
   // Two of a bee's stripes, and they buzz.
   for (const foot of [0.27, 0.58]) {
     const stripe = net(far ? 10 : 60, crushed && !far ? 2 : 1, (u, v) => {
@@ -58,7 +58,7 @@ function drawCan(s: Sink, far: boolean, crushed: boolean): void {
     paint(s, moved(stripe, to), ink, { stuff: STUFF.metal, soft: crushed ? 21 : 40 })
   }
   const page = (high: number) => pushedPage(roundIt(wall, high, 0.15), to)
-  printed(s, page(1.45), 'BUZZ', { high: 0.4, fat: 0.85, seed: 3, wobble: 0.5, lift, colour: black, fine: far ? 0 : crushed ? 0.12 : 0.16, far: far ? 2 : 0 })
+  printed(s, page(1.45), 'BUZZ', { high: 0.4, fat: 0.85, seed: 3, wobble: 0.5, lift, colour: black, fine: crushed ? (far ? 0.3 : 0.12) : far ? 0.25 : 0.16, far: far ? 1 : 0 })
   if (!far) printed(s, page(1.14), 'may contain bees', { high: 0.095, fat: 0.6, seed: 8, wobble: 0.3, lift, colour: black, far: 1 })
 }
 /** A hand has closed round its middle: flat there, wide to the sides, sharp folds that run together, and its top bent over. */
@@ -81,4 +81,4 @@ export const crushedCan = small('crushedCan', [2, 1.2, 1.5], (s, far) => {
   laid(s, part, turned([0.95, 0, 0], Math.PI / 2, 0.12 - Math.PI / 2, 0))
 }, { floor: 'metal', solid: boxes([[0, 0.42, 0], [0.9, 0.4, 0.42]]) })
 /** The ring of one of the others. */
-export const ringPull = small('ringPull', [0.41, 0.07, 0.27], (s, far) => pull(s, turned([-0.085, -0.004, 0], 0), far), { floor: 'metal' })
+export const ringPull = small('ringPull', [0.41, 0.07, 0.27], (s, far) => pull(s, turned([-0.085, -0.004, 0], 0), far, true), { floor: 'metal' })

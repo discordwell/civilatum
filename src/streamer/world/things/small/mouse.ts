@@ -43,7 +43,10 @@ function build(s: Sink, far: boolean): void {
   const under = worn(belly, { under: hex(0xaaa394), rubbed: 0.5, dirt: hex(0x4b4034), dirty: 0.2, blots: 0.12, size: 0.3, dust: 0 })
   const eye: P2[] = rounded(0.075, 0.055, 0.03, 3).map(([x, y]) => [x + 0.1, y] as const)
   paint(s, moved(lamina(line, { thick: 0.09, soft: far ? 0 : 0.03, steps: 3, holes: far ? [] : [eye] }), ([x, y, z]) => [x, y + 0.045, z]), under, { stuff: STUFF.gloss, soft: 45 })
-  if (far) return
+  if (far) {
+    for (const [x, wide_, long, c] of [[0.72, 0.07, 0.26, 0x35322f], [-0.74, 0.07, 0.24, 0x35322f], [-0.4, 0.17, 0.29, 0xc9c2ae], [0.1, 0.07, 0.05, 0x241d1c]] as const) paint(s, moved(lamina([[-wide_, -long], [wide_, -long], [wide_, long], [-wide_, long]], { thick: 0.01 }), ([a, b, z]) => [a + x, b - 0.012, z]), hex(c))
+    return
+  }
   // Its feet: worn through on the side it was pushed.
   for (const [x, turn, seed] of [[0.7, 0, 1], [-0.72, Math.PI, 2]] as const) {
     const bow: P2[] = [...Array.from({ length: 13 }, (_, i): P2 => [0.09 * Math.cos((i / 12 - 0.5) * 2.4) - 0.02, 0.3 * Math.sin((i / 12 - 0.5) * 2.4)]), ...Array.from({ length: 13 }, (_, i): P2 => [0.09 * Math.cos((0.5 - i / 12) * 2.4) - 0.1, 0.27 * Math.sin((0.5 - i / 12) * 2.4)])]

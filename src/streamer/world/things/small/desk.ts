@@ -108,13 +108,12 @@ function drawMug(s: Sink, far: boolean): void {
     const foot = 1 + 0.75 * (1 - smooth(Math.min(u, 1 - u) / 0.16))
     return [0.105 * foot, 0.062 * foot]
   } }), mugPaint(true), { stuff: STUFF.gloss, soft: 70 })
-  if (far) return
   const page = (x: number, y: number) => {
     const a = 0.12 + x / WIDE
     return { o: [Math.sin(a) * WIDE, 0.92 + y, Math.cos(a) * WIDE] as V3, x: [Math.cos(a), 0, -Math.sin(a)] as V3, y: [0, 1, 0] as V3, z: [Math.sin(a), 0, Math.cos(a)] as V3 }
   }
   // The dishwasher has had it a hundred times, and one side was always nearer to the water.
   const left = (p: V3) => smooth((p[0] + 0.75) / 0.7) * 0.75 + 0.2 - 0.35 * blot(p, 0.2, 4)
-  printed(s, page, "WORLD'S\nOKAYEST\nDEV", { high: 0.2, lift: 0.005, seed: 5, fat: 0.95, colour: hex(0x2f5d8c), fine: far ? 0 : 0.085, shade: (p) => mix3(glaze, hex(0x2b5688), smooth((left(p) + 0.5 - blot(p, 0.07, 2) * 0.75 - blot(p, 0.025, 6) * 0.35) / 0.4) * 0.92) })
+  printed(s, page, "WORLD'S\nOKAYEST\nDEV", { high: 0.2, lift: far ? 0.012 : 0.005, seed: 5, fat: 0.95, far: far ? 1 : 0, colour: hex(0x2f5d8c), fine: far ? 0 : 0.085, shade: (p) => mix3(glaze, hex(0x2b5688), smooth((left(p) + 0.5 - blot(p, 0.07, 2) * 0.75 - blot(p, 0.025, 6) * 0.35) / 0.4) * 0.92) })
 }
 export const mug = small('mug', [1.85, TALL, 1.36], drawMug, { floor: 'stone', solid: boxes([[0, 0.8, 0], [0.5, 0.8, 0.66]], [[0, 0.8, 0], [0.66, 0.8, 0.5]], [[-0.92, 0.82, 0], [0.24, 0.5, 0.08]]) })

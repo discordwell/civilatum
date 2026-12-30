@@ -13,7 +13,10 @@ function button(s: Sink, far: boolean, c: RGB, thread: boolean): void {
   const n = far ? 12 : 36, edge = 0.128
   // Round its edge, from the face's rim down to where it lies.
   paint(s, turnedOn((far ? [[0, 0.13], [0.03, 0.15], [face(edge), edge], [0.05, 0]] : [[0, 0.03], [0, 0.128], [0.004, 0.139], [0.013, 0.147], [0.026, 0.15], [0.037, 0.147], [0.046, 0.14], [face(edge), edge]]) as [number, number][], n), skin, look)
-  if (far) return
+  if (far) {
+    for (const [x, z] of HOLES) paint(s, net(5, 1, (u, v) => [x * 1.15 + Math.sin(u * TAU) * 0.019 * (1 - v), 0.053, z * 1.15 + Math.cos(u * TAU) * 0.019 * (1 - v)], { round: true }), tone(c, 0.25))
+    return
+  }
   // Its face in four quarters, each round a hole.
   for (const [k, [hx, hz]] of HOLES.entries()) {
     const from = k * TAU / 4 + Math.PI, turn = (x: number, z: number) => [x * Math.cos(from) - z * Math.sin(from), x * Math.sin(from) + z * Math.cos(from)] as const

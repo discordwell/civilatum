@@ -17,7 +17,7 @@ for (const [name, t] of Object.entries(smalls)) {
       for (let k = 0; k < 3; k++) [low[k], high[k]] = [Math.min(low[k]!, c[k]!), Math.max(high[k]!, c[k]!)]
     }
     const n = s.n / FLOATS / 3, most = MANY.has(name) ? 6000 : 2600
-    if (n > (far ? most / 8 : most)) wrong.add(`${n} triangles are too many`)
+    if (n > (far ? most / 6 : most)) wrong.add(`${n} triangles are too many`)
     if (Math.abs(low[1]!) > 0.02) wrong.add(`its lowest point is at ${low[1]!.toFixed(3)}, not on the ground`)
     if (!far) for (let k = 0; k < 3; k++) if (Math.abs(high[k]! - low[k]! - t.half[k]! * 2) > t.half[k]! * 0.3 + 0.03) wrong.add(`along ${'xyz'[k]} it is ${(high[k]! - low[k]!).toFixed(2)} and says ${(t.half[k]! * 2).toFixed(2)}`)
     for (const w of wrong) console.log(`${name}${far ? ' from far' : ''}: ${w}`)

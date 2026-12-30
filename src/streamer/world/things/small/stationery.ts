@@ -97,15 +97,15 @@ export const pencilStub = small('pencilStub', [1.43, 0.14, 0.14], stub, { floor:
 
 /** One turn and a half of what came out of the sharpener: a fan, thin as paper, with a painted edge in scallops. */
 function shaved(s: Sink, far: boolean): void {
-  const nu = far ? 12 : 58, all = 1.45 * TAU, rows = far ? [0, 1] : [0, 0.3, 0.62, 0.86, 0.867, 1]
+  const nu = far ? 18 : 58, all = 1.45 * TAU, rows = far ? [0, 0.86, 1] : [0, 0.3, 0.62, 0.86, 0.867, 1]
   const at = (u: number, k: number, up: number): V3 => {
     const a = u * all, scallop = Math.abs(Math.sin(u * 13 * Math.PI)), wide = 0.23 * (1 - 0.35 * u) * (0.86 + 0.14 * scallop), r = 0.05 + 0.03 * u + k * wide
     const y = 0.02 + 0.14 * u + 0.1 * u * u + (1 - k) * (0.13 - 0.05 * u) + 0.012 * Math.sin(a * 3.3) * k + 0.008 * Math.sin(u * 13 * TAU) * k
     return [Math.cos(a) * r * 1.05, y + up, -Math.sin(a) * r]
   }
   const m = rows.length
-  // Its upper side out to the edge, and its lower side back.
-  const form = net(2 * m - 1, nu, (v, u) => {
+  // Its upper side out to the edge, and its lower side back. From far away it has only the one.
+  const form = far ? net(m - 1, nu, (v, u) => at(u, rows[Math.round(v * (m - 1))]!, 0)) : net(2 * m - 1, nu, (v, u) => {
     const i = Math.round(v * (2 * m - 1))
     return at(u, i < m ? rows[i]! : rows[2 * m - 1 - i]!, i < m ? 0.0035 : -0.0035)
   })

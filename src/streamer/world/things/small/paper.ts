@@ -31,7 +31,7 @@ const note = (s: Sink, far: boolean, { colour, text, high, lie, ink = 0x2c2a35, 
     return smooth((d[0] * q.y[0] + d[1] * q.y[1] + d[2] * q.y[2]) / 0.03)
   }
   paint(s, leaf(SIDE, SIDE, n, n, lie), (p, q, deep) => mix3(face(p, q, deep), tone(c, 0.62), gum(p) * (0.35 + 0.5 * blot(p, 0.07, seed))), { stuff: STUFF.paper, soft })
-  printed(s, (x, y) => pageOf(lie)(x, y + up), text, { high, wide: 1.08, lines: 2, fat: 0.62, wobble: 0.9, seed, lift: 0.006, colour: hex(ink), fine: far ? 0 : 0.2, far: far ? 2 : 0 })
+  printed(s, (x, y) => pageOf(lie)(x, y + up), text, { high, wide: 1.08, lines: 2, fat: 0.62, wobble: 0.9, seed, lift: far ? 0.014 : 0.006, colour: hex(ink), fine: far ? 0.4 : 0.2, far: far ? 1 : 0 })
   if (far) return
   for (let i = 0; i < 9; i++) {
     const r = (k: number) => any(i + seed * 9, k), q = top((r(1) - 0.5) * 1.12, SIDE / 2 - 0.02 - 0.1 * r(2)), long = 0.01 + 0.05 * r(3) ** 2, a = r(5) * TAU, way = (k: number): V3 => add(add(q.o, q.x, Math.cos(a + k) * long * k), q.y, Math.sin(a + k) * long * k)
@@ -78,7 +78,7 @@ function tag(s: Sink, far: boolean): void {
     const r = v ? 0.034 : 0.074
     return up(-0.25 + Math.sin(u * TAU) * r, Math.cos(u * TAU) * r)
   }, { round: true }), ([x, y, z]) => [x, y + 0.004, z]), worn(hex(0xa8382f), { blots: 0.2, size: 0.05 }), { stuff: STUFF.paper })
-  printed(s, (x, y) => page(x + 0.08, y - 0.005), '0.99', { high: 0.17, fat: 0.6, wobble: 0.7, seed: 6, lift: 0.005, colour: hex(0x2c2a35), fine: far ? 0 : 0.08, far: far ? 2 : 0 })
+  printed(s, (x, y) => page(x + 0.08, y - 0.005), '0.99', { high: 0.17, fat: 0.6, wobble: 0.7, seed: 6, lift: far ? 0.01 : 0.005, colour: hex(0x2c2a35), fine: far ? 0 : 0.08, far: far ? 1 : 0 })
   const string = worn(hex(0xc3b08a), { under: hex(0xe0d2b0), dirt: hex(0x6f5940), blots: 0.2, size: 0.03, dust: 0.05 })
   const loop = smoothLine([[-0.25, 0.006, 0.01], [-0.29, 0.045, 0.005], [-0.37, 0.05, 0], [-0.52, 0.014, 0.08], [-0.72, 0.013, 0.1], [-0.83, 0.013, -0.06], [-0.7, 0.013, -0.22], [-0.52, 0.02, -0.12], [-0.38, 0.062, -0.012], [-0.29, 0.05, -0.012], [-0.25, 0.006, -0.012]], far ? 9 : 44)
   paint(s, drawnAlong(loop, ring(0.0115, far ? 3 : 5), { twist: (u) => u * 30 }), string, { stuff: STUFF.cloth, soft: 60 })
