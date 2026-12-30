@@ -49,10 +49,8 @@ export const KINDS: readonly LooseKind[] = WORD.map((c, i) => {
     draw: (s) => letter(s, c, wide, i > 5),
   }
 })
-/** So far to the right of the middle stands BIG: to the left of it, over CHE, one sees the mountain. */
-export const BIG_AT = 5
 /** The places in the row: how far across from its middle, how high its foot, and how crooked. The last three carry BIG. */
 export const ROW: readonly { across: number; up: number; turn: number }[] = [
   ...[-10.7, -6.4, -2.1, 2.1, 6.4, 10.7].map((across, i) => ({ across, up: 0, turn: [0.05, -0.04, 0.03, -0.05, 0.04, -0.03][i] })),
-  ...[-4.1, 0.1, 4.4].map((across, i) => ({ across: across + BIG_AT, up: LETTER.high, turn: [-0.04, 0.05, -0.03][i] })),
+  ...[-4.1, 0.1, 4.4].map((across, i) => ({ across, up: LETTER.high, turn: [-0.04, 0.05, -0.03][i] })),
 ]

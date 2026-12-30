@@ -6,7 +6,7 @@ import { say } from '../../ride/moments'
 import { toFrame, toQuat } from '../../ride/turns'
 import { STUFF, type Actor, type Loose, type Quat, type Site, type State, type World } from '../../types'
 import { PLATE, TOP } from './ground'
-import { BIG_AT, KINDS, LETTER, ROW } from './title'
+import { KINDS, LETTER, ROW } from './title'
 
 // BIG CHEESE stands across the way, and he goes through it. Nobody is hurt: each letter flies over him or past him and comes down
 // flat beside his way, one after the other, and each is a note of the tune. The arrow puts them up again, not always in order.
@@ -38,7 +38,9 @@ export interface Title {
 /** Which of them, in the order in which they come down, shoves somebody new; and how far beside him it lands. */
 const SHOVER = 3, BESIDE = 3.1
 /** Where the title stands: its middle on the ground, and the way its front looks. */
-export interface Stand { at: V3; look: number }
+export interface Stand { at: V3; look: number; /** So far to the right of the middle stands BIG: left out, where one sees the mountain to the left of it, over CHE. */ big?: number }
+const BIG_AT = 5
+const acrossOf = (stand: Stand, k: number): number => ROW[k].across + (ROW[k].up ? stand.big ?? BIG_AT : 0)
 
 const numbers = new WeakMap<World, number[]>()
 /** The letters by their numbers in World.loose. */
@@ -55,8 +57,8 @@ export function place(s: State, i: number, at: V3, q: Quat, held = false): void 
 }
 
 /** Where letter `letter` stands when it is in place number `k`. */
-export function slot({ at, look }: Stand, k: number): { at: V3; q: Quat } {
-  const { across, up, turn } = ROW[k]
+export function slot(stand: Stand, k: number): { at: V3; q: Quat } {
+  const { at, look } = stand, { up, turn } = ROW[k], across = acrossOf(stand, k)
   const f = turned(at, look)
   return { at: atIn(f, [0, up + LETTER.high / 2, -across]), q: toQuat(turned([0, 0, 0], look + turn)) }
 }
@@ -77,7 +79,7 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
   const right: V3 = [-way[2], 0, way[0]]
   const mine = -((p[0] - f.o[0]) * f.z[0] + (p[2] - f.o[2]) * f.z[2])
   // The one he hits first, then its neighbours; what stands on top goes before what is under it.
-  const order = ROW.map((r, k) => ({ k, far: Math.abs(r.across - mine) - (r.up ? 1.5 : 0) }))
+  const order = ROW.map((r, k) => ({ k, far: Math.abs(acrossOf(stand, k) - mine) - (r.up ? 1.5 : 0) }))
     .filter(({ k }) => me.row[k] >= 0 && (only?.(k) ?? true)).sort((a, b) => a.far - b.far)
   const pace = 7 / clamp(v, 5, 12)
   const front = p
@@ -126,17 +128,17 @@ function flying(o: Flight, way: V3, u: number): { at: V3; q: Quat } {
 /** BIG as one toy: it drops, sways, nearly goes, and stands. */
 const DROP = 0.42
 function bigFrame(stand: Stand, t: number): Frame {
-  const base = turned(add(stand.at, [0, 1, 0], LETTER.high), stand.look)
+  const big = stand.big ?? BIG_AT, base = turned(add(stand.at, [0, 1, 0], LETTER.high), stand.look)
   const fall = clamp(t / DROP)
   const lean = t > DROP ? (sway(t - DROP) * Math.PI) / 180 * Math.exp(-Math.max(0, t - DROP - 5) * 2) + 0.2 * Math.exp(-(t - DROP) * 1.6) * Math.sin((t - DROP) * 5.2) : 0.05
   // It tips over the end of its row that is lower.
   const end = Math.sign(lean) * 4
-  const pivot = atIn(base, [0, 17 * (1 - fall * fall), -end - BIG_AT])
+  const pivot = atIn(base, [0, 17 * (1 - fall * fall), -end - big])
   const [c, n] = [Math.cos(lean), Math.sin(lean)]
   const y = add(mul(base.y, c), base.z, -n)
   const z = add(mul(base.z, c), base.y, n)
   const f: Frame = { o: pivot, x: base.x, y, z }
-  return { ...f, o: atIn(f, [0, 0, end + BIG_AT]) }
+  return { ...f, o: atIn(f, [0, 0, end + big]) }
 }
 /** Seconds after its drop at which it is quite still. */
 const STILL = 7
@@ -211,7 +213,7 @@ function through(me: Title, s: State, w: World, stand: Stand): void {
   const reach = r.kind === 'car' ? 3.4 : 1.7
   if (Math.abs(across) > 13.2 || d[1] > 7 || Math.abs(far) > reach + Math.abs(come) / 30 || far * come >= 0 || Math.abs(come) < 0.8) return
   // Nothing stands where he goes through: it was there and is not any more.
-  if (!me.row.some((i, k) => i >= 0 && Math.abs(ROW[k].across - across) < 3.4)) return
+  if (!me.row.some((i, k) => i >= 0 && Math.abs(acrossOf(stand, k) - across) < 3.4)) return
   const way = mul(f.x, Math.sign(come))
   bring(s, me, stand, p, way, Math.abs(r.v), undefined, w)
   r.v = Math.sign(r.v) * Math.max(Math.min(Math.abs(r.v), 4.5), Math.abs(r.v) - 2.5)
