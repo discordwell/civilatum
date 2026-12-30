@@ -88,7 +88,7 @@ Who does little: with nobody at the desk three Claudes build 290 of the 10,000 p
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
 ## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
 
-- **What** (`world/places/heap/way/`): a tyre leans on him for 0.7 s as it rolls by (`T.presses` 0.6 in `tyres.ts`). The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
+- **What** (`world/places/heap/way/`): a tyre leans on him for 0.7 s as it rolls by (`T.presses` 0.5 in `tyres.ts`), and more of them come on the side of the mountain and push him outward. The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
   side (`kick` 4.6), the other key brings him back a little past upright and no farther, and whoever comes down more than 0.9 over is thrown off. On the ramp the wind pushes twice as hard (0.52 -> 1), for 0.85 s, from one side
   and then from the other. The storm sneezes a little softer (4.5 -> 4.2, 2.6 -> 2.4). The beetle's ball leaves him where he was wherever the road is gone.
 - **Why**: a check of it: with paws off the keys 24 of 24 got through each of these three, on the canvases even head down. And in 15 of 160 climbs the ball took back an act he had done.
