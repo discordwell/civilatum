@@ -129,6 +129,14 @@ function straw(x: number, z: number, a: number, r: number): boolean {
   return !(r > 0 && a > 80 && r < 40) && blots(x / 4.2, z / 4.2, 69) * 0.8 + hills(x / 1.4, z / 1.4, 71) * 0.35 + thick > 0.42
 }
 
+/** Paved, or grown over: it looks so, and he rolls there as on the sand that was here before (wear.ts). It brakes whoever leaves the road, and without it twice as many beginners
+ * ran into the posts of the station (2026-12-30). */
+export function dressed(x: number, z: number, y: number): boolean {
+  const floor = paint(x, z, y, 0)?.floor
+  // Nearer to the middle of the island the ground is the ring's.
+  return !garden(x, z) && (floor === 'road' || floor === 'grass') && Math.hypot(x, z) > 182
+}
+
 // ---- the house in its frame: x out of its door, z to its right
 
 export const HOUSE: { at: V3; yaw: number } = { at: [-227, HIGH, -103], yaw: 0.9 }

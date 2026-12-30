@@ -5,7 +5,7 @@ import { hash } from '../../land/noise'
 import { STUFF, type Prop, type Site } from '../../types'
 import { beside } from './desert'
 import { blot, crag, STRATA } from './forms'
-import { by, gone, HIGH, onRoad, toBay } from './ground'
+import { by, dressed, gone, HIGH, onRoad, toBay } from './ground'
 import { PAINTWORK } from './house'
 import { LINE } from './loop'
 import { LAMP } from './luggage'
@@ -161,6 +161,19 @@ function strewn(site: Site): void {
   }
 }
 
+/** Sand to ride on, over all that only looks like something else. The ride knows the land by its points, two metres apart: one square for each of them. */
+function sand(site: Site): void {
+  site.draw((s) => {
+    for (let x = -284; x <= -120; x += 2) for (let z = -222; z <= -84; z += 2) {
+      const y = site.land(x, z)
+      if (!(y > 0) || site.road(x, z) < 0 || !dressed(x, z, y)) continue
+      const p = (a: number, b: number): V3 => [x + a, (site.land(x + a, z + b) || HIGH) + 0.012, z + b]
+      // In four, for the point itself may be a crest.
+      for (const a of [-1, 0]) for (const b of [-1, 0]) s.quad(p(a, b), p(a + 1, b), p(a + 1, b + 1), p(a, b + 1), [0, 1, 0], [1, 0.66, 0.4], 0)
+    }
+  }, { solid: 'only', floor: 'sand' })
+}
+
 /** Fifty metres out in the sea stands the next piece of the road: its lamp is still on, and in the house beside it one window. */
 const AWAY = { along: 191, right: -4 }
 function away(site: Site): void {
@@ -191,6 +204,8 @@ export function* wear(site: Site): Generator<void, void, void> {
   road(site)
   yield
   strewn(site)
+  yield
+  sand(site)
   yield
   away(site)
 }
