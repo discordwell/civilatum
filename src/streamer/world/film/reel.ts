@@ -38,7 +38,7 @@ export function reel(film: Film): Reel {
   let r: Replay | null = null
   /** A copy of the state one tick before the replay's, while it is slow. */
   let before: State | null = null
-  let part = 0
+  let part = 0, last = -9
 
   const to = (n: number): State => {
     const t = ticks[Math.max(0, Math.min(ticks.length - 1, n))]!, base = Math.floor(t)
@@ -72,11 +72,14 @@ export function reel(film: Film): Reel {
           const air = weather(w, eye.at, shown)
           shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
         }
+        // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
+        const cut = n !== last + 1 || film.cuts.includes(n) || !end
+        last = n
         const hero = live(sink, w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
           if (end >= 0) drawCard(film.card, sk, st, end, width / height)
           more?.(sk, st, shot)
-        }, game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style)
+        }, game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style, cut)
         return painter.draw(w, s, eye, sink, hero, shown)
       } finally {
         if (own) wears(s, own)

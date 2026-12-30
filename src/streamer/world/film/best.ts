@@ -51,7 +51,7 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       const wet = m.moments.find((k) => k.kind === 'splash' && k.tick >= t - 6 && k.tick <= end && k.power > 0.25)
       if (!shot) {
         const worth = metres < 3 ? 2 + metres * 0.2 : Math.min(6, 2.8 + metres * 0.11)
-        if (flew) out.push({ what: 'tip', at: t + 10, from: t, to: Math.max(flew.tick, t + 30), worth: Math.min(5, 2.4 + flew.power * 0.08), metres: flew.power, name: 'thrown' })
+        if (flew) out.push({ what: 'tip', at: t + 10, from: t, to: Math.max(flew.tick, t + 30), worth: Math.min(5.5, 2.6 + flew.power * 0.09), metres: flew.power, name: 'thrown' })
         else if (wet) out.push({ what: 'splash', at: wet.tick, from: t, to: end, worth: Math.max(3.1, worth), metres })
         else out.push({ what: metres < 3 ? 'tip' : 'fall', at: metres < 3 ? t + 10 : t + 12, from: t, to: Math.max(down + 30, end), worth, metres, name: FALLS[r[FALL]! - 1] })
       }
@@ -83,7 +83,7 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       out.push({ what: 'save', at, from: Math.max(from, at - 45), to: k.tick, worth: 1.7 + 1.5 * k.power + Math.min(1, v / 14) + 0.12 * m.at(at)[HATS]! })
     } else if (k.kind === 'hat') out.push({ what: 'hat', at: k.tick + LANDS, from: k.tick, to: k.tick + 70, worth: 4.4, name: k.what })
     // What the engine itself says with a high number one sees as a flight or a fall.
-    else if (k.weight >= 3 && !/^(fall|thunk|jump|land|shot|up|splash|place|letter|caught|act|ring|edge)$/.test(k.kind))
+    else if (k.weight >= 3 && !/^(fall|thunk|jump|land|shot|up|splash|place|letter|caught|act|ring|edge|thrown|flew)$/.test(k.kind))
       out.push({ what: 'thing', at: k.tick, from: k.tick - 20, to: (m.moments.find((o) => o.kind === UNTIL[k.kind] && o.tick > k.tick && o.tick < k.tick + 5 * SEC)?.tick ?? k.tick) + 60, worth: k.weight === 5 ? 4.2 : k.weight === 4 ? 3 : 1.6, name: k.kind })
   }
   // Two at once are one, and a better one: a jump over a row of flamingos, a hat found in flight.

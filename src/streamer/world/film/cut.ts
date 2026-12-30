@@ -1,7 +1,7 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
 import { greats, type Great, type What } from './best'
-import { AIR, type Tape } from './memory'
+import { AIR, FALL, type Tape } from './memory'
 import { cardEye, carded, type Card } from './card'
 import { choose, letGo, type Kind, type Shot } from './shots'
 import { tracked, type Track } from './track'
@@ -34,7 +34,7 @@ export interface Film {
 }
 
 /** `brief`: it is meant to be as short as it is, for it is slow, or the joke. */
-interface Slot { a: number; b: number; wants: readonly (readonly [Kind, number])[]; brief?: true }
+interface Slot { a: number; b: number; wants: readonly (readonly [Kind, number])[]; brief?: true; /** Its eye does not go after him: no matter how he gets from here to there. */ stands?: true }
 const s = (sec: number): number => Math.round(sec * 60)
 
 /** How much there has to be before it and after it. */
@@ -59,6 +59,13 @@ function slots(g: Great, a: number, b: number): Slot[] {
       ]
     }
     case 'tip':
+      // Out of his car, and a good way through the air.
+      if (g.name === 'thrown' && to - from > s(0.9)) return [
+        { a, b: from + 3, wants: go },
+        { a: from + 3, b: from + 26, wants: [['look', 1.4], ['face', 0.8]], brief: true },
+        { a: from + 26, b: to - 6, wants: [['arc', 1.2], ['beside', 1.1], ['below', 1]] },
+        { a: to - 6, b, wants: [['face', 1.1], ['stand', 1.1], ['wide', 1]] },
+      ]
       return [
         { a, b: from - s(1.3), wants: go },
         { a: from - s(1.3), b: from + s(0.55), wants: [['face', 1.2], ['stand', 1], ['beside', 0.9]] },
@@ -83,9 +90,9 @@ function slots(g: Great, a: number, b: number): Slot[] {
       return [
         // Loaded, a second of nothing, and off: that second is the joke, and one sees it from outside.
         { a, b: from - s(0.95), wants: [['stand', 1.1], ['face', 1], ['beside', 0.8]] },
-        { a: from - s(0.95), b: from + 1, wants: [['wide', 1.3], ['arc', 1]] },
-        // From one end of the barrel to the other he goes in no time. The cheese first, then he, for a moment, in the mouth of it; and after it.
-        { a: from + 1, b: up, wants: [['pair', 1.35], ['chase', 1], ['arc', 0.9]] },
+        { a: from - s(0.95), b: from + s(0.45), wants: [['still', 1.3]], stands: true },
+        // The cheese first, and he after it.
+        { a: from + s(0.45), b: up, wants: [['pair', 1.35], ['chase', 1], ['arc', 0.9]] },
         { a: up, b: at + down, wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
         { a: at + down, b, wants: [['below', 1.15], ['stand', 1], ['wide', 1]] },
       ]
@@ -107,8 +114,8 @@ function slots(g: Great, a: number, b: number): Slot[] {
       if (g.name === 'flat') return [
         { a, b: from - s(0.2), wants: go },
         { a: from - s(0.2), b: at + s(1.05), wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
-        { a: at + s(1.05), b: to - s(0.6), wants: [['over', 1.4], ['face', 0.8]] },
-        { a: to - s(0.6), b, wants: [['face', 1.1], ['beside', 1], ['wide', 0.9]] },
+        { a: at + s(1.05), b: to - s(0.65), wants: [['over', 1.4], ['face', 0.8]] },
+        { a: to - s(0.65), b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
       ]
       return [
         { a, b: from - s(0.4), wants: go },
@@ -132,7 +139,7 @@ function tidied(list: Slot[], a: number, b: number, jumps: readonly number[]): S
   let out = list.map((x) => ({ ...x, a: Math.max(a, Math.round(x.a)), b: Math.min(b, Math.round(x.b)) })).filter((x) => x.b > x.a)
   // Where he was suddenly somewhere else there is a cut in any case.
   out = out.flatMap((x) => {
-    const at = jumps.filter((j) => j > x.a && j < x.b)
+    const at = x.stands ? [] : jumps.filter((j) => j > x.a && j < x.b)
     return [x.a, ...at].map((from, i) => ({ ...x, a: from, b: at[i] ?? x.b }))
   })
   for (let i = 0; i < out.length; i++) {
@@ -171,6 +178,12 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   if (b - a < s(8)) a = Math.max(tape.from, b - s(8))
   if (b - a < s(8)) b = Math.min(tape.to, a + s(8))
   if (b - a > s(15)) b = a + s(15)
+  // It begins when he is up again from the fall before, and ends before the next one.
+  const falls = (t: number): boolean => tape.at(t)[FALL]! > 0
+  for (let t = a; t < great.from - s(1.5); t++) if (falls(t) && !falls(t + 1)) a = t + s(0.3)
+  for (let t = Math.max(great.to, great.at) + s(1); t < b; t++) if (falls(t)) b = t
+  // Up from the road again, there is no more to it.
+  if (great.name === 'flat') b = Math.min(b, great.to + s(0.7))
   // It ends with him on the ground, if that is near.
   for (let t = b; t > Math.max(great.to + s(0.5), b - s(1)); t--) if (!tape.at(t)[AIR]) {
     b = t

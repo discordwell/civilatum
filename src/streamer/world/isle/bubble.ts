@@ -29,6 +29,8 @@ export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, s
     want(part)
   }
   const far = Math.hypot(foot[0] - shot.at[0], foot[1] - shot.at[1], foot[2] - shot.at[2])
+  // A film has a frame, and what is thought far off in it is nobody's business.
+  if (far > (shot.talk ?? Infinity)) return
   // It never gets too small to read, nor in the way: farther away it is drawn larger, close by smaller.
   const k = show * (2 - show) * Math.max(least, Math.min(2.4, far / 19))
   const bob = Math.sin(now * 2.2) * 0.06

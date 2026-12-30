@@ -1,4 +1,4 @@
-import { WORLD, type Frame } from '../../deadwatch/ending/mesh'
+import { Sink, WORLD, type Frame } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import { ground } from '../hero/frame'
 import { frameOf } from '../ride/cars'
@@ -6,6 +6,7 @@ import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
 import { sightOf, type Sight } from '../ride/sight'
 import type { CarModel, Eye, Moment, State, V3 } from '../types'
+import { highOf } from './coarse'
 import { replay } from './replay'
 import type { Tape } from './memory'
 
@@ -96,17 +97,20 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
   const top = new Float64Array(n * 3), foot = new Float64Array(n * 3)
   const high = new Float32Array(n), speed = new Float32Array(n), fell = new Uint8Array(n)
   const see: Sight[] = [], stands: State[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
-  const face = new Float64Array(n * 2)
+  const face = new Float64Array(n * 2), work = new Sink()
+  let load = 0
   for (let i = 0; i < n; i++) {
     const { s } = r
     const { ride, fall } = s
-    const tall = ride.kind === 'wheel' ? 3.3 + towerHigh(s) : CARS[ride.model]
+    if (i % STANDS === 0 && ride.kind === 'car' && !fall) load = highOf(tape.w, tape.game, s, work)
+    const tall = ride.kind === 'wheel' ? 3.6 + towerHigh(s) : Math.max(CARS[ride.model], load)
     const on = stood(s)
     him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4) + 0.1), i * 3)
-    head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.75 : 2.5), i * 3)
+    head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.95 : 2.5), i * 3)
     thing.set(fall ? fall.thing.at : on(1), i * 3)
     top.set(on(fall ? 0.9 : tall), i * 3)
-    foot.set(on(fall ? -0.6 : 0), i * 3)
+    // The near wheels of a car are nearer than its middle, and so lower in the picture.
+    foot.set(on(fall ? -0.6 : ride.kind === 'car' ? -0.8 : 0), i * 3)
     feet.set(ride.at, i * 3)
     high[i] = fall ? 1.6 : tall
     speed[i] = fall ? Math.hypot(...fall.him.v) : Math.hypot(ride.v, ride.vy)

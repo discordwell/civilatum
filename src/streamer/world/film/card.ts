@@ -9,7 +9,7 @@ import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
 import { STUFF, type CarModel, type Eye, type Frame, type Game, type Moment, type RGB, type State, type V3, type World } from '../types'
 import type { Great } from './best'
-import { filled, moves } from './coarse'
+import { filled, highOf, moves } from './coarse'
 
 // The end of a film: a shelf of cardboard up in the sky over the place where it happened. The letters of the game's title fall onto it, each with its note, he comes
 // down on top of them, and on the edge of the shelf stands what it was, and where one can play.
@@ -47,7 +47,7 @@ const FALLS = 15, NEXT = 4, HIS = 58, TELLS = 66
 
 /** The same for what the places say (ride/moments.ts `say`), by the word they use for it. */
 const THINGS: Readonly<Record<string, string>> = {
-  flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', whirl: 'taken by the wind.', zip: 'wound in by a tape measure.', space: 'gone to space.',
+  flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', sits: 'the ox rides too.', whirl: 'taken by the wind.', zip: 'wound in by a tape measure.', space: 'gone to space.',
   yeet: 'the roof is empty now.', 'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
 }
 /** What he flew so far on. */
@@ -105,14 +105,14 @@ const half = (c: Setting): number => c.wide / 2 + OVER
 
 /** All of it for one shape of picture. The smaller he is, the smaller are the letters: one is to know him on a telephone. */
 function setting(game: Game<any> | null, tall: number, upright: boolean, line: string, where: string): Setting {
-  const t = titled(game, upright, clamp(upright ? tall / 13 : tall / 7, upright ? 0.5 : 0.7, 1))
-  const w = (t.wide / 2 + OVER) * 2, u = w / 22
+  const u = clamp(upright ? tall / 13 : tall / 7, upright ? 0.5 : 0.7, 1), t = titled(game, upright, u), w = (t.wide / 2 + OVER) * 2
   // On a telephone it is two short lines for one long one.
-  const says = upright ? [[line, 1.55, RED], ...where.split(/(?=\/)/).reduce<string[]>((all, p, i) => (i < 2 ? [...all, p] : [...all.slice(0, -1), all.at(-1)! + p]), []).map((p) => [p, 2, INK])] : [[line, 0.95, RED], [where, line ? 0.88 : 1.1, INK]]
+  const site = where.indexOf('/')
+  const says: readonly (readonly [text: string, high: number, colour: RGB])[] = upright ? [[line, 1.45, RED], [where.slice(0, site), 1.7, INK], [where.slice(site), 1.7, INK]]
+    : [[line, 0.95, RED], [where, line ? 0.88 : 1.1, INK]]
   const lines: Setting['lines'] = []
-  let [y, from] = [-0.42 * u - (upright ? 0.2 * u : 0), TELLS]
-  for (const [text, high, colour] of says as [string, number, RGB][]) {
-    if (!text) continue
+  let [y, from] = [upright ? -0.62 * u : -0.42 * u, TELLS]
+  for (const [text, high, colour] of says) if (text) {
     // What is too long for the shelf is written smaller.
     const h = high * u * Math.min(1, (w - 1.4 * u) / measure(text, { high: high * u }).w)
     lines.push({ text, high: h, top: y, from, colour })
@@ -180,13 +180,10 @@ const inPicture = (e: Eye, p: V3, shape: number): boolean => {
   return deep > 0 && deep < 260 && on(x) < shape * 1.2 && on(y) < 1.2
 }
 
-/** How high each of his cars is, with what may be on its roof, and how far it reaches to the side as it stands there. */
-const HIGH: Readonly<Record<CarModel, number>> = { wagon: 6.6, card: 4.6, racer: 5.6, stunt: 4.8, family: 6 }
-
 export function* carded(w: World, game: Game<any> | null, s: State, g: Great): Generator<void, Card, void> {
   const wheel = s.ride.kind === 'wheel', line = lineOf(g, s), where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
   // His arms are up, and he has just jumped onto it.
-  const tall = s.ride.kind === 'wheel' ? 3.9 + towerHigh(s) : HIGH[s.ride.model], broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
+  const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
   return { ...c, at: yield* stage(w, game, s, c) }
 }

@@ -30,8 +30,10 @@ export type Kind =
   | 'cheese'
   /** Right before his face, a little below it, as he hangs in the air and knows. */
   | 'look'
-  /** Him and his cheese, each for himself, on the way to the same place. */
+  /** From behind him who flies after his cheese. */
   | 'pair'
+  /** It stands, and does not turn: he comes into it, or goes out of it. */
+  | 'still'
   /** Down on him who lies there. */
   | 'over'
   /** Round him, once he has something to be proud of. */
@@ -78,7 +80,7 @@ const angle = (tall: number, far: number, fills: number): number => 2 * Math.ata
 
 /** All the ways to take one kind of shot between two ticks. */
 function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: number): Generator<Plan> {
-  const mid = (a + b) / 2, tall = tallest(k, a, b), big = Math.max(1, tall / 3.4)
+  const mid = (a + b) / 2, tall = tallest(k, a, b), big = clamp(tall / 3.4, 1, 2.2)
   const s = (t: number): V3 => at3(k.soft, t)
   const h = (t: number): V3 => at3(k.him, t)
   // Half of the way he jolts, one sees.
@@ -197,16 +199,21 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       }
       break
     case 'pair': {
+      // Along the line from him to it, and a little beside that: he large before, and it where he wants to be.
       const it = (t: number): V3 => at3(k.thing, t)
-      const f = wayAt(k, mid)
-      for (const [far, ahead, up] of [[1, 0.2, 0.05], [1.2, 0.55, 0.2], [1, -0.5, 0.25]] as const) {
-        const apart = (t: number): number => Math.max(3, len(sub(h(t), it(t))))
-        const d = Math.max(9, apart(mid) * 1.1) * far
-        yield {
-          kind, side, base: 1.05,
-          at: (t) => by(mix3(s(t), it(t), 0.5), f, ahead * d, side * d, up * d), aim: (t) => mix3(h(t), it(t), 0.45),
-          wide: (t) => clamp(angle(Math.max(3.4, (apart(t) + 3.5) / 1.78), d * Math.hypot(1, ahead, up), 0.72), 0.3, 1),
-        }
+      for (const [far, off, up] of [[4.6, 1.7, 0.5], [5, 2.6, 0.2], [4.8, 1.2, 1.4], [6, 3.4, 0.8]] as const) yield {
+        kind, side, base: 1.05,
+        at: (t) => by(add(s(t), unit(sub(it(t), h(t))), -far), wayAt(k, t), 0, side * off, up),
+        aim: (t) => mix3(h(t), add(h(t), unit(sub(it(t), h(t))), 6), 0.55), wide: () => angle(1.9, Math.hypot(far, off), 0.34),
+      }
+      break
+    }
+    case 'still': {
+      const o = mix3(h(a), h(b - 1), 0.5), goes = len(sub(h(b - 1), h(a)))
+      for (const near of [26, 34, 44]) for (const up of [3, 8, 15]) for (let i = 0; i < 8; i++) {
+        const far = Math.max(near, goes * 1.2), a0 = (i / 8) * Math.PI + (side > 0 ? 0 : Math.PI)
+        const at: V3 = [o[0] + Math.cos(a0) * far, o[1] + up, o[2] + Math.sin(a0) * far], aim = add(o, [0, 1, 0], far * 0.05)
+        yield { kind, side, base: 1 - (far - 26) * 0.006 - (up === 15 ? 0.08 : 0), at: () => at, aim: () => aim, wide: () => angle(Math.max(14, goes * 1.3), far, 0.62) }
       }
       break
     }
@@ -277,7 +284,7 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
       last = e.at
     }
     const target = kind === 'cheese' ? at3(k.thing, t) : head
-    const free = past(see, target, e.at) === 1 && (kind === 'wide' || kind === 'below' || past(see, him, e.at) === 1) && !(crowns.length && through(crowns, e.at, him))
+    const free = past(see, target, e.at) === 1 && (kind === 'wide' || kind === 'still' || kind === 'below' || past(see, him, e.at) === 1) && !(crowns.length && through(crowns, e.at, him))
     run = free ? 0 : run + every
     worst = Math.max(worst, run)
     if (!free) hid++
@@ -363,7 +370,7 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
   const about = stands(w, at3(k.soft, (a + b) / 2), 40 + len(sub(at3(k.soft, b - 1), at3(k.soft, a))) / 2, still)
   yield
   const moments: { at: number; all: Chunk[] }[] = [], step = Math.max(STANDS, Math.ceil((b - a) / MOMENTS / STANDS) * STANDS)
-  for (let t = Math.ceil(a / STANDS) * STANDS; t < b || !moments.length; t += step) {
+  for (let t = Math.ceil(a / STANDS) * STANDS; t < b + STANDS / 2 || !moments.length; t += step) {
     const at = Math.min(t, b - 1), s = k.stands[Math.min(k.stands.length - 1, Math.round(at / STANDS))]!
     moments.push({ at, all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[moments.length] ??= new Sink()))] })
     yield
@@ -372,11 +379,11 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
   for (const [i, { p, score }] of all.slice(0, MOST).entries()) {
     if (score <= best.score) break
     // What stands right before the lens of a picture of the island is all one sees of it.
-    const [free, much] = p.kind === 'wide' ? [0.02, 4] : [0.05, 2]
+    const [free, much] = p.kind === 'wide' || p.kind === 'still' ? [0.02, 4] : [0.05, 2]
     let [bad, worst] = [0, 0]
     for (const { at, all } of moments) {
       const { hid, near, full } = seen(eyeIn(k, p, at, 1.78), all, slabOf(k, at, p.kind === 'cheese'))
-      bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.3) * 0.7) / moments.length
+      bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.2) * 0.8) / moments.length
       worst = Math.max(worst, hid)
       if (score - bad <= best.score) break
     }

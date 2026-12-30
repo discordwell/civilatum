@@ -5,9 +5,15 @@ import { climbFrom } from '../places/heap/gate'
 import { create, step } from '../ride/engine'
 import type { Rules } from '../games/bigCheese/rules'
 import type { Input } from '../types'
-import { cutFilm } from './cut'
+import { lens } from '../land/lens'
+import { hero } from '../hero'
+import { Sink } from '../../deadwatch/ending/mesh'
+import { cardEye, cardState, lineOf } from './card'
+import { cutFilm, type Film } from './cut'
 import { forget, remember, tape, touched } from './memory'
 import { replay } from './replay'
+import { SCENES, spotOf } from './scenes'
+import { at3 } from './track'
 
 // The film tells the run again from a copy and the keys. Whoever keeps something of the rules outside of the State (in a module, in a closure of an actor), or
 // throws dice of his own, breaks that, and sees nothing of it where he works.
@@ -65,5 +71,52 @@ describe('what he remembers', () => {
     while (r.next());
     expect(r.true).toBe(true)
     expect(JSON.parse(JSON.stringify(r.s))).toEqual(JSON.parse(JSON.stringify(s)))
+  })
+})
+
+// Others draw him, his hats and his cars, throw him about, and lay flamingos in his way. The film has to have all of him in it all the same.
+describe('what one sees of him', () => {
+  const filmed = (id: string, hats?: readonly string[]): Film => {
+    const scene = SCENES.find((x) => x.id === id)!
+    forget()
+    const s = create(w, { ride: 'wheel', seed: 3, at: spotOf(w, scene), found: hats ?? scene.hats })
+    const game = (s.game = bigCheese.begin(s, w, 0)) as Rules, keys = scene.keys()
+    for (let i = 0; i < scene.long * 60; i++) {
+      const k = keys(s, w, i), input = bigCheese.input!(game, s, w, k)
+      step(w, s, input)
+      bigCheese.step(game, s, w, input)
+      remember(w, bigCheese, s, k)
+    }
+    const work = cutFilm(tape()!)
+    let x = work.next()
+    while (!x.done) x = work.next()
+    return x.value
+  }
+
+  it('all eight hats are on the last card, lying and upright', () => {
+    const { card, track } = filmed('nothing', ['box', 'party', 'crown', 'duck', 'bowl', 'cowboy', 'viking', 'top'])
+    for (const [width, height] of [[1920, 1080], [1080, 1920]] as const) {
+      const s = cardState(card, track.last, 200, width / height), shot = lens(cardEye(card, 200, width / height), width, height)
+      const top = shot.see(hero(new Sink(), s, w, shot))!
+      expect(top.y).toBeGreaterThan(0)
+      expect(top.x).toBeGreaterThan(0)
+      expect(top.x).toBeLessThan(width)
+    }
+  }, 60_000)
+
+  it('he stays in the picture while the flamingos throw him right round', () => {
+    const { shots, track } = filmed('flamingo')
+    const out: number[] = []
+    for (const shot of shots) for (let t = shot.a; t < shot.b; t++) {
+      const p = lens(shot.eye(t, 16 / 9), 1600, 900).see(at3(track.him, t))
+      if (!p || p.x < 0 || p.x > 1600 || p.y < 0 || p.y > 900) out.push(t)
+    }
+    expect(out).toEqual([])
+  }, 60_000)
+
+  it('nobody in a car has done it on a cheese', () => {
+    const jump = { what: 'jump', at: 0, from: 0, to: 60, worth: 3, metres: 53 } as const
+    for (const model of ['wagon', 'card', 'racer', 'stunt', 'family'] as const) expect(lineOf(jump, create(w, { ride: model }))).not.toMatch(/cheese|^$/)
+    expect(lineOf(jump, create(w, { ride: 'wheel' }))).toBe('53 m. on a cheese.')
   })
 })

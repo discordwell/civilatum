@@ -1,5 +1,7 @@
-import { cross, dot, FLOATS, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, FLOATS, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { lens } from '../land/lens'
+import { himself } from '../land/stage'
+import { frameOf } from '../ride/cars'
 import { eachLoose } from '../ride/loose'
 import type { Eye, Game, Prop, State, V3, World } from '../types'
 
@@ -92,6 +94,23 @@ function slab(eye: Eye, { foot, top, half, under }: Slab): Chunk {
   let n = 0
   for (const [a, b, r] of [[0, Math.min(long, under), Math.max(half, under / 2)], [0, long, half]] as const) for (const [h, x] of [[a, -r], [a, r], [b, r], [a, -r], [b, r], [b, -r]] as const) board.set(at(h, x), n), (n += FLOATS)
   return chunk(board, 0, n)
+}
+
+/** How high he reaches over the road with all that is on his car: suitcases, books, an ox. He himself is bones (hero/rig.ts) and not in the sink; where there is no roof he sits
+ * on top of it. */
+export function highOf(w: World, game: Game<any> | null, s: State, sink: Sink): number {
+  const { ride } = s
+  if (ride.kind !== 'car') return 0
+  sink.clear()
+  const f = frameOf(ride), shot = lens({ at: add(f.o, [8, 4, 8]), aim: f.o, up: [0, 1, 0], wide: 0.8 }, 1920, 1080)
+  if (game?.hero) game.hero(s.game, sink, s, w, shot)
+  else himself(sink, w, s, shot)
+  let high = 0
+  for (let i = 0; i < sink.n; i += FLOATS) {
+    const d: V3 = [sink.data[i]! - f.o[0], sink.data[i + 1]! - f.o[1], sink.data[i + 2]! - f.o[2]]
+    high = Math.max(high, dot(d, f.y))
+  }
+  return high + (ride.model === 'family' ? 0.2 : 1.5)
 }
 
 // ---- the picture
