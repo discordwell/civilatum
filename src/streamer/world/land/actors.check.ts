@@ -38,7 +38,7 @@ for (const spot of names) {
     for (const a of w.actors) {
       const me = s.cast[a.id]
       if (me === undefined || Math.hypot(a.at[0] - shot.at[0], a.at[2] - shot.at[2]) >= (a.seen ?? a.wakes ?? 120) + 60) continue
-      const [ms, corners] = cost(() => a.draw(me, sink, s, shot))
+      const [ms, corners] = cost(() => a.draw(me, sink, s, shot, w))
       sum += ms
       here.set(a.id, (here.get(a.id) ?? 0) + ms)
       const e = all.get(a.id) ?? { ms: 0, most: 0, corners: 0, pictures: 0 }
