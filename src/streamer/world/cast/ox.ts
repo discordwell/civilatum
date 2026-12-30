@@ -21,6 +21,8 @@ export interface OxPose extends View, Gaze {
   swell?: number
   daisy?: number
   tongue?: number
+  /** Nothing under him: his legs go on, each in its turn, 0 to 1. */
+  swim?: number
 }
 
 const face = new Buffer()
@@ -76,7 +78,7 @@ function oxFace(s: Sink, head: Frame, p: OxPose, shut: number, chew: number, fli
 
 export function ox(s: Sink, f: Frame, p: OxPose = {}) {
   const { far, step = 0, run = 0, graze = 0, refuse = 0, chew = 0, toss = 0, flat = 0, leap = 0,
-    sleep = 0, sneeze = 0, ears = 0, eat = 0 } = p
+    sleep = 0, sneeze = 0, ears = 0, eat = 0, swim = 0 } = p
   const sit = Math.max(p.sit ?? 0, flat), fat = clamp((p.swell ?? 1) - 1, 0, 1.2)
   const t = step * tau, motion = (1 - refuse) * (1 - graze) * (1 - sit) * (1 - leap)
   const lift = motion * (0.056 + 0.266 * run) * Math.abs(Math.sin(t))
@@ -101,8 +103,9 @@ export function ox(s: Sink, f: Frame, p: OxPose = {}) {
     const dx = motion * stride * (0.292 + 0.374 * run) + a * refuse * 0.216
     const x = a * (0.938 - (sit - flat) * 0.148 + fat * 0.19 + 1.17 * spread) - 0.339 + dx
     const y = motion * Math.max(0, k * a * Math.cos(t)) * (0.26 + 0.32 * run)
+    const kick = swim * 0.74 * Math.sin(t + (k > 0 ? 0 : Math.PI) + (a > 0 ? 0 : 1.9))
     const leg = at(f, [x, y + 0.24 * sit + 0.116 * flat + 1.22 * leap + 0.37 * fat, k * (0.58 + 0.27 * sit + 0.48 * flat + fat * 0.58)],
-      0, k * (refuse * 0.148 + (sit - flat) * 0.42), dx * 0.643 + a * (1.44 * spread + 0.13 * flat - 0.83 * (sit - flat)))
+      0, k * (refuse * 0.148 + (sit - flat) * 0.42), dx * 0.643 + kick + a * (1.44 * spread + 0.13 * flat - 0.83 * (sit - flat)))
     const length = 1.356 + lift - 0.64 * (sit - flat)
     if (far) lathe(s, leg, [[0, 0.285], [length, 0.37]], coffee, 4)
     else lathe(s, leg, [[0, 0.268, coffee], [0.253, 0.241, cream], [0.442, 0.224], [length, 0.367]], hide, 7)

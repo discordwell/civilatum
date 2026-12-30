@@ -16,6 +16,7 @@ export const acts = {
   'Looks & signs': [
     'look',    // Looks straight at the player.
     'lookUp',  // Follows the car that never came down.
+    'hat',     // Up at what he has on his head, out of the corners of his eyes: it stays where it is. Then at you.
     'point',   // Points at act.at in world space.
     'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
     'breath',  // Full cheeks. Redder every second.
@@ -70,6 +71,8 @@ function beats(p: Pose, ...list: [number, Partial<Pose>][]) {
   for (const [k, to] of list) toward(q, k, to)
   return q
 }
+/** 0 while he looks up at it, 1 when he looks at you; `t` in seconds. */
+export const hatIsHis = (t: number): number => ease((t - 0.5) / 0.14)
 const paws = pair(0.24, 1.04, 1.42)
 const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
 
@@ -137,6 +140,13 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     }
     case 'look': return { ...front, ears: 0.34, wide: 0, mouth: 0, wag: 0, dizzy: 0, shell: 0 }
     case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
+    case 'hat': {
+      const us = hatIsHis(t)
+      const hands = pair(0.16, 0.12, 0.86)
+      // The hand nearer to us goes up to the brim.
+      hands[Math.sin(eye) > 0 ? 0 : 1] = [0.42, 1.02 + 0.05 * fast * (1 - us), Math.sin(eye) > 0 ? -0.72 : 0.72]
+      return { ...front, nod: mix(0.2, pitch, us), cock: 0.1 * (1 - us), ears: 1, wide: 1 - 0.55 * us, mouth: mix(0.3, 0.85, us), hands, dizzy: 0 }
+    }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)

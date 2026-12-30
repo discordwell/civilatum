@@ -18,6 +18,8 @@ export function shoutFor(m: Moment, s: State): Shout | null {
   if (kind === 'bump') return weight > 1 ? ['BONK', 0.08 + 0.05 * power] : null
   if (kind === 'splash') return power > 0.3 ? ['SPLASH', 0.15] : null
   if (kind === 'land') return power > 0.8 ? ['THUD', 0.13] : null
+  if (kind === 'waits') return [m.what?.endsWith('ducks') ? 'QUACK' : 'HONK', 0.1]
+  if (kind === 'strike' && m.what === 'ducks') return ['STRIKE', 0.19]
   if (kind === 'fall' && m.what === 'squash') return ['SPLAT', 0.17]
   return null
 }

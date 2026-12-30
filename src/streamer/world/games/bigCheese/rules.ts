@@ -234,7 +234,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === PRESS.empty) return empty(r.pause, s)
   // The hat he has clicked goes on top, and he looks up at it.
   if (k.startsWith(PRESS.wear)) {
-    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'lookUp', tick: s.tick }
+    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'hat', tick: s.tick }
     return
   }
   if (!k.startsWith(PRESS.go)) return
@@ -254,7 +254,7 @@ const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
   if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
-  if (s.act && ['shrug', 'sign', 'lookUp'].includes(s.act.kind)) s.act = null
+  if (s.act && ['shrug', 'sign', 'hat'].includes(s.act.kind)) s.act = null
 }
 /** Are you sure? He is not; and pressed again he says so. */
 function empty(p: Paused, s: State): void {

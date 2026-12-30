@@ -98,12 +98,13 @@ export const goggles: Work = {
   },
 }
 
-/** On every thunk whatever lies about jumps, and spots of light go round him all the time. */
-const SPOTS = 14
+/** On every thunk whatever lies about jumps; and it throws coloured light on everything round him, on every blade and every wall: that is light and is made where all the other light is
+ * (draw/shade.ts, mirrorball). */
 export const disco: Work = {
   id: 'disco',
   rides(me, s, w, r) {
     eases(me, true)
+    giftsOf(s)
     const turns = Math.floor(r.turn / (2 * Math.PI))
     if (turns > me.n && me.n && !r.air) {
       hop(w, s, r.at, 16, 5.2)
@@ -111,19 +112,8 @@ export const disco: Work = {
       me.tick = s.tick
     }
     me.n = turns
-    me.at = []
-    for (let i = 0; i < SPOTS; i++) {
-      const a = i * 2.4 + s.tick * (i % 2 ? 0.021 : -0.016), far = 2.2 + ((i * 0.618) % 1) * 7.5 + Math.sin(s.tick * 0.03 + i)
-      const p = down(w, r, r.at[0] + Math.cos(a) * far, r.at[2] + Math.sin(a) * far, 1.4)
-      if (p) me.at.push(p)
-    }
-  },
-  draws(sink, me, s) {
-    const beat = Math.max(0, 1 - (s.tick - me.tick) / 14)
-    me.at?.forEach((p, i) => blot(sink, p, 0.62 + 0.2 * Math.sin(i * 3) + 0.35 * beat, mul(TINTS[i % TINTS.length]!, 0.8 + 0.5 * beat)))
   },
 }
-const TINTS: readonly RGB[] = [[1.1, 0.03, 0.3], [0.03, 0.3, 1.3], [1.15, 0.5, 0.01], [0.03, 0.85, 0.16], [0.5, 0.05, 1.25]]
 function blot(s: Sink, o: V3, r: number, c: RGB, n = 12): void {
   const p = (i: number): V3 => [o[0] + Math.cos((i / n) * 6.2832) * r, o[1], o[2] + Math.sin((i / n) * 6.2832) * r]
   for (let i = 0; i < n; i++) s.quad(o, p(i + 1), p(i), o, [0, 1, 0], c, STUFF.glow)

@@ -1,4 +1,5 @@
 // The sea, rivers and ponds: calm shapes with a white hem that moves, a few strokes for waves, and the sun lying on it.
+import { NEAR } from './eye'
 import { AIR } from './light'
 import { FINER } from './paintwork'
 import { COMMON } from './shade'
@@ -13,6 +14,8 @@ out vec2 F;
 void main(){
   P=pos; F=flow;
   gl_Position=vp*vec4(pos,1.);
+  // Seen from below it is drawn as if it lay some metres further off: what stands in the water and sticks out of it near by, he with his hats, stays in one piece.
+  if(eye.y<pos.y) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w+9.,.3));
 }`
 
 export const WATER_FRAGMENT = `

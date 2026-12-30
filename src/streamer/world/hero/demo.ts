@@ -60,6 +60,7 @@ export function lens(pose: string) {
     case 'bow': case 'paw': case 'push': case 'wheelie': case 'tip': return { yaw: 0.32, pitch: 0.19 }
     case 'bucket': return { yaw: 0.86, pitch: 0.39 }
     case 'lookUp': return { yaw: 0.11, pitch: 0.27 }
+    case 'hat': return { yaw: 0.3, pitch: 0.2 }
     case 'fly': return { yaw: 0.68, pitch: 0.32 }
     case 'feet': return { yaw: 0.06, pitch: 0.055 }
     case 'duck': case 'reins': return { yaw: 0.22, pitch: 0.31 }

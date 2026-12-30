@@ -136,7 +136,7 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
-  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
+  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how bright the mirror ball on his head is
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
@@ -210,7 +210,9 @@ export function air(gl: GL): Air {
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
       const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
-      put(13, over, 0)
+      const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
+      // It goes with the beat: the moment of the thunk.
+      put(13, over, ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0)
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

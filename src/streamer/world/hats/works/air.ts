@@ -1,6 +1,6 @@
-import { add, ball, box as cube, hex, turned } from '../../../deadwatch/ending/mesh'
+import { add, ball, box as cube, hex, mul, turned } from '../../../deadwatch/ending/mesh'
 import { white } from '../../../roll/props/kit'
-import { hop } from '../../isle/pocket/hop'
+import { blow, gust, hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
 import { say } from '../../ride/moments'
 import { DT, clamp } from '../../ride/tuning'
@@ -83,51 +83,62 @@ export const anvil: Work = {
 const crack = hex(0x2c2430)
 const earth = hex(0x6b4a35), clod = hex(0x8a6446)
 
+/** Ticks from one gust to the next, and for which each of them takes along what lies loose. */
+const GUSTS = 90, TAKES = 34
 /** Whatever wind there is blows from behind him, and a little of it always does. */
 export const windsock: Work = {
   id: 'windsock',
-  rides(me, s, _w, r, c) {
+  rides(me, s, w, r, c) {
     c.tail = true
     const goes = r.v > 1 && s.input.drive > 0
     eases(me, goes, 0.05, 0.05)
     if (!goes || r.wet) return
     r.v += 6 * clamp((15 - r.v) / 6) * DT
-    if (me.n++ % 90 === 0) say(s, 'gust', 1, r.at, 0.5)
+    const { ahead } = ways(r)
+    if (me.n % GUSTS === 0) {
+      say(s, 'gust', 1, r.at, 0.7)
+      // Cones, cartons, leaves: it blows them down the road before him.
+      blow(w, s, r.at, ahead, 15, 9)
+    }
+    if (me.n++ % GUSTS < TAKES) gust(s, r.at, ahead, 17, 13)
   },
   draws(sink, me, s) {
     if (me.on < 0.05) return
     const { ahead, right } = ways(s.ride as Parameters<typeof ways>[0])
-    // Long white strokes that overtake him, each with a curl at its end, and leaves among them.
-    for (let i = 0; i < 16; i++) {
-      const u = (s.tick / 38 + i * 0.31) % 1, a = i * 2.4, far = 1.5 + (i % 4) * 0.8
-      const o: V3 = add(add(add(s.ride.at, ahead, 17 * u - 8), right, Math.cos(a) * far), [0, 1, 0], 0.7 + Math.abs(Math.sin(a)) * far * 1.1)
-      const k = me.on * Math.sin(u * Math.PI)
-      if (i % 4 === 3) {
-        const t = s.tick * 0.2 + i, f = turned(o, t, t * 1.3, t * 0.7)
-        cube(sink, f, [0.2 * k, 0.015, 0.11 * k], i % 8 === 3 ? hex(0xf2a22c) : hex(0x5cae3a), STUFF.leaves)
-        continue
-      }
-      const n = 9, long = 3.2 * k
+    // Broad bands of it overtake him, each with a curl at its end, and a whole autumn of leaves. That the lawn lies down before it is draw/wind.ts.
+    for (let i = 0; i < 9; i++) {
+      const u = (s.tick / 46 + i * 0.31) % 1, side = i % 2 ? 1 : -1, far = 1.5 + (i % 3) * 1.3
+      const o: V3 = add(add(add(s.ride.at, ahead, 19 * u - 9), right, side * far), [0, 1, 0], 0.9 + ((i * 0.618) % 1) * 3.1)
+      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 1.5), n = 16, long = 5.6 * k
       const p = (j: number): V3 => {
-        const v = j / n, curl = Math.max(0, v - 0.72) / 0.28
-        return add(add(o, ahead, long * Math.min(v, 0.72) + 0.42 * k * Math.sin(curl * 4.4)), [0, 1, 0], 0.42 * k * (1 - Math.cos(curl * 4.4)) + 0.1 * Math.sin(v * 5 + i))
+        const v = j / n, curl = Math.max(0, v - 0.7) / 0.3, a = curl * 5.2, big = 0.62 * k * (1 - 0.45 * curl)
+        return add(add(o, ahead, long * Math.min(v, 0.7) + big * Math.sin(a)), [0, 1, 0], big * (1 - Math.cos(a)) + 0.16 * Math.sin(v * 6 + i + s.tick * 0.1))
       }
       for (let j = 0; j < n; j++) {
-        const w = 0.045 * k * (0.4 + (j / n) * 0.9)
-        const [c, d] = [p(j), p(j + 1)]
-        sink.quad(add(c, [0, 1, 0], -w), add(d, [0, 1, 0], -w), add(d, [0, 1, 0], w), add(c, [0, 1, 0], w), right, WIND, STUFF.glow)
+        const wide = (v: number): number => 0.17 * k * Math.sin(Math.min(1, v * 1.25 + 0.04) * Math.PI * 0.5) * (1 - 0.72 * v)
+        const [c, d, e, f] = [p(j), p(j + 1), wide(j / n), wide((j + 1) / n)]
+        // Flat to whoever looks from behind and above, and a little to the side.
+        const x = add(mul(right, 0.75), [0, 1, 0], 0.66)
+        sink.quad(add(c, x, -e), add(d, x, -f), add(d, x, f), add(c, x, e), [0, 1, 0], WIND, STUFF.glow)
       }
+    }
+    for (let i = 0; i < 22; i++) {
+      const u = (s.tick / (40 + (i % 5) * 6) + i * 0.137) % 1, a = i * 2.4, far = 1.2 + (i % 4) * 1.1, t = s.tick * 0.16 + i
+      const o: V3 = add(add(add(s.ride.at, ahead, 22 * u - 9), right, Math.cos(a) * far), [0, 1, 0], 0.4 + Math.abs(Math.sin(a)) * far + 0.5 * Math.sin(t))
+      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 2), f = turned(o, t, t * 1.3, t * 0.7)
+      for (const m of [-1, 1]) sink.quad(add(o, f.x, 0.3 * k), add(o, f.z, 0.14 * k * m), add(o, f.x, -0.3 * k), o, f.y, LEAVES[i % LEAVES.length]!, STUFF.matt)
     }
   },
 }
-const WIND: V3 = [1, 1.05, 1.1]
+const WIND: V3 = [0.92, 1, 1.08], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x7cbf3a), hex(0xffd23a)]
 
 /** He comes down, and it throws him up once more. */
 export const jack: Work = {
   id: 'jack',
   rides(me, s, _w, r) {
     const land = now(s, 'land')
-    eases(me, r.air > 0 && me.n > 0, 0.4, 0.05)
+    // Out he shoots, and he stays out until they are down again.
+    eases(me, r.air > 0 && me.n > 0, 0.34, 0.09)
     if (land && !land.what && land.power > 0.22 && !me.n && !r.air && !s.fall) {
       me.n = 1
       r.vy = 6.6 + 3.4 * clamp(land.power)

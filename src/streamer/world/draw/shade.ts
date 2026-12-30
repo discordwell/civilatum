@@ -178,16 +178,36 @@ vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
   }
   return lit+c*vec3(2.6,1.75,.8)*most;
 }
+/**
+ * What the mirror ball on his head throws on everything round him (hats/works/light.ts): spots of coloured light in rows that go round, large and pale the further they fall. They are
+ * light and no paint: on grass they lie on the blades, on him they run over his back.
+ */
+vec3 mirrorball(vec3 c, vec3 p, vec3 n){
+  if(overhead.w<=0.) return vec3(0.);
+  vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
+  float r=max(length(d),.4);
+  if(r>34.) return vec3(0.);
+  d/=r;
+  float up=asin(clamp(d.y,-1.,1.))*3.7, row=floor(up), high=(row+.5)/3.7, wide=max(cos(high),.1), many=max(floor(wide*14.),4.);
+  float round_=(atan(d.z,d.x)+time*(mod(row,2.)<.5?.42:-.34))/6.2832*many+row*.37, cell=floor(round_);
+  vec2 o=vec2((round_-cell-.5)*wide*6.2832/many,(up-row-.5)/3.7);
+  float h=fract(sin(mod(cell,many)*12.9898+row*78.233)*43758.5453), s=length(o)/(.07+.035*fract(h*7.));
+  float k=(1.-smoothstep(.45,1.,s))+.16*exp(-s*s*.7);
+  vec3 tint=clamp(abs(fract(h*3.+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);
+  tint=mix(tint,vec3(1.,.95,.8),.12);
+  return (c*.75+.07)*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*7.5*overhead.w;
+}
 /** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
 vec3 lamplight(vec3 c, vec3 p, vec3 n){
-  if(tide.w<=0.) return vec3(0.);
+  vec3 party=mirrorball(c,p,n);
+  if(tide.w<=0.) return party;
   vec2 to=vec2(cos(tide.z),-sin(tide.z));
   vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
   float r=max(length(d),.01);
   d/=r;
   float in_=dot(d,vec3(to.x*.985,-.174,to.y*.985));
   float k=(.4*smoothstep(.84,.93,in_)+.6*smoothstep(.92,.985,in_))*(1.-smoothstep(7.,31.,r))+.12*exp(-r*r*.09);
-  return c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
+  return party+c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
 }
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){

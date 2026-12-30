@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
+import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
@@ -57,6 +58,19 @@ function aside(back: HTMLElement): void {
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
 
+/** Each gift lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
+function besides(back: HTMLElement): void {
+  const isle = back.querySelector<HTMLElement>('.trash-isle')
+  if (!isle) return
+  const mine = [...isle.querySelectorAll<HTMLElement>('.trash-gift')]
+  if (!mine.length) return
+  const all = isle.getBoundingClientRect()
+  const taken = [...isle.querySelectorAll<HTMLElement>('.trash-item > span, .trash-hat, .trash-folder, .trash-him')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  // Its picture does not fill its corners.
+  const by = aparts(mine.map((e) => ({ x: all.left + (parseFloat(e.style.left) / 100) * all.width, y: all.top + (parseFloat(e.style.top) / 100) * all.height, half: e.offsetWidth * 0.42 })), taken)
+  mine.forEach((e, i) => e.style.setProperty('--by', `${Math.round(by[i]![0])}px ${Math.round(by[i]![1])}px`))
+}
+
 /** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
 export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
 
@@ -68,6 +82,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     if (!back.current) return
     p.room = freeRoom(back.current, look.face)
     aside(back.current)
+    besides(back.current)
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
@@ -123,7 +138,7 @@ const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <
 
 /** Those he has are there to be clicked: that one is on top then. */
 const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
-  const mine = w.hats.filter((h, i) => h.place === place && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
+  const mine = w.hats.filter((h, i) => h.place === place && !h.also && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
   const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
     data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}

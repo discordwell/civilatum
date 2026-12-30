@@ -4,6 +4,7 @@ import { clamp } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 import { bone, bounds, type Model } from './bones'
+import { hatIsHis } from './act'
 import { still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
@@ -26,18 +27,19 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const act = s?.act?.kind
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  const happy = act === 'cheer' || act === 'tada' || act === 'sail'
+  const his = act === 'hat' && s ? hatIsHis((tick - s.act!.tick) / 60) : 0
+  const happy = act === 'cheer' || act === 'tada' || act === 'sail' || his > 0.5
   const worry = act === 'cry' || act === 'shrug' || act === 'where'
   const wide = p.wide
   const blink = tick + 12 * sin(tick * 0.021) + 14 * sin(tick * 0.032)
   const shut = Math.max(p.shut, (1 - wide) * clamp(1.3 - Math.abs(blink % 173 - 99) * 0.29))
   const grit = !happy && !worry && (act === 'push' || act === 'pull' || act === 'carry' ||
     act === 'shove' || !!s?.input.drive && p.shut > 0.4 && !p.mouth)
-  const whistle = act === 'lookUp' || act === 'where'
+  const whistle = act === 'lookUp' || act === 'where' || (act === 'hat' && his <= 0.5)
   const grin = whistle ? -1 : grit ? -0.33 : happy ? 1 : worry ? -0.8 : 0.68 - wide * 1.18
   const open = grit ? -1 : whistle ? -2 : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
   const look = clamp(act === 'point' ? 0 : -p.turn * 0.55 + sin(tick * 0.041) * 0.09, -0.78, 0.78)
-  const down = act === 'lookUp' ? 0.47 : s?.ride.air && !happy ? -0.52 : 0.06
+  const down = act === 'lookUp' ? 0.47 : act === 'hat' ? 0.86 * (1 - his) + 0.06 : s?.ride.air && !happy ? -0.52 : 0.06
   const up = glance * 7 + down + p.nod * 0.24
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   bone(m, head, kind, shut, wide, open, grin)
@@ -70,7 +72,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   side: number, motion: Follow, sign: number) {
   const act = s.act?.kind
   const drive = !s.foot && !s.fall && s.ride.kind === 'car'
-  const holding = !act || ['look', 'lookUp', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
+  const holding = !act || ['look', 'lookUp', 'hat', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
   const rim = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
     && (holding || act === 'nothing' && s.ride.bare?.rim) ? rimOf(s.ride.steer) : null
   bone(m, body, undefined, p.coil)

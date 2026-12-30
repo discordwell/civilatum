@@ -18,7 +18,7 @@ export const works = (hat: string | undefined): boolean => !!hat && WORKS.has(ha
 /** So long a fall leaves the one on top that he has just found, or chosen: he may want to try it again. Ticks. */
 const HIS = 100 * 60
 /** Ticks after it came up there at which one sees that it can do something: a hat just found has its own second first (isle/finds.ts). */
-const SHOWS = 70, TRIES = 24, LONG = 60
+const SHOWS = 70, TRIES = 24, LONG = 60, LOOKS = 62
 
 /** After his hats. False: nothing up there does anything. */
 export function stepTop(w: World, s: State, c: Carry, squeaked: boolean): boolean {
@@ -32,9 +32,9 @@ export function stepTop(w: World, s: State, c: Carry, squeaked: boolean): boolea
   const work = WORKS.get(me.id)!
   if (s.tick === me.since + SHOWS && !s.fall) {
     say(s, 'works', 2, r.at, 1, me.id)
-    if (!s.act && !r.air) s.act = { kind: 'lookUp', tick: s.tick }
+    if (!s.act && !r.air) s.act = { kind: 'hat', tick: s.tick }
   }
-  if (s.tick === me.since + SHOWS + 50 && s.act?.kind === 'lookUp') s.act = null
+  if (s.tick === me.since + SHOWS + LOOKS && s.act?.kind === 'hat') s.act = null
   // Just found, he tries it at once: what listens to a squeak would else say nothing of itself.
   const since = s.tick - me.since - SHOWS - TRIES
   me.tries = work.squeaks && since >= 0 && since < LONG && s.found.at(-1) === me.id && me.fresh || undefined

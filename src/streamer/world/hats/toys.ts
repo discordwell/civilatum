@@ -1,4 +1,4 @@
-import { along, atIn, box, clamp, hex, mix3, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { along, atIn, box, clamp, hex, mix3, mul, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, green, honey, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau,
   tri, violet, white } from '../../roll/props/kit'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
@@ -134,21 +134,30 @@ export const jack = hat('jack', 1.47, 0.99, s => {
   star(s, at(chest, [0, 0.336, 0.442]), 0.211, lemon, 5)
   for (const k of sides) star(s, at(chest, [0.483 * k, 0.334, 0], k * tau / 4), 0.211, lemon, 5)
 }, (s, t, { works }) => {
-  // On top of all he waits in there for the landing.
+  // On top of all he waits in there for the landing, and then he is out as far as his spring lets him, with both arms up.
   const a = works === undefined ? (t + 0.26) % 2.6 : 0.9
   const up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
-  const y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a))
+  const far = works ? works * (2.1 + 0.34 * Math.sin(t * 21) * works) : 0
+  const y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a)) + far
   // Clear the lip before leaning forward so his nose never sticks through the side.
   const lean = 0.058 + smooth((y - 0.669) / 0.35) * 0.216
-  const f = at(chest, [0.07 * Math.sin(t * 9), y, lean], 0.519, 0, 0.2 * Math.cos(t * 14))
+  const sway = works ? 0.5 * works * Math.sin(t * 9) : 0
+  const g = at(chest, [0.07 * Math.sin(t * 9) + sway * 0.8, y, lean], 0.519, 0, 0.2 * Math.cos(t * 14) - sway * 0.5), big = 1 + (works ?? 0) * 0.62
+  const f = { o: g.o, x: mul(g.x, big), y: mul(g.y, big), z: mul(g.z, big) }
   if (y > 0.79) {
-    const coil: V3[] = []
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14
-      const p = atIn(chest, [0.147 * Math.sin(16 * u), 0.585, 0.094 + 0.128 * Math.cos(16 * u)])
-      coil.push(mix3(p, f.o, u * 0.81))
+    const coil: V3[] = [], turns = 16 + far * 9, n = works ? 40 : 14
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, wide = works ? 1 + 0.5 * works : 1
+      const p = atIn(chest, [0.147 * wide * Math.sin(turns * u), 0.585, 0.094 + 0.128 * wide * Math.cos(turns * u)])
+      coil.push(mix3(p, f.o, u * (works ? 0.94 : 0.81)))
     }
-    tube(s, along(coil, () => 0.037, chest.y), { c: metal, segs: 4, caps: false })
+    tube(s, along(coil, () => works ? 0.05 : 0.037, chest.y), { c: works ? gold : metal, segs: works ? 5 : 4, caps: false })
+  }
+  if (works && works > 0.15) for (const k of sides) {
+    // Two arms and a glove on each.
+    const hand: V3 = [k * (0.5 + 0.08 * Math.sin(t * 23 + k)), 0.24 + 0.3 * works + 0.06 * Math.sin(t * 27), 0.02]
+    line(s, f, [k * 0.2, -0.14, 0], hand, 0.055, red, 6)
+    puff(s, at(f, hand), [0.1, 0.11, 0.09], white, 8)
   }
   puff(s, f, [0.258, 0.242, 0.222], white, 8)
   puff(s, at(f, [0, -0.004, 0.219]), [0.094, 0.095, 0.1], red, 7, 1)

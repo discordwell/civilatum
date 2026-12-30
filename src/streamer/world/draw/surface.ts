@@ -43,7 +43,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.smoke}.||S==${STUFF.ice}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -208,6 +208,33 @@ void main(){
   if(dot(n,way)>0. && K==CLOTH) n=-n;
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   float cover=1.;
+#if defined(LIVE) && !defined(HERO)
+  bool smoke=K==SMOKE, ice=K==ICE;
+  if(smoke||ice){
+    float much=min(length(N),1.), body;
+    if(smoke){
+      // Thin at its edge, and in lumps: one never sees that it is a ball.
+      vec3 a=blots(P.xz/3.7+P.y*.31), b=blots(P.zy/1.6+P.x*.23+time*.02);
+      n=normalize(n+vec3(b.g-.5,a.b-.4,a.g-.5)*1.3);
+      body=smoothstep(.08,.95,max(dot(N,-way),0.)/max(much,.01)+(a.r+b.b-1.)*.5)*much*(1.-thinned(P));
+      K=MATT;
+    } else {
+      vec3 a=blots(P.xz/2.7), b=blots(P.xz/.83);
+      body=smoothstep(.02,.16,much+(b.g-.5)*.16);
+      // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
+      float frost=1.-smoothstep(.12,.8,much+(a.g-.5)*.5+(b.r-.5)*.3);
+      float crack=(1.-smoothstep(0.,.022,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.7+(1.-smoothstep(0.,.02,abs(blots(P.zx/3.9).r-.52)))*.5;
+      c=mix(mix(vec3(.2,.47,.62),vec3(.42,.72,.84),a.r),vec3(.93,.98,1.),clamp(max(frost,crack),0.,1.));
+      n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
+      K=GLOSS;
+    }
+    if(film.y<.5){
+      ivec2 g=ivec2(gl_FragCoord.xy);
+      int m=((g.x&1)<<1|((g.x^g.y)&1))*4+(((g.x>>1)&1)<<1|(((g.x>>1)^(g.y>>1))&1));
+      if(body<(float(m)+.5)/16.) discard;
+    } else { cover=floor(body*4.+grainy())*.25; if(cover<=0.) discard; }
+  }
+#endif
   vec3 at=P;
 #ifndef HERO
   bool leafy=K==LEAVES||K==CLOTH;
@@ -292,6 +319,10 @@ void main(){
   }
 #endif
   vec4 how=FEEL[int(K+.5)];
+#if defined(LIVE) && !defined(HERO)
+  if(smoke) how=vec4(0.,8.,.8,.85);
+  if(ice) how=vec4(1.5,140.,.1,.2);
+#endif
 #if AS_CARD
   // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
   bool itself=K==FLAT||K==STUDS||K==CLOTH||K==PAPER||K==GLOW;
@@ -421,6 +452,16 @@ void main(){
   // He is the warmest thing in the picture: a rim of light from behind, whichever way he goes.
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.7;
 #endif
+#endif
+#if defined(LIVE) && !defined(HERO) && !AS_OLD
+  if(ice){
+    // The sky lies in it, and here and there a grain of it flashes.
+    vec3 bent=reflect(way,n);
+    lit=mix(lit,mirrored(bent,r,.04)*1.15,(.16+.6*pow(1.-e,3.))*(1.-.6*c.r));
+    vec2 g=floor(P.xz*13.);
+    float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+    lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
+  }
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
   if(screen_){

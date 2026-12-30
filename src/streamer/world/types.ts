@@ -42,6 +42,9 @@ export const STUFF = {
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
    * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
   nothing: 37, cutting: 38, arrow: 39,
+  /** Two that only what moves is made of (isle/pocket/, hats/works/). `smoke`: a ball of it has no edge; the length of its normal is how thick it is, 0 to 1 (pocket/smoke.ts). `ice`: a sheet of
+   * it on the ground, where the length of the normal is how far from its edge one is, 0 to 1. */
+  smoke: 43, ice: 44,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */
@@ -694,9 +697,9 @@ export interface Gifts {
   flock?: Flock | null
   herd?: Flock | null
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
-  bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
+  bangs?: { at: V3; tick: number; seed: number; way?: V3; from?: V3 }[]
 }
-export interface Flock { path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number }[] }
+export interface Flock { path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number; /** Ticks he has been in the air; the tick at which he came down flat. */ up?: number; flat?: number }[] }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
 export interface Carry {
   /** It leans him over, to the right, in radians a second a second: a held key is 4. */
@@ -741,7 +744,11 @@ export interface Top {
   /** He has found it just now; and he squeaks by himself, once, to see what it does. */
   fresh?: boolean
   tries?: boolean
+  /** The traffic light: whoever has to stop for it. */
+  stops?: Stop[]
 }
+/** Somebody at a red light: the ground under his middle, the way he looks, half his size; where he began to brake, and how fast he was. */
+export interface Stop { id: string; at: V3; x: V3; half: V3; from?: V3; v: number }
 
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }

@@ -5,11 +5,13 @@ import { STUFF } from '../types'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
 
 const lamps = [hex(0x28ff60), hex(0xffdc00), hex(0xff3034)]
-const signal = (k: number, i: number) => turned([0, 0.365 + 0.404 * i, 0], 1.13 + (k < 0 ? Math.PI : 0))
+/** One face looks ahead and one back, a little to the side: from behind too one sees what it says. */
+const FACES = Math.PI / 2 - 0.42
+const signal = (k: number, i: number) => turned([0, 0.365 + 0.404 * i, 0], FACES + (k < 0 ? Math.PI : 0))
 
 export const light = hat('light', 1.46, 1.7, s => {
   lathe(s, WORLD, [[0, 0.25], [0.086, 0.231], [0.094, 0.092], [0.24, 0.092]], navy, 8)
-  const f = turned([0, 0.793, 0], 1.13)
+  const f = turned([0, 0.793, 0], FACES)
   block(s, f, [0.295, 0.667, 0.175], gold, 0.085)
   box(s, f, [0.244, 0.616, 0.183], tyreBlack)
   for (const k of sides) for (let i = 0; i < 3; i++) {
@@ -20,11 +22,16 @@ export const light = hat('light', 1.46, 1.7, s => {
   const on = works !== undefined ? (works > 0.5 ? 2 : 0) : t % 5 < 2.12 ? 2 : t % 5 < 4.22 ? 0 : 1
   for (const k of sides) for (let i = 0; i < 3; i++) {
     const f = at(signal(k, i), [0, 0, 0.187], 0, tau / 4)
-    const c = i === on ? lamps[i] : mix3(navy, lamps[i], 0.31)
-    lathe(s, f, [[0, 0.164], [0.057, 0.14]], c, 10, 3, 'top')
+    // At work it shines, and the other two are out.
+    const lit = i === on && works !== undefined
+    const c = i === on ? lamps[i] : mix3(navy, lamps[i], works === undefined ? 0.31 : 0.14)
+    lathe(s, f, [[0, 0.164], [0.057, 0.14]], lit ? mul(mul3(c), 3.4) : c, 10, lit ? STUFF.glow : 3, 'top')
     if (i === on) star(s, at(f, [-0.05, 0.06, -0.05], 0, -tau / 4), 0.065)
   }
 })
+
+/** The same colour, purer: as a light and no paint. */
+const mul3 = ([r, g, b]: V3): V3 => [r * r, g * g * 0.8, b * b * 0.6]
 
 const pool = hex(0x1dbce7), glass = hex(0xb9f7ff)
 export const bowl = hat('fish', 1.148, 1.23, s => {
