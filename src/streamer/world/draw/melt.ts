@@ -32,11 +32,11 @@ uniform sampler2DArray marks;
 uniform vec2 size;
 out vec4 color;
 ${LIGHT}
-/** How thick it is there, along and across; below 0 there is none. It thins to the sides, in tongues, and what is left at the end are drops. */
+/** How thick it is there, along and across; below 0 there is none. It thins to the sides, in tongues, and what is left at the end are drops. The strokes are taken blurred: it is smooth. */
 float thick(vec2 q){
-  vec3 a=texture(marks,vec3(q.x*.23,q.y*.19,${BLOTS}.)).rgb, b=texture(marks,vec3(q.x*.7+.37,q.y*.55,${BLOTS}.)).rgb;
-  float x=abs(q.y);
-  return much*(1.1-1.5*x*x)-1.25*old*old+(a.r-.5)*(.5+1.5*x)+(b.g-.5)*(.2+1.1*x+.6*old)-.9*smoothstep(.8,1.,x);
+  float a=textureLod(marks,vec3(q.x*.17,q.y*.1,${BLOTS}.),4.5).r-.5, b=textureLod(marks,vec3(q.x*.43+.37,q.y*.3,${BLOTS}.),3.5).g-.5;
+  float x=abs(q.y), late=old*old;
+  return much*(1.12-1.45*x*x)-1.25*late+a*(.3+2.2*x)+b*(.1+1.3*x*x+2.2*late)-.9*smoothstep(.8,1.,x);
 }
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
@@ -45,25 +45,24 @@ void main(){
   vec3 ahead=cross(up,right);
   vec2 sunward=vec2(dot(key,ahead),dot(key,right)*2.4);
   if(on<.01||h<-.3) discard;
-  float e=.05+.004*deep;
   // It stands up round like a drop: steep at its edge, nearly flat in the middle.
-  float hx=thick(q+vec2(e,0.)), hy=thick(q+vec2(0.,e*2.4));
-  float r=sqrt(clamp(h,.004,1.)), rx=sqrt(clamp(hx,.004,1.)), ry=sqrt(clamp(hy,.004,1.));
-  vec3 wave=texture(marks,vec3(q.x*.9,q.y*.4,${BLOTS}.)).rgb-.5;
-  vec3 n=normalize(up+(ahead*(r-rx)+right*(r-ry))*.085/e+(ahead*wave.r+right*wave.b)*.55);
+  float e=.045+.004*deep;
+  float r=sqrt(clamp(h,.002,1.)), rx=sqrt(clamp(thick(q+vec2(e,0.)),.002,1.)), ry=sqrt(clamp(thick(q+vec2(0.,e*2.)),.002,1.));
+  vec3 n=normalize(up+(ahead*(r-rx)+right*(r-ry))*.15/e);
   vec3 s=(sunNear*vec4(p+up*.1,1.)).xyz;
-  float sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?texture(nearShade,s*.5+.5):1.;
+  // What flies over it hardly darkens it: it lets the light through.
+  float sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?1.-.6*(1.-texture(nearShade,s*.5+.5)):1.;
   float body=smoothstep(0.,.035+.004*deep,h);
   // Beside it, away from the sun, its own small shadow.
   float dark=smoothstep(0.,.2,thick(q+sunward*.12))*(1.-body)*.34*sun;
   float l=max(dot(n,key),0.);
   vec3 to=normalize(eye-p), half_=normalize(to+key);
-  vec3 paint=mix(vec3(1.,.9,.48),vec3(1.,.76,.15),clamp(h*1.5,0.,1.));
-  // The light goes into it and comes out again beside.
-  vec3 c=lin(paint)*(glow*sun*(.34+.95*l)+shade*(.8+.4*n.y));
-  float wet=1.-.75*smoothstep(.25,.9,old);
-  c+=glow*sun*wet*(1.6*pow(max(dot(n,half_),0.),90.)+.22*pow(max(dot(n,half_),0.),10.));
-  c+=mix(low,top,.4)*wet*(.03+.5*pow(1.-max(dot(n,to),0.),4.));
+  // Where the light goes in it comes out again beside, warmer: the side away from the sun is orange and never grey.
+  vec3 paint=mix(vec3(1.,.55,.06),vec3(1.,.8,.2),smoothstep(-.15,.4,l));
+  vec3 c=lin(paint)*(glow*sun*(.36+.9*l)+shade*(.7+.35*n.y));
+  float wet=1.-.7*smoothstep(.3,.9,old), shines=max(dot(n,half_),0.);
+  c+=glow*sun*wet*(.85*smoothstep(.955,.985,shines)+.12*pow(shines,8.));
+  c+=low*wet*.16*pow(1.-max(dot(n,to),0.),4.);
   float a=max(body,dark)*on;
   if(a<.004) discard;
   color=vec4(packed(mix(vec3(0.),c,body/max(max(body,dark),.001))),a);

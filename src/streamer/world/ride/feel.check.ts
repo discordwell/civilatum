@@ -192,6 +192,46 @@ if (what === 'hand') {
     }
     row(`a held jump at ${v} m/s: speed after the landing`, `level ${f(drop(0))}, on a slope down of 17 degrees ${f(drop(0.3))} m/s`, v === 8 ? 'level 8.0, slope 9.8' : '', 'level costs, a slope gives')
   }
+  {
+    // Space once more in the air, so many ticks after he has left the ground.
+    const turned = (after: number, saves = 10, key: Input = {}): Run => {
+      const a = run(flat, 8)
+      a.s.saves = saves
+      a.r.turn = Math.PI - (31 * 8) / 60
+      a.go(31, { drive: 1, jump: true }, 8)
+      for (let i = 0; i < 30 && !a.r.air; i++) a.go(1, { drive: 1 }, 8)
+      a.go(after, { drive: 1 })
+      a.go(3, { drive: 1, jump: true })
+      for (let i = 0; i < 200 && a.r.air; i++) a.go(1, { drive: 1 })
+      a.go(20, { drive: 1, ...key })
+      a.go(100, { drive: 1 })
+      return a
+    }
+    const said = ({ s }: Run): string => ['twirled', 'across', 'save', 'fall'].filter((k) => s.moments.some((m) => m.kind === k)).join(', ') || 'only a jump'
+    for (const after of [2, 14, 24, 36, 48]) row(`Space tapped ${f(after / 60, 2)} s after he has left the ground`, `${said(turned(after))}; ${f(turned(after).r.v)} m/s after 2 s; somebody new: ${said(turned(after, 0))}`, 'nothing', after === 14 ? 'round it, and +2 m/s' : '')
+  }
+  head('one good move after another')
+  for (const n of [0, 2, 4]) {
+    const a = run(flat, 14)
+    let t = 0
+    while (a.r.v > 10 && t < 900) {
+      if (n) a.r.flow = { n, tick: a.s.tick }
+      a.go(1, { drive: 1 })
+      t++
+    }
+    row(`${n} of them: from 14 m/s down to 10 on the flat`, `${f(t / 60, 1)} s`, n ? '' : '1.9 s', n ? 'longer' : '')
+  }
+  head('somebody new')
+  for (const saves of [0, 7, 10]) {
+    const a = run(flat, 8)
+    a.s.saves = saves
+    let [from, i] = [0, 0]
+    for (; i < 900 && !a.s.fall; i++) {
+      a.go(1, { drive: 1, lean: 1 }, 8)
+      if (a.r.trouble && !from) from = i
+    }
+    row(`after ${saves} saves: from the wobble to the fall`, `${f((i - from) / 60, 2)} s`, '1.08 s', saves ? '' : 'a third longer, and he does not notice')
+  }
   head('the eye: how high he is in the picture, where, and what it does')
   for (const [v, asked, before] of [[0, '45', '32'], [8, '38', '25'], [18, '30', '17']] as const) {
     const a = run(flat, v)
@@ -208,13 +248,14 @@ if (what === 'hand') {
     row('to a stand', `${f(n / 60, 2)} s`, '1.70 s')
   }
   head('over, and W held: seconds until he rolls, and until he is at 7 m/s')
-  for (const v of [3, 5, 8, 12, 16]) {
+  for (const again of [false, true]) for (const v of again ? [8] : [3, 5, 8, 12, 16]) {
     const [rolls, fast]: [number[], number[]] = [[], []]
     for (let seed = 1; seed <= 16; seed++) {
       const s = create(flat, { seed, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
       const r = s.ride as Wheel
       step(flat, s, { drive: 1 })
       Object.assign(r, { v, lean: 1.2 * (seed % 2 ? 1 : -1), leanV: 2 * (seed % 2 ? 1 : -1) })
+      if (again) r.fell = s.tick
       beginFall(flat, s, 'tip')
       let i = 0
       for (; i < 900 && s.fall; i++) step(flat, s, { drive: 1 })
@@ -223,7 +264,7 @@ if (what === 'hand') {
       fast.push(i / 60)
     }
     const mid = (l: number[]): string => `${f(l.reduce((a, b) => a + b) / l.length, 2)} (at most ${f(Math.max(...l), 2)})`
-    row(`at ${v} m/s`, `rolls ${mid(rolls)}, fast ${mid(fast)}`, { 3: '2.2, 4.3', 5: '2.2, 4.3', 8: '2.4, 4.5', 12: '2.6, 4.7', 16: '2.9, 5.0' }[v], '1.8, 3')
+    row(`at ${v} m/s${again ? ', the second time within 20 s' : ''}`, `rolls ${mid(rolls)}, fast ${mid(fast)}`, { 3: '2.2, 4.3', 5: '2.2, 4.3', 8: '2.4, 4.5', 12: '2.6, 4.7', 16: '2.9, 5.0' }[v], again ? '1.2' : '1.8, 3')
   }
 }
 

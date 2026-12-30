@@ -110,7 +110,7 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
     ...(r.fell !== undefined && s.tick - r.fell < SOON / DT ? { again: true } : null),
   }
   s.fall = fall
-  Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0, fell: s.tick, flow: undefined, twirl: undefined, twirls: undefined, deep: undefined })
+  Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0, fell: s.tick, flow: undefined, twirl: undefined, twirls: undefined, deep: undefined, stood: undefined })
   say(s, 'fall', kind === 'tip' ? 2 : 3, f.o, clamp(Math.abs(v) / 10), kind)
 }
 

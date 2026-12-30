@@ -1,9 +1,8 @@
 import { cross, dice, dirIn, hex, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { T } from '../../roll/tuning'
 import { wrap } from '../ride/tuning'
-import { wheelFrame } from '../ride/turns'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
-import { gives } from './gives'
+import { edgeAt, gives } from './gives'
 import { stepFx, type Piece } from './memory'
 
 // The solid pieces, as small as they are: a few triangles each, through the sink like everything else that moves. The soft ones are painted
@@ -48,29 +47,34 @@ function streak(m: Sink, p: Piece, size: number, tint: RGB, stuff: number, long:
 
 const YELLOW = hex(0xffbe2a)
 /** Radians of the tread from one thread to the next; and how far round it pulls one before that gives, at least. */
-const EVERY = 0.11, GIVES_AT = 0.75
+const EVERY = 0.11, GIVES_AT = 0.95
+const PARTS = [0, 0.12, 0.35, 0.65, 0.88, 1]
 /** Warm, it hangs on to the ground: threads from the tread down to the smear, long and thin, until they give. Each belongs to its own place on the tread. */
 function threads(m: Sink, s: State, r: Wheel, warm: number): void {
-  const f = wheelFrame(s, r), way = Math.sign(r.v) || 1
-  const right = unit([f.z[0], 0, f.z[2]]), low = Math.sin(r.lean) * 0.3
+  const way = Math.sign(r.v) || 1, R = r.radius, [c0, n0] = [Math.cos(r.lean), Math.sin(r.lean)]
+  const x: V3 = unit([Math.cos(r.yaw), 0, -Math.sin(r.yaw)]), up = r.up
+  const right = unit(cross(x, up)), ahead = cross(up, right)
+  const mixed = (a: V3, k: number, b: V3, l: number): V3 => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l]
+  // As he is drawn: his middle over where he touches the ground, and the low edge of the tread on it.
+  const y = mixed(up, c0, right, n0), z = mixed(right, c0, up, -n0), hub = R * (c0 + Math.abs(n0) * 0.45)
+  const low = Math.min(1, Math.abs(r.lean) * 3), side = Math.sign(r.lean) * 0.4, line = edgeAt(r)
   const first = Math.floor((r.turn * way) / EVERY)
-  m.room(13 * 54)
-  for (let i = first; i > first - 13; i--) {
-    const back = r.turn * way - i * EVERY, most = (GIVES_AT + 0.65 * dice(i * 3 + 1)) * (0.5 + 0.5 * warm)
+  m.room(15 * 90)
+  for (let i = first; i > first - 15; i--) {
+    const back = r.turn * way - i * EVERY, most = (GIVES_AT + 0.6 * dice(i * 3 + 1)) * (0.55 + 0.45 * warm)
     if (back < 0.03 || back > most || (!r.whole && Math.abs(wrap(i * EVERY)) < T.wedge)) continue
-    const u = back / most, lat = (dice(i * 3 + 2) - 0.5) * 0.8, R = r.radius
-    const [c, n] = [Math.cos(back) * R, Math.sin(back) * R * way]
-    const from: V3 = [0, 1, 2].map((k) => f.o[k]! - f.y[k]! * c - f.x[k]! * n + f.z[k]! * lat) as unknown as V3
-    const out = back * R * way
-    const to: V3 = [r.at[0] - f.x[0] * out + right[0] * (low + lat * 0.8), r.at[1] - f.x[1] * out + 0.02, r.at[2] - f.x[2] * out + right[2] * (low + lat * 0.8)]
-    const thick = 0.075 * (0.5 + dice(i * 3)) * (0.4 + 0.6 * warm)
+    const u = back / most, odd = (dice(i * 3 + 2) - 0.5) * 0.76, lat = odd + (side - odd) * low * 0.85
+    const [c, n, out] = [Math.cos(back) * R, Math.sin(back) * R * way, back * R * way]
+    const from = [0, 1, 2].map((k) => r.at[k]! + up[k]! * hub - y[k]! * c - ahead[k]! * n + z[k]! * lat) as unknown as V3
+    const across = line + odd * (0.8 - 0.5 * low)
+    const to = [0, 1, 2].map((k) => r.at[k]! + right[k]! * across - ahead[k]! * out + up[k]! * 0.03) as unknown as V3
+    const thick = 0.075 * (0.55 + 0.9 * dice(i * 3)) * (0.4 + 0.6 * warm)
     // Thick where it hangs on, thin in the middle, and it sags.
-    const at = [0, 0.3, 0.65, 1].map((t): V3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 0.16 * u * t * (1 - t) * 4 * Math.min(1, back), from[2] + (to[2] - from[2]) * t])
-    const wide = [thick * (1 - 0.6 * u), thick * (0.7 - 0.58 * u), thick * (0.7 - 0.58 * u), thick * (1.3 - 0.4 * u)]
-    for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) {
+    const at = PARTS.map((t): V3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 0.7 * u * t * (1 - t) * Math.min(1, back), from[2] + (to[2] - from[2]) * t])
+    const wide = PARTS.map((t) => thick * (0.95 - 0.75 * u + (2 * t - 1) ** 4 * 1.1))
+    for (let k = 0; k < PARTS.length - 1; k++) for (let j = 0; j < 3; j++) {
       const on = (a: number, b: number): readonly [V3, V3] => {
-        const angle = (b * Math.PI * 2) / 3, [x, y] = [Math.cos(angle), Math.sin(angle)]
-        const d: V3 = [right[0] * x + f.x[0] * y, 0.25 * y, right[2] * x + f.x[2] * y]
+        const angle = (b * Math.PI * 2) / 3, d = mixed(right, Math.cos(angle), ahead, Math.sin(angle))
         return [[at[a]![0] + d[0] * wide[a]!, at[a]![1] + d[1] * wide[a]!, at[a]![2] + d[2] * wide[a]!], d]
       }
       const [A, B, C, D] = [on(k, j), on(k, j + 1), on(k + 1, j + 1), on(k + 1, j)]

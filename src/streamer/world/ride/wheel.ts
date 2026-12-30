@@ -231,14 +231,15 @@ function carve(s: State, r: Wheel, edge: number, by: number): void {
     else if (r.deep) {
       if (r.deep > 0.6) {
         say(s, 'carve', 1, r.at, clamp((r.deep - 0.5) * 2))
-        if (Math.abs(r.v) > 5) flow(s, r)
+        if (r.stood && Math.abs(r.v) > 5) flow(s, r)
       }
-      r.deep = undefined
+      r.deep = r.stood = undefined
     }
     return
   }
   // Pulled up by the other key it is all of it, let go of it is a third.
   const does = r.shift * r.lean < 0 ? 1 : 0.3
+  if (does === 1) r.stood = true
   r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.6 - 0.2) * clamp((BEND.most + FLOW.lifts * flowing(r) - r.v) / 4)
 }
 

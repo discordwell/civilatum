@@ -498,6 +498,8 @@ export interface Wheel {
   brink?: number
   /** The deepest he has leant in this bend, as a part of the edge: standing up out of it pushes him on. */
   deep?: number
+  /** He pulled himself up out of it with the other key, and did not only let go. */
+  stood?: boolean
   /** Ticks in which W pushes harder: he has just fallen, and wants to be on his way. */
   eager?: number
   /** It slips over the ground, 0 to 1: he brakes, or a bend is too much for it. For fx/ and noise/. */

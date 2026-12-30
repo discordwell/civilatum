@@ -1,5 +1,6 @@
 import { mix3, mul, unit, type RGB } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
+import { flowing } from '../ride/flow'
 import { fromThunk, nearThunk } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
 import { CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
@@ -147,20 +148,22 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   tread(fx, s, r, f, skid)
 }
 
-/** From so many m/s on the cheese gets warm, and this much faster it runs. */
-const WARM = { from: 10, over: 2.5 }
+/** From so many m/s on the cheese gets warm, and this much faster it runs; so many m/s sooner when one good move has come after another. */
+const WARM = { from: 10, over: 2.5, flow: 1.6 }
+/** Leaning it stands on one edge of itself: how far to the right of `at` that is, as it is drawn. */
+export const edgeAt = (r: Wheel): number => (clamp(r.lean * 5, -1, 1) * 0.45 * Math.cos(r.lean) - Math.sin(r.lean)) * r.radius
 /** Fast enough, and it leaves some of itself behind: a smear as wide as its tread, and drops that fly to the outside of a bend. It never gets any smaller. */
 function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: number): void {
   const down = !s.fall && !s.held && !s.rail && !r.air && r.wet < 0.05, v = Math.abs(r.v)
-  const hot = r.air && !s.fall ? fx.warm : down ? clamp((v - WARM.from) / WARM.over) : 0
+  const hot = r.air && !s.fall ? fx.warm : down ? clamp((v - WARM.from + WARM.flow * flowing(r)) / WARM.over) : 0
   fx.warm += (hot - fx.warm) * (1 - (hot > fx.warm ? 0.95 : 0.982) ** ticks)
   if (!down || fx.warm < 0.1) return
-  const much = 0.35 + 0.75 * fx.warm, lean = Math.sin(r.lean)
+  const much = 0.35 + 0.75 * fx.warm
   const last = fx.melt.at(-1), far = last ? Math.hypot(last.at[0] - r.at[0], last.at[2] - r.at[2]) : Infinity
   if (far >= STEP) {
     const cut = far > 1.6 || !last
     // It begins and ends in a point.
-    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, lean * 0.3), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.5 * (1 - 0.4 * Math.abs(lean)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
   }
   fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
   for (; fx.owes.drops >= 1; fx.owes.drops--) {
@@ -177,10 +180,8 @@ function tread(fx: Fx, s: State, r: Wheel, f: Foot, skid: number): void {
   if (deep <= 0.02 && !(last && !last.cut && s.tick - last.tick < 3)) return
   const far = last ? Math.hypot(last.at[0] - r.at[0], last.at[2] - r.at[2]) : Infinity
   if (far < STEP) return
-  const lean = clamp(Math.abs(r.lean) / 0.9)
-  // Leaning it stands on one edge of itself.
-  const half = HALF * (1 - 0.55 * lean)
-  rut(fx, { tick: s.tick, at: add(add(r.at, f.right, Math.sin(r.lean) * 0.3), f.up, 0.012), side: mul(f.right, half), deep, tint: !soft ? SMEAR : PRESSED, stays: f.floor.stays, cut: far > 1.6 })
+  const half = HALF * (1 - 0.55 * clamp(Math.abs(r.lean) / 0.9))
+  rut(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.012), side: mul(f.right, half), deep, tint: !soft ? SMEAR : PRESSED, stays: f.floor.stays, cut: far > 1.6 })
 }
 
 /**
