@@ -7,6 +7,7 @@ import { LULLABY, lullaby, music, type Heard } from './music'
 import { dt, has } from './state'
 import { squeaks } from './squeak'
 import type { State } from './types'
+import { wishes } from '../world/wishes'
 
 // Everything one hears of Big Cheese. A tick of the run goes in with the moment it is to be heard, and voices come out
 // on the audio clock: so the page, the desk and the check that renders a whole climb into a file hear the same. The
@@ -76,7 +77,7 @@ export interface Sounding {
   heard?: Heard
 }
 
-export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
+export function ear({ tune = true, sounds: loud = true, heard }: Sounding = {}) {
   const song = music(heard)
   let told = -1
   let age = -1
@@ -108,6 +109,7 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
   return {
     /** One tick of the run, whose end is heard at `t`. `music`: this build has some. */
     tick(s: State, o: Out, t: number, music = true) {
+      const sounds = loud && wishes.noises > 0
       const v = long(o)
       if (told < 0 || told > s.moments.length) told = s.moments.length
       const m = s.menu
@@ -156,7 +158,7 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
         if (storm) v.rain.pan.setTargetAtTime(s.gust ? -0.7 * s.gust.side * gust : 0, t, 0.08)
         if (has(s, 'squeakLoop') && squeaks(s) === 0) squeak(o, t, 1480, 1.6, 0.075)
       }
-      if (tune && music) song.tick(s, o, t)
+      if (tune && music && wishes.music > 0) song.tick(s, o, t)
       else if (tune) song.hush(t)
     },
     /** Nothing more, until the next tick: a pause, a stream that stands still, the end. */
@@ -175,6 +177,7 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
 
   /** He sleeps, the box plays in its sleep, and BIG nearly falls off CHEESE. */
   function title(o: Out, t: number, now: number) {
+    const sounds = loud && wishes.noises > 0
     const [was, at] = [(age < now ? age : -1) / 60, now / 60]
     age = now
     const passes = (sec: number) => was < sec && at >= sec

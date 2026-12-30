@@ -1,5 +1,6 @@
 import { bigCheese } from '../world/games/bigCheese'
 import type { Rules as Big } from '../world/games/bigCheese/rules'
+import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State } from '../world/types'
 import * as film from './film'
 
@@ -7,8 +8,10 @@ import * as film from './film'
 
 export interface Rules extends Big { film?: film.Film | null }
 
-/** The eye he had in the last picture: whoever takes him over does so from there. */
-const eyes = new WeakMap<State, Eye>()
+/** The eye he had in the last picture, and how much wider than high that was: whoever takes him over does so from there. */
+const eyes = new WeakMap<State, { own: Eye; shape: number }>()
+/** Before there is a picture. */
+export const shapeOf = (): number => innerWidth / Math.max(1, innerHeight)
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
 export const cheese: Game<Rules> = {
@@ -16,21 +19,36 @@ export const cheese: Game<Rules> = {
   begin(s, w, level, kept) {
     const r: Rules = bigCheese.begin(s, w, level, kept)
     // Whoever comes back is not told again who he is.
-    if (!r.open && !kept) r.film = film.begin(s, w)
+    if (!r.open && !kept) r.film = film.begin(s, w, shapeOf())
     return r
   },
   input(r, s, w, i) {
     const m = r.film
     if (m && !m.woke) {
       if (!plays(i)) return bigCheese.input!(r, s, w, film.hands(s) ?? bigCheese.bot(r, s, w))
-      film.wake(m, s, eyes.get(s) ?? null)
+      film.wake(m, s, eyes.get(s)?.own ?? null, eyes.get(s)?.shape ?? 1.78)
       r.tour = null
+    }
+    if (m && !s.inside) {
+      if (i.drive) m.went = true
+      if (i.lean) m.leaned = true
+      if (s.moments.some((k) => k.kind === 'jump' && k.tick > m.woke)) m.jumped = true
     }
     return bigCheese.input!(r, s, w, i)
   },
+  /** The pause is the page's, also over a game he plays in a machine; the way out of that is Esc. */
+  key(r, k, s, w) {
+    if (!s.inside) return k === 'Escape' && !r.pause ? bigCheese.key!(r, 'p', s, w) : bigCheese.key!(r, k, s, w)
+    if (!r.pause && k !== 'p' && k !== 'P') return bigCheese.key!(r, k, s, w)
+    // From in there nobody falls out of the sky.
+    if (k.startsWith(PRESS.go)) return
+    s.inside = false
+    bigCheese.key!(r, k, s, w)
+    s.inside = true
+  },
   eye(r, s, w, own, shape = 16 / 9) {
-    eyes.set(s, own)
     const now = bigCheese.eye!(r, s, w, own, shape)
-    return r.pause || !r.film ? now : film.eye(r.film, s, now ?? own) ?? now
+    eyes.set(s, { own: now ?? own, shape })
+    return r.pause || !r.film ? now : film.eye(r.film, s, now ?? own, shape) ?? now
   },
 }

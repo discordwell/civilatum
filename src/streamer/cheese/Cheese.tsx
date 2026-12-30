@@ -1,16 +1,25 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildWorld } from '../world/land/build'
+import { Breaks } from '../world/breaks'
+import { TrashFoot } from '../world/isle/Trash'
 import { create, eyeOf, step } from '../world/ride'
 import type { Input, State, World } from '../world/types'
 import { WorldView } from '../world/view'
-import { cheese } from './game'
+import { pauseFoot } from './PauseFoot'
 import { start } from './film'
+import { cheese, shapeOf, type Rules } from './game'
+import { handsOn } from './hands'
+import { Buttons, Hints } from './Hints'
+import { keep, kept, set, takeUp } from './save'
+import { speakers } from './speakers'
 import './page.css'
 
 const TICK = 1000 / 60
 /** So long at once it builds the island: whoever waits for the first picture has no use for a page that answers meanwhile, and what moves until then needs none of it. */
 const SLICE = 40
+/** Milliseconds between two savings. */
+const SAVES = 2000
 
 /** Lets the browser draw, and what waits have its turn: a timer would wait four milliseconds each time. */
 const rest = (): Promise<void> => new Promise((go) => {
@@ -29,63 +38,119 @@ async function built(level: number): Promise<World> {
     await rest()
   }
 }
-const island = built(0)
 
-export function Cheese() {
-  const [world, setWorld] = useState<World | null>(null)
-  useEffect(() => { void island.then(setWorld) }, [])
-  return world && <Play w={world} />
+// It begins before React does.
+const last = kept()
+let island: { level: number; w: Promise<World> } = { level: last?.level ?? 0, w: built(last?.level ?? 0) }
+const islandOf = (level: number): Promise<World> => {
+  const same = cheese.maps!(level).id === cheese.maps!(island.level).id
+  island = { level, w: same ? island.w : built(level) }
+  return island.w
 }
 
-function begun(w: World): State {
-  const s = create(w, { seed: 2, ride: 'wheel', at: start(w) })
-  s.game = cheese.begin(s, w, 0)
+const rulesOf = (s: State): Rules => s.game as Rules
+function begun(w: World, level: number, from?: State): State {
+  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: from?.safe ?? start(w, shapeOf()), found: from?.found })
+  s.game = cheese.begin(s, w, level, from && {})
   s.lit = true
   return s
 }
+function tick(w: World, s: State, i: Input): void {
+  const r = rulesOf(s)
+  const keys = cheese.input!(r, s, w, i)
+  if (!cheese.holds!(r, s)) step(w, s, keys)
+  cheese.step(r, s, w, keys)
+}
 
-function Play({ w }: { w: World }) {
-  const [run] = useState(() => ({ s: begun(w), time: 0, held: new Set<string>() }))
+export function Cheese() {
+  const [on, setOn] = useState<{ w: World; level: number; s: State; run: number } | null>(null)
+  const begin = useCallback((level: number, from: typeof last, hats: string[] = []): void => {
+    void islandOf(level).then((w) => setOn((was) => {
+      const fresh = (old?: State): State => begun(w, level, old)
+      const s = takeUp(w, from, fresh, (t) => tick(w, t, {}))
+      if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
+      return { w, level, s, run: (was?.run ?? 0) + 1 }
+    }), failed)
+  }, [])
+  useEffect(() => begin(last?.level ?? 0, last), [begin])
+  const again = useMemo(() => () => {
+    // The button on the top was down: the next round is another one, and he keeps what he has on his head.
+    const won = on && rulesOf(on.s).won
+    begin(on ? on.level + Number(won) : 0, null, won ? on.s.found : [])
+  }, [on, begin])
+  // What breaks begins anew where he stood, and one sees no more of it than a blink.
+  return on && <Breaks key={on.run} then={() => setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })}><Play w={on.w} s={on.s} level={on.level} again={again} /></Breaks>
+}
+
+function Play({ w, s, level, again }: { w: World; s: State; level: number; again(): void }) {
+  const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const boot = useRef(document.getElementById('boot'))
+  const [loud] = useState(speakers)
+  const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
+  const r = rulesOf(s)
+  const press = useCallback((key: string): void => cheese.key!(rulesOf(s), key, s, w), [s, w])
+  const save = useCallback((): void => {
+    // Nobody has touched him yet: whoever comes back sees the beginning again.
+    if (!rulesOf(s).film || rulesOf(s).film!.woke) keep({ level, s })
+  }, [s, level])
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { run.held.add(e.code) }
-    const up = (e: KeyboardEvent) => { run.held.delete(e.code) }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up) }
-  }, [run])
-  const tick = (i: Input): void => {
-    const { s } = run
-    const r = s.game as never
-    const keys = cheese.input!(r, s, w, i)
-    if (!cheese.holds!(r, s)) step(w, s, keys)
-    cheese.step(r, s, w, keys)
-  }
-  const frame = (now: number): State => {
-    const on = (a: string, b: string): number => Number(run.held.has(a) || run.held.has(b))
-    const i: Input = { drive: on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), lean: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), jump: run.held.has('Space'), squeak: run.held.has('KeyE') }
-    if (!run.time || run.time < now - 200) run.time = now - TICK / 4
-    while (run.time + TICK <= now) {
-      run.time += TICK
-      tick(i)
+    const hands = handsOn(box.current!, { press, pause: () => press('p'), open: () => rulesOf(s).pause !== null, left: () => set.left })
+    me.current.hands = hands
+    const leave = (): void => { if (document.hidden) save() }
+    document.addEventListener('visibilitychange', leave)
+    window.addEventListener('pagehide', save)
+    return () => {
+      hands.off()
+      document.removeEventListener('visibilitychange', leave)
+      window.removeEventListener('pagehide', save)
     }
-    return run.s
+  }, [s, press, save])
+  useEffect(() => () => loud.close(), [loud])
+
+  const frame = (now: number): State => {
+    const m = me.current, i = m.hands?.read() ?? {}
+    // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
+    if (!m.time || m.time < now - 200) m.time = now - TICK / 4
+    while (m.time + TICK <= now) {
+      m.time += TICK
+      tick(w, s, i)
+    }
+    m.hands?.shake(s)
+    if (now - m.saved > SAVES) {
+      m.saved = now
+      save()
+    }
+    return s
   }
-  const first = (): void => {
-    if (!boot.current) return
-    boot.current.dataset.gone = ''
-    performance.mark('cheese:first')
-    const it = boot.current
-    boot.current = null
-    window.setTimeout(() => it.remove(), 700)
-  }
+  const Foot = useMemo(() => pauseFoot(again, () => (rulesOf(s).won ? level + 1 : null)), [again, s, level])
   const { Over } = cheese
-  return <div className="cheese">
-    <WorldView world={w} frame={frame} eye={(_, s, shape) => eyeOf(w, s, shape, calm, (own) => cheese.eye!(s.game as never, s, w, own, shape))}
-      look={(s) => ({ style: 'trash', ...cheese.look!(s.game as never, s, w) })}
-      more={(sink, s, shot) => cheese.draw!(s.game as never, sink, s, w, shot)} him={(sink, s, shot) => cheese.hero!(s.game as never, sink, s, w, shot)} drawn={first}>
-      {(s, shot, look) => Over && <Over r={s.game as never} s={s} w={w} shot={shot} look={look} press={(k) => cheese.key!(s.game as never, k, s, w)} />}
-    </WorldView>
+  return <div className="cheese" ref={box} data-left={set.left} data-film={!!r.film && !r.film.woke}>
+    <TrashFoot.Provider value={Foot}>
+      <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
+        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={loud.out} drawn={first}
+        more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
+        {(now, shot, look) => <>
+          {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
+          <Hints r={rulesOf(now)} s={now} shot={shot} />
+          <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} />
+        </>}
+      </WorldView>
+    </TrashFoot.Provider>
   </div>
+}
+
+let boot = document.getElementById('boot')
+/** The first picture is there. */
+function first(): void {
+  if (!boot) return
+  const it = boot
+  boot = null
+  it.dataset.gone = ''
+  performance.mark('cheese:first')
+  window.setTimeout(() => it.remove(), 700)
+}
+/** It cannot be: said in front of the one who rolls and rolls. */
+function failed(): void {
+  if (!boot) return
+  boot.insertAdjacentHTML('beforeend', '<p>It did not load.<br><button onclick="location.reload()">Again</button></p>')
 }

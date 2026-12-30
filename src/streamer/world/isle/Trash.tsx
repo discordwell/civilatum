@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { Look, State, World } from '../types'
 import { useEars } from '../../roll/sound'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
@@ -55,8 +55,11 @@ function aside(back: HTMLElement): void {
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
 
+/** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
+export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
+
 export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World; look: Look; press(key: string): void }> = ({ p, been, s, w, look, press }) => {
-  const ears = useEars()
+  const ears = useEars(), Foot = useContext(TrashFoot)
   const [picked, pick] = useState<string | null>(null)
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -94,11 +97,11 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
           {down && <i className="trash-him" style={{ left: '52%', top: '50%' }}><Face /></i>}
         </div>
       </div>
-      <footer>
+      {Foot ? <Foot p={p} s={s} press={press} /> : <footer>
         <button type="button" className="trash-go" tabIndex={-1} onClick={() => press(PRESS.resume)}>Resume</button>
         <button type="button" tabIndex={-1} onClick={() => press(PRESS.sound)}>Sound <em>{ears ? 'on' : 'off'}</em></button>
         <button type="button" tabIndex={-1} onClick={() => press(PRESS.empty)}>{p.sure ? 'Are you sure?' : 'Empty Trash'}</button>
-      </footer>
+      </footer>}
     </section>
   </div>
 }

@@ -5,6 +5,7 @@ import { GAMES } from '../games'
 import { buildWorld } from '../land/build'
 import { create, eyeOf } from '../ride'
 import { mend } from '../saved'
+import { Cap, useHands } from '../hands'
 import type { Game, Look, State, World } from '../types'
 import { WorldView } from '../view'
 import { played, stepOut, type MachineMe } from './machine'
@@ -102,6 +103,11 @@ function Screen({ g: { game, w }, s, me, outer, look, sound, talking }: Omit<Pro
       hear={game.hear && ((now) => game.hear!(now.game, now, w))}>
       {(now, shot, seen) => Over && <Over r={now.game} s={now} w={w} shot={shot} look={seen} press={(k) => game.key?.(now.game, k, now, w)} />}
     </WorldView>
-    <p className="arcade-esc"><kbd>Esc</kbd></p>
+    <Way out={() => stepOut(outer)} />
   </div>
+}
+
+/** Out of it: a key, or a button for whoever has none. */
+function Way({ out }: { out(): void }) {
+  return useHands() === 'keys' ? <p className="arcade-esc"><kbd>Esc</kbd></p> : <button type="button" className="arcade-esc" onClick={out} aria-label="Leave this game"><Cap k="Esc" /></button>
 }
