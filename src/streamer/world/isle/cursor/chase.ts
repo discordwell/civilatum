@@ -37,7 +37,7 @@ const slalom = (n: number, apart: number, every: number): Act => ({ me, c, s, w,
 const across: Act = ({ me, c, s, w, t, cue }) => {
   if (cue(0)) {
     const p = onRing(w, c, 27, 0)
-    start(me, s, quickAt(p.at, p.yaw, [2.9, 7], 1.5, 7))
+    start(me, s, quickAt(p.at, p.yaw, [2.6, 6.2], 1.6, 7))
   }
   return t > 0.6 && c.got - c.from > 31
 }
@@ -182,6 +182,8 @@ export const ACTS: readonly (readonly [name: string, act: Act])[] = [
   ['over', over], ['click', click(1, 19)], ['twice', click(2, 20)], ['slalom', slalom(4, 15, 0.9)], ['breath', breath(1.1)], ['rain', rain(3)], ['across', across], ['lift', lift],
   ['slalom', slalom(3, 14, 0.75)], ['across', across], ['pull', pull], ['eaten', eaten], ['folder', folder],
 ]
+/** The second round of holes: whoever has had a hard time of it gets on without them. */
+const AGAIN = new Set([8, 9]), LATE = 48
 export const actOf = (c: Chase): string => ACTS[c.i]?.[0] ?? ''
 
 export function hunt(me: Cursor, s: State): boolean {
@@ -235,6 +237,7 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   const over = act[1]({ me, c, s, w, t: secs(s, since), free, cue: (sec) => s.tick === since + Math.round(sec * 60) })
   if (over) {
     c.i++
+    while (AGAIN.has(c.i) && secs(s, c.since) > LATE) c.i++
     // Less and less time between them.
     c.tick = s.tick + Math.max(1, act[0] === 'eaten' ? 1 : Math.round(26 - c.i * 2))
   }
