@@ -56,7 +56,10 @@ const breath = (long: number): Act => ({ me, c, s, w, t, cue }) => {
 const RAIN = [[TREE, -2.4], [PIANO, 2.6], [CAR, -2.2], [TREE, 2.2]] as const
 const rain = (n: number): Act => ({ me, c, s, w }) => {
   if (!me.play && c.k < n) {
-    const [kind, side] = RAIN[c.k % RAIN.length]!, p = onRing(w, c, 28, side)
+    // Not on the bridge: two of them leave no way past.
+    let far = 28
+    while (far < 80 && !firmAt(w, c, far - 4, far + 4)) far += 3
+    const [kind, side] = RAIN[c.k % RAIN.length]!, p = onRing(w, c, far, side)
     start(me, s, { ...dropAt(p.at, p.yaw + (kind === PIANO ? Math.PI : kind === CAR ? 1.1 : 0), kind), id: `q${me.n++}` })
     c.k++
   }
