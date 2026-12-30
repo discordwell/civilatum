@@ -34,12 +34,12 @@ export const WHEEL = {
 
 export const DRIVE = {
   /** On the flat: the push of the first step, the speed at which he pushes no more, and his fastest backwards. */
-  push: 7.2,
+  push: 8.4,
   top: 8.4,
   back: 3,
   /** Rolling back down something steep. */
   backMost: 11,
-  brake: 4.6,
+  brake: 6.2,
   /** Hands off: he trots to a stop, and stands still on anything flatter than `holds`. */
   coast: 2,
   holds: 0.3,
@@ -52,6 +52,10 @@ export const DRIVE = {
   drag: 0.58,
   max: 18,
   crouched: 0.8,
+  /** Flat down on it, faster than he trots: so much less wind. And back on it after a fall with W held: so much more push, for so many ticks. */
+  tucked: 0.45,
+  eager: 2.4,
+  soon: 80,
   /** In the air he can push only up to this speed, so that nobody is stuck in front of something. */
   air: 2.6,
 }
@@ -61,16 +65,16 @@ export type ByV = readonly [number, number, number, number]
 
 export const LEAN = {
   /** The lean at which it starts to go over by itself. */
-  edge: [0.46, 0.62, 0.72, 0.8] as ByV,
+  edge: [0.46, 0.64, 0.78, 0.88] as ByV,
   /** How strongly he rights it below that. */
-  right: [13, 13, 15, 21] as ByV,
+  right: [13, 14, 16, 21] as ByV,
   /** A key's pull, as a part of the most he can right: above 1 a held key goes over in the end, below it never does. */
-  pull: [0.8, 1.2, 1.2, 1.06] as ByV,
+  pull: [0.8, 1.14, 1.09, 1.03] as ByV,
   damp: 6,
   /** Past the edge: how fast it goes, and how much more the other key does there. */
   tip: 5.2,
-  slow: 0.22,
-  fast: 0.75,
+  slow: 0.17,
+  fast: 0.66,
   rescue: 2.6,
   /** How much more strongly he rights it when no key is held. */
   upright: 8,
@@ -81,7 +85,7 @@ export const LEAN = {
   trouble: 0.9,
   saved: 0.55,
   /** His weight takes so long to get across. */
-  shift: 0.09,
+  shift: 0.05,
   /** A slope across, for each metre it rises in one. */
   cross: 7.5,
   /** Standing it wobbles, for the eye; it never goes over from it. */
@@ -93,7 +97,7 @@ export const TURN = {
   gain: 1.15,
   slow: 2.9,
   /** Keys turn the nose a little at once, before the lean is there. */
-  nose: 0.75,
+  nose: 1.3,
   /** With the key let go it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
   after: 0.4,
   /** On the spot, radians a second. */
@@ -115,6 +119,14 @@ export const JUMP = {
   tap: 0.5,
   held: 1.6,
   thunk: 2.7 / 1.6,
+  /** So much of his weight on the way up, down again, and round the top while he is slower than `near`, in m/s. */
+  rise: 1.12,
+  sink: 1.7,
+  light: 0.7,
+  near: 1.6,
+  /** The thunk throws him on as well, as long as he is not faster than `most`. */
+  kick: 1.6,
+  most: 14,
   /** Seconds round the thunk that count: Space let go too early waits for it. */
   early: 0.17,
   late: 0.15,
@@ -139,7 +151,23 @@ export const LAND = {
   hard: 16,
   /** With this much air under him he sees it coming and lets go, in metres. */
   deep: 9,
+  /** Steeper down than this, metres for a metre, a landing gives him so many m/s; flat it takes such a part of them. */
+  slope: 0.09,
+  gives: 0.7,
+  costs: 0.13,
 }
+
+/** Standing up out of a bend: from which part of the edge on, how many m/s for all of it, and up to which speed. */
+export const BEND = { from: 0.22, gives: 1.9, most: 12.5 }
+
+/** A late save: how near it has to have been, for how many ticks he and everybody holds his breath, how slow that is; and how it throws him on, m/s. */
+export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 3.4, most: 14 }
+
+/** A hard landing: harder than this (m/s) everything stands nearly still for so many ticks. */
+export const BLINK = { from: 6, least: 3, more: 2.4, rate: 0.08 }
+
+/** From how many m/s² to the side on it slips over the ground, and how many more are all of it. */
+export const SKID = { from: 8.5, over: 7 }
 
 export const WALL = {
   /** Head on, harder than this he flies off it. */

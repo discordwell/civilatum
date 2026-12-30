@@ -2,6 +2,7 @@ import { rememberAct } from '../hero/cue'
 import type { Input, State, World } from '../types'
 import { stepUnasked } from '../unasked'
 import { bodiesNear } from './bodies'
+import { blinked, stepBody } from './body'
 import { stepCar } from './car'
 import { stepCast } from './cast'
 import { stepFall } from './fall'
@@ -10,7 +11,7 @@ import { stepLoose } from './loose'
 import { say } from './moments'
 import { stepRail } from './rails'
 import { keepSafe, stepPlace } from './safe'
-import { stepWheel } from './wheel'
+import { edgeOf, stepWheel } from './wheel'
 
 // The rules of the open world: a pure step at 60 ticks a second. The state is plain JSON; the same world, seed and keys give
 // the same run. Who is called when is all that is decided here, and everybody writes only what is his:
@@ -50,6 +51,14 @@ export function step(w: World, s: State, input: Input = {}): void {
 }
 
 function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
+  const was = s.ride.v
+  moved(w, s, now, near)
+  if (s.ride.kind !== 'wheel' || s.fall) return
+  stepBody(s.ride, now, edgeOf(s, s.ride), was)
+  blinked(s.ride)
+}
+
+function moved(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
   if (s.fall) stepFall(w, s, near)
   else if (s.rail) stepRail(w, s, now, near)
   else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)

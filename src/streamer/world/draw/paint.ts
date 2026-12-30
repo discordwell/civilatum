@@ -180,7 +180,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const rays = ({ right, up, ahead, wide, high }: View) => [...mul(right, wide), ...mul(up, high), ...ahead]
 
   /** Inks it and lays him on it, wherever is being drawn to: its lower left corner lies at (x, y). */
-  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], him: Kit['him'], box: Box | null, width: number, height: number, old: boolean, x = 0, y = 0) {
+  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], him: Kit['him'], box: Box | null, width: number, height: number, old: boolean, x = 0, y = 0, soft?: State) {
     const { ink, sticker } = set
     const pen = old ? 0.62 : Math.max(1.15, height * 0.0023)
     gl.viewport(x, y, width, height)
@@ -197,6 +197,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform3f(ink.at('pen'), pen, NEAR, 0.82)
     gl.uniformMatrix3fv(ink.at('rays'), false, rays(view))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    // Dust and ruts lie over the world, and under him.
+    if (soft) k.soft.draw(k, soft, view, screen.depth, width, height, false)
     if (!box) return
     gl.viewport(x + box.x, y + box.y, box.w, box.h)
     gl.enable(gl.BLEND)
@@ -213,6 +215,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.disable(gl.BLEND)
+    if (soft) k.soft.draw(k, soft, view, screen.depth, width, height, true)
   }
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
@@ -251,7 +254,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const straight = !old && scale === 1
     if (straight) gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     else k.done.begin(width, height)
-    finish(k, set, view, k.screen, k.him, box, width, height, old)
+    finish(k, set, view, k.screen, k.him, box, width, height, old, 0, 0, old ? undefined : s)
     if (set.colours && set.tube) {
       k.few.begin(width, height)
       set.colours.use()

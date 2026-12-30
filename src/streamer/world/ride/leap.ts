@@ -1,6 +1,7 @@
 import type { State, Wheel, World } from '../types'
 import { struck } from './bodies'
 import type { Near } from './bodies'
+import { blink, delight, dtOf, press, stretch } from './body'
 import { roll } from './dice'
 import { beginFall } from './fall'
 import { groundAt } from './ground'
@@ -8,7 +9,7 @@ import { say } from './moments'
 import { rest } from './rest'
 import type { Rest } from './rest'
 import { goes } from './room'
-import { DRIVE, DT, G, JUMP, LAND, PUMP, TURN, clamp } from './tuning'
+import { BLINK, DRIVE, DT, G, JUMP, LAND, PUMP, TURN, clamp } from './tuning'
 import { carries, edgeOf, feel, gravity, heading, wind } from './wheel'
 import type { Key } from './wheel'
 import { DRAFT_AT, waterAt } from './water'
@@ -17,12 +18,19 @@ import { DRAFT_AT, waterAt } from './water'
 
 /** Seconds from the thunk, before it (below 0) or after it. */
 export const fromThunk = (r: Wheel): number => (Math.atan2(Math.sin(r.turn), Math.cos(r.turn)) * r.radius) / Math.max(1, Math.abs(r.v))
+/** How fast he has to leave the ground to get so high, as heavy as he is on the way there. */
+function upTo(high: number): number {
+  const top = JUMP.near ** 2 / (2 * G * JUMP.light)
+  return high < top ? Math.sqrt(2 * G * JUMP.light * high) : Math.sqrt(JUMP.near ** 2 + 2 * G * JUMP.rise * (high - top))
+}
+/** His own jump is quicker down than up, and for a moment at the top he hangs. */
+const weighs = (r: Wheel): number => (!r.leapt ? 1 : Math.abs(r.vy) < JUMP.near ? JUMP.light : r.vy > 0 ? JUMP.rise : JUMP.sink)
 const heightOf = (crouch: number): number => JUMP.tap + (JUMP.held - JUMP.tap) * crouch * (2 - crouch)
 
 export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   const may = !r.air || r.air <= JUMP.grace / DT
   if (r.wait) {
-    r.wait.left -= DT
+    r.wait.left -= dtOf(r)
     if (fromThunk(r) >= 0 || r.wait.left <= 0) leave(s, r, r.wait.crouch, true, on)
     return
   }
@@ -59,26 +67,33 @@ export const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
 function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
   const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
-  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
+  r.vy = upTo(high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
   r.v /= Math.sqrt(1 + m * m)
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
   r.wait = null
   r.late = null
+  r.leapt = true
+  stretch(r, thunk ? 1.3 : 0.45 + 0.55 * crouch)
+  if (thunk) {
+    r.v += Math.sign(r.v) * JUMP.kick * crouch * clamp((JUMP.most - Math.abs(r.v)) / 4)
+    delight(r, 0.4 + 0.6 * crouch)
+  }
   if (on) r.carried = on.who ? carries(on.who, r.at) : null
   say(s, 'jump', 1, r.at, crouch)
   if (thunk) say(s, 'thunk', 4, r.at, 1)
 }
 
 export function inAir(w: World, s: State, r: Wheel, key: Key): void {
-  r.vy -= gravity(s) * DT
+  const dt = dtOf(r)
+  r.vy -= gravity(s) * weighs(r) * dt
   // He pulls it upright under him; a key held leans it all the same, and that is how one lands crooked.
-  r.leanV += (r.shift * 4 - 9 * r.lean - 3 * r.leanV) * DT
-  r.lean += r.leanV * DT
+  r.leanV += (r.shift * 4 - 9 * r.lean - 3 * r.leanV) * dt
+  r.lean += r.leanV * dt
   // Thrown far he turns, but goes on where he was thrown; he can carry himself to one side.
   heading(r, r.shift * TURN.air, r.soft ? 0 : 1)
-  if (r.soft) r.side = clamp(r.side + key.lean * 9 * DT, -9, 9)
-  if (key.drive > 0 && r.v < DRIVE.air) r.v += DRIVE.push * DT
+  if (r.soft) r.side = clamp(r.side + key.lean * 9 * dt, -9, 9)
+  if (key.drive > 0 && r.v < DRIVE.air) r.v += DRIVE.push * key.drive * dt
   wind(w, s, r)
   r.lip = 0
 }
@@ -86,7 +101,7 @@ export function inAir(w: World, s: State, r: Wheel, key: Key): void {
 /** One tick in the air has moved it: has it come down? */
 export function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: number): void {
   r.air++
-  goes(w, r, [r.at[0], r.at[1] + r.vy * DT, r.at[2]])
+  goes(w, r, [r.at[0], r.at[1] + r.vy * dtOf(r), r.at[2]])
   const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw, { radius: r.radius, climb: LAND.lip })
   const water = waterAt(w, r.at[0], r.at[2])
   if (water !== null && r.vy <= 0 && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT_AT)) return plunge(w, s, r)
@@ -101,7 +116,7 @@ function plunge(w: World, s: State, r: Wheel): void {
   const hard = -r.vy
   say(s, 'splash', hard > 9 ? 3 : 1, r.at, clamp(hard / 14))
   r.air = 0
-  r.soft = undefined
+  r.soft = r.leapt = undefined
   r.carried = null
   r.wet = 0.6
   r.v *= 0.6
@@ -119,7 +134,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   const long = r.air > 12
   const { soft } = r
   r.air = 0
-  r.soft = undefined
+  r.soft = r.leapt = undefined
   if (r.carried && !on.who) {
     // Off a wagon that drives he goes on the way it went.
     const [x, z] = r.carried
@@ -146,11 +161,22 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   }
   if (hard > LAND.hard && on.floor !== 'cloud' && !soft && !s.odd?.sure) return beginFall(w, s, 'squash')
   if (hard > 2) say(s, 'land', hard > 9 ? 2 : 1, r.at, clamp(hard / 12))
+  if (hard > 1) press(r, clamp(0.25 + hard / 12))
+  if (hard > BLINK.from) blink(r, BLINK.least + BLINK.more * clamp((hard - BLINK.from) / 7), BLINK.rate)
   if (late) {
     const off = fromThunk(r)
     return leave(s, r, late.crouch, r.v > 1.5 && !r.whole && Math.abs(off) < JUMP.late, on)
   }
   if (!long) return
+  const down = -on.slope * Math.sign(r.v)
+  if (hard > 3 && Math.abs(r.v) > 3 && !on.who) {
+    // Onto a slope down it carries him on; flat it takes some of it away.
+    if (down > LAND.slope) {
+      r.v += Math.sign(r.v) * LAND.gives * clamp(down / 0.3) * clamp((DRIVE.max - Math.abs(r.v)) / 5)
+      delight(r, 0.5)
+      say(s, 'swoop', 2, r.at, clamp(down / 0.4))
+    } else if (down > -LAND.slope) r.v *= 1 - LAND.costs * clamp((hard - 3) / 10)
+  }
   // It lands as it leans: straight is nothing, crooked is a jolt the same way.
   r.leanV = r.leanV * 0.4 + r.lean * (hard / 10) * LAND.jolt * 2 + (roll(s) * 2 - 1) * 0.03 * hard * feel(s).wobble
   if (Math.abs(r.lean) < 0.3) {

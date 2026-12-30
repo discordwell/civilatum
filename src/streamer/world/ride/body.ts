@@ -1,0 +1,74 @@
+import type { Input, State, Wheel } from '../types'
+import { DT, clamp } from './tuning'
+
+// He himself, on top of the cheese. Whoever presses a key has to see it in the next picture, and the cheese is far too heavy for
+// that: so his body goes first, the cheese goes after it, and the eye comes last. It decides nothing: the ride never reads it.
+
+export const newPoise = (): NonNullable<Wheel['body']> => ({ over: 0, overV: 0, fore: 0, foreV: 0, squash: 0, squashV: 0, dent: 0, dentV: 0, glee: 0 })
+export const poise = (r: Wheel): NonNullable<Wheel['body']> => (r.body ??= newPoise())
+
+/** How stiff each of them is, a second, and how much of its swing it keeps: below 1 it goes past where it is going, and comes back. */
+const OVER = [25, 0.42] as const
+const FORE = [15, 0.5] as const
+const SQUASH = [21, 0.4] as const
+const DENT = [34, 0.3] as const
+/** Space is down: so much of it at once, before he has really begun to crouch. */
+const DUCKS = 0.3
+/** Seconds his joy lasts. */
+const GLAD = 1.6
+
+function spring(x: number, v: number, to: number, [k, damp]: readonly [number, number]): [number, number] {
+  const next = v + ((to - x) * k * k - 2 * damp * k * v) * DT
+  return [x + next * DT, next]
+}
+
+/** After the ride has moved: what he does about it. `was` is how fast he was a tick ago. */
+export function stepBody(r: Wheel, key: Required<Input>, edge: number, was: number): void {
+  const b = poise(r)
+  const out = clamp(Math.abs(r.lean) / edge)
+  // Into the bend with all he has; there he hangs on, and does not lie down any further. The other way, out of trouble, he throws himself twice as hard.
+  const saves = key.lean * r.lean < 0 ? 1 + 0.5 * r.danger : 1 - 0.45 * out
+  ;[b.over, b.overV] = spring(b.over, b.overV, key.lean * saves, OVER)
+  const push = r.air ? 0 : clamp(((r.v - was) / DT) / 9, -1, 1)
+  ;[b.fore, b.foreV] = spring(b.fore, b.foreV, push, FORE)
+  const ducks = r.air ? 0 : key.jump ? DUCKS + (0.75 - DUCKS) * r.crouch : r.wait ? 0.75 : 0
+  ;[b.squash, b.squashV] = spring(b.squash, b.squashV, ducks, SQUASH)
+  b.squash = clamp(b.squash, -0.8, 1)
+  ;[b.dent, b.dentV] = spring(b.dent, b.dentV, 0, DENT)
+  b.glee = Math.max(0, b.glee - DT / GLAD)
+}
+
+/** He comes down on it, or runs into something: pressed together in this very picture, deepest in the next one or the one after. `hard` 0 to 1. */
+export function press(r: Wheel, hard: number): void {
+  const b = poise(r)
+  b.squash = Math.max(b.squash, 0.55 * hard)
+  b.squashV = Math.max(b.squashV, 24 * hard)
+  b.dent = Math.max(b.dent, 0.7 * hard)
+  b.dentV = Math.max(b.dentV, 12 * hard)
+}
+/** Off the ground he is drawn out long. */
+export function stretch(r: Wheel, much: number): void {
+  Object.assign(poise(r), { squash: -0.45 * much, squashV: -9 * much })
+}
+export function delight(r: Wheel, much: number): void {
+  const b = poise(r)
+  b.glee = Math.max(b.glee, clamp(much))
+}
+
+// ---- a blink
+
+/** Time passes slower for him and his cheese, for so many ticks. */
+export function blink(r: Wheel, ticks: number, rate: number): void {
+  if (!r.blink || r.blink.left < ticks) r.blink = { left: Math.round(ticks), rate }
+}
+/** How long this tick is for him. */
+export const dtOf = (r: Wheel): number => (r.blink ? DT * r.blink.rate : DT)
+/** At the end of a tick. It ends softly: the last few are less slow. */
+export function blinked(r: Wheel): void {
+  if (!r.blink) return
+  const { left, rate } = r.blink
+  r.blink = left <= 1 ? null : { left: left - 1, rate: left <= 2 ? (1 + rate) / 2 : rate }
+}
+
+/** For whoever asks how he stands in a run that was saved before all this. */
+export const bodyOf = (s: State): NonNullable<Wheel['body']> => (s.ride.kind === 'wheel' && s.ride.body) || newPoise()

@@ -8,6 +8,7 @@ import { seesBox, type Planes } from './eye'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
 import { INK, STICKER } from './ink'
+import { puffs } from './puffs'
 import { air } from './light'
 import { marks } from './marks'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
@@ -127,7 +128,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl),
+    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), soft: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -139,6 +140,7 @@ export function kit(gl: GL) {
     ...parts, flat,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
+      parts.soft.ready()
       while (!tiles) {
         const next = drawing.next()
         if (next.done) tiles = next.value

@@ -1,4 +1,4 @@
-import { add, hex, mix3, stamp, sub, within } from '../../deadwatch/ending/mesh'
+import { add, hex, mix3, mul, stamp, sub, within } from '../../deadwatch/ending/mesh'
 import { cheese, openRind, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
@@ -6,7 +6,8 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
-import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
+import { bodyOf } from '../ride/body'
+import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
@@ -24,6 +25,25 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   if (s.ride.kind === 'wheel' && s.ride.whole) stamp(m, grey ? blank : whole, hub, radius)
   else if (grey) cheese(m, scale(hub, radius), true)
   else stamp(m, rind, hub, radius)
+}
+
+/** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
+function throws(p: Pose, s: State) {
+  const { over, fore, squash, glee } = bodyOf(s)
+  p.side += over * 0.62
+  p.cock -= over * 0.5
+  p.roll -= fore * 0.34
+  const arm = (i: 0 | 1): V3 => {
+    const d = i * 2 - 1, away = Math.max(0, -over * d), along = Math.max(0, over * d)
+    const [x, y, z] = p.hands[i]
+    return [x - fore * 0.3, y + away * 0.72 - along * 0.12, z + d * (away * 0.5 - along * 0.16)]
+  }
+  p.hands = [arm(0), arm(1)]
+  p.lift += Math.abs(over) * 0.3
+  p.mouth = Math.max(p.mouth, glee * 0.8)
+  p.ears += glee * 0.3
+  if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
+  else p.up -= squash * 0.42
 }
 
 /** Four strides per turn. On the planted half the sole follows the tangent of
@@ -148,10 +168,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     if (big) toward(p, ease(r.air / 8), { yaw: eye * 0.53, turn: eye * 0.44, mouth: 1, shut: 0.89,
       roll: 0.15, hands: pair(0, 1.38, 1.13), lift: 0.32, curl: 0.77 })
   } else {
-    const u = clamp(age(s, 'land') / 22)
-    const hit = u < 1 ? Math.sin(Math.PI * u) : 0
-    toward(p, hit, { coil: 0.77, side: 0.61, cock: -0.44, shut: 0.9, hands: pair(0.17, 0.78, 1.12) })
-    p.shell += 0.28 * Math.sin(Math.PI * ease((u - 0.18) / 0.82))
+    // The helmet comes down on him a moment later.
+    p.shell += 0.28 * Math.sin(Math.PI * ease((clamp(age(s, 'land') / 22) - 0.18) / 0.82))
     watchOut(p, r, eye, t)
   }
 }
@@ -164,19 +182,23 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
+  // Hard on the ground it gives, and springs back.
+  const { dent } = bodyOf(s), flat = 1 - 0.13 * dent, fat = 1 + 0.07 * dent
+  if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   drawWheel(m, s, within(hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, 1.16, 0.45)
   const top = r.whole ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
-  const seat = local(hub, [0, up - (has('mouseGiant') ? 1.05 : 0), 0])
+  const seat = local(dent ? { ...hub, x: mul(hub.x, 1 / fat), y: mul(hub.y, 1 / flat), z: mul(hub.z, 1 / fat) } : hub, [0, up * flat - (has('mouseGiant') ? 1.05 : 0), 0])
   const foot = has('mouseWalks') ? afoot(s, r, w) : seat
   if (r.ring) buoy(m, road, r, s.tick)
   const eye = bearing(foot, shot)
   if (s.gear?.flamingo) return bird(m, foot, { turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46 })
   const p = standing()
   action(p, s, r, w, eye)
+  throws(p, s)
   // When the gap reaches his toes he takes one big step across it.
   if (top > 0 && !r.air) {
     const split = ease(top / T.wedge)
