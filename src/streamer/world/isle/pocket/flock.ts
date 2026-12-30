@@ -1,5 +1,7 @@
-import { add, hex, Sink, stamp, turned, WORLD } from '../../../deadwatch/ending/mesh'
+import { add, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { duckling, ox } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { sized } from '../../cast/paint'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
@@ -90,7 +92,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
-  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck'
+  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
@@ -145,25 +147,6 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
 /** Ticks he has to have been in the air to come down on his belly, and for which he lies there. */
 const LONG_WAY = 70, FLAT = 34
 
-/** Each of them in every pose he is ever seen in, made once: a dozen drawn anew took 2.4 ms of a picture, stamped they take 0.5. */
-const poses = new Map<string, Sink>()
-const STEPS = 10, LOOKS = 0.55
-function posed(kin: Kin, step: number, flies: boolean, calls: boolean, look: number, far: number, swims = 0, flat = 0): Sink {
-  const [p, l] = [((Math.floor(step * STEPS) % STEPS) + STEPS) % STEPS, kin === 'herd' ? (swims ? Math.max(-1, Math.min(1, Math.round(look))) : 0) : Math.max(-2, Math.min(2, Math.round(look / LOOKS)))]
-  const name = [kin, p, flies, calls, l, far, swims, flat].join()
-  let it = poses.get(name)
-  if (!it) {
-    it = new Sink()
-    const [u, up] = [p / STEPS, flies ? 0.75 : 0]
-    if (flat) ox(it, WORLD, { step: 0, flat: flat / 4, sneeze: flat > 2 ? 1 : 0, far })
-    else if (kin === 'herd') ox(it, WORLD, { step: u, run: 1, leap: swims ? 0.3 : up, ears: up, toss: calls ? 0.4 : swims ? 0.2 : 0, swim: swims, look: l * 0.7, far })
-    else duckling(it, WORLD, { step: u, jump: up * (p % 2 ? 1 : 0.55), call: Number(calls), look: l * LOOKS, far })
-    it.data = it.data.slice(0, it.n)
-    poses.set(name, it)
-  }
-  return it
-}
-
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
   for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
@@ -174,21 +157,20 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     if (size <= 0.02) return
     const flies = Math.abs(d.vy) > 1.5
     const calls = d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72
-    // His eyes are on him who has the duck.
-    const look = wrap(Math.atan2(d.at[2] - him[2], him[0] - d.at[0]) - d.yaw)
-    const lod = far > (kin === 'herd' ? 45 : 32) ? 1 : 0
-    // Down from a great height: flat, and then a little of a jump up again.
-    const down = d.flat === undefined ? 99 : s.tick - d.flat
-    const flat = down < FLAT ? Math.min(4, Math.max(1, Math.round((FLAT - down) / 5))) : 0
-    if (down < 60) dust(d.at, down / 60, i)
+    const live = lives(s, d, i), step = flies ? s.tick / 16 + i * 0.3 : d.hop
+    if (kin === 'flock') return duckling(sink, sized(turned(d.at, d.yaw), size), { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
+    const its = { coat: i, daisy: i ? 0 : 1, live }
     // Up there he paddles, each in his own time, rolls a little, and looks about.
-    const swims = kin === 'herd' && (d.up ?? 0) > 24
-    if (swims) {
+    if ((d.up ?? 0) > 24) {
       const t = s.tick / 60 + i * 1.7
       const f = turned(add(d.at, [0, 1, 0], 0.18 * Math.sin(t * 1.9)), d.yaw + 0.16 * Math.sin(t * 0.8), 0.15 * Math.sin(t * 1.5 + i), 0.1 + 0.13 * Math.sin(t * 1.1))
-      return stamp(sink, posed(kin, t * (1.15 + 0.12 * (i % 3)), true, Math.sin(t * 0.9) > 0.9, look * Math.min(1, Math.max(0, Math.sin(t * 0.7 + i) * 2)), lod, 1), f, size)
+      return ox(sink, sized(f, size), { step: t * (1.15 + 0.12 * (i % 3)), run: 1, leap: 0.3, ears: 0.75, toss: Math.sin(t * 0.9) > 0.9 ? 0.4 : 0.2, swim: 1, ...its })
     }
-    stamp(sink, posed(kin, flies ? s.tick / 16 + i * 0.3 : d.hop, flies, calls && !flat, look, lod, 0, flat), turned(d.at, d.yaw), size)
+    // Down from a great height: flat, and then a little of a jump up again.
+    const down = d.flat === undefined ? 99 : s.tick - d.flat
+    if (down < 60) dust(d.at, down / 60, i)
+    const flat = down < FLAT ? clamp((FLAT - down) / 20) : 0
+    ox(sink, sized(turned(d.at, d.yaw), size), { step: flat ? 0 : step, run: 1, leap: flies ? 0.75 : 0, ears: flies ? 0.75 : 0, toss: calls && !flat ? 0.4 : 0, flat, sneeze: flat > 0.6 ? 1 : 0, ...its })
   })
 }
 /** What he raises where he comes down: a ring of dust that runs out over the ground. */

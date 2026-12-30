@@ -34,6 +34,8 @@ export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, s
     made.set(want, part = new Sink())
     want(part)
   }
+  // A film has a frame, and what is thought far off in it is nobody's business.
+  if (shot.talk !== undefined && Math.hypot(foot[0] - shot.at[0], foot[1] - shot.at[1], foot[2] - shot.at[2]) > shot.talk) return
   const k = show * (2 - show) * (bubbleAt(foot, shot, least).r / 0.92)
   const bob = Math.sin(now * 2.2) * 0.06
   const f = toEye(add(foot, [0, 1, 0], (1.36 + bob) * k), shot)

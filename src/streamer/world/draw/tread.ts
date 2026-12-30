@@ -1,4 +1,6 @@
 import type { State, World } from '../types'
+import { headway } from '../ride/splat'
+import { within } from '../fx/print'
 import { bindTexture, type GL, type Pass } from './gpu'
 
 // Where he has been: for each spot of the ground the moment he rolled over it, in a picture that goes round and round under the whole map. Grass lies down there and
@@ -36,10 +38,6 @@ export function tread(gl: GL) {
   let last: { w: World; tick: number; x: number; z: number } | null = null
   /** The tick at which what lies under the ice was pressed down last. */
   let iced = 0
-  const upload = (rows: ReadonlySet<number>): void => {
-    bindTexture(gl, 0, tex)
-    for (const j of rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j, DOTS, 1, gl.RED, gl.FLOAT, data, j * DOTS)
-  }
   /** Under the ice of the storm cloud (hats/works/voice.ts) no blade gets up again before it has melted. */
   const freezes = (s: State): void => {
     if (!s.slick?.length || (s.tick >= iced && s.tick < iced + 12)) return
@@ -57,6 +55,25 @@ export function tread(gl: GL) {
     if (rows.size) upload(rows)
   }
   const wrap = (i: number): number => ((i % DOTS) + DOTS) % DOTS
+  /** The tick of the last fall whose shape is in it. */
+  let shape = -1
+  const upload = (rows: Iterable<number>): void => {
+    bindTexture(gl, 0, tex)
+    for (const j of rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j, DOTS, 1, gl.RED, gl.FLOAT, data, j * DOTS)
+  }
+  /** He has come down hard on something soft: all of him, and not only a rut. */
+  function press(s: State): void {
+    const f = s.fall, h = f?.hit
+    if (!h || h.how !== 'shape' || h.tick === shape) return
+    shape = h.tick
+    const rows = new Set<number>(), [x, , z] = h.at, R = 2.2
+    for (let j = Math.floor((z - R) / STEP); j <= (z + R) / STEP; j++) for (let i = Math.floor((x - R) / STEP); i <= (x + R) / STEP; i++) {
+      if (!within(((i + 0.5) * STEP - x) / 0.84, ((j + 0.5) * STEP - z) / 0.84, headway(f))) continue
+      data[wrap(j) * DOTS + wrap(i)] = s.tick / 60
+      rows.add(wrap(j))
+    }
+    upload(rows)
+  }
   return {
     follow(w: World, s: State) {
       const { ride, tick } = s
@@ -68,6 +85,7 @@ export function tread(gl: GL) {
         last = { w, tick, x, z }
       }
       freezes(s)
+      press(s)
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {
         if (ride.air > 2 || s.fall) last = { w, tick, x, z }

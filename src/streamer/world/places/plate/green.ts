@@ -2,6 +2,8 @@ import { atIn, box, clamp, hex, mul, rod, turned, type Frame, type Sink, type V3
 import { block, green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { bubble } from '../../isle/bubble'
+import { answers } from '../../isle/home/answers'
+import { outNow } from '../../isle/home/out'
 import { lift, type LiftMe } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { STUFF, type Site, type State, type World } from '../../types'
@@ -76,13 +78,14 @@ export function greenThing(site: Site, x: number, z: number): void {
     top ??= w.spots['heap.top']?.at ?? null
     stepped(me, s, w)
   }
-  actor.draw = (me, sink, s, shot) => {
+  actor.draw = (me, sink, s, shot, w) => {
     // Brought to the gate it goes on by itself, and sits up there beside the button for good.
+    if (me.does === 'there' && outNow(s, 'green')) return
     if (me.does === 'there' && top && s.tick - me.since > 70) {
       const f = turned([top[0] - 2.1, top[1] + 0.12, top[2] - 2], 0.25)
       return cube(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40))
     }
-    if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot)
+    if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot, w)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
     // Drawn out as it leaves, flat as it lands, and a shiver when somebody is near.
@@ -104,6 +107,7 @@ export function greenThing(site: Site, x: number, z: number): void {
     if (far < 60 && !o.faint && !o.hides) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, clamp((60 - far) / 12), s.tick / 60)
   }
   site.actor(actor)
+  answers(site)
 
   function own(me: LiftMe): Own {
     return (me.own ??= { from: me.at, to: me.at, left: -99, long: 1, high: 0, fled: 0, faint: 0, way: 0, trust: 0, side: 1, hides: false, gone: false, y } satisfies Own) as Own

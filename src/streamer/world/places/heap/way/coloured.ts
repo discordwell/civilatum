@@ -5,5 +5,5 @@ import type { Site } from '../../../types'
 export const coloured = (site: Site): Site => ({
   ...site,
   draw: (shape, how) => site.draw((s) => kept(s, () => shape(s)), how),
-  actor: (a) => site.actor({ ...a, draw: (me, sink, s, shot) => kept(sink, () => a.draw(me, sink, s, shot)) }),
+  actor: (a) => site.actor({ ...a, draw: (me, sink, s, shot, w) => kept(sink, () => a.draw(me, sink, s, shot, w)) }),
 })

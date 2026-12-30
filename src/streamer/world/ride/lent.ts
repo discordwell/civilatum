@@ -1,4 +1,5 @@
 import type { Eye, Lens, State, V3, World } from '../types'
+import { dives } from './show'
 import { past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 
@@ -43,6 +44,8 @@ function fitted(e: Eye, on: V3, shape: number): Eye {
 }
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye): { lens: On; eye: Eye } | null {
+  // While he hangs by his paws, or falls far, there is only one place to look from.
+  if (s.hang || dives(s)) return null
   const p = s.fall ? s.fall.him.at : s.ride.at
   for (const l of w.lenses) {
     if (l.idle && idle < l.idle / DT) continue

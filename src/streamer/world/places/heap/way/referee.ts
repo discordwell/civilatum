@@ -1,6 +1,7 @@
 import type { Actor, Eye, Site, State } from '../../../types'
 import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
+import { holdsOn } from '../../../ride/hang'
 import { clamp, wrap } from '../../../ride/tuning'
 import { ACTS, actAt, halfAt, type Referee, refereeOf, steersNot, straightens, lively, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
@@ -33,7 +34,7 @@ const LETS = 3, STORM = ACTS.findIndex((a) => a.id === 'cloud')
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
   begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), alone: 0, on: -1e4, off: null, steered: -1e4, up: -1e4 }),
-  step(me, s) {
+  step(me, s, w) {
     if (s.ride.kind !== 'wheel') return
     // Somebody dropped him out of the sky meanwhile: he is not ours any more.
     if (me.off && s.held !== WAY_ID) me.off = null
@@ -94,6 +95,8 @@ const referee: Actor<Me> = {
     if (!lost && !hole && (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < (both ? half + 0.4 : edge)) || me.act < 0 || here.d < ACTS[0]!.from)) return void (down && (me.on = -1e4))
     // Behind an act he is through it: he goes on from there.
     if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, me.act, here, ACTS[me.act]!.to + BEHIND)
+    // Off a plank and off the ramp there is an edge: sometimes he holds on by his paws.
+    if (both && !lost && holdsOn(w, s)) return
     me.falls[me.act]++
     me.alone = (me.alone ?? 0) + 1
     if (me.act > STORM || !steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, me.act, here, undefined, lost)

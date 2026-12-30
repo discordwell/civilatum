@@ -1,6 +1,7 @@
 import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, line, orange, puff, sides } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
+import { flag, leads, prints } from '../../isle/home/guide'
 import { lift, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
@@ -114,18 +115,21 @@ const birds: Actor<BirdsMe> = {
       quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
     }))
     // He has it on his head now, and there it rains on.
-    if (!st.found.includes('storm')) rain(s, st)
+    if (!st.found.includes('storm')) rain(s, st, shot.at)
     const left = me.hum - HUM.lasts - st.tick
     if (me.hum && left < HUM.warns && st.rail) spark(s, st, Math.max(0, left / HUM.warns), me.side)
   },
 }
+/** Nearer to the eye than this a drop is a white post in the sky, and not rain. */
+const DROP = 6.5
 /** The cloud on the lead rains on the end of the last wire; now and then the wire answers. */
-function rain(s: Sink, st: State) {
+function rain(s: Sink, st: State, eye: V3) {
   const l = lineOf(RAILS[2]!)
   for (let i = 0; i < 18; i++) {
     const u = (st.tick * 0.03 + i * 0.37) % 1
     const p = onLine(l, l.long * (0.62 + 0.38 * (((i * 0.618) % 1)))).at
     const y = p[1] + 3.4 * (1 - u) - 0.2
+    if (Math.hypot(p[0] - eye[0], y - eye[1], p[2] - eye[2]) < DROP) continue
     line(s, WORLD, [p[0] + Math.sin(i * 5) * 0.8, y + 0.22, p[2] + Math.cos(i * 3) * 0.8], [p[0] + Math.sin(i * 5) * 0.8, y - 0.12, p[2] + Math.cos(i * 3) * 0.8], 0.018, hex(0x9fd0f5), 3)
   }
   if (st.tick % 97 < 5) {
@@ -150,10 +154,13 @@ function spark(s: Sink, st: State, u: number, side: number) {
 /** The one that stayed. It is not brave. */
 function coward(s: Sink, p: LiftPose): void {
   const rides = p.does === 'rides'
-  const afraid = rides ? 0.6 + 0.4 * p.danger : 0.35 + 0.2 * p.wave
+  const afraid = rides ? 0.6 + 0.4 * p.danger : p.does === 'there' ? 0 : 0.35 + 0.2 * p.wave
   const shake = Math.sin(p.now * 34) * 0.012 * (rides ? 1.6 : 1)
-  const walks = p.does === 'there' || p.does === 'walks' || p.does === 'runs' || p.does === 'leaves'
-  pigeon(s, turned([shake, 0, 0], 0), walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
+  const walks = (p.does === 'there' && p.v > 0.1) || p.does === 'walks' || p.does === 'runs' || p.does === 'leaves'
+  // On its own feet it is as large as it feels, and one sees it from the road.
+  const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.55 : 1
+  pigeon(s, { ...f, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
+  if (p.does === 'there') flag(s, f, p.now, walks)
 }
 /** Its feet, on the ground. */
 function ground(s: Sink): void {
@@ -172,7 +179,8 @@ export function theWires(site: Site): void {
   const last = poleFrames[2]!, top = POLES[2]![1]
   const [x, z] = by(20, 9)
   const sits = atIn(last, [0.1, 0, 0.82])
-  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1 }))
+  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: leads }))
+  prints(site)
   // The cloud sits on the end of its lead.
   const hat = atIn(last, [0.25, 0, -0.35])
   find(site, 'storm', hat[0], hat[2], { y: top + 0.35, abs: true })

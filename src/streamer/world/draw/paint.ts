@@ -10,7 +10,7 @@ import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { ROWS } from './old'
-import { easing } from './pace'
+import { BEST, easing } from './pace'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
@@ -93,7 +93,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, near, cost)
+    map.blocks.draw(set.still, see, eye, near, cost, what.includes('shadow'))
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -152,6 +152,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
+      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
@@ -163,6 +164,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (hero <= 0) continue
       begin(set.live, p.n)
       k.live.seen(p.see, p.eye, TINY.seen, cost)
+      k.troupe.show(set.toy, (q) => begin(q, p.n), false, cost, { everybody: true })
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
@@ -240,6 +242,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     cost.triangles += (corners - hero) / 3
     cost.calls++
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
+    k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
@@ -272,7 +275,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now()
-    const { samples, scale, fine } = pace.now(begun)
+    const { samples, scale, fine } = look.fine ? BEST : pace.now(begun)
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
@@ -294,6 +297,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
+    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     const [x, z] = middle(eye.at, view.ahead)

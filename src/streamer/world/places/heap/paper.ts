@@ -80,12 +80,10 @@ function at(b: NonNullable<Thrown['ball']>, w: World, t: number): Now | null {
   return { o: [p[0], Math.max(y || 0, -1.2) + BALL + (y > 0.5 ? hop : 0), p[2]], go, far: t * ROLLS, v: ROLLS, size: 1 }
 }
 
-const worlds = new WeakMap<State, World>()
 const actor: Actor<Thrown> = {
   id: THROW, at: [0, 40, 0], wakes: 1e9, seen: 1e9,
   begin: () => ({ next: 1e12, n: 0, ball: null, pressed: null, now: 0 }),
   step(me, s, w) {
-    worlds.set(s, w)
     me.now = s.tick
     const [x, , z] = s.ride.at
     if (me.next === 1e12 && Math.hypot(x, z) < NEAR) me.next = s.tick + 100
@@ -119,9 +117,8 @@ const actor: Actor<Thrown> = {
     const hit = meets(s, now.o, now.go, now.v, THROW)
     if (hit) me.pressed = { ...hit, bed: bed(w, hit.from, now.go, 0) }
   },
-  draw(me, sink: Sink, s) {
-    const w = worlds.get(s)
-    const now = me.ball && w && at(me.ball, w, (s.tick - me.ball.tick) * DT)
+  draw(me, sink: Sink, s, _shot, w) {
+    const now = me.ball && at(me.ball, w, (s.tick - me.ball.tick) * DT)
     if (now) crumpled(sink, rolled(now.o, now.go, now.far), now.size)
   },
 }

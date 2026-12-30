@@ -3,6 +3,7 @@ import { HUGE } from '../ride/cars'
 import type { Shot, Sink, State, V3, World } from '../types'
 import { car } from './car'
 import { fall } from './fall'
+import { hang } from './hang'
 import { scale } from './frame'
 import { tower } from './hats'
 import { mouse, onFoot } from './mouse'
@@ -29,7 +30,7 @@ export function hero(sink: Sink, s: State, w: World, shot: Shot, frames?: HeroFr
     if (frames) eachFrame(frames, f => ({ ...scale(f, HUGE), o: grown(f.o) }))
     return grown(top)
   } else {
-    const lid = s.fall ? fall(sink, s, s.fall, shot, frames) : wheel(sink, s, s.ride, w, shot, frames)
+    const lid = s.fall ? fall(sink, s, s.fall, shot, frames) : s.hang ? hang(sink, s, s.ride, s.hang, shot, frames) : wheel(sink, s, s.ride, w, shot, frames)
     return tower(sink, s, lid)
   }
 }
