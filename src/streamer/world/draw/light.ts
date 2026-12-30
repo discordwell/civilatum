@@ -2,6 +2,7 @@
 import { hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, State, Style, Weather, World } from '../types'
 import { waterAt } from '../ride/water'
+import { CUTS } from './cuts'
 import type { GL } from './gpu'
 
 const toSun = (round: number, high: number): V3 =>
@@ -147,7 +148,7 @@ layout(std140) uniform Air {
 #define low lowRain.xyz
 #define glow glowFrom.xyz
 #define shade shadeTo.xyz
-`
+${CUTS}`
 /** Before the places come so many vec4s. */
 const BEAMS = 15
 const HEAD = BEAMS + MOST_BEAMS * 2
@@ -206,8 +207,8 @@ export function air(gl: GL): Air {
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
-      // Looked at from under water he is not seen through it.
-      const level = waterAt(w, wet[0], wet[2]) ?? NO_SEA
+      // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
+      const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
