@@ -67,7 +67,7 @@ const EASE = 0.28
 const thrownBy = (left: number): number => JERKS.reduce((sum, { from, to: end, side, much }) => sum + side * much * smooth((from - left) / EASE) * smooth((left - end) / EASE), 0)
 
 /** How much of its way is behind it: off like a shot, and slower and slower in the end. */
-const SOON = 0.14, LATE = 0.28, FAST = 1 / (1 - (SOON + LATE) / 2)
+const SOON = 0.06, LATE = 0.28, FAST = 1 / (1 - (SOON + LATE) / 2)
 const gone = (u: number): number => (u < SOON ? (FAST * u * u) / (2 * SOON) : u < 1 - LATE ? FAST * (u - SOON / 2) : 1 - (FAST * (1 - u) ** 2) / (2 * LATE))
 
 /** How the arrow lies `t` seconds after he has got onto it. */

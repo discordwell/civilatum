@@ -22,7 +22,7 @@ const cams = new WeakMap<State, Cam>()
 
 function climbs(me: Finale, s: State): Wish {
   const [u, v] = me.near, t = secs(s, me.open), tall = clamp(towerHigh(s) / 8)
-  if (me.phase === 'slides') return { at: at(u + 3, v + 1.5, 17), aim: at(u - 1, v - 1.5, 1), wide: 0.92, soon: 7, along: 1 }
+  if (me.phase === 'slides') return { at: at(u + 2, v + 1.2, 12), aim: at(u - 0.8, v - 0.9, 1), wide: 0.92, soon: 7, along: 1 }
   // First all of it, from the far side of nothing; then to him, or as soon as he sets out.
   const sets = Math.abs(u - HOME) > 3
   if (v < 0 && t < (sets ? OPENS.straight : OPENS.empty + 0.5) && !me.ups) {
@@ -45,8 +45,8 @@ function wish(me: Finale, s: State): Wish | null {
     case 'rodeo': {
       if (!d) return null
       if (t < 0.85) return { at: at(-70, LEDGE.v + 8.5, 20), aim: at(-60, LEDGE.v + 0.5, LEDGE.w), wide: 0.92, soon: 4, along: 0 }
-      // Behind it and to its right, as he is behind his wheel on the ground.
-      const [c, n] = [Math.cos(d.yaw), Math.sin(d.yaw)], to = (a: number, r: number, y: number): V3 => [him[0] + c * a + n * r, him[1] + y, him[2] - n * a + c * r]
+      // Behind it and to its right, as he is behind his wheel on the ground; and where it dives over its back, or its tail would be before him.
+      const f = deckFrame({ ...d, roll: 0 }), to = (a: number, r: number, y: number): V3 => add(add(add(him, f.x, a), f.z, r), f.y, y)
       const k = deckFrame(d).y
       return { at: to(-12, 4.4, 5.6), aim: to(7, 0.4, 1.3), wide: 1.05, soon: 5, along: 1, up: [k[0] * 0.16, 1, k[2] * 0.16] }
     }

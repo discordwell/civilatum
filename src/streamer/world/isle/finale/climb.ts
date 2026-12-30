@@ -266,7 +266,10 @@ function slides(me: Finale, s: State): void {
   const t = secs(s, me.tick), { from, to: end, long } = me.way!, u = clamp(t / long)
   // It sticks, gives way, sticks; and at the bottom he drops off it onto the sill.
   const k = clamp(u / 0.9), down = k * k * 0.55 + k * 0.45 + Math.sin(k * 19) * 0.012 * (1 - k), off = clamp((u - 0.86) / 0.14)
-  const p: V3 = [lerp(from[0], end[0], down), lerp(from[1], end[1] + 1.1, down) + 1.6 * off * (1 - off), lerp(from[2], end[2], off)]
+  const x = lerp(from[0], end[0], down), y = lerp(from[1], end[1] + 1.1, down)
+  // The button that says Empty stands out of the glass: over that he goes with a bump.
+  const [pu, pv] = uvw([x, y, 0]), b = BUTTONS.Empty, out = smooth((b.a + 1.5 - Math.abs(pu - b.u)) / 2) * smooth((b.b + 2.2 - Math.abs(pv - b.v)) / 2.6)
+  const p: V3 = [x, y + 1.6 * off * (1 - off), Math.min(lerp(from[2], end[2], off), from[2] - 3.2 * out)]
   const yaw = Math.PI / 2, him = toQuat(leaning(yaw, 0.35 * Math.sin(t * 2.3) * (1 - off)))
   const it: V3 = [p[0] - 2.6 * (1 - off), Math.max(end[1] + 1, p[1] - 3.2 + Math.sin(t * 3) * 0.5), p[2] + (off ? 0 : -0.3)]
   s.fall = {
