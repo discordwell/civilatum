@@ -1,4 +1,4 @@
-import { add, box, FLOATS, hex, mul, Sink, stamp, unit, type Frame } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, box, FLOATS, hex, mul, Sink, stamp, unit, type Frame } from '../../../../deadwatch/ending/mesh'
 import { write } from '../../../signs'
 import { triangles, type P2 } from '../../../signs/cut'
 import { heightAt } from '../../../solid'
@@ -108,9 +108,9 @@ const rulers = (w: World): Sink => piece(`rulers ${w.map.id}`, (s) => {
     const c = Math.cos(turn), n = Math.sin(turn), g: Frame = { o: add(f.o, [0, 1, 0], mid), x: add(mul(f.x, c), f.z, n), y: f.y, z: add(mul(f.z, c), f.x, -n) }
     box(s, g, [0.42, half, 0.05], WOOD, STUFF.wood)
     for (let k = 0; k * 0.34 < half * 2 - 1.2; k++) {
-      const long = k % 5 ? 0.13 : 0.24
-      box(s, { ...g, o: add(add(add(g.o, g.y, half - 0.25 - k * 0.34), g.x, 0.42 - long), g.z, 0.052) }, [long, 0.022, 0.004], MARK, STUFF.matt)
-      if (k % 5 === 0) write(s, { ...g, o: add(add(add(g.o, g.y, half - 0.25 - k * 0.34), g.x, -0.2), g.z, 0.055) }, String(50 - k), { high: 0.26, middle: true, colour: MARK, fat: 0.7 })
+      const long = k % 5 ? 0.26 : 0.48, p = (x: number, y: number): V3 => atIn(g, [0.42 - x, half - 0.25 - k * 0.34 + y, 0.056])
+      s.quad(p(long, -0.022), p(0, -0.022), p(0, 0.022), p(long, 0.022), g.z, MARK, STUFF.matt)
+      if (k % 10 === 0) write(s, { ...g, o: p(0.64, 0) }, String(50 - k), { high: 0.28, middle: true, colour: MARK, fat: 0.7, far: 1 })
     }
   }
 })

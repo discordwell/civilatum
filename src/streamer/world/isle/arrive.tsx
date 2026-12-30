@@ -16,8 +16,7 @@ export function arriving(seen: Seen, s: State): void {
     if (kind !== 'place' || !what || seen.all.includes(what)) continue
     seen.all.push(what)
     // The first one is where he begins: he knows that.
-    const road = meOf(s), timed = !!road && (road.from >= 0 || (!!road.last && s.tick - road.last.tick < WAITS))
-    if (s.tick > 30) seen.card = { place: what, tick: s.tick + (timed ? WAITS : 0) }
+    if (s.tick > 30) seen.card = { place: what, tick: s.tick + ((meOf(s)?.from ?? -1) < 0 ? 0 : WAITS) }
   }
   if (seen.card && s.tick - seen.card.tick > STAYS) seen.card = null
 }

@@ -1,3 +1,4 @@
+import { patiently } from '../../../soon'
 import type { Actor, Lens } from '../../../types'
 import { RIVAL, type Me } from './state'
 
@@ -11,17 +12,8 @@ import { RIVAL, type Me } from './state'
 
 type All = typeof import('./all')
 let all: All | null = null, asked: Promise<All | null> | null = null
-/** Where the line is bad it is asked for again; where it never comes one rides without it. */
-export const fetchRivals = (): Promise<All | null> => (asked ??= (async () => {
-  for (let wait = 1000; wait < 40000; wait *= 2) {
-    try {
-      return (all = await import('./all'))
-    } catch {
-      await new Promise((then) => setTimeout(then, wait))
-    }
-  }
-  return null
-})())
+/** Where it never comes one rides without it. */
+export const fetchRivals = (): Promise<All | null> => (asked ??= patiently(() => import('./all')).then((it) => (all = it)))
 
 export const rival: Actor<Me> = {
   id: RIVAL, at: [-120, 15, 200], wakes: 130, seen: 200, sudden: true,

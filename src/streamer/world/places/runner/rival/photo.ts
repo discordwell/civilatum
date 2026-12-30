@@ -60,7 +60,7 @@ export function photograph(w: World, hats: readonly string[]): Photo {
       tris.push({ at: t.map((q) => seen(q.at)) as Tri['at'], c: t.map((q) => lit(q.c, q.n, q.shine)) as Tri['c'], loose: t[0].loose })
     }
   }
-  const rest = fleshed(sink, hats.length > 2 ? 0 : 1), d = rest.data
+  const rest = fleshed(sink, 0), d = rest.data
   for (let i = 0; i < rest.n; i += 3 * FLOATS) {
     if (d[i + 9]! <= MARK && d[i + 9]! > MARK - kinds.length) continue
     const k = [0, 1, 2].map((c) => i + c * FLOATS)
@@ -73,7 +73,7 @@ export function photograph(w: World, hats: readonly string[]): Photo {
 }
 
 /** Cardboard bends, and a triangle does not: none is longer than this. Every edge that is longer is halved, on both of its sides, so that nothing gapes. */
-const LONGEST = 0.5
+const LONGEST = 0.6
 const mid3 = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 function cut(t: Tri): Tri[] {
   const l = [0, 1, 2].map((k) => { const [a, b] = [t.at[k]!, t.at[(k + 1) % 3]!]; return Math.hypot(a[0] - b[0], a[1] - b[1]) }), most = Math.max(...l)
@@ -173,19 +173,19 @@ function decals(all: readonly Bones[], seen: (p: V3) => V3): Tri[] {
   if (wheel) {
     const on = (p: V3): V3 => seen(pointOf(wheel, p))
     const hole = (at: (x: number, y: number) => V3, r: number): void => {
-      lay(circle(14, (c, s) => on(at(c * r, s * r))), PIT, 0.008)
+      lay(circle(14, (c, s) => on(at(c * r, s * r))), PIT, 0.012)
       // In it lies its own shadow, and its far rim shines.
-      lay(circle(10, (c, s) => { const [x, y, z] = on(at(c * r * 0.8, s * r * 0.8)); return [x - r * 0.13, y + r * 0.13, z] }), DEEP, 0.013)
+      lay(circle(10, (c, s) => { const [x, y, z] = on(at(c * r * 0.8, s * r * 0.8)); return [x - r * 0.13, y + r * 0.13, z] }), DEEP, 0.02)
       const rim = Array.from({ length: 6 }, (_, i) => -1.9 + (i / 5) * 2.4)
       for (let i = 1; i < rim.length; i++) {
         const [a, b] = [rim[i - 1]!, rim[i]!], p = (e: number, k: number): V3 => { const [x, y, z] = on(at(0, 0)), q = on(at(r, 0)), l = Math.hypot(q[0] - x, q[1] - y) / r || 1; return [x + Math.cos(e) * r * k * Math.min(1, l), y + Math.sin(e) * r * k, z] }
-        lay([p(a, 0.99), p(a, 1.12), p(b, 1.12), p(b, 0.99)], LIP, 0.011)
+        lay([p(a, 0.99), p(a, 1.12), p(b, 1.12), p(b, 0.99)], LIP, 0.017)
       }
     }
     for (const [x, y, r] of HOLES) hole((a, b) => [x + a, y + b, 0.485], r)
     for (const [a, z, r] of TREAD) {
       const n = seen(pointOf({ ...wheel, o: [0, 0, 0] }, [Math.sin(a), -Math.cos(a), 0]))
-      if (n[2] > 0.25) lay(circle(11, (c, s) => on([0.998 * Math.sin(a + c * r), -0.998 * Math.cos(a + c * r), z + s * r])), PIT, 0.008), lay(circle(9, (c, s) => on([0.998 * Math.sin(a + c * r * 0.75 + r * 0.1), -0.998 * Math.cos(a + c * r * 0.75 + r * 0.1), z + s * r * 0.75])), DEEP, 0.013)
+      if (n[2] > 0.25) lay(circle(11, (c, s) => on([0.998 * Math.sin(a + c * r), -0.998 * Math.cos(a + c * r), z + s * r])), PIT, 0.012), lay(circle(9, (c, s) => on([0.998 * Math.sin(a + c * r * 0.75 + r * 0.1), -0.998 * Math.cos(a + c * r * 0.75 + r * 0.1), z + s * r * 0.75])), DEEP, 0.02)
     }
   }
   if (!him) return out
@@ -222,7 +222,7 @@ function pressed(tris: readonly Tri[]): Print {
   for (const { at } of tris) for (const p of at) (near = Math.max(near, p[2])), (far = Math.min(far, p[2]))
   const print: Print = { at: new Float32Array(tris.length * 9), c: new Float32Array(tris.length * 9), n: tris.length * 3 }
   for (const [t, { at, c, lift = 0 }] of tris.entries()) for (let k = 0; k < 3; k++) {
-    print.at.set([at[k]![0], at[k]![1], 0.006 + lift + (THICK * (at[k]![2] - far)) / (near - far)], t * 9 + k * 3)
+    print.at.set([at[k]![0], at[k]![1], 0.02 + lift + (THICK * (at[k]![2] - far)) / (near - far)], t * 9 + k * 3)
     print.c.set(c[k]!, t * 9 + k * 3)
   }
   return print

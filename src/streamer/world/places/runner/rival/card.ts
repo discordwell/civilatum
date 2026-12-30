@@ -43,11 +43,11 @@ function made(w: World, hats: readonly string[], ticks: number): Made {
       for (const [x, y] of [[a, y0], [b, y0], [b, y1], [a, y0], [b, y1], [a, y1]] as const) corner(...on(x, y), z, colour, STUFF.matt, 1)
     }
   }
-  flat(-TIME.wide, -TIME.high, TIME.wide, TIME.high, 0.09, SHEET, 4)
-  for (const k of [-1, 1]) flat(k * TIME.wide - 0.14, TIME.high - 0.11, k * TIME.wide + 0.14, TIME.high + 0.11, 0.1, TAPE, 1)
+  flat(-TIME.wide, -TIME.high, TIME.wide, TIME.high, 0.105, SHEET, 4)
+  for (const k of [-1, 1]) flat(k * TIME.wide - 0.14, TIME.high - 0.11, k * TIME.wide + 0.14, TIME.high + 0.11, 0.115, TAPE, 1)
   const pen = new Sink()
   write(pen, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, timeOf(ticks), { high: 0.6, wide: TIME.wide * 1.75, lines: 1, middle: true, fat: 1, colour: INK, seed: ticks % 97 })
-  for (let i = 0; i < pen.n; i += FLOATS) corner(...on(pen.data[i]!, pen.data[i + 1]!), 0.1, INK, STUFF.matt, 1)
+  for (let i = 0; i < pen.n; i += FLOATS) corner(...on(pen.data[i]!, pen.data[i + 1]!), 0.115, INK, STUFF.matt, 1)
   return { x: Float32Array.from(at, (p) => p[0]), y: Float32Array.from(at, (p) => p[1]), z: Float32Array.from(at, (p) => p[2]), ix: Uint16Array.from(ix), c: Float32Array.from(c), stuff: Uint8Array.from(stuff), way: Int8Array.from(way), ex: Float32Array.from(ex), ey: Float32Array.from(ey), photo }
 }
 
@@ -67,10 +67,10 @@ export function drawCard(s: Sink, w: World, f: Frame, hats: readonly string[], t
   const m = cardOf(w, hats, ticks), n = m.x.length, tall = m.photo.high[1]
   if (room.length < n * 6) room = new Float32Array(n * 6)
   for (let i = 0; i < n; i++) {
-    const x = m.x[i]!, y = m.y[i]!, h = y / tall, a = 1.9 * x + 1.4 * y - bent.at, wave = bent.waves * (0.25 + h)
+    const x = m.x[i]!, y = m.y[i]!, h = y / tall, a = 1.4 * x + 1.1 * y - bent.at, wave = bent.waves * (0.25 + h)
     const z = m.z[i]! - bent.sides * x * x - bent.top * h * h + wave * Math.sin(a)
     // How steep it is there: which way it looks.
-    const dx = -2 * bent.sides * x + 1.9 * wave * Math.cos(a), dy = (-2 * bent.top * h) / tall + 1.4 * wave * Math.cos(a), l = 1 / Math.sqrt(1 + dx * dx + dy * dy)
+    const dx = -2 * bent.sides * x + 1.4 * wave * Math.cos(a), dy = (-2 * bent.top * h) / tall + 1.1 * wave * Math.cos(a), l = 1 / Math.sqrt(1 + dx * dx + dy * dy)
     for (let k = 0; k < 3; k++) {
       room[i * 6 + k] = f.o[k]! + f.x[k]! * x + f.y[k]! * y + f.z[k]! * z
       room[i * 6 + 3 + k] = (f.z[k]! - f.x[k]! * dx - f.y[k]! * dy) * l

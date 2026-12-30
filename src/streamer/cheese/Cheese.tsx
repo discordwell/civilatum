@@ -64,12 +64,6 @@ export function Cheese() {
     }), failed)
   }, [])
   useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
-  // Somebody has pasted another one over it, and the page stays where it is.
-  useEffect(() => {
-    const another = (): void => { if (on && asked()) begin(on.level, on, [], asked()) }
-    window.addEventListener('hashchange', another)
-    return () => window.removeEventListener('hashchange', another)
-  }, [on, begin])
   const again = useMemo(() => () => {
     // The button on the top was down: the next round is another one, and he keeps what he has on his head.
     const won = on && rulesOf(on.s).won
