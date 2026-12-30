@@ -79,7 +79,7 @@ function pump(s: State, r: Wheel, on: Rest): boolean {
 export const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
 
 function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
-  const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
+  const high = heightOf(crouch) * (thunk ? JUMP.thunk * (s.carry?.thunk ?? 1) : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
   r.vy = upTo(high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
   r.v /= Math.sqrt(1 + m * m)
@@ -101,7 +101,8 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
 
 export function inAir(w: World, s: State, r: Wheel, key: Key): void {
   const dt = dtOf(r)
-  r.vy -= gravity(s) * weighs(r) * dt
+  r.vy -= gravity(s) * (s.carry?.light ?? 1) * weighs(r) * dt
+  if (s.carry && r.vy < -s.carry.falls) r.vy += (-s.carry.falls - r.vy) * 0.18
   // He pulls it upright under him; a key held leans it all the same, and that is how one lands crooked.
   r.leanV += (r.shift * 4 - 9 * r.lean - 3 * r.leanV) * dt
   r.lean += r.leanV * dt
@@ -119,7 +120,7 @@ export function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: nu
   r.air++
   goes(w, r, [r.at[0], r.at[1] + r.vy * dtOf(r), r.at[2]])
   const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw, { radius: r.radius, climb: LAND.lip })
-  const water = waterAt(w, r.at[0], r.at[2])
+  const water = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2])
   if (water !== null && r.vy <= 0 && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT_AT)) return plunge(w, s, r)
   if (on && r.at[1] <= on.y && r.vy - rises(on) < r.v * on.slope + 0.5) return land(w, s, r, on)
   if (r.vy > -8 || r.air < 30 || s.odd?.sure || r.soft) return

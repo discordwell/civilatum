@@ -1,6 +1,6 @@
 import { heightAt } from '../solid'
 import type { State, V3, Wheel, World } from '../types'
-import { struck } from './bodies'
+import { bodyTouch, struck } from './bodies'
 import type { Near } from './bodies'
 import { roll } from './dice'
 import { beginFall } from './fall'
@@ -78,9 +78,23 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null
   return found
 }
 
+/** Whoever moves flies aside, twice as hard as he is hit, and is not in the way: it is he who has the toy brick, or the anvil (Carry). */
+function ploughed(w: World, s: State, r: Wheel, near: readonly Near[]): readonly Near[] {
+  return near.filter((n) => {
+    if (!n.body.v && !n.actor.traffic) return true
+    if (Math.abs(r.v) > 1 && bodyTouch([n], [r.at[0], r.at[1] + r.radius, r.at[2]], r.radius * 0.95).length) {
+      // Somebody who was waiting at a red light (hats/works/): with that it is over.
+      if (n.actor.traffic) s.halt = 0
+      struck(w, s, n, Math.abs(r.v) * 2)
+    }
+    return false
+  })
+}
+
 /** What stands in the way: along it, back from it, or right over it. True when something does. `with_`: how what he stands on drives, or drove when he left it. */
 export function against(w: World, s: State, r: Wheel, near: readonly Near[], with_: readonly [number, number] | null | undefined = null): boolean {
-  const hit = outOf(w, s, near, r)
+  const through = !!s.carry?.through
+  const hit = outOf(w, s, through || s.carry?.firm ? ploughed(w, s, r, near) : near, r)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]
@@ -96,7 +110,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
     r.side = 0
     return true
   }
-  if (hit.who) struck(w, s, hit.who, into)
+  if (hit.who) struck(w, s, hit.who, through ? into * 2 : into)
   if (s.fall || s.rail || s.held) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
@@ -109,7 +123,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   // In a corner he stays with the way he has begun to turn.
   const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.85 && into > 1.6) {
-    if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives) {
+    if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives && !through) {
       beginFall(w, s, 'bonk')
       return true
     }

@@ -12,6 +12,7 @@ import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
 import { buoy } from './water'
+import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { mouse } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { bone, bounds } from './bones'
@@ -22,6 +23,7 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
 const spread = 1.16, squash = 0.45
 
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
+  drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
   const whole = s.ride.kind === 'wheel' && s.ride.whole
@@ -100,7 +102,8 @@ function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolean) {
   const weight = Math.abs(j) % 2
   const radius = r.radius / size
   const across = whole ? 0 : ease((1.17 - dist) / 0.48)
-  const notch = whole ? 0 : Math.max(0, T.wedge - dist)
+  // What sticks in the gap fills it: he bounds over that as over the gap, but does not sink.
+  const notch = whole || s.gifts?.in ? 0 : Math.max(0, T.wedge - dist)
   const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
   // At speed he bounds over the missing slice, tucking both feet up.
   // At a standstill he can still balance across its two corners.
@@ -289,8 +292,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     p.cock += Math.sin(t * 5) * 0.12
     p.nod -= 0.24
   }
-  const wet = (w.map.sea !== null && r.at[1] < w.map.sea) ||
-    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2]))
+  const wet = !s.carry?.deep && !(s.carry?.swims) && ((w.map.sea !== null && r.at[1] < w.map.sea) ||
+    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2])))
   if (wet && !r.ring) {
     const paddle = t * 7 + 1.28
     toward(p, 1, { coil: 0.45, roll: -0.43, nod: 0.47, side: 0.12 * Math.sin(paddle),
@@ -335,8 +338,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   const road = ground(r.at, r.yaw, r.up)
   const tilt = r.lean
-  const notch = r.air || r.whole ? 0 : Math.max(0, T.wedge - Math.abs(wrap(r.turn)))
-  const rim = r.radius * (Math.cos(tilt) * Math.cos(notch) + Math.abs(Math.sin(tilt)) * 0.45)
+  // Into the gap it sinks a little, and over what sticks in there it climbs.
+  const rim = r.radius * (Math.cos(tilt) * roundAt(s, r) + Math.abs(Math.sin(tilt)) * 0.45)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
@@ -348,7 +351,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   drawWheel(m, s, within(r.twirl != null ? within(hub, turned([0, 0, 0], 2 * Math.PI * ease(r.twirl))) : hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
-  const top = r.whole ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
+  const top = r.whole || s.gifts?.in ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
   const seat = local(dent ? { ...hub, x: mul(hub.x, 1 / fat), y: mul(hub.y, 1 / flat), z: mul(hub.z, 1 / fat) } : hub, [0, up * flat, 0])
   if (has('mouseGiant')) {

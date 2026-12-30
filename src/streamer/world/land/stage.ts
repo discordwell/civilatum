@@ -2,6 +2,7 @@ import { cross, FLOATS, unit, type Sink, type Frame } from '../../deadwatch/endi
 import { hero as draw, landing, type HeroFrames } from '../hero'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'
+import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
@@ -68,6 +69,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   drawUnasked(sink, s)
   spray(sink, s, w)
   fx(sink, s, w, style)
+  drawCarried(sink, s, shot)
   landing(sink, s, w)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)

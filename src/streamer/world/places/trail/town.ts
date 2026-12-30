@@ -28,7 +28,7 @@ function boards(s: Sink, f: Frame, x: number, thick: number, y0: number, y1: num
 
 /** A window with nothing but dark behind it, and half a curtain. */
 function pane(s: Sink, f: Frame, y: number, z: number, w: number, h: number, trim: RGB, curtain: RGB): void {
-  slab(s, f, [0.23, y, z], [0.03, h, w], dark, STUFF.matt)
+  slab(s, f, [0.23, y, z], [0.03, h, w], dark, STUFF.window)
   slab(s, f, [0.27, y + h * 0.35, z - w * 0.5], [0.03, h * 0.65, w * 0.42], curtain, STUFF.matt)
   for (const side of sides) slab(s, f, [0.27, y, z + side * w], [0.07, h + 0.12, 0.11], trim)
   for (const side of sides) slab(s, f, [0.28, y + side * h, z], [0.1, 0.11, w + 0.2], trim)
@@ -114,7 +114,7 @@ export function undertaker(s: Sink, f: Frame = WORLD): void {
   slab(s, f, [0.08, 9, 0], [0.36, 0.14, 2.65], trim)
   // A round window with an eye of light in it, and an urn on the top.
   lathe(s, at(f, [0.2, 8.4, 0], 0, 0, -Math.PI / 2), [[0, 0.42], [0.12, 0.42]], trim, 12)
-  lathe(s, at(f, [0.24, 8.4, 0], 0, 0, -Math.PI / 2), [[0, 0.3], [0.12, 0.3]], dark, 12)
+  lathe(s, at(f, [0.24, 8.4, 0], 0, 0, -Math.PI / 2), [[0, 0.3], [0.12, 0.3]], dark, 12, STUFF.window)
   lathe(s, at(f, [0, 9.1, 0]), [[0, 0.16], [0.18, 0.12], [0.42, 0.32], [0.62, 0.24], [0.72, 0.3], [0.78, 0.06]], trim, 8)
   slab(s, f, [0.27, 6.45, 0], [0.09, 0.62, 3.7], trim)
   words(s, faceOf(f, [0.38, 6.45, 0]), 'UNDERTAKER', { high: 0.85, colour: ink, wide: 7 })

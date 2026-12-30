@@ -138,7 +138,7 @@ export const METRES = 11
 export function kit(gl: GL) {
   const styles = new Map<Style, Programs>()
   const flat = {
-    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
+    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
   // The near shadow is read twice over: as an answer, and as metres.
