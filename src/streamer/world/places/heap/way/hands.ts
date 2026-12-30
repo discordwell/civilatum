@@ -15,7 +15,7 @@ function wants(s: State, d: number, aside: number, knows: boolean): { aside: num
   const to = through(s, d, aside, knows)
   // Past the beetle on the mountain's side, where he leaves room.
   const me = beetleOf(s)
-  return me && !me.kick && me.v >= 0 && me.at > d - 2 && me.at < d + 13 ? { ...to, aside: clamp(me.aside - 3.3, -2.6, to.aside) } : to
+  return me && !me.kick && me.v >= 0 && me.aside > -2 && me.at > d - 2 && me.at < d + 13 ? { ...to, aside: clamp(me.aside - 3.3, -2.6, to.aside) } : to
 }
 function through(s: State, d: number, aside: number, knows: boolean): { aside: number; pushed: number } {
   const act = ACTS.find((a) => d >= a.from - 6 && d <= a.to)?.id
