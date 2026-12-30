@@ -92,7 +92,8 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
     // The late ones stay on their own side: across his way they would fly in front of the eye.
     const own = ((at[0] - p[0]) * right[0] + (at[2] - p[2]) * right[2]) < 0 ? -1 : 1
     const side = only ? 1 : n > 4 ? own : n % 2 ? 1 : -1
-    const lat = only ? n * 6 : [5, 5.4, 9.8, 10.2][n % 4]
+    // On his right is the eye: there they keep farther away.
+    const lat = only ? n * 6 : [5, 5.4, 9.8, 10.2][n % 4] + (side > 0 ? 2.4 : 0)
     const ahead = only ? 5 + n : 2.5 + Math.min(11.5, lands * v * 0.62)
     const to = add(add(front, way, ahead), right, side * lat)
     const ground = me.stand && w && w.solid.under(to[0], to[1] + 6, to[2])

@@ -2,7 +2,7 @@ import { beforeAll, expect, it } from 'vitest'
 import { bigCheese } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
+import { create, eyeOf, step } from '../../ride'
 import type { Input, State, World } from '../../types'
 import { mend } from '../../saved'
 import { storyOf } from '../story'
@@ -52,4 +52,25 @@ it('a run from before there was a play has its window, its Grandma and its duck'
   expect(storyOf(s)?.show?.text).toBe('"mouse" is still in use.')
   expect((s.cast.grandma as { at: number[] }).at[0]).toBeCloseTo(2.6)
   expect(s.gifts?.away['gift-duck-0-181']).toBeUndefined()
+})
+
+// The letters are carried through the air fast asleep, and what sleeps the eye makes room for: it had whipped 50 to 80 degrees round him in a tenth of a second, in everybody's third
+// second (2026-12-30).
+it('the eye stays where it is while his title flies about him', () => {
+  for (const from of [80, 130]) {
+    const s = create(w, { seed: from, ride: 'wheel' })
+    s.game = bigCheese.begin(s, w, 0)
+    const r = s.game as Rules
+    let [last, most] = [0, 0]
+    while (s.tick < from + 420) {
+      const keys = bigCheese.input!(r, s, w, s.tick < from ? {} : { drive: 1 })
+      step(w, s, keys)
+      bigCheese.step(r, s, w, keys)
+      if (s.tick % 6) continue
+      const { at } = eyeOf(w, s), a = Math.atan2(at[2] - s.ride.at[2], at[0] - s.ride.at[0])
+      if (s.tick > from + 60) most = Math.max(most, Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))))
+      last = a
+    }
+    expect((most * 180) / Math.PI, `degrees in a tenth of a second, from tick ${from}`).toBeLessThan(20)
+  }
 })

@@ -48,7 +48,8 @@ function standing(w: World, s: State, loose: boolean): Box[] {
   if (!list) bigLoose.set(w, (list = w.loose.flatMap(({ kind }, i) => (big(kind.half) ? [i] : []))))
   for (const i of list) {
     const l = s.loose.find((k) => k.i === i)
-    if (l && l.quiet < RESTS) continue
+    // Somebody carries it: it flies too, however still it lies in his hands. The eye had whipped round him because of a letter of the title in the air (2026-12-30).
+    if (l && (l.held || l.quiet < RESTS)) continue
     const { kind, at, q } = w.loose[i]!
     const o = l?.at ?? at
     if (near(o)) out.push({ f: toFrame(l?.q ?? q, o), half: kind.half })
