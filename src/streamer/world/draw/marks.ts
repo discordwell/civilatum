@@ -197,21 +197,6 @@ const MARKS: readonly Mark[] = [
     }
     for (const [x, y] of spread(3, dice, 1)) dab(c, x, y, dice() * TAU, 26 + dice() * 30, 2, 'rgb(0,110,0)')
   } },
-  { id: 'leaves', draw(c, dice) {
-    for (const [x, y] of spread(7, dice, 0.7)) {
-      const way = dice() * 1.2 - 0.6, r = 24 + dice() * 13
-      wrapped(c, x, y, r * 1.5, () => {
-        c.rotate(way)
-        c.lineCap = 'round'
-        c.lineWidth = 8
-        c.strokeStyle = DARK
-        c.beginPath(), c.arc(0, 0, r, 0.35, 2.75), c.stroke()
-        c.lineWidth = 6
-        c.strokeStyle = LIGHT
-        c.beginPath(), c.arc(0, -3, r * 0.72, 3.7, 5.3), c.stroke()
-      })
-    }
-  } },
   { id: 'fur', draw(c, dice) {
     for (const [x, y] of spread(11, dice)) dab(c, x, y, 1.57 + (dice() - 0.5) * 0.7, 22 + dice() * 18, 3.6, dice() < 0.62 ? DARK : LIGHT, 3)
   } },
@@ -248,9 +233,29 @@ const MARKS: readonly Mark[] = [
     }
     c.putImageData(rows, 0, 0)
   } },
+  { id: 'foliage', draw(c, dice) {
+    // Leaves over leaves: how far out each lies in red, a shade of its own in green, its rib in blue.
+    c.globalCompositeOperation = 'source-over'
+    c.fillStyle = 'rgb(26,120,100)'
+    c.fillRect(0, 0, SIZE, SIZE)
+    const rows = 5, high = 210 / rows
+    for (let layer = 0; layer < rows; layer++) for (const [x, y] of spread(9, dice, 1)) {
+      const long = 62 + dice() * 26, way = Math.PI / 2 + (dice() - 0.5) * 2.6, out = Math.round(40 + layer * high + dice() * high * 0.9), tone = Math.round(60 + dice() * 180)
+      wrapped(c, x, y, long, () => {
+        c.rotate(way)
+        for (const [side, less] of [[1, 0], [-1, 26]] as const) {
+          c.fillStyle = `rgb(${out},${Math.max(0, tone - less)},${less ? 90 : 160})`
+          c.beginPath()
+          c.moveTo(-long / 2, 0)
+          c.quadraticCurveTo(-long * 0.08, side * long * 0.46, long / 2, 0)
+          c.fill()
+        }
+      })
+    }
+  } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
-export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
+export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots'), FOLIAGE = layerOf('foliage')
 
 /** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark, light and lines are. */
 export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {
@@ -266,7 +271,6 @@ export const TILES: Readonly<Record<number, readonly [layer: number, metres: num
   [STUFF.metal]: [layerOf('metal'), 3, 0.5, 0.5, 0],
   [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8, 0],
   [STUFF.studs]: [layerOf('studs'), 2, 0.55, 0.6, 0.5],
-  [STUFF.leaves]: [layerOf('leaves'), 2.8, 0.62, 0.6, 0],
   [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45, 0],
 }
 
