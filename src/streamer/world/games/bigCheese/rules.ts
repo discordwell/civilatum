@@ -20,6 +20,7 @@ import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
 import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
+import * as play from '../../isle/first'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
@@ -142,12 +143,16 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   // seen the rest (2026-12-29).
   const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined
   if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
+  if (!beta) play.begin(s, isNew(last, level) && !over && !climbOf(s))
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
     paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : morning(last.day?.now, last.day?.been), ...(over && { been: [over], drops: true }) }
 }
 
+/** He has never seen the window: then he has seen none of it. */
+const isNew = (last: Partial<Kept>, level: number): boolean => !level && !last.story?.n && !last.way && last.part === undefined
+
 const STANDS = 4 * 60
-export const input = (r: Rules, s: State, w: World, i: Input): Input => chaseKeys(cursorOf(s), s, keys(r, s, w, i))
+export const input = (r: Rules, s: State, w: World, i: Input): Input => play.keys(s, chaseKeys(cursorOf(s), s, keys(r, s, w, i)))
 const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {

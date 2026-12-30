@@ -1,5 +1,6 @@
 import { turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
+import { BOX, box } from '../../isle/first/box'
 import { machine } from '../../isle/machine'
 import { mix, rise } from '../../land/noise'
 import type { Place } from '../../types'
@@ -66,7 +67,8 @@ export const plate: Place = {
     machine(site, 'carGame', 11, 228, NORTH)
 
     site.spot('gate', 0, 186, -NORTH)
-    find(site, 'box', LANE.x, 203, { y: TOP + 0.5, abs: true })
+    site.actor(box([LANE.x, TOP + 0.5, 203]))
+    find(site, 'box', LANE.x, 203, { on: BOX, at: [0, 0, 0] })
     find(site, 'party', -33, 202, { y: TOP + 3, abs: true })
     find(site, 'tiny', -38.5, 223.5, { y: TOP + 5, abs: true })
     find(site, 'wedge', 0, 0, { on: SHARK, at: [0, 0, 0] })

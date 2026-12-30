@@ -742,6 +742,8 @@ export interface Gifts {
   /** The ducklings that have come along, and the oxen; and the way he has gone, a point every so often. */
   flock?: Flock | null
   herd?: Flock | null
+  /** Until this tick a duckling goes along that nobody has called. By isle/first. */
+  lone?: number
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
   bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
 }

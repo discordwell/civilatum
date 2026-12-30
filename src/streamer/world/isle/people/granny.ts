@@ -2,6 +2,7 @@ import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../dead
 import { at, blue, face, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, wheat, white } from '../../../roll/props/kit'
 import { grandmaHead, skin } from '../../../roll/props/family'
 import type { LiftPose } from '../pose'
+import { parasolOf } from '../first/gran'
 
 // Grandma. She wants to the beach, today, and she is dressed for it: a rubber ring round her waist, a folded deck chair under
 // her arm. On top of fourteen hats she sits as in a bus and knits.
@@ -102,6 +103,12 @@ export function granny(s: Sink, p: LiftPose): void {
   const flail = (k: number): V3 => [k * (0.95 + 0.15 * Math.sin(now * 17 + k)), 1.25 + 0.4 * Math.sin(now * 15 + k * 2), 0.3]
   if (flies || p.high > 0.4) {
     for (const side of sides) arm(s, body, side, flail(side), 0.1)
+  } else if (p.does === 'waits' && parasolOf(p.own, now * 60) > 0) {
+    // Out of the sky, both hands on it, the chair hung over her back.
+    const open = parasolOf(p.own, now * 60)
+    chair(s, at(body, [-0.1, 0.5, -0.78], 0, 0.1, 0.5))
+    for (const side of sides) arm(s, body, side, [side * 0.1, 1.75, 0.5], 0.16)
+    parasol(s, at(body, [0, 1.72, 0.5], 0, 0, 0.1 * Math.sin(now * 3)), open)
   } else if (p.does === 'waits' || walks) {
     chair(s, at(body, [-0.74, 0.32, 0.12], 0.2, 0.25, 0.22))
     arm(s, body, -1, [-0.72, 0.2, 0.45], 0.1)
@@ -137,7 +144,7 @@ export function granny(s: Sink, p: LiftPose): void {
   const swing = p.does === 'rides' ? Math.min(1, Math.abs(p.v) / 8) * 0.2 * Math.sin(now * 5) : 0
   const step = Math.sin(now * 9) * 0.6
   if (sits) legs(s, g, 1, [-worry * 1.4 + swing - (p.does === 'there' ? 0.7 : 0), -worry * 1.2 - swing - (p.does === 'there' ? 0.55 : 0)])
-  else legs(s, g, 0, flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0])
+  else legs(s, g, 0, p.does === 'waits' && parasolOf(p.own, now * 60) >= 1 ? [0.35 + Math.sin(now * 5) * 0.3, 0.2 - Math.sin(now * 5) * 0.3] : flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0])
 }
 
 /** Sun, sea, a parasol: what she has in her head. */

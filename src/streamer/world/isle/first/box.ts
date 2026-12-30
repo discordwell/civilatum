@@ -1,0 +1,66 @@
+import { hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { at, line, puff } from '../../../roll/props/kit'
+import { say } from '../../ride/moments'
+import type { Actor, Shot, State, V3, World } from '../../types'
+import { byHim, flat, floorAt, isFree, runs } from './feet'
+import { lying, turnOf, waitsFor, type Runner } from './state'
+
+// The first hat is a cardboard box with two holes for the eyes, and it cannot wait. Whoever rolls past it, or goes somewhere else, hears small feet behind him.
+
+export const BOX = 'first.box'
+interface BoxMe extends Runner { home: V3; told: number }
+/** Metres he may be past it, or away from it, before it comes; and from where behind him. */
+const PAST = 9, LOST = 40, FROM = 15
+const leg = hex(0x8a5a33), sole = hex(0xe58f86)
+
+export function box(home: V3): Actor<BoxMe> {
+  return {
+    id: BOX, at: [0, 0, 0], wakes: 1e4, seen: 1e4, roams: true,
+    begin: () => ({ ...lying(home), home, told: 0 }),
+    step(me, s, w) {
+      if (s.found.includes('box')) return void (me.does = 'gone')
+      const far = flat(me.at, s.ride.at)
+      if (me.does === 'lies') {
+        if (!waitsFor(s, 'hat') || !isFree(s) || !turnOf(s, 'hat')) return
+        const { at, yaw } = s.ride, ahead = (me.at[0] - at[0]) * Math.cos(yaw) - (me.at[2] - at[2]) * Math.sin(yaw)
+        // It lies before him, and he is on his way to it.
+        if (far < LOST && ahead > (far < PAST ? 0 : far * 0.8) && s.ride.v > 1) return
+        me.does = 'runs'
+        me.since = s.tick
+        return say(s, 'peep', 2, me.at, 0.7, 'box')
+      }
+      if (me.does !== 'runs' || !isFree(s)) return void (me.v *= 0.8)
+      if (far > LOST) {
+        // From behind him, and to his right, where one sees it come.
+        const p = byHim(s, -FROM, 3.4), y = floorAt(w, p, 6)
+        if (y === null) return
+        Object.assign(me, { at: [p[0], y, p[2]], yaw: s.ride.yaw, v: s.ride.v + 4 })
+      }
+      const v = Math.max(0, s.ride.v)
+      // Beside him first, and then under him.
+      runs(me, far > 7 ? byHim(s, 4, 2.6) : byHim(s, 0.4, 0), Math.min(21, v + (far > 7 ? 7.5 : 4)), w, 0.55)
+      if (s.tick - me.told > 26 && far < 24) {
+        me.told = s.tick
+        say(s, 'kadunk', far < 12 ? 2 : 1, me.at, 0.35)
+      }
+      // Whoever falls in the end just as it gets there has it all the same (ride/hats.ts takes it from here).
+    },
+    body: (me) => [{ shape: 'ball', f: turned([me.at[0], me.at[1] + (me.does === 'runs' ? 0.62 + Math.abs(Math.sin(me.hop * 6)) * 0.16 : me.home[1] - me.at[1]), me.at[2]], me.yaw), half: [0.01, 0.01, 0.01], floor: 'card' }],
+    draw(me, sink, _s, shot) { if (me.does === 'runs') legs(sink, me, shot) },
+  }
+}
+function legs(s: Sink, me: Runner, shot: Shot): void {
+  if (Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2]) > 90) return
+  const f = turned([me.at[0], me.at[1], me.at[2]], me.yaw)
+  for (const side of [-1, 1]) {
+    const a = me.hop * 6 + (side > 0 ? Math.PI : 0), foot: V3 = [Math.cos(a) * 0.42, 0.08 + Math.max(0, Math.sin(a)) * 0.34, side * 0.3]
+    line(s, f, [0, 0.8, side * 0.26], foot, 0.085, leg, 7)
+    puff(s, at(f, [foot[0] + 0.1, foot[1], foot[2]], 0, 0, Math.max(0, Math.sin(a)) * -0.6), [0.24, 0.09, 0.14], sole, 9)
+  }
+}
+/** Where it lies in the run that begins now. */
+export function layBox(s: State, w: World, p: V3): void {
+  const y = w.solid.under(p[0], p[1] + 2, p[2])?.y ?? p[1]
+  const at: V3 = [p[0], y + 0.45, p[2]]
+  s.cast[BOX] = { ...lying(at), home: at, told: 0 } satisfies BoxMe
+}

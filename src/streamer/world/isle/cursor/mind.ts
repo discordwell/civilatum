@@ -1,5 +1,6 @@
 import { brought, justThere, liftsOf } from '../lift'
 import { HALT } from '../eyes'
+import { turnOf, waitsFor } from '../first/state'
 import { climbOf } from '../../places/heap/gate'
 import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
@@ -99,7 +100,11 @@ export function stepMind(me: Cursor, s: State, w: World): void {
   if (stepRamp(me, s, w)) return void (me.rest = s.tick)
   if (me.play) return void (me.rest = s.tick)
   if (me.here === 1) return lingers(me, s, w)
-  if (s.found.length < HATS.comes || s.tick < FIRST) return
+  // Somebody new sees it once before that, when his turn has come for it (isle/first).
+  if (waitsFor(s, 'arrow')) {
+    if (!turnOf(s, 'arrow')) return
+    me.next = Math.min(me.next || s.tick, s.tick)
+  } else if (s.found.length < HATS.comes || s.tick < FIRST) return
   if (!me.next) me.next = s.tick + 60 * 8
   // Every few ticks is often enough to look whether this is the moment.
   if (s.tick < me.next || s.tick % 12 || me.boxes.length || me.things.length || me.menu || !atEase(s, w)) return

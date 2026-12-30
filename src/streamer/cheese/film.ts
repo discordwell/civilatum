@@ -1,3 +1,4 @@
+import { layBox, wakes } from '../world/isle/first'
 import { clamp, wrap } from '../world/ride/tuning'
 import { steer } from '../world/isle/steer'
 import { lettersOf, place, slot, TITLE, type Stand, type Title } from '../world/places/plate/letters'
@@ -55,6 +56,9 @@ export function begin(s: State, w: World, shape: number): Film {
     const { at, q } = slot(stand, k)
     place(s, i, at, q)
   }
+  // His first hat, where the song is over (world/isle/first).
+  const hat = along(97)
+  layBox(s, w, [hat.x, 9, hat.z])
   s.auto = true
   return { woke: 0 }
 }
@@ -132,5 +136,6 @@ export function wake(m: Film, s: State, own: Eye | null, shape: number): void {
   const now = own && shot(s, posed(s, own, face(s)), shape)
   if (now) stood.set(m, now)
   s.auto = false
+  wakes(s)
   if (s.act?.kind === 'look') s.act = null
 }

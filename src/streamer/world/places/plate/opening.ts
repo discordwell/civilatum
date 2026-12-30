@@ -1,4 +1,5 @@
 import { add, clamp, mix3, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { wakes } from '../../isle/first'
 import type { Eye, Input, Shot, State, World } from '../../types'
 import { board, page, sheet, word } from './card'
 import { framed } from './framed'
@@ -23,6 +24,8 @@ export interface Opening {
   betaV: number
 }
 const DROPS = 26
+/** So fast he is with the first key, in m/s. */
+const SETS_OFF = 6
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
 
@@ -43,6 +46,9 @@ const wake = (o: Opening, s: State): void => {
   if (o.woke) return
   o.woke = Math.max(1, s.tick)
   s.act = { kind: 'look', tick: s.tick }
+  // Off he goes, whichever key it was.
+  if (s.ride.kind === 'wheel') s.ride.v = Math.max(s.ride.v, SETS_OFF)
+  wakes(s)
 }
 /** A key goes down, whichever: Shift and its like are none. */
 export function key(o: Opening, name: string, s: State): void {

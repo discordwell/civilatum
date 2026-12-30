@@ -1,5 +1,6 @@
 import { add, atIn, box, clamp, dice, hex, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { sway } from '../../../roll/menu'
+import { canShove, shoves } from '../../isle/first/near'
 import { say } from '../../ride/moments'
 import { toFrame, toQuat } from '../../ride/turns'
 import { STUFF, type Actor, type Loose, type Quat, type Site, type State, type World } from '../../types'
@@ -15,7 +16,7 @@ export const TITLE = 'plate.title'
 const BEATS = [0, 2, 3, 5, 8, 10, 11, 13, 16], EIGHTH = 0.15, FIRST = 0.5
 
 /** One letter in the air: from where to where, the ticks at which it leaves and lands. */
-interface Flight { i: number; from: V3; q: Quat; to: V3; spin: number; twist: number; leaves: number; lands: number; note: number }
+interface Flight { /** It comes down right beside him, on that side, and shoves him (isle/first/near.ts). */ shoves?: 1 | -1; i: number; from: V3; q: Quat; to: V3; spin: number; twist: number; leaves: number; lands: number; note: number }
 export interface Title {
   /** Which letter stands in each place of ROW; -1 for none. */
   row: number[]
@@ -33,6 +34,8 @@ export interface Title {
   stand?: Stand
 }
 
+/** Which of them, in the order in which they come down, shoves somebody new; and how far beside him it lands. */
+const SHOVER = 3, BESIDE = 3.1
 /** Where the title stands: its middle on the ground, and the way its front looks. */
 export interface Stand { at: V3; look: number }
 
@@ -95,6 +98,8 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
       spin: ROW[k].up && n % 2 ? 2 : 1, twist: (dice(s.tick + n) - 0.5) * 0.7 })
     me.row[k] = -1
   })
+  // The fourth one is not beside him by chance.
+  if (!only && canShove(s) && me.fly.length > SHOVER) me.fly[me.fly.length - order.length + SHOVER]!.shoves = -1
   me.big = 0
   me.way = way
   me.self = false
@@ -168,6 +173,11 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         const shake = 0.05 * Math.min(1, t * 6)
         place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true)
       } else if (s.tick < o.lands) {
+        // It follows him, until just before it is down.
+        if (o.shoves && o.lands - s.tick > 7) {
+          const r = s.ride, [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)], ahead = (r.v * (o.lands - s.tick)) / 60 + 0.6
+          o.to = [r.at[0] + c * ahead + n * BESIDE * o.shoves, o.to[1], r.at[2] - n * ahead + c * BESIDE * o.shoves]
+        }
         const { at, q } = flying(o, me.way, (s.tick - o.leaves) / (o.lands - o.leaves))
         place(s, i, at, q, true)
       } else {
@@ -175,6 +185,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         const t = (s.tick - o.lands) / 60
         const { q } = flying(o, me.way, 1)
         if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
+        if (!t && o.shoves) shoves(s, o.shoves, me.stand ? 9.5 : 11)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
         place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))))
       }

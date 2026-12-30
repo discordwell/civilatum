@@ -77,7 +77,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
-  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck'
+  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
