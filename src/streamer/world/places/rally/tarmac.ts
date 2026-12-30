@@ -24,7 +24,7 @@ function stripe(s: Sink, site: Site, s0: number, s1: number, side: (u: number) =
 const BENDS: readonly (readonly [s0: number, s1: number, way: 1 | -1])[] = [[56, 122, 1], [258, 362, -1], [388, 446, -1], [486, 524, -1], [522, 556, 1], [552, 606, 1], [602, 660, 1]]
 /** Written on it, for whoever comes: metres along, to the right, how high, and the words. */
 const WORDS: readonly (readonly [s: number, side: number, high: number, text: string, c?: RGB])[] = [
-  [40, 0.4, 2.1, 'SLOWER'], [240, -0.2, 2.2, 'LEFT'], [253, -0.6, 1.5, '(sea)'], [382, 0, 2, 'DUCK'], [438, 0.3, 1.3, 'mind your head'], [531, 0.6, 1.7, 'OTHER LEFT'], [612, 0.2, 2, 'BREAD'],
+  [40, 0.4, 2.1, 'SLOWER'], [130.5, 0.2, 1.7, 'breathe in'], [240, -0.2, 2.2, 'LEFT'], [253, -0.6, 1.5, '(sea)'], [382, 0, 2, 'DUCK'], [438, 0.3, 1.3, 'mind your head'], [531, 0.6, 1.7, 'OTHER LEFT'], [612, 0.2, 2, 'BREAD'],
 ]
 
 export function wearRoad(site: Site): void {
@@ -45,6 +45,8 @@ export function wearRoad(site: Site): void {
         return Math.max(-wide, Math.min(wide, way * wide * (hits * Math.sin(v * Math.PI) * 1.7 - 0.85) + off)) + k
       }, 0.05 + 0.055 * d(3), RUBBER[i % 3]!, 0.036 + i * 0.001)
     }
+    // And into the cone, from wherever they come.
+    for (let i = 0; i < 6; i++) for (const k of [-0.55, 0.55]) stripe(s, site, 119 + i * 1.7, 140.5, (u) => (i - 2.5) * (1.9 - 1.2 * u) + k, 0.055 + 0.01 * i, RUBBER[i % 3]!, 0.036 + i * 0.001)
     // Where they brake for the zebra, and where they set off again.
     for (let i = 0; i < 5; i++) for (const k of [-0.55, 0.55]) {
       const side = [-2.6, -1.6, 0.4, 1.4, 2.4][i]!, a = dice(i + 40) * 5

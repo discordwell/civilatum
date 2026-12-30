@@ -39,8 +39,12 @@ function strip(s: Sink, s0: number, s1: number, step: number, wide: (s: number) 
   }
 }
 
-/** The road in the giant cone, so many metres into it: all the light there is comes through its orange walls. */
-const lamplit = (along: number): RGB => { const k = Math.min(1, Math.max(0, (along + 1) / 7)); return [BLUE[0] + (0.98 - BLUE[0]) * k, BLUE[1] + (0.56 - BLUE[1]) * k, BLUE[2] + (0.42 - BLUE[2]) * k] }
+/** The road in the giant cone, so many metres into it: all the light there is comes through its orange walls, and some of it falls out of its mouth. Brighter than paint can be, for no
+ * sun gets there and the painter knows nothing of the walls' light; every other board a little darker, or it is one flat red. */
+const lamplit = (along: number): RGB => {
+  const k = Math.min(1, Math.max(0, (along + 8) / 13)), light = (1 + 0.55 * k) * (Math.round(along / 2) % 2 ? 0.94 : 1.04)
+  return [(0.5 + 0.62 * k) * light, (0.42 + 0.24 * k) * light, (0.5 - 0.02 * k) * light]
+}
 
 /** Bent, so that it leaves at 20 degrees. */
 export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.min(1, (s - KICKER.from) / KICKER.long)) ** 1.456
