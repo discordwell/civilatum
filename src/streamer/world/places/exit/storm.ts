@@ -48,8 +48,11 @@ export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, in
   // The lamp in there flickers with every breath.
   const glows = 1.25 + 0.2 * full + 0.04 * Math.sin(tick * 0.31) + 0.4 * Math.max(0, lit - 1)
   stormThroat(s, at(f, [0.5 * full, 0, 0]), 1 + 0.04 * full, glows)
-  // Its face takes a short throat along, as wide as its lips are: else one sees the desert between them.
-  if (face !== f) { const { o, x, y, z } = at(face, [8.2 + 0.9 * full, 0, 0]); stormThroat(s, { o, x: mul(x, 0.5), y: mul(y, (0.3 + 5.4 * pose.mouth) / 6.2), z: mul(z, 0.35 + 0.65 * pose.mouth) }, 1, glows) }
+  // Its face takes a short throat along, whole between its lips, for it does not lie on the ground there: else one sees the desert through its mouth.
+  if (face !== f) {
+    const high = 0.3 + 5.4 * pose.mouth, { o, x, y, z } = at(face, [8.2 + 0.9 * full, 0.8 * full + high / 2, 0])
+    stormThroat(s, { o, x: mul(x, 0.5), y: mul(y, high / 12), z: mul(z, 0.38 + 0.7 * pose.mouth) }, 1, glows)
+  }
 }
 
 /** Its face alone, 24 m wide and 20 high: cheeks, muzzle, nose, eyes. The mouth's middle is at x 16.4, on the ground. */
