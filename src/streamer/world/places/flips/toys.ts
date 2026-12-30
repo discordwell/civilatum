@@ -6,6 +6,7 @@ import { say } from '../../ride/moments'
 import { sign, write } from '../../signs'
 import type { Actor, Body, Frame, Site, State } from '../../types'
 import { BUCKETS, F, SEESAW, SEESAWS } from './plan'
+import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
 export { BIGPIN, pinsDown, standPins } from './pins'
@@ -111,7 +112,7 @@ export const bucket: Actor<BucketState> = {
     const [x, z] = [me.from[0] + (me.x - me.from[0]) * ease(u), me.from[1] + (me.z - me.from[1]) * ease(u)]
     const t = state.tick - me.splash
     const k = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 14) * 0.14 : 0
-    const f = turned([x, F + 4 * u * (1 - u) * 9, z], 0.6, 0, u < 1 ? u * Math.PI * 2 : 0)
+    const wave = hopAt(beatOf(state), x, z, 0.7), f = turned([x, F + 4 * u * (1 - u) * 9 + wave.up, z], 0.6 + wave.up * 0.2, 0, u < 1 ? u * Math.PI * 2 : 0)
     const g: Frame = { o: f.o, x: [f.x[0] * (1 + k), f.x[1], f.x[2] * (1 + k)], y: [f.y[0], f.y[1] * (1 - k), f.y[2]], z: [f.z[0] * (1 + k), f.z[1], f.z[2] * (1 + k)] }
     lathe(s, g, [[0, 1.05], [0.12, 1.12], [1.9, 1.46, C.white], [2.05, 1.6, C.white], [2.18, 1.6, C.white], [2.18, 1.42, C.steel], [0.5, 1.02, C.steel], [0.5, 0.01]], C.steel, 18, 1, 'none')
     const p = (i: number): V3 => [Math.cos((i / 10) * Math.PI) * 1.62, 2.1 + 0.35 - Math.sin((i / 10) * Math.PI) * 1.5, 1.5 * Math.sin((i / 10) * Math.PI) + 0.1]

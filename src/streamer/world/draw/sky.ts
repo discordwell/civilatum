@@ -104,7 +104,7 @@ vec3 heaven(vec3 d, float px){
   float sunRound=atan(disc_.z,disc_.x+step(abs(disc_.x)+abs(disc_.z),1e-4))+TAU, night=discNight.w;
   float turn=mod(sunRound-round_+TAU*.5,TAU)-TAU*.5;
   float near_=length(d-disc_), facing=max(dot(d,disc_),0.);
-#if AS_SUNSET
+#if AS_SUNSET || AS_TRASH
   near_=length((d-disc_)*vec3(1.-.32*tide.y,1.+1.1*tide.y,1.-.32*tide.y));
 #endif
   float drift=time*.0016;

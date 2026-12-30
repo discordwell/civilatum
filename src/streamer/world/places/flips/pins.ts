@@ -6,6 +6,7 @@ import { say } from '../../ride/moments'
 import { about, times, toFrame } from '../../ride/turns'
 import type { Actor, Loose, LooseKind, Quat, Site, State, World } from '../../types'
 import { F, pins, PINS } from './plan'
+import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
 // Pins as big as a car. Whoever runs into them sends them flying, each its own way, and always one more falls, a second late. When
@@ -37,6 +38,8 @@ export interface PinsState {
   blow: { at: number; x: number; z: number; v: V3; spares: number[] } | null
   /** Hopping back: which, from where, since when. */
   hops: { i: number; from: V3; q: Quat; at: number } | null
+  /** In the air since the car has landed (quake.ts), upright, each over its own place. */
+  bobs?: number[]
 }
 const NEW = (): PinsState => ({ hit: {}, last: -9999, late: null, blow: null, hops: null })
 
@@ -85,6 +88,7 @@ export const pinsActor: Actor<PinsState> = {
       fly(me, s, l, near ? v : [l.v[0] * 1.6, 0, l.v[2] * 1.6], near ? him : [l.at[0] - l.v[0], 0, l.at[2] - l.v[2]])
     }
     if (me.blow) blow(me, s, w)
+    bob(me, s, w, him)
     falls(me, s, w)
     // Home again.
     const down = numbers(w).filter((i) => me.hit[i] !== undefined)
@@ -96,6 +100,33 @@ export const pinsActor: Actor<PinsState> = {
     }
   },
   draw() {},
+}
+
+/** With every landing of the car those that stand hop where they stand. Whoever is near one finds it on its foot. */
+function bob(me: PinsState, s: State, w: World, him: V3): void {
+  const beat = beatOf(s), up = (me.bobs ??= [])
+  if (!beat && !up.length) return
+  for (const i of numbers(w)) {
+    const { at, q } = w.loose[i], l = s.loose.find((o) => o.i === i), mine = up.includes(i)
+    if (me.hit[i] !== undefined || me.late?.i === i || me.hops?.i === i || (l && !mine) || (l && l.quiet < 16)) {
+      if (mine) up.splice(up.indexOf(i), 1)
+      continue
+    }
+    const near = Math.hypot(at[0] - him[0], at[2] - him[2]) < 4.5, { up: high, u } = near ? { up: 0, u: 0 } : hopAt(beat, at[0], at[2], 0.55, 0.05 * roll(i, 0, 5))
+    if (!high) {
+      if (!mine) continue
+      up.splice(up.indexOf(i), 1)
+      s.loose = s.loose.filter((o) => o !== l)
+      continue
+    }
+    // It sways a little up there, each its own way.
+    const a = roll(i, 1, 6) * 6.28, turn = about([Math.cos(a), 0, Math.sin(a)], 0.13 * Math.sin(Math.min(1, u) * Math.PI * 2)), it = { at: [at[0], at[1] + high, at[2]] as V3, q: times(turn, q) }
+    if (l) Object.assign(l, it)
+    else {
+      s.loose.push({ i, ...it, v: [0, 0, 0], w: [0, 0, 0], quiet: 16 })
+      up.push(i)
+    }
+  }
 }
 
 /** How he moves, with or without what he rides. */

@@ -91,7 +91,8 @@ export function best(s: State, name: string, points: number): void {
 /** What is only there years later, on the island: the letters where they came down, the machine, the hats. */
 export function setLater(site: Site): void {
   const kinds = LETTERS.map(([c], i) => battered(c, i + 1))
-  const stand = LETTERS.map(([c, x, z], i) => ({ c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 }))
+  // The F has been carried out of the way: whoever comes in at the gate shall see the lot.
+  const stand = LETTERS.map(([c, ...at], i) => { const [x, z] = c === 'F' ? [168, -103.5] : at; return { c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 } })
   site.actor(hopping('flips.letters', stand.filter((l) => l.c !== 'O')))
   // The O stands, sunk in a little: one rolls through it.
   const o = stand.find((l) => l.c === 'O')!

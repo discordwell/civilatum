@@ -203,8 +203,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, 9, k.cover.depth)
       gl.uniform1i(p.at('cover'), 9)
       gl.uniform4f(p.at('covered'), ...k.cover.at)
-      if (p === set.grass) k.grass.draw(p, from, fine, cost)
-      else k.grass.flowers(p, from, cost)
+      if (p === set.grass) k.grass.draw(p, from, k.map!.w.land, fine, cost)
+      else k.grass.flowers(p, from, k.map!.w.land, cost)
     }
     was('grass and water')
     // Out of the lens nobody sees a single leaf.
@@ -324,7 +324,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
-    const sky = weather(w, eye.at, look, s.night)
+    const sky = weather(w, eye.at, look, s.night, s)
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
