@@ -3,6 +3,7 @@ import * as P from '../../../../roll/props'
 import { clamp } from '../../../ride/tuning'
 import type { Floor, Frame, Prop, Site, State, V3 } from '../../../types'
 import { crumpled } from '../ball'
+import { CASE } from '../screen'
 import { NEXT } from '../sheets'
 import { ACTS, type ActId, refereeOf } from './acts'
 import { beside, locate } from './route'
@@ -95,8 +96,10 @@ const plan = (land: (x: number, z: number) => number): readonly (readonly Catche
   const kind = OF[id]
   const { high, out, down, size, sunk, gives: deep } = KINDS[kind]
   const row = (both ? [1, -1] : [1]).flatMap((side) => Array.from({ length: n }, (_, i): Catcher => {
-    const d = from + 3 + ((i + 0.5) / n) * (to - from)
-    const [x, y, z] = side > 0 ? beside(d, out, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
+    const d = from + (kind === 'canvas' && side > 0 ? 1.4 : 3) + ((i + 0.5) / n) * (to - from)
+    // Between the road and the case of the screen there is only so much room: under its roof nobody sees what has caught him.
+    const far = kind === 'canvas' ? Math.min(out, beside(d)[2] - CASE.z1 - 2.1) : out
+    const [x, y, z] = side > 0 ? beside(d, far, -down) : id === 'ramp' ? beside(d, -3.4, -2.9) : beside(d, -5.5, -1.2)
     const top: V3 = [x, Math.max(y, land(x, z) + Math.max(deep - 0.35, high * size - sunk)), z]
     return { kind, d, top, inner: side < 0, f: turned(add(top, [0, 1, 0], -high * size), locate(top, 40)!.yaw + Math.sin(i * 5) * 0.3) }
   }))

@@ -2,7 +2,7 @@ import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/m
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import type { Actor, Site, State, V3 } from '../../../types'
-import { ACTS, hard, pace } from './acts'
+import { ACTS, hard, pace, shove } from './acts'
 import { pitStop } from './pit'
 import { onTrack } from '../ball'
 import { beside, locate, ROUTE, yawOf } from './route'
@@ -10,13 +10,13 @@ import { beside, locate, ROUTE, yawOf } from './route'
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
 const K = ACTS.findIndex((a) => a.id === 'tyres')
-export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8 }
+export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8, leans: 0.7, presses: 0.6 }
 /** Where each rolls, to the right of the middle: between two of them there is always room. */
 const LANES = [0.85, -0.9, 1.7, -0.8, 0.9, -1.7]
 /** Where he stands: beside the road, on the mountain's side, and he looks down it. */
 const PIT = turned(beside(T.top, -5.6, 1), yawOf(onTrack(ROUTE, T.top).go) + Math.PI - 0.5)
 export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number }
-interface Me { all: Rolls[]; n: number; next: number; /** He has seen who comes, 0 to 1. */ stops: number }
+interface Me { all: Rolls[]; n: number; next: number; /** He has seen who comes, 0 to 1. */ stops: number; /** One leans on him as it rolls by: to which side, and until when. */ on?: { side: number; till: number } }
 
 const tyres: Actor<Me> = {
   id: 'heap.way.tyres', at: [64, 20, 12], wakes: 75, seen: 150, begin: () => ({ all: [], n: 0, next: 0, stops: 0 }),
@@ -33,6 +33,7 @@ const tyres: Actor<Me> = {
       me.n++
       me.next = s.tick + (T.every * 60) / pace(s)
     }
+    if (me.on && r.kind === 'wheel' && s.tick < me.on.till) shove(s, r, me.on.side, T.presses * hard(s, K), { tips: 0.5 })
     for (const t of me.all) {
       t.age++
       t.d -= (T.v * (0.4 + 0.6 * pace(s)) * Math.min(1, t.age / 40)) / 60
@@ -54,6 +55,7 @@ const tyres: Actor<Me> = {
       r.leanV = 0
       knock(s, r, over * Math.max(0.3, T.over * Math.min(1.1, hard(s, K)) - r.lean * over) * T.knock, 0.75)
       r.help = 0
+      me.on = { side: over, till: s.tick + T.leans * 60 }
       say(s, 'bump', 3, r.at, 0.8, 'tyre')
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < 26)

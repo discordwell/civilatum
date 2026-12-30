@@ -7,6 +7,7 @@ import { create, eyeOf, step } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
 import { BALL, flat, meets } from './ball'
+import { BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { ACTS, refereeOf } from './way/acts'
@@ -152,6 +153,31 @@ describe('the Heap', () => {
     const under = (d: number): number => { const p = beside(d); return heightAt(w.land, p[0], p[2]) - p[1] }
     const planks = ends().slice(1).map((to, i) => (to + ends()[i]!) / 2)
     for (const d of [...planks, ...[0, 1, 2, 3].map(centre)]) expect(under(d), `${d} m along`).toBeLessThan(-0.5)
+  })
+
+  // Regression (2026-12-29): the ball took him once round with it wherever it met him, and where the road is gone it left him in the hole under the planks. There he lay for a second, and was then
+  // thrown out of it to where that act begins: an act he had done.
+  it('leaves whom the beetle\'s ball rolls flat over a hole where he was: on the plank, on the canvas, on the road behind them', () => {
+    let met = 0
+    for (const [d, gap] of [[78, 10], [90, 6], [90, 10], [102, 6], [105, 8], [107, 11], [196, 8], [204, 8], [212, 8], [219, 8], [223, 8]] as const) {
+      const p = beside(d, 0, 1.2)
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+      // Set down over a hole he is put on its ground.
+      Object.assign(s.ride, { at: p, v: 5, air: 1 })
+      step(w, s, { drive: 1 })
+      Object.assign(beetleOf(s)!, { does: 'runs', since: s.tick, at: d + gap + 9, ball: d + gap, v: -12, aside: 0.3 })
+      run(s, { drive: 1 }, (q) => q.held === BEETLE || !!refereeOf(q)?.off, 2)
+      if (s.held !== BEETLE) continue
+      met++
+      const was = locate(s.ride.at)!.d
+      expect(run(s, { drive: 1 }, (q) => q.held !== BEETLE, 4), `at ${d} m`).toBeLessThan(2)
+      const { at, d: now } = locate(s.ride.at)!
+      expect(Math.abs(now - was), `at ${d} m`).toBeLessThan(2.5)
+      expect(s.ride.at[1] - at[1], `at ${d} m`).toBeGreaterThan(-0.6)
+      run(s, { drive: 1 }, () => false, 0.4)
+      expect(refereeOf(s)!.off, `at ${d} m`).toBeNull()
+    }
+    expect(met).toBeGreaterThan(8)
   })
 
   // Regression (2026-12-29): a ball that rolled him flat had not taken hold of him. Something else took him meanwhile, the ball let him go in the middle of that, and nobody watched

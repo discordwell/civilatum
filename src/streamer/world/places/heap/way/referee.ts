@@ -55,7 +55,9 @@ const referee: Actor<Me> = {
     const down = !s.fall && !faces && s.tick - me.up > DOWN
     const tips = s.fall || s.ride.lean * Math.sign(here.aside * Math.cos(s.ride.yaw - here.yaw) || 1) > OVER.tips
     const edge = half + (tips ? OVER.tipping : OVER.upright)
-    if (here.aside > -half && here.aside < (ACTS[k]?.both ? half : edge) && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
+    const lost = me.lost ?? 0
+    me.lost = 0
+    if (!lost && here.aside > -half && here.aside < (ACTS[k]?.both ? half : edge) && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = s.tick
       if (faces) me.up = s.tick
       if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
@@ -81,22 +83,22 @@ const referee: Actor<Me> = {
     const deep = both && high < -DEEP
     // Still high in the air he may yet come down on something.
     const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
-    if (!hole && (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < (both ? half + 0.4 : edge)) || me.act < 0 || here.d < ACTS[0]!.from)) return void (down && (me.on = -1e4))
+    if (!lost && !hole && (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < (both ? half + 0.4 : edge)) || me.act < 0 || here.d < ACTS[0]!.from)) return void (down && (me.on = -1e4))
     // Behind an act he is through it: he goes on from there.
     if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, me.act, here, ACTS[me.act]!.to + BEHIND)
     me.falls[me.act]++
     me.alone = (me.alone ?? 0) + 1
-    if (me.act > STORM || !steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, me.act, here)
+    if (me.act > STORM || !steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, me.act, here, undefined, lost)
     me.falls[me.act] = 0
     over(me, s, me.act, here, me.act < STORM ? ACTS[me.act]!.to + BEHIND : ACTS[me.act - 1]!.from - BEFORE)
   },
   draw() {},
 }
 
-/** Something of act `k` has him, and throws him to where that begins, or `to` so many metres along the way. */
-function over(me: Me, s: State, k: number, here: Here, to = ACTS[k]!.from - BEFORE): void {
+/** Something of act `k` has him, on the side on which he is or to which he was thrown, and throws him to where that begins, or `to` so many metres along the way. */
+function over(me: Me, s: State, k: number, here: Here, to = ACTS[k]!.from - BEFORE, lost = 0): void {
   if (s.ride.kind !== 'wheel') return
-  const inward = here.aside < 0
+  const inward = (lost || here.aside) < 0
   me.on = -1e4
   const all = catchersOf(k)
   const ahead = here.d + (s.fall ? 0 : s.ride.v * 0.5)
@@ -109,6 +111,8 @@ function over(me: Me, s: State, k: number, here: Here, to = ACTS[k]!.from - BEFO
 
 /** The band of the tape measure hangs over the road here, by metres along: the eye keeps so far from it, or there is nothing else in the picture. */
 const TAPE = { at: 107.5, room: 8 }
+/** So far out and so high the eye stands; over the canvases higher and nearer: from out there the roof of the case hid the lower ones, and the crooked ones those on the mountain's side. */
+const EYE = { out: 18.5, up: 3.9 }, ABOVE = { out: 11, up: 11.5 }
 /** From out there, as one sees the climb: the mountain behind him, the road and what lies under it one over the other. */
 function eye(s: State): Eye | null {
   const off = refereeOf(s)?.off as Off | null | undefined
@@ -122,7 +126,8 @@ function eye(s: State): Eye | null {
   const mid = beside(here.d, 2.5 + 1.5 * falls)
   const from = here.d + 1.2
   const clear = ACTS[off.act]!.from > TAPE.at ? Math.max(from, TAPE.at + TAPE.room) : Math.min(from, TAPE.at - TAPE.room)
-  return { at: beside(clear, 18.5, 3.9), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.82 }
+  const { out, up } = ACTS[off.act]!.id === 'bounce' ? ABOVE : EYE
+  return { at: beside(clear, out, up), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.82 }
 }
 
 export function way(site: Site): void {

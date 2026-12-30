@@ -4,7 +4,8 @@ import { cone } from '../../../roll/props'
 import { hatOf } from '../../hero/hats'
 import { say } from '../../ride'
 import type { Actor, Frame, Site, State, V3, World } from '../../types'
-import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, type Track } from './ball'
+import { BALL, crumpled, flat, meets, onTrack, rolled, ROUND, trackOf, type Pressed, type Track } from './ball'
+import { bed } from './way/bed'
 import { overTrack } from './way/over'
 
 // He believes that it belongs up there. Every time he has got his ball to the top, a new one comes out of the sky, misses the
@@ -149,7 +150,7 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   }
   const hit = me.v < -4 ? meets(s, o, down, -me.v, BEETLE) : null
   if (hit) {
-    me.pressed = { ...hit, rolled: me.rolled }
+    me.pressed = { ...hit, rolled: me.rolled, bed: bed(w, hit.from, down, ROUND) }
     return
   }
   const r = s.ride

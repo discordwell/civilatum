@@ -116,6 +116,11 @@ function puddle(s: Sink, at: V3, r: number, u: number): void {
     for (const v of [y(0, k < 1 ? -0.2 : 0, up), p(i + 1), p(i)]) s.corner(v[0], v[1], v[2], 0, 1, 0, c, 1)
   }
 }
+/** Where its face is now and how large, as long as it is glad of somebody. */
+export function faceOf(s: State): { at: V3; r: number } | null {
+  const me = s.cast['heap.way.cloud'] as Me | undefined
+  return me?.since ? { at: me.at, r: 2.3 } : null
+}
 export function raining(site: Site): void {
   land = site.land
   site.actor(cloud)
