@@ -49,8 +49,11 @@ const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'm
 const CAR_BANDS: Record<Car['model'], BandId> = { wagon: 'none', card: 'mouth', racer: 'march', stunt: 'surf', family: 'radio' }
 const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
   look.band ?? (ride.kind === 'car' && style !== '1985' && style !== 'card' && style !== 'grey' ? CAR_BANDS[ride.model] : BANDS[style])
-/** The bands against each other: a guitar with a spring in it fills everything. */
-const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.6 }
+/** The bands against each other. */
+const BANDS_AT: Partial<Record<BandId, number>> = { surf: 1.05 }
+/** In a car there is always something that hums and something that rattles: both stand behind the band, or nobody hears that there is one. */
+const CAR = { ground: 0.85, knock: 0.6, mouth: 0.9 } as const
+const MOTOR = 0.5
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
 /** Under the map it is a hall without walls: how much of everything goes into it, and how much is left of the thing itself, so that
@@ -201,7 +204,8 @@ export function ears() {
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
-      for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * wishes.noises, t, 0.05)
+      const drives = s.ride.kind === 'car'
+      for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * (drives ? CAR[k] : 1) * wishes.noises, t, 0.05)
       it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
@@ -366,7 +370,7 @@ export function ears() {
         it.engine?.it.hush(t)
         it.engine = { model: c.model, it: engine(it.mx, c.model) }
       }
-      it.engine.it.drive(c, thrown ? 0 : gas, t, dt)
+      it.engine.it.drive(c, thrown ? 0 : gas, t, dt, MOTOR)
     }
     // What stands on the roof, and the wood of the wagon, creak as the cheese does, only thicker.
     const lean = c.load ? c.load.danger : c.model === 'wagon' ? clamp(Math.abs(c.roll) * 3) : 0

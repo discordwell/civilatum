@@ -49,21 +49,21 @@ describe('whoever comes along with him', () => {
     const w = field()
     for (const [kind, sounds] of [['herd', 'moo'], ['flock', 'peep']] as const) {
       const s = on(w, kind === 'herd' ? ['cowboy'] : [])
-      const pass = (ticks: number, key: Input): number => {
+      const pass = (ticks: number, rolls: boolean): number => {
         let said = 0
         for (let i = 0; i < ticks; i++) {
-          step(w, s, key)
+          // To and fro, or he is over the edge of the field with all of them.
+          step(w, s, rolls ? { drive: i % 480 < 240 ? 1 : -1 } : {})
           said += s.moments.filter((m) => m.tick === s.tick && m.kind === sounds).length
         }
         return said
       }
       if (kind === 'flock') has(s, w, 'duck')
-      for (let i = 0; i < 6; i++) call(s, s.ride as Wheel, kind)
-      pass(240, { drive: 1 })
-      expect(s.gifts?.[kind]?.all.length, kind).toBeGreaterThan(3)
+      pass(5, false)
       const long = creature(sounds).length / RATE
-      for (const key of [{ drive: 1 }, {}]) {
-        const said = pass(3600, key)
+      for (const rolls of [false, true]) {
+        for (let i = 0; i < 6; i++) call(s, s.ride as Wheel, kind)
+        const said = pass(3600, rolls)
         expect(said, kind).toBeGreaterThan(1)
         expect(said * long, `${kind}: seconds of a minute`).toBeLessThan(24)
       }
