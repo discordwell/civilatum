@@ -50,7 +50,7 @@ const LARGE = 0.52 / 5
 const RIM = inset(LEAF, -0.17), dark: RGB = hex(0x15131f)
 
 /** Where the menu's upper left corner is, in parts of the window's height from its middle. */
-const MENU: P2 = [-0.5, 0.3]
+const MENU: P2 = [-0.3, 0.36]
 /** Where a key has it, in the window's own metres from its middle: its point there. */
 function goal(key: Key, scene: Scene): { p: V3; far: boolean } {
   const { look, show, script: { panes } } = scene, { high } = look
@@ -136,6 +136,7 @@ export function hungOf(s: State, eye: Eye, shape: number): Hung | null {
   const hand = handOf(scene, s, eye)
   const right = look.runs ? 3 : 0
   return {
+    much: clamp(t / 0.5) * clamp((script.long - t) / 0.3),
     at: on(scene, ((left + right) / 2) * high, ((up + low) / 2) * high, 0), x: f.x, y: f.y,
     half: [wide / 2 + ((right - left) / 2) * high, (high / 2 + ((up - low) / 2) * high) * open],
     hand: hand && { at: hand.mid, r: hand.k * 3.1 },

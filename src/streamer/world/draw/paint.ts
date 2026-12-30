@@ -133,7 +133,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** What hangs over the picture, for what stands on the map. */
   const none = new Float32Array(16)
   const hangs = (it: Hung | null) => {
-    const all = it ? new Float32Array([...it.at, 1, ...it.x, it.half[0], ...it.y, it.half[1], ...(it.hand ? [...it.hand.at, it.hand.r] : [0, 0, 0, 0])]) : none
+    const all = it ? new Float32Array([...it.at, it.much, ...it.x, it.half[0], ...it.y, it.half[1], ...(it.hand ? [...it.hand.at, it.hand.r] : [0, 0, 0, 0])]) : none
     return (p: Pass) => { if (p.at('hung[0]')) gl.uniform4fv(p.at('hung[0]'), all) }
   }
 

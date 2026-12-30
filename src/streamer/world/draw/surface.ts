@@ -174,7 +174,7 @@ uniform float coat;
 uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
 #endif
 #ifndef HERO
-uniform vec4 hung[4]; // what hangs over the picture (Look.over): the sheet's middle, 1 if there is one; to its right, up, and half its sides; the ball's middle, and how large
+uniform vec4 hung[4]; // what hangs over the picture (Look.over): the sheet's middle, how much of it there is, 0 to 1; to its right, up, and half its sides; the ball's middle, and how large
 #endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
@@ -184,7 +184,7 @@ ${COMMON}
 #ifndef HERO
 /** That is nearer than the sheet, and lies before it. */
 bool hides(vec3 p){
-  if(hung[0].w<.5) return false;
+  if(hung[0].w<=0.) return false;
   vec3 a=hung[0].xyz-eye, q=p-eye, n=cross(hung[1].xyz,hung[2].xyz);
   float b=dot(q,n), t=dot(a,n)/min(b,-1e-4);
   if(b>-1e-4||t<1.) return false;
@@ -252,10 +252,12 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
-  if(hung[0].w>.5&&!screen_&&!arrow_){
+  if(hung[0].w>0.&&!screen_&&!arrow_){
     gone=max(gone,dodges(P));
-    // The eye goes round him for it, and may come through a tree.
-    if(leafy) gone=max(gone,1.-smoothstep(3.5,6.5,far));
+#ifdef COPY
+    // The eye goes round him for it, off the road and through whatever stands there: a tree or a post that is nearer than he is makes room.
+    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.58,.74,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
+#endif
   }
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);

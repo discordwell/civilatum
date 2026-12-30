@@ -861,7 +861,7 @@ export interface Look {
   over?: (eye: Eye, shape: number) => Hung | null
 }
 /** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
-export interface Hung { at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
+export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

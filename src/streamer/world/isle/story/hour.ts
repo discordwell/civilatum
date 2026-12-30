@@ -35,7 +35,7 @@ const DAY: readonly Key[] = [
   { at: 0.7, round: 194, high: 4.4, night: 0.3, own: 0, light: { top: c(0x2b2c78), low: c(0xe8586a), glow: [1.12, 0.42, 0.4], shade: [0.4, 0.36, 0.78], clouds: 0.55 }, haze: [50, 440], mood: { sun: 1.8, film: 0.78, gold: 0.2, dust: 1.2 } },
   { at: 0.78, round: -70, high: 38, night: 1, own: 0, light: { top: c(0x14163c), low: c(0x4a4e96), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58], clouds: 0.35 }, haze: [60, 520], mood: { sun: 1.1, film: 0.92, gold: 0, dust: 0.4 } },
   { at: 0.88, round: -104, high: 32, night: 1, own: 0, light: { top: c(0x14163c), low: c(0x5a4e96), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58], clouds: 0.35 }, haze: [60, 520], mood: { sun: 1.1, film: 0.92, gold: 0, dust: 0.4 } },
-  { at: 0.93, round: 9, high: 4, night: 0.22, own: 0, light: { top: c(0x4d74c4), low: c(0xffc4b4), glow: [1.06, 0.68, 0.62], shade: [0.46, 0.5, 0.88], clouds: 0.45 }, haze: [46, 430], mood: { sun: 1.7, film: 0.76, gold: 0.16, dust: 1.4 } },
+  { at: 0.93, round: 9, high: 4, night: 0.22, own: 0, light: { top: c(0x4d74c4), low: c(0xffc4b4), glow: [1.24, 0.78, 0.68], shade: [0.46, 0.5, 0.88], clouds: 0.45 }, haze: [46, 430], mood: { sun: 1.7, film: 0.76, gold: 0.16, dust: 1.4 } },
   { at: 0.97, round: 12, high: 6, night: 0, own: 0.1, light: { top: c(0x5b86d6), low: c(0xffc58e), glow: [1.34, 0.86, 0.58], shade: [0.54, 0.54, 0.88], clouds: 0.5 }, haze: [50, 440], mood: { sun: 1.8, film: 0.66, gold: 0.36, dust: 1.6 } },
 ]
 const [first] = DAY as readonly [Key]

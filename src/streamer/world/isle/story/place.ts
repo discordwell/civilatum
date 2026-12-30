@@ -101,7 +101,7 @@ export interface Turn { round: number; up: number; past: number }
 const MOST = 1.12, PAST = 0.24
 export function turned(s: State, own: Eye, shape: number, side: 1 | -1): Turn {
   const first = viewOf(own, shape), past = side < 0 ? PAST * roomOf(s, own, first, side).blocked : 0
-  const eye = looksPast(own, past), v = past ? viewOf(eye, shape) : first, room = roomOf(s, eye, v, side), off = offOf(eye), by = slides(own, 0.4)
+  const eye = looksPast(own, past), v = past ? viewOf(eye, shape) : first, room = roomOf(s, eye, v, side), off = offOf(eye), by = slides(own, 0.12)
   const { least, most, down } = fits(v, room), wants = off - clamp(off, least - by, most + by), now = -leftOf(own, s.ride.yaw)
   return { round: Math.abs(wants) < 0.01 ? 0 : clamp(now + wants, Math.min(now, -MOST), Math.max(now, MOST)) - now, up: clamp(down, 0, 0.13), past }
 }

@@ -24,7 +24,7 @@ function made(on: number): Sink {
   ROWS.forEach((row, i) => {
     const top = -PAD - i * ROW
     if (i === on) cutout(s, front(0.18), oblong(LINE, top - ROW, WIDE - LINE, top, 0.12), { thick: 0.45, front: chosen, edge: chosen, stuff: screen, side: screen })
-    write(s, { o: [0.95, top - 0.36, i === on ? 0.24 : 0.18], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, row, { high: 1.12, wobble: 0.35, fat: i === on ? 0.76 : 0.6, colour: INK, stuff: screen, middle: false, seed: i + 5 })
+    write(s, { o: [0.95, top - 0.36, i === on ? 0.46 : 0.38], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, row, { high: 1.12, wobble: 0.35, fat: i === on ? 0.76 : 0.6, colour: INK, stuff: screen, middle: false, seed: i + 5 })
   })
   return s
 }
