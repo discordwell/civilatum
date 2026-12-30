@@ -3,34 +3,36 @@ import { say } from '../../ride/moments'
 import type { State, World } from '../../types'
 import { secs, type Cursor } from './state'
 
-// It takes hold of the page and pulls: one, two, three, four, as a finger does on a wheel. The ground runs away under him, and he has to run with it.
+// It takes hold of the scroll bar and pulls: twice a little, to see whether it goes, and then one, two, three, four, five. With each notch the ground runs away under him, and he
+// has to run with it.
 
-/** Seconds a pull lasts, from one to the next, how far the ground runs in one, and how many there are. */
-export const PULL = { long: 0.42, every: 0.86, far: 9.5, n: 5 }
-/** Where in a pull it is `t` seconds after the first began: how many are done, and how far this one is, 0 to 1. */
-export function pulling(t: number): { n: number; u: number } {
-  const n = Math.floor(t / PULL.every)
-  return { n, u: clamp((t - n * PULL.every) / PULL.long) }
-}
-const gone = (u: number): number => 1 - (1 - u) ** 2.4
+/** When each pull begins, how many metres the ground runs in it, and how long that takes. */
+const PULLS: readonly (readonly [at: number, far: number, long: number])[] = [[0.72, 0.7, 0.16], [1.1, 0.7, 0.16], ...[0, 1, 2, 3, 4].map((i) => [1.55 + i * 0.86, 9.5, 0.42] as const)]
+const LITTLE = 2, HARD = PULLS.length - LITTLE
+/** Seconds until the ground stands again. */
+export const RUNS = 1.55 + HARD * 0.86
+/** How far the ground has run after so many seconds, and how far it does in all. */
+export const ran = (t: number): number => PULLS.reduce((sum, [at, far, long]) => sum + far * (1 - (1 - clamp((t - at) / long)) ** 2.4), 0)
+export const FAR = ran(RUNS)
 
 export function scroll(me: Cursor, s: State): void {
-  me.scroll = { since: s.tick, yaw: s.ride.yaw, n: 0 }
+  me.scroll = { since: s.tick }
 }
 export function stepScroll(me: Cursor, s: State, w: World): void {
   const m = me.scroll
   if (!m) return
   const t = secs(s, m.since)
-  if (t > PULL.every * PULL.n) return void (me.scroll = null)
-  const [a, b] = [pulling(t - 1 / 60), pulling(t)]
+  if (t > RUNS) return void (me.scroll = null)
   const r = s.ride
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail) return
-  if (t === 0 || b.n > a.n) {
-    say(s, 'scrolls', 3, r.at, b.n / PULL.n)
+  const i = PULLS.findIndex(([at]) => s.tick === m.since + Math.round(at * 60)), n = i - LITTLE
+  if (i >= 0 && n < 0) say(s, 'tick', 1, r.at, 0.4 + i * 0.3)
+  else if (i >= 0) {
+    say(s, 'scrolls', 3, r.at, (n + 1) / HARD)
     // Pulled out from under him it sets him leaning, to the other side each time.
-    r.leanV += (b.n % 2 ? 1 : -1) * (0.75 + 0.3 * dice(m.since + b.n))
+    r.leanV += (n % 2 ? 1 : -1) * (0.75 + 0.3 * dice(m.since + n))
   }
-  const by = PULL.far * (gone(b.u) - (b.n > a.n || t === 0 ? 0 : gone(a.u)))
+  const by = ran(t) - ran(t - 1 / 60)
   if (by <= 0) return
   // The way he faces: he can still steer.
   r.at = [r.at[0] + Math.cos(r.yaw) * by, r.at[1], r.at[2] - Math.sin(r.yaw) * by]

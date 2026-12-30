@@ -3,6 +3,7 @@
 // nothing that can be zero is normalized.
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
+import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
 import { COMMON } from './shade'
@@ -99,7 +100,7 @@ void main(){
   P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
 #ifdef SHADOW
-  if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
+  if(S==${STUFF.nothing}.||S==${STUFF.arrow + UNCUT}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow, nor does what is only a sign (kept.ts)
 #endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));

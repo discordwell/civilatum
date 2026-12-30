@@ -2,6 +2,7 @@ import { brought, justThere, liftsOf } from '../lift'
 import { HALT } from '../eyes'
 import { climbOf } from '../../places/heap/gate'
 import { finaleOf } from '../finale/state'
+import { storyOf } from '../story/story'
 import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
 import { go, press } from './hand'
@@ -32,6 +33,8 @@ export function waits(s: State): void {
 export function atEase(s: State, w: World): boolean {
   const r = s.ride
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05) return false
+  // There is only one of it: as long as its window is up there it is there (isle/story). Both begin in the tick in which nobody wants him, and it can be the same one.
+  if (storyOf(s)?.show) return false
   if (['heap', 'under', 'plate'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
   return !Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)
 }
@@ -78,7 +81,7 @@ export function does(me: Cursor, s: State, w: World, kind: Kind): boolean {
     start(me, s, dragTo(at.at, at.yaw, [6, 6], to.at, to.yaw - at.yaw, 9))
   } else {
     if (![12, 24, 36, 48].every((d) => ahead(s, w, d))) return false
-    start(me, s, scrolls(at.at, at.yaw))
+    start(me, s, scrolls(s))
   }
   me.did = [...me.did, kind].slice(-24)
   return true

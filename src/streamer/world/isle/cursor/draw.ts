@@ -1,21 +1,21 @@
-import { add, clamp, cross, dot, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { kept } from '../../draw/kept'
+import { add, clamp, cross, dot, hex, mix3, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { kept, uncut } from '../../draw/kept'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { flap, folderGate } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
-import { arrow, arrowIn, ease, shadowOn } from './arrow'
+import { arrow, arrowFrame, arrowIn, ease, SHAPE, shadowOn, TALL, type ArrowLook } from './arrow'
 import { aboard, cutOf } from './boxes'
 import { actOf, FOLDS } from './chase'
 import { deckShadow, drawDeck, type Deck } from './deck'
 import { drawGlass } from './glass'
-import { grip } from './grip'
+import { holding, pageBar, runway } from './grip'
 import { pressed } from './hand'
 import { drawMenu, drawTag } from './menu'
-import { handOf, NOTICE } from './plays'
+import { NOTICE } from './plays'
 import { ants, drawRim } from './rim'
-import { flat, secs, type Cursor } from './state'
+import { flat, secs, type Cursor, type Play } from './state'
 import { beforeIt, drawThing, KINDS } from './things'
 
 // All of it that one sees, but what the painter does with the boxes themselves (draw/cuts.ts).
@@ -53,7 +53,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     if (!c || Math.hypot(c.at[0] - shot.at[0], c.at[2] - shot.at[2]) > 260) continue
     if (c.gone && !b.thing) drawRim(sink, w, c, false, holes)
     if (c.moved && !b.thing) drawRim(sink, w, c, true)
-    if (c.blue > 0 && (!b.thing || b.slim)) ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075, b.is === 'carried' && aboard(s, b.id))
+    if (c.blue > 0 && (!b.thing || b.slim)) uncut(sink, () => ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075, b.is === 'carried' && aboard(s, b.id)))
   }
   for (const d of me.things) {
     if (d.is === 'held' || d.is === 'falls') patch(sink, w, d.at, shadowOf(me, s, d.is === 'falls' ? 1 : clamp((t - d.tick / 60 - 0.4) / NOTICE.drop), KINDS[d.kind]!.half, d.size))
@@ -88,11 +88,55 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     const [x, , z] = s.ride.at
     drawTag(sink, [x, topOf(s).o[1] + 0.9 + (s.load?.tall ?? 0), z], shot.at, me.tag.text, secs(s, me.tag.tick), TAG)
   }
-  const hand = handOf(me, s)
+  if (play?.kind === 'scroll') return uncut(sink, () => pulls(me, sink, s, w, shot, play))
   if (me.glass) drawGlass(sink, s, me)
-  else if (hand) grip(sink, hand.at, shot, hand.closed, 1.35 * hand.big)
   else if (me.hand?.deck) lying(sink, w, me.hand.deck)
-  else if (me.here > 0 && !stuck) arrow(sink, before(me, shot), shot, { over: me.over + shiver(me, s), press: pressed(me, s), size: me.hand?.size, flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+  else if (me.here > 0 && !stuck) {
+    const { tip, look } = seen(me, s, shot)
+    arrow(sink, tip, shot, look)
+  }
+}
+/** It holds the handle from the left: from the other side most of it would be out of the picture. */
+const HOLDS = -0.95
+/** The scroll bar at the edge of the picture, it with its handle, and on the ground where that will run. */
+function pulls(me: Cursor, sink: Sink, s: State, w: World, shot: Shot, play: Play): void {
+  const t = secs(s, play.since)
+  runway(sink, w, s, play, t)
+  const { tip, long } = pageBar(sink, shot, t), k = holding(t), own = seen(me, s, shot)
+  // Away it was: it comes in at the edge, as a pointer does.
+  const right = unit(cross(shot.up, sub(shot.at, shot.aim))), from = t < 1 ? play.spots?.[0] ?? add(tip, right, long * 1.6) : own.tip
+  arrow(sink, mix3(from, tip, k), shot, { ...own.look, over: me.over + HOLDS * k, size: (own.look.size ?? 1) * (1 - k) + (long / TALL) * k })
+}
+/** Of the picture's height, the most it takes up: a pointer does not get larger because one comes closer. */
+const MOST = 0.44
+/** How far it keeps from him to both sides, in metres, when it is between him and whoever looks. */
+const ROOM = 1.7
+/** Where its point is in this picture, and how it looks there. It never stands between him and whoever looks: it makes way, as one moves a pointer off what one reads. */
+export function seen(me: Cursor, s: State, shot: Shot): { tip: V3; look: ArrowLook } {
+  const { play, chase } = me, at = before(me, shot)
+  const look: ArrowLook = { over: me.over + shiver(me, s), press: pressed(me, s), size: me.hand?.size, flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 }
+  // In somebody else's hand it is where that is; and as it falls over him from behind it may frighten.
+  if (me.hand || (chase && actOf(chase) === 'over')) return { tip: at, look }
+  const ahead = unit(sub(shot.aim, shot.at)), high = 2 * Math.tan(shot.wide / 2), far = dot(sub(at, shot.at), ahead)
+  if (far < 0.5) return { tip: at, look: { ...look, size: 0.01 } }
+  look.size = Math.min(1, (MOST * high * far) / TALL)
+  const him: V3 = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + 2, s.ride.at[2]], to = dot(sub(him, shot.at), ahead)
+  const near = ease((to - far - 0.4) / 2)
+  if (!near) return { tip: at, look }
+  // All across the picture, a metre before the eye.
+  const right = unit(cross(ahead, shot.up)), across = (p: V3): number => dot(sub(p, shot.at), right) / Math.max(0.5, dot(sub(p, shot.at), ahead))
+  const f = arrowFrame(at, shot.at, look), all = SHAPE.map(([x, y]) => across(add(add(at, f.z, -x * look.size!), f.y, y * look.size!)))
+  const [a, b, h, r] = [Math.min(...all), Math.max(...all), across(him), ROOM / to]
+  if (a > h + r || b < h - r) return { tip: at, look }
+  const [left, over] = [h - r - b, h + r - a]
+  return { tip: add(at, right, (-left < over ? left : over) * far * near), look }
+}
+/** Its outline in the picture, in CSS pixels, and how far away it is: null if there is none. For look.check.ts. */
+export function outline(me: Cursor, s: State, shot: Shot): { points: [number, number][]; far: number } | null {
+  if (me.here < 1 || me.glass || me.hand || me.play?.kind === 'scroll' || (me.chase?.folder?.shut && !me.chase.folder.open)) return null
+  const { tip, look } = seen(me, s, shot), f = arrowFrame(tip, shot.at, look), k = look.size ?? 1
+  const points = SHAPE.map(([x, y]) => shot.see(add(add(tip, f.z, -x * k), f.y, y * k)))
+  return points.some((p) => !p) ? null : { points: points.map((p) => [p!.x, p!.y]), far: shot.see(tip)!.far }
 }
 const dim: RGB = hex(0x23222e)
 /** It lies on the air, and its shadow on whatever is under it: the farther down, the paler one sees it by itself. */

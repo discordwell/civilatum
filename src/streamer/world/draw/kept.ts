@@ -5,8 +5,9 @@ import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
  * a grey flag on a grey mountain, twice, and under a grey `not yet` (2026-12-29).
  */
 export const KEPT = 50
-/** Added to it: it is drawn also where the arrow has cut a hole into the world, for it falls through it (draw/cuts.ts). */
-const UNCUT = 100
+/** Added to it: it is drawn also where the arrow has cut a hole into the world, for it falls through it (draw/cuts.ts). On what is the arrow's own already, which is never cut, it
+ * means that this is a sign and not a thing: the line round a box, the scroll bar at the edge of the picture. It throws no shadow. */
+export const UNCUT = 100
 export function uncut(s: Sink, draw: () => unknown): void {
   const from = s.n
   draw()

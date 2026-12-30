@@ -5,6 +5,7 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
+import { cursorOf } from '../cursor'
 import { liftsOf, type LiftMe } from '../lift'
 import { HOURS } from './hour'
 import { inUse, sentence } from './words'
@@ -97,4 +98,26 @@ test('the cord of the lamp makes it night by day, and the switch on the cloud ma
   run(bigCheese, s, 30)
   expect(s.night).toBe(0)
   expect(bigCheese.look!(s.game as Rules, s, w)!.hour!.night).toBe(0)
+})
+
+// Both arrows ask whether he is free, each from a folder of its own, and each was right: in the tick in which the window opened the other one began to click, and for five seconds two of them stood
+// side by side (2026-12-30). Whoever has two hats and rides straight out has both of them due at the same time.
+test('there is one arrow: while it is at its window it does nothing down here, from the very tick in which that opens', () => {
+  const s = onTheRing(bigCheese), ride: Input = { drive: 1 }
+  s.found = ['boxHat', 'party']
+  run(bigCheese, s, 60, ride)
+  const at = (one: State): number => {
+    for (let i = 0; i < 1500 && !storyOf(one)?.show; i++) run(bigCheese, one, 1, ride)
+    return storyOf(one)!.show!.since - 1
+  }
+  const copy = (): State => JSON.parse(JSON.stringify(s)) as State
+  // It looks only every twelve ticks whether this is the moment.
+  while (at(copy()) % 12) s.tick++
+  const opens = at(copy()), cursor = cursorOf(s)!
+  cursor.next = opens
+  for (let i = 0; i < 400; i++) {
+    run(bigCheese, s, 1, ride)
+    expect(!!storyOf(s)!.show && !!cursorOf(s)!.here, `two arrows at ${s.tick}, the window opened at ${opens}`).toBe(false)
+  }
+  expect(storyOf(s)).toMatchObject({ n: 1 })
 })
