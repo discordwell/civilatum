@@ -58,13 +58,14 @@ export function backs(me: LiftMe): readonly Body[] {
     ...[-2.15, 1.75].map((x): Body => ({ shape: 'box', f: on(x, OX.loaf + 0.35), half: [0.14, 0.6, 1.12], floor: 'cloth', gives: true }))]
 }
 
+const HERD = {}
 /** How he is drawn once he is there; in the origin, looking along +x. */
-export function loaf(sink: Sink, f: Frame, p: LiftPose, i: number, plain: boolean): void {
-  const { sink: deep = 0 } = (p.own ?? {}) as Partial<Own>, breath = 0.5 + 0.5 * Math.sin(p.now * (p.asleep ? 1.1 : 1.7) + i * 0.4), more = { coat: i, scarf: i === 0 }
-  if (p.v > 0.05) return ox(sink, f, { ...more, daisy: true, step: p.now * 8, stride: 1, lids: 0.35, nod: -0.05 }, plain)
+export function loaf(sink: Sink, f: Frame, p: LiftPose, i: number): void {
+  const { sink: deep = 0 } = (p.own ?? {}) as Partial<Own>, breath = 0.5 + 0.5 * Math.sin(p.now * (p.asleep ? 1.1 : 1.7) + i * 0.4), more = { coat: i, scarf: i === 0, live: { now: p.now, seed: i, him: p.him ?? null, me: p.me ?? HERD } }
+  if (p.v > 0.05) return ox(sink, f, { ...more, daisy: true, step: p.now * 8, stride: 1, lids: 0.35, nod: -0.05 })
   const up = (p.now + i * 3.1) % 11 < 3 || deep > 0.05 ? 1 : 0
   ox(sink, f, { ...more, daisy: !p.asleep, sit: 1, fat: 1 + breath * (p.asleep ? 0.1 : 0.035) - deep * 0.25, lids: p.asleep ? 1 : deep > 0.05 ? 0.1 : 0.5, nod: p.asleep ? -0.42 : up ? 0.12 : -0.08, look: up && !p.asleep ? Math.sin(i * 5) * 0.7 : 0,
-    chew: p.asleep ? 0 : 0.5 - 0.5 * Math.cos(p.now * 4 + i), ears: p.asleep ? -1 : 0, tail: Math.sin(p.now * 1.3 + i) * 0.4 }, plain)
+    chew: p.asleep ? 0 : 0.5 - 0.5 * Math.cos(p.now * 4 + i), ears: p.asleep ? -1 : 0, tail: Math.sin(p.now * 1.3 + i) * 0.4 })
 }
 
 /** From the slope with the daisies onto the first of them: the board they know from the trough. */

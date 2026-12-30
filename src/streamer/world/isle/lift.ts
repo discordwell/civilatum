@@ -1,4 +1,4 @@
-import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
@@ -412,6 +412,11 @@ export function wishAt(w: World, s: State, shot: Shot): { at: V3; r: number } | 
   return null
 }
 
+/** A point as somebody sees it who stands in that frame and is drawn `size` times as large. */
+const inFrame = ({ o, x, y, z }: Frame, p: V3, size: number): V3 => {
+  const d = add(p, o, -1), along = (v: V3): number => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / size
+  return [along(x), along(y), along(z)]
+}
 function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): void {
   const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
   if (far > 260 || at[1] < -900) return
@@ -437,12 +442,20 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
+  // How he came down is still in him for a moment: he rolls up out of that and does not jump out of it.
+  const rolls = me.does === 'sits' ? 1 - smooth(t / 0.26) : 0
+  if (rolls) {
+    const q = toFrame(me.q, at), was = (v: V3): V3 => add(add(mul(q.x, v[0]), q.y, v[1]), q.z, v[2]), y = unit(add(mul(f.y, 1 - rolls), was(base.y), rolls + 1e-3)), ahead = add(mul(f.x, 1 - rolls), was(base.x), rolls)
+    const x = unit(add(ahead, y, -dot(ahead, y))), z = cross(x, y)
+    f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
+  }
   const asleep = me.does === 'waits' || me.does === 'there' ? sleeps(s, near) : 0
   const pose: LiftPose = {
     does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees && !asleep ? 1 : 0, asleep,
     point: me.does === 'rides' && me.wrong < 0.5 ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
-    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own,
+    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me,
+    him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
   }
   part.clear()
   l.draw(part, pose)

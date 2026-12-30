@@ -1,5 +1,8 @@
 import { box, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, oak, white } from '../../../roll/props/kit'
+import { duckling } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { sized } from '../../cast/paint'
 import { HIS } from '../../places/rally/race'
 import { LAP, highAt, trackAt, trackNear } from '../../places/rally/line'
 import { GRID } from '../../places/rally/marks'
@@ -7,7 +10,6 @@ import { racersOf } from '../../places/rally/racers'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Site, type State } from '../../types'
-import { posed } from '../pocket/flock'
 import { homeOf } from './out'
 import { clamp, wrap } from './sums'
 import { ducklings } from './who'
@@ -74,7 +76,7 @@ export function young(site: Site): void {
         if (far > 150) return
         const hop = glad ? Math.abs(Math.sin(s.tick * 0.17 + i)) * 0.55 : 0
         const f = turned([d.at[0], d.at[1] + hop, d.at[2]], d.yaw), k = 1.2
-        posed(sink, 'flock', { step: hop ? s.tick / 16 : d.step, flies: hop > 0.2, calls: glad || Math.sin(s.tick / 9 + i * 1.7) > 0.8, look: 0, far: far > 34 ? 1 : 0 }, f, k)
+        duckling(sink, sized(f, k), { step: hop ? s.tick / 16 : d.step, jump: hop > 0.2 ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(glad || Math.sin(s.tick / 9 + i * 1.7) > 0.8), live: lives(s, d, i) })
       })
       // Until he has it they hold it up.
       if (!me.worn && Math.hypot(card.at[0] - shot.at[0], card.at[2] - shot.at[2]) < 120) {

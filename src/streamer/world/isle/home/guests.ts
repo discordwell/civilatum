@@ -2,6 +2,7 @@ import { add, atIn, hex, Sink, stamp, turned, within, WORLD, type Frame, type RG
 import { at, ink, lathe, line, oak, puff, red, sides, wheat } from '../../../roll/props/kit'
 import { duck, dummy, mother } from '../../cast'
 import { crook, JOINT, trunk } from '../../places/coast/bird'
+import { sized } from '../../cast/paint'
 import { cube } from '../../places/plate/green'
 import { bake, clamp, wrap } from './sums'
 import { ox } from '../../places/trail/oxen'
@@ -122,11 +123,10 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
     stamp(s, bake('home trunk', trunk), g, k)
     stamp(s, bake('home crook', (b) => crook(b)), at(g, [JOINT[0] * k, JOINT[1] * k, JOINT[2] * k], look), k)
   },
-  one(s, f, { look, up, joy, now, talks, plain }) {
+  one(s, f, { look, up, joy, now, talks, me }) {
     // He protests: that takes both wings.
     const flap = talks * Math.max(0, Math.sin(now * 9)) * 0.45 + joy * 0.3, quack = Math.max(talks * Math.max(0, Math.sin(now * 13)), joy * Math.max(0, Math.sin(now * 17)))
-    const [a, b, c, d] = [step(look, 0.12), step(up - joy * 0.2, 0.15), step(flap, 0.12), step(quack, 0.34)]
-    stamp(s, bake(`home one ${a} ${b} ${c} ${d} ${plain}`, (k) => { duck(k, WORLD, { style: 5, look: a * 0.12, nod: b * 0.15, flap: c * 0.12, quack: d * 0.34, far: +plain }) }), at(f, [0, HIGH.one, 0]), 0.78)
+    duck(s, sized(at(f, [0, HIGH.one, 0]), 0.78), { style: 5, look, nod: up - joy * 0.2, flap, quack, live: { now, seed: 9, him: null, me } })
   },
   grandma(s, f, { look, up, joy, now, talks, takes }) {
     const w = Math.sin(now * 7), sips = !talks && !joy && !takes && now % 9 > 7 ? Math.sin(((now % 9) - 7) * 1.571) : 0
@@ -138,24 +138,25 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
     const k = GRANNY
     grannySits(s, { o: g.o, x: scaled(g.x, k), y: scaled(g.y, k), z: scaled(g.z, k) }, { look, nod: up, hands, joy, now })
   },
-  ducks(s, f, { look, joy, now, talks, plain, me }) {
-    const quack = Math.max(talks * Math.max(0, Math.sin(now * 11)), joy * 0.8), [a, b] = [step(look, 0.12), step(quack, 0.4)]
-    stamp(s, bake(`home mother ${a} ${b} ${plain}`, (k) => { mother(k, WORLD, { look: a * 0.12, call: b * 0.4, far: +plain }) }), at(f, [0, HIGH.mother - 0.42, 0]), 0.86)
+  ducks(s, f, { look, joy, now, talks, me }) {
+    mother(s, sized(at(f, [0, HIGH.mother - 0.42, 0]), 0.86), { look, call: Math.max(talks * Math.max(0, Math.sin(now * 11)), joy * 0.8), live: { now, seed: 8, him: null, me } })
     // As far as they are home yet: five heads over the edge of the table, and none of them still.
     ducklings(me).forEach((_, i) => {
       const [x, y, z] = perch(i), t = now * (1.1 + i * 0.13) + i * 1.7
       const hop = joy ? Math.abs(Math.sin(now * 9 + i)) * 0.2 * joy : Math.max(0, Math.sin(t * 1.3) - 0.93) * 2.4
       const g = turned(at(f, [z - SEATS.ducks.z, y + hop, -(x - SEATS.ducks.x)]).o, SEATS.ducks.yaw + look * 0.9 + 0.35 * Math.sin(t * 0.9))
       const open = joy > 0.3 || Math.sin(t * 2.1) > 0.8 ? 1 : 0
-      stamp(s, bake(`home chick ${i} ${open}`, (k) => chick(k, { ...STILL, wave: open, now: 0.17 + i, nth: i })), g, 1.12)
+      little.clear()
+      chick(little, { ...STILL, wave: open, now: now + i * 3, nth: i, seed: i, me })
+      stamp(s, little, g, 1.12)
     })
   },
-  ox(s, f, { look, up, joy, now, takes, plain, me }) {
+  ox(s, f, { look, up, joy, now, takes, me }) {
     // On a bale of straw, as a loaf, with his chin on the table.
     const n = headOx(me), eats = now % 13 > 10.4 ? 1 : 0
     stamp(s, bake('home bale', bale), f)
     ox(s, at(f, [0, 0.5, 0]), { coat: n, daisy: n === 0, scarf: n === 0, sit: 1, look: look * 0.8, nod: 0.06 + up * 0.4 + joy * 0.3 - eats * 0.24, chew: joy ? 0.5 + 0.5 * Math.sin(now * 18) : 0.5 - 0.5 * Math.cos(now * 4), lids: joy ? 0.75 : takes ? 0.2 : 0.42,
-      ears: joy * 0.8, tail: Math.sin(now * 1.7) * 0.5, fat: 1 + joy * 0.05 * Math.abs(Math.sin(now * 9)) }, plain)
+      ears: joy * 0.8, tail: Math.sin(now * 1.7) * 0.5, fat: 1 + joy * 0.05 * Math.abs(Math.sin(now * 9)), live: { now, seed: 7, him: null, me } })
   },
   green(s, f, { joy, now, talks }) {
     const k = 0.62, flat = 0.03 * Math.sin(now * 2.2) + joy * 0.16 * Math.sin(now * 18) + talks * 0.05, g = at(f, [0, HIGH.green + joy * 0.24 * Math.abs(Math.sin(now * 9)), 0], 0.06 * Math.sin(now * 0.7), 0, 0.03 * Math.sin(now * 1.3))
@@ -176,6 +177,7 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
     }
   },
 }
+const little = new Sink()
 const scaled = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k]
 const STILL = { does: 'waits', t: 0, now: 0, wave: 0, point: null, wrong: 0, danger: 0, v: 0, lean: 0, high: 0, squash: 0, nth: 0, falls: 0, far: 9 } as const
 
