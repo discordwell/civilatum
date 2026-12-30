@@ -1,6 +1,7 @@
-// The sky, for the direction one looks in: big drawn clouds, a sun one feels, and in each style another heaven.
+// The sky, for the direction one looks in: clouds of cotton, a sun one feels, and in each style another heaven.
+import { FILM } from './sunshine'
 import { AIR } from './light'
-import { BLOTS, HATCH, TILES } from './marks'
+import { BLOTS, NAP, HATCH, TILES } from './marks'
 import { STUFF } from '../types'
 
 /** Behind everything that has been drawn. */
@@ -35,15 +36,38 @@ vec4 ring(vec2 p, float many, float seed, float base, float rise, float size, fl
     for(int i=0;i<6;i++){
       float u=float(i)/5.-.5, r=(.24+.3*hash(id*11.+float(i)*1.7))*(1.12-1.15*abs(u));
       vec2 o=vec2(u*2.15+(hash(id+float(i)*3.3)-.5)*.16,r*.62);
-      d=min(d,length(q-o)-r);
+      float edge=length(q-o)-r;
+#if AS_CARD || AS_OLD
+      d=min(d,edge);
+#else
+      float k=max(.0,.115-abs(edge-d));
+      d=min(d,edge)-k*k*2.17;
+#endif
       b=min(b,length(q-o-sunward*r*.3)-r*.8);
     }
     // They stand on their own air.
     float under=-q.y-.012*sin(q.x*13.+id);
+#if AS_OLD || AS_CARD
     d=max(d,under);
+#else
+    d=max(d,under*.62-.105);
+#endif
     if(d*s<best.x) best=vec4(d*s,b*s,id,mid);
   }
   return best;
+}
+vec3 cotton(vec3 c, vec4 shape, vec3 dark, vec3 light, vec2 p, float scale){
+  vec3 fleck=texture(marks,vec3(p*4.2,${NAP}.)).rgb-.5;
+  vec3 nap=texture(marks,vec3(p*2.7,${BLOTS}.)).rgb-.5;
+  vec3 wool=texture(marks,vec3(p*8.6,${BLOTS}.)).rgb-.5;
+  float d=shape.x/scale+.021*nap.g+.009*wool.b+.008*fleck.b;
+  float shade_=smoothstep(-.064,.035,(shape.x-shape.y)/scale+.047*nap.r+.015*wool.g);
+  float fill=smoothstep(-.01,.11,-d);
+  float cloud=1.-smoothstep(-.018,.014,d);
+  vec3 high=light*(1.+.25*shade_+.09*fill);
+  vec3 body=mix(dark*.87,high,.14+.78*shade_+.08*fill);
+  body*=1.+.061*nap.g+.052*wool.b+.066*fleck.b;
+  return mix(c,body,cloud);
 }
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
@@ -107,7 +131,10 @@ vec3 heaven(vec3 d, float px){
   c=mix(c,vec3(1.,.86,.5),facing*facing*facing*facing*.55*(1.-h));
   float disc=.15;
 #else
-  vec3 c=mix(low,top,smoothstep(-.03,.62,d.y));
+  float dusk=1.-smoothstep(.6,.9,low.b);
+  vec3 horizon=mix(low,vec3(1.,.57,.39),dusk*(1.-night)*.55);
+  vec3 c=mix(horizon,top,smoothstep(-.055,.43,d.y));
+  c*=1.-night*.22;
   c=mix(c,low*1.03,.5*exp(-max(d.y,0.)*16.));
   c=mix(c,mix(low,glow,.55),facing*facing*facing*.32);
   float disc=.052;
@@ -115,10 +142,10 @@ vec3 heaven(vec3 d, float px){
 #if AS_OLD
   disc=.085;
 #endif
-  // The sun, and the air round it in two rings.
+  // The sun, and the air round it.
   float soft=px*1.5;
 #if !AS_OLD
-  c=mix(c,glow,(1.-smoothstep(disc*3.4-soft,disc*3.4+soft,near_))*.12+(1.-smoothstep(disc*1.9-soft,disc*1.9+soft,near_))*.2);
+  c+=glow*exp(-near_*5.2)*(.73-.5*night);
 #endif
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #if AS_SUNSET
@@ -128,7 +155,7 @@ vec3 heaven(vec3 d, float px){
   ball*=1.-gap*step(-.15,s);
   c=mix(c,mix(vec3(1.,.42,.36),vec3(1.,.93,.55),clamp(.5-s*.5,0.,1.)),ball);
 #else
-  c=mix(c,mix(vec3(1.,.985,.86),vec3(.93,.95,1.),night),ball);
+  c=mix(c,mix(vec3(2.,1.87,1.44),vec3(.93,.95,1.),night),ball);
   // At night it is the moon, and has its dents.
   vec2 on=(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)))/disc;
   float dent=max(1.-smoothstep(.2,.24,length(on-vec2(.3,.25))),max(1.-smoothstep(.13,.17,length(on+vec2(.35,.1))),1.-smoothstep(.1,.14,length(on-vec2(-.05,-.45)))));
@@ -155,17 +182,15 @@ vec3 heaven(vec3 d, float px){
   c=mix(c,bright,step(a.x,0.));
   c=mix(c,mix(dim,bright,step(b.y,0.)),step(b.x,0.));
 #else
-  vec3 back=mix(c,mix(dim,bright,smoothstep(px,-px,a.y)),.62);
-  c=mix(c,back,1.-smoothstep(-px,px,a.x));
-  vec3 big=mix(dim,bright,smoothstep(px*2.,-px*2.,b.y));
-  c=mix(c,big,(1.-smoothstep(-px,px,b.x))*.97);
-#if AS_TOY
-  c=mix(c,top*.55,(1.-smoothstep(px*.6,px*1.6,abs(b.x)))*.35);
-#else
-  c=mix(c,mix(top,shade,.4),(1.-smoothstep(px*.5,px*1.5,abs(b.x)))*.3);
-#endif
+  c=mix(c,cotton(c,a,dim,bright,p+vec2(drift*.5,0.),.52),.71);
+  c=cotton(c,b,dim,bright,p+vec2(drift,0.),1.);
 #endif
   return c;
 #endif
 }
-void main(){ color=vec4(heaven(normalize(rays*vec3(uv*2.-1.,1.)),sizes.z),.5); }`
+${FILM}
+void main(){
+  vec3 d=unit(rays*vec3(uv*2.-1.,1.));
+  vec3 c=heaven(d,sizes.z);
+  color=expose(linear(c)*(1.63-.48*discNight.w),0.);
+}`

@@ -1,134 +1,215 @@
-// The last passes: a pen line round everything, rain before everything, and on top of it he, cut out with a paper edge
-// like a sticker.
+// The light left in corners, and the print. Only the home computer uses a pen.
+import { NEAR } from './eye'
 import { AIR } from './light'
-import { BLOTS } from './marks'
+import { FILM } from './sunshine'
 
-/**
- * Where a face is flat, one over its distance is a straight line across the picture, at whatever slant one sees it. So the
- * pen goes where that line jumps or bends, and never over a meadow that is only far away.
- */
-export const INK = `
+const CAMERA = `
 ${AIR}
+${FILM}
 in vec2 uv;
-uniform sampler2D layer;
-uniform highp sampler2D depth;
-uniform vec2 size;
-uniform vec3 pen;     // how thick, the near plane, how black
-uniform mat3 rays;    // to the right edge, to the upper edge, ahead
-uniform sampler2DArray marks;
 out vec4 color;
-float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
+uniform vec2 size;
+uniform mat3 rays;
+uniform highp sampler2D depth;
+uniform highp sampler2D layer;
+const float nearPlane=${NEAR};
 float near_(vec2 q){ return 1.-texture(depth,q).r; }
+float metres(vec2 q){ return nearPlane/max(near_(q),.00001); }
+vec3 ray(vec2 q){ return rays*vec3(q*2.-1.,1.); }
+`
+
+export const CORNERS = `
+${CAMERA}
+// Use the nearer slope at a step. Opposite samples on a long flat face should cancel.
+vec3 tangent(vec2 step_, vec3 p, vec2 at){
+  vec3 a=ray(at+step_)*metres(at+step_)-p, b=p-ray(at-step_)*metres(at-step_);
+  return dot(a,a)<dot(b,b)?a:b;
+}
+void main(){
+  vec2 at=(floor(uv*size)+.5)/size;
+  float z=metres(at);
+  float d=z/(16.+z)*255.;
+  color=vec4(0.,floor(d)/255.,fract(d),0.);
+  if(z>55.) return;
+  vec3 p=ray(at)*z;
+  vec3 n=unit(cross(tangent(vec2(1.,0.)/size,p,at),tangent(vec2(0.,1.)/size,p,at)));
+  if(dot(n,p)>0.) n=-n;
+  float a=noise(gl_FragCoord.xy)*6.283185;
+  vec2 v=vec2(cos(a),sin(a));
+  float occ=0., count=lens.x<.5?16.:9.;
+  float px=sizes.z*z;
+  float radius=clamp(px*78.,.28,1.25);
+  for(int i=0;i<16;i++){
+    if(float(i)>=count) break;
+    float t=(float(i)+.5)/count;
+    vec2 u=at+round(v*(1.6+t*t*radius/max(px,1e-5)))/size;
+    vec3 delta=ray(u)*metres(u)-p;
+    float dist=length(delta);
+    float angle=(dot(n,delta)-.002)/max(dist,.001);
+    occ+=max(0.,angle-.065)*(1.-smoothstep(radius*.35,radius*1.55,dist));
+    v=mat2(-.73737,.67549,-.67549,-.73737)*v;
+  }
+  color.r=min(.85,occ*3.25/count)*(1.-smoothstep(24.,55.,z));
+}`
+
+const FOCUS = `
+uniform float focus;
+float blur(float z){
+  float w=abs(1.-focus/max(z,.01));
+  float f=smoothstep(.13,1.03,w);
+  float portrait=1.-smoothstep(4.,8.5,focus);
+  return f*(.0028+.0085*portrait)*size.y;
+}`
+
+// Gather on a disc. Keep him out of the average, including where the filter straddles his silhouette.
+export const BOKEH = `
+${CAMERA}
+${FOCUS}
+void main(){
+  float z=metres(uv);
+  float radius=blur(z);
+  color=vec4(0.);
+  if(radius<.42) return;
+  vec3 sum=vec3(0.);
+  float count=0.;
+  float a=noise(gl_FragCoord.xy)*6.283185;
+  vec2 v=vec2(cos(a),sin(a));
+  float many=lens.x<.5?18.:9.;
+  for(int i=0;i<18;i++){
+    if(float(i)>=many) break;
+    float t=(float(i)+.5)/many;
+    vec2 p=uv+v*sqrt(max(t,0.))*radius/size;
+    vec4 s=texture(layer,p);
+    float weight=1.-smoothstep(.0,.09,s.a);
+    sum+=linear(s.rgb)*weight;
+    count+=weight;
+    v=mat2(-.73737,.67549,-.67549,-.73737)*v;
+  }
+  color=vec4(sqrt(max(sum/max(count,.01),vec3(0.))),smoothstep(.08,.51,count/many));
+}`
+
+// The air between the eye and what it sees. March only the first few metres, in the fine shadow.
+export const SCATTER = `
+${CAMERA}
+uniform highp sampler2DShadow nearShade;
+uniform bool shafts;
+void main(){
+  vec2 px=1.1/size;
+  vec3 bright=vec3(0.);
+  for(int i=0;i<4;i++){
+    vec4 s=texture(layer,uv+px*vec2((i&1)*2-1,(i&2)-1));
+    vec3 rgb=linear(s.rgb*2.5);
+    float power=max(rgb.r,max(rgb.g,rgb.b));
+    bright+=rgb*(smoothstep(1.75,3.5,power)+step(.92,s.a)*1.8);
+  }
+  float light=0.;
+  if(shafts){
+    float reach=min(metres(uv),24.);
+    vec3 start=(sunNear*vec4(eye,1.)).xyz*.5+.5;
+    vec3 step_=mat3(sunNear)*ray(uv)*(.5*reach/12.);
+    float jitter=noise(gl_FragCoord.xy);
+    for(int i=0;i<12;i++){
+      vec3 p=start+step_*(float(i)+jitter);
+      float edge=max(abs(p.x-.5),abs(p.y-.5));
+      light+=texture(nearShade,p)*(1.-smoothstep(.43,.5,edge));
+    }
+    light*=reach/(24.*12.);
+  }
+  color=vec4(clamp(bright*.05,0.,1.),clamp(light,0.,1.));
+}`
+
+export const PRINT = `
+${CAMERA}
+uniform highp sampler2D corners;
+${FOCUS}
+uniform bool ao,dof,glare,shafts;
+uniform highp sampler2D soft, scatter;
+
+float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
+float darkAt(float z){
+  vec2 points=vec2(textureSize(corners,0));
+  vec2 f=uv*points-.5, at=floor(f);
+  float dark=0., weights=.12;
+  for(int i=0;i<4;i++){
+    vec2 q=at+vec2(i&1,i>>1);
+    vec3 s=texture(corners,(q+.5)/points).rgb;
+    float d=s.g+s.b/255.;
+    float gap=abs(d*16./max(.001,1.-d)-z);
+    vec2 w=1.-.55*abs(f-q);
+    float weight=w.x*w.y/(1.+gap*gap*1200./max(1.,z*.35));
+    dark+=weight*s.r;
+    weights+=weight;
+  }
+  return dark/weights;
+}
+// One shoulder for all three channels. Keep a saturated red red, then let highlights turn white.
+vec3 film(vec3 c){
+  c=clamp(c,0.,12.);
+  float x=max(c.r,max(c.g,c.b));
+  float scale=(2.02*x+.105)/(x*(1.94*x+.74)+.23);
+  c=mix(c,vec3(x),.86*smoothstep(2.85,6.5,x))*scale;
+  vec3 result=sqrt(max(c,vec3(0.)));
+  return mix(vec3(dot(result,vec3(.27,.59,.14))),result,1.055);
+}
 void main(){
   vec4 base=texture(layer,uv);
-  float here=near_(uv);
-  vec3 c=base.rgb;
+  bool him=base.a>.15&&base.a<.5;
+  vec3 light=linear(base.rgb*2.5);
+  vec3 c;
+  if(base.a>.5) c=base.rgb*2.5;
+  else {
+    float z=metres(uv);
+    float occluded=ao&&z<55.?darkAt(z):0.;
+    if(dof&&!him){
+      float radius=blur(z);
+      if(radius>.42){
+        vec4 b=texture(soft,uv);
+        float mix_=smoothstep(.4,2.45,radius)*smoothstep(.38,.91,b.a);
+        light=mix(light,linear(2.5*b.rgb),mix_*.93);
+      }
+    }
+    if(glare||shafts){
+      vec4 s=textureLod(scatter,uv,1.25)*.61+textureLod(scatter,uv,2.8)*.39;
+      if(glare) light+=s.rgb*.75;
+      if(shafts&&!him){
+        float sun=max(0.,dot(unit(ray(uv)),key));
+        light+=s.a*linear(glow)*vec3(.038,.031,.016)*(.22+4.*sun*sun*sun)*(1.-discNight.w);
+      }
+    }
+    light*=1.-occluded*vec3(.91,.89,.83);
+    // Take a little of this place's light into the print, even in the mid tones.
+    vec3 grade=mix(vec3(1.),low/max(dot(low,vec3(.3,.6,.1)),.3),.14);
+    c=film(light*grade);
+  }
 #if AS_OLD
+  float here=near_(uv);
   // One black pixel round what stands near by.
   float dark=0.;
   for(int i=0;i<4;i++){
     vec2 r=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)/size;
     float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
     if(top_<=0.) continue;
-    dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,pen.y/top_)));
+    float line=(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_;
+    dark=max(dark,smoothstep(.05,.11,line)*(1.-smoothstep(22.,55.,nearPlane/top_)));
   }
   c=mix(c,vec3(.09,.07,.12),dark);
 #else
-  vec2 px=pen.x/size;
-  float mark=0., most=here;
-  vec2 whose=uv;
-  // The land has no pen line where it only bends, but one where a rise hides what lies behind it.
-  float land=max(1.-smoothstep(.0,.03,abs(base.a-.4)),1.-smoothstep(0.,.02,abs(base.a-.25)));
-  vec2 least=mix(vec2(.012,.05),vec2(.07,.24),land);
-  // Four pairs across at the full width; two more close by, so that far lines stay thin.
-  for(int i=0;i<6;i++){
-    float a=i<4?float(i)*.785398+.3927:float(i)*1.5708;
-    vec2 r=vec2(cos(a),sin(a))*px*(i<4?1.:.5);
-    float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
-    if(top_<=0.) continue;
-    float bend=(p+q-2.*here)/top_;
-    float slant=min(abs(p-here),abs(q-here))/top_;
-    float m=smoothstep(least.x,least.y,bend-slant*1.4);
-    // A joint so narrow that only some of its pixels are seen would be a row of dots.
-    m*=1.-smoothstep(.002,.008,min(p,q)/top_-here/top_);
-    float metres=pen.y/top_;
-    // Near things have the whole width, far ones only what the small ring sees.
-    float reach=i<4?1.-smoothstep(16.,60.,metres):1.;
-    mark+=m*reach*(i<4?.62:.8);
-    if(top_>most){ most=top_; whose=p>q?uv+r:uv-r; }
-  }
-  // What is only half there, so that one sees him behind it, has no line.
-  if(mark>0.) mark*=smoothstep(.03,.12,texture(layer,whose).a);
-  if(mark>0.){
-    float metres=pen.y/max(most,1e-6);
-    float strength=mix(1.,.0,smoothstep(20.,shadeTo.w*.62,metres))*min(base.a*2.,1.);
-    vec3 at=eye+rays*vec3(uv*2.-1.,1.)*metres;
-    float hand=.72+.56*texture(marks,vec3((at.xz+at.y)/3.1,${BLOTS}.)).b;
-    vec3 black=mix(c*vec3(.3,.2,.3)+vec3(.055,.025,.06),mix(top,shade,.5)*.6,smoothstep(18.,150.,metres));
-    c=mix(c,black,min(mark,1.)*strength*min(hand,1.)*pen.z);
-  }
-#endif
-#if !AS_OLD
   // Rain, in three depths. Less than nothing: it falls upwards.
-  if(lowRain.w!=0.){
+  if(base.a<.5&&lowRain.w!=0.){
   vec2 s=vec2(uv.x*size.x/size.y,uv.y);
   float wet=0.;
   for(int i=0;i<3;i++){
     float f=float(i), k=9.+f*8.;
-    vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*sign(lowRain.w)*(3.4+f*.8)*keyWind.w+f*.37);
+    vec2 q=vec2((s.x+s.y*.19)*k*2.2,s.y*k*.42+time*sign(lowRain.w)*(3.4+f*.8)*keyWind.w+f*.37);
     float col=floor(q.x);
     q.y+=hash(col+f*57.);
     float h=hash(col*1.7+floor(q.y)*3.1+f*11.);
     vec2 e=fract(q)-.5;
-    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,abs(lowRain.w))*(.3-.07*f);
+    wet+=(1.-smoothstep(.03,.1,abs(e.x+(h-.5)*.7)))*(1.-smoothstep(.1,.5,abs(e.y)))
+      *step(h,abs(lowRain.w))*(.235-.055*f);
   }
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
   }
 #endif
-  float grain=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;
-  // How much of him is here is written over this, for the sixteen colours (old.ts).
-  color=vec4(c+grain,0.);
-}`
-
-/** He, over the finished picture. What stands less than \`through\` metres before him does not hide him; behind more he is a shape on tracing paper. */
-export const STICKER = `
-in vec2 uv;
-uniform sampler2D him;
-uniform highp sampler2D hisDepth, depth;
-uniform vec4 rect;      // where his picture lies in the whole one, in pixels
-uniform vec2 room;      // how big the picture is that he was drawn in
-uniform vec2 size;
-uniform vec4 pen;       // how thick, the near plane, how far one sees him through things, how wide the paper is
-out vec4 color;
-float near_(vec2 q){ return 1.-texture(hisDepth,q).r; }
-void main(){
-  vec2 p=uv*rect.zw/room;
-  vec4 me=texture(him,p);
-  float here=near_(p), most=here, outline=0., paper=0., lines=0.;
-  vec2 px=pen.x/room;
-  for(int i=0;i<12;i++){
-    float a=float(i)*.5235988;
-    vec2 r=vec2(cos(a),sin(a))*px;
-    outline=max(outline,texture(him,p+r*1.65).a);
-    vec2 far=p+r*pen.w;
-    paper=max(paper,texture(him,far).a);
-    most=max(most,near_(far));
-    float q=near_(p+r);
-    most=max(most,q);
-    if(here>0.) lines=max(lines,smoothstep(.13,.36,(q-here)*pen.y/max(here*q,1e-9)));
-  }
-  if(paper<=0.&&outline<=0.) discard;
-  vec3 c=vec3(1.,.978,.87);
-  float a=smoothstep(0.,.55,paper);
-  c=mix(c,vec3(.16,.08,.13),smoothstep(0.,.6,outline));
-  a=max(a,smoothstep(0.,.6,outline));
-  c=c*(1.-me.a)+me.rgb*mix(vec3(1.),vec3(.34,.16,.2),lines*.86);
-  a=max(a,me.a);
-  float world=1.-texture(depth,(rect.xy+uv*rect.zw)/size).r;
-  float his=pen.y/max(most,1e-6), its=pen.y/max(world,1e-6);
-  float hidden=smoothstep(pen.z,pen.z+.35,his-its);
-  // Behind something he is a drawing on tracing paper: his edge whole, the rest thin.
-  float inside=smoothstep(.2,.8,me.a);
-  a*=1.-hidden*mix(.18,.6,inside);
-  color=vec4(c*a,a);
+  color=vec4(c,him?1.:0.);
 }`

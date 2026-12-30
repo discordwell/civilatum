@@ -23,7 +23,8 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
-  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
+  const stale = !old || k.pace.still || Math.hypot(...sub(old.middle, middle)) > AGAIN
+    || dot(old.sun, sky.sun) < 0.99999
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {
@@ -39,7 +40,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
     draw(standing: Standing, was: (what: string) => void) {
       gl.enable(gl.DEPTH_TEST)
       gl.enable(gl.POLYGON_OFFSET_FILL)
-      gl.polygonOffset(1.2, 2)
+      gl.polygonOffset(0.85, 2)
       if (stale) {
         k.wide.begin(WIDE.texels, WIDE.texels)
         gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -54,7 +55,8 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       }
       if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
       else k.shadowed!.empty = !some
-      k.sharp.begin(SHARP.texels, SHARP.texels)
+      const dots = k.pace.level() === 2 ? 1024 : SHARP.texels
+      k.sharp.begin(dots, dots)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       standing('sharp shadow', sharp, 1, true)
       moving(sharp, Infinity)

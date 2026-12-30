@@ -35,6 +35,8 @@ const NIGHT = { top: hex(0x101a4a), low: hex(0x3f5fae), glow: [0.52, 0.62, 0.95]
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
 export function weather(w: World, at: V3, look: Look, night = 0): Weather {
   const out: Mutable = { ...w.map.weather }
+  // Raking light across the ring road. A place with its own sun still takes over.
+  if (w.map.id === 'island') out.sun = [-0.56, 0.64, -0.49]
   for (const { light, x, z, rx, rz } of w.map.places) {
     if (!light) continue
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
@@ -52,6 +54,8 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
+  // Let the late afternoon shadows stretch over the road.
+  if (!look.style || look.style === 'trash') out.sun = [out.sun[0], out.sun[1] * 0.63, out.sun[2]]
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out
@@ -76,6 +80,8 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
+  vec4 lens;       // quality, penumbra, bounced light, detail
+  vec4 motion;     // velocity along the ground, seconds of wake, spare
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -88,12 +94,13 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const HEAD = 13 + MOST_BEAMS * 2
+const HEAD = 15 + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
 
 export interface Air {
-  set(w: World, s: State, look: Look, sky: Weather, from: Eye, near: Float32Array, wide: Float32Array, texels: readonly [number, number], pixel: number): void
+  set(w: World, s: State, look: Look, sky: Weather, from: Eye, near: Float32Array, wide: Float32Array,
+    texels: readonly [number, number], pixel: number, lens: readonly number[]): void
   dispose(): void
 }
 
@@ -105,7 +112,7 @@ export function air(gl: GL): Air {
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   return {
-    set(w, s, look, sky, from, near, wide, texels, pixel) {
+    set(w, s, look, sky, from, near, wide, texels, pixel, lens) {
       d.set(near, 0)
       d.set(wide, 16)
       const { ride } = s
@@ -132,11 +139,15 @@ export function air(gl: GL): Air {
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
+      d.set(lens, 32 + 13 * 4)
+      const v = ride.kind === 'wheel' ? ride.v : 0, side = ride.kind === 'wheel' ? ride.side : 0
+      const a = Math.cos(ride.yaw), b = Math.sin(ride.yaw)
+      put(14, [a * v + b * side, a * side - b * v, Math.min(1.2, s.tick / 60)], 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}
-        put(13 + i * 2, at, reach)
-        put(14 + i * 2, [x, 0, z], 0)
+        put(15 + i * 2, at, reach)
+        put(16 + i * 2, [x, 0, z], 0)
       }
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1

@@ -197,21 +197,6 @@ const MARKS: readonly Mark[] = [
     }
     for (const [x, y] of spread(3, dice, 1)) dab(c, x, y, dice() * TAU, 26 + dice() * 30, 2, 'rgb(0,110,0)')
   } },
-  { id: 'leaves', draw(c, dice) {
-    for (const [x, y] of spread(7, dice, 0.7)) {
-      const way = dice() * 1.2 - 0.6, r = 24 + dice() * 13
-      wrapped(c, x, y, r * 1.5, () => {
-        c.rotate(way)
-        c.lineCap = 'round'
-        c.lineWidth = 8
-        c.strokeStyle = DARK
-        c.beginPath(), c.arc(0, 0, r, 0.35, 2.75), c.stroke()
-        c.lineWidth = 6
-        c.strokeStyle = LIGHT
-        c.beginPath(), c.arc(0, -3, r * 0.72, 3.7, 5.3), c.stroke()
-      })
-    }
-  } },
   { id: 'fur', draw(c, dice) {
     for (const [x, y] of spread(11, dice)) dab(c, x, y, 1.57 + (dice() - 0.5) * 0.7, 22 + dice() * 18, 3.6, dice() < 0.62 ? DARK : LIGHT, 3)
   } },
@@ -248,8 +233,45 @@ const MARKS: readonly Mark[] = [
     }
     c.putImageData(rows, 0, 0)
   } },
+  { id: 'nap', *draw(c, dice) {
+    // Close up: the slopes and depth of the flecks of foam in a tree or the grit in a road.
+    const h = new Float32Array(SIZE * SIZE)
+    const at = (x: number, y: number) => (y & (SIZE - 1)) * SIZE + (x & (SIZE - 1))
+    const due = breath()
+    for (let i = 0; i < 23500; i++) {
+      const x = Math.floor(dice() * SIZE), y = Math.floor(dice() * SIZE)
+      const r = 1 + dice() ** 3 * 8, top = (0.35 + dice() * 0.65) * Math.sqrt(r)
+      for (let j = -Math.floor(r); j <= r; j++) for (let k = -Math.floor(r); k <= r; k++) {
+        const t = 1 - (j * j + k * k) / (r * r)
+        if (t <= 0) continue
+        const a = at(x + j, y + k)
+        h[a] = Math.max(h[a]!, top * Math.sqrt(t))
+      }
+      if (!(i % 512) && due()) yield
+    }
+    const rows = c.createImageData(SIZE, SIZE)
+    for (let y = 0, i = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++, i += 4) {
+        rows.data[i] = 128 + 112 * (h[at(x - 1, y)]! - h[at(x + 1, y)]!)
+        rows.data[i + 1] = 128 + 112 * (h[at(x, y - 1)]! - h[at(x, y + 1)]!)
+        rows.data[i + 2] = 34 + 78 * h[at(x, y)]! + dice() * 42
+        rows.data[i + 3] = 255
+      }
+      if (due()) yield
+    }
+    c.putImageData(rows, 0, 0)
+  } },
+  { id: 'fibre', draw(c, dice) {
+    for (const [x, y] of spread(72, dice, 1)) {
+      dab(c, x, y, dice() * TAU, 2 + dice() * 11, 1 + dice() * 1.3, dice() < 0.5 ? DARK : LIGHT, 1)
+    }
+    for (const [x, y] of spread(7, dice, 1)) {
+      dab(c, x, y, dice() * TAU, 12 + dice() ** 2 * 94, 0.7 + dice() * 1.3, LINE, dice() * 4 - 2)
+    }
+  } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
+export const NAP = layerOf('nap'), FIBRE = layerOf('fibre')
 export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
 
 /** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark, light and lines are. */
@@ -266,7 +288,7 @@ export const TILES: Readonly<Record<number, readonly [layer: number, metres: num
   [STUFF.metal]: [layerOf('metal'), 3, 0.5, 0.5, 0],
   [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8, 0],
   [STUFF.studs]: [layerOf('studs'), 2, 0.55, 0.6, 0.5],
-  [STUFF.leaves]: [layerOf('leaves'), 2.8, 0.62, 0.6, 0],
+  [STUFF.leaves]: [NAP, 2.8, 0, 0, 0],
   [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45, 0],
 }
 
@@ -280,7 +302,8 @@ export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   const slanted = gl.getExtension('EXT_texture_filter_anisotropic')
-  if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT,
+    Math.min(2, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   const sheet = document.createElement('canvas')
   sheet.width = sheet.height = SIZE
   const c = sheet.getContext('2d', { willReadFrequently: true })!

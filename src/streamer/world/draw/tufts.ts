@@ -12,11 +12,7 @@ import type { Counted } from './still'
 import { COMMON } from './surface'
 import { WIND } from './wind'
 
-/** Metres from one to the next, how many to a side of the square they are looked for in, and how many blades each has. */
-const APART = 0.66, MANY = 78, BLADES = 5
-const REACH = (APART * MANY) / 2
-/** So far from the eye the last of them has shrunk to nothing. */
-const LAST = REACH * 1.25
+const BLADES = 5, REACH = 25, LAST = 31
 
 export const TUFT_VERTEX = `
 ${AIR}
@@ -24,33 +20,39 @@ layout(location=0) in vec3 blade; // from side to side, up, which one
 uniform mat4 vp;
 uniform vec2 corner;
 uniform int across;
+uniform vec2 spacing;
 uniform highp sampler2D heights;
-uniform sampler2D floors, bed, places;
+uniform sampler2D places;
 uniform highp sampler2D cover;
-uniform vec4 covered; // its middle, half a side, the lowest height it knows
+
 out vec3 P;
 out vec4 C;
-flat out vec3 N;
+out vec3 N;
+flat out float sun;
+out vec2 bud;
 ${COMMON}
 ${WIND}
 vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);
-  P=vec3(0.); C=vec4(0.); N=vec3(0.,1.,0.);
+  P=vec3(0.); C=vec4(0.); N=vec3(0.,1.,0.); sun=1.; bud=vec2(0.);
   vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
   vec4 r=roll(cell);
-  vec2 at=(cell+.5+(r.xy-.5)*.95)*${APART};
+  vec2 at=(cell+r.xy)*spacing.x;
+  float d=length(at-eye.xz);
+  if(d>spacing.y||blade.z==5.&&r.z>.056) return;
   vec2 g=(at+lay.x)/lay.y;
   if(min(g.x,g.y)<0.||max(g.x,g.y)>lay.z-1.) return;
   vec4 f=texelFetch(floors,ivec2(floor(g*${FINER}.+.5)),0);
   if(floor(f.a*255.+.5)!=1.) return;
-  vec4 b=textureLod(bed,(g+.5)/lay.z,0.);
-  N=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
+  vec4 slope=textureLod(bed,(g+.5)/lay.z,0.);
+  N=vec3(slope.x,sqrt(max(1.-dot(slope.xy,slope.xy),.01)),slope.y);
   if(N.y<.82) return;
   vec3 big=textureLod(marks,vec3(at/71.,${BLOTS}.),0.).rgb, mid=textureLod(marks,vec3(at/17.,${BLOTS}.),0.).rgb;
   float thick=smoothstep(.32,.62,mid.g+.25*(big.b-.5));
-  if(r.z>.42+.58*thick) return;
-  float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${LAST.toFixed(1)},d));
+  float fade=1.-smoothstep(spacing.y*.42,spacing.y,d);
+  float size=(.19+.23*r.w+.115*thick)*fade;
+  if(size<.056) return;
   if(texelFetch(places,ivec2(floor(g)),0).g>.5) return;
   if(before(vec3(at.x,0.,at.y))<0.) return;
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
@@ -67,34 +69,52 @@ void main(){
 #if AS_TOY
   tone=squares(at);
 #endif
-  vec3 c=f.rgb*mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
+  vec3 c=f.rgb*vec3(.82,.88,.91)*(.91+mid.g*.15)*mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
   ivec2 i=ivec2(floor(g)), m=ivec2(int(lay.z)-1);
   vec2 u=g-vec2(i);
-  float y=mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,min(i+ivec2(1,0),m),0).r,u.x),
-    mix(texelFetch(heights,min(i+ivec2(0,1),m),0).r,texelFetch(heights,min(i+ivec2(1,1),m),0).r,u.x),u.y);
+  // Match the two triangles of the land, even where the ground turns sharply.
+  float base=texelFetch(heights,i,0).r, end=texelFetch(heights,min(i+1,m),0).r;
+  float other=texelFetch(heights,min(i+(u.x>u.y?ivec2(1,0):ivec2(0,1)),m),0).r;
+  float y=base*(1.-max(u.x,u.y))+end*min(u.x,u.y)+other*abs(u.x-u.y);
   // Not through what lies on it.
-  vec2 v=(at-covered.xy)/covered.z*.5+.5, w=vec2(.16,-.1)/covered.z;
+  vec2 v=(at-covered.xy)/max(covered.z,.01)*.5+.5, w=vec2(.16,-.1)/max(covered.z,.01);
   float lowest=min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w;
   if(lowest<y+size*1.15) return;
-  // A fan of blades, the outer ones lower and bent.
-  float k=blade.z-${(BLADES - 1) / 2}., turn=r.x*6.283;
-  vec2 side=vec2(cos(turn),sin(turn));
-  float tall=size*(1.-.17*abs(k))*(.8+.4*fract(r.y*7.+blade.z*.37));
-  vec2 over=side*k*(.1+.34*blade.y*blade.y)*size+vec2(-side.y,side.x)*(fract(r.w*5.+blade.z*.61)-.5)*size*.5*blade.y;
-  over+=side*blade.x*.085*size*2.2*(1.-blade.y);
-  float gust=sin(time*2.1+at.x*.23+at.y*.17)+.5*sin(time*4.7+at.x*.9);
-  over+=vec2(.8,.6)*gust*.1*size*blade.y*keyWind.w;
-  // A gust lays it flat, and one sees its pale side.
-  vec2 blown=windHere(at);
-  float flat_=min(length(blown)*.13,.8);
-  over+=blown*.13*tall*blade.y;
-  c*=1.+.3*flat_;
-  // It lies down where he rolls.
+  vec2 side=vec2(cos(r.x*6.28),sin(r.x*6.28));
+  vec2 front=vec2(-side.y,side.x);
+  vec2 toEye=eye.xz-at;
+  vec2 cross_=vec2(-toEye.y,toEye.x)/max(.01,length(toEye));
+  bool flower=blade.z==5.;
+  float i_=flower?2.:blade.z;
+  float k=i_-2., up=flower?1.:blade.y, b=fract(r.y*7.+i_*.37);
+  float tall=size*(1.-.14*abs(k))*(.69+.56*b);
+  vec2 over=side*k*(.115+.19*up)*size+front*(fract(r.w*5.+i_*.61)-.5)*size*.64*up;
+  if(!flower) over+=(cross_+.52*side)*blade.x*(.058+.035*b)*size*(1.-up);
+  float gust=sin(time*2.1+at.x*.43+at.y*.27)+.5*sin(time*4.7+at.x*.9+at.y*.3);
+  vec2 blown=windHere(at)+vec2(.85,.54)*gust*keyWind.w;
+  float flat_=min(length(blown)*.12,.8);
+  over+=blown*.17*tall*up;
   vec2 from=at-foot.xz;
-  float press=(1.-smoothstep(.45,1.5,length(from)/lay.w))*foot.w;
-  over+=from/max(length(from),.2)*press*tall*.8*blade.y;
-  P=vec3(at.x+over.x,y-.03+tall*blade.y*(1.-.75*max(press,flat_*.8))-dot(over,N.xz)/N.y,at.y+over.y);
-  C=vec4(mix(c*vec3(.93,.95,.9),c*vec3(1.12,1.1,.9)+vec3(.05,.05,.0),blade.y*(.55+.45*r.z)),blade.y);
+  // The last second of his roll, reconstructed from his motion so a replay needs no history.
+  float age=clamp(-dot(from,motion.xy)/max(.01,dot(motion.xy,motion.xy)),0.,motion.z);
+  vec2 track=from+motion.xy*age;
+  float press=(1.-smoothstep(.38,1.02,length(track)/lay.w))*foot.w*(1.-smoothstep(.05,1.2,age));
+  over+=track/max(length(track),.16)*press*tall*1.22*up;
+  float h=tall*up*(1.-.83*max(press,flat_*.8));
+  P=vec3(at.x+over.x,y-.027+h-dot(over,N.xz)/N.y,at.y+over.y);
+  sun=sunbeam(vec3(at.x,y+.068,at.y),N);
+  N=unit(N+vec3(front.x,.0,front.y)*(b-.5)*.62);
+  float lit=up*fade;
+  c*=mix(vec3(.92,.96,.96),vec3(.74,.83,.87),fade);
+  c+=f.rgb*vec3(.51,.39,.14)*lit*(.73+.51*r.w);
+  if(flower){
+    float radius=size*.156;
+    if(blade.y>.5) bud=vec2(0.,2.);
+    else bud=vec2(blade.x*1.74,-1.);
+    P+=vec3(bud.x*cross_.x,bud.y*.94,bud.x*cross_.y)*radius;
+    c=r.z<.012?vec3(1.,.56,.43):r.z<.02?vec3(1.,.85,.17):vec3(1.,.99,.88);
+  }
+  C=vec4(c,lit);
   gl_Position=vp*vec4(P,1.);
 }`
 
@@ -102,21 +122,25 @@ export const TUFT_FRAGMENT = `
 ${AIR}
 in vec3 P;
 in vec4 C;
-flat in vec3 N;
+in vec3 N;
+flat in float sun;
+in vec2 bud;
 out vec4 color;
 ${COMMON}
 void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-  float sun=sunbeam(P,N);
-  vec3 lit=painted(C.rgb,N,sun)+lamplight(C.rgb,P,N);
-  // The light comes through the tips when one looks towards the sun.
-  lit+=C.rgb*glow*max(dot(way,key),0.)*.35*C.a*sun;
-  float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
-  lit*=1.-(.26*exp(-1.6*d*d)+.3*exp(-9.*d*d))*foot.w*(1.-smoothstep(.45,1.4,down));
-  lit=beamed(lit,C.rgb,P,vec3(0.,1.,0.));
-  color=vec4(hazy(lit,far,way,P.y),.4);
+  vec3 c=C.rgb;
+  if(dot(bud,bud)>0.){
+    float r=length(bud);
+    if(r>.78+.21*cos(5.*atan(bud.y,bud.x))) discard;
+    c=mix(vec3(1.,.57,.04),c,smoothstep(.32,.44,r));
+  }
+  vec3 lit=lightOf(c,P,N,sun)+lamplight(c,P,N);
+  lit+=linear(c)*sunshine()*(.16+.49*max(dot(way,key),0.))*C.a*sun;
+  lit=beamed(lit,c,P,N)*contact(P);
+  color=expose(hazy(lit,far,way,P.y),0.);
 }`
 
 /** They stand round a point some way before the eye. */
@@ -126,21 +150,21 @@ export function middle(eye: V3, ahead: V3): [x: number, z: number] {
 }
 
 /** The rows and columns of them that can be in the picture: the box round the piece of the ground one sees. */
-function field({ at, ahead, right, up, wide, high }: View): { x0: number; z0: number; wide: number; deep: number } {
-  const cell = (v: number): number => Math.floor(v / APART)
+function field({ at, ahead, right, up, wide, high }: View, apart: number, last: number) {
+  const cell = (v: number): number => Math.floor(v / apart)
   // Through the lower corners of the picture one sees furthest to the sides.
   const rays = [-1, 1].map((k) => [0, 2].map((a) => ahead[a]! + right[a]! * wide * k - up[a]! * high))
   const long = rays.map(([x, z]) => Math.hypot(x!, z!))
   const [[ax, az], [bx, bz]] = rays.map(([x, z], i) => [x! / (long[i]! || 1), z! / (long[i]! || 1)]) as [[number, number], [number, number]]
   if (Math.min(...long) < 0.3 || ax * bx + az * bz < -0.6) {
     // Looking down there are no sides.
-    const [x, z] = middle(at, ahead)
-    return { x0: cell(x) - MANY / 2, z0: cell(z) - MANY / 2, wide: MANY, deep: MANY }
+    const m = Math.ceil(last / apart * 0.6)
+    return { x0: cell(at[0]) - m, z0: cell(at[2]) - m, wide: m * 2, deep: m * 2 }
   }
   let [x0, x1, z0, z1] = [0, 0, 0, 0]
   for (let i = 0; i <= 6; i++) {
     const [x, z] = [ax + ((bx - ax) * i) / 6, az + ((bz - az) * i) / 6]
-    const l = LAST / Math.hypot(x, z)
+    const l = last / Math.hypot(x, z)
     ;[x0, x1, z0, z1] = [Math.min(x0, x * l), Math.max(x1, x * l), Math.min(z0, z * l), Math.max(z1, z * l)]
   }
   const [i0, i1, j0, j1] = [cell(at[0] + x0 - 1.5), cell(at[0] + x1 + 1.5), cell(at[2] + z0 - 1.5), cell(at[2] + z1 + 1.5)]
@@ -160,24 +184,27 @@ export function tufts(gl: GL) {
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
   const out: number[] = []
-  for (let i = 0; i < BLADES; i++) out.push(-1, 0, i, 1, 0, i, 0, 1, i)
+  for (let i = 0; i <= BLADES; i++) out.push(-1, 0, i, 1, 0, i, 0, 1, i)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
   gl.bindVertexArray(null)
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */
-    draw(p: Pass, view: View, cost: Counted) {
-      const { x0, z0, wide, deep } = field(view)
-      gl.uniform2f(p.at('corner'), x0, z0)
-      gl.uniform1i(p.at('across'), wide)
+    draw(p: Pass, view: View, cost: Counted, level: number) {
       gl.bindVertexArray(vao)
-      // They cover the ground and one another, but leave the pen no edge to go round.
-      gl.depthMask(false)
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 3, wide * deep)
-      gl.depthMask(true)
-      cost.triangles += BLADES * wide * deep
-      cost.calls++
+      const sow = (apart: number, last: number, flowers: boolean) => {
+        const { x0, z0, wide, deep } = field(view, apart, last)
+        gl.uniform2f(p.at('spacing'), apart, last)
+        gl.uniform2f(p.at('corner'), x0, z0)
+        gl.uniform1i(p.at('across'), wide)
+        const count = BLADES + Number(flowers)
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, count * 3, wide * deep)
+        cost.triangles += count * wide * deep
+        cost.calls++
+      }
+      if (level === 0) sow(0.41, LAST, false)
+      sow([0.18, 0.285, 0.4][level]!, level === 0 ? 14 : 19, true)
     },
     dispose() {
       gl.deleteVertexArray(vao)

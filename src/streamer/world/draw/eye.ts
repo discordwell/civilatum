@@ -7,6 +7,7 @@ export const NEAR = 0.22
 
 export interface View {
   at: V3
+  distance: number
   right: V3
   up: V3
   ahead: V3
@@ -37,7 +38,7 @@ export function viewOf(eye: Eye, aspect: number): View {
     vp[c * 4 + 2] = w[c]! - (c === 3 ? 2 * NEAR : 0)
     vp[c * 4 + 3] = w[c]!
   }
-  return { at: eye.at, right, up, ahead, wide, high, vp }
+  return { at: eye.at, distance: len(sub(eye.aim, eye.at)), right, up, ahead, wide, high, vp }
 }
 
 /** What the painter hands back, `w` by `h` CSS pixels. */
