@@ -2,21 +2,23 @@ import { add, atIn, box, dice, dot, hex, turned, type V3 } from '../../deadwatch
 import { courseOf, floor, gapAt } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
-import { duckBody, duckHead, paddle } from '../props/ramps'
+import { paddle } from '../props/ramps'
 import { write } from '../strokes'
+import { STUFF } from '../types'
 import { at, pennant } from '../toys'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { model, toy } from './fit'
+import { duck, sees } from './folk'
 
-const heads: Float32Array[][] = [[], []], bodies: Float32Array[] = [], signs: Float32Array[][] = [[], []]
+const signs: Float32Array[][] = [[], []]
 export const ramps: Part = {
   id: 'ramps',
   way(m, c, a, b, i) {
-    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, 0x297cdb, 0x194590)
+    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, i % 2 ? 0x2674d2 : 0x2a7cda, 0x194590, STUFF.wood)
     for (const k of [-1, 1]) {
       const z = k * 1.756
-      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xff384c, 0xd81b3e)
-      streak(m, c, a, k * (0.21 + dice(i) * 1.19), (b - a) * 0.87, 0.067, 0x71b7ed)
+      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xf4344a, 0xd81b3e, STUFF.wood)
+      if (dice(i + k) > 0.45) streak(m, c, a, k * (0.21 + dice(i) * 1.19), (b - a) * 0.87, 0.024, 0x6fb0e8)
     }
     if (gapAt(c, b + 0.005) || floor(c, b) - floor(c, b + 0.02) > 0.5) {
       lip(m, c, b, 1.91)
@@ -28,8 +30,7 @@ export const ramps: Part = {
     }
   },
   things: {
-    ducks: { draw(m, _f, t, _l, s, _look, distant = false, eye) {
-      const level = Number(distant)
+    ducks: { draw(m, _f, t, _l, s, _look, _distant, eye) {
       const x = t.x + t.long / 2
       const seat = (i: number) => stand(courseOf(s), x + (i - 1) * 1.87, 0.56, t.z - 0.46, -0.28)
       const f = seat(1)
@@ -45,12 +46,9 @@ export const ramps: Part = {
       const fan = fell ? Math.max(0, 1.22 - Math.abs(apart)) * Math.sign(apart) : 0
       for (let i = 0; i < 3; i++) {
         const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - 2.4) / 0.21))
-        const look = Math.atan2(3.1 + s.z, s.x - x - (i - 1) * 1.87)
         const d = seat(i)
         box(m, at(d, [0, -0.19, 0]), [0.98, 0.19, 1], hex(0xffe3a3))
-        toy(m, bodies[level] ??= model(duckBody, distant), d, 0.74)
-        const head = at(d, [0.195, 0.94, 0.19], 0.28 - look, (i - 1) * 0.11, 0.085 + up * 0.14)
-        toy(m, heads[level][i] ??= model(q => duckHead(q, undefined, i), distant), head, 0.74)
+        duck(m, d, i, up, sees(s, Math.round(t.x) + i))
         if (s.jury && up) {
           const points = s.jury.marks[i]
           // Always with its face to us, wherever on the bend they sit.

@@ -1,6 +1,7 @@
 import { atIn } from '../../../deadwatch/ending/mesh'
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
+import { withLine } from '../../isle/lines'
 import { machine } from '../../isle/machine'
 import type { Place, Site, V3 } from '../../types'
 import { bareExit } from './bare'
@@ -10,20 +11,28 @@ import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
 import { theDevil } from './devil'
 import { theFamily } from './family'
 import { folk } from './folk'
+import { theGate } from './gate'
 import { by, HIGH, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
+import { theLine } from './line'
+import { theLights } from './lights'
 import { LINE } from './loop'
 import { nothing } from './nothing'
+import { POOLS, thePuddles } from './puddles'
 import { theStorm } from './sleeper'
 import { GLASSES } from './tower'
+import { wear } from './wear'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
-export const exit: Place = {
+export const exit: Place = withLine({
   ...bareExit,
+  pools: POOLS,
   *build(site) {
     yield* desert(site)
     yield* home(site)
+    yield
+    yield* wear(site)
     yield
     theFamily(site)
     theStorm(site)
@@ -36,15 +45,20 @@ export const exit: Place = {
     folk(site)
     theDevil(site)
     nothing(site)
+    theGate(site)
+    thePuddles(site)
+    theLights(site)
     machine(site, 'lastExit', -166, -119, YAW + Math.PI)
     const d = atIn(PUMP_AT, [0.45, 0, 1.25])
     duckling(site, 'exit', d[0], d[2], 0.6, { y: -6.9 })
     const mast = atIn(canopyFrame, MAST)
     find(site, 'windsock', mast[0], mast[2], { y: mast[1] + 1.35, abs: true })
     find(site, 'dad', 0, 0, { on: 'family', at: GLASSES, climb: true })
+    yield
+    theLine(site)
     spots(site)
   },
-}
+})
 
 function spots(site: Site) {
   site.spot('exit', ...by(-2, 1.5), YAW)

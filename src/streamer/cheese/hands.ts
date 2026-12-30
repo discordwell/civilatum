@@ -172,6 +172,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
       if (fresh(1)) wants.press('Escape')
       if (fresh(3)) wants.clip()
       if (fresh(12)) wants.press('w')
+      if (fresh(8)) wants.press('l')
     }
     was = now
     if (wants.open()) return {}

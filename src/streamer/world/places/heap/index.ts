@@ -7,8 +7,8 @@ import { beetle } from './beetle'
 import { bottle } from './bottle'
 import { down } from './down'
 import { folder } from './folder'
-import { covers } from './gate'
 import { machine } from './hamster'
+import { takes } from './inside'
 import { life } from './life'
 import { beacon } from './light'
 import { mat } from './mat'
@@ -31,7 +31,7 @@ const deg = Math.PI / 180
 /** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
 export const heap: Place = {
   ...bareHeap,
-  Over: soon(() => import('./gateview')), covers,
+  Over: soon(() => import('./gateview')), takes,
   // Up the mountain he needs other hands than on a road.
   leads: goesUp,
   // Out on the ramp there is only the wind.

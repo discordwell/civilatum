@@ -1,4 +1,4 @@
-import { clamp, cross, dice, mix3, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, mix3, sub, unit } from '../../deadwatch/ending/mesh'
 import { STUFF } from '../types'
 import { atIn, gold, hex, orange, paper, pink, red, sides, tau, thing, tri, white, type Brush, type RGB, type V3 }
   from './kit'
@@ -17,6 +17,40 @@ function crown(b: Brush, xyz: V3, r: V3, c: RGB, n = 10, rows = 5, low = deep) {
     for (let j = 0; j < 3; j++) s.data[i + 6 + j] = low[j] + (c[j] - low[j]) * amount
   }
 }
+// The round trees nearby. The same point must move the same distance on both sides of a triangle.
+function bough(b: Brush, xyz: V3, r: V3, c: RGB, n = 10, rows = 5, low = deep) {
+  const s = b.s, start = s.n, centre = atIn(b.f, xyz)
+  crown(b, xyz, r, c, n * 2, rows + 1, low)
+  for (let i = start; i < s.n; i += 10) {
+    const [x, y, z] = [s.data[i], s.data[i + 1], s.data[i + 2]]
+    const out = 0.038 * Math.sin(x * 4.7 + y * 3.2) * Math.cos(z * 3.1) + 0.022 * Math.sin(y * 7.3 - z * 5.1)
+    for (let j = 0; j < 3; j++) s.data[i + j] += (s.data[i + j] - centre[j]) * out
+  }
+  // Clumps stick out past the coats of individual leaves.
+  for (let j = 0; j < 3; j++) {
+    const a = j * 2.4 + xyz[1] * 5
+    const y = dice(a) * 1.2 - 0.48, h = Math.sqrt(1 - y * y)
+    const size = (0.21 + 0.08 * dice(a + 8)) * r[0]
+    const o = atIn(b.f, [xyz[0] + r[0] * h * Math.cos(a), xyz[1] + r[1] * y, xyz[2] + r[2] * h * Math.sin(a)])
+    // A low spray tangent to the crown, buried at its edges.
+    const n = unit(sub(o, centre)), u = unit(cross(n, b.f.y)), v = cross(n, u)
+    const colour = mix3(low, c, clamp(0.77 + y * 0.6))
+    const point = (j: number, outer: boolean) => {
+      const t = j * tau / 7
+      const d = add(add([0, 0, 0], u, Math.sin(t)), v, Math.cos(t))
+      return {
+        p: add(add(o, n, size * (outer ? -0.44 : 0.22)), d, size * (outer ? 1 : 0.58)),
+        n: unit(add(n, d, outer ? 1 : 0.5)),
+      }
+    }
+    const tip = { p: add(o, n, size * 0.34), n }
+    s.room(63)
+    for (let i = 0; i < 7; i++) {
+      const a = point(i, true), b = point(i + 1, true), p = point(i, false), q = point(i + 1, false)
+      for (const v of [a, p, b, b, p, q, q, p, tip]) s.corner(...v.p, ...v.n, colour, STUFF.leaves)
+    }
+  }
+}
 const trunk = (b: Brush) => b.spin([0, 0, 0], [[0, 0.583], [0.557, 0.364], [3.94, 0.247]], bark, 8)
 const stem = (b: Brush) => b.spin([0, 0, 0], [[0, 0.41], [3.76, 0.246]], bark, 5)
 const tree = { solid: trunk, floor: 'wood' } as const
@@ -25,12 +59,12 @@ export const oakTree = thing('oakTree', [6.58, 7.86, 5.7], b => {
   trunk(b)
   for (const j of sides) {
     b.pipe([[0, 1.671, 0], [j * 1.252, 2.671, 0.162], [j * 1.535, 4.02, 0.147]], 0.205, bark, 7, 0, false)
-    crown(b, [1.619 * j, 4.092 + j * 0.311, 0.173], [1.644, 1.6, 1.802], j > 0 ? leaf : mint, 11)
+    bough(b, [1.619 * j, 4.092 + j * 0.311, 0.173], [1.644, 1.6, 1.802], j > 0 ? leaf : mint, 11)
   }
-  crown(b, [0.018, 4.295, -1.099], [1.88, 1.769, 1.681], leaf, 11)
-  crown(b, [0.254, 4.489, 1.36], [1.7, 1.427, 1.465], leaf, 11)
-  crown(b, [-0.294, 5.474, 0.083], [2.281, 2.158, 2.203], lime, 13, 7, fern)
-  crown(b, [-0.787, 6.743, -0.244], [1.382, 1.117, 1.218], lime)
+  bough(b, [0.018, 4.295, -1.099], [1.88, 1.769, 1.681], leaf, 11)
+  bough(b, [0.254, 4.489, 1.36], [1.7, 1.427, 1.465], leaf, 11)
+  bough(b, [-0.294, 5.474, 0.083], [2.281, 2.158, 2.203], lime, 13, 7, fern)
+  bough(b, [-0.787, 6.743, -0.244], [1.382, 1.117, 1.218], lime)
 }, b => {
   stem(b)
   crown(b, [0, 4.496, 0], [3.28, 2.309, 2.76], leaf, 7, 4)
@@ -53,9 +87,9 @@ export const fir = thing('fir', [5.38, 8.64, 5.38], b => {
 export const poplar = thing('poplar', [3.76, 9.43, 3.62], b => {
   trunk(b)
   const apple = hex(0xcddb35), shade = hex(0x619835)
-  crown(b, [-0.12, 4.436, 0], [1.715, 2.774, 1.742], apple, 12, 7, shade)
-  crown(b, [0.231, 6.189, 0], [1.635, 2.297, 1.513], apple, 12, 6, shade)
-  crown(b, [0.016, 7.631, 0.038], [1.273, 1.79, 1.168], hex(0xf4df45), 12, 6, apple)
+  bough(b, [-0.12, 4.436, 0], [1.715, 2.774, 1.742], apple, 12, 7, shade)
+  bough(b, [0.231, 6.189, 0], [1.635, 2.297, 1.513], apple, 12, 6, shade)
+  bough(b, [0.016, 7.631, 0.038], [1.273, 1.79, 1.168], hex(0xf4df45), 12, 6, apple)
 }, b => {
   stem(b)
   crown(b, [0, 5.558, 0], [1.876, 3.861, 1.775], hex(0xe4db37), 7, 5, fern)

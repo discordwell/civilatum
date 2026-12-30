@@ -16,6 +16,8 @@ export const here: typeof All.here = (r) => !!all && !!r.odd
 export const fetchBig: typeof All.fetchBig = () => Promise.all([import('./big'), fetchHim()]).then(([m]) => { all = m })
 export const pauseFoot: typeof All.pauseFoot = (asked) => all!.pauseFoot(asked)
 export const wakes: typeof All.wakes = (s) => all?.wakes(s)
+export const looksOn: typeof All.looksOn = (s) => all?.looksOn(s)
+export const climbOf: typeof All.climbOf = (s) => all?.climbOf(s) ?? null
 
 const morning = { hour: lightAt(HOURS.morning) }
 const early: Game<Rules> = {
@@ -36,6 +38,7 @@ export const big: typeof All.big = {
   input: (r, s, w, i) => of(r).input?.(r, s, w, i) ?? i,
   step: (r, s, w, i) => of(r).step(r, s, w, i),
   key: (r, k, s, w) => of(r).key?.(r, k, s, w),
+  keep: (r, s) => of(r).keep?.(r, s),
   holds: (r, s) => of(r).holds?.(r, s) ?? false,
   hear: (r, s, w) => of(r).hear?.(r, s, w) ?? null,
   eye: (r, s, w, own, shape) => of(r).eye?.(r, s, w, own, shape) ?? null,

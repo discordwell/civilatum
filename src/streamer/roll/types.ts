@@ -321,9 +321,8 @@ export interface State {
 
 // ---- the picture ----
 
-/** What a surface is made of: the last number of a corner. Add PALE to any for what he cannot touch. */
-export const STUFF = { matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4 } as const
-export const PALE = 10
+/** What a surface is made of: the last number of a corner. */
+export { STUFF } from '../world/types'
 
 /** What the page tells the picture. */
 export interface Look {
@@ -340,15 +339,14 @@ export interface Look {
 /** What the eye sees this frame (camera.ts), handed to both shaders as uniforms by paint.ts. */
 export interface Shot {
   vp: Float32Array
-  sun: Float32Array
-  view: Frame
+  /** Points towards whoever looks. */
   eye: V3
-  key: V3
+  /** The lens that has taken it: where it is, what is in the middle, which way is up, and its angle from top to bottom (lens.ts writes it). */
+  lens?: { at: V3; aim: V3; up: V3; wide: number }
   /** What it looks at, mostly the mouse's feet: there the mist begins. */
   aim: V3
-  /** Metres of picture from top to bottom, and from front to back. */
+  /** Metres of picture from top to bottom, where he is. */
   size: number
-  deep: number
   /** Where along the way it looks, in a fall not where he is; and how much heap/picture.ts may fit the sets there into it: 1, and
    * 0 while a fall has its own view (camera.ts writes both). */
   where: number

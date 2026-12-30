@@ -3,7 +3,7 @@ import { ease } from '../math'
 import { publishButton, greenPad } from '../props/summit'
 import { door, ladder, surfboard, towerSign } from '../props/tower'
 import { at } from '../toys'
-import type { Course, Look, State, Thing } from '../types'
+import { STUFF, type Course, type Look, type State, type Thing } from '../types'
 import { slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
@@ -38,10 +38,10 @@ export const tower: Part = {
     let start = a
     for (const t of cuts) {
       if (t.x >= b || t.x + t.long <= a) continue
-      if (start < t.x) slab(m, c, start, t.x, -1.19, 1.19, 0, 0.24, 0x4b5066)
+      if (start < t.x) slab(m, c, start, t.x, -1.19, 1.19, 0, 0.24, 0x4b5066, undefined, STUFF.metal)
       start = t.x + t.long
     }
-    if (start < b && start < 255.7) slab(m, c, start, b, -1.19, 1.19, 0, 0.24, 0x4b5066)
+    if (start < b && start < 255.7) slab(m, c, start, b, -1.19, 1.19, 0, 0.24, 0x4b5066, undefined, STUFF.metal)
   },
   things: {
     board: { draw(m, _f, t, l, s) {

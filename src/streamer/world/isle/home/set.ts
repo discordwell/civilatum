@@ -1,3 +1,4 @@
+import { kraft } from '../../things/packing'
 import { atIn, box, hex, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, block, gold, green, honey, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau, teal, tyreBlack, violet, wheat, white } from '../../../roll/props/kit'
 import { INK, write } from '../../signs'
@@ -46,7 +47,7 @@ const PLACES: Readonly<Record<Guest, Draws>> = {
     for (const [i, c] of [red, white].entries()) lathe(s, at(f, [i * 0.05, i * 0.31, 0], i), [[0, 0.68], [0.06, 0.78], [0.25, 0.78], [0.31, 0.68, c], [0.31, 0.42], [0, 0.42]], tyreBlack, 16, 0, 'loop')
     // He was the first, and always will be. So is the pea.
     const card = at(turned([-3.15, TABLE.high, -0.24], SOUTH + Math.PI), [0, 0.13, 0], Math.PI / 2, -0.35)
-    box(s, card, [0.13, 0.13, 0.01], hex(0xcb8850), STUFF.card)
+    box(s, card, [0.13, 0.13, 0.01], kraft, STUFF.card)
     write(s, at(card, [0, 0, 0.012]), '1', { high: 0.18, fat: 0.95, colour: INK })
     puff(s, at(plate(s, -3.15, -0.7), [0.03, 0.045, 0]), [0.05, 0.05, 0.05], green, 7, 1)
     if (sits) return
@@ -142,7 +143,7 @@ const PLACES: Readonly<Record<Guest, Draws>> = {
     if (sits) return
     // His label.
     const g = at(f, [0.05, 0.19, 0.1], 0, -Math.PI / 2 + 0.06)
-    box(s, g, [0.52, 0.2, 0.01], hex(0xcb8850), STUFF.card)
+    box(s, g, [0.52, 0.2, 0.01], kraft, STUFF.card)
     write(s, at(g, [0, 0, 0.012]), '1x HUMAN', { high: 0.2, wide: 0.92, fat: 0.7 })
   },
 }

@@ -14,6 +14,8 @@ float metres(vec2 q){ return near/max(1.-texture(depth,q).r,2e-6); }
  * At half the size: r the shade of corners, g how much of the air on the way there is in the sun, b how far it is, a what lamps light up of it. Eight looks round a point, eight along the way; what is
  * uneven about it goes in the next pass.
  */
+/** By how many pixels the lens blurs what is so far away. */
+const SOFTLY = `float softly(float far){ return clamp(lens.y*max(max(far-lens.x*1.15-.4,(lens.x*.8-far)*lens.w),0.)/(far*lens.x),0.,lens.z); }`
 export const CORNERS = `
 ${AIR}
 in vec2 uv;
@@ -48,6 +50,34 @@ void main(){
     shut=min(shut*.21,1.)*(1.-smoothstep(70.,130.,far));
   }
   float open_=1., lamps=0.;
+  if(well.w>0.){
+    // Through the basket he is in: the way from where one looks into it to where one looks out or meets something. The light comes in shafts, as broad as the gaps between
+    // what lies on it, and dust hangs in them.
+    vec3 way=rays*vec3(uv*2.-1.,1.);
+    float l=length(way);
+    way/=l;
+    float a=max(dot(way.xz,way.xz),1e-4), b=dot(eye.xz,way.xz), d=b*b-a*(dot(eye.xz,eye.xz)-well.x*well.x);
+    float s0=0., s1=0.;
+    if(d>0.){ d=sqrt(d); s0=max((-b-d)/a,0.); s1=min((-b+d)/a,far*l); }
+    if(way.y>0.) s1=min(s1,(well.z+9.-eye.y)/way.y);
+    // It hangs behind him and not before him: he stands out against it.
+    s0=max(s0,length(heart.xyz-eye)+.6);
+    float sum=0.;
+    if(s1>s0){
+      vec3 right=normalize(vec3(key.z,1e-4,-key.x)), up=cross(key,right);
+      for(int i=0;i<16;i++){
+        vec3 q=eye+way*mix(s0,s1,(float(i)+dither)/16.);
+        vec3 s=(sunFar*vec4(q,1.)).xyz;
+        float lit=max(max(abs(s.x),abs(s.y)),abs(s.z))>.98?1.:texture(wideShade,s*.5+.5);
+        float u=dot(q,right), v=dot(q,up);
+        // Few: a look into the basket meets one or two of them, not five.
+        float gap=(.5+.5*sin(u*.95+.9*sin(v*.17)+.6))*(.5+.5*sin(v*.71+1.3*sin(u*.21)+1.));
+        gap=smoothstep(.36,.6,gap)*(.7+.3*sin(u*5.3+1.3*sin(v*3.1)));
+        sum+=lit*(.08+.92*gap)*smoothstep(-6.,8.,q.y-well.y);
+      }
+    }
+    open_=sum/16.*min((s1-s0)/16.,1.);
+  }else
   if(tide.w>0.||beams[0].w>0.){
     vec3 way=rays*vec3(uv*2.-1.,1.);
     float l=length(way), end=min(far*l,34.);
@@ -95,14 +125,15 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;      // of the whole picture
-uniform vec3 lens;      // metres to what is sharp, how wide it is open, the most it blurs, in pixels of the whole picture
+uniform vec4 lens;      // metres to what is sharp, how wide it is open, the most it blurs, in pixels of the whole picture; 1: what is nearer is soft too
 ${LIGHT}
 ${DEEP}
+${SOFTLY}
 void main(){
   vec4 sum=vec4(0.);
   for(int i=0;i<4;i++){
     vec2 q=uv+(vec2(i&1,i>>1)-.5)/size;
-    float far=metres(q), k=clamp(lens.y*max(far-lens.x*1.15-.4,0.)/(far*lens.x),0.,lens.z);
+    float far=metres(q), k=softly(far);
     k=smoothstep(.4,2.,k)*max(k,.01);
     // Light that is far above white would make balls of single dots.
     vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
@@ -175,12 +206,14 @@ in vec2 uv;
 uniform sampler2D layer, corners, soft, halo;
 uniform vec2 size;
 uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; which line he has round him (paint.ts DEFAULT_EDGE)
-uniform vec3 lens;
+uniform vec4 lens;
 uniform vec3 him;        // where he is in the picture, and how large
+uniform vec3 rush;       // how far the eye goes while the shutter is open (rush.ts)
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
 ${DEEP}
+${SOFTLY}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 /** The curve of the film: a foot, a straight middle, and a long shoulder. */
 vec3 curve(vec3 x){
@@ -190,8 +223,43 @@ vec3 curve(vec3 x){
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
   return T*w0+L*w1+S*w2;
 }
+/** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
+vec3 evened(vec3 here){
+  const vec3 G=vec3(.3,.59,.11);
+  vec2 e=1./vec2(textureSize(layer,0));
+  float a=dot(texture(layer,uv-e).rgb,G), b=dot(texture(layer,uv+vec2(e.x,-e.y)).rgb,G), c=dot(texture(layer,uv+vec2(-e.x,e.y)).rgb,G), d=dot(texture(layer,uv+e).rgb,G), m=dot(here,G);
+  float low_=min(m,min(min(a,b),min(c,d))), high=max(m,max(max(a,b),max(c,d)));
+  if(high-low_<.05) return here;
+  vec2 way=vec2(c+d-a-b,a+c-b-d);
+  way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*e;
+  vec3 p=.5*(texture(layer,uv-way/6.).rgb+texture(layer,uv+way/6.).rgb), q=p*.5+.25*(texture(layer,uv-way*.5).rgb+texture(layer,uv+way*.5).rgb);
+  float l=dot(q,G);
+  return l<low_||l>high?p:q;
+}
+
+/** Streaks: he is sharp, and nothing of him is drawn out into the ground beside him. (Leaves one sees through have a low fourth number too: only round him is a little of it his edge.) */
+vec3 streaked(vec3 c,float his){
+  float own=length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*.9?.35:.03;
+  // How far it is, over a few points: through what goes thin before him every other one of them sees something else.
+  float lies=texture(depth,uv).r*.2;
+  for(int i=0;i<4;i++) lies+=texture(depth,uv+vec2(float(i&1)*11.-5.,float(i>>1)*9.-4.)/size).r*.2;
+  vec2 by=.5*(rush.xy-(uv*2.-1.)*rush.z)/(near/max(1.-lies,2e-6)+max(rush.z,0.));
+  float l=length(by*vec2(size.x/size.y,1.))*size.y;
+  if(l<1.||his<own) return c;
+  by*=min(1.,size.y*.05/l);
+  vec4 sum=vec4(c,1.);
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  for(int i=0;i<8;i++){
+    vec4 q=texture(layer,uv+by*((float(i)+fract(dither+float(i)*.618))/8.-.5));
+    sum+=vec4(unpacked(q.rgb),1.)*step(own,q.a);
+  }
+  return sum.rgb/sum.a;
+}
 void main(){
   vec4 base=texture(layer,uv);
+#if !AS_OLD
+  if(film.y<.5) base.rgb=evened(base.rgb);
+#endif
   vec3 c=unpacked(base.rgb);
 #if AS_OLD
   // One black pixel round what stands near by.
@@ -218,6 +286,7 @@ void main(){
   // How much of him is here goes along, for the sixteen colours (old.ts).
   color=vec4(c,base.a);
 #else
+  if(rush.z!=0.) c=streaked(c,base.a);
   float far=metres(uv);
   vec3 way=rays*vec3(uv*2.-1.,1.);
   if(has.x>.5){
@@ -237,13 +306,18 @@ void main(){
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
-    c+=film.z*glow*thick*k.g*k.g*(.007+.17*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
-    c*=1.-film.z*.07*thick*(1.-k.g);
+    if(well.w>0.){
+      c*=1.-.12*well.w*(1.-exp(-min(far,40.)*.03));
+      c+=well.w*glow*k.g*(.016+.045*facing*facing+.2*pow(facing,6.));
+    }else{
+      c+=film.z*glow*thick*k.g*k.g*(.007+.17*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
+      c*=1.-film.z*.07*thick*(1.-k.g);
+    }
     c+=vec3(1.,.7,.35)*sum.b/sum.a;
   }
   if(has.y>.5){
     vec4 s=texture(soft,uv);
-    float k=clamp(lens.y*max(far-lens.x*1.15-.4,0.)/(far*lens.x),0.,lens.z);
+    float k=softly(far);
     if(s.a>.01) c=mix(c,s.rgb/s.a,smoothstep(.6,2.2,k));
   }
   // Blue glass, but not over him: he keeps his colours in it.

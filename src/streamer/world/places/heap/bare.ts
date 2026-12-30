@@ -10,11 +10,11 @@ export const bareHeap: Bare = {
   paint(x, z, y) {
     const r = outAt(x, z)
     if (r > 94 || river(x, z).d < 14) return null
-    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.95, 0.93, 0.89] }
+    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.65, 0.62, 0.59] }
     // The hole, from where the ground breaks off: another floor than the layers, so that a line runs round it. Of one floor their colours ran down its walls in stripes.
     if (hollow(x, z)) return { floor: 'stone', tint: [0.3, 0.24, 0.36] }
     const snow = hills(x / 8, z / 8, 43) * 0.62 + hills(x / 3.4, z / 3.4, 44) * 0.38
-    if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
+    if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.62, 0.59, 0.56] }
     return { floor: 'card', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.7).tint }
   },
   // One sees far from up here.

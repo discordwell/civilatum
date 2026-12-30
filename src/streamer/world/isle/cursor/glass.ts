@@ -13,14 +13,15 @@ const LONG = 4.6
 const HOLDS = 5
 const HALF = 2.3, ROUND = 1.45, SIZE = 1.12
 
-export function freeze(me: Cursor, s: State, w: World): void {
+/** `sulks`: only it stands still, and nobody else does; so it takes it when he is not to be had. */
+export function freeze(me: Cursor, s: State, w: World, sulks = false): void {
   if (me.glass) return
   stop(me, s)
   const at = grounded(w, me.at)
-  me.glass = { tick: s.tick, at, yaw: 0, tilt: 0, tiltV: 0, v: 0, till: s.tick + LONG * 60 }
+  me.glass = { tick: s.tick, at, yaw: 0, tilt: 0, tiltV: 0, v: 0, till: s.tick + LONG * 60, ...(sulks && { sulks }) }
   me.pokes = []
   // It knocks the wind out of whatever it was doing.
-  say(s, 'frozen', 4, at)
+  say(s, sulks ? 'tock' : 'frozen', sulks ? 2 : 4, at)
 }
 export function stepGlass(me: Cursor, s: State, w: World): void {
   const g = me.glass
@@ -33,9 +34,9 @@ export function stepGlass(me: Cursor, s: State, w: World): void {
     say(s, 'thaws', 2, g.at)
     return
   }
-  const n = HOLDS + 1
-  s.frozen = HOLDS
-  for (const b of me.boxes) if (b.till) b.till += n
+  const n = g.sulks ? 1 : HOLDS + 1
+  if (!g.sulks) s.frozen = HOLDS
+  for (const b of me.boxes) if (b.till && !g.sulks) b.till += n
   for (let i = 0; i < n; i++) {
     if (g.tiltV || g.tilt) {
       g.tiltV += (g.tilt > 0 ? 9 : 0) * Math.sin(clamp(g.tilt, 0, 1.5)) / 60 + (g.tilt >= 1.5 ? 0 : 0)

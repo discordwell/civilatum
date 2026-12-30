@@ -37,6 +37,8 @@ const stood = new WeakMap<Film, Pose>()
 export interface Film {
   /** The tick of the first key, 0 while nobody plays. */
   woke: number
+  /** He has come by an address and stands beside somebody (Post.tsx): there is no title for him, he waits for the first key, and the island begins after that ride (places/runner/rival). */
+  sent?: boolean
   /** What whoever plays has found out (Hints.tsx). */
   went?: boolean
   leaned?: boolean
@@ -155,7 +157,7 @@ function shot(s: State, own: Pose, shape: number): Pose | null {
 /** Somebody plays. */
 export function wake(m: Film, s: State, own: Eye | null, shape: number): void {
   m.woke = Math.max(1, s.tick)
-  const now = own && shot(s, posed(s, own, face(s)), shape)
+  const now = own && !m.sent && shot(s, posed(s, own, face(s)), shape)
   if (now) stood.set(m, now)
   s.auto = false
   if (s.act?.kind === 'look') s.act = null

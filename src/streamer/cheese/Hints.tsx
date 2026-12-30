@@ -1,8 +1,9 @@
 import type { FC } from 'react'
 import { Cap, Eek, useHands, type KeyName } from '../world/hands'
 import { firstOf } from '../world/isle/first/state'
+import { meOf } from '../world/places/runner/rival/state'
 import type { State } from '../world/types'
-import { here } from './big'
+import { climbOf, here } from './big'
 import { clip } from './clip'
 import type { Rules } from './game'
 import type { Asks } from './hands'
@@ -12,15 +13,19 @@ const LOOKS = 75, LEANS = 200, JUMPS = 660, STAYS = 480
 
 /** What to show now, until it has been done once. Nothing else is explained. */
 export function asks(r: Rules, s: State): Asks | null {
-  const m = r.film
+  const m = r.film, friend = meOf(s)?.other
+  // Side by side at the top of the road: whoever has played before is told too, for there nothing moves until he does.
+  if (friend?.does === 'meets') return r.pause || s.tick - friend.since < LOOKS / 2 ? null : 'go'
   // In the climb something else has him in its hands.
-  if (!m || r.pause || s.inside || s.held) return null
+  if (!m || r.pause || s.inside || s.held || climbOf(s)) return null
   if (!m.woke) return s.tick > LOOKS ? 'go' : null
   const since = s.tick - m.woke
   if (!m.went) return 'go'
   // And while he nearly falls no key does what it says (world/isle/first/near.ts).
   if (s.fall || firstOf(s)?.near) return null
-  if (!m.leaned && since > LEANS && since < LEANS + STAYS) return 'lean'
+  // On the road the first bend comes sooner.
+  const leans = m.sent ? LEANS / 2 : LEANS
+  if (!m.leaned && since > leans && since < leans + STAYS) return 'lean'
   return !m.jumped && since > JUMPS && since < JUMPS + STAYS ? 'jump' : null
 }
 const KEYS: Record<Asks, readonly KeyName[]> = { go: ['W'], lean: ['A', 'D'], jump: ['Space'] }

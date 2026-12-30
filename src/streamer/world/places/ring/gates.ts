@@ -11,9 +11,12 @@ export const GATES = [
   ['coast', 'flamingos (made by ai)', 0, -181], ['flips', 'fliplot final FINAL 2', 142, -112], ['rally', 'cone rally', 161, 82],
 ] as const
 
+/** One that looks past the middle: from the old west's one sees down its street and over the river to the oxen. */
+const TURNED: Readonly<Record<string, number>> = { trail: 0.2 }
+
 export function gates(site: Site): void {
   for (const [id, name, x, z] of GATES) {
-    const yaw = Math.atan2(z, -x)
+    const yaw = TURNED[id] ?? Math.atan2(z, -x)
     gate(site, name, x, z, yaw, COATS[id])
     narrow({ x, z, yaw, wide: 8, long: 2, low: 4.5 })
     site.spot(`gate-${id}`, x - Math.cos(yaw) * 12, z + Math.sin(yaw) * 12, yaw)

@@ -1,7 +1,7 @@
-import { add, cross, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, cross, FLOATS, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { paperBall } from '../../../roll/props'
 import { say } from '../../ride'
-import type { Frame, State, V3, Way, Wheel, World } from '../../types'
+import { STUFF, type Frame, type State, type V3, type Way, type Wheel, type World } from '../../types'
 
 // A ball of crumpled paper, higher than he is. It rolls, and whoever stands in its way goes round with it once and is left
 // lying on the road like a sticker.
@@ -21,7 +21,17 @@ let made: Sink | null = null
 export function crumpled(s: Sink, f: Frame, size = 1): void {
   if (!made) {
     const part = new Sink()
-    paperBall(part, undefined, 3)
+    paperBall(part, undefined, 3, 10)
+    // Only the unprinted facets are white. Keep the ruled corner and its dog-ear.
+    // Store the position on each facet once, in the two spare colour channels of white paper.
+    const d = part.data
+    for (let i = 0; i < part.n; i += FLOATS) {
+      if (d[i + 9] !== STUFF.crumple) continue
+      const [x, y, z] = [Math.abs(d[i + 3]), Math.abs(d[i + 4]), Math.abs(d[i + 5])]
+      d[i + 6] = d[i + (x > Math.max(y, z) ? 2 : 0)] * BALL
+      d[i + 7] = d[i + (y >= Math.max(x, z) ? 2 : 1)] * BALL
+      d[i + 8] = -1
+    }
     stamp(made = new Sink(), part, turned([0, -0.87 * BALL * 1.08, 0], 0), BALL * 1.08)
   }
   stamp(s, made, f, size)

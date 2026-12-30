@@ -75,6 +75,8 @@ export interface Slab {
   holes?: readonly (readonly P2[])[]
   /** Its edge is taken off so far at the front. */
   bevel?: number
+  /** The two halves meet in a fine raised joint. */
+  mould?: RGB
 }
 /** Cut out and as thick as it is: its front lies in the frame, x to the right, y up, z to whoever looks at it. */
 export function slab(s: Sink, f: Frame, edge: readonly P2[], look: Slab) {
@@ -85,7 +87,7 @@ export function slab(s: Sink, f: Frame, edge: readonly P2[], look: Slab) {
     f.x[0] * nx + f.y[0] * ny + f.z[0] * nz, f.x[1] * nx + f.y[1] * ny + f.z[1] * nz, f.x[2] * nx + f.y[2] * ny + f.z[2] * nz, c, what)
   const face = triangles(edge, holes)
   const paint = (y: number) => (typeof front === 'function' ? front(y) : front)
-  s.room(face.length * 2 + (edge.length + holes.reduce((n, h) => n + h.length, 0)) * 12)
+  s.room(face.length * 2 + (edge.length + holes.reduce((n, h) => n + h.length, 0)) * (look.mould ? 36 : 12))
   // With a bevel the face is a little smaller than what one cuts out: its points move in along the edge's own slant.
   const rings = [wound(edge), ...holes.map((h) => wound(h, false))]
   const inner = new Map<string, P2>()
@@ -100,11 +102,36 @@ export function slab(s: Sink, f: Frame, edge: readonly P2[], look: Slab) {
   })
   const at = (p: P2) => inner.get(key(p)) ?? p
   for (const p of face) put(at(p), 0, 0, 0, 1, paint(p[1]), stuff)
-  for (let i = 0; i < face.length; i += 3) for (const p of [face[i], face[i + 2], face[i + 1]]) put(p, -thick, 0, 0, -1, back, stuff)
+  for (let i = 0; i < face.length; i += 3) for (const p of [face[i], face[i + 2], face[i + 1]])
+    put(look.mould ? at(p) : p, -thick, 0, 0, -1, back, stuff)
   for (const r of rings) r.forEach((p, i) => {
     const q = r[(i + 1) % r.length]
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
     const [nx, ny] = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]
+    if (look.mould) {
+      const mid = -thick / 2
+      const band = (z: number, depth: number, c: RGB, offset = 0, to = 0) => {
+        for (const [u, t, d] of [[p, z, offset], [q, z, offset], [q, depth, to],
+          [p, z, offset], [q, depth, to], [p, depth, to]] as const) {
+          // Extend the front bevel's bisector. Both sides of a corner share the raised tip.
+          const inner = at(u), k = d / (bevel || 1)
+          put([u[0] + k * (u[0] - inner[0]), u[1] + k * (u[1] - inner[1])], t, nx, ny, 0, c, rim)
+        }
+      }
+      band(-thick + bevel, mid - 0.021, side)
+      band(mid - 0.021, mid, look.mould, 0, 0.012)
+      band(mid, mid + 0.021, back, 0.012, 0)
+      band(mid + 0.021, -bevel, side)
+      for (const sign of [-1, 1]) {
+        const z = sign === 1 ? 0 : -thick
+        for (const [v, inner] of [[p, false], [q, false], [q, true], [p, false], [q, true], [p, true]] as const) {
+          const k = inner ? 0.12 : 0.98
+          put(inner ? at(v) : v, inner ? z : z - bevel * sign, nx * k, ny * k, sign * (inner ? 0.98 : 0.12),
+            sign === 1 ? paint(v[1]) : side, stuff)
+        }
+      }
+      return
+    }
     for (const [v, z] of [[p, -thick], [q, -thick], [q, -bevel], [p, -thick], [q, -bevel], [p, -bevel]] as const) put(v, z, nx, ny, 0, side, rim)
     if (bevel) for (const [v, z] of [[p, -bevel], [q, -bevel], [at(q), 0], [p, -bevel], [at(q), 0], [at(p), 0]] as const) put(v, z, nx * 0.7, ny * 0.7, 0.7, paint(v[1]), stuff)
   })

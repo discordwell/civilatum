@@ -3,6 +3,7 @@ import { ears, type Hearing } from '../noise/ear'
 import type { Eye, State } from '../types'
 import { FPS, type Film } from './cut'
 import { reel } from './reel'
+import { conducted } from './reels/tune'
 
 // What one hears in the film: the game's own ear, listening to the run as it is told again. Where the picture is slow it hears as one does under water.
 
@@ -15,7 +16,7 @@ export function hearing(film: Film, s: State, n: number, eye: Eye): Hearing {
   const own = end ? null : { ...game?.look?.(s.game, s, w, 1920), ...game?.hear?.(s.game, s, w) }
   // The film rolls out at its end: that is no slow motion.
   const deep = n < ticks.length - 40 ? slow * 0.75 : 0
-  return { style: s.style ?? game?.style ?? 'trash', ...own, ...here, eye, dull: Math.max(own?.dull ?? 0, here?.dull ?? 0, deep) }
+  return { style: s.style ?? game?.style ?? 'trash', ...own, ...here, ...(film.tune && { band: 'none' as const }), eye, dull: Math.max(own?.dull ?? 0, here?.dull ?? 0, deep) }
 }
 
 const RATE = 48000
@@ -50,10 +51,11 @@ export async function soundtrack(film: Film, rest: () => Promise<void>): Promise
   limit.ratio.value = 20
   limit.attack.value = 0.002
   gain.connect(limit).connect(ctx.destination)
-  const ear = ears(), r = reel(film)
+  const ear = ears(), r = reel(film), tune = film.tune && conducted(film.tune, { ctx, dest: gain })
   for (let n = 0; n < film.length; n++) {
     const s = r.heard(n)
     ear.listen(s, film.tape.w, { ctx, dest: gain }, { ...hearing(film, s, n, film.eye(n, 16 / 9)), clock: Math.max(0, BEFORE - LEAD + n / FPS) })
+    tune?.at(n, Math.max(0, BEFORE - LEAD + n / FPS), s)
     if (n % 20 === 19) await rest()
   }
   ear.close()

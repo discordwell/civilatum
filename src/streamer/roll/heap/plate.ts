@@ -1,6 +1,7 @@
 import { dice, hex } from '../../deadwatch/ending/mesh'
 import { Distant, lathe } from '../props/kit'
 import { brickBar, chalkCar } from '../props/plate'
+import { STUFF } from '../types'
 import { lying, slab, type Part } from './draw'
 import { fit, model, put } from './fit'
 import { courseOf } from '../course'
@@ -10,16 +11,16 @@ export const plate: Part = {
   way(m, c, a, b, i) {
     const x = (a + b) / 2
     slab(m, c, a, b - (i % 4 === 3 ? 0.022 : 0), -3.3, 3.3, 0, 0.49,
-      i % 8 < 4 ? 0xb5c4d2 : 0xc0ccd7, 0x728aa6)
+      i % 8 < 4 ? 0x93a5ba : 0x9dadc0, 0x5e7591, STUFF.gloss)
     for (const k of [-1, 1]) {
-      const edge = i % 4 < 2 ? 0x7994b6 : 0xf2f4ed
-      slab(m, c, a, b - 0.014, k * 3.1 - 0.2, k * 3.1 + 0.2, 0.32, 0.36, edge)
+      const edge = i % 4 < 2 ? 0x4f78ad : 0xf2f4ed
+      slab(m, c, a, b - 0.014, k * 3.1 - 0.2, k * 3.1 + 0.2, 0.32, 0.36, edge, edge, STUFF.gloss)
     }
     for (let j = -2; j <= 2; j++) {
       if (m instanceof Distant && i % 2) continue
       if (x > 7 && x < 14 && Math.abs(j) < 2 || Math.abs(x - 19) < 0.68) continue
       lathe(m, lying(c, x, -0.012, j * 1.14), [[0, 0.265], [0.058, 0.265]],
-        hex(dice(i) > 0.4 ? 0xd1dbe2 : 0xcbd7de), 8, 0, 'top')
+        hex(dice(i) > 0.4 ? 0x9fafc2 : 0x97a8bc), m instanceof Distant ? 8 : 14, STUFF.gloss, 'top')
     }
   },
   things: {

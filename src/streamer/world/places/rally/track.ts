@@ -1,9 +1,10 @@
+import { flake, screw } from '../../things/wear'
 import { add, box, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { block } from '../../../roll/props/kit'
+import { at, block, Distant } from '../../../roll/props/kit'
 import { STUFF, type Actor, type Prop, type Site } from '../../types'
 import { tyreWall } from './tyres'
 import { byLower, CUT, inPond, LOWER, POND } from './land'
-import { floorAt, giantFoot, giantInside, giantOutside, LONG } from './giant'
+import { floorAt, GIANT, giantFoot, giantInside, giantOutside, LONG, mouthpiece } from './giant'
 import { SOFT } from './tip'
 import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL, UNDER } from './line'
 
@@ -49,12 +50,34 @@ export const landingAt = (s: number): number => 7.9 - 1.4 * Math.min(1, Math.max
 /** One crate of the walls. */
 const crate: Prop = {
   id: 'rally.crate', floor: 'wood', seen: 420, solid: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[0]),
+  plain: 16,
   draw(s) {
     const f = turned([0, 1, 0], 0)
-    box(s, f, [0.93, 0.93, 0.93], [0.76, 0.46, 0.22], STUFF.wood)
+    if (!(s instanceof Distant)) {
+      const board = [0.71, 0.6, 0.45] as const, trim = [0.78, 0.68, 0.53] as const
+      box(s, f, [0.91, 0.97, 0.91], [0.39, 0.29, 0.22], STUFF.wood)
+      for (let i = 0; i < 4; i++) {
+        const face = at(f, [0, 0, 0], i * Math.PI / 2)
+        for (let j = 0; j < 4; j++) {
+          const g = at(face, [0, j * 0.48 - 0.72, 0.92])
+          box(s, g, [0.91, 0.231, 0.02], j % 3 === 2 ? trim : board, STUFF.wood)
+        }
+        for (const side of [-1, 1]) {
+          box(s, at(face, [side * 0.85, 0, 0.96]), [0.115, 0.77, 0.036], board, STUFF.wood)
+          box(s, at(face, [0, side * 0.88, 0.96]), [0.96, 0.113, 0.036], trim, STUFF.wood)
+          screw(s, at(face, [0, 0, 1]), 0.86, side * 0.87, 0.047)
+          screw(s, at(face, [0, 0, 1]), -0.86, side * 0.87, 0.047)
+        }
+        const brace = at(face, [0, 0, 0.961], 0, 0, Math.PI / 4)
+        box(s, brace, [0.95, 0.094, 0.039], [0.36, 0.5, 0.46], STUFF.wood)
+        flake(s, at(brace, [-0.7, -0.06, 0.042]), 0.54, 9 + i)
+      }
+      return
+    }
+    box(s, f, [0.93, 0.93, 0.93], [0.71, 0.6, 0.45], STUFF.wood)
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      box(s, turned([0, 1 + a * 0.86, b * 0.94], 0), [1, 0.14, 0.06], PLANK[2], STUFF.wood)
-      box(s, turned([a * 0.86, 1, b * 0.945], 0), [0.14, 0.74, 0.055], PLANK[0], STUFF.wood)
+      box(s, turned([0, 1 + a * 0.86, b * 0.94], 0), [1, 0.14, 0.06], [0.78, 0.68, 0.53], STUFF.wood)
+      box(s, turned([a * 0.86, 1, b * 0.945], 0), [0.14, 0.74, 0.055], [0.71, 0.6, 0.45], STUFF.wood)
     }
   },
 }
@@ -78,13 +101,13 @@ const kicker = (back: boolean): Actor<null> => ({
 
 export function buildTrack(site: Site, back: boolean): void {
   site.actor(kicker(back))
-  site.draw((s) => giantOutside(s, SOFT), { seen: 900 })
-  site.draw((s) => giantInside(s, SOFT), { seen: 900 })
+  site.put({ id: 'rally.mouth', plain: 62, seen: 900, draw: s => mouthpiece(s, SOFT) },
+    GIANT.o[0], GIANT.o[2], { y: GIANT.o[1], abs: true })
   site.draw((s) => {
     giantOutside(s, LONG)
     giantInside(s, LONG)
   }, { solid: 'only', floor: 'rubber' })
-  site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
+  site.draw(giantFoot, { solid: 'only', floor: 'rubber' })
 
   const seen = 500
   site.draw((s) => strip(s, TUNNEL.mouth - 8, TUNNEL.tip, 2, (at) => (at < TUNNEL.mouth ? 7 : floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018),

@@ -5,12 +5,11 @@ import { joined, moved, net, paint, ring, TAU, tone, turnedOn, worn, type Form, 
 import { small } from './made'
 
 // The die. Work in thousandths, from the field outwards. The lip stands just proud of the highest relief.
-const mouse = [
-  'M -67 -26 Q -37 -56 59 -36 L 72 -13 L 116 7 Q 128 17 108 33 Q 78 68 23 78 L 16 104 ' +
-    'Q -27 122 -83 92 L -59 69 Q -91 40 -91 16 Z',
-  'M -63 -48 Q -42 -128 29 -113 Q 76 -104 86 -65 L 116 -53 Q 124 -46 110 -40 L 67 -43 Q 25 -60 -26 -43 Z',
-  'M -114 -4 Q -152 -59 -101 -89 Q -50 -111 -25 -63 Q -9 -21 -49 2 Q -87 21 -114 -4 Z',
-]
+// He looks to the right: his head under the brim, his helmet with the bolt cut through it, the ear behind both, and the one tooth.
+const HEAD = 'M -56 -22 L 108 -24 Q 114 -6 122 6 Q 148 10 148 26 Q 146 44 126 47 Q 96 74 46 80 Q 34 90 26 112 Q -22 126 -66 100 Q -48 82 -54 60 Q -76 24 -56 -22 Z'
+const HELMET = 'M -70 -40 Q -68 -128 18 -131 Q 92 -128 104 -55 L 138 -47 Q 148 -37 134 -29 L -62 -25 Q -76 -29 -70 -40 Z'
+const BOLT: readonly P2[] = [[38, 118], [-4, 78], [16, 75], [2, 44], [50, 86], [28, 89], [56, 118]]
+const TOOTH: readonly P2[] = [[104, -50], [121, -46], [118, -70], [106, -71]]
 const wheel = (steps: number): P2[] => Array.from({ length: steps + 1 }, (_, i) => {
   const a = 0.45 + 5.06 * i / steps
   return [135 * Math.cos(a), 135 * Math.sin(a)] as const
@@ -39,12 +38,13 @@ function die(tails: boolean, far: boolean) {
     round(-61, 44, 27, 12), round(27, 84, 16, 9), round(-81, -37, 13, 9), round(-8, -68, 25, 11),
     round(32, -99, 11, 8),
   ], 10, 7)
-  const [head, hat, ear] = mouse.map(path => traced(path, 1, far ? 1 : 4)[0]!)
+  const [head, helmet] = [HEAD, HELMET].map((path) => traced(path, 1, far ? 1 : 4)[0]!)
   return joined(
-    strike(head, [round(37, -5, 13, far ? 5 : 10)], 8, 5),
-    strike(hat, [], 10, 4),
-    strike(ear, [round(-77, 43, 31, far ? 6 : 14)], 11, 7),
-    strike(round(116, -12, 16, far ? 5 : 10), [], 12, 6),
+    strike(round(-92, 48, 50, far ? 8 : 16), [round(-94, 48, 31, far ? 6 : 13)], 9, 7),
+    strike(head!, [round(64, -8, 13, far ? 5 : 9)], 8, 5),
+    strike(helmet!, [[...BOLT]], 13, 5),
+    strike(round(142, -22, 15, far ? 5 : 9), [], 12, 6),
+    strike([...TOOTH], [], 7, 3),
   )
 }
 
@@ -70,7 +70,7 @@ function mint(s: Sink, far: boolean, tails: boolean) {
       Math.min(1, (Math.abs(p[1] - 0.015) - 0.003) / 0.009)), { stuff: STUFF.metal, soft: 50 })
   }
   if (!far) {
-    const dot = turnedOn([[0.018, 0.008], [0.0245, 0.005], [0.026, 0]], 6)
+    const dot = turnedOn([[0.018, 0.009], [0.0255, 0]], 6)
     for (const [x, z] of ring(0.161, 24)) {
       paint(s, moved(dot, p => [p[0] + x, p[1], p[2] + z]), high, { stuff: STUFF.metal, soft: 65 })
     }

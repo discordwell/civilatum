@@ -3,7 +3,7 @@ import { STUFF, type Site } from '../../types'
 import { DEEP, PLATE, TOP } from './ground'
 
 // The plate of the island. Somebody has laid it of real bricks, two by four and two by eight, with whatever grey was in the box and now and then with what was not; and then used it for
-// years. Every stud belongs to the floor's own paint (STUFF.studs has one in the middle of each square metre), so whatever is spilt or drawn here in that paint lies on the studs and
+// years. Every stud belongs to the floor's own paint (STUFF.studs has one in the middle of each half metre), so whatever is spilt or drawn here in that paint lies on the studs and
 // between them. What was left lying on it: marks.ts.
 
 const { x0, x1, z0, z1 } = PLATE

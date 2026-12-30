@@ -1,10 +1,11 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/trashfoot'
 import { PRESS } from '../world/isle/trashkeys'
 import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
+import { meOf } from '../world/places/runner/rival/state'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
 import { here, pauseFoot } from './big'
@@ -13,6 +14,7 @@ import { cheese, whole } from './game'
 import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
+import { asked, fetchPost, fetchSoon, post } from './letters'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
@@ -24,20 +26,21 @@ const SAVES = 2000
 
 // It begins before React does.
 const last = kept()
-void islandOf(last?.level ?? 0, !!last).catch(() => {})
+void islandOf(last?.level ?? 0, !!last || !!asked()).catch(() => {})
+if (asked()) void fetchPost().catch(() => {})
 
 export function Cheese() {
   /** `next`: the same island with all of its places on it, which has just been built and is on its way to the graphics card. */
   const [on, setOn] = useState<{ w: World; next?: World | null; level: number; s: State; run: number } | null>(null)
-  const begin = useCallback((level: number, from: typeof last, hats: string[] = []): void => {
-    void islandOf(level, level > 0 || !!from).then((w) => setOn((was) => {
+  const begin = useCallback((level: number, from: typeof last, hats: string[] = [], sent = ''): void => {
+    void Promise.all([islandOf(level, level > 0 || !!from || !!sent), sent && fetchSoon()]).then(([w]) => setOn((was) => {
       const fresh = (old?: State): State => begun(w, level, old)
-      const s = takeUp(w, from, fresh, (t) => tick(w, t, {}))
+      const s = (sent && post()?.visits(w, level, from, sent)) || takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
       return { w, level, s, run: (was?.run ?? 0) + 1 }
     }), failed)
   }, [])
-  useEffect(() => begin(last?.level ?? 0, last), [begin])
+  useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
   const w = on?.w
   useEffect(() => {
     if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
@@ -75,6 +78,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   const on = useRef(w)
   on.current = w
   const press = useCallback((key: string): void => {
+    if (/^l$/i.test(key) && !rulesOf(s).pause && post()?.send(s)) return
     cheese.key!(rulesOf(s), key, s, on.current)
     clip()?.touched()
   }, [s])
@@ -126,7 +130,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     m.hands?.shake(s)
     // With each picture: this component is drawn once a run, and page.css goes by these.
     const { film } = rulesOf(s)
-    mark('film', !!film && !film.woke)
+    mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
@@ -145,12 +149,19 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
         {(now, shot, look) => <>
           {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
           <Hints r={rulesOf(now)} s={now} />
+          {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
       </WorldView>
       {tape && Film && <Suspense fallback={null}><Film tape={tape} close={() => setTape(null)} sound={loud.out} /></Suspense>}
     </TrashFoot.Provider>
   </div>
+}
+
+/** Asked with each picture: what it is fetched with comes after the first one, and the page itself is drawn once a run. */
+const sends = (s: State): ReactNode => {
+  const Send = post()?.Send
+  return Send && <Send s={s} />
 }
 
 let boot = document.getElementById('boot')
@@ -166,6 +177,7 @@ function first(): void {
   performance.mark('cheese:first')
   seen()
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
+  window.setTimeout(() => void fetchPost().catch(() => {}), 2500)
   window.setTimeout(() => it.remove(), 700)
 }
 /** It cannot be: said over everything, with the one thing to do about it. */

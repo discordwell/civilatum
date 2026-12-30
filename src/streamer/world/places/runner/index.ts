@@ -5,6 +5,7 @@ import { belt } from './belt'
 import { beside } from './beside'
 import { duck } from './duck'
 import { POINTS, TOP } from './line'
+import { both, rival } from './rival'
 import { rides } from './rides'
 import { rug } from './rug'
 import { tyres, words } from './tyre'
@@ -24,12 +25,14 @@ export const runner: Place = {
     yield
     site.rail(RAIL)
     belt(site, RAIL)
+    site.lens(both)
     site.lens(face(lineOf(RAIL)))
     site.lens(road)
     yield
     beside(site)
     site.actor(rides)
     site.actor(duck)
+    site.actor(rival)
     site.way({ id: 'road', points: POINTS.filter((_, i) => i % 4 === 0).map((p) => [p.x, p.y, p.z]), speed: 11 })
     // For whoever goes round by himself (isle/tour.ts): from the ring, over the belt and down, and to the ring again.
     const flat = (p: { x: number; z: number }): V3 => [p.x, site.land(p.x, p.z), p.z]

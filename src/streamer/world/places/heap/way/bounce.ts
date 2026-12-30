@@ -1,7 +1,7 @@
 import { add, atIn, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride'
 import { clamp, G, TURN, wrap } from '../../../ride/tuning'
-import type { Actor, Frame, Site, State, V3 } from '../../../types'
+import { STUFF, type Actor, type Frame, type Site, type State, type V3 } from '../../../types'
 import { onTrack } from '../ball'
 import { ACTS, hard, refereeOf } from './acts'
 import { beside, ROUTE, yawOf } from './route'
@@ -140,14 +140,16 @@ function pad(s: Sink, f: Frame, dip: number, x0: number, z0: number, i: number):
   const at = (a: number, b: number): V3 => { const [x, z] = [(a / n) * 2 * R - R, (b / n) * 2 * W - W]; return atIn(f, [x, y(x, z), z]) }
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
     const mid = a > 1 && a < 4 && b > 1 && b < 4
-    s.quad(at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b), f.y, mid ? deep : blue, 0)
+    s.quad(at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b), f.y, mid ? deep : blue, STUFF.cloth)
     const low = (p: V3): V3 => add(p, f.y, -0.06)
-    s.quad(low(at(a, b)), low(at(a + 1, b)), low(at(a + 1, b + 1)), low(at(a, b + 1)), [-f.y[0], -f.y[1], -f.y[2]], deep, 0)
+    s.quad(low(at(a, b)), low(at(a + 1, b)), low(at(a + 1, b + 1)),
+      low(at(a, b + 1)), [-f.y[0], -f.y[1], -f.y[2]], deep, STUFF.cloth)
   }
   for (const k of [-1, 1]) {
-    box(s, { ...f, o: atIn(f, [0, 0, k * (W + 0.12)]) }, [R + 0.3, 0.14, 0.2], i % 2 ? white : red)
-    box(s, { ...f, o: atIn(f, [k * (R + 0.12), 0, 0]) }, [0.2, 0.13, W + 0.3], i % 2 ? red : white)
-    for (const x of [-1, 1]) rod(s, atIn(f, [x * R, 0, k * W]), atIn(f, [x * (R + 0.2), -5, k * (W + 0.4)]), 0.13, ink, 0, 6)
+    box(s, { ...f, o: atIn(f, [0, 0, k * (W + 0.12)]) }, [R + 0.3, 0.14, 0.2], i % 2 ? white : red, STUFF.cloth)
+    box(s, { ...f, o: atIn(f, [k * (R + 0.12), 0, 0]) }, [0.2, 0.13, W + 0.3], i % 2 ? red : white, STUFF.cloth)
+    for (const x of [-1, 1]) rod(s, atIn(f, [x * R, 0, k * W]),
+      atIn(f, [x * (R + 0.2), -5, k * (W + 0.4)]), 0.13, ink, STUFF.metal, 6)
   }
 }
 export const canvases = (site: Site): void => site.actor(bounce)

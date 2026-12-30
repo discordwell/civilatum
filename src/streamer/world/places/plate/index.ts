@@ -4,6 +4,7 @@ import { plateFirst } from './first'
 import { TOP } from './ground'
 import { loners, marks } from './marks'
 import { HOUSES_AT, NORTH, TITLE, WALL } from './plan'
+import { scraps } from './scraps'
 import { arrow } from './tidy'
 import { todo } from './todo'
 
@@ -12,6 +13,7 @@ export const plate: Place = {
   ...plateFirst,
   *more(site) {
     marks(site)
+    site.draw(scraps, { seen: 64, flat: true })
     loners(site)
     desk(site)
     yield

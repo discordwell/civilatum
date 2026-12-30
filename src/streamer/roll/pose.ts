@@ -38,8 +38,23 @@ export interface Pose {
   dizzy: number
   mouth: number
   cheeks: number
-  /** Ears: 1 up in alarm, -1 back in the wind. */
+  /** The lower lids, pushed up from below; and what he is about: brows down and together at -1, up in the middle at 1; both of them higher; one corner of the mouth and the brow over it, + the right ones. */
+  low: number
+  brow: number
+  arch: number
+  wry: number
+  /** More of a smile than he has by himself, or less; lips pushed forward, round a whistle or a breath; teeth together. */
+  smile: number
+  pucker: number
+  grit: number
+  /** Where his eyes go: a point over the ground he stands on; and from there to whoever looks at him, 0 to 1. */
+  gaze: V3
+  you: number
+  /** Ears: 1 up in alarm, -1 back in the wind; and hanging, 0 to 1. */
   ears: number
+  droop: number
+  /** Fingers: spread at 1, a fist at -1. */
+  splay: number
   /** The tail: its curl, 1 as he likes it and 0 straight; up or down at its root; how much it whips. */
   curl: number
   lift: number
@@ -57,16 +72,18 @@ export const pair = (x: number, y: number, z: number): [V3, V3] => [[x, y, -z], 
 export const standing = (): Pose => ({
   up: 0.54, fore: 0, yaw: -0.54, hips: 0, side: 0, roll: 0, coil: 0, turn: -0.4, nod: 0.07, cock: 0, shell: 0, slip: 0,
   hands: pair(0.43, 0.045, 0.43), arms: 0.92, feet: pair(0.079, 0.078, 0.238), toes: [0, 0],
-  wide: 0, shut: 0, dizzy: 0, mouth: 0, cheeks: 0, ears: 0, curl: 1, lift: 0, wag: 0.3, crumb: 0, bubble: 0,
+  wide: 0, shut: 0, dizzy: 0, mouth: 0, cheeks: 0, low: 0, brow: 0, arch: 0, wry: 0, smile: 0, pucker: 0, grit: 0, gaze: [6, 0.8, 0], you: 0,
+  ears: 0, droop: 0, splay: 0, curl: 1, lift: 0, wag: 0.3, crumb: 0, bubble: 0,
 })
 
 /** Brings a pose this much of the way to another; what `to` leaves out stays. */
 export function toward(p: Pose, u: number, to: Partial<Pose>) {
   if (u <= 0) return
-  const near = (a: unknown, b: unknown): unknown => Array.isArray(b) ? b.map((v, i) => near((a as unknown[])[i], v))
-    : mix(a as number, b as number, u)
-  for (const k in to) Object.assign(p, { [k]: near(p[k as keyof Pose], to[k as keyof Pose]) })
+  const pose = p as unknown as Record<string, unknown>, goal = to as Record<string, unknown>
+  for (const k in goal) pose[k] = nearer(pose[k], goal[k], u)
 }
+const nearer = (a: unknown, b: unknown, u: number): unknown => typeof b === 'number' ? (a as number) + (b - (a as number)) * u
+  : (b as unknown[]).map((v, i) => nearer((a as unknown[])[i], v, u))
 /** Goes through [time, value] and stays a while at each: from one to the next in a quarter of a second. */
 function stops(t: number, list: readonly (readonly [number, number])[]) {
   let v = 0

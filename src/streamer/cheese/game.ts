@@ -2,7 +2,7 @@ import type { Rules as Big } from '../world/games/bigCheese/rules'
 import { stepOut } from '../world/isle/machine'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State, World } from '../world/types'
-import { big, wakes } from './big'
+import { big, looksOn, wakes } from './big'
 import * as film from './film'
 
 // Big Cheese 1.0 as its own page plays it: the same game, and another first minute.
@@ -19,7 +19,7 @@ function wake(r: Rules, s: State): void {
   if (!r.film || r.film.woke) return
   film.wake(r.film, s, eyes.get(s)?.own ?? null, eyes.get(s)?.shape ?? 1.78)
   r.tour = null
-  wakes(s)
+  if (!r.film.sent) wakes(s)
 }
 
 export const cheese: Game<Rules> = {
@@ -34,7 +34,9 @@ export const cheese: Game<Rules> = {
   input(r, s, w, i) {
     const m = r.film
     if (m && !m.woke) {
-      if (!plays(i)) return big.input!(r, s, w, film.hands(s) ?? big.bot(r, s, w))
+      // Whoever only looks on has not ridden yet: the window over the mountain waits for him.
+      looksOn(s)
+      if (!plays(i)) return big.input!(r, s, w, m.sent ? {} : film.hands(s) ?? big.bot(r, s, w))
       wake(r, s)
     }
     if (m && !s.inside) {

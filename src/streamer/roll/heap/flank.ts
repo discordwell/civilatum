@@ -1,4 +1,4 @@
-import { box, dice, FLOATS, hex, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { box, cross, dice, FLOATS, hex, sub, turned, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { floor, width } from '../course'
 import { TAU, wrap } from '../math'
 import { spotAt, stand } from '../model'
@@ -11,7 +11,8 @@ import { cone, roadSign, tyre } from '../props/road'
 import { barrel, plank, wagonWheel } from '../props/trail'
 import { above } from '../shape'
 import { at } from '../toys'
-import { PALE, type Course, type SectionId } from '../types'
+import { STUFF } from '../../world/types'
+import type { Course, SectionId } from '../types'
 import { model, toy } from './fit'
 
 type Make = (m: Sink, f?: Frame, variant?: number) => void
@@ -25,10 +26,6 @@ function junk(m: Sink, make: Make, f: Frame, size: number | V3, variant = 0) {
   toy(m, mesh, f, size)
 }
 
-function fade(m: Sink, from: number) {
-  for (let i = from + 9; i < m.n; i += FLOATS) m.data[i] += PALE
-}
-
 /** Some pages made it into the bin. One missed. */
 export function basket(m: Sink) {
   wastebasket(m, turned([0, -7.22, 0], 0))
@@ -36,7 +33,6 @@ export function basket(m: Sink) {
 }
 
 export function fill(m: Sink, sector: number) {
-  const start = m.n
   for (let i = sector; i < sector + 2; i++) {
     const a = TAU * i / 16
     // There the river has its bed.
@@ -50,21 +46,52 @@ export function fill(m: Sink, sector: number) {
     junk(m, screen, turned([x, -1.88, z], -0.6, -0.19, roll), scale)
     junk(m, folder, turned([x + 1.45, -1.68, z + 1.5], -0.1, 0.29, roll), 1.25)
   }
-  fade(m, start)
 }
 
-// The gaps between the toys look into the dark of the bin. A strip follows the inside edge on the way up.
+// Between the toys one sees the bag that the bin is lined with: black, and full of folds in which the light hangs. A strip follows the inside edge on the way up.
+const bag = [hex(0x17161f), hex(0x1c1a26), hex(0x14141c)]
+/** How far a fold stands out at x of the way and so high over it. */
+function fold(x: number, h: number) {
+  // Round and slack, hanging from above: broad ones, and small ones that run into them.
+  const a = Math.sin(x * 0.74 + 0.9 * Math.sin(h * 0.52 + x * 0.3)), b = Math.sin(x * 1.9 - h * 0.7 + 1.2 * Math.sin(h * 0.9 + x * 0.5)), k = Math.sin(h * 1.25 - x * 0.6 + Math.sin(x * 1.1))
+  return 0.34 * a + 0.17 * b * (0.6 + 0.4 * a) + 0.15 * k + 0.3
+}
 export function lining(m: Sink, c: Course, x: number) {
   // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
   const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
-  const p = (d: number, h: number, back: number) => {
-    const u = x + d
-    return spotAt([c.shape.bearing(u), c.shape.rad(u) - inset(d ? x + 1 : x) + back, floor(c, u) + h])
+  const low = x < 101 ? -8 : -4.8, high = above(c.shape, x) < 236 ? 3.4 : 0.2
+  const far = m instanceof Distant
+  const [across, up] = far ? [1, 1] : [3, Math.round((high - low) / 0.7)]
+  const at = (u: number, h: number): V3 => {
+    const d = u - x
+    const back = inset(x) + (inset(x + 1) - inset(x)) * d - 0.52 * (high - h) / (high - low)
+    return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + (far ? 0 : fold(u, h)), floor(c, u) + h])
   }
-  const y = x < 101 ? -8 : -3.7
-  const h = above(c.shape, x) < 236 ? 3.4 : 0.2
-  const n = stand(c, x).z
-  m.quad(p(0, y, 0.52), p(1.05, y, 0.52), p(1.05, h, 0), p(0, h, 0), n, hex(0x231f3d), PALE)
+  const lies = (u: number, h: number): V3 => {
+    const e = 0.12
+    return unit(cross(sub(at(u + e, h), at(u - e, h)), sub(at(u, h + e), at(u, h - e))))
+  }
+  const face = stand(c, x).z
+  for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
+    const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
+      const [u, h] = [x + (a / across) * 1.02, low + (b / up) * (high - low)]
+      return { o: at(u, h), n: far ? face : lies(u, h) }
+    })
+    m.room(6)
+    for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
+  }
+  // And up there it lies back to the foot of the next turn, or over the middle of it all: from above nobody looks into the Heap.
+  const deep = above(c.shape, x) < 236 ? 5.2 : 9
+  const lies_ = (u: number, k: number): V3 => {
+    const edge = at(u, high), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * deep) / r
+    return [edge[0] * way, edge[1] + (far || !k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
+  }
+  for (let i = 0; i < across; i++) for (let k = 0; k < 3; k++) {
+    const [a, b] = [x + (i / across) * 1.02, x + ((i + 1) / across) * 1.02]
+    const [p, q, r, t] = [lies_(a, k), lies_(b, k), lies_(b, k + 1), lies_(a, k + 1)]
+    const n = unit(cross(sub(q, p), sub(t, p)))
+    m.quad(p, q, r, t, n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, bag[(k + i) % 3], STUFF.glass)
+  }
 }
 
 export function flank(m: Sink, c: Course, x: number, id: SectionId) {
@@ -76,7 +103,7 @@ export function flank(m: Sink, c: Course, x: number, id: SectionId) {
     at(stand(c, x, y, -w - z, yaw), [0, 0, 0], 0, pitch, roll)
   const a = dice(x + 77) - 0.5, b = dice(x + 27) - 0.5
   if (x >= c.built) {
-    if (x % 4 === 0) box(m, f(0, 1.8), [2.1, 2, 1.6], hex(0x919ba8))
+    if (x % 4 === 0) box(m, f(0, 1.8), [2.1, 2, 1.6], hex(0x919ba8), STUFF.metal)
   } else if (id === 'plate') {
     if (!(x % 4)) {
       junk(m, brick, f(-0.8, 1.63, a * 0.58, b), 1.65, Math.abs(x / 4) % 5)
@@ -126,7 +153,6 @@ export function flank(m: Sink, c: Course, x: number, id: SectionId) {
   // Keep a recess for the grandstand behind each landing.
   const recess = c.things.some(t => t.kind === 'ducks' && Math.abs(x - t.x - t.long / 2) <= 5.5)
   // Keep the whole silhouette behind the inside edge and below the deck on the next turn.
-  fade(m, from)
   const turn = c.shape.bearing(x)
   const radius = c.shape.rad(x) - w - (recess ? 2.65 : 0.3)
   const d = m.data

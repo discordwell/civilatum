@@ -1,3 +1,4 @@
+import { kraft as card } from '../../things/packing'
 import { atIn, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { at } from '../../../roll/props/kit'
 import { say } from '../../ride'
@@ -62,7 +63,7 @@ export function cover(site: Site, enter: (s: State) => void): void {
   site.actor(me)
 }
 
-const card = hex(0xd59a5e), edge = hex(0xb57a43)
+const edge = hex(0xb57a43)
 /** In eight strips, so that it sags and folds along its middle. */
 function sheet(s: Sink, o: V3, sag: number, fold: number): void {
   const n = 8

@@ -1,18 +1,21 @@
 import { FLOATS, hex, Sink, tube, type Ring } from '../../../deadwatch/ending/mesh'
 import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
+import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
-import type { Site, V3 } from '../../types'
+import { STUFF, type Site, type V3 } from '../../types'
 import { CLIMB } from './shape'
 
-// The wastebasket on the top with the climb in it, from outside: the very shapes of roll/heap, the coarse ones. The largest of
-// their triangles are always there and are enough for the whole island; the small ones come in blocks, for whoever is near.
+// The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.
+// Whoever moves in there stands still until somebody comes (inside.ts draws them then).
 
 /** The basket's foot, in heights of the climb. */
 const BASE = -7.22
 const RIM = BASE + 6.4
-/** Metres at which the small triangles go, and how large the others are, in square metres. The smallest nobody sees from outside. */
-const NEAR = 75, LARGE = 0.47, TINY = 0.03
+/** How large a triangle is that does for the whole island, in square metres. */
+const LARGE = 0.47
+/** The climb's things that move, as they stand while nobody is in there. */
+export const ASLEEP = 'heap.asleep'
 
 /** A run of corners, as it is in the climb's own list. */
 interface Run { data: Float32Array; from: number; to: number }
@@ -23,17 +26,14 @@ function area(d: Float32Array, i: number): number {
   const [vx, vy, vz] = [d[j]! - d[i]!, d[j + 1]! - d[i + 1]!, d[j + 2]! - d[i + 2]!]
   return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
 }
-/** Its large triangles or its small ones, `o` in the origin. */
-function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
+/** Its triangles, or only the large ones, with `o` in the origin. */
+function take(s: Sink, { data, from, to }: Run, least: number, o: V3): void {
   s.room((to - from) / FLOATS)
   for (let i = from; i < to; i += three) {
-    const size = area(data, i)
-    if (size < TINY || size >= LARGE !== large) continue
+    if (least && area(data, i) < least) continue
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
-      // In full colour, and without the climb's own marks for how far away it is seen (roll/heap/index.ts depth).
-      s.data[k + 9]! %= 10
     }
     s.n += three
   }
@@ -42,15 +42,31 @@ function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
 export function* basket(site: Site): Generator<void, void, void> {
   const made = yield* raised(COURSES.full)
   // Pieces that lie together go together: ten parts of the way round, on four floors.
-  const groups = new Map<string, { runs: Run[]; at: V3[] }>()
-  const add = (key: string, run: Run, at: V3): void => {
+  const groups = new Map<string, { near: Run[]; far: Run[]; at: V3[] }>()
+  const run = ([from, to]: readonly [number, number]): Run => ({ data: made.mesh.data, from: from * FLOATS, to: to * FLOATS })
+  for (const { near, far, center: [x, y, z] } of made.pieces) {
+    const key = `${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`
     let g = groups.get(key)
-    if (!g) groups.set(key, (g = { runs: [], at: [] }))
-    g.runs.push(run)
-    g.at.push(at)
+    if (!g) groups.set(key, (g = { near: [], far: [], at: [] }))
+    g.near.push(run(near))
+    g.far.push(run(far))
+    g.at.push([x, y, z])
   }
-  for (const { far: [from, to], center: [x, y, z] } of made.pieces)
-    add(`${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`, { data: made.mesh.data, from: from * FLOATS, to: to * FLOATS }, [x, y, z])
+  yield
+  for (const [key, { near, far, at }] of groups) {
+    const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900, solid: () => {} },
+      o[0], o[2], { y: CLIMB + o[1], abs: true })
+  }
+  for (let i = 0; i < SIDES; i++) {
+    const s = new Sink()
+    cage(s, i)
+    const t = ((i + 0.5) / SIDES) * 2 * Math.PI
+    const o: V3 = [Math.sin(t) * 24, 10, Math.cos(t) * 24]
+    const all = { data: s.data, from: 0, to: s.n }
+    site.put({ id: `heap.cage ${i}`, draw: (m) => take(m, all, 0, o), seen: 900 }, o[0], o[2], { y: CLIMB + o[1], abs: true })
+    yield
+  }
   // Everybody in it, as they stand when nobody is there. An eye without size sees all of them, from far away.
   const rest = new Sink()
   const all = { vp: new Float32Array(16), size: 99, aim: [0, 0, 0], eye: [0, 0, 0] } as unknown as Parameters<typeof made.live>[4]
@@ -59,22 +75,7 @@ export function* basket(site: Site): Generator<void, void, void> {
     draw(rest, over, asleep, { lit: true }, all)
     yield
   }
-  for (let i = 0; i < rest.n; i += three) {
-    const [x, y, z] = [rest.data[i]!, rest.data[i + 1]!, rest.data[i + 2]!]
-    add(`${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`, { data: rest.data, from: i, to: i + three }, [x, y, z])
-  }
-  yield
-  const down: V3 = [0, -CLIMB, 0]
-  // `far` is nothing: in the wide shadow nobody misses them.
-  for (const [key, { runs, at }] of groups) {
-    const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of runs) take(s, r, false, o) }, far: () => {}, seen: NEAR }, o[0], o[2], { y: CLIMB + o[1], abs: true })
-  }
-  yield
-  for (const { runs } of groups.values()) {
-    site.draw((s) => { for (const r of runs) take(s, r, true, down) }, { seen: 900 })
-    yield
-  }
+  site.draw((s) => take(s, { data: rest.data, from: 0, to: rest.n }, 0, [0, -CLIMB, 0]), { seen: 900, name: ASLEEP })
   yield
   // What one bumps into: a wall round it, its rim, and under it a floor on which nobody lies for long.
   site.draw((s) => {

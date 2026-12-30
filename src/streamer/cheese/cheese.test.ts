@@ -3,6 +3,7 @@ import { buildNow } from '../world'
 import { firstOf } from '../world/isle/first/state'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Title } from '../world/places/plate/letters'
+import { find, LONG as DOWN } from '../world/places/runner/line'
 import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
@@ -42,6 +43,21 @@ it('whoever only looks on sees him get round, and not over his own hat', () => {
   }
   expect(falls).toBeLessThan(2)
   expect(Math.hypot(s.ride.at[0] + 85, s.ride.at[2] - 154), 'metres from the end of the song').toBeGreaterThan(60)
+})
+
+// The arrow saw the sea before him in the bend over the cove, took him by the scruff and set him down on the ring: nobody who only held W ever got to the end of it (2026-12-30).
+it('whoever only holds W from the first moment gets all the way down the rag road, and nobody lifts him off it', () => {
+  for (const waits of [0, 300]) {
+    const s = begun(w, 0)
+    let furthest = 0
+    for (let i = 0; i < 60 * 60 && furthest < DOWN - 1; i++) {
+      tick(w, s, i < waits ? {} : { drive: 1 })
+      const here = !s.rail && !s.held && s.ride.at[1] > 5 ? find(s.ride.at[0], s.ride.at[2]) : null
+      if (here) furthest = Math.max(furthest, here.s)
+      expect([waits, Math.round(furthest), s.held ?? null]).toEqual([waits, Math.round(furthest), null])
+    }
+    expect(furthest).toBeGreaterThan(DOWN - 1)
+  }
 })
 
 it('a run goes on from what the browser kept of it, in the middle of a fall too; and where it cannot, he begins anew with his hats', () => {

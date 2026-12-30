@@ -1,6 +1,7 @@
-import { box, hex, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { box, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, white } from '../../../roll/props/kit'
 import { write } from '../../signs'
+import { kraft } from '../../things/packing'
 import { STUFF, type State } from '../../types'
 
 // His number in the race (race.ts), and who has it for him. By itself, for he wears it wherever he goes: whoever draws him need not have the race as well.
@@ -12,7 +13,7 @@ export const youngOf = (s: State): Young | undefined => s.cast[YOUNG] as Young |
 
 /** A piece of a box with a 2 on it, in marker: the frame's z to whoever reads. */
 export function number(s: Sink, f: Frame, k: number): void {
-  block(s, f, [k, k * 0.92, 0.03], hex(0xcb8850), 0.02, STUFF.card)
+  block(s, f, [k, k * 0.92, 0.03], kraft, 0.02, STUFF.card)
   box(s, at(f, [0, 0, 0.032]), [k * 0.88, k * 0.8, 0.004], white, STUFF.paper)
   write(s, at(f, [0, 0, 0.042]), '2', { high: k * 1.25, fat: 0.95, seed: 2 })
 }

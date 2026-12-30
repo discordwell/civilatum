@@ -7,20 +7,22 @@ import { point } from '../../../roll/model'
 import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
-import type { Actor, Input, State, V3 } from '../../types'
+import type { Actor, Input, State, V3, Wheel } from '../../types'
+import { smooth } from '../../../deadwatch/ending/mesh'
 import { notYet, stuck } from './ring'
+import { onTrack, trackOf, type Track } from './ball'
 import { bear, bearing, CLIMB, RAMP, RING } from './shape'
 
-// The way into the climb of roll/ and out of it: a roll of sticky tape on the ramp. He rolls through it, his hats stay on it,
-// and in its hole the picture closes round his face and opens on the same face from the side. The climb runs here as it runs
-// everywhere, with a state of its own; the island only holds its breath.
+// The way into the climb of roll/ and out of it: a roll of sticky tape on the ramp. He rolls through it, his hats stay on it, and on he goes through the wires of the
+// basket to the foot of the climb, while the eye swings round to his side (inside.ts). The climb runs here as it runs everywhere, with a state of its own, and is seen where it
+// stands; the island only holds its breath.
 
 const ahead: V3 = [Math.cos(RING.yaw), 0, -Math.sin(RING.yaw)]
 
-/** Ticks the iris takes to close, stays shut, and opens. */
-export const IRIS = { close: 21, dark: 6, open: 21 }
-/** How fast he comes into the climb, and out of it again. */
-const PACE = 3.5
+/** How fast he comes into the climb, and out of it again; and in between. */
+const PACE = 3.5, FAST = 11.5
+/** Ticks after which the first hat lets go: outside the gate, and up on the top. */
+const LETS = { out: 21, top: 57 }
 /** Ticks he holds S at the foot of the climb until he is out; and ticks after the button until the island opens. */
 const LEAVES = 24, LOOKS = 150
 /** Ticks between two hats that come back onto him. */
@@ -29,7 +31,10 @@ export const HATS = 9
 export type Way = 'in' | 'out' | 'top'
 export interface Gate {
   climb: Climb | null
-  iris: { to: Way; tick: number } | null
+  /** He is on his way from the ring to the foot of the climb, or back: how many metres of it he has behind him, how fast he goes, and how far beside it he began. */
+  glide?: { to: 'in' | 'out'; d: number; v: number; off: V3 } | null
+  /** Runs saved before 2026-12-30 may stand in the middle of the picture that used to close here. */
+  iris?: { to: Way; tick: number } | null
   /** How far past the ring he was a tick ago, in metres. */
   past: number
   /** What sticks to the tape, in the order in which it got there, and since when. */
@@ -53,8 +58,6 @@ export const GATE = 'heap.gate'
 export const gateOf = (s: State): Gate | undefined => s.cast[GATE] as Gate | undefined
 /** The climb he is in, if he is in it. */
 export const climbOf = (s: State): Climb | null => gateOf(s)?.climb ?? null
-/** The climb fills the picture: from the dark of one iris to the dark of the next. */
-export const covers = (s: State): boolean => climbOf(s) !== null
 /** The bugs one sees in the climb now, for whoever plays this map (Game.showing); and the hands of its bot. */
 export const climbShows = (s: State): readonly string[] => {
   const c = climbOf(s)
@@ -65,7 +68,7 @@ export const climbKeys = (s: State): Input => {
   return c ? climbBot(c) : {}
 }
 
-const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, drum: -1000, top: null })
+const begin = (): Gate => ({ climb: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, drum: -1000, top: null })
 /** For a game whose climb is not there yet: `not yet`. To be called as it begins. */
 export const shut = (s: State): void => void (s.cast[GATE] = { ...begin(), shut: true })
 
@@ -80,7 +83,7 @@ export const partOf = (s: State): number => {
 /** In the climb already, at the beginning of one of its parts. */
 export function climbFrom(s: State, part: number): void {
   const me = (s.cast[GATE] ??= begin()) as Gate
-  change(me, s, 'in', PARTS[Math.min(PARTS.length - 1, part)])
+  enters(me, s, PARTS[Math.min(PARTS.length - 1, part)])
 }
 
 /** Where he stands on the island while he climbs. */
@@ -90,6 +93,15 @@ function stand(s: State, c: Climb): void {
   s.ride.at = [x, CLIMB + y, z]
   s.ride.yaw = course.shape.bearing(c.x)
   s.ride.v = c.speed
+}
+
+/** He is in the climb, wherever somebody else has got to with it: for the page that shows it alone (roll/view.tsx). */
+export function climbing(s: State, c: Climb): void {
+  const me = (s.cast[GATE] ??= begin()) as Gate
+  me.climb = c
+  s.held = GATE
+  s.tick = c.tick
+  stand(s, c)
 }
 
 /** How long the climb is, in its metres. */
@@ -107,25 +119,65 @@ const set = (s: State, at: V3, yaw: number, v: number): void => {
   s.ride = { ...newWheel({ at, yaw }), radius, v, ...(whole ? { whole } : null) }
 }
 
-/** In the dark: from the one picture into the other. */
-function change(me: Gate, s: State, to: Way, from = 0): void {
-  if (to === 'in') {
-    me.climb = startAt({ course: 'full', seed: s.seed + s.tick, bugs: WORKING.filter((b) => s.bugs.includes(b)) }, from)
-    me.far = from
-    if (!from) me.climb.speed = PACE
-    me.told = me.climb.moments.length
-    me.backs = 0
-    s.fall = s.rail = null
-    s.held = GATE
-    return stand(s, me.climb)
-  }
-  me.climb = null
+/** From the ring to the foot of the climb: along the ramp, through the wires, and the first metres of the plate, which are level. */
+const IN: Track = (() => {
+  const c = courseOf({ course: 'full' })
+  const near = RAMP.reduce((n, p, i) => (Math.hypot(p[0] - RING.at[0], p[2] - RING.at[2]) < Math.hypot(RAMP[n]![0] - RING.at[0], RAMP[n]![2] - RING.at[2]) ? i : n), 0)
+  const plate = [-5, -4, -3, -2, -1, 0].map((x): V3 => { const [px, py, pz] = point(c, x, 0); return [px, py + CLIMB, pz] })
+  return trackOf({ id: 'heap.in', points: [...RAMP.slice(near), ...plate] })
+})()
+/** How far the climb has the picture already, 0 to 1: the eye has to be through the ring itself first. */
+export const turnedIn = (me: Gate): number => (me.climb ? 1 : me.glide ? smooth((me.glide.d - 6) / (IN.long * 0.92 - 6)) : 0)
+
+/** One tick on the way in or out. */
+function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
+  const u = g.d / IN.long
+  const goal = g.to === 'in' ? (u < 0.55 ? FAST : PACE + 0.4) : u < 0.3 ? PACE : FAST
+  g.v += (goal - g.v) * (goal < g.v ? 0.055 : 0.04)
+  g.d += (g.to === 'in' ? g.v : -g.v) / 60
+  const from = g.to === 'in' ? 0 : IN.long, near = 1 - smooth(Math.abs(g.d - from) / 9)
+  const { at, go } = onTrack(IN, Math.max(0, Math.min(IN.long, g.d)))
+  const r = s.ride as Wheel
+  const heading = Math.atan2(-go[2], go[0])
+  // On his way out he turns round first.
+  const yaw = g.to === 'in' ? heading : heading + Math.PI * smooth((IN.long - g.d - 0.2) / 3.4)
+  Object.assign(r, { at: [at[0] + g.off[0] * near, at[1] + g.off[1] * near, at[2] + g.off[2] * near], yaw, v: g.v, lean: 0, leanV: 0, vy: 0, air: 0, turn: r.turn + g.v / 60 / r.radius })
+  if (g.to === 'in' ? g.d < IN.long : g.d > 2.4) return
+  me.glide = null
+  if (g.to === 'in') return enters(me, s)
   s.held = null
-  me.back = { tick: s.tick + IRIS.dark + IRIS.open + (to === 'top' ? 30 : 0), up: to === 'top' }
+  set(s, r.at, yaw, PACE)
+  me.past = 2.4
+}
+function glide(me: Gate, s: State, to: 'in' | 'out', d: number): void {
+  const { at } = onTrack(IN, d)
+  me.glide = { to, d, v: Math.max(PACE, Math.min(9, Math.abs(s.ride.v))), off: to === 'in' ? [s.ride.at[0] - at[0], s.ride.at[1] - at[1], s.ride.at[2] - at[2]] : [0, 0, 0] }
+  s.fall = s.rail = null
+  s.held = GATE
+}
+
+/** In the climb he goes on by its rules, from this metre of it. */
+function enters(me: Gate, s: State, from = 0): void {
+  me.climb = startAt({ course: 'full', seed: s.seed + s.tick, bugs: WORKING.filter((b) => s.bugs.includes(b)) }, from)
+  me.far = from
+  // As fast as he comes.
+  if (!from) me.climb.speed = Math.min(PACE + 0.4, Math.abs(s.ride.v) || PACE)
+  me.told = me.climb.moments.length
+  me.backs = 0
+  s.fall = s.rail = null
+  s.held = GATE
+  stand(s, me.climb)
+}
+function leaves(me: Gate, s: State, to: 'out' | 'top'): void {
+  me.climb = null
   if (to === 'out') {
-    const { at } = RING
-    return set(s, [at[0] + ahead[0] * 2.4, at[1] + 0.45, at[2] + ahead[2] * 2.4], RING.yaw + Math.PI, PACE)
+    set(s, IN.at.at(-1)!, 0, PACE)
+    glide(me, s, 'out', IN.long)
+    me.back = { tick: s.tick + LETS.out + Math.round((IN.long / 8) * 60), up: false }
+    return
   }
+  s.held = null
+  me.back = { tick: s.tick + LETS.top, up: true }
   me.top = s.tick
   set(s, TOP, Math.PI, 0)
   say(s, 'top', 5, TOP)
@@ -144,6 +196,13 @@ function tell(me: Gate, s: State, c: Climb): void {
 export const gate: Actor<Gate> = {
   id: GATE, at: RING.at, wakes: 1e9, seen: 90, begin,
   step(me, s) {
+    if (me.iris) {
+      const { to } = me.iris
+      me.iris = null
+      if (to === 'in' && !me.climb) enters(me, s)
+      else if (to !== 'in' && me.climb) leaves(me, s, to)
+    }
+    if (me.glide) return glides(me, s, me.glide)
     const c = me.climb
     if (c) {
       // Who has found this one is out of it (builds/mouse.ts does the same).
@@ -153,13 +212,8 @@ export const gate: Actor<Gate> = {
       me.far = Math.max(me.far ?? 0, c.x)
       tell(me, s, c)
       me.backs = c.x <= 0.01 && s.input.drive < 0 && !c.fall && !c.menu ? me.backs + 1 : 0
-      if (!me.iris && me.backs >= LEAVES) me.iris = { to: 'out', tick: s.tick }
-      if (!me.iris && c.goal && c.tick - c.goalTick! > LOOKS) me.iris = { to: 'top', tick: s.tick }
-    }
-    if (me.iris) {
-      const age = s.tick - me.iris.tick
-      if (age === IRIS.close) change(me, s, me.iris.to)
-      if (age >= IRIS.close + IRIS.dark + IRIS.open) me.iris = null
+      if (me.backs >= LEAVES) return leaves(me, s, 'out')
+      if (c.goal && c.tick - c.goalTick! > LOOKS) return leaves(me, s, 'top')
     }
     returns(me, s)
     if (me.climb || s.ride.kind !== 'wheel') return
@@ -180,8 +234,8 @@ export const gate: Actor<Gate> = {
     const foot = RAMP.at(-1)!
     const there = Math.hypot(s.ride.at[0] - foot[0], s.ride.at[2] - foot[2]) < 2.5 && Math.abs(s.ride.at[1] - foot[1]) < 2
     if (me.shut) return closed(me, s, through)
-    if (me.iris || !(through || there)) return
-    me.iris = { to: 'in', tick: s.tick }
+    if (!(through || there)) return
+    glide(me, s, 'in', through ? Math.max(0, past) : IN.long - 6.5)
     say(s, 'tape', 3, RING.at)
     if (s.hats.length) {
       me.hats.push(...s.hats)
