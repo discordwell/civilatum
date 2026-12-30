@@ -873,8 +873,8 @@ export interface Eye {
   shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
-  /** From how many metres off one reads what somebody says, and only of whoever is in the picture: a film (film/) has a frame, and nobody speaks from outside of it. Left out, all
-   * that is said within 75 m is moved into the picture. Read by places/exit/speak.ts and isle/bubble.ts. */
+  /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
+   * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
 }
 export interface Shot extends Eye {

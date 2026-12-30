@@ -124,18 +124,20 @@ function setting(game: Game<any> | null, tall: number, upright: boolean, line: s
   return { ...t, front: -y + 0.45 * u, lines }
 }
 
+/** How squarely the light falls on the letters, 1 is right into their face: then they are white, and at 0 they are dark. */
+const LIT = 0.6
 /** Lying and upright: one place is good for both. */
 const SHAPES = [16 / 9, 9 / 16] as const
-/** Between the sun, more or less, and the sky: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
+/** Where the light comes from the side and from before, and only the sky is behind it: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
 function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'without'>): Generator<void, Frame, void> {
   const near = s.ride.at
-  const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0])
+  const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
   const all: { at: Frame; score: number }[] = []
   const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
   let i = 0
-  for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) for (const up of [30, 45, 62, 85, 120]) {
+  for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const up of [30, 45, 62, 85, 120]) {
     const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
     const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)]
     const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
@@ -148,7 +150,7 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
     }
-    all.push({ at, score: -behind * 6 - words - (1 - Math.cos(turn)) * 0.8 - Math.abs(up - 45) * 0.004 - away * 0.002 })
+    all.push({ at, score: -behind * 6 - words - Math.abs(Math.cos(turn) * low - LIT) * 1.2 - Math.abs(up - 45) * 0.004 - away * 0.002 })
     if (++i % 4 === 0) yield
   }
   all.sort((a, b) => b.score - a.score)
