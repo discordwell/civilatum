@@ -26,6 +26,7 @@ export const acts = {
     'yawn',    // Stretches and covers his mouth.
     'tada',    // Both paws up, over his shoulder to you.
     'where',   // Left, right, you.
+    'flee',    // It is right behind him: over his shoulder, and to whoever looks, again and again.
     'sit',     // Beside Grandma. Takes eighteen ticks to get up.
   ],
   'At the wheel': [
@@ -177,6 +178,11 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       ears: 0.6, side: 0, roll: 0 }
     case 'where': return { ...beats(p, [between(t, 0, 0.4), { turn: 1, nod: 0.05, wide: 0.5, ears: 0.7 }],
       [between(t, 0.4, 0.83), { turn: -1, nod: 0.05, wide: 0.5, ears: 0.7 }], [ease((t - 0.83) / 0.1), { ...you, ears: 0.7 }]), off: 0 }
+    case 'flee': {
+      const back = between(t % 1.7, 0.7, 1.25, 0.15), side = Math.floor(t / 1.7) % 2 ? 1 : -1
+      return { roll: -0.2, yaw: eye * 0.3 * (1 - back) + 0.5 * side * back, turn: eye * 0.6 * (1 - back) + 1.25 * side * back, nod: pitch * (1 - back), wide: 1, shut: 0, mouth: 0.85, ears: -1, cheeks: 0, dizzy: 0,
+        hands: [[0.5 + 0.3 * fast, 0.85 + 0.3 * wave, -1.05], [0.5 - 0.3 * fast, 0.85 - 0.3 * wave, 1.05]], lift: 0.5, wag: 1 }
+    }
     case 'sit':
       return { ...free, up: 0.48 + 0.02 * wave, feet: [[0.25 + 0.16 * wave, -0.34, -0.97],
         [0.25 - 0.16 * wave, -0.34, 0.97]], toes: [-0.41, -0.41], hands: pair(0.36, -0.21, 0.59),

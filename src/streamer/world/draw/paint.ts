@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import type { Piece } from './cuts'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
@@ -14,6 +15,8 @@ import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
 
+/** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
+const READY = 300
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -86,11 +89,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, piece?: Piece) {
     const map = k.map!
-    const see = planes(vp)
+    const see = piece?.see ?? planes(vp)
+    if (piece) eye = piece.eye
     const begin = (p: Pass) => {
       p.use()
+      k.cuts.only(p, piece?.n ?? 0)
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
@@ -137,11 +142,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The world as one eye sees it, into a picture with its depth. */
   function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
     const dress = dressed(k)
-    const begin = (p: Pass) => {
+    const begin = (p: Pass, piece = 0) => {
       p.use()
+      k.cuts.only(p, piece)
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
+    const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
     gl.clearColor(0, 0, 0, 0)
@@ -149,13 +156,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     if (hero > 0) {
       begin(set.live)
+      if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
       was('what moves')
     }
-    // What goes thin before him is there in some of a pixel's samples and not in others.
+    // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     standing('what stands', k, set, view.vp, view.at, 1, true, dress)
+    // And every piece the arrow has in its hand, with whatever lives on it.
+    for (const p of pieces) {
+      standing('what is carried', k, set, view.vp, view.at, 1, true, dress, p)
+      if (hero <= 0) continue
+      begin(set.live, p.n)
+      k.live.seen(p.see, p.eye, TINY.seen, cost)
+    }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
     begin(set.water)
@@ -168,14 +183,15 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.bindVertexArray(null)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.depthFunc(gl.LESS)
-    if (meadow) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
-      begin(p)
+    if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
+      begin(p, part?.n)
+      const from = part ? k.cuts.carried(view, part) : view
       ground.bind(p, 4)
       bindTexture(gl, 9, k.cover.depth)
       gl.uniform1i(p.at('cover'), 9)
       gl.uniform4f(p.at('covered'), ...k.cover.at)
-      if (p === set.grass) k.grass.draw(p, view, fine, cost)
-      else k.grass.flowers(p, view, cost)
+      if (p === set.grass) k.grass.draw(p, from, fine, cost)
+      else k.grass.flowers(p, from, cost)
     }
     was('grass and water')
     if (fine > 1 && !old) {
@@ -268,7 +284,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const k = ready(w)
     const style = look.style ?? 'trash'
     const old = style === '1985'
-    const set = k.style(style)
+    k.cuts.set(s, canvas.height * scale)
+    const set = k.style(style, k.cuts.busy())
+    // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
+    if (s.cast.cursor && s.tick > READY) k.style(style, true)
     // How many pixels of the canvas one of the picture covers.
     const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
@@ -287,10 +306,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1))].join(), always, dark.wider)
+    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), k.cuts.gone()].join(), always, dark.wider)
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
-    dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, k.wind.calm), was)
+    dark.draw((what, vp, near, moving, piece) => standing(what, k, dark.flat, vp, eye.at, near, moving, k.wind.calm, piece), was)
     if (again && set.above) {
       const dress = dressed(k)
       k.above.draw((vp) => standing('from above', k, set.above!, vp, eye.at, 0.3, false, (p) => {
@@ -306,7 +325,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night))
+    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {
       k.done.begin(width, height)

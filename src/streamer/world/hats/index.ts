@@ -1,4 +1,5 @@
 import type { Hat } from '../types'
+import { glove } from './glove'
 import { boxHat, cube, dad, goggles, golden, ten, wagon, wedge } from './lost'
 import { anvil, bowl, brush, lamp, light, pancakes, storm, teapot } from './odd'
 import { bowler, cowboy, crown, party, sombrero, tinier, tiny, viking } from './sunday'
@@ -10,4 +11,5 @@ export const hats: readonly Hat[] = [
   wagon, boxHat, golden, goggles, dad, ten,
   light, bowler, brush, anvil, disco, cuckoo,
   sombrero, cube, wind, jack, tiny, tinier,
+  glove,
 ]

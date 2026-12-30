@@ -11,6 +11,7 @@ import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
 import { buoy } from './water'
+import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { mouse } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { bone, bounds } from './bones'
@@ -21,6 +22,7 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
 const spread = 1.16, squash = 0.45
 
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
+  drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
   const whole = s.ride.kind === 'wheel' && s.ride.whole
@@ -52,7 +54,8 @@ function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolean) {
   const weight = Math.abs(j) % 2
   const radius = r.radius / size
   const across = whole ? 0 : ease((1.17 - dist) / 0.48)
-  const notch = whole ? 0 : Math.max(0, T.wedge - dist)
+  // What sticks in the gap fills it: he bounds over that as over the gap, but does not sink.
+  const notch = whole || s.gifts?.in ? 0 : Math.max(0, T.wedge - dist)
   const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
   // At speed he bounds over the missing slice, tucking both feet up.
   // At a standstill he can still balance across its two corners.
@@ -131,22 +134,25 @@ function balancePose(p: Pose, r: Wheel, t: number) {
   p.roll += shift * 0.27
   p.side += shift * 0.11 - lean * 0.13
   p.cock -= shift * 0.18
-  p.turn += shift * 0.13
+  p.turn += shift * 0.25
   p.hips -= shift * 0.29
-  p.turn += shift * 0.12
   if (danger < 0.35) {
+    // Stride has already placed the paws. Keep its swing and add only a living correction.
     const fidget = Math.sin(t * 8.7) * 0.045 + Math.sin(t * 17.1) * 0.018
-    p.hands = [[0.22 + fidget, -0.015 + shift * 0.05, -0.61 + shift * 0.08],
-      [0.22 - fidget, -0.015 - shift * 0.05, 0.61 + shift * 0.08]]
-    p.arms = 0.86
+    for (const i of [0, 1] as const) {
+      const [x, y, z] = p.hands[i]
+      p.hands[i] = [x + fidget * (i ? -1 : 1), y + shift * (i ? -0.05 : 0.05), z + shift * (i ? 0.08 : -0.08)]
+    }
+    p.arms = Math.max(p.arms, 0.86)
     return
   }
   const brace = ease((danger - 0.35) / 0.35)
-  const highHand: V3 = [0.12 + 0.1 * brace, 0.46 + 0.3 * brace, high * (0.68 + 0.2 * brace)]
-  const lowHand: V3 = [0.16, -0.08 - 0.18 * brace, -high * (0.57 + 0.08 * brace)]
+  const highHand: V3 = [0.12 + 0.1 * brace, 0.46 + 0.3 * brace, high * (0.78 + 0.26 * brace)]
+  const lowHand: V3 = [0.16, -0.08 - 0.18 * brace, -high * (0.68 + 0.12 * brace)]
   p.hands[highIndex] = mix3(p.hands[highIndex], highHand, brace)
   p.hands[lowIndex] = mix3(p.hands[lowIndex], lowHand, brace)
-  p.hips -= side * 0.18 * brace
+  p.hips -= side * 0.31 * brace
+  p.lift += high * 0.16 * brace
   p.nod -= 0.32 * brace
   p.shut = Math.max(p.shut, 0.52 * brace)
   p.feet[highIndex] = mix3(p.feet[highIndex], [p.feet[highIndex][0] - side * 0.12, .2 + .2 * brace, high * .34], brace)
@@ -235,7 +241,6 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   p.turn = eye * 0.26
   const near = eye < 0 ? 1 : -1
   stride(p, s, r, t, drive < 0)
-  if (!r.air && !s.fall && Math.abs(r.v) > 0.8) balancePose(p, r, t)
   if (!r.air && !s.fall && Math.abs(r.v) > 0.8 && r.danger < 0.3) glanceBack(p, t, eye)
   const soles = p.feet, toes = p.toes
   if (Math.abs(r.v) < 0.25 && !drive) idle(p, t, eye)
@@ -250,6 +255,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.19, roll: -0.52, fore: -0.16, nod: 0.06,
     hands: pair(0.96, 0.13, 0.49), shut: 0.48, ears: -0.4, lift: 0.68,
   })
+  if (!r.air && !s.fall && Math.abs(r.v) > 0.8) balancePose(p, r, t)
   if (s.rail && w.rails.find(a => a.id === s.rail?.id)?.kind === 'wire') {
     p.hands = [[-0.8 * near, 0.36, -1.23], [0.8 * near, 0.36, 1.23]]
     p.curl = 0.38
@@ -257,8 +263,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     p.cock += Math.sin(t * 5) * 0.12
     p.nod -= 0.24
   }
-  const wet = (w.map.sea !== null && r.at[1] < w.map.sea) ||
-    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2]))
+  const wet = !s.carry?.deep && !(s.carry?.swims) && ((w.map.sea !== null && r.at[1] < w.map.sea) ||
+    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2])))
   if (wet && !r.ring) {
     const paddle = t * 7 + 1.28
     toward(p, 1, { coil: 0.45, roll: -0.43, nod: 0.47, side: 0.12 * Math.sin(paddle),
@@ -273,12 +279,23 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   if (r.air) {
     const big = age(s, 'thunk') <= r.air + 6 || age(s, 'boost') <= r.air + 1
     const kick = Math.sin(t * 22)
-    toward(p, ease(r.air / 5), {
+    const takeoff = ease(r.air / 5), top = ease((r.air - 5) / 14), down = ease((r.air - 19) / 14)
+    // Four readable silhouettes. The top is a star, and the landing reaches down for its cheese.
+    toward(p, takeoff, {
       roll: 0.04, up: big ? 1.34 : 1.12, nod: 0.38,
       hands: [[-0.68 * near, 1.28, -1.11], [0.76 * near, 1.28, 1.11]],
       feet: [[-0.66 * near, 0.74 - 0.16 * kick, -0.44], [0.72 * near, 0.74 + 0.16 * kick, 0.44]],
-      toes: [-0.83 * near, 0.83 * near],
-      ears: 0.55, curl: 0.33, lift: -0.66, shell: 0.13 + 0.08 * kick,
+      toes: [-0.83 * near, 0.83 * near], ears: 0.55, curl: 0.33, lift: -0.66, shell: 0.13 + 0.08 * kick,
+    })
+    toward(p, top, {
+      yaw: eye * 0.38, turn: eye * 0.24, wide: 1, mouth: .58, roll: 0, up: 1.45,
+      hands: pair(0, 1.34, 1.34), feet: [[-.62, .56 + .16 * kick, -.61], [.62, .56 - .16 * kick, .61]],
+      toes: [-.72, .72], ears: .82, curl: .54, lift: .2,
+    })
+    toward(p, down, {
+      yaw: eye * .12, turn: eye * .08, nod: -.34, wide: .25, mouth: .18, up: .98,
+      hands: pair(.16, .42, .76), feet: [[-.1, .12, -.4], [.1, .12, .4]], toes: [-.18, .18], ears: 1,
+      curl: .25, lift: -.2,
     })
     if (big) toward(p, ease(r.air / 8), { yaw: eye * 0.53, turn: eye * 0.44, mouth: 1, shut: 0.89,
       roll: 0.15, hands: pair(0, 1.38, 1.13), lift: 0.32, curl: 0.77 })
@@ -304,8 +321,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   const road = ground(r.at, r.yaw, r.up)
   const tilt = r.lean
-  const notch = r.air || r.whole ? 0 : Math.max(0, T.wedge - Math.abs(wrap(r.turn)))
-  const rim = r.radius * (Math.cos(tilt) * Math.cos(notch) + Math.abs(Math.sin(tilt)) * 0.45)
+  // Into the gap it sinks a little, and over what sticks in there it climbs.
+  const rim = r.radius * (Math.cos(tilt) * roundAt(s, r) + Math.abs(Math.sin(tilt)) * 0.45)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
@@ -313,7 +330,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   drawWheel(m, s, within(hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
-  const top = r.whole ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
+  const top = r.whole || s.gifts?.in ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
   const seat = local(hub, [0, up, 0])
   if (has('mouseGiant')) {

@@ -30,7 +30,7 @@ export interface UnderMe {
 }
 const ID = 'under'
 export const isUnder = (s: State): boolean => s.ride.at[1] > DEEP - 60
-const EVERY = 23 * 60
+const EVERY = 23 * 60, LAMP = 26
 
 function enter(s: State): void {
   const r = s.ride
@@ -91,7 +91,9 @@ const world: Actor<UnderMe> = {
   body: (me) => (me.came && !me.gone ? [{ shape: 'box', f: turned(LAST.at, 0), half: LAST.half, floor: 'plate' }] : []),
   draw(me, sink, s, shot) {
     if (!me.came || !isUnder(s)) return
-    wires(sink, s, me.touches, me.squeak, shot, (b) => b === LAST && me.gone)
+    // With a lamp on his head he sees where he is, and what they called it.
+    const lit = s.top?.id === 'lamp' ? [{ at: s.fall?.him.at ?? s.ride.at, tick: s.tick, far: LAMP }] : []
+    wires(sink, s, [...me.touches, ...lit], me.squeak, shot, (b) => b === LAST && me.gone)
     wheels(sink, me, s)
     // The cardboard car still falls, from top to bottom, for ever.
     const t = (s.tick - me.car) / 60

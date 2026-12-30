@@ -53,7 +53,17 @@ export function hourglass(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, u: number): 
   const yaw = Math.atan2(-flat[2], flat[0])
   const over = clamp((u - 0.55) / 0.3)
   const a = over * over * (3 - 2 * over) * Math.PI
-  const base = turned([tip[0], tip[1] - 0.4, tip[2]], yaw - Math.PI / 2, 0, a)
+  const run = clamp(u / 0.55)
+  sands(s, turned([tip[0], tip[1] - 0.4, tip[2]], yaw - Math.PI / 2, 0, a), run, a > Math.PI / 2 ? -1 : 1)
+}
+/** The same in a frame of its own, the sand in it `u` of the way: isle/cursor stands it on the ground. */
+export function hourglassIn(s: Sink, base: Frame, u: number, size = 1): void {
+  const from = s.n
+  sands(s, base, clamp(u), 1)
+  if (size === 1) return
+  for (let i = from; i < s.n; i += 10) for (let a = 0; a < 3; a++) s.data[i + a] = base.o[a]! + (s.data[i + a]! - base.o[a]!) * size
+}
+function sands(s: Sink, base: Frame, run: number, up: number): void {
   const wood = hex(0xf6f2ea)
   for (const k of [-1, 1]) {
     const cap: Frame = { ...base, o: atIn(base, [0, k * 2.1, 0]) }
@@ -61,10 +71,8 @@ export function hourglass(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, u: number): 
     lathe(s, cap, [[-0.12, 1.37], [0.12, 1.37]], wood, 14, STUFF.gloss)
   }
   for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) rod(s, atIn(base, [x * 0.8, -2, z * 0.8]), atIn(base, [x * 0.8, 2, z * 0.8]), 0.1, line, STUFF.flat, 5)
-  const run = clamp(u / 0.55)
   const sand = hex(0xffc23a)
   // The glass is not there: what one sees of an hourglass is its sand.
-  const up = a > Math.PI / 2 ? -1 : 1
   const level = up > 0 ? 1 - run : 1
   if (level > 0.03) lathe(s, base, [[up * 0.1, 0.06], [up * (0.1 + 1.5 * level), 0.95 * level]], sand, 12, STUFF.matt)
   const low = up > 0 ? run : 0

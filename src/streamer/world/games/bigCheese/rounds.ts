@@ -75,10 +75,11 @@ export function lightOf(level: number): Partial<Weather> | null {
   return snow ? WINTER : ducks && !night ? EVENING : null
 }
 
+/** How dark a round is by itself, where no hour passes. */
+export const ownNight = (level: number): number => (roundOf(level).night ? 1 : 0)
 export function set(s: State, level: number): void {
-  const { ducks, night } = roundOf(level)
-  s.night = night ? 1 : 0
-  if (ducks) letOut(s)
+  s.night = ownNight(level)
+  if (roundOf(level).ducks) letOut(s)
 }
 
 // ---- to look at

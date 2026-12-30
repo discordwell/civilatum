@@ -1,6 +1,7 @@
 import { cross, FLOATS, unit, type Sink, type Frame } from '../../deadwatch/ending/mesh'
 import { hero as draw, landing, type HeroFrames } from '../hero'
 import { riders } from '../isle/lift'
+import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
@@ -31,14 +32,18 @@ function inSight({ low, high }: Room, shot: Shot): boolean {
   return boxSeen(shot.vp, [low[0] - by, low[1] - by, low[2] - by], [high[0] + by, high[1] + 3, high[2] + by])
 }
 function measured(sink: Sink, from: number, at: number): Room {
-  const [low, high]: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
-  const l = low as [number, number, number], h = high as [number, number, number], d = sink.data
-  for (let i = from; i < sink.n; i += FLOATS) for (let k = 0; k < 3; k++) {
-    const v = d[i + k]!
-    if (v < l[k]!) l[k] = v
-    if (v > h[k]!) h[k] = v
+  const d = sink.data
+  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+  for (let i = from; i < sink.n; i += FLOATS) {
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
   }
-  return { low: l, high: h, at }
+  return { low: [x0, y0, z0], high: [x1, y1, z1], at }
 }
 
 /** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). `all`: also what is behind one's
@@ -52,11 +57,11 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   for (const [i, a] of w.actors.entries()) {
     const me = s.cast[a.id]
     if (me === undefined || far(a.at, shot.at) >= (a.seen ?? a.wakes ?? 120) + 60) continue
-    const last = seen.of.get(a.id), away = !all && !!last && !inSight(last, shot)
+    const last = seen.of.get(a.id), away = !all && !a.roams && !!last && !inSight(last, shot)
     if (away && now - last.at < AGAIN + (i % 5)) continue
     const from = sink.n
     // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
-    if (away) a.draw(me, sink, s, shot)
+    if (away || a.roams) a.draw(me, sink, s, shot)
     else keep(a, me, sink, s, shot)
     // Whoever has nothing to show now may have in the next picture.
     if (sink.n === from) seen.of.delete(a.id)
@@ -66,6 +71,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
   drawUnasked(sink, s)
   spray(sink, s, w)
+  drawCarried(sink, s, shot)
   landing(sink, s, w)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)

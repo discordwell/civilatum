@@ -62,6 +62,12 @@ const turnOf = (yaw: number, lean: number, turn: number): Tumbler['q'] =>
 export function beginFall(w: World, s: State, kind: Fall['kind']): void {
   const r = s.ride
   if (s.fall || r.kind !== 'wheel') return
+  if (s.carry?.saves && !s.carry.saved && (kind === 'tip' || kind === 'bonk')) {
+    // The box has it: he is upright again, a little way up.
+    s.carry.saved = true
+    Object.assign(r, { lean: r.lean * 0.85, leanV: r.lean * -5, v: kind === 'bonk' ? -r.v * 0.35 : r.v * 0.8, side: 0, vy: 6, air: 14, help: 50, trouble: 0, danger: 0, crouch: 0, wait: null })
+    return
+  }
   const f = wheelFrame(s, r)
   const ahead = along(r.yaw)
   const right: V3 = [Math.sin(r.yaw), 0, Math.cos(r.yaw)]

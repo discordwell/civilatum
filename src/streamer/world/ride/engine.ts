@@ -1,4 +1,5 @@
 import { rememberAct } from '../hero/cue'
+import { stepCarried } from '../isle/pocket'
 import type { Input, State, World } from '../types'
 import { stepUnasked } from '../unasked'
 import { bodiesNear } from './bodies'
@@ -19,6 +20,7 @@ import { stepWheel } from './wheel'
 //   loose       what was knocked about: `s.loose`; it may knock back
 //   the cast    everybody awake: his own part of `s.cast`, and whatever he does to the others
 //   his hats    `s.hats`, `s.sway`, `s.found`
+//   carried     `s.gifts`, `s.carry`: what sticks in his cheese, and what it asks of the ride in the next tick
 //   where he is `s.place`, `s.safe`
 //
 // A game's own rules (`Game.step`) come after all of this.
@@ -28,6 +30,8 @@ export type { Begin } from './state'
 
 export function step(w: World, s: State, input: Input = {}): void {
   if (s.act || s.acting) rememberAct(s)
+  // What the arrow has cut out of the world is not there for anybody.
+  w.solid.heed?.(s.cuts)
   s.tick++
   // A puddle dries wherever he is by then: whoever spilled it may be asleep.
   if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)
@@ -45,6 +49,7 @@ export function step(w: World, s: State, input: Input = {}): void {
   }
   if (s.unasked) stepUnasked(w, s)
   stepHats(w, s)
+  stepCarried(w, s, squeaked)
   stepPlace(w, s)
   keepSafe(w, s)
 }
