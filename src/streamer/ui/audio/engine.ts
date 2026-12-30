@@ -16,6 +16,7 @@ import { isDevSession } from '../url'
 import { bedOf, cuesFor, mergeBatch, warningOf } from './cues'
 import type { Cue } from './cues'
 import { CUES } from './sounds'
+import { GAME_GAIN, speakers } from './speakers'
 import type { Bus, CueId } from './sounds'
 
 // ---------- the graph ----------
@@ -41,27 +42,10 @@ export interface Graph {
 
 /** Make-up gain on the cues: each is built with headroom, this brings it to the game's level. */
 export const SFX_GAIN = 1.8
-/**
- * The side games' level against the cues. Gacha Gamblor's part page ran its sounds at 0.9 into a gentle compressor
- * and Deadwatch's at 0.5: this sits them with the desk's cues, so a peg run, a shot and a toast read at one loudness.
- */
-export const GAME_GAIN = 0.8
 /** The score sits well under everything: a stream's background music, not a game's soundtrack. */
 export const MUSIC_LEVEL = 0.16
 /** The studio's air: felt more than heard. */
 export const ROOM_LEVEL = 0.018
-
-/** A curve that is straight up to 0.8 and bends smoothly to 0.99: nothing that reaches it can clip. */
-function softClip(): Float32Array<ArrayBuffer> {
-  const n = 4096
-  const c = new Float32Array(new ArrayBuffer(n * 4))
-  for (let i = 0; i < n; i++) {
-    const x = (i / (n - 1)) * 2 - 1
-    const a = Math.abs(x)
-    c[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19))
-  }
-  return c
-}
 
 /**
  * desk, alert, warn ─> sfx (SFX_GAIN) ─┐
@@ -75,17 +59,7 @@ export function buildGraph(ctx: BaseAudioContext, dest: AudioNode = ctx.destinat
     n.gain.value = v
     return n
   }
-  const master = gain(1)
-  const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = -6
-  limiter.knee.value = 3
-  limiter.ratio.value = 20
-  limiter.attack.value = 0.001
-  limiter.release.value = 0.15
-  const clip = ctx.createWaveShaper()
-  clip.curve = softClip()
-  clip.oversample = '2x'
-  master.connect(limiter).connect(clip).connect(dest)
+  const { master, out } = speakers(ctx, dest)
 
   const sfx = gain(SFX_GAIN)
   sfx.connect(master)
@@ -104,7 +78,7 @@ export function buildGraph(ctx: BaseAudioContext, dest: AudioNode = ctx.destinat
   const room = gain(0)
   room.connect(master)
   const buses = { desk: sfx, alert: sfx, warn: sfx }
-  return { ctx, master, out: clip, buses, games, music, muffle, duck, musicVol, room }
+  return { ctx, master, out, buses, games, music, muffle, duck, musicVol, room }
 }
 
 /** Schedule one cue on a graph. Returns its length in seconds. */

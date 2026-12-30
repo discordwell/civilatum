@@ -82,6 +82,14 @@ export function sparkle(s: Sink, f: Frame, r: number): void {
   s.room(24)
   for (let i = 0; i < 8; i++) for (const q of [f.o, p(i), p(i + 1)]) s.corner(q[0], q[1], q[2], f.z[0], f.z[1], f.z[2], [1, 1, 0.94], STUFF.flat)
 }
+/** Eight thin rays of light over whatever shines, on the z of its frame: every other one is short. */
+export function flare(s: Sink, f: Frame, r: number, c: RGB): void {
+  s.room(24)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8, l = i % 2 ? r * 0.5 : r, p = (b: number, k: number): V3 => atIn(f, [Math.sin(b) * k, Math.cos(b) * k, 0])
+    for (const q of [p(a - 1.4, 0.045), p(a, l), p(a + 1.4, 0.045)]) s.corner(q[0], q[1], q[2], f.z[0], f.z[1], f.z[2], c, STUFF.glow)
+  }
+}
 export const bump = (x: number, wide: number): number => Math.exp(-((x / wide) ** 2))
 export { at, WORLD }
 export type { Frame, Sink, V3 }

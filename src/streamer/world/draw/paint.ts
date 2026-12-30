@@ -5,6 +5,7 @@ import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
+import { foams } from './foam'
 import { bindTexture, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, RELIEF, TINY, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
@@ -192,6 +193,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { ground } = k.map!
     begin(set.water)
     gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
+    foams(gl, set.water, s)
     ground.bind(set.water, 4)
     ground.flood(cost)
     heaven(set, begin, view)
