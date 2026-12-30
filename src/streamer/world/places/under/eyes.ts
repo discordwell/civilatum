@@ -37,9 +37,9 @@ const paw: Lens = {
     const p = here(s)?.cat.push
     if (!p || s.tick < p.since + 6) return null
     const out = (at: V3, a: number, w: number, y: number): V3 => add(add(add(at, p.ahead, a), p.way, w), [0, y, 0])
-    if (p.off && s.fall && s.tick - p.off > 7) {
+    if (p.off && s.tick - p.off > 7) {
       // Under the table, a little to the side, and it goes down with him, a little faster than he does.
-      const him = s.fall.him.at, rim = p.rim ?? p.from, t = (s.tick - p.off) / 60, k = shape < 1.2 ? 1.2 : 1, at = out(rim, 1.8 * k, 8 * k, Math.min(-5.2, him[1] - rim[1] - 5.4 * soft(t / 0.9)))
+      const him = s.fall?.him.at ?? s.ride.at, rim = p.rim ?? p.from, t = (s.tick - p.off) / 60, k = shape < 1.2 ? 1.2 : 1, at = out(rim, 1.8 * k, 8 * k, Math.min(-5.2, him[1] - rim[1] - 5.4 * soft(t / 0.9)))
       return { at, aim: mix3(him, out(rim, 0, 0.8, 2), 0.56 - 0.26 * soft(t / 1.7)), up: [0, 1, 0], wide: 1 * k, soft: 0 }
     }
     // It keeps its place: only when he goes does it go along a little.

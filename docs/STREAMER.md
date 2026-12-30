@@ -497,7 +497,10 @@ Nobody has to do anything on the island:
   burns, a key says its letter, a clip is a note, a pencil rolls under him like a log, a rubber band shoots him on. The key Z sets up again what lies about. A mug rings, spectacles burn a hole into a note, headphones are still playing, and there is one computer mouse, on its back:
   he stops, looks at it and looks at you. Nothing is counted (`world/isle/bits/`).
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
-  once.
+  once. In it is a hole for a hand, with a green light under it that breathes.
+- **Under the map** (`New Folder`) all is black but him. One sees what the cheese touches, in green wire, and what a squeak runs over, for three seconds. A squeak also shows something that sleeps there, and the name it has: `no cat`. The second one wakes it.
+  From then on its eyes follow him, it purrs, and each squeak finds it somewhere else, stock still, looking at something quite different: nobody ever sees it move. It does nothing to him, until he stands on the last square with his hat, or for eleven seconds at any edge.
+  Then it pushes him off with one paw, as cats do with a glass, and looks after him. The way out was down before, too.
 - **The stunt lot** has a car that has never come down. It lands every five and a half seconds, first of all just after you come in at the gate, and then the whole lot is one drum: a wave runs out, and popcorn, pins, letters, bucket, the crowd on the rim and you hop as it
   comes by, and last the sun, off the sea. It is a sight and changes nothing about the ride. The dial of BOUNCE makes it higher. The crowd of clothes pegs follows the car with their heads, and looks at you when you do something.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
