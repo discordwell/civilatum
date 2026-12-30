@@ -1,5 +1,6 @@
 import { box, hex, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, ink, lathe, line, oak, puff, sides, white } from '../../../roll/props/kit'
+import { flake } from '../../things/wear'
 import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { words } from './words'
