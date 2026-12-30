@@ -39,7 +39,7 @@ const caseOf = (x: number): Skin<'case', 'hide' | 'strap' | 'brass'> => ({ stuff
 const CASE = figure({
   id: 'pegcase', cell: 0.07, reach: 0.6, bones: { case: none }, paints: { hide: 0x9a4a33, strap: 0xe59a4a, brass: 0xe0ab3c },
   skins: [
-    { stuff: 'felt', paint: 'hide', bone: 'case', seam: (p) => Math.abs(Math.abs(p[2]) - 0.075), worn: (p) => 0.8 * clamp((Math.abs(p[0]) - 0.22) / 0.06) * clamp(Math.abs(p[1] - 0.23) / 0.2), lumps: [{ at: [0, 0.23, 0], r: [0.28, 0.2, 0.105], box: 0.05 }] },
+    { stuff: 'hard', paint: 'hide', bone: 'case', worn: (p) => 0.7 * clamp((Math.abs(p[0]) - 0.23) / 0.05) * clamp(Math.abs(p[1] - 0.23) / 0.2) - 0.35, lumps: [{ at: [0, 0.23, 0], r: [0.28, 0.2, 0.105], box: 0.05 }] },
     caseOf(-0.15), caseOf(0.15),
     { stuff: 'felt', paint: 'strap', bone: 'case', line: { path: (t) => [0.09 * Math.cos(t * Math.PI), 0.42 + 0.075 * Math.sin(t * Math.PI), 0], r: 0.02, steps: 10 } },
     ...[-0.15, 0.15].map((x) => ({ stuff: 'wire', paint: 'brass', bone: 'case', near: 1, bead: { at: [x, 0.34, 0.117] as const, r: [0.03, 0.03, 0.015] as const, out: [0, 0, 1] as const } } as const)),
@@ -84,7 +84,7 @@ const HATS = {
     { stuff: 'yarn', paint: 'bob', cell: 0.55, gauge: 0.03, wound: true, up: [0.3, 1, 0.2], lumps: [{ at: [0, 0.39, 0], r: 0.115 }] },
   ]),
   chef: hat('chef', 0.07, { cloth: 0xfff5e6 }, [
-    { stuff: 'felt', paint: 'cloth', seam: (p) => Math.abs(p[1] - 0.115) - 0.1, lathe: { at: none, axis: [0, 1, 0], rows: [[-0.04, 0.27], [-0.035, 0.295], [0.1, 0.293], [0.26, 0.3], [0.28, 0.27]], sides: 28 } },
+    { stuff: 'felt', paint: 'cloth', lathe: { at: none, axis: [0, 1, 0], rows: [[-0.04, 0.27], [-0.035, 0.295], [0.1, 0.293], [0.26, 0.3], [0.28, 0.27]], sides: 28 } },
     { stuff: 'felt', paint: 'cloth', soft: 0.09, rough: (p) => 0.014 * Math.sin(angle(p) * 11) * clamp((0.52 - p[1]) / 0.12), lumps: [{ at: [0, 0.37, 0], r: [0.3, 0.17, 0.3] }, { at: [0.15, 0.42, 0.12], r: [0.23, 0.18, 0.23] }, { at: [-0.13, 0.43, 0.16], r: [0.24, 0.19, 0.23] }, { at: [0, 0.42, -0.18], r: [0.24, 0.18, 0.23] }] },
   ]),
   pot: hat('pot', 0.06, { enamel: 0xc33a2c, rim: 0x2b2438, grip: 0x3a2f45 }, [

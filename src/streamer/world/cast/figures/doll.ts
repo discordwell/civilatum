@@ -151,6 +151,6 @@ export function carved(s: Sink, who: typeof MOM, p: Carved): Frame {
     on[`leg2${e}`] = knee
     on[`foot${e}`] = foot
   }
-  show(s, who, on, { smile: 0.6, seed: live?.seed ?? 0, ...mien, gaze: sees?.gaze ?? mien.gaze, shut: Math.max(mien.shut ?? 0, live ? blink(live.now, live.seed) : 0), paints: p.paints })
+  show(s, who, on, { smile: 0.6, seed: live?.seed ?? 0, ...mien, gaze: mien.gaze ?? sees?.gaze, shut: Math.max(mien.shut ?? 0, live ? blink(live.now, live.seed) : 0), paints: p.paints })
   return head
 }

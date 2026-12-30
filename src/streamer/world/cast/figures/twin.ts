@@ -47,9 +47,9 @@ export const TWIN = figure({
   ],
 })
 
-/** From whole frames, sized as they are to be: its body, and its head where the neck is. */
+/** From whole frames, sized as they are to be: its body, and its head where the neck is. All of them blink at the same time. */
 export function twin(s: Sink, body: Frame, neck: Frame, live: Live): void {
-  const { gaze: [left, up], turn, nod } = regard(live, neck, 0.35), head = at(neck, none, turn, 0, nod * 0.5), shut = blink(live.now, live.seed)
+  const { gaze: [left, up], turn, nod } = regard(live, neck, 0.35), head = at(neck, none, turn, 0, nod * 0.5), shut = blink(live.now)
   const eye = (k: number): Frame => { const f = at(head, [0.41, 0.36 + 0.02 * up, 0.2 * k - 0.025 * left], -0.46 * k, 0, 0.08); return { ...f, y: mul(f.y, 1 - 0.88 * shut) } }
   show(s, TWIN, { body, head, eyeR: eye(1), eyeL: eye(-1) })
 }

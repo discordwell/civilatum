@@ -48,7 +48,7 @@ export const HAMSTER = figure({
     // A sweatband: he has been at it for years.
     { stuff: 'knit', paint: 'red', bone: 'head', table: 'band', gauge: 0.07, round: HEAD, warp: ([x, y, z]) => [x, y, z * 0.92], lathe: { at: h(0.045, 0.27, 0), axis: [0.06, 1, 0], rows: [[-0.085, 0.53], [-0.08, 0.578], [-0.03, 0.59], [0.03, 0.572], [0.075, 0.53], [0.08, 0.46]], sides: 34 } },
     { stuff: 'hard', paint: 'black', bone: 'eyeR', pair: true, table: 'eye', bead: { at: none, r: [0.105, 0.135, 0.075], out: [1, 0, 0] } },
-    ...(['eyeR', 'eyeL'] as const).map((bone): Part => ({ stuff: 'hard', paint: 'white', bone, table: 'eye', near: 1, worn: -0.9, bead: { at: [0.062, 0.052, -0.032], r: [0.013, 0.036, 0.03], out: [1, 0, 0] } })),
+    ...(['eyeR', 'eyeL'] as const).map((bone): Part => ({ stuff: 'hard', paint: 'white', bone, table: 'eye', near: 1, worn: -0.9, bead: { at: [0.066, 0.043, -0.026], r: [0.012, 0.034, 0.028], out: [1, 0.25, -0.2] } })),
     // Whiskers of fishing line.
     ...[1, -1].flatMap((k) => [0, 1, 2].map((i): Part => ({ stuff: 'wire', paint: 'black', bone: 'cheeks', table: 'mouth', near: 1, line: { path: (t) => h(0.46 + 0.1 * t - 0.12 * t * t, -0.09 - 0.045 * i + (0.1 - 0.07 * i) * t - 0.06 * t * t, k * (0.2 + 0.55 * t)), r: (t) => 0.0085 * (1.2 - t * 0.7), steps: 9, sides: 5 } }))),
     ...(['foreR', 'hindR'] as const).map((bone): Part => ({ stuff: 'felt', paint: 'pink', bone, pair: true, table: 'paw', soft: 0.04, cell: 0.7, seam: (p) => p[1] + 0.035, lumps: [{ at: [0, 0, 0], r: [0.175, 0.105, 0.115] }, ...[-1, 0, 1].map((j) => ({ at: [0.14, -0.015, 0.062 * j] as const, r: [0.075, 0.06, 0.036] as const }))] })),
@@ -70,7 +70,8 @@ export interface Sock {
   live: Live
 }
 export function hamster(s: Sink, { body, head: still, fore, hind, speed, wide = 0, shut: asleep = 0, live }: Sock): void {
-  const sees = asleep < 0.5 ? regard(live, still, 0.5) : null, head = sees ? at(still, none, sees.turn, 0, sees.nod * 0.5) : still, shut = Math.max(asleep, blink(live.now, live.seed))
+  // With his eyes wide open he looks where whoever draws him has turned his head: there is the eye one sees him with.
+  const sees = asleep < 0.5 && !wide ? regard(live, still, 0.5) : null, head = sees ? at(still, none, sees.turn, 0, sees.nod * 0.5) : still, shut = Math.max(asleep, blink(live.now, live.seed))
   const [left, up] = sees?.gaze ?? [0, 0], pants = breath(live.now * (1.4 + 3.2 * Math.min(1, speed)), live.seed)
   const cheeks = sized(at(head, [0.2, -0.16, 0]), 1 + (0.03 + 0.03 * Math.min(1, speed)) * pants)
   const eye = (k: number): Frame => { const f = at(head, [0.512, 0.1 + 0.03 * up, 0.235 * k - 0.035 * left], -0.42 * k, 0, 0.1), big = 1 + 0.32 * wide; return { ...f, y: mul(f.y, big * (1 - 0.88 * shut)), z: mul(f.z, big) } }
