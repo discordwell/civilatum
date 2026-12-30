@@ -92,11 +92,12 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, faces: wh
 ] })
 ```
 
-- **Only the land and the water are ground.** What stands on it is not, piece or not: it neither counts nor kills.
+- **Only the land and the water are ground.** What stands on it is not, piece or not: it neither counts nor kills. But who stays on such a thing for 8 seconds has come off too.
 - **`rind`** is where its strip of red rind lies, in the direction in which one goes. The first one's is always there, and it is the only sign; each other one unrolls when he is on the piece before.
 - **`on`**: hands off he turns to this point by himself, so that W alone goes on. Give it wherever one stands and waits.
 - **`eye`** is lent like any lens; **`step`** pushes him (a gust over a wire), **`won`** has everybody turn to him from the last chord on, **`after`** draws what is different for good. `lineOf(s, id)` and `playing(...)` tell an actor of yours to wait for him, to hurry, to breathe.
-- **A way back up right before each hard piece**, from the ground, or one falls out of the game with it: something that throws him (`exit.spring`), a board. It has to lie at least one piece before the one he fell from.
+- **A way back up right before each hard piece**, from the ground, or one falls out of the game with it: something that throws him (`exit.spring`), a board. It has to lie at least one piece before the one he fell from, or that piece says
+  `again: true` (the raft: nothing before it is near). A second after a fall the strips come out again wherever it goes on.
 - **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
 - **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time. The window called Trash shows how far he has come.
 - **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.

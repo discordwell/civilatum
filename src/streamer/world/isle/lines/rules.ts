@@ -11,6 +11,8 @@ import type { LineDef, LineMe, Piece } from './types'
 const T = {
   /** For so many ticks he may be on nothing at all before it counts: over the crack between two pieces. */
   crack: 5,
+  /** And so long on something that is not of it. The longest way through the air takes four seconds. */
+  lost: 60 * 8,
   /** So many ticks on the first piece, and it begins. */
   first: 9,
   /** He has been on the ground or away for so long: the tune has forgotten him, and begins again at the first piece. */
@@ -111,8 +113,9 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     else if (me.off && open(def, me, now)) goesOn(me, s, def, now)
     else if (me.got && !me.off && now >= me.got) comes(me, s, def, now)
   }
-  // It dies the moment it touches: but what one rolls over between two pieces is no ground.
-  if (now === 'ground' && playing(me) && me.away > T.crack) {
+  // It dies the moment it touches: but what one rolls over between two pieces is no ground. And whoever sits on somebody's bonnet, or on the roof beside the
+  // plank, has come off as well: he only does not know it yet, and somebody may be waiting for him.
+  if (playing(me) && ((now === 'ground' && me.away > T.crack) || me.away > T.lost)) {
     me.off = t
     me.downs++
     say(s, 'line', 3, s.ride.at, 0, `${def.id}:off`)

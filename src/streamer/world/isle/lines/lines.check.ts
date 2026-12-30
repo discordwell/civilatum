@@ -57,6 +57,8 @@ for (const who of whos) {
         down++
         if (process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} DEAD after ${names[l.got - 1]} at ${s.ride.at.map((v) => v.toFixed(1)).join(',')}`)
       }
+      // On nothing of it for ten seconds, and not on the ground either: where does he hang?
+      if (!l.off && l.got && !l.won && l.away === 600 && process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} HANGS at ${s.ride.at.map((v) => v.toFixed(1)).join(',')} ${s.ride.kind} ${s.fall?.kind ?? ''} ${s.rail?.id ?? ''}`)
       was = l.got
       // How somebody finds the way back up is not what is counted here: after so long he has.
       if (l.off && s.tick > l.off && (s.tick - l.off) % FINDS === 0) Object.assign(s.ride, { ...plan.back(l.got), v: 0, side: 0, air: 0 }), (s.fall = s.rail = null)
