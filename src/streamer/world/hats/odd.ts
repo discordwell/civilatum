@@ -1,7 +1,7 @@
-import { clamp, cross, dice, mix3, smooth, unit, within } from '../../deadwatch/ending/mesh'
+import { clamp, cross, dice, hex, mix3, smooth, unit, within } from '../../deadwatch/ending/mesh'
 import { figure, show } from '../cast/craft/figure'
 import { sized } from '../cast/paint'
-import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, rgb, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
+import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What nobody would call a hat: a cloud, a bowl with fish in it, a breakfast, a lamp, a teapot, an anvil.
 
@@ -30,7 +30,7 @@ export const storm = hat('storm', 1.09, 0.36, 0.9, {
 }, ({ hat: f, t }) => {
   const falls = (i: number) => { const [z, x] = drops[i]!, d = (t * 1.1 + i * 0.37) % 1; return at(f, [x, 0.44 - 0.38 * d * d, z]) }
   // Now and then the battery makes contact.
-  const flash = dice(Math.floor(t * 9)) > 0.6 && t % 4.3 < 0.8, c = rgb(WOOL)
+  const flash = dice(Math.floor(t * 9)) > 0.6 && t % 4.3 < 0.8, c = hex(WOOL)
   return { bones: { drop1: falls(0), drop2: falls(1), drop3: falls(2), drop4: falls(3) }, mien: { shut: 0.3, seed: 2, gaze: [Math.sin(t * 0.9) * 0.5, -0.35] }, paint: flash ? { wool: [c[0] * 2.3, c[1] * 2.3, c[2] * 1.9], bolt: lit(0xffc21c, 1.6) } : undefined }
 })
 
@@ -55,7 +55,7 @@ export const light = hat('light', 1.46, 1.7, 0.05, {
   ],
 }, ({ t, m: { works } }) => {
   const on = works !== undefined ? (works > 0.5 ? 2 : 0) : t % 5 < 2.12 ? 2 : t % 5 < 4.22 ? 0 : 1
-  const c = (i: number) => (i === on ? lit(LENS[i]!, 2) : mix3(rgb(0x1a1722), rgb(LENS[i]!), 0.34))
+  const c = (i: number) => (i === on ? lit(LENS[i]!, 2) : mix3(hex(0x1a1722), hex(LENS[i]!), 0.34))
   return { paint: { green: c(0), amber: c(1), red: c(2) } }
 })
 

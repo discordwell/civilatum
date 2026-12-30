@@ -50,7 +50,6 @@ function leant(f: Frame, height: number, [x, z]: readonly [number, number] = [0,
 export const tau = Math.PI * 2, sides = [1, -1] as const
 /** Paints several of them have. */
 export const PAPER = 0xfff5d7, INK = 0x302035, GOLD = 0xffbd17, RED = 0xef273a
-export const rgb = hex
 /** Paint that shines by itself: how much brighter than white. */
 export const lit = (c: number, k: number): V3 => mul(hex(c), k)
 
