@@ -1,10 +1,10 @@
-import { turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { Sink, stamp, turned, WORLD } from '../../../deadwatch/ending/mesh'
 import { duckling, ox } from '../../cast'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
 import { DT, clamp, wrap } from '../../ride/tuning'
-import type { Flock, Shot, Sink, State, Wheel, World } from '../../types'
+import type { Flock, Shot, State, Wheel, World } from '../../types'
 import { ways } from './kind'
 import { giftsOf } from './rules'
 
@@ -70,8 +70,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   if (!f || (s.halt ?? 0) > s.tick) return
   const him = s.fall?.him.at ?? s.ride.at
   const last = f.path.at(-1)
-  const y = s.fall ? him[1] - 0.6 : him[1]
-  if (!last || Math.hypot(last[0]! - him[0], last[1]! - y, last[2]! - him[2]) > POINT) {
+  const y = him[1]
+  if (!s.fall && (!last || Math.hypot(last[0]! - him[0], last[1]! - y, last[2]! - him[2]) > POINT)) {
     // Put somewhere else, they have lost him.
     if (last && Math.hypot(last[0]! - him[0], last[2]! - him[2]) > 12) f.path = []
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
@@ -81,7 +81,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
-    const to = d.leaves || age < 26 ? null : placeOf(f, i, w, ROWS[kin], s.tick)
+    // He has fallen: they stand where they are, and look.
+    const to = s.fall || d.leaves || age < 26 ? null : placeOf(f, i, w, ROWS[kin], s.tick)
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
@@ -100,7 +101,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
         d.at = [d.at[0], d.at[1] + (to[1]! - d.at[1]) * 0.5, d.at[2]]
         return
       }
-    } else if ((d.v = 0) || d.leaves) d.yaw = wrap(d.yaw + Math.sin(s.tick / 14 + i * 2) * 0.045)
+    } else if (s.fall) [d.v, d.yaw] = [0, wrap(d.yaw + wrap(Math.atan2(z - him[2], him[0] - x) - d.yaw) * 0.1)]
+    else if ((d.v = 0) || d.leaves) d.yaw = wrap(d.yaw + Math.sin(s.tick / 14 + i * 2) * 0.045)
     // On his own feet, or paddling.
     d.vy = Math.max(-16, d.vy - 20 * DT)
     let ny = d.at[1] + d.vy * DT
@@ -115,21 +117,36 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   if (!f.all.length && !calls) g[kin] = null
 }
 
+/** Each of them in every pose he is ever seen in, made once: a dozen drawn anew took 2.4 ms of a picture, stamped they take 0.3. */
+const poses = new Map<string, Sink>()
+const STEPS = 10, LOOKS = 0.55
+function posed(kin: Kin, step: number, flies: boolean, calls: boolean, look: number, far: number): Sink {
+  const [p, l] = [((Math.floor(step * STEPS) % STEPS) + STEPS) % STEPS, kin === 'herd' ? 0 : Math.max(-2, Math.min(2, Math.round(look / LOOKS)))]
+  const name = [kin, p, flies, calls, l, far].join()
+  let it = poses.get(name)
+  if (!it) {
+    it = new Sink()
+    const [u, up] = [p / STEPS, flies ? 0.75 : 0]
+    if (kin === 'herd') ox(it, WORLD, { step: u, run: 1, leap: up, ears: up, toss: calls ? 0.4 : 0, far })
+    else duckling(it, WORLD, { step: u, jump: up * (p % 2 ? 1 : 0.55), call: Number(calls), look: l * LOOKS, far })
+    it.data = it.data.slice(0, it.n)
+    poses.set(name, it)
+  }
+  return it
+}
+
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
   for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
     const far = Math.hypot(d.at[0] - shot.at[0], d.at[1] - shot.at[1], d.at[2] - shot.at[2])
     if (far > 130) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
-    const k = Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
-    if (k <= 0.02) return
-    const g = turned(d.at, d.yaw)
-    const size = (kin === 'herd' ? 0.92 : 1.28) * k
-    const f = { o: g.o, x: mul(g.x, size), y: mul(g.y, size), z: mul(g.z, size) }
-    const flies = Math.abs(d.vy) > 1.5 ? 0.55 + 0.4 * Math.abs(Math.sin(s.tick / 2.6 + i)) : 0
-    const calls = d.leaves || Math.sin(s.tick / 9 + i * 1.7) > 0.72 ? 1 : 0
-    if (kin === 'herd') ox(sink, f, { step: d.hop, run: 1, leap: flies, ears: flies, toss: calls ? 0.4 : 0, far: far > 45 ? 1 : 0 })
-    else duckling(sink, f, { step: d.hop, jump: flies, call: calls, target: [him[0], him[1] + 2, him[2]], far: far > 40 ? 1 : 0 })
+    const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
+    if (size <= 0.02) return
+    const flies = Math.abs(d.vy) > 1.5
+    const calls = d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72
+    // His eyes are on him who has the duck.
+    const look = wrap(Math.atan2(d.at[2] - him[2], him[0] - d.at[0]) - d.yaw)
+    stamp(sink, posed(kin, flies ? s.tick / 16 + i * 0.3 : d.hop, flies, calls, look, far > (kin === 'herd' ? 45 : 32) ? 1 : 0), turned(d.at, d.yaw), size)
   })
 }
-const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]

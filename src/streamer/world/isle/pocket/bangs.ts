@@ -72,8 +72,14 @@ export function drawBangs(sink: Sink, s: State, shot: Shot): void {
     }
   }
 }
-function dot(s: Sink, o: V3, r: number, c: RGB, _shot: Shot): void {
-  if (r > 0.01) puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [r, r, r], c, r > 1 ? 12 : 5, STUFF.glow)
+/** A spark: flat, and its face to whoever looks. */
+function dot(s: Sink, o: V3, r: number, c: RGB, shot: Shot): void {
+  if (r <= 0.01) return
+  const [dx, dz] = [shot.at[0] - o[0], shot.at[2] - o[2]], l = Math.hypot(dx, dz) || 1
+  const [x, z] = [(dz / l) * r, (-dx / l) * r], n: V3 = [dx / l, 0, dz / l]
+  const p = (u: number, v: number): V3 => [o[0] + x * u, o[1] + r * v, o[2] + z * u]
+  s.quad(p(-0.5, -0.9), p(0.5, -0.9), p(1, 0), p(-1, 0), n, c, STUFF.glow)
+  s.quad(p(-1, 0), p(1, 0), p(0.5, 0.9), p(-0.5, 0.9), n, c, STUFF.glow)
 }
 function streak(s: Sink, a: V3, b: V3, r: number, c: RGB, shot: Shot): void {
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e: V3 = [shot.at[0] - b[0], shot.at[1] - b[1], shot.at[2] - b[2]]
