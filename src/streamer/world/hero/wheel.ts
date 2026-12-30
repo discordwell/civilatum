@@ -276,8 +276,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   if (r.air) {
     const big = age(s, 'thunk') <= r.air + 6 || age(s, 'boost') <= r.air + 1
     const kick = Math.sin(t * 22)
-    const takeoff = ease(r.air / 5), top = ease((r.air - 5) / 14), down = ease((r.air - 19) / 14)
-    // Four readable silhouettes. The top is a star, and the landing reaches down for its cheese.
+    const takeoff = ease(r.air / 5), top = ease((r.air - 5) / 9), down = ease((-r.vy - 3.5) / 4)
+    // Four readable silhouettes. The top is a star for as long as he hangs there, and only a fall reaches down for its cheese.
     toward(p, takeoff, {
       roll: 0.04, up: big ? 1.34 : 1.12, nod: 0.38,
       hands: [[-0.68 * near, 1.28, -1.11], [0.76 * near, 1.28, 1.11]],

@@ -60,16 +60,14 @@ vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,vec3 base,float h){
   if(extra.y>0.) iris+=extra.y*vec2(cos(extra.z*.18),sin(extra.z*.18))*side*.54;
   float r=length(iris);
   vec3 glass=vec3(.026,.012,.024);
-  float warm=(1.-smoothstep(.78,.94,r))*smoothstep(.34,.49,r);
-  warm*=.96+.068*sin(64.*atan(iris.y,abs(iris.x)+.0001));
-  glass+=vec3(.62,.30,.08)*warm*(.61-.42*iris.y);
-  float ring=smoothstep(.34,.43,r)*(1.-smoothstep(.68,.77,r));
-  glass=mix(glass,vec3(.31,.13,.045),ring);
-  glass=mix(glass,vec3(.018,.009,.014),1.-smoothstep(.20,.33,r));
+  // Amber round a wide black middle, dark at the top where the brow shades it.
+  float ring=smoothstep(.5,.57,r)*(1.-smoothstep(.78,.88,r));
+  ring*=.94+.06*sin(64.*atan(iris.y,abs(iris.x)+.0001));
+  glass=mix(glass,mix(vec3(.21,.09,.035),vec3(.67,.35,.1),sat(.42-.8*iris.y)),ring);
   glass=mix(glass,cream,smoothstep(.91-.15*face.y,.96-.15*face.y,r)*face.y*.87);
   if(K==Nose) glass=vec3(.059,.033,.046)+.047*sat(-n.y);
   float fres=shine(1.-sat(dot(n,V)),3.);
-  glass+=mix(vec3(.04,.024,.034),top*.23+.026,smoothstep(-.24,.08,R.y))*(.62+fres);
+  glass+=mix(vec3(.04,.024,.034),top*(K==Nose?.23:.12)+.02,smoothstep(-.24,.08,R.y))*(.62+fres);
   glass+=fres*vec3(.25,.214,.153)+vec3(.183,.124,.083)*spot(vec2((R.y+.66)*5.,.52));
   vec3 right=safe(cross(vec3(0.,1.,0.),V));
   vec2 p=vec2(dot(n,right),dot(n,cross(V,right)));
@@ -174,12 +172,10 @@ void main(){
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
   if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
   if(K==Hat||K==Badge){
-    // Plastic stays golden when the sky is blue or the sun is behind him.
-    lit.r=max(lit.r,lit.g*1.08);
-    lit.g*=.9;
-    lit.b*=.68;
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
+    // In the shade yellow goes towards orange, not towards green, however blue the sky is.
+    if(K==Hat) lit*=mix(vec3(1.13,.83,.5),vec3(1.,.95,.86),smoothstep(.45,.95,lit.r));
     lit+=flash*(shine(h,48.)*.21+shine(h,208.)*.83)*sun*(K==Badge?.46:1.);
     lit+=flash*(.14+.071*nap.a)*smoothstep(.65,.75,R.y);
     // Hairline scuffs turn white only when the sky hits them.
