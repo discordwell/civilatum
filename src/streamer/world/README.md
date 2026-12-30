@@ -268,6 +268,14 @@ The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and
   so two and a half thousand plants cost 0.1 to 0.3 ms. More of them: a line in `DRIFTS` (metres along the ring, how far beside it) or `FIELDS` (anywhere). They keep off roads, `FREE` and the trodden paths by themselves.
 - **The rainbow is solid** (`rainbow.ts`, `ring.rainbow` is where one gets on): a rail over the west meadow with an eye of its own from the south. It has whoever touches it where it lies low, from any side, and whoever comes down on it (`caught`): Space hops, S goes slowly. Each stripe is a note, the higher he is the higher it sounds; behind him it falls as drops, and grows again before whoever is on it. Its foot begins beside the road, so that W alone goes past it to the mountain (`ring.test.ts`).
 - **What makes a country of it** (`country.ts`): `PATHS` trodden into the grass, toadstools, a fence of lolly sticks he can knock over, mole hills, small heaps on the far side. What a very large gardener has left lying is `garden.ts`, the bonsai with the swing `bonsai.ts`, the sprinkler and its hose `sprinkler.ts`.
+## The Heap (`places/heap/`)
+
+What missed the basket, layer on layer: six games, the oldest at the bottom (`LAYERS` in `shape.ts`). `strata.ts` has the large pieces one bumps into; it and the way up throw the place's dice, so put nothing new before them.
+
+- **The skin** (`rubble/`): some 3,200 things laid like slates, bare ground nowhere. What they are is `junk.ts` (each two triangles from far away), how they lie is one line in `SORTS`. They have their own dice and nobody bumps into them: whoever slides over them slides on the mountain. `clear(b, y)`, `behind`, `onPaper` say where something may stand.
+- **White is only what opens** (`pages/`): crumpled paper with what he once wanted. It opens for whoever rides past, turns to whoever looks, and crumples up again; all of it at once when he goes down on the paper or round the rim, when he comes up, or squeaks up there. What stands on it is `DRAWN`, by layer: another line there is another page. One function, `leaf`, is the sheet from a ball to flat.
+- **Nobody has pulled a plug:** screens (`screens.ts`, a picture each in `PICTURES`), lamps that keep their size from afar (`rubble/lamps.ts`), a keyboard, a can and the old mouse (`rubble/giants.ts`).
+- **After you change anything there:** `way/way.check.ts 6` has to print what it printed before. A floor of another kind already changes it: stone shakes, card does not.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

@@ -474,6 +474,8 @@ Nobody has to do anything on the island:
 - **The long table** under the tree on the ring road has a place for each of them, with his own chair, his plate, and by day what he has left there. At night, and for five minutes after somebody new is home, they sit there
   themselves; until there is a cake eleven cones wait for one, and then they are the band. The small chair on the four books is his: beside it, without a key for a second and a half, he gets down and sits on it, the eye goes round
   the table once, and he stays until something is pressed.
+- **The Heap is paper that missed the basket,** and on every sheet is something the streamer once wanted: `make me a car game`, `the ducks drive`, `not that many`, `ok good. now delete it`. It opens as he rides by, one sheet after the other, and crumples up again behind him.
+  When he goes down on the till receipt all of the mountain opens at once, from the last game back to the first. Nobody has pulled a plug in there either: the screens run, the keyboard glows, and the old mouse on its back beside the pad answers a squeak.
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
   a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
   so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from
