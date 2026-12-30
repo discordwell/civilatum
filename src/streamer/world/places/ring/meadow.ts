@@ -5,6 +5,7 @@ import type { Actor, Many, Prop, Site, State } from '../../types'
 import { BONSAI } from './bonsai'
 import { trodden } from './country'
 import { buttercup, clock, clover, cornflower, daisy, poppy, straw, tall } from './flowers'
+import { GARDEN } from './garden'
 import { along } from './road'
 
 // The meadow watches him. Whatever grows here turns its face after him, each a little late in its own way; it holds still while he wobbles, ducks when he falls, throws itself up when he has caught
@@ -34,9 +35,12 @@ const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   [138, 111, 6], [97, 158, 6], [62, 150, 8], [38, 186, 12],
   // Both feet of the rainbow, its note, and the sprinkler.
   [-14, 139, 5.5], [-20, 137, 4], [-86, 137.5, 5], [-94, 139, 4], [-15, 147, 2.5], [-49, 131.5, 4],
-  [BONSAI.x, BONSAI.z, 5.5],
+  [BONSAI.x, BONSAI.z, 6.5],
+  // Where the eye goes that follows him onto the rainbow, and off it.
+  [-12.5, 153, 5.5], [-97, 141, 8], [-88, 134, 5],
   // And the spectacles and the mug, which somebody has to find (isle/bits/).
   [-52, 151, 4.5], [74, 146, 3], [40, 146, 3],
+  ...GARDEN,
 ]
 /** Drifts: metres along the ring, how far to the right of its middle, how long and how deep, how many. Beside the road, and a gap to look through before the next one. */
 const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: number, n: number])[] = [
@@ -75,12 +79,13 @@ function* sown(site: Site): Generator<void, Plant[][], void> {
   }
   const bell = (): number => (dice() + dice() + dice()) * (2 / 3) - 1
   // A drift is mostly of one sort, with another one in it.
+  // No two alike: some are of one sort alone, some stand high over the road and some are a carpet.
   const sow = (n: number, sorts: readonly number[], where: () => { x: number; z: number; yaw: number }): void => {
-    const [most, some] = [sorts[Math.floor(dice() * sorts.length)]!, sorts[Math.floor(dice() * sorts.length)]!]
+    const one = dice() < 0.4, grows = [0.62, 0.8, 1, 1.12, 1.42][Math.floor(dice() * 5)]!, most = sorts[Math.floor(dice() * sorts.length)]!, some = one ? most : sorts[Math.floor(dice() * sorts.length)]!
     for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
-      const p = where(), roll = dice(), k = roll < 0.4 ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
+      const p = where(), roll = dice(), k = roll < (one ? 0.86 : 0.4) ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
       if (crowded(p.x, p.z, blade) || site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || trodden(p.x, p.z) || mown(p.x, p.z, 1)) continue
-      const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + (dice() - 0.5) * 1.6, size: (blade ? 0.75 : 0.72) + dice() * 0.45, own: dice(), blade }
+      const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + (dice() - 0.5) * 1.6, size: ((blade ? 0.75 : 0.72) + dice() * 0.45) * grows, own: dice(), blade }
       const at = cell(p.x, p.z)
       there.set(at, [...(there.get(at) ?? []), plant])
       out[k]!.push(plant)

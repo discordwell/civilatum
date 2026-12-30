@@ -20,7 +20,7 @@ const PATHS: readonly { line: readonly P[]; wide: number }[] = [
   { line: [[-10, 139], [-13.8, 149], [-20.5, 158], [-29, 165.4]], wide: 1.15 }, { line: [[-146, 82], [-139, 78], [-131, 74], [-122, 65]], wide: 1.2 }, { line: [[-139.4, -92], [-129, -94], [-118, -90]], wide: 1.2 },
   { line: [[112, -130], [111, -117], [113, -104]], wide: 1.2 }, { line: [[143, 92], [137, 82], [131, 72]], wide: 1.2 },
   // And up to the tree with the swing.
-  { line: [[91, 146.5], [92.5, 140], [94, 134], [95.6, 129.6]], wide: 1.1 },
+  { line: [[90, 147], [92, 143], [96, 139.6], [98.6, 135.6]], wide: 1.1 },
 ]
 const toLine = (x: number, z: number, line: readonly P[]): number => {
   let d = Infinity
@@ -40,12 +40,15 @@ function path(site: Site, line: readonly P[], wide: number): void {
     const c = (a: 0 | 1): number => 0.5 * (2 * g(0, a) + (g(1, a) - g(-1, a)) * u + (2 * g(-1, a) - 5 * g(0, a) + 4 * g(1, a) - g(2, a)) * u * u + (3 * g(0, a) - g(-1, a) - 3 * g(1, a) + g(2, a)) * u ** 3)
     at.push({ x: c(0), z: c(1), nx: 0, nz: 0, u: (i + u) / (line.length - 1) })
   }
+  // Never onto the asphalt: whoever cuts the corner begins at its edge.
+  while (at.length > 3 && site.road(at[0]!.x, at[0]!.z) < 0.35) at.shift()
+  while (at.length > 3 && site.road(at.at(-1)!.x, at.at(-1)!.z) < 0.35) at.pop()
   for (const [i, p] of at.entries()) {
     const [a, b] = [at[Math.max(0, i - 1)]!, at[Math.min(at.length - 1, i + 1)]!], l = Math.hypot(b.x - a.x, b.z - a.z)
     Object.assign(p, { nx: -(b.z - a.z) / l, nz: (b.x - a.x) / l })
   }
   // Nobody has cut its edge: here it is wide, there grass has grown into it, and at its ends it runs out.
-  const edge = (i: number, k: number): number => wide * k * (0.72 + 0.4 * hash(i, k, 91) + 0.25 * blots(i / 3, k * 9, 92)) * Math.min(1, 0.35 + 4 * Math.min(at[i]!.u, 1 - at[i]!.u + 0.05))
+  const edge = (i: number, k: number): number => Math.min(1, Math.max(0, site.road(at[i]!.x + at[i]!.nx * k * wide, at[i]!.z + at[i]!.nz * k * wide)) * 2 + 0.12) * wide * k * (0.72 + 0.4 * hash(i, k, 91) + 0.25 * blots(i / 3, k * 9, 92)) * Math.min(1, 0.4 + 0.2 * Math.min(i, at.length - 1 - i))
   const earth = hex(0xb98f5c), pale = hex(0xd3ad76), worn = hex(0x9aa24c)
   site.draw((s) => {
     const p = (i: number, e: number): V3 => { const q = at[i]!, [x, z] = [q.x + q.nx * e, q.z + q.nz * e]; return [x, Math.max(site.land(x, z), site.land(x + 0.4, z), site.land(x - 0.4, z), site.land(x, z + 0.4), site.land(x, z - 0.4)) + 0.05, z] }
@@ -130,7 +133,7 @@ export function country(site: Site): void {
     site.put(toadstool, u, v, { size, yaw: a, tilt: [(dice() - 0.5) * 0.24, (dice() - 0.5) * 0.24], y: -0.05 })
     i++
   }
-  for (const [i, [x, z]] of MOLES.entries()) site.put(hill, x, z, { size: 0.8 + 0.35 * hash(i, 1, 93), yaw: i, y: -0.08 })
+  for (const [i, [x, z]] of MOLES.entries()) site.put(hill, x, z, { size: 1.25 + 0.5 * hash(i, 1, 93), yaw: i, y: -0.08 })
   const sticks = STAINS.map((_, i) => stick(i))
   for (const [from, to, side] of FENCES) for (let s = from, i = 0; s < to; s += 0.92, i++) {
     // Here and there one is missing.

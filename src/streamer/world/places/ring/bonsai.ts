@@ -6,7 +6,7 @@ import { STUFF, type Actor, type Prop, type Site } from '../../types'
 // The tree one remembers, on the hill by the bell: a bonsai off somebody's desk, in its pot, and as tall as all the others. One of its branches is still wired. A kite has caught in it, and somebody has
 // hung a tyre on it.
 
-export const BONSAI = { x: 91, z: 127, yaw: 0.35 } as const
+export const BONSAI = { x: 92, z: 132.5, yaw: 0.35 } as const
 const GLAZE = hex(0x1f7f8e), RIM = hex(0x59b7ba), EARTH = hex(0x5b4030), MOSS = hex(0x86ad3c), BARK = hex(0x8a5a3c), DARK = hex(0x5d3b2c), COPPER = hex(0xd9824a), NEEDLE = hex(0x2f8a55), TIP = hex(0x7cc05a), DEEP = hex(0x14523f)
 const { gloss, dirt, leaves, cloth, metal, rubber, matt } = STUFF
 
@@ -21,7 +21,7 @@ const BOUGHS: readonly Bough[] = [
   { from: [-0.4, 8.6, 0.1], to: [-0.4, 9, 0.1], pad: [-0.5, 9.5, 0.1], wide: [2.3, 1.15, 1.9] },
 ]
 /** Where the kite hangs, and where the tyre is tied on. */
-const CAUGHT: V3 = [1.6, 10.2, 0.9], TIED: V3 = [5, 4.6, 1.1]
+const CAUGHT: V3 = [1.7, 11.2, 0.9], TIED: V3 = [5, 4.6, 1.1]
 
 /** A pillow of needles: dark below, light where the sun comes on it. */
 function pillow(s: Sink, { pad, wide }: Bough, n: number): void {
@@ -102,7 +102,7 @@ export function bonsai(site: Site): void {
 }
 /** Four fields of cloth on a cross of straws, and a tail that has not given up. */
 function kite(s: Sink, o: V3, t: number): void {
-  const f = turned(o, 0.9 + 0.05 * Math.sin(t * 2.1), -0.35, 0.45 + 0.04 * Math.sin(t * 2.9)), p = (u: number, v: number, w = 0): V3 => atIn(f, [w, v, u])
+  const f = turned(o, 0.9 + 0.05 * Math.sin(t * 2.1), -0.35, 0.45 + 0.04 * Math.sin(t * 2.9)), p = (u: number, v: number, w = 0): V3 => atIn(f, [w * 1.5, v * 1.5, u * 1.5])
   const [top, low, left, right, mid] = [p(0, 1.5), p(0, -2.3), p(-1.3, 0.3), p(1.3, 0.3), p(0, 0.25, 0.16 + 0.05 * Math.sin(t * 5))]
   s.room(12)
   for (const [i, [a, b]] of ([[top, right], [right, low], [low, left], [left, top]] as const).entries()) for (const q of [mid, a, b]) s.corner(q[0], q[1], q[2], f.x[0], f.x[1], f.x[2], SAIL[i]!, cloth)

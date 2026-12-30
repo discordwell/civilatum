@@ -25,6 +25,7 @@ import { car } from './car'
 import { cartons } from './cartons'
 import { country } from './country'
 import { dummies } from './dummy'
+import { garden } from './garden'
 import { gates } from './gates'
 import { lazy } from './ox'
 import { meadow } from './meadow'
@@ -72,6 +73,7 @@ export const ring: Place = {
     sprinkler(site)
     yield
     country(site)
+    garden(site)
     yield
     bonsai(site)
     yield

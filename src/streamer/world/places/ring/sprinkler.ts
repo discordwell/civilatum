@@ -1,4 +1,4 @@
-import { add, along, hex, stamp, tube, turned, unit, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, hex, stamp, tube, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, partOf, puff } from '../../../roll/props/kit'
 import { hash } from '../../land/noise'
 import { STUFF, type Actor, type Prop, type Site } from '../../types'
@@ -75,19 +75,19 @@ export function sprinkler(site: Site): void {
         const way = turns(n * EVERY) + (k / ARMS) * Math.PI * 2 - 0.25 + (a - 0.5) * 0.16, v = FAST * (0.86 + 0.2 * b), [level, up] = [v * Math.cos(STEEP), v * Math.sin(STEEP)]
         const r = LONG + level * t, o: V3 = [x + Math.cos(way) * r, y + HIGH + 0.6 + up * t - FALLS * t * t / 2, z - Math.sin(way) * r]
         if (o[1] < site.land(o[0], o[2]) + 0.05) continue
-        drop(sink, o, unit([Math.cos(way) * level, up - FALLS * t, -Math.sin(way) * level]), 0.028 + 0.03 * c + 0.012 * t, 0.3 + 0.35 * b)
+        drop(sink, o, unit([Math.cos(way) * level, up - FALLS * t, -Math.sin(way) * level]), 0.028 + 0.03 * c + 0.012 * t, 0.3 + 0.35 * b, WET)
       }
     },
   }
   site.actor(me)
 }
 /** A bead of water, drawn out along its way. */
-function drop(s: Sink, o: V3, way: V3, r: number, long: number): void {
+export function drop(s: Sink, o: V3, way: V3, r: number, long: number, c: RGB): void {
   const u = unit([way[2], 0.001, -way[0]]), v: V3 = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]]
   const [p, q] = [add(o, way, long), add(o, way, -long)], side = [u, v, [-u[0], -u[1], -u[2]] as V3, [-v[0], -v[1], -v[2]] as V3]
   s.room(24)
   for (let i = 0; i < 4; i++) {
     const [a, b] = [side[i]!, side[(i + 1) % 4]!], n = unit(add(a, b))
-    for (const e of [p, q]) for (const w of [e, add(o, a, r), add(o, b, r)]) s.corner(w[0], w[1], w[2], n[0], n[1], n[2], WET, flat)
+    for (const e of [p, q]) for (const w of [e, add(o, a, r), add(o, b, r)]) s.corner(w[0], w[1], w[2], n[0], n[1], n[2], c, flat)
   }
 }
