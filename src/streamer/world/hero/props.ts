@@ -14,13 +14,15 @@ export interface HeroFrames {
   what?: string
   /** Bottom centre of the luggage. x forward. */
   carry?: Frame
+  /** His chest, looking along +x: what he wears on his back hangs there. */
+  body?: Frame
   /** At the black centre of the mouth, x out, for the last push of the camera. */
   mouth?: Frame
 }
 
 /** He has been drawn larger than he is: so are the places he points out. */
 export function eachFrame(frames: HeroFrames, grown: (f: Frame) => Frame) {
-  for (const key of ['sign', 'carry', 'mouth'] as const) if (frames[key]) frames[key] = grown(frames[key])
+  for (const key of ['sign', 'carry', 'mouth', 'body'] as const) if (frames[key]) frames[key] = grown(frames[key])
 }
 
 export const handle = (body: Frame, p: Pose) => local(body, p.hands[0], Math.PI / 2, 0, -0.26)

@@ -1,4 +1,5 @@
 import { find } from '../../isle/finds'
+import { young } from '../../isle/home/race'
 import { machine } from '../../isle/machine'
 import { rise } from '../../land/noise'
 import type { Place, Site, Spot, State, V3 } from '../../types'
@@ -83,6 +84,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(racers)
     site.actor(keeper)
     motherStands(site)
+    young(site)
     yield
     buildTray(site)
     yield

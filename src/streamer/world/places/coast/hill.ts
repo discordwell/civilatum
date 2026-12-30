@@ -1,7 +1,9 @@
 import { add, atIn, stamp, Sink, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { face, line, oak, red, sides, wheat, white } from '../../../roll/props/kit'
 import { bathDuck } from '../../cast'
-import { brought } from '../../isle/lift'
+import { audience, guard } from '../../isle/home/opera'
+import { outNow } from '../../isle/home/out'
+import { brought, type LiftMe } from '../../isle/lift'
 import { mix, rise } from '../../land/noise'
 import { sea } from '../../ride/sea'
 import { throwHim } from '../../ride'
@@ -9,14 +11,14 @@ import { say } from '../../ride/moments'
 import { board } from '../../signs'
 import { STUFF, type Actor, type Lens, type Site, type State } from '../../types'
 import type { Bird } from './flock'
+import { CHAIR } from './plan'
 
 // Grandma's hill. Until she comes there is flat grass on it and one flamingo with its back to the view. When she is there she has
-// a chair, a sign, and is asleep. Whoever lets go of everything beside her has nothing to do any more, and that is the point.
+// a chair, a sign, is asleep, and has an audience (isle/home/opera.ts). Whoever lets go of everything beside her has nothing to do any more, and that is the point.
 
-export const CHAIR = { x: -82.5, z: -291, yaw: (28 * Math.PI) / 180 } as const
 const ID = 'coast.hill'
 
-interface Hill { /** When she came, how often he has been back since, and whether he has gone in between. */ came: number; visits: number; away: boolean; tick: number; calm: number }
+interface Hill { /** When she came, and whether he has gone since: then all of them are there. */ came: number; full: boolean; tick: number; calm: number }
 
 export function hill(site: Site): (s: State, out: Bird[]) => void {
   const y = site.land(CHAIR.x, CHAIR.z)
@@ -26,20 +28,20 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
   const post = new Sink()
   sign.draw(post)
   const duck = new Sink()
+  const rows = audience(site, CHAIR), lane = guard(site)
   const actor: Actor<Hill> = {
     id: ID, at: [CHAIR.x, y, CHAIR.z], wakes: 130, seen: 330,
-    begin: () => ({ came: 0, visits: 0, away: false, tick: 0, calm: 0 }),
+    begin: () => ({ came: 0, full: false, tick: 0, calm: 0 }),
     step(me, s) {
+      // Asleep since then: he has been far away, however he got there.
+      const slept = s.tick - me.tick > 60
       me.tick = s.tick
       const there = brought(s, 'grandma')
-      if (there && !me.came) me.came = s.tick
+      // She has been there since an earlier playtest: so have they.
+      if (there && !me.came) [me.came, me.full] = [s.tick, !(s.cast.grandma as LiftMe).got]
       const r = s.ride
       const far = Math.hypot(r.at[0] - CHAIR.x, r.at[2] - CHAIR.z)
-      if (me.came && far > 70) me.away = true
-      if (me.away && far < 45) {
-        me.away = false
-        me.visits++
-      }
+      if (me.came && (far > 55 || slept)) me.full = true
       const { drive, lean, jump, squeak } = s.input
       const quiet = !drive && !lean && !jump && !squeak && far < 8 && r.at[1] > y - 1.5 && !s.fall && !s.held && Math.abs(r.v) < 0.4
       me.calm = quiet ? me.calm + 1 : 0
@@ -51,7 +53,7 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
         s.act = null
         say(s, 'calm', 1, r.at, 0, 'out')
       }
-      if (me.came && s.tick % 480 === 200) say(s, 'snore', 1, sit.o)
+      if (me.came && s.tick % 480 === 200 && !outNow(s, 'grandma')) say(s, 'snore', 1, sit.o)
     },
     // Whoever runs into her is put at the foot of the hill, asleep as she is.
     body: (me) => (me.came ? [{ shape: 'box', f: { ...sit, o: atIn(sit, [0, 0.9, 0]) }, half: [0.9, 0.9, 0.75], floor: 'cloth' }] : []),
@@ -112,12 +114,9 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
     // She has put it aside, on the far side of her sign, so that one can read that. It fell down the slope a little.
     const aside = atIn(sit, [-0.6, 0, -4.4])
     out.push({ at: [aside[0], site.land(aside[0], aside[2]), aside[2]], yaw: CHAIR.yaw + 2.2, size: 0.95, tip: 1.15 * rise(0, 0.4, t), nod: 0.9 * rise(0.3, 0.7, t) })
-    // One behind her chair the next time, then two, four, eight. She never notices.
-    const many = Math.min(8, me.visits ? 2 ** (me.visits - 1) : 0)
-    for (let k = 0; k < many; k++) {
-      const p = atIn(sit, [-1.75 - (k >> 2) * 1.1 - (k % 2) * 0.15, 0, ((k % 4) - (Math.min(4, many) - 1) / 2) * 0.95])
-      out.push({ at: [p[0], site.land(p[0], p[2]), p[2]], yaw: CHAIR.yaw, size: many === 1 ? 1 : 0.58 + (k % 3) * 0.05, stiff: true, id: `hill-${k}` })
-    }
+    if (!me.full) return
+    rows(out)
+    lane.more(s, out)
   }
 }
 /** Seconds without a key. */

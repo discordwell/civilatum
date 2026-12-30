@@ -15,9 +15,10 @@
 // opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
 // fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 
 const [distArg, game, portArg] = process.argv.slice(2)
@@ -129,6 +130,10 @@ try {
     const metres = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
     await visit('', async (page, fail) => {
       await drawn(page)
+      // What whoever comes by a link waits for. More than asked is no failure, but somebody ought to know: one import too many brings half of the game back (world/README.md, "In two parts").
+      const files = await page.evaluate(() => { const till = performance.getEntriesByName('cheese:first')[0].startTime; return performance.getEntriesByType('resource').filter((r) => r.responseEnd <= till).map((r) => r.name) })
+      const kB = Math.round([base + 'index.html', ...files].filter((f) => f.startsWith(base)).reduce((n, f) => { const what = readFileSync(join(dist, f.slice(base.length))); return n + (/\.(html|js|css)$/.test(f) ? gzipSync(what) : what).length }, 0) / 1000)
+      console.log(`${kB <= 450 ? 'ok  ' : 'NOTE'}  ${kB} kB zipped until the first picture, 450 asked`)
       const from = await at(page)
       await page.keyboard.down('KeyW')
       await page.waitForTimeout(3000)

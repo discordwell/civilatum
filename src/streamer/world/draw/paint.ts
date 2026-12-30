@@ -159,6 +159,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
+      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
@@ -170,6 +171,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (hero <= 0) continue
       begin(set.live, p.n)
       k.live.seen(p.see, p.eye, TINY.seen, cost)
+      k.troupe.show(set.toy, (q) => begin(q, p.n), false, cost, { everybody: true })
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
@@ -247,6 +249,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     cost.triangles += (corners - hero) / 3
     cost.calls++
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
+    k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
@@ -301,6 +304,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
+    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     const [x, z] = middle(eye.at, view.ahead)
@@ -381,6 +385,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
       yield* next.load()
+      // Whoever came along with it has no net yet, and without one he would not be seen.
+      yield* all.troupe.load()
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)

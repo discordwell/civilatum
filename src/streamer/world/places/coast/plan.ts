@@ -100,6 +100,8 @@ export function dockY(z: number): number | null {
 /** The rock the giant stands on, and its foot. */
 export const ROCK = { x: 10, z: -327, r: 9.5, y: 2.5 } as const
 export const HILL = { x: -80, z: -287, r: 21, y: 8.5 } as const
+/** Grandma's, on the hill. */
+export const CHAIR = { x: -82.5, z: -291, yaw: (28 * Math.PI) / 180 } as const
 export const PALM = { x: -34, z: -206, r: 7 } as const
 
 /** The way up, round by the west: the row has the other side. */

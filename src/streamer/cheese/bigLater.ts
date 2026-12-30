@@ -4,6 +4,7 @@ import { island } from '../world/land/island'
 import { himself } from '../world/land/stage'
 import type { Game } from '../world/types'
 import type * as All from './big'
+import { fetchCarried } from './carriedLater'
 import { onward } from './film'
 
 // Big Cheese until it is there. In the first seconds nobody needs its rules: he rolls along a road, and whoever takes him over then rolls on. So the page has only this much of it until its
@@ -12,7 +13,7 @@ import { onward } from './film'
 let all: typeof All | null = null
 /** It is not enough that they have come: a run that began without them has nothing for them to work on until `whole` has given it that. */
 export const here: typeof All.here = (r) => !!all && !!r.odd
-export const fetchBig: typeof All.fetchBig = () => import('./big').then((m) => { all = m })
+export const fetchBig: typeof All.fetchBig = () => Promise.all([import('./big'), fetchCarried()]).then(([m]) => { all = m })
 export const pauseFoot: typeof All.pauseFoot = (asked) => all!.pauseFoot(asked)
 
 const morning = { hour: lightAt(HOURS.morning) }

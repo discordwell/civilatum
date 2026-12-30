@@ -26,7 +26,7 @@ function write(key: string, what: unknown): void {
 /** A run and how often the button on the top has been reached before it. `of`: by which island what he has knocked over is numbered. */
 export interface Kept { level: number; s: State; of?: number }
 /** Another number when the places are built in another order (cheese/island.ts): then everything that lay about stands again. */
-const ISLAND = 2
+const ISLAND = 3
 /** A millimetre is as good as thirteen digits, and a quarter of their room. */
 export const keep = (k: Kept): void => write(RUN, shorter({ ...k, of: ISLAND, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
 export function forget(): void {

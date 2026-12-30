@@ -1,25 +1,17 @@
 import { lazy as later } from 'react'
-import { CHAIR } from '../coast/hill'
+import { CHAIR } from '../coast/plan'
 import { lift } from '../../isle/lift'
+import { shows } from '../../isle/home/opera'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
 import { sky } from '../../isle/sky'
 import type { Place } from '../../types'
-import { bell } from './bell'
-import { cakes } from './cake'
 import { car } from './car'
-import { cartons } from './cartons'
-import { dummies } from './dummy'
 import { gates } from './gates'
-import { lazy } from './ox'
-import { pins } from './pins'
-import { ducks } from './ducks'
 import { small } from './small'
 import { song } from './song'
-import { speed } from './speed'
-import { wash } from './wash'
 
-/** The ring road and its toys. */
+/** The ring road, and what stands beside it where he begins. The toys further on come with index.ts. */
 export const ringFirst: Place = {
   id: 'ring', file: 'Trash', x: 0, z: 0, rx: 0, rz: 0,
   // The machines stand in the places, but what is in them belongs to nobody's.
@@ -29,18 +21,8 @@ export const ringFirst: Place = {
     gates(site)
     yield
     song(site)
-    wash(site)
-    cartons(site)
-    pins(site)
-    bell(site)
-    yield
-    lazy(site)
-    speed(site)
-    cakes(site)
-    dummies(site)
     car(site)
     small(site)
-    ducks(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach }))
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows }))
   },
 }

@@ -34,9 +34,9 @@ export function exit(f: Frame, amount: number) {
     2.264 * amount], -0.716 * amount)
 }
 
-export function doll(s: Sink, f: Frame, p: FamilyPose, dress: RGB, hair: RGB, child = false) {
-  const { sleep = 0, lean = 0, out = 0, wave = 0, far, getOut = 0, run = 0, step = 0, scream = 0,
-    carry = 0, kick = 0, pointAt } = p
+/** Where everything of somebody is, whatever he is made of. Right (1) comes after left (-1), as `sides` has them. */
+export function poseOf(f: Frame, p: FamilyPose, child = false) {
+  const { sleep = 0, lean = 0, out = 0, wave = 0, getOut = 0, run = 0, step = 0, scream = 0, carry = 0, kick = 0, pointAt } = p
   const point = pointAt ? 1 : p.point ?? 0
   const talk = Math.max(p.talk ?? 0, scream)
   const sit = getOut ? 1 - Math.abs(getOut) : p.sit ?? 0
@@ -50,7 +50,32 @@ export function doll(s: Sink, f: Frame, p: FamilyPose, dress: RGB, hair: RGB, ch
   const head = at(root, [0, 0, 0], yaw, 0.413 * sleep - lean * 0.41 - out * 0.269,
     -0.46 * sleep + 0.085 * talk + 0.047 + clamp(pitch, -0.91, 0.93))
   const load = at(chest, [0, child ? 2.199 : 2.361, 0])
-  const hands: Frame[] = []
+  const limbs = sides.map((k) => {
+    const thigh = at(waist, [0.016, 0.089, k * 0.209], 0, 0, 1.54 * sit + 0.262 * k * lean + k * stride * 0.969)
+    const knee = at(thigh, [0, -0.52 * leg, 0], 0, 0, -sit * 1.27 + (k > 0 ? kick * 1.355 : 0) - run * 0.56 * (1 - k * stride))
+    const foot = at(knee, [0, -0.47 * leg, 0])
+    const gesture = k > 0 ? point : wave
+    const shoulder = at(chest, [0, child ? 0.361 : 0.47, k * 0.332])
+    const bearing = aim(shoulder, { target: pointAt })
+    const direct = k > 0 && pointAt
+    const stitch = p.knit == null ? 0 : Math.sin(tau * p.knit) * k * 0.084
+    const swing = (k > 0 ? 1.717 * gesture + 0.172 : 2.261 * gesture + 0.314) - k * stride * 0.824
+    const arm = p.knit != null ? at(shoulder, [0, 0, 0], -k * 0.086, 0, 1.379 + stitch)
+      : direct ? at(shoulder, [0, 0, 0], bearing.yaw, 0, halfPi + bearing.pitch)
+      : p.tee ? at(shoulder, [0, 0, 0], 0, -k * halfPi * p.tee, 0)
+      : at(shoulder, [0, 0, 0], (k < 0 ? 1.146 : p.reach ?? -0.217) * (1 - carry),
+        k * (-0.135 + 0.418 * carry),
+        swing * (1 - carry) + Math.PI * carry)
+    const rest = (child ? 0.568 : 0.744) + 0.178 * gesture + (direct ? 0.231 : 0)
+    const length = (1 - carry) * rest + carry * (child ? 1.774 : 1.82)
+    return { k, thigh, knee, foot, arm, length, hand: at(arm, [0, -length, 0]) }
+  })
+  return { waist, chest, head, load, limbs, left: limbs[0]!.hand, right: limbs[1]!.hand, crown: at(head, [0, 0.68, 0]), sit, talk, leg, point }
+}
+
+export function doll(s: Sink, f: Frame, p: FamilyPose, dress: RGB, hair: RGB, child = false) {
+  const { sleep = 0, far, scream = 0 } = p
+  const pose = poseOf(f, p, child), { chest, head, limbs, leg, point, talk } = pose
   if (far) {
     puff(s, at(chest, [0, 0.254, 0]), [0.463, 0.53, 0.51], dress, 7, 0, 3)
     puff(s, head, [0.568, 0.586, 0.59], skin, 7, 0, 4)
@@ -78,40 +103,21 @@ export function doll(s: Sink, f: Frame, p: FamilyPose, dress: RGB, hair: RGB, ch
       0.14 - 0.074 * sleep + 0.127 * scream], ink, 8)
     if (talk > 0.18) puff(s, at(mouth, [0.045, 0.049 * talk, 0]), [0.027, 0.036, 0.115 + 0.055 * scream], white, 6)
   }
-  for (const k of sides) {
-    const thigh = at(waist, [0.016, 0.089, k * 0.209], 0, 0, 1.54 * sit + 0.262 * k * lean + k * stride * 0.969)
-    const knee = at(thigh, [0, -0.52 * leg, 0], 0, 0, -sit * 1.27 + (k > 0 ? kick * 1.355 : 0) - run * 0.56 * (1 - k * stride))
-    const foot = at(knee, [0, -0.47 * leg, 0])
+  for (const { k, thigh, knee, foot, arm, length, hand } of limbs) {
     if (!far) {
       line(s, thigh, [0, 0, 0], [0, -0.563 * leg, 0], 0.123, dress)
       line(s, knee, [0, 0.034, 0], [0, -0.476 * leg, 0], 0.102, white)
       lathe(s, knee, [[-0.154, 0.106], [-0.084, 0.106]], pink, 7, 0, 'none')
       puff(s, at(foot, [0.064, 0.012, 0]), [0.244, 0.124, 0.14], child ? red : shoe, 8, 1)
-    } else box(s, at(thigh, [0.037, -0.252, 0]), [0.114, 0.32, 0.119], red)
-    const gesture = k > 0 ? point : wave
-    const shoulder = at(chest, [0, child ? 0.361 : 0.47, k * 0.332])
-    const bearing = aim(shoulder, { target: pointAt })
-    const direct = k > 0 && pointAt
-    const stitch = p.knit == null ? 0 : Math.sin(tau * p.knit) * k * 0.084
-    const swing = (k > 0 ? 1.717 * gesture + 0.172 : 2.261 * gesture + 0.314) - k * stride * 0.824
-    const arm = p.knit != null ? at(shoulder, [0, 0, 0], -k * 0.086, 0, 1.379 + stitch)
-      : direct ? at(shoulder, [0, 0, 0], bearing.yaw, 0, halfPi + bearing.pitch)
-      : p.tee ? at(shoulder, [0, 0, 0], 0, -k * halfPi * p.tee, 0)
-      : at(shoulder, [0, 0, 0], (k < 0 ? 1.146 : p.reach ?? -0.217) * (1 - carry),
-        k * (-0.135 + 0.418 * carry),
-        swing * (1 - carry) + Math.PI * carry)
-    const rest = (child ? 0.568 : 0.744) + 0.178 * gesture + (direct ? 0.231 : 0)
-    const length = (1 - carry) * rest + carry * (child ? 1.774 : 1.82)
-    const hand = at(arm, [0, -length, 0])
-    hands.push(hand)
-    if (far) line(s, arm, [0, 0, 0], [0, -length, 0], 0.129, dress, 3)
-    else {
       puff(s, at(arm, [0, -0.115, 0]), [0.162, 0.241, 0.155], dress)
       line(s, arm, [0, -0.182, 0], [0, -length, 0], 0.101, skin)
       puff(s, hand, [0.149, 0.172, 0.139], skin, 7)
       puff(s, at(hand, [0.083, -0.094 - (k > 0 ? point * 0.096 : 0), 0]),
         [0.079, 0.114 + (k > 0 ? point * 0.097 : 0), 0.072], skin, 6)
+    } else {
+      box(s, at(thigh, [0.037, -0.252, 0]), [0.114, 0.32, 0.119], red)
+      line(s, arm, [0, 0, 0], [0, -length, 0], 0.129, dress, 3)
     }
   }
-  return { chest, head, load, left: hands[0], right: hands[1], crown: at(head, [0, 0.68, 0]) }
+  return pose
 }
