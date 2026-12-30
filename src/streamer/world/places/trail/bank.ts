@@ -27,7 +27,10 @@ export function bankDoor(site: Site, f: Frame): void {
       s.style = me.on ? '1985' : null
       say(s, 'disk', 4, s.ride.at, me.on ? 1 : 0, 'trail.bank')
     },
-    draw(_me, sink, s) {
+    draw(_me, sink, s, shot) {
+      // He has gone through and the eye has not, yet: it looks after him.
+      const [his, its] = [into(f, s.ride.at), into(f, shot.at)]
+      if (his[0] * its[0] < 0 && Math.abs(his[2]) < 7 && Math.abs(its[0]) < 14) return
       const g = leant(f, leanOf(s, 'bank')), o = at(g, [-0.05, DOOR.high / 2, 0])
       box(sink, o, [0.02, DOOR.high / 2, DOOR.wide], black, STUFF.flat)
       // On, off, on.

@@ -1,4 +1,5 @@
 import { box, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { block } from '../../../roll/props/kit'
 import { machine } from '../../isle/machine'
 import { find } from '../../isle/finds'
 import { narrow } from '../../ride/narrow'
@@ -24,8 +25,8 @@ import { washing } from './washing'
 
 /** How many posts the fort's wall has on the river's side of the gate and on the other. */
 const WALLS = [3, 2] as const
-/** The fence before the porch: whoever keeps to the middle of the street is turned aside into the shed with the hats. */
-const LEAD = { from: [6.6, 1.2], to: [4.3, -2.3] } as const
+/** Two fences before the porch, like the head of an arrow: whoever keeps to the middle of the street is turned aside into one of the sheds, and nobody gets in behind them. */
+const LEAD = { tip: [7.6, 0.3], ends: [[4.2, -2.4], [4.2, 2.4]] } as const
 /** Where everything stands: metres down the street and to its left, and which way it looks: up the street to whoever comes, or across it from its south or its north side. */
 const PLAN = {
   bank: [6.6, 9.6, 'south'], machine: [13.4, 9.8, 'south'], saloon: [19.8, 9.6, 'south'], hotel: [28.6, 9.6, 'south'], undertaker: [28.4, -9.4, 'north'],
@@ -59,17 +60,18 @@ export function* town(site: Site): Generator<void, void, void> {
   // Out of a shed the eye comes behind him, and not through its side.
   for (const { x, z } of [spotOf('hats'), spotOf('pianos')]) narrow({ x, z, yaw: along, wide: 2 * SHED.wide, long: 2 * SHED.long, low: 4.3 })
   narrow({ x: g.o[0], z: g.o[2], yaw: spotOf('gate').yaw + Math.PI, wide: 8, long: 1.6, low: 5.4 })
-  // Whoever comes in without looking is led round the porch, into the shed with the hats.
-  const [from, to, n] = [LEAD.from, LEAD.to, 4]
-  const fence = (k: number): Frame => at(porchF, [from[0] + (to[0] - from[0]) * k, 0, from[1] + (to[1] - from[1]) * k], Math.atan2(from[1] - to[1], to[0] - from[0]))
-  const long = Math.hypot(from[0] - to[0], from[1] - to[1])
-  still((s) => {
-    for (let i = 0; i < n; i++) {
-      const f = fence((i + 0.5) / n)
-      box(s, at(f, [0, 0.75, 0], 0, 0, ((i * 3) % 4 - 1.5) * 0.02), [long / n / 2 - 0.03, 0.55, 0.09], i % 2 ? red : wheat, STUFF.matt)
-      box(s, at(f, [long / n / 2, 0.6, 0]), [0.09, 1, 0.12], canvas)
-    }
-  }, (s) => box(s, at(fence(0.5), [0, 0.9, 0]), [long / 2, 1.2, 0.14], canvas))
+  // Whoever comes in without looking is led round the porch.
+  for (const end of LEAD.ends) {
+    const [from, to, n] = [LEAD.tip, end, 4], long = Math.hypot(from[0] - to[0], from[1] - to[1])
+    const fence = (k: number): Frame => at(porchF, [from[0] + (to[0] - from[0]) * k, 0, from[1] + (to[1] - from[1]) * k], Math.atan2(from[1] - to[1], to[0] - from[0]))
+    still((s) => {
+      for (let i = 0; i < n; i++) {
+        const f = fence((i + 0.5) / n)
+        block(s, at(f, [0, 0.75, 0], 0, 0, ((i * 3) % 4 - 1.5) * 0.02), [long / n / 2 - 0.03, 0.55, 0.09], i % 2 ? red : wheat, 0.04, STUFF.matt)
+        block(s, at(f, [long / n / 2, 0.6, 0]), [0.09, 1, 0.12], canvas, 0.04)
+      }
+    }, (s) => box(s, at(fence(0.5), [0, 0.9, 0]), [long / 2, 1.2, 0.14], canvas))
+  }
   const houses = { undertaker: on('undertaker'), saloon: on('saloon'), bank: on('bank'), hotel: on('hotel') }
   townRises(site, houses)
   hotelFront(site, houses.hotel)
