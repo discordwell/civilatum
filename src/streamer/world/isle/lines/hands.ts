@@ -4,10 +4,11 @@ import { PEOPLE } from '../../ride/people'
 
 // Three pairs of hands for the check: they see late, press too long, jump too early or too late. Where they want to go a place says.
 
+/** `wire`: how far he lets himself lean on one before he does something; `stops`: and from where on he lets go of W. */
 export const HANDS = {
-  beginner: { ...PEOPLE.beginner, turns: 0.3, wire: 0.2 },
-  average: { ...PEOPLE.average, turns: 0.18, wire: 0.16 },
-  good: { delay: 0.17, aim: 0.09, keep: 0.07, slip: 0.7, brakes: 1, blind: 0.02, turns: 0.1, wire: 0.12 },
+  beginner: { ...PEOPLE.beginner, wire: 0.2, stops: 9 },
+  average: { ...PEOPLE.average, wire: 0.16, stops: 0.42 },
+  good: { delay: 0.17, aim: 0.09, keep: 0.07, slip: 0.7, brakes: 1, blind: 0.02, wire: 0.12, stops: 0.3 },
 } as const
 export type Hand = keyof typeof HANDS
 
@@ -47,7 +48,7 @@ export function hand(who: Hand, seed: number, goal: (s: State) => Goal | null): 
       const far = r.lean + r.leanV * 0.12
       if (!steer && Math.abs(far) > p.wire * (0.8 + 0.4 * dice())) [steer, since] = [-Math.sign(far), s.tick]
       else if (steer && s.tick - since > p.keep / DT && far * steer > -p.wire * 0.35) steer = 0
-      now = { drive: Math.abs(far) > p.wire * 2.2 ? 0 : 1, lean: sees === 2 ? 0 : steer }
+      now = { drive: Math.abs(far) > p.stops ? 0 : 1, lean: sees === 2 ? 0 : steer }
     } else if (g) {
       const [dx, dz] = [g.to[0] - r.at[0], g.to[2] - r.at[2]]
       const far = Math.hypot(dx, dz)

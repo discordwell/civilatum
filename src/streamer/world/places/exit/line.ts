@@ -1,14 +1,15 @@
-import { add, along, atIn, box, clamp, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, box, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, ink, lathe, line as rod, metal, oak, puff, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type Room } from '../../isle/lines'
-import { say, throwHim } from '../../ride'
-import { G } from '../../ride/tuning'
+import { spring } from '../../isle/lines/spring'
+import { say } from '../../ride'
 import { sign } from '../../signs'
-import { STUFF, type Actor, type Rail, type Site, type State, type World } from '../../types'
-import { lineOf as railLine, onLine } from '../../ride/rails'
+import { things } from '../../things'
+import { STUFF, type Body, type Eye, type Rail, type Site, type State, type World } from '../../types'
+import { lineOf as railLine, onLine as onRail } from '../../ride/rails'
 import { BILLBOARD, beside, canopyFrame } from './desert'
 import type { FamilyMe } from './family'
-import { by, HIGH } from './ground'
+import { by, HIGH, HOUSE } from './ground'
 import type { Track } from './loop'
 import { hang, pole, poleSolid, wire } from './wires'
 import { breathAt } from './storm'
@@ -50,7 +51,7 @@ const AWAY = unit([1, 0, 0.1])
 // ---- the family
 
 /** Where they wait for him: beside the canopy, beside the tree house, before the house; and how much nearer they come to what he has to get over to. */
-export const STOPS = { canopy: by(49, 5.1), tree: [-230.2, TREE.z - 0.5] as const, house: [-211.5, -115.2] as const }
+export const STOPS = { canopy: by(49, 5.45), tree: [-230.2, TREE.z - 0.5] as const, house: [-211.5, -115.2] as const }
 const HASTE = 12, BACKS = { most: 62, fast: 8 }
 interface Call { want: number; off: number; there: boolean; what: keyof typeof STOPS }
 const stops = new WeakMap<Track, Record<keyof typeof STOPS, { along: number; off: number }>>()
@@ -66,8 +67,8 @@ function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: num
   })) as Record<keyof typeof STOPS, { along: number; off: number }>)
   return all
 }
-/** He stands in the tree, right beside them, and not on their roof. */
-export const offThem = (s: State): boolean => (lineOf(s, 'exit')?.on ?? -1) === 3
+/** He is on the canopy or in the tree, right beside them, and not on their roof. */
+export const offThem = (s: State): boolean => [1, 3].includes(lineOf(s, 'exit')?.on ?? -1)
 /** One hears the tune then, and not them. */
 export const onLine = (s: State): boolean => playing(lineOf(s, 'exit'))
 /** While the line plays the family does what it takes: how fast they want to go and how far beside their own line; null when it is none of their business. */
@@ -146,44 +147,33 @@ function roofSolid(s: Sink): void {
   box(s, at(top, [0, -0.1, 0]), TOP.half, honeyed)
 }
 
-/** What belongs to a small person in a garden: he who rolls onto it is thrown up into the tree. */
-interface SpringMe { hit: number; go: readonly [x: number, z: number] | null }
-const spring: Actor<SpringMe> = {
-  id: 'exit.spring', at: SPRING.at, wakes: 60, seen: 200,
-  begin: () => ({ hit: 0, go: null }),
-  step(me, s) {
-    const r = s.ride, [x, y, z] = SPRING.at
-    if (me.go) {
-      // On his way up he turns the way he flies, so that he comes down on it with his face to the wire.
-      if (s.fall || !r.air || s.tick - me.hit > 200) return void (me.go = null)
-      const [gx, gz] = me.go
-      const off = Math.atan2(-gz, gx) - r.yaw
-      r.yaw += clamp(Math.atan2(Math.sin(off), Math.cos(off)), -0.12, 0.12)
-      const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-      Object.assign(r, { v: gx * c - gz * n, side: gx * n + gz * c })
-      return
+/** A washing line round the deck, open where he comes over from the car and where the wire begins: whoever runs into it is thrown back. */
+const ROPES: readonly (readonly [x0: number, z0: number, x1: number, z1: number])[] = [[2.66, -4.5, 2.66, -2.5], [2.66, 1.5, 2.66, 4.5], [1.5, 4.55, 2.66, 4.55], [-2.66, 4.55, -0.7, 4.55], [-0.6, -4.55, 2.66, -4.55]]
+const ropes: readonly Body[] = ROPES.map(([x0, z0, x1, z1]) => ({
+  shape: 'box', floor: 'wood', gives: true, f: at(deck, [(x0 + x1) / 2, 0.85, (z0 + z1) / 2], Math.atan2(z0 - z1, x1 - x0)), half: [Math.hypot(x1 - x0, z1 - z0) / 2 + 0.05, 0.55, 0.07],
+}))
+function washing(s: Sink): void {
+  for (const [x0, z0, x1, z1] of ROPES) {
+    for (const [x, z] of [[x0, z0], [x1, z1]] as const) rod(s, deck, [x, -0.1, z], [x, 1.3, z], 0.07, oak, 6)
+    for (const y of [0.55, 1.1]) for (let i = 0; i < 4; i++) {
+      const p = (u: number): V3 => [x0 + (x1 - x0) * u, y - 0.3 * u * (1 - u), z0 + (z1 - z0) * u]
+      rod(s, deck, p(i / 4), p((i + 1) / 4), 0.035, wheat, 4)
     }
-    if (s.fall || s.held || Math.hypot(r.at[0] - x, r.at[2] - z) > SPRING.r - 0.5 || r.at[1] > y + SPRING.high + 0.25 || r.at[1] < y + 0.1) return
-    const [to, up] = [SPRING.to, SPRING.to[1] + SPRING.over - r.at[1]]
-    const time = Math.sqrt((2 * up) / G) + Math.sqrt((2 * SPRING.over) / G)
-    const go = [(to[0] - r.at[0]) / time, (to[2] - r.at[2]) / time] as const
-    throwHim(s, [go[0], Math.sqrt(2 * G * up), go[1]], true)
-    Object.assign(me, { hit: s.tick, go })
-    say(s, 'boing', 3, r.at, 0.9)
-  },
-  body: () => [{ shape: 'post', f: turned([SPRING.at[0], HIGH + SPRING.high - 0.2, SPRING.at[2]], 0), half: [SPRING.r, 0.2, SPRING.r], floor: 'cloth' }],
-  draw(me, s, st) {
-    const f = turned([SPRING.at[0], HIGH, SPRING.at[2]], 0.3)
-    const u = (st.tick - me.hit) / 60
-    const dip = me.hit && u < 1.2 ? Math.sin(u * 22) * 0.3 * Math.exp(-u * 4) : 0
-    const { r, high } = SPRING
+  }
+}
+
+/** What belongs to a small person in a garden: he who rolls onto it is thrown up into the tree. */
+const trampoline = spring({
+  id: 'exit.spring', at: SPRING.at, r: SPRING.r, high: SPRING.high, to: SPRING.to, over: SPRING.over, face: -Math.PI / 2, bodies: ropes,
+  draw(s, dip) {
+    const f = turned(SPRING.at, 0.3), { r, high } = SPRING
     lathe(s, at(f, [0, high - 0.06, 0]), [[0, r + 0.12], [0.08, r + 0.16], [0.13, r - 0.02], [0.05, r - 0.16]], blue, 20, 1, 'none')
     // The skin of it, that gives way.
-    const ring = (q: number, i: number): V3 => atIn(f, [Math.cos((i / 20) * 6.2832) * q * r, high - 0.02 - dip * (1 - q * q), Math.sin((i / 20) * 6.2832) * q * r])
+    const ring = (q: number, i: number): V3 => atIn(f, [Math.cos((i / 20) * 6.2832) * q * r, high - 0.02 - 0.3 * dip * (1 - q * q), Math.sin((i / 20) * 6.2832) * q * r])
     for (const [q0, q1] of [[0, 0.3], [0.3, 0.62], [0.62, 0.95]] as const) for (let i = 0; i < 20; i++) s.quad(ring(q0, i), ring(q0, i + 1), ring(q1, i + 1), ring(q1, i), [0, 1, 0], q0 === 0.3 ? white : ink, 0)
     for (let i = 0; i < 6; i++) rod(s, f, [Math.cos(i * 1.047) * (r + 0.05), 0, Math.sin(i * 1.047) * (r + 0.05)], [Math.cos(i * 1.047) * (r + 0.05), high, Math.sin(i * 1.047) * (r + 0.05)], 0.06, metal, 5)
   },
-}
+})
 
 // ---- the light he puts on
 
@@ -217,6 +207,23 @@ function cord(s: Sink): void {
   for (let i = 1; i < STRING.length; i++) rod(s, WORLD, STRING[i - 1]!, STRING[i]!, 0.022, ink, 3)
 }
 
+// ---- where one looks from
+
+/** From so far beside him, at a point beside him, both in the axes of the map: he goes away from whoever looks, and one sees where to. */
+const from = (off: V3, aim: V3, wide = 0.9) => (s: State): Eye => {
+  const o = s.ride.at
+  return { at: add(o, off), aim: add(o, aim), up: [0, 1, 0], wide, on: add(o, [0, 1.8, 0]) }
+}
+const EYES = {
+  /** They stand beside the tree: over the car at the deck. */
+  over: from([7.6, 5.6, -5.4], [-3.4, 0.4, 2.2]),
+  deck: from([7.4, 5, -6.6], [-1.6, 0.6, 5.4]),
+  wire: from([5.4, 3.1, -8.4], [-0.9, 0.9, 6.4]),
+  ridge: from([4.6, 4.2, -8.4], [0.6, 0.6, 5]),
+  /** All of it behind him: the lights, the tree, the storm that looks. */
+  top: (s: State): Eye => ({ at: atIn(houseFrame, [8.6, 12.6, 13.5]), aim: atIn(houseFrame, [0.6, 10, 0.5]), up: [0, 1, 0], wide: 0.86, on: add(s.ride.at, [0, 1.8, 0]) }),
+}
+
 // ---- all of it
 
 /** The strip lies along what he goes along. */
@@ -224,17 +231,18 @@ const WIRE_RIND = (from: number, to: number) => (): readonly V3[] => lineOn(from
 function lineOn(from: number, to: number): V3[] {
   const out: V3[] = []
   const l = lineOf3()
-  for (let d = from; d <= to; d += 1) out.push(add(onLine(l, d).at, [0, 0.03, 0]))
+  for (let d = from; d <= to; d += 1) out.push(add(onRail(l, d).at, [0, 0.03, 0]))
   return out
 }
-const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.55, both: true, speed: 0.3 }
+const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.72, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
 /** How hard the breath of the storm leans on whoever is on the wire: out, and in. */
-const BLOWS = { out: 1.9, in: 0.9 }
+const BLOWS = { out: 2.9, in: 1.4 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
+  site.draw(washing, { seen: 160 })
   site.draw(treeSolid, { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     pole(s, poleFrame, POLE[1] - HIGH)
@@ -244,7 +252,10 @@ export function theLine(site: Site): void {
   site.draw(roof, { seen: 400 })
   site.draw(roofSolid, { solid: 'only', floor: 'wood' })
   site.draw(cord, { seen: 200 })
-  site.actor(spring)
+  // Somebody has carried it up here to look at the storm.
+  const chair = atIn(top, [-1.35, 0, 1.35])
+  site.put({ ...things.armchair, id: 'chair on the roof', solid: undefined }, chair[0], chair[2], { y: chair[1], abs: true, yaw: HOUSE.yaw + Math.PI - 0.7 })
+  site.actor(trampoline)
   site.rail(RAILING)
   // W alone goes along the plank.
   site.way({ id: 'exit.ridge', pull: 1.6, points: [INTO, atIn(ridge, [0, 0, 0]), atIn(top, [-0.4, 0, -1.2]), atIn(top, [-0.2, 0, 1])] })
@@ -261,12 +272,12 @@ export function theLine(site: Site): void {
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },
       { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: () => onTop(canopy, [[-8.2, 1], [-5, 0.6], [-1.8, -1], [-0.6, -3.2], [-0.4, -5.8]], 7.03), on: (s) => mattress(s) ?? atIn(canopy, [0, 7, -8]) },
-      { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null) },
-      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]) },
-      { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6) },
-      { rail: { id: RAIL, from: HALF }, wide: 0.12, rind: WIRE_RIND(HALF + 0.6, HALF + 13) },
-      { rooms: [room(at(ridge, [0, 0.6, -0.4]), [RIDGE.wide + 0.4, 0.9, (RIDGE.to - RIDGE.from) / 2])], wide: 0.24, rind: () => onTop(ridge, [[0, -4.2], [0, 0], [0, 4.2]], 0.01), on: () => atIn(top, [-0.4, 0, 0]) },
-      { rooms: [room(at(top, [0, 0.6, 0.4]), [TOP.half[0] + 0.3, 0.9, TOP.half[2] - 0.1])], wide: 0.42, rind: () => onTop(top, [[-0.4, -2.2], [-0.3, -0.4], [0.2, 0.6]], 0.01) },
+      { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s) ? EYES.over(s) : null) },
+      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.deck },
+      { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
+      { rail: { id: RAIL, from: HALF }, wide: 0.12, rind: WIRE_RIND(HALF + 0.6, HALF + 13), eye: EYES.wire },
+      { rooms: [room(at(ridge, [0, 0.6, -0.4]), [RIDGE.wide + 0.4, 0.9, (RIDGE.to - RIDGE.from) / 2])], wide: 0.24, rind: () => onTop(ridge, [[0, -4.2], [0, 0], [0, 4.2]], 0.01), on: () => atIn(top, [-0.4, 0, 0]), eye: EYES.ridge },
+      { rooms: [room(at(top, [0, 0.6, 0.4]), [TOP.half[0] + 0.3, 0.9, TOP.half[2] - 0.1])], wide: 0.42, rind: () => onTop(top, [[-0.4, -2.2], [-0.3, -0.4], [0.2, 0.6]], 0.01), eye: EYES.top },
     ],
     step(s) {
       const r = s.ride

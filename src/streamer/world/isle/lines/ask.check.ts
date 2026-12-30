@@ -1,3 +1,4 @@
+// tsx .../ask.check.ts x0 x1 dx z0 z1 dz: how high what one can stand on is, as a table.
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 const w = buildNow(MAPS.island!)

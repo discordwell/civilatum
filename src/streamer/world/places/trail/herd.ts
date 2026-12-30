@@ -4,6 +4,7 @@ import { find } from '../../isle/finds'
 import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { at } from './bake'
+import { breathes, flings, quiet, rises, type GetsUp } from './line'
 import { OX, ox } from './oxen'
 import { gangway, gangwaySolid, trough, TROUGH } from './river'
 import { clamp, dampen, smooth, wrap } from './sums'
@@ -28,6 +29,8 @@ interface Drinker {
   asks: number
   /** He stands the wrong way round. */
   round: boolean
+  /** He breathes in, so that somebody on his back goes up with him: for the line (line.ts). */
+  up?: number
 }
 interface HerdMe {
   oxen: Drinker[]
@@ -41,6 +44,8 @@ interface HerdMe {
   low: number
   tosser: number
   tossed: number
+  /** The first one has had enough of somebody on his back. */
+  gets?: GetsUp
 }
 
 const T = { every: 1200, out: 360, low: 34, toss: 40 }
@@ -52,7 +57,7 @@ const backOf = (me: HerdMe, t: number, i: number): number => {
 }
 const frameOf = (me: HerdMe, t: number, i: number) => {
   const o = me.oxen[i]!
-  return turned([X - i * GAP, me.y - o.sink, Z + o.ahead - backOf(me, t, i)], (o.round ? 1 : -1) * Math.PI / 2)
+  return turned([X - i * GAP, me.y - o.sink + (o.up ?? 0), Z + o.ahead - backOf(me, t, i)], (o.round ? 1 : -1) * Math.PI / 2)
 }
 
 function toss(me: HerdMe, s: State): void {
@@ -71,7 +76,7 @@ function toss(me: HerdMe, s: State): void {
 
 const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
   id: 'trail.herd', at: [WATER.x, y, Z], wakes: 130, seen: 260,
-  begin: () => ({ oxen: Array.from({ length: N }, () => ({ sink: 0, sinkV: 0, ahead: 0, look: 0, nod: 0, asks: 0, round: false })), alert: -1e6, out: -1, since: 0, away: 0, high: 0, y, t: 0,
+  begin: () => ({ gets: { up: 0, way: quiet() }, oxen: Array.from({ length: N }, () => ({ sink: 0, sinkV: 0, ahead: 0, look: 0, nod: 0, asks: 0, round: false, up: 0 })), alert: -1e6, out: -1, since: 0, away: 0, high: 0, y, t: 0,
     low: 0, tosser: -1, tossed: -1e6 }),
   step(me, s) {
     me.t = s.tick
@@ -83,7 +88,9 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       if (me.away > 600) me.oxen.forEach((o, i) => { o.round = i === 1 + ((s.tick >> 5) % (N - 2)) })
       me.away = 0
     }
-    if (s.tick % T.every === 0) {
+    const deep = breathes(s)
+    flings(me.gets ??= { up: 0, way: quiet() }, s, y)
+    if (s.tick % T.every === 0 && !deep) {
       const i = 1 + ((s.tick / T.every * 5 + s.seed) % (N - 2))
       if (Math.abs(r[0] - (X - i * GAP)) > 3 || Math.abs(r[2] - Z) > 5) [me.out, me.since] = [i, s.tick]
     }
@@ -94,6 +101,8 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       o.sinkV += ((on ? 0.25 : 0) - o.sink) * 2.2 - o.sinkV * 0.22
       o.sink = clamp(o.sink + o.sinkV / 60 * 6, -0.1, 0.42)
       o.ahead = dampen(o.ahead, 0, 0.02)
+      const lifts = i ? null : rises(me.gets!, s.tick)
+      o.up = lifts ?? dampen(o.up ?? 0, deep ? 0.24 * Math.sin(s.tick * 0.038 + i * 2.1) : 0, 0.06)
       if (on) {
         if (o.asks < s.tick - 90) say(s, 'moo', 1, [x, y + 3, Z + 2], i / N, 'back')
         o.asks = s.tick + 70

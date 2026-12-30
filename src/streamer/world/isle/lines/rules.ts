@@ -11,16 +11,20 @@ import type { LineDef, LineMe, Piece } from './types'
 const T = {
   /** For so many ticks he may be on nothing at all before it counts: over the crack between two pieces. */
   crack: 5,
+  /** So many ticks on the first piece, and it begins. */
+  first: 9,
   /** He has been on the ground or away for so long: the tune has forgotten him, and begins again at the first piece. */
   forgets: 60 * 100,
   /** Ticks after the last chord until it sleeps again. */
   plays: 60 * 14,
+  /** And for so long he stays where he is. */
+  stands: 150,
   /** Hands off for so long he looks where it goes on, and turns there. */
   idle: 24, turns: 0.045,
 }
 
 export const lineOf = (s: State, id: string): LineMe | undefined => s.cast[`line.${id}`] as LineMe | undefined
-export const begun = (): LineMe => ({ on: -1, got: 0, came: 0, off: 0, won: 0, since: 0, downs: 0, tries: 0, idle: 0, away: 0, now: [], best: '', took: 0, done: 0 })
+export const begun = (): LineMe => ({ on: -1, got: 0, came: 0, off: 0, won: 0, since: 0, downs: 0, tries: 0, idle: 0, away: 0, first: 0, now: [], best: '', most: 0, took: 0, done: 0 })
 /** It plays now: he is on it, or in the air between two pieces. */
 export const playing = (me: LineMe | undefined): boolean => !!me && me.got > 0 && !me.off && !me.won
 
@@ -35,7 +39,7 @@ function stands({ f, half, shape }: Body, p: V3): boolean {
     return y > 0 && Math.hypot(x, y, z) < half[0] + 0.45
   }
   const [x, y, z] = into(f, p)
-  return Math.abs(x) < half[0] + 0.6 && Math.abs(z) < half[2] + 0.6 && y > half[1] - 0.7 && y < half[1] + 0.8
+  return Math.abs(x) < half[0] + 0.3 && Math.abs(z) < half[2] + 0.3 && y > half[1] - 0.7 && y < half[1] + 0.8
 }
 
 /** The number of the piece on which `p` stands, the highest if it is several; -1 for none. */
@@ -85,6 +89,8 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
   else if (now === 'ground') me.on = -1
   if (me.won) {
     def.won?.(s, w, t - me.won)
+    // He stands there and takes it in.
+    if (t - me.won < T.stands && s.ride.kind === 'wheel' && !s.fall && !s.rail) Object.assign(s.ride, { v: s.ride.v * 0.84, side: s.ride.side * 0.84, help: 6, lean: s.ride.lean * 0.9 })
     if (t - me.won > T.plays || (now === 'ground' && t - me.won > 240) || (now === 0 && t - me.won > 240)) asleep(me)
     return
   }
@@ -92,9 +98,11 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
   else me.away = 0
   if (me.got && (me.away > T.forgets || (me.off && far(s.ride.at, def.at) > def.reach + 40))) return asleep(me)
 
+  // Whoever only brushes against the first one has not begun.
+  me.first = now === 0 && !s.fall ? me.first + 1 : 0
   if (typeof now === 'number' && !s.fall) {
-    if (now === 0 && (!me.got || (me.off && t - me.off > 30))) starts(me, s, def)
-    else if (me.off && now <= Math.max(0, me.got - 2)) goesOn(me, s, def, now)
+    if (me.first > T.first && (!me.got || (me.off && t - me.off > 30))) starts(me, s, def)
+    else if (me.off && now > 0 && now <= me.got - 2) goesOn(me, s, def, now)
     else if (me.got && !me.off && now >= me.got) comes(me, s, def, now)
   }
   // It dies the moment it touches: but what one rolls over between two pieces is no ground.
@@ -107,6 +115,7 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     const f = s.fall
     note(me.now, f ? [f.thing.at[0], f.thing.at[1] - 0.5, f.thing.at[2]] : s.ride.at, s.ride.kind === 'wheel' ? s.ride.lean : 0, !!f)
   }
+  me.most = Math.max(me.most, me.got)
   if (playing(me)) {
     if (now === last && !s.fall) return wins(me, s, def)
     def.step?.(s, w, me)
@@ -131,7 +140,7 @@ function comes(me: LineMe, s: State, def: LineDef, i: number): void {
 function wins(me: LineMe, s: State, def: LineDef): void {
   const took = s.tick - me.since
   me.won = s.tick
-  me.got = def.pieces.length
+  me.got = me.most = def.pieces.length
   me.done ||= s.tick
   if (!me.took || took < me.took) {
     me.took = took

@@ -35,13 +35,14 @@ for (const who of whos) {
     const from = s.tick
     let [was, down, tick] = [0, 0, 0]
     const log: string[] = []
-    const tape: { state: string; keys: [number, string][] } = { state: JSON.stringify(s), keys: [] }
+    const tape: { state: string; keys: [number, string][]; snaps: string[] } = { state: JSON.stringify(s), keys: [], snaps: [] }
     for (; s.tick < from + most * 60;) {
       const key = me(s)
       const text = `${key.drive === 1 ? 'w' : key.drive === -1 ? 's' : ''}${key.lean === -1 ? 'a' : key.lean === 1 ? 'd' : ''}${key.jump ? ' ' : ''}`
       if (tape.keys.at(-1)?.[1] === text) tape.keys.at(-1)![0]++
       else tape.keys.push([1, text])
       step(w, s, key)
+      if (process.env.TAPE && (s.tick - from) % 30 === 0) tape.snaps.push(JSON.stringify(s))
       const l = lineOf(s, def.id)
       if (!l) continue
       if (l.got !== was && process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} ${l.got ? `+${names[l.got - 1]}` : 'sleeps'}`)
@@ -58,7 +59,7 @@ for (const who of whos) {
         clean.push((l.won - l.since) / 60)
         whole.push(l.tries)
         sizes.push(l.best.length)
-        if (process.env.TAPE) for (let i = 0; i < 480; i++) step(w, s), (tape.keys.at(-1)![1] === '' ? tape.keys.at(-1)![0]++ : tape.keys.push([1, '']))
+        if (process.env.TAPE) for (let i = 0; i < 480; i++) step(w, s), (s.tick - from) % 30 || tape.snaps.push(JSON.stringify(s)), (tape.keys.at(-1)![1] === '' ? tape.keys.at(-1)![0]++ : tape.keys.push([1, '']))
         break
       }
     }

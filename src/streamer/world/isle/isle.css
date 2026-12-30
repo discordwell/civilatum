@@ -47,6 +47,7 @@
 .trash-item:not([data-open]) .trash-folder { opacity: 0.62 }
 .trash-hats { display: flex; gap: 0.1em }
 .trash-hat { display: block; width: 2.3em; height: 2.3em }
+.trash-rind { display: block; width: 5.4em; height: 1.3em; margin-top: 0.1em }
 .trash-hat img { width: 100%; height: 100%; display: block }
 /* Missing: the hat itself in pale grey, with its line round it, so that it is a hat on grass, on sand and on the sea. */
 .trash-hat:not([data-found]) img { filter: grayscale(1) contrast(0.32) brightness(1.5) }
@@ -87,6 +88,7 @@
   .trash-folder { width: 2em }
   .trash-hat { width: 1.15em; height: 1.15em }
   .trash-hats { gap: 0; margin-top: -0.2em }
+  .trash-rind { width: 3.4em; height: 0.8em }
   .trash-him { width: 1.8em; height: 1.8em }
 }
 .trash-win em { margin-left: 0.3em; font-style: normal; opacity: 0.6 }

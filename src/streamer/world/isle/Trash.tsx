@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { Look, State, World } from '../types'
 import { useEars } from '../../roll/sound'
+import { lineOf, linesOf } from './lines'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
@@ -82,6 +83,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} />
+              <Rind w={w} s={s} place={id} />
             </button>
           })}
           <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" /></div>
@@ -118,6 +120,16 @@ const Hats: FC<{ w: World; s: State; place: string; loose?: boolean }> = ({ w, s
   if (loose) return <>{w.hats.filter((h) => h.place === place).map((h) => <i key={h.hat} className="trash-hat trash-lone" data-found={s.found.includes(h.hat) || undefined}
     data-hat={h.hat} style={{ left: at(h.at[0]), top: at(h.at[2]) }}><img src={hatPicture(h.hat)} alt="" /></i>)}</>
   return <div className="trash-hats">{mine.map((h) => <i key={h} className="trash-hat" data-found={s.found.includes(h) || undefined} data-hat={h}><img src={hatPicture(h)} alt="" /></i>)}</div>
+}
+
+/** The strip of rind of a line (isle/lines): as many bites of it are red as he ever had bars, once he has tried; whole, it has its light on. */
+const Rind: FC<{ w: World; s: State; place: string }> = ({ w, s, place }) => {
+  const def = linesOf(w).find((l) => l.id === place), me = lineOf(s, place)
+  if (!def || !me?.tries) return null
+  const n = def.pieces.length, each = 44 / n
+  return <svg className="trash-rind" data-done={me.done > 0 || undefined} data-line={place} viewBox="0 0 58 14" aria-hidden>
+    {def.pieces.map((_, i) => <path key={i} d={`M${2 + i * each} ${8 + Math.sin(i * 1.3)}q${each / 2} ${i % 2 ? 2 : -2} ${each} 0`} stroke={i < me.most ? '#d8302a' : '#cdbfae'} strokeWidth="5" fill="none" />)}
+    <circle cx="50" cy="7" r="4.6" fill={me.done ? '#ffd34d' : '#cdbfae'} stroke="#302035" strokeWidth="1.8" /></svg>
 }
 
 const Folder = () => <svg className="trash-folder" viewBox="0 0 48 40" aria-hidden>

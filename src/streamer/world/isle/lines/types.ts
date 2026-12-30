@@ -57,9 +57,13 @@ export interface LineMe {
   idle: number
   /** He has left it, or the ground has him, for so many ticks. */
   away: number
+  /** For so many ticks he has been on the first piece. */
+  first: number
   /** This run, five times a second (track.ts), and the best one, packed. */
   now: number[]
   best: string
+  /** The most bars he ever had. */
+  most: number
   /** How long the best one took, in ticks; and the tick at which it was done for the first time, which is for good. 0 never. */
   took: number
   done: number

@@ -119,7 +119,7 @@ export const family: Actor<FamilyMe> = {
     const line = t.yaw[j]! + Math.atan2(Math.sin(t.yaw[k]! - t.yaw[j]!), Math.cos(t.yaw[k]! - t.yaw[j]!)) * q
     // Somebody squeaks, the dog looks, and the car goes where the dog looks.
     const looks = me.heard && s.tick - me.heard < 80 ? sideOf(me, s) * 1.5 : 0
-    const most = Math.max(0, me.v) * 0.72
+    const most = Math.max(call ? 1.6 : 0, me.v) * 0.72
     const offWas = me.offV
     me.offV += (clamp(((me.backs > 0 ? me.off : me.round || (call?.off ?? 0)) + looks - me.off) * 1.9, -most, most) - me.offV) * 0.13
     me.off += me.offV * DT
@@ -279,7 +279,7 @@ function rider(me: FamilyMe, s: State): void {
     me.on++
     me.away = 0
     // It takes the run out of whoever comes onto it, and he lies in it as in a boat; the deeper while they drive.
-    if (s.ride.air === 0 && Math.abs(y - MATTRESS.top) < 0.5 && Math.abs(x - MATTRESS.x) < 2.8 && Math.abs(z - MATTRESS.z) < 2.05) {
+    if (s.ride.air === 0 && Math.abs(y - MATTRESS.top) < 0.5 && Math.abs(x - MATTRESS.x) < 3.1 && Math.abs(z - MATTRESS.z) < 2.3) {
       const f = frameOf(me)
       if (me.on < 30 && Math.abs(s.ride.v) > 1.2) s.ride.v *= 0.86
       hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9)
@@ -289,6 +289,11 @@ function rider(me: FamilyMe, s: State): void {
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
+  }
+  // Whoever comes flying over to them on the line comes down on it, and not beside it.
+  if (!on && !s.fall && s.ride.air && onLine(s) && me.v < 0.5 && y > MATTRESS.top - 0.5 && Math.abs(x - MATTRESS.x) < 4.2 && Math.abs(z - MATTRESS.z) < 3) {
+    const f = frameOf(me)
+    hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), 0.8)
   }
   glory(me, s)
 }
