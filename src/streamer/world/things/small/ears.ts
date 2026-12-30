@@ -99,8 +99,8 @@ function drawHeadphones(s: Sink, far: boolean): void {
   const thick = (u: number) => smooth(Math.min(u, 1 - u) / 0.06) * (1 - 0.28 * Math.exp(-(((u - 0.52) / 0.14) ** 2)))
   const cover = worn(cloth, { under: hex(0x6f6c70), rubbed: 1.1, dirt: hex(0x1f1d22), blots: 0.18, size: 0.2, dust: 0.16 })
   paint(s, drawnAlong(pad, rounded(0.085, 0.155, 0.075, far ? 0 : 3), { up: [0, 1, 0], size: (u) => [0.3 + 0.7 * thick(u), 0.75 + 0.25 * smooth(Math.min(u, 1 - u) / 0.05)] }), cover, { stuff: STUFF.cloth, soft: 60 })
-  if (!far) for (let i = 2; i < m * 1.5 - 1; i++) {
-    const u = i / (m * 1.5), k = Math.floor(u * m), p = mix3(pad[k]!, pad[Math.min(m, k + 1)]!, u * m - k), way = unit(add(pad[Math.min(m, k + 1)]!, pad[k]!, -1)), out = unit(cross([0, 1, 0], way))
+  if (!far) for (let i = 2; i < m * 1.2 - 1; i++) {
+    const u = i / (m * 1.2), k = Math.floor(u * m), p = mix3(pad[k]!, pad[Math.min(m, k + 1)]!, u * m - k), way = unit(add(pad[Math.min(m, k + 1)]!, pad[k]!, -1)), out = unit(cross([0, 1, 0], way))
     for (const side of [-1, 1]) {
       const o = add(add(p, [0, 1, 0], side * 0.105), out, 0.082 * (0.3 + 0.7 * thick(u)))
       paint(s, drawnAlong([add(o, way, -0.018), add(add(o, way, 0.018), [0, 1, 0], 0.004)], ring(0.008, 3)), hex(0xc9a35c))
@@ -131,4 +131,8 @@ function drawHeadphones(s: Sink, far: boolean): void {
   paint(s, placed(turnedOn([[-0.02, 0], [-0.02, 0.028], [0.02, 0.045], [0.16, 0.045], [0.17, 0.036], [0.17, 0]], 12), plug), hex(0x2f2f36), { stuff: STUFF.gloss, soft: 45 })
   paint(s, placed(turnedOn([[0.17, 0.02], [0.27, 0.02], [0.272, 0.016], [0.282, 0.016], [0.284, 0.02], [0.32, 0.02], [0.335, 0.012], [0.35, 0.02], [0.375, 0.004], [0.376, 0]], 10), plug), hex(0x9a7a3c), { stuff: STUFF.metal, soft: 40 })
 }
-export const headphones = small('headphones', [3, 1.2, 2.95], drawHeadphones, { floor: 'cloth', solid: boxes([[1.28, 0.58, 0.8], [0.25, 0.58, 0.5]], [[-1.2, 0.2, 1], [0.5, 0.2, 0.5]], [[0, 0.55, -1.15], [1, 0.16, 0.14]]) })
+export const headphones = small('headphones', [3.3, 1.22, 2.95], (s, far) => {
+  const part = new Sink()
+  drawHeadphones(part, far)
+  laid(s, part, turned([0, 0, 0], 0))
+}, { floor: 'cloth', solid: boxes([[1.28, 0.58, 0.8], [0.25, 0.58, 0.5]], [[-1.2, 0.2, 1], [0.5, 0.2, 0.5]], [[0, 0.55, -1.15], [1, 0.16, 0.14]]) })

@@ -101,18 +101,19 @@ export function lamina(outline: readonly P2[], { thick, soft = 0, steps = 2, hol
   return fine ? finer(welded(form), fine) : form
 }
 
-const key = (p: V3) => `${Math.round(p[0] * 2e4)},${Math.round(p[1] * 2e4)},${Math.round(p[2] * 2e4)}`
+/** A tenth of a millimetre of his world is one place. */
+const key = (p: V3): number => ((Math.round(p[0] * 1e4) + 65536) * 131072 + Math.round(p[1] * 1e4) + 65536) * 131072 + Math.round(p[2] * 1e4) + 65536
 /** What lies in one place becomes one point. */
 export function welded({ at, tris }: Form): Form {
-  const known = new Map<string, number>(), out: V3[] = []
-  const to = at.map((p) => {
-    const k = key(p)
-    if (!known.has(k)) known.set(k, out.push(p) - 1)
-    return known.get(k)!
-  })
-  const left: number[] = []
+  const known = new Map<number, number>(), out: V3[] = [], to = new Int32Array(at.length), left: number[] = []
+  for (let i = 0; i < at.length; i++) {
+    const k = key(at[i]!)
+    let v = known.get(k)
+    if (v === undefined) known.set(k, (v = out.push(at[i]!) - 1))
+    to[i] = v
+  }
   for (let i = 0; i < tris.length; i += 3) {
-    const [a, b, c] = [to[tris[i]!]!, to[tris[i + 1]!]!, to[tris[i + 2]!]!]
+    const a = to[tris[i]!]!, b = to[tris[i + 1]!]!, c = to[tris[i + 2]!]!
     if (a !== b && b !== c && a !== c) left.push(a, b, c)
   }
   return { at: out, tris: left }
@@ -155,23 +156,38 @@ export const joined = (...forms: readonly Form[]): Form => {
   }
   return { at, tris }
 }
+/** A box with round corners along a line of [x, size], open at its last end, with walls: a cap, a plug. */
+export function hollow(rows: readonly (readonly [x: number, size: number])[], w: number, h: number, r: number, wall: number, n: number): Form {
+  const last = rows.length - 1, m = 4 * (n + 1), [end] = rows[last]!
+  const all = [[rows[0]![0], 0, 0], ...rows.map(([x, k]) => [x, k, 0]), [end + wall * 0.25, 1, -wall * 0.35], [end, 1, -wall], [rows[0]![0] + wall, 1, -wall], [rows[0]![0] + wall, 0, 0]] as const
+  return net(m, all.length - 1, (u, v) => {
+    const [x, k, inward] = all[Math.round(v * (all.length - 1))]!, [y, z] = k ? rounded(w * k + inward, h * k + inward, Math.max(0.002, r + inward), n)[Math.round(u * m) % m]! : [0, 0]
+    return [x, z, -y]
+  }, { round: true })
+}
 /** Every point somewhere else: a bend, a dent, a wobble of the hand. The light follows by itself. */
 export const moved = (f: Form, to: (p: V3) => V3): Form => ({ at: f.at.map(to), tris: f.tris })
 export const placed = (f: Form, g: Frame, k = 1): Form => moved(f, (p) => atIn(g, mul(p, k)))
 /** Its outside in: for what is seen from within, and for whatever came out dark. */
 export const turnedOut = ({ at, tris }: Form): Form => ({ at, tris: tris.map((_, i) => tris[i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i]!) })
 
-const hash = (x: number, y: number, z: number) => {
-  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
-  return s - Math.floor(s)
+const hash = (x: number, y: number, z: number): number => {
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(z | 0, 0x5f356495)
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39)
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296
 }
+/** Some number from 0 to 1, always the same for the same two. */
+export const any = (i: number, k = 0): number => hash(i, k, 7)
 /** Soft blots from 0 to 1, about `size` metres large. */
 export function blot(p: V3, size: number, seed = 0): number {
-  const [x, y, z] = [p[0] / size + seed * 17.3, p[1] / size + seed * 5.1, p[2] / size - seed * 9.7], [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)]
-  const [u, v, w] = [x - i, y - j, z - k].map((t) => t * t * (3 - 2 * t)) as [number, number, number]
-  let sum = 0
-  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) sum += hash(i + a, j + b, k + c) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? w : 1 - w)
-  return sum
+  const x = p[0] / size + seed * 17.3, y = p[1] / size + seed * 5.1, z = p[2] / size - seed * 9.7, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z)
+  let u = x - i, v = y - j, w = z - k
+  u *= u * (3 - 2 * u)
+  v *= v * (3 - 2 * v)
+  w *= w * (3 - 2 * w)
+  const along = (b: number, c: number) => hash(i, j + b, k + c) * (1 - u) + hash(i + 1, j + b, k + c) * u
+  return (along(0, 0) * (1 - v) + along(1, 0) * v) * (1 - w) + (along(0, 1) * (1 - v) + along(1, 1) * v) * w
 }
 
 /** `deep` is above 0 in a hollow or a fold (0.3 is a sharp one) and below 0 on an edge that sticks out. */
@@ -193,34 +209,51 @@ export function worn(c: RGB, { under = tone(c, 1.35), rubbed = 1, dirt = [0.2, 0
 export interface Skin { stuff?: number; soft?: number }
 /** The form becomes corners: its normals from its faces, its colours from the paint. */
 export function paint(s: Sink, form: Form, c: Paint, { stuff = 0, soft = 40 }: Skin = {}): void {
-  const { at, tris } = welded(form), n = tris.length / 3
-  const face: V3[] = [], big: number[] = [], near: number[][] = at.map(() => [])
+  const { at, tris } = welded(form), n = tris.length / 3, m = at.length
+  // Each face's normal, as long as twice the face is large; and which faces meet in a point, in a row for each.
+  const face = new Float64Array(n * 3), big = new Float64Array(n), first = new Int32Array(m + 1), own = new Float64Array(m * 3)
   for (let i = 0; i < n; i++) {
-    const [a, b, d] = [at[tris[i * 3]!]!, at[tris[i * 3 + 1]!]!, at[tris[i * 3 + 2]!]!], out = cross(sub(b, a), sub(d, a)), l = len(out)
-    face.push(l > 1e-12 ? mul(out, 1 / l) : [0, 1, 0])
-    big.push(l)
-    for (let k = 0; k < 3; k++) near[tris[i * 3 + k]!]!.push(i)
+    const a = at[tris[i * 3]!]!, b = at[tris[i * 3 + 1]!]!, d = at[tris[i * 3 + 2]!]!
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]
+    face[i * 3] = uy * vz - uz * vy
+    face[i * 3 + 1] = uz * vx - ux * vz
+    face[i * 3 + 2] = ux * vy - uy * vx
+    big[i] = Math.hypot(face[i * 3]!, face[i * 3 + 1]!, face[i * 3 + 2]!)
+    for (let k = 0; k < 3; k++) {
+      const v = tris[i * 3 + k]!
+      first[v + 1]!++
+      for (let q = 0; q < 3; q++) own[v * 3 + q]! += face[i * 3 + q]!
+    }
   }
+  for (let v = 0; v < m; v++) first[v + 1]! += first[v]!
+  const near = new Int32Array(n * 3), next = first.slice()
+  for (let i = 0; i < n * 3; i++) near[next[tris[i]!]!++] = (i / 3) | 0
   // How deep a point lies: where its neighbours are, seen along its own normal.
-  const deep = at.map((p, v) => {
-    const own = near[v]!.reduce<V3>((sum, i) => add(sum, face[i]!, big[i]), [0, 0, 0])
-    if (len(own) < 1e-12) return 0
-    const up = unit(own), others = new Set(near[v]!.flatMap((i) => [tris[i * 3]!, tris[i * 3 + 1]!, tris[i * 3 + 2]!]))
-    others.delete(v)
-    let sum = 0
-    for (const o of others) sum += dot(up, unit(sub(at[o]!, p)))
-    return sum / Math.max(1, others.size)
-  })
+  const deep = new Float64Array(m), many = new Int32Array(m)
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) for (let j = 1; j < 3; j++) {
+    const v = tris[i * 3 + k]!, p = at[v]!, q = at[tris[i * 3 + (k + j) % 3]!]!, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2]
+    const l = Math.hypot(dx, dy, dz) * Math.hypot(own[v * 3]!, own[v * 3 + 1]!, own[v * 3 + 2]!)
+    many[v]!++
+    if (l > 1e-14) deep[v]! += (dx * own[v * 3]! + dy * own[v * 3 + 1]! + dz * own[v * 3 + 2]!) / l
+  }
   const most = Math.cos(soft / 360 * TAU)
   s.room(n * 3)
   for (let i = 0; i < n; i++) {
-    if (big[i]! <= 1e-12) continue
+    const l = big[i]!
+    if (l <= 1e-12) continue
+    const fx = face[i * 3]!, fy = face[i * 3 + 1]!, fz = face[i * 3 + 2]!
     for (let k = 0; k < 3; k++) {
       const v = tris[i * 3 + k]!, p = at[v]!
-      let out: V3 = [0, 0, 0]
-      for (const j of near[v]!) if (dot(face[j]!, face[i]!) >= most) out = add(out, face[j]!, big[j])
-      const normal = len(out) > 1e-12 ? unit(out) : face[i]!
-      s.corner(...p, ...normal, typeof c === 'function' ? c(p, normal, deep[v]!) : c, stuff)
+      let x = 0, y = 0, z = 0
+      for (let e = first[v]!; e < first[v + 1]!; e++) {
+        const j = near[e]! * 3, gx = face[j]!, gy = face[j + 1]!, gz = face[j + 2]!
+        if (gx * fx + gy * fy + gz * fz < most * l * big[near[e]!]!) continue
+        x += gx
+        y += gy
+        z += gz
+      }
+      const r = Math.hypot(x, y, z), normal: V3 = r > 1e-12 ? [x / r, y / r, z / r] : [fx / l, fy / l, fz / l]
+      s.corner(p[0], p[1], p[2], normal[0], normal[1], normal[2], typeof c === 'function' ? c(p, normal, deep[v]! / Math.max(1, many[v]!)) : c, stuff)
     }
   }
 }

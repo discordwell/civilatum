@@ -26,7 +26,7 @@ function peg(s: Sink, far: boolean): void {
   for (const side of [1, -1]) {
     const line = halfPeg(far).map(([x, y]) => [x, y * side] as const)
     const c = grained(hex(0x9c7c55), hex(0x5f4731), side + 2, 0.55)
-    paint(s, moved(lamina(line, { thick: HIGH, soft: far ? 0 : 0.012, steps: 2, fine: far ? 0 : 0.2 }), ([x, y, z]) => [x, y + HIGH / 2 + FOOT, z]),
+    paint(s, moved(lamina(line, { thick: HIGH, soft: far ? 0 : 0.012, steps: 2, fine: far ? 0 : 0.3 }), ([x, y, z]) => [x, y + HIGH / 2 + (far ? 0 : FOOT), z]),
       (p, n, deep) => mix3(c(p, n, deep), hex(0x4a3828), Math.abs(n[0]) > 0.8 ? 0.45 : 0), { stuff: STUFF.wood, soft: 35 })
   }
   if (far) return

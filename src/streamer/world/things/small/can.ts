@@ -39,7 +39,7 @@ function pull(s: Sink, f: Frame, far: boolean): void {
 }
 const ink = worn(black, { under: hex(0x8d8468), rubbed: 0.6, blots: 0.16, size: 0.3, dust: 0.1 })
 function drawCan(s: Sink, far: boolean, crushed: boolean): void {
-  const n = about(far, 30, 10), to = crushed ? crush : (p: V3) => p, body = pushed(turnedOn(outside(far && !crushed, crushed ? (far ? 4 : 16) : 4), n), to)
+  const n = about(far, 30, 10), to = crushed ? crush : (p: V3) => p, body = pushed(turnedOn(outside(far && !crushed, crushed ? (far ? 3 : 15) : 4), n), to)
   paint(s, body.form, (p, q, deep) => label(body.was(p), q, deep), { stuff: STUFF.metal, soft: crushed ? 21 : 40 })
   // Its lid has a mouth, and it is dark in there.
   const lid = lamina(oval(0, 0, 0.425, 0.425, n), { thick: 0.012, holes: far ? [] : [oval(-0.19, 0, 0.13, 0.165, 16)], fine: far ? 0 : 0.2 })
@@ -51,14 +51,14 @@ function drawCan(s: Sink, far: boolean, crushed: boolean): void {
   const lift = crushed ? 0.014 : 0.005
   // Two of a bee's stripes, and they buzz.
   for (const foot of [0.27, 0.58]) {
-    const stripe = net(far ? 20 : 60, crushed && !far ? 3 : 1, (u, v) => {
+    const stripe = net(far ? 10 : 60, crushed && !far ? 2 : 1, (u, v) => {
       const y = foot + Math.abs((u * 10) % 2 - 1) * 0.17 + v * 0.135, a = -u * TAU, r = wall(y) + lift
       return [-Math.sin(a) * r, y, Math.cos(a) * r]
     }, { round: true })
     paint(s, moved(stripe, to), ink, { stuff: STUFF.metal, soft: crushed ? 21 : 40 })
   }
   const page = (high: number) => pushedPage(roundIt(wall, high, 0.15), to)
-  printed(s, page(1.45), 'BUZZ', { high: 0.4, fat: 0.85, seed: 3, wobble: 0.5, lift, colour: black, fine: far ? 0 : crushed ? 0.08 : 0.13, far: far ? 2 : 0 })
+  printed(s, page(1.45), 'BUZZ', { high: 0.4, fat: 0.85, seed: 3, wobble: 0.5, lift, colour: black, fine: far ? 0 : crushed ? 0.12 : 0.16, far: far ? 2 : 0 })
   if (!far) printed(s, page(1.14), 'may contain bees', { high: 0.095, fat: 0.6, seed: 8, wobble: 0.3, lift, colour: black, far: 1 })
 }
 /** A hand has closed round its middle: flat there, wide to the sides, sharp folds that run together, and its top bent over. */
@@ -75,7 +75,7 @@ function crush(p: V3): V3 {
 }
 export const can = small('can', [1.1, TALL, 1.1], (s, far) => drawCan(s, far, false), { floor: 'metal', solid: boxes([[0, 1.1, 0], [0.38, 1.1, 0.5]], [[0, 1.1, 0], [0.5, 1.1, 0.38]]) })
 /** The one he closed his hand round. It lies on its side, and the bend holds it there. */
-export const crushedCan = small('crushedCan', [2.05, 0.95, 1.4], (s, far) => {
+export const crushedCan = small('crushedCan', [2, 1.2, 1.5], (s, far) => {
   const part = new Sink()
   drawCan(part, far, true)
   laid(s, part, turned([0.95, 0, 0], Math.PI / 2, 0.12 - Math.PI / 2, 0))

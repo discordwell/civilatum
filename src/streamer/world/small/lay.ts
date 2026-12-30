@@ -53,7 +53,7 @@ function row(site: Site): void {
   })
 }
 /** Every one of them a metre large, on a sheet of card. */
-const SHEET = { x: 22, z: 263, cols: 9, gap: 1.75 }
+const SHEET = { x: 22, z: 263, cols: 10, gap: 1.6 }
 function sheet(site: Site, far: boolean): void {
   const all = Object.values(smalls), rows = Math.ceil(all.length / SHEET.cols), y = TOP + 0.1
   site.draw((s) => box(s, { ...WORLD, o: [SHEET.x, TOP, SHEET.z] }, [SHEET.cols * SHEET.gap / 2 + 0.4, 0.1, rows * SHEET.gap / 2 + 0.6], hex(0xb9a586), STUFF.paper), { solid: true })

@@ -37,7 +37,7 @@ function strike(outline: P2[], holes: P2[][], h: number, edge: number): Form {
 function die(tails: boolean, far: boolean) {
   if (tails) return strike(wheel(far ? 10 : 26), far ? [] : [
     round(-61, 44, 27, 12), round(27, 84, 16, 9), round(-81, -37, 13, 9), round(-8, -68, 25, 11),
-    round(65, -62, 12, 8),
+    round(32, -99, 11, 8),
   ], 10, 7)
   const [head, hat, ear] = mouse.map(path => traced(path, 1, far ? 1 : 4)[0]!)
   return joined(
