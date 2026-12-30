@@ -43,7 +43,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.screen}.||S==${STUFF.pane}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -170,11 +170,35 @@ uniform float airy;  // one goes through it: it must not hide him
 #ifdef COPY
 uniform float coat;
 #endif
+#ifdef LIVE
+uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
+#endif
+#ifndef HERO
+uniform vec4 hung[4]; // what hangs over the picture (Look.over): the sheet's middle, 1 if there is one; to its right, up, and half its sides; the ball's middle, and how large
+#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
 const vec4 FEEL[37]=vec4[37](${feel.join()});
 ${COMMON}
+#ifndef HERO
+/** That is nearer than the sheet, and lies before it. */
+bool hides(vec3 p){
+  if(hung[0].w<.5) return false;
+  vec3 a=hung[0].xyz-eye, q=p-eye, n=cross(hung[1].xyz,hung[2].xyz);
+  float b=dot(q,n), t=dot(a,n)/min(b,-1e-4);
+  if(b>-1e-4||t<1.) return false;
+  a=q*t-a;
+  return abs(dot(a,hung[1].xyz))<hung[1].w&&abs(dot(a,hung[2].xyz))<hung[2].w;
+}
+/** How much of it is left out before the ball. */
+float dodges(vec3 p){
+  if(hung[3].w<=0.) return 0.;
+  vec3 a=hung[3].xyz-eye, q=p-eye;
+  float l=max(length(a),.01), t=dot(q,a)/l;
+  return t<.2||t>l-.4?0.:1.-smoothstep(.72,1.,length(q-a*(t/l))*l/(t*hung[3].w));
+}
+#endif
 ${CHEESE}
 ${CARDBOARD}
 void main(){
@@ -195,6 +219,10 @@ void main(){
   if(K>36.5) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
+#ifdef LIVE
+  if(pane!=(panes>.5)) discard;
+#endif
+  if(!screen_&&!arrow_&&hides(P)) discard;
 #endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
@@ -224,6 +252,11 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
+  if(hung[0].w>.5&&!screen_&&!arrow_){
+    gone=max(gone,dodges(P));
+    // The eye goes round him for it, and may come through a tree.
+    if(leafy) gone=max(gone,1.-smoothstep(3.5,6.5,far));
+  }
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -427,7 +460,7 @@ void main(){
     lit=c/film.x*1.08;
     // Glass: at its upper edge the sky lies in it.
 #if !AS_OLD
-    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=.76; }
 #endif
   }
   if(room&&!raw){

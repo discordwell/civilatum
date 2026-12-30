@@ -5,8 +5,9 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
+import { beside } from '../../places/heap/way/route'
 import { liftsOf, type LiftMe } from '../lift'
-import { HOURS } from './hour'
+import { climbs, HOURS, morning } from './hour'
 import { inUse, sentence } from './words'
 import { storyOf } from './story'
 
@@ -25,7 +26,8 @@ function onTheRing(game: Game<Rules>): State {
   const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-6, 6, 168], yaw: Math.PI / 2 } })
   s.game = game.begin(s, w, 0)
   run(game, s, 240)
-  s.tick += 3000
+  // He has been about for a while.
+  Object.assign(storyOf(s)!, { rode: 60 * 60 })
   return s
 }
 /** Until the window is open, or for 25 seconds. */
@@ -39,7 +41,7 @@ test('everybody one can bring home has a name in the window', () => {
   const home = liftsOf(w).filter((l) => l.lift.to !== 'nowhere')
   for (const { id } of home) (s.cast[id] as LiftMe).does = 'there'
   expect(Object.values(inUse(w, s)).reduce((a, b) => a + b, 0)).toBe(home.length)
-  expect(sentence(inUse(w, s), [], true)).toMatch(/^"mouse", .* and .* are still in use\.$/)
+  expect(sentence(inUse(w, s), [], [], true)).toMatch(/^"mouse", .* and .* are still in use\.$/)
 })
 
 test('it comes on the ring road, goes on after a reload in the middle of it, and never comes in the beta', () => {
@@ -97,4 +99,21 @@ test('the cord of the lamp makes it night by day, and the switch on the cloud ma
   run(bigCheese, s, 30)
   expect(s.night).toBe(0)
   expect(bigCheese.look!(s.game as Rules, s, w)!.hour!.night).toBe(0)
+})
+
+// From two thirds of the way up the mountain it had stayed evening for the rest of the game, for the hour never went back (a check, 2026-12-30). And between two of its hours it
+// stood in the flattest light there is.
+test('whoever comes down the mountain again has the light back that he set out in, and the day never stands still between two hours', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: beside(222, 0, 0.4), yaw: 0 } })
+  s.game = bigCheese.begin(s, w, 0)
+  const day = (s.game as Rules).day!
+  Object.assign(day, { now: HOURS.afternoon, been: ['coast', 'rally'] })
+  run(bigCheese, s, 60 * 45)
+  expect(day.now).toBe(HOURS.night)
+  const down = onTheRing(bigCheese)
+  Object.assign((down.game as Rules).day!, day)
+  run(bigCheese, down, 60 * 60)
+  expect((down.game as Rules).day!.now).toBe(HOURS.afternoon)
+
+  for (let up = 0; up <= 1; up += 0.01) expect(Object.values(HOURS)).toContain(climbs(morning(), HOURS.afternoon, up))
 })

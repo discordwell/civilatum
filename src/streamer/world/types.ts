@@ -34,8 +34,8 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
-  /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
-   * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
+  /** What a screen shows, wherever it stands: it has its own light, day and night, hardly pales with distance and throws no shadow. `pane`: the same as glass one sees through a
+   * little. By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
   /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
   window: 42,
@@ -857,7 +857,11 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** Something hangs over all of the picture but him, seen from that eye. By isle/story, read by draw/. */
+  over?: (eye: Eye, shape: number) => Hung | null
 }
+/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
+export interface Hung { at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

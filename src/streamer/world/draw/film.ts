@@ -190,8 +190,24 @@ vec3 curve(vec3 x){
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
   return T*w0+L*w1+S*w2;
 }
+/** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
+vec3 evened(vec3 here){
+  const vec3 G=vec3(.3,.59,.11);
+  vec2 e=1./vec2(textureSize(layer,0));
+  float a=dot(texture(layer,uv-e).rgb,G), b=dot(texture(layer,uv+vec2(e.x,-e.y)).rgb,G), c=dot(texture(layer,uv+vec2(-e.x,e.y)).rgb,G), d=dot(texture(layer,uv+e).rgb,G), m=dot(here,G);
+  float low_=min(m,min(min(a,b),min(c,d))), high=max(m,max(max(a,b),max(c,d)));
+  if(high-low_<.05) return here;
+  vec2 way=vec2(c+d-a-b,a+c-b-d);
+  way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*e;
+  vec3 p=.5*(texture(layer,uv-way/6.).rgb+texture(layer,uv+way/6.).rgb), q=p*.5+.25*(texture(layer,uv-way*.5).rgb+texture(layer,uv+way*.5).rgb);
+  float l=dot(q,G);
+  return l<low_||l>high?p:q;
+}
 void main(){
   vec4 base=texture(layer,uv);
+#if !AS_OLD
+  if(film.y<.5) base.rgb=evened(base.rgb);
+#endif
   vec3 c=unpacked(base.rgb);
 #if AS_OLD
   // One black pixel round what stands near by.

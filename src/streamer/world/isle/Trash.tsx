@@ -73,7 +73,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const down = him[1] > 1200
   const many = Math.max(1, p.windows)
   // What stands in the window over the mountain, as it is now (isle/story).
-  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>

@@ -467,10 +467,11 @@ Nobody has to do anything on the island:
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
-- **"mouse" is still in use** (1.0). Early on a white arrow clicks on the Heap, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow
-  turns round and looks at you. Every hat and everybody you bring home comes on that list, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time.
+- **"mouse" is still in use** (1.0). After about half a minute of rolling a white arrow opens the Heap's menu and chooses `Empty Trash`, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow
+  turns round and looks at you. Every hat and everybody you bring home comes on that list, what is new by its name, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time. With nine hats and some of them home it names every one, far out of the
+  window. It hangs over everything but him, as a window does.
 - **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
-  arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning. The stunt lot and the storm keep their own light.
+  arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning, and whoever falls down it has his afternoon back. The stunt lot and the storm keep their own light.
 - **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute, on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
   row. It clicks (a wave runs through the ground: jump it, or be carried), selects a piece of the road and deletes it down to the checks of nothing (whoever is on it falls through and out of the sky), drags one with him on it to where he was going, lets a tree, a piano or an ox fall in his way,
   opens a menu that falls down as six steps, each of which does what it says, or pulls the page away under him. Squeak at it and it starts; give it three things to think of and it is an hourglass that can be pushed over. All of it is back within half a minute.

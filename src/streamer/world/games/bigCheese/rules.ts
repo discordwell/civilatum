@@ -3,8 +3,8 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
-import { tells, told, type Told } from '../../isle/story'
-import { darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
+import { storyOf, tells, told, type Told } from '../../isle/story'
+import { climbs, darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { choose } from '../../hats/works'
 import { say, standsStill } from '../../ride'
@@ -93,19 +93,20 @@ function gets(r: Rules, s: State): void {
 
 /** The places in which one has been somewhere: not the plate he begins on, not the mountain. */
 const FAR = ['trail', 'rally', 'coast', 'flips', 'exit']
+/** How high the way up is where it begins to climb, and at its end. */
+const HILL = { foot: beside(24)[1], top: beside(280)[1] }
 /** What he has done says what hour it is: the first place, the second one, the chase, and then the way up into the next morning. */
 function ages(day: Day, r: Rules, s: State): void {
   const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, away = s.place !== 'heap' && !climbOf(s)
   // He has seen the sun rise from up there and is down again: it is another day.
-  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], from: undefined, won: arrow?.won ?? 0 })
+  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], won: arrow?.won ?? 0 })
   if (s.place && FAR.includes(s.place) && !day.been.includes(s.place)) day.been.push(s.place)
   const n = day.been.length, late = day.now >= HOURS.next - 0.05 && away
-  let goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
-  // The higher he is the later it is: at the top he is in the sunrise, whenever he set out.
-  const up = climbOf(s) ? 1 : s.place === 'heap' && !s.fall ? clamp(((locate(s.ride.at, 12)?.d ?? 0) - 20) / (FLAG_AT - 40)) : 0
-  if (away) day.from = undefined
-  else if (up) goal = Math.max(goal, (day.from ??= day.now) + (HOURS.next - 0.02 - day.from) * up)
-  passes(day, goal)
+  const goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
+  // The higher he is the later it is: at the top he is in the sunrise, whenever he set out. Fallen down it he has the light back that he set out in: from two thirds of the way up
+  // it had been evening for the rest of the game (a check, 2026-12-30).
+  if (away || goal >= HOURS.next) return passes(day, goal)
+  if (!s.fall) passes(day, climbs(day, goal, climbOf(s) ? 1 : clamp((s.ride.at[1] - HILL.foot) / (HILL.top - HILL.foot))))
 }
 
 /** So long before an act he begins it again. */
@@ -175,6 +176,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
   if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
   arriving(r.seen, s)
+  // The name of a place waits until the window over the mountain has been read.
+  if (r.seen.card && storyOf(s)?.show) r.seen.card.tick = s.tick
   gets(r, s)
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))

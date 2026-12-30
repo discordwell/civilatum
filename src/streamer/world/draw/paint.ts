@@ -2,7 +2,7 @@
 // picture of the light.
 import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Piece } from './cuts'
-import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
+import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, TINY, type Kit, type Programs } from './kit'
@@ -130,9 +130,20 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
   }
 
+  /** What hangs over the picture, for what stands on the map. */
+  const none = new Float32Array(16)
+  const hangs = (it: Hung | null) => {
+    const all = it ? new Float32Array([...it.at, 1, ...it.x, it.half[0], ...it.y, it.half[1], ...(it.hand ? [...it.hand.at, it.hand.r] : [0, 0, 0, 0])]) : none
+    return (p: Pass) => { if (p.at('hung[0]')) gl.uniform4fv(p.at('hung[0]'), all) }
+  }
+
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
-    const dress = dressed(k)
+  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean, over: Hung | null = null) {
+    const plain = dressed(k), hang = hangs(over)
+    const dress = (p: Pass) => {
+      plain(p)
+      hang(p)
+    }
     const begin = (p: Pass, piece = 0) => {
       p.use()
       k.cuts.only(p, piece)
@@ -197,6 +208,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.depthMask(true)
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       was('leaves')
+    }
+    const { glass } = k.live
+    if (glass.to) {
+      // Glass: over whatever one sees through it.
+      begin(set.live)
+      gl.uniform1f(set.live.at('panes'), 1)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.colorMask(true, true, true, false)
+      k.live.draw(glass.from, glass.to)
+      gl.colorMask(true, true, true, true)
+      gl.disable(gl.BLEND)
+      gl.uniform1f(set.live.at('panes'), 0)
+      cost.triangles += (glass.to - glass.from) / 3
+      cost.calls++
     }
     // He comes last: then the picture knows where one sees him, and where not.
     const corners = live.n / FLOATS
@@ -313,7 +339,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
+    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old, look.over?.(eye, width / height))
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {
