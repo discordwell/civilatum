@@ -46,7 +46,7 @@ export function atEase(s: State, w: World): boolean {
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || s.foot || s.act || s.frozen || r.air || r.wet > 0.05 || r.danger > 0.25 || r.trouble || r.lip) return false
   // The name of a place lies over the picture as he comes there.
   if (s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210) return false
-  if (s.place === 'under' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false
+  if (s.place === 'under' || s.place === 'runner' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false
   if (Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)) return false
   return !nearDrop(s, w)
 }
