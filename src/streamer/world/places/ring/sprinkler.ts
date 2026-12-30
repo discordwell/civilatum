@@ -7,29 +7,29 @@ import { STUFF, type Actor, type Prop, type Site } from '../../types'
 // road, and there it lies: nobody has ever put it on a tap.
 
 const AT = [-49, 131.5] as const, HIGH = 2.1
-const GREEN = hex(0x1d8f6a), BRASS = hex(0xe0a73c), RED = hex(0xe8452f), HOSE = hex(0xf2683c), BAND = hex(0xffd9a0), WET = hex(0xa9d8f4)
+const GREEN = hex(0x1d8f6a), BRASS = hex(0xe0a73c), RED = hex(0xe8452f), HOSE = hex(0xf2683c), BAND = hex(0xffd9a0), WET = hex(0xe2f3fb)
 const ARMS = 3, LONG = 2.3
 /** Once round in so many seconds; how fast the water leaves, how steep, and how it falls. */
 const ROUND = 4.2, FAST = 14.5, STEEP = 0.92, FALLS = 11.5
 /** A drop every so many ticks from each arm, and so many of them in the air. */
 const EVERY = 2, DROPS = 62
-const { gloss, metal, rubber } = STUFF
+const { flat, gloss, metal, rubber } = STUFF
 
 /** The way the hose goes, from the sprinkler to the edge of the road to the mountain: with a loop, as one that has been thrown there. */
 const WAY: readonly (readonly [x: number, z: number])[] = [[-47.4, 130.6], [-43, 127.6], [-38.5, 128.8], [-35, 132], [-31.6, 130.4], [-31.4, 126.4], [-35, 125.2], [-36.6, 128.4], [-32.6, 131.8], [-27, 130.6], [-23.4, 126.6], [-18.6, 126], [-15, 128.6]]
 function hose(site: Site): Prop {
   const smooth: V3[] = []
-  for (let i = 0; i < WAY.length - 1; i++) for (let k = 0; k < 5; k++) {
+  for (let i = 0; i < WAY.length - 1; i++) for (let k = 0; k < 7; k++) {
     const [a, b, c, d] = [-1, 0, 1, 2].map((j) => WAY[Math.min(WAY.length - 1, Math.max(0, i + j))]!) as [typeof WAY[0], typeof WAY[0], typeof WAY[0], typeof WAY[0]]
-    const u = k / 5, at = (j: 0 | 1): number => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)
+    const u = k / 7, at = (j: 0 | 1): number => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)
     const [x, z] = [at(0), at(1)]
     // Where it crosses itself it lies on itself.
-    smooth.push([x - AT[0], site.land(x, z) - site.land(...AT) + (i === 8 && k < 3 ? 0.44 : 0.14), z - AT[1]])
+    smooth.push([x - AT[0], site.land(x, z) - site.land(...AT) + (i === 8 && k < 4 ? 0.44 : 0.14), z - AT[1]])
   }
   return {
     id: 'ring.hose', seen: 170,
     draw(s) {
-      tube(s, along(smooth, () => 0.19, [0, 1, 0]), { c: HOSE, segs: 7, stuff: rubber })
+      tube(s, along(smooth, () => 0.19, [0, 1, 0]), { c: HOSE, segs: 9, stuff: rubber })
       // A light stripe along it, as such hoses have one.
       tube(s, along(smooth.map((p): V3 => [p[0], p[1] + 0.155, p[2]]), () => 0.07, [0, 1, 0]), { c: BAND, segs: 4, caps: false, stuff: rubber })
       const [p, q] = [smooth.at(-2)!, smooth.at(-1)!], way = unit([q[0] - p[0], 0, q[2] - p[2]])
@@ -84,10 +84,10 @@ export function sprinkler(site: Site): void {
 /** A bead of water, drawn out along its way. */
 function drop(s: Sink, o: V3, way: V3, r: number, long: number): void {
   const u = unit([way[2], 0.001, -way[0]]), v: V3 = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]]
-  const [p, q] = [add(o, way, long), add(o, way, -long)], side = [u, v, [-u[0], -u[1], -u[2]] as V3, [-v[0], -v[1], -v[2]] as V3], c = WET
+  const [p, q] = [add(o, way, long), add(o, way, -long)], side = [u, v, [-u[0], -u[1], -u[2]] as V3, [-v[0], -v[1], -v[2]] as V3]
   s.room(24)
   for (let i = 0; i < 4; i++) {
     const [a, b] = [side[i]!, side[(i + 1) % 4]!], n = unit(add(a, b))
-    for (const e of [p, q]) for (const w of [e, add(o, a, r), add(o, b, r)]) s.corner(w[0], w[1], w[2], n[0], n[1], n[2], c, gloss)
+    for (const e of [p, q]) for (const w of [e, add(o, a, r), add(o, b, r)]) s.corner(w[0], w[1], w[2], n[0], n[1], n[2], WET, flat)
   }
 }

@@ -15,7 +15,7 @@ type P = readonly [x: number, z: number]
 /** Trodden into the grass: from where to where. The flowers keep off them (`trodden`). */
 const PATHS: readonly { line: readonly P[]; wide: number }[] = [
   // To the foot of the rainbow, and from where it comes down.
-  { line: [[-3.6, 158], [-7.2, 153.6], [-10.4, 149], [-11.6, 144.6]], wide: 1.5 }, { line: [[-89, 137.4], [-94, 139.2], [-99, 141], [-104, 141.6]], wide: 1.7 },
+  { line: [[-3.6, 158], [-7.2, 153.6], [-10.4, 149], [-11.6, 144.6]], wide: 1.1 }, { line: [[-89, 137.4], [-94, 139.2], [-99, 141], [-104, 141.6]], wide: 1.7 },
   // The corners: ring and road to the plate, to the west, to the storm, to the lot, to the rally.
   { line: [[-10, 139], [-13.8, 149], [-20.5, 158], [-29, 165.4]], wide: 1.15 }, { line: [[-146, 82], [-139, 78], [-131, 74], [-122, 65]], wide: 1.2 }, { line: [[-139.4, -92], [-129, -94], [-118, -90]], wide: 1.2 },
   { line: [[112, -130], [111, -117], [113, -104]], wide: 1.2 }, { line: [[143, 92], [137, 82], [131, 72]], wide: 1.2 },
@@ -35,8 +35,8 @@ export const trodden = (x: number, z: number): boolean => PATHS.some(({ line, wi
 
 function path(site: Site, line: readonly P[], wide: number): void {
   const at: { x: number; z: number; nx: number; nz: number; u: number }[] = []
-  for (let i = 0; i < line.length - 1; i++) for (let k = 0; k < 8; k++) {
-    const g = (j: number, a: 0 | 1): number => line[Math.min(line.length - 1, Math.max(0, i + j))]![a], u = k / 8
+  for (let i = 0; i < line.length - 1; i++) for (let k = 0; k < 12; k++) {
+    const g = (j: number, a: 0 | 1): number => line[Math.min(line.length - 1, Math.max(0, i + j))]![a], u = k / 12
     const c = (a: 0 | 1): number => 0.5 * (2 * g(0, a) + (g(1, a) - g(-1, a)) * u + (2 * g(-1, a) - 5 * g(0, a) + 4 * g(1, a) - g(2, a)) * u * u + (3 * g(0, a) - g(-1, a) - 3 * g(1, a) + g(2, a)) * u ** 3)
     at.push({ x: c(0), z: c(1), nx: 0, nz: 0, u: (i + u) / (line.length - 1) })
   }
@@ -48,7 +48,7 @@ function path(site: Site, line: readonly P[], wide: number): void {
   const edge = (i: number, k: number): number => wide * k * (0.72 + 0.4 * hash(i, k, 91) + 0.25 * blots(i / 3, k * 9, 92)) * Math.min(1, 0.35 + 4 * Math.min(at[i]!.u, 1 - at[i]!.u + 0.05))
   const earth = hex(0xb98f5c), pale = hex(0xd3ad76), worn = hex(0x9aa24c)
   site.draw((s) => {
-    const p = (i: number, e: number): V3 => { const q = at[i]!, [x, z] = [q.x + q.nx * e, q.z + q.nz * e]; return [x, site.land(x, z) + 0.035, z] }
+    const p = (i: number, e: number): V3 => { const q = at[i]!, [x, z] = [q.x + q.nx * e, q.z + q.nz * e]; return [x, Math.max(site.land(x, z), site.land(x + 0.4, z), site.land(x - 0.4, z), site.land(x, z + 0.4), site.land(x, z - 0.4)) + 0.05, z] }
     const put = (v: V3, c: RGB): void => s.corner(v[0], v[1], v[2], 0, 1, 0, c, dirt)
     s.room((at.length - 1) * 24)
     for (let i = 1; i < at.length; i++) for (const k of [-1, 1]) {

@@ -164,7 +164,7 @@ export function rainbow(site: Site): void {
       if (on?.id !== RAINBOW) return null
       const p = s.ride.at, way = on.back ? 1 : -1, high = clamp((p[1] - at[0]![1]) / HIGH), up = smooth(high * 1.2)
       const k = smooth((on.along - 3) / 9) * smooth((line.long - on.along - 2) / 9), room = Math.max(1, 1.55 / shape)
-      const from: V3 = [p[0] - way * lerp(7.5, 1, up) * room, p[1] + lerp(4.4, 4.2, up), p[2] + lerp(8.5, 11.5, up) * room], to: V3 = [p[0] + way * lerp(3, 2.2, up), p[1] + lerp(3, 1.9, up), p[2] - 1]
+      const from: V3 = [p[0] - way * lerp(7.5, 1, up) * room, p[1] + lerp(4.6, 5.3, up), p[2] + lerp(8.5, 11.5, up) * room], to: V3 = [p[0] + way * lerp(3, 2.2, up), p[1] + lerp(3, 1.7, up), p[2] - 1]
       const mix = (a: V3, b: V3): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
       return { ...own, at: mix(own.at, from), aim: mix(own.aim, to), up: [0, 1, 0], wide: lerp(own.wide, 0.92, k), on: [p[0], p[1] + 1.6, p[2]] }
     },

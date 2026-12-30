@@ -65,11 +65,14 @@ export const ring: Place = {
     dummies(site)
     car(site)
     small(site)
-    meadow(site)
+    yield
+    yield* meadow(site)
     rainbow(site)
+    yield
     sprinkler(site)
     yield
     country(site)
+    yield
     bonsai(site)
     yield
     gifts(site)

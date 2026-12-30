@@ -47,6 +47,7 @@ const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: n
   // Farther back, in the gaps between them.
   [66, -9.5, 8, 2.5, 22], [84, 12, 8, 4, 28], [236, 11, 8, 4, 26], [290, 16, 10, 5, 30], [300, -11, 8, 4, 26], [348, 14, 9, 4, 26], [390, 13, 9, 4, 26], [548, -10, 7, 3, 20], [576, 15, 10, 5, 32], [642, 13, 9, 5, 30], [648, -11, 8, 4, 24],
   [704, 13, 8, 4, 26], [752, 16, 9, 5, 28], [834, 14, 8, 4, 24], [854, 11, 8, 4, 24], [886, 13, 8, 4, 26], [894, -10.5, 7, 3.5, 20], [922, 12, 9, 4, 28], [930, -11, 8, 4, 26], [972, 12, 8, 4, 26], [974, -10.5, 8, 3.5, 24], [1022, 12, 6, 3, 16],
+  [374, -10, 7, 3, 20], [856, -12.5, 8, 4, 28], [1050, -12, 8, 3.5, 24],
 ]
 
 /** Meadows away from the ring road, where the lawn would be bald: middle, half how wide and how deep, how many, and what. */
@@ -54,6 +55,8 @@ const FIELDS: readonly (readonly [x: number, z: number, rx: number, rz: number, 
   // Round the sprinkler, where there is water: whoever comes over the rainbow has all of them under him.
   [-30, 143, 9, 6, 44, [DAISY, DAISY, POPPY, CORN, TALL]], [-51, 146, 10, 6, 52, [POPPY, POPPY, DAISY, TALL]], [-39, 122, 11, 6, 52, [DAISY, DAISY, BUTTER, CORN, TALL]], [-64, 121, 11, 7, 50, [CORN, POPPY, DAISY, TALL]],
   [-78, 126, 7, 5, 26, [BUTTER, DAISY, TALL]],
+  // And behind it, where the eye looks that goes with him.
+  [-52, 109, 14, 7, 64, [DAISY, POPPY, POPPY, CORN, TALL]], [-73, 111, 9, 7, 44, [BUTTER, DAISY, TALL]], [-33, 108, 9, 5, 38, [CORN, DAISY, BUTTER, TALL]],
   // On both sides of the road to the mountain.
   [-20, 113, 7, 6, 34, [BUTTER, DAISY, TALL]], [5, 143, 5, 8, 34, [DAISY, POPPY, TALL]], [12, 118, 7, 8, 38, [BUTTER, CLOVER, TALL]],
   [47, 128, 12, 7, 52, [POPPY, DAISY, DAISY, TALL, TALL]], [82, 122, 13, 8, 52, [CORN, DAISY, TALL, TALL]], [44, 108, 10, 5, 30, [CLOVER, BUTTER, TALL]],
@@ -62,32 +65,45 @@ const FIELDS: readonly (readonly [x: number, z: number, rx: number, rz: number, 
   [140, -22, 10, 13, 56, [BUTTER, DAISY, TALL, TALL]], [138, 32, 10, 13, 52, [TALL, TALL, CLOCK, POPPY]], [112, 82, 10, 9, 44, [POPPY, DAISY, TALL, TALL]],
 ]
 /** Where all of it stands, by its kind. */
-function sown(site: Site): Plant[][] {
-  const out: Plant[][] = PROPS.map(() => []), dice = diceOf('ring meadow'), all: Plant[] = []
+function* sown(site: Site): Generator<void, Plant[][], void> {
+  const out: Plant[][] = PROPS.map(() => []), dice = diceOf('ring meadow')
+  // By the square metre: whoever is sown asks his neighbours only.
+  const there = new Map<number, Plant[]>(), cell = (x: number, z: number): number => (Math.floor(x) + 400) * 1000 + Math.floor(z) + 400
+  const crowded = (x: number, z: number, blade: boolean): boolean => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of there.get(cell(x + i, z + j)) ?? []) if (Math.hypot(o.x - x, o.z - z) < (blade || o.blade ? 0.55 : 0.95)) return true
+    return false
+  }
   const bell = (): number => (dice() + dice() + dice()) * (2 / 3) - 1
   // A drift is mostly of one sort, with another one in it.
   const sow = (n: number, sorts: readonly number[], where: () => { x: number; z: number; yaw: number }): void => {
     const [most, some] = [sorts[Math.floor(dice() * sorts.length)]!, sorts[Math.floor(dice() * sorts.length)]!]
     for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
       const p = where(), roll = dice(), k = roll < 0.4 ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
-      if (site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || mown(p.x, p.z, 1) || trodden(p.x, p.z) || all.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < (blade || o.blade ? 0.55 : 0.95))) continue
+      if (crowded(p.x, p.z, blade) || site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || trodden(p.x, p.z) || mown(p.x, p.z, 1)) continue
       const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + (dice() - 0.5) * 1.6, size: (blade ? 0.75 : 0.72) + dice() * 0.45, own: dice(), blade }
-      all.push(plant)
+      const at = cell(p.x, p.z)
+      there.set(at, [...(there.get(at) ?? []), plant])
       out[k]!.push(plant)
       i++
     }
   }
-  for (const [s, side, long, deep, n] of DRIFTS) sow(n, SORTS.find(([to]) => s <= to)![1], () => {
-    const p = along(s + bell() * long, side + bell() * deep * Math.sign(side))
-    return { ...p, yaw: p.yaw + Math.sign(side) * (Math.PI / 2) }
-  })
+  for (const [s, side, long, deep, n] of DRIFTS) {
+    sow(n, SORTS.find(([to]) => s <= to)![1], () => {
+      const p = along(s + bell() * long, side + bell() * deep * Math.sign(side))
+      return { ...p, yaw: p.yaw + Math.sign(side) * (Math.PI / 2) }
+    })
+    yield
+  }
   // Out there they look towards the sea, where the sun stands.
-  for (const [x, z, rx, rz, n, sorts] of FIELDS) sow(n, sorts, () => ({ x: x + bell() * rx, z: z + bell() * rz, yaw: Math.atan2(-z, x) }))
+  for (const [x, z, rx, rz, n, sorts] of FIELDS) {
+    sow(n, sorts, () => ({ x: x + bell() * rx, z: z + bell() * rz, yaw: Math.atan2(-z, x) }))
+    yield
+  }
   return out
 }
 
-export function meadow(site: Site): void {
-  const beds = sown(site), frames = beds.map((b) => new Float32Array(b.length * 12))
+export function* meadow(site: Site): Generator<void, void, void> {
+  const beds = yield* sown(site), frames = beds.map((b) => new Float32Array(b.length * 12))
   const me: Actor<MeadowMe> = {
     id: 'meadow', at: [0, 5, 0], wakes: 400, seen: 400,
     begin: () => ({ at: LAGS.map(() => [0, 0]), y: 0, tick: 0, night: 0, fell: -1e6, saved: -1e6, held: 0 }),
