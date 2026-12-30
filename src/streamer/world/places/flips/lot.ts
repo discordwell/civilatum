@@ -135,7 +135,7 @@ export function loop(site: Site): void {
 // ---- the rim
 
 /** The edge of the floor, going round: a point, and the way out there. It begins and ends at the gate. */
-function outline(): { x: number; z: number; n: readonly [number, number] }[] {
+export function rimLine(): { x: number; z: number; n: readonly [number, number] }[] {
   const { x, z, half: [hx, hz], round: r } = LOT
   const out: { x: number; z: number; n: readonly [number, number] }[] = []
   const put = (cx: number, cz: number, a: number) => out.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, n: [Math.cos(a), Math.sin(a)] })
@@ -169,7 +169,7 @@ const bow = ((): { d: number; y: number; n: readonly [number, number] }[] => {
 })()
 
 export function rim(site: Site): void {
-  const line = outline()
+  const line = rimLine()
   const p = (o: (typeof line)[0], d: number, y: number): V3 => [o.x + o.n[0] * d, F + y, o.z + o.n[1] * d]
   const n = (o: (typeof line)[0], [a, b]: readonly [number, number]): V3 => [o.n[0] * a, b, o.n[1] * a]
   const { d: far, y: high } = bow[bow.length - 1]
@@ -261,7 +261,7 @@ export function pipe(site: Site): void {
     // Its sheets, two metres wide, and the screws that hold them.
     for (let x = x0 + 2; x < x1; x += 2) for (let i = 0; i < last; i++) {
       const [a, b] = [on(x, i), on(x, i + 0.999)], c = mix3(C.ink, C.blue, 0.42)
-      patch(s, [[x - 0.018, a.p[1] - 0.02, a.p[2]], [x + 0.018, a.p[1] - 0.02, a.p[2]], [x + 0.018, b.p[1] - 0.02, b.p[2]], [x - 0.018, b.p[1] - 0.02, b.p[2]]], [a.n, a.n, b.n, b.n], c, STUFF.wood)
+      patch(s, [[x - 0.018, a.p[1], a.p[2]], [x + 0.018, a.p[1], a.p[2]], [x + 0.018, b.p[1], b.p[2]], [x - 0.018, b.p[1], b.p[2]]], [a.n, a.n, b.n, b.n], c, STUFF.wood)
       if (i % 3 !== 1) continue
       for (const k of [-0.12, 0.12]) { const q = on(x + k, i + 0.5); patch(s, [-1, 1, 1, -1].map((u, j): V3 => [q.p[0] + u * 0.04, q.p[1] - 0.012 + (j > 1 ? 1 : -1) * 0.04 * q.n[2], q.p[2] + (j > 1 ? 1 : -1) * 0.04 * q.n[1]]) as unknown as [V3, V3, V3, V3], [q.n, q.n, q.n, q.n], C.steel, STUFF.metal) }
     }

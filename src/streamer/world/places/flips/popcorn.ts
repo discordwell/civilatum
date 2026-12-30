@@ -1,4 +1,4 @@
-import { atIn, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, cross, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, Distant, lathe, puff } from '../../../roll/props/kit'
 import { diceOf } from '../../land/noise'
 import { write } from '../../signs'
@@ -6,6 +6,7 @@ import { STUFF, type Actor, type Many, type Prop, type Site } from '../../types'
 import { free } from './floor'
 import { F } from './plan'
 import { beatOf, hopAt, type Beat } from './quake'
+import { patch } from './shapes'
 import { SPOT } from './sky-car'
 
 // Somebody has dropped a carton of popcorn here, years ago. Since then the floor has been shaken every five and a half seconds, and what is shaken on a plate comes to lie where the plate
@@ -13,13 +14,15 @@ import { SPOT } from './sky-car'
 
 /** How far from the middle the rings lie, and how many leaves each has. */
 const RINGS = [[18.5, 6], [25.5, 8], [33, 8], [41, 10], [49, 10], [57.5, 12]] as const
-const MANY = 640
+const MANY = 470
+/** Nothing lies on what is painted there, nor where the road comes down to the floor. */
+const PAINTED: readonly (readonly [x: number, z: number, far: number])[] = [[164.4, -128.6, 5.5], [159.5, -132.5, 4], [169, -124.5, 4], [185, -164.5, 4.6], [178, -140, 4], [146, -114, 15]]
 /** Where he rolls they make way: so near his wheel. */
 const NEAR = 0.95
 
 const cream: RGB = [1, 0.94, 0.78], butter: RGB = [1, 0.82, 0.42], hull: RGB = [0.62, 0.3, 0.12]
 const blown = (seed: number): Prop => ({
-  id: `popcorn-${seed}`, seen: 130, plain: 13,
+  id: `popcorn-${seed}`, seen: 130, plain: 11,
   draw(s: Sink) {
     const lobes: readonly (readonly [V3, number, RGB])[] = seed % 2 ? [[[0, 0.02, 0], 0.13, butter], [[0.12, 0.04, 0.03], 0.12, cream], [[-0.09, 0.06, 0.08], 0.115, cream], [[-0.03, 0.05, -0.12], 0.12, cream], [[0.02, 0.14, 0.01], 0.1, cream]]
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
@@ -28,7 +31,7 @@ const blown = (seed: number): Prop => ({
       puff(s, turned([0.05, 0.03, 0], 0.4), [0.2, 0.17, 0.17], cream, 5, STUFF.paper, 3)
       return puff(s, turned([-0.12, 0.06, 0.05], 1.3), [0.13, 0.13, 0.14], seed % 2 ? butter : cream, 5, STUFF.paper, 3)
     }
-    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 10, STUFF.paper)
+    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 9, STUFF.paper)
     puff(s, turned([0.02, -0.07, 0.02], 0), [0.09, 0.05, 0.08], hull, 6, STUFF.gloss)
   },
 })
@@ -41,9 +44,9 @@ function pieces(): readonly (readonly Piece[])[] {
   if (lie) return lie
   const roll = diceOf('popcorn'), all: Piece[] = [], sum = RINGS.reduce((n, [r]) => n + r, 0)
   for (const [r, leaves] of RINGS) for (let i = 0, n = Math.round((MANY * 1.75 * r) / sum); i < n; i++) {
-    const a = ((i + roll()) / n) * Math.PI * 2, thick = (roll() + roll() - 1) * 0.9, out = r + 1.5 * Math.cos(a * leaves) + thick
+    const a = ((i + roll()) / n) * Math.PI * 2, thick = (roll() + roll() - 1) * 0.42, out = r + 1.5 * Math.cos(a * leaves) + thick
     const [x, z] = [SPOT[0] + Math.cos(a) * out, SPOT[1] + Math.sin(a) * out]
-    if (!free(x, z, 0.5) || roll() < 0.12) continue
+    if (!free(x, z, 0.5) || PAINTED.some(([px, pz, far]) => Math.hypot(x - px, z - pz) < far) || roll() < 0.06) continue
     all.push({ x, z, yaw: roll() * 6.28, size: 1.05 + 0.75 * roll(), light: 0.75 + 0.75 * roll(), late: roll() * 0.07, spin: 0.6 + roll() * 1.6, tilt: (roll() - 0.5) * 1.9 })
   }
   return (lie = [all.filter((_, i) => i % 2), all.filter((_, i) => !(i % 2))])
@@ -91,16 +94,26 @@ export const popcorn: Actor<Popcorn> = {
 const CARTON: Prop = {
   id: 'flips.carton', solid: true, floor: 'card',
   draw(s) {
-    const f = turned([0, 0.92, 0], 0, 0, Math.PI / 2 - 0.1), red: RGB = [0.92, 0.16, 0.2], pale: RGB = [1, 0.95, 0.84], n = 16
+    const f = turned([0, 0.92, 0], 0, 0, Math.PI / 2 - 0.1), red: RGB = [0.92, 0.16, 0.2], pale: RGB = [1, 0.95, 0.84], n = 32
     // Striped, wider at its mouth, with waves cut into its rim.
-    const p = (i: number, h: number, inner = 0): V3 => { const a = (i / n) * Math.PI * 2, r = 0.72 + 0.3 * h - inner, up = h * 2.5 + (h === 1 ? 0.12 * Math.cos(a * 8) : 0); return atIn(f, [Math.cos(a) * r, up - 1.25, Math.sin(a) * r]) }
+    const way = (i: number): V3 => { const a = (i / n) * Math.PI * 2; return [0, 1, 2].map((q) => f.x[q]! * Math.cos(a) + f.z[q]! * Math.sin(a)) as unknown as V3 }
+    const p = (i: number, h: number, inner = 0): V3 => { const a = (i / n) * Math.PI * 2, r = 0.72 + 0.3 * h - inner, up = h * 2.5 + (h === 1 ? 0.13 * Math.cos(a * 8) : 0); return atIn(f, [Math.cos(a) * r, up - 1.25, Math.sin(a) * r]) }
     for (let i = 0; i < n; i++) {
-      const a = ((i + 0.5) / n) * Math.PI * 2, out: V3 = [0, 1, 2].map((q) => f.x[q]! * Math.cos(a) + f.z[q]! * Math.sin(a)) as unknown as V3, c = i % 2 ? red : pale
-      s.quad(p(i, 0), p(i + 1, 0), p(i + 1, 1), p(i, 1), out, c, STUFF.paper)
-      s.quad(p(i, 0.02, 0.03), p(i + 1, 0.02, 0.03), p(i + 1, 1, 0.03), p(i, 1, 0.03), mul(out, -1), mul(c, 0.62), STUFF.paper)
+      const [a, b] = [way(i), way(i + 1)], c = Math.floor(i / 2) % 2 ? red : pale
+      patch(s, [p(i, 0), p(i + 1, 0), p(i + 1, 1), p(i, 1)], [a, b, b, a], c, STUFF.paper)
+      patch(s, [p(i, 0.02, 0.03), p(i + 1, 0.02, 0.03), p(i + 1, 1, 0.03), p(i, 1, 0.03)], [mul(a, -1), mul(b, -1), mul(b, -1), mul(a, -1)], mul(c, 0.62), STUFF.paper)
     }
-    lathe(s, f, [[-1.25, 0.72], [-1.24, 0.01]], pale, n, STUFF.paper, 'none')
-    write(s, at(f, [0, 0, 1.0], 0, -0.12, 0), 'POP', { high: 0.62, middle: true, colour: [0.2, 0.1, 0.2] })
+    // Its bottom has a rim and a star; on either side and on top a label.
+    lathe(s, f, [[-1.27, 0.72], [-1.27, 0.64], [-1.2, 0.62], [-1.2, 0.01]], pale, n, STUFF.paper, 'none')
+    const label = (g: Frame, r: number, text: string | null): void => {
+      lathe(s, { ...g, y: g.z, z: g.y }, [[0, r], [0.012, 0.01]], text ? pale : red, 24, STUFF.paper, 'none')
+      if (text) write(s, at(g, [0, 0, 0.03]), text, { high: r * 0.95, middle: true, fat: 0.8, colour: red })
+    }
+    label({ o: atIn(f, [0, -1.19, 0]), x: f.z, y: f.x, z: mul(f.y, -1) }, 0.4, null)
+    for (const out of [f.x, f.z, mul(f.z, -1)]) {
+      const lean = 0.12, z: V3 = [0, 1, 2].map((q) => out[q]! * Math.cos(lean) - f.y[q]! * Math.sin(lean)) as unknown as V3, x: V3 = [0, 1, 2].map((q) => -(f.y[q]! * Math.cos(lean) + out[q]! * Math.sin(lean))) as unknown as V3
+      label({ o: [0, 1, 2].map((q) => out[q]! * 0.905).map((v, q) => v + f.o[q]!) as unknown as V3, x, y: cross(z, x), z }, 0.56, 'POP')
+    }
   },
 }
 export function setPopcorn(site: Site): void {

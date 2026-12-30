@@ -9,7 +9,7 @@ import { C } from './shapes'
 // Everything that has a side has a sponsor on it. Nobody has ever heard of one of them. The sides themselves are plywood: sheets, screws, a batten over every joint, and what was glued
 // on and torn off again.
 
-const paper: RGB = [1, 0.95, 0.85], teal: RGB = [0.12, 0.56, 0.6], pink: RGB = [1, 0.45, 0.6], ink = C.ink
+const paper: RGB = [1, 0.95, 0.85], teal: RGB = [0.12, 0.56, 0.6], ink = C.ink
 type Look = 'paper' | 'cloth' | 'card'
 /** One of them, `w` by `h` metres, on the wall whose frame that is (z to whoever reads): its colour, what it says, and a few words below. */
 interface Advert { w: number; h: number; back: RGB; text: string; colour: RGB; below?: string; look?: Look; sign?: 'crumb' | 'knee' | 'bolt' | 'soup' | 'star' }
@@ -24,8 +24,8 @@ function mark(s: Sink, f: Frame, r: number, what: NonNullable<Advert['sign']>, c
     for (let i = 0; i < line.length; i++) { const [a, b] = [line[i]!, line[(i + 1) % line.length]!]; s.room(3); for (const [x, y] of [[0, 0], a, b]) s.corner(...atIn(f, [x! * r, y! * r, 0.02]), ...f.z, back, STUFF.paper) }
   }
 }
-function advert(s: Sink, wall: Frame, x: number, y: number, roll: number, a: Advert, seed = 1): void {
-  const f = at(wall, [x, y, 0.03], 0, 0, roll), stuff = STUFF[a.look ?? 'paper']
+export function advert(s: Sink, wall: Frame, x: number, y: number, roll: number, a: Advert, seed = 1, out = 0.1): void {
+  const f = at(wall, [x, y, out], 0, 0, roll), stuff = STUFF[a.look ?? 'paper']
   // Its lower corner has come loose.
   const p = (u: number, v: number, z = 0): V3 => atIn(f, [u * a.w / 2, v * a.h / 2, z]), k = seed % 2 ? 1 : -1, bend = 0.72
   s.quad(p(-1, bend - 1), p(1, bend - 1), p(1, 1), p(-1, 1), f.z, a.back, stuff)
@@ -36,17 +36,22 @@ function advert(s: Sink, wall: Frame, x: number, y: number, roll: number, a: Adv
   const left = a.sign ? a.h * 0.86 : 0
   if (a.sign) mark(s, at(f, [-a.w / 2 + left * 0.56, 0, 0.012]), a.h * 0.34, a.sign, a.colour, a.back)
   const room = a.w - left - 0.4, mid = left / 2
-  write(s, at(f, [mid, a.below ? a.h * 0.12 : 0, 0.016]), a.text, { high: a.h * (a.below ? 0.46 : 0.58), wide: room, lines: 1, middle: true, colour: a.colour, fat: 1.35, seed })
+  write(s, at(f, [mid, a.below ? a.h * 0.12 : 0, 0.016]), a.text, { high: a.h * (a.below ? 0.46 : 0.58), wide: room, lines: 1, middle: true, colour: a.colour, fat: 0.72, seed })
   if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: ink, seed: seed + 3 })
 }
-const ADS = {
+/** So far before a wall is whatever hangs on the struts of the half pipe. */
+const STRUTS = 0.34
+export const ADS = {
   gravity: { w: 7.4, h: 2.5, back: paper, text: 'GRAVITY', colour: C.red, below: 'proud sponsor since always', look: 'card', sign: 'bolt' },
   knees: { w: 5, h: 1.8, back: C.yellow, text: 'KNEES', colour: ink, below: 'new and used', sign: 'knee' },
   soup: { w: 4.4, h: 1.6, back: teal, text: 'SOUP', colour: paper, sign: 'soup' },
   tape: { w: 4.8, h: 1.7, back: C.orange, text: 'TAPE', colour: paper, below: 'holds most of it' },
-  dave: { w: 2.8, h: 1.8, back: pink, text: 'Dave', colour: ink, look: 'card' },
+  dave: { w: 3, h: 1.8, back: paper, text: 'Dave', colour: C.red, look: 'card' },
   crumbs: { w: 6.4, h: 2.1, back: C.red, text: 'CRUMB & SONS', colour: paper, sign: 'crumb' },
   ouch: { w: 4.6, h: 1.9, back: paper, text: 'OUCH', colour: teal, below: 'insurance (expired)', sign: 'star' },
+  milk: { w: 3.6, h: 1.6, back: paper, text: 'MILK', colour: C.blue, sign: 'soup' },
+  socks: { w: 4.4, h: 1.7, back: teal, text: 'SOCKS', colour: paper, below: 'one left' },
+  glue: { w: 4, h: 1.7, back: C.yellow, text: 'GLUE', colour: C.red, below: 'the rest of it' },
   yours: { w: 4.6, h: 1.7, back: paper, text: 'YOUR AD HERE', colour: ink, below: 'please' },
 } as const satisfies Record<string, Advert>
 
@@ -89,7 +94,7 @@ export function setSponsors(site: Site): void {
     const behind = turned([RAMP.x1, F, RAMP.z], Math.PI / 2)
     for (const u of [-2.6, 0, 2.6]) block(s, at(behind, [u, RAMP.high / 2 - 0.1, 0.05]), [0.13, RAMP.high / 2 - 0.2, 0.06], mul(C.orange, 0.72), 0.02, STUFF.wood)
     block(s, at(behind, [0, 2.9, 0.12], 0, 0, 0.03), [3, 0.62, 0.05], paper, 0.02, STUFF.card)
-    write(s, at(behind, [0, 2.9, 0.18], 0, 0, 0.03), 'OTHER SIDE', { high: 0.86, wide: 5.4, lines: 1, middle: true, colour: ink, fat: 1.2 })
+    write(s, at(behind, [0, 2.9, 0.18], 0, 0, 0.03), 'OTHER SIDE', { high: 0.86, wide: 5.4, lines: 1, middle: true, colour: ink, fat: 0.75 })
     // Beside the way up, right where one comes in.
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 21.5, 2.9, 0.03, ADS.gravity, 4)
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 14.2, 1.7, -0.04, ADS.dave, 13)
@@ -103,13 +108,13 @@ export function setSponsors(site: Site): void {
   }, { seen: 130, flat: true })
   site.draw((s) => {
     const pipe = north(PIPE.x1, PIPE.z - PIPE_LIP - PIPE.deck)
-    advert(s, pipe, 43, 2.6, 0.02, ADS.gravity, 11)
-    advert(s, pipe, 7, 2.5, -0.03, ADS.soup, 12)
-    advert(s, pipe, 15, 2.7, 0.03, ADS.knees, 14)
-    advert(s, south(PIPE.x0, PIPE.z + PIPE_LIP + PIPE.deck), 30, 2.3, -0.02, ADS.crumbs, 15)
+    advert(s, pipe, 44.7, 2.6, 0.02, { ...ADS.gravity, w: 5.6, h: 1.9 }, 11, STRUTS)
+    advert(s, pipe, 7, 2.5, -0.03, ADS.soup, 12, STRUTS)
+    advert(s, pipe, 15, 2.7, 0.03, ADS.knees, 14, STRUTS)
+    advert(s, south(PIPE.x0, PIPE.z + PIPE_LIP + PIPE.deck), 30, 2.3, -0.02, ADS.crumbs, 15, STRUTS)
   }, { seen: 130, flat: true })
   site.draw((s) => {
     // And on the deck's wall, for whoever goes along below it.
-    advert(s, turned([DECK.x1 + 0.2, F, -168], Math.PI / 2), 0, 5.4, 0.03, { ...ADS.knees, w: 8, h: 2.9 }, 16)
+    advert(s, turned([DECK.x1 + 0.2, F, -168], Math.PI / 2), 0, 5.4, 0.03, { ...ADS.knees, w: 8, h: 2.9 }, 16, 0.12)
   }, { seen: 190, flat: true })
 }

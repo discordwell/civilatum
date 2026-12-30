@@ -16,7 +16,7 @@ const HIGH = 3
 export const BIGPIN: LooseKind = {
   id: 'bigpin', shape: 'post', half: [1, HIGH, 1], mass: 0.4, bounce: 0.5, drag: 0.01, noise: 'pin', back: 0,
   draw: (s) => lathe(s, turned([0, -HIGH, 0], 0), [[0, 0.62], [0.3, 0.8], [1.5, 1.1], [2.5, 0.98], [3.45, 0.52, C.red], [3.72, 0.46, C.white], [3.95, 0.44, C.red], [4.2, 0.46], [4.95, 0.68],
-    [5.5, 0.62], [5.9, 0.36], [6, 0.12]], C.white, s instanceof Distant ? 12 : 28, 1),
+    [5.5, 0.62], [5.9, 0.36], [6, 0.12]], C.white, s instanceof Distant ? 23 : 36, 1),
 }
 
 const T = {
@@ -112,7 +112,7 @@ function bob(me: PinsState, s: State, w: World, him: V3): void {
       if (mine) up.splice(up.indexOf(i), 1)
       continue
     }
-    const near = Math.hypot(at[0] - him[0], at[2] - him[2]) < 4.5, { up: high, u } = near ? { up: 0, u: 0 } : hopAt(beat, at[0], at[2], 0.55, 0.05 * roll(i, 0, 5))
+    const near = Math.hypot(at[0] - him[0], at[2] - him[2]) < 4.5, { up: high, u } = near ? { up: 0, u: 0 } : hopAt(beat, at[0], at[2], 0.95, 0.05 * roll(i, 0, 5))
     if (!high) {
       if (!mine) continue
       up.splice(up.indexOf(i), 1)

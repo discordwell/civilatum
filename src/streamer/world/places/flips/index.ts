@@ -17,6 +17,7 @@ import { setPins } from './pins'
 import { setPopcorn } from './popcorn'
 import { evening, setQuake } from './quake'
 import { bestBoard, setLater, setScenery } from './scenery'
+import { setRim } from './rim'
 import { setSkyCar } from './sky-car'
 import { setSponsors } from './sponsors'
 import { setToys } from './toys'
@@ -33,7 +34,7 @@ const EVENING: Partial<Weather> = { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36
 const STUCK: Partial<Weather> = { ...EVENING, shade: [0.56, 0.46, 0.75], sun: [0.471, 0.503, -0.725], disc: [0.545, 0.062, -0.839] }
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
-const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setFloor, setMarks, setSponsors, setFlood]
+const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setFloor, setMarks, setSponsors, setRim, setFlood]
 const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
 
 const lot = (later: boolean): Place => ({

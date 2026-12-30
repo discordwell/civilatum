@@ -185,5 +185,5 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  sign(site, 'NOT A RAMP', 'card', SEESAWS[0].x - 13, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
+  sign(site, 'NOT A RAMP', 'yellow', SEESAWS[0].x - 13, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
 }

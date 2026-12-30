@@ -14,7 +14,7 @@ import { SPOT, type SkyCarState } from './sky-car'
 
 export const WAVE = {
   /** Seconds after the car has touched the canvas, when that throws it up again; how fast the wave runs, m/s; how high something light hops beside the canvas, and how things fall. */
-  begins: 0.13, fast: 26, high: 1.6, falls: 15,
+  begins: 0.13, fast: 26, high: 2, falls: 15,
   /** Metres at which nothing would be left of it, if the lot were that large; and the least that is left everywhere. */
   dies: 130, least: 0.55,
 }
@@ -27,7 +27,7 @@ export function beatOf(s: State): Beat | null {
   const car = s.cast['flips.car'] as SkyCarState | undefined
   if (!car || (!car.times && car.t < 60)) return null
   const box = s.cast['flips.box'] as BoxState | undefined
-  return { t: car.t / 60 - WAVE.begins, much: 1 + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * 1.3 }
+  return { t: car.t / 60 - WAVE.begins, much: 1 + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * 1.8 }
 }
 
 export interface Hop { up: number; /** How far in its hop, 0 to 1, and 1 to 2 in the little one after it. */ u: number; /** Pressed together by coming down, 1 and soon 0. */ lands: number }
@@ -84,31 +84,35 @@ export const quake: Actor<QuakeState> = {
     const b = poise(r), [x, y, z] = r.at
     // He and his cheese go up with everything else, for the eye only: under him the ride goes on as if nothing had been.
     const here = beat && edge(x, z) < LIP + 1 && y < F + 14 && r.air < 3 && !s.fall && !s.held && !s.rail && !s.hang
-    if (!here) b.hop = 0
+    if (!here) delete b.hop
     else {
-      const was = b.hop ?? 0
-      b.hop = hopAt(beat, x, z, 0.5).up
+      const was = b.hop?.up ?? 0, up = hopAt(beat, x, z, 0.62).up
+      if (up) b.hop = { up, tick: s.tick }
+      else delete b.hop
       if (passes(beat, x, z)) {
         me.n++
         b.squashV -= 6
         b.glee = Math.max(b.glee, 0.45)
       }
-      if (was > 0 && b.hop === 0) (b.squashV += 7), (b.dentV += 9)
+      if (was > 0 && !up) (b.squashV += 7), (b.dentV += 9)
     }
     for (const [i, [px, pz]] of ROWS.entries()) if (passes(beat, px, pz, 0.78 + i * 0.04)) say(s, 'knock', 1, [px, F, pz], 0.24 + 0.05 * ((i * 7 + s.tick) % 3), 'pin')
   },
   draw(_me, sink, s) {
     const beat = beatOf(s)
     if (!beat || beat.t < 0) return
-    // Where it is just now runs a thread of light over the floor, and is gone at the rim.
+    // Where it is just now runs a ring of light over the floor, two thin ones after it, and all are gone at the rim.
     const r = beat.t * WAVE.fast, n = 72
     if (r < 7 || r > 84) return
-    const wide = 0.05 + 0.3 * Math.exp(-r / 34), c: RGB = mix3([1.6, 1.25, 0.8], [1.2, 0.62, 0.5], clamp(r / 60))
-    const p = (i: number, k: number): V3 => { const a = (i / n) * Math.PI * 2; return [SPOT[0] + Math.cos(a) * (r + k), F + 0.075, SPOT[1] + Math.sin(a) * (r + k)] }
-    for (let i = 0; i < n; i++) {
-      const m = p(i + 0.5, 0)
-      if (edge(m[0], m[2]) > 0.2) continue
-      sink.quad(p(i, -wide), p(i + 1, -wide), p(i + 1, wide), p(i, wide), [0, 1, 0], c, STUFF.glow)
+    const c: RGB = mix3([1.9, 1.45, 0.85], [1.4, 0.7, 0.5], clamp(r / 64))
+    for (const [behind, broad] of [[0, 1], [2.3, 0.42], [4.1, 0.2]] as const) {
+      const q = r - behind, wide = (0.1 + 0.42 * Math.exp(-r / 40)) * broad
+      if (q < 6.5) continue
+      const p = (i: number, k: number): V3 => { const a = (i / n) * Math.PI * 2; return [SPOT[0] + Math.cos(a) * (q + k), F + 0.075, SPOT[1] + Math.sin(a) * (q + k)] }
+      for (let i = 0; i < n; i++) {
+        const m = p(i + 0.5, 0)
+        if (edge(m[0], m[2]) < 0.2) sink.quad(p(i, -wide), p(i + 1, -wide), p(i + 1, wide), p(i, wide), [0, 1, 0], c, STUFF.glow)
+      }
     }
   },
 }

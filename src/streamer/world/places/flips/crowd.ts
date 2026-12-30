@@ -164,7 +164,7 @@ function banner(s: Sink, a: V3, b: V3, high: number, text: string, colour: RGB):
   const n = 14, long = Math.hypot(b[0] - a[0], b[2] - a[2]), f: Frame = turned([(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2], Math.atan2(-(b[2] - a[2]), b[0] - a[0]))
   const p = (u: number, v: number, z = 0): V3 => atIn(f, [(u - 0.5) * long, v * high - 0.55 * Math.sin(u * Math.PI) - high, z + 0.22 * Math.sin(u * 9) * (1 - v)])
   for (let i = 0; i < n; i++) for (const k of [-1, 1]) s.quad(p(i / n, 0), p((i + 1) / n, 0), p((i + 1) / n, 1), p(i / n, 1), mul(f.z, k), [1, 0.95, 0.86], STUFF.cloth)
-  write(s, { ...f, o: atIn(f, [0, -high / 2 - 0.42, 0.26]) }, text, { high: high * 0.36, wide: long * 0.7, lines: 2, middle: true, fat: 1.1, colour, seed: 5 })
+  write(s, { ...f, o: atIn(f, [0, -high / 2 - 0.42, 0.26]) }, text, { high: high * 0.36, wide: long * 0.7, lines: 2, middle: true, fat: 0.74, colour, seed: 5 })
   for (const q of [a, b]) (rod(s, [q[0], -2, q[2]], [q[0], q[1] + 0.8, q[2]], 0.2, C.blue, STUFF.metal), puff(s, turned([q[0], q[1] + 0.95, q[2]], 0), [0.36, 0.36, 0.36], C.orange, 10, STUFF.gloss))
 }
 
@@ -173,12 +173,12 @@ export function setCrowd(site: Site): void {
   stands(site)
   site.actor(crowd)
   site.draw((s) => {
-    banner(s, [230, F + 13.6, -214.6], [252, F + 13.6, -202], 3.6, 'COMING DOWN SOON', C.red)
+    banner(s, [230, F + 13.6, -214.6], [252, F + 13.6, -202], 3.6, 'COMING DOWN SOON', C.ink)
     // Hung over the rim's edge, down where one rolls.
     for (const [x, text, c] of [[176, 'day 12,408', C.ink], [205, 'it is still up', C.blue]] as const) {
       const f = turned([x, F + RIM.high + 0.5, LOT.z - LOT.half[1] - LIP - 0.2], 0, 0.08)
       block(s, f, [4.2, 0.62, 0.03], [1, 0.95, 0.85], 0.01, STUFF.cloth)
-      write(s, { ...f, o: add(f.o, f.z, 0.05) }, text, { high: 0.78, wide: 7.6, lines: 1, middle: true, colour: c, fat: 1.1 })
+      write(s, { ...f, o: add(f.o, f.z, 0.05) }, text, { high: 0.78, wide: 7.6, lines: 1, middle: true, colour: c, fat: 0.78 })
     }
   }, { seen: 420 })
 }

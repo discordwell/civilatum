@@ -1,5 +1,5 @@
 import { atIn, turned, type Sink } from '../../../deadwatch/ending/mesh'
-import { at, block, line } from '../../../roll/props/kit'
+import { at, block, line, puff } from '../../../roll/props/kit'
 import { bunting, paddle } from '../../../roll/props'
 import { lathe, piece, stroke } from '../../cast/paint'
 import { find } from '../../isle/finds'
@@ -11,7 +11,7 @@ import { GATES } from '../ring/gates'
 import { battered } from './letters'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
 import { beatOf, hopAt } from './quake'
-import { C, lattice, slab } from './shapes'
+import { C, lattice, slab, strut } from './shapes'
 import { AERIAL } from './sky-car'
 
 // What is written here, what hangs here, and what came to lie here.
@@ -21,6 +21,11 @@ const flags: Prop = { id: 'flips.bunting', draw: (s) => bunting(s), seen: 160 }
 export function setScenery(site: Site): void {
   // From the gate to the deck.
   for (let i = 0; i < 4; i++) site.put(flags, UP.x1 + 0.3, UP.z0 - 3.4 - i * 6, { abs: true, y: F + 2.4 + i * 1.83, yaw: Math.PI / 2, tilt: [0, 0.3] })
+  site.draw((s) => {
+    const [px, pz] = [UP.x1 + 0.3, UP.z0 - 0.35]
+    strut(s, [px, F - 0.4, pz], [px, F + 3.95, pz], 0.09, C.white)
+    puff(s, turned([px, F + 4.02, pz], 0), [0.17, 0.17, 0.17], C.orange, 9, STUFF.gloss)
+  }, { seen: 160 })
   sign(site, 'KEEP GOING', 'yellow', LOOP.x - 12, LOOP.z0 - 5.4, { yaw: Math.PI, seed: 4 })
   site.draw((s) => {
     // On the pipe's two outer walls, for whoever comes along the lane and for whoever comes along the rim.

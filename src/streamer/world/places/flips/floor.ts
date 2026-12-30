@@ -62,10 +62,10 @@ function seam(s: Sink, ax: number, az: number, bx: number, bz: number, seed: num
 function rubber(s: Sink, x: number, z: number, r: number, from: number, long: number, seed: number, apart = 1.6): void {
   const n = Math.max(6, Math.round(Math.abs(long) * r / 0.9))
   for (const k of [-apart, apart]) for (let i = 0; i < n; i++) {
-    const u = i / n, bites = Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.08)), wide = (0.2 + 0.46 * bites) * (0.85 + 0.3 * dice(seed + i))
-    if (bites < 0.5 && dice(seed + i * 7) < 0.35) continue
+    const u = i / n, bites = Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.08)), wide = (0.2 + 0.46 * bites) * (0.94 + 0.1 * Math.sin(i * 0.9 + seed))
+    if (bites < 0.4 && dice(seed + i * 7) < 0.35) continue
     const p = (j: number, off: number): V3 => { const a = from + (long * j) / n, q = r + k + off + 0.09 * Math.sin(a * 9 + seed); return [x + Math.cos(a) * q, F + 0.026, z + Math.sin(a) * q] }
-    const c = mix3(plum, [0.12, 0.09, 0.17], 0.25 + 0.7 * bites)
+    const c = mix3(asphalt(x + Math.cos(from + long * u) * (r + k), z + Math.sin(from + long * u) * (r + k)), [0.13, 0.1, 0.18], 0.18 + 0.5 * bites)
     s.quad(p(i, -wide / 2), p(i + 1.04, -wide / 2), p(i + 1.04, wide / 2), p(i, wide / 2), UP, c, STUFF.road)
     // The grooves of the tread.
     if (bites > 0.75) for (const g of [-0.2, 0.02, 0.23]) s.quad(p(i, wide * g), p(i + 1, wide * g), p(i + 1, wide * g + 0.035), p(i, wide * g + 0.035), UP, mix3(c, plum, 0.55), STUFF.road)
@@ -75,23 +75,27 @@ function rubber(s: Sink, x: number, z: number, r: number, from: number, long: nu
 /** A duck, seen from the side: what has leaked out of the red car is of that shape, and nobody has been told. */
 const DUCK: readonly (readonly [number, number])[] = [[-1.5, 0.35], [-1.2, 0.1], [-0.95, -0.32], [-0.35, -0.62], [0.4, -0.62], [0.95, -0.36], [1.16, 0.06], [1.02, 0.45], [1.12, 0.62], [1.62, 0.7], [1.66, 0.86], [1.2, 1], [1.05, 1.26], [0.72, 1.4], [0.36, 1.3], [0.17, 1.02],
   [0.22, 0.66], [0.1, 0.42], [-0.35, 0.3], [-0.85, 0.36], [-1.2, 0.62], [-1.52, 0.72]]
+/** Its corners cut twice: a leak has none. */
+const LEAK = [0, 1].reduce<readonly (readonly [number, number])[]>((line) => line.flatMap(([x, y], i) => { const [u, v] = line[(i + 1) % line.length]!; return [[x + (u - x) * 0.25, y + (v - y) * 0.25], [x + (u - x) * 0.75, y + (v - y) * 0.75]] as const }), DUCK)
 function duck(s: Sink, x: number, z: number, looks: number, size: number): void {
   const lies = flat(x, z, looks, 0.016), f = { ...lies, y: mul(lies.y, 1.9) }
   const mid = [0.1, 0.05] as const
   // Oil on asphalt: a dark pool, and round it thin rings of colour.
-  for (const [k, high, c, stuff] of [[1.13, 0, [0.42, 0.3, 0.55], STUFF.road], [1.075, 0.003, [0.45, 0.62, 0.72], STUFF.gloss], [1.045, 0.006, [0.74, 0.44, 0.66], STUFF.gloss], [1.018, 0.009, [0.8, 0.66, 0.4], STUFF.gloss], [1, 0.012, [0.075, 0.05, 0.11], STUFF.gloss]] as const) {
-    const grow = (k - 1) * 0.9
-    const at = (i: number): V3 => {
-      const a = DUCK[(i + DUCK.length - 1) % DUCK.length]!, b = DUCK[i % DUCK.length]!, d = DUCK[(i + 1) % DUCK.length]!
-      const [u, v] = [d[0] - a[0], d[1] - a[1]], l = Math.hypot(u, v)
-      return atIn(f, [(b[0] + (v / l) * grow) * size, (b[1] - (u / l) * grow) * size, high])
+  for (const [k, high, c, stuff] of [[0.1, 0, [0.4, 0.29, 0.5], STUFF.road], [0.062, 0.003, [0.36, 0.44, 0.58], STUFF.gloss], [0.036, 0.006, [0.55, 0.36, 0.55], STUFF.gloss], [0, 0.009, [0.17, 0.125, 0.235], STUFF.gloss]] as const) {
+    const n = LEAK.length, at = (i: number): V3 => {
+      const a = LEAK[(i + n - 1) % n]!, b = LEAK[i % n]!, d = LEAK[(i + 1) % n]!, [u, v] = [d[0] - a[0], d[1] - a[1]], l = Math.hypot(u, v)
+      return atIn(f, [(b[0] + (v / l) * k) * size, (b[1] - (u / l) * k) * size, high])
     }
-    const m: V3 = atIn(f, [mid[0] * size, mid[1] * size, high]), head: V3 = atIn(f, [0.72 * size, 0.9 * size, high])
-    for (let i = 0; i < DUCK.length; i++) {
-      s.room(3)
-      for (const q of [i >= 6 && i < 17 ? head : m, at(i + 1), at(i)]) s.corner(q[0], q[1], q[2], 0, 1, 0, c as RGB, stuff)
+    // From the middle of its body, and what is its head from the middle of that.
+    const m: V3 = atIn(f, [0.1 * size, -0.1 * size, high]), head: V3 = atIn(f, [0.72 * size, 0.88 * size, high])
+    const up = (i: number): boolean => LEAK[i % n]![1] > 0.52 && LEAK[i % n]![0] > 0
+    const three = (a: V3, b: V3, q: V3): void => { s.room(3); for (const r of [a, b, q]) s.corner(r[0], r[1], r[2], 0, 1, 0, c as RGB, stuff) }
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [up(i), up(i + 1)]
+      three(a && b ? head : m, at(i + 1), at(i))
+      // Its neck: from the one middle to the other.
+      if (a !== b) a ? three(m, head, at(i)) : three(m, at(i + 1), head)
     }
-    for (const [a, b] of [[6, 0], [17, 0]] as const) { s.room(3); for (const q of [m, head, at(a), m, at(a), head].slice(b, b + 3)) s.corner(q[0], q[1], q[2], 0, 1, 0, c as RGB, stuff) }
   }
   // Its eye is a leaf that fell in.
   const e = atIn(f, [0.8 * size, 1.02 * size, 0.02])
@@ -173,15 +177,15 @@ export function setFloor(site: Site): void {
   site.draw((s) => {
     // Read from the gate, and from the deck.
     words(s, 164.4, -128.6, 0.66, 'NO BOUNCING', 1.9, paint)
-    words(s, 175.2, -150, 0, 'SLOW', 2.6, faded)
-    words(s, 176, -146.2, 0, 'FAST', 1.1, C.orange)
-    crossed(s, 175.2, -150, 0, 2.5, C.orange)
+    words(s, 174, -150, 0, 'SLOW', 2.2, faded)
+    words(s, 174.6, -145.6, 0, 'FAST', 1, C.orange)
+    crossed(s, 174, -150, 0, 2.2, C.orange)
     words(s, 212, -152.2, 0, 'land here', 1.15, faded)
     crossed(s, 212, -152, 0, 2.6, chalk)
     words(s, 220.4, -146, 0, 'or here', 0.9, faded)
     for (const [x, z, a, c] of [[171, -143.4, 0.3, C.orange], [208.8, -142.2, 0.1, C.yellow], [203, -170, 0.7, C.orange], [190, -181, 0.2, C.white], [224, -177.6, 0.5, C.yellow], [166, -158, 0.9, C.white], [240, -146, 0.4, C.orange], [154, -140, 0, C.yellow]] as const) cross(s, x, z, a, c)
     for (const [x, z, t] of [[171, -141.9, 'car?'], [203, -168.6, 'too far'], [240, -144.6, 'who?'], [190, -179.6, '9.2 m']] as const) write(s, flat(x, z, 0.4, 0.03), t, { high: 0.6, colour: chalk, middle: true })
-    duck(s, 176.4, -139.8, 0.62, 1.7)
+    duck(s, 177.4, -140.4, 0.62, 1.35)
   }, { seen: 200, flat: true })
   site.draw((s) => {
     cable(s, [[199, -160.4], [203, -163.6], [206.4, -172], [209.6, -174]])

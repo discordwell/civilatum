@@ -621,8 +621,8 @@ export interface Poise {
   look: number
   looks: number
   next: number
-  /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts. */
-  hop?: number
+  /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
+  hop?: { up: number; tick: number }
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
