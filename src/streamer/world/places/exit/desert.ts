@@ -5,8 +5,9 @@ import { write } from '../../signs'
 import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
 import { by, END, gone, HIGH, HOUSE, onRoad, SAND, SPIT, toBay, YAW } from './ground'
+import { pulled, rounded, soft as softly } from './forms'
 import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
-import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
+import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid, HOT, WARM } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
 
 // All of the desert that stands still.
@@ -19,6 +20,7 @@ export const beside = (along: number, right: number, more = 0, y = HIGH): Frame 
 export const CANOPY_AT = { along: 49, right: 13.4 }
 export const canopyFrame = beside(CANOPY_AT.along, CANOPY_AT.right)
 export const MAST: V3 = [7.6, 7, -4.4]
+export const PRICE_AT = beside(35.5, 8.2)
 export const PUMP_AT = beside(47.5, 11.6, -Math.PI / 2)
 export const LOO_AT: Frame = turned([-176, HIGH, -169], Math.PI)
 
@@ -53,9 +55,16 @@ export function* desert(site: Site): Generator<void, void, void> {
   yield
 }
 
+/** What the pump stands on: a kerb of concrete with a painted edge, and a lip that has been driven off at one end. */
+function island(s: Sink): void {
+  const g = at(PUMP_AT, [0, 0, 0])
+  pulled(s, g, rounded(1.5, 4.4, 1.1, 6), [[0, 0], [0.09, 0, hex(0xf2b521)], [0.12, 0.02], [0.14, 0.07]], hex(0xb7a79f), STUFF.stone, 'top')
+  for (let i = 0; i < 12; i++) box(s, at(g, [1.503 * sides[i % 2]!, 0.06, -3 + (i >> 1) * 1.1], 0, 0.6), [0.008, 0.055, 0.13], ink)
+}
+
 function* station(site: Site): Generator<void, void, void> {
   const f = canopyFrame
-  site.draw((s) => canopy(s, f), { seen: 500 })
+  site.draw((s) => canopy(s, f, 1, true), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
   site.draw((s) => {
     pump(s, PUMP_AT, 1)
@@ -65,21 +74,22 @@ function* station(site: Site): Generator<void, void, void> {
     nozzle(s, at(PUMP_AT, [0.45, 1.68, 1.27], 0, 0, -1.4))
     oddments(s, at(PUMP_AT, [0.2, 0, 2.6], 2))
     // The island the pump stands on.
-    block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05)
+    island(s)
   })
   site.draw((s) => pumpSolid(s, PUMP_AT), { solid: 'only', floor: 'metal' })
   yield
-  const k = beside(42.7, 25.2, -Math.PI / 2)
+  // Its window looks at the road: whoever comes by at night sees light in it.
+  const k = beside(42.7, 25.2, Math.PI / 2)
   site.draw((s) => kiosk(s, k), { seen: 260 })
   site.draw((s) => kioskSolid(s, k), { solid: 'only', floor: 'stone' })
   yield
-  const p = beside(35.5, 8.2)
+  const p = PRICE_AT
   site.draw((s) => {
-    priceBoard(s, p)
+    priceBoard(s, p, false)
     for (const x of sides) {
       const g = at(p, [PRICE.out * x, PRICE.y - 0.05, 0], (x * Math.PI) / 2)
-      write(s, at(g, [0, 0.62, 0]), 'GAS', { high: 0.92, colour: ink, fat: 0.8, middle: true, seed: 2 })
-      write(s, at(g, [0.1, -0.7, 0.01]), 'yes', { high: 1.1, colour: red, fat: 0.8, middle: true, seed: 5 })
+      write(s, at(g, [0, 0.62, 0]), 'GAS', { high: 0.92, colour: WARM, fat: 0.72, middle: true, seed: 2, stuff: STUFF.glow })
+      write(s, at(g, [0.1, -0.7, 0.01]), 'yes', { high: 1.1, colour: HOT, fat: 0.72, middle: true, seed: 5, stuff: STUFF.glow })
     }
   }, { seen: 500 })
   site.draw((s) => priceSolid(s, p), { solid: 'only', floor: 'metal' })
@@ -98,9 +108,11 @@ function* station(site: Site): Generator<void, void, void> {
   // A sheet of something for the ice, by the kiosk's wall, and a bench nobody sits on.
   site.draw((s) => {
     const g = at(k, [4.1, 0, -4.2])
-    block(s, at(g, [0, 0.75, 0]), [0.5, 0.75, 0.75], white, 0.08, 1)
-    box(s, at(g, [0.51, 0.95, 0]), [0.02, 0.3, 0.55], hex(0x6fb7e8))
-    for (const [y, z] of [[0.95, -0.2], [1.05, 0.12], [0.86, 0.3]]) puff(s, at(g, [0.53, y!, z!]), [0.02, 0.09, 0.09], white, 6)
+    softly(s, at(g, [0, 0.8, 0]), [0.5, 0.72, 0.8], white, 0.14, 0.1, 1)
+    for (const z of sides) for (const x of sides) line(s, g, [0.36 * x, 0, 0.64 * z], [0.36 * x, 0.12, 0.64 * z], 0.05, ink, 6)
+    softly(s, at(g, [0.02, 1.36, 0], 0, 0, 0.03), [0.52, 0.05, 0.82], white, 0.14, 0.04, 1)
+    box(s, at(g, [0.505, 0.85, 0]), [0.008, 0.32, 0.56], hex(0x6fb7e8))
+    for (const [y, z] of [[0.85, -0.2], [0.95, 0.12], [0.76, 0.3]]) for (let i = 0; i < 3; i++) box(s, at(at(g, [0.516, y!, z!]), [0, 0, 0], 0, (i * Math.PI) / 3), [0.004, 0.105, 0.016], white)
   }, { solid: true, floor: 'metal' })
 }
 

@@ -52,8 +52,10 @@ const drop = (me: PuddlesMe, tick: number, x: number, z: number, power: number, 
   if (me.rings.length > MOST) me.rings.shift()
 }
 const [mx, mz] = by(76, 10.5)
-/** Where it still drips: from the roof's edge, from the wires. */
-const DRIPS: readonly (readonly [x: number, z: number])[] = [by(58.4, 9.4), by(58.6, 12.2), by(58.3, 14.6), by(74, 3), by(88, -3.4), by(66, -1)]
+/** Where it still drips, and from how high: from the roof's edge, from the wires. A drop falls each so many ticks, and all know beforehand from where. */
+export const DRIPS: readonly (readonly [x: number, z: number, high: number])[] = [[58.4, 9.4, 6.1], [58.6, 12.2, 6.1], [58.3, 14.6, 6.1], [47, 7, 6.1], [74, 5, 7.4], [66, 8.4, 7]].map(([a, r, h]) => [...by(a!, r!), h!] as const)
+export const EVERY = 23
+export const dripAt = (tick: number): number => Math.floor(dice(tick * 1.7) * DRIPS.length)
 
 const puddles: Actor<PuddlesMe> = {
   id: 'exit-puddles', at: [mx, HIGH, mz], wakes: 130, seen: 130,
@@ -74,9 +76,9 @@ const puddles: Actor<PuddlesMe> = {
       if (wetAt(fx, fz) > 0.5) drop(me, s.tick, fx, fz, 0.7, f.yaw, f.v)
     }
     // A drop falls now and then.
-    if (s.tick % 23 === 0) {
-      const [dx, dz] = DRIPS[Math.floor(dice(s.tick) * DRIPS.length)]!
-      if (me.rings.length < MOST - 3) drop(me, s.tick, dx, dz, 0.3)
+    if (s.tick % EVERY === 0 && me.rings.length < MOST - 3) {
+      const [dx, dz] = DRIPS[dripAt(s.tick)]!
+      drop(me, s.tick, dx, dz, 0.3)
     }
   },
   draw(me, s, st) { for (const r of me.rings) if (r.yaw !== undefined) fan(s, r, st.tick) },

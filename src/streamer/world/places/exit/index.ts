@@ -12,6 +12,7 @@ import { folk } from './folk'
 import { by, HIGH, land, paint, roads, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
+import { theLights } from './lights'
 import { LINE } from './loop'
 import { nothing } from './nothing'
 import { POOLS, thePuddles } from './puddles'
@@ -43,6 +44,7 @@ export const exit: Place = {
     theDevil(site)
     nothing(site)
     thePuddles(site)
+    theLights(site)
     machine(site, 'lastExit', -166, -119, YAW + Math.PI)
     const d = atIn(PUMP_AT, [0.45, 0, 1.25])
     duckling(site, 'exit', d[0], d[2], 0.6, { y: -6.9 })
