@@ -3,16 +3,16 @@ import { STUFF } from '../../world/types'
 import { courseOf } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
-import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
+import { dogHead, driver, stationWagon, suitcase } from '../props/family'
 import { Distant, lathe } from '../props/kit'
 import { at } from '../toys'
 import type { Course } from '../types'
 import { lying, profile, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
+import { grandma, sees } from './folk'
 
 const bags: Float32Array[] = []
 let paws: Float32Array, face: Float32Array
-const poses: Float32Array[][] = [[], []]
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 
@@ -80,19 +80,7 @@ export const family: Part = {
     grandma: { draw(m, _f, _t, _l, s) {
       const under = ease(1 - Math.abs(s.x - 209) / 3.4)
       const f = stand(courseOf(s), ROOF.x, ROOF.up, ROOF.z, ROOF.yaw)
-      // Only the arm and feet change. Blend neighbouring poses in place, including the striped socks.
-      const wave = Math.sin(s.tick / 7)
-      const a = 1 + Math.min(0, Math.sign(wave))
-      const pose = (k: number, i: number) => poses[k][i] ??= model(q => grandma(q, f, 0.29 + 0.35 * i, k))
-      const first = m.n
-      put(m, pose(0, a), pose(0, a + 1), Math.abs(wave))
-      if (under) {
-        const lo = pose(1, a), hi = pose(1, a + 1)
-        for (let i = 0; i < lo.length; i++) {
-          const up = lo[i] + Math.abs(wave) * (hi[i] - lo[i])
-          m.data[first + i] += under * (up - m.data[first + i])
-        }
-      }
+      grandma(m, f, { wave: 0.64 + 0.35 * Math.sin(s.tick / 7), lift: under, toss: 0 }, sees(s, 1))
     } },
     dog: { draw(m, _f, t, _l, s) {
       const f = stand(courseOf(s), 210.32, 0.76, t.z)

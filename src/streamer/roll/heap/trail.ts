@@ -3,9 +3,10 @@ import { courseOf, gapAt, HEM } from '../course'
 import { clamp } from '../math'
 import { stand } from '../model'
 import { lathe } from '../props/kit'
-import { coveredWagon, ox } from '../props/trail'
+import { coveredWagon } from '../props/trail'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { fit, model, put } from './fit'
+import { ox, sees } from './folk'
 import { STUFF } from '../../world/types'
 import { river } from './river'
 
@@ -38,9 +39,8 @@ export const trail: Part = {
     } },
     ox: { draw(m, _f, t, _l, s) {
       const f = stand(courseOf(s), t.x + t.long / 2, -3.85, t.z, -0.19)
-      const chew = 0.5 + 0.5 * Math.sin(s.tick / 7)
-      put(m, shut ??= model(q => ox(q, f)), open ??= model(q => ox(q, f, 1)), chew)
+      ox(m, f, 0.5 + 0.5 * Math.sin(s.tick / 7), sees(s, 0))
     } },
   },
 }
-let cart: Float32Array, dent: Float32Array, shut: Float32Array, open: Float32Array
+let cart: Float32Array, dent: Float32Array
