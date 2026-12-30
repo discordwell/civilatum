@@ -1,7 +1,8 @@
+import { greyBoard, staple, strip, whiteBoard } from '../../things/packing'
 import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { STUFF, type LooseKind, type Site, type State } from '../../types'
-import { board, card, carton, page, rough, sheet, tape, word } from './card'
+import { board, card, carton, page, rough, sheet, word } from './card'
 import { flat, type FlatDef } from './flat'
 import { TOP } from './ground'
 import { cutout, round, type P2 } from './shape'
@@ -16,7 +17,7 @@ export const BOX: V3 = [0.6, 0.6, 0.8]
 export const box = (text: string, seed = 0, mass = 0.1): LooseKind => ({
   id: `box ${text} ${seed}`, shape: 'box', half: BOX, mass, bounce: 0.14, noise: 'card', back: 25,
   draw(s) {
-    const tint: RGB = seed === 1 ? rough : seed === 2 ? mix3(card, hex(0xe8a96c), 0.4) : card
+    const tint: RGB = seed === 1 ? greyBoard : seed === 2 ? whiteBoard : card
     carton(s, [BOX[0] - 0.01, BOX[1] - 0.01, BOX[2] - 0.01], tint)
     const f = turned([0, 0, 0], 0)
     for (const back of [false, true]) word(s, turn(page(f, [back ? -BOX[0] - 0.002 : BOX[0] + 0.002, -0.05, 0], back), (seed - 1) * 0.05), text, 0.42, undefined, 1.3)
@@ -123,7 +124,12 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
   const top: P2[] = seed % 3 === 1 ? [[r, high], [l, high]] : seed % 3 === 2 ? [[r, high], [0.2, high], [0.1, eaves + 0.4], [l, eaves + 0.4]] : [[r, eaves], [0, high], [l, eaves]]
   const hole: P2[] | null = door ? [[door.wide / 2, 0], [door.wide / 2, door.high], [-door.wide / 2, door.high], [-door.wide / 2, 0]] : null
   const outline: P2[] = hole ? [[l, 0], hole[3], hole[2], hole[1], hole[0], [r, 0], ...top] : [[l, 0], [r, 0], ...top]
-  board(s, f, outline)
+  board(s, f, outline, [], mul(card, 1 - 0.032 * (seed % 3)))
+  const front = page(f, [0.132, eaves - 0.64, -r + 0.76])
+  strip(s, front, 1.54, 0.61, 'left')
+  strip(s, { ...f, o: [0, eaves - 0.64, -r - 0.006], x: mul(f.x, -1), z: mul(f.z, -1) }, 0.264, 0.61, 'none')
+  strip(s, page(f, [-0.132, eaves - 0.64, -r + 0.26], true), 0.54, 0.61, 'right')
+  staple(s, page(f, [0.128, eaves - 0.65, r - 0.38]))
   for (const back of [false, true]) word(s, page(f, [back ? -0.13 : 0.13, eaves * (door ? 0.72 : 0.5), 0], back), text, Math.min(1.5, wide / text.length), undefined, wide * 0.9)
   // Two windows, coloured in with the marker pen; at night somebody has a light on behind them.
   if (!door) for (const x of [-wide * 0.2, wide * 0.2]) for (const back of [false, true]) {
@@ -135,7 +141,7 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
   // What holds it up, on its back: a strut, with tape.
   for (const x of door ? [-wide * 0.4, wide * 0.4] : [-wide * 0.32, wide * 0.32]) {
     const strut = turned([-0.18, 0, -x], -Math.PI / 2)
-    cutout(s, strut, [[0, 0], [-high * 0.19, 0], [-0.1, high * 0.55], [0, high * 0.55]], { thick: 0.1, front: rough, edge: rough, stuff: STUFF.card, side: STUFF.card })
+    cutout(s, strut, [[0, 0], [-high * 0.19, 0], [-0.1, high * 0.55], [0, high * 0.55]], { thick: 0.1, front: rough, edge: rough, stuff: STUFF.liner, side: STUFF.card })
     for (const y of [0.2, 0.42]) tapeOn(s, page(f, [-0.135, high * y, -x], true), 1.5, 0.4, y - 0.3)
   }
 }
@@ -148,8 +154,7 @@ export function doorLeaf(s: Sink, wide: number, high: number): void {
 /** A strip of tape on a page, across its middle. */
 function tapeOn(s: Sink, f: ReturnType<typeof page>, long: number, wide: number, a: number): void {
   const g = turn(f, a)
-  const p = (u: number, v: number): V3 => atIn(g, [(u * long) / 2, (v * wide) / 2, 0.006])
-  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, tape, STUFF.paper)
+  strip(s, { ...g, o: atIn(g, [0, 0, 0.006]) }, long, wide)
 }
 /** One house after the other along a line: each takes the next one with it, and the last one `last`. */
 export function town(site: Site, id: string, at: readonly { x: number; z: number; yaw: number }[], last?: FlatDef['next'], more: Partial<FlatDef> = {}): void {
@@ -170,12 +175,12 @@ export function sunDisc(s: Sink, f = turned([0, 0, 0], 0), bite = 0): void {
   const gold = hex(0xffc52e)
   const whole = round(0, 0, 4.5, 28)
   const a = bite ? whole.filter(([x, y]) => !(Math.hypot(x - 3.6, y - 2.4) < 2)) : whole
-  cutout(s, f, a, { thick: 0.3, front: gold, back: card, edge: hex(0xfff0c4), stuff: STUFF.card })
+  cutout(s, f, a, { thick: 0.3, front: gold, back: card, edge: hex(0xfff0c4), stuff: STUFF.liner, side: STUFF.card })
   for (let i = 0; i < 12; i++) {
     const [c, n] = [Math.cos(i * 0.5236 + 0.2), Math.sin(i * 0.5236 + 0.2)]
     if (bite && Math.hypot(c * 5.3 - 3.6, n * 5.3 - 2.4) < 2.6) continue
     const p = (r: number, w: number): P2 => [c * r - n * w, n * r + c * w]
-    cutout(s, f, [p(4.75, -0.55), p(6, 0), p(4.75, 0.55)], { thick: 0.2, front: hex(0xff9d1f), edge: hex(0xfff0c4), stuff: STUFF.card })
+    cutout(s, f, [p(4.75, -0.55), p(6, 0), p(4.75, 0.55)], { thick: 0.2, front: hex(0xff9d1f), edge: hex(0xfff0c4), stuff: STUFF.liner, side: STUFF.card })
   }
   word(s, page(f, [0.16, 0, 0]), 'SUN', 1.9)
 }

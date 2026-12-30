@@ -13,7 +13,7 @@ export function ramp(site: Site): void {
   const mine = coloured(site)
   mine.actor(gate)
   site.draw(boards, { solid: 'only', floor: 'wood' })
-  mine.draw(posts, { solid: true, floor: 'wood', seen: 500 })
+  posts(mine)
   mine.draw((s) => roll(s), { seen: 900 })
   site.draw((s) => roll(s, 22), { solid: 'only', floor: 'card' })
   mine.draw(loose, { seen: 500 })

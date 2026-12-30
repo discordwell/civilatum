@@ -55,6 +55,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },
+  { id: 'town', at: 'trail', long: 6.4, keys: () => () => W },
   { id: 'beach', at: 'coast.row', long: 16, keys: along('coast.along') },
 ]
 

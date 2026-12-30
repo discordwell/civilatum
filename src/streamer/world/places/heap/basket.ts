@@ -4,7 +4,7 @@ import { raised } from '../../../roll/heap'
 import { fleshed } from '../../cast/craft/flesh'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
-import type { Site, V3 } from '../../types'
+import { STUFF, type Site, type V3 } from '../../types'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.

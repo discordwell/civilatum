@@ -144,11 +144,21 @@ function track(s: Sink, right: number, low: number, high: number): void {
   }
 }
 
-const GAP = 0.5
+const GAP = 0.38
 /** The words in it: where they begin, how high they are, and how much room there is. */
 const PAGE = (look: WindowLook): { u: number; v: number; wide: number; first: number; more: number } => {
   const W = (look.wide / look.high) * H, u = -W / 2 + EDGE + (look.plain ? 1 : 4.3)
-  return { u, v: H / 2 - EDGE - BAR - 0.72, wide: W / 2 - EDGE - 0.9 - (look.track ? TRACK : 0) - u, first: 1.18, more: 1.02 }
+  return { u, v: H / 2 - EDGE - BAR - 0.56, wide: W / 2 - EDGE - 0.9 - (look.track ? TRACK : 0) - u, first: 1.18, more: 0.99 }
+}
+/** How line `i` is written. One that is too long goes on in a second line, and never breaks in a name or between a number and its thing. */
+function written(look: WindowLook, i: number): { text: string; hand: { high: number; wide?: number; lines?: number; middle: false } } {
+  const page = PAGE(look), text = look.text[i]!, high = i ? page.more : page.first
+  if (look.runs && i === look.text.length - 1) return { text, hand: { high, middle: false } }
+  const hand = { high, wide: page.wide, lines: i && !look.single ? 2 : 1, middle: false as const }, wide = (t: string): number => measure(t, high).w
+  if (hand.lines < 2 || wide(text) <= page.wide) return { text, hand }
+  const ways = [...text.matchAll(/ (?=(?:[^"]*"[^"]*")*[^"]*$)/g)].map((m) => m.index).filter((at) => !/\d$/.test(text.slice(0, at))).map((at) => [text.slice(0, at), text.slice(at + 1)] as const)
+  const [best] = ways.sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))
+  return { text: best?.join('\n') ?? text, hand }
 }
 
 function made(look: WindowLook): Sink {
@@ -183,11 +193,9 @@ function made(look: WindowLook): Sink {
   if (!look.plain) warning(s, -a + EDGE + 2.35, high - 2.35, 1.6)
   const page = PAGE(look)
   let v = page.v
-  look.text.forEach((line, i) => {
-    const runs = look.runs && i === look.text.length - 1, size = i ? page.more : page.first
-    const hand = { high: size, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, middle: false, seed: 3 + i, ...(runs ? null : { wide: page.wide, lines: i && !look.single ? 2 : 1 }) }
-    const done = write(s, on(page.u, v, 0.1), line, hand)
-    v -= done.h + GAP
+  look.text.forEach((_, i) => {
+    const { text, hand } = written(look, i)
+    v -= write(s, on(page.u, v, 0.1), text, { ...hand, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, seed: 3 + i }).h + GAP
   })
   return s
 }
@@ -211,7 +219,10 @@ export function window(sink: Sink, f: Frame, look: WindowLook): void {
 export function wordIn(look: WindowLook, line: number, word: string): Part {
   const k = look.high / H, page = PAGE(look)
   let v = page.v
-  for (let i = 0; i < line; i++) v -= measure(look.text[i]!, { high: i ? page.more : page.first, wide: page.wide, lines: i ? 2 : 1, middle: false }).h + GAP
+  for (let i = 0; i < line; i++) {
+    const { text, hand } = written(look, i)
+    v -= measure(text, hand).h + GAP
+  }
   const text = look.text[line]!, high = line ? page.more : page.first, from = text.indexOf(word)
   const before = from > 0 ? measure(text.slice(0, from), high).w : 0, wide = measure(word, high).w
   return { u: (page.u + before + wide / 2) * k, v: (v - high / 2) * k, a: (wide / 2) * k, b: (high / 2) * k }

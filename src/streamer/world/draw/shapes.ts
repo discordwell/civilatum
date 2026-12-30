@@ -2,6 +2,7 @@
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { fleshed } from '../cast/craft/flesh'
+import { BEVEL } from '../land/blocks'
 import type { Prop } from '../types'
 import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
 
@@ -36,6 +37,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
   }
   const near = run(() => {
     const s = new Sink()
+    s.bevel = BEVEL
     prop.draw(s)
     const plain = fleshed(s, 2)
     lay(plain.data.subarray(0, plain.n))

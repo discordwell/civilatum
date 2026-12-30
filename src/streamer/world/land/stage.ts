@@ -67,7 +67,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
   drawUnasked(sink, s)
   spray(sink, s, w)
-  fx(sink, s, w, style)
+  fx(sink, s, w, shot.at, style)
   drawCarried(sink, s, shot)
   landing(sink, s, w)
   const hero = sink.n / FLOATS

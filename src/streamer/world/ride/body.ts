@@ -4,7 +4,7 @@ import { DT, clamp } from './tuning'
 // He himself, on top of the cheese. Whoever presses a key has to see it in the next picture, and the cheese is far too heavy for
 // that: so his body goes first, the cheese goes after it, and the eye comes last. It decides nothing: the ride never reads it.
 
-export const newPoise = (): NonNullable<Wheel['body']> => ({ over: 0, overV: 0, fore: 0, foreV: 0, squash: 0, squashV: 0, dent: 0, dentV: 0, glee: 0, look: 0, looks: 0, next: 5 })
+export const newPoise = (): NonNullable<Wheel['body']> => ({ over: 0, overV: 0, fore: 0, foreV: 0, squash: 0, squashV: 0, dent: 0, dentV: 0, glee: 0, look: 0, looks: 0, next: 5, still: 0 })
 export const poise = (r: Wheel): NonNullable<Wheel['body']> => (r.body?.looks === undefined ? (r.body = { ...newPoise(), ...r.body }) : r.body)
 
 /** How stiff each of them is, a second, and how much of its swing it keeps: below 1 it goes past where it is going, and comes back. */
@@ -38,6 +38,7 @@ export function stepBody(r: Wheel, key: Required<Input>, edge: number, was: numb
   b.squash = clamp(b.squash, -0.8, 1)
   ;[b.dent, b.dentV] = spring(b.dent, b.dentV, 0, DENT)
   b.glee = Math.max(0, b.glee - DT / GLAD)
+  b.still = Math.abs(r.v) < 0.25 && !key.drive && !r.air ? (b.still ?? 0) + 1 : 0
   looks(r, b, key)
 }
 

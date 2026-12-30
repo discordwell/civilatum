@@ -1,12 +1,13 @@
-import { add, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { model, put } from '../../../roll/heap/fit'
 import { clamp, mix } from '../../../roll/math'
-import { block, puff } from '../../../roll/props/kit'
+import { block, Distant, puff } from '../../../roll/props/kit'
 import { CARS, frameOf, heart } from '../../ride/cars'
 import { beginFall } from '../../ride/fall'
 import { say } from '../../ride/moments'
-import type { Actor, Body, Site, State } from '../../types'
+import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { CANVAS, F } from './plan'
-import { C, patch, slab, stops, way } from './shapes'
+import { C, slab, stops, way } from './shapes'
 
 // The canvas. What comes down on it hard sinks in, hangs there for a quarter of a second, and is thrown up again higher than
 // it fell: nobody has touched the number since. For so long it holds him itself (State.held).
@@ -181,45 +182,75 @@ function hold(me: CanvasState, s: State): void {
   say(s, 'boing', up > 18 ? 4 : 2, r.at, clamp(up / THROWS.most), canvas.id)
 }
 
+// Reuse the stitched surface. Each grid point knows which triangle corners it pulls down on impact.
+const edge = CANVAS.edge * 0.75
+const ix = HX - edge, iz = HZ - edge
+// Put the cross into the same grid so it bends with the vinyl even at full stretch.
+function divisions(half: number, count: number) {
+  const v = [0, 0.42, 1.38, 2.22, 3]
+  for (let i = 1; i <= count; i++) v.push(3 + (half - 3) * i / count)
+  return [...v.slice(1).reverse().map(x => -x), ...v]
+}
+const xs = divisions(ix, 8), zs = divisions(iz, 2)
+const nx = xs.length - 1, nz = zs.length - 1
+const grid = xs.map(x => zs.map(z => {
+  const u = x / ix, v = z / iz
+  const e = Math.max(0, (1 - u * u) * (1 - v * v)) ** 0.6
+  // The cover pulls in a little between ties.
+  const pull = e * Math.max(0, Math.abs(v) - 0.35) * Math.sin(x * 0.65 + v * 0.4) ** 2
+  const rest = TOP - 0.02 - 0.48 * pull
+  const tint = mul(C.orange, 1 - 0.36 * pull)
+  return { x: X + x, z: Z + z, e, rest, y: rest, tint, corners: [] as number[] }
+}))
+const points = grid.flat()
+const cover = model(s => {
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const a = Math.abs(xs[i] + xs[i + 1]) / 2, b = Math.abs(zs[j] + zs[j + 1]) / 2
+    const white = Math.min(a, b) < 0.42 && Math.max(a, b) < 3
+    const quad = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+    s.room(6)
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      const { x, rest, z, tint, corners } = quad[k]
+      corners.push(s.n)
+      s.corner(x, rest, z, 0, 1, 0, white ? C.white : tint, STUFF.cloth)
+    }
+  }
+  normals(s.data, 0)
+})
+
+function normals(data: Float32Array, start: number) {
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+    const a = grid[Math.max(0, i - 1)][j], b = grid[Math.min(nx, i + 1)][j]
+    const c = grid[i][Math.max(0, j - 1)], d = grid[i][Math.min(nz, j + 1)]
+    const mx = (a.y - b.y) / (b.x - a.x), mz = (c.y - d.y) / (d.z - c.z)
+    const l = Math.hypot(mx, 1, mz)
+    for (const k of grid[i][j].corners) {
+      data[start + k + 3] = mx / l
+      data[start + k + 4] = 1 / l
+      data[start + k + 5] = mz / l
+    }
+  }
+}
+
 function paint(s: Sink, me: CanvasState, state: State): void {
+  const start = s.n
+  put(s, cover)
   const t = state.tick - me.since
   const deep = t < 150 ? sag(me, t) : 0
-  // The weight of the car that never came down, and of whoever just stands on it.
   const r = state.ride
-  const stands = !state.held && !state.fall && r.air === 0 && r.at[1] > TOP - 0.3 && r.at[1] < TOP + 0.3 && inCanvas(r.at[0], r.at[2])
-  const edge = CANVAS.edge * 0.75
-  const [ix, iz] = [HX - edge, HZ - edge]
-  const from = (x: number, z: number) => Math.max(0.05, (1 - ((x - X) / ix) ** 2) * (1 - ((z - Z) / iz) ** 2)) ** 0.6
-  const top = from(clamp(me.x, X - ix + 1, X + ix - 1), clamp(me.z, Z - iz + 1, Z + iz - 1))
-  const y = (x: number, z: number): number => {
-    const e = Math.max(0, (1 - ((x - X) / ix) ** 2) * (1 - ((z - Z) / iz) ** 2)) ** 0.6
-    const d = Math.hypot(x - me.x, z - me.z)
+  const stands = !state.held && !state.fall && r.air === 0
+    && Math.abs(r.at[1] - TOP) < 0.3 && inCanvas(r.at[0], r.at[2])
+  if (!deep && !stands) return
+  const u = clamp(me.x - X, 1 - ix, ix - 1) / ix, v = clamp(me.z - Z, 1 - iz, iz - 1) / iz
+  const top = Math.max(0.05, (1 - u * u) * (1 - v * v)) ** 0.6
+  for (const p of points) {
+    const { x, z, e } = p
+    const d2 = (x - me.x) ** 2 + (z - me.z) ** 2
     const sat = stands ? 0.14 * e * Math.exp(-(((x - r.at[0]) / 3) ** 2 + ((z - r.at[2]) / 3) ** 2)) : 0
-    return TOP - 0.02 - deep * Math.min(1, (e / top) * (0.35 + 0.65 * Math.exp(-((d / 4.6) ** 2)))) - sat
+    p.y = p.rest - deep * Math.min(1, (e / top) * (0.35 + 0.65 * Math.exp(-d2 / (4.6 ** 2)))) - sat
+    for (const k of p.corners) s.data[start + k + 1] = p.y
   }
-  const [nx, nz] = [20, 10]
-  const p = (i: number, j: number): V3 => {
-    const [x, z] = [X - ix + (2 * ix * i) / nx, Z - iz + (2 * iz * j) / nz]
-    return [x, y(x, z), z]
-  }
-  const grid = Array.from({ length: nx + 1 }, (_, i) => Array.from({ length: nz + 1 }, (_, j) => p(i, j)))
-  const n = (i: number, j: number): V3 => {
-    const [a, b] = [grid[Math.max(0, i - 1)][j], grid[Math.min(nx, i + 1)][j]]
-    const [c, d] = [grid[i][Math.max(0, j - 1)], grid[i][Math.min(nz, j + 1)]]
-    const [mx, mz] = [(b[1] - a[1]) / (b[0] - a[0]), (d[1] - c[1]) / (d[2] - c[2])]
-    const l = Math.hypot(mx, 1, mz)
-    return [-mx / l, 1 / l, -mz / l]
-  }
-  const ns = grid.map((row, i) => row.map((_, j) => n(i, j)))
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++)
-    patch(s, [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]], [ns[i][j], ns[i + 1][j], ns[i + 1][j + 1], ns[i][j + 1]], C.orange, 0)
-  // The white cross, lying on it.
-  const on = (x: number, z: number): V3 => [X + x, y(X + x, Z + z) + 0.035, Z + z]
-  for (const [dx, dz] of [[1, 0], [0, 1]]) for (let i = 0; i < 8; i++) {
-    const [a, b] = [-3 + (6 * i) / 8, -3 + (6 * (i + 1)) / 8]
-    const w = 0.42
-    s.quad(on(a * dx - w * dz, a * dz - w * dx), on(b * dx - w * dz, b * dz - w * dx), on(b * dx + w * dz, b * dz + w * dx), on(a * dx + w * dz, a * dz + w * dx), [0, 1, 0], C.white, 0)
-  }
+  normals(s.data, start)
 }
 
 export function setCanvas(site: Site): void {
@@ -227,13 +258,27 @@ export function setCanvas(site: Site): void {
   // A hand below it, for whoever is set down on it while it sleeps.
   site.draw((s) => slab(s, X - HX, X + HX, F, TOP - 0.03, Z - HZ, Z + HZ, C.ink), { solid: 'only', floor: 'rubber' })
   const { edge, high } = CANVAS
+  for (const k of [-1, 1]) for (const q of [-1, 1]) {
+    site.put({
+      id: 'canvas-bumper', plain: 26,
+      draw: s => puff(s, turned([0, 0, 0], 0), [0.5, 0.2, 0.5], C.white,
+        s instanceof Distant ? 12 : 24, STUFF.gloss),
+    }, X + k * (HX - 0.4), Z + q * (HZ - 0.4), { y: TOP + 0.02, abs: true })
+  }
   // Its padded edge, on short legs, and two ways up onto it.
   site.draw((s) => {
-    const pad = (x: number, z: number, a: number, b: number) => block(s, turned([x, TOP - 0.16, z], 0), [a, 0.2, b], C.blue, 0.16, 1)
+    const pad = (x: number, z: number, a: number, b: number) =>
+      block(s, turned([x, TOP - 0.16, z], 0), [a, 0.2, b], C.blue, 0.16, STUFF.gloss)
     for (const k of [-1, 1]) {
+      const z = Z + k * (HZ - edge / 2)
+      rod(s, [X - HX + 0.4, TOP + 0.041, z], [X + HX - 0.4, TOP + 0.041, z], 0.052, C.pale, STUFF.gloss)
+      for (let i = -69; i < 70; i++) {
+        const x = X + i * 0.18, v = z + k * 0.135, y = TOP + 0.05
+        s.quad([x, y, v], [x + 0.105, y, v], [x + 0.105, y, v + 0.029], [x, y, v + 0.029],
+          [0, 1, 0], C.white, STUFF.cloth)
+      }
       pad(X, Z + k * (HZ - edge / 2), HX, edge / 2)
       pad(X + k * (HX - edge / 2), Z, edge / 2, HZ - edge)
-      for (const q of [-1, 1]) puff(s, turned([X + k * (HX - 0.4), TOP + 0.02, Z + q * (HZ - 0.4)], 0), [0.5, 0.2, 0.5], C.white, 8, 1)
     }
     for (let i = 0; i <= 6; i++) for (const k of [-1, 1]) slab(s, X - HX + 0.4 + i * 4.2 - 0.4, X - HX + 0.4 + i * 4.2, F - 0.1, TOP - 0.3, Z + k * (HZ - 0.5) - 0.15, Z + k * (HZ - 0.5) + 0.15, C.deep)
   })

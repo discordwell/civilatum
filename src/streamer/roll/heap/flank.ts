@@ -102,7 +102,7 @@ export function flank(m: Sink, c: Course, x: number, id: SectionId) {
     at(stand(c, x, y, -w - z, yaw), [0, 0, 0], 0, pitch, roll)
   const a = dice(x + 77) - 0.5, b = dice(x + 27) - 0.5
   if (x >= c.built) {
-    if (x % 4 === 0) box(m, f(0, 1.8), [2.1, 2, 1.6], hex(0x919ba8))
+    if (x % 4 === 0) box(m, f(0, 1.8), [2.1, 2, 1.6], hex(0x919ba8), STUFF.metal)
   } else if (id === 'plate') {
     if (!(x % 4)) {
       junk(m, brick, f(-0.8, 1.63, a * 0.58, b), 1.65, Math.abs(x / 4) % 5)

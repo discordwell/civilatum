@@ -2,6 +2,7 @@
 // they lie on the card; only who has been drawn anew is sent. Whoever is drawn by his bones is sorted out on the way, once for each drawing of him.
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { MARK } from '../hero/bones'
+import { STUFF } from '../types'
 import { Moving, type Drawn } from '../land/kept'
 import { seesBox, type Planes } from './eye'
 import type { GL } from './gpu'
@@ -12,25 +13,26 @@ import { oneOf, type One } from './troupe'
 /** So many corners of what moves are drawn or left out as one. */
 export const BIT = 64 * 3
 /** Times its size at which such a bit is two pixels high, and at which its shadow is no more than a speck. */
-export const TINY = { seen: 600, shade: 100 }
+export const TINY = { seen: 600, shade: 170 }
 /** Room for so many corners at first; and so much more than he needs now for each, for he may be larger in his next drawing. */
 const ROOM = 1 << 16, SPARE = 1.2
 
 type Point = [number, number, number]
 interface Box { low: Point; high: Point }
-/** One drawing, sorted: where its plain triangles are (from number to number) and how many corners they have, a box round each bit of them and one round all, and who in it has bones. */
-interface Sorted extends Box { runs: number[]; n: number; bits: Box[]; ones: One[]; skins: Skinned[] }
+/** One drawing, sorted: where its plain triangles are (from number to number) and how many corners they have, a box round each bit of them and one round all, and who in it has bones. `glass`: from which corner to which of
+ * them there are panes, pair by pair. */
+interface Sorted extends Box { runs: number[]; n: number; bits: Box[]; glass: number[]; ones: One[]; skins: Skinned[] }
 /** Where it lies on the card: from which corner, with how much room; which drawing it is, and since when everybody lies as he does. */
 interface Part extends Sorted { at: number; room: number; made: number; era: number }
 
 const box = (): Box => ({ low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity] })
-const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], ones: [], skins: [] })
+const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], glass: [], ones: [], skins: [] })
 
 /** Sorts what lies between two numbers of a sink. */
 function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
-  const { runs, bits, low, high } = into
+  const { runs, bits, glass, low, high } = into
   let [ones, skins, plain] = [0, 0, from]
-  runs.length = into.n = 0
+  runs.length = glass.length = into.n = 0
   const lay = (until: number): void => {
     if (until <= plain) return
     runs.push(plain, until)
@@ -43,6 +45,11 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
     if (one) into.ones[ones++] = one
     if (skin) into.skins[skins++] = skin
     const long = one?.long ?? skin?.long
+    if (d[i + FLOATS - 1] === STUFF.pane) {
+      const at = into.n + (i - plain) / FLOATS
+      if (glass.at(-1) === at) glass[glass.length - 1] = at + 3
+      else glass.push(at, at + 3)
+    }
     if (long) lay(i)
     i += long ?? 3 * FLOATS
     if (long) plain = i
@@ -121,6 +128,23 @@ function lane(gl: GL) {
       gl.deleteBuffer(vbo)
       gl.deleteVertexArray(vao)
     },
+  }
+}
+
+/** Corners that somebody sends by himself, and draws as whatever moves is (pools.ts). */
+export function stream(gl: GL) {
+  const { vao, vbo, dispose } = lane(gl)
+  return {
+    fill(m: Sink) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+      gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
+    },
+    draw(from: number, to: number) {
+      if (to <= from) return
+      gl.bindVertexArray(vao)
+      gl.drawArrays(gl.TRIANGLES, from, to - from)
+    },
+    dispose,
   }
 }
 
@@ -254,6 +278,15 @@ export function moving(gl: GL) {
       for (const p of shown) look(p, p.at, see, eye, far)
       draw(stay.vao, cost)
       look(fresh, 0, see, eye, far)
+      draw(pass.vao, cost)
+    },
+    /** Is there glass among it? And that alone, wherever it is. */
+    glass: () => fresh.glass.length > 0 || shown.some((p) => p.glass.length > 0),
+    panes(cost: Counted) {
+      const each = ({ glass }: Sorted, at: number): void => { for (let i = 0; i < glass.length; i += 2) run(at + glass[i]!, glass[i + 1]! - glass[i]!) }
+      for (const p of shown) each(p, p.at)
+      draw(stay.vao, cost)
+      each(fresh, 0)
       draw(pass.vao, cost)
     },
     /** What of him has no bones. */

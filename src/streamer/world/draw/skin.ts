@@ -1,7 +1,7 @@
 import { down } from './down'
 import { wool } from './wool'
 import { FLOATS } from '../../deadwatch/ending/mesh'
-import { kinds, MARK, STEP, type Model } from '../hero/bones'
+import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { FIT } from './fit'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
@@ -11,13 +11,15 @@ import type { Counted } from './still'
 import { NOTHING } from './surface'
 
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
-/** Somebody made of one skin, as he was drawn: the frames of his bones, and how many numbers of a sink they took. */
-export interface Skinned { kind: Model; frames: Float32Array; long: number }
+/** Somebody made of one skin, as he was drawn: the frames of his bones, what his face does, and how many numbers of a sink they took. `pale`: above 0 he is only a picture of himself,
+ * as he was on his best run, and so much of it is there. */
+export interface Skinned { kind: Model; frames: Float32Array; mien: Float32Array; pale: number; long: number }
 /** Whoever begins at number `i` of a sink, if somebody does. */
 export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | null {
   const kind = kinds[MARK - d[i + 9]!]
   if (!kind) return null
-  const a = was?.frames ?? new Float32Array(640)
+  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(MIEN), pale = d[i + FLOATS + 9]!
+  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
   for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
     const j = b * 16
     for (let k = 0; k < 3; k++) {
@@ -30,7 +32,7 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
     }
     a[j + 15] = d[i + FLOATS + 6]!
   }
-  return { kind, frames: a, long: counts[kind] * 6 * FLOATS }
+  return { kind, frames: a, mien, pale, long: counts[kind] * 6 * FLOATS }
 }
 
 function* cut(gl: GL, m: Sculpt) {
@@ -47,7 +49,7 @@ function* cut(gl: GL, m: Sculpt) {
   }
   gl.bindVertexArray(null)
   return {
-    parts: m.parts, vao, fibres,
+    parts: m.parts, fronts: m.fronts, vao, fibres,
     dispose() {
       fibres?.dispose()
       gl.deleteVertexArray(vao)
@@ -63,14 +65,24 @@ export function skin(gl: GL) {
   let figures: readonly Skinned[] = [], drawn = 0, others = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Skinned, level: number, cost: Counted, fluffy = false) {
+  function draw(p: Pass, f: Skinned, level: number, cost: Counted, fluffy = false, through = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
+    gl.uniform4fv(p.at('mien[0]'), f.mien)
     gl.bindVertexArray(model.vao)
-    gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 4 * start)
-    cost.triangles += n / 3
-    cost.calls++
+    const some = (r: { start: number; n: number }) => {
+      gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
+      cost.triangles += r.n / 3
+      cost.calls++
+    }
+    if (through && f.kind === 'mouse') {
+      // Through a thing each point of him is drawn once, by whatever comes first: so what is on this side of him comes first.
+      gl.uniform1i(p.at('nearest'), 1)
+      model.fronts.forEach(some)
+      gl.uniform1i(p.at('nearest'), 0)
+    }
+    some({ start, n })
     const { fibres } = model
     if (fibres && fluffy && counts[f.kind] > 1) {
       gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
@@ -86,6 +98,28 @@ export function skin(gl: GL) {
       gl.disable(gl.BLEND)
       gl.uniform1i(p.at('down'), 0)
     }
+  }
+  /** Tells the program what stands right on the cheese that comes now, and how many pixels large the figure is. */
+  function ready(p: Pass, i: number, view: View, height: number): number {
+    const f = figures[i]!, a = f.frames
+    const far = Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])
+    // A paper-thin mouse can still fill the frame.
+    const size = Math.max(Math.hypot(a[0]!, a[1]!, a[2]!), Math.hypot(a[4]!, a[5]!, a[6]!), Math.hypot(a[8]!, a[9]!, a[10]!))
+    if (counts[f.kind] === 1) {
+      const next = i + 1 < drawn ? figures[i + 1] : null
+      if (next?.kind === 'mouse') {
+        gl.uniform3fv(p.at('soleA'), next.frames, 7 * 16 + 12, 3)
+        gl.uniform3fv(p.at('soleB'), next.frames, 8 * 16 + 12, 3)
+      } else {
+        gl.uniform3f(p.at('soleA'), 0, -10000, 0)
+        gl.uniform3f(p.at('soleB'), 0, -10000, 0)
+      }
+    }
+    return size * height / (view.high * Math.max(far, 0.01))
+  }
+  function wear(p: Pass) {
+    bindTexture(gl, 8, yarn)
+    gl.uniform1i(p.at('yarn'), 8)
   }
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
@@ -109,43 +143,55 @@ export function skin(gl: GL) {
       if (!drawn) return
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
-      for (let i = 0; i < drawn; i++) draw(dark, figures[i]!, 0, cost)
+      for (let i = 0; i < drawn; i++) if (!figures[i]!.pale) draw(dark, figures[i]!, 0, cost)
     },
     show(p: Pass, begin: (p: Pass) => void, his: boolean, view: View, height: number,
       cost: Counted & { level: number }, ghost = 0, behind = 0) {
       let begun = false
       for (let i = 0; i < drawn; i++) {
         const f = figures[i]!
-        if (i >= others !== his) continue
+        if (i >= others !== his || f.pale) continue
         if (!begun) {
           begin(p)
-          bindTexture(gl, 8, yarn)
-          gl.uniform1i(p.at('yarn'), 8)
+          wear(p)
           gl.uniform1f(p.at('ghost'), ghost)
           gl.uniform1f(p.at('behind'), ghost ? behind : 0)
           gl.uniform1f(p.at('his'), his ? 1 : 0)
         }
         begun = true
-        const a = f.frames
-        const far = Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])
-        // A paper-thin mouse can still fill the frame.
-        const size = Math.max(Math.hypot(a[0]!, a[1]!, a[2]!), Math.hypot(a[4]!, a[5]!, a[6]!),
-          Math.hypot(a[8]!, a[9]!, a[10]!))
-        const px = size * height / (view.high * Math.max(far, 0.01))
-        if (counts[f.kind] === 1) {
-          const next = i + 1 < drawn ? figures[i + 1] : null
-          if (next?.kind === 'mouse') {
-            gl.uniform3fv(p.at('soleA'), next.frames, 7 * 16 + 12, 3)
-            gl.uniform3fv(p.at('soleB'), next.frames, 8 * 16 + 12, 3)
-          } else {
-            gl.uniform3f(p.at('soleA'), 0, -10000, 0)
-            gl.uniform3f(p.at('soleB'), 0, -10000, 0)
-          }
-        }
+        const px = ready(p, i, view, height)
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
-        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && cost.level < 2)
+        // Through a thing he is flat: there the coarse one has the same outline, but for a pixel.
+        draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost && px > 60)
       }
+    },
+    /** What is only a picture of him: a breath on the glass, each point of it once. It comes after him, where the stencil knows that he is not: it never covers him. */
+    pale(p: Pass, begin: (p: Pass) => void, view: View, height: number, cost: Counted) {
+      let begun = false
+      for (const seen of [false, true]) for (let i = 0; i < drawn; i++) {
+        const f = figures[i]!
+        if (!f.pale) continue
+        if (!begun) {
+          begin(p)
+          wear(p)
+          for (const none of ['ghost', 'behind', 'his']) gl.uniform1f(p.at(none), 0)
+          gl.enable(gl.BLEND)
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+        }
+        begun = true
+        gl.colorMask(seen, seen, seen, false)
+        gl.depthMask(!seen)
+        gl.depthFunc(seen ? gl.EQUAL : gl.LESS)
+        gl.uniform1f(p.at('pale'), f.pale)
+        draw(p, f, ready(p, i, view, height) < 92 ? 0 : 1, cost)
+      }
+      if (!begun) return
+      gl.uniform1f(p.at('pale'), 0)
+      gl.colorMask(true, true, true, true)
+      gl.depthMask(true)
+      gl.depthFunc(gl.LESS)
+      gl.disable(gl.BLEND)
     },
     dispose() {
       for (const model of stock) model.dispose()

@@ -19,7 +19,7 @@ const ASIDE = 3.4
 const grey = hex(0xb6bfca)
 const stud: Prop = {
   id: 'west stud', seen: 130,
-  draw: (s) => lathe(s, WORLD, [[0, 0.44], [0.17, 0.44], [0.2, 0.4]], grey, 10, 0, 'top'),
+  draw: (s) => lathe(s, WORLD, [[0, 0.44], [0.16, 0.44], [0.2, 0.4]], grey, 16, 0, 'top'),
 }
 interface WestMe { all: One[]; line: number[]; moved: number; away: number; y: number }
 const MOVES = 900

@@ -17,10 +17,10 @@ export const trail: Part = {
     const x = (a + b) / 2
     const l = -1.5 - dice(i) * 0.14, r = 1.5 + dice(i + 33) * 0.14
     const len = b - a
-    slab(m, c, a, b - Math.min(0.046, len / 4), l, r, 0, 0.27, boards[i % 5], 0xa94c2a, STUFF.card)
+    slab(m, c, a, b - Math.min(0.046, len / 4), l, r, 0, 0.27, boards[i % 5], 0xa94c2a, STUFF.wood)
     for (const k of [-1, 1]) {
-      slab(m, c, a, b, k - 0.14, k + 0.14, -0.25, 0.34, 0x83392b)
-      lathe(m, lying(c, x, -0.04, k * 1.16), [[0, 0.083], [0.071, 0.073]], hex(0x522a39), 7, 0, 'top')
+      slab(m, c, a, b, k - 0.14, k + 0.14, -0.25, 0.34, 0x83392b, undefined, STUFF.wood)
+      lathe(m, lying(c, x, -0.04, k * 1.16), [[0, 0.083], [0.071, 0.073]], hex(0x522a39), 7, STUFF.metal, 'top')
       streak(m, c, a + len * 0.16, k * (0.48 + dice(i + k) * 0.39), len * 0.62, 0.022, 0xc9743a)
     }
     if (gapAt(c, b + 0.01)) lip(m, c, b, 1.5)

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
+import { lineOf, linesOf } from './lines'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
@@ -96,7 +97,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const down = him[1] > 1200
   const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish, !!Foot)
   // What stands in the window over the mountain, as it is now (isle/story).
-  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
@@ -113,6 +114,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} press={press} />
+              <Rind w={w} s={s} place={id} />
             </button>
           })}
           <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" press={press} /></div>
@@ -168,6 +170,16 @@ const Ink: FC<{ s: State }> = ({ s }) => {
     return out.length > 1 ? `M${out.join('L')}` : ''
   }).join('')
   return d ? <svg className="trash-ink" viewBox={`${-SHOWN} ${-SHOWN} ${2 * SHOWN} ${2 * SHOWN}`} aria-hidden><path d={d} /></svg> : null
+}
+
+/** The strip of rind of a line (isle/lines): as many bites of it are red as he ever had bars, once he has tried; whole, it has its light on. */
+const Rind: FC<{ w: World; s: State; place: string }> = ({ w, s, place }) => {
+  const def = linesOf(w).find((l) => l.id === place), me = lineOf(s, place)
+  if (!def || !me?.tries) return null
+  const n = def.pieces.length, each = 44 / n
+  return <svg className="trash-rind" data-done={me.done > 0 || undefined} data-line={place} viewBox="0 0 58 14" aria-hidden>
+    {def.pieces.map((_, i) => <path key={i} d={`M${2 + i * each} ${8 + Math.sin(i * 1.3)}q${each / 2} ${i % 2 ? 2 : -2} ${each} 0`} stroke={i < me.most ? '#d8302a' : '#cdbfae'} strokeWidth="5" fill="none" />)}
+    <circle cx="50" cy="7" r="4.6" fill={me.done ? '#ffd34d' : '#cdbfae'} stroke="#302035" strokeWidth="1.8" /></svg>
 }
 
 const Folder = () => <svg className="trash-folder" viewBox="0 0 48 40" aria-hidden>

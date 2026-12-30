@@ -1,10 +1,11 @@
 import { add, atIn, box, cross, hex, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
-import { brick, mattress } from '../../../roll/props'
+import { brick, mattress, mattressSolid } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { lineOf, onLine, type Line } from '../../ride/rails'
 import { say } from '../../ride'
 import { write } from '../../signs'
-import type { Actor, Frame, Prop, Site, State, V3, Wheel, World } from '../../types'
+import { STUFF, type Actor, type Frame, type Prop, type Site, type State, type V3, type Wheel, type World }
+  from '../../types'
 import { bear } from './shape'
 
 // The tape measure: its case stands on the terrace like a yellow house, its band hangs in a bow down to the foot, and its hook has
@@ -162,13 +163,14 @@ function band(s: Sink, l: Line, me: Tape, t: number): void {
     const [d0, d1] = [from + i, Math.min(l.long, from + i + 1)]
     const b = at(d1)
     for (const [x0, x1] of [[-HALF, -0.4], [-0.4, 0.4], [0.4, HALF]] as const) {
-      s.quad(p(a, x0), p(a, x1), p(b, x1), p(b, x0), a.y, yellow, 1)
-      s.quad(p(a, x0, -0.03), p(b, x0, -0.03), p(b, x1, -0.03), p(a, x1, -0.03), mul(a.y, -1), under, 0)
+      s.quad(p(a, x0), p(a, x1), p(b, x1), p(b, x0), a.y, yellow, STUFF.metal)
+      s.quad(p(a, x0, -0.03), p(b, x0, -0.03), p(b, x1, -0.03), p(a, x1, -0.03), mul(a.y, -1), under, STUFF.metal)
     }
     // What is printed on it goes along with it. Its figures begin at the hook.
     const m = Math.round(d0 - from)
     const long = m % 10 === 0 ? 1.5 : m % 5 === 0 ? 1.1 : 0.62
-    if (m) s.quad(p(a, HALF - long, 0.02), p(a, HALF - 0.04, 0.02), p(b, HALF - 0.04, 0.02), p(b, HALF - long, 0.02), a.y, yellow, 1)
+    if (m) s.quad(p(a, HALF - long, 0.02), p(a, HALF - 0.04, 0.02),
+      p(b, HALF - 0.04, 0.02), p(b, HALF - long, 0.02), a.y, yellow, STUFF.metal)
     if (m) for (const [q, w] of [[0, 0.07]] as const) {
       const f = at(d0 + q + 0.02), g = at(Math.min(l.long, d0 + q + 0.02 + w * 2))
       s.quad(p(f, HALF - long, 0.035), p(f, HALF - 0.05, 0.035), p(g, HALF - 0.05, 0.035), p(g, HALF - long, 0.035), f.y, m % 10 === 0 ? red : black, 3)
@@ -187,9 +189,10 @@ function band(s: Sink, l: Line, me: Tape, t: number): void {
   }
   // The hook at its end, and the rivets.
   const f = at(from)
-  box(s, { ...f, o: add(add(f.o, f.z, 0.12), f.y, -0.12) }, [HALF, 0.36, 0.07], steel, 1)
-  box(s, { ...f, o: add(add(f.o, f.z, -0.5), f.y, 0.1) }, [HALF * 0.8, 0.03, 0.55], steel, 1)
-  for (const x of [-0.45, 0.45]) box(s, { ...f, o: add(add(add(f.o, f.z, -0.6), f.y, 0.15), f.x, x) }, [0.11, 0.04, 0.11], black)
+  box(s, { ...f, o: add(add(f.o, f.z, 0.12), f.y, -0.12) }, [HALF, 0.36, 0.07], steel, STUFF.metal)
+  box(s, { ...f, o: add(add(f.o, f.z, -0.5), f.y, 0.1) }, [HALF * 0.8, 0.03, 0.55], steel, STUFF.metal)
+  for (const x of [-0.45, 0.45]) box(s, { ...f, o: add(add(add(f.o, f.z, -0.6), f.y, 0.15), f.x, x) },
+    [0.11, 0.04, 0.11], black, STUFF.metal)
 }
 const figures = new Map<string, Sink>()
 let loose: Sink | null = null
@@ -197,23 +200,23 @@ let loose: Sink | null = null
 /** The case: rounded like all of them, a rubber jacket, a sticker, the brake. */
 function house(s: Sink): void {
   const f = turned(bear(SIDE, 29.6, 44.2), (153 * Math.PI) / 180)
-  block(s, f, [4.2, 4.2, 2.3], yellow, 0.9, 1)
+  block(s, f, [4.2, 4.2, 2.3], yellow, 0.9, STUFF.gloss)
   for (const z of [-1, 1]) {
-    block(s, { ...f, o: atIn(f, [0, 0, 2.3 * z]) }, [3.5, 3.5, 0.22], black, 0.6)
-    block(s, { ...f, o: atIn(f, [0.15, 0.2, 2.5 * z]) }, [2.5, 2.5, 0.14], yellow, 0.5, 1)
+    block(s, { ...f, o: atIn(f, [0, 0, 2.3 * z]) }, [3.5, 3.5, 0.22], black, 0.6, STUFF.rubber)
+    block(s, { ...f, o: atIn(f, [0.15, 0.2, 2.5 * z]) }, [2.5, 2.5, 0.14], yellow, 0.5, STUFF.gloss)
     const face: Frame = z > 0 ? f : { ...f, x: mul(f.x, -1), z: mul(f.z, -1) }
     write(s, { ...face, o: atIn(f, [0.15, 0.2, 2.68 * z]) }, '80 m', { high: 1.35, fat: 0.75, seed: 3 })
   }
   // A jacket of rubber over its back and its corners.
-  block(s, { ...f, o: atIn(f, [2.9, 0, 0]) }, [1.5, 4.36, 2.42], black, 0.7)
-  block(s, { ...f, o: atIn(f, [-1.6, 4.1, 0]) }, [1.3, 0.5, 1.1], red, 0.3, 1)
+  block(s, { ...f, o: atIn(f, [2.9, 0, 0]) }, [1.5, 4.36, 2.42], black, 0.7, STUFF.rubber)
+  block(s, { ...f, o: atIn(f, [-1.6, 4.1, 0]) }, [1.3, 0.5, 1.1], red, 0.3, STUFF.gloss)
   // The mouth where the band comes out.
-  box(s, { ...f, o: atIn(f, [-4.2, HIGH - 44.2, 0]) }, [0.25, 0.75, 1.5], black)
+  box(s, { ...f, o: atIn(f, [-4.2, HIGH - 44.2, 0]) }, [0.25, 0.75, 1.5], black, STUFF.gloss)
   // The clip of the belt.
-  box(s, { ...f, o: atIn(f, [1, 1.3, -2.86]) }, [0.7, 2.6, 0.12], steel, 1)
+  box(s, { ...f, o: atIn(f, [1, 1.3, -2.86]) }, [0.7, 2.6, 0.12], steel, STUFF.metal)
 }
 
-const bed: Prop = { id: 'heap.bed', draw: (s) => mattress(s), solid: true, floor: 'cloth' }
+const bed: Prop = { id: 'heap.bed', draw: (s) => mattress(s), solid: mattressSolid, floor: 'cloth' }
 /** Mattresses to come down on: here and there one lies crooked. */
 export function beds(site: Site, x: number, z: number, list: readonly (readonly [dx: number, dz: number, y: number, yaw: number])[]): void {
   for (const [dx, dz, y, yaw] of list) site.put(bed, x + dx, z + dz, { y, yaw, size: 1.25, tilt: [0, (dx * 0.013)] })

@@ -4,6 +4,7 @@ import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
 import { BODY, HANG, facing, held } from '../ride/hang'
 import type { Frame, Hang, Shot, Sink, State, V3, Wheel } from '../types'
+import { FACES } from './faces'
 import { bearing, relative, scale, size, tumbling } from './frame'
 import { mouse } from './mouse'
 import type { HeroFrames } from './props'
@@ -28,20 +29,20 @@ function hanging(p: Pose, s: State, h: Hang, eye: number) {
   Object.assign(p, { up: 0.86, fore: 0, yaw: 0, hips: 0, side: 0.05 * Math.sin(run), roll: 0.06, coil: 0, feet: [foot(0), foot(1)], toes: [0.5 * Math.cos(run), -0.5 * Math.cos(run)],
     arms: 1.1, wide: 1, shut: 0, ears: 0.9, mouth: 0.45, curl: 0.2, lift: -1.7 + 0.25 * Math.sin(run), wag: 1, cock: 0, shell: 0.05, slip: 0.34 })
   const down = h.phase === 'hangs' ? looksDown(t) * (1 - ease(slips * 3)) : 1
-  toward(p, 1 - down, { yaw: eye * 0.3, turn: eye * 0.62, nod: 0.24, mouth: 0.3, ears: 0.35, cock: 0.12 * Math.sign(eye) })
-  toward(p, down, { turn: eye * 0.35, nod: -0.75, mouth: 0.75, ears: 1 })
+  toward(p, 1 - down, { ...FACES.alarm, yaw: eye * 0.3, turn: eye * 0.62, nod: 0.12, wide: 0.85, brow: 1, ears: 0.35, cock: 0.12 * Math.sign(eye), you: 1 })
+  toward(p, down, { ...FACES.scream, turn: eye * 0.35, nod: -0.75, mouth: 0.75, ears: 1, gaze: [1.5, -5, 0], you: 0 })
   // One paw gone: up to the other, quickly; and then only at you.
-  toward(p, ease(slips * 3) * (1 - last), { yaw: eye * 0.2, turn: eye * 0.2, nod: 0.52, mouth: 0.6, ears: 1 })
-  toward(p, last, { yaw: eye * 0.34, turn: eye * 0.62, nod: 0.22, mouth: 0.1, ears: -0.55, cock: 0.2 * Math.sign(eye) })
+  toward(p, ease(slips * 3) * (1 - last), { ...FACES.scream, yaw: eye * 0.2, turn: eye * 0.2, nod: 0.42, mouth: 0.6, ears: 1, you: 0.5 })
+  toward(p, last, { ...FACES.sad, yaw: eye * 0.34, turn: eye * 0.62, nod: 0.14, wide: 0.4, ears: -0.2, droop: 0.8, cock: 0.2 * Math.sign(eye), you: 1 })
 }
 
 /** On top of it on his belly, one leg, the other, and up it comes under him. */
 function climbing(p: Pose, u: number, eye: number, tick: number) {
   const lies = ease(u / 0.2), kneels = ease((u - 0.24) / 0.16), stands = ease((u - 0.5) / 0.4)
-  toward(p, lies, { up: 0.42, roll: -0.7, nod: 0.75, shut: 0.75, mouth: 0, ears: -0.6, yaw: 0, turn: 0, cheeks: 0.8, feet: [[-0.5, -0.3, -0.26], [0.32, 0.34, 0.5]], lift: 0.2 })
-  toward(p, kneels, { up: 0.5, roll: -0.34, nod: 0.4, shut: 0.2, cheeks: 0, feet: [[-0.2, 0.1, -0.26], [0.3, 0.1, 0.36]], hands: pair(0.45, 0.2, 0.8), lift: 0.5 })
+  toward(p, lies, { ...FACES.strain, up: 0.42, roll: -0.7, nod: 0.75, ears: -0.6, yaw: 0, turn: 0, cheeks: 0.5, feet: [[-0.5, -0.3, -0.26], [0.32, 0.34, 0.5]], lift: 0.2 })
+  toward(p, kneels, { ...FACES.works, up: 0.5, roll: -0.34, nod: 0.4, feet: [[-0.2, 0.1, -0.26], [0.3, 0.1, 0.36]], hands: pair(0.45, 0.2, 0.8), lift: 0.5 })
   const paw: V3 = [0.42, 0.92, 0.3]
-  toward(p, stands, { ...standing(), yaw: eye * 0.25, turn: eye * 0.4, nod: 0.25, mouth: 0.6, ears: 0.6, wide: 0.6,
+  toward(p, stands, { ...standing(), ...FACES.glad, yaw: eye * 0.25, turn: eye * 0.4, nod: 0.14, ears: 0.6, you: 1,
     // The helmet, straight.
     hands: [[0.1, 0.5 + 0.12 * Math.sin(tick * 0.5), -1.05], paw], shell: 0.12 * Math.sin(clamp((u - 0.7) / 0.3) * Math.PI) })
 }

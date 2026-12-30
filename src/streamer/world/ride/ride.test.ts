@@ -224,7 +224,8 @@ describe('the ride', () => {
         through ||= Math.abs(s.ride.at[0]) < 1 && Math.abs(s.ride.at[2]) < 4
         const { at } = eyeOf(field, s, 1.78, false, (own) => islandEye(field, s, own))
         hid = !s.fall && field.solid.ray(at, [s.ride.at[0], s.ride.at[1] + 2.3, s.ride.at[2]]) ? hid + 1 : 0
-        if (through) expect(hid, `D or A for ${hold} from tick ${from}, tick ${s.tick}: ticks behind the gate`).toBeLessThan(12)
+        // Whoever turns off beside it is seen again soon: the eye had stayed in it for two seconds.
+        expect(hid, `D or A for ${hold} from tick ${from}, tick ${s.tick}: ticks behind the gate`).toBeLessThan(through ? 12 : 45)
       }
       if (through) ways++
     }

@@ -142,13 +142,20 @@ function runs({ points, corner }: Stroke, shaken: readonly P[], turn: number): P
       const d = t[b] - t[a]
       return [(s[b][0] - s[a][0]) / d, (s[b][1] - s[a][1]) / d]
     }
+    // Near, keep the whole Catmull-Rom curve, including its actual knots. In the distance
+    // keep just the bends whose angle is big enough to survive on screen.
+    const steps = turn ? 6 : 4
     const run: P[] = [s[0]]
     let last: P = s[0], way = NaN
     for (let k = 1; k < s.length; k++) {
       const [a, b, m, n, d] = [s[k - 1], s[k], slope(k - 1), slope(k), t[k] - t[k - 1]]
-      for (let j = 1; j <= 6; j++) {
-        const u = j / 6, u2 = u * u, u3 = u2 * u
+      for (let j = 1; j <= steps; j++) {
+        const u = j / steps, u2 = u * u, u3 = u2 * u
         const at = [0, 1].map((c) => (2 * u3 - 3 * u2 + 1) * a[c] + (u3 - 2 * u2 + u) * d * m[c] + (3 * u2 - 2 * u3) * b[c] + (u3 - u2) * d * n[c]) as P
+        if (!turn) {
+          run.push(at)
+          continue
+        }
         const now = Math.atan2(at[1] - last[1], at[0] - last[0])
         if (way !== way) way = now
         if (Math.abs(Math.atan2(Math.sin(now - way), Math.cos(now - way))) > turn) {
@@ -158,7 +165,7 @@ function runs({ points, corner }: Stroke, shaken: readonly P[], turn: number): P
         last = at
       }
     }
-    run.push(last)
+    if (turn) run.push(last)
     out.push(run)
   }
   return out
@@ -169,7 +176,7 @@ interface Pen { runs: P[][]; half: number }
 /** Every line of the pen, one after another as he writes: where `middle` says, x to the right and y up. For far away: what stands for the words. */
 function drawn(l: Laid, hand: Hand, line: (pen: Pen, letter: number) => void, dash?: (corners: readonly [P, P, P, P]) => void) {
   const { seed = 1, wobble = 1, long = 1, middle = true, fat = FAT } = hand
-  const turn = hand.far ? 0.95 : l.high * Math.max(1, long * 0.6) > 0.8 ? 0.32 : 0.44
+  const turn = hand.far ? 0.95 : l.high > 0.4 ? 0 : 0.44
   let foot = middle ? l.h / l.unit / long / 2 - FAT - l.top : -FAT - l.top
   let n = seed * 977, count = 0
   l.lines.forEach((text, row) => {
@@ -212,7 +219,7 @@ function drawn(l: Laid, hand: Hand, line: (pen: Pen, letter: number) => void, da
   })
 }
 
-/** What has been written, as it lies on the grid of its text: two numbers a corner. Most of it is there in every picture, and the pen takes longer than all the rest. */
+/** What has been written, as it lies on the grid of its text: three numbers a corner, the third where across the nib it is, 0 to 1. Most of it is there in every picture, and the pen takes longer than all the rest. */
 interface Script { l: Laid; at: Float64Array }
 const scripts = new Map<string, Script>()
 /** So many are remembered: a clock writes something else every second. */
@@ -236,22 +243,32 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
   const lift = 0.008 + l.unit * 0.05
   const { o, x: fx, y: fy } = f, [nx, ny, nz] = f.z
-  sink.room(at.length / 2)
-  for (let i = 0; i < at.length; i += 2) {
+  // Of a marker one sees how it runs dry across the nib: that is told instead of its blue.
+  const across: [number, number, number] | null = stuff === STUFF.marker ? [colour[0], colour[1], 0.5] : null
+  sink.room(at.length / 3)
+  for (let i = 0; i < at.length; i += 3) {
     const u = at[i] * l.unit, v = at[i + 1] * l.unit * long
-    sink.corner(o[0] + fx[0] * u + fy[0] * v + nx * lift, o[1] + fx[1] * u + fy[1] * v + ny * lift, o[2] + fx[2] * u + fy[2] * v + nz * lift, nx, ny, nz, colour, stuff)
+    if (across) across[2] = at[i + 2]
+    sink.corner(o[0] + fx[0] * u + fy[0] * v + nx * lift, o[1] + fx[1] * u + fy[1] * v + ny * lift, o[2] + fx[2] * u + fy[2] * v + nz * lift, nx, ny, nz, across ?? colour, stuff)
   }
   return l
 }
 
 function penned(l: Laid, hand: Hand): Float64Array {
   const out: number[] = []
+  const put = ([x, y]: P, across = 0.5) => out.push(x, y, across)
   const tri = (a: P, b: P, c: P) => {
-    out.push(a[0], a[1], b[0], b[1], c[0], c[1])
+    put(a)
+    put(b)
+    put(c)
   }
   const band = (a: P, b: P, c: P, d: P) => {
-    tri(b, d, c)
-    tri(b, c, a)
+    put(b, 1)
+    put(d, 1)
+    put(c, 0)
+    put(b, 1)
+    put(c, 0)
+    put(a, 0)
   }
   drawn(l, hand, ({ runs: pieces, half }) => {
     const count = pieces.reduce((a, p) => a + p.length - 1, 0)
@@ -265,8 +282,17 @@ function penned(l: Laid, hand: Hand): Float64Array {
       const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
     }
-    const end = (p: P, dx: number, dy: number) =>
-      band(...edge(p, dx, dy), ...edge([p[0] + dx * half * 0.8, p[1] + dy * half * 0.8], dx, dy, hand.far ? 0.8 : 0.52))
+    const round = !hand.far && l.high > 0.4
+    const end = (p: P, dx: number, dy: number) => {
+      const [a, b] = edge(p, dx, dy)
+      if (!round) return band(a, b, ...edge([p[0] + dx * half * 0.8, p[1] + dy * half * 0.8], dx, dy,
+        hand.far ? 0.8 : 0.52))
+      const r = half * (1.05 - 0.13 * (done / count))
+      const u: P = [p[0] + (dx - dy) * r * 0.707, p[1] + (dy + dx) * r * 0.707]
+      const v: P = [p[0] + (dx + dy) * r * 0.707, p[1] + (dy - dx) * r * 0.707]
+      band(a, b, u, v)
+      tri(u, v, [p[0] + dx * r, p[1] + dy * r])
+    }
     pieces.forEach((run, k) => {
       let now = way(run[0], run[1])
       if (!k) end(run[0], -now[0], -now[1])

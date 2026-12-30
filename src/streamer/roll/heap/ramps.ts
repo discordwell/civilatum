@@ -14,10 +14,10 @@ const signs: Float32Array[][] = [[], []]
 export const ramps: Part = {
   id: 'ramps',
   way(m, c, a, b, i) {
-    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, i % 2 ? 0x2674d2 : 0x2a7cda, 0x194590, STUFF.gloss)
+    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, i % 2 ? 0x2674d2 : 0x2a7cda, 0x194590, STUFF.wood)
     for (const k of [-1, 1]) {
       const z = k * 1.756
-      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xf4344a, 0xd81b3e, STUFF.gloss)
+      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xf4344a, 0xd81b3e, STUFF.wood)
       if (dice(i + k) > 0.45) streak(m, c, a, k * (0.21 + dice(i) * 1.19), (b - a) * 0.87, 0.024, 0x6fb0e8)
     }
     if (gapAt(c, b + 0.005) || floor(c, b) - floor(c, b + 0.02) > 0.5) {

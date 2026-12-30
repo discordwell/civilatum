@@ -23,9 +23,9 @@ function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
     const flat = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
     // Out of it, whichever way round its corners go.
     const out = flat[0] * (A[0] - p.at[0]) + flat[1] * (A[1] - p.at[1]) + flat[2] * (A[2] - p.at[2]) < 0 ? -1 : 1
-    // So small it lets some of the light through: none of its sides is black.
-    const n = unit([flat[0] * out, flat[1] * out + 0.55, flat[2] * out])
-    for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.matt)
+    // So small it lets the light through, like felt: none of its sides is black.
+    const n = unit([flat[0] * out * 0.7, flat[1] * out * 0.7 + 0.9, flat[2] * out * 0.7])
+    for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
 }
 /** A leaf of grass, bent. */
@@ -36,7 +36,7 @@ function blade(m: Sink, p: Piece, size: number, tint: RGB): void {
   const k = f.y[1] < 0 ? -0.4 : 0.4
   // The light goes through it, as through the grass it was: never black, whichever way it turns.
   const n = unit([f.y[0] * k, f.y[1] * k + 0.8, f.y[2] * k])
-  for (const q of [a, b, c, a, c, d]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.matt)
+  for (const q of [a, b, c, a, c, d]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.leaves)
 }
 /** Drawn out along the way it flies: a spark, a drop. */
 function streak(m: Sink, p: Piece, size: number, tint: RGB, stuff: number, long: number): void {
@@ -68,7 +68,7 @@ function threads(m: Sink, s: State, r: Wheel, warm: number): void {
   for (let i = first; i > first - 15; i--) {
     const back = r.turn * way - i * EVERY, most = (GIVES_AT + 0.6 * dice(i * 3 + 1)) * (0.55 + 0.45 * warm)
     if (back < 0.03 || back > most || (!r.whole && Math.abs(wrap(i * EVERY)) < T.wedge)) continue
-    const u = back / most, odd = (dice(i * 3 + 2) - 0.5) * 0.76, lat = odd + (side - odd) * low * 0.85
+    const u = back / most, odd = (dice(i * 3 + 2) - 0.5) * 0.6, lat = odd + (side - odd) * low * 0.85
     const [c, n, out] = [Math.cos(back) * R, Math.sin(back) * R * way, back * R * way]
     const from = [0, 1, 2].map((k) => r.at[k]! + up[k]! * hub - y[k]! * c - ahead[k]! * n + z[k]! * lat) as unknown as V3
     const across = line + odd * (0.8 - 0.5 * low)
@@ -89,7 +89,7 @@ function threads(m: Sink, s: State, r: Wheel, warm: number): void {
 }
 
 /** Moves on all that flies and lies about because of him, and writes the solid part of it. */
-export function fx(m: Sink, s: State, w: World, style?: Style): void {
+export function fx(m: Sink, s: State, w: World, eye: V3, style?: Style): void {
   if (s.ride.kind !== 'wheel') return
   const all = stepFx(w, s, gives)
   // On the plan there are no colours yet, and at home on the first computer no crumbs.
@@ -103,7 +103,9 @@ export function fx(m: Sink, s: State, w: World, style?: Style): void {
   m.room(all.pieces.length * 24)
   for (const p of all.pieces) {
     const left = p.life - (s.tick - p.born)
-    const size = p.size * Math.min(1, left / 16)
+    // Right before the lens it would be a splinter as large as he is.
+    const size = p.size * Math.min(1, left / 16, (Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) - 1.8) / 2)
+    if (size <= 0) continue
     const k = (p.tint[0] + p.tint[1] + p.tint[2]) / 3
     const tint: RGB = grey ? [k * 0.4 + 0.5, k * 0.4 + 0.5, k * 0.4 + 0.52] : p.tint
     if (p.kind === 'blade') blade(m, p, size, tint)

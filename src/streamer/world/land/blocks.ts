@@ -1,6 +1,8 @@
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
 import type { Block, Still, V3 } from '../types'
 
+/** Metres that boxes have taken off their edges where one sees them near by. */
+export const BEVEL = 0.045
 /** Still shapes are cut into squares of this size, to be drawn only where one looks. */
 const BLOCK = 40
 /** Four classes of how far away one still sees a thing are enough: each is a list of its own to draw. Whoever asks for up to so many

@@ -3,7 +3,7 @@ import * as P from '../../../roll/props'
 import { block, Distant } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { write } from '../../signs'
-import type { Frame, RGB, Site, State, V3 } from '../../types'
+import { STUFF, type Frame, type RGB, type Site, type State, type V3 } from '../../types'
 
 // The old monitor in the north side of the mountain. It is still on, and shows what everybody has on his desk: the trash. Its
 // pointer does whatever he does down there on the pad.
@@ -46,7 +46,8 @@ const ROWS = 3.95, COLUMNS = 5
 
 function case_(s: Sink): void {
   const { x, y0, y1, z0, z1 } = CASE
-  const slab = (za: number, zb: number, x0 = -x, x1 = x): void => box(s, turned([(x0 + x1) / 2, y1 - 0.5, (za + zb) / 2], 0), [(x1 - x0) / 2, 0.5, (zb - za) / 2], grey)
+  const slab = (za: number, zb: number, x0 = -x, x1 = x): void =>
+    box(s, turned([(x0 + x1) / 2, y1 - 0.5, (za + zb) / 2], 0), [(x1 - x0) / 2, 0.5, (zb - za) / 2], grey, STUFF.gloss)
   let from = z0
   SLOTS.forEach((z, i) => {
     slab(from, z)
@@ -57,28 +58,31 @@ function case_(s: Sink): void {
   slab(from, z1)
   const mid = (y0 + y1) / 2 - 0.5, tall = (y1 - y0) / 2 - 0.5
   // Under the slots lies a grille, so that a wheel sits in them and falls no further; but not under the broken one.
-  SLOTS.forEach((z, i) => box(s, turned([i === BROKEN ? -x / 2 : 0, y1 - 1.35, z + SLOT / 2], 0), [i === BROKEN ? x / 2 : x - 1, 0.1, SLOT / 2 + 0.2], dark))
+  SLOTS.forEach((z, i) => box(s, turned([i === BROKEN ? -x / 2 : 0, y1 - 1.35, z + SLOT / 2], 0),
+    [i === BROKEN ? x / 2 : x - 1, 0.1, SLOT / 2 + 0.2], dark, STUFF.metal))
   // Its sides; in the east one a flap.
   const wall = (side: number, a: number, b: number, low: number, high: number): void =>
-    box(s, turned([side * (x - 0.6), (low + high) / 2, (a + b) / 2], 0), [0.6, (high - low) / 2, (b - a) / 2], grey)
+    box(s, turned([side * (x - 0.6), (low + high) / 2, (a + b) / 2], 0),
+      [0.6, (high - low) / 2, (b - a) / 2], grey, STUFF.gloss)
   wall(-1, z0, z1, y0, y1 - 1)
   wall(1, z0, FLAP.z0, y0, y1 - 1)
   wall(1, FLAP.z1, z1, y0, y1 - 1)
   wall(1, FLAP.z0, FLAP.z1, y0, ROOM)
   wall(1, FLAP.z0, FLAP.z1, FLAP.y, y1 - 1)
-  box(s, turned([0, mid, z1 - 0.6], 0), [x - 1.2, tall, 0.6], shade)
-  box(s, turned([0, mid, z0 + 1.1], 0), [x - 1.2, tall, 0.8], dark)
+  box(s, turned([0, mid, z1 - 0.6], 0), [x - 1.2, tall, 0.6], shade, STUFF.gloss)
+  box(s, turned([0, mid, z0 + 1.1], 0), [x - 1.2, tall, 0.8], dark, STUFF.gloss)
 }
 
 /** The rounded frame round the glass, the knobs below it, and a sticker. */
 function frame(s: Sink): void {
   const f = turned([0, 19.2, -70.1], 0)
-  const rim = (o: V3, r: V3): void => block(s, { ...f, o }, r, grey, 0.5)
+  const rim = (o: V3, r: V3): void => block(s, { ...f, o }, r, grey, 0.5, STUFF.gloss)
   rim([0, 31.2, -70.2], [17.6, 1.1, 1])
   rim([0, 7.9, -70.2], [17.6, 1.5, 1])
   for (const k of [-1, 1]) rim([15.9 * k, 19.4, -70.2], [1.7, 12.4, 1])
-  for (const [u, r] of [[-12.6, 0.42], [-11.3, 0.42]] as const) box(s, { ...GLASS, o: on(u, -12, 1.05) }, [r, r, 0.12], shade)
-  box(s, { ...GLASS, o: on(12.6, -12, 1.05) }, [0.7, 0.34, 0.12], green, 1)
+  for (const [u, r] of [[-12.6, 0.42], [-11.3, 0.42]] as const)
+    box(s, { ...GLASS, o: on(u, -12, 1.05) }, [r, r, 0.12], shade, STUFF.gloss)
+  box(s, { ...GLASS, o: on(12.6, -12, 1.05) }, [0.7, 0.34, 0.12], green, STUFF.gloss)
 }
 
 /** The desk behind the window: a plate with studs, his wallpaper. */
@@ -241,11 +245,12 @@ export function screen(site: Site): void {
   // What is written over the flap in its side.
   const wall: Frame = { o: [CASE.x + 0.62, FLAP.y + 1.15, (FLAP.z0 + FLAP.z1) / 2], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
   site.draw((s) => {
-    box(s, wall, [3.6, 0.95, 0.06], white)
+    box(s, wall, [3.6, 0.95, 0.06], white, STUFF.paper)
     write(s, { ...wall, o: add(wall.o, wall.z, 0.08) }, 'do not unplug', { high: 0.95, seed: 8 })
   }, { seen: 200 })
   // The flap itself, up and open: a square of the case on a hinge.
-  site.draw((s) => box(s, turned([CASE.x + 1.6, FLAP.y + 0.1, (FLAP.z0 + FLAP.z1) / 2], 0, 0, 0.25), [1.7, 0.09, (FLAP.z1 - FLAP.z0) / 2], shade), { seen: 200 })
+  site.draw((s) => box(s, turned([CASE.x + 1.6, FLAP.y + 0.1, (FLAP.z0 + FLAP.z1) / 2], 0, 0, 0.25),
+    [1.7, 0.09, (FLAP.z1 - FLAP.z0) / 2], shade, STUFF.metal), { seen: 200 })
   find(site, 'cuckoo', 14.2, -52.4, { y: CASE.y1, abs: true })
 }
 
@@ -257,7 +262,7 @@ export function pencil(s: Sink, f: Frame, half: number, thick = 1): void {
       const [a, b] = [(i / 6) * 2 * Math.PI, ((i + 1) / 6) * 2 * Math.PI]
       const m = (a + b) / 2
       const n = unit(add(mul(f.y, Math.sin(m)), f.z, Math.cos(m)))
-      s.quad(p(x0, a, r0), p(x0, b, r0), p(x1, b, r1), p(x1, a, r1), n, c[i % c.length]!, 0)
+      s.quad(p(x0, a, r0), p(x0, b, r0), p(x1, b, r1), p(x1, a, r1), n, c[i % c.length]!, STUFF.gloss)
     }
   }
   side(-half + 1.5, half - 2.2, 1, 1, [hex(0xffc22e), hex(0xf2a81d)])

@@ -28,7 +28,7 @@ const KINDS: Record<string, readonly Part[]> = {
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
-  bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
+  bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
   // ---- the beach
   plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
   // ---- the Heap
@@ -46,6 +46,9 @@ const KINDS: Record<string, readonly Part[]> = {
   ending: [], enough: [['tadaa', 0.8, 1.12], ['cheer', 0.7, 1.05, 0.2]], won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
+  // ---- a ride one can send (places/runner/rival): socks onto a line, cardboard on a stick
+  'runner-down': [['plank', 0.5, 1.9], ['plank', 0.5, 2.1, 0.08], ['plank', 0.4, 2.4, 0.17], ['plank', 0.55, 1.8, 0.25], ['bell', 0.5, 1.4, 0.3]], cardboard: [['box', 0.5, 1.5], ['flap', 0.5, 1.2, 0.02]], clack: [['plank', 1.4, 1.15], ['box', 1, 1.2, 0.01], ['plank', 0.5, 1.5, 0.11]],
+  'runner-won': [['tadaa', 0.9, 1.1], ['cheer', 0.7, 1, 0.15]], 'runner-lost': [['uhoh', 0.8, 0.95]],
   // ---- the window over the mountain (isle/story)
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the race, and the family

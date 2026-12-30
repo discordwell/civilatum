@@ -5,8 +5,10 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
+import { cursorOf } from '../cursor'
+import { beside } from '../../places/heap/way/route'
 import { liftsOf, type LiftMe } from '../lift'
-import { HOURS } from './hour'
+import { climbs, HOURS, morning } from './hour'
 import { inUse, sentence } from './words'
 import { storyOf } from './story'
 
@@ -20,12 +22,13 @@ function run(game: Game<Rules>, s: State, ticks: number, keys: Input = {}): void
     game.step(r, s, w, keys)
   }
 }
-/** On the ring road below the plate, his face to the mountain. */
+/** On the ring road, his face to the mountain. */
 function onTheRing(game: Game<Rules>): State {
-  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-6, 6, 168], yaw: Math.PI / 2 } })
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-60, 6, 158], yaw: 1.2 } })
   s.game = game.begin(s, w, 0)
   run(game, s, 240)
-  s.tick += 3000
+  // He has been about for a while.
+  Object.assign(storyOf(s)!, { rode: 60 * 60 })
   return s
 }
 /** Until the window is open, or for 25 seconds. */
@@ -39,7 +42,7 @@ test('everybody one can bring home has a name in the window', () => {
   const home = liftsOf(w).filter((l) => l.lift.to !== 'nowhere')
   for (const { id } of home) (s.cast[id] as LiftMe).does = 'there'
   expect(Object.values(inUse(w, s)).reduce((a, b) => a + b, 0)).toBe(home.length)
-  expect(sentence(inUse(w, s), [], true)).toMatch(/^"mouse", .* and .* are still in use\.$/)
+  expect(sentence(inUse(w, s), [], [], true)).toMatch(/^"mouse", .* and .* are still in use\.$/)
 })
 
 test('it comes on the ring road, goes on after a reload in the middle of it, and never comes in the beta', () => {
@@ -71,6 +74,15 @@ test('the next playtest goes on at the same hour, and the window does not come f
   next.game = bigCheese.begin(next, w, 0, kept)
   expect((next.game as Rules).day).toMatchObject({ now: 0.45, been: ['coast', 'rally'] })
   expect(storyOf(next)).toMatchObject({ n: 1, how: 'first', show: null })
+
+  // Whoever has got away from the arrow has his night there too: the new arrow knows of no chase, and the hour had gone back to the afternoon.
+  Object.assign(s.cast.cursor as object, { won: 1 })
+  r.day.now = HOURS.night
+  run(bigCheese, s, 2)
+  const night = create(w, { seed: 4, ride: 'wheel' })
+  night.game = bigCheese.begin(night, w, 0, JSON.parse(JSON.stringify(bigCheese.keep!(r, s))))
+  run(bigCheese, night, 600)
+  expect((night.game as Rules).day!.now).toBe(HOURS.night)
 })
 
 // The hour, the lamp and the switch on the cloud all have a hand in State.night, each from a folder of its own, and each worked alone: together the hour had put the
@@ -97,4 +109,48 @@ test('the cord of the lamp makes it night by day, and the switch on the cloud ma
   run(bigCheese, s, 30)
   expect(s.night).toBe(0)
   expect(bigCheese.look!(s.game as Rules, s, w)!.hour!.night).toBe(0)
+})
+
+// Both arrows ask whether he is free, each from a folder of its own, and each was right: in the tick in which the window opened the other one began to click, and for five seconds two of them stood
+// side by side (2026-12-30). Whoever has two hats and rides straight out has both of them due at the same time.
+test('there is one arrow: while it is at its window it does nothing down here, from the very tick in which that opens', () => {
+  const s = onTheRing(bigCheese), ride: Input = { drive: 1 }
+  s.found = ['boxHat', 'party']
+  // In his first minute the other one never comes; and it comes only to him who rolls.
+  storyOf(s)!.on = false
+  s.tick += 1200
+  run(bigCheese, s, 60, ride)
+  storyOf(s)!.on = true
+  const opens = (one: State): number => {
+    for (let i = 0; i < 1500 && !storyOf(one)?.show; i++) run(bigCheese, one, 1, ride)
+    return storyOf(one)!.show!.since - 1
+  }
+  const copy = (): State => JSON.parse(JSON.stringify(s)) as State
+  // The other one looks only every twelve ticks whether this is the moment.
+  if (opens(copy()) % 12) s.tick += 6
+  const at = opens(copy())
+  expect(at % 12).toBe(0)
+  cursorOf(s)!.next = at
+  for (let i = 0; i < 300; i++) {
+    run(bigCheese, s, 1, ride)
+    expect(!!storyOf(s)!.show && !!(cursorOf(s)!.here || cursorOf(s)!.play), `two arrows at ${s.tick}, the window opened at ${at}`).toBe(false)
+  }
+  expect(storyOf(s)!.show).toBeTruthy()
+})
+
+// From two thirds of the way up the mountain it had stayed evening for the rest of the game, for the hour never went back (a check, 2026-12-30). And between two of its hours it
+// stood in the flattest light there is.
+test('whoever comes down the mountain again has the light back that he set out in, and the day never stands still between two hours', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: beside(222, 0, 0.4), yaw: 0 } })
+  s.game = bigCheese.begin(s, w, 0)
+  const day = (s.game as Rules).day!
+  Object.assign(day, { now: HOURS.afternoon, been: ['coast', 'rally'] })
+  run(bigCheese, s, 60 * 45)
+  expect(day.now).toBe(HOURS.night)
+  const down = onTheRing(bigCheese)
+  Object.assign((down.game as Rules).day!, day)
+  run(bigCheese, down, 60 * 60)
+  expect((down.game as Rules).day!.now).toBe(HOURS.afternoon)
+
+  for (let up = 0; up <= 1; up += 0.01) expect(Object.values(HOURS)).toContain(climbs(morning(), HOURS.afternoon, up))
 })

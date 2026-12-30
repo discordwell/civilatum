@@ -13,8 +13,8 @@ export const SEEN = 95
 
 /** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. */
 export interface Much { plain: number; seen: number }
-/** As it lies in the shadow round him; and for a shadow far away, for the light from above, and for what the grass asks. */
-export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, seen: 0.6 }, OVER: Much = { plain: 0.3, seen: 0.6 }
+/** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
+export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, seen: 0.6 }, OVER: Much = { plain: 0.3, seen: 0.6 }, PLAINER: Much = { plain: 0.2, seen: 0.6 }
 
 export interface Counted { triangles: number; calls: number }
 

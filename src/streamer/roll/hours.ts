@@ -4,7 +4,7 @@ import { courseOf, floor } from './course'
 import { clamp, ease, mix } from './math'
 import { point } from './model'
 import { T } from './tuning'
-import type { Course, State } from './types'
+import type { Course, Fall, State } from './types'
 
 // The climb is one day. Each of the deleted games on the way has its own hour of it: from the first light at the bottom of the basket to the evening over
 // its rim. The sun goes round with him, so that it always comes through the wires from where he is going.
@@ -58,15 +58,22 @@ function levelAt(c: Course, up: number): number {
   }
   return (a + b) / 2
 }
-/** What of the day it is where he is, in metres of the way, and how far round the Heap he is. Down he falls through the hours, back to the morning, and up again. */
+/** Seconds before and after over which a change of the light is spread in a fall. */
+const SOFT = 0.3
+/** What of the day it is `t` seconds into a fall. Down he falls through the hours to where he is caught, and from there they go on to where he sits up: whatever throws him about
+ * in between is no later and no earlier. A short fall is still the same hour. */
+function hourOf(c: Course, f: Fall, t: number): number {
+  if (f.kind === 'up') return mix(f.from, f.to, ease(t / f.seat))
+  const down = Math.min(f.from, levelAt(c, along(f.mouse, Math.min(t, f.hit)).up))
+  return mix(mix(f.from, down, ease((f.deep - 2) / 3) * ease(t / 0.4)), f.to, ease((t - f.hit) / (f.seat - f.hit)))
+}
+/** Where he is in the day, in metres of the way, and how far round the Heap. */
 function now(s: State): { x: number; turn: number } {
   const c = courseOf(s), f = s.fall
   if (!f) return { x: s.x, turn: c.shape.bearing(s.x) }
-  const p = along(f.mouse, f.time)
-  const end = ease((f.time - f.seat + 0.5) / 0.5)
-  // First he flies up a little: that is no later.
-  const level = levelAt(c, p.up)
-  return { x: mix(mix(f.from, f.kind === 'up' ? level : Math.min(f.from, level), ease(f.time / 0.4)), f.to, end), turn: mix(c.shape.bearing(f.from), p.turn, ease(f.time / 0.3)) }
+  const wide = Math.max(0, Math.min(SOFT, f.time, f.last - f.time))
+  const x = [-1, -0.5, 0, 0.5, 1].reduce((sum, k) => sum + hourOf(c, f, f.time + k * wide), 0) / 5
+  return { x, turn: mix(c.shape.bearing(f.from), along(f.mouse, f.time).turn, ease(f.time / 0.3)) }
 }
 
 /** How bright the lightning is now: with the blow of a gust (heap/storm.ts). */

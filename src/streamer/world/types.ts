@@ -27,7 +27,7 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
-/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones; from 50 on it keeps its colour where
+/** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
@@ -36,15 +36,21 @@ export const STUFF = {
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
   /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
-  wire: 43,
+  wire: 5,
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
+  /** What a screen shows, wherever it stands: it has its own light, day and night, hardly pales with distance and throws no shadow. `pane`: the same as glass one sees through a
+   * little. By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
   /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
   window: 42,
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
    * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
   nothing: 37, cutting: 38, arrow: 39,
+  /** Packing tape, a manila folder, crumpled paper, the rim of a sheet of card. */
+  tape: 43, folder: 44, crumple: 45, edge: 46,
+  /** The broad face of a torn sheet, even when cut into narrow triangles; and the stroke of a marker pen, which keeps in the blue of its paint how far across the stroke one is. */
+  liner: 47, marker: 48, rubber: 49,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */
@@ -80,6 +86,8 @@ export interface Weather {
   haze: readonly [from: number, to: number]
   clouds: number
   rain: number
+  /** How wet the ground and what lies open are, 0 to 1, where it does not rain any more. By places/exit. */
+  wet?: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
   /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
@@ -97,6 +105,25 @@ export interface Hour {
   night: number
   /** What the film makes of it, over what the style says: how strong the sun is, how much light the film gets, how golden the foot of the sky is, how much dust hangs in the air. */
   mood?: { sun?: number; film?: number; gold?: number; dust?: number }
+}
+
+/**
+ * Flat water that lies about after rain, all of it at one height, and shows what is over it. By places/exit, read by draw/pools.ts; one place of a map may have it. It is a
+ * picture and no floor: what rolls through it is on the road.
+ */
+export interface Pools {
+  /** The rectangle it lies in: its middle, which way it runs, and half of it along that and across. */
+  at: V3
+  yaw: number
+  long: number
+  wide: number
+  /** How much there is at a point: from 0.5 on it is a pool, below that the ground is only wet, 0 is dry. */
+  deep(x: number, z: number): number
+  /** Rings that run over it now: where they began, how many seconds ago, and how strong, 0 to 1. The last ten. */
+  rings?(s: State): readonly (readonly [x: number, z: number, age: number, power: number])[]
+  /** What is seen in it and nowhere else: what stands there, made once, and what moves. It hides whatever is behind it, so eyes that are open go before those that are shut. */
+  still?(sink: Sink): void
+  live?(sink: Sink, s: State, shot: Shot, w: World): void
 }
 
 export interface Place {
@@ -125,6 +152,8 @@ export interface Place {
   timeless?: boolean
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
+  /** Puddles that mirror the world, and what of it is only in them. */
+  pools?: Pools
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
@@ -140,7 +169,7 @@ export interface Place {
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
   /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
-  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'none'
+  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'none'
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
@@ -153,6 +182,8 @@ export interface Sounds {
   lost?: number
   /** What his mouth does, in the game in which it does everything (games/carGame/mouth.ts): the word one hears is the word one sees. */
   mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
+  /** `band: 'line'`: so many of its bars and voices, and when the newest came, the plug was pulled, the last chord was played (ticks, 0 for not). isle/lines */
+  line?: { voice: 'exit' | 'trail'; got: number; of: number; came: number; off: number; won: number; seed: number }
   /** Others who drive: the two nearest are heard. */
   motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }
@@ -569,6 +600,8 @@ export interface Wheel {
   ring?: number
   /** What his body does on top of it, for whoever draws him; left out in a run from before 2026-12-30. ride/body.ts */
   body?: Poise
+  /** It wants to be kicked round (games/bigCheese/whirl.ts): turned so far about its own height, only for the eye. */
+  itch?: number
   /** A blink: for so many more ticks time passes this much slower for him and his cheese, and for nobody else. ride/body.ts */
   blink?: { left: number; rate: number } | null
   /** How deep in trouble he has been this time, 0 to 1 as `danger`; and below 0, once he is on his way back up from there. */
@@ -615,6 +648,8 @@ export interface Poise {
   look: number
   looks: number
   next: number
+  /** Ticks he has stood there with nobody at the keys. */
+  still?: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
@@ -995,7 +1030,11 @@ export interface Look {
   well?: { wide: number; dark: number; light: number; much: number }
   /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
   gone?: string
+  /** Something hangs over all of the picture but him, seen from that eye. By isle/story, read by draw/. */
+  over?: (eye: Eye, shape: number) => Hung | null
 }
+/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
+export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }
