@@ -84,6 +84,11 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **A window of your own:** `window(sink, frame, { title, text, buttons, wide, high })`, `isle/story/window.ts`: the frame's middle is its middle, z to whoever reads. `pressed: 'OK'` pushes a button in, `partsOf(look)` says where they are, `bodiesOf(frame, look)` makes it solid.
   `STUFF.screen` is painted as it is, day and night, and hardly pales; `STUFF.pane` is the same as glass; `STUFF.window` is a window of a house that is lit at night.
 - **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. At night `s.night` is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
+## Whose hands
+
+- **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
+- **Keys come in degrees** there: `drive` and `lean` are anything from -1 to 1. Ask for their sign, or use them as they are; never compare them with 1.
+- **Who is not in the picture is not drawn** (`land/stage.ts`): an actor out of sight gets his `draw` again only every tenth picture, unless there is a mirror. Nothing may depend on being drawn.
 
 ## How it sounds (`noise/`)
 

@@ -9,7 +9,7 @@ import { shaftsOf } from '../cast/wagon'
 import { CARS } from '../ride/cars'
 import { oxAt } from '../ride/ox'
 import { castPose } from '../ride/stance'
-import { bearing, part, relative, scale, size, tumbling, zero } from './frame'
+import { bearing, part, relative, rimOf, scale, size, tumbling, zero } from './frame'
 import { cues } from './cue'
 
 const books = part(m => {
@@ -36,7 +36,7 @@ const furniture = part(m => {
   const seat = turned(zero, 0)
   stamp(m, books, seat)
   block(m, at(seat, [-0.49, 0.43, 0], 0, 0, 0.17), [0.107, 0.49, 0.59], red, 0.094)
-  line(m, seat, [0.79, 1.12, 0], [1.24, 0.24, 0], 0.081, ink)
+  line(m, seat, [0.79, 1.01, 0], [1.24, 0.24, 0], 0.081, ink)
   box(m, at(seat, [0.49, 0.39, 0.18], 0, 0, -0.32), [0.16, 0.067, 0.12], ink)
 })
 const vehicles = { wagon: coveredWagon, card: cardCar, racer, stunt: stuntCar, family: familyCar }
@@ -90,8 +90,7 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   }
   // The books are 0.68 high, and cast/ says where their top is.
   const perch = at(seat, [0, -0.68, 0])
-  const wheel = at(perch, [0.74, 1.17, 0], 0, 0, -tau / 4 - 0.51)
-  const steering = at(wheel, zero, r.steer * 1.3)
+  const steering = scale(within(at(perch, [0.74, 1.06, 0]), rimOf(r.steer)), 0.85)
   if (bare) {
     if (bare.rim) stamp(m, rim, steering)
   } else if (wagon) stamp(m, books, perch)
@@ -120,7 +119,7 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
     if (wagon) {
       if (s.fall) continue
       p.hands[i] = [0.78, 0.01 + d * 0.13 * Math.sin(t * 9), d * 0.54]
-    } else p.hands[i] = relative(body, atIn(steering, [-0.295, -0.044, 0.508 * d]))
+    } else p.hands[i] = relative(body, atIn(steering, [0, -0.058, 0.709 * d]))
   }
   const { swing, nod } = pole(r), shafts = shaftsOf(f, swing, nod)
   const reins = (body: Frame) => {
