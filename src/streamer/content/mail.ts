@@ -1823,7 +1823,8 @@ export const MAIL_BY_ID: Readonly<Record<string, MailDef>> = Object.fromEntries(
 export const INBOX_TEXT = {
   windowTitle: 'Inbox',
   address: '{chtag}@gmail.com',
-  empty: 'Inbox zero. Chat would be proud if chat read email.',
+  /** One after the other as letters go; the first had stood there four times in two evenings (a newcomer, 2026-12-29). */
+  empty: ['Inbox zero. Chat would be proud if chat read email.', 'Nothing. Not even the prince.', 'Empty. The spam has given up on you.', 'No mail. You can stop looking busy.', 'All read. The bank sends a thumbs up.'],
   quoteBy: 'You wrote:',
   invite: {
     title: 'Free tokens',

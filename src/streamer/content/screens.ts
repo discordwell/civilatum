@@ -294,7 +294,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'Claude kept working through it. Nobody was watching.',
   diedIdle: 'Nobody was watching. Claude was not working either.', // a dead day with no job run
   guests: '{guest} dropped by. Chat watched code on purpose.',
-  scammed: 'You paid {amount} to a stranger. The tell was right there.',
+  scammed: 'You paid {amount} to a stranger. He calls you his best friend now.',
   tierUp: 'You made {build}. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   happening: 'Something happened. Chat was there.', // each has its own, HAPPENING_NIGHTS
