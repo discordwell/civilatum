@@ -28,10 +28,10 @@ const DRAWER: Heap = [['elasticBand', 0, 0], ['memoryStick', 1.7, 0.8], ['crayon
 const KEYBOARD: Heap = [['keyZ', 0, 0], ['keyEsc', -1.6, -1], ['keyW', 1.3, 0.8]]
 const CAN: Heap = [['can', 0, 0], ['ringPull', 1.4, 0.4], ['noteClaude', -1.9, 1.1]]
 
-/** Turned and shifted a little, so that no two of a kind look alike; and nothing lies on the road that is only there to be ridden, or in its walls. */
+/** Turned and shifted a little, so that no two of a kind look alike; and nothing lies on the road that is only there to be ridden, or under its tyres. */
 const laid = (site: Site, x: number, z: number, all: Heap): void => {
   const a = (x * 0.7 + z * 1.3) % 6.283, [c, n] = [Math.cos(a), Math.sin(a)]
-  heap(site, x, z, all.map(([name, u, v, yaw]): Lying => [name, u * c - v * n, u * n + v * c, yaw]).filter(([, u, v]) => !mown(x + u, z + v, 1.6)))
+  heap(site, x, z, all.map(([name, u, v, yaw]): Lying => [name, u * c - v * n, u * n + v * c, yaw]).filter(([, u, v]) => !mown(x + u, z + v, 8)))
 }
 /** The two meadows between the plate and the mountain, the shore behind the plate, and the fields on either side of it. */
 const MEADOWS: readonly (readonly [x: number, z: number, what: Heap])[] = [
