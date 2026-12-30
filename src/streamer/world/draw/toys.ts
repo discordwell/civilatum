@@ -330,12 +330,12 @@ ${ODD_RISES}  if(K==Rubber){
   if(his<.5&&!kept_) ahead=-99.;
 #endif
   if(left<0.){ if(his<.5&&dropped(P-n*.02,left)>0.) discard; ahead=-99.; }
-  if(ahead<0.&&(his<.5||left<0.)){ c=lin(plan(P,n,dot(dis(c),GREY3)-.5)); shine=0.; mirror_=0.; napped=.1; soft=0.; }
+  if(ahead<0.&&(his<.5||left<0.)){ c=lin(plan(P,n,dot(dis(c),GREY3)-.5)); shine=0.; mirror_=0.; napped=.1; soft=0.; own=vec3(0.); }
 #if AS_GREY
   if(his>.5){ c=vec3(bright(c))*.6+.25; }
 #endif
 #if AS_CARD
-  c=lin(cardboard(dis(c),flatten(Q,n),0.)); shine=0.; mirror_=0.;
+  c=lin(cardboard(dis(c),flatten(Q,n),0.)); shine=0.; mirror_=0.; own=vec3(0.);
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
   // The sun gets into wool before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.

@@ -25,10 +25,10 @@ const pressed = (p: V3): number => {
   const door = (a: number, b: number) => Math.max(a - p[0], p[0] - b, 0.6 - p[1], p[1] - 1.72), arch = (x: number) => Math.hypot(p[0] - x, p[1] - 0.67) - 0.98
   return [door(-0.52, 1), door(-1.02, -0.52), arch(1.83), arch(-1.83)].reduce((a, b) => (Math.abs(a) < Math.abs(b) ? a : b)) * (Math.abs(p[2]) > 1.3 ? 1 : 1 + 60 * (1.3 - Math.abs(p[2])))
 }
-const chrome = (o: V3, half: V3): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'white', bone: 'body', worn: (p) => 0.66 * edges(p, o, half, 0.12), lumps: [{ at: o, r: half, box: 0.1 }], cell: 0.7 })
+const chrome = (o: V3, half: V3): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'white', bone: 'body', worn: (p) => 0.66 * edges(p, o, half, 0.12), lumps: [{ at: o, r: half, box: 0.1 }], cell: 0.8 })
 const loop = (k: number) => (t: number): V3 => { const a = t * Math.PI * 2; return [KEY[0] - 0.62 + 0.26 * Math.cos(a), KEY[1] + 0.03 * Math.sin(a), k * 0.27 + 0.27 * Math.sin(a) * (1 - 0.25 * Math.cos(a))] }
 const CAR = figure({
-  id: 'tincar', cell: 0.115, reach: 4,
+  id: 'tincar', cell: 0.14, reach: 4,
   bones: { body: [0, 0, 0], roof: [-0.34, ROOF, 0], lampR: LAMP, lampL: [LAMP[0], LAMP[1], -LAMP[2]], mouth: MOUTH, bulb: HORN, horn: HORN, key: KEY },
   paints: { red: 0xe0202f, glass: 0x244769, shine: 0x7fb2cf, white: 0xfff5d7, gold: 0xffbd17, ink: 0x302035, steel: 0xb9c2cc, orange: 0xff6018, brass: 0xd9a23a },
   skins: [
@@ -44,7 +44,7 @@ const CAR = figure({
     ...[-0.9, -0.3, 0.3, 0.9].map((x): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'red', bone: 'body', pair: true, near: 2, worn: 0.7, cell: 0.5, lumps: [{ at: [x, 0.47, 1.47], r: [0.09, 0.075, 0.02], box: 0.015, turn: [0, 0.35] }] })),
     // The cabin sinks into its knees when somebody lands on the roof.
     {
-      stuff: 'tin', paint: ['red', 'glass', 'shine'], bone: 'body', soft: 0.03, cell: 0.6, patch: pane, band: mirror, hold: (p) => ['body', 'roof', clamp((p[1] - 1.55) / 1.1)],
+      stuff: 'tin', paint: ['red', 'glass', 'shine'], bone: 'body', soft: 0.03, cell: 0.62, patch: pane, band: mirror, hold: (p) => ['body', 'roof', clamp((p[1] - 1.55) / 1.1)],
       // Its two ends lean, the one before more than the one behind.
       lumps: [{ at: [-0.22, 2.15, 0], r: [1.74, 0.62, 1.35], box: 0.09 }, { at: [2.143, 2.619, 0], r: [1, 3, 3], box: 0.01, turn: [0, 0, 0.443], cut: true, soft: 0.07 }, { at: [-2.8, 2.413, 0], r: [1, 3, 3], box: 0.01, turn: [0, 0, -0.225], cut: true, soft: 0.07 }],
     },

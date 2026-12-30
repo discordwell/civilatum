@@ -11,9 +11,9 @@ import { at } from '../paint'
 /** Loose wool: no two hands' breadths of it are equally thick. */
 export const fluff = (k: number, by: number) => ([x, y, z]: V3): number =>
   by * (Math.sin(x * 3.1 * k + 1.3 * Math.sin(z * 2.3 * k)) * Math.sin(y * 3.4 * k + 0.7) * Math.sin(z * 2.9 * k + 1.1 * Math.sin(y * 2.1 * k)) + 0.45 * Math.sin(x * 7.3 * k + 2) * Math.sin(y * 6.7 * k + z * 3.1 * k) * Math.sin(z * 7.9 * k))
-/** The same wool twice more, each time further out and with fewer hairs: loose ends stand off it. Only in the finest net, for that one throws no shadow. */
-export const loose = <B extends string, P extends string>(s: Skin<B, P>, out = 0.09): Skin<B, P>[] => [s, ...[0.5, 1].map((k): Skin<B, P> => (
-  { ...s, aside: true, near: 2, cell: (s.cell ?? 1) * 1.7, band: () => k, rough: (p) => (s.rough?.(p) ?? 0) - out * k }))]
+/** The same wool three times more, each time further out and thinner: loose ends stand off it. Only in the finest net, for that one throws no shadow. */
+export const loose = <B extends string, P extends string>(s: Skin<B, P>, out = 0.09): Skin<B, P>[] => [s, ...[0.22, 0.55, 1].map((k): Skin<B, P> => (
+  { ...s, aside: true, near: 2, cell: (s.cell ?? 1) * 1.9, band: () => k, rough: (p) => (s.rough?.(p) ?? 0) - out * k }))]
 /** How near the bulb is there: `far` metres away one hardly sees it. */
 export const bulb = (o: V3, far: number) => (p: V3): number => Math.exp(-(((p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 + (p[2] - o[2]) ** 2) / far ** 2))
 
@@ -40,7 +40,7 @@ const LUMPS: readonly (readonly [x: number, y: number, z: number, r: number, c: 
 ]
 const skins: readonly Skin<Bone, Paint>[] = [
   ...loose<Bone, Paint>({
-    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.07, rough: fluff(1, 0.06),
+    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.035, rough: fluff(1, 0.045),
     ...shaded<Bone>([
       { lump: { at: [0, 0.1, 0], r: [1.16, 0.84, 0.98] }, shade: 0 },
       // Below it is flat and dark, for that is where the rain is.
@@ -55,7 +55,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
   ...loose<Bone, Paint>({ ...wool, paint: 'dark', bone: 'hindR', pair: true, aside: true, rough: fluff(1.7, 0.02), lumps: [{ at: [-0.66, -0.64, 0.5], r: [0.32, 0.26, 0.27] }] }, 0.05),
   // Two buttons of glass, a nose, and a mouth that is open more often than not.
   { stuff: 'eye', paint: 'wool', bone: 'head', pair: true, bead: { at: on(0.83, 0.28, 0.37), r: [0.27, 0.33, 0.17], out: [Math.cos(0.24), 0.03, Math.sin(0.24)] } },
-  { stuff: 'felt', paint: 'ink', bone: 'browR', pair: true, line: { path: (t) => on(0.98 - 0.05 * t, 0.7 - 0.05 * t * t + 0.03 * Math.sin(t * 3.1), 0.16 + 0.4 * t), r: (t) => 0.062 - 0.026 * t, steps: 9 } },
+  { stuff: 'felt', paint: 'ink', bone: 'browR', pair: true, line: { path: (t) => on(0.97 - 0.06 * t, 0.62 - 0.07 * t * t + 0.03 * Math.sin(t * 3.1), 0.17 + 0.38 * t), r: (t) => 0.062 - 0.026 * t, steps: 9 } },
   { stuff: 'felt', paint: 'blush', bone: 'head', pair: true, near: 1, sheet: { at: on(0.8, -0.1, 0.6), out: [0.8, -0.06, 0.58], outline: Array.from({ length: 14 }, (_, i) => [0.17 * Math.cos((i / 14) * 6.283), 0.105 * Math.sin((i / 14) * 6.283)] as const), thick: 0.03, bulge: 0.03 } },
   { stuff: 'hard', paint: 'ink', bone: 'head', cell: 0.55, soft: 0.05, lumps: [{ at: on(1, 0.08, 0), r: [0.12, 0.085, 0.135] }] },
   { stuff: 'dark', paint: 'ink', bone: 'mouth', aside: true, bead: { at: MOUTH, r: [0.3, 0.2, 0.09], out: [1, 0, 0] } },
@@ -69,9 +69,9 @@ const skins: readonly Skin<Bone, Paint>[] = [
   }),
 ]
 const mirrored = ([x, y, z]: V3): V3 => [x, y, -z]
-const EAR: V3 = [0.24, 0.8, 0.6], BROW = on(0.95, 0.68, 0.36), FORE: V3 = [0.62, -0.5, 0.5], HIND: V3 = [-0.66, -0.5, 0.5]
+const EAR: V3 = [0.24, 0.8, 0.6], BROW = on(0.93, 0.6, 0.36), FORE: V3 = [0.62, -0.5, 0.5], HIND: V3 = [-0.66, -0.5, 0.5]
 export const PUP = figure({
-  id: 'pup', cell: 0.09, reach: 2.5, skins,
+  id: 'pup', cell: 0.1, reach: 2.5, skins,
   bones: { body: [0, 0, 0], head: HEAD, earR: EAR, earL: mirrored(EAR), foreR: FORE, foreL: mirrored(FORE), hindR: HIND, hindL: mirrored(HIND), browR: BROW, browL: mirrored(BROW), mouth: MOUTH, tongue: [0, 0, 0], tail: TAIL },
   paints: { wool: 0x746cba, light: 0x9e97de, dark: 0x4e4890, ink: 0x302035, blush: 0xe58ac0, tongue: 0xff6882, bolt: 0xffbd17 },
 })
@@ -102,7 +102,7 @@ export function pup(s: Sink, f: Frame, { t, target, glad, flash = 0, sleeps = 0,
   const head = at(g, HEAD, yaw, 0, pitch), of = (o: V3, x = 0, y = 0, z = 0): V3 => [o[0] - HEAD[0] + x, o[1] - HEAD[1] + y, o[2] + z]
   const breath = 1 + 0.018 * Math.sin(t * 2.1), step = Math.sin(t * 13) * glad, wag = Math.sin(t * (4 + 15 * glad)) * (0.2 + 0.75 * glad)
   const open = Math.max(glad * (0.75 + 0.25 * Math.sin(t * 13)) * (1 - sleeps) * (1 - ah), 0.9 * ah, 2.1 * choo)
-  const mouth = at(head, of(MOUTH, -0.02 * open, -0.02 * open)), brow = (k: number) => at(head, of(BROW, 0.02 * glad, 0.09 * glad, k < 0 ? -2 * BROW[2] : 0), 0, k * 0.16 * glad)
+  const mouth = at(head, of(MOUTH, -0.02 * open, -0.02 * open)), brow = (k: number) => at(head, of(BROW, 0.01 * glad, 0.045 * glad, k < 0 ? -2 * BROW[2] : 0), 0, k * 0.16 * glad)
   const ear = (k: number) => at(g, [EAR[0], EAR[1] + 0.2 * glad, EAR[2] * k], 0, 0.5 * k + 0.1 * Math.sin(t * 13 + k) * glad)
   const paw = (o: V3, k: number, by: number) => at(g, [o[0], o[1] + by, o[2] * k])
   show(s, PUP, {

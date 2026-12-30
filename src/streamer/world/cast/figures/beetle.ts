@@ -14,7 +14,7 @@ type Bone = 'body' | 'head' | 'wingR' | 'wingL' | 'feelerR' | 'feelerL' | 'lip' 
 type Paint = 'shell' | 'wing' | 'belly' | 'leg' | 'lip' | 'white' | 'brass' | 'fan'
 /** One wing case: half an egg, hollow below, so that one sees how thick the clay is when he lifts it. */
 const wing = (e: 'R' | 'L', k: 1 | -1): Skin<Bone, Paint> => ({
-  stuff: 'glaze', paint: 'wing', bone: `wing${e}`, table: `wing${e}`, soft: 0.03, cell: 0.85, seam: () => 0.78, up: [1, 0, 0], round: [-0.35, 0.95, 0],
+  stuff: 'glaze', paint: 'wing', bone: `wing${e}`, table: `wing${e}`, soft: 0.03, seam: () => 0.78, up: [1, 0, 0], round: [-0.35, 0.95, 0],
   worn: (p) => 1.05 * clamp((1.02 - p[1]) / 0.1) + 0.55 * clamp((0.03 - p[2] * k) / 0.03),
   lumps: [
     { at: [-0.35, 1.04, 0.09 * k], r: [1.22, 0.86, 0.82], turn: [0.05 * k] },
@@ -23,18 +23,21 @@ const wing = (e: 'R' | 'L', k: 1 | -1): Skin<Bone, Paint> => ({
     { at: [-0.35, 1, -1.985 * k], r: [3, 3, 2], box: 0.02, cut: true, soft: 0.05 },
   ],
 })
+/** Turned in the hand out of a roll of clay: so thick after a part of its way. */
+const roll = (rows: readonly (readonly [number, number])[]) => (t: number): number => { let i = 1; while (i < rows.length - 1 && rows[i]![0] < t) i++; const [[a, r], [b, q]] = [rows[i - 1]!, rows[i]!]; return r + (q - r) * clamp((t - a) / (b - a)) }
 const leg = (n: 'A' | 'B' | 'C'): Skin<Bone, Paint>[] => [
-  { stuff: 'glaze', paint: 'leg', bone: `thigh${n}R`, pair: true, table: 'leg', soft: 0.06, cell: 0.75, worn: (p) => 0.9 * clamp((p[0] - 0.93) / 0.06), lumps: [{ at: [0, 0, 0], to: [0.96, 0, 0], r: 0.115, thin: 0.085 }, { at: [0.3, 0.01, 0], r: [0.32, 0.135, 0.13] }] },
+  { stuff: 'glaze', paint: 'leg', bone: `thigh${n}R`, pair: true, table: 'leg', worn: (p) => 0.9 * clamp((p[0] - 0.93) / 0.06), line: { path: (t) => [-0.03 + 1.03 * t, 0, 0], r: roll([[0, 0.02], [0.05, 0.1], [0.3, 0.142], [0.7, 0.1], [0.95, 0.088], [1, 0.02]]), steps: 12, sides: 12 } },
   { stuff: 'wire', paint: 'brass', bone: `shin${n}R`, pair: true, table: 'leg', near: 1, line: { path: (t) => { const a = t * Math.PI * 2; return [0.03 * Math.cos(a), 0.12 * Math.sin(a), 0.03 * Math.sin(a * 2)] }, r: 0.022, steps: 14, closed: true, sides: 5 } },
-  { stuff: 'glaze', paint: 'leg', bone: `shin${n}R`, pair: true, table: 'leg', soft: 0.05, cell: 0.75, worn: (p) => 1.1 * clamp((p[0] - 0.86) / 0.05), lumps: [{ at: [0.04, 0, 0], to: [0.95, 0, 0], r: 0.09, thin: 0.062 }, { at: [0.97, 0, 0], r: [0.1, 0.115, 0.13] }] },
+  // His feet stood on the floor of the kiln.
+  { stuff: 'glaze', paint: 'leg', bone: `shin${n}R`, pair: true, table: 'leg', worn: (p) => 1.1 * clamp((p[0] - 0.86) / 0.05), line: { path: (t) => [-0.02 + 1.09 * t, 0, 0], r: roll([[0, 0.02], [0.05, 0.085], [0.5, 0.074], [0.82, 0.062], [0.9, 0.118], [0.96, 0.112], [1, 0.02]]), steps: 16, sides: 12 } },
 ]
 const BEETLE = figure({
-  id: 'beetle', cell: 0.075, reach: 2.2,
+  id: 'beetle', cell: 0.085, reach: 2.2,
   bones: {
     body: [0, 0, 0], head: HEAD, wingR: HINGE, wingL: [HINGE[0], HINGE[1], -HINGE[2]], feelerR: h(0.5, 0.05, 0.42), feelerL: h(0.5, 0.05, -0.42), lip: h(0.5, -0.2, 0),
     ...(Object.fromEntries(joints.flatMap((j) => [[`${j}R`, [0, 0, 0]], [`${j}L`, [0, 0, 0]]])) as unknown as Record<Leg, V3>),
   },
-  paints: { shell: 0x243a8c, wing: 0x263f9a, belly: 0x9a5a3c, leg: 0x2e2650, lip: 0x7389d6, white: 0xfff5d7, brass: 0xd9a23a, fan: 0xe58437 },
+  paints: { shell: 0x1c2b69, wing: 0x1f3076, belly: 0x9a5a3c, leg: 0x2e2650, lip: 0x5a74c8, white: 0xfff5d7, brass: 0xd9a23a, fan: 0xe58437 },
   skins: [
     // Below he is bare clay, as whatever stands on its foot in the kiln.
     { stuff: 'glaze', paint: 'belly', bone: 'body', soft: 0.12, worn: 0.9, lumps: [{ at: [-0.3, 0.98, 0], r: [1.12, 0.5, 0.74] }] },

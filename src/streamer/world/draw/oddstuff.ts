@@ -49,7 +49,7 @@ export const ODD_RISES = `
   float rise_=0., fineness=log2(160.*max(px,1e-5));
   if(K==Cotton) rise_=.042*heaped(W+f1.w*.7);
   else if(K==Glaze&&marks_.y<8.){
-    edge_=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/marks_.y+(tuft.rg-.5)*.16+f1.w)*marks_.y;
+    edge_=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/marks_.y+.055*vec2(sin(W.z*8.+2.*sin(W.y*5.)),sin(W.y*7.+2.*sin(W.x*6.)))+f1.w)*marks_.y;
     rise_=-.012*min(edge_/.03,1.);
   }
   vec3 risen=slope(dFdx(rise_),dFdy(rise_));
@@ -62,16 +62,19 @@ export const ODD_STUFFS = `
     c=lin(mix(mix(A,B,1.-smoothstep(-.17,.17,marks_.x)),C,1.-smoothstep(-.17,.17,marks_.y)));
     vec4 wisp=strands(W*.23+f1.w*.31,M,fineness-2.1), curl=strands(W.zxy*.66-f1.w*.17,M.zxy,fineness-.6);
     float thick=.46*wisp.r+.34*curl.r+.2*nap.r, look_=dot(n,-way), stray=marks_.z<8.?marks_.z:0.;
-    if(stray>0.&&max(curl.r,.86*strands(W.yzx*1.25,M.yzx,fineness+.3).r+.06)<.515+.09*stray+.20*max(look_-.25,0.)) discard;
+    if(stray>0.){
+      float tuft_=.62*strands(W.yzx*.42,M.yzx,fineness-1.2).r+.38*curl.r;
+      if(tuft_<.425+.135*stray+.16*max(look_-.2,0.)) discard;
+    }
     soft=1.; napped=1.15;
     float heap_=rise_/.042;
     vec3 pulled=(wisp.rgb-vec3(.5,.52,.32))*1.3+(curl.rgb-vec3(.5,.52,.32))*.9;
-    n=normalize(n-risen+(pulled-n*dot(pulled,n))*.55);
+    n=normalize(n-risen+(pulled-n*dot(pulled,n))*.34);
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
     float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(W*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
-    c*=(.62+.72*thick+.35*(hair-.5)*near_)*(1.+.10*heap_);
-    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.12*stray+.20*smoothstep(.52,.70,wisp.r));
+    c*=(.79+.42*thick+.30*(hair-.5)*near_)*(1.+.12*heap_);
+    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.14*stray+.10*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
     float bulb=sat(worn)*sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
@@ -89,13 +92,12 @@ export const ODD_STUFFS = `
     c=mix(c,vec3(.30,.135,.07)*(.8+.4*nap.r),bare); shine*=1.-bare; mirror_*=1.-.93*bare;
     // Gold, laid on with a brush: it stands up a little, and is not equally wide everywhere. How large the pieces were stands where others have their seam; they lie round its axis.
     if(seam<8.){
-      float w=.021*(.55+.9*tuft.b), gold=1.-smoothstep(w-px,w+px,edge_);
+      float w=.017+.007*sin(W.y*11.+3.*sin(W.z*6.)), gold=1.-smoothstep(w-px,w+px,edge_);
       n=normalize(n-risen*gold*smoothstep(.02,.004,px)*1.6);
       c=mix(c,vec3(.80,.36,.035),gold); metal=gold; tight=mix(tight,34.,gold); shine=mix(shine,1.2,gold); mirror_=mix(mirror_,1.,gold);
     }
   }else if(K==Jelly){
-    // One looks into it: how long the way through a box is that one knows, what is in it, and what light comes in at the far side.
-    // The way one looks, as the figure knows it that was made upright: what is in it, or behind it, is found along that.
+    // One looks into it. d is the way one looks as the figure knows it, that was made upright: how far it is through the box along that, what is on the way, what comes in at its end.
     vec3 d=normalize(dQx*dot(way,px_)*turn_+dQy*dot(way,py_)*turn_+M*dot(way,n)*max(length(dQx),1e-6)/max(length(wide_),1e-7)), at=Q-vec3(0.,1.,0.), t3=(vec3(1.)-at*sign(d+1e-5))/max(abs(d),1e-3);
     vec4 r_=about(P,n);
     float through=clamp(min(t3.x,min(t3.y,t3.z)),0.,2.6);
@@ -110,14 +112,18 @@ export const ODD_STUFFS = `
       vec3 h=scatter(vec3(float(i),2.,f1.w)), o=(h-.5)*vec3(1.5,1.55,1.5); float r=.028+.05*fract(h.x*7.3);
       vec3 q=at-o; float b=dot(q,d), k=r*r-(dot(q,q)-b*b);
       if(k<=0.||-b<0.||-b>through) continue;
-      float rim=1.-sqrt(k)/r;
+      float rim=1.-sqrt(max(k,0.))/r;
       own=mix(own,own*mix(1.5,.5,smoothstep(.35,.95,rim))+thin*glow*.55*pow(max(1.-length(q-d*b-vec3(-.3,.45,0.)*r)/(r*.45),0.),2.),.8);
     }
-    c*=.16; soft=1.; shine=1.2; tight=130.; mirror_=1.5;
+    // What is left for its skin; an old machine knows of nothing but paint.
+#if !AS_OLD
+    c*=.16;
+#endif
+    soft=1.; shine=1.2; tight=130.; mirror_=1.5;
     n=normalize(n+(tuft.rgb-.5)*.03);
   }else if(K==Tin){
     // Printed sheet, pressed and folded: smooth paint, and wherever it was hit, bent or held for forty years, the metal.
-    soft=0.; shine=.95; tight=46.; mirror_=1.05;
+    soft=0.; shine=1.5; tight=70.; mirror_=1.3;
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.045);
     float ridge=exp(-sq(seam/.02));
@@ -128,7 +134,7 @@ export const ODD_STUFFS = `
     float bare=max(smoothstep(.40,.44,bite),scratch*.85), rust=smoothstep(.27,.40,bite)*(1.-bare);
     c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.62);
     c=mix(c,vec3(.40,.39,.38)*(.62+.6*long_.r),bare);
-    metal=.16+.84*bare; mirror_*=1.-.6*rust; shine*=1.-.6*rust;
+    metal=.36+.64*bare; mirror_*=1.-.6*rust; shine*=1.-.6*rust;
   }else if(K==Ply){
     // Sawn out of a board whose sheets lie along z: the grain runs along x, and round the edge one counts the layers.
     soft=.2; napped=.25; shine=.10; tight=12.; mirror_=.16;
@@ -148,7 +154,7 @@ export const ODD_STUFFS = `
   }else if(K==Paper){
     // Written on, and crumpled: its folds are there as corners (seam says how far the nearest is), each little face has a tone of its own, and on a fold the paper is worn white.
     soft=.8; napped=.25; shine=.03; tight=8.; metal=0.;
-    float own_=marks_.w, soft_=1.-smoothstep(0.,.05,seam);
+    float own_=marks_.w;
     vec3 lies=scatter(vec3(own_*91.,3.,7.))-.5;
     // Paper bends towards its folds; and in each face there are finer ones that nobody can count.
     float small=cracked(W*9.+lies*3.+(nap.rgb-.5)*.3); vec3 tilt=(piece_-.5)*.26+(tuft.rgb-.5)*.10;

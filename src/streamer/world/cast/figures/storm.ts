@@ -3,7 +3,7 @@ import { figure, show, type Mien, type Skin } from '../craft/figure'
 import { bulb, fluff, loose, shaded } from './pup'
 
 // The large ones are of the same cotton wool as the small one, only that a whole roll of it went into each: the one that lies asleep over the desert, eight times as large, and
-// tufts of it for whatever comes off a storm. Its lips are felt, sewn on, its eyes two buttons with lids; and in there burns the lamp that it ate, and shines through.
+// tufts of it for whatever comes off a storm. Its lips are a roll of pink wool, its eyes two buttons with lids; and in there burns the lamp that it ate, and shines through.
 
 export const CLOUD = { deep: hex(0x3f2a68), base: hex(0x5b3a86), light: hex(0x7d58ad), rim: hex(0xa27fcb) }
 const [DEEP, BASE, LIGHT, RIM] = [0x3f2a68, 0x5b3a86, 0x7d58ad, 0xa27fcb]
@@ -22,11 +22,13 @@ export const EIGHT = 8
 const m = (x: number, y: number, z: number): V3 => [x / EIGHT, y / EIGHT, z / EIGHT]
 const lamp = bulb(m(-1, 11, 4), 1.05)
 const paints = { base: BASE, light: LIGHT, rim: RIM, deep: DEEP, blush: 0xb7588f, lid: 0x8f6cc0, ink: 0x302035 }
+/** Behind and above its throat, where one looked through between two heaps; nobody gets there, so whoever bumps into it knows nothing of them. */
+const FILL: readonly Lump[] = [...both([-10, 11.4, 9, 5, 5, 5, 'base']), [-10.5, 13, 0, 5, 5.4, 7, 'base']]
 const HEAP = figure({
-  id: 'stormheap', cell: 0.12, reach: 3.4, bones: { body: [0, 0, 0], top: m(-1, 14, 0) }, paints: { base: BASE, light: LIGHT, rim: RIM, deep: DEEP },
+  id: 'stormheap', cell: 0.14, reach: 3.4, bones: { body: [0, 0, 0], top: m(-1, 14, 0) }, paints: { base: BASE, light: LIGHT, rim: RIM, deep: DEEP },
   skins: loose<'body' | 'top', 'base' | 'light' | 'rim' | 'deep'>({
     stuff: 'cotton', paint: ['base', 'light', 'rim'], bone: 'body', soft: 0.09, worn: lamp, rough: fluff(1.15, 0.085),
-    ...shaded<'body' | 'top'>(LUMPS.map(([x, y, z, rx, ry, rz, c]) => ({ lump: { at: m(x, y, z), r: m(rx, ry, rz), bone: y > 14 ? 'top' : 'body' }, shade: c === 'base' ? 0 : c === 'light' ? 1 : 2 }))),
+    ...shaded<'body' | 'top'>([...LUMPS, ...FILL].map(([x, y, z, rx, ry, rz, c]) => ({ lump: { at: m(x, y, z), r: m(rx, ry, rz), bone: y > 14 ? 'top' : 'body' }, shade: c === 'base' ? 0 : c === 'light' ? 1 : 2 }))),
   }, 0.13),
 })
 /** It breathes: `up` and `out` as many times as large. Its top comes a little later than its sides. */
@@ -37,20 +39,22 @@ export const stormHeap = (s: Sink, f: Frame, [up, out]: readonly [number, number
 const wool = { stuff: 'cotton', worn: bulb(m(6, 7, 0), 1.3), rough: fluff(1.3, 0.05) } as const
 const CHEEK = m(10.6, 5.1, 9.4), NOSE = m(17.2, 9.3, 0), BROW = m(14.4, 17.5, 5.2), EYE: V3 = [0, 0, 0.5]
 const left = ([x, y, z]: V3): V3 => [x, y, -z]
+/** Nothing of its face hangs into its mouth. */
+const CAVE = { at: m(2, 0, 0), to: m(19, 0, 0), r: 5.7 / EIGHT, thin: 5.9 / EIGHT, cut: true, soft: 0.04 } as const
+const lip = (t: number): V3 => { const a = Math.PI * t; return m(16.7 + 0.5 * Math.sin(a), Math.max(0.1, 5.7 * Math.sin(a) ** 0.8), Math.cos(a) * 5.1) }, thick = (t: number): number => (0.82 + 0.24 * Math.sin(t * Math.PI)) / EIGHT
 type Face = 'face' | 'cheekR' | 'cheekL' | 'muzzle' | 'lip' | 'nose' | 'browR' | 'browL'
 const FACE = figure({
   id: 'stormface', cell: 0.105, reach: 3, paints,
   bones: { face: [0, 0, 0], cheekR: CHEEK, cheekL: left(CHEEK), muzzle: m(13, 7.9, 0), lip: m(16.7, 0, 0), nose: NOSE, browR: BROW, browL: left(BROW) },
   skins: [
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'cheekR', pair: true, lumps: [{ at: CHEEK, r: m(6.2, 5.4, 5.3) }] }, 0.1),
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }] }, 0.09),
-    { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, near: 1, sheet: { at: m(16.35, 5.7, 10.2), out: [0.97, 0.05, 0.12], outline: Array.from({ length: 16 }, (_, i) => [0.27 * Math.cos((i / 16) * 6.283), 0.2 * Math.sin((i / 16) * 6.283)] as const), thick: 0.05, bulge: 0.05 } },
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'cheekR', pair: true, lumps: [{ at: CHEEK, r: m(6.2, 5.4, 5.3) }, CAVE] }, 0.1),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }, CAVE] }, 0.09),
+    { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, near: 1, sheet: { at: m(16.35, 5.7, 10.2), out: [0.97, 0.05, 0.12], outline: Array.from({ length: 16 }, (_, i) => [0.18 * Math.cos((i / 16) * 6.283), 0.14 * Math.sin((i / 16) * 6.283)] as const), thick: 0.05, bulge: 0.05 } },
     // Lips: a soft roll round the cave, and one below.
-    {
-      stuff: 'felt', paint: 'blush', bone: 'lip', seam: (p) => p[0] - m(16.7, 0, 0)[0] - 0.02,
-      line: { path: (t) => { const a = Math.PI * t; return m(16.7 + 0.5 * Math.sin(a), Math.max(0.1, 5.7 * Math.sin(a) ** 0.8), Math.cos(a) * 5.1) }, r: (t) => (0.82 + 0.24 * Math.sin(t * Math.PI)) / EIGHT, steps: 40, sides: 16 },
-    },
-    { stuff: 'felt', paint: 'blush', bone: 'lip', lumps: [{ at: m(16.9, 0.1, 0), r: m(1.6, 0.55, 4.6) }], cell: 0.8 },
+    ...loose<Face, keyof typeof paints>({
+      ...wool, paint: 'blush', bone: 'lip', soft: 0.05, cell: 0.75, rough: fluff(2.1, 0.018), worn: 0.1,
+      lumps: [...Array.from({ length: 14 }, (_, i) => ({ at: lip(i / 14), to: lip((i + 1) / 14), r: thick(i / 14), thin: thick((i + 1) / 14) })), { at: m(16.9, 0.1, 0), r: m(1.6, 0.55, 4.6) }],
+    }, 0.045),
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
     { stuff: 'dark', paint: 'deep', bone: 'nose', pair: true, bead: { at: m(19.12, 8.7, 1), r: m(0.48, 0.55, 0.34), out: [0.95, -0.1, 0.33] } },
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05),
@@ -87,7 +91,7 @@ const THROAT = figure({
       stuff: 'cotton', paint: ['warm', 'deep'], patch: (p) => 0.75 - Math.hypot(p[0] * EIGHT - HEARTH[0], p[2] * EIGHT - HEARTH[2]) / 14, worn: (p) => 0.2 + 0.8 * bulb(m(HEARTH[0], 2.6, HEARTH[2]), 1.05)(p), up: [1, 0, 0], round: none,
       lathe: { at: none, axis: [-1, 0, 0], sides: 44, rows: Array.from({ length: 34 }, (_, i) => {
         const x = 17.2 - (27.7 * i) / 33, k = INSIDE.findIndex((r) => r[0] <= x), [a, b] = [INSIDE[Math.max(0, k - 1)]!, INSIDE[k < 0 ? INSIDE.length - 1 : k]!], u = a === b ? 0 : (a[0] - x) / (a[0] - b[0])
-        return [-x / EIGHT, ((a[1] + (b[1] - a[1]) * u) * (1 + 0.035 * Math.sin(i * 1.9))) / EIGHT] as const
+        return [-x / EIGHT, ((a[1] + (b[1] - a[1]) * u) * (1.02 + 0.02 * Math.sin(i * 1.9))) / EIGHT] as const
       }) },
     },
     { stuff: 'felt', paint: 'tongue', soft: 0.05, seam: (p) => p[2], lumps: Array.from({ length: 6 }, (_, i) => ({ at: m(16.4 - i * 1.9, -0.1, 0), r: m(1.45, 0.5, 2.8 - i * 0.24) })) },

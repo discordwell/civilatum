@@ -1,4 +1,4 @@
-import { mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { dice, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { figure, show, type Mien, type Skin } from '../craft/figure'
 import { bulb, fluff, loose, shaded } from './pup'
 
@@ -9,7 +9,12 @@ const m = (x: number, y: number, z: number): V3 => [x / TEN, y / TEN, z / TEN]
 const none: V3 = [0, 0, 0]
 type Bone = 'low' | 'high' | 'mid' | 'fore'
 type Paint = 'shade' | 'tint'
-const heap = (bone: Bone, paint: Paint, at: V3, r: V3, k: number): Skin<Bone, Paint>[] => loose({ stuff: 'cotton', paint, bone, worn: bulb([0, at[1], 0], 2.2), rough: fluff(0.62 + 0.07 * k, 0.2), lumps: [{ at, r }] }, 0.3)
+const heap = (bone: Bone, paint: Paint, at: V3, r: V3, k: number): Skin<Bone, Paint>[] => loose({ stuff: 'cotton', paint, bone, worn: bulb([0, at[1], 0], 2.2), rough: fluff(0.9 + 0.1 * k, 0.12), soft: 0.55,
+  // Each a heap of smaller ones, as wool lies that has been thrown on a heap.
+  lumps: [{ at, r: [r[0] * 0.86, r[1] * 0.88, r[2] * 0.86] }, ...Array.from({ length: 9 }, (_, i) => {
+    const a = i * 2.4 + k, y = 0.92 - (i / 8) * 1.25, w = Math.sqrt(Math.max(0, 1 - y * y)) * 0.68, q = 0.36 + 0.1 * dice(i + k * 11)
+    return { at: [r[0] * w * Math.cos(a), r[1] * y * 0.66, r[2] * w * Math.sin(a)] as const, r: [r[0] * q * 1.1, r[1] * q, r[2] * q * 1.1] as const }
+  })] }, 0.34)
 /** Four heaps, each round its own joint: whoever draws it says how large each is. */
 const BANK = figure({
   id: 'bank', cell: 0.44, reach: 9, bones: { low: none, high: none, mid: none, fore: none }, paints: { shade: 0x3d3880, tint: 0x6257ac },
