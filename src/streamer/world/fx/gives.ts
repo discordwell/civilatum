@@ -21,8 +21,8 @@ const STEP = 0.3
 
 /** The ground's own colour there, if it is the land he is on. */
 function earth(w: World, [x, y, z]: V3): RGB | null {
-  const { half, cell, side, tint } = w.land
-  if (!tint.length || Math.abs((heightAt(w.land, x, z) || -99) - y) > 0.4) return null
+  const { half, cell, side, tint } = w.land as { half: number; cell: number; side: number; tint?: Float32Array }
+  if (!tint?.length || Math.abs((heightAt(w.land, x, z) || -99) - y) > 0.4) return null
   const i = (Math.round((z + half) / cell) * side + Math.round((x + half) / cell)) * 3
   return i >= 0 && i + 2 < tint.length ? [tint[i]!, tint[i + 1]!, tint[i + 2]!] : null
 }

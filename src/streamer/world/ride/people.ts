@@ -8,8 +8,10 @@ import { DT, wrap } from './tuning'
 
 export const PEOPLE = {
   /** `aim`: how far off he lets it get before he steers. `keep`: how long he presses at least. `slip`: how wrong a jump is, in metres. */
-  beginner: { delay: 0.45, aim: 0.24, keep: 0.22, slip: 2.6, brakes: 0.25, blind: 0.3 },
-  average: { delay: 0.23, aim: 0.14, keep: 0.1, slip: 1.3, brakes: 0.75, blind: 0.06 },
+  beginner: { delay: 0.45, aim: 0.24, keep: 0.22, slip: 2.6, brakes: 0.25, blind: 0.3, pumps: false },
+  average: { delay: 0.23, aim: 0.14, keep: 0.1, slip: 1.3, brakes: 0.75, blind: 0.06, pumps: false },
+  /** He has found out that standing up out of a bend pushes: where it goes straight on he swings to and fro. */
+  good: { delay: 0.15, aim: 0.09, keep: 0.05, slip: 0.4, brakes: 0.75, blind: 0.02, pumps: true },
 } as const
 export type Who = keyof typeof PEOPLE
 
@@ -26,6 +28,7 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
   let slip = 0
   let leap = -1
   let sees = 0
+  let swing = 1
   let last: Input = {}
   const me = ((s: State): Input => {
     const r = s.ride as Wheel
@@ -63,6 +66,10 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
     else if (!steer && Math.abs(off) > p.aim) [steer, since] = [Math.sign(off), s.tick]
     // He lets go a little before he points there: how much, he has to guess.
     else if (steer && s.tick - since > p.keep / DT && off * steer < Math.abs(r.lean) * (who === 'beginner' ? 0.35 : 0.6)) steer = 0
+    if (p.pumps && !falls && !eyes && v > 5 && Math.abs(off) < 0.45) {
+      if (r.lean * swing > 0.44 || off * swing < -0.24) swing = -swing
+      steer = swing
+    }
     const slow = Math.abs(off) > 0.8 && v > 4 && p.brakes > 0.5
     // The next gap, when he is on the way to it.
     const i = route.leaps.findIndex((l) => {

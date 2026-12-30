@@ -158,7 +158,7 @@ export const LAND = {
 }
 
 /** Standing up out of a bend: from which part of the edge on, how many m/s for all of it, and up to which speed. */
-export const BEND = { from: 0.22, gives: 1.9, most: 12.5 }
+export const BEND = { from: 0.22, gives: 3.2, most: 13 }
 
 /** A late save: how near it has to have been, for how many ticks he and everybody holds his breath, how slow that is; and how it throws him on, m/s. */
 export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 3.4, most: 14 }
@@ -171,7 +171,7 @@ export const SKID = { from: 8.5, over: 7 }
 
 export const WALL = {
   /** Head on, harder than this he flies off it. */
-  bonk: 6.4,
+  bonk: 7.2,
   back: 0.32,
   /** Radians a second it is turned along a wall. */
   along: 7,

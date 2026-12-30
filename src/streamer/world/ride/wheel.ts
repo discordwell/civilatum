@@ -163,7 +163,7 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   // A stick or a trigger half way: he trots half as fast, and gets there more gently.
   const much = Math.abs(key.drive)
   const goal = top * (0.2 + 0.8 * much)
-  if (key.drive > 0) a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * (r.eager ? DRIVE.eager : 1) * f.speed * push * much * Math.max(0, 1 - r.v / goal) - (r.v > goal ? DRIVE.coast * (1 - much) : 0)
+  if (key.drive > 0) a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * (r.eager && m < DRIVE.holds ? DRIVE.eager : 1) * f.speed * push * much * Math.max(0, 1 - r.v / goal) - (r.v > goal ? DRIVE.coast * (1 - much) : 0)
   else if (key.drive < 0) a -= (r.v > 0.1 ? DRIVE.brake / f.weight : DRIVE.push * 0.7 * push * Math.max(0, 1 + r.v / DRIVE.back)) * much
   else {
     // Hands off: he trots to a stop, and stands.

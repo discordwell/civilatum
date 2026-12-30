@@ -238,6 +238,7 @@ if (what === 'hands') {
     const times: Record<string, number> = {}
     for (const who of Object.keys(PEOPLE) as Who[]) {
       let [ticks, falls, down, there, saves, tops] = [0, 0, 0, 0, 0, 0]
+      const kinds: Record<string, number> = {}
       for (let seed = 1; seed <= Number(count); seed++) {
         const [a, b] = [every[0]!, every[1]!]
         const s = create(w, { seed, ride: 'wheel', at: { at: [a[0], a[1] + 0.5, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) } })
@@ -247,7 +248,10 @@ if (what === 'hands') {
           step(w, s, p(s))
           ticks++
           if (s.fall) down++
-          if (s.fall && !fell) falls++
+          if (s.fall && !fell) {
+            falls++
+            kinds[s.fall.kind] = (kinds[s.fall.kind] ?? 0) + 1
+          }
           if (s.moments.at(-1)?.tick === s.tick && s.moments.at(-1)!.kind === 'save') saves++
           tops = Math.max(tops, s.ride.v)
           const end = every.at(-1)!
@@ -256,7 +260,7 @@ if (what === 'hands') {
       }
       const n = Number(count)
       times[who] = ticks / 60 / n
-      row(who, `${f(ticks / 60 / n)} s, ${there} of ${n} there, ${f(falls / (ticks / 3600), 2)} falls a minute`, `down ${f(falls ? down / 60 / falls : 0, 2)} s each, ${f(saves / n)} saves`, `top ${f(tops)} m/s${times.average && who !== 'average' ? `; ${f((1 - times[who]! / times.average) * 100, 0)}% faster than the average one` : ''}`)
+      row(who, `${f(ticks / 60 / n)} s, ${there} of ${n} there, ${f(falls / (ticks / 3600), 2)} falls a minute`, `down ${f(falls ? down / 60 / falls : 0, 2)} s each, ${f(saves / n)} saves`, `top ${f(tops)} m/s${times.average && who !== 'average' ? `; ${f((1 - times[who]! / times.average) * 100, 0)}% faster than the average one` : ''} ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(' ')}`)
     }
   }
 }

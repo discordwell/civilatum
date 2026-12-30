@@ -151,7 +151,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     if (!f.wet) say(s, 'splash', 2, [at[0], water, at[2]], clamp(-v[1] / 14))
     f.wet = true
     const flow = flowAt(w, at[0], at[2])
-    v = [v[0] * 0.94 + flow[0] * 0.06, v[1] * 0.86 + (water - T.dips - at[1]) * 60 * DT, v[2] * 0.94 + flow[1] * 0.06]
+    v = [v[0] * 0.94 + flow[0] * 0.06, v[1] * 0.86 + (water - T.dips - at[1]) * T.g * 2.6 * DT, v[2] * 0.94 + flow[1] * 0.06]
     spin = mul(spin, 0.9)
     if (Math.abs(v[1]) < 1.2 && Math.abs(at[1] - water + T.dips) < 0.4) rests(s, f)
   }
@@ -368,13 +368,19 @@ function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): v
   const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
   // In the water he faces the cliff he was swimming at: with the ring round him he gets up it, and turned aside he would swim along it for ever.
   Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: f.lift?.to ?? (deep ? f.from.yaw : open(w, [c[0], y, c[2]], f.from.yaw)) }),
-    { help: 70, eager: DRIVE.soon, turn: f.lift?.turn ?? 1.2, radius: r.radius, whole: r.whole, wet: deep ? 0.8 : 0, ring: deep ? 0.01 : undefined })
+    { help: 70, turn: f.lift?.turn ?? 1.2, radius: r.radius, whole: r.whole, wet: deep ? 0.8 : 0, ring: deep ? 0.01 : undefined })
   s.fall = null
-  // Whoever holds W has given it a shove before he jumped on.
-  if (!deep && s.input.drive > 0) r.v = 2.6 * s.input.drive
+  // Whoever holds W has given it a shove before he jumped on; not towards an edge.
+  if (!deep && s.input.drive > 0 && goesOn(w, r)) Object.assign(r, { v: 3 * s.input.drive, eager: DRIVE.soon })
   say(s, 'up', 1, r.at)
   if (deep) say(s, 'ring', 3, r.at)
 }
+
+/** Is there ground before him for a while, about as high as he is? */
+const goesOn = (w: World, { at, yaw }: State['ride']): boolean => [3, 6, 10, 14].every((d) => {
+  const y = w.solid.under(at[0] + Math.cos(yaw) * d, at[1] + 1 + d * 0.3, at[2] - Math.sin(yaw) * d)?.y
+  return y !== undefined && y > at[1] - 0.6 - d * 0.3
+})
 
 /** For a camera: where he is, whatever has become of him. */
 export const heart = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.kind === 'wheel'

@@ -49,6 +49,8 @@ interface Dragging {
   down: number
   low: number
   tap: number
+  /** How often he has gone down at each of the holes: the third time he is set down behind it. */
+  missed?: number[]
 }
 const mine = (r: Rules): Dragging => r.more as Dragging
 
@@ -85,9 +87,13 @@ export const drag: Round = {
       const to = along(Math.min(LONG, m.d + 7))
       ride.yaw += clamp(wrap(Math.atan2(ride.at[2] - to[2], to[0] - ride.at[0]) - ride.yaw) * 0.12, -0.03, 0.03)
     }
-    s.safe = { at: along(clamp(back(m.d), 0, LONG)), yaw: yawAt(back(m.d)), sure: true }
+    const here = back(m.d, m.missed)
+    s.safe = { at: along(clamp(here, 0, LONG)), yaw: yawAt(here), sure: true }
     // Fallen off: down there is a floor, but no way up. Beside it at its very beginning he only has to turn round.
-    if (m.d > 9 && !s.fall && !ride.air && ride.at[1] < up[1] - 0.5) putBack(w, s)
+    if (m.d > 9 && !s.fall && !ride.air && ride.at[1] < up[1] - 0.5) {
+      m.missed = HOLES.map((h, i) => (m.missed?.[i] ?? 0) + Number(near(h, m.d)))
+      putBack(w, s)
+    }
     lays(r, m, s)
     if (r.greens.some((g) => stepShy(g, s, 0)) && !r.won) {
       m.drops = s.tick + 55
@@ -137,9 +143,10 @@ export const drag: Round = {
 }
 const parts: Sink[] = []
 /** Never set down in a hole, nor right before one. */
-const back = (d: number): number => {
-  const h = HOLES.find(([a, b]) => d > a - 9 && d < b + 1)
-  return h ? h[0] - 9 : d
+const near = ([a, b]: readonly [number, number], d: number): boolean => d > a - 9 && d < b + 1
+const back = (d: number, missed: readonly number[] = []): number => {
+  const i = HOLES.findIndex((h) => near(h, d))
+  return i < 0 ? d : (missed[i] ?? 0) < 2 ? HOLES[i]![0] - 9 : HOLES[i]![1] + 2
 }
 function pieceAt(d: number): Frame {
   const [a, b] = [along(d - PIECE / 2), along(d + PIECE / 2)]
