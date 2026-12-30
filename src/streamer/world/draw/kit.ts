@@ -19,6 +19,8 @@ import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { puffs } from './puffs'
 import { skin } from './skin'
+import { TOY_FRAGMENT, TOY_VERTEX } from './toys'
+import { troupe } from './troupe'
 import { FIT } from './fit'
 import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
@@ -41,6 +43,7 @@ function programs(gl: GL, style: Style, cut: boolean) {
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
     skin: pass(gl, FIT, FELT, s),
+    toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
@@ -166,8 +169,9 @@ export function kit(gl: GL) {
   gl.bindSampler(METRES, plain)
   const drawing = marks(gl), baking = reliefs(gl)
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
+  const he = skin(gl)
   const parts = {
-    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -181,6 +185,7 @@ export function kit(gl: GL) {
     *load(): Generator<void> {
       parts.puffs.ready()
       yield* parts.skin.load()
+      yield* parts.troupe.load()
       while (!tiles) {
         const next = drawing.next()
         if (next.done) tiles = next.value

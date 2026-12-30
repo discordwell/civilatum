@@ -1,4 +1,5 @@
 import { turned } from '../../../deadwatch/ending/mesh'
+import { lives } from '../../cast/craft/alive'
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import { say, throwHim } from '../../ride'
@@ -136,24 +137,23 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
     const alarm = s.tick - me.alert < 120
     me.oxen.forEach((o, i) => {
       const f = frameOf(me, s.tick, i)
-      const e = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
       const back = backOf(me, s.tick, i)
       const u = (s.tick - me.since) / T.out
       const walks = me.out === i && back > 0.02 && back < 4.55
       const coat = (i * 3 + 1) % 7
       const up = i === me.tosser ? (s.tick - me.tossed) / T.toss : 1
-      if (up < 1) return ox(sink, f, { coat, nod: 0.95 * Math.sin(Math.sqrt(up) * Math.PI), lids: 0, ears: 1, tail: Math.sin(up * 20) * 0.6 }, e > 36)
+      if (up < 1) return ox(sink, f, { coat, nod: 0.95 * Math.sin(Math.sqrt(up) * Math.PI), lids: 0, ears: 1, tail: Math.sin(up * 20) * 0.6 })
       if (i === N - 1) {
         // Only his eyes move.
-        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.4, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 36)
+        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.4, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 })
       }
       // They drink one after the other: a wave goes along the trough.
       const turn = (((t * 0.55 - i * 0.16) % 1) + 1) % 1
       const down = o.round ? 0 : smooth(turn / 0.16) * smooth((0.7 - turn) / 0.14)
       const eats = me.out === i && u > 0.24 && u < 0.76
       const graze = alarm || s.tick < o.asks ? 0 : eats ? 1 : walks ? 0 : down
-      ox(sink, f, { coat, look: o.look, nod: o.nod, graze, chew: graze > 0.5 ? 0.5 - 0.5 * Math.cos(t * 11 + i) : 0.5 - 0.5 * Math.cos(t * 4 + i * 1.3), lids: alarm ? 0 : s.tick < o.asks ? 0.12 : 0.4,
-        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 }, e > 36)
+      ox(sink, f, { coat, straw: i % 3 === 0, live: lives(s, me, 10 + i), look: o.look, nod: o.nod, graze, chew: graze > 0.5 ? 0.5 - 0.5 * Math.cos(t * 11 + i) : 0.5 - 0.5 * Math.cos(t * 4 + i * 1.3), lids: alarm ? 0 : s.tick < o.asks ? 0.12 : 0.4,
+        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 })
     })
   },
 })

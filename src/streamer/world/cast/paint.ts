@@ -1,10 +1,13 @@
-import { Sink, WORLD, hex, stamp, atIn, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
+import { Sink, WORLD, hex, mul, stamp, atIn, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 export * from '../../roll/props/kit'
 export { atIn, box, rod, tube, along, bend, WORLD, mul, turned, within, stamp, clamp, hex, smooth, mix3, sub, unit,
   type Frame, type Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 
 export const halfPi = Math.PI / 2, yellow = hex(0xffcc19), aqua = hex(0x5ae4f1)
 export interface View { far?: number }
+
+/** The same place, everything in it larger. */
+export const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
 
 // Cache rigid pieces only. Keep a tight copy, not one full-size streaming buffer per piece.
 const scratch = new Sink()

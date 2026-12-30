@@ -1,4 +1,5 @@
 import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { fleshed } from '../cast/craft/flesh'
 import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
 import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
@@ -120,7 +121,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const lenses: Lens[] = []
   const spots: Record<string, Spot> = {}
   const ways: Record<string, Way> = {}
-  const temp = new Sink()
+  const drawn = new Sink()
 
   // What a place sets down is drawn and taken over after the place has had its turn, shape by shape and a few triangles at a time.
   const shapes: { who: number; shape: (s: Sink) => void; how: Still }[] = []
@@ -128,10 +129,11 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const takeOver = function* (at: string): Generator<string, void, void> {
     for (const { who, shape, how } of shapes.splice(0)) {
       const some = 1500 * 3 * FLOATS
-      temp.clear()
+      drawn.clear()
       // What one bumps into is made of the same triangles, and keeps its corners.
-      temp.bevel = how.solid ? 0 : BEVEL
-      shape(temp)
+      drawn.bevel = how.solid ? 0 : BEVEL
+      shape(drawn)
+      const temp = fleshed(drawn)
       yield* rest(at)
       if (how.solid) for (let from = 0; from < temp.n; from += some) {
         shell.add({ data: temp.data, n: Math.min(temp.n, from + some) }, how.floor ?? 'stone', undefined, from, how.airy)
@@ -153,6 +155,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       solids.set(p, s = new Sink())
       if (p.solid === true) p.draw(s)
       else if (p.solid) p.solid(s)
+      solids.set(p, s = fleshed(s, 0))
     }
     return s
   }
