@@ -375,6 +375,7 @@ void main(){
     // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.
     float rim_=pow(1.-e,2.4);
     lit=mix(lit,(glow*.5+shade)*(.75+.35*cos(vec3(0.,2.1,4.2)+e*9.+W.y*4.)),.55*rim_+.2);
+    lit=max(lit,(glow*.3+shade*.6)*.6); // never darker than the day
     cover=sat(.06+.95*rim_+.9*pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),90.));
     if(film.y<.5){ if(cover<grainy()) discard; cover=1.; }
     else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
