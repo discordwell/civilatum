@@ -1,4 +1,4 @@
-import { DT, clamp } from '../../ride/tuning'
+import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Frame, State, V3 } from '../../types'
 
 // Something soft that gives way under him, a mattress, a canvas: hands off he comes to lie in the middle of it, and whoever wants to gets out.
@@ -20,4 +20,13 @@ export function hollow(s: State, f: Frame, mid: V3, deep = 1): void {
     const far = (s.ride.at[0] - mid[0]) * way[0] + (s.ride.at[2] - mid[2]) * way[2], v = speedOf(s, way)
     push(s, way, clamp((go ? -3 * far - 1.1 * v : -6 * far - 3.4 * v) * deep, -14, 14) * DT)
   }
+}
+/** A groove he rolls along: it keeps him in its middle, leads his wheel, and leaves him his speed. `way` across it, `far` how far that way he is beside it. */
+export function groove(s: State, way: V3, far: number, deep = 1): void {
+  push(s, way, clamp((-5.2 * far - 2.4 * speedOf(s, way)) * deep, -14, 14) * DT)
+  const r = s.ride
+  if (Math.abs(r.v) < 1.5) return
+  // Whichever way along it he is going.
+  const along = Math.atan2(-way[0], -way[2]), off = wrap(along - r.yaw), to = Math.abs(off) > Math.PI / 2 ? wrap(off + Math.PI) : off
+  r.yaw = wrap(r.yaw + clamp(to, -0.8, 0.8) * 0.045 * Math.min(1, deep))
 }

@@ -13,12 +13,16 @@ import { stepLine } from './rules'
 const w = buildNow(MAPS.island!)
 const only = process.argv[2] ?? 'exit', seeds = Number(process.argv[3] ?? 20)
 const most = Number(process.env.MAX ?? 600)
+/** Ticks after a fall in which he finds the way back up; then he stands before it. */
+const FINDS = 15 * 60
 const def = linesOf(w).find((l) => l.id === only)!
 const plan = GOALS[only]!
 const mean = (a: readonly number[]): number => a.reduce((x, y) => x + y, 0) / (a.length || 1)
 const names = plan.names
 const whos = (process.argv[4]?.split(',') ?? Object.keys(HANDS)) as Hand[]
 console.log(`${def.id}: ${def.pieces.length} pieces`)
+/** On a tape he runs beside himself as he was in the run before. */
+let kept: { best: string; took: number } | null = null
 for (const who of whos) {
   const falls = def.pieces.map(() => 0)
   const [times, clean, downs, whole, sizes]: number[][] = [[], [], [], [], []]
@@ -45,6 +49,7 @@ for (const who of whos) {
       if (process.env.TAPE && (s.tick - from) % 30 === 0) tape.snaps.push(JSON.stringify(s))
       const l = lineOf(s, def.id)
       if (!l) continue
+      if (process.env.TAPE && kept && !l.best) Object.assign(l, kept)
       if (l.got !== was && process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} ${l.got ? `+${names[l.got - 1]}` : 'sleeps'}`)
       if (l.off && l.off !== tick) {
         tick = l.off
@@ -53,12 +58,15 @@ for (const who of whos) {
         if (process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} DEAD after ${names[l.got - 1]} at ${s.ride.at.map((v) => v.toFixed(1)).join(',')}`)
       }
       was = l.got
+      // How somebody finds the way back up is not what is counted here: after so long he has.
+      if (l.off && s.tick > l.off && (s.tick - l.off) % FINDS === 0) Object.assign(s.ride, { ...plan.back(l.got), v: 0, side: 0, air: 0 }), (s.fall = s.rail = null)
       if (l.won) {
         there++
         times.push((l.won - from) / 60)
         clean.push((l.won - l.since) / 60)
         whole.push(l.tries)
         sizes.push(l.best.length)
+        kept = { best: l.best, took: l.took }
         if (process.env.TAPE) for (let i = 0; i < 480; i++) step(w, s), (s.tick - from) % 30 || tape.snaps.push(JSON.stringify(s)), (tape.keys.at(-1)![1] === '' ? tape.keys.at(-1)![0]++ : tape.keys.push([1, '']))
         break
       }

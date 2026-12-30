@@ -6,7 +6,7 @@ import { sign as board } from '../../signs'
 import type { Actor, Body, Lens, Site, State, World } from '../../types'
 import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
-import { hollow } from '../../isle/lines/soft'
+import { groove, hollow } from '../../isle/lines/soft'
 import { drives as goesOn, HALT_AT, justCame, line0, nextRoof, offers, onLine, springs } from './line'
 import { ox } from './oxen'
 import { peg } from './pegs'
@@ -221,6 +221,8 @@ const actor: Actor<TrainMe> = {
 }
 /** On the line: it takes the run out of whoever has just come over, and on the last roof he lies in the middle of it while they drive. */
 function settles(s: State, me: TrainMe): void {
+  // Where it stands beside the hay he gets off over its side.
+  if (me.on < 2 || Math.abs(me.v) > 0.6) groove(s, me.f[me.on + 1]!.z, asideFrom(s, me.f[me.on + 1]!), 0.9)
   if (me.on === 2) return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
   if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
 }

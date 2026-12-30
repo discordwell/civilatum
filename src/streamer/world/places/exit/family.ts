@@ -1,4 +1,4 @@
-import { add, atIn, box, clamp, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, clamp, hex, Sink, stamp, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, puff, sides, white } from '../../../roll/props/kit'
 import { driver, dogHead, driverSeat, stationWagon } from '../../../roll/props/family'
 import { carWheels } from '../../../roll/props/road'

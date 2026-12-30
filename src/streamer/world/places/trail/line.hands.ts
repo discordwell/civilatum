@@ -3,12 +3,16 @@ import { playing } from '../../isle/lines'
 import type { Goal } from '../../isle/lines/hands'
 import type { Spot, State, World } from '../../types'
 import { HILL, TRACK } from './ground'
-import { BLANKET, BOARD, halted, HAY, jetty, LIFT, line$, LOGS, logAt, next, raftAt, rim, riverOf, roof, ROW } from './line'
+import { BLANKET, BOARD, halted, HAY, jetty, line$, next, riverOf, roof, ROW } from './line'
+import { logAt, LOGS, raftAt } from './logs'
+import { LIFT, rim } from './watertower'
 
 // Where somebody wants to go who rides the line of this place: for isle/lines/lines.check.ts.
 
 export const trailNames = ['platform', 'first wagon', 'second wagon', 'last wagon', 'hay', 'oxen', 'raft', 'logs', 'tower'] as const
 export const trailStart: Spot = { at: [HILL.x, 12.6, HILL.z - 4], yaw: -Math.PI / 2 }
+export const trailBack = (got: number): Spot => (got >= 8 ? { at: [jetty[0], 3, jetty[2] + 5], yaw: Math.PI / 2 } : got === 7 ? { at: [-179.5, 6.6, ROW.z], yaw: Math.PI } : got === 6 ? { at: [BOARD.x, 6.6, HAY.z + BOARD.from + 3], yaw: Math.PI / 2 }
+  : { at: [BLANKET.at[0] + 5, 4.8, BLANKET.at[2]], yaw: Math.PI })
 const END = HILL.z + TRACK.rz - 1.1
 interface Train { v: number; f: { o: V3; x: V3 }[]; on: number }
 export function trailGoal(s: State, w: World): Goal | null {
@@ -22,7 +26,11 @@ export function trailGoal(s: State, w: World): Goal | null {
     }
     // Off the raft: up the oxen from the other end. Off an ox: up the board to the hay.
     if (l?.off && l.got === 7) return Math.abs(p[2] - ROW.z) < 1.2 && p[0] < -181.5 && p[0] > -195 ? { to: [ROW.x, 8, ROW.z], most: 5 } : { to: y(-179.5, Math.abs(p[0] + 179.5) < 2.5 ? ROW.z : ROW.z + 0.5) }
-    if (l?.off && l.got === 6) return Math.abs(p[0] - BOARD.x) < 1 && p[2] < BOARD.from + 2 && p[2] > BOARD.to ? { to: [BOARD.x, 8, HAY.z], most: 4 } : { to: y(BOARD.x, BOARD.from + (Math.hypot(p[0] - BOARD.x, p[2] - BOARD.from - 3.5) < 2 ? -2 : 3.5)), most: 5 }
+    if (l?.off && l.got === 6) {
+      const k = p[2] < ROW.z ? -1 : 1, far = (p[2] - HAY.z) * k
+      if (Math.abs(p[0] - BOARD.x) < 1 && far < BOARD.from + 2) return { to: [BOARD.x, 8, HAY.z], most: 4 }
+      return { to: y(BOARD.x, HAY.z + k * (BOARD.from + (Math.hypot(p[0] - BOARD.x, far - BOARD.from - 3.5) < 2 ? -2 : 3.5))), most: 5 }
+    }
     // Beyond the track lies the blanket.
     if (l?.off && p[2] > HILL.z + 18) return { to: BLANKET.at, most: 5 }
     if (Math.abs(p[0] - HILL.x) < 1.6 && p[2] > HILL.z - 7 && p[2] < HILL.z + 11) return { to: [HILL.x, 12, HILL.z + 16], most: 5 }

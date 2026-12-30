@@ -1,24 +1,24 @@
-import { add, along, atIn, box, clamp, hex, mix3, smooth, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { gold, honey, ink, lathe, line as rod, oak, puff, sides, white } from '../../../roll/props/kit'
+import { add, along, atIn, box, hex, mix3, turned, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { line as rod, oak, sides, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type LineMe, type Piece, type Room } from '../../isle/lines'
-import { hollow } from '../../isle/lines/soft'
+import { groove, hollow } from '../../isle/lines/soft'
 import { flies, quiet, spring, throwTo, type Thrown } from '../../isle/lines/spring'
 import { say } from '../../ride'
-import { STUFF, type Actor, type Body, type Eye, type Rail, type Site, type State, type World } from '../../types'
-import { at, part, put } from './bake'
+import { STUFF, type Eye, type Site, type State, type World } from '../../types'
+import { at } from './bake'
 import { HILL, TRACK } from './ground'
 import { OX } from './oxen'
 import { HATS, peg } from './pegs'
 import { gangway, gangwaySolid, roofOf, WAGON } from './river'
+import { logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
 import { canvas } from './town'
-import { words } from './words'
+import { LIFT, pad, RIM, rim, TOWER, towerFrame, towerSolid, waterTower, works } from './watertower'
 
 // Do not touch the ground, from the hill of daisies to the water tower: off the platform onto the wagon train, from roof to roof while it
-// goes round the hill; over a few bales onto the backs of the eight at the trough; the last of them gets up, and he flies over the
-// whole town onto a raft; along three logs that will not lie still, past Greg; and up the tower with the bucket. The first who gets there
-// has got the wheel on it to turn.
+// goes round the hill; over a few bales onto the backs of the eight at the trough; the last of them gets up, and he flies over
+// FORT SUNDOWN and the beach onto a raft; along three logs that will not lie still, past Greg; and up the water tower. Whoever gets there has
+// got the wheel on it to turn.
 
-const DT = 1 / 60
 /** Which piece is which, counted from 0: three wagons after the platform. */
 const AT = { last: 3, hay: 4, oxen: 5, raft: 6, tower: 8 }
 export const line$ = (s: State): LineMe | undefined => lineOf(s, 'trail')
@@ -59,22 +59,20 @@ export const breathes = (s: State): boolean => {
   const l = line$(s)
   return playing(l) && l!.got >= AT.hay + 1 && l!.got <= AT.oxen + 1
 }
-/** Where he comes down: on a raft off the beach. A jetty goes out to it, for whoever has fallen into the river and wants to go on from here. */
-export const RAFT = { at: [-222.5, 0.62, 58.4] as V3, yaw: 0.06, half: [3.4, 0.3, 2.7] as V3 }
 const FLING = { over: 15, waits: 16 }
 /** The first of the row has had enough: he gets up. `up`: the tick at which he began to. */
 export interface GetsUp { up: number; way: Thrown }
 export function flings(me: GetsUp, s: State, y: number): void {
   if (flies(me.way, s)) return
   const r = s.ride, l = line$(s)
-  const on = playing(l) && l!.on === AT.oxen && !s.fall && !r.air && Math.abs(r.at[0] - ROW.x) < 1.15 && Math.abs(r.at[2] - ROW.z) < 1.6 && r.at[1] > y + 1.6
+  const on = playing(l) && l!.on === AT.oxen && !s.fall && !r.air && Math.abs(r.at[0] - ROW.x) < 1.5 && Math.abs(r.at[2] - ROW.z) < 2 && r.at[1] > y + 1.5
   if (!on) return void (me.up = s.tick - me.up < 60 ? me.up : 0)
   if (!me.up) {
     me.up = s.tick
     say(s, 'moo', 2, [ROW.x, y + 3, ROW.z + 2], 0, 'back')
   }
   // He stays where he is for as long as it takes to breathe in.
-  r.v *= 0.8
+  Object.assign(r, { v: r.v * 0.7, side: r.side * 0.7 })
   if (s.tick - me.up < FLING.waits) return
   throwTo(me.way, s, RAFT.at, FLING.over, RAFT.yaw)
   say(s, 'boing', 4, r.at, 1)
@@ -110,188 +108,6 @@ function blanket(site: Site, y: number, to: V3): void {
     } }))
 }
 
-// ---- the river
-
-/** Three logs up the river, past Greg, end to end but not quite: middle, the way they lie, half their length, and how far and how fast each swings. */
-const LOGS: readonly { at: V3; yaw: number; long: number; swings: number; beat: number }[] = [
-  { at: [-213.8, 0.72, 58.3], yaw: 0.03, long: 4.7, swings: 0.25, beat: 0.6 },
-  { at: [-203.2, 0.72, 58.4], yaw: -0.05, long: 4.6, swings: 0.45, beat: 0.74 },
-  { at: [-192.9, 0.72, 57.9], yaw: 0.1, long: 4.3, swings: 0.35, beat: 0.66 },
-]
-const WIDE = 0.84
-interface RiverMe { t: number; load: number[]; turn: number[] }
-const logAt = (me: RiverMe, i: number): { f: Frame; v: V3 } => {
-  const { at: o, yaw, swings, beat } = LOGS[i]!
-  const a = me.t * DT * beat + i * 2.1
-  const f = turned(o, yaw)
-  const k = swings * Math.sin(a), dv = swings * Math.cos(a) * beat
-  return { f: turned([o[0] + f.z[0] * k, o[1] + 0.07 * Math.sin(me.t * 0.05 + i) - 0.16 * (me.load[i] ?? 0), o[2] + f.z[2] * k], yaw + 0.03 * Math.sin(a * 1.3)), v: [f.z[0] * dv, 0, f.z[2] * dv] }
-}
-const raftAt = (me: RiverMe): Frame => turned([RAFT.at[0], RAFT.at[1] - RAFT.half[1] - 0.02 + 0.06 * Math.sin(me.t * 0.04) - 0.1 * (me.load[3] ?? 0), RAFT.at[2]], RAFT.yaw, 0.012 * Math.sin(me.t * 0.031), 0.012 * Math.sin(me.t * 0.027))
-const river: Actor<RiverMe> = {
-  id: 'trail.logs', at: [-200, 0, 57], wakes: 110, seen: 260,
-  begin: () => ({ t: 0, load: [0, 0, 0, 0], turn: [0, 0, 0] }),
-  step(me, s) {
-    me.t = s.tick
-    const r = s.ride, on = !s.fall && !r.air
-    for (let i = 0; i < 4; i++) {
-      const f = i < 3 ? logAt(me, i).f : raftAt(me)
-      const [dx, dz] = [r.at[0] - f.o[0], r.at[2] - f.o[2]]
-      const a = Math.abs(dx * f.x[0] + dz * f.x[2]), b = Math.abs(dx * f.z[0] + dz * f.z[2])
-      const mine = on && r.at[1] > f.o[1] - 0.4 && r.at[1] < f.o[1] + 1.4 && a < (i < 3 ? LOGS[i]!.long : RAFT.half[0]) + 0.3 && b < (i < 3 ? 1 : RAFT.half[2])
-      if (mine && me.load[i]! < 0.15) say(s, 'splash', 1, [r.at[0], 0.3, r.at[2]], 0.25)
-      me.load[i]! += ((mine ? 1 : 0) - me.load[i]!) * 0.12
-      if (i < 3) me.turn[i]! += (mine ? 0.6 * Math.sin(me.t * 0.05) : 0.25 * Math.sin(me.t * 0.012 + i)) * DT
-    }
-  },
-  body(me) {
-    const { half } = RAFT
-    return [...LOGS.map(({ long }, i): Body => {
-      const { f, v } = logAt(me, i)
-      return { shape: 'box', f: at(f, [0, -0.35, 0]), half: [long, 0.4, WIDE], floor: 'wood', v }
-    }), { shape: 'box', f: raftAt(me), half, floor: 'wood' }]
-  },
-  draw(me, s) {
-    LOGS.forEach(({ long }, i) => {
-      const { f } = logAt(me, i)
-      put(s, part(`river log ${i}`, (k) => log(k, long)), at(at(f, [0, -0.9, 0]), [0, 0, 0], 0, me.turn[i]!))
-    })
-    put(s, part('raft', raft), raftAt(me))
-  },
-}
-const bark = hex(0x8a4f33), cut = hex(0xf0c07c)
-/** Along x, round, with rings at both ends and the stubs of two branches. */
-function log(s: Sink, long: number): void {
-  const n = 9
-  tube(s, along(Array.from({ length: n }, (_, i): V3 => [-long + (2 * long * i) / (n - 1), 0.03 * Math.sin(i * 2.4), 0]), (u) => 0.95 + 0.03 * Math.sin(u * 17), [0, 0, 1]), { c: bark, segs: 11, stuff: STUFF.matt, caps: false })
-  for (const x of sides) for (const [r, c, d] of [[0.95, cut, 0], [0.66, mix3(cut, bark, 0.35), 0.006], [0.55, cut, 0.012], [0.18, mix3(cut, bark, 0.4), 0.018]] as const) lathe(s, at(WORLD, [x * long, 0, 0], 0, 0, x * -Math.PI / 2), [[d, r], [d + 0.004, r]], c, 12, 0, 'top')
-  rod(s, WORLD, [long * 0.4, 0.2, 0.8], [long * 0.46, 0.3, 1.25], 0.13, bark, 6)
-  rod(s, WORLD, [-long * 0.5, 0.1, -0.8], [-long * 0.54, 0.12, -1.2], 0.1, bark, 6)
-  // Where it has lost its bark it is pale.
-  for (const [x, a] of [[-1.4, 0.4], [1.9, 2.6], [0.2, 4.4]] as const) box(s, at(at(WORLD, [x, 0, 0], 0, a), [0, 0.965, 0]), [0.7, 0.012, 0.18], cut, 0)
-}
-function raft(s: Sink): void {
-  const { half } = RAFT, n = 6
-  for (let i = 0; i < n; i++) {
-    const z = -half[2] + ((i + 0.5) * 2 * half[2]) / n, long = half[0] + 0.18 * Math.sin(i * 7)
-    tube(s, along([[-long, -0.12, z], [0, -0.1 + 0.02 * Math.sin(i * 3), z], [long, -0.12, z]], () => 0.42, [0, 0, 1]), { c: i % 2 ? bark : mix3(bark, honey, 0.25), segs: 9, caps: true })
-    for (const x of sides) lathe(s, at(WORLD, [x * long, -0.12, z], 0, 0, x * -Math.PI / 2), [[0.01, 0.36], [0.014, 0.36]], cut, 10, 0, 'top')
-  }
-  // Straw, for soft landings.
-  for (let i = 0; i < 46; i++) box(s, at(WORLD, [2.3 * Math.sin(i * 2.4) * Math.sqrt((i + 1) / 46), 0.29 + 0.03 * (i % 3), 1.9 * Math.cos(i * 2.4) * Math.sqrt((i + 1) / 46)], i * 1.3, 0.1 * Math.sin(i)), [0.62, 0.03, 0.12], mix3(hex(0xf0b63e), canvas, (i * 7) % 10 / 22), 0)
-  for (const x of [-2.9, 2.9]) box(s, at(WORLD, [x, 0.27, 0], 0.03 * x), [0.16, 0.06, half[2] - 0.1], honey, STUFF.wood)
-}
-
-// ---- the tower
-
-/** It stands with its feet in the river, between the town and the bridge of the ring road. In its own frame x is the way he comes. */
-export const TOWER = { at: [-181.2, 0, 57] as V3, yaw: 0.04, deck: 0.62, top: 11.2, tank: 3.1 }
-export const towerFrame: Frame = turned(TOWER.at, TOWER.yaw)
-const LIFT_X = -4.1
-/** Up its near side goes a bucket for one. */
-export const LIFT: Rail = { id: 'trail.lift', kind: 'lift', points: [[LIFT_X, TOWER.deck, 0], [LIFT_X, TOWER.deck + 3, 0], [LIFT_X, TOWER.top - 1.5, 0], [LIFT_X + 0.5, TOWER.top - 0.1, 0], [LIFT_X + 1.6, TOWER.top + 0.12, 0]].map((p) => atIn(towerFrame, p as unknown as V3)), reach: 1.25, push: 4.4, speed: 0.2 }
-const PAD = { x: LIFT_X - 0.3, half: [1.7, 0.12, 1.9] as V3 }
-const pad = at(towerFrame, [PAD.x, TOWER.deck, 0])
-const rim = at(towerFrame, [0, TOWER.top, 0])
-const RIM = 3.1
-
-function waterTower(s: Sink): void {
-  const f = towerFrame, tin = hex(0xc9a37a)
-  const legs: readonly V3[] = [[-2.3, 0, -2.3], [2.3, 0, -2.3], [2.3, 0, 2.3], [-2.3, 0, 2.3]]
-  for (const [x, , z] of legs) rod(s, f, [x * 1.35, -3.4, z * 1.35], [x * 0.9, 7.2, z * 0.9], 0.2, oak, 7)
-  for (let i = 0; i < 4; i++) for (const [y0, y1] of [[1.2, 4], [4.2, 6.9]] as const) {
-    const [a, b] = [legs[i]!, legs[(i + 1) % 4]!]
-    const k = (y: number) => 1.35 - (0.45 * (y + 3.4)) / 10.6
-    rod(s, f, [a[0] * k(y0), y0, a[2] * k(y0)], [b[0] * k(y1), y1, b[2] * k(y1)], 0.08, oak, 5)
-    rod(s, f, [b[0] * k(y0), y0, b[2] * k(y0)], [a[0] * k(y1), y1, a[2] * k(y1)], 0.08, oak, 5)
-  }
-  for (const z of [-1.7, -0.6, 0.6, 1.7]) box(s, at(f, [0, 7.2, z]), [2.7, 0.16, 0.16], oak, STUFF.wood)
-  // The tank: staves and three hoops, and a lid of boards one can stand on.
-  const staves = 22
-  for (let i = 0; i < staves; i++) {
-    const g = at(f, [0, 0, 0], (i / staves) * 6.2832)
-    box(s, at(g, [TOWER.tank - 0.18, 9.15, 0]), [0.1, 1.85, 0.43], mix3(tin, i % 2 ? oak : honey, i % 3 ? 0.18 : 0.34), STUFF.matt)
-  }
-  for (const y of [7.8, 9.2, 10.6]) lathe(s, at(f, [0, y, 0]), [[0, TOWER.tank], [0.16, TOWER.tank]], hex(0x4a5570), 22, 1, 'none')
-  for (let i = 0; i < 7; i++) {
-    const z = -RIM + ((i + 0.5) * 2 * RIM) / 7
-    box(s, at(f, [0, TOWER.top - 0.09, z]), [Math.sqrt(Math.max(0.6, RIM * RIM - z * z)) + 0.25, 0.09, RIM / 7 - 0.02], mix3(honey, canvas, (i * 3) % 5 / 9), STUFF.wood)
-  }
-  // The deck he comes to, and the arm the bucket hangs from.
-  for (let i = 0; i < 5; i++) box(s, at(pad, [-PAD.half[0] + ((i + 0.5) * 2 * PAD.half[0]) / 5, -0.09, 0]), [PAD.half[0] / 5 - 0.02, 0.09, PAD.half[2]], i % 2 ? honey : mix3(honey, canvas, 0.3), STUFF.wood)
-  for (const z of sides) rod(s, pad, [-1.3, -0.1, 1.5 * z], [-1.3, -3.6, 1.6 * z], 0.14, oak, 6)
-  rod(s, f, [-1.2, TOWER.top, 2.5], [-1.2, TOWER.top + 4.4, 2.5], 0.12, oak, 6)
-  rod(s, f, [-1.2, TOWER.top + 4.2, 2.5], [LIFT_X, TOWER.top + 4.5, 0.9], 0.1, oak, 6)
-  // Its name, where one reads it from the hill and from the street.
-  for (const a of [-2.4, 0.2, -1.2]) {
-    const g = at(f, [0, 9.2, 0], a)
-    box(s, at(g, [TOWER.tank + 0.03, 0, 0]), [0.06, 0.62, 1.75], canvas, STUFF.matt)
-    words(s, at(at(g, [TOWER.tank + 0.11, 0, 0]), [0, 0, 0], Math.PI / 2), 'WATER', { high: 0.95, colour: ink, wide: 3.1 })
-  }
-  // The mast of the wheel.
-  const m = at(f, [1.9, TOWER.top, -1.5])
-  for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [0, 0.6]] as const) rod(s, m, [x, 0, z], [0, 4.6, 0], 0.07, oak, 5)
-}
-function towerSolid(s: Sink): void {
-  box(s, at(towerFrame, [0, TOWER.top - 0.1, 0]), [RIM, 0.1, 2.5], white)
-  box(s, at(towerFrame, [0, TOWER.top - 0.1, 0]), [2.4, 0.1, RIM], white)
-  box(s, at(towerFrame, [0, 9.1, 0]), [2.3, 1.7, 2.3], white)
-  box(s, at(pad, [0, -0.12, 0]), PAD.half, white)
-}
-/** The wind wheel with its vane; it has stood still for as long as anybody can remember. */
-function vane(s: Sink, turn: number, flag: number, t: number): void {
-  const m = at(towerFrame, [1.9, TOWER.top + 4.6, -1.5], 0.9)
-  rod(s, m, [-1.9, 0, 0], [0.7, 0, 0], 0.08, oak, 5)
-  box(s, at(m, [-2.2, 0.05, 0]), [0.55, 0.42, 0.03], hex(0xb5432f), 0)
-  const hub = at(m, [0.72, 0, 0], 0, turn)
-  puff(s, hub, [0.2, 0.2, 0.2], gold, 8, 1)
-  const n = 12
-  for (let i = 0; i < n; i++) {
-    const g = at(hub, [0, 0, 0], 0, (i / n) * 6.2832)
-    const p = (y: number, z: number, x: number): V3 => atIn(g, [x, y, z])
-    s.quad(p(0.35, -0.08, 0), p(0.35, 0.1, 0.06), p(1.75, 0.36, 0.16), p(1.75, -0.2, -0.02), g.x, i % 3 ? canvas : hex(0xd8302a), 0)
-    s.quad(p(0.35, 0.1, 0.055), p(0.35, -0.08, -0.005), p(1.75, -0.2, -0.025), p(1.75, 0.36, 0.155), [-g.x[0], -g.x[1], -g.x[2]], i % 3 ? canvas : hex(0xd8302a), 0)
-  }
-  if (flag < 0.02) return
-  // A long red rag on the mast, as long as the street is wide.
-  const wave = (u: number): V3 => atIn(m, [-0.1 - u * 5.4 * flag, 1.5 - 0.5 * u * u + 0.24 * u * Math.sin(u * 7 - t * 5), 0.4 * u * Math.sin(u * 5 - t * 4)])
-  rod(s, m, [0, 0, 0], [0, 2.1, 0], 0.05, oak, 5)
-  for (let i = 0; i < 9; i++) {
-    const [a, b] = [wave(i / 9), wave((i + 1) / 9)]
-    const w = (k: number): number => 0.55 * (1 - 0.75 * (k / 9))
-    const up = (p: V3, k: number): V3 => [p[0], p[1] + k, p[2]]
-    const c: RGB = i % 2 ? hex(0xd8302a) : hex(0xf2c14a)
-    const nrm = unit([-(b[2] - a[2]), 0, b[0] - a[0]])
-    s.quad(up(a, -w(i)), up(b, -w(i + 1)), up(b, w(i + 1)), up(a, w(i)), nrm, c, STUFF.cloth)
-    s.quad(up(a, w(i)), up(b, w(i + 1)), up(b, -w(i + 1)), up(a, -w(i)), [-nrm[0], 0, -nrm[2]], c, STUFF.cloth)
-  }
-}
-/** What stands on the tower and moves: the wheel; the bucket on its rope, that is where he is. */
-const works: Actor<{ turn: number; v: number; high: number }> = {
-  id: 'trail.vane', at: TOWER.at, wakes: 170, seen: 420,
-  begin: () => ({ turn: 0.3, v: 0, high: 0 }),
-  step(me, s) {
-    const l = line$(s)
-    me.v += ((l?.done ? 2.6 + 0.8 * Math.sin(s.tick * 0.007) : 0) - me.v) * 0.008
-    me.turn += me.v * DT
-    const to = s.rail?.id === LIFT.id ? s.ride.at[1] - TOWER.deck : l?.on === AT.tower && !l.won ? TOWER.top - TOWER.deck : 0
-    me.high += clamp(to - me.high, -0.05, 0.12)
-  },
-  draw(me, s, st) {
-    const l = line$(st)
-    vane(s, me.turn, l?.done ? smooth((st.tick - l.done) / 90) : 0, st.tick / 60)
-    const b = at(towerFrame, [LIFT_X, TOWER.deck + Math.min(me.high, TOWER.top - TOWER.deck - 0.35), 0])
-    box(s, at(b, [0, -0.05, 0]), [0.85, 0.06, 0.8], hex(0xb5432f), STUFF.wood)
-    for (const x of sides) for (const z of sides) rod(s, b, [0.75 * x, 0, 0.7 * z], [0.1 * x, 4.4, 0.1 * z + 0.5], 0.03, canvas, 4)
-    rod(s, WORLD, atIn(b, [0, 4.4, 0.5]), atIn(towerFrame, [LIFT_X, TOWER.top + 4.5, 0.9]), 0.035, canvas, 4)
-    // Two who live up there now, and play.
-    if (l?.done) for (const [i, x, z] of [[2, 0.6, 2.2], [5, 1.9, 1.3]] as const) {
-      const hop = Math.abs(Math.sin(st.tick * 0.11 + i)) * 0.25
-      peg(s, turned(atIn(towerFrame, [x, TOWER.top + hop, z]), TOWER.yaw + 2.6 + 0.4 * Math.sin(st.tick * 0.03 + i)), { colour: i, hat: HATS[i]!, squash: hop < 0.04 ? 0.1 : -0.06 })
-    }
-  },
-}
-
 /** Bales of hay, one tied with red string. */
 function bales(s: Sink): void {
   const hay = hex(0xf0b63e), string = hex(0xb5432f)
@@ -304,12 +120,15 @@ function bales(s: Sink): void {
   for (const y of [0, 1]) for (const x of sides) for (const z of [-1, 0, 1]) bale(at(f, [x * 0.86, Y0 + 0.58 + y * 1.17, z * 1.72], 0.05 * Math.sin(x * 3 + z * 5 + y)), (x + z + y) % 2 ? hay : mix3(hay, canvas, 0.2))
 }
 let Y0 = 6.2
-/** A board up to the bales, for whoever has slipped off an ox. */
-export const BOARD = { x: HAY.x + 0.1, from: HAY.z + HAY.half[2] + 6.3, to: HAY.z + HAY.half[2] - 0.2, wide: 2.4 }
+/** A board up to the bales from either side, for whoever has slipped off an ox: so far from their middle it begins, and there it ends. */
+export const BOARD = { x: HAY.x + 0.1, from: HAY.half[2] + 6.3, to: HAY.half[2] - 0.2, wide: 2.4 }
 function boardUp(s: Sink, solid = false): void {
-  const flat = BOARD.from - BOARD.to, f = turned([BOARD.x, Y0 - 0.02, BOARD.from], Math.PI / 2, 0, Math.atan2(HAY.top + 0.04, flat)), long = Math.hypot(flat, HAY.top + 0.04)
-  if (solid) gangwaySolid(s, f, long, BOARD.wide)
-  else gangway(s, f, long, BOARD.wide)
+  const flat = BOARD.from - BOARD.to, long = Math.hypot(flat, HAY.top + 0.04)
+  for (const k of sides) {
+    const f = turned([BOARD.x, Y0 - 0.02, HAY.z + k * BOARD.from], (k * Math.PI) / 2, 0, Math.atan2(HAY.top + 0.04, flat))
+    if (solid) gangwaySolid(s, f, long, BOARD.wide)
+    else gangway(s, f, long, BOARD.wide)
+  }
 }
 /** So many metres of the platform lie in the top of the hill. */
 const OUT = 7
@@ -322,6 +141,8 @@ const EYES = {
   start: from([-12.5, 4.6, 9.5], [6.5, -0.4, -4.6], 0.92),
   /** Over their backs, along the row; and high over the town behind him, with the river ahead. */
   backs: (s: State): Eye | null => (s.ride.air > 24 ? from([6.5, 5, 10.5], [-3.6, -2.4, -8.4], 1.02)(s) : from([-7.4, 4.4, 5.8], [4.6, 0.8, -0.6])(s)),
+  /** Over the wagon he has come from. */
+  hay: from([-4.2, 5.8, 6.6], [5, -0.3, -1.6], 0.95),
   logs: from([-8.4, 4.1, -4.8], [5, 0.7, 1.2]),
   lift: from([-10.5, 5.5, -8.5], [1.5, 1.8, 1], 0.95),
   /** He, the wheel over him, the town, and the mountain behind all of it. */
@@ -358,6 +179,7 @@ export function theLine(site: Site): void {
   site.draw((s) => pier(s, true), { solid: 'only', floor: 'wood' })
   // Whoever does not steer goes along the row.
   site.way({ id: 'trail.backs', pull: 2.6, points: [[HAY.x, Y0 + HAY.top, HAY.z], [ROW.x - 7 * ROW.gap, Y0 + OX.back, ROW.z], [ROW.x, Y0 + OX.back, ROW.z]] })
+  site.way({ id: 'trail.logs', pull: 2.6, points: [RAFT.at, ...LOGS.map((l) => l.at), pad.o] })
   site.actor(river)
   site.actor(works)
   site.rail(LIFT)
@@ -367,7 +189,7 @@ export function theLine(site: Site): void {
     pieces: [
       { rooms: [room(at(plank, [(long + OUT) / 2, 0.5, 0]), [(long - OUT) / 2 + 0.4, 1, 1.9])], wide: 0.42, rind: () => onTop(plank, [[OUT + 0.3, 0.5], [OUT + 5, 0.35], [long - 5, 0.55], [long - 0.9, 0.4]], 0.02), on: () => atIn(plank, [long + 4, 0, 0]), eye: EYES.start },
       ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, wide: 0.3, rind: (s) => roof(s, k), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
-      { rooms: [room(at(hay, [0, 0.5, 0]), [HAY.half[0] + 0.3, 0.8, HAY.half[2] + 0.3])], wide: 0.42, rind: () => onTop(hay, [[-1.4, 0.1], [0, -0.1], [1.5, 0]], 0.02), on: () => [ROW.x - 6 * ROW.gap, top, ROW.z] },
+      { rooms: [room(at(hay, [0, 0.5, 0]), [HAY.half[0] + 0.3, 0.8, HAY.half[2] + 0.3])], wide: 0.42, rind: () => onTop(hay, [[-1.4, 0.1], [0, -0.1], [1.5, 0]], 0.02), on: () => [ROW.x - 6 * ROW.gap, top, ROW.z], eye: EYES.hay },
       { who: 'trail.herd', of: (i) => i > 0, wide: 0.24, rind: (s) => backs(s), on: () => [ROW.x, top, ROW.z], eye: EYES.backs },
       { who: 'trail.logs', of: (i) => i === 3, wide: 0.42, rind: (s) => (riverOf(s) ? onTop(raftAt(riverOf(s)!), [[-3, 0.2], [0, -0.1], [3.1, 0]], RAFT.half[1] + 0.04) : null), on: (s) => (riverOf(s) ? logAt(riverOf(s)!, 0).f.o : null), eye: (s) => (s.ride.air > 24 ? EYES.backs(s) : EYES.logs(s)) },
       { who: 'trail.logs', of: (i) => i < 3, wide: 0.16, rind: (s) => (riverOf(s) ? LOGS.flatMap((l, i) => onTop(logAt(riverOf(s)!, i).f, [[-l.long + 0.3, 0], [l.long - 0.3, 0]], 0.07)) : null), on: (s) => next(s), eye: (s) => (s.rail ? EYES.lift(s) : EYES.logs(s)) },
@@ -379,11 +201,17 @@ export function theLine(site: Site): void {
       if (me.on === AT.raft && !r.air && !s.fall && riverOf(s)) {
         if (s.tick - me.came < 40) Object.assign(r, { v: r.v * 0.7, side: r.side * 0.7 })
         if (!s.input.drive) hollow(s, raftAt(riverOf(s)!), raftAt(riverOf(s)!).o, 0.4)
+        // Two of its logs lie a little lower: they lead to where it goes on.
+        else if (r.at[0] > RAFT.at[0]) groove(s, [0, 0, 1], r.at[2] - logAt(riverOf(s)!, 0).f.o[2], 0.8)
       }
+      // The platform is worn in the middle: many have waited here.
+      if (me.on === 0 && !r.air && !s.fall && s.input.drive) groove(s, [1, 0, 0], r.at[0] - HILL.x, 0.5)
       if (me.on !== AT.hay || r.air || s.fall) return
       // Hay takes the run out of whoever falls onto it.
       if (Math.abs(r.v) > 1.5 && s.tick - me.came < 26) r.v *= 0.88
       if (!s.input.drive) hollow(s, hay, hay.o, 0.5)
+      // Towards the oxen it is trodden down in the middle.
+      else if (r.at[0] > HAY.x - 0.4) groove(s, [0, 0, 1], r.at[2] - HAY.z, 0.7)
     },
     won,
   })
@@ -414,7 +242,7 @@ export function next(s: State): V3 | null {
   const ahead = [...LOGS.map((_, i) => logAt(r, i).f.o), pad.o]
   return ahead.find((p) => p[0] - s.ride.at[0] > 3.4) ?? pad.o
 }
-export { BLANKET, quiet, pad, rim, logAt, raftAt, LOGS, riverOf }
+export { BLANKET, quiet, riverOf }
 
 /** Everybody turns to him, and he bows. */
 function won(s: State, _w: World, t: number): void {

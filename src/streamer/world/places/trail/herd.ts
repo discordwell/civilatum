@@ -4,6 +4,7 @@ import { find } from '../../isle/finds'
 import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { at } from './bake'
+import { groove } from '../../isle/lines/soft'
 import { breathes, flings, quiet, rises, type GetsUp } from './line'
 import { OX, ox } from './oxen'
 import { gangway, gangwaySolid, trough, TROUGH } from './river'
@@ -14,6 +15,8 @@ import { clamp, dampen, smooth, wrap } from './sums'
 // between them and the trough cannot get out there: the one he lies before tosses him over his back, onto the grass.
 
 const N = 8, X = -193, Z = 112, GAP = 2.4
+/** Where along him the round pieces of a back are: from his rump to his neck it is as wide as he looks. */
+const WIDE = [-1.3, -0.25, 0.8] as const
 /** Half the lane over a back, and how round it is. */
 const ROUND = 1.35
 const WATER = { x: X - GAP * 3.5, z: 115.6 }
@@ -115,24 +118,26 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       o.look = dampen(o.look, asks ? clamp(Math.abs(left) > 2.6 ? Math.sign(o.look || left) * 1.5 : left, -1.5, 1.5) : 0, 0.14)
       o.nod = dampen(o.nod, asks ? 0.35 : 0, 0.14)
     })
+    // Their backs are hollow in the middle: that is where they have been sat on.
+    if (deep && !s.fall && !s.ride.air && r[1] > y + OX.back - 0.75 && Math.abs(r[2] - Z) < 2 && r[0] < X + 1.4 && r[0] > X - N * GAP) groove(s, [0, 0, 1], r[2] - Z)
     toss(me, s)
     // The one with the pancakes holds them higher when somebody stands beside him.
     const last = X - (N - 1) * GAP
     me.high = dampen(me.high, r[1] < y + 1.6 && Math.hypot(r[0] - last, r[2] - Z) < 9 ? 1 : 0, 0.1)
   },
   body(me) {
-    // First where the pancakes are, a little to the side nobody can stand on: one has to come over the backs. Then two for each back.
+    // First where the pancakes are, a little to the side nobody can stand on: one has to come over the backs. Then three for each back.
     const out: Body[] = [{ shape: 'ball', f: at(frameOf(me, me.t, N - 1), [1.55, 3.2 + me.high * 0.45, -0.32]), half: [0.01, 0.01, 0.01], floor: 'cloth' }]
     // He goes over them, and not through them.
     if (me.t - me.tossed < T.toss) return out
     for (let i = 0; i < N; i++) {
       const f = frameOf(me, me.t, i)
-      for (const x of [-0.75, 0.5]) out.push({ shape: 'ball', f: at(f, [x, OX.back - ROUND, 0]), half: [ROUND, ROUND, ROUND], floor: 'cloth' })
+      for (const x of WIDE) out.push({ shape: 'ball', f: at(f, [x, OX.back - ROUND, 0]), half: [ROUND, ROUND, ROUND], floor: 'cloth' })
     }
     return out
   },
   hit(me, i, hard, s) {
-    const k = (i - 1) >> 1
+    const k = Math.floor((i - 1) / WIDE.length)
     const o = me.oxen[k]
     if (!o || s.ride.at[1] > y + 1.7) return
     o.ahead = Math.min(1, o.ahead + 0.55)

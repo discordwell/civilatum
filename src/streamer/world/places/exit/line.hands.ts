@@ -13,6 +13,7 @@ import { frameOf, MATTRESS } from './tower'
 export const exitNames = ['billboard', 'canopy', 'mattress', 'tree house', 'wire', 'second wire', 'ridge', 'chair'] as const
 const [sx, sz] = by(15, 12)
 export const exitStart: Spot = { at: [sx, HIGH + 0.2, sz], yaw: YAW - 0.1 }
+export const exitBack = (got: number): Spot => (got < 5 ? exitStart : { at: [SPRING.at[0] + 3.4, HIGH + 0.2, SPRING.at[2] - 3], yaw: Math.PI * 0.8 })
 const on = (p: V3, x: number, z: number, r: number): boolean => Math.hypot(p[0] - x, p[2] - z) < r
 export function exitGoal(s: State): Goal | null {
   const l = lineOf(s, 'exit'), f = s.cast.family as FamilyMe | undefined
