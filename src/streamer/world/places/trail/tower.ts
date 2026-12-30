@@ -182,7 +182,9 @@ function pile(me: TowerMe, s: State): void {
     if (does && does !== 'waits' && on) {
       me.stack.splice(me.stack.indexOf(i), 1)
       me.leanV -= 0.35
-    } else if (does === 'waits' && !on && !me.free) {
+    } else if (does === 'waits' && !on) {
+      // Whom the autopilot has brought wants to go again: then the wagon stands there again too.
+      me.free = 0
       me.stack.push(i)
       me.came[i] = s.tick
       me.leanV += 0.4

@@ -8,7 +8,7 @@ import { confetti } from '../finds'
 import type { Guest, HomeMe } from './out'
 import { SEATS } from './set'
 import { bake, clamp, smooth } from './sums'
-import { TABLE } from './who'
+import { guests, TABLE } from './who'
 
 // Eleven cones sat round the table from the beginning, with paper hats on and nothing on the plates. Whoever comes home takes the place of one of them, and that one goes and stands on the boards
 // under the tree. When the cake is there they have a reason: all of them are the band.
@@ -52,11 +52,11 @@ export function plays(b: BandMe, s: State, far: number): void {
 }
 
 export function drawBand(s: Sink, { f, me, b, tick, him, carries, far }: { f: Frame; me: HomeMe; b: BandMe; tick: number; him: V3; carries: boolean; far: number }): void {
-  const t = tick / 60, near = Math.hypot(him[0], him[2]) < 26, gone = b.fed ? tick - b.fed : -1, joy = clamp(1 - gone / 420) * +(gone >= 0)
+  const has = guests(me), t = tick / 60, near = Math.hypot(him[0], him[2]) < 26, gone = b.fed ? tick - b.fed : -1, joy = clamp(1 - gone / 420) * +(gone >= 0)
   const beat = (tick % (EIGHTH * 2)) / (EIGHTH * 2), plain = far > 40
   PLACES.forEach((p, i) => {
     // He gets up as soon as somebody has his place, and all of them do once they have seen the cake.
-    const up = gone >= 0 ? clamp((gone - 300 - i * 11) / 70) : p.for && me.there.includes(p.for) ? clamp((tick - (me.came[p.for] ?? -1e6) + 20) / 60) : 0
+    const up = gone >= 0 ? clamp((gone - 300 - i * 11) / 70) : p.for && has.includes(p.for) ? clamp((tick - (me.came[p.for] ?? -1e6) + 20) / 60) : 0
     const u = smooth(up), to = atIn(stage, STANDS[i]!), o: V3 = [p.x + (to[0] - p.x) * u, to[1] * u + Math.abs(Math.sin(up * Math.PI * 4)) * 0.6, p.z + (to[2] - p.z) * u]
     const plays = up >= 1 && gone > 300
     // Their eyes are on him until he has brought it; then on the notes, and on one another.

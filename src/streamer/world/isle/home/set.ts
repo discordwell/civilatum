@@ -184,7 +184,7 @@ export function hisChair(s: Sink): void {
   for (const z of sides) line(s, f, [-0.22, CHAIR.high, z * 0.21], [-0.3, CHAIR.high + 0.62, z * 0.2], 0.03, honey, 5)
   for (const h of [0.3, 0.52]) block(s, at(f, [-0.255 - h * 0.05, CHAIR.high + h, 0], 0, 0, 0.12), [0.02, 0.07, 0.21], orange, 0.02)
 }
-/** A very small yellow one: on the seat, and on the back of the chair once somebody sits there. */
+/** A very small yellow one. */
 export function helmet(s: Sink, f: Frame): void {
   puff(s, at(f, [0, 0.02, 0]), [0.2, 0.17, 0.18], hex(0xffcf1c), 12, 1)
   puff(s, at(f, [0.13, 0.02, 0]), [0.13, 0.02, 0.14], hex(0xffcf1c), 8, 1)
@@ -206,7 +206,8 @@ export function setOf(home: readonly Guest[], there: readonly Guest[], young: nu
       for (const g of Object.keys(SEATS) as Guest[]) if (!home.includes(g) && g !== 'cake') plate(s, g === 'ox' ? 4.9 : g === 'dummy' ? -4.95 : SEATS[g].x, SEATS[g].z < -1 ? -0.68 : SEATS[g].z > 1 ? 0.7 : 0)
       hisChair(s)
       const f = turned([CHAIR.x, 0, CHAIR.z], NORTH)
-      helmet(s, his ? at(f, [-0.3, CHAIR.high + 0.62, 0.2], 0, 0, 0.2) : at(f, [0.02, CHAIR.high + 0.02, 0.02], 0.5))
+      // It lies on the seat, and beside his plate once he sits there.
+      helmet(s, his ? turned([CHAIR.x - 0.5, TABLE.high + 0.02, 0.86], 0.4) : at(f, [0.02, CHAIR.high + 0.02, 0.02], 0.5))
       plate(s, CHAIR.x, 0.84, 0.2)
     }
     made.set(id, (p = { id, draw, seen: 210 }))

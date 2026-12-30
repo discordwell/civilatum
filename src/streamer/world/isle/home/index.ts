@@ -51,7 +51,7 @@ export function home(site: Site): void {
       if (!me.sits) return
       drawCheese(sink, s, shot)
       // Somebody gives him a crumb.
-      const c = crumbOf(s.tick - me.sits.since), u = clamp(c / 34)
+      const c = crumbOf(me, s.tick), u = clamp(c / 34)
       if (c >= 0 && u < 1) puff(sink, turned(atIn(f, [CHAIR.x - 0.4 - 1.6 * (1 - u), 1.75 + 2.6 * u * (1 - u), -1.5 + (CHAIR.z + 1.1) * u]), c * 0.2), [0.085, 0.07, 0.075], wheat, 6)
     },
   } satisfies Actor<HomeMe>)

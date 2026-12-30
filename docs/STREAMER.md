@@ -450,6 +450,13 @@ Nobody has to do anything on the island:
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
+- **Whoever is home has changed something, for good** (`world/isle/home/`), and nobody says so. Grandma has flamingos in rows behind her chair, and a double line of them that bows into a slide down the hill. The oxen lie
+  side by side from the daisies to the railway, one back more with each, and at night in a heap. The ducklings give him a cardboard 2 for his free place on the grid and run behind him all the way round. The dummy stands at
+  every crossing of the ring road before he gets there, and his two boards are right. The pigeon walks ahead of him to the nearest hat he has not found. The green thing's light on the Heap answers each squeak. Number 1 sits
+  beside the jury and always gives a 1. It comes back with the next playtest.
+- **The long table** under the tree on the ring road has a place for each of them, with his own chair, his plate, and by day what he has left there. At night, and for five minutes after somebody new is home, they sit there
+  themselves; until there is a cake eleven cones wait for one, and then they are the band. The small chair on the four books is his: beside it, without a key for a second and a half, he gets down and sits on it, the eye goes round
+  the table once, and he stays until something is pressed.
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
   a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
   so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from
