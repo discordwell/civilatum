@@ -4,6 +4,7 @@ import { create } from '../../../roll/engine'
 import { KeyHints, tried } from '../../../roll/hints'
 import { live } from '../../../roll/sound'
 import { RollView } from '../../../roll/view'
+import { useHands } from '../../hands'
 import type { Look, Shot, State } from '../../types'
 import { gateOf, IRIS, type Gate } from './gate'
 import { RING } from './shape'
@@ -22,7 +23,7 @@ const nobody = create({ course: 'full' })
 interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }
 
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
-  const me = gateOf(s)
+  const me = gateOf(s), held = useHands() !== 'keys'
   useEar(s, sound, talking)
   // Which key he has used, whoever comes in with one held down too: it counts from the iris on, before the first hint shows.
   useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
@@ -33,7 +34,7 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>
-    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
+    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu && (held || shot.w > SMALL)} className="gate-keys" />}
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
 }

@@ -100,6 +100,11 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, faces: wh
 - **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
 - **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time. The window called Trash shows how far he has come.
 - **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.
+## Whose hands
+
+- **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
+- **Keys come in degrees** there: `drive` and `lean` are anything from -1 to 1. Ask for their sign, or use them as they are; never compare them with 1.
+- **Who is not in the picture is not drawn** (`land/stage.ts`): an actor out of sight gets his `draw` again only every tenth picture, unless there is a mirror. Nothing may depend on being drawn.
 
 ## How it sounds (`noise/`)
 

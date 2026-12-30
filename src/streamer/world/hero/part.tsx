@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { add, clamp, dot, FLOATS, mix3, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { ease } from '../../roll/math'
-import { bounds, studio } from '../../roll/props/studio'
+import { studio } from './studio'
+import { bounds } from '../../roll/props/studio'
 import '../../roll/props/part.css'
 import { camera, example, eye, groups, lens, poses, rides, stillTime, type Ride } from './demo'
 import { kinds } from './act'
@@ -104,8 +105,8 @@ export default function HeroRoom() {
           aim = mix3(center, frames.mouth.o, ease(push * 1.88))
           height *= (0.28 * Math.min(1, aspect) / height) ** push
         }
-        v.draw(yaw, pitch, 0, true, [], { center: aim, height, floor: i ? y : y - 0.24, start: skip })
-        if (i) triangles((m.n / FLOATS - skip) / 3)
+        const count = v.draw(state, yaw, pitch, aim, height, skip)
+        if (!i) triangles(count)
       })
     }
     id = requestAnimationFrame(draw)

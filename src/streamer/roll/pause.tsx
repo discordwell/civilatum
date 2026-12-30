@@ -2,7 +2,7 @@
 // one thing three times, and it does not do it.
 import type { CSSProperties } from 'react'
 import { ITEMS, locked, type Item } from './menu'
-import { useEars } from './sound'
+import { useEars } from './hears'
 import { asksOver, type Box } from './places'
 import type { State } from './types'
 
