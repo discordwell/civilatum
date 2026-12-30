@@ -93,7 +93,7 @@ export const flowers = thing('flowers', [1.89, 1.315, 1.01], b => {
     b.patch([i * 0.534, 0.385, 0], 0.066, 0.385, fern)
     b.dot([i * 0.534, 1.013 - 0.38 * Math.abs(i), 0], 0.282, 0.282, [pink, white, gold][i + 1], 7)
   }
-})
+}, { plain: 19 })
 
 export const cloud = thing('cloud', [8.4, 2.77, 4.8], b => {
   const low = hex(0x9cbeef)
