@@ -139,6 +139,7 @@ float sunbeam(vec3 p, vec3 n){
   return lit;
 }
 /** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
+float deepIn(vec3 p){ return well.w<=0.?0.:well.w*(1.-smoothstep(well.y,well.z,p.y))*(1.-smoothstep(well.x-1.,well.x+2.,length(p.xz))); }
 vec4 about(vec3 p, vec3 n){
   float down=.5-.5*n.y;
   vec3 plain=(glow*.5+shade)*vec3(.2,.19,.13)*down;
@@ -166,8 +167,8 @@ vec4 about(vec3 p, vec3 n){
   // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
   vec4 roof=textureLod(above,uv,5.6);
   float hall=lid*smoothstep(1.7,5.,roof.a-q.y);
-  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down);
-  return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down)*(1.-well.w);
+  return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){
@@ -213,6 +214,13 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
   float in_=dot(d,vec3(to.x*.985,-.174,to.y*.985));
   float k=(.4*smoothstep(.84,.93,in_)+.6*smoothstep(.92,.985,in_))*(1.-smoothstep(7.,31.,r))+.12*exp(-r*r*.09);
   return c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
+}
+/** What the one lamp throws on it (Look.lamp). */
+vec3 lamped(vec3 c, vec3 p, vec3 n){
+  if(lampAt.w<=0.) return vec3(0.);
+  vec3 d=lampAt.xyz-p;
+  float r=max(length(d),.05), k=max(1.-r/lampAt.w,0.);
+  return c*lampHue.xyz*k*k*(.25+.75*max(dot(n,d/r)*.8+.2,0.))/(1.+r*r*.06);
 }
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){

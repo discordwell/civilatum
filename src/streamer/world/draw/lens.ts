@@ -11,8 +11,8 @@ const HALVES = 6
 const OPEN = 34, MOST = 15
 
 export interface Lens {
-  /** Metres to what is sharp, how wide it is open, the most it blurs. */
-  at: [number, number, number]
+  /** Metres to what is sharp, how wide it is open, the most it blurs, and 1 if it blurs what is nearer too. */
+  at: [number, number, number, number]
   /** 1 each: shade of corners, a soft distance, a glow. */
   has: [number, number, number]
 }
@@ -34,9 +34,9 @@ export function lens(gl: GL) {
   return {
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
     /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. */
-    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number): Lens {
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number): Lens {
       const { w, h } = screen
-      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (0.3 + 0.7 * smooth((9 - sharp) / 4.5)), (MOST * h) / 1080]
+      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((9 - sharp) / 4.5)), (MOST * h) / 1080, soft ? 1 : 0]
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
@@ -67,7 +67,7 @@ export function lens(gl: GL) {
         deep(p.soft)
         read(p.soft, 'layer', 1, screen.color)
         gl.uniform2f(p.soft.at('size'), w, h)
-        gl.uniform3f(p.soft.at('lens'), ...at)
+        gl.uniform4f(p.soft.at('lens'), ...at)
         one()
         p.blur.use()
         for (const [from, to, most] of [[pics.soft, pics.blurred, at[2]], [pics.blurred, pics.again, at[2] * 0.5]] as const) {
