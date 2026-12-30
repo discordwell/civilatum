@@ -4,6 +4,7 @@ import { cardboard } from './cardboard'
 import { flamingos } from './flamingos'
 import { pointer } from './pointer'
 import { road } from './road'
+import { table } from './table'
 
 /** The films somebody posts, by their names: `?game=streamer&only=world-film&reel=flamingos`, `node scripts/reel.mjs <dist> flamingos`. */
-export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([flamingos, cardboard, pointer, road, balance].map((d) => [d.name, d]))
+export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([flamingos, cardboard, pointer, road, balance, table].map((d) => [d.name, d]))
