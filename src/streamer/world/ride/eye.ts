@@ -51,6 +51,9 @@ const VIEW = {
   /** Nearer than this one sees nothing but his back: then it looks from wherever there is most room. And it never comes nearer than that. */
   nearest: 2.8,
   least: 2.2,
+  /** A trunk or a post in its way it passes at this distance, and begins to step aside so many seconds before. */
+  clears: 1.5,
+  steps: 0.55,
   /** How fast it comes nearer, in m/s: in good time, and with him hidden, faster by so much every tick. */
   pulls: 13,
   hurries: 7,
@@ -120,6 +123,9 @@ interface Cam {
   gate: Narrow | null
   /** Something it has come too close to moves it aside, softly. */
   push: V3
+  /** And out of the way of a trunk or a post, before it is there: how far it has to, and how far it is. */
+  clear: V3
+  dodge: V3
   /** How high his hats are, in metres: it makes room for them. */
   tall: number
   /** How far to the left of the middle he is: less in a fall. */
@@ -140,7 +146,7 @@ const apart = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2
 function begin(s: State): Cam {
   const h = middle(s, towerHigh(s))
   return { tick: s.tick, yaw: facing(s) + VIEWS[0].aside, turning: 0, spin: 0, faced: facing(s), at: [...h], aside: VIEWS[0].aside, view: 0, since: s.tick, cut: -99, hid: 0, back: VIEW.back[0]!, free: 99,
-    up: VIEW.up[0]!, high: VIEW.up[0]!, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], tall: towerHigh(s), left: VIEW.left, seen: s.tick }
+    up: VIEW.up[0]!, high: VIEW.up[0]!, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0], dodge: [0, 0, 0], tall: towerHigh(s), left: VIEW.left, seen: s.tick }
 }
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
 function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
@@ -252,8 +258,9 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.free = room < near ? Math.max(room, near - VIEW.pulls * dt) : ease(near, Math.min(room, c.back), 2.5)
   c.over = ease(c.over, VIEWS[c.view]!.up < 0 || past(see, himself(s, see), stands(c, 1)) < 1 ? 0 : 1, 9)
   hidden(c, w, s, see, dt)
-  // It does not cut the corner through the side of a gate.
-  if ((c.gate ??= inside(w, stands(c)))) {
+  // It does not cut the corner through the side of a gate. But if he has turned off beside it, and it can no longer see him from in there, it does not stay in it.
+  if (c.hid > VIEW.lets) c.gate = null
+  else if ((c.gate ??= inside(w, stands(c)))) {
     const at = stands(c)
     const to = through(c.gate, at)
     if (!to) c.gate = null
@@ -266,6 +273,8 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   let out: V3 = [0, 0, 0]
   for (const { n, deep } of w.solid.touch(stands(c), 0.45).slice(0, 2)) out = [out[0] + n[0] * deep, out[1] + n[1] * deep, out[2] + n[2] * deep]
   c.push = [ease(c.push[0], out[0], 16), ease(c.push[1], out[1], 16), ease(c.push[2], out[2], 16)]
+  if (s.tick % 3 < dt * 60) c.clear = c.out > 0.05 || loop || c.narrow > 0.5 ? [0, 0, 0] : dodges(c, w, s)
+  c.dodge = [ease(c.dodge[0], c.clear[0], 9), 0, ease(c.dodge[2], c.clear[2], 9)]
   for (const e of s.moments) if (e.tick > c.seen) {
     const own = e.what === undefined
     const k = e.kind === 'land' ? (own ? 0.75 : e.what === 'him' ? 0.6 : 0.3) : e.kind === 'bump' ? 0.7 : e.kind === 'fall' ? 0.65 : 0
@@ -279,6 +288,31 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.rush = ease(c.rush, 0, 2.6)
   c.nodV += (-c.nod * 260 - c.nodV * 15) * dt
   c.nod += c.nodV * dt
+}
+
+/** Where it goes it would run into something, or so close past it that nothing else is to be seen: how far aside it is clear of that. */
+function dodges(c: Cam, w: World, s: State): V3 {
+  const at = stands(c), { yaw, v } = s.ride, fast = s.fall ? 0 : Math.abs(v)
+  const a = fast < 1 ? c.yaw : v < 0 ? yaw + Math.PI : yaw
+  const way: V3 = [Math.cos(a), 0, -Math.sin(a)], right: V3 = [Math.sin(a), 0, Math.cos(a)]
+  const aside = (by: number): V3 => [right[0] * by, 0, right[2] * by]
+  // Straight at it, it goes on to the side it has begun with.
+  const begun = Math.sign(c.dodge[0] * right[0] + c.dodge[2] * right[2]) || 1
+  let [to, fro] = [0, 0]
+  for (let t = 0; t <= VIEW.steps; t += VIEW.steps / 3) {
+    for (const { n, deep } of w.solid.touch(plus(at, [way[0] * fast * t, 0, way[2] * fast * t]), VIEW.clears)) {
+      if (Math.abs(n[1]) > 0.5) continue
+      const side = n[0] * right[0] + n[2] * right[2]
+      const by = (Math.abs(side) > 0.12 ? Math.sign(side) : begun) * deep * (1 - (0.5 * t) / VIEW.steps)
+      to = Math.max(to, by)
+      fro = Math.min(fro, by)
+    }
+    if (!fast) break
+  }
+  const by = to + fro
+  if (!by) return [0, 0, 0]
+  const hit = w.solid.ray(at, plus(at, aside(by)))
+  return aside(hit ? Math.sign(by) * Math.max(0, Math.hypot(hit.at[0] - at[0], hit.at[2] - at[2]) - VIEW.room) : by)
 }
 
 const from = (c: Cam, yaw: number, back: number, up: number): V3 => [c.at[0] - Math.cos(yaw) * back, c.at[1] + Math.min(up, c.low), c.at[2] + Math.sin(yaw) * back]
@@ -412,7 +446,7 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
 }
 
 function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
-  let at = plus(stands(c), c.push)
+  let at = plus(plus(stands(c), c.push), c.dodge)
   if (c.out > 0.01) at = outside(at, s.ride.at, w.map.half, c.out)
   const t = s.tick * DT
   // It trembles by turning, a little all the time when he is very fast, and more on something rough.
