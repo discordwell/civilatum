@@ -133,7 +133,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   return <div className="cheese" ref={box} data-left={set.left} data-film={!!r.film && !r.film.woke}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
-        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first}
+        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
           {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
