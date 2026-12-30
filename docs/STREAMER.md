@@ -519,7 +519,7 @@ Nobody has to do anything on the island:
   the next tap sets it down, in the sea too, and the last three stay there. It points at what its tip covers in the picture. In the sea in the south-west stands a folder: what falls into that is gone for a minute. Whoever leans too long falls off it, from fifty metres. A long squeak sets you down. The first time it comes by itself. In those rounds the climb ends on the button, as before.
 - **P is a window called Trash**, with what is still in use in its bar: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
-- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?".
+- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?". The films to post are directed by hand (`world/film/reels/`, `node scripts/reel.mjs`).
   It works in every game of the open world; the test stands still meanwhile, and chat likes it. The climb and the arcade machines cannot be told: then it is what came before.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 
