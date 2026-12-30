@@ -8,6 +8,7 @@ import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
 import { clamp } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
+import { storyOf } from '../../isle/story'
 import type { Rules } from './rules'
 
 /** So near he sees it for himself, metres; and where on the way up it leads whoever is not on that yet: at the foot, or before the ramp whoever is on the terrace already. */
@@ -48,7 +49,7 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
  * asked what the goal is (2026-12-29). */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
   const was = useRef({ on: false, side: 0 }).current
-  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out)) return null
+  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out) || storyOf(s)?.show) return null
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
