@@ -77,6 +77,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
     if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
     for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
+    if (light.wet) out.wet = mix(out.wet ?? 0, light.wet, u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
   const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
@@ -151,11 +152,11 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has, and more where the wires before it are gone (to 2: all)
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
-  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
+  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how wet everything is
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
-  vec4 lampHue;    // the light it gives
+  vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -166,6 +167,7 @@ layout(std140) uniform Air {
 #define low lowRain.xyz
 #define glow glowFrom.xyz
 #define shade shadeTo.xyz
+#define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
 const BEAMS = 18
@@ -230,11 +232,14 @@ export function air(gl: GL): Air {
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
       const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
-      put(13, over, 0)
+      put(13, over, Math.max(sky.rain, sky.wet ?? 0))
+      const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
+      // It goes with the beat: the moment of the thunk.
+      const party = from.at[1] < level + 0.15 && s.top?.id === 'fish' ? -1 : ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
-      put(17, lamp?.hue ?? [0, 0, 0], 0)
+      put(17, lamp?.hue ?? [0, 0, 0], party)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

@@ -2,6 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
+import { BEVEL } from '../land/blocks'
 import { room, ROOM } from '../ride/careye'
 import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
 import { fleshed } from '../cast/craft/flesh'
@@ -104,6 +105,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
     for (const { prop, at, n, place } of list) {
       const near = run(() => {
         one.clear()
+        one.bevel = BEVEL
         prop.draw(one)
         add(fleshed(one, 2))
       })

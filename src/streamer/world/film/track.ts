@@ -40,7 +40,7 @@ export interface Track {
   stands: State[]
   /** What he saw himself. */
   own: Eye[]
-  /** How much there is where he is of each place's own light, tick by tick, evened out: he flies from an evening into a noon in a second, and a cut is no sunrise. */
+  /** How much there is where he is of each place's own light, tick by tick, evened out: he flies from an evening into a noon in a second, and a cut is no sunrise. Of a place that is not in it there is as much as the eye is near to it. */
   lit: Readonly<Record<string, Float64Array>>
   /** The ticks at which he was suddenly somewhere else. */
   jumps: number[]

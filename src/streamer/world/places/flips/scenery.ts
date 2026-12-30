@@ -4,9 +4,10 @@ import { bunting } from '../../../roll/props'
 import { piece } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
-import { letter, sign, write } from '../../signs'
+import { sign, write } from '../../signs'
 import { hopping } from '../../signs/hop'
 import type { Actor, Prop, Site, State } from '../../types'
+import { battered } from './letters'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
 import { C, lattice, slab } from './shapes'
 import { AERIAL } from './sky-car'
@@ -89,7 +90,7 @@ export function best(s: State, name: string, points: number): void {
 
 /** What is only there years later, on the island: the letters where they came down, the machine, the hats. */
 export function setLater(site: Site): void {
-  const kinds = LETTERS.map(([c], i) => letter(c, 'jelly', 6, i + 1))
+  const kinds = LETTERS.map(([c], i) => battered(c, i + 1))
   const stand = LETTERS.map(([c, x, z], i) => ({ c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 }))
   site.actor(hopping('flips.letters', stand.filter((l) => l.c !== 'O')))
   // The O stands, sunk in a little: one rolls through it.

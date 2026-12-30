@@ -8,8 +8,12 @@ import { create, step } from '../../ride'
 import { eyeOf } from '../../ride/eye'
 import { STUFF, type Input, type State, type V3 } from '../../types'
 import { cursorOf, hunt, tries } from './index'
+import { ACTS } from './chase'
+import { liftsOf, type LiftMe } from '../lift'
 import { onRing } from './ringroad'
 import { stop } from './plays'
+import { crownsOf } from '../../ride/crowns'
+import { standing } from './things'
 import { cutOf, erase, mark, carry } from './boxes'
 
 const w = buildNow(bigCheese.map)
@@ -28,6 +32,14 @@ function run(s: State, ticks: number, i: Input): void {
     step(w, s, input)
     bigCheese.step(s.game as never, s, w, input)
   }
+}
+/** The bridge of the ring road over the river: where it is, and how high the river's bed and the road lie there. */
+function river(): { bridge: number; bed: number; deck: number } {
+  for (let at = 0; at < 1079; at += 2) {
+    const [x, bed, z] = onRing(w, { s: at, way: 1 }, 0, 0).at, deck = w.solid.under(x, bed + 9, z)?.y ?? bed
+    if (bed < 3 && deck > bed + 3) return { bridge: at + 4, bed, deck }
+  }
+  throw new Error('The ring road has no bridge any more')
 }
 const KINDS = ['click', 'delete', 'drop', 'menu', 'drag', 'scroll'] as const
 
@@ -77,6 +89,57 @@ describe('the arrow', () => {
     for (const x of [s, saved]) run(x, 900, { drive: 1 })
     expect(cursorOf(saved)!.chase).toEqual(cursorOf(s)!.chase)
     expect(cursorOf(s)!.chase!.got).toBeGreaterThan(100)
+  })
+
+  // The ring road crosses a river on a bridge, and what is on the map there is the river: he was set down in it, piece of road and all, and splashed about under the bridge for 45 seconds, for on the
+  // map he was on the road (2026-12-30).
+  it('in the chase it sets him down on the road and not in the river under it, and fetches him out who has got into that', () => {
+    const { bridge, bed, deck } = river()
+    const s = rolls(bridge - 74), me = cursorOf(s)!
+    expect(hunt(me, s)).toBe(true)
+    // On to the act in which it carries him along.
+    Object.assign(me.chase!, { i: ACTS.findIndex(([name]) => name === 'lift'), tick: s.tick + 1 })
+    let down: number | null = null
+    for (let i = 0; i < 900 && down === null; i++) {
+      run(s, 1, { drive: 1 })
+      const box = me.boxes.find((b) => b.is === 'set'), cut = box && cutOf(s, box.id)
+      if (cut) down = cut.floor + cut.moved!.by[1]
+    }
+    expect(down, 'where the piece was set down').toBeGreaterThan((bed + deck) / 2)
+
+    const t = rolls(bridge - 74), it = cursorOf(t)!
+    expect(hunt(it, t)).toBe(true)
+    run(t, 200, { drive: 1 })
+    const under = onRing(w, { s: bridge, way: 1 }, 0, 0).at
+    t.ride.at = under
+    t.safe = { ...t.safe, at: under }
+    let back = false
+    for (let i = 0; i < 60 * 20 && !back; i++) {
+      run(t, 1, {})
+      back = !t.held && t.ride.at[1] > (bed + deck) / 2
+    }
+    expect(back, 'he is on the road again').toBe(true)
+    expect(it.chase, 'and it is still after him').toBeTruthy()
+  })
+
+  // The eye of the ride, the window over the mountain and the chase all ask where the crowns are, and the numbers of a tree are written in land/build.ts: read in steps of 12 and not of 15, four of
+  // five crowns were where no tree stands, and the eye went through the real ones (2026-12-30).
+  it('there is a crown over every tree, and nowhere else', () => {
+    const trees = standing(w).filter(({ copy }) => w.copies[copy]!.prop.id.startsWith('things.')), crowns = crownsOf(w)
+    expect(trees.length).toBeGreaterThan(100)
+    for (const { at } of trees) expect(crowns.some((c) => Math.hypot(c.x - at[0], c.z - at[2]) < 0.1 && c.low > at[1] && c.high < at[1] + 20), `a tree at ${at}`).toBe(true)
+    expect(crowns.length).toBe(trees.length)
+  })
+
+  it('the ground stands still while somebody gets off', () => {
+    const s = rolls(560)
+    expect(tries(cursorOf(s)!, s, w, 'scroll')).toBe(true)
+    run(s, 110, { drive: 1 })
+    const [one] = liftsOf(w), from = s.ride.at
+    Object.assign(s.cast[one!.id] as LiftMe, { does: 'there', since: s.tick, got: s.tick })
+    run(s, 100, {})
+    expect(cursorOf(s)!.scroll).toBe(null)
+    expect(Math.hypot(s.ride.at[0] - from[0], s.ride.at[2] - from[2])).toBeLessThan(14)
   })
 
   it('what is cut out is gone for the ground, the wall, the wheel and the eye, and is there where it has been carried', () => {

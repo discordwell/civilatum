@@ -1,10 +1,18 @@
-// Same frames and paint as toys.ts. Matte 0, enamel 1, cheese 2, unlit 3, water 4.
+// The frames of toys.ts and the materials of world/types.ts.
 import { add, along, atIn, box, cross, dirIn, hex, mul, sub, tube, unit, type Frame, type RGB,
   Sink, type V3 } from '../../deadwatch/ending/mesh'
 export { at } from '../toys'
 
 // For the view of the whole basket, small fittings have square corners and fewer facets.
 export class Distant extends Sink {}
+
+/** Store just the cut part, without the builder's spare room, for all its later impressions. */
+export function partOf(build: (s: Sink) => void, far = false): Sink {
+  const s = far ? new Distant() : new Sink()
+  build(s)
+  s.data = s.data.slice(0, s.n)
+  return s
+}
 
 export const tau = Math.PI * 2
 export const sides = [-1, 1]
@@ -13,9 +21,9 @@ export const red = hex(0xef273a), orange = hex(0xff6018), gold = hex(0xffbd17), 
 export const blue = hex(0x2374de), teal = hex(0x0a9b9a), pink = hex(0xff6882), violet = hex(0x8247b5)
 export const oak = hex(0x934031), honey = hex(0xe58437), wheat = hex(0xffbf67)
 
-export function line(s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB, n = 6) {
+export function line(s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB, n = 6, stuff = 0) {
   const first = Math.abs(unit(sub(b, a))[0]) > 0.9 ? f.y : f.x
-  tube(s, along([atIn(f, a), atIn(f, b)], () => r, first), { c, segs: n })
+  tube(s, along([atIn(f, a), atIn(f, b)], () => r, first), { c, segs: n, stuff })
 }
 
 export function tri(s: Sink, a: V3, b: V3, d: V3, n: V3, c: RGB, stuff = 0) {
@@ -92,9 +100,9 @@ function put(s: Sink, w: Float64Array, a: number, b: number, c: RGB, stuff: numb
   s.corner(w[a], w[a + 1], w[a + 2], w[b + 3], w[b + 4], w[b + 5], c, stuff)
 }
 
-// Turn [height, radius, colour to next row] about local y. Horizontal steps make sharp paintable rims.
+// Turn [height, radius, colour and material to next row] about local y. Horizontal steps make sharp paintable rims.
 // 'loop' closes the section back on itself, leaving a real hole.
-type Row = [number, number, RGB?]
+type Row = [number, number, RGB?, number?]
 export function lathe(s: Sink, f: Frame, rows: Row[], c: RGB, n = 16, stuff = 0,
   ends: 'both' | 'loop' | 'top' | 'none' = 'both') {
   if (s instanceof Distant) n = Math.max(5, Math.ceil(n * 0.52))
@@ -114,7 +122,7 @@ export function lathe(s: Sink, f: Frame, rows: Row[], c: RGB, n = 16, stuff = 0,
   }
   for (let i = 0; i < last + Number(ends === 'loop'); i++) {
     const j = (i + 1) % rows.length
-    const [y, r, paint = c] = rows[i]
+    const [y, r, paint = c, material = stuff] = rows[i]
     const rise = rows[j][0] - y, in_ = r - rows[j][1]
     for (let k = 0, a = i * n * 6; k < n; k++, a += 6) {
       const p = cs[2 * k], q = cs[2 * k + 1]
@@ -128,12 +136,12 @@ export function lathe(s: Sink, f: Frame, rows: Row[], c: RGB, n = 16, stuff = 0,
     const [a, b] = [i * n, j * n]
     for (let k = 0; k < n; k++) {
       const q = (k + 1) % n
-      put(s, w, a + k, a + k, paint, stuff)
-      put(s, w, a + q, a + q, paint, stuff)
-      put(s, w, b + q, a + q, paint, stuff)
-      put(s, w, a + k, a + k, paint, stuff)
-      put(s, w, b + q, a + q, paint, stuff)
-      put(s, w, b + k, a + k, paint, stuff)
+      put(s, w, a + k, a + k, paint, material)
+      put(s, w, a + q, a + q, paint, material)
+      put(s, w, b + q, a + q, paint, material)
+      put(s, w, a + k, a + k, paint, material)
+      put(s, w, b + q, a + q, paint, material)
+      put(s, w, b + k, a + k, paint, material)
     }
   }
   if (ends === 'loop' || ends === 'none') return

@@ -1,4 +1,5 @@
-import { add, box, cross, hex, mix3, mul, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { partOf, piece, WORLD } from '../../../cast/paint'
+import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, State, V3 } from '../../../types'
@@ -71,7 +72,7 @@ const cloud: Actor<Me> = {
     // And the bend of the road carries him out.
     r.side += (T.carries * hard(s, K) * Math.max(0, r.v - 2)) / 60
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
     const t = s.tick / 60
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
     for (const p of s.slick ?? []) if (p.till > s.tick) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
@@ -79,14 +80,20 @@ const cloud: Actor<Me> = {
     const { ah, since } = cold(s)
     const choo = Math.max(0, 1 - since / 0.4)
     const size = 1.35 * (1 + 0.24 * ah * (1 + 0.12 * Math.sin(t * 40) * ah) - 0.1 * choo)
-    pup(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, { t, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6), flash: Math.max(0, 1 - (s.tick - me.flash) / 14), ah, choo })
+    const near = Math.hypot(...sub(me.at, shot.at)) < 24
+    pup(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, {
+      t, near, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6),
+      flash: Math.max(0, 1 - (s.tick - me.flash) / 14), ah, choo,
+    })
     if (since < 0.6) spray(sink, me, him, since)
     if (me.glad < 0.2) return
     for (let i = 0; i < 46; i++) {
       const u = (i * 0.618 + s.tick * 0.03) % 1
       const a = i * 2.4, q = Math.sqrt((i * 0.37) % 1) * 1.9
       const mid = mix3(me.at, s.ride.at, u * 0.8)
-      box(sink, turned([mid[0] + Math.cos(a) * q, me.at[1] - 0.8 - u * (me.at[1] - s.ride.at[1] - 0.7), mid[2] + Math.sin(a) * q], 0), [0.022, 0.2, 0.022], drop, 3)
+      const y = me.at[1] - 0.8 - u * (me.at[1] - s.ride.at[1] - 0.7)
+      rain(sink, turned([mid[0] + Math.cos(a) * q, y, mid[2] + Math.sin(a) * q], 0, 0.07, 0.12),
+        0.82 + (i % 4) * 0.1)
     }
   },
 }
@@ -99,10 +106,12 @@ function spray(s: Sink, { at, yaw }: Me, him: V3, t: number): void {
     const d = v * t * (1 - 0.35 * t), r = wide * (0.25 + d * 0.3)
     const p = add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 3 * t * t)
     const k = (0.09 + 0.05 * (i % 3)) * (1 - t / 0.6)
-    box(s, { o: p, x: way, y: up, z: side }, [k * 3.2, k, k], i % 3 ? drop : shine, 3)
+    stamp(s, sprayDrops[i % 3 ? 1 : 0], { o: p, x: way, y: up, z: side }, k)
   }
 }
 const drop = hex(0xcfeaff), wet = hex(0x4f629c), shine = hex(0xa9c4f2)
+const rain = piece((s, f) => box(s, f, [0.01, 0.104, 0.01], hex(0x8bc6ea), 3))
+const sprayDrops = [shine, drop].map(c => partOf(s => box(s, WORLD, [2.1, 0.55, 0.55], c, 3)))
 let land: Site['land'] = () => 0
 /** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {

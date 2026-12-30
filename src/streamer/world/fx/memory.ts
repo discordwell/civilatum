@@ -12,7 +12,7 @@ export interface Puff { born: number; life: number; at: [number, number, number]
 /** The rut behind him: where, its half width to his right, how deep, what it leaves of the light there; `cut` begins a new one. */
 export interface Rut { tick: number; at: V3; side: V3; deep: number; tint: RGB; stays: number; cut: boolean }
 /** What a warm cheese has left behind: where, its half width to the right of it, how much there is; `along` in metres, so that its tongues stay where they are. */
-export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean }
+export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean; /** On grass: it hangs in the blades, in lumps and threads. */ torn: number }
 /** Where he has come down hard: how much of him it was, and what is in it and round it. */
 export interface Print { tick: number; at: V3; n: V3; yaw: number; hats: readonly string[]; deep: RGB; rim: RGB; torn: number }
 /** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. */
@@ -31,6 +31,8 @@ export interface Fx {
   melt: Melt[]
   now: Now | null
   prints: Print[]
+  /** Where he has swum, a point every so often, the newest last; `much` how hard he went there, 0: from there on he was somewhere else. */
+  wake: { tick: number; at: V3; much: number }[]
   /** Numbers that have been thrown, and what is owed of dust, bits and rut from one tick to the next. */
   n: number
   owes: { dust: number; bits: number; crumbs: number; spray: number; drops: number }
@@ -41,11 +43,19 @@ export interface Fx {
 /** Seconds what has run off the cheese lies there. */
 export const COLD = 3.4
 
+/** Something soft that is there for one picture only: whoever knows anew each time where it is says it while the picture is being gathered (isle/pocket/smoke.ts). `way`: it is a streak, and this is half of it.
+ * `torn`: it is no cloud but water, which tears into rags and drops the less `thick` it is, and is as long as its `way`. */
+export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3; torn?: boolean }
+const softs: Soft[] = []
+export const soft = (p: Soft): void => void softs.push(p)
+export const softNow = (): readonly Soft[] => softs
+/** The next picture begins. */
+export const softOver = (): void => void (softs.length = 0)
 /** Seconds the shape he has left stays there. */
 export const PRINTS = 60
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
-export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
+export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], wake: [], n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
 /** What there is now, for whoever paints it. */
 export const fxOf = (s: State): Fx | undefined => kept.get(s)
 

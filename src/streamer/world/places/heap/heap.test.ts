@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLOATS, Sink, sub, unit } from '../../../deadwatch/ending/mesh'
+import { carton, cartonSolid } from '../../../roll/props'
 import { GAMES } from '../../games'
 import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
@@ -32,6 +33,19 @@ const run = (s: State, input: Input, until: (s: State) => boolean, seconds: numb
 }
 
 describe('the Heap', () => {
+  // He went through a lid and there was no hole: the cardboard was drawn a hand higher than the lid he lands on, and lay over his shape (2026-12-30).
+  it('draws the lid of a carton where one lands on it, so that one sees the hole he leaves', () => {
+    const top = (draw: (s: Sink) => void): number => {
+      const s = new Sink()
+      draw(s)
+      let y = 0
+      for (let i = 1; i < s.n; i += FLOATS) y = Math.max(y, s.data[i]!)
+      return y
+    }
+    // The large ones are 4.2 times as large, and the hole's rim lies 5 cm over what he hits (fx/print.ts).
+    expect((top((s) => carton(s)) - top((s) => cartonSolid(s))) * 4.2).toBeLessThan(0.05)
+  })
+
   it('is climbed by whoever leans against what comes; his hats wait at the gate, and S brings him out to them', () => {
     const s = create(w, { seed: 3, ride: 'wheel', at: { at: [0, 4, 172], yaw: Math.PI / 2 }, found: ['fish', 'duck'] })
     while (!climbOf(s) && s.tick < 90 * 60) step(w, s, climbs(s) ?? { drive: 1 })

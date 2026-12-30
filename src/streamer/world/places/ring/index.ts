@@ -2,7 +2,7 @@ import { CHAIR } from '../coast/hill'
 import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
-import { lampLight } from '../../hats/works'
+import { deep, lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
 import { home } from '../../isle/home'
 import { shows } from '../../isle/home/opera'
@@ -42,6 +42,7 @@ export const ring: Place = {
     site.actor(meets)
     site.actor(story)
     site.actor(lampLight)
+    site.actor(deep)
     site.actor(first)
     site.actor(cursor)
     site.actor(finale)

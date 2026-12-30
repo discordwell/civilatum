@@ -65,7 +65,7 @@ describe('what he remembers', () => {
     play(30, () => ({}))
     press()
     // Over he goes.
-    play(200, () => ({ drive: 1, lean: 1 }))
+    play(300, () => ({ drive: 1, lean: 1 }))
     s.bugs = []
     play(500, (i) => ({ drive: 1, lean: i % 200 < 20 ? -1 : 0, squeak: i % 70 === 0 }))
     const t = tape()!

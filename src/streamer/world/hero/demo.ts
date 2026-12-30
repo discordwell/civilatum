@@ -1,4 +1,5 @@
 import { atIn, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { newPoise } from '../ride/body'
 import { newCar } from '../ride/cars'
 import { newWheel, still } from '../ride/state'
 import type { CarModel, Fall, Gear, Shot, State, Wheel, World } from '../types'
@@ -60,6 +61,7 @@ export function lens(pose: string) {
     case 'bow': case 'paw': case 'push': case 'wheelie': case 'tip': return { yaw: 0.32, pitch: 0.19 }
     case 'bucket': return { yaw: 0.86, pitch: 0.39 }
     case 'lookUp': return { yaw: 0.11, pitch: 0.27 }
+    case 'hat': return { yaw: 0.3, pitch: 0.2 }
     case 'fly': return { yaw: 0.68, pitch: 0.32 }
     case 'feet': return { yaw: 0.06, pitch: 0.055 }
     case 'duck': case 'reins': return { yaw: 0.22, pitch: 0.31 }
@@ -169,7 +171,9 @@ export function example(pose: string, t: number, lean: number, count: number, ri
     case 'Thunk':
       r.air = 18 + s.tick % 21
       r.at = [0, 0.42 + Math.sin(t * 5) * 0.32, 0]
-      if (pose === 'Thunk') event('thunk', r.air)
+      r.vy = 3
+      event('jump', r.air)
+      if (pose === 'Thunk') s.moments.push({ kind: 'thunk', tick: s.tick - r.air, at: r.at, power: 1, weight: 4 })
       break
     case 'Landing': event('land', 9); r.lean += 0.29; break
     case 'Whole': r.whole = true; break
@@ -191,7 +195,8 @@ export function example(pose: string, t: number, lean: number, count: number, ri
     default:
       r.v = 0
       r.turn = 1.29
-      s.tick = Math.round(60 * ({ View: 2.4, 'Look back': 4.74, Knock: 7.4, Yawn: 11.54 }[pose] ?? 0) + (t % 1.35) * 60)
+      s.tick = Math.round(60 * ({ View: 2.4, 'Look back': 4.9, Knock: 7.5, Yawn: 10.5 }[pose] ?? 0) + (t % (pose === 'Yawn' ? 0.5 : 1.35)) * 60)
+      r.body = { ...newPoise(), still: s.tick }
   }
   return s
 }

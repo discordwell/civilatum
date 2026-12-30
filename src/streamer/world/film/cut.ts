@@ -3,6 +3,8 @@ import type { Eye } from '../types'
 import { greats, type Great, type What } from './best'
 import { AIR, FALL, Y, type Tape } from './memory'
 import { cardEye, carded, tells, type Card } from './card'
+import type { Reel } from './reel'
+import type { Tune } from './reels/tune'
 import { choose, letGo, type Kind, type Shot } from './shots'
 import { STANDS, tracked, type Track } from './track'
 
@@ -31,6 +33,10 @@ export interface Film {
   /** Which eye a picture has, and which shot. */
   shotAt(n: number): Shot
   eye(n: number, shape: number): Eye
+  /** It is several runs one after the other, and knows itself how it is told (reels/told.ts). */
+  tell?(): Reel
+  /** And then one tune goes through all of them. */
+  tune?: Tune
 }
 
 /** `brief`: it is meant to be as short as it is, for it is slow, or the joke. `holds`: the last one, and as long as it is: he has fallen, and the picture stays. */

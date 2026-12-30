@@ -1,3 +1,4 @@
+import { kraft as card } from '../things/packing'
 import { FLOATS, Sink, box, dice, hex, shade, tube, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { STUFF } from '../types'
 import { disc, rect, rounded, slab, type P2 } from './cut'
@@ -15,7 +16,7 @@ export type BoardKind =
   /** The name of a file, with its folder; a sheet of paper, held at its foot; what comes out of a till, a line each and its number on the right. */
   | 'file' | 'paper' | 'roll'
 
-const card = hex(0xcf8a52), torn = hex(0xedbd86), lath = hex(0xe9b46c), oak = hex(0xd18a4a), post = hex(0x8a5332), steel = hex(0x9ab0c9)
+const torn = hex(0xedbd86), lath = hex(0xe9b46c), oak = hex(0xd18a4a), post = hex(0x8a5332), steel = hex(0x9ab0c9)
 export const NAIL = hex(0x5b5266)
 const paper = hex(0xfffaf0), sticky = hex(0xffdf4a), masking = hex(0xf6e3ab), manila = hex(0xf0c88a), cloth = hex(0xfff3da)
 const green = hex(0x11915b), yellow = hex(0xffc31f), red = hex(0xe8263a), blue = hex(0x2374de), folder = hex(0xffc63a)
@@ -118,14 +119,14 @@ export const MAKERS: Record<BoardKind, Maker> = {
         box(s, move(g, 0, (y + h * 0.3) / 2, 0), [0.075, (y + h * 0.3) / 2, 0.045], lath, STUFF.wood)
       }
       const c = a.tint ?? card
-      slab(s, f, sheet(w, h, 0.035, a.seed, a.bite), { thick: 0.09, front: c, back: shade(c, 0.9), side: torn, stuff: STUFF.card, rim: STUFF.matt })
+      slab(s, f, sheet(w, h, 0.035, a.seed, a.bite), { thick: 0.09, front: c, back: shade(c, 0.9), side: torn, stuff: STUFF.liner, rim: STUFF.card })
       if (!far) {
         // It has been folded once, and a strip of tape goes over to the stick.
         const u = (dice(a.seed) - 0.5) * w * 0.5
-        box(s, move(f, u, 0, 0.002), [0.012, h / 2 - 0.03, 0.003], shade(c, 0.8), STUFF.card)
-        if (a.post) for (const v of [1, -1]) slab(s, tip(move(f, 0, v * (h / 2 - 0.02), 0.03), v * 0.06), rect(0.42, 0.26), { thick: 0.14, front: masking, stuff: STUFF.paper })
+        box(s, move(f, u, 0, 0.002), [0.012, h / 2 - 0.03, 0.003], shade(c, 0.88), STUFF.liner)
+        if (a.post) for (const v of [1, -1]) slab(s, tip(move(f, 0, v * (h / 2 - 0.02), 0.03), v * 0.06), rect(0.42, 0.26), { thick: 0.14, front: masking, stuff: STUFF.tape })
       }
-      write(s, f, a.text, hand(a, { far }))
+      write(s, f, a.text, hand(a, { far, stuff: STUFF.marker }))
     } }
   },
   wood(a) {
@@ -144,7 +145,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
           const [l, k] = [w / 2 + r(3) * 0.12, one / 2 - 0.022]
           slab(s, at, [[-l, -k], [l, -k + r(4) * 0.03], [l + r(5) * 0.05, 0], [l - 0.03, k], [-l, k], [-l - r(6) * 0.06, 0]],
             { thick: 0.11, front: shade(c, 1 + r(7) * 0.07), side: shade(c, 0.8), stuff: STUFF.wood })
-          if (!far) for (const u of [-1, 1]) slab(s, move(at, u * (w / 2 - 0.42) + r(8) * 0.05, r(9) * 0.08, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.gloss })
+          if (!far) for (const u of [-1, 1]) slab(s, move(at, u * (w / 2 - 0.42) + r(8) * 0.05, r(9) * 0.08, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.metal })
         }
         if (a.post) for (const u of [-1, 1]) {
           const g = tip(face(0, -0.2), u * 0.012)
@@ -175,7 +176,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
         const e = l / 2
         const shape: P2[] = [[-e - n * 0.4, -b], [e, -b], [e - 0.02, -b * 1.35], [e + p, 0], [e - 0.02, b * 1.35], [e, b], [-e - n * 0.4, b], [-e + n * 0.5, r(4) * 0.05]]
         slab(s, g, shape.map(([x, y]): P2 => [x * k, y]), { thick: 0.12, front: c, side: shade(c, 0.78), stuff: STUFF.wood })
-        if (!far) for (const v of [-1, 1]) slab(s, move(f, 0, v * b * 0.62, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.gloss })
+        if (!far) for (const v of [-1, 1]) slab(s, move(f, 0, v * b * 0.62, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.metal })
         write(s, g, text, { high: a.high, seed: a.seed + i, far, fat: 0.54 })
       })
     } }
@@ -279,7 +280,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
       if (a.post) for (const u of [-1, 1]) stick(s, a.post + h + 0.12 + 0.13 * dice(a.seed + u), u * (w / 2 - 0.28), (dice(a.seed + 8 + u) - 0.5) * 0.07)
       const f = tip(face(y, 0.03), (dice(a.seed + 4) - 0.5) * 0.05)
       const zig = (x: number, k: number) => Array.from({ length: 6 }, (_, i): P2 => [x + (i % 2 ? 0.05 : -0.05) * h + (dice(a.seed + i + x) - 0.5) * 0.06 * h, k * (-h / 2 + (h * i) / 5)])
-      slab(s, f, [...zig(w / 2, 1), ...zig(-w / 2, -1)], { thick: 0.03, front: a.tint ?? masking, stuff: STUFF.paper })
+      slab(s, f, [...zig(w / 2, 1), ...zig(-w / 2, -1)], { thick: 0.03, front: a.tint ?? masking, stuff: STUFF.tape })
       write(s, f, a.text, hand(a, { far, fat: 0.54 }))
     } }
   },
@@ -294,7 +295,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
         const [u, v] = [-w / 2 + (w * i) / n, -w / 2 + (w * (i + 1)) / n]
         slab(s, f, [[-w / 2, u], [w / 2, u], [w / 2, v], [-w / 2, v]], { thick: 0.012 * w, front: shade(a.tint ?? sticky, i === n - 1 ? 0.95 : 1), stuff: STUFF.paper })
       }
-      write(s, f, a.text, hand(a, { far }))
+      write(s, f, a.text, hand(a, { far, stuff: STUFF.marker }))
       // Its glue is on top, and below it stands off.
       bent(s, from, ([x, y, z]) => [x + 0.24 * w * Math.max(0, 0.2 - y / w) ** 2, y, z])
       const g = tip(face(0), -0.04)
@@ -337,7 +338,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
         const [l, r] = [-w / 2 + (w * i) / n, -w / 2 + (w * (i + 1)) / n]
         slab(s, f, [[l, -h / 2], [r, -h / 2], [r, h / 2], [l, h / 2]], { thick: 0.02, front: a.tint ?? paper, stuff: STUFF.paper })
       }
-      write(s, f, a.text, hand(a, { far }))
+      write(s, f, a.text, hand(a, { far, stuff: STUFF.marker }))
       // Held in the middle below, its sides and its top fall back.
       bent(s, from, ([x, v, z]) => [x - 0.16 * (z * z) / w - 0.04 * h * Math.max(0, (v - y) / h + 0.5) ** 2, v, z])
     } }

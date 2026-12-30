@@ -4,6 +4,7 @@ import { FPS, type Film } from './cut'
 import type { State } from '../types'
 import type { Easel } from './make'
 import { reel } from './reel'
+import { conducted } from './reels/tune'
 import { hearing } from './sound'
 
 /** Seconds the last picture of the card stands before it begins again. */
@@ -31,6 +32,7 @@ export function clock(length: number): (now: number) => number {
 /** Shows a film again and again on a canvas, as fast as it is, until it is stopped. */
 export function play(film: Film, { canvas, painter }: Easel, upright: boolean, sound: (() => Out | null) | undefined, broke: (e: unknown) => void): Playing {
   const r = reel(film), ear = ears(), at = clock(film.length)
+  let tune: ReturnType<typeof conducted> | null = null
   let id = 0, last = -1
   const frame = (now: number): void => {
     id = requestAnimationFrame(frame)
@@ -45,7 +47,9 @@ export function play(film: Film, { canvas, painter }: Easel, upright: boolean, s
     try {
       r.draw(painter, n, w, h)
       const s = r.heard(n)
-      ear.listen(s, film.tape.w, sound?.() ?? null, hearing(film, s, n, film.eye(n, w / h)))
+      const out = sound?.() ?? null
+      ear.listen(s, film.tape.w, out, hearing(film, s, n, film.eye(n, w / h)))
+      if (out && film.tune) (tune ??= conducted(film.tune, out)).at(n, out.ctx.currentTime, s)
     } catch (e) {
       cancelAnimationFrame(id)
       broke(e)
@@ -58,6 +62,7 @@ export function play(film: Film, { canvas, painter }: Easel, upright: boolean, s
     stop() {
       cancelAnimationFrame(id)
       ear.close()
+      tune?.close()
     },
     // On the card he stands in the sky: then it is the last of what was.
     now: () => structuredClone(r.to(Math.max(0, last))),

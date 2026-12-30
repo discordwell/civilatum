@@ -31,19 +31,30 @@ function chair(s: Sink, model: number): void {
   const f = turned([0, 0, 0], 0)
   for (const side of sides) {
     const z = side * 0.72
-    line(s, f, [-0.98, 2.2, z], [0.86, 0.02, z], 0.062, oak, 5)
-    line(s, f, [-0.93, 0.03, z], [0.98, 1.08, z], 0.062, wheat, 5)
+    line(s, f, [-0.98, 2.2, z], [0.86, 0.02, z], 0.062, oak, 5, STUFF.wood)
+    line(s, f, [-0.93, 0.03, z], [0.98, 1.08, z], 0.062, wheat, 5, STUFF.wood)
     line(s, f, [0.12, 0.92, z], [0.54, 0.3, z], 0.04, ink, 4)
   }
-  line(s, f, [-0.96, 2.2, -0.78], [-0.96, 2.2, 0.78], 0.062, oak, 5)
-  line(s, f, [0.96, 1.08, -0.78], [0.96, 1.08, 0.78], 0.062, wheat, 5)
-  // The cloth hangs through, in stripes.
+  line(s, f, [-0.96, 2.2, -0.78], [-0.96, 2.2, 0.78], 0.062, oak, 5, STUFF.wood)
+  line(s, f, [0.96, 1.08, -0.78], [0.96, 1.08, 0.78], 0.062, wheat, 5, STUFF.wood)
+  // The cloth hangs through, in stripes. The outer two are turned back over a white cord.
   const sag = (u: number): V3 => [-0.94 + 1.9 * u, 2.15 - 1.07 * u - Math.sin(Math.PI * u) * 0.86, 0]
   for (let j = 0; j < 5; j++) {
     const c = j % 2 ? white : CLOTH[model]!
     const [z0, z1] = [(j - 2.5) * 0.27, (j - 1.5) * 0.27]
-    for (let k = 0; k < 4; k++) {
-      const [a, b] = [sag(k / 4), sag((k + 1) / 4)]
+    for (let k = 0; k < 8; k++) {
+      const [a, b] = [sag(k / 8), sag((k + 1) / 8)]
+      if (j === 0 || j === 4) {
+        const z = j ? z1 : z0
+        line(s, f, [a[0], a[1], z], [b[0], b[1], z], 0.021, white, 4, STUFF.cloth)
+        for (const i of [0, 1, 2]) {
+          const p = (u: number, v: number): V3 => [
+            a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 0.013, z + (j ? -v : v),
+          ]
+          const u = i / 3
+          face(s, p(u, 0.046), p(u + 0.21, 0.046), p(u + 0.21, 0.057), p(u, 0.057), white, STUFF.cloth)
+        }
+      }
       face(s, [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], [a[0], a[1], z0], c, STUFF.cloth)
       face(s, [a[0], a[1] - 0.03, z0], [b[0], b[1] - 0.03, z0], [b[0], b[1] - 0.03, z1], [a[0], a[1] - 0.03, z1], c, STUFF.cloth)
     }

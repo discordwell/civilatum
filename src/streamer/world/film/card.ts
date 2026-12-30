@@ -56,7 +56,7 @@ const THINGS: Readonly<Record<string, string>> = {
   tens: 'ten. ten. ten.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
   creak: 'the big one fell over.', flop: 'the big one fell over.', 'rail coast.neck': 'slid down a flamingo.', sneeze: 'bless you.', 'switch off': 'switched off the sky.', 'switch on': 'switched the sky back on.',
   // The trail, the exit, and the mountain.
-  'slam hotel': 'the hotel fell over.', disk: 'it is 1985 in there.', free: 'no more oxen up there.', crash: 'it came from above.', whirl: 'taken by the wind.', swallowed: 'swallowed by a storm.',
+  'slam hotel': 'the hotel fell over.', disk: 'it is 1985 in there.', free: 'no more oxen up there.', howdy: 'the town got up for him.', crash: 'it came from above.', whirl: 'taken by the wind.', swallowed: 'swallowed by a storm.',
   flat: 'flat for two seconds.', twang: 'launched by a ruler.', zip: 'wound in by a tape measure.', tak: 'launched by a tape measure.', drum: 'that part is not finished.', hamster: 'somebody lives in there.',
   'over wheel': 'took the short way down.', tonk: 'took the short way down.', boomp: 'rode down on a receipt.', beep: 'rode down on a receipt.', top: 'made it to the top.',
   // On his way anywhere.
@@ -216,8 +216,9 @@ const inPicture = (e: Eye, p: V3, shape: number, most = 260): boolean => {
 /** So much of the picture, from its top down, is sky. */
 const ABOVE = 0.67
 
-export function* carded(w: World, game: Game<any> | null, s: State, g: Great): Generator<void, Card, void> {
-  const wheel = s.ride.kind === 'wheel', line = lineOf(g, s), where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
+/** `g` null: somebody has directed it (reels/), and nothing is said about it. */
+export function* carded(w: World, game: Game<any> | null, s: State, g: Great | null): Generator<void, Card, void> {
+  const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }

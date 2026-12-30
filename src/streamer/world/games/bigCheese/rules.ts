@@ -3,8 +3,8 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
-import { tells, told, type Told } from '../../isle/story'
-import { darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
+import { storyOf, tells, told, type Told } from '../../isle/story'
+import { climbs, darkOf, glide as passes, goesOn, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { choose } from '../../hats/works'
 import { say, standsStill } from '../../ride'
@@ -27,6 +27,7 @@ import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
 import { ownNight, set } from './rounds'
+import { tells as itches, whirl, type Whirl } from './whirl'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
@@ -59,6 +60,8 @@ export interface Rules {
   day?: Day | null
   /** Where the act of the way up begins that he is in or has come through, in metres; 0 anywhere else. */
   way?: number
+  /** Whether he knows what Space does in the air. */
+  whirl?: Whirl
 }
 
 /** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
@@ -75,9 +78,10 @@ interface Kept {
   painted?: string[]
   day?: Day
   story?: Told
+  whirl?: Whirl
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
-export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, whirl: r.whirl, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
 /** The last window stands there, or he is on the arrow already. */
 const asks = (s: State): boolean => inFinale(s) && !finaleOf(s)!.own
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
@@ -99,19 +103,21 @@ function gets(r: Rules, s: State): void {
 
 /** The places in which one has been somewhere: not the plate he begins on, not the mountain. */
 const FAR = ['trail', 'rally', 'coast', 'flips', 'exit']
+/** How high the way up is where it begins to climb, and at its end. */
+const HILL = { foot: beside(24)[1], top: beside(280)[1] }
 /** What he has done says what hour it is: the first place, the second one, the chase, and then the way up into the next morning. */
 function ages(day: Day, r: Rules, s: State): void {
   const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, away = s.place !== 'heap' && !climbOf(s)
   // He has seen the sun rise from up there and is down again: it is another day.
-  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], from: undefined, won: arrow?.won ?? 0 })
+  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { ...morning(), won: arrow?.won ?? 0, night: false })
   if (s.place && FAR.includes(s.place) && !day.been.includes(s.place)) day.been.push(s.place)
+  if ((arrow?.won ?? 0) > (day.won ?? 0)) day.night = true
   const n = day.been.length, late = day.now >= HOURS.next - 0.05 && away
-  let goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
-  // The higher he is the later it is: at the top he is in the sunrise, whenever he set out.
-  const up = climbOf(s) ? 1 : s.place === 'heap' && !s.fall ? clamp(((locate(s.ride.at, 12)?.d ?? 0) - 20) / (FLAG_AT - 40)) : 0
-  if (away) day.from = undefined
-  else if (up) goal = Math.max(goal, (day.from ??= day.now) + (HOURS.next - 0.02 - day.from) * up)
-  passes(day, goal)
+  const goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : day.night ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
+  // The higher he is the later it is: at the top he is in the sunrise, whenever he set out. Fallen down it he has the light back that he set out in: from two thirds of the way up
+  // it had been evening for the rest of the game (a check, 2026-12-30).
+  if (away || goal >= HOURS.next) return passes(day, goal)
+  if (!s.fall) passes(day, climbs(day, goal, climbOf(s) ? 1 : clamp((s.ride.at[1] - HILL.foot) / (HILL.top - HILL.foot))))
 }
 
 /** So long before an act he begins it again. */
@@ -159,7 +165,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
   if (!beta) play.begin(s, isNew(last, level) && !over && !climbOf(s))
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
-    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : morning(last.day?.now, last.day?.been), ...(over && { been: [over], drops: true }) }
+    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), whirl: { ...whirl(), ...last.whirl, at: 0 }, day: beta || level ? null : goesOn(last.day), ...(over && { been: [over], drops: true }) }
 }
 
 /** He has never seen the window: then he has seen none of it. */
@@ -194,7 +200,10 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
   if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
   arriving(r.seen, s)
+  // The name of a place waits until the window over the mountain has been read.
+  if (r.seen.card && storyOf(s)?.show) r.seen.card.tick = s.tick
   gets(r, s)
+  itches((r.whirl ??= whirl()), s, w, !r.open && !s.auto && s.place !== 'heap' && !climbOf(s) && !inFinale(s) && !storyOf(s)?.show)
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))
   painting.step(r.paint, s, w)
@@ -265,7 +274,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === PRESS.empty) return empty(r.pause, s)
   // The hat he has clicked goes on top, and he looks up at it.
   if (k.startsWith(PRESS.wear)) {
-    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'lookUp', tick: s.tick }
+    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'hat', tick: s.tick }
     return
   }
   if (!k.startsWith(PRESS.go)) return
@@ -286,7 +295,7 @@ const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
   if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
-  if (s.act && ['shrug', 'sign', 'lookUp'].includes(s.act.kind)) s.act = null
+  if (s.act && ['shrug', 'sign', 'hat'].includes(s.act.kind)) s.act = null
 }
 /** Are you sure? He is not; and pressed again he says so. */
 function empty(p: Paused, s: State): void {

@@ -1,5 +1,6 @@
 import { NEAR } from './eye'
 import { AIR } from './light'
+import { FACE, MIEN } from './mien'
 import { names } from './sculpt'
 
 export const vary = `
@@ -8,12 +9,14 @@ PORT vec4 detail;
 PORT float fluff;
 flat PORT int K;
 flat PORT vec4 face, colour, extra;
+flat PORT vec3 gaze, brim; // of an eye: where it looks, and which way the upper lid lies
 `
 
 export const FIT = `
 ${AIR}
 ${names}
 uniform int down;
+uniform int nearest; // only what of him is on this side, before the rest of him
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
@@ -34,75 +37,8 @@ vec3 relative(mat4 f,vec3 point_){
   float det=dot(f[0].xyz,c[0]);
   return transpose(c)*(point_-f[3].xyz)*sign(det)/max(.000001,abs(det));
 }
-// Follow the curve of the cream muzzle as the corners lift.
-float muzzle(float y,float z){
-  float a=abs(z);
-  float x=.626*sqrt(max(0.,1.-sq((y+.045)/.536)-sq(z/.686)));
-  x+=.224*exp(-sq((y+.2)/.212)-sq(z/.263));
-  x+=.081*exp(-sq((y+.32)/.162)-sq(z/.356));
-  x+=.105*exp(-sq((y+.227)/.146)-sq((a-.356)/.15));
-  return x;
-}
-// The chin is one piece of felt. Let it hinge below the lip instead of stretching like rubber.
-float jawWeight(vec3 q,float gape){
-  return gape*smoothstep(-.235,-.62,q.y)*smoothstep(.16,.31,q.x);
-}
-void jaw(inout vec3 q,inout vec3 n,float gape){
-  float w=jawWeight(q,gape);
-  float a=-.5*w;
-  vec2 d=q.xy-vec2(.05,-.18), c=vec2(cos(a),sin(a));
-  q.xy=vec2(c.x*d.x-c.y*d.y,c.y*d.x+c.x*d.y)+vec2(.05,-.18);
-  vec2 v=n.xy;
-  n.xy=vec2(c.x*v.x-c.y*v.y,c.y*v.x+c.x*v.y);
-}
-void smile(inout vec3 q,inout vec3 n){
-  float gape=clamp(face.z,0.,1.), grin=face.w;
-  bool grit=face.z<-.5&&face.z>-1.5, whistle=face.z< -1.5;
-  float bite=act(3).w;
-  if(grit) gape=.37;
-  if(whistle) gape=.45;
-  float w=.185+grin*.045-.052*face.y+gape*.028;
-  if(whistle) w=.057;
-  float h=.002+.116*gape;
-  vec2 uv=q.zy;
-  float front=.011;
-  if(K==Thread) detail.z=bite;
-  if(K==Thread){
-    uv=vec2(cos(data.y*6.2831853),sin(data.y*6.2831853));
-    front=.014;
-  }
-  if(K==Tooth){
-    q=vec3(q.x*.021,q.y*.046-.042,q.z*.046+.032);
-    uv=vec2(0.,1.);
-    front=.036;
-  }
-  if(K==Tongue){
-    // It lies in the bowl behind the lower lip.
-    q=vec3(q.x*.09-.1,q.y*h*.3,q.z*w*.7);
-    uv=vec2(0.,-.6);
-    front=0.;
-  }
-  float z=uv.x*w;
-  float y=-.297-.066*gape+h*uv.y+(.092*grin+.014)*uv.x*uv.x+.008*uv.x;
-  vec3 v=vec3(muzzle(y,z)+front,y,z);
-  if(K==Mouth) v.x+=point.x;
-  if(K==Mouth||K==Thread) jaw(v,n,gape);
-  if(K==Mouth) q=v;
-  else if(K==Thread) q=v+normal*(.012+.0015*sin(data.y*106.81));
-  else q=v+vec3(q.x+.43*q.y,q.y,q.z);
-  if(K==Tooth) q.y+=.008;
-  if(K==Tongue) q=mix(vec3(.48,-.3,0.),q,smoothstep(.22,.53,gape));
-  if(K==Tongue) jaw(q,n,gape);
-  if((whistle||grit)&&K!=Thread&&K!=Mouth) q=vec3(.44,-.24,0.);
-  if(bite>0.){
-    vec3 center=vec3(.914+bite*.14,-.34-bite*.39,0.);
-    vec3 bowl=vec3(-.105*dot(uv,uv),.641*uv.y,.632*uv.x);
-    if(K==Tongue) bowl+=point*vec3(.041,.105,.34)+vec3(.043,-.113,0.);
-    if(K==Tooth) bowl+=vec3(.041,.0,.016)+point*vec3(.044,.097,.097);
-    if(K==Thread) bowl+=normal*.046;
-    q=mix(q,center+bowl,bite);
-  }
-}
+${MIEN}
+${FACE}
 void main(){
   int b=int(part.x);
   K=int(part.y);
@@ -123,28 +59,46 @@ void main(){
     f[3].xyz+=mix(head[1].xyz,chest[1].xyz,w)*(.04*sin(3.14159265*w));
   }
   if(K==Finger){
+    // Which hand, how far it is closed, whether it points, and whether it is round something: a rim, a stick, a branch, that lies across the palm.
     vec4 palm=act(b);
-    float v=data.y, i=data.x;
-    float pointing=palm.z*max(0.,1.-abs(i+palm.x));
-    float grip=mix(palm.y,0.,pointing);
-    float bend=.12+2.98*max(0.,grip);
-    float reach=.176-.03*abs(i)+pointing*.065;
-    float a=palm.w>1.5?(v+.83*v*(1.-v))*(bend+.67):v*bend;
-    float y=q.y;
-    q.x=.046+sin(a)*reach/bend+y*sin(a);
-    q.y=.021+(cos(a)-1.)*reach/bend+y*cos(a);
+    float d=b==5?-1.:1., v=data.y, i=data.x, thumb=i>1.5?1.:0.;
+    float points=palm.z*(1.-thumb)*max(0.,1.-abs(i+palm.x)), grip=mix(palm.y,-.06,points), shut=max(0.,grip);
+    float reach=mix(.2-.024*abs(i)+points*.035,.135,thumb), a, fan;
     if(palm.w>.5){
-      // A steering wheel is thicker than the stick of a sign.
-      float radius=palm.w>1.5?.07:.15;
-      q.x=.076+(radius+y)*sin(a);
-      q.y=-radius+(radius+y)*cos(a);
+      // Fingers over it and round it, the thumb the other way.
+      const float R=.102;
+      a=mix(v*reach*1.15/R,-.45-v*reach/R,thumb);
+      q.xy=vec2(.07,-.1)+(R+q.y)*vec2(sin(a),cos(a));
+      q.z+=mix(i*.062,-.066*d,thumb);
+      fan=0.;
+    }else{
+      float bend=mix(.22+2.8*shut+.7*min(grip,0.),.4+1.15*shut,thumb);
+      a=v*bend;
+      float r=reach/max(.05,abs(bend))*sign(bend+1e-4);
+      q.xy=vec2(sin(a)*r,(cos(a)-1.)*r)+q.y*vec2(sin(a),cos(a));
+      fan=mix(i*(.13+.3*max(SPLAY,0.))*(1.-shut),-d*(.95+.25*max(SPLAY,0.)-.35*shut),thumb);
+      mat2 turn=mat2(cos(fan),sin(fan),-sin(fan),cos(fan));
+      q.xz=turn*q.xz;
+      q+=mix(vec3(.066,.004,i*.06),vec3(-.02,-.012,-.074*d),thumb);
     }
-    q.z+=i*(.08+v*.02-v*.19*min(grip,0.));
     n.xy=mat2(cos(a),-sin(a),sin(a),cos(a))*n.xy;
+    n.xz=mat2(cos(fan),sin(fan),-sin(fan),cos(fan))*n.xz;
+  }
+  if(b==7||b==8){
+    // A sole lies on what he stands on, round as that is; lifted, its toes hang.
+    float round_=act(b).x, toes=max(0.,q.x-.1);
+    q.y-=.5*round_*q.x*q.x+toes*act(b).y;
+    n.x+=round_*q.x+step(.1,q.x)*act(b).y;
   }
   if(K==Paw||K==Finger) detail.w=act(3).z;
+  float long_=.34;
   if(b>=9){
     int j=min(int(data.x),b==21?17:1);
+    if(b<21){
+      // Pulled long a limb gets thinner, and its wool stays wool.
+      long_=.5*(distance(pose[b][3].xyz,pose[b+1][3].xyz)+distance(pose[b+1][3].xyz,pose[b+2][3].xyz))/max(.0001,length(pose[4][0].xyz));
+      q.yz*=clamp(sqrt((b<15?.46:.3)/max(long_,.05)),.78,1.12);
+    }
     f=pose[b+j];
     float t=data.x-float(j);
     mat4 g=pose[b+j+1];
@@ -156,47 +110,67 @@ void main(){
     f[3].xyz+=t*(1.-t)*((1.-t)*(m-right+left)-t*(end_-right+left));
     if(b<21){
       float mid=.5-abs(data.x-1.)*.5;
-      f[3].xyz=mix(f[3].xyz,(pose[b][3].xyz+pose[b+2][3].xyz)*.5,mid*mid*.77);
+      f[3].xyz=mix(f[3].xyz,(pose[b][3].xyz+pose[b+2][3].xyz)*.5,mid*mid*.36);
     }
   }
   if(b==0){
     if(K==Face){
-      // Where the skin was before the jaw swung: the opening is cut by that (felt.ts).
-      detail.yz=q.yz;
-      jaw(q,n,clamp(face.z,0.,1.));
-      float puff=colour.x*exp(-sq((q.y+.238)*4.6)-sq((abs(q.z)-.433)*4.8));
-      q.z*=1.+.211*puff;
-      q.x+=.107*puff*smoothstep(.16,.56,q.x);
-      q.y+=.034*puff;
+      // Its colours stay where they were when he did nothing (felt.ts).
+      detail.xyz=q;
+      skin(q,n,data.x);
     }else if(K==Glass){
-      vec3 axis=vec3(.807,0.,.59*sign(q.z));
-      vec3 o=vec3(.508,.004,.367*sign(q.z));
-      q+=axis*(-.037+.024*face.y-.047*face.x);
-      q+=.11*face.y*(q-o);
+      float d=sign(q.z);
+      Bead e=bead_(d);
+      q=e.o+(q-vec3(.508,.004,.367*d))*(1.+.07*face.y);
+      gaze=gazes(e,f,d);
+      float a=lids().x;
+      brim=normalize(e.up*cos(a)-e.out_*sin(a));
+    }else if(K==Lid){
+      // A half ball that turns about the line from one corner of the eye to the other, and tilts with the brows.
+      float d=sign(data.x), lower=abs(data.x)>1.5?1.:0.;
+      Bead e=bead_(d);
+      vec2 l=lids();
+      float a=mix(l.x,l.y,lower), tilt=-(.1+.34*BROW)*d*(1.-lower)*(1.-.6*face.x);
+      // Its corners go under the skin.
+      q*=1.-.075*smoothstep(.72,1.,abs(q.z));
+      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
+      mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a)), lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+      q.xy=turn*q.xy; n.xy=turn*n.xy;
+      q.zy=lean*q.zy; n.zy=lean*n.zy;
+      mat3 way=mat3(e.out_,e.up,e.side);
+      q=e.o+way*(q*vec3(.179,.19,.179)*(1.+.07*face.y));
+      n=way*n;
     }else if(K==Tape){
       float up=smoothstep(.13,.32,q.y);
       vec3 pin=vec3(.223+(data.x-.5)*.088,.062,sign(q.z)*.681);
-      q=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);
+      vec3 cap=relative(f,pose[1][3].xyz)-vec3(-.039,.251,0.);
+      vec3 on=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);
+      // Has the helmet left him, the strap goes with it.
+      q=mix(on,relative(f,(pose[1]*vec4(q-vec3(-.039,.251,0.),1.)).xyz),smoothstep(.42,.6,length(cap)));
     }else if(K==Brow){
-      float lift=.034*face.y-.054*face.x+.013*sin(tick*.082+sign(q.z));
-      lift+=(act(3).x+face.y)*(.5-data.y)*.084;
+      float d=sign(q.z), lift=.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
+      lift+=(BROW+max(BROW,0.)*.2+face.y*.6)*(.5-data.y)*.13+.03*min(BROW,0.);
+      q.z-=.03*d*max(0.,-BROW);
       q.y+=lift;
       q.x-=lift*.55;
     }else if(K==Nose) q.y+=.009*sin(tick*.73)*smoothstep(-.2,.65,cos(tick*.107));
     else if(K==Whisker){
+      vec3 root=vec3(.681,-.249,.249*sign(q.z));
+      q+=moved(root,0.)-root+vec3(0.,.02,.05*sign(q.z))*gapes();
       q.y+=data.y*data.y*(.032*sin(tick*.22+q.z*3.)+extra.w);
-      q.x+=colour.x*.047;
-      q.z*=1.+colour.x*.076;
-    }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) smile(q,n);
+    }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
   }
-  if(b==0&&K!=Wax&&K!=Cheese&&K!=Crumb&&extra.x>1.5&&K!=Glass){
+  if(b==0&&K!=Wax&&K!=Cheese&&K!=Crumb&&extra.x>1.5&&K!=Glass&&K!=Lid){
     q.x=min(q.x,.511);
     q.z=clamp(q.z,-.554,.554);
     if(K==Whisker||K==Nose||K==Mouth||K==Tongue||K==Tooth||K==Thread) q=vec3(0.);
   }
   if((b==1||K==Tape)&&extra.x>.5) q*=0.;
-  if(K==Ear||K==Stitch){
+  if(K==Ear||K==Stitch&&b<4){
     float inside=sign(float(b)-2.5)*q.z;
+    // Its tip comes last.
+    float tip=clamp((q.y+.42)/.86,0.,1.), bend=(b==2?BENDS.x:BENDS.y)*tip*tip;
+    q.x-=.34*bend; n.y+=.7*bend*tip;
     q.y-=.163*smoothstep(.084,.416,-inside);
     // The soft ear folds round the hard shell. Leave the root under the brim.
     if(extra.x<.5){
@@ -209,8 +183,17 @@ void main(){
     }
   }
   if(b==1) q.z*=1.-.11*smoothstep(.036,.26,-q.x+.057);
+  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
+    // Seen through a thing he is flat, and whole: nothing of what is inside him, and nothing of his other side.
+    float far=distance(f[3].xyz,eye), his_=distance(pose[b<4?0:4][3].xyz,eye);
+    if(nearest!=0&&far>his_) q*=0.;
+    if(K==Mouth||K==Tongue||K==Tape||K==Hem&&b==0||K==Whisker) q*=0.;
+    vec3 to=normalize(relative(pose[0],eye));
+    if((K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.3)||(K==Lid&&dot(to,normalize(vec3(.807,0.,.59*sign(data.x))))<.3)) q*=0.;
+    if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
+  }
   Q=q; D=n;
-  if(b>=9) Q.x+=data.x*(b==21?.117:.34);
+  if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   fluff=0.;
   if(down!=0){
     float t=float(gl_VertexID/2)*.5;
@@ -244,7 +227,6 @@ void main(){
     float width=max(.0001,length(chest[2].xyz));
     float blend=1.-smoothstep(.44,.63,length(delta)/width);
     detail.z=blend;
-    detail.w=dot(delta,chest[1].xyz)/max(.00001,width*width);
     N=mix(N,delta*width*2.15,blend*.89);
   }
   gl_Position=vp*vec4(P,1.);

@@ -12,7 +12,7 @@ import { rest } from './rest'
 import type { Rest } from './rest'
 import { goes } from './room'
 import { kicks, twirled, twirls } from './twirl'
-import { BLINK, DRIVE, DT, G, JUMP, LAND, PUMP, TURN, TWIRL, clamp } from './tuning'
+import { BLINK, DRIVE, DT, G, JUMP, LAND, PUMP, TURN, TWIRL, clamp, jumpWeighs } from './tuning'
 import { carries, edgeOf, feel, gravity, heading, wind } from './wheel'
 import type { Key } from './wheel'
 import { DRAFT_AT, waterAt } from './water'
@@ -31,8 +31,6 @@ function upTo(high: number): number {
   const top = JUMP.near ** 2 / (2 * G * JUMP.light)
   return high < top ? Math.sqrt(2 * G * JUMP.light * high) : Math.sqrt(JUMP.near ** 2 + 2 * G * JUMP.rise * (high - top))
 }
-/** His own jump is quicker down than up, and for a moment at the top he hangs. */
-const weighs = (r: Wheel): number => (!r.leapt ? 1 : Math.abs(r.vy) < JUMP.near ? JUMP.light : r.vy > 0 ? JUMP.rise : JUMP.sink)
 const heightOf = (crouch: number): number => JUMP.tap + (JUMP.held - JUMP.tap) * crouch * (2 - crouch)
 
 export function jump(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
@@ -102,7 +100,7 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
 
 export function inAir(w: World, s: State, r: Wheel, key: Key): void {
   const dt = dtOf(r)
-  r.vy -= gravity(s) * (s.carry?.light ?? 1) * weighs(r) * dt
+  r.vy -= gravity(s) * (s.carry?.light ?? 1) * (r.leapt ? jumpWeighs(r.vy) : 1) * dt
   if (s.carry && r.vy < -s.carry.falls) r.vy += (-s.carry.falls - r.vy) * 0.18
   // He pulls it upright under him; a key held leans it all the same, and that is how one lands crooked.
   r.leanV += (r.shift * 4 - 9 * r.lean - 3 * r.leanV) * dt

@@ -14,14 +14,13 @@ const GROUND: readonly (readonly [number, number])[] = [[-227.4, -120.4], [-223,
 
 export function theLead(site: Site): void {
   const start = atIn(KENNEL_AT, [1.5, 0.3, 0])
-  const up = atIn(canopyFrame, [9.13, 6.3, 0.4]), over = atIn(canopyFrame, [9, 7.08, 0.5]), roof = atIn(canopyFrame, [7.4, 7.09, 1.9]), loop = atIn(canopyFrame, [6.6, 7.09, 0.6]),
-    out = atIn(canopyFrame, [8.8, 7.09, 0.9])
+  const up = atIn(canopyFrame, [9.13, 6.3, 0.4]), over = atIn(canopyFrame, [9, 7.08, 0.5]), out = atIn(canopyFrame, [8.8, 7.09, 0.9])
   const lying = GROUND.map(([x, z]): V3 => [x, (site.land(x, z) || HIGH) + 0.09, z])
   const hang = add(up, [-0.4, -3, 0.2])
   // It goes along beside each wire, and lets itself hang from it.
   const airs = WIRES.flatMap((w, i) => w.filter((_, k) => k % 2 === 0 || k === w.length - 1).map((p, k): V3 => add(p, [0.1, -0.16 - 0.34 * Math.abs(Math.sin(k * 1.3 + i)), 0.1])))
   const end = atIn(poleFrames[2]!, [0.2, 0, -0.3])
-  const points = smooth([start, ...lying, hang, up, over, loop, roof, out, ...airs, [end[0], POLES[2]![1] + 0.12, end[2]]])
+  const points = smooth([start, ...lying, hang, up, over, out, ...airs, [end[0], POLES[2]![1] + 0.12, end[2]]])
   site.draw((s) => {
     for (let i = 0; i < points.length - 1; i += 24) tube(s, along(points.slice(i, i + 25), () => 0.055), { c: red, segs: 5, caps: false })
     // The handle lies by the kennel's bowl.

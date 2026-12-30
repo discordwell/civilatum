@@ -6,6 +6,7 @@ import { pair, standing, toward, type Pose } from '../../roll/pose'
 import { gold, red, tri, white } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
+import { clears } from './arms'
 import type { Driver } from './car'
 import { bearing, relative, scale, size, squash, tumbling } from './frame'
 import type { HeroFrames } from './props'
@@ -143,6 +144,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   const from = m.n
   // Through the roof, and nothing is left of him but the hole; his hats lie round it.
   if (landed?.gone) return local(landed.foot, [0, 1, 0])
+  // The third of a second in which he looks at whoever looks at him.
+  if (wheel && since(f.tick) < 26) clears(p, scale(foot, size * grown(s)), shot.at)
   const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames, undefined, wheel ? cap(s, f) : undefined)
   if (landed?.press) squash(m, from, foot, landed.press)
   stars(m, lid, shot, t, sit * (1 - onFeet))

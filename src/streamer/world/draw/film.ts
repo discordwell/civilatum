@@ -210,6 +210,7 @@ uniform vec2 size;
 uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; which line he has round him (paint.ts DEFAULT_EDGE)
 uniform vec4 lens;
 uniform vec3 him;        // where he is in the picture, and how large
+uniform vec3 rush;       // how far the eye goes while the shutter is open (rush.ts)
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
@@ -224,8 +225,43 @@ vec3 curve(vec3 x){
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
   return T*w0+L*w1+S*w2;
 }
+/** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
+vec3 evened(vec3 here){
+  const vec3 G=vec3(.3,.59,.11);
+  vec2 e=1./vec2(textureSize(layer,0));
+  float a=dot(texture(layer,uv-e).rgb,G), b=dot(texture(layer,uv+vec2(e.x,-e.y)).rgb,G), c=dot(texture(layer,uv+vec2(-e.x,e.y)).rgb,G), d=dot(texture(layer,uv+e).rgb,G), m=dot(here,G);
+  float low_=min(m,min(min(a,b),min(c,d))), high=max(m,max(max(a,b),max(c,d)));
+  if(high-low_<.05) return here;
+  vec2 way=vec2(c+d-a-b,a+c-b-d);
+  way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*e;
+  vec3 p=.5*(texture(layer,uv-way/6.).rgb+texture(layer,uv+way/6.).rgb), q=p*.5+.25*(texture(layer,uv-way*.5).rgb+texture(layer,uv+way*.5).rgb);
+  float l=dot(q,G);
+  return l<low_||l>high?p:q;
+}
+
+/** Streaks: he is sharp, and nothing of him is drawn out into the ground beside him. (Leaves one sees through have a low fourth number too: only round him is a little of it his edge.) */
+vec3 streaked(vec3 c,float his){
+  float own=length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*.9?.35:.03;
+  // How far it is, over a few points: through what goes thin before him every other one of them sees something else.
+  float lies=texture(depth,uv).r*.2;
+  for(int i=0;i<4;i++) lies+=texture(depth,uv+vec2(float(i&1)*11.-5.,float(i>>1)*9.-4.)/size).r*.2;
+  vec2 by=.5*(rush.xy-(uv*2.-1.)*rush.z)/(near/max(1.-lies,2e-6)+max(rush.z,0.));
+  float l=length(by*vec2(size.x/size.y,1.))*size.y;
+  if(l<1.||his<own) return c;
+  by*=min(1.,size.y*.05/l);
+  vec4 sum=vec4(c,1.);
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  for(int i=0;i<8;i++){
+    vec4 q=texture(layer,uv+by*((float(i)+fract(dither+float(i)*.618))/8.-.5));
+    sum+=vec4(unpacked(q.rgb),1.)*step(own,q.a);
+  }
+  return sum.rgb/sum.a;
+}
 void main(){
   vec4 base=texture(layer,uv);
+#if !AS_OLD
+  if(film.y<.5) base.rgb=evened(base.rgb);
+#endif
   vec3 c=unpacked(base.rgb);
 #if AS_OLD
   // One black pixel round what stands near by.
@@ -252,6 +288,7 @@ void main(){
   // How much of him is here goes along, for the sixteen colours (old.ts).
   color=vec4(c,base.a);
 #else
+  if(rush.z!=0.) c=streaked(c,base.a);
   float far=metres(uv);
   vec3 way=rays*vec3(uv*2.-1.,1.);
   if(has.x>.5){
