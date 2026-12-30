@@ -229,7 +229,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       const n: V3 = ride.kind === 'wheel' ? ride.up : [0, 1, 0], head = headTo(n, ride.yaw), on = unit(cross(head, n))
       if (side > 0) for (const [off, high, along] of [[2.7, 6, 0], [3.6, 5.4, 0], [2.9, 5.8, 1.6], [2.9, 5.8, -1.6], [4.4, 4.6, 0.8], [1.6, 6.6, 0]] as const) {
         const o = s(mid), at = add(add(add(o, head, -off), n, high), on, along)
-        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(4.6, Math.hypot(off, high, along), 0.62) }
+        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(4.1, Math.hypot(off, high, along), 0.62) }
       }
       break
     }

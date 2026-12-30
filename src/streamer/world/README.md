@@ -210,8 +210,11 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 
 - **You do nothing for it, but one thing can break it:** nothing is filmed. Every five seconds the state is copied, and from there it is played again with the same keys and other eyes. So whatever a rule remembers has to be in the State. A `let` beside an actor, a `Math.random()`, a clock,
   and the film shows something else than what happened. And what is drawn is often a copy of the State: whoever draws knows nothing but what `draw` is handed, the world too. `film/film.test.ts` plays Big Cheese and tells it again; `film/film.check.ts 90 coneRally,flipLot` does it with any game and says which field differs.
-- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words: a line in `lineOf` (`film/card.ts`).
-- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; ten things to make one of are in `film/scenes.ts`,
+- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words. **A moment of weight 4 or 5 of yours needs some:**
+  one entry in `THINGS` (`film/card.ts`), in a tired voice; without it the card says "something happened.". What is over only later says so in `UNTIL` (`film/best.ts`).
+- **Whoever presses C before it is over** (in the air, flat on the road, with the hat still on its way) is told "wait for it.", and has his film as soon as it is; pressed again, he has at once what there is (`film/worth.ts`).
+- **The light goes with him and not with the camera** (`Look.lit`): at a cut out of one place's evening into another's noon the sky would jump.
+- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; a dozen things to make one of are in `film/scenes.ts`,
   `film/scenes.check.ts` says which shots it takes and how quietly the eye moves.
 - `Look.fine`: as good as the painter can, however long it takes. `borrow(world)` (`view.tsx`) lends you the canvas of the view that is there.
 

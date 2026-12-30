@@ -10,6 +10,8 @@ import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
 import { cardEye, cardState, lineOf } from './card'
 import { cutFilm, FPS, type Film } from './cut'
+import { open } from '.'
+import { due } from './worth'
 import { forget, remember, tape, touched } from './memory'
 import { clock } from './play'
 import { replay } from './replay'
@@ -84,6 +86,27 @@ it('a film begins again after its last picture, and stands still while nobody lo
   expect(Math.max(...seen)).toBe(599)
   expect(Math.max(...seen.map((n, i) => (i && n ? n - seen[i - 1]! : 0)))).toBeLessThanOrEqual(2)
 })
+
+// Whoever pressed C while he fell had a film of three seconds that ended in the air, and whoever pressed it as he touched a hat had one without the hat (2026-12-30).
+it('whoever asks in the middle of a fall has all of it, and whoever asks twice has what there is', () => {
+  forget()
+  const scene = SCENES.find((x) => x.id === 'fall')!, s = create(w, { ride: 'wheel', seed: 3, at: spotOf(w, scene) })
+  const game = (s.game = bigCheese.begin(s, w, 0)) as Rules
+  const play = (): void => {
+    const k = { drive: s.tick > 20 ? 1 : 0 }, input = bigCheese.input!(game, s, w, k)
+    step(w, s, input)
+    bigCheese.step(game, s, w, input)
+    remember(w, bigCheese, s, k)
+  }
+  while (!s.fall) play()
+  for (let i = 0; i < 20; i++) play()
+  expect(open()).toBeNull()
+  expect(open()?.to).toBe(s.tick)
+  expect(open()).toBeNull()
+  for (let i = 0; i < 600 && !due(); i++) play()
+  expect(s.fall).toBeNull()
+  expect(open()?.to).toBe(s.tick)
+}, 60_000)
 
 // Others draw him, his hats and his cars, throw him about, and lay flamingos in his way. The film has to have all of him in it all the same.
 describe('what one sees of him', () => {

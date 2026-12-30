@@ -223,7 +223,8 @@ void main(){
     q+=length_*(n*(t-.19)+tangent*t*(.46+t));
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
     vec3 side=cross(v,n+tangent);
-    float pixel=sizes.z*length(v)/max(.00001,dot(f[0].xyz,f[0].xyz));
+    // Pressed flat one of his three axes is next to nothing, and it may be this one.
+    float pixel=sizes.z*length(v)/max(.00001,max(dot(f[0].xyz,f[0].xyz),max(dot(f[1].xyz,f[1].xyz),dot(f[2].xyz,f[2].xyz))));
     q+=side/max(length(side),.00001)*s*max(.001,pixel*.53)*(1.-.86*t);
     fluff=(.73-.39*t)*(.69+.31*data.z);
     if(b>=abs(down)||(down<0&&b<2)) q=vec3(0.);
