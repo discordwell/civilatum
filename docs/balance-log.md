@@ -94,6 +94,17 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-30, the way up a fifth time: the beetle keeps his word
+
+- **What** (`world/places/heap/beetle.ts`): his hat is earned with 25 m that somebody goes with him (`EARNED`, 60), and he gives it there and then, not at the top. Going with him is: having pushed the ball, and being less than 9 m
+  behind it since (`WITH`); only the ticks of contact had counted. As long as somebody is with him he stays on top, and the ball rolls 5 m/s between two pushes (`V.along`; 4.2 alone, 6.5 pushed).
+- **Why**: a check of it: whoever did nothing but push got 46 to 57 m at the very most and about 30 in the ordinary course, so nobody ever had the hat. And he climbed up and down 13 to 16 times on one way up.
+- **Expect**: whoever helps him from the tyres to the birds once has it, whoever runs into him and goes on past him has not. The road is as hard as before.
+- **Measured** (`way.check.ts`, 24 seeds, foot to ring; the hat: 48 climbs each, set down 4 to 17 m behind him at the tyres):
+
+MEASURED
+- **What happened**:
+
 ## 2026-12-30, the way up a fourth time: the beetle takes nobody's act away
 
 - **What** (`world/places/heap/beetle.ts`, `way/over.ts`, `way/tyres.ts`): on his way up he keeps 2.6 m to the outer side of the road (1.7), stops before the planks and before the canvases, and
