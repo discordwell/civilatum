@@ -14,6 +14,8 @@ import { rolling } from './rolling'
 export type BandId = NonNullable<Sounds['band']>
 /** What brings the whole island to -16 LUFS on the desk's bus. */
 const LOUD = 1.45
+/** Seconds without a picture after which it falls silent by itself, on the audio clock: a page that stands still cannot say so, and what is held then stood on as one frozen tone. */
+const ALONE = 0.25
 /** Straight up to a half, and never over three quarters: after the desk's own limiter that is 1 dB under full. */
 function ceiling(): Float32Array<ArrayBuffer> {
   const c = new Float32Array(new ArrayBuffer(4096 * 4))
@@ -31,6 +33,9 @@ export interface Rig {
   mx: Mixer
   gain: GainNode
   dull: BiquadFilterNode
+  /** Somebody looks in: it goes on sounding. And: nothing moves any more, and nobody is to hear it. */
+  awake(now: number): void
+  asleep(now: number): void
   /** The hand on all of it, and its top: less of both in a car. */
   hand(car: boolean, t: number): void
   roll: ReturnType<typeof rolling>
@@ -65,10 +70,23 @@ export function rig({ ctx, dest }: Out): Rig {
   const air = ctx.createBiquadFilter()
   air.type = 'highshelf'
   air.frequency.value = 2600
-  dull.connect(gain).connect(air).connect(glue).connect(loud).connect(top).connect(dest)
+  const door = ctx.createGain()
+  dull.connect(gain).connect(air).connect(glue).connect(loud).connect(top).connect(door).connect(dest)
+  /** From when on it shuts. */
+  let shuts = Infinity
   const mx = mixer({ ctx, dest: dull })
   return {
     dest, mx, gain, dull,
+    awake(now) {
+      door.gain.cancelScheduledValues(now)
+      if (now >= shuts) door.gain.setTargetAtTime(1, now, 0.015)
+      door.gain.setTargetAtTime(0, (shuts = now + ALONE), 0.04)
+    },
+    asleep(now) {
+      if (now >= shuts) return
+      door.gain.cancelScheduledValues(now)
+      door.gain.setTargetAtTime(0, (shuts = now), 0.025)
+    },
     hand(car, t) {
       glue.ratio.setTargetAtTime(car ? 1.6 : 2.2, t, 0.1)
       air.gain.setTargetAtTime(car ? -2 : 0, t, 0.1)

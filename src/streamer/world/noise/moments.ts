@@ -9,11 +9,13 @@ import type { Kind } from './mixer'
 import { squeak } from './words'
 import { kindOf } from './kinds'
 import { FAR, isSound, sound } from './sounds'
+import { note } from './players'
 import { NOTES } from './tune'
 
 // What a moment sounds like. Whoever wants something to be heard says a moment (ride/moments.ts `say`):
 //   kind 'knock' or 'bump', what 'cone', 'pin', 'box'...   something was hit; `power` 0 to 1 is how hard (THINGS in knocks.ts)
-//   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number)
+//   kind 'note', what 'bar:76'                              a thing plays a note of the tune (any id of sounds.ts, midi number);
+//                'bar:76:5' says too that it is the fifth eighth of it, from 0 on: then the band plays along, chords, bass and all
 //   kind 'say' or 'talk', what 'mom: Left, dear.'                     somebody mumbles a line (SPEAKERS in cast.ts)
 //   kind 'sound', what 'tonk'; or simply kind 'tonk'        anything that has a name (SOUND_IDS in sounds.ts)
 // It is heard from where it happens. Nobody has to say a moment twice for the ear.
@@ -37,6 +39,8 @@ export interface Heard {
 export interface Memory {
   take: number
   row: { tick: number; n: number }
+  /** The chord the band is on, for whoever rings by himself and is to ring in it. */
+  keys?: readonly number[] | null
 }
 export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 } })
 
@@ -117,11 +121,17 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       return [{ ...hit, rate: mtof(NOTES[mem.row.n % NOTES.length] - 12) / 432 }]
     }
     case 'note': {
-      const [id, note] = what?.includes(':') ? what.split(':') : ['bar', what]
+      const [id, high] = what?.includes(':') ? what.split(':') : ['bar', what]
       const w = sound(id, take)
       // Below 24 it is no note anybody hears, but the how-manieth of the tune.
-      const n = Number(note)
-      return w && Number.isFinite(n) ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(n < 24 ? NOTES[n % NOTES.length] - 12 : n) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
+      const n = Number(high)
+      if (!w || !Number.isFinite(n)) return []
+      const key = n < 24 ? NOTES[n % NOTES.length]! - 12 : n
+      const hit: Heard = { w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(key) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }
+      if (id !== 'bar') return [hit]
+      // A plank that is a note has a tube under it, as the ones of a marimba have: the stroke is the plank's, the tone the tube's.
+      const tube = note('marimba', key)
+      return [{ ...hit, gain: 0.4 * hit.gain! }, { w: tube.w, kind: 'knock', gain: 1.5 * hit.gain!, rate: tube.rate, weight: 1.6 }]
     }
     case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
     // ---- the cars

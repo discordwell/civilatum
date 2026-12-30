@@ -76,9 +76,10 @@ const KINDS: Record<string, readonly Part[]> = {
 export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
   const p = clamp(m.power || 1)
   if (m.kind === 'letter') {
-    // Each letter of a title is a note, and all of them together the first line of the tune.
+    // Each letter of a title is a note, and all of them together the first line of the tune; while a band plays, a run up the chord it is on.
     const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
-    return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
+    const key = mem.keys ? mem.keys[i % 3]! + 12 * (Math.floor(i / 3) % 2) : NOTES[i % NOTES.length]! - 12
+    return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(key) / 523.25, weight: 2 }]
   }
   // One good move after another: each a step up the chord.
   if (m.kind === 'flow') return [{ w: sound('bar', take)!, kind: 'knock', gain: 0.3 + 0.25 * p, rate: mtof([67, 72, 76, 79, 84][Math.round(p * 4)]!) / 523.25, after: 0.04, weight: 1 }]

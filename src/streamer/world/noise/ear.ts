@@ -57,13 +57,17 @@ const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
  * both together are as loud as it is outside. */
 const HALL = { send: 0.5, dry: 0.42 }
 /** After which moments everybody plays, because it went well. */
-const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag'])
+const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag', 'tune'])
 /** After which the music steps back for a moment, and how far. */
 const DIPS: Record<string, number> = { land: 0.45, bump: 0.5, crash: 0.7, shot: 0.8, bang: 0.8, splash: 0.6, burst: 0.6, slam: 0.6, thrown: 0.4, off: 0.3, roof: 0.6 }
-/** Whoever stands still so long hears where he is, and nobody plays. */
+/** Eighths of the tune that lie on the singing road (places/ring/song.ts). */
+const ROAD = 32
+/** Whoever stands still so long hears where he is, and nobody plays, until he really sets out: bobbing in a river is no reason to strike up. */
 const REST = 5
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
+/** Seconds without a tick, and it is a pause: a fast screen has pictures in which nothing has moved, but never two in a row. */
+const PAUSE = 0.06
 const DT = 1 / 60
 
 const mapOf = (s: State): string => `${s.map}/${s.seed}`
@@ -154,11 +158,16 @@ export function ears() {
       if (ticks === 0) {
         if (look.standing) {
           quiet = false
+          it.awake(now)
           play(it, bandOf(look, look.style ?? 'trash', s.ride), s, moodOf(s, w, s.ride, look, false, 0), now + LEAD, clamp(now - lastT, 0, 0.1))
           lastT = now
-        } else if (now - lastT > 0.2) silence(now)
+        } else if (now - lastT > PAUSE) {
+          it.asleep(now)
+          if (now - lastT > PAUSE + 0.1) silence(now)
+        }
         return
       }
+      it.awake(now)
       const drift = now + LEAD - (zero + s.tick * DT)
       zero += Math.abs(drift) > 0.05 ? drift : drift * 0.03
       const at = (tick: number) => Math.max(now + 0.003, zero + tick * DT)
@@ -170,7 +179,11 @@ export function ears() {
       const talk = look.talking ? 1 : 0
       // Somebody else has the tune, a road, a row of flamingos: then the band only keeps the time.
       // Only what he can hear: somewhere on the island somebody always sings.
-      const sung = s.moments.some((m) => (m.kind === 'note' || m.kind === 'plastic' || m.kind === 'letter') && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
+      const sing = s.moments.filter((m) => (m.kind === 'note' || m.kind === 'plastic' || (m.kind === 'letter' && it.band.id !== 'organ')) && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
+      // The road that knows the tune says where in it he is; after its last plank they go on alone, at once.
+      const knows = sing.filter((m) => m.kind === 'note' && m.what?.split(':')[2]).at(-1)
+      const tune = knows && Number(knows.what!.split(':')[2])
+      const sung = sing.length > 0 && !(knows && tune! >= ROAD - 1 && s.tick - knows.tick > 6)
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
@@ -184,6 +197,7 @@ export function ears() {
       const card = bandOf(look, style, ride) === 'mouth'
       if (!card) mouth = null
       const happened = fresh.take(s)
+      mem.keys = it.band.it?.keys?.() ?? null
       for (const m of happened) {
         const dip = DIPS[m.kind]
         if (dip && !(m.kind === 'land' && m.what && m.what !== 'cheese')) it.mx.dip(at(m.tick), dip * clamp(0.25 + m.power))
@@ -191,7 +205,7 @@ export function ears() {
       }
       const id = hushed > 3 || word || s.frozen ? 'none' : bandOf(look, style, ride)
       const here = hearer(s, look.eye)
-      const mood = moodOf(s, w, ride, look, sung, dt)
+      const mood = moodOf(s, w, ride, look, sung, dt, tune)
       const under = s.place === 'under'
 
       const rides = ride.kind === 'car' ? ride.model : ride.kind
@@ -445,13 +459,13 @@ export function ears() {
     return dropped.k
   }
 
-  function moodOf(s: State, w: World, ride: Wheel | Car, look: Hearing, sung: boolean, dt: number): Mood {
+  function moodOf(s: State, w: World, ride: Wheel | Car, look: Hearing, sung: boolean, dt: number, tune?: number): Mood {
     const air = ride.air / 60
     if (!ride.air) leftAt = ride.at[1]
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, drop: beside(s, w, ride), sung, stood: (stood = Math.abs(ride.v) < 0.5 && !air ? stood + dt : 0),
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
     }
   }
 }
