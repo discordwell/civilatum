@@ -9,6 +9,8 @@ import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
 const PLAIN = 13
 /** A tree has all its leaves up to so many times its size, half of them up to the next, and a few large ones that hide its corners up to the last. */
 const LEAFY = [7, 16, 42] as const
+/** A bush smaller than this keeps the last ones for as long as a tree; and so many square metres of a crown have one large leaf in how many. */
+const BUSH = 3, SPARSE = { every: 6, metres: 14 }
 
 /** How it looks from up to so many times its size away, the nearest first: which corners of the mesh; `and` what is drawn with them. */
 export interface Shape { first: number; n: number; upto: number; and?: readonly [first: number, n: number] }
@@ -67,6 +69,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles' 
   }
   const all = yield* leafed(wood, { every: 1, long: 1, round: !needles, needles })
   const half = yield* leafed(wood, { every: 2, long: 1.3, round: false, needles })
-  const few = yield* leafed(boughs(mesh.data, ...far), { every: 6, long: 2.1, round: false, needles })
-  return { r, middle, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2], few), shape(far)] }
+  const plain = boughs(mesh.data, ...far)
+  const few = yield* leafed(plain, { every: Math.max(2, Math.min(SPARSE.every, Math.round(plain.area / SPARSE.metres))), long: r < BUSH ? 1.7 : 2.1, round: false, needles })
+  return { r, middle, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2] * Math.max(1, BUSH / r), few), shape(far)] }
 }

@@ -76,24 +76,32 @@ export const berryBush = thing('berryBush', [2.749, 2.38, 2.51], b => {
     [0.23, 1.765, -0.872]]) b.ball([x, y, z], [0.157, 0.143, 0.149], red, 5)
 }, b => crown(b, [0, 1.184, 0], [1.364, 1.184, 1.255], mint, 7, 4))
 
-export const flowers = thing('flowers', [1.89, 1.315, 1.01], b => {
+/** Three of them, each where its stem stands and with the way it leans: from near and from afar the same three. */
+const HEADS = [pink, paper, gold]
+const stalks = (b: Brush, draw: (stem: Brush, head: Brush, h: number, i: number) => void) => {
   for (let i = -1; i <= 1; i++) {
     const h = 1.013 - 0.38 * Math.abs(i) + i * 0.081
     const g = b.at([i * 0.529, 0, -0.25 + 0.346 * Math.abs(i)], -0.375 * i, 0, -i * 0.149)
-    g.box([0, h / 2, 0], [0.029, h / 2, 0.029], deep)
-    const f = g.at([0, h, 0], 0, -0.542)
-    for (let k = 0; k < 5; k++) f.at([0, 0, 0], 0, 0, k * tau / 5)
-      .dot([0, 0.174, 0], 0.105, 0.149, [pink, paper, gold][i + 1], 9)
-    f.ball([0, 0, 0.024], [0.122, 0.122, 0.089], i === 1 ? orange : gold)
-    for (const j of sides) g.at([0, 0.173, 0], j * 0.46, 0, j * 0.738)
-      .ball([0, 0.166, 0], [0.087, 0.238, 0.06], leaf, 5)
+    draw(g, g.at([0, h, 0], 0, -0.542), h, i)
   }
-}, b => {
-  for (let i = -1; i <= 1; i++) {
-    b.patch([i * 0.534, 0.385, 0], 0.066, 0.385, fern)
-    b.dot([i * 0.534, 1.013 - 0.38 * Math.abs(i), 0], 0.282, 0.282, [pink, white, gold][i + 1], 7)
+}
+export const flowers = thing('flowers', [1.89, 1.315, 1.01], b => stalks(b, (g, f, h, i) => {
+  g.box([0, h / 2, 0], [0.029, h / 2, 0.029], deep)
+  for (let k = 0; k < 5; k++) f.at([0, 0, 0], 0, 0, k * tau / 5).dot([0, 0.174, 0], 0.105, 0.149, HEADS[i + 1], 9)
+  f.ball([0, 0, 0.024], [0.122, 0.122, 0.089], i === 1 ? orange : gold)
+  for (const j of sides) g.at([0, 0.173, 0], j * 0.46, 0, j * 0.738).ball([0, 0.166, 0], [0.087, 0.238, 0.06], leaf, 5)
+}), b => stalks(b, (g, f, h, i) => {
+  // Two triangles a petal, and the yellow in the middle: a flower also in forty pixels.
+  g.patch([0, h * 0.47, -0.02], 0.036, h * 0.47, deep)
+  const face = (r: number, turn: number, z: number): V3 => atIn(f.f, [Math.sin(turn) * r, Math.cos(turn) * r, z])
+  for (let k = 0; k < 5; k++) {
+    const t = -k * tau / 5
+    tri(g.s, f.f.o, face(0.33, t, 0), face(0.235, t - 0.46, 0), f.f.z, HEADS[i + 1])
+    tri(g.s, f.f.o, face(0.235, t + 0.46, 0), face(0.33, t, 0), f.f.z, HEADS[i + 1])
   }
-}, { plain: 19 })
+  f.dot([0, 0, 0.05], 0.115, 0.115, i === 1 ? orange : gold, 6)
+  for (const j of sides) tri(g.s, atIn(g.f, [0, 0.12, 0]), atIn(g.f, [j * 0.3, 0.42, 0.02]), atIn(g.f, [j * 0.05, 0.36, 0]), g.f.z, leaf)
+}), { plain: 13 })
 
 export const cloud = thing('cloud', [8.4, 2.77, 4.8], b => {
   const low = hex(0x9cbeef)
