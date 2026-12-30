@@ -19,7 +19,7 @@ export interface Storm {
   time?: number
 }
 
-const violet = hex(0x686299), thunder = hex(0x434375), hot = hex(0xffedab)
+const violet = hex(0x6257ac), thunder = hex(0x3d3880), hot = hex(0xffedab)
 const mist = new Buffer()
 
 function gulp(s: Sink, mouth: Frame, p: Storm, size: number) {

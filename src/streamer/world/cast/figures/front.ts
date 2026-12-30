@@ -9,10 +9,10 @@ const m = (x: number, y: number, z: number): V3 => [x / TEN, y / TEN, z / TEN]
 const none: V3 = [0, 0, 0]
 type Bone = 'low' | 'high' | 'mid' | 'fore'
 type Paint = 'shade' | 'tint'
-const heap = (bone: Bone, paint: Paint, at: V3, r: V3, k: number): Skin<Bone, Paint>[] => loose({ stuff: 'cotton', paint, bone, worn: bulb([0, at[1], 0], 2.2), rough: fluff(0.62 + 0.07 * k, 0.2), lumps: [{ at, r }] }, 0.22)
+const heap = (bone: Bone, paint: Paint, at: V3, r: V3, k: number): Skin<Bone, Paint>[] => loose({ stuff: 'cotton', paint, bone, worn: bulb([0, at[1], 0], 2.2), rough: fluff(0.62 + 0.07 * k, 0.2), lumps: [{ at, r }] }, 0.3)
 /** Four heaps, each round its own joint: whoever draws it says how large each is. */
 const BANK = figure({
-  id: 'bank', cell: 0.3, reach: 9, bones: { low: none, high: none, mid: none, fore: none }, paints: { shade: 0x434375, tint: 0x686299 },
+  id: 'bank', cell: 0.44, reach: 9, bones: { low: none, high: none, mid: none, fore: none }, paints: { shade: 0x3d3880, tint: 0x6257ac },
   skins: [...heap('low', 'shade', none, m(18.2, 32, 22.41), 0), ...heap('high', 'tint', none, m(22.7, 25, 24.41), 1), ...heap('mid', 'shade', none, m(13.7, 19.4, 18.71), 2), ...heap('fore', 'tint', none, m(16.6, 16.8, 18), 3)]
     .map((s, i) => ({ ...s, table: `${i}` })),
 })
@@ -26,8 +26,8 @@ const left = ([x, y, z]: V3): V3 => [x, y, -z]
 type Part = 'face' | 'mouth' | 'browR' | 'browL'
 type Colour = 'tint' | 'thunder' | 'edge' | 'ink' | 'tongue' | 'white'
 const FACE = figure({
-  id: 'frontface', cell: 0.16, reach: 5, bones: { face: none, mouth: MOUTH, browR: BROW, browL: left(BROW) },
-  paints: { tint: 0x686299, thunder: 0x434375, edge: 0x9890cb, ink: 0x302035, tongue: 0xe24965, white: 0xfff5d7 },
+  id: 'frontface', cell: 0.2, reach: 5, bones: { face: none, mouth: MOUTH, browR: BROW, browL: left(BROW) },
+  paints: { tint: 0x6257ac, thunder: 0x3d3880, edge: 0x958be0, ink: 0x302035, tongue: 0xe24965, white: 0xfff5d7 },
   skins: [
     ...loose<Part, Colour>({
       stuff: 'cotton', paint: ['tint', 'edge'], bone: 'face', soft: 0.12, worn: bulb(m(-4, 24, 0), 2.6), rough: fluff(0.9, 0.11),
