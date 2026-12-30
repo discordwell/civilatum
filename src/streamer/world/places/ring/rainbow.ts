@@ -29,7 +29,7 @@ function middle(land: (x: number, z: number) => number): { at: V3[]; bank: numbe
   const put = (x: number, up: number): void => {
     const u = (MID + SPAN - x) / (2 * SPAN), side = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 2
     at.push([x, lerp(east, west, u) + up, Z + BULGE * side])
-    bank.push(0.26 * side)
+    bank.push(0.17 * side)
   }
   // Off the road in a quarter of a circle, and along the ground.
   const [turn, from] = [6, MID + SPAN]
@@ -198,7 +198,7 @@ export function rainbow(site: Site): void {
           const [a, b, c] = [hash(i, k, 71), hash(i, k, 72), hash(i, k, 73)], t = (age - a * 26) / 60, stripe = Math.floor(k / 3), z = -HALF + (stripe + 0.15 + b * 0.7) * WIDE, u = Math.max(0, t)
           const o = add(add(f.o, f.x, (c - 0.5) * PIECE), f.z, z), y = t < 0 ? o[1] : o[1] + 1.2 * b * t - 11 * t * t
           if (y < floor + 0.1) continue
-          drop(sink, [o[0] + (a - 0.5) * 1.8 * u, y, o[2] + (c - 0.5) * 1.8 * u], [0, 1, 0], 0.1 - Math.min(0.05, u * 0.06), 0.16 + Math.min(0.5, u * 0.75), BOW[stripe]!)
+          drop(sink, [o[0] + (a - 0.5) * 1.8 * u, y, o[2] + (c - 0.5) * 1.8 * u], [0, 1, 0], 0.19 - Math.min(0.07, u * 0.07), 0.26 + Math.min(0.6, u * 0.8), BOW[stripe]!)
         }
       }
       for (const u of m.up) rises(sink, { x: u.at[0], y: u.at[1] + 0.6, z: u.at[2] - 1.6 }, BOW[u.stripe]!, (s.tick - u.tick) / 60, u.tick % 7, shot)
@@ -209,14 +209,14 @@ export function rainbow(site: Site): void {
   site.way({ id: 'bow', pull: 3, points: [[-95.6, site.land(-95.6, 139.2), 139.2], at.at(-1)!] })
   // From the south, never before him, or left would be right: at the top the mountain stands behind him.
   site.lens({
-    id: RAINBOW, at: top, half: [60, 45, 40], blend: 0.7,
+    id: RAINBOW, at: top, half: [60, 45, 40], blend: 0.5,
     eye(s, shape, own) {
       const m = s.cast[RAINBOW] as RainbowMe | undefined, p = s.ride.at
       // From the first metre on it until a second after the last one.
       if (!m || s.fall || (s.rail?.id !== RAINBOW && s.tick - m.last > 60)) return null
       const west = m.way, gone = (MID + west * SPAN - p[0]) / (2 * SPAN * west), up = smooth(clamp((p[1] - at[0]![1]) / HIGH) * 1.2), room = Math.min(1.35, Math.max(1, 1.55 / shape))
-      const from: V3 = [p[0] + west * lerp(gone < 0.5 ? 7.5 : 4.5, 1, up) * room, p[1] + lerp(4.8, 7, up) * room, p[2] + lerp(gone < 0.5 ? 8.5 : 7.5, 10.5, up) * room]
-      return { ...own, at: from, aim: [p[0] - west * lerp(3, 1.6, up), p[1] + lerp(2.6, 1.1, up), p[2] - 1], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.92, on: [p[0], p[1] + 1.6, p[2]] }
+      const from: V3 = [p[0] + west * lerp(gone < 0.5 ? 7.5 : 4.5, 1, up) * room, p[1] + lerp(4.8, 6.1, up) * room, p[2] + lerp(gone < 0.5 ? 8.5 : 7.5, 10.5, up) * room]
+      return { ...own, at: from, aim: [p[0] - west * lerp(3, 1.6, up), p[1] + lerp(2.6, 3.1, up), p[2] - 1], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.92, on: [p[0], p[1] + 1.6, p[2]] }
     },
   })
   // Whoever has written it has not tried it.

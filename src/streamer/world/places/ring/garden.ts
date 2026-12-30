@@ -46,12 +46,12 @@ const thing = (id: string, draw: (s: Sink) => void, solid: (s: Sink) => void, fl
 const round = (s: Sink, x: number, z: number, r: number, high: number): void => lathe(s, turned([x, 0, z], 0), [[-0.4, r], [high, r]], ZINC, 10)
 
 const THINGS: readonly (readonly [prop: Prop, s: number, side: number, yaw: number])[] = [
-  [thing('can', can, (s) => round(s, 0, 0, 1.75, 3.7), 'metal'), 404, -12.4, 2.4],
-  [thing('trowel', trowel, (s) => round(s, -0.3, 0, 0.7, 4), 'metal'), 1030, -12, 0.6],
-  [thing('pots', pots, (s) => { round(s, 0, 0, 1.55, 2.8); round(s, -2.8, 3.4, 1.5, 2.6) }, 'stone'), 520, 13.5, 1.2],
+  [thing('can', can, (s) => round(s, 0, 0, 1.75, 3.7), 'metal'), 392.5, 10.5, 0.35],
+  [thing('trowel', trowel, (s) => round(s, -0.3, 0, 0.7, 4), 'metal'), 1028, -10.6, 0.6],
+  [thing('pots', pots, (s) => { round(s, 0, 0, 1.55, 2.8); round(s, -2.8, 3.4, 1.5, 2.6) }, 'stone'), 527, 10.8, 1.9],
 ]
 /** Where they stand, for whoever sows (meadow.ts). */
 export const GARDEN = THINGS.map(([, s, side]) => { const p = along(s, side); return [p.x, p.z, 4.6] as const })
 export function garden(site: Site): void {
-  for (const [prop, s, side, yaw] of THINGS) { const p = along(s, side); site.put(prop, p.x, p.z, { yaw: p.yaw + yaw, y: -0.08 }) }
+  for (const [prop, s, side, yaw] of THINGS) { const p = along(s, side); site.put(prop, p.x, p.z, { yaw: p.yaw + yaw, y: -0.08, size: prop.id === 'ring.trowel' ? 1.25 : 1 }) }
 }
