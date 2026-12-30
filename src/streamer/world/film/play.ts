@@ -16,17 +16,25 @@ export interface Playing {
   /** The run as it stands in the picture. */
   now(): State
 }
+/** Which picture of a film it is, asked again and again with the time in milliseconds: it goes round and round. */
+export function clock(length: number): (now: number) => number {
+  let [was, at] = [0, 0]
+  return (now) => {
+    // A tab nobody has looked at goes on where it was.
+    if (was && now - was < 400) at += now - was
+    was = now
+    let n = Math.floor((at / 1000) * FPS + 0.2)
+    if (n >= length + STANDS * FPS) n = at = 0
+    return Math.min(n, length - 1)
+  }
+}
 /** Shows a film again and again on a canvas, as fast as it is, until it is stopped. */
 export function play(film: Film, { canvas, painter }: Easel, upright: boolean, sound: (() => Out | null) | undefined, broke: (e: unknown) => void): Playing {
-  const r = reel(film), ear = ears()
-  let id = 0, from = 0, last = -1
+  const r = reel(film), ear = ears(), at = clock(film.length)
+  let id = 0, last = -1
   const frame = (now: number): void => {
     id = requestAnimationFrame(frame)
-    // A tab nobody has looked at goes on where it was.
-    if (!from || now - from - (last * 1000) / FPS > 400) from = now - (Math.max(0, last) * 1000) / FPS
-    let n = Math.floor(((now - from) / 1000) * FPS + 0.2)
-    if (n >= film.length + STANDS * FPS) (from = now), (n = 0)
-    n = Math.min(n, film.length - 1)
+    const n = at(now)
     if (n === last) return
     last = n
     const box = canvas.parentElement

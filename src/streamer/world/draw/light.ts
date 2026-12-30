@@ -1,6 +1,6 @@
 // The light and the air: which there is where the eye stands, and the block of numbers every shader reads.
 import { clamp, hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
-import type { Eye, Look, State, Style, Weather, World } from '../types'
+import type { Eye, Look, Place, State, Style, Weather, World } from '../types'
 import { waterAt } from '../ride/water'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
@@ -55,15 +55,19 @@ const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], 
 /** What a clear night makes of any light. */
 const NIGHT = { top: hex(0x0b1240), low: hex(0x3a5fb0), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58] } as const
 
+/** How near a point is to a place, for its light: 1 in it, 0 far from it. */
+export const nearOf = ({ x, z, rx, rz }: Pick<Place, 'x' | 'z' | 'rx' | 'rz'>, at: V3): number =>
+  smooth(1 - Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz)) / BLEND)
+
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
 export function weather(w: World, at: V3, look: Look, night = 0): Sky {
   const { hour } = look, out: Mutable = { ...w.map.weather, ...hour?.light }
   // How much of the hour there is here: none where time stands still.
   let hours = 1
-  for (const { light: own, timeless, x, z, rx, rz } of w.map.places) {
+  for (const place of w.map.places) {
+    const { light: own, timeless } = place
     if (!own) continue
-    const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
-    const u = smooth(1 - far / BLEND) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
+    const u = (look.lit?.[place.id] ?? nearOf(place, at)) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
     if (!u) continue
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.

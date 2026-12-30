@@ -47,14 +47,36 @@ interface Stands { draw(s: Sink): void; k: number; at: V3; turn: number; id: str
 /** Pictures: each letter falls so long, one after the other; then he; then the shelf turns its front to us. */
 const FALLS = 15, NEXT = 4, HIS = 58, TELLS = 66
 
-/** The same for what the places say (ride/moments.ts `say`), by the word they use for it. */
+/** The same for what the places, the hats and the bugs say with a high number (ride/moments.ts `say`), by the word they use for it, or by that and what it was of, or what he rides. In a tired voice. */
 const THINGS: Readonly<Record<string, string>> = {
-  flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', sits: 'the ox rides too.', whirl: 'taken by the wind.', zip: 'wound in by a tape measure.', space: 'gone to space.',
-  yeet: 'the roof is empty now.', 'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
+  // The plate, and the ring road.
+  title: 'the title was in the way.', slam: 'the title came back.', burst: 'straight through.', strike: 'all ten.', tadaa: 'fun: done.', paddle: 'the shark missed.', 'plop green': 'it fainted.',
+  toss: 'thrown by an ox.', ding: 'rang the bell.', tune: 'played every note.', 'crash old-car': 'hit by a car. kept rolling.', 'clack dummy': 'brought the dummy back.', fold: 'that was a cardboard floor.',
+  // The stunt park, and the coast.
+  tens: 'ten. ten. ten.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
+  creak: 'the big one fell over.', flop: 'the big one fell over.', 'rail coast.neck': 'slid down a flamingo.', sneeze: 'bless you.', 'switch off': 'switched off the sky.', 'switch on': 'switched the sky back on.',
+  // The trail, the exit, and the mountain.
+  'slam hotel': 'the hotel fell over.', disk: 'it is 1985 in there.', free: 'no more oxen up there.', crash: 'it came from above.', whirl: 'taken by the wind.', swallowed: 'swallowed by a storm.',
+  flat: 'flat for two seconds.', twang: 'launched by a ruler.', zip: 'wound in by a tape measure.', tak: 'launched by a tape measure.', drum: 'that part is not finished.', hamster: 'somebody lives in there.',
+  'over wheel': 'took the short way down.', tonk: 'took the short way down.', boomp: 'rode down on a receipt.', beep: 'rode down on a receipt.', top: 'made it to the top.',
+  // On his way anywhere.
+  hang: 'held on by his paws.', crumple: 'the box took it.', ringUp: 'a swimming ring did that.', sits: 'the ox rides too.', boing: 'boing.', nom: 'nom.', escaped: 'got away from the arrow.', hunts: 'chased by an arrow.', party: 'there was cake.',
+  'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.', 'race-go': 'racing five ducks.',
+  // The car games, and their bugs.
+  gone: 'the road was not there.', wheels: 'all four wheels left.', space: 'gone to space.', floats: 'gravity is off.', apart: 'it landed. in pieces.', yeet: 'the roof is empty now.', 'gran.off': 'grandma got off.',
+  'over family': 'a somersault. in a family car.', trampoline: 'bounced off a tree.', spat: 'the storm spat them out.', handbag: 'hit a storm with a handbag.', 'bonk family': 'hit a storm with a handbag.', roar: 'the storm is coming too.', postcard: 'home.',
 }
+/** Of the small things only these have words. */
+const SMALL = /^race-/
+const wordsOf = ({ name = '', which, small }: Great, ride?: State['ride']): string => {
+  if (small && !SMALL.test(name)) return ''
+  return THINGS[`${name} ${which}`] ?? THINGS[`${name} ${ride?.kind === 'car' ? ride.model : 'wheel'}`] ?? THINGS[name] ?? ''
+}
+/** Whether there are words for a small thing. */
+export const tells = (g: Great): boolean => !!g.small && wordsOf(g) !== ''
 /** What he flew so far on. */
 const RIDES: Readonly<Record<CarModel, string>> = { wagon: 'in a wagon', card: 'in a cardboard box', racer: 'in a race car', stunt: 'on purpose', family: 'in a family car' }
-/** What was funny about it, in a tired person's words. Nothing, if it was not. */
+/** What was funny about it, in a tired person's words; and if nothing was, that. */
 export function lineOf(g: Great, s: State): string {
   const m = Math.round(g.metres ?? 0), hats = s.hats.length
   if (g.name === 'thrown' && s.ride.kind === 'car') return m < 2 ? 'the car stopped. he did not.' : `flew ${m} m. the car did not.`
@@ -63,12 +85,11 @@ export function lineOf(g: Great, s: State): string {
     case 'fall': return `fell ${m} m. ${lost}`
     case 'tip': return g.name === 'bonk' ? 'the cheese stopped. he did not.' : m < 1 ? 'fell off. no reason.' : `fell ${m} m. ${lost}`
     case 'splash': return m > 3 ? `fell ${m} m. the cheese floats.` : 'the cheese floats.'
-    case 'jump': return m > 7 ? `${m} m. ${s.ride.kind === 'car' ? RIDES[s.ride.model] : 'on a cheese'}.` : ''
+    case 'jump': return m > 2 ? `${m} m. ${s.ride.kind === 'car' ? RIDES[s.ride.model] : 'on a cheese'}.` : 'a small hop.'
     case 'cannon': return `${m} m by cannon. ${lost}`
     case 'save': return 'did not fall.'
     case 'hat': return hats > 1 ? `hats: ${hats}. at once.` : 'found a hat.'
-    case 'thing': return THINGS[g.name ?? ''] ?? ''
-    case 'ride': return ''
+    case 'thing': case 'ride': return wordsOf(g, s.ride) || (g.what === 'ride' || g.small ? 'nothing much happened.' : 'something happened.')
   }
 }
 
@@ -111,7 +132,7 @@ function setting(game: Game<any> | null, tall: number, upright: boolean, line: s
   // On a telephone it is two short lines for one long one.
   const site = where.indexOf('/')
   const says: readonly (readonly [text: string, high: number, colour: RGB])[] = upright ? [[line, 1.45, RED], [where.slice(0, site), 1.7, INK], [where.slice(site), 1.7, INK]]
-    : [[line, 0.95, RED], [where, line ? 0.88 : 1.1, INK]]
+    : [[line, 0.95, RED], [where, 0.88, INK]]
   const lines: Setting['lines'] = []
   let [y, from] = [upright ? -0.62 * u : -0.42 * u, TELLS]
   for (const [text, high, colour] of says) if (text) {
@@ -211,13 +232,27 @@ export const settingOf = (c: Pick<Card, 'lies' | 'stands'>, shape: number): Sett
 const DEEP = 1.7, ANGLE = 0.5
 /** One looks up at it a little: then there is nothing behind it but the sky. And from the side at first. */
 const LOW = 0.11, SIDE = [0.2, 0.05] as const
+/** So much of the picture it may fill, across and up. */
+const FILLS = [0.92, 0.93] as const
+/** From how far one sees all of it: the front of the shelf is nearer than the letters, and its near end nearer than the far one. */
+function farOf({ tall, broad }: Pick<Card, 'tall' | 'broad'>, c: Setting, shape: number): number {
+  const top = Math.max(c.high, c.his[1] + tall), mid = (top - c.front) / 2, tan = Math.tan(ANGLE / 2)
+  const all: V3[] = [[c.his[0] - broad, top, 0], [c.his[0] + broad, top, 0], ...[-1, 1].flatMap((k): V3[] => [[k * half(c), -c.front, DEEP + 0.2], [k * half(c), 0, DEEP], [k * (c.wide / 2), c.high, 0.8]])]
+  let far = 0
+  for (const turn of SIDE) {
+    const z = unit([Math.sin(turn), -LOW, Math.cos(turn)]), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
+    for (const p of all) {
+      const [a, b, near] = [x, y, z].map((v) => p[0] * v[0] + (p[1] - mid) * v[1] + p[2] * v[2]) as [number, number, number]
+      far = Math.max(far, near + Math.abs(a) / tan / shape / FILLS[0], near + Math.abs(b) / tan / FILLS[1])
+    }
+  }
+  return far
+}
 export function cardEye(card: Omit<Card, 'without'>, n: number, shape: number): Eye {
-  const { at, tall, broad } = card, c = settingOf(card, shape)
+  const { at, tall } = card, c = settingOf(card, shape)
   // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
-  const [top, foot] = [Math.max(c.high, c.his[1] + tall) + 0.3, -c.front - 0.3]
-  const side = Math.max(half(c) + 0.3, Math.abs(c.his[0]) + broad)
-  const far = Math.max((top - foot) / 2 / 0.93, side / shape / 0.95) / Math.tan(ANGLE / 2) * (1.05 - 0.05 * smooth(n / 200))
-  const mid = (top + foot) / 2, turn = SIDE[0] + (SIDE[1] - SIDE[0]) * smooth(n / 220)
+  const far = farOf(card, c, shape) * (1.05 - 0.05 * smooth(n / 200))
+  const mid = (Math.max(c.high, c.his[1] + tall) - c.front) / 2, turn = SIDE[0] + (SIDE[1] - SIDE[0]) * smooth(n / 220)
   const eye = add(add(add(at.o, at.z, far * Math.cos(turn)), at.x, far * Math.sin(turn)), [0, 1, 0], mid - far * LOW)
   return { at: eye, aim: add(at.o, [0, 1, 0], mid), up: [0, 1, 0], wide: ANGLE, on: add(at.o, [0, 1, 0], c.high), talk: 0 }
 }

@@ -1,4 +1,5 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/film/film.check.ts [seconds] : what remembering costs, and whether it is told again exactly.
+import { registerHooks } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
 import { GAMES } from '../games'
 import { buildNow } from '../land/build'
@@ -8,6 +9,9 @@ import { pilot } from '../land/pilot'
 import type { Input } from '../types'
 import { forget, remember, tape } from './memory'
 import { replay } from './replay'
+
+// Some games bring a stylesheet: here nobody sees it. They are fetched further down, after this.
+registerHooks({ load: (url, context, next) => (/\.css(\?|$)/.test(url) ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) })
 
 const seconds = Number(process.argv[2] ?? 120)
 for (const id of (process.argv[3] ?? 'bigCheese,coneRally,lastExit').split(',')) {
@@ -27,6 +31,7 @@ for (const id of (process.argv[3] ?? 'bigCheese,coneRally,lastExit').split(','))
       if (who === 'pilot' && game.ride === 'wheel') keys = auto(w, s)
       else if (who === 'pilot') keys = game.bot(s.game, s, w)
       else if (left-- <= 0) (left = 6 + Math.floor(dice() * 50)), (keys = { drive: dice() < 0.8 ? 1 : -0.4, lean: Math.round(dice() * 2 - 1) * (dice() < 0.5 ? 1 : 0.4), jump: dice() < 0.4, squeak: dice() < 0.2 })
+      keys = { drive: 0, lean: 0, jump: false, squeak: false, ...keys }
       const a = performance.now()
       const input = game.input?.(s.game, s, w, keys) ?? keys
       if (!game.holds?.(s.game, s)) step(w, s, input)
@@ -41,14 +46,14 @@ for (const id of (process.argv[3] ?? 'bigCheese,coneRally,lastExit').split(','))
     const t = tape()!
     const from = performance.now()
     let wrong = 0
-    const r = replay({ ...t, taken: t.taken.slice(0, 1) }, t.from)
+    const r = replay({ ...t, taken: t.taken.filter((x, i) => !i || x.must) }, t.from)
     const first = r.s.tick
     while (r.next());
-    if (r.s.tick !== t.to) wrong = r.s.tick
+    if (r.s.tick !== t.to || !r.true) wrong = r.s.tick
     const took = performance.now() - from
     const same = isDeepStrictEqual(JSON.parse(JSON.stringify(r.s)), JSON.parse(JSON.stringify(s)))
-    const other = same ? [] : differs(JSON.parse(JSON.stringify(r.s)), JSON.parse(JSON.stringify(s)), '')
-    console.log(`${id} ${who} from ${spot}: a tick ${(plain / seconds / 60).toFixed(3)} ms, remembering ${(cost / seconds / 60).toFixed(4)} ms, the longest ${most.toFixed(2)}; copies ${t.taken.length} of ${Math.round(JSON.stringify(s).length / 1000)} kB; told again from ${first} to ${r.s.tick} in ${took.toFixed(0)} ms, ${wrong ? `WRONG at ${wrong}` : same ? 'exactly' : 'the same way, but not all of it'} ${other.slice(0, 6).join(', ')}`)
+    const other = same || t.old ? [] : differs(JSON.parse(JSON.stringify(r.s)), JSON.parse(JSON.stringify(s)), '')
+    console.log(`${id} ${who} from ${spot}: a tick ${(plain / seconds / 60).toFixed(3)} ms, remembering ${(cost / seconds / 60).toFixed(4)} ms, the longest ${most.toFixed(2)}; copies ${t.taken.length} of ${Math.round(JSON.stringify(s).length / 1000)} kB; told again from ${first} to ${r.s.tick} in ${took.toFixed(0)} ms, ${wrong ? `WRONG at ${wrong}` : t.old ? 'the same way, up to a place of which nothing can be told' : same ? 'exactly' : 'the same way, but not all of it'} ${other.slice(0, 6).join(', ')}`)
   }
 }
 

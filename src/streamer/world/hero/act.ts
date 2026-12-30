@@ -120,6 +120,10 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         feet: pair(0.68 * (1 - peel), mix(0.44, 0.1, peel), 0.46), hands: pair(0, 0.12, 1.41 - peel * 0.76),
         curl: 0.44, lift: 0.18 }])
     }
+    // He lies on his right side, and it is his left one that one sees: so he has his chest and his face there, and all four of him away from him.
+    case 'sticker':
+      return { ...free, yaw: Math.PI / 2, hips: Math.PI / 2, up: 0.74, nod: 0.08, hands: [[0.05, 0.72, -1.32], [0.05, 0.2, 1.4]], feet: [[0, 0.12, -0.72], [0, 0.3, 0.86]], toes: [0.4, -0.2],
+        wide: 1, mouth: 0.5, dizzy: 0, ears: 0.8, slip: 0.14, lift: -0.2, wag: 0 }
     case 'hang':
       if (driving(s)) return { ...beats(p, [ease(t / 0.08) * (1 - ease((t - 0.23) / 0.08)), { nod: -0.85, turn: 0.35, wide: 0.6 }],
         [ease((t - 0.23) / 0.08), you], [ease((t - 0.63) / 0.07), up]), hands: paws, off: ease((t - 0.63) / 0.07) }

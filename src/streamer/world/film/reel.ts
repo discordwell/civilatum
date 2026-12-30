@@ -7,6 +7,7 @@ import { between } from './between'
 import { cardState, drawCard } from './card'
 import type { Film } from './cut'
 import { replay, type Replay } from './replay'
+import { litAt } from './track'
 
 // The film, picture by picture: the run as it stands in it, and the painter with another eye.
 
@@ -47,7 +48,9 @@ export function reel(film: Film): Reel {
     part = t - base
     if (before?.tick !== base) {
       before = null
+      // Back to its beginning, or over what it leaves out.
       if (!r || r.s.tick > base) r = replay(film.tape, track.from)
+      if (base - r.s.tick > 60) r = replay(film.tape, base)
       while (r.s.tick < base && r.next());
       if (part) {
         before = structuredClone(r.s)
@@ -68,7 +71,7 @@ export function reel(film: Film): Reel {
       const own = (before || end >= 0) && { ...s }
       if (own) wears(s, end >= 0 ? cardState(film.card, own, end, width / height) : part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
       try {
-        const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null }
+        const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null, lit: end < 0 ? litAt(track, ticks[n]! - track.from) : undefined }
         // The letters are pale and stand far off: no haze before them, and more of the sky's own colour behind them.
         if (end >= 0) {
           const air = weather(w, eye.at, shown, s.night)

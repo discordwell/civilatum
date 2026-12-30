@@ -9,8 +9,9 @@ import { lens } from '../land/lens'
 import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
 import { cardEye, cardState, lineOf } from './card'
-import { cutFilm, type Film } from './cut'
+import { cutFilm, FPS, type Film } from './cut'
 import { forget, remember, tape, touched } from './memory'
+import { clock } from './play'
 import { replay } from './replay'
 import { SCENES, spotOf } from './scenes'
 import { at3, STANDS } from './track'
@@ -72,6 +73,16 @@ describe('what he remembers', () => {
     expect(r.true).toBe(true)
     expect(JSON.parse(JSON.stringify(r.s))).toEqual(JSON.parse(JSON.stringify(s)))
   })
+})
+
+// It had stood on its last picture for ever (2026-12-30): the rule for a tab nobody looks at had held the clock back there too.
+it('a film begins again after its last picture, and stands still while nobody looks', () => {
+  const at = clock(600), seen: number[] = []
+  // Thirty seconds; and in the middle of the second time through the tab is away for a minute.
+  for (let i = 0; i < 30 * FPS; i++) seen.push(at((i * 1000) / FPS + (i > 900 ? 60_000 : 0)))
+  expect(seen.filter((n, i) => n === 0 && seen[i - 1] !== 0).length).toBe(3)
+  expect(Math.max(...seen)).toBe(599)
+  expect(Math.max(...seen.map((n, i) => (i && n ? n - seen[i - 1]! : 0)))).toBeLessThanOrEqual(2)
 })
 
 // Others draw him, his hats and his cars, throw him about, and lay flamingos in his way. The film has to have all of him in it all the same.
