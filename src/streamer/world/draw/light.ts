@@ -54,8 +54,18 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
-  // Let the late afternoon shadows stretch over the road.
-  if (!look.style || look.style === 'trash') out.sun = [out.sun[0], out.sun[1] * 0.63, out.sun[2]]
+  // Treat a place's sun as a compass bearing and an hour. Let sunsets go on down to the horizon.
+  if (look.style !== '1985' && look.style !== 'grey') {
+    const [x, y, z] = out.sun
+    const reach = Math.hypot(x, z)
+    const hour = Math.atan2(y, reach)
+    const high = Math.max(0.19, Math.min(hour, 0.48 + 0.12 * hour))
+    out.sun = reach > 1e-4 ? [x, Math.tan(high) * reach, z] : toSun(2.5, high)
+    // White balance for daylight. Keep the colour of the lamp, dusk and rain.
+    const clear = smooth((out.low[2] - 0.53) * 3) * smooth((out.glow[0] - 0.75) * 3)
+    out.glow = mix3(out.glow, [1.09, 1.045, 0.986], clear * 0.68)
+    out.shade = mix3(out.shade, [0.67, 0.749, 0.94], clear * 0.55)
+  }
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out

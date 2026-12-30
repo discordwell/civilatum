@@ -65,14 +65,14 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
 }
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
-  float dist=max(0.,far-12.)/max(shadeTo.w,1.);
+  float dist=max(0.,far-.34*glowFrom.w)/max(shadeTo.w,1.);
   float valley=exp(-max(y-max(sizes.w,-3.),0.)*.033);
   float facing=max(dot(way,discNight.xyz),0.);
-  float mist=dist*(.18+.36*valley)+dist*dist*2.9;
-  float f=1.-exp(-mist*smoothstep(0.,.7*glowFrom.w,far));
-  vec3 air=linear(mix(low,top,.46-.19*valley))*1.16;
-  air+=sunshine()*vec3(.54,.37,.19)*pow(max(facing,0.),8.);
-  return mix(c,air,f*.955);
+  float mist=dist*(.065+.14*valley)+dist*dist*(.59+.27*valley);
+  float f=1.-exp(-mist);
+  vec3 air=mix(low,top,.32-.12*valley);
+  air=mix(air,glow*vec3(1.,.91,.82),.69*pow(max(facing,0.),5.));
+  return linear(mix(sqrt(max(c,vec3(0.))),air,f*.96));
 }
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
@@ -387,14 +387,18 @@ void main(){
 #ifdef HERO
   float e=clamp(abs(dot(n,way)),0.,1.);
   float fresnel=pow(max(1.-e,0.),3.);
-  vec3 rim=linear(low)*(.28+.24*n.y)+sunshine()*sun*max(dot(n,key),0.);
-  lit+=linear(c)*vec3(.41,.31,.23);
-  lit+=fresnel*(rim+.44*vec3(1.,.72,.36))*smoothstep(.19,.64,c.r);
+#if !AS_OLD && !AS_GREY
+  float side=smoothstep(-.33,.52,dot(n,key));
+  float day=1.-discNight.w;
+  vec3 rim=linear(low)*(.1+.12*n.y)+sunshine()*(.13+.76*sun)*side;
+  lit+=linear(c)*mix(vec3(.19,.139,.101),vec3(.079,.063,.056),sun*side);
+  lit+=fresnel*fresnel*rim*smoothstep(.17,.6,c.r);
   if(K==CHEESE) {
-    float light=sun*max(0.,-dot(n,key))*smoothstep(.0,.8,dot(way,key));
-    lit+=linear(c)*vec3(.46,.35,.05)+vec3(.38,.185,.013)*light;
+    float through=sun*max(0.,-dot(n,key))*smoothstep(.0,.8,dot(way,key));
+    lit+=linear(c)*vec3(.23,.15,.012)*day+vec3(.38,.185,.013)*through*day;
   }
-  if(tuft>0.) lit+=tuft*linear(c)*(.19+.39*sun)+fresnel*vec3(.27,.13,.05);
+  if(tuft>0.) lit+=tuft*linear(c)*(.09+.16*sun)*day;
+#endif
 #else
   lit=beamed(lit,c,P,n)*contact(P);
 #endif

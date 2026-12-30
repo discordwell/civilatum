@@ -55,10 +55,13 @@ void main(){
 const FOCUS = `
 uniform float focus;
 float blur(float z){
-  float w=abs(1.-focus/max(z,.01));
-  float f=smoothstep(.13,1.03,w);
-  float portrait=1.-smoothstep(4.,8.5,focus);
-  return f*(.0028+.0085*portrait)*size.y;
+  float at=focus>0.?focus:clamp(metres(vec2(.5)),2.,550.);
+  float portrait=focus>0.?1.-smoothstep(5.6,8.4,focus):0.;
+  float behind=smoothstep(29.,111.,z-at);
+  float before=1.-smoothstep(.16,.52,z/at);
+  float close=smoothstep(.15,.95,abs(1.-at/max(z,.01)));
+  float aperture=mix(.00324*max(behind,before),.0124*close,portrait);
+  return aperture*size.y;
 }`
 
 // Gather on a disc. Keep him out of the average, including where the filter straddles his silhouette.
@@ -74,18 +77,19 @@ void main(){
   float count=0.;
   float a=noise(gl_FragCoord.xy)*6.283185;
   vec2 v=vec2(cos(a),sin(a));
-  float many=lens.x<.5?18.:9.;
-  for(int i=0;i<18;i++){
+  float many=lens.x<.5?(radius>4.?29.:12.):9.;
+  for(int i=0;i<29;i++){
     if(float(i)>=many) break;
     float t=(float(i)+.5)/many;
     vec2 p=uv+v*sqrt(max(t,0.))*radius/size;
     vec4 s=texture(layer,p);
-    float weight=1.-smoothstep(.0,.09,s.a);
+    float power=max(s.r,max(s.g,s.b));
+    float weight=(1.-smoothstep(.676,.79,s.a))*(1.+3.*smoothstep(.43,.96,power));
     sum+=linear(s.rgb)*weight;
     count+=weight;
     v=mat2(-.73737,.67549,-.67549,-.73737)*v;
   }
-  color=vec4(sqrt(max(sum/max(count,.01),vec3(0.))),smoothstep(.08,.51,count/many));
+  color=vec4(sqrt(max(sum/max(count,.01),vec3(0.))),min(count*3./many,1.));
 }`
 
 // The air between the eye and what it sees. March only the first few metres, in the fine shadow.
@@ -100,7 +104,7 @@ void main(){
     vec4 s=texture(layer,uv+px*vec2((i&1)*2-1,(i&2)-1));
     vec3 rgb=linear(s.rgb*2.5);
     float power=max(rgb.r,max(rgb.g,rgb.b));
-    bright+=rgb*(smoothstep(1.75,3.5,power)+step(.92,s.a)*1.8);
+    bright+=rgb*(smoothstep(1.95,4.,power)+(1.-smoothstep(.035,.16,abs(s.a-.6667)))*(.64+2.4*discNight.w));
   }
   float light=0.;
   if(shafts){
@@ -142,46 +146,46 @@ float darkAt(float z){
   }
   return dark/weights;
 }
-// One shoulder for all three channels. Keep a saturated red red, then let highlights turn white.
+// Leave mid tones where the painter put them. One shoulder scales all three channels together.
 vec3 film(vec3 c){
   c=clamp(c,0.,12.);
   float x=max(c.r,max(c.g,c.b));
-  float scale=(2.02*x+.105)/(x*(1.94*x+.74)+.23);
-  c=mix(c,vec3(x),.86*smoothstep(2.85,6.5,x))*scale;
-  vec3 result=sqrt(max(c,vec3(0.)));
-  return mix(vec3(dot(result,vec3(.27,.59,.14))),result,1.055);
+  float excess=max(x-.77,0.);
+  float peak=min(.77,x)+excess/(1.+excess/.23);
+  float toe=.74+.26*smoothstep(.0,.26,x);
+  c=mix(c,vec3(x),smoothstep(2.7,6.25,x))*(toe*peak/max(x,.00001));
+  return sqrt(max(c,vec3(0.)));
 }
 void main(){
   vec4 base=texture(layer,uv);
   bool him=base.a>.15&&base.a<.5;
+  bool exact=base.a>.5;
+  bool paint=base.a<.16;
   vec3 light=linear(base.rgb*2.5);
-  vec3 c;
-  if(base.a>.5) c=base.rgb*2.5;
-  else {
-    float z=metres(uv);
-    float occluded=ao&&z<55.?darkAt(z):0.;
-    if(dof&&!him){
-      float radius=blur(z);
-      if(radius>.42){
-        vec4 b=texture(soft,uv);
-        float mix_=smoothstep(.4,2.45,radius)*smoothstep(.38,.91,b.a);
-        light=mix(light,linear(2.5*b.rgb),mix_*.93);
-      }
+  float z=metres(uv);
+  float occluded=ao&&z<55.?darkAt(z):0.;
+  float blurred=0.;
+  if(dof&&!him){
+    float radius=blur(z);
+    if(radius>.42){
+      vec4 b=texture(soft,uv);
+      blurred=smoothstep(.4,2.14,radius)*smoothstep(.08,.7,b.a);
+      light=mix(light,linear(2.5*b.rgb),blurred);
     }
-    if(glare||shafts){
-      vec4 s=textureLod(scatter,uv,1.25)*.61+textureLod(scatter,uv,2.8)*.39;
-      if(glare) light+=s.rgb*.75;
-      if(shafts&&!him){
-        float sun=max(0.,dot(unit(ray(uv)),key));
-        light+=s.a*linear(glow)*vec3(.038,.031,.016)*(.22+4.*sun*sun*sun)*(1.-discNight.w);
-      }
-    }
-    light*=1.-occluded*vec3(.91,.89,.83);
-    // Take a little of this place's light into the print, even in the mid tones.
-    vec3 grade=mix(vec3(1.),low/max(dot(low,vec3(.3,.6,.1)),.3),.14);
-    c=film(light*grade);
   }
+  if((glare||shafts)&&!him){
+    vec4 s=textureLod(scatter,uv,1.25)*.61+textureLod(scatter,uv,2.8)*.39;
+    if(glare) light+=s.rgb*(.28+.65*discNight.w);
+    if(shafts&&!him){
+      float sun=max(0.,dot(unit(ray(uv)),key));
+      light+=s.a*linear(glow)*vec3(.019,.014,.006)*(.08+2.*sun*sun*sun)*(1.-discNight.w);
+    }
+  }
+  light*=1.-occluded*(1.-blurred*.92)*vec3(.97,.96,.92);
+  vec3 c=mix(film(light),base.rgb*2.5,exact?1.-blurred:0.);
+  c=him?base.rgb*2.5:c;
 #if AS_OLD
+  c=base.rgb*2.5;
   float here=near_(uv);
   // One black pixel round what stands near by.
   float dark=0.;
@@ -195,7 +199,7 @@ void main(){
   c=mix(c,vec3(.09,.07,.12),dark);
 #else
   // Rain, in three depths. Less than nothing: it falls upwards.
-  if(base.a<.5&&lowRain.w!=0.){
+  if(paint&&lowRain.w!=0.){
   vec2 s=vec2(uv.x*size.x/size.y,uv.y);
   float wet=0.;
   for(int i=0;i<3;i++){
@@ -210,6 +214,7 @@ void main(){
   }
   c=mix(c,mix(low,vec3(1.),.55),min(wet,.6));
   }
+  if(paint||blurred>.0) c+=(noise(gl_FragCoord.yx+19.)-.5)/255.;
 #endif
   color=vec4(c,him?1.:0.);
 }`

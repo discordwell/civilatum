@@ -37,7 +37,7 @@ vec4 ring(vec2 p, float many, float seed, float base, float rise, float size, fl
       float u=float(i)/5.-.5, r=(.24+.3*hash(id*11.+float(i)*1.7))*(1.12-1.15*abs(u));
       vec2 o=vec2(u*2.15+(hash(id+float(i)*3.3)-.5)*.16,r*.62);
       float edge=length(q-o)-r;
-#if AS_CARD || AS_OLD
+#if AS_CARD
       d=min(d,edge);
 #else
       float k=max(.0,.115-abs(edge-d));
@@ -47,7 +47,7 @@ vec4 ring(vec2 p, float many, float seed, float base, float rise, float size, fl
     }
     // They stand on their own air.
     float under=-q.y-.012*sin(q.x*13.+id);
-#if AS_OLD || AS_CARD
+#if AS_OLD
     d=max(d,under);
 #else
     d=max(d,under*.62-.105);
@@ -166,7 +166,7 @@ vec3 heaven(vec3 d, float px){
     vec2 q=vec2(round_,p.y)*11., cell=floor(q), f=fract(q)-.5;
     float h=hash(cell.x*7.3+cell.y*131.7), r=.035+.06*fract(h*17.);
     f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
-    float star=1.-smoothstep(r,r+px*14.,abs(f.x)+abs(f.y));
+    float star=1.-smoothstep(r,r+px*14.,length(f));
     c=mix(c,vec3(1.,.97,.85),star*step(.45,h)*night*(.6+.4*sin(time*2.+h*40.)));
   }
   float part=.2+topClouds.w*.8;
@@ -192,5 +192,5 @@ ${FILM}
 void main(){
   vec3 d=unit(rays*vec3(uv*2.-1.,1.));
   vec3 c=heaven(d,sizes.z);
-  color=expose(linear(c)*(1.63-.48*discNight.w),0.);
+  color=expose(linear(c),0.);
 }`

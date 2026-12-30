@@ -16,7 +16,12 @@ void textureOf(float k, vec2 q, vec3 p, float edge, vec3 across, float px,
   if(k==GLASS||k==STUDS||k==METAL) gloss=k==STUDS?.32:1.;
   if(k==MATT) gloss=.065;
   if(k==WOOD) gloss=.14;
-  if(k==ROAD) gloss=.055;
+  if(k==ROAD) {
+    gloss=.05;
+    float blue=smoothstep(.015,.09,c.b-c.r);
+    c=mix(c,vec3(dot(c,GREY3))*vec3(1.07,1.,.969),blue);
+  }
+  if(k==STUDS) c*=vec3(.974,.864,.743);
   if(k==CHEESE) gloss=.18;
   if(k==LEAVES) c*=vec3(.89,.94,.95);
   if(lens.w<.5||close<.01) return;
@@ -112,8 +117,8 @@ vec3 polish(float k, vec3 c, vec3 n, vec3 way, float gloss, float sun){
   vec3 back=vec3(0.);
   if(k==LEAVES||k==FUR||k==CLOTH){
     float through=max(0.,dot(way,key));
-    back+=linear(c)*sunshine()*(.11+.34*through)*max(0.,-l);
-    back+=rim*(sky*.36+beam*.55)*vec3(.93,1.,.72);
+    back+=linear(c)*sunshine()*(.07+.24*through)*max(0.,-l);
+    back+=rim*rim*(sky*.15+beam*.32)*vec3(.93,1.,.72);
   }
   if(gloss<=0.) return back;
   vec3 r=reflect(way,n);
@@ -122,12 +127,12 @@ vec3 polish(float k, vec3 c, vec3 n, vec3 way, float gloss, float sun){
   float bright=pow(max(spec,0.),k==METAL?48.:134.);
   float soft=pow(max(spec,0.),18.);
   float box=smoothstep(.16,.34,r.y)*(1.-smoothstep(.49,.66,r.y));
-  vec3 strip=linear(low)*(.12+.23*box+.08*r.y);
+  vec3 strip=linear(low)*(.05+.12*box+.047*r.y);
   if(k==METAL||k==GLASS){
     strip*=1.9;
     back+=mix(linear(c),linear(low),.64)*(.1+.27*r.y*r.y);
   }
   if(k==GLOSS&&c.r>.7&&c.b>.32&&c.g<.5) back+=linear(c)*vec3(.45,.08,.18)*max(0.,-l);
-  return back+gloss*(beam*(.13*soft+1.95*bright)+strip*(rim+.1)+beam*box*max(l,0.)*.115);
+  return back+gloss*(beam*(.072*soft+1.79*bright)+strip*(rim+.035)+beam*box*max(l,0.)*.036);
 }
 `

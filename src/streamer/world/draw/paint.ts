@@ -203,7 +203,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const across = Math.abs(dot(p, view.right) + view.right[1] * 1.65) / Math.max(0.01, view.wide)
     const up = Math.abs(dot(p, view.up) + view.up[1] * 1.65) / Math.max(0.01, view.high)
     const away = smooth((Math.max(across, up) / Math.max(0.01, z) - 0.85) / 0.35)
-    const focus = Math.max(2, z + (Math.max(9, view.distance) - z) * away)
+    const focus = away > 0.5 || z <= 0 ? -1 : Math.max(2, z)
     gl.disable(gl.DEPTH_TEST)
     gl.bindVertexArray(null)
     const prepare = (p: Pass) => {
