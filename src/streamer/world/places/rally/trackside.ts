@@ -46,8 +46,9 @@ const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: s
   [318, 13, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 12.6, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
   [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -10.6, 3, 'more cones', ORANGE, white],
 ]
-const boardOf = (text: string, wide: number, c: RGB, ink: RGB): Prop => ({
-  id: `rally.board.${text}`, seen: 150, plain: 40,
+const boardOf = (i: number, text: string, wide: number, c: RGB, ink: RGB): Prop => ({
+  // Not by its words: whatever is called a tree gets a crown (ride/crowns.ts).
+  id: `rally.board.${i}`, seen: 150, plain: 40,
   draw(s) {
     const f = turned([0, 2.95, 0], 0, 0, 0.09)
     block(s, f, [0.055, 0.92, wide], c, 0.03, STUFF.card)
@@ -110,10 +111,10 @@ export function trackside(site: Site): void {
     const t = trackAt(s, side)
     site.loose(BALE, t.at[0], t.at[2], { yaw: t.yaw + turn, y: BY + up })
   }
-  for (const [s, side, wide, text, c, ink] of BOARDS) {
+  for (const [i, [s, side, wide, text, c, ink]] of BOARDS.entries()) {
     const t = trackAt(s, side)
     // Turned towards whoever comes, a little.
-    site.put(boardOf(text, wide, c, ink), t.at[0], t.at[2], { yaw: t.yaw + Math.PI - Math.sign(side) * 0.75 })
+    site.put(boardOf(i, text, wide, c, ink), t.at[0], t.at[2], { yaw: t.yaw + Math.PI - Math.sign(side) * 0.75 })
   }
   const post = trackAt(21.5, 11.6)
   site.put(calculator, post.at[0], post.at[2], { yaw: Math.atan2(post.at[2] - 88, 172 - post.at[0]) })

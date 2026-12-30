@@ -1,7 +1,7 @@
 import { add, atIn, box, dice, hex, turned, within, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { cheese, spin } from '../../../roll/cheese'
 import { block, lathe, line, sides, white } from '../../../roll/props/kit'
-import { bit, type Lying } from '../../isle/bits'
+import { bit } from '../../isle/bits'
 import { INK, write } from '../../signs'
 import { smalls } from '../../things/small'
 import { screw } from '../../things/wear'
@@ -83,9 +83,7 @@ export function garage(site: Site, f: Frame): void {
     for (let i = 0; i < 5; i++) block(s, within(n, turned([-0.09 - i * 0.05, dice(i) * 0.04, dice(i + 3) * 0.05], 0)), [0.022, 1.25, 1.35], i ? [0.97, 0.83, 0.25] : [1, 0.9, 0.36], 0.01, STUFF.paper)
     for (const k of sides) line(s, { ...f, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [a + f.z[0] * k * 0.4 + f.x[0] * k, y - 0.1, b + f.z[2] * k * 0.4 + f.x[2] * k], atIn(n, [-0.35, 1, k * 0.8]), 0.075, k > 0 ? PENCIL : YELLOW, 6, STUFF.wood)
   }, { seen: 160 })
-  const heap: readonly Lying[] = [['screw', 0, 0], ['screw', 0.8, 0.5], ['nut' as never, 0.3, 1], ['ringPull', -0.7, 0.8], ['elasticBand', 1.6, 1.2]]
-  for (const [name, dx, dz] of heap) if (name !== ('nut' as never)) { const p = on(3.1 + dx, 6 + dz); bit(site, name, p[0], p[2]) }
-  for (const [name, x, z] of [['match', 6.8, 4.6], ['penLid', -6.4, 4.7], ['noteWhy', -7.6, 6.2], ['crushedCan', 8.6, 5.6], ['cheeseCrumb', 7.4, -4.5], ['cheeseCrumb', 9.6, -4.9]] as const) { const p = on(x, z); bit(site, name, p[0], p[2]) }
+  for (const [name, x, z] of [['screw', 10.4, 5.4], ['screw', 11, 6], ['noteWhy', -8.4, 6.2], ['crushedCan', 8.6, 5.6], ['cheeseCrumb', 7.4, -4.5], ['cheeseCrumb', 9.6, -4.9]] as const) { const p = on(x, z); bit(site, name, p[0], p[2]) }
 }
 /** To write on: the face of something that looks along its x. */
 const face = (g: Frame, out: number, up: number): Frame => ({ o: atIn(g, [out + 0.012, up, 0]), x: [-g.z[0], -g.z[1], -g.z[2]], y: g.y, z: g.x })
