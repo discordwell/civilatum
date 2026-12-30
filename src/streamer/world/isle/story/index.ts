@@ -1,6 +1,5 @@
 import type { Actor, State } from '../../types'
 import { begins, STORY, storyOf, stepStory, type Story } from './story'
-import { drawStory } from './view'
 
 // "mouse" is still in use. The arrow wants to empty the trash, and cannot, because of him; and whatever he makes somebody else's care comes on the list.
 //
@@ -10,13 +9,14 @@ import { drawStory } from './view'
 
 export type { How } from './script'
 export { open, storyOf } from './story'
-export { storyEye } from './view'
+export { drawStory, storyEye } from './view'
 
 export const story: Actor<Story> = {
   id: STORY, at: [0, 0, 0], wakes: 1e5, seen: 1e5,
   begin: begins,
   step: stepStory,
-  draw: drawStory,
+  // It is as far from the eye as it looks best, and so it is drawn anew in every picture: by the game (games/bigCheese), and not kept as an actor is (land/kept.ts).
+  draw() {},
 }
 /** What the next playtest begins with. */
 export type Told = Pick<Story, 'n' | 'how' | 'order' | 'use'>

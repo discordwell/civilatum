@@ -459,7 +459,11 @@ Nobody has to do anything on the island:
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
-- **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
+- **"mouse" is still in use** (1.0). Early on a white arrow clicks on the Heap, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow
+  turns round and looks at you. Every hat and everybody you bring home comes on that list, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time.
+- **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
+  arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning. The stunt lot and the storm keep their own light.
+- **P is a window called Trash**, with what is still in use in its bar: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 

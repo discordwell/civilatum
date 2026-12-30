@@ -1,6 +1,6 @@
 import { gazeEye } from '../../isle/antics'
 import { islandEye, pauseEye } from '../../isle/eyes'
-import { storyEye } from '../../isle/story'
+import { drawStory, storyEye } from '../../isle/story'
 import { lightAt, nightOf } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
@@ -56,6 +56,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   },
   draw(r, sink, s, w, shot) {
     oddly.draw(r.odd, sink, s, shot)
+    drawStory(sink, s, shot)
     if (r.open) opening.draw(r.open, sink)
     if (r.end) last.draw(r.end, sink, s, w, shot)
     painting.draw(r.paint, sink, s, w, shot)

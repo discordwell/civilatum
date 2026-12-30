@@ -4,7 +4,7 @@ import { pointer } from '../../places/plate/pointer'
 import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { handAt, paneAt, SCRIPTS, type Key, type Pane } from './script'
-import { storyOf, type Show, type Story } from './story'
+import { storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
 
 // Where the window and the arrow are. It stands over the mountain, as wide as that is, and is turned to him wherever he goes: so it is measured by what one sees of it, in angles
@@ -72,8 +72,8 @@ function goal(key: Key, panes: readonly Pane[], { f, look }: Stands, show: Show)
   return key.at === 'name' ? at(w.u + w.a * 0.2, w.v - w.b * 1.35) : at(w.u + w.a + look.high * 0.03, w.v - w.b * 0.3)
 }
 
-export function drawStory(me: Story, sink: Sink, s: State, shot: Shot): void {
-  const { show } = me
+export function drawStory(sink: Sink, s: State, shot: Shot): void {
+  const show = storyOf(s)?.show
   if (!show || s.tick < show.since) return
   const script = SCRIPTS[show.how], t = (s.tick - show.since) / 60, shape = shot.w / shot.h
   const stands = standsAt(show, shot, shape), { f, look } = stands
@@ -84,11 +84,11 @@ export function drawStory(me: Story, sink: Sink, s: State, shot: Shot): void {
     const o = inFrame(f, (p.du ?? 0) * look.high, (p.dv ?? 0) * look.high, n * look.high * 0.09)
     window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed, thick: n > 0 })
   })
-  hand(sink, s, shot, me, show, stands, t)
+  hand(sink, s, shot, show, stands, t)
 }
 
 /** The arrow: on its way it is as large as it always is near him, and before the mountain as large as it would be on a desk. */
-function hand(sink: Sink, s: State, shot: Shot, _me: Story, show: Show, stands: Stands, t: number): void {
+function hand(sink: Sink, s: State, shot: Shot, show: Show, stands: Stands, t: number): void {
   const script = SCRIPTS[show.how], { from, to, u, looks, press } = handAt(script, t), { look, f } = stands
   const large = (look.high * 0.52) / 5
   const a = from ? goal(from, script.panes, stands, show) : { p: show.from, far: true }, b = goal(to, script.panes, stands, show)

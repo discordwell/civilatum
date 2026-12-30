@@ -1,0 +1,68 @@
+import { beforeAll, expect, test } from 'vitest'
+import { bigCheese, bigCheeseBeta } from '../../games/bigCheese'
+import type { Rules } from '../../games/bigCheese/rules'
+import { buildNow } from '../../land/build'
+import { create, step } from '../../ride'
+import { mend } from '../../saved'
+import type { Game, Input, State, World } from '../../types'
+import { liftsOf, type LiftMe } from '../lift'
+import { inUse, sentence } from './words'
+import { storyOf } from './story'
+
+let w: World
+beforeAll(() => { w = buildNow(bigCheese.map) })
+
+function run(game: Game<Rules>, s: State, ticks: number, keys: Input = {}): void {
+  const r = s.game as Rules
+  for (let i = 0; i < ticks; i++) {
+    step(w, s, game.input!(r, s, w, keys))
+    game.step(r, s, w, keys)
+  }
+}
+/** On the ring road below the plate, his face to the mountain. */
+function onTheRing(game: Game<Rules>): State {
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [-6, 6, 168], yaw: Math.PI / 2 } })
+  s.game = game.begin(s, w, 0)
+  run(game, s, 240)
+  s.tick += 3000
+  return s
+}
+
+// Whoever sets somebody down who wants a lift (Site.actor(lift(...))) does not know that the window names him, and without a name he would be missing in it.
+test('everybody one can bring home has a name in the window', () => {
+  const s = onTheRing(bigCheese)
+  const home = liftsOf(w).filter((l) => l.lift.to !== 'nowhere')
+  for (const { id } of home) (s.cast[id] as LiftMe).does = 'there'
+  expect(Object.values(inUse(w, s)).reduce((a, b) => a + b, 0)).toBe(home.length)
+  expect(sentence(inUse(w, s), [], true)).toMatch(/^"mouse", .* and .* are still in use\.$/)
+})
+
+test('it comes on the ring road, goes on after a reload in the middle of it, and never comes in the beta', () => {
+  const s = onTheRing(bigCheese)
+  run(bigCheese, s, 60)
+  expect(storyOf(s)?.show?.text).toBe('"mouse" is still in use.')
+  run(bigCheese, s, 200)
+  const again = JSON.parse(JSON.stringify(s)) as State
+  mend(w, again, onTheRing(bigCheese))
+  for (const one of [s, again]) run(bigCheese, one, 400)
+  expect(again.cast.story).toEqual(s.cast.story)
+  expect(storyOf(again)).toMatchObject({ n: 1, show: null })
+
+  const beta = onTheRing(bigCheeseBeta)
+  run(bigCheeseBeta, beta, 60)
+  expect(storyOf(beta)?.show ?? null).toBe(null)
+  expect((beta.game as Rules).day).toBe(null)
+})
+
+// The next playtest begins a new state: what the day had come to and what the window has said is in what a game keeps (Game.keep), and nowhere else.
+test('the next playtest goes on at the same hour, and the window does not come for the first time again', () => {
+  const s = onTheRing(bigCheese)
+  const r = s.game as Rules
+  r.day = { now: 0.45, been: ['coast', 'rally'] }
+  run(bigCheese, s, 700)
+  const kept = JSON.parse(JSON.stringify(bigCheese.keep!(r, s))) as unknown
+  const next = create(w, { seed: 4, ride: 'wheel' })
+  next.game = bigCheese.begin(next, w, 0, kept)
+  expect((next.game as Rules).day).toMatchObject({ now: 0.45, been: ['coast', 'rally'] })
+  expect(storyOf(next)).toMatchObject({ n: 1, how: 'first', show: null })
+})
