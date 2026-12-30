@@ -36,11 +36,8 @@ for (const t of [40, 120]) {
   const covers = (s: { data: Float32Array; n: number }) => ends.filter((q) => between(s, e.at, q)).length
   const tell = (name: string, s: Sink) => { const n = covers(s); if (n > 3) console.log(t, name, n, 'of', ends.length) }
   const eachK = new Sink()
-  for (const a of w.actors) { const me = st.cast[a.id]; if (me === undefined) continue; eachK.clear(); a.draw(me as never, eachK, st, shot); tell(`actor ${a.id}`, eachK)
-    for (const { prop, at, n } of a.copies?.(me as never) ?? []) { const part = new Sink(); prop.draw(part); eachK.clear(); for (let i = 0; i < n; i++) { const q = at.subarray(i * 12, i * 12 + 12); const v = (k: number) => [q[k]!, q[k + 1]!, q[k + 2]!] as V3; stamp(eachK, part, { o: v(0), x: v(3), y: v(6), z: v(9) }) } tell(`many ${a.id} ${prop.id}`, eachK) } }
-  for (const b of w.blocks) tell(`block ${b.place} ${b.low.map(Math.round)}`, { data: b.data, n: b.data.length } as Sink)
-  for (const { prop, at, n } of w.copies) { const part = new Sink(); prop.draw(part)
-    for (let i = 0; i < n; i++) { const q = at.subarray(i * 12, i * 12 + 12); if (Math.hypot(q[0]! - e.at[0], q[2]! - e.at[2]) > 60) continue
-      const v = (k: number) => [q[k]!, q[k + 1]!, q[k + 2]!] as V3; eachK.clear(); stamp(eachK, part, { o: v(0), x: v(3), y: v(6), z: v(9) } as Frame); tell(`copy ${prop.id} ${v(0).map((n) => n.toFixed(1))} solid ${String(prop.solid).slice(0, 30)}`, eachK) } }
-  eachLoose(w, st, (kind, fr, i) => { if (Math.hypot(fr.o[0] - e.at[0], fr.o[2] - e.at[2]) > 60) return; const part = new Sink(); kind.draw(part); eachK.clear(); stamp(eachK, part, fr); tell(`loose ${kind.id} ${i}`, eachK) })
+  for (const { prop, at, n } of w.copies) for (const [how, draw] of [['draw', prop.draw], ['far', prop.far]] as const) { if (!draw) continue; const part = new Sink(); draw(part)
+    for (let i = 0; i < n; i++) { const q = at.subarray(i * 12, i * 12 + 12)
+      const v = (k: number) => [q[k]!, q[k + 1]!, q[k + 2]!] as V3; eachK.clear(); stamp(eachK, part, { o: v(0), x: v(3), y: v(6), z: v(9) } as Frame)
+      const n2 = covers(eachK); if (n2) console.log(t, how, prop.id, n2, v(0).map((n) => n.toFixed(1)).join(), 'size', Math.hypot(...v(3)).toFixed(2), 'solid', String(prop.solid).slice(0, 40)) } }
 }

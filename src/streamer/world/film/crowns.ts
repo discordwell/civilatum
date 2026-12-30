@@ -28,7 +28,8 @@ function crownsOf(w: World): readonly Crown[] {
     const y = half[1]! > wide ? high[1]! - wide : low[1]! + half[1]!
     const [cx, cz] = [low[0]! + half[0]!, low[2]! + half[2]!]
     for (let i = 0; i < n; i++) {
-      const f = at.subarray(i * 12, i * 12 + 12)
+      // Twelve numbers of a frame, and three of its tint.
+      const f = at.subarray(i * 15, i * 15 + 12)
       const size = Math.hypot(f[3]!, f[4]!, f[5]!)
       out.push({ o: [0, 1, 2].map((k) => f[k]! + f[3 + k]! * cx + f[6 + k]! * y + f[9 + k]! * cz) as unknown as V3, r: wide * size * 0.85 })
     }
@@ -76,6 +77,20 @@ export function cast(w: World, s: State, eye: Eye, sink = new Sink()): Sink {
     if (Math.max(...kind.half) > 0.6 && Math.hypot(f.o[0] - s.ride.at[0], f.o[1] - s.ride.at[1], f.o[2] - s.ride.at[2]) < NEAR) stamp(sink, partOf(kind), f)
   })
   return sink
+}
+/** Everything there are copies of and one goes through, right round a camera: it would hang before the lens. */
+export function* hangs(w: World, at: V3, far = 6): Generator<Sink> {
+  const sink = new Sink()
+  for (const { prop, at: f, n } of w.copies) {
+    if (prop.solid === true) continue
+    for (let i = 0; i < n * 15; i += 15) {
+      if (Math.abs(f[i]! - at[0]) > far || Math.abs(f[i + 2]! - at[2]) > far || Math.abs(f[i + 1]! - at[1]) > far) continue
+      const v = (k: number): V3 => [f[i + k]!, f[i + k + 1]!, f[i + k + 2]!]
+      sink.clear()
+      stamp(sink, partOf(prop), { o: v(0), x: v(3), y: v(6), z: v(9) })
+      yield sink
+    }
+  }
 }
 /** How many of these triangles lie between two points, but not within two metres of the second. */
 export function between({ data: d, n }: Pick<Sink, 'data' | 'n'>, a: V3, b: V3): number {

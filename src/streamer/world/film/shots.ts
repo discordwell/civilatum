@@ -3,7 +3,7 @@ import { weather } from '../draw/light'
 import { past } from '../ride/sight'
 import { heightAt } from '../solid'
 import type { Eye, V3, World } from '../types'
-import { between, cast, crownsNear, still, through, type Crown } from './crowns'
+import { between, cast, crownsNear, hangs, still, through, type Crown } from './crowns'
 import { at3, SIGHTS, STANDS, type Track } from './track'
 
 // Where a camera can stand, and how good it is there. A shot is a pure function of the tick, so a picture between two ticks has its own eye too.
@@ -299,6 +299,15 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
     }
     yield
   }
+  // A cone one can walk through is no wall either, but a camera that stands in it sees nothing else.
+  for (const [i, { p }] of eyes.entries()) {
+    const at = p.at(a), him = at3(k.him, a), end = at3(k.him, b - 1)
+    for (const s of hangs(w, at)) if (between(s, at, him) || between(s, at, end) || between(s, at, mix3(him, end, 0.5))) {
+      hid[i]! += looks
+      break
+    }
+  }
+  yield
   const best = eyes.map((e, i) => ({ ...e, score: e.score - (hid[i]! / looks) * 1.6 })).sort((x, y) => y.score - x.score)[0]!
   const { p, score } = best
   return { kind: p.kind, a, b, side: p.side, score, eye: (t, shape) => eyeIn(k, p, clamp(t, 0, k.speed.length - 1), shape) }
