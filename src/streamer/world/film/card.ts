@@ -159,8 +159,9 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
   // The basket on the mountain: thin wire, and so hardly any of a picture, but one looks there and not at the letters.
   const heap = w.map.places.find((p) => p.id === 'heap'), basket = heap ? [[-24, 0], [24, 0], [0, -24], [0, 24]].map(([x, z]): V3 => [heap.x + x!, 58, heap.z + z!]) : []
-  const all: { at: Frame; score: number }[] = []
+  const all: { at: Frame; cost: number }[] = []
   const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
+  const eyes = (at: Frame): { e: Eye; shape: number }[] => SEEN.map(({ n, shape }) => ({ e: cardEye({ ...c, at }, n, shape), shape }))
   let i = 0
   for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const up of [30, 45, 62, 85, 120]) {
     const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
@@ -168,25 +169,25 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
     const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
     let [behind, words, wire] = [0, 0, 0]
-    for (const { n, shape } of SEEN) {
-      const e = cardEye({ ...c, at }, n, shape)
+    for (const { e, shape } of eyes(at)) {
       if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
-      behind += behindIt(w, e, shape) / SEEN.length
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
       if (basket.some((p) => inPicture(e, p, shape, 500))) wire = 0.7
     }
-    all.push({ at, score: -behind * 6 - words - wire - Math.abs(Math.cos(turn) * low - LIT) * 1.2 - Math.abs(up - 45) * 0.004 - away * 0.002 })
-    if (++i % 4 === 0) yield
+    all.push({ at, cost: behind * 6 + words + wire + Math.abs(Math.cos(turn) * low - LIT) * 1.2 + Math.abs(up - 45) * 0.004 + away * 0.002 })
+    if (++i % 12 === 0) yield
   }
-  all.sort((a, b) => b.score - a.score)
-  // Nor before what stands there and no rule calls solid, nor beside it: until none that is left can be better.
+  // What stands behind it is dear to find out, and only makes it worse: the best without that first, until none that is left can be better. Solid things, and what no rule calls solid too.
+  all.sort((a, b) => a.cost - b.cost)
   const still = wholes(w)
   let [best, least] = [all[0]?.at, Infinity]
-  for (const { at, score } of all) {
-    if (-score >= least) break
-    const cost = -score + SEEN.reduce((sum, { n, shape }) => sum + (BESIDE / 2) * filled(cardEye({ ...c, at }, n, shape), still, shape, ABOVE), 0)
-    if (cost < least) [best, least] = [at, cost]
+  for (const { at, cost } of all) {
+    if (cost >= least) break
+    let now = cost
+    for (const { e, shape } of eyes(at)) if (now < least) now += (6 * behindIt(w, e, shape)) / SEEN.length
+    for (const { e, shape } of eyes(at)) if (now < least) now += (BESIDE / 2) * filled(e, still, shape, ABOVE)
+    if (now < least) [best, least] = [at, now]
     yield
   }
   return best ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
