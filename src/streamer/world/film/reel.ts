@@ -1,4 +1,5 @@
-import { Sink } from '../../deadwatch/ending/mesh'
+import { mix3, Sink } from '../../deadwatch/ending/mesh'
+import { weather } from '../draw/light'
 import { lens } from '../land/lens'
 import { live } from '../land/stage'
 import type { Eye, Look, Painter, Shot, State } from '../types'
@@ -66,6 +67,11 @@ export function reel(film: Film): Reel {
       if (own) wears(s, end >= 0 ? cardState(film.card, own, end) : part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
       try {
         const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null }
+        // The letters are pale and stand far off: no haze before them, and more of the sky's own colour behind them.
+        if (end >= 0) {
+          const air = weather(w, eye.at, shown)
+          shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
+        }
         const hero = live(sink, w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
           if (end >= 0) drawCard(film.card, sk, st, end)

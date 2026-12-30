@@ -143,7 +143,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
     }
     case 'below': {
       const o = h(b - 1), f = wayAt(k, a)
-      for (const [ahead, off, up] of [[5.5, 2.5, -0.9], [4, 5, -0.7], [-4.5, 4, -0.6], [8, 1, 0.4]] as const) {
+      for (const [ahead, off, up] of [[5.5, 2.5, 0.2], [4, 5, 0.35], [-4.5, 4, 0.4], [8, 1, 1]] as const) {
         const at = by(o, f, ahead, side * off, up)
         yield { kind, side, base: 1.05, at: () => at, aim: live, wide: (t) => clamp(angle(tall, len(sub(s(t), at)), 0.3), 0.2, 0.95) }
       }
@@ -160,7 +160,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
           kind, side, base: 0.9 + 0.22 * looks - (far === 30 ? 0.1 : 0) - (up === 4 ? 0.06 : 0),
           at: (t) => add(at, rightOf(to), ((t - mid) / 60) * 0.35),
           // He is in the lower third, and wanders about in the picture before it goes after him.
-          aim: (t) => add(mix3(o, s(t), 0.72), [0, 1, 0], far * 0.09), wide: () => angle(3.4, far, far === 30 ? 0.16 : 0.105),
+          aim: (t) => add(mix3(o, s(t), 0.72), [0, 1, 0], far * 0.09), wide: () => angle(3.4, far, far === 30 ? 0.17 : 0.125),
         }
       }
       break
@@ -215,6 +215,8 @@ function room(w: World, p: V3): number {
   return p[1] - Math.max(ground, w.map.sea ?? -Infinity)
 }
 
+/** Metres above the ground at which one looks over the grass and not through it. */
+const GRASS = 0.6
 /** How good it is, 0 and less for not at all; and it is lifted where the ground is in the way. */
 function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crowns: readonly Crown[]): number {
   const { kind } = p
@@ -228,7 +230,7 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
     // A wall behind it is as bad as one before it.
     if (kind !== 'own') {
       low = Math.min(low, room(w, e.at))
-      if (low < 0.25 || w.solid.touch(e.at, 0.55).length) return -1
+      if (low < GRASS || w.solid.touch(e.at, 0.55).length) return -1
       // Nor does it go through one.
       if (last && see(last, e.at) < 1) return -1
       last = e.at
@@ -259,7 +261,7 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
       if (hit && len(sub(hit.at, e.at)) < 13) return -1
     }
   }
-  return p.base - (hid / n) * 1.5 - (off / n) * 1.2 + (lit / n) * (kind === 'face' || kind === 'round' ? 0.16 : 0.08) - (low < 0.5 ? 0.05 : 0)
+  return p.base - (hid / n) * 1.5 - (off / n) * 1.2 + (lit / n) * (kind === 'face' || kind === 'round' ? 0.16 : 0.08) - (low < GRASS + 0.3 ? 0.05 : 0)
 }
 
 let room4 = new Sink()
