@@ -15,6 +15,9 @@ void main(){
   gl_Position=vp*vec4(pos,1.);
 }`
 
+/** From 0 to 1 while x goes from a to b, upwards or downwards: smoothstep promises nothing where a is the larger one. */
+const FADE = 'float fade(float a, float b, float x){ float u=clamp((x-a)/(b-a),0.,1.); return u*u*(3.-2.*u); }\n'
+
 /** Of a bay whose waves stand up (bay.ts): each point of its net goes where the shape says, and leans as its neighbours do. */
 export const bayVertex = (shape: string): string => `
 ${AIR}
@@ -26,7 +29,7 @@ out vec3 P;
 out vec2 F;
 out vec3 N;
 out vec4 how;
-${shape}
+${FADE}${shape}
 float ground(vec2 p){
   vec2 g=(p+lay.x)/lay.y, i=floor(g), f=g-i;
   ivec2 a=ivec2(i), b=a+1;
@@ -43,7 +46,7 @@ void main(){
   gl_Position=vp*vec4(P,1.);
 }`
 
-export const bayFragment = (shape: string): string => WATER_FRAGMENT.replace('//BAY', `uniform vec4 bayNow;\n${shape}`)
+export const bayFragment = (shape: string): string => WATER_FRAGMENT.replace('//BAY', `uniform vec4 bayNow;\n${FADE}${shape}`)
 
 export const WATER_FRAGMENT = `
 ${AIR}
@@ -86,8 +89,10 @@ void main(){
   vec3 n=normalize(vec3(lean.x,1.,lean.y));
 #ifdef BAY
   float off_=offShore(P.xz), wall=1.-smoothstep(.35,.9,N.y);
-  vec3 N_=normalize(N);
-  n=normalize(N_+vec3(lean.x,0.,lean.y)*mix(1.,1.5,wall));
+  // Where it folds over two sides look away from each other, and between them there is nothing to make a length of.
+  vec3 N_=N/max(length(N),.05);
+  n=N_+vec3(lean.x,0.,lean.y)*mix(1.,1.5,wall);
+  n/=max(length(n),.05);
 #endif
   float sun=sunbeam(P,vec3(0.,1.,0.));
   vec4 r=about(P,vec3(0.,1.,0.));
@@ -114,7 +119,7 @@ void main(){
   body*=light_*1.25;
 #ifdef BAY
   // The side that is turned away from the sun is in its own shade, and there one sees through it: the thinner, the brighter.
-  float away=smoothstep(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
+  float away=fade(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
   body*=1.-.6*away*mix(1.-how.y,.75,how.w);
   float veins=.72+.56*blots(vec2(P.x*.21,P.y*.5+P.z*.08-time*.05)).g;
   // Right under the crest it is thin, and as green as a bottle.
@@ -145,9 +150,9 @@ void main(){
   float big_=blots(q_/3.4).b, small_=blots(q_.yx/1.25+big_*.23).g, dots=blots(q_/.41).r;
   // Threads between bubbles, thicker where there is more of it.
   float fine=clamp(1.-abs(big_+small_-1.)*3.1+(dots-.5)*.55,0.,1.);
-  float foam=how.x*1.25, ashore=smoothstep(3.,.5,off_);
+  float foam=how.x*1.25, ashore=fade(3.,.5,off_);
   foam=max(foam,ashore*max(1.2*(1.-smoothstep(.1,.75+.6*lace,how.z)),.62*(1.-smoothstep(.4,6.5,how.z))));
-  hem*=1.-smoothstep(4.,2.,off_);
+  hem*=1.-fade(4.,2.,off_);
   line=line*.55*smoothstep(2.,5.,off_);
   float froth=smoothstep(1.-foam,1.62-foam,fine)*smoothstep(0.,.12,foam);
   hem=max(hem,froth*(.8+.35*dots));
@@ -169,10 +174,16 @@ void main(){
   }
 #endif
   c=mix(c,vec3(.93,.95,.94)*(light_*1.05+shade*.1),clamp(white,0.,1.)*.92);
-  // The last twenty metres of a sea that ends are not made yet.
+  // The last metres of a sea that ends are not made yet.
   float rim=ends-max(abs(P.x),abs(P.z))-lean.x*20.;
   vec3 bare=lin(mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6))*light_;
-  if(ends>0.&&rim<20.) c=mix(bare,lin(vec3(.6,.67,.8))*light_,max(gridline(P.xz/4.,.01)*.7,1.-smoothstep(.0,.45,20.-rim)));
+#ifdef BAY
+  // In a bay only the last eight: whoever slides off the giant's tail comes down in water, and not on what is not there yet.
+  float later=mix(8.,20.,smoothstep(84.,111.,abs(P.x)));
+#else
+  float later=20.;
+#endif
+  if(ends>0.&&rim<later) c=mix(bare,lin(vec3(.6,.67,.8))*light_,max(gridline(P.xz/4.,.01)*.7,1.-smoothstep(.0,.45,later-rim)));
   float left=before(P);
   if(left<0.) c=bare;
   if(left<0.&&dropped(vec3(P.x,0.,P.z),left)>0.) { color=vec4(packed(SHEET/film.x),SOLID); return; }
@@ -180,9 +191,9 @@ void main(){
   c=mix(c,hazy(c,reach,way,P.y),.8);
   c=mix(c,airAt(vec3(way.x,.01,way.z)),smoothstep(500.,4000.,far)*.8);
 #ifdef BAY
-  // In a great one one sees who comes with it; and up the sand it ends in threads.
-  float rag=smoothstep(3.,1.,off_), ends_=smoothstep(.0,.3,how.z+.5-.95*lace-.25*(dots-.5))*(1.-smoothstep(.42,.62,P.y+.3*(lace-.5)));
-  color=vec4(packed(c),(1.-.6*how.w*(1.-clamp(white,0.,1.))*smoothstep(.25,1.3,P.y))*mix(1.,ends_,rag));
+  // Against the light one sees who comes with a great one, and from behind it is water like all the other; up the sand it ends in threads.
+  float rag=fade(3.,1.,off_), ends_=smoothstep(.0,.3,how.z+.5-.95*lace-.25*(dots-.5))*(1.-smoothstep(.42,.62,P.y+.3*(lace-.5)));
+  color=vec4(packed(c),(1.-.6*how.w*smoothstep(.1,.6,against)*(1.-clamp(white,0.,1.))*smoothstep(.25,1.3,P.y))*mix(1.,ends_,rag));
 #else
   color=vec4(packed(c),SOLID);
 #endif

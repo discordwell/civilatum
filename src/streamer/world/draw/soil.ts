@@ -212,7 +212,8 @@ void main(){
     }
     if(lowRain.w>0.&&id!=1.){ gloss=max(gloss,lowRain.w); c*=1.-.3*lowRain.w; }
     if(id==13.||id==14.) gloss=1.;
-    if(id==15.){ gloss=.85; sheen=1.-smoothstep(.05,.42,P.y-max(sizes.w,-9.)+.12*(mid.b-.5)); }
+    // Water stands on what is flat: a slope that mirrored the sky looked like a hole in the hill.
+    if(id==15.){ gloss=.85*smoothstep(.95,.99,n.y); sheen=1.-smoothstep(.05,.42,P.y-max(sizes.w,-9.)+.12*(mid.b-.5)); }
     bool roadside=(id==5.&&other==1.)||(id==1.&&other==5.);
 #if !AS_OLD && !AS_CARD && !AS_GREY
     // Individual grains instead of an outline. Gravel ends before the much smaller grains of sand.

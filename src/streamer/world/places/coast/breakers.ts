@@ -1,6 +1,8 @@
+import { hex, mix3, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { puff } from '../../../roll/props/kit'
 import { hash, mix, rise } from '../../land/noise'
 import { TALL } from '../../cast/figures/flamingo'
-import type { Bay, State } from '../../types'
+import { STUFF, type Bay, type State } from '../../types'
 import type { Bird } from './flock'
 import { shoreZ } from './plan'
 
@@ -11,6 +13,8 @@ import { shoreZ } from './plan'
 export const WAVE = { every: 8, lag: 0.006, from: -60, up: 2, back: 2.4, far: 8.6 } as const
 /** How high the others are, and that one. */
 const LOW = 0.62, HIGH = 2.75
+/** A drop against the light, and at night. */
+const DROP = hex(0xdff3ee), MOONLIT = hex(0x4a6088)
 
 /** What the surf has to remember: which wave is the great one, since when, and which of them has left somebody on the sand. */
 export interface Great { tick: number; great: number; since: number; left: number; /** When the large one came: something fell into the sea. */ big: number }
@@ -44,17 +48,19 @@ export function swellAt(me: Great | undefined, t: number, x: number, z: number):
   const d = shoreZ(x) - z
   if (d < -2 || Math.abs(x) > 106) return 0
   let y = 0
-  const first = Math.floor((t - (x - WAVE.from) * WAVE.lag) / WAVE.every) + 1
-  for (let n = first; n < first + 2; n++) {
+  const first = Math.floor((t - (x - WAVE.from) * WAVE.lag) / WAVE.every)
+  for (let n = first; n < first + 3; n++) {
     const tau = until(n, t, x), big = me?.great === n ? grown(me) : 0
-    y += heightOf(tau, x, n, big, d - offAt(tau, x, n))
+    // The one that has come rolls on up the sand, a little behind its own edge.
+    if (tau > 0) y += heightOf(tau, x, n, big, d - offAt(tau, x, n))
+    else if (tau > -1.8) y += heightOf(0, x, n, big, d + 0.86 * runs(t, x)) * rise(-1.8, 0, tau)
   }
   return y
 }
 function heightOf(tau: number, x: number, n: number, big: number, q: number): number {
   const steep = rise(9, 2.6, tau)
   const a = mix(LOW * (0.85 + 0.15 * Math.sin(n * 2.4)) * rise(-106, -90, x) * rise(26, 8, x), HIGH * rise(-74, -50, x) * rise(27, -8, x), big)
-    * mix(0.35, 1, rise(11, 3.5, tau)) * rise(17, 14, tau) * mix(0.14, 1, rise(0.15, 1.9, tau))
+    * mix(0.35, 1, rise(11, 3.5, tau)) * rise(17, 14, tau) * mix(mix(0.14, 0.34, big), 1, rise(0.15, 1.9, tau))
   const wide = q > 0 ? mix(9, 6, steep) : mix(8, 1.7, steep)
   return a * (Math.exp(-(q * q) / (wide * wide)) - 0.16 * Math.exp(-(((q + wide * 2.1) / (wide * 1.9)) ** 2)))
 }
@@ -99,36 +105,37 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
   float d=offShore(p), late=time-(p.x+60.)*.006, n=floor(late/8.), u=late-n*8.;
   vec2 up=vec2(0.);
   how=vec4(0.);
-  for(int j=1;j<3;j++){
-    float id=n+float(j), tau=8.*float(j)-u, big=abs(id-bayNow.x)<.5?bayNow.y:0.;
-    float off=tau*(5.2+.11*tau)+sin(p.x*.07+id*1.9)*.16*min(tau,9.), q=d-off, steep=smoothstep(9.,2.6,tau), left=smoothstep(.15,1.9,tau);
-    float a=mix(${LOW}*(.85+.15*sin(id*2.4))*smoothstep(-106.,-90.,p.x)*smoothstep(26.,8.,p.x),${HIGH}*smoothstep(-74.,-50.,p.x)*smoothstep(27.,-8.,p.x),big)
-      *mix(.35,1.,smoothstep(11.,3.5,tau))*smoothstep(17.,14.,tau)*mix(.14,1.,left);
+  for(int j=0;j<3;j++){
+    // The one that has come rolls on up the sand, a little behind its own edge.
+    float id=n+float(j), tau=max(8.*float(j)-u,0.), gone=j>0?1.:fade(1.8,0.,u), climbs=j>0||u>2.?0.:.86*8.6*(.86+.14*sin(p.x*.09+n*1.7))*bayNow.z*(1.-(1.-u*.5)*(1.-u*.5)), big=abs(id-bayNow.x)<.5?bayNow.y:0.;
+    float off=tau*(5.2+.11*tau)+sin(p.x*.07+id*1.9)*.16*min(tau,9.)-climbs, q=d-off, steep=fade(9.,2.6,tau), left=fade(.15,1.9,tau);
+    float a=mix(${LOW}*(.85+.15*sin(id*2.4))*fade(-106.,-90.,p.x)*fade(26.,8.,p.x),${HIGH}*fade(-74.,-50.,p.x)*fade(27.,-8.,p.x),big)
+      *mix(.35,1.,fade(11.,3.5,tau))*fade(17.,14.,tau)*mix(mix(.14,.34,big),1.,left)*gone;
     float wide=q>0.?mix(9.,6.,steep):mix(8.,1.7,steep), f=exp(-q*q/(wide*wide)), g=(q+wide*2.1)/(wide*1.9);
     up.x+=a*(f-.16*exp(-g*g));
     // It leans over, and breaks from one end to the other.
-    float curl=smoothstep(4.4,2.3,tau)*left;
+    float curl=fade(4.4,2.3,tau)*left;
     up.y+=a*.62*curl*f*f*f;
-    float breaks=2.75-.8*sin(p.x*.05+id*1.3), over=smoothstep(breaks+.5,breaks-.9,tau);
-    how.x=max(how.x,over*max(smoothstep(.5,1.,f)*(q>0.?.8:1.15),q>0.?.75*exp(-q*.16):0.)*smoothstep(.08,.3,a+.2*over));
+    float breaks=2.75-.8*sin(p.x*.05+id*1.3), over=fade(breaks+.5,breaks-.9,tau);
+    how.x=max(how.x,over*max(fade(mix(.5,.06,over),mix(1.,.5,over),f)*(q>0.?.85:1.3),q>0.?.8*exp(-q*.14):0.)*fade(.08,.3,a+.2*over));
     // Before it breaks its crest is ragged.
-    how.x=max(how.x,smoothstep(.93,1.,f)*smoothstep(5.,3.,tau)*.55*smoothstep(.3,.6,a));
-    how.y=max(how.y,f*f*mix(.4,1.,smoothstep(.5,2.2,a)));
-    how.w=max(how.w,smoothstep(1.1,2.2,a)*f);
+    how.x=max(how.x,fade(.93,1.,f)*fade(5.,3.,tau)*.55*fade(.3,.6,a));
+    how.y=max(how.y,f*f*mix(.4,1.,fade(.5,2.2,a)));
+    how.w=max(how.w,fade(1.1,2.2,a)*f);
   }
-  up*=smoothstep(-384.,-368.,p.y);
+  up*=fade(-384.,-368.,p.y);
   // The swell everybody swims on (ride/sea.ts).
   float k=.2856*min(1.,max(d,0.)*.02);
   float a1=(p.x*.64-p.y*.77)*.2856-time*1.5708, a2=p.x*.4855-time*2.042;
   up.x+=.175*min(1.,max(d,0.)*.02)*(sin(a1)*.8+sin(a2)*.2);
   // What runs up the sand: a film that is thinnest at its edge.
-  float far=8.6*(.86+.14*sin(p.x*.09+n*1.7))*bayNow.z, r=u<2.?far*(1.-(1.-u*.5)*(1.-u*.5)):u<4.4?far*(1.-pow((u-2.)/2.4,1.7)):-1.;
+  float far=8.6*(.86+.14*sin(p.x*.09+n*1.7))*bayNow.z, r=u<2.?far*(1.-(1.-u*.5)*(1.-u*.5)):u<4.4?far*(1.-pow(max(u-2.,0.)/2.4,1.7)):-1.;
   r+=.55*sin(p.x*.61+n*2.3)+.35*sin(p.x*1.37-n);
   float in_=max(r,-.6)+d;
   how.z=in_;
-  // The painter lets its edge run out in threads (waves.ts), and it does not climb a hill.
-  if(d<4.) up.x=in_>-.6?max(up.x,ground+.02+.16*smoothstep(0.,4.,in_)):min(up.x,ground+(in_+.6)*.08);
-  if(d<4.&&ground>1.1) up.x=ground-.4;
+  // The painter lets its edge run out in threads (waves.ts).
+  // At the foot of the hill the land stands up out of the sea: there it stays under it.
+  if(d<1.) up.x=ground>.75?-.4:in_>-.6?max(up.x,ground+.02+.16*fade(0.,4.,in_)):min(up.x,ground+(in_+.6)*.08);
   return up;
 }`,
 }
@@ -187,4 +194,25 @@ function rider(seat: Seat, n: number, k: number, t: number, me: Great, land: (x:
   if (since >= 0) return { at: [x, ground - 0.05, z], yaw, size, tip: Math.exp(-since * 3.4) * Math.sin(since * 19) * 0.34, seed, id: `came-${k}` }
   const swims = rise(1.1, 2.6, tau), y = mix(ground + 0.1, swellAt(me, t, x, z) + OUT * size - TALL * size - (1 - there) * 2.4, swims)
   return { at: [x, Math.max(ground, y), z], yaw, size, tip: 0.1 * Math.sin(t * 2.1 + k) + (1 - swims) * 0.45 * Math.sin(t * 7 + k * 2), roll: 0.12 * Math.sin(t * 1.7 + k * 3), seed }
+}
+
+/** So many drops fly off its lip as it breaks, from one end to the other, and so many where it comes to the sand. */
+const DROPS = 150
+/** Where each of them is now: only while it breaks. */
+export function crash(s: Sink, me: Great, night: number): void {
+  const t = me.tick / 60, n = me.great, mid = until(n, t, -25)
+  if (n < 0 || mid > 4.2 || mid < -1.6) return
+  // The sun is behind them and in them.
+  const shines = mix3(DROP, MOONLIT, night)
+  for (let k = 0; k < DROPS; k++) {
+    const x = -57 + 64 * hash(k, 1, 92), tau = until(n, t, x), low = k % 5 < 2
+    // The painter breaks it at the same second (`breaks` above).
+    const born = low ? 0.9 * hash(k, 2, 92) : 2.95 - 0.8 * Math.sin(x * 0.05 + n * 1.3) - 1.1 * hash(k, 2, 92), age = born - tau
+    if (age < 0 || age > 1.2) continue
+    const d0 = offAt(born, x, n) - (low ? 0 : 0.6), high = low ? 0.7 : HIGH * 0.92 * rise(-74, -50, x) * rise(27, -8, x)
+    const up = (low ? 2.4 : 1.6) + 3.4 * hash(k, 3, 92), y = high + up * age - 9 * age * age, z = shoreZ(x) - d0 + (4.6 + 3.4 * hash(k, 4, 92)) * age
+    if (y < 0.05) continue
+    const size = 0.05 + 0.13 * hash(k, 5, 92) ** 2
+    puff(s, turned([x + (hash(k, 6, 92) - 0.5) * 2.4 * age, y, z], k), [size, size * (1 + 0.14 * Math.abs(up - 18 * age)), size], shines, 6, STUFF.glow)
+  }
 }

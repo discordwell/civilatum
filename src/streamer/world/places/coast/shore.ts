@@ -3,13 +3,14 @@ import { block, lathe, line, red, tri, white } from '../../../roll/props/kit'
 import { hash } from '../../land/noise'
 import { heap } from '../../isle/bits'
 import { write } from '../../signs'
+import { net, paint } from '../../things/small/form'
 import { STUFF, type Prop, type Site } from '../../types'
 import { WAY, shoreZ } from './plan'
 
 // What lies on the sand: the line of what the sea has brought, the grass on the dunes, and the castle.
 
 const FLAT = turned([0, 0, 0], 0)
-const SAND = hex(0xf0d7a2), DAMP = hex(0xc9a76e), CREAM = hex(0xfaeeda), WEED = hex(0x7d7340), RIBBON = hex(0x9a8347)
+const SAND = hex(0xf0d7a2), DAMP = hex(0xc9a76e), CREAM = hex(0xfaeeda), WEED = hex(0x8c8250), REED = hex(0xc2a468)
 
 /** Long grass that bends over the edge of a dune, thin enough for the sun to be in it. */
 const MARRAM: Prop = { id: 'coast-marram', seen: 150, plain: 30, draw: (s) => blades(s, 26, 3, 0.026), far: (s) => blades(s, 9, 1, 0.055) }
@@ -31,19 +32,17 @@ function blades(s: Sink, many: number, parts: number, wide: number): void {
   }
 }
 
-/** A cockle, its hinge at the back: nine ribs, and between them one could lay a finger. */
-const SHELL: Prop = { id: 'coast-shell', seen: 70, plain: 24, draw: (s) => shell(s, 11), far: (s) => shell(s, 5) }
-function shell(s: Sink, ribs: number): void {
-  const at = (i: number, u: number): V3 => {
-    const a = (i / ribs - 0.5) * 2.5, r = u * (0.5 + 0.04 * Math.cos(a * 2)), up = Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.86) * 0.2 * Math.cos(a * 0.8)
-    return [Math.cos(a) * r - 0.22, 0.03 + up + (i % 2 ? 0.022 : -0.012) * u, Math.sin(a) * r]
-  }
-  for (let i = 0; i < ribs; i++) for (const [u, v] of [[0.02, 0.36], [0.36, 0.72], [0.72, 1]] as const) {
-    const c = mix3(CREAM, hex(0xc98f63), u > 0.3 && u < 0.5 ? 0.42 : 0.1 + 0.18 * v)
-    const [p, q] = [at(i, u), at(i + 1, v)], n: V3 = [(p[0] + q[0]) / 2 + 0.22, 0.55, (p[2] + q[2]) / 2 + (i % 2 ? 0.16 : -0.16)]
-    const l = Math.hypot(...n)
-    s.quad(at(i, u), at(i + 1, u), at(i + 1, v), at(i, v), [n[0] / l, n[1] / l, n[2] / l], c, STUFF.gloss)
-  }
+/** A cockle, its hinge at the back: ribs one can feel, and a band for every summer. */
+const SHELL: Prop = { id: 'coast-shell', seen: 70, plain: 20, draw: (s) => shell(s, 11, 7), far: (s) => shell(s, 3, 3) }
+function shell(s: Sink, ribs: number, rows: number): void {
+  const form = net(ribs * 4, rows, (u, v) => {
+    const a = (u - 0.5) * 2.7, rib = Math.cos(u * ribs * Math.PI * 2), r = v * (0.5 + 0.03 * rib * v) * (1 - 0.1 * Math.abs(a) ** 2 * 0.3)
+    return [Math.cos(a) * r - 0.2, 0.02 + (0.23 * Math.sin(Math.min(1, v ** 0.75) * Math.PI * 0.94) + 0.013 * rib * v) * Math.cos(a * 0.62), -Math.sin(a) * r]
+  })
+  paint(s, form, (p) => {
+    const v = Math.hypot(p[0] + 0.2, p[2]) * 2
+    return mix3(CREAM, hex(0xbd8258), Math.max(0.12 + 0.2 * v, 0.62 * Math.max(0, Math.cos(v * 17)) * v))
+  }, { stuff: STUFF.gloss, soft: 60 })
 }
 /** A starfish that has gone to sleep. */
 const STAR: Prop = { id: 'coast-star', seen: 80, plain: 22, draw: (s) => star(s, 40, 3), far: (s) => star(s, 10, 1) }
@@ -57,15 +56,17 @@ function star(s: Sink, round: number, rings: number): void {
     s.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), [x / l, 0.42 / l, z / l], mix3(hex(0xf2a95c), hex(0xd9702c), u), STUFF.rubber)
   }
 }
-/** What the last high water has left: threads of weed, bits of reed. */
-const WRACK: Prop = { id: 'coast-wrack', seen: 80, plain: 22, draw: (s) => wrack(s, 26, 3), far: (s) => wrack(s, 9, 1) }
+/** What the last high water has left, in small heaps: bits of dry reed, and a little weed. Near the colour of the sand, or it looks as if somebody had tried out his pen there. */
+const WRACK: Prop = { id: 'coast-wrack', seen: 70, plain: 20, draw: (s) => wrack(s, 34, 2), far: (s) => wrack(s, 11, 1) }
 function wrack(s: Sink, many: number, parts: number): void {
   for (let k = 0; k < many; k++) {
-    const x = (hash(k, 1, 62) - 0.5) * 3.1, z = (hash(k, 2, 62) + hash(k, 7, 62) - 1) * 0.5, long = 0.25 + 0.75 * hash(k, 4, 62), wide = 0.008 + 0.012 * hash(k, 5, 62), bow = (hash(k, 3, 62) - 0.5) * 1.6
-    let a = (hash(k, 6, 62) - 0.5) * 1.1, [px, pz] = [x, z]
-    const colour = k % 5 === 0 ? RIBBON : k % 9 === 4 ? hex(0xb99b62) : WEED
+    // Three heaps, the middle one the largest.
+    const heap = k % 5 < 3 ? 0 : k % 5 === 3 ? -1 : 1, near = Math.sqrt(hash(k, 1, 62)) * (heap ? 0.3 : 0.5), round = hash(k, 2, 62) * 6.283
+    const long = 0.1 + 0.3 * hash(k, 4, 62), wide = 0.012 + 0.016 * hash(k, 5, 62), bow = (hash(k, 3, 62) - 0.5) * 1.2, y = 0.02 + 0.05 * (1 - near) * hash(k, 8, 62)
+    let a = (hash(k, 6, 62) - 0.5) * 1.9, [px, pz] = [heap * 1.05 + Math.cos(round) * near * 1.5 - (Math.cos(a) * long) / 2, heap * 0.12 + Math.sin(round) * near * 0.45 - (Math.sin(a) * long) / 2]
+    const colour = mix3(k % 6 === 0 ? WEED : REED, SAND, 0.35 * hash(k, 7, 62))
     for (let j = 0; j < parts; j++) {
-      const [qx, qz] = [px + (Math.cos(a) * long) / parts, pz + (Math.sin(a) * long) / parts], [u, v] = [-Math.sin(a) * wide, Math.cos(a) * wide], y = 0.022 + 0.006 * (k % 3)
+      const [qx, qz] = [px + (Math.cos(a) * long) / parts, pz + (Math.sin(a) * long) / parts], [u, v] = [-Math.sin(a) * wide, Math.cos(a) * wide]
       s.quad([px - u, y, pz - v], [px + u, y, pz + v], [qx + u, y, qz + v], [qx - u, y, qz - v], [0, 1, 0], colour, STUFF.matt)
       a += bow / parts
       ;[px, pz] = [qx, qz]

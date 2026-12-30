@@ -127,8 +127,8 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
-  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
-  timeless?: boolean
+  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. `'day'`: at every hour of the day, and at night it is night there too: the morning at the beach. */
+  timeless?: boolean | 'day'
   /** The sea before its shore, where that has a shape. */
   bay?: Bay
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */

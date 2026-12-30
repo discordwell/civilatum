@@ -468,6 +468,8 @@ Nobody has to do anything on the island:
   side by side from the daisies to the railway, one back more with each, and at night in a heap. The ducklings give him a cardboard 2 for his free place on the grid and run behind him all the way round. The dummy stands at
   every crossing of the ring road before he gets there, and his two boards are right. The pigeon walks ahead of him to the nearest hat he has not found. The green thing's light on the Heap answers each squeak. Number 1 sits
   beside the jury and always gives a 1. It comes back with the next playtest.
+- **The beach** (`world/places/coast/`) has its own hour, a clear morning with the sun low over the sea, and a sea that comes in: every eight seconds a wave stands up, lets the sun through, breaks and runs up the sand. One of them is twice as high as he is and
+  has flamingos standing in it, their heads out; it leaves them on the sand, and all of them look at him. Whoever comes sees one as he arrives and one beside him on the water. They come from the ship out there, `FLAMINGO 40,000 PC`, which loses a carton before each. It pushes no harder than the others.
 - **The long table** under the tree on the ring road has a place for each of them, with his own chair, his plate, and by day what he has left there. At night, and for five minutes after somebody new is home, they sit there
   themselves; until there is a cake eleven cones wait for one, and then they are the band. The small chair on the four books is his: beside it, without a key for a second and a half, he gets down and sits on it, the eye goes round
   the table once, and he stays until something is pressed.

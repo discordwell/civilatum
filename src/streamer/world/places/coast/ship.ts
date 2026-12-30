@@ -1,11 +1,10 @@
-import { hex, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { hex, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, lathe, line, red, white } from '../../../roll/props/kit'
 import { hash, rise } from '../../land/noise'
-import { sea } from '../../ride/sea'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { kraft, packing } from '../../things/packing'
-import { STUFF, type Actor, type Prop, type State } from '../../types'
+import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
 import { surfOf, until } from './breakers'
 import type { Bird } from './flock'
 
@@ -37,7 +36,8 @@ function carton(s: Sink, f: Frame, tint: number): void {
 const halfAt = (u: number): number => WIDE * Math.min(1, 0.86 + u * 0.6) * (u < 0.72 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.72) / 0.28) ** 2)))
 const railAt = (u: number): number => DECK + 1.1 + 2.6 * rise(0.68, 1, u) + 0.5 * rise(0.12, 0, u)
 
-const SHIP: Prop = { id: 'coast-ship', seen: 900, plain: 900, draw(s) {
+/** All of it, in its own metres. */
+function hull(s: Sink): void {
   const steps = 18
   const at = (k: number, side: number, y: number, tuck: number): V3 => {
     const u = k / steps
@@ -79,15 +79,18 @@ const SHIP: Prop = { id: 'coast-ship', seen: 900, plain: 900, draw(s) {
     const u = k / 13, x = 27 - 53 * u, y = 18.6 + (DECK + 11.6 - 18.6) * u - Math.sin(u * Math.PI) * 1.2
     s.quad([x - 0.7, y, 0.02], [x + 0.7, y, 0.02], [x, y - 1.5, 0.02], [x, y - 1.5, 0.02], [0, 0, 1], k % 2 ? red : white, STUFF.cloth)
   }
-} }
-const CARTON: Prop = { id: 'coast-overboard', seen: 600, draw: (s) => carton(s, FLAT, 1) }
-const SMOKE: Prop = { id: 'coast-smoke', seen: 900, plain: 900, draw: (s) => lathe(s, FLAT, [[-1, 0], [-0.7, 0.72], [0, 1], [0.7, 0.72], [1, 0]], hex(0xfffaf0), 9, STUFF.cloth) }
-
-/** How it lies in the swell. */
-function lies(tick: number): Frame {
-  const w = sea(tick / 60, AT.x, AT.z, 6)
-  return turned([AT.x, w.y * 0.6, AT.z], AT.yaw, w.dz * 0.5, -w.dx * 0.5)
+  // Its smoke is cotton wool on a wire.
+  const wool = (u: number): V3 => [-28 - 11 * u ** 1.4, DECK + 14.6 + 8.5 * Math.sqrt(u), Math.sin(u * 9) * u * 1.2]
+  for (let k = 0; k < 8; k++) line(s, FLAT, wool(k / 8), wool((k + 1) / 8), 0.05, PANE, 4)
+  for (let k = 0; k < 7; k++) {
+    const u = k / 6, r = 0.95 + 1.35 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62)
+    lathe(s, turned(wool(u), k * 1.3, 0.3 * k), [-1, -0.92, -0.7, -0.38, 0, 0.38, 0.7, 0.92, 1].map((y) => [y * r * 0.86, Math.sqrt(1 - y * y) * r]), hex(0xfffaf0), 14, STUFF.cloth)
+  }
 }
+const CARTON: Prop = { id: 'coast-overboard', seen: 600, draw: (s) => carton(s, FLAT, 1) }
+
+/** It has dropped its anchor: beside the swell it is large enough not to notice it. */
+const LIES = turned([AT.x, 0, AT.z], AT.yaw)
 const on = (f: Frame, x: number, y: number, z: number): V3 =>
   [f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z]
 
@@ -108,28 +111,24 @@ export const ship: Actor<Ship> = {
   },
   draw() {},
   copies(me) {
-    const f = lies(me.tick), one = (g: Frame, k = 1): number[] => [...g.o, ...g.x.map((v) => v * k), ...g.y.map((v) => v * k), ...g.z.map((v) => v * k)]
-    const smoke: number[] = []
-    for (let k = 0; k < 6; k++) {
-      const u = ((me.tick / 60) * 0.11 + k / 6) % 1, size = 0.9 + 2.6 * u
-      const o = on(f, -28 - 11 * u ** 1.4, DECK + 15.4 + 8.5 * Math.sqrt(u), Math.sin(k * 2.4) * u * 1.5)
-      smoke.push(...one({ ...turned(o, k * 1.3, 0.3 * k), o }, size * rise(1, 0.72, u) * rise(0, 0.08, u)))
-    }
-    const out = [{ prop: SHIP, at: Float32Array.from(one(f)), n: 1 }, { prop: SMOKE, at: Float32Array.from(smoke), n: smoke.length / 12 }]
-    if (me.t > 0 && me.t < FALLS + 0.5 + SWIMS) {
-      // It slides, tips over the rail, and falls; and then it swims, until it is as wet as cardboard gets.
-      const slides = rise(0, FALLS, me.t), falls = Math.max(0, me.t - FALLS * 0.72), high = DECK + BOX[1] + HEAPS[FROM] * BOX[1] * 2
-      const y = Math.max(high - 9 * falls * falls * 2, 0.5 - 2.6 * rise(FALLS + 1.6, FALLS + 0.5 + SWIMS, me.t))
-      const o = on(f, placeOf(FROM), y, 2.4 + 6.6 * slides + 3 * rise(0, 1, falls))
-      out.push({ prop: CARTON, at: Float32Array.from(one(turned(o, AT.yaw + falls * 0.3, y > 1 ? falls * 1.6 : 0.25 * Math.sin(me.tick * 0.05), 0.1))), n: 1 })
-    }
-    return out
+    if (me.t <= 0 || me.t >= FALLS + 0.5 + SWIMS) return []
+    // It slides, tips over the rail, and falls; and then it swims, until it is as wet as cardboard gets.
+    const slides = rise(0, FALLS, me.t), falls = Math.max(0, me.t - FALLS * 0.72), high = DECK + BOX[1] + HEAPS[FROM] * BOX[1] * 2
+    const y = Math.max(high - 9 * falls * falls * 2, 0.5 - 2.6 * rise(FALLS + 1.6, FALLS + 0.5 + SWIMS, me.t))
+    const o = on(LIES, placeOf(FROM), y, 2.4 + 6.6 * slides + 3 * rise(0, 1, falls)), f = turned(o, AT.yaw + falls * 0.3, y > 1 ? falls * 1.6 : 0.25 * Math.sin(me.tick * 0.05), 0.1)
+    return [{ prop: CARTON, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]), n: 1 }]
   },
 }
 
+/** The ship itself. The sun stands behind it and low: its shadow would lie on the sea as far as the sand, with sides as straight as a carpet's. So it has none (`flat`). */
+export function anchored(site: Site): void {
+  const model = new Sink()
+  hull(model)
+  site.draw((s) => stamp(s, model, LIES), { seen: 900, flat: true })
+}
 /** Some of them look out: they stand on the cartons and by the rail. */
-export function crew(s: State, out: Bird[]): void {
-  const f = lies(s.tick)
+export function crew(_: State, out: Bird[]): void {
+  const f = LIES
   for (const [i, k] of [[1, 0], [3, 1], [5, 2], [7, 3], [8, 4]] as const)
     out.push({ at: on(f, placeOf(i) + (k % 2 ? 0.9 : -0.7), DECK + HEAPS[i]! * BOX[1] * 2, 2.2), yaw: -Math.PI / 2 + (hash(k, 1, 98) - 0.5) * 1.2, size: 1.5, seed: 80 + k })
   out.push({ at: on(f, 29, railAt(0.94) - 0.6, 0), yaw: AT.yaw, size: 1.9, seed: 86 })

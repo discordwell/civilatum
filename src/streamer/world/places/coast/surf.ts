@@ -1,6 +1,7 @@
+import { delight } from '../../ride/body'
 import { say } from '../../ride/moments'
 import type { Actor } from '../../types'
-import { SURF, WAVE, large, runs, settled, until, type Great } from './breakers'
+import { SURF, WAVE, crash, large, runs, settled, until, type Great } from './breakers'
 import { clack, flockOf } from './flock'
 import { DOCK, ON, WAY, shoreZ } from './plan'
 
@@ -41,7 +42,7 @@ function chooses(me: Surf, s: { tick: number; ride: { at: readonly number[] } })
 
 export function surf(): Actor<Surf> {
   return {
-    id: SURF, at: [18, 0, -266], wakes: 130, seen: 1,
+    id: SURF, at: [-22, 0, -270], wakes: 130, seen: 170,
     begin: () => ({ tick: 0, near: false, big: -9999, great: -99, since: 0, left: -99, here: false, wet: false, due: false }),
     step(me, s) {
       me.tick = s.tick
@@ -63,7 +64,13 @@ export function surf(): Actor<Surf> {
       // Under the platform it runs out to both sides: whoever pushed against the rock there was shot up against the planks, again and again.
       if (z < DOCK.deck && z > DOCK.end - 1.5 && y < 1 && Math.abs(x - DOCK.x) < DOCK.wide + 1.2) r.at = [x + (Math.sign(x - DOCK.x || 1) * 2.2) / 60, y, z]
       const up = z - shoreZ(x), far = runs(t, x) * large(me)
+      const was = me.near
       me.near = up > -2 && up < far && y < 1.2
+      // The great one has got him: he is wet, and he looks at us.
+      if (me.near && !was && me.left === me.great && Math.abs(until(me.great, t, x) + 1) < 1.1) {
+        say(s, 'splash', 2, r.at, 0.3)
+        if (r.kind === 'wheel') delight(r, 1)
+      }
       if (!me.near) return
       const v = pushes(t, x) * large(me)
       r.at = [x, y, z + v / 60]
@@ -73,6 +80,6 @@ export function surf(): Actor<Surf> {
         r.v *= 1 - 0.12 / 60
       }
     },
-    draw() {},
+    draw(me, sink, s) { crash(sink, me, s.night ?? 0) },
   }
 }

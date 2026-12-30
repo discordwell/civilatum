@@ -63,7 +63,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
   for (const { light: own, timeless, x, z, rx, rz } of w.map.places) {
     if (!own) continue
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
-    const u = smooth(1 - far / BLEND) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
+    const u = smooth(1 - far / BLEND) * (!hour ? 1 : timeless ? (1 - (hour.over ?? 0)) * (timeless === 'day' ? 1 - hour.night : 1) : hour.own)
     if (!u) continue
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.

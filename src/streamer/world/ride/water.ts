@@ -34,9 +34,9 @@ export function flowAt(w: World, x: number, z: number): readonly [number, number
 /** Deeper than this and it swims. */
 export const DRAFT_AT = SEA.draft
 
-/** How high the sea stands over its level at this moment: its swell, and a wave that comes into a bay (Place.bay). */
+/** How high the sea stands over its level at this moment: its swell, and a wave that comes into a bay (Place.bay). The page of the mouse has a world without places (hero/demo.ts). */
 const wavesAt = (w: World, s: State, x: number, z: number, deep: number): number =>
-  sea(s.tick * DT, x, z, deep).y + (w.map.places.find((p) => p.bay)?.bay?.lift(s, x, z) ?? 0)
+  sea(s.tick * DT, x, z, deep).y + (w.map.places?.find((p) => p.bay)?.bay?.lift(s, x, z) ?? 0)
 
 const bedAt = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 0.5, z)?.y ?? y - 20
 
