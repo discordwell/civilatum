@@ -127,7 +127,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
+  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean, soft = false) {
     const dress = dressed(k)
     const begin = (p: Pass) => {
       p.use()
@@ -169,7 +169,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, view, cost)
     }
     was('grass and water')
-    if (fine > 1 && !old) {
+    // Out of the lens nobody sees a single leaf.
+    if (fine > 1 && !old && !soft) {
       begin(set.copy)
       const { copies } = k.map!
       bindTexture(gl, 9, copies.frames())
@@ -274,11 +275,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     const always = '__play' in window
-    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
+    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost, !!look.well)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1))].join(), always, dark.wider)
+    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1))].join(), always, dark.wider)
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, k.wind.calm), was)
@@ -296,7 +297,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
+    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old, (eye.soft ?? 0) > 1)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night), eye.soft)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {

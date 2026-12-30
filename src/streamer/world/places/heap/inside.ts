@@ -56,8 +56,8 @@ function seen(c: Climb, s: State, look: Look, w: number, h: number): { eye: Eye;
   const lamp = lampAt(c, !!s.lit)
   return {
     shot, mine,
-    eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - shot.far, soft: 1.7 },
-    look: { weather: { ...look.weather, ...hourAt(c) }, lamp: lamp && { ...lamp, at: lift(lamp.at) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 } },
+    eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - 0.45 * shot.far, soft: 1.7 },
+    look: { weather: { ...look.weather, ...hourAt(c, shot.far) }, lamp: lamp && { ...lamp, at: lift(lamp.at) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 - 0.6 * shot.far } },
   }
 }
 

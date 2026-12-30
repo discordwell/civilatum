@@ -59,7 +59,7 @@ function fold(x: number, h: number) {
 export function lining(m: Sink, c: Course, x: number) {
   // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
   const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
-  const low = x < 101 ? -8 : -3.7, high = above(c.shape, x) < 236 ? 3.4 : 0.2
+  const low = x < 101 ? -8 : -4.8, high = above(c.shape, x) < 236 ? 3.4 : 0.2
   const far = m instanceof Distant
   const [across, up] = far ? [1, 1] : [3, Math.round((high - low) / 0.7)]
   const at = (u: number, h: number): V3 => {

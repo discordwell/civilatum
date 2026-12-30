@@ -88,15 +88,15 @@ export function lampAt(s: State, lit: boolean): { at: V3; hue: RGB; reach: numbe
   return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.5 * k, 5.2 * k, 1.6 * k], reach: 13 }
 }
 
-/** The light at this place of the way, as Look.weather wants it. */
-export function hourAt(s: State) {
+/** The light at this place of the way, as Look.weather wants it. With the whole Heap in the picture (`far`, Shot.far) the sun comes round to our side of it. */
+export function hourAt(s: State, far = 0) {
   const { x, turn } = now(s)
   const i = Math.max(1, HOURS.findIndex((h) => h.x > x) === -1 ? HOURS.length - 1 : HOURS.findIndex((h) => h.x > x))
   const [a, b] = [HOURS[i - 1], HOURS[i]]
   const u = ease(clamp((x - a.x) / (b.x - a.x)))
   const n = (k: 'ahead' | 'high' | 'clouds') => mix(a[k], b[k], u)
   const v = (k: 'glow' | 'shade' | 'top' | 'low'): RGB => [0, 1, 2].map((j) => mix(a[k][j], b[k][j], u)) as unknown as RGB
-  const round = turn + (n('ahead') * Math.PI) / 180
+  const round = turn + (mix(n('ahead'), 38, far) * Math.PI) / 180
   // The painter lets every sun sink to 0.46 of its height (draw/light.ts).
   const sun: V3 = [Math.sin(round), Math.tan((n('high') * Math.PI) / 180) / 0.46, Math.cos(round)]
   const bolt = flash(s)

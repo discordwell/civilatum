@@ -146,17 +146,6 @@ function* build(c: Course) {
   }
   return {
     mesh, pieces,
-    seen(shot: Shot): Run[] {
-      const runs: Run[] = []
-      for (const p of pieces) {
-        if (!visible(shot, p.center, p.half)) continue
-        const [from, to] = distant(shot, p.center) ? p.far : p.near
-        const last = runs[runs.length - 1]
-        if (last && last[1] === from) last[1] = to
-        else if (from < to) runs.push([from, to])
-      }
-      return runs
-    },
     /** Everybody who moves, one by one. */
     moving,
     live(into: Sink, over: Sink, s: State, look: Look, shot: Shot) {

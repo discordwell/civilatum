@@ -9,18 +9,20 @@ import type { Counted } from './still'
 
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again. */
 const AHEAD = 88, AGAIN = 10
+/** Where the sun goes round with him (roll/hours.ts) the wide one may be this much behind it: a degree and a half. */
+const LAGS = 0.9997
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
 export type Standing = (what: string, vp: Float32Array, near: number, moving: boolean) => void
 
-export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, cost: Counted) {
+export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, cost: Counted, turns = false) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
   const sharp = fromSun(sky.sun, add(foot, ahead, 6), SHARP.half, SHARP.deep, SHARP.texels)
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
-  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
+  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < (turns ? LAGS : 0.99999)
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {

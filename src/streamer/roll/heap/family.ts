@@ -23,8 +23,8 @@ function turf(m: Sink, c: Course, a: number, b: number, z: number, wide: number,
     const f = at(lying(c, a + (b - a) * u, 0, z + (v - 0.5) * 2.1 * wide), [0, 0, 0], w * 6.3)
     const [high, fat, bow] = [0.16 + 0.24 * w * w, 0.035 + 0.02 * v, 0.1 * (u - 0.2)]
     const p = (x: number, y: number, d = 0) => atIn(f, [x, y, d])
-    m.quad(p(-fat, 0), p(fat, 0), p(fat * 0.8, high * 0.6, bow * 0.5), p(-fat * 0.8, high * 0.6, bow * 0.5), f.y, blade[j % 4], STUFF.leaves)
-    m.quad(p(-fat * 0.8, high * 0.6, bow * 0.5), p(fat * 0.8, high * 0.6, bow * 0.5), p(0, high, bow * 1.4), p(0, high, bow * 1.4), f.y, blade[(j + 1) % 4], STUFF.leaves)
+    m.quad(p(-fat, 0), p(fat, 0), p(fat * 0.8, high * 0.6, bow * 0.5), p(-fat * 0.8, high * 0.6, bow * 0.5), f.y, blade[j % 4], STUFF.grass)
+    m.quad(p(-fat * 0.8, high * 0.6, bow * 0.5), p(fat * 0.8, high * 0.6, bow * 0.5), p(0, high, bow * 1.4), p(0, high, bow * 1.4), f.y, blade[(j + 1) % 4], STUFF.grass)
   }
 }
 const blade = [0x7fb63f, 0x98c850, 0x68a13c, 0xb4d65e].map((h) => hex(h))
@@ -37,7 +37,7 @@ export const family: Part = {
     for (const side of [-1, 1]) {
       const z = side * 2.04
       const k = 0.18 + dice(i + side) * 0.16
-      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x7cb444 : 0x8fc04e, 0x4c7a48, STUFF.leaves)
+      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x7cb444 : 0x8fc04e, 0x4c7a48, STUFF.grass)
       if (!(m instanceof Distant)) turf(m, c, a, b, z, k, i + side * 50)
     }
   },
