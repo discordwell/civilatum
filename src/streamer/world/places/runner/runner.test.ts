@@ -49,6 +49,13 @@ it('whoever carries somebody, or steers, stays on the ring', () => {
   }
 })
 
+it('whoever presses right for a moment where it ends is on the belt again', () => {
+  const s = create(w, { seed: 5, ride: 'wheel', at: w.spots['runner.end']! })
+  ;(s.ride as Wheel).v = 8
+  for (let i = 0; i < 60 * 12 && !s.rail; i++) step(w, s, { drive: 1, lean: i > 5 && i < 30 ? 1 : 0 })
+  expect(s.rail?.id).toBe('runner.belt')
+})
+
 it('nothing that grows on the island stands on it', () => {
   const on = w.copies.flatMap(({ prop, at, n }) => (prop.id.startsWith('runner.') ? [] : Array.from({ length: n }, (_, i) => [prop.id, at[i * 15]!, at[i * 15 + 2]!] as const)))
     .filter(([, x, z]) => Math.abs(find(x, z)?.u ?? 99) < HALF)

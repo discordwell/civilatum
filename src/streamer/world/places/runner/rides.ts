@@ -25,7 +25,7 @@ const HOPS = 1.6, THUNK = 3.2
 const KIND = 3.6
 const BACK = 3.4, CATCHES = 6, SOON = 0.32
 
-interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number; /** The first bend tips him over: since when. */ tips: number; pace: number }
+interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number; /** The first bend tips him over: since when. */ tips: number; pace: number; /** He has pressed right at the end of it: when. */ again: number }
 
 const upAcross = (r: Wheel): number => {
   // How much higher it is to his right, for a metre.
@@ -65,13 +65,13 @@ function leads(r: Wheel, yaw: number, u: number, bend: number): void {
   r.yaw = wrap(r.yaw + (clamp(off * FIRM, -LEADS, LEADS) + bend * r.v * 0.25) * DT)
 }
 
-/** On the way to the belt: off the ring where the singing road ends, or from the end of the road back to it. That one only takes whoever has turned to it. */
-const WAYS = [{ line: IN, from: 0, wide: 3.6, turned: 0.9 }, { line: AGAIN, from: 3, wide: 2.6, turned: 0.45 }] as const
+/** On the way to the belt: off the ring where the singing road ends; or from the end of the road back to it, for whoever has pressed right there: for so many ticks after that he means it. */
+const FIRST = { line: IN, wide: 3.6, turned: 0.9 }, ONCE_MORE = { line: AGAIN, wide: 7, turned: 1.5 }, MEANS = 60 * 9
 /** Nobody has him in hand, nobody is after him, and nobody sits on his hats who wants to be somewhere else. */
 const free = (s: State): boolean => !s.auto && !s.rider && !cursorOf(s)?.chase
-function led(r: Wheel, { line, from, wide, turned }: (typeof WAYS)[number]): boolean {
+function led(r: Wheel, { line, wide, turned }: typeof FIRST): boolean {
   let [best, at, u]: [number, number, number] = [wide, -1, 0]
-  for (let i = from + 1; i < line.length; i++) {
+  for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1]!, line[i]!], [dx, dz] = [b.x - a.x, b.z - a.z], l = Math.hypot(dx, dz)
     const k = ((r.at[0] - a.x) * dx + (r.at[2] - a.z) * dz) / (l * l)
     if (k < 0 || k > 1) continue
@@ -147,7 +147,7 @@ function blown(s: State): void {
 
 export const rides: Actor<Rides> = {
   id: 'runner', at: [-120, 12, 190], wakes: 120, seen: 1,
-  begin: () => ({ tick: -1e6, s: 0, u: 0, tips: 0, pace: 0 }),
+  begin: () => ({ tick: -1e6, s: 0, u: 0, tips: 0, pace: 0, again: -1e6 }),
   step(me, s: State) {
     const r = s.ride
     if (s.rail?.id === 'runner.belt') blown(s)
@@ -158,6 +158,7 @@ export const rides: Actor<Rides> = {
     const here = find(r.at[0], r.at[2])
     if (here && here.s > 0 && here.s < LONG && Math.abs(here.u) < HALF + 1.6 && Math.abs(r.at[1] - on(here.s).y) < 6) {
       const p = on(here.s)
+      if (here.s > LONG - 7 && s.input.lean > 0.3) me.again = s.tick
       const was = s.tick - me.tick < 3 ? me.s : here.s, down = Math.cos(p.yaw - r.yaw) > 0
       Object.assign(me, { tick: s.tick, s: here.s, u: here.u })
       if (down && pushed(s, r, here.s)) return void (me.pace = Math.min(1, me.pace + PACE.pump!))
@@ -182,7 +183,10 @@ export const rides: Actor<Rides> = {
       if (down) eased(r, here.s)
       return
     }
-    if (hands && !r.air && r.v > 2 && free(s)) for (const line of WAYS) if (led(r, line)) return
+    const [x, z] = [r.at[0] - AGAIN[0]!.x, r.at[2] - AGAIN[0]!.z]
+    if (s.input.lean > 0.3 && Math.hypot(x, z) < 11 && Math.cos(r.yaw - AGAIN[0]!.yaw) > 0) me.again = s.tick
+    if (!hands || r.air || r.v < 2 || !free(s)) return
+    if (!led(r, FIRST) && s.tick - me.again < MEANS) led(r, ONCE_MORE)
   },
   draw() {},
 }

@@ -2,6 +2,7 @@ import { add, box, hex, mul, tube, turned, unit } from '../../../deadwatch/endin
 import { seagull } from '../../cast'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
+import { sign } from '../../signs'
 import { basalt, bush, granite, shale } from '../../things/grove'
 import { STUFF, type Actor, type Frame, type Prop, type RGB, type Site, type State, type V3 } from '../../types'
 import { FROM, HALF, LONG, on, point, rimAt } from './line'
@@ -40,6 +41,9 @@ const FALLEN: readonly (readonly [x: number, z: number, size: number, kind: 0 | 
   [-104, 252, 1.2, 3], [-92, 250, 0.9, 3], [-132, 253, 1, 3], [-66, 232, 1.1, 3], [-67, 243, 0.8, 3],
 ]
 export function beside(site: Site): void {
+  // Where it ends: to the right one is up there again.
+  const end = on(LONG), [ax, , az] = point(LONG, HALF + 2.1)
+  sign(site, 'again →', 'arrow', ax + Math.cos(end.yaw) * 3, az - Math.sin(end.yaw) * 3, { yaw: end.yaw + Math.PI + 0.25, high: 0.62, post: 1.3 })
   for (const [x, z, size, kind] of FALLEN) site.put([granite, basalt, shale, bush][kind]!, x, z, { size, yaw: x, y: kind === 3 ? -0.2 : -0.45 * size })
   const fences = FENCES.map(([from, to, u], f) => Array.from({ length: Math.floor((to - from) / EVERY) + 1 }, (_, i): Post => {
     // In a bend they are stuck into the shoulder of the tyre, out over the water.
