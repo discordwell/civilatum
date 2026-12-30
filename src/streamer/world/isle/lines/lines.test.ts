@@ -77,10 +77,14 @@ describe('the lines', () => {
     expect(s.ride.at[1]).toBeGreaterThan(10)
   })
   // Whoever had slipped off the ridge and pushed on under the deck was in the attic, for good (2026-12-30).
-  it('whoever comes off the ridge comes down', () => {
-    const s = at('exit', 7, atIn(houseFrame, [4.4, 6.7, 2.8]), Math.atan2(houseFrame.x[2], -houseFrame.x[0]))
-    lets(s, 10, { drive: 1 })
-    lets(s, 10)
-    expect(s.ride.at[1]).toBeLessThan(14)
-  })
+  it('whoever comes off the ridge comes down or gets up again, wherever he pushes on', () => {
+    const up = Math.atan2(houseFrame.x[2], -houseFrame.x[0]), ends = [-1, 1.2, 2.6, 3.8, 5, 6.2].flatMap((z) => [-0.6, 0.3].map((aside) => {
+      const s = at('exit', 7, atIn(houseFrame, [2.6, 7.6, z]), up + aside, 2)
+      lets(s, 5, { drive: 1 })
+      lets(s, 7)
+      return s.ride.at[1]
+    }))
+    // The lawn is at 12, the deck at 20.7.
+    expect(ends.filter((y) => y > 14 && y < 20.5)).toEqual([])
+  }, 30000)
 })
