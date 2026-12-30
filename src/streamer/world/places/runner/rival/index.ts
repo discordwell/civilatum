@@ -19,7 +19,7 @@ export const rival: Actor<Me> = {
   id: RIVAL, at: [-120, 15, 200], wakes: 130, seen: 200, sudden: true,
   // Filled in by whoever is fetched.
   begin: () => ({}) as Me,
-  step: (me, s, w) => all?.step(me, s, w),
+  step: (me, s) => all?.step(me, s),
   draw(me, sink, s, shot, w) {
     // Where there is a picture. In Node nobody waits for it: whoever wants it there fetches it.
     if (!all && 'document' in globalThis) void fetchRivals()

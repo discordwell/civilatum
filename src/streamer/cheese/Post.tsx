@@ -71,8 +71,9 @@ export const Send: FC<{ s: State }> = ({ s }) => {
     return () => window.clearTimeout(t)
   }, [how])
   if (!it) return null
-  // Nothing else was allowed: there it stands, marked, and one copies it oneself.
-  if (how === 'shown') return <input className="cheese-send" readOnly autoFocus data-press value={`${it.words} ${page()}#${it.code}`} onFocus={(e) => e.currentTarget.select()} onBlur={() => says(null)} />
+  // Nothing else was allowed: there it stands, marked, and one copies it oneself. The next key of the game, and it is gone.
+  if (how === 'shown') return <label className="cheese-send" data-hands={at}>copy me<input readOnly autoFocus value={`${it.words} ${page()}#${it.code}`} onFocus={(e) => { e.currentTarget.select(); e.currentTarget.scrollLeft = 0 }}
+    onKeyDown={(e) => { if (!e.ctrlKey && !e.metaKey) says(null) }} onBlur={() => says(null)} /></label>
   return <button type="button" className="cheese-send" data-how={how ?? ''} data-hands={at} tabIndex={-1} aria-live="polite" onClick={(e) => { e.currentTarget.blur(); send(s) }}>
     {how ? 'copied' : <>{at === 'keys' ? <kbd>L</kbd> : at === 'pad' ? <svg viewBox="0 0 24 24" aria-hidden><rect x="3" y="6" width="18" height="12" rx="6" /><path d="M9 10h4v4H9zM11.5 9V8h4v4h-1.5" /></svg>
       : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11H4.5v9.5h15V11H18" /></svg>}{it.back ? 'send it back' : 'send it'}</>}

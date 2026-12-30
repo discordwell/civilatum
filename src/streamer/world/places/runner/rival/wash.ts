@@ -1,4 +1,4 @@
-import { add, atIn, box, FLOATS, hex, mul, Sink, stamp, unit, type Frame } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, box, FLOATS, hex, mul, Sink, stamp, unit, WORLD, type Frame } from '../../../../deadwatch/ending/mesh'
 import { write } from '../../../signs'
 import { triangles, type P2 } from '../../../signs/cut'
 import { heightAt } from '../../../solid'
@@ -85,18 +85,18 @@ function hung(me: Me, tick: number): Hung[] {
   const out: Hung[] = [], o = me.other
   if (me.last) {
     const text = timeOf(me.last.ticks), long = [...text].reduce((a, c) => a + (c === '.' ? POINT : WIDE), 0)
-    let x = (o ? 3 : me.before ? -1.7 : 0.1) - long / 2
+    let x = (o ? 3.15 : me.before ? -1.7 : 0.1) - long / 2
     for (const [i, c] of [...text].entries()) {
       const wide = c === '.' ? POINT : WIDE
       out.push({ at: x + wide / 2 - (c === '.' ? 0.1 : 0.32), wide: c === '.' ? 0.18 : 0.44, since: me.last.tick + i * 5, it: c === '.' ? piece('.', little) : piece(`${c}${i}`, (s) => sock(s, c, i)) })
       x += wide
     }
   }
-  if (o?.hung) out.push({ at: -4.7, wide: 1.5, since: o.hung, it: piece(`board ${o.ticks}`, (s) => board(s, timeOf(o.ticks))) })
-  if (!o && me.best && (!me.last || me.before)) {
-    // While he rides his best one waits for him there.
-    const now = me.last && me.last.ticks <= me.best, shown = now ? me.before : me.best
-    if (shown) out.push({ at: me.last ? 5.2 : 0, wide: 1.1, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${!!now}`, (s) => towel(s, timeOf(shown), !!now)) })
+  if (o?.hung) out.push({ at: -5, wide: 1.5, since: o.hung, it: piece(`board ${o.ticks}`, (s) => board(s, timeOf(o.ticks))) })
+  if (me.best && (!me.last || me.before)) {
+    // While he rides his best one waits for him there. Beside somebody else's there is only room for a small one.
+    const now = !!me.last?.ticks && me.last.ticks <= me.best, shown = now ? me.before : me.best, k = o ? 0.72 : 1
+    if (shown) out.push({ at: o ? -1.85 : me.last ? 5.2 : 0, wide: 1.1 * k, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${now} ${k}`, (s) => { const all = new Sink(); towel(all, timeOf(shown), now); stamp(s, all, WORLD, k) }) })
   }
   return out.filter((h) => tick >= h.since)
 }

@@ -13,9 +13,9 @@ export function line({ last, other, over }: Me): string {
   const time = timeOf(last.ticks)
   if (over?.how === 'won' && other) return `${time}. you had ${timeOf(other.ticks)}. your turn.`
   if (over?.how === 'tied') return `${time}. you too. that can't stay like this.`
-  if (last.falls) return `${time}. fell off ${last.falls === 1 ? 'once' : last.falls === 2 ? 'twice' : `${many(last.falls)} times`}. your turn.`
-  if (last.ticks > SLOW) return `${time}. i stopped to look at the sea.`
-  if (last.hats >= TOWER) return `${time} with ${many(last.hats)} hats on. your turn.`
+  if (last.falls) return `${time} seconds. fell off ${last.falls === 1 ? 'once' : last.falls === 2 ? 'twice' : `${many(last.falls)} times`}. your turn.`
+  if (last.ticks > SLOW) return `${time} seconds. i stopped to look at the sea.`
+  if (last.hats >= TOWER) return `${time} seconds with ${many(last.hats)} hats on. your turn.`
   if (over?.how === 'lost' && other) return `${time}. lost to a piece of cardboard by ${((tenths(last.ticks) - tenths(other.ticks)) / 10).toFixed(1)}.`
-  return `${time} on a cheese. your turn.`
+  return `${time} seconds on a cheese. your turn.`
 }

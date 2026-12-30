@@ -48,6 +48,7 @@ const KINDS: Record<string, readonly Part[]> = {
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
   // ---- a ride one can send (places/runner/rival): socks onto a line, cardboard on a stick
   'runner-down': [['plank', 0.5, 1.9], ['plank', 0.5, 2.1, 0.08], ['plank', 0.4, 2.4, 0.17], ['plank', 0.55, 1.8, 0.25], ['bell', 0.5, 1.4, 0.3]], cardboard: [['box', 0.5, 1.5], ['flap', 0.5, 1.2, 0.02]], clack: [['plank', 1.4, 1.15], ['box', 1, 1.2, 0.01], ['plank', 0.5, 1.5, 0.11]],
+  'runner-won': [['tadaa', 0.9, 1.1], ['cheer', 0.7, 1, 0.15]], 'runner-lost': [['uhoh', 0.8, 0.95]],
   // ---- the window over the mountain (isle/story)
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the race, and the family

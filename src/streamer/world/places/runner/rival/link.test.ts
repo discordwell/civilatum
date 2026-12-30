@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { pilot } from '../../../land/pilot'
 import { create, step } from '../../../ride'
-import type { Input, State, Wheel } from '../../../types'
+import type { Input, State, V3, Wheel } from '../../../types'
 import { diceOf } from '../../../ride/dice'
+import { point } from '../line'
 import { HANDS, w } from '../runner.check'
 import { FOOT } from '../ways'
 import * as all from './all'
@@ -90,6 +91,26 @@ function against(code: string, hand: (s: State) => Input, most = 60 * 60): { s: 
 }
 
 describe('against somebody of cardboard', () => {
+  // The clock had stopped without a word: he came down, the other's time hung there, and nothing of his (a stranger, 2026-12-30).
+  it('whoever leaves the road and comes back has a time; whoever is set back or cuts off a bend has none, and is told so where the washing hangs', () => {
+    const { code } = rides(HANDS.average!(2), 2)
+    const put = (from: number, to: V3) => {
+      let put_ = false
+      return against(code, (s) => {
+        const here = hereOf(s)
+        if (!put_ && here && here.s > from) (put_ = true), (s.ride.at = to)
+        // Beside it he makes for its middle a little farther on.
+        if (!put_ || here || s.fall) return { drive: 1 }
+        const [x, , z] = point(from + 14, 0), off = Math.atan2(s.ride.at[2] - z, x - s.ride.at[0]) - s.ride.yaw
+        return { drive: 1, lean: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(off), Math.cos(off)) * 2)) }
+      })
+    }
+    const beside = meOf(put(100, point(102, -9.6, -1.6)).s)!, sea = meOf(put(200, [point(206, -6.5)[0], 3, point(206, -6.5)[2]]).s)!, cut = meOf(put(60, point(140, 0, 0.2)).s)!
+    expect(beside.last!.ticks).toBeGreaterThan(60 * 20)
+    expect(decode(beside.last!.code!)!.ticks).toBe(beside.last!.ticks)
+    for (const me of [sea, cut]) expect([me.last!.ticks, me.last!.code, me.best, me.over!.how]).toEqual([0, null, 0, 'lost'])
+  }, 20_000)
+
   it('begins with the first key and as fast as from the belt, and the faster one has won', () => {
     const slow = rides(HANDS['W alone']!(1), 1), fast = rides(HANDS.good!(1), 1)
     const lost = against(fast.code, () => ({ drive: 1 })), won = against(slow.code, HANDS.good!(1))

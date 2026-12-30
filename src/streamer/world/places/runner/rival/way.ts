@@ -23,7 +23,7 @@ export const WIDE = { s: [-2, LONG + 6], u: [-9, 9], h: [-6, 16], lean: [-2, 2] 
 
 /** Seconds, as they hang on the line: a tenth is as much as anybody reads. */
 export const tenths = (ticks: number): number => Math.round(ticks / 6)
-export const timeOf = (ticks: number): string => (tenths(ticks) / 10).toFixed(1)
+export const timeOf = (ticks: number): string => (ticks ? (tenths(ticks) / 10).toFixed(1) : '-.-')
 
 /** Where he is on it now, he himself and not his cheese; null beside it. */
 export function hereOf(s: State): Here | null {

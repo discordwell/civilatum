@@ -4,7 +4,7 @@
 .cheese .cheese-send[data-how=copied] { background: var(--paper); animation: none }
 .cheese .cheese-send kbd { display: grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.1em; box-sizing: border-box; font: inherit; font-size: 0.86em; color: #342d3d; background: #f6efdc; border: 2px solid var(--ink); border-radius: 0.32em; box-shadow: 0 0.14em 0 #b8ab8c, 0 0.14em 0 2px var(--ink); translate: 0 -0.06em }
 .cheese .cheese-send svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
-input.cheese-send { width: min(80cqw, 26em); cursor: text; font-weight: 600; user-select: text; -webkit-user-select: text }
+.cheese-send input { width: min(48cqw, 17em); padding: 0.2em 0.5em; font: inherit; font-size: 0.72em; font-weight: 600; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 0.4em; cursor: text; user-select: text; -webkit-user-select: text }
 .cheese .cheese-send[data-hands=fingers] { bottom: auto; top: calc(max(12px, var(--t)) + 2px); left: calc(max(12px, var(--l)) + 2px); font-size: 20px }
 .cheese[data-left=true] .cheese-send[data-hands=fingers] { left: auto; right: calc(max(12px, var(--r)) + 2px) }
 @keyframes cheese-send { from { opacity: 0; scale: 0.6 } }

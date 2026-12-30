@@ -68,5 +68,5 @@ export function decode(hash: string): Way | null {
   const text = LOOKS.exec(hash.replace(/^#/, ''))?.[0]
   if (!text || seal(text.slice(0, -3)) !== text.slice(-3)) return null
   const way = told(reader(text.slice(1, -3)))
-  return way.ticks >= LEAST && way.ticks <= MOST && Math.abs(way.rows.at(-1)!.s - LONG) < 5 && way.rows.every((r, i) => !i || Math.abs(r.s - way.rows[i - 1]!.s) < 5) ? way : null
+  return way.ticks >= LEAST && way.ticks <= MOST && Math.abs(way.rows.at(-1)!.s - LONG) < 5 && way.rows.every((r, i) => !i || r.s - way.rows[i - 1]!.s < 6) ? way : null
 }

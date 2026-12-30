@@ -58,22 +58,29 @@ const cardOf = (w: World, hats: readonly string[], ticks: number): Made => {
   if (last?.key !== key) last = { key, it: made(w, hats, ticks) }
   return last.it
 }
-/** How it is bent: its sides away from you, its top away from you, and how it flutters. */
-export interface Bent { sides: number; top: number; waves: number; at: number }
+/** How it is bent: its sides away from you, its top away from you, how it flutters; and how far it is folded over at his waist, towards you, in radians. */
+export interface Bent { sides: number; top: number; waves: number; at: number; fold: number }
+/** So high is his waist: he bows, and his cheese does not. */
+const WAIST = 2.15
 
 let room = new Float32Array(0)
 /** `f`: where it stands on the ground, x to the right of whoever looks at its picture, z towards him. */
 export function drawCard(s: Sink, w: World, f: Frame, hats: readonly string[], ticks: number, bent: Bent): void {
-  const m = cardOf(w, hats, ticks), n = m.x.length, tall = m.photo.high[1]
+  const m = cardOf(w, hats, ticks), n = m.x.length, tall = m.photo.high[1], [fc, fs] = [Math.cos(bent.fold), Math.sin(bent.fold)]
   if (room.length < n * 6) room = new Float32Array(n * 6)
   for (let i = 0; i < n; i++) {
-    const x = m.x[i]!, y = m.y[i]!, h = y / tall, a = 1.4 * x + 1.1 * y - bent.at, wave = bent.waves * (0.25 + h)
-    const z = m.z[i]! - bent.sides * x * x - bent.top * h * h + wave * Math.sin(a)
+    const x = m.x[i]!, h = m.y[i]! / tall, a = 1.4 * x + 1.1 * m.y[i]! - bent.at, wave = bent.waves * (0.25 + h)
+    let y = m.y[i]!, z = m.z[i]! - bent.sides * x * x - bent.top * h * h + wave * Math.sin(a)
     // How steep it is there: which way it looks.
     const dx = -2 * bent.sides * x + 1.4 * wave * Math.cos(a), dy = (-2 * bent.top * h) / tall + 1.1 * wave * Math.cos(a), l = 1 / Math.sqrt(1 + dx * dx + dy * dy)
+    let [ny, nz] = [-dy, 1]
+    if (bent.fold && y > WAIST) {
+      const up = y - WAIST
+      ;[y, z, ny, nz] = [WAIST + up * fc - z * fs, z * fc + up * fs, ny * fc - nz * fs, nz * fc + ny * fs]
+    }
     for (let k = 0; k < 3; k++) {
       room[i * 6 + k] = f.o[k]! + f.x[k]! * x + f.y[k]! * y + f.z[k]! * z
-      room[i * 6 + 3 + k] = (f.z[k]! - f.x[k]! * dx - f.y[k]! * dy) * l
+      room[i * 6 + 3 + k] = (f.z[k]! * nz - f.x[k]! * dx + f.y[k]! * ny) * l
     }
   }
   const all = m.ix.length

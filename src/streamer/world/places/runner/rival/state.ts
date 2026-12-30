@@ -26,7 +26,7 @@ export interface Other {
   /** Which way his picture looks, and how fast that turns. */
   yaw: number
   yawV: number
-  /** How far he is tipped over, 0 upright and 1 flat on the ground; how fast; 1 back, -1 forward; and how he still flutters. */
+  /** How far he is tipped over, 0 upright and 1 flat on the ground; how fast; 1 onto his back, -1 onto his side; and how he still flutters. */
   flat: number
   flatV: number
   falls: 1 | -1
@@ -46,11 +46,12 @@ export interface Over { tick: number; how: 'won' | 'lost' | 'tied' }
 export interface Me {
   /** The tick at which he was on the belt last. */
   belt: number
-  /** The tick at which he was on the first thread, below 0 while he does not ride against the clock; five numbers for every sixth tick since; and for how long he has been beside the road. */
+  /** The tick at which he was on the first thread, below 0 while he does not ride against the clock; five numbers for every sixth tick since; for how long he has been beside the road; and that it does not count any more. */
   from: number
   rows: number[]
   off: number
-  /** The last one that counts: when he was down, how long it took, what goes into the address (null if it is too long for one), how often he fell and how many hats that was with. */
+  none: boolean
+  /** The last one: when he was down, how long it took (0: it did not count), what goes into the address (null if there is nothing to send), how often he fell and how many hats that was with. */
   last: { tick: number; ticks: number; code: string | null; falls: number; hats: number } | null
   /** Ticks of his best one, and of the best one before the last; 0: none. */
   best: number

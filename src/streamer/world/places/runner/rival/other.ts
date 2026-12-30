@@ -1,5 +1,5 @@
 import { cross, dot, unit, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
-import { mix } from '../../../land/noise'
+import { mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
 import { clamp, wrap } from '../../../ride/tuning'
 import type { State } from '../../../types'
@@ -12,12 +12,14 @@ import { after, placeOf, type Way } from './way'
 
 /** Where he waits, beside whoever comes off the belt; and where he stands when he is down: before the line with the washing on it, on the left, and farther out with a tower that would hide what hangs there. */
 const WAITS = { s: 1.1, u: -2.45 }, THERE = { s: LONG + 8, u: -3.1 }, TOWER = { hats: 3, u: -5 }
-/** So far to the side he makes room, from so many metres before and behind him on; and so far he may be from the middle. */
-const ROOM = 2.45, NEAR = 1.6, FAR = 5.5, MOST = HALF + 0.5
+/** So far to the side he makes room, more to the right, for from there one looks at whoever plays; from so many metres before and behind him on; and so far he may be from the middle. */
+const ROOM = { left: 2.45, right: 4.3 }, NEAR = 2.2, FAR = 7.5, MOST = HALF + 0.5
 /** He looks back at whoever comes after him, and a little to the right, where the eye is. */
 const LOOKS = 0.42
-/** Ticks from the rug to where he stands, and those in which he has to be there when all is decided. */
-const SLIDES = 46, HURRIES = 62
+/** Ticks from the rug to where he stands, and those in which he has to be there when all is decided; and for so long he stands there and thinks nothing of it. */
+const SLIDES = 46, HURRIES = 70, STANDS = 48
+/** Whoever lies there is so high over the ground, in the middle: his cardboard is not. */
+const BODY = 0.6
 
 let read: { code: string; way: Way } | null = null
 const wayOf = (o: Other): Way => {
@@ -39,18 +41,19 @@ export function footOf(o: Pick<Other, 's' | 'u' | 'h' | 'aside'>): { at: V3; up:
   return { at, up: unit([n[0] * 0.7, Math.abs(n[1]), n[2] * 0.7]) }
 }
 /** As drawCard wants it: x to the right of whoever looks at his picture, z towards him. */
-export function frameOf(o: Other, bow: number): Frame {
+export function frameOf(o: Other): Frame {
   const { at, up } = footOf(o), way: V3 = [Math.cos(o.yaw), 0, -Math.sin(o.yaw)], k = dot(way, up)
   const z = unit([way[0] - up[0] * k, way[1] - up[1] * k, way[2] - up[2] * k]), x = cross(up, z)
-  const [cl, sl] = [Math.cos(o.lean), Math.sin(o.lean)], y1: V3 = [0, 1, 2].map((i) => up[i]! * cl + x[i]! * sl) as unknown as V3, x1 = cross(y1, z)
-  const a = o.flat * o.falls * (Math.PI / 2 - 0.03) - bow, [c, s] = [Math.cos(a), Math.sin(a)]
-  return { o: [at[0], at[1] + 0.07 + 0.05 * o.flat, at[2]], x: x1, y: [0, 1, 2].map((i) => y1[i]! * c - z[i]! * s) as unknown as V3, z: [0, 1, 2].map((i) => z[i]! * c + y1[i]! * s) as unknown as V3 }
+  const side = o.lean - (o.falls < 0 ? o.flat * 1.62 : 0), [cl, sl] = [Math.cos(side), Math.sin(side)], y1: V3 = [0, 1, 2].map((i) => up[i]! * cl + x[i]! * sl) as unknown as V3, x1 = cross(y1, z)
+  // On his side he leans back a little, and lies on the rim of his cheese.
+  const a = o.flat * (o.falls > 0 ? Math.PI / 2 - 0.03 : 0.42), [c, s] = [Math.cos(a), Math.sin(a)], rim = o.falls > 0 ? 0 : 1.12 * Math.sin((o.flat * Math.PI) / 2)
+  return { o: [at[0], at[1] + 0.07 + 0.05 * o.flat + rim, at[2]], x: x1, y: [0, 1, 2].map((i) => y1[i]! * c - z[i]! * s) as unknown as V3, z: [0, 1, 2].map((i) => z[i]! * c + y1[i]! * s) as unknown as V3 }
 }
-/** He was faster, and bows: twice, and looks up in between. */
+/** He was faster, and bows: once, deep, and stays down there for a moment. */
 export const bows = (over: Over | null, tick: number): number => {
   if (!over || over.how === 'won') return 0
-  const t = (tick - over.tick) / 60 - 0.75
-  return t < 0 || t > 2.4 ? 0 : 0.72 * Math.sin(((t % 1.2) / 1.2) * Math.PI) ** 1.5
+  const t = (tick - over.tick) / 60 - 0.7
+  return 1.45 * Math.min(rise(0, 0.32, t), 1 - rise(1.15, 1.6, t))
 }
 
 /** `his`: where whoever plays is on the road now, null if he is not. */
@@ -73,7 +76,7 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
     if (t <= way.ticks) {
       const now = after(way, t)
       down = now.down
-      Object.assign(o, { s: Math.max(Math.min(WAITS.s, WAITS.s * 0.4 + t * 0.12), now.s), u: now.u, h: now.h, lean: now.lean * 0.8 })
+      Object.assign(o, { s: Math.max(Math.min(WAITS.s, WAITS.s * 0.4 + t * 0.12), now.s), u: now.u, h: now.down ? Math.max(0, now.h - BODY) : now.h, lean: now.lean * 0.8 })
     } else {
       o.hung ||= s.tick
       const u = clamp((t - way.ticks) / SLIDES), k = 1 - (1 - u) ** 2.2, end = after(way, way.ticks)
@@ -83,15 +86,17 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
   }
   if (o.does === 'there' || o.s > LONG) wants = on(LONG).yaw + Math.PI + LOOKS * 0.7
   // Whoever rides where he rode would be inside of him: he goes to the side on which there is room, and stays on it until they are apart.
-  const gap = his ? Math.abs(o.s - his.s) : 99, near = o.does === 'rides' ? clamp((FAR - gap) / (FAR - NEAR)) : 0
-  if (!near) o.side = -1
+  const gap = his ? Math.abs(o.s - his.s) : 99, near = o.does === 'rides' ? clamp((FAR - gap) / (FAR - NEAR)) : 0, late = !!me.over && o.does === 'rides' && o.s < LONG
+  // He who comes in when all is decided runs along the edge of the picture, with his feet on the ground.
+  if (late) (o.aside += (Math.min(0, THERE.u - 0.6 - o.u) - o.aside) * 0.16), (o.h = 0)
+  else if (!near) o.side = -1
   else if (his) {
-    const [left, right] = [his.u - ROOM, his.u + ROOM]
-    if (o.side < 0 ? left < -MOST - 0.4 : right > MOST + 0.4) o.side = o.side < 0 ? 1 : -1
+    const [left, right] = [his.u - ROOM.left, his.u + ROOM.right]
+    if (o.side < 0 ? left < -MOST - 0.4 : right > MOST + 1) o.side = o.side < 0 ? 1 : -1
     const to = o.side < 0 ? Math.min(0, left - o.u) : Math.max(0, right - o.u)
     o.aside += (to * near - o.aside) * 0.13
   }
-  if (!near) o.aside *= 0.95
+  if (!near && !late) o.aside *= 0.95
   if (o.does === 'rides' && o.s < LONG) o.aside = clamp(o.u + o.aside, -MOST, MOST) - o.u
   // A puppet has no hurry to look where it is carried.
   o.yawV += wrap(wants + (o.does === 'rides' ? 0.1 * Math.sin(s.tick * 0.11) : 0) - o.yaw) * 0.035 - o.yawV * 0.17
@@ -100,10 +105,12 @@ export function moves(o: Other, me: Me, s: State, his: { s: number; u: number } 
   flutters(o, s, was, v)
 }
 
-/** It falls over flat, with a clack, and stands up again: back, where he fell on the way, so that he grins at the sky; and forward where he has lost, so that one sees who stands behind him. */
+/** It falls over, with a clack, and stands up again: flat onto its back where he fell on the way, so that he grins at the sky; and onto its side where he has lost, so that he goes on grinning at you, and one sees
+ * who has stood behind him. */
 function tips(o: Other, me: Me, s: State, down: boolean): void {
-  const beaten = me.over?.how === 'won' && o.does === 'there' && s.tick - o.since > 26
-  if (down || beaten) {
+  const beaten = me.over?.how === 'won' && o.does === 'there' && s.tick - o.since > STANDS
+  // Not in the air: there he only flutters.
+  if ((down && o.h < 0.35) || beaten) {
     if (!o.flat && !o.flatV) o.falls = beaten ? -1 : 1
     // First it stands there for a moment, and then all of it at once.
     o.flatV += 0.0035 + 0.016 * o.flat
