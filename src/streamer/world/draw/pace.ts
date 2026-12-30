@@ -24,7 +24,7 @@ function remember(level: number) {
 export function easing() {
   // &quality=0 to 3 holds it there, for whoever measures.
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, seen = 0, began = 0
+  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0
   let gaps: number[] = []
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
@@ -42,22 +42,34 @@ export function easing() {
         if (gaps.length >= FIRST.many) {
           const middle = middleOf(gaps)
           gaps = []
-          // Far too slow goes two steps at once.
-          if (middle > SLOW && level < LAST) remember(level = Math.min(LAST, level + (middle > 42 ? 2 : 1)))
+          if (before && middle > before * 0.93) {
+            // It was not the picture: a slow screen, or a machine that has other things to do.
+            level = from
+            began = -Infinity
+            rest = time + REST
+            before = 0
+          } else if (middle > SLOW && level < LAST) {
+            before = middle
+            from = level
+            // Far too slow goes two steps at once.
+            level = Math.min(LAST, level + (middle > 42 ? 2 : 1))
+          } else before = 0
         }
       } else if (gaps.length >= MANY) {
         const middle = middleOf(gaps)
         gaps = []
+        // What the first seconds have found has held.
+        if (!before && middle <= SLOW) remember(level)
         if (before) {
           if (middle > before * 0.93) {
-            level--
+            level = from
             rest = time + REST
           }
           before = 0
           remember(level)
         } else if (middle > SLOW && level < LAST && time > rest) {
           before = middle
-          level++
+          from = level++
         }
       }
       return STEPS[level]!
