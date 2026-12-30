@@ -1,6 +1,6 @@
 // From light to a picture. Between the two: the small dark where things meet (shade of corners), the light that hangs in the dusty air, the glow round what is
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
-import { AIR } from './light'
+import { AIR, RAYS } from './light'
 import { HEAVEN, LIGHT } from './shade'
 
 const DEEP = `
@@ -11,7 +11,7 @@ float metres(vec2 q){ return near/max(1.-texture(depth,q).r,2e-6); }
 `
 
 /**
- * At half the size: r the shade of corners, g how much of the air on the way there is in the sun, b how far it is. Eight looks round a point, eight along the way; what is
+ * At half the size: r the shade of corners, g how much of the air on the way there is in the sun, b how far it is, a what lamps light up of it. Eight looks round a point, eight along the way; what is
  * uneven about it goes in the next pass.
  */
 export const CORNERS = `
@@ -21,6 +21,7 @@ out vec4 color;
 uniform vec2 size;    // of this picture
 uniform highp sampler2DShadow wideShade;
 ${DEEP}
+${RAYS}
 const vec2 RING[8]=vec2[8](vec2(.35,.1),vec2(-.2,.45),vec2(-.6,-.15),vec2(.1,-.68),vec2(.74,-.3),vec2(.5,.66),vec2(-.62,.68),vec2(-.7,-.7));
 vec3 there(vec2 q){ return rays*vec3(q*2.-1.,1.)*metres(q); }
 void main(){
@@ -46,7 +47,17 @@ void main(){
     }
     shut=min(shut*.21,1.)*(1.-smoothstep(70.,130.,far));
   }
-  float open_=1.;
+  float open_=1., lamps=0.;
+  if(tide.w>0.||beams[0].w>0.){
+    vec3 way=rays*vec3(uv*2.-1.,1.);
+    float l=length(way), end=min(far*l,34.);
+    way/=l;
+    for(int i=0;i<12;i++){
+      float t=(float(i)+dither)/12.;
+      lamps+=inAir(eye+way*end*t*t).r*t*2.;
+    }
+    lamps*=end/12.*.011;
+  }
   if(film.z>0.){
     vec3 way=rays*vec3(uv*2.-1.,1.);
     float l=length(way), end=min(far*l,75.);
@@ -59,7 +70,7 @@ void main(){
     }
     open_=sum*.1;
   }
-  color=vec4(1.-shut,open_,min(far,9000.),1.);
+  color=vec4(1.-shut,open_,min(far,9000.),lamps);
 }`
 
 /** Takes the grain out of it: four by four, only what is about as far away. */
@@ -69,13 +80,13 @@ out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;
 void main(){
-  vec3 me=texture(layer,uv).rgb;
-  vec3 sum=vec3(me.rg,1.)*.2;
+  vec4 me=texture(layer,uv);
+  vec4 sum=vec4(me.rga,1.)*.2;
   for(int j=0;j<4;j++) for(int i=0;i<4;i++){
-    vec3 q=texture(layer,uv+(vec2(i,j)-1.5)/size).rgb;
-    sum+=vec3(q.rg,1.)*max(1.-abs(q.b-me.b)/(.06*me.b+.05),0.);
+    vec4 q=texture(layer,uv+(vec2(i,j)-1.5)/size);
+    sum+=vec4(q.rga,1.)*max(1.-abs(q.b-me.b)/(.06*me.b+.05),0.);
   }
-  color=vec4(sum.rg/sum.b,me.b,1.);
+  color=vec4(sum.rg/sum.a,me.b,sum.b/sum.a);
 }`
 
 /** What the lens does not hold sharp, at half the size: light times how soft it is, and that. */
@@ -202,9 +213,9 @@ void main(){
     vec4 sum=vec4(0.);
     for(int i=0;i<4;i++){
       vec2 o=vec2(i&1,i>>1);
-      vec3 q=texelFetch(corners,clamp(ivec2(floor(g)+o),ivec2(0),ivec2(s)-1),0).rgb;
+      vec4 q=texelFetch(corners,clamp(ivec2(floor(g)+o),ivec2(0),ivec2(s)-1),0);
       float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(1./(.02+abs(q.b-min(far,9000.))/far))+1e-5;
-      sum+=vec4(q.rg,0.,1.)*w;
+      sum+=vec4(q.rga,1.)*w;
     }
     vec2 k=sum.rg/sum.a;
     // The sun shines into corners too; the sky does not.
@@ -215,6 +226,7 @@ void main(){
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.011);
     c+=film.z*glow*thick*k.g*(.012+.13*pow(facing,5.)+.22*pow(facing,28.))*(1.-.6*discNight.w);
     c*=1.-film.z*.07*thick*(1.-k.g);
+    c+=vec3(1.,.7,.35)*sum.b/sum.a;
   }
   if(has.y>.5){
     vec4 s=texture(soft,uv);

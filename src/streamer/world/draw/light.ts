@@ -50,7 +50,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 
 /** What a clear night makes of any light. */
-const NIGHT = { top: hex(0x0d1746), low: hex(0x3d63b4), glow: [0.42, 0.56, 0.86], shade: [0.27, 0.33, 0.66] } as const
+const NIGHT = { top: hex(0x0b1240), low: hex(0x3a5fb0), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58] } as const
 
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
 export function weather(w: World, at: V3, look: Look, night = 0): Weather {
@@ -82,10 +82,33 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
 }
 
 /** How much light the film gets. */
-export const exposure = ({ style = 'trash' }: Look, night = 0): number => mix(MOODS[style].film, 1.05, smooth(night))
+export const exposure = ({ style = 'trash' }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night))
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6
+/**
+ * How much of the lamp on his helmet and of the headlights there is in the air at a point: what one sees of a light at night before it falls on anything. Each cone is brightest
+ * along its middle and near where it comes from.
+ */
+export const RAYS = `
+vec3 inAir(vec3 p){
+  vec3 sum=vec3(0.);
+  if(tide.w>0.){
+    vec2 to=vec2(cos(tide.z),-sin(tide.z));
+    vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
+    float r=max(length(d),.05), in_=dot(d/r,vec3(to.x*.985,-.174,to.y*.985));
+    sum+=vec3(3.,2.1,1.05)*tide.w*smoothstep(.86,.985,in_)*exp(-r*.13)/(1.+r*r*.03);
+  }
+  for(int i=0;i<${6};i++){
+    vec4 from=beams[i*2];
+    if(from.w<=0.) break;
+    vec3 way=vec3(beams[i*2+1].x,-.03,beams[i*2+1].z), d=p-from.xyz;
+    float r=max(length(d),.05), in_=dot(d/r,way);
+    sum+=vec3(2.6,1.75,.8)*smoothstep(.9,.99,in_)*exp(-r*.1)/(1.+r*r*.02);
+  }
+  return sum;
+}`
+
 /** How every shader calls these numbers. In vec4s, as std140 lays them. */
 export const AIR = `
 layout(std140) uniform Air {

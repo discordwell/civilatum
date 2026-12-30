@@ -73,7 +73,7 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     vec3 n=vec3(0.);
     for(int i=0;i<9;i++){
       float f=float(i), k=hash(id*11.+f*1.7), u=i<6?f/5.-.5:(f-6.)*.3-.3, r=(.25+.27*k)*(1.15-1.25*abs(u));
-      vec2 o=vec2(u*2.5+(hash(id+f*3.3)-.5)*.2,i<6?r*.55:.34+.3*k);
+      vec2 o=vec2(u*2.15+(hash(id+f*3.3)-.5)*.2,i<6?r*.55:.34+.3*k);
       vec2 v=(q-o)/r;
       float a=dot(v,v);
       d=min(d,(sqrt(a+1e-6)-1.)*r);
@@ -87,11 +87,11 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     float up=clamp(q.y*.9,0.,1.);
     float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.62+.38*up);
     // Against the sun their edges burn and their middle is in the shade.
-    float rim=smoothstep(-.16,.03,d)*max(-l.z,0.);
-    vec3 c=mix(dim,lit,light_)+lit*rim*.9;
+    float rim=exp(min(d,0.)*7.)*max(-l.z,0.);
+    vec3 c=mix(dim,lit,light_)+lit*rim*(.35+.5*w2.g);
     c=mix(c,mix(air,dim,.5),(1.-up)*.3);
     // Where they are thin the light is in them.
-    c=mix(mix(air,lit,.6),c,smoothstep(.15,.95,here));
+    c=mix(lit*.92,c,smoothstep(.1,.95,here));
     all_=vec4(mix(all_.rgb,c,here),max(all_.a,here));
   }
   return all_;
@@ -161,7 +161,7 @@ vec3 heaven(vec3 d, float px){
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #if !AS_OLD
   // The air round it glows, and not in rings.
-  c+=glow*mix(vec3(.5,.36,.2),vec3(.12,.16,.26),night)*(disc*disc*.5)/(near_*near_+disc*disc*.6);
+  c+=glow*mix(vec3(.6,.42,.22),vec3(.12,.16,.26),night)*(disc*disc*.5)/(near_*near_+disc*disc*.6);
 #endif
 #if AS_SUNSET
   // The nearer to the sea, the more stripes are missing.
@@ -184,12 +184,12 @@ vec3 heaven(vec3 d, float px){
     // Stars: many small, a few that one would steer by.
     for(int i=0;i<2;i++){
       float f0=float(i);
-      vec2 q=vec2(round_,p.y)*(i==0?34.:12.)+f0*7., cell=floor(q), f=fract(q)-.5;
+      vec2 q=vec2(round_,p.y)*(i==0?38.:15.)+f0*7., cell=floor(q), f=fract(q)-.5;
       float h=hash(cell.x*7.3+cell.y*131.7+f0*17.);
       f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
-      float r=length(f)/(i==0?.055:.07);
-      float star=exp(-r*r*1.2)+.05/(r*r+.6);
-      c+=mix(vec3(.75,.85,1.1),vec3(1.2,1.,.7),fract(h*91.))*star*step(i==0?.45:.62,h)*night*(.45+.55*fract(h*13.))*(.75+.25*sin(time*2.+h*40.))*(i==0?.7:1.9);
+      float r=length(f)/(i==0?.045:.034);
+      float star=exp(-r*r*1.2)+.03/(r*r+.7);
+      c+=mix(vec3(.75,.85,1.1),vec3(1.2,1.,.7),fract(h*91.))*star*step(i==0?.5:.72,h)*night*(.45+.55*fract(h*13.))*(.75+.25*sin(time*2.+h*40.))*(i==0?.55:1.7);
     }
     // The band of the Milky Way.
     float way=abs(d.x*.52+d.y*.45-d.z*.72+(blots(p*.7).r-.5)*.3);
@@ -219,7 +219,7 @@ vec3 heaven(vec3 d, float px){
   vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
   c=mix(c,mix(a.rgb,air,.5),a.a*.9);
   vec4 b=heaps(p+vec2(drift,0.),7.,2.,.1,.14,.25,part*.9,l,lit,dim,air);
-  c=mix(c,mix(b.rgb,air,.12),b.a*.97);
+  c=mix(c,mix(b.rgb,air,.12),b.a*.995);
 #endif
   return c;
 #endif

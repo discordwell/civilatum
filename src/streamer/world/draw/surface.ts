@@ -265,7 +265,7 @@ void main(){
 #endif
 #if !defined(LIVE) && !defined(COPY)
     if(K==STUDS&&n.y>.96){
-      float body=1.-smoothstep(16.,38.,far);
+      float body=1.-smoothstep(24.,58.,far);
       if(body>0.){
         vec3 m;
         stud=studs(P,way,sizes.z*far/max(-way.y,.15),.15*body+.01,m);
@@ -273,6 +273,7 @@ void main(){
         t*=1.-body;
         c*=scuffed(P.xz,stud.x);
       }
+      afar(stud,body);
     }
 #endif
     c*=1.-T.z*t.r*vec3(.4,.42,.34);
@@ -285,7 +286,7 @@ void main(){
   if(!raw&&K!=FLAT&&K!=GLOW&&K!=CHEESE){
     vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
     float k=K==GLOSS||K==STUDS||K==GLASS||K==METAL?.45:1.;
-    c*=1.+k*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.035*(brush.r-.35)*close_);
+    c*=1.+k*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.018*(brush.r-.35)*close_);
     c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),k);
     how.x*=.7+.6*b.b;
   }
@@ -302,10 +303,19 @@ void main(){
 #if AS_STORM
   how.x+=.4*max(n.y,0.); how.y=max(how.y,50.);
 #endif
+#if !AS_OLD
+  if(K==WATER&&n.y>.7){
+    // A film of water, a trough, a wave that runs up the beach: it has ripples, and the sky in them.
+    vec3 u=blots(P.xz/2.3+time*vec2(.03,.018)), v=blots(P.zx/1.1-time*vec2(.05,.03));
+    n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.22);
+    float net=max(0.,1.-abs(u.b+v.b-1.)*8.);
+    c=mix(c,vec3(.93,.99,.97),net*.5)*(.86+.2*u.g);
+  }else
+#endif
   if(K==WATER) {
-    float wave=sin(P.x*7.+P.z*12.+time*3.)*.3+sin(P.z*9.-time*4.)*.45+sin(P.x*4.+P.z*4.+time*2.);
-    if(n.y<.7) wave=sin(P.x*7.+P.z*12.+P.y+time*4.)*.3+sin(P.z*9.-P.x*5.+P.y*2.+time*8.)*.45+sin(P.x*4.+P.z*4.+P.y*1.5+time*6.);
-    c=mix(c,vec3(.9,1,1),smoothstep(1.42,1.61,wave)*.95);
+    float wave=sin(P.x*7.+P.z*12.+P.y+time*4.)*.3+sin(P.z*9.-P.x*5.+P.y*2.+time*8.)*.45+sin(P.x*4.+P.z*4.+P.y*1.5+time*6.);
+    if(n.y>=.7) wave=sin(P.x*7.+P.z*12.+time*3.)*.3+sin(P.z*9.-time*4.)*.45+sin(P.x*4.+P.z*4.+time*2.);
+    c=mix(c,vec3(.9,1,1),smoothstep(1.3,1.7,wave)*.95);
   }
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); how=vec4(0.,8.,.1,0.); K=MATT; }
@@ -318,7 +328,7 @@ void main(){
     float lie=leaf.g-.55;
     n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
     c*=mix(vec3(.78,.92,.88),vec3(1.2,1.1,.64),clamp(leaf.g*.6*close_+.2+.7*(b.g-.3),0.,1.));
-    c*=mix(1.02,mix(.42,1.26,clamp(leaf.r*.5+outer*.6,0.,1.)),1.-smoothstep(5.,30.,far)*.72);
+    c*=mix(1.04,mix(.5,1.24,clamp(leaf.r*.5+outer*.6,0.,1.)),1.-smoothstep(4.,20.,far)*.82);
 #endif
   }
 #endif
@@ -329,7 +339,9 @@ void main(){
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w);
 #ifdef HERO
+  // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
   lit*=1.06;
+  lit+=c*(glow*.3+shade*.55)*(1.-.8*sun)*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
 #else
   lit*=underHim(P);
 #endif
@@ -354,7 +366,7 @@ void main(){
 #else
 #if !AS_OLD
   // He is the warmest thing in the picture: a rim of light from behind, whichever way he goes.
-  lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.2)*(glow*(.35+.5*max(dot(way,key),0.))+shade*.5)*(.55+.45*n.y)*.8;
+  lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.7;
 #endif
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);

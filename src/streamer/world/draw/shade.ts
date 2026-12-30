@@ -7,6 +7,8 @@ import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
+/** Where the short crossed scratches are. */
+const STROKES = TILES[STUFF.card]![0]
 const stuffs = Object.entries(STUFF).map(([name, n]) => `const float ${name.toUpperCase()}=${n}.;`).join('\n')
 const numbers = [...Array(15).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0, 0])
 
@@ -30,8 +32,9 @@ vec3 airAt(vec3 d){
   c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=1.-.85*discNight.w;
-  c=mix(c,c*vec3(1.12,1.,.86)+glow*vec3(.2,.13,.05),(.34*s*s+.4*s4)*exp(-up*2.2)*day);
-  c+=glow*vec3(.42,.28,.12)*pow(s,24.)*.5*day;
+  vec3 gold=low*vec3(.7,.6,.45)+glow*vec3(.42,.33,.24);
+  c=mix(c,gold,clamp((.16*s*s+.34*s4)*exp(-up*2.)+.5*pow(s,10.),0.,.85)*day);
+  c+=glow*vec3(.42,.28,.12)*pow(s,40.)*.6*day;
 #endif
   return c;
 }
@@ -79,20 +82,22 @@ float softly(vec3 uv, vec3 n){
   vec2 cs=vec2(cos(turn),sin(turn));
   mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
   float sum=0., n_=0.;
-  const float WIDE=${float(0.34 / (2 * SHARP.half))};
-  for(int i=0;i<6;i++){
-    vec2 o=spin*DISC[i*2+1]*WIDE;
+  const float WIDE=${float(0.2 / (2 * SHARP.half))};
+  for(int i=0;i<8;i++){
+    vec2 o=spin*DISC[i+3]*WIDE;
     float d=textureLod(nearDeep,uv.xy+o,0.).r;
     if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
   }
-  if(n_==0.) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
-  float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.03,.018,.34)/${float(2 * SHARP.half)};
+  float plain=tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
+  if(n_==0.) return plain;
+  float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
   float lit=0.;
   for(int i=0;i<12;i++){
     vec2 o=spin*DISC[i]*wide*1.15;
     lit+=texture(nearShade,vec3(uv.xy+o,uv.z+dot(tilt,o)-.00014));
   }
-  return lit/12.;
+  // What only one or two of them have seen is thin, like his tail: that stays a clear line.
+  return mix(plain,lit/12.,smoothstep(.5,3.5,n_));
 }
 #else
 float softly(vec3 uv, vec3 n){ return texture(nearShade,uv); }
@@ -187,7 +192,7 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
-  float f=1.-exp(-1.9*t*(.35+.65*thin)-far*.0005*thin);
+  float f=1.-exp(-1.5*t*(.35+.65*thin)*(1.-.4*smoothstep(35.,90.,eye.y))-far*.0004*thin);
   return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
 }
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
@@ -273,7 +278,9 @@ vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n){
   return mix(out_,vec3(1.,1.,1.),top_);
 }
 /** Many have walked here: scuffed on top, and dust between. */
-vec3 scuffed(vec2 p, float top_){ return mix(vec3(.88,.85,.8),vec3(1.)+.12*(blots(p/2.1).b-.5)+.05*(blots(p/.7).g-.5),top_); }
+vec3 scuffed(vec2 p, float top_){ return mix(vec3(.88,.85,.8),vec3(1.)+.05*(blots(p/9.).b-.5)-.07*texture(marks,vec3(p/1.7,${STROKES}.)).r*(1.-smoothstep(4.,22.,length(p-eye.xz))),top_); }
+/** Studs too far away to see are still there: what they shade makes the plate darker. */
+void afar(inout vec3 stud, float body){ stud.yz*=mix(vec2(.7,.86),vec2(1.),body); }
 /** Moulded plastic: a soft long shine, and the sky at a flat angle. */
 vec3 plastic(vec3 n, vec3 way, float sun, vec4 r){
   return glow*pow(max(dot(n,normalize(key-way)),0.),38.)*.55*sun+mirrored(reflect(way,n),r,.25)*(.03+.5*pow(1.-max(dot(n,-way),0.),5.));

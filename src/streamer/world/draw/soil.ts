@@ -145,7 +145,7 @@ void main(){
     vec4 T=TILE[i];
     vec3 t=texture(marks,vec3(P.xz/T.y,T.x)).rgb;
     if(K==STUDS){
-      float body=1.-smoothstep(16.,38.,far);
+      float body=1.-smoothstep(24.,58.,far);
       if(body>0.){
         vec3 m;
         stud=studs(P,way,px,.15*body+.01,m);
@@ -153,6 +153,7 @@ void main(){
         T.zw*=1.-body;
         c*=scuffed(P.xz,stud.x);
       }
+      afar(stud,body);
     }
     // The same strokes once more and larger, so that further off one still sees a brush.
     vec3 u=texture(marks,vec3(P.zx/(T.y*3.7)+.31,T.x)).rgb;

@@ -88,10 +88,10 @@ void main(){
   float come=fract(deep*.55+time*.11+(blots(P.xz/13.).g-.5)*.9), line=smoothstep(.0,.1,come)*(1.-smoothstep(.1,.42,come))*(1.-smoothstep(.35,1.7,deep))*(1.-smoothstep(.25,.8,w));
   float white=max(hem,line*smoothstep(.44,.6,lace+.12*line));
   // White horses out at sea, and streaks where a river is in a hurry.
-  float crest=smoothstep(.66,.8,blots(P.xz/vec2(31.,13.)+time*vec2(.004,.012)).b)*smoothstep(.55,.7,lace)*smoothstep(2.,5.,deep)*.55;
+  float crest=smoothstep(.72,.86,blots(P.xz/vec2(47.,19.)+time*vec2(.004,.012)).b)*smoothstep(.55,.7,lace)*smoothstep(2.,5.,deep)*.45*(1.-smoothstep(50.,170.,far));
   vec2 along_=fast>.02?F/fast:vec2(1.,0.);
   vec2 s=vec2(dot(P.xz,along_)-time*fast,dot(P.xz,vec2(-along_.y,along_.x)));
-  float streak=fast>.02?smoothstep(.62,.8,blots(s*vec2(.07,.62)).b)*.75:0.;
+  float streak=fast>.02?smoothstep(.6,.92,blots(s*vec2(.045,.33)).b*.75+.25*lace)*.6*(1.-smoothstep(20.,90.,far)*.7):0.;
   white=max(white,max(crest,streak));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(lace-.5))*.8);
 #if AS_OLD
