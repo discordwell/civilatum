@@ -170,6 +170,8 @@ try {
       await finger('pointermove', 300, 540)
       await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 15000 })
       await finger('pointerup', 300, 540)
+      // It has grown to its size.
+      await page.waitForTimeout(600)
       const { x, y, width, height } = await page.locator('.thumb').first().boundingBox()
       if (x + width > 720) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
