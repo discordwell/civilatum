@@ -1,5 +1,5 @@
 import { clamp, cross, dot, len, sub, unit } from '../../deadwatch/ending/mesh'
-import type { Eye, State, V3, World } from '../types'
+import type { Eye, State, V3, Wheel, World } from '../types'
 import { GUESTS, type Guest } from './band'
 import type { Hearing } from './ear'
 
@@ -33,3 +33,13 @@ export function hearer(s: State, eye?: Eye | null) {
 }
 /** How near the sea is: the island is round, more or less, and high up one does not hear it. */
 export const shoreAt = (at: V3, sea: number): number => 0.85 * clamp((Math.hypot(at[0], at[2]) - 205) / 80) * clamp(1.2 - (at[1] - sea) / 26)
+
+/** How deep it goes down right beside him, on both sides, 0 to 1: a tightrope is 1, a kerb nothing. */
+export function dropAt(w: World, r: Wheel): number {
+  if (r.air) return 0
+  const deep = (side: number): number => {
+    const y = w.solid.under(r.at[0] + side * 2.1 * Math.sin(r.yaw), r.at[1] + 0.6, r.at[2] + side * 2.1 * Math.cos(r.yaw))?.y
+    return clamp(((y === undefined ? 12 : r.at[1] - y) - 2.2) / 5)
+  }
+  return Math.min(deep(1), deep(-1))
+}

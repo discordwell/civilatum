@@ -187,7 +187,7 @@ export const VOICES_OF = {
   },
   cough: () => say('k:20 U:70 h:40 _:50 k:20 U:110 h:80', { pitch: [[0, 120], [1, 85]], size: 0.8, rough: 0.8, breath: 0.7 }),
   /** A flamingo of hollow plastic; its note is up to whoever hits it. */
-  bird: (d) => ring(add(push(1.4, d, 0.4), scaled(push(3, d), 0.6)), [[523, 0.16, 0.7], [1046, 0.08, 0.3], [1410, 0.05, 0.25], [2370, 0.03, 0.15], [262, 0.12, 0.25]], 0.24),
+  bird: (d) => add(ring(push(2.1, d, 0.15), [[523.25, 0.21, 1], [1046.5, 0.1, 0.26], [1569.8, 0.055, 0.12], [262, 0.07, 0.12]], 0.3), shape(pass(hiss(0.05, d), 'band', 880, 1), (t) => Math.exp(-t * 90)), 0, 0.12),
   /** All heads at once. */
   clack: (d) => {
     const out = wave(0.09)

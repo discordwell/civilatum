@@ -342,22 +342,18 @@ export const thunkOn = (floor: Floor, n: number): Wave => kept(`thunk.${floor}.$
 function thunk(floor: Floor, n: number): Wave {
   const f = FLOORS[floor]
   const dice = rng(n * 131 + FLOOR_IDS.indexOf(floor) * 17 + 1)
-  const out = wave(f.hard > 0.9 ? 0.7 : 0.42)
+  const out = wave(f.hard > 0.9 ? 0.6 : 0.42)
   // Soft ground swallows the knock and leaves the weight.
-  const [soft, tune] = [1 - f.hard, 1 + 0.05 * (dice() - 0.5)]
-  const fall = (at: number, k: number) => {
-    let a = 0
-    const body = make(0.24, (t) => {
-      a += (TAU * tune * (44 + (112 - 30 * soft) * Math.exp(-t * 34))) / RATE
-      return Math.sin(a) * Math.min(1, t * 900) * Math.exp(-t * (17 + 8 * soft))
-    })
-    add(out, body, at, k)
-    // The rind: a leathery knock at a height of its own.
-    add(out, ring(push(1.3 + 5 * soft, dice), [[318 * tune, 0.07, 0.5], [566 * tune, 0.045, 0.32 * f.hard + 0.08], [1210, 0.02, 0.2 * f.hard]], 0.12), at, k)
-    add(out, ring(push(1 + 4 * soft, dice), f.struck.map(([hz, t, g]) => [hz * (0.98 + 0.04 * dice()), t, g * 0.5] as Mode), 0.6), at, k)
-    if (f.dust) add(out, shape(pass(hiss(0.13, dice), 'band', f.dust === 'high' ? 3600 : 900, 0.7), (t) => Math.min(1, t * 120) * Math.exp(-t * 34)), at, k * 0.16)
-  }
-  fall(0.001, 1)
-  fall(0.083 + 0.012 * dice(), 0.36)
+  const [soft, tune] = [1 - f.hard, 1 + 0.04 * (dice() - 0.5)]
+  let a = 0
+  // The weight: a kettledrum that somebody holds with his knees.
+  add(out, make(0.3, (t) => {
+    a += (TAU * tune * (56 + (64 - 18 * soft) * Math.exp(-t * 30))) / RATE
+    return Math.sin(a) * Math.min(1, t * 600) * Math.exp(-t * (13 + 7 * soft))
+  }), 0.001, 0.9)
+  // The rind, a hand on a round loaf: this is what a telephone hears of it, and the note one waits for.
+  add(out, ring(push(2.6 + 4 * soft, dice, 0.15), [[174 * tune, 0.11, 0.62], [262 * tune, 0.085, 0.6], [418 * tune, 0.05, 0.42 - 0.2 * soft], [690 * tune, 0.028, 0.2 * f.hard], [1230, 0.012, 0.1 * f.hard]], 0.2), 0.001, 1.15)
+  add(out, ring(push(1.6 + 4 * soft, dice), f.struck.map(([hz, t, g]) => [hz * (0.98 + 0.04 * dice()), t * 0.8, g * 0.4] as Mode), 0.5), 0.001, 0.8)
+  if (f.dust) add(out, shape(pass(hiss(0.13, dice), 'band', f.dust === 'high' ? 3000 : 900, 0.7), (t) => Math.min(1, t * 120) * Math.exp(-t * 34)), 0.001, 0.12)
   return trimmed(level(out, -27 - 3 * soft, 0.55))
 }
