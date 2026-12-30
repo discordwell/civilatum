@@ -2,6 +2,7 @@ import { at, box, metal, white } from '../../cast/paint'
 import { duck } from '../../cast'
 import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { INK, write } from '../../signs'
+import { drawFourth, judges } from '../../isle/home/fourth'
 import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import type { Site, State } from '../../types'
 import { F, LANE } from '../flips/plan'
@@ -13,7 +14,8 @@ export const PROTEST = 'duck-one'
 export function protest(site: Site): void {
   const t = trackAt(-3, -11.6)
   site.actor(lift({
-    id: PROTEST, at: [t.at[0], t.at[2], t.yaw - Math.PI / 2], to: [(LANE.x0 + LANE.x1) / 2, F, LANE.z], near: 14, tall: 1.7, weight: 1.2, size: 0.82, draw: number1, want: paper,
+    id: PROTEST, at: [t.at[0], t.at[2], t.yaw - Math.PI / 2], to: [(LANE.x0 + LANE.x1) / 2, F, LANE.z], near: 14, tall: 1.7, weight: 1.2, size: 0.82, want: paper, lives: judges,
+    draw: (s, p) => (p.does === 'there' ? drawFourth(s, p) : number1(s, p)),
     // Until then he has no reason to stand here.
     step(me: LiftMe, s: State) {
       if (me.does === 'waits' && !s.found.includes('cone')) me.at = [me.at[0], -500, me.at[2]]

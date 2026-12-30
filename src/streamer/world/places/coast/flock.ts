@@ -70,7 +70,7 @@ export const flockOf = (s: State): Flock | undefined => s.cast[FLOCK] as Flock |
 
 /** `still` are those that stand where the AI put them; `more` are those somebody else moves about. */
 export function flock(posts: readonly Post[], pairs: readonly Twin[], still: readonly Bird[], more: readonly ((s: State, out: Bird[]) => void)[]): Actor<Flock> {
-  const most = MANY + pairs.length + still.length + 220
+  const most = MANY + pairs.length + still.length + 270
   const trunks = new Float32Array(most * 12), heads = new Float32Array(most * 12)
   const others: Bird[] = []
   let n = 0

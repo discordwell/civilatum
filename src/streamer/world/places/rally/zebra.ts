@@ -2,6 +2,8 @@ import { hex, turned, within, type Frame, type Sink } from '../../../deadwatch/e
 import { block, box, ink, lathe, metal, white } from '../../cast/paint'
 import { duckling as chick, mother } from '../../cast'
 import { find, rays } from '../../isle/finds'
+import { outNow } from '../../isle/home/out'
+import { youngOf } from '../../isle/home/race'
 import { brought, type LiftMe } from '../../isle/lift'
 import { clamp } from '../../land/noise'
 import { say } from '../../ride/moments'
@@ -73,6 +75,8 @@ const family: Actor<Mother> = {
     say(s, 'quack', 2, at(me.side), 0.9)
   },
   draw(me, sink, s, shot) {
+    // In the evening she and hers are at the long table.
+    if (outNow(s, `duckling-${FROM.find((id) => brought(s, `duckling-${id}`))}`)) return
     const o = at(clamp(me.side, NEAR, FAR))
     const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2]) > 45 ? 1 : 0
     const look = headTo(o, me.yaw, s.ride.at, me.calls > 0 || Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 9)
@@ -80,6 +84,8 @@ const family: Actor<Mother> = {
     const t = s.tick / 60
     const counts = !me.walks && !look ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
     mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, far })
+    // Beside his place on the grid, or behind him all the way round (isle/home/race.ts).
+    if (youngOf(s)?.on) return
     for (let i = 1; i <= me.n; i++) {
       const behind = me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05)
       const c = at(behind)

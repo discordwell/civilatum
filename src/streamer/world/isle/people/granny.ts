@@ -1,6 +1,7 @@
-import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, face, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, wheat, white } from '../../../roll/props/kit'
 import { grandmaHead, skin } from '../../../roll/props/family'
+import { part, put } from '../../places/trail/bake'
 import type { LiftPose } from '../pose'
 
 // Grandma. She wants to the beach, today, and she is dressed for it: a rubber ring round her waist, a folded deck chair under
@@ -23,7 +24,7 @@ function arm(s: Sink, body: Frame, side: number, hand: V3, bend = 0.25): void {
 }
 
 /** Held at its handle, up along y. Shut it is a lance in red and white, open a roof. */
-function parasol(s: Sink, f: Frame, open: number): void {
+export function parasol(s: Sink, f: Frame, open: number): void {
   line(s, f, [0, -0.35, 0], [0, 2.5, 0], 0.05, wheat, 6)
   puff(s, at(f, [0, 2.56, 0]), [0.09, 0.12, 0.09], gold, 7, 1)
   puff(s, at(f, [0.07, -0.38, 0]), [0.14, 0.08, 0.07], wheat, 6)
@@ -111,8 +112,15 @@ export function granny(s: Sink, p: LiftPose): void {
     arm(s, body, 1, [-0.12, 0.42, 0.62], 0.32)
     arm(s, body, -1, [0.12, 0.3, 0.6], 0.32)
   } else if (p.does === 'there') {
-    arm(s, body, 1, [0.72, -0.05, 0.35], 0.15)
     arm(s, body, -1, [-0.72, -0.05, 0.35], 0.15)
+    // She does not wake up for it: the parasol goes up, waits, and comes down to her right, where he has to go (isle/home/opera.ts).
+    const { waves = 0 } = (p.own ?? {}) as { waves?: number }
+    if (waves < 0.04) arm(s, body, 1, [0.72, -0.05, 0.35], 0.15)
+    else {
+      const up = Math.min(1, waves), down = Math.max(0, waves - 1), hand: V3 = [0.72 + 0.24 * down, -0.05 + up * 1.1 - down * 0.35, 0.35]
+      arm(s, body, 1, hand, 0.12)
+      parasol(s, at(body, hand, 0, 0.38, -down * 1.35 + (1 - up) * 1.2), Math.max(0, down * 1.4 - 0.4))
+    }
   } else if (worry > 0.12) {
     // It wobbles: up with the feet, and the parasol opens over her head.
     const k = Math.min(1, worry * 3)
@@ -138,6 +146,33 @@ export function granny(s: Sink, p: LiftPose): void {
   const step = Math.sin(now * 9) * 0.6
   if (sits) legs(s, g, 1, [-worry * 1.4 + swing - (p.does === 'there' ? 0.7 : 0), -worry * 1.2 - swing - (p.does === 'there' ? 0.55 : 0)])
   else legs(s, g, 0, flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0])
+}
+
+/** Where her hands are, how she holds her head, and how much she laughs: at the long table (isle/home/guests.ts). She sits, her seat is at the origin of the frame, and she looks along its +x. */
+export interface Seated { look: number; nod: number; hands: readonly [left: V3, right: V3]; joy: number; now: number }
+const chest = (s: Sink): void => {
+  lathe(s, WORLD, [[-0.23, 0.56, pink], [-0.12, 0.62], [0.72, 0.453], [0.91, 0.265]], violet)
+  for (let j = -3; j <= 3; j++) puff(s, at(WORLD, [j * 0.117, 0.635 + j * j * 0.022, 0.468 - j * j * 0.029]), [0.085, 0.085, 0.085], white, 6)
+}
+export function grannySits(s: Sink, o: Frame, { look, nod, hands, joy, now }: Seated): void {
+  const g = at(o, [0, 0.08, 0], Math.PI / 2), shakes = joy * Math.sin(now * 21) * 0.045
+  const body = at(g, [0, 0.24 + Math.abs(shakes), 0], look * 0.18, 0.08 - joy * 0.2)
+  put(s, part('granny chest', chest), body)
+  put(s, part('granny head', (k) => grandmaHead(k, WORLD)), at(body, [0, 1.55 + shakes, 0.03], look * 0.82, -nod - joy * 0.25, 0.05 * Math.sin(now * 1.7)))
+  put(s, part('granny legs', (k) => legs(k, WORLD, 1, [0, 0])), g)
+  for (const [i, side] of sides.entries()) {
+    const from: V3 = [side * 0.4, 0.66, 0.02], hand = hands[i]!, mid: V3 = [(from[0] + hand[0]) / 2 + side * 0.16, (from[1] + hand[1]) / 2 - 0.1, (from[2] + hand[2]) / 2]
+    limb(s, body, from, mid, 'granny sleeve', (k) => { lathe(k, WORLD, [[0, 0.19], [1, 0.17]], violet, 8, 0, 'none') })
+    limb(s, body, mid, hand, 'granny arm', (k) => { lathe(k, WORLD, [[0, 0.125], [1, 0.12]], skin, 7, 0, 'none') })
+    put(s, part('granny shoulder', (k) => puff(k, WORLD, [0.24, 0.24, 0.24], violet, 8)), at(body, from))
+    put(s, part('granny elbow', (k) => puff(k, WORLD, [0.17, 0.17, 0.17], violet, 7)), at(body, mid))
+    put(s, part('granny hand', (k) => puff(k, WORLD, [0.19, 0.19, 0.17], skin, 8)), at(body, hand))
+  }
+}
+/** Something a metre long, stretched from one point to the other. */
+function limb(s: Sink, f: Frame, a: V3, b: V3, name: string, draw: (s: Sink) => void): void {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, g = at(f, a, Math.atan2(d[0], d[2]), Math.atan2(Math.hypot(d[0], d[2]), d[1]))
+  put(s, part(name, draw), { ...g, y: [g.y[0] * l, g.y[1] * l, g.y[2] * l] })
 }
 
 /** Sun, sea, a parasol: what she has in her head. */
