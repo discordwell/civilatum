@@ -1,11 +1,11 @@
 // How the ground rushes by: what is near the eye and stands still in the world leaves a streak as long as the eye goes while the shutter is open (film.ts). He goes along with the
-// eye and stays sharp. When time runs slower for him, or he stands, there is none of it.
+// eye and stays sharp. It is his speed one shall see: an eye that swings round him draws nothing out, nor does one that stands and looks after him, and when time runs slower for him it is less.
 import { dot, type V3 } from '../../deadwatch/ending/mesh'
 import type { State } from '../types'
 import type { View } from './eye'
 
-/** From so many m/s of the eye on, and from which on all of it; ticks the shutter is open then; and farther than this in a tick it has not gone there but cut. */
-const RUSH = { from: 3.5, all: 13, open: 1.25, cut: 0.9 }
+/** From so many m/s on, and from which on all of it; ticks the shutter is open then; and farther than this in a tick the eye has not gone there but cut. */
+const RUSH = { from: 4, all: 13, open: 1.25, cut: 0.9 }
 
 /** To the right, up and ahead, in the measure of the picture (view.wide, view.high) and in metres. */
 export type Rush = readonly [number, number, number]
@@ -22,8 +22,9 @@ export function rushing() {
       const k = Math.hypot(...by) > RUSH.cut ? 0 : 0.5
       last = { s, tick: s.tick, at: view.at, by: [0, 1, 2].map((i) => last!.by[i]! * 0.5 + by[i]! * k) as unknown as V3 }
     }
-    const { by } = last, v = Math.hypot(...by) * 60
-    const much = RUSH.open * Math.min(1, Math.max(0, (v - RUSH.from) / (RUSH.all - RUSH.from)))
+    const { by } = last, goes = Math.hypot(...by) * 60, r = s.ride
+    const his = s.fall ? 0 : Math.hypot(r.v, r.vy) * (r.kind === 'wheel' && r.blink ? r.blink.rate : 1), v = Math.min(goes, his)
+    const much = RUSH.open * Math.min(1, Math.max(0, (v - RUSH.from) / (RUSH.all - RUSH.from))) * (v / (goes || 1))
     return much <= 0 ? NONE : [(dot(by, view.right) * much) / view.wide, (dot(by, view.up) * much) / view.high, dot(by, view.ahead) * much]
   }
 }

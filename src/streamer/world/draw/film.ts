@@ -196,7 +196,7 @@ vec3 streaked(vec3 c,float his){
   vec2 by=.5*(rush.xy-(uv*2.-1.)*rush.z)/(metres(uv)+max(rush.z,0.));
   float l=length(by*vec2(size.x/size.y,1.))*size.y;
   if(l<1.||his<.5) return c;
-  by*=min(1.,size.y*.06/l);
+  by*=min(1.,size.y*.05/l);
   vec4 sum=vec4(c,1.);
   float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   for(int i=0;i<8;i++){

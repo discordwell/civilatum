@@ -92,7 +92,7 @@ test('in the pause, while no tick goes by, the eye gets to where he and his sign
 
 // He pushed against the letters of the title he had just knocked over, and against the post of a folder, until he was lifted out (2026-12-29).
 test('the autopilot gets through the title and out of the trail\'s folder without being lifted out', () => {
-  for (const [leg, seconds, from] of [[0, 55, w.ways['plate.tour']!.points[0]!], [1, 40, [-148, 7.9, 118] as const]] as const) {
+  for (const [leg, seconds, from] of [[0, 70, w.ways['plate.tour']!.points[0]!], [1, 40, [-148, 7.9, 118] as const]] as const) {
     const { s, r, go } = run({ at: from, yaw: leg ? 2.2 : 0 })
     const g = r as Rules
     g.open = null

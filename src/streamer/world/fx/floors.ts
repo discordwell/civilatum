@@ -31,7 +31,7 @@ export const GIVES: Record<Floor, Gives> = {
   dirt: { dust: 1, bit: 'stone', bits: 0.8, colours: [mud, hex(0x9a6f4a), hex(0x4f3829), hex(0xb98a5e)], track: 0.4, stays: 8 },
   sand: { dust: 0.8, bit: 'grain', bits: 1, colours: [hex(0xf6dfa4), hex(0xe5c27e), hex(0xfff0c4)], track: 0, stays: 12 },
   mud: { dust: 0.08, bit: 'stone', bits: 1, colours: [mud, hex(0x4a3324)], track: 0, stays: 12 },
-  road: { ...hard(0.8, GREY, 'stone'), tint: hex(0xcfc9c4) },
+  road: { ...hard(1.1, GREY, 'stone'), tint: hex(0xe6dccf) },
   stone: { ...hard(0.7, [...GREY, ...CRUMBS], 'stone'), tint: hex(0xd8d2c6), bits: 0.5 },
   wood: { ...hard(0.42, [hex(0xd9a566), hex(0xb97f45), ...CRUMBS.slice(0, 2)], 'chip'), tint: hex(0xeed9b4) },
   metal: { ...hard(0, [hex(0xffd27a), hex(0xfff4cf), hex(0xff9a3a)], 'spark'), bits: 1 },

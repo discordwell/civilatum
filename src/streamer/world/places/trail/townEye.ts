@@ -78,6 +78,6 @@ export function townEye(site: Site, porch: readonly [number, number]): void {
     return { at: at(street, c.o).o, aim: at(street, c.aim).o, up: [0, 1, 0], wide: 0.9 }
   }
   const box = { at: [-177.5, street.o[1] + 1.5, 91] as V3, half: [21.5, 5.5, 14] as V3 }
-  site.lens({ id: 'trail.town', ...box, blend: 0.7, eye: (s) => look(s, false) })
+  site.lens({ id: 'trail.town', ...box, blend: 0.7, clear: true, eye: (s) => look(s, false) })
   site.lens({ id: 'trail.out', at: [-158, box.at[1], 86], half: [12, 5.5, 14], blend: 0.4, clear: true, eye: (s) => look(s, true) })
 }

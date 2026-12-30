@@ -20,7 +20,7 @@ function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
     // Out of it, whichever way round its corners go.
     const out = flat[0] * (A[0] - p.at[0]) + flat[1] * (A[1] - p.at[1]) + flat[2] * (A[2] - p.at[2]) < 0 ? -1 : 1
     // So small it lets the light through, like felt: none of its sides is black.
-    const n = unit([flat[0] * out, flat[1] * out + 0.55, flat[2] * out])
+    const n = unit([flat[0] * out * 0.7, flat[1] * out * 0.7 + 0.9, flat[2] * out * 0.7])
     for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
 }

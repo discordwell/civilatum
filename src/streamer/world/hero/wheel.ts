@@ -69,11 +69,11 @@ function throws(p: Pose, s: State, r: Wheel, eye: number): number {
   // The arm on your side swings below his chin; lying away from you it would be the higher one, and there it trails behind him.
   const near = eye < 0 ? 1 : 0, d = near * 2 - 1, [x, y, z] = p.hands[near], away = clamp(-r.lean * d * 5)
   const rests: V3 = [mix(0.26 + x * 0.2, -0.55 + x * 0.12, away), mix(-0.3, 0.12, away) + y * 0.2, mix(z * 0.8, d * 0.8, away)]
-  p.hands[near] = mix3(p.hands[near], rests, ease(Math.max(turns, proud) * 2.4))
+  if (!r.air) p.hands[near] = mix3(p.hands[near], rests, ease(Math.max(turns, proud) * 2.4))
   if (r.twirl != null) runs(p, r.twirl, s.tick)
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
   else p.up -= squash * 0.42
-  return r.air ? 0 : Math.max(proud, ease(turns * 1.7), ease(r.danger * 6))
+  return Math.max(proud, ease(turns * 1.7), r.air ? 0 : ease(r.danger * 6))
 }
 
 /** Turned round to you he looks into your eyes, whichever way he lies: leaning away from you he would show you his chin and the lining of his helmet. So far from below
@@ -415,8 +415,9 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   action(p, s, r, w, eye)
   const round = throws(p, s, r, eye)
   // Leaning away from you, or turned round to you, he has his tail out on the far side: on yours it would lie across his cheek.
-  p.aside = Math.sign(eye) * Math.max(ease(round * 2), r.air ? 0 : ease((r.lean * 4 + bodyOf(s).over * 0.9) * Math.sign(eye)))
-  meets(p, foot, shot, round)
+  p.aside = Math.sign(eye) * (r.air ? 0 : Math.max(ease(round * 2), ease((r.lean * 4 + bodyOf(s).over * 0.9) * Math.sign(eye))))
+  // In the air and when he brakes he is turned to you by what he does there.
+  meets(p, foot, shot, Math.max(round, ease((0.95 - Math.abs(eye - p.yaw - p.turn)) / 0.5)))
   if (has('mouseMissing')) return sign(m, s, foot)
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)

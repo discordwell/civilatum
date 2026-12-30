@@ -65,12 +65,13 @@ void main(){
   float l=max(dot(n,key),0.);
   vec3 to=normalize(eye-p), half_=normalize(to+key);
   // Where the light goes in it comes out again beside, warmer: the side away from the sun is orange and never grey.
-  vec3 paint=mix(vec3(1.,.55,.06),vec3(1.,.8,.2),smoothstep(-.15,.4,l));
+  // (In grass there is less of it, and most of what one sees is what shines through.)
+  vec3 paint=mix(vec3(1.,.55,.06),vec3(1.,.8-.1*torn,.2-.13*torn),smoothstep(-.15,.4,l));
   vec3 c=lin(paint)*(glow*sun*(.36+.9*l)+shade*(.7+.35*n.y));
   float wet=1.-.7*smoothstep(.3,.9,old), shines=max(dot(n,half_),0.);
   wet*=1.-.6*torn;
   c+=glow*sun*wet*(.85*smoothstep(.955,.985,shines)+.12*pow(shines,8.));
-  c+=low*wet*.16*pow(1.-max(dot(n,to),0.),4.);
+  c+=low*wet*(.16-.12*torn)*pow(1.-max(dot(n,to),0.),4.);
   float a=max(body,dark)*on;
   if(a<.004) discard;
   color=vec4(packed(mix(vec3(0.),c,body/max(max(body,dark),.001))),a);
