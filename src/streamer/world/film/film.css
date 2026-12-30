@@ -71,5 +71,7 @@
   .film { font-size: 12px }
   .film .film-do { padding: 0.3em 0.6em }
   .film .film-do kbd { display: none }
+  .film-bar { width: auto }
+  .film .film-do[data-main='true'] { flex: none }
   .film-stage { width: min(100cqw - 9em, 100cqh * var(--w) / var(--h)) }
 }

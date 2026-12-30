@@ -168,7 +168,9 @@ const across = (e: Eye): { z: V3; x: V3; y: V3; tan: number } => {
 function behindIt(w: World, e: Eye, shape: number): number {
   const { x, y, z, tan } = across(e)
   let [n, hits] = [0, 0]
-  for (const v of [-0.15, 0.1, 0.35, 0.6, 0.85]) for (const u of [-0.95, -0.65, -0.35, 0, 0.35, 0.65, 0.95]) {
+  // To the sides of the shelf nothing tall either, down to the horizon.
+  for (const v of [-0.34, -0.15, 0.1, 0.35, 0.6, 0.85]) for (const u of [-0.95, -0.65, -0.35, 0, 0.35, 0.65, 0.95]) {
+    if (v < -0.3 && Math.abs(u) < 0.9) continue
     n++
     if (w.solid.ray(e.at, add(e.at, unit(add(add(z, x, u * tan * shape), y, v * tan)), 420), false, true)) hits++
   }

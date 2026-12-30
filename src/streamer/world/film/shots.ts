@@ -226,7 +226,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
     case 'over':
       for (const [far, turn, up] of [[4.6, 0.4, 3.4], [4.2, 1.2, 3.8], [5.4, 2, 3], [4.4, 2.8, 3.6]] as const) {
         const o = s(mid), f = wayAt(k, a), at = by(o, f, Math.cos(turn) * far, side * Math.sin(turn) * far, up)
-        yield { kind, side, base: 1, at: () => at, aim: (t) => mix3(s(t), h(t), 0.7), wide: () => angle(3.6, Math.hypot(far, up), 0.62) }
+        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(3.6, Math.hypot(far, up), 0.58) }
       }
       break
     case 'round':

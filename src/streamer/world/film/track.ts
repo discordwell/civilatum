@@ -61,7 +61,9 @@ export const at3 = (a: Float64Array, i: number): V3 => {
 }
 
 /** Where he is from his soles up, as hero/ draws him: a flamingo's neck throws him right round his cheese, and a ball of paper takes him with it. */
-function stood({ ride, fall }: State): (h: number) => V3 {
+function stood({ ride, fall, act }: State): (h: number) => V3 {
+  // As flat as paper he lies on whatever has rolled over him (land/stage.ts `press`).
+  if (act?.kind === 'sticker' && ride.kind === 'wheel') return (h) => [0, 1, 2].map((k) => ride.at[k]! + ride.up[k]! * h * 0.1) as unknown as V3
   const f: Frame = fall ? { ...WORLD, o: fall.him.at } : ride.kind === 'car' ? frameOf(ride) : ground(ride.at, ride.yaw, ride.up)
   if (fall || ride.kind === 'car') return (h) => [f.o[0] + f.y[0] * h, f.o[1] + f.y[1] * h, f.o[2] + f.y[2] * h]
   const hub = local(f, [0, ride.radius, 0], 0, ride.lean)
