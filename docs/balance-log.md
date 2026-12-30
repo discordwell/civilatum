@@ -59,6 +59,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **Expect**: who is good at it is a quarter faster on open roads and a tenth in the stunt lot, whose corners are close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
   `builds/likely.ts` were measured before this.
+## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
+
+- **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 61 to 100 s (four runs each of three), where it was 0; somebody who only mashes needs two to three minutes to the turn. How hard the arrow throws him: `HARD` 9.2 the
+  first time, then 7.2, 5.4 and 3.6, for 15, 10, 8 and 7 s (`rodeo.ts`); a push below 4.2 throws nobody off who does nothing, and the fifth time nothing does. A piece of the frame that is cut out is 6 m long and back after 2.8 s; whoever has slid down three times (`ROPES`) has ropes.
+- **Why**: the lead's sheet: the last line of the joke, "possible for a beginner (each part catches him)", under four minutes for him.
+- **Expect**: the goal of 1.0's first round comes one to two minutes later in the same playtest; nothing else moves. The autopilot keeps the old ending: it would give the new one away.
+
 ## 2026-12-30: what he carries can do something
 
 - **What**: new. In the gap of the cheese: spring (thunk jump x 1.5, 62 percent of a landing back), firework (five pushes of up to 4.2 m/s, top speed 26 m/s while it burns), balloon (60 percent of his weight in the air, 2.3 m/s down at most), pen, duck, brick

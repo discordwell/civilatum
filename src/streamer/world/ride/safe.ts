@@ -76,8 +76,8 @@ export function putBack(w: World, s: State): void {
 
 /** The place whose land he is on; its name is said when he comes into it. */
 export function stepPlace(w: World, s: State): void {
-  // Out of the sky he has come to it when he lies on it.
-  if (s.tick % 6 || s.held === 'sky') return
+  // Out of the sky he has come to it when he lies on it; and on the arrow he only flies over it.
+  if (s.tick % 6 || s.held === 'sky' || s.held === 'finale') return
   const [x, y, z] = s.ride.at
   const was = w.map.places.find((p) => p.id === s.place)
   if (was && inside(was, x, z, y, 4)) return

@@ -1,3 +1,4 @@
+import { finaleOf } from '../../isle/finale/state'
 import { add, cross, FLOATS, lerp as mix, mix3, mul, type Sink } from '../../../deadwatch/ending/mesh'
 import { lineOf, onLine, type Line } from '../../ride/rails'
 import { say } from '../../ride'
@@ -135,7 +136,7 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
       // Off the edge of the button.
       // (Up here, that is: at the stunt park one is thrown as high as this too.)
       const off = Math.hypot(x - TOP[0], z - TOP[2])
-      if (!s.held && y > 60 && y < TOP[1] - 0.25 && off > 1.6 && off < 40) {
+      if (!s.held && !finaleOf(s)?.phase && y > 60 && y < TOP[1] - 0.25 && off > 1.6 && off < 40) {
         if (me.phase === 'laid') Object.assign(me, begin())
         const b = Math.max(RIM.from, bearing(x, z) + (bearing(x, z) < 170 ? 360 : 0))
         leap(me, s, 'fall', rimAt(b), 1.9)
