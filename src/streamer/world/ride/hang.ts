@@ -1,0 +1,322 @@
+import type { Fall, Hang, Input, Quat, State, V3, Wheel, World } from '../types'
+import { delight } from './body'
+import type { Near } from './bodies'
+import { LATER } from './fall'
+import { flow } from './flow'
+import { groundAt } from './ground'
+import { say } from './moments'
+import { roomy } from './room'
+import { newWheel } from './state'
+import { DT, WHEEL, clamp, wrap } from './tuning'
+import { about, add, along, between, leaning, toQuat, times } from './turns'
+import { waterAt } from './water'
+
+// The save by the paws. He has gone over an edge, and it is too late: the cheese falls flat and stays lying across the edge, and he hangs from it by
+// his hands, over nothing. He looks down. He looks at you. Whatever key the frightened hand presses first pulls him up, and he has lost nothing. If
+// none comes one hand slips, then finger after finger, and he falls after all.
+//
+// It takes the place of a fall and never of a safe landing: nobody hangs there who would only have rolled on. No dice are thrown for it (State.dice
+// stays as it is), so that a run in which nobody goes over an edge is the same with it and without.
+
+/** In ticks. */
+export const HANG = {
+  /** He flies over it; one sees him hang at least so long, and longer if he had the right key down already; then a hand slips, then so many fingers of the other, one every so often. */
+  over: 15,
+  shows: 27,
+  held: 46,
+  holds: 90,
+  fingers: 4,
+  finger: 11,
+  /** Up again: first onto the cheese, then it comes up under him. */
+  pulls: 42,
+  /** One in so many, but the first is sure; and never again so soon. */
+  one: 3,
+  rests: 30 * 60,
+} as const
+const T = {
+  /** Metres of nothing there have to be under the edge: where he has tipped over, and where he rolled off it, which up to there would have been a landing like any other. */
+  tips: 2.6,
+  rolls: 8.8,
+  /** How far away the edge may be, and how far above him, when he falls past it. */
+  reach: 1.7,
+  above: [0.18, 1.25],
+  /** Slower than this, m/s, or he is gone. */
+  fast: 7.5,
+  /** So far beyond the edge the middle of the cheese lies, how far it dips under him, in radians, and where on its face his paws hold on. */
+  lies: -0.08,
+  dips: 0.24,
+  rim: 0.9,
+  apart: 0.3,
+  /** Rolling on: as fast as he was, but within these. */
+  on: [3.2, 6.5],
+} as const
+
+const DOWN = -1e9
+const deepAt = (w: World, near: readonly Near[], x: number, y: number, z: number): number =>
+  y - Math.max(groundAt(w, near, x, y + 0.7, z)?.y ?? DOWN, waterAt(w, x, z) ?? DOWN)
+
+interface Ledge { edge: V3; out: readonly [number, number]; deep: number }
+/** The nearest edge round a point on the ground, and which way it goes down there; `deep` metres at least, for as far as he needs. Only the still world: nothing that moves. */
+export function ledge(w: World, at: V3, deep: number, ways: (x: number, z: number) => boolean = () => true): Ledge | null {
+  let best: Ledge | null = null
+  let far: number = T.reach
+  for (let i = 0; i < 24; i++) {
+    const [x, z] = [Math.cos((i / 24) * 2 * Math.PI), Math.sin((i / 24) * 2 * Math.PI)]
+    if (!ways(x, z)) continue
+    const down = (d: number): boolean => deepAt(w, [], at[0] + x * d, at[1], at[2] + z * d) > deep
+    let d = 0.15
+    while (d < far && !down(d)) d += 0.15
+    if (d >= far || !down(d + 0.5) || !down(d + 1.1) || !down(d + 1.7)) continue
+    let [a, b] = [d - 0.15, d]
+    for (let k = 0; k < 4; k++) down((a + b) / 2) ? (b = (a + b) / 2) : (a = (a + b) / 2)
+    const y = w.solid.under(at[0] + x * a, at[1] + 0.5, at[2] + z * a)?.y
+    if (y === undefined || Math.abs(y - at[1]) > 0.45) continue
+    far = a
+    best = { edge: [at[0] + x * a, y, at[2] + z * a], out: [x, z], deep: deepAt(w, [], at[0] + x * (d + 1.1), y, at[2] + z * (d + 1.1)) }
+  }
+  return best
+}
+
+/** A number from 0 to 1 that belongs to this tick of this run, and is nobody's dice. */
+function chance(s: State): number {
+  const x = Math.sin((s.seed % 977) * 12.9898 + s.tick * 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
+/** Whether he may hang now, at all. */
+const may = (s: State, r: Wheel): boolean => !s.held && !s.rail && !s.hang && !s.inside && !s.frozen && !s.odd?.g && !s.odd?.sure && !r.wet && !r.ring && r.radius > 0.8 && r.radius < 1.3
+  && Math.abs(r.v) < T.fast && Math.abs(r.side) < 4 && s.tick - (s.hung ?? -HANG.rests) >= HANG.rests
+
+/** He lies down on his side: with nothing under it, he hangs from it instead. True when he does. */
+export function catches(w: World, s: State, r: Wheel): boolean {
+  if (r.air || !may(s, r)) return false
+  const [side, n] = [Math.sign(r.lean) || 1, along(r.yaw)]
+  // To the side on which he goes over, or ahead of him; never back to where he came from.
+  const found = ledge(w, r.at, T.tips, (x, z) => (-x * n[2] + z * n[0]) * side + Math.max(0, x * n[0] + z * n[2]) * Math.sign(r.v || 1) > 0.25)
+  return !!found && begins(w, s, r, found)
+}
+
+/** He has rolled off it, or jumped too short, and falls past the edge: he reaches for it. */
+export function reaches(w: World, s: State, r: Wheel): boolean {
+  if (r.vy > -1.5 || r.vy < -7.5 || r.soft || r.carried || !may(s, r) || s.tick - (r.passed ?? -99) < 40) return false
+  // Once a flight, and only when it would have ended badly.
+  if (deepAt(w, [], r.at[0], r.at[1], r.at[2]) < T.rolls) return false
+  for (const up of T.above) for (const back of [0.9, 1.7]) {
+    const v = Math.hypot(r.v, r.side) || 1
+    const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+    // From where he came; or, jumped too short, where he wanted to go.
+    for (const way of r.leapt ? [1, -1] : [-1]) {
+      const [x, z] = [r.at[0] + ((c * r.v + n * r.side) / v) * back * way, r.at[2] + ((-n * r.v + c * r.side) / v) * back * way]
+      const y = w.solid.under(x, r.at[1] + up + 0.25, z)?.y
+      if (y === undefined || y < r.at[1] + T.above[0] || y > r.at[1] + T.above[1]) continue
+      const found = ledge(w, [x, y, z], T.rolls)
+      if (!found || Math.hypot(found.edge[0] - r.at[0], found.edge[2] - r.at[2]) > T.reach) continue
+      r.passed = s.tick
+      return begins(w, s, r, found)
+    }
+  }
+  return false
+}
+
+/** Where the cheese can stand again with him on it, metres inside of the edge; null if nowhere. */
+function inside(w: World, { edge, out }: Ledge, radius: number): number | null {
+  for (const d of [1.15, 0.85, 0.6, 0.45]) if (roomy(w, [], edge[0] - out[0] * d, edge[1], edge[2] - out[1] * d, radius)) return d
+  return null
+}
+
+/** Along the edge, a little before it and at the height of his belly: the edge to one side, all that lies under him behind him. From where he came if it can be. */
+function from(w: World, { edge, out }: Ledge, yaw: number): V3 | null {
+  const way = Math.sign(-Math.cos(yaw) * out[1] - Math.sin(yaw) * out[0]) || 1
+  const him: V3 = [edge[0] + out[0] * 1.2, edge[1] - 0.2, edge[2] + out[1] * 1.2]
+  for (const [on, off, up] of [[3.3, 1.9, -0.35], [2.8, 2.7, -0.4], [3.4, 1.7, 0.9], [1.6, 3.6, -0.3]] as const) for (const side of [way, -way]) {
+    const at: V3 = [edge[0] - out[1] * on * side + out[0] * off, edge[1] + up, edge[2] + out[0] * on * side + out[1] * off]
+    if (!w.solid.ray(him, at) && !w.solid.ray(at, him) && !w.solid.touch(at, 0.5).length) return at
+  }
+  return null
+}
+
+/** Where along that edge there is room for all of it: for him under it, for the cheese on it, and for the eye. Null if nowhere within a step. */
+function settles(w: World, l: Ledge, radius: number, yaw: number, deep: number): { l: Ledge; room: number; seen: V3 } | null {
+  for (const by of [0, 0.7, -0.7, 1.3, -1.3]) {
+    const edge: V3 = [l.edge[0] - l.out[1] * by, l.edge[1], l.edge[2] + l.out[0] * by]
+    const at = (d: number, y: number): V3 => [edge[0] + l.out[0] * d, edge[1] + y, edge[2] + l.out[1] * d]
+    const [here, beyond] = [at(-0.25, 0), at(0.5, 0)]
+    if (by && (Math.abs(deepAt(w, [], here[0], here[1], here[2])) > 0.2 || deepAt(w, [], beyond[0], beyond[1], beyond[2]) < deep)) continue
+    if (w.solid.touch(at(1.3, -0.2), 0.6).length || w.solid.touch(at(1.3, -1.7), 0.5).length) continue
+    const it = { ...l, edge }
+    const [room, seen] = [inside(w, it, radius), from(w, it, yaw)]
+    if (room !== null && seen) return { l: it, room, seen }
+  }
+  return null
+}
+
+function begins(w: World, s: State, r: Wheel, found: Ledge): boolean {
+  if (s.hung !== undefined && chance(s) * HANG.one >= 1) return false
+  const it = found.deep < 1e6 ? settles(w, found, r.radius, r.yaw, T.tips) : null
+  if (!it) return false
+  const { l, room, seen } = it
+  const f = leaning(r.yaw, r.lean)
+  const q = times(toQuat(f), about([0, 0, 1], -r.turn))
+  const at: V3 = add(r.at, f.y, r.radius)
+  s.hang = { tick: s.tick, phase: 'over', since: s.tick, edge: l.edge, out: l.out, deep: l.deep, in: room, yaw: headingOn(r.yaw, l.out), v: Math.abs(r.v), seen,
+    from: { him: add(at, f.y, r.radius + 0.5), thing: at, q } }
+  s.hung = s.tick
+  s.held = 'hang'
+  Object.assign(r, { at: l.edge, v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, wait: null, late: null, trouble: 0, danger: 0, brink: 0, air: 0, up: [0, 1, 0], leapt: undefined,
+    twirl: undefined, twirls: undefined, deep: undefined, stood: undefined, blink: null, skid: 0 })
+  say(s, 'over', 2, at, 1)
+  return true
+}
+
+/** Along the edge, the way he was going; `edgeways` is the heading that has the drop to its right. */
+const edgeways = (out: Hang['out']): number => Math.atan2(out[0], out[1])
+const headingOn = (yaw: number, out: Hang['out']): number => wrap(edgeways(out) + (Math.cos(yaw - edgeways(out)) < 0 ? Math.PI : 0))
+
+/** What it looks like at a tick: the cheese, the point of its rim that his paws hold, which of the two still do, how far down he has slipped, and how far on he is up again, 0 to 1. */
+export interface Held { thing: { at: V3; q: Quat }; rim: V3; grips: [V3, V3]; swing: number; paws: [far: number, near: number]; low: number; up: number; on: V3 }
+const smooth = (x: number): number => { const u = clamp(x); return u * u * (3 - 2 * u) }
+
+/** The cheese as it lies across the edge, dipping so far: `lean` is a quarter turn and more. */
+function lying(h: Pick<Hang, 'edge' | 'out'>, dips: number, radius: number, turn: number, on: number = T.lies): { at: V3; q: Quat; n: V3; to: V3 } {
+  const [c, n, [x, z]] = [Math.cos(dips), Math.sin(dips), h.out]
+  const [up, to]: [V3, V3] = [[x * n, c, z * n], [x * c, -n, z * c]]
+  const at = add(add(h.edge, up, WHEEL.half * radius), to, on)
+  return { at, q: times(toQuat(leaning(edgeways(h.out), Math.PI / 2 + dips)), about([0, 0, 1], -turn)), n: up, to }
+}
+/** The gap in the cheese lies towards the edge, a little to the side from which one looks. */
+const turned = (h: Hang): number => {
+  const e = along(edgeways(h.out))
+  return 0.75 * (Math.sign((h.seen[0] - h.edge[0]) * e[0] + (h.seen[2] - h.edge[2]) * e[2]) || 1)
+}
+
+export function held(h: Hang, tick: number, radius = 1): Held {
+  const t = (tick - h.since) * DT
+  const hangs = h.phase === 'hangs' ? t : 0
+  const slips = clamp((tick - h.since - HANG.holds) / HANG.finger, 0, HANG.fingers)
+  const lost = h.phase === 'hangs' ? Math.floor(slips) : 0
+  // It comes down hard, rocks, and then a little with every kick of his legs; and with every finger that goes.
+  const jolt = h.phase === 'hangs' && tick - h.since >= HANG.holds ? 0.09 * Math.exp(-((tick - h.since - HANG.holds) % HANG.finger) / 5) : 0
+  const dips = T.dips + 0.2 * Math.exp(-3.2 * hangs) * Math.cos(11 * hangs) * (h.phase === 'hangs' ? 1 : 0) + 0.03 * Math.sin(tick * 0.31) + jolt + 0.02 * lost
+  const turn = turned(h)
+  const it = lying(h, dips, radius, turn)
+  const face = add(it.at, it.n, WHEEL.half * radius)
+  const rim = add(face, it.to, T.rim * radius)
+  const by = along(edgeways(h.out))
+  const grip = (a: number): V3 => add(add(face, it.to, Math.cos(a) * T.rim * radius), by, Math.sin(a) * T.rim * radius)
+  const [grips, on]: [[V3, V3], V3] = [[grip(-T.apart), grip(T.apart)], add(face, it.to, 0.35 * radius)]
+  const swing = 0.75 * Math.exp(-2.4 * hangs) * Math.cos(7.5 * hangs) + 0.05 * Math.sin(tick * 0.23)
+  if (h.phase === 'over') {
+    const u = clamp((tick - h.since) / HANG.over)
+    const [a, k] = [h.from.thing, u * u * (3 - 2 * u)]
+    return { thing: { at: [a[0] + (it.at[0] - a[0]) * k, a[1] + (it.at[1] - a[1]) * k * k, a[2] + (it.at[2] - a[2]) * k], q: between(h.from.q, it.q, k) }, rim, grips, on, swing: 0.75, paws: [1, 1], low: 0, up: 0 }
+  }
+  if (h.phase === 'hangs') return { thing: it, rim, grips, on, swing, paws: [slips > 0 ? 1 - smooth(slips * 2) : 1, 1], low: 0.075 * lost, up: 0 }
+  // First he is on top of it, then it comes up under him, to where it stands.
+  const u = clamp((tick - h.since) / HANG.pulls)
+  const k = smooth((u - 0.42) / 0.58)
+  const lean = (Math.PI / 2 + dips * (1 - smooth(u * 3))) * (1 - k)
+  const stands: V3 = [h.edge[0] - h.out[0] * h.in, h.edge[1], h.edge[2] - h.out[1] * h.in]
+  const f = leaning(edgeways(h.out), lean)
+  // Its lowest edge goes from the edge to where it stands.
+  const foot: V3 = [0, 1, 2].map((i) => stands[i]! + f.y[i]! * radius + (lean > 0.01 ? -f.z[i]! * WHEEL.half * radius * Math.sin(lean) : 0)) as unknown as V3
+  const at: V3 = [0, 1, 2].map((i) => it.at[i]! + (foot[i]! - it.at[i]!) * k) as unknown as V3
+  return { thing: { at, q: times(toQuat(f), about([0, 0, 1], -turn)) }, rim, grips, on, swing: swing * (1 - u), paws: [1, 1], low: 0, up: u }
+}
+/** The middle of him while he hangs. */
+export const middleOf = (h: Hang, tick: number): V3 => {
+  const { rim, low, up } = held(h, tick)
+  const hangs: V3 = [rim[0] + h.out[0] * 0.28, rim[1] - 1 - low, rim[2] + h.out[1] * 0.28]
+  const top: V3 = [h.edge[0] - h.out[0] * h.in, h.edge[1] + 2.6, h.edge[2] - h.out[1] * h.in]
+  const u = h.phase === 'over' ? smooth((tick - h.since) / HANG.over) : 1
+  return [0, 1, 2].map((i) => { const x = h.from.him[i]! + (hangs[i]! - h.from.him[i]!) * u; return x + (top[i]! - x) * smooth(up) }) as unknown as V3
+}
+
+const firm = (x: number): number => (Math.abs(x) > 0.35 ? Math.sign(x) : 0)
+/** A key that was not down a tick ago. */
+const pressed = (was: Required<Input>, now: Required<Input>): boolean => (now.jump && !was.jump) || (now.squeak && !was.squeak)
+  || (firm(now.lean) !== 0 && firm(now.lean) !== firm(was.lean)) || (firm(now.drive) !== 0 && firm(now.drive) !== firm(was.drive))
+
+export function stepHang(w: World, s: State, was: Required<Input>): void {
+  const h = s.hang!
+  const r = s.ride as Wheel
+  const t = s.tick - h.since
+  const go = (phase: Hang['phase']): void => void Object.assign(h, { phase, since: s.tick })
+  r.at = h.edge
+  if (h.phase === 'pulls') {
+    if (t >= HANG.pulls) up(s, r, h)
+    return
+  }
+  // The key that leads away from the edge counts if it was down all the time, but only when one has seen him hang there.
+  const [n, side] = [along(r.yaw), firm(s.input.lean)]
+  const inward = side !== 0 && (-h.out[0] * n[2] + h.out[1] * n[0]) * side < -0.3
+  const hang = h.phase === 'over' ? h.since + HANG.over : h.since
+  if (pressed(was, s.input)) h.key = Math.min(h.key ?? Infinity, Math.max(s.tick, hang + HANG.shows))
+  else if (inward) h.key ??= Math.max(s.tick, hang + HANG.held)
+  if (h.phase === 'over') {
+    if (t < HANG.over) return
+    go('hangs')
+    return say(s, 'hang', 4, held(h, s.tick).rim, 1)
+  }
+  // What it lay on may have been deleted under it.
+  const gone = deepAt(w, [], h.edge[0] - h.out[0] * 0.3, h.edge[1], h.edge[2] - h.out[1] * 0.3) > 1.5
+  if (h.key !== undefined && s.tick >= h.key && !gone) {
+    go('pulls')
+    return say(s, 'haul', 2, held(h, s.tick).rim, 1)
+  }
+  const slips = t - HANG.holds
+  if (slips >= 0 && slips % HANG.finger === 0) say(s, 'slip', 2, held(h, s.tick).rim, slips / HANG.finger / HANG.fingers)
+  if (slips >= HANG.finger * HANG.fingers || gone) falls(s, r, h)
+}
+
+/** On top, helmet straight, and on we go: nothing is lost. */
+function up(s: State, r: Wheel, h: Hang): void {
+  const at: V3 = [h.edge[0] - h.out[0] * h.in, h.edge[1], h.edge[2] - h.out[1] * h.in]
+  const flips = Math.cos(h.yaw - edgeways(h.out)) < 0
+  s.hang = s.held = null
+  // Away from the edge a little, where there is room.
+  Object.assign(r, newWheel({ at, yaw: h.yaw }), { radius: r.radius, whole: r.whole, turn: turned(h) * (flips ? -1 : 1), help: 80, nudge: h.in > 0.8 ? (flips ? 0.9 : -0.9) : 0,
+    v: s.input.drive > 0 ? clamp(h.v, T.on[0], T.on[1]) * s.input.drive : 0, flow: r.flow, body: r.body })
+  s.saves = (s.saves ?? 0) + 1
+  flow(s, r)
+  delight(r, 1)
+  say(s, 'save', 3, at, 1, 'hang')
+}
+
+/** And he falls after all, with the look still on his face; the cheese rocks back, thinks about it, and comes after him. */
+function falls(s: State, r: Wheel, h: Hang): void {
+  const [him, { thing }] = [middleOf(h, s.tick), held(h, s.tick)]
+  const yaw = edgeways(h.out)
+  s.hang = s.held = null
+  s.fall = {
+    kind: 'drop', tick: s.tick, him: { at: him, q: toQuat(leaning(facing(h), 0)), v: [h.out[0] * 0.5, -0.4, h.out[1] * 0.5], w: [0, 0, 0] },
+    thing: { at: thing.at, q: thing.q, v: [0, 0, 0], w: [0, 0, 0] }, still: LATER, up: LATER, heave: LATER, on: LATER,
+    alone: { yaw, lean: Math.PI / 2 + T.dips, turn: turned(h), v: 0, coin: LATER }, from: { at: h.edge, yaw: h.yaw }, wet: false,
+    slipped: { goes: s.tick + 22, by: 2, out: h.out },
+  }
+  Object.assign(r, { fell: s.tick, flow: undefined })
+  say(s, 'fall', 3, him, 0.6, 'slip')
+}
+
+/** What the cheese does when he is gone: it rocks back, lies there, and then it dips again and slides off after him. True as long as it is on the edge. */
+export function stays(s: State, f: Fall, radius: number): boolean {
+  const { goes, by } = f.slipped!
+  const t = s.tick - goes
+  if (t >= SLIDES) return false
+  const [x, z] = f.slipped!.out
+  const [age, u] = [s.tick - f.tick, clamp(t / SLIDES)]
+  const dips = 0.3 * Math.exp(-age / 5) * Math.cos(age * 0.55) + 1.15 * u * u
+  const it = lying({ edge: f.from.at, out: [x, z] }, dips, radius, f.alone.turn, T.lies + 1.05 * u * u)
+  f.alone.lean = Math.PI / 2 + dips
+  f.thing = { at: it.at, q: it.q, v: [x * by, -5 * u, z * by], w: [0, 0, 0] }
+  return true
+}
+const SLIDES = 15
+
+/** Which way his belly is turned: to the cheese, and half to whoever looks. */
+export function facing(h: Hang): number {
+  const [x, z] = [h.seen[0] - h.edge[0] - h.out[0] * 1.2, h.seen[2] - h.edge[2] - h.out[1] * 1.2]
+  const l = Math.hypot(x, z) || 1
+  return Math.atan2(-(z / l) * 1.1 + h.out[1] * 0.55, (x / l) * 1.1 - h.out[0] * 0.55)
+}
+/** Whether he could hang there. For the check. */
+export const tried = (w: World, l: Ledge): boolean => l.deep < 1e6 && !!settles(w, l, 1, edgeways(l.out), T.tips)

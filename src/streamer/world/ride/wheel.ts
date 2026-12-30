@@ -6,6 +6,7 @@ import { roll } from './dice'
 import { beginFall } from './fall'
 import { ebb, flow, flowing, gentle } from './flow'
 import { groundAt } from './ground'
+import { catches } from './hang'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
 import { pull } from './pull'
@@ -48,7 +49,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   if (floats) onGround(w, s, r, key, AFLOAT, near)
   else if (here) onGround(w, s, r, key, here, near)
   else inAir(w, s, r, key)
-  if (s.fall) return
+  if (s.fall || s.hang) return
   if (!s.odd?.noJump) jump(w, s, r, key, floats ? AFLOAT : here)
   const before = r.at
   travel(w, s, r, key, floats ? AFLOAT : here)
@@ -59,7 +60,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, near, key, blocked || r.stuck > 50 || steep)
   if (r.air) fly(w, s, r, near, before[1])
   else follow(w, s, r, near, floats ? null : here)
-  if (s.fall) return
+  if (s.fall || s.hang) return
   keepOver(w, r, before, s.cuts)
   mount(w, s, r)
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
@@ -82,7 +83,7 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
   const floor = r.wet > 0.6 ? FLOOR.wet : FLOOR[on.floor]
   drive(s, r, key, on, floor.drag)
   if (balance(w, s, r, key, on, floor.shake)) {
-    beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
+    if (!catches(w, s, r)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
     return
   }
   // It turns the way it leans, the tighter the slower it goes; a key turns the nose a little at once.

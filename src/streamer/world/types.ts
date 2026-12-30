@@ -560,6 +560,8 @@ export interface Wheel {
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
   twirl?: number | null
   twirls?: number
+  /** The tick at which he fell past an edge and did not reach for it. ride/hang.ts */
+  passed?: number
   /** The tick at which he fell last: soon after that a fall is over sooner. */
   fell?: number
   /** His own jump: quicker down than up, and light at the top. Whatever else throws him flies as it always did. ride/leap.ts */
@@ -646,6 +648,29 @@ export interface Car {
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
 
+/** The last moment before a fall: the cheese lies across an edge, and he hangs from it by his paws. Any key pulls him up; without one he slips. All of what one
+ * sees is worked out from these few numbers and the tick. `ride/hang.ts` writes it, `hero/hang.ts` draws it, `ride/show.ts` looks at it. */
+export interface Hang {
+  tick: number
+  /** `over`: the cheese tips and he flies after it. `hangs`: until a key comes, or his fingers go. `pulls`: up again. */
+  phase: 'over' | 'hangs' | 'pulls'
+  since: number
+  /** The edge under the cheese, the level way out over it, and how far down it goes. */
+  edge: V3
+  out: readonly [x: number, z: number]
+  deep: number
+  /** Where the cheese stands when he is up: how far inside the edge; how he faces there, and how fast he goes on. */
+  in: number
+  yaw: number
+  v: number
+  /** From where one sees him best: there the eye goes, and that way he turns his belly. */
+  seen: V3
+  /** The tick from which on a key that has come counts: too soon, and nobody has seen him hang. */
+  key?: number
+  /** How the two of them were when it began. */
+  from: { him: V3; thing: V3; q: Quat }
+}
+
 /** He and what he rides have parted. `ride` writes it, `hero` draws it. */
 export interface Fall {
   kind: 'tip' | 'bonk' | 'drop' | 'splash' | 'squash' | 'thrown'
@@ -683,6 +708,8 @@ export interface Fall {
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** His hats hop back on in another order: for each as it is now, which one it was from the bottom, for there it lies. hats/works/ */
   lay?: number[]
+  /** He had hung there and slipped: the look is still on his face, and at this tick the cheese comes after him, so many m/s out over the edge. ride/hang.ts */
+  slipped?: { goes: number; by: number; out: readonly [x: number, z: number] }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }
@@ -803,6 +830,9 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
+  /** He hangs by his paws (`held` is 'hang' as long as that lasts), and the tick at which he last began to. ride/hang.ts */
+  hang?: Hang | null
+  hung?: number
   /** `since` is the tick he got on, `off` how far beside the line he still is, `aside` how far to the right he has steered. */
   rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3; aside?: number } | null
   /** How often he has saved himself so far: until he can do it he is helped a little. ride/flow.ts */

@@ -81,7 +81,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const direction = sub(h, arms(d))
     const point = act === 'point' && len(direction) > 1.1
     const grab = act === 'climb' || act === 'reins' || act === 'cheer' || act === 'pull' || act === 'hang' ||
-      s.ride.kind === 'wheel' && s.ride.danger > 0.32
+      s.ride.kind === 'wheel' && (s.ride.danger > 0.32 || !!s.hang)
     const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : 0.23 - 0.62 * p.wide
     if (sign && d < 0) {
       const f = handle(body, p)

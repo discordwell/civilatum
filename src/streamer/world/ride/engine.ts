@@ -7,6 +7,7 @@ import { blinked, stepBody } from './body'
 import { stepCar } from './car'
 import { stepCast } from './cast'
 import { stepFall } from './fall'
+import { stepHang } from './hang'
 import { stepHats } from './hats'
 import { stepLoose } from './loose'
 import { say } from './moments'
@@ -17,7 +18,7 @@ import { edgeOf, stepWheel } from './wheel'
 // The rules of the open world: a pure step at 60 ticks a second. The state is plain JSON; the same world, seed and keys give
 // the same run. Who is called when is all that is decided here, and everybody writes only what is his:
 //
-//   the ride    a fall, a rail, or his own wheel or car: `s.ride`, `s.fall`, `s.rail`
+//   the ride    a fall, a rail, his paws on an edge, or his own wheel or car: `s.ride`, `s.fall`, `s.rail`, `s.hang`
 //   loose       what was knocked about: `s.loose`; it may knock back
 //   the cast    everybody awake: his own part of `s.cast`, and whatever he does to the others
 //   his hats    `s.hats`, `s.sway`, `s.found`
@@ -36,12 +37,14 @@ export function step(w: World, s: State, input: Input = {}): void {
   s.tick++
   // A puddle dries wherever he is by then: whoever spilled it may be asleep.
   if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)
-  const squeaked = !!input.squeak && !s.input.squeak
+  const was = s.input
+  const squeaked = !!input.squeak && !was.squeak
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
   if (squeaked) say(s, 'squeak', 1, s.ride.at)
   const near = bodiesNear(w, s)
   // Somebody else has him in his hands: a machine, the sky, a crane.
-  if (!s.held) ridden(w, s, now, near)
+  if (s.hang) stepHang(w, s, was)
+  else if (!s.held) ridden(w, s, now, near)
   // A moment in which everybody holds his breath.
   if (s.frozen) s.frozen--
   else {
@@ -58,7 +61,7 @@ export function step(w: World, s: State, input: Input = {}): void {
 function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
   const was = s.ride.v
   moved(w, s, now, near)
-  if (s.ride.kind !== 'wheel' || s.fall) return
+  if (s.ride.kind !== 'wheel' || s.fall || s.hang) return
   stepBody(s.ride, now, edgeOf(s, s.ride), was)
   blinked(s.ride)
 }

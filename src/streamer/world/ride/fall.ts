@@ -3,6 +3,7 @@ import { bodiesNear, type Near } from './bodies'
 import { stepThrown } from './car'
 import { roll } from './dice'
 import { groundAt, touching } from './ground'
+import { stays } from './hang'
 import { heaves } from './heave'
 import { say } from './moments'
 import { aside, before, headroom, open, round, walks } from './room'
@@ -129,15 +130,15 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   const t = (s.tick - f.tick) * DT
   if (f.shot) return flying(s, r, f)
   if (f.caught && s.tick < f.up) return caught(s, r, f)
-  // Off a cliff he hangs there first, and looks at you.
-  const hangs = f.kind === 'drop' && t < 0.3
+  // Off a cliff he hangs there first, and looks at you. By his paws he has done that already.
+  const hangs = f.kind === 'drop' && t < 0.3 && !f.slipped
   if (s.tick < f.up) {
     if (!hangs) tumble(w, s, near, f)
   } else run(w, s, near, f)
   if (t > 0.35 && s.tick < f.up && !f.wet) beside(w, near, f)
   if (f.wet && s.tick >= f.up) under(f)
   else if (s.tick >= f.heave) heaves(w, s, near, r, f, beat(f))
-  else rollAlone(w, s, near, r, f)
+  else if (!f.slipped || !stays(s, f, r.radius)) rollAlone(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
   if (t > T.end && f.on === LATER) f.still = f.up = f.heave = s.tick, (f.on = s.tick + Math.round((beat(f).heave + beat(f).hop) / DT))
@@ -276,7 +277,8 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     const vy = it.v[1] - T.g * DT
     const ahead = along(a.yaw)
     const low = hubHeight(a.lean) * r.radius
-    let at = before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT])
+    const [ox, oz] = f.slipped ? [f.slipped.out[0] * f.slipped.by * DT, f.slipped.out[1] * f.slipped.by * DT] : [0, 0]
+    let at = before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT + ox, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT + oz])
     const water = waterAt(w, at[0], at[2])
     const ground = groundAt(w, near, at[0], it.at[1] - low * 0.5 + 0.1, at[2])
     const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
