@@ -51,14 +51,14 @@ export function carton(s: Sink, f = WORLD) {
 
 function packBox(s: Sink) {
   const f = WORLD, tape = hex(0x9e6942)
-  block(s, at(f, [0, 0.91, 0]), [1.21, 0.91, 0.922], kraft, 0.045, STUFF.card)
-  // Two flaps. One end has sprung up under the tape.
+  block(s, at(f, [0, 0.885, 0]), [1.21, 0.885, 0.922], kraft, 0.045, STUFF.card)
+  // Two flaps. One has sprung up a little under the tape. They end where the solid one does: one rolls on that, and whoever goes through leaves his shape on it (heap.test.ts).
   for (const k of sides) {
     const left = k < 0
-    const lid = at(f, [0.61 * k, 1.827, 0], 0, 0, left ? -0.09 : 0)
+    const lid = at(f, [0.61 * k, left ? 1.789 : 1.8, 0], 0, 0, left ? -0.03 : 0)
     box(s, lid, [0.604, 0.028, 0.931], left ? mul(kraft, 1.06) : kraft, STUFF.card)
     const z = k * 0.931, n = mul(f.z, k)
-    s.quad([-0.16, 1.16, z], [0.16, 1.16, z], [0.16, 1.82, z], [-0.16, 1.82, z], n, tape, STUFF.tape)
+    s.quad([-0.16, 1.16, z], [0.16, 1.16, z], [0.16, 1.8, z], [-0.16, 1.8, z], n, tape, STUFF.tape)
     const p = (x: number, y: number, lift = 0) => [x * k, y, z + k * lift] as V3
     s.quad(p(-0.98, 0.55), p(-0.19, 0.58), p(-0.19, 1.05), p(-0.98, 1.02), n, white, STUFF.paper)
     for (let j = 0; j < 10; j++) {
@@ -71,7 +71,7 @@ function packBox(s: Sink) {
       tri(s, p(x - 0.14, 0.68), p(x + 0.14, 0.68), p(x, 0.926), n, ink, STUFF.paper)
     }
   }
-  s.quad([-0.16, 1.91, -0.94], [-0.16, 1.91, 0.94], [0.16, 1.87, 0.94], [0.16, 1.87, -0.94], f.y, tape, STUFF.tape)
+  s.quad([-0.16, 1.843, -0.94], [-0.16, 1.843, 0.94], [0.16, 1.841, 0.94], [0.16, 1.841, -0.94], f.y, tape, STUFF.tape)
 }
 
 const stocks = [0xd1cfc5, 0xb3cbe0, 0xd0ae89, 0xc7c6c0, 0x55b476].map(hex)
