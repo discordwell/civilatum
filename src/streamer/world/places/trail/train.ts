@@ -193,6 +193,7 @@ const actor: Actor<TrainMe> = {
     // On the line it keeps him, and does not throw him on over its end.
     const line = onLine(s)
     push(s, f.x, (line ? -0.55 : drives(s) ? -0.12 : -0.5) * speedOf(s, f.x))
+    if (line) push(s, f.z, -0.95 * speedOf(s, f.z))
     if (hard < 2.5) return push(s, f.z, -0.7 * speedOf(s, f.z))
     if (s.ride.kind === 'wheel') s.ride.carried = [f.x[0] * me.v, f.x[2] * me.v]
     me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
@@ -227,7 +228,7 @@ function settles(s: State, me: TrainMe): void {
   if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
 }
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */
-const HELPS = { from: 1.5, most: 7, on: 1.2, far: 7.6 }
+const HELPS = { from: 1.1, most: 7.6, on: 1.2, far: 8.6 }
 function reaches(s: State, me: TrainMe): void {
   const r = s.ride, f = me.f[nextRoof(s) + 1]
   if (!f) return
@@ -237,7 +238,7 @@ function reaches(s: State, me: TrainMe): void {
   const left = (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, dy)))) / G
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))
-  push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.35, 0.35))
+  push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.6, 0.6))
 }
 /** The canvas hangs down under him: hands off he lies in the middle of it, and whoever wants to gets out. */
 function hammock(s: State, f: Frame): void {

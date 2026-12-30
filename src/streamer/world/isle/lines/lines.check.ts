@@ -1,5 +1,5 @@
 // tsx src/streamer/world/isle/lines/lines.check.ts [exit|trail] [seeds] [hand] : people ride a line until the last chord. How many tries, how long, where they come off it.
-// LOUD=1 says what happens in each run; COST=1 what a tick of it costs; MAX= seconds they have; TAPE=file the last run, for the page: its state at the beginning and the keys.
+// LOUD=1 says what happens in each run; COST=1 what a tick of it costs; MAX= seconds they have; FIRST= the first seed; TAPE=file the last run, for the page: its state at the beginning and the keys.
 import { writeFileSync } from 'node:fs'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -12,7 +12,7 @@ import { stepLine } from './rules'
 
 const w = buildNow(MAPS.island!)
 const only = process.argv[2] ?? 'exit', seeds = Number(process.argv[3] ?? 20)
-const most = Number(process.env.MAX ?? 600)
+const most = Number(process.env.MAX ?? 600), first = Number(process.env.FIRST ?? 1)
 /** Ticks after a fall in which he finds the way back up; then he stands before it. */
 const FINDS = 15 * 60
 const def = linesOf(w).find((l) => l.id === only)!
@@ -27,7 +27,7 @@ for (const who of whos) {
   const falls = def.pieces.map(() => 0)
   const [times, clean, downs, whole, sizes]: number[][] = [[], [], [], [], []]
   let there = 0
-  for (let seed = 1; seed <= seeds; seed++) {
+  for (let seed = first; seed < first + seeds; seed++) {
     let s: State = create(w, { seed, ride: 'wheel', at: plan.start })
     s.ride.v = 3
     // The clock of the place is not the same for everybody.
