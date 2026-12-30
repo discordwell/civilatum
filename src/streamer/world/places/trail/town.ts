@@ -1,14 +1,14 @@
-import { along, box, hex, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { gold, honey, ink, lathe, line, oak, puff, sides, white } from '../../../roll/props/kit'
+import { box, hex, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { honey, ink, lathe, line, oak, puff, sides, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
-import { at, flip, tinted } from './bake'
+import { at, tinted } from './bake'
 import { words } from './words'
 
 // The wooden town of Trail West: a gate, two sheds with a porch between them. Each stands in the origin of its frame and faces +x,
 // which is the street. The game sets down the same. The four houses are in fronts.ts.
 
 export const red = hex(0xb5432f), wheat = hex(0xf5c257), river = hex(0x1fb8c4), canvas = hex(0xfff1cd)
-const raw = hex(0xc98a4b), dark = hex(0x4a2736), shutter = hex(0x2a8f95)
+const raw = hex(0xc98a4b)
 const WOOD = STUFF.wood
 
 /** Its face, for whoever stands before it: x to the right, z towards him. */

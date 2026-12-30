@@ -1,4 +1,4 @@
-import { atIn, dice, hex, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, dice, hex, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, line, puff, sides } from '../../../roll/props/kit'
 import { wagonWheel } from '../../../roll/props/trail'
 import { STUFF, type Site } from '../../types'

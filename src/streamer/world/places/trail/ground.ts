@@ -17,7 +17,7 @@ export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
  * The main street, from the folder to the gate: a long bend to the right, so that from the folder one sees the fronts on its left side from the front, the sheds at its end, and
  * past them on the right the river with the tower. All that stands in the street asks here: `u` metres down it, `v` metres to its left, which is south.
  */
-export const STREET = { x: -161, z: 82, yaw: -2.6354, turns: 0.0070483, long: 52 } as const
+export const STREET = { x: -161, z: 82, yaw: -2.6354, turns: 0.0070483 } as const
 const BEND = 1 / STREET.turns
 const MIDDLE = { x: STREET.x + Math.sin(STREET.yaw) * BEND, z: STREET.z + Math.cos(STREET.yaw) * BEND }
 export interface Along { x: number; z: number; /** The way it goes there. */ yaw: number }
