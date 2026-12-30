@@ -86,7 +86,8 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
     const age = me?.top ? s.tick - me.top : BACK
     const was = age < BACK ? last.get(s) : undefined
     const u = me?.glide ? turnedIn(me) : was ? 1 - smooth(age / BACK) : 0
-    if (!u) return null
+    // Without sweeps the picture stays where it is until he is in there.
+    if (!u || look.calm) return null
     const there = was ?? seen(foot, s, look, wide, high)
     const big = { ...s, tall: mix(1, TALL, u) }
     return { eye: between(own(), s.ride.at, there.eye, was ? TOP : [0, CLIMB, 18.5], u), look: some(there.look, u), s, him: (m, shot) => hero(m, w, big, shot, look.style) }
