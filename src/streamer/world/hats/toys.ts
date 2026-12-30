@@ -43,7 +43,7 @@ export const wind = hat('windsock', 1.249, 0.73, 0.4, {
     { stuff: 'tin', paint: 'gold', worn: 0.2, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 20, rows: [[1.1, 0.045], [1.115, 0.08], [1.16, 0.1], [1.21, 0.088], [1.243, 0.05], [1.249, 0]] } },
     ...each([0.9, 2.3, 4, 5.3], (a) => ({ stuff: 'yarn', paint: 'cord', line: { path: straight([-0.02, 0.985 + 0.02 * Math.sin(a), 0.03 * Math.cos(a)], [-0.244, 0.96 + 0.21 * Math.sin(a), 0.23 * Math.cos(a)]), r: 0.011, steps: 2, sides: 5 } } as const)),
     { stuff: 'wire', paint: 'pole', bone: 'ring', line: { path: (t) => [-0.244, 0.96 + 0.226 * Math.sin(t * tau), 0.226 * Math.cos(t * tau)], r: 0.016, steps: 40, sides: 7, closed: true } },
-    { stuff: 'cloth', paint: ['orange', 'white'], worn: 0.022, patch: (p) => Math.sin((p[1] / 1.5) * Math.PI * 5) * 0.09, seam: (p) => Math.abs(p[2]) + (p[0] < 0 ? 0.004 : 9), limb: { bones: ['mouth', 'belly', 'tail'], long: 1.5, r: (t) => 0.228 - 0.115 * t, open: true } },
+    { stuff: 'cloth', paint: ['orange', 'white'], worn: 0.022, patch: (p) => Math.sin((p[1] / 1.5) * Math.PI * 5) * 0.09, seam: (p) => Math.abs(p[2]) + (p[0] < 0 ? 0.004 : 9), limb: { bones: ['mouth', 'belly', 'tail'], long: 1.5, r: (t) => 0.228 - 0.115 * t, flush: true } },
   ],
 }, ({ hat: f, t, m: { speed = 0, lean = 0, works = 0 } }) => {
   const out = clamp(Math.abs(speed) / 7 + works), flaps = (u: number) => Math.sin(t * (5 + 4 * out) - u * 6)

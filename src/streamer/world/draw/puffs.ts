@@ -60,7 +60,7 @@ void water(float world){
   if(a<.02) discard;
   // Where it is thin the light goes through it and it is the colour of the sea; where it is thick it is white.
   float white=smoothstep(.02,.34,much), through=max(dot(ahead,key),0.), over=clamp(.5+.5*q.y,0.,1.);
-  vec3 light=glow*sun*(.36+.3*over+.75*through*through*(1.-.5*white))+shade*(.62+.4*over);
+  vec3 light=glow*sun*(.5+.3*over+.75*through*through*(1.-.5*white))+shade*(.85+.35*over);
   color=vec4(packed(mix(vec3(.3,.68,.74),lin(tint.rgb),white)*light*(.86+.24*lace)),a*mix(.72,.97,white));
 }
 void main(){

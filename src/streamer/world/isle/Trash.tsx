@@ -1,8 +1,8 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { aparts } from './aparts'
-import { giftPicture, hatPicture, islandPicture, SHOWN } from './pictures'
+import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
 import { PRESS, type Paused, type Room } from './trashkeys'
@@ -74,8 +74,31 @@ function besides(back: HTMLElement): void {
 /** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
 export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
 
+const giftOf = (id: string): GiftKind => id.split('-')[1] as GiftKind
+const giftsIn = (w: World, s: State): GiftKind[] => w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id }) => giftOf(id))
+/** The window's pictures. While one plays they are painted whenever the browser has nothing else to do, from a few seconds after the start on; and `open` they are painted as one looks. */
+export function usePainted(w: World, s: State, look: Look, open: boolean): void {
+  const large = !!useContext(TrashFoot), [, more] = useState(0), now = useRef({ s, look })
+  now.current = { s, look }
+  useEffect(() => {
+    let id = 0
+    const idle = typeof requestIdleCallback === 'function'
+    const paint = (ms: number): boolean => { const end = performance.now() + ms; return paintOn(w, giftsIn(w, now.current.s), now.current.look.finish, large, () => performance.now() > end) }
+    if (open) {
+      const go = (): void => { const done = paint(9); more((n) => n + 1); id = done ? 0 : requestAnimationFrame(go) }
+      go()
+      return () => cancelAnimationFrame(id)
+    }
+    const go = (left: number): void => { if (!paint(Math.min(4, left))) next() }
+    const next = (): void => { id = idle ? requestIdleCallback((t) => go(t.timeRemaining() - 1)) : window.setTimeout(go, 120, 2) }
+    const first = window.setTimeout(next, 6000)
+    return () => { clearTimeout(first); if (idle) cancelIdleCallback(id); else clearTimeout(id) }
+  }, [w, large, open])
+}
+
 export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World; look: Look; press(key: string): void }> = ({ p, been, s, w, look, press }) => {
   const ears = useEars(), Foot = useContext(TrashFoot)
+  usePainted(w, s, look, true)
   const [picked, pick] = useState<string | null>(null)
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -86,7 +109,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
-  const many = Math.max(1, p.windows)
+  const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish, !!Foot)
   // What stands in the window over the mountain, as it is now (isle/story).
   const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
   return <div className="trash-back" ref={back}>
@@ -94,7 +117,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
       <Bar says={says} close={() => press(PRESS.resume)} />
       <div className="trash-scroll">
-        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={{ backgroundImage: `url(${islandPicture(w, look.finish, !!Foot)})` }}>
+        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={isle ? { backgroundImage: `url(${isle})` } : undefined}>
           <Ink s={s} />
           {FOLDERS.map((id) => {
             const place = w.map.places.find((q) => q.id === id)
@@ -136,19 +159,21 @@ function halves(file: string): ReactNode {
 const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <header><b>Trash</b>{says && <span>{says}</span>}
   <button type="button" aria-label="Close" tabIndex={-1} onClick={close}><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></header>
 
+/** Its place is there before it is painted. */
+const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
 /** Those he has are there to be clicked: that one is on top then. */
 const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
   const mine = w.hats.filter((h, i) => h.place === place && !h.also && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
   const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
     data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}
-    onPointerDown={s.hats.includes(hat) ? (e) => { e.stopPropagation(); press(PRESS.wear + hat) } : undefined}><img src={hatPicture(hat)} alt="" /></i>)
+    onPointerDown={s.hats.includes(hat) ? (e) => { e.stopPropagation(); press(PRESS.wear + hat) } : undefined}><Pic src={hatPicture(hat)} /></i>)
   return loose ? <>{all}</> : <div className="trash-hats">{all}</div>
 }
 
 /** What he has had in the gap of his cheese, where each lies; pale while it is not there. */
 const Gifts: FC<{ w: World; s: State }> = ({ w, s }) => <>{w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id, at: [x, , z] }) =>
-  <i key={id} className="trash-gift" data-away={(s.gifts?.away[id] ?? 0) > s.tick || undefined} style={{ left: at(x), top: at(z) }}><img src={giftPicture(id.split('-')[1] as GiftKind)} alt="" /></i>)}</>
+  <i key={id} className="trash-gift" data-away={(s.gifts?.away[id] ?? 0) > s.tick || undefined} style={{ left: at(x), top: at(z) }}><Pic src={giftPicture(giftOf(id))} /></i>)}</>
 
 /** The dashes of his marker: what he has drawn on the island one sees from here. */
 const Ink: FC<{ s: State }> = ({ s }) => {
