@@ -1,4 +1,3 @@
-import type { Eye } from '../../types'
 import { along, brake } from './hands'
 import { eye, upright } from './eyes'
 import type { Directed } from './told'
@@ -9,8 +8,6 @@ const HOME = { beta: false, seen: ['plate', 'trail', 'rally', 'coast'], brought:
 const WAITS = 240
 /** The tick at which he gets down from his cheese. A thousand later they look at it, for four seconds, and then he looks up (isle/home/guests.ts `temptation`). */
 const SITS = 555
-/** The cheese in front, and nobody at the table with his back to us but he. */
-const wide = (_t: number, _k: unknown, shape: number): Eye => (upright(shape) ? eye([31.6, 7.9, -169], [32.4, 6.7, -179.6], 0.92) : eye([31.4, 7.9, -172.6], [33, 6.2, -179.6], 0.95))
 
 /** All of them round the long table, and one small chair. */
 export const table: Directed = {
@@ -30,14 +27,12 @@ export const table: Directed = {
   },
   takes: [
     // Night, and all of them.
-    { run: 'night', from: 388, to: 484, eye: (_t, _k, shape) => (upright(shape) ? eye([32, 9, -160], [32.4, 7.4, -178], 0.84) : eye([32, 8.6, -164.5], [32, 6.8, -180], 0.8)) },
+    { run: 'night', from: 392, to: 484, eye: (_t, _k, shape) => (upright(shape) ? eye([31, 8.6, -162], [31.2, 7.2, -178], 0.86) : eye([32, 8.6, -164.5], [32, 6.8, -180], 0.8)) },
     // The small chair on the four books is his.
-    { run: 'night', from: SITS - 7, to: SITS + 63, eye: (_t, _k, shape) => (upright(shape) ? eye([27.6, 7.6, -168], [32.2, 7.1, -177.6], 0.8) : eye([27.4, 7.4, -168.6], [32.2, 6.9, -177.8], 0.72)) },
-    { run: 'night', from: SITS + 99, to: SITS + 173, eye: (_t, _k, shape) => (upright(shape) ? eye([28.9, 7.7, -181.4], [31.1, 6.6, -177.6], 0.86) : eye([29, 7.6, -181], [31.4, 6.5, -177.4], 0.8)) },
-    // They look at his cheese.
-    { run: 'night', from: SITS + 993, to: SITS + 1099, eye: wide },
-    { run: 'night', from: SITS + 1159, to: SITS + 1229, eye: (_t, _k, shape) => (upright(shape) ? eye([33.1, 7.8, -176.9], [31.3, 6.5, -181.8], 1.25) : eye([33.4, 8.1, -177], [31.7, 6.4, -181.4], 1.15)) },
-    // He looks up. Nobody has looked at anything.
-    { run: 'night', from: SITS + 1229, to: SITS + 1339, eye: wide },
+    { run: 'night', from: SITS - 7, to: SITS + 80, eye: (_t, _k, shape) => (upright(shape) ? eye([27.6, 7.6, -168], [32.2, 7.1, -177.6], 0.8) : eye([27.4, 7.4, -168.6], [32.2, 6.9, -177.8], 0.72)) },
+    // The cheese in front, and nobody with his back to us but he: one after the other they look at it.
+    { run: 'night', from: SITS + 996, to: SITS + 1076, eye: (_t, _k, shape) => (upright(shape) ? eye([31.6, 7.9, -169], [32.4, 6.7, -179.6], 0.92) : eye([31.4, 7.9, -172.6], [33, 6.2, -179.6], 0.95)) },
+    // As the cheese sees it. He looks up, and nobody has looked at anything: in one picture.
+    { run: 'night', from: SITS + 1170, to: SITS + 1339, eye: (_t, _k, shape) => (upright(shape) ? eye([32.6, 9.2, -174.6], [31.6, 6.3, -181], 1.12) : eye([33, 8.4, -176.1], [32.2, 6.25, -181.2], 1.1)) },
   ],
 }

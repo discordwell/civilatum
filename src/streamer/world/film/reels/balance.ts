@@ -24,7 +24,7 @@ function hand(s: State, i: number): Input {
 const GONE = 486
 const ROUND: readonly Key[] = [
   { t: 40, round: 92, far: 14.5, up: 0.4, wide: 0.84, over: 1.9 }, { t: 150, round: 80, far: 14.2, up: 0, wide: 0.82, over: 1.8 }, { t: 235, round: 42, far: 13.6, up: -0.8, wide: 0.82, over: 1.6 },
-  { t: 300, round: 24, far: 12.4, up: -1, wide: 0.82, over: 1.5 }, { t: 370, round: 18, far: 10.4, up: -0.6, wide: 0.88, over: 1.9 }, { t: 446, round: 18, far: 9.4, up: -0.2, wide: 0.94, over: 1.9 },
+  { t: 300, round: 24, far: 12.4, up: -1, wide: 0.82, over: 1.5 }, { t: 370, round: 18, far: 11.8, up: -0.8, wide: 0.86, over: 1.9 }, { t: 446, round: 18, far: 11, up: -0.6, wide: 0.92, over: 1.8 },
 ]
 
 /** A wire, eleven hats, one breath. */

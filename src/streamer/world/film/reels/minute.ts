@@ -53,7 +53,7 @@ const out = (of: Directed, run: string, from: number, to: number): Take => {
 export const minute: Directed = {
   name: 'minute',
   runs,
-  tune: { beat: 25, bar: 8, glad: [3, 14] },
+  tune: { beat: 25, bar: 8, glad: [3, 13] },
   takes: [
     // As the page shows it: he looks at you. Upright it stands back, and nearer to straight behind him.
     { run: 'title', from: 86, to: 236, eye: (t, k, shape) => {
@@ -63,12 +63,11 @@ export const minute: Directed = {
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
     with_('page', 675, 775, [{ t: 675, round: 100, far: 9, up: -0.8 }, { t: 775, round: 50, far: 7, up: -0.4, over: 0.4 }]),
     out(road, 'down', 906, 1106),
-    { run: 'beach', from: 55, to: 130, eye: flamingos.takes[0]!.eye },
-    out(flamingos, 'beach', 130, 180),
+    out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),
     with_('hunted', 630, 830, [{ t: 630, round: 152, far: 10.5, up: 3, ahead: 5, over: 0.2 }, { t: 700, round: 138, far: 10.5, up: 3, ahead: 4 }, { t: 770, round: 112, far: 10.5, up: 2.6, ahead: 2.4 }, { t: 830, round: 88, far: 10.5, up: 2, ahead: 1 }]),
     with_('gran', 3380, 3530, [{ t: 3380, round: 60, far: 11, up: -1, over: 1.5 }, { t: 3530, round: 45, far: 8, up: -0.4, over: 0.8 }]),
-    out(table, 'night', 1786, 1886),
+    out(table, 'night', 1766, 1866),
     with_('climb', 140, 290, [{ t: 140, round: 50, far: 11, up: 0.5 }, { t: 290, round: 120, far: 11, up: 2 }]),
     // The question, what he does about it, and the best picture last.
     out(pointer, 'opens', 96, 146),
