@@ -1,5 +1,6 @@
-import type { FC } from 'react'
+import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
+import { headAt } from '../../places/heap/beetle'
 import { climbOf, CLIMBS } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
 import { refereeOf } from '../../places/heap/way/acts'
@@ -11,8 +12,11 @@ import type { Rules } from './rules'
 
 /** So near he sees it for himself, metres; and where on the way up it leads whoever is not on that yet: at the foot, or before the ramp whoever is on the terrace already. */
 const THERE = 20, FOOT = 14, WAY = 288, BEND = 34, RAMP = 262
-/** So far beside the way he still counts as on it; and as long as something throws him, for then he is out over the edge. */
-const NEAR = 10, THROWN = 45
+/** So near the way he is on it, and so far from it he is not any more; and as long as he falls he is where he was before, for then he is out over the edge. Without that the number went
+ * up and down by 50 with every tumble on the road round the foot. */
+const NEAR = { on: 6, off: 10, falls: 45 }
+/** Behind his back it changes over to the other side only when that is the shorter way round by so much. */
+const TURNS = 0.35
 /** How much of the picture it keeps clear at each side; and under it stands his face. */
 const EDGE = { x: 0.06, top: 0.1, low: 0.46 }
 /** Both ways up end at the ring: it hangs over that, and nothing that is written on it is covered. */
@@ -24,13 +28,14 @@ function ahead(on: Here): V3 {
   const u = clamp((d - RAMP) / (WAY - RAMP))
   return mix3(beside(Math.min(d, WAY), 0, 4.5), TOP, u * u * (3 - 2 * u))
 }
-/** Half as wide as it is and half as high, and how far over its point its middle is, in its own letters. */
-const TAG = { x: 2.9, y: 0.95, up: 1.6 }
-/** Beside the face of the small storm, and not on it: that is where the joke is. */
-function clear(x: number, y: number, s: State, shot: Shot): number {
-  const face = faceOf(s), p = face && shot.see(face.at)
+/** Half as wide as it is and half as high, how far over its point its middle is, and how far its upper edge without its border, in its own letters. */
+const TAG = { x: 2.9, y: 0.95, up: 1.6, high: 2.3 }
+const emOf = (shot: Shot): number => clamp(shot.w * 0.018, 12, 19)
+/** Beside the face of the small storm, or of the beetle on top of his ball, and not on it: that is where the joke is. */
+function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: Shot): number {
+  const p = face && shot.see(face.at)
   if (!p) return x
-  const em = clamp(shot.w * 0.018, 12, 19)
+  const em = emOf(shot)
   const r = (face.r * shot.h) / (2 * Math.tan(shot.wide / 2) * p.far)
   const off = (y - TAG.up * em - p.y) / (r + TAG.y * em)
   if (Math.abs(off) >= 1) return x
@@ -41,11 +46,14 @@ function clear(x: number, y: number, s: State, shot: Shot): number {
 
 /** Where it all goes: a tag over the goal with the way there, at the edge of the picture while that is not in it. "No arrow, no flag in sight": five newcomers had rolled about and
  * asked what the goal is (2026-12-29). */
-export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, shot }) => {
+export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
+  const was = useRef({ on: false, side: 0 }).current
   if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out)) return null
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
   const p = s.ride.at
-  const near = locate(p, s.fall || refereeOf(s)?.off ? THROWN : NEAR), on = near && near.d > FOOT - 8 ? near : null
+  const falls = s.fall || refereeOf(s)?.off
+  const near = locate(p, falls ? (was.on ? NEAR.falls : 0) : was.on ? NEAR.off : NEAR.on), on = near && near.d > FOOT - 8 ? near : null
+  was.on = !!on
   const first = p[1] > TERRACE.y - 1.5 && Math.hypot(p[0], p[2]) < TERRACE.r + 2 ? RAMP : FOOT
   const to = on ? ahead(on) : beside(first, 0, 4.5)
   const left = on ? WAY - on.d : Math.hypot(...sub(to, p)) + WAY - first
@@ -55,9 +63,12 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, s
   if (left < BEND && at && at.y < 0) return null
   const [low, high] = [EDGE.x * shot.w, (1 - EDGE.x) * shot.w]
   // Behind his back it stands at the side to which he has to turn.
-  const aside = dot(sub(to, shot.at), cross(sub(shot.aim, shot.at), shot.up))
-  const y = at ? clamp(at.y, EDGE.top * shot.h, EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
-  const x = at ? clamp(clear(clamp(at.x, low, high), y, s, shot), low, high) : aside < 0 ? low : high
+  const [away, right] = [sub(to, shot.at), cross(sub(shot.aim, shot.at), shot.up)]
+  const aside = dot(away, right) / (Math.hypot(...away) * Math.hypot(...right) || 1)
+  if (at) was.side = 0
+  else if (!was.side || was.side * aside < -TURNS) was.side = Math.sign(aside) || 1
+  const y = at ? clamp(at.y, Math.max(EDGE.top * shot.h, TAG.high * emOf(shot) + 7), EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
+  const x = at ? clamp([faceOf(s), headAt(s, w)].reduce((x, face) => clear(x, y, face, shot), clamp(at.x, low, high)), low, high) : was.side < 0 ? low : high
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   // In 1.0 the climb is still to come behind it.
   const far = left + (r.beta ? 0 : CLIMBS)

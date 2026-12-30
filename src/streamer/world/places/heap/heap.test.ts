@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { FLOATS, Sink, unit } from '../../../deadwatch/ending/mesh'
+import { FLOATS, Sink, sub, unit } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
+import { lineOf, onLine } from '../../ride/rails'
 import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
 import { BALL, flat, meets } from './ball'
 import { BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
+import { TAPE } from './tape'
 import { ACTS, refereeOf } from './way/acts'
 import { climbs } from './way/hands'
 import { centre } from './way/bounce'
 import { ends } from './way/planks'
+import { tyresOf } from './way/tyres'
 import { beside, locate } from './way/route'
 
 // The ways over the mountain on which everybody else counts: the game (its goal is the button), and the autopilot.
@@ -193,6 +196,68 @@ describe('the Heap', () => {
       expect(refereeOf(s)!.off, `at ${d} m`).toBeNull()
     }
     expect(met).toBeGreaterThan(8)
+  })
+
+  // Regression (2026-12-30): on its way up the beetle's ball flew over the planks and the canvases in hops, came down beside whoever was on them and shoved him off: a third of all who did
+  // everything right. And he stood in the middle of the beetle.
+  it('never has the beetle or his ball push anybody off the planks or the canvases, nor run through him, when he goes up before him', () => {
+    for (const [from, to] of [[43, 106], [165, 220]] as const) for (const gap of [4, 7, 10, 14]) {
+      const p = beside(from, 0, 0.6)
+      const s = create(w, { seed: gap, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+      s.ride.v = 6
+      step(w, s, { drive: 1 })
+      Object.assign(beetleOf(s)!, { does: 'pushes', since: s.tick, at: from + gap, ball: from + gap + 3.1, v: 4.2, aside: 2.6, mine: 2.6 })
+      const name = `from ${from} m, he ${gap} m ahead`
+      while (locate(s.ride.at)!.d < to) {
+        step(w, s, climbs(s) ?? { drive: 1 })
+        const me = beetleOf(s)!
+        const he = beside(me.at, me.mine)
+        if (!me.up && Math.abs(s.ride.at[1] - he[1]) < 1.5) expect(Math.hypot(s.ride.at[0] - he[0], s.ride.at[2] - he[2]), name).toBeGreaterThan(1)
+        expect(refereeOf(s)!.off, name).toBeFalsy()
+        expect(s.tick, name).toBeLessThan(30 * 60)
+      }
+    }
+  })
+
+  // Regression (2026-12-30): tyres rolled through the ball and through him, and came out of it right before whoever was behind.
+  it('lets no tyre through the beetle\'s ball', () => {
+    const p = beside(100, 0, 0.6)
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+    run(s, {}, () => false, 8)
+    const me = beetleOf(s)!
+    let bounced = 0
+    for (const aside of [2.6, 0.4, -1]) {
+      Object.assign(me, { does: 'pushes', since: s.tick, at: 113, ball: 116.1, v: 4.2, aside, mine: aside, kick: null, up: 0 })
+      run(s, {}, (q) => {
+        for (const t of tyresOf(q)) {
+          if (t.up !== undefined) bounced++
+          else if (!t.hit && Math.abs(t.aside - me.aside) < 2) expect(Math.abs(t.d - me.ball), `${t.d} m, ball at ${me.ball}`).toBeGreaterThan(1.5)
+        }
+        return me.ball > 140
+      }, 8)
+    }
+    expect(bounced).toBeGreaterThan(0)
+  })
+
+  // Regression (2026-12-30): the more he carries on his head, the higher the eye stands: with four hats and Grandma it went through the band of the tape measure, and everything was yellow.
+  it('has the tape measure over the road so high that the eye passes under it, whatever he carries', () => {
+    const band = lineOf(w.rails.find((r) => r.id === TAPE)!)
+    const all = Array.from({ length: Math.floor(band.long) }, (_, d) => onLine(band, d).at)
+    for (const hats of [0, 4, 9, 30]) {
+      const p = beside(98, 0, 0.6)
+      const s = create(w, { seed: 1, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+      for (let i = 0; i < hats; i++) {
+        s.hats.push('teapot')
+        s.sway.push([0, 0])
+        s.swayV.push([0, 0])
+      }
+      while (locate(s.ride.at, 40)!.d < 140 && s.tick < 30 * 60) {
+        step(w, s, climbs(s) ?? { drive: 1 })
+        if (s.tick % 6) continue
+        const { at } = eyeOf(w, s)
+        expect(Math.min(...all.map((p) => Math.hypot(...sub(p, at)))), `${hats} hats, ${s.tick}`).toBeGreaterThan(3)
+      }
+    }
   })
 
   // Regression (2026-12-29): a ball that rolled him flat had not taken hold of him. Something else took him meanwhile, the ball let him go in the middle of that, and nobody watched
