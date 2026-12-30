@@ -9,6 +9,7 @@ import { create, step } from '../ride'
 import type { Game, World } from '../types'
 import { cutFilm, type Film as Cut } from './cut'
 import { forget, remember, tape, type Tape } from './memory'
+import { make } from './make'
 import { reel } from './reel'
 import { SCENES, spotOf } from './scenes'
 
@@ -58,6 +59,7 @@ export default function FilmPart() {
     }
     const says = (f: Cut): string => `${f.great.what} ${f.great.name ?? ''} ${f.great.worth.toFixed(1)}: ${f.shots.map((x) => `${x.kind} ${((x.b - x.a) / 60).toFixed(1)}`).join(', ')}; ${(f.length / 60).toFixed(1)} s`
     const door = {
+      film,
       /** So many pictures of it, evenly, on one sheet. */
       async strip(id: string, n = 0, many = 24, up = upright): Promise<string> {
         const f = await film(id, n), r = reel(f)
@@ -98,7 +100,21 @@ export default function FilmPart() {
         return says(f)
       },
     }
-    Object.assign(window, { film: door })
+    const test = {
+      ...door,
+      /** The file, and how long it took; `keep`: it is put on the page as something to save. */
+      async file(id: string, n = 0, up = upright): Promise<object> {
+        const f = await film(id, n)
+        const from = performance.now()
+        const made = await make(f, { canvas, painter }, { size: up ? [1080, 1920] : [1920, 1080], done: () => {}, gone: () => false })
+        const took = performance.now() - from
+        const a = document.createElement('a')
+        Object.assign(a, { href: URL.createObjectURL(made.blob), download: `${id}${up ? '-up' : ''}.${made.name.split('.').at(-1)}` })
+        a.click()
+        return { ...made, blob: undefined, megabytes: Math.round(made.blob.size / 1e4) / 100, seconds: f.length / 60, took: Math.round(took) }
+      },
+    }
+    Object.assign(window, { film: test })
     if (query.get('clip')) void door.strip(query.get('clip')!, Number(query.get('cut') ?? 0))
     return () => painter.dispose()
   }, [])

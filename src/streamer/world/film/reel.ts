@@ -19,6 +19,8 @@ export interface DrawHow {
 export interface Reel {
   /** Goes to picture `n`, and gives the run as it was in the last whole tick it has had to go to: that is what one hears. */
   to(n: number): State
+  /** The same, and on the card what is to be heard there. */
+  heard(n: number): State
   /** One picture of w by h. */
   draw(painter: Painter, n: number, w: number, h: number, how?: DrawHow): Shot | null
 }
@@ -53,6 +55,10 @@ export function reel(film: Film): Reel {
   }
   return {
     to,
+    heard(n) {
+      const s = to(n)
+      return n < ticks.length ? s : cardState(film.card, s, n - ticks.length)
+    },
     draw(painter, n, width, height, { eye = film.eye(n, width / height), look, more } = {}) {
       const s = to(n)
       const end = n - ticks.length

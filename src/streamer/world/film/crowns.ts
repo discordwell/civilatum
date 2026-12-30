@@ -1,5 +1,6 @@
 import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
 import { lens } from '../land/lens'
+import { eachLoose } from '../ride/loose'
 import type { Eye, Prop, State, V3, World } from '../types'
 
 // What one can walk through and not see through: the crown of a tree, a sail, a bunch of flags. Nothing solid knows of them.
@@ -49,7 +50,7 @@ export function through(list: readonly Crown[], a: V3, b: V3): boolean {
 }
 
 const parts = new Map<string, Sink>()
-function partOf(prop: Prop): Sink {
+function partOf(prop: Pick<Prop, 'id' | 'draw' | 'far'>): Sink {
   let p = parts.get(prop.id)
   if (!p) parts.set(prop.id, (p = new Sink())), (prop.far ?? prop.draw)(p)
   return p
@@ -70,6 +71,10 @@ export function cast(w: World, s: State, eye: Eye, sink = new Sink()): Sink {
       stamp(sink, partOf(prop), { o: v(0), x: v(3), y: v(6), z: v(9) })
     }
   }
+  // What was knocked about, and what still stands: a tyre as large as he is.
+  eachLoose(w, s, (kind, f) => {
+    if (Math.max(...kind.half) > 0.6 && Math.hypot(f.o[0] - s.ride.at[0], f.o[1] - s.ride.at[1], f.o[2] - s.ride.at[2]) < NEAR) stamp(sink, partOf(kind), f)
+  })
   return sink
 }
 /** How many of these triangles lie between two points, but not within two metres of the second. */
