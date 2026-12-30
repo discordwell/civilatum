@@ -30,10 +30,10 @@ const yellow = hex(0xffc93c), scour = hex(0x2f8f5a), hole = hex(0xc8892a), wheat
 const sponge = (body: RGB, top: RGB) => made((s) => {
   block(s, turned([0, 0.27, 0], 0), [0.92, 0.27, 0.58], body, 0.09, STUFF.cloth)
   block(s, turned([0, 0.59, 0], 0), [0.92, 0.07, 0.58], top, 0.05, STUFF.cloth)
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 22; i++) {
     const [a, b, r] = [dice(i * 3) * 2 - 1, dice(i * 3 + 1), 0.035 + 0.05 * dice(i * 3 + 2)], k = i % 2 ? 1 : -1
-    if (i % 3) puff(s, turned([a * 0.82, 0.08 + 0.38 * b, 0.575 * k], 0), [r, r * 0.8, 0.02], hole, 7, STUFF.matt, 3)
-    else puff(s, turned([0.915 * k, 0.08 + 0.38 * b, a * 0.5], 0), [0.02, r * 0.8, r], hole, 7, STUFF.matt, 3)
+    if (i % 3) puff(s, turned([a * 0.82, 0.08 + 0.38 * b, 0.575 * k], 0), [r, r * 0.8, 0.02], hole, 6, STUFF.matt, 2)
+    else puff(s, turned([0.915 * k, 0.08 + 0.38 * b, a * 0.5], 0), [0.02, r * 0.8, r], hole, 6, STUFF.matt, 2)
   }
 })
 /** A noodle, ribbed, rolled in at both its lips. */
@@ -59,16 +59,18 @@ const stones = made((s) => {
   for (const [x, z, r, c] of [[0, 0, 0.5, 0x8b8a96], [0.62, 0.3, 0.3, 0xa79f9a], [-0.2, 0.62, 0.22, 0x6f7383], [0.3, -0.52, 0.16, 0xb9b0a4]] as const) puff(s, turned([x, r * 0.35, z], x * 7), [r, r * 0.62, r * 0.82], hex(c), 12, STUFF.stone)
 })
 const LIES = [shell, star(hex(0xff7a3d), hex(0xe85a2c)), stones, sponge(yellow, scour), shell, star(hex(0xe94f86), hex(0xc93a72)), stones, shell, sponge(hex(0xff8fb0), hex(0x6a4bc4)), stones, star(hex(0xffb52e), hex(0xe8932a))]
-const DROPPED = ['coin', 'paperClip', 'buttonRed', 'keyOnBack', 'die', 'cerealRing', 'penLid', 'battery'].map((n) => made((s) => smalls[n]?.draw(s)))
+/** Each as it is near by, and plainer from so many metres on. */
+const DROPPED = ['coin', 'paperClip', 'buttonRed', 'keyOnBack', 'die', 'cerealRing', 'penLid', 'battery'].map((n) => [made((s) => smalls[n]?.draw(s)), made((s) => (smalls[n]?.far ?? smalls[n]?.draw)?.(s))] as const)
+const PLAIN = 11
 
 const WEEDS: readonly (readonly [RGB, RGB])[] = [[hex(0x1f7d4f), hex(0x57b45e)], [hex(0x3c8a34), hex(0x9ac94a)], [hex(0x8a3560), hex(0xd8678f)]]
 /** Strips of crepe paper that stand up in the water and go to and fro with it. */
-function weeds(s: Sink, o: V3, high: number, seed: number, t: number, k: number): void {
+function weeds(s: Sink, o: V3, high: number, seed: number, t: number, k: number, plain: boolean): void {
   const [low, top] = WEEDS[seed % 7 === 0 ? 2 : seed % 2]!, n = 3 + (seed % 3)
   for (let i = 0; i < n; i++) {
     const r = (q: number): number => dice(seed * 17 + i * 5 + q)
     const a = r(0) * 6.2832, foot = add(o, [Math.cos(a) * 0.35 * r(1), -0.05, Math.sin(a) * 0.35 * r(1)]), tall = high * (0.55 + 0.45 * r(2)) * k, wide = 0.1 + 0.09 * r(3), turn = r(4) * 3
-    const steps = Math.max(5, Math.round(tall * 2.6))
+    const steps = plain ? 4 : Math.max(5, Math.round(tall * 2.4))
     const p = (j: number, e: number): V3 => {
       const u = j / steps, away = 0.34 * tall * u * u, w = e * wide * (0.7 + 1.1 * u * (1 - u) * 2) * (u > 0.94 ? 0.35 : 1), twist = turn + 1.3 * Math.sin(u * 5 + i)
       const sway = Math.sin(t * 1.15 + foot[0] * 0.5 + u * 2.6 + i) * away, sway2 = Math.cos(t * 0.8 + foot[2] * 0.5 + u * 2.2 + i * 2) * away * 0.6
@@ -111,9 +113,9 @@ export const deep: Actor<0> = {
       if (!(water > DEEP)) continue
       const k = Math.min(1, (FAR - far) / 7), p: V3 = [x, y, z]
       // He goes through them; what lies there lies a little beside where most of them come by.
-      if (h < 0.4) weeds(sink, p, Math.min(water - 0.9, 1.4 + 3.4 * dice(seed + 3)), seed, t, k)
+      if (h < 0.4) weeds(sink, p, Math.min(water - 0.9, 1.4 + 3.4 * dice(seed + 3)), seed, t, k, far > PLAIN)
       else {
-        const thing = h < 0.66 ? LIES[seed % LIES.length]! : DROPPED[seed % DROPPED.length]!
+        const thing = h < 0.66 ? LIES[seed % LIES.length]! : DROPPED[seed % DROPPED.length]![far > PLAIN ? 1 : 0]
         stamp(sink, thing(), turned(p, dice(seed + 4) * 6.28, 0.12 * (dice(seed + 5) - 0.5), 0.12 * (dice(seed + 6) - 0.5)), k * (0.85 + 0.45 * dice(seed + 7)))
       }
     }
