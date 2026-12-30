@@ -11,7 +11,7 @@ export const PEOPLE = {
   beginner: { delay: 0.45, aim: 0.24, keep: 0.22, slip: 2.6, brakes: 0.25, blind: 0.3, pumps: false },
   average: { delay: 0.23, aim: 0.14, keep: 0.1, slip: 1.3, brakes: 0.75, blind: 0.06, pumps: false },
   /** He has found out that standing up out of a bend pushes: where it goes straight on he swings to and fro. */
-  good: { delay: 0.15, aim: 0.09, keep: 0.05, slip: 0.4, brakes: 0.75, blind: 0.02, pumps: true },
+  good: { delay: 0.14, aim: 0.09, keep: 0.05, slip: 0.4, brakes: 0.25, blind: 0.02, pumps: true },
 } as const
 export type Who = keyof typeof PEOPLE
 

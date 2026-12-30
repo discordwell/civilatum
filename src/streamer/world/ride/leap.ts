@@ -18,6 +18,11 @@ import { DRAFT_AT, waterAt } from './water'
 
 /** Seconds from the thunk, before it (below 0) or after it. */
 export const fromThunk = (r: Wheel): number => (Math.atan2(Math.sin(r.turn), Math.cos(r.turn)) * r.radius) / Math.max(1, Math.abs(r.v))
+/** How long before the thunk and after it Space may be let go, in seconds, for somebody who had crouched so far. */
+export function nearThunk(r: Wheel, crouch = 1): { early: number; late: number } {
+  const k = Math.min(1, (JUMP.round * 2 * Math.PI * r.radius) / Math.max(1, Math.abs(r.v)) / (JUMP.early + JUMP.late))
+  return { early: Math.min(JUMP.early * k, crouch < 0.3 ? JUMP.tapped : 1), late: JUMP.late * k }
+}
 /** How fast he has to leave the ground to get so high, as heavy as he is on the way there. */
 function upTo(high: number): number {
   const top = JUMP.near ** 2 / (2 * G * JUMP.light)
@@ -36,6 +41,9 @@ export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   }
   if (key.jump) {
     r.crouch = Math.min(1, r.crouch + DT / JUMP.charge)
+    // Here the bright strip on the ground begins (fx/).
+    const to = fromThunk(r) + nearThunk(r).early
+    if (r.crouch > 0.3 && !r.air && !r.whole && !r.wet && r.v > 1.5 && to >= 0 && to < dtOf(r)) say(s, 'now', 1, r.at)
     return
   }
   if (!r.crouch) return
@@ -47,8 +55,9 @@ export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   else {
     const off = fromThunk(r)
     const thunks = r.v > 1.5 && !r.wet && !r.whole
-    if (thunks && off < 0 && off > -JUMP.early) r.wait = { left: -off + DT, crouch: r.crouch }
-    else leave(s, r, r.crouch, thunks && off >= 0 && off < JUMP.late, on)
+    const { early, late } = nearThunk(r, r.crouch)
+    if (thunks && off < 0 && off > -early) r.wait = { left: -off + DT, crouch: r.crouch }
+    else leave(s, r, r.crouch, thunks && off >= 0 && off < late, on)
   }
 }
 
@@ -165,7 +174,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   if (hard > BLINK.from) blink(r, BLINK.least + BLINK.more * clamp((hard - BLINK.from) / 7), BLINK.rate)
   if (late) {
     const off = fromThunk(r)
-    return leave(s, r, late.crouch, r.v > 1.5 && !r.whole && Math.abs(off) < JUMP.late, on)
+    return leave(s, r, late.crouch, r.v > 1.5 && !r.whole && Math.abs(off) < nearThunk(r).late, on)
   }
   if (!long) return
   const down = -on.slope * Math.sign(r.v)

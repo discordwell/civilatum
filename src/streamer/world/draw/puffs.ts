@@ -33,7 +33,8 @@ void main(){
   }
   gl_Position=vp*vec4(where.xyz+(a*q.x+b*q.y)*where.w,1.);
   vec3 s=(sunNear*vec4(where.xyz+vec3(0.,.2,0.),1.)).xyz;
-  sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?texture(nearShade,s*.5+.5):1.;
+  // It hangs over the shadow it is in: half of it is in the light all the same.
+  sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?.45+.55*texture(nearShade,s*.5+.5):1.;
   tint=paint; deep=gl_Position.w; odd=way.w; big=where.w;
 }`
 
@@ -112,7 +113,7 @@ void main(){
 /** How many numbers one of each takes. */
 const SOFT = 12, FLOOR = 9
 /** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
-const WIND = { n: 44, box: 15, from: 9, to: 17 }
+const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
 export interface Shades { sharp: Target; tiles(): WebGLTexture | null }
 
@@ -153,7 +154,7 @@ export function puffs(gl: GL) {
     const r = s.ride
     const much = s.fall || front || r.kind !== 'wheel' ? 0 : Math.min(1, Math.max(0, (Math.hypot(r.v, r.vy) - WIND.from) / (WIND.to - WIND.from)))
     if (much > 0) {
-      const l = 0.03 + 0.012 * much
+      const l = 0.035 + 0.03 * much
       const way: V3 = [Math.cos(r.yaw) * r.v * l, r.vy * l, -Math.sin(r.yaw) * r.v * l]
       for (let i = 0; i < WIND.n; i++) {
         // They stand still in the world; whoever falls behind is there again before him.
@@ -163,7 +164,7 @@ export function puffs(gl: GL) {
         })
         if (at[1]! < r.at[1] + 0.3) continue
         const k = far(at)
-        put(at, 0.011 + 0.004 * k ** 0.5, [1, 1, 0.97], much * 0.5 * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
+        put(at, 0.014 + 0.007 * k ** 0.5, [1, 1, 0.96], much * 0.72 * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
       }
     }
     return n

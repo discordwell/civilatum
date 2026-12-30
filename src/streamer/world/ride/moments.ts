@@ -23,6 +23,7 @@ export const SAID = {
   bump: 'into something, how hard',
   wobble: 'he is about to go over: 1 when it begins',
   save: 'he was, and did not: how near it was',
+  now: 'crouched, he comes to where letting go of Space is worth most',
   brink: 'the last moment before he is over, and he comes back: how near it was',
   carve: 'out of a deep bend, how deep',
   swoop: 'down onto a slope that carries him on, how steep',

@@ -40,6 +40,9 @@ function throws(p: Pose, s: State) {
   }
   p.hands = [arm(0), arm(1)]
   p.lift += Math.abs(over) * 0.3
+  // Fast, the wind has him: low, forward, everything on him blown back.
+  if (s.ride.kind === 'wheel' && !s.ride.air) toward(p, 0.85 * ease((Math.abs(s.ride.v) - 8.6) / 6), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
+    hands: [[-0.55, 0.05, -0.8], [-0.55, 0.05, 0.8]] })
   p.mouth = Math.max(p.mouth, glee * 0.8)
   p.ears += glee * 0.3
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })

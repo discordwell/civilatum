@@ -127,9 +127,12 @@ export const JUMP = {
   /** The thunk throws him on as well, as long as he is not faster than `most`. */
   kick: 1.6,
   most: 14,
-  /** Seconds round the thunk that count: Space let go too early waits for it. */
+  /** Seconds before and after the thunk that count, but together never more than this part of a turn, or at speed everybody would hit it by luck. Space
+   * let go too early waits for it; a tap hardly. */
   early: 0.17,
   late: 0.15,
+  round: 0.34,
+  tapped: 0.08,
   /** So long after an edge a jump still counts. */
   grace: 0.16,
 }
@@ -161,7 +164,7 @@ export const LAND = {
 export const BEND = { from: 0.22, gives: 3.2, most: 13 }
 
 /** A late save: how near it has to have been, for how many ticks he and everybody holds his breath, how slow that is; and how it throws him on, m/s. */
-export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 3.4, most: 14 }
+export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 2.6, most: 13 }
 
 /** A hard landing: harder than this (m/s) everything stands nearly still for so many ticks. */
 export const BLINK = { from: 6, least: 3, more: 2.4, rate: 0.08 }

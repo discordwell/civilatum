@@ -1,7 +1,6 @@
 import { mix3, mul, unit, type RGB } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
-import { fromThunk } from '../ride/leap'
-import { JUMP } from '../ride/tuning'
+import { fromThunk, nearThunk } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
 import { CRUMBS, GIVES, type Bit, type Gives } from './floors'
 import { next, pm, puff, rut, throwPiece, type Fx } from './memory'
@@ -163,14 +162,15 @@ function mark(fx: Fx, w: World, s: State, r: Wheel, ticks: number): void {
   if (!on) return void (fx.now = null)
   const t = fromThunk(r), round = (2 * Math.PI * r.radius) / r.v
   // Just past it he is still on it.
-  const to = t > JUMP.late ? t - round : t
+  const { early, late } = nearThunk(r)
+  const to = t > late ? t - round : t
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
-  const [from, till] = [(-to - JUMP.early) * r.v, (-to + JUMP.late) * r.v]
+  const [from, till] = [(-to - early) * r.v, (-to + late) * r.v]
   const line: V3[] = []
   for (let i = 0; i <= 8; i++) {
     const d = from + ((till - from) * i) / 8
     const [x, z] = [r.at[0] + c * d, r.at[2] + n * d]
     line.push([x, (w.solid.under(x, r.at[1] + 1.2, z)?.y ?? r.at[1]) + 0.02, z])
   }
-  fx.now = { line, side: [-n * 0.72, 0, c * 0.72], best: JUMP.early / (JUMP.early + JUMP.late), much: fx.marked / 12, hot: -to < JUMP.early ? 1 : clamp(1 - (-to - JUMP.early) / 0.5) * 0.5 }
+  fx.now = { line, side: [-n * 0.72, 0, c * 0.72], best: early / (early + late), much: fx.marked / 12, hot: -to < early ? 1 : clamp(1 - (-to - early) / 0.5) * 0.5 }
 }

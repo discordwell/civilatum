@@ -26,11 +26,11 @@ import { upright } from './turns'
 
 const VIEW = {
   /** Metres behind him: standing, at 8 m/s, at 18. The angle of the lens, from top to bottom, at the same speeds. */
-  back: [8.4, 8.3, 8.5],
-  wide: [0.8, 0.94, 1.16],
+  back: [8.1, 7.9, 7.6],
+  wide: [0.8, 0.95, 1.24],
   /** Above his feet the point it looks at; and above that the eye itself, at the same speeds: the faster the lower. */
   heart: 1.95,
-  up: [2.7, 2.15, 1.5],
+  up: [2.6, 1.95, 1.05],
   /** So far above that it looks past him. */
   over: 0.75,
   /** Where he is in the picture, from its middle (0) to its left edge (1). */
