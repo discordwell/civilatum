@@ -29,7 +29,7 @@ export const line$ = (s: State): LineMe | undefined => lineOf(s, 'trail')
 export const HAY = { x: -213, z: 112, top: 2.35, half: [1.75, 1.15, 2.6] as V3 }
 export const HALT_AT: V3 = [-217.4, 6.2, HAY.z]
 /** So fast it drives with him; and while he still has a roof to jump to. */
-const RIDE = 13.5, HOPS = 5
+const RIDE = 16, HOPS = 5
 /** What the train does for whoever is on the line: which wagon it offers him under the platform, and how fast it goes with him to the bales. Null when it is none of
  * its business. `gap`: metres until the last wagon stands beside them. */
 export function drives(s: State, on: number, v: number, gap: number, long: number): number | null {
@@ -37,7 +37,7 @@ export function drives(s: State, on: number, v: number, gap: number, long: numbe
   if (!playing(l)) return null
   // While he is in the air between two roofs it does not brake.
   if (on < 0) return l!.on > 0 && l!.on <= AT.last ? v : null
-  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(on < 2 ? HOPS : RIDE, 0.3 + Math.sqrt(6 * gap))
+  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(on < 2 ? HOPS : RIDE, 0.3 + Math.sqrt(7 * gap))
 }
 export const onLine = (s: State): boolean => playing(line$(s))
 export const justCame = (s: State): boolean => s.tick - (line$(s)?.came ?? -999) < 34

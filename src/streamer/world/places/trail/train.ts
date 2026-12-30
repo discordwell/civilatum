@@ -138,7 +138,7 @@ const actor: Actor<TrainMe> = {
       [soon, me.halts, me.passes] = [0.02, 0, 0]
       // With somebody on the line on its roof it goes to where the oxen drink, and waits there (line.ts).
       const to = goesOn(s, me.on, me.v, (((baleOf(track) + 2 * LINK - me.d) % track.long) + track.long) % track.long, track.long)
-      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.105, 0.06), 1]
+      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.12, 0.08), 1]
     }
     me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : want, blocked ? 0.05 : soon)
     me.d = (me.d + me.v / 60 + track.long) % track.long

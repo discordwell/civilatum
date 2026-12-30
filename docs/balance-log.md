@@ -11,6 +11,31 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
+
+- **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
+  - The tune plays on wherever he goes over the ground, on the old telephone wires too. Only 8 s of sitting on something lower than 3 m count as off (`T.sits` in `rules.ts`; before, 8 s on anything that is not of the line).
+  - Exit: with W alone he is led along the strip on the roof of the filling station, at 4.2 m/s at most, and the rolled-up strip at its edge stops him until the family is there (`roof.ts`). They come at 15 m/s (12), back up over 112 m at 12 (62 at 8), and are never at the far end of the desert
+    when somebody looks at the billboard. With him on it the car drives 10 (7), and the mattress holds him also in a bend. The gust over the wire is stronger, `BLOWS` 2.2 out, 1.15 in, and as much again beyond the pole (1.9, 1, 0.8). The tiles beside the ridge let him slide down instead of holding him.
+  - Trail: the train drives 13.5 m/s with him on its last roof (8), and 5 while he still has one to jump to. Three ropes with flags hang across its way, two seconds apart; on the car two suitcases come loose. Hopped over they count as a good move (`flow`), else they trip him up and cost nothing.
+  - Whoever came to the lift at the water tower slower than 3.2 m/s fell off it again and again, for ever: in a lift nobody has to hang on by his speed any more (`ride/rails.ts`).
+- **Why**: a check found the tune dying high up in the air, a roof with more than half of a beginner's falls, and half a minute of sitting still.
+- **Measured** (`lines.check.ts`, seeds 8001 to 8080, nothing was tuned on them; a beginner 80 runs, the others 20):
+
+  | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 80/80 | 44 s (128) | 0.2 (2) | 1.04 |
+  | exit, average | 20/20 | 40 s (48) | 0 | 1.0 |
+  | exit, good | 20/20 | 39 s (46) | 0 | 1.0 |
+  | trail, beginner | 80/80 | 65 s (260) | 0.7 (6) | 1.4 |
+  | trail, average | 20/20 | 61 s (120) | 0.4 (3) | 1.3 |
+  | trail, good | 20/20 | 61 s (102) | 0.45 (2) | 1.35 |
+
+  Where they come off: exit (16 falls in 120 runs) wire 38 %, ridge 25, second wire 19, canopy 12, mattress 6. Trail (73) second wagon 36 %, logs 25, first wagon 19, oxen 15, the rest 5. On the eighty seeds before (7001) exit had ridge 32, wire 25, second wire 25. The last wagon takes 13 to 20 s (21 to 31), the car 14 (17).
+- **Expect**: nobody asks why it stopped. The first line is easier than it was; if it is too easy for people, `BLOWS` is the number for it.
+- **Not known**: whether a person hops at the ropes without being told. The scripted hands never do.
+- **What happened**:
+
 ## 2026-12-30: two lines over things, and whoever rides them gets there
 
 - **What**: new. "Do not touch the ground" (`isle/lines/`), one in `last exit` (8 pieces), one in `trail_west_OLD` (9). Three pairs of scripted hands with the new ride, seeds 801 to 880 (a beginner 80 runs, the others 20), which nothing was tuned on:
@@ -28,7 +53,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   From one eighty to the next the shares move by ten points either way: do not tune to them.
 - **What helps, and only while a line plays**: roofs, backs, logs and planks are worn in their middle and lead his wheel (`groove`), mattress, hay and raft are soft (`hollow`), the last hoop of a wagon roof is a spring (`HELPS` in `train.ts`), the ox throws exactly.
   The gust over the wire is `BLOWS` in `exit/line.ts`: with the new ride it was too much (half of all falls), 2.35 -> 1.9, and the wire's own `keen` 0.62 -> 0.56. The family's wagon drives 12 m/s when it is called (7 with him on it), the train 13.
-- **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
+- **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`; changed the same day, see above). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
 - **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
 - **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
 - **What happened**:

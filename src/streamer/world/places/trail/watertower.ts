@@ -18,9 +18,11 @@ const LIFT_X = -4.5
 /** The number of its lid among the pieces of the line. */
 const LAST = 8
 /** Up its near side goes a bucket for one. */
-export const LIFT: Rail = { id: 'trail.lift', kind: 'lift', points: [[LIFT_X, TOWER.deck, 0], [LIFT_X, TOWER.deck + 3, 0], [LIFT_X, TOWER.top - 1.5, 0], [LIFT_X + 0.5, TOWER.top - 0.1, 0], [LIFT_X + 1.6, TOWER.top + 0.12, 0]].map((p) => atIn(towerFrame, p as unknown as V3)), reach: 1.25, push: 4.4, speed: 0.2 }
+export const LIFT: Rail = { id: 'trail.lift', kind: 'lift', points: [[LIFT_X, TOWER.deck, 0], [LIFT_X, TOWER.deck + 3, 0], [LIFT_X, TOWER.top - 1.5, 0], [LIFT_X + 0.5, TOWER.top - 0.1, 0], [LIFT_X + 1.6, TOWER.top + 0.12, 0]].map((p) => atIn(towerFrame, p as unknown as V3)), reach: 1.6, push: 4.4, speed: 0.2 }
 const PAD = { x: LIFT_X - 0.3, half: [1.7, 0.12, 1.9] as V3 }
 export const pad = at(towerFrame, [PAD.x, TOWER.deck, 0])
+/** Boards behind the bucket: whoever comes too fast does not roll on under the tank and into the river. */
+const STOP = { x: PAD.half[0] + 0.02, high: 1.25 }
 export const rim = at(towerFrame, [0, TOWER.top, 0])
 export const RIM = 3.1
 
@@ -49,6 +51,8 @@ export function waterTower(s: Sink): void {
   // The deck he comes to, and the arm the bucket hangs from.
   for (let i = 0; i < 5; i++) box(s, at(pad, [-PAD.half[0] + ((i + 0.5) * 2 * PAD.half[0]) / 5, -0.09, 0]), [PAD.half[0] / 5 - 0.02, 0.09, PAD.half[2]], i % 2 ? honey : mix3(honey, canvas, 0.3), STUFF.wood)
   for (const z of sides) rod(s, pad, [-1.3, -0.1, 1.5 * z], [-1.3, -3.6, 1.6 * z], 0.14, oak, 6)
+  for (const z of [-1, 0, 1]) rod(s, pad, [STOP.x + 0.12, -0.2, 1.7 * z], [STOP.x + 0.12, STOP.high + 0.12, 1.7 * z], 0.09, oak, 6)
+  for (const [y, tilt] of [[0.4, 0.02], [1.02, -0.025]] as const) box(s, at(pad, [STOP.x, y, 0], 0, tilt), [0.06, 0.2, PAD.half[2]], mix3(honey, canvas, y * 0.3), STUFF.wood)
   rod(s, f, [-1.2, TOWER.top, 2.5], [-1.2, TOWER.top + 4.4, 2.5], 0.12, oak, 6)
   rod(s, f, [-1.2, TOWER.top + 4.2, 2.5], [LIFT_X, TOWER.top + 4.5, 0.9], 0.1, oak, 6)
   // Its name, where one reads it from the hill and from the street.
@@ -66,6 +70,7 @@ export function towerSolid(s: Sink): void {
   box(s, at(towerFrame, [0, TOWER.top - 0.1, 0]), [2.4, 0.1, RIM], white)
   box(s, at(towerFrame, [0, 9.1, 0]), [2.3, 1.7, 2.3], white)
   box(s, at(pad, [0, -0.12, 0]), PAD.half, white)
+  box(s, at(pad, [STOP.x, STOP.high / 2, 0]), [0.08, STOP.high / 2, PAD.half[2]], white)
 }
 /** The wind wheel with its vane; it has stood still for as long as anybody can remember. */
 function vane(s: Sink, turn: number, flag: number, t: number): void {

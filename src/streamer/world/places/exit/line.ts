@@ -62,7 +62,7 @@ const AWAY = unit([1, 0, 0.1])
 
 /** Where they wait for him: beside the canopy, beside the tree house, before the house, where he sees all of them from its roof; and how much nearer they come to what he has to get over to. */
 export const STOPS = { canopy: by(49, 5.45), tree: [-230.2, TREE.z - 0.5] as const, house: [-223, -121.4] as const }
-const HASTE = 15, WITH_HIM = 10, BACKS = { most: 112, fast: 12 }, AHEAD = { sees: 26, near: 60 }
+const HASTE = 15, WITH_HIM = 10, BACKS = { most: 92, fast: 12 }, AHEAD = { sees: 26, near: 60 }
 interface Call { want: number; off: number; there: boolean; what: keyof typeof STOPS }
 const stops = new WeakMap<Track, Record<keyof typeof STOPS, { along: number; off: number }>>()
 function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: number }> {
@@ -105,8 +105,8 @@ export function calls(me: { along: number; v: number; on: number; stood: number 
   if (me.on && me.on < 36) return { want: 0, off: 0, there: false, what }
   const there = gap < 0.5 || gap > t.long - 2.5
   // They have only just gone past: then backwards, all of them looking over their shoulders.
-  if (!there && what === 'canopy' && t.long - gap < BACKS.most) return { want: -Math.min(BACKS.fast, 0.4 + Math.sqrt(4.4 * (t.long - gap))), off: t.long - gap < 9 ? off : 0, there, what }
-  return { want: there ? 0 : Math.min(me.on ? WITH_HIM : HASTE, 0.4 + Math.sqrt(4.4 * gap)), off: gap < (me.on ? 24 : 15) || gap > t.long - 9 ? off : 0, there, what }
+  if (!there && what === 'canopy' && t.long - gap < BACKS.most) return { want: -Math.min(BACKS.fast, 0.4 + Math.sqrt(8 * (t.long - gap))), off: t.long - gap < 9 ? off : 0, there, what }
+  return { want: there ? 0 : Math.min(me.on ? WITH_HIM : HASTE, 0.4 + Math.sqrt((me.on ? 4.4 : 8) * gap)), off: gap < (me.on ? 24 : 15) || gap > t.long - 9 ? off : 0, there, what }
 }
 
 // ---- what is new here

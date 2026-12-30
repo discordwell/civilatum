@@ -239,14 +239,16 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   return far > 1.9
 }
 
-/** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. In a lift he stands, however steep that goes, and turns to where it lets him out. */
+/** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. In a lift he stands, the steeper it goes the more upright, and turns to where it lets him out. */
 function place(r: Rail, ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullable<State['rail']>): void {
   const go = on.back ? mul(p.go, -1) : p.go
-  if (r.kind === 'lift') {
+  // How level it goes there, 0 for straight up.
+  const level = r.kind === 'lift' ? clamp((Math.hypot(go[0], go[2]) - 0.5) / 0.35) : 1
+  if (level < 1) {
     const [a, b] = on.back ? [r.points.at(-1)!, r.points[0]!] : [r.points[0]!, r.points.at(-1)!]
     ride.yaw = wrap(ride.yaw + clamp(wrap(Math.atan2(a[2] - b[2], b[0] - a[0]) - ride.yaw), -0.5, 0.5) * 0.12)
     ride.at = add(p.at, on.off)
-    if (ride.kind === 'wheel') ride.up = [0, 1, 0]
+    if (ride.kind === 'wheel') ride.up = unit([p.up[0] * level, p.up[1] * level + 1 - level, p.up[2] * level])
     ride.air = 0
     return
   }
