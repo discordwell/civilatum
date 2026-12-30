@@ -23,6 +23,8 @@ export function untilDown(w: World, r: Wheel, most = 1): number {
 /** Pressed with time enough he does it at once. A quick tap later than that is his own risk, once he knows how to save himself. */
 export function kicks(w: World, s: State, r: Wheel, tapped: boolean): boolean {
   if (r.twirl != null || r.soft || r.carried || r.wet > 0.1 || s.odd?.noJump) return false
+  // Space held turns the propeller on his head (hats/works/): there it takes a tap.
+  if (!tapped && s.top?.id === 'propeller') return false
   const left = untilDown(w, r)
   if (left < (tapped && fresh(s) < 1 ? TWIRL.dares : TWIRL.sure)) return false
   r.twirl = 0
