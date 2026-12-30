@@ -88,14 +88,21 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
     }
   }
 }
-/** Sends its plain triangles to the card, from corner `at` on. */
-function send(gl: GL, d: Float32Array, { runs }: Sorted, at: number): void {
-  let to = at * FLOATS * 4
-  for (let r = 0; r < runs.length; r += 2) {
-    const n = runs[r + 1]! - runs[r]!
-    gl.bufferSubData(gl.ARRAY_BUFFER, to, d, runs[r]!, n)
-    to += n * 4
+/** What goes to the card for this picture, in one piece, and how many numbers of it there are. */
+let work = new Float32Array(1 << 19), worked = 0
+/** Puts its plain triangles there, and says from which number on. */
+function pack(d: Float32Array, { runs, n }: Sorted): number {
+  const from = worked, need = worked + n * FLOATS
+  if (need > work.length) {
+    const more = new Float32Array(need * 2)
+    more.set(work.subarray(0, worked))
+    work = more
   }
+  for (let r = 0; r < runs.length; r += 2) {
+    work.set(d.subarray(runs[r], runs[r + 1]), worked)
+    worked += runs[r + 1]! - runs[r]!
+  }
+  return from
 }
 
 /** Corners on the card, as they come out of a sink. */
@@ -125,6 +132,8 @@ export function moving(gl: GL) {
   const shown: Part[] = []
   /** What is new in every picture, and he. */
   const fresh = sorted(), him = sorted()
+  /** From which number of what was sent, to which corner of those who stay, how many corners. */
+  const moves: number[] = []
   const ones: One[] = [], skins: Skinned[] = []
   let [others, otherSkins] = [0, 0]
   let first = new Int32Array(256), count = new Int32Array(256), runs = 0
@@ -132,7 +141,8 @@ export function moving(gl: GL) {
   const makeRoom = (all: readonly Drawn[]): void => {
     const need = all.reduce((sum, d) => sum + Math.ceil((d.n / FLOATS) * SPARE), 0)
     room = Math.max(room, ROOM, Math.ceil(need * 1.6))
-    gl.bufferData(gl.ARRAY_BUFFER, room * FLOATS * 4, gl.DYNAMIC_DRAW)
+    gl.bindBuffer(gl.ARRAY_BUFFER, stay.vbo)
+    gl.bufferData(gl.ARRAY_BUFFER, room * FLOATS * 4, gl.DYNAMIC_COPY)
     era++
     end = 0
   }
@@ -151,7 +161,7 @@ export function moving(gl: GL) {
         part.era = era
         end += wants
       }
-      send(gl, who.data, part, part.at)
+      if (part.n) moves.push(pack(who.data, part), part.at, part.n)
       part.made = who.made
     }
     shown.push(part)
@@ -204,20 +214,29 @@ export function moving(gl: GL) {
     /** `hero`: at which corner of the sink he begins. All before him moves somewhere on the map, and so does whoever is kept. */
     fill(m: Sink, hero: number) {
       const kept = m instanceof Moving ? m.kept : []
-      gl.bindBuffer(gl.ARRAY_BUFFER, stay.vbo)
-      shown.length = 0
+      sort(m.data, 0, hero * FLOATS, fresh)
+      sort(m.data, hero * FLOATS, m.n, him)
+      worked = 0
+      pack(m.data, fresh)
+      pack(m.data, him)
+      const before = worked
+      shown.length = moves.length = 0
       if (!room) makeRoom(kept)
       if (!kept.every(settle)) {
         makeRoom(kept)
-        shown.length = 0
+        shown.length = moves.length = 0
+        worked = before
         kept.forEach(settle)
       }
-      sort(m.data, 0, hero * FLOATS, fresh)
-      sort(m.data, hero * FLOATS, m.n, him)
+      // All of it goes over at once, and the card itself brings each to his place: written there from here, one after the other, the whole buffer was copied for each of them
+      // as long as the last picture was still being drawn from it.
       gl.bindBuffer(gl.ARRAY_BUFFER, pass.vbo)
-      gl.bufferData(gl.ARRAY_BUFFER, (fresh.n + him.n) * FLOATS * 4, gl.STREAM_DRAW)
-      send(gl, m.data, fresh, 0)
-      send(gl, m.data, him, fresh.n)
+      gl.bufferData(gl.ARRAY_BUFFER, work, gl.STREAM_DRAW, 0, worked)
+      if (moves.length) {
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, stay.vbo)
+        for (let i = 0; i < moves.length; i += 3) gl.copyBufferSubData(gl.ARRAY_BUFFER, gl.COPY_WRITE_BUFFER, moves[i]! * 4, moves[i + 1]! * FLOATS * 4, moves[i + 2]! * FLOATS * 4)
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, null)
+      }
       ones.length = skins.length = 0
       for (const p of shown) {
         ones.push(...p.ones)
