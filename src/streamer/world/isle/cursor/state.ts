@@ -109,9 +109,9 @@ export interface Chase {
   /** How far the eye has gone round him, 0 behind him to 1 before him, and on which side of him it goes. */
   round: number
   side: 1 | -1
-  /** The tick at which he was in its door, at which it shut, and at which it opened again; from where one sees that, ahead of it, up and to its right (null: from the road);
+  /** The tick at which he was in its door, at which it shut, and at which it opened again; from where one sees that, ahead of it, up and to its right;
    * and how far its point may come through the flap, for there he is. */
-  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number; from?: V3 | null; near?: number } | null
+  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number; from: V3; near?: number } | null
 }
 
 export const AWAY: V3 = [0, 260, 0]

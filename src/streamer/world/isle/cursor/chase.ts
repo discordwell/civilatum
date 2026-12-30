@@ -1,6 +1,6 @@
 import { clamp, mix3 } from '../../../deadwatch/ending/mesh'
 import { climbOf } from '../../places/heap/gate'
-import { crownsOf } from '../../ride/crowns'
+import { standsNear } from '../../ride/crowns'
 import { say } from '../../ride/moments'
 import type { Input, Sounds, State, V3, World } from '../../types'
 import { wrap } from '../../ride/tuning'
@@ -154,17 +154,19 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     let far = FOLDER
     while (far < 110 && !fits(w, c, far)) far += 4
     const p = onRing(w, c, far, 0)
-    c.folder = { at: p.at, yaw: p.yaw, got: c.got + far, in: 0, shut: 0, open: 0, from: besideIt(w, p) }
+    c.folder = { at: p.at, yaw: p.yaw, got: c.got + far, in: 0, shut: 0, open: 0, from: besideIt(w, s, p) }
     say(s, 'unfolds', 3, p.at)
   }
   const f = c.folder!
+  // One out of a run that was saved before there was such a place.
+  f.from ??= [ONIT[0], 3, ONIT[1]]
   if (!f.shut) {
     if (c.front < f.got - 9) eats(me, c, s, w, free)
     if (!f.in && c.got > f.got - DOOR.deep) {
       if (Math.abs(isOn(s, 30)?.side ?? 0) < DOOR.half) {
         f.in = s.tick
         // One sees it through the door, right behind him.
-        const p = f.from ? onRing(w, c, f.got - c.got - 9, -10.5 * Math.sign(f.from[2])) : onRing(w, c, f.got - c.got - 13, 1.6)
+        const p = onRing(w, c, f.got - c.got - 9, -10.5 * Math.sign(f.from[2]))
         go(me, s, [p.at[0], p.at[1] + 5.6, p.at[2]], 0.3, 0.2)
       } else if (c.missed < AGAINS && c.got > f.got + 3) {
         // Past it he went: there it is again, further on.
@@ -207,11 +209,11 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     me.again = false
     // Out it slips, just as it lay there, and up over the road.
     me.at = pointOf(f)
-    me.over = (f.from?.[2] ?? -1) < 0 ? 1.3 : -2.09
+    me.over = f.from[2] < 0 ? 1.3 : -2.09
     go(me, s, [(f.at[0] + me.at[0]) / 2, f.at[1] + 8.6, (f.at[2] + me.at[2]) / 2], 0, 0.45)
   }
   // Back behind him it goes the short way round.
-  if (at(FOLDS.done - SWINGS)) c.side = f.from ? (f.from[2] < 0 ? -1 : 1) : sideOf(s, w, true)
+  if (at(FOLDS.done - SWINGS)) c.side = f.from[2] < 0 ? -1 : 1
   return k > FOLDS.done
 }
 /** Where its point is while it is stuck. */
@@ -219,22 +221,24 @@ function pointOf({ at, yaw, near = 5 }: NonNullable<Chase['folder']>): V3 {
   const far = Math.min(5, near)
   return [at[0] + Math.cos(yaw) * far, at[1] + 2.3, at[2] - Math.sin(yaw) * far]
 }
-/** From where one sees it best: beside the road, he before the folder and what comes through its flap between the two. Ahead of it, up, and to its right, in metres; null where a hill, a house or a tree
- * is in the way of all of them. */
-function besideIt(w: World, { at, yaw }: { at: V3; yaw: number }): V3 | null {
+/** From where one sees it best: beside the road, he before the folder and what comes through its flap between the two. Ahead of it, up, and to its right, in metres. */
+function besideIt(w: World, s: State, { at, yaw }: { at: V3; yaw: number }): V3 {
   const [c, n] = [Math.cos(yaw), Math.sin(yaw)], put = (ahead: number, up: number, right: number): V3 => [at[0] + c * ahead + n * right, at[1] + up, at[2] - n * ahead + c * right]
-  const trees = crownsOf(w).filter((t) => Math.hypot(t.x - at[0], t.z - at[2]) < 30)
-  // Whoever stands beside the road: not one of them before what one is to see.
-  const others = w.actors.map((a) => a.at).filter((p) => flat(p, at) < 24), before = (p: V3, eye: V3): boolean => others.some((o) => [0.25, 0.4, 0.55, 0.7, 0.85].some((u) => flat(o, mix3(p, eye, u)) < 1.8))
-  // His left first: there he is to the left of the picture, and to the right of it may be a streamer's face.
-  for (const [ahead, right] of SEEN) {
+  // Whatever stands beside the road, and whoever: none of it before what one is to see.
+  const things = standsNear(w, s, at, 26).map((t) => ({ ...t, r: Math.min(t.r, 4) })), folk = w.actors.map((a) => a.at).filter((p) => flat(p, at) < 26)
+  const clear = (p: V3, eye: V3): boolean => !w.solid.ray(p, eye, false, true) && [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].every((u) => {
+    const q = mix3(p, eye, u)
+    return !things.some((t) => inCrown(t, q, u === 1 ? 1.2 : 0.2)) && !folk.some((o) => flat(o, q) < 1.6)
+  })
+  const [ahead, right] = SEEN.find(([ahead, right]) => {
     const eye = put(ahead, 3, right), ground = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -Infinity
-    if (ground > eye[1] - 1.2 || trees.some((t) => inCrown(t, eye, 1.2) || inCrown(t, put(ahead + 2.5, 3, right * 1.12), 0.8))) continue
-    if ([put(-1, 1.6, 0), put(-1, 5.5, 0), put(3, 3, 0), put(7, 1.5, 0), put(9, 4.5, 0)].every((p) => !w.solid.ray(p, eye, false, true) && !before(p, eye) && !trees.some((t) => [0.3, 0.5, 0.7, 0.85].some((u) => inCrown(t, mix3(p, eye, u), 0.4))))) return [ahead, 3, right]
-  }
-  return null
+    return ground < eye[1] - 1.2 && [put(-1, 1.6, 0), put(-1, 5.5, 0), put(3, 3, 0), put(7, 1.5, 0), put(9, 4.5, 0)].every((p) => clear(p, eye))
+  }) ?? ONIT
+  return [ahead, 3, right]
 }
-const SEEN = [[8, -11.8], [9.6, -10.2], [8, -9.2], [8, 11.8], [9.6, 10.2], [8, 9.2]] as const
+/** His left first: there he is to the left of the picture, and to the right of it may be a streamer's face. And where everything is full, from the road itself. */
+const SEEN = ([[8, 11.8], [9.6, 10.2], [8, 9.2], [11.5, 7.6]] as const).flatMap(([ahead, right]) => [[ahead, -right], [ahead, right]] as const).sort((a, b) => Number(Math.abs(b[1]) > 8) - Number(Math.abs(a[1]) > 8) || a[1] - b[1])
+const ONIT = [12.5, -4.4] as const
 
 /** It falls over him from behind: first its shadow. */
 const OVER = 1.5

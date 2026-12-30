@@ -29,7 +29,7 @@ export function cursorEye(s: State, own: Eye, shape: number): Eye | null {
   if (s.fall || flat(s.ride.at, f.at) > 34 || Math.abs(s.ride.at[1] - f.at[1]) > 3) return null
   if (!f.in) return own
   // One sees him shoot out of it, from beside it: over there at once, for between here and there is the folder. And at the end it goes round him, back to where one rides.
-  return round(s, own, f.from ? beside(s, own, f, f.from, shape) : through(s, own, c), f.shut ? (FOLDS.done - secs(s, f.shut)) / SWINGS : 1, c.side)
+  return round(s, own, beside(s, own, f, shape), f.shut ? (FOLDS.done - secs(s, f.shut)) / SWINGS : 1, c.side)
 }
 
 /** From his own eye to another one it goes round him on that side, near him, and never through him. */
@@ -62,23 +62,16 @@ function before(s: State, own: Eye, chase: Chase): Eye {
   return { ...own, at: to(7.4 + v * 0.16 + 3 * k, -2.7 - 0.7 * k, 5.4 + 0.7 * k), aim: to(-6.5, 1.7, 0.9 + 1.3 * k), up: [0, 1, 0], wide: 0.96, on: to(0, 0, 2.3) }
 }
 /** From beside the road: he comes out of the door, it falls shut, and what comes through it stops behind his back. It shakes with the blow, and as he rolls on it goes back until the two are in it again. */
-function beside(s: State, own: Eye, f: NonNullable<Chase['folder']>, [ahead, up, right]: V3, shape: number): Eye {
+function beside(s: State, own: Eye, f: NonNullable<Chase['folder']>, shape: number): Eye {
+  const [ahead, up, right] = f.from
   const [c, n] = [Math.cos(f.yaw), Math.sin(f.yaw)], to = (x: number, y: number, z: number): V3 => [f.at[0] + c * x + n * z, f.at[1] + y, f.at[2] - n * x + c * z]
   const h = f.shut ? secs(s, f.shut) - FOLDS.hits : -1, k = more(s), side = Math.sign(right), shakes = h > 0 ? 0.32 * Math.exp(-h * 7) : 0
   // Where he is, seen from the folder: so far on, and so far to the side the eye is on.
   const { at } = s.ride, [x, z] = [at[0] - f.at[0], at[2] - f.at[2]], on = clamp(x * c - z * n, -2, 22), near = clamp((x * n + z * c) * side, -4, 9), past = Math.max(0, on - 7)
-  return { ...own, at: to(ahead * (1 + 0.1 * k) + past * 0.55, up + 0.4 * k, side * Math.max(Math.abs(right) * (1 + 0.13 * k) + past * 0.35, near + 8.5 + 1.2 * k)),
+  // On the road itself it stays before him.
+  return { ...own, at: to(Math.max(ahead * (1 + 0.1 * k) + past * 0.55, Math.abs(right) < 6 ? on + 5.5 + 2 * k : 0), up + 0.4 * k, side * Math.max(Math.abs(right) * (1 + 0.13 * k) + past * 0.35, near + 8.5 + 1.2 * k)),
     aim: to(3 + past * 0.5, 3.4 + 0.7 * k + shakes * Math.sin(h * 61), side * Math.max(0, near) * 0.4 + shakes * Math.cos(h * 47)), up: [0, 1, 0], wide: fit(0.92, shape), on: add(at, [0, 2.3, 0]) }
 }
-/** He is through; one looks back past him at what comes. */
-function through(s: State, own: Eye, c: Chase): Eye {
-  const f = c.folder!
-  const { at } = s.ride, [cs, n] = [Math.cos(f.yaw), Math.sin(f.yaw)]
-  const to = (ahead: number, right: number, up: number): V3 => [at[0] + cs * ahead + n * right, at[1] + up, at[2] - n * ahead + cs * right]
-  const k = more(s)
-  return { ...own, at: to(9 + 2.6 * k, -5 - k, 3.4 + 0.3 * k), aim: [f.at[0] + (at[0] - f.at[0]) * 0.35, f.at[1] + 3.4 + 0.9 * k, f.at[2] + (at[2] - f.at[2]) * 0.35], up: [0, 1, 0], wide: 0.92, on: to(0, 0, 2.3) }
-}
-
 /** Over the hole, straight down, and after him until there is nothing else in the picture. */
 function into(s: State, own: Eye): Eye | null {
   const me = cursorOf(s)!, m = me.sunk!, f = s.fall

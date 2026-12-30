@@ -49,7 +49,8 @@ export function drawStuck(s: Sink, st: State, folder: NonNullable<Chase['folder'
   const eye = atFrom(f, shot.at), side = Math.sign(eye[2]) || 1
   const quivers = h < 0 ? 0 : 0.15 * rings(h, 33, 2.6) + (back > 0.5 ? 0.03 * Math.sin(h * 70) : 0)
   const far = h < 0 ? 0 : Math.min(THROUGH, (folder.near ?? THROUGH) - HINGE) * (1 - (1 - clamp(h / 0.08)) ** 2) + 0.4 * rings(h, 27, 4.5) * clamp(h / 0.08) - 0.75 * back
-  const down = 0.12 + 0.13 * hangs + quivers, round = 0.1 * side + quivers * 0.5
+  // Never at whoever looks, or one sees a white wedge and no arrow: from the road it is turned away from him.
+  const down = 0.12 + 0.13 * hangs + quivers, round = Math.min(0.1, Math.atan2(Math.abs(eye[2]), eye[0] - 2) - 0.95) * side + quivers * 0.5
   const d: V3 = unit([Math.cos(round) * Math.cos(down), -Math.sin(down), Math.sin(round) * Math.cos(down)])
   let tip = add([HINGE, HIGH, 0], d, far), way = d
   if (h < 0) {
