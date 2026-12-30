@@ -1,7 +1,7 @@
 // The light itself, for every shader that draws the world: light is counted as light (twice as much is twice as much, and there is no end above) and
 // only the last pass makes a picture of it (film.ts). Here is the sun with its soft shadow, the sky with what stands in its way, what the ground and the
 // neighbours throw back, the air, and the grey plan of what is not finished.
-import { STUFF } from '../types'
+import { STUDS, STUFF } from '../types'
 import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
@@ -275,12 +275,14 @@ float gridline(vec2 p, float wide){
   vec2 l=(1.-smoothstep(vec2(0.),w*1.2,d-wide))*(1.-smoothstep(.12,.45,w));
   return max(l.x,l.y);
 }
+// Of the studs: metres from one to the next, and how large they are in that.
+const float APART=${float(STUDS.apart)}, STUD=${float(STUDS.r / STUDS.apart)};
 /**
- * The studs of a toy plate, half a metre apart (the points here are in pitches), with a body: their tops lie where the ground is and the plate a hand below, and one looks down between them. What is hit: how
+ * The studs of a toy plate (the points here are in pitches), with a body: their tops lie where the ground is and the plate a hand below, and one looks down between them. What is hit: how
  * much of a top (x), how much of the sun gets there past the others (y), how open it is (z); and which way it looks.
  */
 vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n, out vec2 hit, out float bed){
-  const float R=.3;
+  const float R=STUD;
   vec2 w=way.xz/max(-way.y,.09);
   float t=deep;
   vec2 mid=vec2(0.);
@@ -335,8 +337,8 @@ vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout
   if(body>0.){
     vec3 m;
     vec2 hit;
-    stud=studs(p*2.,way,px*2.,max(.2*body,.0001),m,hit,bed);
-    q=hit*.5;
+    stud=studs(p/APART,way,px/APART,max(.2*body,.0001),m,hit,bed);
+    q=hit*APART;
     n=normalize(vec3(m.x*body,m.y,m.z*body)+vec3(n.x,0.,n.z));
   }
   stud.yz*=mix(vec2(.7,.86),vec2(1.),body);
@@ -364,7 +366,7 @@ vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout
     tint=r.y<.25?vec3(1.24,.64,.63):r.y<.5?vec3(1.31,1.,.52):
          r.y<.75?vec3(.64,1.1,.92):vec3(.57,.85,1.17);
   }
-  float foot_=1.-smoothstep(.15,.195,length(mod(q,.5)-.25));
+  float foot_=1.-smoothstep(STUD*APART,STUD*APART+.045,length(mod(q,APART)-APART*.5));
   float dust=((gap*.42+dirt)*joined+.145*foot_*body)*bed;
   c*=tint*(1.-dust-.045*bed*body);
   polish*=mix(.38,1.08,fract(31.67*r.x))*(1.-dust)*mix(.52,1.,smoothstep(.2,.85,n.y));

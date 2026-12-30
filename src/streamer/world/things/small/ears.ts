@@ -1,6 +1,6 @@
-import { add, clamp, cross, hex, lerp, mix3, mul, Sink, smooth, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, smooth, sub, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
-import { blot, drawnAlong, lamina, moved, net, paint, placed, printed, ring, rounded, smoothLine, TAU, tone, turnedOn, worn, type P2 } from './form'
+import { blot, drawnAlong, lamina, moved, net, paint, placed, printed, ring, rounded, smoothLine, TAU, tone, turnedOn, turnedOut, worn, type P2 } from './form'
 import { boxes, laid, small } from './made'
 
 // What he wore on his head: headphones and spectacles.
@@ -59,18 +59,23 @@ export const spectacles = small('spectacles', [2.35, 0.75, 2.05], (s, far) => {
 
 /** An ear: a hard shell outside (up, along y), a ring of soft cushion inside, and a fold in it where it was pressed. */
 function ear(s: Sink, f: Frame, far: boolean, seed: number): void {
-  const n = far ? 10 : 22, hard = worn(hex(0x31323a), { under: hex(0x7d7a78), dirt: hex(0x57493c), blots: 0.1, size: 0.3, seed })
+  const n = far ? 10 : 30, hard = worn(hex(0x31323a), { under: hex(0x7d7a78), dirt: hex(0x57493c), blots: 0.1, size: 0.3, seed })
   const long = (p: V3): V3 => [p[0], p[1], p[2] * 1.16]
   paint(s, placed(moved(turnedOn(far ? [[0, 0.5], [0.15, 0.5], [0.24, 0.41], [0.275, 0.3], [0.27, 0]] : [[-0.01, 0.4], [0, 0.49], [0.02, 0.51], [0.1, 0.515], [0.13, 0.5], [0.137, 0.484], [0.2, 0.46], [0.25, 0.4], [0.275, 0.32], [0.262, 0.28], [0.262, 0]], n), long), f), hard, { stuff: STUFF.gloss, soft: 35 })
   printed(s, (x, y) => { const p = add(f.o, add(mul(f.x, x), add(mul(f.z, -y), f.y, far ? 0.276 : 0.266))); return { o: p, x: f.x, y: mul(f.z, -1), z: f.y } }, seed > 1 ? 'R' : 'L', { high: 0.2, fat: 0.6, wobble: 0.1, lift: 0.004, colour: hex(0xb08a45), seed })
-  // The cushion: leather that has cracked, a seam along its middle, wrinkles that run across.
-  const soft = net(far ? 10 : 28, far ? 4 : 6, (u, v) => {
-    const a = u * TAU, b = v * TAU, dent = 1 - 0.3 * Math.exp(-(((u - 0.3) / 0.045) ** 2)) - 0.18 * Math.exp(-(((u - 0.72) / 0.03) ** 2)), pucker = far ? 0 : 0.011 * Math.sin(u * TAU * 16) * Math.max(0, Math.sin(b + 0.6))
-    const r = 0.36 + Math.cos(b) * (0.165 + pucker), y = -0.115 - Math.sin(b) * (0.125 + pucker) * dent
+  // The cushion: a fat soft ring, pressed in where it always lay against him, and lumpy as old foam is. What faces the shell nobody sees, and it is not there.
+  const soft = net(far ? 10 : 36, far ? 4 : 8, (u, v) => {
+    const a = u * TAU, b = lerp(-1.6, 3.6, v), dent = 1 - 0.3 * Math.exp(-(((u - 0.3) / 0.07) ** 2)) - 0.16 * Math.exp(-(((u - 0.72) / 0.05) ** 2))
+    const lumps = far ? 0 : 0.03 * (blot([Math.sin(a) * 0.4, b * 0.06, Math.cos(a) * 0.4], 0.2, seed) - 0.5), r = 0.36 + Math.cos(b) * (0.165 + lumps), y = -0.115 - Math.sin(b) * (0.125 + lumps) * dent
     return [Math.sin(a) * r, y, Math.cos(a) * r * 1.16]
-  }, { round: true, tube: true })
-  const leather = worn(hex(0x4a332b), { under: hex(0x94705a), rubbed: 1.2, dirt: hex(0x1f1614), blots: 0.16, size: 0.16, seed, dust: 0.08 })
-  paint(s, { at: placed(soft, f).at, tris: soft.tris.map((_, i) => soft.tris[i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i]!) }, leather, { soft: 80 })
+  }, { round: true })
+  const leather = worn(hex(0x6b4735), { under: hex(0x9a7358), rubbed: 0.5, dirt: hex(0x2b1c18), dirty: 0.5, blots: 0.07, size: 0.3, seed, dust: 0.1 })
+  // Paler where it was pressed against him every day, and a seam runs round its side.
+  const cushion = (p: V3, q: V3, deep: number): RGB => {
+    const d = sub(p, f.o), out = Math.hypot(dot(d, f.x), dot(d, f.z) / 1.16), y = dot(d, f.y)
+    return mix3(mix3(leather(p, q, deep), hex(0xa27c60), 0.4 * smooth((-0.17 - y) / 0.06)), hex(0x35231c), out > 0.5 ? 0.6 * clamp(1.5 - Math.abs(y + 0.1) / 0.022) : 0)
+  }
+  paint(s, turnedOut(placed(soft, f)), cushion, { soft: 80 })
   paint(s, placed(moved(turnedOn([[-0.09, 0], [-0.09, 0.27]], n), long), { ...f }), worn(hex(0x24242b), { blots: 0.2, size: 0.06 }), { stuff: STUFF.cloth })
 }
 function drawHeadphones(s: Sink, far: boolean): void {
@@ -87,7 +92,7 @@ function drawHeadphones(s: Sink, far: boolean): void {
   const pad = bow.slice(Math.round(n * 0.2), Math.round(n * 0.8) + 1), m = pad.length - 1
   const thick = (u: number) => smooth(Math.min(u, 1 - u) / 0.06) * (1 - 0.28 * Math.exp(-(((u - 0.52) / 0.14) ** 2)))
   const cover = worn(cloth, { under: hex(0x6f6c70), rubbed: 1.1, dirt: hex(0x1f1d22), blots: 0.18, size: 0.2, dust: 0.16 })
-  paint(s, drawnAlong(pad, rounded(0.085, 0.155, 0.075, far ? 1 : 3), { up: [0, 1, 0], size: (u) => [0.3 + 0.7 * thick(u), 0.75 + 0.25 * smooth(Math.min(u, 1 - u) / 0.05)] }), cover, { stuff: STUFF.cloth, soft: 60 })
+  paint(s, drawnAlong(pad, rounded(0.085, 0.155, 0.075, far ? 1 : 2), { up: [0, 1, 0], size: (u) => [0.3 + 0.7 * thick(u), 0.75 + 0.25 * smooth(Math.min(u, 1 - u) / 0.05)] }), cover, { stuff: STUFF.cloth, soft: 60 })
   // From far away the seam is one light line.
   if (far) for (const side of [-1, 1]) paint(s, drawnAlong(pad.slice(1, -1).map((p, i) => add(add(p, [0, 1, 0], side * 0.105), unit(cross([0, 1, 0], unit(add(pad[i + 2]!, pad[i]!, -1)))), 0.079 * thick((i + 1) / m))), ring(0.008, 3), { open: true }), hex(0x8d784f))
   else for (let i = 2; i < m * 1.15 - 1; i++) {
@@ -107,7 +112,7 @@ function drawHeadphones(s: Sink, far: boolean): void {
     for (const k of far ? [1] : [-1, 1]) {
       const at = (x: number, y: number, z: number): V3 => add(ear_.o, add(add(mul(ear_.x, x), ear_.y, y), ear_.z, z))
       const to = lying ? at(k * 0.5, 0.05, reach * 0.35) : at(k * reach, 0.06, 0)
-      paint(part, drawnAlong(smoothLine([tipAt, add(tipAt, [0, 0, 0.09]), mix3(add(tipAt, [0, 0, 0.12]), to, 0.45), to], far ? 3 : 8), rounded(0.02, 0.035, 0.012, far ? 0 : 1), { up: [0, 1, 0] }), steel, { stuff: STUFF.metal, soft: 50 })
+      paint(part, drawnAlong(smoothLine([tipAt, add(tipAt, [0, 0, 0.09]), mix3(add(tipAt, [0, 0, 0.12]), to, 0.45), to], far ? 3 : 8), rounded(0.02, 0.035, 0.012, 0), { up: [0, 1, 0] }), steel, { stuff: STUFF.metal, soft: 50 })
       if (!far) paint(part, placed(turnedOn([[0, 0.045], [0.02, 0.045], [0.034, 0]], 9), turned(to, 0, 0, sign * k * -Math.PI / 2)), tone(cloth, 0.8), { stuff: STUFF.gloss, soft: 40 })
     }
   }

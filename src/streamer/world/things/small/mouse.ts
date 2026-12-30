@@ -43,11 +43,12 @@ function build(s: Sink, far: boolean): void {
   const under = worn(belly, { under: hex(0xaaa394), rubbed: 0.5, dirt: hex(0x4b4034), dirty: 0.2, blots: 0.12, size: 0.3, dust: 0 })
   const eye: P2[] = rounded(0.075, 0.055, 0.03, 3).map(([x, y]) => [x + 0.1, y] as const)
   paint(s, moved(lamina(line, { thick: 0.09, soft: far ? 0 : 0.03, steps: 2, holes: far ? [] : [eye] }), ([x, y, z]) => [x, y + 0.045, z]), under, { stuff: STUFF.gloss, soft: 45 })
+  // Its label: one reads it from the side to which it has tipped, for it lies along it.
+  const LABEL = -0.36, page = (x: number, y: number, deep = 0.009) => ({ o: [LABEL - x, -deep, -y] as V3, x: [-1, 0, 0] as V3, y: [0, 0, -1] as V3, z: [0, -1, 0] as V3 })
   if (far) {
-    for (const [x, wide_, long, c] of [[0.72, 0.07, 0.26, 0x35322f], [-0.74, 0.07, 0.24, 0x35322f], [-0.4, 0.17, 0.29, 0xc9c2ae], [0.1, 0.07, 0.05, 0x241d1c]] as const) paint(s, moved(lamina([[-wide_, -long], [wide_, -long], [wide_, long], [-wide_, long]], { thick: 0.01 }), ([a, b, z]) => [a + x, b - 0.012, z]), hex(c))
-    const below = (x: number, y: number) => ({ o: [-0.4 - y, -0.022, x] as V3, x: [0, 0, 1] as V3, y: [-1, 0, 0] as V3, z: [0, -1, 0] as V3 })
-    printed(s, (x, y) => below(x, y - 0.085), 'MOUSE', { high: 0.085, fat: 0.7, wobble: 0.15, lift: 0.006, colour: hex(0x3b352f), seed: 2, far: 1 })
-    scribbled(s, (x, y) => below(x, y + 0.05), 'made on earth\nthis side down', { high: 0.042, colour: hex(0x7a7264) })
+    for (const [x, wide_, long, c] of [[0.72, 0.07, 0.26, 0x35322f], [-0.74, 0.07, 0.24, 0x35322f], [LABEL, 0.27, 0.17, 0xc9c2ae], [0.1, 0.07, 0.05, 0x241d1c]] as const) paint(s, moved(lamina([[-wide_, -long], [wide_, -long], [wide_, long], [-wide_, long]], { thick: 0.01 }), ([a, b, z]) => [a + x, b - 0.012, z]), hex(c))
+    printed(s, (x, y) => page(x, y + 0.055, 0.022), 'MOUSE', { high: 0.105, fat: 0.7, wobble: 0.15, lift: 0.006, colour: hex(0x3b352f), seed: 2, far: 1 })
+    scribbled(s, (x, y) => page(x, y - 0.085, 0.022), 'made on earth\nthis side down', { high: 0.042, colour: hex(0x7a7264) })
     return
   }
   // Its feet: worn through on the side it was pushed.
@@ -58,14 +59,13 @@ function build(s: Sink, far: boolean): void {
   // The dead lamp, down in its hole behind a lens.
   paint(s, turnedDown(turnedOn([[0, 0], [0, 0.11], [0.012, 0.1]], 14), [0.1, 0.082, 0]), hex(0x241d1c))
   paint(s, turnedDown(turnedOn([[0, 0.04], [0.018, 0.034], [0.03, 0.02], [0.034, 0]], 12), [0.13, 0.08, 0]), hex(0x7d2a26), { stuff: STUFF.glass, soft: 70 })
-  // A screw, and its label.
-  paint(s, turnedDown(turnedOn([[0, 0.055], [0.006, 0.05], [0.002, 0.012], [0, 0]], 12), [-0.12, 0.002, 0]), worn(hex(0x5f625f)), { stuff: STUFF.metal, soft: 40 })
-  const tag = lamina(rounded(0.17, 0.29, 0.03, 3), { thick: 0.008, fine: 0.16 })
-  paint(s, placed(moved(tag, ([x, y, z]) => [x, y + (x > 0.1 && z > 0.18 ? 0.06 * smooth((x + z - 0.3) / 0.16) : 0), z]), turned([-0.4, -0.004, 0], 0, 0, Math.PI)), worn(hex(0xc9c2ae), { dirt: hex(0x6a5a44), blots: 0.16, size: 0.15 }), { stuff: STUFF.paper })
-  const page = (x: number, y: number) => ({ o: [-0.4 - y, -0.009, x] as V3, x: [0, 0, 1] as V3, y: [-1, 0, 0] as V3, z: [0, -1, 0] as V3 })
+  // A screw.
+  paint(s, turnedDown(turnedOn([[0, 0.055], [0.006, 0.05], [0.002, 0.012], [0, 0]], 12), [-0.02, 0.002, 0.2]), worn(hex(0x5f625f)), { stuff: STUFF.metal, soft: 40 })
+  const tag = lamina(rounded(0.27, 0.17, 0.03, 3), { thick: 0.008, fine: 0.16 })
+  paint(s, placed(moved(tag, ([x, y, z]) => [x, y + (x > 0.18 && z > 0.1 ? 0.05 * smooth((x + z - 0.36) / 0.08) : 0), z]), turned([LABEL, -0.004, 0], 0, 0, Math.PI)), worn(hex(0xc9c2ae), { dirt: hex(0x6a5a44), blots: 0.16, size: 0.15 }), { stuff: STUFF.paper })
   const ink = hex(0x3b352f)
-  printed(s, (x, y) => page(x, y - 0.085), 'MOUSE', { high: 0.085, fat: 0.7, wobble: 0.15, lift: 0.004, colour: ink, seed: 2 })
-  printed(s, (x, y) => page(x, y + 0.05), 'made on earth\nthis side down', { high: 0.042, fat: 0.55, wobble: 0.15, lift: 0.004, colour: ink, seed: 5, far: 1 })
+  printed(s, (x, y) => page(x, y + 0.055), 'MOUSE', { high: 0.105, fat: 0.7, wobble: 0.15, lift: 0.004, colour: ink, seed: 2 })
+  printed(s, (x, y) => page(x - 0.04, y - 0.08), 'made on earth\nthis side down', { high: 0.042, fat: 0.55, wobble: 0.15, lift: 0.004, colour: ink, seed: 5, far: 1 })
 }
 const turnedDown = (f: ReturnType<typeof turnedOn>, at: V3) => placed(f, turned(at, 0, 0, Math.PI))
 function drawMouse(s: Sink, far: boolean): void {

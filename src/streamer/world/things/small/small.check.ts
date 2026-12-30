@@ -4,7 +4,7 @@ import { STUFF } from '../../types'
 import { smalls } from './index'
 
 // Up to 1,500 near by, and at most a fifth of that from far away: with fewer the change is to be seen. The six that are as large as he is fill much of the picture beside him and have more.
-const MOST = [1500, 300] as const, LARGE = [4000, 720] as const, large = new Set(['headphones', 'spectacles', 'computerMouse', 'crushedCan', 'mug', 'can'])
+const MOST = [1500, 300] as const, LARGE = [4600, 720] as const, large = new Set(['headphones', 'spectacles', 'computerMouse', 'crushedCan', 'mug', 'can'])
 let bad = 0
 const begun = process.cpuUsage(), took: string[] = []
 for (const [name, t] of Object.entries(smalls)) {

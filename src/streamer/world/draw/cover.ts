@@ -20,7 +20,12 @@ void main(){
   vec2 u=g-vec2(i);
   float y=mix(mix(texelFetch(heights,clamp(i,ivec2(0),m),0).r,texelFetch(heights,clamp(i+ivec2(1,0),ivec2(0),m),0).r,u.x),
     mix(texelFetch(heights,clamp(i+ivec2(0,1),ivec2(0),m),0).r,texelFetch(heights,clamp(i+1,ivec2(0),m),0).r,u.x),u.y);
+  // What is painted on the ground does not count. Of what was set down on it a sheet of paper does, and that is no higher than this.
+#ifdef COPY
+  if(P.y<y+.004) discard;
+#else
   if(P.y<y+.035) discard;
+#endif
 }`
 
 export interface Cover {
