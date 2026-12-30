@@ -1,36 +1,41 @@
-import { box, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { box, hex, len, sub, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, ink, lathe, tau, white } from '../../../roll/props/kit'
 import { cardCar } from '../../cast'
 import { find } from '../../isle/finds'
 import { fallIn } from '../../isle/sky'
 import { say } from '../../ride'
 import { lastSaid } from '../../ride/moments'
-import type { Actor, Look, Place, State, V3 } from '../../types'
+import type { Actor, Look, Place, RGB, State, V3, Wires } from '../../types'
 import { TOP } from '../plate/ground'
+import { models } from './cat'
+import { EYES } from './eyes'
 import { cover } from './floor'
+import { asleep, hears, SEATS, thinks, type CatMe, type Wave } from './mind'
 import { Dark } from './Over'
 import { BOXES, DEEP, HOLE, LAST, LOST } from './plan'
-import { wires, type Touch } from './wires'
+import { seen } from './show'
+import { BLACK, ROOM } from './wires'
 
-// New Folder: he is under the map, and nothing can be seen but he, in all his colours. The way out is down: whoever falls off
-// anything here falls out of the sky.
+// New Folder: he is under the map, and nothing can be seen but he, in all his colours, and what he touches. Somebody sleeps there (mind.ts). The way out is down: whoever falls off
+// anything here, or is pushed, falls out of the sky.
 
+/** Where the cheese has touched something, or he: so far around it the wire shines. */
+interface Touch { at: V3; tick: number; far: number }
 export interface UnderMe {
   /** The tick at which he came, 0 while he is not here. */
   came: number
   touches: Touch[]
-  squeak: { at: V3; tick: number } | null
+  /** His last squeaks. */
+  waves: Wave[]
   /** Where he has been, every fourth tick: what follows him follows this. */
   path: V3[]
-  /** The tick at which the last square goes, because he took what stood on it; and whether it has gone. */
-  goes: number
-  gone: boolean
   /** The tick at which the cardboard car fell past last. */
   car: number
+  cat: CatMe
 }
 const ID = 'under'
 export const isUnder = (s: State): boolean => s.ride.at[1] > DEEP - 60
-const EVERY = 23 * 60, LAMP = 26
+const EVERY = 23 * 60, LAMP = 26, ROLLS = 3.6
 
 function enter(s: State): void {
   const r = s.ride
@@ -40,10 +45,10 @@ function enter(s: State): void {
   s.place = ID
   s.safe = { at: [HOLE.x, DEEP, HOLE.z], yaw: -Math.PI / 2 }
   const me = (s.cast[ID] ??= blank()) as UnderMe
-  Object.assign(me, { came: s.tick, touches: [], squeak: null, path: [], goes: 0, gone: false, car: s.tick - EVERY + 420 })
+  Object.assign(me, blank(), { came: s.tick, car: s.tick - EVERY + 420 })
   say(s, 'place', 4, r.at, 1, ID)
 }
-const blank = (): UnderMe => ({ came: 0, touches: [], squeak: null, path: [], goes: 0, gone: false, car: 0 })
+const blank = (): UnderMe => ({ came: 0, touches: [], waves: [], path: [], car: 0, cat: asleep() })
 
 const world: Actor<UnderMe> = {
   id: ID, at: [HOLE.x, DEEP, 215], wakes: 1e4, seen: 1e4,
@@ -63,37 +68,45 @@ const world: Actor<UnderMe> = {
     const land = s.moments.find((m) => m.tick === s.tick && m.kind === 'land')
     if (land) me.touches.push({ at: here, tick: s.tick, far: 4 + 8 * land.power })
     const last = me.touches.at(-1)
-    if (!r.air && (!last || Math.hypot(here[0] - last.at[0], here[2] - last.at[2]) > 0.7 || s.tick - last.tick > 50)) me.touches.push({ at: here, tick: s.tick, far: 3.4 })
-    if (s.fall && s.tick % 12 === 0) me.touches.push({ at: s.fall.thing.at, tick: s.tick, far: 3 })
-    if (me.touches.length > 44) me.touches.splice(0, me.touches.length - 44)
+    if (!r.air && !s.fall && (!last || Math.hypot(here[0] - last.at[0], here[2] - last.at[2]) > 0.7 || s.tick - last.tick > 50)) me.touches.push({ at: here, tick: s.tick, far: ROLLS })
+    if (s.fall && !s.held && s.tick % 12 === 0) me.touches.push({ at: s.fall.thing.at, tick: s.tick, far: 3 })
+    if (me.touches.length > 32) me.touches.splice(0, me.touches.length - 32)
     if (s.tick % 4 === 0) {
       me.path.push(here)
       if (me.path.length > 60) me.path.shift()
     }
-    if (lastSaid(s, 'hat', 'cube')?.tick === s.tick - 1) me.goes = s.tick + 50
-    if (s.tick === me.goes) {
-      me.gone = true
-      say(s, 'gone', 3, LAST.at, 1, 'floor')
-    }
+    if (me.waves.length && s.tick - me.waves[0]!.tick > 60 * 6) me.waves.shift()
+    thinks(me.cat, me.waves, s, lastSaid(s, 'hat', 'cube')?.tick === s.tick - 40)
     if (s.tick - me.car === EVERY) {
       me.car = s.tick
       say(s, 'aaaa', 3, [12, DEEP + 20, 222], 1, 'carGame')
     }
-    if (here[1] < LOST) {
-      me.came = 0
-      fallIn(s, 0, 200)
-    }
+    if (here[1] < LOST && s.held !== 'sky' && !me.cat.push?.touch) fallIn(s, 0, 200)
+    if (!isUnder(s)) me.came = 0
   },
   // Down there it is all round him.
   hears: 1e4,
-  heard(me, s) { if (me.came) me.squeak = { at: s.ride.at, tick: s.tick } },
-  // The last square is a body, so that it can be gone.
-  body: (me) => (me.came && !me.gone ? [{ shape: 'box', f: turned(LAST.at, 0), half: LAST.half, floor: 'plate' }] : []),
-  draw(me, sink, s, shot) {
+  heard(me, s) {
+    if (!me.came) return
+    const v = { at: [s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]] as V3, tick: s.tick }
+    me.waves.push(v)
+    if (me.waves.length > 3) me.waves.shift()
+    hears(me.cat, v, s)
+  },
+  // It is as soft as a pillow, and when he rolls into it an ear turns.
+  body(me) {
+    const { at, wide, pose } = SEATS[me.cat.seat]!
+    return me.came && !me.cat.push ? [{ shape: 'post', f: turned([at[0], at[1] + 1.7, at[2]], 0), half: [wide, pose === 'peeks' ? 0.4 : 1.7, wide], floor: 'cloud' }] : []
+  },
+  hit(me, _i, _hard, s) {
+    const c = me.cat
+    if (s.tick - c.bump < 50) return
+    if (!c.woke && s.tick - c.bump < 60 * 12) c.woke = s.tick + 30
+    c.bump = s.tick
+    say(s, 'cat-soft', 2, SEATS[c.seat]!.at, 1)
+  },
+  draw(me, sink, s) {
     if (!me.came || !isUnder(s)) return
-    // With a lamp on his head he sees where he is, and what they called it.
-    const lit = s.top?.id === 'lamp' ? [{ at: s.fall?.him.at ?? s.ride.at, tick: s.tick, far: LAMP }] : []
-    wires(sink, s, [...me.touches, ...lit], me.squeak, shot, (b) => b === LAST && me.gone)
     wheels(sink, me, s)
     // The cardboard car still falls, from top to bottom, for ever.
     const t = (s.tick - me.car) / 60
@@ -127,19 +140,44 @@ function wheels(sink: Sink, me: UnderMe, s: State): void {
   }
 }
 
-/** Black, and so much air that all beyond the boxes is black too. */
-const night = { top: [0.006, 0.012, 0.01], low: [0.004, 0.01, 0.008], glow: [1.02, 1.02, 1.02], shade: [0.42, 0.5, 0.56], haze: [60, 140], clouds: -0.25, rain: 0,
-  sun: [0.3, 0.9, 0.3] } as const
-export const underLook = (s: State): Look | null => (isUnder(s) ? { weather: night } : null)
+/** Black, and so much air that all beyond the boxes is black too. He has a little light of his own; the rest comes from what he touches. */
+const night = { top: [0.004, 0.008, 0.007], low: [0.003, 0.007, 0.006], glow: [0.78, 0.8, 0.84], shade: [0.3, 0.37, 0.4], haze: [60, 140], clouds: -0.25, rain: 0, sun: [0.3, 0.9, 0.3] } as const
+const GREEN: RGB = [0.06, 1, 0.34], GOLD: RGB = [0.62, 1, 0.12]
+export function underLook(s: State): Look | null {
+  if (!isUnder(s)) {
+    // It takes a while to model a cat: somebody who comes near the hole may want to see it soon.
+    if (Math.hypot(s.ride.at[0] - HOLE.x, s.ride.at[2] - HOLE.z) < 70) models(1.5)
+    return null
+  }
+  const me = s.cast[ID] as UnderMe | undefined
+  return { weather: night, ...(me?.came && lit(me, s)) }
+}
+/** The lines, what lights them, and what of that falls on him. */
+function lit(me: UnderMe, s: State): Pick<Look, 'wires' | 'lamp'> {
+  const cat = seen(me.cat, me.waves, s), him = s.fall?.him.at ?? s.ride.at, age = (tick: number): number => (s.tick - tick) / 60
+  // With a lamp on his head he sees where he is, and what they called it.
+  const touches: Wires['touches'][number][] = [...me.touches.map((t) => ({ at: t.at, far: t.far, age: age(t.tick) })), ...(s.top?.id === 'lamp' ? [{ at: him, far: LAMP, age: 0 }] : []), ...(cat?.touches ?? [])]
+  // From below, out of the floor he stands on; from a pair of eyes, when they are near.
+  const now = me.touches.reduce((k, t) => Math.max(k, len(sub(t.at, him)) < 3 ? 1 - age(t.tick) / 1.6 : 0), 0), squeak = me.waves.reduce((k, v) => Math.max(k, 1 - age(v.tick) / 0.5), 0)
+  const eyes = cat?.eyes ? cat.eyes.open * Math.max(0, 1 - len(sub(cat.eyes.at, him)) / 13) : 0
+  const lamp = eyes > now * 0.6 && eyes > 0.15 ? { at: cat!.eyes!.at, hue: mix(GOLD, 1.5 * eyes), reach: 15 } : { at: [him[0], him[1] - 0.5, him[2]] as V3, hue: mix(GREEN, 1.5 * Math.max(0, now) + 2.2 * squeak), reach: 5.5 }
+  return { lamp, wires: { lines: [...ROOM, ...(cat?.lines ?? [])], bodies: [BLACK, ...(cat?.bodies ?? [])], touches, waves: me.waves.map((v) => ({ at: v.at, age: age(v.tick) })) } }
+}
+const mix = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k]
 
 export const under: Place = {
   id: ID, file: 'New Folder', x: 0, z: 235, rx: 74, rz: 64, y: [DEEP - 100, DEEP + 100],
   holes: [[HOLE.x, HOLE.z, TOP - 0.18]],
   build(site) {
     cover(site, enter)
-    for (const b of BOXES) if (b !== LAST) site.draw((s) => box(s, turned(b.at, 0), b.half, hex(0)), { solid: 'only', floor: 'plate' })
+    for (const b of BOXES) site.draw((s) => box(s, turned(b.at, 0), b.half, hex(0)), { solid: 'only', floor: 'plate' })
     site.actor(world)
+    for (const l of EYES) site.lens(l)
     find(site, 'cube', -34.5, 231, { y: LAST.at[1] + LAST.half[1], abs: true })
   },
   Over: Dark,
+  hear(s) {
+    const c = (s.cast[ID] as UnderMe | undefined)?.cat
+    return c?.woke && s.tick >= c.woke - 30 ? { purr: { at: c.push?.o ?? SEATS[c.seat]!.at, much: Math.min(1, (s.tick - c.woke + 30) / 200) } } : null
+  },
 }

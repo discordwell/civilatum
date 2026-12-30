@@ -1,0 +1,50 @@
+import { add, len, mix3, sub, type V3 } from '../../../deadwatch/ending/mesh'
+import type { Eye, Lens, State } from '../../types'
+import { glance } from '../exit/film'
+import { comes, headAt, SEATS, type CatMe, type Wave } from './mind'
+import { DEEP } from './plan'
+
+// Where one looks from in the black room. It is his own eye that turns a little, so that whoever is in the light is in the picture with him; and at the end two of its own: across the table, and from below.
+
+const ROOM: Pick<Lens, 'at' | 'half'> = { at: [6, DEEP - 20, 214], half: [70, 60, 60] }
+const soft = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u) }
+interface Room { came: number; cat: CatMe; waves: Wave[] }
+
+/** His own eye, but twelve metres off: nothing stands in its way here, and what it would keep clear of cannot be seen. */
+const FAR = 12.5
+function off(eye: Eye): Eye {
+  const d = sub(eye.at, eye.aim), k = FAR / (len(d) || 1)
+  return k < 1 ? eye : { ...eye, at: add(eye.aim, d, k) }
+}
+const here = (s: State): Room | null => { const me = s.cast.under as Room | undefined; return me?.came ? me : null }
+const own: Lens = { id: 'under.own', ...ROOM, blend: 0.9, eye: (s, _shape, eye) => (here(s) ? off(eye) : null) }
+/** While it sleeps, and he is still near the hole; and later whenever a squeak has found it. */
+const looks: Lens = {
+  id: 'under.looks', ...ROOM, blend: 1.1,
+  eye(s, shape, eye) {
+    const me = here(s)
+    if (!me || me.cat.push || s.fall) return null
+    const c = me.cat, at = headAt(c), bed = c.seat === 0 && s.ride.at[2] < 214, shown = me.waves.some((v) => { const t = s.tick - comes(v, at); return t > -20 && t < 130 })
+    if (!bed && (!shown || len(sub(at, s.ride.at)) > 34)) return null
+    return glance(off(eye), shape, s.ride.at, add(at, [0, c.seat ? 2.5 : 0, 0]), SEATS[c.seat]!.wide + 1.4)
+  },
+}
+/** He in the middle, it behind him, and its paw comes from the side; he is pushed across the picture. Then from below him, and above him it looks after him. */
+const paw: Lens = {
+  id: 'under.paw', ...ROOM, blend: 1.4,
+  eye(s, shape) {
+    const p = here(s)?.cat.push
+    if (!p || s.tick < p.since + 6) return null
+    const out = (at: V3, a: number, w: number, y: number): V3 => add(add(add(at, p.ahead, a), p.way, w), [0, y, 0])
+    if (p.off && s.fall && s.tick - p.off > 7) {
+      // Under the table, a little to the side, and it goes down with him, a little faster than he does.
+      const him = s.fall.him.at, rim = p.rim ?? p.from, t = (s.tick - p.off) / 60, k = shape < 1.2 ? 1.2 : 1, at = out(rim, 1.8 * k, 8.6 * k, Math.min(-5.2, him[1] - rim[1] - 2.2))
+      return { at, aim: mix3(him, out(rim, 0, 0.8, 2), 0.6 - 0.26 * soft(t / 1.6)), up: [0, 1, 0], wide: 1 * k }
+    }
+    // It keeps its place: only when he goes does it go along a little.
+    const him = p.touch ? add(p.from, p.way, 0.45 * Math.max(0, along(s, p.from, p.way))) : s.ride.at, near = soft((s.tick - p.since - 40) / 220)
+    return { at: out(him, 11.4 - 1.6 * near, 1.6, 4), aim: out(him, -3.4, -0.9, 2.7), up: [0, 1, 0], wide: 0.78 }
+  },
+}
+const along = (s: State, from: V3, way: V3): number => { const d = sub(s.ride.at, from); return d[0] * way[0] + d[2] * way[2] }
+export const EYES: readonly Lens[] = [paw, looks, own]

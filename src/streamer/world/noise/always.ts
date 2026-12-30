@@ -7,7 +7,7 @@ import { kept } from './shelf'
 
 /** What goes on as long as something lasts, and belongs to nobody in particular. */
 export function always(mx: Mixer) {
-  let [air, slips, groan, spin, water, drop, sea, deep]: (Held | null)[] = [null, null, null, null, null, null, null, null]
+  let [air, slips, groan, spin, water, drop, sea, deep, cat]: (Held | null)[] = [null, null, null, null, null, null, null, null, null]
   const { ctx } = mx
   return {
     /** The air in his ears: from 9 m/s on, and whenever he flies. */
@@ -83,9 +83,17 @@ export function always(mx: Mixer) {
       deep.gain(on ? 1 : 0, t, 0.8)
       if (!on && deep.level === 0) deep.end(t), (deep = null)
     },
+    /** A cat, near by: one feels it before one hears it. */
+    purr(k: number, side: number, t: number) {
+      if (k < 0.01 && !cat) return
+      cat ??= mx.hold(purring(), t, 'ground', undefined, 0.7)
+      cat.gain(k, t, 0.5)
+      cat.pan(side, t)
+      if (k < 0.01 && cat.level < 0.01) cat.end(t), (cat = null)
+    },
     hush(t: number) {
-      for (const v of [air, slips, groan, spin, water, drop, sea, deep]) v?.end(t)
-      air = slips = groan = spin = water = drop = sea = deep = null
+      for (const v of [air, slips, groan, spin, water, drop, sea, deep, cat]) v?.end(t)
+      air = slips = groan = spin = water = drop = sea = deep = cat = null
     },
   }
 }
@@ -159,5 +167,18 @@ const humming = () => kept('always.hum', () => {
   for (let i = 0; i < w.length; i++) for (const [hz, g] of [[82, 1], [82.25, 0.8], [164, 0.25], [246.5, 0.12]]) w[i] += g * Math.sin((2 * Math.PI * hz * i) / RATE)
   return level(w, -38)
 })
+/** Twenty-six times a second something soft lets go, in and out, and out is lower and longer; between the two it stops for a moment. */
+const purring = () => kept('always.purr', () => {
+  const dice = dicey(41), long = 2.9, w: Wave = new Float32Array(Math.round(long * RATE))
+  for (let t = 0.02; t < long - 0.09;) {
+    const out = t < 1.62, u = out ? t / 1.62 : (t - 1.74) / 1.12, k = u <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, u)) ** 0.45 * (out ? 1 : 0.6), hz = (out ? 25.5 : 28) + 0.9 * (dice() - 0.5)
+    const p = push(3.4 + 2.6 * dice(), dice, 0.35), at = Math.round(t * RATE)
+    for (let i = 0; i < p.length; i++) w[at + i]! += p[i]! * k * (0.8 + 0.4 * dice() * dice())
+    t += 1 / hz
+  }
+  // The chest it comes out of: more felt than heard, and a little breath on top.
+  const chest = ring(w, [[52, 0.05, 1], [104, 0.04, 0.9], [186, 0.028, 0.55], [330, 0.018, 0.3], [610, 0.01, 0.13]], 0.05).slice(0, w.length)
+  return level(round(chest, 0.06), -31, 0.8)
+})
 /** For whoever makes them beforehand. */
-export const ALWAYS = [windy, ticking, groaning, rattly, surge, watery]
+export const ALWAYS = [windy, ticking, groaning, rattly, surge, watery, purring]
