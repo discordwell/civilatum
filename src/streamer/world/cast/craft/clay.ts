@@ -288,6 +288,15 @@ export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: nu
   into.net(first, sides, rows, false)
 }
 
+/** Moves every corner between `from` and `to` to where `warp` has it, and turns its normal along. */
+export function bent(d: Float32Array, from: number, to: number, warp: (p: V3) => V3): void {
+  for (let i = from; i < to; i += NUMBERS) {
+    const p: V3 = [d[i]!, d[i + 1]!, d[i + 2]!], q = warp(p), e = 0.002
+    const [a, b, c] = [0, 1, 2].map((k) => sub(warp([p[0] + (k === 0 ? e : 0), p[1] + (k === 1 ? e : 0), p[2] + (k === 2 ? e : 0)]), q)) as unknown as [V3, V3, V3]
+    d.set([...q, ...unit(add(add(mul(cross(b, c), d[i + 3]!), cross(c, a), d[i + 4]!), cross(a, b), d[i + 5]!))], i)
+  }
+}
+
 /** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
 export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
   for (let i = from, n = 0; i < to; i += NUMBERS, n++) {

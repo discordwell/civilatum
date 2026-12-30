@@ -113,7 +113,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const { it, says, also, bones } = f, r = row.row, face = it.face, rest = it.bones[it.names[0]!]!
         const foot = [0, 1, 2].map((a) => bones[a * 4]! * rest[0] + bones[a * 4 + 1]! * rest[1] + bones[a * 4 + 2]! * rest[2] + bones[a * 4 + 3]!) as [number, number, number]
         r.set([...says[0]!, says[1]![2], says[1]![0], says[1]![1], says[2]![0], says[2]![1]], 0)
-        r.set([...(face?.at ?? [0, 0, 0]), foot[0], face?.size ?? 0, face?.tall ?? 0, face?.out ?? 0, foot[2], ...(face?.mouth?.at ?? [0, 0, 0]), (face?.mouth?.wide ?? 0) * (face?.real ? -1 : 1)], EYES * 4)
+        r.set([...(face?.at ?? [0, 0, 0]), foot[0], face?.size ?? 0, (face?.tall ?? 0) * (face?.dots ? -1 : 1), face?.out ?? 0, foot[2], ...(face?.mouth?.at ?? [0, 0, 0]), (face?.mouth?.wide ?? 0) * (face?.real ? -1 : 1)], EYES * 4)
         for (let c = 0; c < MOST_PAINTS; c++) r.set([...(says[SAID + c] ?? [0, 0, 0]), also], (PAINTS + c) * 4)
         const size = it.reach * Math.max(Math.hypot(bones[0]!, bones[4]!, bones[8]!), Math.hypot(bones[1]!, bones[5]!, bones[9]!), Math.hypot(bones[2]!, bones[6]!, bones[10]!))
         const far = Math.hypot(foot[0] - view.at[0], foot[1] - view.at[1], foot[2] - view.at[2])

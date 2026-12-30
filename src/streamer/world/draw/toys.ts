@@ -1,4 +1,4 @@
-// How everybody but the mouse looks: rubber, plastic, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
+// How everybody but the mouse looks: rubber, plastic, wood, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
 import { MOST_PAINTS, STUFFS } from '../cast/craft/figure'
@@ -145,6 +145,29 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   return vec4(c,in_);
 }
 
+/** Two dots, and that is all of an eye: ink, and a light in it. Where he looks, there the dot goes. */
+vec4 dotted(vec2 q, float side, vec4 face, vec4 more, float px){
+  float shut=face.x;
+  q-=more.xy*vec2(.95,.34);
+  q/=1.+.28*face.y;
+  q+=.045*vec2(sin(q.y*2.3+more.w+side),sin(q.x*2.7+more.w*2.+side));
+  q.y+=(.62*q.x*q.x-.1)*shut;
+  float r=length(q/vec2(mix(1.,1.25,shut),mix(1.,.15,shut)));
+  vec2 g=(q-vec2(-.24,.4))/vec2(.3,.24);
+  vec3 c=mix(vec3(.105,.07,.12),vec3(1.,.965,.88),(1.-smoothstep(1.-px*4.,1.+px*4.,length(g)))*(1.-smoothstep(.2,.5,shut)));
+  return vec4(c,1.-smoothstep(1.-px*mix(1.,5.,shut),1.+px*mix(1.,5.,shut),r));
+}
+/** A mouth, painted: a stroke; open there is something behind it. m from -1 to 1 across it. */
+vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
+  float y=m.y-smile*.5*(m.x*m.x-.35)+.32*gape+.03*sin(m.x*4.+seed), w=mix(1.,.86,gape);
+  float half_=(.07+.98*gape)*sqrt(max(1.-sq(m.x/w),0.)), d=abs(y)-half_;
+  float in_=(1.-smoothstep(-px,px,d))*(1.-smoothstep(w-px,w+px,abs(m.x)));
+  if(marker) return vec4(vec3(.13,.09,.15),in_*(1.-.3*smoothstep(.3,.9,sin(m.y*19.+m.x*8.+seed))*smoothstep(.2,.5,gape)*(1.-smoothstep(.05,.13,px))));
+  vec3 c=vec3(.42,.09,.11), open_=mix(vec3(.21,.03,.06),vec3(.87,.33,.36),smoothstep(-.2,-.62,(y+.25*m.x*m.x)/max(half_,.1)));
+  open_=mix(open_,vec3(1.,.95,.86),step(abs(m.x),w*.7)*smoothstep(-px,px,y-half_*.42));
+  return vec4(mix(c,open_,smoothstep(.1,.2,gape)*(1.-smoothstep(-.13-px,-.13+px,d))),in_);
+}
+
 void main(){
   bool cut_=also>99.5, kept_=mod(also,100.)>49.5;
   if(his<.5&&!cut_&&cutaway(P)) discard;
@@ -184,29 +207,23 @@ void main(){
     // Dimples as deep as a hair is thick: they break the shine up.
     vec3 g=nap.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.018*fine);
-    vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0);
-    if(e1.x>0.){
-      float side=sign(Q.z), out_=e1.z;
-      vec3 o=Q-vec3(e0.x,e0.y,e0.z*side), ahead=vec3(cos(out_),0.,sin(out_)*side), right_=vec3(ahead.z,0.,-ahead.x);
-      float before_=dot(o,ahead)/e1.x;
-      if(before_>-1.6){
-        vec2 q=vec2(dot(o,right_),o.y);
-        // Rouge, blown on.
-        vec2 b=(q+vec2(side*e1.x*.5,e1.y*1.62))/(e1.x*vec2(1.75,.92));
-        c=mix(c,lin(vec3(1.,.36,.33)),.62*exp(-dot(b,b)*1.3)*(.8+.4*tuft.r)*smoothstep(-1.6,-.7,before_));
-        vec2 u=q/vec2(e1.x,e1.y);
-        vec4 p=eyed(u,side,f0,f1,dis(c)*.97,true,max(px/e1.x,.02));
-        c=mix(c,lin(p.rgb),p.a);
-        // The paint is duller than the vinyl: a black eye stays black in the sun.
-        glint=mix(glint,.1,p.a*(1.-smoothstep(.02,.25,bright(c))));
-        if(f1.z<5.){
-          // A brow: one stroke of a brush, thinner at its end.
-          float t=q.x*side/e1.x, y=q.y-e1.y*1.36-f1.z*t*e1.y*.42+t*t*.03-f0.y*.03;
-          float wide=e1.y*.17*(1.-.55*smoothstep(-.6,1.1,-t));
-          c=mix(c,vec3(.02,.012,.02),stroke(y,wide,px)*(1.-smoothstep(.95,1.02,abs(t))));
-        }
-      }
-    }
+  }else if(K==Wood){
+    // Beech off a lathe: its grain runs along it, the paint ran round it while it turned, and where hands have been one sees the wood. Worn less than nothing: it was never painted.
+    soft=.12; shine=.3; tight=26.; mirror_=.42;
+    vec4 fibre=fleece(vec3(W.x*5.,W.y*.45,W.z*5.),M), brush=fleece(vec3(W.x*.5,W.y*4.6,W.z*.5),M);
+float bent=.05*sin(W.y*2.1+W.x*1.7+f1.w*3.)+.028*sin(W.y*4.7+W.z*3.1+f1.w), year=fract(length(W.xz*vec2(1.,.72)+vec2(.42+bent,.17-bent))*23.), late=smoothstep(.45,.93,year)*(1.-smoothstep(.93,1.,year))*fine;
+    vec3 bare=worn<0.?c:lin(vec3(.95,.745,.52));
+    bare*=mix(vec3(1.1,1.07,1.03),vec3(.74,.58,.47),.55*late+.6*smoothstep(.45,.95,fibre.r)*fine);
+    float chip=worn<0.?1.:smoothstep(-.03,.03,worn*1.3-.66+.95*(tuft.g-.5)+.5*(nap.r-.5));
+    c*=(.94+.16*brush.r*fine)*(1.-.17*late);
+    c=mix(c,bare,chip);
+    glint=mix(1.-.4*smoothstep(.4,.8,brush.b),.5,chip);
+    vec3 g=mix(brush.rgb,fibre.rgb,.3+.7*chip)-.5;
+    n=normalize(n+(g-n*dot(g,n))*.05*fine);
+    // A groove the chisel left.
+    float ridge=exp(-sq(seam/.012));
+    n=normalize(n-across_*seam/(.012*.012)*2.*ridge*.004*smoothstep(.02,.004,px));
+    c*=1.-.45*ridge*fine;
   }else if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
@@ -310,6 +327,13 @@ void main(){
   }else if(K==Wire){
     soft=0.; shine=1.3; tight=40.; mirror_=1.;
     c*=.9+.2*tuft.r;
+  }else if(K==Eye&&texelFetch(rig,ivec2(${EYES + 1},row_),0).y<0.){
+    // Half a table tennis ball, and a dot on it with a marker. The marker was nearly dry.
+    soft=.6; shine=.22*step(.05,W.z); tight=30.; mirror_=.25;
+    c*=.97+.06*tuft.r;
+    float p_=max(length(fwidth(W)),.012);
+    vec4 p=dotted(W.xy/.52,sign(Q.z),f0,vec4(f1.x*.86,f1.y*2.2,f1.zw),p_*2.);
+    if(W.z>.05){ c=mix(c,lin(vec3(.13,.09,.15))*(1.+1.1*smoothstep(.6,.9,nap.r)),p.a); glint=1.-.6*p.a; }
   }else if(K==Eye){
     // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
     vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
@@ -318,6 +342,41 @@ void main(){
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
   }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
+  if(K==Rubber||K==Wood){
+    vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0), e2=texelFetch(rig,ivec2(${EYES + 2},row_),0);
+    if(e1.x>0.){
+      bool dots=e1.y<0.;
+      e1.y=abs(e1.y);
+      float side=sign(Q.z), out_=e1.z;
+      vec3 o=Q-vec3(e0.x,e0.y,e0.z*side), ahead=vec3(cos(out_),0.,sin(out_)*side), right_=vec3(ahead.z,0.,-ahead.x);
+      float before_=dot(o,ahead)/e1.x;
+      if(before_>-1.6&&e2.w>=0.){
+        vec2 q=vec2(dot(o,right_),o.y);
+        // Rouge, blown on; on wood it was dabbed.
+        vec2 b=(q+vec2(side*e1.x*.5,e1.y*1.62))/(e1.x*vec2(1.75,.92));
+        float red_=K==Wood?1.-smoothstep(.55,1.1,length(b*vec2(1.25,.95))+.35*(tuft.r-.5)):exp(-dot(b,b)*1.3);
+        if(!dots||e2.w>0.) c=mix(c,lin(vec3(1.,.36,.33)),.62*red_*(.8+.4*tuft.r)*smoothstep(-1.6,-.7,before_));
+        vec2 u=q/vec2(e1.x,e1.y);
+        vec4 p=dots?dotted(u,side,f0,f1,max(px/e1.x,.02)):eyed(u,side,f0,f1,dis(c)*.97,true,max(px/e1.x,.02));
+        c=mix(c,lin(p.rgb),p.a);
+        // The paint is duller than the vinyl: a black eye stays black in the sun.
+        glint=mix(glint,.1,p.a*(1.-smoothstep(.02,.25,bright(c))));
+        if(f1.z<5.){
+          // A brow: one stroke of a brush, thinner at its end.
+          float t=q.x*side/e1.x, y=q.y-e1.y*1.36-f1.z*t*e1.y*.42+t*t*.03-f0.y*.03;
+          float wide=e1.y*.17*(1.-.55*smoothstep(-.6,1.1,-t));
+          c=mix(c,vec3(.02,.012,.02),stroke(y,wide,px)*(1.-smoothstep(.95,1.02,abs(t))));
+        }
+      }
+    }
+    float w_=abs(e2.w);
+    if(w_>0.&&Q.x>e2.x-w_&&abs(Q.y-e2.y)<w_*2.){
+      // On rubber it is a marker that drew it.
+      vec4 p=lips(vec2(Q.z,Q.y-e2.y)/w_,f0.z,f0.w,f1.w,max(px/w_,.02),K==Rubber);
+      c=mix(c,lin(p.rgb),p.a);
+      glint=mix(glint,.2,p.a);
+    }
+  }
   c=mix(c,vec3(bright(c)),.04)+.004;
   // Velvet is dark where one looks straight into it and light where one looks along it: so one knows it from afar.
   if(K==Plush) c*=mix(.8,1.22,smoothstep(.2,.85,1.-sat(dot(n,-way))))*(1.+.22*(fleece(W*.13+f1.w*.07,M).b-.5));
