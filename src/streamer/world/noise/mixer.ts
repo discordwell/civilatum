@@ -256,6 +256,13 @@ export function mixer({ ctx, dest }: Out) {
         until: t + long,
         end(at, out = fade) {
           if (at + out * 5 >= v.until) return
+          // It has not begun yet, and now it never will.
+          if (at < v.from) {
+            g.gain.setValueAtTime(0, at)
+            src.stop(v.from + 0.001)
+            v.until = at
+            return
+          }
           g.gain.setTargetAtTime(0, Math.max(at, v.from), out)
           v.until = Math.max(at, v.from) + out * 5
           src.stop(v.until + 0.02)
@@ -318,9 +325,9 @@ export function mixer({ ctx, dest }: Out) {
     wind(t: number, kind: Kind, sec: number) {
       for (const v of voices) if (v.kind === kind && v.until > t) (v.wind ?? v.end)(t, sec)
     },
-    /** Everybody stops. */
+    /** Everybody stops, those too who were only going to begin. */
     quiet(t: number, kind?: Kind) {
-      for (const v of now(t, kind)) v.end(t, 0.02)
+      for (const v of voices) if (v.until > t && (!kind || v.kind === kind)) v.end(t, 0.02)
     },
   }
 }
