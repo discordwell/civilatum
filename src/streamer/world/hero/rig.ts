@@ -5,7 +5,7 @@ import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 import { ELBOW, elbow, shoulder } from './arms'
 import { bone, bounds, type Model } from './bones'
-import { still } from './springs'
+import { slowly, still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
 import { gripOf, relative, scale, size } from './frame'
@@ -152,8 +152,8 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  const yaw = p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
-    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
+  const yaw = slowly(m, s, 'tail', p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
+    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide, 0.13)
   // Between him and whoever looks, on the side his face is turned to, it stays down: never across his face.
   let bow = 1
   if (viewer) {
@@ -164,6 +164,8 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     a = a + (Math.min(a, -0.3 - 0.5 * p.coil + Math.min(0, sin(yaw) * lean) * 1.3) - a) * same
     bow = 1 - 0.9 * same
   }
+  a = slowly(m, s, 'tail up', a, 0.16)
+  bow = slowly(m, s, 'tail bow', bow, 0.12)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {

@@ -49,10 +49,12 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
   // And down: he looks for it and reaches for it with his feet; his helmet stays up there a moment longer.
   toward(p, sinks, {
     ...FACES.aims, yaw: eye * 0.16, hips: 0, turn: eye * 0.34, roll: -0.16, nod: -0.24, cock: 0, up: 1.06 + 0.12 * big, gaze: [0.9, -0.4, 0], you: 0,
-    feet: [[0.2, 0.05, -0.27], [-0.02, 0.09, 0.27]], toes: [0.32, 0.2], ears: 1, splay: 0.8, curl: 0.25, lift: 0.3,
+    feet: [[0.2 + 0.1 * kick, 0.06 + 0.05 * kick, -0.27], [-0.02 - 0.1 * kick, 0.08 - 0.05 * kick, 0.27]], toes: [0.32, 0.2], ears: 1, splay: 0.8, curl: 0.25, lift: 0.3,
     shell: 0.03 + 0.03 * clamp(-r.vy, 0, 11) * (0.5 + big),
   })
-  holds(p, sinks, eye, { left: 0.5 + 0.1 * kick, right: 0.5 - 0.1 * kick, far: 1, back: 0.1, tilt: r.lean })
+  // He rows with his arms, the harder the faster he falls.
+  const rows = (0.12 + 0.04 * clamp(-r.vy, 0, 8)) * Math.sin(t * 31)
+  holds(p, sinks, eye, { left: 0.45 + rows, right: 0.45 - rows, far: 1, back: 0.1, tilt: r.lean })
   if (r.twirl != null) runs(p, r.twirl, s.tick)
 }
 
