@@ -3,7 +3,7 @@ import type { Eye } from '../types'
 import { greats, type Great, type What } from './best'
 import { AIR, SHOWN, type Tape } from './memory'
 import { cardEye, carded, type Card } from './card'
-import { choose, type Kind, type Shot } from './shots'
+import { choose, letGo, type Kind, type Shot } from './shots'
 import { tracked, type Track } from './track'
 
 // From forty seconds to a film: which stretch, which shots, where it is slow. Two to five shots, each cut where something begins. One instant is slow, the best one.
@@ -184,6 +184,7 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   // Every other cut takes what the one before it would rather not have taken.
   const list = slots(great, a, b).map((x) => (n % 2 ? { ...x, wants: x.wants.map(([kind, wish], i) => [kind, i ? wish : wish - 0.5] as const) } : x))
   for (const x of tidied(list, a, b, jumps)) shots.push(yield* choose(track, tape.w, x.wants, x.a - a, x.b - a, great.at - a, shots, taste))
+  letGo()
   return timed({ tape: own, track, great, all: all.filter((g) => g.at >= a && g.at <= b), shots }, a, b)
 }
 

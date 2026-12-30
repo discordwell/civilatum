@@ -262,7 +262,9 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
   return p.base - (hid / n) * 1.5 - (off / n) * 1.2 + (lit / n) * (kind === 'face' || kind === 'round' ? 0.16 : 0.08) - (low < 0.5 ? 0.05 : 0)
 }
 
-const room4 = new Sink()
+let room4 = new Sink()
+/** What was looked at is let go of: it is some megabytes. */
+export const letGo = (): void => void (room4 = new Sink())
 /**
  * The best of these kinds between two ticks: how much each is wished for, and what came before it. Another `taste` is another choice. It yields as it goes.
  */
