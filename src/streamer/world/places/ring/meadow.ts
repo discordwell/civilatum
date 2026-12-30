@@ -35,6 +35,8 @@ const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   // Both feet of the rainbow, its note, and the sprinkler.
   [-14, 139, 5.5], [-20, 137, 4], [-86, 137.5, 5], [-94, 139, 4], [-15, 147, 2.5], [-49, 131.5, 4],
   [BONSAI.x, BONSAI.z, 5.5],
+  // And the spectacles and the mug, which somebody has to find (isle/bits/).
+  [-52, 151, 4.5], [74, 146, 3], [40, 146, 3],
 ]
 /** Drifts: metres along the ring, how far to the right of its middle, how long and how deep, how many. Beside the road, and a gap to look through before the next one. */
 const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: number, n: number])[] = [
