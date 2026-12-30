@@ -35,7 +35,9 @@ interface Duck {
   suds: { at: V3; tick: number; k: number }[]
 }
 /** It waits so far down the road, beside its middle. So far before him it likes to be, and no faster nor slower than this. */
-const WAITS = { s: 3.5, u: 1.9 }, AHEAD = 10, FAST = 17.5, SLOW = 5
+const WAITS = { s: 3.5, u: 1.9 }, AHEAD = 10, FAST = 11.5, SLOW = 5
+/** Once he is past it, it falls back so far, behind the eye, and on the side on which nobody looks through it. */
+const BEHIND = -15, ASIDE = -2.7
 const G = 14.5, DT = 1 / 60, LIVES = 80
 
 const placeOf = (me: Duck): Frame => {
@@ -95,8 +97,8 @@ export const duck: Actor<Duck> = {
       return
     }
     // So fast that it stays a little in front of him, but no faster than it can; and once he is past it, it is his turn.
-    const gap = him === null ? 40 : me.s - him, want = me.passed ? -5 : AHEAD
-    const goal = him === null ? 9 : Math.max(SLOW, Math.min(FAST, Math.abs(r.v) + (want - gap) * 0.55))
+    const gap = him === null ? 40 : me.s - him, want = me.passed ? BEHIND : AHEAD
+    const goal = him === null ? 9 : Math.max(SLOW, Math.min(FAST, Math.abs(r.v) + (want - gap) * (me.passed ? 1 : 0.55)))
     me.v += (goal - me.v) * 0.05
     if (!me.passed && him !== null && gap < -1.5) {
       Object.assign(me, { passed: s.tick, quack: 1, beaten: me.beaten + 1 })
@@ -114,7 +116,8 @@ export const duck: Actor<Duck> = {
     // It rides up the walls as he does, and keeps out of his way.
     const up = p.wall * Math.min(2.6, Math.max(0, (me.v * me.v * Math.abs(p.bend)) / 3.4 - 1)), his_ = s.ride.at && him !== null ? find(r.at[0], r.at[2])?.u ?? 0 : 0
     const dodge = Math.abs(gap) < 5 ? (his_ > 0 ? -1.5 : 1.5) : Math.sin(me.s / 7) * 0.7
-    me.u += (up + dodge * (1 - Math.abs(p.wall) * 0.6) - me.u) * 0.045
+    me.u += ((me.passed ? his_ + ASIDE : up + dodge * (1 - Math.abs(p.wall) * 0.6)) - me.u) * (me.passed ? 0.09 : 0.045)
+    me.u = Math.max(-3, Math.min(3, me.u))
     me.lean += (-out * Math.min(0.5, me.v * me.v * Math.abs(p.bend) * 0.05) - me.lean) * 0.1
     me.spin += (-me.spin + Math.sin(me.s / 5) * 0.12) * 0.08
     const lip = LIPS.find((l) => was < l && me.s >= l)
