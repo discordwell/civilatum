@@ -344,7 +344,7 @@ void main(){
 #endif
 #endif
   // Rain makes everything that lies open shine.
-  if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
+  if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
 #if AS_CARD
 #ifndef HERO
   if(!raw && !itself) { c=cardboard(c,q,0.); how=FEEL[26]; }

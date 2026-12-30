@@ -10,8 +10,9 @@ import { COMMON } from './shade'
 import type { Counted } from './still'
 import { styled } from './surface'
 
-/** Metres a point of the picture of how deep it is covers, and how far over its own level the water is drawn: over the lines of the road. */
-const STEP = 0.25, OVER = 0.055
+/** Metres a point of the picture of how deep it is covers; how far over its own level the water is drawn, over the lines of the road; and up to how far over it the world is
+ * left out from below: the ground beside the road is a little higher, and from down there it had been a lid. */
+const STEP = 0.25, OVER = 0.055, LID = 0.14
 /** So many rings run away over it at a time. */
 const RINGS = 10
 
@@ -52,15 +53,15 @@ void main(){
   float w=max(fwidth(edge),.012), pool=smoothstep(.5-w,.5+w,edge), damp=smoothstep(.14,.5,edge);
   if(damp<=.004) discard;
   // A breath of wind on it, and rings.
-  vec2 lean=(blots(P.xz/3.1+vec2(time*.021,-time*.013)).rg+blots(P.zx/1.3-vec2(time*.034,time*.02)).gb-1.)*.016*(.3+.7*keyWind.w);
+  vec2 lean=(blots(P.xz/3.1+vec2(time*.021,-time*.013)).rg+blots(P.zx/1.3-vec2(time*.034,time*.02)).gb-1.)*vec2(.011)*(.3+.7*keyWind.w)*(1.-.6*smoothstep(8.,40.,far));
   float lit_=0.;
   for(int i=0;i<${RINGS};i++){
     vec4 r=rings[i];
     if(r.w<=0.) continue;
     vec2 d=P.xz-r.xy;
-    float l=max(length(d),.05), at_=l-.35-r.z*2.1, k=r.w*exp(-r.z*1.15)*exp(-at_*at_*mix(3.2,.9,min(r.z,1.)))*(1.-smoothstep(.12,.5,px));
+    float l=max(length(d),.05), at_=l-.35-r.z*2.1, k=r.w*exp(-r.z*1.5)*exp(-at_*at_*mix(5.,1.6,min(r.z,1.)))*(1.-smoothstep(.12,.5,px));
     float s=sin(at_*(9.-min(r.z,2.)*2.));
-    lean+=d/l*s*k*.34;
+    lean+=d/l*s*k*.1;
     lit_+=max(s,0.)*k;
   }
   vec2 to=vec2(dot(lean,right.xz),-dot(lean,normalize(way.xz+vec2(1e-5))))*vec2(.8*size.y/size.x,1.5);
@@ -101,7 +102,7 @@ export function below(view: View, y: number): View {
   // The near side of the picture lies in the water: z + w is the height over it, times what still has the whole sky before the far end.
   const steep = Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => ahead[1] + right[1] * view.wide * i! + up[1] * view.high * j!), 0.05)
   const k = 2 / steep
-  for (let c = 0; c < 4; c++) vp[c * 4 + 2] = (c === 1 ? k : c === 3 ? -k * y : 0) - vp[c * 4 + 3]!
+  for (let c = 0; c < 4; c++) vp[c * 4 + 2] = (c === 1 ? k : c === 3 ? -k * (y + LID) : 0) - vp[c * 4 + 3]!
   return { ...view, at, right, up, ahead, vp }
 }
 

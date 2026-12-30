@@ -73,6 +73,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
     if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
     for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
+    if (light.wet) out.wet = mix(out.wet ?? 0, light.wet, u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
   Object.assign(out, look.weather)
@@ -136,7 +137,7 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
-  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none)
+  vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how wet everything is
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
@@ -148,6 +149,7 @@ layout(std140) uniform Air {
 #define low lowRain.xyz
 #define glow glowFrom.xyz
 #define shade shadeTo.xyz
+#define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
 const BEAMS = 15
@@ -212,7 +214,7 @@ export function air(gl: GL): Air {
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
       const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
-      put(13, over, 0)
+      put(13, over, Math.max(sky.rain, sky.wet ?? 0))
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

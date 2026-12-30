@@ -1,18 +1,24 @@
-import { atIn, dice, hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, ink, line, puff } from '../../../roll/props/kit'
+import { along, atIn, box, dice, hex, tube, turned, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, ink, line, puff, violet } from '../../../roll/props/kit'
 import { blots, hills } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Pools, type Site, type State } from '../../types'
+import { beside } from './desert'
 import type { FamilyMe } from './family'
 import { by, HIGH, onRoad, YAW } from './ground'
+import { PAINTWORK } from './house'
+import { LAMP } from './luggage'
+import { church, gable } from './roadside'
 import { STORM, type SleeperMe } from './sleeper'
+import { pole } from './wires'
 
 // It has rained, and the road holds the water: here is where it lies, how it moves when somebody goes through, and what one sees in it. In the puddles
 // the road is still as it was before it was deleted, and the storm that sleeps up here is awake.
 
-/** Each: its middle along and to the right of the road, half its length and half its width; `turn` to the left. The first two are the pictures: the sign in one, the storm in the other. */
+/** Each: its middle along and to the right of the road, half its length and half its width; `turn` to the left. The first two are the pictures: the sign in one,
+ * the storm in the other. Its eyes lie in the water five metres to the left for whoever rides in the middle, from 45 m on until he is past them. */
 const LIE: readonly (readonly [along: number, right: number, long: number, wide: number, turn?: number])[] = [
-  [41, 0.6, 12.5, 3.7], [79, -0.4, 19, 5.4], [109, 1.4, 5.5, 2.3, 0.1], [119.5, -1.6, 4.4, 2.1, -0.15],
+  [41, 0.4, 12.5, 3.9], [77, -3.4, 21, 6.2], [107.5, 0.6, 8, 3.4, 0.05], [120.5, -1.2, 4.6, 2.8, -0.15],
   // On the forecourt: where it drips from the roof, before the kiosk's door, behind the pump.
   [58.6, 11.5, 1.7, 4.6], [47, 20.6, 5.2, 1.3, 0.05], [38.6, 7.2, 1.5, 2.3], [61, 19.5, 2.6, 1.7, 0.5],
 ]
@@ -37,11 +43,12 @@ export function wetAt(x: number, z: number): number {
 }
 export const MIRROR = HIGH - 0.02
 
-interface Ring { x: number; z: number; tick: number; power: number }
+/** `yaw` and `v`: how he went when he threw it up; without them it is only a drop that fell. */
+interface Ring { x: number; z: number; tick: number; power: number; yaw?: number; v?: number }
 export interface PuddlesMe { rings: Ring[]; /** The tick at which he last went into one. */ into: number; was: boolean }
 const LASTS = 210, MOST = 10
-const drop = (me: PuddlesMe, tick: number, x: number, z: number, power: number): void => {
-  me.rings.push({ x, z, tick, power })
+const drop = (me: PuddlesMe, tick: number, x: number, z: number, power: number, yaw?: number, v?: number): void => {
+  me.rings.push(yaw === undefined ? { x, z, tick, power } : { x, z, tick, power, yaw, v })
   if (me.rings.length > MOST) me.rings.shift()
 }
 const [mx, mz] = by(76, 10.5)
@@ -59,12 +66,12 @@ const puddles: Actor<PuddlesMe> = {
       me.into = s.tick
       say(s, 'splash', 1, [x, HIGH, z], Math.min(0.6, fast / 16), 'puddle')
     }
-    if (on && fast > 0.6 && s.tick % (fast > 5 ? 7 : 12) === 0) drop(me, s.tick, x, z, Math.min(1, 0.3 + fast / 10))
+    if (on && fast > 0.6 && s.tick % (fast > 5 ? 7 : 12) === 0) drop(me, s.tick, x, z, Math.min(1, 0.3 + fast / 10), r.yaw, r.v)
     me.was = on
     const f = s.cast.family as FamilyMe | undefined
     if (f && f.v > 1 && s.tick % 14 === 0) for (const k of [-1.1, 1.1]) {
       const [fx, fz] = [f.at[0] + Math.cos(f.yaw) * 2.4 + Math.sin(f.yaw) * k, f.at[2] - Math.sin(f.yaw) * 2.4 + Math.cos(f.yaw) * k]
-      if (wetAt(fx, fz) > 0.5) drop(me, s.tick, fx, fz, 0.7)
+      if (wetAt(fx, fz) > 0.5) drop(me, s.tick, fx, fz, 0.7, f.yaw, f.v)
     }
     // A drop falls now and then.
     if (s.tick % 23 === 0) {
@@ -72,14 +79,31 @@ const puddles: Actor<PuddlesMe> = {
       if (me.rings.length < MOST - 3) drop(me, s.tick, dx, dz, 0.3)
     }
   },
-  draw() {},
+  draw(me, s, st) { for (const r of me.rings) if (r.yaw !== undefined) fan(s, r, st.tick) },
+}
+/** What a wheel throws up to both sides, with the low sun in it. */
+const DROPS = 16, GOLD: RGB = [1, 0.74, 0.4], PALE: RGB = [0.95, 0.62, 0.48]
+function fan(s: Sink, { x, z, tick, power, yaw = 0, v = 0 }: Ring, now: number): void {
+  const t = (now - tick) / 60
+  if (t > 0.7 || Math.abs(v) < 2) return
+  const [c, n] = [Math.cos(yaw), -Math.sin(yaw)], fast = Math.min(1.3, Math.abs(v) / 8)
+  for (let i = 0; i < DROPS * 2; i++) {
+    const [a, b, d] = [dice(tick * 3 + i * 7), dice(tick * 3 + i * 7 + 1), dice(tick * 3 + i * 7 + 2)], side = i % 2 ? 1 : -1
+    // Low and wide, a few high; and it goes on a little with him.
+    const [out, up, on] = [(0.9 + 3 * a) * fast * side, (0.9 + 3.6 * b * b) * fast, v * (0.1 + 0.45 * d)], h = up * t - 7.5 * t * t
+    if (h < 0) continue
+    const [o, l] = [side * 0.42 + out * t, on * t - 0.3], big = (0.012 + 0.026 * d * d) * (0.7 + 0.5 * power)
+    // A drop that flies is a short line.
+    const p = (k: number): V3 => [x + c * (l + on * k) - n * (o + out * k), HIGH + h + (up - 15 * t) * k, z + n * (l + on * k) + c * (o + out * k)]
+    tube(s, along([p(-0.014 - 0.01 * a), p(0.014 + 0.01 * a)], () => big, WORLD.y), { c: i % 4 ? PALE : GOLD, segs: 3, stuff: i % 4 ? STUFF.gloss : STUFF.glow })
+  }
 }
 
 // ---- what is only down there
 
 const lid = hex(0x8f6cc0), white = hex(0xfff6e4)
-/** Its eyes in its own frame, as far apart and as large as those that are shut up here, and a little nearer: so they lie over them. */
-const EYES = { x: 15, y: 13.6, z: 5.2, r: [2.9, 3.25, 3.85] as V3 }
+/** Its eyes in its own frame, over those that are shut up here, and larger: one has to see them in a puddle sixty metres away. */
+const EYES = { x: 14.7, y: 13.9, z: 5.5, r: [3.6, 4.1, 4.5] as V3 }
 const frame = turned(STORM.at, STORM.yaw)
 
 function awake(s: Sink, st: State): void {
@@ -111,10 +135,30 @@ function awake(s: Sink, st: State): void {
   }
 }
 
+/** Down there the road goes on: lamps, wires, houses with a light in each window, and the church one passed on the left. */
+function goesOn(s: Sink): void {
+  for (let i = 0; i < 9; i++) {
+    const f = beside(146 + i * 21, i % 2 ? 8.2 : -8.2, i % 2 ? Math.PI : 0)
+    line(s, f, [0, 0, 0], [0, 7, 0], 0.17, violet, 6)
+    line(s, f, [0, 7, 0], [0, 7.6, 1.9], 0.12, violet, 6)
+    puff(s, at(f, [0, 7.2, 2]), [1.3, 1, 1.5], LAMP, 8, STUFF.glow)
+  }
+  for (let i = 0; i < 5; i++) pole(s, beside(150 + i * 32, 12), 10)
+  for (const [i, [a, r]] of ([[158, -22], [176, 24], [196, -25], [214, 23], [238, -24], [262, 25], [290, -26]] as const).entries()) {
+    const f = beside(a, r, r > 0 ? Math.PI / 2 : -Math.PI / 2), { wall, roof } = PAINTWORK[i % PAINTWORK.length]!
+    box(s, at(f, [0, 2.9, 0]), [5, 2.9, 6.4], wall)
+    gable(s, at(f, [0, 5.8, 0], Math.PI / 2), 6.9, 5.8, 3.6, roof, wall)
+    for (const z of [-3.6, 3.6]) for (const x of [5.05, -5.05]) box(s, at(f, [x, 3, z]), [0.05, 0.95, 1.2], LAMP, STUFF.glow)
+    for (const x of [-2.4, 2.4]) for (const z of [6.45, -6.45]) box(s, at(f, [x, 3, z]), [0.9, 0.95, 0.05], LAMP, STUFF.glow)
+  }
+  church(s, beside(168, -52, -0.6))
+}
+
 export const POOLS: Pools = {
   at: [mx, MIRROR, mz], yaw: YAW, long: 56, wide: 19.5,
   deep: wetAt,
   rings: (s) => ((s.cast['exit-puddles'] as PuddlesMe | undefined)?.rings ?? []).map((r) => [r.x, r.z, (s.tick - r.tick) / 60, r.power] as const),
+  still: goesOn,
   live: awake,
 }
 
