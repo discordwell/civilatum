@@ -20,17 +20,17 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   - A save throws him on by up to 2.6 m/s, the later the more, and for 0.2 s everything is slow (`SAVE`, new).
   - Space: as high and as far as before, 1.12 of his weight on the way up and 1.7 down, 0.7 round the top. The thunk counts for a third of a turn at most (`JUMP.round`; at 14 m/s 70 percent of all jumps hit it by luck), one sees on the ground where it is, and it
     throws him on by 1.6 m/s. A landing on level ground takes up to 13 percent of the speed, one on a slope down gives 0.7 m/s (`LAND.costs`, `gives`). 7.2 m/s head on before he flies off a wall (`WALL.bonk`, 6.4).
-  - A fall: up again after 1.4 to 1.9 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
+  - A fall: up again after 1.6 to 1.9 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
   - The seven acts of the way up push 1.6 (`FORCE` in `places/heap/way/acts.ts`, 1.2), for he answers them sooner. In MOUSE GAME's Drag whoever has gone down at a hole twice is set down behind it.
 - **Why**: for 0.2 s after a key nothing one could see happened; a bend was something to get through and not to enjoy; after a fall it took 4.3 to 5 s until one was fast again (`research/looks-feel.md`).
 - **Measured** (`ride/feel.check.ts`; `hands 24`: 24 rides each, falls a minute, before and now):
 
 | | beginner | average | good (new: he swings to and fro where it goes straight on) |
 |---|---|---|---|
-| the ring road | 1.16, 0.89 | 139 s 0.86, 122 s 0.49 | 112 s 0.27 |
+| the ring road | 1.16, 0.76 | 139 s 0.86, 122 s 0.49 | 112 s 0.27 |
 | the river | 26 s, 26 s, no falls | 26 s, 26 s | 22 s |
-| the stunt lot | 65 s 3.91, 45 s 2.17 | 39 s 0.64, 27 s 0.09 | 28 s 1.00 |
-| the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, WAYB | 53 s 0.6, WAYA | |
+| the stunt lot | 65 s 3.91, 43 s 2.02 | 39 s 0.64, 27 s 0.09 | 28 s 1.00 |
+| the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, 69 s 4.6 thrown | 53 s 0.6, 42 s 0.2 | |
 
 - **Expect**: who is good at it is a tenth to a seventh faster on open roads and no faster in the stunt lot, whose corners are too close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
   `builds/likely.ts` were measured before this.
