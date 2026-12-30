@@ -25,6 +25,8 @@ export const T = {
   danger: 0.43, saved: 0.18, tip: 1, steer: 1.4, shake: 0.36, stale: 1.5,
   canvas: 4.4, touch: 0.12,
   cone: 1.5, hat: 0.12,
+  /** How far the button at the end of the way gives. */
+  button: 0.37,
   cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.3, graze: 1.5 },
   gust: { warn: 0.6, blow: 1.05, push: 3.3 },
   slip: { back: 8, more: 2 },

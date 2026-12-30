@@ -10,6 +10,8 @@ const BEHIND = 0.8, LONGEST = 12
 const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 /** Milliseconds in one picture after which whoever can wait waits for the next, and how many times as long as he should. */
 const ENOUGH = 1.2, PATIENT = 2.5
+/** Through a lens as wide open as the climb's nobody sees so exactly what is far off. */
+const BLURRED = 2.5
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
 const BACK = 12
 /** Pixels to a radian there. */
@@ -25,10 +27,10 @@ let spent = 0
 export function begins(): void { spent = 0 }
 
 /** For how many ticks what stands in the sink from `from` on may stay as it is, by how it differs from what was drawn before. */
-function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
+function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim, soft = 0 }: Shot, sudden = false): number {
   const n = sink.n - from, d = sink.data, o = was.data
-  // Something came or went.
-  if (n !== was.n) return 1
+  // Something came or went; or it is not there yet, and will be there at once.
+  if (n !== was.n || (!n && sudden)) return 1
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
   const [ax, ay, az] = [aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]]
   const long = Math.hypot(ax, ay, az) || 1
@@ -41,7 +43,8 @@ function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, a
   }
   if (before < -BACK) return LONGEST
   const longest = sudden && near < CLOSE[1][0] ? SUDDEN : CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST
-  return Math.min(longest, Math.max(1, Math.floor(BEHIND / ((most / Math.max(near, 1) / ticks) * SHARP))))
+  const blurred = soft > 1 && near > CLOSE[1][0] ? BLURRED : 1
+  return Math.min(longest * blurred, Math.max(1, Math.floor((BEHIND * blurred) / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
 /** Draws him, or puts there again what was drawn of him a few ticks ago. */
@@ -60,7 +63,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   a.draw(me, sink, s, shot, w)
   const n = sink.n - from
   const now = was ?? { data: new Float32Array(n), n: -1, tick: 0, every: 1 }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot, a.sudden) : 1
+  now.every = was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(sink, from, was, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(sink.data.subarray(from, sink.n))
   now.n = n

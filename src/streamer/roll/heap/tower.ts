@@ -1,16 +1,17 @@
+import type { Sink } from '../../deadwatch/ending/mesh'
 import { courseOf } from '../course'
 import { ease } from '../math'
 import { publishButton, greenPad } from '../props/summit'
+import { Distant } from '../props/kit'
 import { door, ladder, surfboard, towerSign } from '../props/tower'
 import { at } from '../toys'
 import { STUFF, type Course, type Look, type State, type Thing } from '../types'
-import { slab, type Part } from './draw'
+import { lying, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
 const boards = { door: [door, 0.29], ladder: [ladder, 0.332], sign: [towerSign, 0.26],
   surf: [surfboard, 0.25] } as const
 const pairs = new Map<Thing, Float32Array[]>()
-const buttons: Float32Array[][] = [[], []]
 
 export function press(s: State, look: Look) {
   if (s.pressed === null) return 0
@@ -54,15 +55,24 @@ export const tower: Part = {
       const bend = on ? 1 : ease(1 + dist / 0.74) * (1 - ease(age / 1.7))
       put(m, p[0], p[1], bend)
     } },
-    button: { draw(m, f, _t, _l, s, look) {
-      const lit = Number(!!look.lit), down = press(s, look)
-      const pair = buttons[lit]
-      const pad = at(f, [0, -0.33, 0])
-      toy(m, base ??= model(greenPad), at(pad, [0, -0.49, 0]), [0.62, 0.75, 0.72])
-      const button = (k: number) => model(q => publishButton(q, undefined, lit, k))
-      const a = pair[0] ??= button(0), b = pair[1] ??= button(1)
-      toy(m, down === 0 ? a : down === 1 ? b : model(q => put(q, a, b, down)), pad, 0.65)
+    // Only what it lies on: one can press it from the island too (world/places/heap/awake.ts).
+    button: { still: true, draw(m, f) {
+      toy(m, model(greenPad, m instanceof Distant), at(f, [0, -0.82, 0]), [0.62, 0.75, 0.72])
     } },
   },
 }
-let base: Float32Array
+
+const caps = new Map<string, Float32Array>()
+const cap = (lit: boolean, down: 0 | 1, distant: boolean): Float32Array => {
+  const key = `${lit} ${down} ${distant}`
+  let mesh = caps.get(key)
+  if (!mesh) caps.set(key, mesh = model(q => publishButton(q, undefined, +lit, down), distant))
+  return mesh
+}
+/** The button at the end of the way, so far down, 0 to 1. */
+export function button(m: Sink, c: Course, lit: boolean, down: number, distant: boolean) {
+  const t = c.things.find(k => k.kind === 'button')!
+  const f = at(lying(c, t.x + t.long / 2, 0, t.z), [0, -0.33, 0])
+  const [a, b] = [cap(lit, 0, distant), cap(lit, 1, distant)]
+  toy(m, down === 0 ? a : down === 1 ? b : model(q => put(q, a, b, down), distant), f, 0.65)
+}

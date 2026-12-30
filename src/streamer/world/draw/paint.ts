@@ -3,7 +3,7 @@
 import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
-import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
+import type { Block, Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, RELIEF, TINY, type Kit, type Programs } from './kit'
@@ -69,8 +69,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
   const gl: GL = maybe
   const pace = easing(), rush = rushing()
-  /** What stands still and is not there in this picture (Look.gone). */
-  let gone: string | undefined
+  /** What stands still and is not there in this picture (Still.there). */
+  let gone: readonly Block[] = []
   let all: Kit | null = null
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
@@ -361,8 +361,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
-    if (gone !== look.gone) k.shadowed = null
-    gone = look.gone
+    const away = w.blocks.filter((b) => b.there && !b.there(s))
+    if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) k.shadowed = null
+    gone = away
     const old = style === '1985'
     k.cuts.set(s, canvas.height * scale)
     // How many pixels of the canvas one of the picture covers.

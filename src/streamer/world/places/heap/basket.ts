@@ -4,18 +4,19 @@ import { raised } from '../../../roll/heap'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
 import { STUFF, type Site, type V3 } from '../../types'
+import { someone } from './awake'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.
-// Whoever moves in there stands still until somebody comes (inside.ts draws them then).
+// Whoever moves in there stands still until somebody comes (inside.ts and awake.ts draw them then).
 
 /** The basket's foot, in heights of the climb. */
 const BASE = -7.22
 const RIM = BASE + 6.4
 /** How large a triangle is that does for the whole island, in square metres. */
 const LARGE = 0.47
-/** The climb's things that move, as they stand while nobody is in there. */
-export const ASLEEP = 'heap.asleep'
+/** Metres off at which that will do: whoever climbs has the near side of it before him, and what lies behind the Heap throws no more than its shadow into the picture. */
+const PLAIN = 34
 
 /** A run of corners, as it is in the climb's own list. */
 interface Run { data: Float32Array; from: number; to: number }
@@ -55,7 +56,7 @@ export function* basket(site: Site): Generator<void, void, void> {
   yield
   for (const [key, { near, far, at }] of groups) {
     const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900, solid: () => {} },
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900, plain: PLAIN, solid: () => {} },
       o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
   for (let i = 0; i < SIDES; i++) {
@@ -75,7 +76,7 @@ export function* basket(site: Site): Generator<void, void, void> {
     draw(rest, over, asleep, { lit: true }, all)
     yield
   }
-  site.draw((s) => take(s, { data: rest.data, from: 0, to: rest.n }, 0, [0, -CLIMB, 0]), { seen: 900, name: ASLEEP })
+  site.draw((s) => take(s, { data: rest.data, from: 0, to: rest.n }, 0, [0, -CLIMB, 0]), { seen: 900, there: (s) => !someone(s) })
   yield
   // What one bumps into: a wall round it, its rim, and under it a floor on which nobody lies for long.
   site.draw((s) => {

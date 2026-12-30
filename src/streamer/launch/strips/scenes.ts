@@ -1,7 +1,6 @@
 import { add, cross, hex, Sink, smooth, stamp, sub, turned, unit, within, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { openRind, spin } from '../../roll/cheese'
 import { shell } from '../../roll/head'
-import { publishButton } from '../../roll/props/summit'
 import type { CHANNELS } from '../../content/login'
 import { bathDuck, shoeDuck, trolleyDuck } from '../../world/cast'
 import { barrelOf, mouthOf, type CannonState } from '../../world/places/flips/cannon'
@@ -102,7 +101,6 @@ export const SCENES: Readonly<Record<Feed, Scene>> = {
       s.act = { kind: i < 3 ? 'cheer' : i < 6 ? 'fly' : i < 7 ? 'flat' : 'look', tick: i === 6 ? s.tick - 20 : 0 }
     },
     eye: (i) => (i > 5 ? round(PLATE, 60, 8.4, 2.4, 2.3, 1.3, 0.95) : round(add(LEAVES(Math.max(0, i - 2)), [0, 1.4, 0]), 214, 8.6, 2.2 - 0.7 * Math.max(0, i - 2), 2.6, 0.5, 0.98)),
-    more: (sink) => publishButton(sink, turned([TOP[0], TOP[1] - 0.51, TOP[2]], -0.6), 1, 1),
   },
   // In his ring, in the sea, next to the only other one who says that he is no mouse either.
   chum: {

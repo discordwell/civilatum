@@ -84,10 +84,12 @@ function* build(c: Course) {
         cut(() => fill(m, i))
         yield
       }
-      cut(() => { for (let x = -6; x < 236; x++) lining(m, c, x) })
       for (let a = -6; a < 236; a += 3) {
         cut(() => {
-          for (let x = a; x < a + 3; x++) flank(m, c, x, sectionAt(c, x).id)
+          for (let x = a; x < Math.min(236, a + 3); x++) {
+            lining(m, c, x)
+            flank(m, c, x, sectionAt(c, x).id)
+          }
         })
         yield
       }

@@ -3,6 +3,7 @@ import type { Place, Site } from '../../types'
 import { bear, gully, hollow, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { river } from '../../land/river'
+import { awake } from './awake'
 import { basket } from './basket'
 import { beetle } from './beetle'
 import { bottle } from './bottle'
@@ -85,5 +86,6 @@ export const heap: Place = {
     }
     yield
     beacon(site)
+    awake(site)
   },
 }
