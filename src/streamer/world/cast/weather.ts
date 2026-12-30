@@ -68,7 +68,7 @@ function wall(s: Sink, f: Frame, p: Storm) {
   // It looks at whoever it is after, with both eyes; the lids and the brows say the rest.
   const look = aim(at(g, [14, 34, 0]), { target: p.target }), gaze = p.target ? [clamp(look.yaw / 0.7, -1, 1), clamp(look.pitch / 0.6, -1, 1)] as const : [-glare, -0.25] as const
   const width = MAW.wide - 14.51 * suck + 3.481 * sneeze, high = MAW.high - 3.19 * suck + 2.701 * belch
-  const maw = at(g, MAWS), brow = (k: number) => at(g, [BROWS[0], BROWS[1] - 1.2 * (1 - closed) + 0.4 * Math.sin(time * 1.3 + k), BROWS[2] * k], 0, k * (0.37 + 0.19 * flash))
+  const maw = at(g, MAWS), brow = (k: number) => at(g, [BROWS[0], BROWS[1] - 1.2 * (1 - closed) + 0.4 * Math.sin(time * 1.3 + k), BROWS[2] * k], 0, -k * (0.37 + 0.19 * flash))
   frontFace(s, { face: g, mouth: { o: maw.o, x: maw.x, y: [maw.y[0] * high / MAW.high, maw.y[1] * high / MAW.high, maw.y[2] * high / MAW.high], z: [maw.z[0] * width / MAW.wide, maw.z[1] * width / MAW.wide, maw.z[2] * width / MAW.wide] }, browR: brow(1), browL: brow(-1) },
     { shut: closed, wide: 0.4 * flash, gaze, lit, paints: flash ? [tint] : undefined })
   const lip = at(maw, [4.3, 0, 0])

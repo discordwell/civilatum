@@ -72,7 +72,7 @@ export function beetling(s: Sink, f: Frame, { legs, look, nod, gaze, feelers, wi
   const bones: Partial<Record<Bone, Frame>> = {
     body: f, head, lip: ((g) => ({ ...g, z: mul(g.z, 1 + 0.16 * glad) }))(at(head, [0.5, -0.2 - 0.02 * glad, 0])), feelerR: feeler(1), feelerL: feeler(-1),
     // They open as a bonnet does, and to the side.
-    wingR: at(f, HINGE, -lift * 0.7, lift * 0.5, -lift * 0.5), wingL: at(f, [HINGE[0], HINGE[1], -HINGE[2]], lift * 0.7, -lift * 0.5, -lift * 0.5),
+    wingR: at(f, HINGE, lift * 0.75, 0, -lift * 0.55), wingL: at(f, [HINGE[0], HINGE[1], -HINGE[2]], -lift * 0.75, 0, -lift * 0.55),
   }
   legs.forEach(([root, knee, foot], i) => {
     const n = 'ABC'[i % 3] as 'A' | 'B' | 'C', e = i < 3 ? 'L' : 'R'

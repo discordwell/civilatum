@@ -23,9 +23,11 @@ function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
 const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(s, f, { ...p, mien: p.shut === undefined ? undefined : { shut: p.shut }, live: { now: p.now ?? 0, seed: p.seed ?? p.style ?? 0, him: p.far ? null : [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } })
 const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
 const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
+/** The old car, awake: it looks after somebody at (x, y, z). */
+const oldCar = (s: Sink, f: Frame, p: Record<string, number>): void => C.oldCar(s, f, { ...p, live: p.now ? { now: p.now, seed: 0, him: [p.x ?? 9, p.y ?? 2.4, p.z ?? 0], me: SAME } : undefined })
 const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
 const models = { ...C, ...O, junior: C.duckling, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat }
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, oldCar }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -73,7 +75,7 @@ export const cast = [
     ['step', 'Current'], ['flat', 'Flat']], t => ({ sway: Math.sin(t * 2), step: t,
       flat: Math.max(0, -Math.cos(t * 1.2)) ** 4 }), 0.791, 0.144),
   motor('coveredWagon', 'Covered wagon', 0.41),
-  item('Motor pool', 'oldCar', 'Ghost driver', [['honk', 'Honk'], ['hit', 'Sag'],
+  item('Motor pool', 'oldCar', 'Ghost driver', [['now', 'Time', 0, 0, 20], ['honk', 'Honk'], ['hit', 'Sag'],
     ['turn', 'Wheels', 0, 0, 6.29]], t => ({ turn: 6 * t, hit: 0.5 + 0.5 * Math.sin(t * 4),
     honk: Math.max(0, Math.sin(5 * t)) }), 0.67),
   family('mom', 'Mom'), family('kid', 'Kid'), family('grandma', 'Grandma'), family('dog', 'Dog'),

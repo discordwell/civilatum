@@ -1,7 +1,7 @@
 import { atIn, box, clamp, hex, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
-import { jelly } from '../../cast/figures'
+import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
 import { answers } from '../../isle/home/answers'
 import { outNow } from '../../isle/home/out'
@@ -90,12 +90,6 @@ export function greenThing(site: Site, x: number, z: number): void {
     const land = s.tick - o.left - o.long
     const squash = u < 1 ? -0.3 * Math.sin(u * Math.PI) : 0.42 * Math.exp(-land * 0.16) * Math.cos(land * 0.42)
     const shiver = o.faint ? 0 : 0.045 * clamp((16 - far) / 6)
-    // Its foot goes ahead and the rest comes after, overtakes it as it lands, and swings on for a while; and as long as somebody is near it leans away from him.
-    const [gx, gz] = [o.to[0] - o.from[0], o.to[2] - o.from[2]], way = 1 / (Math.hypot(gx, gz) || 1), after = Math.max(0, land) / 60
-    const lags = o.faint ? 0 : u < 1 ? -0.34 * Math.cos(Math.PI * u) * Math.min(1, u * 5) : 0.4 * Math.exp(-after * 2.7) * Math.cos(after * 12.5)
-    const shy = o.faint ? 0 : (-0.26 * clamp((13 - far) / 9)) / (far || 1), t = s.tick / 60
-    const [ax, az] = [gx * way * lags + (s.ride.at[0] - me.at[0]) * shy + Math.sin(t * 71) * shiver * 0.8 + 0.018 * Math.sin(t * 2.3), gz * way * lags + (s.ride.at[2] - me.at[2]) * shy + Math.cos(t * 59) * shiver * 0.8 + 0.015 * Math.sin(t * 1.9)]
-    const [cs, sn] = [Math.cos(me.yaw), Math.sin(me.yaw)]
     const over = o.faint ? Math.PI / 2 * Math.min(1, ((s.tick - o.faint) / 26) ** 2) * (s.tick - o.faint > FAINTS * 60 - 24 ? Math.max(0, (FAINTS * 60 - (s.tick - o.faint)) / 24) : 1) : 0
     const base = turned([me.at[0] + Math.sin(s.tick * 1.9) * shiver, me.at[1], me.at[2] + Math.cos(s.tick * 2.3) * shiver], me.yaw)
     let f = base
@@ -106,8 +100,9 @@ export function greenThing(site: Site, x: number, z: number): void {
       const lean = turned(pivot, o.way, 0, -over)
       f = { ...lean, o: atIn(lean, [-SIDE / 2, 0, 0]) }
     }
-    const flop = o.faint && s.tick - o.faint > 24 ? (s.tick - o.faint - 24) / 60 : 9
-    jelly(sink, f, squash + 0.2 * Math.exp(-flop * 7.2), flop < 9 ? [0.3 * Math.exp(-flop * 2.4) * Math.sin(flop * 13), 0.1 * Math.exp(-flop * 2) * Math.sin(flop * 9)] : [ax * cs - az * sn, ax * sn + az * cs, 0.06 * lags])
+    const flop = (s.tick - o.faint - 24) / 60
+    jelly(sink, f, squash + (o.faint && flop > 0 ? 0.2 * Math.exp(-flop * 7.2) : 0), o.faint ? flops(Math.max(0, flop))
+      : sways({ way: [o.to[0] - o.from[0], o.to[2] - o.from[2]], u, land: land / 60, him: [s.ride.at[0] - me.at[0], s.ride.at[2] - me.at[2]], shivers: shiver, now: s.tick / 60, yaw: me.yaw }))
     if (far < 60 && !o.faint && !o.hides) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, clamp((60 - far) / 12), s.tick / 60)
   }
   site.actor(actor)

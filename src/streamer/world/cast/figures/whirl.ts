@@ -25,19 +25,27 @@ const strip: Skin<string, 'sand' | 'light' | 'dark'> = {
   line: {
     path: (t) => wound(t), r: 0.035, steps: 340, sides: 16,
     // It leans outwards, as the side of the funnel does.
-    flat: (t) => { const a = t * TURNS * Math.PI * 2, k = half(t), lean = 0.12 + 0.3 * t; return [Math.cos(a) * k * lean, k * Math.sqrt(1 - lean * lean), Math.sin(a) * k * lean] },
+    flat: (t) => { const a = t * TURNS * Math.PI * 2, k = half(t), lean = leans(t); return [Math.cos(a) * k * lean, k * Math.sqrt(1 - lean * lean), Math.sin(a) * k * lean] },
   },
 }
-/** How far across the strip a point lies, -1 to 1, from the turn that is nearest. */
-const across = (p: V3): number => {
+const leans = (t: number): number => 0.12 + 0.3 * t
+/** How far across the strip a point lies, -1 to 1, from the turn that is nearest; and how far it stands out of the middle of the sheet. */
+const lies = (p: V3): { across: number; out: number } => {
   const a = (Math.atan2(p[2], p[0]) / (Math.PI * 2) + 1) % 1
-  let least = 9
-  for (let k = 0; k < TURNS; k++) { const t = (k + a) / TURNS; if (t > 1) break; const d = (p[1] - up(t)) / half(t); if (Math.abs(d) < Math.abs(least)) least = d }
-  return Math.max(-1.2, Math.min(1.2, least))
+  let least = { across: 9, out: 0 }
+  for (let k = 0; k < TURNS; k++) {
+    const t = (k + a) / TURNS
+    if (t > 1) break
+    const d = (p[1] - up(t)) / (half(t) * Math.sqrt(1 - leans(t) ** 2))
+    if (Math.abs(d) < Math.abs(least.across)) least = { across: d, out: Math.hypot(p[0], p[2]) - wideAt(up(t)) - d * half(t) * leans(t) }
+  }
+  return { ...least, across: Math.max(-1.2, Math.min(1.2, least.across)) }
 }
+const across = (p: V3): number => lies(p).across
 Object.assign(strip, {
   // Printed on it: a light stripe along its upper edge and a dark one along the lower; and a line is pressed into it.
-  patch: (p: V3) => 0.36 - across(p), band: (p: V3) => across(p) + 0.42, seam: (p: V3) => across(p) * 0.8, worn: (p: V3) => 0.66 * Math.max(0, Math.abs(across(p)) - 0.72) / 0.28,
+  patch: (p: V3) => 0.36 - across(p), band: (p: V3) => across(p) + 0.42, seam: (p: V3) => across(p) * 0.8, // Nobody prints a sheet of tin on both sides.
+  worn: (p: V3) => { const l = lies(p); return l.out < 0 ? 1 : 0.62 * Math.max(0, Math.abs(l.across) - 0.72) / 0.28 },
 } satisfies Partial<Skin>)
 const WHIRL = figure({
   id: 'whirl', cell: 0.42, reach: 17, bones: Object.fromEntries(names.map((n, i) => [n, [0, JOINTS[i]!, 0] as V3])) as Record<string, V3>, paints: { sand: 0xee9250, light: 0xffdca6, dark: 0xb05a34 }, skins: [strip],
