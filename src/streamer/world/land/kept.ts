@@ -1,7 +1,7 @@
 // Whoever has hardly changed on the screen keeps what was drawn of him. A hundred people, machines and hats move a little all the time, most of them far
 // away: drawing each anew in every picture took 6 to 14 ms of our own time. Now each is drawn again when he would be about a pixel behind.
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
-import type { Actor, Shot, State, V3 } from '../types'
+import type { Actor, Shot, State, V3, World } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
 const BEHIND = 0.8, LONGEST = 12
@@ -89,7 +89,7 @@ export function boxOf(d: Float32Array, from: number, to: number): { low: V3; hig
 }
 
 /** Draws him, or puts there again what was drawn of him a few ticks ago. `anew`: whatever he has kept, he is drawn as he is now. */
-export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, anew = false): Drawn {
+export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w: World, anew = false): Drawn {
   let all = drawn.get(s)
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
@@ -97,7 +97,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, an
   if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) return put(sink, was)
   const begun = performance.now()
   desk.clear()
-  a.draw(me, desk, s, shot)
+  a.draw(me, desk, s, shot, w)
   const { n } = desk
   const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0] }
   now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(was, age, shot, a.sudden) : 1

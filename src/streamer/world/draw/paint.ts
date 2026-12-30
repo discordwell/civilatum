@@ -11,7 +11,7 @@ import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { TINY } from './moving'
 import { ROWS } from './old'
-import { easing } from './pace'
+import { BEST, easing } from './pace'
 import { shadows, TEXELS } from './shadows'
 import { FAR, OVER, type Counted, type Much } from './still'
 import { grows, middle } from './tufts'
@@ -96,7 +96,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, much, cost)
+    map.blocks.draw(set.still, see, eye, much, cost, what.includes('shadow'))
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -262,7 +262,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now()
-    const { samples, scale, fine, much } = pace.now(begun)
+    const { samples, scale, fine, much } = look.fine ? BEST : pace.now(begun)
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'

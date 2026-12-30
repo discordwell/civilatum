@@ -3,6 +3,7 @@ import { at } from '../../../roll/props/kit'
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { mul, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { dog, grandma, kid, mom } from '../../cast'
+import type { Live } from '../../cast/craft/alive'
 import { mouse } from '../../hero/mouse'
 import type { Car, State } from '../../types'
 import { SEATS } from './wagon'
@@ -12,7 +13,9 @@ export type Who = 'mom' | 'kid' | 'grandma' | 'dog'
 export interface Mood { talk: number; look: number; sleep: number; wave: number; point: number; /** Mom's paper; Grandma's handbag, 0 to 1. */ map?: number; swing?: number }
 export const calm = (): Mood => ({ talk: 0, look: 0, sleep: 0, wave: 0, point: 0 })
 
-const FOLK = { mom, kid, grandma, dog }
+const FOLK = { mom, kid, grandma, dog }, ORDER = ['mom', 'kid', 'grandma', 'dog', 'bride']
+/** They blink and breathe and look about; whom they look at the game says itself. */
+export const awake = (tick: number, who: Who | 'bride'): Live => ({ now: tick / 60, seed: ORDER.indexOf(who), him: null, me: ORDER })
 /** The window each of them gets to on that side: to the left, to the right. */
 const WINDOWS: Record<Who, readonly [V3, V3]> = {
   mom: [[1.0, 1.95, -1.3], [1.35, 2.35, 1.35]], kid: [[-0.35, 2.4, -1.35], [-0.65, 2.0, 1.4]],
@@ -39,7 +42,7 @@ export function rider(s: Sink, body: Frame, who: Who, m: Mood, hang: number, ben
   FOLK[who](s, f, {
     sit: 1, out, lean: bend * 0.4 * (1 - u) + shake, look: m.look * (1 - u) + out * -0.35,
     talk: Math.max(m.talk, u * (0.65 + 0.35 * Math.sin(tick * 0.7 + a[2] * 3))), sleep: m.sleep * (1 - u),
-    wave: Math.max(m.wave, u * (0.86 + shake)), point: Math.max(m.point, u * (0.8 - shake)), scream: u > 0.5 ? 1 : 0, ...(who === 'mom' && m.map && u < 0.3 ? { map: m.map } : null), ...(m.swing === undefined ? null : { swing: m.swing }),
+    wave: Math.max(m.wave, u * (0.86 + shake)), point: Math.max(m.point, u * (0.8 - shake)), scream: u > 0.5 ? 1 : 0, live: awake(tick, who), ...(who === 'mom' && m.map && u < 0.3 ? { map: m.map } : null), ...(m.swing === undefined ? null : { swing: m.swing }),
   } as never)
 }
 

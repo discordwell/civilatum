@@ -15,6 +15,8 @@ const STEPS = [
   { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.6, seen: 0.5 } },
 ] as const
 const LAST = STEPS.length - 1
+/** For whoever has the time (Look.fine). */
+export const BEST = STEPS[0]
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */

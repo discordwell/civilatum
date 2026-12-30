@@ -249,19 +249,13 @@ const actor: Actor<Beetle> = {
   heard(me) {
     me.feelers = 70
   },
-  draw(me, sink, s, shot) {
-    const w = worlds.get(s)
-    if (!w) return
+  draw(me, sink, s, shot, w) {
     const t = road(w)
     paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s, shot.at)
   },
 }
-/** Whose map a state is being played on: draw is not told. */
-const worlds = new WeakMap<State, World>()
-
 /** He and the ball: it rolls over him, or he leans on it and pushes, or he is in its way. */
 function touches(me: Beetle, s: State, w: World, t: Track): void {
-  worlds.set(s, w)
   const { at: o, go } = ballAt(me, t, s.tick)
   const down = me.v < 0 ? mul(go, -1) : go
   if (me.pressed) {

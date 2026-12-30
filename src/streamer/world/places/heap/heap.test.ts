@@ -110,7 +110,7 @@ describe('the Heap', () => {
     me.open = me.open.map(() => s.tick)
     const far = (tick: number): number => {
       const sink = new Sink()
-      paper.draw(me, sink, { ...s, tick }, lens({ at: [60, 60, 0], aim: [0, 40, 0], up: [0, 1, 0], wide: 0.9 }, 1054, 593))
+      paper.draw(me, sink, { ...s, tick }, lens({ at: [60, 60, 0], aim: [0, 40, 0], up: [0, 1, 0], wide: 0.9 }, 1054, 593), w)
       let most = 0
       for (let i = 0; i < sink.n; i += FLOATS) most = Math.max(most, Math.hypot(sink.data[i]!, sink.data[i + 2]!))
       return most
