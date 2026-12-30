@@ -9,6 +9,7 @@ import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
 import { theDevil } from './devil'
 import { theFamily } from './family'
 import { folk } from './folk'
+import { theGate } from './gate'
 import { by, HIGH, land, paint, roads, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
@@ -46,6 +47,7 @@ export const exit: Place = {
     folk(site)
     theDevil(site)
     nothing(site)
+    theGate(site)
     thePuddles(site)
     theLights(site)
     machine(site, 'lastExit', -166, -119, YAW + Math.PI)

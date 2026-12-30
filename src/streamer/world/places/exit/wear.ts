@@ -8,6 +8,7 @@ import { blot, crag, STRATA } from './forms'
 import { by, gone, HIGH, toBay } from './ground'
 import { PAINTWORK } from './house'
 import { LAMP } from './luggage'
+import { wetAt } from './puddles'
 import { gable } from './roadside'
 import { hang, pole, wire } from './wires'
 
@@ -67,7 +68,7 @@ function road(site: Site): void {
     for (const k of sides) {
       const own = curve(way.map(([a, r], i): Spot => [a - k * 0.35 * Math.min(1, i / 3), r + k * 0.95]))
       band(s, site, own.slice(8, 44), 0.17, rubber, 0.02, STUFF.road, true)
-      band(s, site, own.slice(42), 0.2, hex(0x9a4a34), 0.025, STUFF.sand, false)
+      band(s, site, own.slice(42), 0.2, [0.78, 0.47, 0.29], 0.025, STUFF.sand, false)
     }
   }, { seen: 260, flat: true })
 }
@@ -114,7 +115,7 @@ const LOST: readonly (readonly [along: number, right: number, what: readonly Lyi
   [62.5, 7.2, [['match', 0, 0], ['burntMatch', 0.8, 0.6], ['burntMatch', -0.6, 0.8]]],
   // Under the wires: pegs. Beside the soft place: what fell out of a pocket on the way down.
   [73, 8.2, [['clothesPeg', 0, 0], ['clothesPeg', 1.6, 0.8], ['buttonBlue', -1.1, 0.9]]],
-  [70.5, -8.4, [['coin', 0, 0], ['battery', 1.3, 0.6], ['elasticBand', -1.1, 0.7]]],
+  [56.5, -8.4, [['coin', 0, 0], ['battery', 1.3, 0.6], ['elasticBand', -1.1, 0.7]]],
   // What the storm has coughed up: it does not eat everything.
   [101, -13.5, [['keyEsc', 0, 0], ['drawingPin', 1.3, 0.6], ['penLid', -1, 0.9], ['memoryStick', 0.4, -1.5]]],
   [92, 6.2, [['paperClip', 0, 0], ['bentClip', 1.1, 0.6], ['coin', -0.8, 0.8]]],
@@ -129,16 +130,16 @@ const ROUND: readonly (readonly [x: number, z: number, what: readonly Lying[]])[
   [-207, -109.5, [['coin', 0, 0], ['keyW', 1.2, 0.5]]],
   [-220.5, -127, [['elasticBand', 0, 0], ['cerealRing', 1.1, 0.4], ['cerealRing', 0.5, 1.2]]],
   [-233.6, -146, [['match', 0, 0], ['nut', 0.9, 0.7], ['paperClip', -0.8, 0.8]]],
-  [-219, -163.5, [['screw', 0, 0], ['noteEggs', 1.6, 0.8]]],
+  [-232.5, -157, [['screw', 0, 0], ['noteEggs', 1.6, 0.8]]],
 ]
 
 function strewn(site: Site): void {
   for (const [a, r, what] of LOST) heap(site, ...by(a, r), what)
   for (const [x, z, what] of ROUND) heap(site, x, z, what)
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 56; i++) {
     const k = i % 2 ? 1 : -1, a = 3 + i * 1.95 + site.dice() * 1.5, r = k * (5.25 + site.dice() * 0.9), [x, z] = by(a, r)
-    if (site.road(x, z) > 2.2 || toBay(x, z) < 2) continue
-    site.put(rubble, x, z, { yaw: site.dice() * 6.28, size: 0.7 + site.dice() * 0.7 })
+    if (site.road(x, z) > 2.2 || toBay(x, z) < 2 || wetAt(x, z) > 0.4) continue
+    site.put(rubble, x, z, { yaw: site.dice() * 6.28, size: 0.55 + site.dice() * 0.55 })
   }
   for (let i = 0; i < 90; i++) {
     const [x, z] = [-285 + site.dice() * 165, -222 + site.dice() * 136], far = site.road(x, z)

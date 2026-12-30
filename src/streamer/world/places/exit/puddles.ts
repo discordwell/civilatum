@@ -1,4 +1,4 @@
-import { along, atIn, box, dice, hex, tube, turned, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, dice, hex, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line, puff, violet } from '../../../roll/props/kit'
 import { blots, hills } from '../../land/noise'
 import { say } from '../../ride/moments'
@@ -84,7 +84,7 @@ const puddles: Actor<PuddlesMe> = {
   draw(me, s, st) { for (const r of me.rings) if (r.yaw !== undefined) fan(s, r, st.tick) },
 }
 /** What a wheel throws up to both sides, with the low sun in it. */
-const DROPS = 16, GOLD: RGB = [1, 0.74, 0.4], PALE: RGB = [0.95, 0.62, 0.48]
+const DROPS = 12, GOLD: RGB = [1, 0.8, 0.5], PALE: RGB = [1, 0.88, 0.82]
 function fan(s: Sink, { x, z, tick, power, yaw = 0, v = 0 }: Ring, now: number): void {
   const t = (now - tick) / 60
   if (t > 0.7 || Math.abs(v) < 2) return
@@ -94,10 +94,8 @@ function fan(s: Sink, { x, z, tick, power, yaw = 0, v = 0 }: Ring, now: number):
     // Low and wide, a few high; and it goes on a little with him.
     const [out, up, on] = [(0.9 + 3 * a) * fast * side, (0.9 + 3.6 * b * b) * fast, v * (0.1 + 0.45 * d)], h = up * t - 7.5 * t * t
     if (h < 0) continue
-    const [o, l] = [side * 0.42 + out * t, on * t - 0.3], big = (0.012 + 0.026 * d * d) * (0.7 + 0.5 * power)
-    // A drop that flies is a short line.
-    const p = (k: number): V3 => [x + c * (l + on * k) - n * (o + out * k), HIGH + h + (up - 15 * t) * k, z + n * (l + on * k) + c * (o + out * k)]
-    tube(s, along([p(-0.014 - 0.01 * a), p(0.014 + 0.01 * a)], () => big, WORLD.y), { c: i % 4 ? PALE : GOLD, segs: 3, stuff: i % 4 ? STUFF.gloss : STUFF.glow })
+    const [o, l] = [side * 0.42 + out * t, on * t - 0.3], big = (0.012 + 0.034 * d * d) * (0.7 + 0.5 * power)
+    puff(s, turned([x + c * l - n * o, HIGH + h, z + n * l + c * o], yaw), [big * 1.25, big, big], i % 4 ? PALE : GOLD, 5, i % 4 ? STUFF.gloss : STUFF.glow, 3)
   }
 }
 
