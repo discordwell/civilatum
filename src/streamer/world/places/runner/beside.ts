@@ -3,12 +3,12 @@ import { seagull } from '../../cast'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Frame, type Prop, type RGB, type Site, type State, type V3 } from '../../types'
-import { FROM, HALF, on, point } from './line'
+import { FROM, HALF, LONG, on, point } from './line'
 
 // What stands so near the road that one sees how fast one is: a fence of pencils, stuck into the ground by somebody, a thread from one to the next with little flags on it; and gulls on the
 // pencils, who turn their heads after him.
 
-const WOOD = hex(0xe8bd84), LEAD = hex(0x2b2a33), TIN = hex(0xc4cbd4), PINK = hex(0xe98a94)
+const WOOD = hex(0xe8bd84), TIN = hex(0xc4cbd4), PINK = hex(0xe98a94)
 const LACQUER = [0xf2b632, 0xd8452f, 0x2f7f8a, 0xf2b632, 0x4d8f56].map(hex)
 /** It stands on its sharp end. */
 const pencil: Prop = {
@@ -19,26 +19,26 @@ const pencil: Prop = {
     tube(s, [ring(0, 0.165), ring(2.25, 0.165)], { c: [1, 1, 1], stuff: STUFF.gloss, segs: 6, caps: false })
     tube(s, [ring(2.25, 0.175), ring(2.36, 0.155), ring(2.42, 0.175), ring(2.52, 0.175)], { c: TIN, stuff: STUFF.metal, segs: 8, caps: false })
     tube(s, [ring(2.52, 0.16), ring(2.72, 0.16), ring(2.78, 0.12)], { c: PINK, segs: 8 })
-    void LEAD
   },
 }
 
 interface Post { at: V3; s: number; u: number }
 /** From where to where, and how far beside the road. */
-const FENCES: readonly (readonly [from: number, to: number, u: number])[] = [[1, FROM[1]! - 4, -(HALF + 1.5)], [FROM[2]! + 1, FROM[3]! - 5, -(HALF + 1.4)], [FROM[4]! + 4, FROM[5]! - 5, HALF + 1.5]]
+const FENCES: readonly (readonly [from: number, to: number, u: number])[] = [[1, FROM[2]! - 3, -(HALF + 1.3)], [FROM[2]! + 2, FROM[3]! - 5, -(HALF + 1.4)], [FROM[4]! + 7, LONG - 6, -(HALF + 1.25)]]
 const EVERY = 3.6, TOP = 2.6
 
 const FLAGS = [0xf6e7c4, 0xe2523c, 0xf0b13a, 0x3d8a90, 0xf6e7c4, 0xd98a7a].map(hex)
 /** Who sits where: on which fence, on which of its pencils. */
-const GULLS = [[0, 2], [0, 7], [1, 2], [2, 3], [2, 6]] as const
+const GULLS = [[0, 2], [0, 7], [0, 17], [1, 1], [2, 2], [2, 9], [2, 16]] as const
 interface Gull { look: number; duck: number; up: number }
 
 export function beside(site: Site): void {
   const fences = FENCES.map(([from, to, u], f) => Array.from({ length: Math.floor((to - from) / EVERY) + 1 }, (_, i): Post => {
-    const s = from + i * EVERY, [x, , z] = point(s, u)
-    const at: V3 = [x, site.land(x, z), z], k = f * 31 + i
+    const s = from + i * EVERY, [x, y, z] = point(s, u)
+    // In a bend they stand on the shoulder of the tyre, out over the water.
+    const at: V3 = [x, Math.abs(on(s).wall) > 0.3 ? y - 0.5 : site.land(x, z), z], k = f * 31 + i
     // Nobody has a level at hand: each leans its own way.
-    site.put(pencil, x, z, { y: 0.1, yaw: hash(k, 1, 81) * 6, tilt: [(hash(k, 2, 81) - 0.5) * 0.16, (hash(k, 3, 81) - 0.5) * 0.16], tint: LACQUER[k % LACQUER.length] })
+    site.put(pencil, x, z, { y: at[1] + 0.1, abs: true, yaw: hash(k, 1, 81) * 6, tilt: [(hash(k, 2, 81) - 0.5) * 0.16, (hash(k, 3, 81) - 0.5) * 0.16], tint: LACQUER[k % LACQUER.length] })
     return { at, s, u }
   }))
   const top = (p: Post): V3 => add(p.at, [0, 1, 0], TOP)
@@ -68,7 +68,7 @@ export function beside(site: Site): void {
         for (let k = 0; k < 3; k++) {
           const u = (k + 0.5) / 3, o = add(add(a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u), [0, 1, 0], -0.5 * 4 * u * (1 - u) - 0.03)
           const swing = blown * (0.6 + 0.4 * Math.sin(t * 7 + k * 1.7 + i * 2.3)) + 0.16 * Math.sin(t * 11 + i + k)
-          const down: V3 = add(mul([0, -1, 0], Math.cos(swing)), out, Math.sin(swing) * (all[0]!.u < 0 ? 1 : -1))
+          const down: V3 = add(mul([0, -1, 0], Math.cos(swing)), out, Math.sin(swing) )
           const [p, q, r] = [add(o, x, -0.36), add(o, x, 0.36), add(o, down, 0.85)], way = unit([down[1] * x[2] - down[2] * x[1], down[2] * x[0] - down[0] * x[2], down[0] * x[1] - down[1] * x[0]])
           const c: RGB = FLAGS[(n * 2 + i * 3 + k) % FLAGS.length]!
           sink.room(6)
@@ -78,7 +78,7 @@ export function beside(site: Site): void {
     },
   } satisfies Actor<number>)
 
-  const seats = GULLS.map(([f, i]) => ({ at: add(fences[f]![Math.min(i, fences[f]!.length - 1)]!.at, [0, 1, 0], TOP + 0.24), yaw: on(fences[f]![0]!.s).yaw + (f === 2 ? -1 : 1) * -1.2 }))
+  const seats = GULLS.map(([f, i]) => ({ at: add(fences[f]![Math.min(i, fences[f]!.length - 1)]!.at, [0, 1, 0], TOP + 0.24), yaw: on(fences[f]![Math.min(i, fences[f]!.length - 1)]!.s).yaw - 1.2 }))
   site.actor({
     id: 'runner.gulls', at: [mid.x, mid.y, mid.z], wakes: 120, seen: 150,
     begin: (): Gull[] => GULLS.map(() => ({ look: 0, duck: 0, up: 0 })),

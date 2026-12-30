@@ -1,6 +1,8 @@
 import { hills, mix, rise } from '../../land/noise'
 import { shore } from '../../land/shore'
+import type { Paint } from '../../types'
 import { across, find, HALF, on, POINTS } from './line'
+import { RAIL } from './ways'
 
 // The hill under the road: it is as high as the road is wherever the road is, and runs out into the meadow on one side and down a cliff into the sea on the other. Before the last
 // bend the sea comes in, a cove as wide as a cottage.
@@ -31,6 +33,20 @@ function near(x: number, z: number): number {
 const COVE = { x: -178, z: 202, rx: 17, rz: 31 }
 const cove = (x: number, z: number): number => 1 - rise(0.72, 1.12, Math.hypot((x - COVE.x) / COVE.rx, (z - COVE.z) / COVE.rz) + hills(x / 9, z / 9, 21) * 0.09)
 
+/** The belt lies in a cutting: how high the ground may be there. */
+const [CUT, WIDE] = [0.95, 4.3]
+function under(x: number, z: number): { most: number; far: number } {
+  const p = RAIL.points
+  let [far, most] = [Infinity, Infinity]
+  for (let i = 1; i < p.length; i++) {
+    const [a, b] = [p[i - 1]!, p[i]!], [dx, dz] = [b[0] - a[0], b[2] - a[2]]
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1)))
+    const d = Math.hypot(a[0] + dx * u - x, a[2] + dz * u - z)
+    if (d < far) [far, most] = [d, mix(a[1], b[1], u) - CUT]
+  }
+  return { most, far }
+}
+
 /** So far under what one rides on the ground is, that no corner of it looks through; and beside it. */
 const UNDER = 0.35, BESIDE = 0.12
 /** How far beside the road its hollow goes up into the hill. */
@@ -42,6 +58,8 @@ export function land(x: number, z: number, y: number): number {
   const k = 1 - rise(8, mix(14, 33, rise(2, 34, sea)), far)
   let out = mix(y, hill(x, z) + (hills(x / 11, z / 11, 22) * 0.7 + hills(x / 5, z / 5, 23) * 0.25) * rise(5, 10, far), k)
   out = mix(out, -3.4, cove(x, z))
+  const belt = under(x, z)
+  if (belt.far < 14) out = Math.min(out, belt.most + Math.max(0, belt.far - WIDE) * 1.1)
   const here = find(x, z)
   if (!here) return out
   const p = on(here.s), side = Math.sign(here.u) || 1, wide = Math.abs(here.u)
@@ -50,5 +68,14 @@ export function land(x: number, z: number, y: number): number {
   const flat = p.y + across(p.wall, side * Math.min(wide, HALF)) * (1 - 0.75 * outer)
   const ledge = flat - mix(UNDER, BESIDE, rise(HALF - 0.6, HALF + 0.4, wide)) + rise(HALF + 0.8, HALF + RUNS, wide) * 0.9 * (1 - outer)
   // Where the cove is it lies over the water.
-  return mix(ledge, out, Math.max(rise(HALF + 0.6, HALF + RUNS, wide), cove(x, z) * outer, cove(x, z) * rise(-1, 1.5, here.u * side)))
+  return Math.min(belt.far < WIDE ? belt.most : Infinity, mix(ledge, out, Math.max(rise(HALF + 0.6, HALF + RUNS, wide), cove(x, z) * outer, cove(x, z) * rise(-1, 1.5, here.u * side))))
+}
+
+/** Grass as far up as grass holds; what is steeper is the rock it grows on. Null: as everywhere on the island. */
+export function ground(x: number, z: number, y: number, steep: number): Paint | null {
+  if (y < 2.2 || near(x, z) > 40) return null
+  const lawn = 1.25 + hills(x / 6, z / 6, 24) * 0.25
+  if (steep > lawn) return { floor: 'stone', tint: [0.8, 0.69, 0.68] }
+  const high = rise(4, 26, y), blot = 0.96 + hills(x / 14, z / 14, 25) * 0.07
+  return { floor: 'grass', tint: [(0.62 - high * 0.1) * blot, (0.8 + high * 0.02) * blot, (0.36 + high * 0.02) * blot] }
 }

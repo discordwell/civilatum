@@ -1,17 +1,19 @@
+import { lineOf } from '../../ride/rails'
 import type { Place } from '../../types'
 import { belt } from './belt'
 import { beside } from './beside'
 import { duck } from './duck'
-import { land } from './land'
+import { ground, land } from './land'
 import { POINTS, TOP } from './line'
 import { rides } from './rides'
 import { rug } from './rug'
 import { tyres, words } from './tyre'
-import { FOOT, railOf, ROADS } from './ways'
+import { face, sea } from './views'
+import { FOOT, RAIL, ROADS } from './ways'
 
 /** One road made for the hand: up on the belt of a till, down on a rug that somebody has thrown away, and again. */
 export const runner: Place = {
-  id: 'runner', file: 'just the road', x: -124, z: 224, rx: 62, rz: 58, land, roads: ROADS,
+  id: 'runner', file: 'just the road', x: -124, z: 224, rx: 62, rz: 58, land, paint: ground, roads: ROADS,
   *build(site) {
     // One rides on a plainer one than one sees.
     site.draw((s) => rug(s, false), { solid: 'only', floor: 'cloth' })
@@ -20,9 +22,10 @@ export const runner: Place = {
     site.draw(tyres, { solid: true, floor: 'rubber', seen: 420 })
     site.draw(words, { seen: 130 })
     yield
-    const rail = railOf(site.land(FOOT.x, FOOT.z) + 0.24)
-    site.rail(rail)
-    belt(site, rail)
+    site.rail(RAIL)
+    belt(site, RAIL)
+    site.lens(face(lineOf(RAIL)))
+    site.lens(sea)
     yield
     beside(site)
     site.actor(rides)

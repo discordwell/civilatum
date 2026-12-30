@@ -29,7 +29,7 @@ function drawn(from: { x: number; z: number; yaw: number }, pieces: readonly (re
 export const IN = drawn(along(LEAVES), [[33, 158], [2]], 3)
 /** The foot of the belt. */
 export const FOOT = IN.at(-1)!
-/** Its lower half is steeper: up there it is level where it lets him go, right at the beginning of the road, looking down it. */
+/** Up there it is level where it lets him go, right at the beginning of the road and looking down it. */
 const up = drawn(FOOT, [[62]], 6)
 const last = up.at(-1)!
 const bow = (from: { x: number; z: number; yaw: number }): V3[] => {
@@ -45,17 +45,19 @@ const bow = (from: { x: number; z: number; yaw: number }): V3[] => {
 }
 const BELT: readonly V3[] = [...up.map((p): V3 => [p.x, 0, p.z]), ...bow(last)]
 const soft = (u: number): number => u * u * (3 - 2 * u)
-/** `foot`: how high the ground is where it begins. */
-export function railOf(foot: number): Rail {
+/** How high the ground is where it begins. */
+const LOW = 6.1
+/** The belt, from its foot to the top of the road. */
+export const RAIL: Rail = (() => {
   let long = 0
   const far = BELT.map((p, i) => (long += i ? Math.hypot(p[0] - BELT[i - 1]![0], p[2] - BELT[i - 1]![2]) : 0))
   const top = far[up.length + 2]!
   const points = BELT.map(([x, , z], i): V3 => {
     const u = Math.min(1, far[i]! / top)
-    return [x, foot + (TOP.y + 0.12 - foot) * (0.55 * u + 0.45 * soft(u)), z]
+    return [x, LOW + 0.2 + (TOP.y + 0.12 - LOW - 0.2) * (0.55 * u + 0.45 * soft(u)), z]
   })
   return { id: 'runner.belt', kind: 'lift', points, reach: 3.4, speed: 1, push: SPEED, wide: 1.4 }
-}
+})()
 
 const end = on(LONG), late = on(LONG - 9)
 const flat = (p: { x: number; z: number; y: number }, less: number): V3 => [p.x, p.y - less, p.z]
@@ -67,7 +69,7 @@ const OUTWARD: readonly (readonly [number, number] | V3)[] = [flat(late, 0.4), f
 /** From the end of the road to the ring. */
 export const OUT = OUTWARD.map((p) => ({ x: p[0], z: p.length === 3 ? p[2] : p[1] }))
 export const ROADS: readonly Road[] = [
-  { id: 'runner.in', wide: 6.6, points: IN.map((p): readonly [number, number] => [p.x, p.z]), banks: IN.map((_, i) => (i > 2 && i < IN.length - 1 ? -15 : 0)), paint: earth, dish: 0.25 },
+  { id: 'runner.in', wide: 6.6, points: IN.map((p, i): readonly [number, number] | V3 => (i > IN.length - 4 ? [p.x, LOW, p.z] : [p.x, p.z])), banks: IN.map((_, i) => (i > 2 && i < IN.length - 1 ? -15 : 0)), paint: earth, dish: 0.25 },
   { id: 'runner.out', wide: 6.4, points: OUTWARD, paint: earth },
   { id: 'runner.again', wide: 5, points: [...AGAIN.map((p): readonly [number, number] => [p.x, p.z]), [FOOT.x - Math.cos(FOOT.yaw) * 2, FOOT.z + Math.sin(FOOT.yaw) * 2]], paint: earth },
 ]

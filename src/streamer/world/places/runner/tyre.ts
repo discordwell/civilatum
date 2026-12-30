@@ -1,21 +1,21 @@
 import { add, hex, unit } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
 import { STUFF, type Frame, type RGB, type Sink, type V3 } from '../../types'
-import { FROM, HALF, on, point, POINTS, WALL } from './line'
+import { HALF, on, point, POINTS, rimAt } from './line'
 import { patch, skin } from './skin'
 
 // The bends are old tyres of a tractor, cut open and laid into the hill: one rides round on their inside.
 
 const INNER = hex(0x33333f), RIB = hex(0x262632), TREAD = hex(0x3d3d48), LUG = hex(0x4a4a56), PAINT = hex(0xe9e4d4)
-/** The section of one, from where the rug ends up its inside, over the shoulder and down its outside: metres to the outside, and above or below its rim. */
-const TOP = HALF + WALL
-const SECTION: readonly (readonly [out: number, down: number])[] = [[TOP + 0.24, 0.1], [TOP + 0.5, 0.02], [TOP + 0.72, -0.24], [TOP + 0.8, -0.7], [TOP + 0.72, -1.5], [TOP + 0.4, -2.4], [TOP - 0.3, -3.15], [TOP - 1.4, -3.55]]
-const INSIDE = [HALF - 0.12, HALF + 0.35, HALF + 0.8, HALF + 1.2, TOP] as const
+/** The section of one, from its rim over the shoulder and down its outside: metres to the outside, and above or below the rim. */
+const SECTION: readonly (readonly [out: number, down: number])[] = [[0.24, 0.1], [0.5, 0.02], [0.72, -0.24], [0.8, -0.7], [0.72, -1.5], [0.4, -2.4], [-0.3, -3.15], [-1.4, -3.55]]
+/** And before that its inside, from where the rug ends: parts of the way up to the rim. */
+const INSIDE = [0, 0.3, 0.58, 0.8, 1] as const
 
 const rib = (s: number, side: number, much: number, more = 0): V3[] => {
-  const { yaw } = on(s), rim = point(s, TOP * side)
+  const { yaw } = on(s), top = HALF + rimAt(s), rim = point(s, top * side)
   const outside: V3 = [Math.sin(yaw) * side, 0, Math.cos(yaw) * side]
-  return [...INSIDE.map((u) => point(s, u * side, 0.02)), ...SECTION.map(([out, down]): V3 => add(add(rim, outside, out - TOP + more), [0, 1, 0], down * (down < 0 ? 0.25 + 0.75 * much : 1)))]
+  return [...INSIDE.map((k) => point(s, (HALF - 0.12 + (top - HALF + 0.12) * k) * side, 0.02)), ...SECTION.map(([out, down]): V3 => add(add(rim, outside, out + more), [0, 1, 0], down * (down < 0 ? 0.25 + 0.75 * much : 1)))]
 }
 
 /** From where to where each stands, and on which side of him who rides down: 1 on his right. */
@@ -61,7 +61,7 @@ export function tyres(s: Sink): void {
 /** What stands on every tyre: which way round it wants to go. */
 export function words(s: Sink): void {
   const text = 'ROTATION >>>'
-  for (const { from, to, side } of TYRES) for (let start = from + 9; start < to - 14; start += 21) for (const [i, letter] of [...text].entries()) {
+  for (const { from, to, side } of TYRES) for (let start = from + 9; start < to - 14 && rimAt(from) > 1; start += 21) for (const [i, letter] of [...text].entries()) {
     if (letter === ' ') continue
     // Read from the inside: along the way he rides where the wall is on his left, against it on his right, so there it begins further on.
     const d = side < 0 ? start + i * 0.95 : start + (text.length - i) * 0.95, u = side * (HALF + 0.78)
@@ -72,4 +72,3 @@ export function words(s: Sink): void {
     write(s, f, side > 0 && letter === '>' ? '<' : letter, { high: 0.82, colour: PAINT, fat: 1.1, middle: true, seed: 5 + i })
   }
 }
-export const BENDS = FROM

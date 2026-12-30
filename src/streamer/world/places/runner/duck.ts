@@ -109,7 +109,7 @@ export const duck: Actor<Duck> = {
         me.y = me.vy = 0
       }
     }
-    if (s.tick % 5 === 0 && me.v > 5 && !me.y) me.suds = [...me.suds, { at: add(add(f.o, f.x, -1.3), f.z, (hash(s.tick, 1, 91) - 0.5) * 1.2), tick: s.tick, k: s.tick % 97 }].slice(-16)
+    if (s.tick % 6 === 0 && me.v > 5 && !me.y) me.suds = [...me.suds, { at: add(add(f.o, f.x, -1.3), f.z, (hash(s.tick, 1, 91) - 0.5) * 1.2), tick: s.tick, k: s.tick % 97 }].slice(-16)
     if (me.s >= LONG - 0.5) {
       to(me, s, 'done')
       say(s, 'quack', 1, f.o, 0.5, 'runner')
@@ -133,7 +133,7 @@ export const duck: Actor<Duck> = {
     bird(sink, turnedAt(g, [-0.1, 0.28, 0]), { look: me.look, quack: me.quack > 0.15 ? Math.abs(Math.sin(me.quack * 14)) : 0, flap: flaps, style: cross_ ? 5 : 0, far: far > 55 ? 1 : 0, nod: me.does === 'rides' ? -0.1 : 0 } as Parameters<typeof bird>[2])
     if (far > 80) return
     for (const b of me.suds) {
-      const t = (s.tick - b.tick) / LIVES, k = 0.09 + 0.16 * hash(b.k, 2, 92), size = k * Math.min(1, t * 9) * (t > 0.92 ? 1.35 : 1)
+      const t = (s.tick - b.tick) / LIVES, k = 0.05 + 0.09 * hash(b.k, 2, 92), size = k * Math.min(1, t * 9) * (t > 0.92 ? 1.35 : 1)
       const o: V3 = [b.at[0] + Math.sin(b.k + t * 4) * 0.3 * t, b.at[1] + 0.15 + t * (0.7 + k * 5), b.at[2] + Math.cos(b.k * 2 + t * 4) * 0.3 * t]
       sudsAt(sink, o, size)
     }

@@ -48,10 +48,9 @@ function still(s: Sink, l: Line, land: (x: number, z: number) => number): void {
     if (low[1] - land(low[0], low[2]) > 2.4) box(s, { ...g, x: [g.x[0], 0, g.x[2]], y: [0, 1, 0], o: [low[0], low[1] - 0.9, low[2]] }, [0.12, 0.14, HALF], DARK, STUFF.metal)
   }
   // A roller at either end, and the plate one comes over.
-  for (const [d, way] of [[0.15, -1], [l.long - 0.1, 1]] as const) {
+  for (const d of [0.15, l.long - 0.1]) {
     const g = frameAt(l, d, -0.42)
     tube(s, [{ o: side(g, -HALF, 0), x: g.x, z: g.y, rx: 0.4, rz: 0.4 }, { o: side(g, HALF, 0), x: g.x, z: g.y, rx: 0.4, rz: 0.4 }], { c: STEEL, stuff: STUFF.metal, segs: 14 })
-    void way
   }
 }
 
@@ -61,7 +60,7 @@ function till(s: Sink, f: Frame): void {
   block(s, { ...post, o: add(post.o, [0, 1, 0], 2.4) }, [0.16, 3, 0.16], STEEL, 0.06, STUFF.metal)
   const head: Frame = { ...post, o: add(post.o, [0, 1, 0], 5.9) }
   block(s, head, [0.5, 0.85, 0.85], RED, 0.16, STUFF.gloss)
-  for (const k of [-1, 1]) write(s, { o: add(head.o, f.x, k * 0.53), x: mul(f.z, k), y: head.y, z: mul(f.x, k) }, '3', { high: 1.1, colour: hex(0xfff6df), middle: true, fat: 1, seed: 3 })
+  for (const k of [-1, 1]) write(s, { o: add(head.o, f.x, k * 0.53), x: mul(f.z, -k), y: head.y, z: mul(f.x, k) }, '3', { high: 1.1, colour: hex(0xfff6df), middle: true, fat: 1, seed: 3 })
 }
 
 export function belt(site: Site, rail: Rail): void {

@@ -2,7 +2,7 @@ import { cursorOf } from '../../isle/cursor'
 import { flowing, gentle } from '../../ride/flow'
 import { G, DT, clamp, wrap } from '../../ride/tuning'
 import type { Actor, State, Wheel } from '../../types'
-import { find, HALF, LIPS, LONG, on } from './line'
+import { find, HALF, LIPS, LONG, on, rimAt } from './line'
 import { AGAIN, IN } from './ways'
 
 // What the road does for him: its banks carry him round, it leads whoever only holds W, and before each crest it eases the wheel so that the thunk falls on the lip of it, for whoever has
@@ -20,7 +20,7 @@ export const KEEPS = 9.6
 const HOPS = 1.6, THUNK = 3.2
 /** How firmly he is brought back who points off it; and from so far up a wall it turns him back, so fast. */
 const KIND = 3.6
-const RIM = HALF + 0.5, BACK = 2.6
+const BACK = 3.2
 
 interface Rides { /** The tick at which he was on it last, how far along, and how far beside its middle. */ tick: number; s: number; u: number }
 
@@ -128,7 +128,8 @@ export const rides: Actor<Rides> = {
         r.v += GLIDES * flowing(r) ** 3 * clamp((16 - r.v) / 3) * DT
       }
       const out = here.u * Math.sign(p.wall)
-      if (Math.abs(p.wall) > 0.3 && out > RIM) r.yaw = wrap(r.yaw + clamp(wrap(p.yaw + (down ? 0 : Math.PI) + (down ? 1 : -1) * Math.sign(p.wall) * 0.35 - r.yaw), -1, 1) * BACK * (out - RIM + 0.3) * 2 * DT)
+      const rim = HALF - 0.35 + rimAt(here.s) * 0.6
+      if (Math.abs(p.wall) > 0.3 && out > rim) r.yaw = wrap(r.yaw + clamp(wrap(p.yaw + (down ? 0 : Math.PI) + (down ? 1 : -1) * Math.sign(p.wall) * 0.35 - r.yaw), -1, 1) * BACK * (out - rim + 0.3) * 2 * DT)
       if (hands && down && Math.abs(r.lean) < 0.6) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend)
       if (down) eased(r, here.s)
       return
