@@ -1,4 +1,4 @@
-import { add, cross, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { gold, pink, red, teal, white } from '../../roll/props/kit'
 import { fleshed } from '../cast/craft/flesh'
 import { hatAt, take } from '../ride/hats'
@@ -120,17 +120,25 @@ export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, fa
     const a = (i / n) * 6.2832
     const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
     const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
-    put(s, cut, { ...f, o }, k * grow, edge)
+    put(s, cut, { ...f, o }, k * grow, edge, shot.at)
   }
 }
 const TEN = 10
-function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB): void {
+/** `all`: in one colour, and then only what faces `eye`: of an edge nobody sees the back. */
+function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB, eye?: V3): void {
   const from = s.n
   s.room(p.n / TEN)
   const { o, x, y, z } = f
   const [d, q] = [p.data, s.data]
   let j = from
+  // The eye, as the thing sees it.
+  const to = eye && sub(eye, o), at = to && [x, y, z].map((a) => dot(to, a) / (dot(a, a) * k))
   for (let i = 0; i < p.n; i += TEN) {
+    if (at && i % (3 * TEN) === 0 && (at[0]! - d[i]!) * d[i + 3]! + (at[1]! - d[i + 1]!) * d[i + 4]! + (at[2]! - d[i + 2]!) * d[i + 5]! < 0
+      && (at[0]! - d[i + TEN]!) * d[i + TEN + 3]! + (at[1]! - d[i + TEN + 1]!) * d[i + TEN + 4]! + (at[2]! - d[i + TEN + 2]!) * d[i + TEN + 5]! < 0) {
+      i += 2 * TEN
+      continue
+    }
     const [a, b, c, u, v, w] = [d[i] * k, d[i + 1] * k, d[i + 2] * k, d[i + 3], d[i + 4], d[i + 5]]
     q[j++] = o[0] + x[0] * a + y[0] * b + z[0] * c
     q[j++] = o[1] + x[1] * a + y[1] * b + z[1] * c
