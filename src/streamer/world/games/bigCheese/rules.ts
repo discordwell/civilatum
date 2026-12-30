@@ -4,8 +4,9 @@ import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { tells, told, type Told } from '../../isle/story'
-import { glide as passes, HOURS, morning, nightOf, type Day } from '../../isle/story/hour'
+import { darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
+import { choose } from '../../hats/works'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, V3, Wheel, World } from '../../types'
@@ -22,7 +23,7 @@ import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
-import { set } from './rounds'
+import { ownNight, set } from './rounds'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
@@ -104,7 +105,6 @@ function ages(day: Day, r: Rules, s: State): void {
   if (away) day.from = undefined
   else if (up) goal = Math.max(goal, (day.from ??= day.now) + (HOURS.next - 0.02 - day.from) * up)
   passes(day, goal)
-  s.night = nightOf(s, day.now).night
 }
 
 /** So long before an act he begins it again. */
@@ -174,6 +174,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   arriving(r.seen, s)
   gets(r, s)
   if (r.day) ages(r.day, r, s)
+  s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))
   painting.step(r.paint, s, w)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
@@ -226,6 +227,11 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === 'Enter' || k === 'Escape' || k === PRESS.resume) return resume(r, s)
   if (k === PRESS.sound) return switchSound()
   if (k === PRESS.empty) return empty(r.pause, s)
+  // The hat he has clicked goes on top, and he looks up at it.
+  if (k.startsWith(PRESS.wear)) {
+    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'lookUp', tick: s.tick }
+    return
+  }
   if (!k.startsWith(PRESS.go)) return
   // Out of the sky over the folder he has clicked, a little towards the middle of it.
   const place = w.map.places.find((p) => p.id === k.slice(PRESS.go.length))
@@ -243,7 +249,7 @@ const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
   if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
-  if (s.act?.kind === 'shrug' || s.act?.kind === 'sign') s.act = null
+  if (s.act && ['shrug', 'sign', 'lookUp'].includes(s.act.kind)) s.act = null
 }
 /** Are you sure? He is not; and pressed again he says so. */
 function empty(p: Paused, s: State): void {

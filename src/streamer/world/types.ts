@@ -297,7 +297,7 @@ export interface Water {
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 
 /** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
-export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number }
+export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number; /** The uppermost at work, 0 to 1 (State.top). */ works?: number }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -351,6 +351,8 @@ export interface Actor<S = unknown> {
   /** He squeaked or honked within `hears` metres (default 25) of where it is now: of `where`, or else of the nearest of its bodies, or else of `at`. */
   heard?(me: S, s: State, w: World): void
   hears?: number
+  /** It drives on a road: a red light stops it. */
+  traffic?: true
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }
@@ -600,6 +602,8 @@ export interface Fall {
   trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number; pitch: number; roll: number }
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
+  /** His hats hop back on in another order: for each as it is now, which one it was from the bottom, for there it lies. hats/works/ */
+  lay?: number[]
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }
@@ -630,6 +634,85 @@ export interface Gear {
   flamingo?: boolean
 }
 
+/** What may stick in the gap of his cheese. isle/pocket/ */
+export type GiftKind = 'spring' | 'firework' | 'balloon' | 'pen' | 'duck' | 'brick'
+/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, ink left). */
+export interface Gift { kind: GiftKind; home: string; n: number; tick: number }
+/** Lying about, or flying: written by isle/pocket/rules.ts. */
+export interface Strewn extends Gift { at: V3; q: Quat; v: V3; w: V3 }
+/** All that isle/pocket/ remembers: plain JSON. */
+export interface Gifts {
+  /** What sticks in the gap; and before that, what he shoves along until the gap comes round. */
+  in: Gift | null
+  shoved: Strewn | null
+  /** What has come out of it, and lies there for a while. */
+  out: Strewn[]
+  /** How dark the lamp has made it, 0 to 1 (isle/story/hour.ts, darkOf). */
+  dark?: number
+  /** Whole turns of the wheel so far, and ticks he has squeaked without a stop. */
+  turns?: number
+  squeaks?: number
+  /** The tick at which each is back where it belongs: 1e9 while it is about. */
+  away: Record<string, number>
+  /** Those he has had in there once: the window called Trash shows them. */
+  known?: string[]
+  /** The balloon: where it is, and how fast. */
+  float?: { at: V3; v: V3 } | null
+  /** Dashes on the ground: x, y, z and x, y, z of each, and the tick at which it was drawn. */
+  ink?: number[][]
+  /** The ducklings that have come along, and the oxen; and the way he has gone, a point every so often. */
+  flock?: Flock | null
+  herd?: Flock | null
+  /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
+  bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
+}
+export interface Flock { path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number }[] }
+/** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
+export interface Carry {
+  /** It leans him over, to the right, in radians a second a second: a held key is 4. */
+  tug: number
+  /** How much heavier he is: 1 is thirteen hats. */
+  heavy: number
+  /** What is left of his weight in the air, 0 to 1; and the fastest he comes down, in metres a second. */
+  light: number
+  falls: number
+  /** So many times of the wind he feels. */
+  wind: number
+  /** So many times as high as ever he jumps on the thunk, and as fast as ever he may get. */
+  thunk: number
+  fast: number
+  /** Whatever would throw him flies aside. */
+  through: boolean
+  /** He rolls on the bottom of the sea. */
+  deep: boolean
+  /** What is said in place of the thunk. */
+  says: string | null
+  /** Whoever drives into him flies off him, and he does not notice. */
+  firm: boolean
+  /** In the water he swims as fast as this, upright, without a ring; 0 as ever. */
+  swims: number
+  /** Whatever wind there is blows from behind him. */
+  tail: boolean
+  /** It takes a fall for him: he is upright again at once. Who set it hears of it by `saved`. */
+  saves: boolean
+  saved?: boolean
+}
+/** What the uppermost of his hats does now: hats/works/. */
+export interface Top {
+  id: string
+  /** The tick at which it got up there, or he chose it; for a while after that a fall leaves it there. */
+  since: number
+  /** How hard it is at work, 0 to 1, for whoever draws it and whoever listens. */
+  on: number
+  /** Its own count, a tick of its own, and points on the ground that it lights. */
+  n: number
+  tick: number
+  at?: V3[]
+  /** He has found it just now; and he squeaks by himself, once, to see what it does. */
+  fresh?: boolean
+  tries?: boolean
+}
+
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }
 
@@ -654,7 +737,7 @@ export interface State {
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
   /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
-  slick?: { at: V3; r: number; grip: number; till: number }[]
+  slick?: { at: V3; r: number; grip: number; till: number; /** It is ice, and drawn as that: since when. hats/works/ */ ice?: number }[]
   /** Everybody who is awake or has been, by their id. */
   cast: Record<string, unknown>
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */
@@ -693,6 +776,13 @@ export interface State {
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
   odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
+  /** What sticks in the gap of his cheese, and what comes of it; and what that and the uppermost of his hats do to the ride now. isle/pocket/ */
+  gifts?: Gifts
+  carry?: Carry
+  /** The uppermost of his hats works. hats/works/ */
+  top?: Top | null
+  /** Until this tick everything that drives stands still (Actor.traffic): the traffic light on his head is red. hats/works/, read by ride/cast.ts */
+  halt?: number
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
   feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */

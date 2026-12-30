@@ -206,7 +206,9 @@ export function air(gl: GL): Air {
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
-      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
+      // Looked at from under water he is not seen through it.
+      const level = waterAt(w, wet[0], wet[2]) ?? NO_SEA
+      put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
       put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]

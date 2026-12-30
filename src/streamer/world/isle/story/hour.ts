@@ -57,10 +57,12 @@ export function lightAt(now: number): Hour {
   }
 }
 
-/** The switch on the cloud (places/coast/clouds.ts) has the last word: it makes a night of the day, and at night a day. */
-export function nightOf(s: State, now: number): { night: number; hour: number } {
-  const { night } = lightAt(now), sky = s.cast['coast.sky'] as { off?: number; on?: number } | undefined
-  if (!sky?.off && !sky?.on) return { night, hour: now }
-  const dark = s.night ?? 0
-  return night < 0.5 ? { night: Math.max(night, dark), hour: now } : { night: 1 - dark, hour: dark > 0.5 ? HOURS.noon : now }
-}
+/** How far the switch on the cloud has got with it (places/coast/clouds.ts). */
+const switched = (s: State): number => (s.cast['coast.sky'] as { dark?: number } | undefined)?.dark ?? 0
+/**
+ * How dark it is on the island, whose own night is `own`: State.night, and nobody else writes that there. For three want something of it: the hour; the switch on the
+ * cloud, which makes a night of the day and at night a day; and the lamp (hats/works/light.ts), which makes it night as long as its cord is pulled.
+ */
+export const darkOf = (s: State, own: number): number => Math.max(own < 0.5 ? Math.max(own, switched(s)) : 1 - switched(s), s.gifts?.dark ?? 0)
+/** The hour one sees: whoever presses the switch at night gets the noon. */
+export const hourOf = (s: State, now: number): number => (switched(s) > 0.5 && lightAt(now).night >= 0.5 ? HOURS.noon : now)

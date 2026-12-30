@@ -6,6 +6,7 @@ import { create, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
 import { liftsOf, type LiftMe } from '../lift'
+import { HOURS } from './hour'
 import { inUse, sentence } from './words'
 import { storyOf } from './story'
 
@@ -70,4 +71,30 @@ test('the next playtest goes on at the same hour, and the window does not come f
   next.game = bigCheese.begin(next, w, 0, kept)
   expect((next.game as Rules).day).toMatchObject({ now: 0.45, been: ['coast', 'rally'] })
   expect(storyOf(next)).toMatchObject({ n: 1, how: 'first', show: null })
+})
+
+// The hour, the lamp and the switch on the cloud all have a hand in State.night, each from a folder of its own, and each worked alone: together the hour had put the
+// lamp out again in every tick, and the switch had shown a night sky without a night (2026-12-30).
+test('the cord of the lamp makes it night by day, and the switch on the cloud makes it day by night', () => {
+  for (const game of [bigCheese, bigCheeseBeta]) {
+    const s = onTheRing(game)
+    Object.assign(s, { hats: ['lamp'], found: ['lamp'], sway: [[0, 0]], swayV: [[0, 0]] })
+    run(game, s, 5)
+    expect(s.night).toBe(0)
+    run(game, s, 1, { squeak: true })
+    run(game, s, 40)
+    expect(s.night, game.id).toBe(1)
+    run(game, s, 1, { squeak: true })
+    run(game, s, 60)
+    expect(s.night, game.id).toBe(0)
+  }
+  const s = onTheRing(bigCheese)
+  const day = (s.game as Rules).day!
+  day.now = HOURS.night
+  run(bigCheese, s, 2)
+  expect(s.night).toBe(1)
+  Object.assign(s.cast['coast.sky'] as object, { off: s.tick })
+  run(bigCheese, s, 30)
+  expect(s.night).toBe(0)
+  expect(bigCheese.look!(s.game as Rules, s, w)!.hour!.night).toBe(0)
 })

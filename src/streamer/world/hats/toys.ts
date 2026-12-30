@@ -16,7 +16,8 @@ export const spinner = hat('propeller', 0.995, 0.56, s => {
   lathe(s, WORLD, [[0.56, 0.114, gold], [0.615, 0.08], [0.848, 0.063, red], [0.89, 0.126],
     [0.995, 0.089]], navy, 9, 1)
 }, (s, t, m) => {
-  const angle = 1.34 + (m.turn !== undefined ? m.turn * 3 : t * (m.speed ?? 0) * 3)
+  // At work it is so quick that one sees through it.
+  const angle = 1.34 + (m.works ? t * 31 * Math.min(1, m.works * 2) : m.turn !== undefined ? m.turn * 3 : t * (m.speed ?? 0) * 3)
   for (let i = 0; i < 3; i++) {
     const arm = turned([0, 0.841, 0], angle + i * tau / 3)
     puff(s, at(arm, [0.486, 0, 0], 0, 0.32), [0.51, 0.044, 0.166], i === 0 ? gold : red, 9, 1, 4)
@@ -28,8 +29,8 @@ export const wind = hat('windsock', 1.249, 0.73, s => {
     [0.219, 0.044], [1.194, 0.044]], metal, 10)
   puff(s, pos(0, 1.164, 0), [0.097, 0.085, 0.097], gold, 6)
   for (const k of sides) line(s, WORLD, [0, 0.991, 0], [-0.244, 0.96, k * 0.212], 0.019, ink, 4)
-}, (s, t, { speed = 0, lean = 0 }) => {
-  const out = clamp(Math.abs(speed) / 7)
+}, (s, t, { speed = 0, lean = 0, works = 0 }) => {
+  const out = clamp(Math.abs(speed) / 7 + works)
   const points: V3[] = []
   for (let i = 0; i <= 5; i++) {
     const u = i / 5, wave = Math.sin(t * (5 + 4 * out) - u * 6)
@@ -132,9 +133,10 @@ export const jack = hat('jack', 1.47, 0.99, s => {
   box(s, at(chest, [0, 1.429, 0]), [0.498, 0.041, 0.068], gold)
   star(s, at(chest, [0, 0.336, 0.442]), 0.211, lemon, 5)
   for (const k of sides) star(s, at(chest, [0.483 * k, 0.334, 0], k * tau / 4), 0.211, lemon, 5)
-}, (s, t) => {
-  const a = (t + 0.26) % 2.6
-  const up = smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
+}, (s, t, { works }) => {
+  // On top of all he waits in there for the landing.
+  const a = works === undefined ? (t + 0.26) % 2.6 : 0.9
+  const up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
   const y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a))
   // Clear the lip before leaning forward so his nose never sticks through the side.
   const lean = 0.058 + smooth((y - 0.669) / 0.35) * 0.216
