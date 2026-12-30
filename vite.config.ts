@@ -12,12 +12,15 @@ import react from '@vitejs/plugin-react'
  * Civilatum is index.html with public/civilatum/, released at discordwell.com/civilatum/; Streamer Mode is
  * streamer.html with public/streamer/, released at discordwell.com/streamer/. A build starts from its game's page
  * alone, so the other game's code is never in it, and nothing in a built page reads ?game=.
+ * The last game one makes in Streamer Mode has a page too, for whoever comes by a link: Big Cheese is cheese.html with
+ * public/cheese/, released at discordwell.com/streamer/cheese/. It is src/streamer/cheese/ round the same world.
  *   pnpm build:streamer    Streamer Mode
+ *   pnpm build:cheese      Big Cheese
  *   pnpm build:civilatum   Civilatum
  *   pnpm build             Civilatum too: scripts/deploy.sh on main runs it
- * The dev server holds both: ?game=streamer serves Streamer Mode's page, and any other address Civilatum's.
+ * The dev server holds all: ?game=streamer and ?game=cheese serve those pages, and any other address Civilatum's.
  */
-const PAGES = { civilatum: 'index.html', streamer: 'streamer.html' } as const
+const PAGES = { civilatum: 'index.html', streamer: 'streamer.html', cheese: 'cheese.html' } as const
 type Game = keyof typeof PAGES
 
 function builtGame(): Game {
@@ -42,8 +45,9 @@ function onePage(game: Game | null): Plugin {
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
         const url = new URL(req.url ?? '/', 'http://dev')
-        if (/^\/(index\.html)?$/.test(url.pathname) && url.searchParams.get('game') === 'streamer')
-          req.url = `/${PAGES.streamer}${url.search}`
+        const asked = url.searchParams.get('game')
+        if (/^\/(index\.html)?$/.test(url.pathname) && (asked === 'streamer' || asked === 'cheese'))
+          req.url = `/${PAGES[asked]}${url.search}`
         next()
       })
     },
@@ -81,7 +85,7 @@ function faceTrackerWasm(game: Game | null): Plugin {
 }
 
 export default defineConfig(({ command }) => {
-  const game = command === 'build' ? builtGame() : null // the dev server holds both
+  const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
     // base './' so the build runs from any subpath, e.g. discordwell.com/streamer/
     base: './',

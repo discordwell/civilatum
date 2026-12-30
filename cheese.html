@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Big Cheese</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6f7 }
+      #boot { position: fixed; inset: 0; z-index: 1; background: #bfe6f7; transition: opacity 0.35s }
+      #boot[data-gone] { opacity: 0; pointer-events: none }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot"></div>
+    <script type="module" src="/src/streamer/cheese/main.tsx"></script>
+  </body>
+</html>
