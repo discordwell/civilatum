@@ -1,4 +1,4 @@
-import { add, hex, mix3, stamp, sub, within } from '../../deadwatch/ending/mesh'
+import { add, hex, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
 import { cheese, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
@@ -6,6 +6,7 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
+import { bodyOf } from '../ride/body'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
@@ -30,6 +31,51 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   if (grey) return whole ? stamp(m, blank, hub, radius) : cheese(m, f, true)
   bone(m, f, whole ? 'whole' : 'wheel')
   bounds(m, f, 1, 1, 0.51)
+}
+
+/** The eye is behind him, and there his tail is: when he turns round it goes down, or it lies across his face. */
+const LOW = -0.75
+/** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
+function throws(p: Pose, s: State, r: Wheel, eye: number) {
+  const { over, fore, squash, glee, look = 0 } = bodyOf(s)
+  p.side += over * 0.62
+  p.cock -= over * 0.5
+  p.roll -= fore * 0.34
+  // About to go over his arms do something of their own (watchOut).
+  const calm = 1 - 0.85 * clamp(r.danger * 6)
+  // Turned round to you he keeps his paws out of his face.
+  const arms = calm * (1 - 0.85 * clamp(look * 1.7))
+  const arm = (i: 0 | 1): V3 => {
+    const d = i * 2 - 1, away = Math.max(0, -over * d) * arms, along = Math.max(0, over * d) * arms
+    const [x, y, z] = p.hands[i]
+    return [x - fore * 0.3, y + away * 0.72 - along * 0.12, z + d * (away * 0.5 - along * 0.16)]
+  }
+  p.hands = [arm(0), arm(1)]
+  p.lift += Math.abs(over) * 0.3
+  // Fast, the wind has him: low, forward, everything on him blown back.
+  if (!r.air) toward(p, 0.85 * ease((Math.abs(r.v) - 8.6) / 6), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
+    hands: [[-0.55, 0.05, -0.8], [-0.55, 0.05, 0.8]] })
+  p.mouth = Math.max(p.mouth, glee * 0.8)
+  p.ears += glee * 0.3
+  // Deep in a bend that holds he looks round at you: did you see that?
+  const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.4) / 0.12) * clamp((Math.abs(r.v) - 5) / 3) * calm
+  toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1, lift: LOW })
+  // And after everything that went well, and over his shoulder now and then.
+  // The ears first, then the head, the shoulders last.
+  const turns = look * calm
+  toward(p, ease(turns * 2.6), { ears: 0.5 })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0, mouth: 0.25 + 0.5 * glee, lift: LOW })
+  toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
+  if (r.twirl != null) runs(p, r.twirl, s.tick)
+  if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
+  else p.up -= squash * 0.42
+}
+
+/** The cheese is whirling round under him, and he runs on nothing until it is back. */
+function runs(p: Pose, u: number, tick: number) {
+  const much = ease(Math.min(u, 1 - u) * 5), a = tick * 0.62
+  const foot = (i: 0 | 1): V3 => [0.62 * Math.sin(a + i * Math.PI), 0.5 + 0.3 * Math.max(0, Math.cos(a + i * Math.PI)), (i * 2 - 1) * 0.24]
+  toward(p, much, { up: 1.42, roll: -0.12, nod: 0.62, feet: [foot(0), foot(1)], hands: [[0.3 * Math.sin(a), 0.75, -1.2], [-0.3 * Math.sin(a), 0.75, 1.2]], ears: 0.9, mouth: 0.8, shut: 0 })
 }
 
 // Eight footprints in the cheese's own frame. Skip the ninth where the slice
@@ -159,21 +205,6 @@ function balancePose(p: Pose, r: Wheel, t: number) {
   p.toes[highIndex] = mix(p.toes[highIndex], -side * 0.42, brace)
 }
 
-/** The ears, eyes, head, then shoulders turn in a little four-beat glance. */
-function glanceBack(p: Pose, t: number, eye: number) {
-  const phase = t % 9.2
-  const ears = between(phase, 0, 0.52, 0.14)
-  const eyes = between(phase, 0.18, 0.78, 0.16)
-  const head = between(phase, 0.42, 1.05, 0.18)
-  const body = between(phase, 0.7, 1.36, 0.2)
-  p.ears = Math.max(p.ears, ears * 0.72)
-  p.turn += eyes * (-eye * 0.68)
-  p.nod += eyes * 0.08
-  p.yaw += body * (-eye * 0.32)
-  p.side += body * 0.08
-  p.cock += head * (-eye * 0.14)
-}
-
 function watchOut(p: Pose, r: Wheel, eye: number, t: number) {
   // His ears hear it coming before he has to throw his arms out.
   const alert = ease((Math.abs(r.lean) - 0.31) / 0.29)
@@ -207,7 +238,7 @@ function age(s: State, kind: string) {
 }
 
 /** A save gets a short frozen scare, then one of three small bits of relief. */
-function saved(p: Pose, s: State) {
+function saved(p: Pose, s: State, eye: number) {
   let latest = -1, variant = 0, prior = -1
   for (let i = 0; i < s.moments.length; i++) if (s.moments[i]!.kind === 'save') {
     const next = s.moments[i]!.tick % 3
@@ -218,13 +249,13 @@ function saved(p: Pose, s: State) {
   if (latest < 0) return
   const event = s.moments[latest]!
   const since = (s.tick - event.tick) / 60
-  if (since < 0 || since > 0.8) return
+  if (since < 0 || since > 0.5) return
   if (since < 0.15) {
     toward(p, 1, { wide: 1, shut: 0, mouth: 0.42, ears: 1 })
     return
   }
-  const u = between(since, 0.15, 0.8, 0.13)
-  toward(p, u, { yaw: -1.05, turn: -0.3, nod: 0.3, cock: 0.16, shut: 1, mouth: 0.16, ears: -0.3, wide: 0 })
+  const u = between(since, 0.15, 0.5, 0.1)
+  toward(p, u, { yaw: eye * 0.4, turn: eye * 0.45, nod: 0.3, cock: 0.16, shut: 1, mouth: 0.16, ears: -0.3, wide: 0 })
   if (variant === 0) p.hands[1] = mix3(p.hands[1], [0.92, 0.84, 0.54], u)
   else if (variant === 1) p.hands = [mix3(p.hands[0], [0.18, 1.03, -0.67], u), mix3(p.hands[1], [0.18, 1.03, 0.67], u)]
   else {
@@ -241,7 +272,6 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   p.turn = eye * 0.26
   const near = eye < 0 ? 1 : -1
   stride(p, s, r, t, drive < 0)
-  if (!r.air && !s.fall && Math.abs(r.v) > 0.8 && r.danger < 0.3) glanceBack(p, t, eye)
   const soles = p.feet, toes = p.toes
   if (Math.abs(r.v) < 0.25 && !drive) idle(p, t, eye)
   const bank = clamp(r.lean, -0.8, 0.8)
@@ -301,9 +331,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
       roll: 0.15, hands: pair(0, 1.38, 1.13), lift: 0.32, curl: 0.77 })
   } else {
     const u = clamp(age(s, 'land') / 22)
-    const hit = 1 - ease(u * 1.36)
-    toward(p, hit, { coil: 0.77, side: 0.61, cock: -0.44, shut: 0.9, hands: pair(0.17, 0.78, 1.12) })
     if (u > 0 && u < 1) p.ears -= 0.7 * Math.sin(u * 7.8) * (1 - u)
+    // The helmet comes down on him a moment later.
     p.shell += 0.28 * Math.sin(Math.PI * ease((u - 0.18) / 0.82))
     watchOut(p, r, eye, t)
     if (!wet && !r.ring) {
@@ -315,7 +344,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
       }
     }
   }
-  if (!r.air && !s.fall) saved(p, s)
+  if (!r.air && !s.fall) saved(p, s, eye)
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
@@ -326,13 +355,17 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
+  // Hard on the ground it gives, and springs back.
+  const { dent } = bodyOf(s), flat = 1 - 0.13 * dent, fat = 1 + 0.07 * dent
+  if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
-  drawWheel(m, s, within(hub, spin(turn)), r.radius)
+  // Kicked round under him it whirls about its own height, quickest in the middle.
+  drawWheel(m, s, within(r.twirl != null ? within(hub, turned([0, 0, 0], 2 * Math.PI * ease(r.twirl))) : hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
   const top = r.whole || s.gifts?.in ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
-  const seat = local(hub, [0, up, 0])
+  const seat = local(dent ? { ...hub, x: mul(hub.x, 1 / fat), y: mul(hub.y, 1 / flat), z: mul(hub.z, 1 / fat) } : hub, [0, up * flat, 0])
   if (has('mouseGiant')) {
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
@@ -345,6 +378,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   })
   const p = standing()
   action(p, s, r, w, eye)
+  throws(p, s, r, eye)
   if (has('mouseMissing')) return sign(m, s, foot)
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)

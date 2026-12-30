@@ -15,6 +15,8 @@ import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
 
+/** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
+const READY = 300
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -275,7 +277,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const k = ready(w)
     const style = look.style ?? 'trash'
     const old = style === '1985'
-    const set = k.style(style)
+    k.cuts.set(s, canvas.height * scale)
+    const set = k.style(style, k.cuts.busy())
+    // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
+    if (s.cast.cursor && s.tick > READY) k.style(style, true)
     // How many pixels of the canvas one of the picture covers.
     const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
@@ -290,12 +295,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
     const always = '__play' in window
-    k.cuts.set(s, height)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), k.cuts.gone()].join(), always, dark.wider)
+    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     dark.draw((what, vp, near, moving, piece) => standing(what, k, dark.flat, vp, eye.at, near, moving, k.wind.calm, piece), was)
@@ -314,6 +318,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
+    // Dust, spray, wind, smears: into the light, before the lens looks at it.
+    if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {

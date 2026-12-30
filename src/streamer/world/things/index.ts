@@ -25,6 +25,8 @@ export * from './station'
 export * from './home'
 export * from './park'
 export * from './grove'
+// And what everybody has held in a hand, at its true size: a coin, a mug, forty more.
+export { smalls } from './small'
 
 // For an actor call item.pose(sink, foot, motion). time in seconds runs the clock, mower, pigeons on the wire,
 // washing, sprinkler, sign and hourglass. wave, open, flap and sleep are fractions for the Hendersons, loo

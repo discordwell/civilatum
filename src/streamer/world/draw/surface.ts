@@ -189,8 +189,10 @@ void main(){
   bool kept=K>49.5;
   if(kept) K-=50.;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
+#ifdef CUT
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
+#endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
   if(K>36.5) K=MATT;
 #ifndef HERO
@@ -437,7 +439,8 @@ void main(){
   }
 #ifndef HERO
   // White as paper in any light.
-  if(arrow_) lit=mix(lit,c*BLANK,.8);
+  // (But where it lies on the air somebody stands on it, and his shadow with him: isle/finale.)
+  if(arrow_) lit=mix(lit,c*BLANK*(n.y>.55?mix(.5,1.,sun):1.),.8);
   if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif
   lit=running(lit,ahead);

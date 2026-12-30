@@ -14,6 +14,8 @@ const shell = hex(0x26346b), sheen = hex(0x3f5bb0), belly = hex(0x1b1f3c), leg =
 
 /** Ticks: he bends down, and kicks; and he watches it go. */
 export const KICK = { bends: 34, watches: 40 }
+/** Up there he turns round once on his ball and bows, and so many ticks later he gets down. */
+export const BOWS = 210
 
 type On = { at: V3; go: V3 }
 const ease = (u: number): number => { const v = clamp(u); return v * v * (3 - 2 * v) }
@@ -31,7 +33,11 @@ export function paint(sink: Sink, me: Beetle, b: On, he: On, s: State, eye: V3):
   const off = Math.hypot(his[0] - at[0], his[2] - at[2])
   const close = off < 16
   const beat = me.legs * 6.283
-  const wears = { far, hat: hatWorn(me, s) }
+  // From when he has given it away he wears a cone.
+  const wears = { far, hat: s.found.includes('top') ? 'cone' : 'top' } as const
+  // On the ground, or on his way to the top of his ball or down from it.
+  const u = me.up ?? 0
+  const stands = add(add(at, sub([b.at[0], b.at[1] - BALL, b.at[2]], at), u), [0, 1, 0], u * BALL * 1.95 + Math.sin(Math.PI * u) * 1.2)
   // On his way down whoever is before him is jumped over, with all that he has on his head.
   const tall = towerHigh(s), reach = 6 + tall * 0.5
   const over = me.does === 'runs' && off < reach && Math.abs(his[1] - at[1]) < 5 ? Math.cos((off / reach) * Math.PI * 0.5) * (4 + tall) * Math.min(1, age * 2) : 0
@@ -40,18 +46,13 @@ export function paint(sink: Sink, me: Beetle, b: On, he: On, s: State, eye: V3):
     body(sink, turned(add(at, up, hop), yaw, 0, Math.sin(beat) * 0.12 + nose), { ...wears, beat, nod: 0.1, look: 0, tip: close && Math.abs(his[1] - at[1]) < 4 ? 1 : 0, feelers: 0.2, holds: true })
   }
   /** He stands about and looks at whoever comes; close to him he takes his hat off. */
-  const looks = (yaw: number, nod = 0): void => body(sink, turned(at, yaw), { ...wears, beat: 0, nod, look: 0, tip: off < 11 ? ease((11 - off) / 3) : 0, feelers: 0.4 + me.feelers / 70, holds: off < 11 })
+  const looks = (yaw: number, nod = 0): void => body(sink, turned(stands, yaw), { ...wears, beat: 0, nod, look: 0, tip: off < 11 ? ease((11 - off) / 3) : 0, feelers: 0.4 + me.feelers / 70, holds: off < 11 })
   if (me.does === 'thanks') {
-    // Up onto his ball; once round on it; then down again, without his hat.
-    const u = Math.min(1, age / 0.5), d = Math.max(0, Math.min(1, (age - 3.5) / 0.5))
-    const high = (u - d) * BALL * 1.95 + Math.sin(Math.PI * Math.min(1, u)) * 1.2 * (1 - d)
-    const o = add(add(at, sub([b.at[0], b.at[1] - BALL, b.at[2]], at), u - d), [0, 1, 0], Math.max(0, high))
     const turns = upward + Math.max(0, Math.min(1, (age - 0.7) / 1.5)) * 2 * Math.PI
     const bow = Math.max(0, Math.sin(Math.max(0, Math.min(1, (age - 2.4) / 0.9)) * Math.PI))
-    return body(sink, turned(o, age > 2.2 ? seen : turns, 0, -bow * 0.5), { beat: 0, nod: bow * 0.4, look: 0, tip: bow, feelers: 1, far, hat: age > 2.8 && !hatless(s, me) ? null : hatWorn(me, s) })
+    return body(sink, turned(stands, age > 2.2 ? seen : turns, 0, -bow * 0.5), { ...wears, beat: 0, nod: bow * 0.4, look: 0, tip: bow, feelers: 1 })
   }
   if (me.does === 'pushes') {
-    const u = me.up ?? 0
     if (u < 0.5) {
       // Backwards, head down, his hind legs on it, as they do.
       const f = turned(add(add(add(at, up, 0.55), sub(b.at, at), u), [0, 1, 0], 9 * u * (1 - u)), upward + Math.PI, 0, -0.62 * (1 - u))
@@ -63,10 +64,10 @@ export function paint(sink: Sink, me: Beetle, b: On, he: On, s: State, eye: V3):
   }
   if (me.does === 'kicks' || (me.does === 'follows' && age < KICK.watches / 120)) {
     // He bends down and draws his legs in; and out they go.
-    const u = me.does === 'kicks' ? ease((s.tick - me.since) / KICK.bends) : 0
-    const out = me.does === 'kicks' ? -u : 1 - age / (KICK.watches / 120)
-    const f = turned(add(add(at, up, 0.55 - 0.2 * u + Math.max(0, out) * 0.7), go, 0.25 * u - 0.5 * Math.max(0, out)), upward + Math.PI, 0, -0.62 - 0.14 * u - 0.3 * Math.max(0, out))
-    return body(sink, f, { ...wears, beat: 0, nod: -0.25 + 0.3 * u, look: 0, tip: Math.max(0, out) * 0.5, feelers: u, hind: true, kick: out })
+    const bent = me.does === 'kicks' ? ease((s.tick - me.since) / KICK.bends) : 0
+    const out = me.does === 'kicks' ? -bent : 1 - age / (KICK.watches / 120)
+    const f = turned(add(add(at, up, 0.55 - 0.2 * bent + Math.max(0, out) * 0.7), go, 0.25 * bent - 0.5 * Math.max(0, out)), upward + Math.PI, 0, -0.62 - 0.14 * bent - 0.3 * Math.max(0, out))
+    return body(sink, f, { ...wears, beat: 0, nod: -0.25 + 0.3 * bent, look: 0, tip: Math.max(0, out) * 0.5, feelers: bent, hind: true, kick: out })
   }
   if (me.does === 'follows') return me.trots ? runs(upward, Math.asin(go[1])) : me.kick ? looks(upward, 0.42) : looks(seen)
   if (me.does === 'runs') return runs(upward + Math.PI, -Math.asin(go[1]))
@@ -82,10 +83,8 @@ export function paint(sink: Sink, me: Beetle, b: On, he: On, s: State, eye: V3):
   const cock = Math.sin(age * 1.3) * 0.18
   body(sink, turned(at, Math.atan2(-z, x), cock * 0.4), { ...wears, beat: 0, nod: -0.16 + 0.1 * Math.sin(age * 2), look: cock * 2, tip: 0, feelers: 0.6 + me.feelers / 70 })
 }
-const hatless = (s: State, me: Beetle): boolean => me.times === 0 && !s.found.includes('top')
-const hatWorn = (me: Beetle, s: State): 'top' | 'cone' => (me.times > 0 && s.found.includes('top') ? 'cone' : 'top')
 
-interface Pose { beat: number; nod: number; look: number; tip: number; feelers: number; hat: 'top' | 'cone' | null; hind?: boolean; /** His hind legs: drawn in (-1) or all the way out (1). */ kick?: number; holds?: boolean; far?: boolean }
+interface Pose { beat: number; nod: number; look: number; tip: number; feelers: number; hat: 'top' | 'cone'; hind?: boolean; /** His hind legs: drawn in (-1) or all the way out (1). */ kick?: number; holds?: boolean; far?: boolean }
 
 /** He, 2.6 m long, on y 0, facing +x. */
 function body(s: Sink, f: Frame, p: Pose): void {
@@ -131,7 +130,6 @@ function body(s: Sink, f: Frame, p: Pose): void {
     line(s, f, knee, foot, 0.085, leg)
     ball(s, part(foot), [0.13, 0.1, 0.13], leg, 0, n(8))
   }
-  if (!p.hat) return
   const brim: Frame = { ...h, o: add(on(-0.02, 0.4, 0), h.y, p.tip * 0.75) }
   if (!hats[p.hat]) {
     const part = hats[p.hat] = new Sink()
