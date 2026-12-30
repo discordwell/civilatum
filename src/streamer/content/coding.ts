@@ -1620,7 +1620,7 @@ export const FINISH_REPLIES: Record<FeatureId, string[]> = {
     'It is still grey. It drives, and the wheels stay on in my tests.',
   ],
   track: [
-    'A lap through 3 gates in order takes 35 s at full speed. Three laps and it is over.',
+    'A lap through 3 gates in order takes 35 s at full speed. Two laps and it is over.',
     'The best lap is saved. Beat it and the time flashes gold.',
   ],
   ramps: [
@@ -1741,7 +1741,7 @@ export const TIER_REPLIES: Record<Tier, string> = {
   0: 'Baseplate: an empty grey plate and a spawn pad. There is nothing to play yet.',
   1: 'Trail West is playable: one wagon, 16 colours, two oxen. The oxen are ready.',
   2: 'CAR GAME (1) is playable: a grey box, four wheels, a flag 90 m away.',
-  3: 'Cone Rally is playable: three laps, five ducks, 160 cones. I hit none of them. I was not driving.',
+  3: 'Cone Rally is playable: two laps, five ducks, 160 cones. I hit none of them. I was not driving.',
   4: 'Flip Lot is playable. The bus is parked at the end of the ramp. Sorry about the bus.',
   5: 'Last Exit is playable. Pack, then drive. The storm does not wait for Grandma.',
   6: 'MOUSE GAME (1) is playable: one mouse, one cheese. The cars are in the trash. I kept the trash.',
@@ -2170,7 +2170,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Track: three gate arches. Each one dings and flashes when it counts.',
     'Edit(ServerScriptService/Track/Gates.server.luau) in order only: 1, 2, 3',
     'Write(Workspace/Track/Barriers) tyre walls on the outside of each curve',
-    'Write(ServerScriptService/Track/Laps.server.luau) 3 laps, then the finish banner',
+    'Write(ServerScriptService/Track/Laps.server.luau) 2 laps, then the finish banner',
     'Edit(Workspace/Track/StartLine) the car lines up facing gate 1, not the sea',
     'Run(Studio playtest) lap 0:36.9. New best. The timer flashed gold.',
     'Write(StarterGui/HUD/Finish) FINISH, your time, the best time, a retry key',

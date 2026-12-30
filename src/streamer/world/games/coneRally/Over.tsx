@@ -1,5 +1,5 @@
 import type { Game } from '../../types'
-import { CUPS, LAPS } from './cups'
+import { CUPS, lapsOf } from './cups'
 import { END, since } from './end'
 import { Marker } from './marker'
 import type { Rally } from './state'
@@ -14,12 +14,12 @@ const NTH = ['', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th']
 export const Over: NonNullable<Game<Rally>['Over']> = ({ r, s, press }) => {
   const e = since(r, s)
   const hours = s.bugs.includes('timerHours')
-  const lap = Math.min(LAPS, r.laps + 1)
+  const laps = lapsOf(r.cup), lap = Math.min(laps, r.laps + 1)
   // With its gates shuffled it is sure of itself all the same.
-  const gate = s.bugs.includes('gatesShuffled') && r.gate ? LAPS : r.gate
+  const gate = s.bugs.includes('gatesShuffled') && r.gate ? 3 : r.gate
   return <div className="rally-over">
     {r.go > 0 && e < END.cut && <>
-      <div className="rally-tape rally-lap"><Marker text={`LAP ${lap}/${LAPS}`} high="var(--h)" /></div>
+      <div className="rally-tape rally-lap"><Marker text={`LAP ${lap}/${laps}`} high="var(--h)" /></div>
       <div className="rally-tape rally-time">
         <Marker text={hours ? `0:00:00:${two(r.time / 60)} h` : clock(r.time)} high="var(--h)" fixed={hours ? 0 : 21} />
         <Marker text={`GATE ${gate}/3`} high="calc(var(--h) * 0.62)" />
