@@ -17,6 +17,7 @@ import { names } from './names'
 import { pads } from './pad'
 import { throws } from './paper'
 import { ramp } from './ramp'
+import { rubble } from './rubble'
 import { ruler } from './ruler'
 import { screen } from './screen'
 import { sheets } from './sheets'
@@ -70,6 +71,7 @@ export const heap: Place = {
     mat(site)
     yield
     yield* strata(site, stands)
+    yield* rubble(site)
     yield* basket(site)
     ramp(site)
     yield
