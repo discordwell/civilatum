@@ -174,10 +174,10 @@ void main(){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
     float w=.0115, ridge=exp(-sq(seam/w));
-    n=normalize(n+across_*seam/(w*w)*2.*ridge*.0032*smoothstep(.02,.004,px));
+    n=normalize(n+across_*seam/(w*w)*2.*ridge*.0032*(1.-smoothstep(.004,.02,px)));
     c*=1.+.16*ridge*fine;
     c*=.965+.07*tuft.r;
-    c=mix(c,c*vec3(1.08,.9,.62),smoothstep(.75,.2,open)*.55);
+    c=mix(c,c*vec3(1.08,.9,.62),(1.-smoothstep(.2,.75,open))*.55);
     float scuff=smoothstep(.66,.9,tuft.g)*smoothstep(.4,.75,nap.r)*fine;
     c=mix(c,vec3(bright(c))*1.12+.02,.16*scuff+.62*worn);
     glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn;
@@ -220,7 +220,7 @@ void main(){
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.02);
     float ridge=exp(-sq(seam/.01));
-    n=normalize(n+across_*seam/1e-4*2.*ridge*.0026*smoothstep(.02,.004,px));
+    n=normalize(n+across_*seam/1e-4*2.*ridge*.0026*(1.-smoothstep(.004,.02,px)));
   }else if(K==Knit||K==Yarn){
     soft=.55; napped=.85; shine=.05; tight=8.;
     float r=max(length(W.xz),1e-4), a=atan(W.z,W.x+1e-5);
@@ -251,7 +251,7 @@ void main(){
         float gape=f0.z, smile=f0.w, bow_=smile*.42*(m.x*m.x-.5), half_=(.05+.62*gape)*sqrt(max(1.-m.x*m.x,0.));
         float y=m.y-bow_+.18*gape, edge_=abs(y)-half_, on=1.-smoothstep(.96,1.02,abs(m.x));
         float p_=max(px/w,.01);
-        c=mix(c,mix(vec3(.05,.008,.014),vec3(.62,.09,.1),smoothstep(-.1,-.5,y/max(half_,.1))*.8),on*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.02,.1,gape));
+        c=mix(c,mix(vec3(.05,.008,.014),vec3(.62,.09,.1),(1.-smoothstep(-.5,-.1,y/max(half_,.1)))*.8),on*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.02,.1,gape));
         // Her teeth are one piece of felt.
         c=mix(c,vec3(.9,.82,.68),on*step(abs(m.x),.62)*smoothstep(-p_,p_,y-half_*.35)*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.15,.3,gape));
         float lip=(1.-smoothstep(.06-p_,.06+p_,abs(edge_)))*on, dash=smoothstep(-.9,-.6,sin(m.x*17.));
@@ -270,7 +270,7 @@ void main(){
       open*=mix(1.,1.-1.6*u*u,seen);
     }else{
       float ply=sin(W.y*190.+a*2.);
-      c*=.86+.16*ply*smoothstep(.012,.004,px);
+      c*=.86+.16*ply*(1.-smoothstep(.004,.012,px));
     }
     c*=.86+.3*nap.r;
     c=mix(c,c*vec3(.93,.95,1.06),tuft.r-.5);
@@ -290,11 +290,11 @@ void main(){
     vec2 t=(abs(n.y)>.6?Q.xz:abs(n.x)>.6?Q.zy:Q.xy)*vec2(74.);
     float cloth_=(.5+.5*sin(t.x))*(.5+.5*sin(t.y));
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
-    c=mix(c,bare*(1.-.3*cloth_*smoothstep(.02,.005,px)),thin*.8);
+    c=mix(c,bare*(1.-.3*cloth_*(1.-smoothstep(.005,.02,px))),thin*.8);
     napped*=1.-.6*thin;
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
     if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
-    float w=K==Plush?.034:.02, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
+    float w=K==Plush?.034:.02, pinch=exp(-sq(seam/w)), clear_=(1.-smoothstep(.008,.03,px));
     if(pinch>.002){
       n=normalize(n+across_*sign(seam)*pinch*.75*clear_);
       c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
