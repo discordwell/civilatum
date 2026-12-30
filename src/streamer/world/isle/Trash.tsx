@@ -1,6 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { Look, State, World } from '../types'
-import { useEars } from '../../roll/sound'
+import { useEars } from '../../roll/hears'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
 import { PRESS, type Paused, type Room } from './trashkeys'
 

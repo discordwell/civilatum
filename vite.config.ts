@@ -84,6 +84,20 @@ function faceTrackerWasm(game: Game | null): Plugin {
   }
 }
 
+/**
+ * Whoever comes to Big Cheese's page by a link sees it before he hears it: nothing may sound until he has pressed something. So what the world sounds like comes after the
+ * first picture there (cheese/ears.ts), and not with it, as it does in Streamer Mode.
+ */
+function earsLater(game: Game | null): Plugin {
+  return {
+    name: 'cheese-ears-later',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (game === 'cheese' && source === './noise' && importer?.endsWith('/src/streamer/world/view.tsx')) return resolve(root, 'src/streamer/cheese/ears.ts')
+    },
+  }
+}
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -93,7 +107,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }
