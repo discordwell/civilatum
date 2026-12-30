@@ -96,5 +96,5 @@ const coarse = (bone: 'body' | 'head') => (s: Sink): void => {
   s.data.set(plain.data.subarray(0, plain.n), s.n)
   s.n += plain.n
 }
-export const BODIES: Prop = { id: 'coast-mouse', seen: 620, draw: coarse('body'), far: body }
-export const FACES: Prop = { id: 'coast-mouse-head', seen: 620, draw: coarse('head'), far: head }
+export const BODIES: Prop = { id: 'coast-mouse', seen: 620, plain: 26, draw: coarse('body'), far: body }
+export const FACES: Prop = { id: 'coast-mouse-head', seen: 620, plain: 26, draw: coarse('head'), far: head }
