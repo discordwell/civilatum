@@ -1,6 +1,6 @@
 import { mtof, rng } from '../../../ui/audio/synth'
 import { creature, CREATURES, type Creature } from './cast'
-import { add, drive, ends, env, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { knock, THING_IDS, type Thing } from './knocks'
 import { kept } from './shelf'
@@ -48,8 +48,9 @@ const SPECIALS = {
   paddle: (d) => ring(push(0.9, d), [[520, 0.06, 0.7], [1130, 0.04, 0.5], [2100, 0.025, 0.3], [240, 0.05, 0.4]], 0.1),
   /** The canvas: longer and lower the harder it is hit. */
   boing: (_, k) => {
-    const f = 118 - 46 * k
-    return sweep(0.7 + 0.8 * k, (t) => f * (1 + 1.9 * Math.min(1, t / (0.18 + 0.2 * k))) * (1 + 0.13 * Math.sin(TAU * (13 - 4 * k) * t) * Math.exp(-t * 1.8)), (t) => Math.min(1, t * 300) * Math.exp(-t * (4.6 - 2 * k)), [1, 0.5, 0.3, 0.16, 0.08])
+    // It ends on a C or a G, as the band does.
+    const f = [130.8, 98, 65.4, 65.4][Math.round(3 * k)]! / 1.45
+    return sweep(0.7 + 0.8 * k, (t) => f * (1 + 0.45 * Math.min(1, t / (0.18 + 0.2 * k)) + 0.9 * hump(Math.min(1, t / (0.36 + 0.4 * k)))) * (1 + 0.13 * Math.sin(TAU * (13 - 4 * k) * t) * Math.exp(-t * 1.8)), (t) => Math.min(1, t * 300) * Math.exp(-t * (4.6 - 2 * k)), [1, 0.5, 0.3, 0.16, 0.08])
   },
   /** He is shot. */
   bang: (d) => drive(add(add(wave(1.3), sweep(0.7, (t) => 38 + 150 * Math.exp(-t * 22), (t) => Math.min(1, t * 900) * Math.exp(-t * 6)), 0, 2), air(d, 1.2, (t) => 260 + 3200 * Math.exp(-t * 11), 0.5, (t) => Math.min(1, t * 900) * Math.exp(-t * 5)), 0, 2.2), 1.5),
@@ -106,11 +107,13 @@ const SPECIALS = {
   },
   /** Wood that has to carry somebody: slow, and it thinks about it. */
   creak: (d) => {
-    // It sticks and lets go, sooner and sooner, and then it has got used to it: each time a small knock in a big board.
-    const src = wave(0.95)
+    // It sticks and lets go, sooner and sooner, and then it has got used to it: each time a small knock in a big board, a dozen heights at once.
+    const src = wave(1.05)
     const up = 0.75 + 0.5 * d()
-    for (let at = 0; at < 0.9; ) { const u = at / 0.92; add(src, push(0.9 + 0.5 * d(), d, 0.3), at, (0.4 + 0.6 * d()) * (0.5 + hump(u))); at += (0.021 - 0.0125 * hump(u ** up)) * (0.9 + 0.2 * d()) }
-    return shape(pass(ring(src, [[245, 0.05, 0.5], [520, 0.045, 0.8], [930, 0.03, 0.5], [1480, 0.02, 0.2]]), 'low', 2800), (t) => hump(t / 0.95) ** 0.6)
+    let slip = 1
+    for (let at = 0; at < 1; ) { const u = at / 1.02; add(src, push(0.3 + 0.25 * d(), d, 0.8), at, slip * (0.35 + hump(u))); slip = 0.35 + 0.65 * d(); at += (0.0175 - 0.0115 * hump(u ** up)) * (0.72 + 0.56 * d()) }
+    const board = grain(d, 420, 5200, 16, 0.045, 0.4, 0.12)
+    return shape(pass(ring(src, [...board, [980, 0.05, 1.1], [1720, 0.04, 1.2], [2650, 0.03, 0.8]]), 'low', 5600), (t) => hump(t / 1.05) ** 0.6)
   },
   /** One swallow, not so big. */
   gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),
@@ -136,7 +139,7 @@ const SPECIALS = {
 export type Special = keyof typeof SPECIALS
 export const SPECIAL_IDS = Object.keys(SPECIALS) as Special[]
 const LOUD: Partial<Record<Special, number>> = {
-  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -28, leap: -25, droop: -30, hatOn: -28, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
+  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -25, drip: -36, hop: -33, save: -28, leap: -25, droop: -30, hatOn: -28, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
 }
 function special(id: Special, take: number, power: number): Wave {
   const [n, k] = [id === 'tk' ? 0 : ((take % 3) + 3) % 3, id === 'boing' ? Math.round(Math.min(1, power) * 3) / 3 : 1]

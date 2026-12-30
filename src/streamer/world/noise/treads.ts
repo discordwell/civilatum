@@ -1,6 +1,6 @@
 import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
-import { add, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, ends, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 import { kept } from './shelf'
 
@@ -37,14 +37,14 @@ const TREADS: Record<Floor, Tread | null> = {
   },
   wood: {
     loud: -35, note: 60, beat: LEVEL,
-    make: (dice) => add(ring(push(1.1, dice, 0.15), off(dice, [[261.6, 0.24, 0.8], [523, 0.13, 0.55], [1032, 0.075, 0.4], [1880, 0.03, 0.12], [131, 0.12, 0.2]]), 0.26), puff(dice, 0.02, 1500, 0.8), 0, 0.1),
+    make: (dice) => add(ring(push(1.1, dice, 0.15), off(dice, [[261.6, 0.24, 0.8], [523, 0.13, 0.55], [1032, 0.075, 0.4], [1880, 0.03, 0.12], [131, 0.12, 0.2], ...grain(dice, 300, 4200, 10, 0.07, 0.8, 0.5).map(([f, t, g]) => [f, t, 0.5 * g] as Mode)]), 0.26), puff(dice, 0.02, 1500, 0.8), 0, 0.12),
   },
   // Clip and clop.
   stone: {
     loud: -36, beat: [1, 0.55, 0.85, 0.55, 0.95, 0.55, 0.85, 0.6],
     make: (dice) => {
       const k = dice() < 0.5 ? 0.86 : 1.08
-      return add(ring(push(1.1, dice, 0.2), off(dice, [[520 * k, 0.09, 0.8], [905 * k, 0.08, 0.8], [1640 * k, 0.035, 0.25]]), 0.13), puff(dice, 0.03, 900, 0.7), 0.002, 0.12)
+      return add(ring(push(1.1, dice, 0.2), off(dice, [[520 * k, 0.09, 0.8], [905 * k, 0.08, 0.8], [1640 * k, 0.035, 0.25], ...grain(dice, 600, 4600, 9, 0.05, 0.7, 0.4).map(([f, t, g]) => [f, t, 0.45 * g] as Mode)]), 0.13), puff(dice, 0.03, 900, 0.7), 0.002, 0.12)
     },
   },
   metal: {

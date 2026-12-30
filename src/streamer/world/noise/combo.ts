@@ -24,9 +24,9 @@ const ROUNDS: readonly (readonly (readonly [song: SongId | null, full: number])[
 ]
 const LONG = 9
 
-const LEADS: readonly PlayerId[] = ['pipes', 'whistler', 'clarinet', 'nylon', 'marimba', 'accordion']
+const LEADS: readonly PlayerId[] = ['pipes', 'nylon', 'whistler', 'marimba', 'clarinet', 'nylon', 'accordion', 'marimba']
 const HOME: Record<Guest, readonly PlayerId[]> = {
-  plate: ['marimba', 'celesta', 'pizz', 'nylon'], trail: ['harmonica', 'banjo', 'whistler', 'nylon'], rally: ['trumpet', 'pipes', 'clarinet'], coast: ['pan', 'nylon', 'whistler'], flips: ['surf', 'pipes', 'surf'], exit: ['vibes', 'clarinet', 'nylon'],
+  plate: ['marimba', 'celesta', 'pizz', 'nylon'], trail: ['harmonica', 'banjo', 'whistler', 'nylon'], rally: ['trumpet', 'pipes', 'clarinet'], coast: ['pan', 'nylon', 'whistler'], flips: ['surf', 'pipes', 'surf'], exit: ['vibes', 'nylon', 'clarinet', 'nylon'],
 }
 /** Below the tune as it is written, in half tones: where each of them feels at home. */
 const DOWN: Partial<Record<PlayerId, number>> = { clarinet: 12, nylon: 12, accordion: 12, kazoo: 12, harmonica: 12, trumpet: 12, surf: 24, banjo: 12, trombone: 24, hum: 24, bows: 12, marimba: 12, vibes: 12 }
@@ -215,6 +215,8 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
           const slides = len > 4 * sec && !plucks(who) && chance(k, 21) < 0.3 ? 0.055 : 0
           if (slides) say(who, key - 2, t, slides, gain * 0.6, pan, k, 0.8)
           say(who, key, t + slides, clamp(len * 0.93 - slides, 0.08, 1.1), gain * (i % 8 ? 0.94 : 1.04), pan, k, 2, cents)
+          // Whoever blows has somebody beside him who plucks the same notes: that is where they begin, and one hears a band and not a machine.
+          if (!plucks(who) && much > 0.3) say(feel === 'trail' ? 'banjo' : k % 256 < 128 ? 'pizz' : 'nylon', key, t, len, 0.5, -pan, k + 6, 0.9)
           if (plan.second && much > 0.5) say(plan.second, below(key, c), t + 0.008, len * 0.85, 0.5 * (FRONT[plan.second]?.[0] ?? 0.9) * much, -pan - 0.12, k + 1, 0.8)
           if (plan.shine && i % 4 === 0 && full > 2.5 && much > 0.5) say(plan.shine, plan.shine === 'glock' ? key + 12 : key, t, 1, 0.5, 0.35, k + 2, 0.4)
         }

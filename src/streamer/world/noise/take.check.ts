@@ -99,6 +99,8 @@ const FROM: Record<string, string | undefined> = { ring: 'plate.gate', plate: 'p
 interface Take { name: string; sec: number; draw(o: Out): Told | void | Promise<Told> }
 const TAKES: readonly Take[] = [
   ...Object.entries(FROM).map(([id, from]): Take => ({ name: `ride.${id}`, sec: 60, draw: (o) => trip(o, { from, sec: 58 }) })),
+  // One ride is one ride: three more of each, for whoever compares.
+  ...Object.entries(FROM).flatMap(([id, from]) => [6, 7, 8].map((seed): Take => ({ name: `more.${id}.${seed}`, sec: 60, draw: (o) => trip(o, { from, sec: 58, seed }) }))),
   { name: 'up', sec: 60, draw: (o) => trip(o, { from: 'heap.foot', sec: 58, keys: pilot(), hats: ['box', 'party', 'duck'] }) },
   { name: 'first', sec: 30, draw: (o) => played(o, 'bigCheese', 29) },
   { name: 'falls', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: tipsy(false) }) },

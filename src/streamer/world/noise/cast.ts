@@ -84,8 +84,8 @@ export function talk(who: SpeakerId, text: string): Wave {
 /** One quack. `f` how high, `size` how big its bill is, `flat` how much it cares: 0 very much, 1 not at all. */
 function quack(dice: () => number, f: number, size: number, flat: number, sec = 0.2): Wave {
   const top = 1 + 0.35 * (1 - flat)
-  return say(`A:${Math.round(sec * 480)} a:${Math.round(sec * 560)} k:25`, {
-    pitch: [[0, f * 0.86], [0.3, f * top], [1, f * 0.72]], size, rough: 0.95, tight: 1, breath: 0.3, seed: 1 + Math.floor(dice() * 999),
+  return say(`w:18 A:${Math.round(sec * 620)} E:${Math.round(sec * 420)} k:25`, {
+    pitch: [[0, f * 0.8], [0.3, f * top], [1, f * 0.7]], size: size * 1.12, rough: 0.55, tight: 1, breath: 0.14, seed: 1 + Math.floor(dice() * 999),
   })
 }
 /** The five who race, each with his own idea of a quack, and how many at a time. */
@@ -117,7 +117,7 @@ function bubbled(dice: () => number, w: Wave): Wave {
 }
 /** An ox: the mouth is shut at first. `m` is how high he is in the tower. */
 const moo = (f: number, sec: number): Wave =>
-  say(`m:${sec * 230} u:${sec * 430} O:${sec * 240} m:${sec * 100}`, { pitch: [[0, f * 0.8], [0.3, f * 1.05], [0.7, f], [1, f * 0.72]], size: 0.8, rough: 0.5, tight: 0.9, breath: 0.05, shake: [3, 20] })
+  say(`m:${sec * 170} u:${sec * 180} O:${sec * 330} a:${sec * 220} m:${sec * 100}`, { pitch: [[0, f * 0.8], [0.3, f * 1.05], [0.7, f], [1, f * 0.72]], size: 0.86, rough: 0.28, tight: 1, breath: 0.12, shake: [2.6, 14] })
 const bark = (dice: () => number): Wave => say('r:15 A:70 U:50', { pitch: [[0, 500], [0.35, 780], [1, 420]], size: 1.1, rough: 0.7, tight: 1, breath: 1.2, seed: 1 + Math.floor(dice() * 99) })
 /** Down, and down again. */
 function gull(dice: () => number): Wave {
@@ -154,7 +154,7 @@ export const VOICES_OF = {
   quack: (d) => quack(d, 350, 1, 0.3, 0.17),
   mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 300 - 14 * i, 0.94, 0.25, 0.17)),
   peep: (d) => { let p = 0; return make(0.16, (t) => ((p += (TAU * (2500 + 900 * hump(t / 0.16)) * (0.97 + 0.06 * d())) / RATE), (Math.sin(p) + 0.25 * Math.sin(2 * p)) * hump(t / 0.16) ** 0.6)) },
-  moo: () => moo(112, 1.9),
+  moo: () => moo(138, 2.1),
   /** Greg, dragged from his daisies. */
   sigh: () => say('h:140 u:620 h:260', { pitch: [[0, 120], [0.3, 112], [1, 70]], size: 0.72, breath: 0.6, rough: 0.2 }),
   bark: (d) => several(d, [0, 0.23], () => bark(d)),
@@ -205,6 +205,6 @@ export function creature(id: Creature, take = 0, power = 1): Wave {
   return kept(`creature.${id}.${n}.${p}`, () => ends(trimmed(level((VOICES_OF[id] as Voice)(rng(CREATURES.indexOf(id) * 37 + n * 5 + 2), p), LOUD[id] ?? -26, 0.5)), 0.001, 0.015))
 }
 /** How much faster a creature's sound has to go to be the note `m`: birds, ducklings and oxen can carry a tune between them. */
-export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 112, clack: 1500 }
+export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 138, clack: 1500 }
 export const toNote = (id: Creature, m: number): number => mtof(m) / (TUNED[id] ?? 440)
 const scaled = (w: Wave, k: number): Wave => w.map((v) => v * k)

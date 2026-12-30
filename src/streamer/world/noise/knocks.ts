@@ -1,5 +1,5 @@
 import { rng } from '../../../ui/audio/synth'
-import { add, drive, ends, env, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 import { kept } from './shelf'
 
@@ -39,6 +39,11 @@ const bendy = (sec: number, f: (t: number) => number, a: (t: number) => number, 
   })
 }
 
+/** What a thing is made of: the same tree each time, another plank of it. */
+const MADE = {
+  card: (d: () => number) => grain(d, 105, 2600, 13, 0.1, 0.55, 0.42), wood: (d: () => number) => grain(d, 190, 5200, 15, 0.15, 0.75, 0.42),
+  shell: (d: () => number) => grain(d, 180, 3600, 11, 0.15, 0.6, 0.5), sheet: (d: () => number) => grain(d, 110, 3900, 14, 0.13, 0.55, 0.5),
+}
 const CONE: Mode[] = [[205, 0.12, 0.3], [432, 0.13, 0.7], [790, 0.09, 0.55], [1310, 0.05, 0.3]]
 const PIN: Mode[] = [[640, 0.1, 0.5], [1190, 0.11, 0.7], [2310, 0.06, 0.35], [3480, 0.03, 0.14]]
 const BOX: Mode[] = [[112, 0.16, 0.35], [214, 0.16, 0.6], [352, 0.14, 0.7], [640, 0.06, 0.4], [1080, 0.03, 0.2]]
@@ -54,7 +59,7 @@ const FENCE: Mode[] = [[330, 0.1, 0.6], [742, 0.08, 0.55], [1480, 0.04, 0.25]]
 
 export const THINGS = {
   // Hollow, and it never falls over without rocking first.
-  cone: (dice, hard) => settling(dice, 0.55, 0.085 + 0.06 * hard, 4, () => hit(dice, hard, CONE, 4.5, 1.6)),
+  cone: (dice, hard) => settling(dice, 0.55, 0.085 + 0.06 * hard, 4, () => hit(dice, hard, [...CONE, ...MADE.shell(dice)], 2.2, 0.8, 0.5)),
   pin: (dice, hard) => {
     const out = hit(dice, hard, PIN, 1.4, 0.45)
     const all = wave(0.5)
@@ -65,10 +70,10 @@ export const THINGS = {
   },
   box: (dice, hard) => {
     const out = wave(0.42)
-    add(out, hit(dice, hard, BOX, 2.8, 1.3, 0.6), 0.001, 1.2)
-    add(out, dust(dice, 0.1, 950, 0.16 + 0.12 * hard, 1.2), 0.001)
+    add(out, hit(dice, hard, [...BOX, ...MADE.card(dice)], 1.9, 0.8, 0.9), 0.001, 1.2)
+    add(out, dust(dice, 0.09, 1300, 0.1 + 0.1 * hard, 0.5), 0.001)
     // The flaps.
-    add(out, hit(dice, 0.3, BOX, 2.8, 1.9, 0.8), 0.07 + 0.05 * dice(), 0.35)
+    add(out, hit(dice, 0.3, MADE.card(dice), 1.8, 1.1, 0.9), 0.07 + 0.05 * dice(), 0.35)
     if (hard > 0.5) for (let i = 0; i < 26; i++) add(out, push(0.4 + dice(), dice, 0.8), 0.15 * dice() ** 1.6, 0.9 * dice() ** 2)
     return out
   },
@@ -127,7 +132,7 @@ export const THINGS = {
   },
   door: (dice, hard) => {
     const out = wave(0.5)
-    add(out, hit(dice, hard, DOOR, 2.4, 1.2), 0.001, 1.5)
+    add(out, hit(dice, hard, [...DOOR, ...MADE.sheet(dice)], 1.7, 0.8, 0.6), 0.001, 1.5)
     for (const at of [0.001, 0.032 + 0.012 * dice()]) add(out, hit(dice, 1, [[1650, 0.018, 0.5], [2750, 0.014, 0.4], [4200, 0.01, 0.2]], 0.6, 0.4), at, 0.35)
     // The window is loose.
     if (hard > 0.4) for (let i = 0; i < 5; i++) add(out, push(0.8, dice), 0.07 + i * 0.023, 2 * 0.6 ** i)
@@ -142,7 +147,7 @@ export const THINGS = {
     }, 0.5, 0.72)
   },
   can: (dice, hard) => settling(dice, 0.85, 0.11, 5, () => hit(dice, hard, CAN, 0.8, 0.3), 0.62, 0.86),
-  plank: (dice, hard) => settling(dice, 0.4, 0.09, 2, () => hit(dice, hard, PLANK, 2.6, 1.2), 0.4),
+  plank: (dice, hard) => settling(dice, 0.4, 0.09, 2, () => add(hit(dice, hard, [...PLANK, ...MADE.wood(dice)], 1.4, 0.55, 0.5), dust(dice, 0.03, 2300, 0.05, 0.5)), 0.4),
   case: (dice, hard) => {
     const out = wave(0.45)
     add(out, hit(dice, hard, [[102, 0.14, 0.4], [180, 0.13, 0.6], [310, 0.12, 0.7], [560, 0.07, 0.4]], 2.8, 1.4), 0.001, 1.5)
@@ -187,12 +192,12 @@ export const THINGS = {
     const sec = 0.5 + 0.9 * hard
     const out = wave(sec + 0.4)
     // The slap, then all of it that comes down again, in lumps and in drops.
-    add(out, shape(pass(hiss(0.6, dice), 'low', (t) => 3400 * Math.exp(-t * 6) + 320), (t) => Math.min(1, t * 90) * Math.exp(-t * 8)), 0, 0.5 + 0.4 * hard)
-    const fall = pass(pass(hiss(sec + 0.2, dice), 'band', (t) => 1500 - 700 * Math.min(1, t / sec), 0.5), 'low', 4200)
-    add(out, shape(fall, (t) => hump(Math.min(1, t / (sec + 0.2)) ** 0.6) ** 1.5 * (0.6 + 0.4 * Math.sin(TAU * 9 * t + 2 * Math.sin(TAU * 3 * t)))), 0.05, 0.3 + 0.2 * hard)
-    for (let i = 0; i < 50 + 90 * hard; i++) {
+    add(out, shape(pass(hiss(0.6, dice), 'low', (t) => 3400 * Math.exp(-t * 6) + 320), (t) => Math.min(1, t * 90) * Math.exp(-t * 8)), 0, 0.8 + 0.6 * hard)
+    const fall = pass(pass(hiss(sec + 0.2, dice), 'band', (t) => 2300 - 1100 * Math.min(1, t / sec), 0.35), 'low', 6500)
+    add(out, shape(fall, (t) => hump(Math.min(1, t / (sec + 0.2)) ** 0.6) ** 1.5 * (0.6 + 0.4 * Math.sin(TAU * 9 * t + 2 * Math.sin(TAU * 3 * t)))), 0.05, 0.75 + 0.45 * hard)
+    for (let i = 0; i < 26 + 40 * hard; i++) {
       const [f, t] = [320 + 1300 * dice() ** 1.5, 0.025 + 0.04 * dice()]
-      add(out, bendy(t, (s) => f * (1 + 0.9 * (s / t)), (s) => Math.min(1, s * 900) * Math.exp((-4 * s) / t), 0), 0.06 + sec * dice() ** 1.2, 0.26 * dice())
+      add(out, bendy(t, (s) => f * (1 + 0.9 * (s / t)), (s) => Math.min(1, s * 900) * Math.exp((-4 * s) / t), 0), 0.1 + sec * dice() ** 0.8, 0.13 * dice())
     }
     return out
   },
