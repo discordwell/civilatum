@@ -1,4 +1,5 @@
 import { add, atIn, box, clamp, cross, dot, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { weather } from '../draw/light'
 import { confetti } from '../isle/finds'
 import { KINDS, LETTER, ROW } from '../places/plate/title'
 import { newWheel } from '../ride/state'
@@ -6,6 +7,7 @@ import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
 import { STUFF, type Eye, type Frame, type Game, type Moment, type State, type V3, type World } from '../types'
 import type { Great } from './best'
+import { between, cast, still } from './crowns'
 
 // The end of a film: a shelf of cardboard up in the sky over the place where it happened. The letters of the game's title fall onto it, each with its note, he comes
 // down on top of them, and on the edge of the shelf stands what it was, and where one can play.
@@ -34,7 +36,7 @@ export function lineOf(g: Great, s: State): string {
   const lost = `${hats ? `${hats} ${hats === 1 ? 'hat' : 'hats'}, 0 lost` : 'helmet: ok'}.`
   switch (g.what) {
     case 'fall': return `fell ${m} m. ${lost}`
-    case 'tip': return m < 1 ? 'fell off. the road was flat.' : `fell ${m} m. ${lost}`
+    case 'tip': return g.name === 'bonk' ? 'the cheese stopped. he did not.' : m < 1 ? 'fell off. no reason.' : `fell ${m} m. ${lost}`
     case 'splash': return m > 3 ? `fell ${m} m. the cheese floats.` : 'the cheese floats.'
     case 'jump': return m > 7 ? `${m} m. on a cheese.` : ''
     case 'cannon': return `${m} m by cannon. ${lost}`
@@ -71,10 +73,11 @@ function titled(game: Game | null): { title: Stands[]; his: V3; wide: number; hi
 }
 
 /** Somewhere up in the air over him with nothing in between: the sun behind whoever looks, and the mountain behind the letters if that goes. */
-function stage(w: World, near: V3, high: number): Frame {
-  const sun = w.map.weather.sun, noon = Math.atan2(sun[2], sun[0])
+function stage(w: World, s: State, high: number): Frame {
+  const near = s.ride.at
+  const { sun } = weather(w, near, {}), noon = Math.atan2(sun[2], sun[0])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
-  let best: { f: Frame; score: number } | null = null
+  const all: { f: Frame; score: number; eye: V3; points: V3[] }[] = []
   const out = Math.hypot(near[0], near[2]) || 1
   for (const up of [15, 24, 36, 60, 100]) for (const away of [0, 45]) for (const turn of [0, 0.45, -0.45, 0.9, -0.9]) {
     const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
@@ -82,21 +85,23 @@ function stage(w: World, near: V3, high: number): Frame {
     const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)], x = cross([0, 1, 0], z)
     const eye = add(add(foot, z, 30), [0, 1, 0], high * 0.6)
     if (eye[1] < land(eye[0], eye[2]) + 8) continue
-    const clear = [[-0.8, 0.1], [0.8, 0.1], [0, 0.5], [-0.8, 1.6], [0.8, 1.6]].every(([a, b]) => {
-      const p = add(add(foot, x, a! * high), [0, 1, 0], b! * high)
-      return !w.solid.ray(eye, add(p, sub(p, eye), 0.35), false, true)
-    })
-    if (!clear || w.solid.touch(add(foot, [0, 1, 0], high / 2), high * 0.8).length) continue
+    const points = [[-0.8, 0.1], [0.8, 0.1], [0, 0.5], [-0.8, 1.4], [0.8, 1.4], [-0.4, -0.2], [0.4, -0.2]].map(([a, b]) => add(add(foot, x, a! * high), [0, 1, 0], b! * high))
+    if (points.some((p) => w.solid.ray(eye, add(p, sub(p, eye), 0.35), false, true)) || w.solid.touch(add(foot, [0, 1, 0], high / 2), high * 0.8).length) continue
     const heap = dot(mul(z, -1), unit([-foot[0], 0, -foot[2]]))
-    const score = heap * 0.5 - Math.abs(turn) * 0.35 - up * 0.012 - away * 0.006
-    if (!best || score > best.score) best = { f: { o: foot, x, y: [0, 1, 0], z }, score }
+    const dark = points.filter((p) => w.solid.ray(add(p, z, 2), add(p, unit(sun), 160))).length
+    const score = heap * 0.4 - Math.abs(turn) * 0.5 - Math.abs(up - 24) * 0.012 - away * 0.006 - dark * 0.2
+    all.push({ f: { o: foot, x, y: [0, 1, 0], z }, score, eye, points })
   }
-  return best?.f ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
+  // Nor behind a flamingo of thirty metres.
+  all.sort((a, b) => b.score - a.score)
+  const sink = all[0] && cast(w, s, { at: all[0].eye, aim: all[0].f.o, up: [0, 1, 0], wide: 0.5 })
+  const best = all.find(({ eye, points }) => !points.some((p) => between(sink!, eye, p) || still(w, eye, p)))
+  return (best ?? all[0])?.f ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
 }
 
 export function carded(w: World, game: Game | null, s: State, g: Great): Card {
   const t = titled(game)
-  return { ...t, at: stage(w, s.ride.at, t.high + 4), line: lineOf(g, s) }
+  return { ...t, at: stage(w, s, t.high + 4), line: lineOf(g, s) }
 }
 
 /** Metres of the shelf's front. */

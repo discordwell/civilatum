@@ -1,5 +1,5 @@
 import type { PlaceId } from '../types'
-import { AIR, DANGER, FALL, HATS, SHOWN, V, X, Y, Z, type Told } from './memory'
+import { AIR, DANGER, FALL, FALLS, HATS, SHOWN, V, X, Y, Z, type Told } from './memory'
 
 // What was great in the last forty seconds. The game says some of it itself (State.moments), the rest one sees in the numbers: the longest flight, the deepest
 // fall, the narrowest save.
@@ -42,7 +42,7 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       if (!shot) {
         const worth = metres < 3 ? 2 + metres * 0.2 : Math.min(6, 2.8 + metres * 0.11)
         if (wet) out.push({ what: 'splash', at: wet.tick, from: t, to: end, worth: Math.max(3.1, worth), metres })
-        else out.push({ what: metres < 3 ? 'tip' : 'fall', at: metres < 3 ? t + 10 : t + 12, from: t, to: Math.max(down + 30, end), worth, metres })
+        else out.push({ what: metres < 3 ? 'tip' : 'fall', at: metres < 3 ? t + 10 : t + 12, from: t, to: Math.max(down + 30, end), worth, metres, name: FALLS[r[FALL]! - 1] })
       }
       t = end
       continue

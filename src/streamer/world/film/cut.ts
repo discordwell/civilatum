@@ -74,14 +74,17 @@ function slots(g: Great, a: number, b: number): Slot[] {
         { a: from - s(0.35), b: to - s(0.12), wants: [['arc', 1.3], ['below', 0.9], ['beside', 0.8]] },
         { a: to - s(0.12), b, wants: [['face', 1.05], ['stand', 1], ['wide', 0.9]] },
       ]
-    case 'cannon':
+    case 'cannon': {
+      // Up there as long as it lasts, and down here in time to see him come.
+      const down = Math.max(s(1), Math.min(s(2.6), to - at - s(1.4)))
       return [
         // Loaded, a second of nothing, and off: that second is the joke, and one sees it from outside.
         { a, b: from - s(0.95), wants: [['stand', 1.1], ['face', 1], ['beside', 0.8]] },
         { a: from - s(0.95), b: Math.max(from + s(1.2), at - s(0.7)), wants: [['wide', 1.3], ['arc', 1]] },
-        { a: Math.max(from + s(1.2), at - s(0.7)), b: at + s(1), wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
-        { a: at + s(1), b, wants: [['below', 1.15], ['stand', 1], ['wide', 1]] },
+        { a: Math.max(from + s(1.2), at - s(0.7)), b: at + down, wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
+        { a: at + down, b, wants: [['below', 1.15], ['stand', 1], ['wide', 1]] },
       ]
+    }
     case 'save':
       return [
         { a, b: from - s(0.25), wants: go },

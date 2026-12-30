@@ -16,7 +16,7 @@ export const FALL = 9, SHOWN = 10
 /** The keys. */
 export const DRIVE = 11, LEAN = 12, HANDS = 13
 export const WIDE = 14
-const FALLS = ['tip', 'bonk', 'drop', 'splash', 'squash', 'thrown']
+export const FALLS = ['tip', 'bonk', 'drop', 'splash', 'squash', 'thrown']
 
 /** What somebody outside of the rules writes into the state: the stream, the page. */
 const OUTSIDE = ['bugs', 'finish', 'lit', 'names', 'receipt', 'unasked'] as const

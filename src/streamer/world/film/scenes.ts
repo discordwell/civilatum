@@ -1,5 +1,5 @@
 import { follow, nearestOn } from '../land/pilot'
-import type { Input, Spot, State, Way, World } from '../types'
+import type { Input, Spot, State, Way, Wheel, World } from '../types'
 
 // Ten things that happen on the island, each by its keys alone, for whoever wants to see what the film makes of them (part.tsx, film.check.ts).
 
@@ -36,17 +36,26 @@ function thunk(s: State, from: number): boolean {
 export const SCENES: readonly Scene[] = [
   { id: 'fall', at: [252, 52, 0, 36], hats: ['cowboy', 'duck'], long: 14, keys: () => (_s, _w, i) => (i > 20 ? W : {}) },
   // On the telephone wire; he catches himself late.
-  { id: 'wire', at: 'exit.wires', hats: ['party', 'bowl'], long: 16, keys: () => (s) => ({ drive: 1, lean: s.ride.kind === 'wheel' && s.ride.danger > 0.32 ? -Math.sign(s.ride.lean) : 0 }) },
+  { id: 'wire', at: 'exit.wires', hats: ['party', 'bowl'], long: 14.6, keys: () => {
+    let on = 0
+    return (s) => {
+      const r = s.ride as Wheel
+      if (r.danger > 0.85) on = -Math.sign(r.lean)
+      else if (Math.abs(r.lean) < 0.15) on = 0
+      return { drive: 1, lean: on }
+    }
+  } },
   { id: 'cannon', at: 'flips.cannon', hats: ['propeller'], long: 24, keys: () => () => W },
-  { id: 'flamingo', at: 'coast.row', long: 16, keys: along('coast.along') },
+  { id: 'flamingo', at: 'coast.pier', hats: ['top'], long: 14, keys: () => () => W },
   { id: 'hat', at: [-6, 246, 100], long: 14, keys: () => (s) => ({ drive: 1, lean: s.ride.at[2] > 205 ? Math.sign(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) * (Math.abs(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) > 0.08 ? 1 : 0) : 0 }) },
   // He stands on the place that is free on the grid, and the ducks come.
-  { id: 'ducks', at: [0, 0, 0], hats: ['light'], long: 40, keys: along('rally.lap', (s) => ((s.cast['rally.ducks'] as { race: { is: string } } | undefined)?.race.is === 'on' ? null : {})) },
-  // Off the side of the pier.
-  { id: 'splash', at: 'coast.pier', hats: ['top'], long: 11, keys: () => (_s, _w, i) => ({ drive: 1, lean: i > 100 && i < 170 ? 1 : 0 }) },
+  { id: 'ducks', at: [161.56, 116.51, 67.9], hats: ['light'], long: 24, keys: along('rally.lap', (s) => ((s.cast['rally.ducks'] as { race: { is: string } } | undefined)?.race.is === 'on' ? null : {})) },
+  // Off the edge of the plate, into the sea.
+  { id: 'splash', at: [-14, 256, -90], hats: ['top'], long: 12, keys: () => () => W },
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },
+  { id: 'beach', at: 'coast.row', long: 16, keys: along('coast.along') },
 ]
 
 export const spotOf = (w: World, { at }: Scene): Spot => {

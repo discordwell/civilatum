@@ -1,8 +1,9 @@
 import { add, clamp, cross, dot, len, mix3, mul, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
+import { weather } from '../draw/light'
 import { past } from '../ride/sight'
 import { heightAt } from '../solid'
 import type { Eye, V3, World } from '../types'
-import { between, cast, crownsNear, through, type Crown } from './crowns'
+import { between, cast, crownsNear, still, through, type Crown } from './crowns'
 import { at3, SIGHTS, STANDS, type Track } from './track'
 
 // Where a camera can stand, and how good it is there. A shot is a pure function of the tick, so a picture between two ticks has its own eye too.
@@ -144,7 +145,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       const o = h(b - 1), f = wayAt(k, a)
       for (const [ahead, off, up] of [[5.5, 2.5, -0.9], [4, 5, -0.7], [-4.5, 4, -0.6], [8, 1, 0.4]] as const) {
         const at = by(o, f, ahead, side * off, up)
-        yield { kind, side, base: 1.05, at: () => at, aim: live, wide: (t) => clamp(angle(tall, len(sub(s(t), at)), 0.36), 0.34, 0.95) }
+        yield { kind, side, base: 1.05, at: () => at, aim: live, wide: (t) => clamp(angle(tall, len(sub(s(t), at)), 0.3), 0.2, 0.95) }
       }
       break
     }
@@ -266,7 +267,7 @@ const room4 = new Sink()
  * The best of these kinds between two ticks: how much each is wished for, and what came before it. Another `taste` is another choice. It yields as it goes.
  */
 export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, number])[], a: number, b: number, mark: number, before: readonly Shot[], taste: (n: string) => number): Generator<void, Shot, void> {
-  const sun = flat(w.map.weather.sun)
+  const sun = flat(weather(w, at3(k.soft, (a + b) / 2), {}).sun)
   const last = before.at(-1)
   const crowns = crownsNear(w, at3(k.soft, (a + b) / 2), 70)
   const all: { score: number; p: Plan }[] = []
@@ -294,7 +295,7 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
     looks++
     for (const [i, { p }] of eyes.entries()) {
       const at = p.at(t), him = at3(p.kind === 'cheese' ? k.thing : k.him, t), head = at3(p.kind === 'cheese' ? k.thing : k.head, t)
-      if (between(sink, at, him) && between(sink, at, head)) hid[i]!++
+      if ((between(sink, at, him) || still(w, at, him)) && (between(sink, at, head) || still(w, at, head))) hid[i]!++
     }
     yield
   }
