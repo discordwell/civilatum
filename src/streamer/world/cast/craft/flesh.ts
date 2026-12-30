@@ -71,6 +71,17 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
   }
 }
 
+/** Who stands in a sink: for whoever wants to have their nets made bit by bit (`sculpt`) before he asks for triangles. */
+export function figuresIn(s: Sink): Figure[] {
+  const all: Figure[] = []
+  for (let i = 0; i < s.n;) {
+    const f = s.data[i + FLOATS - 1]! < -500 ? found(s.data, i) : null
+    if (f) all.push(f.it)
+    i += f ? lengthOf(f.it) : FLOATS
+  }
+  return all
+}
+
 /** A sink without figures in it: they are plain triangles now. The same one, when there were none. */
 export function fleshed(s: Sink, level = 1): Sink {
   let out: Sink | null = null
