@@ -6,7 +6,7 @@ import { ox } from '../../cast'
 import type { Actor, Prop, State, V3, World } from '../../types'
 import { say } from '../../ride/moments'
 import { HEADS, JOINT, REDS, TALL, TRUNKS } from './bird'
-import { BODIES, FACES, NECK, turnsRound } from './mice'
+import { BODIES, FACES, NECK, nearby, turnsRound, twins } from './mice'
 import { bent, push, type Pushed } from './push'
 import { MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, type Twin } from './row'
 
@@ -156,8 +156,9 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       say(s, 'squeakback', 4, s.ride.at)
     },
     body: (me) => (me.row.kind === 3 ? [{ shape: 'box', f: turned([posts[OX]!.at[0], posts[OX]!.at[1] + 1.1, posts[OX]!.at[2]], posts[OX]!.yaw), half: [1.6, 1.1, 0.8], floor: 'cloth' }] : []),
-    draw(me, sink) {
+    draw(me, sink, s) {
       const { row } = me
+      if (me.mice) twins(sink, me, s)
       if (row.kind !== 3) return
       const p = posts[OX]!
       const t = row.sneeze ? (me.tick - row.sneeze) / 60 : -1
@@ -186,6 +187,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       if (me.row.kind === 2) for (const q of pairs) put({ at: q.at, yaw: q.yaw, size: q.size, ...poseOf(me.row, q.with, q.size, me.tick) }, me.him, g)
       for (const b of still) put(bent(me, b, me.tick), me.him, g)
       for (const b of others) put(bent(me, b, me.tick), me.him, g)
+      if (me.mice) n = nearby(me, trunks, heads, n, me.him)
       return [{ prop: me.mice ? BODIES : TRUNKS, at: trunks, n }, { prop: me.mice ? FACES : me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
     },
   }
