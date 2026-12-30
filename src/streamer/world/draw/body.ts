@@ -2,32 +2,34 @@ import { unit, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { cloth as c, Sculpt, tau, type Point } from './sculpt'
 
 const cos = Math.cos, sin = Math.sin
-const pad = ([x, y, z]: V3): V3 => [x, y < 0 ? Math.max(y * 0.91, -0.099) : y, z * (1 + 0.41 * x)]
+/** Flat below, narrow at the heel. */
+const pad = ([x, y, z]: V3): V3 => [x, y < 0 ? Math.max(y * 0.9, -0.071) : y * (1 - 0.7 * x), z * (1 + 0.95 * x)]
 
+/** A hand: a palm, three slim fingers and a thumb, bent by the shader (fit.ts). And the sole that goes with it: long, with three toes. */
 function paws(m: Sculpt, n: number, b: number) {
-  m.ball(b, c.Paw, 2 * n, [0, 0, 0], [0.133, 0.093, 0.137])
   const d = b === 5 ? -1 : 1
-  for (let i = -1; i <= 1; i++) {
-    // In the shader the fingers wrap around whatever he is holding, from the knuckle out.
-    // Rings closer together towards both ends, which are half balls.
-    const along = (v: number) => 0.5 - 0.5 * cos(v * Math.PI)
-    const end = (v: number) => Math.max(0, Math.abs(along(v) - 0.5) - 0.29) / 0.21 * Math.sign(v - 0.5)
-    const thick = (v: number) => Math.sqrt(Math.max(0, 1 - end(v) ** 2))
-    m.patch(b, c.Finger, n, n, (u, v) => [along(v), 0.049 * thick(v) * cos(tau * u), 0.049 * thick(v) * sin(tau * u)],
+  m.ball(b, c.Paw, n + 5, [0, 0, 0], [0.108, 0.058, 0.098], ([x, y, z]) => [x, y * (1 - 1.6 * x), z * (1 + 1.5 * x)])
+  // The ball of the thumb.
+  m.ball(b, c.Paw, n, [-0.018, -0.022, -0.056 * d], [0.068, 0.042, 0.042])
+  // Rings closer together towards both ends, which are half balls.
+  const along = (v: number) => 0.5 - 0.5 * cos(v * Math.PI)
+  const end = (v: number) => Math.max(0, Math.abs(along(v) - 0.5) - 0.32) / 0.18 * Math.sign(v - 0.5)
+  const thick = (v: number) => Math.sqrt(Math.max(0, 1 - end(v) ** 2)) * (1 - 0.16 * along(v) + 0.07 * cos(along(v) * 11))
+  for (const i of [-1, 0, 1, 2]) {
+    const r = i > 1 ? 0.037 : 0.0345
+    m.patch(b, c.Finger, Math.max(5, n - 6), Math.max(5, n - 4), (u, v) => [along(v), r * thick(v) * cos(tau * u), r * thick(v) * sin(tau * u)],
       (u, v) => [i, along(v)], false, (u, v) => [end(v), thick(v) * cos(tau * u), thick(v) * sin(tau * u)])
   }
-  m.ball(b, c.Paw, n + 4, [0.039, -0.041, -0.111 * d], [0.087, 0.064, 0.052],
-    ([x, y, z]) => [x - 0.33 * y, y - 0.45 * x, z + d * 0.15 * x])
-  m.ball(b + 2, c.Paw, 2 * n, [-0.018, 0.01, 0], [0.205, 0.129, 0.143], pad)
-  // Three little toe pads pressed together, a stitch back along the instep.
+  m.ball(b + 2, c.Paw, 2 * n, [-0.012, 0.004, 0], [0.218, 0.105, 0.108], pad)
   for (let j = -1; j <= 1; j++) {
-    m.ball(b + 2, c.Paw, n + 4, [0.157 - 0.033 * j * j, -0.021, 0.096 * j], [0.101, 0.079, 0.058], pad)
+    m.ball(b + 2, c.Paw, n + 2, [0.206 - 0.03 * j * j, -0.022, 0.073 * j], [0.086, 0.05, 0.043])
   }
   if (!m.level) return
+  // A stitch back along the instep.
   for (let i = 0; i < 9; i++) {
     m.line(b + 2, c.Seam, 4, 3, v => {
       const a = (i + v * 0.62) * 0.306 + 0.72
-      return pad([-0.018 + 0.205 * cos(a), -0.014 - sin(v * Math.PI) * 0.01, 0.144 * sin(a) * d])
+      return pad([-0.012 + 0.218 * cos(a), -0.014 - sin(v * Math.PI) * 0.01, 0.109 * sin(a) * d])
     }, () => 0.0044, WORLD.y)
   }
 }
@@ -60,7 +62,8 @@ export function* body(m: Sculpt) {
     const rings = tail ? [18, 54, 126][m.level]! : n
     m.patch(b, tail ? c.Cord : c.Wool, tail && m.level ? n + 6 : n, rings, (u, v) => {
       const taper = Math.min(1, (1 - v) * (tail ? 63 : 10))
-      const r = tail ? 0.108 - v * 0.081 : leg ? 0.186 - v * 0.083 : 0.138 - v * 0.047
+      // An arm comes out of the chest wide, and a leg out of the haunch: no seam, and thin where the paw begins.
+      const r = tail ? 0.108 - v * 0.081 : leg ? 0.162 - v * 0.074 + 0.06 * Math.exp(-6 * v) : 0.12 - v * 0.043 + 0.055 * Math.exp(-8 * v)
       const twist = tail ? 1 + 0.056 * cos(3 * (u + v * 5.5) * tau) : 1
       const size = r * twist * Math.sqrt(taper)
       return [0, cos(tau * u) * size, sin(tau * u) * size]

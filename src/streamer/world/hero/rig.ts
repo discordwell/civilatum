@@ -7,7 +7,7 @@ import { bone, bounds, type Model } from './bones'
 import { still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
-import { relative, rimOf, scale } from './frame'
+import { relative, rimOf, scale, size } from './frame'
 
 const sin = Math.sin, cos = Math.cos
 const sides = [-1, 1] as const
@@ -21,48 +21,68 @@ function section(o: V3, axis: V3, across: V3): Frame {
   return { o, x, y, z: cross(x, y) }
 }
 
-export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
-  motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0) {
+/** What his face does by itself in an act, on top of what the pose says: how much he smiles, and the rest. */
+function mood(s: State | undefined, p: Pose) {
   const act = s?.act?.kind
+  const happy = act === 'cheer' || act === 'tada' || act === 'sail'
+  const worry = act === 'cry' || act === 'shrug' || act === 'where'
+  const strain = act === 'push' || act === 'pull' || act === 'carry' || act === 'shove'
+  const whistle = act === 'lookUp' || act === 'where'
+  // Alone he is content; when he is frightened that is gone.
+  const smile = happy ? 1 : act === 'yawn' ? 0.35 : worry ? -0.85 : strain ? -0.35 : whistle ? 0 : 0.62 - p.wide * 1.1
+  return { smile, brow: worry ? 0.9 : strain ? -0.7 : 0, grit: strain ? 1 : 0, pucker: whistle ? 0.85 : 0,
+    open: whistle ? 0.24 : happy ? 0.9 : 0, low: happy ? 0.9 : strain ? 0.5 : 0, droop: act === 'cry' ? 1 : act === 'shrug' ? 0.35 : 0 }
+}
+
+/** Which way his eyes go, as his head sees it: straight on, to a place, or to whoever looks at him; and never quite still. */
+function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, viewer: V3 | undefined, glance: number): V3 {
+  const beat = Math.floor((tick + 9 * sin(tick * 0.013)) / 53), dart = (k: number) => 0.05 * sin(beat * k)
+  let to: V3 = [1, 0.03 + glance * 3.4 + dart(7.1), dart(12.9)]
+  const far = clamp(len(p.gaze) / 2)
+  if (foot && far) to = mix3(to, unit(relative(head, atIn(foot, p.gaze))), far)
+  if (viewer && p.you) to = mix3(unit(to), unit(relative(head, viewer)), p.you)
+  return mul(unit(to), 6)
+}
+
+export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
+  motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  const wheel = s?.ride.kind === 'wheel' ? s.ride : null
-  // It goes thunk at each turn of the wheel. Only when it has thrown him into the air it is the best day of his life.
-  const thunk = !!wheel?.air && !!s?.moments.some(m => m.kind === 'thunk' && s.tick - m.tick < wheel.air + 7)
-  const scared = !!wheel && !wheel.air && wheel.danger > 0.1, braced = !!wheel && !wheel.air && Math.abs(wheel.lean) > 0.3
-  const happy = act === 'cheer' || act === 'tada' || act === 'sail' || act === 'yawn' || thunk
-  const worry = act === 'cry' || act === 'shrug' || act === 'where'
-  const wide = p.wide
+  const does = mood(s, p), worry = does.brow > 0.5
   const blink = tick + 12 * sin(tick * 0.021) + 14 * sin(tick * 0.032)
-  const shut = Math.max(p.shut, (1 - wide) * clamp(1.3 - Math.abs(blink % 173 - 99) * 0.29))
-  const grit = !happy && !worry && (act === 'push' || act === 'pull' || act === 'carry' ||
-    act === 'shove' || !!s?.input.drive && p.shut > 0.4 && !p.mouth)
-  const whistle = act === 'lookUp' || act === 'where'
-  const grin = whistle ? -1 : grit ? -0.33 : scared ? -0.45 : happy ? 1 : braced ? -0.25 : worry ? -0.8 : 0.68 - wide * 1.18
-  const open = grit ? -1 : whistle ? -2 : scared ? 0.8 : happy && (act === 'cheer' || act === 'sail' || act === 'yawn' || thunk) ? 1
-    : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
-  const look = clamp(act === 'point' ? 0 : -p.turn * 0.55 + sin(tick * 0.041) * 0.09, -0.78, 0.78)
-  const down = act === 'lookUp' ? 0.47 : s?.ride.air && !happy ? -0.52 : 0.06
-  const up = glance * 7 + down + p.nod * 0.24
+  const shut = Math.max(p.shut, (1 - p.wide) * clamp(1.3 - Math.abs(blink % 173 - 99) * 0.29))
+  const open = Math.max(p.mouth, does.open, s?.input.squeak ? 0.78 : 0)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
-  bone(m, head, kind, shut, wide, open, grin)
-  bone(m, lid, undefined, p.cheeks, red, look, up)
+  bone(m, head, kind, shut, p.wide, open, clamp(does.smile + p.smile, -1.1, 1.2), [
+    ...looks(head, p, tick, foot, viewer, glance), Math.max(p.low, does.low),
+    clamp(p.brow + does.brow, -1, 1), p.arch, p.wry, Math.max(p.pucker, does.pucker),
+    Math.max(p.grit, does.grit), p.splay, motion.earL, motion.earR,
+  ])
+  bone(m, lid, undefined, p.cheeks, red)
+  const speed = s && !s.foot ? clamp(Math.abs(s.ride.v) / 14) : 0
+  const droop = Math.max(p.droop, does.droop)
   for (const d of sides) {
-    const speed = s?.foot ? 0 : clamp(Math.abs(s?.ride.v ?? 0) / 14)
-    const stand = p.ears + motion.ear + 0.04 * sin(tick * 0.13 + d)
-    const ear = local(head, [-0.23 - speed * 0.109, 0.392 + 0.123 * stand, d * (0.858 - stand * 0.033)],
-      -d * (0.44 + speed * 0.33 - p.ears * 0.19), -d * (0.14 + 0.28 * stand), stand * 0.34)
-    const f = hide ? scale(ear, 0) : ear
+    const f = hide ? scale(earOf(head, d, p.ears, droop, speed, d < 0 ? motion.earL : motion.earR, tick), 0) : earOf(head, d, p.ears, droop, speed, d < 0 ? motion.earL : motion.earR, tick)
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
     else bone(m, f, undefined, worry ? 1 : 0, motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
+/** An ear: it turns on its root. Up in alarm, flat back in the wind, hanging when he is sad; `swing` is how far it lags behind him. */
+function earOf(head: Frame, d: number, ears: number, droop: number, speed: number, swing: number, tick: number): Frame {
+  const stand = ears + 0.04 * sin(tick * 0.13 + d) + swing
+  return local(head, [-0.23 - speed * 0.109, 0.392 + 0.123 * stand, d * (0.858 - stand * 0.033)],
+    -d * (0.44 + speed * 0.33 - ears * 0.19), -d * (0.14 + 0.28 * stand), stand * 0.34)
+}
+
+/** Where what he holds goes through his hand (draw/fit.ts). */
+const HELD = [0.07, -0.1] as const
+
 function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
   const delta = sub(b, a)
   const x = unit(delta)
   const hinge = sub(bend, mul(x, dot(x, bend)))
-  const h = Math.sqrt(Math.max(0, length * length - dot(delta, delta))) * 0.4
+  const h = Math.sqrt(Math.max(0, length * length - dot(delta, delta))) * 0.46
   const mid = add(mix3(a, b, 0.5), hinge, h / Math.max(len(hinge), 0.05))
   const across = cross(delta, hinge)
   bone(m, within(body, section(a, sub(mid, a), across)))
@@ -87,12 +107,12 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const point = act === 'point' && len(direction) > 1.1
     const grab = act === 'climb' || act === 'reins' || act === 'cheer' || act === 'pull' || act === 'hang' ||
       s.ride.kind === 'wheel' && (s.ride.danger > 0.32 || !!s.hang)
-    const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : 0.23 - 0.62 * p.wide
+    const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : clamp(0.3 - 0.45 * Math.max(p.wide, p.splay) + 0.7 * Math.max(0, -p.splay), -0.3, 1)
     if (sign && d < 0) {
       const f = handle(body, p)
-      const o = atIn(f, [-0.076, 0, -0.118])
+      const o = atIn(f, [-HELD[0], 0, HELD[1]])
       hands[0] = relative(body, o)
-      bone(m, { o, x: f.x, y: mul(f.z, -1), z: f.y }, undefined, d, 0.96, 0, 2)
+      bone(m, { o, x: f.x, y: mul(f.z, -1), z: f.y }, undefined, d, 1, 0, 1)
     } else if (rim) {
       const q = relative(rim, atIn(body, h))
       const radial = unit([q[0], 0, q[2]])
@@ -117,7 +137,12 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     }
     return local(hips, add(v, WORLD.y, lift), 0, 0, p.toes[i])
   })
-  for (const f of feet) bone(m, f)
+  // On the rind a sole is as round as that; in the air its toes hang down.
+  const rind = !s.foot && !s.fall && s.ride.kind === 'wheel' && !s.ride.wet && !s.hang ? size * 1.25 / s.ride.radius : 0
+  for (const [i, f] of feet.entries()) {
+    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3)
+    bone(m, f, undefined, rind * (1 - high), rind || s.fall ? 0.5 * high : 0)
+  }
   for (const d of sides) joint(m, body, arms(d), hands[d < 0 ? 0 : 1], p.arms, [-0.75, -1, d * 0.56])
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])

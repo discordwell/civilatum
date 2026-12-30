@@ -8,15 +8,20 @@ export const STEP = 0.25
 export const kinds = ['mouse', 'portrait', 'ears', 'wheel', 'whole'] as const
 export type Model = typeof kinds[number]
 
-export function bone(m: Sink, f: Frame, start?: Model, a = 0, b = 0, c = 0, d = 0) {
+/** How many more numbers the first bone of a figure brings along: his face (draw/mien.ts says which is which). */
+export const MIEN = 12
+const plain: readonly number[] = new Array(MIEN).fill(0)
+
+export function bone(m: Sink, f: Frame, start?: Model, a = 0, b = 0, c = 0, d = 0, mien = plain) {
   m.room(6)
   const x = add(f.o, f.x, STEP), y = add(f.o, f.y, STEP), z = add(f.o, f.z, STEP)
+  const three = (i: number): V3 => [mien[i]!, mien[i + 1]!, mien[i + 2]!]
   m.corner(...f.o, 0, 1, 0, [a, b, c], start ? MARK - kinds.indexOf(start) : 0)
   m.corner(...x, 0, 1, 0, [d, 0, 0], 0)
-  m.corner(...x, 0, 1, 0, WORLD.o, 0)
-  m.corner(...y, 0, 1, 0, WORLD.o, 0)
-  m.corner(...z, 0, 1, 0, WORLD.o, 0)
-  m.corner(...z, 0, 1, 0, WORLD.o, 0)
+  m.corner(...x, 0, 1, 0, three(0), 0)
+  m.corner(...y, 0, 1, 0, three(3), 0)
+  m.corner(...z, 0, 1, 0, three(6), 0)
+  m.corner(...z, 0, 1, 0, three(9), 0)
 }
 
 /** Keep the tips in his picture, even seen from the back. */

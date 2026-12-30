@@ -6,7 +6,7 @@ import type { Model } from '../hero/bones'
 export const cloth = {
   Face: 1, Coat: 2, Wool: 3, Ear: 4, Paw: 5, Cord: 6, Brow: 7, Thread: 8, Nose: 9, Glass: 10,
   Hat: 11, Tape: 12, Badge: 13, Mouth: 14, Tooth: 15, Tongue: 16, Whisker: 17, Seam: 18,
-  Cheese: 19, Wax: 20, Crumb: 21, Hem: 22, Finger: 23, Stitch: 24, Collar: 25, Patch: 26,
+  Cheese: 19, Wax: 20, Crumb: 21, Hem: 22, Finger: 23, Stitch: 24, Collar: 25, Patch: 26, Lid: 27,
 }
 export const names = Object.entries(cloth).map(([name, k]) => `const int ${name}=${k};`).join('\n')
 export const tau = Math.PI * 2

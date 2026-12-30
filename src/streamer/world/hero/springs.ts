@@ -5,7 +5,7 @@ import { clamp } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 
-export const still = { ear: 0, tail: 0, tailSide: 0, whisker: 0, belly: 0, lid: 0 }
+export const still = { earL: 0, earR: 0, tail: 0, tailSide: 0, whisker: 0, belly: 0, lid: 0 }
 type Motion = typeof still
 interface Last {
   tick: number
@@ -42,7 +42,8 @@ export function follow(out: Sink, s: State, sole: Frame, p: Pose) {
     x[part] = clamp(x[part] + v[part], -stop, stop)
   }
   for (let i = 0; i < dt; i++) {
-    spring('ear', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.14, 0.78, 0.42)
+    spring('earL', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.14, 0.78, 0.42)
+    spring('earR', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.125, 0.79, 0.42)
     spring('tail', pitch * 0.19 - kick * 0.56 + push * 0.056, 0.063, 0.82, 0.24)
     spring('tailSide', p.side * 0.68, 0.095, 0.8, 1)
     spring('whisker', -pitch * 0.56 - kick * 0.65, 0.32, 0.77, 0.132)

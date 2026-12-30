@@ -76,10 +76,10 @@ const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
 
 function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: Pose, s: State): Gesture {
   const wave = Math.sin(5 * t), fast = Math.sin(17 * t)
-  const front = { yaw: eye * 0.58, turn: eye * 0.42, nod: pitch, roll: 0, side: 0, cock: 0, slip: 0, shut: 0 }
+  const front = { yaw: eye * 0.58, turn: eye * 0.42, nod: pitch, roll: 0, side: 0, cock: 0, slip: 0, shut: 0, you: 1 }
   const face = { ...front, hips: eye * 0.58, wide: 0, mouth: 0, dizzy: 0 }
   const free = { ...standing(), yaw: 0, turn: 0, up: 0.61 }
-  const you = { yaw: eye * 0.34, turn: eye * 0.62, nod: pitch, wide: 1, ears: 1 }
+  const you = { yaw: eye * 0.34, turn: eye * 0.62, nod: pitch, wide: 1, ears: 1, you: 1 }
   // Both paws away from him: his chest to us, or one hides behind the other.
   const chest = { yaw: eye * 0.86, turn: eye * 0.13 }
   const up = { ...chest, mouth: 0.9 }
@@ -148,7 +148,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const shoulder: V3 = [0.09, 0.12, (2 * i - 1) * 0.37]
       const hands = pair(0.15, -0.26, 0.59)
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
-      return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48 }
+      return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48, gaze: [x, y, z] }
     }
     case 'sign':
       if (!a.what) return { ...face, yaw: 0, turn: eye * 0.3, hands: pair(0.4, 1.68, 1.02), up: 0.72 + 0.02 * wave,

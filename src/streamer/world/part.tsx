@@ -4,7 +4,7 @@
 //   &mute=1 without sound
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again. C is the film of the last forty seconds (film/).
-// From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
+// From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.look(3) the eye one plays with but three times as near to him, world.goto('coast'), world.state(), world.cost(), world.map().
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
 import { cursorOf, hunt, tries } from './isle/cursor'
@@ -69,7 +69,8 @@ function useWorld(map: MapDef): { world: World | null; built: { all: number; lon
   return { world, built: built.current }
 }
 
-type Seen = 'behind' | 'fly' | 'map' | Eye
+/** A number: the eye one plays with, so many times as near to him. */
+type Seen = 'behind' | 'fly' | 'map' | Eye | number
 
 const asked: (() => Promise<Game>) | undefined = GAMES[query.get('play') ?? '']
 const level = num('level') ?? 0
@@ -237,8 +238,12 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const own = (wd: World, s: State, wide: number): Eye => {
     return eyeOf(wd, s, wide, false, game?.eye && ((from) => game.eye!(s.game, s, wd, from, wide)))
   }
+  const nearer = (e: Eye, s: State, k: number): Eye => {
+    const [x, y, z] = s.fall?.him.at ?? s.ride.at
+    return { ...e, aim: [x, y + (s.fall ? 0.3 : 2.5), z], wide: 2 * Math.atan(Math.tan(e.wide / 2) / k) }
+  }
   const eye = (wd: World, s: State, wide: number): Eye =>
-    seen.current === 'behind' ? own(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
+    typeof seen.current === 'number' ? nearer(own(wd, s, wide), s, seen.current) : seen.current === 'behind' ? own(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
       : seen.current === 'fly' ? { at: fly.current.at, aim: ahead(fly.current), up: [0, 1, 0], wide: 0.95 } : seen.current
 
   return <>
