@@ -115,18 +115,21 @@ const birds: Actor<BirdsMe> = {
       quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
     }))
     // He has it on his head now, and there it rains on.
-    if (!st.found.includes('storm')) rain(s, st)
+    if (!st.found.includes('storm')) rain(s, st, shot.at)
     const left = me.hum - HUM.lasts - st.tick
     if (me.hum && left < HUM.warns && st.rail) spark(s, st, Math.max(0, left / HUM.warns), me.side)
   },
 }
+/** Nearer to the eye than this a drop is a white post in the sky, and not rain. */
+const DROP = 6.5
 /** The cloud on the lead rains on the end of the last wire; now and then the wire answers. */
-function rain(s: Sink, st: State) {
+function rain(s: Sink, st: State, eye: V3) {
   const l = lineOf(RAILS[2]!)
   for (let i = 0; i < 18; i++) {
     const u = (st.tick * 0.03 + i * 0.37) % 1
     const p = onLine(l, l.long * (0.62 + 0.38 * (((i * 0.618) % 1)))).at
     const y = p[1] + 3.4 * (1 - u) - 0.2
+    if (Math.hypot(p[0] - eye[0], y - eye[1], p[2] - eye[2]) < DROP) continue
     line(s, WORLD, [p[0] + Math.sin(i * 5) * 0.8, y + 0.22, p[2] + Math.cos(i * 3) * 0.8], [p[0] + Math.sin(i * 5) * 0.8, y - 0.12, p[2] + Math.cos(i * 3) * 0.8], 0.018, hex(0x9fd0f5), 3)
   }
   if (st.tick % 97 < 5) {

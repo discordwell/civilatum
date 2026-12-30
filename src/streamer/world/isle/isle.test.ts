@@ -92,12 +92,15 @@ test('in the pause, while no tick goes by, the eye gets to where he and his sign
 
 // He pushed against the letters of the title he had just knocked over, and against the post of a folder, until he was lifted out (2026-12-29).
 test('the autopilot gets through the title and out of the trail\'s folder without being lifted out', () => {
-  for (const [leg, seconds, from] of [[0, 55, w.ways['plate.tour']!.points[0]!], [1, 40, [-148, 7.9, 118] as const]] as const) {
-    const { s, r, go } = run({ at: from, yaw: leg ? 2.2 : 0 })
+  for (const [seconds, from, yaw] of [[55, w.ways['plate.tour']!.points[0]!, 0], [40, [-148, 7.9, 118] as const, 2.2]] as const) {
+    const { s, r, go } = run({ at: from, yaw })
     const g = r as Rules
     g.open = null
     bigCheese.bot(g, s, w)
-    Object.assign(g.tour!, { round: 2, leg, k: leg ? 27 : 0, since: s.tick, began: s.tick })
+    // On the leg that goes by there, whichever number it has.
+    Object.assign(g.tour!, { round: 2, leg: -1, since: s.tick, began: s.tick })
+    go(1, bigCheese.bot(g, s, w))
+    const { leg } = g.tour!
     let [stood, at] = [0, s.ride.at]
     for (let i = 0; i < seconds * 60; i++) {
       go(1, bigCheese.bot(g, s, w))

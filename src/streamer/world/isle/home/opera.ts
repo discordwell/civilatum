@@ -120,7 +120,7 @@ export function audience(site: Site, chair: { x: number; z: number; yaw: number 
 /** What her arm does while she sleeps: 0 on the armrest, 1 straight up; and from 1 on, down to where he has to go. */
 export interface Waves { waves: number }
 export function shows(me: LiftMe, s: State): void {
-  const own = (me.own ??= { waves: 0 }) as Waves, [x, , z] = s.ride.at, he = near(x, z), top = Math.hypot(x - DOWN[0]![0], z - DOWN[0]![2])
+  const own = (me.own ??= {}) as Partial<Waves>, was = own.waves ?? 0, [x, , z] = s.ride.at, he = near(x, z), top = Math.hypot(x - DOWN[0]![0], z - DOWN[0]![2])
   const to = he.off < BESIDE && he.d > -1 && he.d < 9 ? 2 : top < 15 && he.d < 3 ? 1 + 0.35 * Math.max(0, Math.sin(s.tick * 0.09)) : 0
-  own.waves = Math.round((own.waves + (to - own.waves) * 0.1) * 1000) / 1000
+  own.waves = Math.round((was + (to - was) * 0.1) * 1000) / 1000
 }

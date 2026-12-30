@@ -2,8 +2,9 @@
 // over it. While it is fetched and its map is built, its title and a line.
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react'
 import { Breaks } from '../world/breaks'
+import { Film, open as openFilm, remember, Ribbon, touched, type Tape } from '../world/film'
 import type { Act, Look, State } from '../world/types'
-import { wouldStamp } from './core'
+import { moment, wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
 import { drawsGl } from './drawsGl'
 import { playtestReport } from './playtest'
@@ -123,10 +124,21 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
     const { drive, sent } = props.from ?? {}
     return drive && 'world' in drive ? { drive: takeUp(drive, cfg, input, g), sent: sent! } : null
   })
-  const { state, advance, report } = usePlaytest<WorldTest>({ ...props, from }, ref, {
+  /** The last forty seconds as a film (key C): the playtest stands still under it. */
+  const [film, setFilm] = useState<Tape | null>(null)
+  const clip = (s = state()): void => {
+    const tape = demo || props.bot || s.phase === 'over' ? null : openFilm()
+    if (!tape) return
+    setFilm(tape)
+    // Chat had said so all along.
+    moment(s, { kind: 'wow', t: s.t, weight: 4 })
+  }
+  const { state, advance, report } = usePlaytest<WorldTest>({ ...props, keys: props.keys !== false && !film, from }, ref, {
     begin: () => begun ?? createWorldTest(cfg, input, g),
     onKey: (_, s, e) => {
-      if (!e.altKey && !e.ctrlKey && !e.metaKey) press(e.key, s)
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key.toLowerCase() === 'c' && !s.world.inside) return clip(s)
+      press(e.key, s)
     },
     keepsEsc: (s) => !!s.world.inside || !!g.game.esc?.(s.world.game, s.world),
     frame: (s) => {
@@ -137,12 +149,14 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
       const i = bot ? botWorld(s, g) : worldKeys(held)
       const plays = !bot && worldPlays(s, i, g)
       stepWorldTest(s, g, i, bot)
+      if (!bot && !demo) remember(g.w, g.game, s.world, i)
       return plays
     },
   })
   now.current = state()
   const press = (key: string, s = state()): void => {
     if (s.phase === 'drive') g.game.key?.(s.world.game, key, s.world, g.w)
+    touched()
   }
   // With nothing to draw it, the playtest still runs.
   useEffect(() => {
@@ -177,6 +191,8 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
             />
           </Suspense>
         )}
+        {gl && !demo && !props.bot && <div className="bv-clip" onPointerDown={(e) => e.stopPropagation()}><Ribbon press={() => clip()} /></div>}
+        {film && <Suspense fallback={null}><Film tape={film} close={() => setFilm(null)} sound={() => sound?.() ?? null} /></Suspense>}
         {gl && !seen && <Card cfg={cfg} bare={props.underWay !== undefined} />}
       </div>
     </GameWindow>

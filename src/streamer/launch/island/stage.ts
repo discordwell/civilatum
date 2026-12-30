@@ -2,7 +2,7 @@ import { add, hex, mix3, Sink, smooth, turned, type RGB, type V3 } from '../../d
 import type { Loaded } from '../../builds/worldGame'
 import { publishButton } from '../../roll/props/summit'
 import { hero } from '../../world/hero'
-import { squash } from '../../world/land/stage'
+import { squash } from '../../world/hero/frame'
 import { say } from '../../world/ride'
 import { towerHigh } from '../../world/ride/hats'
 import { newWheel } from '../../world/ride/state'

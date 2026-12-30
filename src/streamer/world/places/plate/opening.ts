@@ -1,4 +1,5 @@
 import { add, clamp, mix3, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { wakes } from '../../isle/first'
 import type { Eye, Input, Shot, State, World } from '../../types'
 import { board, page, sheet, word } from './card'
 import { framed } from './framed'
@@ -23,6 +24,10 @@ export interface Opening {
   betaV: number
 }
 const DROPS = 26
+/** So fast he is with the first key, in m/s. */
+const SETS_OFF = 6
+/** Ticks from one look round to the next. */
+const ROUND = 250
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
 
@@ -43,6 +48,9 @@ const wake = (o: Opening, s: State): void => {
   if (o.woke) return
   o.woke = Math.max(1, s.tick)
   s.act = { kind: 'look', tick: s.tick }
+  // Off he goes, whichever key it was.
+  if (s.ride.kind === 'wheel') s.ride.v = Math.max(s.ride.v, SETS_OFF)
+  wakes(s)
 }
 /** A key goes down, whichever: Shift and its like are none. */
 export function key(o: Opening, name: string, s: State): void {
@@ -53,7 +61,9 @@ export function step(o: Opening, s: State, input: Input): void {
   if (input.drive || input.lean || input.jump || input.squeak) wake(o, s)
   if ((input.drive ?? 0) > 0) o.went = true
   if (input.lean) o.steered = true
-  if (s.act?.kind === 'look' && s.tick - s.act.tick > 45) s.act = null
+  // As long as nobody touches him he looks round at whoever is there, every few seconds: well?
+  if (!o.woke && !s.act && s.tick % ROUND === ROUND - 190) s.act = { kind: 'look', tick: s.tick }
+  if (s.act?.kind === 'look' && s.tick - s.act.tick > (o.woke ? 45 : 140)) s.act = null
   const t = s.cast[TITLE] as Title | undefined
   if (!o.woke && t && !t.big && !t.fly.length && !t.self && s.tick % (60 * IDLE * 2) === 60 * IDLE) {
     // Nobody comes. BIG leans forward to see where they are.
@@ -68,12 +78,12 @@ export function step(o: Opening, s: State, input: Input): void {
   }
 }
 
-/** From in front of the title: he is in the left half with his back to us, over BIG stands the mountain. */
-const FIRST = { at: [4.6, TOP + 2.9, 278.4] as V3, wide: 0.86 }
+/** Low behind him: he is large in the left third with his back to us and his cheek to the title, a worn brick lies near the lens, over BIG stands the mountain. */
+const FIRST = { at: [3.4, TOP + 1.6, 268.4] as V3, wide: 0.86 }
 const first = (tick: number, shape: number): Eye => {
   const t = tick / 60
   const at: V3 = [FIRST.at[0] + 0.25 * Math.sin(t * 0.32), FIRST.at[1] + 0.12 * Math.sin(t * 0.47), FIRST.at[2]]
-  return framed({ at, aim: [at[0] + 1, at[1], at[2] - 24], up: [0, 1, 0], wide: FIRST.wide }, shape)
+  return framed({ at, aim: [at[0] + 0.8, at[1] + 1.05, at[2] - 22.4], up: [0, 1, 0], wide: FIRST.wide }, shape)
 }
 const ease = (u: number): number => u * u * (3 - 2 * u)
 

@@ -49,6 +49,24 @@ function taken(world: World): Easel | null {
   return e
 }
 
+/** A view that is there and can lend its canvas: a second one with all of a map on it would take as much room again, and as long to get ready. */
+const lenders = new Map<World, () => Loan>()
+export interface Loan extends Easel {
+  /** What is still to be done before its first picture, bit by bit; null if nothing. */
+  warming: Generator<void> | null
+  /** Once, when one is done with it. */
+  back(): void
+}
+/** A canvas with this map on it, for whoever draws something else of it for a while (film/): the view that has it stands still until it is back. */
+export function borrow(world: World): Loan {
+  const lent = lenders.get(world)?.()
+  if (lent) return lent
+  const was = taken(world)
+  if (was) return { ...was, warming: null, back: () => park(was) }
+  const canvas = document.createElement('canvas'), painter = paint(canvas)
+  return { world, canvas, painter, warming: painter.warm(world), back: () => (painter.dispose(), canvas.remove()) }
+}
+
 /**
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
@@ -96,6 +114,21 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     let id = 0
     let [asked, last] = [false, 0]
     let over: Shot | null = null
+    /** Somebody else draws on it; and it has gone from the page meanwhile. */
+    let [lent, gone] = [false, false]
+    const lend = (): Loan => {
+      const mine = { world, canvas, painter }
+      lent = true
+      ear.close()
+      const left = warming
+      warming = null
+      return { ...mine, warming: left, back: () => {
+        lent = false
+        if (gone || mine.canvas !== canvas) return park(mine)
+        holder.prepend(canvas)
+      } }
+    }
+    lenders.set(world, lend)
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -146,6 +179,10 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       return shot
     }
     const loop = throws((time: number) => {
+      if (lent) {
+        id = requestAnimationFrame(loop)
+        return
+      }
       const until = performance.now() + (now.current.hurry ? 70 : 10)
       while (warming && performance.now() < until) if (warming.next().done) warming = null
       if (warming) {
@@ -167,10 +204,13 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       cancelAnimationFrame(id)
       ear.close()
       canvas.removeEventListener('webglcontextlost', lost)
+      if (lenders.get(world) === lend) lenders.delete(world)
+      if (lever) lever.current = null
+      gone = true
+      if (lent) return
       canvas.remove()
       if (warming) painter.dispose()
       else park({ world, canvas, painter })
-      if (lever) lever.current = null
     }
   }, [world, lever])
   const seen = shown && lookOf(look, shown.s, shown.shot.w)

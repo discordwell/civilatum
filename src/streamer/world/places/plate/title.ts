@@ -7,8 +7,8 @@ import { cutout, round, traced, type P2 } from './shape'
 
 const wax: RGB = hex(0xe0341f)
 const milk: RGB = hex(0xfffbe3)
-const crumb: readonly RGB[] = [0xff9a1c, 0xffb924, 0xffd433, 0xffec62].map(hex)
-const cream: readonly RGB[] = [0xffdc94, 0xffeec2, 0xfffaee, 0xffffff].map(hex)
+const crumb: readonly RGB[] = [0xf98a10, 0xffa616, 0xffc022, 0xffd640].map(hex)
+const cream: readonly RGB[] = [0xffa733, 0xffbd4e, 0xffd072, 0xffe098].map(hex)
 const wash = (of: readonly RGB[], u: number): RGB => {
   const k = Math.min(of.length - 1.001, Math.max(0, u * (of.length - 1)))
   const i = Math.floor(k)
@@ -16,6 +16,8 @@ const wash = (of: readonly RGB[], u: number): RGB => {
 }
 
 export const LETTER = { wide: 4, high: 4.4, thick: 1.2 } as const
+/** Into so many straight pieces each curve of the logo goes: at the very first look nobody sees a corner. */
+const FINE = 8
 type Glyph = keyof typeof LOGO
 /** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. With its
  * bevel (0.13 m more) a hole has to stay inside the bevel of the edge, or the front tears. */
@@ -27,7 +29,7 @@ const HOLES: Partial<Record<Glyph, readonly (readonly [number, number, number])[
 /** A letter of the logo, its middle at the origin, its front to +x. */
 export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = false): void {
   const { d } = LOGO[c]
-  const all = traced(d, 1, 4)
+  const all = traced(d, 1, FINE)
   const xs = all[0].map((p) => p[0]), ys = all[0].map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const fit = (p: P2): P2 => [((p[0] - x0) / (x1 - x0) - 0.5) * wide, ((p[1] - y0) / (y1 - y0) - 0.5) * LETTER.high]

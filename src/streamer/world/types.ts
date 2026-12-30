@@ -245,7 +245,9 @@ export interface Put {
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
 export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
   /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
-  name?: string }
+  name?: string
+  /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */
+  flat?: boolean }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -375,7 +377,7 @@ export interface Actor<S = unknown> {
   begin(dice: () => number): S
   step(me: S, s: State, w: World): void
   /** One sees it up to 60 m farther than `seen`, and there it may be asleep while the clock goes on: whatever grows or flies by the clock has to come to an end here too. */
-  draw(me: S, sink: Sink, s: State, shot: Shot): void
+  draw(me: S, sink: Sink, s: State, shot: Shot, w: World): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
   /** What the eye cannot look through and never drives into, although it moves: a wagon with a tower on it. Nobody bumps into these. Written by
@@ -390,6 +392,8 @@ export interface Actor<S = unknown> {
   /** He squeaked or honked within `hears` metres (default 25) of where it is now: of `where`, or else of the nearest of its bodies, or else of `at`. */
   heard?(me: S, s: State, w: World): void
   hears?: number
+  /** Where whoever falls on it would sit, now: in its arms, on its lap. Null: not now. By isle/lift.ts, read by isle/meets/. */
+  lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
@@ -415,7 +419,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -570,6 +574,8 @@ export interface Wheel {
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
   twirl?: number | null
   twirls?: number
+  /** The tick at which he went over an edge and could have held on by his paws, whether he did or not. ride/hang.ts */
+  passed?: number
   /** The tick at which he fell last: soon after that a fall is over sooner. */
   fell?: number
   /** His own jump: quicker down than up, and light at the top. Whatever else throws him flies as it always did. ride/leap.ts */
@@ -656,6 +662,31 @@ export interface Car {
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
 
+/** The last moment before a fall: the cheese lies across an edge, and he hangs from it by his paws. Any key pulls him up; without one he slips. All of what one
+ * sees is worked out from these few numbers and the tick. `ride/hang.ts` writes it, `hero/hang.ts` draws it, `ride/show.ts` looks at it. */
+export interface Hang {
+  tick: number
+  /** `over`: the cheese tips and he flies after it. `hangs`: until a key comes, or his fingers go. `pulls`: up again. */
+  phase: 'over' | 'hangs' | 'pulls'
+  since: number
+  /** The edge under the cheese, the level way out over it, and how far down it goes. */
+  edge: V3
+  out: readonly [x: number, z: number]
+  deep: number
+  /** The edge is that of a body of somebody's, a plank that tips: whose, which, and where on it. */
+  on?: { who: string; i: number; at: V3 }
+  /** Where the cheese stands when he is up: how far inside the edge; how he faces there, and how fast he goes on. */
+  in: number
+  yaw: number
+  v: number
+  /** From where one sees him best: there the eye goes, and that way he turns his belly. */
+  seen: V3
+  /** The tick from which on a key that has come counts: too soon, and nobody has seen him hang. */
+  key?: number
+  /** How the two of them were when it began. */
+  from: { him: V3; thing: V3; q: Quat }
+}
+
 /** He and what he rides have parted. `ride` writes it, `hero` draws it. */
 export interface Fall {
   kind: 'tip' | 'bonk' | 'drop' | 'splash' | 'squash' | 'thrown'
@@ -693,6 +724,11 @@ export interface Fall {
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** His hats hop back on in another order: for each as it is now, which one it was from the bottom, for there it lies. hats/works/ */
   lay?: number[]
+  /** He had hung there and slipped: the look is still on his face, and at this tick the cheese comes after him, so many m/s out over the edge. ride/hang.ts */
+  slipped?: { goes: number; by: number; out: readonly [x: number, z: number] }
+  /** He has come down for the first time: when, from how high, and what became of it. `puff`: he bounces on; `flat`: as flat as paper; `shape`: he leaves one of himself
+   * in something soft; `hole`: he is through it, hats and all. `n` is the way out of the ground there. ride/splat.ts */
+  hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3 }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }
@@ -754,6 +790,8 @@ export interface Gifts {
   /** The ducklings that have come along, and the oxen; and the way he has gone, a point every so often. */
   flock?: Flock | null
   herd?: Flock | null
+  /** Until this tick a duckling goes along that nobody has called. By isle/first. */
+  lone?: number
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
   bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
 }
@@ -815,6 +853,9 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
+  /** He hangs by his paws (`held` is 'hang' as long as that lasts), and the tick at which he last began to. ride/hang.ts */
+  hang?: Hang | null
+  hung?: number
   /** `since` is the tick he got on, `off` how far beside the line he still is, `aside` how far to the right he has steered. */
   rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3; aside?: number } | null
   /** How often he has saved himself so far: until he can do it he is helped a little. ride/flow.ts */
@@ -916,6 +957,9 @@ export interface Look {
   /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
   press?: (key: string) => void
   /** Another light than the map's, now; and how far it has come over, 0 to 1. Whoever says that says where his sun stands: no style lets it sink, and no hour of the island counts. */
+  /** As good as it can, however long it takes: a film, a photograph. Written by film/, read by draw/paint.ts. */
+  fine?: boolean
+  /** Another light than the map's, now. */
   weather?: Partial<Weather>
   turned?: number
   /** The hour of the day: the map's own light is noon. */
@@ -955,6 +999,9 @@ export interface Eye {
   open?: number
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
+  /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
+   * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
+  talk?: number
 }
 export interface Shot extends Eye {
   w: number
