@@ -1,6 +1,6 @@
 import { add, atIn, dice, hex, mix3, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
-import { CLOUD, tuft } from '../../cast/figures'
+import { CLOUD, HEARTH, tuft } from '../../cast/figures'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
@@ -9,7 +9,7 @@ import { glance } from './film'
 import { by, HIGH, SPIT } from './ground'
 import { thing } from './luggage'
 import { church } from './roadside'
-import { bolt, breathAt, gullet, HEARTH, roomAt, storm, stormSolid, tongue, type StormPose } from './storm'
+import { bolt, breathAt, floor, gullet, roomAt, storm, stormSolid, type StormPose } from './storm'
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
 // one in and blows one out. Inside it is warm.
@@ -237,8 +237,8 @@ function mows(s: Sink, st: State) {
 }
 
 export function theStorm(site: Site): void {
-  site.draw((s) => gullet(s, f0), { solid: true, floor: 'cloud', seen: 120 })
-  site.draw((s) => tongue(s, f0), { solid: true, floor: 'cloth', seen: 120 })
+  site.draw((s) => gullet(s, f0), { solid: 'only', floor: 'cloud' })
+  site.draw((s) => floor(s, f0), { solid: true, floor: 'cloth', seen: 120 })
   site.draw((s) => stormSolid(s, f0), { solid: 'only', floor: 'cloud' })
   site.draw((s) => {
     // The strip of lawn, mown in two colours.

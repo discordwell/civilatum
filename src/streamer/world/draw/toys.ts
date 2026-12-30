@@ -4,7 +4,7 @@ import { AT, NUMBERS } from '../cast/craft/clay'
 import { MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
-import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
+import { ODD_RISES, ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 
@@ -173,7 +173,7 @@ void main(){
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
-  if(K==Rubber){
+${ODD_RISES}  if(K==Rubber){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
     float w=.0115, ridge=exp(-sq(seam/w));
@@ -339,7 +339,7 @@ void main(){
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
   // The sun gets into wool before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
-  float sun=sunbeam(K==Cotton?P+n*.12*length(dFdx(P))/max(length(dFdx(Q)),1e-6):P,n);
+  float sun=sunbeam(K==Cotton?P+n*.12*length(wide_)/max(length(dQx),1e-6):P,n);
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);

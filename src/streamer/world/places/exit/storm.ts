@@ -1,6 +1,6 @@
 import { add, atIn, hex, mix3, mul, type Sink, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, gold, pink, puff, sides } from '../../../roll/props/kit'
-import { bubble as soap, CLOUD, EIGHT, LUMPS, stormEye, stormHeap, stormMask } from '../../cast/figures'
+import { at, gold, puff, sides } from '../../../roll/props/kit'
+import { bubble as soap, CLOUD, EIGHT, HEARTH, INSIDE, LUMPS, stormEye, stormHeap, stormMask, stormThroat } from '../../cast/figures'
 import { STUFF } from '../../types'
 
 // The storm: a heap of violet cotton wool with a face (cast/figures/storm.ts says of what it is, this how it lies there and breathes). It looks along +x, its right is +z, and
@@ -36,6 +36,8 @@ export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, in
   // From within, its walls are all one sees. Its top heaves a little to one side and to the other, as it does on somebody who lies on his belly.
   if (!inside) stormHeap(s, f, [up, out], at(f, [-1 + 0.12 * Math.sin(tick * 0.02), 14 * up + 0.1 * Math.sin(tick * 0.02 + 1), 0.15 * Math.sin(tick * 0.013)], 0, 0.006 * Math.sin(tick * 0.017)), lit)
   stormFace(s, at(f, [0.9 * full, 0.8 * full, 0]), pose, tick, lit)
+  // The lamp in there flickers with every breath.
+  stormThroat(s, at(f, [0.5 * full, 0, 0]), 1 + 0.04 * full, 0.8 + 0.12 * full + 0.03 * Math.sin(tick * 0.31) + 0.4 * Math.max(0, lit - 1))
 }
 
 /** Its face alone, 24 m wide and 20 high: cheeks, muzzle, nose, eyes. The mouth's middle is at x 16.4, on the ground. */
@@ -70,10 +72,6 @@ export function bolt(s: Sink, a: V3, b: V3, fat = 0.4, seed = 0): void {
   }
 }
 
-/** The inside: from its lips back to where it is warm. Half as wide and as high as this, so many metres ahead of its middle. */
-const INSIDE: readonly (readonly [x: number, wide: number, high: number])[] = [
-  [17.2, 4.4, 5.2], [13, 4, 4.7], [10, 4.3, 5], [6.5, 6.6, 6.7], [2.5, 8.7, 8], [-2, 9.3, 8.6], [-6, 8.1, 7.6], [-9, 5.2, 5.6], [-10.6, 1.6, 2],
-]
 /** How much room there is at x: to each side, and up. */
 export function roomAt(x: number): [wide: number, high: number] {
   let i = 1
@@ -82,13 +80,12 @@ export function roomAt(x: number): [wide: number, high: number] {
   const u = Math.max(0, Math.min(1, (x0 - x) / (x0 - x1)))
   return [w0 + (w1 - w0) * u, h0 + (h1 - h0) * u]
 }
-/** Where the lamp stands: the walls are bright round it, as paint. */
-export const HEARTH: V3 = [-5.4, 0, 3.6]
 const glowAt = ([x, y, z]: V3): number => Math.max(0, 1 - Math.hypot(x - HEARTH[0], y - 2.2, z - HEARTH[2]) / 15)
 const warm = (p: V3): RGB => {
   const u = glowAt(p)
   return u < 0.5 ? mix3(CLOUD.deep, gum, u * 2) : mix3(gum, hex(0xff9a5c), u * 2 - 1)
 }
+/** The walls in there, for whoever runs into them; one sees wool (stormThroat). */
 export function gullet(s: Sink, f = WORLD): void {
   const n = 12
   const ring = ([x, wide, high]: readonly [number, number, number]): V3[] => Array.from({ length: n + 1 }, (_, i) => {
@@ -102,12 +99,12 @@ export function gullet(s: Sink, f = WORLD): void {
       const m = Math.PI * ((i + 0.5) / n)
       const inward: V3 = [-(f.y[0] * Math.sin(m) + f.z[0] * Math.cos(m)), -(f.y[1] * Math.sin(m) + f.z[1] * Math.cos(m)), -(f.y[2] * Math.sin(m) + f.z[2] * Math.cos(m))]
       s.room(6)
-      for (const q of [a[i]!, a[i + 1]!, b[i + 1]!, a[i]!, b[i + 1]!, b[i]!]) s.corner(...atIn(f, q), ...inward, warm(q), STUFF.flat)
+      for (const q of [a[i]!, a[i + 1]!, b[i + 1]!, a[i]!, b[i + 1]!, b[i]!]) s.corner(...atIn(f, q), ...inward, CLOUD.deep, 0)
     }
   }
 }
-/** Its tongue and its floor, on which one rolls. */
-export function tongue(s: Sink, f = WORLD): void {
+/** Its floor, on which one rolls: its tongue lies on it. */
+export function floor(s: Sink, f = WORLD): void {
   for (let j = 1; j < INSIDE.length; j++) {
     const [[x0, w0], [x1, w1]] = [INSIDE[j - 1]!, INSIDE[j]!]
     for (let k = 0; k < 6; k++) {
@@ -117,7 +114,6 @@ export function tongue(s: Sink, f = WORLD): void {
       for (const q of [p(x0, u * w0), p(x0, v * w0), p(x1, v * w1), p(x0, u * w0), p(x1, v * w1), p(x1, u * w1)]) s.corner(...atIn(f, q), ...f.y, mix3(warm(q), hex(0x8a3560), 0.35), STUFF.flat)
     }
   }
-  for (let i = 0; i < 6; i++) puff(s, at(f, [16.6 - i * 1.9, -0.02, 0]), [1.5, 0.15, 2.7 - i * 0.24], mix3(pink, gum, i / 7), 12, 0, 5)
 }
 
 // ---- how it breathes, the same for its face, for the wind and for whatever lies about

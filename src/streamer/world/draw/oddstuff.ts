@@ -1,5 +1,7 @@
 // What the odd ones are of, for the program of everybody (toys.ts): cotton wool with a torch battery in it, glazed clay, jelly, painted tin, plywood, crumpled paper. Each is a branch
 // of its long `if`, and works on what stands before it there: c the paint as light, n which way the skin looks, W where on it one is, marks_ what lies on it.
+// In a branch nothing asks how it changes from pixel to pixel (no `texture`, no `dFdx`): Windows would then work out every branch for every pixel. So the wool is read with
+// `strands`, which is told how fine, and what stands out of a skin is written down as `rise_`, in metres, before the `if` (ODD_RISES): what follows from it is worked out once.
 export const ODD_WAYS = `
 vec3 scatter(vec3 p){ return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453); }
 /** Heaps as large as a fist, everywhere round and nowhere the same. */
@@ -35,29 +37,41 @@ float broken(vec2 p){
   }
   return b;
 }
-/** The way one looks, as the figure knows it that was made upright: what is in it, or behind it, is found along that. */
-vec3 inward(vec3 way, vec3 n){
-  vec3 d=dFdx(Q)*dot(way,px_)*turn_+dFdy(Q)*dot(way,py_)*turn_;
-  return normalize(d+M*dot(way,n)*max(length(dFdx(Q))/max(length(dFdx(P)),1e-7),1e-3));
+/** The same brushed wool as fleece reads, where one says oneself how fine: lod. */
+vec4 strands(vec3 q, vec3 d, float lod){
+  vec3 a=d*d; a*=a; a/=max(a.x+a.y+a.z,1e-4);
+  return textureLod(yarn,q.yz,lod)*a.x+textureLod(yarn,q.zx,lod)*a.y+textureLod(yarn,q.xy,lod)*a.z;
 }
+float edge_; // metres to where the next piece of a broken pot begins
+`
+/** How far something stands out of the skin, before anything is lit. */
+export const ODD_RISES = `
+  float rise_=0., fineness=log2(160.*max(px,1e-5));
+  if(K==Cotton) rise_=.042*heaped(W+f1.w*.7);
+  else if(K==Glaze&&marks_.y<8.){
+    edge_=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/marks_.y+(tuft.rg-.5)*.16+f1.w)*marks_.y;
+    rise_=-.012*min(edge_/.03,1.);
+  }
+  vec3 risen=slope(dFdx(rise_),dFdy(rise_));
+  vec3 dQx=dFdx(Q), dQy=dFdy(Q), wide_=dFdx(P);
 `
 export const ODD_STUFFS = `
   else if(K==Cotton){
     // Pulled off the roll and teased apart by hand: soft heaps, long wisps that lie across one another, no hard edge anywhere, and round it once and twice more a skin of loose
     // ends (band says how far out). Its three shades run into one another: patch is the way to the second, seam the way to the third.
     c=lin(mix(mix(A,B,1.-smoothstep(-.17,.17,marks_.x)),C,1.-smoothstep(-.17,.17,marks_.y)));
-    vec4 wisp=fleece(W*.23+f1.w*.31,M), curl=fleece(W.zxy*.66-f1.w*.17,M.zxy);
+    vec4 wisp=strands(W*.23+f1.w*.31,M,fineness-2.1), curl=strands(W.zxy*.66-f1.w*.17,M.zxy,fineness-.6);
     float thick=.46*wisp.r+.34*curl.r+.2*nap.r, look_=dot(n,-way), stray=marks_.z<8.?marks_.z:0.;
-    if(stray>0.&&max(curl.r,.86*fleece(W.yzx*1.25,M.yzx).r+.06)<.515+.09*stray+.20*max(look_-.25,0.)) discard;
-    soft=1.; napped=1.5;
-    float heap_=heaped(W+f1.w*.7);
+    if(stray>0.&&max(curl.r,.86*strands(W.yzx*1.25,M.yzx,fineness+.3).r+.06)<.515+.09*stray+.20*max(look_-.25,0.)) discard;
+    soft=1.; napped=1.15;
+    float heap_=rise_/.042;
     vec3 pulled=(wisp.rgb-vec3(.5,.52,.32))*1.3+(curl.rgb-vec3(.5,.52,.32))*.9;
-    n=normalize(n-slope(dFdx(heap_),dFdy(heap_))*.042+(pulled-n*dot(pulled,n))*.55);
+    n=normalize(n-risen+(pulled-n*dot(pulled,n))*.55);
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
-    float deep=1.-open, hair=fleece(W*6.7,M).r, near_=smoothstep(.006,.002,px);
+    float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(W*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
     c*=(.62+.72*thick+.35*(hair-.5)*near_)*(1.+.10*heap_);
-    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.16*stray+.34*smoothstep(.52,.70,wisp.r));
+    c=mix(c,vec3(bright(c))*.45+c*.8+.05,.12*stray+.20*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
     float bulb=sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
@@ -65,7 +79,7 @@ export const ODD_STUFFS = `
   }else if(K==Glaze){
     // Dipped, and it ran: thick and dark in every hollow, thin on whatever stands out, where the clay shows. Then it cracked all over as it cooled, and what broke was mended with gold.
     soft=.3; shine=.62; tight=260.; mirror_=1.35;
-    float run=sat(.5+1.3*(fleece(W*vec3(.5,.16,.5)+f1.w*.2,M).r-.5)+.7*(tuft.r-.5));
+    float run=sat(.5+1.3*(strands(W*vec3(.5,.16,.5)+f1.w*.2,M,fineness-1.).r-.5)+.7*(tuft.r-.5));
     c=mix(c*vec3(.42,.5,.74),c*vec3(1.5,1.42,1.22)+vec3(.004,.007,.012),run*(.35+.65*open));
     float net=cracked(W*7.5+(tuft.rgb-.5)*.55), wide=px*7.5, seen=1.-smoothstep(.10,.34,wide);
     c*=.93+.14*piece_.x;
@@ -75,17 +89,18 @@ export const ODD_STUFFS = `
     c=mix(c,vec3(.30,.135,.07)*(.8+.4*nap.r),bare); shine*=1.-bare; mirror_*=1.-.93*bare;
     // Gold, laid on with a brush: it stands up a little, and is not equally wide everywhere. How large the pieces were stands where others have their seam; they lie round its axis.
     if(seam<8.){
-      float to=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/seam+(tuft.rg-.5)*.16+f1.w)*seam, w=.021*(.55+.9*tuft.b), gold=1.-smoothstep(w-px,w+px,to);
-      n=normalize(n+slope(dFdx(to),dFdy(to))*min(to/w,1.)*.8*gold*smoothstep(.02,.004,px)+(piece_-.5)*.05*(1.-gold));
-      c=mix(c*(.88+.24*piece_.y),vec3(.80,.36,.035),gold); metal=gold; tight=mix(tight,34.,gold); shine=mix(shine,1.2,gold); mirror_=mix(mirror_,1.,gold);
+      float w=.021*(.55+.9*tuft.b), gold=1.-smoothstep(w-px,w+px,edge_);
+      n=normalize(n-risen*gold*smoothstep(.02,.004,px)*1.6);
+      c=mix(c,vec3(.80,.36,.035),gold); metal=gold; tight=mix(tight,34.,gold); shine=mix(shine,1.2,gold); mirror_=mix(mirror_,1.,gold);
     }
   }else if(K==Jelly){
     // One looks into it: how long the way through a box is that one knows, what is in it, and what light comes in at the far side.
-    vec3 d=inward(way,n), at=Q-vec3(0.,1.,0.), t3=(vec3(1.)-at*sign(d+1e-5))/max(abs(d),1e-3);
+    // The way one looks, as the figure knows it that was made upright: what is in it, or behind it, is found along that.
+    vec3 d=normalize(dQx*dot(way,px_)*turn_+dQy*dot(way,py_)*turn_+M*dot(way,n)*max(length(dQx),1e-6)/max(length(wide_),1e-7)), at=Q-vec3(0.,1.,0.), t3=(vec3(1.)-at*sign(d+1e-5))/max(abs(d),1e-3);
     vec4 r_=about(P,n);
     float through=clamp(min(t3.x,min(t3.y,t3.z)),0.,2.6);
     vec3 end=at+d*through;
-    vec3 thin=pow(max(c,vec3(.004)),vec3(.62*through+.10));
+    vec3 thin=pow(max(c,vec3(.004)),vec3(.80*through+.16));
     vec3 behind=mirrored(refract(way,n,.78),vec4(r_.rgb*1.6+.02,1.),.5);
     // Light pools where it leaves: low down, and on the side away from the sun.
     float pool=sat(.5-.42*end.y)*sat(.65+.35*dot(normalize(end+1e-4),normalize(d)));
@@ -108,17 +123,17 @@ export const ODD_STUFFS = `
     float ridge=exp(-sq(seam/.02));
     n=normalize(n+across_*seam/4e-4*2.*ridge*.0052*smoothstep(.03,.006,px));
     c*=.94+.1*tuft.r;
-    vec4 long_=fleece(W.yzx*vec3(.31,.9,.31)+.37,M.yzx);
+    vec4 long_=strands(W.yzx*vec3(.31,.9,.31)+.37,M.yzx,fineness-.8);
     float bite=worn+.55*(tuft.g-.5)+.5*(nap.r-.5), scratch=smoothstep(.69,.75,long_.r)*smoothstep(.36,.6,tuft.b)*fine;
     float bare=max(smoothstep(.40,.44,bite),scratch*.85), rust=smoothstep(.27,.40,bite)*(1.-bare);
     c=mix(c,vec3(.17,.062,.022)*(.6+.8*nap.r),rust*.62);
-    c=mix(c,vec3(.62,.61,.58)*(.72+.4*long_.r),bare);
+    c=mix(c,vec3(.40,.39,.38)*(.62+.6*long_.r),bare);
     metal=.16+.84*bare; mirror_*=1.-.6*rust; shine*=1.-.6*rust;
   }else if(K==Ply){
     // Sawn out of a board whose sheets lie along z: the grain runs along x, and round the edge one counts the layers.
     soft=.2; napped=.25; shine=.10; tight=12.; mirror_=.16;
     vec3 wood=lin(A);
-    float ring=fleece(vec3(Q.x*.045,Q.y*.33,Q.z>0.?.2:.7),vec3(0.,0.,1.)).r, fibre=fleece(vec3(Q.x*.22,Q.y*2.7,.3),vec3(0.,0.,1.)).r;
+    float ring=textureLod(yarn,vec2(Q.x*.045,Q.y*.33)+(Q.z>0.?.2:.7),fineness-1.6).r, fibre=textureLod(yarn,vec2(Q.x*.22,Q.y*2.7),fineness+.6).r;
     float wave=.5+.5*sin((Q.y*3.4+ring*7.5+.25*sin(Q.x*1.3))*6.2831853);
     wood*=mix(vec3(1.06),vec3(.80,.66,.50),wave*wave*.62)*(.86+.28*fibre);
     wood*=1.-.42*smoothstep(.70,.8,fibre)*fine;

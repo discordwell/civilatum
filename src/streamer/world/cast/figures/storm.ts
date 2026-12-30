@@ -58,10 +58,10 @@ const FACE = figure({
 })
 /** One eye of it, for each has its own mind. x out of it; the right one is `R`. Shut it is one long line that hangs down, with three lashes. */
 const EYEBALL = figure({
-  id: 'stormeye', cell: 0.1, reach: 0.75, bones: { eyeR: EYE, eyeL: left(EYE), lashR: EYE, lashL: left(EYE) }, paints: { lid: 0x8f6cc0, ink: 0x302035 },
+  id: 'stormeye', cell: 0.3, reach: 0.75, bones: { socket: [0, 0, 0], eyeR: EYE, eyeL: left(EYE), lashR: EYE, lashL: left(EYE) }, paints: { lid: 0x8f6cc0, ink: 0x302035 },
   skins: [
     { stuff: 'eye', paint: 'lid', bone: 'eyeR', pair: true, bead: { at: EYE, r: [0.39, 0.32, 0.27], out: [1, 0, 0] } },
-    ...[0.2, 0.55, 0.88].map((u): Skin<'eyeR' | 'eyeL' | 'lashR' | 'lashL', 'lid' | 'ink'> => ({
+    ...[0.2, 0.55, 0.88].map((u): Skin<'socket' | 'eyeR' | 'eyeL' | 'lashR' | 'lashL', 'lid' | 'ink'> => ({
       stuff: 'yarn', paint: 'ink', bone: 'lashR', pair: true, near: 1,
       line: { path: (t) => [0.27 * Math.sqrt(Math.max(0, 1 - u * u * 0.96)) + 0.05 * t, -0.085 + 0.12 * u * u - 0.085 * t - 0.02 * t * t, 0.5 + 0.385 * u + 0.07 * t * u], r: (t) => 0.017 - 0.009 * t, steps: 5, sides: 6 },
     })),
@@ -69,10 +69,31 @@ const EYEBALL = figure({
 })
 export function stormEye(s: Sink, f: Frame, k: number, mien: Mien): void {
   const g: Frame = { o: f.o, x: mul(f.x, EIGHT), y: mul(f.y, EIGHT), z: mul(f.z, EIGHT) }, shut = (mien.shut ?? 0) > 0.8
-  // Whoever stands first in a figure is always there.
-  show(s, EYEBALL, k > 0 ? { eyeR: g, ...(shut && { lashR: g }) } : { eyeR: { o: g.o, x: none, y: none, z: none }, eyeL: g, ...(shut && { lashL: g }) }, mien)
+  show(s, EYEBALL, { socket: g, ...(k > 0 ? { eyeR: g, ...(shut && { lashR: g }) } : { eyeL: g, ...(shut && { lashL: g }) }) }, mien)
 }
 const none: V3 = [0, 0, 0]
+/** The inside: from its lips back to where it is warm. Half as wide and as high as this, so many metres ahead of its middle. */
+export const INSIDE: readonly (readonly [x: number, wide: number, high: number])[] = [
+  [17.2, 4.4, 5.2], [13, 4, 4.7], [10, 4.3, 5], [6.5, 6.6, 6.7], [2.5, 8.7, 8], [-2, 9.3, 8.6], [-6, 8.1, 7.6], [-9, 5.2, 5.6], [-10.6, 1.6, 2],
+]
+/** Where the lamp stands that it ate. */
+export const HEARTH: V3 = [-5.4, 0, 3.6]
+/** Its throat: the same wool from within, all the warmer the nearer to the lamp; and a tongue of felt, with ridges. */
+const THROAT = figure({
+  id: 'stormthroat', cell: 0.1, reach: 2.6, bones: { throat: none }, paints: { warm: 0xa8486c, deep: 0x4a2f72, tongue: 0xf0708a },
+  skins: [
+    {
+      // As light as day where the lamp is, and at the lips still a little.
+      stuff: 'cotton', paint: ['warm', 'deep'], patch: (p) => 0.75 - Math.hypot(p[0] * EIGHT - HEARTH[0], p[2] * EIGHT - HEARTH[2]) / 14, worn: (p) => 0.2 + 0.8 * bulb(m(HEARTH[0], 2.6, HEARTH[2]), 1.05)(p), up: [1, 0, 0], round: none,
+      lathe: { at: none, axis: [-1, 0, 0], sides: 44, rows: Array.from({ length: 34 }, (_, i) => {
+        const x = 17.2 - (27.7 * i) / 33, k = INSIDE.findIndex((r) => r[0] <= x), [a, b] = [INSIDE[Math.max(0, k - 1)]!, INSIDE[k < 0 ? INSIDE.length - 1 : k]!], u = a === b ? 0 : (a[0] - x) / (a[0] - b[0])
+        return [-x / EIGHT, ((a[1] + (b[1] - a[1]) * u) * (1 + 0.035 * Math.sin(i * 1.9))) / EIGHT] as const
+      }) },
+    },
+    { stuff: 'felt', paint: 'tongue', soft: 0.05, seam: (p) => p[2], lumps: Array.from({ length: 6 }, (_, i) => ({ at: m(16.4 - i * 1.9, -0.1, 0), r: m(1.45, 0.5, 2.8 - i * 0.24) })) },
+  ],
+})
+export const stormThroat = (s: Sink, f: Frame, wide: number, lit: number): void => show(s, THROAT, { throat: { o: f.o, x: mul(f.x, EIGHT), y: mul(f.y, EIGHT * 1.12 * wide), z: mul(f.z, EIGHT * wide) } }, { lit, seed: 4 })
 export const stormMask = (s: Sink, bones: Record<Face, Frame>, lit: number): void => show(s, FACE, bones, { lit, seed: 2 })
 
 /** A tuft that has come off: a ball, `f` as large as half of it is. Which one of many it is turns it round and pulls it about otherwise. */

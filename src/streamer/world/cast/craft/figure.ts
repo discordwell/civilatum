@@ -76,7 +76,7 @@ export interface Face {
 
 export interface Plan<B extends string, P extends string> {
   id: string
-  /** Where each joint is as it was made. The first bone is the one the figure stands on. */
+  /** Where each joint is as it was made. The first bone is the one the figure stands on: by its axes the painter knows how large it is, so it is always there, and with all its length. */
   bones: Readonly<Record<B, V3>>
   /** Colours as one mixes them: at most ten, and six for a figure of one bone. */
   paints: Readonly<Record<P, number>>

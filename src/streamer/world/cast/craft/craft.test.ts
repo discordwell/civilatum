@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
-import { kept, uncut } from '../../draw/kept'
+import { clouded, kept, uncut } from '../../draw/kept'
 import '../figures'
 import { FIGURES, sculpt, show, type Figure } from './figure'
 import { fleshed, found, lengthOf } from './flesh'
@@ -23,6 +23,13 @@ it('a figure goes through whatever is done to a sink, and the painter finds it w
     const m = it_.bones.subarray(b * 12 + a * 4)
     expect(m[0]! * p[0] + m[1]! * p[1] + m[2]! * p[2] + m[3]!).toBeCloseTo(at[a]!, 4)
   }
+})
+
+it('what is made part of the storm that eats the world still says who it is', () => {
+  const [one] = FIGURES, sink = new Sink()
+  show(sink, one, standing(one))
+  for (let i = FLOATS - 1; i < sink.n; i += FLOATS) sink.data[i] = clouded(sink.data[i]!)
+  expect(found(sink.data, 0)).toMatchObject({ it: { id: one.id }, also: 150 })
 })
 
 it('where nobody looks for figures they are plain triangles, and everything else is as it was', () => {

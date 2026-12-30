@@ -19,14 +19,12 @@ const PANES = [[[-1.74, 1.72], [-0.62, 1.72], [-0.62, 2.6], [-1.54, 2.6]], [[-0.
 /** Its windows: two on each side, one before and one behind. */
 const pane = (p: V3): number => (Math.abs(p[2]) > 1.2 ? Math.min(...PANES.map((w) => inside(p[0], p[1], w))) : Math.max(Math.abs(p[2]) - 1.05, 1.74 - p[1], p[1] - 2.58))
 /** And what mirrors in them: two slanting stripes. */
-const mirror = (p: V3): number => { const u = (Math.abs(p[2]) > 1.2 ? p[0] : p[2]) - (p[1] - 2) * 0.52; return Math.max(Math.min(Math.abs(u - 0.02) - 0.1, Math.abs(u - 0.36) - 0.035), pane(p) + 0.09) }
+const mirror = (p: V3): number => { const u = (Math.abs(p[2]) > 1.2 ? p[0] : p[2]) - (p[1] - 2) * 0.52; return Math.max(Math.min(Math.abs(u - 0.02) - 0.1, Math.abs(u - 0.38) - 0.06), pane(p) + 0.09) }
 /** Pressed into its side: a door in front and one behind, and the edge of the wing over each wheel. */
 const pressed = (p: V3): number => {
   const door = (a: number, b: number) => Math.max(a - p[0], p[0] - b, 0.6 - p[1], p[1] - 1.72), arch = (x: number) => Math.hypot(p[0] - x, p[1] - 0.67) - 0.98
   return [door(-0.52, 1), door(-1.02, -0.52), arch(1.83), arch(-1.83)].reduce((a, b) => (Math.abs(a) < Math.abs(b) ? a : b)) * (Math.abs(p[2]) > 1.3 ? 1 : 1 + 60 * (1.3 - Math.abs(p[2])))
 }
-/** Its cabin gets narrower to the top, before more than behind. */
-const narrower = ([x, y]: V3): number => clamp((y - 1.6) / 1.18) * (x > 0 ? 0.5 * clamp(x / 0.9) : 0.24 * clamp(-x / 1.2))
 const chrome = (o: V3, half: V3): Skin<Bone, Paint> => ({ stuff: 'tin', paint: 'white', bone: 'body', worn: (p) => 0.66 * edges(p, o, half, 0.12), lumps: [{ at: o, r: half, box: 0.1 }], cell: 0.7 })
 const loop = (k: number) => (t: number): V3 => { const a = t * Math.PI * 2; return [KEY[0] - 0.62 + 0.26 * Math.cos(a), KEY[1] + 0.03 * Math.sin(a), k * 0.27 + 0.27 * Math.sin(a) * (1 - 0.25 * Math.cos(a))] }
 const CAR = figure({
@@ -47,8 +45,8 @@ const CAR = figure({
     // The cabin sinks into its knees when somebody lands on the roof.
     {
       stuff: 'tin', paint: ['red', 'glass', 'shine'], bone: 'body', soft: 0.03, cell: 0.6, patch: pane, band: mirror, hold: (p) => ['body', 'roof', clamp((p[1] - 1.55) / 1.1)],
-      rough: narrower,
-      lumps: [{ at: [-0.22, 2.15, 0], r: [1.74, 0.62, 1.35], box: 0.09 }],
+      // Its two ends lean, the one before more than the one behind.
+      lumps: [{ at: [-0.22, 2.15, 0], r: [1.74, 0.62, 1.35], box: 0.09 }, { at: [2.143, 2.619, 0], r: [1, 3, 3], box: 0.01, turn: [0, 0, 0.443], cut: true, soft: 0.07 }, { at: [-2.8, 2.413, 0], r: [1, 3, 3], box: 0.01, turn: [0, 0, -0.225], cut: true, soft: 0.07 }],
     },
     { stuff: 'tin', paint: 'red', bone: 'roof', seam: (p) => Math.abs(p[2]) - 1.05 + 20 * Math.max(0, Math.abs(p[0] + 0.34) - 1.2), worn: (p) => 0.5 * edges(p, [-0.36, ROOF - 0.04, 0], [1.38, 0.09, 1.385], 0.07), lumps: [{ at: [-0.36, ROOF - 0.04, 0], r: [1.38, 0.09, 1.385], box: 0.09 }, { at: [-0.36, ROOF + 0.03, 0], r: [1.2, 0.12, 1.2], soft: 0.12 }, { at: [-0.36, ROOF - 0.12, 0], r: [1.33, 0.1, 1.34], box: 0.05, soft: 0.06 }] },
     chrome([2.8, 0.688, 0], [0.2, 0.15, 1.52]), chrome([-2.8, 0.688, 0], [0.2, 0.15, 1.52]),
