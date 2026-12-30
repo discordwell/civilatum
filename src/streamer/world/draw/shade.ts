@@ -10,7 +10,7 @@ const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** Where the short crossed scratches are. */
 const STROKES = TILES[STUFF.card]![0]
 const stuffs = Object.entries(STUFF).map(([name, n]) => `const float ${name.toUpperCase()}=${n}.;`).join('\n')
-const numbers = [...Array(15).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0, 0])
+const numbers = [...Array(Math.max(...Object.values(STUFF)) - 19).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0, 0])
 
 /** Paint to light and back, and how light is packed into the picture: ten bits a colour, with room above white. */
 export const LIGHT = `
@@ -43,8 +43,8 @@ vec3 airAt(vec3 d){
 /** What all of them share: names for the materials, the tiles of strokes, light and shadow, haze, and the grey plan of a place. */
 export const COMMON = `
 ${stuffs}
-const vec4 TILE[15]=vec4[15](${numbers.map((t) => `vec4(${t.slice(0, 4).map(float).join()})`).join()});
-const float LINES[15]=float[15](${numbers.map((t) => float(t[4]!)).join()});
+const vec4 TILE[${numbers.length}]=vec4[${numbers.length}](${numbers.map((t) => `vec4(${t.slice(0, 4).map(float).join()})`).join()});
+const float LINES[${numbers.length}]=float[${numbers.length}](${numbers.map((t) => float(t[4]!)).join()});
 uniform sampler2DArray marks;
 uniform highp sampler2DShadow nearShade, wideShade, liveShade;
 uniform highp sampler2D nearDeep; // the first of them again, as metres and not as an answer

@@ -56,7 +56,7 @@ export function carton(s: Sink, half: V3, tint: RGB = card, f: Frame = plain): v
   box(s, f, half, tint, STUFF.card)
   const [x, y, z] = half
   for (const k of [-1, 1]) {
-    box(s, { ...f, o: atIn(f, [0, k * (y + 0.004), 0]) }, [x * 1.004, 0.006, z * 0.13], tape, STUFF.paper)
-    box(s, { ...f, o: atIn(f, [k * (x + 0.004), y * 0.72, 0]) }, [0.006, y * 0.28, z * 0.13], tape, STUFF.paper)
+    box(s, { ...f, o: atIn(f, [0, k * (y + 0.004), 0]) }, [x * 1.004, 0.006, z * 0.13], tape, STUFF.tape)
+    box(s, { ...f, o: atIn(f, [k * (x + 0.004), y * 0.72, 0]) }, [0.006, y * 0.28, z * 0.13], tape, STUFF.tape)
   }
 }

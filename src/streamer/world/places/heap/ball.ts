@@ -1,7 +1,8 @@
-import { add, cross, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, cross, FLOATS, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { paperBall } from '../../../roll/props'
 import { say } from '../../ride'
 import type { Frame, State, V3, Way, Wheel, World } from '../../types'
+import { STUFF } from '../../types'
 
 // A ball of crumpled paper, higher than he is. It rolls, and whoever stands in its way goes round with it once and is left
 // lying on the road like a sticker.
@@ -22,6 +23,7 @@ export function crumpled(s: Sink, f: Frame, size = 1): void {
   if (!made) {
     const part = new Sink()
     paperBall(part, undefined, 3)
+    for (let i = 9; i < part.n; i += FLOATS) if (part.data[i] === 0) part.data[i] = STUFF.crumple
     stamp(made = new Sink(), part, turned([0, -0.87 * BALL * 1.08, 0], 0), BALL * 1.08)
   }
   stamp(s, made, f, size)

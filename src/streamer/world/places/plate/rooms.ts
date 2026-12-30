@@ -137,7 +137,7 @@ export function doorLeaf(s: Sink, wide: number, high: number): void {
 function tapeOn(s: Sink, f: ReturnType<typeof page>, long: number, wide: number, a: number): void {
   const g = turn(f, a)
   const p = (u: number, v: number): V3 => atIn(g, [(u * long) / 2, (v * wide) / 2, 0.006])
-  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, tape, STUFF.paper)
+  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, tape, STUFF.tape)
 }
 /** One house after the other along a line: each takes the next one with it, and the last one `last`. */
 export function town(site: Site, id: string, at: readonly { x: number; z: number; yaw: number }[], last?: FlatDef['next'], more: Partial<FlatDef> = {}): void {

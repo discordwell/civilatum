@@ -4,6 +4,7 @@ import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
+import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
@@ -44,6 +45,7 @@ const float STUFFS[${FLOORS.length}]=float[${FLOORS.length}](${FLOORS.map((f) =>
 out vec4 color;
 uniform bool holes;
 ${COMMON}
+${MATTER}
 ${WIND}
 ${BREEZE}
 ${TREAD}
@@ -145,10 +147,10 @@ void main(){
     vec4 T=TILE[i];
     vec3 t=texture(marks,vec3(P.xz/T.y,T.x)).rgb;
     if(K==STUDS){
-      float body=1.-smoothstep(24.,58.,far);
+      float body=1.-smoothstep(16.,40.,far);
       if(body>0.){
         vec3 m;
-        stud=studs(P,way,px,.15*body+.01,m);
+        stud=studs(P*2.,way,px*2.,.2*body+.01,m);
         n=normalize(n+vec3(m.x,0.,m.z)*body);
         T.zw*=1.-body;
         c*=scuffed(P.xz,stud.x);
@@ -216,6 +218,10 @@ void main(){
 #if AS_STORM
   gloss=max(gloss,id==5.?.8:.35);
 #endif
+  vec4 how=vec4(1.,30.,0.,0.);
+#if !AS_OLD && !AS_GREY && !AS_CARD
+  matter(raw?FLAT:K,P.xz,vec4(0.),0.,P,far,n,c,how);
+#endif
   c=lin(c);
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=about(P,n);
@@ -231,7 +237,7 @@ void main(){
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
   }
 #endif
-  if(K==STUDS&&!raw&&far<60.) lit+=plastic(n,way,sun,r)*stud.z;
+  if(K==STUDS&&!raw&&far<60.) lit+=plastic(n,way,sun,r)*stud.z*how.x;
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);

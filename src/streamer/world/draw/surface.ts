@@ -5,6 +5,8 @@ import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
+import { STEP } from './gpu'
+import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { WIND } from './wind'
 
@@ -16,7 +18,7 @@ export const styled = (style: Style): string[] =>
 export const VERTEX = `
 ${AIR}
 layout(location=0) in vec3 pos;
-layout(location=1) in vec3 norm;
+layout(location=1) in vec4 norm; // and a number of its own for each flat quad
 layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
@@ -25,6 +27,8 @@ uniform float coat; // a tree is drawn several times, each a little larger: this
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
+#else
+layout(location=5) in vec4 lay_;
 #endif
 uniform mat4 vp;
 uniform float place;
@@ -33,10 +37,18 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 out vec3 P,N,C,Q,M;
-flat out float S,W;
+flat out float S,W,own;
 flat out vec4 D;
+out vec4 on; // where on its quad: metres along and across, and how long and wide that is; 0 for what has none (gpu.ts, pack)
 void main(){
-  vec3 p=pos,n=norm;
+  vec3 p=pos,n=norm.xyz;
+#ifdef LIVE
+  own=0.;
+  on=vec4(0.);
+#else
+  own=norm.w;
+  on=lay_*${(1 / STEP).toFixed(9)};
+#endif
   C=tint.rgb;
 #ifdef LIVE
   S=stuff;
@@ -68,6 +80,7 @@ void main(){
   if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
+  on*=size;
   if(coat!=0.){
     if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
     p+=n*abs(coat)*.085*mix(1.,.6,smoothstep(9.,26.,length(o-eye)))/size;
@@ -143,16 +156,17 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   matt: [0.12, 14, 0.3, 0.1], gloss: [0.85, 70, 0.2, 0.2], cheese: [0.4, 26, 0.35, 0.75], water: [0.9, 90, 0, 0],
   grass: [0, 8, 0.4, 0.4], dirt: [0.03, 8, 0.1, 0], sand: [0.05, 10, 0.15, 0.1], road: [0.1, 9, 0.05, 0], stone: [0.08, 10, 0.1, 0], wood: [0.16, 16, 0.2, 0.05],
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
-  studs: [0.6, 44, 0.15, 0.1], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
+  studs: [0.6, 44, 0.15, 0.1], tape: [0.55, 40, 0.1, 0.3], folder: [0.1, 12, 0.3, 0.2], crumple: [0.04, 7, 0.25, 0.45], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
-const feel = [...Array(37).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
+const feel = [...Array(Math.max(...Object.values(STUFF)) + 1).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
 ${AIR}
 in vec3 P,N,C,Q,M;
-flat in float S,W;
+flat in float S,W,own;
 flat in vec4 D;
+in vec4 on;
 uniform float airy;  // one goes through it: it must not hide him
 #ifdef COPY
 uniform float coat;
@@ -160,8 +174,9 @@ uniform float coat;
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
-const vec4 FEEL[37]=vec4[37](${feel.join()});
+const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${COMMON}
+${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 void main(){
@@ -272,10 +287,10 @@ void main(){
 #endif
 #if !defined(LIVE) && !defined(COPY)
     if(K==STUDS&&n.y>.96){
-      float body=1.-smoothstep(24.,58.,far);
+      float body=1.-smoothstep(16.,40.,far);
       if(body>0.){
         vec3 m;
-        stud=studs(P,way,sizes.z*far/max(-way.y,.15),.15*body+.01,m);
+        stud=studs(P*2.,way,sizes.z*2.*far/max(-way.y,.15),.2*body+.01,m);
         n=normalize(vec3(m.x*body,m.y,m.z*body));
         t*=1.-body;
         c*=scuffed(P.xz,stud.x);
@@ -298,6 +313,10 @@ void main(){
     how.x*=.7+.6*b.b;
   }
 #endif
+#endif
+  // What moves has no place of its own on which a pattern could lie still.
+#if !AS_OLD && !AS_GREY && !AS_CARD && !defined(LIVE)
+  matter(raw?FLAT:K,q,on,own,P,far,n,c,how);
 #endif
   // Rain makes everything that lies open shine.
   if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
@@ -326,8 +345,7 @@ void main(){
     if(n.y>=.7) wave=sin(P.x*7.+P.z*12.+time*3.)*.3+sin(P.z*9.-time*4.)*.45+sin(P.x*4.+P.z*4.+time*2.);
     c=mix(c,vec3(.9,1,1),smoothstep(1.3,1.7,wave)*.95);
   }
-  float own=dot(c,GREY3)-.5;
-  if(raw) { c=plan(P,n,own); how=vec4(0.,8.,.1,0.); K=MATT; }
+  if(raw) { c=plan(P,n,dot(c,GREY3)-.5); how=vec4(0.,8.,.1,0.); K=MATT; }
   c=lin(c);
   // No paint is quite black, and none quite pure.
   if(!raw) c=mix(c,vec3(bright(c)),.05)+.008;

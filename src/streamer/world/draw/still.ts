@@ -2,6 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
+import { BEVEL } from '../land/blocks'
 import { room, ROOM } from '../ride/careye'
 import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
@@ -93,6 +94,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
       return [first, mesh.n / FLOATS - first]
     }
     for (const { prop, at, n, place } of list) {
+      mesh.bevel = BEVEL
       const near = run(() => prop.draw(mesh))
       let [reach, low, high] = [0, Infinity, -Infinity]
       for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {

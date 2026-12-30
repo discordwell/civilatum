@@ -71,8 +71,8 @@ function carton(s: Sink, char: string, high: number, deep_: number, seed: number
   }
   // Taped shut above and below, the tape hanging over.
   for (const k of [-1, 1]) {
-    box(s, at(0, k * y, 0), [x + 0.012, 0.012, 0.17], tape, STUFF.paper)
-    for (const u of [-1, 1]) box(s, at(u * x, k * (y - 0.17), 0), [0.014, 0.17, 0.17], tape, STUFF.paper)
+    box(s, at(0, k * y, 0), [x + 0.012, 0.012, 0.17], tape, STUFF.tape)
+    for (const u of [-1, 1]) box(s, at(u * x, k * (y - 0.17), 0), [0.014, 0.17, 0.17], tape, STUFF.tape)
   }
 }
 

@@ -74,6 +74,8 @@ export const STUFF = { cloth: 0, skin: 1, leather: 2, brass: 3, glow: 4, gloss: 
 export class Sink {
   data = new Float32Array(1 << 18)
   n = 0
+  /** Metres that box() takes off its edges, so that they catch the light; 0: none. */
+  bevel = 0
   clear(): void {
     this.n = 0
   }
@@ -280,6 +282,8 @@ export function ball(s: Sink, f: Frame, r: V3, c: RGB, stuff = 0, segs = 14, fro
 
 /** A box with its frame's middle for its middle; `r` is half of each side. */
 export function box(s: Sink, f: Frame, r: V3, c: RGB, stuff = 0): void {
+  const e = Math.min(s.bevel, Math.min(...r) * 0.3)
+  if (e > 0.008) return rounded(s, f, r, c, stuff, e)
   const P = (x: number, y: number, z: number): V3 => atIn(f, [x * r[0], y * r[1], z * r[2]])
   s.quad(P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), f.x, c, stuff)
   s.quad(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), mul(f.x, -1), c, stuff)
@@ -287,6 +291,38 @@ export function box(s: Sink, f: Frame, r: V3, c: RGB, stuff = 0): void {
   s.quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), mul(f.y, -1), c, stuff)
   s.quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), f.z, c, stuff)
   s.quad(P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), mul(f.z, -1), c, stuff)
+}
+
+/** The same with its twelve edges taken off, `e` wide: the light runs round them, and its six sides stay flat. */
+function rounded(s: Sink, f: Frame, r: V3, c: RGB, stuff: number, e: number): void {
+  const axis = [f.x, f.y, f.z]
+  s.room(132)
+  // The corner at these signs, as the side `i` ends there.
+  const put = (i: number, sign: V3): void => {
+    const d = (k: number): number => sign[k]! * (r[k]! - (i === k ? 0 : e))
+    const p = atIn(f, [d(0), d(1), d(2)]), n = mul(axis[i]!, sign[i]!)
+    s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, stuff)
+  }
+  for (let i = 0; i < 3; i++) {
+    const j = (i + 1) % 3, k = (i + 2) % 3
+    const at = (a: number, b: number, d: number): V3 => {
+      const p = [0, 0, 0]
+      p[i] = a
+      p[j] = b
+      p[k] = d
+      return p as unknown as V3
+    }
+    for (const a of [-1, 1]) {
+      const [p, q, u, v] = [at(a, -1, -1), at(a, 1, -1), at(a, 1, 1), at(a, -1, 1)]
+      for (const m of [p, q, u, p, u, v]) put(i, m)
+      // Between this side and the one along j.
+      for (const b of [-1, 1]) {
+        const [m, o] = [at(a, b, -1), at(a, b, 1)]
+        for (const [w, x] of [[i, m], [i, o], [j, o], [i, m], [j, o], [j, m]] as const) put(w, x)
+      }
+    }
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) for (const i of [0, 1, 2]) put(i, [x, y, z])
 }
 
 /** A rod from a to b. */

@@ -25,23 +25,23 @@ function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false):
   for (const k of [1, -1]) {
     const z = k * t
     const n = mul(f.z, k)
-    for (const x of [-1, 1]) s.quad(p(x * W, 0, z), p(x * DOOR, 0, z), p(x * DOOR, high, z), p(x * W, high, z), n, c, STUFF.paper)
+    for (const x of [-1, 1]) s.quad(p(x * W, 0, z), p(x * DOOR, 0, z), p(x * DOOR, high, z), p(x * W, high, z), n, c, STUFF.folder)
     for (let i = 1; i < line.length; i++) {
       const [[a, u], [b, v]] = [line[i - 1], line[i]]
-      if (a !== b) s.quad(p(a, u, z), p(b, v, z), p(b, high, z), p(a, high, z), n, c, STUFF.paper)
+      if (a !== b) s.quad(p(a, u, z), p(b, v, z), p(b, high, z), p(a, high, z), n, c, STUFF.folder)
     }
-    if (tab) s.quad(p(-W, high - 0.02, z), p(1.3, high - 0.02, z), p(0.6, high + TAB, z), p(-W + 0.4, high + TAB, z), n, c, STUFF.paper)
+    if (tab) s.quad(p(-W, high - 0.02, z), p(1.3, high - 0.02, z), p(0.6, high + TAB, z), p(-W + 0.4, high + TAB, z), n, c, STUFF.folder)
   }
   for (let i = 1; i < line.length; i++) {
     const [[a, u], [b, v]] = [line[i - 1], line[i]]
     const l = Math.hypot(b - a, v - u) || 1
-    s.quad(p(a, u, -t), p(b, v, -t), p(b, v, t), p(a, u, t), add(mul(f.x, (v - u) / l), f.y, -(b - a) / l), edge, 0)
+    s.quad(p(a, u, -t), p(b, v, -t), p(b, v, t), p(a, u, t), add(mul(f.x, (v - u) / l), f.y, -(b - a) / l), edge, STUFF.edge)
   }
-  for (const x of [-1, 1]) s.quad(p(x * W, 0, -t), p(x * W, 0, t), p(x * W, high, t), p(x * W, high, -t), mul(f.x, x), edge, 0)
-  s.quad(p(tab ? 1.3 : -W, high, t), p(W, high, t), p(W, high, -t), p(tab ? 1.3 : -W, high, -t), f.y, edge, 0)
+  for (const x of [-1, 1]) s.quad(p(x * W, 0, -t), p(x * W, 0, t), p(x * W, high, t), p(x * W, high, -t), mul(f.x, x), edge, STUFF.edge)
+  s.quad(p(tab ? 1.3 : -W, high, t), p(W, high, t), p(W, high, -t), p(tab ? 1.3 : -W, high, -t), f.y, edge, STUFF.edge)
   if (!tab) return
-  s.quad(p(-W + 0.4, high + TAB, t), p(0.6, high + TAB, t), p(0.6, high + TAB, -t), p(-W + 0.4, high + TAB, -t), f.y, edge, 0)
-  s.quad(p(1.3, high, t), p(1.3, high, -t), p(0.6, high + TAB, -t), p(0.6, high + TAB, t), f.x, edge, 0)
+  s.quad(p(-W + 0.4, high + TAB, t), p(0.6, high + TAB, t), p(0.6, high + TAB, -t), p(-W + 0.4, high + TAB, -t), f.y, edge, STUFF.edge)
+  s.quad(p(1.3, high, t), p(1.3, high, -t), p(0.6, high + TAB, -t), p(0.6, high + TAB, t), f.x, edge, STUFF.edge)
 }
 
 function folderGate(s: Sink, f: Frame): void {
