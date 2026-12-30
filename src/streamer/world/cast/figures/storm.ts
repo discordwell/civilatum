@@ -23,12 +23,12 @@ const BROW = LUMPS.at(-1)!
 const tufts = (much: number) => ([x, y, z]: V3): number =>
   -much * (Math.abs(Math.sin(x * 0.43 + 1.7 * Math.sin(z * 0.21)) * Math.sin(y * 0.47 + 0.6) * Math.sin(z * 0.41 + x * 0.12)) * 1.5 + 0.42 * Math.sin(x * 1.13 + y * 0.7) * Math.sin(z * 1.21 - y * 0.5) - 0.3)
 const heap = (c: Tint, soft: number) => ({ stuff: 'felt', paint: c, soft, rough: tufts(0.62), lumps: LUMPS.filter((l) => l[6] === c && l !== BROW).map(([x, y, z, rx, ry, rz]) => ({ at: [x, y, z] as V3, r: [rx, ry, rz] as V3 })) } as const)
-const BODY = figure({ id: 'storm', cell: 1, reach: 30, bones: { heap: [0, 0, 0] }, paints: TINTS, skins: [heap('base', 3), heap('light', 3.4), heap('rim', 2.4)] })
+const BODY = figure({ id: 'storm', cell: 1.4, reach: 30, bones: { heap: [0, 0, 0] }, paints: TINTS, skins: [heap('base', 3), heap('light', 3.4), heap('rim', 2.4)] })
 /** Its cheeks, its muzzle, its nose and its brows: what moves when it breathes. */
 const JOINTS = { cheek: [10.6, 5.1, 9.4], muzzle: [13, 7.9, 3], nose: [17.2, 9.3, 0], brow: [14.4, 17.5, 5.2] } as const
 const flip = ([x, y, z]: V3): V3 => [x, y, -z]
 const FACE = figure({
-  id: 'stormface', cell: 0.6, reach: 24, paints: TINTS,
+  id: 'stormface', cell: 0.8, reach: 24, paints: TINTS,
   bones: { face: [0, 0, 0], cheekR: JOINTS.cheek, cheekL: flip(JOINTS.cheek), muzzleR: JOINTS.muzzle, muzzleL: flip(JOINTS.muzzle), nose: JOINTS.nose, browR: JOINTS.brow, browL: flip(JOINTS.brow) },
   skins: [
     { stuff: 'felt', paint: 'light', bone: 'face', rough: tufts(0.45), lumps: [{ at: [BROW[0], BROW[1], 0], r: [BROW[3], BROW[4], BROW[5]] }] },

@@ -62,7 +62,7 @@ const AWAY = unit([1, 0, 0.1])
 
 /** Where they wait for him: beside the canopy, beside the tree house, before the house, where he sees all of them from its roof; and how much nearer they come to what he has to get over to. */
 export const STOPS = { canopy: by(49, 5.45), tree: [-230.2, TREE.z - 0.5] as const, house: [-223, -121.4] as const }
-const HASTE = 15, WITH_HIM = 10, BACKS = { most: 92, fast: 12 }, AHEAD = { sees: 26, near: 60 }
+const HASTE = 15, WITH_HIM = 10, BACKS = { most: 76, fast: 12 }, AHEAD = { sees: 26, near: 60 }
 interface Call { want: number; off: number; there: boolean; what: keyof typeof STOPS }
 const stops = new WeakMap<Track, Record<keyof typeof STOPS, { along: number; off: number }>>()
 function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: number }> {
@@ -165,6 +165,8 @@ function roof(s: Sink): void {
 function roofSolid(s: Sink): void {
   box(s, at(ridge, [0, -0.1, 0]), [RIDGE.wide, 0.1, (RIDGE.to - RIDGE.from) / 2 + 0.1], honeyed)
   box(s, at(top, [0, -0.1, 0]), TOP.half, honeyed)
+  // Between its legs there is less room than he is high: whoever got in there was pushed through the tiles into the attic, for good.
+  box(s, at(top, [0, -1.5, 0]), [TOP.half[0] - 0.1, 1.35, TOP.half[2] - 0.1], honeyed)
 }
 
 /** A washing line round the deck, open where he comes over from the car and where the wire begins: whoever runs into it is thrown back. */
@@ -283,7 +285,7 @@ export function theLine(site: Site): void {
       // Beside the plank there is only the roof, and it is steep: he has come off, and it lets him go down it instead of holding him under the deck.
       if (me.on >= RIDGE_PIECE && stands && me.away > 20) push(s, houseFrame.x, SLOPE * DT)
       // Somebody has carried a chair along the plank, and has worn a groove into it.
-      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 0.9)
+      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 1.4)
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.

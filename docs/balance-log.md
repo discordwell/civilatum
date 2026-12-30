@@ -15,23 +15,24 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
   - The tune plays on wherever he goes over the ground, on the old telephone wires too. Only 8 s of sitting on something lower than 3 m count as off (`T.sits` in `rules.ts`; before, 8 s on anything that is not of the line).
-  - Exit: with W alone he is led along the strip on the roof of the filling station, at 4.2 m/s at most, and the rolled-up strip at its edge stops him until the family is there (`roof.ts`). They come at 15 m/s (12), back up over 112 m at 12 (62 at 8), and are never at the far end of the desert
-    when somebody looks at the billboard. With him on it the car drives 10 (7), and the mattress holds him also in a bend. The gust over the wire is stronger, `BLOWS` 2.2 out, 1.15 in, and as much again beyond the pole (1.9, 1, 0.8). The tiles beside the ridge let him slide down instead of holding him.
-  - Trail: the train drives 13.5 m/s with him on its last roof (8), and 5 while he still has one to jump to. Three ropes with flags hang across its way, two seconds apart; on the car two suitcases come loose. Hopped over they count as a good move (`flow`), else they trip him up and cost nothing.
-  - Whoever came to the lift at the water tower slower than 3.2 m/s fell off it again and again, for ever: in a lift nobody has to hang on by his speed any more (`ride/rails.ts`).
+  - Exit: with W alone he is led along the strip on the roof of the filling station, at 4.2 m/s at most, and the rolled-up strip at its edge stops him until the family is there (`roof.ts`). They come at 15 m/s (12), back up over 76 m at 12 (62 at 8), and are never at the far end of the desert
+    when somebody looks at the billboard. With him on it the car drives 10 (7), and the mattress holds him also in a bend. The gust over the wire is stronger, `BLOWS` 2.6 out, 1.35 in, a tenth more beyond the pole (1.9, 1, 0.8). The tiles beside the ridge let him slide down instead of holding him, and nobody gets under the deck any more (one in eighty was in the attic for good).
+  - Trail: the train drives 16 m/s with him on its last roof (8), and 5 while he still has one to jump to. Three ropes with flags hang across its way, 1.7 s apart; on the car two suitcases come loose. Hopped over they count as a good move (`flow`), else they trip him up and cost nothing.
+  - Whoever came to the lift at the water tower slower than 3.2 m/s fell off it again and again, for ever: in a lift nobody has to hang on by his speed any more (`ride/rails.ts`), and boards behind it stop whoever comes fast.
 - **Why**: a check found the tune dying high up in the air, a roof with more than half of a beginner's falls, and half a minute of sitting still.
-- **Measured** (`lines.check.ts`, seeds 8001 to 8080, nothing was tuned on them; a beginner 80 runs, the others 20):
+- **Measured** (`lines.check.ts`, seeds 9001 to 9080, nothing was tuned on them, with the paws of `ride/hang.ts` in; a beginner 80 runs, the others 20):
 
   | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
   | --- | --- | --- | --- | --- |
-  | exit, beginner | 80/80 | 44 s (128) | 0.2 (2) | 1.04 |
-  | exit, average | 20/20 | 40 s (48) | 0 | 1.0 |
-  | exit, good | 20/20 | 39 s (46) | 0 | 1.0 |
-  | trail, beginner | 80/80 | 65 s (260) | 0.7 (6) | 1.4 |
-  | trail, average | 20/20 | 61 s (120) | 0.4 (3) | 1.3 |
-  | trail, good | 20/20 | 61 s (102) | 0.45 (2) | 1.35 |
+  | exit, beginner | 79/80 | 45 s (132) | 0.3 (3) | 1.0 |
+  | exit, average | 20/20 | 41 s (47) | 0 | 1.0 |
+  | exit, good | 20/20 | 40 s (90) | 0 | 1.0 |
+  | trail, beginner | 80/80 | 62 s (220) | 0.5 (3) | 1.35 |
+  | trail, average | 20/20 | 57 s (95) | 0.3 (1) | 1.25 |
+  | trail, good | 20/20 | 57 s (80) | 0.1 (1) | 1.0 |
 
-  Where they come off: exit (16 falls in 120 runs) wire 38 %, ridge 25, second wire 19, canopy 12, mattress 6. Trail (73) second wagon 36 %, logs 25, first wagon 19, oxen 15, the rest 5. On the eighty seeds before (7001) exit had ridge 32, wire 25, second wire 25. The last wagon takes 13 to 20 s (21 to 31), the car 14 (17).
+  Where they come off: exit (22 falls in 120 runs) ridge 36 %, wire 32, second wire 32, the roof of the filling station 0. Trail (48) first wagon 38 %, second wagon 31, logs 19, oxen 8, raft 4. The one who did not get there was the one in the attic.
+  The last wagon takes 14 to 18 s (21 to 31), the car 14 (17), and the family needs 12 s at the most from wherever it is (17).
 - **Expect**: nobody asks why it stopped. The first line is easier than it was; if it is too easy for people, `BLOWS` is the number for it.
 - **Not known**: whether a person hops at the ropes without being told. The scripted hands never do.
 - **What happened**:
