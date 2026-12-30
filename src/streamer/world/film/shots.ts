@@ -371,7 +371,7 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
       if (s <= -1) continue
       // On the same side of the line as before; not the same kind twice; and at another distance, or the cut is a jump.
       const line = last && last.kind !== 'wide' && kind !== 'wide' && last.side !== p.side ? 0.14 : 0
-      const again = before.some((x) => x.kind === kind) ? 0.22 : 0
+      const again = (before.some((x) => x.kind === kind) ? 0.22 : 0) + (last?.kind === kind && last.b === a ? (last.side === p.side ? 0.6 : 0.2) : 0)
       all.push({ p, score: wish * (0.5 + 0.5 * s) + 0.5 * s - line - again + 0.26 * taste(`${kind} ${p.side} ${i} ${a}`) })
     }
   }
