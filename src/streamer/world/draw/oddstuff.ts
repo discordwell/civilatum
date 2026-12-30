@@ -64,7 +64,10 @@ export const ODD_STUFFS = `
     float thick=.46*wisp.r+.34*curl.r+.2*nap.r, look_=dot(n,-way), stray=marks_.z<8.?marks_.z:0.;
     if(stray>0.){
       float tuft_=.62*strands(Q.yzx*.42,M.yzx,fineness-1.2).r+.38*curl.r;
-      if(tuft_<.425+.135*stray+.075*max(look_-.2,0.)) discard;
+      // An end is thin: it fades, by as much as the picture has samples, else it is there or it is not.
+      float in_=tuft_-.425-.135*stray-.075*max(look_-.2,0.);
+      if(his>.5||film.y<.5){ if(in_<0.) discard; }
+      else { cover=floor(sat(.5+in_*13.)*4.+.5)*.25; if(cover<=0.) discard; }
     }
     soft=1.; napped=1.15;
     float heap_=heaped(Q+f1.w*.7);
@@ -82,7 +85,7 @@ export const ODD_STUFFS = `
     own_=mix(vec3(1.5,.50,.16),vec3(2.6,1.7,.8),bulb)*bulb*on_*(.45+1.1*(1.-thick))*(.4+.6*sat(look_));
     // Its edge is never black, before the sky least of all: a hair hides nothing, and what is behind it comes through.
     float back_=sat(dot(way,key)*.7+.3), rim_=pow(1.-sat(look_),3.)*(.45+.75*stray);
-    own_+=(c*1.15+.02)*rim_*(airAt(vec3(way.x,max(way.y,.02),way.z))+glow*.5*back_*back_);
+    own_+=(worn>0.?c*1.15+.02:c*.35)*rim_*(airAt(vec3(way.x,max(way.y,.02),way.z))+glow*.5*back_*back_);
   }else if(K==Glaze){
     // Dipped, and it ran: thick and dark in every hollow, thin on whatever stands out, where the clay shows. Then it cracked all over as it cooled, and what broke was mended with gold.
     soft=.3; shine=.62; tight=260.; mirror_=1.35;

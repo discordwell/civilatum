@@ -5,7 +5,6 @@ import { hatAt, take } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
-import { sized } from '../cast/paint'
 import { hatOf, LANDS } from '../hero/hats'
 import { topOf } from './tower'
 
@@ -34,8 +33,8 @@ export interface FindHow {
   climb?: boolean
   /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
   given?(s: State): V3 | null
-  /** Somebody made in the workshop (cast/figures) who is that hat: drawn instead of its own picture as long as it lies there, and `white` once more behind it, for its paper edge. */
-  lies?(sink: Sink, f: Frame, s: State, white?: true): void
+  /** Somebody lives in it and moves as it lies there: drawn anew in every picture, in a space of its own that is `f` in the world. */
+  lies?(part: Sink, s: State, f: Frame): void
   draws?(sink: Sink, s: State, shot: Shot): void
 }
 
@@ -98,13 +97,16 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
   const k = large * Math.max(1, Math.min(large > 3 ? 1 : 1.7, far / 45))
   const f = turned(add(o, [0, 1, 0], 0.12 + up), m.yaw, 0, 0.1 * Math.sin(t * 1.7) + 0.16 * m.glad * Math.sin(t * 6.4))
   const g = { ...f, y: mul(f.y, flat) }
-  if (!lies) return sticker(s, partOf(hat), g, k, shot, far)
-  lies(s, sized(g, k), st)
-  behind(g, k, shot, far, (h, by) => lies(s, sized(h, by), st, true))
+  if (lies) {
+    live.clear()
+    cuts.delete(live)
+    lies(live, st, g)
+  }
+  sticker(s, lies ? live : partOf(hat), g, k, shot, far)
 }
 
 /** What the white edge is cut along: the coarse net of whatever is a figure, made once. */
-const cuts = new WeakMap<Sink, Sink>()
+const cuts = new WeakMap<Sink, Sink>(), live = new Sink()
 function cutOf(part: Sink): Sink {
   let cut = cuts.get(part)
   if (!cut) cuts.set(part, (cut = fleshed(part, 0)))
@@ -113,24 +115,20 @@ function cutOf(part: Sink): Sink {
 /** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. `part` stays the same from picture to picture. */
 export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = white): void {
   put(s, part, f, k)
-  behind(f, k, shot, far, (g, by) => put(s, cutOf(part), g, by, edge, shot.at))
-}
-/** Where its white copies stand, and how large each is. */
-function behind(f: Frame, k: number, shot: Shot, far: number, copy: (f: Frame, k: number) => void): void {
   if (far > 120) return
   const back = unit(sub(f.o, shot.at))
   const x = unit(cross(back, shot.up))
   const y = cross(x, back)
   const wide = 0.0062 * far * Math.max(0.6, Math.min(1, 40 / far))
   const deep = k * 1.1
-  const n = far < 45 ? 8 : 5
+  const n = far < 45 ? 8 : 5, cut = cutOf(part)
   // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
   const grow = (far + deep) / far
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832
     const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
     const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
-    copy({ ...f, o }, k * grow)
+    put(s, cut, { ...f, o }, k * grow, edge, shot.at)
   }
 }
 const TEN = 10
