@@ -193,11 +193,11 @@ export const THINGS = {
     const out = wave(sec + 0.4)
     // The slap, then all of it that comes down again, in lumps and in drops.
     add(out, shape(pass(hiss(0.6, dice), 'low', (t) => 3400 * Math.exp(-t * 6) + 320), (t) => Math.min(1, t * 90) * Math.exp(-t * 8)), 0, 0.8 + 0.6 * hard)
-    const fall = pass(pass(hiss(sec + 0.2, dice), 'band', (t) => 2300 - 1100 * Math.min(1, t / sec), 0.35), 'low', 6500)
+    const fall = pass(pass(hiss(sec + 0.2, dice), 'band', (t) => 1500 - 700 * Math.min(1, t / sec), 0.45), 'low', 3800)
     add(out, shape(fall, (t) => hump(Math.min(1, t / (sec + 0.2)) ** 0.6) ** 1.5 * (0.6 + 0.4 * Math.sin(TAU * 9 * t + 2 * Math.sin(TAU * 3 * t)))), 0.05, 0.75 + 0.45 * hard)
-    for (let i = 0; i < 26 + 40 * hard; i++) {
+    for (let i = 0; i < 40 + 70 * hard; i++) {
       const [f, t] = [320 + 1300 * dice() ** 1.5, 0.025 + 0.04 * dice()]
-      add(out, bendy(t, (s) => f * (1 + 0.9 * (s / t)), (s) => Math.min(1, s * 900) * Math.exp((-4 * s) / t), 0), 0.1 + sec * dice() ** 0.8, 0.13 * dice())
+      add(out, bendy(t, (s) => f * (1 + 0.9 * (s / t)), (s) => Math.min(1, s * 900) * Math.exp((-4 * s) / t), 0), 0.1 + sec * dice(), 0.22 * dice())
     }
     return out
   },
