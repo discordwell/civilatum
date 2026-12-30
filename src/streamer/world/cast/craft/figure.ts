@@ -200,7 +200,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       const { at, axis, rows, every = 1, arc } = one.lathe
       turn(heap, at, axis, rows, Math.max(1, Math.round(sides(one.lathe.sides ?? 20) / every)) * every, boneOf(own), coat, arc)
     }
-    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp ? 0 : level < 2 ? 2 : 1)
+    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp || one.hold ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
     if (one.folds) creased(heap, one.folds, boneOf(own), coat)
     const { also } = one, held = one.hold ?? (also && ((p: V3) => [own, also.bone, also.by(p)] as const))
