@@ -33,8 +33,8 @@ export interface Title {
   stand?: Stand
 }
 
-/** Where the title stands: its middle on the ground, and the way its front looks. `size`: times as large as at home; `tint`: what multiplies its colours, for another light; `feet`: metres each place of ROW stands higher than that, on uneven ground. */
-export interface Stand { at: V3; look: number; size?: number; tint?: RGB; feet?: readonly number[] }
+/** Where the title stands: its middle on the ground, and the way its front looks. `size`: times as large as at home; `tints`: what multiplies the colours of each letter, for another light; `feet`: metres each place of ROW stands higher than that, on uneven ground. */
+export interface Stand { at: V3; look: number; size?: number; tints?: readonly RGB[]; feet?: readonly number[] }
 
 const numbers = new WeakMap<World, number[]>()
 /** The letters by their numbers in World.loose. */
@@ -44,11 +44,14 @@ export function lettersOf(w: World): number[] {
   return all
 }
 /** Puts a loose thing somewhere, fast asleep. While it is `held` nothing touches it. */
-export function place(s: State, i: number, at: V3, q: Quat, held = false, { size, tint }: Pick<Stand, 'size' | 'tint'> = {}): void {
+export function place(s: State, i: number, at: V3, q: Quat, held = false, { size, tint }: Pick<Loose, 'size' | 'tint'> = {}): void {
   let l = s.loose.find((k) => k.i === i)
   if (!l) s.loose.push(l = { i, at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99 } satisfies Loose)
   Object.assign(l, { at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99, held, size, tint })
 }
+
+/** How large letter `k` is there, and in which colour. */
+export const worn = (stand: Stand | undefined, k: number): Pick<Loose, 'size' | 'tint'> => ({ size: stand?.size, tint: stand?.tints?.[k] })
 
 /** Where letter `letter` stands when it is in place number `k`. */
 export function slot({ at, look, size = 1, feet }: Stand, k: number): { at: V3; q: Quat } {
@@ -166,17 +169,17 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         // It has understood what is coming.
         const t = (s.tick - me.hit) / 60
         const shake = 0.05 * Math.min(1, t * 6)
-        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, stand)
+        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, worn(stand, o.i))
       } else if (s.tick < o.lands) {
         const { at, q } = flying(o, me.way, (s.tick - o.leaves) / (o.lands - o.leaves))
-        place(s, i, at, q, true, stand)
+        place(s, i, at, q, true, worn(stand, o.i))
       } else {
         // Down, and it rocks a little on its back.
         const t = (s.tick - o.lands) / 60
         const { q } = flying(o, me.way, 1)
         if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
-        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), false, stand)
+        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), false, worn(stand, o.i))
       }
     }
     me.fly = me.fly.filter((o) => s.tick < o.lands + 45)

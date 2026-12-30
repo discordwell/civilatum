@@ -1,6 +1,6 @@
 import { clamp, wrap } from '../world/ride/tuning'
 import { steer } from '../world/isle/steer'
-import { lettersOf, place, slot, TITLE, type Stand, type Title } from '../world/places/plate/letters'
+import { lettersOf, place, slot, TITLE, worn, type Stand, type Title } from '../world/places/plate/letters'
 import { ROW } from '../world/places/plate/title'
 import { along, LONG, whereOn } from '../world/places/ring/road'
 import type { Eye, Input, RGB, Spot, State, V3, World } from '../world/types'
@@ -20,8 +20,10 @@ const large = (shape: number): number => mix(0.7, 0.92, lying(shape))
 const aside = (shape: number): number => mix(0.3, 5.4, lying(shape))
 /** So far it stands out of the grass, where that comes up to it: else the last E is an F. */
 const OUT = 0.3
-/** It is early, and the sun behind us shines straight onto the letters: as pale as at noon they were one white cloud before another. Upright half of them stand in a shadow. */
-const deep = (shape: number): RGB => [mix(0.94, 0.84, lying(shape)), mix(0.84, 0.71, lying(shape)), mix(0.6, 0.45, lying(shape))]
+/** It is early, and the sun behind us shines straight onto the letters: as pale as at noon they were one white cloud before another. Upright BIG stands before the haze, and is
+ * riper for it, and half of CHEESE in a shadow. */
+const DEEP: RGB = [0.84, 0.71, 0.45], RIPE: RGB = [0.8, 0.5, 0.2], PALE: RGB = [0.94, 0.84, 0.6]
+const tinted = (shape: number, up: number): RGB => DEEP.map((c, i) => mix((up ? RIPE : PALE)[i]!, c, lying(shape))) as unknown as RGB
 const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
 const LOOKS = 0.95, LATE = 5.5, OVER = 1.15
@@ -55,7 +57,7 @@ export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
   const { at, yaw } = spotAt(stands(shape), aside(shape))
   const y = w.solid.under(at[0], 30, at[2])?.y ?? 5
-  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), tint: deep(shape) }
+  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), tints: ROW.map(({ up }) => tinted(shape, up)) }
   // On the road it stands on the road, and beside it in the meadow, which is higher; and BIG on whichever of the two under it is.
   const low = ROW.map(({ up }, k) => {
     const [x, , z] = slot(flat, k).at
@@ -66,7 +68,7 @@ export function begin(s: State, w: World, shape: number): Film {
   s.cast[TITLE] = { row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1], stand } satisfies Title
   for (const [k, i] of lettersOf(w).entries()) {
     const { at, q } = slot(stand, k)
-    place(s, i, at, q, false, stand)
+    place(s, i, at, q, false, worn(stand, k))
   }
   s.auto = true
   return { woke: 0 }

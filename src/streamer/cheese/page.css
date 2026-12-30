@@ -105,7 +105,7 @@
 @container (max-aspect-ratio: 1/1) or (max-height: 460px) {
   .cheese .trash-win .trash-item { gap: 0; padding: 0 }
   .cheese .trash-item .trash-folder { width: 2.3em; margin-bottom: -0.35em }
-  .cheese .trash-win .trash-item:has(.trash-hats) > span { align-self: stretch; box-sizing: border-box; width: auto; padding: 0.2em 0.4em 0; font-size: 0.84em; line-height: 1.05; text-align: center; border-bottom: 0; border-radius: 6px 6px 0 0 }
+  .cheese .trash-win .trash-item:has(.trash-hats) > span { align-self: stretch; box-sizing: border-box; width: auto; padding: 0.2em 0.4em 0; font-size: 0.84em; line-height: 1.18; text-align: center; border-bottom: 0; border-radius: 6px 6px 0 0 }
   .cheese .trash-hats { gap: 0; margin-top: -1px; align-self: stretch; justify-content: center; padding: 0.05em 0.25em 0.15em; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px }
   .cheese .trash-item > span + .trash-hats { border-top: 0; border-radius: 0 0 6px 6px }
   .cheese .trash-hat { width: 1.5em; height: 1.5em }
