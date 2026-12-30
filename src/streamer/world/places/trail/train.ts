@@ -1,6 +1,6 @@
 import { lives } from '../../cast/craft/alive'
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
+import { block, honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { G } from '../../ride/tuning'
 import { sign as board } from '../../signs'
@@ -146,6 +146,8 @@ const actor: Actor<TrainMe> = {
     })
     return out
   },
+  // The eye makes way before one of them drives through between him and it. Whoever is up there sees over them.
+  hides: (me) => (me.on >= 0 || me.along ? [] : me.f.slice(1).map((f): Body => ({ shape: 'box', f: at(f, [0, 3, 0]), half: [WAGON.long + 0.2, 2.1, 2.1], floor: 'wood', v: [f.x[0] * me.v, 0, f.x[2] * me.v] }))),
   hit(me, i, hard, s) {
     const k = Math.floor((i - 1) / 4)
     if (i < 1 || (i - 1) % 4 === 0 || s.ride.at[1] < me.f[k + 1]!.o[1] + 3) return
@@ -213,8 +215,8 @@ const yoke = (s: Sink): void => {
 }
 const sign = (s: Sink): void => {
   const f = at(WORLD, [-WAGON.long - 0.16, 1.95, 0], Math.PI, 0.03)
-  for (let i = 0; i < 2; i++) line(s, f, [0, -0.3 + i * 0.62, -1.75], [0, -0.3 + i * 0.62, 1.75], 0.31, wheat, 4)
-  words(s, faceOf(f, [0.33, 0, 0]), 'WEST, PROBABLY', { high: 0.46, colour: ink, wide: 3.2 })
+  for (let i = 0; i < 2; i++) block(s, at(f, [0.1, -0.38 + i * 0.74, i * 0.06], 0, (i - 0.5) * 0.02), [0.1, 0.36, 2.05], i ? wheat : [wheat[0] * 0.93, wheat[1] * 0.92, wheat[2] * 0.9], 0.05)
+  words(s, faceOf(f, [0.23, 0, 0]), 'WEST, PROBABLY', { high: 0.44, colour: ink, wide: 3.1 })
 }
 /** Asleep since 1985. A squeak, and he sits up, looks at the hill, looks at you, and is asleep. */
 function driver(sink: Sink, f: Frame, me: TrainMe, s: State): void {
