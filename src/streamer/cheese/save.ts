@@ -26,6 +26,13 @@ function write(key: string, what: unknown): void {
 export interface Kept { level: number; s: State }
 /** A millimetre is as good as thirteen digits, and a quarter of their room. */
 export const keep = (k: Kept): void => write(RUN, shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
+export function forget(): void {
+  try {
+    localStorage.removeItem(RUN)
+  } catch {
+    // Shut: there is nothing to forget.
+  }
+}
 export function kept(): Kept | null {
   const k = read(RUN) as Kept | null
   return k && typeof k.level === 'number' && k.s?.ride && k.s.map ? k : null

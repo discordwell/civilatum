@@ -13,7 +13,7 @@ import { cheese } from './game'
 import { handsOn } from './hands'
 import { Buttons, Hints } from './Hints'
 import { begun, rulesOf, tick } from './run'
-import { keep, kept, set, takeUp } from './save'
+import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
 import './page.css'
 
@@ -66,8 +66,14 @@ export function Cheese() {
     const won = on && rulesOf(on.s).won
     begin(on ? on.level + Number(won) : 0, null, won ? on.s.found : [])
   }, [on, begin])
-  // What breaks begins anew where he stood, and one sees no more of it than a blink.
-  return on && <Breaks key={on.run} then={() => setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })}><Play w={on.w} s={on.s} level={on.level} again={again} /></Breaks>
+  // What breaks begins anew where he stood, and one sees no more of it than a blink. What goes on breaking had better begin from the beginning.
+  const broke = useRef<number[]>([])
+  const then = (): void => {
+    broke.current = [...broke.current.filter((t) => performance.now() - t < 15000), performance.now()]
+    if (!on || broke.current.length > 3) return sorry('It broke.', forget)
+    setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })
+  }
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
 function Play({ w, s, level, again }: { w: World; s: State; level: number; again(): void }) {
@@ -157,8 +163,17 @@ function first(): void {
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
   window.setTimeout(() => it.remove(), 700)
 }
-/** It cannot be: said in front of the one who rolls and rolls. */
-function failed(): void {
-  if (!boot) return
-  boot.insertAdjacentHTML('beforeend', '<p>It did not load.<br><button onclick="location.reload()">Again</button></p>')
+/** It cannot be: said over everything, with the one thing to do about it. */
+function sorry(words: string, first = (): void => {}): void {
+  const p = document.createElement('p'), again = document.createElement('button')
+  p.className = 'sorry'
+  again.textContent = 'Again'
+  again.onclick = () => {
+    first()
+    location.reload()
+  }
+  p.append(words, document.createElement('br'), again)
+  document.body.append(p)
 }
+const failed = (): void => sorry('It did not load.')
+if (!('WebGL2RenderingContext' in window)) sorry('This browser cannot draw it. A newer one can.')
