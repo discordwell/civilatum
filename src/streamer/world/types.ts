@@ -636,8 +636,8 @@ export interface Gifts {
   ink?: number[][]
   /** The ducklings that have come along, and the way he has gone, a point every so often. */
   flock?: Flock | null
-  /** What goes off in the sky. */
-  bangs?: { at: V3; tick: number; seed: number }[]
+  /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
+  bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
 }
 export interface Flock { path: number[][]; all: { at: V3; yaw: number; hop: number; vy: number; tick: number; leaves: number }[] }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */

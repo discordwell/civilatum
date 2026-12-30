@@ -7,12 +7,14 @@ import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Flock, Shot, Sink, State, Wheel, World } from '../../types'
 import { ways } from './kind'
 
-// They have heard a duck, and come. One behind the other they go exactly where he went, over everything and off every edge, a moment later.
+// They have heard a duck, and come. On both sides of him and behind him they go exactly where he went, over everything and off every edge, a moment later:
+// each has his own place, so far behind him and so far to the right, and where it is narrow they all come into the middle.
 
-const MOST = 12
-/** The first so far behind him, and each so far behind the one before. A point of his way every so many metres. */
-const FIRST = 3.1, NEXT = 1.45, POINT = 0.4
-const LONG = Math.ceil((FIRST + NEXT * MOST + 3) / POINT)
+const PLACES: readonly (readonly [behind: number, aside: number])[] = [[1, -2], [1.2, 2.1], [2.5, -3.2], [2.7, 3.3], [3, -1.2], [3.4, 1.3], [4.3, -2.6], [4.5, 2.7], [5.2, 0.1], [5.8, -1.7], [6.1, 1.8], [7, 0.3]]
+const MOST = PLACES.length
+/** A point of his way every so many metres. */
+const POINT = 0.4
+const LONG = Math.ceil(10 / POINT)
 /** Ticks one is there for once nobody quacks any more. */
 const LEAVES = 330
 
@@ -31,6 +33,22 @@ export function call(s: State, r: Wheel): void {
   f.all.push({ at: [r.at[0] + ahead[0] * a + right[0] * b, r.at[1], r.at[2] + ahead[2] * a + right[2] * b], yaw: r.yaw + side * 1.6, hop: 0, vy: 6, tick: s.tick, leaves: 0 })
 }
 
+/** Where he belongs now: null as long as he who leads them has not gone that far. */
+function placeOf(f: Flock, i: number, w: World): number[] | null {
+  const [behind, aside] = PLACES[i]!
+  const k = Math.max(1, f.path.length - 1 - Math.round(behind / POINT))
+  const [a, b] = [f.path[k - 1], f.path[k]]
+  if (!a || !b) return null
+  const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) || 1
+  // Beside the road or a plank there may be nothing, or a wall: then nearer to the middle.
+  for (const u of [1, 0.55]) {
+    const x = b[0]! - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + ((b[0]! - a[0]!) / l) * aside * u
+    const y = w.solid.under(x, b[1]! + 1.6, z)?.y
+    if (y !== undefined && Math.abs(y - b[1]!) < 1.1) return [x, y, z]
+  }
+  return [b[0]!, b[1]!, b[2]!]
+}
+
 export function stepFlock(s: State, w: World): void {
   const g = s.gifts!, f = g.flock
   if (!f) return
@@ -47,8 +65,7 @@ export function stepFlock(s: State, w: World): void {
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
-    const k = f.path.length - 1 - Math.round((FIRST + NEXT * i) / POINT)
-    const to = !d.leaves && k >= 0 && age > 26 ? f.path[k]! : null
+    const to = d.leaves || age < 26 ? null : placeOf(f, i, w)
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)

@@ -9,7 +9,7 @@ import { gapIn, ways, type Kind } from './kind'
 // A balloon on a string. The peg it is tied to sticks across the gap, looks out on both sides and goes round like a crank. He comes down slowly, and
 // the wind, which nobody else notices, takes him along.
 
-const LONG = 3.7, LIFT = 11, DRAG = 0.95
+const LONG = 4.7, LIFT = 26, DRAG = 0.7
 /** The wind that goes over the island all day, the way the grass bends (draw/tufts.ts), in metres a second. */
 const BREEZE: V3 = [3.4, 0, 2.6]
 
@@ -34,7 +34,7 @@ export function floats(b: NonNullable<Gifts['float']>, tied: V3, wind: V3): void
     o = add(tied, n, LONG)
     const out = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]
     // The string pulls at it; what it was pulled by it keeps.
-    v = add(v, n, -out + clamp((LONG - far) / DT, -14, 0) * 0.5)
+    v = add(v, n, -out + clamp((LONG - far) / DT, -14, 0) * 0.3)
   }
   b.at = o
   b.v = v

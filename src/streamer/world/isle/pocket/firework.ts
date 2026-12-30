@@ -1,9 +1,9 @@
 import { add, atIn, hex, mix3, mul, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, gold, lathe, line, puff, tau, tri, white } from '../../../roll/props/kit'
+import { at, lathe, line, puff, tau, tri, white } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
-import { STUFF, type Shot, type Sink, type State } from '../../types'
-import { bang } from './bangs'
+import { STUFF, type Sink, type State } from '../../types'
+import { bang, jet } from './bangs'
 import { ways, type Kind } from './kind'
 
 // Five rockets in one bundle, tied round. One goes off each time the gap is at the bottom, and pushes; with the last the rest of it
@@ -29,16 +29,18 @@ export const firework: Kind = {
   rides(_g, _s, _w, _r, c) {
     c.fast = FAST
   },
-  round(g, s, w, r) {
+  round(g, s, _w, r) {
     g.n++
     g.tick = s.tick
     const { ahead } = ways(r)
     r.v += PUSH * Math.sign(r.v || 1) * clamp(1.5 - Math.abs(r.v) / 26, 0.35, 1)
     // In the air it pushes from below: he goes up on it.
     if (r.air) r.vy = Math.max(r.vy, 0) * 0.5 + 5.5
+    jet(s, r.at, mul(ahead, -Math.sign(r.v || 1)), g.n - 1)
     say(s, g.n < PUSHES ? 'rocket' : 'rocketLast', g.n < PUSHES ? 2 : 4, r.at, g.n / PUSHES)
     if (g.n < PUSHES) return
-    bang(s, w, add(add(r.at, ahead, -4), [0, 13, 0]), r.at)
+    // Where he looks by the time it opens.
+    bang(s, add(add(r.at, ahead, 34 + Math.abs(r.v)), [0, 13, 0]))
     s.gifts!.in = null
     s.gifts!.away[g.home] = s.tick + 1500
   },
@@ -52,7 +54,7 @@ export const firework: Kind = {
     strap(sink, f)
     // The one that has just gone off burns to where he comes from.
     const age = m.s.tick - m.g.tick
-    if (m.stuck && used && age < BURNS) flame(sink, at(f, [0.5, 0.86, 0], 0, 0, -Math.PI / 2 - 0.25), 1 - age / BURNS, m.t, m.shot)
+    if (m.stuck && used && age < BURNS) flame(sink, at(f, [0.5, 0.86, 0], 0, 0, -Math.PI / 2 - 0.25), 1 - age / BURNS, m.t)
     sparks(sink, atIn(f, [0.62, 1.0, 0.1]), m)
   },
   lies(sink, f, m) {
@@ -83,14 +85,17 @@ function strap(s: Sink, f: Frame): void {
   }
 }
 
-/** Fire out of it along y. */
-export function flame(s: Sink, f: Frame, u: number, t: number, _shot?: Shot): void {
-  const long = (1.5 + 0.35 * Math.sin(t * 71)) * (0.35 + 0.65 * u), wide = 0.24 + 0.24 * u
-  for (const [k, c] of [[1, hex(0xff6a1c)], [0.72, hex(0xffb52b)], [0.42, hex(0xfff3b8)]] as const)
-    lathe(s, f, [[0, wide * 0.5 * k], [long * 0.22 * k, wide * k], [long * 0.6 * k, wide * 0.62 * k], [long * k, 0.001]], c, 10, STUFF.glow, 'none')
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4 + t * 9, d = 0.35 + ((i * 0.37 + t * 3.1) % 1) * long * 1.1
-    puff(s, at(f, [Math.cos(a) * wide * 1.1, d, Math.sin(a) * wide * 1.1]), [0.05, 0.05, 0.05], i % 2 ? gold : white, 5, STUFF.glow)
+/** Brighter than paper: what is above 1 shines over its edge (draw/film.ts). */
+const CORE: RGB = [6, 5.2, 3.6], FIRE: RGB = [4.2, 2, 0.4], EDGE: RGB = [2.6, 0.7, 0.1]
+/** Fire out of it along y: tongues, each as long as it likes, new ones all the time. */
+export function flame(s: Sink, f: Frame, u: number, t: number): void {
+  const beat = Math.floor(t * 30)
+  for (let i = 0; i < 11; i++) {
+    const r = (k: number): number => { const v = Math.sin(i * 91.7 + k * 47.3 + beat * 13.1) * 43758.5; return v - Math.floor(v) }
+    const inner = i < 3
+    const long = (inner ? 0.8 : 0.9 + 1.1 * r(1)) * (0.4 + 0.6 * u), wide = (inner ? 0.12 : 0.1 + 0.07 * r(2)) * (0.5 + 0.7 * u)
+    const g = at(f, [(r(3) - 0.5) * 0.16, 0, (r(4) - 0.5) * 0.3], r(5) * 6, inner ? 0 : (r(6) - 0.5) * 0.7, inner ? 0 : (r(7) - 0.5) * 0.7)
+    lathe(s, g, [[0, wide * 0.7], [long * 0.25, wide], [long, 0.001]], inner ? CORE : i % 2 ? FIRE : EDGE, 6, STUFF.glow, 'none')
   }
 }
 
@@ -103,8 +108,8 @@ function sparks(s: Sink, o: V3, m: { t: number; s: State; glad: number }): void 
     const l = (0.35 + 0.5 * r(4)) / (Math.hypot(...d) || 1)
     const a = add(o, d, l * 0.25), b = add(o, d, l)
     const side: V3 = [d[1] * 0.06, -d[0] * 0.06, d[2] * 0.06]
-    tri(s, add(a, side), add(a, side, -1), b, [0, 1, 0], mix3(gold, white, r(5)), STUFF.glow)
-    tri(s, add(a, [0, 0.02, 0.02]), add(a, [0, -0.02, -0.02]), b, [0, 1, 0], white, STUFF.glow)
+    tri(s, add(a, side), add(a, side, -1), b, [0, 1, 0], mix3([5, 3, 0.8], [6, 6, 5], r(5)), STUFF.glow)
+    tri(s, add(a, [0, 0.02, 0.02]), add(a, [0, -0.02, -0.02]), b, [0, 1, 0], [6, 6, 5], STUFF.glow)
   }
-  puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07, 0.07, 0.07], white, 6, STUFF.glow)
+  puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07, 0.07, 0.07], [6, 6, 5], 6, STUFF.glow)
 }

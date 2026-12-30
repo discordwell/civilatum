@@ -10,9 +10,9 @@ import { bottom, ways, type Kind } from './kind'
 export const INKY = hex(0xff2d87)
 const body = hex(0xfbf4ea), grip = hex(0x2b2440), felt = hex(0xc91a63)
 /** Dashes in it; ticks one stays; how wide it writes, and how far from the middle of his way. */
-const DASHES = 170, STAYS = 5 * 3600, WIDE = 0.2, ASIDE = 0.1
+const DASHES = 170, STAYS = 5 * 3600, WIDE = 0.27, ASIDE = 0.1
 /** It writes while the gap is so near the bottom, in radians; a point every so many metres. */
-const WRITES = 0.62, EVERY = 0.32
+const WRITES = 0.95, EVERY = 0.32
 
 export const pen: Kind = {
   id: 'pen', says: 'scribble', foot: 0, mid: 0.8,

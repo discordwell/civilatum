@@ -36,8 +36,8 @@ function hop(w: World, s: State, at: V3, hard: number): void {
   })
 }
 
-const blue = hex(0x1b6fe0), dark = hex(0x1558b8)
-export function toy(s: Sink, f: Frame, c = blue): void {
+const green = hex(0x18a04a), dark = hex(0x118240)
+export function toy(s: Sink, f: Frame, c = green): void {
   block(s, at(f, [0, 0.8, 0]), [0.4, 0.3, 0.64], c, 0.05, 1)
   for (const x of [-0.2, 0.2]) for (const z of [-0.42, 0, 0.42])
     lathe(s, at(f, [x, 1.09, z]), [[0, 0.14, c], [0.09, 0.14], [0.11, 0.115, dark]], c, 14, 1, 'top')
