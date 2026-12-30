@@ -48,7 +48,7 @@ const word = (side: 1 | -1): Skin<Bone, Paint>[] => {
   })
 }
 const SHARK = figure({
-  id: 'shark', cell: 0.1, reach: 3.4, bones: { mid: [0, 0, 0], nose: [0, 0, 0], tail: [0, 0, 0], jaw: HINGE, eyeR: [1.55, 0.92, 0.2], eyeL: [1.55, 0.92, -0.2] },
+  id: 'shark', cell: 0.1, reach: 4.3, bones: { mid: [0, 0, 0], nose: [0, 0, 0], tail: [0, 0, 0], jaw: HINGE, eyeR: [1.55, 0.92, 0.2], eyeL: [1.55, 0.92, -0.2] },
   paints: { wood: 0xf2b364, belly: 0xfff3da, ink: 0x2b2030, white: 0xfffaf0, brass: 0xffc53a, stick: 0xe3b27a },
   skins: [
     {

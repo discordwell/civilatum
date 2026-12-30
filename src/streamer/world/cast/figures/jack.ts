@@ -22,7 +22,7 @@ export const edges = (p: V3, o: V3, half: V3, wide: number): number => {
 const BOX: V3 = [0, 0.32, 0], HALF: V3 = [0.48, 0.265, 0.44], LID: V3 = [0, 0.63, -0.44], CRANK: V3 = [-0.48, 0.306, 0], HEAD: V3 = [0, 1.05, 0.27]
 const RIM = (o: V3, half: V3, paint: Paint): Skin<Bone, Paint> => ({ stuff: 'tin', paint, bone: 'box', worn: (p) => 0.42 * edges(p, o, half, 0.04), soft: 0.02, lumps: [{ at: o, r: half, box: 0.016 }], cell: 0.75 })
 const JACK = figure({
-  id: 'jack', cell: 0.056, reach: 1.5, bones: { box: [0, 0, 0], lid: LID, crank: CRANK, head: HEAD },
+  id: 'jack', cell: 0.056, reach: 1.9, bones: { box: [0, 0, 0], lid: LID, crank: CRANK, head: HEAD },
   paints: { blue: 0x2374de, star: 0xffe04a, red: 0xef273a, gold: 0xffbd17, inside: 0x232a55, face: 0xfff5d7, hair: 0xff6882, nose: 0xef273a, steel: 0xb9c2cc, ink: 0x302035 },
   skins: [
     // A star on every side, and corners from which it has come off. It is not hollow: walls as thin as tin are thinner than any net, and black is as deep as one likes.

@@ -184,7 +184,8 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
       let g: V3 = [f[at + 1]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + row]!, f[at + row]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + 1]!, f[at + slab]! - f[at]! + f[at + slab + row + 1]! - f[at + row + 1]!]
       for (let step = 0; step < 2; step++) q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (len(g) || 1))
       g = shape.slope(...q)
-      q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (dot(g, g) || 1))
+      // On a ridge, where the way out points nowhere, g is next to nothing: divided by that, one corner of a car lay 197 m away from it (2026-12-30).
+      q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / Math.max(0.5, dot(g, g)))
       const { bones, weights } = shape.held(...q)
       of[at] = first + n++
       into.corner(q, unit(g), bones, weights, coat, coat.wrap(q), coat.marks(q))

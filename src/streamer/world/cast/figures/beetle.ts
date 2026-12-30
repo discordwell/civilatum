@@ -31,7 +31,7 @@ const leg = (n: 'A' | 'B' | 'C'): Skin<Bone, Paint>[] => [
   { stuff: 'glaze', paint: 'leg', bone: `shin${n}R`, pair: true, table: 'leg', worn: (p) => 1.1 * clamp((p[0] - 0.86) / 0.05), line: { path: (t) => [-0.02 + 1.09 * t, 0, 0], r: roll([[0, 0.02], [0.05, 0.085], [0.5, 0.074], [0.82, 0.062], [0.9, 0.118], [0.96, 0.112], [1, 0.02]]), steps: 16, sides: 12 } },
 ]
 const BEETLE = figure({
-  id: 'beetle', cell: 0.085, reach: 2.2,
+  id: 'beetle', cell: 0.085, reach: 2.9,
   bones: {
     body: [0, 0, 0], head: HEAD, wingR: HINGE, wingL: [HINGE[0], HINGE[1], -HINGE[2]], feelerR: h(0.5, 0.05, 0.42), feelerL: h(0.5, 0.05, -0.42), lip: h(0.5, -0.2, 0),
     ...(Object.fromEntries(joints.flatMap((j) => [[`${j}R`, [0, 0, 0]], [`${j}L`, [0, 0, 0]]])) as unknown as Record<Leg, V3>),

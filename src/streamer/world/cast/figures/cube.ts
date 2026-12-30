@@ -6,7 +6,7 @@ import { at } from '../paint'
 
 const TOP: V3 = [0, 2, 0]
 export const JELLY = figure({
-  id: 'jelly', cell: 0.085, reach: 1.8, bones: { foot: [0, 0, 0], top: TOP }, paints: { green: 0x1dc471 },
+  id: 'jelly', cell: 0.085, reach: 2.4, bones: { foot: [0, 0, 0], top: TOP }, paints: { green: 0x1dc471 },
   skins: [{
     stuff: 'jelly', paint: 'green', bone: 'foot', soft: 0.001,
     lumps: [{ at: [0, 1, 0], r: [1, 1, 1], box: 0.14 }],

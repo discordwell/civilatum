@@ -31,7 +31,7 @@ const left = ([x, y, z]: V3): V3 => [x, y, -z]
 type Part = 'face' | 'mouth' | 'browR' | 'browL'
 type Colour = 'tint' | 'thunder' | 'edge' | 'ink' | 'tongue' | 'white'
 const FACE = figure({
-  id: 'frontface', cell: 0.2, reach: 5, bones: { face: none, mouth: MOUTH, browR: BROW, browL: left(BROW) },
+  id: 'frontface', cell: 0.2, reach: 6.8, bones: { face: none, mouth: MOUTH, browR: BROW, browL: left(BROW) },
   paints: { tint: 0x6257ac, thunder: 0x3d3880, edge: 0x958be0, ink: 0x302035, tongue: 0xe24965, white: 0xfff5d7 },
   skins: [
     ...loose<Part, Colour>({

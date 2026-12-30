@@ -71,7 +71,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
 const mirrored = ([x, y, z]: V3): V3 => [x, y, -z]
 const EAR: V3 = [0.24, 0.8, 0.6], BROW = on(0.93, 0.6, 0.36), FORE: V3 = [0.62, -0.5, 0.5], HIND: V3 = [-0.66, -0.5, 0.5]
 export const PUP = figure({
-  id: 'pup', cell: 0.1, reach: 2.5, skins,
+  id: 'pup', cell: 0.1, reach: 3.3, skins,
   bones: { body: [0, 0, 0], head: HEAD, earR: EAR, earL: mirrored(EAR), foreR: FORE, foreL: mirrored(FORE), hindR: HIND, hindL: mirrored(HIND), browR: BROW, browL: mirrored(BROW), mouth: MOUTH, tongue: [0, 0, 0], tail: TAIL },
   paints: { wool: 0x746cba, light: 0x9e97de, dark: 0x4e4890, ink: 0x302035, blush: 0xe58ac0, tongue: 0xff6882, bolt: 0xffbd17 },
 })
