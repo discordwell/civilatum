@@ -44,6 +44,8 @@ export interface Pose {
   curl: number
   lift: number
   wag: number
+  /** And to which side of him, -1 left to 1 right, whatever else he does with it: turned round he would have it before his belly. */
+  aside: number
   /** What he holds in his paws, and the bubble at his nose: how big. */
   crumb: number
   bubble: number
@@ -57,7 +59,7 @@ export const pair = (x: number, y: number, z: number): [V3, V3] => [[x, y, -z], 
 export const standing = (): Pose => ({
   up: 0.54, fore: 0, yaw: -0.54, hips: 0, side: 0, roll: 0, coil: 0, turn: -0.4, nod: 0.07, cock: 0, shell: 0, slip: 0,
   hands: pair(0.43, 0.045, 0.43), arms: 0.92, feet: pair(0.079, 0.078, 0.238), toes: [0, 0],
-  wide: 0, shut: 0, dizzy: 0, mouth: 0, cheeks: 0, ears: 0, curl: 1, lift: 0, wag: 0.3, crumb: 0, bubble: 0,
+  wide: 0, shut: 0, dizzy: 0, mouth: 0, cheeks: 0, ears: 0, curl: 1, lift: 0, wag: 0.3, aside: 0, crumb: 0, bubble: 0,
 })
 
 /** Brings a pose this much of the way to another; what `to` leaves out stays. */

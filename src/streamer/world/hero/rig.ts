@@ -119,8 +119,9 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  const yaw = p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
+  const own = p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
     - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1)
+  const yaw = own + (1.25 * Math.sign(p.aside) - own) * Math.abs(p.aside)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {

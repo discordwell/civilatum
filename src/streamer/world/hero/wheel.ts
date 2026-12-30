@@ -1,19 +1,20 @@
-import { add, hex, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dirIn, dot, hex, len, mix3, mul, stamp, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { cheese, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
+import { bodyOf as chestOf, headOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import { bodyOf } from '../ride/body'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { bird } from './bird'
-import { bearing, ground, part, scale, size } from './frame'
+import { bearing, ground, part, relative, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
 import { buoy } from './water'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
-import { mouse } from './mouse'
+import { mouse, onCheese } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { bone, bounds } from './bones'
 
@@ -35,16 +36,18 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
 
 /** The eye is behind him, and there his tail is: when he turns round it goes down, or it lies across his face. */
 const LOW = -0.75
-/** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
-function throws(p: Pose, s: State, r: Wheel, eye: number) {
+/** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. Says how far he has turned round to whoever looks on, 0 to 1. */
+function throws(p: Pose, s: State, r: Wheel, eye: number): number {
   const { over, fore, squash, glee, look = 0 } = bodyOf(s)
   p.side += over * 0.62
   p.cock -= over * 0.5
   p.roll -= fore * 0.34
   // About to go over his arms do something of their own (watchOut).
   const calm = 1 - 0.85 * clamp(r.danger * 6)
-  // Turned round to you he keeps his paws out of his face.
-  const arms = calm * (1 - 0.85 * clamp(look * 1.7))
+  const turns = look * calm
+  // Deep in a bend that holds he looks round at you: did you see that?
+  const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.37) / 0.1) * clamp((Math.abs(r.v) - 5) / 3) * calm
+  const arms = calm * (1 - 0.85 * Math.max(clamp(look * 1.7), proud))
   const arm = (i: 0 | 1): V3 => {
     const d = i * 2 - 1, away = Math.max(0, -over * d) * arms, along = Math.max(0, over * d) * arms
     const [x, y, z] = p.hands[i]
@@ -57,18 +60,50 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
     hands: [[-0.55, 0.05, -0.8], [-0.55, 0.05, 0.8]] })
   p.mouth = Math.max(p.mouth, glee * 0.8)
   p.ears += glee * 0.3
-  // Deep in a bend that holds he looks round at you: did you see that?
-  const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.4) / 0.12) * clamp((Math.abs(r.v) - 5) / 3) * calm
   toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1, lift: LOW })
   // And after everything that went well, and over his shoulder now and then.
   // The ears first, then the head, the shoulders last.
-  const turns = look * calm
   toward(p, ease(turns * 2.6), { ears: 0.5 })
   toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0, mouth: 0.25 + 0.5 * glee, lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
+  // The arm on your side swings below his chin; lying away from you it would be the higher one, and there it trails behind him.
+  const near = eye < 0 ? 1 : 0, d = near * 2 - 1, [x, y, z] = p.hands[near], away = clamp(-r.lean * d * 5)
+  const rests: V3 = [mix(0.26 + x * 0.2, -0.55 + x * 0.12, away), mix(-0.3, 0.12, away) + y * 0.2, mix(z * 0.8, d * 0.8, away)]
+  p.hands[near] = mix3(p.hands[near], rests, ease(Math.max(turns, proud) * 2.4))
   if (r.twirl != null) runs(p, r.twirl, s.tick)
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
   else p.up -= squash * 0.42
+  return r.air ? 0 : Math.max(proud, ease(turns * 1.7), ease(r.danger * 6))
+}
+
+/** Turned round to you he looks into your eyes, whichever way he lies: leaning away from you he would show you his chin and the lining of his helmet. So far from below
+ * and from above one may see his face, and from beside it; and nearer to the middle of it no paw is before it. In radians, and in his heads. */
+const MEETS = { below: 0.2, above: 0.36, beside: 0.32, paw: 0.98 }
+function meets(p: Pose, foot: Frame, shot: Shot, u: number): void {
+  if (u <= 0) return
+  const f = scale(foot, onCheese), chest = chestOf(f, p), head = headOf(f, p)
+  const from = unit(relative(head, shot.at))
+  const [beside, high] = [Math.atan2(from[2], from[0]), Math.asin(clamp(from[1], -1, 1))]
+  const [side, up] = [clamp(beside, -MEETS.beside, MEETS.beside), clamp(high, -MEETS.below, MEETS.above)]
+  const to: V3 = [Math.cos(up) * Math.cos(side), Math.sin(up), Math.cos(up) * Math.sin(side)]
+  const axis = cross(to, from), much = len(axis)
+  let face = head
+  if (much > 0.001) {
+    // The shortest way from the one to the other, as his neck would.
+    const k = mul(axis, 1 / much), a = Math.atan2(much, dot(to, from)) * u
+    const spun = (v: V3): V3 => add(add(mul(v, Math.cos(a)), cross(k, v), Math.sin(a)), k, dot(k, v) * (1 - Math.cos(a)))
+    face = { o: head.o, x: dirIn(head, spun([1, 0, 0])), y: dirIn(head, spun([0, 1, 0])), z: dirIn(head, spun([0, 0, 1])) }
+    const [x, y, z] = [face.x, face.y, face.z].map((v) => unit([dot(v, chest.x), dot(v, chest.y), dot(v, chest.z)])) as [V3, V3, V3]
+    Object.assign(p, { turn: Math.atan2(z[0], z[2]), cock: Math.asin(clamp(-z[1], -1, 1)), nod: Math.atan2(x[1], y[1]) })
+  }
+  const eye = unit(relative(face, shot.at))
+  for (const i of [0, 1] as const) {
+    const at = relative(face, atIn(chest, p.hands[i])), near = dot(at, eye)
+    const beside = add(at, eye, -near), flat = add(beside, [0, 1, 0], -0.3 * MEETS.paw), far = len(flat)
+    if (near < -0.1 || len(beside) >= MEETS.paw || far < 0.01) continue
+    // Out of the way, and rather below his chin than over his brow.
+    p.hands[i] = mix3(p.hands[i], relative(chest, atIn(face, add(mul(eye, near), flat, MEETS.paw / far))), ease(u * 2) * clamp((near + 0.1) * 4))
+  }
 }
 
 /** The cheese is whirling round under him, and he runs on nothing until it is back. */
@@ -378,7 +413,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   })
   const p = standing()
   action(p, s, r, w, eye)
-  throws(p, s, r, eye)
+  const round = throws(p, s, r, eye)
+  // Leaning away from you, or turned round to you, he has his tail out on the far side: on yours it would lie across his cheek.
+  p.aside = Math.sign(eye) * Math.max(ease(round * 2), r.air ? 0 : ease((r.lean * 4 + bodyOf(s).over * 0.9) * Math.sign(eye)))
+  meets(p, foot, shot, round)
   if (has('mouseMissing')) return sign(m, s, foot)
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)

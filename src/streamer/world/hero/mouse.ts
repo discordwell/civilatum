@@ -30,6 +30,8 @@ export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, s
 }
 
 const work = new Sink()
+/** The cheese is his stage: there he has room to act, while in cars and on foot he keeps to their size. */
+export const onCheese = size * 1.25
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void) {
@@ -48,8 +50,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
   const m = fx.flat || fx.tip || fx.ears ? work : out
   if (m === work) m.clear()
-  // The cheese is his stage. Give the hero room to act there while cars and on-foot scenes keep their fit.
-  const heroSize = s.ride.kind === 'wheel' && !s.foot && !s.fall ? size * 1.25 : size
+  const heroSize = s.ride.kind === 'wheel' && !s.foot && !s.fall ? onCheese : size
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
