@@ -166,6 +166,15 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
 - **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
 - A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.
+## The old west (`places/trail/`)
+
+- **`ground.ts` is where everything stands:** the main street is one long bend, `down(u, v)` is a point `u` metres along it and `v` to its left, `onStreet(x, z)` the way back. What stands there is a list in `street.ts` (`PLAN`).
+- **The town stands up** (`rise.ts`): a house is a `Prop` with its foot in the origin (`fronts.ts`), drawn by `copies` with one frame, so it may swing and costs none of our own time. `leanOf(s, 'bank')` is how far it leans back, 0 when it stands; ask it before you
+  hang something on a house. The eye waits at the folder's door meanwhile (`arrive.ts`). To see it: `world.goto('trail')`, `world.run(400, 'w')`; it lies down again 15 m before the folder.
+- **Soft dust** where something large strikes the ground: `dust(s, id, tick, frame, long, deep)` in an actor's `draw`, as often as you like, once for each `tick`.
+- **The wind** is `gustAt(t, seed, x)`: grass, washing, wheel and lint all ask it.
+- **Mountains of card** (`buttes.ts`): an outline and bands of paint; they stand in the sea, so nobody ever bumps into one.
+
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

@@ -4,6 +4,8 @@ import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
 import { person } from '../../ride/people'
 import type { Input, State } from '../../types'
+import { down } from './ground'
+import { TOWN, type TownMe } from './rise'
 
 const island = MAPS.island!
 const w = buildNow({ ...island, places: island.places.filter((p) => p.id === 'trail' || !p.rx) })
@@ -55,4 +57,35 @@ it('whoever has fallen off the footbridge and holds W gets up on the other side'
     for (; t < 1500 && (s.fall || s.ride.air || s.ride.at[1] < 4.8); t++) step(w, s, { drive: 1 })
     expect(t).toBeLessThan(1500)
   }
+})
+
+const houses = (s: State): number[] => ['bank', 'saloon', 'undertaker', 'hotel'].map((id) => (s.cast[TOWN] as TownMe).leaves[id]!.b)
+const LIES = Math.PI / 2
+
+// The bank's door, the tour and everybody who rolls down the street rely on it.
+it('the town stands before whoever comes in is half way down the street, lies down when he has gone, and stands again when he comes back', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots.trail! })
+  step(w, s, {})
+  expect(houses(s)).toEqual([LIES, LIES, LIES, LIES])
+  for (let t = 0; t < 600 && s.ride.at[0] > down(24).x; t++) step(w, s, { drive: 1 })
+  expect(houses(s)).toEqual([0, 0, 0, 0])
+  const gone = create(w, { seed: 1, ride: 'wheel', at: { at: [-100, 8, 110], yaw: 0 } })
+  gone.cast = s.cast
+  for (let t = 0; t < 600; t++) step(w, gone, {})
+  expect(houses(gone)).toEqual([LIES, LIES, LIES, LIES])
+  const back = create(w, { seed: 2, ride: 'wheel', at: w.spots.trail! })
+  back.cast = gone.cast
+  for (let t = 0; t < 600 && back.ride.at[0] > down(24).x; t++) step(w, back, { drive: 1 })
+  expect(houses(back)).toEqual([0, 0, 0, 0])
+})
+
+it('no house gets up under whoever stands on it, and through the door of the bank it is 1985', () => {
+  const under = down(6.6, 14)
+  const s = start(under.x, 6.6, under.z, under.yaw)
+  for (let t = 0; t < 400; t++) step(w, s, {})
+  expect([houses(s)[0], s.fall]).toEqual([LIES, null])
+  const door = down(6.6, 1), in_ = start(door.x, 6.5, door.z, door.yaw + Math.PI / 2)
+  for (let t = 0; t < 120; t++) step(w, in_, {})
+  for (let t = 0; t < 240 && in_.style !== '1985'; t++) step(w, in_, { drive: 1 })
+  expect(in_.style).toBe('1985')
 })

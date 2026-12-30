@@ -444,6 +444,9 @@ Nobody has to do anything on the island:
 
 - **One road is only there to be ridden.** Behind the singing road the belt of a till takes you up a hill, and down you go on an old rug, round in tractor tyres, over two crests and out over the sea, half a minute, with a rubber duck on a soap dish always a little ahead.
   Let go of Space where a hollow rises and it pushes you on. Holding only W gets you down; leaning with it is a good deal faster. At its end you are on the ring again, or to the right of it on the belt once more. Whoever steers past it, or carries somebody, stays on the ring.
+- **The old west lies on its back until somebody comes.** Roll in through its folder and a bell rings: the houses of the main street are fronts and nothing else, and they swing up one after the other before you, those who slept on them fly
+  out into the street, the lights between the houses come on, and last the mountains, cut out of cardboard, stand up out of the sea. When you are gone it all lies down again. It is always sundown there. Going on to THE WEST you see
+  that there is nothing there yet: the mountains lie down.
 - **Hats**, thirty of them, four in each place, and one that only the arrow has. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
 - **The hat on top works**, and the others are only high: whatever sits uppermost does what it looks like. Nobody says so; he tries a new one himself. Propeller: hold Space in the air and he sinks slowly, and goes where he leans. Goldfish bowl: he rolls along
