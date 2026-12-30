@@ -1,11 +1,24 @@
 import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
-import { fleshed } from '../cast/craft/flesh'
+import { sculpt } from '../cast/craft/figure'
+import { figuresIn, fleshed } from '../cast/craft/flesh'
 import { hatOf } from '../hero/hats'
-import type { GiftKind, RGB, World } from '../types'
+import { STUFF, type GiftKind, type RGB, type World } from '../types'
 import { alone } from './pocket/draw'
 
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
-// by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this.
+// by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this. All of them together
+// take a second, so they are painted bit by bit (`paintOn`), ahead of time while there is nothing else to do; whoever asks for one
+// that is not done gets null. (The first Esc had stood still for that second, 2026-12-30.)
+
+/** `url` once it is painted. */
+interface Picture { url: string | null; go: Generator<void, string> }
+const goOn = (p: Picture, till: () => boolean): boolean => {
+  while (p.url === null && !till()) {
+    const { done, value } = p.go.next()
+    if (done) p.url = value
+  }
+  return p.url !== null
+}
 
 const canvasOf = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const c = document.createElement('canvas')
@@ -14,19 +27,24 @@ const canvasOf = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingCont
   return [c, c.getContext('2d')!]
 }
 
-const maps = new WeakMap<World, Map<string, string>>()
+const maps = new WeakMap<World, Map<string, Picture>>()
 const SEA: readonly RGB[] = [[0.2, 0.62, 0.86], [0.36, 0.78, 0.9], [0.62, 0.9, 0.92]]
 /** Metres round the middle that the picture shows. */
 export const SHOWN = 340
-/** The island as it is now, places that nobody has painted yet in grey. A picture's address. `large`: for a window that fills the page. */
-export function islandPicture(w: World, finish: Readonly<Record<string, number>> = {}, large = false): string {
-  const { land, map } = w
-  const grey = map.places.map((p) => (finish[p.id] ?? 1) < 0.5)
+/** The island as it is now, places that nobody has painted yet in grey. `large`: for a window that fills the page. */
+function island(w: World, finish: Readonly<Record<string, number>> = {}, large = false): Picture {
+  const grey = w.map.places.map((p) => (finish[p.id] ?? 1) < 0.5)
   const name = grey.map(Number).join('') + (large ? ' large' : '')
   let all = maps.get(w)
   if (!all) maps.set(w, (all = new Map()))
-  const old = all.get(name)
-  if (old) return old
+  let it = all.get(name)
+  if (!it) all.set(name, (it = { url: null, go: fromAbove(w, grey, large) }))
+  return it
+}
+/** Its address, or null while it is not painted yet. */
+export const islandPicture = (...of: Parameters<typeof island>): string | null => island(...of).url
+function* fromAbove(w: World, grey: readonly boolean[], large: boolean): Generator<void, string> {
+  const { land, map } = w
   const n = large ? 896 : 512
   const [c, g] = canvasOf(n, n)
   const out = g.createImageData(n, n)
@@ -67,42 +85,46 @@ export function islandPicture(w: World, finish: Readonly<Record<string, number>>
     }
     for (let k3 = 0; k3 < 3; k3++) out.data[(j * n + i) * 4 + k3] = Math.min(255, c3[k3] * 255)
     out.data[(j * n + i) * 4 + 3] = 255
+    if (i % 448 === 447) yield
   }
   g.putImageData(out, 0, 0)
-  const url = c.toDataURL()
-  all.set(name, url)
-  return url
+  return c.toDataURL()
 }
 
-const hats = new Map<string, string>()
+const small = new Map<string, Picture>()
 const INK: RGB = [0.19, 0.125, 0.21]
-/** A hat by itself, as it looks on a sticker: 72 points wide, with an ink line round it. */
-export function hatPicture(id: string): string {
-  let url = hats.get(id)
-  if (!url) {
-    const one = new Sink()
-    hatOf(id).draw(one)
-    hats.set(id, (url = sticker(one, 72)))
+/** As it looks on a sticker: 72 points wide, with an ink line round it. */
+function one(name: string, draw: (s: Sink) => void): Picture {
+  let it = small.get(name)
+  if (!it) {
+    const s = new Sink()
+    draw(s)
+    small.set(name, (it = { url: null, go: sticker(s, 72) }))
   }
-  return url
+  return it
 }
-
+const hat = (id: string): Picture => one(id, (s) => hatOf(id).draw(s))
 /** One of the six that stick in the gap (isle/pocket/). */
-export function giftPicture(kind: GiftKind): string {
-  let url = hats.get(`gift ${kind}`)
-  if (!url) {
-    const one = new Sink()
-    alone(one, kind)
-    hats.set(`gift ${kind}`, (url = sticker(one, 72)))
-  }
-  return url
+const gift = (kind: GiftKind): Picture => one(`gift ${kind}`, (s) => alone(s, kind))
+export const hatPicture = (id: string): string | null => hat(id).url
+export const giftPicture = (kind: GiftKind): string | null => gift(kind).url
+
+/** Goes on painting whatever the window of the pause shows, until `till` says stop. True when all of it is done. */
+export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<Record<string, number>> | undefined, large: boolean, till: () => boolean): boolean {
+  if (!goOn(island(w, finish, large), till)) return false
+  for (const h of w.hats) if (!goOn(hat(h.hat), till)) return false
+  for (const k of gifts) if (!goOn(gift(k), till)) return false
+  return true
 }
 
 /** Anything small, seen from a little above and one side, fitted into a square of `n` points. */
-export function sticker(one: Sink, n: number): string {
+function* sticker(one: Sink, n: number): Generator<void, string> {
   const all = new Sink()
   const f: Frame = turned([0, 0, 0], -1.05)
+  // The fine nets too are made bit by bit: the storm cloud's alone takes a third of a second.
+  for (const it of figuresIn(one)) yield* sculpt(it, 2)
   stamp(all, fleshed(one, 2), f)
+  yield
   // The picture looks along -z and 18 degrees down.
   const [cy, sy] = [Math.cos(0.32), Math.sin(0.32)]
   const d = all.data
@@ -125,10 +147,13 @@ export function sticker(one: Sink, n: number): string {
   const X = (i: number): number => m / 2 + (px[i] - (x0 + x1) / 2) * k
   const Y = (i: number): number => m / 2 - (py[i] - (y0 + y1) / 2) * k
   for (let t = 0; t < px.length; t += 3) {
+    if (t % 3000 === 2997) yield
     const [ax, ay, bx, by, cx, cy2] = [X(t), Y(t), X(t + 1), Y(t + 1), X(t + 2), Y(t + 2)]
     const area = (bx - ax) * (cy2 - ay) - (by - ay) * (cx - ax)
     if (Math.abs(area) < 1e-6) continue
     const q = t * FLOATS
+    // Through glass one looks: only its far side is painted.
+    if (d[q + 9] === STUFF.glass && d[q + 5]! * cy + d[q + 4]! * sy > 0) continue
     const lit = Math.max(0, d[q + 3] * -0.4 + d[q + 4] * 0.75 + d[q + 5] * 0.55)
     const own = d[q + 9] === 3 || d[q + 9] === 33 ? 1 : 0.66 + 0.42 * Math.min(1, lit * 1.3)
     for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy2) - 0.5)); y <= Math.min(m - 1, Math.max(ay, by, cy2) - 0.5); y++)
@@ -147,6 +172,7 @@ export function sticker(one: Sink, n: number): string {
   const R = 4
   for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) {
     const at = y * m + x
+    if (x === 0 && y % 24 === 0) yield
     let c: RGB | null = null
     if (depth[at] > -1e8) c = [rgb[at * 3], rgb[at * 3 + 1], rgb[at * 3 + 2]]
     else {

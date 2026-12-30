@@ -4,7 +4,7 @@ import { along, atIn, tube, turned, type Frame, type Sink, type V3 } from '../..
 import { at, puff, sides, white } from '../../../roll/props/kit'
 import { boxCar } from '../../../roll/props'
 import { piece } from '../../cast/paint'
-import { skin } from '../../cast/doll'
+import { skin } from '../../../roll/props/family'
 import { bolt } from '../../places/exit/storm'
 import { pole } from '../../places/exit/wires'
 import { say } from '../../ride'

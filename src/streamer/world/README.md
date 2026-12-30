@@ -74,6 +74,8 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   When she gets off he stops for 2.5 s and the eye shows both of them (`HALT`, `isle/eyes.ts`): keep the ground round `to` level and in sight.
 - **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
 - **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
+  How one is made: `hat(id, height, weight, soft, plan, pose)` in `hats/millinery.ts`, a figure of the workshop (`cast/craft/README.md`) of its own stuff, its foot at y = 0 and the next one at `height`, both on the axis (`hats.test.ts`). `soft` is how much it gives when he lands, `plan.bends` between which heights
+  it leans with the one above it, `plan.yaw` which way its face looks: whoever rides sees it from behind and from his right. All of them in the cast room: `only=world-cast&cast=lid`.
 - **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. `isle/Arcade.tsx` plays the game itself over the whole picture (`State.inside`: the keys and Esc are that game's); the moment `machine` says which. The round is saved in the island's state and goes by its clock and keys (`isle/round.ts`).
 - **What is saved:** everything in `State`, and people are in the middle of a run when a new version comes. A field you add to what `begin` returns, of a game or an actor, is filled in from there (`saved.ts`); one inside a list, or one that `begin` leaves null, is not: read that with a `??`. What
   breaks all the same begins anew where he stood (`breaks.tsx`, `builds/worldGame.ts`).
@@ -84,7 +86,7 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **Does everybody get there?** `isle/lift.check.ts [who] [seed]`: somebody takes each passenger where he points. `isle/tour.check.ts [minutes] [seed]`: the autopilot's round, and where nothing happens for ten seconds.
 - **The way:** `onTheWay(w, at, goal)` is the next point of the shortest road to a goal, `farTo(w, at, goal)` how far it is, `isle/route.ts`: it is never behind a wall, and a road somebody has built on is the last one it takes. `around(w, s, to)` (`isle/around.ts`) is a way on foot, a point every metre, round whatever stands or lies there now.
 - **On top of his head:** `topOf(s)`, `towerOf(s)`, `crownOf(s)` in `isle/tower.ts`.
-- **A crowd of viewers:** wooden pegs, `places/trail/pegs.ts` (`peg(sink, frame, { colour, hat, squash, suitcase })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
+- **A crowd of viewers:** clothes pegs, `cast/figures/peg.ts` (`peg(sink, frame, { colour, hat, squash, suitcase, live })`), and `crowd.ts`: `newPeg`, `stepPeg` (hops to where he belongs), `bowl` (he rolls into one, and it flies like a pin), `drawPeg`. Names over them: `nameTag` in `west.ts`.
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 

@@ -334,7 +334,9 @@ export interface Water {
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 
 /** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
-export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number; /** The uppermost at work, 0 to 1 (State.top). */ works?: number }
+export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number; /** The uppermost at work, 0 to 1 (State.top). */ works?: number;
+  /** How the next one leans against it, ahead and to the right, in radians: whatever is soft bends with it. Written by hero/hats.ts, read by hats/millinery.ts. */ bend?: readonly [ahead: number, right: number];
+  /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3 }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -342,6 +344,8 @@ export interface Hat {
   /** How much higher the next one sits, and what it weighs (1 is a cone). */
   tall: number
   weight: number
+  /** How much it gives when he lands: 0 iron, 1 wool. */
+  soft?: number
 }
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot {
