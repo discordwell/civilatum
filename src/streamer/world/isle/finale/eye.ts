@@ -29,11 +29,11 @@ function climbs(me: Finale, s: State): Wish {
     if (t < OPENS.clicks) return { at: at(HOME - 7, SILL.v + 3, 21), aim: at(HOME - 1, SILL.v + 5.5, 0), wide: 0.95, soon: 9, along: 0 }
     return { at: at(5, SILL.v + 13, 84), aim: at(1, -3.5, 0), wide: 0.9, soon: 3.4, along: 0 }
   }
-  if (me.phase === 'lifts') return { at: at(LIFT.u - 9, v + 4.5 + tall * 2, 19 + tall * 5), aim: at(LIFT.u - 5.5, v + 2.4 + tall * 2, 1), wide: 0.92, soon: 4, along: 1 }
+  if (me.phase === 'lifts') return { at: at(LIFT.u - 7, v + 6.5 + tall * 2, 18 + tall * 5), aim: at(LIFT.u - 4.5, v + 1 + tall * 2, 1), wide: 0.92, soon: 4, along: 1 }
   if (v < 0) return { at: at(u + 2.5, SILL.v + 5 + tall * 2, SILL.mid + 16 + tall * 6), aim: at(u + 4.5, SILL.v + 4 + tall * 2, 0), wide: 0.92, soon: 3.2, along: 1 }
   // Along the top one looks down past him, through the glass. At its end the arrow has to be in the picture too.
   const end = me.stuck ? smooth((-u - 20) / 18) : 0
-  return { at: at(u - 2.5 - 6 * end, LEDGE.v + 6.4 + tall * 2.4 + end * 1.5, LEDGE.w + 16.5 + tall * 6 + end * 5), aim: at(u - 5 - 7 * end, LEDGE.v + 0.4 + tall * 2 - end, LEDGE.w), wide: 0.92, soon: 3.2, along: 1 }
+  return { at: at(u - 3 - 6 * end, LEDGE.v + 9.4 + tall * 2.6 + end * 1.5, LEDGE.w + 15 + tall * 6 + end * 5), aim: at(u - 6 - 6 * end, LEDGE.v - 2.2 + tall * 1.6, LEDGE.w), wide: 0.96, soon: 3.2, along: 1 }
 }
 
 function wish(me: Finale, s: State): Wish | null {

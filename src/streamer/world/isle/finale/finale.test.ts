@@ -1,0 +1,114 @@
+import { expect, test } from 'vitest'
+import { bigCheese } from '../../games/bigCheese'
+import type { Rules } from '../../games/bigCheese/rules'
+import { buildNow } from '../../land/build'
+import { create, step } from '../../ride'
+import type { Input, State } from '../../types'
+import { finaleHands, finaleOf } from '.'
+
+const w = buildNow(bigCheese.map)
+const HATS = ['box', 'party', 'tiny']
+const begun = (level: number, kept?: unknown): State => {
+  const s = create(w, { seed: 4, ride: 'wheel', found: HATS })
+  s.game = bigCheese.begin(s, w, level, kept)
+  return s
+}
+const rules = (s: State): Rules => s.game as Rules
+function tick(s: State, i: Input): void {
+  const keys = bigCheese.input!(rules(s), s, w, i)
+  step(w, s, keys)
+  bigCheese.step(rules(s), s, w, keys)
+}
+/** Until it is so, or for so many seconds at most. */
+function until(s: State, so: () => boolean, hand: () => Input, most = 240): number {
+  let n = 0
+  while (!so() && n < most * 60) {
+    tick(s, hand())
+    n++
+  }
+  return n / 60
+}
+const top = { beta: false, seen: ['plate'], brought: [], top: true }
+
+test('from the top of the climb to the button, the ending as it was, and then the pointer is his', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  expect(bigCheese.goal(rules(s), s).done).toBe(false)
+  expect(until(s, () => rules(s).end !== null, () => finaleHands(s))).toBeLessThan(200)
+  expect(bigCheese.goal(rules(s), s).done).toBe(true)
+  // Every hat he had is in the ending.
+  expect([...rules(s).end!.all].sort()).toEqual([...HATS].sort())
+  until(s, () => rules(s).won && !rules(s).end, () => ({}), 40)
+  expect([me.own, me.phase, s.held, s.hats.length]).toEqual([true, null, null, 3])
+})
+
+test('a run that is saved in any part of it goes on there', () => {
+  const s = begun(0, top), seen = new Set<string>()
+  until(s, () => rules(s).end !== null, () => {
+    const { phase } = finaleOf(s)!
+    if (phase && !seen.has(phase) && s.tick - finaleOf(s)!.tick > 20) {
+      seen.add(phase)
+      const again = JSON.parse(JSON.stringify(s)) as State
+      for (let i = 0; i < 90; i++) tick(again, finaleHands(again))
+      expect(again.ride.at.every(Number.isFinite), phase).toBe(true)
+    }
+    return finaleHands(s)
+  })
+  expect([...seen]).toEqual(expect.arrayContaining(['climb', 'lifts', 'rodeo', 'gives', 'his', 'folds', 'flies']))
+  // And whoever stops in the middle of it begins at the top again.
+  const left = begun(0, top)
+  for (let i = 0; i < 400; i++) tick(left, finaleHands(left))
+  const next = begun(0, JSON.parse(JSON.stringify(bigCheese.keep!(rules(left), left))))
+  expect(finaleOf(next)!.phase).toBe('climb')
+})
+
+// It waited until he was 1.6 m clear of it; whoever stood right before the gap waited for ever.
+test('whoever stops before the piece that is missing gets it back', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  until(s, () => !!me.cut?.gone, () => finaleHands(s))
+  expect(me.cut?.gone).toBe(true)
+  expect(until(s, () => !me.cut, () => ({ drive: s.ride.v > 0.3 ? -1 : me.near[0] - me.cut!.to > 0.6 ? 0.3 : 0 }), 12)).toBeLessThan(9)
+})
+
+test('the button that says Empty answers what it has answered all the time', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  until(s, () => me.phase === 'his', () => finaleHands(s))
+  until(s, () => me.on === 'Empty', () => ({ lean: me.aim[0] < 32 ? 1 : 0, drive: me.aim[1] > -22 ? -1 : 0 }), 12)
+  until(s, () => me.asked > 0, () => ({ jump: s.tick % 40 < 5 }), 4)
+  expect(me.says).toBe('"mouse" and 3 hats are still in use.')
+  expect(me.phase).toBe('his')
+})
+
+test('whoever has reached the button before has the pointer: a long squeak brings it, he rolls on, and it sets him down', () => {
+  const s = begun(1), me = finaleOf(s)!
+  Object.assign(s.ride, { at: [...w.spots['ring.bell']!.at], yaw: w.spots['ring.bell']!.yaw })
+  rules(s).open = null
+  for (let i = 0; i < 30; i++) tick(s, {})
+  until(s, () => me.phase === 'lies', () => ({ squeak: true }), 3)
+  expect(until(s, () => me.phase === 'flies', () => ({ drive: 1 }), 8)).toBeLessThan(6)
+  const from = s.ride.at
+  for (let i = 0; i < 240; i++) tick(s, { drive: 1 })
+  expect(Math.hypot(s.ride.at[0] - from[0], s.ride.at[2] - from[2])).toBeGreaterThan(80)
+  until(s, () => me.phase !== 'flies', () => ({ squeak: true }), 3)
+  for (let i = 0; i < 200; i++) tick(s, {})
+  expect([s.held, s.fall]).toEqual([null, null])
+  expect(s.cuts).toBeUndefined()
+})
+
+test('what he selects goes with him, and lies where he lets go of it', () => {
+  const s = begun(1), me = finaleOf(s)!
+  Object.assign(s.ride, { at: [...w.spots['ring.bell']!.at], yaw: w.spots['ring.bell']!.yaw })
+  rules(s).open = null
+  for (let i = 0; i < 30; i++) tick(s, {})
+  until(s, () => me.phase === 'flies', () => ({ squeak: !me.phase, drive: me.phase === 'lies' ? 1 : 0 }), 12)
+  for (let i = 0; i < 90; i++) tick(s, {})
+  until(s, () => me.has?.is === 'draws' && s.tick - me.hold > 50, () => ({ jump: true }), 4)
+  until(s, () => me.has?.is === 'carries', () => ({}), 2)
+  tick(s, {})
+  expect(s.cuts!.some((c) => c.gone && c.moved)).toBe(true)
+  for (let i = 0; i < 100; i++) tick(s, { drive: 1 })
+  until(s, () => !me.has, () => ({ jump: s.tick % 30 < 4 }), 3)
+  expect(me.set).toHaveLength(1)
+  const [at] = [s.cuts![0]!.moved!.by]
+  for (let i = 0; i < 300; i++) tick(s, {})
+  expect(s.cuts![0]!.moved!.by).toEqual(at)
+})

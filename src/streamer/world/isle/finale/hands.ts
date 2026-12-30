@@ -76,7 +76,7 @@ function climbs(me: Finale, s: State, h: (typeof HANDS)[Skill], m: Mind, lean: n
   const r = s.ride as Wheel, [u, v, w] = me.near, top = v > 0, mid = top ? LEDGE.w : SILL.mid
   if (secs(s, me.open) < 1.4 + h.late * 3) return {}
   // Along it, and back to its middle: out of the window is to his left on the way to the right, and to his right on the way back.
-  const off = w - mid, front = (top ? LEFT : RIGHT) + clamp(off * (top ? 0.16 : -0.16), -0.5, 0.5), err = wrap(front - r.yaw)
+  const off = w - mid, front = (top ? LEFT : RIGHT) + clamp(off * (top ? -0.16 : 0.16), -0.5, 0.5), err = wrap(front - r.yaw)
   const want = Math.abs(lean) > 0.5 ? -Math.sign(lean) : err > h.dead ? -1 : err < -h.dead ? 1 : 0
   const way = top ? -1 : 1
   // Over a wave, if he thinks of it.

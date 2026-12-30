@@ -3,7 +3,7 @@ import { LATER } from '../../ride/fall'
 import { say } from '../../ride/moments'
 import { balance } from '../../ride/wheel'
 import { leaning, spun, toQuat } from '../../ride/turns'
-import { wrap } from '../../ride/tuning'
+import { LEAN, wrap } from '../../ride/tuning'
 import type { State, V3, Wheel, World } from '../../types'
 import { deckFrame, onDeck, type Deck } from '../cursor/deck'
 import { secs, type Cursor } from '../cursor/state'
@@ -18,7 +18,8 @@ import { FINALE, to, type Finale } from './state'
 /** Seconds: it does not know yet what that is; it tears itself out. */
 const BEGINS = { still: 0.75, tears: 0.5 }
 /** How long it lasts the first time, and after each time he has been thrown off; and how hard it throws him then. */
-const LONG = [15, 10, 8, 7] as const, HARD = [8.8, 7.6, 6.4, 5] as const
+const LONG = [15, 10, 8, 7] as const, HARD = [9.2, 7.2, 5.4, 3.6] as const
+const PAST = 0.3
 const nth = <T>(list: readonly T[], i: number): T => list[Math.min(i, list.length - 1)]!
 
 /** Past these points it flies, once it is out: x, metres over whatever is there, z. The first time round over the ring road, after that close about the mountain. */
@@ -57,8 +58,8 @@ const along = (p: readonly V3[], u: number): V3 => {
 /** What it does to get him off: from when to when, in seconds from the end backwards, and to which side; it leans into it a moment before. Round 9.5 it goes over once, all the way: there one only holds on. */
 interface Jerk { from: number; to: number; side: 1 | -1; much: number }
 const JERKS: readonly Jerk[] = [
-  { from: 13.2, to: 12, side: 1, much: 1 }, { from: 11.2, to: 9.9, side: -1, much: 1 },
-  { from: 7.4, to: 6.5, side: 1, much: 1.05 }, { from: 6.2, to: 5.3, side: -1, much: 1.05 }, { from: 3.9, to: 2.5, side: 1, much: 1.12 },
+  { from: 13.5, to: 11.8, side: 1, much: 1 }, { from: 11.3, to: 9.6, side: -1, much: 1 },
+  { from: 7.6, to: 6.2, side: 1, much: 1.05 }, { from: 5.9, to: 4.5, side: -1, much: 1.05 }, { from: 4.1, to: 2.2, side: 1, much: 1.1 },
 ]
 const OVER = { from: 9.1, to: 8 }
 const EASE = 0.28
@@ -100,6 +101,9 @@ export function rides(s: State, d: Deck, yaw: number, v: number, ahead = 0, righ
   const r = s.ride as Wheel
   Object.assign(r, { at: onDeck(d, ahead, right), yaw, up: deckFrame(d).y, v, vy: 0, side: 0, air: 0, wait: null, late: null, stuck: 0, lip: 0, wet: 0 })
 }
+
+/** His weight goes over to where the key says, as on the ground (ride/wheel.ts). */
+export const shifts = (r: Wheel, lean: number): void => void (r.shift += (lean - r.shift) * (1 - Math.exp(-1 / (60 * LEAN.shift))))
 
 export function boards(me: Finale, s: State): void {
   s.fall = s.rail = null
@@ -144,9 +148,14 @@ export function stepRodeo(me: Finale, c: Cursor, s: State, w: World): void {
   // As on the ground at eight metres a second, on a slope that falls away to the side on which it throws him.
   r.v = 8
   r.crouch = s.input.jump ? Math.min(1, r.crouch + 0.05) : r.crouch * 0.85
+  shifts(r, s.input.lean)
+  // On the ground whoever lets go finds his feet. Not here: as long as it throws him somebody has to do something about it.
+  const keys = { ...s.input, lean: s.input.lean || (Math.abs(pull) > 0.25 ? 0.11 : 0) }
   const cross = rolls ? 0 : (-pull * nth(HARD, me.thrown) * (1 - 0.2 * r.crouch)) / 7.5
-  const lost = !rolls && balance(w, s, r, s.input, { y: 0, slope: 0, cross, floor: 'plate', lip: 0, hollow: 0 }, 0)
-  if (rolls) Object.assign(r, { lean: r.lean * 0.9, leanV: 0 })
+  const lost = !rolls && balance(w, s, r, keys, { y: 0, slope: 0, cross, floor: 'plate', lip: 0, hollow: 0 }, 0)
+  // And past the point at which he goes over it pulls all the same.
+  if (!rolls) r.leanV += (pull * nth(HARD, me.thrown) * PAST) / 60
+  else Object.assign(r, { lean: r.lean * 0.9, leanV: 0 })
   r.v = 0.6
   if (r.help > 0) r.help--
   if (lost) return loses(me, s, d)

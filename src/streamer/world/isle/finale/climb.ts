@@ -2,6 +2,7 @@ import { clamp, lerp, mix3, smooth } from '../../../deadwatch/ending/mesh'
 import { LATER } from '../../ride/fall'
 import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
+import { wrap } from '../../ride/tuning'
 import { leaning, toQuat } from '../../ride/turns'
 import type { State, V3, Wheel, World } from '../../types'
 import { boxOf, cutOf, drop, erase, mark, putBack } from '../cursor/boxes'
@@ -61,7 +62,7 @@ const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 // ---- what it does to him
 
 /** From the sign to the blow, in seconds; how fast a wave runs along the frame, and how far; how long a piece is missing, and half of how long that is. */
-export const RING = { notice: 1.35, fast: 13, far: 62 }, BOX = { draws: 0.4, marked: 0.75, notice: 1.5, gone: 3.6, half: 2.3 }, END = { waits: 0.55, comes: 0.24 }
+export const RING = { notice: 1.35, fast: 13, far: 62 }, BOX = { draws: 0.4, marked: 0.75, notice: 1.5, gone: 2.8, half: 2.3 }, END = { waits: 0.55, comes: 0.24 }
 const CUT = 'finale'
 /** On the sill it only shows what it can do. On the top it does one thing after the other as he comes along, each so far before him; whoever has come down the glass is spared some of it. */
 const PLAN: readonly { kind: Swat['kind']; at: number; ahead: number; top: boolean; most: number }[] = [
@@ -202,6 +203,7 @@ export function stepClimb(me: Finale, c: Cursor, s: State, w: World): void {
   if (me.phase === 'lifts') return lifts(me, s)
   if (me.phase === 'slides') return slides(me, s)
   if (s.held) return
+  leads(s, u, v, n)
   if (v > 0) {
     // Off the top, he or his cheese with him on it.
     if (v < LEDGE.v - (s.fall ? 1.3 : 1.7)) return begin(me, s)
@@ -215,6 +217,14 @@ export function stepClimb(me: Finale, c: Cursor, s: State, w: World): void {
     to(me, s, 'lifts')
     say(s, 'line', 2, s.ride.at, 0.4)
   }
+}
+
+/** Whoever holds W and nothing else is led along the middle of it, as on every road (ride/pull.ts). */
+function leads(s: State, u: number, v: number, n: number): void {
+  const r = wheel(s), top = v > 0, off = n - (top ? LEDGE.w : SILL.mid)
+  if (s.fall || r.air || r.v < 2 || s.input.drive <= 0 || Math.abs(s.input.lean) > 0.1 || Math.abs(off) > 2.4 || Math.abs(u) > 55) return
+  const front = (top ? LEFT : RIGHT) + Math.atan2(off, 9) * (top ? -1 : 1), by = wrap(front - r.yaw)
+  if (Math.abs(by) < 0.8) r.yaw = wrap(r.yaw + clamp(by * 1.7, -0.62, 0.62) / 60)
 }
 
 /** Where the plate is now that he stands on, in metres up and out of the window. */

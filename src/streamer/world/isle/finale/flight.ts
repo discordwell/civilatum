@@ -8,7 +8,7 @@ import { fallIn } from '../sky'
 import { deckFrame, tipOf, type Deck } from '../cursor/deck'
 import { AWAY, flat, secs, type Cursor } from '../cursor/state'
 import { SIZE, sets } from './climb'
-import { rides } from './rodeo'
+import { rides, shifts } from './rodeo'
 import { FINALE, to, type Finale } from './state'
 import { hand, lets } from './toys'
 import { east } from './turn'
@@ -65,7 +65,7 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const want = drive > 0 ? GOES.most * drive : GOES.back * drive, slow = drive === 0 || want * f.v < 0
   f.v += clamp(want - f.v, -GOES.most / (slow ? GOES.stops : GOES.soon) / 60, GOES.most / (slow ? GOES.stops : GOES.soon) / 60)
   r.v = (Math.abs(f.v) / GOES.most) * 10
-  r.shift += (lean - r.shift) * (1 - Math.exp(-1 / (60 * LEAN.shift)))
+  shifts(r, lean)
   const edge = edgeOf(s, r)
   if (r.help > 0) r.help--
   const over = balance(w, s, r, { ...s.input, drive: 0 }, { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow: 0 }, 0)
