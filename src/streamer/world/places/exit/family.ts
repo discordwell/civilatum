@@ -12,7 +12,7 @@ import { filmed, films, glories, glory, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { meets } from '../../isle/lines/hop'
-import { frameOf, inCar, leant, load, MATTRESS, PILES, slidAt, SLIDES_HIGH, tilted, TOP, unpacked, type Pile } from './tower'
+import { frameOf, inCar, leant, load, MATTRESS, onTop, PILES, slidAt, SLIDES_HIGH, tilted, TOP, unpacked, type Pile } from './tower'
 
 // The family is still looking for the exit. Their wagon goes round and round past the filling station, the tower on its roof.
 // The dog drives, Mom has the map, the kid waves. Whoever jumps from the canopy lands on the mattress. Whoever stands in their
@@ -98,7 +98,7 @@ export const family: Actor<FamilyMe> = {
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
-    const ahead = (m: number): number => t.bend[Math.floor((me.along + m) / t.step) % t.n]!
+    const ahead = (m: number): number => t.bend[(Math.floor((me.along + m) / t.step) + t.n) % t.n]!
     // How fast: slow in bends, slower at the pump, which the dog has to look at.
     let want = PACE.road
     for (const m of [0, 3, 6, 9]) want = Math.min(want, Math.max(PACE.bend, Math.sqrt(3.2 / Math.max(0.01, Math.abs(ahead(m))))))
@@ -107,7 +107,10 @@ export const family: Actor<FamilyMe> = {
     if (atPump) want = Math.min(want, PACE.pump)
     // Whoever does not touch the ground needs them somewhere (line.ts).
     const call = calls(me, s, t)
-    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 5.2 : 12) / Math.max(0.01, Math.abs(me.ahead)))))
+    if (call) {
+      const most = Math.max(PACE.bend, Math.sqrt((me.on ? 5.2 : 12) / Math.max(0.01, Math.abs(call.want < 0 ? ahead(-6) : me.ahead))))
+      want = clamp(call.want, -most, most)
+    }
     if (call && call.want < 0 && s.tick % 34 === 0) say(s, 'backs', 1, me.at)
     me.stood = call?.there && me.on ? me.stood + 1 : call?.what === 'tree' && me.stood > 720 && me.stood < 1000 ? me.stood + 1 : 0
     if (call?.there && call.what === 'tree' && me.stood === 1) begins(me, s, TREE_HOUSE)
@@ -190,7 +193,7 @@ function loses(me: FamilyMe, s: State): void {
     say(s, 'clunk', 1, me.at)
     if (lost.length === 1 && !s.found.includes('dad')) begins(me, s, LOST)
   }
-  const k = lost.length - 1, t = s.tick - (lost[k] ?? -1e6), now = slidAt(k, t), was = slidAt(k, t - 1), [x, y, z] = inCar(me, s.ride.at)
+  const k = lost.length - 1, t = s.tick - (lost[k] ?? -1e6), now = slidAt(k, t), was = slidAt(k, t - 1), [x, y, z] = onTop(frameOf(me), s.ride.at)
   if (now && was && was.at[0] > x + 0.6 && now.at[0] <= x + 0.6 && Math.abs(z - now.at[2]) < 1.2 && y > MATTRESS.top - 0.6) meets(s, me.at[1] + MATTRESS.top + SLIDES_HIGH, goesAt(me, s.ride.at))
 }
 
@@ -302,10 +305,10 @@ function rider(me: FamilyMe, s: State): void {
     // When he hops it stays under him, round a bend too.
     if (s.ride.air && s.ride.kind === 'wheel' && onLine(s)) s.ride.carried = goesAt(me, s.ride.at)
     // It takes the run out of whoever comes onto it, and he lies in it as in a boat; the deeper while they drive.
-    if (s.ride.air === 0 && Math.abs(y - MATTRESS.top) < 0.5 && Math.abs(x - MATTRESS.x) < 3.1 && Math.abs(z - MATTRESS.z) < 2.3) {
-      const f = frameOf(me)
+    const drives = me.v > 0.8 && onLine(s), f = frameOf(me), [bx, by, bz] = onTop(f, s.ride.at)
+    if ((s.ride.air === 0 ? Math.abs(by - MATTRESS.top) < 0.6 : drives) && Math.abs(bx - MATTRESS.x) < 3.1 && Math.abs(bz - MATTRESS.z) < 2.3) {
       if (me.on < 30 && Math.abs(s.ride.v) > 1.2) s.ride.v *= 0.86
-      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9, me.v > 0.8 && onLine(s))
+      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9, drives)
     }
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)

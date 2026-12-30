@@ -8,7 +8,8 @@ const speedOf = ({ ride: { yaw, v, side } }: State, way: V3): number => {
   const [c, n] = [Math.cos(yaw), Math.sin(yaw)]
   return (c * v + n * side) * way[0] + (c * side - n * v) * way[2]
 }
-function push(s: State, way: V3, v: number): void {
+/** So much faster one way, for one tick. */
+export function push(s: State, way: V3, v: number): void {
   const r = s.ride, [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   r.v += (way[0] * c - way[2] * n) * v
   r.side += (way[0] * n + way[2] * c) * v

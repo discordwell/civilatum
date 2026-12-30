@@ -110,7 +110,7 @@ const runOf = (best: string): number[] | null => {
 }
 /** How much of him is there at most; and where he fades: when he is so near to himself (metres), and when he is nearer to the eye than so much of the way to
  * himself. He is there for whoever is behind him or before him, and for nobody else. */
-const PALE = { most: 0.72, him: [1.2, 3.6], eye: [0.62, 1.05] } as const
+const PALE = { most: 0.85, him: [1.2, 3.6], eye: [0.62, 1.05] } as const
 const ramp = ([from, to]: readonly [number, number], v: number): number => smooth((v - from) / (to - from))
 /** He as he was then: a pale picture of him, and one sees through it. */
 function ghost(me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {

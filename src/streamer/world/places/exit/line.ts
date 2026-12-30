@@ -1,7 +1,7 @@
 import { add, along, atIn, box, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, ink, lathe, line as rod, metal, oak, puff, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type Room } from '../../isle/lines'
-import { groove } from '../../isle/lines/soft'
+import { groove, push } from '../../isle/lines/soft'
 import { spring } from '../../isle/lines/spring'
 import { say } from '../../ride'
 import { sign } from '../../signs'
@@ -37,6 +37,8 @@ export const SPRING = { at: [-234.3, HIGH, -153] as V3, r: 2.1, high: 0.34, to: 
 /** The ridge of half a house, in the house's own frame: a plank along it, and a deck at its far end. */
 /** The seventh of its pieces. */
 const RIDGE_PIECE = 6
+/** The tiles beside it carry nobody: so many m/s faster down them in a second. */
+const SLOPE = 9
 const RIDGE = { x: 1.5, y: 8.74, from: -6.7, to: 2.2, wide: 0.72 }
 const TOP = { x: 1.9, y: 8.74, z: 4.4, half: [2.3, 0.1, 2.3] as V3 }
 export const ridge: Frame = at(houseFrame, [RIDGE.x, RIDGE.y, (RIDGE.from + RIDGE.to) / 2])
@@ -60,7 +62,7 @@ const AWAY = unit([1, 0, 0.1])
 
 /** Where they wait for him: beside the canopy, beside the tree house, before the house, where he sees all of them from its roof; and how much nearer they come to what he has to get over to. */
 export const STOPS = { canopy: by(49, 5.45), tree: [-230.2, TREE.z - 0.5] as const, house: [-223, -121.4] as const }
-const HASTE = 15, WITH_HIM = 10, BACKS = { most: 70, fast: 10 }
+const HASTE = 15, WITH_HIM = 10, BACKS = { most: 112, fast: 12 }, AHEAD = { sees: 26, near: 60 }
 interface Call { want: number; off: number; there: boolean; what: keyof typeof STOPS }
 const stops = new WeakMap<Track, Record<keyof typeof STOPS, { along: number; off: number }>>()
 function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: number }> {
@@ -87,6 +89,11 @@ export const onLine = (s: State): boolean => {
 /** While the line plays the family does what it takes: how fast they want to go and how far beside their own line; null when it is none of their business. */
 export function calls(me: { along: number; v: number; on: number; stood: number }, s: State, t: Track): Call | null {
   const l = lineOf(s, 'exit')
+  // Somebody looks at the billboard: then they are not at the other end of the desert when he needs them.
+  if (l && !l.got && Math.hypot(s.ride.at[0] - board.o[0], s.ride.at[2] - board.o[2]) < AHEAD.sees) {
+    const far = (stopsOf(t).canopy.along - me.along + t.long) % t.long
+    return far > AHEAD.near && t.long - far > BACKS.most ? { want: HASTE, off: 0, there: false, what: 'canopy' } : null
+  }
   if (!l || (!playing(l) && !(l.won && l.got))) return null
   const what = me.on ? 'tree' : l.on >= 0 && l.on < 2 ? 'canopy' : l.got >= 4 ? 'house' : null
   if (!what) return null
@@ -226,8 +233,8 @@ function lineOn(from: number, to: number): V3[] {
 const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.56, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
-/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
-const BLOWS = { out: 2.4, in: 1.25, far: 0.85 }
+/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much more of it there is beyond the pole. */
+const BLOWS = { out: 2.2, in: 1.15, far: 1.15 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -262,7 +269,7 @@ export function theLine(site: Site): void {
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },
       { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: overRoof, roll: rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
-      { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s) ? EYES.tree(s) : null) },
+      { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null) },
       { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree },
       { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
       { rail: { id: RAIL, from: HALF }, wide: 0.12, rind: WIRE_RIND(HALF + 0.6, HALF + 13), eye: EYES.wire },
@@ -271,9 +278,12 @@ export function theLine(site: Site): void {
     ],
     step(s, _w, me) {
       const r = s.ride
+      const stands = !r.air && !s.fall && !s.rail
+      if (me.on === ROOF_PIECE && !me.away) leads(s)
+      // Beside the plank there is only the roof, and it is steep: he has come off, and it lets him go down it instead of holding him under the deck.
+      if (me.on >= RIDGE_PIECE && stands && me.away > 20) push(s, houseFrame.x, SLOPE * DT)
       // Somebody has carried a chair along the plank, and has worn a groove into it.
-      if (me.on === ROOF_PIECE) leads(s)
-      if (me.on === RIDGE_PIECE && !r.air && !s.fall && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 0.6)
+      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 0.6)
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.
@@ -296,10 +306,10 @@ const soft = (s: State): V3[] | null => {
   const f = them(s)
   return f ? onTop(frameOf(f), [[MATTRESS.x - 1.7, -0.5], [MATTRESS.x - 0.4, -0.15], [MATTRESS.x + 1.5, -0.3]], MATTRESS.top + 0.02) : null
 }
-/** They are at the tree house, or nearly. */
-const near = (s: State): boolean => {
+/** They are at the tree house, or nearly: round the bend before it the eye behind him would go through the leaves. */
+const near = (s: State, by = 6): boolean => {
   const f = them(s)
-  return !!f && Math.hypot(f.at[0] - STOPS.tree[0], f.at[2] - STOPS.tree[1]) < 6
+  return !!f && Math.hypot(f.at[0] - STOPS.tree[0], f.at[2] - STOPS.tree[1]) < by
 }
 
 /** What the storm breathes over the wire: scraps of the paper everything stands on, and one sees them come a moment before it pushes. */

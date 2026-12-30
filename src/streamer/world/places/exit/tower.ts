@@ -1,4 +1,4 @@
-import { atIn, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, dot, stamp, sub, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import type { State } from '../../types'
@@ -15,6 +15,12 @@ export function inCar(me: { at: V3; yaw: number }, p: V3): V3 {
   const [x, y, z] = [p[0] - me.at[0], p[1] - me.at[1], p[2] - me.at[2]]
   const [cy, sy] = [Math.cos(me.yaw), Math.sin(me.yaw)]
   return [x * cy - z * sy, y, x * sy + z * cy]
+}
+
+/** And where it is for what lies up there: in a bend the whole wagon leans, and the mattress is a metre and a half farther out than its wheels say. */
+export function onTop({ o, x, y, z }: Frame, p: V3): V3 {
+  const d = sub(p, o)
+  return [dot(d, x), dot(d, y), dot(d, z)]
 }
 
 /** The mattress lies on the rack; the rest are three steps up and round, each a jump of 1.1 m. */

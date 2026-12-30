@@ -1,5 +1,5 @@
 // tsx src/streamer/world/isle/lines/lines.check.ts [exit|trail] [seeds] [hand] : people ride a line until the last chord. How many tries, how long, where they come off it.
-// LOUD=1 says what happens in each run; COST=1 what a tick of it costs; MAX= seconds they have; FIRST= the first seed; TAPE=file the last run, for the page: its state at the beginning and the keys.
+// LOUD=1 says what happens in each run, LAST=1 also the last four seconds before each fall; COST=1 what a tick of it costs; MAX= seconds they have; FIRST= the first seed; TAPE=file the last run, for the page: its state at the beginning and the keys.
 import { writeFileSync } from 'node:fs'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -21,6 +21,12 @@ const mean = (a: readonly number[]): number => a.reduce((x, y) => x + y, 0) / (a
 const names = plan.names
 const whos = (process.argv[4]?.split(',') ?? Object.keys(HANDS)) as Hand[]
 console.log(`${def.id}: ${def.pieces.length} pieces`)
+/** Where he is, in the map and in what carries him or drives beside him; and what he does. */
+function row(s: State, text: string): string {
+  const r = s.ride, m = (s.cast.family ?? null) as { at: readonly number[]; yaw: number; v: number } | null, [c, n] = m ? [Math.cos(m.yaw), Math.sin(m.yaw)] : [1, 0]
+  const [x, z] = m ? [r.at[0] - m.at[0]!, r.at[2] - m.at[2]!] : [0, 0], side = r.kind === 'wheel' ? r.side : 0
+  return `  ${r.at.map((v) => v.toFixed(1)).join(' ')} yaw ${r.yaw.toFixed(1)} v ${r.v.toFixed(1)} side ${side.toFixed(1)} ${r.air ? 'air' : '   '} ${s.fall?.kind ?? ''} ${text} | car ${only === 'exit' && m ? `${(x * c - z * n).toFixed(1)} ${(x * n + z * c).toFixed(1)} v ${m.v.toFixed(1)}` : ''}`
+}
 /** On a tape he runs beside himself as he was in the run before. */
 let kept: { best: string; took: number } | null = null
 for (const who of whos) {
@@ -38,7 +44,7 @@ for (const who of whos) {
     const me = hand(who, seed, (st) => plan.goal(st, w))
     const from = s.tick
     let [was, down, tick, put] = [0, 0, 0, 0]
-    const log: string[] = []
+    const log: string[] = [], rows: string[] = []
     const tape: { state: string; keys: [number, string][]; snaps: string[] } = { state: JSON.stringify(s), keys: [], snaps: [] }
     for (; s.tick < from + most * 60;) {
       const key = me(s)
@@ -50,11 +56,13 @@ for (const who of whos) {
       const l = lineOf(s, def.id)
       if (!l) continue
       if (process.env.TAPE && kept && !l.best) Object.assign(l, kept)
+      if (process.env.LAST && s.tick % 5 === 0) rows.push(row(s, text)), rows.length > 48 && rows.shift()
       if (l.got !== was && process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} ${l.got ? `+${names[l.got - 1]}` : 'sleeps'}`)
       if (l.off && l.off !== tick) {
         tick = l.off
         falls[l.got - 1]!++
         down++
+        if (process.env.LAST) console.log(`${who} ${seed} after ${names[l.got - 1]}\n${rows.join('\n')}`)
         if (process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} DEAD after ${names[l.got - 1]} at ${s.ride.at.map((v) => v.toFixed(1)).join(',')}`)
       }
       // On nothing of it for ten seconds, and not on the ground either: where does he hang?

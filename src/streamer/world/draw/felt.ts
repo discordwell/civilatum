@@ -238,7 +238,7 @@ void main(){
 #if AS_OLD
   here=his;
 #else
-  if(his<.5) { lit=hazy(lit,length(P-eye),-V,P.y); here=pale>0.?pale*(.3+.7*film_):1.; }
+  if(his<.5) { lit=hazy(lit,length(P-eye),-V,P.y); here=pale>0.?pale*(.38+.62*film_):1.; }
 #endif
   // The picture knows him by its fourth number. A fibre covers it as far as it is there.
   color=fluff>0.?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),here);
