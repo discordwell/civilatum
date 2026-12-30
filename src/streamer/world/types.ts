@@ -593,6 +593,8 @@ export interface Poise {
   look: number
   looks: number
   next: number
+  /** Ticks he has stood there with nobody at the keys. */
+  still?: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'

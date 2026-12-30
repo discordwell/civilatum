@@ -73,8 +73,9 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
       p.hands[i] = relative(body, [x / stretch[0], y / stretch[1], z / stretch[2]])
     }
   }
-  portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite, foot, m === work && shot ? relative(base, shot.at) : shot?.at)
-  dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign)
+  const from = m === work && shot ? relative(base, shot.at) : shot?.at
+  portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite, foot, from)
+  dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign, from)
   if (fx.sign) {
     frames.sign = signFrame(m, body, p, fx.sign)
     frames.what = fx.what

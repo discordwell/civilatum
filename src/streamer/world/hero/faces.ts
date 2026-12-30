@@ -1,0 +1,26 @@
+import type { Pose } from '../../roll/pose'
+
+type Face = Pick<Pose, 'wide' | 'shut' | 'low' | 'brow' | 'arch' | 'wry' | 'mouth' | 'smile' | 'pucker' | 'grit' | 'cheeks'>
+const plain: Face = { wide: 0, shut: 0, low: 0, brow: 0, arch: 0, wry: 0, mouth: 0, smile: 0, pucker: 0, grit: 0, cheeks: 0 }
+const face = (f: Partial<Face>): Face => ({ ...plain, ...f })
+
+/** What he feels, as one face each: all of it, so that one goes over into the other. `smile` is on top of the one he has by himself (rig.ts). */
+export const FACES = {
+  calm: face({ shut: 0.06, low: 0.18, smile: 0.12 }),
+  /** Busy with keeping the thing under him: lips pushed out, brows down. */
+  works: face({ shut: 0.12, low: 0.28, brow: -0.5, smile: -0.5, pucker: 0.32, wry: 0.25 }),
+  proud: face({ shut: 0.4, low: 0.42, arch: 0.35, brow: -0.15, smile: 0.32 }),
+  alarm: face({ wide: 0.72, brow: 0.55, arch: 0.6, mouth: 0.2, smile: -0.1, pucker: 0.35 }),
+  scream: face({ wide: 1, brow: 0.95, arch: 1, mouth: 1, smile: 0.12 }),
+  joy: face({ shut: 0.97, low: 1, arch: 0.6, mouth: 1, smile: 0.55 }),
+  glad: face({ shut: 0.12, low: 0.5, arch: 0.45, mouth: 0.42, smile: 0.42 }),
+  hop: face({ wide: 0.12, arch: 0.55, mouth: 0.1, pucker: 0.45, smile: -0.35 }),
+  /** Down there it is. */
+  aims: face({ wide: 0.3, arch: 0.5, brow: 0.15, mouth: 0.12, pucker: 0.4, smile: -0.35 }),
+  ouch: face({ shut: 1, low: 0.55, brow: -0.8, grit: 1, smile: -0.45 }),
+  /** Breathing out. */
+  phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.26, pucker: 1, smile: -0.4 }),
+  strain: face({ shut: 0.24, low: 0.5, brow: -1, grit: 0.9, smile: -0.5 }),
+  /** Fast: narrow eyes, and the wind in his cheeks. */
+  wind: face({ shut: 0.34, low: 0.36, brow: -0.4, smile: 0.4, cheeks: 0.3 }),
+}

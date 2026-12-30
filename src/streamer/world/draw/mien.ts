@@ -83,8 +83,7 @@ void mouthed(inout vec3 q,inout vec3 n){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
     float tip=smoothstep(-.2,1.,q.x);
     q.y-=.42*exp(-sq(q.z/.16))*smoothstep(-.2,.6,q.y);
-    float out_=smoothstep(.05,.4,g);
-    q=vec3(.5+.1*out_,-.33-.03*out_,0.)+q*vec3(.2,.03+.03*out_,.13*(1.-.35*PUCKER));
+    q=vec3(.565,-.3,0.)+q*vec3(.2,.045,.13*(1.-.35*PUCKER));
     q.y+=.05*tip*g;
     q.xy=swung(q.xy,jaw()*.93);
     n.xy=mat2(cos(jaw()),sin(jaw()),-sin(jaw()),cos(jaw()))*n.xy;
