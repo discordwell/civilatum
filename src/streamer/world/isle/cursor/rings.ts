@@ -1,7 +1,7 @@
 import { clamp, dice } from '../../../deadwatch/ending/mesh'
 import { loosen } from '../../ride/loose'
 import { say } from '../../ride/moments'
-import type { State, V3, World } from '../../types'
+import type { State, V3, Wheel, World } from '../../types'
 import { type Cursor } from './state'
 
 // A click on the ground: a wave runs out from where it struck, as from a stone in a pond, and the ground itself heaves (draw/cuts.ts draws it by these numbers).
@@ -49,12 +49,16 @@ function throwsHim(me: Cursor, s: State, ring: { at: V3; tick: number }, { r, hi
   const k = high / RING.high
   // Over it he goes, and it is a joy.
   if (it.air > 4) return say(s, 'cleared', 2, it.at, k)
-  const [c, n] = [Math.cos(it.yaw), Math.sin(it.yaw)], l = d || 1
+  heaves(s, it, x, z, k)
+}
+/** A wave goes by under him that comes along (x, z). isle/finale has its own, along the frame of a window. */
+export function heaves(s: State, it: Wheel, x: number, z: number, k: number): void {
+  const [c, n] = [Math.cos(it.yaw), Math.sin(it.yaw)], l = Math.hypot(x, z) || 1
   const [on, aside] = [(x * c - z * n) / l, (x * n + z * c) / l]
   Object.assign(it, { vy: DOES.up * (0.5 + 0.5 * k), air: 5, at: [it.at[0], it.at[1] + 0.06, it.at[2]] as V3 })
   // Away with it: it takes him along. Into it: it stops him, and tips him over.
   it.v = on > 0.5 && it.v > 1 ? Math.min(16, it.v + DOES.on * on * k) : it.v * (1 - (1 - DOES.against) * k)
-  const lurch = Math.abs(aside) > 0.25 ? aside : (Math.sign(it.lean) || (dice(ring.tick) < 0.5 ? -1 : 1)) * 0.75
+  const lurch = Math.abs(aside) > 0.25 ? aside : (Math.sign(it.lean) || (dice(s.tick) < 0.5 ? -1 : 1)) * 0.75
   it.leanV += lurch * DOES.over * (0.4 + 0.6 * k)
   say(s, 'heaved', 2, it.at, k)
 }
