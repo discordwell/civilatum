@@ -105,7 +105,9 @@ test('what he selects goes with him, and lies where he lets go of it', () => {
   until(s, () => me.has?.is === 'carries', () => ({}), 2)
   tick(s, {})
   expect(s.cuts!.some((c) => c.gone && c.moved)).toBe(true)
-  for (let i = 0; i < 100; i++) tick(s, { drive: 1 })
+  // It took the piece before its tip for the ground, and went up over that for ever.
+  for (let i = 0; i < 400; i++) tick(s, { drive: i < 200 ? 1 : 0 })
+  expect(me.fly.at[1]).toBeLessThan(90)
   until(s, () => !me.has, () => ({ jump: s.tick % 30 < 4 }), 3)
   expect(me.set).toHaveLength(1)
   const [at] = [s.cuts![0]!.moved!.by]

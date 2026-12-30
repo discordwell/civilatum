@@ -3,8 +3,11 @@ import { climbOf, TOP } from '../../places/heap/gate'
 import { say } from '../../ride/moments'
 import { byV, LEAN, wrap } from '../../ride/tuning'
 import { balance, edgeOf } from '../../ride/wheel'
+import { heightAt } from '../../solid'
+import { carried } from '../../solid/cuts'
 import type { State, V3, Wheel, World } from '../../types'
 import { fallIn } from '../sky'
+import { cutOf } from '../cursor/boxes'
 import { deckFrame, tipOf, type Deck } from '../cursor/deck'
 import { AWAY, flat, secs, type Cursor } from '../cursor/state'
 import { SIZE, sets } from './climb'
@@ -24,25 +27,30 @@ const TURNS = 1.55
 /** The tip of it goes down to the ground and is up again: seconds. */
 export const DIP = { down: 0.12, up: 0.42 }
 /** So near the button the tip has to be, in metres, and the button is what it points at. */
-const NEAR = 8
+const NEAR = 9
 
-/** The highest there is under it, and where it will be in a moment. */
-function groundOf(w: World, d: Deck, v: number): number {
+/** The highest there is under it, and where it will be in a moment. What it carries is no ground: over that it climbed for ever, for that climbed too. */
+function groundOf(me: Finale, s: State, w: World, d: Deck, v: number): number {
+  const mine = me.has?.is === 'carries' ? cutOf(s, me.has.id) : undefined, o = mine && carried(mine, mine.at), r = mine && Math.hypot(mine.half[0], mine.half[2]) + 1
   const f = deckFrame({ ...d, pitch: 0, roll: 0 }), from = d.at[1] + 25
   let y = 0
-  for (const a of [-6, 0, 8, 8 + v * 0.4, 8 + v * 0.8, 8 + v * 1.3]) for (const b of a < 10 ? [-4, 4] : [0]) {
+  for (const a of [-6, 0, 8, 8 + v * 0.4, 8 + v * 0.8, 8 + v * 1.3, 8 + v * 1.9]) for (const b of a < 10 ? [-4, 4] : [0]) {
     const [x, , z] = add(add(d.at, f.x, a), f.z, b)
-    y = Math.max(y, w.solid.under(x, from, z)?.y ?? 0)
+    y = Math.max(y, (o && Math.hypot(x - o[0], z - o[2]) < r! ? heightAt(w.land, x, z) : w.solid.under(x, from, z)?.y) || 0)
   }
   return y
 }
-/** What its tip points at, on the ground. */
+/** What its tip points at, on the ground: as on a desk that is what the tip covers for whoever looks, and one looks from behind and above. Straight under it the arrow itself was
+ * before everything one pointed at. */
+const AHEAD = { much: 2.1, most: 27 }
 export function pointed(w: World, d: Deck): V3 {
-  const [x, y, z] = tipOf({ ...d, pitch: 0, roll: 0 })
-  return [x, Math.max(0.05, w.solid.under(x, y + 1, z)?.y ?? 0), z]
+  const level = { ...d, pitch: 0, roll: 0 }, [x, y, z] = tipOf(level), f = deckFrame(level).x
+  const ground = (a: number, b: number): number => Math.max(0.05, w.solid.under(a, y + 1, b)?.y ?? 0)
+  const far = Math.min(AHEAD.most, (y - ground(x, z)) * AHEAD.much), [a, b] = [x + f[0] * far, z + f[2] * far]
+  return [a, ground(a, b), b]
 }
 /** The button on the top is what it points at now; for whoever is on his way to it. */
-export const atButton = (me: Finale, d: Deck): boolean => !me.own && flat(tipOf(d), TOP) < NEAR
+export const atButton = (me: Finale, w: World, d: Deck): boolean => !me.own && flat(pointed(w, d), TOP) < NEAR
 
 export function begins(me: Finale, s: State): void {
   const { at, yaw } = east()
@@ -56,9 +64,9 @@ function lies(me: Finale, s: State, w: World): Deck {
   const in_ = t < DIP.down ? smooth(t / DIP.down) : Math.max(0, 1 - smooth((t - DIP.down) / (DIP.up - DIP.down)))
   const d: Deck = { at, yaw, pitch: clamp(vy * 0.012, -0.22, 0.22) - 0.05 * (v / GOES.most) + 0.012 * Math.sin(s.tick / 40), roll: r.lean * 0.75, size: SIZE, press: 0 }
   if (!in_) return d
-  // All of it goes down until its tip strikes the ground, and up again; from high up it only makes as if. (Tipped over its point it stood on its head, and he was behind it.)
-  const deep = clamp(at[1] - pointed(w, d)[1] - 4.5, 0, 11)
-  return { ...d, at: [at[0], at[1] - deep * in_, at[2]], pitch: d.pitch - 0.3 * in_, press: in_ * 0.4 }
+  // It darts at what it points at until its tip is there, and back; from high up it only makes as if.
+  const tip = tipOf(d), to = pointed(w, d), k = in_ * Math.min(1, 24 / Math.max(1, Math.hypot(to[0] - tip[0], to[1] - tip[1], to[2] - tip[2])))
+  return { ...d, at: [at[0] + (to[0] - tip[0]) * k, at[1] + (to[1] + 1.6 - tip[1]) * k, at[2] + (to[2] - tip[2]) * k], pitch: d.pitch - 0.24 * in_, press: in_ * 0.4 }
 }
 
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
@@ -83,10 +91,14 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const high = lerp(HIGH.low, HIGH.fast, smooth((Math.abs(f.v) - 12) / 34)), least = me.has?.is === 'carries' ? HIGH.holds : 0
   // On the way to the button it stays over that: one looks down at it.
   const over_top = me.own ? 0 : (TOP[1] + 15) * smooth((190 - flat(f.at, TOP)) / 60)
-  const y = Math.max(over_top, groundOf(w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least)), up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
+  const y = Math.max(over_top, groundOf(me, s, w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least)), up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
   f.vy += (up - f.vy) * 0.1
+  // At the end of the world it stops.
+  if (Math.abs(x) === rim || Math.abs(z) === rim) f.v *= 0.93
   f.at = [x, f.at[1] + f.vy / 60, z]
   const d = lies(me, s, w)
+  // What it points at stays where it is while it strikes.
+  const aims = pointed(w, { ...d, at: f.at })
   c.hand = { size: SIZE, deck: d }
   c.at = d.at
   const { lean: over_, leanV, danger, trouble } = r
@@ -94,7 +106,7 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   Object.assign(r, { lean: over_, leanV, danger, trouble })
   r.turn += (f.v * 0.5) / 60 / r.radius
   if (me.done || me.phase !== 'flies') return
-  hand(me, c, s, w, d)
+  hand(me, c, s, w, { ...d, at: f.at }, aims)
   if (!me.own) return
   me.calls = squeak ? me.calls + 1 : 0
   if (me.calls === CALLS && !me.has) lands(me, c, s, w)

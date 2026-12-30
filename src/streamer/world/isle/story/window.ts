@@ -1,4 +1,4 @@
-import { atIn, hex, Sink, stamp, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, clamp, hex, mix3, mul, Sink, stamp, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { cutout, type P2 } from '../../places/plate/shape'
 import { INK, measure, write } from '../../signs'
 import { STUFF, type Body } from '../../types'
@@ -85,12 +85,15 @@ export function partsOf(look: WindowLook): Record<string, Part> {
   return Object.fromEntries(Object.entries(parts(look)).map(([name, { u, v, a, b }]) => [name, { u: u * k, v: v * k, a: a * k, b: b * k }]))
 }
 
+/** Lighter at its upper edge and deeper at its lower one, as paper in the light of a window: large faces of one tone look like nothing. */
+const shaded = (c: RGB, v: number, b: number) => (_: number, y: number): RGB => mix3(mul(c, 0.9), mix3(c, white, 0.3), clamp((y - v + b) / (2 * b)))
+
 function button(s: Sink, { u, v, a, b }: Part, tint: RGB, down: boolean, r = 0.36): void {
   const sinks = down ? 0.13 : 0
   // It stands on its own dark edge, and pressed it goes down onto it.
   cutout(s, at(0.2), oblong(u, v - 0.17, a + 0.12, b + 0.12, r), { thick: 0.16, front: INK, edge: INK, stuff: screen, side: screen })
   cutout(s, at(down ? 0.27 : 0.34), oblong(u, v - sinks, a + 0.12, b + 0.12, r), { thick: 0.16, front: INK, edge: INK, stuff: screen, side: screen })
-  cutout(s, at(down ? 0.37 : 0.46), oblong(u, v - sinks, a - 0.03, b - 0.03, r - 0.1), { thick: 0.12, front: tint, edge: INK, stuff: screen, side: screen })
+  cutout(s, at(down ? 0.37 : 0.46), oblong(u, v - sinks, a - 0.03, b - 0.03, r - 0.1), { thick: 0.12, front: shaded(tint, v - sinks, b), edge: INK, stuff: screen, side: screen })
 }
 
 /** A yellow triangle with rounded corners, and in it what everybody knows. */
@@ -155,7 +158,12 @@ function made(look: WindowLook): Sink {
   const sheet = (v0: number, v1: number, w: number, tint: RGB, stuff: number): void =>
     s.quad([-a + EDGE - 0.05, v0, w], [a - EDGE + 0.05, v0, w], [a - EDGE + 0.05, v1, w], [-a + EDGE - 0.05, v1, w], [0, 0, 1], tint, stuff)
   sheet(low, high, 0, glass, look.thick ? screen : pane)
-  sheet(high, b - EDGE + 0.05, 0.06, yellow, screen)
+  const tone = shaded(yellow, (high + b - EDGE) / 2, (b - EDGE - high) / 2)
+  s.room(6)
+  for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) {
+    const v = y ? b - EDGE + 0.05 : high
+    s.corner(x * (a - EDGE + 0.05), v, 0.06, 0, 0, 1, tone(0, v), screen)
+  }
   sheet(high - 0.17, high, 0.09, INK, screen)
   const label = { high: 0.95, wobble: 0.35, fat: 0.72, colour: INK, stuff: screen }
   const name = -a + (look.knobs ? KNOB.from + 2 * KNOB.by + KNOB.r + 0.7 : EDGE + 0.85)

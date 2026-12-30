@@ -3,10 +3,10 @@ import { say } from '../../ride/moments'
 import { heightAt } from '../../solid'
 import { MOST_CUTS, type State, type V3, type World } from '../../types'
 import { carry, cutOf, drop, erase, mark, putBack, setDown } from '../cursor/boxes'
-import type { Deck } from '../cursor/deck'
+import { tipOf, type Deck } from '../cursor/deck'
 import { click } from '../cursor/rings'
 import { flat, type Cursor } from '../cursor/state'
-import { atButton, DIP, hopsOff, pointed } from './flight'
+import { atButton, DIP, hopsOff } from './flight'
 import type { Finale } from './state'
 import { points } from './turn'
 
@@ -14,9 +14,9 @@ import { points } from './turn'
 // go, and all that is in it goes with him. The next tap sets it down, wherever that is, in the sea too; or lets it fall into the folder out there, and it is gone for a while.
 
 /** Ticks Space is down until it is more than a click; how fast a box grows by itself, metres a second, and how far; and half of its side at most. */
-const HOLDS = 15, GROWS = { fast: 7, to: 3.4 }, MOST = 9
-/** So high over the ground what it carries hangs. */
-const HANGS = 4.5
+const HOLDS = 15, GROWS = { fast: 9, to: 5 }, MOST = 10
+/** What it carries hangs so high over the ground at least, so far under it, and so far before its tip. */
+const HANGS = 3, UNDER = 4.5, FORE = 6
 /** So many pieces stay where he has put them. Each needs a hole there as well. */
 const STAYS = 3
 /** Whoever stands so near the point where it has clicked has heard it. */
@@ -24,12 +24,12 @@ const HEARS = 9
 /** The folder in the sea: where it stands, which way it opens, and how near is over it; seconds until what it has swallowed is back. */
 export const FOLDER = { at: [-262, 0, 262] as V3, yaw: Math.PI / 4, near: 17, back: 60 }
 
-export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck): void {
-  const { jump } = s.input, down = jump && !me.held, up = !jump && me.held, at = pointed(w, d), has = me.has
+export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3): void {
+  const { jump } = s.input, down = jump && !me.held, up = !jump && me.held, has = me.has
   me.held = jump
-  points(me, s, atButton(me, d) ? 'button' : null)
+  points(me, s, atButton(me, w, d) ? 'button' : null)
   if (has?.is === 'carries') {
-    carries(me, c, s, w, at)
+    carries(me, c, s, w, d)
     if (down) puts(me, c, s, w)
     return
   }
@@ -44,7 +44,7 @@ export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck): void {
     draws(me, c, s, w, at, long)
   }
   if (up) {
-    if (me.has) lifts(me, c, s, at)
+    if (me.has) lifts(me, s, at)
     else if (long < 40) me.press = s.tick
   }
   if (s.tick === me.press + Math.round(DIP.down * 60)) clicks(me, c, s, w, at)
@@ -86,23 +86,22 @@ function draws(me: Finale, c: Cursor, s: State, w: World, at: V3, long: number):
   if (!mark(c, s, w, id, { at: [o[0], y, o[2]], yaw, half: [p, q], high: 11 })) return void (me.has = null)
   if (s.tick % 6 === 0 && Math.max(p, q) < MOST - 0.01) say(s, 'tick', 1, at, 0.6)
 }
-function lifts(me: Finale, c: Cursor, s: State, at: V3): void {
+function lifts(me: Finale, s: State, at: V3): void {
   const has = me.has!, cut = cutOf(s, has.id)
   if (!cut) return void (me.has = null)
   has.is = 'carries'
-  has.off = [cut.at[0] - at[0], 0, cut.at[2] - at[2]]
   say(s, 'lifts', 3, at)
 }
 /** The ground there; on the sea it swims. */
 const floorOf = (w: World, p: V3): number => Math.max(0.9, heightAt(w.land, p[0], p[2]) || 0)
 
-function carries(me: Finale, c: Cursor, s: State, w: World, at: V3): void {
-  const { id, off } = me.has!, cut = cutOf(s, id)
+function carries(me: Finale, c: Cursor, s: State, w: World, d: Deck): void {
+  const { id } = me.has!, cut = cutOf(s, id)
   if (!cut) return void (me.has = null)
-  // Its middle comes under the tip, and it swings after it a little.
-  me.has!.off = [off[0] * 0.94, 0, off[2] * 0.94]
-  const to: V3 = [at[0] + off[0], 0, at[2] + off[2]], was = cut.moved?.by ?? [0, 0, 0], y = floorOf(w, to) + HANGS - cut.floor
-  const by: V3 = [was[0] + (to[0] - cut.at[0] - was[0]) * 0.22, was[1] + (y - was[1]) * 0.08, was[2] + (to[2] - cut.at[2] - was[2]) * 0.22]
+  // Before its tip and lower than that, where he sees it and over it; and it goes after it a little later.
+  const tip = tipOf({ ...d, pitch: 0, roll: 0 }), [x, z] = [Math.cos(d.yaw), -Math.sin(d.yaw)], far = FORE + Math.max(cut.half[0], cut.half[2])
+  const to: V3 = [tip[0] + x * far, 0, tip[2] + z * far], was = cut.moved?.by ?? [0, 0, 0], y = Math.max(floorOf(w, to) + HANGS, d.at[1] - UNDER) - cut.floor
+  const by: V3 = [was[0] + (to[0] - cut.at[0] - was[0]) * 0.2, was[1] + (y - was[1]) * 0.12, was[2] + (to[2] - cut.at[2] - was[2]) * 0.2]
   carry(c, s, w, id, by, 0)
 }
 function puts(me: Finale, c: Cursor, s: State, w: World): void {

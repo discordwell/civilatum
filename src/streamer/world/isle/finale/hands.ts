@@ -4,7 +4,6 @@ import { wrap } from '../../ride/tuning'
 import type { Input, State, Wheel } from '../../types'
 import type { Skill } from '../cursor/riders'
 import { cursorOf, flat, secs } from '../cursor/state'
-import { tipOf } from '../cursor/deck'
 import { BOX, RING } from './climb'
 import { BUTTONS, LEDGE, LEFT, RIGHT, SILL } from './plan'
 import { finaleOf, type Finale } from './state'
@@ -57,7 +56,7 @@ export function finaleHands(s: State, skill: Skill = 'average'): Input {
     case 'flies': {
       const d = cursorOf(s)?.hand?.deck
       if (!d) return {}
-      const tip = tipOf(d), far = flat(tip, TOP), off = wrap(Math.atan2(-(TOP[2] - d.at[2]), TOP[0] - d.at[0]) - me.fly.yaw)
+      const far = flat(me.fly.at, TOP) - 34, off = wrap(Math.atan2(-(TOP[2] - d.at[2]), TOP[0] - d.at[0]) - me.fly.yaw)
       if (me.on) return { drive: me.fly.v > 1.5 ? -1 : me.fly.v < -1.5 ? 1 : 0, jump: Math.abs(me.fly.v) < 3 && pulses(m, s, 26) }
       const turn = Math.abs(off) > 0.12 ? -Math.sign(off) : 0
       // Too near to turn into it: away from it once more.

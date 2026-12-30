@@ -1,7 +1,7 @@
 import { add, clamp, lerp, mix3, smooth, sub } from '../../../deadwatch/ending/mesh'
 import { TOP } from '../../places/heap/gate'
 import { fit } from '../../ride/lent'
-import type { Eye, State, V3 } from '../../types'
+import type { Eye, State, V3, World } from '../../types'
 import { deckFrame } from '../cursor/deck'
 import { flat } from '../cursor/state'
 import { cursorOf, secs } from '../cursor/state'
@@ -73,8 +73,9 @@ function wish(me: Finale, s: State): Wish | null {
       if (!d) return null
       const v = Math.abs(me.fly.v) / 46, far = me.phase === 'folds' ? 1 : v, high = me.has?.is === 'carries' ? 5 : 0
       const [c, n] = [Math.cos(d.yaw), Math.sin(d.yaw)], to = (a: number, r: number, y: number): V3 => [d.at[0] + c * a + n * r, d.at[1] + y, d.at[2] - n * a + c * r]
-      const own: Wish = { at: to(-20 - 5 * far - high, 4.5, 11 + 1.5 * far + high), aim: to(9 + 10 * far, 1, -2.5 - 3 * far), wide: 0.98 + 0.12 * far, soon: me.phase === 'folds' ? 2.4 : 4, along: 1 }
-      if (me.phase === 'hops') return { ...own, at: add(TOP, [-13, 6, -9]), aim: add(TOP, [0, 2.4, 0]), wide: 0.92, soon: 3.4, along: 0 }
+      const own: Wish = { at: to(-15.5 - 4 * far - high, 3.6, 8.6 + 1.6 * far + high), aim: to(8 + 9 * far, 0.8, -1.6 - 3 * far), wide: 0.98 + 0.12 * far, soon: me.phase === 'folds' ? 2.4 : 4, along: 1 }
+      // From where the ending is seen (games/bigCheese/endview.ts).
+      if (me.phase === 'hops') return { ...own, at: add(TOP, [0, 8, 12]), aim: add(TOP, [2.6, 0.6, 0]), wide: 1.02, soon: 4.5, along: 0 }
       // On the way to the button it is that at which one looks.
       const k = me.own ? 0 : 0.62 * (1 - smooth((flat(d.at, TOP) - 120) / 80)) * smooth((flat(d.at, TOP) - 12) / 20)
       return { ...own, aim: mix3(own.aim, TOP, k) }
@@ -84,7 +85,7 @@ function wish(me: Finale, s: State): Wish | null {
 }
 
 /** Null: his own. For Game.eye, before all others of the island. */
-export function finaleEye(s: State, own: Eye, shape: number): Eye | null {
+export function finaleEye(s: State, w: World, own: Eye, shape: number): Eye | null {
   const me = finaleOf(s), to = me?.phase ? wish(me, s) : null
   if (!me || !to) {
     cams.delete(s)
@@ -105,5 +106,8 @@ export function finaleEye(s: State, own: Eye, shape: number): Eye | null {
     c.wide = lerp(c.wide, wide, k)
   }
   Object.assign(c, { tick: s.tick, phase: me.phase, him })
+  // Over the island it is before whatever comes in between, a cloud or the mountain, and not in it.
+  const head = add(him, [0, 2.5, 0]), hit = me.phase === 'flies' ? w.solid.ray(head, c.at, false, true) : null
+  if (hit) return { ...own, at: mix3(head, hit.at, 0.88), aim: c.aim, up: c.up, wide: c.wide, on: head }
   return { ...own, at: c.at, aim: c.aim, up: c.up, wide: c.wide, on: add(him, [0, 2, 0]) }
 }

@@ -1,10 +1,10 @@
 import { add, atIn, box, clamp, hex, lerp, mul, smooth, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
 import { hatOf } from '../../hero/hats'
+import { TOP } from '../../places/heap/gate'
 import { INK } from '../../signs'
 import { STUFF, type State, type World } from '../../types'
 import { flap, folderGate } from '../folder'
-import { DECK, type Deck } from '../cursor/deck'
 import { cursorOf, secs } from '../cursor/state'
 import { window } from '../story/window'
 import { OPENS as UNFOLDS } from '../story/script'
@@ -12,6 +12,7 @@ import { crooked, isOpen, OPENS, plate, RING } from './climb'
 import { F, HOME, KNOBS, LEDGE, LIFT, LOOK, SILL } from './plan'
 import { finaleOf, type Finale } from './state'
 import { FOLDER } from './toys'
+import { pointed } from './flight'
 import { folded, STRIKES } from './turn'
 import { crest } from './wave'
 
@@ -152,13 +153,27 @@ function kite(me: Finale, sink: Sink, s: State): void {
 // ---- over the island
 
 /** A ring on the ground where its tip points; and it closes when he presses. */
-function target(sink: Sink, me: Finale, s: State, d: Deck, w: (x: number, z: number) => number): void {
-  const a = d.at, [c, n] = [Math.cos(d.yaw), Math.sin(d.yaw)], [x, z] = [a[0] + c * DECK.tip * d.size, a[2] - n * DECK.tip * d.size]
-  const r = me.on ? 3 : 1.5 - 0.7 * smooth(1 - secs(s, me.press) / 0.4), m = 28
-  for (const [k, tint] of [[0, white], [0.32, blue]] as const) for (let i = 0; i < m; i++) {
+function target(sink: Sink, me: Finale, s: State, [x, , z]: V3, w: (x: number, z: number) => number): void {
+  const r = 2 - 1.1 * smooth(1 - secs(s, me.press) / 0.4), m = 28
+  for (const [k, tint] of [[0, white], [0.42, blue]] as const) for (let i = 0; i < m; i++) {
     const p = (j: number, q: number): V3 => { const [px, pz] = [x + Math.cos((j / m) * 2 * Math.PI) * q, z + Math.sin((j / m) * 2 * Math.PI) * q]; return [px, w(px, pz) + 0.12, pz] }
-    sink.quad(p(i, r + k), p(i, r + k + 0.32), p(i + 1, r + k + 0.32), p(i + 1, r + k), [0, 1, 0], tint, arrow)
+    sink.quad(p(i, r + k), p(i, r + k + 0.42), p(i + 1, r + k + 0.42), p(i + 1, r + k), [0, 1, 0], tint, arrow)
   }
+}
+/** The button lies there, tiny. It does what a pointer does that nobody finds: circles close in on it; and clicked once it is blue. */
+function calls(sink: Sink, me: Finale, s: State): void {
+  const k = ((s.tick - me.tick) % 80) / 80, n = 44, [x, y, z] = TOP
+  const ring = (r: number, wide: number, c: RGB, up: number): void => {
+    const p = (i: number, q: number): V3 => [x + Math.cos((i / n) * 2 * Math.PI) * q, y + up, z + Math.sin((i / n) * 2 * Math.PI) * q]
+    for (let i = 0; i < n; i++) sink.quad(p(i, r), p(i, r + wide), p(i + 1, r + wide), p(i + 1, r), [0, 1, 0], c, STUFF.glow)
+  }
+  if (me.clicks) {
+    ring(2.7, 0.9, blue, 0.2)
+    return ring(3.6, 0.35, white, 0.2)
+  }
+  const r = 3 + 13 * (1 - smooth(k))
+  ring(r, 0.7, hex(0x24ef63), 0.6)
+  ring(r + 0.7, 0.35, white, 0.6)
 }
 /** Out in the sea stands a folder as large as a ship, open to the island. */
 function folder(sink: Sink, me: Finale, s: State): void {
@@ -179,6 +194,7 @@ export function drawFinale(me: Finale, sink: Sink, s: State, w: World): void {
   if (me.phase) kite(me, sink, s)
   if (me.own) folder(sink, me, s)
   if (me.shut) crest(sink, s, w)
+  if (me.phase === 'flies' && !me.own) calls(sink, me, s)
   const d = cursorOf(s)?.hand?.deck
-  if (me.phase === 'flies' && d && me.has?.is !== 'carries') target(sink, me, s, d, (x, z) => Math.max(0, w.solid.under(x, d.at[1], z)?.y ?? 0))
+  if (me.phase === 'flies' && d && !me.on && !me.has) target(sink, me, s, pointed(w, { ...d, at: me.fly.at }), (x, z) => Math.max(0, w.solid.under(x, d.at[1], z)?.y ?? 0))
 }
