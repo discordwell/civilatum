@@ -20,22 +20,22 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   - A save throws him on by up to 2.6 m/s, the later the more, and for 0.2 s everything is slow (`SAVE`, new).
   - Space: as high and as far as before, 1.12 of his weight on the way up and 1.7 down, 0.7 round the top. The thunk counts for a third of a turn at most (`JUMP.round`; at 14 m/s 70 percent of all jumps hit it by luck), one sees on the ground where it is, and it
     throws him on by 1.6 m/s. A landing on level ground takes up to 13 percent of the speed, one on a slope down gives 0.7 m/s (`LAND.costs`, `gives`). 7.2 m/s head on before he flies off a wall (`WALL.bonk`, 6.4).
-  - A fall: up again after 1.6 to 1.9 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
+  - A fall: up again after 1.6 to 1.8 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
   - Good moves add up (`FLOW`, new): up to four of them, each for 3 s; all four halve the wind above 8.4 m/s and lift the ceiling for the pushes of bends and saves by 3 m/s. A fall takes them all.
   - Space in the air kicks the cheese round in 0.42 s (`TWIRL`, new): down on it again it is worth 2 m/s, up to 14; landed across it costs 28 percent of the speed and stands past the edge.
-  - Somebody new, until five saves and less and less until ten, not on the Heap (`KIND`, new): past the edge it goes over 30 percent slower, and he may run into a wall at 9 m/s (7.2). A second fall within 20 s is over after 1.4 s.
+  - Somebody new, until five saves and less and less until ten, not on the Heap (`KIND`, new): past the edge it goes over 30 percent slower, and he may run into a wall at 9 m/s (7.2). A second fall within 20 s is over after 1.1 s.
   - The seven acts of the way up push 1.6 (`FORCE` in `places/heap/way/acts.ts`, 1.2), for he answers them sooner. In MOUSE GAME's Drag whoever has gone down at a hole twice is set down behind it.
 - **Why**: for 0.2 s after a key nothing one could see happened; a bend was something to get through and not to enjoy; after a fall it took 4.3 to 5 s until one was fast again (`research/looks-feel.md`).
 - **Measured** (`ride/feel.check.ts`; `hands 24`: 24 rides each, falls a minute, before and now):
 
-| | beginner | average | good (new: he swings to and fro where it goes straight on) |
+| | beginner | average | good (new: he swings to and fro where it goes straight on, and twirls) |
 |---|---|---|---|
-| the ring road | 1.16, 0.76 | 139 s 0.86, 122 s 0.49 | 112 s 0.27 |
-| the river | 26 s, 26 s, no falls | 26 s, 26 s | 22 s |
-| the stunt lot | 65 s 3.91, 43 s 2.02 | 39 s 0.64, 27 s 0.09 | 28 s 1.00 |
-| the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, 69 s 4.6 thrown | 53 s 0.6, 42 s 0.2 | |
+| the ring road | 1.16, 0.90 | 139 s 0.86, 121 s 0.27 | 90 s 0.08 |
+| the river | 26 s, 26 s, no falls | 26 s, 26 s | 19 s |
+| the stunt lot | 65 s 3.91, 53 s 2.25 | 39 s 0.64, 31 s 0.32 | 27 s 0.65 |
+| the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, 74 s 5.6 thrown | 53 s 0.6, 41 s 0.0 | 41 s 0.0 |
 
-- **Expect**: who is good at it is a tenth to a seventh faster on open roads and no faster in the stunt lot, whose corners are too close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
+- **Expect**: who is good at it is a quarter faster on open roads and a tenth in the stunt lot, whose corners are close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
   `builds/likely.ts` were measured before this.
 - **What happened**:
 

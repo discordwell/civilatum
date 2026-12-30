@@ -41,8 +41,10 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
   p.roll -= fore * 0.34
   // About to go over his arms do something of their own (watchOut).
   const calm = 1 - 0.85 * clamp(r.danger * 6)
+  // Turned round to you he keeps his paws out of his face.
+  const arms = calm * (1 - 0.85 * clamp(look * 1.7))
   const arm = (i: 0 | 1): V3 => {
-    const d = i * 2 - 1, away = Math.max(0, -over * d) * calm, along = Math.max(0, over * d) * calm
+    const d = i * 2 - 1, away = Math.max(0, -over * d) * arms, along = Math.max(0, over * d) * arms
     const [x, y, z] = p.hands[i]
     return [x - fore * 0.3, y + away * 0.72 - along * 0.12, z + d * (away * 0.5 - along * 0.16)]
   }
@@ -62,6 +64,8 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, ease(turns * 2.6), { ears: 0.5 })
   toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0, mouth: 0.25 + 0.5 * glee, lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
+  // Something went well: both arms wide.
+  toward(p, ease(turns * 1.7) * clamp(glee * 2), { hands: pair(0.05, 0.42, 1.22) })
   if (r.twirl != null) runs(p, r.twirl, s.tick)
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
   else p.up -= squash * 0.42
