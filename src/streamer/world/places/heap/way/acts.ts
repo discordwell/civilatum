@@ -44,7 +44,7 @@ export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Re
 /** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
 const TRIES = 1200
 export const steersNot = (s: State, me: Referee): boolean => s.tick - me.steered >= TRIES
-const FORCE = 1.2, LOAD = 0.4
+const FORCE = 1.7, LOAD = 0.4
 /** In 1.0 everything pushes a quarter harder than in the beta, and comes so much sooner after what came before. */
 export const pace = (s: State): number => (gateOf(s)?.shut ? 1 : 1.25)
 /** How hard an act pushes: harder the more he carries on his head. From his second fall in it on a third less each time,

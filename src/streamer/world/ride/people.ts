@@ -66,8 +66,9 @@ export function person(who: Who, seed: number, route: Route, busy: false | 'keep
     else if (!steer && Math.abs(off) > p.aim) [steer, since] = [Math.sign(off), s.tick]
     // He lets go a little before he points there: how much, he has to guess.
     else if (steer && s.tick - since > p.keep / DT && off * steer < Math.abs(r.lean) * (who === 'beginner' ? 0.35 : 0.6)) steer = 0
-    const bends = wrap(Math.atan2(target[1] - next[1], next[0] - target[0]) - Math.atan2(-left[1], left[0]))
-    if (p.pumps && !falls && !eyes && v > 5 && Math.abs(off) < 0.45 && Math.abs(bends) < 0.35) {
+    // How sharply the way bends there: radians a metre.
+    const bends = Math.abs(wrap(Math.atan2(target[1] - next[1], next[0] - target[0]) - Math.atan2(-along[1], along[0]))) / Math.max(1, Math.hypot(next[0] - target[0], next[1] - target[1]))
+    if (p.pumps && !falls && !eyes && v > 5 && Math.abs(off) < 0.45 && bends < 0.03) {
       if (r.lean * swing > 0.5 || off * swing < -0.3) swing = -swing
       steer = swing
     }

@@ -33,8 +33,10 @@ function throws(p: Pose, s: State) {
   p.side += over * 0.62
   p.cock -= over * 0.5
   p.roll -= fore * 0.34
+  // About to go over his arms do something of their own (watchOut).
+  const calm = s.ride.kind === 'wheel' ? 1 - 0.85 * clamp(s.ride.danger * 6) : 1
   const arm = (i: 0 | 1): V3 => {
-    const d = i * 2 - 1, away = Math.max(0, -over * d), along = Math.max(0, over * d)
+    const d = i * 2 - 1, away = Math.max(0, -over * d) * calm, along = Math.max(0, over * d) * calm
     const [x, y, z] = p.hands[i]
     return [x - fore * 0.3, y + away * 0.72 - along * 0.12, z + d * (away * 0.5 - along * 0.16)]
   }
