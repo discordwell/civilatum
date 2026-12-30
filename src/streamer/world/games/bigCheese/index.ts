@@ -1,4 +1,5 @@
 import { gazeEye } from '../../isle/antics'
+import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { drawStory, storyEye } from '../../isle/story'
 import { hourOf, lightAt } from '../../isle/story/hour'
@@ -46,10 +47,10 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
   // Under water everything is far away.
-  hear: (_r, s) => (sunk(s) > 2 ? { dull: 0.7 } : null),
+  hear: (_r, s) => (sunk(s) > 2 ? { ...chaseHears(cursorOf(s), s), dull: 0.7 } : chaseHears(cursorOf(s), s)),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
-    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
+    const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },

@@ -1,5 +1,6 @@
 import { heightAt } from '../solid'
-import type { State, V3, Wheel, World } from '../types'
+import { holds } from '../solid/cuts'
+import type { Cut, State, V3, Wheel, World } from '../types'
 import { bodyTouch, struck } from './bodies'
 import type { Near } from './bodies'
 import { roll } from './dice'
@@ -154,7 +155,9 @@ const LATE = WHEEL.climb + 0.1
  * Under the land there is nothing, and from below it pushes him on. So one gets there through a hole in it and in no other way: where a board
  * over him and a bank before him close in on each other, he stays where he `was` a tick ago.
  */
-export function keepOver(w: World, r: Wheel, was: V3): void {
+export function keepOver(w: World, r: Wheel, was: V3, cuts?: readonly Cut[]): void {
+  // Or where the land has been cut out (isle/cursor).
+  if (cuts?.some((c) => c.gone && !c.thing && (holds(c, r.at) || holds(c, was)))) return
   if (!(heightAt(w.land, r.at[0], r.at[2]) > r.at[1] + LATE)) return
   const land = heightAt(w.land, was[0], was[2])
   if (!(land <= was[1] + LATE)) return

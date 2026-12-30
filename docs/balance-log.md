@@ -45,6 +45,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for how long a run takes, no goal needs it. Three hands for twenty minutes over the ring and through every place, something new every 25 s: 1.9, 0.9 and 1.6 falls a minute (beginner, average, beginner who looks away), without 2.3, 0.8 and 1.9.
   The road up the Heap from its foot to the ring (`pocket.check.ts up`): beginner 84 s with nothing, average 47 s. With a rocket 60 and 33, with the cardboard box 63 and 49, with the balloon 81 and 50 (45 before: there it only drags at him), with a spring 100 and 86, with the propeller
   119 and 82. Nobody gets past an act by any of it.
+## 2026-12-30: the arrow comes by, and is after him
+
+- **What** (`src/streamer/world/isle/cursor/`): from the second hat on it comes about every two minutes (`mind.ts` `EVERY`), never in the first; from the fifth on, on the ring road, it is after him (`chase.ts` `ACTS`). Each sign is there 1.35 to 1.6 s before the blow (`NOTICE`),
+  0.75 s for the menu. In the chase the hole across the whole road is 12.4 m wide (14 at first) and comes after 1.6 s; whoever takes longer than 48 s to the second round of holes is spared it (`LATE`).
+- **Why**: everybody gets through, thrown about or not; one of thirty needed 106 s.
+- **Expect**: seconds, holes and falls of three hands, 12 chases each (`chase.check.ts 12`): beginner 79, 0.8, 1.5; average 81, 0.5, 0.9; good 74, 0.3, 0.5. All 36 get away, none needs more than 100 s. The autopilot meets it seven or eight times in twenty minutes.
 - **What happened**:
 
 ## 2026-12-30: midnight waits for a ride, and the first race is two laps
