@@ -40,6 +40,11 @@ export function* body(m: Sculpt) {
     const swell = 1 - 0.38 * y
     return [x * swell + 0.033 * cos(y * 7), y + 0.023, z * swell]
   })
+  // The upper body rolls into the head instead of ending at a shirt-like rim.
+  m.ball(4, c.Coat, 2 * n, [0, 0.36, 0], [0.43, 0.29, 0.414], ([x, y, z]) => {
+    const swell = 1 - 0.16 * y
+    return [x * swell, y + 0.01, z * swell]
+  })
   yield
   for (const b of [5, 6]) {
     paws(m, n, b)
@@ -51,11 +56,14 @@ export function* body(m: Sculpt) {
     const rings = tail ? [18, 54, 126][m.level]! : n
     m.patch(b, tail ? c.Cord : c.Wool, tail && m.level ? n + 6 : n, rings, (u, v) => {
       const taper = Math.min(1, (1 - v) * (tail ? 63 : 10))
-      const r = tail ? 0.074 - v * 0.04 : leg ? 0.186 - v * 0.083 : 0.138 - v * 0.047
+      const r = tail ? 0.112 - v * 0.071 : leg ? 0.186 - v * 0.083 : 0.138 - v * 0.047
       const twist = tail ? 1 + 0.056 * cos(3 * (u + v * 5.5) * tau) : 1
       const size = r * twist * Math.sqrt(taper)
       return [0, cos(tau * u) * size, sin(tau * u) * size]
     }, (u, v) => [v * steps, u], false, u => [0, cos(tau * u), sin(tau * u)])
+    if (tail) m.ball(b, c.Coat, n, [0, 0, 0], [0.15, 0.12, 0.15], undefined, () => [0, 0])
   }
+  // A small repair seam gives the back a hand-made detail when the camera comes round.
+  if (m.level) m.line(4, c.Seam, 4, 10, v => [-0.446, -0.31 + v * 0.62, 0], () => 0.0048, WORLD.y)
   m.part('mouse', 0)
 }

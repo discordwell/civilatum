@@ -48,7 +48,9 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
   const m = fx.flat || fx.tip || fx.ears ? work : out
   if (m === work) m.clear()
-  const foot = scale(m === work ? WORLD : base, size)
+  // The cheese is his stage. Give the hero room to act there while cars and on-foot scenes keep their fit.
+  const heroSize = s.ride.kind === 'wheel' && !s.foot && !s.fall ? size * 1.25 : size
+  const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
   const motion = follow(out, s, sole, p)
@@ -85,7 +87,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     if (frames.mouth) frames.mouth = here(frames.mouth)
     if (frames.sign) frames.sign = here(frames.sign)
   }
-  reins?.(bodyOf(scale(base, size), p))
+  reins?.(bodyOf(scale(base, heroSize), p))
   return top
 }
 

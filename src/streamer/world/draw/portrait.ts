@@ -86,9 +86,10 @@ export function* portrait(m: Sculpt) {
   yield
   smile(m, n)
   for (const d of sides) {
-    m.ball(0, c.Glass, n * 2, [0.508, 0.004, d * 0.367], [0.148, 0.158, 0.148])
-    m.line(0, c.Brow, 8, n, v => [0.578 - 0.127 * v, 0.195 + 0.042 * sin(v * Math.PI),
-      d * (0.227 + 0.206 * v)], v => 0.029 * Math.max(0, sin(v * Math.PI)) ** 0.48)
+    // The eyes are the first thing a distant viewer reads. Keep them bead-like, with room for an iris in the glass.
+    m.ball(0, c.Glass, n * 2, [0.508, 0.004, d * 0.367], [0.179, 0.19, 0.179])
+    m.line(0, c.Brow, 10, n, v => [0.578 - 0.127 * v, 0.195 + 0.042 * sin(v * Math.PI),
+      d * (0.227 + 0.206 * v)], v => 0.037 * Math.max(0, sin(v * Math.PI)) ** 0.48)
     for (let j = -1; j < 2; j++) {
       m.line(0, c.Whisker, m.level ? 5 : 3, n, v => [
         0.681 - (0.19 + j * 0.16) * v - 0.18 * v * v,

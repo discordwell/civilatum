@@ -45,7 +45,7 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   for (const d of sides) {
     const speed = s?.foot ? 0 : clamp(Math.abs(s?.ride.v ?? 0) / 14)
     const stand = p.ears + motion.ear + 0.04 * sin(tick * 0.13 + d)
-    const ear = local(head, [-0.23 - speed * 0.109, 0.392 + 0.123 * stand, d * (0.738 - stand * 0.033)],
+    const ear = local(head, [-0.23 - speed * 0.109, 0.392 + 0.123 * stand, d * (0.858 - stand * 0.033)],
       -d * (0.44 + speed * 0.33 - p.ears * 0.19), -d * (0.14 + 0.28 * stand), stand * 0.34)
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
@@ -80,7 +80,8 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const h = hands[d < 0 ? 0 : 1]
     const direction = sub(h, arms(d))
     const point = act === 'point' && len(direction) > 1.1
-    const grab = act === 'climb' || act === 'reins' || act === 'cheer' || act === 'pull' || act === 'hang'
+    const grab = act === 'climb' || act === 'reins' || act === 'cheer' || act === 'pull' || act === 'hang' ||
+      s.ride.kind === 'wheel' && s.ride.danger > 0.32
     const grip = grab || point ? 1 : drive ? 0.78 : s.fall || act === 'paw' ? 0.53 : 0.23 - 0.62 * p.wide
     if (sign && d < 0) {
       const f = handle(body, p)

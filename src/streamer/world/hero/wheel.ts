@@ -6,7 +6,7 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
-import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
+import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
@@ -118,6 +118,56 @@ function idle(p: Pose, t: number, eye: number) {
     hands: [[0, 1.02, -1.14], [0.98, 0.78, 0.26]], roll: 0.14, ears: -0.52, curl: 0.86 })
 }
 
+/** His body answers the key before the wheel has had time to move. The feet stay on their marks below. */
+function balancePose(p: Pose, r: Wheel, t: number) {
+  const shift = clamp(r.shift, -1, 1)
+  const lean = clamp(r.lean, -1.2, 1.2)
+  const danger = clamp(r.danger, 0, 1)
+  const side = Math.sign(lean || shift) || 1
+  const high = -side
+  const highIndex = high > 0 ? 1 : 0
+  const lowIndex = 1 - highIndex
+  // A visible 15 degree answer makes A and D feel immediate, even while the wheel is still centred.
+  p.roll += shift * 0.27
+  p.side += shift * 0.11 - lean * 0.13
+  p.cock -= shift * 0.18
+  p.turn += shift * 0.13
+  p.hips -= shift * 0.29
+  p.turn += shift * 0.12
+  if (danger < 0.35) {
+    const fidget = Math.sin(t * 8.7) * 0.045 + Math.sin(t * 17.1) * 0.018
+    p.hands = [[0.22 + fidget, -0.015 + shift * 0.05, -0.61 + shift * 0.08],
+      [0.22 - fidget, -0.015 - shift * 0.05, 0.61 + shift * 0.08]]
+    p.arms = 0.86
+    return
+  }
+  const brace = ease((danger - 0.35) / 0.35)
+  const highHand: V3 = [0.12 + 0.1 * brace, 0.46 + 0.3 * brace, high * (0.68 + 0.2 * brace)]
+  const lowHand: V3 = [0.16, -0.08 - 0.18 * brace, -high * (0.57 + 0.08 * brace)]
+  p.hands[highIndex] = mix3(p.hands[highIndex], highHand, brace)
+  p.hands[lowIndex] = mix3(p.hands[lowIndex], lowHand, brace)
+  p.hips -= side * 0.18 * brace
+  p.nod -= 0.32 * brace
+  p.shut = Math.max(p.shut, 0.52 * brace)
+  p.feet[highIndex] = mix3(p.feet[highIndex], [p.feet[highIndex][0] - side * 0.12, .2 + .2 * brace, high * .34], brace)
+  p.toes[highIndex] = mix(p.toes[highIndex], -side * 0.42, brace)
+}
+
+/** The ears, eyes, head, then shoulders turn in a little four-beat glance. */
+function glanceBack(p: Pose, t: number, eye: number) {
+  const phase = t % 9.2
+  const ears = between(phase, 0, 0.52, 0.14)
+  const eyes = between(phase, 0.18, 0.78, 0.16)
+  const head = between(phase, 0.42, 1.05, 0.18)
+  const body = between(phase, 0.7, 1.36, 0.2)
+  p.ears = Math.max(p.ears, ears * 0.72)
+  p.turn += eyes * (-eye * 0.68)
+  p.nod += eyes * 0.08
+  p.yaw += body * (-eye * 0.32)
+  p.side += body * 0.08
+  p.cock += head * (-eye * 0.14)
+}
+
 function watchOut(p: Pose, r: Wheel, eye: number, t: number) {
   // His ears hear it coming before he has to throw his arms out.
   const alert = ease((Math.abs(r.lean) - 0.31) / 0.29)
@@ -150,6 +200,34 @@ function age(s: State, kind: string) {
   return Infinity
 }
 
+/** A save gets a short frozen scare, then one of three small bits of relief. */
+function saved(p: Pose, s: State) {
+  let latest = -1, variant = 0, prior = -1
+  for (let i = 0; i < s.moments.length; i++) if (s.moments[i]!.kind === 'save') {
+    const next = s.moments[i]!.tick % 3
+    variant = prior < 0 || next !== variant ? next : (next + 1) % 3
+    prior = i
+    latest = i
+  }
+  if (latest < 0) return
+  const event = s.moments[latest]!
+  const since = (s.tick - event.tick) / 60
+  if (since < 0 || since > 0.8) return
+  if (since < 0.15) {
+    toward(p, 1, { wide: 1, shut: 0, mouth: 0.42, ears: 1 })
+    return
+  }
+  const u = between(since, 0.15, 0.8, 0.13)
+  toward(p, u, { yaw: -1.05, turn: -0.3, nod: 0.3, cock: 0.16, shut: 1, mouth: 0.16, ears: -0.3, wide: 0 })
+  if (variant === 0) p.hands[1] = mix3(p.hands[1], [0.92, 0.84, 0.54], u)
+  else if (variant === 1) p.hands = [mix3(p.hands[0], [0.18, 1.03, -0.67], u), mix3(p.hands[1], [0.18, 1.03, 0.67], u)]
+  else {
+    p.hands[1] = mix3(p.hands[1], [0.83, 0.77, 0.24], u)
+    p.shell += 0.12 * u
+    p.mouth = Math.max(p.mouth, 0.42 * u)
+  }
+}
+
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   const t = s.tick / 60
   const { drive } = s.input
@@ -157,10 +235,12 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   p.turn = eye * 0.26
   const near = eye < 0 ? 1 : -1
   stride(p, s, r, t, drive < 0)
+  if (!r.air && !s.fall && Math.abs(r.v) > 0.8) balancePose(p, r, t)
+  if (!r.air && !s.fall && Math.abs(r.v) > 0.8 && r.danger < 0.3) glanceBack(p, t, eye)
   const soles = p.feet, toes = p.toes
   if (Math.abs(r.v) < 0.25 && !drive) idle(p, t, eye)
   const bank = clamp(r.lean, -0.8, 0.8)
-  p.side = -bank * 0.35
+  p.side = -bank * 0.35 + r.shift * 0.11 - r.lean * 0.13
   p.cock += bank * 0.31
   if (drive > 0) toward(p, ease((4 - r.v) / 3.7), {
     roll: -0.68, fore: 0.25, nod: 0.39, shut: 0.54, ears: -1,
@@ -218,6 +298,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
       }
     }
   }
+  if (!r.air && !s.fall) saved(p, s)
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {

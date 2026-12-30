@@ -99,7 +99,8 @@ vec3 dairy(vec3 n,vec3 R,float h,float sun,vec4 nap,vec4 tufts){
   float l=dot(n,key);
   float damp=(nap.g-.5)*.087+(tufts.b-.5)*.142;
   float speck=smoothstep(.57,.81,tufts.b)*sat((nap.g-.4)*3.);
-  vec3 base=mix(vec3(1.,.797,.158),vec3(1.,.867,.31),sat(n.y+.32));
+  // A warm butter-to-honey paste keeps the rind bright without turning the cheese lemon yellow.
+  vec3 base=mix(vec3(.98,.704,.14),vec3(1.,.815,.28),sat(n.y+.32));
   base+=vec3(.02,.82,.64)*(damp-.137*speck);
   vec3 light=mix(shade,glow,.63+.24*n.y);
   vec3 lit=base*light*(.98+.14*l-.32*(1.-sun));
@@ -164,7 +165,8 @@ void main(){
     ao-=.21*(1.-smoothstep(.0,.098,abs(detail.x-.832)))*inner;
   }else if(K==Coat){
     c=mix(c,cream,smoothstep(.277,.367,Q.x+grain-Q.y*.15));
-    ao-=.47*smoothstep(-.2,.24,Q.y);
+    // Keep the shoulder fold soft. A dark horizontal band makes the neck look cut from a second piece.
+    ao-=.14*smoothstep(-.2,.24,Q.y);
   }else if(K==Paw||K==Finger||K==Cord) c=rose;
   else if(K==Wool) ao=mix(.78+.22*smoothstep(.05,.73,detail.x),1.-.47*smoothstep(-.2,.24,detail.w),detail.z);
   else if(K==Whisker||K==Thread||K==Brow) c=thread;

@@ -44,7 +44,7 @@ export function skin(gl: GL) {
   let drawn = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Figure, level: number, cost: Counted, ghost = 0) {
+  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
@@ -53,7 +53,7 @@ export function skin(gl: GL) {
     cost.triangles += n / 3
     cost.calls++
     const { fibres } = model
-    if (fibres && counts[f.kind] > 1 && !ghost) {
+    if (fibres && fluffy && counts[f.kind] > 1) {
       gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
       gl.enable(gl.BLEND)
       // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
@@ -143,7 +143,8 @@ export function skin(gl: GL) {
           }
         }
         const close = counts[f.kind] === 1 ? 550 : 390
-        draw(p, f, px < 92 || cost.level >= 2 ? 0 : px > close && cost.level < 2 ? 2 : 1, cost, ghost)
+        // On a slow machine he goes without his down, but close by his outline stays round.
+        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && cost.level < 2)
       }
     },
     dispose() {
