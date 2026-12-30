@@ -53,7 +53,11 @@ const rests = (me: LiftMe): boolean => Math.hypot(me.v[0], me.v[2]) < 0.05
 export function backs(me: LiftMe): readonly Body[] {
   if (!rests(me)) return []
   const f = turned(me.at, me.yaw), r = 1.7, y = OX.loaf - r - own(me).sink
-  return [-0.95, 0.35].map((x): Body => ({ shape: 'ball', f: { ...f, o: [f.o[0] + f.x[0] * x, f.o[1] + y, f.o[2] + f.x[2] * x] }, half: [r, r, r], floor: 'cloth' }))
+  const on = (x: number, up: number): Frame => ({ ...f, o: [f.o[0] + f.x[0] * x, f.o[1] + up, f.o[2] + f.x[2] * x] })
+  // From his tail to his ears one can trust him; only over his ribs he is round.
+  return [{ shape: 'box', f: on(-0.2, y + r - 0.42), half: [1.8, 0.3, 1.02], floor: 'cloth' }, ...[-1.1, 0.5].map((x): Body => ({ shape: 'ball', f: on(x, y), half: [r, r, r], floor: 'cloth' })),
+    // Before his head and before his tail it is over: there he gives, and pushes back.
+    ...[-2.15, 1.75].map((x): Body => ({ shape: 'box', f: on(x, OX.loaf + 0.35), half: [0.14, 0.6, 1.12], floor: 'cloth', gives: true }))]
 }
 
 /** How he is drawn once he is there; in the origin, looking along +x. */

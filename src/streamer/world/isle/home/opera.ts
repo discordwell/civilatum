@@ -71,6 +71,8 @@ export function guard(site: Site): { more(s: State, out: Bird[]): void } {
     const [a, b] = [along((i / pieces) * long).at, along(((i + 1) / pieces) * long).at], flat = Math.hypot(b[0] - a[0], b[2] - a[2])
     const f = turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
     plank.push({ shape: 'box', f: { ...f, o: atIn(f, [0, -0.16, 0]) }, half: [Math.hypot(flat, b[1] - a[1]) / 2 + 0.09, 0.16, 1.8], floor: 'rubber' })
+    // Left and right are their breasts: whoever comes against them is pushed back onto the necks.
+    for (const side of [-1, 1]) plank.push({ shape: 'box', f: { ...f, o: atIn(f, [0, 0.45, side * 2]) }, half: [flat / 2 + 0.05, 0.5, 0.14], floor: 'rubber', gives: true })
   }
   site.actor({
     id: ID, at: mid, wakes: 90, seen: 1,
