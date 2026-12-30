@@ -1,6 +1,6 @@
 import { withLine } from '../../isle/lines'
 import type { Place, Site, V3 } from '../../types'
-import { land, paint, RECT, roads } from './ground'
+import { down, land, paint, RECT, roads } from './ground'
 import { herd } from './herd'
 import { theLine } from './line'
 import { BRIDGE } from './low'
@@ -26,19 +26,21 @@ function points(site: Site): void {
   // Onto the plank and out to its end, whoever only holds W.
   site.way({ id: 'gangway', pull: 2.8, points: [[-216.9, 2.8, 85.4], PLANK.from, PLANK.to] })
   const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]
-  // Through the HATS and out behind the saloon; one wide turn, so that he comes straight to the board and over all eight backs and the hay behind them; down to where
-  // the tower stands before the Heap; past the head of the plank and up the beach; and home by the street and the PIANOS, round the folder.
-  const back = 112.7
-  site.way({ id: 'tour', speed: 7, points: [on(-157, 78.8), on(-162, 79.9), on(-166.5, 79.8), on(-170, 81), on(-174.5, 84), on(-179.5, 91), on(-183.6, 97), on(-184.8, 103), on(-183, 110),
-    on(-181, 118.5), on(-179.2, 123), on(-175, 124.7), on(-170.8, 123), on(-169, 118.7), on(-170.8, 114.5), on(-175, back), on(-180, back), on(-184, back), on(-192, back, 2.6), on(-201, back, 2.6),
-    on(-210.5, back, 2.6), on(-213, back, 2.5), on(-215.3, back - 0.3, 2.5), on(-218, 110.5), on(-217.6, 105.5), on(-215.6, 101.4), on(-216.5, 97), on(-223, 94.4), on(-229, 91), on(-231.6, 87.4), on(-228.6, 84.3), on(-223.5, 84.6), on(-217.5, 84.4),
-    on(-212.4, 85), on(-209.4, 88.8), on(-207.6, 92.8), on(-205.6, 97.6), on(-199.5, 100), on(-193, 99.8), on(-185, 95.4), on(-177, 92.8), on(-169, 92), on(-165, 90), on(-160.8, 88.6), on(-158, 91), on(-152.5, 88.5)] })
+  // Down the street, through the HATS and out by the gate; one wide turn round the back of the town, so that he comes straight to the board and over all
+  // eight backs and the hay behind them; down to where the tower stands before the Heap; past the head of the plank and up the beach; and home through the PIANOS.
+  const back = 112.7, street = (u: number, v: number): V3 => { const p = down(u, v); return on(p.x, p.z) }
+  site.way({ id: 'tour', speed: 7, points: [on(-155, 79), street(0, 0), street(10, 0), street(20, -1.8), street(28, -4.4), street(35, -5.1), street(43, -5.1), street(51, -2.4), street(54.5, 1.5), street(53.5, 6.4), on(-203, 105.4),
+    on(-196, 106.6), on(-188, 106.8), on(-180.5, 107), on(-175.4, 108.6), on(-174.4, 111.4), on(-177.5, back), on(-181, back), on(-184, back), on(-192, back, 2.6), on(-201, back, 2.6),
+    on(-210.5, back, 2.6), on(-213, back, 2.5), on(-215.3, back - 0.3, 2.5), on(-218, 110.5), on(-218.6, 104), on(-222, 98), on(-228, 93), on(-231.4, 88), on(-228.6, 84.3), on(-223.5, 84.6), on(-217.5, 84.4),
+    on(-213.6, 87.4), on(-212.6, 92), street(51.5, 0.6), street(46, 4.6), street(43, 5.1), street(35, 5.1), street(28, 3.2), street(18, 1.4), street(8, 1.2), street(0, 0.6), on(-155.5, 80.6), on(-152.5, 84)] })
 }
 
 /** trail_west_OLD: gold prairie in long waves, a river, a wooden town, and oxen who do not swim. Over the footbridge lies the West. */
 export const trail: Place = withLine({
   id: 'trail', file: 'trail_west_OLD', ...RECT, roads, land, paint,
-  light: { top: [0.16, 0.62, 0.86], low: [1, 0.93, 0.74], sun: [-0.62, 0.55, 0.35], shade: [0.62, 0.55, 0.78], haze: [80, 420] },
+  // It has been sundown here since 1985: down the street one looks beside the sun, and it is in the river. The disc stands lower than its light.
+  timeless: true, light: { top: [0.2, 0.52, 0.8], low: [1, 0.85, 0.56], glow: [1.24, 0.98, 0.7], shade: [0.74, 0.62, 0.86], sun: [-0.98, 0.76, -0.17], disc: [-0.98, 0.125, -0.17],
+    haze: [90, 520], clouds: 0.4 },
   *build(site: Site) {
     const parts: ((site: Site) => ReturnType<Place['build']>)[] = [scenery, town, tower, herd, train, west, theLine, points]
     for (const part of parts) {
