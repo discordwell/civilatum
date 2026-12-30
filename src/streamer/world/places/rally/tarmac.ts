@@ -2,7 +2,8 @@ import { dice, hex, turned, within, type RGB, type Sink, type V3 } from '../../.
 import { write } from '../../signs'
 import { STUFF, type Site } from '../../types'
 import { GRID, patch } from './marks'
-import { GAP, LAP, trackAt, TUNNEL, UNDER, wideAt } from './line'
+import { floorAt } from './giant'
+import { GAP, KICKER, LAP, trackAt, TUNNEL, UNDER, wideAt } from './line'
 
 // What the road can tell: four thousand laps of rubber through every bend, the places where somebody has mended it, a line along its edge that has been driven off in places,
 // and what somebody has painted on it who has driven behind these ducks.
@@ -64,6 +65,23 @@ export function wearRoad(site: Site): void {
     // Everybody has a number; the last one's says who he is.
     for (const [i, n] of ['1', '3', '4', '5', '', '6', '7'].entries()) if (n) ground(s, site, GRID[i]![0] + 0.5, GRID[i]![1], n, 1.7, LINE)
     for (const [at, side, high, text, c] of WORDS) ground(s, site, at, side, text, high, c ?? LINE)
+    // In the giant cone everybody has to go through the middle, and one sees it.
+    const inside = (s0: number, s1: number, side: (at: number) => number, half: number, c: RGB, over: number): void => {
+      const n = Math.max(1, Math.round((s1 - s0) / 2)), p = (i: number, k: number): V3 => { const at = s0 + ((s1 - s0) * i) / n, o = trackAt(at, side(at) + k * half).at; return [o[0], o[1] + over, o[2]] }
+      for (let i = 0; i < n; i++) s.quad(p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1), [0, 1, 0], c, STUFF.matt)
+    }
+    const [m, e] = [TUNNEL.mouth, TUNNEL.tip]
+    for (const k of [-1, 1]) for (let at = m - 6; at < e - 3; at += 4) inside(at, at + 2.9, (v) => k * (floorAt(Math.max(m, v)) - 0.55), 0.09, LINE, 0.05)
+    for (let i = 0; i < 12; i++) {
+      const a = m - 5 + dice(i + 700) * 18, b = Math.min(e, a + 9 + dice(i + 720) * 24), side = (dice(i + 740) - 0.5) * 7
+      for (const k of [-0.55, 0.55]) inside(a, b, (v) => side * (1 - 0.86 * ((v - m) / (e - m))) + k, 0.06 + 0.05 * dice(i + 760), [0.2, 0.1, 0.12], 0.036 + i * 0.001)
+    }
+    for (let i = 0; i < 70; i++) {
+      const at = e + 9 - dice(i + 800) ** 1.6 * 40, o = trackAt(at, (dice(i + 880) * 2 - 1) * Math.min(4.8, at < e ? floorAt(Math.max(m, at)) - 0.4 : 4.8)).at, a = dice(i + 960) * 6.28, q = 0.08 + 0.07 * dice(i + 990)
+      if (at > KICKER.from) continue
+      const p = (u: number, v: number): V3 => [o[0] + (Math.cos(a) * u * 1.5 - Math.sin(a) * v) * q, o[1] + 0.055 + 0.02 * u * v, o[2] + (Math.sin(a) * u * 1.5 + Math.cos(a) * v) * q]
+      s.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), [0, 1, 0], PAPER[i % 6]!, STUFF.matt)
+    }
     // What slops out of the bathtub in every bend: soap.
     for (const at of [94, 292, 334, 422, 508, 578, 634]) for (let i = 0; i < 9; i++) {
       const [x, , z] = trackAt(at + dice(at + i) * 5, 1.2 + (dice(at + i + 20) - 0.5) * 3.4).at, r = 0.1 + 0.26 * dice(at + i + 40) ** 2, y = site.land(x, z) + 0.03

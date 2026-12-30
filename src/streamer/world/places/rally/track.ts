@@ -40,7 +40,7 @@ function strip(s: Sink, s0: number, s1: number, step: number, wide: (s: number) 
 }
 
 /** The road in the giant cone, so many metres into it: all the light there is comes through its orange walls. */
-const lamplit = (along: number): RGB => { const k = Math.min(1, Math.max(0, (along + 1) / 7)); return [BLUE[0] + (1.25 - BLUE[0]) * k, BLUE[1] + (0.66 - BLUE[1]) * k, BLUE[2] + (0.46 - BLUE[2]) * k] }
+const lamplit = (along: number): RGB => { const k = Math.min(1, Math.max(0, (along + 1) / 7)); return [BLUE[0] + (0.98 - BLUE[0]) * k, BLUE[1] + (0.56 - BLUE[1]) * k, BLUE[2] + (0.42 - BLUE[2]) * k] }
 
 /** Bent, so that it leaves at 20 degrees. */
 export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.min(1, (s - KICKER.from) / KICKER.long)) ** 1.456
