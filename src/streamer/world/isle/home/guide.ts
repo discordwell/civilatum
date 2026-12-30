@@ -77,7 +77,7 @@ export function leads(me: LiftMe, s: State, w: World): boolean {
   me.v = [(x - me.at[0]) * 60, 0, (z - me.at[2]) * 60]
   me.at = [x, me.at[1] + clamp(y - me.at[1], -0.12, 0.12), z]
   o.gone += WALKS
-  if (o.gone > 0.85) {
+  if (o.gone > 1.15) {
     o.gone = 0
     o.feet = [...o.feet, [x, y, z, me.yaw].map((v) => Math.round(v * 100) / 100) as Guide['feet'][number]].slice(-26)
   }
@@ -106,7 +106,7 @@ export function prints(site: Site): void {
       if (me?.does !== 'there' || outNow(s, 'pigeon')) return
       const feet = (me.own as Partial<Guide> | undefined)?.feet
       if (!feet?.length || Math.hypot(feet[0]![0] - shot.at[0], feet[0]![2] - shot.at[2]) > 90) return
-      feet.forEach(([x, y, z, yaw], i) => foot(sink, [x + Math.sin(yaw) * (i % 2 ? 0.16 : -0.16), y + 0.035, z + Math.cos(yaw) * (i % 2 ? 0.16 : -0.16)], yaw, Math.min(1, (i + 1) / 6)))
+      feet.forEach(([x, y, z, yaw], i) => foot(sink, [x + Math.sin(yaw) * (i % 2 ? 0.24 : -0.24), y + 0.035, z + Math.cos(yaw) * (i % 2 ? 0.24 : -0.24)], yaw, Math.min(1, (i + 1) / 6)))
     },
   } satisfies Actor<number>)
 }
@@ -117,6 +117,6 @@ function foot(s: Sink, o: V3, yaw: number, k: number): void {
     const q = (p: V3, side: number): V3 => add(add(add(f.o, f.x, (p[0] + n[0] * side) * k), f.z, (p[2] + n[2] * side) * k), f.y, 0)
     s.quad(q(a, 1), q(b, 1), q(b, -1), q(a, -1), [0, 1, 0], c, STUFF.flat)
   }
-  bar([-0.3, 0, 0], [0.3, 0, 0], 0.045)
-  for (const side of [-1, 1]) bar([0.02, 0, side * 0.24], [0.31, 0, 0], 0.045)
+  bar([-0.42, 0, 0], [0.42, 0, 0], 0.06)
+  for (const side of [-1, 1]) bar([0.02, 0, side * 0.34], [0.44, 0, 0], 0.06)
 }

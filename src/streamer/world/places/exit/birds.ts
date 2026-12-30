@@ -154,7 +154,9 @@ function coward(s: Sink, p: LiftPose): void {
   const afraid = rides ? 0.6 + 0.4 * p.danger : p.does === 'there' ? 0 : 0.35 + 0.2 * p.wave
   const shake = Math.sin(p.now * 34) * 0.012 * (rides ? 1.6 : 1)
   const walks = (p.does === 'there' && p.v > 0.1) || p.does === 'walks' || p.does === 'runs' || p.does === 'leaves'
-  pigeon(s, turned([shake, 0, 0], 0), walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
+  // On its own feet it is as large as it feels, and one sees it from the road.
+  const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.55 : 1
+  pigeon(s, { ...f, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
 }
 /** Its feet, on the ground. */
 function ground(s: Sink): void {
