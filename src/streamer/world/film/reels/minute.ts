@@ -67,7 +67,7 @@ export const minute: Directed = {
     out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),
     with_('hunted', 630, 830, [{ t: 630, round: 152, far: 10.5, up: 3, ahead: 5, over: 0.2 }, { t: 700, round: 138, far: 10.5, up: 3, ahead: 4 }, { t: 770, round: 112, far: 10.5, up: 2.6, ahead: 2.4 }, { t: 830, round: 88, far: 10.5, up: 2, ahead: 1 }]),
-    with_('gran', 3380, 3530, [{ t: 3380, round: 60, far: 11, up: -1, over: 1.5 }, { t: 3530, round: 45, far: 8, up: -0.4, over: 0.8 }]),
+    with_('gran', 3380, 3530, [{ t: 3380, round: 60, far: 11, up: -1, over: 1.5 }, { t: 3530, round: 45, far: 9.8, up: -0.4, over: 1.2 }]),
     out(table, 'night', 1766, 1866),
     with_('climb', 140, 290, [{ t: 140, round: 50, far: 11, up: 0.5 }, { t: 290, round: 120, far: 11, up: 2 }]),
     // The question, what he does about it, and the best picture last.

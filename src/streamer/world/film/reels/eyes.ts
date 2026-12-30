@@ -23,8 +23,6 @@ export const him = (k: Track, t: number, jolts = 0): V3 => mix3(at3(k.soft, t), 
 export const head = (k: Track, t: number): V3 => at3(k.head, t)
 
 export const eye = (at: V3, aim: V3, wide: number, more?: Partial<Eye>): Eye => ({ at, aim, up: [0, 1, 0], wide, ...more })
-/** The angle in which something so tall at that distance fills so much of the picture's height. */
-export const lensFor = (tall: number, far: number, fills: number): number => 2 * Math.atan(tall / Math.max(0.5, far) / 2 / fills)
 export { add, clamp, mix3, smooth }
 
 /** Where a camera is that goes round him while he goes: at tick `t`, so many degrees round from straight ahead to his right, so far away, so much higher than he, and how wide. */

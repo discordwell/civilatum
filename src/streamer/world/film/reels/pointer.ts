@@ -1,7 +1,7 @@
 import { finaleHands } from '../../isle/finale'
 import type { V3 } from '../../types'
 import { at3, even, type Track } from '../track'
-import { add, ease, eye, him, lensFor, mix, off, upright, wayOf } from './eyes'
+import { ease, eye, him, mix, off, upright, wayOf } from './eyes'
 import type { Directed, Run, Take } from './told'
 
 const top: Run = {
