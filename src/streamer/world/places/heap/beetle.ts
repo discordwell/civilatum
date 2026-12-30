@@ -135,10 +135,12 @@ function climbs(me: Beetle, s: State, t: Track, top: number, to: (does: Does) =>
     me.mine += (me.aside - me.mine) * 3 * DT
     me.at = me.ball - T.behind
     if (hole && me.ball >= hole.from) {
-      // One that was saved half way over goes on from there.
-      if (me.ball > hole.from + 1) return void (me.kick = { hole: next, tick: s.tick - Math.round(((me.ball - hole.from) / (hole.to - hole.from)) * FLIES * 60) }, (me.at = hole.from - T.behind), to('follows'))
+      const over = (me.ball - hole.from) / (hole.to - hole.from)
       me.v = 0
-      return to('waits')
+      if (over < 0.03) return to('waits')
+      // One that was saved half way over goes on from there.
+      Object.assign(me, { kick: { hole: next, tick: s.tick - Math.round(over * FLIES * 60) }, at: hole.from - T.behind })
+      return to('follows')
     }
     if (me.ball >= top) {
       me.v = 0
