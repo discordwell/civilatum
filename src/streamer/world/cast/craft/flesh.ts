@@ -6,7 +6,7 @@ import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type 
 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
-  rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass,
+  rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass, beech: STUFF.matt,
   cloth: STUFF.cloth, silk: STUFF.gloss, leather: STUFF.matt, card: STUFF.card, foil: STUFF.metal, wood: STUFF.wood, tin: STUFF.gloss, iron: STUFF.metal, straw: STUFF.matt, cake: STUFF.matt, gel: STUFF.gloss,
   cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, cotton: STUFF.matt, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
 }
@@ -57,7 +57,10 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
     }
   }
   out.room(ix.length)
+  const gone = it.names.map((_, b) => bones.subarray(b * 12, b * 12 + 12).every((v) => v === 0))
   for (const [k, i] of ix.entries()) {
+    // Nothing of a bone that is not there.
+    if (gone[d[ix[k - (k % 3)]! * NUMBERS + AT.bones]!]) continue
     const at = i * NUMBERS, q = i * 6, stuff = STUFFS[d[at + AT.stuff]!]!, code = d[at + AT.paints]!
     const which = d[at + AT.marks + 2]! < 0 ? code >> 8 : d[at + AT.marks]! < 0 ? (code >> 4) & 15 : code & 15
     const n: V3 = [p[q + 3]!, p[q + 4]!, p[q + 5]!], l = Math.sqrt(dot(n, n)) || 1

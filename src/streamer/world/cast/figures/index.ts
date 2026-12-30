@@ -1,9 +1,16 @@
 // Everybody who has been made in the workshop (cast/craft/). Whoever is not named here is never made: the painter reads this list while the page loads.
+export { BLANK, CONE } from './cone'
+export { KID, MOM } from './doll'
 export { DUCK } from './duck'
+export { DUMMY } from './dummy'
 export * from './gear'
 export { GRANNY } from './granny'
+export { HAMSTER } from './hamster'
 export { OX } from './ox'
+export { PEG } from './peg'
+export { PUP } from './pup'
 export * from './rides'
 export * from './seaside'
+export { TWIN } from './twin'
 // And what he wears (hats/): each of them is a figure too.
 import '../../hats'

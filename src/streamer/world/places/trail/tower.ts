@@ -254,7 +254,7 @@ function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: numbe
     const jump = alarm > i * 3 && alarm < 24 + i * 3 ? Math.sin(((alarm - i * 3) / 24) * Math.PI) * 0.7 : Math.max(0, Math.sin(t * 7)) * ((t + i * 2.3) % 9 < 0.45 ? 0.35 : 0)
     const o = at(f, [x, y - low * 0.7 + jump, z]).o
     const yaw = Math.atan2(o[2] - s.ride.at[2], s.ride.at[0] - o[0])
-    peg(sink, turned(o, yaw + Math.sin(t * 0.4 + i * 2) * 0.5), { colour: i, hat: HATS[(i * 3 + 1) % 8]!, squash: low * 0.55 + (jump ? -0.1 : 0) }, d > 70)
+    peg(sink, turned(o, yaw + Math.sin(t * 0.4 + i * 2) * 0.5), { colour: i, hat: HATS[(i * 3 + 1) % 8]!, squash: low * 0.55 + (jump ? -0.1 : 0), live: lives(s, CREW, i) })
   }
 }
 

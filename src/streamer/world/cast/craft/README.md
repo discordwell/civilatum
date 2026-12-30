@@ -31,19 +31,21 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 - `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
 - `carve` cuts lumps with a function (a knife, the round of a wheel), `warp` bends whatever was made (a brim turned up, a dent, pleats; its pattern goes with it), `arc` leaves a lathe open (the gore of a cap), `every` keeps its corners where the points of a crown are, `limb.open` is a tube one looks into.
 - `bends: [from, to]`: what is on the first bone goes over to the second between those heights: something soft that leans. `easy` for whatever is mostly turned and cut out: it gets its finer net later.
+- `also: { bone, by }`: a second bone that holds it from place to place: so a lathe bends (`cone.ts`).
 - `cell` below 1 for a lump with a sharp edge (a visor): one thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
 
 ## Stuffs (`draw/toys.ts`): one program for all of them
 
 | `stuff` | what it is | what it does with the marks |
 |---|---|---|
-| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale; the painted face |
+| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale, below 0 black from tyres; the painted face |
 | `hard` | plastic, porcelain, enamel | the same; `worn` below 0 is dull (a button that is an eye) |
 | `knit` | stitches, `gauge` metres wide, round `round` along `up` | `seam` is a join; a sewn mouth (`face.mouth`) |
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
+| `beech` | wood off a lathe, painted by hand; its grain runs along `up`, round `round` | `worn` is chipped down to the wood, below 0 it was never painted; `seam` is a groove; the painted face |
 | `wire` | metal | |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint, or with `face.dots` half a table tennis ball with a dot of marker on it; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
 
 The hats brought more of them (`draw/stuffs.ts`: what each does with `worn` is in its first lines): `cloth`, `silk`, `leather` (sewn along `seam` and `patch`), `card`, `foil` (gold paper), `wood` (grown along `up`), `tin` (paint on metal, chipped by `worn`), `iron`, `straw` (plaits `worn` metres wide, round `round`),
 `cake`, `gel` (syrup, wine gum, a lens), `cheese`, `mache` (newspaper where the paint is thin), `clay`, `stone`, `cotton`, `mirror` (tiles, `worn` of them round it), `glass` and `water`. One sees through `glass`: only its edge and a window in it are drawn; of `water` its far side and its top, so whatever swims in it goes between the two; both belong into a figure of
@@ -51,6 +53,8 @@ their own that is `clear`. A paint brighter than white shines by itself, in any 
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
+
+`face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on beech is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.
 
 ## Alive (`alive.ts`)
 

@@ -6,14 +6,15 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, bend, fold, Heap, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Lump, type Mesh, type Sheet } from './clay'
+import { bead, bend, fold, Heap, limb, melt, Shape, shared, slab, sweep, turn, warp, type Coat, type Lump, type Mesh, type Sheet } from './clay'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
- * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble. From `cloth` on they are the hats'
+ * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `beech` wood off a lathe, painted, and
+ * bare where `worn` is less than nothing. From `cloth` on they are the hats'
  * (draw/stuffs.ts says what each does with its marks).
  */
-export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap',
+export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech',
   'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'cotton', 'mirror', 'glass', 'water'] as const
 export type Stuff = typeof STUFFS[number]
 
@@ -25,6 +26,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   paint: P | readonly [P, P?, P?]
   /** The bone that holds it, or whatever of it says nothing else. */
   bone?: B
+  /** Another bone holds it too, by so much of it, 0 to 1, from place to place: a lathe that bends. Lumps do that by themselves. */
+  also?: { bone: B; by: (p: V3) => number }
   /** It is there twice: once more on the other side (z), on the bones whose names end in L instead of R. */
   pair?: boolean
   lumps?: readonly Lump<B>[]
@@ -48,9 +51,9 @@ export interface Skin<B extends string = string, P extends string = string> {
   seam?: (p: V3) => number
   patch?: (p: V3) => number
   band?: (p: V3) => number
-  /** How worn it is there, 0 to 1; `hard` that is less than nothing does not shine. */
+  /** How worn it is there, 0 to 1; less than nothing: `hard` does not shine, `wood` was never painted, along `rubber` tyres have been. */
   worn?: Of<number>
-  /** What its stitches run round: a point of the axis, upright. Left out: the middle of its first lump. */
+  /** What its stitches or the grain of its wood run round: a point of the axis, upright. Left out: the middle of its first lump. */
   round?: V3
   /** And which way that axis goes, when not upright. */
   up?: V3
@@ -69,12 +72,14 @@ export interface Skin<B extends string = string, P extends string = string> {
   /** Only near by: `1` not in the coarsest, `2` only in the finest. */
   near?: 1 | 2
 }
-/** Where its eyes are, if they are painted on a skin of rubber: on both sides of `at`, `out` the way they look (radians round), `size` metres across. */
+/** Where its eyes are, if they are painted on a skin of rubber or wood: on both sides of `at`, `out` the way they look (radians round), `size` metres across. */
 export interface Face {
   at: V3; out: number; size: number; tall: number
   /** Its eyes are not painted on: they are there (beads, buttons), and only the rouge under them is. */
   real?: boolean
-  /** A mouth sewn onto a knitted skin: its middle, and half its width. */
+  /** They are two dots of ink, and nothing round them. */
+  dots?: boolean
+  /** A mouth, sewn onto a knitted skin or painted on rubber and wood: its middle, and half its width. */
   mouth?: { at: V3; wide: number }
 }
 
@@ -127,11 +132,11 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
     ...s, pair: false, bone: bone(s.bone), seam: at(s.seam), patch: at(s.patch), band: at(s.band), rough: at(s.rough), carve: at(s.carve), worn: typeof s.worn === 'function' ? at(s.worn) : s.worn, round: s.round && flip(s.round),
     lumps: s.lumps?.map((l) => ({ ...l, at: flip(l.at), to: l.to && flip(l.to), bone: bone(l.bone), turn: l.turn && [-l.turn[0], -(l.turn[1] ?? 0), l.turn[2] ?? 0] as const })),
     limb: s.limb && { ...s.limb, bones: s.limb.bones.map(bone) as unknown as readonly [B, B, B] },
-    warp: s.warp && ((p) => flip(s.warp!(flip(p)))),
     line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)) },
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
     bead: s.bead && { ...s.bead, at: flip(s.bead.at), out: flip(s.bead.out) },
+    warp: s.warp && ((p) => flip(s.warp!(flip(p)))), also: s.also && { bone: bone(s.also.bone), by: at(s.also.by)! },
   }
 }
 
@@ -180,6 +185,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     }
     if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
+    if (one.also) shared(heap.data, from, heap.n, boneOf(one.also.bone), one.also.by)
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
     made.push({ table, from, to: heap.n, stiff: one.stiff })
     yield
