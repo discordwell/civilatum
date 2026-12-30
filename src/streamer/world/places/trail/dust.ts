@@ -22,6 +22,6 @@ export function dust(s: State, id: string, tick: number, f: Frame, long: number,
     const [a, b, c] = [dice(i * 3.7 + tick), dice(i * 1.9 + tick + 0.3), dice(i * 2.3 + tick + 0.6)], side = (i + 0.5) / n * 2 - 1
     const at = atIn(f, [(a - 0.5) * 2 * deep, 0.12, side * long]), out: V3 = [(a - 0.35) * 5.5, 0.5 + b * 1.3, side * 2.6 + (c - 0.5) * 2]
     const v = dirIn(f, out)
-    puff(fx, { life: 52 + 46 * b, at: [at[0], at[1], at[2]], v: [v[0], v[1], v[2]], size: 0.5 + 0.5 * c, grows: 1.5 + a, tint: PALE, thick: 0.5 })
+    puff(fx, { life: 52 + 46 * b, at: [at[0], at[1], at[2]], v: [v[0], v[1], v[2]], size: 0.7 + 0.7 * c, grows: 2.2 + a, tint: PALE, thick: 0.85 })
   }
 }

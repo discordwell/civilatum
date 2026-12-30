@@ -9,7 +9,7 @@ import { barrel } from './river'
 
 // What a street has on it when somebody has lived there: ruts, hooves, straw, and what people leave standing.
 
-const edgeOf = hex(0xd9975b), mud = hex(0xc58450), damp = hex(0xad7044), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
+const edgeOf = hex(0xdc9d62), mud = hex(0xcf9158), damp = hex(0xb87c4e), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
 
 const plainly = new Map<string, Prop>()
 

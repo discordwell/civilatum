@@ -82,9 +82,12 @@ export function tread(gl: GL) {
         const u = steps ? n / steps : 1
         for (const side of car ? [-1.3, 1.3] : [0]) {
           const [px, pz] = [last.x + (x - last.x) * u + sx * side, last.z + (z - last.z) * u + sz * side]
-          for (let j = Math.floor((pz - wide) / STEP); j <= (pz + wide) / STEP; j++) for (let i = Math.floor((px - wide) / STEP); i <= (px + wide) / STEP; i++) {
-            if (Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz) > wide) continue
-            data[wrap(j) * DOTS + wrap(i)] = tick / 60
+          const out = wide + STEP / 2
+          for (let j = Math.floor((pz - out) / STEP); j <= (pz + out) / STEP; j++) for (let i = Math.floor((px - out) / STEP); i <= (px + out) / STEP; i++) {
+            // A point at its rim is only pressed as far as it is covered, as if that had been a while ago: all or nothing makes a saw's edge of a track that runs aslant.
+            const much = Math.min(1, (out - Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz)) / STEP), k = wrap(j) * DOTS + wrap(i), then = tick / 60 - (1 - much) * LASTS.sand
+            if (much <= 0 || data[k]! > then) continue
+            data[k] = then
             rows.add(wrap(j))
           }
         }
