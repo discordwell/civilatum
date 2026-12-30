@@ -3,6 +3,7 @@ import { lens } from '../land/lens'
 import { live } from '../land/stage'
 import type { Eye, Look, Painter, Shot, State } from '../types'
 import { between } from './between'
+import { cardState, drawCard } from './card'
 import type { Film } from './cut'
 import { replay, type Replay } from './replay'
 
@@ -54,12 +55,14 @@ export function reel(film: Film): Reel {
     to,
     draw(painter, n, width, height, { eye = film.eye(n, width / height), look, more } = {}) {
       const s = to(n)
-      const own = before && { ...s }
-      if (own) wears(s, part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
+      const end = n - ticks.length
+      const own = (before || end >= 0) && { ...s }
+      if (own) wears(s, end >= 0 ? cardState(film.card, own, end) : part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
       try {
         const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null }
         const hero = live(sink, w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
+          if (end >= 0) drawCard(film.card, sk, st, end)
           more?.(sk, st, shot)
         }, game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style)
         return painter.draw(w, s, eye, sink, hero, shown)

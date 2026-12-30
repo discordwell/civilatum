@@ -35,12 +35,15 @@ function thunk(s: State, from: number): boolean {
 
 export const SCENES: readonly Scene[] = [
   { id: 'fall', at: [252, 52, 0, 36], hats: ['cowboy', 'duck'], long: 14, keys: () => (_s, _w, i) => (i > 20 ? W : {}) },
-  { id: 'tape', at: 'heap.tape', hats: ['party', 'bowl'], long: 22, keys: () => (_s, _w, i) => ({ drive: 1, lean: Math.sin(i / 60) * 1.2 > 0.9 ? 1 : 0 }) },
+  // On the telephone wire; he catches himself late.
+  { id: 'wire', at: 'exit.wires', hats: ['party', 'bowl'], long: 16, keys: () => (s) => ({ drive: 1, lean: s.ride.kind === 'wheel' && s.ride.danger > 0.32 ? -Math.sign(s.ride.lean) : 0 }) },
   { id: 'cannon', at: 'flips.cannon', hats: ['propeller'], long: 24, keys: () => () => W },
   { id: 'flamingo', at: 'coast.row', long: 16, keys: along('coast.along') },
   { id: 'hat', at: [-6, 246, 100], long: 14, keys: () => (s) => ({ drive: 1, lean: s.ride.at[2] > 205 ? Math.sign(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) * (Math.abs(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) > 0.08 ? 1 : 0) : 0 }) },
-  { id: 'ducks', at: 'rally.start', hats: ['light'], long: 24, keys: along('rally.lap') },
-  { id: 'splash', at: 'coast.pier', hats: ['top'], long: 14, keys: () => () => W },
+  // He stands on the place that is free on the grid, and the ducks come.
+  { id: 'ducks', at: [0, 0, 0], hats: ['light'], long: 40, keys: along('rally.lap', (s) => ((s.cast['rally.ducks'] as { race: { is: string } } | undefined)?.race.is === 'on' ? null : {})) },
+  // Off the side of the pier.
+  { id: 'splash', at: 'coast.pier', hats: ['top'], long: 11, keys: () => (_s, _w, i) => ({ drive: 1, lean: i > 100 && i < 170 ? 1 : 0 }) },
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },

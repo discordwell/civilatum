@@ -26,6 +26,8 @@ export interface Track {
   fell: Uint8Array
   /** What stands in between, every SIGHTS ticks. */
   see: Sight[]
+  /** All of it as it was, every STANDS ticks. */
+  stands: State[]
   /** What he saw himself. */
   own: Eye[]
   /** The ticks at which he was suddenly somewhere else. */
@@ -33,10 +35,12 @@ export interface Track {
   moments: Moment[]
   /** The state at `from`: whoever tells it again begins there. */
   first: State
+  /** And at `to`. */
+  last: State
   /** All of it went as it had gone. */
   true: boolean
 }
-export const SIGHTS = 5
+export const SIGHTS = 5, STANDS = 40
 
 export const at3 = (a: Float64Array, i: number): V3 => {
   const n = a.length / 3 - 1
@@ -73,7 +77,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
   const first = structuredClone(r.s)
   const him = new Float64Array(n * 3), head = new Float64Array(n * 3), thing = new Float64Array(n * 3), feet = new Float64Array(n * 3)
   const high = new Float32Array(n), speed = new Float32Array(n), fell = new Uint8Array(n)
-  const see: Sight[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
+  const see: Sight[] = [], stands: State[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
   const face = new Float64Array(n * 2)
   for (let i = 0; i < n; i++) {
     const { s } = r
@@ -90,8 +94,9 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     speed[i] = fall ? Math.hypot(...fall.him.v) : Math.hypot(ride.v, ride.vy)
     fell[i] = fall ? 1 : 0
     face.set([Math.cos(ride.yaw), -Math.sin(ride.yaw)], i * 2)
-    if (i && Math.hypot(...[0, 1, 2].map((k) => feet[i * 3 + k]! - feet[i * 3 - 3 + k]!)) > 2.2) jumps.push(i)
+    if (i && Math.hypot(...[0, 1, 2].map((k) => feet[i * 3 + k]! - feet[i * 3 - 3 + k]!)) > 5) jumps.push(i)
     if (i % SIGHTS === 0) see.push(sightOf(tape.w, s))
+    if (i % STANDS === 0) stands.push(structuredClone(s))
     own.push(eyeOf(tape.w, s, 1.78, true, tape.game?.eye && ((e) => tape.game!.eye!(s.game, s, tape.w, e, 1.78))))
     for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) moments.push({ ...s.moments[k]! })
     if (i < n - 1 && !r.next()) break
@@ -109,5 +114,5 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     way[i * 2] = (l ? dx / l : 0) * u + face[i * 2]! * (1 - u)
     way[i * 2 + 1] = (l ? dz / l : 0) * u + face[i * 2 + 1]! * (1 - u)
   }
-  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, own, jumps, moments, first, true: r.true }
+  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, stands, own, jumps, moments, first, last: r.s, true: r.true }
 }

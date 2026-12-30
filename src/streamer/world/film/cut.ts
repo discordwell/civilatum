@@ -1,7 +1,8 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
 import { greats, shown, type Great, type What } from './best'
-import { SHOWN, type Tape } from './memory'
+import { AIR, SHOWN, type Tape } from './memory'
+import { cardEye, carded, type Card } from './card'
 import { choose, type Kind, type Shot } from './shots'
 import { tracked, type Track } from './track'
 
@@ -9,7 +10,7 @@ import { tracked, type Track } from './track'
 
 export const FPS = 60
 /** Seconds of the card at the end. */
-export const CARD = 3.2
+export const CARD = 3.7
 /** How slow the best instant is, and how long the film stays there, in seconds. */
 const SLOW = 0.3, LONG = 1.25
 
@@ -24,6 +25,7 @@ export interface Film {
   ticks: Float64Array
   /** Where in `ticks` each shot begins. */
   cuts: number[]
+  card: Card
   /** Pictures, the card's too. */
   length: number
   /** Which eye a picture has, and which shot. */
@@ -36,7 +38,7 @@ const s = (sec: number): number => Math.round(sec * 60)
 
 /** How much there has to be before it and after it. */
 const ROOM: Record<What, readonly [before: number, after: number]> = {
-  fall: [4.2, 1.6], tip: [4, 1.2], splash: [3.6, 1.4], jump: [3.2, 2.8], cannon: [2.6, 2.6], save: [4.2, 3], hat: [3.8, 3.4], thing: [4, 3.4], ride: [5, 5],
+  fall: [4.2, 1.6], tip: [4, 1.2], splash: [3.6, 1.4], jump: [3.2, 2.8], cannon: [3.4, 2.6], save: [4.2, 3], hat: [3.8, 3.4], thing: [4, 3.4], ride: [5, 5],
 }
 
 /** What there is to be seen, shot by shot, in ticks of the run. */
@@ -74,9 +76,10 @@ function slots(g: Great, a: number, b: number): Slot[] {
       ]
     case 'cannon':
       return [
-        { a, b: from + s(0.35), wants: [['stand', 1.1], ['wide', 1], ['beside', 0.8]] },
-        { a: from + s(0.35), b: Math.max(from + s(1.3), at - s(0.7)), wants: [['wide', 1.3], ['below', 1], ['arc', 1]] },
-        { a: Math.max(from + s(1.3), at - s(0.7)), b: at + s(1), wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
+        // Loaded, a second of nothing, and off: that second is the joke, and one sees it from outside.
+        { a, b: from - s(0.95), wants: [['stand', 1.1], ['face', 1], ['beside', 0.8]] },
+        { a: from - s(0.95), b: Math.max(from + s(1.2), at - s(0.7)), wants: [['wide', 1.3], ['arc', 1]] },
+        { a: Math.max(from + s(1.2), at - s(0.7)), b: at + s(1), wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
         { a: at + s(1), b, wants: [['below', 1.15], ['stand', 1], ['wide', 1]] },
       ]
     case 'save':
@@ -109,7 +112,7 @@ function slots(g: Great, a: number, b: number): Slot[] {
 }
 
 /** The longest a shot may be before it is two, and the shortest it may be at all. */
-const MOST = s(5.2), LEAST = s(0.75)
+const MOST = s(4), LEAST = s(0.75)
 function tidied(list: Slot[], a: number, b: number, jumps: readonly number[]): Slot[] {
   let out = list.map((x) => ({ ...x, a: Math.max(a, Math.round(x.a)), b: Math.min(b, Math.round(x.b)) })).filter((x) => x.b > x.a)
   // Where he was suddenly somewhere else there is a cut in any case.
@@ -157,6 +160,11 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   if (b - a > s(15)) b = a + s(15)
   while (a < great.at - s(1) && !shown(tape, a, Math.min(a + 20, great.at))) a += 10
   while (b > great.at + s(1) && !shown(tape, Math.max(b - 20, great.at), b)) b -= 10
+  // It ends with him on the ground, if that is near.
+  for (let t = b; t > Math.max(great.to + s(0.5), b - s(1)); t--) if (!tape.at(t)[AIR]) {
+    b = t
+    break
+  }
   const track = yield* tracked(tape, a, b)
   const own = { ...tape, taken: [{ tick: a, s: track.first }, ...tape.taken.filter((x) => x.tick > a)] }
   const jumps = track.jumps.map((j) => j + a)
@@ -195,11 +203,12 @@ function timed(f: Pick<Film, 'tape' | 'track' | 'great' | 'all' | 'shots'>, a: n
     return shots[i]!
   }
   const all = Float64Array.from(ticks)
+  const card = carded(f.tape.w, f.tape.game, f.track.last, great)
   return {
-    ...f, ticks: all, cuts, length: all.length + Math.round(CARD * FPS), shotAt,
+    ...f, card, ticks: all, cuts, length: all.length + Math.round(CARD * FPS), shotAt,
     eye(n, shape) {
-      const i = Math.min(n, all.length - 1)
-      return shotAt(i).eye(all[i]! - a, shape)
+      if (n >= all.length) return cardEye(card, n - all.length, shape)
+      return shotAt(n).eye(all[n]! - a, shape)
     },
   }
 }

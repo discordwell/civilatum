@@ -37,7 +37,7 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       for (let i = Math.max(from, t - 40); i < t; i++) top = Math.max(top, y(i))
       // Down is where he has come to rest: up from there he may be lifted.
       for (let i = t; i <= end; i++) if (y(i) < low - 0.05) (low = y(i)), (down = i)
-      const metres = top - low, shot = m.moments.some((k) => k.kind === 'shot' && Math.abs(k.tick - t) < 3)
+      const metres = top - low, shot = m.moments.some((k) => /^(shot|yeet|bang)$/.test(k.kind) && Math.abs(k.tick - t) < 15)
       const wet = m.moments.find((k) => k.kind === 'splash' && k.tick >= t - 6 && k.tick <= end && k.power > 0.25)
       if (!shot) {
         const worth = metres < 3 ? 2 + metres * 0.2 : Math.min(6, 2.8 + metres * 0.11)
@@ -52,7 +52,7 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       while (end < to && m.at(end + 1)[AIR] && !m.at(end + 1)[FALL]) end++
       for (let i = t; i <= end; i++) if (y(i) > top) (top = y(i)), (apex = i)
       const [p, q] = [m.at(t), m.at(end)]
-      const shot = m.moments.find((k) => (k.kind === 'shot' || k.kind === 'yeet') && k.tick <= t && t - k.tick < 6 * SEC)
+      const shot = m.moments.find((k) => /^(shot|yeet|bang)$/.test(k.kind) && k.weight >= 4 && k.tick <= t && t - k.tick < 6 * SEC)
       const long = (end - t) / SEC, falls = end < to && m.at(end + 1)[FALL]
       if (shot) out.push({ what: 'cannon', at: Math.max(t, apex), from: shot.tick, to: end, worth: 5.4, metres: Math.hypot(q[X]! - p[X]!, q[Z]! - p[Z]!) })
       else if (long > 0.62 && !falls) {
