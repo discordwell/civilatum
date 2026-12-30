@@ -1,8 +1,8 @@
-import { at, box, clamp, gold, halfPi, ink, lathe, metal, piece, sides, smooth, tau, tyreBlack, white,
-  stamp, WORLD, type Frame, type Sink, type V3, type View } from './paint'
+import { at, clamp, sides, smooth, tau, stamp, WORLD, type Frame, type Sink, type V3, type View } from './paint'
 import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import { mounted, localPoint, type Crown, type Gaze } from './pose'
 import { duck } from './duck'
+import { wheel } from './figures/rides'
 import type { Live } from './craft/alive'
 
 export interface RacePose extends View, Gaze {
@@ -23,13 +23,6 @@ export interface RacePose extends View, Gaze {
   live?: Live
   shake?: number
 }
-
-const roller = piece((s, f) => {
-  lathe(s, at(f, [0, 0, 0], 0, halfPi), [[-0.44, 0.89], [-0.34, 1], [0.37, 1], [0.5, 0.88, white],
-    [0.5, 0.637], [0.56, 0.56, metal]], tyreBlack, 14)
-  lathe(s, at(f, [0, 0, 0], 0, halfPi), [[0.55, 0.4], [0.68, 0.314, gold]], ink, 8, 1, 'top')
-  box(s, at(f, [-0.58, 0, 0.56]), [0.2, 0.087, 0.038], gold)
-})
 
 const narrow = new Buffer()
 export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: number[],
@@ -55,8 +48,7 @@ export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: num
     if (!pose.sea) for (const i of sides) for (const k of sides) {
       const shimmy = style === 3 && k > 0 && i > 0 ? Math.sin(3 * t) * 0.7 : 0
       const tire = at(f, [i * x, r, z * k], (i > 0 ? steer * 0.56 : 0) + shimmy, 0, -turn)
-      if (far) lathe(s, at(tire, [0, 0, 0], 0, halfPi), [[-r * 0.5, r], [r * 0.5, r]], tyreBlack, 6)
-      else roller(s, at(tire, [0, 0, 0], k < 0 ? Math.PI : 0), r)
+      wheel(s, at(tire, [0, 0, 0], k < 0 ? Math.PI : 0), r)
     }
     body(s, g, pose)
   }

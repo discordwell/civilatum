@@ -16,12 +16,12 @@ const CAP = figure({
       stuff: 'felt', paint: ['red', 'white'], bone: 'head', soft: 0.06, seam: (p) => panels(6, p), worn: (p) => 0.55 * Math.max(0, 1 - Math.abs(p[1] - 0.27) / 0.09),
       lumps: [
         { at: [0, 0.235, 0], r: [0.72, 0.63, 0.705] },
-        { at: [-0.7, 0.24, 0], r: [0.46, 0.055, 0.5], turn: [0, 0, 0.16], soft: 0.05 },
         { at: [0, -0.52, 0], r: [2, 0.74, 2], box: 0.01, cut: true, soft: 0.04 },
         // The hole over the strap: it is at his forehead now.
         { at: [0.72, 0.24, 0], r: [0.4, 0.2, 0.23], cut: true, soft: 0.04 },
       ],
     },
+    { stuff: 'felt', paint: 'red', bone: 'head', cell: 0.62, seam: (p) => Math.hypot((p[0] + 0.62) / 1.05, p[2]) - 0.4, worn: (p) => 0.7 * Math.max(0, (-0.98 - p[0]) / 0.12), lumps: [{ at: [-0.7, 0.25, 0], r: [0.46, 0.066, 0.5], turn: [0, 0, 0.16] }] },
     { stuff: 'felt', paint: 'strap', bone: 'head', line: { path: (t) => [0.7 * Math.cos((t - 0.5) * 1.1), 0.27, 0.7 * Math.sin((t - 0.5) * 1.1)], r: 0.036, steps: 12 } },
     // Its rim is hemmed, and so is the hole.
     { stuff: 'felt', paint: 'red', bone: 'head', line: { path: (t) => { const a = 0.3 + t * (Math.PI * 2 - 0.6); return [0.718 * Math.cos(a), 0.222, 0.703 * Math.sin(a)] }, r: 0.024, steps: 40 } },

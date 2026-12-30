@@ -133,8 +133,8 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   c=mix(c,white_,(1.-smoothstep(1.-px*8.,1.+px*8.,length(g)))*.8);
   // Lids: a curved edge that comes down, and a smaller one from below. Shut they meet in a bow.
   float arch=-.22+.3*q.x*q.x, up=mix(1.12,arch,shut), low_=mix(-1.14,arch,smoothstep(.35,1.,shut));
-  // Beads droop at their outer ends: tired, and not cross.
-  if(!drawn) up+=.34*q.x*side*shut*(1.-shut)*2.;
+  // Half shut they droop at their outer ends: tired, and not cross.
+  up+=.68*q.x*side*shut*(1.-shut);
   float over=max(q.y-up,low_-q.y);
   float edge_=stroke(over,drawn?.11:.075,px);
   c=mix(c,lid*mix(1.,.82,sat(q.y*.5+.5)*float(!drawn)),smoothstep(-px,px,over));
@@ -205,7 +205,8 @@ void main(){
   }else if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
-    float rub=sat(worn+.2*smoothstep(.6,.9,tuft.g)*worn);
+    // Rubbed off here more and there less.
+    float rub=sat(worn)*(.45+.55*smoothstep(-.12,.12,worn-.45+.9*(tuft.g-.5)+.5*(nap.r-.5)));
     shine*=sat(1.+worn); mirror_*=sat(1.+.5*min(worn,0.));
     c=mix(c,mix(vec3(bright(c)),vec3(1.,.8,.5),.35)*1.05+.07,rub*.72);
     glint=mix(1.-.35*smoothstep(.4,.8,tuft.b),.35,rub);
@@ -331,7 +332,8 @@ void main(){
   r.a*=open; r.rgb*=.4+.6*open;
   vec3 lit=painted(c,n,sun,r,soft);
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
-  if(his>.5) lit=lit*1.1+c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
+  // Whoever sits on him stands in the lamp that is held for him, at its edge.
+  if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
   else lit*=underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));

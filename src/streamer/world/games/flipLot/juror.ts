@@ -118,7 +118,7 @@ export function paint(me: Jury, s: Sink, state: State, _shot: Shot): void {
   }
   PLATFORM(s, p)
   me.ducks.forEach((d, i) => {
-    const seat: V3 = [(i - 1) * 2.62, 0.28, 0.1]
+    const seat: V3 = [(i - 1) * 2.62, 0.24, 0.1]
     duck(s, at(p, seat), d, i, me, state.tick)
   })
 }
