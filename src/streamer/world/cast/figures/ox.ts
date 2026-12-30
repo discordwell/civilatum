@@ -81,8 +81,8 @@ const skins: readonly Skin<Bone, Paint>[] = [
   },
   // The left one has been off.
   ...Array.from({ length: 9 }, (_, i): Skin<Bone, Paint> => {
-    const a = (i / 9) * Math.PI * 2, b = a + 0.34, put = (r: number, w: number, z: number): V3 => h(-0.13 + 0.165 * r * Math.cos(w), 0.2 + 0.2 * r * Math.sin(w), -0.76 - z)
-    return { stuff: 'yarn', paint: 'wool', bone: 'earL', near: 1, line: { path: (t) => put(1.02 + 0.14 * Math.sin(t * Math.PI), a + (b - a) * t, -0.1 + 0.24 * t), r: 0.026, steps: 7 } }
+    const a = (i / 9) * Math.PI * 2, b = a + 0.34, put = (r: number, w: number, z: number): V3 => h(-0.13 + 0.178 * r * Math.cos(w), 0.2 + 0.262 * r * Math.sin(w), -0.9 - z)
+    return { stuff: 'yarn', paint: 'wool', bone: 'earL', near: 1, line: { path: (t) => put(1 + 0.16 * Math.sin(t * Math.PI), a + (b - a) * t, -0.13 + 0.27 * t), r: 0.03, steps: 7 } }
   }),
   ...leg('fore'), ...leg('hind'),
   { stuff: 'plush', paint: 'hide', bone: 'tail1', limb: { bones: ['tail1', 'tail2', 'tail3'], long: TAIL, r: (t) => 0.1 - 0.02 * t } },

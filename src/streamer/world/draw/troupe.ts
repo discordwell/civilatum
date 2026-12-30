@@ -14,8 +14,9 @@ import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 const FAIR = 17, FAR = 12
 /** Smaller than this nobody misses him. */
 const SPECK = 2.2
-/** Milliseconds of a picture for the finer nets, and for one that is missed in it; where a picture takes long anyway, a tenth of that. */
-const SLICE = 2, MISSED = 7
+/** Milliseconds of a picture for the finer nets, and for those that were missed in the last one; where a picture takes long anyway, a tenth of that. The first few wait for their
+ * programs: nobody sees that they wait for this as well. */
+const SLICE = 2, MISSED = 7, FIRST = 90, FEW = 3
 /** The slot for the picture of bones, and the wool's. */
 const RIG = 9, YARN = 8
 
@@ -34,7 +35,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   let picture: WebGLTexture | null = null, high = 0
   let bands: Band[] = []
   const all: One[] = []
-  let last = performance.now()
+  let last = performance.now(), pictures = 0
   /** What is being made, and which nets the last picture could have used. */
   let work: Generator<void> | null = null
   const missed = new Map<string, readonly [Figure, number]>()
@@ -94,7 +95,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     },
     /** Who is in this picture. `hero`: from that corner on they belong to him. */
     fill(m: Sink, hero: number, { view, see, height, him, sun, slow }: Looked): void {
-      const begun = performance.now(), until = begun + Math.max([...missed.values()].some(([, l]) => l === 1) ? MISSED : SLICE, Math.min(250, (begun - last) / 10))
+      const begun = performance.now(), lacks = missed.size > 0
+      const until = begun + Math.max(lacks ? (pictures++ < FEW ? FIRST : MISSED) : SLICE, Math.min(250, (begun - last) / 10))
       last = begun
       while (performance.now() < until && (work ??= next())) if (work.next().done) work = null
       missed.clear()
