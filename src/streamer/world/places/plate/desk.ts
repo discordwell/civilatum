@@ -29,7 +29,7 @@ const HEAPS: readonly At[] = [
 ]
 /** Those nobody can knock about: too light, too flat, or only to be looked at. */
 const STILL: readonly (readonly [name: string, x: number, z: number, yaw: number])[] = [
-  ['shaving', 8.5, 243.5, 0.6], ['shaving', 9.5, 240.5, 2], ['crumbs', -4.5, 264.5, 0.4], ['crumbs', 12.5, 261.5, 1.2], ['coinTails', 7.5, 258.5, 0], ['priceTag', 13.5, 254.5, 0.7], ['crumbs', -26.5, 196.5, 0.2],
+  ['shaving', 8.5, 243.5, 0.6], ['shaving', 9.5, 240.5, 2], ['crumbsOnStuds', -4.5, 264.5, 0], ['crumbsOnStuds', 12.5, 261.5, 0], ['coinTails', 7.5, 258.5, 0], ['priceTag', 13.5, 254.5, 0.7], ['crumbsOnStuds', -26.5, 196.5, 0],
 ]
 /** In his way, where he goes straight on: they answer before he has learned anything. */
 const LANE: readonly (readonly ['paperClip' | 'coin', number, number])[] = [['paperClip', 0.5, 196.5], ['paperClip', -0.5, 194.5], ['paperClip', 0.5, 192.5]]

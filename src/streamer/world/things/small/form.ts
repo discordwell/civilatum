@@ -292,7 +292,8 @@ export interface Print extends Hand { /** Metres above the surface. */ lift?: nu
 /** Writing on anything, in the hand that has written everything on the island. */
 export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine = 0, shade, ...hand }: Print): void {
   const part = new Sink(), flat: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
-  write(part, flat, text, { middle: true, ...hand })
+  // A colour that is given from point to point may be a light one, and what takes no light shines in the shade.
+  write(part, flat, text, { middle: true, ...(shade ? { stuff: STUFF.matt } : {}), ...hand })
   const c: RGB = [part.data[6]!, part.data[7]!, part.data[8]!], stuff = part.data[9]!, at: V3[] = []
   for (let i = 0; i < part.n; i += FLOATS) at.push([part.data[i]!, part.data[i + 1]!, 0])
   const flatly: Form = { at, tris: at.map((_, i) => i) }, { at: points, tris } = fine ? finer(welded(flatly), fine) : flatly

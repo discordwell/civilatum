@@ -1,5 +1,5 @@
 import { FLOATS, Sink, turned, type Frame } from '../../../deadwatch/ending/mesh'
-import type { Put, Site } from '../../types'
+import { STUDS, type Put, type Site } from '../../types'
 import type { Thing } from '../kit'
 
 // How a small thing comes to lie, so that it touches what it lies on: `site.put(smalls.battery, ...lying(site, smalls.battery, x, z, yaw))` on the land, `onStuds` on the toy plate, and
@@ -21,8 +21,9 @@ export const rests = (site: Pick<Site, 'land'>, t: Thing, x: number, z: number, 
 /** The frame `site.put` makes of it, for whoever draws it himself. */
 export const frameOf = ([x, z, { y, yaw, tilt }]: Lie): Frame => turned([x, y, z], yaw ?? 0, tilt?.[0], tilt?.[1])
 
-/** A stud's radius: they stand a metre apart, each in the middle of its square (draw/shade.ts). Between them there is only a painted depth: whatever lies on the plate lies on their tops. */
-const STUD = 0.3
+/** Metres to the edge of the nearest stud, below 0 on it. Between them there is only a painted depth: whatever lies on the plate lies on their tops. */
+const { apart, r } = STUDS
+export const offStud = (x: number, z: number): number => Math.hypot(x - (Math.floor(x / apart) + 0.5) * apart, z - (Math.floor(z / apart) + 0.5) * apart) - r
 const feet = new WeakMap<Thing, readonly (readonly [x: number, z: number])[]>()
 /** Where it touches a table: a few points of its underside. */
 function feetOf(t: Thing): readonly (readonly [x: number, z: number])[] {
@@ -32,27 +33,24 @@ function feetOf(t: Thing): readonly (readonly [x: number, z: number])[] {
   t.far(s)
   for (let i = 0; i < s.n; i += FLOATS) if (s.data[i + 1]! < 0.05) {
     const [x, z] = [s.data[i]!, s.data[i + 2]!]
-    found.set(`${Math.round(x * 12)},${Math.round(z * 12)}`, [x, z])
+    found.set(`${Math.round(x * 20)},${Math.round(z * 20)}`, [x, z])
   }
   const all = [...found.values()]
   feet.set(t, all)
   return all
 }
-/**
- * On the toy plate, `top` its height: near x and z, turned about so, but where it rests on both its ends. What is no larger than a stud lies in the middle of one, what is longer across two or four.
- * String and an elastic band are limp and do not belong here, and what has crumbs or a cap beside it (crayon, rubber, memoryStick, crumbs) neither: that would hang over the gaps.
- */
+/** On the toy plate, `top` its height: near x and z, turned about so, but where it rests on both its ends. What is no larger than a stud lies in the middle of one, what is longer across two or four. */
 export function onStuds(t: Thing, x: number, z: number, yaw = 0, top = 4): Lie {
   const foot = feetOf(t), long = t.half[0] >= t.half[2]
   let best: Lie = [x, z, { abs: true, y: top, yaw }], least = Infinity
   for (const u of [0, 0.5]) for (const v of [0, 0.5]) for (let k = -6; k <= 6; k++) {
-    const turn = yaw + k * 0.13, [c, s] = [Math.cos(turn), Math.sin(turn)], mx = Math.round(x - u) + u, mz = Math.round(z - v) + v
+    const turn = yaw + k * 0.13, [c, s] = [Math.cos(turn), Math.sin(turn)], mx = (Math.round(x / apart - u) + u) * apart, mz = (Math.round(z / apart - v) + v) * apart
     let [low, high, first, last, held] = [Infinity, -Infinity, Infinity, -Infinity, 0]
     for (const [a, b] of foot) {
       const px = mx + a * c + b * s, pz = mz - a * s + b * c, at = long ? a : b
       low = Math.min(low, at)
       high = Math.max(high, at)
-      if (Math.hypot(px - Math.floor(px) - 0.5, pz - Math.floor(pz) - 0.5) > STUD) continue
+      if (offStud(px, pz) > 0) continue
       held++
       first = Math.min(first, at)
       last = Math.max(last, at)

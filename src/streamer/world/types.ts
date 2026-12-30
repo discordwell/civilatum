@@ -52,6 +52,9 @@ export const STUFF = {
   /** The broad face of a torn sheet, even when cut into narrow triangles; and the stroke of a marker pen, which keeps in the blue of its paint how far across the stroke one is. */
   liner: 47, marker: 48, rubber: 49,
 } as const
+/** The studs of the toy plate (STUFF.studs): metres from one to the next, each in the middle of its square, and how large. The painter draws them (draw/shade.ts), and whatever is set down there lies on them
+ * (things/small/lying.ts): when they were made half as large in one of the two only, half of it hung in the air (2026-12-30). */
+export const STUDS = { apart: 0.5, r: 0.15 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */
 export const MOST_CUTS = 8

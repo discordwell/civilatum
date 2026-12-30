@@ -5,7 +5,7 @@ import { toFrame } from '../../ride/turns'
 import { PLATE, TOP } from '../../places/plate/ground'
 import { frameOf, rests, smalls } from '../../things/small'
 import type { Actor, Loose, LooseKind, Shot, Sink, Site, State, V3, World } from '../../types'
-import { STUFF } from '../../types'
+import { STUDS, STUFF } from '../../types'
 import { byHim } from '../first/feet'
 import { BITS, THIN, type BitKind, type BitName } from './kinds'
 import { drawPops, floats, type Pop } from './pops'
@@ -31,7 +31,7 @@ export interface Bits {
 /** Ticks after which the same one counts as hit again; ticks the bees are after him. */
 const AGAIN = 50, BEES = 60 * 7
 /** Metres a second at which something slides on to a stud; and what is longer than that, from its middle, always finds two. */
-const SLIDES = 0.9, LONG = 0.66
+const SLIDES = 0.9, LONG = STUDS.apart * 0.75
 const numbers = new WeakMap<World, Map<number, BitKind>>()
 const known = new Map(Object.values(BITS).map((b) => [b.kind.id, b as BitKind]))
 function bitsOf(w: World): Map<number, BitKind> {
@@ -51,8 +51,8 @@ function upOf(s: State, i: number): number {
 function ontoStud(l: Loose, { half }: LooseKind): boolean {
   const [x, y, z] = l.at
   if (x < PLATE.x0 || x > PLATE.x1 || z < PLATE.z0 || z > PLATE.z1 || y > TOP + Math.hypot(...half) + 0.05 || Math.max(half[0], half[2]) > LONG || Math.hypot(...l.v) > SLIDES) return false
-  const dx = Math.floor(x) + 0.5 - x, dz = Math.floor(z) + 0.5 - z, far = Math.hypot(dx, dz)
-  if (far < 0.2) return false
+  const { apart, r } = STUDS, dx = (Math.floor(x / apart) + 0.5) * apart - x, dz = (Math.floor(z / apart) + 0.5) * apart - z, far = Math.hypot(dx, dz)
+  if (far < r * 0.7) return false
   l.v = [(dx / far) * SLIDES, l.v[1], (dz / far) * SLIDES]
   return true
 }

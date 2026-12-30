@@ -1,5 +1,5 @@
 import { clamp, hex, mix3, smooth, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { STUFF } from '../../types'
+import { STUDS, STUFF } from '../../types'
 import { inset } from '../../places/plate/shape'
 import { about, any, blot, finer, joined, lamina, moved, net, paint, pitted, placed, TAU, turnedOut, welded, worn, type Form, type P2, type Pit } from './form'
 import { small } from './made'
@@ -64,15 +64,25 @@ function cracker(s: Sink, far: boolean): void {
 }
 export const crackerCorner = small('cracker', [0.84, 0.08, 0.72], cracker, { floor: 'dirt' })
 
-/** A handful of all sizes, as they fall from a chin: no further apart than a stud of the toy plate is wide, or those outside would hang in the air there. */
-export const crumbs = small('crumbs', [0.54, 0.07, 0.5], (s, far) => {
-  const MANY = 10
-  for (let i = 0; i < MANY; i++) {
-    const r = (k: number) => blot([i * 3.9, k * 5.7, 8.1], 0.8, k), a = i * 2.4, d = 0.03 + 0.2 * Math.sqrt(i / MANY), k = 0.022 + 0.058 * r(2) ** 2 * (i < 4 ? 1.2 : 0.7), cheese = i % 5 === 2
+/** So many crumbs of all sizes, each lying where `at` says. */
+const strewn = (many: number, at: (i: number) => P2) => (s: Sink, far: boolean): void => {
+  for (let i = 0; i < many; i++) {
+    const r = (k: number) => blot([i * 3.9, k * 5.7, 8.1], 0.8, k), k = 0.022 + 0.062 * r(2) ** 2 * (i < 5 ? 1.3 : 0.7), cheese = i % 5 === 2, [x, z] = at(i)
     const form = lump(i + 2, [k * (0.8 + r(3)), k * (0.6 + 0.5 * r(4)), k * (0.8 + r(5))], 0.5, far ? 4 : i < 5 ? 9 : 7, far ? 2 : i < 5 ? 6 : 4)
-    paint(s, placed(form, turned([Math.cos(a) * d, 0, Math.sin(a) * d], a)), cheese ? yellow : crumbly(i), { soft: 28 })
+    paint(s, placed(form, turned([x, 0, z], i * 2.4)), cheese ? yellow : crumbly(i), { soft: 28 })
   }
-}, { floor: 'dirt' })
+}
+/** A dozen, as they fall from a chin. */
+export const crumbs = small('crumbs', [0.9, 0.11, 0.7], strewn(14, (i) => {
+  const a = i * 2.4, d = 0.05 + 0.4 * Math.sqrt(i / 14)
+  return [Math.cos(a) * d * 1.05, Math.sin(a) * d * 0.8]
+}), { floor: 'dirt' })
+/** For the toy plate: what fell between the studs one does not see, and these lie on top of seven of them, the first in the middle. Unturned, or they hang over the gaps. */
+const HELD: readonly P2[] = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1]]
+export const crumbsOnStuds = small('crumbsOnStuds', [1.2, 0.11, 1.2], strewn(14, (i) => {
+  const [u, v] = HELD[i % 7]!, a = i * 2.1
+  return [u * STUDS.apart + Math.cos(a) * 0.075, v * STUDS.apart + Math.sin(a) * 0.075]
+}), { floor: 'dirt' })
 
 /** Where on the wheel a point's colour is taken from, as STUFF.cheese wants it: plain curd, or the inside of one of its holes, dark on the side that lies in its own shade. */
 const curd = (p: V3): RGB => [-0.04 + 0.24 * (blot(p, 0.11, 2) - 0.5), -0.47 + 0.24 * (blot(p, 0.11, 5) - 0.5), 0]
