@@ -32,7 +32,7 @@ export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order
 export const storyOf = (s: State): Story | undefined => s.cast[STORY] as Story | undefined
 
 /** Ticks. */
-const EARLY = 60 * 24, LATEST = 60 * 80, REST = 60 * 150, MOMENT = 150
+const EARLY = 60 * 6, LATEST = 60 * 80, REST = 60 * 150, MOMENT = 150
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** What another arrow is doing (isle/cursor): there is only one. */
@@ -58,8 +58,10 @@ function nearDrop(s: State, w: World): boolean {
     return !g || g.y < at[1] - 2.2 || g.y < 0.2
   })
 }
-/** How far the mountain is from the middle of what he sees, in radians: the eye is behind him and to his right. */
-export const offView = (s: State): number => Math.abs(wrap(Math.atan2(s.ride.at[2], -s.ride.at[0]) - s.ride.yaw - 0.4))
+/** How far to his left the mountain is, in radians. */
+export const offView = (s: State): number => wrap(Math.atan2(s.ride.at[2], -s.ride.at[0]) - s.ride.yaw)
+/** The eye is behind him and to his right: then he sees it by himself. And so far to either side it can be shown to him, without his losing the road. */
+const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.6
 
 const MOODS: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
 /** What it does this time: each once, and then never the same twice in a row. With nine hats and nearly everybody home the line is longer than the window. */
@@ -112,17 +114,18 @@ export function stepStory(me: Story, s: State, w: World): void {
     me.last = s.tick
     return
   }
-  const due = me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && (me.news > 0 || onRing(s) || s.tick > LATEST)
+  const due = me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || s.tick > LATEST)
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
   if (s.tick % 6 || !atEase(s, w)) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
-  const waits = (s.tick - me.due) / 60
-  if (offView(s) > 0.5 + Math.min(0.75, Math.max(0, waits - 6) * (me.n ? 0.02 : 0.05)) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
+  const waits = (s.tick - me.due) / 60, off = offView(s), patient = me.n ? 12 : 1.2
+  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
   me.news = me.due = 0
   open(me, s, w)
 }
-const onRing = (s: State): boolean => Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 170) < 14
+/** He has come out of a folder: there it lies before him, and he has not turned yet. */
+const onRing = (s: State): boolean => s.place !== 'plate' && Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 168) < 14
 /** The mountain is far away: what happens there is heard as if it were half way. */
 const heardFrom = ({ ride: { at } }: State): V3 => [at[0] * 0.8, at[1] + 6, at[2] * 0.8]
 

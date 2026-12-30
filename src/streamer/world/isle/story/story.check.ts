@@ -42,7 +42,7 @@ for (let i = 0; i < minutes * 3600; i++) {
   if (!me.show || had) continue
   if (s.tick - last < 7200 || s.held || s.fall || s.rail) bad++, console.log('it must not come here')
   const { at, v } = s.ride
-  console.log(`${time(s.tick).padEnd(6)} ${last > 0 ? time(s.tick - last).padEnd(6) : 'first '} ${news.join(' ').slice(0, 40).padEnd(40)} ${first ? `${((s.tick - first) / 60).toFixed(0)} s`.padEnd(7) : '       '} ${`${s.place ?? 'ring'} ${at[0].toFixed(0)} ${at[2].toFixed(0)}`.padEnd(16)} ${v.toFixed(1).padStart(4)} ${offView(s).toFixed(1)}  ${me.show.how.padEnd(12)}  ${me.show.text}`)
+  console.log(`${time(s.tick).padEnd(6)} ${last > 0 ? time(s.tick - last).padEnd(6) : 'first '} ${news.join(' ').slice(0, 40).padEnd(40)} ${first ? `${((s.tick - first) / 60).toFixed(0)} s`.padEnd(7) : '       '} ${`${s.place ?? 'ring'} ${at[0].toFixed(0)} ${at[2].toFixed(0)}`.padEnd(16)} ${v.toFixed(1).padStart(4)} ${offView(s).toFixed(1).padStart(4)}  ${me.show.how.padEnd(12)}  ${me.show.text}`)
   last = s.tick
   news = []
   first = 0
