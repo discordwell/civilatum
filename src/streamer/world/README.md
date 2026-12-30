@@ -89,6 +89,11 @@ A white arrow as big as a house tidies up here, and he is what is left lying abo
   which says how a shader joins in). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
 - **On the page:** `world.arrow('click')`, `delete drop menu drag scroll`, before him, now; `world.hunt()`, he on the ring road: the chase; `world.run(600, 'good')`, `average`, `beginner`: somebody rides it. In Node: `isle/cursor/chase.check.ts [seeds] [skill] [seed]` (time, holes, falls),
   `isle/cursor/cursor.check.ts [minutes] [seed] [hats]` (when it comes, whether all is back, what it costs).
+## Whose hands
+
+- **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
+- **Keys come in degrees** there: `drive` and `lean` are anything from -1 to 1. Ask for their sign, or use them as they are; never compare them with 1.
+- **Who is not in the picture is not drawn** (`land/stage.ts`): an actor out of sight gets his `draw` again only every tenth picture, unless there is a mirror. Nothing may depend on being drawn.
 
 ## How it sounds (`noise/`)
 

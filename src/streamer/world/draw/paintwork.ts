@@ -65,17 +65,27 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
     const { floor, tint } = groundAt(map, x, z, y, steep)
     return { floor: FLOORS.indexOf(floor), tint }
   }
-  const floorAt = (i: number, j: number) => floorOf(Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i)))
-  const corner = [0, 0, 0, 0]
-  for (let j = 0; j < side; j++) {
+  // Nearly two million points, and somebody waits for his first picture: each row is a function of its own, for a loop within a generator is never made fast, and nothing is made
+  // anew for a point.
+  const all = new Uint8Array(side * side)
+  for (let k = 0; k < all.length; k++) all[k] = floorOf(k)
+  const { tint } = land, last = side - 1
+  /** An edge may bulge into the next square without touching a corner of it. */
+  const evenAt = (i: number, j: number, mine: number): boolean => {
+    for (let q = -1; q < 3; q++) {
+      const row = Math.min(last, Math.max(0, j + q)) * side
+      for (let p = -1; p < 3; p++) if (all[row + Math.min(last, Math.max(0, i + p))] !== mine) return false
+    }
+    return true
+  }
+  const fill = (j: number): void => {
+    const down = Math.min(j + 1, last) * side
     for (let i = 0; i < side; i++) {
-      const [a, b] = [Math.min(i + 1, side - 1), Math.min(j + 1, side - 1)]
-      corner[0] = j * side + i, corner[1] = j * side + a, corner[2] = b * side + i, corner[3] = b * side + a
-      const mine = floorOf(corner[0])
-      // An edge may bulge into the next square without touching a corner of it.
-      let even = true
-      for (let q = -1; q < 3 && even; q++) for (let p = -1; p < 3; p++) if (floorAt(i + p, j + q) !== mine) even = false
-      for (let v = 0; v < (j < side - 1 ? FINER : 1); v++) for (let u = 0; u < (i < side - 1 ? FINER : 1); u++) {
+      const right = Math.min(i + 1, last)
+      const c0 = j * side + i, c1 = j * side + right, c2 = down + i, c3 = down + right
+      const mine = all[c0]!
+      const even = evenAt(i, j, mine)
+      for (let v = 0; v < (j < last ? FINER : 1); v++) for (let u = 0; u < (i < last ? FINER : 1); u++) {
         const o = ((j * FINER + v) * wide + i * FINER + u) * 4
         let floor = mine
         let own: RGB | undefined
@@ -84,24 +94,27 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
           floor = p.floor
           own = p.tint
         }
+        let sum = 0, r = 0, g = 0, b = 0
         // Its colour is that of the corners which are the same floor, so that no green runs into the road.
-        const share = [(1 - u / FINER) * (1 - v / FINER), (u / FINER) * (1 - v / FINER), (1 - u / FINER) * (v / FINER), (u * v) / FINER / FINER]
-        let sum = 0, r = 0, g = 0, b2 = 0
-        if (!own) corner.forEach((k, n) => {
-          if (floorOf(k) !== floor) return
-          const s = share[n]! + 1e-4
+        if (!own) for (let n = 0; n < 4; n++) {
+          const k = n === 0 ? c0 : n === 1 ? c1 : n === 2 ? c2 : c3
+          if (all[k] !== floor) continue
+          const s = (n === 0 ? (1 - u / FINER) * (1 - v / FINER) : n === 1 ? (u / FINER) * (1 - v / FINER) : n === 2 ? (1 - u / FINER) * (v / FINER) : (u * v) / FINER / FINER) + 1e-4
           sum += s
-          r += land.tint[k * 3]! * s
-          g += land.tint[k * 3 + 1]! * s
-          b2 += land.tint[k * 3 + 2]! * s
-        })
+          r += tint[k * 3]! * s
+          g += tint[k * 3 + 1]! * s
+          b += tint[k * 3 + 2]! * s
+        }
         if (!own && !sum) own = SOIL[FLOORS[floor % EARLY]!][1]
         out[o] = byte(own ? own[0] : r / sum)
         out[o + 1] = byte(own ? own[1] : g / sum)
-        out[o + 2] = byte(own ? own[2] : b2 / sum)
+        out[o + 2] = byte(own ? own[2] : b / sum)
         out[o + 3] = floor
       }
     }
+  }
+  for (let j = 0; j < side; j++) {
+    fill(j)
     if (due()) yield
   }
   // Between two points with different floors the edge is looked for, to an eighth of the way: a point it comes nearer to
@@ -113,32 +126,41 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
     share[k * 2] = s
     share[k * 2 + 1] = other
   }
-  for (let j = 0; j < wide; j++) {
-    for (let i = 0; i < wide; i++) for (const [di, dj] of [[1, 0], [0, 1]] as const) {
-      if (i + di >= wide || j + dj >= wide) continue
-      const k = j * wide + i, l = k + di + dj * wide
-      const [a, b] = [out[k * 4 + 3]!, out[l * 4 + 3]!]
-      if (a === b) continue
-      let [lo, hi] = [0, 1]
-      for (let n = 0; n < 3; n++) {
-        const mid = (lo + hi) / 2
-        if (ask(i + di * mid, j + dj * mid).floor === a) lo = mid
-        else hi = mid
-      }
-      const at = (lo + hi) / 2
-      less(k, Math.min(1, 0.5 + at), b)
-      less(l, Math.min(1, 1.5 - at), a)
+  const edge = (i: number, j: number, di: number, dj: number): void => {
+    const k = j * wide + i, l = k + di + dj * wide
+    const a = out[k * 4 + 3]!, b = out[l * 4 + 3]!
+    if (a === b) return
+    let [lo, hi] = [0, 1]
+    for (let n = 0; n < 3; n++) {
+      const mid = (lo + hi) / 2
+      if (ask(i + di * mid, j + dj * mid).floor === a) lo = mid
+      else hi = mid
     }
+    const at = (lo + hi) / 2
+    less(k, Math.min(1, 0.5 + at), b)
+    less(l, Math.min(1, 1.5 - at), a)
+  }
+  const edges = (j: number): void => {
+    for (let i = 0; i < wide; i++) {
+      if (i + 1 < wide) edge(i, j, 1, 0)
+      if (j + 1 < wide) edge(i, j, 0, 1)
+    }
+  }
+  for (let j = 0; j < wide; j++) {
+    edges(j)
     if (due()) yield
   }
   // Next to such a point the shader has to look closer too.
   const near = share.slice()
-  for (let j = 1; j < wide - 1; j++) {
+  const round = (j: number): void => {
     for (let i = 1; i < wide - 1; i++) {
       const k = j * wide + i
       if (near[k * 2] === 255) continue
-      for (const q of [-wide, 0, wide]) for (let p = -1; p <= 1; p++) if (share[(k + q + p) * 2] === 255) share[(k + q + p) * 2] = 254
+      for (let q = -wide; q <= wide; q += wide) for (let p = -1; p <= 1; p++) if (share[(k + q + p) * 2] === 255) share[(k + q + p) * 2] = 254
     }
+  }
+  for (let j = 1; j < wide - 1; j++) {
+    round(j)
     if (due()) yield
   }
   return { wide, floors: out, share }

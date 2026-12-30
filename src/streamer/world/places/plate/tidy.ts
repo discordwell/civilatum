@@ -56,9 +56,12 @@ function next(s: State, w: World, c: Care, me: Arrow): Job | null {
   const he = s.ride.at
   const t = s.cast[TITLE] as Title | undefined
   // The title: when he has gone, or when nobody has touched it and it lies there all the same.
-  if (t && !t.fly.length && !t.big && t.row.includes(-1) && (near(he, c.title.at) > 34 || s.tick - t.hit > 60 * 14 && near(he, c.title.at) > 16 || t.self && s.tick - t.hit > 60 * 4)) {
+  const there = t?.stand ?? c.title
+  if (t && !t.fly.length && !t.big && t.row.includes(-1) && (near(he, there.at) > 34 || s.tick - t.hit > 60 * 14 && near(he, there.at) > 16 || t.self && s.tick - t.hit > 60 * 4)) {
     const row = SPELLED[t.self ? 3 : t.again % 4]
     const lying = new Set(row.filter((l) => !t.row.includes(l)))
+    // Wherever it stood, it goes home.
+    if (lying.size === row.length) t.stand = undefined
     // What stands wrong already stays; the rest fills up the places in the order it shall be read.
     for (let k = 0; k < ROW.length; k++) if (t.row[k] < 0) {
       const want = lying.has(row[k]) ? row[k] : [...lying][0]

@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "build:civilatum": "tsc --noEmit && VITE_GAME=civilatum vite build",
     "build:streamer": "tsc --noEmit && VITE_GAME=streamer vite build",
+    "build:cheese": "tsc --noEmit && VITE_GAME=cheese vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
