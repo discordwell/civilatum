@@ -9,7 +9,7 @@ const HEAPS: readonly (readonly [x: number, z: number, what: Heap])[] = [
   // Somebody has painted NO BOUNCING, and has gone home.
   [156.6, -123.4, [['crayon', 0, 0, 0.5], ['rubber', 1.3, 0.9, 1.2], ['penLid', -0.9, 1.2]]],
   // Somebody has had nothing but coins for the machine.
-  [163.4, -109.6, [['coin', 0, 0], ['coin', 0.7, 0.6], ['coin', -0.6, 0.9], ['buttonRed', 1.5, -0.4]]],
+  [164.6, -113.2, [['coin', 0, 0], ['coin', 0.7, 0.6], ['coin', -0.6, 0.9], ['buttonRed', 1.5, -0.4]]],
   // The jury has a bet on when it comes down.
   [203.4, -159.8, [['die', 0, 0], ['die', 1, 0.6], ['coin', -0.9, 0.5], ['coin', -1.3, -0.4], ['cracker', 1.9, -0.7], ['noteWhy', 3, 1.2]]],
   // They have looked for whatever has come off the car.
