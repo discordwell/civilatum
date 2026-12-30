@@ -1,6 +1,7 @@
+import { layBox } from '../world/isle/first/box'
 import { clamp, wrap } from '../world/ride/tuning'
 import { steer } from '../world/isle/steer'
-import { lettersOf, place, slot, TITLE, worn, type Stand, type Title } from '../world/places/plate/letters'
+import { acrossOf, lettersOf, place, slot, TITLE, worn, type Stand, type Title } from '../world/places/plate/letters'
 import { ROW } from '../world/places/plate/title'
 import { along, LONG, whereOn } from '../world/places/ring/road'
 import type { Eye, Input, RGB, Spot, State, V3, World } from '../world/types'
@@ -57,19 +58,22 @@ export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
   const { at, yaw } = spotAt(stands(shape), aside(shape))
   const y = w.solid.under(at[0], 30, at[2])?.y ?? 5
-  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), tints: ROW.map(({ up }) => tinted(shape, up)) }
+  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), big: mix(0, 5, lying(shape)), tints: ROW.map(({ up }) => tinted(shape, up)) }
   // On the road it stands on the road, and beside it in the meadow, which is higher; and BIG on whichever of the two under it is.
   const low = ROW.map(({ up }, k) => {
     const [x, , z] = slot(flat, k).at
     const rises = up ? 0 : (w.solid.under(x, 30, z)?.y ?? y) - y
     return rises > 0.15 ? rises + OUT : 0
   })
-  const stand: Stand = { ...flat, feet: ROW.map(({ up, across }, k) => (up ? Math.max(...low.filter((_, i) => !ROW[i]!.up && Math.abs(ROW[i]!.across - across) < 3)) : low[k]!)) }
+  const stand: Stand = { ...flat, feet: ROW.map(({ up }, k) => (up ? Math.max(...low.filter((_, i) => !ROW[i]!.up && Math.abs(acrossOf(flat, i) - acrossOf(flat, k)) < 3)) : low[k]!)) }
   s.cast[TITLE] = { row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1], stand } satisfies Title
   for (const [k, i] of lettersOf(w).entries()) {
     const { at, q } = slot(stand, k)
-    place(s, i, at, q, false, worn(stand, k))
+    place(s, i, at, q, false, false, worn(stand, k))
   }
+  // His first hat, where the song is over (world/isle/first): on his right, for as long as nobody plays he rolls past it.
+  const hat = along(97, 1.2)
+  layBox(s, w, [hat.x, 9, hat.z])
   s.auto = true
   return { woke: 0 }
 }

@@ -2,7 +2,7 @@ import type { Rules as Big } from '../world/games/bigCheese/rules'
 import { stepOut } from '../world/isle/machine'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State, World } from '../world/types'
-import { big } from './big'
+import { big, wakes } from './big'
 import * as film from './film'
 
 // Big Cheese 1.0 as its own page plays it: the same game, and another first minute.
@@ -19,6 +19,7 @@ function wake(r: Rules, s: State): void {
   if (!r.film || r.film.woke) return
   film.wake(r.film, s, eyes.get(s)?.own ?? null, eyes.get(s)?.shape ?? 1.78)
   r.tour = null
+  wakes(s)
 }
 
 export const cheese: Game<Rules> = {
@@ -68,4 +69,6 @@ export const cheese: Game<Rules> = {
 export function whole(s: State, w: World, level: number): void {
   const { film, pause } = s.game as Rules
   s.game = { ...cheese.begin(s, w, level, {}), film, pause } satisfies Rules
+  // The little play of the first minutes (world/isle/first) begins with his first key, and that may have been before it was there.
+  if (film?.woke) wakes(s)
 }

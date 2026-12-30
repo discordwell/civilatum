@@ -1,12 +1,20 @@
 import { lampLight } from '../../hats/works'
+import { strewn } from '../../isle/bits/where'
 import { cursor } from '../../isle/cursor'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
 import { finale } from '../../isle/finale'
+import { first } from '../../isle/first'
+import { sails } from '../../isle/first/gran'
 import { home } from '../../isle/home'
+import { shows } from '../../isle/home/opera'
+import { lift } from '../../isle/lift'
+import { meets } from '../../isle/meets'
+import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
 import { story } from '../../isle/story'
 import type { Place } from '../../types'
+import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
 import { cakes } from './cake'
 import { cartons } from './cartons'
@@ -33,14 +41,19 @@ export const ring: Place = {
     dummies(site)
     bell(site)
     yield
+    site.actor(meets)
     site.actor(story)
     site.actor(lampLight)
+    site.actor(first)
     site.actor(cursor)
     site.actor(finale)
     home(site)
     gifts(site)
+    yield
+    strewn(site)
     ducks(site)
     scrollBar(site)
     prize(site)
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
   },
 }

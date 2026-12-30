@@ -6,7 +6,7 @@ import type { Model } from '../hero/bones'
 export const cloth = {
   Face: 1, Coat: 2, Wool: 3, Ear: 4, Paw: 5, Cord: 6, Brow: 7, Thread: 8, Nose: 9, Glass: 10,
   Hat: 11, Tape: 12, Badge: 13, Mouth: 14, Tooth: 15, Tongue: 16, Whisker: 17, Seam: 18,
-  Cheese: 19, Wax: 20, Crumb: 21, Hem: 22, Finger: 23, Stitch: 24,
+  Cheese: 19, Wax: 20, Crumb: 21, Hem: 22, Finger: 23, Stitch: 24, Collar: 25, Patch: 26,
 }
 export const names = Object.entries(cloth).map(([name, k]) => `const int ${name}=${k};`).join('\n')
 export const tau = Math.PI * 2
@@ -32,7 +32,7 @@ export class Sculpt {
   }
 
   patch(b: number, k: number, w: number, h: number, point: Point, attr?: Attr, flip = false, normal?: Point) {
-    const p = this.p, ix = this.ix, row = (w + 1) * 12, first = this.used
+    const p = this.p, ix = this.ix, row = (w + 1) * 12, first = this.used, from = this.count
     if (first + row * (h + 1) > p.length) throw new Error('out of cloth')
     for (let i = 0; i <= h; i++) {
       const v = i / h
@@ -64,7 +64,26 @@ export class Sculpt {
         }
       }
     }
-    if (normal) return
+    if (!normal) this.slopes(first, w, h, k, point, flip)
+    this.outward(from)
+  }
+
+  /** Seen through things he is drawn without the far half of anything (paint.ts `he`): every triangle runs the way round its normals say. */
+  private outward(from: number) {
+    const p = this.p, ix = this.ix
+    let sum = 0
+    for (let i = from; i < this.count; i += 3) {
+      const a = ix[i]! * 12, b = ix[i + 1]! * 12, c = ix[i + 2]! * 12
+      const x = p[b]! - p[a]!, y = p[b + 1]! - p[a + 1]!, z = p[b + 2]! - p[a + 2]!
+      const u = p[c]! - p[a]!, v = p[c + 1]! - p[a + 1]!, t = p[c + 2]! - p[a + 2]!
+      sum += (y * t - z * v) * p[a + 3]! + (z * u - x * t) * p[a + 4]! + (x * v - y * u) * p[a + 5]!
+    }
+    // Sleeves and the tail have no length before the shader gives them one: nothing to weigh, and they are right.
+    if (sum < -1e-9) for (let i = from; i < this.count; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1]!, ix[i]!]
+  }
+
+  private slopes(first: number, w: number, h: number, k: number, point: Point, flip: boolean) {
+    const p = this.p, row = (w + 1) * 12
     // Central differences. At the poles the meridian needs a point a hair from the tip.
     for (let i = 0, at = first; i <= h; i++) for (let j = 0; j <= w; j++, at += 12) {
       const a = j === 0 ? at + (w - 1) * 12 : at - 12

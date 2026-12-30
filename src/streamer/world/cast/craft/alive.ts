@@ -6,11 +6,13 @@ import type { State } from '../../types'
 /** What a figure has to know to be alive: seconds, which one of many he is, where he is whom he looks at, and something of his own that stays the same from picture to picture. */
 export interface Live { now: number; seed: number; him: V3 | null; me: object }
 
-/** For whoever draws an actor: `me` is what `Actor.draw` gets, or a part of it. */
-export function lives(s: State, me: object, seed = 0): Live {
+/** Where his head is, about. */
+export function headAt(s: State): V3 {
   const o = s.fall?.him.at ?? s.foot?.o ?? s.ride.at
-  return { now: s.tick / 60, seed, him: [o[0], o[1] + (s.fall ? 0.6 : 2.6), o[2]], me }
+  return [o[0], o[1] + (s.fall ? 0.6 : 2.6), o[2]]
 }
+/** For whoever draws an actor: `me` is what `Actor.draw` gets, or a part of it. */
+export const lives = (s: State, me: object, seed = 0): Live => ({ now: s.tick / 60, seed, him: headAt(s), me })
 
 /** Lids that never close by the clock: once in every three seconds or so, sometimes twice running. */
 export function blink(now: number, seed = 0): number {

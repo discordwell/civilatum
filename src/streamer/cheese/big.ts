@@ -6,6 +6,7 @@ import type { Game } from '../world/types'
 // (vite.config.ts `placesLater`).
 
 export { pauseFoot } from './PauseFoot'
+export { wakes } from '../world/isle/first'
 export const big: Game<Rules> = bigCheese
 /** This run goes by them. */
 export const here = (_r: Rules): boolean => true
