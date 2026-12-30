@@ -12,13 +12,13 @@ const FAR = 34
 
 export const FOAM = `
 uniform vec4 wake[${POINTS}];  // where he was: x and z, seconds ago, how hard he went there (0: he has not come from there)
-uniform vec4 rings[${RINGS}];  // where he went in: x and z, how far it has run, how much is left of it
+uniform vec4 dives[${RINGS}];  // where he went in: x and z, how far it has run, how much is left of it
 uniform float foams;           // 1 if there is any of it
 /** How white the water is at a point because of him; lace: 0 to 1, how torn it is there. */
 float foamed(vec2 p, float lace){
   float most=0.;
   for(int i=0;i<${RINGS};i++){
-    vec4 r=rings[i];
+    vec4 r=dives[i];
     if(r.w<=0.) continue;
     float d=length(p-r.xy), wide=.3+.13*r.z;
     // A broad one that runs, a thinner one after it, and in the middle what is still boiling.
@@ -61,6 +61,6 @@ export function foams(gl: GL, p: Pass, s: State): void {
   gl.uniform1f(p.at('foams'), any)
   if (!any) return
   gl.uniform4fv(p.at('wake[0]'), wake)
-  gl.uniform4fv(p.at('rings[0]'), rings)
+  gl.uniform4fv(p.at('dives[0]'), rings)
 }
 export const FOAMS_WITHIN = FAR
