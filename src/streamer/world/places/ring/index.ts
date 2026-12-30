@@ -3,7 +3,10 @@ import { CHAIR } from '../coast/hill'
 import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
+import { lampLight } from '../../hats/works'
+import { gifts } from '../../isle/pocket'
 import { sky } from '../../isle/sky'
+import { story } from '../../isle/story'
 import type { Place } from '../../types'
 import { bell } from './bell'
 import { cakes } from './cake'
@@ -26,6 +29,8 @@ export const ring: Place = {
   Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
+    site.actor(story)
+    site.actor(lampLight)
     gates(site)
     yield
     song(site)
@@ -40,6 +45,7 @@ export const ring: Place = {
     dummies(site)
     car(site)
     small(site)
+    gifts(site)
     ducks(site)
     site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach }))
   },

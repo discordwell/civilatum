@@ -26,6 +26,7 @@
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
+.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; opacity: 0.82 }
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
 .trash-win header button { width: 1.9em; height: 1.9em; padding: 0.4em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px }
 .trash-win header button:hover { background: #ef273a; color: #fff }
@@ -50,6 +51,15 @@
 .trash-hat img { width: 100%; height: 100%; display: block }
 /* Missing: the hat itself in pale grey, with its line round it, so that it is a hat on grass, on sand and on the sea. */
 .trash-hat:not([data-found]) img { filter: grayscale(1) contrast(0.32) brightness(1.5) }
+/* Those he has he can put on top. */
+.trash-hat[data-found] { cursor: pointer; border-radius: 50%; transition: scale 0.12s, translate 0.12s }
+.trash-hat[data-found]:hover { scale: 1.35; translate: 0 -0.2em; z-index: 3 }
+.trash-hat[data-top] { background: #fffaf0; box-shadow: 0 0 0 0.16em #302035, 0 0 0 0.42em #ffc93a; scale: 1.15; z-index: 2 }
+.trash-gift { position: absolute; width: 1.9em; height: 1.9em; transform: translate(-50%, -50%); pointer-events: none }
+.trash-gift img { width: 100%; height: 100%; display: block }
+.trash-gift[data-away] img { opacity: 0.35 }
+.trash-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.trash-ink path { fill: none; stroke: #ff2d87; stroke-width: 4.5; stroke-linecap: round }
 .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
 .trash-lone { position: absolute; transform: translate(-50%, -50%) }
 .trash-win .trash-bin { transform: translate(-50%, 10%) }
@@ -78,6 +88,8 @@
 @container trash (max-height: 330px) {
   .trash-win { left: calc(2cqw + var(--i) * 1.5cqw); top: calc(3cqh + var(--i) * 1.6cqh); height: 93cqh; border-width: 2px; border-radius: 8px }
   .trash-win header { padding: 0.15em 0.25em 0.15em 0.7em; border-bottom-width: 2px; font-size: 1em }
+  .trash-win header:has(span) b { display: none }
+  .trash-win header span { margin: 0 0.3em 0 0; font-size: 0.84em; opacity: 1 }
   .trash-win header button { width: 1.6em; height: 1.6em; padding: 0.3em; border-width: 1.5px }
   .trash-win footer { gap: 0.3em; padding: 0.3em; border-top-width: 2px }
   .trash-win footer button { padding: 0.2em 0.32em; border-width: 1.5px; border-radius: 5px; font-size: 0.8em }

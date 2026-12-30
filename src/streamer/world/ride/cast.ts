@@ -12,9 +12,12 @@ export function stepCast(w: World, s: State, squeaked: boolean): void {
     let me = s.cast[a.id]
     if (me === undefined) me = s.cast[a.id] = a.begin(diceOf(s.seed, a.id))
     else if (squeaked && a.heard && metres(a, me, s, w) < (a.hears ?? HEARS)) a.heard(me, s, w)
-    a.step(me, s, w)
+    if (!halted(s, a)) a.step(me, s, w)
   }
 }
+
+/** It drives, and the light is red. */
+export const halted = (s: State, a: Actor): boolean => !!a.traffic && (s.halt ?? 0) > s.tick
 
 /** How far he is from it, wherever it is by now: `at` is only where it began. */
 function metres(a: Actor, me: unknown, s: State, w: World): number {

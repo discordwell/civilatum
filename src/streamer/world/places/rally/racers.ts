@@ -83,7 +83,7 @@ const turnTo = ({ o, x, z }: Frame, at: V3): number => {
 const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP * 1.5) % LAP) - LAP / 2
 
 export const racers: Actor<Racers> = {
-  id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330,
+  id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330, traffic: true,
   begin: () => ({
     lap: FIRST, pace: LAP + 230, held: 0, race: noRace(),
     all: WHO.map((who, i): Racer => ({ who, gone: LAP + 230 - (i * LAP) / 5, side: SIZES[who][3], v: EASY, y: 0, vy: 0, fly: null, air: 1, turn: 0, hit: 0, spin: 0, waits: 0, stops: '', seen: false })),

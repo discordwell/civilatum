@@ -1,6 +1,7 @@
-import { along, atIn, box, clamp, hex, mix3, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { along, atIn, box, clamp, hex, mix3, mul, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, block, blue, gold, honey, ink, lathe, line, metal, orange, puff, red, sides, tau, teal,
   tri, tyreBlack, wheat, white } from '../../roll/props/kit'
+import { STUFF } from '../types'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
 
 const lamps = [hex(0x28ff60), hex(0xffdc00), hex(0xff3034)]
@@ -15,8 +16,8 @@ export const light = hat('light', 1.46, 1.7, s => {
     const hood = at(signal(k, i), [0, 0.172, 0.285], 0, 0.19)
     box(s, hood, [0.198, 0.03, 0.132], navy)
   }
-}, (s, t) => {
-  const on = t % 5 < 2.12 ? 2 : t % 5 < 4.22 ? 0 : 1
+}, (s, t, { works }) => {
+  const on = works !== undefined ? (works > 0.5 ? 2 : 0) : t % 5 < 2.12 ? 2 : t % 5 < 4.22 ? 0 : 1
   for (const k of sides) for (let i = 0; i < 3; i++) {
     const f = at(signal(k, i), [0, 0, 0.187], 0, tau / 4)
     const c = i === on ? lamps[i] : mix3(navy, lamps[i], 0.31)
@@ -146,6 +147,9 @@ export const lamp = hat('lamp', 1.341, 0.89, s => {
   lathe(s, WORLD, [[1.195, 0.433], [1.258, 0.403, wheat]], cherry, 14, 0, 'top')
   line(s, WORLD, [0, 0.77, 0.437], [0, 0.337, 0.437], 0.019, ink, 5)
   puff(s, pos(0, 0.316, 0.437), [0.061, 0.085, 0.061], red, 6)
+}, (s, _t, { works = 0 }) => {
+  if (works < 0.1) return
+  for (const [y, r] of [[0.6, 0.52], [1.262, 0.36]] as const) lathe(s, WORLD, [[y, 0.02], [y + 0.004, r]], mul([5, 3.9, 1.7], works), 14, STUFF.glow, 'none')
 })
 
 export const teapot = hat('teapot', 1.02, 1.17, s => {

@@ -38,6 +38,8 @@ const MOODS: Readonly<Record<Style, Mood>> = {
   sunset: { high: 0.85, sun: 1.8, warm: [1.14, 0.96, 0.76], dome: 1.25, cool: [1.05, 1, 0.92], film: 0.72, dust: 1.3, air: 1.2, gold: 0 },
   storm: { high: 0.9, sun: 1.6, warm: [1.05, 0.95, 0.85], dome: 0.9, cool: [1, 1, 1], film: 0.7, dust: 0.8, air: 1.1, gold: 0 },
 }
+/** The light here and now, what the film makes of it, and how much of a night it is here. */
+export type Sky = Weather & { mood: Mood; night: number }
 /** Paint as light. */
 const lin = (c: number): number => (c <= 0 ? 0 : c * (c * (c * 0.305306 + 0.682171) + 0.012523))
 const light3 = (c: RGB, k: number, tint: RGB = [1, 1, 1]): RGB => [lin(c[0]) * k * tint[0], lin(c[1]) * k * tint[1], lin(c[2]) * k * tint[2]]
@@ -53,13 +55,18 @@ const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], 
 const NIGHT = { top: hex(0x0b1240), low: hex(0x3a5fb0), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58] } as const
 
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
-export function weather(w: World, at: V3, look: Look, night = 0): Weather {
-  const out: Mutable = { ...w.map.weather }
-  for (const { light, x, z, rx, rz } of w.map.places) {
-    if (!light) continue
+export function weather(w: World, at: V3, look: Look, night = 0): Sky {
+  const { hour } = look, out: Mutable = { ...w.map.weather, ...hour?.light }
+  // How much of the hour there is here: none where time stands still.
+  let hours = 1
+  for (const { light: own, timeless, x, z, rx, rz } of w.map.places) {
+    if (!own) continue
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
-    const u = smooth(1 - far / BLEND)
+    const u = smooth(1 - far / BLEND) * (hour && !timeless ? hour.own : 1)
     if (!u) continue
+    if (timeless) hours *= 1 - u
+    // The sun goes its way over all the others.
+    const light: Partial<Weather> = !hour ? own : timeless ? { ...w.map.weather, ...own } : { ...own, sun: undefined }
     // The sun one sees goes over with the light, where one of the two has a sun of its own to look at.
     const seen = out.disc ?? out.sun
     if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
@@ -68,21 +75,23 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
   Object.assign(out, look.weather)
+  // The night of the hour does not come where it is always the same one; the one of the switch does.
+  night -= Math.min(night, hour?.night ?? 0) * (1 - hours)
   if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
   // Late light and long shadows; the moon may stand higher.
-  const high = mix(MOODS[look.style ?? 'trash'].high, 0.85, smooth(night))
+  const mood = MOODS[look.style ?? 'trash'], high = mix(hour ? mix(mood.high, 1, hours) : mood.high, 0.85, smooth(night))
   const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * high, out.sun[2] / l]
   const n = Math.hypot(x, y, z) || 1
   out.sun = [x / n, y / n, z / n]
-  return out
+  return { ...out, night, mood: hour?.mood ? { ...mood, ...Object.fromEntries(Object.entries(hour.mood).map(([k, v]) => [k, mix(mood[k as 'sun'], v, hours)])) } : mood }
 }
 
 /** How much light the film gets. */
-export const exposure = ({ style = 'trash' }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night))
+export const exposure = ({ mood, night }: Sky): number => mix(mood.film, 0.92, smooth(night))
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6
@@ -157,7 +166,7 @@ export interface Seen {
 }
 export interface Air {
   /** `seen`: what the picture is taken with. */
-  set(w: World, s: State, look: Look, sky: Weather, from: Eye, near: Float32Array, wide: Float32Array, seen: Seen): void
+  set(w: World, s: State, look: Look, sky: Sky, from: Eye, near: Float32Array, wide: Float32Array, seen: Seen): void
   dispose(): void
 }
 
@@ -170,7 +179,7 @@ export function air(gl: GL): Air {
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   return {
     set(w, s, look, sky, from, near, wide, { texels, pixel, fine, over }) {
-      const mood = MOODS[look.style ?? 'trash'], night = smooth(s.night ?? 0)
+      const { mood } = sky, night = smooth(sky.night)
       d.set(near, 0)
       d.set(wide, 16)
       const { ride } = s
@@ -191,15 +200,17 @@ export function air(gl: GL): Air {
       const { disc = sky.sun } = sky
       const wet = s.fall?.him.at ?? ride.at
       const l = Math.hypot(...disc) || 1
-      put(9, [disc[0] / l, disc[1] / l, disc[2] / l], s.night ?? 0)
+      put(9, [disc[0] / l, disc[1] / l, disc[2] / l], sky.night)
       put(10, from.on ?? [0, 0, 0], from.on ? 1 : 0)
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.
-      const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
-      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
+      const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
+      // Looked at from under water he is not seen through it.
+      const level = waterAt(w, wet[0], wet[2]) ?? NO_SEA
+      put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
-      put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
+      put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}
