@@ -51,11 +51,13 @@ const FACE = figure({
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }, CAVE] }, 0.09),
     { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, near: 1, sheet: { at: m(16.35, 5.7, 10.2), out: [0.97, 0.05, 0.12], outline: Array.from({ length: 16 }, (_, i) => [0.18 * Math.cos((i / 16) * 6.283), 0.14 * Math.sin((i / 16) * 6.283)] as const), thick: 0.05, bulge: 0.05 } },
     // Lips: a soft roll round the cave, and one below.
+    // A roll holds together in the coarsest net as well, which lumps as thin as that do not; its loose ends are lumps.
+    { ...wool, paint: 'blush', bone: 'lip', worn: 0.1, line: { path: lip, r: thick, steps: 40, sides: 16 } },
+    { ...wool, paint: 'blush', bone: 'lip', worn: 0.1, line: { path: (t) => m(16.9, 0, 4.7 - 9.4 * t), r: (t) => (0.35 + 0.35 * Math.sin(Math.PI * t)) / EIGHT, steps: 12, sides: 12 } },
     ...loose<Face, keyof typeof paints>({
-      ...wool, paint: 'blush', bone: 'lip', soft: 0.05, cell: 0.75, rough: fluff(2.1, 0.018), worn: 0.1,
-      lumps: [...Array.from({ length: 14 }, (_, i) => ({ at: lip(i / 14), to: lip((i + 1) / 14), r: thick(i / 14), thin: thick((i + 1) / 14) })), { at: m(16.9, 0.1, 0), r: m(1.6, 0.55, 4.6) }],
-    }, 0.045),
-    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), cell: 0.6, lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
+      ...wool, paint: 'blush', bone: 'lip', soft: 0.05, cell: 0.75, worn: 0.1, lumps: Array.from({ length: 14 }, (_, i) => ({ at: lip(i / 14), to: lip((i + 1) / 14), r: thick(i / 14), thin: thick((i + 1) / 14) })),
+    }, 0.045).slice(1),
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'rim', bone: 'nose', rough: fluff(2, 0.02), cell: 0.5, lumps: [{ at: NOSE, r: m(2.3, 1.95, 2.8) }] }, 0.05),
     { stuff: 'dark', paint: 'deep', bone: 'nose', pair: true, bead: { at: m(19.12, 8.7, 1), r: m(0.48, 0.55, 0.34), out: [0.95, -0.1, 0.33] } },
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'base', bone: 'browR', pair: true, aside: true, rough: fluff(2.2, 0.025), cell: 0.7, lumps: [{ at: BROW, r: m(1.4, 0.8, 3) }] }, 0.05),
   ],

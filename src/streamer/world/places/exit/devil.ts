@@ -75,7 +75,7 @@ const devil: Actor<DevilMe> = {
     Object.assign(r, { yaw: near ? want : me.yaw, v: near ? Math.min(19, Math.hypot(dx, dz) / time) : 13, vy, lean: 0, leanV: 0, air: 30, help: 90, crouch: 0, wait: null, soft: true })
     say(s, 'whirled', 3, r.at, 1)
   },
-  draw(_me, s, st) { drawDevil(s, st.tick / 60) },
+  draw(me, s, st) { drawDevil(s, st.tick / 60, me.held ? Math.min(1, (st.tick - me.held) / 18) : Math.max(0, 1 - (st.tick - me.done) / 22)) },
 }
 
 let box: Sheet | null = null
@@ -85,11 +85,12 @@ function carton(): Sheet {
 }
 /** It winds itself up, tighter and tighter, and lets go: 0 to 1, and then a little beyond. Nobody else does that. */
 const coils = (t: number): number => { const u = (t / 6.7) % 1; return u < 0.34 ? smooth(u / 0.34) : u < 0.6 ? Math.exp(-(u - 0.34) * 22) * Math.cos((u - 0.34) * 95) : 0 }
-export function drawDevil(s: Sink, t: number) {
-  const coil = coils(t)
+/** `grip`: how tightly it is wound round somebody, 0 to 1. Whoever it takes up is outside of it, and not somewhere in the tin. */
+export function drawDevil(s: Sink, t: number, grip = 0) {
+  const coil = Math.max(coils(t), grip)
   // Its strip of tin bends as it goes: a joint every two metres, each a little behind the one below it.
   whirl(s, JOINTS.map((h, i): Frame => {
-    const y = h * (1 - 0.055 * coil), [o, on] = [middle(t, y), middle(t, y + 0.5)], up = unit(sub(on, o)), turn = t * -5 - coil * 1.1 * (h / TOP), k = 1 + 0.045 * Math.sin(t * 11 + i * 1.9) - 0.05 * coil
+    const y = h * (1 - 0.055 * coil), [o, on] = [middle(t, y), middle(t, y + 0.5)], up = unit(sub(on, o)), turn = t * -5 - coil * 1.1 * (h / TOP), k = 1 + 0.045 * Math.sin(t * 11 + i * 1.9) - 0.05 * coil - 0.3 * grip
     const x = unit(add([Math.cos(turn), 0, Math.sin(turn)], up, -(Math.cos(turn) * up[0] + Math.sin(turn) * up[2])))
     return { o, x: mul(x, k), y: up, z: mul(cross(x, up), k) }
   }))

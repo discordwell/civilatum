@@ -79,6 +79,9 @@ export const ODD_STUFFS = `
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
     float bulb=sat(worn)*sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
     own=mix(vec3(1.5,.50,.16),vec3(2.6,1.7,.8),bulb)*bulb*on_*(.45+1.1*(1.-thick))*(.4+.6*sat(look_));
+    // Before the sun its edge is not black but alight: a hair hides nothing, and thin wool hardly more.
+    float before_=sat(dot(way,key)*.7+.3), rim_=max(stray,.55*pow(1.-sat(look_),2.));
+    own+=c*rim_*(glow*.85*before_*before_+shade*.42);
   }else if(K==Glaze){
     // Dipped, and it ran: thick and dark in every hollow, thin on whatever stands out, where the clay shows. Then it cracked all over as it cooled, and what broke was mended with gold.
     soft=.3; shine=.62; tight=260.; mirror_=1.35;

@@ -109,7 +109,8 @@ export function floor(s: Sink, f = WORLD): void {
     const [[x0, w0], [x1, w1]] = [INSIDE[j - 1]!, INSIDE[j]!]
     for (let k = 0; k < 6; k++) {
       const [u, v] = [k / 3 - 1, (k + 1) / 3 - 1]
-      const p = (x: number, z: number): V3 => [x, 0.03, z]
+      // Wider than the walls stand: where it ended with them one saw the desert under their foot.
+      const p = (x: number, z: number): V3 => [x, 0.03, z * 1.12]
       s.room(6)
       for (const q of [p(x0, u * w0), p(x0, v * w0), p(x1, v * w1), p(x0, u * w0), p(x1, v * w1), p(x1, u * w1)]) s.corner(...atIn(f, q), ...f.y, mix3(warm(q), hex(0x8a3560), 0.35), STUFF.flat)
     }

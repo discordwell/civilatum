@@ -12,13 +12,12 @@ const joints = ['thighA', 'thighB', 'thighC', 'shinA', 'shinB', 'shinC'] as cons
 type Leg = `${typeof joints[number]}${'R' | 'L'}`
 type Bone = 'body' | 'head' | 'wingR' | 'wingL' | 'feelerR' | 'feelerL' | 'lip' | Leg
 type Paint = 'shell' | 'wing' | 'belly' | 'leg' | 'lip' | 'white' | 'brass' | 'fan'
-/** One wing case: half an egg, hollow below, so that one sees how thick the clay is when he lifts it. */
+/** One wing case: half an egg of solid clay. Hollow it was thinner than the coarsest net, and from afar in splinters. */
 const wing = (e: 'R' | 'L', k: 1 | -1): Skin<Bone, Paint> => ({
   stuff: 'glaze', paint: 'wing', bone: `wing${e}`, table: `wing${e}`, soft: 0.03, seam: () => 0.78, up: [1, 0, 0], round: [-0.35, 0.95, 0],
   worn: (p) => 1.05 * clamp((1.02 - p[1]) / 0.1) + 0.55 * clamp((0.03 - p[2] * k) / 0.03),
   lumps: [
     { at: [-0.35, 1.04, 0.09 * k], r: [1.22, 0.86, 0.82], turn: [0.05 * k] },
-    { at: [-0.35, 0.86, 0.05 * k], r: [1.06, 0.8, 0.66], cut: true },
     { at: [-0.35, 0.42, 0], r: [3, 0.44, 3], box: 0.02, cut: true, soft: 0.05 },
     { at: [-0.35, 1, -1.985 * k], r: [3, 3, 2], box: 0.02, cut: true, soft: 0.05 },
   ],
