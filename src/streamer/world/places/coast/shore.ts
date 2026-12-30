@@ -1,0 +1,155 @@
+import { hex, mix3, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { block, lathe, line, red, tri, white } from '../../../roll/props/kit'
+import { hash } from '../../land/noise'
+import { heap } from '../../isle/bits'
+import { write } from '../../signs'
+import { STUFF, type Prop, type Site } from '../../types'
+import { WAY, shoreZ } from './plan'
+
+// What lies on the sand: the line of what the sea has brought, the grass on the dunes, and the castle.
+
+const FLAT = turned([0, 0, 0], 0)
+const SAND = hex(0xe9cc92), DAMP = hex(0xc9a76e), CREAM = hex(0xfaeeda), WEED = hex(0x5b5a32), RIBBON = hex(0x7a6a35)
+
+/** Long grass that bends over the edge of a dune: the sun is behind it. */
+const MARRAM: Prop = { id: 'coast-marram', seen: 150, plain: 34,
+  draw: (s) => blades(s, 17, 2), far: (s) => blades(s, 8, 1) }
+function blades(s: Sink, many: number, bent: 1 | 2): void {
+  for (let k = 0; k < many; k++) {
+    const a = (k / many) * Math.PI * 2 + hash(k, 1, 61), r = 0.1 + 0.32 * hash(k, 2, 61), high = 1.15 + 0.95 * hash(k, 3, 61), over = 0.35 + 0.75 * hash(k, 4, 61), wide = 0.045 + (17 - many) * 0.006
+    const [c, n] = [Math.cos(a), Math.sin(a)], foot: V3 = [c * r, -0.12, n * r], side: V3 = [-n * wide, 0, c * wide]
+    const mid: V3 = [c * (r + over * 0.3), high * 0.66, n * (r + over * 0.3)], tip: V3 = [c * (r + over), high, n * (r + over)]
+    const dark = mix3(hex(0x7d8a4a), hex(0xa8a45e), hash(k, 5, 61)), light = mix3(hex(0xc9c27a), hex(0xe6d69a), hash(k, 6, 61))
+    const [l, m] = [(p: V3): V3 => [p[0] - side[0], p[1], p[2] - side[2]], (p: V3): V3 => [p[0] + side[0], p[1], p[2] + side[2]]]
+    if (bent === 2) {
+      s.quad(l(foot), m(foot), m(mid), l(mid), [c, 0.5, n], dark, STUFF.leaves)
+      tri(s, l(mid), m(mid), tip, [c, 0.8, n], light, STUFF.leaves)
+    } else tri(s, l(foot), m(foot), tip, [c, 0.7, n], mix3(dark, light, 0.5), STUFF.leaves)
+  }
+}
+
+/** A cockle, its hinge at the back: nine ribs, and between them one could lay a finger. */
+const SHELL: Prop = { id: 'coast-shell', seen: 70, plain: 24, draw: (s) => shell(s, 11), far: (s) => shell(s, 5) }
+function shell(s: Sink, ribs: number): void {
+  const at = (i: number, u: number): V3 => {
+    const a = (i / ribs - 0.5) * 2.5, r = u * (0.5 + 0.04 * Math.cos(a * 2)), up = Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.86) * 0.2 * Math.cos(a * 0.8)
+    return [Math.cos(a) * r - 0.22, 0.03 + up + (i % 2 ? 0.022 : -0.012) * u, Math.sin(a) * r]
+  }
+  for (let i = 0; i < ribs; i++) for (const [u, v] of [[0.02, 0.36], [0.36, 0.72], [0.72, 1]] as const) {
+    const c = mix3(CREAM, hex(0xc98f63), u > 0.3 && u < 0.5 ? 0.42 : 0.1 + 0.18 * v)
+    const [p, q] = [at(i, u), at(i + 1, v)], n: V3 = [(p[0] + q[0]) / 2 + 0.22, 0.55, (p[2] + q[2]) / 2 + (i % 2 ? 0.16 : -0.16)]
+    const l = Math.hypot(...n)
+    s.quad(at(i, u), at(i + 1, u), at(i + 1, v), at(i, v), [n[0] / l, n[1] / l, n[2] / l], c, STUFF.gloss)
+  }
+}
+/** A starfish that has gone to sleep. */
+const STAR: Prop = { id: 'coast-star', seen: 80, plain: 30, draw(s) {
+  const orange = hex(0xe8833a), pale = hex(0xf6b46a)
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2, b = a + Math.PI / 5, z = a - Math.PI / 5, bend = 0.12 * Math.sin(k * 2.3)
+    const p = (q: number, r: number, y: number): V3 => [Math.cos(q) * r, y, Math.sin(q) * r]
+    const tip = p(a + bend, 0.95, 0.03), top: V3 = [0, 0.2, 0], ridge = p(a + bend * 0.5, 0.45, 0.16)
+    for (const [e, side] of [[b, 1], [z, -1]] as const) {
+      const n: V3 = [Math.cos(a) * 0.2 - Math.sin(a) * side * 0.5, 0.8, Math.sin(a) * 0.2 + Math.cos(a) * side * 0.5]
+      tri(s, top, ridge, p(e, 0.28, 0.02), n, pale, STUFF.rubber)
+      tri(s, ridge, tip, p(e, 0.28, 0.02), n, orange, STUFF.rubber)
+    }
+  }
+} }
+/** What the last high water has left: weed, bits of reed, a crumb of foam. */
+const WRACK: Prop = { id: 'coast-wrack', seen: 90, plain: 26, draw: (s) => wrack(s, 15), far: (s) => wrack(s, 6) }
+function wrack(s: Sink, many: number): void {
+  for (let k = 0; k < many; k++) {
+    const x = (k / many - 0.5) * 2.9 + (hash(k, 1, 62) - 0.5) * 0.5, z = (hash(k, 2, 62) - 0.5) * 0.55, a = (hash(k, 3, 62) - 0.5) * 1.7, long = 0.2 + 0.42 * hash(k, 4, 62), wide = 0.03 + 0.05 * hash(k, 5, 62)
+    const [c, n] = [Math.cos(a) * long, Math.sin(a) * long], [u, v] = [-Math.sin(a) * wide, Math.cos(a) * wide], y = 0.03 + 0.05 * hash(k, 6, 62)
+    s.quad([x - c - u, 0.015, z - n - v], [x - c + u, 0.015, z - n + v], [x + c + u, y, z + n + v], [x + c - u, y, z + n - v], [0, 1, 0], k % 4 === 0 ? RIBBON : k % 7 === 3 ? CREAM : WEED, STUFF.leaves)
+  }
+}
+
+/** "a sandcastle": it was asked for, and here it is. Beside it stand a bucket nobody has needed for it, and a spade. */
+const CASTLE = { x: -20.5, z: -238.6, half: 1.5 } as const
+function castle(s: Sink, site: Site): void {
+  const y = site.land(CASTLE.x, CASTLE.z), h = CASTLE.half
+  const f = turned([CASTLE.x, y + h - 0.12, CASTLE.z], 0.42)
+  block(s, f, [h, h, h], SAND, 0.05, STUFF.sand)
+  // It has been damp, and one corner has already had enough.
+  const p = (x: number, up: number, z: number): V3 => [f.o[0] + f.x[0] * x + f.z[0] * z, y + up, f.o[2] + f.x[2] * x + f.z[2] * z]
+  for (const [k, [x, z, r, up]] of ([[h, h, 0.95, 0.62], [h + 0.5, h + 0.2, 0.55, 0.3], [-h, h + 0.1, 0.4, 0.2], [h + 0.1, -h, 0.5, 0.24]] as const).entries())
+    lathe(s, { ...FLAT, o: p(x, -0.1, z) }, [[0, r * 1.25], [up * 0.45, r * 0.72], [up * 0.85, r * 0.3], [up, 0]], mix3(SAND, DAMP, 0.25 + 0.15 * (k % 2)), 11, STUFF.sand)
+  // Its flag.
+  const top = p(-0.3, h * 2 - 0.2, -0.2)
+  line(s, FLAT, top, [top[0], top[1] + 1.75, top[2]], 0.035, hex(0xd9b67a), 6, STUFF.wood)
+  const g = turned([top[0] + 0.04, top[1] + 1.32, top[2]], 0.2), q = (x: number, v: number, w = 0): V3 => [g.o[0] + g.x[0] * x + g.z[0] * w, g.o[1] + v, g.o[2] + g.x[2] * x + g.z[2] * w]
+  for (const back of [0, 1]) {
+    const c: [V3, V3, V3, V3] = [q(0, -0.4), q(1.62, -0.36, 0.1), q(1.55, 0.36, 0.1), q(0, 0.4)]
+    const n: V3 = back ? [-g.z[0], 0, -g.z[2]] : g.z
+    if (back) s.quad(c[1], c[0], c[3], c[2], n, white, STUFF.paper)
+    else s.quad(...c, n, white, STUFF.paper)
+  }
+  write(s, { ...g, o: q(0.8, -0.13, 0.075) }, 'castle', { high: 0.36, middle: true })
+}
+const BUCKET: Prop = { id: 'coast-bucket', seen: 260, plain: 60, solid: (s) => box(s, [1.05, 1.1, 1.05]), floor: 'rubber', draw: (s) => bucket(s, 24), far: (s) => bucket(s, 9) }
+const box = (s: Sink, half: V3): void => block(s, { ...FLAT, o: [0, half[1], 0] }, half, red, 0)
+function bucket(s: Sink, n: number): void {
+  lathe(s, FLAT, [[0, 0.8], [0.06, 0.86], [1.96, 1.1], [2, 1.18], [2.12, 1.18], [2.14, 1.1], [1.7, 1.04]], red, n, STUFF.gloss)
+  lathe(s, FLAT, [[1.72, 1.05], [1.86, 0.6], [1.92, 0]], SAND, n, STUFF.sand)
+  // Its handle hangs down in front, and three stars are moulded into its side.
+  const at = (u: number): V3 => [Math.cos(u * Math.PI) * 1.2, 2.02 - Math.sin(u * Math.PI) * 0.92, 0.3 + Math.sin(u * Math.PI) * 0.92]
+  const parts = n > 12 ? 10 : 4
+  for (let k = 0; k < parts; k++) line(s, FLAT, at(k / parts), at((k + 1) / parts), 0.055, white, n > 12 ? 6 : 4, STUFF.gloss)
+}
+const SPADE: Prop = { id: 'coast-spade', seen: 160, plain: 50, draw(s) {
+  const f = turned([0, 0, 0], 0, 0, 1.18), at = (x: number, y: number, z = 0): V3 => [f.x[0] * x + f.y[0] * y, f.x[1] * x + f.y[1] * y, z]
+  // Stuck into the sand to half its blade.
+  line(s, FLAT, at(0.35, 0), at(2.6, 0), 0.085, hex(0x2f6fd0), 9, STUFF.gloss)
+  line(s, FLAT, at(2.62, 0, -0.36), at(2.62, 0, 0.36), 0.09, hex(0x2f6fd0), 8, STUFF.gloss)
+  block(s, { ...f, o: at(-0.1, 0) }, [0.62, 0.05, 0.42], hex(0x2f6fd0), 0.045, STUFF.gloss)
+} }
+
+/** A gull has walked along here and thought about something. */
+function prints(s: Sink, site: Site): void {
+  let [x, z, a] = [-3, -252.6, 2.5]
+  for (let k = 0; k < 46; k++) {
+    a += (hash(k, 1, 63) - 0.5) * 0.5
+    x += Math.cos(a) * 0.62
+    z -= Math.sin(a) * 0.62 * 0.6
+    const side = k % 2 ? 0.17 : -0.17, [px, pz] = [x - Math.sin(a) * side, z - Math.cos(a) * side], y = site.land(px, pz) + 0.012
+    for (const toe of [-0.6, 0, 0.6]) {
+      const [c, n] = [Math.cos(a + toe), -Math.sin(a + toe)]
+      tri(s, [px - n * 0.022, y, pz + c * 0.022], [px + n * 0.022, y, pz - c * 0.022], [px + c * 0.27, y, pz + n * 0.27], [0, 1, 0], hex(0x9a7a52), STUFF.sand)
+    }
+  }
+}
+
+/** So far from his way that he does not roll over it. */
+const free = (x: number, z: number, wide: number): boolean => Math.abs(WAY.near(x, z).off) > wide
+
+export function* shore(site: Site): Generator<void, void, void> {
+  site.draw((s) => castle(s, site), { seen: 260 })
+  site.draw((s) => block(s, turned([CASTLE.x, site.land(CASTLE.x, CASTLE.z) + CASTLE.half - 0.12, CASTLE.z], 0.42), [CASTLE.half, CASTLE.half, CASTLE.half], SAND, 0), { solid: 'only', floor: 'sand' })
+  site.put(BUCKET, CASTLE.x + 3.4, CASTLE.z + 0.9, { yaw: 0.9, tilt: [0.05, -0.07] })
+  site.put(SPADE, CASTLE.x - 2.9, CASTLE.z + 1.5, { yaw: 2.4 })
+  yield
+  // The dunes on both sides of the way in, and the brow of those behind the beach.
+  for (let k = 0, n = 0; k < 700 && n < 84; k++) {
+    const near = k % 3 === 0, x = near ? (hash(k, 1, 64) - 0.5) * 50 : -92 + hash(k, 1, 64) * 184, z = -214 + hash(k, 2, 64) * 25, y = site.land(x, z)
+    if (y < 3.4 || site.road(x, z) < 1.6 || !free(x, z, 5) || Math.hypot(x + 9.6, z + 200.5) < 5) continue
+    n++
+    site.put(MARRAM, x, z, { yaw: hash(k, 3, 64) * 6.3, size: 0.75 + 0.6 * hash(k, 4, 64) })
+    if (n % 28 === 0) yield
+  }
+  for (let k = 0; k < 62; k++) {
+    // As high as the highest wave of last night.
+    const x = -57 + k * 2.45 + (hash(k, 1, 65) - 0.5), z = shoreZ(x) + 9.7 + 0.8 * Math.sin(x * 0.23) + 0.5 * Math.sin(x * 0.7)
+    if (Math.abs(x - 10) < 6 || !free(x, z, 1.6)) continue
+    site.put(WRACK, x, z, { yaw: Math.atan2(0.42 * x / 85, 1) + (hash(k, 2, 65) - 0.5) * 0.3, y: 0.01 })
+    if (k % 3 === 0) site.put(SHELL, x + 0.9, z + (hash(k, 3, 65) - 0.4) * 1.6, { yaw: hash(k, 4, 65) * 6.3, size: 0.6 + 0.8 * hash(k, 5, 65), tint: k % 2 ? [1, 1, 1] : [0.86, 0.84, 0.9] as RGB })
+    if (k % 13 === 6) site.put(STAR, x - 0.7, z - 2.4, { yaw: k, size: 0.8 + 0.4 * hash(k, 6, 65) })
+  }
+  yield
+  site.draw((s) => prints(s, site), { seen: 45, flat: true })
+  // Somebody has had an ice cream and a think; somebody has looked for his coins; and somebody was here before the AI.
+  heap(site, 5.4, -222.6, [['crushedCan', 0, 0], ['ringPull', 1.3, 0.8], ['match', -1.1, 1]])
+  heap(site, -27, -224.4, [['coin', 0, 0], ['coin', 1.4, 0.6], ['coin', -0.6, 1.5], ['noteWhy', -2, -0.4]])
+  heap(site, -52, -246, [['die', 0, 0], ['coin', 1.1, 0.7], ['elasticBand', -1.3, 0.6]])
+}

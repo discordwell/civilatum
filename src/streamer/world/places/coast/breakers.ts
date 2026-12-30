@@ -124,10 +124,11 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
   // What runs up the sand: a film that is thinnest at its edge.
   float far=8.6*(.86+.14*sin(p.x*.09+n*1.7))*bayNow.z, r=u<2.?far*(1.-(1.-u*.5)*(1.-u*.5)):u<4.4?far*(1.-pow((u-2.)/2.4,1.7)):-1.;
   r+=.55*sin(p.x*.61+n*2.3)+.35*sin(p.x*1.37-n);
-  r=max(r,-.6);
-  float in_=r+d;
+  float in_=max(r,-.6)+d;
   how.z=in_;
-  if(d<4.) up.x=in_>0.?max(up.x,ground+.02+.16*smoothstep(0.,4.,in_)):min(up.x,ground-.03+in_*.05);
+  // The painter lets its edge run out in threads (waves.ts), and it does not climb a hill.
+  if(d<4.) up.x=in_>-.6?max(up.x,ground+.02+.16*smoothstep(0.,4.,in_)):min(up.x,ground+(in_+.6)*.08);
+  if(d<4.&&ground>1.1) up.x=ground-.4;
   return up;
 }`,
 }
@@ -147,7 +148,8 @@ export function riders(land: (x: number, z: number) => number): (s: State, out: 
       // Those of the last time are taken along by the next.
       if (n !== me.great && until(me.great, t, -15) < 0.4) continue
       for (let k = 0; k < RIDERS; k++) {
-        const x = -37 + k * 3.35 + (hash(k, n, 87) - 0.5) * 1.6
+        // West of that he rolls along the edge himself.
+        const x = -31.5 + k * 3 + (hash(k, n, 87) - 0.5) * 1.5
         // The duckling is there, and whoever wants to take it along.
         if (x > -23.5 && x < -16.5) continue
         const b = rider(n, k, x, t, me, land)
@@ -161,7 +163,7 @@ function rider(n: number, k: number, x: number, t: number, me: Great, land: (x: 
   // Out there it is not high enough yet for anybody.
   const there = rise(9, 6, tau) * (n === me.great ? grown(me) : 1)
   if (there <= 0) return null
-  const rests = -(2.2 + 3.6 * hash(k, n, 90))
+  const rests = -(1.8 + (x < -24 ? 1.6 : 3.8) * hash(k, n, 90))
   const d = tau > 0 ? offAt(tau, x, n) + BEHIND * rise(0.2, 2, tau) : Math.max(rests, -runs(t, x) + 0.6)
   const at = (off: number): V3 => {
     const z = shoreZ(x) - off

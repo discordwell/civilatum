@@ -18,6 +18,8 @@ import { DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
 import { CIRCLE } from './push'
 import { posts, twins } from './row'
+import { crew, ship } from './ship'
+import { shore } from './shore'
 import { stowaways } from './stowaway'
 import { surf } from './surf'
 import { VIEWS } from './views'
@@ -32,6 +34,8 @@ export const coast: Place = {
     pier(site)
     yield
     decor(site)
+    yield
+    yield* shore(site)
     yield
     find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
     find(site, 'sombrero', 0, 0, SOMBRERO)
@@ -64,10 +68,11 @@ export const coast: Place = {
     const one = hill(site)
     edge(site)
     yield
-    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters, riders(site.land)]))
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters, riders(site.land), crew]))
     site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)
+    site.actor(ship)
     site.rail(NECK)
     site.rail(ALONG)
     for (const l of VIEWS) site.lens(l)

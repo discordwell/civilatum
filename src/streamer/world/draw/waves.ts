@@ -115,9 +115,10 @@ void main(){
 #ifdef BAY
   // The side that is turned away from the sun is in its own shade, and there one sees through it: the thinner, the brighter.
   float away=smoothstep(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
-  body*=1.-.45*away*(1.-how.y);
+  body*=1.-.6*away*mix(1.-how.y,.75,how.w);
   float veins=.72+.56*blots(vec2(P.x*.21,P.y*.5+P.z*.08-time*.05)).g;
-  vec3 thru=glow*sun*vec3(.05,.52,.4)*how.y*(.25+.95*against*against)*mix(.35,1.,away)*veins;
+  // Right under the crest it is thin, and as green as a bottle.
+  vec3 thru=glow*sun*mix(vec3(.02,.42,.37),vec3(.2,.78,.42),smoothstep(.55,1.,how.y))*how.y*(.25+.95*against*against)*mix(.35,1.,away)*veins;
 #endif
   vec3 c=mix(body,sand,exp(-path*vec3(1.25,.38,.3)));
 #ifdef BAY
@@ -140,12 +141,16 @@ void main(){
   float come=fract(deep*.55+time*.11+(blots(P.xz/13.).g-.5)*.9), line=smoothstep(.0,.1,come)*(1.-smoothstep(.1,.42,come))*(1.-smoothstep(.35,1.7,deep))*(1.-smoothstep(.25,.8,w));
 #ifdef BAY
   // Here the foam comes from the waves themselves: where they break, what they leave behind, and the edge that runs up the sand.
-  float fine=clamp((blots(P.xz/vec2(2.3,1.7)+vec2(0.,-P.y*.4)).b*.55+blots(P.zx/.62+vec2(P.y*.5,0.)).g*.45-.27)*2.1,0.,1.);
+  vec2 q_=P.xz+vec2(0.,-P.y*.8)+lean*.35;
+  float big_=blots(q_/3.4).b, small_=blots(q_.yx/1.25+big_*.23).g, dots=blots(q_/.41).r;
+  // Threads between bubbles, thicker where there is more of it.
+  float fine=clamp(1.-abs(big_+small_-1.)*3.1+(dots-.5)*.55,0.,1.);
   float foam=how.x*1.25, ashore=smoothstep(3.,.5,off_);
-  foam=max(foam,ashore*max(1.15*(1.-smoothstep(.0,.55+.6*lace,how.z)),.62*(1.-smoothstep(.4,6.5,how.z))));
+  foam=max(foam,ashore*max(1.2*(1.-smoothstep(.1,.75+.6*lace,how.z)),.62*(1.-smoothstep(.4,6.5,how.z))));
   hem*=1.-smoothstep(4.,2.,off_);
   line=line*.55*smoothstep(2.,5.,off_);
-  hem=max(hem,smoothstep(1.02-foam,1.34-foam,fine+.02)*step(.001,foam));
+  float froth=smoothstep(1.-foam,1.62-foam,fine)*smoothstep(0.,.12,foam);
+  hem=max(hem,froth*(.8+.35*dots));
 #endif
   float white=max(hem,line*smoothstep(.44,.6,lace+.12*line));
   // White horses out at sea, and streaks where a river is in a hurry.
@@ -175,8 +180,9 @@ void main(){
   c=mix(c,hazy(c,reach,way,P.y),.8);
   c=mix(c,airAt(vec3(way.x,.01,way.z)),smoothstep(500.,4000.,far)*.8);
 #ifdef BAY
-  // In a great one one sees who comes with it.
-  color=vec4(packed(c),1.-.6*how.w*(1.-clamp(white,0.,1.))*smoothstep(.25,1.3,P.y));
+  // In a great one one sees who comes with it; and up the sand it ends in threads.
+  float rag=smoothstep(3.,1.,off_), ends_=smoothstep(.0,.3,how.z+.5-.95*lace-.25*(dots-.5))*(1.-smoothstep(.42,.62,P.y+.3*(lace-.5)));
+  color=vec4(packed(c),(1.-.6*how.w*(1.-clamp(white,0.,1.))*smoothstep(.25,1.3,P.y))*mix(1.,ends_,rag));
 #else
   color=vec4(packed(c),SOLID);
 #endif
