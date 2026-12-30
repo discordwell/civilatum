@@ -157,8 +157,8 @@ export function skin(gl: GL) {
         }
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
-        // Through a thing he is flat: there the coarse one has the same outline, but for a part of a pixel.
-        draw(p, f, px < (ghost ? 210 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost && px > 60)
+        // Through a thing he is flat: there the coarse one has the same outline, but for a pixel.
+        draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost && px > 60)
       }
     },
     dispose() {
