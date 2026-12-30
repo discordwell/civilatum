@@ -1,12 +1,14 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
+import { PRESS } from '../world/isle/trashkeys'
 import { create, eyeOf, step } from '../world/ride'
 import type { Input, State, World } from '../world/types'
 import { WorldView } from '../world/view'
 import { pauseFoot } from './PauseFoot'
+import { clip, fetchClip, type Tape } from './clip'
 import { start } from './film'
 import { cheese, shapeOf, type Rules } from './game'
 import { handsOn } from './hands'
@@ -88,13 +90,27 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
   const r = rulesOf(s)
-  const press = useCallback((key: string): void => cheese.key!(rulesOf(s), key, s, w), [s, w])
+  const press = useCallback((key: string): void => {
+    cheese.key!(rulesOf(s), key, s, w)
+    clip()?.touched()
+  }, [s, w])
+  // While he shows what has just happened, everything waits.
+  const [tape, setTape] = useState<Tape | null>(null)
+  const shows = useRef(false)
+  shows.current = tape !== null
+  const film = useCallback((): void => {
+    const last = clip()?.open()
+    if (!last) return
+    if (rulesOf(s).pause) press(PRESS.resume)
+    setTape(last)
+  }, [s, press])
+  useEffect(() => () => clip()?.forget(), [s])
   const save = useCallback((): void => {
     // Nobody has touched him yet: whoever comes back sees the beginning again.
     if (!rulesOf(s).film || rulesOf(s).film!.woke) keep({ level, s })
   }, [s, level])
   useEffect(() => {
-    const hands = handsOn(box.current!, { press, pause: () => press('p'), open: () => rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
+    const hands = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
     me.current.hands = hands
     const leave = (): void => { if (document.hidden) save() }
     document.addEventListener('visibilitychange', leave)
@@ -104,7 +120,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
       document.removeEventListener('visibilitychange', leave)
       window.removeEventListener('pagehide', save)
     }
-  }, [s, press, save])
+  }, [s, press, save, film])
   useEffect(() => () => loud.close(), [loud])
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
@@ -115,7 +131,9 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     if (!m.time || m.time < now - 200) m.time = now - TICK / 4
     while (m.time + TICK <= now) {
       m.time += TICK
+      if (shows.current) continue
       tick(w, s, i)
+      clip()?.remember(w, cheese, s, i)
     }
     m.hands?.shake(s)
     if (now - m.saved > SAVES) {
@@ -124,19 +142,20 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     }
     return s
   }
-  const Foot = useMemo(() => pauseFoot(again, () => (rulesOf(s).won ? level + 1 : null)), [again, s, level])
-  const { Over } = cheese
+  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
+  const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box} data-left={set.left} data-film={!!r.film && !r.film.woke}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
-        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={loud.out} drawn={first}
+        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first}
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
           {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
           <Hints r={rulesOf(now)} s={now} shot={shot} />
-          <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} />
+          {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}
       </WorldView>
+      {tape && Film && <Suspense fallback={null}><Film tape={tape} close={() => setTape(null)} sound={loud.out} /></Suspense>}
     </TrashFoot.Provider>
   </div>
 }
@@ -149,6 +168,7 @@ function first(): void {
   boot = null
   it.dataset.gone = ''
   performance.mark('cheese:first')
+  window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
   window.setTimeout(() => it.remove(), 700)
 }
 /** It cannot be: said in front of the one who rolls and rolls. */

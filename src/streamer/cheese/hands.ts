@@ -29,6 +29,7 @@ export interface Wants {
   /** A key went down, or what does the same: by its KeyboardEvent.key. */
   press(key: string): void
   pause(): void
+  clip(): void
   /** While a window is open the hands are in that, and not on him. */
   open(): boolean
   /** The stick is under the right thumb. */
@@ -60,6 +61,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     setHands('keys')
     held.add(e.code)
     if (e.code === 'Escape' || e.code === 'KeyP') return e.code === 'Escape' ? wants.press('Escape') : wants.pause()
+    if (e.code === 'KeyC' && !wants.open()) return wants.clip()
     wants.press(e.key)
   }
   const up = (e: KeyboardEvent): void => void held.delete(e.code)
@@ -146,6 +148,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     } else {
       if (fresh(0)) wants.press(' ')
       if (fresh(1)) wants.press('Escape')
+      if (fresh(3)) wants.clip()
       if (fresh(12)) wants.press('w')
     }
     was = now

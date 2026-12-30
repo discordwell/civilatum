@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { Cap, useHands, type KeyName } from '../world/hands'
 import { climbOf } from '../world/places/heap/gate'
 import type { Shot, State } from '../world/types'
+import { clip } from './clip'
 import type { Rules } from './game'
 
 /** Ticks: how long one only looks at him; after which he may lean, and jump, if one has not found it by oneself; and how long that stands there. */
@@ -27,11 +28,14 @@ export const Hints: FC<{ r: Rules; s: State; shot: Shot }> = ({ r, s }) => {
 }
 
 /** What there is to press: the pause; and with fingers the squeak, for they have no key for it. */
-export const Buttons: FC<{ r: Rules; press(key: string): void; squeak(): void }> = ({ r, press, squeak }) => {
+export const Buttons: FC<{ r: Rules; press(key: string): void; squeak(): void; film(): void }> = ({ r, press, squeak, film }) => {
   const hands = useHands()
+  const clips = clip()
   if (r.pause) return null
   return <div className="cheese-buttons">
     <button type="button" aria-label="Pause" tabIndex={-1} onClick={(e) => { e.currentTarget.blur(); press('p') }}><svg viewBox="0 0 24 24" aria-hidden><path d="M8 5v14M16 5v14" /></svg></button>
+    {clips && <button type="button" aria-label="Clip that" tabIndex={-1} onClick={(e) => { e.currentTarget.blur(); film() }}><svg viewBox="0 0 24 24" aria-hidden><path d="M3.5 10h17v9.5h-17zM3.5 10l1.4-5 14.6-1.6.6 3.2zM9 9l1.6-5M15 8.4L16.6 3.5" /></svg></button>}
+    {clips && <clips.Ribbon press={film} />}
     {hands === 'fingers' && <button type="button" className="cheese-squeak" aria-label="Squeak" tabIndex={-1} onPointerDown={squeak}><svg viewBox="0 0 24 24" aria-hidden><path d="M4 9.5v5h4l5 4.5V5L8 9.5zM16.5 9q2 3 0 6M19.5 6.5q3.8 5.5 0 11" /></svg></button>}
   </div>
 }

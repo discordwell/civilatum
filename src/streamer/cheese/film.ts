@@ -21,11 +21,12 @@ const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
 const LOOKS = 1.1, LATE = 5.5, OVER = 1.15
 
+/** How the eye stood to him when he was woken. Beside the state and not in it: the run is the same whoever looks on. */
+const stood = new WeakMap<Film, Pose>()
+
 export interface Film {
   /** The tick of the first key, 0 while nobody plays. */
   woke: number
-  /** How the eye stood to him when he was woken. */
-  from?: Pose
   /** What whoever plays has found out (Hints.tsx). */
   went?: boolean
   leaned?: boolean
@@ -104,8 +105,9 @@ export function eye(m: Film, s: State, own: Eye, shape: number): Eye | null {
   const yaw = face(s)
   if (m.woke) {
     const u = (s.tick - m.woke) / 60 / OVER
-    if (u >= 1 || !m.from) return null
-    return eyeAt(s, blend(m.from, posed(s, own, yaw), ease(u)), yaw)
+    const from = stood.get(m)
+    if (u >= 1 || !from) return null
+    return eyeAt(s, blend(from, posed(s, own, yaw), ease(u)), yaw)
   }
   const now = shot(s, posed(s, own, yaw), shape)
   return now && eyeAt(s, now, yaw)
@@ -121,7 +123,7 @@ function shot(s: State, own: Pose, shape: number): Pose | null {
 export function wake(m: Film, s: State, own: Eye | null, shape: number): void {
   m.woke = Math.max(1, s.tick)
   const now = own && shot(s, posed(s, own, face(s)), shape)
-  if (now) m.from = now
+  if (now) stood.set(m, now)
   s.auto = false
   if (s.act?.kind === 'look') s.act = null
 }
