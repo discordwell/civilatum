@@ -21,7 +21,7 @@ export function wornFolder(site: Site): void {
   }
   site.draw((s) => {
     // Two tyres, straight across, up one side and down the other.
-    for (const [x0, y0, turn, n] of [[-7.1, 2.2, 0.16, 26], [4.35, 6.1, -0.2, 27]] as const) for (const k of [0, 0.62]) for (let i = 0; i < n; i++) {
+    for (const [x0, y0, turn, n] of [[-7.1, 2.2, 0.16, 24], [4.4, 6.0, -0.14, 21]] as const) for (const k of [0, 0.62]) for (let i = 0; i < n; i++) {
       const g = page(x0 + i * 0.112 * Math.cos(turn) - k * Math.sin(turn), y0 + i * 0.112 * Math.sin(turn) + k * Math.cos(turn), turn)
       if (dice(i + k * 9 + x0) > 0.12) { flat(s, g, 0, 0.09, 0.034, 0.08, RUBBER); flat(s, g, 0.035, -0.09, 0.034, 0.08, RUBBER) }
     }
@@ -39,7 +39,7 @@ export function wornFolder(site: Site): void {
     for (const a of sides) for (let i = 0; i < 13; i++) for (let j = 0; j < 2; j++) flat(s, page(a * (4.35 + i * 0.235), 0.62 + j * 0.235), 0, 0, 0.1175, 0.1175, (i + j) % 2 ? INK : white, 0.013, STUFF.tape)
     // Whoever leaves reads this.
     write(s, within(back(-5.7, 5.4, 0.05), turned([0, 0, 0.02], 0)), 'you were 5th', { high: 0.5, colour: INK, wide: 2.6, seed: 9 })
-    write(s, within(back(5.7, 4.7, -0.06), turned([0, 0, 0.02], 0)), 'no refunds for cones', { high: 0.42, colour: RED, wide: 2.6, seed: 10 })
+    write(s, within(back(5.75, 2.3, -0.06), turned([0, 0, 0.02], 0)), 'no refunds for cones', { high: 0.4, colour: RED, wide: 2.6, seed: 10 })
     for (const [x, y, turn, l] of [[6.3, 7.4, 0.8, 1.1], [-6.6, 7.9, -0.7, 1], [-4.9, 1.5, 0.3, 0.9]] as const) flat(s, page(x, y, turn), 0, 0, l, 0.2, TAPE, 0.016, STUFF.tape)
   }, { seen: 75 })
   site.draw((s) => {

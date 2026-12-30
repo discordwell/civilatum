@@ -1,6 +1,6 @@
 import { add, atIn, dirIn, hex, stamp, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { spin } from '../../../roll/cheese'
-import { block, lathe, line, partOf, tri, white } from '../../../roll/props/kit'
+import { block, line, partOf, tri, white } from '../../../roll/props/kit'
 import { duck, type Bird } from '../../cast'
 import { lives, wobble } from '../../cast/craft/alive'
 import { blank } from '../../cast/figures/cone'
@@ -23,10 +23,10 @@ interface Hand {
 }
 /** The one with the lolly; who takes the old wheel away; who brings the new one; at the crane; with the cotton wool; with the drink. */
 export const CREW: readonly Hand[] = [
-  { waits: [4.9, 4.4], works: [4.9, 4.4], from: 0, till: 0 },
+  { waits: [6.9, 4.1], works: [6.9, 4.1], from: 0, till: 0 },
   { waits: [2.9, -4.6], works: [1.95, -1.45], from: 5, till: T.back },
   { waits: [-1.2, 6.3], works: [-0.4, 2.0], from: 28, till: T.back + 2 },
-  { waits: [-3.9, 4.5], works: [-3.9, 4.5], from: 0, till: 0 },
+  { waits: [-5.6, 4.6], works: [-5.6, 4.6], from: 0, till: 0 },
   { waits: [1.6, 5], works: [1.7, 1.9], from: 8, till: T.back + 3 },
   { waits: [-5, -4.2], works: [-3.3, 0.5], from: 10, till: T.back - 3 },
 ]
@@ -91,23 +91,23 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   crane(sink, f, t, does, now)
   // The lolly: STOP across the lane; up with it, GO, and it swings back.
   const go = t >= T.go && t < T.off + 60, up = rise(T.go + 2, T.go + 9, t) * (1 - rise(T.off + 60, T.off + 90, t))
-  const held = within(f, turned([4.65, 0.35 + up * 1.4, 3.7], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
+  const held = within(f, turned([6.65, 0.35 + up * 1.5, 3.4], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
   stamp(sink, go ? (signs.go ??= sign('GO', GO)) : (signs.stop ??= sign('STOP', STOP)), held)
-  // How long it took: on the topmost of a pad of notes.
-  if (!me.n || far > 60) return
-  const text = timeOf(me.n)
+  // On the topmost of a pad of notes somebody writes along while they work; and then what it came to, and what they think of it.
+  if (far > 60 || (!me.n && !does)) return
+  const text = does ? (Math.floor(t / 6) / 10).toFixed(1) : timeOf(me.n), says = does ? '' : me.n < 2 ? 'too slow' : me.n < 3 ? 'still slow' : me.n < 5 ? 'we can do better' : 'nobody claps'
   if (!boards.has(text)) boards.set(text, partOf((k) => {
     // The point as somebody makes it who means it.
-    const [whole, rest] = text.split('.') as [string, string], look = { high: 1.05, fat: 0.6, seed: me.n, wobble: 0.6 }
+    const [whole, rest] = text.split('.') as [string, string], look = { high: 1.05, fat: 0.6, seed: 4, wobble: 0.6 }, right = rest.length > 1 ? -0.28 : 0.05
     write(k, { o: [0, 0.12, 0.78], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, whole, look)
-    write(k, { o: [0, 0.12, -0.28], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, rest, look)
-    lathe(k, turned([0, -0.34, 0.43], 0, 0, -Math.PI / 2), [[0, 0.13], [0.012, 0.12]], INK, 10, STUFF.marker, 'top')
-    write(k, { o: [0, -0.72, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, me.n < 2 ? 'too slow' : me.n < 3 ? 'still slow' : me.n < 5 ? 'we can do better' : 'nobody claps', { high: 0.3, seed: 5, colour: STOP })
+    write(k, { o: [0, 0.12, right], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, rest, look)
+    block(k, turned([0.012, -0.36, 0.43], 0, 0.3), [0.014, 0.115, 0.115], INK, 0.01, STUFF.flat)
+    if (says) write(k, { o: [0, -0.72, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, says, { high: 0.3, seed: 5, colour: STOP })
   }))
   stamp(sink, boards.get(text)!, within(f, NOTE))
 }
 /** The pad of notes on its stand (garage.ts): the face of the topmost one. */
-export const NOTE: Frame = turned([-5.4, 2.7, 7.3], 1.5, 0, 0.12)
+export const NOTE: Frame = turned([-2.6, 2.75, 7.5], 1.72, 0, 0.12)
 
 const turnedDown = (g: Frame): Frame => ({ ...g, o: add(g.o, g.y, -0.1) })
 

@@ -4,7 +4,7 @@ import { rise } from '../../land/noise'
 // The plan of a pit stop: who does it is crew.ts, what becomes of him pit.ts.
 
 /** What happens at which tick of it. */
-export const T = { stands: 12, hooked: 15, up: 27, out: 22, gone: 46, comes: 28, there: 54, down: 56, sits: 65, nuts: [66, 88], back: 90, go: 98, off: 108 } as const
+export const T = { stands: 12, hooked: 15, up: 27, out: 22, gone: 46, comes: 28, there: 54, down: 56, sits: 65, nuts: [66, 84], back: 85, go: 87, off: 108 } as const
 export interface Pit {
   does: 'waits' | 'stop'
   since: number

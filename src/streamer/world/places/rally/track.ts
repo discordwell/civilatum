@@ -39,6 +39,9 @@ function strip(s: Sink, s0: number, s1: number, step: number, wide: (s: number) 
   }
 }
 
+/** The road in the giant cone, so many metres into it: all the light there is comes through its orange walls. */
+const lamplit = (along: number): RGB => { const k = Math.min(1, Math.max(0, (along + 1) / 7)); return [BLUE[0] + (1.25 - BLUE[0]) * k, BLUE[1] + (0.66 - BLUE[1]) * k, BLUE[2] + (0.46 - BLUE[2]) * k] }
+
 /** Bent, so that it leaves at 20 degrees. */
 export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.min(1, (s - KICKER.from) / KICKER.long)) ** 1.456
 /** In cup 2 the one kicker they made stands on the other side: at `s` of the road, as if it stood here. */
@@ -118,7 +121,7 @@ export function buildTrack(site: Site, back: boolean, lit: boolean): void {
 
   const seen = 500
   site.draw((s) => strip(s, TUNNEL.mouth - 8, TUNNEL.tip, 2, (at) => (at < TUNNEL.mouth ? 7 : floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018),
-    (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
+    (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), (i) => (lit ? lamplit(i * 2 - 8) : BLUE), STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   // Wide again only outside: one would see it through the rubber.
   site.draw((s) => strip(s, TUNNEL.tip, GAP.from, 2, () => 5.7, () => 0.03, () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]

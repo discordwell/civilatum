@@ -71,13 +71,13 @@ export function garage(site: Site, f: Frame): void {
       write(s, face(within(g, turned([0, 1.5, 0], 0, 0, 0.12)), 0.06, 0), text, { high: 0.52, colour: c, seed: x })
     }, { seen: 160 })
   }
-  label(-2.6, 7.2, 1.9, 'NEW', hex(0x1d9a58))
+  label(1.2, 6.9, 1.9, 'NEW', hex(0x1d9a58))
   label(10.2, -5.6, 2.4, 'USED', hex(0xd8202f))
   crane(site, f, on)
   // Something to drink, stacked.
   for (const [x, z, up, yaw] of [[5.2, 8.6, 0, 0.4], [6.4, 9, 0, 1.9], [5.8, 8.8, 2.16, 1.1]] as const) { const [a, y, b] = on(x, z); site.put(smalls.can!, a, b, { y: y + up, abs: true, yaw }) }
   // The pad on which they write how long it took.
-  const [a, y, b] = on(-5.4, 7.3)
+  const [a, y, b] = on(-2.6, 7.5)
   site.draw((s) => {
     const n = within(f, NOTE)
     for (let i = 0; i < 5; i++) block(s, within(n, turned([-0.09 - i * 0.05, dice(i) * 0.04, dice(i + 3) * 0.05], 0)), [0.022, 1.25, 1.35], i ? [0.97, 0.83, 0.25] : [1, 0.9, 0.36], 0.01, STUFF.paper)
@@ -90,7 +90,7 @@ const face = (g: Frame, out: number, up: number): Frame => ({ o: atIn(g, [out + 
 
 /** A ruler, held between two pencils by what there was: an elastic band, a peg, tape. */
 function crane(site: Site, f: Frame, on: (x: number, z: number, up?: number) => V3): void {
-  const foot = on(-4.5, 5.1), base: V3 = [-4.5, foot[1] - f.o[1], 5.1]
+  const foot = on(-6.6, 4.9), base: V3 = [-6.6, foot[1] - f.o[1], 4.9]
   site.draw((s) => {
     for (const k of sides) {
       const from: V3 = [base[0] + k * 0.75, base[1] - 0.2, base[2] - k * 0.75], to: V3 = [base[0] - k * 0.12, 7.35, base[2] + k * 0.12]

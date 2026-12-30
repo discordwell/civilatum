@@ -98,15 +98,19 @@ export function buildPit(site: Site): void {
   site.lens(overTheCrowd(box))
 }
 
-/** From the last row of the stand: they do it before the giant cone, in which somebody is always on his way. It looks over the heads of the crowd, who have all turned round. */
+/** From the last row of the stand: they do it before the giant cone, in which somebody is always on his way. It looks over the heads of the crowd, who have all turned round. On his way
+ * to the box his own eye comes round to there behind his back, as slowly as he has metres left. */
 const overTheCrowd = (box: Frame): Lens => ({
-  id: 'rally.pit', at: atIn(box, [-3, 3, 0]), half: [13, 6, 13], blend: 0.8,
-  eye(s): Eye | null {
-    const me = pitOf(s), since = me ? s.tick - me.left : 1e6
-    if (!me || s.fall || s.ride.kind !== 'wheel' || (me.does !== 'stop' && since > 34 && (me.ready < 0.45 || inBox(box, s.ride.at).ahead < -12))) return null
-    const { ahead } = inBox(box, s.ride.at), t = me.does === 'stop' ? s.tick - me.since : since < 40 ? T.off + since : 0
-    // Slowly nearer while they work, and after him as he goes.
-    const near = rise(0, T.off, t) * 1.4, on = clamp(ahead / 3, -2.4, 2)
-    return { at: atIn(box, [-6.6 + near * 0.5 + on * 0.5, 5.35 - near * 0.12, -9.7 + near * 0.45]), aim: atIn(box, [1 + on, 3.05, 1.4]), up: [0, 1, 0], wide: 0.9, on: atIn(box, [ahead, 1.9, 0]) }
+  id: 'rally.pit', at: atIn(box, [-7, 3, 0]), half: [17, 6, 17], blend: 0.45,
+  eye(s, _shape, own): Eye | null {
+    const me = pitOf(s), since = me ? s.tick - me.left : 1e6, stops = me?.does === 'stop'
+    if (!me || s.fall || s.ride.kind !== 'wheel') return null
+    const { ahead } = inBox(box, s.ride.at), t = stops ? s.tick - me.since : since < 46 ? T.off + since : 0, there = stops || since < 46
+    if (!there && (me.to === null || me.to <= 0 || me.to > 22 || me.ready < 0.05)) return null
+    // Slowly nearer while they work, and up and after him as he goes.
+    const near = rise(0, T.sits, t), on = clamp(ahead, -2, 9)
+    const at = atIn(box, [-6 + near * 0.5 + on * 0.75, 5.25 + on * 0.16, -9.1 + near * 0.6]), aim = atIn(box, [0.7 + on, 3.05, 1.5])
+    const k = there ? 1 : rise(22, 3, me.to!), mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+    return { at: mix(own.at, at), aim: mix(own.aim, aim), up: [0, 1, 0], wide: own.wide + (0.84 - own.wide) * k, on: [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]] }
   },
 })

@@ -124,12 +124,18 @@ export function warm(along: number, high: number, ring: boolean): RGB {
   const light = mix(0.49, 0.95, rise(-0.88, 0.9, high)) * mix(0.94, 1.02, along / LONG)
   return ring ? mul([1, 0.87, 0.73], light) : mul([1, 0.385, 0.155], light)
 }
+/** The same on the island, where the sun stands on its eastern side: there it comes through the wall, and falls on the other one. */
+function sunny(along: number, a: number, ring: boolean): RGB {
+  const n = unit(add(radial(a), x, lean)), to = dot(n, SUN), through = Math.max(0, to) ** 1.3, falls = Math.max(0, -to) ** 2
+  const light = mix(0.3, 1.12, clamp(through + falls * 0.5 + 0.1)), hot = clamp(through)
+  return ring ? [light, light * mix(0.72, 0.92, hot), light * mix(0.52, 0.72, hot)] : [light, light * mix(0.24, 0.5, hot), light * mix(0.06, 0.12, hot)]
+}
 /** A white ring every six metres. */
-export function giantInside(s: Sink, end: number, around = 44): void {
+export function giantInside(s: Sink, end: number, around = 44, lit = false): void {
   for (let a = 0; a < end - 0.01; ) {
     const ring = a % 6 < 0.01 && a > 1
     const b = Math.min(end, ring ? a + 1.4 : a - (a % 6) + 6)
-    skin(s, a, b, 0, -1, (along, high) => warm(along, high, ring), STUFF.glow, around)
+    skin(s, a, b, 0, -1, (along, high, angle) => (lit ? sunny(along, angle, ring) : warm(along, high, ring)), STUFF.glow, around)
     a = b
   }
 }
@@ -172,6 +178,8 @@ function mould(s: Sink, from: number, to: number, around: number) {
     const seam = side * 1.22
     for (let a = Math.max(0.4, from); a < to; a += 0.8) {
       const b = Math.min(to, a + 0.8)
+      // Under the rings one does not see it.
+      if (a % 6 < 1.4 && a > 5) continue
       const p = (d: number, k: number) => point(d, radiusAt(d) - (k ? 0.014 : 0.068), seam + k * 0.009)
       const n = mul(radial(seam), -1)
       s.quad(p(a, -1), p(b, -1), p(b, 0), p(a, 0), n, [1, 0.63, 0.37], STUFF.glow)
@@ -198,7 +206,7 @@ export function mouthpiece(s: Sink, end: number, lit: boolean) {
   const far = s instanceof Distant, n = far ? 30 : 56
   giantFoot(s, far ? 32 : 56)
   giantOutside(s, end, n, lit)
-  giantInside(s, end, n)
+  giantInside(s, end, n, lit)
   if (!far) mould(s, 0, end, n)
   // A prop takes coordinates relative to its foot.
   for (let i = 0; i < s.n; i += FLOATS) for (let k = 0; k < 3; k++) s.data[i + k] -= mouth[k]
@@ -217,7 +225,7 @@ export function sleeve(s: Sink, from: number, far: boolean, lit: boolean) {
     const white = mid > 27 && mid < 33
     if (lit) skin(s, a, b, RUBBER, 1, (d, _, w) => shines(d, w, white), STUFF.glow, around)
     else skin(s, a, b, RUBBER, 1, () => (white ? CREAM : ORANGE), STUFF.gloss, around)
-    skin(s, a, b, 0, -1, (d, h) => warm(d, h, d % 6 < 1.4), STUFF.glow, around)
+    skin(s, a, b, 0, -1, (d, h, w) => (lit ? sunny(d, w, d % 6 < 1.4) : warm(d, h, d % 6 < 1.4)), STUFF.glow, around)
   }
   if (!far) mould(s, from, LONG, around)
   const edge = (i: number, t: number) => point(LONG, THIN + t, i / around * Math.PI * 2)
